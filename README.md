@@ -1,42 +1,53 @@
-# Mining Valley — first playable slice
+# Mining Valley
 
-Open `MiningValley.rbxlx` in Roblox Studio (File > Open from File), then press F5 to play. The map is generated when the session starts, so the editor initially looks empty.
+Working folder: `D:\work\roblox\mining-valley`.
+Open **MiningValley-Shop.rbxlx** in Roblox Studio and press F5. Keep one Studio window open. The map is generated when Play starts.
 
-1. Use WASD to walk and the mouse to look around.
-2. Press 1 to equip the Wooden Pickaxe.
-3. Walk to the brown Clay wall near spawn. Hold E until the prompt completes for one Clay; repeat to mine more.
-4. Return to the green SELL pad and hold E. Each Clay sells for $2.
-5. Follow the path around the central ridge to see Copper and Coal. The Wooden Pickaxe cannot mine either.
-6. Press Shift+F5 to stop. Each new play session starts with an empty bag and $0.
+## Play
 
-The pickaxe swings when you begin holding the mining prompt. Clicking also swings it, but awards ore only through the E prompt.
+- WASD moves; approach Clay and hold E for one mining hit. Release and press again for the next hit.
+- Every hit has one server-controlled duration. The pickaxe completes one forward/back swing in that same duration. Leaving range, unequipping, dying, releasing E or losing window focus cancels the current hit.
+- Hold E on the green SELL pad to sell the contents of your bag.
+- Walk over the gold **$1,000** coin pile on the path from camp toward Clay to collect it. It disappears for everyone after one successful claim. A new play session creates a fresh test pile.
+- Walk up to the **blue PICKAXES stall** or **purple UPGRADES stall** beside the camp loop. The appropriate menu opens automatically and closes when you walk away. Purchases require server-checked proximity to that specific shop.
 
-## Source layout in Studio
+## Pickaxes
 
-- ReplicatedStorage / Mining / Config: ore prices, required tiers, bag size, pickaxe definitions.
-- ServerScriptService / MiningServer: player setup and prompt connections.
-- ServerScriptService / MiningService: server-owned inventory, mining, selling and validation.
-- ServerScriptService / World: procedural loop and ore areas.
-- StarterPlayer / StarterPlayerScripts / MiningHUD: inventory and feedback display.
-- StarterPack / Wooden Pickaxe: welded wooden tool and cosmetic swing script.
+| Pickaxe | Cost | Mines | Ore per hit |
+|---|---:|---|---:|
+| Wooden | Free | Clay | 1 |
+| Copper | $40 | Clay, Copper | 1 |
+| Iron | $180 | Clay, Copper, Coal | 2 |
 
-Edit scripts directly in Studio and save the place, or edit the matching files in `src` and run `./Build.ps1` in PowerShell to regenerate the original place. Rebuilding replaces MiningValley.rbxlx, so save Studio changes under a different filename first.
+Purchased tools can be re-equipped at the pickaxe shop for free. All use an unrotated grip, a forward-facing head and forward/backward swing.
 
-## Quick checks
+## Upgrades
 
-- Without equipping a pickaxe, Clay gives an equip message and no ore.
-- With the Wooden Pickaxe, one completed Clay prompt adds one Clay.
-- Copper and Coal give a locked message and no ore.
-- The bag stops at 30; selling 30 Clay adds $60 and empties the bag.
-- Selling an empty bag adds no cash.
-- Respawning retains session inventory and cash; stopping Play resets them.
+| Upgrade | First cost | Levels | Effect |
+|---|---:|---:|---|
+| Continuous mining | $75 | 1 | Hold E to repeat completed mining hits until you release, move away or fill your bag. |
+| Mining speed | $60 | 5 | Multiply mining rate by 1.2 each level; both animation and awards accelerate. |
+| Bigger bag | $50 | 3 | Add 15 ore capacity per level (30 initially, 75 maximum). |
 
-Upgrades, shortcuts, auto-miners, storage upgrades and persistence/offline earnings are future work. Add future production through the server economy rather than granting amounts from a client. Ore definitions and PickaxeId keep tiers independent of the map and tool appearance.
+Repeatable upgrade prices double each level. Baseline mining duration is 0.7 seconds; speed level 5 takes about 0.281 seconds per hit. Prices and maximum levels live in Config. Progression supplies the shared duration and capacity rules. Config also supports a future per-pickaxe Speed multiplier.
 
-## Shop edition
-Open MiningValley-Shop.rbxlx for the latest version. SHOP is in the lower-right corner. Copper Pickaxe costs 40 cash and unlocks Copper. Iron Pickaxe costs 180 cash, unlocks Coal, and produces two ore per completed mining action. Buy once and re-equip from the menu at no extra charge. Respawning retains purchases within the session; stopping Play resets purchases and money. PickaxeShop handles the menu; ShopService validates purchases and gives tools on the server. Build.ps1 now creates MiningValley-Shop.rbxlx and preserves the original MiningValley.rbxlx.
-Ore signs are fixed, double-sided physical boards; tools use a 90-degree grip rotation and matching swing plane.
+## Source
 
-## Working folder
-The project now lives at D:\work\roblox\mining-valley. Open MiningValley-Shop.rbxlx as the active project. The pickaxe head extends along local Z; the grip stays unrotated and the swing pitches only around local X, keeping the motion forward/backward.
+- `src/Config.lua`, `Progression.lua`: ore/tool/upgrade definitions and shared progression rules.
+- `src/World.lua`: looping map, ore walls, fixed signs, shop stalls and test coins.
+- `src/Server.server.lua`: player setup, sell prompt and request wiring.
+- `src/MiningController.lua`: cancellable server-timed mining cycles and continuous mining.
+- `src/MiningService.lua`: range, tier, inventory, ore awards and selling.
+- `src/ShopService.lua`: server-validated tool and upgrade purchases.
+- `src/Pickups.lua`: reusable server-only coin collection. Give a trigger part a positive integer CoinValue attribute and call Pickups.Bind(part); its child visuals disappear with it.
+- `src/Mining.client.lua`: E/gamepad/touch input, nearby ore hint and swing driven by the server cycle deadline.
+- `src/Shop.client.lua`: nearby shop menus.
+- `src/Hud.client.lua`: cash, bag and feedback display.
 
+Edit these files and run `./Build.ps1` in PowerShell to rebuild the current place. Close the project tab without saving the old loaded version, then reopen the built file in the same Studio window. Save any intentional Studio-only source edits separately before rebuilding. The original MiningValley.rbxlx is retained as an early prototype.
+
+## Validation
+
+During Studio Play, run the contents of `tests/StudioSmoke.lua` in the **Server** command bar. It checks coin claims and duplicates, shop distance and prices, single and repeat upgrades, timing, cancellation, continuous mining, faster production and full bags. It resets the test player afterward and restores the test coin pile.
+
+Session progress survives respawning, but stopping Play resets inventory, purchases and cash. Saving, offline production, shortcut walls and auto-miners remain future work.

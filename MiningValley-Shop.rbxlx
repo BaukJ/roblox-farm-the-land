@@ -1,90 +1,1689 @@
-<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">return {
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX896B07C308BC47D7A96B76918D3384B7">
+		<Properties>
+			<float name="AirDensity">0.00120000006</float>
+			<float name="AirTurbulenceIntensity">0</float>
+			<bool name="AllowThirdPartySales">false</bool>
+			<token name="AuthorityMode">1</token>
+			<token name="AvatarUnificationMode">0</token>
+			<token name="ClientAnimatorThrottling">0</token>
+			<Ref name="CurrentCamera">RBX6636A5785C9845EEBDE6B78FE475D904</Ref>
+			<double name="DistributedGameTime">0</double>
+			<token name="EnableSLIMAvatars">0</token>
+			<token name="ExpandedTerrain">0</token>
+			<bool name="ExplicitAutoJoints">true</bool>
+			<bool name="FallHeightEnabled">true</bool>
+			<float name="FallenPartsDestroyHeight">-500</float>
+			<token name="FluidForces">0</token>
+			<Vector3 name="GlobalWind">
+				<X>0</X>
+				<Y>0</Y>
+				<Z>0</Z>
+			</Vector3>
+			<float name="Gravity">196.199997</float>
+			<token name="IKControlConstraintSupport">0</token>
+			<token name="ImprovedAnimationConstraint">0</token>
+			<token name="ImprovedPhysicsReplication">0</token>
+			<token name="LayeredClothingCacheOptimizations">0</token>
+			<token name="LuauTypeCheckMode">0</token>
+			<token name="MapTVRemoteToGamepadKeycodes">0</token>
+			<token name="MeshPartHeadsAndAccessories">0</token>
+			<token name="MeshStreamingAndImprovedLods">0</token>
+			<token name="ModelStreamingBehavior">0</token>
+			<token name="NextGenerationReplication">0</token>
+			<token name="PathfindingUseImprovedSearch">0</token>
+			<token name="PhysicsSteppingMethod">0</token>
+			<token name="PlayerCharacterDestroyBehavior">0</token>
+			<token name="PlayerScriptsUseInputActionSystem">0</token>
+			<token name="PredictiveStreamingMode">0</token>
+			<token name="PrimalPhysicsSolver">0</token>
+			<token name="RejectCharacterDeletions">0</token>
+			<token name="RenderingCacheOptimizations">0</token>
+			<token name="ReplicateInstanceDestroySetting">0</token>
+			<token name="ReplicationFrequency">0</token>
+			<token name="ReplicationThroughput">0</token>
+			<token name="Retargeting">0</token>
+			<token name="SandboxedInstanceMode">0</token>
+			<token name="SignalBehavior2">0</token>
+			<token name="StreamOutBehavior">0</token>
+			<bool name="StreamingAdaptiveRadius">false</bool>
+			<bool name="StreamingEnabled">false</bool>
+			<token name="StreamingIntegrityMode">0</token>
+			<int name="StreamingMinRadius">64</int>
+			<int name="StreamingTargetRadius">1024</int>
+			<bool name="TerrainWeldsFixed">true</bool>
+			<token name="TouchEventsUseCollisionGroups">0</token>
+			<bool name="TouchesUseCollisionGroups">false</bool>
+			<token name="UseFixedSimulation">0</token>
+			<token name="UseInputSink">0</token>
+			<token name="UseNewLuauTypeSolver">2</token>
+			<token name="ValidateEnabledProximityPrompt">0</token>
+			<bool name="AutoSimulate">true</bool>
+			<BinaryString name="CollisionGroupData">AQEABP////8HRGVmYXVsdA==</BinaryString>
+			<Vector3 name="GravityDirection">
+				<X>0</X>
+				<Y>-1</Y>
+				<Z>0</Z>
+			</Vector3>
+			<float name="SimulationRate">1</float>
+			<float name="Wind">0</float>
+			<Vector3 name="WindDirection">
+				<X>0</X>
+				<Y>0</Y>
+				<Z>0</Z>
+			</Vector3>
+			<token name="LevelOfDetail">0</token>
+			<CoordinateFrame name="ModelMeshCFrame">
+				<X>0</X>
+				<Y>0</Y>
+				<Z>0</Z>
+				<R00>1</R00>
+				<R01>0</R01>
+				<R02>0</R02>
+				<R10>0</R10>
+				<R11>1</R11>
+				<R12>0</R12>
+				<R20>0</R20>
+				<R21>0</R21>
+				<R22>1</R22>
+			</CoordinateFrame>
+			<SharedString name="ModelMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<Vector3 name="ModelMeshSize">
+				<X>0</X>
+				<Y>0</Y>
+				<Z>0</Z>
+			</Vector3>
+			<token name="ModelStreamingMode">0</token>
+			<bool name="NeedsPivotMigration">false</bool>
+			<Ref name="PrimaryPart">null</Ref>
+			<float name="ScaleFactor">1</float>
+			<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<OptionalCoordinateFrame name="WorldPivotData">
+				<CFrame>
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CFrame>
+			</OptionalCoordinateFrame>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Workspace</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001378</UniqueId>
+		</Properties>
+		<Item class="Camera" referent="RBX6636A5785C9845EEBDE6B78FE475D904">
+			<Properties>
+				<CoordinateFrame name="CFrame">
+					<X>0</X>
+					<Y>20</Y>
+					<Z>20</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>-0</R02>
+					<R10>-0</R10>
+					<R11>0.780868828</R11>
+					<R12>0.624695063</R12>
+					<R20>0</R20>
+					<R21>-0.624695063</R21>
+					<R22>0.780868828</R22>
+				</CoordinateFrame>
+				<Ref name="CameraSubject">null</Ref>
+				<token name="CameraType">0</token>
+				<float name="FieldOfView">70</float>
+				<token name="FieldOfViewMode">0</token>
+				<CoordinateFrame name="Focus">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>-5</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CoordinateFrame>
+				<bool name="HeadLocked">true</bool>
+				<float name="HeadScale">1</float>
+				<token name="OrthographicMode">0</token>
+				<float name="OrthographicSize">300</float>
+				<token name="ProjectionType">0</token>
+				<bool name="VRTiltAndRollEnabled">false</bool>
+				<float name="ViewStretch">1</float>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">Camera</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001757</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="Terrain" referent="RBX5B74CED71C554E03BA4F1CA105FD394C">
+			<Properties>
+				<token name="AcquisitionMethod">0</token>
+				<bool name="Decoration">false</bool>
+				<float name="GrassLength">0.699999988</float>
+				<BinaryString name="MaterialColors"><![CDATA[AAAAAAAAan8/P39rf2Y/ilY+j35fi21PZmxvZbDqw8faiVpHOi4kHh4lZlw76JxKc3trhHta
+gcLgc4RKxr21zq2UlJSM]]></BinaryString>
+				<SharedString name="Materials">leDEa27wHRPaBssaK0OoqQ==</SharedString>
+				<BinaryString name="PhysicsGrid">AgMAAAAAAAAAAAAAAAA=</BinaryString>
+				<BinaryString name="SmoothGrid">AQU=</BinaryString>
+				<bool name="SmoothVoxelsUpgraded">false</bool>
+				<AssetContentMap name="VoxelGridAssetContentMap">[]</AssetContentMap>
+				<Color3 name="WaterColor">
+					<R>0.0500000007</R>
+					<G>0.330000013</G>
+					<B>0.360000014</B>
+				</Color3>
+				<float name="WaterReflectance">1</float>
+				<float name="WaterTransparency">0.300000012</float>
+				<float name="WaterWaveSize">0.150000006</float>
+				<float name="WaterWaveSpeed">10</float>
+				<bool name="Anchored">true</bool>
+				<bool name="AudioCanCollide">true</bool>
+				<float name="BackParamA">-0.5</float>
+				<float name="BackParamB">0.5</float>
+				<token name="BackSurface">0</token>
+				<token name="BackSurfaceInput">0</token>
+				<float name="BottomParamA">-0.5</float>
+				<float name="BottomParamB">0.5</float>
+				<token name="BottomSurface">4</token>
+				<token name="BottomSurfaceInput">0</token>
+				<CoordinateFrame name="CFrame">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CoordinateFrame>
+				<bool name="CanCollide">true</bool>
+				<bool name="CanQuery">true</bool>
+				<bool name="CanTouch">true</bool>
+				<bool name="CastShadow">true</bool>
+				<string name="CollisionGroup">Default</string>
+				<int name="CollisionGroupId">0</int>
+				<Color3uint8 name="Color3uint8">4288914085</Color3uint8>
+				<PhysicalProperties name="CustomPhysicalProperties">
+					<CustomPhysics>false</CustomPhysics>
+				</PhysicalProperties>
+				<bool name="EnableFluidForces">true</bool>
+				<float name="FrontParamA">-0.5</float>
+				<float name="FrontParamB">0.5</float>
+				<token name="FrontSurface">0</token>
+				<token name="FrontSurfaceInput">0</token>
+				<float name="LeftParamA">-0.5</float>
+				<float name="LeftParamB">0.5</float>
+				<token name="LeftSurface">0</token>
+				<token name="LeftSurfaceInput">0</token>
+				<bool name="Locked">true</bool>
+				<bool name="Massless">false</bool>
+				<token name="Material">256</token>
+				<string name="MaterialVariantSerialized"></string>
+				<CoordinateFrame name="PivotOffset">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CoordinateFrame>
+				<float name="Reflectance">0</float>
+				<float name="RightParamA">-0.5</float>
+				<float name="RightParamB">0.5</float>
+				<token name="RightSurface">0</token>
+				<token name="RightSurfaceInput">0</token>
+				<int name="RootPriority">0</int>
+				<Vector3 name="RotVelocity">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+				</Vector3>
+				<float name="TopParamA">-0.5</float>
+				<float name="TopParamB">0.5</float>
+				<token name="TopSurface">3</token>
+				<token name="TopSurfaceInput">0</token>
+				<float name="Transparency">0</float>
+				<Vector3 name="Velocity">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+				</Vector3>
+				<Vector3 name="size">
+					<X>2044</X>
+					<Y>252</Y>
+					<Z>2044</Z>
+				</Vector3>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">Terrain</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001782</UniqueId>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="TimerService" referent="RBX7F4246425ED642F595AF80F8387B8D62">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">TimerService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016e0</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="CollectionService" referent="RBXAA4E7963A8E4498D93C0329C7A4241C1">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">CollectionService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016e1</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="SoundService" referent="RBXAADE31FD8A2E43EFB71FF81DD022992B">
+		<Properties>
+			<bool name="AcousticSimulationEnabled">false</bool>
+			<token name="AmbientReverb">0</token>
+			<token name="AudioApiByDefault">0</token>
+			<token name="CharacterSoundsUseNewApi">0</token>
+			<token name="DefaultListenerLocation">0</token>
+			<bool name="DiffractionEnabled">true</bool>
+			<float name="DistanceFactor">3.32999992</float>
+			<float name="DopplerScale">1</float>
+			<bool name="IsNewExpForAudioApiByDefault">false</bool>
+			<CoordinateFrame name="ListenerCFrame">
+				<X>0</X>
+				<Y>0</Y>
+				<Z>0</Z>
+				<R00>1</R00>
+				<R01>0</R01>
+				<R02>0</R02>
+				<R10>0</R10>
+				<R11>1</R11>
+				<R12>0</R12>
+				<R20>0</R20>
+				<R21>0</R21>
+				<R22>1</R22>
+			</CoordinateFrame>
+			<Ref name="ListenerObject">null</Ref>
+			<token name="ListenerType">0</token>
+			<bool name="OcclusionEnabled">true</bool>
+			<bool name="RespectFilteringEnabled">false</bool>
+			<bool name="ReverbEnabled">true</bool>
+			<float name="RolloffScale">1</float>
+			<token name="VolumetricAudio">1</token>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">SoundService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016e2</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="VideoCaptureService" referent="RBX2F9DFC5FB5594475B8CC1AA530143C5B">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">VideoCaptureService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016ee</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="NonReplicatedCSGDictionaryService" referent="RBXA7669C8C60394C44BF2772170752663B">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">NonReplicatedCSGDictionaryService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016ef</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="CSGDictionaryService" referent="RBXAF4B199498C34AB0896B29631B9EA0A0">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">CSGDictionaryService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016f0</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="Chat" referent="RBX4A1ED0EB4C004F9DB23E131A609B7139">
+		<Properties>
+			<bool name="BubbleChatEnabled">false</bool>
+			<bool name="IsAutoMigrated">false</bool>
+			<bool name="LoadDefaultChat">true</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Chat</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016f6</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="Players" referent="RBXE4BFB298B0D44558B367CE496503799A">
+		<Properties>
+			<bool name="BanningEnabled">true</bool>
+			<bool name="CharacterAutoLoads">true</bool>
+			<int name="MaxPlayersInternal">12</int>
+			<int name="PreferredPlayersInternal">0</int>
+			<float name="RespawnTime">5</float>
+			<bool name="UseStrafingAnimations">false</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Players</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016f8</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="ReplicatedFirst" referent="RBXDAB0039E7ABF4E249623DFAA7373B4A0">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ReplicatedFirst</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016fb</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="TweenService" referent="RBX3CD6565BB2F74A248BBE81929B6530E7">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">TweenService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016fd</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="MaterialService" referent="RBX49726B28A11743EB8D5F12B43C7F944F">
+		<Properties>
+			<string name="AsphaltName">Asphalt</string>
+			<string name="BasaltName">Basalt</string>
+			<string name="BrickName">Brick</string>
+			<string name="CardboardName">Cardboard</string>
+			<string name="CarpetName">Carpet</string>
+			<string name="CeramicTilesName">CeramicTiles</string>
+			<string name="ClayRoofTilesName">ClayRoofTiles</string>
+			<string name="CobblestoneName">Cobblestone</string>
+			<string name="ConcreteName">Concrete</string>
+			<string name="CorrodedMetalName">CorrodedMetal</string>
+			<string name="CrackedLavaName">CrackedLava</string>
+			<string name="DiamondPlateName">DiamondPlate</string>
+			<string name="FabricName">Fabric</string>
+			<string name="FoilName">Foil</string>
+			<string name="GlacierName">Glacier</string>
+			<string name="GraniteName">Granite</string>
+			<string name="GrassName">Grass</string>
+			<string name="GroundName">Ground</string>
+			<string name="IceName">Ice</string>
+			<string name="LeafyGrassName">LeafyGrass</string>
+			<string name="LeatherName">Leather</string>
+			<string name="LimestoneName">Limestone</string>
+			<string name="MarbleName">Marble</string>
+			<string name="MetalName">Metal</string>
+			<string name="MudName">Mud</string>
+			<string name="PavementName">Pavement</string>
+			<string name="PebbleName">Pebble</string>
+			<string name="PlasterName">Plaster</string>
+			<string name="PlasticName">Plastic</string>
+			<string name="RockName">Rock</string>
+			<string name="RoofShinglesName">RoofShingles</string>
+			<string name="RubberName">Rubber</string>
+			<string name="SaltName">Salt</string>
+			<string name="SandName">Sand</string>
+			<string name="SandstoneName">Sandstone</string>
+			<string name="SlateName">Slate</string>
+			<string name="SmoothPlasticName">SmoothPlastic</string>
+			<string name="SnowName">Snow</string>
+			<bool name="Use2022MaterialsXml">false</bool>
+			<string name="WoodName">Wood</string>
+			<string name="WoodPlanksName">WoodPlanks</string>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">MaterialService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016fe</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="TextChatService" referent="RBXBF3CCF93168E41B79DEF1761FE860F77">
+		<Properties>
+			<bool name="ChatTranslationFTUXShown">true</bool>
+			<bool name="ChatTranslationToggleEnabled">false</bool>
+			<token name="ChatVersion">0</token>
+			<bool name="CreateDefaultCommands">true</bool>
+			<bool name="CreateDefaultTextChannels">true</bool>
+			<bool name="HasSeenDeprecationDialog">false</bool>
+			<bool name="IsLegacyChatDisabled">false</bool>
+			<token name="PlatformIntegratedChat">0</token>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">TextChatService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000016ff</UniqueId>
+		</Properties>
+		<Item class="ChatWindowConfiguration" referent="RBXED6AEDDAA8C747B3AD011AFD61E5B189">
+			<Properties>
+				<Color3 name="BackgroundColor3">
+					<R>0.0980392173</R>
+					<G>0.105882354</G>
+					<B>0.113725491</B>
+				</Color3>
+				<double name="BackgroundTransparency">0.2999999999999999889</double>
+				<bool name="Enabled">true</bool>
+				<Font name="FontFace">
+					<Family><url>rbxasset://fonts/families/GothamSSm.json</url></Family>
+					<Weight>500</Weight>
+					<Style>Normal</Style>
+					<CachedFaceId><url>rbxasset://fonts/Montserrat-Medium.ttf</url></CachedFaceId>
+				</Font>
+				<float name="HeightScale">1</float>
+				<token name="HorizontalAlignment">1</token>
+				<token name="TextChannelDisplayMode">0</token>
+				<Color3 name="TextColor3">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<int64 name="TextSize">14</int64>
+				<Color3 name="TextStrokeColor3">
+					<R>0</R>
+					<G>0</G>
+					<B>0</B>
+				</Color3>
+				<double name="TextStrokeTransparency">0.5</double>
+				<token name="VerticalAlignment">1</token>
+				<float name="WidthScale">1</float>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ChatWindowConfiguration</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001784</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ChatInputBarConfiguration" referent="RBXB86BCA1EDC174D34858ED0426675A1F9">
+			<Properties>
+				<bool name="AutocompleteEnabled">true</bool>
+				<Color3 name="BackgroundColor3">
+					<R>0.0980392173</R>
+					<G>0.105882354</G>
+					<B>0.113725491</B>
+				</Color3>
+				<double name="BackgroundTransparency">0.2000000000000000111</double>
+				<bool name="Enabled">true</bool>
+				<Font name="FontFace">
+					<Family><url>rbxasset://fonts/families/GothamSSm.json</url></Family>
+					<Weight>500</Weight>
+					<Style>Normal</Style>
+					<CachedFaceId><url>rbxasset://fonts/Montserrat-Medium.ttf</url></CachedFaceId>
+				</Font>
+				<token name="KeyboardKeyCode">47</token>
+				<Color3 name="PlaceholderColor3">
+					<R>0.698039234</R>
+					<G>0.698039234</G>
+					<B>0.698039234</B>
+				</Color3>
+				<Ref name="TargetTextChannel">null</Ref>
+				<Color3 name="TextColor3">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<int64 name="TextSize">14</int64>
+				<Color3 name="TextStrokeColor3">
+					<R>0</R>
+					<G>0</G>
+					<B>0</B>
+				</Color3>
+				<double name="TextStrokeTransparency">0.5</double>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ChatInputBarConfiguration</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001785</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="BubbleChatConfiguration" referent="RBXA88C6BC9AA8E47A6B5BE5DA72AE38459">
+			<Properties>
+				<string name="AdorneeName">HumanoidRootPart</string>
+				<Color3 name="BackgroundColor3">
+					<R>0.980392158</R>
+					<G>0.980392158</G>
+					<B>0.980392158</B>
+				</Color3>
+				<double name="BackgroundTransparency">0.10000000000000000555</double>
+				<float name="BubbleDuration">15</float>
+				<float name="BubblesSpacing">6</float>
+				<bool name="Enabled">true</bool>
+				<token name="Font">18</token>
+				<Font name="FontFace">
+					<Family><url>rbxasset://fonts/families/GothamSSm.json</url></Family>
+					<Weight>500</Weight>
+					<Style>Normal</Style>
+					<CachedFaceId><url>rbxasset://fonts/Montserrat-Medium.ttf</url></CachedFaceId>
+				</Font>
+				<Vector3 name="LocalPlayerStudsOffset">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+				</Vector3>
+				<float name="MaxBubbles">3</float>
+				<float name="MaxDistance">100</float>
+				<float name="MinimizeDistance">40</float>
+				<bool name="TailVisible">true</bool>
+				<Color3 name="TextColor3">
+					<R>0.223529413</R>
+					<G>0.23137255</G>
+					<B>0.239215687</B>
+				</Color3>
+				<int64 name="TextSize">16</int64>
+				<float name="VerticalStudsOffset">0</float>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">BubbleChatConfiguration</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001786</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ChannelTabsConfiguration" referent="RBX7EE9A926BCAC4ACFA90764074A94F114">
+			<Properties>
+				<Color3 name="BackgroundColor3">
+					<R>0.0980392173</R>
+					<G>0.105882354</G>
+					<B>0.113725491</B>
+				</Color3>
+				<double name="BackgroundTransparency">0</double>
+				<bool name="Enabled">false</bool>
+				<Font name="FontFace">
+					<Family><url>rbxasset://fonts/families/BuilderSans.json</url></Family>
+					<Weight>700</Weight>
+					<Style>Normal</Style>
+					<CachedFaceId><url>rbxasset://fonts/BuilderSans-Bold.otf</url></CachedFaceId>
+				</Font>
+				<Color3 name="HoverBackgroundColor3">
+					<R>0.490196079</R>
+					<G>0.490196079</G>
+					<B>0.490196079</B>
+				</Color3>
+				<Color3 name="SelectedTabTextColor3">
+					<R>1</R>
+					<G>1</G>
+					<B>1</B>
+				</Color3>
+				<Color3 name="TextColor3">
+					<R>0.686274529</R>
+					<G>0.686274529</G>
+					<B>0.686274529</B>
+				</Color3>
+				<int64 name="TextSize">18</int64>
+				<Color3 name="TextStrokeColor3">
+					<R>0</R>
+					<G>0</G>
+					<B>0</B>
+				</Color3>
+				<double name="TextStrokeTransparency">1</double>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ChannelTabsConfiguration</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001787</UniqueId>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="PermissionsService" referent="RBX705F4C102ED3468C947DCA82E31D300E">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">PermissionsService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001701</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="PlayerEmulatorService" referent="RBXD3B4F18ABF0E42ACB856F8BBE314A194">
+		<Properties>
+			<bool name="CustomPoliciesEnabled">false</bool>
+			<string name="EmulatedCountryCode"></string>
+			<string name="EmulatedGameLocale"></string>
+			<bool name="PlayerEmulationEnabled">false</bool>
+			<bool name="PseudolocalizationEnabled">false</bool>
+			<BinaryString name="SerializedEmulatedPolicyInfo"></BinaryString>
+			<int name="TextElongationFactor">0</int>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">PlayerEmulatorService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001702</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="StudioData" referent="RBX56BB718E8CE14639888E85E2CBFB4B3D">
+		<Properties>
+			<bool name="EnableScriptCollabByDefaultOnLoad">false</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">StudioData</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001705</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="StarterPlayer" referent="RBX23942F6C88AF4070B92C164F3D141343">
+		<Properties>
+			<bool name="AllowCustomAnimations">true</bool>
+			<bool name="AutoJumpEnabled">true</bool>
+			<token name="AvatarJointUpgrade_SerializedRollout">0</token>
+			<float name="CameraMaxZoomDistance">400</float>
+			<float name="CameraMinZoomDistance">0.5</float>
+			<token name="CameraMode">0</token>
+			<bool name="CharacterBreakJointsOnDeath">true</bool>
+			<float name="CharacterJumpHeight">7.19999981</float>
+			<float name="CharacterJumpPower">50</float>
+			<float name="CharacterMaxSlopeAngle">89</float>
+			<bool name="CharacterUseJumpPower">true</bool>
+			<float name="CharacterWalkSpeed">16</float>
+			<bool name="ClassicDeath">true</bool>
+			<bool name="CreateDefaultPlayerModule">true</bool>
+			<token name="DevCameraOcclusionMode">0</token>
+			<token name="DevComputerCameraMovementMode">0</token>
+			<token name="DevComputerMovementMode">0</token>
+			<token name="DevTouchCameraMovementMode">0</token>
+			<token name="DevTouchMovementMode">0</token>
+			<token name="EnableDynamicHeads">0</token>
+			<bool name="EnableMouseLockOption">true</bool>
+			<token name="GameSettingsAvatar">1</token>
+			<token name="GameSettingsR15Collision">0</token>
+			<float name="HealthDisplayDistance">100</float>
+			<bool name="LoadCharacterAppearance">true</bool>
+			<token name="LoadCharacterLayeredClothing">0</token>
+			<token name="LuaCharacterController">0</token>
+			<float name="NameDisplayDistance">100</float>
+			<Ref name="PlaceAvatarRules">null</Ref>
+			<int name="PlayerModuleStatus">0</int>
+			<token name="UseImprovedCharacterEvents">0</token>
+			<bool name="UserEmotesEnabled">true</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">StarterPlayer</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001707</UniqueId>
+		</Properties>
+		<Item class="StarterPlayerScripts" referent="RBXBAA5896D8D794166BC42264C041C36B5">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">StarterPlayerScripts</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000177b</UniqueId>
+			</Properties>
+			<Item class="LocalScript" referent="RBXDF44E480AE4E473FB6E9F7A092B456AE">
+				<Properties>
+					<ProtectedString name="Source"><![CDATA[local player = game.Players.LocalPlayer
+local inventory = player:WaitForChild("Inventory")
+local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash")
+local config = require(game.ReplicatedStorage.Mining.Config)
+local Progression = require(game.ReplicatedStorage.Mining.Progression)
+local gui = Instance.new("ScreenGui")
+gui.Name = "MiningHUD"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(0.5, 0, 0, 125)
+label.Position = UDim2.new(0, 16, 1, -155)
+label.BackgroundColor3 = Color3.fromRGB(25, 30, 38)
+label.BackgroundTransparency = 0.1
+label.TextColor3 = Color3.new(1, 1, 1)
+label.Font = Enum.Font.Gotham
+label.TextSize = 17
+label.TextWrapped = true
+label.Parent = gui
+local message = "Hold E at an ore wall • Visit the camp shops for upgrades"
+local revision = 0
+local function refresh()
+	local total = inventory.Clay.Value + inventory.Copper.Value + inventory.Coal.Value
+	label.Text = string.format("MINING VALLEY   |   $%d   |   Bag %d/%d\nClay %d  •  Copper %d  •  Coal %d\n%s", cash.Value, total, Progression.Capacity(player), inventory.Clay.Value, inventory.Copper.Value, inventory.Coal.Value, message)
+end
+for _, value in ipairs(inventory:GetChildren()) do value.Changed:Connect(refresh) end
+cash.Changed:Connect(refresh)
+player:GetAttributeChangedSignal("BagCapacity"):Connect(refresh)
+game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
+	revision += 1
+	local current = revision
+	message = text
+	refresh()
+	task.delay(3, function()
+		if revision == current then
+			message = "Hold E to mine • Green SELL pad at camp • Session progress only"
+			refresh()
+		end
+	end)
+end)
+refresh()
+]]></ProtectedString>
+					<bool name="Disabled">false</bool>
+					<Content name="LinkedSource"><null></null></Content>
+					<token name="RunContext">0</token>
+					<string name="ScriptGuid">{FF353B90-36D2-4A7B-975F-6533D9C8E6FA}</string>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">MiningHUD</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000177c</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="LocalScript" referent="RBX188C6A5ACDB946EBA17B7F76E9576ACF">
+				<Properties>
+					<ProtectedString name="Source"><![CDATA[local player = game.Players.LocalPlayer
+local Config = require(game.ReplicatedStorage.Mining.Config)
+local Progression = require(game.ReplicatedStorage.Mining.Progression)
+local RunService = game:GetService("RunService")
+local owned = player:WaitForChild("OwnedPickaxes")
+local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash")
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn = "Shops", false
+gui.Parent = player:WaitForChild("PlayerGui")
+local function text(class,parent,value,size,position)
+	local item = Instance.new(class)
+	item.Size, item.Position = size,position
+	item.BackgroundColor3, item.TextColor3 = Color3.fromRGB(39,49,60), Color3.new(1,1,1)
+	item.Font, item.TextSize, item.TextWrapped = Enum.Font.GothamBold,16,true
+	item.Text, item.Parent = value,parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius, corner.Parent = UDim.new(0,8),item
+	return item
+end
+local panel = Instance.new("Frame")
+panel.Name = "ShopPanel"
+panel.AnchorPoint, panel.Position = Vector2.new(0.5,0.5),UDim2.fromScale(0.5,0.5)
+panel.Size = UDim2.new(0.86,0,0,375)
+local limit = Instance.new("UISizeConstraint")
+limit.MaxSize, limit.Parent = Vector2.new(550,375),panel
+panel.BackgroundColor3, panel.Visible, panel.Parent = Color3.fromRGB(23,29,37),false,gui
+local title = text("TextLabel",panel,"",UDim2.new(1,-24,0,44),UDim2.fromOffset(12,10))
+local status = text("TextLabel",panel,"",UDim2.new(1,-24,0,70),UDim2.fromOffset(12,295))
+status.TextSize = 14
+local rows, buttons = {},{}
+local active
+for index=1,3 do
+	rows[index] = text("TextLabel",panel,"",UDim2.new(1,-174,0,70),UDim2.fromOffset(12,62+(index-1)*76))
+	rows[index].TextSize = 15
+	buttons[index] = text("TextButton",panel,"",UDim2.fromOffset(138,70),UDim2.new(1,-150,0,62+(index-1)*76))
+	buttons[index].Activated:Connect(function()
+		if not active then return end
+		local id = (active=="Pickaxes" and Config.PickaxeOrder or Config.UpgradeOrder)[index]
+		game.ReplicatedStorage.Mining.ShopRequest:FireServer(active,id)
+	end)
+end
+local function refresh()
+	if not active then return end
+	title.Text = (active=="Pickaxes" and "PICKAXE SHOP" or "UPGRADES SHOP") .. " | $" .. cash.Value
+	for index=1,3 do
+		local button = buttons[index]
+		if active=="Pickaxes" then
+			local id = Config.PickaxeOrder[index]
+			local pick = Config.Pickaxes[id]
+			local ores = ({Wooden="Clay",Copper="Clay + Copper",Iron="All three ores"})[id]
+			rows[index].Text = id .. " Pickaxe\n" .. ores .. " | " .. pick.Yield .. " ore per hit"
+			local equipped = player:GetAttribute("EquippedPickaxe")==id
+			button.Text = equipped and "Equipped" or owned:GetAttribute(id) and "Equip" or "Buy $" .. pick.Price
+			button.BackgroundColor3 = equipped and Color3.fromRGB(56,112,94) or Color3.fromRGB(57,76,95)
+		else
+			local id = Config.UpgradeOrder[index]
+			local definition, level = Config.Upgrades[id],Progression.Level(player,id)
+			rows[index].Text = definition.Name .. "  " .. level .. "/" .. definition.MaxLevel .. "\n" .. definition.Description
+			button.Text = level>=definition.MaxLevel and "Max level" or "Buy $" .. Progression.Price(player,id)
+			button.BackgroundColor3 = level>=definition.MaxLevel and Color3.fromRGB(56,112,94) or Color3.fromRGB(83,61,105)
+		end
+	end
+end
+local function near(root,part)
+	local p,half = part.CFrame:PointToObjectSpace(root.Position),part.Size/2
+	return (p-Vector3.new(math.clamp(p.X,-half.X,half.X),math.clamp(p.Y,-half.Y,half.Y),math.clamp(p.Z,-half.Z,half.Z))).Magnitude <= Config.ShopRange
+end
+local elapsed = 0
+RunService.Heartbeat:Connect(function(dt)
+	elapsed+=dt
+	if elapsed<0.1 then return end
+	elapsed=0
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local map = workspace:FindFirstChild("MiningValley")
+	local nextShop
+	if root and humanoid and humanoid.Health>0 and map then
+		for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"}}) do
+			local counter = map:FindFirstChild(entry[1])
+			if counter and near(root,counter) then nextShop=entry[2]; break end
+		end
+	end
+	if nextShop~=active then
+		active=nextShop
+		panel.Visible=active~=nil
+		player:SetAttribute("LocalShopActive",active~=nil)
+		status.Text="Walk away to close • Purchases last for this play session."
+		refresh()
+	end
+end)
+owned.AttributeChanged:Connect(refresh)
+player.AttributeChanged:Connect(refresh)
+cash.Changed:Connect(refresh)
+game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(message) status.Text=message end)
+]]></ProtectedString>
+					<bool name="Disabled">false</bool>
+					<Content name="LinkedSource"><null></null></Content>
+					<token name="RunContext">0</token>
+					<string name="ScriptGuid">{7ACEAE84-195B-4FEE-BE69-52F9F84746F0}</string>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">PickaxeShop</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000177d</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="LocalScript" referent="RBX277D40DE34324DCD9C3B18B873DD7AC2">
+				<Properties>
+					<ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Input = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local player = Players.LocalPlayer
+local remotes = game.ReplicatedStorage.Mining
+local Config = require(remotes.Config)
+local Progression = require(remotes.Progression)
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn = "MiningControls", false
+gui.Parent = player:WaitForChild("PlayerGui")
+local hint = Instance.new("TextLabel")
+hint.Size, hint.Position = UDim2.fromOffset(285,70), UDim2.new(1,-300,0.55,0)
+hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(25,30,38), 0.15
+hint.Font, hint.TextSize = Enum.Font.GothamBold, 17
+hint.TextColor3, hint.TextWrapped = Color3.new(1,1,1), true
+hint.Visible, hint.Parent = false, gui
+local target, animation
+local held = false
+local function stopAnimation()
+	if animation and animation.Tool.Parent then animation.Tool.Grip = animation.Rest end
+	animation = nil
+end
+local function stop()
+	held = false
+	remotes.MiningRequest:FireServer("Stop")
+	stopAnimation()
+end
+local function distance(root, wall)
+	local p = wall.CFrame:PointToObjectSpace(root.Position)
+	local half = wall.Size/2
+	return (p-Vector3.new(math.clamp(p.X,-half.X,half.X),math.clamp(p.Y,-half.Y,half.Y),math.clamp(p.Z,-half.Z,half.Z))).Magnitude
+end
+remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration)
+	stopAnimation()
+	if action ~= "Start" then return end
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	if tool then animation = {Tool=tool, Rest=tool.Grip, Deadline=deadline, Duration=duration} end
+end)
+RunService.RenderStepped:Connect(function()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local map = workspace:FindFirstChild("MiningValley")
+	local closest, best = nil, Config.MiningRange
+	if root and humanoid and humanoid.Health > 0 and map and not player:GetAttribute("LocalShopActive") then
+		for _,wall in ipairs(map:GetChildren()) do
+			if wall:IsA("BasePart") and wall:GetAttribute("OreType") then
+				local d = distance(root,wall)
+				if d <= best then closest, best = wall, d end
+			end
+		end
+	end
+	if held and target ~= closest then stop() end
+	target = closest
+	hint.Visible = target ~= nil
+	if target then
+		local mode = Progression.Level(player,"ContinuousMining") > 0 and "Keep holding E to mine" or "Hold E for one hit • Release, then repeat"
+		hint.Text = target:GetAttribute("OreType") .. " • " .. string.format("%.2fs per hit",Progression.Duration(player)) .. "\n" .. mode
+	end
+	if animation then
+		if animation.Tool.Parent ~= character then stopAnimation(); return end
+		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
+		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
+		animation.Tool.Grip = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
+		if target then hint.Text = target:GetAttribute("OreType") .. " • Mining " .. math.floor(progress*100) .. "%\nRelease E to stop" end
+	end
+end)
+local function action(_, state)
+	if state == Enum.UserInputState.Begin then
+		if Input:GetFocusedTextBox() or not target then return Enum.ContextActionResult.Pass end
+		if not held then held = true; remotes.MiningRequest:FireServer("Start",target) end
+		return Enum.ContextActionResult.Sink
+	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+		if held then stop(); return Enum.ContextActionResult.Sink end
+	end
+	return Enum.ContextActionResult.Pass
+end
+ContextActionService:BindAction("MineOre",action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
+ContextActionService:SetTitle("MineOre","Mine")
+ContextActionService:SetPosition("MineOre",UDim2.fromScale(0.75,0.65))
+Input.WindowFocusReleased:Connect(stop)
+player.CharacterRemoving:Connect(stop)
+]]></ProtectedString>
+					<bool name="Disabled">false</bool>
+					<Content name="LinkedSource"><null></null></Content>
+					<token name="RunContext">0</token>
+					<string name="ScriptGuid">{34369F24-E6B6-481C-B4EA-F7A797DB3AAC}</string>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">MiningControls</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000177e</UniqueId>
+				</Properties>
+			</Item>
+		</Item>
+		<Item class="StarterCharacterScripts" referent="RBXDAAD217BB0094B1BA704CE7A50AD0442">
+			<Properties>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">StarterCharacterScripts</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001783</UniqueId>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="StarterPack" referent="RBX8C3C8395384C4536B85961817A991742">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">StarterPack</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001708</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="StarterGui" referent="RBX2B5EF3FDEF2E484B97198AF49E2C9157">
+		<Properties>
+			<token name="ClipsDescendantsSupportsRotation">0</token>
+			<bool name="ResetPlayerGuiOnSpawn">true</bool>
+			<token name="RtlTextSupport">0</token>
+			<token name="ScreenOrientation">2</token>
+			<bool name="ShowDevelopmentGui">true</bool>
+			<Ref name="StudioDefaultStyleSheet">null</Ref>
+			<Ref name="StudioInsertWidgetLayerCollectorAutoLinkStyleSheet">null</Ref>
+			<token name="VirtualCursorMode">0</token>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">StarterGui</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001709</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="LocalizationService" referent="RBX36D009B8131E4413958C77B11EEF846A">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">LocalizationService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000170b</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="TeleportService" referent="RBX5CEDAB16FDA04F6097CB5ED435C690BB">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Teleport Service</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000170f</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="PhysicsService" referent="RBX194CED61CFAB465FB9A36D8905E7FEF8">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">PhysicsService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001711</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="InsertService" referent="RBX7775DC0589BD4A9B9D0393BC9DA6591B">
+		<Properties>
+			<bool name="AllowInsertFreeModels">false</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">InsertService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001714</UniqueId>
+		</Properties>
+		<Item class="StringValue" referent="RBXE04350E082774612A9BD4CFC23A52F17">
+			<Properties>
+				<string name="Value">{EFC58DAB-CE13-4647-B858-9C135714B6E3}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">InsertionHash</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001ea4</UniqueId>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="GamePassService" referent="RBX5FE7AA7C7B5F42CF8E7805E69E60B366">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">GamePassService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001715</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="Debris" referent="RBX0A18CC914F8346ADAB4EC5493116E45D">
+		<Properties>
+			<int name="MaxItems">1000</int>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Debris</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001716</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="CookiesService" referent="RBXB4AF98BCC0944CE99CB632D3B5350999">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">CookiesService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001717</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="Selection" referent="RBXA2EF5737D13B4815B3394CC24EE57624">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Selection</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001718</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="VRService" referent="RBXC2827D49B84242AC9CB407E20BC9EEB3">
+		<Properties>
+			<token name="AutomaticScaling">0</token>
+			<bool name="AvatarGestures">false</bool>
+			<token name="ControllerModels">1</token>
+			<bool name="FadeOutViewOnCollision">true</bool>
+			<token name="LaserPointer">1</token>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">VRService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000171c</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="ContextActionService" referent="RBX56D05E46040545FEAF50413D6EEAFAA8">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ContextActionService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000171d</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="ScriptService" referent="RBXA251B32503BF4AC08CCB43C57463FA86">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ScriptService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000171e</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="AssetService" referent="RBX952DFB774EC147D4AEC3978DDE6279D9">
+		<Properties>
+			<bool name="AllowInsertFreeAssets">false</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">AssetService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000171f</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="TouchInputService" referent="RBXFC7D56F9C98A4FAF92A4BB840BFD65FF">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">TouchInputService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001721</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="AvatarSettings" referent="RBX36C01016C30D48B5AB21C6FC28E6F316">
+		<Properties>
+			<int name="RulesSchemaVersion">0</int>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">AvatarSettings</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001727</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="Packages" referent="RBX8647C43E8123409198951177C6F1F3C0">
+		<Properties>
+			<bool name="IsDehydrated">false</bool>
+			<bool name="OverridesRecalculated">false</bool>
+			<int name="ShellPackagesCount">0</int>
+			<int name="SkippedInstancesCount">0</int>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Packages</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000172b</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="GuidRegistryService" referent="RBX70B1C03BD07549348F18DF0B98457DA0">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">GuidRegistryService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000172c</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="LuaWebService" referent="RBXF71D0884307A42C9A1AD16697251AFC0">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">LuaWebService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001733</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="ProcessInstancePhysicsService" referent="RBX5C74DAFECA734889A46B1B27EDFEEC31">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ProcessInstancePhysicsService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001734</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="ReplicatedStorage" referent="RBX6A2CEE27626D4B3C81C87C103B44B260">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ReplicatedStorage</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001735</UniqueId>
+		</Properties>
+		<Item class="Folder" referent="RBX5AB49E1B86FB4A1EBB62E8FCA20155DD">
+			<Properties>
+				<Color3 name="IconTint">
+					<R>0</R>
+					<G>0</G>
+					<B>0</B>
+				</Color3>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">Mining</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000175f</UniqueId>
+			</Properties>
+			<Item class="ModuleScript" referent="RBXFD7F45AE907C458588FB685250B81050">
+				<Properties>
+					<Content name="LinkedSource"><null></null></Content>
+					<ProtectedString name="Source"><![CDATA[return {
 	Capacity = 30,
-	MiningCooldown = 0.65,
+	MiningDuration = 0.7,
+	ShopRange = 10,
+	UpgradeOrder = {"ContinuousMining", "MiningSpeed", "BagCapacity"},
+	Upgrades = {
+		ContinuousMining = {Name = "Continuous mining", Description = "Keep holding E to repeat mining.", MaxLevel = 1, Price = 75},
+		MiningSpeed = {Name = "Mining speed", Description = "20% faster each level.", MaxLevel = 5, Price = 60},
+		BagCapacity = {Name = "Bigger bag", Description = "+15 ore capacity each level.", MaxLevel = 3, Price = 50},
+	},
 	MiningRange = 13,
 	Ores = {
 		Clay = {Tier = 1, Value = 2, Color = Color3.fromRGB(178, 104, 72)},
 		Copper = {Tier = 2, Value = 6, Color = Color3.fromRGB(204, 133, 65)},
 		Coal = {Tier = 3, Value = 12, Color = Color3.fromRGB(48, 52, 60)},
 	},
-	PickaxeOrder = {&quot;Wooden&quot;, &quot;Copper&quot;, &quot;Iron&quot;},
+	PickaxeOrder = {"Wooden", "Copper", "Iron"},
 	Pickaxes = {
 		Wooden = {Tier = 1, Yield = 1, Price = 0, Color = Color3.fromRGB(161, 110, 56)},
 		Copper = {Tier = 2, Yield = 1, Price = 40, Color = Color3.fromRGB(205, 125, 64)},
 		Iron = {Tier = 3, Yield = 2, Price = 180, Color = Color3.fromRGB(177, 191, 202)},
 	},
 }
-</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script"><Properties><string name="Name">MiningServer</string><ProtectedString name="Source">local Players = game:GetService(&quot;Players&quot;)
-local ReplicatedStorage = game:GetService(&quot;ReplicatedStorage&quot;)
+]]></ProtectedString>
+					<string name="ScriptGuid">{F3E4600A-D8B3-4091-8A7A-3470535313BF}</string>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">Config</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001760</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="RemoteEvent" referent="RBXF7C121E5AF9A4964B8FF65E056C87699">
+				<Properties>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">Feedback</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001761</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="RemoteEvent" referent="RBX91840AC14884478CB92B6B37FDCC9081">
+				<Properties>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">ShopRequest</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001762</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="RemoteEvent" referent="RBX14033BECB8AA460C83848DB86669414E">
+				<Properties>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">MiningRequest</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001763</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="RemoteEvent" referent="RBX325B396B3CE34AE9AFE788E56CAB6061">
+				<Properties>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">MiningCycle</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001764</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX89061D99D7F942AFB85B43D51A6EB3DA">
+				<Properties>
+					<Content name="LinkedSource"><null></null></Content>
+					<ProtectedString name="Source"><![CDATA[local Config = require(script.Parent.Config)
+local Progression = {}
+function Progression.Level(player, id)
+	return player:GetAttribute(id) or 0
+end
+function Progression.Capacity(player)
+	return Config.Capacity + 15 * Progression.Level(player, "BagCapacity")
+end
+function Progression.Duration(player)
+	local id = player:GetAttribute("EquippedPickaxe") or "Wooden"
+	local pick = Config.Pickaxes[id]
+	return Config.MiningDuration / ((pick and pick.Speed or 1) * 1.2 ^ Progression.Level(player, "MiningSpeed"))
+end
+function Progression.Price(player, id)
+	return Config.Upgrades[id].Price * 2 ^ Progression.Level(player, id)
+end
+return Progression
+]]></ProtectedString>
+					<string name="ScriptGuid">{61509DBB-EB5E-4EAB-AB7D-B859E9619495}</string>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">Progression</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001765</UniqueId>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="ServerScriptService" referent="RBXACDAD9EA37E342168C1F55002DA2FE78">
+		<Properties>
+			<bool name="LoadStringEnabled">false</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ServerScriptService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001736</UniqueId>
+		</Properties>
+		<Item class="Script" referent="RBX14B15F425C554F49B9C5BBF67F56B141">
+			<Properties>
+				<ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Mining.Config)
 local Shop = require(script.Parent.ShopService)
 local Mining = require(script.Parent.MiningService)
+local Controller = require(script.Parent.MiningController)
+local Pickups = require(script.Parent.Pickups)
 local feedback = ReplicatedStorage.Mining.Feedback
-local walls, sell = require(script.Parent.World).Build()
+local walls, sell, coinPile = require(script.Parent.World).Build()
+Pickups.Bind(coinPile)
 
 local function prompt(part, action, object, duration, callback)
-	local attachment = Instance.new(&quot;Attachment&quot;)
+	local attachment = Instance.new("Attachment")
 	attachment.Position = Vector3.new(0, -part.Size.Y / 2 + 2, 0)
 	attachment.Parent = part
-	local p = Instance.new(&quot;ProximityPrompt&quot;)
+	local p = Instance.new("ProximityPrompt")
 	p.ActionText, p.ObjectText = action, object
 	p.HoldDuration = duration
 	p.MaxActivationDistance = 13
 	p.RequiresLineOfSight = false
 	p.Parent = attachment
 	p.Triggered:Connect(function(player)
-		if not player:FindFirstChild(&quot;Inventory&quot;) then return end
+		if not player:FindFirstChild("Inventory") then return end
 		local message = callback(player, part)
 		if message then feedback:FireClient(player, message) end
 	end)
 end
-for _, wall in ipairs(walls) do
-	prompt(wall, &quot;Mine&quot;, wall:GetAttribute(&quot;OreType&quot;), 0.7, Mining.Mine)
-end
-prompt(sell, &quot;Sell all ore&quot;, &quot;Warehouse&quot;, 0.4, Mining.Sell)
+ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player, action, wall)
+	if action == "Stop" then Controller.Stop(player)
+	elseif action == "Start" then Controller.Start(player, wall) end
+end)
+prompt(sell, "Sell all ore", "Warehouse", 0.4, Mining.Sell)
 
 local function setup(player)
-	local inventory = Instance.new(&quot;Folder&quot;)
-	inventory.Name = &quot;Inventory&quot;
+	local inventory = Instance.new("Folder")
+	inventory.Name = "Inventory"
 	for name in pairs(Config.Ores) do
-		local count = Instance.new(&quot;IntValue&quot;)
+		local count = Instance.new("IntValue")
 		count.Name = name
 		count.Parent = inventory
 	end
 	inventory.Parent = player
-	local stats = Instance.new(&quot;Folder&quot;)
-	stats.Name = &quot;leaderstats&quot;
-	local cash = Instance.new(&quot;IntValue&quot;)
-	cash.Name = &quot;Cash&quot;
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local cash = Instance.new("IntValue")
+	cash.Name = "Cash"
 	cash.Parent = stats
 	stats.Parent = player
-	local owned = Instance.new(&quot;Folder&quot;)
-	owned.Name = &quot;OwnedPickaxes&quot;
-	owned:SetAttribute(&quot;Wooden&quot;, true)
+	local owned = Instance.new("Folder")
+	owned.Name = "OwnedPickaxes"
+	owned:SetAttribute("Wooden", true)
 	owned.Parent = player
-	player:SetAttribute(&quot;EquippedPickaxe&quot;, &quot;Wooden&quot;)
+	player:SetAttribute("EquippedPickaxe", "Wooden")
+	for id in pairs(Config.Upgrades) do player:SetAttribute(id, 0) end
 	player.CharacterAdded:Connect(function(character)
-		character:WaitForChild(&quot;Humanoid&quot;)
-		player:WaitForChild(&quot;Backpack&quot;)
+		Controller.Stop(player)
+		character:WaitForChild("Humanoid")
+		player:WaitForChild("Backpack")
 		Shop.Give(player)
 	end)
 	if player.Character then Shop.Give(player) end
 end
 local shopCooldown = {}
-ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, id)
+ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, category, id)
 	local now = os.clock()
-	if now - (shopCooldown[player] or -math.huge) &lt; 0.3 then return end
+	if now - (shopCooldown[player] or -math.huge) < 0.3 then return end
 	shopCooldown[player] = now
-	feedback:FireClient(player, Shop.BuyOrEquip(player, id))
+	Controller.Stop(player)
+	local message
+	if category == "Pickaxes" then message = Shop.BuyOrEquip(player, id)
+	elseif category == "Upgrades" then message = Shop.BuyUpgrade(player, id) end
+	if message then feedback:FireClient(player, message) end
 end)
 Players.PlayerAdded:Connect(setup)
 for _, player in ipairs(Players:GetPlayers()) do setup(player) end
 Players.PlayerRemoving:Connect(function(player)
 	Mining.Cleanup(player)
+	Controller.Cleanup(player)
 	shopCooldown[player] = nil
 end)
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MiningService</string><ProtectedString name="Source">-- All inventory and money changes happen on the server. No client amounts are trusted.
+]]></ProtectedString>
+				<bool name="Disabled">false</bool>
+				<Content name="LinkedSource"><null></null></Content>
+				<token name="RunContext">0</token>
+				<string name="ScriptGuid">{64C0ABF9-4CC6-45B7-8C8A-AE357D77C5F6}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">MiningServer</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000176a</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX958BDB4FF3124B6193A9E7670538C9EE">
+			<Properties>
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- All inventory and money changes happen on the server. No client amounts are trusted.
 local Config = require(game.ReplicatedStorage.Mining.Config)
+local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Service = {}
 local lastHit = {}
 
@@ -96,30 +1695,41 @@ end
 
 function Service.Near(player, part, range)
 	local character = player.Character
-	local root = character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	local humanoid = character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-	if not root or not humanoid or humanoid.Health &lt;= 0 then return false end
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health <= 0 then return false end
 	local p = part.CFrame:PointToObjectSpace(root.Position)
 	local half = part.Size / 2
 	local closest = Vector3.new(math.clamp(p.X, -half.X, half.X), math.clamp(p.Y, -half.Y, half.Y), math.clamp(p.Z, -half.Z, half.Z))
-	return (p - closest).Magnitude &lt;= range
+	return (p - closest).Magnitude <= range
 end
 
-function Service.Mine(player, wall)
-	local oreName = wall:GetAttribute(&quot;OreType&quot;)
+function Service.Check(player, wall)
+	local oreName = wall:GetAttribute("OreType")
 	local ore = Config.Ores[oreName]
-	if not ore or not Service.Near(player, wall, Config.MiningRange) then return end
-	local tool = player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
-	local pick = tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
-	if not pick then return &quot;Equip your pickaxe (press 1).&quot; end
-	if pick.Tier &lt; ore.Tier then return oreName .. &quot; needs a tier &quot; .. ore.Tier .. &quot; pickaxe. Open the Shop!&quot; end
+	if not ore or not Service.Near(player, wall, Config.MiningRange) then return false, "Move closer to an ore wall." end
+	local tool = player.Character:FindFirstChildOfClass("Tool")
+	local pick = tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
+	if not pick then return false, "Equip your pickaxe (press 1)." end
+	if pick.Tier < ore.Tier then return false, oreName .. " needs a tier " .. ore.Tier .. " pickaxe. Visit the pickaxe shop!" end
+	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to SELL." end
+	return true
+end
+
+-- Called only by the server after a full, validated mining cycle.
+function Service.Mine(player, wall)
+	local valid, reason = Service.Check(player, wall)
+	if not valid then return reason end
+	local oreName = wall:GetAttribute("OreType")
+	local tool = player.Character:FindFirstChildOfClass("Tool")
+	local pick = Config.Pickaxes[tool:GetAttribute("PickaxeId")]
 	local now = os.clock()
-	if now - (lastHit[player] or -math.huge) &lt; Config.MiningCooldown then return end
+	if now - (lastHit[player] or -math.huge) < Progression.Duration(player) * 0.95 then return end
 	lastHit[player] = now
-	local amount = math.min(pick.Yield, Config.Capacity - Service.Count(player))
-	if amount &lt;= 0 then return &quot;Bag full! Return to the green SELL pad.&quot; end
+	local amount = math.min(pick.Yield, Progression.Capacity(player) - Service.Count(player))
+	if amount <= 0 then return "Bag full! Return to the green SELL pad." end
 	player.Inventory[oreName].Value += amount
-	return &quot;+&quot; .. amount .. &quot; &quot; .. oreName
+	return "+" .. amount .. " " .. oreName
 end
 
 function Service.Sell(player, pad)
@@ -131,19 +1741,35 @@ function Service.Sell(player, pad)
 		value.Value = 0
 	end
 	player.leaderstats.Cash.Value += total
-	return total &gt; 0 and (&quot;Sold ore for $&quot; .. total) or &quot;Your bag is empty. Mine some Clay!&quot;
+	return total > 0 and ("Sold ore for $" .. total) or "Your bag is empty. Mine some Clay!"
 end
 
 function Service.Cleanup(player) lastHit[player] = nil end
 return Service
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">World</string><ProtectedString name="Source">-- Map construction is independent of player economy and mining rules.
+]]></ProtectedString>
+				<string name="ScriptGuid">{74B50E3D-1F87-431E-A658-5D5FAFC52F96}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">MiningService</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000176d</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX0E723AFDF49648F496129DF91990CB54">
+			<Properties>
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[-- Map construction is independent of player economy and mining rules.
 local World = {}
 function World.Build()
-	local map = Instance.new(&quot;Model&quot;)
-	map.Name = &quot;MiningValley&quot;
+	local map = Instance.new("Model")
+	map.Name = "MiningValley"
 	map.Parent = workspace
 	local function part(name, size, position, color, material)
-		local p = Instance.new(&quot;Part&quot;)
+		local p = Instance.new("Part")
 		p.Name, p.Size, p.Position = name, size, position
 		p.Anchored = true
 		p.Color = color
@@ -153,19 +1779,19 @@ function World.Build()
 		return p
 	end
 	local function sign(p, text)
-		local ore = p:GetAttribute(&quot;OreType&quot;)
-		local direction = ore == &quot;Clay&quot; and Vector3.new(-1,0,0) or ore == &quot;Copper&quot; and Vector3.new(0,0,-1) or Vector3.new(1,0,0)
-		local board = part(p.Name .. &quot;Sign&quot;, Vector3.new(16, 4, 0.4), p.Position + Vector3.new(0, p.Size.Y / 2 + (ore and 3 or 8), 0), Color3.fromRGB(25,30,38), Enum.Material.Wood)
+		local ore = p:GetAttribute("OreType")
+		local direction = ore == "Clay" and Vector3.new(-1,0,0) or ore == "Copper" and Vector3.new(0,0,-1) or Vector3.new(1,0,0)
+		local board = part(p.Name .. "Sign", Vector3.new(16, 4, 0.4), p.Position + Vector3.new(0, p.Size.Y / 2 + (ore and 3 or 8), 0), Color3.fromRGB(25,30,38), Enum.Material.Wood)
 		board.CanCollide = false
 		if not ore then board.Position += Vector3.new(-16,0,0) end
 		board.CFrame = CFrame.lookAt(board.Position, board.Position + direction)
 		for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back}) do
-		local gui = Instance.new(&quot;SurfaceGui&quot;)
+		local gui = Instance.new("SurfaceGui")
 		gui.Face = face
 		gui.CanvasSize = Vector2.new(640,160)
 		gui.AlwaysOnTop = false
 		gui.Parent = board
-		local label = Instance.new(&quot;TextLabel&quot;)
+		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 0.2
 		label.BackgroundColor3 = Color3.fromRGB(25, 30, 38)
@@ -178,204 +1804,801 @@ function World.Build()
 		end
 	end
 	local stone = Color3.fromRGB(74, 83, 84)
-	part(&quot;Ground&quot;, Vector3.new(150, 2, 150), Vector3.new(0, -1, 0), Color3.fromRGB(85, 113, 82), Enum.Material.Grass)
+	part("Ground", Vector3.new(150, 2, 150), Vector3.new(0, -1, 0), Color3.fromRGB(85, 113, 82), Enum.Material.Grass)
 	-- A central rock mass and outer cliffs leave a continuous rectangular loop.
-	part(&quot;CentralRidge&quot;, Vector3.new(56, 22, 56), Vector3.new(0, 11, 0), stone)
-	for _, z in ipairs({-70, 70}) do part(&quot;Cliff&quot;, Vector3.new(150, 26, 10), Vector3.new(0, 13, z), stone) end
-	for _, x in ipairs({-70, 70}) do part(&quot;Cliff&quot;, Vector3.new(10, 26, 130), Vector3.new(x, 13, 0), stone) end
+	part("CentralRidge", Vector3.new(56, 22, 56), Vector3.new(0, 11, 0), stone)
+	for _, z in ipairs({-70, 70}) do part("Cliff", Vector3.new(150, 26, 10), Vector3.new(0, 13, z), stone) end
+	for _, x in ipairs({-70, 70}) do part("Cliff", Vector3.new(10, 26, 130), Vector3.new(x, 13, 0), stone) end
 	local path = Color3.fromRGB(164, 151, 119)
-	for _, z in ipairs({-44, 44}) do part(&quot;LoopPath&quot;, Vector3.new(106, 0.12, 23), Vector3.new(0, 0.06, z), path, Enum.Material.Ground) end
-	for _, x in ipairs({-44, 44}) do part(&quot;LoopPath&quot;, Vector3.new(23, 0.12, 106), Vector3.new(x, 0.06, 0), path, Enum.Material.Ground) end
-	local spawn = Instance.new(&quot;SpawnLocation&quot;)
-	spawn.Name = &quot;CampSpawn&quot;
+	for _, z in ipairs({-44, 44}) do part("LoopPath", Vector3.new(106, 0.12, 23), Vector3.new(0, 0.06, z), path, Enum.Material.Ground) end
+	for _, x in ipairs({-44, 44}) do part("LoopPath", Vector3.new(23, 0.12, 106), Vector3.new(x, 0.06, 0), path, Enum.Material.Ground) end
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "CampSpawn"
 	spawn.Size = Vector3.new(7, 1, 7)
 	spawn.Position = Vector3.new(-44, 0.5, 34)
 	spawn.Anchored, spawn.Neutral = true, true
 	spawn.Duration = 0
 	spawn.Parent = map
-	local sell = part(&quot;SellPoint&quot;, Vector3.new(12, 0.5, 12), Vector3.new(-44, 0.25, 48), Color3.fromRGB(75, 201, 123), Enum.Material.Neon)
-	sign(sell, &quot;SELL ORE\nHold E to empty your bag&quot;)
+	local sell = part("SellPoint", Vector3.new(12, 0.5, 12), Vector3.new(-44, 0.25, 48), Color3.fromRGB(75, 201, 123), Enum.Material.Neon)
+	sign(sell, "SELL ORE\nHold E to empty your bag")
+	local function shop(name, position, title, color)
+		local counter = part(name, Vector3.new(8,4,7), position, color, Enum.Material.WoodPlanks)
+		part(name .. "Roof", Vector3.new(10,1,9), position + Vector3.new(0,6,0), color, Enum.Material.WoodPlanks)
+		local board = part(name .. "Title", Vector3.new(9,3,0.4), position + Vector3.new(0,5,4.6), Color3.fromRGB(25,30,38), Enum.Material.Wood)
+		board.CanCollide = false
+		for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face, gui.CanvasSize = face, Vector2.new(500,160)
+			gui.Parent = board
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(1,1)
+			label.BackgroundTransparency = 1
+			label.TextColor3 = Color3.new(1,1,1)
+			label.Font, label.TextSize = Enum.Font.GothamBold, 34
+			label.Text = title .. "\nWalk up to browse"
+			label.Parent = gui
+		end
+		return counter
+	end
+	shop("PickaxeShop", Vector3.new(-18,2,58), "PICKAXES", Color3.fromRGB(70,113,151))
+	shop("UpgradeShop", Vector3.new(12,2,58), "UPGRADES", Color3.fromRGB(125,81,153))
+	local coinPile = part("TestCoinPile", Vector3.new(5,1.2,5), Vector3.new(-44,0.7,-2), Color3.fromRGB(255,193,36), Enum.Material.Metal)
+	coinPile.CanCollide = false
+	coinPile.Transparency = 1
+	coinPile:SetAttribute("CoinValue", 1000)
+	for index=1,9 do
+		local coin = Instance.new("Part")
+		coin.Name, coin.Shape = "Coin", Enum.PartType.Cylinder
+		coin.Size = Vector3.new(0.35,1.4,1.4)
+		coin.CFrame = CFrame.new(coinPile.Position + Vector3.new(((index-1)%3-1)*1.3, math.floor((index-1)/3)*0.18, (math.floor((index-1)/3)-1)*1.1)) * CFrame.Angles(0,0,math.rad(90))
+		coin.Color, coin.Material = Color3.fromRGB(255,193,36), Enum.Material.Metal
+		coin.Anchored, coin.CanCollide, coin.CanTouch = true, false, false
+		coin.Parent = coinPile
+	end
+	local coinLabel = Instance.new("BillboardGui")
+	coinLabel.Size, coinLabel.StudsOffset = UDim2.fromOffset(160,35), Vector3.new(0,3,0)
+	coinLabel.Parent = coinPile
+	local amountLabel = Instance.new("TextLabel")
+	amountLabel.Size = UDim2.fromScale(1,1)
+	amountLabel.BackgroundTransparency = 1
+	amountLabel.TextColor3 = Color3.fromRGB(255,213,70)
+	amountLabel.Font, amountLabel.TextSize, amountLabel.Text = Enum.Font.GothamBold, 22, "$1,000 • Walk over"
+	amountLabel.Parent = coinLabel
 	local walls = {}
 	local config = require(game.ReplicatedStorage.Mining.Config)
 	local positions = {Clay = Vector3.new(-29, 6, 20), Copper = Vector3.new(5, 6, -29), Coal = Vector3.new(29, 6, 10)}
-	for _, name in ipairs({&quot;Clay&quot;, &quot;Copper&quot;, &quot;Coal&quot;}) do
+	for _, name in ipairs({"Clay", "Copper", "Coal"}) do
 		local ore = config.Ores[name]
-		local size = name == &quot;Copper&quot; and Vector3.new(18, 12, 3) or Vector3.new(3, 12, 18)
-		local wall = part(name .. &quot;Wall&quot;, size, positions[name], ore.Color)
-		wall:SetAttribute(&quot;OreType&quot;, name)
-		local required = ({Clay = &quot;Wooden&quot;, Copper = &quot;Copper&quot;, Coal = &quot;Iron&quot;})[name]
-		sign(wall, name:upper() .. &quot;  |  $&quot; .. ore.Value .. &quot; each\n&quot; .. required .. &quot; Pickaxe or better • Hold E&quot;)
+		local size = name == "Copper" and Vector3.new(18, 12, 3) or Vector3.new(3, 12, 18)
+		local wall = part(name .. "Wall", size, positions[name], ore.Color)
+		wall:SetAttribute("OreType", name)
+		local required = ({Clay = "Wooden", Copper = "Copper", Coal = "Iron"})[name]
+		sign(wall, name:upper() .. "  |  $" .. ore.Value .. " each\n" .. required .. " Pickaxe or better • Hold E")
 		walls[#walls + 1] = wall
 	end
-	sign(spawn, &quot;MINING VALLEY\nEquip pickaxe [1] • Follow the loop&quot;)
-	return walls, sell
+	sign(spawn, "MINING VALLEY\nEquip pickaxe [1] • Follow the loop")
+	return walls, sell, coinPile
 end
 return World
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
+]]></ProtectedString>
+				<string name="ScriptGuid">{E0FD65E6-EA78-4B3A-AB02-57FAC41058A6}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">World</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000176f</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBX7C0D15D61B9444D3BE141541E72B3DF5">
+			<Properties>
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[local Config = require(game.ReplicatedStorage.Mining.Config)
+local Progression = require(game.ReplicatedStorage.Mining.Progression)
+local Mining = require(script.Parent.MiningService)
 local Shop = {}
-local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
+local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
 function Shop.Give(player)
-	local id = player:GetAttribute(&quot;EquippedPickaxe&quot;) or &quot;Wooden&quot;
+	local id = player:GetAttribute("EquippedPickaxe") or "Wooden"
 	local definition = Config.Pickaxes[id]
-	local backpack = player:FindFirstChildOfClass(&quot;Backpack&quot;)
+	local backpack = player:FindFirstChildOfClass("Backpack")
 	if not backpack then return end
 	for _, container in ipairs({backpack, player.Character}) do
 		if container then
 			for _, item in ipairs(container:GetChildren()) do
-				if item:IsA(&quot;Tool&quot;) and item:GetAttribute(&quot;PickaxeId&quot;) then item:Destroy() end
+				if item:IsA("Tool") and item:GetAttribute("PickaxeId") then item:Destroy() end
 			end
 		end
 	end
 	local tool = template:Clone()
-	tool.Name = id .. &quot; Pickaxe&quot;
-	tool:SetAttribute(&quot;PickaxeId&quot;, id)
+	tool.Name = id .. " Pickaxe"
+	tool:SetAttribute("PickaxeId", id)
 	tool.PickHead.Color = definition.Color
 	-- The head points forward in the template; keep the swing axes unchanged.
 	tool.Grip = CFrame.identity
 	tool.Parent = backpack
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-	if humanoid and humanoid.Health &gt; 0 then humanoid:EquipTool(tool) end
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then humanoid:EquipTool(tool) end
 end
 
 function Shop.BuyOrEquip(player, id)
-	if typeof(id) ~= &quot;string&quot; or not Config.Pickaxes[id] then return &quot;Unknown pickaxe.&quot; end
-	local owned = player:FindFirstChild(&quot;OwnedPickaxes&quot;)
-	local stats = player:FindFirstChild(&quot;leaderstats&quot;)
-	if not owned or not stats then return &quot;Shop is loading.&quot; end
+	if not Shop.Near(player, "PickaxeShop") then return "Visit the pickaxe shop to buy or equip tools." end
+	if typeof(id) ~= "string" or not Config.Pickaxes[id] then return "Unknown pickaxe." end
+	local owned = player:FindFirstChild("OwnedPickaxes")
+	local stats = player:FindFirstChild("leaderstats")
+	if not owned or not stats then return "Shop is loading." end
 	local definition = Config.Pickaxes[id]
 	if not owned:GetAttribute(id) then
-		if stats.Cash.Value &lt; definition.Price then return &quot;You need $&quot; .. definition.Price .. &quot; for the &quot; .. id .. &quot; Pickaxe.&quot; end
+		if stats.Cash.Value < definition.Price then return "You need $" .. definition.Price .. " for the " .. id .. " Pickaxe." end
 		stats.Cash.Value -= definition.Price
 		owned:SetAttribute(id, true)
 	end
-	player:SetAttribute(&quot;EquippedPickaxe&quot;, id)
+	player:SetAttribute("EquippedPickaxe", id)
 	Shop.Give(player)
-	return id .. &quot; Pickaxe equipped!&quot;
+	return id .. " Pickaxe equipped!"
+end
+
+function Shop.Near(player, name)
+	local map = workspace:FindFirstChild("MiningValley")
+	local counter = map and map:FindFirstChild(name)
+	return counter and Mining.Near(player, counter, Config.ShopRange) or false
+end
+
+function Shop.BuyUpgrade(player, id)
+	if not Shop.Near(player, "UpgradeShop") then return "Visit the upgrade shop to buy upgrades." end
+	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
+	local definition = Config.Upgrades[id]
+	local level = Progression.Level(player, id)
+	if level >= definition.MaxLevel then return definition.Name .. " is fully upgraded." end
+	local cash = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
+	if not cash then return "Shop is loading." end
+	local price = Progression.Price(player, id)
+	if cash.Value < price then return "You need $" .. price .. " for " .. definition.Name .. "." end
+	cash.Value -= price
+	player:SetAttribute(id, level + 1)
+	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
 end
 return Shop
-</ProtectedString></Properties></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Tool"><Properties><string name="Name">PickaxeTemplate</string><bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string></Properties><Item class="Part" referent="Handle"><Properties><string name="Name">Handle</string><Vector3 name="size"><X>0.35</X><Y>3</Y><Z>0.35</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3></Properties></Item><Item class="Part" referent="Head"><Properties><string name="Name">PickHead</string><Vector3 name="size"><X>0.45</X><Y>0.4</Y><Z>2.6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3></Properties></Item><Item class="WeldConstraint"><Properties><string name="Name">PickaxeWeld</string><Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Swing</string><ProtectedString name="Source">local tool = script.Parent
-local TweenService = game:GetService(&quot;TweenService&quot;)
-local prompts = game:GetService(&quot;ProximityPromptService&quot;)
-local rest = tool.Grip
-local swinging = false
-local function swing()
-	if swinging or tool.Parent ~= game.Players.LocalPlayer.Character then return end
-	swinging = true
-	local tween = TweenService:Create(tool, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), {Grip = rest * CFrame.Angles(math.rad(-60), 0, 0)})
-	tween:Play()
-	tween.Completed:Wait()
-	tool.Grip = rest
-	swinging = false
-end
-prompts.PromptButtonHoldBegan:Connect(function(prompt)
-	if prompt.ActionText == &quot;Mine&quot; then task.spawn(swing) end
-end)
-tool.Activated:Connect(swing)
-</ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">MiningHUD</string><ProtectedString name="Source">local player = game.Players.LocalPlayer
-local inventory = player:WaitForChild(&quot;Inventory&quot;)
-local cash = player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
-local config = require(game.ReplicatedStorage.Mining.Config)
-local gui = Instance.new(&quot;ScreenGui&quot;)
-gui.Name = &quot;MiningHUD&quot;
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild(&quot;PlayerGui&quot;)
-local label = Instance.new(&quot;TextLabel&quot;)
-label.Size = UDim2.new(0.5, 0, 0, 125)
-label.Position = UDim2.new(0, 16, 1, -155)
-label.BackgroundColor3 = Color3.fromRGB(25, 30, 38)
-label.BackgroundTransparency = 0.1
-label.TextColor3 = Color3.new(1, 1, 1)
-label.Font = Enum.Font.Gotham
-label.TextSize = 17
-label.TextWrapped = true
-label.Parent = gui
-local message = &quot;Hold E at an ore wall • Open SHOP for better pickaxes&quot;
-local revision = 0
-local function refresh()
-	local total = inventory.Clay.Value + inventory.Copper.Value + inventory.Coal.Value
-	label.Text = string.format(&quot;MINING VALLEY   |   $%d   |   Bag %d/%d\nClay %d  •  Copper %d  •  Coal %d\n%s&quot;, cash.Value, total, config.Capacity, inventory.Clay.Value, inventory.Copper.Value, inventory.Coal.Value, message)
-end
-for _, value in ipairs(inventory:GetChildren()) do value.Changed:Connect(refresh) end
-cash.Changed:Connect(refresh)
-game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
-	revision += 1
-	local current = revision
-	message = text
-	refresh()
-	task.delay(3, function()
-		if revision == current then
-			message = &quot;Hold E to mine • Green SELL pad at camp • Session progress only&quot;
-			refresh()
-		end
-	end)
-end)
-refresh()
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">PickaxeShop</string><ProtectedString name="Source">local player = game.Players.LocalPlayer
-local config = require(game.ReplicatedStorage.Mining.Config)
-local owned = player:WaitForChild(&quot;OwnedPickaxes&quot;)
-local cash = player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
-local gui = Instance.new(&quot;ScreenGui&quot;)
-gui.Name = &quot;PickaxeShop&quot;
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild(&quot;PlayerGui&quot;)
-local function text(class, parent, value, size, position)
-	local item = Instance.new(class)
-	item.Size, item.Position = size, position
-	item.BackgroundColor3 = Color3.fromRGB(39, 49, 60)
-	item.TextColor3 = Color3.new(1,1,1)
-	item.Font = Enum.Font.GothamBold
-	item.TextSize = 16
-	item.TextWrapped = true
-	item.Text = value
-	item.Parent = parent
-	local corner = Instance.new(&quot;UICorner&quot;)
-	corner.CornerRadius = UDim.new(0,8)
-	corner.Parent = item
-	return item
-end
-local open = text(&quot;TextButton&quot;, gui, &quot;SHOP&quot;, UDim2.fromOffset(116,44), UDim2.new(1,-132,1,-70))
-local panel = Instance.new(&quot;Frame&quot;)
-panel.AnchorPoint = Vector2.new(0.5,0.5)
-panel.Position = UDim2.fromScale(0.5,0.5)
-panel.Size = UDim2.new(0.86,0,0,350)
-local limit = Instance.new(&quot;UISizeConstraint&quot;)
-limit.MaxSize = Vector2.new(520,350)
-limit.Parent = panel
-panel.BackgroundColor3 = Color3.fromRGB(23,29,37)
-panel.Visible = false
-panel.Parent = gui
-local title = text(&quot;TextLabel&quot;,panel,&quot;PICKAXE SHOP&quot;,UDim2.new(1,-76,0,44),UDim2.fromOffset(12,10))
-local close = text(&quot;TextButton&quot;,panel,&quot;X&quot;,UDim2.fromOffset(40,40),UDim2.new(1,-52,0,12))
-local status = text(&quot;TextLabel&quot;,panel,&quot;&quot;,UDim2.new(1,-24,0,48),UDim2.fromOffset(12,290))
-status.TextSize = 14
-local buttons = {}
-for index, id in ipairs(config.PickaxeOrder) do
-	local pick = config.Pickaxes[id]
-	local ores = ({Wooden=&quot;Clay&quot;,Copper=&quot;Clay + Copper&quot;,Iron=&quot;Clay + Copper + Coal&quot;})[id]
-	local row = text(&quot;TextLabel&quot;,panel,id .. &quot; Pickaxe\n&quot; .. ores .. &quot; | &quot; .. pick.Yield .. &quot; ore per hit&quot;,UDim2.new(1,-160,0,66),UDim2.fromOffset(12,62+(index-1)*74))
-	row.TextSize = 15
-	local button = text(&quot;TextButton&quot;,panel,&quot;&quot;,UDim2.fromOffset(124,66),UDim2.new(1,-136,0,62+(index-1)*74))
-	buttons[id] = button
-	button.Activated:Connect(function()
-		game.ReplicatedStorage.Mining.ShopRequest:FireServer(id)
-	end)
-end
-local function refresh()
-	title.Text = &quot;PICKAXE SHOP  |  $&quot; .. cash.Value
-	for id, button in pairs(buttons) do
-		local equipped = player:GetAttribute(&quot;EquippedPickaxe&quot;) == id
-		local has = owned:GetAttribute(id)
-		button.Text = equipped and &quot;Equipped&quot; or has and &quot;Equip&quot; or (&quot;Buy $&quot; .. config.Pickaxes[id].Price)
-		button.BackgroundColor3 = equipped and Color3.fromRGB(56,112,94) or Color3.fromRGB(57,76,95)
+]]></ProtectedString>
+				<string name="ScriptGuid">{C3E2867D-AAC6-42B6-B7D6-23E7F57A93AD}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">ShopService</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001771</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXEE328CD052EB44DCAE8342565A5128AA">
+			<Properties>
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[local RunService = game:GetService("RunService")
+local Config = require(game.ReplicatedStorage.Mining.Config)
+local Progression = require(game.ReplicatedStorage.Mining.Progression)
+local Mining = require(script.Parent.MiningService)
+local cycle = game.ReplicatedStorage.Mining.MiningCycle
+local feedback = game.ReplicatedStorage.Mining.Feedback
+local Controller = {}
+local sessions = {}
+local attempts = {}
+
+function Controller.Stop(player)
+	if sessions[player] then
+		sessions[player] = nil
+		cycle:FireClient(player, "Stop")
 	end
 end
-open.Activated:Connect(function() panel.Visible = not panel.Visible; refresh() end)
-close.Activated:Connect(function() panel.Visible = false end)
-owned.AttributeChanged:Connect(refresh)
-player:GetAttributeChangedSignal(&quot;EquippedPickaxe&quot;):Connect(refresh)
-cash.Changed:Connect(refresh)
-game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(message) status.Text = message end)
-status.Text = &quot;Buy once, equip anytime. Purchases last for this play session.&quot;
-refresh()
-</ProtectedString></Properties></Item></Item></Item></roblox>
+
+function Controller.Start(player, wall)
+	if sessions[player] then return end
+	local now = os.clock()
+	if now - (attempts[player] or -math.huge) < 0.12 then return end
+	attempts[player] = now
+	local map = workspace:FindFirstChild("MiningValley")
+	if typeof(wall) ~= "Instance" or not wall:IsA("BasePart") or wall.Parent ~= map or not wall:GetAttribute("OreType") then return end
+	if not player:FindFirstChild("Inventory") then return end
+	local valid, message = Mining.Check(player, wall)
+	if not valid then feedback:FireClient(player, message); return end
+	local state = {Wall = wall, Tool = player.Character:FindFirstChildOfClass("Tool")}
+	sessions[player] = state
+	task.spawn(function()
+		repeat
+			local duration = Progression.Duration(player)
+			local deadline = workspace:GetServerTimeNow() + duration
+			cycle:FireClient(player, "Start", deadline, duration)
+			repeat
+				RunService.Heartbeat:Wait()
+				if sessions[player] ~= state then return end
+				local canMine = Mining.Check(player, wall)
+				if not canMine or state.Tool.Parent ~= player.Character then
+					Controller.Stop(player)
+					return
+				end
+			until workspace:GetServerTimeNow() >= deadline
+			if sessions[player] ~= state then return end
+			local result = Mining.Mine(player, wall)
+			if result then feedback:FireClient(player, result) end
+			if Progression.Level(player, "ContinuousMining") == 0 then break end
+		until not Mining.Check(player, wall)
+		Controller.Stop(player)
+	end)
+end
+
+function Controller.Cleanup(player)
+	sessions[player] = nil
+	attempts[player] = nil
+end
+return Controller
+]]></ProtectedString>
+				<string name="ScriptGuid">{8CE9A556-4CD4-49A2-B7E7-4E0D565122BC}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">MiningController</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001773</UniqueId>
+			</Properties>
+		</Item>
+		<Item class="ModuleScript" referent="RBXA9C4AF17F82A410B9A2EAE2949EC29FF">
+			<Properties>
+				<Content name="LinkedSource"><null></null></Content>
+				<ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local Mining = require(script.Parent.MiningService)
+local feedback = game.ReplicatedStorage.Mining.Feedback
+local Pickups = {}
+
+-- Server owns the value and the one-time claim. Supports additional coin piles.
+function Pickups.Collect(player, pile)
+	if not pile.Parent or pile:GetAttribute("Collected") then return false end
+	local value = pile:GetAttribute("CoinValue")
+	if typeof(value) ~= "number" or value <= 0 or value % 1 ~= 0 then return false end
+	local cash = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
+	if not cash or not Mining.Near(player, pile, 4) then return false end
+	-- No yielding between claim, payout and removal, even with simultaneous touches.
+	pile:SetAttribute("Collected", true)
+	cash.Value += value
+	pile:Destroy()
+	feedback:FireClient(player, "+$" .. value .. " collected!")
+	return true
+end
+
+function Pickups.Bind(pile)
+	pile.Touched:Connect(function(hit)
+		local character = hit:FindFirstAncestorOfClass("Model")
+		local player = character and Players:GetPlayerFromCharacter(character)
+		if player then Pickups.Collect(player, pile) end
+	end)
+	-- Touch events can miss characters moved onto a trigger or standing still.
+	-- Check the pile's footprint too, without relying on a client collection request.
+	local elapsed = 0
+	local connection
+	connection = game:GetService("RunService").Heartbeat:Connect(function(dt)
+		if not pile.Parent then connection:Disconnect(); return end
+		elapsed += dt
+		if elapsed < 0.1 then return end
+		elapsed = 0
+		for _, player in ipairs(Players:GetPlayers()) do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local offset = pile.CFrame:PointToObjectSpace(root.Position)
+				if math.abs(offset.X) <= pile.Size.X/2 + 0.5 and math.abs(offset.Z) <= pile.Size.Z/2 + 0.5 and math.abs(offset.Y) <= 5 then
+					if Pickups.Collect(player,pile) then break end
+				end
+			end
+		end
+	end)
+	pile.Destroying:Connect(function() connection:Disconnect() end)
+end
+return Pickups
+]]></ProtectedString>
+				<string name="ScriptGuid">{4686000E-9F06-4C42-90E7-4F65287FCDF0}</string>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">Pickups</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001775</UniqueId>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="ServerStorage" referent="RBX2BD563073D644E079A1F6F69F235B8EC">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ServerStorage</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001737</UniqueId>
+		</Properties>
+		<Item class="Tool" referent="RBXD488097401E044EBAAC576D8DE118864">
+			<Properties>
+				<bool name="CanBeDropped">false</bool>
+				<bool name="Enabled">true</bool>
+				<CoordinateFrame name="Grip">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CoordinateFrame>
+				<bool name="ManualActivationOnly">false</bool>
+				<bool name="RequiresHandle">true</bool>
+				<string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string>
+				<Content name="TextureId"><null></null></Content>
+				<token name="LevelOfDetail">0</token>
+				<CoordinateFrame name="ModelMeshCFrame">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CoordinateFrame>
+				<SharedString name="ModelMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<Vector3 name="ModelMeshSize">
+					<X>0</X>
+					<Y>0</Y>
+					<Z>0</Z>
+				</Vector3>
+				<token name="ModelStreamingMode">0</token>
+				<bool name="NeedsPivotMigration">false</bool>
+				<Ref name="PrimaryPart">null</Ref>
+				<float name="ScaleFactor">1</float>
+				<SharedString name="SlimHash">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<OptionalCoordinateFrame name="WorldPivotData">
+					<CFrame>
+						<X>0</X>
+						<Y>4</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CFrame>
+				</OptionalCoordinateFrame>
+				<BinaryString name="AttributesSerialize"></BinaryString>
+				<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+				<bool name="DefinesCapabilities">false</bool>
+				<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+				<string name="Name">PickaxeTemplate</string>
+				<BinaryString name="SerializedOverrides"></BinaryString>
+				<int64 name="SourceAssetId">-1</int64>
+				<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+				<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001777</UniqueId>
+			</Properties>
+			<Item class="Part" referent="Handle">
+				<Properties>
+					<token name="shape">1</token>
+					<token name="formFactorRaw">1</token>
+					<bool name="Anchored">false</bool>
+					<bool name="AudioCanCollide">true</bool>
+					<float name="BackParamA">-0.5</float>
+					<float name="BackParamB">0.5</float>
+					<token name="BackSurface">0</token>
+					<token name="BackSurfaceInput">0</token>
+					<float name="BottomParamA">-0.5</float>
+					<float name="BottomParamB">0.5</float>
+					<token name="BottomSurface">4</token>
+					<token name="BottomSurfaceInput">0</token>
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>4</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<bool name="CanCollide">false</bool>
+					<bool name="CanQuery">true</bool>
+					<bool name="CanTouch">true</bool>
+					<bool name="CastShadow">true</bool>
+					<string name="CollisionGroup">Default</string>
+					<int name="CollisionGroupId">0</int>
+					<Color3uint8 name="Color3uint8">4284890398</Color3uint8>
+					<PhysicalProperties name="CustomPhysicalProperties">
+						<CustomPhysics>false</CustomPhysics>
+					</PhysicalProperties>
+					<bool name="EnableFluidForces">true</bool>
+					<float name="FrontParamA">-0.5</float>
+					<float name="FrontParamB">0.5</float>
+					<token name="FrontSurface">0</token>
+					<token name="FrontSurfaceInput">0</token>
+					<float name="LeftParamA">-0.5</float>
+					<float name="LeftParamB">0.5</float>
+					<token name="LeftSurface">0</token>
+					<token name="LeftSurfaceInput">0</token>
+					<bool name="Locked">false</bool>
+					<bool name="Massless">true</bool>
+					<token name="Material">256</token>
+					<string name="MaterialVariantSerialized"></string>
+					<CoordinateFrame name="PivotOffset">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<float name="Reflectance">0</float>
+					<float name="RightParamA">-0.5</float>
+					<float name="RightParamB">0.5</float>
+					<token name="RightSurface">0</token>
+					<token name="RightSurfaceInput">0</token>
+					<int name="RootPriority">0</int>
+					<Vector3 name="RotVelocity">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+					</Vector3>
+					<float name="TopParamA">-0.5</float>
+					<float name="TopParamB">0.5</float>
+					<token name="TopSurface">3</token>
+					<token name="TopSurfaceInput">0</token>
+					<float name="Transparency">0</float>
+					<Vector3 name="Velocity">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+					</Vector3>
+					<Vector3 name="size">
+						<X>0.349999994</X>
+						<Y>3</Y>
+						<Z>0.349999994</Z>
+					</Vector3>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">Handle</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001778</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="Part" referent="Head">
+				<Properties>
+					<token name="shape">1</token>
+					<token name="formFactorRaw">1</token>
+					<bool name="Anchored">false</bool>
+					<bool name="AudioCanCollide">true</bool>
+					<float name="BackParamA">-0.5</float>
+					<float name="BackParamB">0.5</float>
+					<token name="BackSurface">0</token>
+					<token name="BackSurfaceInput">0</token>
+					<float name="BottomParamA">-0.5</float>
+					<float name="BottomParamB">0.5</float>
+					<token name="BottomSurface">4</token>
+					<token name="BottomSurfaceInput">0</token>
+					<CoordinateFrame name="CFrame">
+						<X>0</X>
+						<Y>5.25</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<bool name="CanCollide">false</bool>
+					<bool name="CanQuery">true</bool>
+					<bool name="CanTouch">true</bool>
+					<bool name="CastShadow">true</bool>
+					<string name="CollisionGroup">Default</string>
+					<int name="CollisionGroupId">0</int>
+					<Color3uint8 name="Color3uint8">4288703800</Color3uint8>
+					<PhysicalProperties name="CustomPhysicalProperties">
+						<CustomPhysics>false</CustomPhysics>
+					</PhysicalProperties>
+					<bool name="EnableFluidForces">true</bool>
+					<float name="FrontParamA">-0.5</float>
+					<float name="FrontParamB">0.5</float>
+					<token name="FrontSurface">0</token>
+					<token name="FrontSurfaceInput">0</token>
+					<float name="LeftParamA">-0.5</float>
+					<float name="LeftParamB">0.5</float>
+					<token name="LeftSurface">0</token>
+					<token name="LeftSurfaceInput">0</token>
+					<bool name="Locked">false</bool>
+					<bool name="Massless">true</bool>
+					<token name="Material">256</token>
+					<string name="MaterialVariantSerialized"></string>
+					<CoordinateFrame name="PivotOffset">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<float name="Reflectance">0</float>
+					<float name="RightParamA">-0.5</float>
+					<float name="RightParamB">0.5</float>
+					<token name="RightSurface">0</token>
+					<token name="RightSurfaceInput">0</token>
+					<int name="RootPriority">0</int>
+					<Vector3 name="RotVelocity">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+					</Vector3>
+					<float name="TopParamA">-0.5</float>
+					<float name="TopParamB">0.5</float>
+					<token name="TopSurface">3</token>
+					<token name="TopSurfaceInput">0</token>
+					<float name="Transparency">0</float>
+					<Vector3 name="Velocity">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+					</Vector3>
+					<Vector3 name="size">
+						<X>0.449999988</X>
+						<Y>0.400000006</Y>
+						<Z>2.5999999</Z>
+					</Vector3>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">PickHead</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001779</UniqueId>
+				</Properties>
+			</Item>
+			<Item class="WeldConstraint" referent="RBX133F5ECCB3814CADB40DA8147A70906D">
+				<Properties>
+					<CoordinateFrame name="CFrame0">
+						<X>0</X>
+						<Y>0</Y>
+						<Z>0</Z>
+						<R00>1</R00>
+						<R01>0</R01>
+						<R02>0</R02>
+						<R10>0</R10>
+						<R11>1</R11>
+						<R12>0</R12>
+						<R20>0</R20>
+						<R21>0</R21>
+						<R22>1</R22>
+					</CoordinateFrame>
+					<Ref name="Part0Internal">Handle</Ref>
+					<Ref name="Part1Internal">Head</Ref>
+					<int name="State">1</int>
+					<BinaryString name="AttributesSerialize"></BinaryString>
+					<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+					<bool name="DefinesCapabilities">false</bool>
+					<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+					<string name="Name">PickaxeWeld</string>
+					<BinaryString name="SerializedOverrides"></BinaryString>
+					<int64 name="SourceAssetId">-1</int64>
+					<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+					<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000177a</UniqueId>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="ServiceVisibilityService" referent="RBXC6ABB56A97394298BB49BFB67AED64DE">
+		<Properties>
+			<BinaryString name="HiddenServices">AAAAAA==</BinaryString>
+			<BinaryString name="VisibleServices">AAAAAA==</BinaryString>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">ServiceVisibilityService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000173b</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="VideoService" referent="RBXC49743F3878142C7A1F28E43409AB6B4">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">VideoService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000175a</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="HttpService" referent="RBX86631B20D59A4B9385BD920450B56F92">
+		<Properties>
+			<bool name="HttpEnabled">false</bool>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">HttpService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d40000175b</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="Lighting" referent="RBX39DCEADC16FC4DC3BE3DD97B9B6798C1">
+		<Properties>
+			<Color3 name="Ambient">
+				<R>0.5</R>
+				<G>0.5</G>
+				<B>0.5</B>
+			</Color3>
+			<float name="Brightness">1</float>
+			<Color3 name="ColorShift_Bottom">
+				<R>0</R>
+				<G>0</G>
+				<B>0</B>
+			</Color3>
+			<Color3 name="ColorShift_Top">
+				<R>0</R>
+				<G>0</G>
+				<B>0</B>
+			</Color3>
+			<float name="EnvironmentDiffuseScale">0</float>
+			<float name="EnvironmentSpecularScale">0</float>
+			<float name="ExposureCompensation">0</float>
+			<token name="ExtendLightRangeTo120">0</token>
+			<Color3 name="FogColor">
+				<R>0.75</R>
+				<G>0.75</G>
+				<B>0.75</B>
+			</Color3>
+			<float name="FogEnd">100000</float>
+			<float name="FogStart">0</float>
+			<float name="GeographicLatitude">41.7332993</float>
+			<bool name="GlobalShadows">false</bool>
+			<token name="LightingStyle">1</token>
+			<Color3 name="OutdoorAmbient">
+				<R>0.5</R>
+				<G>0.5</G>
+				<B>0.5</B>
+			</Color3>
+			<bool name="Outlines">true</bool>
+			<bool name="PrioritizeLightingQuality">false</bool>
+			<float name="ShadowSoftness">0.5</float>
+			<token name="Technology">2</token>
+			<string name="TimeOfDay">14:00:00</string>
+			<BinaryString name="AttributesSerialize">AQAAACYAAABSQlhfTGlnaHRpbmdUZWNobm9sb2d5VW5pZmllZE1pZ3JhdGlvbgMB</BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">Lighting</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001790</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="LodDataService" referent="RBXB07AF69730BF4E08835186AA63877226">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">LodDataService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001793</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="SerializationService" referent="RBXFB1D7C99ED9A48E2B6C7349E71B9DE25">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">SerializationService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001854</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="TestService" referent="RBX4B436545DE334CE8AC0B5E2C6362B1F4">
+		<Properties>
+			<bool name="AutoRuns">true</bool>
+			<string name="Description"></string>
+			<bool name="ExecuteWithStudioRun">false</bool>
+			<bool name="IsPhysicsEnvironmentalThrottled">true</bool>
+			<bool name="IsSleepAllowed">true</bool>
+			<int name="NumberOfPlayers">0</int>
+			<double name="SimulateSecondsLag">0</double>
+			<bool name="ThrottlePhysicsToRealtime">true</bool>
+			<double name="Timeout">10</double>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">TestService</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d400001855</UniqueId>
+		</Properties>
+	</Item>
+	<Item class="VirtualInputManager" referent="RBX78423457D4BC4A97915D845F4EEF5E77">
+		<Properties>
+			<BinaryString name="AttributesSerialize"></BinaryString>
+			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+			<bool name="DefinesCapabilities">false</bool>
+			<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+			<string name="Name">VirtualInputManager</string>
+			<BinaryString name="SerializedOverrides"></BinaryString>
+			<int64 name="SourceAssetId">-1</int64>
+			<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+			<UniqueId name="UniqueId">1b1c4b9da3942b260aeab0d4000019d7</UniqueId>
+		</Properties>
+	</Item>
+	<SharedStrings>
+		<SharedString md5="leDEa27wHRPaBssaK0OoqQ==">AQAAABUAAAACAAAAan8/AAUAAAAAAAADAAAAP39rIAMAAAAAAAAEAAAAf2Y/MAMAAAAAAAAF
+AAAAilY+UAMAAAAAAAAGAAAAj35fEAUAAAAAAAAHAAAAi21PEAIAAAAAAAAIAAAAZmxvgAMA
+AAAAAAAJAAAAZbDqEAYAAAAAAAAKAAAAw8faMAUAAAAAAAALAAAAiVpHkAMAAAAAAAAMAAAA
+Oi4kQAUAAAAAAAANAAAAHh4lFAMAAAAAAAAOAAAAZlw7UAUAAAAAAAAPAAAA6JxKJAMAAAAA
+AAAQAAAAc3trYAUAAAAAAAARAAAAhHtacAMAAAAAAAASAAAAgcLgAAYAAAAAAAATAAAAc4RK
+BAUAAAAAAAAUAAAAxr21cAUAAAAAAAAVAAAAzq2UNAMAAAAAAAAWAAAAlJSMRAMAAAAAAAA=</SharedString>
+		<SharedString md5="yuZpQdnvvUBOTYh1jqZ2cA=="></SharedString>
+	</SharedStrings>
+</roblox>

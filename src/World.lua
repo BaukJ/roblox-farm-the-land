@@ -57,6 +57,49 @@ function World.Build()
 	spawn.Parent = map
 	local sell = part("SellPoint", Vector3.new(12, 0.5, 12), Vector3.new(-44, 0.25, 48), Color3.fromRGB(75, 201, 123), Enum.Material.Neon)
 	sign(sell, "SELL ORE\nHold E to empty your bag")
+	local function shop(name, position, title, color)
+		local counter = part(name, Vector3.new(8,4,7), position, color, Enum.Material.WoodPlanks)
+		part(name .. "Roof", Vector3.new(10,1,9), position + Vector3.new(0,6,0), color, Enum.Material.WoodPlanks)
+		local board = part(name .. "Title", Vector3.new(9,3,0.4), position + Vector3.new(0,5,4.6), Color3.fromRGB(25,30,38), Enum.Material.Wood)
+		board.CanCollide = false
+		for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face, gui.CanvasSize = face, Vector2.new(500,160)
+			gui.Parent = board
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(1,1)
+			label.BackgroundTransparency = 1
+			label.TextColor3 = Color3.new(1,1,1)
+			label.Font, label.TextSize = Enum.Font.GothamBold, 34
+			label.Text = title .. "\nWalk up to browse"
+			label.Parent = gui
+		end
+		return counter
+	end
+	shop("PickaxeShop", Vector3.new(-18,2,58), "PICKAXES", Color3.fromRGB(70,113,151))
+	shop("UpgradeShop", Vector3.new(12,2,58), "UPGRADES", Color3.fromRGB(125,81,153))
+	local coinPile = part("TestCoinPile", Vector3.new(5,1.2,5), Vector3.new(-44,0.7,-2), Color3.fromRGB(255,193,36), Enum.Material.Metal)
+	coinPile.CanCollide = false
+	coinPile.Transparency = 1
+	coinPile:SetAttribute("CoinValue", 1000)
+	for index=1,9 do
+		local coin = Instance.new("Part")
+		coin.Name, coin.Shape = "Coin", Enum.PartType.Cylinder
+		coin.Size = Vector3.new(0.35,1.4,1.4)
+		coin.CFrame = CFrame.new(coinPile.Position + Vector3.new(((index-1)%3-1)*1.3, math.floor((index-1)/3)*0.18, (math.floor((index-1)/3)-1)*1.1)) * CFrame.Angles(0,0,math.rad(90))
+		coin.Color, coin.Material = Color3.fromRGB(255,193,36), Enum.Material.Metal
+		coin.Anchored, coin.CanCollide, coin.CanTouch = true, false, false
+		coin.Parent = coinPile
+	end
+	local coinLabel = Instance.new("BillboardGui")
+	coinLabel.Size, coinLabel.StudsOffset = UDim2.fromOffset(160,35), Vector3.new(0,3,0)
+	coinLabel.Parent = coinPile
+	local amountLabel = Instance.new("TextLabel")
+	amountLabel.Size = UDim2.fromScale(1,1)
+	amountLabel.BackgroundTransparency = 1
+	amountLabel.TextColor3 = Color3.fromRGB(255,213,70)
+	amountLabel.Font, amountLabel.TextSize, amountLabel.Text = Enum.Font.GothamBold, 22, "$1,000 • Walk over"
+	amountLabel.Parent = coinLabel
 	local walls = {}
 	local config = require(game.ReplicatedStorage.Mining.Config)
 	local positions = {Clay = Vector3.new(-29, 6, 20), Copper = Vector3.new(5, 6, -29), Coal = Vector3.new(29, 6, 10)}
@@ -70,6 +113,6 @@ function World.Build()
 		walls[#walls + 1] = wall
 	end
 	sign(spawn, "MINING VALLEY\nEquip pickaxe [1] • Follow the loop")
-	return walls, sell
+	return walls, sell, coinPile
 end
 return World

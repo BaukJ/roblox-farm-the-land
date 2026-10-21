@@ -1,0 +1,57 @@
+local RunService = game:GetService("RunService")
+local Config = require(game.ReplicatedStorage.Mining.Config)
+local Progression = require(game.ReplicatedStorage.Mining.Progression)
+local Mining = require(script.Parent.MiningService)
+local cycle = game.ReplicatedStorage.Mining.MiningCycle
+local feedback = game.ReplicatedStorage.Mining.Feedback
+local Controller = {}
+local sessions = {}
+local attempts = {}
+
+function Controller.Stop(player)
+	if sessions[player] then
+		sessions[player] = nil
+		cycle:FireClient(player, "Stop")
+	end
+end
+
+function Controller.Start(player, wall)
+	if sessions[player] then return end
+	local now = os.clock()
+	if now - (attempts[player] or -math.huge) < 0.12 then return end
+	attempts[player] = now
+	local map = workspace:FindFirstChild("MiningValley")
+	if typeof(wall) ~= "Instance" or not wall:IsA("BasePart") or wall.Parent ~= map or not wall:GetAttribute("OreType") then return end
+	if not player:FindFirstChild("Inventory") then return end
+	local valid, message = Mining.Check(player, wall)
+	if not valid then feedback:FireClient(player, message); return end
+	local state = {Wall = wall, Tool = player.Character:FindFirstChildOfClass("Tool")}
+	sessions[player] = state
+	task.spawn(function()
+		repeat
+			local duration = Progression.Duration(player)
+			local deadline = workspace:GetServerTimeNow() + duration
+			cycle:FireClient(player, "Start", deadline, duration)
+			repeat
+				RunService.Heartbeat:Wait()
+				if sessions[player] ~= state then return end
+				local canMine = Mining.Check(player, wall)
+				if not canMine or state.Tool.Parent ~= player.Character then
+					Controller.Stop(player)
+					return
+				end
+			until workspace:GetServerTimeNow() >= deadline
+			if sessions[player] ~= state then return end
+			local result = Mining.Mine(player, wall)
+			if result then feedback:FireClient(player, result) end
+			if Progression.Level(player, "ContinuousMining") == 0 then break end
+		until not Mining.Check(player, wall)
+		Controller.Stop(player)
+	end)
+end
+
+function Controller.Cleanup(player)
+	sessions[player] = nil
+	attempts[player] = nil
+end
+return Controller

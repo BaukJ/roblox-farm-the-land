@@ -3,8 +3,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Mining.Config)
 local Shop = require(script.Parent.ShopService)
 local Mining = require(script.Parent.MiningService)
+local Controller = require(script.Parent.MiningController)
+local Pickups = require(script.Parent.Pickups)
 local feedback = ReplicatedStorage.Mining.Feedback
-local walls, sell = require(script.Parent.World).Build()
+local walls, sell, coinPile = require(script.Parent.World).Build()
+Pickups.Bind(coinPile)
 
 local function prompt(part, action, object, duration, callback)
 	local attachment = Instance.new("Attachment")
@@ -22,9 +25,10 @@ local function prompt(part, action, object, duration, callback)
 		if message then feedback:FireClient(player, message) end
 	end)
 end
-for _, wall in ipairs(walls) do
-	prompt(wall, "Mine", wall:GetAttribute("OreType"), 0.7, Mining.Mine)
-end
+ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player, action, wall)
+	if action == "Stop" then Controller.Stop(player)
+	elseif action == "Start" then Controller.Start(player, wall) end
+end)
 prompt(sell, "Sell all ore", "Warehouse", 0.4, Mining.Sell)
 
 local function setup(player)
@@ -47,7 +51,9 @@ local function setup(player)
 	owned:SetAttribute("Wooden", true)
 	owned.Parent = player
 	player:SetAttribute("EquippedPickaxe", "Wooden")
+	for id in pairs(Config.Upgrades) do player:SetAttribute(id, 0) end
 	player.CharacterAdded:Connect(function(character)
+		Controller.Stop(player)
 		character:WaitForChild("Humanoid")
 		player:WaitForChild("Backpack")
 		Shop.Give(player)
@@ -55,15 +61,20 @@ local function setup(player)
 	if player.Character then Shop.Give(player) end
 end
 local shopCooldown = {}
-ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, id)
+ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, category, id)
 	local now = os.clock()
 	if now - (shopCooldown[player] or -math.huge) < 0.3 then return end
 	shopCooldown[player] = now
-	feedback:FireClient(player, Shop.BuyOrEquip(player, id))
+	Controller.Stop(player)
+	local message
+	if category == "Pickaxes" then message = Shop.BuyOrEquip(player, id)
+	elseif category == "Upgrades" then message = Shop.BuyUpgrade(player, id) end
+	if message then feedback:FireClient(player, message) end
 end)
 Players.PlayerAdded:Connect(setup)
 for _, player in ipairs(Players:GetPlayers()) do setup(player) end
 Players.PlayerRemoving:Connect(function(player)
 	Mining.Cleanup(player)
+	Controller.Cleanup(player)
 	shopCooldown[player] = nil
 end)

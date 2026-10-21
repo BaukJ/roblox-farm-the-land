@@ -1,5 +1,6 @@
 -- All inventory and money changes happen on the server. No client amounts are trusted.
 local Config = require(game.ReplicatedStorage.Mining.Config)
+local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Service = {}
 local lastHit = {}
 
@@ -20,18 +21,29 @@ function Service.Near(player, part, range)
 	return (p - closest).Magnitude <= range
 end
 
-function Service.Mine(player, wall)
+function Service.Check(player, wall)
 	local oreName = wall:GetAttribute("OreType")
 	local ore = Config.Ores[oreName]
-	if not ore or not Service.Near(player, wall, Config.MiningRange) then return end
+	if not ore or not Service.Near(player, wall, Config.MiningRange) then return false, "Move closer to an ore wall." end
 	local tool = player.Character:FindFirstChildOfClass("Tool")
 	local pick = tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
-	if not pick then return "Equip your pickaxe (press 1)." end
-	if pick.Tier < ore.Tier then return oreName .. " needs a tier " .. ore.Tier .. " pickaxe. Open the Shop!" end
+	if not pick then return false, "Equip your pickaxe (press 1)." end
+	if pick.Tier < ore.Tier then return false, oreName .. " needs a tier " .. ore.Tier .. " pickaxe. Visit the pickaxe shop!" end
+	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to SELL." end
+	return true
+end
+
+-- Called only by the server after a full, validated mining cycle.
+function Service.Mine(player, wall)
+	local valid, reason = Service.Check(player, wall)
+	if not valid then return reason end
+	local oreName = wall:GetAttribute("OreType")
+	local tool = player.Character:FindFirstChildOfClass("Tool")
+	local pick = Config.Pickaxes[tool:GetAttribute("PickaxeId")]
 	local now = os.clock()
-	if now - (lastHit[player] or -math.huge) < Config.MiningCooldown then return end
+	if now - (lastHit[player] or -math.huge) < Progression.Duration(player) * 0.95 then return end
 	lastHit[player] = now
-	local amount = math.min(pick.Yield, Config.Capacity - Service.Count(player))
+	local amount = math.min(pick.Yield, Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the green SELL pad." end
 	player.Inventory[oreName].Value += amount
 	return "+" .. amount .. " " .. oreName
