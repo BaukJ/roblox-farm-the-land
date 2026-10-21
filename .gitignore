@@ -1,0 +1,6 @@
+# Studio local state and recovery files
+*.rbxlx.lock
+*.rbxl.lock
+*.autosave
+*.tmp
+AutoSaves/

@@ -1,0 +1,381 @@
+<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">return {
+	Capacity = 30,
+	MiningCooldown = 0.65,
+	MiningRange = 13,
+	Ores = {
+		Clay = {Tier = 1, Value = 2, Color = Color3.fromRGB(178, 104, 72)},
+		Copper = {Tier = 2, Value = 6, Color = Color3.fromRGB(204, 133, 65)},
+		Coal = {Tier = 3, Value = 12, Color = Color3.fromRGB(48, 52, 60)},
+	},
+	PickaxeOrder = {&quot;Wooden&quot;, &quot;Copper&quot;, &quot;Iron&quot;},
+	Pickaxes = {
+		Wooden = {Tier = 1, Yield = 1, Price = 0, Color = Color3.fromRGB(161, 110, 56)},
+		Copper = {Tier = 2, Yield = 1, Price = 40, Color = Color3.fromRGB(205, 125, 64)},
+		Iron = {Tier = 3, Yield = 2, Price = 180, Color = Color3.fromRGB(177, 191, 202)},
+	},
+}
+</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Script"><Properties><string name="Name">MiningServer</string><ProtectedString name="Source">local Players = game:GetService(&quot;Players&quot;)
+local ReplicatedStorage = game:GetService(&quot;ReplicatedStorage&quot;)
+local Config = require(ReplicatedStorage.Mining.Config)
+local Shop = require(script.Parent.ShopService)
+local Mining = require(script.Parent.MiningService)
+local feedback = ReplicatedStorage.Mining.Feedback
+local walls, sell = require(script.Parent.World).Build()
+
+local function prompt(part, action, object, duration, callback)
+	local attachment = Instance.new(&quot;Attachment&quot;)
+	attachment.Position = Vector3.new(0, -part.Size.Y / 2 + 2, 0)
+	attachment.Parent = part
+	local p = Instance.new(&quot;ProximityPrompt&quot;)
+	p.ActionText, p.ObjectText = action, object
+	p.HoldDuration = duration
+	p.MaxActivationDistance = 13
+	p.RequiresLineOfSight = false
+	p.Parent = attachment
+	p.Triggered:Connect(function(player)
+		if not player:FindFirstChild(&quot;Inventory&quot;) then return end
+		local message = callback(player, part)
+		if message then feedback:FireClient(player, message) end
+	end)
+end
+for _, wall in ipairs(walls) do
+	prompt(wall, &quot;Mine&quot;, wall:GetAttribute(&quot;OreType&quot;), 0.7, Mining.Mine)
+end
+prompt(sell, &quot;Sell all ore&quot;, &quot;Warehouse&quot;, 0.4, Mining.Sell)
+
+local function setup(player)
+	local inventory = Instance.new(&quot;Folder&quot;)
+	inventory.Name = &quot;Inventory&quot;
+	for name in pairs(Config.Ores) do
+		local count = Instance.new(&quot;IntValue&quot;)
+		count.Name = name
+		count.Parent = inventory
+	end
+	inventory.Parent = player
+	local stats = Instance.new(&quot;Folder&quot;)
+	stats.Name = &quot;leaderstats&quot;
+	local cash = Instance.new(&quot;IntValue&quot;)
+	cash.Name = &quot;Cash&quot;
+	cash.Parent = stats
+	stats.Parent = player
+	local owned = Instance.new(&quot;Folder&quot;)
+	owned.Name = &quot;OwnedPickaxes&quot;
+	owned:SetAttribute(&quot;Wooden&quot;, true)
+	owned.Parent = player
+	player:SetAttribute(&quot;EquippedPickaxe&quot;, &quot;Wooden&quot;)
+	player.CharacterAdded:Connect(function(character)
+		character:WaitForChild(&quot;Humanoid&quot;)
+		player:WaitForChild(&quot;Backpack&quot;)
+		Shop.Give(player)
+	end)
+	if player.Character then Shop.Give(player) end
+end
+local shopCooldown = {}
+ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, id)
+	local now = os.clock()
+	if now - (shopCooldown[player] or -math.huge) &lt; 0.3 then return end
+	shopCooldown[player] = now
+	feedback:FireClient(player, Shop.BuyOrEquip(player, id))
+end)
+Players.PlayerAdded:Connect(setup)
+for _, player in ipairs(Players:GetPlayers()) do setup(player) end
+Players.PlayerRemoving:Connect(function(player)
+	Mining.Cleanup(player)
+	shopCooldown[player] = nil
+end)
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MiningService</string><ProtectedString name="Source">-- All inventory and money changes happen on the server. No client amounts are trusted.
+local Config = require(game.ReplicatedStorage.Mining.Config)
+local Service = {}
+local lastHit = {}
+
+function Service.Count(player)
+	local total = 0
+	for name in pairs(Config.Ores) do total += player.Inventory[name].Value end
+	return total
+end
+
+function Service.Near(player, part, range)
+	local character = player.Character
+	local root = character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+	local humanoid = character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+	if not root or not humanoid or humanoid.Health &lt;= 0 then return false end
+	local p = part.CFrame:PointToObjectSpace(root.Position)
+	local half = part.Size / 2
+	local closest = Vector3.new(math.clamp(p.X, -half.X, half.X), math.clamp(p.Y, -half.Y, half.Y), math.clamp(p.Z, -half.Z, half.Z))
+	return (p - closest).Magnitude &lt;= range
+end
+
+function Service.Mine(player, wall)
+	local oreName = wall:GetAttribute(&quot;OreType&quot;)
+	local ore = Config.Ores[oreName]
+	if not ore or not Service.Near(player, wall, Config.MiningRange) then return end
+	local tool = player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
+	local pick = tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
+	if not pick then return &quot;Equip your pickaxe (press 1).&quot; end
+	if pick.Tier &lt; ore.Tier then return oreName .. &quot; needs a tier &quot; .. ore.Tier .. &quot; pickaxe. Open the Shop!&quot; end
+	local now = os.clock()
+	if now - (lastHit[player] or -math.huge) &lt; Config.MiningCooldown then return end
+	lastHit[player] = now
+	local amount = math.min(pick.Yield, Config.Capacity - Service.Count(player))
+	if amount &lt;= 0 then return &quot;Bag full! Return to the green SELL pad.&quot; end
+	player.Inventory[oreName].Value += amount
+	return &quot;+&quot; .. amount .. &quot; &quot; .. oreName
+end
+
+function Service.Sell(player, pad)
+	if not Service.Near(player, pad, 12) then return end
+	local total = 0
+	for name, ore in pairs(Config.Ores) do
+		local value = player.Inventory[name]
+		total += value.Value * ore.Value
+		value.Value = 0
+	end
+	player.leaderstats.Cash.Value += total
+	return total &gt; 0 and (&quot;Sold ore for $&quot; .. total) or &quot;Your bag is empty. Mine some Clay!&quot;
+end
+
+function Service.Cleanup(player) lastHit[player] = nil end
+return Service
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">World</string><ProtectedString name="Source">-- Map construction is independent of player economy and mining rules.
+local World = {}
+function World.Build()
+	local map = Instance.new(&quot;Model&quot;)
+	map.Name = &quot;MiningValley&quot;
+	map.Parent = workspace
+	local function part(name, size, position, color, material)
+		local p = Instance.new(&quot;Part&quot;)
+		p.Name, p.Size, p.Position = name, size, position
+		p.Anchored = true
+		p.Color = color
+		p.Material = material or Enum.Material.Slate
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.Parent = map
+		return p
+	end
+	local function sign(p, text)
+		local ore = p:GetAttribute(&quot;OreType&quot;)
+		local direction = ore == &quot;Clay&quot; and Vector3.new(-1,0,0) or ore == &quot;Copper&quot; and Vector3.new(0,0,-1) or Vector3.new(1,0,0)
+		local board = part(p.Name .. &quot;Sign&quot;, Vector3.new(16, 4, 0.4), p.Position + Vector3.new(0, p.Size.Y / 2 + (ore and 3 or 8), 0), Color3.fromRGB(25,30,38), Enum.Material.Wood)
+		board.CanCollide = false
+		if not ore then board.Position += Vector3.new(-16,0,0) end
+		board.CFrame = CFrame.lookAt(board.Position, board.Position + direction)
+		for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back}) do
+		local gui = Instance.new(&quot;SurfaceGui&quot;)
+		gui.Face = face
+		gui.CanvasSize = Vector2.new(640,160)
+		gui.AlwaysOnTop = false
+		gui.Parent = board
+		local label = Instance.new(&quot;TextLabel&quot;)
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 0.2
+		label.BackgroundColor3 = Color3.fromRGB(25, 30, 38)
+		label.TextColor3 = Color3.new(1, 1, 1)
+		label.Font = Enum.Font.GothamBold
+		label.TextSize = 32
+		label.TextWrapped = true
+		label.Text = text
+		label.Parent = gui
+		end
+	end
+	local stone = Color3.fromRGB(74, 83, 84)
+	part(&quot;Ground&quot;, Vector3.new(150, 2, 150), Vector3.new(0, -1, 0), Color3.fromRGB(85, 113, 82), Enum.Material.Grass)
+	-- A central rock mass and outer cliffs leave a continuous rectangular loop.
+	part(&quot;CentralRidge&quot;, Vector3.new(56, 22, 56), Vector3.new(0, 11, 0), stone)
+	for _, z in ipairs({-70, 70}) do part(&quot;Cliff&quot;, Vector3.new(150, 26, 10), Vector3.new(0, 13, z), stone) end
+	for _, x in ipairs({-70, 70}) do part(&quot;Cliff&quot;, Vector3.new(10, 26, 130), Vector3.new(x, 13, 0), stone) end
+	local path = Color3.fromRGB(164, 151, 119)
+	for _, z in ipairs({-44, 44}) do part(&quot;LoopPath&quot;, Vector3.new(106, 0.12, 23), Vector3.new(0, 0.06, z), path, Enum.Material.Ground) end
+	for _, x in ipairs({-44, 44}) do part(&quot;LoopPath&quot;, Vector3.new(23, 0.12, 106), Vector3.new(x, 0.06, 0), path, Enum.Material.Ground) end
+	local spawn = Instance.new(&quot;SpawnLocation&quot;)
+	spawn.Name = &quot;CampSpawn&quot;
+	spawn.Size = Vector3.new(7, 1, 7)
+	spawn.Position = Vector3.new(-44, 0.5, 34)
+	spawn.Anchored, spawn.Neutral = true, true
+	spawn.Duration = 0
+	spawn.Parent = map
+	local sell = part(&quot;SellPoint&quot;, Vector3.new(12, 0.5, 12), Vector3.new(-44, 0.25, 48), Color3.fromRGB(75, 201, 123), Enum.Material.Neon)
+	sign(sell, &quot;SELL ORE\nHold E to empty your bag&quot;)
+	local walls = {}
+	local config = require(game.ReplicatedStorage.Mining.Config)
+	local positions = {Clay = Vector3.new(-29, 6, 20), Copper = Vector3.new(5, 6, -29), Coal = Vector3.new(29, 6, 10)}
+	for _, name in ipairs({&quot;Clay&quot;, &quot;Copper&quot;, &quot;Coal&quot;}) do
+		local ore = config.Ores[name]
+		local size = name == &quot;Copper&quot; and Vector3.new(18, 12, 3) or Vector3.new(3, 12, 18)
+		local wall = part(name .. &quot;Wall&quot;, size, positions[name], ore.Color)
+		wall:SetAttribute(&quot;OreType&quot;, name)
+		local required = ({Clay = &quot;Wooden&quot;, Copper = &quot;Copper&quot;, Coal = &quot;Iron&quot;})[name]
+		sign(wall, name:upper() .. &quot;  |  $&quot; .. ore.Value .. &quot; each\n&quot; .. required .. &quot; Pickaxe or better • Hold E&quot;)
+		walls[#walls + 1] = wall
+	end
+	sign(spawn, &quot;MINING VALLEY\nEquip pickaxe [1] • Follow the loop&quot;)
+	return walls, sell
+end
+return World
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
+local Shop = {}
+local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
+
+function Shop.Give(player)
+	local id = player:GetAttribute(&quot;EquippedPickaxe&quot;) or &quot;Wooden&quot;
+	local definition = Config.Pickaxes[id]
+	local backpack = player:FindFirstChildOfClass(&quot;Backpack&quot;)
+	if not backpack then return end
+	for _, container in ipairs({backpack, player.Character}) do
+		if container then
+			for _, item in ipairs(container:GetChildren()) do
+				if item:IsA(&quot;Tool&quot;) and item:GetAttribute(&quot;PickaxeId&quot;) then item:Destroy() end
+			end
+		end
+	end
+	local tool = template:Clone()
+	tool.Name = id .. &quot; Pickaxe&quot;
+	tool:SetAttribute(&quot;PickaxeId&quot;, id)
+	tool.PickHead.Color = definition.Color
+	-- The head points forward in the template; keep the swing axes unchanged.
+	tool.Grip = CFrame.identity
+	tool.Parent = backpack
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+	if humanoid and humanoid.Health &gt; 0 then humanoid:EquipTool(tool) end
+end
+
+function Shop.BuyOrEquip(player, id)
+	if typeof(id) ~= &quot;string&quot; or not Config.Pickaxes[id] then return &quot;Unknown pickaxe.&quot; end
+	local owned = player:FindFirstChild(&quot;OwnedPickaxes&quot;)
+	local stats = player:FindFirstChild(&quot;leaderstats&quot;)
+	if not owned or not stats then return &quot;Shop is loading.&quot; end
+	local definition = Config.Pickaxes[id]
+	if not owned:GetAttribute(id) then
+		if stats.Cash.Value &lt; definition.Price then return &quot;You need $&quot; .. definition.Price .. &quot; for the &quot; .. id .. &quot; Pickaxe.&quot; end
+		stats.Cash.Value -= definition.Price
+		owned:SetAttribute(id, true)
+	end
+	player:SetAttribute(&quot;EquippedPickaxe&quot;, id)
+	Shop.Give(player)
+	return id .. &quot; Pickaxe equipped!&quot;
+end
+return Shop
+</ProtectedString></Properties></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Tool"><Properties><string name="Name">PickaxeTemplate</string><bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string></Properties><Item class="Part" referent="Handle"><Properties><string name="Name">Handle</string><Vector3 name="size"><X>0.35</X><Y>3</Y><Z>0.35</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3></Properties></Item><Item class="Part" referent="Head"><Properties><string name="Name">PickHead</string><Vector3 name="size"><X>0.45</X><Y>0.4</Y><Z>2.6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3></Properties></Item><Item class="WeldConstraint"><Properties><string name="Name">PickaxeWeld</string><Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Swing</string><ProtectedString name="Source">local tool = script.Parent
+local TweenService = game:GetService(&quot;TweenService&quot;)
+local prompts = game:GetService(&quot;ProximityPromptService&quot;)
+local rest = tool.Grip
+local swinging = false
+local function swing()
+	if swinging or tool.Parent ~= game.Players.LocalPlayer.Character then return end
+	swinging = true
+	local tween = TweenService:Create(tool, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true), {Grip = rest * CFrame.Angles(math.rad(-60), 0, 0)})
+	tween:Play()
+	tween.Completed:Wait()
+	tool.Grip = rest
+	swinging = false
+end
+prompts.PromptButtonHoldBegan:Connect(function(prompt)
+	if prompt.ActionText == &quot;Mine&quot; then task.spawn(swing) end
+end)
+tool.Activated:Connect(swing)
+</ProtectedString></Properties></Item></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">MiningHUD</string><ProtectedString name="Source">local player = game.Players.LocalPlayer
+local inventory = player:WaitForChild(&quot;Inventory&quot;)
+local cash = player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
+local config = require(game.ReplicatedStorage.Mining.Config)
+local gui = Instance.new(&quot;ScreenGui&quot;)
+gui.Name = &quot;MiningHUD&quot;
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild(&quot;PlayerGui&quot;)
+local label = Instance.new(&quot;TextLabel&quot;)
+label.Size = UDim2.new(0.5, 0, 0, 125)
+label.Position = UDim2.new(0, 16, 1, -155)
+label.BackgroundColor3 = Color3.fromRGB(25, 30, 38)
+label.BackgroundTransparency = 0.1
+label.TextColor3 = Color3.new(1, 1, 1)
+label.Font = Enum.Font.Gotham
+label.TextSize = 17
+label.TextWrapped = true
+label.Parent = gui
+local message = &quot;Hold E at an ore wall • Open SHOP for better pickaxes&quot;
+local revision = 0
+local function refresh()
+	local total = inventory.Clay.Value + inventory.Copper.Value + inventory.Coal.Value
+	label.Text = string.format(&quot;MINING VALLEY   |   $%d   |   Bag %d/%d\nClay %d  •  Copper %d  •  Coal %d\n%s&quot;, cash.Value, total, config.Capacity, inventory.Clay.Value, inventory.Copper.Value, inventory.Coal.Value, message)
+end
+for _, value in ipairs(inventory:GetChildren()) do value.Changed:Connect(refresh) end
+cash.Changed:Connect(refresh)
+game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
+	revision += 1
+	local current = revision
+	message = text
+	refresh()
+	task.delay(3, function()
+		if revision == current then
+			message = &quot;Hold E to mine • Green SELL pad at camp • Session progress only&quot;
+			refresh()
+		end
+	end)
+end)
+refresh()
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">PickaxeShop</string><ProtectedString name="Source">local player = game.Players.LocalPlayer
+local config = require(game.ReplicatedStorage.Mining.Config)
+local owned = player:WaitForChild(&quot;OwnedPickaxes&quot;)
+local cash = player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
+local gui = Instance.new(&quot;ScreenGui&quot;)
+gui.Name = &quot;PickaxeShop&quot;
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild(&quot;PlayerGui&quot;)
+local function text(class, parent, value, size, position)
+	local item = Instance.new(class)
+	item.Size, item.Position = size, position
+	item.BackgroundColor3 = Color3.fromRGB(39, 49, 60)
+	item.TextColor3 = Color3.new(1,1,1)
+	item.Font = Enum.Font.GothamBold
+	item.TextSize = 16
+	item.TextWrapped = true
+	item.Text = value
+	item.Parent = parent
+	local corner = Instance.new(&quot;UICorner&quot;)
+	corner.CornerRadius = UDim.new(0,8)
+	corner.Parent = item
+	return item
+end
+local open = text(&quot;TextButton&quot;, gui, &quot;SHOP&quot;, UDim2.fromOffset(116,44), UDim2.new(1,-132,1,-70))
+local panel = Instance.new(&quot;Frame&quot;)
+panel.AnchorPoint = Vector2.new(0.5,0.5)
+panel.Position = UDim2.fromScale(0.5,0.5)
+panel.Size = UDim2.new(0.86,0,0,350)
+local limit = Instance.new(&quot;UISizeConstraint&quot;)
+limit.MaxSize = Vector2.new(520,350)
+limit.Parent = panel
+panel.BackgroundColor3 = Color3.fromRGB(23,29,37)
+panel.Visible = false
+panel.Parent = gui
+local title = text(&quot;TextLabel&quot;,panel,&quot;PICKAXE SHOP&quot;,UDim2.new(1,-76,0,44),UDim2.fromOffset(12,10))
+local close = text(&quot;TextButton&quot;,panel,&quot;X&quot;,UDim2.fromOffset(40,40),UDim2.new(1,-52,0,12))
+local status = text(&quot;TextLabel&quot;,panel,&quot;&quot;,UDim2.new(1,-24,0,48),UDim2.fromOffset(12,290))
+status.TextSize = 14
+local buttons = {}
+for index, id in ipairs(config.PickaxeOrder) do
+	local pick = config.Pickaxes[id]
+	local ores = ({Wooden=&quot;Clay&quot;,Copper=&quot;Clay + Copper&quot;,Iron=&quot;Clay + Copper + Coal&quot;})[id]
+	local row = text(&quot;TextLabel&quot;,panel,id .. &quot; Pickaxe\n&quot; .. ores .. &quot; | &quot; .. pick.Yield .. &quot; ore per hit&quot;,UDim2.new(1,-160,0,66),UDim2.fromOffset(12,62+(index-1)*74))
+	row.TextSize = 15
+	local button = text(&quot;TextButton&quot;,panel,&quot;&quot;,UDim2.fromOffset(124,66),UDim2.new(1,-136,0,62+(index-1)*74))
+	buttons[id] = button
+	button.Activated:Connect(function()
+		game.ReplicatedStorage.Mining.ShopRequest:FireServer(id)
+	end)
+end
+local function refresh()
+	title.Text = &quot;PICKAXE SHOP  |  $&quot; .. cash.Value
+	for id, button in pairs(buttons) do
+		local equipped = player:GetAttribute(&quot;EquippedPickaxe&quot;) == id
+		local has = owned:GetAttribute(id)
+		button.Text = equipped and &quot;Equipped&quot; or has and &quot;Equip&quot; or (&quot;Buy $&quot; .. config.Pickaxes[id].Price)
+		button.BackgroundColor3 = equipped and Color3.fromRGB(56,112,94) or Color3.fromRGB(57,76,95)
+	end
+end
+open.Activated:Connect(function() panel.Visible = not panel.Visible; refresh() end)
+close.Activated:Connect(function() panel.Visible = false end)
+owned.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal(&quot;EquippedPickaxe&quot;):Connect(refresh)
+cash.Changed:Connect(refresh)
+game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(message) status.Text = message end)
+status.Text = &quot;Buy once, equip anytime. Purchases last for this play session.&quot;
+refresh()
+</ProtectedString></Properties></Item></Item></Item></roblox>
