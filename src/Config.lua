@@ -1,7 +1,8 @@
 return {
 	Capacity = 30,
 	MiningDuration = 0.7,
-	ShopRange = 10,
+	ShopRange = 7,
+	OreOrder = {"Clay", "Copper", "Coal"},
 	UpgradeOrder = {"ContinuousMining", "MiningSpeed", "BagCapacity"},
 	Upgrades = {
 		ContinuousMining = {Name = "Continuous mining", Description = "Keep holding E to repeat mining.", MaxLevel = 1, Price = 75},

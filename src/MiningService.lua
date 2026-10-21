@@ -44,21 +44,28 @@ function Service.Mine(player, wall)
 	if now - (lastHit[player] or -math.huge) < Progression.Duration(player) * 0.95 then return end
 	lastHit[player] = now
 	local amount = math.min(pick.Yield, Progression.Capacity(player) - Service.Count(player))
-	if amount <= 0 then return "Bag full! Return to the green SELL pad." end
+	if amount <= 0 then return "Bag full! Return to the green sell shop." end
 	player.Inventory[oreName].Value += amount
 	return "+" .. amount .. " " .. oreName
 end
 
-function Service.Sell(player, pad)
-	if not Service.Near(player, pad, 12) then return end
+function Service.Sell(player, counter, selection)
+	if not Service.Near(player, counter, Config.ShopRange) then return "Visit the sell shop to sell ore." end
+	if typeof(selection) ~= "table" or not player:FindFirstChild("Inventory") or not player:FindFirstChild("leaderstats") then return "Choose the ore amounts to sell." end
 	local total = 0
-	for name, ore in pairs(Config.Ores) do
-		local value = player.Inventory[name]
-		total += value.Value * ore.Value
-		value.Value = 0
+	-- Validate the whole basket before changing anything. Client sends quantities, never prices.
+	for name, amount in pairs(selection) do
+		local ore = Config.Ores[name]
+		if not ore or typeof(amount) ~= "number" or amount ~= amount or amount < 0 or amount % 1 ~= 0 then return "Invalid sale amounts." end
+		if amount > player.Inventory[name].Value then return "Your inventory changed. Check the amounts and try again." end
+		total += amount * ore.Value
+	end
+	if total == 0 then return "Select some ore to sell." end
+	for name, amount in pairs(selection) do
+		player.Inventory[name].Value -= amount
 	end
 	player.leaderstats.Cash.Value += total
-	return total > 0 and ("Sold ore for $" .. total) or "Your bag is empty. Mine some Clay!"
+	return "Sold ore for $" .. total
 end
 
 function Service.Cleanup(player) lastHit[player] = nil end

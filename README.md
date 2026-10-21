@@ -7,9 +7,9 @@ Open **MiningValley-Shop.rbxlx** in Roblox Studio and press F5. Keep one Studio 
 
 - WASD moves; approach Clay and hold E for one mining hit. Release and press again for the next hit.
 - Every hit has one server-controlled duration. The pickaxe completes one forward/back swing in that same duration. Leaving range, unequipping, dying, releasing E or losing window focus cancels the current hit.
-- Hold E on the green SELL pad to sell the contents of your bag.
+- Walk up to the green SELL ORE shop to choose ore quantities. Each row has None / minus / plus / All controls, unit price, selected and owned amounts, and the row sale value. Toggle all switches between everything and nothing; Sell displays the exact selected total. Nothing is sold until you press Sell.
 - Walk over the gold **$1,000** coin pile on the path from camp toward Clay to collect it. It disappears for everyone after one successful claim. A new play session creates a fresh test pile.
-- Walk up to the **blue PICKAXES stall** or **purple UPGRADES stall** beside the camp loop. The appropriate menu opens automatically and closes when you walk away. Purchases require server-checked proximity to that specific shop.
+- Walk up to the **blue PICKAXES stall** or **purple UPGRADES stall** beside the camp loop. Each shop opens within 7 studs of its counter (previously 10) and closes when you walk away. The green selling stall uses the same range. Purchases require server-checked proximity to that specific shop.
 
 ## Pickaxes
 
@@ -51,3 +51,5 @@ Edit these files and run `./Build.ps1` in PowerShell to rebuild the current plac
 During Studio Play, run the contents of `tests/StudioSmoke.lua` in the **Server** command bar. It checks coin claims and duplicates, shop distance and prices, single and repeat upgrades, timing, cancellation, continuous mining, faster production and full bags. It resets the test player afterward and restores the test coin pile.
 
 Session progress survives respawning, but stopping Play resets inventory, purchases and cash. Saving, offline production, shortcut walls and auto-miners remain future work.
+
+Run tests/StudioSell.lua in the Server command bar for range, partial-sale, price, invalid/stale basket, duplicate-request and proximity checks. It leaves sample inventory at the sell shop for menu testing.

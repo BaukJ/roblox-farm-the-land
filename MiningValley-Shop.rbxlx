@@ -865,7 +865,7 @@ game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
 	refresh()
 	task.delay(3, function()
 		if revision == current then
-			message = "Hold E to mine • Green SELL pad at camp • Session progress only"
+			message = "Hold E to mine • Green sell shop at camp • Session progress only"
 			refresh()
 		end
 	end)
@@ -895,6 +895,7 @@ local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local RunService = game:GetService("RunService")
 local owned = player:WaitForChild("OwnedPickaxes")
 local cash = player:WaitForChild("leaderstats"):WaitForChild("Cash")
+local inventory = player:WaitForChild("Inventory")
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn = "Shops", false
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -920,21 +921,88 @@ local status = text("TextLabel",panel,"",UDim2.new(1,-24,0,70),UDim2.fromOffset(
 status.TextSize = 14
 local rows, buttons = {},{}
 local active
+local selected, sellRows = {},{}
+local refresh
+local toggleAll = text("TextButton",panel,"Toggle all",UDim2.new(0.5,-18,0,44),UDim2.fromOffset(12,318))
+toggleAll.Name = "ToggleAll"
+local sellButton = text("TextButton",panel,"Sell $0",UDim2.new(0.5,-18,0,44),UDim2.new(0.5,6,0,318))
+sellButton.Name = "SellButton"
+sellButton.BackgroundColor3 = Color3.fromRGB(51,125,88)
+toggleAll.Visible, sellButton.Visible = false,false
+for index,name in ipairs(Config.OreOrder) do
+	selected[name]=0
+	local row=Instance.new("Frame")
+	row.Name=name .. "SaleRow"
+	row.Size,row.Position=UDim2.new(1,-24,0,70),UDim2.fromOffset(12,62+(index-1)*76)
+	row.BackgroundColor3,row.Visible,row.Parent=Color3.fromRGB(39,49,60),false,panel
+	local label=text("TextLabel",row,"",UDim2.new(1,-200,1,0),UDim2.fromOffset(4,0))
+	label.Name,label.TextSize="Details",15
+	sellRows[name]={Frame=row,Label=label}
+	local actions={"None","−","+","All"}
+	for i,action in ipairs(actions) do
+		local button=text("TextButton",row,action,UDim2.fromOffset(43,44),UDim2.new(1,-192+(i-1)*47,0.5,-22))
+		button.Name=({"None","Minus","Plus","All"})[i]
+		button.TextSize=14
+		button.BackgroundColor3=Color3.fromRGB(54,72,84)
+		button.Activated:Connect(function()
+			local count=inventory[name].Value
+			if i==1 then selected[name]=0
+			elseif i==2 then selected[name]=math.max(0,selected[name]-1)
+			elseif i==3 then selected[name]=math.min(count,selected[name]+1)
+			else selected[name]=count end
+			refresh()
+		end)
+	end
+end
+toggleAll.Activated:Connect(function()
+	local all=true
+	for _,name in ipairs(Config.OreOrder) do
+		if selected[name]~=inventory[name].Value then all=false; break end
+	end
+	for _,name in ipairs(Config.OreOrder) do selected[name]=all and 0 or inventory[name].Value end
+	refresh()
+end)
+sellButton.Activated:Connect(function()
+	if active~="Sell" then return end
+	local basket={}
+	for _,name in ipairs(Config.OreOrder) do basket[name]=selected[name] end
+	game.ReplicatedStorage.Mining.ShopRequest:FireServer("Sell",basket)
+end)
 for index=1,3 do
 	rows[index] = text("TextLabel",panel,"",UDim2.new(1,-174,0,70),UDim2.fromOffset(12,62+(index-1)*76))
 	rows[index].TextSize = 15
 	buttons[index] = text("TextButton",panel,"",UDim2.fromOffset(138,70),UDim2.new(1,-150,0,62+(index-1)*76))
 	buttons[index].Activated:Connect(function()
-		if not active then return end
+		if not active or active=="Sell" then return end
 		local id = (active=="Pickaxes" and Config.PickaxeOrder or Config.UpgradeOrder)[index]
 		game.ReplicatedStorage.Mining.ShopRequest:FireServer(active,id)
 	end)
 end
-local function refresh()
+refresh=function()
 	if not active then return end
-	title.Text = (active=="Pickaxes" and "PICKAXE SHOP" or "UPGRADES SHOP") .. " | $" .. cash.Value
+	local selling=active=="Sell"
+	title.Text = (selling and "SELL ORE" or active=="Pickaxes" and "PICKAXE SHOP" or "UPGRADES SHOP") .. " | $" .. cash.Value
+	status.Position=UDim2.fromOffset(12,selling and 286 or 295)
+	status.Size=UDim2.new(1,-24,0,selling and 26 or 70)
+	toggleAll.Visible,sellButton.Visible=selling,selling
+	local total=0
+	for _,name in ipairs(Config.OreOrder) do
+		local row=sellRows[name]
+		row.Frame.Visible=selling
+		local count=inventory[name].Value
+		selected[name]=math.clamp(selected[name],0,count)
+		local value=selected[name]*Config.Ores[name].Value
+		total+=value
+		row.Label.Text=string.format("%s • $%d each\nSell %d / %d owned • $%d",name,Config.Ores[name].Value,selected[name],count,value)
+	end
+	sellButton.Text="Sell $" .. total
+	sellButton.Active=total>0
+	sellButton.AutoButtonColor=total>0
+	sellButton.BackgroundColor3=total>0 and Color3.fromRGB(51,125,88) or Color3.fromRGB(62,72,72)
 	for index=1,3 do
 		local button = buttons[index]
+		rows[index].Visible,button.Visible=not selling,not selling
+		if selling then continue end
 		if active=="Pickaxes" then
 			local id = Config.PickaxeOrder[index]
 			local pick = Config.Pickaxes[id]
@@ -967,7 +1035,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local map = workspace:FindFirstChild("MiningValley")
 	local nextShop
 	if root and humanoid and humanoid.Health>0 and map then
-		for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"}}) do
+		for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"SellShop","Sell"}}) do
 			local counter = map:FindFirstChild(entry[1])
 			if counter and near(root,counter) then nextShop=entry[2]; break end
 		end
@@ -976,13 +1044,17 @@ RunService.Heartbeat:Connect(function(dt)
 		active=nextShop
 		panel.Visible=active~=nil
 		player:SetAttribute("LocalShopActive",active~=nil)
-		status.Text="Walk away to close • Purchases last for this play session."
+		status.Text=active=="Sell" and "Choose quantities • Walk away to close" or "Walk away to close • Purchases last for this play session."
+		if active=="Sell" then
+			for _,name in ipairs(Config.OreOrder) do selected[name]=inventory[name].Value end
+		end
 		refresh()
 	end
 end)
 owned.AttributeChanged:Connect(refresh)
 player.AttributeChanged:Connect(refresh)
 cash.Changed:Connect(refresh)
+for _,value in ipairs(inventory:GetChildren()) do value.Changed:Connect(refresh) end
 game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(message) status.Text=message end)
 ]]></ProtectedString>
 					<bool name="Disabled">false</bool>
@@ -1447,7 +1519,8 @@ player.CharacterRemoving:Connect(stop)
 					<ProtectedString name="Source"><![CDATA[return {
 	Capacity = 30,
 	MiningDuration = 0.7,
-	ShopRange = 10,
+	ShopRange = 7,
+	OreOrder = {"Clay", "Copper", "Coal"},
 	UpgradeOrder = {"ContinuousMining", "MiningSpeed", "BagCapacity"},
 	Upgrades = {
 		ContinuousMining = {Name = "Continuous mining", Description = "Keep holding E to repeat mining.", MaxLevel = 1, Price = 75},
@@ -1593,27 +1666,10 @@ local feedback = ReplicatedStorage.Mining.Feedback
 local walls, sell, coinPile = require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
 
-local function prompt(part, action, object, duration, callback)
-	local attachment = Instance.new("Attachment")
-	attachment.Position = Vector3.new(0, -part.Size.Y / 2 + 2, 0)
-	attachment.Parent = part
-	local p = Instance.new("ProximityPrompt")
-	p.ActionText, p.ObjectText = action, object
-	p.HoldDuration = duration
-	p.MaxActivationDistance = 13
-	p.RequiresLineOfSight = false
-	p.Parent = attachment
-	p.Triggered:Connect(function(player)
-		if not player:FindFirstChild("Inventory") then return end
-		local message = callback(player, part)
-		if message then feedback:FireClient(player, message) end
-	end)
-end
 ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player, action, wall)
 	if action == "Stop" then Controller.Stop(player)
 	elseif action == "Start" then Controller.Start(player, wall) end
 end)
-prompt(sell, "Sell all ore", "Warehouse", 0.4, Mining.Sell)
 
 local function setup(player)
 	local inventory = Instance.new("Folder")
@@ -1652,7 +1708,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, cate
 	Controller.Stop(player)
 	local message
 	if category == "Pickaxes" then message = Shop.BuyOrEquip(player, id)
-	elseif category == "Upgrades" then message = Shop.BuyUpgrade(player, id) end
+	elseif category == "Upgrades" then message = Shop.BuyUpgrade(player, id)
+	elseif category == "Sell" then message = Shop.Sell(player, id) end
 	if message then feedback:FireClient(player, message) end
 end)
 Players.PlayerAdded:Connect(setup)
@@ -1727,21 +1784,28 @@ function Service.Mine(player, wall)
 	if now - (lastHit[player] or -math.huge) < Progression.Duration(player) * 0.95 then return end
 	lastHit[player] = now
 	local amount = math.min(pick.Yield, Progression.Capacity(player) - Service.Count(player))
-	if amount <= 0 then return "Bag full! Return to the green SELL pad." end
+	if amount <= 0 then return "Bag full! Return to the green sell shop." end
 	player.Inventory[oreName].Value += amount
 	return "+" .. amount .. " " .. oreName
 end
 
-function Service.Sell(player, pad)
-	if not Service.Near(player, pad, 12) then return end
+function Service.Sell(player, counter, selection)
+	if not Service.Near(player, counter, Config.ShopRange) then return "Visit the sell shop to sell ore." end
+	if typeof(selection) ~= "table" or not player:FindFirstChild("Inventory") or not player:FindFirstChild("leaderstats") then return "Choose the ore amounts to sell." end
 	local total = 0
-	for name, ore in pairs(Config.Ores) do
-		local value = player.Inventory[name]
-		total += value.Value * ore.Value
-		value.Value = 0
+	-- Validate the whole basket before changing anything. Client sends quantities, never prices.
+	for name, amount in pairs(selection) do
+		local ore = Config.Ores[name]
+		if not ore or typeof(amount) ~= "number" or amount ~= amount or amount < 0 or amount % 1 ~= 0 then return "Invalid sale amounts." end
+		if amount > player.Inventory[name].Value then return "Your inventory changed. Check the amounts and try again." end
+		total += amount * ore.Value
+	end
+	if total == 0 then return "Select some ore to sell." end
+	for name, amount in pairs(selection) do
+		player.Inventory[name].Value -= amount
 	end
 	player.leaderstats.Cash.Value += total
-	return total > 0 and ("Sold ore for $" .. total) or "Your bag is empty. Mine some Clay!"
+	return "Sold ore for $" .. total
 end
 
 function Service.Cleanup(player) lastHit[player] = nil end
@@ -1819,8 +1883,6 @@ function World.Build()
 	spawn.Anchored, spawn.Neutral = true, true
 	spawn.Duration = 0
 	spawn.Parent = map
-	local sell = part("SellPoint", Vector3.new(12, 0.5, 12), Vector3.new(-44, 0.25, 48), Color3.fromRGB(75, 201, 123), Enum.Material.Neon)
-	sign(sell, "SELL ORE\nHold E to empty your bag")
 	local function shop(name, position, title, color)
 		local counter = part(name, Vector3.new(8,4,7), position, color, Enum.Material.WoodPlanks)
 		part(name .. "Roof", Vector3.new(10,1,9), position + Vector3.new(0,6,0), color, Enum.Material.WoodPlanks)
@@ -1842,6 +1904,7 @@ function World.Build()
 	end
 	shop("PickaxeShop", Vector3.new(-18,2,58), "PICKAXES", Color3.fromRGB(70,113,151))
 	shop("UpgradeShop", Vector3.new(12,2,58), "UPGRADES", Color3.fromRGB(125,81,153))
+	local sell = shop("SellShop", Vector3.new(-44,2,58), "SELL ORE", Color3.fromRGB(64,142,103))
 	local coinPile = part("TestCoinPile", Vector3.new(5,1.2,5), Vector3.new(-44,0.7,-2), Color3.fromRGB(255,193,36), Enum.Material.Metal)
 	coinPile.CanCollide = false
 	coinPile.Transparency = 1
@@ -1961,6 +2024,13 @@ function Shop.BuyUpgrade(player, id)
 	cash.Value -= price
 	player:SetAttribute(id, level + 1)
 	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
+end
+
+function Shop.Sell(player, selection)
+	local map = workspace:FindFirstChild("MiningValley")
+	local counter = map and map:FindFirstChild("SellShop")
+	if not counter then return "Sell shop is loading." end
+	return Mining.Sell(player, counter, selection)
 end
 return Shop
 ]]></ProtectedString>

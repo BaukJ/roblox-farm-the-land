@@ -33,7 +33,7 @@ game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
 	refresh()
 	task.delay(3, function()
 		if revision == current then
-			message = "Hold E to mine • Green SELL pad at camp • Session progress only"
+			message = "Hold E to mine • Green sell shop at camp • Session progress only"
 			refresh()
 		end
 	end)

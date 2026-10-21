@@ -9,27 +9,10 @@ local feedback = ReplicatedStorage.Mining.Feedback
 local walls, sell, coinPile = require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
 
-local function prompt(part, action, object, duration, callback)
-	local attachment = Instance.new("Attachment")
-	attachment.Position = Vector3.new(0, -part.Size.Y / 2 + 2, 0)
-	attachment.Parent = part
-	local p = Instance.new("ProximityPrompt")
-	p.ActionText, p.ObjectText = action, object
-	p.HoldDuration = duration
-	p.MaxActivationDistance = 13
-	p.RequiresLineOfSight = false
-	p.Parent = attachment
-	p.Triggered:Connect(function(player)
-		if not player:FindFirstChild("Inventory") then return end
-		local message = callback(player, part)
-		if message then feedback:FireClient(player, message) end
-	end)
-end
 ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player, action, wall)
 	if action == "Stop" then Controller.Stop(player)
 	elseif action == "Start" then Controller.Start(player, wall) end
 end)
-prompt(sell, "Sell all ore", "Warehouse", 0.4, Mining.Sell)
 
 local function setup(player)
 	local inventory = Instance.new("Folder")
@@ -68,7 +51,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, cate
 	Controller.Stop(player)
 	local message
 	if category == "Pickaxes" then message = Shop.BuyOrEquip(player, id)
-	elseif category == "Upgrades" then message = Shop.BuyUpgrade(player, id) end
+	elseif category == "Upgrades" then message = Shop.BuyUpgrade(player, id)
+	elseif category == "Sell" then message = Shop.Sell(player, id) end
 	if message then feedback:FireClient(player, message) end
 end)
 Players.PlayerAdded:Connect(setup)

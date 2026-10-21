@@ -55,8 +55,6 @@ function World.Build()
 	spawn.Anchored, spawn.Neutral = true, true
 	spawn.Duration = 0
 	spawn.Parent = map
-	local sell = part("SellPoint", Vector3.new(12, 0.5, 12), Vector3.new(-44, 0.25, 48), Color3.fromRGB(75, 201, 123), Enum.Material.Neon)
-	sign(sell, "SELL ORE\nHold E to empty your bag")
 	local function shop(name, position, title, color)
 		local counter = part(name, Vector3.new(8,4,7), position, color, Enum.Material.WoodPlanks)
 		part(name .. "Roof", Vector3.new(10,1,9), position + Vector3.new(0,6,0), color, Enum.Material.WoodPlanks)
@@ -78,6 +76,7 @@ function World.Build()
 	end
 	shop("PickaxeShop", Vector3.new(-18,2,58), "PICKAXES", Color3.fromRGB(70,113,151))
 	shop("UpgradeShop", Vector3.new(12,2,58), "UPGRADES", Color3.fromRGB(125,81,153))
+	local sell = shop("SellShop", Vector3.new(-44,2,58), "SELL ORE", Color3.fromRGB(64,142,103))
 	local coinPile = part("TestCoinPile", Vector3.new(5,1.2,5), Vector3.new(-44,0.7,-2), Color3.fromRGB(255,193,36), Enum.Material.Metal)
 	coinPile.CanCollide = false
 	coinPile.Transparency = 1

@@ -64,4 +64,11 @@ function Shop.BuyUpgrade(player, id)
 	player:SetAttribute(id, level + 1)
 	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
 end
+
+function Shop.Sell(player, selection)
+	local map = workspace:FindFirstChild("MiningValley")
+	local counter = map and map:FindFirstChild("SellShop")
+	if not counter then return "Sell shop is loading." end
+	return Mining.Sell(player, counter, selection)
+end
 return Shop
