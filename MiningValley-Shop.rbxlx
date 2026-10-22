@@ -399,6 +399,9 @@ function Debug.Execute(player,action)
  if not RunService:IsStudio() or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
  if action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
  elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=1000000; return &quot;Added $1,000,000.&quot;
+ elseif action==&quot;Ores&quot; then
+  for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
+  return &quot;Added 1,000 of every ore to the warehouse.&quot;
  elseif action==&quot;Pickaxe&quot; then
   local id=Config.PickaxeOrder[#Config.PickaxeOrder]
   local items=require(script.Parent.BagItems)
@@ -1932,9 +1935,9 @@ local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;StudioDebug&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=100; gui.Enabled=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;Controls&quot;; panel.Size=UDim2.fromOffset(188,178); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
+local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;Controls&quot;; panel.Size=UDim2.fromOffset(188,224); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
 UI.Text(panel,&quot;STUDIO DEBUG [L]&quot;,UDim2.new(1,0,0,28),UDim2.new(),14)
-for i,entry in ipairs({{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+$1 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;}}) do
+for i,entry in ipairs({{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+$1 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;}}) do
  local button=UI.Button(panel,entry[1],UDim2.fromOffset(172,38),UDim2.fromOffset(8,30+(i-1)*46),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end)
  button.Name=entry[2]
 end

@@ -4,9 +4,9 @@ local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
 local gui=Instance.new("ScreenGui"); gui.Name="StudioDebug"; gui.ResetOnSpawn=false; gui.DisplayOrder=100; gui.Enabled=false; gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame"); panel.Name="Controls"; panel.Size=UDim2.fromOffset(188,178); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
+local panel=Instance.new("Frame"); panel.Name="Controls"; panel.Size=UDim2.fromOffset(188,224); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
 UI.Text(panel,"STUDIO DEBUG [L]",UDim2.new(1,0,0,28),UDim2.new(),14)
-for i,entry in ipairs({{"+10,000 energy","Energy"},{"+$1 million","Money"},{"Best pickaxe","Pickaxe"}}) do
+for i,entry in ipairs({{"+10,000 energy","Energy"},{"+$1 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"}}) do
  local button=UI.Button(panel,entry[1],UDim2.fromOffset(172,38),UDim2.fromOffset(8,30+(i-1)*46),function() mining.GameRequest:FireServer("Debug",entry[2]) end)
  button.Name=entry[2]
 end

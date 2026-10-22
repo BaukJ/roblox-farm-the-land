@@ -8,6 +8,9 @@ function Debug.Execute(player,action)
  if not RunService:IsStudio() or not player:GetAttribute("ProfileReady") then return end
  if action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
  elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added $1,000,000."
+ elseif action=="Ores" then
+  for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
+  return "Added 1,000 of every ore to the warehouse."
  elseif action=="Pickaxe" then
   local id=Config.PickaxeOrder[#Config.PickaxeOrder]
   local items=require(script.Parent.BagItems)
