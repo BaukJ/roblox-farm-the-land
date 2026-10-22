@@ -13,9 +13,16 @@ task.spawn(function()
   p:SetAttribute("Sprinting",false); task.wait(.7)
   local track=walkingTrack(); assert(track and track.Priority==Enum.AnimationPriority.Movement and track.Speed<1,'Gentle walking track not active')
   assert(h.WalkSpeed==16,'Walking speed changed')
+  game.ReplicatedStorage.Mining.SprintRequest:FireServer(true); task.wait(.7)
+  local run
+  for _,t in ipairs(h.Animator:GetPlayingAnimationTracks()) do if t.Name=="ValleyRunning" then run=t end end
+  assert(run and run.Speed<1 and h.WalkSpeed==24,'Gentle running cycle or running speed incorrect')
+  assert(not walkingTrack(),'Walking override persists while running')
+  game.ReplicatedStorage.Mining.SprintRequest:FireServer(false); task.wait(.3)
+  assert(walkingTrack(),'Walk does not resume after running')
   connection:Disconnect(); connection=nil; h:Move(Vector3.zero); task.wait(.4)
   assert(not walkingTrack(),'Walking persists while idle')
-  print('PASS walking-only animation, slower cadence, unchanged movement speed and idle transition')
+  print('PASS gentle walking/running cycles, unchanged travel speed, run-to-walk and idle transitions')
  end,debug.traceback)
  if connection then connection:Disconnect() end
  h:Move(Vector3.zero); root.CFrame=start; root.AssemblyLinearVelocity=Vector3.zero; p:SetAttribute("Sprinting",sprinting); controls:Enable()

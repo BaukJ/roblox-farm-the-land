@@ -71,4 +71,4 @@ Studio debug: press **L** to toggle passage hit counts and mining timing details
 
 Sit on a village square bench to recover energy at 1 per second (10x normal). The energy bar shows RESTING ×10; jump to stand and return to normal regeneration.
 
-Normal travel uses a walking-only animation at a gentler cadence, without changing walking speed. Running retains the default run animation; sitting, jumping and idle release the walking override.
+Normal travel uses a walking-only animation at a gentler cadence, without changing walking speed. Running uses its own gentler run cycle; sitting, jumping and idle release the walking override.

@@ -1,4 +1,4 @@
--- Keep normal travel visibly walking instead of the default walk/run blend.
+-- Gentle walking and running cycles, independent of movement speed.
 -- This changes animation only; the server still controls movement and energy.
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
@@ -18,13 +18,19 @@ local function attach(character)
  local track=animator:LoadAnimation(animation)
  animation:Destroy()
  track.Looped=true; track.Priority=Enum.AnimationPriority.Movement
- if current then current.Track:Stop(0); current.Track:Destroy() end
- current={Character=character,Humanoid=humanoid,Track=track}
+  local run=animate:WaitForChild("run",10)
+ local runSource=run and run:FindFirstChildWhichIsA("Animation")
+ local runAnimation=Instance.new("Animation")
+ runAnimation.Name="ValleyRunning"; runAnimation.AnimationId=runSource and runSource.AnimationId or source.AnimationId
+ local runTrack=animator:LoadAnimation(runAnimation); runAnimation:Destroy()
+ runTrack.Looped=true; runTrack.Priority=Enum.AnimationPriority.Movement
+ if current then current.Track:Stop(0); current.Track:Destroy(); current.RunTrack:Stop(0); current.RunTrack:Destroy() end
+ current={Character=character,Humanoid=humanoid,Track=track,RunTrack=runTrack}
 end
 player.CharacterAdded:Connect(function(character) task.spawn(attach,character) end)
 player.CharacterRemoving:Connect(function(character)
  if current and current.Character==character then
-  current.Track:Stop(0); current.Track:Destroy(); current=nil
+  current.Track:Stop(0); current.Track:Destroy(); current.RunTrack:Stop(0); current.RunTrack:Destroy(); current=nil
  end
 end)
 if player.Character then task.spawn(attach,player.Character) end
@@ -35,13 +41,18 @@ RunService.PreAnimation:Connect(function()
  local velocity=root and root.AssemblyLinearVelocity or Vector3.zero
  local speed=Vector3.new(velocity.X,0,velocity.Z).Magnitude
  local pose=h:GetState()
- local walking=h.Health>0 and not h.Sit and not player:GetAttribute("Sprinting")
+ local moving=h.Health>0 and not h.Sit
   and (pose==Enum.HumanoidStateType.Running or pose==Enum.HumanoidStateType.RunningNoPhysics)
   and h.MoveDirection.Magnitude>.05 and speed>.5
- if walking then
-  -- Movement priority replaces the default Core-priority run blend.
-  local cadence=.85*math.clamp(speed/Config.Energy.WalkSpeed,.25,1.1)
-  if not state.Track.IsPlaying then state.Track:Play(.18,1,cadence) end
-  state.Track:AdjustSpeed(cadence)
- elseif state.Track.IsPlaying then state.Track:Stop(.18) end
+ local running=player:GetAttribute("Sprinting")==true
+ local active=running and state.RunTrack or state.Track
+ local inactive=running and state.Track or state.RunTrack
+ if inactive.IsPlaying then inactive:Stop(.18) end
+ if moving then
+  -- Slow the run cycle as well, instead of scaling it to a hurried sprint.
+  local baseSpeed=running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed
+  local cadence=(running and .9 or .85)*math.clamp(speed/baseSpeed,.25,1.1)
+  if not active.IsPlaying then active:Play(.18,1,cadence) end
+  active:AdjustSpeed(cadence)
+ elseif active.IsPlaying then active:Stop(.18) end
 end)
