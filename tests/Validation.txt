@@ -1,0 +1,10 @@
+Validation completed in Roblox Studio on 2026-10-22:
+- Server integration: catalog/42 pads, initial equipped grip, strength yield and bag clamp.
+- Warehouse: deposit/withdraw clamps, invalid counts, repeatable capacity upgrades.
+- Miners: bag-first costs, identical stacking, failed purchase atomicity, tier/range placement, online production, full basket pause, partial auto-collection, safe retrieval.
+- Profiles: codec round-trip and unknown version rejection.
+- Mining: early cancellation, single hit, continuous hit and accelerated awards.
+- Client: original equipped pickaxe joint moves during a server cycle and returns to rest without re-equipping.
+- UI: quantity decrement changes total; selected sale pays displayed $68; deposit/withdraw slider updates quantities; miner chooser/build purchases; Miner x2 inventory card; F opens spot; clicking stack installs miner; working miner and automatic collection visible.
+- CLI: complete catalog/rules, all source compilation, simulated save/reload, lock exclusion/release, lost-owner protection, failed-load protection.
+Limitations: unpublished place runs preview with no persistent cloud saves. Real DataStore rejoin and real mobile device testing remain unverified. Holding +/- and holding E are implemented; sustained physical input was not exercised by the UI tool.

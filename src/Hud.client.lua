@@ -9,7 +9,7 @@ local gui=Instance.new("ScreenGui"); gui.Name="MiningHUD"; gui.ResetOnSpawn=fals
 local label=Instance.new("TextLabel"); label.Size=UDim2.new(.58,0,0,88); label.Position=UDim2.new(0,12,1,-112)
 label.BackgroundColor3=Color3.fromRGB(23,30,39); label.BackgroundTransparency=.12; label.TextColor3=Color3.new(1,1,1)
 label.Font=Enum.Font.Gotham; label.TextSize=14; label.TextWrapped=true; label.Parent=gui
-local message="E: mine • F: manage miners • I: inventory"
+local message="E: mine • F: manage miners • B: inventory"
 local revision=0
 local function refresh()
  label.Text="MINING VALLEY   $"..cash.Value.."   Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player).."\n"..message.."\n"..(player:GetAttribute("SaveStatus") or "Loading progress…")
@@ -23,6 +23,6 @@ watch(bag); watch(miners)
 cash.Changed:Connect(refresh); player.AttributeChanged:Connect(refresh)
 game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
  revision+=1; local own=revision; message=text; refresh()
- task.delay(4,function() if revision==own then message="E: mine • F: miners • I: inventory"; refresh() end end)
+ task.delay(4,function() if revision==own then message="E: mine • F: miners • B: inventory"; refresh() end end)
 end)
 refresh()

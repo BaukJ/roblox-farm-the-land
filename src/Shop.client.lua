@@ -8,6 +8,18 @@ local Config=require(remotes.Config)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
+local StarterGui=game:GetService("StarterGui")
+local hiddenCore={}
+local function menuCore(active)
+ for _,kind in ipairs({Enum.CoreGuiType.Chat,Enum.CoreGuiType.PlayerList,Enum.CoreGuiType.Backpack}) do
+  if active and hiddenCore[kind]==nil then
+   local ok,enabled=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
+   if ok then hiddenCore[kind]=enabled; pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
+  elseif not active and hiddenCore[kind]~=nil then
+   pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,hiddenCore[kind]); hiddenCore[kind]=nil
+  end
+ end
+end
 local bag=player:WaitForChild("Inventory")
 local warehouse=player:WaitForChild("Warehouse")
 local miners=player:WaitForChild("Miners")
@@ -21,8 +33,8 @@ local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(760,56
 local title=UI.Text(panel,"",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
-local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,55),16)
-local inventoryButton=UI.Button(gui,"Inventory [I]",UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
+local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
+local inventoryButton=UI.Button(gui,"Inventory [B]",UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
@@ -56,7 +68,7 @@ local function drawPickaxes()
   local button=UI.Button(row,"",UDim2.fromOffset(136,52),UDim2.new(1,-144,0,9),function() request("Pickaxes",id) end)
   watch(function()
    local ore=Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]
-   text.Text=id.." pickaxe\nMines through "..ore.." • Clay yield x"..Rules.Yield(definition.Strength,"Clay")
+   text.Text=definition.Name.." pickaxe\nMines through "..ore.." • Clay yield x"..Rules.Yield(definition.Strength,"Clay")
    local has=owned:GetAttribute(id)
    local equipped=player:GetAttribute("EquippedPickaxe")==id
    button.Text=equipped and "Equipped" or has and "Equip" or "$"..definition.Price
@@ -177,7 +189,7 @@ local function drawInventory()
   end
  end
  if count==0 then grid:Destroy(); labelRow("Your bag is empty. Mine ore or build a miner.",90) end
- UI.Button(footer,"Close inventory [I]",UDim2.fromScale(1,1),nil,function() open(nearShop) end)
+ UI.Button(footer,"Close inventory [B]",UDim2.fromScale(1,1),nil,function() open(nearShop) end)
 end
 local function componentColor(kind,id)
  if kind=="Head" then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
@@ -237,6 +249,8 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; UI.Clear(body); emptyFooter(); sellHeld=false
+ inventoryButton.Visible=mode==nil
+ menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="UPGRADES",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="BUILD A MINER",Inventory="INVENTORY",Spot="MINER SPOT"}
@@ -253,10 +267,10 @@ open=function(nextMode)
 end
 local function toggleInventory() if mode=="Inventory" then open(nearShop) else open("Inventory") end end
 inventoryButton.Activated:Connect(toggleInventory)
-Actions:BindAction("OpenInventory",function(_,state)
+Actions:BindActionAtPriority("OpenInventory",function(_,state)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() then toggleInventory(); return Enum.ContextActionResult.Sink end
  return Enum.ContextActionResult.Pass
-end,false,Enum.KeyCode.I)
+end,false,3000,Enum.KeyCode.B)
 Actions:BindActionAtPriority("HoldToSell",function(_,state)
  if mode~="Sell" or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
  if state==Enum.UserInputState.Begin then sellHeld=true; sellStarted=os.clock()

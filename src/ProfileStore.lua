@@ -22,8 +22,9 @@ function Profiles.Load(player)
  local state={Token=token,Key="Player_"..player.UserId,LastSave=os.clock(),Preview=false,Busy=false}
  sessions[player]=state
  if not store or (RunService:IsStudio() and game.GameId==0) then
+  if not RunService:IsStudio() then sessions[player]=nil; return false end
   state.Preview=true; player:SetAttribute("SaveStatus","Studio preview: saving unavailable")
-  return RunService:IsStudio()
+  return true
  end
  local locked=false
  local ok,result=update(state.Key,function(current)

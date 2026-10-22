@@ -1,55 +1,50 @@
 # Mining Valley
 
-Working folder: `D:\work\roblox\mining-valley`.
-Open **MiningValley-Shop.rbxlx** in Roblox Studio and press F5. Keep one Studio window open. The map is generated when Play starts.
+Open **MiningValley-Shop.rbxlx** in Roblox Studio and press **F5**. Keep one Studio window open. The map is built when Play starts. Project and Git history: D:\work\roblox\mining-valley.
 
-## Play
+## Playing
 
-- WASD moves; approach Clay and hold E for one mining hit. Release and press again for the next hit.
-- Every hit has one server-controlled duration. The pickaxe completes one forward/back swing in that same duration. Leaving range, unequipping, dying, releasing E or losing window focus cancels the current hit.
-- Walk up to the green SELL ORE shop to choose ore quantities. Each row has None / minus / plus / All controls, unit price, selected and owned amounts, and the row sale value. Toggle all switches between everything and nothing; Sell displays the exact selected total. Nothing is sold until you press Sell.
-- Walk over the gold **$1,000** coin pile on the path from camp toward Clay to collect it. It disappears for everyone after one successful claim. A new play session creates a fresh test pile.
-- Walk up to the **blue PICKAXES stall** or **purple UPGRADES stall** beside the camp loop. Each shop opens within 7 studs of its counter (previously 10) and closes when you walk away. The green selling stall uses the same range. Purchases require server-checked proximity to that specific shop.
+- WASD moves. Approach a deposit and hold **E** for a mining cycle. Release between cycles until you buy **Continuous mining**. One forward/back swing uses the same server-controlled duration as the ore award. Speed upgrades shorten both.
+- Shops open within **7 studs of their counter** and close when you leave: Pickaxes, Upgrades, Sell, Warehouse, and Miners.
+- Sell shows unit prices and quantities. None / minus / plus / All change them; hold minus or plus to repeat. Toggle all and Sell sit side by side. Sell shows the selected total. Click Sell or hold **E for 0.7 seconds**; release before the next keyboard sale.
+- Warehouse sliders move ore **in both directions**. Left shows bag quantity, right warehouse quantity. Drag right to deposit, left to withdraw, then release. Available capacity limits the slider and server transaction.
+- **B** or Inventory shows stacked ores and identical miner builds. Forty clay is one card marked 40. Each ore unit and each individual miner uses one bag capacity unit, even in a displayed stack.
+- In Miners, choose a drill head, engine, and basket. The bottom shows cash/resource costs and combined available ores. Purchases consume bag ores first, then warehouse ores, and add the miner to your bag.
+- Each deposit has **two blue miner pads**. Approach and press **F**, gamepad Y, or the contextual mobile Miners button. Select a bag miner to place/swap it. Click the current miner at the top to retrieve it. Retrieval also returns basket contents and requires bag space.
+- Miners work while you play and pause at full baskets. Walking close collects as much as your bag holds; excess stays in the basket. Each player has their own installations on shared pads; visuals currently show your own miners.
+- Walk over the **$1,000 test coin pile** toward Clay. It pays once and disappears for everyone in the server. Fresh servers create a fresh test pile; remove this fixture before publishing a real progression economy.
 
-## Pickaxes
+## Progression
 
-| Pickaxe | Cost | Mines | Ore per hit |
-|---|---:|---|---:|
-| Wooden | Free | Clay | 1 |
-| Copper | $40 | Clay, Copper | 1 |
-| Iron | $180 | Clay, Copper, Coal | 2 |
+**21 deposits, 22 pickaxes, 22 drill heads, 10 engines, and 10 baskets** are available in scrolling menus. Deposits: Clay, Copper, Coal, Limestone, Bauxite, Sphalerite, Galena, Malachite, Chalcopyrite, Hematite, Magnetite, Pyrite, Chromite, Cassiterite, Quartz, Wolframite, Scheelite, Beryl, Topaz, Corundum, Diamond.
 
-Purchased tools can be re-equipped at the pickaxe shop for free. All use an unrotated grip, a forward-facing head and forward/backward swing.
+Wooden pickaxe and Clay start at strength 2. Each subsequent pickaxe/head and deposit adds one strength. Yield is floor(tool strength / deposit strength); zero means too weak. Strength 3 gets 1 Clay, strength 4 gets 2, strength 6 gets 3. Awards clamp to free bag space. Strength is game extraction difficulty including host rock. This list mixes real ores, rocks and minerals; it is not a literal Mohs hardness scale.
 
-## Upgrades
+Bag starts at **30**, warehouse **100**. Continuous mining costs $75 once. Mining speed starts at $60 with 5 levels, multiplying rate by 1.2 each level. Bag capacity starts at $50 with 10 levels of +15. Warehouse starts at $100 with 10 levels of +100. Repeatable prices double each level. Baseline mining takes 0.7 seconds. Config controls tuning.
 
-| Upgrade | First cost | Levels | Effect |
-|---|---:|---:|---|
-| Continuous mining | $75 | 1 | Hold E to repeat completed mining hits until you release, move away or fill your bag. |
-| Mining speed | $60 | 5 | Multiply mining rate by 1.2 each level; both animation and awards accelerate. |
-| Bigger bag | $50 | 3 | Add 15 ore capacity per level (30 initially, 75 maximum). |
+The cheapest miner costs **$100 + 8 Clay + 2 Copper**, works every 4 seconds, and stores 10 ore. Heads unlock deposits and increase strength-based yield; engines shorten intervals; baskets increase capacity. Identical builds stack; different configurations stay separate.
 
-Repeatable upgrade prices double each level. Baseline mining duration is 0.7 seconds; speed level 5 takes about 0.281 seconds per hit. Prices and maximum levels live in Config. Progression supplies the shared duration and capacity rules. Config also supports a future per-pickaxe Speed multiplier.
+## Saving
 
-## Source
+Saves include cash, ores, warehouse, purchased/equipped pickaxes, upgrades, bag miners, installed miners, basket contents and partial online production progress. **No offline catch-up.** Autosaves run every 60 seconds and on leaving/shutdown. Session locks prevent concurrent servers writing the same profile; failed live loads do not overwrite saves with defaults.
 
-- `src/Config.lua`, `Progression.lua`: ore/tool/upgrade definitions and shared progression rules.
-- `src/World.lua`: looping map, ore walls, fixed signs, shop stalls and test coins.
-- `src/Server.server.lua`: player setup, sell prompt and request wiring.
-- `src/MiningController.lua`: cancellable server-timed mining cycles and continuous mining.
-- `src/MiningService.lua`: range, tier, inventory, ore awards and selling.
-- `src/ShopService.lua`: server-validated tool and upgrade purchases.
-- `src/Pickups.lua`: reusable server-only coin collection. Give a trigger part a positive integer CoinValue attribute and call Pickups.Bind(part); its child visuals disappear with it.
-- `src/Mining.client.lua`: E/gamepad/touch input, nearby ore hint and swing driven by the server cycle deadline.
-- `src/Shop.client.lua`: nearby shop menus.
-- `src/Hud.client.lua`: cash, bag and feedback display.
+The local unpublished file runs in **Studio preview: saving unavailable** mode. Stopping Play resets preview progress. For persistent saves, publish a private test experience. For Studio DataStore testing, enable **Enable Studio Access to API Services** yourself in its settings. Studio uses MiningValley_Studio_v1, separate from the live MiningValley_v1 store. See [Roblox DataStore documentation](https://create.roblox.com/docs/cloud-services/data-stores).
 
-Edit these files and run `./Build.ps1` in PowerShell to rebuild the current place. Close the project tab without saving the old loaded version, then reopen the built file in the same Studio window. Save any intentional Studio-only source edits separately before rebuilding. The original MiningValley.rbxlx is retained as an early prototype.
+Local tests verify save/reload, session exclusion/release, and protection after network or ownership failures with a simulated store. Profile round-trips were checked in Studio. Real cloud save/rejoin verification still needs a published experience.
 
-## Validation
+## Development and checks
 
-During Studio Play, run the contents of `tests/StudioSmoke.lua` in the **Server** command bar. It checks coin claims and duplicates, shop distance and prices, single and repeat upgrades, timing, cancellation, continuous mining, faster production and full bags. It resets the test player afterward and restores the test coin pile.
+Edit src, then run **Build.ps1** in PowerShell. Reopen the built place in the same window; do not save an older loaded copy over a newer build. Original MiningValley.rbxlx remains an early prototype.
 
-Session progress survives respawning, but stopping Play resets inventory, purchases and cash. Saving, offline production, shortcut walls and auto-miners remain future work.
+- Config, Progression, Rules: catalog, capacities, durations, yield and costs.
+- World: loop, deposits, fixed signs, shops, pads and coins.
+- MiningController, MiningService: validated cycles, cancellation, yield and sales.
+- ShopService, Economy, MinersService: purchases, transfers, stacking, placement and production.
+- ProfileCodec, ProfileStore: versioned data and persistence.
+- UI and client scripts: menus, controls, swing and miner visuals.
 
-Run tests/StudioSell.lua in the Server command bar for range, partial-sale, price, invalid/stale basket, duplicate-request and proximity checks. It leaves sample inventory at the sell shop for menu testing.
+Run **tests/RunCore.ps1** for rules, catalog checks, save-session tests and compilation of all Luau source. It uses the ignored .tools/luau CLI. During Play, paste **tests/StudioIntegration.lua** into the **Server command bar** for capacity, payment, placement, production, profile round-trip and timing checks; it restores player state. **tests/StudioSell.lua** validates sales and leaves sample ore at Sell. Use preview/test profiles.
+
+Balance, art and later areas are first-pass content. Breakable shortcuts and offline production remain future work. Mobile controls need a real-device usability pass.
+
+For the initial graphic check, walk near Clay before re-equipping and run tests/StudioClient.lua in the Client command bar. It measures swing movement and return to rest on the original tool.

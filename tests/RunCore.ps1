@@ -14,3 +14,9 @@ foreach($file in Get-ChildItem (Join-Path $root 'src') -Filter '*.lua') {
  if($LASTEXITCODE -ne 0){throw "Luau compile failed: $($file.Name)"}
 }
 'PASS: all Luau source compiles'
+$storeSource=(Get-Content -Raw (Join-Path $root 'src/ProfileStore.lua')) -replace 'local Codec=require\(script.Parent.ProfileCodec\)',''
+$storeBundle=(Get-Content -Raw (Join-Path $root 'tests/ProfileStoreHarness.lua'))+"`nlocal function factory()`n"+$storeSource+"`nend`n"+(Get-Content -Raw (Join-Path $root 'tests/ProfileStoreAssertions.lua'))
+$storeTarget=Join-Path $root '.tools/SaveTests.lua'
+[IO.File]::WriteAllText($storeTarget,$storeBundle)
+& (Join-Path $root '.tools/luau/luau.exe') $storeTarget
+if($LASTEXITCODE -ne 0){throw 'Save tests failed'}

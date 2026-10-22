@@ -17,7 +17,7 @@ function Shop.Give(player)
 		end
 	end
 	local tool = template:Clone()
-	tool.Name = id .. " Pickaxe"
+	tool.Name = definition.Name .. " Pickaxe"
 	tool:SetAttribute("PickaxeId", id)
 	tool.PickHead.Color = definition.Color
 	-- The head points forward in the template; keep the swing axes unchanged.

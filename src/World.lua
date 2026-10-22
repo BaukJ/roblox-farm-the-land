@@ -54,7 +54,7 @@ function World.Build()
   local wall=part(ore.."Wall",Vector3.new(18,12,3),position,definition.Color)
   wall.CFrame=CFrame.lookAt(position,position+direction)
   wall:SetAttribute("OreType",ore); table.insert(walls,wall)
-  sign(ore.."Sign",position+Vector3.new(0,9,0)+direction*.2,direction,string.upper(ore).." • $"..definition.Value.." each\n"..Config.PickaxeOrder[definition.Strength-1].." pickaxe or better",22,4)
+  sign(ore.."Sign",position+Vector3.new(0,9,0)+direction*.2,direction,string.upper(ore).." • $"..definition.Value.." each\n"..Config.Pickaxes[Config.PickaxeOrder[definition.Strength-1]].Name.." pickaxe or better",22,4)
   local tangent=Vector3.new(-direction.Z,0,direction.X)
   for slot=1,2 do
    local padPosition=Vector3.new(position.X,.2,position.Z)+direction*10+tangent*(slot==1 and -10 or 10)
