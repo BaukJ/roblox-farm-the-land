@@ -6,6 +6,9 @@ end
 function Progression.Capacity(player)
 	return Config.Capacity + 15 * Progression.Level(player, "BagCapacity")
 end
+function Progression.WarehouseCapacity(player)
+	return Config.WarehouseCapacity + 100 * Progression.Level(player, "WarehouseCapacity")
+end
 function Progression.Duration(player)
 	local id = player:GetAttribute("EquippedPickaxe") or "Wooden"
 	local pick = Config.Pickaxes[id]

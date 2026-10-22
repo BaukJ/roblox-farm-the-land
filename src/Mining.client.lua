@@ -18,7 +18,7 @@ hint.Visible, hint.Parent = false, gui
 local target, animation
 local held = false
 local function stopAnimation()
-	if animation and animation.Tool.Parent then animation.Tool.Grip = animation.Rest end
+	if animation and animation.Joint and animation.Joint.Parent then animation.Joint.C1 = animation.Rest end
 	animation = nil
 end
 local function stop()
@@ -36,7 +36,7 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration)
 	if action ~= "Start" then return end
 	local character = player.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
-	if tool then animation = {Tool=tool, Rest=tool.Grip, Deadline=deadline, Duration=duration} end
+	animation = {Tool=tool, Deadline=deadline, Duration=duration}
 end)
 RunService.RenderStepped:Connect(function()
 	local character = player.Character
@@ -60,10 +60,25 @@ RunService.RenderStepped:Connect(function()
 		hint.Text = target:GetAttribute("OreType") .. " • " .. string.format("%.2fs per hit",Progression.Duration(player)) .. "\n" .. mode
 	end
 	if animation then
-		if animation.Tool.Parent ~= character then stopAnimation(); return end
+		        local tool=animation.Tool
+        if not tool or tool.Parent~=character then
+            tool=character and character:FindFirstChildOfClass("Tool")
+            animation.Tool=tool
+        end
+        if not tool then return end
+        if not animation.Joint then
+            local handle=tool:FindFirstChild("Handle")
+            for _,joint in ipairs(character:GetDescendants()) do
+                if joint:IsA("JointInstance") and joint.Part1==handle then
+                    animation.Joint,animation.Rest=joint,joint.C1
+                    break
+                end
+            end
+        end
+        if not animation.Joint then return end
 		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
-		animation.Tool.Grip = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
+		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
 		if target then hint.Text = target:GetAttribute("OreType") .. " • Mining " .. math.floor(progress*100) .. "%\nRelease E to stop" end
 	end
 end)

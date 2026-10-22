@@ -1,24 +1,48 @@
-return {
-	Capacity = 30,
-	MiningDuration = 0.7,
-	ShopRange = 7,
-	OreOrder = {"Clay", "Copper", "Coal"},
-	UpgradeOrder = {"ContinuousMining", "MiningSpeed", "BagCapacity"},
-	Upgrades = {
-		ContinuousMining = {Name = "Continuous mining", Description = "Keep holding E to repeat mining.", MaxLevel = 1, Price = 75},
-		MiningSpeed = {Name = "Mining speed", Description = "20% faster each level.", MaxLevel = 5, Price = 60},
-		BagCapacity = {Name = "Bigger bag", Description = "+15 ore capacity each level.", MaxLevel = 3, Price = 50},
-	},
-	MiningRange = 13,
-	Ores = {
-		Clay = {Tier = 1, Value = 2, Color = Color3.fromRGB(178, 104, 72)},
-		Copper = {Tier = 2, Value = 6, Color = Color3.fromRGB(204, 133, 65)},
-		Coal = {Tier = 3, Value = 12, Color = Color3.fromRGB(48, 52, 60)},
-	},
-	PickaxeOrder = {"Wooden", "Copper", "Iron"},
-	Pickaxes = {
-		Wooden = {Tier = 1, Yield = 1, Price = 0, Color = Color3.fromRGB(161, 110, 56)},
-		Copper = {Tier = 2, Yield = 1, Price = 40, Color = Color3.fromRGB(205, 125, 64)},
-		Iron = {Tier = 3, Yield = 2, Price = 180, Color = Color3.fromRGB(177, 191, 202)},
-	},
+local Config = {
+ Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
+ OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
+ UpgradeOrder={"ContinuousMining","MiningSpeed","BagCapacity","WarehouseCapacity"},
+ Upgrades={
+  ContinuousMining={Name="Continuous mining",Description="Keep holding E to repeat mining.",MaxLevel=1,Price=75},
+  MiningSpeed={Name="Mining speed",Description="20% faster each level.",MaxLevel=5,Price=60},
+  BagCapacity={Name="Bigger bag",Description="+15 units per level.",MaxLevel=10,Price=50},
+  WarehouseCapacity={Name="Warehouse space",Description="+100 ore storage per level.",MaxLevel=10,Price=100},
+ },
+ Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
 }
+-- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
+local resources={
+ {"Clay",2,178,104,72,"Soft sediment"}, {"Copper",6,204,133,65,"Native copper deposit"},
+ {"Coal",12,48,52,60,"Coal seam"}, {"Limestone",18,190,185,153,"Carbonate rock"},
+ {"Bauxite",26,158,78,49,"Aluminium ore"}, {"Sphalerite",38,129,104,53,"Zinc ore"},
+ {"Galena",52,112,119,139,"Lead ore"}, {"Malachite",72,43,151,99,"Copper carbonate"},
+ {"Chalcopyrite",98,187,161,61,"Copper sulphide"}, {"Hematite",135,142,71,62,"Iron oxide ore"},
+ {"Magnetite",180,56,67,77,"Dense iron oxide ore"}, {"Pyrite",240,190,168,69,"Iron sulphide mineral"},
+ {"Chromite",320,73,77,58,"Chromium ore"}, {"Cassiterite",425,118,86,65,"Tin oxide ore"},
+ {"Quartz",560,222,219,230,"Silica vein"}, {"Wolframite",740,81,74,89,"Tungsten ore"},
+ {"Scheelite",970,205,190,142,"Tungsten-bearing mineral"}, {"Beryl",1270,115,187,167,"Beryllium-bearing mineral"},
+ {"Topaz",1660,222,175,93,"Hard silicate mineral"}, {"Corundum",2160,146,90,158,"Aluminium oxide mineral"},
+ {"Diamond",2800,130,218,235,"Diamond-bearing kimberlite"},
+}
+for index,row in ipairs(resources) do
+ local id=row[1]; table.insert(Config.OreOrder,id)
+ Config.Ores[id]={Strength=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
+end
+local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel alloy","Cobalt alloy","Titanium","Manganese steel","Chromium steel","Vanadium steel","Tungsten steel","Tungsten carbide","Ceramic tip","Silicon carbide","Boron carbide","Diamond tip","Polycrystalline diamond","Synthetic diamond","Nanodiamond","Industrial diamond"}
+for index,id in ipairs(tools) do
+ table.insert(Config.PickaxeOrder,id)
+ Config.Pickaxes[id]={Strength=index+1,Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ local head="H"..index
+ table.insert(Config.HeadOrder,head)
+ Config.Heads[head]={Name=id.." head",Strength=index+1,Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+end
+local engineNames={"Hand-crank","Steam piston","Single-cylinder","Twin-cylinder","Diesel","Turbo diesel","Electric","High-torque","Precision drive","Industrial drive"}
+local basketNames={"Wicker","Wooden crate","Tin bin","Copper bin","Iron hopper","Steel hopper","Reinforced hopper","Alloy hopper","Bulk hopper","Industrial silo"}
+local capacities={10,20,35,55,80,120,180,260,380,550}
+for i=1,10 do
+ local e,b="E"..i,"B"..i
+ table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
+ Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),Price=math.floor(40*1.6^(i-1)),Costs={Copper=2*i,Coal=math.max(0,i-1)}}
+ Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],Price=math.floor(25*1.55^(i-1)),Costs={Clay=4*i,Copper=i-1}}
+end
+return Config

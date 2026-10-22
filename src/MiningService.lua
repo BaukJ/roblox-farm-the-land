@@ -1,13 +1,14 @@
 -- All inventory and money changes happen on the server. No client amounts are trusted.
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
+local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Service = {}
 local lastHit = {}
 
 function Service.Count(player)
 	local total = 0
 	for name in pairs(Config.Ores) do total += player.Inventory[name].Value end
-	return total
+	return Rules.BagUsed(player)
 end
 
 function Service.Near(player, part, range)
@@ -28,7 +29,7 @@ function Service.Check(player, wall)
 	local tool = player.Character:FindFirstChildOfClass("Tool")
 	local pick = tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
 	if not pick then return false, "Equip your pickaxe (press 1)." end
-	if pick.Tier < ore.Tier then return false, oreName .. " needs a tier " .. ore.Tier .. " pickaxe. Visit the pickaxe shop!" end
+	if Rules.Yield(pick.Strength, oreName) < 1 then return false, "This deposit needs a stronger pickaxe." end
 	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to SELL." end
 	return true
 end
@@ -43,7 +44,7 @@ function Service.Mine(player, wall)
 	local now = os.clock()
 	if now - (lastHit[player] or -math.huge) < Progression.Duration(player) * 0.95 then return end
 	lastHit[player] = now
-	local amount = math.min(pick.Yield, Progression.Capacity(player) - Service.Count(player))
+	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the green sell shop." end
 	player.Inventory[oreName].Value += amount
 	return "+" .. amount .. " " .. oreName

@@ -4,3 +4,7 @@
 *.autosave
 *.tmp
 AutoSaves/
+
+.tools/
+*.rbxlx.autosave
+

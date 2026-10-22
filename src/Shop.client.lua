@@ -116,7 +116,7 @@ refresh=function()
 			local id = Config.PickaxeOrder[index]
 			local pick = Config.Pickaxes[id]
 			local ores = ({Wooden="Clay",Copper="Clay + Copper",Iron="All three ores"})[id]
-			rows[index].Text = id .. " Pickaxe\n" .. ores .. " | " .. pick.Yield .. " ore per hit"
+			rows[index].Text = id .. " Pickaxe\n" .. ores .. " | " .. math.max(1, math.floor(pick.Strength / 2)) .. " ore per hit"
 			local equipped = player:GetAttribute("EquippedPickaxe")==id
 			button.Text = equipped and "Equipped" or owned:GetAttribute(id) and "Equip" or "Buy $" .. pick.Price
 			button.BackgroundColor3 = equipped and Color3.fromRGB(56,112,94) or Color3.fromRGB(57,76,95)
