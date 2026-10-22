@@ -32,6 +32,18 @@ function Sprint.Step(player,dt)
  h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
 end
+-- Only completed, server-validated swings spend energy. Interrupted swings are free.
+function Sprint.SpendMining(player,strength)
+ local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
+ s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock()
+ if s.Energy==0 then
+  s.Exhausted=true; s.Wanted=false
+  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+  if h then h.WalkSpeed=E.WalkSpeed end
+  player:SetAttribute("Sprinting",false)
+ end
+ player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
+end
 function Sprint.Cleanup(player) states[player]=nil end
 function Sprint.Start()
  local elapsed=0

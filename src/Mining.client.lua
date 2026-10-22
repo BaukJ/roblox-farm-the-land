@@ -15,6 +15,15 @@ hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(25,30,38), 0
 hint.Font, hint.TextSize = Enum.Font.GothamBold, 17
 hint.TextColor3, hint.TextWrapped = Color3.new(1,1,1), true
 hint.Visible, hint.Parent = false, gui
+local debugEnabled=false
+if RunService:IsStudio() then
+ Input.InputBegan:Connect(function(input,processed)
+  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() then
+   debugEnabled=not debugEnabled
+   player:SetAttribute("LocalDebugEnabled",debugEnabled)
+  end
+ end)
+end
 local target, animation
 local passages=player:WaitForChild("Shortcuts")
 local function targetName(wall)
@@ -68,8 +77,8 @@ RunService.RenderStepped:Connect(function()
 	hint.Visible = target ~= nil
 	if target then
 		local mode = Progression.Level(player,"ContinuousMining") > 0 and "Keep holding E to mine" or "Hold E for one hit • Release, then repeat"
-  local detail=target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / 10 hits") or string.format("%.2fs per hit",Progression.Duration(player))
-		hint.Text = targetName(target) .. " • " .. detail .. "\n" .. mode
+  local detail=debugEnabled and (target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / 10 hits") or string.format("%.2fs per hit",Progression.Duration(player))) or ""
+		hint.Text = targetName(target) .. (detail~="" and " • "..detail or "") .. "\n" .. mode
 	end
 	if animation then
 		        local tool=animation.Tool

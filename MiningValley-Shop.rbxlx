@@ -1,5 +1,5 @@
 <roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
- Energy={Max=100,Drain=20,Regen=14,RegenDelay=1,WalkSpeed=16,RunSpeed=32},
+ Energy={Max=100,Drain=20,Regen=0.1,RegenDelay=1,WalkSpeed=16,RunSpeed=32},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  UpgradeOrder={&quot;ContinuousMining&quot;,&quot;MiningSpeed&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
@@ -339,6 +339,7 @@ local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
 local Shortcuts = require(script.Parent.ShortcutsService)
+local Energy = require(script.Parent.SprintService)
 local function check(player,wall)
  if wall:GetAttribute(&quot;RequiredStrength&quot;) then return Shortcuts.Check(player,wall) end
  return Mining.Check(player,wall)
@@ -385,7 +386,9 @@ function Controller.Start(player, wall)
 				end
 			until workspace:GetServerTimeNow() &gt;= deadline
 			if sessions[player] ~= state then return end
-			local result = passage and Shortcuts.Hit(player,wall) or Mining.Mine(player, wall)
+			local pick=Config.Pickaxes[state.Tool:GetAttribute(&quot;PickaxeId&quot;)]
+   local result = passage and Shortcuts.Hit(player,wall) or Mining.Mine(player, wall)
+   if result and pick then Energy.SpendMining(player,pick.Strength) end
 			if result then feedback:FireClient(player, result) end
 			if Progression.Level(player, &quot;ContinuousMining&quot;) == 0 then break end
 		until not check(player, wall)
@@ -840,7 +843,7 @@ function Shortcuts.Hit(player,barrier)
  local hits=math.min(10,(player.Shortcuts:GetAttribute(barrier.Name..&quot;Hits&quot;) or 0)+1)
  player.Shortcuts:SetAttribute(barrier.Name..&quot;Hits&quot;,hits)
  if hits==10 then player.Shortcuts:SetAttribute(barrier.Name,true); return &quot;Passage opened!&quot; end
- return &quot;Passage: &quot;..hits..&quot; / 10 hits&quot;
+ return &quot;The passage cracks further.&quot;
 end
 return Shortcuts
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SprintService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
@@ -876,6 +879,18 @@ function Sprint.Step(player,dt)
  if s.Exhausted and s.Energy&gt;=20 then s.Exhausted=false end
  h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
  player:SetAttribute(&quot;Sprinting&quot;,running); player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
+end
+-- Only completed, server-validated swings spend energy. Interrupted swings are free.
+function Sprint.SpendMining(player,strength)
+ local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
+ s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock()
+ if s.Energy==0 then
+  s.Exhausted=true; s.Wanted=false
+  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+  if h then h.WalkSpeed=E.WalkSpeed end
+  player:SetAttribute(&quot;Sprinting&quot;,false)
+ end
+ player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
 end
 function Sprint.Cleanup(player) states[player]=nil end
 function Sprint.Start()
@@ -1284,6 +1299,15 @@ hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(25,30,38), 0
 hint.Font, hint.TextSize = Enum.Font.GothamBold, 17
 hint.TextColor3, hint.TextWrapped = Color3.new(1,1,1), true
 hint.Visible, hint.Parent = false, gui
+local debugEnabled=false
+if RunService:IsStudio() then
+ Input.InputBegan:Connect(function(input,processed)
+  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() then
+   debugEnabled=not debugEnabled
+   player:SetAttribute(&quot;LocalDebugEnabled&quot;,debugEnabled)
+  end
+ end)
+end
 local target, animation
 local passages=player:WaitForChild(&quot;Shortcuts&quot;)
 local function targetName(wall)
@@ -1337,8 +1361,8 @@ RunService.RenderStepped:Connect(function()
 	hint.Visible = target ~= nil
 	if target then
 		local mode = Progression.Level(player,&quot;ContinuousMining&quot;) &gt; 0 and &quot;Keep holding E to mine&quot; or &quot;Hold E for one hit • Release, then repeat&quot;
-  local detail=target:GetAttribute(&quot;RequiredStrength&quot;) and ((passages:GetAttribute(target.Name..&quot;Hits&quot;) or 0)..&quot; / 10 hits&quot;) or string.format(&quot;%.2fs per hit&quot;,Progression.Duration(player))
-		hint.Text = targetName(target) .. &quot; • &quot; .. detail .. &quot;\n&quot; .. mode
+  local detail=debugEnabled and (target:GetAttribute(&quot;RequiredStrength&quot;) and ((passages:GetAttribute(target.Name..&quot;Hits&quot;) or 0)..&quot; / 10 hits&quot;) or string.format(&quot;%.2fs per hit&quot;,Progression.Duration(player))) or &quot;&quot;
+		hint.Text = targetName(target) .. (detail~=&quot;&quot; and &quot; • &quot;..detail or &quot;&quot;) .. &quot;\n&quot; .. mode
 	end
 	if animation then
 		        local tool=animation.Tool
@@ -1760,9 +1784,9 @@ local function set(value)
 end
 Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) then
-  if input.UserInputType==Enum.UserInputType.Touch or input.KeyCode==Enum.KeyCode.ButtonL3 then set(not wanted) else set(true) end
+  set(not wanted)
  elseif state==Enum.UserInputState.End then
-  if input.UserInputType~=Enum.UserInputType.Touch and input.KeyCode~=Enum.KeyCode.ButtonL3 then set(false) end
+  -- Releasing the key keeps the selected running mode.
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
@@ -1781,7 +1805,7 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/Config.Energy.Max,0,1),1)
  fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..Config.Energy.Max..(player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or Input.TouchEnabled and &quot;  •  Run button&quot; or &quot;  •  Hold Shift to run&quot;)
+ text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..Config.Energy.Max..(player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or Input.TouchEnabled and &quot;  •  Run button&quot; or &quot;  •  Shift: toggle run&quot;)
  if energy&lt;=0 and wanted then set(false) end
  local button=Actions:GetButton(&quot;Sprint&quot;); if button then button.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
 end)

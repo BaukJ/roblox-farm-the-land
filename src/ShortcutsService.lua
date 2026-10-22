@@ -17,6 +17,6 @@ function Shortcuts.Hit(player,barrier)
  local hits=math.min(10,(player.Shortcuts:GetAttribute(barrier.Name.."Hits") or 0)+1)
  player.Shortcuts:SetAttribute(barrier.Name.."Hits",hits)
  if hits==10 then player.Shortcuts:SetAttribute(barrier.Name,true); return "Passage opened!" end
- return "Passage: "..hits.." / 10 hits"
+ return "The passage cracks further."
 end
 return Shortcuts

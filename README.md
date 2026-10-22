@@ -61,8 +61,10 @@ Run tests/StudioWorld.lua in the Server command bar to check drill contact for a
 
 ## Running, workers and map safety
 
-Hold **Shift** to run at 32 studs/second (walking is 16). Mobile has a Run toggle; gamepad uses L3. The energy bar starts at 100, drains 20 per second while actually moving at a sprint, and recovers 14 per second after a one-second pause. Exhaustion stops sprinting; recover at least 20 energy before starting again. Energy refills on respawn and is not saved.
+Press **Shift** to toggle running; press it again to walk. Running moves at 32 studs/second (walking is 16). Mobile has a Run toggle; gamepad uses L3. The energy bar starts at 100, drains 20 per second while actually moving at a sprint, and recovers 0.1 per second after a one-second pause. Exhaustion stops sprinting; recover at least 20 energy before starting again. Energy refills on respawn and is not saved.
 
 All five shops have a named worker behind their counter, with subtle idle movement. Outer deposits and their miner pads have been moved clear of the cliff decorations. Continuous mountain barriers surround the playable ground, with a server recovery fallback for a rare physics fall.
 
 Use tests/StudioFeatures.lua (Server command bar) for ten-hit passage timing/cancellation, tool requirements, partial-damage saving, deposit visibility, workers, boundary containment and energy behavior. tests/StudioSceneryClient.lua checks progressive cracks, first-sign-only behavior and sign removal after opening.
+
+Studio debug: press **L** to toggle passage hit counts and mining timing details. These are hidden by default and unavailable outside Studio. Completed mining hits spend energy equal to pickaxe strength (clamped at zero); cancelled swings cost nothing. Mining remains possible at zero energy.

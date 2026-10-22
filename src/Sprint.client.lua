@@ -11,9 +11,9 @@ local function set(value)
 end
 Actions:BindAction("Sprint",function(_,state,input)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalShopActive") then
-  if input.UserInputType==Enum.UserInputType.Touch or input.KeyCode==Enum.KeyCode.ButtonL3 then set(not wanted) else set(true) end
+  set(not wanted)
  elseif state==Enum.UserInputState.End then
-  if input.UserInputType~=Enum.UserInputType.Touch and input.KeyCode~=Enum.KeyCode.ButtonL3 then set(false) end
+  -- Releasing the key keeps the selected running mode.
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
@@ -32,7 +32,7 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/Config.Energy.Max,0,1),1)
  fill.BackgroundColor3=energy<20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text="ENERGY "..math.ceil(energy).." / "..Config.Energy.Max..(player:GetAttribute("Sprinting") and "  •  RUNNING" or Input.TouchEnabled and "  •  Run button" or "  •  Hold Shift to run")
+ text.Text="ENERGY "..math.ceil(energy).." / "..Config.Energy.Max..(player:GetAttribute("Sprinting") and "  •  RUNNING" or Input.TouchEnabled and "  •  Run button" or "  •  Shift: toggle run")
  if energy<=0 and wanted then set(false) end
  local button=Actions:GetButton("Sprint"); if button then button.Visible=not player:GetAttribute("LocalShopActive") end
 end)

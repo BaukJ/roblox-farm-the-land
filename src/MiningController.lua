@@ -3,6 +3,7 @@ local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
 local Shortcuts = require(script.Parent.ShortcutsService)
+local Energy = require(script.Parent.SprintService)
 local function check(player,wall)
  if wall:GetAttribute("RequiredStrength") then return Shortcuts.Check(player,wall) end
  return Mining.Check(player,wall)
@@ -49,7 +50,9 @@ function Controller.Start(player, wall)
 				end
 			until workspace:GetServerTimeNow() >= deadline
 			if sessions[player] ~= state then return end
-			local result = passage and Shortcuts.Hit(player,wall) or Mining.Mine(player, wall)
+			local pick=Config.Pickaxes[state.Tool:GetAttribute("PickaxeId")]
+   local result = passage and Shortcuts.Hit(player,wall) or Mining.Mine(player, wall)
+   if result and pick then Energy.SpendMining(player,pick.Strength) end
 			if result then feedback:FireClient(player, result) end
 			if Progression.Level(player, "ContinuousMining") == 0 then break end
 		until not check(player, wall)
