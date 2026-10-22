@@ -34,7 +34,7 @@ task.spawn(function()
   local money=p.leaderstats.Cash.Value; p.Warehouse:ClearAllChildren(); for _,ore in ipairs(C.OreOrder) do local v=Instance.new("IntValue"); v.Name=ore; v.Parent=p.Warehouse end
   E.PurchaseMiner(p,key); assert(p.leaderstats.Cash.Value==money and p.Miners[key].Value==2,"Failed purchase atomicity")
   at(map.MinerSpots.Clay_1); N.Swap(p,"Clay_1",key); assert(p.Placements.Clay_1 and p.Miners[key].Value==1)
-  root.CFrame=CFrame.new(-140,4,0); local record=p.Placements.Clay_1; N.Tick(p,4); assert(record:GetAttribute("Stored")==1)
+  root.CFrame=CFrame.new(0,4,110); local record=p.Placements.Clay_1; N.Tick(p,4); assert(record:GetAttribute("Stored")==1)
   N.Tick(p,100); assert(record:GetAttribute("Stored")==10 and record:GetAttribute("Progress")==0,"Basket cap/pause")
   p.Inventory.Coal.Value=28; at(map.MinerSpots.Clay_1); N.Tick(p,0); assert(p.Inventory.Clay.Value==1 and record:GetAttribute("Stored")==9,"Partial automatic collection")
   N.Swap(p,"Clay_1",""); assert(record.Parent,"Full-bag removal must fail without deleting miner")

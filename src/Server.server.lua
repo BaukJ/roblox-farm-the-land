@@ -10,6 +10,7 @@ local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
+require(script.Parent.ShortcutsService).Bind(workspace.MiningValley)
 Pickups.Bind(coinPile)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
@@ -19,7 +20,7 @@ local function setup(player)
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new("IntValue"); v.Name=id; v.Parent=container end
  end
- folder(player,"Miners"); folder(player,"Placements")
+ folder(player,"Miners"); folder(player,"Placements"); folder(player,"Shortcuts")
  local stats=folder(player,"leaderstats")
  local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=stats
  local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)

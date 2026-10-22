@@ -523,11 +523,16 @@ function Codec.Capture(player)
  for _,record in ipairs(player.Placements:GetChildren()) do
   data.Placements[record.Name]={Build=record:GetAttribute(&quot;Build&quot;),Stored=record:GetAttribute(&quot;Stored&quot;) or 0,Progress=record:GetAttribute(&quot;Progress&quot;) or 0}
  end
+ data.Shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;) and player.Shortcuts:GetAttributes() or {}
  return data
 end
 function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~=&quot;table&quot; or data.Version~=1 then return false end
+ local shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;)
+ if shortcuts and typeof(data.Shortcuts)==&quot;table&quot; then
+  for i=1,4 do local id=&quot;Pass&quot;..i; shortcuts:SetAttribute(id,data.Shortcuts[id]==true) end
+ end
  player.leaderstats.Cash.Value=count(data.Cash,1e12)
  local owned=typeof(data.Owned)==&quot;table&quot; and data.Owned or {}
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id==&quot;Wooden&quot; or owned[id]==true) end
@@ -662,6 +667,7 @@ local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
+require(script.Parent.ShortcutsService).Bind(workspace.MiningValley)
 Pickups.Bind(coinPile)
 local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
@@ -671,7 +677,7 @@ local function setup(player)
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new(&quot;IntValue&quot;); v.Name=id; v.Parent=container end
  end
- folder(player,&quot;Miners&quot;); folder(player,&quot;Placements&quot;)
+ folder(player,&quot;Miners&quot;); folder(player,&quot;Placements&quot;); folder(player,&quot;Shortcuts&quot;)
  local stats=folder(player,&quot;leaderstats&quot;)
  local cash=Instance.new(&quot;IntValue&quot;); cash.Name=&quot;Cash&quot;; cash.Parent=stats
  local owned=folder(player,&quot;OwnedPickaxes&quot;); owned:SetAttribute(&quot;Wooden&quot;,true)
@@ -803,80 +809,263 @@ function Shop.Sell(player, selection)
 	return Mining.Sell(player, counter, selection)
 end
 return Shop
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">World</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShortcutsService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Mining=require(script.Parent.MiningService)
+local Shortcuts={}
+function Shortcuts.Open(player,barrier)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or not player:FindFirstChild(&quot;Shortcuts&quot;) then return false end
+ if player.Shortcuts:GetAttribute(barrier.Name) then return false end
+ if not Mining.Near(player,barrier,13) then return false,&quot;Move closer to the cracked pass.&quot; end
+ local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
+ local pick=tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
+ if not pick or pick.Strength&lt;barrier:GetAttribute(&quot;RequiredStrength&quot;) then return false,&quot;Requires the &quot;..barrier:GetAttribute(&quot;PickaxeName&quot;)..&quot; pickaxe or better.&quot; end
+ player.Shortcuts:SetAttribute(barrier.Name,true)
+ return true,&quot;Shortcut opened permanently!&quot;
+end
+function Shortcuts.Bind(map)
+ for _,barrier in ipairs(map.Shortcuts:GetChildren()) do
+  barrier:FindFirstChild(&quot;OpenPass&quot;,true).Triggered:Connect(function(player)
+   local _,message=Shortcuts.Open(player,barrier)
+   if message then game.ReplicatedStorage.Mining.Feedback:FireClient(player,message) end
+  end)
+ end
+end
+return Shortcuts
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">World</string><ProtectedString name="Source">-- Deterministic, code-built alpine village and a physically winding mining valley.
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local World={}
 function World.Build()
+ local old=workspace:FindFirstChild(&quot;MiningValley&quot;); if old then old:Destroy() end
  local map=Instance.new(&quot;Model&quot;); map.Name=&quot;MiningValley&quot;; map.Parent=workspace
- local function part(name,size,position,color,material,parent)
-  local p=Instance.new(&quot;Part&quot;); p.Name=name; p.Size=size; p.Position=position; p.Anchored=true
-  p.Color=color; p.Material=material or Enum.Material.Slate; p.TopSurface=Enum.SurfaceType.Smooth; p.Parent=parent or map
+ local rng=Random.new(417)
+ local colors={Grass=Color3.fromRGB(94,126,87),Stone=Color3.fromRGB(101,112,113),Dark=Color3.fromRGB(57,69,74),Wood=Color3.fromRGB(106,73,48),Plaster=Color3.fromRGB(225,211,176),Path=Color3.fromRGB(177,158,124)}
+ local scenery=Instance.new(&quot;Folder&quot;); scenery.Name=&quot;Scenery&quot;; scenery.Parent=map
+ local function part(name,size,position,color,material,parent,class)
+  local p=Instance.new(class or &quot;Part&quot;); p.Name=name; p.Size=size; p.Position=position; p.Anchored=true
+  p.Color=color; p.Material=material or Enum.Material.Slate; p.TopSurface=Enum.SurfaceType.Smooth; p.BottomSurface=Enum.SurfaceType.Smooth; p.Parent=parent or scenery
   return p
  end
- local function sign(name,position,direction,text,width,height)
-  local board=part(name,Vector3.new(width or 17,height or 4,.35),position,Color3.fromRGB(23,30,39),Enum.Material.Wood)
-  board.CanCollide=false; board.CFrame=CFrame.lookAt(position,position+direction)
+ local function rock(position,size,tint,parent)
+  local p=part(&quot;Weathered rock&quot;,size,position,tint or colors.Stone,Enum.Material.Rock,parent)
+  p.CFrame*=CFrame.Angles(rng:NextNumber(-.15,.15),rng:NextNumber(-.35,.35),rng:NextNumber(-.13,.13))
+  local bevel=Instance.new(&quot;SpecialMesh&quot;); bevel.MeshType=Enum.MeshType.Sphere; bevel.Scale=Vector3.new(1.08,1.05,1.08); bevel.Parent=p
+  return p
+ end
+ local function beam(name,a,b,width,color,parent)
+  local p=part(name,Vector3.new(width,width,(b-a).Magnitude),(a+b)/2,color,Enum.Material.Wood,parent)
+  p.CFrame=CFrame.lookAt((a+b)/2,b); return p
+ end
+ local function sign(name,position,direction,text,width,height,parent)
+  local board=part(name,Vector3.new(width or 16,height or 3,.45),position,colors.Dark,Enum.Material.WoodPlanks,parent)
+  board.CFrame=CFrame.lookAt(position,position+direction); board.CanCollide=false
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
-   local surface=Instance.new(&quot;SurfaceGui&quot;); surface.Face=face; surface.CanvasSize=Vector2.new(640,160); surface.Parent=board
-   local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1
-   label.TextColor3=Color3.new(1,1,1); label.Font=Enum.Font.GothamBold; label.TextSize=30; label.TextWrapped=true; label.Text=text; label.Parent=surface
+   local surface=Instance.new(&quot;SurfaceGui&quot;); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
+   local label=Instance.new(&quot;TextLabel&quot;); label.Name=&quot;Caption&quot;; label.Size=UDim2.fromScale(.96,.9); label.Position=UDim2.fromScale(.02,.05); label.BackgroundTransparency=1
+   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=36; label.TextWrapped=true; label.Text=text; label.Parent=surface
+  end
+  return board
+ end
+ local function path(a,b,width)
+  local cap=part(&quot;Trail bend&quot;,Vector3.new(.16,width,width),a+Vector3.new(0,.08,0),colors.Path,Enum.Material.Ground); cap.Shape=Enum.PartType.Cylinder; cap.CFrame*=CFrame.Angles(0,0,math.pi/2)
+  local p=part(&quot;Worn valley trail&quot;,Vector3.new(width,.16,(b-a).Magnitude+width*.35),(a+b)/2+Vector3.new(0,.08,0),colors.Path,Enum.Material.Ground)
+  p.CFrame=CFrame.lookAt(p.Position,b+Vector3.new(0,.08,0)); return p
+ end
+ local function lamp(position)
+  local stem=part(&quot;Lantern post&quot;,Vector3.new(.5,7,.5),position+Vector3.new(0,3.5,0),colors.Wood,Enum.Material.Wood)
+  local light=part(&quot;Warm lantern&quot;,Vector3.new(1.1,1.5,1.1),position+Vector3.new(0,7,0),Color3.fromRGB(255,211,125),Enum.Material.Neon)
+  part(&quot;Lantern cap&quot;,Vector3.new(1.6,.3,1.6),position+Vector3.new(0,7.9,0),colors.Dark,Enum.Material.Metal)
+  local glow=Instance.new(&quot;PointLight&quot;); glow.Color=light.Color; glow.Range=19; glow.Brightness=.7; glow.Shadows=true; glow.Parent=light
+  stem.CanCollide=false
+ end
+ local function tree(x,z,scale)
+  local y=0; local trunk=part(&quot;Alpine trunk&quot;,Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
+  for i=1,3 do
+   local crown=part(&quot;Tree crown&quot;,Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
+   crown.Shape=Enum.PartType.Ball; crown.CanCollide=false; crown.CanQuery=false
+  end
+  trunk.CanQuery=false
+ end
+ local function crate(position)
+  part(&quot;Supply crate&quot;,Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks)
+  for _,y in ipairs({.3,2.7}) do part(&quot;Crate band&quot;,Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood) end
+ end
+ part(&quot;Meadow&quot;,Vector3.new(310,4,490),Vector3.new(0,-2,-45),colors.Grass,Enum.Material.Grass)
+ -- Square and radial paving, with a complete stone well at its heart.
+ local square=part(&quot;Village square&quot;,Vector3.new(85,.18,80),Vector3.new(0,.09,100),Color3.fromRGB(145,145,132),Enum.Material.Cobblestone)
+ for _,x in ipairs({-42,42}) do part(&quot;Square kerb&quot;,Vector3.new(1,.5,80),Vector3.new(x,.25,100),colors.Stone,Enum.Material.Cobblestone) end
+ for _,z in ipairs({60,140}) do part(&quot;Square kerb&quot;,Vector3.new(85,.5,1),Vector3.new(0,.25,z),colors.Stone,Enum.Material.Cobblestone) end
+ local water=part(&quot;Well water&quot;,Vector3.new(7,.2,7),Vector3.new(0,.45,100),Color3.fromRGB(68,151,166),Enum.Material.Glass); water.Transparency=.25; water.CanCollide=false
+ for i=1,12 do
+  local angle=i*math.pi/6; local block=part(&quot;Well stone&quot;,Vector3.new(2.4,3,1.5),Vector3.new(math.sin(angle)*4,1.5,100+math.cos(angle)*4),Color3.fromRGB(157,160,148),Enum.Material.Cobblestone)
+  block.CFrame=CFrame.new(block.Position)*CFrame.Angles(0,angle,0)
+ end
+ for _,x in ipairs({-5.3,5.3}) do part(&quot;Well roof post&quot;,Vector3.new(.7,9,.7),Vector3.new(x,4.5,100),colors.Wood,Enum.Material.Wood) end
+ beam(&quot;Well crossbeam&quot;,Vector3.new(-6,8,100),Vector3.new(6,8,100),.7,colors.Wood)
+ part(&quot;Well rope&quot;,Vector3.new(.12,5,.12),Vector3.new(0,5.4,100),Color3.fromRGB(193,167,112),Enum.Material.Fabric)
+ part(&quot;Well bucket&quot;,Vector3.new(1.4,1.4,1.4),Vector3.new(0,3,100),colors.Wood,Enum.Material.WoodPlanks)
+ for _,side in ipairs({-1,1}) do local roof=part(&quot;Well shingle roof&quot;,Vector3.new(7,.5,11),Vector3.new(side*3,9.6,100),Color3.fromRGB(82,112,111),Enum.Material.Slate); roof.CFrame*=CFrame.Angles(0,0,side*-.35) end
+ local spawn=Instance.new(&quot;SpawnLocation&quot;); spawn.Name=&quot;CampSpawn&quot;; spawn.Size=Vector3.new(5,.25,5); spawn.Position=Vector3.new(0,.3,110); spawn.Anchored=true; spawn.Neutral=true; spawn.Duration=0; spawn.Transparency=1; spawn.CanCollide=false; spawn.Parent=map
+ local function shop(name,position,title,roofColor)
+  local facing=Vector3.new(-position.X,0,100-position.Z).Unit
+  local frame=CFrame.lookAt(position,position+facing)
+  local function piece(label,size,offset,color,material)
+   local p=part(label,size,frame:PointToWorldSpace(offset),color,material); p.CFrame=frame*CFrame.new(offset); return p
+  end
+  piece(&quot;Stone shop foundation&quot;,Vector3.new(27,1,21),Vector3.new(0,.5,0),colors.Stone,Enum.Material.Cobblestone)
+  piece(&quot;Warm plaster back wall&quot;,Vector3.new(25,12,1),Vector3.new(0,7,9),colors.Plaster,Enum.Material.Plaster)
+  for _,x in ipairs({-12,12}) do piece(&quot;Timber side wall&quot;,Vector3.new(1,12,19),Vector3.new(x,7,0),colors.Plaster,Enum.Material.Plaster) end
+  for _,x in ipairs({-12,0,12}) do piece(&quot;Exposed timber frame&quot;,Vector3.new(.7,12,.8),Vector3.new(x,7,-9),colors.Wood,Enum.Material.Wood) end
+  piece(&quot;Lintel&quot;,Vector3.new(25,.7,1),Vector3.new(0,12,-9),colors.Wood,Enum.Material.Wood)
+  local counter=piece(name,Vector3.new(18,3,3),Vector3.new(0,2,-8),colors.Wood,Enum.Material.WoodPlanks); counter.Parent=map
+  piece(&quot;Counter worktop&quot;,Vector3.new(19,.3,4),Vector3.new(0,3.6,-8),Color3.fromRGB(165,124,78),Enum.Material.Wood)
+  for _,side in ipairs({-1,1}) do
+   local roof=piece(&quot;Sloping slate roof&quot;,Vector3.new(15,1,24),Vector3.new(side*6.5,15.3,0),roofColor,Enum.Material.Slate)
+   roof.CFrame*=CFrame.Angles(0,0,side*-.36)
+   for line=1,4 do local trim=piece(&quot;Shingle seam&quot;,Vector3.new(.18,.15,24),Vector3.new(side*line*2.8,17-line*.95,0),roofColor:Lerp(colors.Dark,.22),Enum.Material.Slate); trim.CanCollide=false end
+  end
+  piece(&quot;Roof ridge&quot;,Vector3.new(.9,.7,24),Vector3.new(0,18,0),roofColor,Enum.Material.Slate)
+  sign(name..&quot;Sign&quot;,frame:PointToWorldSpace(Vector3.new(0,9.7,-10)),facing,title,20,3)
+  path(Vector3.new(position.X,0,position.Z)+facing*12,Vector3.new(position.X,0,position.Z)+facing*27,10)
+  for _,x in ipairs({-8,8}) do
+   local pane=piece(&quot;Shop window&quot;,Vector3.new(3.4,3,.2),Vector3.new(x,7.4,8.4),Color3.fromRGB(247,199,111),Enum.Material.Neon); pane.CanCollide=false
+  end
+  if name==&quot;PickaxeShop&quot; then
+   for _,x in ipairs({-5,0,5}) do piece(&quot;Display pickaxe handle&quot;,Vector3.new(.2,2.7,.2),Vector3.new(x,5,-7.8),colors.Wood,Enum.Material.Wood); piece(&quot;Display pickaxe head&quot;,Vector3.new(2.2,.4,.5),Vector3.new(x,6.2,-7.8),Color3.fromRGB(166,177,177),Enum.Material.Metal) end
+  elseif name==&quot;MinersShop&quot; then
+   piece(&quot;Display engine&quot;,Vector3.new(3,2.2,2),Vector3.new(0,4.8,-7.6),roofColor,Enum.Material.Metal); piece(&quot;Display exhaust&quot;,Vector3.new(.4,2,.4),Vector3.new(-1,6.2,-7.6),colors.Dark,Enum.Material.Metal)
+  elseif name==&quot;SellShop&quot; then
+   for i=1,7 do local sample=piece(&quot;Ore sample&quot;,Vector3.new(1.2,1,1.2),Vector3.new(-5+i*1.4,4.2,-7.5),Config.Ores[Config.OreOrder[i]].Color,Enum.Material.Slate); sample.CFrame*=CFrame.Angles(0,i*.7,.2) end
+  end
+  crate(frame:PointToWorldSpace(Vector3.new(-9,0,-13)))
+  lamp(frame:PointToWorldSpace(Vector3.new(11,0,-13)))
+  return counter,frame
+ end
+ local _,pickFrame=shop(&quot;PickaxeShop&quot;,Vector3.new(-59,0,82),&quot;PICKAXES • THE PICK &amp; ANVIL&quot;,Color3.fromRGB(74,111,128))
+ shop(&quot;UpgradeShop&quot;,Vector3.new(-59,0,126),&quot;UPGRADES • TINKER&apos;S WORKSHOP&quot;,Color3.fromRGB(110,91,121))
+ local sell=shop(&quot;SellShop&quot;,Vector3.new(0,0,158),&quot;SELL ORE • VALLEY EXCHANGE&quot;,Color3.fromRGB(92,118,91))
+ shop(&quot;WarehouseShop&quot;,Vector3.new(59,0,126),&quot;STONEBRIDGE WAREHOUSE&quot;,Color3.fromRGB(136,99,72))
+ shop(&quot;MinersShop&quot;,Vector3.new(59,0,82),&quot;MINERS • MOUNTAIN MACHINERY&quot;,Color3.fromRGB(64,116,120))
+ -- Shop props, benches and flower beds give the square scale and character.
+ for _,x in ipairs({-27,27}) do
+  part(&quot;Village bench&quot;,Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
+  part(&quot;Bench back&quot;,Vector3.new(12,2.5,.4),Vector3.new(x,3,112.3),colors.Wood,Enum.Material.Wood)
+  for _,dx in ipairs({-4,4}) do part(&quot;Bench leg&quot;,Vector3.new(.6,2,.6),Vector3.new(x+dx,1,111),colors.Dark,Enum.Material.Metal) end
+ end
+ for _,x in ipairs({-28,28}) do for _,z in ipairs({75,132}) do
+  part(&quot;Raised flower bed&quot;,Vector3.new(9,.8,5),Vector3.new(x,.4,z),colors.Stone,Enum.Material.Cobblestone)
+  part(&quot;Garden soil&quot;,Vector3.new(8,.2,4),Vector3.new(x,.9,z),Color3.fromRGB(82,65,46),Enum.Material.Ground)
+  for flower=1,8 do local f=part(&quot;Wildflowers&quot;,Vector3.new(.6,.65,.6),Vector3.new(x+rng:NextNumber(-3.5,3.5),1.3,z+rng:NextNumber(-1.5,1.5)),flower%2==0 and Color3.fromRGB(229,184,83) or Color3.fromRGB(172,129,186),Enum.Material.SmoothPlastic); f.Shape=Enum.PartType.Ball; f.CanCollide=false end
+ end end
+ sign(&quot;VillageWelcome&quot;,Vector3.new(0,6,55),Vector3.new(0,0,1),&quot;STONEBRIDGE • MINING VALLEY\nShops in the square • Mines through the pass&quot;,28,4)
+ path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
+ -- Two great rocks frame the valley entrance; outer mountains contain the trail.
+ rock(Vector3.new(-23,17,24),Vector3.new(28,36,34),colors.Stone)
+ rock(Vector3.new(23,21,24),Vector3.new(30,44,36),colors.Stone)
+ for _,x in ipairs({-119,119}) do
+  part(&quot;Valley boundary&quot;,Vector3.new(16,60,285),Vector3.new(x,30,-100),colors.Stone,Enum.Material.Rock)
+  for z=-225,0,45 do
+   rock(Vector3.new(x*.92,12,z),Vector3.new(20,29,32),colors.Stone)
+  end
+  for z=-230,10,38 do
+   local peak=part(&quot;Mountain peak&quot;,Vector3.new(48,rng:NextNumber(72,125),65),Vector3.new(x+(x&lt;0 and -15 or 15),42,z),colors.Stone:Lerp(colors.Dark,rng:NextNumber(0,.3)),Enum.Material.Rock,nil,&quot;WedgePart&quot;)
+   peak.CFrame*=CFrame.Angles(0,x&lt;0 and math.pi/2 or -math.pi/2,0)
+   local cap=part(&quot;Distant snow&quot;,Vector3.new(21,20,25),peak.Position+Vector3.new(0,peak.Size.Y*.4,0),Color3.fromRGB(228,234,227),Enum.Material.Snow,nil,&quot;WedgePart&quot;); cap.CFrame=CFrame.new(cap.Position)*peak.CFrame.Rotation
   end
  end
- local stone=Color3.fromRGB(68,78,79)
- part(&quot;Ground&quot;,Vector3.new(330,2,330),Vector3.new(0,-1,0),Color3.fromRGB(81,108,77),Enum.Material.Grass)
- part(&quot;CentralRidge&quot;,Vector3.new(180,25,180),Vector3.new(0,12.5,0),stone)
- for _,z in ipairs({-157,157}) do part(&quot;Cliff&quot;,Vector3.new(330,28,10),Vector3.new(0,14,z),stone) end
- for _,x in ipairs({-157,157}) do part(&quot;Cliff&quot;,Vector3.new(10,28,310),Vector3.new(x,14,0),stone) end
- for _,z in ipairs({-112,112}) do part(&quot;LoopPath&quot;,Vector3.new(254,.12,30),Vector3.new(0,.06,z),Color3.fromRGB(160,147,116),Enum.Material.Ground) end
- for _,x in ipairs({-112,112}) do part(&quot;LoopPath&quot;,Vector3.new(30,.12,254),Vector3.new(x,.06,0),Color3.fromRGB(160,147,116),Enum.Material.Ground) end
- local spawn=Instance.new(&quot;SpawnLocation&quot;); spawn.Name=&quot;CampSpawn&quot;; spawn.Size=Vector3.new(7,1,7); spawn.Position=Vector3.new(-112,.5,108)
- spawn.Anchored=true; spawn.Neutral=true; spawn.Duration=0; spawn.Parent=map
- sign(&quot;CampSign&quot;,Vector3.new(-142,9,108),Vector3.new(1,0,0),&quot;MINING VALLEY\nE: mine • F: miners • I: inventory&quot;,19,5)
- local function shop(name,x,title,color)
-  local position=Vector3.new(x,2,140)
-  local counter=part(name,Vector3.new(8,4,7),position,color,Enum.Material.WoodPlanks)
-  part(name..&quot;Roof&quot;,Vector3.new(11,1,10),position+Vector3.new(0,7,0),color,Enum.Material.WoodPlanks)
-  for _,dx in ipairs({-4.5,4.5}) do for _,dz in ipairs({-3.5,3.5}) do part(name..&quot;Post&quot;,Vector3.new(.45,8,.45),Vector3.new(x+dx,4,140+dz),Color3.fromRGB(91,66,45),Enum.Material.Wood) end end
-  sign(name..&quot;Sign&quot;,Vector3.new(x,7,135),Vector3.new(0,0,-1),title..&quot;\nWalk up to browse&quot;,11,3)
-  part(name..&quot;Path&quot;,Vector3.new(11,.14,20),Vector3.new(x,.07,130),Color3.fromRGB(160,147,116),Enum.Material.Ground)
-  return counter
+ part(&quot;Head of valley&quot;,Vector3.new(250,70,18),Vector3.new(0,35,-242),colors.Stone,Enum.Material.Rock)
+ -- A 980-stud main trail (~61 sec at WalkSpeed 16). Rock spurs block cross-country cuts.
+ local route={Vector3.new(0,0,80),Vector3.new(0,0,30),Vector3.new(0,0,0),Vector3.new(-75,0,0),Vector3.new(-75,0,-50),Vector3.new(75,0,-50),Vector3.new(75,0,-100),Vector3.new(-75,0,-100),Vector3.new(-75,0,-150),Vector3.new(75,0,-150),Vector3.new(75,0,-200),Vector3.new(-98,0,-200)}
+ local routeFolder=Instance.new(&quot;Folder&quot;); routeFolder.Name=&quot;TrailRoute&quot;; routeFolder.Parent=map
+ local length=0
+ for i=1,#route do
+  if i&lt;#route then length+=(route[i+1]-route[i]).Magnitude end
+  local waypoint=part(string.format(&quot;%02d&quot;,i),Vector3.one,route[i],colors.Path,nil,routeFolder); waypoint.Transparency=1; waypoint.CanCollide=false; waypoint.CanQuery=false
  end
- shop(&quot;PickaxeShop&quot;,-108,&quot;PICKAXES&quot;,Color3.fromRGB(65,109,146))
- shop(&quot;UpgradeShop&quot;,-78,&quot;UPGRADES&quot;,Color3.fromRGB(123,79,148))
- local sell=shop(&quot;SellShop&quot;,-48,&quot;SELL ORE&quot;,Color3.fromRGB(63,139,100))
- shop(&quot;WarehouseShop&quot;,-18,&quot;WAREHOUSE&quot;,Color3.fromRGB(161,119,57))
- shop(&quot;MinersShop&quot;,12,&quot;BUILD MINERS&quot;,Color3.fromRGB(66,131,142))
+ local smooth={route[1]}
+ for i=2,#route-1 do
+  local corner=route[i]
+  local before=corner+(route[i-1]-corner).Unit*10
+  local after=corner+(route[i+1]-corner).Unit*10
+  table.insert(smooth,before)
+  for step=1,5 do
+   local t=step/5
+   table.insert(smooth,before*(1-t)^2+corner*(2*(1-t)*t)+after*t^2)
+  end
+ end
+ table.insert(smooth,route[#route])
+ for i=1,#smooth-1 do path(smooth[i],smooth[i+1],12) end
+ map:SetAttribute(&quot;MainTrailLength&quot;,length+20); map:SetAttribute(&quot;MainTrailSeconds&quot;,(length+20)/16)
+ local shortcuts=Instance.new(&quot;Folder&quot;); shortcuts.Name=&quot;Shortcuts&quot;; shortcuts.Parent=map
+ for i=1,4 do
+  local z=-25-(i-1)*50; local lo=i%2==1 and -57 or -110; local hi=i%2==1 and 110 or 57
+  local gap=i%2==1 and 20 or -20; local width=14
+  for _,ends in ipairs({{lo,gap-width/2},{gap+width/2,hi}}) do
+   local mid=(ends[1]+ends[2])/2; local span=ends[2]-ends[1]
+   part(&quot;Mountain spur&quot;,Vector3.new(span,33,23),Vector3.new(mid,16.5,z),colors.Stone,Enum.Material.Rock)
+   for x=ends[1]+8,ends[2]-5,18 do rock(Vector3.new(x,31,z),Vector3.new(23,rng:NextNumber(12,23),25),colors.Stone) end
+  end
+  path(Vector3.new(gap,0,z+25),Vector3.new(gap,0,z-25),10)
+  for _,x in ipairs({gap-8.5,gap+8.5}) do part(&quot;Pass arch pillar&quot;,Vector3.new(3,22,25),Vector3.new(x,11,z),colors.Dark,Enum.Material.Rock) end
+  part(&quot;Pass arch lintel&quot;,Vector3.new(20,7,25),Vector3.new(gap,24,z),colors.Dark,Enum.Material.Rock)
+  local barrier=part(&quot;Pass&quot;..i,Vector3.new(14,20,24),Vector3.new(gap,10,z),colors.Stone,Enum.Material.Rock,shortcuts)
+  barrier.Transparency=1; barrier.CanCollide=false; barrier.CanQuery=false
+  local strength=({4,8,13,18})[i]; barrier:SetAttribute(&quot;RequiredStrength&quot;,strength)
+  barrier:SetAttribute(&quot;PickaxeName&quot;,Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
+  local prompt=Instance.new(&quot;ProximityPrompt&quot;); prompt.Name=&quot;OpenPass&quot;; prompt.ActionText=&quot;Break open shortcut&quot;; prompt.ObjectText=barrier:GetAttribute(&quot;PickaxeName&quot;)..&quot; pickaxe required&quot;; prompt.KeyboardKeyCode=Enum.KeyCode.R; prompt.HoldDuration=1.2; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=barrier
+  -- Attachments put the prompt at the approach rather than deep inside the ridge.
+  local attachment=Instance.new(&quot;Attachment&quot;); attachment.Position=Vector3.new(0,-7,13); attachment.Parent=barrier; prompt.Parent=attachment
+  sign(&quot;PassSign&quot;,Vector3.new(gap,6,z+14),Vector3.new(0,0,1),&quot;CRACKED PASS &quot;..i..&quot;\n&quot;..barrier:GetAttribute(&quot;PickaxeName&quot;)..&quot; pickaxe • Hold R&quot;,17,4,barrier)
+ end
  local spots=Instance.new(&quot;Folder&quot;); spots.Name=&quot;MinerSpots&quot;; spots.Parent=map
  local walls={}
  for index,ore in ipairs(Config.OreOrder) do
-  local segment=math.floor((index-1)/6)
-  local offset=(index-1)%6
+  local row=math.floor((index-2)/5); local slot=(index-2)%5
   local position,direction
-  if segment==0 then position=Vector3.new(-91,6,75-offset*30); direction=Vector3.new(-1,0,0)
-  elseif segment==1 then position=Vector3.new(-75+offset*30,6,-91); direction=Vector3.new(0,0,-1)
-  elseif segment==2 then position=Vector3.new(91,6,-75+offset*30); direction=Vector3.new(1,0,0)
-  else position=Vector3.new(75-offset*30,6,91); direction=Vector3.new(0,0,1) end
-  local definition=Config.Ores[ore]
-  local wall=part(ore..&quot;Wall&quot;,Vector3.new(18,12,3),position,definition.Color)
-  wall.CFrame=CFrame.lookAt(position,position+direction)
-  wall:SetAttribute(&quot;OreType&quot;,ore); table.insert(walls,wall)
-  sign(ore..&quot;Sign&quot;,position+Vector3.new(0,9,0)+direction*.2,direction,string.upper(ore)..&quot; • $&quot;..definition.Value..&quot; each\n&quot;..Config.Pickaxes[Config.PickaxeOrder[definition.Strength-1]].Name..&quot; pickaxe or better&quot;,22,4)
-  local tangent=Vector3.new(-direction.Z,0,direction.X)
-  for slot=1,2 do
-   local padPosition=Vector3.new(position.X,.2,position.Z)+direction*10+tangent*(slot==1 and -10 or 10)
-   local pad=part(ore..&quot;_&quot;..slot,Vector3.new(5,.4,5),padPosition,Color3.fromRGB(70,138,149),Enum.Material.Metal,spots)
-   pad:SetAttribute(&quot;OreType&quot;,ore)
+  if index==1 then position=Vector3.new(-38,5.5,-12); direction=Vector3.new(0,0,1)
+  else
+   local positions=row%2==0 and {-44,-17,48,75,98} or {44,17,-48,-75,-98}
+   local x=positions[slot+1]
+   position=Vector3.new(x,5.5,-50-row*50+14); direction=Vector3.new(0,0,-1)
+  end
+  local def=Config.Ores[ore]; local wall=part(ore..&quot;Wall&quot;,Vector3.new(22,11,4),position,colors.Stone,Enum.Material.Rock,map)
+  wall.CFrame=CFrame.lookAt(position,position+direction); wall:SetAttribute(&quot;OreType&quot;,ore); table.insert(walls,wall)
+  -- Deposits emerge as irregular rock outcrops, with exposed colored veins.
+  for _,dx in ipairs({-10,10}) do local b=rock(position+wall.CFrame.RightVector*dx-direction*2+Vector3.new(0,1,0),Vector3.new(7,13,9),colors.Stone); b.CanQuery=false end
+  for vein=1,15 do
+   local offset=Vector3.new(rng:NextNumber(-9,9),rng:NextNumber(-4.1,4.1),-2.15)
+   local chunk=part(ore..&quot; vein&quot;,Vector3.new(rng:NextNumber(.65,2.4),rng:NextNumber(.65,2),.35),wall.CFrame:PointToWorldSpace(offset),def.Color,(ore==&quot;Diamond&quot; or ore==&quot;Quartz&quot;) and Enum.Material.Glass or Enum.Material.Slate)
+   -- The conditional material is assigned explicitly to avoid boolean-valued properties.
+   chunk.Material=(ore==&quot;Diamond&quot; or ore==&quot;Quartz&quot;) and Enum.Material.Glass or Enum.Material.Slate
+   chunk.CFrame=wall.CFrame*CFrame.new(offset)*CFrame.Angles(0,0,rng:NextNumber(-.7,.7)); chunk.CanCollide=false; chunk.CanQuery=false
+  end
+  sign(ore..&quot;Sign&quot;,position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore)..&quot;\n$&quot;..def.Value..&quot; each • &quot;..Config.Pickaxes[Config.PickaxeOrder[def.Strength-1]].Name..&quot; pickaxe&quot;,21,3.4)
+  for minerSlot=1,2 do
+   local padPosition=Vector3.new(position.X,.18,position.Z)+direction*6+wall.CFrame.RightVector*(minerSlot==1 and -5.3 or 5.3)
+   local pad=part(ore..&quot;_&quot;..minerSlot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
+   pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute(&quot;OreType&quot;,ore)
+   pad:SetAttribute(&quot;WallContact&quot;,Vector3.new(padPosition.X,2.5,padPosition.Z)-direction*4)
+   for _,dx in ipairs({-1.8,1.8}) do local rail=part(&quot;Miner mounting rail&quot;,Vector3.new(.2,.12,4.8),pad.CFrame:PointToWorldSpace(Vector3.new(dx,.25,0)),colors.Dark,Enum.Material.Metal); rail.CFrame=pad.CFrame*CFrame.new(dx,.25,0); rail.CanCollide=false end
   end
  end
- local pile=part(&quot;TestCoinPile&quot;,Vector3.new(5,1.2,5),Vector3.new(-112,.7,88),Color3.fromRGB(255,193,36),Enum.Material.Metal)
+ -- Trail markers and pockets of foliage stay outside the walking lanes and ore pads.
+ for row=0,4 do for _,x in ipairs({-96,96}) do
+  local z=-row*50+9; tree(x,z,rng:NextNumber(.8,1.2)); lamp(Vector3.new(x+(x&lt;0 and 7 or -7),0,z+9))
+ end end
+ for _,site in ipairs({{-34,151},{34,151},{-89,65},{89,65},{-88,145},{88,145},{-25,46},{25,46},{-96,105},{96,105}}) do tree(site[1],site[2],rng:NextNumber(.9,1.4)) end
+ for _,x in ipairs({-96,96}) do for z=57,170,18 do
+  part(&quot;Village fence post&quot;,Vector3.new(.6,3,.6),Vector3.new(x,1.5,z),colors.Wood,Enum.Material.Wood)
+  for _,y in ipairs({1,2.4}) do part(&quot;Village fence rail&quot;,Vector3.new(.3,.3,18),Vector3.new(x,y,z+9),colors.Wood,Enum.Material.Wood) end
+ end end
+ -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.
+ local lighting=game:GetService(&quot;Lighting&quot;); lighting.ClockTime=14.2; lighting.ExposureCompensation=.1; lighting.Brightness=2.5; lighting.GlobalShadows=true
+ lighting.Ambient=Color3.fromRGB(137,145,148); lighting.OutdoorAmbient=Color3.fromRGB(162,168,165)
+ for _,name in ipairs({&quot;ValleyAtmosphere&quot;,&quot;ValleyGrade&quot;,&quot;ValleyBloom&quot;}) do local oldEffect=lighting:FindFirstChild(name); if oldEffect then oldEffect:Destroy() end end
+ local atmosphere=Instance.new(&quot;Atmosphere&quot;); atmosphere.Name=&quot;ValleyAtmosphere&quot;; atmosphere.Density=.24; atmosphere.Offset=.2; atmosphere.Color=Color3.fromRGB(203,219,222); atmosphere.Decay=Color3.fromRGB(144,161,162); atmosphere.Haze=1.4; atmosphere.Parent=lighting
+ local grade=Instance.new(&quot;ColorCorrectionEffect&quot;); grade.Name=&quot;ValleyGrade&quot;; grade.Saturation=.08; grade.Contrast=.06; grade.TintColor=Color3.fromRGB(255,244,225); grade.Parent=lighting
+ local bloom=Instance.new(&quot;BloomEffect&quot;); bloom.Name=&quot;ValleyBloom&quot;; bloom.Intensity=.15; bloom.Size=16; bloom.Threshold=1.6; bloom.Parent=lighting
+ local pile=part(&quot;TestCoinPile&quot;,Vector3.new(5,1.2,5),Vector3.new(-6,.7,43),Color3.fromRGB(255,193,36),Enum.Material.Metal,map)
  pile.Transparency=1; pile.CanCollide=false; pile:SetAttribute(&quot;CoinValue&quot;,1000)
- for i=1,9 do
-  local coin=part(&quot;Coin&quot;,Vector3.new(.35,1.4,1.4),pile.Position,Color3.fromRGB(255,193,36),Enum.Material.Metal,pile)
-  coin.Shape=Enum.PartType.Cylinder; coin.CanCollide=false; coin.CanTouch=false
-  coin.CFrame=CFrame.new(pile.Position+Vector3.new(((i-1)%3-1)*1.3,math.floor((i-1)/3)*.18,(math.floor((i-1)/3)-1)*1.1))*CFrame.Angles(0,0,math.rad(90))
- end
- local marker=Instance.new(&quot;BillboardGui&quot;); marker.Size=UDim2.fromOffset(170,32); marker.StudsOffset=Vector3.new(0,3,0); marker.Parent=pile
- local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1; label.TextColor3=Color3.fromRGB(255,213,70)
- label.Font=Enum.Font.GothamBold; label.TextSize=21; label.Text=&quot;$1,000 • Walk over&quot;; label.Parent=marker
+ for i=1,9 do local coin=part(&quot;Coin&quot;,Vector3.new(.25,1.25,1.25),pile.Position+Vector3.new((i%3-1)*1.15,math.floor(i/3)*.15,math.floor(i/3)*.8),Color3.fromRGB(245,188,63),Enum.Material.Metal,pile); coin.Shape=Enum.PartType.Cylinder; coin.CanCollide=false; coin.CFrame*=CFrame.Angles(0,0,math.pi/2) end
  return walls,sell,pile
 end
 return World
@@ -917,50 +1106,68 @@ local folder=Instance.new(&quot;Folder&quot;); folder.Name=&quot;MyMinerVisuals&
 local visuals={}
 local function create(record,pad,build)
  local model=Instance.new(&quot;Model&quot;); model.Name=record.Name; model.Parent=folder
- local center=pad.Position+Vector3.new(0,.3,0)
- local function part(name,size,offset,color)
-  local p=Instance.new(&quot;Part&quot;); p.Name=name; p.Size=size; p.Position=center+offset; p.Color=color; p.Material=Enum.Material.Metal
+ local frame=pad.CFrame
+ local headColor=Config.Pickaxes[Config.PickaxeOrder[Config.Heads[build.Head].Strength-1]].Color
+ local function part(name,size,offset,color,material)
+  local p=Instance.new(&quot;Part&quot;); p.Name=name; p.Size=size; p.CFrame=frame*CFrame.new(offset); p.Color=color; p.Material=material or Enum.Material.Metal
   p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Parent=model; return p
  end
- part(&quot;Base&quot;,Vector3.new(4,.4,4),Vector3.new(0,.2,0),Color3.fromRGB(67,84,98))
- local drill=part(&quot;DrillHead&quot;,Vector3.new(1.6,2,1.6),Vector3.new(-.8,1.2,0),Config.Ores[pad:GetAttribute(&quot;OreType&quot;)].Color)
- drill.Shape=Enum.PartType.Cylinder
- part(&quot;Motor&quot;,Vector3.new(1.7,1.2,1.6),Vector3.new(-.8,2.6,0),Color3.fromRGB(76,127,157))
- local piston=part(&quot;Piston&quot;,Vector3.new(.3,1,.3),Vector3.new(-.8,3.4,0),Color3.fromRGB(184,193,199))
- part(&quot;BasketBase&quot;,Vector3.new(1.5,.2,2.1),Vector3.new(1,.4,0),Color3.fromRGB(160,115,65))
- for _,x in ipairs({.3,1.7}) do part(&quot;BasketWall&quot;,Vector3.new(.14,1.4,2.1),Vector3.new(x,1.1,0),Color3.fromRGB(160,115,65)) end
- for _,z in ipairs({-1,1}) do part(&quot;BasketWall&quot;,Vector3.new(1.5,1.4,.14),Vector3.new(1,1.1,z),Color3.fromRGB(160,115,65)) end
- local fill=part(&quot;CollectedOre&quot;,Vector3.new(1.2,.1,1.7),Vector3.new(1,.6,0),Config.Ores[pad:GetAttribute(&quot;OreType&quot;)].Color)
- local board=Instance.new(&quot;BillboardGui&quot;); board.Size=UDim2.fromOffset(220,48); board.StudsOffset=Vector3.new(0,3.4,0); board.MaxDistance=48; board.Parent=piston
- local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.fromScale(1,1); label.BackgroundColor3=Color3.fromRGB(23,30,39); label.BackgroundTransparency=.15
- label.TextColor3=Color3.new(1,1,1); label.TextSize=14; label.Font=Enum.Font.GothamBold; label.TextWrapped=true; label.Parent=board
- return {Model=model,Drill=drill,DrillBase=drill.CFrame,Piston=piston,PistonBase=piston.Position,Fill=fill,Center=center,Label=label,Build=build.Key}
+ part(&quot;Steel chassis&quot;,Vector3.new(4,.4,4.4),Vector3.new(0,.5,.2),Color3.fromRGB(57,75,81))
+ for _,x in ipairs({-1.7,1.7}) do
+  part(&quot;Crawler tread&quot;,Vector3.new(.7,.7,3.9),Vector3.new(x,.65,.4),Color3.fromRGB(44,48,47),Enum.Material.DiamondPlate)
+  for z=-1,2 do part(&quot;Track cleat&quot;,Vector3.new(.85,.16,.2),Vector3.new(x,1.05,z),Color3.fromRGB(101,108,104)) end
+ end
+ part(&quot;Drill support&quot;,Vector3.new(.8,2.2,.8),Vector3.new(0,1.6,-1),Color3.fromRGB(93,111,115))
+ local motor=part(&quot;Engine casing&quot;,Vector3.new(2,1.6,2),Vector3.new(0,1.6,.25),Color3.fromRGB(63,113,124))
+ for i=1,5 do part(&quot;Cooling fins&quot;,Vector3.new(2.15,.12,1.8),Vector3.new(0,1+i*.23,.25),Color3.fromRGB(44,66,72)) end
+ part(&quot;Fuel tank&quot;,Vector3.new(1.1,.8,1.4),Vector3.new(-1,1.6,1.9),Color3.fromRGB(175,137,67))
+ local piston=part(&quot;Exhaust&quot;,Vector3.new(.3,1.5,.3),Vector3.new(-.7,2.7,.6),Color3.fromRGB(66,71,72))
+ part(&quot;Exhaust cap&quot;,Vector3.new(.6,.16,.6),Vector3.new(-.7,3.5,.6),Color3.fromRGB(43,48,48))
+ local drills={}
+ for i,spec in ipairs({{1.3,2.2,-2.9},{1,.6,-3.45},{.65,.45,-3.75},{.32,.22,-3.94}}) do
+  local drill=part(&quot;Drill cutter &quot;..i,Vector3.new(spec[2],spec[1],spec[1]),Vector3.new(0,2.32,spec[3]),headColor)
+  drill.Shape=Enum.PartType.Cylinder; drill.CFrame*=CFrame.Angles(0,math.pi/2,0)
+  table.insert(drills,{Part=drill,Rest=drill.CFrame})
+ end
+ for i=1,6 do
+  local angle=i*math.pi/3
+  local tooth=part(&quot;Cutter tooth&quot;,Vector3.new(.22,.22,.45),Vector3.new(math.sin(angle)*.57,2.32+math.cos(angle)*.57,-3.2),Color3.fromRGB(208,210,194))
+  table.insert(drills,{Part=tooth,Rest=tooth.CFrame,Tooth=true})
+ end
+ part(&quot;Basket base&quot;,Vector3.new(1.7,.2,1.8),Vector3.new(1,1.1,1.65),Color3.fromRGB(151,112,61),Enum.Material.WoodPlanks)
+ for _,x in ipairs({.2,1.8}) do part(&quot;Basket wall&quot;,Vector3.new(.12,1.1,1.8),Vector3.new(x,1.7,1.65),Color3.fromRGB(151,112,61),Enum.Material.WoodPlanks) end
+ for _,z in ipairs({.8,2.5}) do part(&quot;Basket wall&quot;,Vector3.new(1.7,1.1,.12),Vector3.new(1,1.7,z),Color3.fromRGB(151,112,61),Enum.Material.WoodPlanks) end
+ local fill=part(&quot;CollectedOre&quot;,Vector3.new(1.4,.1,1.4),Vector3.new(1,1.25,1.65),Config.Ores[pad:GetAttribute(&quot;OreType&quot;)].Color,Enum.Material.Slate)
+ local board=Instance.new(&quot;BillboardGui&quot;); board.Size=UDim2.fromOffset(210,44); board.StudsOffset=Vector3.new(0,2.2,0); board.MaxDistance=28; board.Parent=motor
+ local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.fromScale(1,1); label.BackgroundColor3=Color3.fromRGB(28,41,43); label.BackgroundTransparency=.2
+ label.TextColor3=Color3.fromRGB(242,235,210); label.TextSize=13; label.Font=Enum.Font.GothamBold; label.TextWrapped=true; label.Parent=board
+ local dust=Instance.new(&quot;ParticleEmitter&quot;); dust.Name=&quot;Rock dust&quot;; dust.Color=ColorSequence.new(Config.Ores[pad:GetAttribute(&quot;OreType&quot;)].Color); dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.14),NumberSequenceKeypoint.new(1,.5)})
+ dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(1,1)}); dust.Lifetime=NumberRange.new(.2,.5); dust.Rate=10; dust.Speed=NumberRange.new(1,3); dust.SpreadAngle=Vector2.new(45,45); dust.Parent=drills[#drills-6].Part
+ return {Model=model,Drills=drills,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
 end
-local elapsed=0
 RunService.RenderStepped:Connect(function(dt)
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
- if not map then return end
- elapsed+=dt
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;); if not map or not map:FindFirstChild(&quot;MinerSpots&quot;) then return end
  for _,record in ipairs(placements:GetChildren()) do
-  local pad=map.MinerSpots:FindFirstChild(record.Name)
-  local build=Rules.Build(record:GetAttribute(&quot;Build&quot;))
+  local pad=map.MinerSpots:FindFirstChild(record.Name); local build=Rules.Build(record:GetAttribute(&quot;Build&quot;))
   if pad and build then
    local visual=visuals[record.Name]
    if visual and visual.Build~=build.Key then visual.Model:Destroy(); visuals[record.Name]=nil; visual=nil end
    if not visual then visual=create(record,pad,build); visuals[record.Name]=visual end
-   local stored=record:GetAttribute(&quot;Stored&quot;) or 0
-   local capacity=Config.Baskets[build.Basket].Capacity
+   local stored=record:GetAttribute(&quot;Stored&quot;) or 0; local capacity=Config.Baskets[build.Basket].Capacity
    local working=stored&lt;capacity and player:GetAttribute(&quot;ProfileReady&quot;)
-   local speed=4/Config.Engines[build.Engine].Interval
-   if working then
-    visual.Drill.CFrame=visual.DrillBase*CFrame.Angles(0,elapsed*4*speed,0)
-    visual.Piston.Position=visual.PistonBase+Vector3.new(0,math.sin(elapsed*6*speed)*.22,0)
+   if working then visual.Angle+=dt*5*(4/Config.Engines[build.Engine].Interval) end
+   local angle=visual.Angle
+   for _,drill in ipairs(visual.Drills) do
+    if drill.Tooth then
+     local localRest=visual.Frame:ToObjectSpace(drill.Rest)
+     local p=localRest.Position; local y=p.Y-2.32
+     drill.Part.CFrame=visual.Frame*CFrame.new(p.X*math.cos(angle)-y*math.sin(angle),2.32+p.X*math.sin(angle)+y*math.cos(angle),p.Z)*CFrame.Angles(0,0,angle)
+    else drill.Part.CFrame=drill.Rest*CFrame.Angles(angle,0,0) end
    end
-   local height=math.max(.05,stored/capacity*1.2)
-   visual.Fill.Size=Vector3.new(1.2,height,1.7)
-   visual.Fill.Position=visual.Center+Vector3.new(1,.55+height/2,0)
-   visual.Fill.Transparency=stored==0 and 1 or 0
-   visual.Label.Text=pad:GetAttribute(&quot;OreType&quot;)..&quot;  &quot;..stored..&quot;/&quot;..capacity..&quot;\n&quot;..(working and &quot;Working • walk up to collect&quot; or &quot;Basket full • paused&quot;)
+   visual.Piston.CFrame=visual.PistonBase*CFrame.new(0,working and math.sin(angle*2)*.06 or 0,0)
+   visual.Dust.Enabled=working
+   local height=math.max(.05,stored/capacity*.85); visual.Fill.Size=Vector3.new(1.4,height,1.4); visual.Fill.CFrame=visual.Frame*CFrame.new(1,1.25+height/2,1.65); visual.Fill.Transparency=stored==0 and 1 or 0
+   visual.Label.Text=pad:GetAttribute(&quot;OreType&quot;)..&quot;  &quot;..stored..&quot;/&quot;..capacity..&quot;\n&quot;..(working and &quot;Drilling • walk up to collect&quot; or &quot;Basket full • paused&quot;)
   end
  end
  for id,visual in pairs(visuals) do if not placements:FindFirstChild(id) then visual.Model:Destroy(); visuals[id]=nil end end
@@ -1402,4 +1609,28 @@ remotes.Feedback.OnClientEvent:Connect(function(message)
  toastRevision+=1; local revision=toastRevision; toast.Text=message
  task.delay(4,function() if toastRevision==revision then toast.Text=&quot;&quot; end end)
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Shortcuts</string><ProtectedString name="Source">-- Per-player collision/appearance lets each player&apos;s unlocked passages persist independently.
+local player=game.Players.LocalPlayer
+local opened=player:WaitForChild(&quot;Shortcuts&quot;)
+local map=workspace:WaitForChild(&quot;MiningValley&quot;)
+local folder=Instance.new(&quot;Folder&quot;); folder.Name=&quot;MyShortcutRocks&quot;; folder.Parent=workspace
+for _,barrier in ipairs(map:WaitForChild(&quot;Shortcuts&quot;):GetChildren()) do
+ local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=true; block.CanQuery=false; block.Parent=folder
+ local cracks={}
+ for i=1,7 do
+  local crack=Instance.new(&quot;Part&quot;); crack.Name=&quot;Cracked seam&quot;; crack.Size=Vector3.new(.22,3.5,.12); crack.Anchored=true; crack.CanCollide=false; crack.CanQuery=false
+  crack.Material=Enum.Material.Slate; crack.Color=Color3.fromRGB(45,55,53)
+  crack.CFrame=barrier.CFrame*CFrame.new((i%3-1)*2.2,-7+(i-1)*2.1,12.08)*CFrame.Angles(0,0,i%2==0 and .5 or -.4); crack.Parent=folder; table.insert(cracks,crack)
+ end
+ local prompt=barrier:FindFirstChild(&quot;OpenPass&quot;,true)
+ local sign=barrier:FindFirstChild(&quot;PassSign&quot;)
+ local function update()
+  local clear=opened:GetAttribute(barrier.Name)==true
+  block.CanCollide=not clear; block.Transparency=clear and 1 or 0
+  for _,crack in ipairs(cracks) do crack.Transparency=clear and 1 or 0 end
+  prompt.Enabled=not clear
+  if sign then for _,label in ipairs(sign:GetDescendants()) do if label:IsA(&quot;TextLabel&quot;) then label.Text=clear and &quot;OPEN PASS\nShortcut to the next valley bend&quot; or (&quot;CRACKED PASS &quot;..barrier.Name:sub(5)..&quot;\n&quot;..barrier:GetAttribute(&quot;PickaxeName&quot;)..&quot; pickaxe • Hold R&quot;) end end end
+ end
+ opened:GetAttributeChangedSignal(barrier.Name):Connect(update); update()
+end
 </ProtectedString></Properties></Item></Item></Item></roblox>

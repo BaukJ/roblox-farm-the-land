@@ -45,6 +45,16 @@ Edit src, then run **Build.ps1** in PowerShell. Reopen the built place in the sa
 
 Run **tests/RunCore.ps1** for rules, catalog checks, save-session tests and compilation of all Luau source. It uses the ignored .tools/luau CLI. During Play, paste **tests/StudioIntegration.lua** into the **Server command bar** for capacity, payment, placement, production, profile round-trip and timing checks; it restores player state. **tests/StudioSell.lua** validates sales and leaves sample ore at Sell. Use preview/test profiles.
 
-Balance, art and later areas are first-pass content. Breakable shortcuts and offline production remain future work. Mobile controls need a real-device usability pass.
+Balance, art and later areas are first-pass content. Offline production remains future work. Mobile controls need a real-device usability pass.
 
 For the initial graphic check, walk near Clay before re-equipping and run tests/StudioClient.lua in the Client command bar. It measures swing movement and return to rest on the original tool.
+
+## Mountain village and shortcuts
+
+The square is now Stonebridge village, with a roofed stone well, five timber-and-plaster shops, displays, benches, flower beds, trees and lanterns. A twin-rock entrance leads to the winding mining valley. Ore veins appear on rock outcrops, with two miner mounting pads immediately against each face.
+
+The marked main trail is about 1,000 studs (roughly 62 seconds at normal WalkSpeed 16, excluding mining stops). Four mountain spurs require you to follow its bends. Each spur has a cracked shortcut: approach from the village side and hold **R** (or the touch prompt). Required pickaxes are Iron, Nickel alloy, Vanadium steel and Boron carbide. Each pass unlocks independently for your player and is included in your saved profile. Local preview resets still apply.
+
+Miners now have crawler tracks, engines, exhausts, baskets, horizontal stepped cutters and working dust. Their tips meet the ore wall; working motion/dust pauses when full. Their production/cost rules are unchanged.
+
+Run tests/StudioWorld.lua in the Server command bar to check drill contact for all 42 pads, shortcut progression/range/serialization, route length and unblocked trail centerlines. Actual trip time varies slightly around corners and the well.

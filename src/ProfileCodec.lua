@@ -12,11 +12,16 @@ function Codec.Capture(player)
  for _,record in ipairs(player.Placements:GetChildren()) do
   data.Placements[record.Name]={Build=record:GetAttribute("Build"),Stored=record:GetAttribute("Stored") or 0,Progress=record:GetAttribute("Progress") or 0}
  end
+ data.Shortcuts=player:FindFirstChild("Shortcuts") and player.Shortcuts:GetAttributes() or {}
  return data
 end
 function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~="table" or data.Version~=1 then return false end
+ local shortcuts=player:FindFirstChild("Shortcuts")
+ if shortcuts and typeof(data.Shortcuts)=="table" then
+  for i=1,4 do local id="Pass"..i; shortcuts:SetAttribute(id,data.Shortcuts[id]==true) end
+ end
  player.leaderstats.Cash.Value=count(data.Cash,1e12)
  local owned=typeof(data.Owned)=="table" and data.Owned or {}
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id=="Wooden" or owned[id]==true) end

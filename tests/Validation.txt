@@ -8,3 +8,10 @@ Validation completed in Roblox Studio on 2026-10-22:
 - UI: quantity decrement changes total; selected sale pays displayed $68; deposit/withdraw slider updates quantities; miner chooser/build purchases; Miner x2 inventory card; F opens spot; clicking stack installs miner; working miner and automatic collection visible.
 - CLI: complete catalog/rules, all source compilation, simulated save/reload, lock exclusion/release, lost-owner protection, failed-load protection.
 Limitations: unpublished place runs preview with no persistent cloud saves. Real DataStore rejoin and real mobile device testing remain unverified. Holding +/- and holding E are implemented; sustained physical input was not exercised by the UI tool.
+
+Mountain village update:
+- StudioWorld passed: all 42 drill tips touch their ore plane, four progression/range/duplicate gates, shortcut save round-trip, main trail about 62 seconds by distance, all trail centerlines clear at player height.
+- StudioIntegration passed again against the new village, ore and pad locations.
+- Close-up visual inspection confirmed tracked miner, horizontal cutter against the wall, basket filling and full pause.
+- All Luau source compiles; catalog and simulated save-session tests pass.
+- StudioSceneryClient passed: all four personal shortcut blockers, visibility and prompts toggle correctly.
