@@ -131,11 +131,58 @@ function World.Build()
   worker(name,frame,roofColor)
   return counter,frame
  end
- local _,pickFrame=shop("PickaxeShop",Vector3.new(-59,0,82),"PICKAXES • THE PICK & ANVIL",Color3.fromRGB(74,111,128))
- shop("UpgradeShop",Vector3.new(-59,0,126),"UPGRADES • TINKER'S WORKSHOP",Color3.fromRGB(110,91,121))
- local sell=shop("SellShop",Vector3.new(0,0,158),"SELL ORE • VALLEY EXCHANGE",Color3.fromRGB(92,118,91))
- shop("WarehouseShop",Vector3.new(59,0,126),"STONEBRIDGE WAREHOUSE",Color3.fromRGB(136,99,72))
- shop("MinersShop",Vector3.new(59,0,82),"MINERS • MOUNTAIN MACHINERY",Color3.fromRGB(64,116,120))
+ local _,pickFrame=shop("PickaxeShop",Vector3.new(-61,0,66),"PICKAXES",Color3.fromRGB(63,106,143))
+ local _,upgradeFrame=shop("UpgradeShop",Vector3.new(-61,0,123),"TINKER • UPGRADES",Color3.fromRGB(126,81,139))
+ local sell,sellFrame=shop("SellShop",Vector3.new(65,0,124),"SELL ORE",Color3.fromRGB(74,132,92))
+ local _,minerFrame=shop("MinersShop",Vector3.new(0,0,166),"MINERS & MACHINERY",Color3.fromRGB(43,128,139))
+ -- A working goods hall, with a real open service hatch and a separate delivery bay.
+ local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))
+ local function warehousePiece(label,size,offset,color,material)
+  local p=part(label,size,warehouseFrame:PointToWorldSpace(offset),color,material)
+  p.CFrame=warehouseFrame*CFrame.new(offset); return p
+ end
+ local timber=Color3.fromRGB(128,91,57); local warehouseRoof=Color3.fromRGB(133,86,61)
+ warehousePiece("Warehouse stone plinth",Vector3.new(38,.6,42),Vector3.new(0,.3,0),colors.Stone,Enum.Material.Cobblestone)
+ warehousePiece("Warehouse rear wall",Vector3.new(36,18,1),Vector3.new(0,9.6,20),Color3.fromRGB(193,159,112),Enum.Material.WoodPlanks)
+ warehousePiece("Warehouse east wall",Vector3.new(1,18,40),Vector3.new(18,9.6,0),colors.Plaster,Enum.Material.Plaster)
+ -- Split the west wall around an eight-stud-wide open doorway.
+ for _,section in ipairs({{-14,12},{12,16}}) do
+  warehousePiece("Warehouse delivery wall",Vector3.new(1,18,section[2]),Vector3.new(-18,9.6,section[1]),colors.Plaster,Enum.Material.Plaster)
+ end
+ warehousePiece("Delivery door lintel",Vector3.new(1,8,10),Vector3.new(-18,14.6,-3),colors.Plaster,Enum.Material.Plaster)
+ warehousePiece("Open sliding barn door",Vector3.new(.7,10,8),Vector3.new(-18.8,5.6,9),timber,Enum.Material.WoodPlanks)
+ warehousePiece("Barn door rail",Vector3.new(.5,.4,23),Vector3.new(-19,11,0),colors.Dark,Enum.Material.Metal)
+ warehousePiece("Warehouse front sill",Vector3.new(36,3,1),Vector3.new(0,2.1,-20),colors.Plaster,Enum.Material.Plaster)
+ warehousePiece("Warehouse hatch header",Vector3.new(36,8,1),Vector3.new(0,14.6,-20),colors.Plaster,Enum.Material.Plaster)
+ for _,x in ipairs({-15,15}) do warehousePiece("Hatch side wall",Vector3.new(6,7,1),Vector3.new(x,7,-20),colors.Plaster,Enum.Material.Plaster) end
+ for _,x in ipairs({-18,-12,12,18}) do warehousePiece("Warehouse oak frame",Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
+ local warehouseCounter=warehousePiece("WarehouseShop",Vector3.new(23,3,3),Vector3.new(0,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
+ warehousePiece("Warehouse service window ledge",Vector3.new(26,.4,4),Vector3.new(0,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
+ for _,side in ipairs({-1,1}) do
+  local roof=warehousePiece("Warehouse tiled roof",Vector3.new(21,1,46),Vector3.new(side*9.2,22,0),warehouseRoof,Enum.Material.Slate)
+  roof.CFrame*=CFrame.Angles(0,0,-side*.32)
+ end
+ warehousePiece("Warehouse roof ridge",Vector3.new(.9,.8,46),Vector3.new(0,25.3,0),warehouseRoof,Enum.Material.Slate)
+ sign("WarehouseShopSign",warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,"WAREHOUSE",28,4)
+ sign("WarehouseDeliverySign",warehouseFrame:PointToWorldSpace(Vector3.new(-22,9,-3)),-warehouseFrame.RightVector,"ORE DROP-OFF\nWalk in to store ores",14,4)
+ worker("WarehouseShop",warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,72),12)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(-24,0,-3)),Vector3.new(20,0,40),10)
+ -- Shelves, ore bins and stacked freight are visible through the hatch.
+ for _,z in ipairs({7,17}) do
+  for _,y in ipairs({1,5,9}) do warehousePiece("Warehouse storage shelf",Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
+  for _,x in ipairs({-14,0,14}) do warehousePiece("Shelf upright",Vector3.new(.6,12,.6),Vector3.new(x,6,z),colors.Dark,Enum.Material.Metal) end
+  for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z))) end end
+ end
+ for i=1,24 do
+  local offset=Vector3.new(-18-rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))
+  local ore=warehousePiece("Spilled delivery ore",Vector3.new(1.3,1.2,1.4)*rng:NextNumber(.7,1.4),offset,Config.Ores[Config.OreOrder[1+(i%6)]].Color,Enum.Material.Slate)
+  ore.CFrame*=CFrame.Angles(i*.4,i*.7,.2); ore.CanCollide=false; ore.CanQuery=false
+ end
+ local delivery=warehousePiece("WarehouseDelivery",Vector3.new(15,9,8),Vector3.new(-21,4,-3),colors.Grass,Enum.Material.SmoothPlastic)
+ delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
+ lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
+ require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
   part("Village bench",Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
@@ -153,8 +200,9 @@ function World.Build()
  end end
  sign("VillageWelcome",Vector3.new(0,6,55),Vector3.new(0,0,1),"STONEBRIDGE • MINING VALLEY\nShops in the square • Mines through the pass",28,4)
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
- rock(Vector3.new(-32,17,24),Vector3.new(28,36,34),colors.Stone)
- rock(Vector3.new(32,21,24),Vector3.new(30,44,36),colors.Stone)
+ rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
+ rock(Vector3.new(32,11,24),Vector3.new(30,24,36),colors.Stone)
+ for _,x in ipairs({-35,36}) do rock(Vector3.new(x,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(x,19,1) end
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
  for _,site in ipairs({{-89,65},{89,65},{-88,145},{88,145},{-96,105},{96,105}}) do tree(site[1],site[2],1) end
  -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.

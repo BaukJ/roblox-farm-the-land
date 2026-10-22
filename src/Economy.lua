@@ -22,6 +22,18 @@ function Economy.Transfer(player,ore,amount)
  bag.Value-=amount; warehouse.Value+=amount
  return amount==0 and "No room or no ore to transfer." or (amount>0 and "Deposited " or "Withdrew ")..math.abs(amount).." "..ore
 end
+-- Stable ore order makes partial deposits predictable when the warehouse is nearly full.
+-- Miners stay in the bag; only ore stacks use this delivery entrance.
+function Economy.DepositAll(player)
+ local free=math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(player.Warehouse))
+ local total=0
+ for _,ore in ipairs(Config.OreOrder) do
+  local amount=math.min(player.Inventory[ore].Value,free)
+  player.Inventory[ore].Value-=amount; player.Warehouse[ore].Value+=amount
+  free-=amount; total+=amount
+ end
+ return total
+end
 function Economy.Afford(player,quote)
  if player.leaderstats.Cash.Value<quote.Cash then return false,"Not enough cash." end
  for ore,n in pairs(quote.Ores) do

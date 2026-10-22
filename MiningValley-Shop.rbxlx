@@ -296,6 +296,18 @@ function Economy.Transfer(player,ore,amount)
  bag.Value-=amount; warehouse.Value+=amount
  return amount==0 and &quot;No room or no ore to transfer.&quot; or (amount&gt;0 and &quot;Deposited &quot; or &quot;Withdrew &quot;)..math.abs(amount)..&quot; &quot;..ore
 end
+-- Stable ore order makes partial deposits predictable when the warehouse is nearly full.
+-- Miners stay in the bag; only ore stacks use this delivery entrance.
+function Economy.DepositAll(player)
+ local free=math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(player.Warehouse))
+ local total=0
+ for _,ore in ipairs(Config.OreOrder) do
+  local amount=math.min(player.Inventory[ore].Value,free)
+  player.Inventory[ore].Value-=amount; player.Warehouse[ore].Value+=amount
+  free-=amount; total+=amount
+ end
+ return total
+end
 function Economy.Afford(player,quote)
  if player.leaderstats.Cash.Value&lt;quote.Cash then return false,&quot;Not enough cash.&quot; end
  for ore,n in pairs(quote.Ores) do
@@ -414,6 +426,7 @@ function Layout.Build(map,helpers)
   local from=a+direction*(trimStart or 45); local to=b-direction*(trimEnd or 45)
   local frame=CFrame.lookAt((from+to)/2,to); local length=(to-from).Magnitude
   local laneId=id or (kind==&quot;Shortcut&quot; and &quot;Branch&quot;..#laneList or &quot;Entrance&quot;)
+  local cliffHeight=laneId==&quot;Entrance&quot; and 18 or 44
   table.insert(laneList,{Id=laneId,From=from,To=to})
   local record=part(laneId,Vector3.one,frame.Position,stone,nil,lanes)
   record.Transparency=1; record.CanCollide=false; record.CanQuery=false
@@ -422,8 +435,8 @@ function Layout.Build(map,helpers)
   for _,port in ipairs({{from,flat(to-from)},{to,flat(from-to)}}) do
    local portal=CFrame.lookAt(port[1],port[1]+port[2])
    for _,side in ipairs({-1,1}) do for x=18,42,8 do
-    local wing=part(&quot;Portal shoulder&quot;,Vector3.new(8,44,12),portal.Position,stone,Enum.Material.Rock,boundaries)
-    wing.CFrame=portal*CFrame.new(side*x,20,0); wing:SetAttribute(&quot;CorridorId&quot;,laneId); wing:SetAttribute(&quot;PortalWing&quot;,true)
+    local wing=part(&quot;Portal shoulder&quot;,Vector3.new(8,cliffHeight,12),portal.Position,stone,Enum.Material.Rock,boundaries)
+    wing.CFrame=portal*CFrame.new(side*x,cliffHeight/2-2,0); wing:SetAttribute(&quot;CorridorId&quot;,laneId); wing:SetAttribute(&quot;PortalWing&quot;,true)
    end end
   end
   local floor=part(&quot;Sloping trail floor&quot;,Vector3.new(48,6,length+8),frame.Position,underground and dark or stone,Enum.Material.Rock)
@@ -439,11 +452,11 @@ function Layout.Build(map,helpers)
    local pieces=math.ceil(length/8)
    for piece=1,pieces do
     local z=-length/2+(piece-.5)*length/pieces
-    local wall=part(underground and &quot;Tunnel wall&quot; or &quot;Valley cliff&quot;,Vector3.new(9,44,length/pieces+1.5),frame.Position,stone,Enum.Material.Rock,boundaries)
-    wall.CFrame=frame*CFrame.new(side*18.5,20,z); wall:SetAttribute(&quot;CorridorId&quot;,laneId)
+    local wall=part(underground and &quot;Tunnel wall&quot; or &quot;Valley cliff&quot;,Vector3.new(9,cliffHeight,length/pieces+1.5),frame.Position,stone,Enum.Material.Rock,boundaries)
+    wall.CFrame=frame*CFrame.new(side*18.5,cliffHeight/2-2,z); wall:SetAttribute(&quot;CorridorId&quot;,laneId)
    end
    if not underground then
-    for z=-length/2+10,length/2-5,42 do rock(frame:PointToWorldSpace(Vector3.new(side*24,42,z)),Vector3.new(18,15,35),stone,boundaries) end
+    for z=-length/2+10,length/2-5,42 do rock(frame:PointToWorldSpace(Vector3.new(side*24,cliffHeight-2,z)),Vector3.new(18,9,35),laneId==&quot;Entrance&quot; and Color3.fromRGB(100,134,88) or stone,boundaries) end
    end
   end
   if underground then
@@ -519,9 +532,10 @@ function Layout.Build(map,helpers)
    local open=false
    for _,direction in ipairs(openings[i]) do if radial:Dot(direction)&gt;.87 then open=true end end
    if not open then
-    local block=part(i&gt;=7 and &quot;Cavern rock face&quot; or &quot;Quarry rock face&quot;,Vector3.new(i==1 and 20 or 15,44,10),center+radial*radius+Vector3.new(0,20,0),stone,Enum.Material.Rock,room)
+    local height=i==1 and radial.Z&gt;.25 and 22 or 44
+    local block=part(i&gt;=7 and &quot;Cavern rock face&quot; or &quot;Quarry rock face&quot;,Vector3.new(i==1 and 20 or 15,height,10),center+radial*radius+Vector3.new(0,height/2-2,0),stone,Enum.Material.Rock,room)
     block.CFrame=CFrame.lookAt(block.Position,block.Position-radial)
-    if segment%2==0 then rock(center+radial*(radius+2)+Vector3.new(0,43,0),Vector3.new(20,15,20),stone,room) end
+    if segment%2==0 then rock(center+radial*(radius+2)+Vector3.new(0,height-1,0),Vector3.new(20,9,20),height==22 and Color3.fromRGB(100,134,88) or stone,room) end
     table.insert(occupied,radial)
    end
   end
@@ -586,12 +600,12 @@ function Layout.Build(map,helpers)
  part(&quot;Village trail connection&quot;,Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
  -- The meadow ends at z=20. Fill the exposed eastern shoulder beside the diagonal entrance.
  part(&quot;Entrance ground apron&quot;,Vector3.new(80,6,50),Vector3.new(40,-3,10),stone,Enum.Material.Rock)
- part(&quot;Entrance shoulder cliff&quot;,Vector3.new(70,44,8),Vector3.new(45,18,-18),stone,Enum.Material.Rock,boundaries)
- part(&quot;Entrance shoulder cliff&quot;,Vector3.new(8,44,50),Vector3.new(84,18,10),stone,Enum.Material.Rock,boundaries)
- for _,x in ipairs({-145,145}) do part(&quot;Village mountains&quot;,Vector3.new(16,60,180),Vector3.new(x,28,110),stone,Enum.Material.Rock,boundaries) end
- part(&quot;Village southern mountains&quot;,Vector3.new(300,60,16),Vector3.new(0,28,198),stone,Enum.Material.Rock,boundaries)
- for _,x in ipairs({-90,90}) do part(&quot;Village northern mountains&quot;,Vector3.new(150,60,16),Vector3.new(x,28,20),stone,Enum.Material.Rock,boundaries) end
- for _,x in ipairs({-145,145}) do for z=30,190,35 do rock(Vector3.new(x,45,z),Vector3.new(25,35,40),stone,boundaries) end end
+ part(&quot;Entrance shoulder cliff&quot;,Vector3.new(70,18,8),Vector3.new(45,7,-18),stone,Enum.Material.Rock,boundaries)
+ part(&quot;Entrance shoulder cliff&quot;,Vector3.new(8,18,50),Vector3.new(84,7,10),stone,Enum.Material.Rock,boundaries)
+ -- Low terrace walls keep the meadow safe; planted banks and distant peaks provide the skyline.
+ for _,x in ipairs({-145,145}) do part(&quot;Village terrace wall&quot;,Vector3.new(8,7,180),Vector3.new(x,2.5,110),stone,Enum.Material.Cobblestone,boundaries) end
+ part(&quot;Village southern terrace&quot;,Vector3.new(300,7,8),Vector3.new(0,2.5,198),stone,Enum.Material.Cobblestone,boundaries)
+ for _,x in ipairs({-90,90}) do part(&quot;Village northern terrace&quot;,Vector3.new(150,7,8),Vector3.new(x,2.5,20),stone,Enum.Material.Cobblestone,boundaries) end
  local final=points[#points]
  local sealed=part(&quot;Future village return&quot;,Vector3.new(10,24,7),final+Vector3.new(0,12,43),dark,Enum.Material.Rock)
  sealed:SetAttribute(&quot;FutureShortcut&quot;,true)
@@ -1079,6 +1093,7 @@ local SecondBag=require(script.Parent.SecondBagService)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
+require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
@@ -1316,6 +1331,136 @@ function Sprint.Start()
  game.ReplicatedStorage.Mining.SprintRequest.OnServerEvent:Connect(Sprint.Request)
 end
 return Sprint
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">VillageDetails</string><ProtectedString name="Source">-- Local, code-built village landmarks: no external art or asset downloads required.
+local Details={}
+function Details.Build(map,api)
+ local part,rock,tree,beam=api.Part,api.Rock,api.Tree,api.Beam
+ local colors=api.Colors; local rng=Random.new(930)
+ local folder=Instance.new(&quot;Folder&quot;); folder.Name=&quot;VillageLandmarks&quot;; folder.Parent=map
+ local brass=Color3.fromRGB(220,173,72); local iron=Color3.fromRGB(94,108,120)
+ local function piece(frame,name,size,offset,color,material,class)
+  local p=part(name,size,frame:PointToWorldSpace(offset),color,material,folder,class)
+  p.CFrame=frame*CFrame.new(offset); p.CanCollide=false; p.CanQuery=false; return p
+ end
+ for name,frame in pairs(api.Frames) do
+  -- Broad fabric awnings and strong colour accents distinguish the street fronts.
+  local tint=({PickaxeShop=Color3.fromRGB(66,122,164),UpgradeShop=Color3.fromRGB(145,96,153),SellShop=Color3.fromRGB(78,145,101),MinersShop=Color3.fromRGB(48,140,146),WarehouseShop=Color3.fromRGB(168,111,66)})[name]
+  local front=name==&quot;WarehouseShop&quot; and -23 or -12
+  for i=-3,3 do
+   local awning=piece(frame,&quot;Striped shop awning&quot;,Vector3.new(3,.25,6),Vector3.new(i*3,8.4,front),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
+   awning.CFrame*=CFrame.Angles(.12,0,0)
+   piece(frame,&quot;Awning scallop&quot;,Vector3.new(3,1,.22),Vector3.new(i*3,7.9,front-3),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
+  end
+  if name==&quot;PickaxeShop&quot; then
+   -- Oversized crossed picks above a forge: readable across the whole square.
+   for _,side in ipairs({-1,1}) do
+    local icon=frame*CFrame.new(0,22,-4)*CFrame.Angles(0,0,side*.65)
+    piece(icon,&quot;Toolsmith landmark handle&quot;,Vector3.new(.65,8,.65),Vector3.zero,colors.Wood,Enum.Material.Wood)
+    piece(icon,&quot;Toolsmith landmark pick head&quot;,Vector3.new(6.5,1,1.1),Vector3.new(0,3.5,0),Color3.fromRGB(183,195,205),Enum.Material.Metal)
+   end
+   piece(frame,&quot;Forge hearth&quot;,Vector3.new(5,2.5,4),Vector3.new(-8,2,-3),colors.Dark,Enum.Material.Cobblestone)
+   piece(frame,&quot;Forge coals&quot;,Vector3.new(3,.4,2),Vector3.new(-8,3.4,-3),Color3.fromRGB(246,119,48),Enum.Material.Neon)
+   piece(frame,&quot;Smith chimney&quot;,Vector3.new(3,16,3),Vector3.new(-9,15,6),Color3.fromRGB(133,115,102),Enum.Material.Brick)
+  elseif name==&quot;UpgradeShop&quot; then
+   local hub=frame*CFrame.new(0,22,-4)
+   local disc=piece(hub,&quot;Tinkerer gear&quot;,Vector3.new(1,6,6),Vector3.zero,brass,Enum.Material.Metal); disc.Shape=Enum.PartType.Cylinder; disc.CFrame*=CFrame.Angles(0,math.pi/2,0)
+   for i=1,10 do
+    local angle=i*math.pi/5
+    local tooth=piece(hub,&quot;Gear tooth&quot;,Vector3.new(1.3,1.4,1),Vector3.new(math.cos(angle)*3,math.sin(angle)*3,0),brass,Enum.Material.Metal)
+    tooth.CFrame*=CFrame.Angles(0,0,angle)
+   end
+   piece(hub,&quot;Gear axle&quot;,Vector3.new(1.4,1.4,1.3),Vector3.zero,colors.Dark,Enum.Material.Metal)
+   for i=1,3 do piece(frame,&quot;Workshop copper pipe&quot;,Vector3.new(.5,5+i,.5),Vector3.new(-8+i*2,5,3),Color3.fromRGB(180,117,77),Enum.Material.Metal) end
+  elseif name==&quot;SellShop&quot; then
+   local hub=frame*CFrame.new(0,22,-4)
+   local coin=piece(hub,&quot;Exchange golden coin&quot;,Vector3.new(1,6,6),Vector3.zero,brass,Enum.Material.Metal); coin.Shape=Enum.PartType.Cylinder; coin.CFrame*=CFrame.Angles(0,math.pi/2,0)
+   api.Sign(&quot;Exchange coin emblem&quot;,hub.Position+frame.LookVector*.7,frame.LookVector,&quot;$&quot;,3,3,folder)
+   piece(frame,&quot;Trading scale stem&quot;,Vector3.new(.35,4,.35),Vector3.new(-3,5.8,-7),brass,Enum.Material.Metal)
+   piece(frame,&quot;Trading scale beam&quot;,Vector3.new(6,.3,.3),Vector3.new(-3,7.8,-7),brass,Enum.Material.Metal)
+   for _,x in ipairs({-5.5,-.5}) do
+    piece(frame,&quot;Scale chain&quot;,Vector3.new(.1,1.8,.1),Vector3.new(x,6.8,-7),iron,Enum.Material.Metal)
+    piece(frame,&quot;Scale pan&quot;,Vector3.new(2.3,.2,2),Vector3.new(x,5.8,-7),brass,Enum.Material.Metal)
+   end
+  elseif name==&quot;MinersShop&quot; then
+   piece(frame,&quot;Machinery display chassis&quot;,Vector3.new(8,2.5,7),Vector3.new(-5,2,-16),tint,Enum.Material.Metal)
+   for _,x in ipairs({-9,-1}) do piece(frame,&quot;Display caterpillar track&quot;,Vector3.new(1.5,2,9),Vector3.new(x,1.4,-16),colors.Dark,Enum.Material.DiamondPlate) end
+   piece(frame,&quot;Display drill shaft&quot;,Vector3.new(1.4,1.4,6),Vector3.new(-5,3.8,-22),iron,Enum.Material.Metal)
+   for i=1,5 do
+    local ring=piece(frame,&quot;Display drill spiral&quot;,Vector3.new(2.8,2.8,.3),Vector3.new(-5,3.8,-19-i),brass,Enum.Material.Metal)
+    ring.CFrame*=CFrame.Angles(0,0,i*.8)
+   end
+   piece(frame,&quot;Engineer exhaust&quot;,Vector3.new(1,9,1),Vector3.new(-7,7,-14),iron,Enum.Material.Metal)
+  else
+   for i=1,3 do
+    piece(frame,&quot;Warehouse crate emblem&quot;,Vector3.new(3.8,3.8,3.8),Vector3.new((i-2)*4,27+(i==2 and 3 or 0),-4),Color3.fromRGB(179,139,83),Enum.Material.WoodPlanks)
+   end
+  end
+ end
+ -- Open-sky garden terrace. Hills sit outside the walkable meadow, behind low stone walls.
+ for _,side in ipairs({-1,1}) do
+  for z=37,187,25 do
+   rock(Vector3.new(side*158,-2,z),Vector3.new(40,25+rng:NextNumber(0,12),36),Color3.fromRGB(102,137,88),folder)
+   tree(side*rng:NextNumber(127,140),z+rng:NextNumber(-5,5),rng:NextNumber(1,1.5))
+   local hedge=part(&quot;Terrace juniper&quot;,Vector3.new(9,5,14),Vector3.new(side*140,3,z),Color3.fromRGB(66,108,76),Enum.Material.Grass,folder); hedge.Shape=Enum.PartType.Ball
+  end
+ end
+ for x=-125,125,25 do
+  rock(Vector3.new(x,-1,211),Vector3.new(38,25,35),Color3.fromRGB(108,141,90),folder)
+  tree(x,186,1.1+rng:NextNumber(0,.4))
+ end
+ for _,side in ipairs({-1,1}) do for i=1,4 do
+  -- Peaks are scenic silhouettes rather than four vertical enclosing faces.
+  local center=Vector3.new(side*(220+i*28),15,190+i*28)
+  local mountain=part(&quot;Distant alpine peak&quot;,Vector3.new(105,90+i*12,120),center,Color3.fromRGB(125+i*5,148+i*3,145+i*4),Enum.Material.Rock,folder,&quot;WedgePart&quot;)
+  mountain.CFrame*=CFrame.Angles(0,side*(.3+i*.35),0); mountain.CanCollide=false; mountain.CanQuery=false
+ end end
+ -- Orchard corners, a low timber fence and lantern-lit garden edges soften the square.
+ for _,x in ipairs({-112,112}) do for _,z in ipairs({47,91,145,174}) do tree(x,z,.9) end end
+ for _,side in ipairs({-1,1}) do
+  for z=35,185,15 do
+   part(&quot;Meadow fence post&quot;,Vector3.new(.7,4,.7),Vector3.new(side*132,2,z),colors.Wood,Enum.Material.Wood,folder)
+   for _,y in ipairs({1.5,3}) do beam(&quot;Meadow fence rail&quot;,Vector3.new(side*132,y,z),Vector3.new(side*132,y,z+15),.35,colors.Wood,folder) end
+  end
+  for i=1,36 do
+   local blossom=part(&quot;Meadow wildflower&quot;,Vector3.new(.55,.65,.55),Vector3.new(side*rng:NextNumber(97,123),.7,rng:NextNumber(38,180)),i%3==0 and Color3.fromRGB(240,193,83) or Color3.fromRGB(192,154,204),Enum.Material.SmoothPlastic,folder)
+   blossom.Shape=Enum.PartType.Ball; blossom.CanCollide=false; blossom.CanQuery=false
+  end
+ end
+ map:SetAttribute(&quot;VillageVersion&quot;,2)
+end
+return Details
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WarehouseDelivery</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+local Economy=require(script.Parent.Economy)
+local Delivery={}
+function Delivery.Bind(zone)
+ local elapsed=0; local inside={}; local connection
+ connection=game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
+  elapsed+=dt; if elapsed&lt;.2 then return end; elapsed=0
+  if not zone.Parent then connection:Disconnect(); return end
+  for _,player in ipairs(Players:GetPlayers()) do
+   local character=player.Character
+   local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+   local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+   local near=false
+   if root and humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) then
+    local p=zone.CFrame:PointToObjectSpace(root.Position); local half=zone.Size/2
+    near=math.abs(p.X)&lt;=half.X and math.abs(p.Y)&lt;=half.Y and math.abs(p.Z)&lt;=half.Z
+   end
+   if near then
+    local count=Economy.DepositAll(player)
+    if count&gt;0 then
+     game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Stored &quot;..count..&quot; ore&quot;..(count==1 and &quot;&quot; or &quot;s&quot;)..&quot; in the warehouse.&quot;)
+    elseif not inside[player] then
+     game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Ore drop-off • deposits automatically, up to warehouse capacity.&quot;)
+    end
+    inside[player]=true
+   else inside[player]=nil end
+  end
+  for player in pairs(inside) do if not player.Parent then inside[player]=nil end end
+ end)
+ zone.Destroying:Connect(function() connection:Disconnect() end)
+end
+return Delivery
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">World</string><ProtectedString name="Source">-- Deterministic, code-built alpine village and a physically winding mining valley.
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local World={}
@@ -1449,11 +1594,58 @@ function World.Build()
   worker(name,frame,roofColor)
   return counter,frame
  end
- local _,pickFrame=shop(&quot;PickaxeShop&quot;,Vector3.new(-59,0,82),&quot;PICKAXES • THE PICK &amp; ANVIL&quot;,Color3.fromRGB(74,111,128))
- shop(&quot;UpgradeShop&quot;,Vector3.new(-59,0,126),&quot;UPGRADES • TINKER&apos;S WORKSHOP&quot;,Color3.fromRGB(110,91,121))
- local sell=shop(&quot;SellShop&quot;,Vector3.new(0,0,158),&quot;SELL ORE • VALLEY EXCHANGE&quot;,Color3.fromRGB(92,118,91))
- shop(&quot;WarehouseShop&quot;,Vector3.new(59,0,126),&quot;STONEBRIDGE WAREHOUSE&quot;,Color3.fromRGB(136,99,72))
- shop(&quot;MinersShop&quot;,Vector3.new(59,0,82),&quot;MINERS • MOUNTAIN MACHINERY&quot;,Color3.fromRGB(64,116,120))
+ local _,pickFrame=shop(&quot;PickaxeShop&quot;,Vector3.new(-61,0,66),&quot;PICKAXES&quot;,Color3.fromRGB(63,106,143))
+ local _,upgradeFrame=shop(&quot;UpgradeShop&quot;,Vector3.new(-61,0,123),&quot;TINKER • UPGRADES&quot;,Color3.fromRGB(126,81,139))
+ local sell,sellFrame=shop(&quot;SellShop&quot;,Vector3.new(65,0,124),&quot;SELL ORE&quot;,Color3.fromRGB(74,132,92))
+ local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(0,0,166),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
+ -- A working goods hall, with a real open service hatch and a separate delivery bay.
+ local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))
+ local function warehousePiece(label,size,offset,color,material)
+  local p=part(label,size,warehouseFrame:PointToWorldSpace(offset),color,material)
+  p.CFrame=warehouseFrame*CFrame.new(offset); return p
+ end
+ local timber=Color3.fromRGB(128,91,57); local warehouseRoof=Color3.fromRGB(133,86,61)
+ warehousePiece(&quot;Warehouse stone plinth&quot;,Vector3.new(38,.6,42),Vector3.new(0,.3,0),colors.Stone,Enum.Material.Cobblestone)
+ warehousePiece(&quot;Warehouse rear wall&quot;,Vector3.new(36,18,1),Vector3.new(0,9.6,20),Color3.fromRGB(193,159,112),Enum.Material.WoodPlanks)
+ warehousePiece(&quot;Warehouse east wall&quot;,Vector3.new(1,18,40),Vector3.new(18,9.6,0),colors.Plaster,Enum.Material.Plaster)
+ -- Split the west wall around an eight-stud-wide open doorway.
+ for _,section in ipairs({{-14,12},{12,16}}) do
+  warehousePiece(&quot;Warehouse delivery wall&quot;,Vector3.new(1,18,section[2]),Vector3.new(-18,9.6,section[1]),colors.Plaster,Enum.Material.Plaster)
+ end
+ warehousePiece(&quot;Delivery door lintel&quot;,Vector3.new(1,8,10),Vector3.new(-18,14.6,-3),colors.Plaster,Enum.Material.Plaster)
+ warehousePiece(&quot;Open sliding barn door&quot;,Vector3.new(.7,10,8),Vector3.new(-18.8,5.6,9),timber,Enum.Material.WoodPlanks)
+ warehousePiece(&quot;Barn door rail&quot;,Vector3.new(.5,.4,23),Vector3.new(-19,11,0),colors.Dark,Enum.Material.Metal)
+ warehousePiece(&quot;Warehouse front sill&quot;,Vector3.new(36,3,1),Vector3.new(0,2.1,-20),colors.Plaster,Enum.Material.Plaster)
+ warehousePiece(&quot;Warehouse hatch header&quot;,Vector3.new(36,8,1),Vector3.new(0,14.6,-20),colors.Plaster,Enum.Material.Plaster)
+ for _,x in ipairs({-15,15}) do warehousePiece(&quot;Hatch side wall&quot;,Vector3.new(6,7,1),Vector3.new(x,7,-20),colors.Plaster,Enum.Material.Plaster) end
+ for _,x in ipairs({-18,-12,12,18}) do warehousePiece(&quot;Warehouse oak frame&quot;,Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
+ local warehouseCounter=warehousePiece(&quot;WarehouseShop&quot;,Vector3.new(23,3,3),Vector3.new(0,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
+ warehousePiece(&quot;Warehouse service window ledge&quot;,Vector3.new(26,.4,4),Vector3.new(0,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
+ for _,side in ipairs({-1,1}) do
+  local roof=warehousePiece(&quot;Warehouse tiled roof&quot;,Vector3.new(21,1,46),Vector3.new(side*9.2,22,0),warehouseRoof,Enum.Material.Slate)
+  roof.CFrame*=CFrame.Angles(0,0,-side*.32)
+ end
+ warehousePiece(&quot;Warehouse roof ridge&quot;,Vector3.new(.9,.8,46),Vector3.new(0,25.3,0),warehouseRoof,Enum.Material.Slate)
+ sign(&quot;WarehouseShopSign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,&quot;WAREHOUSE&quot;,28,4)
+ sign(&quot;WarehouseDeliverySign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(-22,9,-3)),-warehouseFrame.RightVector,&quot;ORE DROP-OFF\nWalk in to store ores&quot;,14,4)
+ worker(&quot;WarehouseShop&quot;,warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,72),12)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(-24,0,-3)),Vector3.new(20,0,40),10)
+ -- Shelves, ore bins and stacked freight are visible through the hatch.
+ for _,z in ipairs({7,17}) do
+  for _,y in ipairs({1,5,9}) do warehousePiece(&quot;Warehouse storage shelf&quot;,Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
+  for _,x in ipairs({-14,0,14}) do warehousePiece(&quot;Shelf upright&quot;,Vector3.new(.6,12,.6),Vector3.new(x,6,z),colors.Dark,Enum.Material.Metal) end
+  for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z))) end end
+ end
+ for i=1,24 do
+  local offset=Vector3.new(-18-rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))
+  local ore=warehousePiece(&quot;Spilled delivery ore&quot;,Vector3.new(1.3,1.2,1.4)*rng:NextNumber(.7,1.4),offset,Config.Ores[Config.OreOrder[1+(i%6)]].Color,Enum.Material.Slate)
+  ore.CFrame*=CFrame.Angles(i*.4,i*.7,.2); ore.CanCollide=false; ore.CanQuery=false
+ end
+ local delivery=warehousePiece(&quot;WarehouseDelivery&quot;,Vector3.new(15,9,8),Vector3.new(-21,4,-3),colors.Grass,Enum.Material.SmoothPlastic)
+ delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
+ lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
+ require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
   part(&quot;Village bench&quot;,Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
@@ -1471,8 +1663,9 @@ function World.Build()
  end end
  sign(&quot;VillageWelcome&quot;,Vector3.new(0,6,55),Vector3.new(0,0,1),&quot;STONEBRIDGE • MINING VALLEY\nShops in the square • Mines through the pass&quot;,28,4)
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
- rock(Vector3.new(-32,17,24),Vector3.new(28,36,34),colors.Stone)
- rock(Vector3.new(32,21,24),Vector3.new(30,44,36),colors.Stone)
+ rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
+ rock(Vector3.new(32,11,24),Vector3.new(30,24,36),colors.Stone)
+ for _,x in ipairs({-35,36}) do rock(Vector3.new(x,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(x,19,1) end
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
  for _,site in ipairs({{-89,65},{89,65},{-88,145},{88,145},{-96,105},{96,105}}) do tree(site[1],site[2],1) end
  -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.

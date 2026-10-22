@@ -54,6 +54,7 @@ function Layout.Build(map,helpers)
   local from=a+direction*(trimStart or 45); local to=b-direction*(trimEnd or 45)
   local frame=CFrame.lookAt((from+to)/2,to); local length=(to-from).Magnitude
   local laneId=id or (kind=="Shortcut" and "Branch"..#laneList or "Entrance")
+  local cliffHeight=laneId=="Entrance" and 18 or 44
   table.insert(laneList,{Id=laneId,From=from,To=to})
   local record=part(laneId,Vector3.one,frame.Position,stone,nil,lanes)
   record.Transparency=1; record.CanCollide=false; record.CanQuery=false
@@ -62,8 +63,8 @@ function Layout.Build(map,helpers)
   for _,port in ipairs({{from,flat(to-from)},{to,flat(from-to)}}) do
    local portal=CFrame.lookAt(port[1],port[1]+port[2])
    for _,side in ipairs({-1,1}) do for x=18,42,8 do
-    local wing=part("Portal shoulder",Vector3.new(8,44,12),portal.Position,stone,Enum.Material.Rock,boundaries)
-    wing.CFrame=portal*CFrame.new(side*x,20,0); wing:SetAttribute("CorridorId",laneId); wing:SetAttribute("PortalWing",true)
+    local wing=part("Portal shoulder",Vector3.new(8,cliffHeight,12),portal.Position,stone,Enum.Material.Rock,boundaries)
+    wing.CFrame=portal*CFrame.new(side*x,cliffHeight/2-2,0); wing:SetAttribute("CorridorId",laneId); wing:SetAttribute("PortalWing",true)
    end end
   end
   local floor=part("Sloping trail floor",Vector3.new(48,6,length+8),frame.Position,underground and dark or stone,Enum.Material.Rock)
@@ -79,11 +80,11 @@ function Layout.Build(map,helpers)
    local pieces=math.ceil(length/8)
    for piece=1,pieces do
     local z=-length/2+(piece-.5)*length/pieces
-    local wall=part(underground and "Tunnel wall" or "Valley cliff",Vector3.new(9,44,length/pieces+1.5),frame.Position,stone,Enum.Material.Rock,boundaries)
-    wall.CFrame=frame*CFrame.new(side*18.5,20,z); wall:SetAttribute("CorridorId",laneId)
+    local wall=part(underground and "Tunnel wall" or "Valley cliff",Vector3.new(9,cliffHeight,length/pieces+1.5),frame.Position,stone,Enum.Material.Rock,boundaries)
+    wall.CFrame=frame*CFrame.new(side*18.5,cliffHeight/2-2,z); wall:SetAttribute("CorridorId",laneId)
    end
    if not underground then
-    for z=-length/2+10,length/2-5,42 do rock(frame:PointToWorldSpace(Vector3.new(side*24,42,z)),Vector3.new(18,15,35),stone,boundaries) end
+    for z=-length/2+10,length/2-5,42 do rock(frame:PointToWorldSpace(Vector3.new(side*24,cliffHeight-2,z)),Vector3.new(18,9,35),laneId=="Entrance" and Color3.fromRGB(100,134,88) or stone,boundaries) end
    end
   end
   if underground then
@@ -159,9 +160,10 @@ function Layout.Build(map,helpers)
    local open=false
    for _,direction in ipairs(openings[i]) do if radial:Dot(direction)>.87 then open=true end end
    if not open then
-    local block=part(i>=7 and "Cavern rock face" or "Quarry rock face",Vector3.new(i==1 and 20 or 15,44,10),center+radial*radius+Vector3.new(0,20,0),stone,Enum.Material.Rock,room)
+    local height=i==1 and radial.Z>.25 and 22 or 44
+    local block=part(i>=7 and "Cavern rock face" or "Quarry rock face",Vector3.new(i==1 and 20 or 15,height,10),center+radial*radius+Vector3.new(0,height/2-2,0),stone,Enum.Material.Rock,room)
     block.CFrame=CFrame.lookAt(block.Position,block.Position-radial)
-    if segment%2==0 then rock(center+radial*(radius+2)+Vector3.new(0,43,0),Vector3.new(20,15,20),stone,room) end
+    if segment%2==0 then rock(center+radial*(radius+2)+Vector3.new(0,height-1,0),Vector3.new(20,9,20),height==22 and Color3.fromRGB(100,134,88) or stone,room) end
     table.insert(occupied,radial)
    end
   end
@@ -226,12 +228,12 @@ function Layout.Build(map,helpers)
  part("Village trail connection",Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
  -- The meadow ends at z=20. Fill the exposed eastern shoulder beside the diagonal entrance.
  part("Entrance ground apron",Vector3.new(80,6,50),Vector3.new(40,-3,10),stone,Enum.Material.Rock)
- part("Entrance shoulder cliff",Vector3.new(70,44,8),Vector3.new(45,18,-18),stone,Enum.Material.Rock,boundaries)
- part("Entrance shoulder cliff",Vector3.new(8,44,50),Vector3.new(84,18,10),stone,Enum.Material.Rock,boundaries)
- for _,x in ipairs({-145,145}) do part("Village mountains",Vector3.new(16,60,180),Vector3.new(x,28,110),stone,Enum.Material.Rock,boundaries) end
- part("Village southern mountains",Vector3.new(300,60,16),Vector3.new(0,28,198),stone,Enum.Material.Rock,boundaries)
- for _,x in ipairs({-90,90}) do part("Village northern mountains",Vector3.new(150,60,16),Vector3.new(x,28,20),stone,Enum.Material.Rock,boundaries) end
- for _,x in ipairs({-145,145}) do for z=30,190,35 do rock(Vector3.new(x,45,z),Vector3.new(25,35,40),stone,boundaries) end end
+ part("Entrance shoulder cliff",Vector3.new(70,18,8),Vector3.new(45,7,-18),stone,Enum.Material.Rock,boundaries)
+ part("Entrance shoulder cliff",Vector3.new(8,18,50),Vector3.new(84,7,10),stone,Enum.Material.Rock,boundaries)
+ -- Low terrace walls keep the meadow safe; planted banks and distant peaks provide the skyline.
+ for _,x in ipairs({-145,145}) do part("Village terrace wall",Vector3.new(8,7,180),Vector3.new(x,2.5,110),stone,Enum.Material.Cobblestone,boundaries) end
+ part("Village southern terrace",Vector3.new(300,7,8),Vector3.new(0,2.5,198),stone,Enum.Material.Cobblestone,boundaries)
+ for _,x in ipairs({-90,90}) do part("Village northern terrace",Vector3.new(150,7,8),Vector3.new(x,2.5,20),stone,Enum.Material.Cobblestone,boundaries) end
  local final=points[#points]
  local sealed=part("Future village return",Vector3.new(10,24,7),final+Vector3.new(0,12,43),dark,Enum.Material.Rock)
  sealed:SetAttribute("FutureShortcut",true)
