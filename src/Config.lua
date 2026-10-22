@@ -3,6 +3,8 @@ local Config = {
  PassageIds={"Pass1","Pass2","Pass3","Pass4","Road1","Road2","Road3","Road4","Road5","Road6","Road7","Road8","Road9","Road10","Link1","Link2","Link3","Link4"},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
+ -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
+ SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  UpgradeOrder={"ContinuousMining","MiningSpeed","BagCapacity","WarehouseCapacity"},
  Upgrades={

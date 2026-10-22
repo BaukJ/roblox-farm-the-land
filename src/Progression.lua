@@ -4,7 +4,14 @@ function Progression.Level(player, id)
 	return player:GetAttribute(id) or 0
 end
 function Progression.Capacity(player)
-	return Config.Capacity + 15 * Progression.Level(player, "BagCapacity")
+	return Progression.RightBagCapacity(player)+Progression.SecondBagCapacity(player)
+end
+function Progression.RightBagCapacity(player)
+ return Config.Capacity+15*Progression.Level(player,"BagCapacity")
+end
+function Progression.SecondBagCapacity(player)
+ local level=player:GetAttribute("SecondBagLevel")
+ return typeof(level)=="number" and level>=0 and Config.Capacity+15*math.clamp(math.floor(level),0,Config.Upgrades.BagCapacity.MaxLevel) or 0
 end
 function Progression.WarehouseCapacity(player)
 	return Config.WarehouseCapacity + 100 * Progression.Level(player, "WarehouseCapacity")

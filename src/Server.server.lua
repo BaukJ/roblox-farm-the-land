@@ -10,6 +10,8 @@ local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
 local Debug=require(script.Parent.DebugService)
+local HipBags=require(script.Parent.HipBags)
+local SecondBag=require(script.Parent.SecondBagService)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
@@ -17,6 +19,7 @@ local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; 
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("ProfileReady",false)
+ player:SetAttribute("SecondBagLevel",-1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new("IntValue"); v.Name=id; v.Parent=container end
@@ -31,11 +34,12 @@ local function setup(player)
  if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
  if not player.Parent then Profiles.Save(player,true); return end
  player:SetAttribute("ProfileReady",true)
+ HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
  local function characterAdded(character)
   Controller.Stop(player)
   local humanoid=character:WaitForChild("Humanoid",10)
   local root=character:WaitForChild("HumanoidRootPart",10)
-  if humanoid and root and character==player.Character then Sprint.Reset(player); task.defer(Shop.Give,player) end
+  if humanoid and root and character==player.Character then Sprint.Reset(player); task.defer(Shop.Give,player); HipBags.Update(player) end
  end
  player.CharacterAdded:Connect(characterAdded)
  if player.Character then task.spawn(characterAdded,player.Character) end
@@ -57,6 +61,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  local message
  if category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
  elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
+ elseif category=="SecondBag" then message=SecondBag.Request(player)
  elseif category=="Sell" then message=Shop.Sell(player,id)
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=Economy.PurchaseMiner(player,id) else message="Visit the miners shop." end
@@ -80,3 +85,4 @@ Players.PlayerRemoving:Connect(function(player)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); cooldown[player]=nil
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
+SecondBag.Start()

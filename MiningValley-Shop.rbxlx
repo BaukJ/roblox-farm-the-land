@@ -1,8 +1,41 @@
-<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
+<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagModel</string><ProtectedString name="Source">-- Shared by the avatar attachments and workshop previews: identical art/size stages on either hip.
+local BagModel={}
+function BagModel.Create(level)
+ level=math.clamp(math.floor(level),0,10)
+ local scale=1+level*.065
+ local model=Instance.new(&quot;Model&quot;); model.Name=&quot;HipBag&quot;; model:SetAttribute(&quot;Level&quot;,level)
+ local function piece(name,size,position,color,round)
+  local p=Instance.new(&quot;Part&quot;); p.Name=name; p.Size=size*scale; p.CFrame=CFrame.new(position*scale)
+  p.Anchored=true; p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; p.Massless=true
+  p.Color=color; p.Material=Enum.Material.Fabric; p.TopSurface=Enum.SurfaceType.Smooth; p.BottomSurface=Enum.SurfaceType.Smooth
+  if round then p.Shape=Enum.PartType.Ball end
+  p.Parent=model; return p
+ end
+ local leather=Color3.fromRGB(123,76,43); local trim=Color3.fromRGB(76,46,30)
+ local body=piece(&quot;Pouch&quot;,Vector3.new(.95,1.15,.72),Vector3.zero,leather,true)
+ piece(&quot;Flap&quot;,Vector3.new(.94,.35,.76),Vector3.new(0,.35,-.03),trim)
+ piece(&quot;Strap&quot;,Vector3.new(.18,1.1,.08),Vector3.new(0,.16,-.39),trim)
+ local buckle=piece(&quot;Brass buckle&quot;,Vector3.new(.28,.24,.1),Vector3.new(0,.17,-.45),Color3.fromRGB(205,168,84))
+ buckle.Material=Enum.Material.Metal
+ piece(&quot;Belt loop&quot;,Vector3.new(.22,.5,.13),Vector3.new(0,.65,.23),trim)
+ model.PrimaryPart=body
+ return model
+end
+function BagModel.Preview(parent,level,position)
+ local view=Instance.new(&quot;ViewportFrame&quot;); view.Name=&quot;BagPreview&quot;; view.Size=UDim2.fromOffset(74,86); view.Position=position or UDim2.new(); view.BackgroundTransparency=1
+ view.Ambient=Color3.fromRGB(210,200,180); view.LightColor=Color3.new(1,1,1); view.Parent=parent
+ local camera=Instance.new(&quot;Camera&quot;); camera.CFrame=CFrame.lookAt(Vector3.new(2,1.3,-3.7),Vector3.zero); camera.FieldOfView=38; camera.Parent=view; view.CurrentCamera=camera
+ BagModel.Create(level).Parent=view
+ return view
+end
+return BagModel
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
+ -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
+ SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  UpgradeOrder={&quot;ContinuousMining&quot;,&quot;MiningSpeed&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
  Upgrades={
@@ -63,7 +96,14 @@ function Progression.Level(player, id)
 	return player:GetAttribute(id) or 0
 end
 function Progression.Capacity(player)
-	return Config.Capacity + 15 * Progression.Level(player, &quot;BagCapacity&quot;)
+	return Progression.RightBagCapacity(player)+Progression.SecondBagCapacity(player)
+end
+function Progression.RightBagCapacity(player)
+ return Config.Capacity+15*Progression.Level(player,&quot;BagCapacity&quot;)
+end
+function Progression.SecondBagCapacity(player)
+ local level=player:GetAttribute(&quot;SecondBagLevel&quot;)
+ return typeof(level)==&quot;number&quot; and level&gt;=0 and Config.Capacity+15*math.clamp(math.floor(level),0,Config.Upgrades.BagCapacity.MaxLevel) or 0
 end
 function Progression.WarehouseCapacity(player)
 	return Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;)
@@ -289,6 +329,35 @@ function Economy.Spend(player,quote)
  return true
 end
 return Economy
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">HipBags</string><ProtectedString name="Source">local BagModel=require(game.ReplicatedStorage.Mining.BagModel)
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Bags={}
+function Bags.Update(player)
+ local character=player.Character; if not character then return end
+ local torso=character:FindFirstChild(&quot;LowerTorso&quot;) or character:FindFirstChild(&quot;Torso&quot;)
+ if not torso then return end
+ local old=character:FindFirstChild(&quot;HipBags&quot;); if old then old:Destroy() end
+ local folder=Instance.new(&quot;Folder&quot;); folder.Name=&quot;HipBags&quot;; folder.Parent=character
+ local function attach(name,side,level)
+  local bag=BagModel.Create(level); bag.Name=name; bag.Parent=folder
+  bag:SetAttribute(&quot;Capacity&quot;,Config.Capacity+15*level)
+  local offset=Vector3.new(side*(torso.Size.X/2+.36+level*.018),-torso.Size.Y*.38,0)
+  bag:PivotTo(torso.CFrame*CFrame.new(offset))
+  for _,p in ipairs(bag:GetDescendants()) do if p:IsA(&quot;BasePart&quot;) then
+   p.Anchored=false
+   local weld=Instance.new(&quot;WeldConstraint&quot;); weld.Part0=torso; weld.Part1=p; weld.Parent=p
+  end end
+ end
+ attach(&quot;RightBag&quot;,1,math.clamp(player:GetAttribute(&quot;BagCapacity&quot;) or 0,0,10))
+ local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
+ if level&gt;=0 then attach(&quot;LeftBag&quot;,-1,math.clamp(level,0,10)) end
+end
+function Bags.Bind(player)
+ player:GetAttributeChangedSignal(&quot;BagCapacity&quot;):Connect(function() Bags.Update(player) end)
+ player:GetAttributeChangedSignal(&quot;SecondBagLevel&quot;):Connect(function() Bags.Update(player) end)
+ player.CharacterAppearanceLoaded:Connect(function() Bags.Update(player) end)
+end
+return Bags
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MineLayout</string><ProtectedString name="Source">-- Descending exploration loop: quarry, mountain valley, then village foundations.
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Layout={}
@@ -515,6 +584,10 @@ function Layout.Build(map,helpers)
  local bedrock=part(&quot;Distant bedrock&quot;,Vector3.new(1200,20,1200),Vector3.new(20,-190,-200),dark,Enum.Material.Rock)
  bedrock.CanCollide=false; bedrock.CanQuery=false
  part(&quot;Village trail connection&quot;,Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
+ -- The meadow ends at z=20. Fill the exposed eastern shoulder beside the diagonal entrance.
+ part(&quot;Entrance ground apron&quot;,Vector3.new(80,6,50),Vector3.new(40,-3,10),stone,Enum.Material.Rock)
+ part(&quot;Entrance shoulder cliff&quot;,Vector3.new(70,44,8),Vector3.new(45,18,-18),stone,Enum.Material.Rock,boundaries)
+ part(&quot;Entrance shoulder cliff&quot;,Vector3.new(8,44,50),Vector3.new(84,18,10),stone,Enum.Material.Rock,boundaries)
  for _,x in ipairs({-145,145}) do part(&quot;Village mountains&quot;,Vector3.new(16,60,180),Vector3.new(x,28,110),stone,Enum.Material.Rock,boundaries) end
  part(&quot;Village southern mountains&quot;,Vector3.new(300,60,16),Vector3.new(0,28,198),stone,Enum.Material.Rock,boundaries)
  for _,x in ipairs({-90,90}) do part(&quot;Village northern mountains&quot;,Vector3.new(150,60,16),Vector3.new(x,28,20),stone,Enum.Material.Rock,boundaries) end
@@ -941,6 +1014,54 @@ function Profiles.Start()
  end)
 end
 return Profiles
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SecondBagService</string><ProtectedString name="Source">local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
+local RunService=game:GetService(&quot;RunService&quot;)
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Shop=require(script.Parent.ShopService)
+local Service={}
+local busy={}
+function Service.Sync(player)
+ local level=-1; local complete=true
+ for i,id in ipairs(Config.SecondBagPassIds) do if id&gt;0 then
+  local ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,id)
+  if not ok then complete=false elseif owned then level=math.max(level,i-1) end
+ end end
+ if not player.Parent then return false end
+ if complete then player:SetAttribute(&quot;SecondBagLevel&quot;,level) end
+ player:SetAttribute(&quot;SecondBagVerified&quot;,complete)
+ return complete
+end
+function Service.Request(player)
+ if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the Tinkerer&apos;s Workshop.&quot; end
+ if busy[player] then return end
+ local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
+ if level&gt;=Config.Upgrades.BagCapacity.MaxLevel then return &quot;Left hip bag is fully upgraded.&quot; end
+ local id=Config.SecondBagPassIds[level+2] or 0
+ if id==0 then
+  -- Preview only: no purchase prompt or currency deduction in Studio.
+  if RunService:IsStudio() then player:SetAttribute(&quot;SecondBagLevel&quot;,level+1); return &quot;Studio preview: left bag stage &quot;..(level+1)..&quot;. No Robux charged.&quot; end
+  return &quot;The Robux bag is not available yet.&quot;
+ end
+ if not player:GetAttribute(&quot;SecondBagVerified&quot;) then
+  busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
+  if not ok then return &quot;Unable to check bag ownership. Please try again.&quot; end
+  if (player:GetAttribute(&quot;SecondBagLevel&quot;) or -1)~=level then return &quot;Bag ownership updated. Check the next upgrade.&quot; end
+ end
+ busy[player]=true
+ local ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id)
+ busy[player]=nil
+ if not ok then return &quot;The Robux purchase could not be opened. Please try again.&quot; end
+end
+function Service.Start()
+ Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
+  if not purchased then return end
+  for _,passId in ipairs(Config.SecondBagPassIds) do if passId&gt;0 and passId==id then
+   task.spawn(Service.Sync,player); break
+  end end
+ end)
+ game.Players.PlayerRemoving:Connect(function(player) busy[player]=nil end)
+end
+return Service
 </ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">Server</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local ReplicatedStorage=game:GetService(&quot;ReplicatedStorage&quot;)
 local Config=require(ReplicatedStorage.Mining.Config)
@@ -953,6 +1074,8 @@ local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
 local Debug=require(script.Parent.DebugService)
+local HipBags=require(script.Parent.HipBags)
+local SecondBag=require(script.Parent.SecondBagService)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
@@ -960,6 +1083,7 @@ local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.N
 local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
+ player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
  for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new(&quot;IntValue&quot;); v.Name=id; v.Parent=container end
@@ -974,11 +1098,12 @@ local function setup(player)
  if not ok then player:Kick(&quot;Your saved progress could not be loaded safely. Please rejoin shortly.&quot;); return end
  if not player.Parent then Profiles.Save(player,true); return end
  player:SetAttribute(&quot;ProfileReady&quot;,true)
+ HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
  local function characterAdded(character)
   Controller.Stop(player)
   local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
   local root=character:WaitForChild(&quot;HumanoidRootPart&quot;,10)
-  if humanoid and root and character==player.Character then Sprint.Reset(player); task.defer(Shop.Give,player) end
+  if humanoid and root and character==player.Character then Sprint.Reset(player); task.defer(Shop.Give,player); HipBags.Update(player) end
  end
  player.CharacterAdded:Connect(characterAdded)
  if player.Character then task.spawn(characterAdded,player.Character) end
@@ -1000,6 +1125,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  local message
  if category==&quot;Pickaxes&quot; then message=Shop.BuyOrEquip(player,id)
  elseif category==&quot;Upgrades&quot; then message=Shop.BuyUpgrade(player,id)
+ elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player)
  elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id)
  elseif category==&quot;Miners&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.PurchaseMiner(player,id) else message=&quot;Visit the miners shop.&quot; end
@@ -1023,6 +1149,7 @@ Players.PlayerRemoving:Connect(function(player)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); cooldown[player]=nil
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
+SecondBag.Start()
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
@@ -1666,6 +1793,9 @@ local Config=require(remotes.Config)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
+local BagModel=require(remotes.BagModel)
+local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
+local passInfo={}
 local StarterGui=game:GetService(&quot;StarterGui&quot;)
 local hiddenCore={}
 local function menuCore(active)
@@ -1738,16 +1868,60 @@ end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
   local definition=Config.Upgrades[id]
-  local row=UI.Row(body,76)
-  local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0))
+  local isBag=id==&quot;BagCapacity&quot;
+  local row=UI.Row(body,isBag and 104 or 76)
+  local text=UI.Text(row,&quot;&quot;,UDim2.new(1,isBag and -244 or -160,1,0),UDim2.fromOffset(isBag and 88 or 6,0))
+  local preview,shownLevel
   local button=UI.Button(row,&quot;&quot;,UDim2.fromOffset(136,56),UDim2.new(1,-144,0,10),function() request(&quot;Upgrades&quot;,id) end)
   watch(function()
    local level=Progression.Level(player,id)
    text.Text=definition.Name..&quot;  &quot;..level..&quot;/&quot;..definition.MaxLevel..&quot;\n&quot;..definition.Description
+   if isBag then
+    text.Text=&quot;Right hip bag  &quot;..level..&quot;/&quot;..definition.MaxLevel..&quot;\n&quot;..Progression.RightBagCapacity(player)..&quot; spaces • next +15&quot;
+    local nextLevel=math.min(level+1,definition.MaxLevel)
+    if shownLevel~=nextLevel then
+     if preview then preview:Destroy() end
+     preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,8)); shownLevel=nextLevel
+    end
+   end
    button.Text=level&gt;=definition.MaxLevel and &quot;Max level&quot; or &quot;$&quot;..Progression.Price(player,id)
   end)
  end
- UI.Text(footer,&quot;Repeatable upgrades increase in price each level.&quot;,UDim2.fromScale(1,1))
+ local row=UI.Row(body,116)
+ local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-244,1,0),UDim2.fromOffset(88,0),14)
+ local button=UI.Button(row,&quot;&quot;,UDim2.fromOffset(136,64),UDim2.new(1,-144,0,24),function()
+  if RunService:IsStudio() or (Config.SecondBagPassIds[(player:GetAttribute(&quot;SecondBagLevel&quot;) or -1)+2] or 0)&gt;0 then request(&quot;SecondBag&quot;) end
+ end)
+ button.Name=&quot;SecondBagPurchase&quot;
+ local preview,shownLevel
+ watch(function()
+  local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
+  local nextLevel=math.min(level+1,Config.Upgrades.BagCapacity.MaxLevel)
+  local id=Config.SecondBagPassIds[nextLevel+1] or 0
+  text.Text=&quot;Left hip bag • ROBUX\n&quot;..(level&lt;0 and &quot;Buy a second bag: +30 spaces&quot; or &quot;Stage &quot;..level..&quot;/10 • &quot;..Progression.SecondBagCapacity(player)..&quot; spaces • next +15&quot;)
+  if shownLevel~=nextLevel then
+   if preview then preview:Destroy() end
+   preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,15)); shownLevel=nextLevel
+  end
+  if level&gt;=10 then button.Text=&quot;Max level&quot;; button.Active=false
+  elseif id==0 then
+   button.Text=RunService:IsStudio() and (level&lt;0 and &quot;Preview purchase&quot; or &quot;Preview upgrade&quot;) or &quot;Coming soon&quot;
+   button.Active=RunService:IsStudio()
+   text.Text..=RunService:IsStudio() and &quot;\nStudio preview • no Robux charged&quot; or &quot;\nNot available yet&quot;
+  else
+   button.Active=true
+   local info=passInfo[id]
+   button.Text=info and info.PriceInRobux and &quot;R$ &quot;..info.PriceInRobux or &quot;Buy with Robux&quot;
+   if info==nil then
+    passInfo[id]=false
+    task.spawn(function()
+     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,id,Enum.InfoType.GamePass)
+     passInfo[id]=ok and result or {}; refresh()
+    end)
+   end
+  end
+ end)
+ UI.Text(footer,&quot;Right bag: game cash. Left bag: Robux. Both use the same sizes and +15-space upgrades.&quot;,UDim2.fromScale(1,1))
 end
 local function drawSell()
  local details={}

@@ -32,3 +32,9 @@ $debugTarget=Join-Path $root '.tools/DebugLiveTests.lua'
 [IO.File]::WriteAllText($debugTarget,$debugBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $debugTarget
 if($LASTEXITCODE -ne 0){throw 'Live debug guard tests failed'}
+$bagSource=(Get-Content -Raw (Join-Path $root 'src/SecondBagService.lua')) -replace 'local (Marketplace|RunService)=game:GetService\([^\r\n]+\)','' -replace 'local (Config|Shop)=require\([^\r\n]+\)',''
+$bagBundle=(Get-Content -Raw (Join-Path $root 'tests/SecondBagHarness.lua'))+"`n"+$bagSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/SecondBagAssertions.lua'))
+$bagTarget=Join-Path $root '.tools/SecondBagTests.lua'
+[IO.File]::WriteAllText($bagTarget,$bagBundle)
+& (Join-Path $root '.tools/luau/luau.exe') $bagTarget
+if($LASTEXITCODE -ne 0){throw 'Paid bag tests failed'}

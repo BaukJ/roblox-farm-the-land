@@ -8,6 +8,9 @@ local Config=require(remotes.Config)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
+local BagModel=require(remotes.BagModel)
+local Marketplace=game:GetService("MarketplaceService")
+local passInfo={}
 local StarterGui=game:GetService("StarterGui")
 local hiddenCore={}
 local function menuCore(active)
@@ -80,16 +83,60 @@ end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
   local definition=Config.Upgrades[id]
-  local row=UI.Row(body,76)
-  local text=UI.Text(row,"",UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0))
+  local isBag=id=="BagCapacity"
+  local row=UI.Row(body,isBag and 104 or 76)
+  local text=UI.Text(row,"",UDim2.new(1,isBag and -244 or -160,1,0),UDim2.fromOffset(isBag and 88 or 6,0))
+  local preview,shownLevel
   local button=UI.Button(row,"",UDim2.fromOffset(136,56),UDim2.new(1,-144,0,10),function() request("Upgrades",id) end)
   watch(function()
    local level=Progression.Level(player,id)
    text.Text=definition.Name.."  "..level.."/"..definition.MaxLevel.."\n"..definition.Description
+   if isBag then
+    text.Text="Right hip bag  "..level.."/"..definition.MaxLevel.."\n"..Progression.RightBagCapacity(player).." spaces • next +15"
+    local nextLevel=math.min(level+1,definition.MaxLevel)
+    if shownLevel~=nextLevel then
+     if preview then preview:Destroy() end
+     preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,8)); shownLevel=nextLevel
+    end
+   end
    button.Text=level>=definition.MaxLevel and "Max level" or "$"..Progression.Price(player,id)
   end)
  end
- UI.Text(footer,"Repeatable upgrades increase in price each level.",UDim2.fromScale(1,1))
+ local row=UI.Row(body,116)
+ local text=UI.Text(row,"",UDim2.new(1,-244,1,0),UDim2.fromOffset(88,0),14)
+ local button=UI.Button(row,"",UDim2.fromOffset(136,64),UDim2.new(1,-144,0,24),function()
+  if RunService:IsStudio() or (Config.SecondBagPassIds[(player:GetAttribute("SecondBagLevel") or -1)+2] or 0)>0 then request("SecondBag") end
+ end)
+ button.Name="SecondBagPurchase"
+ local preview,shownLevel
+ watch(function()
+  local level=player:GetAttribute("SecondBagLevel") or -1
+  local nextLevel=math.min(level+1,Config.Upgrades.BagCapacity.MaxLevel)
+  local id=Config.SecondBagPassIds[nextLevel+1] or 0
+  text.Text="Left hip bag • ROBUX\n"..(level<0 and "Buy a second bag: +30 spaces" or "Stage "..level.."/10 • "..Progression.SecondBagCapacity(player).." spaces • next +15")
+  if shownLevel~=nextLevel then
+   if preview then preview:Destroy() end
+   preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,15)); shownLevel=nextLevel
+  end
+  if level>=10 then button.Text="Max level"; button.Active=false
+  elseif id==0 then
+   button.Text=RunService:IsStudio() and (level<0 and "Preview purchase" or "Preview upgrade") or "Coming soon"
+   button.Active=RunService:IsStudio()
+   text.Text..=RunService:IsStudio() and "\nStudio preview • no Robux charged" or "\nNot available yet"
+  else
+   button.Active=true
+   local info=passInfo[id]
+   button.Text=info and info.PriceInRobux and "R$ "..info.PriceInRobux or "Buy with Robux"
+   if info==nil then
+    passInfo[id]=false
+    task.spawn(function()
+     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,id,Enum.InfoType.GamePass)
+     passInfo[id]=ok and result or {}; refresh()
+    end)
+   end
+  end
+ end)
+ UI.Text(footer,"Right bag: game cash. Left bag: Robux. Both use the same sizes and +15-space upgrades.",UDim2.fromScale(1,1))
 end
 local function drawSell()
  local details={}

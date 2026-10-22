@@ -82,3 +82,11 @@ Pickaxes cost cash and ores, shown with combined bag/warehouse availability in t
 In Studio, L also shows three debug buttons: +10,000 energy, +1 million dollars, and Best pickaxe. Debug controls are hidden outside Studio and the server rejects debug reward requests in live games.
 
 Debug energy adds 10,000 to the current total and can exceed the usual 100 cap. Bonus energy is spent normally and does not get clamped by regeneration.
+
+## Visible hip bags and the Robux bag
+
+Every character wears a right-hip pouch. Its graphic grows through the same 11 stages as the existing Bag capacity upgrade (30 spaces at stage 0, then +15 per stage up to 180). The Workshop includes a matching left-hip pouch with the same graphic, sizes and capacity steps. The two capacities combine automatically; ore/miner inventory rules are unchanged. Bags are welded to the torso, massless, and do not collide.
+
+The paid bag uses one permanent Roblox game pass per stage: entry 1 of Config.SecondBagPassIds buys stage 0, entries 2–11 upgrade stages 1–10. Create and price those passes in the experience's Creator Hub, then enter their real IDs in Config.lua. The native Roblox purchase dialog supplies the final Robux price. Ownership is verified on the server and restored from Roblox on joining; opening or cancelling a prompt never grants capacity. The default IDs are zero: live purchases are unavailable, while Studio explicitly offers a no-charge preview purchase/upgrade. See Roblox's pass setup documentation: https://create.roblox.com/docs/production/monetization/passes .
+
+Tests: StudioEntrance.lua checks the formerly uncovered ground beside the diagonal valley entrance. StudioHipBags.lua checks all eleven matching left/right bag stages, placement and attachment safety. RunCore also tests server purchase guards, ownership restoration, unavailable verification and granting only after verified ownership. Live Robux purchases cannot be tested until the experience passes are configured.

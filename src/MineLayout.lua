@@ -224,6 +224,10 @@ function Layout.Build(map,helpers)
  local bedrock=part("Distant bedrock",Vector3.new(1200,20,1200),Vector3.new(20,-190,-200),dark,Enum.Material.Rock)
  bedrock.CanCollide=false; bedrock.CanQuery=false
  part("Village trail connection",Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
+ -- The meadow ends at z=20. Fill the exposed eastern shoulder beside the diagonal entrance.
+ part("Entrance ground apron",Vector3.new(80,6,50),Vector3.new(40,-3,10),stone,Enum.Material.Rock)
+ part("Entrance shoulder cliff",Vector3.new(70,44,8),Vector3.new(45,18,-18),stone,Enum.Material.Rock,boundaries)
+ part("Entrance shoulder cliff",Vector3.new(8,44,50),Vector3.new(84,18,10),stone,Enum.Material.Rock,boundaries)
  for _,x in ipairs({-145,145}) do part("Village mountains",Vector3.new(16,60,180),Vector3.new(x,28,110),stone,Enum.Material.Rock,boundaries) end
  part("Village southern mountains",Vector3.new(300,60,16),Vector3.new(0,28,198),stone,Enum.Material.Rock,boundaries)
  for _,x in ipairs({-90,90}) do part("Village northern mountains",Vector3.new(150,60,16),Vector3.new(x,28,20),stone,Enum.Material.Rock,boundaries) end
