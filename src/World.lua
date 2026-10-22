@@ -98,26 +98,27 @@ function World.Build()
  local function shop(name,position,title,roofColor)
   local facing=Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
+  local extra=name=="MinersShop" and 18 or 0
   local function piece(label,size,offset,color,material)
    local p=part(label,size,frame:PointToWorldSpace(offset),color,material); p.CFrame=frame*CFrame.new(offset); return p
   end
-  piece("Stone shop foundation",Vector3.new(27,1,21),Vector3.new(0,.5,0),colors.Stone,Enum.Material.Cobblestone)
-  piece("Warm plaster back wall",Vector3.new(25,12,1),Vector3.new(0,7,9),colors.Plaster,Enum.Material.Plaster)
-  for _,x in ipairs({-12,12}) do piece("Timber side wall",Vector3.new(1,12,19),Vector3.new(x,7,0),colors.Plaster,Enum.Material.Plaster) end
+  piece("Stone shop foundation",Vector3.new(27,1,21+extra),Vector3.new(0,.5,extra/2),colors.Stone,Enum.Material.Cobblestone)
+  piece("Warm plaster back wall",Vector3.new(25,12,1),Vector3.new(0,7,9+extra),colors.Plaster,Enum.Material.Plaster)
+  for _,x in ipairs({-12,12}) do piece("Timber side wall",Vector3.new(1,12,19+extra),Vector3.new(x,7,extra/2),colors.Plaster,Enum.Material.Plaster) end
   for _,x in ipairs({-12,0,12}) do piece("Exposed timber frame",Vector3.new(.7,12,.8),Vector3.new(x,7,-9),colors.Wood,Enum.Material.Wood) end
   piece("Lintel",Vector3.new(25,.7,1),Vector3.new(0,12,-9),colors.Wood,Enum.Material.Wood)
   local counter=piece(name,Vector3.new(18,3,3),Vector3.new(0,2,-8),colors.Wood,Enum.Material.WoodPlanks); counter.Parent=map
   piece("Counter worktop",Vector3.new(19,.3,4),Vector3.new(0,3.6,-8),Color3.fromRGB(165,124,78),Enum.Material.Wood)
   for _,side in ipairs({-1,1}) do
-   local roof=piece("Sloping slate roof",Vector3.new(15,1,24),Vector3.new(side*6.5,15.3,0),roofColor,Enum.Material.Slate)
+   local roof=piece("Sloping slate roof",Vector3.new(15,1,24+extra),Vector3.new(side*6.5,15.3,extra/2),roofColor,Enum.Material.Slate)
    roof.CFrame*=CFrame.Angles(0,0,side*-.36)
-   for line=1,4 do local trim=piece("Shingle seam",Vector3.new(.18,.15,24),Vector3.new(side*line*2.8,17-line*.95,0),roofColor:Lerp(colors.Dark,.22),Enum.Material.Slate); trim.CanCollide=false end
+   for line=1,4 do local trim=piece("Shingle seam",Vector3.new(.18,.15,24+extra),Vector3.new(side*line*2.8,17-line*.95,extra/2),roofColor:Lerp(colors.Dark,.22),Enum.Material.Slate); trim.CanCollide=false end
   end
-  piece("Roof ridge",Vector3.new(.9,.7,24),Vector3.new(0,18,0),roofColor,Enum.Material.Slate)
+  piece("Roof ridge",Vector3.new(.9,.7,24+extra),Vector3.new(0,18,extra/2),roofColor,Enum.Material.Slate)
   sign(name.."Sign",frame:PointToWorldSpace(Vector3.new(0,9.7,-10)),facing,title,20,3)
   path(Vector3.new(position.X,0,position.Z)+facing*12,Vector3.new(position.X,0,position.Z)+facing*27,10)
   for _,x in ipairs({-8,8}) do
-   local pane=piece("Shop window",Vector3.new(3.4,3,.2),Vector3.new(x,7.4,8.4),Color3.fromRGB(247,199,111),Enum.Material.Neon); pane.CanCollide=false
+   local pane=piece("Shop window",Vector3.new(3.4,3,.2),Vector3.new(x,7.4,8.4+extra),Color3.fromRGB(247,199,111),Enum.Material.Neon); pane.CanCollide=false
   end
   if name=="PickaxeShop" then
    for _,x in ipairs({-5,0,5}) do piece("Display pickaxe handle",Vector3.new(.2,2.7,.2),Vector3.new(x,5,-7.8),colors.Wood,Enum.Material.Wood); piece("Display pickaxe head",Vector3.new(2.2,.4,.5),Vector3.new(x,6.2,-7.8),Color3.fromRGB(166,177,177),Enum.Material.Metal) end
@@ -206,15 +207,22 @@ function World.Build()
  rock(Vector3.new(-35,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(-35,19,1)
  path(Vector3.new(0,0,43),Vector3.new(20,0,43),12)
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
+ -- A paved service apron along the deep workshop's east wall.
+ local apron=part("Workshop service apron",Vector3.new(13,.3,38),minerFrame:PointToWorldSpace(Vector3.new(19,.15,9)),colors.Stone,Enum.Material.Cobblestone)
+ apron.CFrame=minerFrame*CFrame.new(19,.15,9)
+ for _,z in ipairs({-9,3,15,27}) do
+  local post=part("Workshop side timber",Vector3.new(.7,12,.8),minerFrame:PointToWorldSpace(Vector3.new(12.6,7,z)),colors.Wood,Enum.Material.Wood)
+  post.CFrame=minerFrame*CFrame.new(12.6,7,z)
+ end
+ sign("WorkshopStationsSign",minerFrame:PointToWorldSpace(Vector3.new(12.85,10.5,9)),minerFrame.RightVector,"Miner repair and testing stations",34,3.5)
  -- Two quiet service bays and one deliberately worthless live drilling test.
  for i,id in ipairs({"WorkshopRepair_1","WorkshopRepair_2","MudTest_1"}) do
-  local frame=minerFrame*CFrame.new(20+i*14,.18,0)
+  local frame=minerFrame*CFrame.new(17.25,.48,-15+i*12)*CFrame.Angles(0,math.pi/2,0)
   local pad=part(id,Vector3.new(10,.35,10),frame.Position,Color3.fromRGB(120,133,137),Enum.Material.DiamondPlate,map.MinerSpots)
   pad.CFrame=frame;pad:SetAttribute("OreType","Mud");pad:SetAttribute("RepairOnly",i<3)
-  sign(id.."Sign",frame:PointToWorldSpace(Vector3.new(0,5,6)),minerFrame.LookVector,i<3 and "REPAIR BAY "..i or "MUD TEST\nStrength 2 • $0",11,3)
   if i==3 then
-   local wall=part("WorkshopMudWall",Vector3.new(12,7,3),frame:PointToWorldSpace(Vector3.new(0,3.3,-5.55)),Config.Ores.Mud.Color,Enum.Material.Ground)
-   wall.CFrame=frame*CFrame.new(0,3.3,-5.55)
+   local wall=part("WorkshopMudWall",Vector3.new(10,7,1),frame:PointToWorldSpace(Vector3.new(0,3.3,-4.55)),Config.Ores.Mud.Color,Enum.Material.Ground)
+   wall.CFrame=frame*CFrame.new(0,3.3,-4.55)
   end
  end
  for _,site in ipairs({{-89,65},{89,65},{-88,145},{88,145},{-96,105},{96,105}}) do tree(site[1],site[2],1) end

@@ -73,7 +73,7 @@ function Details.Build(map,api)
  end
  for x=-125,125,25 do
   rock(Vector3.new(x,-1,211),Vector3.new(38,25,35),Color3.fromRGB(108,141,90),folder)
-  tree(x,186,1.1+rng:NextNumber(0,.4))
+  if x~=0 then tree(x==25 and 39 or x,186,1.1+rng:NextNumber(0,.4)) end
  end
  for _,side in ipairs({-1,1}) do for i=1,4 do
   -- Peaks are scenic silhouettes rather than four vertical enclosing faces.
