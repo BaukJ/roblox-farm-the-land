@@ -1,6 +1,21 @@
 local Input=game:GetService("UserInputService")
 local UI={}
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Accent=Color3.fromRGB(63,142,112)}
+function UI.Compact(gui) return Input.TouchEnabled or gui.AbsoluteSize.X<700 or gui.AbsoluteSize.Y<450 end
+function UI.Responsive(gui,callback)
+ local function update() callback(UI.Compact(gui),gui.AbsoluteSize) end
+ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+ Input:GetPropertyChangedSignal("TouchEnabled"):Connect(update)
+ update()
+end
+-- ContextActionService's button frame is anchored at the bottom-right safe area.
+function UI.TouchAction(actions,name,x,y,visible)
+ local button=actions:GetButton(name)
+ if button then
+  button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5)
+  button.Position=UDim2.new(1,-x,1,-y);button.Visible=visible
+ end
+end
 function UI.Text(parent,text,size,position,fontSize)
  local v=Instance.new("TextLabel"); v.Size=size; v.Position=position or UDim2.new(); v.Text=text; v.Font=Enum.Font.Gotham
  v.TextSize=fontSize or 15; v.TextColor3=UI.Colors.Text; v.TextWrapped=true; v.BackgroundTransparency=1; v.Parent=parent

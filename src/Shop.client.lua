@@ -42,6 +42,7 @@ local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
 toast.Name="Toast"
 local inventoryButton=UI.Button(gui,"Bag [B]",UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
+inventoryButton.Name="BagButton"
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
@@ -52,6 +53,18 @@ local minerPage,editingMiner,construction
 local showToast
 local refreshers={}
 local render,open
+UI.Responsive(gui,function(small)
+ panel.Position=small and UDim2.new(.5,0,.5,14) or UDim2.fromScale(.5,.43)
+ panel.Size=small and UDim2.new(.96,0,1,-40) or UDim2.fromScale(.92,.72)
+ title.TextSize=small and 16 or 20
+ inventoryButton.AnchorPoint=small and Vector2.new(.5,.5) or Vector2.new()
+ inventoryButton.Size=small and UDim2.fromOffset(64,36) or UDim2.fromOffset(145,42)
+ inventoryButton.Position=small and UDim2.new(1,-78,1,-202) or UDim2.new(1,-160,1,-65)
+ inventoryButton.Text=small and "Bag" or "Bag [B]";inventoryButton.TextSize=small and 12 or 15
+ toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
+ toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute("LocalShopActive") and 0 or 104) or 5);toast.TextSize=small and 12 or 16
+ if render then render() end
+end)
 local sellHeld=false
 local sellStarted=0
 local sellTotal=0
@@ -135,8 +148,9 @@ end
 local function drawSell()
  local details={}
  for _,id in ipairs(Config.InventoryOreOrder) do
-  local row=UI.Row(body,67)
-  local text=UI.Text(row,"",UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
+  local narrow=panel.AbsoluteSize.X<500
+  local row=UI.Row(body,narrow and 104 or 67)
+  local text=UI.Text(row,"",narrow and UDim2.new(1,-10,0,48) or UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
   details[id]=text
   for i,caption in ipairs({"None","−","+","All"}) do
    local function adjust()
@@ -147,6 +161,7 @@ local function drawSell()
     refresh()
    end
    local b=UI.Button(row,caption,UDim2.fromOffset(45,44),UDim2.new(1,-204+(i-1)*50,.5,-22))
+   if narrow then b.Size=UDim2.new(.25,-8,0,44);b.Position=UDim2.new((i-1)*.25,4,0,54) end
    if i==1 or i==4 then b.Activated:Connect(adjust) else UI.Repeat(b,adjust) end
   end
  end
@@ -164,7 +179,7 @@ local function drawSell()
  end
  local sellButton=UI.Button(footer,"",UDim2.new(.5,-6,0,44),UDim2.new(.5,6,0,26),sell)
  sellButton.Name="SellButton"
- local hint=UI.Text(footer,"Hold E to sell this selection",UDim2.new(1,0,0,22),UDim2.new(),14)
+ local hint=UI.Text(footer,Input.TouchEnabled and "Choose quantities, then tap Sell" or "Hold E to sell this selection",UDim2.new(1,0,0,22),UDim2.new(),14)
  watch(function()
   sellTotal=0;sellUnits=0
   for _,id in ipairs(Config.InventoryOreOrder) do
@@ -211,7 +226,7 @@ local function drawWarehouse()
 end
 local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
- local layout=Instance.new("UIGridLayout"); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
+ local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
  for _,id in ipairs(Config.InventoryOreOrder) do
   local n=bag[id].Value
@@ -373,6 +388,7 @@ end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  inventoryButton.Visible=mode==nil
+ if UI.Compact(gui) then toast.Position=UDim2.new(.14,0,0,mode and 0 or 104) end
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
@@ -433,8 +449,8 @@ RunService.Heartbeat:Connect(function(dt)
  end
  nearSpot=nextSpot
  if mode=="Spot" and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
- local touch=Actions:GetButton("ManageMiner"); if touch then touch.Visible=nearSpot~=nil and nearShop==nil end
- spotHint.Text=nearSpot and nearShop==nil and mode==nil and ("[F] Manage "..(nearSpot:GetAttribute("RepairOnly") and "repair bay" or nearSpot:GetAttribute("OreType").." miner")) or ""
+ UI.TouchAction(Actions,"ManageMiner",144,134,nearSpot~=nil and nearShop==nil and mode==nil)
+ spotHint.Text=not Input.TouchEnabled and nearSpot and nearShop==nil and mode==nil and ("[F] Manage "..(nearSpot:GetAttribute("RepairOnly") and "repair bay" or nearSpot:GetAttribute("OreType").." miner")) or ""
  if not root or not humanoid or humanoid.Health<=0 then open(nil) end
  refresh()
 end)

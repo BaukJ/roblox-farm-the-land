@@ -3,6 +3,7 @@ local Input=game:GetService("UserInputService")
 local Actions=game:GetService("ContextActionService")
 local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local UI=require(game.ReplicatedStorage.Mining.UI)
 local remote=game.ReplicatedStorage.Mining:WaitForChild("SprintRequest")
 local wanted=false
 local function set(value)
@@ -27,12 +28,18 @@ local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(0,6); corner
 local fill=Instance.new("Frame"); fill.Name="Fill"; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new("TextLabel"); text.Name="EnergyText"; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
 local shown=Config.Energy.Max
+UI.Responsive(gui,function(small)
+ bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.5,0,0,6)
+ bar.Size=small and UDim2.new(.4,0,0,20) or UDim2.fromOffset(260,25)
+ text.TextSize=small and 11 or 12
+end)
 RunService.RenderStepped:Connect(function(dt)
  local energy=player:GetAttribute("Energy") or Config.Energy.Max
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/Config.Energy.Max,0,1),1)
  fill.BackgroundColor3=energy<20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text="ENERGY "..math.ceil(energy).." / "..Config.Energy.Max..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or Input.TouchEnabled and "  •  Run button" or "  •  Shift: toggle run")
+ text.Text="ENERGY "..math.ceil(energy).." / "..Config.Energy.Max..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or "  •  Shift: toggle run")
  if energy<=0 and wanted then set(false) end
- local button=Actions:GetButton("Sprint"); if button then button.Visible=not player:GetAttribute("LocalShopActive") end
+ UI.TouchAction(Actions,"Sprint",144,66,not player:GetAttribute("LocalShopActive"))
+ bar.Visible=not player:GetAttribute("LocalShopActive")
 end)

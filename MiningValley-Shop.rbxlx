@@ -267,6 +267,21 @@ return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">UI</string><ProtectedString name="Source">local Input=game:GetService(&quot;UserInputService&quot;)
 local UI={}
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Accent=Color3.fromRGB(63,142,112)}
+function UI.Compact(gui) return Input.TouchEnabled or gui.AbsoluteSize.X&lt;700 or gui.AbsoluteSize.Y&lt;450 end
+function UI.Responsive(gui,callback)
+ local function update() callback(UI.Compact(gui),gui.AbsoluteSize) end
+ gui:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(update)
+ Input:GetPropertyChangedSignal(&quot;TouchEnabled&quot;):Connect(update)
+ update()
+end
+-- ContextActionService&apos;s button frame is anchored at the bottom-right safe area.
+function UI.TouchAction(actions,name,x,y,visible)
+ local button=actions:GetButton(name)
+ if button then
+  button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5)
+  button.Position=UDim2.new(1,-x,1,-y);button.Visible=visible
+ end
+end
 function UI.Text(parent,text,size,position,fontSize)
  local v=Instance.new(&quot;TextLabel&quot;); v.Size=size; v.Position=position or UDim2.new(); v.Text=text; v.Font=Enum.Font.Gotham
  v.TextSize=fontSize or 15; v.TextColor3=UI.Colors.Text; v.TextWrapped=true; v.BackgroundTransparency=1; v.Parent=parent
@@ -2008,6 +2023,7 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
+local UI=require(game.ReplicatedStorage.Mining.UI)
 local bag=player:WaitForChild(&quot;Inventory&quot;)
 local miners=player:WaitForChild(&quot;Miners&quot;)
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
@@ -2018,8 +2034,19 @@ label.Font=Enum.Font.Gotham; label.TextSize=14; label.TextWrapped=true; label.Pa
 local message=&quot;E: mine • F: manage miners • B: bag&quot;
 local revision=0
 local function refresh()
+ label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
+ if UI.Compact(gui) then
+  label.Text=&quot;$&quot;..compact(cash.Value)..&quot;   •   Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
+  return
+ end
  label.Text=&quot;MINING VALLEY   $&quot;..compact(cash.Value)..&quot;   Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)..&quot;\n&quot;..message..&quot;\n&quot;..(player:GetAttribute(&quot;SaveStatus&quot;) or &quot;Loading progress…&quot;)
 end
+UI.Responsive(gui,function(small)
+ label.AnchorPoint=small and Vector2.new(.5,0) or Vector2.new()
+ label.Size=small and UDim2.fromOffset(210,24) or UDim2.new(.58,0,0,88)
+ label.Position=small and UDim2.new(.5,0,0,30) or UDim2.new(0,12,1,-180)
+ label.TextSize=small and 12 or 14;refresh()
+end)
 local function watch(folder)
  for _,v in ipairs(folder:GetChildren()) do if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(refresh) end end
  folder.ChildAdded:Connect(function(v) if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(refresh) end; refresh() end)
@@ -2185,6 +2212,7 @@ local player = Players.LocalPlayer
 local remotes = game.ReplicatedStorage.Mining
 local Config = require(remotes.Config)
 local Progression = require(remotes.Progression)
+local UI=require(remotes.UI)
 local gui = Instance.new(&quot;ScreenGui&quot;)
 gui.Name, gui.ResetOnSpawn = &quot;MiningControls&quot;, false
 gui.Parent = player:WaitForChild(&quot;PlayerGui&quot;)
@@ -2194,6 +2222,12 @@ hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(25,30,38), 0
 hint.Font, hint.TextSize = Enum.Font.GothamBold, 17
 hint.TextColor3, hint.TextWrapped = Color3.new(1,1,1), true
 hint.Visible, hint.Parent = false, gui
+UI.Responsive(gui,function(small)
+ hint.AnchorPoint=small and Vector2.new(.5,0) or Vector2.new()
+ hint.Size=small and UDim2.fromOffset(230,42) or UDim2.fromOffset(285,70)
+ hint.Position=small and UDim2.new(.5,0,0,58) or UDim2.new(1,-300,.55,0)
+ hint.TextSize=small and 12 or 17
+end)
 local debugEnabled=false
 if RunService:IsStudio() then
  Input.InputBegan:Connect(function(input,processed)
@@ -2253,9 +2287,10 @@ RunService.RenderStepped:Connect(function()
 	end
 	if held and target ~= closest then stop() end
 	target = closest
+ UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,target~=nil)
 	hint.Visible = target ~= nil
 	if target then
-		local mode = Progression.Level(player,&quot;ContinuousMining&quot;) &gt; 0 and &quot;Keep holding E to mine&quot; or &quot;Hold E for one hit • Release, then repeat&quot;
+		local mode = Progression.Level(player,&quot;ContinuousMining&quot;) &gt; 0 and (Input.TouchEnabled and &quot;Hold Mine to continue&quot; or &quot;Keep holding E to mine&quot;) or (Input.TouchEnabled and &quot;Hold Mine for one hit&quot; or &quot;Hold E for one hit • Release, then repeat&quot;)
   local detail=debugEnabled and (target:GetAttribute(&quot;RequiredStrength&quot;) and ((passages:GetAttribute(target.Name..&quot;Hits&quot;) or 0)..&quot; / 10 hits&quot;) or string.format(&quot;%.2fs per hit&quot;,Progression.Duration(player))) or &quot;&quot;
 		hint.Text = targetName(target) .. (detail~=&quot;&quot; and &quot; • &quot;..detail or &quot;&quot;) .. &quot;\n&quot; .. mode
 	end
@@ -2279,7 +2314,7 @@ RunService.RenderStepped:Connect(function()
 		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
 		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
-		if target then hint.Text = targetName(target) .. &quot; • Mining &quot; .. math.floor(progress*100) .. &quot;%\nRelease E to stop&quot; end
+		if target then hint.Text = targetName(target) .. &quot; • Mining &quot; .. math.floor(progress*100) .. &quot;%\n&quot;..(Input.TouchEnabled and &quot;Release Mine to stop&quot; or &quot;Release E to stop&quot;) end
 	end
 end)
 local function action(_, state)
@@ -2341,6 +2376,7 @@ local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; fo
 local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
 toast.Name=&quot;Toast&quot;
 local inventoryButton=UI.Button(gui,&quot;Bag [B]&quot;,UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
+inventoryButton.Name=&quot;BagButton&quot;
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
@@ -2351,6 +2387,18 @@ local minerPage,editingMiner,construction
 local showToast
 local refreshers={}
 local render,open
+UI.Responsive(gui,function(small)
+ panel.Position=small and UDim2.new(.5,0,.5,14) or UDim2.fromScale(.5,.43)
+ panel.Size=small and UDim2.new(.96,0,1,-40) or UDim2.fromScale(.92,.72)
+ title.TextSize=small and 16 or 20
+ inventoryButton.AnchorPoint=small and Vector2.new(.5,.5) or Vector2.new()
+ inventoryButton.Size=small and UDim2.fromOffset(64,36) or UDim2.fromOffset(145,42)
+ inventoryButton.Position=small and UDim2.new(1,-78,1,-202) or UDim2.new(1,-160,1,-65)
+ inventoryButton.Text=small and &quot;Bag&quot; or &quot;Bag [B]&quot;;inventoryButton.TextSize=small and 12 or 15
+ toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
+ toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 104) or 5);toast.TextSize=small and 12 or 16
+ if render then render() end
+end)
 local sellHeld=false
 local sellStarted=0
 local sellTotal=0
@@ -2434,8 +2482,9 @@ end
 local function drawSell()
  local details={}
  for _,id in ipairs(Config.InventoryOreOrder) do
-  local row=UI.Row(body,67)
-  local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
+  local narrow=panel.AbsoluteSize.X&lt;500
+  local row=UI.Row(body,narrow and 104 or 67)
+  local text=UI.Text(row,&quot;&quot;,narrow and UDim2.new(1,-10,0,48) or UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
   details[id]=text
   for i,caption in ipairs({&quot;None&quot;,&quot;−&quot;,&quot;+&quot;,&quot;All&quot;}) do
    local function adjust()
@@ -2446,6 +2495,7 @@ local function drawSell()
     refresh()
    end
    local b=UI.Button(row,caption,UDim2.fromOffset(45,44),UDim2.new(1,-204+(i-1)*50,.5,-22))
+   if narrow then b.Size=UDim2.new(.25,-8,0,44);b.Position=UDim2.new((i-1)*.25,4,0,54) end
    if i==1 or i==4 then b.Activated:Connect(adjust) else UI.Repeat(b,adjust) end
   end
  end
@@ -2463,7 +2513,7 @@ local function drawSell()
  end
  local sellButton=UI.Button(footer,&quot;&quot;,UDim2.new(.5,-6,0,44),UDim2.new(.5,6,0,26),sell)
  sellButton.Name=&quot;SellButton&quot;
- local hint=UI.Text(footer,&quot;Hold E to sell this selection&quot;,UDim2.new(1,0,0,22),UDim2.new(),14)
+ local hint=UI.Text(footer,Input.TouchEnabled and &quot;Choose quantities, then tap Sell&quot; or &quot;Hold E to sell this selection&quot;,UDim2.new(1,0,0,22),UDim2.new(),14)
  watch(function()
   sellTotal=0;sellUnits=0
   for _,id in ipairs(Config.InventoryOreOrder) do
@@ -2510,7 +2560,7 @@ local function drawWarehouse()
 end
 local function drawInventory()
  local grid=Instance.new(&quot;Frame&quot;); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
- local layout=Instance.new(&quot;UIGridLayout&quot;); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
+ local layout=Instance.new(&quot;UIGridLayout&quot;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
  for _,id in ipairs(Config.InventoryOreOrder) do
   local n=bag[id].Value
@@ -2672,6 +2722,7 @@ end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  inventoryButton.Visible=mode==nil
+ if UI.Compact(gui) then toast.Position=UDim2.new(.14,0,0,mode and 0 or 104) end
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
@@ -2732,8 +2783,8 @@ RunService.Heartbeat:Connect(function(dt)
  end
  nearSpot=nextSpot
  if mode==&quot;Spot&quot; and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
- local touch=Actions:GetButton(&quot;ManageMiner&quot;); if touch then touch.Visible=nearSpot~=nil and nearShop==nil end
- spotHint.Text=nearSpot and nearShop==nil and mode==nil and (&quot;[F] Manage &quot;..(nearSpot:GetAttribute(&quot;RepairOnly&quot;) and &quot;repair bay&quot; or nearSpot:GetAttribute(&quot;OreType&quot;)..&quot; miner&quot;)) or &quot;&quot;
+ UI.TouchAction(Actions,&quot;ManageMiner&quot;,144,134,nearSpot~=nil and nearShop==nil and mode==nil)
+ spotHint.Text=not Input.TouchEnabled and nearSpot and nearShop==nil and mode==nil and (&quot;[F] Manage &quot;..(nearSpot:GetAttribute(&quot;RepairOnly&quot;) and &quot;repair bay&quot; or nearSpot:GetAttribute(&quot;OreType&quot;)..&quot; miner&quot;)) or &quot;&quot;
  if not root or not humanoid or humanoid.Health&lt;=0 then open(nil) end
  refresh()
 end)
@@ -2817,6 +2868,7 @@ local Input=game:GetService(&quot;UserInputService&quot;)
 local Actions=game:GetService(&quot;ContextActionService&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local UI=require(game.ReplicatedStorage.Mining.UI)
 local remote=game.ReplicatedStorage.Mining:WaitForChild(&quot;SprintRequest&quot;)
 local wanted=false
 local function set(value)
@@ -2841,14 +2893,20 @@ local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,
 local fill=Instance.new(&quot;Frame&quot;); fill.Name=&quot;Fill&quot;; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new(&quot;TextLabel&quot;); text.Name=&quot;EnergyText&quot;; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
 local shown=Config.Energy.Max
+UI.Responsive(gui,function(small)
+ bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.5,0,0,6)
+ bar.Size=small and UDim2.new(.4,0,0,20) or UDim2.fromOffset(260,25)
+ text.TextSize=small and 11 or 12
+end)
 RunService.RenderStepped:Connect(function(dt)
  local energy=player:GetAttribute(&quot;Energy&quot;) or Config.Energy.Max
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/Config.Energy.Max,0,1),1)
  fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..Config.Energy.Max..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or Input.TouchEnabled and &quot;  •  Run button&quot; or &quot;  •  Shift: toggle run&quot;)
+ text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..Config.Energy.Max..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or &quot;  •  Shift: toggle run&quot;)
  if energy&lt;=0 and wanted then set(false) end
- local button=Actions:GetButton(&quot;Sprint&quot;); if button then button.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
+ UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,not player:GetAttribute(&quot;LocalShopActive&quot;))
+ bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">ToolBar</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local picks=player:WaitForChild(&quot;Pickaxes&quot;)
@@ -2856,6 +2914,7 @@ local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
 local StarterGui=game:GetService(&quot;StarterGui&quot;)
 local Input=game:GetService(&quot;UserInputService&quot;)
+local UI=require(remotes.UI)
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;ToolBar&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=21; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local bar=Instance.new(&quot;ScrollingFrame&quot;); bar.Name=&quot;Tools&quot;; bar.Size=UDim2.new(.72,0,0,73); bar.Position=UDim2.new(.11,0,1,-79); bar.BackgroundTransparency=1
 bar.ScrollBarThickness=4; bar.ScrollingDirection=Enum.ScrollingDirection.X; bar.AutomaticCanvasSize=Enum.AutomaticSize.X; bar.CanvasSize=UDim2.new(); bar.Parent=gui
@@ -2878,14 +2937,23 @@ local function update()
   if group then
    table.insert(order,group.Equipped or group.Item)
    local item=group.Equipped or group.Item; local definition=Config.Pickaxes[kind]
-   local b=Instance.new(&quot;TextButton&quot;); b.Name=kind; b.LayoutOrder=index; b.Size=UDim2.fromOffset(112,65)
+   local small=UI.Compact(gui)
+   local b=Instance.new(&quot;TextButton&quot;); b.Name=kind; b.LayoutOrder=index; b.Size=small and UDim2.fromOffset(76,44) or UDim2.fromOffset(112,65)
    b.BackgroundColor3=group.Equipped and Color3.fromRGB(48,115,109) or Color3.fromRGB(35,46,57)
-   b.TextColor3=Color3.fromRGB(245,235,207); b.Font=Enum.Font.GothamBold; b.TextSize=12; b.TextWrapped=true
+   b.TextColor3=Color3.fromRGB(245,235,207); b.Font=Enum.Font.GothamBold; b.TextSize=small and 10 or 12; b.TextWrapped=true
    b.Text=(#order&lt;=9 and #order..&quot; • &quot; or &quot;&quot;)..definition.Name..&quot;\n&quot;..item:GetAttribute(&quot;Durability&quot;)..&quot;/&quot;..definition.Durability..(group.Count&gt;1 and &quot; • &quot;..group.Count..&quot; tools&quot; or &quot;&quot;)
    b.Parent=bar; b.Activated:Connect(function() remotes.ShopRequest:FireServer(&quot;EquipPickaxe&quot;,item.Name) end)
   end
  end
 end
+UI.Responsive(gui,function(small)
+ bar.AnchorPoint=small and Vector2.new(.5,1) or Vector2.new()
+ bar.Size=small and UDim2.new(.4,0,0,50) or UDim2.new(.72,0,0,73)
+ bar.Position=small and UDim2.new(.48,0,1,-6) or UDim2.new(.11,0,1,-79)
+ update()
+end)
+local function visibility() gui.Enabled=not player:GetAttribute(&quot;LocalShopActive&quot;) end
+player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(visibility);visibility()
 local function watch(item) item.AttributeChanged:Connect(update); update() end
 for _,item in ipairs(picks:GetChildren()) do watch(item) end
 picks.ChildAdded:Connect(watch); picks.ChildRemoved:Connect(update); player:GetAttributeChangedSignal(&quot;EquippedPickaxeItem&quot;):Connect(update)

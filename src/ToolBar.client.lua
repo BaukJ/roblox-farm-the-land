@@ -4,6 +4,7 @@ local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
 local StarterGui=game:GetService("StarterGui")
 local Input=game:GetService("UserInputService")
+local UI=require(remotes.UI)
 local gui=Instance.new("ScreenGui"); gui.Name="ToolBar"; gui.ResetOnSpawn=false; gui.DisplayOrder=21; gui.Parent=player:WaitForChild("PlayerGui")
 local bar=Instance.new("ScrollingFrame"); bar.Name="Tools"; bar.Size=UDim2.new(.72,0,0,73); bar.Position=UDim2.new(.11,0,1,-79); bar.BackgroundTransparency=1
 bar.ScrollBarThickness=4; bar.ScrollingDirection=Enum.ScrollingDirection.X; bar.AutomaticCanvasSize=Enum.AutomaticSize.X; bar.CanvasSize=UDim2.new(); bar.Parent=gui
@@ -26,14 +27,23 @@ local function update()
   if group then
    table.insert(order,group.Equipped or group.Item)
    local item=group.Equipped or group.Item; local definition=Config.Pickaxes[kind]
-   local b=Instance.new("TextButton"); b.Name=kind; b.LayoutOrder=index; b.Size=UDim2.fromOffset(112,65)
+   local small=UI.Compact(gui)
+   local b=Instance.new("TextButton"); b.Name=kind; b.LayoutOrder=index; b.Size=small and UDim2.fromOffset(76,44) or UDim2.fromOffset(112,65)
    b.BackgroundColor3=group.Equipped and Color3.fromRGB(48,115,109) or Color3.fromRGB(35,46,57)
-   b.TextColor3=Color3.fromRGB(245,235,207); b.Font=Enum.Font.GothamBold; b.TextSize=12; b.TextWrapped=true
+   b.TextColor3=Color3.fromRGB(245,235,207); b.Font=Enum.Font.GothamBold; b.TextSize=small and 10 or 12; b.TextWrapped=true
    b.Text=(#order<=9 and #order.." • " or "")..definition.Name.."\n"..item:GetAttribute("Durability").."/"..definition.Durability..(group.Count>1 and " • "..group.Count.." tools" or "")
    b.Parent=bar; b.Activated:Connect(function() remotes.ShopRequest:FireServer("EquipPickaxe",item.Name) end)
   end
  end
 end
+UI.Responsive(gui,function(small)
+ bar.AnchorPoint=small and Vector2.new(.5,1) or Vector2.new()
+ bar.Size=small and UDim2.new(.4,0,0,50) or UDim2.new(.72,0,0,73)
+ bar.Position=small and UDim2.new(.48,0,1,-6) or UDim2.new(.11,0,1,-79)
+ update()
+end)
+local function visibility() gui.Enabled=not player:GetAttribute("LocalShopActive") end
+player:GetAttributeChangedSignal("LocalShopActive"):Connect(visibility);visibility()
 local function watch(item) item.AttributeChanged:Connect(update); update() end
 for _,item in ipairs(picks:GetChildren()) do watch(item) end
 picks.ChildAdded:Connect(watch); picks.ChildRemoved:Connect(update); player:GetAttributeChangedSignal("EquippedPickaxeItem"):Connect(update)

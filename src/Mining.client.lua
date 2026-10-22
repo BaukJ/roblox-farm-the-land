@@ -6,6 +6,7 @@ local player = Players.LocalPlayer
 local remotes = game.ReplicatedStorage.Mining
 local Config = require(remotes.Config)
 local Progression = require(remotes.Progression)
+local UI=require(remotes.UI)
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn = "MiningControls", false
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -15,6 +16,12 @@ hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(25,30,38), 0
 hint.Font, hint.TextSize = Enum.Font.GothamBold, 17
 hint.TextColor3, hint.TextWrapped = Color3.new(1,1,1), true
 hint.Visible, hint.Parent = false, gui
+UI.Responsive(gui,function(small)
+ hint.AnchorPoint=small and Vector2.new(.5,0) or Vector2.new()
+ hint.Size=small and UDim2.fromOffset(230,42) or UDim2.fromOffset(285,70)
+ hint.Position=small and UDim2.new(.5,0,0,58) or UDim2.new(1,-300,.55,0)
+ hint.TextSize=small and 12 or 17
+end)
 local debugEnabled=false
 if RunService:IsStudio() then
  Input.InputBegan:Connect(function(input,processed)
@@ -74,9 +81,10 @@ RunService.RenderStepped:Connect(function()
 	end
 	if held and target ~= closest then stop() end
 	target = closest
+ UI.TouchAction(ContextActionService,"MineOre",78,134,target~=nil)
 	hint.Visible = target ~= nil
 	if target then
-		local mode = Progression.Level(player,"ContinuousMining") > 0 and "Keep holding E to mine" or "Hold E for one hit • Release, then repeat"
+		local mode = Progression.Level(player,"ContinuousMining") > 0 and (Input.TouchEnabled and "Hold Mine to continue" or "Keep holding E to mine") or (Input.TouchEnabled and "Hold Mine for one hit" or "Hold E for one hit • Release, then repeat")
   local detail=debugEnabled and (target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / 10 hits") or string.format("%.2fs per hit",Progression.Duration(player))) or ""
 		hint.Text = targetName(target) .. (detail~="" and " • "..detail or "") .. "\n" .. mode
 	end
@@ -100,7 +108,7 @@ RunService.RenderStepped:Connect(function()
 		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
 		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
-		if target then hint.Text = targetName(target) .. " • Mining " .. math.floor(progress*100) .. "%\nRelease E to stop" end
+		if target then hint.Text = targetName(target) .. " • Mining " .. math.floor(progress*100) .. "%\n"..(Input.TouchEnabled and "Release Mine to stop" or "Release E to stop") end
 	end
 end)
 local function action(_, state)
