@@ -12,6 +12,7 @@ local Config = {
   WarehouseCapacity={Name="Warehouse space",Description="+100 ore storage per level.",MaxLevel=10,Price=100},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
+ RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }
 -- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
 local resources={
@@ -36,6 +37,12 @@ for index,name in ipairs(tools) do
  local id=name:gsub(" ","")
  table.insert(Config.PickaxeOrder,id)
  Config.Pickaxes[id]={Name=name,Strength=index+1,Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ local costs={}
+ if index>1 then
+  costs[Config.OreOrder[index-1]]=4+index
+  if index>2 then costs[Config.OreOrder[index-2]]=2+math.floor(index/2) end
+ end
+ Config.Pickaxes[id].Costs=costs
  local head="H"..index
  table.insert(Config.HeadOrder,head)
  Config.Heads[head]={Name=name.." head",Strength=index+1,Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}

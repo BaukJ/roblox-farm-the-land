@@ -12,13 +12,18 @@ for _,lane in ipairs(map.LaneRoutes:GetChildren()) do
  local a,b=lane:GetAttribute('From'),lane:GetAttribute('To')
  local delta=b-a
  check(math.abs(delta.Y)/Vector3.new(delta.X,0,delta.Z).Magnitude<.19,'Steep slope '..lane.Name)
- for _,offset in ipairs({-6,0,6}) do
+ for _,offset in ipairs({-12,-6,0,6,12}) do
   local side=CFrame.lookAt(a,b).RightVector*offset
   local hit=workspace:Raycast(a+side+Vector3.new(0,4,0),delta,params)
   check(not hit,'Blocked lane '..lane.Name..': '..(hit and hit.Instance:GetFullName() or ''))
  end
- for step=0,20 do
-  local p=a:Lerp(b,step/20)
+ for step=0,60 do
+  local p=a:Lerp(b,step/60)
+    for _,offset in ipairs({-13,-7,0,7,13}) do
+   local position=p+CFrame.lookAt(a,b).RightVector*offset
+   local hit=workspace:Raycast(position+Vector3.new(0,3,0),Vector3.new(0,-7,0),params)
+   check(hit~=nil,'Floor gap across width '..lane.Name..' at '..step..' / '..offset)
+  end
   local hit=workspace:Raycast(p+Vector3.new(0,3,0),Vector3.new(0,-7,0),params)
   check(hit~=nil,'Floor gap '..lane.Name..' at '..step)
  end

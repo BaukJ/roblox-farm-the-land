@@ -29,3 +29,8 @@ Sprint.Request(p,false); Sprint.Step(p,0); assert(h.WalkSpeed==16,'One toggle st
 Sprint.Request(p,true); root.AssemblyLinearVelocity={X=24,Y=0,Z=0}
 Sprint.Step(p,1); assert(attrs.Energy==95,'Running drains five energy per second')
 print('PASS mining energy, bench recovery, running resumes after seating, single-toggle stop and slower running drain')
+Sprint.Reset(p);Sprint.AddEnergy(p,10000);assert(attrs.Energy==10100,'Debug energy adds to current balance')
+root.AssemblyLinearVelocity={X=0,Y=0,Z=0};Sprint.Step(p,10);assert(attrs.Energy==10100,'Bonus energy persists while idle')
+Sprint.SpendMining(p,2);assert(attrs.Energy==10098,'Mining spends bonus energy normally')
+Sprint.Request(p,true);root.AssemblyLinearVelocity={X=24,Y=0,Z=0};Sprint.Step(p,1);assert(attrs.Energy==10093,'Running spends bonus energy normally')
+print('PASS additive debug energy above normal cap and normal bonus spending')

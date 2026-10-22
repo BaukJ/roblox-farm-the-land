@@ -9,6 +9,7 @@ local Economy=require(script.Parent.Economy)
 local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
+local Debug=require(script.Parent.DebugService)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
@@ -65,7 +66,8 @@ end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
  if not allowed(player,.08) then return end
  local message
- if action=="Transfer" then
+ if action=="Debug" then message=Debug.Execute(player,a)
+ elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
  elseif action=="Place" then message=Miners.Swap(player,a,b) end
  if message then feedback:FireClient(player,message) end

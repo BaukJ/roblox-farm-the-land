@@ -63,19 +63,19 @@ end
 local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local definition=Config.Pickaxes[id]
-  local row=UI.Row(body,70)
+  local row=UI.Row(body,100)
   local text=UI.Text(row,"",UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0))
   local button=UI.Button(row,"",UDim2.fromOffset(136,52),UDim2.new(1,-144,0,9),function() request("Pickaxes",id) end)
   watch(function()
    local ore=Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]
-   text.Text=definition.Name.." pickaxe\nMines through "..ore.." • Clay yield x"..Rules.Yield(definition.Strength,"Clay")
    local has=owned:GetAttribute(id)
+   text.Text=definition.Name.." pickaxe\nMines through "..ore.." • Clay yield x"..Rules.Yield(definition.Strength,"Clay")..(not has and "\n"..quoteText({Cash=definition.Price,Ores=definition.Costs}) or "")
    local equipped=player:GetAttribute("EquippedPickaxe")==id
    button.Text=equipped and "Equipped" or has and "Equip" or "$"..definition.Price
    button.BackgroundColor3=equipped and UI.Colors.Accent or UI.Colors.Row
   end)
  end
- UI.Text(footer,"Buy once. Re-equip here anytime. Yield depends on the ore you mine.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Ore costs use your bag first, then warehouse. Owned pickaxes are free to re-equip.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
@@ -332,7 +332,13 @@ owned.AttributeChanged:Connect(refresh)
 player.AttributeChanged:Connect(refresh)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$%d+$","$"..cash.Value) end; refresh() end)
 local toastRevision=0
+local toastTween
 remotes.Feedback.OnClientEvent:Connect(function(message)
- toastRevision+=1; local revision=toastRevision; toast.Text=message
- task.delay(4,function() if toastRevision==revision then toast.Text="" end end)
+ if toastTween then toastTween:Cancel() end
+ toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
+ local mining=message:match("^%+%d+ ")~=nil
+ task.delay(mining and .4 or 2.5,function()
+  if toastRevision~=revision then return end
+  toastTween=game:GetService("TweenService"):Create(toast,TweenInfo.new(.25),{TextTransparency=1}); toastTween:Play()
+ end)
 end)

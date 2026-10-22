@@ -12,6 +12,7 @@
   WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;+100 ore storage per level.&quot;,MaxLevel=10,Price=100},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
+ RoomOres={{&quot;Clay&quot;,&quot;Copper&quot;,&quot;Coal&quot;},{&quot;Limestone&quot;,&quot;Bauxite&quot;},{&quot;Sphalerite&quot;,&quot;Galena&quot;},{&quot;Malachite&quot;,&quot;Chalcopyrite&quot;},{&quot;Hematite&quot;,&quot;Magnetite&quot;},{&quot;Pyrite&quot;,&quot;Chromite&quot;},{&quot;Cassiterite&quot;,&quot;Quartz&quot;},{&quot;Wolframite&quot;,&quot;Scheelite&quot;},{&quot;Beryl&quot;,&quot;Topaz&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;}},
 }
 -- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
 local resources={
@@ -36,6 +37,12 @@ for index,name in ipairs(tools) do
  local id=name:gsub(&quot; &quot;,&quot;&quot;)
  table.insert(Config.PickaxeOrder,id)
  Config.Pickaxes[id]={Name=name,Strength=index+1,Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ local costs={}
+ if index&gt;1 then
+  costs[Config.OreOrder[index-1]]=4+index
+  if index&gt;2 then costs[Config.OreOrder[index-2]]=2+math.floor(index/2) end
+ end
+ Config.Pickaxes[id].Costs=costs
  local head=&quot;H&quot;..index
  table.insert(Config.HeadOrder,head)
  Config.Heads[head]={Name=name..&quot; head&quot;,Strength=index+1,Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
@@ -208,7 +215,24 @@ function UI.Preview(parent,kind,color)
  return viewport
 end
 return UI
-</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">DebugService</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Shop=require(script.Parent.ShopService)
+local Sprint=require(script.Parent.SprintService)
+local Debug={}
+function Debug.Execute(player,action)
+ -- The server enforces this, even if a live client manually sends a debug request.
+ if not RunService:IsStudio() or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ if action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
+ elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=1000000; return &quot;Added $1,000,000.&quot;
+ elseif action==&quot;Pickaxe&quot; then
+  local id=Config.PickaxeOrder[#Config.PickaxeOrder]
+  player.OwnedPickaxes:SetAttribute(id,true); player:SetAttribute(&quot;EquippedPickaxe&quot;,id); Shop.Give(player)
+  return &quot;Best pickaxe equipped.&quot;
+ end
+end
+return Debug
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Economy={}
@@ -248,14 +272,21 @@ function Economy.PurchaseMiner(player,key)
  for ore,n in pairs(quote.Ores) do spentBag+=math.min(n,player.Inventory[ore].Value) end
  if Rules.BagUsed(player)-spentBag+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for this miner.&quot; end
  -- Atomic transaction: all validation above, no yields or client-supplied prices.
+ Economy.Spend(player,quote)
+ Economy.Stack(player,key,1)
+ return &quot;Miner built and added to inventory.&quot;
+end
+-- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
+function Economy.Spend(player,quote)
+ local valid,reason=Economy.Afford(player,quote)
+ if not valid then return false,reason end
  player.leaderstats.Cash.Value-=quote.Cash
  for ore,n in pairs(quote.Ores) do
   local fromBag=math.min(n,player.Inventory[ore].Value)
   player.Inventory[ore].Value-=fromBag
   player.Warehouse[ore].Value-=n-fromBag
  end
- Economy.Stack(player,key,1)
- return &quot;Miner built and added to inventory.&quot;
+ return true
 end
 return Economy
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MineLayout</string><ProtectedString name="Source">-- Descending exploration loop: quarry, mountain valley, then village foundations.
@@ -279,6 +310,7 @@ function Layout.Build(map,helpers)
  local lanes=folder(&quot;LaneRoutes&quot;)
  local laneList={}
  local function flat(v) return Vector3.new(v.X,0,v.Z).Unit end
+ local function portDistance(index) return index==1 and 61 or 45 end
  for i=1,#points do
   table.insert(openings[i],flat((i==1 and entrance or points[i-1])-points[i]))
   if i&lt;#points then table.insert(openings[i],flat(points[i+1]-points[i])) end
@@ -325,8 +357,13 @@ function Layout.Build(map,helpers)
     wing.CFrame=portal*CFrame.new(side*x,20,0); wing:SetAttribute(&quot;CorridorId&quot;,laneId); wing:SetAttribute(&quot;PortalWing&quot;,true)
    end end
   end
-  local floor=part(&quot;Sloping trail floor&quot;,Vector3.new(28,4,length+4),frame.Position,underground and dark or stone,Enum.Material.Rock)
-  floor.CFrame=frame*CFrame.new(0,-2,0)
+  local floor=part(&quot;Sloping trail floor&quot;,Vector3.new(48,6,length+8),frame.Position,underground and dark or stone,Enum.Material.Rock)
+  floor.CFrame=frame*CFrame.new(0,-3,0)
+  -- Wide, level landing slabs bridge the angled room/corridor joins beneath the rock shoulders.
+  for _,port in ipairs({{from,flat(to-from)},{to,flat(from-to)}}) do
+   local landing=part(&quot;Passage landing&quot;,Vector3.new(96,6,26),port[1],stone,Enum.Material.Rock)
+   landing.CFrame=CFrame.lookAt(port[1],port[1]+port[2])*CFrame.new(0,-3,0)
+  end
   local path=part(&quot;Winding road&quot;,Vector3.new(kind==&quot;Shortcut&quot; and 8 or 12,.14,length+4),frame.Position,Color3.fromRGB(160,143,119),Enum.Material.Ground)
   path.CFrame=frame*CFrame.new(0,.07,0); path.CanCollide=false
   for _,side in ipairs({-1,1}) do
@@ -345,9 +382,9 @@ function Layout.Build(map,helpers)
    roof.CFrame=frame*CFrame.new(0,39,0)
    for z=-length/2+12,length/2-8,38 do
     for _,side in ipairs({-1,1}) do
-     local post=part(&quot;Mine support&quot;,Vector3.new(1.1,28,1.1),frame.Position,wood,Enum.Material.Wood); post.CFrame=frame*CFrame.new(side*12,14,z); post:SetAttribute(&quot;CorridorId&quot;,laneId)
+     local post=part(&quot;Mine support&quot;,Vector3.new(1.1,28,1.1),frame.Position,wood,Enum.Material.Wood); post.CFrame=frame*CFrame.new(side*14.5,14,z); post:SetAttribute(&quot;CorridorId&quot;,laneId)
     end
-    local lintel=part(&quot;Mine crossbeam&quot;,Vector3.new(26,1.3,1.3),frame.Position,wood,Enum.Material.Wood); lintel.CFrame=frame*CFrame.new(0,28,z)
+    local lintel=part(&quot;Mine crossbeam&quot;,Vector3.new(30,1.3,1.3),frame.Position,wood,Enum.Material.Wood); lintel.CFrame=frame*CFrame.new(0,28,z)
    end
   end
   for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
@@ -357,30 +394,31 @@ function Layout.Build(map,helpers)
  for i,p in ipairs(points) do
   total+=(p-previous).Magnitude
   local marker=part(string.format(&quot;%02d&quot;,i+1),Vector3.one,p,stone,nil,route); marker.Transparency=1; marker.CanCollide=false; marker.CanQuery=false
-  corridor(previous,p,i&gt;=7,i&gt;1 and &quot;Road&quot;..(i-1) or nil,i&gt;1 and (i*2-1) or nil,&quot;MainRoad&quot;,i==1 and 0 or 45,45)
+  corridor(previous,p,i&gt;=7,i&gt;1 and &quot;Road&quot;..(i-1) or nil,i&gt;1 and math.min(23,i*2+1) or nil,&quot;MainRoad&quot;,i==1 and 0 or portDistance(i-1),portDistance(i))
   previous=p
  end
  local marker=part(&quot;01&quot;,Vector3.one,entrance,stone,nil,route); marker.Transparency=1; marker.CanCollide=false; marker.CanQuery=false
  for i,link in ipairs(links) do
   local center=link[4]
-  corridor(points[link[1]],center,true,&quot;Link&quot;..i,link[3],&quot;Shortcut&quot;,45,20)
-  corridor(center,points[link[2]],true,nil,nil,&quot;Shortcut&quot;,20,45)
+  corridor(points[link[1]],center,true,&quot;Link&quot;..i,link[3],&quot;Shortcut&quot;,portDistance(link[1]),20)
+  corridor(center,points[link[2]],true,nil,nil,&quot;Shortcut&quot;,20,portDistance(link[2]))
   local f=part(&quot;Shortcut junction floor&quot;,Vector3.new(4,64,64),center-Vector3.new(0,2,0),dark,Enum.Material.Rock)
   f.Shape=Enum.PartType.Cylinder; f.CFrame=CFrame.new(f.Position)*CFrame.Angles(0,0,math.pi/2)
   part(&quot;Shortcut junction ceiling&quot;,Vector3.new(66,10,66),center+Vector3.new(0,39,0),stone,Enum.Material.Rock)
   local entry,exit=flat(points[link[1]]-center),flat(points[link[2]]-center)
   for segment=0,15 do
    local radial=Vector3.new(math.cos(segment*math.pi/8),0,math.sin(segment*math.pi/8))
-   if radial:Dot(entry)&lt;.78 and radial:Dot(exit)&lt;.78 then
+   if radial:Dot(entry)&lt;.65 and radial:Dot(exit)&lt;.65 then
     local wall=part(&quot;Shortcut chamber wall&quot;,Vector3.new(14,44,8),center+radial*29+Vector3.new(0,20,0),stone,Enum.Material.Rock)
     wall.CFrame=CFrame.lookAt(wall.Position,wall.Position-radial)
    end
   end
   light(center,true)
  end
- local wallList={}; local oreIndex=1
+ local wallList={}; local seen={}
  local function deposit(ore,center,radial,suffix)
-  local position=center+radial*37+Vector3.new(0,5.5,0); local direction=-radial
+  local reach=(center-points[1]).Magnitude&lt;1 and 53 or 37
+  local position=center+radial*reach+Vector3.new(0,5.5,0); local direction=-radial
   local def=Config.Ores[ore]
   local wall=part(ore..(suffix or &quot;Wall&quot;),Vector3.new(18,11,4),position,stone,Enum.Material.Rock,map)
   wall.CFrame=CFrame.lookAt(position,position+direction); wall:SetAttribute(&quot;OreType&quot;,ore); table.insert(wallList,wall)
@@ -393,7 +431,7 @@ function Layout.Build(map,helpers)
   sign(ore..&quot;Sign&quot;,position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore)..&quot;\n$&quot;..def.Value..&quot; each&quot;,18,3)
   if not suffix then
    for slot=1,2 do
-    local padPosition=center+radial*37+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slot==1 and -4.3 or 4.3)
+    local padPosition=center+radial*reach+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slot==1 and -4.3 or 4.3)
     local pad=part(ore..&quot;_&quot;..slot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
     pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute(&quot;OreType&quot;,ore)
     pad:SetAttribute(&quot;WallContact&quot;,padPosition+Vector3.new(0,2.32,0)-direction*4)
@@ -402,7 +440,9 @@ function Layout.Build(map,helpers)
  end
  for i,center in ipairs(points) do
   local room=Instance.new(&quot;Model&quot;); room.Name=names[i]; room:SetAttribute(&quot;Index&quot;,i); room:SetAttribute(&quot;Underground&quot;,i&gt;=7); room:SetAttribute(&quot;Center&quot;,center); room.Parent=rooms
-  local floor=part(&quot;Room floor&quot;,Vector3.new(4,112,112),center-Vector3.new(0,2,0),i&gt;=7 and dark or Color3.fromRGB(103,124,91),i&gt;=7 and Enum.Material.Rock or Enum.Material.Ground,room)
+  local radius=i==1 and 69 or 51
+  room:SetAttribute(&quot;Radius&quot;,radius)
+  local floor=part(&quot;Room floor&quot;,Vector3.new(6,(radius+7)*2,(radius+7)*2),center-Vector3.new(0,3,0),i&gt;=7 and dark or Color3.fromRGB(103,124,91),i&gt;=7 and Enum.Material.Rock or Enum.Material.Ground,room)
   floor.Shape=Enum.PartType.Cylinder; floor.CFrame=CFrame.new(floor.Position)*CFrame.Angles(0,0,math.pi/2)
   local occupied={}
   for segment=0,23 do
@@ -410,9 +450,9 @@ function Layout.Build(map,helpers)
    local open=false
    for _,direction in ipairs(openings[i]) do if radial:Dot(direction)&gt;.87 then open=true end end
    if not open then
-    local block=part(i&gt;=7 and &quot;Cavern rock face&quot; or &quot;Quarry rock face&quot;,Vector3.new(15,44,10),center+radial*51+Vector3.new(0,20,0),stone,Enum.Material.Rock,room)
+    local block=part(i&gt;=7 and &quot;Cavern rock face&quot; or &quot;Quarry rock face&quot;,Vector3.new(i==1 and 20 or 15,44,10),center+radial*radius+Vector3.new(0,20,0),stone,Enum.Material.Rock,room)
     block.CFrame=CFrame.lookAt(block.Position,block.Position-radial)
-    if segment%2==0 then rock(center+radial*53+Vector3.new(0,43,0),Vector3.new(20,15,20),stone,room) end
+    if segment%2==0 then rock(center+radial*(radius+2)+Vector3.new(0,43,0),Vector3.new(20,15,20),stone,room) end
     table.insert(occupied,radial)
    end
   end
@@ -423,7 +463,9 @@ function Layout.Build(map,helpers)
    end
   end
   local chosen={}
-  for n=1,(i==1 and 3 or 2) do
+  local deposits=table.clone(Config.RoomOres[i])
+  if i==1 then table.insert(deposits,2,&quot;Clay&quot;); table.insert(deposits,3,&quot;Clay&quot;) end
+  for n,ore in ipairs(deposits) do
    local best,score
    for _,radial in ipairs(occupied) do
     local value=2
@@ -432,13 +474,15 @@ function Layout.Build(map,helpers)
     if not score or value&gt;score then best,score=radial,value end
    end
    table.insert(chosen,best)
-   local ore=i==1 and &quot;Clay&quot; or Config.OreOrder[oreIndex]
-   deposit(ore,center,best,i==1 and n&gt;1 and &quot;Outcrop&quot;..n or nil)
-   if i~=1 or n==1 then oreIndex+=1 end
+   local suffix=seen[ore] and &quot;Outcrop&quot;..i..&quot;_&quot;..n or nil
+   deposit(ore,center,best,suffix); seen[ore]=true
   end
   for _,offset in ipairs({Vector3.new(-15,0,10),Vector3.new(17,0,-14)}) do light(center+offset,i&gt;=7) end
   if i&lt;7 then
-   for _,radial in ipairs(occupied) do if radial:Dot(chosen[1])&lt;.5 then pine(center+radial*47,.7+(i%3)*.12) end end
+   for _,radial in ipairs(occupied) do
+    local free=true; for _,oreDirection in ipairs(chosen) do if radial:Dot(oreDirection)&gt;.7 then free=false end end
+    if free then pine(center+radial*(radius-4),.7+(i%3)*.12) end
+   end
   else
    local pool=part(&quot;Cavern pool&quot;,Vector3.new(15,.15,9),center+Vector3.new(18,.1,12),Color3.fromRGB(63,133,146),Enum.Material.Glass,room); pool.Transparency=.3; pool.CanCollide=false
    for crystal=1,5 do
@@ -908,6 +952,7 @@ local Economy=require(script.Parent.Economy)
 local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
+local Debug=require(script.Parent.DebugService)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
@@ -964,7 +1009,8 @@ end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
  if not allowed(player,.08) then return end
  local message
- if action==&quot;Transfer&quot; then
+ if action==&quot;Debug&quot; then message=Debug.Execute(player,a)
+ elseif action==&quot;Transfer&quot; then
   if Shop.Near(player,&quot;WarehouseShop&quot;) then message=Economy.Transfer(player,a,b) else message=&quot;Visit the warehouse.&quot; end
  elseif action==&quot;Place&quot; then message=Miners.Swap(player,a,b) end
  if message then feedback:FireClient(player,message) end
@@ -980,6 +1026,7 @@ Profiles.Start(); Miners.Start(); Sprint.Start()
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
+local Economy = require(script.Parent.Economy)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
 
@@ -1014,8 +1061,8 @@ function Shop.BuyOrEquip(player, id)
 	if not owned or not stats then return &quot;Shop is loading.&quot; end
 	local definition = Config.Pickaxes[id]
 	if not owned:GetAttribute(id) then
-		if stats.Cash.Value &lt; definition.Price then return &quot;You need $&quot; .. definition.Price .. &quot; for the &quot; .. id .. &quot; Pickaxe.&quot; end
-		stats.Cash.Value -= definition.Price
+		local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
+		if not paid then return reason end
 		owned:SetAttribute(id, true)
 	end
 	player:SetAttribute(&quot;EquippedPickaxe&quot;, id)
@@ -1108,7 +1155,7 @@ function Sprint.Step(player,dt)
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
- elseif os.clock()-s.LastDrain&gt;=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*(resting and E.BenchRegenMultiplier or 1)*dt) end
+ elseif s.Energy&lt;E.Max and os.clock()-s.LastDrain&gt;=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*(resting and E.BenchRegenMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy&gt;=20 then s.Exhausted=false end
  h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
  player:SetAttribute(&quot;Sprinting&quot;,running); player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
@@ -1126,6 +1173,12 @@ function Sprint.SpendMining(player,strength)
  player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
 end
 function Sprint.Cleanup(player) states[player]=nil end
+function Sprint.AddEnergy(player,amount)
+ local s=states[player]
+ if not s then Sprint.Reset(player); s=states[player] end
+ s.Energy+=amount; s.Exhausted=false
+ player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
+end
 function Sprint.Start()
  local elapsed=0
  game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
@@ -1308,7 +1361,21 @@ function World.Build()
  return walls,sell,pile
 end
 return World
-</ProtectedString></Properties></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Tool"><Properties><string name="Name">PickaxeTemplate</string><bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string></Properties><Item class="Part" referent="Handle"><Properties><string name="Name">Handle</string><Vector3 name="size"><X>0.35</X><Y>3</Y><Z>0.35</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3></Properties></Item><Item class="Part" referent="Head"><Properties><string name="Name">PickHead</string><Vector3 name="size"><X>0.45</X><Y>0.4</Y><Z>2.6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3></Properties></Item><Item class="WeldConstraint"><Properties><string name="Name">PickaxeWeld</string><Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref></Properties></Item></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">Hud</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
+</ProtectedString></Properties></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Tool"><Properties><string name="Name">PickaxeTemplate</string><bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string></Properties><Item class="Part" referent="Handle"><Properties><string name="Name">Handle</string><Vector3 name="size"><X>0.35</X><Y>3</Y><Z>0.35</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3></Properties></Item><Item class="Part" referent="Head"><Properties><string name="Name">PickHead</string><Vector3 name="size"><X>0.45</X><Y>0.4</Y><Z>2.6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3></Properties></Item><Item class="WeldConstraint"><Properties><string name="Name">PickaxeWeld</string><Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref></Properties></Item></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
+if not RunService:IsStudio() then return end
+local player=game.Players.LocalPlayer
+local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(mining.UI)
+local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;StudioDebug&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=100; gui.Enabled=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;Controls&quot;; panel.Size=UDim2.fromOffset(188,178); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
+UI.Text(panel,&quot;STUDIO DEBUG [L]&quot;,UDim2.new(1,0,0,28),UDim2.new(),14)
+for i,entry in ipairs({{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+$1 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;}}) do
+ local button=UI.Button(panel,entry[1],UDim2.fromOffset(172,38),UDim2.fromOffset(8,30+(i-1)*46),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end)
+ button.Name=entry[2]
+end
+local function update() gui.Enabled=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true end
+player:GetAttributeChangedSignal(&quot;LocalDebugEnabled&quot;):Connect(update); update()
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Hud</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
@@ -1333,7 +1400,7 @@ watch(bag); watch(miners)
 cash.Changed:Connect(refresh); player.AttributeChanged:Connect(refresh)
 game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
  revision+=1; local own=revision; message=text; refresh()
- task.delay(4,function() if revision==own then message=&quot;E: mine • F: miners • B: inventory&quot;; refresh() end end)
+ task.delay(text:match(&quot;^%+%d+ &quot;) and .65 or 3,function() if revision==own then message=&quot;E: mine • F: miners • B: inventory&quot;; refresh() end end)
 end)
 refresh()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Locomotion</string><ProtectedString name="Source">-- Gentle walking and running cycles, independent of movement speed.
@@ -1654,19 +1721,19 @@ end
 local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local definition=Config.Pickaxes[id]
-  local row=UI.Row(body,70)
+  local row=UI.Row(body,100)
   local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0))
   local button=UI.Button(row,&quot;&quot;,UDim2.fromOffset(136,52),UDim2.new(1,-144,0,9),function() request(&quot;Pickaxes&quot;,id) end)
   watch(function()
    local ore=Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]
-   text.Text=definition.Name..&quot; pickaxe\nMines through &quot;..ore..&quot; • Clay yield x&quot;..Rules.Yield(definition.Strength,&quot;Clay&quot;)
    local has=owned:GetAttribute(id)
+   text.Text=definition.Name..&quot; pickaxe\nMines through &quot;..ore..&quot; • Clay yield x&quot;..Rules.Yield(definition.Strength,&quot;Clay&quot;)..(not has and &quot;\n&quot;..quoteText({Cash=definition.Price,Ores=definition.Costs}) or &quot;&quot;)
    local equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;)==id
    button.Text=equipped and &quot;Equipped&quot; or has and &quot;Equip&quot; or &quot;$&quot;..definition.Price
    button.BackgroundColor3=equipped and UI.Colors.Accent or UI.Colors.Row
   end)
  end
- UI.Text(footer,&quot;Buy once. Re-equip here anytime. Yield depends on the ore you mine.&quot;,UDim2.fromScale(1,1))
+ UI.Text(footer,&quot;Ore costs use your bag first, then warehouse. Owned pickaxes are free to re-equip.&quot;,UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
@@ -1923,9 +1990,15 @@ owned.AttributeChanged:Connect(refresh)
 player.AttributeChanged:Connect(refresh)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub(&quot;%$%d+$&quot;,&quot;$&quot;..cash.Value) end; refresh() end)
 local toastRevision=0
+local toastTween
 remotes.Feedback.OnClientEvent:Connect(function(message)
- toastRevision+=1; local revision=toastRevision; toast.Text=message
- task.delay(4,function() if toastRevision==revision then toast.Text=&quot;&quot; end end)
+ if toastTween then toastTween:Cancel() end
+ toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
+ local mining=message:match(&quot;^%+%d+ &quot;)~=nil
+ task.delay(mining and .4 or 2.5,function()
+  if toastRevision~=revision then return end
+  toastTween=game:GetService(&quot;TweenService&quot;):Create(toast,TweenInfo.new(.25),{TextTransparency=1}); toastTween:Play()
+ end)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Shortcuts</string><ProtectedString name="Source">-- Each player has their own passage damage, cracks and collision.
 local player=game.Players.LocalPlayer

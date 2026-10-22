@@ -19,6 +19,7 @@ function Layout.Build(map,helpers)
  local lanes=folder("LaneRoutes")
  local laneList={}
  local function flat(v) return Vector3.new(v.X,0,v.Z).Unit end
+ local function portDistance(index) return index==1 and 61 or 45 end
  for i=1,#points do
   table.insert(openings[i],flat((i==1 and entrance or points[i-1])-points[i]))
   if i<#points then table.insert(openings[i],flat(points[i+1]-points[i])) end
@@ -65,8 +66,13 @@ function Layout.Build(map,helpers)
     wing.CFrame=portal*CFrame.new(side*x,20,0); wing:SetAttribute("CorridorId",laneId); wing:SetAttribute("PortalWing",true)
    end end
   end
-  local floor=part("Sloping trail floor",Vector3.new(28,4,length+4),frame.Position,underground and dark or stone,Enum.Material.Rock)
-  floor.CFrame=frame*CFrame.new(0,-2,0)
+  local floor=part("Sloping trail floor",Vector3.new(48,6,length+8),frame.Position,underground and dark or stone,Enum.Material.Rock)
+  floor.CFrame=frame*CFrame.new(0,-3,0)
+  -- Wide, level landing slabs bridge the angled room/corridor joins beneath the rock shoulders.
+  for _,port in ipairs({{from,flat(to-from)},{to,flat(from-to)}}) do
+   local landing=part("Passage landing",Vector3.new(96,6,26),port[1],stone,Enum.Material.Rock)
+   landing.CFrame=CFrame.lookAt(port[1],port[1]+port[2])*CFrame.new(0,-3,0)
+  end
   local path=part("Winding road",Vector3.new(kind=="Shortcut" and 8 or 12,.14,length+4),frame.Position,Color3.fromRGB(160,143,119),Enum.Material.Ground)
   path.CFrame=frame*CFrame.new(0,.07,0); path.CanCollide=false
   for _,side in ipairs({-1,1}) do
@@ -85,9 +91,9 @@ function Layout.Build(map,helpers)
    roof.CFrame=frame*CFrame.new(0,39,0)
    for z=-length/2+12,length/2-8,38 do
     for _,side in ipairs({-1,1}) do
-     local post=part("Mine support",Vector3.new(1.1,28,1.1),frame.Position,wood,Enum.Material.Wood); post.CFrame=frame*CFrame.new(side*12,14,z); post:SetAttribute("CorridorId",laneId)
+     local post=part("Mine support",Vector3.new(1.1,28,1.1),frame.Position,wood,Enum.Material.Wood); post.CFrame=frame*CFrame.new(side*14.5,14,z); post:SetAttribute("CorridorId",laneId)
     end
-    local lintel=part("Mine crossbeam",Vector3.new(26,1.3,1.3),frame.Position,wood,Enum.Material.Wood); lintel.CFrame=frame*CFrame.new(0,28,z)
+    local lintel=part("Mine crossbeam",Vector3.new(30,1.3,1.3),frame.Position,wood,Enum.Material.Wood); lintel.CFrame=frame*CFrame.new(0,28,z)
    end
   end
   for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
@@ -97,30 +103,31 @@ function Layout.Build(map,helpers)
  for i,p in ipairs(points) do
   total+=(p-previous).Magnitude
   local marker=part(string.format("%02d",i+1),Vector3.one,p,stone,nil,route); marker.Transparency=1; marker.CanCollide=false; marker.CanQuery=false
-  corridor(previous,p,i>=7,i>1 and "Road"..(i-1) or nil,i>1 and (i*2-1) or nil,"MainRoad",i==1 and 0 or 45,45)
+  corridor(previous,p,i>=7,i>1 and "Road"..(i-1) or nil,i>1 and math.min(23,i*2+1) or nil,"MainRoad",i==1 and 0 or portDistance(i-1),portDistance(i))
   previous=p
  end
  local marker=part("01",Vector3.one,entrance,stone,nil,route); marker.Transparency=1; marker.CanCollide=false; marker.CanQuery=false
  for i,link in ipairs(links) do
   local center=link[4]
-  corridor(points[link[1]],center,true,"Link"..i,link[3],"Shortcut",45,20)
-  corridor(center,points[link[2]],true,nil,nil,"Shortcut",20,45)
+  corridor(points[link[1]],center,true,"Link"..i,link[3],"Shortcut",portDistance(link[1]),20)
+  corridor(center,points[link[2]],true,nil,nil,"Shortcut",20,portDistance(link[2]))
   local f=part("Shortcut junction floor",Vector3.new(4,64,64),center-Vector3.new(0,2,0),dark,Enum.Material.Rock)
   f.Shape=Enum.PartType.Cylinder; f.CFrame=CFrame.new(f.Position)*CFrame.Angles(0,0,math.pi/2)
   part("Shortcut junction ceiling",Vector3.new(66,10,66),center+Vector3.new(0,39,0),stone,Enum.Material.Rock)
   local entry,exit=flat(points[link[1]]-center),flat(points[link[2]]-center)
   for segment=0,15 do
    local radial=Vector3.new(math.cos(segment*math.pi/8),0,math.sin(segment*math.pi/8))
-   if radial:Dot(entry)<.78 and radial:Dot(exit)<.78 then
+   if radial:Dot(entry)<.65 and radial:Dot(exit)<.65 then
     local wall=part("Shortcut chamber wall",Vector3.new(14,44,8),center+radial*29+Vector3.new(0,20,0),stone,Enum.Material.Rock)
     wall.CFrame=CFrame.lookAt(wall.Position,wall.Position-radial)
    end
   end
   light(center,true)
  end
- local wallList={}; local oreIndex=1
+ local wallList={}; local seen={}
  local function deposit(ore,center,radial,suffix)
-  local position=center+radial*37+Vector3.new(0,5.5,0); local direction=-radial
+  local reach=(center-points[1]).Magnitude<1 and 53 or 37
+  local position=center+radial*reach+Vector3.new(0,5.5,0); local direction=-radial
   local def=Config.Ores[ore]
   local wall=part(ore..(suffix or "Wall"),Vector3.new(18,11,4),position,stone,Enum.Material.Rock,map)
   wall.CFrame=CFrame.lookAt(position,position+direction); wall:SetAttribute("OreType",ore); table.insert(wallList,wall)
@@ -133,7 +140,7 @@ function Layout.Build(map,helpers)
   sign(ore.."Sign",position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore).."\n$"..def.Value.." each",18,3)
   if not suffix then
    for slot=1,2 do
-    local padPosition=center+radial*37+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slot==1 and -4.3 or 4.3)
+    local padPosition=center+radial*reach+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slot==1 and -4.3 or 4.3)
     local pad=part(ore.."_"..slot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
     pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute("OreType",ore)
     pad:SetAttribute("WallContact",padPosition+Vector3.new(0,2.32,0)-direction*4)
@@ -142,7 +149,9 @@ function Layout.Build(map,helpers)
  end
  for i,center in ipairs(points) do
   local room=Instance.new("Model"); room.Name=names[i]; room:SetAttribute("Index",i); room:SetAttribute("Underground",i>=7); room:SetAttribute("Center",center); room.Parent=rooms
-  local floor=part("Room floor",Vector3.new(4,112,112),center-Vector3.new(0,2,0),i>=7 and dark or Color3.fromRGB(103,124,91),i>=7 and Enum.Material.Rock or Enum.Material.Ground,room)
+  local radius=i==1 and 69 or 51
+  room:SetAttribute("Radius",radius)
+  local floor=part("Room floor",Vector3.new(6,(radius+7)*2,(radius+7)*2),center-Vector3.new(0,3,0),i>=7 and dark or Color3.fromRGB(103,124,91),i>=7 and Enum.Material.Rock or Enum.Material.Ground,room)
   floor.Shape=Enum.PartType.Cylinder; floor.CFrame=CFrame.new(floor.Position)*CFrame.Angles(0,0,math.pi/2)
   local occupied={}
   for segment=0,23 do
@@ -150,9 +159,9 @@ function Layout.Build(map,helpers)
    local open=false
    for _,direction in ipairs(openings[i]) do if radial:Dot(direction)>.87 then open=true end end
    if not open then
-    local block=part(i>=7 and "Cavern rock face" or "Quarry rock face",Vector3.new(15,44,10),center+radial*51+Vector3.new(0,20,0),stone,Enum.Material.Rock,room)
+    local block=part(i>=7 and "Cavern rock face" or "Quarry rock face",Vector3.new(i==1 and 20 or 15,44,10),center+radial*radius+Vector3.new(0,20,0),stone,Enum.Material.Rock,room)
     block.CFrame=CFrame.lookAt(block.Position,block.Position-radial)
-    if segment%2==0 then rock(center+radial*53+Vector3.new(0,43,0),Vector3.new(20,15,20),stone,room) end
+    if segment%2==0 then rock(center+radial*(radius+2)+Vector3.new(0,43,0),Vector3.new(20,15,20),stone,room) end
     table.insert(occupied,radial)
    end
   end
@@ -163,7 +172,9 @@ function Layout.Build(map,helpers)
    end
   end
   local chosen={}
-  for n=1,(i==1 and 3 or 2) do
+  local deposits=table.clone(Config.RoomOres[i])
+  if i==1 then table.insert(deposits,2,"Clay"); table.insert(deposits,3,"Clay") end
+  for n,ore in ipairs(deposits) do
    local best,score
    for _,radial in ipairs(occupied) do
     local value=2
@@ -172,13 +183,15 @@ function Layout.Build(map,helpers)
     if not score or value>score then best,score=radial,value end
    end
    table.insert(chosen,best)
-   local ore=i==1 and "Clay" or Config.OreOrder[oreIndex]
-   deposit(ore,center,best,i==1 and n>1 and "Outcrop"..n or nil)
-   if i~=1 or n==1 then oreIndex+=1 end
+   local suffix=seen[ore] and "Outcrop"..i.."_"..n or nil
+   deposit(ore,center,best,suffix); seen[ore]=true
   end
   for _,offset in ipairs({Vector3.new(-15,0,10),Vector3.new(17,0,-14)}) do light(center+offset,i>=7) end
   if i<7 then
-   for _,radial in ipairs(occupied) do if radial:Dot(chosen[1])<.5 then pine(center+radial*47,.7+(i%3)*.12) end end
+   for _,radial in ipairs(occupied) do
+    local free=true; for _,oreDirection in ipairs(chosen) do if radial:Dot(oreDirection)>.7 then free=false end end
+    if free then pine(center+radial*(radius-4),.7+(i%3)*.12) end
+   end
   else
    local pool=part("Cavern pool",Vector3.new(15,.15,9),center+Vector3.new(18,.1,12),Color3.fromRGB(63,133,146),Enum.Material.Glass,room); pool.Transparency=.3; pool.CanCollide=false
    for crystal=1,5 do

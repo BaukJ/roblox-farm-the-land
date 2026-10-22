@@ -1,0 +1,17 @@
+local RunService=game:GetService("RunService")
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Shop=require(script.Parent.ShopService)
+local Sprint=require(script.Parent.SprintService)
+local Debug={}
+function Debug.Execute(player,action)
+ -- The server enforces this, even if a live client manually sends a debug request.
+ if not RunService:IsStudio() or not player:GetAttribute("ProfileReady") then return end
+ if action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
+ elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added $1,000,000."
+ elseif action=="Pickaxe" then
+  local id=Config.PickaxeOrder[#Config.PickaxeOrder]
+  player.OwnedPickaxes:SetAttribute(id,true); player:SetAttribute("EquippedPickaxe",id); Shop.Give(player)
+  return "Best pickaxe equipped."
+ end
+end
+return Debug

@@ -1,6 +1,7 @@
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
+local Economy = require(script.Parent.Economy)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
@@ -35,8 +36,8 @@ function Shop.BuyOrEquip(player, id)
 	if not owned or not stats then return "Shop is loading." end
 	local definition = Config.Pickaxes[id]
 	if not owned:GetAttribute(id) then
-		if stats.Cash.Value < definition.Price then return "You need $" .. definition.Price .. " for the " .. id .. " Pickaxe." end
-		stats.Cash.Value -= definition.Price
+		local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
+		if not paid then return reason end
 		owned:SetAttribute(id, true)
 	end
 	player:SetAttribute("EquippedPickaxe", id)

@@ -15,3 +15,24 @@ assert(not Rules.Integer(0/0) and not Rules.Integer(math.huge) and not Rules.Int
 print("PASS catalog, strength/ore yield, complete progression, miner keys/quotes, integer validation")
 
 for _,id in ipairs(Config.PickaxeOrder) do assert(id:match('^[%w_]+$'),'Pickaxe IDs must be valid attribute names') end
+-- Every tool must be craftable with the previous tool, and every main-road gate
+-- must be reachable using only the resources found on its starting side.
+for i,id in ipairs(Config.PickaxeOrder) do
+ local pick=Config.Pickaxes[id]
+ if i>1 then
+  assert(next(pick.Costs),'Paid pickaxe needs ore costs')
+  local previous=Config.Pickaxes[Config.PickaxeOrder[i-1]]
+  for ore,n in pairs(pick.Costs) do assert(n>0 and n%1==0 and Config.Ores[ore].Strength<=previous.Strength,'Uncraftable pickaxe '..id) end
+ end
+end
+local available={};local strength=2
+for room,ores in ipairs(Config.RoomOres) do
+ for _,ore in ipairs(ores) do available[ore]=true end
+ local target=math.min(23,(room+1)*2+1)
+ while strength<target do
+  local pick=Config.Pickaxes[Config.PickaxeOrder[strength]]
+  for ore in pairs(pick.Costs) do assert(available[ore] and Config.Ores[ore].Strength<=strength,'Progression deadlock in room '..room..' needs '..ore) end
+  strength+=1
+ end
+end
+print('PASS pickaxe material recipes and resource access before every road blocker')

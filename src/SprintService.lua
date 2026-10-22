@@ -33,7 +33,7 @@ function Sprint.Step(player,dt)
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
- elseif os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*(resting and E.BenchRegenMultiplier or 1)*dt) end
+ elseif s.Energy<E.Max and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*(resting and E.BenchRegenMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
  h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
@@ -51,6 +51,12 @@ function Sprint.SpendMining(player,strength)
  player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
 end
 function Sprint.Cleanup(player) states[player]=nil end
+function Sprint.AddEnergy(player,amount)
+ local s=states[player]
+ if not s then Sprint.Reset(player); s=states[player] end
+ s.Energy+=amount; s.Exhausted=false
+ player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
+end
 function Sprint.Start()
  local elapsed=0
  game:GetService("RunService").Heartbeat:Connect(function(dt)

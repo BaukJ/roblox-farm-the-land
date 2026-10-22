@@ -16,7 +16,7 @@ Open **MiningValley-Shop.rbxlx** in Roblox Studio and press **F5**. Keep one Stu
 
 ## Progression
 
-**21 resource types (23 ore faces), 22 pickaxes, 22 drill heads, 10 engines, and 10 baskets** are available in scrolling menus. Deposits: Clay, Copper, Coal, Limestone, Bauxite, Sphalerite, Galena, Malachite, Chalcopyrite, Hematite, Magnetite, Pyrite, Chromite, Cassiterite, Quartz, Wolframite, Scheelite, Beryl, Topaz, Corundum, Diamond.
+**21 resource types (25 ore faces), 22 pickaxes, 22 drill heads, 10 engines, and 10 baskets** are available in scrolling menus. Deposits: Clay, Copper, Coal, Limestone, Bauxite, Sphalerite, Galena, Malachite, Chalcopyrite, Hematite, Magnetite, Pyrite, Chromite, Cassiterite, Quartz, Wolframite, Scheelite, Beryl, Topaz, Corundum, Diamond.
 
 Wooden pickaxe and Clay start at strength 2. Each subsequent pickaxe/head and deposit adds one strength. Yield is floor(tool strength / deposit strength); zero means too weak. Strength 3 gets 1 Clay, strength 4 gets 2, strength 6 gets 3. Awards clamp to free bag space. Strength is game extraction difficulty including host rock. This list mixes real ores, rocks and minerals; it is not a literal Mohs hardness scale.
 
@@ -53,9 +53,9 @@ For the initial graphic check, walk near Clay before re-equipping and run tests/
 
 The square is now Stonebridge village, with a roofed stone well, five timber-and-plaster shops, displays, benches, flower beds, trees and lanterns. A twin-rock entrance leads to the winding mining valley. Ore veins appear on rock outcrops, with two miner mounting pads immediately against each face.
 
-The mine is a broad descending loop of eleven exploration rooms, about 2,240 studs / 140 seconds walking without stops. Six areas are open mountain valley/quarry spaces; the next five are underground caverns, with the final room directly beneath the village well. The initial quarry has three Clay faces. There are 21 resource types and 42 stable miner pads, preserving saved miner placements.
+The mine is a broad descending loop of eleven exploration rooms, about 2,240 studs / 140 seconds walking without stops. Six areas are open mountain valley/quarry spaces; the next five are underground caverns, with the final room directly beneath the village well. The larger initial quarry has three Clay faces plus Copper and Coal, so the first three resource types are available before the first roadblock. There are 21 resource types and 42 stable miner pads, preserving saved miner placements.
 
-Ten main-road rockfalls require progressively stronger pickaxes before the next pair of resources. Four optional side passages provide alternate routes through small underground junction chambers. All 14 barriers use E and ten completed hits, progressive cracks, and saved damage/open state. The first rockfall has the tutorial sign. The final chamber reserves a sealed spot for a future return passage to the village; it is not open yet.
+Ten main-road rockfalls require progressively stronger pickaxes after each group of two or three resources. Every pickaxe recipe can be completed using material reachable before its required roadblock. Four optional side passages provide alternate routes through small underground junction chambers. All 14 barriers use E and ten completed hits, progressive cracks, and saved damage/open state. The first rockfall has the tutorial sign. The final chamber reserves a sealed spot for a future return passage to the village; it is not open yet.
 
 The pre-expansion version is preserved at Git tag **checkpoint-before-expanded-mine-af78dfb** (commit af78dfb). Use that checkpoint if you want the earlier compact map restored. The new map has separate gate IDs, so old shortcut unlocks do not accidentally unlock new road gates.
 
@@ -76,3 +76,9 @@ Studio debug: press **L** to toggle passage hit counts and mining timing details
 Sit on a village square bench to recover energy at 1 per second (10x normal). The energy bar shows RESTING ×10; jump to stand and return to normal regeneration.
 
 Normal travel uses a walking-only animation at a gentler cadence, without changing walking speed. Running uses its own gentler run cycle; sitting, jumping and idle release the walking override.
+
+Pickaxes cost cash and ores, shown with combined bag/warehouse availability in the shop. Payment uses the bag first and then the warehouse; re-equipping owned tools is free. Mining reward pop-ups fade out after 0.65 seconds. Passage floors have wider foundations and level room landings; checks cover the full walking width.
+
+In Studio, L also shows three debug buttons: +10,000 energy, +1 million dollars, and Best pickaxe. Debug controls are hidden outside Studio and the server rejects debug reward requests in live games.
+
+Debug energy adds 10,000 to the current total and can exceed the usual 100 cap. Bonus energy is spent normally and does not get clamped by regeneration.

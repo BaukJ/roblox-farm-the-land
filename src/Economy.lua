@@ -38,13 +38,20 @@ function Economy.PurchaseMiner(player,key)
  for ore,n in pairs(quote.Ores) do spentBag+=math.min(n,player.Inventory[ore].Value) end
  if Rules.BagUsed(player)-spentBag+1>Progression.Capacity(player) then return "Free one bag space for this miner." end
  -- Atomic transaction: all validation above, no yields or client-supplied prices.
+ Economy.Spend(player,quote)
+ Economy.Stack(player,key,1)
+ return "Miner built and added to inventory."
+end
+-- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
+function Economy.Spend(player,quote)
+ local valid,reason=Economy.Afford(player,quote)
+ if not valid then return false,reason end
  player.leaderstats.Cash.Value-=quote.Cash
  for ore,n in pairs(quote.Ores) do
   local fromBag=math.min(n,player.Inventory[ore].Value)
   player.Inventory[ore].Value-=fromBag
   player.Warehouse[ore].Value-=n-fromBag
  end
- Economy.Stack(player,key,1)
- return "Miner built and added to inventory."
+ return true
 end
 return Economy
