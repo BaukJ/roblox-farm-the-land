@@ -46,6 +46,7 @@ return BagModel
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Frames={F1={Name=&quot;Basic frame&quot;,Price=0,Costs={},Description=&quot;Standard steel chassis. Supports the drill, engine and basket.&quot;}}, FrameOrder={&quot;F1&quot;},
+ WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType=&quot;Mud&quot;}},
  RoomOres={{&quot;Clay&quot;,&quot;Copper&quot;,&quot;Coal&quot;},{&quot;Limestone&quot;,&quot;Bauxite&quot;},{&quot;Sphalerite&quot;,&quot;Galena&quot;},{&quot;Malachite&quot;,&quot;Chalcopyrite&quot;},{&quot;Hematite&quot;,&quot;Magnetite&quot;},{&quot;Pyrite&quot;,&quot;Chromite&quot;},{&quot;Cassiterite&quot;,&quot;Quartz&quot;},{&quot;Wolframite&quot;,&quot;Scheelite&quot;},{&quot;Beryl&quot;,&quot;Topaz&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;}},
 }
 -- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
@@ -66,6 +67,8 @@ for index,row in ipairs(resources) do
  local id=row[1]; table.insert(Config.OreOrder,id)
  Config.Ores[id]={Strength=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
 end
+Config.Ores.Mud={Strength=2,Value=0,Color=Color3.fromRGB(113,91,62),Description=&quot;Workshop test mud&quot;}
+Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,&quot;Mud&quot;)
 local tools={&quot;Wooden&quot;,&quot;Copper&quot;,&quot;Iron&quot;,&quot;Bronze&quot;,&quot;Steel&quot;,&quot;Hardened steel&quot;,&quot;Nickel alloy&quot;,&quot;Cobalt alloy&quot;,&quot;Titanium&quot;,&quot;Manganese steel&quot;,&quot;Chromium steel&quot;,&quot;Vanadium steel&quot;,&quot;Tungsten steel&quot;,&quot;Tungsten carbide&quot;,&quot;Ceramic tip&quot;,&quot;Silicon carbide&quot;,&quot;Boron carbide&quot;,&quot;Diamond tip&quot;,&quot;Polycrystalline diamond&quot;,&quot;Synthetic diamond&quot;,&quot;Nanodiamond&quot;,&quot;Industrial diamond&quot;}
 for index,name in ipairs(tools) do
  local id=name:gsub(&quot; &quot;,&quot;&quot;)
@@ -79,7 +82,7 @@ for index,name in ipairs(tools) do
  Config.Pickaxes[id].Costs=costs
  local head=&quot;H&quot;..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name..&quot; head&quot;,Strength=index+1,Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+ Config.Heads[head]={Name=name..&quot; head&quot;,Strength=index+1,Durability=200*(index+1),Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
 end
 local engineNames={&quot;Hand-crank&quot;,&quot;Steam piston&quot;,&quot;Single-cylinder&quot;,&quot;Twin-cylinder&quot;,&quot;Diesel&quot;,&quot;Turbo diesel&quot;,&quot;Electric&quot;,&quot;High-torque&quot;,&quot;Precision drive&quot;,&quot;Industrial drive&quot;}
 local basketNames={&quot;Wicker&quot;,&quot;Wooden crate&quot;,&quot;Tin bin&quot;,&quot;Copper bin&quot;,&quot;Iron hopper&quot;,&quot;Steel hopper&quot;,&quot;Reinforced hopper&quot;,&quot;Alloy hopper&quot;,&quot;Bulk hopper&quot;,&quot;Industrial silo&quot;}
@@ -206,6 +209,33 @@ function Rules.Quote(key)
  end
  return quote
 end
+function Rules.EditQuote(oldKey,newKey)
+ local old,new=Rules.Build(oldKey),Rules.Build(newKey);if not old or not new then return end
+ local quote={Cash=0,Ores={}};local changed=false
+ for kind,definitions in pairs({Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}) do
+  if old[kind]~=new[kind] then
+   changed=true;local definition=definitions[new[kind]];quote.Cash+=definition.Price
+   for ore,n in pairs(definition.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
+  end
+ end
+ return quote,changed
+end
+-- Largest whole durability gain whose rounded-up ore bill fits available supplies.
+function Rules.Repair(headId,remaining,available)
+ local head=Config.Heads[headId];if not head then return end
+ local max=head.Durability;remaining=math.clamp(math.floor(remaining),0,max)
+ local function costs(gain)
+  local bill={};for ore,n in pairs(head.Costs) do bill[ore]=math.ceil(n*gain/(2*max)-1e-9) end
+  return bill
+ end
+ local low,high=0,max-remaining
+ while low&lt;high do
+  local mid=math.ceil((low+high)/2);local fits=true
+  for ore,n in pairs(costs(mid)) do if (available[ore] or 0)&lt;n then fits=false;break end end
+  if fits then low=mid else high=mid-1 end
+ end
+ return {Gain=low,Costs=costs(low),Max=max,Remaining=remaining}
+end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">UI</string><ProtectedString name="Source">local Input=game:GetService(&quot;UserInputService&quot;)
 local UI={}
@@ -323,9 +353,14 @@ function Items.Pickaxe(player,kind,durability,id)
  item:SetAttribute(&quot;Durability&quot;,math.clamp(durability or definition.Durability,0,definition.Durability))
  item.Parent=player.Pickaxes; return item
 end
-function Items.Miner(player,build,id)
+function Items.Miner(player,build,id,durability)
  local item=Instance.new(&quot;Folder&quot;); item.Name=id or Http:GenerateGUID(false)
- item:SetAttribute(&quot;Build&quot;,build); item.Parent=player.Miners; return item
+ item:SetAttribute(&quot;Build&quot;,build)
+ local definition=require(game.ReplicatedStorage.Mining.Rules).Build(build)
+ local max=Config.Heads[definition.Head].Durability
+ if typeof(durability)~=&quot;number&quot; or durability~=durability then durability=max end
+ item:SetAttribute(&quot;HeadDurability&quot;,math.clamp(math.floor(durability),0,max))
+ item.Parent=player.Miners; return item
 end
 function Items.Best(player,kind)
  local best
@@ -396,7 +431,7 @@ end
 function Economy.DepositAll(player)
  local free=math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(player.Warehouse))
  local total=0
- for _,ore in ipairs(Config.OreOrder) do
+ for _,ore in ipairs(Config.InventoryOreOrder) do
   local amount=math.min(player.Inventory[ore].Value,free)
   player.Inventory[ore].Value-=amount; player.Warehouse[ore].Value+=amount
   free-=amount; total+=amount
@@ -422,6 +457,19 @@ function Economy.PurchaseMiner(player,key)
  Economy.Spend(player,quote)
  Items.Miner(player,key)
  return &quot;Miner built and added to your bag.&quot;
+end
+function Economy.EditMiner(player,id,key)
+ if typeof(id)~=&quot;string&quot; then return &quot;Choose a miner in your bag.&quot; end
+ local item=player.Miners:FindFirstChild(id)
+ if not item then return &quot;That miner is no longer in your bag.&quot; end
+ local old=Rules.Build(item:GetAttribute(&quot;Build&quot;));local build=Rules.Build(key)
+ local quote,changed=Rules.EditQuote(item:GetAttribute(&quot;Build&quot;),key)
+ if not quote then return &quot;Invalid miner configuration.&quot; end
+ if not changed then return &quot;Choose a different component first.&quot; end
+ local paid,reason=Economy.Spend(player,quote);if not paid then return reason end
+ item:SetAttribute(&quot;Build&quot;,key)
+ if old.Head~=build.Head then item:SetAttribute(&quot;HeadDurability&quot;,Config.Heads[build.Head].Durability) end
+ return &quot;Miner updated. New components charged at full price.&quot;
 end
 -- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
 function Economy.Spend(player,quote)
@@ -736,7 +784,7 @@ function Miners.Swap(player,spotId,key)
  if key~=&quot;&quot; and not inventory then return &quot;That miner is not in your bag.&quot; end
  local build=inventory and Rules.Build(inventory:GetAttribute(&quot;Build&quot;))
  if inventory and not build then return &quot;Unknown miner build.&quot; end
- if build and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute(&quot;OreType&quot;))&lt;1 then return &quot;That drill head cannot mine this deposit.&quot; end
+ if build and not spot:GetAttribute(&quot;RepairOnly&quot;) and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute(&quot;OreType&quot;))&lt;1 then return &quot;That drill head cannot mine this deposit.&quot; end
  if not old and key==&quot;&quot; then return &quot;This spot is empty.&quot; end
  local stored=old and old:GetAttribute(&quot;Stored&quot;) or 0
  local returned=old and 1 or 0
@@ -744,18 +792,33 @@ function Miners.Swap(player,spotId,key)
  if Economy.Free(player)+consumed&lt;stored+returned then return &quot;Make room for the returned miner and its collected ore first.&quot; end
  -- Validate everything before consuming inventory or changing the installed miner.
  local buildKey=inventory and inventory:GetAttribute(&quot;Build&quot;)
+ local durability=inventory and inventory:GetAttribute(&quot;HeadDurability&quot;)
  if consumed==1 then inventory:Destroy() end
  if old then
-  player.Inventory[spot:GetAttribute(&quot;OreType&quot;)].Value+=stored
-  Items.Miner(player,old:GetAttribute(&quot;Build&quot;),old:GetAttribute(&quot;ItemId&quot;))
+  if stored&gt;0 then player.Inventory[spot:GetAttribute(&quot;OreType&quot;)].Value+=stored end
+  Items.Miner(player,old:GetAttribute(&quot;Build&quot;),old:GetAttribute(&quot;ItemId&quot;),old:GetAttribute(&quot;HeadDurability&quot;))
   old:Destroy()
  end
  if key~=&quot;&quot; then
   local record=Instance.new(&quot;Folder&quot;); record.Name=spotId
   record:SetAttribute(&quot;Build&quot;,buildKey); record:SetAttribute(&quot;ItemId&quot;,key); record:SetAttribute(&quot;Stored&quot;,0); record:SetAttribute(&quot;Progress&quot;,0)
+  record:SetAttribute(&quot;HeadDurability&quot;,durability)
   record.Parent=player.Placements
  end
  return key==&quot;&quot; and &quot;Miner returned to bag.&quot; or &quot;Miner installed.&quot;
+end
+function Miners.Repair(player,spotId)
+ local spot=spotFor(spotId)
+ if not spot or not Mining.Near(player,spot,Config.SpotRange) then return &quot;Move closer to the miner to repair it.&quot; end
+ local record=player.Placements:FindFirstChild(spotId);local build=record and Rules.Build(record:GetAttribute(&quot;Build&quot;))
+ if not build then return &quot;Place a miner here first.&quot; end
+ local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=player.Inventory[ore].Value+player.Warehouse[ore].Value end
+ local quote=Rules.Repair(build.Head,record:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[build.Head].Durability,available)
+ if quote.Remaining==quote.Max then return &quot;Drill head is already fully repaired.&quot; end
+ if quote.Gain==0 then return &quot;You need the drill head&apos;s ore materials to repair it.&quot; end
+ local paid,reason=Economy.Spend(player,{Cash=0,Ores=quote.Costs});if not paid then return reason end
+ record:SetAttribute(&quot;HeadDurability&quot;,quote.Remaining+quote.Gain)
+ return &quot;Drill repaired to &quot;..math.floor((quote.Remaining+quote.Gain)/quote.Max*100)..&quot;%.&quot;
 end
 function Miners.Tick(player,dt)
  if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
@@ -768,20 +831,23 @@ function Miners.Tick(player,dt)
    local interval=Config.Engines[build.Engine].Interval
    local stored=record:GetAttribute(&quot;Stored&quot;) or 0
    local progress=record:GetAttribute(&quot;Progress&quot;) or 0
+   local durability=record:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[build.Head].Durability
    -- Production only receives live server time. No wall-clock/offline catch-up.
-   if stored&lt;capacity then
+   if not spot:GetAttribute(&quot;RepairOnly&quot;) and durability&gt;0 and stored&lt;capacity then
     progress+=dt
-    while progress&gt;=interval and stored&lt;capacity do
+    while progress&gt;=interval and stored&lt;capacity and durability&gt;0 do
      progress-=interval
      stored=math.min(capacity,stored+Rules.Yield(Config.Heads[build.Head].Strength,ore))
+     durability=math.max(0,durability-Config.Ores[ore].Strength)
     end
    end
-   if stored&gt;=capacity then progress=0 end
+   if stored&gt;=capacity or durability==0 or spot:GetAttribute(&quot;RepairOnly&quot;) then progress=0 end
    if Mining.Near(player,spot,5) then
     local collected=math.min(stored,Economy.Free(player))
     if collected&gt;0 then player.Inventory[ore].Value+=collected; stored-=collected end
    end
    record:SetAttribute(&quot;Stored&quot;,stored)
+   record:SetAttribute(&quot;HeadDurability&quot;,durability)
    record:SetAttribute(&quot;Progress&quot;,progress)
   end
  end
@@ -924,15 +990,15 @@ end
 function Service.Sell(player, counter, selection)
 	if not Service.Near(player, counter, Config.ShopRange) then return &quot;Visit the sell shop to sell ore.&quot; end
 	if typeof(selection) ~= &quot;table&quot; or not player:FindFirstChild(&quot;Inventory&quot;) or not player:FindFirstChild(&quot;leaderstats&quot;) then return &quot;Choose the ore amounts to sell.&quot; end
-	local total = 0
+	local total,units = 0,0
 	-- Validate the whole basket before changing anything. Client sends quantities, never prices.
 	for name, amount in pairs(selection) do
 		local ore = Config.Ores[name]
 		if not ore or typeof(amount) ~= &quot;number&quot; or amount ~= amount or amount &lt; 0 or amount % 1 ~= 0 then return &quot;Invalid sale amounts.&quot; end
 		if amount &gt; player.Inventory[name].Value then return &quot;Your bag changed. Check the amounts and try again.&quot; end
-		total += amount * ore.Value
+		total += amount * ore.Value; units+=amount
 	end
-	if total == 0 then return &quot;Select some ore to sell.&quot; end
+	if units == 0 then return &quot;Select some ore to sell.&quot; end
 	for name, amount in pairs(selection) do
 		player.Inventory[name].Value -= amount
 	end
@@ -1002,9 +1068,9 @@ function Codec.Capture(player)
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
  for _,v in ipairs(player.Pickaxes:GetChildren()) do data.Pickaxes[v.Name]={Kind=v:GetAttribute(&quot;Kind&quot;),Durability=v:GetAttribute(&quot;Durability&quot;)} end
- for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute(&quot;Build&quot;)} end
+ for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute(&quot;Build&quot;),HeadDurability=v:GetAttribute(&quot;HeadDurability&quot;)} end
  for _,record in ipairs(player.Placements:GetChildren()) do
-  data.Placements[record.Name]={ItemId=record:GetAttribute(&quot;ItemId&quot;),Build=record:GetAttribute(&quot;Build&quot;),Stored=record:GetAttribute(&quot;Stored&quot;) or 0,Progress=record:GetAttribute(&quot;Progress&quot;) or 0}
+  data.Placements[record.Name]={HeadDurability=record:GetAttribute(&quot;HeadDurability&quot;),ItemId=record:GetAttribute(&quot;ItemId&quot;),Build=record:GetAttribute(&quot;Build&quot;),Stored=record:GetAttribute(&quot;Stored&quot;) or 0,Progress=record:GetAttribute(&quot;Progress&quot;) or 0}
  end
  data.Shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;) and player.Shortcuts:GetAttributes() or {}
  return data
@@ -1048,16 +1114,18 @@ function Codec.Apply(player,data)
  for key,record in pairs(miners) do
   if data.Version==1 then
    if Rules.Build(key) then for _=1,count(record,10000) do Items.Miner(player,key) end end
-  elseif typeof(key)==&quot;string&quot; and #key&lt;=64 and typeof(record)==&quot;table&quot; and Rules.Build(record.Build) then Items.Miner(player,record.Build,key) end
+  elseif typeof(key)==&quot;string&quot; and #key&lt;=64 and typeof(record)==&quot;table&quot; and Rules.Build(record.Build) then Items.Miner(player,record.Build,key,record.HeadDurability) end
  end
  local placements=typeof(data.Placements)==&quot;table&quot; and data.Placements or {}
  for spot,record in pairs(placements) do
   if typeof(spot)==&quot;string&quot; and typeof(record)==&quot;table&quot; then
    local ore,index=spot:match(&quot;^([%w]+)_(%d+)$&quot;)
    local build=Rules.Build(record.Build)
-   if Config.Ores[ore] and (index==&quot;1&quot; or index==&quot;2&quot;) and build and Rules.Yield(Config.Heads[build.Head].Strength,ore)&gt;0 then
+   local workshop=Config.WorkshopSpots[spot]
+   if build and (workshop or Config.Ores[ore] and (index==&quot;1&quot; or index==&quot;2&quot;) and Rules.Yield(Config.Heads[build.Head].Strength,ore)&gt;0) then
     local value=Instance.new(&quot;Folder&quot;); value.Name=spot
     value:SetAttribute(&quot;Build&quot;,record.Build)
+    value:SetAttribute(&quot;HeadDurability&quot;,math.min(typeof(record.HeadDurability)==&quot;number&quot; and count(record.HeadDurability) or Config.Heads[build.Head].Durability,Config.Heads[build.Head].Durability))
     value:SetAttribute(&quot;ItemId&quot;,typeof(record.ItemId)==&quot;string&quot; and record.ItemId or game:GetService(&quot;HttpService&quot;):GenerateGUID(false))
     value:SetAttribute(&quot;Stored&quot;,math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity))
     local progress=record.Progress
@@ -1270,7 +1338,7 @@ local function allowed(player,delay)
  if now-(cooldown[player] or -math.huge)&lt;delay then return false end
  cooldown[player]=now; return true
 end
-ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id)
+ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
  if not allowed(player,.2) then return end
  Controller.Stop(player)
  local message
@@ -1281,6 +1349,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id)
  elseif category==&quot;Miners&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.PurchaseMiner(player,id) else message=&quot;Visit the miners shop.&quot; end
+ elseif category==&quot;EditMiner&quot; then
+  if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.EditMiner(player,id,key) else message=&quot;Visit the miners shop.&quot; end
  end
  if message then feedback:FireClient(player,message) end
 end)
@@ -1290,7 +1360,8 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  if action==&quot;Debug&quot; then message=Debug.Execute(player,a)
  elseif action==&quot;Transfer&quot; then
   if Shop.Near(player,&quot;WarehouseShop&quot;) then message=Economy.Transfer(player,a,b) else message=&quot;Visit the warehouse.&quot; end
- elseif action==&quot;Place&quot; then message=Miners.Swap(player,a,b) end
+ elseif action==&quot;Place&quot; then message=Miners.Swap(player,a,b)
+ elseif action==&quot;RepairMiner&quot; then message=Miners.Repair(player,a) end
  if message then feedback:FireClient(player,message) end
 end)
 Players.PlayerAdded:Connect(setup)
@@ -1822,6 +1893,17 @@ function World.Build()
  rock(Vector3.new(-35,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(-35,19,1)
  path(Vector3.new(0,0,43),Vector3.new(20,0,43),12)
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
+ -- Two quiet service bays and one deliberately worthless live drilling test.
+ for i,id in ipairs({&quot;WorkshopRepair_1&quot;,&quot;WorkshopRepair_2&quot;,&quot;MudTest_1&quot;}) do
+  local frame=minerFrame*CFrame.new(20+i*14,.18,0)
+  local pad=part(id,Vector3.new(10,.35,10),frame.Position,Color3.fromRGB(120,133,137),Enum.Material.DiamondPlate,map.MinerSpots)
+  pad.CFrame=frame;pad:SetAttribute(&quot;OreType&quot;,&quot;Mud&quot;);pad:SetAttribute(&quot;RepairOnly&quot;,i&lt;3)
+  sign(id..&quot;Sign&quot;,frame:PointToWorldSpace(Vector3.new(0,5,6)),minerFrame.LookVector,i&lt;3 and &quot;REPAIR BAY &quot;..i or &quot;MUD TEST\nStrength 2 • $0&quot;,11,3)
+  if i==3 then
+   local wall=part(&quot;WorkshopMudWall&quot;,Vector3.new(12,7,3),frame:PointToWorldSpace(Vector3.new(0,3.3,-5.55)),Config.Ores.Mud.Color,Enum.Material.Ground)
+   wall.CFrame=frame*CFrame.new(0,3.3,-5.55)
+  end
+ end
  for _,site in ipairs({{-89,65},{89,65},{-88,145},{88,145},{-96,105},{96,105}}) do tree(site[1],site[2],1) end
  -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.
  local lighting=game:GetService(&quot;Lighting&quot;); lighting.ClockTime=14.2; lighting.ExposureCompensation=.1; lighting.Brightness=2.5; lighting.GlobalShadows=true
@@ -1982,7 +2064,12 @@ local function create(record,pad,build)
  label.TextColor3=Color3.fromRGB(242,235,210); label.TextSize=13; label.Font=Enum.Font.GothamBold; label.TextWrapped=true; label.Parent=board
  local dust=Instance.new(&quot;ParticleEmitter&quot;); dust.Name=&quot;Rock dust&quot;; dust.Color=ColorSequence.new(Config.Ores[pad:GetAttribute(&quot;OreType&quot;)].Color); dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.14),NumberSequenceKeypoint.new(1,.5)})
  dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(1,1)}); dust.Lifetime=NumberRange.new(.2,.5); dust.Rate=10; dust.Speed=NumberRange.new(1,3); dust.SpreadAngle=Vector2.new(45,45); dust.Parent=drills[#drills-6].Part
- return {Model=model,Drills=drills,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
+ local cracks={}
+ for i=1,5 do
+  local crack=part(&quot;Drill damage crack&quot;,Vector3.new(.1,.65,.07),Vector3.new(-.45+i*.15,2.2,-4.06),Color3.fromRGB(28,27,25))
+  crack.CFrame*=CFrame.Angles(0,0,i%2==0 and .6 or -.55);crack.Transparency=1;table.insert(cracks,crack)
+ end
+ return {Model=model,Drills=drills,Cracks=cracks,HeadColor=headColor,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
 end
 RunService.RenderStepped:Connect(function(dt)
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;); if not map or not map:FindFirstChild(&quot;MinerSpots&quot;) then return end
@@ -1993,20 +2080,27 @@ RunService.RenderStepped:Connect(function(dt)
    if visual and visual.Build~=build.Key then visual.Model:Destroy(); visuals[record.Name]=nil; visual=nil end
    if not visual then visual=create(record,pad,build); visuals[record.Name]=visual end
    local stored=record:GetAttribute(&quot;Stored&quot;) or 0; local capacity=Config.Baskets[build.Basket].Capacity
-   local working=stored&lt;capacity and player:GetAttribute(&quot;ProfileReady&quot;)
+   local durability=record:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[build.Head].Durability
+   local fraction=durability/Config.Heads[build.Head].Durability
+   local stage=durability&lt;=0 and 3 or fraction&lt;=.33 and 2 or fraction&lt;=.66 and 1 or 0
+   visual.Model:SetAttribute(&quot;WearStage&quot;,stage)
+   local working=not pad:GetAttribute(&quot;RepairOnly&quot;) and durability&gt;0 and stored&lt;capacity and player:GetAttribute(&quot;ProfileReady&quot;)
    if working then visual.Angle+=dt*5*(4/Config.Engines[build.Engine].Interval) end
    local angle=visual.Angle
-   for _,drill in ipairs(visual.Drills) do
+   for index,drill in ipairs(visual.Drills) do
+    drill.Part.Color=visual.HeadColor:Lerp(Color3.fromRGB(94,63,43),stage*.25)
+    drill.Part.Transparency=drill.Tooth and (stage==3 or stage==2 and index%2==0) and 1 or 0
     if drill.Tooth then
      local localRest=visual.Frame:ToObjectSpace(drill.Rest)
      local p=localRest.Position; local y=p.Y-2.32
      drill.Part.CFrame=visual.Frame*CFrame.new(p.X*math.cos(angle)-y*math.sin(angle),2.32+p.X*math.sin(angle)+y*math.cos(angle),p.Z)*CFrame.Angles(0,0,angle)
-    else drill.Part.CFrame=drill.Rest*CFrame.Angles(angle,0,0) end
+    else drill.Part.CFrame=drill.Rest*CFrame.Angles(angle,0,stage==3 and .45 or 0) end
    end
+   for i,crack in ipairs(visual.Cracks) do crack.Transparency=stage&gt;0 and i&lt;=stage*2 and 0 or 1 end
    visual.Piston.CFrame=visual.PistonBase*CFrame.new(0,working and math.sin(angle*2)*.06 or 0,0)
    visual.Dust.Enabled=working
    local height=math.max(.05,stored/capacity*.85); visual.Fill.Size=Vector3.new(1.4,height,1.4); visual.Fill.CFrame=visual.Frame*CFrame.new(1,1.25+height/2,1.65); visual.Fill.Transparency=stored==0 and 1 or 0
-   visual.Label.Text=pad:GetAttribute(&quot;OreType&quot;)..&quot;  &quot;..stored..&quot;/&quot;..capacity..&quot;\n&quot;..(working and &quot;Drilling • walk up to collect&quot; or &quot;Basket full • paused&quot;)
+   visual.Label.Text=(pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Repair bay&quot; or pad:GetAttribute(&quot;OreType&quot;)..&quot; &quot;..stored..&quot;/&quot;..capacity)..&quot; • Drill &quot;..math.floor(fraction*100)..&quot;%\n&quot;..(durability&lt;=0 and &quot;BROKEN • F to repair&quot; or pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Idle • F to repair&quot; or working and &quot;Drilling • F to repair&quot; or &quot;Basket full • F to repair&quot;)
   end
  end
  for id,visual in pairs(visuals) do if not placements:FindFirstChild(id) then visual.Model:Destroy(); visuals[id]=nil end end
@@ -2176,16 +2270,18 @@ local inventoryButton=UI.Button(gui,&quot;Bag [B]&quot;,UDim2.fromOffset(145,42)
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
-for _,id in ipairs(Config.OreOrder) do selection[id]=0 end
+for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
 local build={Head=&quot;H1&quot;,Engine=&quot;E1&quot;,Basket=&quot;B1&quot;,Frame=&quot;F1&quot;}
 local componentPopup
+local minerPage,editingMiner
 local refreshers={}
 local render,open
 local sellHeld=false
 local sellStarted=0
 local sellTotal=0
+local sellUnits=0
 local function refresh() for _,fn in ipairs(refreshers) do fn() end end
-local function request(category,id) remotes.ShopRequest:FireServer(category,id) end
+local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
 local function labelRow(text,height)
  local row=UI.Row(body,height or 52); UI.Text(row,text,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0)); return row
 end
@@ -2193,7 +2289,7 @@ local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destro
 local function watch(fn) table.insert(refreshers,fn); fn() end
 local function quoteText(quote)
  local costs={&quot;$&quot;..quote.Cash}
- for _,ore in ipairs(Config.OreOrder) do
+ for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
   if n&gt;0 then table.insert(costs,ore..&quot; &quot;..n..&quot; (&quot;..(bag[ore].Value+warehouse[ore].Value)..&quot; available)&quot;) end
  end
@@ -2273,7 +2369,7 @@ local function drawUpgrades()
 end
 local function drawSell()
  local details={}
- for _,id in ipairs(Config.OreOrder) do
+ for _,id in ipairs(Config.InventoryOreOrder) do
   local row=UI.Row(body,67)
   local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
   details[id]=text
@@ -2291,28 +2387,28 @@ local function drawSell()
  end
  local toggle=UI.Button(footer,&quot;Toggle all&quot;,UDim2.new(.5,-6,0,44),UDim2.fromOffset(0,26),function()
   local all=true
-  for _,id in ipairs(Config.OreOrder) do if selection[id]~=bag[id].Value then all=false; break end end
-  for _,id in ipairs(Config.OreOrder) do selection[id]=all and 0 or bag[id].Value end
+  for _,id in ipairs(Config.InventoryOreOrder) do if selection[id]~=bag[id].Value then all=false; break end end
+  for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=all and 0 or bag[id].Value end
   refresh()
  end)
  toggle.Name=&quot;ToggleAll&quot;
  local function sell()
-  if mode~=&quot;Sell&quot; or sellTotal&lt;=0 then return end
-  local basket={}; for _,id in ipairs(Config.OreOrder) do basket[id]=selection[id] end
+  if mode~=&quot;Sell&quot; or sellUnits&lt;=0 then return end
+  local basket={}; for _,id in ipairs(Config.InventoryOreOrder) do basket[id]=selection[id] end
   request(&quot;Sell&quot;,basket)
  end
  local sellButton=UI.Button(footer,&quot;&quot;,UDim2.new(.5,-6,0,44),UDim2.new(.5,6,0,26),sell)
  sellButton.Name=&quot;SellButton&quot;
  local hint=UI.Text(footer,&quot;Hold E to sell this selection&quot;,UDim2.new(1,0,0,22),UDim2.new(),14)
  watch(function()
-  sellTotal=0
-  for _,id in ipairs(Config.OreOrder) do
+  sellTotal=0;sellUnits=0
+  for _,id in ipairs(Config.InventoryOreOrder) do
    selection[id]=math.clamp(selection[id],0,bag[id].Value)
-   local value=selection[id]*Config.Ores[id].Value; sellTotal+=value
+   local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
    details[id].Text=id..&quot; • $&quot;..Config.Ores[id].Value..&quot; each\n&quot;..selection[id]..&quot; / &quot;..bag[id].Value..&quot; selected • $&quot;..value
   end
   sellButton.Text=&quot;Sell $&quot;..sellTotal
-  sellButton.BackgroundColor3=sellTotal&gt;0 and UI.Colors.Accent or UI.Colors.Row
+  sellButton.BackgroundColor3=sellUnits&gt;0 and UI.Colors.Accent or UI.Colors.Row
  end)
  local ownMode=mode
  local connection=RunService.RenderStepped:Connect(function()
@@ -2326,7 +2422,7 @@ local function drawSell()
  hint.Destroying:Connect(function() connection:Disconnect() end)
 end
 local function drawWarehouse()
- for _,id in ipairs(Config.OreOrder) do
+ for _,id in ipairs(Config.InventoryOreOrder) do
   local row=UI.Row(body,88)
   local left=UI.Text(row,&quot;&quot;,UDim2.new(.25,0,1,0),UDim2.new(),14)
   local right=UI.Text(row,&quot;&quot;,UDim2.new(.25,0,1,0),UDim2.fromScale(.75,0),14)
@@ -2352,7 +2448,7 @@ local function drawInventory()
  local grid=Instance.new(&quot;Frame&quot;); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new(&quot;UIGridLayout&quot;); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
- for _,id in ipairs(Config.OreOrder) do
+ for _,id in ipairs(Config.InventoryOreOrder) do
   local n=bag[id].Value
   if n&gt;0 then
    count+=1
@@ -2364,7 +2460,7 @@ local function drawInventory()
   local definition=Rules.Build(stack:GetAttribute(&quot;Build&quot;))
   if definition then
    count+=1
-   local card=UI.Button(grid,&quot;Miner\n&quot;..Config.Heads[definition.Head].Name..&quot;\n&quot;..Config.Engines[definition.Engine].Name..&quot;\n&quot;..Config.Baskets[definition.Basket].Name..&quot;\n&quot;..Config.Frames[definition.Frame].Name,UDim2.fromOffset(120,112))
+   local card=UI.Button(grid,&quot;Miner\n&quot;..Config.Heads[definition.Head].Name..&quot;\n&quot;..Config.Engines[definition.Engine].Name..&quot;\n&quot;..Config.Baskets[definition.Basket].Name..&quot;\n&quot;..Config.Frames[definition.Frame].Name..&quot;\nDrill &quot;..math.floor((stack:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[definition.Head].Durability)/Config.Heads[definition.Head].Durability*100)..&quot;%&quot;,UDim2.fromOffset(120,112))
    card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
   end
  end
@@ -2384,20 +2480,42 @@ local function componentColor(kind,id)
  return kind==&quot;Engine&quot; and Color3.fromRGB(76,127,157) or Color3.fromRGB(160,115,65)
 end
 local function drawMinerShop()
+ if not minerPage then
+  local new=UI.Button(UI.Row(body,60),&quot;NEW MINER&quot;,UDim2.fromScale(1,1),nil,function() minerPage=&quot;Build&quot;;editingMiner=nil;build={Head=&quot;H1&quot;,Engine=&quot;E1&quot;,Basket=&quot;B1&quot;,Frame=&quot;F1&quot;};render() end)
+  new.Name=&quot;NewMiner&quot;
+  labelRow(&quot;EDIT A MINER IN YOUR BAG&quot;,34)
+  local count=0
+  for _,item in ipairs(miners:GetChildren()) do
+   local spec=Rules.Build(item:GetAttribute(&quot;Build&quot;))
+   if spec then
+    count+=1
+    local health=item:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[spec.Head].Durability
+    local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name..&quot; • &quot;..Config.Engines[spec.Engine].Name..&quot;\n&quot;..Config.Baskets[spec.Basket].Name..&quot; • &quot;..Config.Frames[spec.Frame].Name..&quot;\nDrill &quot;..math.floor(health/Config.Heads[spec.Head].Durability*100)..&quot;% • #&quot;..item.Name:sub(1,6),UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage=&quot;Build&quot;;build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
+    button.Name=&quot;EditMiner_&quot;..item.Name
+   end
+  end
+  if count==0 then labelRow(&quot;No miners in your bag. Build one, or retrieve an installed miner to edit it.&quot;,66) end
+  UI.Text(footer,&quot;Editing replaces selected parts at their full cash and ore price. Existing parts receive no credit.&quot;,UDim2.fromScale(1,1))
+  return
+ end
  local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
  local orders={Head=Config.HeadOrder,Engine=Config.EngineOrder,Basket=Config.BasketOrder,Frame=Config.FrameOrder}
- labelRow(&quot;BUILD YOUR MINER • Click a part on the miner to choose its version.&quot;,38)
+ UI.Button(UI.Row(body,38),editingMiner and &quot;← Miner menu • EDIT MINER&quot; or &quot;← Miner menu • NEW MINER&quot;,UDim2.fromScale(1,1),nil,function() minerPage=nil;editingMiner=nil;picker=nil;render() end)
  local stage=UI.Row(body,math.max(130,body.AbsoluteSize.Y-46)); stage.Name=&quot;MinerBuildStage&quot;
  local resize=body:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(function() stage.Size=UDim2.new(1,-12,0,math.max(130,body.AbsoluteSize.Y-46)) end)
  stage.Destroying:Connect(function() resize:Disconnect() end)
  MinerPreview.Create(stage,build,function(category) if maps[category] then picker=category;render() end end)
  local info=UI.Text(footer,&quot;&quot;,UDim2.new(1,-165,1,0),UDim2.new(),13)
  local function key() return build.Head..&quot;|&quot;..build.Engine..&quot;|&quot;..build.Basket..&quot;|&quot;..build.Frame end
- local buy=UI.Button(footer,&quot;Build miner&quot;,UDim2.fromOffset(155,62),UDim2.new(1,-155,0,5),function() request(&quot;Miners&quot;,key()) end)
+ local buy=UI.Button(footer,&quot;Build miner&quot;,UDim2.fromOffset(155,62),UDim2.new(1,-155,0,5),function() if editingMiner then request(&quot;EditMiner&quot;,editingMiner,key()) else request(&quot;Miners&quot;,key()) end end)
  watch(function()
-  local quote=Rules.Quote(key())
+  local item=editingMiner and miners:FindFirstChild(editingMiner)
+  local quote,changed
+  if editingMiner then if item then quote,changed=Rules.EditQuote(item:GetAttribute(&quot;Build&quot;),key()) end else quote=Rules.Quote(key());changed=true end
+  if not quote then info.Text=&quot;Miner no longer in your bag.&quot;;buy.Active=false;return end
   info.Text=quoteText(quote)..&quot;\nUses bag ores first, then warehouse ores.&quot;
-  buy.Text=&quot;Build miner\n$&quot;..quote.Cash
+  buy.Active=changed==true
+  buy.Text=editingMiner and not changed and &quot;No changes&quot; or (editingMiner and &quot;Apply changes&quot; or &quot;Build miner&quot;)..&quot;\n$&quot;..quote.Cash
  end)
  if picker then
   local category=picker
@@ -2419,6 +2537,18 @@ local function drawMinerShop()
 end
 local function drawSpot()
  local spotId=selectedSpot
+ local record=placements:FindFirstChild(spotId)
+ if record then
+  local repair=UI.Button(UI.Row(body,88),&quot;&quot;,UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer(&quot;RepairMiner&quot;,spotId) end)
+  repair.Name=&quot;RepairMiner&quot;
+  watch(function()
+   local spec=Rules.Build(record:GetAttribute(&quot;Build&quot;));if not spec then return end
+   local available={};for ore in pairs(Config.Heads[spec.Head].Costs) do available[ore]=bag[ore].Value+warehouse[ore].Value end
+   local q=Rules.Repair(spec.Head,record:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[spec.Head].Durability,available)
+   local costs={};for _,ore in ipairs(Config.InventoryOreOrder) do if (q.Costs[ore] or 0)&gt;0 then table.insert(costs,q.Costs[ore]..&quot; &quot;..ore) end end
+   repair.Text=&quot;DRILL &quot;..math.floor(q.Remaining/q.Max*100)..&quot;% • &quot;..q.Remaining..&quot;/&quot;..q.Max..&quot;\n&quot;..(q.Gain&gt;0 and &quot;Repair +&quot;..q.Gain..&quot; for &quot;..table.concat(costs,&quot; + &quot;) or q.Remaining==q.Max and &quot;Fully repaired&quot; or &quot;Bring drill-head ore materials to repair&quot;)
+  end)
+ end
  local current=UI.Button(UI.Row(body,90),&quot;&quot;,UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer(&quot;Place&quot;,spotId,&quot;&quot;) end)
  current.Name=&quot;InstalledMiner&quot;
  watch(function()
@@ -2445,16 +2575,16 @@ render=function()
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
- local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;UPGRADES&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;BUILD A MINER&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
+ local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;UPGRADES&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
  title.Text=(titles[mode] or mode)..&quot;  |  $&quot;..cash.Value
  if mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
  elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
 end
 open=function(nextMode)
  if nextMode==mode then return end
- mode=nextMode; picker=nil
+ mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil
  player:SetAttribute(&quot;LocalShopActive&quot;,mode~=nil)
- if mode==&quot;Sell&quot; then for _,id in ipairs(Config.OreOrder) do selection[id]=bag[id].Value end end
+ if mode==&quot;Sell&quot; then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
 local function toggleInventory() if mode==&quot;Inventory&quot; then open(nearShop) else open(&quot;Inventory&quot;) end end
@@ -2503,20 +2633,20 @@ RunService.Heartbeat:Connect(function(dt)
  nearSpot=nextSpot
  if mode==&quot;Spot&quot; and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
  local touch=Actions:GetButton(&quot;ManageMiner&quot;); if touch then touch.Visible=nearSpot~=nil and nearShop==nil end
- spotHint.Text=nearSpot and nearShop==nil and mode==nil and (&quot;[F] Manage &quot;..nearSpot:GetAttribute(&quot;OreType&quot;)..&quot; miner&quot;) or &quot;&quot;
+ spotHint.Text=nearSpot and nearShop==nil and mode==nil and (&quot;[F] Manage &quot;..(nearSpot:GetAttribute(&quot;RepairOnly&quot;) and &quot;repair bay&quot; or nearSpot:GetAttribute(&quot;OreType&quot;)..&quot; miner&quot;)) or &quot;&quot;
  if not root or not humanoid or humanoid.Health&lt;=0 then open(nil) end
  refresh()
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode==&quot;Inventory&quot; or mode==&quot;Spot&quot;) then
+ if structural and (mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Miners&quot; and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end
 end
 for _,folder in ipairs({bag,warehouse,miners}) do
- for _,v in ipairs(folder:GetChildren()) do if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(function() changed(true) end) end end
- folder.ChildAdded:Connect(function(v) if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(function() changed(true) end) end; changed(true) end)
+ for _,v in ipairs(folder:GetChildren()) do if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(function() changed(true) end) else v.AttributeChanged:Connect(function() changed(true) end) end end
+ folder.ChildAdded:Connect(function(v) if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(function() changed(true) end) else v.AttributeChanged:Connect(function() changed(true) end) end; changed(true) end)
  folder.ChildRemoved:Connect(function() changed(true) end)
 end
 placements.ChildAdded:Connect(function() changed(true) end); placements.ChildRemoved:Connect(function() changed(true) end)
@@ -2528,6 +2658,7 @@ cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub(&quot;%$
 local toastRevision=0
 local toastTween
 remotes.Feedback.OnClientEvent:Connect(function(message)
+ if message==&quot;Miner updated. New components charged at full price.&quot; and mode==&quot;Miners&quot; then minerPage=nil;editingMiner=nil;picker=nil;render() end
  if toastTween then toastTween:Cancel() end
  toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
  local mining=message:match(&quot;^%+%d+ &quot;)~=nil

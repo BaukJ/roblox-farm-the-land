@@ -44,7 +44,12 @@ local function create(record,pad,build)
  label.TextColor3=Color3.fromRGB(242,235,210); label.TextSize=13; label.Font=Enum.Font.GothamBold; label.TextWrapped=true; label.Parent=board
  local dust=Instance.new("ParticleEmitter"); dust.Name="Rock dust"; dust.Color=ColorSequence.new(Config.Ores[pad:GetAttribute("OreType")].Color); dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.14),NumberSequenceKeypoint.new(1,.5)})
  dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(1,1)}); dust.Lifetime=NumberRange.new(.2,.5); dust.Rate=10; dust.Speed=NumberRange.new(1,3); dust.SpreadAngle=Vector2.new(45,45); dust.Parent=drills[#drills-6].Part
- return {Model=model,Drills=drills,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
+ local cracks={}
+ for i=1,5 do
+  local crack=part("Drill damage crack",Vector3.new(.1,.65,.07),Vector3.new(-.45+i*.15,2.2,-4.06),Color3.fromRGB(28,27,25))
+  crack.CFrame*=CFrame.Angles(0,0,i%2==0 and .6 or -.55);crack.Transparency=1;table.insert(cracks,crack)
+ end
+ return {Model=model,Drills=drills,Cracks=cracks,HeadColor=headColor,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
 end
 RunService.RenderStepped:Connect(function(dt)
  local map=workspace:FindFirstChild("MiningValley"); if not map or not map:FindFirstChild("MinerSpots") then return end
@@ -55,20 +60,27 @@ RunService.RenderStepped:Connect(function(dt)
    if visual and visual.Build~=build.Key then visual.Model:Destroy(); visuals[record.Name]=nil; visual=nil end
    if not visual then visual=create(record,pad,build); visuals[record.Name]=visual end
    local stored=record:GetAttribute("Stored") or 0; local capacity=Config.Baskets[build.Basket].Capacity
-   local working=stored<capacity and player:GetAttribute("ProfileReady")
+   local durability=record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability
+   local fraction=durability/Config.Heads[build.Head].Durability
+   local stage=durability<=0 and 3 or fraction<=.33 and 2 or fraction<=.66 and 1 or 0
+   visual.Model:SetAttribute("WearStage",stage)
+   local working=not pad:GetAttribute("RepairOnly") and durability>0 and stored<capacity and player:GetAttribute("ProfileReady")
    if working then visual.Angle+=dt*5*(4/Config.Engines[build.Engine].Interval) end
    local angle=visual.Angle
-   for _,drill in ipairs(visual.Drills) do
+   for index,drill in ipairs(visual.Drills) do
+    drill.Part.Color=visual.HeadColor:Lerp(Color3.fromRGB(94,63,43),stage*.25)
+    drill.Part.Transparency=drill.Tooth and (stage==3 or stage==2 and index%2==0) and 1 or 0
     if drill.Tooth then
      local localRest=visual.Frame:ToObjectSpace(drill.Rest)
      local p=localRest.Position; local y=p.Y-2.32
      drill.Part.CFrame=visual.Frame*CFrame.new(p.X*math.cos(angle)-y*math.sin(angle),2.32+p.X*math.sin(angle)+y*math.cos(angle),p.Z)*CFrame.Angles(0,0,angle)
-    else drill.Part.CFrame=drill.Rest*CFrame.Angles(angle,0,0) end
+    else drill.Part.CFrame=drill.Rest*CFrame.Angles(angle,0,stage==3 and .45 or 0) end
    end
+   for i,crack in ipairs(visual.Cracks) do crack.Transparency=stage>0 and i<=stage*2 and 0 or 1 end
    visual.Piston.CFrame=visual.PistonBase*CFrame.new(0,working and math.sin(angle*2)*.06 or 0,0)
    visual.Dust.Enabled=working
    local height=math.max(.05,stored/capacity*.85); visual.Fill.Size=Vector3.new(1.4,height,1.4); visual.Fill.CFrame=visual.Frame*CFrame.new(1,1.25+height/2,1.65); visual.Fill.Transparency=stored==0 and 1 or 0
-   visual.Label.Text=pad:GetAttribute("OreType").."  "..stored.."/"..capacity.."\n"..(working and "Drilling • walk up to collect" or "Basket full • paused")
+   visual.Label.Text=(pad:GetAttribute("RepairOnly") and "Repair bay" or pad:GetAttribute("OreType").." "..stored.."/"..capacity).." • Drill "..math.floor(fraction*100).."%\n"..(durability<=0 and "BROKEN • F to repair" or pad:GetAttribute("RepairOnly") and "Idle • F to repair" or working and "Drilling • F to repair" or "Basket full • F to repair")
   end
  end
  for id,visual in pairs(visuals) do if not placements:FindFirstChild(id) then visual.Model:Destroy(); visuals[id]=nil end end

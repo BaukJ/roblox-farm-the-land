@@ -15,6 +15,7 @@ local Config = {
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Frames={F1={Name="Basic frame",Price=0,Costs={},Description="Standard steel chassis. Supports the drill, engine and basket."}}, FrameOrder={"F1"},
+ WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType="Mud"}},
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }
 -- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
@@ -35,6 +36,8 @@ for index,row in ipairs(resources) do
  local id=row[1]; table.insert(Config.OreOrder,id)
  Config.Ores[id]={Strength=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
 end
+Config.Ores.Mud={Strength=2,Value=0,Color=Color3.fromRGB(113,91,62),Description="Workshop test mud"}
+Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,"Mud")
 local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel alloy","Cobalt alloy","Titanium","Manganese steel","Chromium steel","Vanadium steel","Tungsten steel","Tungsten carbide","Ceramic tip","Silicon carbide","Boron carbide","Diamond tip","Polycrystalline diamond","Synthetic diamond","Nanodiamond","Industrial diamond"}
 for index,name in ipairs(tools) do
  local id=name:gsub(" ","")
@@ -48,7 +51,7 @@ for index,name in ipairs(tools) do
  Config.Pickaxes[id].Costs=costs
  local head="H"..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name.." head",Strength=index+1,Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+ Config.Heads[head]={Name=name.." head",Strength=index+1,Durability=200*(index+1),Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
 end
 local engineNames={"Hand-crank","Steam piston","Single-cylinder","Twin-cylinder","Diesel","Turbo diesel","Electric","High-torque","Precision drive","Industrial drive"}
 local basketNames={"Wicker","Wooden crate","Tin bin","Copper bin","Iron hopper","Steel hopper","Reinforced hopper","Alloy hopper","Bulk hopper","Industrial silo"}

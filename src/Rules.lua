@@ -33,4 +33,31 @@ function Rules.Quote(key)
  end
  return quote
 end
+function Rules.EditQuote(oldKey,newKey)
+ local old,new=Rules.Build(oldKey),Rules.Build(newKey);if not old or not new then return end
+ local quote={Cash=0,Ores={}};local changed=false
+ for kind,definitions in pairs({Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}) do
+  if old[kind]~=new[kind] then
+   changed=true;local definition=definitions[new[kind]];quote.Cash+=definition.Price
+   for ore,n in pairs(definition.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
+  end
+ end
+ return quote,changed
+end
+-- Largest whole durability gain whose rounded-up ore bill fits available supplies.
+function Rules.Repair(headId,remaining,available)
+ local head=Config.Heads[headId];if not head then return end
+ local max=head.Durability;remaining=math.clamp(math.floor(remaining),0,max)
+ local function costs(gain)
+  local bill={};for ore,n in pairs(head.Costs) do bill[ore]=math.ceil(n*gain/(2*max)-1e-9) end
+  return bill
+ end
+ local low,high=0,max-remaining
+ while low<high do
+  local mid=math.ceil((low+high)/2);local fits=true
+  for ore,n in pairs(costs(mid)) do if (available[ore] or 0)<n then fits=false;break end end
+  if fits then low=mid else high=mid-1 end
+ end
+ return {Gain=low,Costs=costs(low),Max=max,Remaining=remaining}
+end
 return Rules

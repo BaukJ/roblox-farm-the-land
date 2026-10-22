@@ -206,6 +206,17 @@ function World.Build()
  rock(Vector3.new(-35,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(-35,19,1)
  path(Vector3.new(0,0,43),Vector3.new(20,0,43),12)
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
+ -- Two quiet service bays and one deliberately worthless live drilling test.
+ for i,id in ipairs({"WorkshopRepair_1","WorkshopRepair_2","MudTest_1"}) do
+  local frame=minerFrame*CFrame.new(20+i*14,.18,0)
+  local pad=part(id,Vector3.new(10,.35,10),frame.Position,Color3.fromRGB(120,133,137),Enum.Material.DiamondPlate,map.MinerSpots)
+  pad.CFrame=frame;pad:SetAttribute("OreType","Mud");pad:SetAttribute("RepairOnly",i<3)
+  sign(id.."Sign",frame:PointToWorldSpace(Vector3.new(0,5,6)),minerFrame.LookVector,i<3 and "REPAIR BAY "..i or "MUD TEST\nStrength 2 • $0",11,3)
+  if i==3 then
+   local wall=part("WorkshopMudWall",Vector3.new(12,7,3),frame:PointToWorldSpace(Vector3.new(0,3.3,-5.55)),Config.Ores.Mud.Color,Enum.Material.Ground)
+   wall.CFrame=frame*CFrame.new(0,3.3,-5.55)
+  end
+ end
  for _,site in ipairs({{-89,65},{89,65},{-88,145},{88,145},{-96,105},{96,105}}) do tree(site[1],site[2],1) end
  -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.
  local lighting=game:GetService("Lighting"); lighting.ClockTime=14.2; lighting.ExposureCompensation=.1; lighting.Brightness=2.5; lighting.GlobalShadows=true

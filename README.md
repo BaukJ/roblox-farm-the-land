@@ -99,7 +99,7 @@ Validation: run tests/StudioVillage.lua in the server command bar during Play to
 ## Durable tools and separate miner items
 Pickaxes have maximum durability of 200 × strength (Wooden: 400). Completed hits deduct ore strength; passage hits deduct required passage strength. Cancelled/rejected swings cost no durability. A final swing can exhaust the remainder; zero-durability tools break and free their slot. Buy replacements at the toolsmith; a free wooden replacement is available when you have no usable wooden pickaxe. The tool bar groups duplicate types and displays the selected tool's durability, weakest to strongest. Use number keys 1–9 or click, and scroll for further types. Bag shows individual duplicates so you can choose a particular tool.
 
-Profile version 2 saves individual IDs and durability. Version 1 owned pickaxes migrate to full-durability individual tools and miner stacks expand into individual miners. Existing items are preserved even if the migrated bag is over capacity; deposits/sales free space. Installed miners retain their ID when returned or swapped. Miners do not wear yet.
+Profile version 2 saves individual IDs and durability. Version 1 owned pickaxes migrate to full-durability individual tools and miner stacks expand into individual miners. Existing items are preserved even if the migrated bag is over capacity; deposits/sales free space. Installed miners retain their ID when returned or swapped. Miner drill heads wear per completed cycle and are repairable.
 
 Each shortcut has an independent ten-hit wall at both room entrances. New far-end walls start closed, including for previously opened shortcuts. Undamaged shortcut rocks have no visible cracks or signs.
 
@@ -109,3 +109,14 @@ StudioItems.lua checks migration, save roundtrips and slot counts; StudioItemTra
 The machinery shop displays a complete 3D miner. Click the actual drill head, engine, basket or chassis, or its labeled touch target, to open that component's version picker. Choosing a version updates the assembled preview and cash/ore quote. Basic Frame (F1) is the initial chassis with no extra cost or failure effects yet. New build keys include the frame; old three-component builds automatically use F1. The delivery approach has a smaller eastern boulder and a clear spur from the main path.
 
 Run StudioMinerBuilder.lua on the server to verify route width/floor continuity and purchasing/saving a frame-bearing miner.
+
+## Editing miners, drill wear and repairs
+The miners shop opens with New Miner and individual bag miners to edit. Changing components charges the full cash/ore recipe of each changed part, with no credit for the old part. The same miner ID is preserved. Replacing a drill head installs a fresh head; changing an engine, basket or frame preserves head condition.
+
+Two repair-only bays and one mud-test bay sit beside the machinery shop. Repair bays never produce or wear their heads. The test bay produces strength-2 Mud worth $0, which can be collected and cleared at Sell. The original 21-resource mining progression remains unchanged.
+
+Drill heads start with 200 × strength durability and spend deposit strength each completed production cycle. Full baskets pause wear; zero durability pauses production. Four visual stages show fresh, worn, damaged (missing teeth), and broken (tilted cutters, cracks and missing teeth). Condition persists in bag items, installed miners and saved profiles; older saves default to full condition.
+
+Approach any installed miner and press F (or mobile Miners), then click the repair row. Repairs use the drill head's original ore recipe, bag first then warehouse, with no cash charge. Each ore charge is ceil(original ore cost × repaired durability / maximum durability / 2). The system chooses the largest affordable whole durability increase, capped at full. A complete repair therefore costs half the original ore recipe rounded up. Repeated tiny repairs can cost more due to rounding.
+
+Run StudioMinerRepairs.lua in the server command bar during Play for edit prices, condition persistence, partial repairs, workshop bays, broken production and zero-value mud disposal.

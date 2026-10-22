@@ -9,7 +9,7 @@ local function fixture()
   local folder=Instance.new("Folder"); folder.Name=name; folder.Parent=p
  end
  local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=p.leaderstats
- for _,ore in ipairs(Config.OreOrder) do for _,folder in ipairs({p.Inventory,p.Warehouse}) do local v=Instance.new("IntValue");v.Name=ore;v.Parent=folder end end
+ for _,ore in ipairs(Config.InventoryOreOrder) do for _,folder in ipairs({p.Inventory,p.Warehouse}) do local v=Instance.new("IntValue");v.Name=ore;v.Parent=folder end end
  return p
 end
 local legacy={Version=1,Cash=123,Owned={Copper=true},Equipped="Copper",Inventory={Clay=5},Miners={["H1|E1|B1"]=3},Shortcuts={Link1=true}}

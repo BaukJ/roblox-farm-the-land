@@ -10,9 +10,9 @@ function Codec.Capture(player)
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
  for _,v in ipairs(player.Pickaxes:GetChildren()) do data.Pickaxes[v.Name]={Kind=v:GetAttribute("Kind"),Durability=v:GetAttribute("Durability")} end
- for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute("Build")} end
+ for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute("Build"),HeadDurability=v:GetAttribute("HeadDurability")} end
  for _,record in ipairs(player.Placements:GetChildren()) do
-  data.Placements[record.Name]={ItemId=record:GetAttribute("ItemId"),Build=record:GetAttribute("Build"),Stored=record:GetAttribute("Stored") or 0,Progress=record:GetAttribute("Progress") or 0}
+  data.Placements[record.Name]={HeadDurability=record:GetAttribute("HeadDurability"),ItemId=record:GetAttribute("ItemId"),Build=record:GetAttribute("Build"),Stored=record:GetAttribute("Stored") or 0,Progress=record:GetAttribute("Progress") or 0}
  end
  data.Shortcuts=player:FindFirstChild("Shortcuts") and player.Shortcuts:GetAttributes() or {}
  return data
@@ -56,16 +56,18 @@ function Codec.Apply(player,data)
  for key,record in pairs(miners) do
   if data.Version==1 then
    if Rules.Build(key) then for _=1,count(record,10000) do Items.Miner(player,key) end end
-  elseif typeof(key)=="string" and #key<=64 and typeof(record)=="table" and Rules.Build(record.Build) then Items.Miner(player,record.Build,key) end
+  elseif typeof(key)=="string" and #key<=64 and typeof(record)=="table" and Rules.Build(record.Build) then Items.Miner(player,record.Build,key,record.HeadDurability) end
  end
  local placements=typeof(data.Placements)=="table" and data.Placements or {}
  for spot,record in pairs(placements) do
   if typeof(spot)=="string" and typeof(record)=="table" then
    local ore,index=spot:match("^([%w]+)_(%d+)$")
    local build=Rules.Build(record.Build)
-   if Config.Ores[ore] and (index=="1" or index=="2") and build and Rules.Yield(Config.Heads[build.Head].Strength,ore)>0 then
+   local workshop=Config.WorkshopSpots[spot]
+   if build and (workshop or Config.Ores[ore] and (index=="1" or index=="2") and Rules.Yield(Config.Heads[build.Head].Strength,ore)>0) then
     local value=Instance.new("Folder"); value.Name=spot
     value:SetAttribute("Build",record.Build)
+    value:SetAttribute("HeadDurability",math.min(typeof(record.HeadDurability)=="number" and count(record.HeadDurability) or Config.Heads[build.Head].Durability,Config.Heads[build.Head].Durability))
     value:SetAttribute("ItemId",typeof(record.ItemId)=="string" and record.ItemId or game:GetService("HttpService"):GenerateGUID(false))
     value:SetAttribute("Stored",math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity))
     local progress=record.Progress

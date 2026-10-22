@@ -60,7 +60,7 @@ local function allowed(player,delay)
  if now-(cooldown[player] or -math.huge)<delay then return false end
  cooldown[player]=now; return true
 end
-ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id)
+ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
  if not allowed(player,.2) then return end
  Controller.Stop(player)
  local message
@@ -71,6 +71,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="Sell" then message=Shop.Sell(player,id)
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=Economy.PurchaseMiner(player,id) else message="Visit the miners shop." end
+ elseif category=="EditMiner" then
+  if Shop.Near(player,"MinersShop") then message=Economy.EditMiner(player,id,key) else message="Visit the miners shop." end
  end
  if message then feedback:FireClient(player,message) end
 end)
@@ -80,7 +82,8 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  if action=="Debug" then message=Debug.Execute(player,a)
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
- elseif action=="Place" then message=Miners.Swap(player,a,b) end
+ elseif action=="Place" then message=Miners.Swap(player,a,b)
+ elseif action=="RepairMiner" then message=Miners.Repair(player,a) end
  if message then feedback:FireClient(player,message) end
 end)
 Players.PlayerAdded:Connect(setup)

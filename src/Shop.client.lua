@@ -43,16 +43,18 @@ local inventoryButton=UI.Button(gui,"Bag [B]",UDim2.fromOffset(145,42),UDim2.new
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
-for _,id in ipairs(Config.OreOrder) do selection[id]=0 end
+for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
 local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
 local componentPopup
+local minerPage,editingMiner
 local refreshers={}
 local render,open
 local sellHeld=false
 local sellStarted=0
 local sellTotal=0
+local sellUnits=0
 local function refresh() for _,fn in ipairs(refreshers) do fn() end end
-local function request(category,id) remotes.ShopRequest:FireServer(category,id) end
+local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
 local function labelRow(text,height)
  local row=UI.Row(body,height or 52); UI.Text(row,text,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0)); return row
 end
@@ -60,7 +62,7 @@ local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destro
 local function watch(fn) table.insert(refreshers,fn); fn() end
 local function quoteText(quote)
  local costs={"$"..quote.Cash}
- for _,ore in ipairs(Config.OreOrder) do
+ for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
   if n>0 then table.insert(costs,ore.." "..n.." ("..(bag[ore].Value+warehouse[ore].Value).." available)") end
  end
@@ -140,7 +142,7 @@ local function drawUpgrades()
 end
 local function drawSell()
  local details={}
- for _,id in ipairs(Config.OreOrder) do
+ for _,id in ipairs(Config.InventoryOreOrder) do
   local row=UI.Row(body,67)
   local text=UI.Text(row,"",UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
   details[id]=text
@@ -158,28 +160,28 @@ local function drawSell()
  end
  local toggle=UI.Button(footer,"Toggle all",UDim2.new(.5,-6,0,44),UDim2.fromOffset(0,26),function()
   local all=true
-  for _,id in ipairs(Config.OreOrder) do if selection[id]~=bag[id].Value then all=false; break end end
-  for _,id in ipairs(Config.OreOrder) do selection[id]=all and 0 or bag[id].Value end
+  for _,id in ipairs(Config.InventoryOreOrder) do if selection[id]~=bag[id].Value then all=false; break end end
+  for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=all and 0 or bag[id].Value end
   refresh()
  end)
  toggle.Name="ToggleAll"
  local function sell()
-  if mode~="Sell" or sellTotal<=0 then return end
-  local basket={}; for _,id in ipairs(Config.OreOrder) do basket[id]=selection[id] end
+  if mode~="Sell" or sellUnits<=0 then return end
+  local basket={}; for _,id in ipairs(Config.InventoryOreOrder) do basket[id]=selection[id] end
   request("Sell",basket)
  end
  local sellButton=UI.Button(footer,"",UDim2.new(.5,-6,0,44),UDim2.new(.5,6,0,26),sell)
  sellButton.Name="SellButton"
  local hint=UI.Text(footer,"Hold E to sell this selection",UDim2.new(1,0,0,22),UDim2.new(),14)
  watch(function()
-  sellTotal=0
-  for _,id in ipairs(Config.OreOrder) do
+  sellTotal=0;sellUnits=0
+  for _,id in ipairs(Config.InventoryOreOrder) do
    selection[id]=math.clamp(selection[id],0,bag[id].Value)
-   local value=selection[id]*Config.Ores[id].Value; sellTotal+=value
+   local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
    details[id].Text=id.." • $"..Config.Ores[id].Value.." each\n"..selection[id].." / "..bag[id].Value.." selected • $"..value
   end
   sellButton.Text="Sell $"..sellTotal
-  sellButton.BackgroundColor3=sellTotal>0 and UI.Colors.Accent or UI.Colors.Row
+  sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
  end)
  local ownMode=mode
  local connection=RunService.RenderStepped:Connect(function()
@@ -193,7 +195,7 @@ local function drawSell()
  hint.Destroying:Connect(function() connection:Disconnect() end)
 end
 local function drawWarehouse()
- for _,id in ipairs(Config.OreOrder) do
+ for _,id in ipairs(Config.InventoryOreOrder) do
   local row=UI.Row(body,88)
   local left=UI.Text(row,"",UDim2.new(.25,0,1,0),UDim2.new(),14)
   local right=UI.Text(row,"",UDim2.new(.25,0,1,0),UDim2.fromScale(.75,0),14)
@@ -219,7 +221,7 @@ local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new("UIGridLayout"); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
- for _,id in ipairs(Config.OreOrder) do
+ for _,id in ipairs(Config.InventoryOreOrder) do
   local n=bag[id].Value
   if n>0 then
    count+=1
@@ -231,7 +233,7 @@ local function drawInventory()
   local definition=Rules.Build(stack:GetAttribute("Build"))
   if definition then
    count+=1
-   local card=UI.Button(grid,"Miner\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.."\n"..Config.Frames[definition.Frame].Name,UDim2.fromOffset(120,112))
+   local card=UI.Button(grid,"Miner\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.."\n"..Config.Frames[definition.Frame].Name.."\nDrill "..math.floor((stack:GetAttribute("HeadDurability") or Config.Heads[definition.Head].Durability)/Config.Heads[definition.Head].Durability*100).."%",UDim2.fromOffset(120,112))
    card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
   end
  end
@@ -251,20 +253,42 @@ local function componentColor(kind,id)
  return kind=="Engine" and Color3.fromRGB(76,127,157) or Color3.fromRGB(160,115,65)
 end
 local function drawMinerShop()
+ if not minerPage then
+  local new=UI.Button(UI.Row(body,60),"NEW MINER",UDim2.fromScale(1,1),nil,function() minerPage="Build";editingMiner=nil;build={Head="H1",Engine="E1",Basket="B1",Frame="F1"};render() end)
+  new.Name="NewMiner"
+  labelRow("EDIT A MINER IN YOUR BAG",34)
+  local count=0
+  for _,item in ipairs(miners:GetChildren()) do
+   local spec=Rules.Build(item:GetAttribute("Build"))
+   if spec then
+    count+=1
+    local health=item:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability
+    local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name.." • "..Config.Engines[spec.Engine].Name.."\n"..Config.Baskets[spec.Basket].Name.." • "..Config.Frames[spec.Frame].Name.."\nDrill "..math.floor(health/Config.Heads[spec.Head].Durability*100).."% • #"..item.Name:sub(1,6),UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage="Build";build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
+    button.Name="EditMiner_"..item.Name
+   end
+  end
+  if count==0 then labelRow("No miners in your bag. Build one, or retrieve an installed miner to edit it.",66) end
+  UI.Text(footer,"Editing replaces selected parts at their full cash and ore price. Existing parts receive no credit.",UDim2.fromScale(1,1))
+  return
+ end
  local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
  local orders={Head=Config.HeadOrder,Engine=Config.EngineOrder,Basket=Config.BasketOrder,Frame=Config.FrameOrder}
- labelRow("BUILD YOUR MINER • Click a part on the miner to choose its version.",38)
+ UI.Button(UI.Row(body,38),editingMiner and "← Miner menu • EDIT MINER" or "← Miner menu • NEW MINER",UDim2.fromScale(1,1),nil,function() minerPage=nil;editingMiner=nil;picker=nil;render() end)
  local stage=UI.Row(body,math.max(130,body.AbsoluteSize.Y-46)); stage.Name="MinerBuildStage"
  local resize=body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() stage.Size=UDim2.new(1,-12,0,math.max(130,body.AbsoluteSize.Y-46)) end)
  stage.Destroying:Connect(function() resize:Disconnect() end)
  MinerPreview.Create(stage,build,function(category) if maps[category] then picker=category;render() end end)
  local info=UI.Text(footer,"",UDim2.new(1,-165,1,0),UDim2.new(),13)
  local function key() return build.Head.."|"..build.Engine.."|"..build.Basket.."|"..build.Frame end
- local buy=UI.Button(footer,"Build miner",UDim2.fromOffset(155,62),UDim2.new(1,-155,0,5),function() request("Miners",key()) end)
+ local buy=UI.Button(footer,"Build miner",UDim2.fromOffset(155,62),UDim2.new(1,-155,0,5),function() if editingMiner then request("EditMiner",editingMiner,key()) else request("Miners",key()) end end)
  watch(function()
-  local quote=Rules.Quote(key())
+  local item=editingMiner and miners:FindFirstChild(editingMiner)
+  local quote,changed
+  if editingMiner then if item then quote,changed=Rules.EditQuote(item:GetAttribute("Build"),key()) end else quote=Rules.Quote(key());changed=true end
+  if not quote then info.Text="Miner no longer in your bag.";buy.Active=false;return end
   info.Text=quoteText(quote).."\nUses bag ores first, then warehouse ores."
-  buy.Text="Build miner\n$"..quote.Cash
+  buy.Active=changed==true
+  buy.Text=editingMiner and not changed and "No changes" or (editingMiner and "Apply changes" or "Build miner").."\n$"..quote.Cash
  end)
  if picker then
   local category=picker
@@ -286,6 +310,18 @@ local function drawMinerShop()
 end
 local function drawSpot()
  local spotId=selectedSpot
+ local record=placements:FindFirstChild(spotId)
+ if record then
+  local repair=UI.Button(UI.Row(body,88),"",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("RepairMiner",spotId) end)
+  repair.Name="RepairMiner"
+  watch(function()
+   local spec=Rules.Build(record:GetAttribute("Build"));if not spec then return end
+   local available={};for ore in pairs(Config.Heads[spec.Head].Costs) do available[ore]=bag[ore].Value+warehouse[ore].Value end
+   local q=Rules.Repair(spec.Head,record:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability,available)
+   local costs={};for _,ore in ipairs(Config.InventoryOreOrder) do if (q.Costs[ore] or 0)>0 then table.insert(costs,q.Costs[ore].." "..ore) end end
+   repair.Text="DRILL "..math.floor(q.Remaining/q.Max*100).."% • "..q.Remaining.."/"..q.Max.."\n"..(q.Gain>0 and "Repair +"..q.Gain.." for "..table.concat(costs," + ") or q.Remaining==q.Max and "Fully repaired" or "Bring drill-head ore materials to repair")
+  end)
+ end
  local current=UI.Button(UI.Row(body,90),"",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("Place",spotId,"") end)
  current.Name="InstalledMiner"
  watch(function()
@@ -312,16 +348,16 @@ render=function()
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
- local titles={Pickaxes="PICKAXE SHOP",Upgrades="UPGRADES",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="BUILD A MINER",Inventory="BAG",Spot="MINER SPOT"}
+ local titles={Pickaxes="PICKAXE SHOP",Upgrades="UPGRADES",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
  title.Text=(titles[mode] or mode).."  |  $"..cash.Value
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
  if nextMode==mode then return end
- mode=nextMode; picker=nil
+ mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil
  player:SetAttribute("LocalShopActive",mode~=nil)
- if mode=="Sell" then for _,id in ipairs(Config.OreOrder) do selection[id]=bag[id].Value end end
+ if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
 local function toggleInventory() if mode=="Inventory" then open(nearShop) else open("Inventory") end end
@@ -370,20 +406,20 @@ RunService.Heartbeat:Connect(function(dt)
  nearSpot=nextSpot
  if mode=="Spot" and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
  local touch=Actions:GetButton("ManageMiner"); if touch then touch.Visible=nearSpot~=nil and nearShop==nil end
- spotHint.Text=nearSpot and nearShop==nil and mode==nil and ("[F] Manage "..nearSpot:GetAttribute("OreType").." miner") or ""
+ spotHint.Text=nearSpot and nearShop==nil and mode==nil and ("[F] Manage "..(nearSpot:GetAttribute("RepairOnly") and "repair bay" or nearSpot:GetAttribute("OreType").." miner")) or ""
  if not root or not humanoid or humanoid.Health<=0 then open(nil) end
  refresh()
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode=="Inventory" or mode=="Spot") then
+ if structural and (mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end
 end
 for _,folder in ipairs({bag,warehouse,miners}) do
- for _,v in ipairs(folder:GetChildren()) do if v:IsA("IntValue") then v.Changed:Connect(function() changed(true) end) end end
- folder.ChildAdded:Connect(function(v) if v:IsA("IntValue") then v.Changed:Connect(function() changed(true) end) end; changed(true) end)
+ for _,v in ipairs(folder:GetChildren()) do if v:IsA("IntValue") then v.Changed:Connect(function() changed(true) end) else v.AttributeChanged:Connect(function() changed(true) end) end end
+ folder.ChildAdded:Connect(function(v) if v:IsA("IntValue") then v.Changed:Connect(function() changed(true) end) else v.AttributeChanged:Connect(function() changed(true) end) end; changed(true) end)
  folder.ChildRemoved:Connect(function() changed(true) end)
 end
 placements.ChildAdded:Connect(function() changed(true) end); placements.ChildRemoved:Connect(function() changed(true) end)
@@ -395,6 +431,7 @@ cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$%d+$"
 local toastRevision=0
 local toastTween
 remotes.Feedback.OnClientEvent:Connect(function(message)
+ if message=="Miner updated. New components charged at full price." and mode=="Miners" then minerPage=nil;editingMiner=nil;picker=nil;render() end
  if toastTween then toastTween:Cancel() end
  toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
  local mining=message:match("^%+%d+ ")~=nil

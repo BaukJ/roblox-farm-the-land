@@ -8,9 +8,14 @@ function Items.Pickaxe(player,kind,durability,id)
  item:SetAttribute("Durability",math.clamp(durability or definition.Durability,0,definition.Durability))
  item.Parent=player.Pickaxes; return item
 end
-function Items.Miner(player,build,id)
+function Items.Miner(player,build,id,durability)
  local item=Instance.new("Folder"); item.Name=id or Http:GenerateGUID(false)
- item:SetAttribute("Build",build); item.Parent=player.Miners; return item
+ item:SetAttribute("Build",build)
+ local definition=require(game.ReplicatedStorage.Mining.Rules).Build(build)
+ local max=Config.Heads[definition.Head].Durability
+ if typeof(durability)~="number" or durability~=durability then durability=max end
+ item:SetAttribute("HeadDurability",math.clamp(math.floor(durability),0,max))
+ item.Parent=player.Miners; return item
 end
 function Items.Best(player,kind)
  local best

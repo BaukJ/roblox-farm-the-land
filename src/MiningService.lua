@@ -53,15 +53,15 @@ end
 function Service.Sell(player, counter, selection)
 	if not Service.Near(player, counter, Config.ShopRange) then return "Visit the sell shop to sell ore." end
 	if typeof(selection) ~= "table" or not player:FindFirstChild("Inventory") or not player:FindFirstChild("leaderstats") then return "Choose the ore amounts to sell." end
-	local total = 0
+	local total,units = 0,0
 	-- Validate the whole basket before changing anything. Client sends quantities, never prices.
 	for name, amount in pairs(selection) do
 		local ore = Config.Ores[name]
 		if not ore or typeof(amount) ~= "number" or amount ~= amount or amount < 0 or amount % 1 ~= 0 then return "Invalid sale amounts." end
 		if amount > player.Inventory[name].Value then return "Your bag changed. Check the amounts and try again." end
-		total += amount * ore.Value
+		total += amount * ore.Value; units+=amount
 	end
-	if total == 0 then return "Select some ore to sell." end
+	if units == 0 then return "Select some ore to sell." end
 	for name, amount in pairs(selection) do
 		player.Inventory[name].Value -= amount
 	end

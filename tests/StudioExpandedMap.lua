@@ -5,7 +5,7 @@ local errors={};local function check(ok,message) if not ok then table.insert(err
 check(map:GetAttribute('LayoutVersion')==2,'Map version')
 check(#map.ExplorationRooms:GetChildren()==11,'Eleven rooms')
 check(#map.Shortcuts:GetChildren()==18,'Ten main-road gates and eight independent shortcut ends')
-check(#map.MinerSpots:GetChildren()==42,'42 compatible miner spots')
+check(#map.MinerSpots:GetChildren()==45,'42 mine spots and three workshop bays')
 check(map:GetAttribute('MainTrailLength')>2200,'Longer route')
 local rooms=map.ExplorationRooms:GetChildren();table.sort(rooms,function(a,b)return a:GetAttribute('Index')<b:GetAttribute('Index') end)
 for _,lane in ipairs(map.LaneRoutes:GetChildren()) do
@@ -41,7 +41,7 @@ for _,wall in ipairs(map:GetChildren()) do
 end
 check(clay==3,'Three clay faces')
 for _,pad in ipairs(map.MinerSpots:GetChildren()) do
- local wall=map[pad:GetAttribute('OreType')..'Wall'];local tip=pad.CFrame:PointToWorldSpace(Vector3.new(0,2.32,-4.05));local p=wall.CFrame:PointToObjectSpace(tip)
+ local wall=map:FindFirstChild(pad:GetAttribute('OreType')..'Wall'); if not wall then continue end;local tip=pad.CFrame:PointToWorldSpace(Vector3.new(0,2.32,-4.05));local p=wall.CFrame:PointToObjectSpace(tip)
  check(math.abs(p.Z+2)<.1 and math.abs(p.X)<9,'Miner contact '..pad.Name)
 end
 local final=map:GetAttribute('FinalChamberCenter')

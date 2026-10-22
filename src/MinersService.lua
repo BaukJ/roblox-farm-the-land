@@ -19,7 +19,7 @@ function Miners.Swap(player,spotId,key)
  if key~="" and not inventory then return "That miner is not in your bag." end
  local build=inventory and Rules.Build(inventory:GetAttribute("Build"))
  if inventory and not build then return "Unknown miner build." end
- if build and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute("OreType"))<1 then return "That drill head cannot mine this deposit." end
+ if build and not spot:GetAttribute("RepairOnly") and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute("OreType"))<1 then return "That drill head cannot mine this deposit." end
  if not old and key=="" then return "This spot is empty." end
  local stored=old and old:GetAttribute("Stored") or 0
  local returned=old and 1 or 0
@@ -27,18 +27,33 @@ function Miners.Swap(player,spotId,key)
  if Economy.Free(player)+consumed<stored+returned then return "Make room for the returned miner and its collected ore first." end
  -- Validate everything before consuming inventory or changing the installed miner.
  local buildKey=inventory and inventory:GetAttribute("Build")
+ local durability=inventory and inventory:GetAttribute("HeadDurability")
  if consumed==1 then inventory:Destroy() end
  if old then
-  player.Inventory[spot:GetAttribute("OreType")].Value+=stored
-  Items.Miner(player,old:GetAttribute("Build"),old:GetAttribute("ItemId"))
+  if stored>0 then player.Inventory[spot:GetAttribute("OreType")].Value+=stored end
+  Items.Miner(player,old:GetAttribute("Build"),old:GetAttribute("ItemId"),old:GetAttribute("HeadDurability"))
   old:Destroy()
  end
  if key~="" then
   local record=Instance.new("Folder"); record.Name=spotId
   record:SetAttribute("Build",buildKey); record:SetAttribute("ItemId",key); record:SetAttribute("Stored",0); record:SetAttribute("Progress",0)
+  record:SetAttribute("HeadDurability",durability)
   record.Parent=player.Placements
  end
  return key=="" and "Miner returned to bag." or "Miner installed."
+end
+function Miners.Repair(player,spotId)
+ local spot=spotFor(spotId)
+ if not spot or not Mining.Near(player,spot,Config.SpotRange) then return "Move closer to the miner to repair it." end
+ local record=player.Placements:FindFirstChild(spotId);local build=record and Rules.Build(record:GetAttribute("Build"))
+ if not build then return "Place a miner here first." end
+ local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=player.Inventory[ore].Value+player.Warehouse[ore].Value end
+ local quote=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available)
+ if quote.Remaining==quote.Max then return "Drill head is already fully repaired." end
+ if quote.Gain==0 then return "You need the drill head's ore materials to repair it." end
+ local paid,reason=Economy.Spend(player,{Cash=0,Ores=quote.Costs});if not paid then return reason end
+ record:SetAttribute("HeadDurability",quote.Remaining+quote.Gain)
+ return "Drill repaired to "..math.floor((quote.Remaining+quote.Gain)/quote.Max*100).."%."
 end
 function Miners.Tick(player,dt)
  if not player:GetAttribute("ProfileReady") then return end
@@ -51,20 +66,23 @@ function Miners.Tick(player,dt)
    local interval=Config.Engines[build.Engine].Interval
    local stored=record:GetAttribute("Stored") or 0
    local progress=record:GetAttribute("Progress") or 0
+   local durability=record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability
    -- Production only receives live server time. No wall-clock/offline catch-up.
-   if stored<capacity then
+   if not spot:GetAttribute("RepairOnly") and durability>0 and stored<capacity then
     progress+=dt
-    while progress>=interval and stored<capacity do
+    while progress>=interval and stored<capacity and durability>0 do
      progress-=interval
      stored=math.min(capacity,stored+Rules.Yield(Config.Heads[build.Head].Strength,ore))
+     durability=math.max(0,durability-Config.Ores[ore].Strength)
     end
    end
-   if stored>=capacity then progress=0 end
+   if stored>=capacity or durability==0 or spot:GetAttribute("RepairOnly") then progress=0 end
    if Mining.Near(player,spot,5) then
     local collected=math.min(stored,Economy.Free(player))
     if collected>0 then player.Inventory[ore].Value+=collected; stored-=collected end
    end
    record:SetAttribute("Stored",stored)
+   record:SetAttribute("HeadDurability",durability)
    record:SetAttribute("Progress",progress)
   end
  end

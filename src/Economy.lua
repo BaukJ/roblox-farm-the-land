@@ -20,7 +20,7 @@ end
 function Economy.DepositAll(player)
  local free=math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(player.Warehouse))
  local total=0
- for _,ore in ipairs(Config.OreOrder) do
+ for _,ore in ipairs(Config.InventoryOreOrder) do
   local amount=math.min(player.Inventory[ore].Value,free)
   player.Inventory[ore].Value-=amount; player.Warehouse[ore].Value+=amount
   free-=amount; total+=amount
@@ -46,6 +46,19 @@ function Economy.PurchaseMiner(player,key)
  Economy.Spend(player,quote)
  Items.Miner(player,key)
  return "Miner built and added to your bag."
+end
+function Economy.EditMiner(player,id,key)
+ if typeof(id)~="string" then return "Choose a miner in your bag." end
+ local item=player.Miners:FindFirstChild(id)
+ if not item then return "That miner is no longer in your bag." end
+ local old=Rules.Build(item:GetAttribute("Build"));local build=Rules.Build(key)
+ local quote,changed=Rules.EditQuote(item:GetAttribute("Build"),key)
+ if not quote then return "Invalid miner configuration." end
+ if not changed then return "Choose a different component first." end
+ local paid,reason=Economy.Spend(player,quote);if not paid then return reason end
+ item:SetAttribute("Build",key)
+ if old.Head~=build.Head then item:SetAttribute("HeadDurability",Config.Heads[build.Head].Durability) end
+ return "Miner updated. New components charged at full price."
 end
 -- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
 function Economy.Spend(player,quote)
