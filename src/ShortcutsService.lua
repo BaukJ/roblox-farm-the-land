@@ -1,22 +1,22 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Mining=require(script.Parent.MiningService)
 local Shortcuts={}
-function Shortcuts.Open(player,barrier)
- if not player:GetAttribute("ProfileReady") or not player:FindFirstChild("Shortcuts") then return false end
- if player.Shortcuts:GetAttribute(barrier.Name) then return false end
- if not Mining.Near(player,barrier,13) then return false,"Move closer to the cracked pass." end
+function Shortcuts.Check(player,barrier)
+ local map=workspace:FindFirstChild("MiningValley")
+ if not player:GetAttribute("ProfileReady") or not player:FindFirstChild("Shortcuts") then return false,"Progress is loading." end
+ if not map or not map:FindFirstChild("Shortcuts") or barrier.Parent~=map.Shortcuts then return false end
+ if player.Shortcuts:GetAttribute(barrier.Name)==true then return false end
+ if not Mining.Near(player,barrier,Config.MiningRange) then return false,"Move closer to the cracked passage." end
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
  local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
- if not pick or pick.Strength<barrier:GetAttribute("RequiredStrength") then return false,"Requires the "..barrier:GetAttribute("PickaxeName").." pickaxe or better." end
- player.Shortcuts:SetAttribute(barrier.Name,true)
- return true,"Shortcut opened permanently!"
+ if not pick or pick.Strength<barrier:GetAttribute("RequiredStrength") then return false,"Requires "..barrier:GetAttribute("PickaxeName").." pickaxe or better." end
+ return true
 end
-function Shortcuts.Bind(map)
- for _,barrier in ipairs(map.Shortcuts:GetChildren()) do
-  barrier:FindFirstChild("OpenPass",true).Triggered:Connect(function(player)
-   local _,message=Shortcuts.Open(player,barrier)
-   if message then game.ReplicatedStorage.Mining.Feedback:FireClient(player,message) end
-  end)
- end
+function Shortcuts.Hit(player,barrier)
+ local valid,message=Shortcuts.Check(player,barrier); if not valid then return message end
+ local hits=math.min(10,(player.Shortcuts:GetAttribute(barrier.Name.."Hits") or 0)+1)
+ player.Shortcuts:SetAttribute(barrier.Name.."Hits",hits)
+ if hits==10 then player.Shortcuts:SetAttribute(barrier.Name,true); return "Passage opened!" end
+ return "Passage: "..hits.." / 10 hits"
 end
 return Shortcuts

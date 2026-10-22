@@ -15,3 +15,9 @@ Mountain village update:
 - Close-up visual inspection confirmed tracked miner, horizontal cutter against the wall, basket filling and full pause.
 - All Luau source compiles; catalog and simulated save-session tests pass.
 - StudioSceneryClient passed: all four personal shortcut blockers, visibility and prompts toggle correctly.
+
+Passage/energy/staffing update:
+- StudioFeatures passed: shared timed mining for passages, early cancellation, full-bag mining, weak-tool feedback, exactly ten hits, partial-damage profile round-trip.
+- All 21 ore faces passed visibility rays at three positions; five worker models are present; all four map edges have mountain collision.
+- Sprint service verified 32 versus 16 speed, 100-to-zero energy drain, exhaustion, regeneration and recovery from a simulated fall.
+- StudioSceneryClient passed: cracks increase with hits, only Pass1 has a sign, both sign geometry and text hide on opening, blockers clear, energy bar exists.

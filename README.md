@@ -53,8 +53,16 @@ For the initial graphic check, walk near Clay before re-equipping and run tests/
 
 The square is now Stonebridge village, with a roofed stone well, five timber-and-plaster shops, displays, benches, flower beds, trees and lanterns. A twin-rock entrance leads to the winding mining valley. Ore veins appear on rock outcrops, with two miner mounting pads immediately against each face.
 
-The marked main trail is about 1,000 studs (roughly 62 seconds at normal WalkSpeed 16, excluding mining stops). Four mountain spurs require you to follow its bends. Each spur has a cracked shortcut: approach from the village side and hold **R** (or the touch prompt). Required pickaxes are Iron, Nickel alloy, Vanadium steel and Boron carbide. Each pass unlocks independently for your player and is included in your saved profile. Local preview resets still apply.
+The marked main trail is about 1,000 studs (roughly 62 seconds at normal WalkSpeed 16, excluding mining stops). Four mountain spurs require you to follow its bends. Each spur has a cracked shortcut: mine it with **E**, gamepad X, or the Mine touch button, just like ore. Each takes **10 completed hits**; damage increases its visible cracks and is saved. The Continuous mining upgrade also repeats passage hits. Only the first passage has a sign, which disappears once opened. Required pickaxes are Iron, Nickel alloy, Vanadium steel and Boron carbide. Trying a weak tool shows “Requires [pickaxe name] pickaxe or better.” Each pass unlocks independently for your player and is included in your saved profile. Local preview resets still apply.
 
 Miners now have crawler tracks, engines, exhausts, baskets, horizontal stepped cutters and working dust. Their tips meet the ore wall; working motion/dust pauses when full. Their production/cost rules are unchanged.
 
 Run tests/StudioWorld.lua in the Server command bar to check drill contact for all 42 pads, shortcut progression/range/serialization, route length and unblocked trail centerlines. Actual trip time varies slightly around corners and the well.
+
+## Running, workers and map safety
+
+Hold **Shift** to run at 32 studs/second (walking is 16). Mobile has a Run toggle; gamepad uses L3. The energy bar starts at 100, drains 20 per second while actually moving at a sprint, and recovers 14 per second after a one-second pause. Exhaustion stops sprinting; recover at least 20 energy before starting again. Energy refills on respawn and is not saved.
+
+All five shops have a named worker behind their counter, with subtle idle movement. Outer deposits and their miner pads have been moved clear of the cliff decorations. Continuous mountain barriers surround the playable ground, with a server recovery fallback for a rare physics fall.
+
+Use tests/StudioFeatures.lua (Server command bar) for ten-hit passage timing/cancellation, tool requirements, partial-damage saving, deposit visibility, workers, boundary containment and energy behavior. tests/StudioSceneryClient.lua checks progressive cracks, first-sign-only behavior and sign removal after opening.

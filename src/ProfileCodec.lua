@@ -20,7 +20,11 @@ function Codec.Apply(player,data)
  if typeof(data)~="table" or data.Version~=1 then return false end
  local shortcuts=player:FindFirstChild("Shortcuts")
  if shortcuts and typeof(data.Shortcuts)=="table" then
-  for i=1,4 do local id="Pass"..i; shortcuts:SetAttribute(id,data.Shortcuts[id]==true) end
+  for i=1,4 do
+   local id="Pass"..i
+   shortcuts:SetAttribute(id,data.Shortcuts[id]==true)
+   shortcuts:SetAttribute(id.."Hits",data.Shortcuts[id]==true and 10 or math.min(9,count(data.Shortcuts[id.."Hits"])))
+  end
  end
  player.leaderstats.Cash.Value=count(data.Cash,1e12)
  local owned=typeof(data.Owned)=="table" and data.Owned or {}

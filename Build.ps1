@@ -21,7 +21,7 @@ foreach ($file in Get-ChildItem (Join-Path $root 'src') -Filter '*.lua' | Sort-O
     else { $server += ScriptItem 'ModuleScript' $name ('src/' + $file.Name) }
 }
 $remotes = ''
-foreach ($remote in @('Feedback','ShopRequest','MiningRequest','MiningCycle','GameRequest')) { $remotes += Item 'RemoteEvent' $remote }
+foreach ($remote in @('Feedback','ShopRequest','MiningRequest','MiningCycle','GameRequest','SprintRequest')) { $remotes += Item 'RemoteEvent' $remote }
 $mining = Item 'Folder' 'Mining' '' ($shared + $remotes)
 $handle = Item 'Part' 'Handle' ((Vector 'size' 0.35 3 0.35) + (Frame 0 4 0) + '<bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3>')
 $head = Item 'Part' 'PickHead' ((Vector 'size' 0.45 0.4 2.6) + (Frame 0 5.25 0) + '<bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3>')

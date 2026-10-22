@@ -1,0 +1,45 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Sprint={}
+local states={}
+local E=Config.Energy
+function Sprint.Reset(player)
+ states[player]={Energy=E.Max,Wanted=false,Exhausted=false,LastDrain=-math.huge}
+ player:SetAttribute("Energy",E.Max); player:SetAttribute("Sprinting",false)
+ local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=E.WalkSpeed end
+end
+function Sprint.Request(player,wanted)
+ if typeof(wanted)~="boolean" or not player:GetAttribute("ProfileReady") then return end
+ local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
+ if wanted and s.Exhausted then return end
+ s.Wanted=wanted
+end
+function Sprint.Step(player,dt)
+ local s=states[player]; if not s then return end
+ local character=player.Character; local h=character and character:FindFirstChildOfClass("Humanoid"); local root=character and character:FindFirstChild("HumanoidRootPart")
+ if not h or not root or h.Health<=0 then s.Wanted=false; return end
+ -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
+ if root.Position.Y< -20 or math.abs(root.Position.X)>154 or root.Position.Z< -289 or root.Position.Z>199 then
+  root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
+ end
+ local running=s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
+ local velocity=root.AssemblyLinearVelocity
+ local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude>1
+ if running and moving then
+  s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
+  if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
+ elseif os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*dt) end
+ if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
+ h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
+ player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
+end
+function Sprint.Cleanup(player) states[player]=nil end
+function Sprint.Start()
+ local elapsed=0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+  elapsed+=dt; if elapsed<.1 then return end
+  local step=math.min(elapsed,.5); elapsed=0
+  for _,player in ipairs(game.Players:GetPlayers()) do Sprint.Step(player,step) end
+ end)
+ game.ReplicatedStorage.Mining.SprintRequest.OnServerEvent:Connect(Sprint.Request)
+end
+return Sprint

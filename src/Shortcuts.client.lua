@@ -1,4 +1,4 @@
--- Per-player collision/appearance lets each player's unlocked passages persist independently.
+-- Each player has their own passage damage, cracks and collision.
 local player=game.Players.LocalPlayer
 local opened=player:WaitForChild("Shortcuts")
 local map=workspace:WaitForChild("MiningValley")
@@ -6,19 +6,26 @@ local folder=Instance.new("Folder"); folder.Name="MyShortcutRocks"; folder.Paren
 for _,barrier in ipairs(map:WaitForChild("Shortcuts"):GetChildren()) do
  local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=true; block.CanQuery=false; block.Parent=folder
  local cracks={}
- for i=1,7 do
-  local crack=Instance.new("Part"); crack.Name="Cracked seam"; crack.Size=Vector3.new(.22,3.5,.12); crack.Anchored=true; crack.CanCollide=false; crack.CanQuery=false
-  crack.Material=Enum.Material.Slate; crack.Color=Color3.fromRGB(45,55,53)
-  crack.CFrame=barrier.CFrame*CFrame.new((i%3-1)*2.2,-7+(i-1)*2.1,12.08)*CFrame.Angles(0,0,i%2==0 and .5 or -.4); crack.Parent=folder; table.insert(cracks,crack)
+ for _,side in ipairs({-1,1}) do
+  for i=1,30 do
+   local crack=Instance.new("Part"); crack.Name="Crack"..i; crack.Size=Vector3.new(.12+(i%3)*.045,1.6+(i%4)*.4,.08)
+   crack.Anchored=true; crack.CanCollide=false; crack.CanTouch=false; crack.CanQuery=false; crack.Material=Enum.Material.Slate; crack.Color=Color3.fromRGB(35,43,40)
+   local column=(i-1)%5; local row=math.floor((i-1)/5)
+   crack.CFrame=barrier.CFrame*CFrame.new(-5+column*2.5,-8+row*3.1,side*(barrier.Size.Z/2+.06))*CFrame.Angles(0,0,(i%2==0 and .65 or -.55))
+   crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i/3)})
+  end
  end
- local prompt=barrier:FindFirstChild("OpenPass",true)
  local sign=barrier:FindFirstChild("PassSign")
  local function update()
   local clear=opened:GetAttribute(barrier.Name)==true
+  local hits=opened:GetAttribute(barrier.Name.."Hits") or 0
   block.CanCollide=not clear; block.Transparency=clear and 1 or 0
-  for _,crack in ipairs(cracks) do crack.Transparency=clear and 1 or 0 end
-  prompt.Enabled=not clear
-  if sign then for _,label in ipairs(sign:GetDescendants()) do if label:IsA("TextLabel") then label.Text=clear and "OPEN PASS\nShortcut to the next valley bend" or ("CRACKED PASS "..barrier.Name:sub(5).."\n"..barrier:GetAttribute("PickaxeName").." pickaxe • Hold R") end end end
+  for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage<=math.max(1,hits+1) and 0 or 1 end
+  if sign then
+   sign.LocalTransparencyModifier=clear and 1 or 0
+   for _,surface in ipairs(sign:GetChildren()) do if surface:IsA("SurfaceGui") then surface.Enabled=not clear end end
+  end
  end
- opened:GetAttributeChangedSignal(barrier.Name):Connect(update); update()
+ opened:GetAttributeChangedSignal(barrier.Name):Connect(update)
+ opened:GetAttributeChangedSignal(barrier.Name.."Hits"):Connect(update); update()
 end

@@ -72,6 +72,29 @@ function World.Build()
  part("Well bucket",Vector3.new(1.4,1.4,1.4),Vector3.new(0,3,100),colors.Wood,Enum.Material.WoodPlanks)
  for _,side in ipairs({-1,1}) do local roof=part("Well shingle roof",Vector3.new(7,.5,11),Vector3.new(side*3,9.6,100),Color3.fromRGB(82,112,111),Enum.Material.Slate); roof.CFrame*=CFrame.Angles(0,0,side*-.35) end
  local spawn=Instance.new("SpawnLocation"); spawn.Name="CampSpawn"; spawn.Size=Vector3.new(5,.25,5); spawn.Position=Vector3.new(0,.3,110); spawn.Anchored=true; spawn.Neutral=true; spawn.Duration=0; spawn.Transparency=1; spawn.CanCollide=false; spawn.Parent=map
+ local workers=Instance.new("Folder"); workers.Name="ShopWorkers"; workers.Parent=map
+ local workerNames={PickaxeShop="Rowan • Toolsmith",UpgradeShop="Ada • Tinkerer",SellShop="Milo • Ore trader",WarehouseShop="Nora • Storekeeper",MinersShop="Finn • Engineer"}
+ local function worker(shopName,frame,uniform)
+  local model=Instance.new("Model"); model.Name=shopName.."Worker"; model:SetAttribute("Shop",shopName); model.Parent=workers
+  local skin=Color3.fromRGB(232,189,143)
+  local function body(name,size,offset,color)
+   local p=part(name,size,frame:PointToWorldSpace(offset),color,Enum.Material.SmoothPlastic,model)
+   p.CFrame=frame*CFrame.new(offset); p.CanCollide=false; p.CanTouch=false; p.CanQuery=false; return p
+  end
+  local base=Vector3.new(3.5,0,-3.8)
+  body("Torso",Vector3.new(2,2,1),base+Vector3.new(0,4,0),uniform)
+  body("Apron",Vector3.new(1.4,2.2,.12),base+Vector3.new(0,3.7,-.56),Color3.fromRGB(96,72,48))
+  body("Left Leg",Vector3.new(.9,2,1),base+Vector3.new(-.5,2,0),colors.Dark)
+  body("Right Leg",Vector3.new(.9,2,1),base+Vector3.new(.5,2,0),colors.Dark)
+  body("Left Arm",Vector3.new(.8,2,.9),base+Vector3.new(-1.45,4,0),skin)
+  body("Right Arm",Vector3.new(.8,2,.9),base+Vector3.new(1.45,4,0),skin)
+  local head=body("Head",Vector3.new(1.5,1.5,1.25),base+Vector3.new(0,5.75,0),skin)
+  local face=Instance.new("Decal"); face.Face=Enum.NormalId.Front; face.Texture="rbxasset://textures/face.png"; face.Parent=head
+  body("Work cap",Vector3.new(1.8,.5,1.5),base+Vector3.new(0,6.6,0),uniform:Lerp(colors.Dark,.25))
+  body("Cap brim",Vector3.new(1.9,.15,.8),base+Vector3.new(0,6.4,-.85),uniform:Lerp(colors.Dark,.25))
+  local board=Instance.new("BillboardGui"); board.Name="WorkerName"; board.Size=UDim2.fromOffset(180,30); board.StudsOffset=Vector3.new(0,2,0); board.MaxDistance=32; board.Parent=head
+  local text=Instance.new("TextLabel"); text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Text=workerNames[shopName]; text.TextColor3=Color3.fromRGB(248,232,190); text.TextStrokeTransparency=.4; text.TextSize=14; text.Font=Enum.Font.GothamBold; text.Parent=board
+ end
  local function shop(name,position,title,roofColor)
   local facing=Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
@@ -105,6 +128,7 @@ function World.Build()
   end
   crate(frame:PointToWorldSpace(Vector3.new(-9,0,-13)))
   lamp(frame:PointToWorldSpace(Vector3.new(11,0,-13)))
+  worker(name,frame,roofColor)
   return counter,frame
  end
  local _,pickFrame=shop("PickaxeShop",Vector3.new(-59,0,82),"PICKAXES • THE PICK & ANVIL",Color3.fromRGB(74,111,128))
@@ -141,7 +165,7 @@ function World.Build()
  end
  part("Head of valley",Vector3.new(250,70,18),Vector3.new(0,35,-242),colors.Stone,Enum.Material.Rock)
  -- A 980-stud main trail (~61 sec at WalkSpeed 16). Rock spurs block cross-country cuts.
- local route={Vector3.new(0,0,80),Vector3.new(0,0,30),Vector3.new(0,0,0),Vector3.new(-75,0,0),Vector3.new(-75,0,-50),Vector3.new(75,0,-50),Vector3.new(75,0,-100),Vector3.new(-75,0,-100),Vector3.new(-75,0,-150),Vector3.new(75,0,-150),Vector3.new(75,0,-200),Vector3.new(-98,0,-200)}
+ local route={Vector3.new(0,0,80),Vector3.new(0,0,30),Vector3.new(0,0,0),Vector3.new(-75,0,0),Vector3.new(-75,0,-50),Vector3.new(75,0,-50),Vector3.new(75,0,-100),Vector3.new(-75,0,-100),Vector3.new(-75,0,-150),Vector3.new(75,0,-150),Vector3.new(75,0,-200),Vector3.new(-74,0,-200)}
  local routeFolder=Instance.new("Folder"); routeFolder.Name="TrailRoute"; routeFolder.Parent=map
  local length=0
  for i=1,#route do
@@ -178,10 +202,7 @@ function World.Build()
   barrier.Transparency=1; barrier.CanCollide=false; barrier.CanQuery=false
   local strength=({4,8,13,18})[i]; barrier:SetAttribute("RequiredStrength",strength)
   barrier:SetAttribute("PickaxeName",Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
-  local prompt=Instance.new("ProximityPrompt"); prompt.Name="OpenPass"; prompt.ActionText="Break open shortcut"; prompt.ObjectText=barrier:GetAttribute("PickaxeName").." pickaxe required"; prompt.KeyboardKeyCode=Enum.KeyCode.R; prompt.HoldDuration=1.2; prompt.MaxActivationDistance=12; prompt.RequiresLineOfSight=false; prompt.Parent=barrier
-  -- Attachments put the prompt at the approach rather than deep inside the ridge.
-  local attachment=Instance.new("Attachment"); attachment.Position=Vector3.new(0,-7,13); attachment.Parent=barrier; prompt.Parent=attachment
-  sign("PassSign",Vector3.new(gap,6,z+14),Vector3.new(0,0,1),"CRACKED PASS "..i.."\n"..barrier:GetAttribute("PickaxeName").." pickaxe • Hold R",17,4,barrier)
+  if i==1 then sign("PassSign",Vector3.new(gap,6,z+14),Vector3.new(0,0,1),"CRACKED PASSAGE\nMine with E • 10 hits to break",17,4,barrier) end
  end
  local spots=Instance.new("Folder"); spots.Name="MinerSpots"; spots.Parent=map
  local walls={}
@@ -190,16 +211,16 @@ function World.Build()
   local position,direction
   if index==1 then position=Vector3.new(-38,5.5,-12); direction=Vector3.new(0,0,1)
   else
-   local positions=row%2==0 and {-44,-17,48,75,98} or {44,17,-48,-75,-98}
+   local positions=row%2==0 and {-45,-23,-1,48,74} or {45,23,1,-48,-74}
    local x=positions[slot+1]
    position=Vector3.new(x,5.5,-50-row*50+14); direction=Vector3.new(0,0,-1)
   end
-  local def=Config.Ores[ore]; local wall=part(ore.."Wall",Vector3.new(22,11,4),position,colors.Stone,Enum.Material.Rock,map)
+  local def=Config.Ores[ore]; local wall=part(ore.."Wall",Vector3.new(18,11,4),position,colors.Stone,Enum.Material.Rock,map)
   wall.CFrame=CFrame.lookAt(position,position+direction); wall:SetAttribute("OreType",ore); table.insert(walls,wall)
   -- Deposits emerge as irregular rock outcrops, with exposed colored veins.
-  for _,dx in ipairs({-10,10}) do local b=rock(position+wall.CFrame.RightVector*dx-direction*2+Vector3.new(0,1,0),Vector3.new(7,13,9),colors.Stone); b.CanQuery=false end
+  for _,dx in ipairs({-8,8}) do local b=rock(position+wall.CFrame.RightVector*dx-direction*3+Vector3.new(0,1,0),Vector3.new(6,13,6),colors.Stone); b.CanQuery=false end
   for vein=1,15 do
-   local offset=Vector3.new(rng:NextNumber(-9,9),rng:NextNumber(-4.1,4.1),-2.15)
+   local offset=Vector3.new(rng:NextNumber(-7,7),rng:NextNumber(-4.1,4.1),-2.3)
    local chunk=part(ore.." vein",Vector3.new(rng:NextNumber(.65,2.4),rng:NextNumber(.65,2),.35),wall.CFrame:PointToWorldSpace(offset),def.Color,(ore=="Diamond" or ore=="Quartz") and Enum.Material.Glass or Enum.Material.Slate)
    -- The conditional material is assigned explicitly to avoid boolean-valued properties.
    chunk.Material=(ore=="Diamond" or ore=="Quartz") and Enum.Material.Glass or Enum.Material.Slate
@@ -207,7 +228,7 @@ function World.Build()
   end
   sign(ore.."Sign",position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore).."\n$"..def.Value.." each • "..Config.Pickaxes[Config.PickaxeOrder[def.Strength-1]].Name.." pickaxe",21,3.4)
   for minerSlot=1,2 do
-   local padPosition=Vector3.new(position.X,.18,position.Z)+direction*6+wall.CFrame.RightVector*(minerSlot==1 and -5.3 or 5.3)
+   local padPosition=Vector3.new(position.X,.18,position.Z)+direction*6+wall.CFrame.RightVector*(minerSlot==1 and -4.3 or 4.3)
    local pad=part(ore.."_"..minerSlot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
    pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute("OreType",ore)
    pad:SetAttribute("WallContact",Vector3.new(padPosition.X,2.5,padPosition.Z)-direction*4)
@@ -223,6 +244,23 @@ function World.Build()
   part("Village fence post",Vector3.new(.6,3,.6),Vector3.new(x,1.5,z),colors.Wood,Enum.Material.Wood)
   for _,y in ipairs({1,2.4}) do part("Village fence rail",Vector3.new(.3,.3,18),Vector3.new(x,y,z+9),colors.Wood,Enum.Material.Wood) end
  end end
+ -- Continuous rock faces seal every ground edge, with peaks and trees disguising the boundary.
+ local boundary=Instance.new("Folder"); boundary.Name="MapBoundary"; boundary.Parent=map
+ for _,x in ipairs({-145,145}) do
+  part("Mountain boundary",Vector3.new(16,70,482),Vector3.new(x,35,-45),colors.Stone,Enum.Material.Rock,boundary)
+  for z=-263,175,30 do
+   local b=rock(Vector3.new(x,25,z),Vector3.new(25,56+rng:NextNumber(0,18),36),colors.Stone,boundary)
+   local peak=part("Boundary peak",Vector3.new(30,40,40),Vector3.new(x,67,z),colors.Stone,Enum.Material.Rock,boundary,"WedgePart"); peak.CFrame*=CFrame.Angles(0,x<0 and math.pi/2 or -math.pi/2,0)
+  end
+ end
+ for _,z in ipairs({-280,190}) do
+  part("Mountain boundary",Vector3.new(290,70,16),Vector3.new(0,35,z),colors.Stone,Enum.Material.Rock,boundary)
+  for x=-130,130,26 do
+   rock(Vector3.new(x,29,z),Vector3.new(34,61+rng:NextNumber(0,15),25),colors.Stone,boundary)
+   part("Boundary peak",Vector3.new(35,38,30),Vector3.new(x,70,z),colors.Stone,Enum.Material.Rock,boundary,"WedgePart")
+  end
+ end
+ for _,x in ipairs({-118,118}) do for z=65,165,25 do tree(x,z,rng:NextNumber(1,1.3)) end end
  -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.
  local lighting=game:GetService("Lighting"); lighting.ClockTime=14.2; lighting.ExposureCompensation=.1; lighting.Brightness=2.5; lighting.GlobalShadows=true
  lighting.Ambient=Color3.fromRGB(137,145,148); lighting.OutdoorAmbient=Color3.fromRGB(162,168,165)

@@ -16,6 +16,10 @@ hint.Font, hint.TextSize = Enum.Font.GothamBold, 17
 hint.TextColor3, hint.TextWrapped = Color3.new(1,1,1), true
 hint.Visible, hint.Parent = false, gui
 local target, animation
+local passages=player:WaitForChild("Shortcuts")
+local function targetName(wall)
+ return wall:GetAttribute("OreType") or "Cracked passage"
+end
 local held = false
 local function stopAnimation()
 	if animation and animation.Joint and animation.Joint.Parent then animation.Joint.C1 = animation.Rest end
@@ -51,13 +55,21 @@ RunService.RenderStepped:Connect(function()
 				if d <= best then closest, best = wall, d end
 			end
 		end
+		local shortcuts=map:FindFirstChild("Shortcuts")
+  if shortcuts then for _,wall in ipairs(shortcuts:GetChildren()) do
+   if passages:GetAttribute(wall.Name)~=true then
+    local d=distance(root,wall)
+    if d<=best then closest,best=wall,d end
+   end
+  end end
 	end
 	if held and target ~= closest then stop() end
 	target = closest
 	hint.Visible = target ~= nil
 	if target then
 		local mode = Progression.Level(player,"ContinuousMining") > 0 and "Keep holding E to mine" or "Hold E for one hit • Release, then repeat"
-		hint.Text = target:GetAttribute("OreType") .. " • " .. string.format("%.2fs per hit",Progression.Duration(player)) .. "\n" .. mode
+  local detail=target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / 10 hits") or string.format("%.2fs per hit",Progression.Duration(player))
+		hint.Text = targetName(target) .. " • " .. detail .. "\n" .. mode
 	end
 	if animation then
 		        local tool=animation.Tool
@@ -79,7 +91,7 @@ RunService.RenderStepped:Connect(function()
 		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
 		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
-		if target then hint.Text = target:GetAttribute("OreType") .. " • Mining " .. math.floor(progress*100) .. "%\nRelease E to stop" end
+		if target then hint.Text = targetName(target) .. " • Mining " .. math.floor(progress*100) .. "%\nRelease E to stop" end
 	end
 end)
 local function action(_, state)

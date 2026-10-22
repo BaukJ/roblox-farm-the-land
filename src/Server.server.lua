@@ -8,9 +8,9 @@ local Pickups=require(script.Parent.Pickups)
 local Economy=require(script.Parent.Economy)
 local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
+local Sprint=require(script.Parent.SprintService)
 local feedback=ReplicatedStorage.Mining.Feedback
 local _,_,coinPile=require(script.Parent.World).Build()
-require(script.Parent.ShortcutsService).Bind(workspace.MiningValley)
 Pickups.Bind(coinPile)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
@@ -34,7 +34,7 @@ local function setup(player)
   Controller.Stop(player)
   local humanoid=character:WaitForChild("Humanoid",10)
   local root=character:WaitForChild("HumanoidRootPart",10)
-  if humanoid and root and character==player.Character then task.defer(Shop.Give,player) end
+  if humanoid and root and character==player.Character then Sprint.Reset(player); task.defer(Shop.Give,player) end
  end
  player.CharacterAdded:Connect(characterAdded)
  if player.Character then task.spawn(characterAdded,player.Character) end
@@ -75,6 +75,6 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
  player:SetAttribute("ProfileReady",false)
  Controller.Stop(player); Profiles.Save(player,true)
- Mining.Cleanup(player); Controller.Cleanup(player); cooldown[player]=nil
+ Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); cooldown[player]=nil
 end)
-Profiles.Start(); Miners.Start()
+Profiles.Start(); Miners.Start(); Sprint.Start()

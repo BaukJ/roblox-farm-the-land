@@ -1,4 +1,5 @@
 local Config = {
+ Energy={Max=100,Drain=20,Regen=14,RegenDelay=1,WalkSpeed=16,RunSpeed=32},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  UpgradeOrder={"ContinuousMining","MiningSpeed","BagCapacity","WarehouseCapacity"},
