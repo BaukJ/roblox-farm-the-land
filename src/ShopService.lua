@@ -7,33 +7,51 @@ local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
+-- Keep one real Roblox Tool per owned pickaxe. CoreGui handles slots and unequipping.
 function Shop.Give(player)
-	local item=player.Pickaxes:FindFirstChild(player:GetAttribute("EquippedPickaxeItem") or "")
-	if not item then
-	 for _,kind in ipairs(Config.PickaxeOrder) do item=Items.Best(player,kind); if item then break end end
-	end
-	if not item then return end
-	local id=item:GetAttribute("Kind"); local definition=Config.Pickaxes[id]
-	player:SetAttribute("EquippedPickaxeItem",item.Name); player:SetAttribute("EquippedPickaxe",id)
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if not backpack then return end
-	for _, container in ipairs({backpack, player.Character}) do
-		if container then
-			for _, item in ipairs(container:GetChildren()) do
-				if item:IsA("Tool") and item:GetAttribute("PickaxeId") then item:Destroy() end
-			end
-		end
-	end
-	local tool = template:Clone()
-	tool.Name = definition.Name .. " Pickaxe"
-	tool:SetAttribute("PickaxeId", id)
-	tool:SetAttribute("ItemId",item.Name)
-	tool.PickHead.Color = definition.Color
-	-- The head points forward in the template; keep the swing axes unchanged.
-	tool.Grip = CFrame.identity
-	tool.Parent = backpack
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.Health > 0 then humanoid:EquipTool(tool) end
+ local backpack=player:FindFirstChildOfClass("Backpack")
+ if not backpack then return end
+ local existing={}
+ for _,container in {backpack,player.Character} do
+  if container then for _,tool in container:GetChildren() do
+   if tool:IsA("Tool") and tool:GetAttribute("PickaxeId") then
+    local id=tool:GetAttribute("ItemId")
+    if not id or not player.Pickaxes:FindFirstChild(id) or existing[id] then tool:Destroy()
+    else existing[id]=tool end
+   end
+  end end
+ end
+ local selected=player.Pickaxes:FindFirstChild(player:GetAttribute("EquippedPickaxeItem") or "")
+ for _,kind in Config.PickaxeOrder do
+  local ordered={}
+  for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute("Kind")==kind and (item:GetAttribute("Durability") or 0)>0 then table.insert(ordered,item) end end
+  table.sort(ordered,function(a,b) return a.Name<b.Name end)
+  for _,item in ordered do
+   local definition=Config.Pickaxes[kind]
+   local tool=existing[item.Name]
+   if not tool then
+    tool=template:Clone();tool.Name=definition.Name.." Pickaxe";tool.CanBeDropped=false
+    tool:SetAttribute("PickaxeId",kind);tool:SetAttribute("ItemId",item.Name)
+    tool.PickHead.Color=definition.Color;tool.Grip=CFrame.identity
+    tool.Equipped:Connect(function()
+     if item.Parent~=player.Pickaxes then return end
+     player:SetAttribute("EquippedPickaxeItem",item.Name);player:SetAttribute("EquippedPickaxe",kind)
+    end)
+    local changed,removed
+    local function describe()
+     if tool.Parent then tool.ToolTip=definition.Name.." Pickaxe • Durability "..(item:GetAttribute("Durability") or 0).." / "..definition.Durability end
+    end
+    changed=item:GetAttributeChangedSignal("Durability"):Connect(describe)
+    removed=item.AncestryChanged:Connect(function() if item.Parent~=player.Pickaxes then tool:Destroy() end end)
+    tool.Destroying:Connect(function() changed:Disconnect();removed:Disconnect() end)
+    tool.Parent=backpack;describe();existing[item.Name]=tool
+   end
+   if not selected then selected=item end
+  end
+ end
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ local tool=selected and existing[selected.Name]
+ if humanoid and humanoid.Health>0 and tool then humanoid:EquipTool(tool) end
 end
 
 function Shop.Equip(player,itemId)

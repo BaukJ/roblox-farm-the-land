@@ -1039,7 +1039,7 @@ function Service.Check(player, wall)
 	if not ore or not Service.Near(player, wall, Config.MiningRange) then return false, &quot;Move closer to an ore wall.&quot; end
 	local tool = player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
 	local pick = tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
-	if not pick then return false, &quot;Equip your pickaxe (press 1).&quot; end
+	if not pick then return false, &quot;Equip a pickaxe from your toolbelt.&quot; end
 	if not Items.CanHit(player,ore.Strength) then return false,&quot;This pickaxe is too worn for this ore. Choose another tool from your bag.&quot; end
 	if Rules.Yield(pick.Strength, oreName) &lt; 1 then return false, &quot;This deposit needs a stronger pickaxe.&quot; end
 	if Service.Count(player) &gt;= Progression.Capacity(player) then return false, &quot;Bag full! Return to SELL.&quot; end
@@ -1460,33 +1460,51 @@ local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
 
+-- Keep one real Roblox Tool per owned pickaxe. CoreGui handles slots and unequipping.
 function Shop.Give(player)
-	local item=player.Pickaxes:FindFirstChild(player:GetAttribute(&quot;EquippedPickaxeItem&quot;) or &quot;&quot;)
-	if not item then
-	 for _,kind in ipairs(Config.PickaxeOrder) do item=Items.Best(player,kind); if item then break end end
-	end
-	if not item then return end
-	local id=item:GetAttribute(&quot;Kind&quot;); local definition=Config.Pickaxes[id]
-	player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); player:SetAttribute(&quot;EquippedPickaxe&quot;,id)
-	local backpack = player:FindFirstChildOfClass(&quot;Backpack&quot;)
-	if not backpack then return end
-	for _, container in ipairs({backpack, player.Character}) do
-		if container then
-			for _, item in ipairs(container:GetChildren()) do
-				if item:IsA(&quot;Tool&quot;) and item:GetAttribute(&quot;PickaxeId&quot;) then item:Destroy() end
-			end
-		end
-	end
-	local tool = template:Clone()
-	tool.Name = definition.Name .. &quot; Pickaxe&quot;
-	tool:SetAttribute(&quot;PickaxeId&quot;, id)
-	tool:SetAttribute(&quot;ItemId&quot;,item.Name)
-	tool.PickHead.Color = definition.Color
-	-- The head points forward in the template; keep the swing axes unchanged.
-	tool.Grip = CFrame.identity
-	tool.Parent = backpack
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-	if humanoid and humanoid.Health &gt; 0 then humanoid:EquipTool(tool) end
+ local backpack=player:FindFirstChildOfClass(&quot;Backpack&quot;)
+ if not backpack then return end
+ local existing={}
+ for _,container in {backpack,player.Character} do
+  if container then for _,tool in container:GetChildren() do
+   if tool:IsA(&quot;Tool&quot;) and tool:GetAttribute(&quot;PickaxeId&quot;) then
+    local id=tool:GetAttribute(&quot;ItemId&quot;)
+    if not id or not player.Pickaxes:FindFirstChild(id) or existing[id] then tool:Destroy()
+    else existing[id]=tool end
+   end
+  end end
+ end
+ local selected=player.Pickaxes:FindFirstChild(player:GetAttribute(&quot;EquippedPickaxeItem&quot;) or &quot;&quot;)
+ for _,kind in Config.PickaxeOrder do
+  local ordered={}
+  for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute(&quot;Kind&quot;)==kind and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 then table.insert(ordered,item) end end
+  table.sort(ordered,function(a,b) return a.Name&lt;b.Name end)
+  for _,item in ordered do
+   local definition=Config.Pickaxes[kind]
+   local tool=existing[item.Name]
+   if not tool then
+    tool=template:Clone();tool.Name=definition.Name..&quot; Pickaxe&quot;;tool.CanBeDropped=false
+    tool:SetAttribute(&quot;PickaxeId&quot;,kind);tool:SetAttribute(&quot;ItemId&quot;,item.Name)
+    tool.PickHead.Color=definition.Color;tool.Grip=CFrame.identity
+    tool.Equipped:Connect(function()
+     if item.Parent~=player.Pickaxes then return end
+     player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name);player:SetAttribute(&quot;EquippedPickaxe&quot;,kind)
+    end)
+    local changed,removed
+    local function describe()
+     if tool.Parent then tool.ToolTip=definition.Name..&quot; Pickaxe • Durability &quot;..(item:GetAttribute(&quot;Durability&quot;) or 0)..&quot; / &quot;..definition.Durability end
+    end
+    changed=item:GetAttributeChangedSignal(&quot;Durability&quot;):Connect(describe)
+    removed=item.AncestryChanged:Connect(function() if item.Parent~=player.Pickaxes then tool:Destroy() end end)
+    tool.Destroying:Connect(function() changed:Disconnect();removed:Disconnect() end)
+    tool.Parent=backpack;describe();existing[item.Name]=tool
+   end
+   if not selected then selected=item end
+  end
+ end
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ local tool=selected and existing[selected.Name]
+ if humanoid and humanoid.Health&gt;0 and tool then humanoid:EquipTool(tool) end
 end
 
 function Shop.Equip(player,itemId)
@@ -2355,7 +2373,7 @@ local function menuCore(active)
    local ok,enabled=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
    if ok then hiddenCore[kind]=enabled; pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
   elseif not active and hiddenCore[kind]~=nil then
-   local enabled=hiddenCore[kind]; if kind==Enum.CoreGuiType.Backpack then enabled=false end
+   local enabled=hiddenCore[kind]
    pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,enabled); hiddenCore[kind]=nil
   end
  end
@@ -2375,8 +2393,6 @@ local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
 toast.Name=&quot;Toast&quot;
-local inventoryButton=UI.Button(gui,&quot;Bag [B]&quot;,UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
-inventoryButton.Name=&quot;BagButton&quot;
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
@@ -2391,10 +2407,6 @@ UI.Responsive(gui,function(small)
  panel.Position=small and UDim2.new(.5,0,.5,14) or UDim2.fromScale(.5,.43)
  panel.Size=small and UDim2.new(.96,0,1,-40) or UDim2.fromScale(.92,.72)
  title.TextSize=small and 16 or 20
- inventoryButton.AnchorPoint=small and Vector2.new(.5,.5) or Vector2.new()
- inventoryButton.Size=small and UDim2.fromOffset(64,36) or UDim2.fromOffset(145,42)
- inventoryButton.Position=small and UDim2.new(1,-78,1,-202) or UDim2.new(1,-160,1,-65)
- inventoryButton.Text=small and &quot;Bag&quot; or &quot;Bag [B]&quot;;inventoryButton.TextSize=small and 12 or 15
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
  toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 104) or 5);toast.TextSize=small and 12 or 16
  if render then render() end
@@ -2721,7 +2733,6 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- inventoryButton.Visible=mode==nil
  if UI.Compact(gui) then toast.Position=UDim2.new(.14,0,0,mode and 0 or 104) end
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
@@ -2739,7 +2750,8 @@ open=function(nextMode)
  render()
 end
 local function toggleInventory() if mode==&quot;Inventory&quot; then open(nearShop) else open(&quot;Inventory&quot;) end end
-inventoryButton.Activated:Connect(toggleInventory)
+local toggleBag=Instance.new(&quot;BindableEvent&quot;);toggleBag.Name=&quot;ToggleBag&quot;;toggleBag.Parent=gui
+toggleBag.Event:Connect(toggleInventory)
 Actions:BindActionAtPriority(&quot;OpenInventory&quot;,function(_,state)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() then toggleInventory(); return Enum.ContextActionResult.Sink end
  return Enum.ContextActionResult.Pass
@@ -2908,61 +2920,31 @@ RunService.RenderStepped:Connect(function(dt)
  UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,not player:GetAttribute(&quot;LocalShopActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">ToolBar</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
-local picks=player:WaitForChild(&quot;Pickaxes&quot;)
-local remotes=game.ReplicatedStorage.Mining
-local Config=require(remotes.Config)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">ToolBar</string><ProtectedString name="Source">-- Roblox CoreGui owns the toolbelt. This handle-free tool is the Bag shortcut.
+local player=game.Players.LocalPlayer
 local StarterGui=game:GetService(&quot;StarterGui&quot;)
-local Input=game:GetService(&quot;UserInputService&quot;)
-local UI=require(remotes.UI)
-local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;ToolBar&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=21; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local bar=Instance.new(&quot;ScrollingFrame&quot;); bar.Name=&quot;Tools&quot;; bar.Size=UDim2.new(.72,0,0,73); bar.Position=UDim2.new(.11,0,1,-79); bar.BackgroundTransparency=1
-bar.ScrollBarThickness=4; bar.ScrollingDirection=Enum.ScrollingDirection.X; bar.AutomaticCanvasSize=Enum.AutomaticSize.X; bar.CanvasSize=UDim2.new(); bar.Parent=gui
-local layout=Instance.new(&quot;UIListLayout&quot;); layout.FillDirection=Enum.FillDirection.Horizontal; layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Padding=UDim.new(0,5); layout.Parent=bar
-local groups={}; local order={}
-local function update()
- pcall(StarterGui.SetCoreGuiEnabled,StarterGui,Enum.CoreGuiType.Backpack,false)
- groups={}; order={}
- for _,item in ipairs(picks:GetChildren()) do
-  local kind=item:GetAttribute(&quot;Kind&quot;); local definition=Config.Pickaxes[kind]
-  if definition then
-   local group=groups[kind] or {Count=0}; groups[kind]=group; group.Count+=1
-   if not group.Item or item:GetAttribute(&quot;Durability&quot;)&gt;group.Item:GetAttribute(&quot;Durability&quot;) then group.Item=item end
-   if item.Name==player:GetAttribute(&quot;EquippedPickaxeItem&quot;) then group.Equipped=item end
-  end
- end
- for _,child in ipairs(bar:GetChildren()) do if child:IsA(&quot;TextButton&quot;) then child:Destroy() end end
- for index,kind in ipairs(Config.PickaxeOrder) do
-  local group=groups[kind]
-  if group then
-   table.insert(order,group.Equipped or group.Item)
-   local item=group.Equipped or group.Item; local definition=Config.Pickaxes[kind]
-   local small=UI.Compact(gui)
-   local b=Instance.new(&quot;TextButton&quot;); b.Name=kind; b.LayoutOrder=index; b.Size=small and UDim2.fromOffset(76,44) or UDim2.fromOffset(112,65)
-   b.BackgroundColor3=group.Equipped and Color3.fromRGB(48,115,109) or Color3.fromRGB(35,46,57)
-   b.TextColor3=Color3.fromRGB(245,235,207); b.Font=Enum.Font.GothamBold; b.TextSize=small and 10 or 12; b.TextWrapped=true
-   b.Text=(#order&lt;=9 and #order..&quot; • &quot; or &quot;&quot;)..definition.Name..&quot;\n&quot;..item:GetAttribute(&quot;Durability&quot;)..&quot;/&quot;..definition.Durability..(group.Count&gt;1 and &quot; • &quot;..group.Count..&quot; tools&quot; or &quot;&quot;)
-   b.Parent=bar; b.Activated:Connect(function() remotes.ShopRequest:FireServer(&quot;EquipPickaxe&quot;,item.Name) end)
-  end
- end
+local gui=player:WaitForChild(&quot;PlayerGui&quot;):WaitForChild(&quot;GameInterface&quot;)
+local toggle=gui:WaitForChild(&quot;ToggleBag&quot;)
+local function enable()
+ local ok=pcall(StarterGui.SetCoreGuiEnabled,StarterGui,Enum.CoreGuiType.Backpack,true)
+ if not ok then task.delay(.5,enable) end
 end
-UI.Responsive(gui,function(small)
- bar.AnchorPoint=small and Vector2.new(.5,1) or Vector2.new()
- bar.Size=small and UDim2.new(.4,0,0,50) or UDim2.new(.72,0,0,73)
- bar.Position=small and UDim2.new(.48,0,1,-6) or UDim2.new(.11,0,1,-79)
- update()
-end)
-local function visibility() gui.Enabled=not player:GetAttribute(&quot;LocalShopActive&quot;) end
-player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(visibility);visibility()
-local function watch(item) item.AttributeChanged:Connect(update); update() end
-for _,item in ipairs(picks:GetChildren()) do watch(item) end
-picks.ChildAdded:Connect(watch); picks.ChildRemoved:Connect(update); player:GetAttributeChangedSignal(&quot;EquippedPickaxeItem&quot;):Connect(update)
-local keys={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six,Enum.KeyCode.Seven,Enum.KeyCode.Eight,Enum.KeyCode.Nine}
-Input.InputBegan:Connect(function(input,processed)
- if processed or Input:GetFocusedTextBox() then return end
- for i,key in ipairs(keys) do if input.KeyCode==key and order[i] then remotes.ShopRequest:FireServer(&quot;EquipPickaxe&quot;,order[i].Name); return end end
-end)
-update()
+enable()
+local function attach(backpack)
+ if backpack:FindFirstChild(&quot;Bag&quot;) then return end
+ local bag=Instance.new(&quot;Tool&quot;);bag.Name=&quot;Bag&quot;;bag.ToolTip=&quot;Open your bag&quot;;bag.RequiresHandle=false;bag.CanBeDropped=false
+ bag:SetAttribute(&quot;BagShortcut&quot;,true)
+ bag.Equipped:Connect(function()
+  -- A slot tap opens the menu immediately, without needing another use/tap.
+  task.defer(function()
+   if bag.Parent==player.Character then bag.Parent=backpack end
+   toggle:Fire()
+  end)
+ end)
+ bag.Parent=backpack
+end
+player.ChildAdded:Connect(function(child) if child:IsA(&quot;Backpack&quot;) then attach(child) end end)
+attach(player:WaitForChild(&quot;Backpack&quot;))
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Workers</string><ProtectedString name="Source">-- Small, quiet idle motion makes the staffed counters feel inhabited.
 local RunService=game:GetService(&quot;RunService&quot;)
 local folder=workspace:WaitForChild(&quot;MiningValley&quot;):WaitForChild(&quot;ShopWorkers&quot;)

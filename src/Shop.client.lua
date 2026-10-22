@@ -21,7 +21,7 @@ local function menuCore(active)
    local ok,enabled=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
    if ok then hiddenCore[kind]=enabled; pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
   elseif not active and hiddenCore[kind]~=nil then
-   local enabled=hiddenCore[kind]; if kind==Enum.CoreGuiType.Backpack then enabled=false end
+   local enabled=hiddenCore[kind]
    pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,enabled); hiddenCore[kind]=nil
   end
  end
@@ -41,8 +41,6 @@ local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
 toast.Name="Toast"
-local inventoryButton=UI.Button(gui,"Bag [B]",UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
-inventoryButton.Name="BagButton"
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
@@ -57,10 +55,6 @@ UI.Responsive(gui,function(small)
  panel.Position=small and UDim2.new(.5,0,.5,14) or UDim2.fromScale(.5,.43)
  panel.Size=small and UDim2.new(.96,0,1,-40) or UDim2.fromScale(.92,.72)
  title.TextSize=small and 16 or 20
- inventoryButton.AnchorPoint=small and Vector2.new(.5,.5) or Vector2.new()
- inventoryButton.Size=small and UDim2.fromOffset(64,36) or UDim2.fromOffset(145,42)
- inventoryButton.Position=small and UDim2.new(1,-78,1,-202) or UDim2.new(1,-160,1,-65)
- inventoryButton.Text=small and "Bag" or "Bag [B]";inventoryButton.TextSize=small and 12 or 15
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
  toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute("LocalShopActive") and 0 or 104) or 5);toast.TextSize=small and 12 or 16
  if render then render() end
@@ -387,7 +381,6 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- inventoryButton.Visible=mode==nil
  if UI.Compact(gui) then toast.Position=UDim2.new(.14,0,0,mode and 0 or 104) end
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
@@ -405,7 +398,8 @@ open=function(nextMode)
  render()
 end
 local function toggleInventory() if mode=="Inventory" then open(nearShop) else open("Inventory") end end
-inventoryButton.Activated:Connect(toggleInventory)
+local toggleBag=Instance.new("BindableEvent");toggleBag.Name="ToggleBag";toggleBag.Parent=gui
+toggleBag.Event:Connect(toggleInventory)
 Actions:BindActionAtPriority("OpenInventory",function(_,state)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() then toggleInventory(); return Enum.ContextActionResult.Sink end
  return Enum.ContextActionResult.Pass

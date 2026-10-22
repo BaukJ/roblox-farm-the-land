@@ -8,7 +8,7 @@ Open **MiningValley-Shop.rbxlx** in Roblox Studio and press **F5**. Keep one Stu
 - Shops open within **7 studs of their counter** and close when you leave: Pickaxes, Upgrades, Sell, Warehouse, and Miners.
 - Sell shows unit prices and quantities. None / minus / plus / All change them; hold minus or plus to repeat. Toggle all and Sell sit side by side. Sell shows the selected total. Click Sell or hold **E for 0.7 seconds**; release before the next keyboard sale.
 - Warehouse sliders move ore **in both directions**. Left shows bag quantity, right warehouse quantity. Drag right to deposit, left to withdraw, then release. Available capacity limits the slider and server transaction.
-- **B** or Bag shows stacked ores and separate pickaxes/miners. Forty clay is one card marked 40. Each ore unit, pickaxe and miner uses one bag space. The bottom tool bar groups pickaxe types in strength order; each individual tool remains selectable in Bag.
+- **B** or Bag shows stacked ores and separate pickaxes/miners. Forty clay is one card marked 40. Each ore unit, pickaxe and miner uses one bag space. Roblox’s default toolbelt shows each pickaxe separately; its Bag entry opens the ore/tool/miner screen.
 - In Miners, choose a drill head, engine, and basket. The bottom shows cash/resource costs and combined available ores. Purchases consume bag ores first, then warehouse ores, and add the miner to your bag.
 - Each deposit has **two blue miner pads**. Approach and press **F**, gamepad Y, or the contextual mobile Miners button. Select a bag miner to place/swap it. Click the current miner at the top to retrieve it. Retrieval also returns basket contents and requires bag space.
 - Miners work while you play and pause at full baskets. Walking close collects as much as your bag holds; excess stays in the basket. Each player has their own installations on shared pads; visuals currently show your own miners.
@@ -97,7 +97,7 @@ The warehouse is the first shop on the right from the valley entrance, followed 
 Validation: run tests/StudioVillage.lua in the server command bar during Play to check full and partial deposits, automatic delivery, range and doorway clearance. The test restores inventory and position.
 
 ## Durable tools and separate miner items
-Pickaxes have maximum durability of 200 × strength (Wooden: 400). Completed hits deduct ore strength; passage hits deduct required passage strength. Cancelled/rejected swings cost no durability. A final swing can exhaust the remainder; zero-durability tools break and free their slot. Buy replacements at the toolsmith; a free wooden replacement is available when you have no usable wooden pickaxe. The tool bar groups duplicate types and displays the selected tool's durability, weakest to strongest. Use number keys 1–9 or click, and scroll for further types. Bag shows individual duplicates so you can choose a particular tool.
+Pickaxes have maximum durability of 200 × strength (Wooden: 400). Completed hits deduct ore strength; passage hits deduct required passage strength. Cancelled/rejected swings cost no durability. A final swing can exhaust the remainder; zero-durability tools break and free their slot. Buy replacements at the toolsmith; a free wooden replacement is available when you have no usable wooden pickaxe. Roblox’s default toolbelt handles selection and unequipping, with a separate slot for each pickaxe. Durability appears in the tool tooltip and Bag screen. The Bag shortcut is a handle-free client tool and uses no bag capacity.
 
 Profile version 2 saves individual IDs and durability. Version 1 owned pickaxes migrate to full-durability individual tools and miner stacks expand into individual miners. Existing items are preserved even if the migrated bag is over capacity; deposits/sales free space. Installed miners retain their ID when returned or swapped. Miner drill heads wear per completed cycle and are repairable.
 
@@ -128,3 +128,9 @@ New miners have one three-second bottom-up opacity reveal with purchase/componen
 
 ## Mobile layout
 Phone and small-screen layouts use top-centred energy and compact cash/bag totals. The smaller Bag button sits above the touch actions; Mine/Miners appear only near usable targets. The shorter tool belt stays between the movement stick and actions. Gameplay HUD/tool controls hide while menus are open. Shops use most of the safe screen, reserve space for feedback, and narrow sell rows put quantity controls below their description. Bag tiles adapt to available width. Studio iPhone XR landscape/portrait previews and touch-target overlap checks were used for validation.
+
+
+## Native Roblox toolbelt
+The custom toolbelt and floating Bag button are replaced by Roblox CoreGui’s Backpack. Every owned pickaxe has its own real Tool, linked to its saved item ID. Native equip events update mining strength/speed; putting a tool away prevents mining. Breaking or removing an item removes its Tool, and respawning restores all remaining tools. A handle-free Bag tool opens the existing bag screen immediately on selection; B also remains available. Menus restore the default belt when closed. Initial pickaxe creation is ordered weakest to strongest; subsequent rearrangement and overflow use Roblox’s normal behavior.
+
+Run tests/StudioNativeTools.lua in the server command bar during Play for duplicate tools, repeated synchronization, native equip/unequip, correct durability, tooltip updates and break/removal cleanup. Desktop and phone Bag-slot clicks and respawn were also checked in Studio.
