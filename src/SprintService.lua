@@ -18,7 +18,8 @@ function Sprint.Step(player,dt)
  local character=player.Character; local h=character and character:FindFirstChildOfClass("Humanoid"); local root=character and character:FindFirstChild("HumanoidRootPart")
  if not h or not root or h.Health<=0 then s.Wanted=false; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
- if root.Position.Y< -20 or math.abs(root.Position.X)>154 or root.Position.Z< -289 or root.Position.Z>199 then
+ local bounds=Config.MapBounds
+ if root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
   local seat=h.SeatPart

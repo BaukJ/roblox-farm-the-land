@@ -1,4 +1,6 @@
 <roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
+ MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
+ PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
@@ -256,6 +258,232 @@ function Economy.PurchaseMiner(player,key)
  return &quot;Miner built and added to inventory.&quot;
 end
 return Economy
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MineLayout</string><ProtectedString name="Source">-- Descending exploration loop: quarry, mountain valley, then village foundations.
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Layout={}
+function Layout.Build(map,helpers)
+ local part,rock,sign=helpers.Part,helpers.Rock,helpers.Sign
+ local stone,wood,dark=helpers.Colors.Stone,helpers.Colors.Wood,helpers.Colors.Dark
+ local function folder(name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=map; return f end
+ local route,rooms,gates,spots,boundaries=folder(&quot;TrailRoute&quot;),folder(&quot;ExplorationRooms&quot;),folder(&quot;Shortcuts&quot;),folder(&quot;MinerSpots&quot;),folder(&quot;MapBoundary&quot;)
+ local points={
+  Vector3.new(-60,-4,-60),Vector3.new(-210,-15,-170),Vector3.new(-280,-28,-350),
+  Vector3.new(-200,-42,-530),Vector3.new(0,-55,-590),Vector3.new(220,-69,-530),
+  Vector3.new(350,-82,-350),Vector3.new(370,-96,-100),Vector3.new(270,-110,100),
+  Vector3.new(110,-125,200),Vector3.new(0,-133,110),
+ }
+ local names={&quot;Willow Clay Quarry&quot;,&quot;Copper Hollow&quot;,&quot;Limestone Garden&quot;,&quot;Old Zinc Workings&quot;,&quot;Greenstone Basin&quot;,&quot;Ironwood Reach&quot;,&quot;The Mountain Mouth&quot;,&quot;Crystal Galleries&quot;,&quot;Lantern Grotto&quot;,&quot;Deepstone Hall&quot;,&quot;Stonebridge Foundations&quot;}
+ local links={{1,3,8,Vector3.new(-105,-16,-250)},{4,6,14,Vector3.new(10,-55.5,-400)},{7,9,20,Vector3.new(220,-96,-225)},{9,11,22,Vector3.new(135,-121.5,30)}}
+ local openings={}; for i=1,#points do openings[i]={} end
+ local entrance=Vector3.new(0,0,0)
+ local lanes=folder(&quot;LaneRoutes&quot;)
+ local laneList={}
+ local function flat(v) return Vector3.new(v.X,0,v.Z).Unit end
+ for i=1,#points do
+  table.insert(openings[i],flat((i==1 and entrance or points[i-1])-points[i]))
+  if i&lt;#points then table.insert(openings[i],flat(points[i+1]-points[i])) end
+ end
+ for _,link in ipairs(links) do
+  table.insert(openings[link[1]],flat(link[4]-points[link[1]]))
+  table.insert(openings[link[2]],flat(link[4]-points[link[2]]))
+ end
+ local function light(position,underground)
+  local post=part(&quot;Trail lantern&quot;,Vector3.new(.55,6,.55),position+Vector3.new(0,3,0),wood,Enum.Material.Wood)
+  local glow=part(&quot;Lantern glass&quot;,Vector3.new(1.1,1.5,1.1),post.Position+Vector3.new(0,2.5,0),Color3.fromRGB(255,211,139),Enum.Material.Neon)
+  glow.CanCollide=false
+  local lamp=Instance.new(&quot;PointLight&quot;); lamp.Color=glow.Color; lamp.Range=underground and 44 or 28; lamp.Brightness=underground and 2 or 1; lamp.Shadows=false; lamp.Parent=glow
+ end
+ local function pine(position,scale)
+  part(&quot;Valley pine trunk&quot;,Vector3.new(1.4,10,1.4)*scale,position+Vector3.new(0,5,0)*scale,wood,Enum.Material.Wood)
+  for tier=1,3 do
+   local crown=part(&quot;Valley pine canopy&quot;,Vector3.new(12-tier*2,9,12-tier*2)*scale,position+Vector3.new(0,8+tier*3,0)*scale,Color3.fromRGB(56,96+tier*6,67),Enum.Material.Grass)
+   crown.Shape=Enum.PartType.Ball; crown.CanCollide=false
+  end
+ end
+ local function gate(id,frame,strength,kind)
+  local barrier=part(id,Vector3.new(28,36,5),frame.Position,stone,Enum.Material.Rock,gates)
+  barrier.CFrame=frame; barrier.Transparency=1; barrier.CanCollide=false; barrier.CanQuery=false
+  barrier:SetAttribute(&quot;RequiredStrength&quot;,strength); barrier:SetAttribute(&quot;Kind&quot;,kind)
+  barrier:SetAttribute(&quot;PickaxeName&quot;,Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
+  if id==&quot;Road1&quot; then sign(&quot;PassSign&quot;,frame:PointToWorldSpace(Vector3.new(0,-9,4)),-frame.LookVector,&quot;ROCKFALL\nMine with E • Upgrade your pickaxe to explore&quot;,23,4,barrier) end
+ end
+ local function corridor(a,b,underground,id,strength,kind,trimStart,trimEnd)
+  local horizontal=Vector3.new(b.X-a.X,0,b.Z-a.Z).Magnitude
+  local direction=flat(b-a)
+  local from=a+direction*(trimStart or 45); local to=b-direction*(trimEnd or 45)
+  local frame=CFrame.lookAt((from+to)/2,to); local length=(to-from).Magnitude
+  local laneId=id or (kind==&quot;Shortcut&quot; and &quot;Branch&quot;..#laneList or &quot;Entrance&quot;)
+  table.insert(laneList,{Id=laneId,From=from,To=to})
+  local record=part(laneId,Vector3.one,frame.Position,stone,nil,lanes)
+  record.Transparency=1; record.CanCollide=false; record.CanQuery=false
+  record:SetAttribute(&quot;From&quot;,from); record:SetAttribute(&quot;To&quot;,to); record:SetAttribute(&quot;Kind&quot;,kind)
+  -- Seal the shoulders of room openings against the narrower connecting road.
+  for _,port in ipairs({{from,flat(to-from)},{to,flat(from-to)}}) do
+   local portal=CFrame.lookAt(port[1],port[1]+port[2])
+   for _,side in ipairs({-1,1}) do for x=18,42,8 do
+    local wing=part(&quot;Portal shoulder&quot;,Vector3.new(8,44,12),portal.Position,stone,Enum.Material.Rock,boundaries)
+    wing.CFrame=portal*CFrame.new(side*x,20,0); wing:SetAttribute(&quot;CorridorId&quot;,laneId); wing:SetAttribute(&quot;PortalWing&quot;,true)
+   end end
+  end
+  local floor=part(&quot;Sloping trail floor&quot;,Vector3.new(28,4,length+4),frame.Position,underground and dark or stone,Enum.Material.Rock)
+  floor.CFrame=frame*CFrame.new(0,-2,0)
+  local path=part(&quot;Winding road&quot;,Vector3.new(kind==&quot;Shortcut&quot; and 8 or 12,.14,length+4),frame.Position,Color3.fromRGB(160,143,119),Enum.Material.Ground)
+  path.CFrame=frame*CFrame.new(0,.07,0); path.CanCollide=false
+  for _,side in ipairs({-1,1}) do
+   local pieces=math.ceil(length/8)
+   for piece=1,pieces do
+    local z=-length/2+(piece-.5)*length/pieces
+    local wall=part(underground and &quot;Tunnel wall&quot; or &quot;Valley cliff&quot;,Vector3.new(9,44,length/pieces+1.5),frame.Position,stone,Enum.Material.Rock,boundaries)
+    wall.CFrame=frame*CFrame.new(side*18.5,20,z); wall:SetAttribute(&quot;CorridorId&quot;,laneId)
+   end
+   if not underground then
+    for z=-length/2+10,length/2-5,42 do rock(frame:PointToWorldSpace(Vector3.new(side*24,42,z)),Vector3.new(18,15,35),stone,boundaries) end
+   end
+  end
+  if underground then
+   local roof=part(&quot;Tunnel ceiling&quot;,Vector3.new(48,10,length+10),frame.Position,stone,Enum.Material.Rock,boundaries)
+   roof.CFrame=frame*CFrame.new(0,39,0)
+   for z=-length/2+12,length/2-8,38 do
+    for _,side in ipairs({-1,1}) do
+     local post=part(&quot;Mine support&quot;,Vector3.new(1.1,28,1.1),frame.Position,wood,Enum.Material.Wood); post.CFrame=frame*CFrame.new(side*12,14,z); post:SetAttribute(&quot;CorridorId&quot;,laneId)
+    end
+    local lintel=part(&quot;Mine crossbeam&quot;,Vector3.new(26,1.3,1.3),frame.Position,wood,Enum.Material.Wood); lintel.CFrame=frame*CFrame.new(0,28,z)
+   end
+  end
+  for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
+  if id then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
+ end
+ local total=110; local previous=entrance
+ for i,p in ipairs(points) do
+  total+=(p-previous).Magnitude
+  local marker=part(string.format(&quot;%02d&quot;,i+1),Vector3.one,p,stone,nil,route); marker.Transparency=1; marker.CanCollide=false; marker.CanQuery=false
+  corridor(previous,p,i&gt;=7,i&gt;1 and &quot;Road&quot;..(i-1) or nil,i&gt;1 and (i*2-1) or nil,&quot;MainRoad&quot;,i==1 and 0 or 45,45)
+  previous=p
+ end
+ local marker=part(&quot;01&quot;,Vector3.one,entrance,stone,nil,route); marker.Transparency=1; marker.CanCollide=false; marker.CanQuery=false
+ for i,link in ipairs(links) do
+  local center=link[4]
+  corridor(points[link[1]],center,true,&quot;Link&quot;..i,link[3],&quot;Shortcut&quot;,45,20)
+  corridor(center,points[link[2]],true,nil,nil,&quot;Shortcut&quot;,20,45)
+  local f=part(&quot;Shortcut junction floor&quot;,Vector3.new(4,64,64),center-Vector3.new(0,2,0),dark,Enum.Material.Rock)
+  f.Shape=Enum.PartType.Cylinder; f.CFrame=CFrame.new(f.Position)*CFrame.Angles(0,0,math.pi/2)
+  part(&quot;Shortcut junction ceiling&quot;,Vector3.new(66,10,66),center+Vector3.new(0,39,0),stone,Enum.Material.Rock)
+  local entry,exit=flat(points[link[1]]-center),flat(points[link[2]]-center)
+  for segment=0,15 do
+   local radial=Vector3.new(math.cos(segment*math.pi/8),0,math.sin(segment*math.pi/8))
+   if radial:Dot(entry)&lt;.78 and radial:Dot(exit)&lt;.78 then
+    local wall=part(&quot;Shortcut chamber wall&quot;,Vector3.new(14,44,8),center+radial*29+Vector3.new(0,20,0),stone,Enum.Material.Rock)
+    wall.CFrame=CFrame.lookAt(wall.Position,wall.Position-radial)
+   end
+  end
+  light(center,true)
+ end
+ local wallList={}; local oreIndex=1
+ local function deposit(ore,center,radial,suffix)
+  local position=center+radial*37+Vector3.new(0,5.5,0); local direction=-radial
+  local def=Config.Ores[ore]
+  local wall=part(ore..(suffix or &quot;Wall&quot;),Vector3.new(18,11,4),position,stone,Enum.Material.Rock,map)
+  wall.CFrame=CFrame.lookAt(position,position+direction); wall:SetAttribute(&quot;OreType&quot;,ore); table.insert(wallList,wall)
+  for _,dx in ipairs({-8,8}) do rock(position+wall.CFrame.RightVector*dx-direction*3+Vector3.new(0,1,0),Vector3.new(6,13,6),stone) end
+  for vein=1,15 do
+   local offset=Vector3.new(-6.8+(vein%5)*3.2,-3.5+math.floor((vein-1)/5)*3,-2.3)
+   local chunk=part(ore..&quot; vein&quot;,Vector3.new(1.6,1.3,.35),position,def.Color,Enum.Material.Slate)
+   chunk.CFrame=wall.CFrame*CFrame.new(offset)*CFrame.Angles(0,0,vein*.63); chunk.CanCollide=false; chunk.CanQuery=false
+  end
+  sign(ore..&quot;Sign&quot;,position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore)..&quot;\n$&quot;..def.Value..&quot; each&quot;,18,3)
+  if not suffix then
+   for slot=1,2 do
+    local padPosition=center+radial*37+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slot==1 and -4.3 or 4.3)
+    local pad=part(ore..&quot;_&quot;..slot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
+    pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute(&quot;OreType&quot;,ore)
+    pad:SetAttribute(&quot;WallContact&quot;,padPosition+Vector3.new(0,2.32,0)-direction*4)
+   end
+  end
+ end
+ for i,center in ipairs(points) do
+  local room=Instance.new(&quot;Model&quot;); room.Name=names[i]; room:SetAttribute(&quot;Index&quot;,i); room:SetAttribute(&quot;Underground&quot;,i&gt;=7); room:SetAttribute(&quot;Center&quot;,center); room.Parent=rooms
+  local floor=part(&quot;Room floor&quot;,Vector3.new(4,112,112),center-Vector3.new(0,2,0),i&gt;=7 and dark or Color3.fromRGB(103,124,91),i&gt;=7 and Enum.Material.Rock or Enum.Material.Ground,room)
+  floor.Shape=Enum.PartType.Cylinder; floor.CFrame=CFrame.new(floor.Position)*CFrame.Angles(0,0,math.pi/2)
+  local occupied={}
+  for segment=0,23 do
+   local angle=segment*math.pi/12; local radial=Vector3.new(math.cos(angle),0,math.sin(angle))
+   local open=false
+   for _,direction in ipairs(openings[i]) do if radial:Dot(direction)&gt;.87 then open=true end end
+   if not open then
+    local block=part(i&gt;=7 and &quot;Cavern rock face&quot; or &quot;Quarry rock face&quot;,Vector3.new(15,44,10),center+radial*51+Vector3.new(0,20,0),stone,Enum.Material.Rock,room)
+    block.CFrame=CFrame.lookAt(block.Position,block.Position-radial)
+    if segment%2==0 then rock(center+radial*53+Vector3.new(0,43,0),Vector3.new(20,15,20),stone,room) end
+    table.insert(occupied,radial)
+   end
+  end
+  if i&gt;=7 then
+   part(&quot;Cavern ceiling&quot;,Vector3.new(114,10,114),center+Vector3.new(0,39,0),stone,Enum.Material.Rock,room)
+   for _,offset in ipairs({Vector3.new(-18,28,-15),Vector3.new(22,29,18)}) do
+    local tip=part(&quot;Stalactite&quot;,Vector3.new(4,12,4),center+offset,stone,Enum.Material.Rock,room,&quot;WedgePart&quot;); tip.CFrame*=CFrame.Angles(math.pi,0,0)
+   end
+  end
+  local chosen={}
+  for n=1,(i==1 and 3 or 2) do
+   local best,score
+   for _,radial in ipairs(occupied) do
+    local value=2
+    for _,opening in ipairs(openings[i]) do value=math.min(value,1-radial:Dot(opening)) end
+    for _,other in ipairs(chosen) do value=math.min(value,1-radial:Dot(other)) end
+    if not score or value&gt;score then best,score=radial,value end
+   end
+   table.insert(chosen,best)
+   local ore=i==1 and &quot;Clay&quot; or Config.OreOrder[oreIndex]
+   deposit(ore,center,best,i==1 and n&gt;1 and &quot;Outcrop&quot;..n or nil)
+   if i~=1 or n==1 then oreIndex+=1 end
+  end
+  for _,offset in ipairs({Vector3.new(-15,0,10),Vector3.new(17,0,-14)}) do light(center+offset,i&gt;=7) end
+  if i&lt;7 then
+   for _,radial in ipairs(occupied) do if radial:Dot(chosen[1])&lt;.5 then pine(center+radial*47,.7+(i%3)*.12) end end
+  else
+   local pool=part(&quot;Cavern pool&quot;,Vector3.new(15,.15,9),center+Vector3.new(18,.1,12),Color3.fromRGB(63,133,146),Enum.Material.Glass,room); pool.Transparency=.3; pool.CanCollide=false
+   for crystal=1,5 do
+    local shard=part(&quot;Cavern crystal&quot;,Vector3.new(1.2,2+crystal*.5,1.2),center+Vector3.new(-20+crystal*1.5,2,-12),Color3.fromRGB(94,175,186),Enum.Material.Glass,room)
+    shard.CFrame*=CFrame.Angles(0,crystal*.7,.2); shard.CanCollide=false
+   end
+  end
+  local toward=flat((i==1 and entrance or points[i-1])-center)
+  sign(&quot;Area marker&quot;,center+toward*31+Vector3.new(0,6,0)+Vector3.new(-toward.Z,0,toward.X)*20,toward,names[i]..&quot;\n&quot;..(i&gt;=7 and &quot;Underground trail&quot; or &quot;Mountain trail&quot;),20,3.5,room)
+ end
+ -- Carve shared junctions where branches meet, rather than letting one tunnel&apos;s wall block another.
+ for _,piece in ipairs(map:GetDescendants()) do
+  local owner=piece:GetAttribute(&quot;CorridorId&quot;)
+  if owner then
+   local remove=false
+   if not remove then for _,lane in ipairs(laneList) do
+    if lane.Id~=owner then
+     local delta=lane.To-lane.From; local horizontal=Vector3.new(delta.X,0,delta.Z)
+     local offset=piece.Position-lane.From
+     local t=Vector3.new(offset.X,0,offset.Z):Dot(horizontal)/horizontal:Dot(horizontal)
+     if t&gt;=0 and t&lt;=1 then
+      local nearest=lane.From:Lerp(lane.To,t); local distance=piece.Position-nearest
+      if Vector3.new(distance.X,0,distance.Z).Magnitude&lt;20 and distance.Y&gt; -10 and distance.Y&lt;44 then remove=true; break end
+     end
+    end
+   end end
+   if remove then piece:Destroy() end
+  end
+ end
+ local bedrock=part(&quot;Distant bedrock&quot;,Vector3.new(1200,20,1200),Vector3.new(20,-190,-200),dark,Enum.Material.Rock)
+ bedrock.CanCollide=false; bedrock.CanQuery=false
+ part(&quot;Village trail connection&quot;,Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
+ for _,x in ipairs({-145,145}) do part(&quot;Village mountains&quot;,Vector3.new(16,60,180),Vector3.new(x,28,110),stone,Enum.Material.Rock,boundaries) end
+ part(&quot;Village southern mountains&quot;,Vector3.new(300,60,16),Vector3.new(0,28,198),stone,Enum.Material.Rock,boundaries)
+ for _,x in ipairs({-90,90}) do part(&quot;Village northern mountains&quot;,Vector3.new(150,60,16),Vector3.new(x,28,20),stone,Enum.Material.Rock,boundaries) end
+ for _,x in ipairs({-145,145}) do for z=30,190,35 do rock(Vector3.new(x,45,z),Vector3.new(25,35,40),stone,boundaries) end end
+ local final=points[#points]
+ local sealed=part(&quot;Future village return&quot;,Vector3.new(10,24,7),final+Vector3.new(0,12,43),dark,Enum.Material.Rock)
+ sealed:SetAttribute(&quot;FutureShortcut&quot;,true)
+ sign(&quot;Foundation marker&quot;,final+Vector3.new(0,7,38),Vector3.new(0,0,-1),&quot;STONEBRIDGE FOUNDATIONS\nThe village well is directly above&quot;,23,4)
+ map:SetAttribute(&quot;MainTrailLength&quot;,total); map:SetAttribute(&quot;MainTrailSeconds&quot;,total/Config.Energy.WalkSpeed)
+ map:SetAttribute(&quot;FinalChamberCenter&quot;,final); map:SetAttribute(&quot;LayoutVersion&quot;,2)
+ return wallList
+end
+return Layout
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinersService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Mining=require(script.Parent.MiningService)
@@ -542,8 +770,7 @@ function Codec.Apply(player,data)
  if typeof(data)~=&quot;table&quot; or data.Version~=1 then return false end
  local shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;)
  if shortcuts and typeof(data.Shortcuts)==&quot;table&quot; then
-  for i=1,4 do
-   local id=&quot;Pass&quot;..i
+  for _,id in ipairs(Config.PassageIds) do
    shortcuts:SetAttribute(id,data.Shortcuts[id]==true)
    shortcuts:SetAttribute(id..&quot;Hits&quot;,data.Shortcuts[id]==true and 10 or math.min(9,count(data.Shortcuts[id..&quot;Hits&quot;])))
   end
@@ -866,7 +1093,8 @@ function Sprint.Step(player,dt)
  local character=player.Character; local h=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;); local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
  if not h or not root or h.Health&lt;=0 then s.Wanted=false; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
- if root.Position.Y&lt; -20 or math.abs(root.Position.X)&gt;154 or root.Position.Z&lt; -289 or root.Position.Z&gt;199 then
+ local bounds=Config.MapBounds
+ if root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
   local seat=h.SeatPart
@@ -966,7 +1194,7 @@ function World.Build()
   part(&quot;Supply crate&quot;,Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks)
   for _,y in ipairs({.3,2.7}) do part(&quot;Crate band&quot;,Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood) end
  end
- part(&quot;Meadow&quot;,Vector3.new(310,4,490),Vector3.new(0,-2,-45),colors.Grass,Enum.Material.Grass)
+ part(&quot;Meadow&quot;,Vector3.new(310,4,180),Vector3.new(0,-2,110),colors.Grass,Enum.Material.Grass)
  -- Square and radial paving, with a complete stone well at its heart.
  local square=part(&quot;Village square&quot;,Vector3.new(85,.18,80),Vector3.new(0,.09,100),Color3.fromRGB(145,145,132),Enum.Material.Cobblestone)
  for _,x in ipairs({-42,42}) do part(&quot;Square kerb&quot;,Vector3.new(1,.5,80),Vector3.new(x,.25,100),colors.Stone,Enum.Material.Cobblestone) end
@@ -1063,118 +1291,10 @@ function World.Build()
  end end
  sign(&quot;VillageWelcome&quot;,Vector3.new(0,6,55),Vector3.new(0,0,1),&quot;STONEBRIDGE • MINING VALLEY\nShops in the square • Mines through the pass&quot;,28,4)
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
- -- Two great rocks frame the valley entrance; outer mountains contain the trail.
- rock(Vector3.new(-23,17,24),Vector3.new(28,36,34),colors.Stone)
- rock(Vector3.new(23,21,24),Vector3.new(30,44,36),colors.Stone)
- for _,x in ipairs({-119,119}) do
-  part(&quot;Valley boundary&quot;,Vector3.new(16,60,285),Vector3.new(x,30,-100),colors.Stone,Enum.Material.Rock)
-  for z=-225,0,45 do
-   rock(Vector3.new(x*.92,12,z),Vector3.new(20,29,32),colors.Stone)
-  end
-  for z=-230,10,38 do
-   local peak=part(&quot;Mountain peak&quot;,Vector3.new(48,rng:NextNumber(72,125),65),Vector3.new(x+(x&lt;0 and -15 or 15),42,z),colors.Stone:Lerp(colors.Dark,rng:NextNumber(0,.3)),Enum.Material.Rock,nil,&quot;WedgePart&quot;)
-   peak.CFrame*=CFrame.Angles(0,x&lt;0 and math.pi/2 or -math.pi/2,0)
-   local cap=part(&quot;Distant snow&quot;,Vector3.new(21,20,25),peak.Position+Vector3.new(0,peak.Size.Y*.4,0),Color3.fromRGB(228,234,227),Enum.Material.Snow,nil,&quot;WedgePart&quot;); cap.CFrame=CFrame.new(cap.Position)*peak.CFrame.Rotation
-  end
- end
- part(&quot;Head of valley&quot;,Vector3.new(250,70,18),Vector3.new(0,35,-242),colors.Stone,Enum.Material.Rock)
- -- A 980-stud main trail (~61 sec at WalkSpeed 16). Rock spurs block cross-country cuts.
- local route={Vector3.new(0,0,80),Vector3.new(0,0,30),Vector3.new(0,0,0),Vector3.new(-75,0,0),Vector3.new(-75,0,-50),Vector3.new(75,0,-50),Vector3.new(75,0,-100),Vector3.new(-75,0,-100),Vector3.new(-75,0,-150),Vector3.new(75,0,-150),Vector3.new(75,0,-200),Vector3.new(-74,0,-200)}
- local routeFolder=Instance.new(&quot;Folder&quot;); routeFolder.Name=&quot;TrailRoute&quot;; routeFolder.Parent=map
- local length=0
- for i=1,#route do
-  if i&lt;#route then length+=(route[i+1]-route[i]).Magnitude end
-  local waypoint=part(string.format(&quot;%02d&quot;,i),Vector3.one,route[i],colors.Path,nil,routeFolder); waypoint.Transparency=1; waypoint.CanCollide=false; waypoint.CanQuery=false
- end
- local smooth={route[1]}
- for i=2,#route-1 do
-  local corner=route[i]
-  local before=corner+(route[i-1]-corner).Unit*10
-  local after=corner+(route[i+1]-corner).Unit*10
-  table.insert(smooth,before)
-  for step=1,5 do
-   local t=step/5
-   table.insert(smooth,before*(1-t)^2+corner*(2*(1-t)*t)+after*t^2)
-  end
- end
- table.insert(smooth,route[#route])
- for i=1,#smooth-1 do path(smooth[i],smooth[i+1],12) end
- map:SetAttribute(&quot;MainTrailLength&quot;,length+20); map:SetAttribute(&quot;MainTrailSeconds&quot;,(length+20)/16)
- local shortcuts=Instance.new(&quot;Folder&quot;); shortcuts.Name=&quot;Shortcuts&quot;; shortcuts.Parent=map
- for i=1,4 do
-  local z=-25-(i-1)*50; local lo=i%2==1 and -57 or -110; local hi=i%2==1 and 110 or 57
-  local gap=i%2==1 and 20 or -20; local width=14
-  for _,ends in ipairs({{lo,gap-width/2},{gap+width/2,hi}}) do
-   local mid=(ends[1]+ends[2])/2; local span=ends[2]-ends[1]
-   part(&quot;Mountain spur&quot;,Vector3.new(span,33,23),Vector3.new(mid,16.5,z),colors.Stone,Enum.Material.Rock)
-   for x=ends[1]+8,ends[2]-5,18 do rock(Vector3.new(x,31,z),Vector3.new(23,rng:NextNumber(12,23),25),colors.Stone) end
-  end
-  path(Vector3.new(gap,0,z+25),Vector3.new(gap,0,z-25),10)
-  for _,x in ipairs({gap-8.5,gap+8.5}) do part(&quot;Pass arch pillar&quot;,Vector3.new(3,22,25),Vector3.new(x,11,z),colors.Dark,Enum.Material.Rock) end
-  part(&quot;Pass arch lintel&quot;,Vector3.new(20,7,25),Vector3.new(gap,24,z),colors.Dark,Enum.Material.Rock)
-  local barrier=part(&quot;Pass&quot;..i,Vector3.new(14,20,24),Vector3.new(gap,10,z),colors.Stone,Enum.Material.Rock,shortcuts)
-  barrier.Transparency=1; barrier.CanCollide=false; barrier.CanQuery=false
-  local strength=({4,8,13,18})[i]; barrier:SetAttribute(&quot;RequiredStrength&quot;,strength)
-  barrier:SetAttribute(&quot;PickaxeName&quot;,Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
-  if i==1 then sign(&quot;PassSign&quot;,Vector3.new(gap,6,z+14),Vector3.new(0,0,1),&quot;CRACKED PASSAGE\nMine with E • 10 hits to break&quot;,17,4,barrier) end
- end
- local spots=Instance.new(&quot;Folder&quot;); spots.Name=&quot;MinerSpots&quot;; spots.Parent=map
- local walls={}
- for index,ore in ipairs(Config.OreOrder) do
-  local row=math.floor((index-2)/5); local slot=(index-2)%5
-  local position,direction
-  if index==1 then position=Vector3.new(-38,5.5,-12); direction=Vector3.new(0,0,1)
-  else
-   local positions=row%2==0 and {-45,-23,-1,48,74} or {45,23,1,-48,-74}
-   local x=positions[slot+1]
-   position=Vector3.new(x,5.5,-50-row*50+14); direction=Vector3.new(0,0,-1)
-  end
-  local def=Config.Ores[ore]; local wall=part(ore..&quot;Wall&quot;,Vector3.new(18,11,4),position,colors.Stone,Enum.Material.Rock,map)
-  wall.CFrame=CFrame.lookAt(position,position+direction); wall:SetAttribute(&quot;OreType&quot;,ore); table.insert(walls,wall)
-  -- Deposits emerge as irregular rock outcrops, with exposed colored veins.
-  for _,dx in ipairs({-8,8}) do local b=rock(position+wall.CFrame.RightVector*dx-direction*3+Vector3.new(0,1,0),Vector3.new(6,13,6),colors.Stone); b.CanQuery=false end
-  for vein=1,15 do
-   local offset=Vector3.new(rng:NextNumber(-7,7),rng:NextNumber(-4.1,4.1),-2.3)
-   local chunk=part(ore..&quot; vein&quot;,Vector3.new(rng:NextNumber(.65,2.4),rng:NextNumber(.65,2),.35),wall.CFrame:PointToWorldSpace(offset),def.Color,(ore==&quot;Diamond&quot; or ore==&quot;Quartz&quot;) and Enum.Material.Glass or Enum.Material.Slate)
-   -- The conditional material is assigned explicitly to avoid boolean-valued properties.
-   chunk.Material=(ore==&quot;Diamond&quot; or ore==&quot;Quartz&quot;) and Enum.Material.Glass or Enum.Material.Slate
-   chunk.CFrame=wall.CFrame*CFrame.new(offset)*CFrame.Angles(0,0,rng:NextNumber(-.7,.7)); chunk.CanCollide=false; chunk.CanQuery=false
-  end
-  sign(ore..&quot;Sign&quot;,position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore)..&quot;\n$&quot;..def.Value..&quot; each • &quot;..Config.Pickaxes[Config.PickaxeOrder[def.Strength-1]].Name..&quot; pickaxe&quot;,21,3.4)
-  for minerSlot=1,2 do
-   local padPosition=Vector3.new(position.X,.18,position.Z)+direction*6+wall.CFrame.RightVector*(minerSlot==1 and -4.3 or 4.3)
-   local pad=part(ore..&quot;_&quot;..minerSlot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
-   pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute(&quot;OreType&quot;,ore)
-   pad:SetAttribute(&quot;WallContact&quot;,Vector3.new(padPosition.X,2.5,padPosition.Z)-direction*4)
-   for _,dx in ipairs({-1.8,1.8}) do local rail=part(&quot;Miner mounting rail&quot;,Vector3.new(.2,.12,4.8),pad.CFrame:PointToWorldSpace(Vector3.new(dx,.25,0)),colors.Dark,Enum.Material.Metal); rail.CFrame=pad.CFrame*CFrame.new(dx,.25,0); rail.CanCollide=false end
-  end
- end
- -- Trail markers and pockets of foliage stay outside the walking lanes and ore pads.
- for row=0,4 do for _,x in ipairs({-96,96}) do
-  local z=-row*50+9; tree(x,z,rng:NextNumber(.8,1.2)); lamp(Vector3.new(x+(x&lt;0 and 7 or -7),0,z+9))
- end end
- for _,site in ipairs({{-34,151},{34,151},{-89,65},{89,65},{-88,145},{88,145},{-25,46},{25,46},{-96,105},{96,105}}) do tree(site[1],site[2],rng:NextNumber(.9,1.4)) end
- for _,x in ipairs({-96,96}) do for z=57,170,18 do
-  part(&quot;Village fence post&quot;,Vector3.new(.6,3,.6),Vector3.new(x,1.5,z),colors.Wood,Enum.Material.Wood)
-  for _,y in ipairs({1,2.4}) do part(&quot;Village fence rail&quot;,Vector3.new(.3,.3,18),Vector3.new(x,y,z+9),colors.Wood,Enum.Material.Wood) end
- end end
- -- Continuous rock faces seal every ground edge, with peaks and trees disguising the boundary.
- local boundary=Instance.new(&quot;Folder&quot;); boundary.Name=&quot;MapBoundary&quot;; boundary.Parent=map
- for _,x in ipairs({-145,145}) do
-  part(&quot;Mountain boundary&quot;,Vector3.new(16,70,482),Vector3.new(x,35,-45),colors.Stone,Enum.Material.Rock,boundary)
-  for z=-263,175,30 do
-   local b=rock(Vector3.new(x,25,z),Vector3.new(25,56+rng:NextNumber(0,18),36),colors.Stone,boundary)
-   local peak=part(&quot;Boundary peak&quot;,Vector3.new(30,40,40),Vector3.new(x,67,z),colors.Stone,Enum.Material.Rock,boundary,&quot;WedgePart&quot;); peak.CFrame*=CFrame.Angles(0,x&lt;0 and math.pi/2 or -math.pi/2,0)
-  end
- end
- for _,z in ipairs({-280,190}) do
-  part(&quot;Mountain boundary&quot;,Vector3.new(290,70,16),Vector3.new(0,35,z),colors.Stone,Enum.Material.Rock,boundary)
-  for x=-130,130,26 do
-   rock(Vector3.new(x,29,z),Vector3.new(34,61+rng:NextNumber(0,15),25),colors.Stone,boundary)
-   part(&quot;Boundary peak&quot;,Vector3.new(35,38,30),Vector3.new(x,70,z),colors.Stone,Enum.Material.Rock,boundary,&quot;WedgePart&quot;)
-  end
- end
- for _,x in ipairs({-118,118}) do for z=65,165,25 do tree(x,z,rng:NextNumber(1,1.3)) end end
+ rock(Vector3.new(-32,17,24),Vector3.new(28,36,34),colors.Stone)
+ rock(Vector3.new(32,21,24),Vector3.new(30,44,36),colors.Stone)
+ local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
+ for _,site in ipairs({{-89,65},{89,65},{-88,145},{88,145},{-96,105},{96,105}}) do tree(site[1],site[2],1) end
  -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.
  local lighting=game:GetService(&quot;Lighting&quot;); lighting.ClockTime=14.2; lighting.ExposureCompensation=.1; lighting.Brightness=2.5; lighting.GlobalShadows=true
  lighting.Ambient=Color3.fromRGB(137,145,148); lighting.OutdoorAmbient=Color3.fromRGB(162,168,165)

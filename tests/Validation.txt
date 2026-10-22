@@ -21,3 +21,5 @@ Passage/energy/staffing update:
 - All 21 ore faces passed visibility rays at three positions; five worker models are present; all four map edges have mountain collision.
 - Sprint service verified 32 versus 16 speed, 100-to-zero energy drain, exhaustion, regeneration and recovery from a simulated fall.
 - StudioSceneryClient passed: cracks increase with hits, only Pass1 has a sign, both sign geometry and text hide on opening, blockers clear, energy bar exists.
+
+2026-10-22 Expanded descending mine: RunCore PASS; StudioExpandedMap PASS (11 rooms, 14 gates, 3 clay faces, continuous floors/clear lanes, gentle slopes, all ore faces visible, 42 drill contact pads, final chamber under village; 2239 studs / 139 seconds walking). StudioExpandedProgression PASS (all gates reject weak tools, ten-hit opening, partial/open save round-trip, underground depth and void recovery). Quarry and foundation chamber visually inspected.

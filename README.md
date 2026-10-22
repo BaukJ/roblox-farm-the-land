@@ -16,7 +16,7 @@ Open **MiningValley-Shop.rbxlx** in Roblox Studio and press **F5**. Keep one Stu
 
 ## Progression
 
-**21 deposits, 22 pickaxes, 22 drill heads, 10 engines, and 10 baskets** are available in scrolling menus. Deposits: Clay, Copper, Coal, Limestone, Bauxite, Sphalerite, Galena, Malachite, Chalcopyrite, Hematite, Magnetite, Pyrite, Chromite, Cassiterite, Quartz, Wolframite, Scheelite, Beryl, Topaz, Corundum, Diamond.
+**21 resource types (23 ore faces), 22 pickaxes, 22 drill heads, 10 engines, and 10 baskets** are available in scrolling menus. Deposits: Clay, Copper, Coal, Limestone, Bauxite, Sphalerite, Galena, Malachite, Chalcopyrite, Hematite, Magnetite, Pyrite, Chromite, Cassiterite, Quartz, Wolframite, Scheelite, Beryl, Topaz, Corundum, Diamond.
 
 Wooden pickaxe and Clay start at strength 2. Each subsequent pickaxe/head and deposit adds one strength. Yield is floor(tool strength / deposit strength); zero means too weak. Strength 3 gets 1 Clay, strength 4 gets 2, strength 6 gets 3. Awards clamp to free bag space. Strength is game extraction difficulty including host rock. This list mixes real ores, rocks and minerals; it is not a literal Mohs hardness scale.
 
@@ -53,11 +53,15 @@ For the initial graphic check, walk near Clay before re-equipping and run tests/
 
 The square is now Stonebridge village, with a roofed stone well, five timber-and-plaster shops, displays, benches, flower beds, trees and lanterns. A twin-rock entrance leads to the winding mining valley. Ore veins appear on rock outcrops, with two miner mounting pads immediately against each face.
 
-The marked main trail is about 1,000 studs (roughly 62 seconds at normal WalkSpeed 16, excluding mining stops). Four mountain spurs require you to follow its bends. Each spur has a cracked shortcut: mine it with **E**, gamepad X, or the Mine touch button, just like ore. Each takes **10 completed hits**; damage increases its visible cracks and is saved. The Continuous mining upgrade also repeats passage hits. Only the first passage has a sign, which disappears once opened. Required pickaxes are Iron, Nickel alloy, Vanadium steel and Boron carbide. Trying a weak tool shows “Requires [pickaxe name] pickaxe or better.” Each pass unlocks independently for your player and is included in your saved profile. Local preview resets still apply.
+The mine is a broad descending loop of eleven exploration rooms, about 2,240 studs / 140 seconds walking without stops. Six areas are open mountain valley/quarry spaces; the next five are underground caverns, with the final room directly beneath the village well. The initial quarry has three Clay faces. There are 21 resource types and 42 stable miner pads, preserving saved miner placements.
+
+Ten main-road rockfalls require progressively stronger pickaxes before the next pair of resources. Four optional side passages provide alternate routes through small underground junction chambers. All 14 barriers use E and ten completed hits, progressive cracks, and saved damage/open state. The first rockfall has the tutorial sign. The final chamber reserves a sealed spot for a future return passage to the village; it is not open yet.
+
+The pre-expansion version is preserved at Git tag **checkpoint-before-expanded-mine-af78dfb** (commit af78dfb). Use that checkpoint if you want the earlier compact map restored. The new map has separate gate IDs, so old shortcut unlocks do not accidentally unlock new road gates.
 
 Miners now have crawler tracks, engines, exhausts, baskets, horizontal stepped cutters and working dust. Their tips meet the ore wall; working motion/dust pauses when full. Their production/cost rules are unchanged.
 
-Run tests/StudioWorld.lua in the Server command bar to check drill contact for all 42 pads, shortcut progression/range/serialization, route length and unblocked trail centerlines. Actual trip time varies slightly around corners and the well.
+Run tests/StudioExpandedMap.lua in the Client command bar for room/route geometry, floor continuity, deposit visibility and drill contact. Run tests/StudioExpandedProgression.lua in the Server command bar for all 14 gates, ten-hit opening, saved damage/open state and underground fall recovery. These replace the compact-map geometry checks in StudioWorld.lua and StudioFeatures.lua.
 
 ## Running, workers and map safety
 

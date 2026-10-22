@@ -20,8 +20,7 @@ function Codec.Apply(player,data)
  if typeof(data)~="table" or data.Version~=1 then return false end
  local shortcuts=player:FindFirstChild("Shortcuts")
  if shortcuts and typeof(data.Shortcuts)=="table" then
-  for i=1,4 do
-   local id="Pass"..i
+  for _,id in ipairs(Config.PassageIds) do
    shortcuts:SetAttribute(id,data.Shortcuts[id]==true)
    shortcuts:SetAttribute(id.."Hits",data.Shortcuts[id]==true and 10 or math.min(9,count(data.Shortcuts[id.."Hits"])))
   end

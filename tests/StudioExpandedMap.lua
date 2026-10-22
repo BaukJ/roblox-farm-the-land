@@ -1,0 +1,49 @@
+-- Client command bar during Play. Geometry checks do not change player progress.
+local map=workspace.MiningValley
+local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
+local errors={};local function check(ok,message) if not ok then table.insert(errors,message) end end
+check(map:GetAttribute('LayoutVersion')==2,'Map version')
+check(#map.ExplorationRooms:GetChildren()==11,'Eleven rooms')
+check(#map.Shortcuts:GetChildren()==14,'Ten main-road gates and four shortcuts')
+check(#map.MinerSpots:GetChildren()==42,'42 compatible miner spots')
+check(map:GetAttribute('MainTrailLength')>2200,'Longer route')
+local rooms=map.ExplorationRooms:GetChildren();table.sort(rooms,function(a,b)return a:GetAttribute('Index')<b:GetAttribute('Index') end)
+for _,lane in ipairs(map.LaneRoutes:GetChildren()) do
+ local a,b=lane:GetAttribute('From'),lane:GetAttribute('To')
+ local delta=b-a
+ check(math.abs(delta.Y)/Vector3.new(delta.X,0,delta.Z).Magnitude<.19,'Steep slope '..lane.Name)
+ for _,offset in ipairs({-6,0,6}) do
+  local side=CFrame.lookAt(a,b).RightVector*offset
+  local hit=workspace:Raycast(a+side+Vector3.new(0,4,0),delta,params)
+  check(not hit,'Blocked lane '..lane.Name..': '..(hit and hit.Instance:GetFullName() or ''))
+ end
+ for step=0,20 do
+  local p=a:Lerp(b,step/20)
+  local hit=workspace:Raycast(p+Vector3.new(0,3,0),Vector3.new(0,-7,0),params)
+  check(hit~=nil,'Floor gap '..lane.Name..' at '..step)
+ end
+end
+local clay=0
+for _,wall in ipairs(map:GetChildren()) do
+ if wall:IsA('BasePart') and wall:GetAttribute('OreType') then
+  if wall:GetAttribute('OreType')=='Clay' then clay+=1 end
+  for _,x in ipairs({-6,0,6}) do
+   local from=wall.CFrame:PointToWorldSpace(Vector3.new(x,0,-10))
+   local hit=workspace:Raycast(from,wall.CFrame.LookVector*-11,params)
+   check(hit and hit.Instance==wall,'Hidden deposit '..wall.Name)
+  end
+ end
+end
+check(clay==3,'Three clay faces')
+for _,pad in ipairs(map.MinerSpots:GetChildren()) do
+ local wall=map[pad:GetAttribute('OreType')..'Wall'];local tip=pad.CFrame:PointToWorldSpace(Vector3.new(0,2.32,-4.05));local p=wall.CFrame:PointToObjectSpace(tip)
+ check(math.abs(p.Z+2)<.1 and math.abs(p.X)<9,'Miner contact '..pad.Name)
+end
+local final=map:GetAttribute('FinalChamberCenter')
+check(final.Y< -100 and math.abs(final.X)<40 and math.abs(final.Z-100)<40,'Final chamber beneath village')
+for _,gate in ipairs(map.Shortcuts:GetChildren()) do
+ local collider=workspace.MyShortcutRocks:FindFirstChild(gate.Name)
+ check(collider~=nil,'Missing local gate '..gate.Name)
+end
+for _,message in ipairs(errors) do warn(message) end
+if #errors==0 then print('PASS EXPANDED MAP: 11 rooms, 14 gates, three clay faces, clear lanes, continuous floors, gentle slopes, exposed deposits, wall-contact miners and village foundations. Route '..math.floor(map:GetAttribute('MainTrailLength'))..' studs / '..math.floor(map:GetAttribute('MainTrailSeconds'))..' sec walking.') else warn('EXPANDED MAP ERRORS: '..#errors) end
