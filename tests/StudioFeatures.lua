@@ -38,12 +38,12 @@ task.spawn(function()
   params.FilterDescendantsInstances={map.MapBoundary}
   for _,edge in ipairs(edges) do assert(workspace:Raycast(edge[1],edge[2],params),"Unsealed map edge") end
   root.CFrame=CFrame.new(0,4,110); sprint.Reset(p); sprint.Request(p,true); root.AssemblyLinearVelocity=Vector3.new(16,0,0); sprint.Step(p,1)
-  assert(p.Character.Humanoid.WalkSpeed==32 and p:GetAttribute("Energy")==80,"Double-speed sprint/drain")
-  for _=1,4 do sprint.Step(p,1) end
+  assert(p.Character.Humanoid.WalkSpeed==24 and p:GetAttribute("Energy")==95,"Reduced sprint speed/drain")
+  for _=1,19 do sprint.Step(p,1) end
   assert(p:GetAttribute("Energy")==0 and p.Character.Humanoid.WalkSpeed==16,"Exhaustion")
   sprint.Request(p,false); root.AssemblyLinearVelocity=Vector3.zero; task.wait(1.1); sprint.Step(p,1); assert(p:GetAttribute("Energy")>0,"Energy recovery")
   root.CFrame=CFrame.new(0,-30,110); sprint.Step(p,.1); assert(root.Position.Y>0,"Fall recovery")
-  print("PASS world/energy: five shop workers, every deposit exposed, all four edges sealed, double-speed sprint, drain, exhaustion, recovery and fall rescue")
+  print("PASS world/energy: five shop workers, every deposit exposed, all four edges sealed, 1.5x-speed sprint, drain, exhaustion, recovery and fall rescue")
  end,debug.traceback)
  restore()
  if not ok then warn("FEATURE TEST FAILED: "..err) else print("ALL PASSAGE / ENERGY / WORLD CHECKS PASSED") end

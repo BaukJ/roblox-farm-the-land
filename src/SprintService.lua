@@ -25,7 +25,7 @@ function Sprint.Step(player,dt)
  local map=workspace:FindFirstChild("MiningValley")
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
- if h.Sit then s.Wanted=false end
+ -- Sitting pauses running without clearing the selected running mode.
  local running=not h.Sit and s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
  local velocity=root.AssemblyLinearVelocity
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude>1

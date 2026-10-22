@@ -9,7 +9,7 @@ workspace={FindFirstChild=function() return map end}
 Sprint.Reset(p)
 Sprint.SpendMining(p,2); assert(attrs.Energy==98,'Wooden hit costs two')
 Sprint.SpendMining(p,6); assert(attrs.Energy==92,'Stronger hit costs six')
-Sprint.Request(p,true); Sprint.Step(p,0); assert(h.WalkSpeed==32)
+Sprint.Request(p,true); Sprint.Step(p,0); assert(h.WalkSpeed==24)
 Sprint.Request(p,false); Sprint.Step(p,0); assert(h.WalkSpeed==16)
 Sprint.Step(p,10); assert(attrs.Energy==93,'Regeneration is 0.1 per second')
 Sprint.SpendMining(p,1000); assert(attrs.Energy==0 and not attrs.Sprinting and h.WalkSpeed==16,'Energy clamps and stops running')
@@ -20,4 +20,12 @@ seat.GetAttribute=function() return false end
 Sprint.Step(p,10); assert(attrs.Energy==11 and not attrs.Resting,'Other seats get normal regeneration')
 h.SeatPart=nil; h.Sit=false
 Sprint.Step(p,10); assert(attrs.Energy==12 and not attrs.Resting,'Standing restores normal rate')
-print('PASS mining energy, running, village bench recovery, other seats and standing recovery')
+Sprint.Reset(p); Sprint.Request(p,true)
+h.SeatPart=seat; h.Sit=true
+Sprint.Step(p,0); assert(h.WalkSpeed==16 and not attrs.Sprinting,'Running pauses while seated')
+h.SeatPart=nil; h.Sit=false
+Sprint.Step(p,0); assert(h.WalkSpeed==24 and attrs.Sprinting,'Running resumes after leaving a bench')
+Sprint.Request(p,false); Sprint.Step(p,0); assert(h.WalkSpeed==16,'One toggle stops running after leaving a bench')
+Sprint.Request(p,true); root.AssemblyLinearVelocity={X=24,Y=0,Z=0}
+Sprint.Step(p,1); assert(attrs.Energy==95,'Running drains five energy per second')
+print('PASS mining energy, bench recovery, running resumes after seating, single-toggle stop and slower running drain')

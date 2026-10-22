@@ -61,7 +61,7 @@ Run tests/StudioWorld.lua in the Server command bar to check drill contact for a
 
 ## Running, workers and map safety
 
-Press **Shift** to toggle running; press it again to walk. Running moves at 32 studs/second (walking is 16). Mobile has a Run toggle; gamepad uses L3. The energy bar starts at 100, drains 20 per second while actually moving at a sprint, and recovers 0.1 per second after a one-second pause. Exhaustion stops sprinting; recover at least 20 energy before starting again. Energy refills on respawn and is not saved.
+Press **Shift** to toggle running; press it again to walk. Running moves at 24 studs/second (walking is 16). Mobile has a Run toggle; gamepad uses L3. The energy bar starts at 100, drains 5 per second while actually moving at a sprint, and recovers 0.1 per second after a one-second pause. Exhaustion stops sprinting; recover at least 20 energy before starting again. Energy refills on respawn and is not saved.
 
 All five shops have a named worker behind their counter, with subtle idle movement. Outer deposits and their miner pads have been moved clear of the cliff decorations. Continuous mountain barriers surround the playable ground, with a server recovery fallback for a rare physics fall.
 

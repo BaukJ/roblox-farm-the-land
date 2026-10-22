@@ -21,7 +21,7 @@ $storeTarget=Join-Path $root '.tools/SaveTests.lua'
 & (Join-Path $root '.tools/luau/luau.exe') $storeTarget
 if($LASTEXITCODE -ne 0){throw 'Save tests failed'}
 $energySource=(Get-Content -Raw (Join-Path $root 'src/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('return Sprint','')
-$energyBundle='local Config={Energy={Max=100,Drain=20,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=0,WalkSpeed=16,RunSpeed=32}}'+"`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))
+$energyBundle='local Config={Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=0,WalkSpeed=16,RunSpeed=24}}'+"`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))
 $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
 [IO.File]::WriteAllText($energyTarget,$energyBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $energyTarget
