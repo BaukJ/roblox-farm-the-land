@@ -2,6 +2,7 @@ local player=game.Players.LocalPlayer
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
 local bag=player:WaitForChild("Inventory")
 local miners=player:WaitForChild("Miners")
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
@@ -12,7 +13,7 @@ label.Font=Enum.Font.Gotham; label.TextSize=14; label.TextWrapped=true; label.Pa
 local message="E: mine • F: manage miners • B: bag"
 local revision=0
 local function refresh()
- label.Text="MINING VALLEY   $"..cash.Value.."   Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player).."\n"..message.."\n"..(player:GetAttribute("SaveStatus") or "Loading progress…")
+ label.Text="MINING VALLEY   $"..compact(cash.Value).."   Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player).."\n"..message.."\n"..(player:GetAttribute("SaveStatus") or "Loading progress…")
 end
 local function watch(folder)
  for _,v in ipairs(folder:GetChildren()) do if v:IsA("IntValue") then v.Changed:Connect(refresh) end end

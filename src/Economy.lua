@@ -44,13 +44,14 @@ function Economy.PurchaseMiner(player,key)
  if Rules.BagUsed(player)-spentBag+1>Progression.Capacity(player) then return "Free one bag space for this miner." end
  -- Atomic transaction: all validation above, no yields or client-supplied prices.
  Economy.Spend(player,quote)
- Items.Miner(player,key)
- return "Miner built and added to your bag."
+ local item=Items.Miner(player,key)
+ return "Miner built and added to your bag.",item
 end
 function Economy.EditMiner(player,id,key)
  if typeof(id)~="string" then return "Choose a miner in your bag." end
  local item=player.Miners:FindFirstChild(id)
  if not item then return "That miner is no longer in your bag." end
+ if item:GetAttribute("Building") then return "Wait for this miner to finish building." end
  local old=Rules.Build(item:GetAttribute("Build"));local build=Rules.Build(key)
  local quote,changed=Rules.EditQuote(item:GetAttribute("Build"),key)
  if not quote then return "Invalid miner configuration." end

@@ -50,4 +50,17 @@ function Preview.Create(parent,build,choose)
  end
  return view
 end
+function Preview.Thumbnail(parent,build)
+ local view=Preview.Create(parent,build,function() end)
+ view.Active=false
+ for _,child in ipairs(view:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
+ view.BackgroundTransparency=1
+ return view
+end
+function Preview.Reveal(view,fraction)
+ local low,high=math.huge,-math.huge
+ for _,p in ipairs(view.Miner:GetChildren()) do if p:IsA("BasePart") then low=math.min(low,p.Position.Y-p.Size.Y/2);high=math.max(high,p.Position.Y+p.Size.Y/2) end end
+ local height=low+(high-low)*fraction
+ for _,p in ipairs(view.Miner:GetChildren()) do if p:IsA("BasePart") then p.Transparency=1-math.clamp((height-(p.Position.Y-p.Size.Y/2))/p.Size.Y,0,1) end end
+end
 return Preview

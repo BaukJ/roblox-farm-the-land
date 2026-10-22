@@ -38,3 +38,8 @@ $bagTarget=Join-Path $root '.tools/SecondBagTests.lua'
 [IO.File]::WriteAllText($bagTarget,$bagBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $bagTarget
 if($LASTEXITCODE -ne 0){throw 'Paid bag tests failed'}
+$numberSource=(Get-Content -Raw (Join-Path $root 'src/NumberFormat.lua')).Replace('return Format','')
+$numberTarget=Join-Path $root '.tools/NumberTests.lua'
+[IO.File]::WriteAllText($numberTarget,$numberSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/NumberFormatAssertions.lua')))
+& (Join-Path $root '.tools/luau/luau.exe') $numberTarget
+if($LASTEXITCODE -ne 0){throw 'Compact cost tests failed'}

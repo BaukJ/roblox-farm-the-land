@@ -8,6 +8,7 @@ local Config=require(remotes.Config)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
+local compact=require(remotes.NumberFormat).Compact
 local BagModel=require(remotes.BagModel)
 local MinerPreview=require(remotes.MinerPreview)
 local Marketplace=game:GetService("MarketplaceService")
@@ -39,6 +40,7 @@ local title=UI.Text(panel,"",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,4),20); t
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
+toast.Name="Toast"
 local inventoryButton=UI.Button(gui,"Bag [B]",UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
@@ -46,7 +48,8 @@ local selection={}
 for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
 local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
 local componentPopup
-local minerPage,editingMiner
+local minerPage,editingMiner,construction
+local showToast
 local refreshers={}
 local render,open
 local sellHeld=false
@@ -61,84 +64,73 @@ end
 local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destroy() end end
 local function watch(fn) table.insert(refreshers,fn); fn() end
 local function quoteText(quote)
- local costs={"$"..quote.Cash}
+ local costs={"$"..compact(quote.Cash)}
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
-  if n>0 then table.insert(costs,ore.." "..n.." ("..(bag[ore].Value+warehouse[ore].Value).." available)") end
+  if n>0 then table.insert(costs,ore.." "..compact(n).." ("..compact(bag[ore].Value+warehouse[ore].Value).." available)") end
  end
  return table.concat(costs," • ")
 end
+local function affordable(quote)
+ if cash.Value<quote.Cash then return false end
+ for ore,n in pairs(quote.Ores) do if bag[ore].Value+warehouse[ore].Value<n then return false end end
+ return true
+end
 local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
-  local definition=Config.Pickaxes[id]
-  local row=UI.Row(body,106)
-  local text=UI.Text(row,"",UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0),14)
-  local button=UI.Button(row,"Buy",UDim2.fromOffset(136,52),UDim2.new(1,-144,0,18),function() request("Pickaxes",id) end)
+  local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs}
+  local row=UI.ClickRow(body,104,function() if affordable(quote) then request("Pickaxes",id) end end);row.Name="Pickaxe_"..id
+  local text=UI.Text(row,"",UDim2.new(.56,-10,1,0),UDim2.fromOffset(8,0),14)
+  local cost=UI.Text(row,"",UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),14);cost.Name="Cost"
   watch(function()
-   local n=0; for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
-   text.Text=definition.Name.." pickaxe • "..n.." in bag\nDurability "..definition.Durability.." • Clay yield x"..Rules.Yield(definition.Strength,"Clay").."\n"..quoteText({Cash=definition.Price,Ores=definition.Costs})
-   button.Text=id=="Wooden" and n>0 and "Equip wooden" or "Buy $"..definition.Price
+   local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
+   text.Text=d.Name.." pickaxe • "..n.." in bag\nDurability "..compact(d.Durability).." • Clay yield x"..Rules.Yield(d.Strength,"Clay")
+   cost.Text=id=="Wooden" and n>0 and "Equip wooden" or quoteText(quote)
+   UI.Affordability(row,cost,affordable(quote))
   end)
  end
- UI.Text(footer,"Each pickaxe uses one bag space. Each completed hit costs the ore's strength in durability. Worn-out tools break.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Click a row to buy. Each pickaxe uses one bag space.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
-  local definition=Config.Upgrades[id]
-  local isBag=id=="BagCapacity"
-  local row=UI.Row(body,isBag and 104 or 76)
-  local text=UI.Text(row,"",UDim2.new(1,isBag and -244 or -160,1,0),UDim2.fromOffset(isBag and 88 or 6,0))
+  local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
+  local row=UI.ClickRow(body,isBag and 104 or 82,function() if Progression.Level(player,id)<d.MaxLevel and cash.Value>=Progression.Price(player,id) then request("Upgrades",id) end end);row.Name="Upgrade_"..id
+  local text=UI.Text(row,"",UDim2.new(1,isBag and -230 or -145,1,0),UDim2.fromOffset(isBag and 88 or 8,0),14)
+  local cost=UI.Text(row,"",UDim2.fromOffset(130,70),UDim2.new(1,-136,.5,-35));cost.Name="Cost"
   local preview,shownLevel
-  local button=UI.Button(row,"",UDim2.fromOffset(136,56),UDim2.new(1,-144,0,10),function() request("Upgrades",id) end)
   watch(function()
-   local level=Progression.Level(player,id)
-   text.Text=definition.Name.."  "..level.."/"..definition.MaxLevel.."\n"..definition.Description
+   local level=Progression.Level(player,id);local max=level>=d.MaxLevel
+   text.Text=d.Name.." "..level.."/"..d.MaxLevel.."\n"..d.Description
    if isBag then
-    text.Text="Right hip bag  "..level.."/"..definition.MaxLevel.."\n"..Progression.RightBagCapacity(player).." spaces • next +15"
-    local nextLevel=math.min(level+1,definition.MaxLevel)
-    if shownLevel~=nextLevel then
-     if preview then preview:Destroy() end
-     preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,8)); shownLevel=nextLevel
-    end
+    text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
+    local nextLevel=math.min(level+1,d.MaxLevel)
+    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,8));shownLevel=nextLevel end
    end
-   button.Text=level>=definition.MaxLevel and "Max level" or "$"..Progression.Price(player,id)
+   cost.Text=max and "Max level" or "$"..compact(Progression.Price(player,id))
+   UI.Affordability(row,cost,not max and cash.Value>=Progression.Price(player,id))
+   if max then cost.TextColor3=UI.Colors.Text end
   end)
  end
- local row=UI.Row(body,116)
+ local row=UI.ClickRow(body,116,function()
+  local level=player:GetAttribute("SecondBagLevel") or -1
+  if level<10 and (RunService:IsStudio() or (Config.SecondBagPassIds[level+2] or 0)>0) then request("SecondBag") end
+ end);row.Name="SecondBagPurchase"
  local text=UI.Text(row,"",UDim2.new(1,-244,1,0),UDim2.fromOffset(88,0),14)
- local button=UI.Button(row,"",UDim2.fromOffset(136,64),UDim2.new(1,-144,0,24),function()
-  if RunService:IsStudio() or (Config.SecondBagPassIds[(player:GetAttribute("SecondBagLevel") or -1)+2] or 0)>0 then request("SecondBag") end
- end)
- button.Name="SecondBagPurchase"
+ local cost=UI.Text(row,"",UDim2.fromOffset(136,90),UDim2.new(1,-144,0,13),14);cost.Name="Cost"
  local preview,shownLevel
  watch(function()
-  local level=player:GetAttribute("SecondBagLevel") or -1
-  local nextLevel=math.min(level+1,Config.Upgrades.BagCapacity.MaxLevel)
-  local id=Config.SecondBagPassIds[nextLevel+1] or 0
-  text.Text="Left hip bag • ROBUX\n"..(level<0 and "Buy a second bag: +30 spaces" or "Stage "..level.."/10 • "..Progression.SecondBagCapacity(player).." spaces • next +15")
-  if shownLevel~=nextLevel then
-   if preview then preview:Destroy() end
-   preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,15)); shownLevel=nextLevel
-  end
-  if level>=10 then button.Text="Max level"; button.Active=false
-  elseif id==0 then
-   button.Text=RunService:IsStudio() and (level<0 and "Preview purchase" or "Preview upgrade") or "Coming soon"
-   button.Active=RunService:IsStudio()
-   text.Text..=RunService:IsStudio() and "\nStudio preview • no Robux charged" or "\nNot available yet"
+  local level=player:GetAttribute("SecondBagLevel") or -1;local nextLevel=math.min(level+1,10);local id=Config.SecondBagPassIds[nextLevel+1] or 0
+  text.Text="Left hip bag • ROBUX\n"..(level<0 and "+30 spaces" or "Stage "..level.."/10 • "..compact(Progression.SecondBagCapacity(player)).." spaces")
+  if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,15));shownLevel=nextLevel end
+  if level>=10 then cost.Text="Max level"
+  elseif id==0 then cost.Text=RunService:IsStudio() and "Studio preview\nNo Robux charged" or "Coming soon"
   else
-   button.Active=true
-   local info=passInfo[id]
-   button.Text=info and info.PriceInRobux and "R$ "..info.PriceInRobux or "Buy with Robux"
-   if info==nil then
-    passInfo[id]=false
-    task.spawn(function()
-     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,id,Enum.InfoType.GamePass)
-     passInfo[id]=ok and result or {}; refresh()
-    end)
-   end
+   local info=passInfo[id];cost.Text=info and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Buy with Robux"
+   if info==nil then passInfo[id]=false;task.spawn(function() local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,id,Enum.InfoType.GamePass);passInfo[id]=ok and result or {};refresh() end) end
   end
+  local disabled=level>=10 or id==0 and not RunService:IsStudio();row.BackgroundColor3=disabled and Color3.fromRGB(49,51,56) or UI.Colors.Row
  end)
- UI.Text(footer,"Right bag: game cash. Left bag: Robux. Both use the same sizes and +15-space upgrades.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Right bag: game cash. Left bag: Robux. Click a row to purchase.",UDim2.fromScale(1,1))
 end
 local function drawSell()
  local details={}
@@ -178,9 +170,9 @@ local function drawSell()
   for _,id in ipairs(Config.InventoryOreOrder) do
    selection[id]=math.clamp(selection[id],0,bag[id].Value)
    local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
-   details[id].Text=id.." • $"..Config.Ores[id].Value.." each\n"..selection[id].." / "..bag[id].Value.." selected • $"..value
+   details[id].Text=id.." • $"..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..bag[id].Value.." selected • $"..compact(value)
   end
-  sellButton.Text="Sell $"..sellTotal
+  sellButton.Text="Sell $"..compact(sellTotal)
   sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
  end)
  local ownMode=mode
@@ -231,7 +223,7 @@ local function drawInventory()
  end
  for _,stack in ipairs(miners:GetChildren()) do
   local definition=Rules.Build(stack:GetAttribute("Build"))
-  if definition then
+  if definition and not stack:GetAttribute("Building") then
    count+=1
    local card=UI.Button(grid,"Miner\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.."\n"..Config.Frames[definition.Frame].Name.."\nDrill "..math.floor((stack:GetAttribute("HeadDurability") or Config.Heads[definition.Head].Durability)/Config.Heads[definition.Head].Durability*100).."%",UDim2.fromOffset(120,112))
    card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
@@ -252,7 +244,32 @@ local function componentColor(kind,id)
  if kind=="Head" then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
  return kind=="Engine" and Color3.fromRGB(76,127,157) or Color3.fromRGB(160,115,65)
 end
+local function drawConstruction()
+ local stage=UI.Row(body,math.max(130,body.AbsoluteSize.Y));stage.Name="ConstructionStage"
+ local view=MinerPreview.Thumbnail(stage,Rules.Build(construction.Key));MinerPreview.Reveal(view,0)
+ local label=UI.Text(footer,"Preparing miner…",UDim2.new(1,0,0,32),UDim2.new(),17)
+ local track=Instance.new("Frame");track.Name="BuildProgress";track.Size=UDim2.new(1,0,0,14);track.Position=UDim2.fromOffset(0,43);track.BackgroundColor3=UI.Colors.Row;track.Parent=footer
+ local fill=Instance.new("Frame");fill.Size=UDim2.new();fill.BackgroundColor3=UI.Colors.Accent;fill.BorderSizePixel=0;fill.Parent=track
+ local own=construction
+ local connection=RunService.RenderStepped:Connect(function()
+  if construction~=own or not view.Parent then return end
+  local fraction=own.Deadline and math.clamp(1-(own.Deadline-workspace:GetServerTimeNow())/3,0,1) or 0
+  MinerPreview.Reveal(view,fraction);fill.Size=UDim2.fromScale(fraction,1)
+  label.Text=own.Deadline and "Building miner… "..math.floor(fraction*100).."%" or "Preparing miner…"
+  if fraction>=1 and own.Complete then
+   construction=nil;minerPage=nil;editingMiner=nil
+   if mode=="Miners" then render() end
+   if showToast then showToast("Your new miner is in your bag.") end
+  end
+ end)
+ stage.Destroying:Connect(function() connection:Disconnect() end)
+end
+local function startConstruction(key)
+ if construction then return end
+ construction={Key=key};picker=nil;render();request("Miners",key)
+end
 local function drawMinerShop()
+ if construction then drawConstruction();return end
  if not minerPage then
   local new=UI.Button(UI.Row(body,60),"NEW MINER",UDim2.fromScale(1,1),nil,function() minerPage="Build";editingMiner=nil;build={Head="H1",Engine="E1",Basket="B1",Frame="F1"};render() end)
   new.Name="NewMiner"
@@ -260,10 +277,11 @@ local function drawMinerShop()
   local count=0
   for _,item in ipairs(miners:GetChildren()) do
    local spec=Rules.Build(item:GetAttribute("Build"))
-   if spec then
+   if spec and not item:GetAttribute("Building") then
     count+=1
     local health=item:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability
     local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name.." • "..Config.Engines[spec.Engine].Name.."\n"..Config.Baskets[spec.Basket].Name.." • "..Config.Frames[spec.Frame].Name.."\nDrill "..math.floor(health/Config.Heads[spec.Head].Durability*100).."% • #"..item.Name:sub(1,6),UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage="Build";build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
+    local caption=button.Text;button.Text="";local thumb=Instance.new("Frame");thumb.Size=UDim2.fromOffset(112,82);thumb.Position=UDim2.fromOffset(2,2);thumb.BackgroundTransparency=1;thumb.Parent=button;MinerPreview.Thumbnail(thumb,spec);UI.Text(button,caption,UDim2.new(1,-126,1,0),UDim2.fromOffset(120,0),13)
     button.Name="EditMiner_"..item.Name
    end
   end
@@ -278,17 +296,24 @@ local function drawMinerShop()
  local resize=body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() stage.Size=UDim2.new(1,-12,0,math.max(130,body.AbsoluteSize.Y-46)) end)
  stage.Destroying:Connect(function() resize:Disconnect() end)
  MinerPreview.Create(stage,build,function(category) if maps[category] then picker=category;render() end end)
- local info=UI.Text(footer,"",UDim2.new(1,-165,1,0),UDim2.new(),13)
  local function key() return build.Head.."|"..build.Engine.."|"..build.Basket.."|"..build.Frame end
- local buy=UI.Button(footer,"Build miner",UDim2.fromOffset(155,62),UDim2.new(1,-155,0,5),function() if editingMiner then request("EditMiner",editingMiner,key()) else request("Miners",key()) end end)
- watch(function()
+ local function quote()
   local item=editingMiner and miners:FindFirstChild(editingMiner)
-  local quote,changed
-  if editingMiner then if item then quote,changed=Rules.EditQuote(item:GetAttribute("Build"),key()) end else quote=Rules.Quote(key());changed=true end
-  if not quote then info.Text="Miner no longer in your bag.";buy.Active=false;return end
-  info.Text=quoteText(quote).."\nUses bag ores first, then warehouse ores."
-  buy.Active=changed==true
-  buy.Text=editingMiner and not changed and "No changes" or (editingMiner and "Apply changes" or "Build miner").."\n$"..quote.Cash
+  if editingMiner then if item then return Rules.EditQuote(item:GetAttribute("Build"),key()) end else return Rules.Quote(key()),true end
+ end
+ local buy=UI.Button(footer,"",UDim2.fromScale(1,1),nil,function()
+  local q,changed=quote();if not q or not changed or not affordable(q) then return end
+  if editingMiner then request("EditMiner",editingMiner,key()) else startConstruction(key()) end
+ end);buy.Name="BuildMiner"
+ local action=UI.Text(buy,"",UDim2.new(.3,-8,1,0),UDim2.fromOffset(6,0),16)
+ local cost=UI.Text(buy,"",UDim2.new(.7,-12,1,0),UDim2.new(.3,4,0,0),13);cost.Name="Cost"
+ watch(function()
+  local q,changed=quote()
+  action.Text=editingMiner and not changed and "No changes" or editingMiner and "Apply changes" or "Build miner"
+  if not q then cost.Text="Miner no longer in your bag.";buy.Active=false;return end
+  cost.Text=quoteText(q);buy.Active=changed==true and affordable(q)
+  UI.Affordability(buy,cost,affordable(q) and changed==true)
+  if not changed then cost.TextColor3=UI.Colors.Text end
  end)
  if picker then
   local category=picker
@@ -299,47 +324,50 @@ local function drawMinerShop()
   local options=UI.Scroll(componentPopup,UDim2.new(1,-12,1,-48),UDim2.fromOffset(6,42))
   for _,id in ipairs(orders[category]) do
    local definition=maps[category][id]
-   local row=UI.Row(options,100)
-   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and string.format("%.2fs per cycle",definition.Interval) or category=="Basket" and (definition.Capacity.." ore capacity") or definition.Description
-   UI.Text(row,definition.Name.."\n"..detail.."\n"..quoteText({Cash=definition.Price,Ores=definition.Costs}),UDim2.new(1,-128,1,0),UDim2.fromOffset(6,0),13)
-   local choose=UI.Button(row,build[category]==id and "Selected" or "Choose",UDim2.fromOffset(110,54),UDim2.new(1,-118,0,23),function() build[category]=id;picker=nil;render() end)
-   choose.Name="Choose"..id
+   local row=UI.ClickRow(options,100,function() build[category]=id;picker=nil;render() end);row.Name="Choose"..id
+   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and string.format("%.2fs per cycle",definition.Interval) or category=="Basket" and (compact(definition.Capacity).." ore capacity") or definition.Description
+   UI.Text(row,definition.Name..(build[category]==id and " • Selected" or "").."\n"..detail,UDim2.new(.56,-12,1,0),UDim2.fromOffset(6,0),13)
+   local cost=UI.Text(row,"",UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),13);cost.Name="Cost"
+   watch(function()
+    local q={Cash=definition.Price,Ores=definition.Costs};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q))
+   end)
   end
   for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=41 end end
  end
 end
 local function drawSpot()
- local spotId=selectedSpot
- local record=placements:FindFirstChild(spotId)
+ local spotId=selectedSpot;local record=placements:FindFirstChild(spotId)
+ local top=UI.Row(body,114);top.Name="CurrentMinerRow"
+ local current=UI.Button(top,"",UDim2.new(record and .66 or 1,-4,1,0),UDim2.new(),function() remotes.GameRequest:FireServer("Place",spotId,"") end);current.Name="InstalledMiner"
+ local text=UI.Text(current,"EMPTY SPOT\nChoose a miner below.",UDim2.new(1,-120,1,0),UDim2.fromOffset(116,0),12)
  if record then
-  local repair=UI.Button(UI.Row(body,88),"",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("RepairMiner",spotId) end)
-  repair.Name="RepairMiner"
+  local spec=Rules.Build(record:GetAttribute("Build"))
+  if spec then
+   local thumb=Instance.new("Frame");thumb.Size=UDim2.fromOffset(110,108);thumb.BackgroundTransparency=1;thumb.Parent=current;MinerPreview.Thumbnail(thumb,spec)
+   text.Text="INSTALLED\n"..Config.Heads[spec.Head].Name.."\n"..Config.Engines[spec.Engine].Name.."\nClick to return to bag"
+  end
+  local repair=UI.Button(top,"",UDim2.new(.34,-4,1,0),UDim2.new(.66,4,0,0),function() remotes.GameRequest:FireServer("RepairMiner",spotId) end);repair.Name="RepairMiner"
   watch(function()
-   local spec=Rules.Build(record:GetAttribute("Build"));if not spec then return end
-   local available={};for ore in pairs(Config.Heads[spec.Head].Costs) do available[ore]=bag[ore].Value+warehouse[ore].Value end
-   local q=Rules.Repair(spec.Head,record:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability,available)
-   local costs={};for _,ore in ipairs(Config.InventoryOreOrder) do if (q.Costs[ore] or 0)>0 then table.insert(costs,q.Costs[ore].." "..ore) end end
-   repair.Text="DRILL "..math.floor(q.Remaining/q.Max*100).."% • "..q.Remaining.."/"..q.Max.."\n"..(q.Gain>0 and "Repair +"..q.Gain.." for "..table.concat(costs," + ") or q.Remaining==q.Max and "Fully repaired" or "Bring drill-head ore materials to repair")
+   local build=Rules.Build(record:GetAttribute("Build"));if not build then return end
+   local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=bag[ore].Value+warehouse[ore].Value end
+   local q=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available)
+   local costs={};for _,ore in ipairs(Config.InventoryOreOrder) do if (q.Costs[ore] or 0)>0 then table.insert(costs,compact(q.Costs[ore]).." "..ore) end end
+   repair.Text="DRILL "..math.floor(q.Remaining/q.Max*100).."%\n"..(q.Gain>0 and "Repair +"..compact(q.Gain).."\n"..table.concat(costs," + ") or q.Remaining==q.Max and "Fully repaired" or "Needs repair ores")
+   UI.Affordability(repair,repair,q.Gain>0);if q.Remaining==q.Max then repair.TextColor3=UI.Colors.Text end
   end)
  end
- local current=UI.Button(UI.Row(body,90),"",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("Place",spotId,"") end)
- current.Name="InstalledMiner"
- watch(function()
-  local record=placements:FindFirstChild(spotId)
-  local definition=record and Rules.Build(record:GetAttribute("Build"))
-  current.Text=definition and ("INSTALLED: "..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.." • "..Config.Baskets[definition.Basket].Name.."\nBasket "..(record:GetAttribute("Stored") or 0).."/"..Config.Baskets[definition.Basket].Capacity.." • "..Config.Frames[definition.Frame].Name.." • Click to return to bag") or "EMPTY SPOT\nChoose a miner below to install it."
- end)
- labelRow("MINERS IN YOUR BAG • Click one to place or swap",38)
+ labelRow("MINERS IN YOUR BAG • Click one to place or swap",34)
  local available=0
- for _,stack in ipairs(miners:GetChildren()) do
-  local definition=Rules.Build(stack:GetAttribute("Build"))
-  if definition then
+ for _,item in ipairs(miners:GetChildren()) do
+  local spec=Rules.Build(item:GetAttribute("Build"))
+  if spec and not item:GetAttribute("Building") then
    available+=1
-   local key=stack.Name
-   UI.Button(UI.Row(body,82),Config.Heads[definition.Head].Name.." • "..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.." • "..Config.Frames[definition.Frame].Name.." • individual miner",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("Place",spotId,key) end)
+   local row=UI.ClickRow(body,94,function() remotes.GameRequest:FireServer("Place",spotId,item.Name) end);row.Name="BagMiner_"..item.Name
+   local thumb=Instance.new("Frame");thumb.Size=UDim2.fromOffset(110,90);thumb.Position=UDim2.fromOffset(2,2);thumb.BackgroundTransparency=1;thumb.Parent=row;MinerPreview.Thumbnail(thumb,spec)
+   UI.Text(row,Config.Heads[spec.Head].Name.." • "..Config.Engines[spec.Engine].Name.."\n"..Config.Baskets[spec.Basket].Name.." • "..Config.Frames[spec.Frame].Name.."\nDrill "..math.floor((item:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability*100).."%",UDim2.new(1,-126,1,0),UDim2.fromOffset(120,0),13)
   end
  end
- if available==0 then labelRow("No miners in your bag. Build one at the miners shop.",65) end
+ if available==0 then labelRow("No miners in your bag. Build one at the miners shop.",54) end
  UI.Button(footer,"Close [F] • Walk up to installed miners to collect",UDim2.fromScale(1,1),nil,function() open(nil) end)
 end
 render=function()
@@ -349,7 +377,7 @@ render=function()
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="UPGRADES",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
- title.Text=(titles[mode] or mode).."  |  $"..cash.Value
+ title.Text=(titles[mode] or mode).."  |  $"..compact(cash.Value)
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
@@ -427,10 +455,10 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
-cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$%d+$","$"..cash.Value) end; refresh() end)
+cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$[^ ]+$","$"..compact(cash.Value)) end; refresh() end)
 local toastRevision=0
 local toastTween
-remotes.Feedback.OnClientEvent:Connect(function(message)
+showToast=function(message)
  if message=="Miner updated. New components charged at full price." and mode=="Miners" then minerPage=nil;editingMiner=nil;picker=nil;render() end
  if toastTween then toastTween:Cancel() end
  toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
@@ -439,4 +467,18 @@ remotes.Feedback.OnClientEvent:Connect(function(message)
   if toastRevision~=revision then return end
   toastTween=game:GetService("TweenService"):Create(toast,TweenInfo.new(.25),{TextTransparency=1}); toastTween:Play()
  end)
+end
+remotes.Feedback.OnClientEvent:Connect(function(message)
+ if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
+ showToast(message)
+end)
+remotes:WaitForChild("MinerBuildStatus").OnClientEvent:Connect(function(phase,id,key,deadline)
+ if phase=="Start" then
+  construction={Id=id,Key=key,Deadline=deadline};picker=nil
+  if mode=="Miners" then render() end
+ elseif phase=="Rejected" then construction=nil;if mode=="Miners" then render() end
+ elseif phase=="Complete" then
+  if construction and construction.Id==id and mode=="Miners" then construction.Complete=true
+  else construction=nil;minerPage=nil;showToast("Your new miner is in your bag.") end
+ end
 end)

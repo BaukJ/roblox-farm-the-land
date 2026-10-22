@@ -17,6 +17,7 @@ function Miners.Swap(player,spotId,key)
  local old=player.Placements:FindFirstChild(spotId)
  local inventory=key~="" and player.Miners:FindFirstChild(key)
  if key~="" and not inventory then return "That miner is not in your bag." end
+ if inventory and inventory:GetAttribute("Building") then return "Wait for this miner to finish building." end
  local build=inventory and Rules.Build(inventory:GetAttribute("Build"))
  if inventory and not build then return "Unknown miner build." end
  if build and not spot:GetAttribute("RepairOnly") and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute("OreType"))<1 then return "That drill head cannot mine this deposit." end

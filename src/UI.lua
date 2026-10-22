@@ -18,6 +18,14 @@ function UI.Row(parent,height)
  local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,7); c.Parent=row
  return row
 end
+function UI.ClickRow(parent,height,callback)
+ local row=UI.Button(parent,"",UDim2.new(1,-12,0,height),nil,callback)
+ row.AutoButtonColor=false;return row
+end
+function UI.Affordability(row,cost,affordable)
+ row.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(49,51,56)
+ cost.TextColor3=affordable and UI.Colors.Text or Color3.fromRGB(244,111,105)
+end
 function UI.Scroll(parent,size,position)
  local scroll=Instance.new("ScrollingFrame"); scroll.Size=size; scroll.Position=position; scroll.BackgroundTransparency=1
  scroll.BorderSizePixel=0; scroll.ScrollBarThickness=6; scroll.CanvasSize=UDim2.new(); scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y

@@ -120,3 +120,8 @@ Drill heads start with 200 × strength durability and spend deposit strength eac
 Approach any installed miner and press F (or mobile Miners), then click the repair row. Repairs use the drill head's original ore recipe, bag first then warehouse, with no cash charge. Each ore charge is ceil(original ore cost × repaired durability / maximum durability / 2). The system chooses the largest affordable whole durability increase, capped at full. A complete repair therefore costs half the original ore recipe rounded up. Repeated tiny repairs can cost more due to rounding.
 
 Run StudioMinerRepairs.lua in the server command bar during Play for edit prices, condition persistence, partial repairs, workshop bays, broken production and zero-value mud disposal.
+
+## Shop prices and miner construction
+Cash and material costs use compact three-significant-digit numbers (1.23k, 143k, 4.12m). Purchase rows are clickable throughout; unaffordable quotes turn red and rows become muted. Miner selection uses thumbnails, with the installed miner and repair control sharing a row.
+
+New miners have one three-second bottom-up opacity reveal with purchase/component controls hidden. The server reserves and charges the miner once, blocks editing/installation until completion, and preserves paid progress on disconnect. Completing returns to the miner menu with a fading bag confirmation. Run tests/StudioConstruction.lua in the server command bar during Play for construction transaction and save-safety checks. Core tests cover compact number formatting.

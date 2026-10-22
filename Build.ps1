@@ -9,7 +9,7 @@ function ScriptItem([string]$class, [string]$name, [string]$file) {
 }
 function Vector([string]$name, $x, $y, $z) { '<Vector3 name="' + $name + '"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z></Vector3>' }
 function Frame($x, $y, $z) { '<CoordinateFrame name="CFrame"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>' }
-$sharedNames = @('Config','Progression','Rules','UI','BagModel','MinerPreview')
+$sharedNames = @('Config','Progression','Rules','UI','BagModel','MinerPreview','NumberFormat')
 $shared = ''
 $server = ''
 $clients = ''
@@ -21,7 +21,7 @@ foreach ($file in Get-ChildItem (Join-Path $root 'src') -Filter '*.lua' | Sort-O
     else { $server += ScriptItem 'ModuleScript' $name ('src/' + $file.Name) }
 }
 $remotes = ''
-foreach ($remote in @('Feedback','ShopRequest','MiningRequest','MiningCycle','GameRequest','SprintRequest')) { $remotes += Item 'RemoteEvent' $remote }
+foreach ($remote in @('Feedback','ShopRequest','MiningRequest','MiningCycle','GameRequest','SprintRequest','MinerBuildStatus')) { $remotes += Item 'RemoteEvent' $remote }
 $mining = Item 'Folder' 'Mining' '' ($shared + $remotes)
 $handle = Item 'Part' 'Handle' ((Vector 'size' 0.35 3 0.35) + (Frame 0 4 0) + '<bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3>')
 $head = Item 'Part' 'PickHead' ((Vector 'size' 0.45 0.4 2.6) + (Frame 0 5.25 0) + '<bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3>')

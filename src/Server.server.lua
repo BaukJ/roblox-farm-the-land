@@ -61,7 +61,10 @@ local function allowed(player,delay)
  cooldown[player]=now; return true
 end
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
- if not allowed(player,.2) then return end
+ if not allowed(player,.2) then
+  if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
+  return
+ end
  Controller.Stop(player)
  local message
  if category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
@@ -70,7 +73,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="SecondBag" then message=SecondBag.Request(player)
  elseif category=="Sell" then message=Shop.Sell(player,id)
  elseif category=="Miners" then
-  if Shop.Near(player,"MinersShop") then message=Economy.PurchaseMiner(player,id) else message="Visit the miners shop." end
+  if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
  elseif category=="EditMiner" then
   if Shop.Near(player,"MinersShop") then message=Economy.EditMiner(player,id,key) else message="Visit the miners shop." end
  end
