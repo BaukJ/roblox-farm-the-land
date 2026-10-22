@@ -9,6 +9,7 @@ local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
 local BagModel=require(remotes.BagModel)
+local MinerPreview=require(remotes.MinerPreview)
 local Marketplace=game:GetService("MarketplaceService")
 local passInfo={}
 local StarterGui=game:GetService("StarterGui")
@@ -43,7 +44,8 @@ local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
 for _,id in ipairs(Config.OreOrder) do selection[id]=0 end
-local build={Head="H1",Engine="E1",Basket="B1"}
+local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
+local componentPopup
 local refreshers={}
 local render,open
 local sellHeld=false
@@ -229,7 +231,7 @@ local function drawInventory()
   local definition=Rules.Build(stack:GetAttribute("Build"))
   if definition then
    count+=1
-   local card=UI.Button(grid,"Miner\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name,UDim2.fromOffset(120,112))
+   local card=UI.Button(grid,"Miner\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.."\n"..Config.Frames[definition.Frame].Name,UDim2.fromOffset(120,112))
    card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
   end
  end
@@ -249,34 +251,38 @@ local function componentColor(kind,id)
  return kind=="Engine" and Color3.fromRGB(76,127,157) or Color3.fromRGB(160,115,65)
 end
 local function drawMinerShop()
- local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets}
- local orders={Head=Config.HeadOrder,Engine=Config.EngineOrder,Basket=Config.BasketOrder}
- if picker then
-  local category=picker
-  UI.Button(UI.Row(body,44),"← Back to miner build",UDim2.fromScale(1,1),nil,function() picker=nil; render() end)
-  for _,id in ipairs(orders[category]) do
-   local definition=maps[category][id]
-   local row=UI.Row(body,82); UI.Preview(row,category,componentColor(category,id))
-   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and string.format("%.2fs per cycle",definition.Interval) or (definition.Capacity.." ore capacity")
-   UI.Text(row,definition.Name.."\n"..detail.." • $"..definition.Price,UDim2.new(1,-220,1,0),UDim2.fromOffset(91,0),14)
-   UI.Button(row,build[category]==id and "Selected" or "Choose",UDim2.fromOffset(110,54),UDim2.new(1,-118,0,14),function() build[category]=id; picker=nil; render() end)
-  end
- else
-  labelRow("Choose the drill head, engine and basket for this miner. Click a component to change it.",52)
-  for _,category in ipairs({"Head","Engine","Basket"}) do
-   local definition=maps[category][build[category]]
-   local row=UI.Row(body,90); UI.Preview(row,category,componentColor(category,build[category]))
-   UI.Text(row,string.upper(category).."\n"..definition.Name,UDim2.new(1,-230,1,0),UDim2.fromOffset(91,0),16)
-   UI.Button(row,"Change",UDim2.fromOffset(110,58),UDim2.new(1,-118,0,16),function() picker=category; render() end)
-  end
- end
+ local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
+ local orders={Head=Config.HeadOrder,Engine=Config.EngineOrder,Basket=Config.BasketOrder,Frame=Config.FrameOrder}
+ labelRow("BUILD YOUR MINER • Click a part on the miner to choose its version.",38)
+ local stage=UI.Row(body,math.max(130,body.AbsoluteSize.Y-46)); stage.Name="MinerBuildStage"
+ local resize=body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() stage.Size=UDim2.new(1,-12,0,math.max(130,body.AbsoluteSize.Y-46)) end)
+ stage.Destroying:Connect(function() resize:Disconnect() end)
+ MinerPreview.Create(stage,build,function(category) if maps[category] then picker=category;render() end end)
  local info=UI.Text(footer,"",UDim2.new(1,-165,1,0),UDim2.new(),13)
- local buy=UI.Button(footer,"Build miner",UDim2.fromOffset(155,62),UDim2.new(1,-155,0,5),function() request("Miners",build.Head.."|"..build.Engine.."|"..build.Basket) end)
+ local function key() return build.Head.."|"..build.Engine.."|"..build.Basket.."|"..build.Frame end
+ local buy=UI.Button(footer,"Build miner",UDim2.fromOffset(155,62),UDim2.new(1,-155,0,5),function() request("Miners",key()) end)
  watch(function()
-  local quote=Rules.Quote(build.Head.."|"..build.Engine.."|"..build.Basket)
+  local quote=Rules.Quote(key())
   info.Text=quoteText(quote).."\nUses bag ores first, then warehouse ores."
   buy.Text="Build miner\n$"..quote.Cash
  end)
+ if picker then
+  local category=picker
+  componentPopup=Instance.new("Frame"); componentPopup.Name="MinerComponentPopup"; componentPopup.Size=UDim2.new(1,-20,1,-62); componentPopup.Position=UDim2.fromOffset(10,52)
+  componentPopup.BackgroundColor3=UI.Colors.Panel; componentPopup.ZIndex=40; componentPopup.Parent=panel
+  UI.Text(componentPopup,"CHOOSE "..string.upper(category),UDim2.new(1,-120,0,38),UDim2.fromOffset(8,0),18)
+  UI.Button(componentPopup,"Close",UDim2.fromOffset(95,34),UDim2.new(1,-103,0,3),function() picker=nil;render() end)
+  local options=UI.Scroll(componentPopup,UDim2.new(1,-12,1,-48),UDim2.fromOffset(6,42))
+  for _,id in ipairs(orders[category]) do
+   local definition=maps[category][id]
+   local row=UI.Row(options,100)
+   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and string.format("%.2fs per cycle",definition.Interval) or category=="Basket" and (definition.Capacity.." ore capacity") or definition.Description
+   UI.Text(row,definition.Name.."\n"..detail.."\n"..quoteText({Cash=definition.Price,Ores=definition.Costs}),UDim2.new(1,-128,1,0),UDim2.fromOffset(6,0),13)
+   local choose=UI.Button(row,build[category]==id and "Selected" or "Choose",UDim2.fromOffset(110,54),UDim2.new(1,-118,0,23),function() build[category]=id;picker=nil;render() end)
+   choose.Name="Choose"..id
+  end
+  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=41 end end
+ end
 end
 local function drawSpot()
  local spotId=selectedSpot
@@ -285,7 +291,7 @@ local function drawSpot()
  watch(function()
   local record=placements:FindFirstChild(spotId)
   local definition=record and Rules.Build(record:GetAttribute("Build"))
-  current.Text=definition and ("INSTALLED: "..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.." • "..Config.Baskets[definition.Basket].Name.."\nBasket "..(record:GetAttribute("Stored") or 0).."/"..Config.Baskets[definition.Basket].Capacity.." • Click to return to bag") or "EMPTY SPOT\nChoose a miner below to install it."
+  current.Text=definition and ("INSTALLED: "..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.." • "..Config.Baskets[definition.Basket].Name.."\nBasket "..(record:GetAttribute("Stored") or 0).."/"..Config.Baskets[definition.Basket].Capacity.." • "..Config.Frames[definition.Frame].Name.." • Click to return to bag") or "EMPTY SPOT\nChoose a miner below to install it."
  end)
  labelRow("MINERS IN YOUR BAG • Click one to place or swap",38)
  local available=0
@@ -294,14 +300,14 @@ local function drawSpot()
   if definition then
    available+=1
    local key=stack.Name
-   UI.Button(UI.Row(body,82),Config.Heads[definition.Head].Name.." • "..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.." • individual miner",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("Place",spotId,key) end)
+   UI.Button(UI.Row(body,82),Config.Heads[definition.Head].Name.." • "..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.." • "..Config.Frames[definition.Frame].Name.." • individual miner",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("Place",spotId,key) end)
   end
  end
  if available==0 then labelRow("No miners in your bag. Build one at the miners shop.",65) end
  UI.Button(footer,"Close [F] • Walk up to installed miners to collect",UDim2.fromScale(1,1),nil,function() open(nil) end)
 end
 render=function()
- refreshers={}; UI.Clear(body); emptyFooter(); sellHeld=false
+ refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  inventoryButton.Visible=mode==nil
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end

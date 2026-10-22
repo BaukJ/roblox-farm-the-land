@@ -6,7 +6,7 @@ local placements=player:WaitForChild("Placements")
 local folder=Instance.new("Folder"); folder.Name="MyMinerVisuals"; folder.Parent=workspace
 local visuals={}
 local function create(record,pad,build)
- local model=Instance.new("Model"); model.Name=record.Name; model.Parent=folder
+ local model=Instance.new("Model"); model.Name=record.Name; model:SetAttribute("Frame",build.Frame); model.Parent=folder
  local frame=pad.CFrame
  local headColor=Config.Pickaxes[Config.PickaxeOrder[Config.Heads[build.Head].Strength-1]].Color
  local function part(name,size,offset,color,material)

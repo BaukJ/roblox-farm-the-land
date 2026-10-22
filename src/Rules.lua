@@ -18,15 +18,16 @@ function Rules.BagUsed(player)
 end
 function Rules.Build(key)
  if typeof(key)~="string" or #key>40 then return end
- local h,e,b=key:match("^(H%d+)|(E%d+)|(B%d+)$")
- if not h or not Config.Heads[h] or not Config.Engines[e] or not Config.Baskets[b] then return end
- return {Head=h,Engine=e,Basket=b,Key=key}
+ local h,e,b,f=key:match("^(H%d+)|(E%d+)|(B%d+)|(F%d+)$")
+ if not h then h,e,b=key:match("^(H%d+)|(E%d+)|(B%d+)$"); f="F1" end
+ if not h or not Config.Heads[h] or not Config.Engines[e] or not Config.Baskets[b] or not Config.Frames[f] then return end
+ return {Head=h,Engine=e,Basket=b,Frame=f,Key=key}
 end
 function Rules.Quote(key)
  local build=Rules.Build(key)
  if not build then return end
  local quote={Cash=0,Ores={}}
- for _,component in ipairs({Config.Heads[build.Head],Config.Engines[build.Engine],Config.Baskets[build.Basket]}) do
+ for _,component in ipairs({Config.Heads[build.Head],Config.Engines[build.Engine],Config.Baskets[build.Basket],Config.Frames[build.Frame]}) do
   quote.Cash+=component.Price
   for ore,n in pairs(component.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
  end

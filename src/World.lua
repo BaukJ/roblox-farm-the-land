@@ -201,8 +201,10 @@ function World.Build()
  sign("VillageWelcome",Vector3.new(0,6,55),Vector3.new(0,0,1),"STONEBRIDGE • MINING VALLEY\nShops in the square • Mines through the pass",28,4)
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
  rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
- rock(Vector3.new(32,11,24),Vector3.new(30,24,36),colors.Stone)
- for _,x in ipairs({-35,36}) do rock(Vector3.new(x,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(x,19,1) end
+ -- Keep the eastern approach low and narrow so deliveries have a clear spur from the trail.
+ rock(Vector3.new(28,5,13),Vector3.new(12,12,16),colors.Stone)
+ rock(Vector3.new(-35,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(-35,19,1)
+ path(Vector3.new(0,0,43),Vector3.new(20,0,43),12)
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
  for _,site in ipairs({{-89,65},{89,65},{-88,145},{88,145},{-96,105},{96,105}}) do tree(site[1],site[2],1) end
  -- Atmospheric lighting keeps the valley readable while warm shop lights add contrast.

@@ -104,3 +104,8 @@ Profile version 2 saves individual IDs and durability. Version 1 owned pickaxes 
 Each shortcut has an independent ten-hit wall at both room entrances. New far-end walls start closed, including for previously opened shortcuts. Undamaged shortcut rocks have no visible cracks or signs.
 
 StudioItems.lua checks migration, save roundtrips and slot counts; StudioItemTransactions.lua checks real completed/cancelled mining, breakage, duplicate purchases, miner swaps and independent walls. Run both in the server command bar during Play.
+
+## Clickable miner builder and frames
+The machinery shop displays a complete 3D miner. Click the actual drill head, engine, basket or chassis, or its labeled touch target, to open that component's version picker. Choosing a version updates the assembled preview and cash/ore quote. Basic Frame (F1) is the initial chassis with no extra cost or failure effects yet. New build keys include the frame; old three-component builds automatically use F1. The delivery approach has a smaller eastern boulder and a clear spur from the main path.
+
+Run StudioMinerBuilder.lua on the server to verify route width/floor continuity and purchasing/saving a frame-bearing miner.

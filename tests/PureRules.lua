@@ -36,3 +36,9 @@ for room,ores in ipairs(Config.RoomOres) do
  end
 end
 print('PASS pickaxe material recipes and resource access before every road blocker')
+
+assert(Rules.Build('H1|E1|B1').Frame=='F1')
+assert(Rules.Build('H1|E1|B1|F1').Frame=='F1')
+assert(not Rules.Build('H1|E1|B1|F999'))
+assert(Rules.Quote('H1|E1|B1|F1').Cash==Rules.Quote('H1|E1|B1').Cash)
+print('PASS legacy/basic miner frame compatibility and frame validation')

@@ -9,7 +9,7 @@ function ScriptItem([string]$class, [string]$name, [string]$file) {
 }
 function Vector([string]$name, $x, $y, $z) { '<Vector3 name="' + $name + '"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z></Vector3>' }
 function Frame($x, $y, $z) { '<CoordinateFrame name="CFrame"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>' }
-$sharedNames = @('Config','Progression','Rules','UI','BagModel')
+$sharedNames = @('Config','Progression','Rules','UI','BagModel','MinerPreview')
 $shared = ''
 $server = ''
 $clients = ''
