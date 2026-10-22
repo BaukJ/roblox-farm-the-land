@@ -68,3 +68,5 @@ All five shops have a named worker behind their counter, with subtle idle moveme
 Use tests/StudioFeatures.lua (Server command bar) for ten-hit passage timing/cancellation, tool requirements, partial-damage saving, deposit visibility, workers, boundary containment and energy behavior. tests/StudioSceneryClient.lua checks progressive cracks, first-sign-only behavior and sign removal after opening.
 
 Studio debug: press **L** to toggle passage hit counts and mining timing details. These are hidden by default and unavailable outside Studio. Completed mining hits spend energy equal to pickaxe strength (clamped at zero); cancelled swings cost nothing. Mining remains possible at zero energy.
+
+Sit on a village square bench to recover energy at 1 per second (10x normal). The energy bar shows RESTING ×10; jump to stand and return to normal regeneration.

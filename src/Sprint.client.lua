@@ -32,7 +32,7 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/Config.Energy.Max,0,1),1)
  fill.BackgroundColor3=energy<20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text="ENERGY "..math.ceil(energy).." / "..Config.Energy.Max..(player:GetAttribute("Sprinting") and "  •  RUNNING" or Input.TouchEnabled and "  •  Run button" or "  •  Shift: toggle run")
+ text.Text="ENERGY "..math.ceil(energy).." / "..Config.Energy.Max..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or Input.TouchEnabled and "  •  Run button" or "  •  Shift: toggle run")
  if energy<=0 and wanted then set(false) end
  local button=Actions:GetButton("Sprint"); if button then button.Visible=not player:GetAttribute("LocalShopActive") end
 end)

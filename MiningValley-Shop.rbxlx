@@ -1,5 +1,5 @@
 <roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
- Energy={Max=100,Drain=20,Regen=0.1,RegenDelay=1,WalkSpeed=16,RunSpeed=32},
+ Energy={Max=100,Drain=20,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=32},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  UpgradeOrder={&quot;ContinuousMining&quot;,&quot;MiningSpeed&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
@@ -852,7 +852,7 @@ local states={}
 local E=Config.Energy
 function Sprint.Reset(player)
  states[player]={Energy=E.Max,Wanted=false,Exhausted=false,LastDrain=-math.huge}
- player:SetAttribute(&quot;Energy&quot;,E.Max); player:SetAttribute(&quot;Sprinting&quot;,false)
+ player:SetAttribute(&quot;Resting&quot;,false); player:SetAttribute(&quot;Energy&quot;,E.Max); player:SetAttribute(&quot;Sprinting&quot;,false)
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;); if h then h.WalkSpeed=E.WalkSpeed end
 end
 function Sprint.Request(player,wanted)
@@ -869,13 +869,18 @@ function Sprint.Step(player,dt)
  if root.Position.Y&lt; -20 or math.abs(root.Position.X)&gt;154 or root.Position.Z&lt; -289 or root.Position.Z&gt;199 then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
- local running=s.Wanted and not s.Exhausted and s.Energy&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;)==true
+  local seat=h.SeatPart
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
+ local resting=seat~=nil and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and map~=nil and seat:IsDescendantOf(map)
+ player:SetAttribute(&quot;Resting&quot;,resting)
+ if h.Sit then s.Wanted=false end
+ local running=not h.Sit and s.Wanted and not s.Exhausted and s.Energy&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;)==true
  local velocity=root.AssemblyLinearVelocity
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude&gt;1
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
- elseif os.clock()-s.LastDrain&gt;=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*dt) end
+ elseif os.clock()-s.LastDrain&gt;=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*(resting and E.BenchRegenMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy&gt;=20 then s.Exhausted=false end
  h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
  player:SetAttribute(&quot;Sprinting&quot;,running); player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
@@ -1044,6 +1049,10 @@ function World.Build()
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
   part(&quot;Village bench&quot;,Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
+  for _,dx in ipairs({-4,0,4}) do
+   local seat=part(&quot;VillageBenchSeat&quot;,Vector3.new(3.5,.2,2),Vector3.new(x+dx,2.4,111),colors.Wood,Enum.Material.WoodPlanks,nil,&quot;Seat&quot;)
+   seat.Transparency=1; seat:SetAttribute(&quot;EnergyRestBench&quot;,true)
+  end
   part(&quot;Bench back&quot;,Vector3.new(12,2.5,.4),Vector3.new(x,3,112.3),colors.Wood,Enum.Material.Wood)
   for _,dx in ipairs({-4,4}) do part(&quot;Bench leg&quot;,Vector3.new(.6,2,.6),Vector3.new(x+dx,1,111),colors.Dark,Enum.Material.Metal) end
  end
@@ -1805,7 +1814,7 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/Config.Energy.Max,0,1),1)
  fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..Config.Energy.Max..(player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or Input.TouchEnabled and &quot;  •  Run button&quot; or &quot;  •  Shift: toggle run&quot;)
+ text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..Config.Energy.Max..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or Input.TouchEnabled and &quot;  •  Run button&quot; or &quot;  •  Shift: toggle run&quot;)
  if energy&lt;=0 and wanted then set(false) end
  local button=Actions:GetButton(&quot;Sprint&quot;); if button then button.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
 end)

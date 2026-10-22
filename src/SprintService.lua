@@ -4,7 +4,7 @@ local states={}
 local E=Config.Energy
 function Sprint.Reset(player)
  states[player]={Energy=E.Max,Wanted=false,Exhausted=false,LastDrain=-math.huge}
- player:SetAttribute("Energy",E.Max); player:SetAttribute("Sprinting",false)
+ player:SetAttribute("Resting",false); player:SetAttribute("Energy",E.Max); player:SetAttribute("Sprinting",false)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=E.WalkSpeed end
 end
 function Sprint.Request(player,wanted)
@@ -21,13 +21,18 @@ function Sprint.Step(player,dt)
  if root.Position.Y< -20 or math.abs(root.Position.X)>154 or root.Position.Z< -289 or root.Position.Z>199 then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
- local running=s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
+  local seat=h.SeatPart
+ local map=workspace:FindFirstChild("MiningValley")
+ local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
+ player:SetAttribute("Resting",resting)
+ if h.Sit then s.Wanted=false end
+ local running=not h.Sit and s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
  local velocity=root.AssemblyLinearVelocity
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude>1
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
- elseif os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*dt) end
+ elseif os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*(resting and E.BenchRegenMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
  h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)

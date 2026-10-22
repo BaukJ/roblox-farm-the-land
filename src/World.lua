@@ -139,6 +139,10 @@ function World.Build()
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
   part("Village bench",Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
+  for _,dx in ipairs({-4,0,4}) do
+   local seat=part("VillageBenchSeat",Vector3.new(3.5,.2,2),Vector3.new(x+dx,2.4,111),colors.Wood,Enum.Material.WoodPlanks,nil,"Seat")
+   seat.Transparency=1; seat:SetAttribute("EnergyRestBench",true)
+  end
   part("Bench back",Vector3.new(12,2.5,.4),Vector3.new(x,3,112.3),colors.Wood,Enum.Material.Wood)
   for _,dx in ipairs({-4,4}) do part("Bench leg",Vector3.new(.6,2,.6),Vector3.new(x+dx,1,111),colors.Dark,Enum.Material.Metal) end
  end
