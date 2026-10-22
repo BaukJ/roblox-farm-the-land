@@ -1,64 +1,79 @@
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Config = require(ReplicatedStorage.Mining.Config)
-local Shop = require(script.Parent.ShopService)
-local Mining = require(script.Parent.MiningService)
-local Controller = require(script.Parent.MiningController)
-local Pickups = require(script.Parent.Pickups)
-local feedback = ReplicatedStorage.Mining.Feedback
-local walls, sell, coinPile = require(script.Parent.World).Build()
+local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local Config=require(ReplicatedStorage.Mining.Config)
+local Shop=require(script.Parent.ShopService)
+local Mining=require(script.Parent.MiningService)
+local Controller=require(script.Parent.MiningController)
+local Pickups=require(script.Parent.Pickups)
+local Economy=require(script.Parent.Economy)
+local Miners=require(script.Parent.MinersService)
+local Profiles=require(script.Parent.ProfileStore)
+local feedback=ReplicatedStorage.Mining.Feedback
+local _,_,coinPile=require(script.Parent.World).Build()
 Pickups.Bind(coinPile)
-
-ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player, action, wall)
-	if action == "Stop" then Controller.Stop(player)
-	elseif action == "Start" then Controller.Start(player, wall) end
-end)
-
+local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
-	local inventory = Instance.new("Folder")
-	inventory.Name = "Inventory"
-	for name in pairs(Config.Ores) do
-		local count = Instance.new("IntValue")
-		count.Name = name
-		count.Parent = inventory
-	end
-	inventory.Parent = player
-	local stats = Instance.new("Folder")
-	stats.Name = "leaderstats"
-	local cash = Instance.new("IntValue")
-	cash.Name = "Cash"
-	cash.Parent = stats
-	stats.Parent = player
-	local owned = Instance.new("Folder")
-	owned.Name = "OwnedPickaxes"
-	owned:SetAttribute("Wooden", true)
-	owned.Parent = player
-	player:SetAttribute("EquippedPickaxe", "Wooden")
-	for id in pairs(Config.Upgrades) do player:SetAttribute(id, 0) end
-	player.CharacterAdded:Connect(function(character)
-		Controller.Stop(player)
-		character:WaitForChild("Humanoid")
-		player:WaitForChild("Backpack")
-		Shop.Give(player)
-	end)
-	if player.Character then Shop.Give(player) end
+ if player:FindFirstChild("Inventory") then return end
+ player:SetAttribute("ProfileReady",false)
+ for _,name in ipairs({"Inventory","Warehouse"}) do
+  local container=folder(player,name)
+  for id in pairs(Config.Ores) do local v=Instance.new("IntValue"); v.Name=id; v.Parent=container end
+ end
+ folder(player,"Miners"); folder(player,"Placements")
+ local stats=folder(player,"leaderstats")
+ local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=stats
+ local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)
+ player:SetAttribute("EquippedPickaxe","Wooden")
+ for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
+ local ok=Profiles.Load(player)
+ if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
+ if not player.Parent then Profiles.Save(player,true); return end
+ player:SetAttribute("ProfileReady",true)
+ local function characterAdded(character)
+  Controller.Stop(player)
+  local humanoid=character:WaitForChild("Humanoid",10)
+  local root=character:WaitForChild("HumanoidRootPart",10)
+  if humanoid and root and character==player.Character then task.defer(Shop.Give,player) end
+ end
+ player.CharacterAdded:Connect(characterAdded)
+ if player.Character then task.spawn(characterAdded,player.Character) end
 end
-local shopCooldown = {}
-ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, category, id)
-	local now = os.clock()
-	if now - (shopCooldown[player] or -math.huge) < 0.3 then return end
-	shopCooldown[player] = now
-	Controller.Stop(player)
-	local message
-	if category == "Pickaxes" then message = Shop.BuyOrEquip(player, id)
-	elseif category == "Upgrades" then message = Shop.BuyUpgrade(player, id)
-	elseif category == "Sell" then message = Shop.Sell(player, id) end
-	if message then feedback:FireClient(player, message) end
+ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,action,wall)
+ if not player:GetAttribute("ProfileReady") then return end
+ if action=="Stop" then Controller.Stop(player) elseif action=="Start" then Controller.Start(player,wall) end
+end)
+local cooldown={}
+local function allowed(player,delay)
+ if not player:GetAttribute("ProfileReady") then return false end
+ local now=os.clock()
+ if now-(cooldown[player] or -math.huge)<delay then return false end
+ cooldown[player]=now; return true
+end
+ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id)
+ if not allowed(player,.2) then return end
+ Controller.Stop(player)
+ local message
+ if category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
+ elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
+ elseif category=="Sell" then message=Shop.Sell(player,id)
+ elseif category=="Miners" then
+  if Shop.Near(player,"MinersShop") then message=Economy.PurchaseMiner(player,id) else message="Visit the miners shop." end
+ end
+ if message then feedback:FireClient(player,message) end
+end)
+ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
+ if not allowed(player,.08) then return end
+ local message
+ if action=="Transfer" then
+  if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
+ elseif action=="Place" then message=Miners.Swap(player,a,b) end
+ if message then feedback:FireClient(player,message) end
 end)
 Players.PlayerAdded:Connect(setup)
-for _, player in ipairs(Players:GetPlayers()) do setup(player) end
+for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
-	Mining.Cleanup(player)
-	Controller.Cleanup(player)
-	shopCooldown[player] = nil
+ player:SetAttribute("ProfileReady",false)
+ Controller.Stop(player); Profiles.Save(player,true)
+ Mining.Cleanup(player); Controller.Cleanup(player); cooldown[player]=nil
 end)
+Profiles.Start(); Miners.Start()

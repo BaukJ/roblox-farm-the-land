@@ -98,7 +98,135 @@ function Rules.Quote(key)
  return quote
 end
 return Rules
-</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">MiningController</string><ProtectedString name="Source">local RunService = game:GetService(&quot;RunService&quot;)
+</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Economy={}
+function Economy.Free(player) return math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) end
+function Economy.Stack(player,key,delta)
+ local stack=player.Miners:FindFirstChild(key)
+ if not stack and delta&gt;0 then stack=Instance.new(&quot;IntValue&quot;); stack.Name=key; stack.Parent=player.Miners end
+ if not stack or stack.Value+delta&lt;0 then return false end
+ stack.Value+=delta
+ if stack.Value==0 then stack:Destroy() end
+ return true
+end
+function Economy.Transfer(player,ore,amount)
+ if not Config.Ores[ore] or typeof(amount)~=&quot;number&quot; or amount~=amount or math.abs(amount)&gt;1e9 or amount%1~=0 then return &quot;Invalid transfer.&quot; end
+ local bag,warehouse=player.Inventory[ore],player.Warehouse[ore]
+ if amount&gt;0 then
+  amount=math.min(amount,bag.Value,math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(player.Warehouse)))
+ else
+  amount=-math.min(-amount,warehouse.Value,Economy.Free(player))
+ end
+ bag.Value-=amount; warehouse.Value+=amount
+ return amount==0 and &quot;No room or no ore to transfer.&quot; or (amount&gt;0 and &quot;Deposited &quot; or &quot;Withdrew &quot;)..math.abs(amount)..&quot; &quot;..ore
+end
+function Economy.Afford(player,quote)
+ if player.leaderstats.Cash.Value&lt;quote.Cash then return false,&quot;Not enough cash.&quot; end
+ for ore,n in pairs(quote.Ores) do
+  if player.Inventory[ore].Value+player.Warehouse[ore].Value&lt;n then return false,&quot;Need more &quot;..ore..&quot; (bag + warehouse).&quot; end
+ end
+ return true
+end
+function Economy.PurchaseMiner(player,key)
+ local quote=Rules.Quote(key)
+ if not quote then return &quot;Invalid miner configuration.&quot; end
+ local valid,reason=Economy.Afford(player,quote)
+ if not valid then return reason end
+ local spentBag=0
+ for ore,n in pairs(quote.Ores) do spentBag+=math.min(n,player.Inventory[ore].Value) end
+ if Rules.BagUsed(player)-spentBag+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for this miner.&quot; end
+ -- Atomic transaction: all validation above, no yields or client-supplied prices.
+ player.leaderstats.Cash.Value-=quote.Cash
+ for ore,n in pairs(quote.Ores) do
+  local fromBag=math.min(n,player.Inventory[ore].Value)
+  player.Inventory[ore].Value-=fromBag
+  player.Warehouse[ore].Value-=n-fromBag
+ end
+ Economy.Stack(player,key,1)
+ return &quot;Miner built and added to inventory.&quot;
+end
+return Economy
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinersService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Mining=require(script.Parent.MiningService)
+local Economy=require(script.Parent.Economy)
+local Miners={}
+local function spotFor(id)
+ if typeof(id)~=&quot;string&quot; then return end
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
+ local spots=map and map:FindFirstChild(&quot;MinerSpots&quot;)
+ return spots and spots:FindFirstChild(id)
+end
+function Miners.Swap(player,spotId,key)
+ local spot=spotFor(spotId)
+ if not spot or not Mining.Near(player,spot,Config.SpotRange) then return &quot;Move closer to that miner spot.&quot; end
+ if key~=&quot;&quot; and not Rules.Build(key) then return &quot;Unknown miner build.&quot; end
+ local old=player.Placements:FindFirstChild(spotId)
+ local inventory=key~=&quot;&quot; and player.Miners:FindFirstChild(key)
+ if key~=&quot;&quot; and (not inventory or inventory.Value&lt;1) then return &quot;That miner is not in your inventory.&quot; end
+ local build=key~=&quot;&quot; and Rules.Build(key)
+ if build and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute(&quot;OreType&quot;))&lt;1 then return &quot;That drill head cannot mine this deposit.&quot; end
+ if not old and key==&quot;&quot; then return &quot;This spot is empty.&quot; end
+ local stored=old and old:GetAttribute(&quot;Stored&quot;) or 0
+ local returned=old and 1 or 0
+ local consumed=key~=&quot;&quot; and 1 or 0
+ if Economy.Free(player)+consumed&lt;stored+returned then return &quot;Make room for the returned miner and its collected ore first.&quot; end
+ -- Validate everything before consuming inventory or changing the installed miner.
+ if consumed==1 then Economy.Stack(player,key,-1) end
+ if old then
+  player.Inventory[spot:GetAttribute(&quot;OreType&quot;)].Value+=stored
+  Economy.Stack(player,old:GetAttribute(&quot;Build&quot;),1)
+  old:Destroy()
+ end
+ if key~=&quot;&quot; then
+  local record=Instance.new(&quot;Folder&quot;); record.Name=spotId
+  record:SetAttribute(&quot;Build&quot;,key); record:SetAttribute(&quot;Stored&quot;,0); record:SetAttribute(&quot;Progress&quot;,0)
+  record.Parent=player.Placements
+ end
+ return key==&quot;&quot; and &quot;Miner returned to inventory.&quot; or &quot;Miner installed.&quot;
+end
+function Miners.Tick(player,dt)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ for _,record in ipairs(player.Placements:GetChildren()) do
+  local spot=spotFor(record.Name)
+  local build=Rules.Build(record:GetAttribute(&quot;Build&quot;))
+  if spot and build then
+   local ore=spot:GetAttribute(&quot;OreType&quot;)
+   local capacity=Config.Baskets[build.Basket].Capacity
+   local interval=Config.Engines[build.Engine].Interval
+   local stored=record:GetAttribute(&quot;Stored&quot;) or 0
+   local progress=record:GetAttribute(&quot;Progress&quot;) or 0
+   -- Production only receives live server time. No wall-clock/offline catch-up.
+   if stored&lt;capacity then
+    progress+=dt
+    while progress&gt;=interval and stored&lt;capacity do
+     progress-=interval
+     stored=math.min(capacity,stored+Rules.Yield(Config.Heads[build.Head].Strength,ore))
+    end
+   end
+   if stored&gt;=capacity then progress=0 end
+   if Mining.Near(player,spot,5) then
+    local collected=math.min(stored,Economy.Free(player))
+    if collected&gt;0 then player.Inventory[ore].Value+=collected; stored-=collected end
+   end
+   record:SetAttribute(&quot;Stored&quot;,stored)
+   record:SetAttribute(&quot;Progress&quot;,progress)
+  end
+ end
+end
+function Miners.Start()
+ local elapsed=0
+ game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
+  elapsed+=dt
+  if elapsed&lt;.2 then return end
+  local delta=math.min(elapsed,5); elapsed=0
+  for _,player in ipairs(game.Players:GetPlayers()) do Miners.Tick(player,delta) end
+ end)
+end
+return Miners
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MiningController</string><ProtectedString name="Source">local RunService = game:GetService(&quot;RunService&quot;)
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
@@ -163,9 +291,7 @@ local Service = {}
 local lastHit = {}
 
 function Service.Count(player)
-	local total = 0
-	for name in pairs(Config.Ores) do total += player.Inventory[name].Value end
-	return Rules.BagUsed(player)
+ return Rules.BagUsed(player)
 end
 
 function Service.Near(player, part, range)
@@ -235,7 +361,7 @@ local Pickups = {}
 
 -- Server owns the value and the one-time claim. Supports additional coin piles.
 function Pickups.Collect(player, pile)
-	if not pile.Parent or pile:GetAttribute(&quot;Collected&quot;) then return false end
+	if not player:GetAttribute(&quot;ProfileReady&quot;) or not pile.Parent or pile:GetAttribute(&quot;Collected&quot;) then return false end
 	local value = pile:GetAttribute(&quot;CoinValue&quot;)
 	if typeof(value) ~= &quot;number&quot; or value &lt;= 0 or value % 1 ~= 0 then return false end
 	local cash = player:FindFirstChild(&quot;leaderstats&quot;) and player.leaderstats:FindFirstChild(&quot;Cash&quot;)
@@ -276,70 +402,225 @@ function Pickups.Bind(pile)
 	pile.Destroying:Connect(function() connection:Disconnect() end)
 end
 return Pickups
-</ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">Server</string><ProtectedString name="Source">local Players = game:GetService(&quot;Players&quot;)
-local ReplicatedStorage = game:GetService(&quot;ReplicatedStorage&quot;)
-local Config = require(ReplicatedStorage.Mining.Config)
-local Shop = require(script.Parent.ShopService)
-local Mining = require(script.Parent.MiningService)
-local Controller = require(script.Parent.MiningController)
-local Pickups = require(script.Parent.Pickups)
-local feedback = ReplicatedStorage.Mining.Feedback
-local walls, sell, coinPile = require(script.Parent.World).Build()
-Pickups.Bind(coinPile)
-
-ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player, action, wall)
-	if action == &quot;Stop&quot; then Controller.Stop(player)
-	elseif action == &quot;Start&quot; then Controller.Start(player, wall) end
-end)
-
-local function setup(player)
-	local inventory = Instance.new(&quot;Folder&quot;)
-	inventory.Name = &quot;Inventory&quot;
-	for name in pairs(Config.Ores) do
-		local count = Instance.new(&quot;IntValue&quot;)
-		count.Name = name
-		count.Parent = inventory
-	end
-	inventory.Parent = player
-	local stats = Instance.new(&quot;Folder&quot;)
-	stats.Name = &quot;leaderstats&quot;
-	local cash = Instance.new(&quot;IntValue&quot;)
-	cash.Name = &quot;Cash&quot;
-	cash.Parent = stats
-	stats.Parent = player
-	local owned = Instance.new(&quot;Folder&quot;)
-	owned.Name = &quot;OwnedPickaxes&quot;
-	owned:SetAttribute(&quot;Wooden&quot;, true)
-	owned.Parent = player
-	player:SetAttribute(&quot;EquippedPickaxe&quot;, &quot;Wooden&quot;)
-	for id in pairs(Config.Upgrades) do player:SetAttribute(id, 0) end
-	player.CharacterAdded:Connect(function(character)
-		Controller.Stop(player)
-		character:WaitForChild(&quot;Humanoid&quot;)
-		player:WaitForChild(&quot;Backpack&quot;)
-		Shop.Give(player)
-	end)
-	if player.Character then Shop.Give(player) end
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ProfileCodec</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Codec={}
+local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
+function Codec.Capture(player)
+ local data={Version=1,Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ for id in pairs(Config.Pickaxes) do if player.OwnedPickaxes:GetAttribute(id) then data.Owned[id]=true end end
+ for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
+ for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
+ for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]=v.Value end
+ for _,record in ipairs(player.Placements:GetChildren()) do
+  data.Placements[record.Name]={Build=record:GetAttribute(&quot;Build&quot;),Stored=record:GetAttribute(&quot;Stored&quot;) or 0,Progress=record:GetAttribute(&quot;Progress&quot;) or 0}
+ end
+ return data
 end
-local shopCooldown = {}
-ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player, category, id)
-	local now = os.clock()
-	if now - (shopCooldown[player] or -math.huge) &lt; 0.3 then return end
-	shopCooldown[player] = now
-	Controller.Stop(player)
-	local message
-	if category == &quot;Pickaxes&quot; then message = Shop.BuyOrEquip(player, id)
-	elseif category == &quot;Upgrades&quot; then message = Shop.BuyUpgrade(player, id)
-	elseif category == &quot;Sell&quot; then message = Shop.Sell(player, id) end
-	if message then feedback:FireClient(player, message) end
+function Codec.Apply(player,data)
+ if data==nil then return true end
+ if typeof(data)~=&quot;table&quot; or data.Version~=1 then return false end
+ player.leaderstats.Cash.Value=count(data.Cash,1e12)
+ local owned=typeof(data.Owned)==&quot;table&quot; and data.Owned or {}
+ for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id==&quot;Wooden&quot; or owned[id]==true) end
+ player:SetAttribute(&quot;EquippedPickaxe&quot;,Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or &quot;Wooden&quot;)
+ local upgrades=typeof(data.Upgrades)==&quot;table&quot; and data.Upgrades or {}
+ for id,definition in pairs(Config.Upgrades) do player:SetAttribute(id,math.min(count(upgrades[id]),definition.MaxLevel)) end
+ local bag=typeof(data.Inventory)==&quot;table&quot; and data.Inventory or {}
+ local warehouse=typeof(data.Warehouse)==&quot;table&quot; and data.Warehouse or {}
+ for id in pairs(Config.Ores) do player.Inventory[id].Value=count(bag[id]); player.Warehouse[id].Value=count(warehouse[id]) end
+ local miners=typeof(data.Miners)==&quot;table&quot; and data.Miners or {}
+ for key,n in pairs(miners) do
+  if Rules.Build(key) and count(n,10000)&gt;0 then local value=Instance.new(&quot;IntValue&quot;); value.Name=key; value.Value=n; value.Parent=player.Miners end
+ end
+ local placements=typeof(data.Placements)==&quot;table&quot; and data.Placements or {}
+ for spot,record in pairs(placements) do
+  if typeof(spot)==&quot;string&quot; and typeof(record)==&quot;table&quot; then
+   local ore,index=spot:match(&quot;^([%w]+)_(%d+)$&quot;)
+   local build=Rules.Build(record.Build)
+   if Config.Ores[ore] and (index==&quot;1&quot; or index==&quot;2&quot;) and build and Rules.Yield(Config.Heads[build.Head].Strength,ore)&gt;0 then
+    local value=Instance.new(&quot;Folder&quot;); value.Name=spot
+    value:SetAttribute(&quot;Build&quot;,record.Build)
+    value:SetAttribute(&quot;Stored&quot;,math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity))
+    local progress=record.Progress
+    value:SetAttribute(&quot;Progress&quot;,typeof(progress)==&quot;number&quot; and progress==progress and math.clamp(progress,0,Config.Engines[build.Engine].Interval) or 0)
+    value.Parent=player.Placements
+   end
+  end
+ end
+ return true
+end
+return Codec
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ProfileStore</string><ProtectedString name="Source">local DataStoreService=game:GetService(&quot;DataStoreService&quot;)
+local RunService=game:GetService(&quot;RunService&quot;)
+local HttpService=game:GetService(&quot;HttpService&quot;)
+local Codec=require(script.Parent.ProfileCodec)
+local Profiles={}
+local sessions={}
+local store
+local storeOk,storeResult=pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and &quot;MiningValley_Studio_v1&quot; or &quot;MiningValley_v1&quot;) end)
+if storeOk then store=storeResult end
+local function update(key,callback)
+ local last
+ for attempt=1,3 do
+  local ok,result=pcall(function() return store:UpdateAsync(key,callback) end)
+  if ok then return true,result end
+  last=result
+  if attempt&lt;3 then task.wait(attempt) end
+ end
+ return false,last
+end
+function Profiles.Load(player)
+ local token=HttpService:GenerateGUID(false)
+ local state={Token=token,Key=&quot;Player_&quot;..player.UserId,LastSave=os.clock(),Preview=false,Busy=false}
+ sessions[player]=state
+ if not store or (RunService:IsStudio() and game.GameId==0) then
+  state.Preview=true; player:SetAttribute(&quot;SaveStatus&quot;,&quot;Studio preview: saving unavailable&quot;)
+  return RunService:IsStudio()
+ end
+ local locked=false
+ local ok,result=update(state.Key,function(current)
+  if current and typeof(current)~=&quot;table&quot; then locked=true; return nil end
+  if current and current.Session and current.Session.Id~=token and (current.Session.Expires or 0)&gt;os.time() then locked=true; return nil end
+  locked=false
+  return {Data=current and current.Data or nil,Session={Id=token,Expires=os.time()+180}}
+ end)
+ if not ok then
+  if RunService:IsStudio() then
+   state.Preview=true; player:SetAttribute(&quot;SaveStatus&quot;,&quot;Studio preview: saving unavailable&quot;)
+   warn(&quot;Mining Valley: Studio saving unavailable; no cloud profile will be overwritten.&quot;)
+   return true
+  end
+  sessions[player]=nil; return false
+ end
+ if locked or not result or not Codec.Apply(player,result.Data) then sessions[player]=nil; return false end
+ player:SetAttribute(&quot;SaveStatus&quot;,&quot;Progress saving enabled&quot;)
+ return true
+end
+function Profiles.Save(player,release)
+ local state=sessions[player]
+ if not state then return false end
+ if state.Preview then if release then sessions[player]=nil end; return true end
+ local deadline=os.clock()+22
+ while state.Busy and os.clock()&lt;deadline do task.wait(.1) end
+ if state.Busy then return false end
+ state.Busy=true
+ local snapshot=Codec.Capture(player)
+ local lost=false
+ local ok,result=update(state.Key,function(current)
+  if not current or not current.Session or current.Session.Id~=state.Token then lost=true; return nil end
+  local session=not release and {Id=state.Token,Expires=os.time()+180} or nil
+  return {Data=snapshot,Session=session}
+ end)
+ state.Busy=false
+ if lost then player:SetAttribute(&quot;ProfileReady&quot;,false); player:Kick(&quot;Your save session moved to another server. Please rejoin.&quot;); return false end
+ if ok and result then
+  state.LastSave=os.clock()
+  player:SetAttribute(&quot;SaveStatus&quot;,&quot;Saved&quot;)
+  if release then sessions[player]=nil end
+  return true
+ end
+ player:SetAttribute(&quot;SaveStatus&quot;,&quot;Save delayed; retrying&quot;)
+ if os.clock()-state.LastSave&gt;120 then player:SetAttribute(&quot;ProfileReady&quot;,false); player:Kick(&quot;Saving is unavailable. Please rejoin shortly; your last save is safe.&quot;) end
+ return false
+end
+function Profiles.Start()
+ task.spawn(function()
+  while task.wait(60) do
+   for player in pairs(sessions) do if player.Parent and player:GetAttribute(&quot;ProfileReady&quot;) then task.spawn(Profiles.Save,player,false) end end
+  end
+ end)
+ game:BindToClose(function()
+  local pending=0
+  for player in pairs(sessions) do
+   player:SetAttribute(&quot;ProfileReady&quot;,false); pending+=1
+   task.spawn(function() Profiles.Save(player,true); pending-=1 end)
+  end
+  local deadline=os.clock()+25
+  while pending&gt;0 and os.clock()&lt;deadline do task.wait(.1) end
+ end)
+end
+return Profiles
+</ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">Server</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+local ReplicatedStorage=game:GetService(&quot;ReplicatedStorage&quot;)
+local Config=require(ReplicatedStorage.Mining.Config)
+local Shop=require(script.Parent.ShopService)
+local Mining=require(script.Parent.MiningService)
+local Controller=require(script.Parent.MiningController)
+local Pickups=require(script.Parent.Pickups)
+local Economy=require(script.Parent.Economy)
+local Miners=require(script.Parent.MinersService)
+local Profiles=require(script.Parent.ProfileStore)
+local feedback=ReplicatedStorage.Mining.Feedback
+local _,_,coinPile=require(script.Parent.World).Build()
+Pickups.Bind(coinPile)
+local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=parent; return f end
+local function setup(player)
+ if player:FindFirstChild(&quot;Inventory&quot;) then return end
+ player:SetAttribute(&quot;ProfileReady&quot;,false)
+ for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
+  local container=folder(player,name)
+  for id in pairs(Config.Ores) do local v=Instance.new(&quot;IntValue&quot;); v.Name=id; v.Parent=container end
+ end
+ folder(player,&quot;Miners&quot;); folder(player,&quot;Placements&quot;)
+ local stats=folder(player,&quot;leaderstats&quot;)
+ local cash=Instance.new(&quot;IntValue&quot;); cash.Name=&quot;Cash&quot;; cash.Parent=stats
+ local owned=folder(player,&quot;OwnedPickaxes&quot;); owned:SetAttribute(&quot;Wooden&quot;,true)
+ player:SetAttribute(&quot;EquippedPickaxe&quot;,&quot;Wooden&quot;)
+ for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
+ local ok=Profiles.Load(player)
+ if not ok then player:Kick(&quot;Your saved progress could not be loaded safely. Please rejoin shortly.&quot;); return end
+ if not player.Parent then Profiles.Save(player,true); return end
+ player:SetAttribute(&quot;ProfileReady&quot;,true)
+ local function characterAdded(character)
+  Controller.Stop(player)
+  local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
+  local root=character:WaitForChild(&quot;HumanoidRootPart&quot;,10)
+  if humanoid and root and character==player.Character then task.defer(Shop.Give,player) end
+ end
+ player.CharacterAdded:Connect(characterAdded)
+ if player.Character then task.spawn(characterAdded,player.Character) end
+end
+ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,action,wall)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ if action==&quot;Stop&quot; then Controller.Stop(player) elseif action==&quot;Start&quot; then Controller.Start(player,wall) end
+end)
+local cooldown={}
+local function allowed(player,delay)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
+ local now=os.clock()
+ if now-(cooldown[player] or -math.huge)&lt;delay then return false end
+ cooldown[player]=now; return true
+end
+ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id)
+ if not allowed(player,.2) then return end
+ Controller.Stop(player)
+ local message
+ if category==&quot;Pickaxes&quot; then message=Shop.BuyOrEquip(player,id)
+ elseif category==&quot;Upgrades&quot; then message=Shop.BuyUpgrade(player,id)
+ elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id)
+ elseif category==&quot;Miners&quot; then
+  if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.PurchaseMiner(player,id) else message=&quot;Visit the miners shop.&quot; end
+ end
+ if message then feedback:FireClient(player,message) end
+end)
+ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
+ if not allowed(player,.08) then return end
+ local message
+ if action==&quot;Transfer&quot; then
+  if Shop.Near(player,&quot;WarehouseShop&quot;) then message=Economy.Transfer(player,a,b) else message=&quot;Visit the warehouse.&quot; end
+ elseif action==&quot;Place&quot; then message=Miners.Swap(player,a,b) end
+ if message then feedback:FireClient(player,message) end
 end)
 Players.PlayerAdded:Connect(setup)
-for _, player in ipairs(Players:GetPlayers()) do setup(player) end
+for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
-	Mining.Cleanup(player)
-	Controller.Cleanup(player)
-	shopCooldown[player] = nil
+ player:SetAttribute(&quot;ProfileReady&quot;,false)
+ Controller.Stop(player); Profiles.Save(player,true)
+ Mining.Cleanup(player); Controller.Cleanup(player); cooldown[player]=nil
 end)
+Profiles.Start(); Miners.Start()
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
@@ -414,121 +695,81 @@ function Shop.Sell(player, selection)
 	return Mining.Sell(player, counter, selection)
 end
 return Shop
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">World</string><ProtectedString name="Source">-- Map construction is independent of player economy and mining rules.
-local World = {}
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">World</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local World={}
 function World.Build()
-	local map = Instance.new(&quot;Model&quot;)
-	map.Name = &quot;MiningValley&quot;
-	map.Parent = workspace
-	local function part(name, size, position, color, material)
-		local p = Instance.new(&quot;Part&quot;)
-		p.Name, p.Size, p.Position = name, size, position
-		p.Anchored = true
-		p.Color = color
-		p.Material = material or Enum.Material.Slate
-		p.TopSurface = Enum.SurfaceType.Smooth
-		p.Parent = map
-		return p
-	end
-	local function sign(p, text)
-		local ore = p:GetAttribute(&quot;OreType&quot;)
-		local direction = ore == &quot;Clay&quot; and Vector3.new(-1,0,0) or ore == &quot;Copper&quot; and Vector3.new(0,0,-1) or Vector3.new(1,0,0)
-		local board = part(p.Name .. &quot;Sign&quot;, Vector3.new(16, 4, 0.4), p.Position + Vector3.new(0, p.Size.Y / 2 + (ore and 3 or 8), 0), Color3.fromRGB(25,30,38), Enum.Material.Wood)
-		board.CanCollide = false
-		if not ore then board.Position += Vector3.new(-16,0,0) end
-		board.CFrame = CFrame.lookAt(board.Position, board.Position + direction)
-		for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back}) do
-		local gui = Instance.new(&quot;SurfaceGui&quot;)
-		gui.Face = face
-		gui.CanvasSize = Vector2.new(640,160)
-		gui.AlwaysOnTop = false
-		gui.Parent = board
-		local label = Instance.new(&quot;TextLabel&quot;)
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 0.2
-		label.BackgroundColor3 = Color3.fromRGB(25, 30, 38)
-		label.TextColor3 = Color3.new(1, 1, 1)
-		label.Font = Enum.Font.GothamBold
-		label.TextSize = 32
-		label.TextWrapped = true
-		label.Text = text
-		label.Parent = gui
-		end
-	end
-	local stone = Color3.fromRGB(74, 83, 84)
-	part(&quot;Ground&quot;, Vector3.new(150, 2, 150), Vector3.new(0, -1, 0), Color3.fromRGB(85, 113, 82), Enum.Material.Grass)
-	-- A central rock mass and outer cliffs leave a continuous rectangular loop.
-	part(&quot;CentralRidge&quot;, Vector3.new(56, 22, 56), Vector3.new(0, 11, 0), stone)
-	for _, z in ipairs({-70, 70}) do part(&quot;Cliff&quot;, Vector3.new(150, 26, 10), Vector3.new(0, 13, z), stone) end
-	for _, x in ipairs({-70, 70}) do part(&quot;Cliff&quot;, Vector3.new(10, 26, 130), Vector3.new(x, 13, 0), stone) end
-	local path = Color3.fromRGB(164, 151, 119)
-	for _, z in ipairs({-44, 44}) do part(&quot;LoopPath&quot;, Vector3.new(106, 0.12, 23), Vector3.new(0, 0.06, z), path, Enum.Material.Ground) end
-	for _, x in ipairs({-44, 44}) do part(&quot;LoopPath&quot;, Vector3.new(23, 0.12, 106), Vector3.new(x, 0.06, 0), path, Enum.Material.Ground) end
-	local spawn = Instance.new(&quot;SpawnLocation&quot;)
-	spawn.Name = &quot;CampSpawn&quot;
-	spawn.Size = Vector3.new(7, 1, 7)
-	spawn.Position = Vector3.new(-44, 0.5, 34)
-	spawn.Anchored, spawn.Neutral = true, true
-	spawn.Duration = 0
-	spawn.Parent = map
-	local function shop(name, position, title, color)
-		local counter = part(name, Vector3.new(8,4,7), position, color, Enum.Material.WoodPlanks)
-		part(name .. &quot;Roof&quot;, Vector3.new(10,1,9), position + Vector3.new(0,6,0), color, Enum.Material.WoodPlanks)
-		local board = part(name .. &quot;Title&quot;, Vector3.new(9,3,0.4), position + Vector3.new(0,5,4.6), Color3.fromRGB(25,30,38), Enum.Material.Wood)
-		board.CanCollide = false
-		for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
-			local gui = Instance.new(&quot;SurfaceGui&quot;)
-			gui.Face, gui.CanvasSize = face, Vector2.new(500,160)
-			gui.Parent = board
-			local label = Instance.new(&quot;TextLabel&quot;)
-			label.Size = UDim2.fromScale(1,1)
-			label.BackgroundTransparency = 1
-			label.TextColor3 = Color3.new(1,1,1)
-			label.Font, label.TextSize = Enum.Font.GothamBold, 34
-			label.Text = title .. &quot;\nWalk up to browse&quot;
-			label.Parent = gui
-		end
-		return counter
-	end
-	shop(&quot;PickaxeShop&quot;, Vector3.new(-18,2,58), &quot;PICKAXES&quot;, Color3.fromRGB(70,113,151))
-	shop(&quot;UpgradeShop&quot;, Vector3.new(12,2,58), &quot;UPGRADES&quot;, Color3.fromRGB(125,81,153))
-	local sell = shop(&quot;SellShop&quot;, Vector3.new(-44,2,58), &quot;SELL ORE&quot;, Color3.fromRGB(64,142,103))
-	local coinPile = part(&quot;TestCoinPile&quot;, Vector3.new(5,1.2,5), Vector3.new(-44,0.7,-2), Color3.fromRGB(255,193,36), Enum.Material.Metal)
-	coinPile.CanCollide = false
-	coinPile.Transparency = 1
-	coinPile:SetAttribute(&quot;CoinValue&quot;, 1000)
-	for index=1,9 do
-		local coin = Instance.new(&quot;Part&quot;)
-		coin.Name, coin.Shape = &quot;Coin&quot;, Enum.PartType.Cylinder
-		coin.Size = Vector3.new(0.35,1.4,1.4)
-		coin.CFrame = CFrame.new(coinPile.Position + Vector3.new(((index-1)%3-1)*1.3, math.floor((index-1)/3)*0.18, (math.floor((index-1)/3)-1)*1.1)) * CFrame.Angles(0,0,math.rad(90))
-		coin.Color, coin.Material = Color3.fromRGB(255,193,36), Enum.Material.Metal
-		coin.Anchored, coin.CanCollide, coin.CanTouch = true, false, false
-		coin.Parent = coinPile
-	end
-	local coinLabel = Instance.new(&quot;BillboardGui&quot;)
-	coinLabel.Size, coinLabel.StudsOffset = UDim2.fromOffset(160,35), Vector3.new(0,3,0)
-	coinLabel.Parent = coinPile
-	local amountLabel = Instance.new(&quot;TextLabel&quot;)
-	amountLabel.Size = UDim2.fromScale(1,1)
-	amountLabel.BackgroundTransparency = 1
-	amountLabel.TextColor3 = Color3.fromRGB(255,213,70)
-	amountLabel.Font, amountLabel.TextSize, amountLabel.Text = Enum.Font.GothamBold, 22, &quot;$1,000 • Walk over&quot;
-	amountLabel.Parent = coinLabel
-	local walls = {}
-	local config = require(game.ReplicatedStorage.Mining.Config)
-	local positions = {Clay = Vector3.new(-29, 6, 20), Copper = Vector3.new(5, 6, -29), Coal = Vector3.new(29, 6, 10)}
-	for _, name in ipairs({&quot;Clay&quot;, &quot;Copper&quot;, &quot;Coal&quot;}) do
-		local ore = config.Ores[name]
-		local size = name == &quot;Copper&quot; and Vector3.new(18, 12, 3) or Vector3.new(3, 12, 18)
-		local wall = part(name .. &quot;Wall&quot;, size, positions[name], ore.Color)
-		wall:SetAttribute(&quot;OreType&quot;, name)
-		local required = ({Clay = &quot;Wooden&quot;, Copper = &quot;Copper&quot;, Coal = &quot;Iron&quot;})[name]
-		sign(wall, name:upper() .. &quot;  |  $&quot; .. ore.Value .. &quot; each\n&quot; .. required .. &quot; Pickaxe or better • Hold E&quot;)
-		walls[#walls + 1] = wall
-	end
-	sign(spawn, &quot;MINING VALLEY\nEquip pickaxe [1] • Follow the loop&quot;)
-	return walls, sell, coinPile
+ local map=Instance.new(&quot;Model&quot;); map.Name=&quot;MiningValley&quot;; map.Parent=workspace
+ local function part(name,size,position,color,material,parent)
+  local p=Instance.new(&quot;Part&quot;); p.Name=name; p.Size=size; p.Position=position; p.Anchored=true
+  p.Color=color; p.Material=material or Enum.Material.Slate; p.TopSurface=Enum.SurfaceType.Smooth; p.Parent=parent or map
+  return p
+ end
+ local function sign(name,position,direction,text,width,height)
+  local board=part(name,Vector3.new(width or 17,height or 4,.35),position,Color3.fromRGB(23,30,39),Enum.Material.Wood)
+  board.CanCollide=false; board.CFrame=CFrame.lookAt(position,position+direction)
+  for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
+   local surface=Instance.new(&quot;SurfaceGui&quot;); surface.Face=face; surface.CanvasSize=Vector2.new(640,160); surface.Parent=board
+   local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1
+   label.TextColor3=Color3.new(1,1,1); label.Font=Enum.Font.GothamBold; label.TextSize=30; label.TextWrapped=true; label.Text=text; label.Parent=surface
+  end
+ end
+ local stone=Color3.fromRGB(68,78,79)
+ part(&quot;Ground&quot;,Vector3.new(330,2,330),Vector3.new(0,-1,0),Color3.fromRGB(81,108,77),Enum.Material.Grass)
+ part(&quot;CentralRidge&quot;,Vector3.new(180,25,180),Vector3.new(0,12.5,0),stone)
+ for _,z in ipairs({-157,157}) do part(&quot;Cliff&quot;,Vector3.new(330,28,10),Vector3.new(0,14,z),stone) end
+ for _,x in ipairs({-157,157}) do part(&quot;Cliff&quot;,Vector3.new(10,28,310),Vector3.new(x,14,0),stone) end
+ for _,z in ipairs({-112,112}) do part(&quot;LoopPath&quot;,Vector3.new(254,.12,30),Vector3.new(0,.06,z),Color3.fromRGB(160,147,116),Enum.Material.Ground) end
+ for _,x in ipairs({-112,112}) do part(&quot;LoopPath&quot;,Vector3.new(30,.12,254),Vector3.new(x,.06,0),Color3.fromRGB(160,147,116),Enum.Material.Ground) end
+ local spawn=Instance.new(&quot;SpawnLocation&quot;); spawn.Name=&quot;CampSpawn&quot;; spawn.Size=Vector3.new(7,1,7); spawn.Position=Vector3.new(-112,.5,108)
+ spawn.Anchored=true; spawn.Neutral=true; spawn.Duration=0; spawn.Parent=map
+ sign(&quot;CampSign&quot;,Vector3.new(-142,9,108),Vector3.new(1,0,0),&quot;MINING VALLEY\nE: mine • F: miners • I: inventory&quot;,19,5)
+ local function shop(name,x,title,color)
+  local position=Vector3.new(x,2,140)
+  local counter=part(name,Vector3.new(8,4,7),position,color,Enum.Material.WoodPlanks)
+  part(name..&quot;Roof&quot;,Vector3.new(11,1,10),position+Vector3.new(0,7,0),color,Enum.Material.WoodPlanks)
+  for _,dx in ipairs({-4.5,4.5}) do for _,dz in ipairs({-3.5,3.5}) do part(name..&quot;Post&quot;,Vector3.new(.45,8,.45),Vector3.new(x+dx,4,140+dz),Color3.fromRGB(91,66,45),Enum.Material.Wood) end end
+  sign(name..&quot;Sign&quot;,Vector3.new(x,7,135),Vector3.new(0,0,-1),title..&quot;\nWalk up to browse&quot;,11,3)
+  part(name..&quot;Path&quot;,Vector3.new(11,.14,20),Vector3.new(x,.07,130),Color3.fromRGB(160,147,116),Enum.Material.Ground)
+  return counter
+ end
+ shop(&quot;PickaxeShop&quot;,-108,&quot;PICKAXES&quot;,Color3.fromRGB(65,109,146))
+ shop(&quot;UpgradeShop&quot;,-78,&quot;UPGRADES&quot;,Color3.fromRGB(123,79,148))
+ local sell=shop(&quot;SellShop&quot;,-48,&quot;SELL ORE&quot;,Color3.fromRGB(63,139,100))
+ shop(&quot;WarehouseShop&quot;,-18,&quot;WAREHOUSE&quot;,Color3.fromRGB(161,119,57))
+ shop(&quot;MinersShop&quot;,12,&quot;BUILD MINERS&quot;,Color3.fromRGB(66,131,142))
+ local spots=Instance.new(&quot;Folder&quot;); spots.Name=&quot;MinerSpots&quot;; spots.Parent=map
+ local walls={}
+ for index,ore in ipairs(Config.OreOrder) do
+  local segment=math.floor((index-1)/6)
+  local offset=(index-1)%6
+  local position,direction
+  if segment==0 then position=Vector3.new(-91,6,75-offset*30); direction=Vector3.new(-1,0,0)
+  elseif segment==1 then position=Vector3.new(-75+offset*30,6,-91); direction=Vector3.new(0,0,-1)
+  elseif segment==2 then position=Vector3.new(91,6,-75+offset*30); direction=Vector3.new(1,0,0)
+  else position=Vector3.new(75-offset*30,6,91); direction=Vector3.new(0,0,1) end
+  local definition=Config.Ores[ore]
+  local wall=part(ore..&quot;Wall&quot;,Vector3.new(18,12,3),position,definition.Color)
+  wall.CFrame=CFrame.lookAt(position,position+direction)
+  wall:SetAttribute(&quot;OreType&quot;,ore); table.insert(walls,wall)
+  sign(ore..&quot;Sign&quot;,position+Vector3.new(0,9,0)+direction*.2,direction,string.upper(ore)..&quot; • $&quot;..definition.Value..&quot; each\n&quot;..Config.PickaxeOrder[definition.Strength-1]..&quot; pickaxe or better&quot;,22,4)
+  local tangent=Vector3.new(-direction.Z,0,direction.X)
+  for slot=1,2 do
+   local padPosition=Vector3.new(position.X,.2,position.Z)+direction*10+tangent*(slot==1 and -10 or 10)
+   local pad=part(ore..&quot;_&quot;..slot,Vector3.new(5,.4,5),padPosition,Color3.fromRGB(70,138,149),Enum.Material.Metal,spots)
+   pad:SetAttribute(&quot;OreType&quot;,ore)
+  end
+ end
+ local pile=part(&quot;TestCoinPile&quot;,Vector3.new(5,1.2,5),Vector3.new(-112,.7,88),Color3.fromRGB(255,193,36),Enum.Material.Metal)
+ pile.Transparency=1; pile.CanCollide=false; pile:SetAttribute(&quot;CoinValue&quot;,1000)
+ for i=1,9 do
+  local coin=part(&quot;Coin&quot;,Vector3.new(.35,1.4,1.4),pile.Position,Color3.fromRGB(255,193,36),Enum.Material.Metal,pile)
+  coin.Shape=Enum.PartType.Cylinder; coin.CanCollide=false; coin.CanTouch=false
+  coin.CFrame=CFrame.new(pile.Position+Vector3.new(((i-1)%3-1)*1.3,math.floor((i-1)/3)*.18,(math.floor((i-1)/3)-1)*1.1))*CFrame.Angles(0,0,math.rad(90))
+ end
+ local marker=Instance.new(&quot;BillboardGui&quot;); marker.Size=UDim2.fromOffset(170,32); marker.StudsOffset=Vector3.new(0,3,0); marker.Parent=pile
+ local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.fromScale(1,1); label.BackgroundTransparency=1; label.TextColor3=Color3.fromRGB(255,213,70)
+ label.Font=Enum.Font.GothamBold; label.TextSize=21; label.Text=&quot;$1,000 • Walk over&quot;; label.Parent=marker
+ return walls,sell,pile
 end
 return World
 </ProtectedString></Properties></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Tool"><Properties><string name="Name">PickaxeTemplate</string><bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string></Properties><Item class="Part" referent="Handle"><Properties><string name="Name">Handle</string><Vector3 name="size"><X>0.35</X><Y>3</Y><Z>0.35</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3></Properties></Item><Item class="Part" referent="Head"><Properties><string name="Name">PickHead</string><Vector3 name="size"><X>0.45</X><Y>0.4</Y><Z>2.6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3></Properties></Item><Item class="WeldConstraint"><Properties><string name="Name">PickaxeWeld</string><Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref></Properties></Item></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">Hud</string><ProtectedString name="Source">local player = game.Players.LocalPlayer

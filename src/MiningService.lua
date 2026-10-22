@@ -6,9 +6,7 @@ local Service = {}
 local lastHit = {}
 
 function Service.Count(player)
-	local total = 0
-	for name in pairs(Config.Ores) do total += player.Inventory[name].Value end
-	return Rules.BagUsed(player)
+ return Rules.BagUsed(player)
 end
 
 function Service.Near(player, part, range)

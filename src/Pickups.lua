@@ -5,7 +5,7 @@ local Pickups = {}
 
 -- Server owns the value and the one-time claim. Supports additional coin piles.
 function Pickups.Collect(player, pile)
-	if not pile.Parent or pile:GetAttribute("Collected") then return false end
+	if not player:GetAttribute("ProfileReady") or not pile.Parent or pile:GetAttribute("Collected") then return false end
 	local value = pile:GetAttribute("CoinValue")
 	if typeof(value) ~= "number" or value <= 0 or value % 1 ~= 0 then return false end
 	local cash = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
