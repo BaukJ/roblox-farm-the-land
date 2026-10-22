@@ -1,6 +1,6 @@
 local Config = {
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
- PassageIds={"Pass1","Pass2","Pass3","Pass4","Road1","Road2","Road3","Road4","Road5","Road6","Road7","Road8","Road9","Road10","Link1","Link2","Link3","Link4"},
+ PassageIds={"Pass1","Pass2","Pass3","Pass4","Road1","Road2","Road3","Road4","Road5","Road6","Road7","Road8","Road9","Road10","Link1","Link2","Link3","Link4","Link1Exit","Link2Exit","Link3Exit","Link4Exit"},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
@@ -38,7 +38,7 @@ local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel 
 for index,name in ipairs(tools) do
  local id=name:gsub(" ","")
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  if index>1 then
   costs[Config.OreOrder[index-1]]=4+index

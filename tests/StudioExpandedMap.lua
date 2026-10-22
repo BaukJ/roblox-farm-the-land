@@ -4,7 +4,7 @@ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Includ
 local errors={};local function check(ok,message) if not ok then table.insert(errors,message) end end
 check(map:GetAttribute('LayoutVersion')==2,'Map version')
 check(#map.ExplorationRooms:GetChildren()==11,'Eleven rooms')
-check(#map.Shortcuts:GetChildren()==14,'Ten main-road gates and four shortcuts')
+check(#map.Shortcuts:GetChildren()==18,'Ten main-road gates and eight independent shortcut ends')
 check(#map.MinerSpots:GetChildren()==42,'42 compatible miner spots')
 check(map:GetAttribute('MainTrailLength')>2200,'Longer route')
 local rooms=map.ExplorationRooms:GetChildren();table.sort(rooms,function(a,b)return a:GetAttribute('Index')<b:GetAttribute('Index') end)
@@ -51,4 +51,4 @@ for _,gate in ipairs(map.Shortcuts:GetChildren()) do
  check(collider~=nil,'Missing local gate '..gate.Name)
 end
 for _,message in ipairs(errors) do warn(message) end
-if #errors==0 then print('PASS EXPANDED MAP: 11 rooms, 14 gates, three clay faces, clear lanes, continuous floors, gentle slopes, exposed deposits, wall-contact miners and village foundations. Route '..math.floor(map:GetAttribute('MainTrailLength'))..' studs / '..math.floor(map:GetAttribute('MainTrailSeconds'))..' sec walking.') else warn('EXPANDED MAP ERRORS: '..#errors) end
+if #errors==0 then print('PASS EXPANDED MAP: 11 rooms, 18 gates, three clay faces, clear lanes, continuous floors, gentle slopes, exposed deposits, wall-contact miners and village foundations. Route '..math.floor(map:GetAttribute('MainTrailLength'))..' studs / '..math.floor(map:GetAttribute('MainTrailSeconds'))..' sec walking.') else warn('EXPANDED MAP ERRORS: '..#errors) end

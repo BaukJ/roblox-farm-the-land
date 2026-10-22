@@ -10,7 +10,10 @@ function Debug.Execute(player,action)
  elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added $1,000,000."
  elseif action=="Pickaxe" then
   local id=Config.PickaxeOrder[#Config.PickaxeOrder]
-  player.OwnedPickaxes:SetAttribute(id,true); player:SetAttribute("EquippedPickaxe",id); Shop.Give(player)
+  local items=require(script.Parent.BagItems)
+  local item=items.Best(player,id) or items.Pickaxe(player,id)
+  item:SetAttribute("Durability",Config.Pickaxes[id].Durability)
+  player:SetAttribute("EquippedPickaxeItem",item.Name); player:SetAttribute("EquippedPickaxe",id); Shop.Give(player)
   return "Best pickaxe equipped."
  end
 end

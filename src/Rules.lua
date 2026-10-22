@@ -12,7 +12,10 @@ function Rules.Count(folder)
  if folder then for _,v in ipairs(folder:GetChildren()) do if v:IsA("IntValue") then total+=v.Value end end end
  return total
 end
-function Rules.BagUsed(player) return Rules.Count(player:FindFirstChild("Inventory"))+Rules.Count(player:FindFirstChild("Miners")) end
+function Rules.BagUsed(player)
+ local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
+ return Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)
+end
 function Rules.Build(key)
  if typeof(key)~="string" or #key>40 then return end
  local h,e,b=key:match("^(H%d+)|(E%d+)|(B%d+)$")

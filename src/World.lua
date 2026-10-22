@@ -144,14 +144,14 @@ function World.Build()
  local timber=Color3.fromRGB(128,91,57); local warehouseRoof=Color3.fromRGB(133,86,61)
  warehousePiece("Warehouse stone plinth",Vector3.new(38,.6,42),Vector3.new(0,.3,0),colors.Stone,Enum.Material.Cobblestone)
  warehousePiece("Warehouse rear wall",Vector3.new(36,18,1),Vector3.new(0,9.6,20),Color3.fromRGB(193,159,112),Enum.Material.WoodPlanks)
- warehousePiece("Warehouse east wall",Vector3.new(1,18,40),Vector3.new(18,9.6,0),colors.Plaster,Enum.Material.Plaster)
- -- Split the west wall around an eight-stud-wide open doorway.
+ warehousePiece("Warehouse west wall",Vector3.new(1,18,40),Vector3.new(-18,9.6,0),colors.Plaster,Enum.Material.Plaster)
+ -- Split the east wall around an eight-stud-wide open doorway.
  for _,section in ipairs({{-14,12},{12,16}}) do
-  warehousePiece("Warehouse delivery wall",Vector3.new(1,18,section[2]),Vector3.new(-18,9.6,section[1]),colors.Plaster,Enum.Material.Plaster)
+  warehousePiece("Warehouse delivery wall",Vector3.new(1,18,section[2]),Vector3.new(18,9.6,section[1]),colors.Plaster,Enum.Material.Plaster)
  end
- warehousePiece("Delivery door lintel",Vector3.new(1,8,10),Vector3.new(-18,14.6,-3),colors.Plaster,Enum.Material.Plaster)
- warehousePiece("Open sliding barn door",Vector3.new(.7,10,8),Vector3.new(-18.8,5.6,9),timber,Enum.Material.WoodPlanks)
- warehousePiece("Barn door rail",Vector3.new(.5,.4,23),Vector3.new(-19,11,0),colors.Dark,Enum.Material.Metal)
+ warehousePiece("Delivery door lintel",Vector3.new(1,8,10),Vector3.new(18,14.6,-3),colors.Plaster,Enum.Material.Plaster)
+ warehousePiece("Open sliding barn door",Vector3.new(.7,10,8),Vector3.new(18.8,5.6,9),timber,Enum.Material.WoodPlanks)
+ warehousePiece("Barn door rail",Vector3.new(.5,.4,23),Vector3.new(19,11,0),colors.Dark,Enum.Material.Metal)
  warehousePiece("Warehouse front sill",Vector3.new(36,3,1),Vector3.new(0,2.1,-20),colors.Plaster,Enum.Material.Plaster)
  warehousePiece("Warehouse hatch header",Vector3.new(36,8,1),Vector3.new(0,14.6,-20),colors.Plaster,Enum.Material.Plaster)
  for _,x in ipairs({-15,15}) do warehousePiece("Hatch side wall",Vector3.new(6,7,1),Vector3.new(x,7,-20),colors.Plaster,Enum.Material.Plaster) end
@@ -164,10 +164,10 @@ function World.Build()
  end
  warehousePiece("Warehouse roof ridge",Vector3.new(.9,.8,46),Vector3.new(0,25.3,0),warehouseRoof,Enum.Material.Slate)
  sign("WarehouseShopSign",warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,"WAREHOUSE",28,4)
- sign("WarehouseDeliverySign",warehouseFrame:PointToWorldSpace(Vector3.new(-22,9,-3)),-warehouseFrame.RightVector,"ORE DROP-OFF\nWalk in to store ores",14,4)
+ sign("WarehouseDeliverySign",warehouseFrame:PointToWorldSpace(Vector3.new(22,9,-3)),warehouseFrame.RightVector,"ORE DROP-OFF\nWalk in to store ores",14,4)
  worker("WarehouseShop",warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
  path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,72),12)
- path(warehouseFrame:PointToWorldSpace(Vector3.new(-24,0,-3)),Vector3.new(20,0,40),10)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(20,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do
   for _,y in ipairs({1,5,9}) do warehousePiece("Warehouse storage shelf",Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
@@ -175,11 +175,11 @@ function World.Build()
   for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z))) end end
  end
  for i=1,24 do
-  local offset=Vector3.new(-18-rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))
+  local offset=Vector3.new(18+rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))
   local ore=warehousePiece("Spilled delivery ore",Vector3.new(1.3,1.2,1.4)*rng:NextNumber(.7,1.4),offset,Config.Ores[Config.OreOrder[1+(i%6)]].Color,Enum.Material.Slate)
   ore.CFrame*=CFrame.Angles(i*.4,i*.7,.2); ore.CanCollide=false; ore.CanQuery=false
  end
- local delivery=warehousePiece("WarehouseDelivery",Vector3.new(15,9,8),Vector3.new(-21,4,-3),colors.Grass,Enum.Material.SmoothPlastic)
+ local delivery=warehousePiece("WarehouseDelivery",Vector3.new(15,9,8),Vector3.new(21,4,-3),colors.Grass,Enum.Material.SmoothPlastic)
  delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
  lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
  require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})

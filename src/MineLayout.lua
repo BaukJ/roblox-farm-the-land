@@ -98,7 +98,12 @@ function Layout.Build(map,helpers)
    end
   end
   for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
-  if id then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
+  if id and kind~="Shortcut" then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
+  if kind=="Shortcut" then
+   -- Independent walls conceal both room entrances.
+   local z=id and id:match("Exit$") and -length/2+3 or length/2-3
+   gate(id or laneId,frame*CFrame.new(0,18,z),strength,kind)
+  end
  end
  local total=110; local previous=entrance
  for i,p in ipairs(points) do
@@ -111,7 +116,7 @@ function Layout.Build(map,helpers)
  for i,link in ipairs(links) do
   local center=link[4]
   corridor(points[link[1]],center,true,"Link"..i,link[3],"Shortcut",portDistance(link[1]),20)
-  corridor(center,points[link[2]],true,nil,nil,"Shortcut",20,portDistance(link[2]))
+  corridor(center,points[link[2]],true,"Link"..i.."Exit",link[3],"Shortcut",20,portDistance(link[2]))
   local f=part("Shortcut junction floor",Vector3.new(4,64,64),center-Vector3.new(0,2,0),dark,Enum.Material.Rock)
   f.Shape=Enum.PartType.Cylinder; f.CFrame=CFrame.new(f.Position)*CFrame.Angles(0,0,math.pi/2)
   part("Shortcut junction ceiling",Vector3.new(66,10,66),center+Vector3.new(0,39,0),stone,Enum.Material.Rock)

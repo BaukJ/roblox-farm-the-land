@@ -25,7 +25,7 @@ local function setup(player)
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new("IntValue"); v.Name=id; v.Parent=container end
  end
- folder(player,"Miners"); folder(player,"Placements"); folder(player,"Shortcuts")
+ folder(player,"Miners"); folder(player,"Pickaxes"); folder(player,"Placements"); folder(player,"Shortcuts")
  local stats=folder(player,"leaderstats")
  local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=stats
  local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)
@@ -34,6 +34,10 @@ local function setup(player)
  local ok=Profiles.Load(player)
  if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
  if not player.Parent then Profiles.Save(player,true); return end
+ if #player.Pickaxes:GetChildren()==0 then
+  local item=require(script.Parent.BagItems).Pickaxe(player,"Wooden")
+  player:SetAttribute("EquippedPickaxeItem",item.Name); player:SetAttribute("EquippedPickaxe","Wooden")
+ end
  player:SetAttribute("ProfileReady",true)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
  local function characterAdded(character)
@@ -61,6 +65,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  Controller.Stop(player)
  local message
  if category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
+ elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
  elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
  elseif category=="SecondBag" then message=SecondBag.Request(player)
  elseif category=="Sell" then message=Shop.Sell(player,id)

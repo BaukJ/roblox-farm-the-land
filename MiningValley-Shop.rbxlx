@@ -31,7 +31,7 @@ end
 return BagModel
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
- PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;},
+ PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
@@ -69,7 +69,7 @@ local tools={&quot;Wooden&quot;,&quot;Copper&quot;,&quot;Iron&quot;,&quot;Bronze
 for index,name in ipairs(tools) do
  local id=name:gsub(&quot; &quot;,&quot;&quot;)
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  if index&gt;1 then
   costs[Config.OreOrder[index-1]]=4+index
@@ -131,7 +131,10 @@ function Rules.Count(folder)
  if folder then for _,v in ipairs(folder:GetChildren()) do if v:IsA(&quot;IntValue&quot;) then total+=v.Value end end end
  return total
 end
-function Rules.BagUsed(player) return Rules.Count(player:FindFirstChild(&quot;Inventory&quot;))+Rules.Count(player:FindFirstChild(&quot;Miners&quot;)) end
+function Rules.BagUsed(player)
+ local picks=player:FindFirstChild(&quot;Pickaxes&quot;); local miners=player:FindFirstChild(&quot;Miners&quot;)
+ return Rules.Count(player:FindFirstChild(&quot;Inventory&quot;))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)
+end
 function Rules.Build(key)
  if typeof(key)~=&quot;string&quot; or #key&gt;40 then return end
  local h,e,b=key:match(&quot;^(H%d+)|(E%d+)|(B%d+)$&quot;)
@@ -255,7 +258,48 @@ function UI.Preview(parent,kind,color)
  return viewport
 end
 return UI
-</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">DebugService</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
+</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagItems</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Http=game:GetService(&quot;HttpService&quot;)
+local Items={}
+function Items.Pickaxe(player,kind,durability,id)
+ local definition=Config.Pickaxes[kind]; if not definition then return end
+ local item=Instance.new(&quot;Folder&quot;); item.Name=id or Http:GenerateGUID(false)
+ item:SetAttribute(&quot;Kind&quot;,kind)
+ item:SetAttribute(&quot;Durability&quot;,math.clamp(durability or definition.Durability,0,definition.Durability))
+ item.Parent=player.Pickaxes; return item
+end
+function Items.Miner(player,build,id)
+ local item=Instance.new(&quot;Folder&quot;); item.Name=id or Http:GenerateGUID(false)
+ item:SetAttribute(&quot;Build&quot;,build); item.Parent=player.Miners; return item
+end
+function Items.Best(player,kind)
+ local best
+ for _,item in ipairs(player.Pickaxes:GetChildren()) do
+  if item:GetAttribute(&quot;Kind&quot;)==kind and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 and (not best or item:GetAttribute(&quot;Durability&quot;)&gt;best:GetAttribute(&quot;Durability&quot;)) then best=item end
+ end
+ return best
+end
+function Items.Equipped(player)
+ local item=player.Pickaxes:FindFirstChild(player:GetAttribute(&quot;EquippedPickaxeItem&quot;) or &quot;&quot;)
+ local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
+ return item and tool and tool:GetAttribute(&quot;ItemId&quot;)==item.Name and item or nil
+end
+function Items.CanHit(player,cost)
+ local item=Items.Equipped(player)
+ -- A final swing may exhaust the remaining durability; never strand a one-point tool.
+ return item and cost&gt;0 and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 or false
+end
+function Items.Wear(player,cost)
+ local item=Items.Equipped(player); if not item then return end
+ item:SetAttribute(&quot;Durability&quot;,math.max(0,item:GetAttribute(&quot;Durability&quot;)-cost))
+ if item:GetAttribute(&quot;Durability&quot;)==0 then
+  local tool=player.Character:FindFirstChildOfClass(&quot;Tool&quot;); if tool then tool:Destroy() end
+  item:Destroy(); player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil); player:SetAttribute(&quot;EquippedPickaxe&quot;,nil)
+  return true
+ end
+end
+return Items
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DebugService</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Shop=require(script.Parent.ShopService)
 local Sprint=require(script.Parent.SprintService)
@@ -267,7 +311,10 @@ function Debug.Execute(player,action)
  elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=1000000; return &quot;Added $1,000,000.&quot;
  elseif action==&quot;Pickaxe&quot; then
   local id=Config.PickaxeOrder[#Config.PickaxeOrder]
-  player.OwnedPickaxes:SetAttribute(id,true); player:SetAttribute(&quot;EquippedPickaxe&quot;,id); Shop.Give(player)
+  local items=require(script.Parent.BagItems)
+  local item=items.Best(player,id) or items.Pickaxe(player,id)
+  item:SetAttribute(&quot;Durability&quot;,Config.Pickaxes[id].Durability)
+  player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); player:SetAttribute(&quot;EquippedPickaxe&quot;,id); Shop.Give(player)
   return &quot;Best pickaxe equipped.&quot;
  end
 end
@@ -275,16 +322,9 @@ return Debug
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Items=require(script.Parent.BagItems)
 local Economy={}
 function Economy.Free(player) return math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) end
-function Economy.Stack(player,key,delta)
- local stack=player.Miners:FindFirstChild(key)
- if not stack and delta&gt;0 then stack=Instance.new(&quot;IntValue&quot;); stack.Name=key; stack.Parent=player.Miners end
- if not stack or stack.Value+delta&lt;0 then return false end
- stack.Value+=delta
- if stack.Value==0 then stack:Destroy() end
- return true
-end
 function Economy.Transfer(player,ore,amount)
  if not Config.Ores[ore] or typeof(amount)~=&quot;number&quot; or amount~=amount or math.abs(amount)&gt;1e9 or amount%1~=0 then return &quot;Invalid transfer.&quot; end
  local bag,warehouse=player.Inventory[ore],player.Warehouse[ore]
@@ -325,8 +365,8 @@ function Economy.PurchaseMiner(player,key)
  if Rules.BagUsed(player)-spentBag+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for this miner.&quot; end
  -- Atomic transaction: all validation above, no yields or client-supplied prices.
  Economy.Spend(player,quote)
- Economy.Stack(player,key,1)
- return &quot;Miner built and added to inventory.&quot;
+ Items.Miner(player,key)
+ return &quot;Miner built and added to your bag.&quot;
 end
 -- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
 function Economy.Spend(player,quote)
@@ -470,7 +510,12 @@ function Layout.Build(map,helpers)
    end
   end
   for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
-  if id then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
+  if id and kind~=&quot;Shortcut&quot; then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
+  if kind==&quot;Shortcut&quot; then
+   -- Independent walls conceal both room entrances.
+   local z=id and id:match(&quot;Exit$&quot;) and -length/2+3 or length/2-3
+   gate(id or laneId,frame*CFrame.new(0,18,z),strength,kind)
+  end
  end
  local total=110; local previous=entrance
  for i,p in ipairs(points) do
@@ -483,7 +528,7 @@ function Layout.Build(map,helpers)
  for i,link in ipairs(links) do
   local center=link[4]
   corridor(points[link[1]],center,true,&quot;Link&quot;..i,link[3],&quot;Shortcut&quot;,portDistance(link[1]),20)
-  corridor(center,points[link[2]],true,nil,nil,&quot;Shortcut&quot;,20,portDistance(link[2]))
+  corridor(center,points[link[2]],true,&quot;Link&quot;..i..&quot;Exit&quot;,link[3],&quot;Shortcut&quot;,20,portDistance(link[2]))
   local f=part(&quot;Shortcut junction floor&quot;,Vector3.new(4,64,64),center-Vector3.new(0,2,0),dark,Enum.Material.Rock)
   f.Shape=Enum.PartType.Cylinder; f.CFrame=CFrame.new(f.Position)*CFrame.Angles(0,0,math.pi/2)
   part(&quot;Shortcut junction ceiling&quot;,Vector3.new(66,10,66),center+Vector3.new(0,39,0),stone,Enum.Material.Rock)
@@ -619,6 +664,7 @@ return Layout
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Mining=require(script.Parent.MiningService)
 local Economy=require(script.Parent.Economy)
+local Items=require(script.Parent.BagItems)
 local Miners={}
 local function spotFor(id)
  if typeof(id)~=&quot;string&quot; then return end
@@ -629,11 +675,12 @@ end
 function Miners.Swap(player,spotId,key)
  local spot=spotFor(spotId)
  if not spot or not Mining.Near(player,spot,Config.SpotRange) then return &quot;Move closer to that miner spot.&quot; end
- if key~=&quot;&quot; and not Rules.Build(key) then return &quot;Unknown miner build.&quot; end
+ if typeof(key)~=&quot;string&quot; then return &quot;Unknown miner.&quot; end
  local old=player.Placements:FindFirstChild(spotId)
  local inventory=key~=&quot;&quot; and player.Miners:FindFirstChild(key)
- if key~=&quot;&quot; and (not inventory or inventory.Value&lt;1) then return &quot;That miner is not in your inventory.&quot; end
- local build=key~=&quot;&quot; and Rules.Build(key)
+ if key~=&quot;&quot; and not inventory then return &quot;That miner is not in your bag.&quot; end
+ local build=inventory and Rules.Build(inventory:GetAttribute(&quot;Build&quot;))
+ if inventory and not build then return &quot;Unknown miner build.&quot; end
  if build and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute(&quot;OreType&quot;))&lt;1 then return &quot;That drill head cannot mine this deposit.&quot; end
  if not old and key==&quot;&quot; then return &quot;This spot is empty.&quot; end
  local stored=old and old:GetAttribute(&quot;Stored&quot;) or 0
@@ -641,18 +688,19 @@ function Miners.Swap(player,spotId,key)
  local consumed=key~=&quot;&quot; and 1 or 0
  if Economy.Free(player)+consumed&lt;stored+returned then return &quot;Make room for the returned miner and its collected ore first.&quot; end
  -- Validate everything before consuming inventory or changing the installed miner.
- if consumed==1 then Economy.Stack(player,key,-1) end
+ local buildKey=inventory and inventory:GetAttribute(&quot;Build&quot;)
+ if consumed==1 then inventory:Destroy() end
  if old then
   player.Inventory[spot:GetAttribute(&quot;OreType&quot;)].Value+=stored
-  Economy.Stack(player,old:GetAttribute(&quot;Build&quot;),1)
+  Items.Miner(player,old:GetAttribute(&quot;Build&quot;),old:GetAttribute(&quot;ItemId&quot;))
   old:Destroy()
  end
  if key~=&quot;&quot; then
   local record=Instance.new(&quot;Folder&quot;); record.Name=spotId
-  record:SetAttribute(&quot;Build&quot;,key); record:SetAttribute(&quot;Stored&quot;,0); record:SetAttribute(&quot;Progress&quot;,0)
+  record:SetAttribute(&quot;Build&quot;,buildKey); record:SetAttribute(&quot;ItemId&quot;,key); record:SetAttribute(&quot;Stored&quot;,0); record:SetAttribute(&quot;Progress&quot;,0)
   record.Parent=player.Placements
  end
- return key==&quot;&quot; and &quot;Miner returned to inventory.&quot; or &quot;Miner installed.&quot;
+ return key==&quot;&quot; and &quot;Miner returned to bag.&quot; or &quot;Miner installed.&quot;
 end
 function Miners.Tick(player,dt)
  if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
@@ -699,6 +747,7 @@ local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
 local Shortcuts = require(script.Parent.ShortcutsService)
 local Energy = require(script.Parent.SprintService)
+local Items = require(script.Parent.BagItems)
 local function check(player,wall)
  if wall:GetAttribute(&quot;RequiredStrength&quot;) then return Shortcuts.Check(player,wall) end
  return Mining.Check(player,wall)
@@ -746,8 +795,13 @@ function Controller.Start(player, wall)
 			until workspace:GetServerTimeNow() &gt;= deadline
 			if sessions[player] ~= state then return end
 			local pick=Config.Pickaxes[state.Tool:GetAttribute(&quot;PickaxeId&quot;)]
-   local result = passage and Shortcuts.Hit(player,wall) or Mining.Mine(player, wall)
-   if result and pick then Energy.SpendMining(player,pick.Strength) end
+   local result,success
+   if passage then result,success=Shortcuts.Hit(player,wall) else result,success=Mining.Mine(player,wall) end
+   if success and pick then
+    Energy.SpendMining(player,pick.Strength)
+    local cost=passage and wall:GetAttribute(&quot;RequiredStrength&quot;) or Config.Ores[wall:GetAttribute(&quot;OreType&quot;)].Strength
+    if Items.Wear(player,cost) then result..=&quot; • Pickaxe worn out!&quot; end
+   end
 			if result then feedback:FireClient(player, result) end
 			if Progression.Level(player, &quot;ContinuousMining&quot;) == 0 then break end
 		until not check(player, wall)
@@ -764,6 +818,7 @@ return Controller
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
+local Items = require(script.Parent.BagItems)
 local Service = {}
 local lastHit = {}
 
@@ -789,6 +844,7 @@ function Service.Check(player, wall)
 	local tool = player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
 	local pick = tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
 	if not pick then return false, &quot;Equip your pickaxe (press 1).&quot; end
+	if not Items.CanHit(player,ore.Strength) then return false,&quot;This pickaxe is too worn for this ore. Choose another tool from your bag.&quot; end
 	if Rules.Yield(pick.Strength, oreName) &lt; 1 then return false, &quot;This deposit needs a stronger pickaxe.&quot; end
 	if Service.Count(player) &gt;= Progression.Capacity(player) then return false, &quot;Bag full! Return to SELL.&quot; end
 	return true
@@ -807,7 +863,7 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount &lt;= 0 then return &quot;Bag full! Return to the green sell shop.&quot; end
 	player.Inventory[oreName].Value += amount
-	return &quot;+&quot; .. amount .. &quot; &quot; .. oreName
+	return &quot;+&quot; .. amount .. &quot; &quot; .. oreName,true
 end
 
 function Service.Sell(player, counter, selection)
@@ -818,7 +874,7 @@ function Service.Sell(player, counter, selection)
 	for name, amount in pairs(selection) do
 		local ore = Config.Ores[name]
 		if not ore or typeof(amount) ~= &quot;number&quot; or amount ~= amount or amount &lt; 0 or amount % 1 ~= 0 then return &quot;Invalid sale amounts.&quot; end
-		if amount &gt; player.Inventory[name].Value then return &quot;Your inventory changed. Check the amounts and try again.&quot; end
+		if amount &gt; player.Inventory[name].Value then return &quot;Your bag changed. Check the amounts and try again.&quot; end
 		total += amount * ore.Value
 	end
 	if total == 0 then return &quot;Select some ore to sell.&quot; end
@@ -882,23 +938,25 @@ return Pickups
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ProfileCodec</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Items=require(script.Parent.BagItems)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
- local data={Version=1,Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ local data={Version=2,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  for id in pairs(Config.Pickaxes) do if player.OwnedPickaxes:GetAttribute(id) then data.Owned[id]=true end end
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
- for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]=v.Value end
+ for _,v in ipairs(player.Pickaxes:GetChildren()) do data.Pickaxes[v.Name]={Kind=v:GetAttribute(&quot;Kind&quot;),Durability=v:GetAttribute(&quot;Durability&quot;)} end
+ for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute(&quot;Build&quot;)} end
  for _,record in ipairs(player.Placements:GetChildren()) do
-  data.Placements[record.Name]={Build=record:GetAttribute(&quot;Build&quot;),Stored=record:GetAttribute(&quot;Stored&quot;) or 0,Progress=record:GetAttribute(&quot;Progress&quot;) or 0}
+  data.Placements[record.Name]={ItemId=record:GetAttribute(&quot;ItemId&quot;),Build=record:GetAttribute(&quot;Build&quot;),Stored=record:GetAttribute(&quot;Stored&quot;) or 0,Progress=record:GetAttribute(&quot;Progress&quot;) or 0}
  end
  data.Shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;) and player.Shortcuts:GetAttributes() or {}
  return data
 end
 function Codec.Apply(player,data)
  if data==nil then return true end
- if typeof(data)~=&quot;table&quot; or data.Version~=1 then return false end
+ if typeof(data)~=&quot;table&quot; or (data.Version~=1 and data.Version~=2) then return false end
  local shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;)
  if shortcuts and typeof(data.Shortcuts)==&quot;table&quot; then
   for _,id in ipairs(Config.PassageIds) do
@@ -912,12 +970,30 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;EquippedPickaxe&quot;,Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or &quot;Wooden&quot;)
  local upgrades=typeof(data.Upgrades)==&quot;table&quot; and data.Upgrades or {}
  for id,definition in pairs(Config.Upgrades) do player:SetAttribute(id,math.min(count(upgrades[id]),definition.MaxLevel)) end
+ if data.Version==1 then
+  for _,kind in ipairs(Config.PickaxeOrder) do
+   if kind==&quot;Wooden&quot; or owned[kind]==true then
+    local item=Items.Pickaxe(player,kind)
+    if kind==data.Equipped then player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name) end
+   end
+  end
+ else
+  local picks=typeof(data.Pickaxes)==&quot;table&quot; and data.Pickaxes or {}
+  for id,record in pairs(picks) do
+   if typeof(id)==&quot;string&quot; and #id&lt;=64 and typeof(record)==&quot;table&quot; and Config.Pickaxes[record.Kind] and count(record.Durability)&gt;0 then
+    local item=Items.Pickaxe(player,record.Kind,count(record.Durability),id)
+    if id==data.EquippedItem then player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); player:SetAttribute(&quot;EquippedPickaxe&quot;,record.Kind) end
+   end
+  end
+ end
  local bag=typeof(data.Inventory)==&quot;table&quot; and data.Inventory or {}
  local warehouse=typeof(data.Warehouse)==&quot;table&quot; and data.Warehouse or {}
  for id in pairs(Config.Ores) do player.Inventory[id].Value=count(bag[id]); player.Warehouse[id].Value=count(warehouse[id]) end
  local miners=typeof(data.Miners)==&quot;table&quot; and data.Miners or {}
- for key,n in pairs(miners) do
-  if Rules.Build(key) and count(n,10000)&gt;0 then local value=Instance.new(&quot;IntValue&quot;); value.Name=key; value.Value=n; value.Parent=player.Miners end
+ for key,record in pairs(miners) do
+  if data.Version==1 then
+   if Rules.Build(key) then for _=1,count(record,10000) do Items.Miner(player,key) end end
+  elseif typeof(key)==&quot;string&quot; and #key&lt;=64 and typeof(record)==&quot;table&quot; and Rules.Build(record.Build) then Items.Miner(player,record.Build,key) end
  end
  local placements=typeof(data.Placements)==&quot;table&quot; and data.Placements or {}
  for spot,record in pairs(placements) do
@@ -927,6 +1003,7 @@ function Codec.Apply(player,data)
    if Config.Ores[ore] and (index==&quot;1&quot; or index==&quot;2&quot;) and build and Rules.Yield(Config.Heads[build.Head].Strength,ore)&gt;0 then
     local value=Instance.new(&quot;Folder&quot;); value.Name=spot
     value:SetAttribute(&quot;Build&quot;,record.Build)
+    value:SetAttribute(&quot;ItemId&quot;,typeof(record.ItemId)==&quot;string&quot; and record.ItemId or game:GetService(&quot;HttpService&quot;):GenerateGUID(false))
     value:SetAttribute(&quot;Stored&quot;,math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity))
     local progress=record.Progress
     value:SetAttribute(&quot;Progress&quot;,typeof(progress)==&quot;number&quot; and progress==progress and math.clamp(progress,0,Config.Engines[build.Engine].Interval) or 0)
@@ -1103,7 +1180,7 @@ local function setup(player)
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new(&quot;IntValue&quot;); v.Name=id; v.Parent=container end
  end
- folder(player,&quot;Miners&quot;); folder(player,&quot;Placements&quot;); folder(player,&quot;Shortcuts&quot;)
+ folder(player,&quot;Miners&quot;); folder(player,&quot;Pickaxes&quot;); folder(player,&quot;Placements&quot;); folder(player,&quot;Shortcuts&quot;)
  local stats=folder(player,&quot;leaderstats&quot;)
  local cash=Instance.new(&quot;IntValue&quot;); cash.Name=&quot;Cash&quot;; cash.Parent=stats
  local owned=folder(player,&quot;OwnedPickaxes&quot;); owned:SetAttribute(&quot;Wooden&quot;,true)
@@ -1112,6 +1189,10 @@ local function setup(player)
  local ok=Profiles.Load(player)
  if not ok then player:Kick(&quot;Your saved progress could not be loaded safely. Please rejoin shortly.&quot;); return end
  if not player.Parent then Profiles.Save(player,true); return end
+ if #player.Pickaxes:GetChildren()==0 then
+  local item=require(script.Parent.BagItems).Pickaxe(player,&quot;Wooden&quot;)
+  player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); player:SetAttribute(&quot;EquippedPickaxe&quot;,&quot;Wooden&quot;)
+ end
  player:SetAttribute(&quot;ProfileReady&quot;,true)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
  local function characterAdded(character)
@@ -1139,6 +1220,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  Controller.Stop(player)
  local message
  if category==&quot;Pickaxes&quot; then message=Shop.BuyOrEquip(player,id)
+ elseif category==&quot;EquipPickaxe&quot; then message=Shop.Equip(player,id)
  elseif category==&quot;Upgrades&quot; then message=Shop.BuyUpgrade(player,id)
  elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player)
  elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id)
@@ -1169,12 +1251,19 @@ SecondBag.Start()
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
 local Economy = require(script.Parent.Economy)
+local Items = require(script.Parent.BagItems)
+local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
 
 function Shop.Give(player)
-	local id = player:GetAttribute(&quot;EquippedPickaxe&quot;) or &quot;Wooden&quot;
-	local definition = Config.Pickaxes[id]
+	local item=player.Pickaxes:FindFirstChild(player:GetAttribute(&quot;EquippedPickaxeItem&quot;) or &quot;&quot;)
+	if not item then
+	 for _,kind in ipairs(Config.PickaxeOrder) do item=Items.Best(player,kind); if item then break end end
+	end
+	if not item then return end
+	local id=item:GetAttribute(&quot;Kind&quot;); local definition=Config.Pickaxes[id]
+	player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); player:SetAttribute(&quot;EquippedPickaxe&quot;,id)
 	local backpack = player:FindFirstChildOfClass(&quot;Backpack&quot;)
 	if not backpack then return end
 	for _, container in ipairs({backpack, player.Character}) do
@@ -1187,6 +1276,7 @@ function Shop.Give(player)
 	local tool = template:Clone()
 	tool.Name = definition.Name .. &quot; Pickaxe&quot;
 	tool:SetAttribute(&quot;PickaxeId&quot;, id)
+	tool:SetAttribute(&quot;ItemId&quot;,item.Name)
 	tool.PickHead.Color = definition.Color
 	-- The head points forward in the template; keep the swing axes unchanged.
 	tool.Grip = CFrame.identity
@@ -1195,21 +1285,27 @@ function Shop.Give(player)
 	if humanoid and humanoid.Health &gt; 0 then humanoid:EquipTool(tool) end
 end
 
+function Shop.Equip(player,itemId)
+ if typeof(itemId)~=&quot;string&quot; then return end
+ local item=player.Pickaxes:FindFirstChild(itemId)
+ if not item or (item:GetAttribute(&quot;Durability&quot;) or 0)&lt;=0 then return &quot;That pickaxe is not available in your bag.&quot; end
+ player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); Shop.Give(player)
+ return Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)].Name..&quot; pickaxe equipped.&quot;
+end
+
 function Shop.BuyOrEquip(player, id)
 	if not Shop.Near(player, &quot;PickaxeShop&quot;) then return &quot;Visit the pickaxe shop to buy or equip tools.&quot; end
 	if typeof(id) ~= &quot;string&quot; or not Config.Pickaxes[id] then return &quot;Unknown pickaxe.&quot; end
-	local owned = player:FindFirstChild(&quot;OwnedPickaxes&quot;)
 	local stats = player:FindFirstChild(&quot;leaderstats&quot;)
-	if not owned or not stats then return &quot;Shop is loading.&quot; end
+	if not stats then return &quot;Shop is loading.&quot; end
 	local definition = Config.Pickaxes[id]
-	if not owned:GetAttribute(id) then
-		local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
-		if not paid then return reason end
-		owned:SetAttribute(id, true)
-	end
-	player:SetAttribute(&quot;EquippedPickaxe&quot;, id)
-	Shop.Give(player)
-	return id .. &quot; Pickaxe equipped!&quot;
+ local spent=0; for ore,n in pairs(definition.Costs) do spent+=math.min(n,player.Inventory[ore].Value) end
+ if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for this pickaxe.&quot; end
+ if id==&quot;Wooden&quot; and Items.Best(player,id) then return Shop.Equip(player,Items.Best(player,id).Name) end
+ local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
+ if not paid then return reason end
+ local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ return definition.Name..&quot; pickaxe bought and equipped!&quot;
 end
 
 function Shop.Near(player, name)
@@ -1242,6 +1338,7 @@ end
 return Shop
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShortcutsService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Mining=require(script.Parent.MiningService)
+local Items=require(script.Parent.BagItems)
 local Shortcuts={}
 function Shortcuts.Check(player,barrier)
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
@@ -1252,14 +1349,15 @@ function Shortcuts.Check(player,barrier)
  local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
  local pick=tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
  if not pick or pick.Strength&lt;barrier:GetAttribute(&quot;RequiredStrength&quot;) then return false,&quot;Requires &quot;..barrier:GetAttribute(&quot;PickaxeName&quot;)..&quot; pickaxe or better.&quot; end
+ if not Items.CanHit(player,barrier:GetAttribute(&quot;RequiredStrength&quot;)) then return false,&quot;This pickaxe is too worn for this rock. Choose another tool from your bag.&quot; end
  return true
 end
 function Shortcuts.Hit(player,barrier)
  local valid,message=Shortcuts.Check(player,barrier); if not valid then return message end
  local hits=math.min(10,(player.Shortcuts:GetAttribute(barrier.Name..&quot;Hits&quot;) or 0)+1)
  player.Shortcuts:SetAttribute(barrier.Name..&quot;Hits&quot;,hits)
- if hits==10 then player.Shortcuts:SetAttribute(barrier.Name,true); return &quot;Passage opened!&quot; end
- return &quot;The passage cracks further.&quot;
+ if hits==10 then player.Shortcuts:SetAttribute(barrier.Name,true); return &quot;Passage wall cleared!&quot;,true end
+ return &quot;The passage cracks further.&quot;,true
 end
 return Shortcuts
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SprintService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
@@ -1607,14 +1705,14 @@ function World.Build()
  local timber=Color3.fromRGB(128,91,57); local warehouseRoof=Color3.fromRGB(133,86,61)
  warehousePiece(&quot;Warehouse stone plinth&quot;,Vector3.new(38,.6,42),Vector3.new(0,.3,0),colors.Stone,Enum.Material.Cobblestone)
  warehousePiece(&quot;Warehouse rear wall&quot;,Vector3.new(36,18,1),Vector3.new(0,9.6,20),Color3.fromRGB(193,159,112),Enum.Material.WoodPlanks)
- warehousePiece(&quot;Warehouse east wall&quot;,Vector3.new(1,18,40),Vector3.new(18,9.6,0),colors.Plaster,Enum.Material.Plaster)
- -- Split the west wall around an eight-stud-wide open doorway.
+ warehousePiece(&quot;Warehouse west wall&quot;,Vector3.new(1,18,40),Vector3.new(-18,9.6,0),colors.Plaster,Enum.Material.Plaster)
+ -- Split the east wall around an eight-stud-wide open doorway.
  for _,section in ipairs({{-14,12},{12,16}}) do
-  warehousePiece(&quot;Warehouse delivery wall&quot;,Vector3.new(1,18,section[2]),Vector3.new(-18,9.6,section[1]),colors.Plaster,Enum.Material.Plaster)
+  warehousePiece(&quot;Warehouse delivery wall&quot;,Vector3.new(1,18,section[2]),Vector3.new(18,9.6,section[1]),colors.Plaster,Enum.Material.Plaster)
  end
- warehousePiece(&quot;Delivery door lintel&quot;,Vector3.new(1,8,10),Vector3.new(-18,14.6,-3),colors.Plaster,Enum.Material.Plaster)
- warehousePiece(&quot;Open sliding barn door&quot;,Vector3.new(.7,10,8),Vector3.new(-18.8,5.6,9),timber,Enum.Material.WoodPlanks)
- warehousePiece(&quot;Barn door rail&quot;,Vector3.new(.5,.4,23),Vector3.new(-19,11,0),colors.Dark,Enum.Material.Metal)
+ warehousePiece(&quot;Delivery door lintel&quot;,Vector3.new(1,8,10),Vector3.new(18,14.6,-3),colors.Plaster,Enum.Material.Plaster)
+ warehousePiece(&quot;Open sliding barn door&quot;,Vector3.new(.7,10,8),Vector3.new(18.8,5.6,9),timber,Enum.Material.WoodPlanks)
+ warehousePiece(&quot;Barn door rail&quot;,Vector3.new(.5,.4,23),Vector3.new(19,11,0),colors.Dark,Enum.Material.Metal)
  warehousePiece(&quot;Warehouse front sill&quot;,Vector3.new(36,3,1),Vector3.new(0,2.1,-20),colors.Plaster,Enum.Material.Plaster)
  warehousePiece(&quot;Warehouse hatch header&quot;,Vector3.new(36,8,1),Vector3.new(0,14.6,-20),colors.Plaster,Enum.Material.Plaster)
  for _,x in ipairs({-15,15}) do warehousePiece(&quot;Hatch side wall&quot;,Vector3.new(6,7,1),Vector3.new(x,7,-20),colors.Plaster,Enum.Material.Plaster) end
@@ -1627,10 +1725,10 @@ function World.Build()
  end
  warehousePiece(&quot;Warehouse roof ridge&quot;,Vector3.new(.9,.8,46),Vector3.new(0,25.3,0),warehouseRoof,Enum.Material.Slate)
  sign(&quot;WarehouseShopSign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,&quot;WAREHOUSE&quot;,28,4)
- sign(&quot;WarehouseDeliverySign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(-22,9,-3)),-warehouseFrame.RightVector,&quot;ORE DROP-OFF\nWalk in to store ores&quot;,14,4)
+ sign(&quot;WarehouseDeliverySign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(22,9,-3)),warehouseFrame.RightVector,&quot;ORE DROP-OFF\nWalk in to store ores&quot;,14,4)
  worker(&quot;WarehouseShop&quot;,warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
  path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,72),12)
- path(warehouseFrame:PointToWorldSpace(Vector3.new(-24,0,-3)),Vector3.new(20,0,40),10)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(20,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do
   for _,y in ipairs({1,5,9}) do warehousePiece(&quot;Warehouse storage shelf&quot;,Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
@@ -1638,11 +1736,11 @@ function World.Build()
   for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z))) end end
  end
  for i=1,24 do
-  local offset=Vector3.new(-18-rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))
+  local offset=Vector3.new(18+rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))
   local ore=warehousePiece(&quot;Spilled delivery ore&quot;,Vector3.new(1.3,1.2,1.4)*rng:NextNumber(.7,1.4),offset,Config.Ores[Config.OreOrder[1+(i%6)]].Color,Enum.Material.Slate)
   ore.CFrame*=CFrame.Angles(i*.4,i*.7,.2); ore.CanCollide=false; ore.CanQuery=false
  end
- local delivery=warehousePiece(&quot;WarehouseDelivery&quot;,Vector3.new(15,9,8),Vector3.new(-21,4,-3),colors.Grass,Enum.Material.SmoothPlastic)
+ local delivery=warehousePiece(&quot;WarehouseDelivery&quot;,Vector3.new(15,9,8),Vector3.new(21,4,-3),colors.Grass,Enum.Material.SmoothPlastic)
  delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
  lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
  require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})
@@ -1703,10 +1801,10 @@ local bag=player:WaitForChild(&quot;Inventory&quot;)
 local miners=player:WaitForChild(&quot;Miners&quot;)
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;MiningHUD&quot;; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.new(.58,0,0,88); label.Position=UDim2.new(0,12,1,-112)
+local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.new(.58,0,0,88); label.Position=UDim2.new(0,12,1,-180)
 label.BackgroundColor3=Color3.fromRGB(23,30,39); label.BackgroundTransparency=.12; label.TextColor3=Color3.new(1,1,1)
 label.Font=Enum.Font.Gotham; label.TextSize=14; label.TextWrapped=true; label.Parent=gui
-local message=&quot;E: mine • F: manage miners • B: inventory&quot;
+local message=&quot;E: mine • F: manage miners • B: bag&quot;
 local revision=0
 local function refresh()
  label.Text=&quot;MINING VALLEY   $&quot;..cash.Value..&quot;   Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)..&quot;\n&quot;..message..&quot;\n&quot;..(player:GetAttribute(&quot;SaveStatus&quot;) or &quot;Loading progress…&quot;)
@@ -1716,11 +1814,11 @@ local function watch(folder)
  folder.ChildAdded:Connect(function(v) if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(refresh) end; refresh() end)
  folder.ChildRemoved:Connect(refresh)
 end
-watch(bag); watch(miners)
+watch(bag); watch(miners); watch(player:WaitForChild(&quot;Pickaxes&quot;))
 cash.Changed:Connect(refresh); player.AttributeChanged:Connect(refresh)
 game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
  revision+=1; local own=revision; message=text; refresh()
- task.delay(text:match(&quot;^%+%d+ &quot;) and .65 or 3,function() if revision==own then message=&quot;E: mine • F: miners • B: inventory&quot;; refresh() end end)
+ task.delay(text:match(&quot;^%+%d+ &quot;) and .65 or 3,function() if revision==own then message=&quot;E: mine • F: miners • B: bag&quot;; refresh() end end)
 end)
 refresh()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Locomotion</string><ProtectedString name="Source">-- Gentle walking and running cycles, independent of movement speed.
@@ -1997,7 +2095,8 @@ local function menuCore(active)
    local ok,enabled=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
    if ok then hiddenCore[kind]=enabled; pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
   elseif not active and hiddenCore[kind]~=nil then
-   pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,hiddenCore[kind]); hiddenCore[kind]=nil
+   local enabled=hiddenCore[kind]; if kind==Enum.CoreGuiType.Backpack then enabled=false end
+   pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,enabled); hiddenCore[kind]=nil
   end
  end
 end
@@ -2005,17 +2104,17 @@ local bag=player:WaitForChild(&quot;Inventory&quot;)
 local warehouse=player:WaitForChild(&quot;Warehouse&quot;)
 local miners=player:WaitForChild(&quot;Miners&quot;)
 local placements=player:WaitForChild(&quot;Placements&quot;)
-local owned=player:WaitForChild(&quot;OwnedPickaxes&quot;)
+local picks=player:WaitForChild(&quot;Pickaxes&quot;)
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
-local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;GameInterface&quot;; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;MainPanel&quot;; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.5)
-panel.Size=UDim2.fromScale(.92,.82); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
+local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;GameInterface&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=20; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;MainPanel&quot;; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
+panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new(&quot;UISizeConstraint&quot;); limits.MaxSize=Vector2.new(760,560); limits.Parent=panel
 local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-24,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
-local inventoryButton=UI.Button(gui,&quot;Inventory [B]&quot;,UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
+local inventoryButton=UI.Button(gui,&quot;Bag [B]&quot;,UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
@@ -2044,19 +2143,16 @@ end
 local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local definition=Config.Pickaxes[id]
-  local row=UI.Row(body,100)
-  local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0))
-  local button=UI.Button(row,&quot;&quot;,UDim2.fromOffset(136,52),UDim2.new(1,-144,0,9),function() request(&quot;Pickaxes&quot;,id) end)
+  local row=UI.Row(body,106)
+  local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0),14)
+  local button=UI.Button(row,&quot;Buy&quot;,UDim2.fromOffset(136,52),UDim2.new(1,-144,0,18),function() request(&quot;Pickaxes&quot;,id) end)
   watch(function()
-   local ore=Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]
-   local has=owned:GetAttribute(id)
-   text.Text=definition.Name..&quot; pickaxe\nMines through &quot;..ore..&quot; • Clay yield x&quot;..Rules.Yield(definition.Strength,&quot;Clay&quot;)..(not has and &quot;\n&quot;..quoteText({Cash=definition.Price,Ores=definition.Costs}) or &quot;&quot;)
-   local equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;)==id
-   button.Text=equipped and &quot;Equipped&quot; or has and &quot;Equip&quot; or &quot;$&quot;..definition.Price
-   button.BackgroundColor3=equipped and UI.Colors.Accent or UI.Colors.Row
+   local n=0; for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute(&quot;Kind&quot;)==id then n+=1 end end
+   text.Text=definition.Name..&quot; pickaxe • &quot;..n..&quot; in bag\nDurability &quot;..definition.Durability..&quot; • Clay yield x&quot;..Rules.Yield(definition.Strength,&quot;Clay&quot;)..&quot;\n&quot;..quoteText({Cash=definition.Price,Ores=definition.Costs})
+   button.Text=id==&quot;Wooden&quot; and n&gt;0 and &quot;Equip wooden&quot; or &quot;Buy $&quot;..definition.Price
   end)
  end
- UI.Text(footer,&quot;Ore costs use your bag first, then warehouse. Owned pickaxes are free to re-equip.&quot;,UDim2.fromScale(1,1))
+ UI.Text(footer,&quot;Each pickaxe uses one bag space. Each completed hit costs the ore&apos;s strength in durability. Worn-out tools break.&quot;,UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
@@ -2195,26 +2291,34 @@ local function drawWarehouse()
 end
 local function drawInventory()
  local grid=Instance.new(&quot;Frame&quot;); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
- local layout=Instance.new(&quot;UIGridLayout&quot;); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.Parent=grid
+ local layout=Instance.new(&quot;UIGridLayout&quot;); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
  for _,id in ipairs(Config.OreOrder) do
   local n=bag[id].Value
   if n&gt;0 then
    count+=1
    local card=UI.Button(grid,id..&quot;\n\n&quot;..n,UDim2.fromOffset(120,112))
-   card.Name=id..&quot;Stack&quot;; card.BackgroundColor3=Config.Ores[id].Color; card.TextStrokeTransparency=.5
+   card.Name=id..&quot;Stack&quot;; card.LayoutOrder=count; card.BackgroundColor3=Config.Ores[id].Color; card.TextStrokeTransparency=.5
   end
  end
  for _,stack in ipairs(miners:GetChildren()) do
-  local definition=Rules.Build(stack.Name)
+  local definition=Rules.Build(stack:GetAttribute(&quot;Build&quot;))
   if definition then
    count+=1
-   local card=UI.Button(grid,&quot;Miner x&quot;..stack.Value..&quot;\n&quot;..Config.Heads[definition.Head].Name..&quot;\n&quot;..Config.Engines[definition.Engine].Name..&quot;\n&quot;..Config.Baskets[definition.Basket].Name,UDim2.fromOffset(120,112))
-   card.TextSize=12; card.Name=stack.Name
+   local card=UI.Button(grid,&quot;Miner\n&quot;..Config.Heads[definition.Head].Name..&quot;\n&quot;..Config.Engines[definition.Engine].Name..&quot;\n&quot;..Config.Baskets[definition.Basket].Name,UDim2.fromOffset(120,112))
+   card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
+  end
+ end
+ for _,item in ipairs(picks:GetChildren()) do
+  local definition=Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)]
+  if definition then
+   count+=1
+   local card=UI.Button(grid,definition.Name..&quot; pickaxe\n&quot;..item:GetAttribute(&quot;Durability&quot;)..&quot; / &quot;..definition.Durability..&quot;\nClick to equip&quot;,UDim2.fromOffset(120,112),nil,function() request(&quot;EquipPickaxe&quot;,item.Name) end)
+   card.Name=item.Name; card.TextSize=13; card.LayoutOrder=100+definition.Strength
   end
  end
  if count==0 then grid:Destroy(); labelRow(&quot;Your bag is empty. Mine ore or build a miner.&quot;,90) end
- UI.Button(footer,&quot;Close inventory [B]&quot;,UDim2.fromScale(1,1),nil,function() open(nearShop) end)
+ UI.Button(footer,&quot;Close bag [B]&quot;,UDim2.fromScale(1,1),nil,function() open(nearShop) end)
 end
 local function componentColor(kind,id)
  if kind==&quot;Head&quot; then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
@@ -2262,11 +2366,11 @@ local function drawSpot()
  labelRow(&quot;MINERS IN YOUR BAG • Click one to place or swap&quot;,38)
  local available=0
  for _,stack in ipairs(miners:GetChildren()) do
-  local definition=Rules.Build(stack.Name)
+  local definition=Rules.Build(stack:GetAttribute(&quot;Build&quot;))
   if definition then
    available+=1
    local key=stack.Name
-   UI.Button(UI.Row(body,82),Config.Heads[definition.Head].Name..&quot; • &quot;..Config.Engines[definition.Engine].Name..&quot;\n&quot;..Config.Baskets[definition.Basket].Name..&quot; • x&quot;..stack.Value..&quot; in bag&quot;,UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer(&quot;Place&quot;,spotId,key) end)
+   UI.Button(UI.Row(body,82),Config.Heads[definition.Head].Name..&quot; • &quot;..Config.Engines[definition.Engine].Name..&quot;\n&quot;..Config.Baskets[definition.Basket].Name..&quot; • individual miner&quot;,UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer(&quot;Place&quot;,spotId,key) end)
   end
  end
  if available==0 then labelRow(&quot;No miners in your bag. Build one at the miners shop.&quot;,65) end
@@ -2278,7 +2382,7 @@ render=function()
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
- local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;UPGRADES&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;BUILD A MINER&quot;,Inventory=&quot;INVENTORY&quot;,Spot=&quot;MINER SPOT&quot;}
+ local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;UPGRADES&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;BUILD A MINER&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
  title.Text=(titles[mode] or mode)..&quot;  |  $&quot;..cash.Value
  if mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
  elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
@@ -2353,7 +2457,9 @@ for _,folder in ipairs({bag,warehouse,miners}) do
  folder.ChildRemoved:Connect(function() changed(true) end)
 end
 placements.ChildAdded:Connect(function() changed(true) end); placements.ChildRemoved:Connect(function() changed(true) end)
-owned.AttributeChanged:Connect(refresh)
+picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Connect(function() changed(true) end)
+for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
+picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub(&quot;%$%d+$&quot;,&quot;$&quot;..cash.Value) end; refresh() end)
 local toastRevision=0
@@ -2389,7 +2495,7 @@ for _,barrier in ipairs(map:WaitForChild(&quot;Shortcuts&quot;):GetChildren()) d
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name..&quot;Hits&quot;) or 0
   block.CanCollide=not clear; block.Transparency=clear and 1 or 0
-  for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage&lt;=math.max(1,hits+1) and 0 or 1 end
+  for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage&lt;=(barrier:GetAttribute(&quot;Kind&quot;)==&quot;Shortcut&quot; and hits or math.max(1,hits+1)) and 0 or 1 end
   if sign then
    sign.LocalTransparencyModifier=clear and 1 or 0
    for _,surface in ipairs(sign:GetChildren()) do if surface:IsA(&quot;SurfaceGui&quot;) then surface.Enabled=not clear end end
@@ -2422,7 +2528,7 @@ Input.WindowFocusReleased:Connect(function() set(false) end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;EnergyHUD&quot;; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-151); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
+local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
 local fill=Instance.new(&quot;Frame&quot;); fill.Name=&quot;Fill&quot;; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new(&quot;TextLabel&quot;); text.Name=&quot;EnergyText&quot;; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
@@ -2436,6 +2542,51 @@ RunService.RenderStepped:Connect(function(dt)
  if energy&lt;=0 and wanted then set(false) end
  local button=Actions:GetButton(&quot;Sprint&quot;); if button then button.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">ToolBar</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
+local picks=player:WaitForChild(&quot;Pickaxes&quot;)
+local remotes=game.ReplicatedStorage.Mining
+local Config=require(remotes.Config)
+local StarterGui=game:GetService(&quot;StarterGui&quot;)
+local Input=game:GetService(&quot;UserInputService&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;ToolBar&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=21; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local bar=Instance.new(&quot;ScrollingFrame&quot;); bar.Name=&quot;Tools&quot;; bar.Size=UDim2.new(.72,0,0,73); bar.Position=UDim2.new(.11,0,1,-79); bar.BackgroundTransparency=1
+bar.ScrollBarThickness=4; bar.ScrollingDirection=Enum.ScrollingDirection.X; bar.AutomaticCanvasSize=Enum.AutomaticSize.X; bar.CanvasSize=UDim2.new(); bar.Parent=gui
+local layout=Instance.new(&quot;UIListLayout&quot;); layout.FillDirection=Enum.FillDirection.Horizontal; layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Padding=UDim.new(0,5); layout.Parent=bar
+local groups={}; local order={}
+local function update()
+ pcall(StarterGui.SetCoreGuiEnabled,StarterGui,Enum.CoreGuiType.Backpack,false)
+ groups={}; order={}
+ for _,item in ipairs(picks:GetChildren()) do
+  local kind=item:GetAttribute(&quot;Kind&quot;); local definition=Config.Pickaxes[kind]
+  if definition then
+   local group=groups[kind] or {Count=0}; groups[kind]=group; group.Count+=1
+   if not group.Item or item:GetAttribute(&quot;Durability&quot;)&gt;group.Item:GetAttribute(&quot;Durability&quot;) then group.Item=item end
+   if item.Name==player:GetAttribute(&quot;EquippedPickaxeItem&quot;) then group.Equipped=item end
+  end
+ end
+ for _,child in ipairs(bar:GetChildren()) do if child:IsA(&quot;TextButton&quot;) then child:Destroy() end end
+ for index,kind in ipairs(Config.PickaxeOrder) do
+  local group=groups[kind]
+  if group then
+   table.insert(order,group.Equipped or group.Item)
+   local item=group.Equipped or group.Item; local definition=Config.Pickaxes[kind]
+   local b=Instance.new(&quot;TextButton&quot;); b.Name=kind; b.LayoutOrder=index; b.Size=UDim2.fromOffset(112,65)
+   b.BackgroundColor3=group.Equipped and Color3.fromRGB(48,115,109) or Color3.fromRGB(35,46,57)
+   b.TextColor3=Color3.fromRGB(245,235,207); b.Font=Enum.Font.GothamBold; b.TextSize=12; b.TextWrapped=true
+   b.Text=(#order&lt;=9 and #order..&quot; • &quot; or &quot;&quot;)..definition.Name..&quot;\n&quot;..item:GetAttribute(&quot;Durability&quot;)..&quot;/&quot;..definition.Durability..(group.Count&gt;1 and &quot; • &quot;..group.Count..&quot; tools&quot; or &quot;&quot;)
+   b.Parent=bar; b.Activated:Connect(function() remotes.ShopRequest:FireServer(&quot;EquipPickaxe&quot;,item.Name) end)
+  end
+ end
+end
+local function watch(item) item.AttributeChanged:Connect(update); update() end
+for _,item in ipairs(picks:GetChildren()) do watch(item) end
+picks.ChildAdded:Connect(watch); picks.ChildRemoved:Connect(update); player:GetAttributeChangedSignal(&quot;EquippedPickaxeItem&quot;):Connect(update)
+local keys={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six,Enum.KeyCode.Seven,Enum.KeyCode.Eight,Enum.KeyCode.Nine}
+Input.InputBegan:Connect(function(input,processed)
+ if processed or Input:GetFocusedTextBox() then return end
+ for i,key in ipairs(keys) do if input.KeyCode==key and order[i] then remotes.ShopRequest:FireServer(&quot;EquipPickaxe&quot;,order[i].Name); return end end
+end)
+update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Workers</string><ProtectedString name="Source">-- Small, quiet idle motion makes the staffed counters feel inhabited.
 local RunService=game:GetService(&quot;RunService&quot;)
 local folder=workspace:WaitForChild(&quot;MiningValley&quot;):WaitForChild(&quot;ShopWorkers&quot;)

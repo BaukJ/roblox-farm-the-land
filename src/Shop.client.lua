@@ -19,7 +19,8 @@ local function menuCore(active)
    local ok,enabled=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
    if ok then hiddenCore[kind]=enabled; pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
   elseif not active and hiddenCore[kind]~=nil then
-   pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,hiddenCore[kind]); hiddenCore[kind]=nil
+   local enabled=hiddenCore[kind]; if kind==Enum.CoreGuiType.Backpack then enabled=false end
+   pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,enabled); hiddenCore[kind]=nil
   end
  end
 end
@@ -27,17 +28,17 @@ local bag=player:WaitForChild("Inventory")
 local warehouse=player:WaitForChild("Warehouse")
 local miners=player:WaitForChild("Miners")
 local placements=player:WaitForChild("Placements")
-local owned=player:WaitForChild("OwnedPickaxes")
+local picks=player:WaitForChild("Pickaxes")
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
-local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame"); panel.Name="MainPanel"; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.5)
-panel.Size=UDim2.fromScale(.92,.82); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
+local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.ResetOnSpawn=false; gui.DisplayOrder=20; gui.Parent=player:WaitForChild("PlayerGui")
+local panel=Instance.new("Frame"); panel.Name="MainPanel"; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
+panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(760,560); limits.Parent=panel
 local title=UI.Text(panel,"",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
-local inventoryButton=UI.Button(gui,"Inventory [B]",UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
+local inventoryButton=UI.Button(gui,"Bag [B]",UDim2.fromOffset(145,42),UDim2.new(1,-160,1,-65))
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local selection={}
@@ -66,19 +67,16 @@ end
 local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local definition=Config.Pickaxes[id]
-  local row=UI.Row(body,100)
-  local text=UI.Text(row,"",UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0))
-  local button=UI.Button(row,"",UDim2.fromOffset(136,52),UDim2.new(1,-144,0,9),function() request("Pickaxes",id) end)
+  local row=UI.Row(body,106)
+  local text=UI.Text(row,"",UDim2.new(1,-160,1,0),UDim2.fromOffset(6,0),14)
+  local button=UI.Button(row,"Buy",UDim2.fromOffset(136,52),UDim2.new(1,-144,0,18),function() request("Pickaxes",id) end)
   watch(function()
-   local ore=Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]
-   local has=owned:GetAttribute(id)
-   text.Text=definition.Name.." pickaxe\nMines through "..ore.." • Clay yield x"..Rules.Yield(definition.Strength,"Clay")..(not has and "\n"..quoteText({Cash=definition.Price,Ores=definition.Costs}) or "")
-   local equipped=player:GetAttribute("EquippedPickaxe")==id
-   button.Text=equipped and "Equipped" or has and "Equip" or "$"..definition.Price
-   button.BackgroundColor3=equipped and UI.Colors.Accent or UI.Colors.Row
+   local n=0; for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
+   text.Text=definition.Name.." pickaxe • "..n.." in bag\nDurability "..definition.Durability.." • Clay yield x"..Rules.Yield(definition.Strength,"Clay").."\n"..quoteText({Cash=definition.Price,Ores=definition.Costs})
+   button.Text=id=="Wooden" and n>0 and "Equip wooden" or "Buy $"..definition.Price
   end)
  end
- UI.Text(footer,"Ore costs use your bag first, then warehouse. Owned pickaxes are free to re-equip.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Each pickaxe uses one bag space. Each completed hit costs the ore's strength in durability. Worn-out tools break.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
@@ -217,26 +215,34 @@ local function drawWarehouse()
 end
 local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
- local layout=Instance.new("UIGridLayout"); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.Parent=grid
+ local layout=Instance.new("UIGridLayout"); layout.CellSize=UDim2.fromOffset(120,112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
  for _,id in ipairs(Config.OreOrder) do
   local n=bag[id].Value
   if n>0 then
    count+=1
    local card=UI.Button(grid,id.."\n\n"..n,UDim2.fromOffset(120,112))
-   card.Name=id.."Stack"; card.BackgroundColor3=Config.Ores[id].Color; card.TextStrokeTransparency=.5
+   card.Name=id.."Stack"; card.LayoutOrder=count; card.BackgroundColor3=Config.Ores[id].Color; card.TextStrokeTransparency=.5
   end
  end
  for _,stack in ipairs(miners:GetChildren()) do
-  local definition=Rules.Build(stack.Name)
+  local definition=Rules.Build(stack:GetAttribute("Build"))
   if definition then
    count+=1
-   local card=UI.Button(grid,"Miner x"..stack.Value.."\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name,UDim2.fromOffset(120,112))
-   card.TextSize=12; card.Name=stack.Name
+   local card=UI.Button(grid,"Miner\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name,UDim2.fromOffset(120,112))
+   card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
+  end
+ end
+ for _,item in ipairs(picks:GetChildren()) do
+  local definition=Config.Pickaxes[item:GetAttribute("Kind")]
+  if definition then
+   count+=1
+   local card=UI.Button(grid,definition.Name.." pickaxe\n"..item:GetAttribute("Durability").." / "..definition.Durability.."\nClick to equip",UDim2.fromOffset(120,112),nil,function() request("EquipPickaxe",item.Name) end)
+   card.Name=item.Name; card.TextSize=13; card.LayoutOrder=100+definition.Strength
   end
  end
  if count==0 then grid:Destroy(); labelRow("Your bag is empty. Mine ore or build a miner.",90) end
- UI.Button(footer,"Close inventory [B]",UDim2.fromScale(1,1),nil,function() open(nearShop) end)
+ UI.Button(footer,"Close bag [B]",UDim2.fromScale(1,1),nil,function() open(nearShop) end)
 end
 local function componentColor(kind,id)
  if kind=="Head" then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
@@ -284,11 +290,11 @@ local function drawSpot()
  labelRow("MINERS IN YOUR BAG • Click one to place or swap",38)
  local available=0
  for _,stack in ipairs(miners:GetChildren()) do
-  local definition=Rules.Build(stack.Name)
+  local definition=Rules.Build(stack:GetAttribute("Build"))
   if definition then
    available+=1
    local key=stack.Name
-   UI.Button(UI.Row(body,82),Config.Heads[definition.Head].Name.." • "..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.." • x"..stack.Value.." in bag",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("Place",spotId,key) end)
+   UI.Button(UI.Row(body,82),Config.Heads[definition.Head].Name.." • "..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.." • individual miner",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("Place",spotId,key) end)
   end
  end
  if available==0 then labelRow("No miners in your bag. Build one at the miners shop.",65) end
@@ -300,7 +306,7 @@ render=function()
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
- local titles={Pickaxes="PICKAXE SHOP",Upgrades="UPGRADES",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="BUILD A MINER",Inventory="INVENTORY",Spot="MINER SPOT"}
+ local titles={Pickaxes="PICKAXE SHOP",Upgrades="UPGRADES",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="BUILD A MINER",Inventory="BAG",Spot="MINER SPOT"}
  title.Text=(titles[mode] or mode).."  |  $"..cash.Value
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
@@ -375,7 +381,9 @@ for _,folder in ipairs({bag,warehouse,miners}) do
  folder.ChildRemoved:Connect(function() changed(true) end)
 end
 placements.ChildAdded:Connect(function() changed(true) end); placements.ChildRemoved:Connect(function() changed(true) end)
-owned.AttributeChanged:Connect(refresh)
+picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Connect(function() changed(true) end)
+for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
+picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$%d+$","$"..cash.Value) end; refresh() end)
 local toastRevision=0

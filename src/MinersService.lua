@@ -2,6 +2,7 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Mining=require(script.Parent.MiningService)
 local Economy=require(script.Parent.Economy)
+local Items=require(script.Parent.BagItems)
 local Miners={}
 local function spotFor(id)
  if typeof(id)~="string" then return end
@@ -12,11 +13,12 @@ end
 function Miners.Swap(player,spotId,key)
  local spot=spotFor(spotId)
  if not spot or not Mining.Near(player,spot,Config.SpotRange) then return "Move closer to that miner spot." end
- if key~="" and not Rules.Build(key) then return "Unknown miner build." end
+ if typeof(key)~="string" then return "Unknown miner." end
  local old=player.Placements:FindFirstChild(spotId)
  local inventory=key~="" and player.Miners:FindFirstChild(key)
- if key~="" and (not inventory or inventory.Value<1) then return "That miner is not in your inventory." end
- local build=key~="" and Rules.Build(key)
+ if key~="" and not inventory then return "That miner is not in your bag." end
+ local build=inventory and Rules.Build(inventory:GetAttribute("Build"))
+ if inventory and not build then return "Unknown miner build." end
  if build and Rules.Yield(Config.Heads[build.Head].Strength,spot:GetAttribute("OreType"))<1 then return "That drill head cannot mine this deposit." end
  if not old and key=="" then return "This spot is empty." end
  local stored=old and old:GetAttribute("Stored") or 0
@@ -24,18 +26,19 @@ function Miners.Swap(player,spotId,key)
  local consumed=key~="" and 1 or 0
  if Economy.Free(player)+consumed<stored+returned then return "Make room for the returned miner and its collected ore first." end
  -- Validate everything before consuming inventory or changing the installed miner.
- if consumed==1 then Economy.Stack(player,key,-1) end
+ local buildKey=inventory and inventory:GetAttribute("Build")
+ if consumed==1 then inventory:Destroy() end
  if old then
   player.Inventory[spot:GetAttribute("OreType")].Value+=stored
-  Economy.Stack(player,old:GetAttribute("Build"),1)
+  Items.Miner(player,old:GetAttribute("Build"),old:GetAttribute("ItemId"))
   old:Destroy()
  end
  if key~="" then
   local record=Instance.new("Folder"); record.Name=spotId
-  record:SetAttribute("Build",key); record:SetAttribute("Stored",0); record:SetAttribute("Progress",0)
+  record:SetAttribute("Build",buildKey); record:SetAttribute("ItemId",key); record:SetAttribute("Stored",0); record:SetAttribute("Progress",0)
   record.Parent=player.Placements
  end
- return key=="" and "Miner returned to inventory." or "Miner installed."
+ return key=="" and "Miner returned to bag." or "Miner installed."
 end
 function Miners.Tick(player,dt)
  if not player:GetAttribute("ProfileReady") then return end

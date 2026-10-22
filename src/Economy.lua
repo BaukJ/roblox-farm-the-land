@@ -1,16 +1,9 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Items=require(script.Parent.BagItems)
 local Economy={}
 function Economy.Free(player) return math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) end
-function Economy.Stack(player,key,delta)
- local stack=player.Miners:FindFirstChild(key)
- if not stack and delta>0 then stack=Instance.new("IntValue"); stack.Name=key; stack.Parent=player.Miners end
- if not stack or stack.Value+delta<0 then return false end
- stack.Value+=delta
- if stack.Value==0 then stack:Destroy() end
- return true
-end
 function Economy.Transfer(player,ore,amount)
  if not Config.Ores[ore] or typeof(amount)~="number" or amount~=amount or math.abs(amount)>1e9 or amount%1~=0 then return "Invalid transfer." end
  local bag,warehouse=player.Inventory[ore],player.Warehouse[ore]
@@ -51,8 +44,8 @@ function Economy.PurchaseMiner(player,key)
  if Rules.BagUsed(player)-spentBag+1>Progression.Capacity(player) then return "Free one bag space for this miner." end
  -- Atomic transaction: all validation above, no yields or client-supplied prices.
  Economy.Spend(player,quote)
- Economy.Stack(player,key,1)
- return "Miner built and added to inventory."
+ Items.Miner(player,key)
+ return "Miner built and added to your bag."
 end
 -- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
 function Economy.Spend(player,quote)

@@ -2,6 +2,7 @@
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
+local Items = require(script.Parent.BagItems)
 local Service = {}
 local lastHit = {}
 
@@ -27,6 +28,7 @@ function Service.Check(player, wall)
 	local tool = player.Character:FindFirstChildOfClass("Tool")
 	local pick = tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
 	if not pick then return false, "Equip your pickaxe (press 1)." end
+	if not Items.CanHit(player,ore.Strength) then return false,"This pickaxe is too worn for this ore. Choose another tool from your bag." end
 	if Rules.Yield(pick.Strength, oreName) < 1 then return false, "This deposit needs a stronger pickaxe." end
 	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to SELL." end
 	return true
@@ -45,7 +47,7 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the green sell shop." end
 	player.Inventory[oreName].Value += amount
-	return "+" .. amount .. " " .. oreName
+	return "+" .. amount .. " " .. oreName,true
 end
 
 function Service.Sell(player, counter, selection)
@@ -56,7 +58,7 @@ function Service.Sell(player, counter, selection)
 	for name, amount in pairs(selection) do
 		local ore = Config.Ores[name]
 		if not ore or typeof(amount) ~= "number" or amount ~= amount or amount < 0 or amount % 1 ~= 0 then return "Invalid sale amounts." end
-		if amount > player.Inventory[name].Value then return "Your inventory changed. Check the amounts and try again." end
+		if amount > player.Inventory[name].Value then return "Your bag changed. Check the amounts and try again." end
 		total += amount * ore.Value
 	end
 	if total == 0 then return "Select some ore to sell." end

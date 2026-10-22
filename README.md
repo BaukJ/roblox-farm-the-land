@@ -8,7 +8,7 @@ Open **MiningValley-Shop.rbxlx** in Roblox Studio and press **F5**. Keep one Stu
 - Shops open within **7 studs of their counter** and close when you leave: Pickaxes, Upgrades, Sell, Warehouse, and Miners.
 - Sell shows unit prices and quantities. None / minus / plus / All change them; hold minus or plus to repeat. Toggle all and Sell sit side by side. Sell shows the selected total. Click Sell or hold **E for 0.7 seconds**; release before the next keyboard sale.
 - Warehouse sliders move ore **in both directions**. Left shows bag quantity, right warehouse quantity. Drag right to deposit, left to withdraw, then release. Available capacity limits the slider and server transaction.
-- **B** or Inventory shows stacked ores and identical miner builds. Forty clay is one card marked 40. Each ore unit and each individual miner uses one bag capacity unit, even in a displayed stack.
+- **B** or Bag shows stacked ores and separate pickaxes/miners. Forty clay is one card marked 40. Each ore unit, pickaxe and miner uses one bag space. The bottom tool bar groups pickaxe types in strength order; each individual tool remains selectable in Bag.
 - In Miners, choose a drill head, engine, and basket. The bottom shows cash/resource costs and combined available ores. Purchases consume bag ores first, then warehouse ores, and add the miner to your bag.
 - Each deposit has **two blue miner pads**. Approach and press **F**, gamepad Y, or the contextual mobile Miners button. Select a bag miner to place/swap it. Click the current miner at the top to retrieve it. Retrieval also returns basket contents and requires bag space.
 - Miners work while you play and pause at full baskets. Walking close collects as much as your bag holds; excess stays in the basket. Each player has their own installations on shared pads; visuals currently show your own miners.
@@ -22,7 +22,7 @@ Wooden pickaxe and Clay start at strength 2. Each subsequent pickaxe/head and de
 
 Bag starts at **30**, warehouse **100**. Continuous mining costs $75 once. Mining speed starts at $60 with 5 levels, multiplying rate by 1.2 each level. Bag capacity starts at $50 with 10 levels of +15. Warehouse starts at $100 with 10 levels of +100. Repeatable prices double each level. Baseline mining takes 0.7 seconds. Config controls tuning.
 
-The cheapest miner costs **$100 + 8 Clay + 2 Copper**, works every 4 seconds, and stores 10 ore. Heads unlock deposits and increase strength-based yield; engines shorten intervals; baskets increase capacity. Identical builds stack; different configurations stay separate.
+The cheapest miner costs **$100 + 8 Clay + 2 Copper**, works every 4 seconds, and stores 10 ore. Heads unlock deposits and increase strength-based yield; engines shorten intervals; baskets increase capacity. Every miner has a unique identity and occupies a separate bag card and space, including identical builds.
 
 ## Saving
 
@@ -39,7 +39,7 @@ Edit src, then run **Build.ps1** in PowerShell. Reopen the built place in the sa
 - Config, Progression, Rules: catalog, capacities, durations, yield and costs.
 - World: loop, deposits, fixed signs, shops, pads and coins.
 - MiningController, MiningService: validated cycles, cancellation, yield and sales.
-- ShopService, Economy, MinersService: purchases, transfers, stacking, placement and production.
+- ShopService, Economy, MinersService: purchases, transfers, individual items, placement and production.
 - ProfileCodec, ProfileStore: versioned data and persistence.
 - UI and client scripts: menus, controls, swing and miner visuals.
 
@@ -55,13 +55,13 @@ The square is now Stonebridge village, with a roofed stone well, five timber-and
 
 The mine is a broad descending loop of eleven exploration rooms, about 2,240 studs / 140 seconds walking without stops. Six areas are open mountain valley/quarry spaces; the next five are underground caverns, with the final room directly beneath the village well. The larger initial quarry has three Clay faces plus Copper and Coal, so the first three resource types are available before the first roadblock. There are 21 resource types and 42 stable miner pads, preserving saved miner placements.
 
-Ten main-road rockfalls require progressively stronger pickaxes after each group of two or three resources. Every pickaxe recipe can be completed using material reachable before its required roadblock. Four optional side passages provide alternate routes through small underground junction chambers. All 14 barriers use E and ten completed hits, progressive cracks, and saved damage/open state. The first rockfall has the tutorial sign. The final chamber reserves a sealed spot for a future return passage to the village; it is not open yet.
+Ten main-road rockfalls require progressively stronger pickaxes after each group of two or three resources. Every pickaxe recipe can be completed using material reachable before its required roadblock. Four optional side passages provide alternate routes through small underground junction chambers. All 18 barriers (ten road rockfalls and eight shortcut ends) use E and ten completed hits, progressive cracks, and saved damage/open state. The first rockfall has the tutorial sign. The final chamber reserves a sealed spot for a future return passage to the village; it is not open yet.
 
 The pre-expansion version is preserved at Git tag **checkpoint-before-expanded-mine-af78dfb** (commit af78dfb). Use that checkpoint if you want the earlier compact map restored. The new map has separate gate IDs, so old shortcut unlocks do not accidentally unlock new road gates.
 
 Miners now have crawler tracks, engines, exhausts, baskets, horizontal stepped cutters and working dust. Their tips meet the ore wall; working motion/dust pauses when full. Their production/cost rules are unchanged.
 
-Run tests/StudioExpandedMap.lua in the Client command bar for room/route geometry, floor continuity, deposit visibility and drill contact. Run tests/StudioExpandedProgression.lua in the Server command bar for all 14 gates, ten-hit opening, saved damage/open state and underground fall recovery. These replace the compact-map geometry checks in StudioWorld.lua and StudioFeatures.lua.
+Run tests/StudioExpandedMap.lua in the Client command bar for room/route geometry, floor continuity, deposit visibility and drill contact. Run tests/StudioExpandedProgression.lua in the Server command bar for road and shortcut gates, ten-hit opening, saved damage/open state and underground fall recovery. These replace the compact-map geometry checks in StudioWorld.lua and StudioFeatures.lua.
 
 ## Running, workers and map safety
 
@@ -85,13 +85,22 @@ Debug energy adds 10,000 to the current total and can exceed the usual 100 cap. 
 
 ## Visible hip bags and the Robux bag
 
-Every character wears a right-hip pouch. Its graphic grows through the same 11 stages as the existing Bag capacity upgrade (30 spaces at stage 0, then +15 per stage up to 180). The Workshop includes a matching left-hip pouch with the same graphic, sizes and capacity steps. The two capacities combine automatically; ore/miner inventory rules are unchanged. Bags are welded to the torso, massless, and do not collide.
+Every character wears a right-hip pouch. Its graphic grows through the same 11 stages as the existing Bag capacity upgrade (30 spaces at stage 0, then +15 per stage up to 180). The Workshop includes a matching left-hip pouch with the same graphic, sizes and capacity steps. The two capacities combine automatically; ore, pickaxe and miner capacity counts combine. Bags are welded to the torso, massless, and do not collide.
 
 The paid bag uses one permanent Roblox game pass per stage: entry 1 of Config.SecondBagPassIds buys stage 0, entries 2–11 upgrade stages 1–10. Create and price those passes in the experience's Creator Hub, then enter their real IDs in Config.lua. The native Roblox purchase dialog supplies the final Robux price. Ownership is verified on the server and restored from Roblox on joining; opening or cancelling a prompt never grants capacity. The default IDs are zero: live purchases are unavailable, while Studio explicitly offers a no-charge preview purchase/upgrade. See Roblox's pass setup documentation: https://create.roblox.com/docs/production/monetization/passes .
 
 Tests: StudioEntrance.lua checks the formerly uncovered ground beside the diagonal valley entrance. StudioHipBags.lua checks all eleven matching left/right bag stages, placement and attachment safety. RunCore also tests server purchase guards, ownership restoration, unavailable verification and granting only after verified ownership. Live Robux purchases cannot be tested until the experience passes are configured.
 
 ## Village square and warehouse delivery
-The warehouse is the first shop on the right from the valley entrance, followed by the ore exchange. The open service hatch retains the transfer menu; walking into the signed side delivery bay automatically deposits ore stacks up to available warehouse capacity. Any overflow and miners stay in the bag. Shop landmarks, awnings, lower terraces, trees and distant peaks replace the enclosing village walls. The nearby mine entrance is lower and grass-topped; underground progression is unchanged.
+The warehouse is the first shop on the right from the valley entrance, followed by the ore exchange. The open service hatch retains the transfer menu; walking into the signed path-facing side delivery bay automatically deposits ore stacks up to available warehouse capacity. Any overflow and miners stay in the bag. Shop landmarks, awnings, lower terraces, trees and distant peaks replace the enclosing village walls. The nearby mine entrance is lower and grass-topped; underground progression is unchanged.
 
 Validation: run tests/StudioVillage.lua in the server command bar during Play to check full and partial deposits, automatic delivery, range and doorway clearance. The test restores inventory and position.
+
+## Durable tools and separate miner items
+Pickaxes have maximum durability of 200 × strength (Wooden: 400). Completed hits deduct ore strength; passage hits deduct required passage strength. Cancelled/rejected swings cost no durability. A final swing can exhaust the remainder; zero-durability tools break and free their slot. Buy replacements at the toolsmith; a free wooden replacement is available when you have no usable wooden pickaxe. The tool bar groups duplicate types and displays the selected tool's durability, weakest to strongest. Use number keys 1–9 or click, and scroll for further types. Bag shows individual duplicates so you can choose a particular tool.
+
+Profile version 2 saves individual IDs and durability. Version 1 owned pickaxes migrate to full-durability individual tools and miner stacks expand into individual miners. Existing items are preserved even if the migrated bag is over capacity; deposits/sales free space. Installed miners retain their ID when returned or swapped. Miners do not wear yet.
+
+Each shortcut has an independent ten-hit wall at both room entrances. New far-end walls start closed, including for previously opened shortcuts. Undamaged shortcut rocks have no visible cracks or signs.
+
+StudioItems.lua checks migration, save roundtrips and slot counts; StudioItemTransactions.lua checks real completed/cancelled mining, breakage, duplicate purchases, miner swaps and independent walls. Run both in the server command bar during Play.

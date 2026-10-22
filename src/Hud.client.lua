@@ -6,10 +6,10 @@ local bag=player:WaitForChild("Inventory")
 local miners=player:WaitForChild("Miners")
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
 local gui=Instance.new("ScreenGui"); gui.Name="MiningHUD"; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild("PlayerGui")
-local label=Instance.new("TextLabel"); label.Size=UDim2.new(.58,0,0,88); label.Position=UDim2.new(0,12,1,-112)
+local label=Instance.new("TextLabel"); label.Size=UDim2.new(.58,0,0,88); label.Position=UDim2.new(0,12,1,-180)
 label.BackgroundColor3=Color3.fromRGB(23,30,39); label.BackgroundTransparency=.12; label.TextColor3=Color3.new(1,1,1)
 label.Font=Enum.Font.Gotham; label.TextSize=14; label.TextWrapped=true; label.Parent=gui
-local message="E: mine • F: manage miners • B: inventory"
+local message="E: mine • F: manage miners • B: bag"
 local revision=0
 local function refresh()
  label.Text="MINING VALLEY   $"..cash.Value.."   Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player).."\n"..message.."\n"..(player:GetAttribute("SaveStatus") or "Loading progress…")
@@ -19,10 +19,10 @@ local function watch(folder)
  folder.ChildAdded:Connect(function(v) if v:IsA("IntValue") then v.Changed:Connect(refresh) end; refresh() end)
  folder.ChildRemoved:Connect(refresh)
 end
-watch(bag); watch(miners)
+watch(bag); watch(miners); watch(player:WaitForChild("Pickaxes"))
 cash.Changed:Connect(refresh); player.AttributeChanged:Connect(refresh)
 game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
  revision+=1; local own=revision; message=text; refresh()
- task.delay(text:match("^%+%d+ ") and .65 or 3,function() if revision==own then message="E: mine • F: miners • B: inventory"; refresh() end end)
+ task.delay(text:match("^%+%d+ ") and .65 or 3,function() if revision==own then message="E: mine • F: miners • B: bag"; refresh() end end)
 end)
 refresh()

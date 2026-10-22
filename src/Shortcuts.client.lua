@@ -20,7 +20,7 @@ for _,barrier in ipairs(map:WaitForChild("Shortcuts"):GetChildren()) do
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name.."Hits") or 0
   block.CanCollide=not clear; block.Transparency=clear and 1 or 0
-  for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage<=math.max(1,hits+1) and 0 or 1 end
+  for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage<=(barrier:GetAttribute("Kind")=="Shortcut" and hits or math.max(1,hits+1)) and 0 or 1 end
   if sign then
    sign.LocalTransparencyModifier=clear and 1 or 0
    for _,surface in ipairs(sign:GetChildren()) do if surface:IsA("SurfaceGui") then surface.Enabled=not clear end end

@@ -2,12 +2,19 @@ local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
 local Economy = require(script.Parent.Economy)
+local Items = require(script.Parent.BagItems)
+local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
 function Shop.Give(player)
-	local id = player:GetAttribute("EquippedPickaxe") or "Wooden"
-	local definition = Config.Pickaxes[id]
+	local item=player.Pickaxes:FindFirstChild(player:GetAttribute("EquippedPickaxeItem") or "")
+	if not item then
+	 for _,kind in ipairs(Config.PickaxeOrder) do item=Items.Best(player,kind); if item then break end end
+	end
+	if not item then return end
+	local id=item:GetAttribute("Kind"); local definition=Config.Pickaxes[id]
+	player:SetAttribute("EquippedPickaxeItem",item.Name); player:SetAttribute("EquippedPickaxe",id)
 	local backpack = player:FindFirstChildOfClass("Backpack")
 	if not backpack then return end
 	for _, container in ipairs({backpack, player.Character}) do
@@ -20,6 +27,7 @@ function Shop.Give(player)
 	local tool = template:Clone()
 	tool.Name = definition.Name .. " Pickaxe"
 	tool:SetAttribute("PickaxeId", id)
+	tool:SetAttribute("ItemId",item.Name)
 	tool.PickHead.Color = definition.Color
 	-- The head points forward in the template; keep the swing axes unchanged.
 	tool.Grip = CFrame.identity
@@ -28,21 +36,27 @@ function Shop.Give(player)
 	if humanoid and humanoid.Health > 0 then humanoid:EquipTool(tool) end
 end
 
+function Shop.Equip(player,itemId)
+ if typeof(itemId)~="string" then return end
+ local item=player.Pickaxes:FindFirstChild(itemId)
+ if not item or (item:GetAttribute("Durability") or 0)<=0 then return "That pickaxe is not available in your bag." end
+ player:SetAttribute("EquippedPickaxeItem",item.Name); Shop.Give(player)
+ return Config.Pickaxes[item:GetAttribute("Kind")].Name.." pickaxe equipped."
+end
+
 function Shop.BuyOrEquip(player, id)
 	if not Shop.Near(player, "PickaxeShop") then return "Visit the pickaxe shop to buy or equip tools." end
 	if typeof(id) ~= "string" or not Config.Pickaxes[id] then return "Unknown pickaxe." end
-	local owned = player:FindFirstChild("OwnedPickaxes")
 	local stats = player:FindFirstChild("leaderstats")
-	if not owned or not stats then return "Shop is loading." end
+	if not stats then return "Shop is loading." end
 	local definition = Config.Pickaxes[id]
-	if not owned:GetAttribute(id) then
-		local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
-		if not paid then return reason end
-		owned:SetAttribute(id, true)
-	end
-	player:SetAttribute("EquippedPickaxe", id)
-	Shop.Give(player)
-	return id .. " Pickaxe equipped!"
+ local spent=0; for ore,n in pairs(definition.Costs) do spent+=math.min(n,player.Inventory[ore].Value) end
+ if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for this pickaxe." end
+ if id=="Wooden" and Items.Best(player,id) then return Shop.Equip(player,Items.Best(player,id).Name) end
+ local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
+ if not paid then return reason end
+ local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ return definition.Name.." pickaxe bought and equipped!"
 end
 
 function Shop.Near(player, name)
