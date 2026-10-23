@@ -20,6 +20,7 @@ end
 function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
+ player:SetAttribute("StarterGranted",true)
  local shortcuts=player:FindFirstChild("Shortcuts")
  if shortcuts and typeof(data.Shortcuts)=="table" then
   for _,id in ipairs(Config.PassageIds) do

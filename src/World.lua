@@ -233,9 +233,6 @@ function World.Build()
  local atmosphere=Instance.new("Atmosphere"); atmosphere.Name="ValleyAtmosphere"; atmosphere.Density=.24; atmosphere.Offset=.2; atmosphere.Color=Color3.fromRGB(203,219,222); atmosphere.Decay=Color3.fromRGB(144,161,162); atmosphere.Haze=1.4; atmosphere.Parent=lighting
  local grade=Instance.new("ColorCorrectionEffect"); grade.Name="ValleyGrade"; grade.Saturation=.08; grade.Contrast=.06; grade.TintColor=Color3.fromRGB(255,244,225); grade.Parent=lighting
  local bloom=Instance.new("BloomEffect"); bloom.Name="ValleyBloom"; bloom.Intensity=.15; bloom.Size=16; bloom.Threshold=1.6; bloom.Parent=lighting
- local pile=part("TestCoinPile",Vector3.new(5,1.2,5),Vector3.new(-6,.7,43),Color3.fromRGB(255,193,36),Enum.Material.Metal,map)
- pile.Transparency=1; pile.CanCollide=false; pile:SetAttribute("CoinValue",1000)
- for i=1,9 do local coin=part("Coin",Vector3.new(.25,1.25,1.25),pile.Position+Vector3.new((i%3-1)*1.15,math.floor(i/3)*.15,math.floor(i/3)*.8),Color3.fromRGB(245,188,63),Enum.Material.Metal,pile); coin.Shape=Enum.PartType.Cylinder; coin.CanCollide=false; coin.CFrame*=CFrame.Angles(0,0,math.pi/2) end
- return walls,sell,pile
+ return walls,sell
 end
 return World

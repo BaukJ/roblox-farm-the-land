@@ -6,12 +6,15 @@ local Config = {
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
- UpgradeOrder={"ContinuousMining","MiningSpeed","BagCapacity","WarehouseCapacity"},
+ UpgradeOrder={"ContinuousMining","Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"},
  Upgrades={
   ContinuousMining={Name="Continuous mining",Description="Keep holding E to repeat mining.",MaxLevel=1,Price=75},
-  MiningSpeed={Name="Mining speed",Description="20% faster each level.",MaxLevel=5,Price=60},
-  BagCapacity={Name="Bigger bag",Description="+15 units per level.",MaxLevel=10,Price=50},
-  WarehouseCapacity={Name="Warehouse space",Description="+100 ore storage per level.",MaxLevel=10,Price=100},
+  MiningSpeed={Name="Mining speed",Description="20% faster each level.",MaxLevel=5,Price=60,Hidden=true},
+  Run={Name="Run",Description="Unlock running, then +1 speed per level (18–27).",MaxLevel=10,Price=125,PriceGrowth=3.25,ProgressionCosts=true},
+  Endurance={Name="Endurance",Description="+25 maximum energy per level (up to 350).",MaxLevel=10,Price=100,PriceGrowth=3.25,ProgressionCosts=true},
+  Recovery={Name="Recovery",Description="25% faster energy recovery per level.",MaxLevel=10,Price=150,PriceGrowth=3.25,ProgressionCosts=true},
+  BagCapacity={Name="Bigger bag",Description="+15 units per level.",MaxLevel=10,Price=50,PriceGrowth=3.25,ProgressionCosts=true},
+  WarehouseCapacity={Name="Warehouse space",Description="+100 ore storage per level.",MaxLevel=10,Price=100,PriceGrowth=3.25,ProgressionCosts=true},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Frames={F1={Name="Basic frame",Price=0,Costs={},Description="Standard steel chassis. Supports the drill, engine and basket."}}, FrameOrder={"F1"},
@@ -42,7 +45,7 @@ local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel 
 for index,name in ipairs(tools) do
  local id=name:gsub(" ","")
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),Price=index==1 and 0 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),Price=index==1 and 5 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  if index>1 then
   costs[Config.OreOrder[index-1]]=4+index

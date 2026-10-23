@@ -7,12 +7,12 @@ Open **MiningValley-Shop.rbxlx** in Roblox Studio and press **F5**. Keep one Stu
 - WASD moves. Approach a deposit and hold **E** for a mining cycle. Release between cycles until you buy **Continuous mining**. One forward/back swing uses the same server-controlled duration as the ore award. Speed upgrades shorten both.
 - Shops open within **7 studs of their counter** and close when you leave: Pickaxes, Upgrades, Sell, Warehouse, and Miners.
 - Sell shows unit prices and quantities. None / minus / plus / All change them; hold minus or plus to repeat. Toggle all and Sell sit side by side. Sell shows the selected total. Click Sell or hold **E for 0.7 seconds**; release before the next keyboard sale.
-- Warehouse sliders move ore **in both directions**. Left shows bag quantity, right warehouse quantity. Drag right to deposit, left to withdraw, then release. Available capacity limits the slider and server transaction.
+- Warehouse shows ore stacks in two grids: warehouse above, bag below. Tap an ore to choose a transfer quantity with a slider, then confirm. Deposit All transfers only ores up to available capacity.
 - **B** or Bag shows stacked ores and separate pickaxes/miners. Forty clay is one card marked 40. Each ore unit, pickaxe and miner uses one bag space. Roblox’s default toolbelt shows each pickaxe separately; its Bag entry opens the ore/tool/miner screen.
 - In Miners, choose a drill head, engine, and basket. The bottom shows cash/resource costs and combined available ores. Purchases consume bag ores first, then warehouse ores, and add the miner to your bag.
 - Each deposit has **two blue miner pads**. Approach and press **F**, gamepad Y, or the contextual mobile Miners button. Select a bag miner to place/swap it. Click the current miner at the top to retrieve it. Retrieval also returns basket contents and requires bag space.
 - Miners work while you play and pause at full baskets. Walking close collects as much as your bag holds; excess stays in the basket. Each player has their own installations on shared pads; visuals currently show your own miners.
-- Walk over the **$1,000 test coin pile** toward Clay. It pays once and disappears for everyone in the server. Fresh servers create a fresh test pile; remove this fixture before publishing a real progression economy.
+- A shared 1-coin pickup appears at a random unobstructed spot in the village square every five active server minutes. Any player can collect it once. The old 1,000-coin fixture is removed.
 
 ## Progression
 
@@ -20,7 +20,7 @@ Open **MiningValley-Shop.rbxlx** in Roblox Studio and press **F5**. Keep one Stu
 
 Wooden pickaxe and Clay start at strength 2. Each subsequent pickaxe/head and deposit adds one strength. Yield is floor(tool strength / deposit strength); zero means too weak. Strength 3 gets 1 Clay, strength 4 gets 2, strength 6 gets 3. Awards clamp to free bag space. Strength is game extraction difficulty including host rock. This list mixes real ores, rocks and minerals; it is not a literal Mohs hardness scale.
 
-Bag starts at **30**, warehouse **100**. Continuous mining costs $75 once. Mining speed starts at $60 with 5 levels, multiplying rate by 1.2 each level. Bag capacity starts at $50 with 10 levels of +15. Warehouse starts at $100 with 10 levels of +100. Repeatable prices double each level. Baseline mining takes 0.7 seconds. Config controls tuning.
+Bag starts at **30**, warehouse **100**. Continuous mining costs $75 once. Run, Endurance and Recovery each have ten levels. Run unlocks at level 1 (18 studs/second) and reaches 27 at level 10. Endurance adds 25 maximum energy per level, up to 350. Recovery compounds base regeneration by 1.25 per level. Bag capacity adds 15 and warehouse capacity adds 100 per level. Every ten-level upgrade uses a rounded exponential cash price (base × 3.25^current level) plus a staged ore recipe, from Clay through Diamond. Level ten specifically requires Diamond, even if the player has enough cash. Mining speed remains in saved progression/rate calculations but is hidden and unavailable for purchase. Baseline mining takes 0.7 seconds.
 
 The cheapest miner costs **$100 + 8 Clay + 2 Copper**, works every 4 seconds, and stores 10 ore. Heads unlock deposits and increase strength-based yield; engines shorten intervals; baskets increase capacity. Every miner has a unique identity and occupies a separate bag card and space, including identical builds.
 
@@ -65,7 +65,7 @@ Run tests/StudioExpandedMap.lua in the Client command bar for room/route geometr
 
 ## Running, workers and map safety
 
-Press **Shift** to toggle running; press it again to walk. Running moves at 24 studs/second (walking is 16). Mobile has a Run toggle; gamepad uses L3. The energy bar starts at 100, drains 5 per second while actually moving at a sprint, and recovers 0.1 per second after a one-second pause. Exhaustion stops sprinting; recover at least 20 energy before starting again. Energy refills on respawn and is not saved.
+Press **Shift** to toggle running; press it again to walk. Running requires a Run purchase, moving at 18–27 studs/second by level (walking is 16). Mobile has a Run toggle; gamepad uses L3. The energy bar starts at 100, drains 5 per second while actually moving at a sprint, and recovers 0.1 per second after a one-second pause. Exhaustion stops sprinting; recover at least 20 energy before starting again. Energy refills on respawn and is not saved.
 
 All five shops have a named worker behind their counter, with subtle idle movement. Outer deposits and their miner pads have been moved clear of the cliff decorations. Continuous mountain barriers surround the playable ground, with a server recovery fallback for a rare physics fall.
 
@@ -97,7 +97,7 @@ The warehouse is the first shop on the right from the valley entrance, followed 
 Validation: run tests/StudioVillage.lua in the server command bar during Play to check full and partial deposits, automatic delivery, range and doorway clearance. The test restores inventory and position.
 
 ## Durable tools and separate miner items
-Pickaxes have maximum durability of 200 × strength (Wooden: 400). Completed hits deduct ore strength; passage hits deduct required passage strength. Cancelled/rejected swings cost no durability. A final swing can exhaust the remainder; zero-durability tools break and free their slot. Buy replacements at the toolsmith; a free wooden replacement is available when you have no usable wooden pickaxe. Roblox’s default toolbelt handles selection and unequipping, with a separate slot for each pickaxe. Durability appears in the tool tooltip and Bag screen. The Bag shortcut is a handle-free client tool and uses no bag capacity.
+Pickaxes have maximum durability of 200 × strength (Wooden: 400). Completed hits deduct ore strength; passage hits deduct required passage strength. Cancelled/rejected swings cost no durability. A final swing can exhaust the remainder; zero-durability tools break and free their slot. Buy replacements at the toolsmith; wooden pickaxes cost 5 coins every time. New players receive 5 starting coins to buy one; existing empty bags receive no free replacement. Roblox’s default toolbelt handles selection and unequipping, with a separate slot for each pickaxe. Durability appears in the tool tooltip and Bag screen. The Bag shortcut is a handle-free client tool and uses no bag capacity.
 
 Profile version 2 saves individual IDs and durability. Version 1 owned pickaxes migrate to full-durability individual tools and miner stacks expand into individual miners. Existing items are preserved even if the migrated bag is over capacity; deposits/sales free space. Installed miners retain their ID when returned or swapped. Miner drill heads wear per completed cycle and are repairable.
 
@@ -127,10 +127,20 @@ Cash and material costs use compact three-significant-digit numbers (1.23k, 143k
 New miners have one three-second bottom-up opacity reveal with purchase/component controls hidden. The server reserves and charges the miner once, blocks editing/installation until completion, and preserves paid progress on disconnect. Completing returns to the miner menu with a fading bag confirmation. Run tests/StudioConstruction.lua in the server command bar during Play for construction transaction and save-safety checks. Core tests cover compact number formatting.
 
 ## Mobile layout
-Phone and small-screen layouts use top-centred energy and compact cash/bag totals. The smaller Bag button sits above the touch actions; Mine/Miners appear only near usable targets. The shorter tool belt stays between the movement stick and actions. Gameplay HUD/tool controls hide while menus are open. Shops use most of the safe screen, reserve space for feedback, and narrow sell rows put quantity controls below their description. Bag tiles adapt to available width. Studio iPhone XR landscape/portrait previews and touch-target overlap checks were used for validation.
+Phone and small-screen layouts use top-centred energy and compact cash/bag totals. The native toolbelt Bag entry opens storage; Mine/Miners appear only near usable targets. The shorter tool belt stays between the movement stick and actions. Gameplay HUD/tool controls hide while menus are open. Shops use most of the safe screen, reserve space for feedback, and narrow sell rows put quantity controls below their description. Bag tiles adapt to available width. Studio iPhone XR landscape/portrait previews and touch-target overlap checks were used for validation.
 
 
 ## Native Roblox toolbelt
 The custom toolbelt and floating Bag button are replaced by Roblox CoreGui’s Backpack. Every owned pickaxe has its own real Tool, linked to its saved item ID. Native equip events update mining strength/speed; putting a tool away prevents mining. Breaking or removing an item removes its Tool, and respawning restores all remaining tools. A handle-free Bag tool opens the existing bag screen immediately on selection; B also remains available. Menus restore the default belt when closed. Initial pickaxe creation is ordered weakest to strongest; subsequent rearrangement and overflow use Roblox’s normal behavior.
 
 Run tests/StudioNativeTools.lua in the server command bar during Play for duplicate tools, repeated synchronization, native equip/unequip, correct durability, tooltip updates and break/removal cleanup. Desktop and phone Bag-slot clicks and respawn were also checked in Studio.
+
+
+## Current shop, death and village-coin rules
+All shop screens have an X. Dismissing a shop suppresses proximity reopening until leaving its range and entering again. Sell first offers Bag or Warehouse, with quantities and sale totals scoped to that source. The server validates the source, amounts, current ore counts and shop distance. Warehouse shows ore-only tile grids with a capacity-limited transfer popup and Deposit All; tools/miners never appear in these grids.
+
+Death clears carried ores, pickaxes and bag miners, including a miner reserved during construction. Cash, warehouse ore, placed miners, permanent upgrades and shortcuts survive. Rejoining with an empty saved bag does not grant a wooden tool or another starting cash allowance. Remaining tools restore on ordinary respawns; death itself empties that collection first.
+
+Walking/run animation and the built-in Running audio loop use the same actual-speed-relative cadence, with a slower walking footstep loop. Bench regeneration remains 10× the upgraded recovery rate. Normal energy cap/recovery derive from permanent upgrades; debug bonus energy remains additive above the cap.
+
+RunCore now additionally checks purchased-running enforcement, every upgrade tier/cost gate, energy scaling, bag-first material payment, sale-source isolation, death losses, wooden tool prices and the shared coin timer/single payout. Live visual/audio checks still require an unlocked Studio session.

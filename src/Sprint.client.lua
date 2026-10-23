@@ -4,9 +4,11 @@ local Actions=game:GetService("ContextActionService")
 local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local UI=require(game.ReplicatedStorage.Mining.UI)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local remote=game.ReplicatedStorage.Mining:WaitForChild("SprintRequest")
 local wanted=false
 local function set(value)
+ if value and Progression.Level(player,"Run")==0 then return end
  if wanted==value then return end
  wanted=value; remote:FireServer(value)
 end
@@ -35,11 +37,12 @@ UI.Responsive(gui,function(small)
 end)
 RunService.RenderStepped:Connect(function(dt)
  local energy=player:GetAttribute("Energy") or Config.Energy.Max
+ local maximum=Progression.MaxEnergy(player)
  shown+=(energy-shown)*math.min(1,dt*14)
- fill.Size=UDim2.fromScale(math.clamp(shown/Config.Energy.Max,0,1),1)
+ fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
  fill.BackgroundColor3=energy<20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text="ENERGY "..math.ceil(energy).." / "..Config.Energy.Max..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or "  •  Shift: toggle run")
+ text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "  •  Run locked" or "  •  Shift: toggle run")
  if energy<=0 and wanted then set(false) end
- UI.TouchAction(Actions,"Sprint",144,66,not player:GetAttribute("LocalShopActive"))
+ UI.TouchAction(Actions,"Sprint",144,66,Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")
 end)

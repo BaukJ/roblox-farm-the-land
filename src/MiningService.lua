@@ -50,20 +50,23 @@ function Service.Mine(player, wall)
 	return "+" .. amount .. " " .. oreName,true
 end
 
-function Service.Sell(player, counter, selection)
+function Service.Sell(player, counter, selection, source)
 	if not Service.Near(player, counter, Config.ShopRange) then return "Visit the sell shop to sell ore." end
 	if typeof(selection) ~= "table" or not player:FindFirstChild("Inventory") or not player:FindFirstChild("leaderstats") then return "Choose the ore amounts to sell." end
+ if source~=nil and source~="Bag" and source~="Warehouse" then return "Invalid sale source." end
+ local storage=source=="Warehouse" and player:FindFirstChild("Warehouse") or player.Inventory
+ if not storage then return "Storage is loading." end
 	local total,units = 0,0
 	-- Validate the whole basket before changing anything. Client sends quantities, never prices.
 	for name, amount in pairs(selection) do
 		local ore = Config.Ores[name]
 		if not ore or typeof(amount) ~= "number" or amount ~= amount or amount < 0 or amount % 1 ~= 0 then return "Invalid sale amounts." end
-		if amount > player.Inventory[name].Value then return "Your bag changed. Check the amounts and try again." end
+		if amount > storage[name].Value then return "Your ores changed. Check the amounts and try again." end
 		total += amount * ore.Value; units+=amount
 	end
 	if units == 0 then return "Select some ore to sell." end
 	for name, amount in pairs(selection) do
-		player.Inventory[name].Value -= amount
+		storage[name].Value -= amount
 	end
 	player.leaderstats.Cash.Value += total
 	return "Sold ore for $" .. total

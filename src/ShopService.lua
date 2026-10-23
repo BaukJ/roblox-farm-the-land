@@ -70,7 +70,6 @@ function Shop.BuyOrEquip(player, id)
 	local definition = Config.Pickaxes[id]
  local spent=0; for ore,n in pairs(definition.Costs) do spent+=math.min(n,player.Inventory[ore].Value) end
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for this pickaxe." end
- if id=="Wooden" and Items.Best(player,id) then return Shop.Equip(player,Items.Best(player,id).Name) end
  local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
  if not paid then return reason end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
@@ -87,21 +86,21 @@ function Shop.BuyUpgrade(player, id)
 	if not Shop.Near(player, "UpgradeShop") then return "Visit the upgrade shop to buy upgrades." end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
+ if definition.Hidden then return "This upgrade is not currently for sale." end
 	local level = Progression.Level(player, id)
 	if level >= definition.MaxLevel then return definition.Name .. " is fully upgraded." end
 	local cash = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
 	if not cash then return "Shop is loading." end
-	local price = Progression.Price(player, id)
-	if cash.Value < price then return "You need $" .. price .. " for " .. definition.Name .. "." end
-	cash.Value -= price
+ local paid,reason=Economy.Spend(player,Progression.UpgradeQuote(player,id))
+ if not paid then return reason end
 	player:SetAttribute(id, level + 1)
 	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
 end
 
-function Shop.Sell(player, selection)
+function Shop.Sell(player, selection, source)
 	local map = workspace:FindFirstChild("MiningValley")
 	local counter = map and map:FindFirstChild("SellShop")
 	if not counter then return "Sell shop is loading." end
-	return Mining.Sell(player, counter, selection)
+	return Mining.Sell(player, counter, selection, source)
 end
 return Shop

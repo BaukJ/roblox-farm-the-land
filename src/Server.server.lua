@@ -13,8 +13,8 @@ local Debug=require(script.Parent.DebugService)
 local HipBags=require(script.Parent.HipBags)
 local SecondBag=require(script.Parent.SecondBagService)
 local feedback=ReplicatedStorage.Mining.Feedback
-local _,_,coinPile=require(script.Parent.World).Build()
-Pickups.Bind(coinPile)
+require(script.Parent.World).Build()
+Pickups.Start()
 require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
@@ -34,9 +34,9 @@ local function setup(player)
  local ok=Profiles.Load(player)
  if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
  if not player.Parent then Profiles.Save(player,true); return end
- if #player.Pickaxes:GetChildren()==0 then
-  local item=require(script.Parent.BagItems).Pickaxe(player,"Wooden")
-  player:SetAttribute("EquippedPickaxeItem",item.Name); player:SetAttribute("EquippedPickaxe","Wooden")
+ -- New players can afford their first wooden tool; empty saved bags stay empty.
+ if not player:GetAttribute("StarterGranted") then
+  player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
  end
  player:SetAttribute("ProfileReady",true)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
@@ -44,7 +44,18 @@ local function setup(player)
   Controller.Stop(player)
   local humanoid=character:WaitForChild("Humanoid",10)
   local root=character:WaitForChild("HumanoidRootPart",10)
-  if humanoid and root and character==player.Character then Sprint.Reset(player); task.defer(Shop.Give,player); HipBags.Update(player) end
+  if humanoid and root and character==player.Character then
+   local handled=false
+   local function died()
+    if handled or character~=player.Character then return end;handled=true
+    Controller.Stop(player);require(script.Parent.MinerConstruction).Cancel(player)
+    require(script.Parent.BagItems).LoseCarried(player)
+    feedback:FireClient(player,"You lost the contents of your bag. Cash, warehouse and placed miners are safe.")
+   end
+   humanoid.Died:Once(died)
+   if humanoid.Health<=0 then died() end
+   Sprint.Reset(player);task.defer(Shop.Give,player);HipBags.Update(player)
+  end
  end
  player.CharacterAdded:Connect(characterAdded)
  if player.Character then task.spawn(characterAdded,player.Character) end
@@ -71,7 +82,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
  elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
  elseif category=="SecondBag" then message=SecondBag.Request(player)
- elseif category=="Sell" then message=Shop.Sell(player,id)
+ elseif category=="Sell" then message=Shop.Sell(player,id,key)
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
  elseif category=="EditMiner" then
@@ -85,6 +96,8 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  if action=="Debug" then message=Debug.Execute(player,a)
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
+ elseif action=="DepositAll" then
+  if Shop.Near(player,"WarehouseShop") then message="Deposited "..Economy.DepositAll(player).." ores." else message="Visit the warehouse." end
  elseif action=="Place" then message=Miners.Swap(player,a,b)
  elseif action=="RepairMiner" then message=Miners.Repair(player,a) end
  if message then feedback:FireClient(player,message) end

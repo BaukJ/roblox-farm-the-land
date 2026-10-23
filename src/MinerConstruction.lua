@@ -16,5 +16,9 @@ function Construction.Start(player,key)
   if player.Parent then remote:FireClient(player,"Complete",item.Name) end
  end)
 end
+function Construction.Cancel(player)
+ pending[player]=nil
+ if player.Parent then remote:FireClient(player,"Rejected") end
+end
 game.Players.PlayerRemoving:Connect(function(player) pending[player]=nil end)
 return Construction

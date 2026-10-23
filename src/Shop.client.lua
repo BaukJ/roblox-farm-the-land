@@ -36,13 +36,14 @@ local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.ResetOnSpawn=
 local panel=Instance.new("Frame"); panel.Name="MainPanel"; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
 panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(760,560); limits.Parent=panel
-local title=UI.Text(panel,"",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
+local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
 toast.Name="Toast"
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
+local dismissedShop,sellSource,transferSelection
 local selection={}
 for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
 local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
@@ -51,6 +52,9 @@ local minerPage,editingMiner,construction
 local showToast
 local refreshers={}
 local render,open
+local close=UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),function()
+ dismissedShop=nearShop;open(nil)
+end);close.Name="CloseShop";close.TextSize=24
 UI.Responsive(gui,function(small)
  panel.Position=small and UDim2.new(.5,0,.5,14) or UDim2.fromScale(.5,.43)
  panel.Size=small and UDim2.new(.96,0,1,-40) or UDim2.fromScale(.92,.72)
@@ -92,7 +96,7 @@ local function drawPickaxes()
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
    text.Text=d.Name.." pickaxe • "..n.." in bag\nDurability "..compact(d.Durability).." • Clay yield x"..Rules.Yield(d.Strength,"Clay")
-   cost.Text=id=="Wooden" and n>0 and "Equip wooden" or quoteText(quote)
+   cost.Text=quoteText(quote)
    UI.Affordability(row,cost,affordable(quote))
   end)
  end
@@ -101,9 +105,9 @@ end
 local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
-  local row=UI.ClickRow(body,isBag and 104 or 82,function() if Progression.Level(player,id)<d.MaxLevel and cash.Value>=Progression.Price(player,id) then request("Upgrades",id) end end);row.Name="Upgrade_"..id
-  local text=UI.Text(row,"",UDim2.new(1,isBag and -230 or -145,1,0),UDim2.fromOffset(isBag and 88 or 8,0),14)
-  local cost=UI.Text(row,"",UDim2.fromOffset(130,70),UDim2.new(1,-136,.5,-35));cost.Name="Cost"
+  local row=UI.ClickRow(body,isBag and 112 or 104,function() if Progression.Level(player,id)<d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request("Upgrades",id) end end);row.Name="Upgrade_"..id
+  local text=UI.Text(row,"",UDim2.new(.54,isBag and -94 or -12,1,0),UDim2.fromOffset(isBag and 88 or 8,0),14)
+  local cost=UI.Text(row,"",UDim2.new(.46,-10,1,0),UDim2.new(.54,4,0,0));cost.Name="Cost"
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level>=d.MaxLevel
@@ -113,8 +117,8 @@ local function drawUpgrades()
     local nextLevel=math.min(level+1,d.MaxLevel)
     if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,8));shownLevel=nextLevel end
    end
-   cost.Text=max and "Max level" or "$"..compact(Progression.Price(player,id))
-   UI.Affordability(row,cost,not max and cash.Value>=Progression.Price(player,id))
+   cost.Text=max and "Max level" or quoteText(Progression.UpgradeQuote(player,id))
+   UI.Affordability(row,cost,not max and affordable(Progression.UpgradeQuote(player,id)))
    if max then cost.TextColor3=UI.Colors.Text end
   end)
  end
@@ -140,6 +144,19 @@ local function drawUpgrades()
  UI.Text(footer,"Right bag: game cash. Left bag: Robux. Click a row to purchase.",UDim2.fromScale(1,1))
 end
 local function drawSell()
+ if not sellSource then
+  local row=UI.Row(body,80);row.BackgroundTransparency=1
+  for i,source in {"Bag","Warehouse"} do
+   UI.Button(row,"Sell from "..source,UDim2.new(.5,-4,1,0),UDim2.new((i-1)*.5,(i-1)*4,0,0),function()
+    sellSource=source;local storage=source=="Bag" and bag or warehouse
+    for _,id in Config.InventoryOreOrder do selection[id]=storage[id].Value end
+    render()
+   end).Name="SellFrom"..source
+  end
+  UI.Text(footer,"Choose where to sell ores from.",UDim2.fromScale(1,1));return
+ end
+ local storage=sellSource=="Bag" and bag or warehouse
+ UI.Button(UI.Row(body,36),"← Sell menu • "..sellSource,UDim2.fromScale(1,1),nil,function() sellSource=nil;render() end)
  local details={}
  for _,id in ipairs(Config.InventoryOreOrder) do
   local narrow=panel.AbsoluteSize.X<500
@@ -149,7 +166,7 @@ local function drawSell()
   for i,caption in ipairs({"None","−","+","All"}) do
    local function adjust()
     if mode~="Sell" then return end
-    local n=bag[id].Value
+    local n=storage[id].Value
     if i==1 then selection[id]=0 elseif i==2 then selection[id]=math.max(0,selection[id]-1)
     elseif i==3 then selection[id]=math.min(n,selection[id]+1) else selection[id]=n end
     refresh()
@@ -161,15 +178,15 @@ local function drawSell()
  end
  local toggle=UI.Button(footer,"Toggle all",UDim2.new(.5,-6,0,44),UDim2.fromOffset(0,26),function()
   local all=true
-  for _,id in ipairs(Config.InventoryOreOrder) do if selection[id]~=bag[id].Value then all=false; break end end
-  for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=all and 0 or bag[id].Value end
+  for _,id in ipairs(Config.InventoryOreOrder) do if selection[id]~=storage[id].Value then all=false; break end end
+  for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=all and 0 or storage[id].Value end
   refresh()
  end)
  toggle.Name="ToggleAll"
  local function sell()
   if mode~="Sell" or sellUnits<=0 then return end
   local basket={}; for _,id in ipairs(Config.InventoryOreOrder) do basket[id]=selection[id] end
-  request("Sell",basket)
+  request("Sell",basket,sellSource)
  end
  local sellButton=UI.Button(footer,"",UDim2.new(.5,-6,0,44),UDim2.new(.5,6,0,26),sell)
  sellButton.Name="SellButton"
@@ -177,9 +194,9 @@ local function drawSell()
  watch(function()
   sellTotal=0;sellUnits=0
   for _,id in ipairs(Config.InventoryOreOrder) do
-   selection[id]=math.clamp(selection[id],0,bag[id].Value)
+   selection[id]=math.clamp(selection[id],0,storage[id].Value)
    local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
-   details[id].Text=id.." • $"..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..bag[id].Value.." selected • $"..compact(value)
+   details[id].Text=id.." • $"..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..storage[id].Value.." selected • $"..compact(value)
   end
   sellButton.Text="Sell $"..compact(sellTotal)
   sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
@@ -196,27 +213,45 @@ local function drawSell()
  hint.Destroying:Connect(function() connection:Disconnect() end)
 end
 local function drawWarehouse()
- for _,id in ipairs(Config.InventoryOreOrder) do
-  local row=UI.Row(body,88)
-  local left=UI.Text(row,"",UDim2.new(.25,0,1,0),UDim2.new(),14)
-  local right=UI.Text(row,"",UDim2.new(.25,0,1,0),UDim2.fromScale(.75,0),14)
-  local caption=UI.Text(row,"",UDim2.new(.5,0,0,24),UDim2.new(.25,0,0,60),13)
-  local function range()
-   local w=warehouse[id].Value
-   return w-math.min(w,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player))),w+math.min(bag[id].Value,math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(warehouse))),w
+ local stage=UI.Row(body,math.max(220,body.AbsoluteSize.Y));stage.Name="WarehouseStorage"
+ stage.BackgroundTransparency=1
+ local function section(name,storage,y)
+  local frame=Instance.new("Frame");frame.Name=name.."Ores";frame.Size=UDim2.new(1,0,.5,-5);frame.Position=UDim2.fromScale(0,y);frame.BackgroundColor3=UI.Colors.Row;frame.Parent=stage
+  local caption=UI.Text(frame,"",UDim2.new(1,0,0,28))
+  watch(function() caption.Text=name.." • "..(name=="Bag" and Rules.BagUsed(player).."/"..Progression.Capacity(player) or Rules.Count(warehouse).."/"..Progression.WarehouseCapacity(player)) end)
+  local grid=Instance.new("ScrollingFrame");grid.Name="OreGrid";grid.Size=UDim2.new(1,-8,1,-32);grid.Position=UDim2.fromOffset(4,30);grid.BackgroundTransparency=1;grid.BorderSizePixel=0;grid.ScrollBarThickness=5;grid.CanvasSize=UDim2.new();grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.Parent=frame
+  local layout=Instance.new("UIGridLayout");local columns=math.max(3,math.floor((body.AbsoluteSize.X-28)/80));layout.CellSize=UDim2.new(1/columns,-6,0,72);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+  local count=0
+  for _,ore in Config.InventoryOreOrder do
+   if storage[ore].Value>0 then
+    count+=1
+    local tile=UI.Button(grid,ore.."\n"..compact(storage[ore].Value),UDim2.fromOffset(72,72),nil,function() transferSelection={Ore=ore,Source=name};render() end)
+    tile.Name=ore;tile.LayoutOrder=count;tile.TextSize=12;tile.BackgroundColor3=Config.Ores[ore].Color;tile.TextStrokeTransparency=.4
+   end
   end
-  local update=UI.Slider(row,range,function(target)
-   local delta=target-warehouse[id].Value
-   left.Text=id.."\nBag: "..(bag[id].Value-delta)
-   right.Text="Warehouse\n"..target
-   caption.Text=delta==0 and "← withdraw • deposit →" or (delta>0 and "Deposit "..delta or "Withdraw "..-delta)
-  end,function(target)
-   remotes.GameRequest:FireServer("Transfer",id,target-warehouse[id].Value)
-  end)
-  watch(update)
+  for i=count+1,math.max(columns*2,count) do
+   local empty=Instance.new("Frame");empty.LayoutOrder=i;empty.BackgroundColor3=Color3.fromRGB(55,65,74);empty.BorderSizePixel=0;empty.Parent=grid
+  end
  end
- local text=UI.Text(footer,"",UDim2.fromScale(1,1))
- watch(function() text.Text="Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player).."    |    Warehouse "..Rules.Count(warehouse).."/"..Progression.WarehouseCapacity(player).."\nDrag a slider to transfer. Transfers stop at available space." end)
+ section("Warehouse",warehouse,0);section("Bag",bag,.5)
+ UI.Button(footer,"Deposit all ores",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("DepositAll") end).Name="DepositAll"
+ if not transferSelection then return end
+ local choice=transferSelection;local ore=choice.Ore;local depositing=choice.Source=="Bag"
+ local function maximum()
+  return depositing and math.min(bag[ore].Value,math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(warehouse))) or math.min(warehouse[ore].Value,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ end
+ local amount=maximum()
+ componentPopup=Instance.new("Frame");componentPopup.Name="TransferPopup";componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
+ UI.Text(componentPopup,(depositing and "Deposit " or "Withdraw ")..ore,UDim2.new(1,0,0,38),nil,18)
+ local controls=Instance.new("Frame");controls.Size=UDim2.new(1,0,0,96);controls.Position=UDim2.fromOffset(0,38);controls.BackgroundTransparency=1;controls.Parent=componentPopup
+ local text=UI.Text(controls,"",UDim2.new(1,0,0,28))
+ local update=UI.Slider(controls,function() return 0,maximum(),math.min(amount,maximum()) end,function(n) amount=n;text.Text=compact(n).." / "..compact(maximum()).." ores" end,function(n) amount=n end);watch(update)
+ UI.Button(componentPopup,"Cancel",UDim2.new(.5,-12,0,44),UDim2.fromOffset(8,148),function() transferSelection=nil;render() end)
+ UI.Button(componentPopup,"Move ores",UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+  local n=math.clamp(amount,0,maximum());transferSelection=nil
+  if n>0 then remotes.GameRequest:FireServer("Transfer",ore,depositing and n or -n) end
+  render()
+ end).Name="ConfirmTransfer"
 end
 local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
@@ -392,12 +427,12 @@ render=function()
 end
 open=function(nextMode)
  if nextMode==mode then return end
- mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil
+ mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute("LocalShopActive",mode~=nil)
  if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
-local function toggleInventory() if mode=="Inventory" then open(nearShop) else open("Inventory") end end
+local function toggleInventory() if mode=="Inventory" then open(nearShop~=dismissedShop and nearShop or nil) else open("Inventory") end end
 local toggleBag=Instance.new("BindableEvent");toggleBag.Name="ToggleBag";toggleBag.Parent=gui
 toggleBag.Event:Connect(toggleInventory)
 Actions:BindActionAtPriority("OpenInventory",function(_,state)
@@ -405,7 +440,7 @@ Actions:BindActionAtPriority("OpenInventory",function(_,state)
  return Enum.ContextActionResult.Pass
 end,false,3000,Enum.KeyCode.B)
 Actions:BindActionAtPriority("HoldToSell",function(_,state)
- if mode~="Sell" or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+ if mode~="Sell" or not sellSource or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
  if state==Enum.UserInputState.Begin then sellHeld=true; sellStarted=os.clock()
  elseif state==Enum.UserInputState.End or state==Enum.UserInputState.Cancel then sellHeld=false end
  return Enum.ContextActionResult.Sink
@@ -438,8 +473,9 @@ RunService.Heartbeat:Connect(function(dt)
   for _,spot in ipairs(map.MinerSpots:GetChildren()) do local d=distance(root,spot); if d<=best then best=d; nextSpot=spot end end
  end
  if nextShop~=nearShop then
+  if nextShop~=dismissedShop then dismissedShop=nil end
   nearShop=nextShop
-  if nextShop then open(nextShop) elseif mode~="Inventory" and mode~="Spot" then open(nil) end
+  if nextShop and nextShop~=dismissedShop then open(nextShop) elseif mode~="Inventory" and mode~="Spot" then open(nil) end
  end
  nearSpot=nextSpot
  if mode=="Spot" and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
@@ -450,7 +486,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
+ if structural and (mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end

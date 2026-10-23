@@ -1,15 +1,18 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Sprint={}
 local states={}
 local E=Config.Energy
 function Sprint.Reset(player)
- states[player]={Energy=E.Max,Wanted=false,Exhausted=false,LastDrain=-math.huge}
- player:SetAttribute("Resting",false); player:SetAttribute("Energy",E.Max); player:SetAttribute("Sprinting",false)
+ local maximum=Progression.MaxEnergy(player)
+ states[player]={Energy=maximum,Wanted=false,Exhausted=false,LastDrain=-math.huge}
+ player:SetAttribute("Resting",false); player:SetAttribute("Energy",maximum); player:SetAttribute("MaxEnergy",maximum); player:SetAttribute("Sprinting",false)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=E.WalkSpeed end
 end
 function Sprint.Request(player,wanted)
  if typeof(wanted)~="boolean" or not player:GetAttribute("ProfileReady") then return end
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
+ if wanted and Progression.Level(player,"Run")==0 then return end
  if wanted and s.Exhausted then return end
  s.Wanted=wanted
 end
@@ -27,15 +30,16 @@ function Sprint.Step(player,dt)
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
  -- Sitting pauses running without clearing the selected running mode.
- local running=not h.Sit and s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
+ local maximum=Progression.MaxEnergy(player);player:SetAttribute("MaxEnergy",maximum)
+ local running=Progression.Level(player,"Run")>0 and not h.Sit and s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
  local velocity=root.AssemblyLinearVelocity
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude>1
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
- elseif s.Energy<E.Max and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(E.Max,s.Energy+E.Regen*(resting and E.BenchRegenMultiplier or 1)*dt) end
+ elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
- h.WalkSpeed=running and E.RunSpeed or E.WalkSpeed
+ h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
 end
 -- Only completed, server-validated swings spend energy. Interrupted swings are free.

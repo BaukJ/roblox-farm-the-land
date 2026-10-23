@@ -1,4 +1,4 @@
--- Gentle walking and running cycles, independent of movement speed.
+-- Gentle walking and running cycles, with cadence proportional to actual travel speed.
 -- This changes animation only; the server still controls movement and energy.
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
@@ -51,8 +51,17 @@ RunService.PreAnimation:Connect(function()
  if moving then
   -- Slow the run cycle as well, instead of scaling it to a hurried sprint.
   local baseSpeed=running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed
-  local cadence=(running and .9 or .85)*math.clamp(speed/baseSpeed,.25,1.1)
+  local cadence=(running and .9 or .85)*math.clamp(speed/baseSpeed,.1,2)
   if not active.IsPlaying then active:Play(.18,1,cadence) end
   active:AdjustSpeed(cadence)
  elseif active.IsPlaying then active:Stop(.18) end
+end)
+-- The default Running sound is a fast loop; use the same speed-relative cadence as the legs.
+RunService.PreRender:Connect(function()
+ local character=player.Character;local root=character and character:FindFirstChild("HumanoidRootPart")
+ local sound=root and root:FindFirstChild("Running")
+ if not sound or not (sound:IsA("Sound") or sound:IsA("AudioPlayer")) then return end
+ local v=root.AssemblyLinearVelocity;local speed=Vector3.new(v.X,0,v.Z).Magnitude
+ local running=player:GetAttribute("Sprinting")==true
+ sound.PlaybackSpeed=(running and .9 or .85)*math.clamp(speed/(running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed),.1,2)
 end)

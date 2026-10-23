@@ -1,6 +1,11 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Http=game:GetService("HttpService")
 local Items={}
+function Items.LoseCarried(player)
+ for _,ore in player.Inventory:GetChildren() do ore.Value=0 end
+ player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
+ player:SetAttribute("EquippedPickaxeItem",nil);player:SetAttribute("EquippedPickaxe",nil)
+end
 function Items.Pickaxe(player,kind,durability,id)
  local definition=Config.Pickaxes[kind]; if not definition then return end
  local item=Instance.new("Folder"); item.Name=id or Http:GenerateGUID(false)

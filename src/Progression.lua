@@ -22,6 +22,22 @@ function Progression.Duration(player)
 	return Config.MiningDuration / ((pick and pick.Speed or 1) * 1.2 ^ Progression.Level(player, "MiningSpeed"))
 end
 function Progression.Price(player, id)
-	return Config.Upgrades[id].Price * 2 ^ Progression.Level(player, id)
+	local d=Config.Upgrades[id]
+	return math.floor(d.Price * (d.PriceGrowth or 2) ^ Progression.Level(player, id)+.5)
+end
+function Progression.UpgradeQuote(player,id)
+ local d=Config.Upgrades[id];local level=Progression.Level(player,id)+1
+ local ores={}
+ if d.ProgressionCosts then
+  local stages={1,3,5,7,9,11,13,15,18,21}
+  ores[Config.OreOrder[stages[math.clamp(level,1,10)]]]=math.ceil(6*1.45^(level-1))
+ end
+ return {Cash=Progression.Price(player,id),Ores=ores}
+end
+function Progression.MaxEnergy(player) return Config.Energy.Max+25*Progression.Level(player,"Endurance") end
+function Progression.Recovery(player) return Config.Energy.Regen*1.25^Progression.Level(player,"Recovery") end
+function Progression.RunSpeed(player)
+ local level=Progression.Level(player,"Run")
+ return level>0 and 17+level or Config.Energy.WalkSpeed
 end
 return Progression

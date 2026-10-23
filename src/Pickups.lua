@@ -45,4 +45,32 @@ function Pickups.Bind(pile)
 	end)
 	pile.Destroying:Connect(function() connection:Disconnect() end)
 end
+function Pickups.SpawnVillageCoin()
+ local map=workspace:FindFirstChild("MiningValley")
+ local floor=map and map:FindFirstChild("Village square")
+ if not floor then return end
+ local random=Random.new()
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
+ params.FilterDescendantsInstances={}
+ for attempt=1,40 do
+  local point=floor.Position+Vector3.new(random:NextNumber(-35,35),0,random:NextNumber(-32,32))
+  local hit=workspace:Raycast(point+Vector3.new(0,30,0),Vector3.new(0,-40,0),params)
+  if hit and hit.Instance==floor then
+   local coin=Instance.new("Part");coin.Name="VillageCoin";coin.Size=Vector3.new(3,1,3)
+   coin.CFrame=CFrame.new(hit.Position+Vector3.new(0,.3,0));coin.Transparency=1;coin.Anchored=true;coin.CanCollide=false
+   local visual=Instance.new("Part");visual.Name="Coin";visual.Shape=Enum.PartType.Cylinder;visual.Size=Vector3.new(.25,1.4,1.4)
+   visual.CFrame=coin.CFrame*CFrame.Angles(0,0,math.pi/2);visual.Anchored=true;visual.CanCollide=false
+   visual.Color=Color3.fromRGB(255,201,55);visual.Material=Enum.Material.Metal;visual.Parent=coin
+   coin:SetAttribute("CoinValue",1);coin.Parent=map;Pickups.Bind(coin);return coin
+  end
+ end
+end
+function Pickups.Start()
+ local elapsed=0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+  if #Players:GetPlayers()==0 then elapsed=0;return end
+  elapsed+=dt
+  if elapsed>=300 then elapsed-=300;Pickups.SpawnVillageCoin() end
+ end)
+end
 return Pickups
