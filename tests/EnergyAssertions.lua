@@ -7,13 +7,14 @@ typeof=type
 local map={}
 workspace={FindFirstChild=function() return map end}
 Sprint.Reset(p)
+assert(Sprint.CanMine(p,100) and not Sprint.CanMine(p,101))
 Sprint.SpendMining(p,2); assert(attrs.Energy==98,'Wooden hit costs two')
 Sprint.SpendMining(p,6); assert(attrs.Energy==92,'Stronger hit costs six')
 Sprint.Request(p,true); Sprint.Step(p,0); assert(h.WalkSpeed==16,"Running requires purchase")
 attrs.Run=7;Sprint.Request(p,true);Sprint.Step(p,0);assert(h.WalkSpeed==24)
 Sprint.Request(p,false); Sprint.Step(p,0); assert(h.WalkSpeed==16)
 Sprint.Step(p,10); assert(attrs.Energy==93,'Regeneration is 0.1 per second')
-Sprint.SpendMining(p,1000); assert(attrs.Energy==0 and not attrs.Sprinting and h.WalkSpeed==16,'Energy clamps and stops running')
+Sprint.SpendMining(p,1000);assert(not Sprint.CanMine(p,2),'Empty energy cannot mine'); assert(attrs.Energy==0 and not attrs.Sprinting and h.WalkSpeed==16,'Energy clamps and stops running')
 local seat={IsA=function(_,class) return class=="Seat" end,GetAttribute=function() return true end,IsDescendantOf=function(_,parent) return parent==map end}
 h.SeatPart=seat; h.Sit=true
 Sprint.Step(p,10); assert(attrs.Energy==10 and attrs.Resting,'Village bench regenerates ten times faster')
@@ -43,3 +44,8 @@ root.AssemblyLinearVelocity={X=0,Y=0,Z=0};Sprint.Request(p,false);Sprint.SpendMi
 assert(math.abs(attrs.Energy-(300+Progression.Recovery(p)))<.051,"Upgraded recovery")
 attrs.Run=0;Sprint.Request(p,true);Sprint.Step(p,0);assert(not attrs.Sprinting and h.WalkSpeed==16)
 print("PASS ten-level running unlock/speed, upgraded max energy and compounding recovery")
+
+attrs.Endurance=0;attrs.Recovery=0;Sprint.Reset(p);Sprint.SpendMining(p,98.04)
+assert(attrs.Energy==2 and not Sprint.CanMine(p,2),"Rounded-up HUD energy must not permit a hit")
+Sprint.Step(p,1);assert(Sprint.CanMine(p,2),"Enough exact recovered energy should permit a hit")
+print("PASS exact mining energy gates, including zero and rounded HUD boundaries")

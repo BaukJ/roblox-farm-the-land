@@ -3,6 +3,7 @@ local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Items = require(script.Parent.BagItems)
+local Energy = require(script.Parent.SprintService)
 local Service = {}
 local lastHit = {}
 
@@ -31,6 +32,7 @@ function Service.Check(player, wall)
 	if not Items.CanHit(player,ore.Strength) then return false,"This pickaxe is too worn for this ore. Choose another tool from your bag." end
 	if Rules.Yield(pick.Strength, oreName) < 1 then return false, "This deposit needs a stronger pickaxe." end
 	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to SELL." end
+ if not Energy.CanMine(player,pick.Strength) then return false,"Not enough energy to mine. Rest on a village bench." end
 	return true
 end
 

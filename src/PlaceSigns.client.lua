@@ -3,7 +3,7 @@ local Tags=game:GetService("CollectionService")
 local player=game.Players.LocalPlayer
 local signs={}
 local function add(board)
- if not board:IsA("BasePart") or signs[board] then return end
+ if not board:IsA("BasePart") or signs[board] or board:GetAttribute("FadeOnApproach")~=true then return end
  local texts={}
  local function capture(v) if v:IsA("TextLabel") then texts[v]={Text=v.TextTransparency,Stroke=v.TextStrokeTransparency} end end
  for _,v in board:GetDescendants() do capture(v) end
@@ -23,7 +23,9 @@ game:GetService("RunService").RenderStepped:Connect(function(dt)
   if not board.Parent then state.Connection:Disconnect();signs[board]=nil;continue end
   -- Distance to the board's footprint also handles wide signs over paths.
   local target=0
-  if root then
+  local progress=player:FindFirstChild("Shortcuts")
+  local cleared=board.Name=="PassSign" and progress and progress:GetAttribute(board.Parent.Name)==true
+  if cleared then target=1 elseif root then
    local p=board.CFrame:PointToObjectSpace(root.Position);local half=board.Size/2
    local distance=Vector2.new(math.max(0,math.abs(p.X)-half.X),math.max(0,math.abs(p.Z)-half.Z)).Magnitude
    target=math.clamp((22-distance)/14,0,1)

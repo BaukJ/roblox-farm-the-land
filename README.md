@@ -172,3 +172,10 @@ Death now creates a named chest in workspace.DroppedItems when the bag contains 
 Audio uses installed Roblox samples without uploaded asset IDs: a quiet shared pitched-note theme arranged differently for each mining room, village and temple, with three-second crossfades; coin/chest chimes, successful mining thuds, and nearby active-miner hums. Walking-loop playback is doubled; movement/animation speed is unchanged. Area changes wait briefly at boundaries to avoid repeated fades. Signs scale their captions to fill their boards on both faces.
 
 Validation: RunCore includes partial chest transfers between collectors, capacity/level limits and wear preservation; StudioChests exercises actual death, respawn and walk-over looting; StudioAudioClient checks actual sound loading, area crossfades and sign sizing.
+
+
+Latest village polish: warehouse service hatch is a 12-stud opening offset toward the square (world X 33); its awning, ledge and storekeeper follow that position. Workshop and repair stations use a 40-degree shared facing. Only directional path signs and the first rockfall sign carry FadeOnApproach; shop/ore/building signs stay visible. Cleared rockfall signs remain hidden.
+
+PassageHits is now five throughout server damage, crack stages, debug text and save loading. Existing partial saves with five or more hits load as cleared, while smaller counts are retained. Mining ore or passages requires the exact server energy balance to cover the equipped pickaxe strength, at start and throughout a cycle; failed/interrupted cycles grant no reward or wear.
+
+Studio admin menu [L] includes Fly. WASD follows the camera, Space rises, Ctrl descends, and holding Shift boosts from 100 to 220 studs/s. Flight ignores walls and map containment only in Studio. Turning it off, dying or respawning removes the movement constraints and restores character collision and rotation. Both the server debug handler and client flight script reject live experiences. StudioPolish and StudioPolishClient cover the layout, actual passage cycles, energy checks, selective fading and flight cleanup.

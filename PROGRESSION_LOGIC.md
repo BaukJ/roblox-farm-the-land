@@ -16,6 +16,8 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - Required payment ores must be obtainable with equipment available before that purchase or road gate. No circular progression dependencies. Copper's first pickaxe has a cash price and no ore toll; later ore payments are trade-ins, not literal crafting recipes.
 - Spend payment ores from the bag before the warehouse. Never charge for a rejected transaction.
 - Ore output is floor(tool strength / ore strength), capped by available storage. Each hit wears the pickaxe/head by the ore strength. Broken heads stop; repairs are partial when supplies are limited, capped at 100%, and a full repair costs half the original ore bill, rounded up.
+- Manual ore and passage mining require enough energy for the equipped pickaxe strength before starting and throughout the cycle. Only a completed hit spends it; zero or insufficient energy cannot grant ore, XP or passage damage. Benches provide the faster recovery route.
+- Each passage block takes five successful hits, with visible cracking between hits. Both ends of a shortcut are separate blocks.
 - Upgrades, equipment and storage must retain distinct useful roles. Passive production should help with materials and money without replacing manual XP progression.
 - Preserve saved possessions, wear and stored ores during migrations; never silently delete them to make a balance change fit.
 - Death drops bag contents into a shared chest; cash, warehouse contents, XP and placed miners stay safe. Chest pickups obey level and bag-capacity gates. Coins and chests are shared, first-come; drops expire after five minutes. Placed miner visuals/audio are private to their owner.

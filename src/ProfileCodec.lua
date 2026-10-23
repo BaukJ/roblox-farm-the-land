@@ -25,8 +25,9 @@ function Codec.Apply(player,data)
  local shortcuts=player:FindFirstChild("Shortcuts")
  if shortcuts and typeof(data.Shortcuts)=="table" then
   for _,id in ipairs(Config.PassageIds) do
-   shortcuts:SetAttribute(id,data.Shortcuts[id]==true)
-   shortcuts:SetAttribute(id.."Hits",data.Shortcuts[id]==true and 10 or math.min(9,count(data.Shortcuts[id.."Hits"])))
+   local hits=count(data.Shortcuts[id.."Hits"]);local clear=data.Shortcuts[id]==true or hits>=Config.PassageHits
+   shortcuts:SetAttribute(id,clear)
+   shortcuts:SetAttribute(id.."Hits",clear and Config.PassageHits or hits)
   end
  end
  player.leaderstats.Cash.Value=count(data.Cash,1e12)

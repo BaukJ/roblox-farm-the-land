@@ -61,6 +61,7 @@ print("PASS upgrade resource/cash/cap checks, bag-first payments, warehouse sale
 attrs.XP=0;attrs.Level=1
 local tool={GetAttribute=function() return "Titanium" end}
 p.Character={FindFirstChildOfClass=function() return tool end}
+local actualCheck=Mining.Check
 Mining.Check=function() return true end
 local wall={GetAttribute=function() return "Clay" end}
 p.Inventory.Clay.Value=0;local message,hit=Mining.Mine(p,wall)
@@ -82,3 +83,20 @@ near="PickaxeShop";Shop.BuyOrEquip(p,"Copper");assert(p.leaderstats.Cash.Value==
 assert(Economy.PurchaseMiner(p,"H1|E1|B1|F1"):find("Requires level"),"Miner level gate bypassed")
 assert(not next(Config.Pickaxes.Copper.Costs) and Config.Pickaxes.Copper.RequiredLevel==4)
 print("PASS per-hit XP independent of yield, rejection guards, level boundaries and server purchase gates")
+
+Items.CanHit=function() return true end
+Energy.Reset(p);Energy.SpendMining(p,91)
+local allowed,reason=actualCheck(p,wall)
+assert(not allowed and reason:find("energy"),"Ore mining allowed insufficient energy")
+Energy.AddEnergy(p,1);assert(actualCheck(p,wall),"Exact pickaxe energy rejected")
+Energy.SpendMining(p,10);assert(not actualCheck(p,wall),"Ore mining allowed zero energy")
+local gates={};local map={Shortcuts=gates,FindFirstChild=function(_,id) return id=="Shortcuts" and gates end}
+workspace.FindFirstChild=function() return map end
+local marks={};p.Shortcuts={GetAttribute=function(_,id) return marks[id] end,SetAttribute=function(_,id,v) marks[id]=v end}
+local gate={Name="Road1",Parent=gates,GetAttribute=function(_,id) return id=="RequiredStrength" and 3 or "Copper" end}
+assert(not Shortcuts.Check(p,gate),"Passage mining allowed zero energy")
+Energy.Reset(p)
+for i=1,Config.PassageHits-1 do local _,ok=Shortcuts.Hit(p,gate);assert(ok and not marks.Road1 and marks.Road1Hits==i) end
+local _,cleared=Shortcuts.Hit(p,gate);assert(cleared and marks.Road1 and marks.Road1Hits==5)
+assert(not Shortcuts.Check(p,gate),"Opened passage accepted another hit")
+print("PASS real ore/passage energy gates and five-hit passage clearing")

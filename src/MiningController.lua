@@ -44,8 +44,9 @@ function Controller.Start(player, wall)
 			repeat
 				RunService.Heartbeat:Wait()
 				if sessions[player] ~= state then return end
-				local canMine = check(player, wall)
+				local canMine,reason = check(player, wall)
 				if not canMine or state.Tool.Parent ~= player.Character then
+     if not canMine and reason then feedback:FireClient(player,reason) end
 					Controller.Stop(player)
 					return
 				end

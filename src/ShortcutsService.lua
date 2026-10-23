@@ -1,6 +1,7 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Mining=require(script.Parent.MiningService)
 local Items=require(script.Parent.BagItems)
+local Energy=require(script.Parent.SprintService)
 local Shortcuts={}
 function Shortcuts.Check(player,barrier)
  local map=workspace:FindFirstChild("MiningValley")
@@ -12,13 +13,14 @@ function Shortcuts.Check(player,barrier)
  local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
  if not pick or pick.Strength<barrier:GetAttribute("RequiredStrength") then return false,"Requires "..barrier:GetAttribute("PickaxeName").." pickaxe or better." end
  if not Items.CanHit(player,barrier:GetAttribute("RequiredStrength")) then return false,"This pickaxe is too worn for this rock. Choose another tool from your bag." end
+ if not Energy.CanMine(player,pick.Strength) then return false,"Not enough energy to mine. Rest on a village bench." end
  return true
 end
 function Shortcuts.Hit(player,barrier)
  local valid,message=Shortcuts.Check(player,barrier); if not valid then return message end
- local hits=math.min(10,(player.Shortcuts:GetAttribute(barrier.Name.."Hits") or 0)+1)
+ local hits=math.min(Config.PassageHits,(player.Shortcuts:GetAttribute(barrier.Name.."Hits") or 0)+1)
  player.Shortcuts:SetAttribute(barrier.Name.."Hits",hits)
- if hits==10 then player.Shortcuts:SetAttribute(barrier.Name,true); return "Passage wall cleared!",true end
+ if hits==Config.PassageHits then player.Shortcuts:SetAttribute(barrier.Name,true); return "Passage wall cleared!",true end
  return "The passage cracks further.",true
 end
 return Shortcuts

@@ -13,10 +13,11 @@ function Details.Build(map,api)
   -- Broad fabric awnings and strong colour accents distinguish the street fronts.
   local tint=({PickaxeShop=Color3.fromRGB(66,122,164),UpgradeShop=Color3.fromRGB(145,96,153),SellShop=Color3.fromRGB(78,145,101),MinersShop=Color3.fromRGB(48,140,146),WarehouseShop=Color3.fromRGB(168,111,66)})[name]
   local front=name=="WarehouseShop" and -23 or -12
-  for i=-3,3 do
-   local awning=piece(frame,"Striped shop awning",Vector3.new(3,.25,6),Vector3.new(i*3,8.4,front),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
+  local stripes=name=="WarehouseShop" and 2 or 3;local width=name=="WarehouseShop" and 2.6 or 3;local center=name=="WarehouseShop" and 10 or 0
+  for i=-stripes,stripes do
+   local awning=piece(frame,"Striped shop awning",Vector3.new(width,.25,6),Vector3.new(center+i*width,8.4,front),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
    awning.CFrame*=CFrame.Angles(.12,0,0)
-   piece(frame,"Awning scallop",Vector3.new(3,1,.22),Vector3.new(i*3,7.9,front-3),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
+   piece(frame,"Awning scallop",Vector3.new(width,1,.22),Vector3.new(center+i*width,7.9,front-3),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
   end
   if name=="PickaxeShop" then
    -- Oversized crossed picks above a forge: readable across the whole square.

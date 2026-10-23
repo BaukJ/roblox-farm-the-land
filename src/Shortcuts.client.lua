@@ -1,4 +1,5 @@
 -- Each player has their own passage damage, cracks and collision.
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local player=game.Players.LocalPlayer
 local opened=player:WaitForChild("Shortcuts")
 local map=workspace:WaitForChild("MiningValley")
@@ -12,7 +13,7 @@ for _,barrier in ipairs(map:WaitForChild("Shortcuts"):GetChildren()) do
    crack.Anchored=true; crack.CanCollide=false; crack.CanTouch=false; crack.CanQuery=false; crack.Material=Enum.Material.Slate; crack.Color=Color3.fromRGB(35,43,40)
    local column=(i-1)%5; local row=math.floor((i-1)/5)
    crack.CFrame=barrier.CFrame*CFrame.new(-5+column*2.5,-8+row*3.1,side*(barrier.Size.Z/2+.06))*CFrame.Angles(0,0,(i%2==0 and .65 or -.55))
-   crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i/3)})
+   crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i*Config.PassageHits/30)})
   end
  end
  local sign=barrier:FindFirstChild("PassSign")

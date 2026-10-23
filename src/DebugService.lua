@@ -6,7 +6,8 @@ local Debug={}
 function Debug.Execute(player,action)
  -- The server enforces this, even if a live client manually sends a debug request.
  if not RunService:IsStudio() or not player:GetAttribute("ProfileReady") then return end
- if action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
+ if action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
+ elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
  elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added $1,000,000."
  elseif action=="Ores" then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end

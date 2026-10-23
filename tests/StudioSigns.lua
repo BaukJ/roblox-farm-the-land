@@ -22,5 +22,5 @@ end
 assert(rooms==11)
 local bar=p.PlayerGui.EnergyHUD.EnergyBar;local toast=p.PlayerGui.GameInterface.Toast
 assert(toast.AbsolutePosition.Y>=bar.AbsolutePosition.Y+bar.AbsoluteSize.Y,"Feedback overlaps energy")
-assert(map.MinersShop.CFrame.LookVector.X<-.3 and map.MinersShop.CFrame.LookVector.X>-.4,"Workshop angle")
+assert(map.MinersShop.CFrame.LookVector.X<-.6 and map.MinersShop.CFrame.LookVector.X>-.7,"Workshop angle")
 print("PASS",total,"double-sided signs, 11 entrance positions, feedback clearance and workshop angle")

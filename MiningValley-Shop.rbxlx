@@ -51,7 +51,7 @@ return BagModel
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
- MaxPlayerLevel=100, MinersLevel=15,
+ MaxPlayerLevel=100, MinersLevel=15, PassageHits=5,
  MinerSlots={Clay=2,Copper=0,Coal=1},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
@@ -669,7 +669,8 @@ local Debug={}
 function Debug.Execute(player,action)
  -- The server enforces this, even if a live client manually sends a debug request.
  if not RunService:IsStudio() or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
- if action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
+ if action==&quot;Fly&quot; then player:SetAttribute(&quot;StudioFlying&quot;,player:GetAttribute(&quot;StudioFlying&quot;)~=true);return player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly on: WASD, Space/Ctrl, Shift for boost.&quot; or &quot;Fly off.&quot;
+ elseif action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
  elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=1000000; return &quot;Added $1,000,000.&quot;
  elseif action==&quot;Ores&quot; then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
@@ -1250,8 +1251,9 @@ function Controller.Start(player, wall)
 			repeat
 				RunService.Heartbeat:Wait()
 				if sessions[player] ~= state then return end
-				local canMine = check(player, wall)
+				local canMine,reason = check(player, wall)
 				if not canMine or state.Tool.Parent ~= player.Character then
+     if not canMine and reason then feedback:FireClient(player,reason) end
 					Controller.Stop(player)
 					return
 				end
@@ -1283,6 +1285,7 @@ local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Items = require(script.Parent.BagItems)
+local Energy = require(script.Parent.SprintService)
 local Service = {}
 local lastHit = {}
 
@@ -1311,6 +1314,7 @@ function Service.Check(player, wall)
 	if not Items.CanHit(player,ore.Strength) then return false,&quot;This pickaxe is too worn for this ore. Choose another tool from your bag.&quot; end
 	if Rules.Yield(pick.Strength, oreName) &lt; 1 then return false, &quot;This deposit needs a stronger pickaxe.&quot; end
 	if Service.Count(player) &gt;= Progression.Capacity(player) then return false, &quot;Bag full! Return to SELL.&quot; end
+ if not Energy.CanMine(player,pick.Strength) then return false,&quot;Not enough energy to mine. Rest on a village bench.&quot; end
 	return true
 end
 
@@ -1461,8 +1465,9 @@ function Codec.Apply(player,data)
  local shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;)
  if shortcuts and typeof(data.Shortcuts)==&quot;table&quot; then
   for _,id in ipairs(Config.PassageIds) do
-   shortcuts:SetAttribute(id,data.Shortcuts[id]==true)
-   shortcuts:SetAttribute(id..&quot;Hits&quot;,data.Shortcuts[id]==true and 10 or math.min(9,count(data.Shortcuts[id..&quot;Hits&quot;])))
+   local hits=count(data.Shortcuts[id..&quot;Hits&quot;]);local clear=data.Shortcuts[id]==true or hits&gt;=Config.PassageHits
+   shortcuts:SetAttribute(id,clear)
+   shortcuts:SetAttribute(id..&quot;Hits&quot;,clear and Config.PassageHits or hits)
   end
  end
  player.leaderstats.Cash.Value=count(data.Cash,1e12)
@@ -1720,14 +1725,14 @@ local function setup(player)
  player:SetAttribute(&quot;ProfileReady&quot;,true)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
  local function characterAdded(character)
-  Controller.Stop(player)
+  Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false)
   local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
   local root=character:WaitForChild(&quot;HumanoidRootPart&quot;,10)
   if humanoid and root and character==player.Character then
    local handled=false
    local function died()
     if handled or character~=player.Character then return end;handled=true
-    Controller.Stop(player);require(script.Parent.MinerConstruction).Cancel(player)
+    Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
     feedback:FireClient(player,dropped and &quot;Your bag was dropped in a shared chest for five minutes. Cash, warehouse and placed miners are safe.&quot; or &quot;Your bag was empty. Cash, warehouse and placed miners are safe.&quot;)
@@ -1903,6 +1908,7 @@ return Shop
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShortcutsService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Mining=require(script.Parent.MiningService)
 local Items=require(script.Parent.BagItems)
+local Energy=require(script.Parent.SprintService)
 local Shortcuts={}
 function Shortcuts.Check(player,barrier)
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
@@ -1914,13 +1920,14 @@ function Shortcuts.Check(player,barrier)
  local pick=tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
  if not pick or pick.Strength&lt;barrier:GetAttribute(&quot;RequiredStrength&quot;) then return false,&quot;Requires &quot;..barrier:GetAttribute(&quot;PickaxeName&quot;)..&quot; pickaxe or better.&quot; end
  if not Items.CanHit(player,barrier:GetAttribute(&quot;RequiredStrength&quot;)) then return false,&quot;This pickaxe is too worn for this rock. Choose another tool from your bag.&quot; end
+ if not Energy.CanMine(player,pick.Strength) then return false,&quot;Not enough energy to mine. Rest on a village bench.&quot; end
  return true
 end
 function Shortcuts.Hit(player,barrier)
  local valid,message=Shortcuts.Check(player,barrier); if not valid then return message end
- local hits=math.min(10,(player.Shortcuts:GetAttribute(barrier.Name..&quot;Hits&quot;) or 0)+1)
+ local hits=math.min(Config.PassageHits,(player.Shortcuts:GetAttribute(barrier.Name..&quot;Hits&quot;) or 0)+1)
  player.Shortcuts:SetAttribute(barrier.Name..&quot;Hits&quot;,hits)
- if hits==10 then player.Shortcuts:SetAttribute(barrier.Name,true); return &quot;Passage wall cleared!&quot;,true end
+ if hits==Config.PassageHits then player.Shortcuts:SetAttribute(barrier.Name,true); return &quot;Passage wall cleared!&quot;,true end
  return &quot;The passage cracks further.&quot;,true
 end
 return Shortcuts
@@ -1948,10 +1955,13 @@ function Sprint.Step(player,dt)
  if not h or not root or h.Health&lt;=0 then s.Wanted=false; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
- if root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ then
+ if not (player:GetAttribute(&quot;StudioFlying&quot;)==true and game:GetService(&quot;RunService&quot;):IsStudio()) and (root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ) then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
-  local seat=h.SeatPart
+  if player:GetAttribute(&quot;StudioFlying&quot;)==true and game:GetService(&quot;RunService&quot;):IsStudio() then
+  s.Wanted=false;player:SetAttribute(&quot;Sprinting&quot;,false);player:SetAttribute(&quot;Resting&quot;,false);return
+ end
+ local seat=h.SeatPart
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
  local resting=seat~=nil and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute(&quot;Resting&quot;,resting)
@@ -1967,6 +1977,11 @@ function Sprint.Step(player,dt)
  if s.Exhausted and s.Energy&gt;=20 then s.Exhausted=false end
  h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
  player:SetAttribute(&quot;Sprinting&quot;,running); player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
+end
+-- Exact server balance, not the rounded HUD attribute, decides whether a hit can start/finish.
+function Sprint.CanMine(player,strength)
+ local s=states[player];if not s then Sprint.Reset(player);s=states[player] end
+ return typeof(strength)==&quot;number&quot; and strength&gt;0 and s.Energy&gt;=strength
 end
 -- Only completed, server-validated swings spend energy. Interrupted swings are free.
 function Sprint.SpendMining(player,strength)
@@ -2088,10 +2103,11 @@ function Details.Build(map,api)
   -- Broad fabric awnings and strong colour accents distinguish the street fronts.
   local tint=({PickaxeShop=Color3.fromRGB(66,122,164),UpgradeShop=Color3.fromRGB(145,96,153),SellShop=Color3.fromRGB(78,145,101),MinersShop=Color3.fromRGB(48,140,146),WarehouseShop=Color3.fromRGB(168,111,66)})[name]
   local front=name==&quot;WarehouseShop&quot; and -23 or -12
-  for i=-3,3 do
-   local awning=piece(frame,&quot;Striped shop awning&quot;,Vector3.new(3,.25,6),Vector3.new(i*3,8.4,front),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
+  local stripes=name==&quot;WarehouseShop&quot; and 2 or 3;local width=name==&quot;WarehouseShop&quot; and 2.6 or 3;local center=name==&quot;WarehouseShop&quot; and 10 or 0
+  for i=-stripes,stripes do
+   local awning=piece(frame,&quot;Striped shop awning&quot;,Vector3.new(width,.25,6),Vector3.new(center+i*width,8.4,front),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
    awning.CFrame*=CFrame.Angles(.12,0,0)
-   piece(frame,&quot;Awning scallop&quot;,Vector3.new(3,1,.22),Vector3.new(i*3,7.9,front-3),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
+   piece(frame,&quot;Awning scallop&quot;,Vector3.new(width,1,.22),Vector3.new(center+i*width,7.9,front-3),i%2==0 and tint or Color3.fromRGB(237,224,185),Enum.Material.Fabric)
   end
   if name==&quot;PickaxeShop&quot; then
    -- Oversized crossed picks above a forge: readable across the whole square.
@@ -2229,7 +2245,7 @@ function World.Build()
  end
  local function sign(name,position,direction,text,width,height,parent,backText)
   local board=part(name,Vector3.new(width or 16,height or 3,.45),position,colors.Dark,Enum.Material.WoodPlanks,parent)
-  board:SetAttribute(&quot;FrontText&quot;,text);board:SetAttribute(&quot;BackText&quot;,backText or text);board:SetAttribute(&quot;Directional&quot;,backText~=nil)
+  board:SetAttribute(&quot;FadeOnApproach&quot;,backText~=nil or name==&quot;PassSign&quot;);board:SetAttribute(&quot;FrontText&quot;,text);board:SetAttribute(&quot;BackText&quot;,backText or text);board:SetAttribute(&quot;Directional&quot;,backText~=nil)
   board.CFrame=CFrame.lookAt(position,position+direction); board.CanCollide=false; board.CanQuery=false; game:GetService(&quot;CollectionService&quot;):AddTag(board,&quot;PlaceSign&quot;)
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
    local surface=Instance.new(&quot;SurfaceGui&quot;); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
@@ -2305,7 +2321,7 @@ function World.Build()
   local text=Instance.new(&quot;TextLabel&quot;); text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Text=workerNames[shopName]; text.TextColor3=Color3.fromRGB(248,232,190); text.TextStrokeTransparency=.4; text.TextSize=14; text.Font=Enum.Font.GothamBold; text.Parent=board
  end
  local function shop(name,position,title,roofColor)
-  local facing=name==&quot;MinersShop&quot; and Vector3.new(-math.sin(math.rad(20)),0,-math.cos(math.rad(20))) or Vector3.new(-position.X,0,100-position.Z).Unit
+  local facing=name==&quot;MinersShop&quot; and Vector3.new(-math.sin(math.rad(40)),0,-math.cos(math.rad(40))) or Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
   local extra=name==&quot;MinersShop&quot; and 18 or 0
   local function piece(label,size,offset,color,material)
@@ -2364,11 +2380,12 @@ function World.Build()
  warehousePiece(&quot;Open sliding barn door&quot;,Vector3.new(.7,10,8),Vector3.new(18.8,5.6,9),timber,Enum.Material.WoodPlanks)
  warehousePiece(&quot;Barn door rail&quot;,Vector3.new(.5,.4,23),Vector3.new(19,11,0),colors.Dark,Enum.Material.Metal)
  warehousePiece(&quot;Warehouse front sill&quot;,Vector3.new(36,3,1),Vector3.new(0,2.1,-20),colors.Plaster,Enum.Material.Plaster)
- warehousePiece(&quot;Warehouse hatch header&quot;,Vector3.new(36,8,1),Vector3.new(0,14.6,-20),colors.Plaster,Enum.Material.Plaster)
- for _,x in ipairs({-15,15}) do warehousePiece(&quot;Hatch side wall&quot;,Vector3.new(6,7,1),Vector3.new(x,7,-20),colors.Plaster,Enum.Material.Plaster) end
- for _,x in ipairs({-18,-12,12,18}) do warehousePiece(&quot;Warehouse oak frame&quot;,Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
- local warehouseCounter=warehousePiece(&quot;WarehouseShop&quot;,Vector3.new(23,3,3),Vector3.new(0,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
- warehousePiece(&quot;Warehouse service window ledge&quot;,Vector3.new(26,.4,4),Vector3.new(0,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
+ warehousePiece(&quot;Warehouse hatch header&quot;,Vector3.new(36,9.8,1),Vector3.new(0,13.7,-20),colors.Plaster,Enum.Material.Plaster)
+ -- Small hatch on the viewer&apos;s left: local X +10 maps to square-side world X 33.
+ for _,section in ipairs({{-7,22},{17,2}}) do warehousePiece(&quot;Hatch side wall&quot;,Vector3.new(section[2],5.2,1),Vector3.new(section[1],6.2,-20),colors.Plaster,Enum.Material.Plaster) end
+ for _,x in ipairs({-18,4,16,18}) do warehousePiece(&quot;Warehouse oak frame&quot;,Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
+ local warehouseCounter=warehousePiece(&quot;WarehouseShop&quot;,Vector3.new(12,3,3),Vector3.new(10,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
+ warehousePiece(&quot;Warehouse service window ledge&quot;,Vector3.new(14,.4,4),Vector3.new(10,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
  for _,side in ipairs({-1,1}) do
   local roof=warehousePiece(&quot;Warehouse tiled roof&quot;,Vector3.new(21,1,46),Vector3.new(side*9.2,22,0),warehouseRoof,Enum.Material.Slate)
   roof.CFrame*=CFrame.Angles(0,0,-side*.32)
@@ -2376,8 +2393,8 @@ function World.Build()
  warehousePiece(&quot;Warehouse roof ridge&quot;,Vector3.new(.9,.8,46),Vector3.new(0,25.3,0),warehouseRoof,Enum.Material.Slate)
  sign(&quot;WarehouseShopSign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,&quot;WAREHOUSE&quot;,28,4)
  sign(&quot;WarehouseDeliverySign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(22,9,-3)),warehouseFrame.RightVector,&quot;ORE DROP-OFF\nWalk in to store ores&quot;,14,4)
- worker(&quot;WarehouseShop&quot;,warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
- path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,65),12)
+ worker(&quot;WarehouseShop&quot;,warehouseFrame*CFrame.new(10,0,-15),Color3.fromRGB(164,112,61))
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(10,0,-23)),Vector3.new(32,0,65),12)
  path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(12,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do
@@ -2522,13 +2539,16 @@ local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;StudioDebug&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=100; gui.Enabled=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;Controls&quot;; panel.Size=UDim2.fromOffset(188,224); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
+local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;Controls&quot;; panel.Size=UDim2.fromOffset(188,306); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
 UI.Text(panel,&quot;STUDIO DEBUG [L]&quot;,UDim2.new(1,0,0,28),UDim2.new(),14)
 for i,entry in ipairs({{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+$1 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;}}) do
  local button=UI.Button(panel,entry[1],UDim2.fromOffset(172,38),UDim2.fromOffset(8,30+(i-1)*46),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end)
  button.Name=entry[2]
 end
-local function update() gui.Enabled=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true end
+local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.fromOffset(172,38),UDim2.fromOffset(8,214),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
+UI.Text(panel,&quot;Fly: WASD • Space/Ctrl\nHold Shift for boost&quot;,UDim2.fromOffset(172,44),UDim2.fromOffset(8,256),12)
+local function update() gui.Enabled=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true;fly.Text=player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly: ON • click to stop&quot; or &quot;Fly: OFF&quot; end
+player:GetAttributeChangedSignal(&quot;StudioFlying&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;LocalDebugEnabled&quot;):Connect(update); update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Hud</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
@@ -2831,7 +2851,7 @@ RunService.RenderStepped:Connect(function()
 	hint.Visible = target ~= nil
 	if target then
 		local mode = Progression.Level(player,&quot;ContinuousMining&quot;) &gt; 0 and (Input.TouchEnabled and &quot;Hold Mine to continue&quot; or &quot;Keep holding E to mine&quot;) or (Input.TouchEnabled and &quot;Hold Mine for one hit&quot; or &quot;Hold E for one hit • Release, then repeat&quot;)
-  local detail=debugEnabled and (target:GetAttribute(&quot;RequiredStrength&quot;) and ((passages:GetAttribute(target.Name..&quot;Hits&quot;) or 0)..&quot; / 10 hits&quot;) or string.format(&quot;%.2fs per hit&quot;,Progression.Duration(player))) or &quot;&quot;
+  local detail=debugEnabled and (target:GetAttribute(&quot;RequiredStrength&quot;) and ((passages:GetAttribute(target.Name..&quot;Hits&quot;) or 0)..&quot; / &quot;..Config.PassageHits..&quot; hits&quot;) or string.format(&quot;%.2fs per hit&quot;,Progression.Duration(player))) or &quot;&quot;
 		hint.Text = targetName(target) .. (detail~=&quot;&quot; and &quot; • &quot;..detail or &quot;&quot;) .. &quot;\n&quot; .. mode
 	end
 	if animation then
@@ -2877,7 +2897,7 @@ local Tags=game:GetService(&quot;CollectionService&quot;)
 local player=game.Players.LocalPlayer
 local signs={}
 local function add(board)
- if not board:IsA(&quot;BasePart&quot;) or signs[board] then return end
+ if not board:IsA(&quot;BasePart&quot;) or signs[board] or board:GetAttribute(&quot;FadeOnApproach&quot;)~=true then return end
  local texts={}
  local function capture(v) if v:IsA(&quot;TextLabel&quot;) then texts[v]={Text=v.TextTransparency,Stroke=v.TextStrokeTransparency} end end
  for _,v in board:GetDescendants() do capture(v) end
@@ -2897,7 +2917,9 @@ game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function(dt)
   if not board.Parent then state.Connection:Disconnect();signs[board]=nil;continue end
   -- Distance to the board&apos;s footprint also handles wide signs over paths.
   local target=0
-  if root then
+  local progress=player:FindFirstChild(&quot;Shortcuts&quot;)
+  local cleared=board.Name==&quot;PassSign&quot; and progress and progress:GetAttribute(board.Parent.Name)==true
+  if cleared then target=1 elseif root then
    local p=board.CFrame:PointToObjectSpace(root.Position);local half=board.Size/2
    local distance=Vector2.new(math.max(0,math.abs(p.X)-half.X),math.max(0,math.abs(p.Z)-half.Z)).Magnitude
    target=math.clamp((22-distance)/14,0,1)
@@ -3470,6 +3492,7 @@ remotes:WaitForChild(&quot;MinerBuildStatus&quot;).OnClientEvent:Connect(functio
  end
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Shortcuts</string><ProtectedString name="Source">-- Each player has their own passage damage, cracks and collision.
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local player=game.Players.LocalPlayer
 local opened=player:WaitForChild(&quot;Shortcuts&quot;)
 local map=workspace:WaitForChild(&quot;MiningValley&quot;)
@@ -3483,7 +3506,7 @@ for _,barrier in ipairs(map:WaitForChild(&quot;Shortcuts&quot;):GetChildren()) d
    crack.Anchored=true; crack.CanCollide=false; crack.CanTouch=false; crack.CanQuery=false; crack.Material=Enum.Material.Slate; crack.Color=Color3.fromRGB(35,43,40)
    local column=(i-1)%5; local row=math.floor((i-1)/5)
    crack.CFrame=barrier.CFrame*CFrame.new(-5+column*2.5,-8+row*3.1,side*(barrier.Size.Z/2+.06))*CFrame.Angles(0,0,(i%2==0 and .65 or -.55))
-   crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i/3)})
+   crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i*Config.PassageHits/30)})
   end
  end
  local sign=barrier:FindFirstChild(&quot;PassSign&quot;)
@@ -3548,6 +3571,61 @@ RunService.RenderStepped:Connect(function(dt)
  UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Local movement aid, enabled only by the server&apos;s Studio-only debug action.
+local RunService=game:GetService(&quot;RunService&quot;)
+if not RunService:IsStudio() then return end
+local player=game.Players.LocalPlayer
+local Input=game:GetService(&quot;UserInputService&quot;)
+local state;local revision=0;local focused=true
+Input.WindowFocusReleased:Connect(function() focused=false end)
+Input.WindowFocused:Connect(function() focused=true end)
+local function stop()
+ local s=state;state=nil;if not s then return end
+ s.Added:Disconnect()
+ s.Velocity:Destroy();s.Orientation:Destroy();s.Attachment:Destroy()
+ for part,collidable in pairs(s.Collisions) do if part.Parent then part.CanCollide=collidable end end
+ if s.Root.Parent then s.Root.AssemblyLinearVelocity=Vector3.zero;s.Root.AssemblyAngularVelocity=Vector3.zero end
+ if s.Humanoid.Parent then
+  s.Humanoid.PlatformStand=s.PlatformStand;s.Humanoid.AutoRotate=s.AutoRotate
+  if s.Humanoid.Health&gt;0 and not s.PlatformStand then s.Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp) end
+ end
+end
+local function update()
+ revision+=1;local ticket=revision;stop()
+ if player:GetAttribute(&quot;StudioFlying&quot;)~=true then return end
+ local character=player.Character;if not character then return end
+ task.spawn(function()
+  local root=character:WaitForChild(&quot;HumanoidRootPart&quot;,5);local humanoid=character:WaitForChild(&quot;Humanoid&quot;,5)
+  if ticket~=revision or character~=player.Character or not root or not humanoid or humanoid.Health&lt;=0 or not player:GetAttribute(&quot;StudioFlying&quot;) then return end
+  local collisions={}
+  local function track(part) if part:IsA(&quot;BasePart&quot;) then collisions[part]=part.CanCollide;part.CanCollide=false end end
+  for _,part in character:GetDescendants() do track(part) end
+  local attachment=Instance.new(&quot;Attachment&quot;);attachment.Name=&quot;StudioFlyAttachment&quot;;attachment.Parent=root
+  local velocity=Instance.new(&quot;LinearVelocity&quot;);velocity.Name=&quot;StudioFlyVelocity&quot;;velocity.Attachment0=attachment;velocity.MaxForce=1e9;velocity.RelativeTo=Enum.ActuatorRelativeTo.World;velocity.VectorVelocity=Vector3.zero;velocity.Parent=root
+  local orientation=Instance.new(&quot;AlignOrientation&quot;);orientation.Name=&quot;StudioFlyOrientation&quot;;orientation.Attachment0=attachment;orientation.Mode=Enum.OrientationAlignmentMode.OneAttachment;orientation.MaxTorque=1e9;orientation.Responsiveness=25;orientation.Parent=root
+  state={Character=character,Root=root,Humanoid=humanoid,Attachment=attachment,Velocity=velocity,Orientation=orientation,Collisions=collisions,AutoRotate=humanoid.AutoRotate,PlatformStand=humanoid.PlatformStand,Added=character.DescendantAdded:Connect(track)}
+  humanoid.Sit=false;humanoid.PlatformStand=true;humanoid.AutoRotate=false
+ end)
+end
+player:GetAttributeChangedSignal(&quot;StudioFlying&quot;):Connect(update)
+player.CharacterAdded:Connect(update)
+player.CharacterRemoving:Connect(function() revision+=1;stop() end)
+local function down(key) return Input:IsKeyDown(key) and 1 or 0 end
+RunService.PreSimulation:Connect(function()
+ local s=state;if not s then return end
+ if s.Character~=player.Character or s.Humanoid.Health&lt;=0 then stop();return end
+ for part in pairs(s.Collisions) do if part.Parent then part.CanCollide=false end end
+ s.Humanoid.PlatformStand=true;s.Humanoid.AutoRotate=false
+ local camera=workspace.CurrentCamera;local direction=Vector3.zero
+ if camera and not Input:GetFocusedTextBox() and focused then
+  direction=camera.CFrame.LookVector*(down(Enum.KeyCode.W)-down(Enum.KeyCode.S))+camera.CFrame.RightVector*(down(Enum.KeyCode.D)-down(Enum.KeyCode.A))
+  direction+=Vector3.yAxis*(down(Enum.KeyCode.Space)-math.max(down(Enum.KeyCode.LeftControl),down(Enum.KeyCode.RightControl)))
+ end
+ local speed=(Input:IsKeyDown(Enum.KeyCode.LeftShift) or Input:IsKeyDown(Enum.KeyCode.RightShift)) and 220 or 100
+ s.Velocity.VectorVelocity=direction.Magnitude&gt;0 and direction.Unit*speed or Vector3.zero
+ if camera then s.Orientation.CFrame=CFrame.lookAt(Vector3.zero,camera.CFrame.LookVector) end
+end)
+update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">ToolBar</string><ProtectedString name="Source">-- Roblox CoreGui owns the toolbelt. This handle-free tool is the Bag shortcut.
 local player=game.Players.LocalPlayer
 local StarterGui=game:GetService(&quot;StarterGui&quot;)

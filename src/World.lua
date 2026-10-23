@@ -24,7 +24,7 @@ function World.Build()
  end
  local function sign(name,position,direction,text,width,height,parent,backText)
   local board=part(name,Vector3.new(width or 16,height or 3,.45),position,colors.Dark,Enum.Material.WoodPlanks,parent)
-  board:SetAttribute("FrontText",text);board:SetAttribute("BackText",backText or text);board:SetAttribute("Directional",backText~=nil)
+  board:SetAttribute("FadeOnApproach",backText~=nil or name=="PassSign");board:SetAttribute("FrontText",text);board:SetAttribute("BackText",backText or text);board:SetAttribute("Directional",backText~=nil)
   board.CFrame=CFrame.lookAt(position,position+direction); board.CanCollide=false; board.CanQuery=false; game:GetService("CollectionService"):AddTag(board,"PlaceSign")
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
    local surface=Instance.new("SurfaceGui"); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
@@ -100,7 +100,7 @@ function World.Build()
   local text=Instance.new("TextLabel"); text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Text=workerNames[shopName]; text.TextColor3=Color3.fromRGB(248,232,190); text.TextStrokeTransparency=.4; text.TextSize=14; text.Font=Enum.Font.GothamBold; text.Parent=board
  end
  local function shop(name,position,title,roofColor)
-  local facing=name=="MinersShop" and Vector3.new(-math.sin(math.rad(20)),0,-math.cos(math.rad(20))) or Vector3.new(-position.X,0,100-position.Z).Unit
+  local facing=name=="MinersShop" and Vector3.new(-math.sin(math.rad(40)),0,-math.cos(math.rad(40))) or Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
   local extra=name=="MinersShop" and 18 or 0
   local function piece(label,size,offset,color,material)
@@ -159,11 +159,12 @@ function World.Build()
  warehousePiece("Open sliding barn door",Vector3.new(.7,10,8),Vector3.new(18.8,5.6,9),timber,Enum.Material.WoodPlanks)
  warehousePiece("Barn door rail",Vector3.new(.5,.4,23),Vector3.new(19,11,0),colors.Dark,Enum.Material.Metal)
  warehousePiece("Warehouse front sill",Vector3.new(36,3,1),Vector3.new(0,2.1,-20),colors.Plaster,Enum.Material.Plaster)
- warehousePiece("Warehouse hatch header",Vector3.new(36,8,1),Vector3.new(0,14.6,-20),colors.Plaster,Enum.Material.Plaster)
- for _,x in ipairs({-15,15}) do warehousePiece("Hatch side wall",Vector3.new(6,7,1),Vector3.new(x,7,-20),colors.Plaster,Enum.Material.Plaster) end
- for _,x in ipairs({-18,-12,12,18}) do warehousePiece("Warehouse oak frame",Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
- local warehouseCounter=warehousePiece("WarehouseShop",Vector3.new(23,3,3),Vector3.new(0,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
- warehousePiece("Warehouse service window ledge",Vector3.new(26,.4,4),Vector3.new(0,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
+ warehousePiece("Warehouse hatch header",Vector3.new(36,9.8,1),Vector3.new(0,13.7,-20),colors.Plaster,Enum.Material.Plaster)
+ -- Small hatch on the viewer's left: local X +10 maps to square-side world X 33.
+ for _,section in ipairs({{-7,22},{17,2}}) do warehousePiece("Hatch side wall",Vector3.new(section[2],5.2,1),Vector3.new(section[1],6.2,-20),colors.Plaster,Enum.Material.Plaster) end
+ for _,x in ipairs({-18,4,16,18}) do warehousePiece("Warehouse oak frame",Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
+ local warehouseCounter=warehousePiece("WarehouseShop",Vector3.new(12,3,3),Vector3.new(10,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
+ warehousePiece("Warehouse service window ledge",Vector3.new(14,.4,4),Vector3.new(10,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
  for _,side in ipairs({-1,1}) do
   local roof=warehousePiece("Warehouse tiled roof",Vector3.new(21,1,46),Vector3.new(side*9.2,22,0),warehouseRoof,Enum.Material.Slate)
   roof.CFrame*=CFrame.Angles(0,0,-side*.32)
@@ -171,8 +172,8 @@ function World.Build()
  warehousePiece("Warehouse roof ridge",Vector3.new(.9,.8,46),Vector3.new(0,25.3,0),warehouseRoof,Enum.Material.Slate)
  sign("WarehouseShopSign",warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,"WAREHOUSE",28,4)
  sign("WarehouseDeliverySign",warehouseFrame:PointToWorldSpace(Vector3.new(22,9,-3)),warehouseFrame.RightVector,"ORE DROP-OFF\nWalk in to store ores",14,4)
- worker("WarehouseShop",warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
- path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,65),12)
+ worker("WarehouseShop",warehouseFrame*CFrame.new(10,0,-15),Color3.fromRGB(164,112,61))
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(10,0,-23)),Vector3.new(32,0,65),12)
  path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(12,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do

@@ -11,18 +11,18 @@ task.spawn(function()
    root.CFrame=gate.CFrame*CFrame.new(0,-14,8)
    equip('Wooden')
    local allowed,message=gates.Check(p,gate);assert(not allowed and message:find('Requires'),'Weak tool bypasses '..gate.Name)
-   equip(C.PickaxeOrder[gate:GetAttribute('RequiredStrength')-1])
-   for i=1,9 do gates.Hit(p,gate) end
-   assert(not p.Shortcuts:GetAttribute(gate.Name) and p.Shortcuts:GetAttribute(gate.Name..'Hits')==9,'Early opening '..gate.Name)
+   equip(C.PickaxeOrder[gate:GetAttribute('RequiredStrength')-1]);sprint.Reset(p)
+   for i=1,C.PassageHits-1 do gates.Hit(p,gate) end
+   assert(not p.Shortcuts:GetAttribute(gate.Name) and p.Shortcuts:GetAttribute(gate.Name..'Hits')==C.PassageHits-1,'Early opening '..gate.Name)
   end
   local partial=codec.Capture(p)
   for _,gate in ipairs(workspace.MiningValley.Shortcuts:GetChildren()) do p.Shortcuts:SetAttribute(gate.Name..'Hits',0) end
   p.Pickaxes:ClearAllChildren();p.Miners:ClearAllChildren();p.Placements:ClearAllChildren();assert(codec.Apply(p,partial))
   for _,gate in ipairs(workspace.MiningValley.Shortcuts:GetChildren()) do
-   assert(p.Shortcuts:GetAttribute(gate.Name..'Hits')==9,'Damage save '..gate.Name)
+   assert(p.Shortcuts:GetAttribute(gate.Name..'Hits')==C.PassageHits-1,'Damage save '..gate.Name)
    root.CFrame=gate.CFrame*CFrame.new(0,-14,8)
-   equip(C.PickaxeOrder[gate:GetAttribute('RequiredStrength')-1])
-   gates.Hit(p,gate);assert(p.Shortcuts:GetAttribute(gate.Name),'Tenth hit '..gate.Name)
+   equip(C.PickaxeOrder[gate:GetAttribute('RequiredStrength')-1]);sprint.Reset(p)
+   gates.Hit(p,gate);assert(p.Shortcuts:GetAttribute(gate.Name),'Final hit '..gate.Name)
   end
   local data=codec.Capture(p); p.Pickaxes:ClearAllChildren();p.Miners:ClearAllChildren();p.Placements:ClearAllChildren();assert(codec.Apply(p,data))
   for _,gate in ipairs(workspace.MiningValley.Shortcuts:GetChildren()) do assert(p.Shortcuts:GetAttribute(gate.Name),'Opened save '..gate.Name) end

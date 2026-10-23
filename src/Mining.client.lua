@@ -85,7 +85,7 @@ RunService.RenderStepped:Connect(function()
 	hint.Visible = target ~= nil
 	if target then
 		local mode = Progression.Level(player,"ContinuousMining") > 0 and (Input.TouchEnabled and "Hold Mine to continue" or "Keep holding E to mine") or (Input.TouchEnabled and "Hold Mine for one hit" or "Hold E for one hit • Release, then repeat")
-  local detail=debugEnabled and (target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / 10 hits") or string.format("%.2fs per hit",Progression.Duration(player))) or ""
+  local detail=debugEnabled and (target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / "..Config.PassageHits.." hits") or string.format("%.2fs per hit",Progression.Duration(player))) or ""
 		hint.Text = targetName(target) .. (detail~="" and " • "..detail or "") .. "\n" .. mode
 	end
 	if animation then

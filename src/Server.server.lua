@@ -43,14 +43,14 @@ local function setup(player)
  player:SetAttribute("ProfileReady",true)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
  local function characterAdded(character)
-  Controller.Stop(player)
+  Controller.Stop(player);player:SetAttribute("StudioFlying",false)
   local humanoid=character:WaitForChild("Humanoid",10)
   local root=character:WaitForChild("HumanoidRootPart",10)
   if humanoid and root and character==player.Character then
    local handled=false
    local function died()
     if handled or character~=player.Character then return end;handled=true
-    Controller.Stop(player);require(script.Parent.MinerConstruction).Cancel(player)
+    Controller.Stop(player);player:SetAttribute("StudioFlying",false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
     feedback:FireClient(player,dropped and "Your bag was dropped in a shared chest for five minutes. Cash, warehouse and placed miners are safe." or "Your bag was empty. Cash, warehouse and placed miners are safe.")

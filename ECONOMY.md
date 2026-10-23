@@ -32,6 +32,6 @@ Durability is calculated against the entire investment: cash plus the sale value
 
 Personal/bag upgrades use cash and levels until the final 64-Diamond rank. Warehouse upgrades use staged local ores. Ten-rank prices multiply by 3.25. Basic miner parts now total $2,500; head prices multiply by 1.7, engines by 2.2, baskets by 2.1. Automation retains wear and repair costs, produces no XP, and requires manual progress to unlock. Two Clay pads, no Copper pads and one Coal pad keep early automation scarce.
 
-Existing ores, cash, upgrades and owned equipment remain in saves; XP is not artificially inflated to preserve the old fast levels. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items/ores remain protected. Energy recovery behaviour is unchanged.
+Existing ores, cash, upgrades and owned equipment remain in saves; XP is not artificially inflated to preserve the old fast levels. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items/ores remain protected. Mining now requires enough energy for the equipped pickaxe strength, including passage hits. Recovery rates are unchanged; benches provide faster recovery.
 
 Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifetime values, server purchase checks, per-hit XP, save round trips, repair logic and all road-resource dependencies. Balance still needs playtesting, particularly late-game travel, storage and replacement-tool frequency.

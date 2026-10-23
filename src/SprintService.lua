@@ -22,10 +22,13 @@ function Sprint.Step(player,dt)
  if not h or not root or h.Health<=0 then s.Wanted=false; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
- if root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ then
+ if not (player:GetAttribute("StudioFlying")==true and game:GetService("RunService"):IsStudio()) and (root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ) then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
-  local seat=h.SeatPart
+  if player:GetAttribute("StudioFlying")==true and game:GetService("RunService"):IsStudio() then
+  s.Wanted=false;player:SetAttribute("Sprinting",false);player:SetAttribute("Resting",false);return
+ end
+ local seat=h.SeatPart
  local map=workspace:FindFirstChild("MiningValley")
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
@@ -41,6 +44,11 @@ function Sprint.Step(player,dt)
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
  h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
+end
+-- Exact server balance, not the rounded HUD attribute, decides whether a hit can start/finish.
+function Sprint.CanMine(player,strength)
+ local s=states[player];if not s then Sprint.Reset(player);s=states[player] end
+ return typeof(strength)=="number" and strength>0 and s.Energy>=strength
 end
 -- Only completed, server-validated swings spend energy. Interrupted swings are free.
 function Sprint.SpendMining(player,strength)
