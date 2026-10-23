@@ -21,5 +21,6 @@ local function assertions()
  local tool=obj("Tool",workspace);workspace.ChildAdded.fire(tool);beat(200)
  tool.Parent=obj("Backpack");beat(100);assert(not tool.destroyed,"Picked-up tool expired inside bag")
  tool.Parent=workspace;workspace.ChildAdded.fire(tool);beat(299);assert(not tool.destroyed);beat(1);assert(tool.destroyed,"Re-dropped tool did not receive fresh lifetime")
+ local chest=obj("Part",folder);folder.ChildAdded.fire(chest);beat(299);assert(not chest.destroyed);beat(1);assert(chest.destroyed,"Shared death chest lifetime")
  print("PASS floor item expiry at five minutes, pickup cancellation and fresh re-drop lifetime")
 end

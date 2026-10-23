@@ -68,6 +68,8 @@ for index,name in ipairs(tools) do
  local head="H"..index
  table.insert(Config.HeadOrder,head)
  Config.Heads[head]={Name=name.." head",RequiredLevel=math.max(Config.MinersLevel,pickLevels[index]),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+ local repairOres=math.ceil((3+index)/2)
+ Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
 local engineNames={"Hand-crank","Steam piston","Single-cylinder","Twin-cylinder","Diesel","Turbo diesel","Electric","High-torque","Precision drive","Industrial drive"}
 local basketNames={"Wicker","Wooden crate","Tin bin","Copper bin","Iron hopper","Steel hopper","Reinforced hopper","Alloy hopper","Bulk hopper","Industrial silo"}

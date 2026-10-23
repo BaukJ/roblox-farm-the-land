@@ -1,0 +1,99 @@
+-- Contents remain server-only. All transfers are synchronous, preventing duplicate claims.
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Items=require(script.Parent.BagItems)
+local Mining=require(script.Parent.MiningService)
+local Shop=require(script.Parent.ShopService)
+local Chests={}
+local contents={}
+function Chests.Capture(player)
+ local bag={Ores={},Pickaxes={},Miners={}}
+ for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n>0 then bag.Ores[ore]=n end end
+ for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute("Kind"),Durability=item:GetAttribute("Durability"),Id=item.Name}) end
+ for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute("Build"),HeadDurability=item:GetAttribute("HeadDurability"),Id=item.Name}) end
+ return bag
+end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 end
+function Chests.OreLevel(ore)
+ for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)>0 then return Config.Pickaxes[id].RequiredLevel end end
+ return Config.MaxPlayerLevel+1
+end
+function Chests.Transfer(player,bag)
+ local free=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player));local level=Progression.PlayerLevel(player);local count=0
+ -- Tools first, then machines, then ore stacks; never overfill the bag.
+ for i=#bag.Pickaxes,1,-1 do
+  local record=bag.Pickaxes[i];local d=Config.Pickaxes[record.Kind]
+  if free>0 and d and level>=d.RequiredLevel then
+   Items.Pickaxe(player,record.Kind,record.Durability,not player.Pickaxes:FindFirstChild(record.Id) and record.Id or nil)
+   table.remove(bag.Pickaxes,i);free-=1;count+=1
+  end
+ end
+ for i=#bag.Miners,1,-1 do
+  local record=bag.Miners[i]
+  if free>0 and Rules.Build(record.Build) and level>=Progression.BuildRequiredLevel(record.Build) then
+   Items.Miner(player,record.Build,not player.Miners:FindFirstChild(record.Id) and record.Id or nil,record.HeadDurability)
+   table.remove(bag.Miners,i);free-=1;count+=1
+  end
+ end
+ for _,ore in ipairs(Config.InventoryOreOrder) do
+  local n=bag.Ores[ore] or 0
+  if n>0 and free>0 and level>=Chests.OreLevel(ore) then
+   local moved=math.min(n,free);player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
+   bag.Ores[ore]=n>0 and n or nil
+  end
+ end
+ return count
+end
+function Chests.Collect(player,chest)
+ local bag=contents[chest]
+ if not bag or not chest.Parent or not player:GetAttribute("ProfileReady") or not Mining.Near(player,chest,4) then return 0 end
+ -- Transfer has no yields: two overlapping players cannot receive the same item.
+ local count=Chests.Transfer(player,bag)
+ if Chests.Empty(bag) then contents[chest]=nil;chest:Destroy() end
+ if count>0 then
+  Shop.Give(player)
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,"Collected "..count.." items from a lost bag.","ChestPickup")
+ end
+ return count
+end
+function Chests.Drop(player,position)
+ local bag=Chests.Capture(player)
+ if Chests.Empty(bag) then return end
+ local chest=Instance.new("Part");chest.Name="LostBagChest";chest.Size=Vector3.new(2.8,1.7,2);chest.Anchored=true;chest.CanCollide=false;chest.Material=Enum.Material.WoodPlanks;chest.Color=Color3.fromRGB(119,77,39)
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=player.Character and {player.Character} or {};params.RespectCanCollide=true
+ local ground=workspace:Raycast(position+Vector3.new(0,2,0),Vector3.new(0,-18,0),params)
+ chest.Position=(ground and ground.Position or position)+Vector3.new(0,1,0)
+ chest:SetAttribute("OwnerUserId",player.UserId);chest:SetAttribute("OwnerName",player.Name)
+ for _,x in {-1,1} do
+  local band=Instance.new("Part");band.Size=Vector3.new(.2,1.8,2.1);band.CFrame=chest.CFrame*CFrame.new(x,0,0);band.Color=Color3.fromRGB(191,151,66);band.Material=Enum.Material.Metal;band.Anchored=true;band.CanCollide=false;band.CanTouch=false;band.Parent=chest
+ end
+ local lid=Instance.new("Part");lid.Size=Vector3.new(2.9,.3,2.1);lid.CFrame=chest.CFrame*CFrame.new(0,.85,0);lid.Color=Color3.fromRGB(145,94,46);lid.Material=Enum.Material.WoodPlanks;lid.Anchored=true;lid.CanCollide=false;lid.CanTouch=false;lid.Parent=chest
+ local board=Instance.new("BillboardGui");board.Size=UDim2.fromOffset(220,60);board.StudsOffset=Vector3.new(0,2,0);board.MaxDistance=45;board.Parent=chest
+ local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.TextColor3=Color3.fromRGB(255,225,155);label.TextStrokeTransparency=.25;label.Font=Enum.Font.GothamBold;label.TextSize=17;label.TextWrapped=true;label.Text=player.DisplayName.."'s lost bag\nWalk over to collect";label.Parent=board
+ contents[chest]=bag
+ -- Publish only after removing the old bag; there is no duplication window.
+ Items.LoseCarried(player)
+ local drops=workspace:FindFirstChild("DroppedItems")
+ if not drops then drops=Instance.new("Folder");drops.Name="DroppedItems";drops.Parent=workspace end
+ chest.Parent=drops;game:GetService("CollectionService"):AddTag(chest,"DroppedItem")
+ chest.Destroying:Connect(function() contents[chest]=nil end)
+ return chest
+end
+function Chests.Start()
+ local elapsed=0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+  elapsed+=dt;if elapsed<.15 then return end;elapsed=0
+  for chest in pairs(contents) do
+   if chest.Parent then
+    for _,player in ipairs(game.Players:GetPlayers()) do
+     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+     if root then local p=chest.CFrame:PointToObjectSpace(root.Position)
+      if math.abs(p.X)<=2.1 and math.abs(p.Z)<=1.7 and math.abs(p.Y)<=4 then Chests.Collect(player,chest);if not contents[chest] then break end end
+     end
+    end
+   end
+  end
+ end)
+end
+return Chests

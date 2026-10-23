@@ -1,4 +1,22 @@
-<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagModel</string><ProtectedString name="Source">-- Shared by the avatar attachments and workshop previews: identical art/size stages on either hip.
+<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Audio</string><ProtectedString name="Source">-- Client-only sounds use bundled Roblox samples; no uploaded asset permissions needed.
+local SoundService=game:GetService(&quot;SoundService&quot;)
+local Audio={}
+local samples={
+ CoinPickup={&quot;rbxasset://sounds/volume_slider.ogg&quot;,.45,1.8},
+ ChestPickup={&quot;rbxasset://sounds/volume_slider.ogg&quot;,.35,1.3},
+ MiningHit={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.5,.65},
+}
+function Audio.Play(cue,parent)
+ local d=samples[cue];if not d then return end
+ local sound=Instance.new(&quot;Sound&quot;);sound.Name=cue;sound.SoundId=d[1];sound.Volume=d[2];sound.PlaybackSpeed=d[3];sound.RollOffMaxDistance=40;sound.Parent=parent or SoundService;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,4);return sound
+end
+function Audio.Miner(parent)
+ local sound=Instance.new(&quot;Sound&quot;);sound.Name=&quot;MinerHum&quot;;sound.SoundId=&quot;rbxasset://sounds/action_falling.ogg&quot;;sound.Looped=true;sound.PlaybackSpeed=.45;sound.Volume=0;sound.RollOffMode=Enum.RollOffMode.InverseTapered;sound.RollOffMinDistance=4;sound.RollOffMaxDistance=30;sound.Parent=parent
+ local eq=Instance.new(&quot;EqualizerSoundEffect&quot;);eq.LowGain=5;eq.MidGain=-8;eq.HighGain=-35;eq.Parent=sound
+ return sound
+end
+return Audio
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">BagModel</string><ProtectedString name="Source">-- Shared by the avatar attachments and workshop previews: identical art/size stages on either hip.
 local BagModel={}
 function BagModel.Create(level)
  level=math.clamp(math.floor(level),0,10)
@@ -99,6 +117,8 @@ for index,name in ipairs(tools) do
  local head=&quot;H&quot;..index
  table.insert(Config.HeadOrder,head)
  Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=math.max(Config.MinersLevel,pickLevels[index]),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+ local repairOres=math.ceil((3+index)/2)
+ Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
 local engineNames={&quot;Hand-crank&quot;,&quot;Steam piston&quot;,&quot;Single-cylinder&quot;,&quot;Twin-cylinder&quot;,&quot;Diesel&quot;,&quot;Turbo diesel&quot;,&quot;Electric&quot;,&quot;High-torque&quot;,&quot;Precision drive&quot;,&quot;Industrial drive&quot;}
 local basketNames={&quot;Wicker&quot;,&quot;Wooden crate&quot;,&quot;Tin bin&quot;,&quot;Copper bin&quot;,&quot;Iron hopper&quot;,&quot;Steel hopper&quot;,&quot;Reinforced hopper&quot;,&quot;Alloy hopper&quot;,&quot;Bulk hopper&quot;,&quot;Industrial silo&quot;}
@@ -542,6 +562,105 @@ function Items.Wear(player,cost)
  end
 end
 return Items
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DeathChests</string><ProtectedString name="Source">-- Contents remain server-only. All transfers are synchronous, preventing duplicate claims.
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Items=require(script.Parent.BagItems)
+local Mining=require(script.Parent.MiningService)
+local Shop=require(script.Parent.ShopService)
+local Chests={}
+local contents={}
+function Chests.Capture(player)
+ local bag={Ores={},Pickaxes={},Miners={}}
+ for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n&gt;0 then bag.Ores[ore]=n end end
+ for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute(&quot;Kind&quot;),Durability=item:GetAttribute(&quot;Durability&quot;),Id=item.Name}) end
+ for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute(&quot;Build&quot;),HeadDurability=item:GetAttribute(&quot;HeadDurability&quot;),Id=item.Name}) end
+ return bag
+end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 end
+function Chests.OreLevel(ore)
+ for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)&gt;0 then return Config.Pickaxes[id].RequiredLevel end end
+ return Config.MaxPlayerLevel+1
+end
+function Chests.Transfer(player,bag)
+ local free=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player));local level=Progression.PlayerLevel(player);local count=0
+ -- Tools first, then machines, then ore stacks; never overfill the bag.
+ for i=#bag.Pickaxes,1,-1 do
+  local record=bag.Pickaxes[i];local d=Config.Pickaxes[record.Kind]
+  if free&gt;0 and d and level&gt;=d.RequiredLevel then
+   Items.Pickaxe(player,record.Kind,record.Durability,not player.Pickaxes:FindFirstChild(record.Id) and record.Id or nil)
+   table.remove(bag.Pickaxes,i);free-=1;count+=1
+  end
+ end
+ for i=#bag.Miners,1,-1 do
+  local record=bag.Miners[i]
+  if free&gt;0 and Rules.Build(record.Build) and level&gt;=Progression.BuildRequiredLevel(record.Build) then
+   Items.Miner(player,record.Build,not player.Miners:FindFirstChild(record.Id) and record.Id or nil,record.HeadDurability)
+   table.remove(bag.Miners,i);free-=1;count+=1
+  end
+ end
+ for _,ore in ipairs(Config.InventoryOreOrder) do
+  local n=bag.Ores[ore] or 0
+  if n&gt;0 and free&gt;0 and level&gt;=Chests.OreLevel(ore) then
+   local moved=math.min(n,free);player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
+   bag.Ores[ore]=n&gt;0 and n or nil
+  end
+ end
+ return count
+end
+function Chests.Collect(player,chest)
+ local bag=contents[chest]
+ if not bag or not chest.Parent or not player:GetAttribute(&quot;ProfileReady&quot;) or not Mining.Near(player,chest,4) then return 0 end
+ -- Transfer has no yields: two overlapping players cannot receive the same item.
+ local count=Chests.Transfer(player,bag)
+ if Chests.Empty(bag) then contents[chest]=nil;chest:Destroy() end
+ if count&gt;0 then
+  Shop.Give(player)
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Collected &quot;..count..&quot; items from a lost bag.&quot;,&quot;ChestPickup&quot;)
+ end
+ return count
+end
+function Chests.Drop(player,position)
+ local bag=Chests.Capture(player)
+ if Chests.Empty(bag) then return end
+ local chest=Instance.new(&quot;Part&quot;);chest.Name=&quot;LostBagChest&quot;;chest.Size=Vector3.new(2.8,1.7,2);chest.Anchored=true;chest.CanCollide=false;chest.Material=Enum.Material.WoodPlanks;chest.Color=Color3.fromRGB(119,77,39)
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=player.Character and {player.Character} or {};params.RespectCanCollide=true
+ local ground=workspace:Raycast(position+Vector3.new(0,2,0),Vector3.new(0,-18,0),params)
+ chest.Position=(ground and ground.Position or position)+Vector3.new(0,1,0)
+ chest:SetAttribute(&quot;OwnerUserId&quot;,player.UserId);chest:SetAttribute(&quot;OwnerName&quot;,player.Name)
+ for _,x in {-1,1} do
+  local band=Instance.new(&quot;Part&quot;);band.Size=Vector3.new(.2,1.8,2.1);band.CFrame=chest.CFrame*CFrame.new(x,0,0);band.Color=Color3.fromRGB(191,151,66);band.Material=Enum.Material.Metal;band.Anchored=true;band.CanCollide=false;band.CanTouch=false;band.Parent=chest
+ end
+ local lid=Instance.new(&quot;Part&quot;);lid.Size=Vector3.new(2.9,.3,2.1);lid.CFrame=chest.CFrame*CFrame.new(0,.85,0);lid.Color=Color3.fromRGB(145,94,46);lid.Material=Enum.Material.WoodPlanks;lid.Anchored=true;lid.CanCollide=false;lid.CanTouch=false;lid.Parent=chest
+ local board=Instance.new(&quot;BillboardGui&quot;);board.Size=UDim2.fromOffset(220,60);board.StudsOffset=Vector3.new(0,2,0);board.MaxDistance=45;board.Parent=chest
+ local label=Instance.new(&quot;TextLabel&quot;);label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.TextColor3=Color3.fromRGB(255,225,155);label.TextStrokeTransparency=.25;label.Font=Enum.Font.GothamBold;label.TextSize=17;label.TextWrapped=true;label.Text=player.DisplayName..&quot;&apos;s lost bag\nWalk over to collect&quot;;label.Parent=board
+ contents[chest]=bag
+ -- Publish only after removing the old bag; there is no duplication window.
+ Items.LoseCarried(player)
+ local drops=workspace:FindFirstChild(&quot;DroppedItems&quot;)
+ if not drops then drops=Instance.new(&quot;Folder&quot;);drops.Name=&quot;DroppedItems&quot;;drops.Parent=workspace end
+ chest.Parent=drops;game:GetService(&quot;CollectionService&quot;):AddTag(chest,&quot;DroppedItem&quot;)
+ chest.Destroying:Connect(function() contents[chest]=nil end)
+ return chest
+end
+function Chests.Start()
+ local elapsed=0
+ game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
+  elapsed+=dt;if elapsed&lt;.15 then return end;elapsed=0
+  for chest in pairs(contents) do
+   if chest.Parent then
+    for _,player in ipairs(game.Players:GetPlayers()) do
+     local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+     if root then local p=chest.CFrame:PointToObjectSpace(root.Position)
+      if math.abs(p.X)&lt;=2.1 and math.abs(p.Z)&lt;=1.7 and math.abs(p.Y)&lt;=4 then Chests.Collect(player,chest);if not contents[chest] then break end end
+     end
+    end
+   end
+  end
+ end)
+end
+return Chests
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DebugService</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Shop=require(script.Parent.ShopService)
@@ -1142,6 +1261,7 @@ function Controller.Start(player, wall)
    local result,success
    if passage then result,success=Shortcuts.Hit(player,wall) else result,success=Mining.Mine(player,wall) end
    if success and pick then
+    cycle:FireClient(player,&quot;Hit&quot;)
     Energy.SpendMining(player,pick.Strength)
     local cost=passage and wall:GetAttribute(&quot;RequiredStrength&quot;) or Config.Ores[wall:GetAttribute(&quot;OreType&quot;)].Strength
     if Items.Wear(player,cost) then result..=&quot; • Pickaxe worn out!&quot; end
@@ -1252,7 +1372,7 @@ function Pickups.Collect(player, pile)
 	pile:SetAttribute(&quot;Collected&quot;, true)
 	cash.Value += value
 	pile:Destroy()
-	feedback:FireClient(player, &quot;+$&quot; .. value .. &quot; collected!&quot;)
+	feedback:FireClient(player, &quot;+$&quot; .. value .. &quot; collected!&quot;, &quot;CoinPickup&quot;)
 	return true
 end
 
@@ -1562,6 +1682,7 @@ local Shop=require(script.Parent.ShopService)
 local Mining=require(script.Parent.MiningService)
 local Controller=require(script.Parent.MiningController)
 local Pickups=require(script.Parent.Pickups)
+local Chests=require(script.Parent.DeathChests)
 local Economy=require(script.Parent.Economy)
 local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
@@ -1571,7 +1692,7 @@ local HipBags=require(script.Parent.HipBags)
 local SecondBag=require(script.Parent.SecondBagService)
 local feedback=ReplicatedStorage.Mining.Feedback
 require(script.Parent.World).Build()
-Pickups.Start()
+Pickups.Start();Chests.Start()
 require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
@@ -1607,8 +1728,9 @@ local function setup(player)
    local function died()
     if handled or character~=player.Character then return end;handled=true
     Controller.Stop(player);require(script.Parent.MinerConstruction).Cancel(player)
+    local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
-    feedback:FireClient(player,&quot;You lost the contents of your bag. Cash, warehouse and placed miners are safe.&quot;)
+    feedback:FireClient(player,dropped and &quot;Your bag was dropped in a shared chest for five minutes. Cash, warehouse and placed miners are safe.&quot; or &quot;Your bag was empty. Cash, warehouse and placed miners are safe.&quot;)
    end
    humanoid.Died:Once(died)
    if humanoid.Health&lt;=0 then died() end
@@ -2112,7 +2234,7 @@ function World.Build()
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
    local surface=Instance.new(&quot;SurfaceGui&quot;); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
    local label=Instance.new(&quot;TextLabel&quot;); label.Name=&quot;Caption&quot;; label.Size=UDim2.fromScale(.96,.9); label.Position=UDim2.fromScale(.02,.05); label.BackgroundTransparency=1
-   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=36; label.TextWrapped=true; label.Text=face==Enum.NormalId.Back and (backText or text) or text; label.Parent=surface
+   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=64; label.TextScaled=true; label.TextWrapped=true; label.Text=face==Enum.NormalId.Back and (backText or text) or text; label.Parent=surface
   end
   return board
  end
@@ -2325,7 +2447,76 @@ function World.Build()
  return walls,sell
 end
 return World
-</ProtectedString></Properties></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Tool"><Properties><string name="Name">PickaxeTemplate</string><bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string></Properties><Item class="Part" referent="Handle"><Properties><string name="Name">Handle</string><Vector3 name="size"><X>0.35</X><Y>3</Y><Z>0.35</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3></Properties></Item><Item class="Part" referent="Head"><Properties><string name="Name">PickHead</string><Vector3 name="size"><X>0.45</X><Y>0.4</Y><Z>2.6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3></Properties></Item><Item class="WeldConstraint"><Properties><string name="Name">PickaxeWeld</string><Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref></Properties></Item></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
+</ProtectedString></Properties></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Tool"><Properties><string name="Name">PickaxeTemplate</string><bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string></Properties><Item class="Part" referent="Handle"><Properties><string name="Name">Handle</string><Vector3 name="size"><X>0.35</X><Y>3</Y><Z>0.35</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.4</R><G>0.24</G><B>0.12</B></Color3></Properties></Item><Item class="Part" referent="Head"><Properties><string name="Name">PickHead</string><Vector3 name="size"><X>0.45</X><Y>0.4</Y><Z>2.6</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5.25</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><bool name="CanCollide">false</bool><bool name="Massless">true</bool><Color3 name="Color"><R>0.63</R><G>0.43</G><B>0.22</B></Color3></Properties></Item><Item class="WeldConstraint"><Properties><string name="Name">PickaxeWeld</string><Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref></Properties></Item></Item></Item><Item class="StarterPlayer"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="LocalScript"><Properties><string name="Name">AreaAudio</string><ProtectedString name="Source">-- A shared eight-note valley theme, re-arranged in every room and crossfaded at boundaries.
+local Players=game:GetService(&quot;Players&quot;)
+local SoundService=game:GetService(&quot;SoundService&quot;)
+local RunService=game:GetService(&quot;RunService&quot;)
+local Tween=game:GetService(&quot;TweenService&quot;)
+local player=Players.LocalPlayer
+local remotes=game.ReplicatedStorage.Mining
+local Audio=require(remotes.Audio)
+remotes.Feedback.OnClientEvent:Connect(function(_,cue) Audio.Play(cue) end)
+remotes.MiningCycle.OnClientEvent:Connect(function(action)
+ if action==&quot;Hit&quot; then local character=player.Character;Audio.Play(&quot;MiningHit&quot;,character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)) end
+end)
+local theme={0,4,7,12,9,7,4,2}
+local layers={};local current;local candidate;local stable=0;local step=0;local beat=0;local scan=0
+local function area()
+ local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;);if not root then return &quot;Village&quot;,0,false end
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local rooms=map and map:FindFirstChild(&quot;ExplorationRooms&quot;)
+ local nearest,dist=nil,math.huge
+ if rooms then for _,room in rooms:GetChildren() do
+  local center=room:GetAttribute(&quot;Center&quot;)
+  if center then local d=(root.Position-center).Magnitude;if d&lt;dist then nearest,dist=room,d end end
+ end end
+ -- Surface village takes priority above the rooms below it, not underground.
+ if root.Position.Y&gt;-15 and root.Position.Z&gt;5 then
+  if math.abs(root.Position.X)&lt;30 and root.Position.Z&gt;130 then return &quot;Temple&quot;,12,false end
+  return &quot;Village&quot;,0,false
+ end
+ return nearest and nearest.Name or &quot;Valley&quot;,nearest and nearest:GetAttribute(&quot;Index&quot;) or 1,nearest and nearest:GetAttribute(&quot;Underground&quot;) or false
+end
+local function change(name,index,underground)
+ if current and current.Name==name then return end
+ for _,layer in ipairs(layers) do
+  if not layer.Fading then
+   layer.Fading=true;Tween:Create(layer.Group,TweenInfo.new(3),{Volume=0}):Play()
+   task.delay(3.1,function() layer.Active=false;layer.Group:Destroy() end)
+  end
+ end
+ local group=Instance.new(&quot;SoundGroup&quot;);group.Name=&quot;ValleyMusic_&quot;..name;group.Volume=0;group.Parent=SoundService
+ local reverb=Instance.new(&quot;ReverbSoundEffect&quot;);reverb.DecayTime=underground and 3 or 1.5;reverb.WetLevel=underground and -10 or -17;reverb.DryLevel=0;reverb.Parent=group
+ local eq=Instance.new(&quot;EqualizerSoundEffect&quot;);eq.HighGain=underground and -14 or -5;eq.Parent=group
+ current={Name=name,Index=index,Underground=underground,Group=group,Active=true};table.insert(layers,current)
+ Tween:Create(group,TweenInfo.new(3),{Volume=.42}):Play()
+ player:SetAttribute(&quot;LocalMusicArea&quot;,name)
+end
+local function note(layer,semitone,volume)
+ local sound=Instance.new(&quot;Sound&quot;);sound.Name=&quot;ValleyThemeNote&quot;;sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.PlaybackSpeed=.65*2^(semitone/12);sound.Volume=volume;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
+ sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,6)
+end
+RunService.Heartbeat:Connect(function(dt)
+ scan+=dt
+ if scan&gt;=.3 then
+  scan=0;local name,index,underground=area()
+  if candidate==name then stable+=.3 else candidate=name;stable=0 end
+  if stable&gt;=.6 then change(name,index,underground) end
+  for i=#layers,1,-1 do if not layers[i].Group.Parent then table.remove(layers,i) end end
+ end
+ beat+=dt;if beat&lt;.6 then return end;beat%=.6;step+=1
+ if not current then return end
+ local n=(step-1)%#theme+1
+ for _,layer in ipairs(layers) do
+  if layer.Active then
+   -- Common melody and pulse; each room changes register, harmony and note spacing.
+   local shift=({0,2,-3,5})[layer.Index%4+1]+(layer.Underground and -12 or 0)
+   local melody=theme[(n+layer.Index-1)%#theme+1]
+   if layer.Index%2==0 or n%2==1 then note(layer,melody+shift,.13) end
+   if n==1 or n==5 then note(layer,(n==1 and 0 or 7)+shift-12,.08) end
+  end
+ end
+end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
 if not RunService:IsStudio() then return end
 local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
@@ -2375,7 +2566,7 @@ local function celebrate()
  local unlocks=Progression.Unlocks(entry)
  local scroll=Instance.new(&quot;ScrollingFrame&quot;);scroll.Size=UDim2.new(1,-30,1,-78);scroll.Position=UDim2.fromOffset(15,63);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=4;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
  local body=Instance.new(&quot;TextLabel&quot;);body.BackgroundTransparency=1;body.Size=UDim2.new(1,-8,0,0);body.AutomaticSize=Enum.AutomaticSize.Y;body.TextYAlignment=Enum.TextYAlignment.Top;body.Font=Enum.Font.Gotham;body.TextColor3=Color3.new(1,1,1);body.TextSize=16;body.TextWrapped=true;body.ZIndex=32;body.Text=#unlocks&gt;0 and &quot;New purchases unlocked:\n&quot;..table.concat(unlocks,&quot;\n&quot;) or &quot;Your mining experience is growing. Keep exploring!&quot;;body.Parent=scroll
- local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/electronicpingshort.wav&quot;;sound.Volume=.55;sound.Parent=gui;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
+ local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.55;sound.Parent=gui;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
  for i=1,64 do
   local bit=Instance.new(&quot;Frame&quot;);bit.Size=UDim2.fromOffset(7,12);bit.Position=UDim2.fromScale(math.random(),-.05);bit.Rotation=math.random(360);bit.BackgroundColor3=Color3.fromHSV(math.random(),.65,1);bit.BorderSizePixel=0;bit.ZIndex=35;bit.Parent=layer
   Tween:Create(bit,TweenInfo.new(2+math.random()*2,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromScale(math.random(),1.1),Rotation=math.random(-720,720),BackgroundTransparency=1}):Play()
@@ -2460,12 +2651,14 @@ RunService.PreRender:Connect(function()
  if not sound or not (sound:IsA(&quot;Sound&quot;) or sound:IsA(&quot;AudioPlayer&quot;)) then return end
  local v=root.AssemblyLinearVelocity;local speed=Vector3.new(v.X,0,v.Z).Magnitude
  local running=player:GetAttribute(&quot;Sprinting&quot;)==true
- sound.PlaybackSpeed=(running and .9 or .85)*math.clamp(speed/(running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed),.1,2)
+ sound.PlaybackSpeed=2*(running and .9 or .85)*math.clamp(speed/(running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed),.1,2)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Miners</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Audio=require(game.ReplicatedStorage.Mining.Audio)
+-- Read only LocalPlayer placements: other players never receive miner visuals or hums here.
 local placements=player:WaitForChild(&quot;Placements&quot;)
 local folder=Instance.new(&quot;Folder&quot;); folder.Name=&quot;MyMinerVisuals&quot;; folder.Parent=workspace
 local visuals={}
@@ -2513,7 +2706,7 @@ local function create(record,pad,build)
   local crack=part(&quot;Drill damage crack&quot;,Vector3.new(.1,.65,.07),Vector3.new(-.45+i*.15,2.2,-4.06),Color3.fromRGB(28,27,25))
   crack.CFrame*=CFrame.Angles(0,0,i%2==0 and .6 or -.55);crack.Transparency=1;table.insert(cracks,crack)
  end
- return {Model=model,Drills=drills,Cracks=cracks,HeadColor=headColor,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
+ return {Hum=Audio.Miner(motor),Model=model,Drills=drills,Cracks=cracks,HeadColor=headColor,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
 end
 RunService.RenderStepped:Connect(function(dt)
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;); if not map or not map:FindFirstChild(&quot;MinerSpots&quot;) then return end
@@ -2543,6 +2736,8 @@ RunService.RenderStepped:Connect(function(dt)
    for i,crack in ipairs(visual.Cracks) do crack.Transparency=stage&gt;0 and i&lt;=stage*2 and 0 or 1 end
    visual.Piston.CFrame=visual.PistonBase*CFrame.new(0,working and math.sin(angle*2)*.06 or 0,0)
    visual.Dust.Enabled=working
+   local hum=visual.Hum;hum.Volume+=( (working and .16 or 0)-hum.Volume)*math.min(1,dt*5)
+   if hum.Volume&gt;.005 then if not hum.IsPlaying then hum:Play() end elseif hum.IsPlaying then hum:Stop() end
    local height=math.max(.05,stored/capacity*.85); visual.Fill.Size=Vector3.new(1.4,height,1.4); visual.Fill.CFrame=visual.Frame*CFrame.new(1,1.25+height/2,1.65); visual.Fill.Transparency=stored==0 and 1 or 0
    visual.Label.Text=(pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Repair bay&quot; or pad:GetAttribute(&quot;OreType&quot;)..&quot; &quot;..stored..&quot;/&quot;..capacity)..&quot; • Drill &quot;..math.floor(fraction*100)..&quot;%\n&quot;..(durability&lt;=0 and &quot;BROKEN • F to repair&quot; or pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Idle • F to repair&quot; or working and &quot;Drilling • F to repair&quot; or &quot;Basket full • F to repair&quot;)
   end

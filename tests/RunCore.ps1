@@ -77,3 +77,12 @@ $xpTarget=Join-Path $root '.tools/XPProfileTests.lua'
 [IO.File]::WriteAllText($xpTarget,$xpProfile)
 & (Join-Path $root '.tools/luau/luau.exe') $xpTarget
 if($LASTEXITCODE -ne 0){throw 'XP profile migration tests failed'}
+
+$chestHarness=(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
+$chestSource=(Get-Content -Raw (Join-Path $root 'src/DeathChests.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
+$chestBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+$chestHarness
+$chestBundle+="`nlocal Items=(function()`n"+$xpItems+"`nend)()`nlocal Chests=(function()`n"+$chestSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/DeathChestAssertions.lua'))
+$chestTarget=Join-Path $root '.tools/DeathChestTests.lua'
+[IO.File]::WriteAllText($chestTarget,$chestBundle)
+& (Join-Path $root '.tools/luau/luau.exe') $chestTarget
+if($LASTEXITCODE -ne 0){throw 'Death chest transfer tests failed'}

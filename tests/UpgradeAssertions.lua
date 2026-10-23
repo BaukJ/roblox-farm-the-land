@@ -16,7 +16,7 @@ print("PASS exponential upgrade prices, Diamond-gated level ten, hidden mining s
 
 assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==100)
 assert(Progression.UpgradeLevel("Run",1)==2 and Progression.UpgradeLevel("Endurance",1)==10 and Progression.UpgradeLevel("Recovery",1)==20)
-for _,id in Config.PickaxeOrder do
+for toolIndex,id in Config.PickaxeOrder do
  local d=Config.Pickaxes[id];local investment=d.Price
  for ore,n in d.Costs do investment+=Config.Ores[ore].Value*n end
  local best=0
@@ -25,7 +25,21 @@ for _,id in Config.PickaxeOrder do
   if o.Strength<=d.Strength then local revenue=math.floor(d.Durability/o.Strength)*math.floor(d.Strength/o.Strength)*o.Value;assert(revenue>=investment,"Weaker ore loses investment: "..id.." / "..ore);best=math.max(best,revenue) end
  end
  assert(best>=investment*4,"Unprofitable pickaxe "..id)
+ local intended=Config.Ores[Config.OreOrder[math.min(toolIndex,#Config.OreOrder)]]
+ local value=math.floor(d.Durability/intended.Strength)*math.floor(d.Strength/intended.Strength)*intended.Value
+ assert(value>=investment*4,"Intended ore return below 4x: "..id)
 end
 for level=2,100 do assert(Progression.XPForLevel(level)>Progression.XPForLevel(level-1)) end
 assert(table.find(Progression.Unlocks(15),"Miners workshop and placement"))
 print("PASS 100-level pacing, milestone unlocks, and every pickaxe earns at least four times its full cost")
+
+local starterRunXP=(Config.Capacity-1)*Config.Ores.Clay.Strength
+assert(Progression.XPForLevel(2)>starterRunXP,"Level 2 must take at least two starter bag runs")
+for _,id in Config.HeadOrder do
+ local h=Config.Heads[id];local repairCount=0
+ for _,n in h.Costs do repairCount+=math.ceil(n/2) end
+ local ore=Config.OreOrder[math.min(h.Strength-1,#Config.OreOrder)]
+ local output=math.floor(h.Durability/Config.Ores[ore].Strength)*math.floor(h.Strength/Config.Ores[ore].Strength)
+ assert(output>=20*repairCount,"Head repair-output ratio below 20: "..id)
+end
+print("PASS documented progression invariants: two-run first level and 20x repair-ore head output")

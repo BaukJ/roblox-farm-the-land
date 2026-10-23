@@ -34,7 +34,7 @@ local function celebrate()
  local unlocks=Progression.Unlocks(entry)
  local scroll=Instance.new("ScrollingFrame");scroll.Size=UDim2.new(1,-30,1,-78);scroll.Position=UDim2.fromOffset(15,63);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=4;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
  local body=Instance.new("TextLabel");body.BackgroundTransparency=1;body.Size=UDim2.new(1,-8,0,0);body.AutomaticSize=Enum.AutomaticSize.Y;body.TextYAlignment=Enum.TextYAlignment.Top;body.Font=Enum.Font.Gotham;body.TextColor3=Color3.new(1,1,1);body.TextSize=16;body.TextWrapped=true;body.ZIndex=32;body.Text=#unlocks>0 and "New purchases unlocked:\n"..table.concat(unlocks,"\n") or "Your mining experience is growing. Keep exploring!";body.Parent=scroll
- local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/electronicpingshort.wav";sound.Volume=.55;sound.Parent=gui;sound:Play();game:GetService("Debris"):AddItem(sound,3)
+ local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.Volume=.55;sound.Parent=gui;sound:Play();game:GetService("Debris"):AddItem(sound,3)
  for i=1,64 do
   local bit=Instance.new("Frame");bit.Size=UDim2.fromOffset(7,12);bit.Position=UDim2.fromScale(math.random(),-.05);bit.Rotation=math.random(360);bit.BackgroundColor3=Color3.fromHSV(math.random(),.65,1);bit.BorderSizePixel=0;bit.ZIndex=35;bit.Parent=layer
   Tween:Create(bit,TweenInfo.new(2+math.random()*2,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromScale(math.random(),1.1),Rotation=math.random(-720,720),BackgroundTransparency=1}):Play()

@@ -163,3 +163,12 @@ Copper miner pads are removed, Coal has one centred pad, and Clay keeps two. Old
 
 
 Latest balance: 100 levels, first level-up at 100 XP, milestone unlocks, steeper costs and pickaxe lifetime-value checks. See ECONOMY.md for the current progression; it supersedes older balance notes above. Level-ups now celebrate with confetti, a chime and the unlocked purchase list. The pickaxe shop reveals only the next level-locked tool.
+
+
+Progression design constraints now live in PROGRESSION_LOGIC.md. Automated checks cover the two-run first level, pickaxe earning value, and drill heads producing at least 20x their full-repair ore quantity on their intended deposit.
+
+Death now creates a named chest in workspace.DroppedItems when the bag contains anything. Anyone may walk over it; tools, then miners, then ores transfer up to free capacity and the collector's XP-derived level. Copper ore requires the Copper-pickaxe unlock level, and miners require their complete build level. Wear and unique item IDs survive transfer. Ineligible/excess contents remain for another collector until the chest empties or its original five-minute lifetime ends. Cash, XP, warehouse and placed miners never enter the chest. Coins remain global and atomic first-come pickups; miner visuals and their positional hum remain client-local to their owner.
+
+Audio uses installed Roblox samples without uploaded asset IDs: a quiet shared pitched-note theme arranged differently for each mining room, village and temple, with three-second crossfades; coin/chest chimes, successful mining thuds, and nearby active-miner hums. Walking-loop playback is doubled; movement/animation speed is unchanged. Area changes wait briefly at boundaries to avoid repeated fades. Signs scale their captions to fill their boards on both faces.
+
+Validation: RunCore includes partial chest transfers between collectors, capacity/level limits and wear preservation; StudioChests exercises actual death, respawn and walk-over looting; StudioAudioClient checks actual sound loading, area crossfades and sign sizing.

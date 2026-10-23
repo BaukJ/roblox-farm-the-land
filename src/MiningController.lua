@@ -55,6 +55,7 @@ function Controller.Start(player, wall)
    local result,success
    if passage then result,success=Shortcuts.Hit(player,wall) else result,success=Mining.Mine(player,wall) end
    if success and pick then
+    cycle:FireClient(player,"Hit")
     Energy.SpendMining(player,pick.Strength)
     local cost=passage and wall:GetAttribute("RequiredStrength") or Config.Ores[wall:GetAttribute("OreType")].Strength
     if Items.Wear(player,cost) then result..=" • Pickaxe worn out!" end

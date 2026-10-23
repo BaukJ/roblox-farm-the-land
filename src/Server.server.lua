@@ -5,6 +5,7 @@ local Shop=require(script.Parent.ShopService)
 local Mining=require(script.Parent.MiningService)
 local Controller=require(script.Parent.MiningController)
 local Pickups=require(script.Parent.Pickups)
+local Chests=require(script.Parent.DeathChests)
 local Economy=require(script.Parent.Economy)
 local Miners=require(script.Parent.MinersService)
 local Profiles=require(script.Parent.ProfileStore)
@@ -14,7 +15,7 @@ local HipBags=require(script.Parent.HipBags)
 local SecondBag=require(script.Parent.SecondBagService)
 local feedback=ReplicatedStorage.Mining.Feedback
 require(script.Parent.World).Build()
-Pickups.Start()
+Pickups.Start();Chests.Start()
 require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
@@ -50,8 +51,9 @@ local function setup(player)
    local function died()
     if handled or character~=player.Character then return end;handled=true
     Controller.Stop(player);require(script.Parent.MinerConstruction).Cancel(player)
+    local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
-    feedback:FireClient(player,"You lost the contents of your bag. Cash, warehouse and placed miners are safe.")
+    feedback:FireClient(player,dropped and "Your bag was dropped in a shared chest for five minutes. Cash, warehouse and placed miners are safe." or "Your bag was empty. Cash, warehouse and placed miners are safe.")
    end
    humanoid.Died:Once(died)
    if humanoid.Health<=0 then died() end

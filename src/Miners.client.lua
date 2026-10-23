@@ -2,6 +2,8 @@ local player=game.Players.LocalPlayer
 local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Audio=require(game.ReplicatedStorage.Mining.Audio)
+-- Read only LocalPlayer placements: other players never receive miner visuals or hums here.
 local placements=player:WaitForChild("Placements")
 local folder=Instance.new("Folder"); folder.Name="MyMinerVisuals"; folder.Parent=workspace
 local visuals={}
@@ -49,7 +51,7 @@ local function create(record,pad,build)
   local crack=part("Drill damage crack",Vector3.new(.1,.65,.07),Vector3.new(-.45+i*.15,2.2,-4.06),Color3.fromRGB(28,27,25))
   crack.CFrame*=CFrame.Angles(0,0,i%2==0 and .6 or -.55);crack.Transparency=1;table.insert(cracks,crack)
  end
- return {Model=model,Drills=drills,Cracks=cracks,HeadColor=headColor,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
+ return {Hum=Audio.Miner(motor),Model=model,Drills=drills,Cracks=cracks,HeadColor=headColor,Piston=piston,PistonBase=piston.CFrame,Fill=fill,Frame=frame,Label=label,Build=build.Key,Dust=dust,Angle=0}
 end
 RunService.RenderStepped:Connect(function(dt)
  local map=workspace:FindFirstChild("MiningValley"); if not map or not map:FindFirstChild("MinerSpots") then return end
@@ -79,6 +81,8 @@ RunService.RenderStepped:Connect(function(dt)
    for i,crack in ipairs(visual.Cracks) do crack.Transparency=stage>0 and i<=stage*2 and 0 or 1 end
    visual.Piston.CFrame=visual.PistonBase*CFrame.new(0,working and math.sin(angle*2)*.06 or 0,0)
    visual.Dust.Enabled=working
+   local hum=visual.Hum;hum.Volume+=( (working and .16 or 0)-hum.Volume)*math.min(1,dt*5)
+   if hum.Volume>.005 then if not hum.IsPlaying then hum:Play() end elseif hum.IsPlaying then hum:Stop() end
    local height=math.max(.05,stored/capacity*.85); visual.Fill.Size=Vector3.new(1.4,height,1.4); visual.Fill.CFrame=visual.Frame*CFrame.new(1,1.25+height/2,1.65); visual.Fill.Transparency=stored==0 and 1 or 0
    visual.Label.Text=(pad:GetAttribute("RepairOnly") and "Repair bay" or pad:GetAttribute("OreType").." "..stored.."/"..capacity).." • Drill "..math.floor(fraction*100).."%\n"..(durability<=0 and "BROKEN • F to repair" or pad:GetAttribute("RepairOnly") and "Idle • F to repair" or working and "Drilling • F to repair" or "Basket full • F to repair")
   end

@@ -63,5 +63,5 @@ RunService.PreRender:Connect(function()
  if not sound or not (sound:IsA("Sound") or sound:IsA("AudioPlayer")) then return end
  local v=root.AssemblyLinearVelocity;local speed=Vector3.new(v.X,0,v.Z).Magnitude
  local running=player:GetAttribute("Sprinting")==true
- sound.PlaybackSpeed=(running and .9 or .85)*math.clamp(speed/(running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed),.1,2)
+ sound.PlaybackSpeed=2*(running and .9 or .85)*math.clamp(speed/(running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed),.1,2)
 end)

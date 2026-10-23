@@ -29,7 +29,7 @@ function World.Build()
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
    local surface=Instance.new("SurfaceGui"); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
    local label=Instance.new("TextLabel"); label.Name="Caption"; label.Size=UDim2.fromScale(.96,.9); label.Position=UDim2.fromScale(.02,.05); label.BackgroundTransparency=1
-   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=36; label.TextWrapped=true; label.Text=face==Enum.NormalId.Back and (backText or text) or text; label.Parent=surface
+   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=64; label.TextScaled=true; label.TextWrapped=true; label.Text=face==Enum.NormalId.Back and (backText or text) or text; label.Parent=surface
   end
   return board
  end
