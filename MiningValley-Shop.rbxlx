@@ -48,6 +48,7 @@ function BagModel.Preview(parent,level,position)
 end
 return BagModel
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
+ AdminUserIds={[5868545923]=true}, -- BaukMaster; authorize by permanent ID, never display name.
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;,&quot;QuarryLink&quot;,&quot;QuarryLinkExit&quot;,&quot;WarehouseLink&quot;,&quot;WarehouseLinkExit&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
@@ -666,10 +667,22 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Shop=require(script.Parent.ShopService)
 local Sprint=require(script.Parent.SprintService)
 local Debug={}
+local resetRequests={}
+function Debug.Allowed(player)
+ return RunService:IsStudio() or Config.AdminUserIds[player.UserId]==true
+end
 function Debug.Execute(player,action)
  -- The server enforces this, even if a live client manually sends a debug request.
- if not RunService:IsStudio() or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
- if action==&quot;Fly&quot; then player:SetAttribute(&quot;StudioFlying&quot;,player:GetAttribute(&quot;StudioFlying&quot;)~=true);return player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly on: WASD, Space/Ctrl, Shift for boost.&quot; or &quot;Fly off.&quot;
+ if not Debug.Allowed(player) or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ if action==&quot;ResetProgress&quot; then
+  resetRequests[player]=os.clock()+8
+  return &quot;Tap Confirm reset within 8 seconds to erase your gameplay progress.&quot;
+ elseif action==&quot;ResetConfirm&quot; then
+  local deadline=resetRequests[player];resetRequests[player]=nil
+  if not deadline or os.clock()&gt;deadline then return &quot;Reset expired. Tap Reset progress again.&quot; end
+  require(script.Parent.ProgressReset).Execute(player)
+  return &quot;Progress reset. You have $5 for a wooden pickaxe. Robux purchases are retained.&quot;
+ elseif action==&quot;Fly&quot; then player:SetAttribute(&quot;StudioFlying&quot;,player:GetAttribute(&quot;StudioFlying&quot;)~=true);return player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly on: WASD, Space/Ctrl, Shift for boost.&quot; or &quot;Fly off.&quot;
  elseif action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
  elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=1000000; return &quot;Added $1,000,000.&quot;
  elseif action==&quot;Ores&quot; then
@@ -684,6 +697,7 @@ function Debug.Execute(player,action)
   return &quot;Best pickaxe equipped.&quot;
  end
 end
+function Debug.Cleanup(player) resetRequests[player]=nil end
 return Debug
 </ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">DroppedItems</string><ProtectedString name="Source">-- Tag dropped models DroppedItem, or place them directly in workspace.DroppedItems.
 local Tags=game:GetService(&quot;CollectionService&quot;)
@@ -1627,6 +1641,33 @@ function Profiles.Start()
  end)
 end
 return Profiles
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ProgressReset</string><ProtectedString name="Source">-- Resets this player&apos;s gameplay state; paid entitlements remain owned.
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Reset={}
+function Reset.Execute(player)
+ player:SetAttribute(&quot;ProfileReady&quot;,false)
+ require(script.Parent.MiningController).Stop(player)
+ require(script.Parent.MinerConstruction).Cancel(player)
+ player:SetAttribute(&quot;StudioFlying&quot;,false)
+ require(script.Parent.BagItems).LoseCarried(player)
+ player.Placements:ClearAllChildren()
+ for _,v in player.Warehouse:GetChildren() do v.Value=0 end
+ for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
+ for id in pairs(player.OwnedPickaxes:GetAttributes()) do player.OwnedPickaxes:SetAttribute(id,nil) end
+ player.OwnedPickaxes:SetAttribute(&quot;Wooden&quot;,true)
+ for id in pairs(player.Shortcuts:GetAttributes()) do player.Shortcuts:SetAttribute(id,nil) end
+ player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
+ player:SetAttribute(&quot;StarterGranted&quot;,true);player.leaderstats.Cash.Value=5
+ require(script.Parent.MiningService).Cleanup(player)
+ require(script.Parent.SprintService).Reset(player)
+ require(script.Parent.ShopService).Give(player)
+ require(script.Parent.HipBags).Update(player)
+ local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+ if root then root.CFrame=CFrame.new(0,4,110);root.AssemblyLinearVelocity=Vector3.zero end
+ player:SetAttribute(&quot;ProfileReady&quot;,true)
+ task.spawn(function() require(script.Parent.ProfileStore).Save(player,false) end)
+end
+return Reset
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">RoutePlan</string><ProtectedString name="Source">-- Positions are plain numeric triples so layout constraints can be checked without Studio.
 return {
  Version=3,
@@ -1713,6 +1754,7 @@ local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.N
 local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
+ player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
  player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
  for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
@@ -1802,7 +1844,7 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  Controller.Stop(player); Profiles.Save(player,true)
- Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); cooldown[player]=nil
+ Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
@@ -1965,10 +2007,10 @@ function Sprint.Step(player,dt)
  if not h or not root or h.Health&lt;=0 then s.Wanted=false; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
- if not (player:GetAttribute(&quot;StudioFlying&quot;)==true and game:GetService(&quot;RunService&quot;):IsStudio()) and (root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ) then
+ if not (player:GetAttribute(&quot;StudioFlying&quot;)==true and (game:GetService(&quot;RunService&quot;):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ) then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
-  if player:GetAttribute(&quot;StudioFlying&quot;)==true and game:GetService(&quot;RunService&quot;):IsStudio() then
+  if player:GetAttribute(&quot;StudioFlying&quot;)==true and (game:GetService(&quot;RunService&quot;):IsStudio() or Config.AdminUserIds[player.UserId]==true) then
   s.Wanted=false;player:SetAttribute(&quot;Sprinting&quot;,false);player:SetAttribute(&quot;Resting&quot;,false);return
  end
  local seat=h.SeatPart
@@ -2543,23 +2585,48 @@ RunService.Heartbeat:Connect(function(dt)
   end
  end
 end)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local RunService=game:GetService(&quot;RunService&quot;)
-if not RunService:IsStudio() then return end
-local player=game.Players.LocalPlayer
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
+local Input=game:GetService(&quot;UserInputService&quot;)
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
-local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;StudioDebug&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=100; gui.Enabled=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;Controls&quot;; panel.Size=UDim2.fromOffset(188,306); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
-UI.Text(panel,&quot;STUDIO DEBUG [L]&quot;,UDim2.new(1,0,0,28),UDim2.new(),14)
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;StudioDebug&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=100;gui.Enabled=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local toggle=UI.Button(gui,&quot;Admin&quot;,UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
+ player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;))
+end);toggle.Name=&quot;AdminButton&quot;
+local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Controls&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(300,340);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
+UI.Text(panel,&quot;ADMIN&quot;,UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
+UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute(&quot;LocalDebugEnabled&quot;,false) end)
 for i,entry in ipairs({{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+$1 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;}}) do
- local button=UI.Button(panel,entry[1],UDim2.fromOffset(172,38),UDim2.fromOffset(8,30+(i-1)*46),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end)
- button.Name=entry[2]
+ local button=UI.Button(panel,entry[1],UDim2.new(1,-24,0,36),UDim2.fromOffset(12,38+(i-1)*42),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end);button.Name=entry[2]
 end
-local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.fromOffset(172,38),UDim2.fromOffset(8,214),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
-UI.Text(panel,&quot;Fly: WASD • Space/Ctrl\nHold Shift for boost&quot;,UDim2.fromOffset(172,44),UDim2.fromOffset(8,256),12)
-local function update() gui.Enabled=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true;fly.Text=player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly: ON • click to stop&quot; or &quot;Fly: OFF&quot; end
-player:GetAttributeChangedSignal(&quot;StudioFlying&quot;):Connect(update)
-player:GetAttributeChangedSignal(&quot;LocalDebugEnabled&quot;):Connect(update); update()
+local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(1,-24,0,36),UDim2.fromOffset(12,206),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
+local armedUntil=0;local reset
+reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(1,-24,0,36),UDim2.fromOffset(12,248),function()
+ if os.clock()&lt;armedUntil then
+  armedUntil=0;reset.Text=&quot;Reset progress&quot;;mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetConfirm&quot;)
+ else
+  armedUntil=os.clock()+8;reset.Text=&quot;Confirm reset • erases progress&quot;;mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetProgress&quot;)
+  local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text=&quot;Reset progress&quot; end end)
+ end
+end);reset.Name=&quot;ResetProgress&quot;;reset.BackgroundColor3=Color3.fromRGB(130,60,56)
+UI.Text(panel,&quot;Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases&quot;,UDim2.new(1,-24,0,42),UDim2.fromOffset(12,290),12)
+local function update()
+ gui.Enabled=player:GetAttribute(&quot;AdminEnabled&quot;)==true
+ panel.Visible=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true
+ fly.Text=player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly: ON • stop&quot; or &quot;Fly: OFF&quot;
+ if not panel.Visible then armedUntil=0;reset.Text=&quot;Reset progress&quot; end
+end
+for _,attribute in {&quot;AdminEnabled&quot;,&quot;LocalDebugEnabled&quot;,&quot;StudioFlying&quot;} do player:GetAttributeChangedSignal(attribute):Connect(update) end
+Input.InputBegan:Connect(function(input,processed)
+ if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
+end)
+UI.Responsive(gui,function(small,viewport)
+ panel.Size=UDim2.fromOffset(300,340)
+ local scale=panel:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,panel)
+ if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ scale.Scale=math.clamp(math.min(1,(viewport.Y-20)/340,(viewport.X-20)/300),.1,1)
+end)
+update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Hud</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
@@ -2798,15 +2865,6 @@ UI.Responsive(gui,function(small)
  hint.Position=small and UDim2.new(.5,0,0,58) or UDim2.new(1,-300,.55,0)
  hint.TextSize=small and 12 or 17
 end)
-local debugEnabled=false
-if RunService:IsStudio() then
- Input.InputBegan:Connect(function(input,processed)
-  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() then
-   debugEnabled=not debugEnabled
-   player:SetAttribute(&quot;LocalDebugEnabled&quot;,debugEnabled)
-  end
- end)
-end
 local target, animation
 local passages=player:WaitForChild(&quot;Shortcuts&quot;)
 local function targetName(wall)
@@ -2858,7 +2916,8 @@ RunService.RenderStepped:Connect(function()
 	if held and target ~= closest then stop() end
 	target = closest
  UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,target~=nil)
-	hint.Visible = target ~= nil
+	local debugEnabled=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true
+ hint.Visible = debugEnabled and target ~= nil and target:GetAttribute(&quot;RequiredStrength&quot;)~=nil
 	if target then
 		local mode = Progression.Level(player,&quot;ContinuousMining&quot;) &gt; 0 and (Input.TouchEnabled and &quot;Hold Mine to continue&quot; or &quot;Keep holding E to mine&quot;) or (Input.TouchEnabled and &quot;Hold Mine for one hit&quot; or &quot;Hold E for one hit • Release, then repeat&quot;)
   local detail=debugEnabled and (target:GetAttribute(&quot;RequiredStrength&quot;) and ((passages:GetAttribute(target.Name..&quot;Hits&quot;) or 0)..&quot; / &quot;..Config.PassageHits..&quot; hits&quot;) or string.format(&quot;%.2fs per hit&quot;,Progression.Duration(player))) or &quot;&quot;
@@ -2884,7 +2943,7 @@ RunService.RenderStepped:Connect(function()
 		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
 		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
-		if target then hint.Text = targetName(target) .. &quot; • Mining &quot; .. math.floor(progress*100) .. &quot;%\n&quot;..(Input.TouchEnabled and &quot;Release Mine to stop&quot; or &quot;Release E to stop&quot;) end
+		-- The swing itself communicates mining; no progress popup.
 	end
 end)
 local function action(_, state)
@@ -3477,12 +3536,19 @@ player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&qu
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub(&quot;%$[^ ]+$&quot;,&quot;$&quot;..compact(cash.Value)) end; refresh() end)
 local toastRevision=0
 local toastTween
+local oreNote,oreTotal,oreExpires=nil,0,0
 showToast=function(message)
  if message==&quot;Miner updated. New components charged at full price.&quot; and mode==&quot;Miners&quot; then minerPage=nil;editingMiner=nil;picker=nil;render() end
+ local amount,ore=message:match(&quot;^%+(%d+) ([%a]+)&quot;)
+ if amount and Config.Ores[ore] then
+  oreTotal=(oreNote==ore and os.clock()&lt;oreExpires and oreTotal or 0)+tonumber(amount)
+  oreNote=ore;oreExpires=os.clock()+1.1
+  message=&quot;+&quot;..oreTotal..&quot; &quot;..ore
+ else oreNote=nil;oreTotal=0;oreExpires=0 end
  if toastTween then toastTween:Cancel() end
  toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
  local mining=message:match(&quot;^%+%d+ &quot;)~=nil
- task.delay(mining and .4 or 2.5,function()
+ task.delay(mining and .85 or 2.5,function()
   if toastRevision~=revision then return end
   toastTween=game:GetService(&quot;TweenService&quot;):Create(toast,TweenInfo.new(.25),{TextTransparency=1}); toastTween:Play()
  end)
@@ -3549,9 +3615,9 @@ local function set(value)
 end
 Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) then
-  set(not wanted)
+  set(true)
  elseif state==Enum.UserInputState.End then
-  -- Releasing the key keeps the selected running mode.
+  set(false)
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
@@ -3576,21 +3642,33 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
  fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;  •  Run locked&quot; or &quot;  •  Shift: toggle run&quot;)
+ text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;  •  Run locked&quot; or &quot;  •  Hold Shift: run&quot;)
  if energy&lt;=0 and wanted then set(false) end
  UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Local movement aid, enabled only by the server&apos;s Studio-only debug action.
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Account-authorized movement aid. The server controls permission and flight state.
 local RunService=game:GetService(&quot;RunService&quot;)
-if not RunService:IsStudio() then return end
 local player=game.Players.LocalPlayer
 local Input=game:GetService(&quot;UserInputService&quot;)
+local Actions=game:GetService(&quot;ContextActionService&quot;)
+local controls=require(player:WaitForChild(&quot;PlayerScripts&quot;):WaitForChild(&quot;PlayerModule&quot;)):GetControls()
+local vertical=0
+for _,entry in {{&quot;FlyUp&quot;,1,.38},{&quot;FlyDown&quot;,-1,.58}} do
+ Actions:BindAction(entry[1],function(_,inputState)
+  if inputState==Enum.UserInputState.Begin then vertical=entry[2] elseif inputState==Enum.UserInputState.End or inputState==Enum.UserInputState.Cancel then if vertical==entry[2] then vertical=0 end end
+  return Enum.ContextActionResult.Sink
+ end,true)
+ Actions:SetTitle(entry[1],entry[2]==1 and &quot;Up&quot; or &quot;Down&quot;)
+ Actions:SetPosition(entry[1],UDim2.fromScale(.8,entry[3]))
+end
 local state;local revision=0;local focused=true
 Input.WindowFocusReleased:Connect(function() focused=false end)
 Input.WindowFocused:Connect(function() focused=true end)
 local function stop()
- local s=state;state=nil;if not s then return end
+ local s=state;state=nil;vertical=0
+ for _,name in {&quot;FlyUp&quot;,&quot;FlyDown&quot;} do local b=Actions:GetButton(name);if b then b.Visible=false end end
+ if not s then return end
  s.Added:Disconnect()
  s.Velocity:Destroy();s.Orientation:Destroy();s.Attachment:Destroy()
  for part,collidable in pairs(s.Collisions) do if part.Parent then part.CanCollide=collidable end end
@@ -3602,7 +3680,7 @@ local function stop()
 end
 local function update()
  revision+=1;local ticket=revision;stop()
- if player:GetAttribute(&quot;StudioFlying&quot;)~=true then return end
+ if not player:GetAttribute(&quot;AdminEnabled&quot;) or player:GetAttribute(&quot;StudioFlying&quot;)~=true then return end
  local character=player.Character;if not character then return end
  task.spawn(function()
   local root=character:WaitForChild(&quot;HumanoidRootPart&quot;,5);local humanoid=character:WaitForChild(&quot;Humanoid&quot;,5)
@@ -3615,6 +3693,7 @@ local function update()
   local orientation=Instance.new(&quot;AlignOrientation&quot;);orientation.Name=&quot;StudioFlyOrientation&quot;;orientation.Attachment0=attachment;orientation.Mode=Enum.OrientationAlignmentMode.OneAttachment;orientation.MaxTorque=1e9;orientation.Responsiveness=25;orientation.Parent=root
   state={Character=character,Root=root,Humanoid=humanoid,Attachment=attachment,Velocity=velocity,Orientation=orientation,Collisions=collisions,AutoRotate=humanoid.AutoRotate,PlatformStand=humanoid.PlatformStand,Added=character.DescendantAdded:Connect(track)}
   humanoid.Sit=false;humanoid.PlatformStand=true;humanoid.AutoRotate=false
+  for _,name in {&quot;FlyUp&quot;,&quot;FlyDown&quot;} do local b=Actions:GetButton(name);if b then b.Visible=true end end
  end)
 end
 player:GetAttributeChangedSignal(&quot;StudioFlying&quot;):Connect(update)
@@ -3628,8 +3707,9 @@ RunService.PreSimulation:Connect(function()
  s.Humanoid.PlatformStand=true;s.Humanoid.AutoRotate=false
  local camera=workspace.CurrentCamera;local direction=Vector3.zero
  if camera and not Input:GetFocusedTextBox() and focused then
-  direction=camera.CFrame.LookVector*(down(Enum.KeyCode.W)-down(Enum.KeyCode.S))+camera.CFrame.RightVector*(down(Enum.KeyCode.D)-down(Enum.KeyCode.A))
-  direction+=Vector3.yAxis*(down(Enum.KeyCode.Space)-math.max(down(Enum.KeyCode.LeftControl),down(Enum.KeyCode.RightControl)))
+  local move=controls:GetMoveVector()
+  direction=camera.CFrame.LookVector*(-move.Z)+camera.CFrame.RightVector*move.X
+  direction+=Vector3.yAxis*(vertical+down(Enum.KeyCode.Space)-math.max(down(Enum.KeyCode.LeftControl),down(Enum.KeyCode.RightControl)))
  end
  local speed=(Input:IsKeyDown(Enum.KeyCode.LeftShift) or Input:IsKeyDown(Enum.KeyCode.RightShift)) and 220 or 100
  s.Velocity.VectorVelocity=direction.Magnitude&gt;0 and direction.Unit*speed or Vector3.zero

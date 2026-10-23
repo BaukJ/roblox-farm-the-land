@@ -1,0 +1,27 @@
+-- Resets this player's gameplay state; paid entitlements remain owned.
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Reset={}
+function Reset.Execute(player)
+ player:SetAttribute("ProfileReady",false)
+ require(script.Parent.MiningController).Stop(player)
+ require(script.Parent.MinerConstruction).Cancel(player)
+ player:SetAttribute("StudioFlying",false)
+ require(script.Parent.BagItems).LoseCarried(player)
+ player.Placements:ClearAllChildren()
+ for _,v in player.Warehouse:GetChildren() do v.Value=0 end
+ for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
+ for id in pairs(player.OwnedPickaxes:GetAttributes()) do player.OwnedPickaxes:SetAttribute(id,nil) end
+ player.OwnedPickaxes:SetAttribute("Wooden",true)
+ for id in pairs(player.Shortcuts:GetAttributes()) do player.Shortcuts:SetAttribute(id,nil) end
+ player:SetAttribute("XP",0);player:SetAttribute("Level",1)
+ player:SetAttribute("StarterGranted",true);player.leaderstats.Cash.Value=5
+ require(script.Parent.MiningService).Cleanup(player)
+ require(script.Parent.SprintService).Reset(player)
+ require(script.Parent.ShopService).Give(player)
+ require(script.Parent.HipBags).Update(player)
+ local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+ if root then root.CFrame=CFrame.new(0,4,110);root.AssemblyLinearVelocity=Vector3.zero end
+ player:SetAttribute("ProfileReady",true)
+ task.spawn(function() require(script.Parent.ProfileStore).Save(player,false) end)
+end
+return Reset

@@ -1,0 +1,22 @@
+-- Server command bar, Studio only. Restores captured preview state after assertions.
+assert(game:GetService("RunService"):IsStudio())
+local p=game.Players:GetPlayers()[1];local s=game.ServerScriptService
+local codec=require(s.ProfileCodec);local debugTools=require(s.DebugService)
+local before=codec.Capture(p);local paid=p:GetAttribute("SecondBagLevel")
+local ok,err=pcall(function()
+ p.leaderstats.Cash.Value=10000;p.Warehouse.Clay.Value=45;p.Inventory.Clay.Value=12
+ p:SetAttribute("XP",900);p:SetAttribute("Run",3);p.Shortcuts:SetAttribute("QuarryLink",true)
+ require(s.BagItems).Pickaxe(p,"Copper")
+ assert(debugTools.Execute(p,"ResetConfirm"):find("expired"))
+ assert(p.leaderstats.Cash.Value==10000)
+ debugTools.Execute(p,"ResetProgress");debugTools.Execute(p,"ResetConfirm")
+ assert(p:GetAttribute("ProfileReady") and p:GetAttribute("XP")==0 and p.leaderstats.Cash.Value==5)
+ assert(p:GetAttribute("Run")==0 and p:GetAttribute("SecondBagLevel")==paid)
+ assert(#p.Pickaxes:GetChildren()==0 and #p.Miners:GetChildren()==0 and #p.Placements:GetChildren()==0)
+ assert(p.Warehouse.Clay.Value==0 and p.Inventory.Clay.Value==0 and not p.Shortcuts:GetAttribute("QuarryLink"))
+ assert(p:GetAttribute("Energy")==require(game.ReplicatedStorage.Mining.Config).Energy.Max)
+ assert(debugTools.Execute(p,"ResetConfirm"):find("expired"),'Confirmation must be single-use')
+end)
+require(s.BagItems).LoseCarried(p);p.Placements:ClearAllChildren()
+assert(codec.Apply(p,before));require(s.ShopService).Give(p);require(s.SprintService).Reset(p)
+assert(ok,err);print("PASS admin reset, single-use confirmation, full gameplay clear, paid entitlement retained and preview restored")

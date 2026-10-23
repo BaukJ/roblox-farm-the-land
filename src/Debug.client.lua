@@ -1,17 +1,42 @@
-local RunService=game:GetService("RunService")
-if not RunService:IsStudio() then return end
 local player=game.Players.LocalPlayer
+local Input=game:GetService("UserInputService")
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
-local gui=Instance.new("ScreenGui"); gui.Name="StudioDebug"; gui.ResetOnSpawn=false; gui.DisplayOrder=100; gui.Enabled=false; gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame"); panel.Name="Controls"; panel.Size=UDim2.fromOffset(188,306); panel.Position=UDim2.fromOffset(12,58); panel.BackgroundColor3=UI.Colors.Panel; panel.Parent=gui
-UI.Text(panel,"STUDIO DEBUG [L]",UDim2.new(1,0,0,28),UDim2.new(),14)
+local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=false;gui.DisplayOrder=100;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
+local toggle=UI.Button(gui,"Admin",UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
+ player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled"))
+end);toggle.Name="AdminButton"
+local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(300,340);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
+UI.Text(panel,"ADMIN",UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
+UI.Button(panel,"X",UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute("LocalDebugEnabled",false) end)
 for i,entry in ipairs({{"+10,000 energy","Energy"},{"+$1 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"}}) do
- local button=UI.Button(panel,entry[1],UDim2.fromOffset(172,38),UDim2.fromOffset(8,30+(i-1)*46),function() mining.GameRequest:FireServer("Debug",entry[2]) end)
- button.Name=entry[2]
+ local button=UI.Button(panel,entry[1],UDim2.new(1,-24,0,36),UDim2.fromOffset(12,38+(i-1)*42),function() mining.GameRequest:FireServer("Debug",entry[2]) end);button.Name=entry[2]
 end
-local fly=UI.Button(panel,"Fly: OFF",UDim2.fromOffset(172,38),UDim2.fromOffset(8,214),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
-UI.Text(panel,"Fly: WASD • Space/Ctrl\nHold Shift for boost",UDim2.fromOffset(172,44),UDim2.fromOffset(8,256),12)
-local function update() gui.Enabled=player:GetAttribute("LocalDebugEnabled")==true;fly.Text=player:GetAttribute("StudioFlying") and "Fly: ON • click to stop" or "Fly: OFF" end
-player:GetAttributeChangedSignal("StudioFlying"):Connect(update)
-player:GetAttributeChangedSignal("LocalDebugEnabled"):Connect(update); update()
+local fly=UI.Button(panel,"Fly: OFF",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,206),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
+local armedUntil=0;local reset
+reset=UI.Button(panel,"Reset progress",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,248),function()
+ if os.clock()<armedUntil then
+  armedUntil=0;reset.Text="Reset progress";mining.GameRequest:FireServer("Debug","ResetConfirm")
+ else
+  armedUntil=os.clock()+8;reset.Text="Confirm reset • erases progress";mining.GameRequest:FireServer("Debug","ResetProgress")
+  local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text="Reset progress" end end)
+ end
+end);reset.Name="ResetProgress";reset.BackgroundColor3=Color3.fromRGB(130,60,56)
+UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,290),12)
+local function update()
+ gui.Enabled=player:GetAttribute("AdminEnabled")==true
+ panel.Visible=player:GetAttribute("LocalDebugEnabled")==true
+ fly.Text=player:GetAttribute("StudioFlying") and "Fly: ON • stop" or "Fly: OFF"
+ if not panel.Visible then armedUntil=0;reset.Text="Reset progress" end
+end
+for _,attribute in {"AdminEnabled","LocalDebugEnabled","StudioFlying"} do player:GetAttributeChangedSignal(attribute):Connect(update) end
+Input.InputBegan:Connect(function(input,processed)
+ if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
+end)
+UI.Responsive(gui,function(small,viewport)
+ panel.Size=UDim2.fromOffset(300,340)
+ local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
+ if viewport.X<100 or viewport.Y<100 then return end
+ scale.Scale=math.clamp(math.min(1,(viewport.Y-20)/340,(viewport.X-20)/300),.1,1)
+end)
+update()

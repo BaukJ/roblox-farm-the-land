@@ -14,9 +14,9 @@ local function set(value)
 end
 Actions:BindAction("Sprint",function(_,state,input)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalShopActive") then
-  set(not wanted)
+  set(true)
  elseif state==Enum.UserInputState.End then
-  -- Releasing the key keeps the selected running mode.
+  set(false)
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
@@ -41,7 +41,7 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
  fill.BackgroundColor3=energy<20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "  •  Run locked" or "  •  Shift: toggle run")
+ text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "  •  Run locked" or "  •  Hold Shift: run")
  if energy<=0 and wanted then set(false) end
  UI.TouchAction(Actions,"Sprint",144,66,Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")

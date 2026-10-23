@@ -22,15 +22,6 @@ UI.Responsive(gui,function(small)
  hint.Position=small and UDim2.new(.5,0,0,58) or UDim2.new(1,-300,.55,0)
  hint.TextSize=small and 12 or 17
 end)
-local debugEnabled=false
-if RunService:IsStudio() then
- Input.InputBegan:Connect(function(input,processed)
-  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() then
-   debugEnabled=not debugEnabled
-   player:SetAttribute("LocalDebugEnabled",debugEnabled)
-  end
- end)
-end
 local target, animation
 local passages=player:WaitForChild("Shortcuts")
 local function targetName(wall)
@@ -82,7 +73,8 @@ RunService.RenderStepped:Connect(function()
 	if held and target ~= closest then stop() end
 	target = closest
  UI.TouchAction(ContextActionService,"MineOre",78,134,target~=nil)
-	hint.Visible = target ~= nil
+	local debugEnabled=player:GetAttribute("LocalDebugEnabled")==true
+ hint.Visible = debugEnabled and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
 	if target then
 		local mode = Progression.Level(player,"ContinuousMining") > 0 and (Input.TouchEnabled and "Hold Mine to continue" or "Keep holding E to mine") or (Input.TouchEnabled and "Hold Mine for one hit" or "Hold E for one hit • Release, then repeat")
   local detail=debugEnabled and (target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / "..Config.PassageHits.." hits") or string.format("%.2fs per hit",Progression.Duration(player))) or ""
@@ -108,7 +100,7 @@ RunService.RenderStepped:Connect(function()
 		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
 		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
-		if target then hint.Text = targetName(target) .. " • Mining " .. math.floor(progress*100) .. "%\n"..(Input.TouchEnabled and "Release Mine to stop" or "Release E to stop") end
+		-- The swing itself communicates mining; no progress popup.
 	end
 end)
 local function action(_, state)

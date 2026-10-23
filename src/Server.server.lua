@@ -21,6 +21,7 @@ local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; 
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("ProfileReady",false)
+ player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
@@ -110,7 +111,7 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
  player:SetAttribute("ProfileReady",false)
  Controller.Stop(player); Profiles.Save(player,true)
- Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); cooldown[player]=nil
+ Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()

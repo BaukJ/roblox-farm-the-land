@@ -22,10 +22,10 @@ function Sprint.Step(player,dt)
  if not h or not root or h.Health<=0 then s.Wanted=false; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
- if not (player:GetAttribute("StudioFlying")==true and game:GetService("RunService"):IsStudio()) and (root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ) then
+ if not (player:GetAttribute("StudioFlying")==true and (game:GetService("RunService"):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ) then
   root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
  end
-  if player:GetAttribute("StudioFlying")==true and game:GetService("RunService"):IsStudio() then
+  if player:GetAttribute("StudioFlying")==true and (game:GetService("RunService"):IsStudio() or Config.AdminUserIds[player.UserId]==true) then
   s.Wanted=false;player:SetAttribute("Sprinting",false);player:SetAttribute("Resting",false);return
  end
  local seat=h.SeatPart

@@ -3,10 +3,22 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Shop=require(script.Parent.ShopService)
 local Sprint=require(script.Parent.SprintService)
 local Debug={}
+local resetRequests={}
+function Debug.Allowed(player)
+ return RunService:IsStudio() or Config.AdminUserIds[player.UserId]==true
+end
 function Debug.Execute(player,action)
  -- The server enforces this, even if a live client manually sends a debug request.
- if not RunService:IsStudio() or not player:GetAttribute("ProfileReady") then return end
- if action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
+ if not Debug.Allowed(player) or not player:GetAttribute("ProfileReady") then return end
+ if action=="ResetProgress" then
+  resetRequests[player]=os.clock()+8
+  return "Tap Confirm reset within 8 seconds to erase your gameplay progress."
+ elseif action=="ResetConfirm" then
+  local deadline=resetRequests[player];resetRequests[player]=nil
+  if not deadline or os.clock()>deadline then return "Reset expired. Tap Reset progress again." end
+  require(script.Parent.ProgressReset).Execute(player)
+  return "Progress reset. You have $5 for a wooden pickaxe. Robux purchases are retained."
+ elseif action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
  elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added $1,000,000."
  elseif action=="Ores" then
@@ -21,4 +33,5 @@ function Debug.Execute(player,action)
   return "Best pickaxe equipped."
  end
 end
+function Debug.Cleanup(player) resetRequests[player]=nil end
 return Debug

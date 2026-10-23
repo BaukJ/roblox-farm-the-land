@@ -532,12 +532,19 @@ player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or m
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$[^ ]+$","$"..compact(cash.Value)) end; refresh() end)
 local toastRevision=0
 local toastTween
+local oreNote,oreTotal,oreExpires=nil,0,0
 showToast=function(message)
  if message=="Miner updated. New components charged at full price." and mode=="Miners" then minerPage=nil;editingMiner=nil;picker=nil;render() end
+ local amount,ore=message:match("^%+(%d+) ([%a]+)")
+ if amount and Config.Ores[ore] then
+  oreTotal=(oreNote==ore and os.clock()<oreExpires and oreTotal or 0)+tonumber(amount)
+  oreNote=ore;oreExpires=os.clock()+1.1
+  message="+"..oreTotal.." "..ore
+ else oreNote=nil;oreTotal=0;oreExpires=0 end
  if toastTween then toastTween:Cancel() end
  toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
  local mining=message:match("^%+%d+ ")~=nil
- task.delay(mining and .4 or 2.5,function()
+ task.delay(mining and .85 or 2.5,function()
   if toastRevision~=revision then return end
   toastTween=game:GetService("TweenService"):Create(toast,TweenInfo.new(.25),{TextTransparency=1}); toastTween:Play()
  end)
