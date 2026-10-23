@@ -881,9 +881,9 @@ function Layout.Build(map,helpers)
  part(&quot;Entrance shoulder cliff&quot;,Vector3.new(70,18,8),Vector3.new(45,7,-18),stone,Enum.Material.Rock,boundaries)
  part(&quot;Entrance shoulder cliff&quot;,Vector3.new(8,18,50),Vector3.new(84,7,10),stone,Enum.Material.Rock,boundaries)
  -- Low terrace walls keep the meadow safe; planted banks and distant peaks provide the skyline.
- for _,x in ipairs({-145,145}) do part(&quot;Village terrace wall&quot;,Vector3.new(8,7,180),Vector3.new(x,2.5,110),stone,Enum.Material.Cobblestone,boundaries) end
- part(&quot;Village southern terrace&quot;,Vector3.new(300,7,8),Vector3.new(0,2.5,198),stone,Enum.Material.Cobblestone,boundaries)
- for _,x in ipairs({-90,90}) do part(&quot;Village northern terrace&quot;,Vector3.new(150,7,8),Vector3.new(x,2.5,20),stone,Enum.Material.Cobblestone,boundaries) end
+ for _,x in ipairs({-145,145}) do part(&quot;Village terrace wall&quot;,Vector3.new(8,7,260),Vector3.new(x,2.5,140),stone,Enum.Material.Cobblestone,boundaries) end
+ part(&quot;Village southern terrace&quot;,Vector3.new(300,7,8),Vector3.new(0,2.5,268),stone,Enum.Material.Cobblestone,boundaries)
+ for _,x in ipairs({-90,90}) do part(&quot;Village northern terrace&quot;,Vector3.new(150,7,8),Vector3.new(x,2.5,x&gt;0 and 10 or 20),stone,Enum.Material.Cobblestone,boundaries) end
  local final=points[#points]
  local sealed=part(&quot;Future village return&quot;,Vector3.new(10,24,7),final+Vector3.new(0,12,43),dark,Enum.Material.Rock)
  sealed:SetAttribute(&quot;FutureShortcut&quot;,true)
@@ -1925,15 +1925,15 @@ function Details.Build(map,api)
  end
  -- Open-sky garden terrace. Hills sit outside the walkable meadow, behind low stone walls.
  for _,side in ipairs({-1,1}) do
-  for z=37,187,25 do
+  for z=37,257,25 do
    rock(Vector3.new(side*158,-2,z),Vector3.new(40,25+rng:NextNumber(0,12),36),Color3.fromRGB(102,137,88),folder)
    tree(side*rng:NextNumber(127,140),z+rng:NextNumber(-5,5),rng:NextNumber(1,1.5))
    local hedge=part(&quot;Terrace juniper&quot;,Vector3.new(9,5,14),Vector3.new(side*140,3,z),Color3.fromRGB(66,108,76),Enum.Material.Grass,folder); hedge.Shape=Enum.PartType.Ball
   end
  end
  for x=-125,125,25 do
-  rock(Vector3.new(x,-1,211),Vector3.new(38,25,35),Color3.fromRGB(108,141,90),folder)
-  if x~=0 then tree(x==25 and 39 or x,186,1.1+rng:NextNumber(0,.4)) end
+  rock(Vector3.new(x,-1,281),Vector3.new(38,25,35),Color3.fromRGB(108,141,90),folder)
+  if x~=0 then tree(x==25 and 39 or x,256,1.1+rng:NextNumber(0,.4)) end
  end
  for _,side in ipairs({-1,1}) do for i=1,4 do
   -- Peaks are scenic silhouettes rather than four vertical enclosing faces.
@@ -1942,14 +1942,14 @@ function Details.Build(map,api)
   mountain.CFrame*=CFrame.Angles(0,side*(.3+i*.35),0); mountain.CanCollide=false; mountain.CanQuery=false
  end end
  -- Orchard corners, a low timber fence and lantern-lit garden edges soften the square.
- for _,x in ipairs({-112,112}) do for _,z in ipairs({47,91,145,174}) do tree(x,z,.9) end end
+ for _,x in ipairs({-112,112}) do for _,z in ipairs({47,91,145,214,244}) do tree(x,z,.9) end end
  for _,side in ipairs({-1,1}) do
-  for z=35,185,15 do
+  for z=35,255,15 do
    part(&quot;Meadow fence post&quot;,Vector3.new(.7,4,.7),Vector3.new(side*132,2,z),colors.Wood,Enum.Material.Wood,folder)
    for _,y in ipairs({1.5,3}) do beam(&quot;Meadow fence rail&quot;,Vector3.new(side*132,y,z),Vector3.new(side*132,y,z+15),.35,colors.Wood,folder) end
   end
   for i=1,36 do
-   local blossom=part(&quot;Meadow wildflower&quot;,Vector3.new(.55,.65,.55),Vector3.new(side*rng:NextNumber(97,123),.7,rng:NextNumber(38,180)),i%3==0 and Color3.fromRGB(240,193,83) or Color3.fromRGB(192,154,204),Enum.Material.SmoothPlastic,folder)
+   local blossom=part(&quot;Meadow wildflower&quot;,Vector3.new(.55,.65,.55),Vector3.new(side*rng:NextNumber(97,123),.7,rng:NextNumber(38,250)),i%3==0 and Color3.fromRGB(240,193,83) or Color3.fromRGB(192,154,204),Enum.Material.SmoothPlastic,folder)
    blossom.Shape=Enum.PartType.Ball; blossom.CanCollide=false; blossom.CanQuery=false
   end
  end
@@ -2037,7 +2037,7 @@ function World.Build()
  local function tree(x,z,scale)
   -- Reserve both building footprints and the temple stair approach, including crowns.
   if x&gt;=-30 and x&lt;=30 and z&gt;=120 and z&lt;=205 then return end
-  if x&gt;=35 and x&lt;=91 and z&gt;=140 and z&lt;=204 then return end
+  if x&gt;=40 and x&lt;=105 and z&gt;=175 and z&lt;=242 then return end
   local y=0; local trunk=part(&quot;Alpine trunk&quot;,Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
   for i=1,3 do
    local crown=part(&quot;Tree crown&quot;,Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
@@ -2049,7 +2049,7 @@ function World.Build()
   part(&quot;Supply crate&quot;,Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks)
   for _,y in ipairs({.3,2.7}) do part(&quot;Crate band&quot;,Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood) end
  end
- part(&quot;Meadow&quot;,Vector3.new(310,4,180),Vector3.new(0,-2,110),colors.Grass,Enum.Material.Grass)
+ part(&quot;Meadow&quot;,Vector3.new(310,4,260),Vector3.new(0,-2,140),colors.Grass,Enum.Material.Grass)
  -- Square and radial paving, with a complete stone well at its heart.
  local square=part(&quot;Village square&quot;,Vector3.new(85,.18,80),Vector3.new(0,.09,100),Color3.fromRGB(145,145,132),Enum.Material.Cobblestone)
  for _,x in ipairs({-42,42}) do part(&quot;Square kerb&quot;,Vector3.new(1,.5,80),Vector3.new(x,.25,100),colors.Stone,Enum.Material.Cobblestone) end
@@ -2127,11 +2127,11 @@ function World.Build()
  end
  local _,pickFrame=shop(&quot;PickaxeShop&quot;,Vector3.new(-61,0,66),&quot;PICKAXES&quot;,Color3.fromRGB(63,106,143))
  local _,upgradeFrame=shop(&quot;UpgradeShop&quot;,Vector3.new(-61,0,123),&quot;ITEM SHOP&quot;,Color3.fromRGB(126,81,139))
- local sell,sellFrame=shop(&quot;SellShop&quot;,Vector3.new(65,0,124),&quot;SELL ORE&quot;,Color3.fromRGB(74,132,92))
- local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(65,0,163),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
+ local sell,sellFrame=shop(&quot;SellShop&quot;,Vector3.new(70,0,113),&quot;SELL ORE&quot;,Color3.fromRGB(74,132,92))
+ local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(74,0,200),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
  require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
- local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))
+ local warehouseFrame=CFrame.lookAt(Vector3.new(43,0,37),Vector3.new(43,0,38))
  local function warehousePiece(label,size,offset,color,material)
   local p=part(label,size,warehouseFrame:PointToWorldSpace(offset),color,material)
   p.CFrame=warehouseFrame*CFrame.new(offset); return p
@@ -2161,8 +2161,8 @@ function World.Build()
  sign(&quot;WarehouseShopSign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,&quot;WAREHOUSE&quot;,28,4)
  sign(&quot;WarehouseDeliverySign&quot;,warehouseFrame:PointToWorldSpace(Vector3.new(22,9,-3)),warehouseFrame.RightVector,&quot;ORE DROP-OFF\nWalk in to store ores&quot;,14,4)
  worker(&quot;WarehouseShop&quot;,warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
- path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,72),12)
- path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(20,0,40),10)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,65),12)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(12,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do
   for _,y in ipairs({1,5,9}) do warehousePiece(&quot;Warehouse storage shelf&quot;,Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
@@ -2178,6 +2178,8 @@ function World.Build()
  delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
  lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
  require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})
+ path(Vector3.new(42,0,134),Vector3.new(56,0,154),10)
+ path(Vector3.new(56,0,154),Vector3.new(74,0,179),10)
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
   part(&quot;Village bench&quot;,Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
@@ -2197,7 +2199,7 @@ function World.Build()
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
  rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
  -- Keep the eastern approach low and narrow so deliveries have a clear spur from the trail.
- rock(Vector3.new(28,5,13),Vector3.new(12,12,16),colors.Stone)
+ rock(Vector3.new(77,5,4),Vector3.new(12,12,16),colors.Stone)
  rock(Vector3.new(-35,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(-35,19,1)
  path(Vector3.new(0,0,43),Vector3.new(20,0,43),12)
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})

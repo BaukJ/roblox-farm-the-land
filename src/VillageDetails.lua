@@ -65,15 +65,15 @@ function Details.Build(map,api)
  end
  -- Open-sky garden terrace. Hills sit outside the walkable meadow, behind low stone walls.
  for _,side in ipairs({-1,1}) do
-  for z=37,187,25 do
+  for z=37,257,25 do
    rock(Vector3.new(side*158,-2,z),Vector3.new(40,25+rng:NextNumber(0,12),36),Color3.fromRGB(102,137,88),folder)
    tree(side*rng:NextNumber(127,140),z+rng:NextNumber(-5,5),rng:NextNumber(1,1.5))
    local hedge=part("Terrace juniper",Vector3.new(9,5,14),Vector3.new(side*140,3,z),Color3.fromRGB(66,108,76),Enum.Material.Grass,folder); hedge.Shape=Enum.PartType.Ball
   end
  end
  for x=-125,125,25 do
-  rock(Vector3.new(x,-1,211),Vector3.new(38,25,35),Color3.fromRGB(108,141,90),folder)
-  if x~=0 then tree(x==25 and 39 or x,186,1.1+rng:NextNumber(0,.4)) end
+  rock(Vector3.new(x,-1,281),Vector3.new(38,25,35),Color3.fromRGB(108,141,90),folder)
+  if x~=0 then tree(x==25 and 39 or x,256,1.1+rng:NextNumber(0,.4)) end
  end
  for _,side in ipairs({-1,1}) do for i=1,4 do
   -- Peaks are scenic silhouettes rather than four vertical enclosing faces.
@@ -82,14 +82,14 @@ function Details.Build(map,api)
   mountain.CFrame*=CFrame.Angles(0,side*(.3+i*.35),0); mountain.CanCollide=false; mountain.CanQuery=false
  end end
  -- Orchard corners, a low timber fence and lantern-lit garden edges soften the square.
- for _,x in ipairs({-112,112}) do for _,z in ipairs({47,91,145,174}) do tree(x,z,.9) end end
+ for _,x in ipairs({-112,112}) do for _,z in ipairs({47,91,145,214,244}) do tree(x,z,.9) end end
  for _,side in ipairs({-1,1}) do
-  for z=35,185,15 do
+  for z=35,255,15 do
    part("Meadow fence post",Vector3.new(.7,4,.7),Vector3.new(side*132,2,z),colors.Wood,Enum.Material.Wood,folder)
    for _,y in ipairs({1.5,3}) do beam("Meadow fence rail",Vector3.new(side*132,y,z),Vector3.new(side*132,y,z+15),.35,colors.Wood,folder) end
   end
   for i=1,36 do
-   local blossom=part("Meadow wildflower",Vector3.new(.55,.65,.55),Vector3.new(side*rng:NextNumber(97,123),.7,rng:NextNumber(38,180)),i%3==0 and Color3.fromRGB(240,193,83) or Color3.fromRGB(192,154,204),Enum.Material.SmoothPlastic,folder)
+   local blossom=part("Meadow wildflower",Vector3.new(.55,.65,.55),Vector3.new(side*rng:NextNumber(97,123),.7,rng:NextNumber(38,250)),i%3==0 and Color3.fromRGB(240,193,83) or Color3.fromRGB(192,154,204),Enum.Material.SmoothPlastic,folder)
    blossom.Shape=Enum.PartType.Ball; blossom.CanCollide=false; blossom.CanQuery=false
   end
  end

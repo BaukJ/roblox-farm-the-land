@@ -236,9 +236,9 @@ function Layout.Build(map,helpers)
  part("Entrance shoulder cliff",Vector3.new(70,18,8),Vector3.new(45,7,-18),stone,Enum.Material.Rock,boundaries)
  part("Entrance shoulder cliff",Vector3.new(8,18,50),Vector3.new(84,7,10),stone,Enum.Material.Rock,boundaries)
  -- Low terrace walls keep the meadow safe; planted banks and distant peaks provide the skyline.
- for _,x in ipairs({-145,145}) do part("Village terrace wall",Vector3.new(8,7,180),Vector3.new(x,2.5,110),stone,Enum.Material.Cobblestone,boundaries) end
- part("Village southern terrace",Vector3.new(300,7,8),Vector3.new(0,2.5,198),stone,Enum.Material.Cobblestone,boundaries)
- for _,x in ipairs({-90,90}) do part("Village northern terrace",Vector3.new(150,7,8),Vector3.new(x,2.5,20),stone,Enum.Material.Cobblestone,boundaries) end
+ for _,x in ipairs({-145,145}) do part("Village terrace wall",Vector3.new(8,7,260),Vector3.new(x,2.5,140),stone,Enum.Material.Cobblestone,boundaries) end
+ part("Village southern terrace",Vector3.new(300,7,8),Vector3.new(0,2.5,268),stone,Enum.Material.Cobblestone,boundaries)
+ for _,x in ipairs({-90,90}) do part("Village northern terrace",Vector3.new(150,7,8),Vector3.new(x,2.5,x>0 and 10 or 20),stone,Enum.Material.Cobblestone,boundaries) end
  local final=points[#points]
  local sealed=part("Future village return",Vector3.new(10,24,7),final+Vector3.new(0,12,43),dark,Enum.Material.Rock)
  sealed:SetAttribute("FutureShortcut",true)

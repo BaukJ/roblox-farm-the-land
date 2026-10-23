@@ -47,7 +47,7 @@ function World.Build()
  local function tree(x,z,scale)
   -- Reserve both building footprints and the temple stair approach, including crowns.
   if x>=-30 and x<=30 and z>=120 and z<=205 then return end
-  if x>=35 and x<=91 and z>=140 and z<=204 then return end
+  if x>=40 and x<=105 and z>=175 and z<=242 then return end
   local y=0; local trunk=part("Alpine trunk",Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
   for i=1,3 do
    local crown=part("Tree crown",Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
@@ -59,7 +59,7 @@ function World.Build()
   part("Supply crate",Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks)
   for _,y in ipairs({.3,2.7}) do part("Crate band",Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood) end
  end
- part("Meadow",Vector3.new(310,4,180),Vector3.new(0,-2,110),colors.Grass,Enum.Material.Grass)
+ part("Meadow",Vector3.new(310,4,260),Vector3.new(0,-2,140),colors.Grass,Enum.Material.Grass)
  -- Square and radial paving, with a complete stone well at its heart.
  local square=part("Village square",Vector3.new(85,.18,80),Vector3.new(0,.09,100),Color3.fromRGB(145,145,132),Enum.Material.Cobblestone)
  for _,x in ipairs({-42,42}) do part("Square kerb",Vector3.new(1,.5,80),Vector3.new(x,.25,100),colors.Stone,Enum.Material.Cobblestone) end
@@ -137,11 +137,11 @@ function World.Build()
  end
  local _,pickFrame=shop("PickaxeShop",Vector3.new(-61,0,66),"PICKAXES",Color3.fromRGB(63,106,143))
  local _,upgradeFrame=shop("UpgradeShop",Vector3.new(-61,0,123),"ITEM SHOP",Color3.fromRGB(126,81,139))
- local sell,sellFrame=shop("SellShop",Vector3.new(65,0,124),"SELL ORE",Color3.fromRGB(74,132,92))
- local _,minerFrame=shop("MinersShop",Vector3.new(65,0,163),"MINERS & MACHINERY",Color3.fromRGB(43,128,139))
+ local sell,sellFrame=shop("SellShop",Vector3.new(70,0,113),"SELL ORE",Color3.fromRGB(74,132,92))
+ local _,minerFrame=shop("MinersShop",Vector3.new(74,0,200),"MINERS & MACHINERY",Color3.fromRGB(43,128,139))
  require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
- local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))
+ local warehouseFrame=CFrame.lookAt(Vector3.new(43,0,37),Vector3.new(43,0,38))
  local function warehousePiece(label,size,offset,color,material)
   local p=part(label,size,warehouseFrame:PointToWorldSpace(offset),color,material)
   p.CFrame=warehouseFrame*CFrame.new(offset); return p
@@ -171,8 +171,8 @@ function World.Build()
  sign("WarehouseShopSign",warehouseFrame:PointToWorldSpace(Vector3.new(0,13,-21)),warehouseFrame.LookVector,"WAREHOUSE",28,4)
  sign("WarehouseDeliverySign",warehouseFrame:PointToWorldSpace(Vector3.new(22,9,-3)),warehouseFrame.RightVector,"ORE DROP-OFF\nWalk in to store ores",14,4)
  worker("WarehouseShop",warehouseFrame*CFrame.new(0,0,-11),Color3.fromRGB(164,112,61))
- path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,72),12)
- path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(20,0,40),10)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(0,0,-23)),Vector3.new(35,0,65),12)
+ path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(12,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do
   for _,y in ipairs({1,5,9}) do warehousePiece("Warehouse storage shelf",Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
@@ -188,6 +188,8 @@ function World.Build()
  delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
  lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
  require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})
+ path(Vector3.new(42,0,134),Vector3.new(56,0,154),10)
+ path(Vector3.new(56,0,154),Vector3.new(74,0,179),10)
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
   part("Village bench",Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
@@ -207,7 +209,7 @@ function World.Build()
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
  rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
  -- Keep the eastern approach low and narrow so deliveries have a clear spur from the trail.
- rock(Vector3.new(28,5,13),Vector3.new(12,12,16),colors.Stone)
+ rock(Vector3.new(77,5,4),Vector3.new(12,12,16),colors.Stone)
  rock(Vector3.new(-35,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(-35,19,1)
  path(Vector3.new(0,0,43),Vector3.new(20,0,43),12)
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})
