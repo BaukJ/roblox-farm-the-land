@@ -2,7 +2,7 @@ local Config = {
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={"Pass1","Pass2","Pass3","Pass4","Road1","Road2","Road3","Road4","Road5","Road6","Road7","Road8","Road9","Road10","Link1","Link2","Link3","Link4","Link1Exit","Link2Exit","Link3Exit","Link4Exit"},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
- MaxPlayerLevel=30, MinersLevel=5,
+ MaxPlayerLevel=100, MinersLevel=15,
  MinerSlots={Clay=2,Copper=0,Coal=1},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
@@ -11,13 +11,13 @@ local Config = {
  PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},
  UpgradeOrder={"ContinuousMining","Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"},
  Upgrades={
-  ContinuousMining={Name="Continuous mining",Description="Keep holding E to repeat mining.",MaxLevel=1,Price=35,RequiredLevel=2},
+  ContinuousMining={Name="Continuous mining",Description="Keep holding E to repeat mining.",MaxLevel=1,Price=150,RequiredLevel=3},
   MiningSpeed={Name="Mining speed",Description="20% faster each level.",MaxLevel=5,Price=60,Hidden=true},
-  Run={Name="Run",Description="Unlock running, then +1 speed per level (18–27).",MaxLevel=10,Price=60,RequiredLevel=3,PriceGrowth=3.25,ProgressionCosts=true},
-  Endurance={Name="Endurance",Description="+25 maximum energy per level (up to 350).",MaxLevel=10,Price=40,RequiredLevel=2,PriceGrowth=3.25,ProgressionCosts=true},
-  Recovery={Name="Recovery",Description="Stronger energy recovery each level; benches multiply it by 10.",MaxLevel=10,Price=50,RequiredLevel=3,PriceGrowth=3.25,ProgressionCosts=true},
-  BagCapacity={Name="Bigger bag",Description="+15 units per level.",MaxLevel=10,Price=35,RequiredLevel=2,PriceGrowth=3.25,ProgressionCosts=true},
-  WarehouseCapacity={Name="Warehouse space",Description="+100 ore storage per level.",MaxLevel=10,Price=80,RequiredLevel=4,PriceGrowth=3.25,ProgressionCosts=true},
+  Run={Name="Run",Description="Unlock running, then +1 speed per level (18–27).",MaxLevel=10,Price=100,RequiredLevel=2,PriceGrowth=3.25,ProgressionCosts=true},
+  Endurance={Name="Endurance",Description="+25 maximum energy per level (up to 350).",MaxLevel=10,Price=500,RequiredLevel=10,PriceGrowth=3.25,ProgressionCosts=true},
+  Recovery={Name="Recovery",Description="Stronger energy recovery each level; benches multiply it by 10.",MaxLevel=10,Price=1000,RequiredLevel=20,PriceGrowth=3.25,ProgressionCosts=true},
+  BagCapacity={Name="Bigger bag",Description="+15 units per level.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
+  WarehouseCapacity={Name="Warehouse space",Description="+100 ore storage per level.",MaxLevel=10,Price=300,RequiredLevel=6,PriceGrowth=3.25,ProgressionCosts=true},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Frames={F1={Name="Basic frame",Price=0,Costs={},Description="Standard steel chassis. Supports the drill, engine and basket."}}, FrameOrder={"F1"},
@@ -44,19 +44,30 @@ for index,row in ipairs(resources) do
 end
 Config.Ores.Mud={Strength=2,Value=0,Color=Color3.fromRGB(113,91,62),Description="Workshop test mud"}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,"Mud")
+local pickLevels={1,4,8,12,16,21,26,31,36,41,46,51,56,61,66,71,76,81,86,91,96,100}
 local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel alloy","Cobalt alloy","Titanium","Manganese steel","Chromium steel","Vanadium steel","Tungsten steel","Tungsten carbide","Ceramic tip","Silicon carbide","Boron carbide","Diamond tip","Polycrystalline diamond","Synthetic diamond","Nanodiamond","Industrial diamond"}
 for index,name in ipairs(tools) do
  local id=name:gsub(" ","")
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=index,Price=index==1 and 5 or index==2 and 30 or math.floor(90*1.55^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=pickLevels[index],Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  -- The smith supplies the copper: the first upgrade has no ore toll.
  -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
  if index>2 then costs[Config.OreOrder[index-1]]=8+2*(index-3) end
  Config.Pickaxes[id].Costs=costs
+ -- Guarantee four times the full purchase value on the intended deposit, including ore trade-ins.
+ local deposit=Config.Ores[Config.OreOrder[math.min(index,#Config.OreOrder)]]
+ local investment=Config.Pickaxes[id].Price
+ for ore,n in pairs(costs) do investment+=Config.Ores[ore].Value*n end
+ Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(4*investment/deposit.Value)*deposit.Strength)
+ -- Even choosing a cheaper ore must recover the complete purchase investment.
+ for _,ore in ipairs(Config.OreOrder) do
+  local d=Config.Ores[ore];local yield=math.floor((index+1)/d.Strength)
+  if yield>0 then Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(investment/(yield*d.Value))*d.Strength) end
+ end
  local head="H"..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name.." head",RequiredLevel=math.max(5,index),Strength=index+1,Durability=200*(index+1),Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+ Config.Heads[head]={Name=name.." head",RequiredLevel=math.max(Config.MinersLevel,pickLevels[index]),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
 end
 local engineNames={"Hand-crank","Steam piston","Single-cylinder","Twin-cylinder","Diesel","Turbo diesel","Electric","High-torque","Precision drive","Industrial drive"}
 local basketNames={"Wicker","Wooden crate","Tin bin","Copper bin","Iron hopper","Steel hopper","Reinforced hopper","Alloy hopper","Bulk hopper","Industrial silo"}
@@ -64,7 +75,7 @@ local capacities={10,20,35,55,80,120,180,260,380,550}
 for i=1,10 do
  local e,b="E"..i,"B"..i
  table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
- Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({5,6,8,10,13,16,19,22,25,28})[i],Price=math.floor(40*2.2^(i-1)),Costs=i==1 and {Copper=2} or {[Config.OreOrder[({2,3,5,7,9,11,13,15,18,21})[i]]]=4+i*2}}
- Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({5,6,8,10,13,16,19,22,25,28})[i],Price=math.floor(25*2.1^(i-1)),Costs=i==1 and {Clay=4} or {[Config.OreOrder[({1,3,5,7,9,11,13,15,18,21})[i]]]=3+i*2}}
+ Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({15,22,30,40,50,60,70,80,90,100})[i],Price=math.floor(1000*2.2^(i-1)),Costs=i==1 and {Copper=2} or {[Config.OreOrder[({2,3,5,7,9,11,13,15,18,21})[i]]]=4+i*2}}
+ Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({15,22,30,40,50,60,70,80,90,100})[i],Price=math.floor(625*2.1^(i-1)),Costs=i==1 and {Clay=4} or {[Config.OreOrder[({1,3,5,7,9,11,13,15,18,21})[i]]]=3+i*2}}
 end
 return Config

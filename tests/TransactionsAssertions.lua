@@ -19,14 +19,14 @@ for id in Config.Ores do value(p.Inventory,id,0);value(p.Warehouse,id,0) end
 workspace={FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
 Mining.Near=function() return true end
 local near="UpgradeShop"
-attrs.XP=Progression.XPForLevel(30)
+attrs.XP=Progression.XPForLevel(100)
 Shop.Near=function(_,name) return name==near end
 Shop.BuyUpgrade(p,"Run");assert(not attrs.Run,"Personal upgrade purchased at item shop")
 near="TempleShop"
 Shop.BuyUpgrade(p,"BagCapacity");assert(not attrs.BagCapacity,"Item upgrade purchased at temple")
 p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=5
 Shop.BuyUpgrade(p,"Run")
-assert(attrs.Run==1 and p.leaderstats.Cash.Value==940 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==5,"Personal upgrades should use cash and levels")
+assert(attrs.Run==1 and p.leaderstats.Cash.Value==900 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==5,"Personal upgrades should use cash and levels")
 near="UpgradeShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Warehouse material payment must prefer bag")
 near="TempleShop"
 attrs.Run=9;p.leaderstats.Cash.Value=1e9
@@ -80,5 +80,5 @@ end
 attrs.XP=0;local before=p.leaderstats.Cash.Value
 near="PickaxeShop";Shop.BuyOrEquip(p,"Copper");assert(p.leaderstats.Cash.Value==before,"Level gate bypassed")
 assert(Economy.PurchaseMiner(p,"H1|E1|B1|F1"):find("Requires level"),"Miner level gate bypassed")
-assert(not next(Config.Pickaxes.Copper.Costs) and Config.Pickaxes.Copper.RequiredLevel==2)
+assert(not next(Config.Pickaxes.Copper.Costs) and Config.Pickaxes.Copper.RequiredLevel==4)
 print("PASS per-hit XP independent of yield, rejection guards, level boundaries and server purchase gates")

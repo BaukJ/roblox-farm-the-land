@@ -104,8 +104,11 @@ local function tile(grid,name,icon,color,callback)
 end
 local function drawPickaxes()
  local grid=tileGrid(230)
+ local nextLocked=false
  for _,id in ipairs(Config.PickaxeOrder) do
-  local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
+  local d=Config.Pickaxes[id]
+  if d.RequiredLevel>Progression.PlayerLevel(player) then if nextLocked then continue end;nextLocked=true end
+  local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
@@ -525,7 +528,7 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
-player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" then render() end end)
+player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$[^ ]+$","$"..compact(cash.Value)) end; refresh() end)
 local toastRevision=0
 local toastTween

@@ -88,12 +88,12 @@ function Codec.Apply(player,data)
   -- Existing saves keep access to already-earned tools, parts and upgrades.
   local level=1
   for i,id in ipairs(Config.PickaxeOrder) do
-   for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute("Kind")==id then level=math.max(level,i) end end
+   for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute("Kind")==id then level=math.max(level,Config.Pickaxes[id].RequiredLevel) end end
   end
   for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do level=math.max(level,Progression.BuildRequiredLevel(item:GetAttribute("Build"))) end end
   for id,d in pairs(Config.Upgrades) do
    local rank=player:GetAttribute(id) or 0
-   if rank>0 and not d.Hidden then level=math.max(level,(d.RequiredLevel or 1)+({0,2,4,7,10,13,16,19,22,26})[rank]) end
+   if rank>0 and not d.Hidden then level=math.max(level,Progression.UpgradeLevel(id,rank)) end
   end
   player:SetAttribute("XP",Progression.XPForLevel(level));player:SetAttribute("Level",Progression.PlayerLevel(player))
  end

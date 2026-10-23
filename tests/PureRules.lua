@@ -10,7 +10,7 @@ for _,ore in ipairs(Config.OreOrder) do assert(Rules.Yield(Config.Pickaxes[Confi
 assert(Rules.Build("H1|E1|B1") and not Rules.Build("H999|E1|B1"))
 assert(not Rules.Build("H1|E1|B1|H2"))
 local quote=Rules.Quote("H1|E1|B1")
-assert(quote.Cash==100 and quote.Ores.Clay==8 and quote.Ores.Copper==2)
+assert(quote.Cash==2500 and quote.Ores.Clay==8 and quote.Ores.Copper==2)
 assert(not Rules.Integer(0/0) and not Rules.Integer(math.huge) and not Rules.Integer(-1) and not Rules.Integer(.5))
 print("PASS catalog, strength/ore yield, complete progression, miner keys/quotes, integer validation")
 

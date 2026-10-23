@@ -1,10 +1,12 @@
 local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return 20*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^2 end
+function Progression.XPForLevel(level) return math.floor(100*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7) end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute("XP") or 0
- return math.clamp(math.floor(math.sqrt(math.max(0,xp)/20))+1,1,Config.MaxPlayerLevel)
+ local level=1
+ while level<Config.MaxPlayerLevel and xp>=Progression.XPForLevel(level+1) do level+=1 end
+ return level
 end
 function Progression.AddMiningXP(player,ore)
  local d=Config.Ores[ore];if not d or ore=="Mud" then return end
@@ -13,7 +15,27 @@ function Progression.AddMiningXP(player,ore)
 end
 function Progression.UpgradeRequiredLevel(player,id)
  local d=Config.Upgrades[id];local rank=math.min(d.MaxLevel,Progression.Level(player,id)+1)
- return math.min(Config.MaxPlayerLevel,(d.RequiredLevel or 1)+({0,2,4,7,10,13,16,19,22,26})[rank])
+ return Progression.UpgradeLevel(id,rank)
+end
+function Progression.UpgradeLevel(id,rank)
+ local d=Config.Upgrades[id];local first=d.RequiredLevel or 1
+ if d.MaxLevel==1 then return first end
+ return math.floor(first+(Config.MaxPlayerLevel-first)*(rank-1)/(d.MaxLevel-1)+.5)
+end
+-- Shared by the celebration so the announced unlocks always match the shop gates.
+function Progression.Unlocks(level)
+ local out={}
+ for _,id in ipairs(Config.PickaxeOrder) do local d=Config.Pickaxes[id];if d.RequiredLevel==level then table.insert(out,d.Name.." pickaxe") end end
+ for _,id in ipairs(Config.UpgradeOrder) do local d=Config.Upgrades[id]
+  for rank=1,d.MaxLevel do if Progression.UpgradeLevel(id,rank)==level then table.insert(out,d.Name.." rank "..rank) end end
+ end
+ if level==Config.MinersLevel then table.insert(out,"Miners workshop and placement") end
+ for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do
+  for _,id in ipairs(category) do local d=Config.Heads[id] or Config.Engines[id] or Config.Baskets[id]
+   if d.RequiredLevel==level then table.insert(out,d.Name) end
+  end
+ end
+ return out
 end
 function Progression.BuildRequiredLevel(key)
  local h,e,b,f

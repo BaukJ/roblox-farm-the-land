@@ -13,3 +13,19 @@ assert(Config.Upgrades.MiningSpeed.Hidden)
 for _,id in Config.UpgradeOrder do assert(id~="MiningSpeed") end
 assert(Config.Pickaxes.Wooden.Price==5)
 print("PASS exponential upgrade prices, Diamond-gated level ten, hidden mining speed and paid wooden pickaxe")
+
+assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==100)
+assert(Progression.UpgradeLevel("Run",1)==2 and Progression.UpgradeLevel("Endurance",1)==10 and Progression.UpgradeLevel("Recovery",1)==20)
+for _,id in Config.PickaxeOrder do
+ local d=Config.Pickaxes[id];local investment=d.Price
+ for ore,n in d.Costs do investment+=Config.Ores[ore].Value*n end
+ local best=0
+ for _,ore in Config.OreOrder do
+  local o=Config.Ores[ore]
+  if o.Strength<=d.Strength then local revenue=math.floor(d.Durability/o.Strength)*math.floor(d.Strength/o.Strength)*o.Value;assert(revenue>=investment,"Weaker ore loses investment: "..id.." / "..ore);best=math.max(best,revenue) end
+ end
+ assert(best>=investment*4,"Unprofitable pickaxe "..id)
+end
+for level=2,100 do assert(Progression.XPForLevel(level)>Progression.XPForLevel(level-1)) end
+assert(table.find(Progression.Unlocks(15),"Miners workshop and placement"))
+print("PASS 100-level pacing, milestone unlocks, and every pickaxe earns at least four times its full cost")

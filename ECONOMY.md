@@ -1,33 +1,35 @@
-# Progression and economy pass
+# 100-level progression and economy
 
-XP is permanent total experience. Only successful manual ore cycles grant XP, equal to ore strength once, independent of ore yield. Passive miners, coin pickups, selling and passage breaking give none. There are 30 levels; level L starts at 20 × (L−1)² XP. Death preserves XP. Server checks derive levels from XP rather than trusting a displayed level.
+Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Level L begins at floor(100 × (L−1)^1.7) total XP. Level 2 requires 100 XP (50 Clay hits); level 3 requires 324 XP; level 4 requires 647 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Death preserves XP.
 
-| Milestone | Level | Total XP | Cash / material gate |
-|---|---:|---:|---|
-| Wooden pickaxe | 1 | 0 | $5 |
-| Copper pickaxe | 2 | 20 | $30, no clay toll |
-| Continuous mining | 2 | 20 | $35 |
-| First bag / Endurance upgrade | 2 | 20 | $35 / $40 |
-| Iron pickaxe, manual Coal | 3 | 80 | $90 + 8 Copper trade-in |
-| Run / Recovery | 3 | 80 | $60 / $50 |
-| Bronze pickaxe, first road opening | 4 | 180 | $139 + 10 Coal trade-in |
-| Warehouse expansion | 4 | 180 | $80 + 6 Clay |
-| Miners workshop, Steel tier | 5 | 320 | Basic miner $100 + 8 Clay + 2 Copper; stronger build priced separately |
-| First engine / basket choice | 6 | 500 | New part purchased in full; level, cash and Coal |
-| Further machine tiers | 8,10,13,16,19,22,25,28 | quadratic XP curve | Exponential cash plus increasingly advanced ore trade-ins |
-| Last pickaxe | 22 | 8,820 | Cash + Diamond trade-in |
-| Final Endurance / Bag rank | 28 | 14,580 | Exponential cash + 64 Diamond |
-| Final Run / Recovery rank | 29 | 15,680 | Exponential cash + 64 Diamond |
-| Final Warehouse rank | 30 | 16,820 | Exponential cash + 64 Diamond |
+## Early milestones
 
-Copper is sold by the smith, so the first upgrade does not ask a wooden-tool player to supply inaccessible Copper or irrelevant Clay. Subsequent pickaxes use a single ore reachable with the previous tier as a trade-in. These are shop payments rather than literal metallurgical crafting recipes. This keeps later materials useful without returning to Clay for every purchase. Tests walk all road blockers and confirm every tool material is accessible on the starting side.
+| Level | Unlock for purchase |
+|---:|---|
+| 2 | Running rank 1, $100 |
+| 3 | Continuous mining, $150 |
+| 4 | Copper pickaxe, $500, no ore toll |
+| 5 | Bag rank 1, $150 |
+| 6 | Warehouse rank 1, $300 + 6 Clay |
+| 8 | Iron pickaxe, $2,000 + 8 Copper |
+| 10 | Endurance rank 1, $500 |
+| 12 | Bronze pickaxe, $3,400 + 10 Coal |
+| 15 | Miners workshop, basic miner $2,500 + 8 Clay + 2 Copper |
+| 16 | Steel pickaxe |
+| 20 | Recovery rank 1, $1,000 |
 
-At one ore per hit, Copper takes 15 Clay sales, granting 30 XP, so money and level arrive together. Iron needs 23 Copper hits (15 sold for $90, 8 retained), granting 69 XP; combined with those initial Clay hits that exceeds its 80-XP threshold. Extra early income can instead buy convenience upgrades. The first miner needs level 5 and a mixture of manual Clay and Copper, making automation a separate milestone after manual Coal and the first passage.
+Later pickaxes unlock at 21, 26, 31, then every five levels through 96; the final pickaxe requires 100. Ten-rank upgrades distribute their remaining ranks between their first milestone and level 100. Heads follow pickaxe levels with a minimum of 15; engines/baskets unlock at 15,22,30,40,50,60,70,80,90,100. Unlocks grant access to purchases, not free items. Not every level grants content. The shared unlock catalogue drives celebration text and matches shop gates.
 
-Personal upgrades and bag upgrades use cash + levels until their final Diamond offering. Warehouse expansion retains staged ore payments. Ten-rank prices still multiply by 3.25 per rank; machine engines and baskets now also have escalating prices and local ore requirements, avoiding cheap endgame machinery funded by starter resources. All purchase and component selectors display level requirements and disable unaffordable/locked choices.
+The pickaxe shop shows every level-available tool and only the next level-locked pickaxe. Level changes refresh this immediately. A popup, coloured confetti and a local chime celebrate earned levels; profile loading does not. Multiple earned levels queue their individual celebrations.
 
-Energy affects sprint availability and travel time. Mining remains usable at zero energy (existing behaviour), so this pass does not introduce a forced idle timer. The unchanged 0.1/s base rate makes restoring running energy slow without Recovery. Recovery now scales as 0.1 × (rank+1)^1.5 energy/s, with benches retaining 10×. Rank 1 gives about 0.283/s, rank 5 about 1.47/s, rank 10 about 3.65/s. Maximum-energy upgrades give longer expeditions; recovery restores sprint availability sooner. Bench rests remain optional. No nominal 'seconds to unlock' estimate here treats bench waits, travel, bag trips, tool wear or passage hits as free time.
+## Costs and earning potential
 
-Scarcity: Clay has two miner pads, Copper none, Coal one centred pad. Later deposits retain two. Automation produces money/materials but never XP, so manual progression remains worthwhile. Existing saves without XP receive a one-time level floor for already-owned tools, machines and upgrade ranks. Miners removed from Copper pads or the second Coal pad return to the bag, with their stored ore preserved in the warehouse; this migration can temporarily exceed storage capacity rather than deleting progress.
+Ore sale values and extraction strengths remain unchanged. Wooden costs $5, Copper $500, Iron $2,000; subsequent pickaxe cash prices multiply by 1.7. Later pickaxes also require a recently accessible ore trade-in, never an inaccessible crafting ingredient. Tests traverse every road gate and ensure its required trade-in is available before that gate.
 
-Validation includes actual completed-hit XP for a five-Clay yield, cooldown/full-bag/rejected-hit guards, XP level boundaries, server purchase locks, save migration, and resource availability before every road gate. This is a first balance pass; timing assumptions should be tuned against real player sessions rather than claiming that economic coherence alone proves enjoyable pacing.
+Durability is calculated against the entire investment: cash plus the sale value of ore trade-ins. Every new pickaxe can extract at least four times that investment from its intended ore before wearing out, assuming complete hits and selling the yield. It can also recover at least its whole investment even if used exclusively on any weaker supported ore. Passage breaking spends durability without producing saleable ore; losing tools on death also reduces actual returns. Partial last hits and bag capacity can waste yield, so actual player returns depend on use. Copper has at least 1,002 durability: 334 Copper hits worth $2,004, compared with its $500 price. Iron lasts at least 683 Coal hits worth $8,196 against $2,048 cash-plus-trade-in value.
+
+Personal/bag upgrades use cash and levels until the final 64-Diamond rank. Warehouse upgrades use staged local ores. Ten-rank prices multiply by 3.25. Basic miner parts now total $2,500; head prices multiply by 1.7, engines by 2.2, baskets by 2.1. Automation retains wear and repair costs, produces no XP, and requires manual progress to unlock. Two Clay pads, no Copper pads and one Coal pad keep early automation scarce.
+
+Existing ores, cash, upgrades and owned equipment remain in saves; XP is not artificially inflated to preserve the old fast levels. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items/ores remain protected. Energy recovery behaviour is unchanged.
+
+Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifetime values, server purchase checks, per-hit XP, save round trips, repair logic and all road-resource dependencies. Balance still needs playtesting, particularly late-game travel, storage and replacement-tool frequency.

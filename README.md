@@ -160,3 +160,6 @@ Manual ore hits now award ore strength as XP exactly once per successful cycle, 
 Copper costs $30 at level 2 with no Clay requirement. Later pickaxes use one recently accessible ore as a trade-in. Early personal/bag upgrades offer cash-and-level choices, while warehouse expansions use staged ore recipes; final ten-rank upgrades require Diamond and levels 28–30. Recovery upgrades have a stronger curve to reduce energy downtime without changing the 0.1/s base or 10× benches. See ECONOMY.md for the milestone table, assumptions and reasoning.
 
 Copper miner pads are removed, Coal has one centred pad, and Clay keeps two. Old removed-station records return the miner (including head wear) to the bag and store its ore without discarding overflow. Saves predating XP get a one-time level floor based on existing gear/upgrades. RunCore covers actual per-hit XP, rejection guards, level gates and real profile-codec migration. tests/StudioXP.lua provides live end-to-end checks after syncing the updated sources.
+
+
+Latest balance: 100 levels, first level-up at 100 XP, milestone unlocks, steeper costs and pickaxe lifetime-value checks. See ECONOMY.md for the current progression; it supersedes older balance notes above. Level-ups now celebrate with confetti, a chime and the unlocked purchase list. The pickaxe shop reveals only the next level-locked tool.
