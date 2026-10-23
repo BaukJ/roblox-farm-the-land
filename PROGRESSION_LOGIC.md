@@ -21,3 +21,4 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - Upgrades, equipment and storage must retain distinct useful roles. Passive production should help with materials and money without replacing manual XP progression.
 - Preserve saved possessions, wear and stored ores during migrations; never silently delete them to make a balance change fit.
 - Death drops bag contents into a shared chest; cash, warehouse contents, XP and placed miners stay safe. Chest pickups obey level and bag-capacity gates. Coins and chests are shared, first-come; drops expire after five minutes. Placed miner visuals/audio are private to their owner.
+- Shortcuts must connect nearby rooms across a substantially longer main-route detour. Each should save at least 45% of the corresponding walking distance; verify slopes, continuous floors and clear entrances whenever the map changes. Main-road gates must remain in progression order.

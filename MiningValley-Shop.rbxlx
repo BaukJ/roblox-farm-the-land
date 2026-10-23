@@ -49,7 +49,7 @@ end
 return BagModel
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
- PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;},
+ PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;,&quot;QuarryLink&quot;,&quot;QuarryLinkExit&quot;,&quot;WarehouseLink&quot;,&quot;WarehouseLinkExit&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
  MaxPlayerLevel=100, MinersLevel=15, PassageHits=5,
  MinerSlots={Clay=2,Copper=0,Coal=1},
@@ -829,20 +829,17 @@ end
 return Bags
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MineLayout</string><ProtectedString name="Source">-- Descending exploration loop: quarry, mountain valley, then village foundations.
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Plan=require(script.Parent.RoutePlan)
 local Layout={}
 function Layout.Build(map,helpers)
  local part,rock,sign=helpers.Part,helpers.Rock,helpers.Sign
  local stone,wood,dark=helpers.Colors.Stone,helpers.Colors.Wood,helpers.Colors.Dark
  local function folder(name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=map; return f end
  local route,rooms,gates,spots,boundaries=folder(&quot;TrailRoute&quot;),folder(&quot;ExplorationRooms&quot;),folder(&quot;Shortcuts&quot;),folder(&quot;MinerSpots&quot;),folder(&quot;MapBoundary&quot;)
- local points={
-  Vector3.new(-60,-4,-60),Vector3.new(-210,-15,-170),Vector3.new(-280,-28,-350),
-  Vector3.new(-200,-42,-530),Vector3.new(0,-55,-590),Vector3.new(220,-69,-530),
-  Vector3.new(350,-82,-350),Vector3.new(370,-96,-100),Vector3.new(270,-110,100),
-  Vector3.new(110,-125,200),Vector3.new(0,-133,110),
- }
+ local points={}
+ for _,position in ipairs(Plan.Rooms) do table.insert(points,Vector3.new(table.unpack(position))) end
  local names={&quot;Willow Clay Quarry&quot;,&quot;Copper Hollow&quot;,&quot;Limestone Garden&quot;,&quot;Old Zinc Workings&quot;,&quot;Greenstone Basin&quot;,&quot;Ironwood Reach&quot;,&quot;The Mountain Mouth&quot;,&quot;Crystal Galleries&quot;,&quot;Lantern Grotto&quot;,&quot;Deepstone Hall&quot;,&quot;Stonebridge Foundations&quot;}
- local links={{1,3,8,Vector3.new(-105,-16,-250)},{4,6,14,Vector3.new(10,-55.5,-400)},{7,9,20,Vector3.new(220,-96,-225)},{9,11,22,Vector3.new(135,-121.5,30)}}
+ local links=Plan.Shortcuts
  local openings={}; for i=1,#points do openings[i]={} end
  local entrance=Vector3.new(0,0,0)
  local lanes=folder(&quot;LaneRoutes&quot;)
@@ -854,8 +851,9 @@ function Layout.Build(map,helpers)
   if i&lt;#points then table.insert(openings[i],flat(points[i+1]-points[i])) end
  end
  for _,link in ipairs(links) do
-  table.insert(openings[link[1]],flat(link[4]-points[link[1]]))
-  table.insert(openings[link[2]],flat(link[4]-points[link[2]]))
+  local from=link.FromRoom and points[link.FromRoom] or Vector3.new(table.unpack(link.Village))
+  if link.FromRoom then table.insert(openings[link.FromRoom],flat(points[link.ToRoom]-from)) end
+  table.insert(openings[link.ToRoom],flat(from-points[link.ToRoom]))
  end
  local function light(position,underground)
   local post=part(&quot;Trail lantern&quot;,Vector3.new(.55,6,.55),position+Vector3.new(0,3,0),wood,Enum.Material.Wood)
@@ -877,7 +875,7 @@ function Layout.Build(map,helpers)
   barrier:SetAttribute(&quot;PickaxeName&quot;,Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
   if id==&quot;Road1&quot; then sign(&quot;PassSign&quot;,frame:PointToWorldSpace(Vector3.new(0,-9,4)),-frame.LookVector,&quot;ROCKFALL\nMine with E • Upgrade your pickaxe to explore&quot;,23,4,barrier) end
  end
- local function corridor(a,b,underground,id,strength,kind,trimStart,trimEnd)
+ local function corridor(a,b,underground,id,strength,kind,trimStart,trimEnd,exitId)
   local horizontal=Vector3.new(b.X-a.X,0,b.Z-a.Z).Magnitude
   local direction=flat(b-a)
   local from=a+direction*(trimStart or 45); local to=b-direction*(trimEnd or 45)
@@ -896,11 +894,11 @@ function Layout.Build(map,helpers)
     wing.CFrame=portal*CFrame.new(side*x,cliffHeight/2-2,0); wing:SetAttribute(&quot;CorridorId&quot;,laneId); wing:SetAttribute(&quot;PortalWing&quot;,true)
    end end
   end
-  local floor=part(&quot;Sloping trail floor&quot;,Vector3.new(48,6,length+8),frame.Position,underground and dark or stone,Enum.Material.Rock)
+  local floor=part(&quot;Sloping trail floor&quot;,Vector3.new(32,6,length+8),frame.Position,underground and dark or stone,Enum.Material.Rock)
   floor.CFrame=frame*CFrame.new(0,-3,0)
   -- Wide, level landing slabs bridge the angled room/corridor joins beneath the rock shoulders.
   for _,port in ipairs({{from,flat(to-from)},{to,flat(from-to)}}) do
-   local landing=part(&quot;Passage landing&quot;,Vector3.new(96,6,26),port[1],stone,Enum.Material.Rock)
+   local landing=part(&quot;Passage landing&quot;,Vector3.new(48,6,kind==&quot;Shortcut&quot; and 8 or 16),port[1],stone,Enum.Material.Rock)
    landing.CFrame=CFrame.lookAt(port[1],port[1]+port[2])*CFrame.new(0,-3,0)
   end
   local path=part(&quot;Winding road&quot;,Vector3.new(kind==&quot;Shortcut&quot; and 8 or 12,.14,length+4),frame.Position,Color3.fromRGB(160,143,119),Enum.Material.Ground)
@@ -929,9 +927,8 @@ function Layout.Build(map,helpers)
   for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
   if id and kind~=&quot;Shortcut&quot; then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
   if kind==&quot;Shortcut&quot; then
-   -- Independent walls conceal both room entrances.
-   local z=id and id:match(&quot;Exit$&quot;) and -length/2+3 or length/2-3
-   gate(id or laneId,frame*CFrame.new(0,18,z),strength,kind)
+   gate(id,frame*CFrame.new(0,18,length/2-3),strength,kind)
+   gate(exitId,frame*CFrame.new(0,18,-length/2+3),strength,kind)
   end
  end
  local total=110; local previous=entrance
@@ -942,22 +939,18 @@ function Layout.Build(map,helpers)
   previous=p
  end
  local marker=part(&quot;01&quot;,Vector3.one,entrance,stone,nil,route); marker.Transparency=1; marker.CanCollide=false; marker.CanQuery=false
- for i,link in ipairs(links) do
-  local center=link[4]
-  corridor(points[link[1]],center,true,&quot;Link&quot;..i,link[3],&quot;Shortcut&quot;,portDistance(link[1]),20)
-  corridor(center,points[link[2]],true,&quot;Link&quot;..i..&quot;Exit&quot;,link[3],&quot;Shortcut&quot;,20,portDistance(link[2]))
-  local f=part(&quot;Shortcut junction floor&quot;,Vector3.new(4,64,64),center-Vector3.new(0,2,0),dark,Enum.Material.Rock)
-  f.Shape=Enum.PartType.Cylinder; f.CFrame=CFrame.new(f.Position)*CFrame.Angles(0,0,math.pi/2)
-  part(&quot;Shortcut junction ceiling&quot;,Vector3.new(66,10,66),center+Vector3.new(0,39,0),stone,Enum.Material.Rock)
-  local entry,exit=flat(points[link[1]]-center),flat(points[link[2]]-center)
-  for segment=0,15 do
-   local radial=Vector3.new(math.cos(segment*math.pi/8),0,math.sin(segment*math.pi/8))
-   if radial:Dot(entry)&lt;.65 and radial:Dot(exit)&lt;.65 then
-    local wall=part(&quot;Shortcut chamber wall&quot;,Vector3.new(14,44,8),center+radial*29+Vector3.new(0,20,0),stone,Enum.Material.Rock)
-    wall.CFrame=CFrame.lookAt(wall.Position,wall.Position-radial)
-   end
+ local shortcutRoutes=folder(&quot;ShortcutRoutes&quot;)
+ for _,link in ipairs(links) do
+  local from=link.FromRoom and points[link.FromRoom] or Vector3.new(table.unpack(link.Village))
+  local to=points[link.ToRoom]
+  corridor(from,to,true,link.Id,link.Strength,&quot;Shortcut&quot;,link.FromRoom and portDistance(link.FromRoom) or 0,portDistance(link.ToRoom),link.ExitId)
+  local record=Instance.new(&quot;Folder&quot;);record.Name=link.Id;record:SetAttribute(&quot;FromRoom&quot;,link.FromRoom or 0);record:SetAttribute(&quot;ToRoom&quot;,link.ToRoom);record:SetAttribute(&quot;From&quot;,from);record:SetAttribute(&quot;To&quot;,to);record:SetAttribute(&quot;RequiredStrength&quot;,link.Strength);record.Parent=shortcutRoutes
+  local via=0
+  for room=link.FromRoom or 0,link.ToRoom-1 do
+   local a=room==0 and entrance or points[room];via+=(points[room+1]-a).Magnitude
   end
-  light(center,true)
+  if not link.FromRoom then via+=(from-entrance).Magnitude end
+  record:SetAttribute(&quot;MainDistance&quot;,via);record:SetAttribute(&quot;ShortcutDistance&quot;,(to-from).Magnitude)
  end
  local wallList={}; local seen={}
  local function deposit(ore,center,radial,suffix)
@@ -1063,19 +1056,21 @@ function Layout.Build(map,helpers)
  bedrock.CanCollide=false; bedrock.CanQuery=false
  part(&quot;Village trail connection&quot;,Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
  -- The meadow ends at z=20. Fill the exposed eastern shoulder beside the diagonal entrance.
- part(&quot;Entrance ground apron&quot;,Vector3.new(80,6,50),Vector3.new(40,-3,10),stone,Enum.Material.Rock)
+ part(&quot;Entrance ground apron&quot;,Vector3.new(60,6,50),Vector3.new(30,-3,10),stone,Enum.Material.Rock)
  part(&quot;Entrance shoulder cliff&quot;,Vector3.new(70,18,8),Vector3.new(45,7,-18),stone,Enum.Material.Rock,boundaries)
- part(&quot;Entrance shoulder cliff&quot;,Vector3.new(8,18,50),Vector3.new(84,7,10),stone,Enum.Material.Rock,boundaries)
+ -- The warehouse descent now occupies the old eastern entrance shoulder.
  -- Low terrace walls keep the meadow safe; planted banks and distant peaks provide the skyline.
  for _,x in ipairs({-145,145}) do part(&quot;Village terrace wall&quot;,Vector3.new(8,7,260),Vector3.new(x,2.5,140),stone,Enum.Material.Cobblestone,boundaries) end
  part(&quot;Village southern terrace&quot;,Vector3.new(300,7,8),Vector3.new(0,2.5,268),stone,Enum.Material.Cobblestone,boundaries)
- for _,x in ipairs({-90,90}) do part(&quot;Village northern terrace&quot;,Vector3.new(150,7,8),Vector3.new(x,2.5,x&gt;0 and 10 or 20),stone,Enum.Material.Cobblestone,boundaries) end
+ part(&quot;Village northern terrace&quot;,Vector3.new(150,7,8),Vector3.new(-90,2.5,20),stone,Enum.Material.Cobblestone,boundaries)
+ -- Leave a 32-stud opening at X75; its own breakable wall seals the hidden descent.
+ for _,section in ipairs({{37,44},{128,74}}) do part(&quot;Village northern terrace&quot;,Vector3.new(section[2],7,8),Vector3.new(section[1],2.5,10),stone,Enum.Material.Cobblestone,boundaries) end
  local final=points[#points]
  local sealed=part(&quot;Future village return&quot;,Vector3.new(10,24,7),final+Vector3.new(0,12,43),dark,Enum.Material.Rock)
  sealed:SetAttribute(&quot;FutureShortcut&quot;,true)
  sign(&quot;Foundation marker&quot;,final+Vector3.new(0,7,38),Vector3.new(0,0,-1),&quot;STONEBRIDGE FOUNDATIONS\nThe village well is directly above&quot;,23,4)
  map:SetAttribute(&quot;MainTrailLength&quot;,total); map:SetAttribute(&quot;MainTrailSeconds&quot;,total/Config.Energy.WalkSpeed)
- map:SetAttribute(&quot;FinalChamberCenter&quot;,final); map:SetAttribute(&quot;LayoutVersion&quot;,2)
+ map:SetAttribute(&quot;FinalChamberCenter&quot;,final); map:SetAttribute(&quot;LayoutVersion&quot;,Plan.Version)
  return wallList
 end
 return Layout
@@ -1632,6 +1627,21 @@ function Profiles.Start()
  end)
 end
 return Profiles
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">RoutePlan</string><ProtectedString name="Source">-- Positions are plain numeric triples so layout constraints can be checked without Studio.
+return {
+ Version=3,
+ Rooms={
+  {-80,-4,-70},{-300,-16,-145},{-145,-28,-270},
+  {-240,-40,-425},{-15,-52,-300},{180,-65,-465},
+  {140,-80,-200},{325,-97,-70},{140,-112,-20},
+  {230,-127,190},{0,-145,110},
+ },
+ -- Only two connections. Both have independent, concealed breakable ends.
+ Shortcuts={
+  {Id=&quot;QuarryLink&quot;,ExitId=&quot;QuarryLinkExit&quot;,FromRoom=1,ToRoom=3,Strength=8},
+  {Id=&quot;WarehouseLink&quot;,ExitId=&quot;WarehouseLinkExit&quot;,Village={75,0,10},ToRoom=7,Strength=15},
+ },
+}
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SecondBagService</string><ProtectedString name="Source">local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)
@@ -2431,7 +2441,7 @@ function World.Build()
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
  rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
  -- Keep the eastern approach low and narrow so deliveries have a clear spur from the trail.
- rock(Vector3.new(77,5,4),Vector3.new(12,12,16),colors.Stone)
+ -- Keep the warehouse shortcut mouth clear.
  rock(Vector3.new(-35,22,21),Vector3.new(25,7,30),Color3.fromRGB(101,137,89)); tree(-35,19,1)
  path(Vector3.new(0,0,43),Vector3.new(20,0,43),12)
  local walls=require(script.Parent.MineLayout).Build(map,{Part=part,Rock=rock,Sign=sign,Colors=colors})

@@ -28,7 +28,7 @@ task.spawn(function()
   for _,gate in ipairs(workspace.MiningValley.Shortcuts:GetChildren()) do assert(p.Shortcuts:GetAttribute(gate.Name),'Opened save '..gate.Name) end
   sprint.Reset(p); root.CFrame=CFrame.new(0,-129,110);sprint.Step(p,.1);assert(root.Position.Y< -100,'Underground depth incorrectly rescued')
   root.CFrame=CFrame.new(0,-250,110);sprint.Step(p,.1);assert(root.Position.Y>0,'Void rescue failed')
-  print('PASS EXPANDED PROGRESSION: all 14 gates reject weak tools, open at ten hits, save partial/open progress; underground movement and void rescue work')
+  print('PASS EXPANDED PROGRESSION: all 14 gates reject weak tools, open at five hits, save partial/open progress; underground movement and void rescue work')
  end,debug.traceback)
  p.Pickaxes:ClearAllChildren();p.Miners:ClearAllChildren();p.Placements:ClearAllChildren();codec.Apply(p,saved);root.CFrame=start;root.AssemblyLinearVelocity=Vector3.zero;shop.Give(p);sprint.Reset(p)
  if not ok then warn(err) end

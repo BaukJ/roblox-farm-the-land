@@ -86,3 +86,9 @@ $chestTarget=Join-Path $root '.tools/DeathChestTests.lua'
 [IO.File]::WriteAllText($chestTarget,$chestBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $chestTarget
 if($LASTEXITCODE -ne 0){throw 'Death chest transfer tests failed'}
+
+$routeBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Plan=(function()`n"+(Get-Content -Raw (Join-Path $root 'src/RoutePlan.lua'))+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/RouteAssertions.lua'))
+$routeTarget=Join-Path $root '.tools/RouteTests.lua'
+[IO.File]::WriteAllText($routeTarget,$routeBundle)
+& (Join-Path $root '.tools/luau/luau.exe') $routeTarget
+if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
