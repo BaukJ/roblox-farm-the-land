@@ -252,6 +252,7 @@ local function drawWarehouse()
   if n>0 then remotes.GameRequest:FireServer("Transfer",ore,depositing and n or -n) end
   render()
  end).Name="ConfirmTransfer"
+ for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=6 end end
 end
 local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body

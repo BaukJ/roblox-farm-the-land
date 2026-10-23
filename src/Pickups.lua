@@ -47,11 +47,12 @@ function Pickups.Bind(pile)
 end
 function Pickups.SpawnVillageCoin()
  local map=workspace:FindFirstChild("MiningValley")
- local floor=map and map:FindFirstChild("Village square")
+ local floor=map and map:FindFirstChild("Village square",true)
  if not floor then return end
  local random=Random.new()
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
  params.FilterDescendantsInstances={}
+ params.RespectCanCollide=true
  for attempt=1,40 do
   local point=floor.Position+Vector3.new(random:NextNumber(-35,35),0,random:NextNumber(-32,32))
   local hit=workspace:Raycast(point+Vector3.new(0,30,0),Vector3.new(0,-40,0),params)

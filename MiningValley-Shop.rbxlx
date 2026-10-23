@@ -1163,11 +1163,12 @@ function Pickups.Bind(pile)
 end
 function Pickups.SpawnVillageCoin()
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
- local floor=map and map:FindFirstChild(&quot;Village square&quot;)
+ local floor=map and map:FindFirstChild(&quot;Village square&quot;,true)
  if not floor then return end
  local random=Random.new()
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
  params.FilterDescendantsInstances={}
+ params.RespectCanCollide=true
  for attempt=1,40 do
   local point=floor.Position+Vector3.new(random:NextNumber(-35,35),0,random:NextNumber(-32,32))
   local hit=workspace:Raycast(point+Vector3.new(0,30,0),Vector3.new(0,-40,0),params)
@@ -2686,6 +2687,7 @@ local function drawWarehouse()
   if n&gt;0 then remotes.GameRequest:FireServer(&quot;Transfer&quot;,ore,depositing and n or -n) end
   render()
  end).Name=&quot;ConfirmTransfer&quot;
+ for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA(&quot;GuiObject&quot;) then v.ZIndex=6 end end
 end
 local function drawInventory()
  local grid=Instance.new(&quot;Frame&quot;); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
