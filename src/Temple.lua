@@ -2,12 +2,18 @@
 local Temple={}
 function Temple.Build(map,api)
  local folder=Instance.new("Model");folder.Name="MiningTemple";folder.Parent=map
- local frame=CFrame.new(-48,0,165)
+ local frame=CFrame.new(0,4,165)
  local stone=Color3.fromRGB(207,199,170);local dark=Color3.fromRGB(64,78,87);local gold=Color3.fromRGB(218,174,74);local jade=Color3.fromRGB(74,142,130)
  local function piece(name,size,offset,color,material)
   local p=api.Part(name,size,frame:PointToWorldSpace(offset),color,material or Enum.Material.Marble,folder);p.CFrame=frame*CFrame.new(offset);return p
  end
- piece("Temple foundation",Vector3.new(46,.4,50),Vector3.new(0,.2,0),dark,Enum.Material.Slate)
+ piece("Temple foundation",Vector3.new(46,4.4,58),Vector3.new(0,-1.8,3.5),dark,Enum.Material.Slate)
+ -- Six shallow, solid treads meet the raised sanctuary floor without jumping.
+ for i=1,6 do
+  local height=.2+i*.7
+  local step=api.Part("Temple entrance step "..i,Vector3.new(22,height,2),Vector3.new(0,height/2,127+i*2),stone,Enum.Material.Marble,folder)
+  api.Part("Temple step nosing",Vector3.new(22,.08,.18),step.Position+Vector3.new(0,height/2-.04,-.9),gold,Enum.Material.Metal,folder)
+ end
  piece("Temple marble aisle",Vector3.new(11,.05,38),Vector3.new(0,.425,-3),stone)
  for _,x in {-21,21} do
   piece("Sanctuary side wall",Vector3.new(1.5,22,44),Vector3.new(x,11,0),stone)
@@ -64,7 +70,7 @@ function Temple.Build(map,api)
  piece("Priest staff",Vector3.new(.25,7,.25),Vector3.new(10,3.5,6.5),gold,Enum.Material.Metal)
  local trigger=piece("TempleShop",Vector3.new(3,5,2),Vector3.new(8,2.5,6),jade);trigger.Transparency=1;trigger.CanCollide=false;trigger.CanQuery=false;trigger.Parent=map
  api.Sign("Altar plaque",frame:PointToWorldSpace(Vector3.new(0,2.7,5.4)),Vector3.new(0,0,-1),"OFFER • ENDURE • PROSPER",7,1,folder)
- -- Clear, level approach from the village's western paving.
- local path=api.Part("Temple approach",Vector3.new(12,.15,26),Vector3.new(-48,.1,135),Color3.fromRGB(177,158,124),Enum.Material.Cobblestone,folder)
+ -- Central approach aligns the temple stairs with the village well.
+ local path=api.Part("Temple approach",Vector3.new(16,.15,10),Vector3.new(0,.1,123),Color3.fromRGB(177,158,124),Enum.Material.Cobblestone,folder)
 end
 return Temple

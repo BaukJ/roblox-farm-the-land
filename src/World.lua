@@ -45,6 +45,9 @@ function World.Build()
   stem.CanCollide=false
  end
  local function tree(x,z,scale)
+  -- Reserve both building footprints and the temple stair approach, including crowns.
+  if x>=-30 and x<=30 and z>=120 and z<=205 then return end
+  if x>=35 and x<=91 and z>=140 and z<=204 then return end
   local y=0; local trunk=part("Alpine trunk",Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
   for i=1,3 do
    local crown=part("Tree crown",Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
@@ -96,7 +99,7 @@ function World.Build()
   local text=Instance.new("TextLabel"); text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Text=workerNames[shopName]; text.TextColor3=Color3.fromRGB(248,232,190); text.TextStrokeTransparency=.4; text.TextSize=14; text.Font=Enum.Font.GothamBold; text.Parent=board
  end
  local function shop(name,position,title,roofColor)
-  local facing=Vector3.new(-position.X,0,100-position.Z).Unit
+  local facing=name=="MinersShop" and Vector3.new(0,0,-1) or Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
   local extra=name=="MinersShop" and 18 or 0
   local function piece(label,size,offset,color,material)
@@ -135,7 +138,7 @@ function World.Build()
  local _,pickFrame=shop("PickaxeShop",Vector3.new(-61,0,66),"PICKAXES",Color3.fromRGB(63,106,143))
  local _,upgradeFrame=shop("UpgradeShop",Vector3.new(-61,0,123),"ITEM SHOP",Color3.fromRGB(126,81,139))
  local sell,sellFrame=shop("SellShop",Vector3.new(65,0,124),"SELL ORE",Color3.fromRGB(74,132,92))
- local _,minerFrame=shop("MinersShop",Vector3.new(0,0,166),"MINERS & MACHINERY",Color3.fromRGB(43,128,139))
+ local _,minerFrame=shop("MinersShop",Vector3.new(65,0,163),"MINERS & MACHINERY",Color3.fromRGB(43,128,139))
  require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
  local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))

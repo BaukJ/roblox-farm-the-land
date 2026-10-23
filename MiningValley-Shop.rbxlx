@@ -1786,12 +1786,18 @@ return Sprint
 local Temple={}
 function Temple.Build(map,api)
  local folder=Instance.new(&quot;Model&quot;);folder.Name=&quot;MiningTemple&quot;;folder.Parent=map
- local frame=CFrame.new(-48,0,165)
+ local frame=CFrame.new(0,4,165)
  local stone=Color3.fromRGB(207,199,170);local dark=Color3.fromRGB(64,78,87);local gold=Color3.fromRGB(218,174,74);local jade=Color3.fromRGB(74,142,130)
  local function piece(name,size,offset,color,material)
   local p=api.Part(name,size,frame:PointToWorldSpace(offset),color,material or Enum.Material.Marble,folder);p.CFrame=frame*CFrame.new(offset);return p
  end
- piece(&quot;Temple foundation&quot;,Vector3.new(46,.4,50),Vector3.new(0,.2,0),dark,Enum.Material.Slate)
+ piece(&quot;Temple foundation&quot;,Vector3.new(46,4.4,58),Vector3.new(0,-1.8,3.5),dark,Enum.Material.Slate)
+ -- Six shallow, solid treads meet the raised sanctuary floor without jumping.
+ for i=1,6 do
+  local height=.2+i*.7
+  local step=api.Part(&quot;Temple entrance step &quot;..i,Vector3.new(22,height,2),Vector3.new(0,height/2,127+i*2),stone,Enum.Material.Marble,folder)
+  api.Part(&quot;Temple step nosing&quot;,Vector3.new(22,.08,.18),step.Position+Vector3.new(0,height/2-.04,-.9),gold,Enum.Material.Metal,folder)
+ end
  piece(&quot;Temple marble aisle&quot;,Vector3.new(11,.05,38),Vector3.new(0,.425,-3),stone)
  for _,x in {-21,21} do
   piece(&quot;Sanctuary side wall&quot;,Vector3.new(1.5,22,44),Vector3.new(x,11,0),stone)
@@ -1848,8 +1854,8 @@ function Temple.Build(map,api)
  piece(&quot;Priest staff&quot;,Vector3.new(.25,7,.25),Vector3.new(10,3.5,6.5),gold,Enum.Material.Metal)
  local trigger=piece(&quot;TempleShop&quot;,Vector3.new(3,5,2),Vector3.new(8,2.5,6),jade);trigger.Transparency=1;trigger.CanCollide=false;trigger.CanQuery=false;trigger.Parent=map
  api.Sign(&quot;Altar plaque&quot;,frame:PointToWorldSpace(Vector3.new(0,2.7,5.4)),Vector3.new(0,0,-1),&quot;OFFER • ENDURE • PROSPER&quot;,7,1,folder)
- -- Clear, level approach from the village&apos;s western paving.
- local path=api.Part(&quot;Temple approach&quot;,Vector3.new(12,.15,26),Vector3.new(-48,.1,135),Color3.fromRGB(177,158,124),Enum.Material.Cobblestone,folder)
+ -- Central approach aligns the temple stairs with the village well.
+ local path=api.Part(&quot;Temple approach&quot;,Vector3.new(16,.15,10),Vector3.new(0,.1,123),Color3.fromRGB(177,158,124),Enum.Material.Cobblestone,folder)
 end
 return Temple
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">VillageDetails</string><ProtectedString name="Source">-- Local, code-built village landmarks: no external art or asset downloads required.
@@ -2029,6 +2035,9 @@ function World.Build()
   stem.CanCollide=false
  end
  local function tree(x,z,scale)
+  -- Reserve both building footprints and the temple stair approach, including crowns.
+  if x&gt;=-30 and x&lt;=30 and z&gt;=120 and z&lt;=205 then return end
+  if x&gt;=35 and x&lt;=91 and z&gt;=140 and z&lt;=204 then return end
   local y=0; local trunk=part(&quot;Alpine trunk&quot;,Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
   for i=1,3 do
    local crown=part(&quot;Tree crown&quot;,Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
@@ -2080,7 +2089,7 @@ function World.Build()
   local text=Instance.new(&quot;TextLabel&quot;); text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Text=workerNames[shopName]; text.TextColor3=Color3.fromRGB(248,232,190); text.TextStrokeTransparency=.4; text.TextSize=14; text.Font=Enum.Font.GothamBold; text.Parent=board
  end
  local function shop(name,position,title,roofColor)
-  local facing=Vector3.new(-position.X,0,100-position.Z).Unit
+  local facing=name==&quot;MinersShop&quot; and Vector3.new(0,0,-1) or Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
   local extra=name==&quot;MinersShop&quot; and 18 or 0
   local function piece(label,size,offset,color,material)
@@ -2119,7 +2128,7 @@ function World.Build()
  local _,pickFrame=shop(&quot;PickaxeShop&quot;,Vector3.new(-61,0,66),&quot;PICKAXES&quot;,Color3.fromRGB(63,106,143))
  local _,upgradeFrame=shop(&quot;UpgradeShop&quot;,Vector3.new(-61,0,123),&quot;ITEM SHOP&quot;,Color3.fromRGB(126,81,139))
  local sell,sellFrame=shop(&quot;SellShop&quot;,Vector3.new(65,0,124),&quot;SELL ORE&quot;,Color3.fromRGB(74,132,92))
- local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(0,0,166),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
+ local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(65,0,163),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
  require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
  local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))
