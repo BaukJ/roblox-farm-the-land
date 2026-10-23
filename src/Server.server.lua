@@ -21,6 +21,7 @@ local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("SecondBagLevel",-1)
+ player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new("IntValue"); v.Name=id; v.Parent=container end

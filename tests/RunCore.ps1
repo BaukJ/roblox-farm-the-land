@@ -68,3 +68,12 @@ $dropTarget=Join-Path $root '.tools/DropLifetimeTests.lua'
 [IO.File]::WriteAllText($dropTarget,((Get-Content -Raw (Join-Path $root 'tests/DropLifetimeHarness.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'src/DroppedItems.server.lua'))+"`nassertions()"))
 & (Join-Path $root '.tools/luau/luau.exe') $dropTarget
 if($LASTEXITCODE -ne 0){throw 'Dropped item lifetime tests failed'}
+
+$xpProfile=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua'))
+$xpItems=(Get-Content -Raw (Join-Path $root 'src/BagItems.lua')) -replace 'local Config=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
+$xpCodec=(Get-Content -Raw (Join-Path $root 'src/ProfileCodec.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
+$xpProfile+="`nlocal Items=(function()`n"+$xpItems+"`nend)()`nlocal Codec=(function()`n"+$xpCodec+"`nend)()`nrun(Codec,Items)"
+$xpTarget=Join-Path $root '.tools/XPProfileTests.lua'
+[IO.File]::WriteAllText($xpTarget,$xpProfile)
+& (Join-Path $root '.tools/luau/luau.exe') $xpTarget
+if($LASTEXITCODE -ne 0){throw 'XP profile migration tests failed'}

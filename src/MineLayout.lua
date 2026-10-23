@@ -145,8 +145,9 @@ function Layout.Build(map,helpers)
   end
   sign(ore.."Sign",position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore).."\n$"..def.Value.." each",18,3)
   if not suffix then
-   for slot=1,2 do
-    local padPosition=center+radial*reach+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slot==1 and -4.3 or 4.3)
+   local slots=Config.MinerSlots[ore] or 2
+   for slot=1,slots do
+    local padPosition=center+radial*reach+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slots==1 and 0 or slot==1 and -4.3 or 4.3)
     local pad=part(ore.."_"..slot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
     pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute("OreType",ore)
     pad:SetAttribute("WallContact",padPosition+Vector3.new(0,2.32,0)-direction*4)

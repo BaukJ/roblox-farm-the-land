@@ -19,13 +19,16 @@ for id in Config.Ores do value(p.Inventory,id,0);value(p.Warehouse,id,0) end
 workspace={FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
 Mining.Near=function() return true end
 local near="UpgradeShop"
+attrs.XP=Progression.XPForLevel(30)
 Shop.Near=function(_,name) return name==near end
 Shop.BuyUpgrade(p,"Run");assert(not attrs.Run,"Personal upgrade purchased at item shop")
 near="TempleShop"
 Shop.BuyUpgrade(p,"BagCapacity");assert(not attrs.BagCapacity,"Item upgrade purchased at temple")
 p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=5
 Shop.BuyUpgrade(p,"Run")
-assert(attrs.Run==1 and p.leaderstats.Cash.Value==875 and p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Upgrade payment must prefer bag ore")
+assert(attrs.Run==1 and p.leaderstats.Cash.Value==940 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==5,"Personal upgrades should use cash and levels")
+near="UpgradeShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Warehouse material payment must prefer bag")
+near="TempleShop"
 attrs.Run=9;p.leaderstats.Cash.Value=1e9
 Shop.BuyUpgrade(p,"Run");assert(attrs.Run==9 and p.leaderstats.Cash.Value==1e9,"Cash alone bypassed final ore")
 local quote=Progression.UpgradeQuote(p,"Run");p.Warehouse.Diamond.Value=quote.Ores.Diamond
@@ -40,7 +43,9 @@ Mining.Sell(p,{}, {Copper=1},"Fake");assert(p.leaderstats.Cash.Value==cash)
 Mining.Sell(p,{}, {Copper=2},"Bag");assert(p.Inventory.Copper.Value==5 and p.Warehouse.Copper.Value==8)
 local warehouseBefore=Rules.Count(p.Warehouse);cash=p.leaderstats.Cash.Value
 p.Pickaxes.children={{Name="pick"}};p.Miners.children={{Name="miner"}};p.Placements.children={{Name="installed"}}
+local permanentXP=attrs.XP
 Items.LoseCarried(p)
+assert(attrs.XP==permanentXP,"Death lost permanent XP")
 assert(Rules.Count(p.Inventory)==0 and #p.Pickaxes:GetChildren()==0 and #p.Miners:GetChildren()==0)
 assert(p.leaderstats.Cash.Value==cash and Rules.Count(p.Warehouse)==warehouseBefore and #p.Placements:GetChildren()==1,"Death damaged protected progress")
 Items.Pickaxe=function(player) local item={Name="wood"..#player.Pickaxes.children};table.insert(player.Pickaxes.children,item);return item end
@@ -51,3 +56,29 @@ Shop.BuyOrEquip(p,"Wooden");Shop.BuyOrEquip(p,"Wooden")
 assert(p.leaderstats.Cash.Value==0 and #p.Pickaxes:GetChildren()==2,"Wooden tools must always cost five")
 Shop.BuyOrEquip(p,"Wooden");assert(#p.Pickaxes:GetChildren()==2,"Free tool with no cash")
 print("PASS upgrade resource/cash/cap checks, bag-first payments, warehouse sales isolation, death losses and paid wooden tools")
+
+-- XP is awarded by the real completed-hit method, never multiplied by yield.
+attrs.XP=0;attrs.Level=1
+local tool={GetAttribute=function() return "Titanium" end}
+p.Character={FindFirstChildOfClass=function() return tool end}
+Mining.Check=function() return true end
+local wall={GetAttribute=function() return "Clay" end}
+p.Inventory.Clay.Value=0;local message,hit=Mining.Mine(p,wall)
+assert(hit and p.Inventory.Clay.Value==5 and attrs.XP==2,"Five clay must grant only two XP")
+Mining.Mine(p,wall);assert(attrs.XP==2,"Throttled hit granted XP")
+Mining.Cleanup(p);p.Inventory.Clay.Value=Progression.Capacity(p)
+Mining.Mine(p,wall);assert(attrs.XP==2,"Full bag granted XP")
+p.Inventory.Clay.Value=0;Mining.Cleanup(p)
+wall.GetAttribute=function() return "Copper" end
+Mining.Mine(p,wall);assert(attrs.XP==5,"Copper hit must grant three XP")
+Mining.Check=function() return false,"Too far" end
+Mining.Cleanup(p);Mining.Mine(p,wall);assert(attrs.XP==5,"Rejected hit granted XP")
+for level=1,Config.MaxPlayerLevel do
+ attrs.XP=Progression.XPForLevel(level);assert(Progression.PlayerLevel(p)==level)
+ if level>1 then attrs.XP-=1;assert(Progression.PlayerLevel(p)==level-1) end
+end
+attrs.XP=0;local before=p.leaderstats.Cash.Value
+near="PickaxeShop";Shop.BuyOrEquip(p,"Copper");assert(p.leaderstats.Cash.Value==before,"Level gate bypassed")
+assert(Economy.PurchaseMiner(p,"H1|E1|B1|F1"):find("Requires level"),"Miner level gate bypassed")
+assert(not next(Config.Pickaxes.Copper.Costs) and Config.Pickaxes.Copper.RequiredLevel==2)
+print("PASS per-hit XP independent of yield, rejection guards, level boundaries and server purchase gates")

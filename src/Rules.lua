@@ -26,8 +26,9 @@ end
 function Rules.Quote(key)
  local build=Rules.Build(key)
  if not build then return end
- local quote={Cash=0,Ores={}}
+ local quote={Cash=0,Ores={},RequiredLevel=Config.MinersLevel}
  for _,component in ipairs({Config.Heads[build.Head],Config.Engines[build.Engine],Config.Baskets[build.Basket],Config.Frames[build.Frame]}) do
+  quote.RequiredLevel=math.max(quote.RequiredLevel,component.RequiredLevel or 1)
   quote.Cash+=component.Price
   for ore,n in pairs(component.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
  end
@@ -35,8 +36,9 @@ function Rules.Quote(key)
 end
 function Rules.EditQuote(oldKey,newKey)
  local old,new=Rules.Build(oldKey),Rules.Build(newKey);if not old or not new then return end
- local quote={Cash=0,Ores={}};local changed=false
+ local quote={Cash=0,Ores={},RequiredLevel=Config.MinersLevel};local changed=false
  for kind,definitions in pairs({Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}) do
+  quote.RequiredLevel=math.max(quote.RequiredLevel,definitions[new[kind]].RequiredLevel or 1)
   if old[kind]~=new[kind] then
    changed=true;local definition=definitions[new[kind]];quote.Cash+=definition.Price
    for ore,n in pairs(definition.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end

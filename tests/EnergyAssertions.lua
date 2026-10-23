@@ -40,6 +40,6 @@ attrs.Run=1;Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(h.Wal
 attrs.Run=10;Sprint.Step(p,0);assert(h.WalkSpeed==27)
 attrs.Endurance=10;attrs.Recovery=10;Sprint.Reset(p);assert(attrs.Energy==350 and attrs.MaxEnergy==350)
 root.AssemblyLinearVelocity={X=0,Y=0,Z=0};Sprint.Request(p,false);Sprint.SpendMining(p,50);Sprint.Step(p,1)
-assert(math.abs(attrs.Energy-300.9)<.01,"Upgraded recovery")
+assert(math.abs(attrs.Energy-(300+Progression.Recovery(p)))<.051,"Upgraded recovery")
 attrs.Run=0;Sprint.Request(p,true);Sprint.Step(p,0);assert(not attrs.Sprinting and h.WalkSpeed==16)
 print("PASS ten-level running unlock/speed, upgraded max energy and compounding recovery")

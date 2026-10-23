@@ -3,6 +3,7 @@ local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Mining=require(script.Parent.MiningService)
 local Economy=require(script.Parent.Economy)
 local Items=require(script.Parent.BagItems)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Miners={}
 local function spotFor(id)
  if typeof(id)~="string" then return end
@@ -11,6 +12,7 @@ local function spotFor(id)
  return spots and spots:FindFirstChild(id)
 end
 function Miners.Swap(player,spotId,key)
+ if Progression.PlayerLevel(player)<Config.MinersLevel then return "Miners unlock at level "..Config.MinersLevel.."." end
  local spot=spotFor(spotId)
  if not spot or not Mining.Near(player,spot,Config.SpotRange) then return "Move closer to that miner spot." end
  if typeof(key)~="string" then return "Unknown miner." end

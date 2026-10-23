@@ -68,6 +68,7 @@ function Shop.BuyOrEquip(player, id)
 	local stats = player:FindFirstChild("leaderstats")
 	if not stats then return "Shop is loading." end
 	local definition = Config.Pickaxes[id]
+ if Progression.PlayerLevel(player)<(definition.RequiredLevel or 1) then return "Requires level "..definition.RequiredLevel.."." end
  local spent=0; for ore,n in pairs(definition.Costs) do spent+=math.min(n,player.Inventory[ore].Value) end
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for this pickaxe." end
  local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
@@ -87,6 +88,7 @@ function Shop.BuyUpgrade(player, id)
 	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the mining temple priest." or "the item shop.") end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
+ if Progression.PlayerLevel(player)<Progression.UpgradeRequiredLevel(player,id) then return "Requires level "..Progression.UpgradeRequiredLevel(player,id).."." end
  if definition.Hidden then return "This upgrade is not currently for sale." end
 	local level = Progression.Level(player, id)
 	if level >= definition.MaxLevel then return definition.Name .. " is fully upgraded." end

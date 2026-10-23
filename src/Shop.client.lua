@@ -39,7 +39,7 @@ local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(1400,1
 local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
-local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,34),16)
+local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
 toast.Name="Toast"
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
@@ -60,7 +60,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,player:GetAttribute("LocalShopActive") and 0 or 34);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,player:GetAttribute("LocalShopActive") and 0 or 50);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -76,6 +76,7 @@ local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destro
 local function watch(fn) table.insert(refreshers,fn); fn() end
 local function quoteText(quote)
  local costs={"$"..compact(quote.Cash)}
+ if (quote.RequiredLevel or 1)>1 then table.insert(costs,"Level "..quote.RequiredLevel..(Progression.PlayerLevel(player)<quote.RequiredLevel and " • Locked" or "")) end
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
   if n>0 then table.insert(costs,ore.." "..compact(n).." ("..compact(bag[ore].Value+warehouse[ore].Value).." available)") end
@@ -83,6 +84,7 @@ local function quoteText(quote)
  return table.concat(costs," • ")
 end
 local function affordable(quote)
+ if Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false end
  if cash.Value<quote.Cash then return false end
  for ore,n in pairs(quote.Ores) do if bag[ore].Value+warehouse[ore].Value<n then return false end end
  return true
@@ -103,7 +105,7 @@ end
 local function drawPickaxes()
  local grid=tileGrid(230)
  for _,id in ipairs(Config.PickaxeOrder) do
-  local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs}
+  local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
@@ -112,7 +114,7 @@ local function drawPickaxes()
    UI.Affordability(row,cost,affordable(quote))
   end)
  end
- UI.Text(footer,"Tap a pickaxe to buy. Each pickaxe uses one bag space.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  local grid=tileGrid(250)
@@ -334,6 +336,7 @@ local function startConstruction(key)
  construction={Key=key};picker=nil;render();request("Miners",key)
 end
 local function drawMinerShop()
+ if Progression.PlayerLevel(player)<Config.MinersLevel then labelRow("MINERS WORKSHOP • LEVEL "..Config.MinersLevel,66);labelRow("Mine ores by hand to earn XP. Each completed hit grants the ore strength in XP, regardless of yield.",100);UI.Text(footer,"Level "..Progression.PlayerLevel(player).." / "..Config.MinersLevel.." • Automation unlocks here",UDim2.fromScale(1,1));return end
  if construction then drawConstruction();return end
  if not minerPage then
   local new=UI.Button(UI.Row(body,60),"NEW MINER",UDim2.fromScale(1,1),nil,function() minerPage="Build";editingMiner=nil;build={Head="H1",Engine="E1",Basket="B1",Frame="F1"};render() end)
@@ -389,12 +392,12 @@ local function drawMinerShop()
   local options=UI.Scroll(componentPopup,UDim2.new(1,-12,1,-48),UDim2.fromOffset(6,42))
   for _,id in ipairs(orders[category]) do
    local definition=maps[category][id]
-   local row=UI.ClickRow(options,100,function() build[category]=id;picker=nil;render() end);row.Name="Choose"..id
+   local row=UI.ClickRow(options,100,function() if Progression.PlayerLevel(player)>=(definition.RequiredLevel or 1) then build[category]=id;picker=nil;render() end end);row.Name="Choose"..id
    local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and string.format("%.2fs per cycle",definition.Interval) or category=="Basket" and (compact(definition.Capacity).." ore capacity") or definition.Description
    UI.Text(row,definition.Name..(build[category]==id and " • Selected" or "").."\n"..detail,UDim2.new(.56,-12,1,0),UDim2.fromOffset(6,0),13)
    local cost=UI.Text(row,"",UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),13);cost.Name="Cost"
    watch(function()
-    local q={Cash=definition.Price,Ores=definition.Costs};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q))
+    local q={Cash=definition.Price,Ores=definition.Costs,RequiredLevel=definition.RequiredLevel};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q))
    end)
   end
   for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=41 end end
@@ -437,7 +440,7 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- toast.Position=UDim2.new(.14,0,0,mode and 0 or 34)
+ toast.Position=UDim2.new(.14,0,0,mode and 0 or 50)
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
@@ -522,6 +525,7 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" then render() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$[^ ]+$","$"..compact(cash.Value)) end; refresh() end)
 local toastRevision=0
 local toastTween

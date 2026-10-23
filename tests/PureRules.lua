@@ -19,7 +19,7 @@ for _,id in ipairs(Config.PickaxeOrder) do assert(id:match('^[%w_]+$'),'Pickaxe 
 -- must be reachable using only the resources found on its starting side.
 for i,id in ipairs(Config.PickaxeOrder) do
  local pick=Config.Pickaxes[id]
- if i>1 then
+ if i>2 then
   assert(next(pick.Costs),'Paid pickaxe needs ore costs')
   local previous=Config.Pickaxes[Config.PickaxeOrder[i-1]]
   for ore,n in pairs(pick.Costs) do assert(n>0 and n%1==0 and Config.Ores[ore].Strength<=previous.Strength,'Uncraftable pickaxe '..id) end

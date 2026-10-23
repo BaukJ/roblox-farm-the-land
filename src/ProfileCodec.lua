@@ -5,7 +5,7 @@ local Items=require(script.Parent.BagItems)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
- local data={Version=2,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ local data={Version=2,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  for id in pairs(Config.Pickaxes) do if player.OwnedPickaxes:GetAttribute(id) then data.Owned[id]=true end end
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
@@ -21,6 +21,7 @@ function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("StarterGranted",true)
+ player:SetAttribute("XP",count(data.XP,1e12));player:SetAttribute("Level",Progression.PlayerLevel(player))
  local shortcuts=player:FindFirstChild("Shortcuts")
  if shortcuts and typeof(data.Shortcuts)=="table" then
   for _,id in ipairs(Config.PassageIds) do
@@ -66,6 +67,11 @@ function Codec.Apply(player,data)
    local build=Rules.Build(record.Build)
    local workshop=Config.WorkshopSpots[spot]
    if build and (workshop or Config.Ores[ore] and (index=="1" or index=="2") and Rules.Yield(Config.Heads[build.Head].Strength,ore)>0) then
+    if not workshop and tonumber(index)>(Config.MinerSlots[ore] or 2) then
+     -- Removed station: preserve its miner and ore, even if storage temporarily exceeds capacity.
+     Items.Miner(player,record.Build,typeof(record.ItemId)=="string" and record.ItemId or nil,record.HeadDurability)
+     player.Warehouse[ore].Value+=math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity)
+    else
     local value=Instance.new("Folder"); value.Name=spot
     value:SetAttribute("Build",record.Build)
     value:SetAttribute("HeadDurability",math.min(typeof(record.HeadDurability)=="number" and count(record.HeadDurability) or Config.Heads[build.Head].Durability,Config.Heads[build.Head].Durability))
@@ -74,8 +80,22 @@ function Codec.Apply(player,data)
     local progress=record.Progress
     value:SetAttribute("Progress",typeof(progress)=="number" and progress==progress and math.clamp(progress,0,Config.Engines[build.Engine].Interval) or 0)
     value.Parent=player.Placements
+    end
    end
   end
+ end
+ if data.XP==nil then
+  -- Existing saves keep access to already-earned tools, parts and upgrades.
+  local level=1
+  for i,id in ipairs(Config.PickaxeOrder) do
+   for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute("Kind")==id then level=math.max(level,i) end end
+  end
+  for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do level=math.max(level,Progression.BuildRequiredLevel(item:GetAttribute("Build"))) end end
+  for id,d in pairs(Config.Upgrades) do
+   local rank=player:GetAttribute(id) or 0
+   if rank>0 and not d.Hidden then level=math.max(level,(d.RequiredLevel or 1)+({0,2,4,7,10,13,16,19,22,26})[rank]) end
+  end
+  player:SetAttribute("XP",Progression.XPForLevel(level));player:SetAttribute("Level",Progression.PlayerLevel(player))
  end
  return true
 end

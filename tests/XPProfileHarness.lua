@@ -1,0 +1,39 @@
+local sequence=0
+local function node(kind)
+ local object={children={},attributes={},ClassName=kind}
+ function object:GetChildren() return self.children end
+ function object:FindFirstChild(name) for _,child in self.children do if child.Name==name then return child end end end
+ function object:GetAttribute(id) return self.attributes[id] end
+ function object:SetAttribute(id,value) self.attributes[id]=value end
+ function object:GetAttributes() return table.clone(self.attributes) end
+ function object:ClearAllChildren() for _,child in self.children do child.Parent=nil end;self.children={} end
+ function object:IsA(k) return k==self.ClassName end
+ return setmetatable(object,{__newindex=function(self,key,value)
+  rawset(self,key,value)
+  if key=="Parent" and value then table.insert(value.children,self) end
+ end})
+end
+local Instance={new=node}
+local Http={GenerateGUID=function() sequence+=1;return "test-"..sequence end}
+local game={GetService=function() return Http end}
+local function player()
+ local p=node("Player")
+ for _,name in {"Inventory","Warehouse","Pickaxes","Miners","Placements","Shortcuts","OwnedPickaxes"} do p[name]=node("Folder");p[name].Name=name;p[name].Parent=p end
+ p.leaderstats={Cash={Value=0}}
+ for id in pairs(Config.Ores) do p.Inventory[id]={Value=0};p.Warehouse[id]={Value=0} end
+ return p
+end
+local function run(Codec,Items)
+ local legacy={Version=2,Cash=123,Pickaxes={pick={Kind="Iron",Durability=700}},Inventory={},Warehouse={Copper=98},Placements={Copper_1={Build="H2|E1|B1|F1",HeadDurability=201,Stored=7,ItemId="copper-drill"},Coal_2={Build="H3|E1|B1|F1",HeadDurability=150,Stored=8,ItemId="coal-drill"},Coal_1={Build="H3|E1|B1|F1",HeadDurability=140,Stored=4,ItemId="retained"}}}
+ local p=player();assert(Codec.Apply(p,legacy))
+ assert(p:GetAttribute("Level")==5,"Existing miner access lost")
+ assert(#p.Miners:GetChildren()==2 and #p.Placements:GetChildren()==1,"Removed slot migration")
+ assert(p.Warehouse.Copper.Value==105 and p.Warehouse.Coal.Value==8,"Stored ore lost")
+ assert(p.Miners:FindFirstChild("copper-drill"):GetAttribute("HeadDurability")==201,"Migrated wear lost")
+ assert(p.leaderstats.Cash.Value==123 and p.Placements:FindFirstChild("Coal_1"))
+ p:SetAttribute("XP",987);local snapshot=Codec.Capture(p);assert(snapshot.XP==987)
+ local nextPlayer=player();assert(Codec.Apply(nextPlayer,snapshot));assert(nextPlayer:GetAttribute("XP")==987 and nextPlayer:GetAttribute("Level")==8)
+ local fresh=player();assert(Codec.Apply(fresh,{Version=2,XP=0,Cash=5}));assert(fresh:GetAttribute("Level")==1 and fresh:GetAttribute("XP")==0)
+ local invalid=player();assert(Codec.Apply(invalid,{Version=2,XP=-1}));assert(invalid:GetAttribute("XP")==0)
+ print("PASS actual profile codec XP round-trip, legacy level floor and removed-station miner/ore/wear migration")
+end

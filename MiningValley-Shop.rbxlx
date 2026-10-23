@@ -33,6 +33,8 @@ return BagModel
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
+ MaxPlayerLevel=30, MinersLevel=5,
+ MinerSlots={Clay=2,Copper=0,Coal=1},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
@@ -40,13 +42,13 @@ return BagModel
  PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},
  UpgradeOrder={&quot;ContinuousMining&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
  Upgrades={
-  ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=75},
+  ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=35,RequiredLevel=2},
   MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;20% faster each level.&quot;,MaxLevel=5,Price=60,Hidden=true},
-  Run={Name=&quot;Run&quot;,Description=&quot;Unlock running, then +1 speed per level (18–27).&quot;,MaxLevel=10,Price=125,PriceGrowth=3.25,ProgressionCosts=true},
-  Endurance={Name=&quot;Endurance&quot;,Description=&quot;+25 maximum energy per level (up to 350).&quot;,MaxLevel=10,Price=100,PriceGrowth=3.25,ProgressionCosts=true},
-  Recovery={Name=&quot;Recovery&quot;,Description=&quot;25% faster energy recovery per level.&quot;,MaxLevel=10,Price=150,PriceGrowth=3.25,ProgressionCosts=true},
-  BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;+15 units per level.&quot;,MaxLevel=10,Price=50,PriceGrowth=3.25,ProgressionCosts=true},
-  WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;+100 ore storage per level.&quot;,MaxLevel=10,Price=100,PriceGrowth=3.25,ProgressionCosts=true},
+  Run={Name=&quot;Run&quot;,Description=&quot;Unlock running, then +1 speed per level (18–27).&quot;,MaxLevel=10,Price=60,RequiredLevel=3,PriceGrowth=3.25,ProgressionCosts=true},
+  Endurance={Name=&quot;Endurance&quot;,Description=&quot;+25 maximum energy per level (up to 350).&quot;,MaxLevel=10,Price=40,RequiredLevel=2,PriceGrowth=3.25,ProgressionCosts=true},
+  Recovery={Name=&quot;Recovery&quot;,Description=&quot;Stronger energy recovery each level; benches multiply it by 10.&quot;,MaxLevel=10,Price=50,RequiredLevel=3,PriceGrowth=3.25,ProgressionCosts=true},
+  BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;+15 units per level.&quot;,MaxLevel=10,Price=35,RequiredLevel=2,PriceGrowth=3.25,ProgressionCosts=true},
+  WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;+100 ore storage per level.&quot;,MaxLevel=10,Price=80,RequiredLevel=4,PriceGrowth=3.25,ProgressionCosts=true},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Frames={F1={Name=&quot;Basic frame&quot;,Price=0,Costs={},Description=&quot;Standard steel chassis. Supports the drill, engine and basket.&quot;}}, FrameOrder={&quot;F1&quot;},
@@ -77,16 +79,15 @@ local tools={&quot;Wooden&quot;,&quot;Copper&quot;,&quot;Iron&quot;,&quot;Bronze
 for index,name in ipairs(tools) do
  local id=name:gsub(&quot; &quot;,&quot;&quot;)
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),Price=index==1 and 5 or math.floor(40*1.55^(index-2)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=index,Price=index==1 and 5 or index==2 and 30 or math.floor(90*1.55^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
- if index&gt;1 then
-  costs[Config.OreOrder[index-1]]=4+index
-  if index&gt;2 then costs[Config.OreOrder[index-2]]=2+math.floor(index/2) end
- end
+ -- The smith supplies the copper: the first upgrade has no ore toll.
+ -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
+ if index&gt;2 then costs[Config.OreOrder[index-1]]=8+2*(index-3) end
  Config.Pickaxes[id].Costs=costs
  local head=&quot;H&quot;..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name..&quot; head&quot;,Strength=index+1,Durability=200*(index+1),Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+ Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=math.max(5,index),Strength=index+1,Durability=200*(index+1),Price=math.floor(35*1.45^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
 end
 local engineNames={&quot;Hand-crank&quot;,&quot;Steam piston&quot;,&quot;Single-cylinder&quot;,&quot;Twin-cylinder&quot;,&quot;Diesel&quot;,&quot;Turbo diesel&quot;,&quot;Electric&quot;,&quot;High-torque&quot;,&quot;Precision drive&quot;,&quot;Industrial drive&quot;}
 local basketNames={&quot;Wicker&quot;,&quot;Wooden crate&quot;,&quot;Tin bin&quot;,&quot;Copper bin&quot;,&quot;Iron hopper&quot;,&quot;Steel hopper&quot;,&quot;Reinforced hopper&quot;,&quot;Alloy hopper&quot;,&quot;Bulk hopper&quot;,&quot;Industrial silo&quot;}
@@ -94,8 +95,8 @@ local capacities={10,20,35,55,80,120,180,260,380,550}
 for i=1,10 do
  local e,b=&quot;E&quot;..i,&quot;B&quot;..i
  table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
- Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),Price=math.floor(40*1.6^(i-1)),Costs={Copper=2*i,Coal=math.max(0,i-1)}}
- Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],Price=math.floor(25*1.55^(i-1)),Costs={Clay=4*i,Copper=i-1}}
+ Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({5,6,8,10,13,16,19,22,25,28})[i],Price=math.floor(40*2.2^(i-1)),Costs=i==1 and {Copper=2} or {[Config.OreOrder[({2,3,5,7,9,11,13,15,18,21})[i]]]=4+i*2}}
+ Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({5,6,8,10,13,16,19,22,25,28})[i],Price=math.floor(25*2.1^(i-1)),Costs=i==1 and {Clay=4} or {[Config.OreOrder[({1,3,5,7,9,11,13,15,18,21})[i]]]=3+i*2}}
 end
 return Config
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinerPreview</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
@@ -180,6 +181,28 @@ end
 return Format
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Progression</string><ProtectedString name="Source">local Config = require(script.Parent.Config)
 local Progression = {}
+-- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
+function Progression.XPForLevel(level) return 20*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^2 end
+function Progression.PlayerLevel(player)
+ local xp=player:GetAttribute(&quot;XP&quot;) or 0
+ return math.clamp(math.floor(math.sqrt(math.max(0,xp)/20))+1,1,Config.MaxPlayerLevel)
+end
+function Progression.AddMiningXP(player,ore)
+ local d=Config.Ores[ore];if not d or ore==&quot;Mud&quot; then return end
+ player:SetAttribute(&quot;XP&quot;,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+d.Strength))
+ player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
+end
+function Progression.UpgradeRequiredLevel(player,id)
+ local d=Config.Upgrades[id];local rank=math.min(d.MaxLevel,Progression.Level(player,id)+1)
+ return math.min(Config.MaxPlayerLevel,(d.RequiredLevel or 1)+({0,2,4,7,10,13,16,19,22,26})[rank])
+end
+function Progression.BuildRequiredLevel(key)
+ local h,e,b,f
+ if typeof(key)==&quot;string&quot; then h,e,b,f=key:match(&quot;^(H%d+)|(E%d+)|(B%d+)|(F%d+)$&quot;) end
+ if not h and typeof(key)==&quot;string&quot; then h,e,b=key:match(&quot;^(H%d+)|(E%d+)|(B%d+)$&quot;);f=&quot;F1&quot; end
+ if not h or not Config.Heads[h] or not Config.Engines[e] or not Config.Baskets[b] or not Config.Frames[f] then return Config.MaxPlayerLevel+1 end
+ return math.max(Config.MinersLevel,Config.Heads[h].RequiredLevel or 1,Config.Engines[e].RequiredLevel or 1,Config.Baskets[b].RequiredLevel or 1)
+end
 function Progression.Level(player, id)
 	return player:GetAttribute(id) or 0
 end
@@ -209,13 +232,16 @@ function Progression.UpgradeQuote(player,id)
  local d=Config.Upgrades[id];local level=Progression.Level(player,id)+1
  local ores={}
  if d.ProgressionCosts then
-  local stages={1,3,5,7,9,11,13,15,18,21}
-  ores[Config.OreOrder[stages[math.clamp(level,1,10)]]]=math.ceil(6*1.45^(level-1))
+  if level==10 then ores.Diamond=64
+  elseif id==&quot;WarehouseCapacity&quot; then
+   local stages={1,3,5,7,9,11,13,15,18}
+   ores[Config.OreOrder[stages[level]]]=math.ceil(6*1.3^(level-1))
+  end
  end
- return {Cash=Progression.Price(player,id),Ores=ores}
+ return {Cash=Progression.Price(player,id),Ores=ores,RequiredLevel=Progression.UpgradeRequiredLevel(player,id)}
 end
 function Progression.MaxEnergy(player) return Config.Energy.Max+25*Progression.Level(player,&quot;Endurance&quot;) end
-function Progression.Recovery(player) return Config.Energy.Regen*1.25^Progression.Level(player,&quot;Recovery&quot;) end
+function Progression.Recovery(player) return Config.Energy.Regen*(1+Progression.Level(player,&quot;Recovery&quot;))^1.5 end
 function Progression.RunSpeed(player)
  local level=Progression.Level(player,&quot;Run&quot;)
  return level&gt;0 and 17+level or Config.Energy.WalkSpeed
@@ -249,8 +275,9 @@ end
 function Rules.Quote(key)
  local build=Rules.Build(key)
  if not build then return end
- local quote={Cash=0,Ores={}}
+ local quote={Cash=0,Ores={},RequiredLevel=Config.MinersLevel}
  for _,component in ipairs({Config.Heads[build.Head],Config.Engines[build.Engine],Config.Baskets[build.Basket],Config.Frames[build.Frame]}) do
+  quote.RequiredLevel=math.max(quote.RequiredLevel,component.RequiredLevel or 1)
   quote.Cash+=component.Price
   for ore,n in pairs(component.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
  end
@@ -258,8 +285,9 @@ function Rules.Quote(key)
 end
 function Rules.EditQuote(oldKey,newKey)
  local old,new=Rules.Build(oldKey),Rules.Build(newKey);if not old or not new then return end
- local quote={Cash=0,Ores={}};local changed=false
+ local quote={Cash=0,Ores={},RequiredLevel=Config.MinersLevel};local changed=false
  for kind,definitions in pairs({Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}) do
+  quote.RequiredLevel=math.max(quote.RequiredLevel,definitions[new[kind]].RequiredLevel or 1)
   if old[kind]~=new[kind] then
    changed=true;local definition=definitions[new[kind]];quote.Cash+=definition.Price
    for ore,n in pairs(definition.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
@@ -568,6 +596,7 @@ function Economy.DepositAll(player)
  return total
 end
 function Economy.Afford(player,quote)
+ if Progression.PlayerLevel(player)&lt;(quote.RequiredLevel or 1) then return false,&quot;Requires level &quot;..quote.RequiredLevel..&quot;.&quot; end
  if player.leaderstats.Cash.Value&lt;quote.Cash then return false,&quot;Not enough cash.&quot; end
  for ore,n in pairs(quote.Ores) do
   if player.Inventory[ore].Value+player.Warehouse[ore].Value&lt;n then return false,&quot;Need more &quot;..ore..&quot; (bag + warehouse).&quot; end
@@ -575,6 +604,7 @@ function Economy.Afford(player,quote)
  return true
 end
 function Economy.PurchaseMiner(player,key)
+ if Progression.PlayerLevel(player)&lt;Progression.BuildRequiredLevel(key) then return &quot;Requires level &quot;..Progression.BuildRequiredLevel(key)..&quot; to use the miners workshop or these parts.&quot; end
  local quote=Rules.Quote(key)
  if not quote then return &quot;Invalid miner configuration.&quot; end
  local valid,reason=Economy.Afford(player,quote)
@@ -588,6 +618,7 @@ function Economy.PurchaseMiner(player,key)
  return &quot;Miner built and added to your bag.&quot;,item
 end
 function Economy.EditMiner(player,id,key)
+ if Progression.PlayerLevel(player)&lt;Progression.BuildRequiredLevel(key) then return &quot;Requires level &quot;..Progression.BuildRequiredLevel(key)..&quot; to use the miners workshop or these parts.&quot; end
  if typeof(id)~=&quot;string&quot; then return &quot;Choose a miner in your bag.&quot; end
  local item=player.Miners:FindFirstChild(id)
  if not item then return &quot;That miner is no longer in your bag.&quot; end
@@ -790,8 +821,9 @@ function Layout.Build(map,helpers)
   end
   sign(ore..&quot;Sign&quot;,position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore)..&quot;\n$&quot;..def.Value..&quot; each&quot;,18,3)
   if not suffix then
-   for slot=1,2 do
-    local padPosition=center+radial*reach+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slot==1 and -4.3 or 4.3)
+   local slots=Config.MinerSlots[ore] or 2
+   for slot=1,slots do
+    local padPosition=center+radial*reach+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slots==1 and 0 or slot==1 and -4.3 or 4.3)
     local pad=part(ore..&quot;_&quot;..slot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
     pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute(&quot;OreType&quot;,ore)
     pad:SetAttribute(&quot;WallContact&quot;,padPosition+Vector3.new(0,2.32,0)-direction*4)
@@ -923,6 +955,7 @@ local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Mining=require(script.Parent.MiningService)
 local Economy=require(script.Parent.Economy)
 local Items=require(script.Parent.BagItems)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Miners={}
 local function spotFor(id)
  if typeof(id)~=&quot;string&quot; then return end
@@ -931,6 +964,7 @@ local function spotFor(id)
  return spots and spots:FindFirstChild(id)
 end
 function Miners.Swap(player,spotId,key)
+ if Progression.PlayerLevel(player)&lt;Config.MinersLevel then return &quot;Miners unlock at level &quot;..Config.MinersLevel..&quot;.&quot; end
  local spot=spotFor(spotId)
  if not spot or not Mining.Near(player,spot,Config.SpotRange) then return &quot;Move closer to that miner spot.&quot; end
  if typeof(key)~=&quot;string&quot; then return &quot;Unknown miner.&quot; end
@@ -1140,7 +1174,9 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount &lt;= 0 then return &quot;Bag full! Return to the green sell shop.&quot; end
 	player.Inventory[oreName].Value += amount
-	return &quot;+&quot; .. amount .. &quot; &quot; .. oreName,true
+ local level=Progression.PlayerLevel(player)
+ Progression.AddMiningXP(player,oreName)
+	return &quot;+&quot; .. amount .. &quot; &quot; .. oreName..(Progression.PlayerLevel(player)&gt;level and &quot; • Level &quot;..Progression.PlayerLevel(player)..&quot;!&quot; or &quot;&quot;),true
 end
 
 function Service.Sell(player, counter, selection, source)
@@ -1252,7 +1288,7 @@ local Items=require(script.Parent.BagItems)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
- local data={Version=2,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ local data={Version=2,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  for id in pairs(Config.Pickaxes) do if player.OwnedPickaxes:GetAttribute(id) then data.Owned[id]=true end end
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
@@ -1268,6 +1304,7 @@ function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~=&quot;table&quot; or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute(&quot;StarterGranted&quot;,true)
+ player:SetAttribute(&quot;XP&quot;,count(data.XP,1e12));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
  local shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;)
  if shortcuts and typeof(data.Shortcuts)==&quot;table&quot; then
   for _,id in ipairs(Config.PassageIds) do
@@ -1313,6 +1350,11 @@ function Codec.Apply(player,data)
    local build=Rules.Build(record.Build)
    local workshop=Config.WorkshopSpots[spot]
    if build and (workshop or Config.Ores[ore] and (index==&quot;1&quot; or index==&quot;2&quot;) and Rules.Yield(Config.Heads[build.Head].Strength,ore)&gt;0) then
+    if not workshop and tonumber(index)&gt;(Config.MinerSlots[ore] or 2) then
+     -- Removed station: preserve its miner and ore, even if storage temporarily exceeds capacity.
+     Items.Miner(player,record.Build,typeof(record.ItemId)==&quot;string&quot; and record.ItemId or nil,record.HeadDurability)
+     player.Warehouse[ore].Value+=math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity)
+    else
     local value=Instance.new(&quot;Folder&quot;); value.Name=spot
     value:SetAttribute(&quot;Build&quot;,record.Build)
     value:SetAttribute(&quot;HeadDurability&quot;,math.min(typeof(record.HeadDurability)==&quot;number&quot; and count(record.HeadDurability) or Config.Heads[build.Head].Durability,Config.Heads[build.Head].Durability))
@@ -1321,8 +1363,22 @@ function Codec.Apply(player,data)
     local progress=record.Progress
     value:SetAttribute(&quot;Progress&quot;,typeof(progress)==&quot;number&quot; and progress==progress and math.clamp(progress,0,Config.Engines[build.Engine].Interval) or 0)
     value.Parent=player.Placements
+    end
    end
   end
+ end
+ if data.XP==nil then
+  -- Existing saves keep access to already-earned tools, parts and upgrades.
+  local level=1
+  for i,id in ipairs(Config.PickaxeOrder) do
+   for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute(&quot;Kind&quot;)==id then level=math.max(level,i) end end
+  end
+  for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do level=math.max(level,Progression.BuildRequiredLevel(item:GetAttribute(&quot;Build&quot;))) end end
+  for id,d in pairs(Config.Upgrades) do
+   local rank=player:GetAttribute(id) or 0
+   if rank&gt;0 and not d.Hidden then level=math.max(level,(d.RequiredLevel or 1)+({0,2,4,7,10,13,16,19,22,26})[rank]) end
+  end
+  player:SetAttribute(&quot;XP&quot;,Progression.XPForLevel(level));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
  end
  return true
 end
@@ -1489,6 +1545,7 @@ local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
+ player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
  for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new(&quot;IntValue&quot;); v.Name=id; v.Parent=container end
@@ -1649,6 +1706,7 @@ function Shop.BuyOrEquip(player, id)
 	local stats = player:FindFirstChild(&quot;leaderstats&quot;)
 	if not stats then return &quot;Shop is loading.&quot; end
 	local definition = Config.Pickaxes[id]
+ if Progression.PlayerLevel(player)&lt;(definition.RequiredLevel or 1) then return &quot;Requires level &quot;..definition.RequiredLevel..&quot;.&quot; end
  local spent=0; for ore,n in pairs(definition.Costs) do spent+=math.min(n,player.Inventory[ore].Value) end
  if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for this pickaxe.&quot; end
  local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
@@ -1668,6 +1726,7 @@ function Shop.BuyUpgrade(player, id)
 	if not Shop.Near(player, shopName) then return &quot;Visit &quot;..(shopName==&quot;TempleShop&quot; and &quot;the mining temple priest.&quot; or &quot;the item shop.&quot;) end
 	if typeof(id) ~= &quot;string&quot; or not Config.Upgrades[id] then return &quot;Unknown upgrade.&quot; end
 	local definition = Config.Upgrades[id]
+ if Progression.PlayerLevel(player)&lt;Progression.UpgradeRequiredLevel(player,id) then return &quot;Requires level &quot;..Progression.UpgradeRequiredLevel(player,id)..&quot;.&quot; end
  if definition.Hidden then return &quot;This upgrade is not currently for sale.&quot; end
 	local level = Progression.Level(player, id)
 	if level &gt;= definition.MaxLevel then return definition.Name .. &quot; is fully upgraded.&quot; end
@@ -2253,8 +2312,19 @@ local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MiningHUD&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local label=Instance.new(&quot;TextLabel&quot;);label.Name=&quot;Cash&quot;;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.24,0,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
-local function refresh() label.Text=&quot;$&quot;..compact(cash.Value);label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
-cash.Changed:Connect(refresh);player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(refresh);refresh()
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local xpBar=Instance.new(&quot;Frame&quot;);xpBar.Name=&quot;XPBar&quot;;xpBar.AnchorPoint=Vector2.new(.5,0);xpBar.Position=UDim2.new(.52,0,0,31);xpBar.Size=UDim2.new(.38,0,0,14);xpBar.BackgroundColor3=Color3.fromRGB(31,39,53);xpBar.BorderSizePixel=0;xpBar.Parent=gui
+local fill=Instance.new(&quot;Frame&quot;);fill.Name=&quot;Fill&quot;;fill.BackgroundColor3=Color3.fromRGB(94,147,203);fill.BorderSizePixel=0;fill.Parent=xpBar
+local levelText=Instance.new(&quot;TextLabel&quot;);levelText.Size=UDim2.fromScale(1,1);levelText.BackgroundTransparency=1;levelText.TextColor3=Color3.new(1,1,1);levelText.Font=Enum.Font.GothamBold;levelText.TextSize=10;levelText.Parent=xpBar
+local function refresh()
+ local level=Progression.PlayerLevel(player);local xp=player:GetAttribute(&quot;XP&quot;) or 0
+ local current=Progression.XPForLevel(level);local nextXP=Progression.XPForLevel(math.min(Config.MaxPlayerLevel,level+1))
+ fill.Size=UDim2.fromScale(level==Config.MaxPlayerLevel and 1 or math.clamp((xp-current)/math.max(1,nextXP-current),0,1),1)
+ levelText.Text=&quot;LEVEL &quot;..level..(level==Config.MaxPlayerLevel and &quot; • MAX&quot; or &quot; • &quot;..compact(xp-current)..&quot; / &quot;..compact(nextXP-current)..&quot; XP&quot;)
+ xpBar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
+ label.Text=&quot;$&quot;..compact(cash.Value);label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
+player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(refresh);refresh()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Locomotion</string><ProtectedString name="Source">-- Gentle walking and running cycles, with cadence proportional to actual travel speed.
 -- This changes animation only; the server still controls movement and energy.
 local Players=game:GetService(&quot;Players&quot;)
@@ -2617,7 +2687,7 @@ local limits=Instance.new(&quot;UISizeConstraint&quot;); limits.MaxSize=Vector2.
 local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
-local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,34),16)
+local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
 toast.Name=&quot;Toast&quot;
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
@@ -2638,7 +2708,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 34);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 50);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -2654,6 +2724,7 @@ local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destro
 local function watch(fn) table.insert(refreshers,fn); fn() end
 local function quoteText(quote)
  local costs={&quot;$&quot;..compact(quote.Cash)}
+ if (quote.RequiredLevel or 1)&gt;1 then table.insert(costs,&quot;Level &quot;..quote.RequiredLevel..(Progression.PlayerLevel(player)&lt;quote.RequiredLevel and &quot; • Locked&quot; or &quot;&quot;)) end
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
   if n&gt;0 then table.insert(costs,ore..&quot; &quot;..compact(n)..&quot; (&quot;..compact(bag[ore].Value+warehouse[ore].Value)..&quot; available)&quot;) end
@@ -2661,6 +2732,7 @@ local function quoteText(quote)
  return table.concat(costs,&quot; • &quot;)
 end
 local function affordable(quote)
+ if Progression.PlayerLevel(player)&lt;(quote.RequiredLevel or 1) then return false end
  if cash.Value&lt;quote.Cash then return false end
  for ore,n in pairs(quote.Ores) do if bag[ore].Value+warehouse[ore].Value&lt;n then return false end end
  return true
@@ -2681,7 +2753,7 @@ end
 local function drawPickaxes()
  local grid=tileGrid(230)
  for _,id in ipairs(Config.PickaxeOrder) do
-  local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs}
+  local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request(&quot;Pickaxes&quot;,id) end end)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute(&quot;Kind&quot;)==id then n+=1 end end
@@ -2690,7 +2762,7 @@ local function drawPickaxes()
    UI.Affordability(row,cost,affordable(quote))
   end)
  end
- UI.Text(footer,&quot;Tap a pickaxe to buy. Each pickaxe uses one bag space.&quot;,UDim2.fromScale(1,1))
+ UI.Text(footer,&quot;Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.&quot;,UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  local grid=tileGrid(250)
@@ -2912,6 +2984,7 @@ local function startConstruction(key)
  construction={Key=key};picker=nil;render();request(&quot;Miners&quot;,key)
 end
 local function drawMinerShop()
+ if Progression.PlayerLevel(player)&lt;Config.MinersLevel then labelRow(&quot;MINERS WORKSHOP • LEVEL &quot;..Config.MinersLevel,66);labelRow(&quot;Mine ores by hand to earn XP. Each completed hit grants the ore strength in XP, regardless of yield.&quot;,100);UI.Text(footer,&quot;Level &quot;..Progression.PlayerLevel(player)..&quot; / &quot;..Config.MinersLevel..&quot; • Automation unlocks here&quot;,UDim2.fromScale(1,1));return end
  if construction then drawConstruction();return end
  if not minerPage then
   local new=UI.Button(UI.Row(body,60),&quot;NEW MINER&quot;,UDim2.fromScale(1,1),nil,function() minerPage=&quot;Build&quot;;editingMiner=nil;build={Head=&quot;H1&quot;,Engine=&quot;E1&quot;,Basket=&quot;B1&quot;,Frame=&quot;F1&quot;};render() end)
@@ -2967,12 +3040,12 @@ local function drawMinerShop()
   local options=UI.Scroll(componentPopup,UDim2.new(1,-12,1,-48),UDim2.fromOffset(6,42))
   for _,id in ipairs(orders[category]) do
    local definition=maps[category][id]
-   local row=UI.ClickRow(options,100,function() build[category]=id;picker=nil;render() end);row.Name=&quot;Choose&quot;..id
+   local row=UI.ClickRow(options,100,function() if Progression.PlayerLevel(player)&gt;=(definition.RequiredLevel or 1) then build[category]=id;picker=nil;render() end end);row.Name=&quot;Choose&quot;..id
    local detail=category==&quot;Head&quot; and (&quot;Mines through &quot;..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category==&quot;Engine&quot; and string.format(&quot;%.2fs per cycle&quot;,definition.Interval) or category==&quot;Basket&quot; and (compact(definition.Capacity)..&quot; ore capacity&quot;) or definition.Description
    UI.Text(row,definition.Name..(build[category]==id and &quot; • Selected&quot; or &quot;&quot;)..&quot;\n&quot;..detail,UDim2.new(.56,-12,1,0),UDim2.fromOffset(6,0),13)
    local cost=UI.Text(row,&quot;&quot;,UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),13);cost.Name=&quot;Cost&quot;
    watch(function()
-    local q={Cash=definition.Price,Ores=definition.Costs};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q))
+    local q={Cash=definition.Price,Ores=definition.Costs,RequiredLevel=definition.RequiredLevel};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q))
    end)
   end
   for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA(&quot;GuiObject&quot;) then v.ZIndex=41 end end
@@ -3015,7 +3088,7 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- toast.Position=UDim2.new(.14,0,0,mode and 0 or 34)
+ toast.Position=UDim2.new(.14,0,0,mode and 0 or 50)
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
@@ -3100,6 +3173,7 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; then render() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub(&quot;%$[^ ]+$&quot;,&quot;$&quot;..compact(cash.Value)) end; refresh() end)
 local toastRevision=0
 local toastTween

@@ -4,12 +4,13 @@ local s=game.ServerScriptService;local Codec=require(s.ProfileCodec);local Shop=
 local C=require(game.ReplicatedStorage.Mining.Config);local P=require(game.ReplicatedStorage.Mining.Progression)
 local saved=Codec.Capture(p);local original=p.Character.HumanoidRootPart.CFrame
 local ok,err=pcall(function()
+ p:SetAttribute("XP",P.XPForLevel(30));p:SetAttribute("Level",30)
  local map=workspace.MiningValley;local root=p.Character.HumanoidRootPart
  assert(not map:FindFirstChild("TestCoinPile"),"Old coin pile remains")
  p:SetAttribute("Run",0);Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(p.Character.Humanoid.WalkSpeed==16 and not p:GetAttribute("Sprinting"))
  root.CFrame=map.TempleShop.CFrame*CFrame.new(0,3,-5)
  p.leaderstats.Cash.Value=1000;p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=5
- Shop.BuyUpgrade(p,"Run");assert(p:GetAttribute("Run")==1 and p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3 and p.leaderstats.Cash.Value==875)
+ Shop.BuyUpgrade(p,"Run");assert(p:GetAttribute("Run")==1 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==5 and p.leaderstats.Cash.Value==940)
  Sprint.Request(p,true);Sprint.Step(p,0);assert(p.Character.Humanoid.WalkSpeed==18)
  p:SetAttribute("Run",9);p.leaderstats.Cash.Value=1e9;p.Warehouse.Diamond.Value=0;p.Inventory.Diamond.Value=0
  Shop.BuyUpgrade(p,"Run");assert(p:GetAttribute("Run")==9)

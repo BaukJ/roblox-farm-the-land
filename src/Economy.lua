@@ -28,6 +28,7 @@ function Economy.DepositAll(player)
  return total
 end
 function Economy.Afford(player,quote)
+ if Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false,"Requires level "..quote.RequiredLevel.."." end
  if player.leaderstats.Cash.Value<quote.Cash then return false,"Not enough cash." end
  for ore,n in pairs(quote.Ores) do
   if player.Inventory[ore].Value+player.Warehouse[ore].Value<n then return false,"Need more "..ore.." (bag + warehouse)." end
@@ -35,6 +36,7 @@ function Economy.Afford(player,quote)
  return true
 end
 function Economy.PurchaseMiner(player,key)
+ if Progression.PlayerLevel(player)<Progression.BuildRequiredLevel(key) then return "Requires level "..Progression.BuildRequiredLevel(key).." to use the miners workshop or these parts." end
  local quote=Rules.Quote(key)
  if not quote then return "Invalid miner configuration." end
  local valid,reason=Economy.Afford(player,quote)
@@ -48,6 +50,7 @@ function Economy.PurchaseMiner(player,key)
  return "Miner built and added to your bag.",item
 end
 function Economy.EditMiner(player,id,key)
+ if Progression.PlayerLevel(player)<Progression.BuildRequiredLevel(key) then return "Requires level "..Progression.BuildRequiredLevel(key).." to use the miners workshop or these parts." end
  if typeof(id)~="string" then return "Choose a miner in your bag." end
  local item=player.Miners:FindFirstChild(id)
  if not item then return "That miner is no longer in your bag." end
