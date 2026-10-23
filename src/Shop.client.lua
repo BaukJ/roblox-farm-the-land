@@ -39,7 +39,7 @@ local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(1400,1
 local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
-local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
+local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,34),16)
 toast.Name="Toast"
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
@@ -60,7 +60,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute("LocalShopActive") and 0 or 104) or 5);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,player:GetAttribute("LocalShopActive") and 0 or 34);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -437,7 +437,7 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- if UI.Compact(gui) then toast.Position=UDim2.new(.14,0,0,mode and 0 or 104) end
+ toast.Position=UDim2.new(.14,0,0,mode and 0 or 34)
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true

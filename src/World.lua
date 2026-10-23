@@ -22,13 +22,14 @@ function World.Build()
   local p=part(name,Vector3.new(width,width,(b-a).Magnitude),(a+b)/2,color,Enum.Material.Wood,parent)
   p.CFrame=CFrame.lookAt((a+b)/2,b); return p
  end
- local function sign(name,position,direction,text,width,height,parent)
+ local function sign(name,position,direction,text,width,height,parent,backText)
   local board=part(name,Vector3.new(width or 16,height or 3,.45),position,colors.Dark,Enum.Material.WoodPlanks,parent)
+  board:SetAttribute("FrontText",text);board:SetAttribute("BackText",backText or text);board:SetAttribute("Directional",backText~=nil)
   board.CFrame=CFrame.lookAt(position,position+direction); board.CanCollide=false; board.CanQuery=false; game:GetService("CollectionService"):AddTag(board,"PlaceSign")
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
    local surface=Instance.new("SurfaceGui"); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
    local label=Instance.new("TextLabel"); label.Name="Caption"; label.Size=UDim2.fromScale(.96,.9); label.Position=UDim2.fromScale(.02,.05); label.BackgroundTransparency=1
-   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=36; label.TextWrapped=true; label.Text=text; label.Parent=surface
+   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=36; label.TextWrapped=true; label.Text=face==Enum.NormalId.Back and (backText or text) or text; label.Parent=surface
   end
   return board
  end
@@ -47,7 +48,7 @@ function World.Build()
  local function tree(x,z,scale)
   -- Reserve both building footprints and the temple stair approach, including crowns.
   if x>=-30 and x<=30 and z>=120 and z<=205 then return end
-  if x>=35 and x<=97 and z>=135 and z<=202 then return end
+  if x>=35 and x<=110 and z>=130 and z<=210 then return end
   local y=0; local trunk=part("Alpine trunk",Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
   for i=1,3 do
    local crown=part("Tree crown",Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
@@ -99,7 +100,7 @@ function World.Build()
   local text=Instance.new("TextLabel"); text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Text=workerNames[shopName]; text.TextColor3=Color3.fromRGB(248,232,190); text.TextStrokeTransparency=.4; text.TextSize=14; text.Font=Enum.Font.GothamBold; text.Parent=board
  end
  local function shop(name,position,title,roofColor)
-  local facing=name=="MinersShop" and Vector3.new(0,0,-1) or Vector3.new(-position.X,0,100-position.Z).Unit
+  local facing=name=="MinersShop" and Vector3.new(-math.sin(math.rad(20)),0,-math.cos(math.rad(20))) or Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
   local extra=name=="MinersShop" and 18 or 0
   local function piece(label,size,offset,color,material)
@@ -204,7 +205,7 @@ function World.Build()
   part("Garden soil",Vector3.new(8,.2,4),Vector3.new(x,.9,z),Color3.fromRGB(82,65,46),Enum.Material.Ground)
   for flower=1,8 do local f=part("Wildflowers",Vector3.new(.6,.65,.6),Vector3.new(x+rng:NextNumber(-3.5,3.5),1.3,z+rng:NextNumber(-1.5,1.5)),flower%2==0 and Color3.fromRGB(229,184,83) or Color3.fromRGB(172,129,186),Enum.Material.SmoothPlastic); f.Shape=Enum.PartType.Ball; f.CanCollide=false end
  end end
- sign("VillageWelcome",Vector3.new(0,6,55),Vector3.new(0,0,1),"STONEBRIDGE • MINING VALLEY\nShops in the square • Mines through the pass",28,4)
+ sign("VillageWelcome",Vector3.new(0,6,32),Vector3.new(0,0,1),"TO THE MINING VALLEY",28,4,nil,"MINING VILLAGE\nStonebridge • Shops and storage")
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
  rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
  -- Keep the eastern approach low and narrow so deliveries have a clear spur from the trail.

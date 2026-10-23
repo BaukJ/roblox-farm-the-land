@@ -852,7 +852,8 @@ function Layout.Build(map,helpers)
    end
   end
   local toward=flat((i==1 and entrance or points[i-1])-center)
-  sign(&quot;Area marker&quot;,center+toward*31+Vector3.new(0,6,0)+Vector3.new(-toward.Z,0,toward.X)*20,toward,names[i]..&quot;\n&quot;..(i&gt;=7 and &quot;Underground trail&quot; or &quot;Mountain trail&quot;),20,3.5,room)
+  local mouth=center+toward*portDistance(i)+Vector3.new(0,6,0)
+  sign(&quot;Area marker&quot;,mouth,toward,&quot;TO &quot;..string.upper(names[i]),24,3.5,room,&quot;TO &quot;..string.upper(i==1 and &quot;Mining village&quot; or names[i-1]))
  end
  -- Carve shared junctions where branches meet, rather than letting one tunnel&apos;s wall block another.
  for _,piece in ipairs(map:GetDescendants()) do
@@ -2012,13 +2013,14 @@ function World.Build()
   local p=part(name,Vector3.new(width,width,(b-a).Magnitude),(a+b)/2,color,Enum.Material.Wood,parent)
   p.CFrame=CFrame.lookAt((a+b)/2,b); return p
  end
- local function sign(name,position,direction,text,width,height,parent)
+ local function sign(name,position,direction,text,width,height,parent,backText)
   local board=part(name,Vector3.new(width or 16,height or 3,.45),position,colors.Dark,Enum.Material.WoodPlanks,parent)
+  board:SetAttribute(&quot;FrontText&quot;,text);board:SetAttribute(&quot;BackText&quot;,backText or text);board:SetAttribute(&quot;Directional&quot;,backText~=nil)
   board.CFrame=CFrame.lookAt(position,position+direction); board.CanCollide=false; board.CanQuery=false; game:GetService(&quot;CollectionService&quot;):AddTag(board,&quot;PlaceSign&quot;)
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
    local surface=Instance.new(&quot;SurfaceGui&quot;); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
    local label=Instance.new(&quot;TextLabel&quot;); label.Name=&quot;Caption&quot;; label.Size=UDim2.fromScale(.96,.9); label.Position=UDim2.fromScale(.02,.05); label.BackgroundTransparency=1
-   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=36; label.TextWrapped=true; label.Text=text; label.Parent=surface
+   label.TextColor3=Color3.fromRGB(249,237,204); label.Font=Enum.Font.GothamBold; label.TextSize=36; label.TextWrapped=true; label.Text=face==Enum.NormalId.Back and (backText or text) or text; label.Parent=surface
   end
   return board
  end
@@ -2037,7 +2039,7 @@ function World.Build()
  local function tree(x,z,scale)
   -- Reserve both building footprints and the temple stair approach, including crowns.
   if x&gt;=-30 and x&lt;=30 and z&gt;=120 and z&lt;=205 then return end
-  if x&gt;=35 and x&lt;=97 and z&gt;=135 and z&lt;=202 then return end
+  if x&gt;=35 and x&lt;=110 and z&gt;=130 and z&lt;=210 then return end
   local y=0; local trunk=part(&quot;Alpine trunk&quot;,Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
   for i=1,3 do
    local crown=part(&quot;Tree crown&quot;,Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
@@ -2089,7 +2091,7 @@ function World.Build()
   local text=Instance.new(&quot;TextLabel&quot;); text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Text=workerNames[shopName]; text.TextColor3=Color3.fromRGB(248,232,190); text.TextStrokeTransparency=.4; text.TextSize=14; text.Font=Enum.Font.GothamBold; text.Parent=board
  end
  local function shop(name,position,title,roofColor)
-  local facing=name==&quot;MinersShop&quot; and Vector3.new(0,0,-1) or Vector3.new(-position.X,0,100-position.Z).Unit
+  local facing=name==&quot;MinersShop&quot; and Vector3.new(-math.sin(math.rad(20)),0,-math.cos(math.rad(20))) or Vector3.new(-position.X,0,100-position.Z).Unit
   local frame=CFrame.lookAt(position,position+facing)
   local extra=name==&quot;MinersShop&quot; and 18 or 0
   local function piece(label,size,offset,color,material)
@@ -2194,7 +2196,7 @@ function World.Build()
   part(&quot;Garden soil&quot;,Vector3.new(8,.2,4),Vector3.new(x,.9,z),Color3.fromRGB(82,65,46),Enum.Material.Ground)
   for flower=1,8 do local f=part(&quot;Wildflowers&quot;,Vector3.new(.6,.65,.6),Vector3.new(x+rng:NextNumber(-3.5,3.5),1.3,z+rng:NextNumber(-1.5,1.5)),flower%2==0 and Color3.fromRGB(229,184,83) or Color3.fromRGB(172,129,186),Enum.Material.SmoothPlastic); f.Shape=Enum.PartType.Ball; f.CanCollide=false end
  end end
- sign(&quot;VillageWelcome&quot;,Vector3.new(0,6,55),Vector3.new(0,0,1),&quot;STONEBRIDGE • MINING VALLEY\nShops in the square • Mines through the pass&quot;,28,4)
+ sign(&quot;VillageWelcome&quot;,Vector3.new(0,6,32),Vector3.new(0,0,1),&quot;TO THE MINING VALLEY&quot;,28,4,nil,&quot;MINING VILLAGE\nStonebridge • Shops and storage&quot;)
  path(Vector3.new(0,0,60),Vector3.new(0,0,20),14)
  rock(Vector3.new(-32,10,24),Vector3.new(28,22,34),colors.Stone)
  -- Keep the eastern approach low and narrow so deliveries have a clear spur from the trail.
@@ -2615,7 +2617,7 @@ local limits=Instance.new(&quot;UISizeConstraint&quot;); limits.MaxSize=Vector2.
 local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
-local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,5),16)
+local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,34),16)
 toast.Name=&quot;Toast&quot;
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
@@ -2636,7 +2638,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 104) or 5);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 34);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -3013,7 +3015,7 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- if UI.Compact(gui) then toast.Position=UDim2.new(.14,0,0,mode and 0 or 104) end
+ toast.Position=UDim2.new(.14,0,0,mode and 0 or 34)
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true

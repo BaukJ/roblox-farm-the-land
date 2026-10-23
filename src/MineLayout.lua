@@ -207,7 +207,8 @@ function Layout.Build(map,helpers)
    end
   end
   local toward=flat((i==1 and entrance or points[i-1])-center)
-  sign("Area marker",center+toward*31+Vector3.new(0,6,0)+Vector3.new(-toward.Z,0,toward.X)*20,toward,names[i].."\n"..(i>=7 and "Underground trail" or "Mountain trail"),20,3.5,room)
+  local mouth=center+toward*portDistance(i)+Vector3.new(0,6,0)
+  sign("Area marker",mouth,toward,"TO "..string.upper(names[i]),24,3.5,room,"TO "..string.upper(i==1 and "Mining village" or names[i-1]))
  end
  -- Carve shared junctions where branches meet, rather than letting one tunnel's wall block another.
  for _,piece in ipairs(map:GetDescendants()) do
