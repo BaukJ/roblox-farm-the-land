@@ -63,3 +63,8 @@ $coinTarget=Join-Path $root '.tools/CoinTests.lua'
 [IO.File]::WriteAllText($coinTarget,((Get-Content -Raw (Join-Path $root 'tests/CoinAssertions.lua'))+"`nlocal Pickups=(function()`n"+$coinSource+"`nend)()`nrun(Pickups)"))
 & (Join-Path $root '.tools/luau/luau.exe') $coinTarget
 if($LASTEXITCODE -ne 0){throw 'Shared coin tests failed'}
+
+$dropTarget=Join-Path $root '.tools/DropLifetimeTests.lua'
+[IO.File]::WriteAllText($dropTarget,((Get-Content -Raw (Join-Path $root 'tests/DropLifetimeHarness.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'src/DroppedItems.server.lua'))+"`nassertions()"))
+& (Join-Path $root '.tools/luau/luau.exe') $dropTarget
+if($LASTEXITCODE -ne 0){throw 'Dropped item lifetime tests failed'}

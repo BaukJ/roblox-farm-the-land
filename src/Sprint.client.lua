@@ -24,15 +24,15 @@ Actions:SetTitle("Sprint","Run"); Actions:SetPosition("Sprint",UDim2.fromScale(.
 Input.WindowFocusReleased:Connect(function() set(false) end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(function() if player:GetAttribute("LocalShopActive") then set(false) end end)
-local gui=Instance.new("ScreenGui"); gui.Name="EnergyHUD"; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild("PlayerGui")
+local gui=Instance.new("ScreenGui"); gui.Name="EnergyHUD"; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild("PlayerGui")
 local bar=Instance.new("Frame"); bar.Name="EnergyBar"; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
 local fill=Instance.new("Frame"); fill.Name="Fill"; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new("TextLabel"); text.Name="EnergyText"; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small)
- bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.5,0,0,6)
- bar.Size=small and UDim2.new(.4,0,0,20) or UDim2.fromOffset(260,25)
+ bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.52,0,0,3)
+ bar.Size=UDim2.new(.38,0,0,25)
  text.TextSize=small and 11 or 12
 end)
 RunService.RenderStepped:Connect(function(dt)

@@ -32,10 +32,10 @@ local miners=player:WaitForChild("Miners")
 local placements=player:WaitForChild("Placements")
 local picks=player:WaitForChild("Pickaxes")
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
-local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.ResetOnSpawn=false; gui.DisplayOrder=20; gui.Parent=player:WaitForChild("PlayerGui")
+local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.DisplayOrder=20; gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame"); panel.Name="MainPanel"; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
 panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
-local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(760,560); limits.Parent=panel
+local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(1400,1100); limits.Parent=panel
 local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
@@ -56,8 +56,8 @@ local close=UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),fu
  dismissedShop=nearShop;open(nil)
 end);close.Name="CloseShop";close.TextSize=24
 UI.Responsive(gui,function(small)
- panel.Position=small and UDim2.new(.5,0,.5,14) or UDim2.fromScale(.5,.43)
- panel.Size=small and UDim2.new(.96,0,1,-40) or UDim2.fromScale(.92,.72)
+ panel.Position=UDim2.fromScale(.5,.5)
+ panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
  toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute("LocalShopActive") and 0 or 104) or 5);toast.TextSize=small and 12 or 16
@@ -87,12 +87,24 @@ local function affordable(quote)
  for ore,n in pairs(quote.Ores) do if bag[ore].Value+warehouse[ore].Value<n then return false end end
  return true
 end
+local function tileGrid(height)
+ local grid=Instance.new("Frame");grid.Name="ShopGrid";grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
+ local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/200))
+ local layout=Instance.new("UIGridLayout");layout.CellSize=UDim2.new(1/columns,-10,0,height);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+ return grid
+end
+local function tile(grid,name,icon,color,callback)
+ local row=UI.Button(grid,"",UDim2.new(),nil,callback);row.Name=name
+ if icon~="Bag" then local preview=UI.Preview(row,icon,color);preview.Size=UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(6,2);preview.CurrentCamera.FieldOfView=35 end
+ local text=UI.Text(row,"",UDim2.new(1,-12,0,58),UDim2.fromOffset(6,80),13)
+ local cost=UI.Text(row,"",UDim2.new(1,-12,1,-140),UDim2.fromOffset(6,140),12);cost.Name="Cost"
+ return row,text,cost
+end
 local function drawPickaxes()
+ local grid=tileGrid(230)
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs}
-  local row=UI.ClickRow(body,104,function() if affordable(quote) then request("Pickaxes",id) end end);row.Name="Pickaxe_"..id
-  local text=UI.Text(row,"",UDim2.new(.56,-10,1,0),UDim2.fromOffset(8,0),14)
-  local cost=UI.Text(row,"",UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),14);cost.Name="Cost"
+  local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
    text.Text=d.Name.." pickaxe • "..n.." in bag\nDurability "..compact(d.Durability).." • Clay yield x"..Rules.Yield(d.Strength,"Clay")
@@ -100,14 +112,14 @@ local function drawPickaxes()
    UI.Affordability(row,cost,affordable(quote))
   end)
  end
- UI.Text(footer,"Click a row to buy. Each pickaxe uses one bag space.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Tap a pickaxe to buy. Each pickaxe uses one bag space.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
+ local grid=tileGrid(250)
  for _,id in ipairs(Config.UpgradeOrder) do
+  if (mode=="Temple")== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
-  local row=UI.ClickRow(body,isBag and 112 or 104,function() if Progression.Level(player,id)<d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request("Upgrades",id) end end);row.Name="Upgrade_"..id
-  local text=UI.Text(row,"",UDim2.new(.54,isBag and -94 or -12,1,0),UDim2.fromOffset(isBag and 88 or 8,0),14)
-  local cost=UI.Text(row,"",UDim2.new(.46,-10,1,0),UDim2.new(.54,4,0,0));cost.Name="Cost"
+  local row,text,cost=tile(grid,"Upgrade_"..id,isBag and "Bag" or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)<d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request("Upgrades",id) end end)
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level>=d.MaxLevel
@@ -115,24 +127,26 @@ local function drawUpgrades()
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
     local nextLevel=math.min(level+1,d.MaxLevel)
-    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,8));shownLevel=nextLevel end
+    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
    end
    cost.Text=max and "Max level" or quoteText(Progression.UpgradeQuote(player,id))
    UI.Affordability(row,cost,not max and affordable(Progression.UpgradeQuote(player,id)))
    if max then cost.TextColor3=UI.Colors.Text end
   end)
  end
- local row=UI.ClickRow(body,116,function()
+ end
+ if mode=="Temple" then UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return end
+ local row=UI.ClickRow(grid,250,function()
   local level=player:GetAttribute("SecondBagLevel") or -1
   if level<10 and (RunService:IsStudio() or (Config.SecondBagPassIds[level+2] or 0)>0) then request("SecondBag") end
  end);row.Name="SecondBagPurchase"
- local text=UI.Text(row,"",UDim2.new(1,-244,1,0),UDim2.fromOffset(88,0),14)
- local cost=UI.Text(row,"",UDim2.fromOffset(136,90),UDim2.new(1,-144,0,13),14);cost.Name="Cost"
+ local text=UI.Text(row,"",UDim2.new(1,-12,0,60),UDim2.fromOffset(6,80),13)
+ local cost=UI.Text(row,"",UDim2.new(1,-12,0,90),UDim2.fromOffset(6,146),12);cost.Name="Cost"
  local preview,shownLevel
  watch(function()
   local level=player:GetAttribute("SecondBagLevel") or -1;local nextLevel=math.min(level+1,10);local id=Config.SecondBagPassIds[nextLevel+1] or 0
   text.Text="Left hip bag • ROBUX\n"..(level<0 and "+30 spaces" or "Stage "..level.."/10 • "..compact(Progression.SecondBagCapacity(player)).." spaces")
-  if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,15));shownLevel=nextLevel end
+  if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
   if level>=10 then cost.Text="Max level"
   elseif id==0 then cost.Text=RunService:IsStudio() and "Studio preview\nNo Robux charged" or "Coming soon"
   else
@@ -141,7 +155,7 @@ local function drawUpgrades()
   end
   local disabled=level>=10 or id==0 and not RunService:IsStudio();row.BackgroundColor3=disabled and Color3.fromRGB(49,51,56) or UI.Colors.Row
  end)
- UI.Text(footer,"Right bag: game cash. Left bag: Robux. Click a row to purchase.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Right bag: game cash. Left bag: Robux. Tap an item to purchase.",UDim2.fromScale(1,1))
 end
 local function drawSell()
  if not sellSource then
@@ -158,24 +172,15 @@ local function drawSell()
  local storage=sellSource=="Bag" and bag or warehouse
  UI.Button(UI.Row(body,36),"← Sell menu • "..sellSource,UDim2.fromScale(1,1),nil,function() sellSource=nil;render() end)
  local details={}
+ local grid=tileGrid(156)
  for _,id in ipairs(Config.InventoryOreOrder) do
-  local narrow=panel.AbsoluteSize.X<500
-  local row=UI.Row(body,narrow and 104 or 67)
-  local text=UI.Text(row,"",narrow and UDim2.new(1,-10,0,48) or UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
-  details[id]=text
-  for i,caption in ipairs({"None","−","+","All"}) do
-   local function adjust()
-    if mode~="Sell" then return end
-    local n=storage[id].Value
-    if i==1 then selection[id]=0 elseif i==2 then selection[id]=math.max(0,selection[id]-1)
-    elseif i==3 then selection[id]=math.min(n,selection[id]+1) else selection[id]=n end
-    refresh()
-   end
-   local b=UI.Button(row,caption,UDim2.fromOffset(45,44),UDim2.new(1,-204+(i-1)*50,.5,-22))
-   if narrow then b.Size=UDim2.new(.25,-8,0,44);b.Position=UDim2.new((i-1)*.25,4,0,54) end
-   if i==1 or i==4 then b.Activated:Connect(adjust) else UI.Repeat(b,adjust) end
+  if storage[id].Value>0 then
+   local row=UI.Button(grid,"",UDim2.new(),nil,function() transferSelection={Ore=id,Source="Sell"};render() end);row.Name="SellOre_"..id
+   local icon=UI.Preview(row,"Ore",Config.Ores[id].Color);icon.Size=UDim2.new(1,-12,0,78);icon.Position=UDim2.fromOffset(6,2);icon.CurrentCamera.FieldOfView=35
+   local text=UI.Text(row,"",UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),12);details[id]=text
   end
  end
+ if not next(details) then labelRow("No ores here to sell.",50) end
  local toggle=UI.Button(footer,"Toggle all",UDim2.new(.5,-6,0,44),UDim2.fromOffset(0,26),function()
   local all=true
   for _,id in ipairs(Config.InventoryOreOrder) do if selection[id]~=storage[id].Value then all=false; break end end
@@ -196,11 +201,26 @@ local function drawSell()
   for _,id in ipairs(Config.InventoryOreOrder) do
    selection[id]=math.clamp(selection[id],0,storage[id].Value)
    local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
-   details[id].Text=id.." • $"..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..storage[id].Value.." selected • $"..compact(value)
+   if details[id] then details[id].Text=id.." • $"..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..storage[id].Value.." selected • $"..compact(value) end
   end
   sellButton.Text="Sell $"..compact(sellTotal)
   sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
  end)
+ if transferSelection and transferSelection.Source=="Sell" then
+  local id=transferSelection.Ore
+  componentPopup=Instance.new("Frame");componentPopup.Name="SaleQuantity";componentPopup.Size=UDim2.new(1,-32,0,224);componentPopup.Position=UDim2.new(0,16,.5,-112);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
+  UI.Text(componentPopup,id.." • $"..compact(Config.Ores[id].Value).." each",UDim2.new(1,0,0,35),nil,18)
+  local controls=Instance.new("Frame");controls.Size=UDim2.new(1,0,0,74);controls.Position=UDim2.fromOffset(0,36);controls.BackgroundTransparency=1;controls.Parent=componentPopup
+  local amount=UI.Text(controls,"",UDim2.new(1,0,0,28))
+  local slider=UI.Slider(controls,function() return 0,storage[id].Value,selection[id] end,function(n) selection[id]=n;amount.Text=compact(n).." / "..compact(storage[id].Value);refresh() end,function(n) selection[id]=n end)
+  for i,caption in {"None","−","+","All"} do
+   local function adjust() local n=storage[id].Value;selection[id]=i==1 and 0 or i==2 and math.max(0,selection[id]-1) or i==3 and math.min(n,selection[id]+1) or n;slider();refresh() end
+   local button=UI.Button(componentPopup,caption,UDim2.new(.25,-8,0,40),UDim2.new((i-1)*.25,4,0,116))
+   if i==2 or i==3 then UI.Repeat(button,adjust) else button.Activated:Connect(adjust) end
+  end
+  UI.Button(componentPopup,"Done",UDim2.new(1,-16,0,44),UDim2.fromOffset(8,170),function() transferSelection=nil;render() end)
+  for _,v in componentPopup:GetDescendants() do if v:IsA("GuiObject") then v.ZIndex=6 end end
+ end
  local ownMode=mode
  local connection=RunService.RenderStepped:Connect(function()
   if mode~=ownMode or not hint.Parent then return end
@@ -421,9 +441,9 @@ render=function()
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
- local titles={Pickaxes="PICKAXE SHOP",Upgrades="UPGRADES",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+ local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
  title.Text=(titles[mode] or mode).."  |  $"..compact(cash.Value)
- if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
+ if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
@@ -467,7 +487,7 @@ RunService.Heartbeat:Connect(function(dt)
  local map=workspace:FindFirstChild("MiningValley")
  local nextShop,nextSpot
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
-  for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
+  for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
   end
   local best=Config.SpotRange
@@ -487,7 +507,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
+ if structural and (mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end

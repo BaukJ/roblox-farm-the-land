@@ -7,7 +7,7 @@ local ok,err=pcall(function()
  local map=workspace.MiningValley;local root=p.Character.HumanoidRootPart
  assert(not map:FindFirstChild("TestCoinPile"),"Old coin pile remains")
  p:SetAttribute("Run",0);Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(p.Character.Humanoid.WalkSpeed==16 and not p:GetAttribute("Sprinting"))
- root.CFrame=map.UpgradeShop.CFrame*CFrame.new(0,3,-5)
+ root.CFrame=map.TempleShop.CFrame*CFrame.new(0,3,-5)
  p.leaderstats.Cash.Value=1000;p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=5
  Shop.BuyUpgrade(p,"Run");assert(p:GetAttribute("Run")==1 and p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3 and p.leaderstats.Cash.Value==875)
  Sprint.Request(p,true);Sprint.Step(p,0);assert(p.Character.Humanoid.WalkSpeed==18)

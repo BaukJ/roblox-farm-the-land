@@ -19,6 +19,7 @@ function Pickups.Collect(player, pile)
 end
 
 function Pickups.Bind(pile)
+ game:GetService("CollectionService"):AddTag(pile,"DroppedItem")
 	pile.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
@@ -71,7 +72,7 @@ function Pickups.Start()
  game:GetService("RunService").Heartbeat:Connect(function(dt)
   if #Players:GetPlayers()==0 then elapsed=0;return end
   elapsed+=dt
-  if elapsed>=300 then elapsed-=300;Pickups.SpawnVillageCoin() end
+  if elapsed>=60 then elapsed-=60;Pickups.SpawnVillageCoin() end
  end)
 end
 return Pickups

@@ -73,7 +73,7 @@ function World.Build()
  for _,side in ipairs({-1,1}) do local roof=part("Well shingle roof",Vector3.new(7,.5,11),Vector3.new(side*3,9.6,100),Color3.fromRGB(82,112,111),Enum.Material.Slate); roof.CFrame*=CFrame.Angles(0,0,side*-.35) end
  local spawn=Instance.new("SpawnLocation"); spawn.Name="CampSpawn"; spawn.Size=Vector3.new(5,.25,5); spawn.Position=Vector3.new(0,.3,110); spawn.Anchored=true; spawn.Neutral=true; spawn.Duration=0; spawn.Transparency=1; spawn.CanCollide=false; spawn.Parent=map
  local workers=Instance.new("Folder"); workers.Name="ShopWorkers"; workers.Parent=map
- local workerNames={PickaxeShop="Rowan • Toolsmith",UpgradeShop="Ada • Tinkerer",SellShop="Milo • Ore trader",WarehouseShop="Nora • Storekeeper",MinersShop="Finn • Engineer"}
+ local workerNames={PickaxeShop="Rowan • Toolsmith",UpgradeShop="Ada • Quartermaster",TempleShop="Elder Orin • Valley priest",SellShop="Milo • Ore trader",WarehouseShop="Nora • Storekeeper",MinersShop="Finn • Engineer"}
  local function worker(shopName,frame,uniform)
   local model=Instance.new("Model"); model.Name=shopName.."Worker"; model:SetAttribute("Shop",shopName); model.Parent=workers
   local skin=Color3.fromRGB(232,189,143)
@@ -133,9 +133,10 @@ function World.Build()
   return counter,frame
  end
  local _,pickFrame=shop("PickaxeShop",Vector3.new(-61,0,66),"PICKAXES",Color3.fromRGB(63,106,143))
- local _,upgradeFrame=shop("UpgradeShop",Vector3.new(-61,0,123),"TINKER • UPGRADES",Color3.fromRGB(126,81,139))
+ local _,upgradeFrame=shop("UpgradeShop",Vector3.new(-61,0,123),"ITEM SHOP",Color3.fromRGB(126,81,139))
  local sell,sellFrame=shop("SellShop",Vector3.new(65,0,124),"SELL ORE",Color3.fromRGB(74,132,92))
  local _,minerFrame=shop("MinersShop",Vector3.new(0,0,166),"MINERS & MACHINERY",Color3.fromRGB(43,128,139))
+ require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
  local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))
  local function warehousePiece(label,size,offset,color,material)

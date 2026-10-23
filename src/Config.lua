@@ -6,6 +6,7 @@ local Config = {
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
+ PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},
  UpgradeOrder={"ContinuousMining","Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"},
  Upgrades={
   ContinuousMining={Name="Continuous mining",Description="Keep holding E to repeat mining.",MaxLevel=1,Price=75},

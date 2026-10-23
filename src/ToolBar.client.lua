@@ -9,7 +9,7 @@ local function enable()
 end
 enable()
 local function attach(backpack)
- if backpack:FindFirstChild("Bag") then return end
+ for _,v in backpack:GetChildren() do if v:GetAttribute("BagShortcut") then return end end
  local bag=Instance.new("Tool");bag.Name="Bag";bag.ToolTip="Open your bag";bag.RequiresHandle=false;bag.CanBeDropped=false
  bag:SetAttribute("BagShortcut",true)
  bag.Equipped:Connect(function()
@@ -19,7 +19,17 @@ local function attach(backpack)
    toggle:Fire()
   end)
  end)
+ local Rules=require(game.ReplicatedStorage.Mining.Rules)
+ local Progression=require(game.ReplicatedStorage.Mining.Progression)
+ local connection
+ local function update()
+  if not bag.Parent then return end
+  bag.Name="Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player)
+ end
  bag.Parent=backpack
+ connection=game:GetService("RunService").Heartbeat:Connect(update)
+ bag.Destroying:Connect(function() connection:Disconnect() end)
+ update()
 end
 player.ChildAdded:Connect(function(child) if child:IsA("Backpack") then attach(child) end end)
 attach(player:WaitForChild("Backpack"))

@@ -114,7 +114,24 @@ function UI.Preview(parent,kind,color)
  local function piece(size,position,tint)
   local p=Instance.new("Part"); p.Size=size; p.Position=position; p.Color=tint; p.Material=Enum.Material.Metal; p.Anchored=true; p.Parent=viewport; return p
  end
- if kind=="Head" then
+ if kind=="Pickaxe" then
+  piece(Vector3.new(.35,3.4,.35),Vector3.new(0,1.6,0),Color3.fromRGB(124,87,53))
+  piece(Vector3.new(3,.5,.5),Vector3.new(0,3,0),color)
+ elseif kind=="Ore" then
+  local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
+  piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
+ elseif kind=="Run" then
+  for _,x in {-1,1} do piece(Vector3.new(.7,.8,1.8),Vector3.new(x*.6,.6,x*.4),color) end
+ elseif kind=="Endurance" then
+  local orb=piece(Vector3.new(2.3,2.3,2.3),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126));orb.Shape=Enum.PartType.Ball
+  piece(Vector3.new(.4,3,.4),Vector3.new(0,1.5,0),color)
+ elseif kind=="Recovery" then
+  piece(Vector3.new(2.8,.7,.7),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126));piece(Vector3.new(.7,2.8,.7),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126))
+ elseif kind=="ContinuousMining" then
+  for _,x in {-1,1} do local ring=piece(Vector3.new(.35,2,2),Vector3.new(x*.8,1.5,0),color);ring.Shape=Enum.PartType.Cylinder;ring.CFrame*=CFrame.Angles(0,0,math.pi/2) end
+ elseif kind=="WarehouseCapacity" then
+  piece(Vector3.new(3,2.6,2.5),Vector3.new(0,1.3,0),color);piece(Vector3.new(1.2,1.8,.1),Vector3.new(0,.9,1.3),Color3.fromRGB(67,79,89))
+ elseif kind=="Head" then
   local p=piece(Vector3.new(.7,3,.7),Vector3.new(0,1,0),color); p.Shape=Enum.PartType.Cylinder
   piece(Vector3.new(2.8,.5,.5),Vector3.new(0,2,0),color)
  elseif kind=="Engine" then

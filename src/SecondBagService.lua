@@ -16,7 +16,7 @@ function Service.Sync(player)
  return complete
 end
 function Service.Request(player)
- if not Shop.Near(player,"UpgradeShop") then return "Visit the Tinkerer's Workshop." end
+ if not Shop.Near(player,"UpgradeShop") then return "Visit the Item Shop." end
  if busy[player] then return end
  local level=player:GetAttribute("SecondBagLevel") or -1
  if level>=Config.Upgrades.BagCapacity.MaxLevel then return "Left hip bag is fully upgraded." end

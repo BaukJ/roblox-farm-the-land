@@ -37,6 +37,7 @@ return BagModel
  -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
+ PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},
  UpgradeOrder={&quot;ContinuousMining&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
  Upgrades={
   ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=75},
@@ -399,7 +400,24 @@ function UI.Preview(parent,kind,color)
  local function piece(size,position,tint)
   local p=Instance.new(&quot;Part&quot;); p.Size=size; p.Position=position; p.Color=tint; p.Material=Enum.Material.Metal; p.Anchored=true; p.Parent=viewport; return p
  end
- if kind==&quot;Head&quot; then
+ if kind==&quot;Pickaxe&quot; then
+  piece(Vector3.new(.35,3.4,.35),Vector3.new(0,1.6,0),Color3.fromRGB(124,87,53))
+  piece(Vector3.new(3,.5,.5),Vector3.new(0,3,0),color)
+ elseif kind==&quot;Ore&quot; then
+  local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
+  piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
+ elseif kind==&quot;Run&quot; then
+  for _,x in {-1,1} do piece(Vector3.new(.7,.8,1.8),Vector3.new(x*.6,.6,x*.4),color) end
+ elseif kind==&quot;Endurance&quot; then
+  local orb=piece(Vector3.new(2.3,2.3,2.3),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126));orb.Shape=Enum.PartType.Ball
+  piece(Vector3.new(.4,3,.4),Vector3.new(0,1.5,0),color)
+ elseif kind==&quot;Recovery&quot; then
+  piece(Vector3.new(2.8,.7,.7),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126));piece(Vector3.new(.7,2.8,.7),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126))
+ elseif kind==&quot;ContinuousMining&quot; then
+  for _,x in {-1,1} do local ring=piece(Vector3.new(.35,2,2),Vector3.new(x*.8,1.5,0),color);ring.Shape=Enum.PartType.Cylinder;ring.CFrame*=CFrame.Angles(0,0,math.pi/2) end
+ elseif kind==&quot;WarehouseCapacity&quot; then
+  piece(Vector3.new(3,2.6,2.5),Vector3.new(0,1.3,0),color);piece(Vector3.new(1.2,1.8,.1),Vector3.new(0,.9,1.3),Color3.fromRGB(67,79,89))
+ elseif kind==&quot;Head&quot; then
   local p=piece(Vector3.new(.7,3,.7),Vector3.new(0,1,0),color); p.Shape=Enum.PartType.Cylinder
   piece(Vector3.new(2.8,.5,.5),Vector3.new(0,2,0),color)
  elseif kind==&quot;Engine&quot; then
@@ -486,6 +504,40 @@ function Debug.Execute(player,action)
  end
 end
 return Debug
+</ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">DroppedItems</string><ProtectedString name="Source">-- Tag dropped models DroppedItem, or place them directly in workspace.DroppedItems.
+local Tags=game:GetService(&quot;CollectionService&quot;)
+local active={}
+local folder=workspace:FindFirstChild(&quot;DroppedItems&quot;)
+if not folder then folder=Instance.new(&quot;Folder&quot;);folder.Name=&quot;DroppedItems&quot;;folder.Parent=workspace end
+local function onFloor(item)
+ if not item:IsDescendantOf(workspace) then return false end
+ local ancestor=item.Parent
+ while ancestor and ancestor~=workspace do
+  if ancestor:IsA(&quot;Model&quot;) and ancestor:FindFirstChildOfClass(&quot;Humanoid&quot;) then return false end
+  ancestor=ancestor.Parent
+ end
+ return item.Parent==workspace or item:IsDescendantOf(folder) or Tags:HasTag(item,&quot;DroppedItem&quot;)
+end
+local function track(item)
+ if active[item]~=nil or not onFloor(item) then return end
+ active[item]=0;item:SetAttribute(&quot;DroppedAt&quot;,workspace:GetServerTimeNow())
+end
+for _,item in Tags:GetTagged(&quot;DroppedItem&quot;) do track(item) end
+Tags:GetInstanceAddedSignal(&quot;DroppedItem&quot;):Connect(track)
+for _,item in folder:GetChildren() do track(item) end
+folder.ChildAdded:Connect(track)
+local function native(item) if item:IsA(&quot;Tool&quot;) and item.Parent==workspace then track(item) end end
+for _,item in workspace:GetChildren() do native(item) end
+workspace.ChildAdded:Connect(native)
+game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
+ for item,age in pairs(active) do
+  if not item.Parent or not onFloor(item) then active[item]=nil
+  else
+   age+=dt
+   if age&gt;=300 then active[item]=nil;item:Destroy() else active[item]=age end
+  end
+ end
+end)
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
@@ -1135,6 +1187,7 @@ function Pickups.Collect(player, pile)
 end
 
 function Pickups.Bind(pile)
+ game:GetService(&quot;CollectionService&quot;):AddTag(pile,&quot;DroppedItem&quot;)
 	pile.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass(&quot;Model&quot;)
 		local player = character and Players:GetPlayerFromCharacter(character)
@@ -1187,7 +1240,7 @@ function Pickups.Start()
  game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
   if #Players:GetPlayers()==0 then elapsed=0;return end
   elapsed+=dt
-  if elapsed&gt;=300 then elapsed-=300;Pickups.SpawnVillageCoin() end
+  if elapsed&gt;=60 then elapsed-=60;Pickups.SpawnVillageCoin() end
  end)
 end
 return Pickups
@@ -1382,7 +1435,7 @@ function Service.Sync(player)
  return complete
 end
 function Service.Request(player)
- if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the Tinkerer&apos;s Workshop.&quot; end
+ if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the Item Shop.&quot; end
  if busy[player] then return end
  local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
  if level&gt;=Config.Upgrades.BagCapacity.MaxLevel then return &quot;Left hip bag is fully upgraded.&quot; end
@@ -1610,7 +1663,8 @@ function Shop.Near(player, name)
 end
 
 function Shop.BuyUpgrade(player, id)
-	if not Shop.Near(player, &quot;UpgradeShop&quot;) then return &quot;Visit the upgrade shop to buy upgrades.&quot; end
+	local shopName=Config.PersonalUpgrades[id] and &quot;TempleShop&quot; or &quot;UpgradeShop&quot;
+	if not Shop.Near(player, shopName) then return &quot;Visit &quot;..(shopName==&quot;TempleShop&quot; and &quot;the mining temple priest.&quot; or &quot;the item shop.&quot;) end
 	if typeof(id) ~= &quot;string&quot; or not Config.Upgrades[id] then return &quot;Unknown upgrade.&quot; end
 	local definition = Config.Upgrades[id]
  if definition.Hidden then return &quot;This upgrade is not currently for sale.&quot; end
@@ -1728,6 +1782,76 @@ function Sprint.Start()
  game.ReplicatedStorage.Mining.SprintRequest.OnServerEvent:Connect(Sprint.Request)
 end
 return Sprint
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Temple</string><ProtectedString name="Source">-- Walk-in sanctuary beside the machinery workshop. Rear sanctum stays sealed.
+local Temple={}
+function Temple.Build(map,api)
+ local folder=Instance.new(&quot;Model&quot;);folder.Name=&quot;MiningTemple&quot;;folder.Parent=map
+ local frame=CFrame.new(-48,0,165)
+ local stone=Color3.fromRGB(207,199,170);local dark=Color3.fromRGB(64,78,87);local gold=Color3.fromRGB(218,174,74);local jade=Color3.fromRGB(74,142,130)
+ local function piece(name,size,offset,color,material)
+  local p=api.Part(name,size,frame:PointToWorldSpace(offset),color,material or Enum.Material.Marble,folder);p.CFrame=frame*CFrame.new(offset);return p
+ end
+ piece(&quot;Temple foundation&quot;,Vector3.new(46,.4,50),Vector3.new(0,.2,0),dark,Enum.Material.Slate)
+ piece(&quot;Temple marble aisle&quot;,Vector3.new(11,.05,38),Vector3.new(0,.425,-3),stone)
+ for _,x in {-21,21} do
+  piece(&quot;Sanctuary side wall&quot;,Vector3.new(1.5,22,44),Vector3.new(x,11,0),stone)
+  for _,z in {-18,-6,6,18} do
+   local column=piece(&quot;Fluted temple column&quot;,Vector3.new(23,2.6,2.6),Vector3.new(x- math.sign(x)*2,11.5,z),stone);column.Shape=Enum.PartType.Cylinder;column.CFrame*=CFrame.Angles(0,0,math.pi/2)
+   for _,y in {1,22} do piece(&quot;Gilded column capital&quot;,Vector3.new(4,1,4),Vector3.new(x-math.sign(x)*2,y,z),gold,Enum.Material.Metal) end
+  end
+  piece(&quot;Front temple facade&quot;,Vector3.new(12,24,2),Vector3.new(math.sign(x)*15,12,-22),stone)
+ end
+ piece(&quot;Entrance lintel&quot;,Vector3.new(44,5,3),Vector3.new(0,24,-22),dark,Enum.Material.Slate)
+ -- Solid roof wings leave a broad skylight over the altar and central aisle.
+ for _,x in {-14,14} do piece(&quot;Sanctuary roof&quot;,Vector3.new(16,1.4,46),Vector3.new(x,27,0),dark,Enum.Material.Slate) end
+ for _,z in {-22,21} do piece(&quot;Temple roof crossbeam&quot;,Vector3.new(44,1.4,4),Vector3.new(0,27,z),gold,Enum.Material.Metal) end
+ -- Crown and ceremonial facade distinguish the temple from the trading shops.
+ for _,x in {-15,15} do
+  local column=piece(&quot;Entrance marble column&quot;,Vector3.new(23,2.4,2.4),Vector3.new(x,11.7,-23.5),stone);column.Shape=Enum.PartType.Cylinder;column.CFrame*=CFrame.Angles(0,0,math.pi/2)
+  for _,y in {1,22.5} do piece(&quot;Entrance gold capital&quot;,Vector3.new(3.8,.8,3.8),Vector3.new(x,y,-23.5),gold,Enum.Material.Metal) end
+ end
+ piece(&quot;Temple crown base&quot;,Vector3.new(15,2,8),Vector3.new(0,29,-19),dark,Enum.Material.Slate)
+ piece(&quot;Temple crown step&quot;,Vector3.new(11,1.5,6),Vector3.new(0,30.7,-19),gold,Enum.Material.Metal)
+ for _,side in {-1,1} do
+  local shaft=piece(&quot;Facade crossed pick&quot;,Vector3.new(.45,7,.5),Vector3.new(side*.8,34,-22),gold,Enum.Material.Metal);shaft.CFrame*=CFrame.Angles(0,0,side*.65)
+  local blade=piece(&quot;Facade pick blade&quot;,Vector3.new(4.5,.6,.7),Vector3.new(-side*1.3,36.7,-22),jade,Enum.Material.Metal);blade.CFrame*=CFrame.Angles(0,0,side*.65)
+ end
+ api.Sign(&quot;Temple dedication&quot;,frame:PointToWorldSpace(Vector3.new(0,24,-24)),Vector3.new(0,0,-1),&quot;MINING TEMPLE&quot;,29,3.6,folder)
+ for _,x in {-8,8} do
+  local banner=piece(&quot;Sacred teal banner&quot;,Vector3.new(3.4,10,.2),Vector3.new(x,15,-23.2),jade,Enum.Material.Fabric);banner.CanCollide=false
+ end
+ -- A monumental miner deity watches over a glowing crystal altar.
+ piece(&quot;Altar plinth&quot;,Vector3.new(12,1.2,8),Vector3.new(0,.8,10),dark,Enum.Material.Slate)
+ piece(&quot;Offering altar&quot;,Vector3.new(7,3,3),Vector3.new(0,2.8,7),stone)
+ piece(&quot;Altar gilded top&quot;,Vector3.new(8,.4,4),Vector3.new(0,4.5,7),gold,Enum.Material.Metal)
+ piece(&quot;Deity body&quot;,Vector3.new(4,7,2.5),Vector3.new(0,7,13),dark,Enum.Material.Slate)
+ local head=piece(&quot;Deity stone head&quot;,Vector3.new(3,3,3),Vector3.new(0,12,13),stone);head.Shape=Enum.PartType.Ball
+ for _,x in {-1,1} do
+  piece(&quot;Deity leg&quot;,Vector3.new(1.7,3,2),Vector3.new(x*1.2,2.7,13),dark,Enum.Material.Slate)
+  local handle=piece(&quot;Sacred pickaxe shaft&quot;,Vector3.new(.5,12,.5),Vector3.new(x*3,12,12),gold,Enum.Material.Metal);handle.CFrame*=CFrame.Angles(0,0,x*.5)
+  local cutter=piece(&quot;Sacred pickaxe blade&quot;,Vector3.new(6,.8,1),Vector3.new(x*.4,17,12),jade,Enum.Material.Metal);cutter.CFrame*=CFrame.Angles(0,0,x*.5)
+ end
+ local crystal=piece(&quot;Heart of the valley&quot;,Vector3.new(1.5,2.6,1.5),Vector3.new(0,6,7),Color3.fromRGB(115,237,204),Enum.Material.Neon);crystal.CFrame*=CFrame.Angles(0,0,.3);crystal.CanCollide=false
+ local light=Instance.new(&quot;PointLight&quot;);light.Color=crystal.Color;light.Range=24;light.Brightness=1.2;light.Parent=crystal
+ -- Closed door is the only route into the additional rear chamber.
+ for _,x in {-12,12} do piece(&quot;Rear sanctuary wall&quot;,Vector3.new(18,23,1),Vector3.new(x,11.5,21),stone) end
+ piece(&quot;Sanctum door lintel&quot;,Vector3.new(6,13,1),Vector3.new(0,16.5,21),stone)
+ local door=piece(&quot;Sealed sanctum door&quot;,Vector3.new(6,10,1.2),Vector3.new(0,5,21),dark,Enum.Material.Metal);door:SetAttribute(&quot;Sealed&quot;,true)
+ for _,x in {-2,0,2} do piece(&quot;Door gold inlay&quot;,Vector3.new(.18,8,.15),Vector3.new(x,5,20.3),gold,Enum.Material.Metal) end
+ piece(&quot;Rear chamber floor&quot;,Vector3.new(42,.4,10),Vector3.new(0,.2,27),dark,Enum.Material.Slate)
+ piece(&quot;Rear chamber wall&quot;,Vector3.new(43,23,1),Vector3.new(0,11.5,32),stone)
+ for _,x in {-21,21} do piece(&quot;Rear chamber side&quot;,Vector3.new(1,23,11),Vector3.new(x,11.5,26.5),stone) end
+ piece(&quot;Rear chamber roof&quot;,Vector3.new(43,1,11),Vector3.new(0,24,27),dark,Enum.Material.Slate)
+ api.Worker(&quot;TempleShop&quot;,frame*CFrame.new(4.5,0,10.8),jade)
+ piece(&quot;Priest ceremonial robe&quot;,Vector3.new(2.3,3.8,1.3),Vector3.new(8,2.9,7),jade,Enum.Material.Fabric)
+ piece(&quot;Priest golden stole&quot;,Vector3.new(.55,3.2,1.45),Vector3.new(8,3.2,7),gold,Enum.Material.Fabric)
+ piece(&quot;Priest staff&quot;,Vector3.new(.25,7,.25),Vector3.new(10,3.5,6.5),gold,Enum.Material.Metal)
+ local trigger=piece(&quot;TempleShop&quot;,Vector3.new(3,5,2),Vector3.new(8,2.5,6),jade);trigger.Transparency=1;trigger.CanCollide=false;trigger.CanQuery=false;trigger.Parent=map
+ api.Sign(&quot;Altar plaque&quot;,frame:PointToWorldSpace(Vector3.new(0,2.7,5.4)),Vector3.new(0,0,-1),&quot;OFFER • ENDURE • PROSPER&quot;,7,1,folder)
+ -- Clear, level approach from the village&apos;s western paving.
+ local path=api.Part(&quot;Temple approach&quot;,Vector3.new(12,.15,26),Vector3.new(-48,.1,135),Color3.fromRGB(177,158,124),Enum.Material.Cobblestone,folder)
+end
+return Temple
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">VillageDetails</string><ProtectedString name="Source">-- Local, code-built village landmarks: no external art or asset downloads required.
 local Details={}
 function Details.Build(map,api)
@@ -1933,7 +2057,7 @@ function World.Build()
  for _,side in ipairs({-1,1}) do local roof=part(&quot;Well shingle roof&quot;,Vector3.new(7,.5,11),Vector3.new(side*3,9.6,100),Color3.fromRGB(82,112,111),Enum.Material.Slate); roof.CFrame*=CFrame.Angles(0,0,side*-.35) end
  local spawn=Instance.new(&quot;SpawnLocation&quot;); spawn.Name=&quot;CampSpawn&quot;; spawn.Size=Vector3.new(5,.25,5); spawn.Position=Vector3.new(0,.3,110); spawn.Anchored=true; spawn.Neutral=true; spawn.Duration=0; spawn.Transparency=1; spawn.CanCollide=false; spawn.Parent=map
  local workers=Instance.new(&quot;Folder&quot;); workers.Name=&quot;ShopWorkers&quot;; workers.Parent=map
- local workerNames={PickaxeShop=&quot;Rowan • Toolsmith&quot;,UpgradeShop=&quot;Ada • Tinkerer&quot;,SellShop=&quot;Milo • Ore trader&quot;,WarehouseShop=&quot;Nora • Storekeeper&quot;,MinersShop=&quot;Finn • Engineer&quot;}
+ local workerNames={PickaxeShop=&quot;Rowan • Toolsmith&quot;,UpgradeShop=&quot;Ada • Quartermaster&quot;,TempleShop=&quot;Elder Orin • Valley priest&quot;,SellShop=&quot;Milo • Ore trader&quot;,WarehouseShop=&quot;Nora • Storekeeper&quot;,MinersShop=&quot;Finn • Engineer&quot;}
  local function worker(shopName,frame,uniform)
   local model=Instance.new(&quot;Model&quot;); model.Name=shopName..&quot;Worker&quot;; model:SetAttribute(&quot;Shop&quot;,shopName); model.Parent=workers
   local skin=Color3.fromRGB(232,189,143)
@@ -1993,9 +2117,10 @@ function World.Build()
   return counter,frame
  end
  local _,pickFrame=shop(&quot;PickaxeShop&quot;,Vector3.new(-61,0,66),&quot;PICKAXES&quot;,Color3.fromRGB(63,106,143))
- local _,upgradeFrame=shop(&quot;UpgradeShop&quot;,Vector3.new(-61,0,123),&quot;TINKER • UPGRADES&quot;,Color3.fromRGB(126,81,139))
+ local _,upgradeFrame=shop(&quot;UpgradeShop&quot;,Vector3.new(-61,0,123),&quot;ITEM SHOP&quot;,Color3.fromRGB(126,81,139))
  local sell,sellFrame=shop(&quot;SellShop&quot;,Vector3.new(65,0,124),&quot;SELL ORE&quot;,Color3.fromRGB(74,132,92))
  local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(0,0,166),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
+ require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
  local warehouseFrame=CFrame.lookAt(Vector3.new(68,0,62),Vector3.new(0,0,100))
  local function warehousePiece(label,size,offset,color,material)
@@ -2111,46 +2236,13 @@ end
 local function update() gui.Enabled=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true end
 player:GetAttributeChangedSignal(&quot;LocalDebugEnabled&quot;):Connect(update); update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Hud</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
-local Config=require(game.ReplicatedStorage.Mining.Config)
-local Rules=require(game.ReplicatedStorage.Mining.Rules)
-local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
-local UI=require(game.ReplicatedStorage.Mining.UI)
-local bag=player:WaitForChild(&quot;Inventory&quot;)
-local miners=player:WaitForChild(&quot;Miners&quot;)
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
-local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;MiningHUD&quot;; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local label=Instance.new(&quot;TextLabel&quot;); label.Size=UDim2.new(.58,0,0,88); label.Position=UDim2.new(0,12,1,-180)
-label.BackgroundColor3=Color3.fromRGB(23,30,39); label.BackgroundTransparency=.12; label.TextColor3=Color3.new(1,1,1)
-label.Font=Enum.Font.Gotham; label.TextSize=14; label.TextWrapped=true; label.Parent=gui
-local message=&quot;E: mine • F: manage miners • B: bag&quot;
-local revision=0
-local function refresh()
- label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
- if UI.Compact(gui) then
-  label.Text=&quot;$&quot;..compact(cash.Value)..&quot;   •   Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
-  return
- end
- label.Text=&quot;MINING VALLEY   $&quot;..compact(cash.Value)..&quot;   Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)..&quot;\n&quot;..message..&quot;\n&quot;..(player:GetAttribute(&quot;SaveStatus&quot;) or &quot;Loading progress…&quot;)
-end
-UI.Responsive(gui,function(small)
- label.AnchorPoint=small and Vector2.new(.5,0) or Vector2.new()
- label.Size=small and UDim2.fromOffset(210,24) or UDim2.new(.58,0,0,88)
- label.Position=small and UDim2.new(.5,0,0,30) or UDim2.new(0,12,1,-180)
- label.TextSize=small and 12 or 14;refresh()
-end)
-local function watch(folder)
- for _,v in ipairs(folder:GetChildren()) do if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(refresh) end end
- folder.ChildAdded:Connect(function(v) if v:IsA(&quot;IntValue&quot;) then v.Changed:Connect(refresh) end; refresh() end)
- folder.ChildRemoved:Connect(refresh)
-end
-watch(bag); watch(miners); watch(player:WaitForChild(&quot;Pickaxes&quot;))
-cash.Changed:Connect(refresh); player.AttributeChanged:Connect(refresh)
-game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(text)
- revision+=1; local own=revision; message=text; refresh()
- task.delay(text:match(&quot;^%+%d+ &quot;) and .65 or 3,function() if revision==own then message=&quot;E: mine • F: miners • B: bag&quot;; refresh() end end)
-end)
-refresh()
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MiningHUD&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local label=Instance.new(&quot;TextLabel&quot;);label.Name=&quot;Cash&quot;;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.24,0,0,25)
+label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
+local function refresh() label.Text=&quot;$&quot;..compact(cash.Value);label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
+cash.Changed:Connect(refresh);player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(refresh);refresh()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Locomotion</string><ProtectedString name="Source">-- Gentle walking and running cycles, with cadence proportional to actual travel speed.
 -- This changes animation only; the server still controls movement and energy.
 local Players=game:GetService(&quot;Players&quot;)
@@ -2467,10 +2559,10 @@ local miners=player:WaitForChild(&quot;Miners&quot;)
 local placements=player:WaitForChild(&quot;Placements&quot;)
 local picks=player:WaitForChild(&quot;Pickaxes&quot;)
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
-local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;GameInterface&quot;; gui.ResetOnSpawn=false; gui.DisplayOrder=20; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;GameInterface&quot;; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.DisplayOrder=20; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;MainPanel&quot;; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
 panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
-local limits=Instance.new(&quot;UISizeConstraint&quot;); limits.MaxSize=Vector2.new(760,560); limits.Parent=panel
+local limits=Instance.new(&quot;UISizeConstraint&quot;); limits.MaxSize=Vector2.new(1400,1100); limits.Parent=panel
 local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
@@ -2491,8 +2583,8 @@ local close=UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(40,40),UDim2.new(1,-
  dismissedShop=nearShop;open(nil)
 end);close.Name=&quot;CloseShop&quot;;close.TextSize=24
 UI.Responsive(gui,function(small)
- panel.Position=small and UDim2.new(.5,0,.5,14) or UDim2.fromScale(.5,.43)
- panel.Size=small and UDim2.new(.96,0,1,-40) or UDim2.fromScale(.92,.72)
+ panel.Position=UDim2.fromScale(.5,.5)
+ panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
  toast.Position=UDim2.new(.14,0,0,small and (player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 104) or 5);toast.TextSize=small and 12 or 16
@@ -2522,12 +2614,24 @@ local function affordable(quote)
  for ore,n in pairs(quote.Ores) do if bag[ore].Value+warehouse[ore].Value&lt;n then return false end end
  return true
 end
+local function tileGrid(height)
+ local grid=Instance.new(&quot;Frame&quot;);grid.Name=&quot;ShopGrid&quot;;grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
+ local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/200))
+ local layout=Instance.new(&quot;UIGridLayout&quot;);layout.CellSize=UDim2.new(1/columns,-10,0,height);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+ return grid
+end
+local function tile(grid,name,icon,color,callback)
+ local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,callback);row.Name=name
+ if icon~=&quot;Bag&quot; then local preview=UI.Preview(row,icon,color);preview.Size=UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(6,2);preview.CurrentCamera.FieldOfView=35 end
+ local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,0,58),UDim2.fromOffset(6,80),13)
+ local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,1,-140),UDim2.fromOffset(6,140),12);cost.Name=&quot;Cost&quot;
+ return row,text,cost
+end
 local function drawPickaxes()
+ local grid=tileGrid(230)
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id];local quote={Cash=d.Price,Ores=d.Costs}
-  local row=UI.ClickRow(body,104,function() if affordable(quote) then request(&quot;Pickaxes&quot;,id) end end);row.Name=&quot;Pickaxe_&quot;..id
-  local text=UI.Text(row,&quot;&quot;,UDim2.new(.56,-10,1,0),UDim2.fromOffset(8,0),14)
-  local cost=UI.Text(row,&quot;&quot;,UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),14);cost.Name=&quot;Cost&quot;
+  local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request(&quot;Pickaxes&quot;,id) end end)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute(&quot;Kind&quot;)==id then n+=1 end end
    text.Text=d.Name..&quot; pickaxe • &quot;..n..&quot; in bag\nDurability &quot;..compact(d.Durability)..&quot; • Clay yield x&quot;..Rules.Yield(d.Strength,&quot;Clay&quot;)
@@ -2535,14 +2639,14 @@ local function drawPickaxes()
    UI.Affordability(row,cost,affordable(quote))
   end)
  end
- UI.Text(footer,&quot;Click a row to buy. Each pickaxe uses one bag space.&quot;,UDim2.fromScale(1,1))
+ UI.Text(footer,&quot;Tap a pickaxe to buy. Each pickaxe uses one bag space.&quot;,UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
+ local grid=tileGrid(250)
  for _,id in ipairs(Config.UpgradeOrder) do
+  if (mode==&quot;Temple&quot;)== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id==&quot;BagCapacity&quot;
-  local row=UI.ClickRow(body,isBag and 112 or 104,function() if Progression.Level(player,id)&lt;d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request(&quot;Upgrades&quot;,id) end end);row.Name=&quot;Upgrade_&quot;..id
-  local text=UI.Text(row,&quot;&quot;,UDim2.new(.54,isBag and -94 or -12,1,0),UDim2.fromOffset(isBag and 88 or 8,0),14)
-  local cost=UI.Text(row,&quot;&quot;,UDim2.new(.46,-10,1,0),UDim2.new(.54,4,0,0));cost.Name=&quot;Cost&quot;
+  local row,text,cost=tile(grid,&quot;Upgrade_&quot;..id,isBag and &quot;Bag&quot; or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)&lt;d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request(&quot;Upgrades&quot;,id) end end)
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level&gt;=d.MaxLevel
@@ -2550,24 +2654,26 @@ local function drawUpgrades()
    if isBag then
     text.Text=&quot;Right hip bag &quot;..level..&quot;/&quot;..d.MaxLevel..&quot;\n&quot;..compact(Progression.RightBagCapacity(player))..&quot; spaces&quot;
     local nextLevel=math.min(level+1,d.MaxLevel)
-    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,8));shownLevel=nextLevel end
+    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
    end
    cost.Text=max and &quot;Max level&quot; or quoteText(Progression.UpgradeQuote(player,id))
    UI.Affordability(row,cost,not max and affordable(Progression.UpgradeQuote(player,id)))
    if max then cost.TextColor3=UI.Colors.Text end
   end)
  end
- local row=UI.ClickRow(body,116,function()
+ end
+ if mode==&quot;Temple&quot; then UI.Text(footer,&quot;Offer coins and ores to deepen your mining gifts.&quot;,UDim2.fromScale(1,1));return end
+ local row=UI.ClickRow(grid,250,function()
   local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
   if level&lt;10 and (RunService:IsStudio() or (Config.SecondBagPassIds[level+2] or 0)&gt;0) then request(&quot;SecondBag&quot;) end
  end);row.Name=&quot;SecondBagPurchase&quot;
- local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-244,1,0),UDim2.fromOffset(88,0),14)
- local cost=UI.Text(row,&quot;&quot;,UDim2.fromOffset(136,90),UDim2.new(1,-144,0,13),14);cost.Name=&quot;Cost&quot;
+ local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,0,60),UDim2.fromOffset(6,80),13)
+ local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,0,90),UDim2.fromOffset(6,146),12);cost.Name=&quot;Cost&quot;
  local preview,shownLevel
  watch(function()
   local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1;local nextLevel=math.min(level+1,10);local id=Config.SecondBagPassIds[nextLevel+1] or 0
   text.Text=&quot;Left hip bag • ROBUX\n&quot;..(level&lt;0 and &quot;+30 spaces&quot; or &quot;Stage &quot;..level..&quot;/10 • &quot;..compact(Progression.SecondBagCapacity(player))..&quot; spaces&quot;)
-  if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(6,15));shownLevel=nextLevel end
+  if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
   if level&gt;=10 then cost.Text=&quot;Max level&quot;
   elseif id==0 then cost.Text=RunService:IsStudio() and &quot;Studio preview\nNo Robux charged&quot; or &quot;Coming soon&quot;
   else
@@ -2576,7 +2682,7 @@ local function drawUpgrades()
   end
   local disabled=level&gt;=10 or id==0 and not RunService:IsStudio();row.BackgroundColor3=disabled and Color3.fromRGB(49,51,56) or UI.Colors.Row
  end)
- UI.Text(footer,&quot;Right bag: game cash. Left bag: Robux. Click a row to purchase.&quot;,UDim2.fromScale(1,1))
+ UI.Text(footer,&quot;Right bag: game cash. Left bag: Robux. Tap an item to purchase.&quot;,UDim2.fromScale(1,1))
 end
 local function drawSell()
  if not sellSource then
@@ -2593,24 +2699,15 @@ local function drawSell()
  local storage=sellSource==&quot;Bag&quot; and bag or warehouse
  UI.Button(UI.Row(body,36),&quot;← Sell menu • &quot;..sellSource,UDim2.fromScale(1,1),nil,function() sellSource=nil;render() end)
  local details={}
+ local grid=tileGrid(156)
  for _,id in ipairs(Config.InventoryOreOrder) do
-  local narrow=panel.AbsoluteSize.X&lt;500
-  local row=UI.Row(body,narrow and 104 or 67)
-  local text=UI.Text(row,&quot;&quot;,narrow and UDim2.new(1,-10,0,48) or UDim2.new(1,-214,1,0),UDim2.fromOffset(5,0),14)
-  details[id]=text
-  for i,caption in ipairs({&quot;None&quot;,&quot;−&quot;,&quot;+&quot;,&quot;All&quot;}) do
-   local function adjust()
-    if mode~=&quot;Sell&quot; then return end
-    local n=storage[id].Value
-    if i==1 then selection[id]=0 elseif i==2 then selection[id]=math.max(0,selection[id]-1)
-    elseif i==3 then selection[id]=math.min(n,selection[id]+1) else selection[id]=n end
-    refresh()
-   end
-   local b=UI.Button(row,caption,UDim2.fromOffset(45,44),UDim2.new(1,-204+(i-1)*50,.5,-22))
-   if narrow then b.Size=UDim2.new(.25,-8,0,44);b.Position=UDim2.new((i-1)*.25,4,0,54) end
-   if i==1 or i==4 then b.Activated:Connect(adjust) else UI.Repeat(b,adjust) end
+  if storage[id].Value&gt;0 then
+   local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() transferSelection={Ore=id,Source=&quot;Sell&quot;};render() end);row.Name=&quot;SellOre_&quot;..id
+   local icon=UI.Preview(row,&quot;Ore&quot;,Config.Ores[id].Color);icon.Size=UDim2.new(1,-12,0,78);icon.Position=UDim2.fromOffset(6,2);icon.CurrentCamera.FieldOfView=35
+   local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),12);details[id]=text
   end
  end
+ if not next(details) then labelRow(&quot;No ores here to sell.&quot;,50) end
  local toggle=UI.Button(footer,&quot;Toggle all&quot;,UDim2.new(.5,-6,0,44),UDim2.fromOffset(0,26),function()
   local all=true
   for _,id in ipairs(Config.InventoryOreOrder) do if selection[id]~=storage[id].Value then all=false; break end end
@@ -2631,11 +2728,26 @@ local function drawSell()
   for _,id in ipairs(Config.InventoryOreOrder) do
    selection[id]=math.clamp(selection[id],0,storage[id].Value)
    local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
-   details[id].Text=id..&quot; • $&quot;..compact(Config.Ores[id].Value)..&quot; each\n&quot;..selection[id]..&quot; / &quot;..storage[id].Value..&quot; selected • $&quot;..compact(value)
+   if details[id] then details[id].Text=id..&quot; • $&quot;..compact(Config.Ores[id].Value)..&quot; each\n&quot;..selection[id]..&quot; / &quot;..storage[id].Value..&quot; selected • $&quot;..compact(value) end
   end
   sellButton.Text=&quot;Sell $&quot;..compact(sellTotal)
   sellButton.BackgroundColor3=sellUnits&gt;0 and UI.Colors.Accent or UI.Colors.Row
  end)
+ if transferSelection and transferSelection.Source==&quot;Sell&quot; then
+  local id=transferSelection.Ore
+  componentPopup=Instance.new(&quot;Frame&quot;);componentPopup.Name=&quot;SaleQuantity&quot;;componentPopup.Size=UDim2.new(1,-32,0,224);componentPopup.Position=UDim2.new(0,16,.5,-112);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
+  UI.Text(componentPopup,id..&quot; • $&quot;..compact(Config.Ores[id].Value)..&quot; each&quot;,UDim2.new(1,0,0,35),nil,18)
+  local controls=Instance.new(&quot;Frame&quot;);controls.Size=UDim2.new(1,0,0,74);controls.Position=UDim2.fromOffset(0,36);controls.BackgroundTransparency=1;controls.Parent=componentPopup
+  local amount=UI.Text(controls,&quot;&quot;,UDim2.new(1,0,0,28))
+  local slider=UI.Slider(controls,function() return 0,storage[id].Value,selection[id] end,function(n) selection[id]=n;amount.Text=compact(n)..&quot; / &quot;..compact(storage[id].Value);refresh() end,function(n) selection[id]=n end)
+  for i,caption in {&quot;None&quot;,&quot;−&quot;,&quot;+&quot;,&quot;All&quot;} do
+   local function adjust() local n=storage[id].Value;selection[id]=i==1 and 0 or i==2 and math.max(0,selection[id]-1) or i==3 and math.min(n,selection[id]+1) or n;slider();refresh() end
+   local button=UI.Button(componentPopup,caption,UDim2.new(.25,-8,0,40),UDim2.new((i-1)*.25,4,0,116))
+   if i==2 or i==3 then UI.Repeat(button,adjust) else button.Activated:Connect(adjust) end
+  end
+  UI.Button(componentPopup,&quot;Done&quot;,UDim2.new(1,-16,0,44),UDim2.fromOffset(8,170),function() transferSelection=nil;render() end)
+  for _,v in componentPopup:GetDescendants() do if v:IsA(&quot;GuiObject&quot;) then v.ZIndex=6 end end
+ end
  local ownMode=mode
  local connection=RunService.RenderStepped:Connect(function()
   if mode~=ownMode or not hint.Parent then return end
@@ -2856,9 +2968,9 @@ render=function()
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
- local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;UPGRADES&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
+ local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;ITEM SHOP&quot;,Temple=&quot;MINING TEMPLE&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
  title.Text=(titles[mode] or mode)..&quot;  |  $&quot;..compact(cash.Value)
- if mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
+ if mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; or mode==&quot;Temple&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
  elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
 end
 open=function(nextMode)
@@ -2902,7 +3014,7 @@ RunService.Heartbeat:Connect(function(dt)
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
  local nextShop,nextSpot
  if root and humanoid and humanoid.Health&gt;0 and map and player:GetAttribute(&quot;ProfileReady&quot;) then
-  for _,entry in ipairs({{&quot;PickaxeShop&quot;,&quot;Pickaxes&quot;},{&quot;UpgradeShop&quot;,&quot;Upgrades&quot;},{&quot;SellShop&quot;,&quot;Sell&quot;},{&quot;WarehouseShop&quot;,&quot;Warehouse&quot;},{&quot;MinersShop&quot;,&quot;Miners&quot;}}) do
+  for _,entry in ipairs({{&quot;PickaxeShop&quot;,&quot;Pickaxes&quot;},{&quot;UpgradeShop&quot;,&quot;Upgrades&quot;},{&quot;TempleShop&quot;,&quot;Temple&quot;},{&quot;SellShop&quot;,&quot;Sell&quot;},{&quot;WarehouseShop&quot;,&quot;Warehouse&quot;},{&quot;MinersShop&quot;,&quot;Miners&quot;}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)&lt;=Config.ShopRange then nextShop=entry[2]; break end
   end
   local best=Config.SpotRange
@@ -2922,7 +3034,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode==&quot;Warehouse&quot; or mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Miners&quot; and not minerPage) then
+ if structural and (mode==&quot;Sell&quot; or mode==&quot;Warehouse&quot; or mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Miners&quot; and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end
@@ -3021,15 +3133,15 @@ Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;); Actions:SetPosition(&quot;
 Input.WindowFocusReleased:Connect(function() set(false) end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
-local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;EnergyHUD&quot;; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;EnergyHUD&quot;; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
 local fill=Instance.new(&quot;Frame&quot;); fill.Name=&quot;Fill&quot;; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new(&quot;TextLabel&quot;); text.Name=&quot;EnergyText&quot;; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small)
- bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.5,0,0,6)
- bar.Size=small and UDim2.new(.4,0,0,20) or UDim2.fromOffset(260,25)
+ bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.52,0,0,3)
+ bar.Size=UDim2.new(.38,0,0,25)
  text.TextSize=small and 11 or 12
 end)
 RunService.RenderStepped:Connect(function(dt)
@@ -3054,7 +3166,7 @@ local function enable()
 end
 enable()
 local function attach(backpack)
- if backpack:FindFirstChild(&quot;Bag&quot;) then return end
+ for _,v in backpack:GetChildren() do if v:GetAttribute(&quot;BagShortcut&quot;) then return end end
  local bag=Instance.new(&quot;Tool&quot;);bag.Name=&quot;Bag&quot;;bag.ToolTip=&quot;Open your bag&quot;;bag.RequiresHandle=false;bag.CanBeDropped=false
  bag:SetAttribute(&quot;BagShortcut&quot;,true)
  bag.Equipped:Connect(function()
@@ -3064,7 +3176,17 @@ local function attach(backpack)
    toggle:Fire()
   end)
  end)
+ local Rules=require(game.ReplicatedStorage.Mining.Rules)
+ local Progression=require(game.ReplicatedStorage.Mining.Progression)
+ local connection
+ local function update()
+  if not bag.Parent then return end
+  bag.Name=&quot;Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
+ end
  bag.Parent=backpack
+ connection=game:GetService(&quot;RunService&quot;).Heartbeat:Connect(update)
+ bag.Destroying:Connect(function() connection:Disconnect() end)
+ update()
 end
 player.ChildAdded:Connect(function(child) if child:IsA(&quot;Backpack&quot;) then attach(child) end end)
 attach(player:WaitForChild(&quot;Backpack&quot;))

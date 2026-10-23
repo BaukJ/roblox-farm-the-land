@@ -83,7 +83,8 @@ function Shop.Near(player, name)
 end
 
 function Shop.BuyUpgrade(player, id)
-	if not Shop.Near(player, "UpgradeShop") then return "Visit the upgrade shop to buy upgrades." end
+	local shopName=Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
+	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the mining temple priest." or "the item shop.") end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
  if definition.Hidden then return "This upgrade is not currently for sale." end
