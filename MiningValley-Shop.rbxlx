@@ -2014,7 +2014,7 @@ function World.Build()
  end
  local function sign(name,position,direction,text,width,height,parent)
   local board=part(name,Vector3.new(width or 16,height or 3,.45),position,colors.Dark,Enum.Material.WoodPlanks,parent)
-  board.CFrame=CFrame.lookAt(position,position+direction); board.CanCollide=false
+  board.CFrame=CFrame.lookAt(position,position+direction); board.CanCollide=false; board.CanQuery=false; game:GetService(&quot;CollectionService&quot;):AddTag(board,&quot;PlaceSign&quot;)
   for _,face in ipairs({Enum.NormalId.Front,Enum.NormalId.Back}) do
    local surface=Instance.new(&quot;SurfaceGui&quot;); surface.Face=face; surface.CanvasSize=Vector2.new(800,200); surface.Parent=board
    local label=Instance.new(&quot;TextLabel&quot;); label.Name=&quot;Caption&quot;; label.Size=UDim2.fromScale(.96,.9); label.Position=UDim2.fromScale(.02,.05); label.BackgroundTransparency=1
@@ -2037,7 +2037,7 @@ function World.Build()
  local function tree(x,z,scale)
   -- Reserve both building footprints and the temple stair approach, including crowns.
   if x&gt;=-30 and x&lt;=30 and z&gt;=120 and z&lt;=205 then return end
-  if x&gt;=40 and x&lt;=105 and z&gt;=175 and z&lt;=242 then return end
+  if x&gt;=35 and x&lt;=97 and z&gt;=135 and z&lt;=202 then return end
   local y=0; local trunk=part(&quot;Alpine trunk&quot;,Vector3.new(1.3,8,1.3)*scale,Vector3.new(x,4*scale,z),colors.Wood,Enum.Material.Wood)
   for i=1,3 do
    local crown=part(&quot;Tree crown&quot;,Vector3.new(9-i,8-i,9-i)*scale,Vector3.new(x+(i==2 and 1.3 or -.3)*scale,(6+i*2.2)*scale,z),Color3.fromRGB(51+i*8,91+i*8,64+i*3),Enum.Material.Grass)
@@ -2127,8 +2127,8 @@ function World.Build()
  end
  local _,pickFrame=shop(&quot;PickaxeShop&quot;,Vector3.new(-61,0,66),&quot;PICKAXES&quot;,Color3.fromRGB(63,106,143))
  local _,upgradeFrame=shop(&quot;UpgradeShop&quot;,Vector3.new(-61,0,123),&quot;ITEM SHOP&quot;,Color3.fromRGB(126,81,139))
- local sell,sellFrame=shop(&quot;SellShop&quot;,Vector3.new(70,0,113),&quot;SELL ORE&quot;,Color3.fromRGB(74,132,92))
- local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(74,0,200),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
+ local sell,sellFrame=shop(&quot;SellShop&quot;,Vector3.new(65,0,85),&quot;SELL ORE&quot;,Color3.fromRGB(74,132,92))
+ local _,minerFrame=shop(&quot;MinersShop&quot;,Vector3.new(65,0,158),&quot;MINERS &amp; MACHINERY&quot;,Color3.fromRGB(43,128,139))
  require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
  local warehouseFrame=CFrame.lookAt(Vector3.new(43,0,37),Vector3.new(43,0,38))
@@ -2178,8 +2178,7 @@ function World.Build()
  delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
  lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
  require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})
- path(Vector3.new(42,0,134),Vector3.new(56,0,154),10)
- path(Vector3.new(56,0,154),Vector3.new(74,0,179),10)
+ path(Vector3.new(42,0,134),Vector3.new(65,0,137),10)
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
   part(&quot;Village bench&quot;,Vector3.new(12,.65,2.7),Vector3.new(x,2,111),colors.Wood,Enum.Material.WoodPlanks)
@@ -2536,6 +2535,45 @@ ContextActionService:SetTitle(&quot;MineOre&quot;,&quot;Mine&quot;)
 ContextActionService:SetPosition(&quot;MineOre&quot;,UDim2.fromScale(0.75,0.65))
 Input.WindowFocusReleased:Connect(stop)
 player.CharacterRemoving:Connect(stop)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">PlaceSigns</string><ProtectedString name="Source">-- Fade each player&apos;s nearby place labels without changing other players&apos; view.
+local Tags=game:GetService(&quot;CollectionService&quot;)
+local player=game.Players.LocalPlayer
+local signs={}
+local function add(board)
+ if not board:IsA(&quot;BasePart&quot;) or signs[board] then return end
+ local texts={}
+ local function capture(v) if v:IsA(&quot;TextLabel&quot;) then texts[v]={Text=v.TextTransparency,Stroke=v.TextStrokeTransparency} end end
+ for _,v in board:GetDescendants() do capture(v) end
+ signs[board]={Alpha=0,Local=board.LocalTransparencyModifier,Texts=texts,Connection=board.DescendantAdded:Connect(capture)}
+end
+for _,board in Tags:GetTagged(&quot;PlaceSign&quot;) do add(board) end
+Tags:GetInstanceAddedSignal(&quot;PlaceSign&quot;):Connect(add)
+Tags:GetInstanceRemovedSignal(&quot;PlaceSign&quot;):Connect(function(board)
+ local state=signs[board];if not state then return end
+ if board.Parent then board.LocalTransparencyModifier=state.Local end
+ for label,original in pairs(state.Texts) do if label.Parent then label.TextTransparency=original.Text;label.TextStrokeTransparency=original.Stroke end end
+ state.Connection:Disconnect();signs[board]=nil
+end)
+game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function(dt)
+ local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+ for board,state in pairs(signs) do
+  if not board.Parent then state.Connection:Disconnect();signs[board]=nil;continue end
+  -- Distance to the board&apos;s footprint also handles wide signs over paths.
+  local target=0
+  if root then
+   local p=board.CFrame:PointToObjectSpace(root.Position);local half=board.Size/2
+   local distance=Vector2.new(math.max(0,math.abs(p.X)-half.X),math.max(0,math.abs(p.Z)-half.Z)).Magnitude
+   target=math.clamp((22-distance)/14,0,1)
+  end
+  state.Alpha+=(target-state.Alpha)*math.min(1,dt*16)
+  if math.abs(state.Alpha-target)&lt;.005 then state.Alpha=target end
+  local alpha=state.Alpha
+  board.LocalTransparencyModifier=state.Local+(1-state.Local)*alpha
+  for label,original in pairs(state.Texts) do
+   if label.Parent then label.TextTransparency=original.Text+(1-original.Text)*alpha;label.TextStrokeTransparency=original.Stroke+(1-original.Stroke)*alpha end
+  end
+ end
+end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Shop</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local Input=game:GetService(&quot;UserInputService&quot;)
