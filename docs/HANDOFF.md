@@ -2,6 +2,10 @@
 
 Recorded 2026-10-24. Read AGENTS.md first. This is a snapshot, not proof of current desktop state.
 
+## Saved user overview camera (2026-10-24)
+
+Captured the user-positioned Studio edit camera overlooking the village square/temple. Stored exact float components in assets/OverviewCamera.json, updated only Camera CFrame/Focus in assets/EditableWorld.xml and rebuilt the tracked place. tools/RestoreOverview.lua restores this view through the edit command bar. Studio Workspace attributes OverviewCFrame, OverviewFocus and OverviewFieldOfView also retain a bookmark. No scenery or gameplay changes. Leave unrelated untracked public/ artwork alone.
+
 ## Latest admin next-level button (2026-10-24)
 
 Added Admin > Level up. The server derives the next XP threshold from current XP, grants only the remainder, updates Level and refuses at100. Existing admin/profile-ready guards apply; client supplies no XP amount. Panel expanded and scales to fit short phone views. RunCore passes including partial XP37->50, a later threshold, maximum cap and non-admin rejection. Rebuilt tracked place and synchronized both Debug sources into the existing Studio edit place. Actual button click advanced level1 to2 and triggered the celebration. Desktop and landscape iPhone17 Pro emulation checked; no physical phone test. Returned to edit/desktop. Ctrl+S after Play reports no changes pending; draft had been saved before Play. No publish.
