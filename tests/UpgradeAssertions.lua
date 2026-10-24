@@ -14,7 +14,7 @@ for _,id in Config.UpgradeOrder do assert(id~="MiningSpeed") end
 assert(Config.Pickaxes.Wooden.Price==5)
 print("PASS exponential upgrade prices, Diamond-gated level ten, hidden mining speed and paid wooden pickaxe")
 
-assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==100)
+assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==50)
 assert(Progression.UpgradeLevel("Run",1)==2 and Progression.UpgradeLevel("Endurance",1)==10 and Progression.UpgradeLevel("Recovery",1)==20)
 for toolIndex,id in Config.PickaxeOrder do
  local d=Config.Pickaxes[id];local investment=d.Price
@@ -30,11 +30,18 @@ for toolIndex,id in Config.PickaxeOrder do
  assert(value>=investment*4,"Intended ore return below 4x: "..id)
 end
 for level=2,100 do assert(Progression.XPForLevel(level)>Progression.XPForLevel(level-1)) end
-assert(table.find(Progression.Unlocks(15),"Miners workshop and placement"))
+assert(table.find(Progression.Unlocks(10),"Miners workshop and placement"))
 print("PASS 100-level pacing, milestone unlocks, and every pickaxe earns at least four times its full cost")
 
 local starterRunXP=(Config.Capacity-1)*Config.Ores.Clay.Strength
-assert(Progression.XPForLevel(2)>starterRunXP,"Level 2 must take at least two starter bag runs")
+assert(Progression.XPForLevel(2)<=starterRunXP,"First level-up fits in the first starter run")
+assert(Config.Upgrades.ContinuousMining.RequiredLevel==2)
+local tripValue=(Config.Capacity-1)*Config.Ores.Clay.Value
+assert(Config.Upgrades.ContinuousMining.Price>tripValue and Config.Upgrades.ContinuousMining.Price<=tripValue*1.1)
+assert(Config.MinersLevel==10)
+for index,id in Config.HeadOrder do
+ assert(Config.Heads[id].RequiredLevel==(index==1 and 10 or Config.Pickaxes[Config.PickaxeOrder[index]].RequiredLevel+10),"Automation must trail manual tools by ten levels")
+end
 for _,id in Config.HeadOrder do
  local h=Config.Heads[id];local repairCount=0
  for _,n in h.Costs do repairCount+=math.ceil(n/2) end
@@ -42,4 +49,4 @@ for _,id in Config.HeadOrder do
  local output=math.floor(h.Durability/Config.Ores[ore].Strength)*math.floor(h.Strength/Config.Ores[ore].Strength)
  assert(output>=20*repairCount,"Head repair-output ratio below 20: "..id)
 end
-print("PASS documented progression invariants: two-run first level and 20x repair-ore head output")
+print("PASS documented progression invariants: 50-XP first level, one-trip continuous mining, delayed automation and 20x repair-ore head output")

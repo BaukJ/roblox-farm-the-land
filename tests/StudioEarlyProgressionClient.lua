@@ -1,0 +1,25 @@
+-- Client command bar in Studio Play with mobile emulation enabled.
+assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsClient())
+local p=game.Players.LocalPlayer
+assert(p:GetAttribute("ProfileReady"))
+local P=require(game.ReplicatedStorage.Mining.Progression)
+local A=game:GetService("ContextActionService")
+local root=p.Character.HumanoidRootPart
+local origin,xp=root.CFrame,p:GetAttribute("XP")
+local function setXP(value)
+ p:SetAttribute("ProfileReady",false)
+ p:SetAttribute("XP",value)
+ p:SetAttribute("ProfileReady",true)
+end
+local ok,message=pcall(function()
+ local spot=workspace.MiningValley.MinerSpots:FindFirstChild("Clay_1")
+ assert(spot,"Clay pad has not streamed in")
+ root.CFrame=spot.CFrame*CFrame.new(0,3,0)
+ setXP(P.XPForLevel(9));task.wait(.3)
+ assert(not A:GetButton("ManageMiner").Visible,"Miner button visible before10")
+ setXP(P.XPForLevel(10));task.wait(.3)
+ assert(A:GetButton("ManageMiner").Visible,"Miner button missing at10")
+end)
+root.CFrame=origin;setXP(xp)
+assert(ok,message)
+print("PASS MOBILE miner button hidden at9, available at10")

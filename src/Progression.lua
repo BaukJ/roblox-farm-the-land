@@ -1,7 +1,7 @@
 local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return math.floor(100*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7) end
+function Progression.XPForLevel(level) return math.max(0,math.floor(100*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-50) end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute("XP") or 0
  local level=1
@@ -27,7 +27,7 @@ function Progression.Unlocks(level)
  local out={}
  for _,id in ipairs(Config.PickaxeOrder) do local d=Config.Pickaxes[id];if d.RequiredLevel==level then table.insert(out,d.Name.." pickaxe") end end
  for _,id in ipairs(Config.UpgradeOrder) do local d=Config.Upgrades[id]
-  for rank=1,d.MaxLevel do if Progression.UpgradeLevel(id,rank)==level then table.insert(out,d.Name.." rank "..rank) end end
+  for rank=1,d.MaxLevel do if Progression.UpgradeLevel(id,rank)==level then table.insert(out,d.MaxLevel==1 and d.Name or d.Name.." rank "..rank) end end
  end
  if level==Config.MinersLevel then table.insert(out,"Miners workshop and placement") end
  for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do

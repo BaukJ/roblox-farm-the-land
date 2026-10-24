@@ -3,10 +3,10 @@
 These are design constraints, not fixed tuning values. Honour them whenever XP, prices, durability, resources or unlocks change. Add rules here as decisions are made; update the matching checks too.
 
 - Progression should be gradual but steady, with clear goals combining XP/levels, money and accessible ores. The first few levels should come slightly more easily than later levels.
-- Reaching level 2 must require at least two full starter-bag mining runs, with no upgrades. Count the space used by the equipped pickaxe. The current first level-up requires 100 XP.
+- The first level-up (level 1 to 2) requires 50 XP and unlocks Continuous mining for 60 coins: just over one starter trip of 29 Clay worth58 coins, allowing one bag space for the pickaxe. Later XP thresholds retain their previous pacing minus50 total XP.
 - Successful manual mining grants XP equal to the ore strength once per hit, regardless of yield. Failed, cancelled or throttled hits grant none. Passive miners, sales, pickups and passage breaking grant no XP.
 - XP survives death. Levels are derived from permanent XP; the server enforces purchase and pickup gates.
-- Spread meaningful unlocks through the journey, especially early on. Major systems should land on clear milestones. Current targets: running at 2, endurance at 10, miners at 15, recovery at 20, final equipment around 100.
+- Spread meaningful unlocks through the journey, especially early on. Major systems should land on clear milestones. Current targets: running at 2, endurance at 10, miners at 10, recovery at 20, final equipment around 100.
 - Unlocking a purchase does not award it for free. Shop requirements and level-up unlock announcements must agree.
 - Hide future level-locked pickaxes except the next one, which shows its required level.
 - Every pickaxe must extract at least **4 times its full purchase value** from its intended ore before breaking. Purchase value includes cash plus the sale value of ore trade-ins. It must also recover at least its purchase value when used on any weaker supported saleable ore.
@@ -24,3 +24,5 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - Each energy drink occupies one bag space and is saved as a carried consumable. A native toolbelt stack equips it; Drink replaces Mine and consumes one for up to 100 exact energy, capped at maximum. Rejected use consumes none. Drinks follow bag death-drop/reset rules. A paid receipt that arrives after the bag fills is preserved as pending delivery until space is available, never lost or forced over capacity. Permanent pouch/shelf entitlements and receipt history survive gameplay reset. Paid cash grants no XP or level-gated access; receipt ID and reward must persist together without duplicate grants or lost overflow.
 - Rejoining restores the last safe server-observed position and facing, saved with the existing profile. Invalid/out-of-bounds/obstructed positions and saves without a position use the village spawn. Death and admin gameplay reset clear the previous location; ordinary respawning stays in the village. Flying/falling locations must not overwrite a safe position. Native Roblox streaming prepares a restored destination.
 - Shortcuts must connect nearby rooms across a substantially longer main-route detour. Each should save at least 45% of the corresponding walking distance; verify slopes, continuous floors and clear entrances whenever the map changes. Main-road gates must remain in progression order.
+
+- Miner heads trail matching manual pickaxes by ten levels; the basic head unlocks at level10 (nine after Wooden). Higher head requirements above the level100 cap remain locked. Preserve existing equipment and saved resources. Hide the miner action until level10.

@@ -497,13 +497,14 @@ Actions:BindActionAtPriority("HoldToSell",function(_,state)
  return Enum.ContextActionResult.Sink
 end,false,3000,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 Actions:BindAction("ManageMiner",function(_,state)
- if state==Enum.UserInputState.Begin and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalMerchantActive") then
+ if state==Enum.UserInputState.Begin and Progression.PlayerLevel(player)>=Config.MinersLevel and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalMerchantActive") then
   selectedSpot=nearSpot.Name; if mode=="Spot" then open(nil) else open("Spot") end; return Enum.ContextActionResult.Sink
  end
  return Enum.ContextActionResult.Pass
 end,true,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
 Actions:SetTitle("ManageMiner","Miners")
 Actions:SetPosition("ManageMiner",UDim2.fromScale(.55,.65))
+UI.TouchAction(Actions,"ManageMiner",144,134,false)
 Input.WindowFocusReleased:Connect(function() sellHeld=false end)
 local function distance(root,part)
  local p,h=part.CFrame:PointToObjectSpace(root.Position),part.Size/2
@@ -521,7 +522,9 @@ RunService.Heartbeat:Connect(function(dt)
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
   end
   local best=Config.SpotRange
+  if Progression.PlayerLevel(player)>=Config.MinersLevel then
   for _,spot in ipairs(map.MinerSpots:GetChildren()) do local d=distance(root,spot); if d<=best then best=d; nextSpot=spot end end
+  end
  end
  if nextShop~=nearShop then
   if nextShop~=dismissedShop then dismissedShop=nil end

@@ -2,6 +2,14 @@
 
 Recorded 2026-10-24. Read AGENTS.md first. This is a snapshot, not proof of current desktop state.
 
+## Latest progression and level-up UI (2026-10-24)
+
+First level-up is50 XP (level1 to2). Continuous mining unlocks at2 for60 coins: one starter run holds29 Clay plus a pickaxe, worth58 coins. Later XP thresholds use the previous curve minus50, retaining later interval pacing. XP totals/possessions are preserved. Miners unlock at10; the basic head is available then and later heads require matching manual pickaxe level+10. Requirements above100 remain locked. Engines/baskets begin at10,20,30...100. Miner action rejects/does not show before10.
+
+Replaced the celebration with a teal/gold gradient milestone card, level medallion, individually styled scrollable unlock rows, restrained confetti, animated entrance, and an Onward button plus timed dismissal. Single-rank upgrades omit redundant rank1 text. Phone landscape gets shorter unlock rows and a raised button to clear the native toolbelt. Checked desktop and740x360 Samsung phone emulation in Studio. Actual client assertions passed: miner button hidden at9 and visible near a pad at10. Client preview XP/location were restored; no cloud player profile was edited. Portrait and physical-phone checks are still pending.
+
+RunCore passes with explicit50-XP/one-trip-price/manual-vs-head-delay checks and updated legacy migration expectations. Generated editable map still has3433 descendants/11 rooms. Config source hash refreshed only after evaluating old/new Config with official Lune and comparing every generator-read value (Ores, OreOrder, RoomOres, MinerSlots, PickaxeOrder/names and walk speed); geometry inputs are unchanged, so no scenery regeneration was needed. Four changed scripts synchronized to Studio via imported model; final HUD/Progression refinements assigned through the edit command bar. Draft save completion observed at16:07:26: Saved new changes in "Mining Valley" to Roblox. No publish.
+
 ## Latest completed work (2026-10-24)
 
 The user clarified that the 100-Robux second pouch is a permanent unlock followed by its own coin upgrades, independent of the main bag. Implemented SecondPouchRank save/reset/UI/visual handling, matching the main bag cash curve and level gates with no ore charge. Higher legacy paid stages remain preserved. The dwarf chest grants ordinary spendable game coins.

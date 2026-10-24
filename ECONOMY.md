@@ -2,25 +2,25 @@
 
 Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.
 
-Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Level L begins at floor(100 × (L−1)^1.7) total XP. Level 2 requires 100 XP (50 Clay hits); level 3 requires 324 XP; level 4 requires 647 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Death preserves XP.
+Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Level L begins at max(0, floor(100 × (L−1)^1.7) − 50) total XP. Level 2 requires 50 XP (25 Clay hits); level 3 requires 274 XP; level 4 requires 597 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Death preserves XP.
 
 ## Early milestones
 
 | Level | Unlock for purchase |
 |---:|---|
 | 2 | Running rank 1, $100 |
-| 3 | Continuous mining, $150 |
+| 2 | Continuous mining, $60 (30 Clay in sale value; starter trip holds29) |
 | 4 | Copper pickaxe, $500, no ore toll |
 | 5 | Bag rank 1, $150 |
 | 6 | Warehouse rank 1, $300 + 6 Clay |
 | 8 | Iron pickaxe, $2,000 + 8 Copper |
 | 10 | Endurance rank 1, $500 |
 | 12 | Bronze pickaxe, $3,400 + 10 Coal |
-| 15 | Miners workshop, basic miner $2,500 + 8 Clay + 2 Copper |
+| 10 | Miners workshop, basic miner $2,500 + 8 Clay + 2 Copper |
 | 16 | Steel pickaxe |
 | 20 | Recovery rank 1, $1,000 |
 
-Later pickaxes unlock at 21, 26, 31, then every five levels through 96; the final pickaxe requires 100. Ten-rank upgrades distribute their remaining ranks between their first milestone and level 100. Heads follow pickaxe levels with a minimum of 15; engines/baskets unlock at 15,22,30,40,50,60,70,80,90,100. Unlocks grant access to purchases, not free items. Not every level grants content. The shared unlock catalogue drives celebration text and matches shop gates.
+Later pickaxes unlock at 21, 26, 31, then every five levels through 96; the final pickaxe requires 100. Ten-rank upgrades distribute their remaining ranks between their first milestone and level 100. Heads unlock ten levels after matching manual pickaxes (basic head at10); requirements above100 stay locked. Engines/baskets unlock at 10,20,30,40,50,60,70,80,90,100. Unlocks grant access to purchases, not free items. Not every level grants content. The shared unlock catalogue drives celebration text and matches shop gates.
 
 The pickaxe shop shows every level-available tool and only the next level-locked pickaxe. Level changes refresh this immediately. A popup, coloured confetti and a local chime celebrate earned levels; profile loading does not. Multiple earned levels queue their individual celebrations.
 

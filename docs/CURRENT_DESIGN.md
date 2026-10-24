@@ -42,7 +42,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Miners and repair
 
-- Entire workshop creation/edit menu is gated at level 15. It offers New miner or one of your bag miners to edit. Machine parts are selected by clicking the displayed miner's parts, with thumbnail choices; avoid reverting to a plain part list.
+- Entire workshop creation/edit menu is gated at level 10. It offers New miner or one of your bag miners to edit. Machine parts are selected by clicking the displayed miner's parts, with thumbnail choices; avoid reverting to a plain part list.
 - Parts: drill head (strength/yield), engine (cycle interval), basket (capacity), frame (currently one basic frame). Frame allows future failure/part progression; failures are not implemented yet.
 - Purchase/edit shows complete cash/ore cost. A replacement part costs its full new cost, with no trade-in discount. Consume resources from bag before warehouse.
 - Build miner hides purchase controls and shows one three-second bottom-up opacity loader; completion returns to the main menu with fading 'in your bag' feedback. Server reserves the paid item immediately so disconnecting mid-animation cannot lose it.
@@ -66,13 +66,13 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Multiplayer, saves, sound and admin
 
-### Paid extras and visitors (source prepared; Studio/listing verification pending)
+### Paid extras and visitors
 
 - A travelling pedlar visits the square for five minutes every twenty minutes and sells energy drinks for an intended 10 Robux each. Each drink occupies one bag space and follows bag death-drop/reset rules. Equipping the native toolbelt drink stack replaces Mine with Drink (also E/click/controller X); each activation consumes one, restoring up to 100 energy capped at maximum. Full-energy/dead/unequipped use consumes none. Bag cards equip instead of consuming. A full bag blocks a new prompt; already-paid undeliverable drinks wait safely for space.
 - One 500-Robux permanent Double shelves pass doubles the entire warehouse capacity, including future standard upgrades, and reveals its back rack. Each standard warehouse rank visibly lengthens the building by two studs. Visuals are personal; shared walkable boundaries remain fixed.
 - A shared dwarf with a gold chest walks the valley for the first five minutes of each hour, stops when approached, and opens a dialogue. Open dialogues and purchase reservations extend his stay. His intended 100-Robux chest grants cash appropriate to the player's level: at least $5,000 or ten full level-appropriate tool investments. Show the exact amount before prompting. No XP/level gates are bypassed.
 - One buyer reserves each dwarf visit's chest. Cancellation releases it; a sale removes the dwarf for everyone in that server. A reserved buyer disconnecting retires that encounter, while paid receipts remain deliverable on rejoin. Rewards/receipt IDs must save together, replay once, preserve promised offers and retain wallet overflow as credit. Purchase prompt completion alone never grants consumables/cash/passes.
-- Real listings and exact intended prices are documented in `ROBLOX_PURCHASES.md`; IDs remain zero until created in this experience. Client prices come from Roblox. Clearly labelled Studio previews never charge Robux. Native Roblox streaming handles map/NPC loading; there is no custom world streaming system.
+- Real listings and exact intended prices are documented in `ROBLOX_PURCHASES.md`; all four real IDs are configured. Client prices come from Roblox. Clearly labelled Studio previews never charge Robux. Native Roblox streaming handles map/NPC loading; there is no custom world streaming system.
 
 ### Multiplayer and admin
 
@@ -84,3 +84,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 - BaukMaster UserId 5868545923 is live admin; Studio testers also have access. Private Admin button/popup, desktop L, passage debug counts, +10,000 energy, +$1m, +1,000 every ore into warehouse, best pickaxe, fly/noclip, Reset progress. Only server ID/Studio checks grant permission; a spoofed UI flag grants nothing.
 - Reset requires two taps within eight seconds and a single-use server confirmation. It resets only caller gameplay (including warehouse, placements, XP, upgrades, passages), gives starter $5 and preserves paid bag ownership. It requests a normal immediate save. Admin rewards affect the real profile in a live game.
 - Fly supports keyboard and mobile joystick/Up/Down. Cleanup restores collision/rotation on stop/death/respawn. Private overlays are invisible to other players; the flying character is not invisible.
+
+### Latest early progression and celebration
+
+First level-up requires50 XP. Continuous mining unlocks at level2 for60 coins, just over one starter Clay trip. Miners unlock at10; later heads trail matching manual tools by10 levels. The miner action is hidden before10. The level-up celebration has a responsive teal/gold milestone card, a level medallion, individual scrolling unlock rows, restrained confetti and an Onward button; unlocks grant purchase access, not free items.

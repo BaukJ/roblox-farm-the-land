@@ -142,7 +142,7 @@ return Rules
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;,&quot;QuarryLink&quot;,&quot;QuarryLinkExit&quot;,&quot;WarehouseLink&quot;,&quot;WarehouseLinkExit&quot;},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
- MaxPlayerLevel=100, MinersLevel=15, PassageHits=5,
+ MaxPlayerLevel=100, MinersLevel=10, PassageHits=5,
  MinerSlots={Clay=2,Copper=0,Coal=1},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
@@ -151,7 +151,7 @@ return Rules
  PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},
  UpgradeOrder={&quot;ContinuousMining&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
  Upgrades={
-  ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=150,RequiredLevel=3},
+  ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
   MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;20% faster each level.&quot;,MaxLevel=5,Price=60,Hidden=true},
   Run={Name=&quot;Run&quot;,Description=&quot;Unlock running, then +1 speed per level (18–27).&quot;,MaxLevel=10,Price=100,RequiredLevel=2,PriceGrowth=3.25,ProgressionCosts=true},
   Endurance={Name=&quot;Endurance&quot;,Description=&quot;+25 maximum energy per level (up to 350).&quot;,MaxLevel=10,Price=500,RequiredLevel=10,PriceGrowth=3.25,ProgressionCosts=true},
@@ -207,7 +207,7 @@ for index,name in ipairs(tools) do
  end
  local head=&quot;H&quot;..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=math.max(Config.MinersLevel,pickLevels[index]),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
+ Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=index==1 and Config.MinersLevel or pickLevels[index]+10,Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
  local repairOres=math.ceil((3+index)/2)
  Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
@@ -217,8 +217,8 @@ local capacities={10,20,35,55,80,120,180,260,380,550}
 for i=1,10 do
  local e,b=&quot;E&quot;..i,&quot;B&quot;..i
  table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
- Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({15,22,30,40,50,60,70,80,90,100})[i],Price=math.floor(1000*2.2^(i-1)),Costs=i==1 and {Copper=2} or {[Config.OreOrder[({2,3,5,7,9,11,13,15,18,21})[i]]]=4+i*2}}
- Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({15,22,30,40,50,60,70,80,90,100})[i],Price=math.floor(625*2.1^(i-1)),Costs=i==1 and {Clay=4} or {[Config.OreOrder[({1,3,5,7,9,11,13,15,18,21})[i]]]=3+i*2}}
+ Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(1000*2.2^(i-1)),Costs=i==1 and {Copper=2} or {[Config.OreOrder[({2,3,5,7,9,11,13,15,18,21})[i]]]=4+i*2}}
+ Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(625*2.1^(i-1)),Costs=i==1 and {Clay=4} or {[Config.OreOrder[({1,3,5,7,9,11,13,15,18,21})[i]]]=3+i*2}}
 end
 return Config
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinerPreview</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
@@ -304,7 +304,7 @@ return Format
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Progression</string><ProtectedString name="Source">local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return math.floor(100*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7) end
+function Progression.XPForLevel(level) return math.max(0,math.floor(100*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-50) end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute(&quot;XP&quot;) or 0
  local level=1
@@ -330,7 +330,7 @@ function Progression.Unlocks(level)
  local out={}
  for _,id in ipairs(Config.PickaxeOrder) do local d=Config.Pickaxes[id];if d.RequiredLevel==level then table.insert(out,d.Name..&quot; pickaxe&quot;) end end
  for _,id in ipairs(Config.UpgradeOrder) do local d=Config.Upgrades[id]
-  for rank=1,d.MaxLevel do if Progression.UpgradeLevel(id,rank)==level then table.insert(out,d.Name..&quot; rank &quot;..rank) end end
+  for rank=1,d.MaxLevel do if Progression.UpgradeLevel(id,rank)==level then table.insert(out,d.MaxLevel==1 and d.Name or d.Name..&quot; rank &quot;..rank) end end
  end
  if level==Config.MinersLevel then table.insert(out,&quot;Miners workshop and placement&quot;) end
  for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do
@@ -3355,26 +3355,62 @@ local function celebrate()
  celebrating=true
  local entry=table.remove(queue,1)
  local layer=Instance.new(&quot;Frame&quot;);layer.Name=&quot;LevelUpCelebration&quot;;layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=30;layer.Parent=gui
- local panel=Instance.new(&quot;Frame&quot;);panel.AnchorPoint=Vector2.new(.5,0);panel.Position=UDim2.new(.5,0,0,64);panel.Size=UDim2.new(.8,0,0,220);panel.BackgroundColor3=Color3.fromRGB(29,42,57);panel.ZIndex=31;panel.Parent=layer
- Instance.new(&quot;UICorner&quot;,panel).CornerRadius=UDim.new(0,16)
- local stroke=Instance.new(&quot;UIStroke&quot;,panel);stroke.Color=Color3.fromRGB(255,211,103);stroke.Thickness=3
- local title=Instance.new(&quot;TextLabel&quot;);title.BackgroundTransparency=1;title.Size=UDim2.new(1,-20,0,58);title.Position=UDim2.fromOffset(10,5);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,220,120);title.TextSize=28;title.Text=&quot;LEVEL &quot;..entry..&quot;!&quot;;title.ZIndex=32;title.Parent=panel
+ local gold=Color3.fromRGB(238,201,126)
+ local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;MilestoneCard&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(420,380);panel.BackgroundColor3=Color3.new(1,1,1);panel.BorderSizePixel=0;panel.ZIndex=31;panel.Parent=layer
+ Instance.new(&quot;UICorner&quot;,panel).CornerRadius=UDim.new(0,22)
+ local gradient=Instance.new(&quot;UIGradient&quot;,panel);gradient.Color=ColorSequence.new(Color3.fromRGB(43,66,69),Color3.fromRGB(18,28,38));gradient.Rotation=75
+ local stroke=Instance.new(&quot;UIStroke&quot;,panel);stroke.Color=gold;stroke.Transparency=.35;stroke.Thickness=1.5
+ local scale=Instance.new(&quot;UIScale&quot;,panel)
+ local function resize()
+  local size=gui.AbsoluteSize;if size.X&lt;1 or size.Y&lt;1 then return end
+  scale.Scale=math.min(1,(size.X-24)/420,(size.Y-32)/380)
+  local short=size.Y&lt;450
+  local unlocks=panel:FindFirstChild(&quot;Unlocks&quot;);local button=panel:FindFirstChild(&quot;Continue&quot;)
+  if unlocks and button then
+   unlocks.Size=UDim2.fromOffset(372,short and 60 or 100)
+   button.Position=UDim2.fromOffset(24,short and 278 or 321)
+   for _,row in unlocks:GetChildren() do if row:IsA(&quot;Frame&quot;) then
+    row.Size=UDim2.new(1,-7,0,short and 26 or 42)
+    for _,label in row:GetChildren() do if label:IsA(&quot;TextLabel&quot;) then label.Size=UDim2.fromOffset(label.Size.X.Offset,short and 26 or 42) end end
+   end end
+  end
+ end
+ local resizeConnection=gui:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(resize);resize()
+ local function text(parent,name,value,x,y,w,h,size,color)
+  local label=Instance.new(&quot;TextLabel&quot;);label.Name=name;label.BackgroundTransparency=1;label.Position=UDim2.fromOffset(x,y);label.Size=UDim2.fromOffset(w,h);label.Font=Enum.Font.GothamMedium;label.Text=value;label.TextSize=size;label.TextColor3=color;label.ZIndex=33;label.Parent=parent;return label
+ end
+ text(panel,&quot;Eyebrow&quot;,&quot;M I L E S T O N E   R E A C H E D&quot;,24,19,372,22,11,gold)
+ local badge=Instance.new(&quot;Frame&quot;);badge.Size=UDim2.fromOffset(72,72);badge.Position=UDim2.fromOffset(174,51);badge.BackgroundColor3=Color3.fromRGB(218,180,106);badge.ZIndex=32;badge.Parent=panel;Instance.new(&quot;UICorner&quot;,badge).CornerRadius=UDim.new(1,0)
+ local number=text(badge,&quot;Level&quot;,tostring(entry),0,0,72,72,34,Color3.fromRGB(32,45,48));number.Font=Enum.Font.GothamBold
+ local title=text(panel,&quot;Title&quot;,&quot;Level up!&quot;,24,132,372,35,27,Color3.fromRGB(245,240,225));title.Font=Enum.Font.GothamBold
  local unlocks=Progression.Unlocks(entry)
- local scroll=Instance.new(&quot;ScrollingFrame&quot;);scroll.Size=UDim2.new(1,-30,1,-78);scroll.Position=UDim2.fromOffset(15,63);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=4;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
- local body=Instance.new(&quot;TextLabel&quot;);body.BackgroundTransparency=1;body.Size=UDim2.new(1,-8,0,0);body.AutomaticSize=Enum.AutomaticSize.Y;body.TextYAlignment=Enum.TextYAlignment.Top;body.Font=Enum.Font.Gotham;body.TextColor3=Color3.new(1,1,1);body.TextSize=16;body.TextWrapped=true;body.ZIndex=32;body.Text=#unlocks&gt;0 and &quot;New purchases unlocked:\n&quot;..table.concat(unlocks,&quot;\n&quot;) or &quot;Your mining experience is growing. Keep exploring!&quot;;body.Parent=scroll
+ text(panel,&quot;Subtitle&quot;,#unlocks&gt;0 and &quot;New possibilities in the village&quot; or &quot;Another step into the valley&quot;,24,170,372,23,14,Color3.fromRGB(169,190,194))
+ local scroll=Instance.new(&quot;ScrollingFrame&quot;);scroll.Name=&quot;Unlocks&quot;;scroll.Size=UDim2.fromOffset(372,100);scroll.Position=UDim2.fromOffset(24,207);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.ScrollBarImageColor3=gold;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
+ local list=Instance.new(&quot;UIListLayout&quot;,scroll);list.Padding=UDim.new(0,7)
+ for _,unlock in (#unlocks&gt;0 and unlocks or {&quot;Keep mining, exploring and building your fortune.&quot;}) do
+  local row=Instance.new(&quot;Frame&quot;);row.Size=UDim2.new(1,-7,0,42);row.BackgroundColor3=Color3.fromRGB(57,81,79);row.BackgroundTransparency=.25;row.BorderSizePixel=0;row.ZIndex=32;row.Parent=scroll;Instance.new(&quot;UICorner&quot;,row).CornerRadius=UDim.new(0,9)
+  text(row,&quot;Spark&quot;,&quot;+&quot;,9,0,24,42,17,gold)
+  local label=text(row,&quot;Unlock&quot;,unlock,42,0,310,42,14,Color3.fromRGB(233,240,230));label.TextWrapped=true;label.TextXAlignment=Enum.TextXAlignment.Left
+ end
+ local close=Instance.new(&quot;TextButton&quot;);close.Name=&quot;Continue&quot;;close.Size=UDim2.fromOffset(372,40);close.Position=UDim2.fromOffset(24,321);close.BackgroundColor3=Color3.fromRGB(218,180,106);close.TextColor3=Color3.fromRGB(30,43,44);close.Text=&quot;Onward  →&quot;;close.Font=Enum.Font.GothamBold;close.TextSize=15;close.AutoButtonColor=true;close.ZIndex=33;close.Parent=panel;Instance.new(&quot;UICorner&quot;,close).CornerRadius=UDim.new(0,11)
+ resize()
+ panel.Position=UDim2.fromScale(.5,.53);Tween:Create(panel,TweenInfo.new(.4,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Position=UDim2.fromScale(.5,.5)}):Play()
  local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.55;sound.Parent=gui;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
- for i=1,64 do
-  local bit=Instance.new(&quot;Frame&quot;);bit.Size=UDim2.fromOffset(7,12);bit.Position=UDim2.fromScale(math.random(),-.05);bit.Rotation=math.random(360);bit.BackgroundColor3=Color3.fromHSV(math.random(),.65,1);bit.BorderSizePixel=0;bit.ZIndex=35;bit.Parent=layer
+ for i=1,28 do
+  local bit=Instance.new(&quot;Frame&quot;);bit.Size=UDim2.fromOffset(7,12);bit.Position=UDim2.fromScale(math.random(),-.05);bit.Rotation=math.random(360);bit.BackgroundColor3=(i%2==0 and gold or Color3.fromRGB(111,186,158));bit.BorderSizePixel=0;bit.ZIndex=35;bit.Parent=layer
   Tween:Create(bit,TweenInfo.new(2+math.random()*2,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromScale(math.random(),1.1),Rotation=math.random(-720,720),BackgroundTransparency=1}):Play()
  end
- task.delay(6,function()
+ local finished=false
+ local function finish()
+  if finished then return end;finished=true;resizeConnection:Disconnect()
   for _,object in layer:GetDescendants() do
-   if object:IsA(&quot;GuiObject&quot;) then Tween:Create(object,TweenInfo.new(.5),{BackgroundTransparency=1}):Play() end
-   if object:IsA(&quot;TextLabel&quot;) then Tween:Create(object,TweenInfo.new(.5),{TextTransparency=1}):Play() end
+   if object:IsA(&quot;GuiObject&quot;) then Tween:Create(object,TweenInfo.new(.3),{BackgroundTransparency=1}):Play() end
+   if object:IsA(&quot;TextLabel&quot;) or object:IsA(&quot;TextButton&quot;) then Tween:Create(object,TweenInfo.new(.3),{TextTransparency=1}):Play() end
   end
-  Tween:Create(stroke,TweenInfo.new(.5),{Transparency=1}):Play()
-  task.wait(.5);layer:Destroy();celebrating=false;celebrate()
- end)
+  Tween:Create(stroke,TweenInfo.new(.3),{Transparency=1}):Play()
+  task.delay(.3,function() layer:Destroy();celebrating=false;celebrate() end)
+ end
+ close.Activated:Connect(finish);task.delay(7,finish)
 end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function()
  local level=Progression.PlayerLevel(player)
@@ -4297,13 +4333,14 @@ Actions:BindActionAtPriority(&quot;HoldToSell&quot;,function(_,state)
  return Enum.ContextActionResult.Sink
 end,false,3000,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 Actions:BindAction(&quot;ManageMiner&quot;,function(_,state)
- if state==Enum.UserInputState.Begin and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
+ if state==Enum.UserInputState.Begin and Progression.PlayerLevel(player)&gt;=Config.MinersLevel and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
   selectedSpot=nearSpot.Name; if mode==&quot;Spot&quot; then open(nil) else open(&quot;Spot&quot;) end; return Enum.ContextActionResult.Sink
  end
  return Enum.ContextActionResult.Pass
 end,true,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
 Actions:SetTitle(&quot;ManageMiner&quot;,&quot;Miners&quot;)
 Actions:SetPosition(&quot;ManageMiner&quot;,UDim2.fromScale(.55,.65))
+UI.TouchAction(Actions,&quot;ManageMiner&quot;,144,134,false)
 Input.WindowFocusReleased:Connect(function() sellHeld=false end)
 local function distance(root,part)
  local p,h=part.CFrame:PointToObjectSpace(root.Position),part.Size/2
@@ -4321,7 +4358,9 @@ RunService.Heartbeat:Connect(function(dt)
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)&lt;=Config.ShopRange then nextShop=entry[2]; break end
   end
   local best=Config.SpotRange
+  if Progression.PlayerLevel(player)&gt;=Config.MinersLevel then
   for _,spot in ipairs(map.MinerSpots:GetChildren()) do local d=distance(root,spot); if d&lt;=best then best=d; nextSpot=spot end end
+  end
  end
  if nextShop~=nearShop then
   if nextShop~=dismissedShop then dismissedShop=nil end

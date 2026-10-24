@@ -28,7 +28,7 @@ end
 local function run(Codec,Items)
  local legacy={Version=2,Cash=123,Pickaxes={pick={Kind="Iron",Durability=700}},Inventory={},Warehouse={Copper=98},Placements={Copper_1={Build="H2|E1|B1|F1",HeadDurability=201,Stored=7,ItemId="copper-drill"},Coal_2={Build="H3|E1|B1|F1",HeadDurability=150,Stored=8,ItemId="coal-drill"},Coal_1={Build="H3|E1|B1|F1",HeadDurability=140,Stored=4,ItemId="retained"}}}
  local p=player();assert(Codec.Apply(p,legacy))
- assert(p:GetAttribute("Level")==Config.MinersLevel,"Existing miner access lost")
+ assert(p:GetAttribute("Level")>=Progression.BuildRequiredLevel("H3|E1|B1|F1"),"Existing miner access lost")
  assert(#p.Miners:GetChildren()==2 and #p.Placements:GetChildren()==1,"Removed slot migration")
  assert(p.Warehouse.Copper.Value==105 and p.Warehouse.Coal.Value==8,"Stored ore lost")
  assert(p.Miners:FindFirstChild("copper-drill"):GetAttribute("HeadDurability")==201,"Migrated wear lost")

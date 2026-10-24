@@ -27,26 +27,62 @@ local function celebrate()
  celebrating=true
  local entry=table.remove(queue,1)
  local layer=Instance.new("Frame");layer.Name="LevelUpCelebration";layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=30;layer.Parent=gui
- local panel=Instance.new("Frame");panel.AnchorPoint=Vector2.new(.5,0);panel.Position=UDim2.new(.5,0,0,64);panel.Size=UDim2.new(.8,0,0,220);panel.BackgroundColor3=Color3.fromRGB(29,42,57);panel.ZIndex=31;panel.Parent=layer
- Instance.new("UICorner",panel).CornerRadius=UDim.new(0,16)
- local stroke=Instance.new("UIStroke",panel);stroke.Color=Color3.fromRGB(255,211,103);stroke.Thickness=3
- local title=Instance.new("TextLabel");title.BackgroundTransparency=1;title.Size=UDim2.new(1,-20,0,58);title.Position=UDim2.fromOffset(10,5);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,220,120);title.TextSize=28;title.Text="LEVEL "..entry.."!";title.ZIndex=32;title.Parent=panel
+ local gold=Color3.fromRGB(238,201,126)
+ local panel=Instance.new("Frame");panel.Name="MilestoneCard";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(420,380);panel.BackgroundColor3=Color3.new(1,1,1);panel.BorderSizePixel=0;panel.ZIndex=31;panel.Parent=layer
+ Instance.new("UICorner",panel).CornerRadius=UDim.new(0,22)
+ local gradient=Instance.new("UIGradient",panel);gradient.Color=ColorSequence.new(Color3.fromRGB(43,66,69),Color3.fromRGB(18,28,38));gradient.Rotation=75
+ local stroke=Instance.new("UIStroke",panel);stroke.Color=gold;stroke.Transparency=.35;stroke.Thickness=1.5
+ local scale=Instance.new("UIScale",panel)
+ local function resize()
+  local size=gui.AbsoluteSize;if size.X<1 or size.Y<1 then return end
+  scale.Scale=math.min(1,(size.X-24)/420,(size.Y-32)/380)
+  local short=size.Y<450
+  local unlocks=panel:FindFirstChild("Unlocks");local button=panel:FindFirstChild("Continue")
+  if unlocks and button then
+   unlocks.Size=UDim2.fromOffset(372,short and 60 or 100)
+   button.Position=UDim2.fromOffset(24,short and 278 or 321)
+   for _,row in unlocks:GetChildren() do if row:IsA("Frame") then
+    row.Size=UDim2.new(1,-7,0,short and 26 or 42)
+    for _,label in row:GetChildren() do if label:IsA("TextLabel") then label.Size=UDim2.fromOffset(label.Size.X.Offset,short and 26 or 42) end end
+   end end
+  end
+ end
+ local resizeConnection=gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize);resize()
+ local function text(parent,name,value,x,y,w,h,size,color)
+  local label=Instance.new("TextLabel");label.Name=name;label.BackgroundTransparency=1;label.Position=UDim2.fromOffset(x,y);label.Size=UDim2.fromOffset(w,h);label.Font=Enum.Font.GothamMedium;label.Text=value;label.TextSize=size;label.TextColor3=color;label.ZIndex=33;label.Parent=parent;return label
+ end
+ text(panel,"Eyebrow","M I L E S T O N E   R E A C H E D",24,19,372,22,11,gold)
+ local badge=Instance.new("Frame");badge.Size=UDim2.fromOffset(72,72);badge.Position=UDim2.fromOffset(174,51);badge.BackgroundColor3=Color3.fromRGB(218,180,106);badge.ZIndex=32;badge.Parent=panel;Instance.new("UICorner",badge).CornerRadius=UDim.new(1,0)
+ local number=text(badge,"Level",tostring(entry),0,0,72,72,34,Color3.fromRGB(32,45,48));number.Font=Enum.Font.GothamBold
+ local title=text(panel,"Title","Level up!",24,132,372,35,27,Color3.fromRGB(245,240,225));title.Font=Enum.Font.GothamBold
  local unlocks=Progression.Unlocks(entry)
- local scroll=Instance.new("ScrollingFrame");scroll.Size=UDim2.new(1,-30,1,-78);scroll.Position=UDim2.fromOffset(15,63);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=4;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
- local body=Instance.new("TextLabel");body.BackgroundTransparency=1;body.Size=UDim2.new(1,-8,0,0);body.AutomaticSize=Enum.AutomaticSize.Y;body.TextYAlignment=Enum.TextYAlignment.Top;body.Font=Enum.Font.Gotham;body.TextColor3=Color3.new(1,1,1);body.TextSize=16;body.TextWrapped=true;body.ZIndex=32;body.Text=#unlocks>0 and "New purchases unlocked:\n"..table.concat(unlocks,"\n") or "Your mining experience is growing. Keep exploring!";body.Parent=scroll
+ text(panel,"Subtitle",#unlocks>0 and "New possibilities in the village" or "Another step into the valley",24,170,372,23,14,Color3.fromRGB(169,190,194))
+ local scroll=Instance.new("ScrollingFrame");scroll.Name="Unlocks";scroll.Size=UDim2.fromOffset(372,100);scroll.Position=UDim2.fromOffset(24,207);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.ScrollBarImageColor3=gold;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
+ local list=Instance.new("UIListLayout",scroll);list.Padding=UDim.new(0,7)
+ for _,unlock in (#unlocks>0 and unlocks or {"Keep mining, exploring and building your fortune."}) do
+  local row=Instance.new("Frame");row.Size=UDim2.new(1,-7,0,42);row.BackgroundColor3=Color3.fromRGB(57,81,79);row.BackgroundTransparency=.25;row.BorderSizePixel=0;row.ZIndex=32;row.Parent=scroll;Instance.new("UICorner",row).CornerRadius=UDim.new(0,9)
+  text(row,"Spark","+",9,0,24,42,17,gold)
+  local label=text(row,"Unlock",unlock,42,0,310,42,14,Color3.fromRGB(233,240,230));label.TextWrapped=true;label.TextXAlignment=Enum.TextXAlignment.Left
+ end
+ local close=Instance.new("TextButton");close.Name="Continue";close.Size=UDim2.fromOffset(372,40);close.Position=UDim2.fromOffset(24,321);close.BackgroundColor3=Color3.fromRGB(218,180,106);close.TextColor3=Color3.fromRGB(30,43,44);close.Text="Onward  →";close.Font=Enum.Font.GothamBold;close.TextSize=15;close.AutoButtonColor=true;close.ZIndex=33;close.Parent=panel;Instance.new("UICorner",close).CornerRadius=UDim.new(0,11)
+ resize()
+ panel.Position=UDim2.fromScale(.5,.53);Tween:Create(panel,TweenInfo.new(.4,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Position=UDim2.fromScale(.5,.5)}):Play()
  local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.Volume=.55;sound.Parent=gui;sound:Play();game:GetService("Debris"):AddItem(sound,3)
- for i=1,64 do
-  local bit=Instance.new("Frame");bit.Size=UDim2.fromOffset(7,12);bit.Position=UDim2.fromScale(math.random(),-.05);bit.Rotation=math.random(360);bit.BackgroundColor3=Color3.fromHSV(math.random(),.65,1);bit.BorderSizePixel=0;bit.ZIndex=35;bit.Parent=layer
+ for i=1,28 do
+  local bit=Instance.new("Frame");bit.Size=UDim2.fromOffset(7,12);bit.Position=UDim2.fromScale(math.random(),-.05);bit.Rotation=math.random(360);bit.BackgroundColor3=(i%2==0 and gold or Color3.fromRGB(111,186,158));bit.BorderSizePixel=0;bit.ZIndex=35;bit.Parent=layer
   Tween:Create(bit,TweenInfo.new(2+math.random()*2,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromScale(math.random(),1.1),Rotation=math.random(-720,720),BackgroundTransparency=1}):Play()
  end
- task.delay(6,function()
+ local finished=false
+ local function finish()
+  if finished then return end;finished=true;resizeConnection:Disconnect()
   for _,object in layer:GetDescendants() do
-   if object:IsA("GuiObject") then Tween:Create(object,TweenInfo.new(.5),{BackgroundTransparency=1}):Play() end
-   if object:IsA("TextLabel") then Tween:Create(object,TweenInfo.new(.5),{TextTransparency=1}):Play() end
+   if object:IsA("GuiObject") then Tween:Create(object,TweenInfo.new(.3),{BackgroundTransparency=1}):Play() end
+   if object:IsA("TextLabel") or object:IsA("TextButton") then Tween:Create(object,TweenInfo.new(.3),{TextTransparency=1}):Play() end
   end
-  Tween:Create(stroke,TweenInfo.new(.5),{Transparency=1}):Play()
-  task.wait(.5);layer:Destroy();celebrating=false;celebrate()
- end)
+  Tween:Create(stroke,TweenInfo.new(.3),{Transparency=1}):Play()
+  task.delay(.3,function() layer:Destroy();celebrating=false;celebrate() end)
+ end
+ close.Activated:Connect(finish);task.delay(7,finish)
 end
 player:GetAttributeChangedSignal("XP"):Connect(function()
  local level=Progression.PlayerLevel(player)
