@@ -1,0 +1,76 @@
+# Accepted game design
+
+Current as of 2026-10-24. This consolidates the user's decisions; earlier chat ideas are superseded where they conflict. Read PROGRESSION_LOGIC.md and ECONOMY.md for balance constraints and numbers.
+
+## Identity and direction
+
+Mining Valley is a readable, attractive mountain-village mining/automation game. Exploration and upgrades should feel rewarding and regular. Dedicated deposits live in identifiable rooms; avoid random ore hunting, a flat wall of coloured tiers, or a featureless grey cave enclosing the village. Real resource names are used, but extraction strength represents gameplay difficulty/host rock, not Mohs hardness. Preserve extensibility for future parts, failure, storage and offline production without implementing unrequested future systems.
+
+## Mining, tools and bag
+
+- Wooden pickaxe and Clay have strength 2; each successive tool/head and ore adds 1 strength. Yield is floor(tool strength / ore strength), limited by free capacity. Strength 3 yields 1 Clay; 4 yields 2; 6 yields 3. Too-weak tools yield nothing.
+- Mining uses E for both deposits and passage blocks. Without Continuous mining, hold for one complete cycle, then release before another; with it, holding repeats.
+- A full server-validated hit spends energy equal to pickaxe strength, wears the tool by ore strength (passage hits use passage requirement), and awards manual ore XP once by ore strength, independent of yield. Cancellation and rejected hits give no XP/ore/wear/energy cost. Insufficient exact energy blocks mining; rounded HUD energy is not authoritative.
+- The graphic must work on first spawn without re-equipping. The cutter end hits the wall; rotating the head must not rotate the forward/back swing plane. Swing duration matches the server mining cycle, including future speed improvements.
+- No normal target-name/mining-progress popup. Keep useful error feedback and sound. The `+N Clay` note accumulates actual consecutive same-ore awards until fully faded, then starts fresh; changing message/ore resets the count. Current quiet delay/fade is .85s + .25s.
+- Pickaxes wear and break; they are individual items with persistent IDs, occupying a bag space each. Miners are also individual and non-stackable, including identical builds. Earlier agreement to stack identical miners was superseded.
+- Ores are displayed as stacks (40 Clay = one card with 40), but each unit uses one capacity. Items take one space each. Bag is the user-facing term, even though the internal folder remains `Inventory`.
+- Use Roblox's default toolbelt, preserving selection and unequipping. Each pickaxe is a native Tool. A handle-free Bag Tool opens the custom bag grid and shows capacity usage. Do not restore the custom toolbelt.
+- Wooden pickaxes cost $5; a new player receives $5, not a free tool. Death does not award a replacement.
+- Visible right-hip bag grows with capacity upgrades. The optional matching left-hip bag has the same eleven sizing/capacity stages and is paid with Robux. Bag parts are massless/noncolliding; never weld/anchor them in a way that hides or immobilizes the avatar.
+
+## Movement and energy
+
+- Walk speed 16. Running is HOLD, not toggle (latest decision): Shift, controller input or mobile Run. No running until purchased. Ten ranks increase speed from 18 to 27.
+- Run animation/cadence and walking sound should follow movement. Keep gentle walk/run graphics rather than a running-looking walk; changing cadence must not unintentionally change speed. Footstep playback was doubled to address a beat only every second step.
+- Energy starts at 100; Endurance adds 25 per rank up to 350. Running drains 5/s while moving. Base recovery .1/s after a one-second delay; Recovery compounds it. Village benches multiply recovery by 10.
+- Exhaustion stops running; at least 20 energy is needed to clear exhaustion. Release/cancel, loss of focus, character removal and entering a shop clear held running input. Sitting must not strand running in a stale toggle state.
+- Energy resets on respawn and is not saved. Admin +10,000 energy is additive, can exceed the normal cap, and must not be clamped away during regeneration.
+
+## Shops and interfaces
+
+- Physical shops open automatically when close (currently 7 studs from counter), close on leaving, and have visible workers. Avoid walk-over purchase pads.
+- Every shop has X, especially mobile. Dismissal persists until leaving that shop's range and entering again.
+- Menus should use available screen space and remain usable on phones, including short landscape screens. Energy is at the very top, money top right beside it, XP just below. Capacity is in the toolbelt Bag button rather than a separate HUD label. Feedback belongs below these bars.
+- Pickaxe, Item Shop and temple purchases use icon grids/clickable cards. Purchase rows/cards are wholly clickable; no separate right-hand Buy buttons. Show costs on the right where appropriate; insufficient costs are red and the card slightly greyed out. Server still validates purchases.
+- Costs use compact three-significant-figure formatting (the user called it 3dp): 1, 43, 675, 1.23k, 12.3k, 143k, 4.12m. Do not render fixed three decimal places.
+- Pickaxe prices use cash and ores; payments use bag first, warehouse second. Shop hides future level-gated tools except the next one, which shows the needed level.
+- Item Shop sells item/storage upgrades and optional paid bag. The old `UpgradeShop` internal ID remains for compatibility; visible name is Item Shop, not Tinkerers.
+- Personal upgrades (Run, Continuous mining, Endurance, Recovery) belong to the Mining Temple priest. Run/Endurance/Recovery each have ten levels. Mining speed logic/save values remain for future use, but the purchase is hidden/unavailable.
+- Sell first offers Sell from Bag / Sell from Warehouse. Ores are selected in a grid. Quantities support None/minus/plus/All, repeat on holding +/-; Toggle all and Sell sit side by side at the bottom. Sell shows the selected cash return. Holding E can sell as well as clicking. Warehouse sales never subtract from bag ores.
+- Warehouse is a Minecraft-style ore-only grid: warehouse above, bag below. Click an ore for a bidirectional quantity slider limited by source quantity and destination capacity. Deposit All remains. Never show tools/miners as warehouse-transfer ores.
+
+## Miners and repair
+
+- Entire workshop creation/edit menu is gated at level 15. It offers New miner or one of your bag miners to edit. Machine parts are selected by clicking the displayed miner's parts, with thumbnail choices; avoid reverting to a plain part list.
+- Parts: drill head (strength/yield), engine (cycle interval), basket (capacity), frame (currently one basic frame). Frame allows future failure/part progression; failures are not implemented yet.
+- Purchase/edit shows complete cash/ore cost. A replacement part costs its full new cost, with no trade-in discount. Consume resources from bag before warehouse.
+- Build miner hides purchase controls and shows one three-second bottom-up opacity loader; completion returns to the main menu with fading 'in your bag' feedback. Server reserves the paid item immediately so disconnecting mid-animation cannot lose it.
+- Station interaction uses F, not E, plus contextual mobile/gamepad buttons. Show installed miner/current repair on one line at top and bag miner thumbnails beneath. Clicking a bag miner places/swaps it; clicking current retrieves it if capacity allows.
+- Miners touch the wall with their drill tips. Local working motion/dust/hum stops when full or broken. Nearby players collect their own machine's stored ore up to free bag space; overflow stays in basket. Produce while playing only.
+- Heads wear like pickaxes and have at least three visible wear stages. Zero durability looks broken and stops work. Nearby repairs use the head's original recipe ore: full repair costs half original ore quantity, rounded up; partial repair proportional to wear, capped at 100%; insufficient materials repair as much as affordable.
+- Three repair/test bays run along the deeper workshop wall under one 'miner repair and testing stations' sign. Two are repair-only; the third has a Mud wall (strength 2, sale value 0).
+- Early pads are scarce: Clay two, Copper none, Coal one. The first room still has manual Copper. Preserve stable station IDs and return obsolete stations' miners/ores/wear through migration.
+
+## Village and route
+
+- Village square has a well, benches and recognizable shops, trees, planted edges and distant mountain scenery. Surrounding green should be deep enough for the temple; do not enclose it with four tall grey walls.
+- Warehouse first near valley path, small asymmetric front hatch on its left facing the square, large warehouse body. Side drop-off doorway/ore spill is quick to reach from the path and automatically deposits ores up to capacity. Avoid obstructing it with entrance boulders.
+- Ore selling is close beside warehouse. Workshop is near the square corner, angled toward centre (currently 40 degrees including its bays). Temple is central at the back beside workshop, a grand mining-god-themed building up steps. Player enters to reach priest/shrine; rear door leads to an inaccessible future room. No trees inside buildings.
+- `RoutePlan.lua` version 3: eleven rooms form a tighter star/zigzag descent. First six outdoors; later five underground; final chamber beneath village. Main route ~2,505 studs / 156s at normal walk without stops. Do not revert to the earlier four ineffective shortcut branches.
+- Exactly two current shortcuts: room 1 to 3 (~51% saved), behind warehouse to room 7 (~85% saved; steeper passage). Both have separately breakable concealed ends. A sealed future-return feature in final room is not a third usable shortcut.
+- Ten road rockfalls gate exploration by strength, after accessible ore groups. First room is larger with three Clay faces plus Copper and Coal before first blocker. Never require an inaccessible ore to buy the tool needed to reach it.
+- Each rock block takes FIVE completed hits with increasing cracks. Only first roadblock gets a tutorial sign; opened signs disappear. Too-weak attempts explain 'Requires [pickaxe name] pickaxe or better'. Undamaged concealed shortcut ends should not advertise the tunnel with signs/cracks.
+- Paths/floors must be continuous across full width and room joins, with slopes people can walk. Keep ore faces exposed and miner contact aligned. Natural boundaries prevent leaving/falling off map; server fallback recovers rare falls.
+- Signs have larger legible text, fixed orientation. Directional signs are double-sided at actual entrances (e.g. Mining valley / Mining village) and fade fully as approached. Only path/directional signs fade; building/ore/shop signs remain visible.
+
+## Multiplayer, saves, sound and admin
+
+- Save cash, XP, individual tools/wear, ores, upgrades, bag and installed miners, basket contents, partial online production, passage damage/unlocks. Session locks and failed-load protection matter. No offline production yet.
+- Miner models, dust and hum are visible/audible only to their owner. Coins and death chests are global, first-come. No global miner model for every owner's installation on a shared pad.
+- One shared 1-coin pickup appears at an unobstructed village point every 60 occupied-server seconds (not five minutes). No permanent 1,000-coin testing pile. All floor drops expire after five minutes.
+- Death drops bag contents into a small named shared chest. Walking over transfers only what fits and what the collector's level allows; excess/ineligible items remain. IDs/wear survive. Money, XP, warehouse and placed miners stay safe.
+- Coin pickup and mining have sounds; active miners hum. Areas have a quiet common-theme background arrangement with fades. Current audio uses built-in Roblox samples; no custom uploaded music assets have been configured.
+- BaukMaster UserId 5868545923 is live admin; Studio testers also have access. Private Admin button/popup, desktop L, passage debug counts, +10,000 energy, +$1m, +1,000 every ore into warehouse, best pickaxe, fly/noclip, Reset progress. Only server ID/Studio checks grant permission; a spoofed UI flag grants nothing.
+- Reset requires two taps within eight seconds and a single-use server confirmation. It resets only caller gameplay (including warehouse, placements, XP, upgrades, passages), gives starter $5 and preserves paid bag ownership. It requests a normal immediate save. Admin rewards affect the real profile in a live game.
+- Fly supports keyboard and mobile joystick/Up/Down. Cleanup restores collision/rotation on stop/death/respawn. Private overlays are invisible to other players; the flying character is not invisible.
