@@ -11,6 +11,7 @@ function Reset.Execute(player)
  player.Placements:ClearAllChildren()
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
+ player:SetAttribute("SecondPouchRank",0)
  for id in pairs(player.OwnedPickaxes:GetAttributes()) do player.OwnedPickaxes:SetAttribute(id,nil) end
  player.OwnedPickaxes:SetAttribute("Wooden",true)
  for id in pairs(player.Shortcuts:GetAttributes()) do player.Shortcuts:SetAttribute(id,nil) end

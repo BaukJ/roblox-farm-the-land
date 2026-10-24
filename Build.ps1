@@ -12,7 +12,7 @@ if ($BakeFrom) {
     foreach ($name in $worldSources) {
         $module = $snapshot.SelectSingleNode("//Item[@class='ModuleScript'][Properties/string[@name='Name']='$name']")
         $source = [IO.File]::ReadAllText((Join-Path $root "src/$name.lua"))
-        if (-not $module -or $module.Properties.ProtectedString.InnerText.Replace("`r`n","`n") -cne $source.Replace("`r`n","`n")) {
+        if (-not $module -or $module.SelectSingleNode("Properties/*[@name='Source']").InnerText.Replace("`r`n","`n") -cne $source.Replace("`r`n","`n")) {
             throw "Studio $name source differs from src/$name.lua. Synchronize before baking."
         }
     }
@@ -26,7 +26,7 @@ if ($BakeFrom) {
     $lighting = $snapshot.SelectSingleNode("/roblox/Item[@class='Lighting']")
     if (-not $lighting) { throw 'Bake is missing Lighting.' }
     [void][IO.Directory]::CreateDirectory((Join-Path $root 'assets'))
-    [IO.File]::WriteAllText($assetPath, '<roblox version="4">' + $world.OuterXml + $lighting.OuterXml + '</roblox>')
+    [IO.File]::WriteAllText($assetPath, '<roblox version="4">' + $world.OuterXml + $lighting.OuterXml + $snapshot.roblox.SharedStrings.OuterXml + '</roblox>')
     $hashes = [ordered]@{}
     foreach ($name in $worldSources) { $hashes[$name] = (Get-FileHash (Join-Path $root "src/$name.lua") -Algorithm SHA256).Hash }
     [IO.File]::WriteAllText($manifestPath, ($hashes | ConvertTo-Json))
@@ -41,7 +41,7 @@ foreach ($name in $worldSources) {
     if ($hashes.$name -ne (Get-FileHash (Join-Path $root "src/$name.lua") -Algorithm SHA256).Hash) { throw "Editable world is stale after changing $name. Rebake in Studio before building." }
 }
 [xml]$editable = Get-Content -Raw -Encoding UTF8 $assetPath
-$worldXml = ($editable.roblox.Item | ForEach-Object { $_.OuterXml }) -join ''
+$worldXml = (($editable.roblox.Item | ForEach-Object { $_.OuterXml }) -join '') + $editable.roblox.SharedStrings.OuterXml
 }
 function EscapeXml([string]$text) { [System.Security.SecurityElement]::Escape($text) }
 function Item([string]$class, [string]$name, [string]$properties = '', [string]$children = '') {

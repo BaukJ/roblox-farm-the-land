@@ -26,6 +26,7 @@ function Bags.Bind(player)
  player:GetAttributeChangedSignal("BagCapacity"):Connect(function() Bags.Update(player) end)
  player:GetAttributeChangedSignal("SecondBagLevel"):Connect(function() Bags.Update(player) end)
  player:GetAttributeChangedSignal("SecondPouchOwned"):Connect(function() Bags.Update(player) end)
+ player:GetAttributeChangedSignal("SecondPouchRank"):Connect(function() Bags.Update(player) end)
  player.CharacterAppearanceLoaded:Connect(function() Bags.Update(player) end)
 end
 return Bags

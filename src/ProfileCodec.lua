@@ -8,6 +8,7 @@ local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
+ data.SecondPouchRank=player:GetAttribute("SecondPouchRank") or 0
  data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
  data.Position=Positions.Capture(player)
  data.GoldCredit=player:GetAttribute("GoldCredit") or 0
@@ -29,6 +30,7 @@ function Codec.Apply(player,data)
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
+ player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
  Positions.Load(player,data.Position)
  player:SetAttribute("PendingGoldAmount",nil);player:SetAttribute("PendingGoldEncounter",nil);player:SetAttribute("PendingGoldProduct",nil)

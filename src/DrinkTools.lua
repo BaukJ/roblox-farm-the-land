@@ -56,7 +56,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {"EnergyDrinks","PendingEnergyDrinks","BagCapacity","SecondBagLevel","SecondPouchOwned","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {"EnergyDrinks","PendingEnergyDrinks","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA("IntValue") then value.Changed:Connect(update) end end

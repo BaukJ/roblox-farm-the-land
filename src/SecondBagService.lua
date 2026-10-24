@@ -3,6 +3,8 @@ local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Commerce=require(game.ReplicatedStorage.Mining.CommerceConfig)
 local Shop=require(script.Parent.ShopService)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Economy=require(script.Parent.Economy)
 local Service={}
 local busy={}
 function Service.Sync(player)
@@ -27,7 +29,16 @@ end
 function Service.Request(player)
  if not Shop.Near(player,"UpgradeShop") then return "Visit the Item Shop." end
  if busy[player] then return end
- if player:GetAttribute("SecondPouchOwned")==true then return "Your second pouch is owned and grows with your main bag." end
+ if player:GetAttribute("SecondPouchOwned")==true then
+  local rank=Progression.SecondBagStage(player)
+  if rank>=Config.Upgrades.BagCapacity.MaxLevel then return "Second pouch is fully upgraded." end
+  local quote=Progression.SecondPouchQuote(player)
+  if Progression.PlayerLevel(player)<quote.RequiredLevel then return "Requires level "..quote.RequiredLevel.."." end
+  local paid,reason=Economy.Spend(player,quote)
+  if not paid then return reason end
+  player:SetAttribute("SecondPouchRank",rank+1)
+  return "Second pouch upgraded to rank "..(rank+1).." with coins."
+ end
  local id=Commerce.Passes.SecondPouch.Id
  if id==0 then
   -- Preview only: no purchase prompt or currency deduction in Studio.

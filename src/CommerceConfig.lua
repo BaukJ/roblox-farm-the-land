@@ -2,12 +2,12 @@
 -- Prices here describe the intended listings; clients show Roblox's actual price.
 return {
  Passes={
-  SecondPouch={Id=0,Price=100,Name="Second pouch"},
-  DoubleShelves={Id=0,Price=500,Name="Double warehouse shelves"},
+  SecondPouch={Id=2053619209,Price=100,Name="Second pouch â€˘ unlock"},
+  DoubleShelves={Id=2053547528,Price=500,Name="Double warehouse shelves"},
  },
  Products={
-  EnergyDrink={Id=0,Price=10,Name="Energy drink"},
-  GoldChest={Id=0,Price=100,Name="Dwarf's gold chest"},
+  EnergyDrink={Id=3721702032,Price=10,Name="Energy drink"},
+  GoldChest={Id=3721906223,Price=100,Name="Dwarf's gold chest"},
  },
  DrinkEnergy=100,
  Pedlar={Interval=1200,Duration=300},

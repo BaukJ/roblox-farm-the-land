@@ -17,11 +17,14 @@ assert(Progression.SecondBagCapacity(player)==0)
 attrs.SecondPouchOwned=true
 for rank=0,10 do
  attrs.BagCapacity=rank;attrs.WarehouseCapacity=rank
- assert(Progression.SecondBagCapacity(player)==Progression.RightBagCapacity(player),'Pouch grows without further Robux purchases')
+ assert(Progression.SecondBagCapacity(player)==Config.Capacity,'Main bag ranks cannot grant free second-pouch ranks')
  attrs.DoubleShelvesOwned=false;local standard=Progression.WarehouseCapacity(player)
  attrs.DoubleShelvesOwned=true;assert(Progression.WarehouseCapacity(player)==standard*2,'Double shelves multiply every warehouse rank')
 end
+attrs.SecondPouchRank=3;assert(Progression.SecondBagCapacity(player)==Config.Capacity+45)
+local quote=Progression.SecondPouchQuote(player)
+assert(quote.Cash==math.floor(Config.Upgrades.BagCapacity.Price*Config.Upgrades.BagCapacity.PriceGrowth^3+.5) and next(quote.Ores)==nil,'Independent pouch uses matching cash prices without extra Robux/ore payments')
 attrs.BagCapacity=0;attrs.SecondBagLevel=7
 assert(Progression.SecondBagStage(player)==7,'Previously paid pouch stages are never reduced')
-print('PASS all 100 paid-gold rewards, matching pouch growth, legacy paid stages and doubled warehouse upgrades')
+print('PASS all 100 paid-gold rewards, independent coin pouch upgrades, legacy paid stages and doubled warehouse upgrades')
 print('Gold chest examples: level 1 $'..Offers.ChestGold(1)..'; level 25 $'..Offers.ChestGold(25)..'; level 50 $'..Offers.ChestGold(50)..'; level 100 $'..Offers.ChestGold(100))

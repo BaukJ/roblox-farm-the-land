@@ -17,7 +17,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 - Ores are displayed as stacks (40 Clay = one card with 40), but each unit uses one capacity. Items take one space each. Bag is the user-facing term, even though the internal folder remains `Inventory`.
 - Use Roblox's default toolbelt, preserving selection and unequipping. Each pickaxe is a native Tool. A handle-free Bag Tool opens the custom bag grid and shows capacity usage. Do not restore the custom toolbelt.
 - Wooden pickaxes cost $5; a new player receives $5, not a free tool. Death does not award a replacement.
-- Visible right-hip bag grows with capacity upgrades. The optional matching left pouch is one permanent 100-Robux unlock and then grows with main-bag upgrades. Existing higher paid stages stay preserved. Bag parts are massless/noncolliding; never weld/anchor them in a way that hides or immobilizes the avatar.
+- Visible right-hip bag grows with capacity upgrades. The optional left pouch is one permanent 100-Robux unlock, then has its own coin upgrade ranks, independent of the main bag. Existing higher paid stages stay preserved. Bag parts are massless/noncolliding; never weld/anchor them in a way that hides or immobilizes the avatar.
 
 ## Movement and energy
 

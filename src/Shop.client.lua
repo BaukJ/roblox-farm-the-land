@@ -146,17 +146,19 @@ local function drawUpgrades()
   local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
   local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "WarehouseCapacity",Color3.fromRGB(213,178,90),function()
    local info=passInfo[definition.Id]
+   if pouch and player:GetAttribute("SecondPouchOwned") then request("SecondBag");return end
    if definition.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux then request(pouch and "SecondBag" or "DoubleShelves") end
   end)
   local preview,shownLevel
   watch(function()
    local owned=pouch and Progression.SecondBagStage(player)>=0 or not pouch and player:GetAttribute("DoubleShelvesOwned")==true
-   text.Text=pouch and "Second pouch\nGrows with your main bag upgrades." or "Double shelves\nPermanently doubles every warehouse upgrade."
+   local rank=math.max(0,Progression.SecondBagStage(player))
+   text.Text=pouch and (owned and "Second pouch "..rank.."/10\n"..compact(Progression.SecondBagCapacity(player)).." spaces • upgrade with coins" or "Second pouch\nUnlock with Robux; upgrade separately with coins.") or "Double shelves\nPermanently doubles every warehouse upgrade."
    if pouch then
-    local level=math.max(0,Progression.SecondBagStage(player),Progression.Level(player,"BagCapacity"))
+    local level=math.min(10,rank+(owned and 1 or 0))
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.new(.5,-37,0,2));shownLevel=level end
    end
-   if owned then cost.Text="Owned"
+   if owned then cost.Text=pouch and (rank>=10 and "Max rank" or quoteText(Progression.SecondPouchQuote(player))) or "Owned"
    elseif definition.Id==0 then cost.Text=RunService:IsStudio() and "Studio preview • no Robux charged" or "Coming soon • R$ "..definition.Price
    else
     local info=passInfo[definition.Id]
@@ -170,6 +172,7 @@ local function drawUpgrades()
     end
    end
    row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
+   if pouch and owned and rank<10 then UI.Affordability(row,cost,affordable(Progression.SecondPouchQuote(player))) end
   end)
  end
  UI.Text(footer,"Bag and warehouse upgrades: game cash. Permanent extras: Robux.",UDim2.fromScale(1,1))

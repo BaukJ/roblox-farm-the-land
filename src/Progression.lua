@@ -59,8 +59,12 @@ function Progression.SecondBagCapacity(player)
 end
 function Progression.SecondBagStage(player)
  local level=player:GetAttribute("SecondBagLevel") or -1
- if player:GetAttribute("SecondPouchOwned")==true then level=math.max(level,Progression.Level(player,"BagCapacity")) end
+ if player:GetAttribute("SecondPouchOwned")==true then level=math.max(level,Progression.Level(player,"SecondPouchRank")) end
  return level
+end
+function Progression.SecondPouchQuote(player)
+ local d=Config.Upgrades.BagCapacity;local rank=math.max(0,Progression.SecondBagStage(player))
+ return {Cash=math.floor(d.Price*(d.PriceGrowth or 2)^rank+.5),Ores={},RequiredLevel=Progression.UpgradeLevel("BagCapacity",rank+1)}
 end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, "WarehouseCapacity"))*(player:GetAttribute("DoubleShelvesOwned")==true and 2 or 1)
