@@ -33,6 +33,8 @@ Edit `src/` first. Rebuilding the file does not update an already-open Studio do
 
 WASD moves; hold Shift to run after buying Run. Hold E for one mining cycle; Continuous mining repeats while held. F opens a nearby miner station. Shops open near their counters and close when leaving; X dismisses them until you leave and re-enter. B or the native toolbelt's Bag entry opens the bag. Mobile has contextual touch buttons.
 
+Energy drinks take one bag space each. Equip the drink stack from the native toolbelt or bag, then press Drink / E / click to consume one. Rejoining restores your last safe location and facing; death still respawns you in the village.
+
 BaukMaster has a private Admin button, also available in the published game. L opens debug/admin controls on desktop. Server permission checks restrict live admin actions to UserId 5868545923. Reset progress requires a second confirmation and retains Robux ownership.
 
 ## Persistence and release

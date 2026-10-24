@@ -1,0 +1,10 @@
+$ErrorActionPreference='Stop'
+$root=Split-Path $PSScriptRoot -Parent
+foreach ($pair in @(@('Position','PlayerPosition'),@('DrinkTools','DrinkTools'))) {
+    $harness=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot ($pair[0]+'Harness.lua'))
+    $source=(Get-Content -Raw -Encoding UTF8 (Join-Path $root ('src/'+$pair[1]+'.lua'))) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
+    $target=Join-Path $root ('.tools/'+$pair[0]+'Tests.lua')
+    [IO.File]::WriteAllText($target,$harness+"`nlocal Service=(function()`n"+$source+"`nend)()`nrun(Service)")
+    & (Join-Path $root '.tools/luau/luau.exe') $target
+    if($LASTEXITCODE -ne 0){throw ($pair[0]+' tests failed')}
+}

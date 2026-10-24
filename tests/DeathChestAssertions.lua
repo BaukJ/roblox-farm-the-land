@@ -24,3 +24,14 @@ assert(Chests.Transfer(veteran,bag)==1 and Chests.Empty(bag))
 assert(veteran.Miners:FindFirstChild("miner"):GetAttribute("HeadDurability")==73)
 assert(Chests.Transfer(veteran,bag)==0 and Chests.Transfer(other,bag)==0,"Shared loot awarded twice")
 print("PASS shared chest partial loot, capacity, item/ore level gates, preserved wear and first-come transfers")
+local drinkOwner=testPlayer(1);for _,v in drinkOwner.Inventory:GetChildren() do drinkOwner.Inventory[v.Name]=v end
+drinkOwner:SetAttribute('EnergyDrinks',3)
+assert(Rules.BagUsed(drinkOwner)==3,'Each drink uses one bag space')
+local drinkChest=Chests.Capture(drinkOwner);assert(not Chests.Empty(drinkChest) and drinkChest.EnergyDrinks==3)
+Items.LoseCarried(drinkOwner);assert(drinkOwner:GetAttribute('EnergyDrinks')==0,'Death removes carried drinks')
+local drinkFinder=testPlayer(1);for _,v in drinkFinder.Inventory:GetChildren() do drinkFinder.Inventory[v.Name]=v end
+drinkFinder.Inventory.Clay.Value=29
+assert(Chests.Transfer(drinkFinder,drinkChest)==1 and drinkFinder:GetAttribute('EnergyDrinks')==1 and drinkChest.EnergyDrinks==2,'Shared drink pickup respects free bag space')
+assert(Chests.Transfer(drinkFinder,drinkChest)==0,'Full bag cannot duplicate drinks')
+assert(Chests.Transfer(drinkOwner,drinkChest)==2 and Chests.Empty(drinkChest),'Remaining drinks transfer once')
+print('PASS drinks consume bag capacity and survive shared death-chest transfer without duplication')

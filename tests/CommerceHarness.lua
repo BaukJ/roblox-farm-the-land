@@ -27,6 +27,15 @@ local Sprint={Drink=function()return false end}
 local Shop={Near=function()return near end}
 local Offers={ChestGold=function()return 5000 end}
 local Progression={PlayerLevel=function()return 1 end}
+local capacity=30;local equipped=true
+Progression.Capacity=function()return capacity end
+local Rules={BagUsed=function(player)return player:GetAttribute('EnergyDrinks') or 0 end}
+local Drinks={Equipped=function()return equipped end,Deliver=function(player)
+ local pending=player:GetAttribute('PendingEnergyDrinks') or 0
+ local moved=math.min(pending,math.max(0,capacity-Rules.BagUsed(player)))
+ player:SetAttribute('PendingEnergyDrinks',pending-moved);player:SetAttribute('EnergyDrinks',Rules.BagUsed(player)+moved)
+ return moved
+end}
 local Enum={ProductPurchaseDecision={NotProcessedYet='retry',PurchaseGranted='granted'}}
 local loadWaits=0
 local task={spawn=function(fn,...)fn(...)end,wait=function()loadWaits+=1;p:SetAttribute('ProfileReady',true)end}
@@ -41,6 +50,7 @@ local function run(Service)
  Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='drink'});assert(p:GetAttribute('EnergyDrinks')==1)
  assert(Service.UseDrink(p):find('below maximum') and p:GetAttribute('EnergyDrinks')==1,'Rejected drink is retained')
  Sprint.Drink=function(_,amount)return amount==100 end
+ equipped=false;assert(Service.UseDrink(p):find('Equip') and p:GetAttribute('EnergyDrinks')==1,'Server rejects unequipped drink use');equipped=true
  Service.UseDrink(p);assert(p:GetAttribute('EnergyDrinks')==0)
  p:SetAttribute('PendingGoldAmount',9000);p:SetAttribute('PendingGoldEncounter','visit');p:SetAttribute('PendingGoldProduct',102)
  p:SetAttribute('GoldOfferFloor',9000)
@@ -65,5 +75,12 @@ local function run(Service)
  assert(ok and preview and p:GetAttribute('EnergyDrinks')==before+1,'Explicit Studio preview is isolated from real receipts')
  Config.Products.EnergyDrink.Id=101;studio=false;p:SetAttribute('ProfileReady',false)
  assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='early-join'})=='granted' and loadWaits==1,'Join receipts wait for profile loading instead of becoming stranded')
+ capacity=Rules.BagUsed(p)
+ ok=Service.PromptProduct(p,'EnergyDrink',0,'visit');assert(not ok,'Full bags cannot open a drink purchase')
+ local carried=Rules.BagUsed(p)
+ assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='filled-after-prompt'})=='granted')
+ assert(Rules.BagUsed(p)==carried and p:GetAttribute('PendingEnergyDrinks')==1,'Paid receipt keeps undelivered drink without overfilling bag')
+ capacity+=1;Drinks.Deliver(p)
+ assert(Rules.BagUsed(p)==carried+1 and p:GetAttribute('PendingEnergyDrinks')==0)
  print('PASS product receipt validation, single grants, retained consumables, quoted gold, overflow credit, passes and cancellation')
 end

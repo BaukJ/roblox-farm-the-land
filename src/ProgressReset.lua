@@ -6,6 +6,7 @@ function Reset.Execute(player)
  require(script.Parent.MiningController).Stop(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute("StudioFlying",false)
+ require(script.Parent.PlayerPosition).Forget(player)
  require(script.Parent.BagItems).LoseCarried(player)
  player.Placements:ClearAllChildren()
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end

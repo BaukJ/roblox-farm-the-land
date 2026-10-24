@@ -7,6 +7,8 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
 local Shop=require(script.Parent.ShopService)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Drinks=require(script.Parent.DrinkTools)
 local Service={}
 local merchants
 local busy={}
@@ -48,8 +50,10 @@ function Service.RequestShelves(player)
 end
 function Service.UseDrink(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("EnergyDrinks") or 0)<1 then return "You have no energy drinks." end
+ if not Drinks.Equipped(player) then return "Equip an energy drink from your toolbelt first." end
  if not Sprint.Drink(player,Config.DrinkEnergy) then return "Drink when your energy is below maximum and you are alive." end
  player:SetAttribute("EnergyDrinks",player:GetAttribute("EnergyDrinks")-1)
+ Drinks.Deliver(player)
  task.spawn(Profiles.Save,player,false)
  return "Energy drink used: up to +100 energy."
 end
@@ -58,9 +62,10 @@ function Service.PromptProduct(player,kind,amount,encounter)
  local definition=Config.Products[kind]
  if not definition or not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
  if busy[player] or prompting[player] then return false,"A purchase is already open." end
+ if kind=="EnergyDrink" and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
  if definition.Id==0 then
   if not RunService:IsStudio() then return false,"This item is not on sale yet." end
-  if kind=="EnergyDrink" then player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+1)
+  if kind=="EnergyDrink" then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player)
   else player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount);Service.RedeemGold(player) end
   task.spawn(Profiles.Save,player,false)
   return true,"Studio preview only. No Robux charged.",true
@@ -98,7 +103,8 @@ function Service.ProcessReceipt(receipt)
  local encounter=player:GetAttribute("PendingGoldEncounter")
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
   if kind=="EnergyDrink" then
-   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+1)
+   -- Honour a paid receipt even if the bag filled after the prompt opened.
+   player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player)
   else
    local amount=math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute("PendingGoldProduct")==receipt.ProductId and (player:GetAttribute("PendingGoldAmount") or 0) or 0)
    player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
@@ -110,7 +116,7 @@ function Service.ProcessReceipt(receipt)
  if awarded then
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
-  local message=kind=="EnergyDrink" and "Energy drink added to your saved supplies. Open your bag to use it." or "The dwarf's gold has been added to your cash."
+  local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your paid energy drink is saved and waiting for one free bag space." or "Energy drink added to your bag and toolbelt.") or "The dwarf's gold has been added to your cash."
   if kind=="GoldChest" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Cash above the wallet limit is saved and released as you spend." end
   feedback:FireClient(player,message)
  end

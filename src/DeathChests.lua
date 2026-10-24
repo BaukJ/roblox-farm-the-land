@@ -8,13 +8,13 @@ local Shop=require(script.Parent.ShopService)
 local Chests={}
 local contents={}
 function Chests.Capture(player)
- local bag={Ores={},Pickaxes={},Miners={}}
+ local bag={Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n>0 then bag.Ores[ore]=n end end
  for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute("Kind"),Durability=item:GetAttribute("Durability"),Id=item.Name}) end
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute("Build"),HeadDurability=item:GetAttribute("HeadDurability"),Id=item.Name}) end
  return bag
 end
-function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.EnergyDrinks or 0)==0 end
 function Chests.OreLevel(ore)
  for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)>0 then return Config.Pickaxes[id].RequiredLevel end end
  return Config.MaxPlayerLevel+1
@@ -35,6 +35,11 @@ function Chests.Transfer(player,bag)
    Items.Miner(player,record.Build,not player.Miners:FindFirstChild(record.Id) and record.Id or nil,record.HeadDurability)
    table.remove(bag.Miners,i);free-=1;count+=1
   end
+ end
+ local drinks=math.min(bag.EnergyDrinks or 0,free)
+ if drinks>0 then
+  player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+drinks)
+  bag.EnergyDrinks-=drinks;free-=drinks;count+=drinks
  end
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=bag.Ores[ore] or 0

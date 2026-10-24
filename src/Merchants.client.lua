@@ -29,7 +29,7 @@ show=function()
  local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "EnergyDrink"]
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
  message.Text=dwarf and "A heavy chest for a hard-working miner!\n\nThis chest gives you $"..compact(current.Amount or 0).." in spendable cash. Only one chest is available on this server visit."
-  or "Need a second wind?\n\nOne energy drink restores up to 100 energy, without exceeding your maximum. Keep it in your saved supplies and use it from your bag whenever you need it."
+  or "Need a second wind?\n\nOne energy drink restores up to 100 energy, without exceeding your maximum. Each takes one bag space. Equip it in your toolbelt, then press Drink to consume it."
  local info=prices[definition.Id]
  local preview=definition.Id==0 and RunService:IsStudio()
  current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)=="number") and not current.Reserved

@@ -1,0 +1,83 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Positions={}
+local states={}
+local function finite(n) return typeof(n)=="number" and n==n and math.abs(n)<math.huge end
+function Positions.Valid(value)
+ if typeof(value)~="table" or not finite(value.X) or not finite(value.Y) or not finite(value.Z) then return end
+ local b=Config.MapBounds
+ if value.X<b.MinX or value.X>b.MaxX or value.Y<b.MinY or value.Y>512 or value.Z<b.MinZ or value.Z>b.MaxZ then return end
+ return {X=value.X,Y=value.Y,Z=value.Z,Yaw=finite(value.Yaw) and value.Yaw% (2*math.pi) or 0}
+end
+function Positions.Load(player,value)
+ local saved=Positions.Valid(value)
+ states[player]={Last=saved,Pending=saved,Ready=false,Spawned=false,Revision=0}
+end
+local function ground(player,position)
+ local map=workspace:FindFirstChild("MiningValley");if not map then return end
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
+ local hit=workspace:Raycast(position+Vector3.new(0,3,0),Vector3.new(0,-15,0),params)
+ if hit and hit.Normal.Y>=.5 then return hit,params end
+end
+local function sample(player)
+ local character=player.Character;local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+ local root=character and character:FindFirstChild("HumanoidRootPart")
+ if not root or not humanoid or humanoid.Health<=0 or player:GetAttribute("StudioFlying") or root.AssemblyLinearVelocity.Y< -20 then return end
+ local p=root.Position;local look=root.CFrame.LookVector
+ local value=Positions.Valid({X=p.X,Y=p.Y,Z=p.Z,Yaw=math.atan2(-look.X,-look.Z)})
+ if value and Positions.Resolve(player,value,humanoid,root) then return value end
+end
+function Positions.Capture(player)
+ local state=states[player];if not state then return end
+ if state.Ready and player.Parent then state.Last=sample(player) or state.Last end
+ return state.Last and table.clone(state.Last) or nil
+end
+function Positions.Resolve(player,value,humanoid,root)
+ local valid=Positions.Valid(value);if not valid then return end
+ local hit,params=ground(player,Vector3.new(valid.X,valid.Y,valid.Z));if not hit then return end
+ local height=math.max(3,humanoid.HipHeight+root.Size.Y/2)+.25
+ local destination=Vector3.new(valid.X,hit.Position.Y+height,valid.Z)
+ -- Check headroom and body clearance against current server geometry.
+ if workspace:Raycast(hit.Position+Vector3.new(0,.15,0),Vector3.new(0,height+2.5,0),params) then return end
+ for _,direction in {Vector3.new(1.2,0,0),Vector3.new(-1.2,0,0),Vector3.new(0,0,1.2),Vector3.new(0,0,-1.2)} do
+  if workspace:Raycast(destination,direction,params) then return end
+ end
+ return destination,valid.Yaw
+end
+function Positions.Restore(player,character,humanoid,root)
+ local state=states[player];if not state then Positions.Load(player,nil);state=states[player] end
+ if state.Spawned then state.Ready=true;return end
+ state.Spawned=true
+ local revision=state.Revision
+ local saved=state.Pending;state.Pending=nil
+ local destination,yaw
+ if saved then destination,yaw=Positions.Resolve(player,saved,humanoid,root) end
+ if destination then
+  local anchored=root.Anchored;root.Anchored=true
+  if workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,destination,3) end
+  local restored=false
+  if state.Revision==revision and player.Parent and player:GetAttribute("ProfileReady") and character==player.Character and root.Parent and humanoid.Health>0 then
+   root.CFrame=CFrame.new(destination)*CFrame.Angles(0,yaw,0);root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
+   restored=true
+  end
+  if root.Parent then root.Anchored=anchored end
+  if not restored then return end
+ else
+  -- Missing, stale or obstructed saved points use the normal village spawn.
+  state.Last=nil
+ end
+ state.Ready=true
+ Positions.Capture(player)
+end
+function Positions.Forget(player)
+ local state=states[player]
+ if state then state.Last=nil;state.Pending=nil;state.Ready=true;state.Revision+=1 end
+end
+function Positions.Cleanup(player) states[player]=nil end
+function Positions.Start()
+ local elapsed=0
+ game:GetService("RunService").Heartbeat:Connect(function(dt)
+  elapsed+=dt;if elapsed<1 then return end;elapsed=0
+  for _,player in game.Players:GetPlayers() do if player:GetAttribute("ProfileReady") then Positions.Capture(player) end end
+ end)
+end
+return Positions

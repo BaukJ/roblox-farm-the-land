@@ -28,6 +28,32 @@ local function targetName(wall)
  return wall:GetAttribute("OreType") or "Cracked passage"
 end
 local held = false
+local nextDrink=0
+local function drinkEquipped()
+ local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+ return tool and tool:GetAttribute("EnergyDrinkTool")==true and (player:GetAttribute("EnergyDrinks") or 0)>0
+end
+local function canDrink()
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive")
+end
+local function useDrink()
+ if not canDrink() or Input:GetFocusedTextBox() or os.clock()<nextDrink then return end
+ nextDrink=os.clock()+.35
+ remotes.ShopRequest:FireServer("UseEnergyDrink")
+end
+local activations={}
+local function trackTool(tool)
+ if not tool:IsA("Tool") or not tool:GetAttribute("EnergyDrinkTool") or activations[tool] then return end
+ activations[tool]=tool.Activated:Connect(useDrink)
+ tool.Destroying:Connect(function() activations[tool]:Disconnect();activations[tool]=nil end)
+end
+local function trackCharacter(character)
+ character.ChildAdded:Connect(trackTool)
+ for _,tool in character:GetChildren() do trackTool(tool) end
+end
+player.CharacterAdded:Connect(trackCharacter)
+if player.Character then trackCharacter(player.Character) end
 local function stopAnimation()
 	if animation and animation.Joint and animation.Joint.Parent then animation.Joint.C1 = animation.Rest end
 	animation = nil
@@ -49,13 +75,14 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration)
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	animation = {Tool=tool, Deadline=deadline, Duration=duration}
 end)
+local drinkTitle=false
 RunService.RenderStepped:Connect(function()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local map = workspace:FindFirstChild("MiningValley")
 	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health > 0 and map and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") then
+	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA("BasePart") and wall:GetAttribute("OreType") then
 				local d = distance(root,wall)
@@ -72,7 +99,9 @@ RunService.RenderStepped:Connect(function()
 	end
 	if held and target ~= closest then stop() end
 	target = closest
- UI.TouchAction(ContextActionService,"MineOre",78,134,target~=nil)
+ local drinking=canDrink()==true
+ if drinking~=drinkTitle then drinkTitle=drinking;ContextActionService:SetTitle("MineOre",drinking and "Drink" or "Mine") end
+ UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil)
 	local debugEnabled=player:GetAttribute("LocalDebugEnabled")==true
  hint.Visible = debugEnabled and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
 	if target then
@@ -105,6 +134,8 @@ RunService.RenderStepped:Connect(function()
 end)
 local function action(_, state)
 	if state == Enum.UserInputState.Begin then
+  if Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+  if canDrink() then useDrink();return Enum.ContextActionResult.Sink end
 		if Input:GetFocusedTextBox() or not target then return Enum.ContextActionResult.Pass end
 		if not held then held = true; remotes.MiningRequest:FireServer("Start",target) end
 		return Enum.ContextActionResult.Sink

@@ -15,6 +15,8 @@ local function node(kind)
 end
 local Instance={new=node}
 local Http={GenerateGUID=function() sequence+=1;return "test-"..sequence end}
+local savedPositions={}
+local Positions={Capture=function(p)return savedPositions[p]end,Load=function(p,value)savedPositions[p]=value end}
 local game={GetService=function() return Http end}
 local function player()
  local p=node("Player")
@@ -32,10 +34,12 @@ local function run(Codec,Items)
  assert(p.Miners:FindFirstChild("copper-drill"):GetAttribute("HeadDurability")==201,"Migrated wear lost")
  assert(p.leaderstats.Cash.Value==123 and p.Placements:FindFirstChild("Coal_1"))
  p:SetAttribute("EnergyDrinks",3);p:SetAttribute("GoldCredit",1234);p:SetAttribute("GoldOfferFloor",50000)
+ p:SetAttribute("PendingEnergyDrinks",2);Positions.Load(p,{X=140,Y=-65,Z=-200,Yaw=1})
  p:SetAttribute("PendingGoldProduct",12345678901);p:SetAttribute("PendingGoldAmount",50000);p:SetAttribute("PendingGoldEncounter","encounter-a")
  p:SetAttribute("XP",987);local snapshot=Codec.Capture(p);assert(snapshot.XP==987)
  local nextPlayer=player();assert(Codec.Apply(nextPlayer,snapshot));assert(nextPlayer:GetAttribute("XP")==987 and nextPlayer:GetAttribute("Level")==4)
  assert(nextPlayer:GetAttribute("EnergyDrinks")==3 and nextPlayer:GetAttribute("GoldCredit")==1234 and nextPlayer:GetAttribute("GoldOfferFloor")==50000)
+ assert(nextPlayer:GetAttribute("PendingEnergyDrinks")==2 and Positions.Capture(nextPlayer).X==140 and Positions.Capture(nextPlayer).Y==-65 and Positions.Capture(nextPlayer).Yaw==1,'Delivery backlog and location survive codec round-trip')
  assert(nextPlayer:GetAttribute("PendingGoldProduct")==12345678901 and nextPlayer:GetAttribute("PendingGoldAmount")==50000 and nextPlayer:GetAttribute("PendingGoldEncounter")=="encounter-a",'Paid supplies and gold quote survive rejoin')
  local fresh=player();assert(Codec.Apply(fresh,{Version=2,XP=0,Cash=5,Shortcuts={Road1Hits=4,Link1Hits=8,Pass1=true}}));assert(fresh:GetAttribute("Level")==1 and fresh:GetAttribute("XP")==0)
  assert(fresh.Shortcuts:GetAttribute("Road1Hits")==4 and fresh.Shortcuts:GetAttribute("Road1")==false)

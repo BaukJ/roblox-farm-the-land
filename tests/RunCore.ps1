@@ -93,3 +93,4 @@ $routeTarget=Join-Path $root '.tools/RouteTests.lua'
 & (Join-Path $root '.tools/luau/luau.exe') $routeTarget
 if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 & (Join-Path $PSScriptRoot 'RunCommerce.ps1')
+& (Join-Path $PSScriptRoot 'RunInventoryLocation.ps1')

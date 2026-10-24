@@ -292,13 +292,15 @@ local function drawWarehouse()
  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=6 end end
 end
 local function drawInventory()
+ local pending=player:GetAttribute("PendingEnergyDrinks") or 0
+ if pending>0 then labelRow(pending.." paid energy drink(s) waiting for a free bag space.",54) end
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
  local drinks=player:GetAttribute("EnergyDrinks") or 0
  if drinks>0 then
   count+=1
-  local card=UI.Button(grid,"Energy drinks ×"..drinks.."\nSaved supplies\nUse: +100 energy, up to maximum",UDim2.fromOffset(120,112),nil,function() request("UseEnergyDrink") end)
+  local card=UI.Button(grid,"Energy drinks ×"..drinks.."\n"..drinks.." bag space(s)\nClick to equip • +100 energy",UDim2.fromOffset(120,112),nil,function() request("EquipEnergyDrink");open(nil) end)
   card.Name="UseEnergyDrink";card.LayoutOrder=-1;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(45,119,102)
  end
  for _,id in ipairs(Config.InventoryOreOrder) do
@@ -548,6 +550,7 @@ for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(funct
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)

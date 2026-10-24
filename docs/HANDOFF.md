@@ -4,6 +4,14 @@ Recorded 2026-10-24. Read AGENTS.md first. This is a snapshot, not proof of curr
 
 ## Last completed work
 
+### Latest source change: carried drinks and saved location (2026-10-24)
+
+User superseded the earlier free-space drink-supplies design: each drink must take a bag space, appear in the native toolbelt and replace Mine with Drink when equipped. Also requested saving player location. Source now counts each drink in Rules.BagUsed; DrinkTools maintains one native bottle Tool with the stack count. Bag card equips; E/controller X/mobile Drink/native click consumes one via server checks. Full/max/dead/unequipped requests consume nothing. Carried drinks use the existing shared death-chest and gameplay reset rules. Full bags cannot open another prompt; paid receipts arriving after capacity fills are recorded as pending delivery and automatically enter a living player's bag when space frees. Existing carried quantities are retained even if over capacity after migration.
+
+PlayerPosition saves last safe server-observed coordinates/yaw with the normal profile, caches before character removal and restores on the first spawn of a rejoin. It validates finite bounds, current floor/headroom/body clearance, requests native streaming around the destination with a bounded wait, and clears velocity. Invalid/missing positions use the village. Death/admin reset clear the old point; later respawns stay in the village. Flying/falling does not overwrite a safe point. Position capture does not overwrite a loaded point with the temporary village spawn, including a departure/reset while prefetching.
+
+Automated RunCore checks pass, including actual-source native Tool creation/equip/stack/depletion, bag capacity and partial shared-chest transfers, full-bag paid delivery, profile round-trip of drinks/backlog/location, and safe restore/streaming/death/reset/old-save scenarios. Rebuilt local place with RuntimeWorld. Windows remains locked; Studio synchronization, actual phone/toolbelt/Drink UI, geometry-safe restore/rejoin and cloud saving are still unverified. All four live listing IDs remain zero. No publish or real purchase occurred. This update supersedes earlier statements below about drinks surviving death/reset as free supplies.
+
 ### In progress: editable world and streaming (2026-10-24)
 
 User requested the village and, if practical, the entire valley in edit mode, with nearby scenery loading for players. Source changes are prepared but **the scenery bake, generated place rebuild, Studio synchronization, live streaming checks and draft save are still pending**. Windows was locked during this session. Do not describe this work as complete.

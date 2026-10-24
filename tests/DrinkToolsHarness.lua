@@ -1,0 +1,41 @@
+local function signal()return {Connect=function()return {Disconnect=function()end}end}end
+local function node(kind)
+ local values={Class=kind,Children={},Attributes={},CFrame=setmetatable({},{__mul=function(a)return a end})}
+ local n={Values=values,Destroying=signal()}
+ function n:GetChildren()local result={};for _,c in values.Children do if c.Parent==self then table.insert(result,c) end end;return result end
+ function n:IsA(class)return kind==class end
+ function n:GetAttribute(k)return values.Attributes[k]end
+ function n:SetAttribute(k,v)values.Attributes[k]=v end
+ function n:Destroy()values.Destroyed=true;self.Parent=nil end
+ return setmetatable(n,{__index=function(_,k)return values[k]end,__newindex=function(self,k,v)values[k]=v;if k=='Parent' and type(v)=='table' and v.Values then table.insert(v.Values.Children,self)end end})
+end
+local Instance={new=node}
+local Vector3={new=function(...)return {...}end}
+local Color3={fromRGB=function(...)return {...}end}
+local CFrame={new=function()return setmetatable({},{__mul=function(a)return a end})end}
+local Enum={Material={Glass=1,Metal=2}}
+local used=0;local capacity=5
+local Rules={BagUsed=function(p)return used+(p:GetAttribute('EnergyDrinks') or 0)end}
+local Progression={Capacity=function()return capacity end}
+local function run(Drinks)
+ local p=node('Player');p.Parent=true;p:SetAttribute('ProfileReady',true);p:SetAttribute('EnergyDrinks',2)
+ local backpack=node('Backpack');local character=node('Model')
+ p.Character=character
+ local h={Health=100,EquipTool=function(_,tool)tool.Parent=character end}
+ function character:FindFirstChildOfClass(class)if class=='Humanoid' then return h end;for _,tool in self:GetChildren()do if tool:IsA(class)then return tool end end end
+ function p:FindFirstChildOfClass(class)if class=='Backpack' then return backpack end end
+ Drinks.Sync(p);local tool=backpack:GetChildren()[1]
+ assert(tool and tool:GetAttribute('EnergyDrinkTool') and tool.Name=='Energy drink ×2' and not tool.CanBeDropped)
+ Drinks.Sync(p);assert(#backpack:GetChildren()==1,'Sync does not duplicate native tools')
+ Drinks.Equip(p);assert(Drinks.Equipped(p)==tool,'Bag can equip the real server tool')
+ p:SetAttribute('EnergyDrinks',1);Drinks.Sync(p)
+ assert(Drinks.Equipped(p)==tool and tool.Name=='Energy drink ×1','Stack updates preserve equipped tool')
+ p:SetAttribute('EnergyDrinks',0);Drinks.Sync(p);assert(tool.Destroyed and not Drinks.Equipped(p),'Last drink removes its tool')
+ used=5;p:SetAttribute('PendingEnergyDrinks',2)
+ assert(Drinks.Deliver(p)==0 and p:GetAttribute('EnergyDrinks')==0,'No paid delivery can overfill bag')
+ used=4;assert(Drinks.Deliver(p)==1 and p:GetAttribute('PendingEnergyDrinks')==1)
+ used=3;assert(Drinks.Deliver(p)==1 and p:GetAttribute('EnergyDrinks')==2 and Rules.BagUsed(p)==5)
+ p:SetAttribute('PendingEnergyDrinks',1);used=0;h.Health=0
+ assert(Drinks.Deliver(p)==0,'Pending drinks are not delivered into a dead character')
+ print('PASS real drink tool creation/equip/stack/depletion and capacity-safe paid delivery')
+end

@@ -25,6 +25,8 @@ The editable-world conversion is pending its first Studio bake. `./Build.ps1 -Ru
 | Manual cycle/timing/awards | MiningController, MiningService; Mining.client |
 | Purchases and resources | ShopService, Economy; Shop.client, UI |
 | Bag items/hip graphics | BagItems, HipBags, BagModel, ToolBar.client |
+| Carried drink stack / native Tool | DrinkTools, CommerceService; Mining.client, Shop.client |
+| Saved rejoin position / safe restore | PlayerPosition, ProfileCodec, Server |
 | Miners/build/repair/placement | MinersService, MinerConstruction; Miners.client, MinerPreview |
 | Save encoding/session locks | ProfileCodec, ProfileStore |
 | Energy and animation | SprintService; Sprint.client, Locomotion.client |

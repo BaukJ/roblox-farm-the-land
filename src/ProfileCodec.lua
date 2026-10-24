@@ -2,11 +2,14 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Items=require(script.Parent.BagItems)
+local Positions=require(script.Parent.PlayerPosition)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
+ data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
+ data.Position=Positions.Capture(player)
  data.GoldCredit=player:GetAttribute("GoldCredit") or 0
  data.GoldOfferFloor=player:GetAttribute("GoldOfferFloor") or 0
  data.PendingGold={Amount=player:GetAttribute("PendingGoldAmount"),Encounter=player:GetAttribute("PendingGoldEncounter"),Product=player:GetAttribute("PendingGoldProduct")}
@@ -26,6 +29,8 @@ function Codec.Apply(player,data)
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
+ player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
+ Positions.Load(player,data.Position)
  player:SetAttribute("PendingGoldAmount",nil);player:SetAttribute("PendingGoldEncounter",nil);player:SetAttribute("PendingGoldProduct",nil)
  player:SetAttribute("GoldCredit",count(data.GoldCredit,1e15))
  player:SetAttribute("GoldOfferFloor",count(data.GoldOfferFloor,1e12))

@@ -15,6 +15,8 @@ local HipBags=require(script.Parent.HipBags)
 local SecondBag=require(script.Parent.SecondBagService)
 local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
+local Drinks=require(script.Parent.DrinkTools)
+local Positions=require(script.Parent.PlayerPosition)
 local feedback=ReplicatedStorage.Mining.Feedback
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
@@ -30,6 +32,7 @@ local function setup(player)
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
  player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
+ player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
   local container=folder(player,name)
@@ -50,6 +53,7 @@ local function setup(player)
  end
  player:SetAttribute("ProfileReady",true)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
+ Drinks.Bind(player)
  local function characterAdded(character)
   Controller.Stop(player);player:SetAttribute("StudioFlying",false)
   local humanoid=character:WaitForChild("Humanoid",10)
@@ -58,13 +62,16 @@ local function setup(player)
    local handled=false
    local function died()
     if handled or character~=player.Character then return end;handled=true
+    Positions.Forget(player)
     Controller.Stop(player);player:SetAttribute("StudioFlying",false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
     feedback:FireClient(player,dropped and "Your bag was dropped in a shared chest for five minutes. Cash, warehouse and placed miners are safe." or "Your bag was empty. Cash, warehouse and placed miners are safe.")
    end
    humanoid.Died:Once(died)
-   if humanoid.Health<=0 then died() end
+   if humanoid.Health<=0 then died();return end
+   Positions.Restore(player,character,humanoid,root)
+   if character~=player.Character or humanoid.Health<=0 then return end
    Sprint.Reset(player);task.defer(Shop.Give,player);HipBags.Update(player)
   end
  end
@@ -95,6 +102,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="SecondBag" then message=SecondBag.Request(player)
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
  elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
+ elseif category=="EquipEnergyDrink" then message=Drinks.Equip(player)
  elseif category=="Sell" then message=Shop.Sell(player,id,key)
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
@@ -121,7 +129,9 @@ Players.PlayerRemoving:Connect(function(player)
  player:SetAttribute("ProfileReady",false)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
+ Drinks.Cleanup(player);Positions.Cleanup(player)
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
 Merchants.Start(Commerce)
+Positions.Start()
