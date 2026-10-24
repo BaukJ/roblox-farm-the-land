@@ -2,6 +2,7 @@ local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Shop=require(script.Parent.ShopService)
 local Sprint=require(script.Parent.SprintService)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Debug={}
 local resetRequests={}
 function Debug.Allowed(player)
@@ -19,6 +20,13 @@ function Debug.Execute(player,action)
   require(script.Parent.ProgressReset).Execute(player)
   return "Progress reset. You have $5 for a wooden pickaxe. Robux purchases are retained."
  elseif action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
+ elseif action=="LevelUp" then
+  local level=Progression.PlayerLevel(player)
+  if level>=Config.MaxPlayerLevel then return "You are already at the maximum level." end
+  local target=Progression.XPForLevel(level+1)
+  local gained=target-(player:GetAttribute("XP") or 0)
+  player:SetAttribute("XP",target);player:SetAttribute("Level",level+1)
+  return "Added "..gained.." XP. Reached level "..(level+1).."."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
  elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added $1,000,000."
  elseif action=="Ores" then

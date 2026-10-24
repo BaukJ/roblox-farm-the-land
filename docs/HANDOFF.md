@@ -2,6 +2,12 @@
 
 Recorded 2026-10-24. Read AGENTS.md first. This is a snapshot, not proof of current desktop state.
 
+## Latest admin next-level button (2026-10-24)
+
+Added Admin > Level up. The server derives the next XP threshold from current XP, grants only the remainder, updates Level and refuses at100. Existing admin/profile-ready guards apply; client supplies no XP amount. Panel expanded and scales to fit short phone views. RunCore passes including partial XP37->50, a later threshold, maximum cap and non-admin rejection. Rebuilt tracked place and synchronized both Debug sources into the existing Studio edit place. Actual button click advanced level1 to2 and triggered the celebration. Desktop and landscape iPhone17 Pro emulation checked; no physical phone test. Returned to edit/desktop. Ctrl+S after Play reports no changes pending; draft had been saved before Play. No publish.
+
+Investigated apparent free Robux extras without changing entitlements: direct server MarketplaceService.UserOwnsGamePassAsync returned success=true, owned=true for both2053619209 and2053547528 on the current BaukMaster account. ProductInfo identifies BaukMaster/5868545923 as creator of both. Existing join checks are using real configured pass IDs; there is no blanket Studio ownership grant. Testing a non-owner flow requires a different account or explicit Studio-only entitlement override in future. Real payment flow was not tested.
+
 ## Latest progression and level-up UI (2026-10-24)
 
 First level-up is50 XP (level1 to2). Continuous mining unlocks at2 for60 coins: one starter run holds29 Clay plus a pickaxe, worth58 coins. Later XP thresholds use the previous curve minus50, retaining later interval pacing. XP totals/possessions are preserved. Miners unlock at10; the basic head is available then and later heads require matching manual pickaxe level+10. Requirements above100 remain locked. Engines/baskets begin at10,20,30...100. Miner action rejects/does not show before10.
