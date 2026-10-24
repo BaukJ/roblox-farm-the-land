@@ -1854,6 +1854,7 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount &lt;= 0 then return &quot;Bag full! Return to the green sell shop.&quot; end
 	player.Inventory[oreName].Value += amount
+ if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;2 then player:SetAttribute(&quot;TutorialStep&quot;,2) end
  local level=Progression.PlayerLevel(player)
  Progression.AddMiningXP(player,oreName)
 	return &quot;+&quot; .. amount .. &quot; &quot; .. oreName..(Progression.PlayerLevel(player)&gt;level and &quot; • Level &quot;..Progression.PlayerLevel(player)..&quot;!&quot; or &quot;&quot;),true
@@ -2053,6 +2054,8 @@ local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.TutorialStep=player:GetAttribute(&quot;TutorialStep&quot;) or 0
+ data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyDrinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0
  data.SecondPouchRank=player:GetAttribute(&quot;SecondPouchRank&quot;) or 0
  data.PendingEnergyDrinks=player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0
@@ -2075,6 +2078,8 @@ function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~=&quot;table&quot; or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute(&quot;StarterGranted&quot;,true)
+ player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),2))
+ player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or -1)
  player:SetAttribute(&quot;EnergyDrinks&quot;,count(data.EnergyDrinks))
  player:SetAttribute(&quot;SecondPouchRank&quot;,math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute(&quot;PendingEnergyDrinks&quot;,count(data.PendingEnergyDrinks))
@@ -2290,6 +2295,7 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Reset={}
 function Reset.Execute(player)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
+ player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
  require(script.Parent.MiningController).Stop(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute(&quot;StudioFlying&quot;,false)
@@ -2427,6 +2433,7 @@ local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.N
 local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
+ player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
  player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
  player:SetAttribute(&quot;SecondPouchRank&quot;,0)
@@ -2515,6 +2522,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  if not allowed(player,.08) then return end
  local message
  if action==&quot;Debug&quot; then message=Debug.Execute(player,a)
+ elseif action==&quot;TutorialSeen&quot; then
+  if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
+   player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
+  end
  elseif action==&quot;Transfer&quot; then
   if Shop.Near(player,&quot;WarehouseShop&quot;) then message=Economy.Transfer(player,a,b) else message=&quot;Visit the warehouse.&quot; end
  elseif action==&quot;DepositAll&quot; then
@@ -2611,6 +2622,7 @@ function Shop.BuyOrEquip(player, id)
  local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
  if not paid then return reason end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;1 then player:SetAttribute(&quot;TutorialStep&quot;,1) end
  return definition.Name..&quot; pickaxe bought and equipped!&quot;
 end
 
@@ -3310,7 +3322,7 @@ local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(1,-24,0,36),UDim2.fromO
 local armedUntil=0;local reset
 reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(1,-24,0,36),UDim2.fromOffset(12,290),function()
  if os.clock()&lt;armedUntil then
-  armedUntil=0;reset.Text=&quot;Reset progress&quot;;mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetConfirm&quot;)
+  armedUntil=0;reset.Text=&quot;Reset progress&quot;;player:SetAttribute(&quot;LocalDebugEnabled&quot;,false);mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetConfirm&quot;)
  else
   armedUntil=os.clock()+8;reset.Text=&quot;Confirm reset • erases progress&quot;;mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetProgress&quot;)
   local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text=&quot;Reset progress&quot; end end)
@@ -4683,6 +4695,45 @@ local function update()
 end
 local elapsed=0
 game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&lt;.5 then return end;elapsed=0;update() end)
+update()
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Welcome</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
+local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(mining.UI)
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;Welcome&quot;;gui.DisplayOrder=110;gui.ResetOnSpawn=false;gui.Enabled=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local shade=Instance.new(&quot;TextButton&quot;);shade.Name=&quot;Backdrop&quot;;shade.Text=&quot;&quot;;shade.AutoButtonColor=false;shade.Modal=true;shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.4;shade.Parent=gui
+local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;WelcomeCard&quot;;card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(420,292);card.BackgroundColor3=Color3.new(1,1,1);card.BorderSizePixel=0;card.Parent=shade
+Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
+local gradient=Instance.new(&quot;UIGradient&quot;,card);gradient.Color=ColorSequence.new(Color3.fromRGB(43,66,69),Color3.fromRGB(18,28,38));gradient.Rotation=75
+local stroke=Instance.new(&quot;UIStroke&quot;,card);stroke.Color=Color3.fromRGB(238,201,126);stroke.Transparency=.35
+local title=UI.Text(card,&quot;WELCOME TO MINING VALLEY&quot;,UDim2.new(1,-40,0,42),UDim2.fromOffset(20,18),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,216,139)
+local message=UI.Text(card,&quot;&quot;,UDim2.new(1,-48,0,80),UDim2.fromOffset(24,70),18)
+local warning=UI.Text(card,&quot;Try not to die — you&apos;ll lose everything in your bag.&quot;,UDim2.new(1,-48,0,48),UDim2.fromOffset(24,157),16);warning.TextColor3=Color3.fromRGB(255,185,147)
+local messages={
+ [0]={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Your mining empire starts here! Head to the pickaxe shop and buy your first pickaxe.&quot;},
+ [1]={&quot;READY TO MINE&quot;,&quot;Pickaxe ready! Head into the valley, equip it, and mine some ore.&quot;},
+ [2]={&quot;YOUR FIRST ORE!&quot;,&quot;Well done! Fill your bag, then return to the ore shop to sell it and grow your mining empire.&quot;},
+}
+local dismissed=-1
+local displayed=0
+local function update()
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then dismissed=-1 end
+ local step=player:GetAttribute(&quot;TutorialStep&quot;) or 0
+ local entry=messages[step]
+ gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and entry~=nil and (player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1)&lt;step and dismissed~=step and not player:GetAttribute(&quot;LocalShopActive&quot;)
+ if entry then displayed=step;title.Text=entry[1];message.Text=entry[2] end
+end
+local button=UI.Button(card,&quot;Let&apos;s mine!&quot;,UDim2.new(1,-48,0,44),UDim2.fromOffset(24,225),function()
+ dismissed=displayed;gui.Enabled=false;mining.GameRequest:FireServer(&quot;TutorialSeen&quot;,displayed)
+end);button.Name=&quot;Continue&quot;;button.BackgroundColor3=Color3.fromRGB(202,163,83);button.TextColor3=Color3.fromRGB(24,31,37)
+UI.Responsive(gui,function(_,viewport)
+ if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
+ scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-24)/292)
+end)
+player:GetAttributeChangedSignal(&quot;TutorialStep&quot;):Connect(update)
+player:GetAttributeChangedSignal(&quot;TutorialSeenStep&quot;):Connect(update)
+player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(update)
+player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(update)
 update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Workers</string><ProtectedString name="Source">-- Small, quiet idle motion makes the staffed counters feel inhabited.
 local RunService=game:GetService(&quot;RunService&quot;)

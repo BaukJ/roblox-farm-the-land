@@ -16,7 +16,7 @@ local fly=UI.Button(panel,"Fly: OFF",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,2
 local armedUntil=0;local reset
 reset=UI.Button(panel,"Reset progress",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,290),function()
  if os.clock()<armedUntil then
-  armedUntil=0;reset.Text="Reset progress";mining.GameRequest:FireServer("Debug","ResetConfirm")
+  armedUntil=0;reset.Text="Reset progress";player:SetAttribute("LocalDebugEnabled",false);mining.GameRequest:FireServer("Debug","ResetConfirm")
  else
   armedUntil=os.clock()+8;reset.Text="Confirm reset • erases progress";mining.GameRequest:FireServer("Debug","ResetProgress")
   local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text="Reset progress" end end)

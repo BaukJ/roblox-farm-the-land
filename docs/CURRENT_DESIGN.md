@@ -88,3 +88,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 ### Latest early progression and celebration
 
 First level-up requires50 XP. Continuous mining unlocks at level2 for60 coins, just over one starter Clay trip. Miners unlock at10; later heads trail matching manual tools by10 levels. The miner action is hidden before10. The level-up celebration has a responsive teal/gold milestone card, a level medallion, individual scrolling unlock rows, restrained confetti and an Onward button; unlocks grant purchase access, not free items.
+
+## First-player introduction
+
+Three concise popups: welcome/buy a pickaxe; after the first successful pickaxe purchase, head into the valley and mine; after the first completed ore hit, congratulations/fill a bag and return to the ore shop to sell and grow the empire. Include the warning that dying loses everything carried in the bag. Server transactions advance the steps; acknowledged steps are saved and do not repeat on rejoin. Shop-open state postpones the next popup until the shop closes. Admin reset restarts the introduction while preserving paid entitlements and pending paid deliveries. Native toolbelt remains unchanged with Bag used/capacity text; Roblox exposes no supported per-slot fill/background colour control.

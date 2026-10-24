@@ -3,6 +3,7 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Reset={}
 function Reset.Execute(player)
  player:SetAttribute("ProfileReady",false)
+ player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
  require(script.Parent.MiningController).Stop(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute("StudioFlying",false)

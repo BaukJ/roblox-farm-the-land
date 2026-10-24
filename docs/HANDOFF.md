@@ -2,6 +2,12 @@
 
 Recorded 2026-10-24. Read AGENTS.md first. This is a snapshot, not proof of current desktop state.
 
+## Guided first-player introduction (2026-10-24)
+
+Added Welcome.client.lua: three succinct teal/gold cards for first join/buy pickaxe, successful pickaxe purchase/go mine, first validated ore hit/fill bag and return to ore shop. Death/bag-loss reminder included. TutorialStep0..2 and TutorialSeenStep-1..2 are server maintained and captured/validated by ProfileCodec. Dismissal acknowledges only the current server step and saves. Existing profiles without fields receive the introduction once. Card waits until shop closes. Admin Reset clears both fields and client closes admin panel on confirmation. Normal gameplay reset still preserves paid entitlements/pending paid goods. Native toolbelt Bag counter retained; no unsupported CoreGui slot recolouring attempted.
+
+RunCore passes, including actual transaction milestone assertions and tutorial codec round-trip/legacy defaults. Actual Studio disposable-preview check guarded by SaveStatus preview: initial welcome dismissed and server acknowledgement verified; successful wooden pickaxe purchase advanced to valley guidance; actual validated Clay hit advanced to congratulations; armed Debug reset restored welcome, XP0/cash5; preview snapshot restored before stopping. All three desktop cards seen. iPhone XR landscape welcome layout seen; no physical-device or durable live rejoin check. Seven changed/new scripts synchronized in edit mode; tracked place rebuilt. No publish. User untracked public/ artwork left untouched.
+
 ## Saved user overview camera (2026-10-24)
 
 Captured the user-positioned Studio edit camera overlooking the village square/temple. Stored exact float components in assets/OverviewCamera.json, updated only Camera CFrame/Focus in assets/EditableWorld.xml and rebuilt the tracked place. tools/RestoreOverview.lua restores this view through the edit command bar. Studio Workspace attributes OverviewCFrame, OverviewFocus and OverviewFieldOfView also retain a bookmark. No scenery or gameplay changes. Leave unrelated untracked public/ artwork alone.

@@ -52,7 +52,7 @@ Items.Pickaxe=function(player) local item={Name="wood"..#player.Pickaxes.childre
 Shop.Equip=function() end
 near="PickaxeShop"
 p.leaderstats.Cash.Value=10
-Shop.BuyOrEquip(p,"Wooden");Shop.BuyOrEquip(p,"Wooden")
+attrs.TutorialStep=0;Shop.BuyOrEquip(p,"Wooden");assert(attrs.TutorialStep==1,"Paid pickaxe purchase advances introduction");Shop.BuyOrEquip(p,"Wooden")
 assert(p.leaderstats.Cash.Value==0 and #p.Pickaxes:GetChildren()==2,"Wooden tools must always cost five")
 Shop.BuyOrEquip(p,"Wooden");assert(#p.Pickaxes:GetChildren()==2,"Free tool with no cash")
 print("PASS upgrade resource/cash/cap checks, bag-first payments, warehouse sales isolation, death losses and paid wooden tools")
@@ -65,6 +65,7 @@ local actualCheck=Mining.Check
 Mining.Check=function() return true end
 local wall={GetAttribute=function() return "Clay" end}
 p.Inventory.Clay.Value=0;local message,hit=Mining.Mine(p,wall)
+assert(attrs.TutorialStep==2,"Successful first ore advances introduction")
 assert(hit and p.Inventory.Clay.Value==5 and attrs.XP==2,"Five clay must grant only two XP")
 Mining.Mine(p,wall);assert(attrs.XP==2,"Throttled hit granted XP")
 Mining.Cleanup(p);p.Inventory.Clay.Value=Progression.Capacity(p)

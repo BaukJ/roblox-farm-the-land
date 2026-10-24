@@ -74,6 +74,7 @@ function Shop.BuyOrEquip(player, id)
  local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
  if not paid then return reason end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ if (player:GetAttribute("TutorialStep") or 0)<1 then player:SetAttribute("TutorialStep",1) end
  return definition.Name.." pickaxe bought and equipped!"
 end
 

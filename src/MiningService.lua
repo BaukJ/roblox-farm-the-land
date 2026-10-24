@@ -49,6 +49,7 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the green sell shop." end
 	player.Inventory[oreName].Value += amount
+ if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end
  local level=Progression.PlayerLevel(player)
  Progression.AddMiningXP(player,oreName)
 	return "+" .. amount .. " " .. oreName..(Progression.PlayerLevel(player)>level and " • Level "..Progression.PlayerLevel(player).."!" or ""),true

@@ -28,6 +28,7 @@ local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; 
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("ProfileReady",false)
+ player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("SecondPouchRank",0)
@@ -116,6 +117,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  if not allowed(player,.08) then return end
  local message
  if action=="Debug" then message=Debug.Execute(player,a)
+ elseif action=="TutorialSeen" then
+  if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
+   player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
+  end
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
  elseif action=="DepositAll" then
