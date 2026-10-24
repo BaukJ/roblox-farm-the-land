@@ -13,8 +13,13 @@ local Sprint=require(script.Parent.SprintService)
 local Debug=require(script.Parent.DebugService)
 local HipBags=require(script.Parent.HipBags)
 local SecondBag=require(script.Parent.SecondBagService)
+local Commerce=require(script.Parent.CommerceService)
+local Merchants=require(script.Parent.MerchantsService)
 local feedback=ReplicatedStorage.Mining.Feedback
-require(script.Parent.World).Build()
+Commerce.Start(Merchants)
+-- Use the editable world, including any changes made in Studio. Old places can
+-- still generate a world when they do not yet contain the baked map.
+if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
 Pickups.Start();Chests.Start()
 require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
@@ -23,6 +28,8 @@ local function setup(player)
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
+ player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
+ player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
   local container=folder(player,name)
@@ -42,7 +49,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
  end
  player:SetAttribute("ProfileReady",true)
- HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
+ HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  local function characterAdded(character)
   Controller.Stop(player);player:SetAttribute("StudioFlying",false)
   local humanoid=character:WaitForChild("Humanoid",10)
@@ -86,6 +93,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
  elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
  elseif category=="SecondBag" then message=SecondBag.Request(player)
+ elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
+ elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
  elseif category=="Sell" then message=Shop.Sell(player,id,key)
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
@@ -115,3 +124,4 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
+Merchants.Start(Commerce)

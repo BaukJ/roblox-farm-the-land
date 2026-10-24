@@ -1,0 +1,136 @@
+local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
+local Http=game:GetService("HttpService")
+local Config=require(game.ReplicatedStorage.Mining.CommerceConfig)
+local Offers=require(game.ReplicatedStorage.Mining.CommerceRules)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Plan=require(script.Parent.RoutePlan)
+local Models=require(script.Parent.MerchantModel)
+local remotes=game.ReplicatedStorage.Mining
+local Service={}
+local actors={};local windows={};local throttle={}
+local commerce
+local path={Vector3.new(0,0,0)}
+for _,p in Plan.Rooms do table.insert(path,Vector3.new(table.unpack(p))) end
+local function root(player)
+ local character=player.Character;local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+ return player:GetAttribute("ProfileReady") and humanoid and humanoid.Health>0 and character:FindFirstChild("HumanoidRootPart") or nil
+end
+local function send(actor,player,action)
+ local talk=actor.Holders[player]
+ remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player})
+end
+local function remove(actor)
+ for player in pairs(actor.Holders) do if player.Parent then send(actor,player,"Close") end end
+ actor.Model:Destroy();actors[actor.Kind]=nil
+end
+function Service.Spawn(kind,now)
+ if actors[kind] then return end
+ now=now or os.time()
+ local position=kind=="Dwarf" and path[2] or Vector3.new(22,0,94)
+ local frame=CFrame.lookAt(position,position+Vector3.new(0,0,1))
+ local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
+ actor.Model=Models.Create(kind,frame,workspace)
+ actors[kind]=actor
+ return actor
+end
+function Service.Sold(player,encounter)
+ local actor=actors.Dwarf
+ if actor and actor.Reserved==player and actor.Id==encounter then remove(actor) end
+end
+function Service.CancelPurchase(player,encounter)
+ local actor=actors.Dwarf
+ if actor and actor.Reserved==player and actor.Id==encounter then
+  actor.Reserved=nil
+  for viewer in pairs(actor.Holders) do send(actor,viewer,"Update") end
+ end
+end
+function Service.Request(player,action,encounter)
+ if typeof(action)~="string" or typeof(encounter)~="string" then return end
+ local actor
+ for _,candidate in pairs(actors) do if candidate.Id==encounter then actor=candidate;break end end
+ if not actor or not actor.Holders[player] then return end
+ if action=="Close" then
+  actor.Holders[player]=nil;actor.Dismissed[player]=true;return
+ end
+ if action~="Buy" or (throttle[player] or 0)>os.clock() then return end
+ throttle[player]=os.clock()+1
+ local r=root(player)
+ if not r or (r.Position-actor.Position).Magnitude>Config.LeaveRange then return end
+ if actor.Kind=="Dwarf" and actor.Reserved then remotes.Feedback:FireClient(player,"Another player is buying this chest.");return end
+ local talk=actor.Holders[player]
+ if actor.Kind=="Dwarf" then
+  -- Reserve synchronously, before any save or Marketplace request can yield.
+  actor.Reserved=player
+  for viewer in pairs(actor.Holders) do send(actor,viewer,"Update") end
+ end
+ local ok,message,preview=commerce.PromptProduct(player,actor.Kind=="Dwarf" and "GoldChest" or "EnergyDrink",talk.Amount,actor.Id)
+ if message and player.Parent then remotes.Feedback:FireClient(player,message) end
+ if actor.Kind=="Dwarf" then
+  if preview then Service.Sold(player,actor.Id)
+  elseif not ok then Service.CancelPurchase(player,actor.Id)
+  elseif not player.Parent and actors.Dwarf==actor then remove(actor) end
+ end
+end
+function Service.Step(dt,now)
+ now=now or os.time()
+ if #Players:GetPlayers()>0 then
+  for _,kind in ipairs({"Pedlar","Dwarf"}) do
+   local schedule=Config[kind];local window=math.floor(now/schedule.Interval)
+   if now%schedule.Interval<schedule.Duration and windows[kind]~=window and not actors[kind] then
+    windows[kind]=window
+    local actor=Service.Spawn(kind,now);actor.Expires=(window*schedule.Interval)+schedule.Duration
+   end
+  end
+ end
+ for _,actor in pairs(actors) do
+  for _,player in Players:GetPlayers() do
+   local r=root(player);local distance=r and (r.Position-actor.Position).Magnitude or math.huge
+   if distance>Config.LeaveRange then
+    actor.Dismissed[player]=nil
+    if actor.Holders[player] then send(actor,player,"Close");actor.Holders[player]=nil end
+   elseif distance<=Config.TalkRange and not actor.Holders[player] and not actor.Dismissed[player] then
+    -- Never replace a dialogue with a different merchant while it is open.
+    local already=false
+    for _,other in pairs(actors) do if other~=actor and other.Holders[player] then already=true end end
+    if not already then
+     actor.Holders[player]={Amount=actor.Kind=="Dwarf" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
+     send(actor,player,"Open")
+    end
+   end
+  end
+  if not next(actor.Holders) and not actor.Reserved then
+   if now>=actor.Expires then remove(actor)
+   elseif actor.Kind=="Dwarf" then
+    local target=path[actor.Target];local delta=target-actor.Position
+    local step=math.min(delta.Magnitude,Config.Dwarf.Speed*dt)
+    if delta.Magnitude>.01 then
+     actor.Position+=delta.Unit*step
+     local flat=Vector3.new(delta.X,0,delta.Z)
+     if flat.Magnitude>.01 then actor.Frame=CFrame.lookAt(actor.Position,actor.Position+flat) end
+     actor.Model:PivotTo(actor.Frame)
+    end
+    if delta.Magnitude<=step+.01 then
+     if actor.Target==#path then actor.Direction=-1 elseif actor.Target==1 then actor.Direction=1 end
+     actor.Target+=actor.Direction
+    end
+   end
+  end
+ end
+end
+function Service.Start(purchases)
+ commerce=purchases
+ remotes.MerchantRequest.OnServerEvent:Connect(Service.Request)
+ Players.PlayerRemoving:Connect(function(player)
+  throttle[player]=nil
+  for _,actor in pairs(actors) do
+   actor.Holders[player]=nil;actor.Dismissed[player]=nil
+   -- An outstanding paid offer survives in the buyer's profile. Retire this
+   -- encounter rather than risk selling its reserved chest to a second buyer.
+   if actor.Reserved==player then remove(actor) end
+  end
+ end)
+ local elapsed=0
+ RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed<.1 then return end;local step=math.min(elapsed,.5);elapsed=0;Service.Step(step) end)
+end
+return Service

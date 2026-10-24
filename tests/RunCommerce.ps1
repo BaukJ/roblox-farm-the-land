@@ -1,0 +1,18 @@
+$ErrorActionPreference='Stop'
+$root=Split-Path $PSScriptRoot -Parent
+$config=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Config.lua')
+$progression=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Progression.lua')) -replace 'local Config = require\(script.Parent.Config\)',''
+$offers=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/CommerceRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
+$bundle='local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end};local typeof=type'+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Progression=(function()`n"+$progression+"`nend)()`nlocal Offers=(function()`n"+$offers+"`nend)()`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'CommerceRulesAssertions.lua'))
+$target=Join-Path $root '.tools/CommerceRulesTests.lua'
+[IO.File]::WriteAllText($target,$bundle)
+& (Join-Path $root '.tools/luau/luau.exe') $target
+if($LASTEXITCODE -ne 0){throw 'Commerce progression tests failed'}
+foreach ($pair in @(@('Merchant','MerchantsService'),@('Commerce','CommerceService'))) {
+    $harness=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot ($pair[0]+'Harness.lua'))
+    $source=(Get-Content -Raw -Encoding UTF8 (Join-Path $root ('src/'+$pair[1]+'.lua'))) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
+    $target=Join-Path $root ('.tools/'+$pair[0]+'Tests.lua')
+    [IO.File]::WriteAllText($target,$harness+"`nlocal Service=(function()`n"+$source+"`nend)()`nrun(Service)")
+    & (Join-Path $root '.tools/luau/luau.exe') $target
+    if($LASTEXITCODE -ne 0){throw ($pair[0]+' tests failed')}
+}

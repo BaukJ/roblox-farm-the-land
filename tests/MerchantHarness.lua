@@ -1,0 +1,71 @@
+local function signal()
+ local s={Handlers={}}
+ function s:Connect(fn) table.insert(self.Handlers,fn);return {Disconnect=function()end} end
+ function s:Fire(...) for _,fn in self.Handlers do fn(...) end end
+ return s
+end
+local Vector={}
+Vector.__index=function(v,key)
+ if key=="Magnitude" then return math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z) end
+ if key=="Unit" then return v*(1/v.Magnitude) end
+ return Vector[key]
+end
+Vector.__add=function(a,b)return setmetatable({X=a.X+b.X,Y=a.Y+b.Y,Z=a.Z+b.Z},Vector)end
+Vector.__sub=function(a,b)return setmetatable({X=a.X-b.X,Y=a.Y-b.Y,Z=a.Z-b.Z},Vector)end
+Vector.__mul=function(a,b)return setmetatable({X=a.X*b,Y=a.Y*b,Z=a.Z*b},Vector)end
+local Vector3={new=function(x,y,z)return setmetatable({X=x,Y=y,Z=z},Vector)end}
+local CFrame={lookAt=function(position)return {Position=position}end}
+local Config={TalkRange=11,LeaveRange=18,Pedlar={Interval=1200,Duration=300},Dwarf={Interval=3600,Duration=300,Speed=6}}
+local list={};local messages={};local feedback={}
+local Players={PlayerRemoving=signal(),GetPlayers=function()return list end}
+local remotes={MerchantRequest={OnServerEvent=signal()},MerchantDialogue={FireClient=function(_,p,action,offer)table.insert(messages,{Player=p,Action=action,Offer=offer})end},Feedback={FireClient=function(_,p,text)table.insert(feedback,text)end}}
+local game={ReplicatedStorage={Mining=remotes},GetService=function(_,name)
+ if name=="Players" then return Players end
+ if name=="RunService" then return {Heartbeat=signal()} end
+ if name=="HttpService" then return {GenerateGUID=function()return 'encounter-'..tostring(#messages)..'-'..tostring(math.random())end}end
+end}
+local Offers={ChestGold=function(level)return level*5000 end}
+local Progression={PlayerLevel=function(p)return p.Level end}
+local Plan={Rooms={{-80,-4,-70},{-300,-16,-145}}}
+local Models={Create=function()return {Destroy=function(self)self.Destroyed=true end,PivotTo=function(self,frame)self.Frame=frame end}end}
+local workspace={}
+local typeof=type
+local function player(level)
+ local p={Parent=true,Level=level,Attributes={ProfileReady=true},Root={Position=Vector3.new(-80,-4,-70)}}
+ p.Character={FindFirstChildOfClass=function()return {Health=100}end,FindFirstChild=function()return p.Root end}
+ function p:GetAttribute(k)return self.Attributes[k]end
+ return p
+end
+local function run(Service)
+ local a,b=player(1),player(50);list={a,b}
+ local calls=0;local success=true;local compete=false
+ local commerce={PromptProduct=function(_,kind,amount,encounter)
+  calls+=1;assert(kind=='GoldChest' and amount==5000,'Server owns displayed offer')
+  if compete then Service.Request(b,'Buy',encounter) end
+  return success,not success and 'declined' or nil,false
+ end}
+ Service.Start(commerce)
+ local actor=Service.Spawn('Dwarf',10000)
+ Service.Step(0,10000);assert(actor.Holders[a] and actor.Holders[b],'Nearby players receive dialogue')
+ local before=actor.Position
+ Service.Step(1,actor.Expires+1)
+ assert(not actor.Model.Destroyed and actor.Position==before,'Open dialogue prevents expiry and movement')
+ success=false;Service.Request(a,'Buy',actor.Id)
+ assert(calls==1 and not actor.Reserved,'Failed prompt releases chest')
+ -- Use a new player to avoid the intentional request cooldown.
+ local c=player(1);list={a,b,c};Service.Step(0,10000)
+ success=true;compete=true;Service.Request(c,'Buy',actor.Id)
+ assert(calls==2 and actor.Reserved==c,'Concurrent second buyer cannot open a prompt')
+ Service.CancelPurchase(c,actor.Id);assert(not actor.Reserved,'Cancellation releases chest')
+ actor.Reserved=c;Service.Sold(a,actor.Id);assert(not actor.Model.Destroyed,'Wrong buyer cannot remove chest')
+ Service.Sold(c,'wrong-encounter');assert(not actor.Model.Destroyed,'Wrong encounter cannot remove chest')
+ Service.Sold(c,actor.Id);assert(actor.Model.Destroyed,'Successful buyer removes shared encounter')
+ local nextActor=Service.Spawn('Dwarf',10000);list={a};Service.Step(0,10000)
+ Service.Request(a,'Close',nextActor.Id);Service.Step(0,nextActor.Expires+1)
+ assert(nextActor.Model.Destroyed,'Last dialogue closed permits expiry')
+ local moving=Service.Spawn('Dwarf',10000);list={};Service.Step(1,10000)
+ assert(moving.Position~=before and not moving.Model.Destroyed,'Unoccupied dwarf walks the route')
+ list={a};moving.Reserved=a;Players.PlayerRemoving:Fire(a)
+ assert(moving.Model.Destroyed,'Disconnect retires a reserved chest rather than reselling it')
+ print('PASS shared merchant dialogue, stopped movement, expiry holds, purchase reservation races, cancellation and disconnect')
+end

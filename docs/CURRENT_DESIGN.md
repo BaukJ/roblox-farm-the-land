@@ -17,7 +17,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 - Ores are displayed as stacks (40 Clay = one card with 40), but each unit uses one capacity. Items take one space each. Bag is the user-facing term, even though the internal folder remains `Inventory`.
 - Use Roblox's default toolbelt, preserving selection and unequipping. Each pickaxe is a native Tool. A handle-free Bag Tool opens the custom bag grid and shows capacity usage. Do not restore the custom toolbelt.
 - Wooden pickaxes cost $5; a new player receives $5, not a free tool. Death does not award a replacement.
-- Visible right-hip bag grows with capacity upgrades. The optional matching left-hip bag has the same eleven sizing/capacity stages and is paid with Robux. Bag parts are massless/noncolliding; never weld/anchor them in a way that hides or immobilizes the avatar.
+- Visible right-hip bag grows with capacity upgrades. The optional matching left pouch is one permanent 100-Robux unlock and then grows with main-bag upgrades. Existing higher paid stages stay preserved. Bag parts are massless/noncolliding; never weld/anchor them in a way that hides or immobilizes the avatar.
 
 ## Movement and energy
 
@@ -66,7 +66,17 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Multiplayer, saves, sound and admin
 
-- Save cash, XP, individual tools/wear, ores, upgrades, bag and installed miners, basket contents, partial online production, passage damage/unlocks. Session locks and failed-load protection matter. No offline production yet.
+### Paid extras and visitors (source prepared; Studio/listing verification pending)
+
+- A travelling pedlar visits the square for five minutes every twenty minutes and sells saved energy drinks for an intended 10 Robux each. Using one restores up to 100 energy, capped at maximum. Full-energy/dead players do not consume a drink. Saved drinks are supplies outside ore/tool capacity and survive death/reset.
+- One 500-Robux permanent Double shelves pass doubles the entire warehouse capacity, including future standard upgrades, and reveals its back rack. Each standard warehouse rank visibly lengthens the building by two studs. Visuals are personal; shared walkable boundaries remain fixed.
+- A shared dwarf with a gold chest walks the valley for the first five minutes of each hour, stops when approached, and opens a dialogue. Open dialogues and purchase reservations extend his stay. His intended 100-Robux chest grants cash appropriate to the player's level: at least $5,000 or ten full level-appropriate tool investments. Show the exact amount before prompting. No XP/level gates are bypassed.
+- One buyer reserves each dwarf visit's chest. Cancellation releases it; a sale removes the dwarf for everyone in that server. A reserved buyer disconnecting retires that encounter, while paid receipts remain deliverable on rejoin. Rewards/receipt IDs must save together, replay once, preserve promised offers and retain wallet overflow as credit. Purchase prompt completion alone never grants consumables/cash/passes.
+- Real listings and exact intended prices are documented in `ROBLOX_PURCHASES.md`; IDs remain zero until created in this experience. Client prices come from Roblox. Clearly labelled Studio previews never charge Robux. Native Roblox streaming handles map/NPC loading; there is no custom world streaming system.
+
+### Multiplayer and admin
+
+- Save cash, XP, individual tools/wear, ores, upgrades, bag and installed miners, basket contents, partial online production, passage damage/unlocks, unused paid drinks, gold credit and receipt history. Session locks and failed-load protection matter. No offline production yet.
 - Miner models, dust and hum are visible/audible only to their owner. Coins and death chests are global, first-come. No global miner model for every owner's installation on a shared pad.
 - One shared 1-coin pickup appears at an unobstructed village point every 60 occupied-server seconds (not five minutes). No permanent 1,000-coin testing pile. All floor drops expire after five minutes.
 - Death drops bag contents into a small named shared chest. Walking over transfers only what fits and what the collector's level allows; excess/ineligible items remain. IDs/wear survive. Money, XP, warehouse and placed miners stay safe.

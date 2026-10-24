@@ -1,5 +1,6 @@
 local BagModel=require(game.ReplicatedStorage.Mining.BagModel)
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Bags={}
 function Bags.Update(player)
  local character=player.Character; if not character then return end
@@ -18,12 +19,13 @@ function Bags.Update(player)
   end end
  end
  attach("RightBag",1,math.clamp(player:GetAttribute("BagCapacity") or 0,0,10))
- local level=player:GetAttribute("SecondBagLevel") or -1
+ local level=Progression.SecondBagStage(player)
  if level>=0 then attach("LeftBag",-1,math.clamp(level,0,10)) end
 end
 function Bags.Bind(player)
  player:GetAttributeChangedSignal("BagCapacity"):Connect(function() Bags.Update(player) end)
  player:GetAttributeChangedSignal("SecondBagLevel"):Connect(function() Bags.Update(player) end)
+ player:GetAttributeChangedSignal("SecondPouchOwned"):Connect(function() Bags.Update(player) end)
  player.CharacterAppearanceLoaded:Connect(function() Bags.Update(player) end)
 end
 return Bags

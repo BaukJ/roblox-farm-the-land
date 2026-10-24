@@ -19,7 +19,7 @@ local function update(key,callback)
 end
 function Profiles.Load(player)
  local token=HttpService:GenerateGUID(false)
- local state={Token=token,Key="Player_"..player.UserId,LastSave=os.clock(),Preview=false,Busy=false}
+ local state={Token=token,Key="Player_"..player.UserId,LastSave=os.clock(),Preview=false,Busy=false,Purchases={}}
  sessions[player]=state
  if not store or (RunService:IsStudio() and game.GameId==0) then
   if not RunService:IsStudio() then sessions[player]=nil; return false end
@@ -42,18 +42,16 @@ function Profiles.Load(player)
   sessions[player]=nil; return false
  end
  if locked or not result or not Codec.Apply(player,result.Data) then sessions[player]=nil; return false end
+ local purchases=result.Data and result.Data.Purchases
+ if typeof(purchases)=="table" then
+  for id,granted in pairs(purchases) do if typeof(id)=="string" and #id<=128 and granted==true then state.Purchases[id]=true end end
+ end
  player:SetAttribute("SaveStatus","Progress saving enabled")
  return true
 end
-function Profiles.Save(player,release)
- local state=sessions[player]
- if not state then return false end
- if state.Preview then if release then sessions[player]=nil end; return true end
- local deadline=os.clock()+22
- while state.Busy and os.clock()<deadline do task.wait(.1) end
- if state.Busy then return false end
- state.Busy=true
+local function persist(player,state,release)
  local snapshot=Codec.Capture(player)
+ snapshot.Purchases=table.clone(state.Purchases)
  local lost=false
  local ok,result=update(state.Key,function(current)
   if not current or not current.Session or current.Session.Id~=state.Token then lost=true; return nil end
@@ -71,6 +69,36 @@ function Profiles.Save(player,release)
  player:SetAttribute("SaveStatus","Save delayed; retrying")
  if os.clock()-state.LastSave>120 then player:SetAttribute("ProfileReady",false); player:Kick("Saving is unavailable. Please rejoin shortly; your last save is safe.") end
  return false
+end
+local function acquire(player)
+ local state=sessions[player];if not state then return end
+ local deadline=os.clock()+22
+ while state.Busy and os.clock()<deadline do task.wait(.1) end
+ if state.Busy or sessions[player]~=state then return end
+ state.Busy=true
+ return state
+end
+function Profiles.Save(player,release)
+ local state=acquire(player);if not state then return false end
+ if state.Preview then state.Busy=false;if release then sessions[player]=nil end;return true end
+ return persist(player,state,release)
+end
+function Profiles.IsDurable(player)
+ local state=sessions[player]
+ return state~=nil and not state.Preview and os.clock()-state.LastSave<120 and player:GetAttribute("ProfileReady")==true
+end
+-- Receipt ID and reward are saved in the SAME session-locked profile update.
+-- A failed save keeps the in-memory receipt marked, so retrying never grants twice.
+function Profiles.GrantPurchase(player,purchaseId,grant)
+ if typeof(purchaseId)~="string" or #purchaseId==0 or #purchaseId>128 or not Profiles.IsDurable(player) then return false end
+ local state=acquire(player);if not state then return false end
+ if not Profiles.IsDurable(player) then state.Busy=false;return false end
+ if not state.Purchases[purchaseId] then
+  local ok,accepted=pcall(grant)
+  if not ok or accepted~=true then state.Busy=false;return false end
+  state.Purchases[purchaseId]=true
+ end
+ return persist(player,state,false)
 end
 function Profiles.Start()
  task.spawn(function()

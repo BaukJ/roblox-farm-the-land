@@ -55,7 +55,7 @@ RunService.RenderStepped:Connect(function()
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local map = workspace:FindFirstChild("MiningValley")
 	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health > 0 and map and not player:GetAttribute("LocalShopActive") then
+	if root and humanoid and humanoid.Health > 0 and map and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA("BasePart") and wall:GetAttribute("OreType") then
 				local d = distance(root,wall)

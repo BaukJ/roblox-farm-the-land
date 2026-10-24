@@ -9,4 +9,4 @@ local game={GameId=1,GetService=function(_,name)
  if name=="RunService" then return {IsStudio=function() return false end} end
  if name=="HttpService" then return {GenerateGUID=function() sequence+=1; return tostring(sequence) end} end
 end}
-local function player() return {UserId=42,Cash=0,SetAttribute=function(self,k,v) self[k]=v end,Kick=function(self,message) self.Kicked=message end} end
+local function player() return {UserId=42,Cash=0,Parent=true,GetAttribute=function(self,k) return self[k] end,SetAttribute=function(self,k,v) self[k]=v end,Kick=function(self,message) self.Kicked=message end} end

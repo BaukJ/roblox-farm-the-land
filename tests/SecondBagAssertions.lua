@@ -2,12 +2,14 @@ end
 local service=factory()
 service.Request(p);assert(p:GetAttribute('SecondBagLevel')==-1 and prompts==0,'Unconfigured live purchases must not grant or prompt')
 studio=true;near=false;service.Request(p);assert(p:GetAttribute('SecondBagLevel')==-1,'Workshop range required')
-near=true;for i=0,2 do service.Request(p);assert(p:GetAttribute('SecondBagLevel')==i)end
-service.Request(p);assert(p:GetAttribute('SecondBagLevel')==2,'Preview cap')
-studio=false;Config.SecondBagPassIds={101,102,103};owns[102]=true
+near=true;service.Request(p);assert(p:GetAttribute('SecondPouchOwned')==true,'One preview unlocks matching second pouch')
+service.Request(p);assert(prompts==0,'Owned pouch needs no repeat purchase')
+studio=false;Config.SecondBagPassIds={101,102,103};Commerce.Passes.SecondPouch.Id=104;owns[102]=true
 assert(service.Sync(p) and p:GetAttribute('SecondBagLevel')==1,'Pass ownership restores stage on joining')
 fail=true;assert(not service.Sync(p) and p:GetAttribute('SecondBagLevel')==1 and not p:GetAttribute('SecondBagVerified'),'Ownership failure must not erase verified tier')
 service.Request(p);assert(prompts==0,'Do not prompt while ownership is unknown')
-fail=false;assert(service.Sync(p));service.Request(p);assert(prompts==1 and p:GetAttribute('SecondBagLevel')==1,'Prompt alone cannot grant a paid upgrade')
-owns[103]=true;service.Sync(p);assert(p:GetAttribute('SecondBagLevel')==2,'Verified pass grants final stage')
-print('PASS paid bag: live preview rejected, range/cap, restored pass ownership, failed verification and no grant from prompting')
+fail=false;assert(service.Sync(p));service.Request(p);assert(prompts==0,'Legacy paid tiers are grandfathered into the full pouch')
+owns={};service.Sync(p);assert(not p:GetAttribute('SecondPouchOwned'))
+service.Request(p);assert(prompts==1 and not p:GetAttribute('SecondPouchOwned'),'Prompt alone cannot grant paid pouch')
+owns[104]=true;service.Sync(p);assert(p:GetAttribute('SecondPouchOwned'),'Verified new pass grants the permanent pouch')
+print('PASS paid pouch: one unlock, legacy ownership, range checks, failed verification and no grant from prompting')

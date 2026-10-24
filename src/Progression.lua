@@ -54,11 +54,16 @@ function Progression.RightBagCapacity(player)
  return Config.Capacity+15*Progression.Level(player,"BagCapacity")
 end
 function Progression.SecondBagCapacity(player)
- local level=player:GetAttribute("SecondBagLevel")
+ local level=Progression.SecondBagStage(player)
  return typeof(level)=="number" and level>=0 and Config.Capacity+15*math.clamp(math.floor(level),0,Config.Upgrades.BagCapacity.MaxLevel) or 0
 end
+function Progression.SecondBagStage(player)
+ local level=player:GetAttribute("SecondBagLevel") or -1
+ if player:GetAttribute("SecondPouchOwned")==true then level=math.max(level,Progression.Level(player,"BagCapacity")) end
+ return level
+end
 function Progression.WarehouseCapacity(player)
-	return Config.WarehouseCapacity + 100 * Progression.Level(player, "WarehouseCapacity")
+	return (Config.WarehouseCapacity + 100 * Progression.Level(player, "WarehouseCapacity"))*(player:GetAttribute("DoubleShelvesOwned")==true and 2 or 1)
 end
 function Progression.Duration(player)
 	local id = player:GetAttribute("EquippedPickaxe") or "Wooden"

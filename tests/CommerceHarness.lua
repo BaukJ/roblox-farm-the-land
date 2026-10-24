@@ -1,0 +1,69 @@
+local function signal()
+ local s={Handlers={}}
+ function s:Connect(fn)table.insert(self.Handlers,fn)end
+ function s:Fire(...)for _,fn in self.Handlers do fn(...)end end
+ return s
+end
+local Config={Products={EnergyDrink={Id=101},GoldChest={Id=102}},Passes={DoubleShelves={Id=201}},DrinkEnergy=100}
+local p={UserId=42,Parent=true,Attributes={ProfileReady=true,EnergyDrinks=0,GoldCredit=0},leaderstats={Cash={Value=0}}}
+function p:GetAttribute(k)return self.Attributes[k]end
+function p:SetAttribute(k,v)self.Attributes[k]=v end
+local messages={};local prompts=0;local owned=false;local ownershipFail=false;local durable=true;local studio=false;local near=true
+local Marketplace={PromptGamePassPurchaseFinished=signal(),PromptProductPurchaseFinished=signal(),
+ UserOwnsGamePassAsync=function()if ownershipFail then error('network')end return owned end,
+ PromptGamePassPurchase=function()prompts+=1 end,PromptProductPurchase=function()prompts+=1 end}
+local Players={GetPlayerByUserId=function(_,id)return id==42 and p or nil end,GetPlayers=function()return {p}end,PlayerRemoving=signal()}
+local RunService={Heartbeat=signal(),IsStudio=function()return studio end}
+local game={ReplicatedStorage={Mining={Feedback={FireClient=function(_,_,text)table.insert(messages,text)end}}},GetService=function(_,name)return ({MarketplaceService=Marketplace,Players=Players,RunService=RunService})[name]end}
+local Profiles={Saved=0,Receipts={},IsDurable=function()return durable end}
+-- Function assigned after declaration to close over the local Profiles table.
+Profiles.Save=function()Profiles.Saved+=1;return true end
+function Profiles.GrantPurchase(player,id,grant)
+ if not durable or not player:GetAttribute('ProfileReady') then return false end
+ if not Profiles.Receipts[id] then if not grant() then return false end;Profiles.Receipts[id]=true end
+ return true
+end
+local Sprint={Drink=function()return false end}
+local Shop={Near=function()return near end}
+local Offers={ChestGold=function()return 5000 end}
+local Progression={PlayerLevel=function()return 1 end}
+local Enum={ProductPurchaseDecision={NotProcessedYet='retry',PurchaseGranted='granted'}}
+local loadWaits=0
+local task={spawn=function(fn,...)fn(...)end,wait=function()loadWaits+=1;p:SetAttribute('ProfileReady',true)end}
+local function run(Service)
+ local removed=0;local cancelled=0
+ Service.Start({Sold=function(_,id)if id then assert(id=='visit');removed+=1 end end,CancelPurchase=function()cancelled+=1 end})
+ assert(Service.ProcessReceipt({ProductId=999,PlayerId=42,PurchaseId='unknown'})=='retry')
+ assert(Service.ProcessReceipt({ProductId=101,PlayerId=99,PurchaseId='absent'})=='retry')
+ durable=false;assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='drink'})=='retry' and p:GetAttribute('EnergyDrinks')==0)
+ durable=true
+ assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='drink'})=='granted' and p:GetAttribute('EnergyDrinks')==1)
+ Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='drink'});assert(p:GetAttribute('EnergyDrinks')==1)
+ assert(Service.UseDrink(p):find('below maximum') and p:GetAttribute('EnergyDrinks')==1,'Rejected drink is retained')
+ Sprint.Drink=function(_,amount)return amount==100 end
+ Service.UseDrink(p);assert(p:GetAttribute('EnergyDrinks')==0)
+ p:SetAttribute('PendingGoldAmount',9000);p:SetAttribute('PendingGoldEncounter','visit');p:SetAttribute('PendingGoldProduct',102)
+ p:SetAttribute('GoldOfferFloor',9000)
+ assert(Service.ProcessReceipt({ProductId=102,PlayerId=42,PurchaseId='chest'})=='granted')
+ assert(p.leaderstats.Cash.Value==9000 and removed==1 and not p:GetAttribute('PendingGoldAmount'))
+ Service.ProcessReceipt({ProductId=102,PlayerId=42,PurchaseId='chest'});assert(removed==1 and p.leaderstats.Cash.Value==9000)
+ p.leaderstats.Cash.Value=1e12
+ Service.ProcessReceipt({ProductId=102,PlayerId=42,PurchaseId='overflow'})
+ assert(p.leaderstats.Cash.Value==1e12 and p:GetAttribute('GoldCredit')==9000,'Paid cash overflow is saved credit, never lost')
+ p.leaderstats.Cash.Value-=100;Service.RedeemGold(p);assert(p:GetAttribute('GoldCredit')==8900)
+ near=false;Service.RequestShelves(p);assert(prompts==0)
+ near=true;Service.RequestShelves(p);assert(prompts==1 and not p:GetAttribute('DoubleShelvesOwned'),'Pass prompt grants nothing')
+ owned=true;Service.Sync(p);assert(p:GetAttribute('DoubleShelvesOwned'))
+ ownershipFail=true;assert(not Service.Sync(p) and p:GetAttribute('DoubleShelvesOwned'),'Ownership failure preserves known entitlement')
+ durable=false;local ok=Service.PromptProduct(p,'EnergyDrink',0,'visit');assert(not ok and prompts==1)
+ durable=true;ok=Service.PromptProduct(p,'GoldChest',11000,'visit');assert(ok and p:GetAttribute('GoldOfferFloor')==11000 and Profiles.Saved>0)
+ Marketplace.PromptProductPurchaseFinished:Fire(42,102,false)
+ assert(cancelled==1 and not p:GetAttribute('PendingGoldProduct'),'Cancellation clears quote without rewarding')
+ Config.Products.EnergyDrink.Id=0;local before=p:GetAttribute('EnergyDrinks')
+ ok=Service.PromptProduct(p,'EnergyDrink',0,'visit');assert(not ok and p:GetAttribute('EnergyDrinks')==before,'Unconfigured live products do not grant')
+ studio=true;local preview;ok,_,preview=Service.PromptProduct(p,'EnergyDrink',0,'visit')
+ assert(ok and preview and p:GetAttribute('EnergyDrinks')==before+1,'Explicit Studio preview is isolated from real receipts')
+ Config.Products.EnergyDrink.Id=101;studio=false;p:SetAttribute('ProfileReady',false)
+ assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='early-join'})=='granted' and loadWaits==1,'Join receipts wait for profile loading instead of becoming stranded')
+ print('PASS product receipt validation, single grants, retained consumables, quoted gold, overflow credit, passes and cancellation')
+end

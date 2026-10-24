@@ -1,35 +1,43 @@
 local Marketplace=game:GetService("MarketplaceService")
 local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Commerce=require(game.ReplicatedStorage.Mining.CommerceConfig)
 local Shop=require(script.Parent.ShopService)
 local Service={}
 local busy={}
 function Service.Sync(player)
- local level=-1; local complete=true
+ local level=-1; local complete=true;local ownedNew=false
+ local id=Commerce.Passes.SecondPouch.Id
+ if id>0 then
+  local ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,id)
+  if not ok then complete=false else ownedNew=owned end
+ end
  for i,id in ipairs(Config.SecondBagPassIds) do if id>0 then
   local ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,id)
   if not ok then complete=false elseif owned then level=math.max(level,i-1) end
  end end
  if not player.Parent then return false end
- if complete then player:SetAttribute("SecondBagLevel",level) end
+ if complete then
+  player:SetAttribute("SecondPouchOwned",ownedNew or level>=0)
+  player:SetAttribute("SecondBagLevel",level)
+ end
  player:SetAttribute("SecondBagVerified",complete)
  return complete
 end
 function Service.Request(player)
  if not Shop.Near(player,"UpgradeShop") then return "Visit the Item Shop." end
  if busy[player] then return end
- local level=player:GetAttribute("SecondBagLevel") or -1
- if level>=Config.Upgrades.BagCapacity.MaxLevel then return "Left hip bag is fully upgraded." end
- local id=Config.SecondBagPassIds[level+2] or 0
+ if player:GetAttribute("SecondPouchOwned")==true then return "Your second pouch is owned and grows with your main bag." end
+ local id=Commerce.Passes.SecondPouch.Id
  if id==0 then
   -- Preview only: no purchase prompt or currency deduction in Studio.
-  if RunService:IsStudio() then player:SetAttribute("SecondBagLevel",level+1); return "Studio preview: left bag stage "..(level+1)..". No Robux charged." end
+  if RunService:IsStudio() then player:SetAttribute("SecondPouchOwned",true); return "Studio preview: second pouch. No Robux charged." end
   return "The Robux bag is not available yet."
  end
  if not player:GetAttribute("SecondBagVerified") then
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
   if not ok then return "Unable to check bag ownership. Please try again." end
-  if (player:GetAttribute("SecondBagLevel") or -1)~=level then return "Bag ownership updated. Check the next upgrade." end
+  if player:GetAttribute("SecondPouchOwned")==true then return "Second pouch ownership restored." end
  end
  busy[player]=true
  local ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id)
@@ -39,6 +47,7 @@ end
 function Service.Start()
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
   if not purchased then return end
+  if id>0 and id==Commerce.Passes.SecondPouch.Id then task.spawn(Service.Sync,player);return end
   for _,passId in ipairs(Config.SecondBagPassIds) do if passId>0 and passId==id then
    task.spawn(Service.Sync,player); break
   end end

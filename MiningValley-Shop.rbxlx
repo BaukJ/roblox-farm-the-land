@@ -1,4 +1,4 @@
-<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Audio</string><ProtectedString name="Source">-- Client-only sounds use bundled Roblox samples; no uploaded asset permissions needed.
+<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><token name="ModelStreamingBehavior">1</token><int name="StreamingMinRadius">64</int><int name="StreamingTargetRadius">512</int><token name="StreamingIntegrityMode">3</token></Properties></Item><Item class="ReplicatedStorage"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder"><Properties><string name="Name">Mining</string></Properties><Item class="ModuleScript"><Properties><string name="Name">Audio</string><ProtectedString name="Source">-- Client-only sounds use bundled Roblox samples; no uploaded asset permissions needed.
 local SoundService=game:GetService(&quot;SoundService&quot;)
 local Audio={}
 local samples={
@@ -47,6 +47,39 @@ function BagModel.Preview(parent,level,position)
  return view
 end
 return BagModel
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CommerceConfig</string><ProtectedString name="Source">-- Set real IDs after creating these listings in this experience&apos;s Creator Dashboard.
+-- Prices here describe the intended listings; clients show Roblox&apos;s actual price.
+return {
+ Passes={
+  SecondPouch={Id=0,Price=100,Name=&quot;Second pouch&quot;},
+  DoubleShelves={Id=0,Price=500,Name=&quot;Double warehouse shelves&quot;},
+ },
+ Products={
+  EnergyDrink={Id=0,Price=10,Name=&quot;Energy drink&quot;},
+  GoldChest={Id=0,Price=100,Name=&quot;Dwarf&apos;s gold chest&quot;},
+ },
+ DrinkEnergy=100,
+ Pedlar={Interval=1200,Duration=300},
+ Dwarf={Interval=3600,Duration=300,Speed=6},
+ TalkRange=11,LeaveRange=18,
+}
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CommerceRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
+local Rules={}
+-- Ten full investments in the best level-unlocked pickaxe; never under $5,000.
+-- Includes ore trade-ins at their sale value. No XP or ore gates are bypassed.
+function Rules.ChestGold(level)
+ local investment=0
+ for _,id in ipairs(Config.PickaxeOrder) do
+  local pick=Config.Pickaxes[id]
+  if pick.RequiredLevel&lt;=level then
+   local value=pick.Price
+   for ore,n in pairs(pick.Costs) do value+=Config.Ores[ore].Value*n end
+   investment=math.max(investment,value)
+  end
+ end
+ return math.max(5000,math.ceil(investment*10))
+end
+return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
  AdminUserIds={[5868545923]=true}, -- BaukMaster; authorize by permanent ID, never display name.
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
@@ -55,7 +88,7 @@ return BagModel
  MaxPlayerLevel=100, MinersLevel=15, PassageHits=5,
  MinerSlots={Clay=2,Copper=0,Coal=1},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
- -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
+ -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},
@@ -267,11 +300,16 @@ function Progression.RightBagCapacity(player)
  return Config.Capacity+15*Progression.Level(player,&quot;BagCapacity&quot;)
 end
 function Progression.SecondBagCapacity(player)
- local level=player:GetAttribute(&quot;SecondBagLevel&quot;)
+ local level=Progression.SecondBagStage(player)
  return typeof(level)==&quot;number&quot; and level&gt;=0 and Config.Capacity+15*math.clamp(math.floor(level),0,Config.Upgrades.BagCapacity.MaxLevel) or 0
 end
+function Progression.SecondBagStage(player)
+ local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
+ if player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then level=math.max(level,Progression.Level(player,&quot;BagCapacity&quot;)) end
+ return level
+end
 function Progression.WarehouseCapacity(player)
-	return Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;)
+	return (Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;))*(player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true and 2 or 1)
 end
 function Progression.Duration(player)
 	local id = player:GetAttribute(&quot;EquippedPickaxe&quot;) or &quot;Wooden&quot;
@@ -512,7 +550,7 @@ function UI.Preview(parent,kind,color)
  return viewport
 end
 return UI
-</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagItems</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantDialogue</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagItems</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Http=game:GetService(&quot;HttpService&quot;)
 local Items={}
 function Items.LoseCarried(player)
@@ -563,6 +601,149 @@ function Items.Wear(player,cost)
  end
 end
 return Items
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CommerceService</string><ProtectedString name="Source">local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
+local Players=game:GetService(&quot;Players&quot;)
+local RunService=game:GetService(&quot;RunService&quot;)
+local Config=require(game.ReplicatedStorage.Mining.CommerceConfig)
+local Offers=require(game.ReplicatedStorage.Mining.CommerceRules)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Profiles=require(script.Parent.ProfileStore)
+local Sprint=require(script.Parent.SprintService)
+local Shop=require(script.Parent.ShopService)
+local Service={}
+local merchants
+local busy={}
+local prompting={}
+local feedback=game.ReplicatedStorage.Mining.Feedback
+local CASH_MAX=1e12
+function Service.ClearQuote(player)
+ player:SetAttribute(&quot;PendingGoldAmount&quot;,nil);player:SetAttribute(&quot;PendingGoldEncounter&quot;,nil);player:SetAttribute(&quot;PendingGoldProduct&quot;,nil)
+end
+function Service.RedeemGold(player)
+ local credit=player:GetAttribute(&quot;GoldCredit&quot;) or 0
+ local amount=math.min(credit,math.max(0,CASH_MAX-player.leaderstats.Cash.Value))
+ if amount&gt;0 then player.leaderstats.Cash.Value+=amount;player:SetAttribute(&quot;GoldCredit&quot;,credit-amount) end
+end
+function Service.Sync(player)
+ local id=Config.Passes.DoubleShelves.Id
+ if id==0 then player:SetAttribute(&quot;DoubleShelvesVerified&quot;,true);return true end
+ local ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,id)
+ if not player.Parent then return false end
+ if ok then player:SetAttribute(&quot;DoubleShelvesOwned&quot;,owned) end
+ player:SetAttribute(&quot;DoubleShelvesVerified&quot;,ok)
+ return ok
+end
+function Service.RequestShelves(player)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or not (Shop.Near(player,&quot;UpgradeShop&quot;) or Shop.Near(player,&quot;WarehouseShop&quot;)) then return &quot;Visit the Item Shop or warehouse.&quot; end
+ if busy[player] then return end
+ if player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true then return &quot;Double shelves are already owned.&quot; end
+ local id=Config.Passes.DoubleShelves.Id
+ if id==0 then
+  if RunService:IsStudio() then player:SetAttribute(&quot;DoubleShelvesOwned&quot;,true);return &quot;Studio preview: double shelves. No Robux charged.&quot; end
+  return &quot;Double shelves are not on sale yet.&quot;
+ end
+ busy[player]=true
+ local verified=Service.Sync(player)
+ local ok=true
+ if verified and not player:GetAttribute(&quot;DoubleShelvesOwned&quot;) then ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id) end
+ busy[player]=nil
+ if not verified or not ok then return &quot;Unable to open the purchase. Please try again.&quot; end
+end
+function Service.UseDrink(player)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)&lt;1 then return &quot;You have no energy drinks.&quot; end
+ if not Sprint.Drink(player,Config.DrinkEnergy) then return &quot;Drink when your energy is below maximum and you are alive.&quot; end
+ player:SetAttribute(&quot;EnergyDrinks&quot;,player:GetAttribute(&quot;EnergyDrinks&quot;)-1)
+ task.spawn(Profiles.Save,player,false)
+ return &quot;Energy drink used: up to +100 energy.&quot;
+end
+-- Called only after the merchant has validated distance, dialogue and reservation.
+function Service.PromptProduct(player,kind,amount,encounter)
+ local definition=Config.Products[kind]
+ if not definition or not player:GetAttribute(&quot;ProfileReady&quot;) then return false,&quot;Your progress is still loading.&quot; end
+ if busy[player] or prompting[player] then return false,&quot;A purchase is already open.&quot; end
+ if definition.Id==0 then
+  if not RunService:IsStudio() then return false,&quot;This item is not on sale yet.&quot; end
+  if kind==&quot;EnergyDrink&quot; then player:SetAttribute(&quot;EnergyDrinks&quot;,(player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+1)
+  else player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+amount);Service.RedeemGold(player) end
+  task.spawn(Profiles.Save,player,false)
+  return true,&quot;Studio preview only. No Robux charged.&quot;,true
+ end
+ if not Profiles.IsDurable(player) then return false,&quot;Purchases need an active, saving profile. Please rejoin and try again.&quot; end
+ busy[player]=true
+ if kind==&quot;GoldChest&quot; then
+  -- Save the exact offer before prompting, so a disconnect/retry honours it.
+  player:SetAttribute(&quot;GoldOfferFloor&quot;,math.max(amount,player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0))
+  player:SetAttribute(&quot;PendingGoldAmount&quot;,amount);player:SetAttribute(&quot;PendingGoldEncounter&quot;,encounter);player:SetAttribute(&quot;PendingGoldProduct&quot;,definition.Id)
+  if not Profiles.Save(player,false) then Service.ClearQuote(player);busy[player]=nil;return false,&quot;Unable to save the offer. No purchase was opened.&quot; end
+ end
+ if not player.Parent or not Profiles.IsDurable(player) then busy[player]=nil;return false,&quot;Purchase interrupted. Please rejoin.&quot; end
+ prompting[player]={Kind=kind,Encounter=encounter}
+ local ok=pcall(Marketplace.PromptProductPurchase,Marketplace,player,definition.Id)
+ busy[player]=nil
+ if not ok then
+  prompting[player]=nil
+  if kind==&quot;GoldChest&quot; then Service.ClearQuote(player);task.spawn(Profiles.Save,player,false) end
+  return false,&quot;The Roblox purchase could not be opened.&quot;
+ end
+ return true
+end
+function Service.ProcessReceipt(receipt)
+ local kind
+ for name,definition in pairs(Config.Products) do if definition.Id&gt;0 and definition.Id==receipt.ProductId then kind=name;break end end
+ local player=Players:GetPlayerByUserId(receipt.PlayerId)
+ if not kind or not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
+ -- Receipts can arrive before PlayerAdded finishes loading the profile. Roblox
+ -- does not automatically retry on a timer, so wait for that initial load here.
+ local deadline=os.clock()+30
+ while player.Parent and not player:GetAttribute(&quot;ProfileReady&quot;) and os.clock()&lt;deadline do task.wait(.1) end
+ if not player.Parent then return Enum.ProductPurchaseDecision.NotProcessedYet end
+ local awarded=false
+ local encounter=player:GetAttribute(&quot;PendingGoldEncounter&quot;)
+ local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
+  if kind==&quot;EnergyDrink&quot; then
+   player:SetAttribute(&quot;EnergyDrinks&quot;,(player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+1)
+  else
+   local amount=math.max(player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute(&quot;PendingGoldProduct&quot;)==receipt.ProductId and (player:GetAttribute(&quot;PendingGoldAmount&quot;) or 0) or 0)
+   player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+amount)
+   Service.RedeemGold(player);Service.ClearQuote(player)
+  end
+  awarded=true
+  return true
+ end)
+ if awarded then
+  prompting[player]=nil
+  if kind==&quot;GoldChest&quot; and merchants then merchants.Sold(player,encounter) end
+  local message=kind==&quot;EnergyDrink&quot; and &quot;Energy drink added to your saved supplies. Open your bag to use it.&quot; or &quot;The dwarf&apos;s gold has been added to your cash.&quot;
+  if kind==&quot;GoldChest&quot; and (player:GetAttribute(&quot;GoldCredit&quot;) or 0)&gt;0 then message=&quot;Your gold is safe. Cash above the wallet limit is saved and released as you spend.&quot; end
+  feedback:FireClient(player,message)
+ end
+ return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet
+end
+function Service.Start(merchantService)
+ merchants=merchantService
+ Marketplace.ProcessReceipt=Service.ProcessReceipt
+ Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
+  if purchased and id&gt;0 and id==Config.Passes.DoubleShelves.Id then task.spawn(Service.Sync,player) end
+ end)
+ Marketplace.PromptProductPurchaseFinished:Connect(function(userId,id,purchased)
+  local player=Players:GetPlayerByUserId(userId)
+  local prompt=player and prompting[player]
+  if prompt and id==Config.Products[prompt.Kind].Id then prompting[player]=nil end
+  -- Completion closes the reservation on cancellation; only receipts grant goods.
+  if player and id&gt;0 and id==Config.Products.GoldChest.Id and not purchased then
+   local encounter=player:GetAttribute(&quot;PendingGoldEncounter&quot;)
+   Service.ClearQuote(player);task.spawn(Profiles.Save,player,false)
+   merchants.CancelPurchase(player,encounter)
+  end
+ end)
+ Players.PlayerRemoving:Connect(function(player) busy[player]=nil;prompting[player]=nil end)
+ local elapsed=0
+ RunService.Heartbeat:Connect(function(dt)
+  elapsed+=dt;if elapsed&lt;1 then return end;elapsed=0
+  for _,player in Players:GetPlayers() do if player:GetAttribute(&quot;ProfileReady&quot;) then Service.RedeemGold(player) end end
+ end)
+end
+return Service
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DeathChests</string><ProtectedString name="Source">-- Contents remain server-only. All transfers are synchronous, preventing duplicate claims.
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
@@ -814,6 +995,7 @@ end
 return Economy
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">HipBags</string><ProtectedString name="Source">local BagModel=require(game.ReplicatedStorage.Mining.BagModel)
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Bags={}
 function Bags.Update(player)
  local character=player.Character; if not character then return end
@@ -832,15 +1014,196 @@ function Bags.Update(player)
   end end
  end
  attach(&quot;RightBag&quot;,1,math.clamp(player:GetAttribute(&quot;BagCapacity&quot;) or 0,0,10))
- local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
+ local level=Progression.SecondBagStage(player)
  if level&gt;=0 then attach(&quot;LeftBag&quot;,-1,math.clamp(level,0,10)) end
 end
 function Bags.Bind(player)
  player:GetAttributeChangedSignal(&quot;BagCapacity&quot;):Connect(function() Bags.Update(player) end)
  player:GetAttributeChangedSignal(&quot;SecondBagLevel&quot;):Connect(function() Bags.Update(player) end)
+ player:GetAttributeChangedSignal(&quot;SecondPouchOwned&quot;):Connect(function() Bags.Update(player) end)
  player.CharacterAppearanceLoaded:Connect(function() Bags.Update(player) end)
 end
 return Bags
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MerchantModel</string><ProtectedString name="Source">local Models={}
+function Models.Create(kind,frame,parent)
+ local dwarf=kind==&quot;Dwarf&quot;
+ local model=Instance.new(&quot;Model&quot;);model.Name=dwarf and &quot;Gold-bearing dwarf&quot; or &quot;Travelling pedlar&quot;
+ model.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+ local skin=Color3.fromRGB(224,178,135);local coat=dwarf and Color3.fromRGB(64,99,82) or Color3.fromRGB(115,65,125)
+ local function part(name,size,offset,color,material)
+  local p=Instance.new(&quot;Part&quot;);p.Name=name;p.Size=size;p.CFrame=frame*CFrame.new(offset);p.Anchored=true
+  p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Color=color;p.Material=material or Enum.Material.SmoothPlastic;p.Parent=model;return p
+ end
+ local scale=dwarf and .77 or 1
+ local function body(name,size,offset,color) return part(name,size*scale,offset*scale,color) end
+ body(&quot;Body&quot;,Vector3.new(2.2,2.5,1.3),Vector3.new(0,3.4,0),coat)
+ for _,side in ipairs({-1,1}) do
+  body(&quot;Boot&quot;,Vector3.new(.9,1.9,1.1),Vector3.new(side*.58,1,0),Color3.fromRGB(61,46,35))
+  body(&quot;Arm&quot;,Vector3.new(.75,2.3,1),Vector3.new(side*1.5,3.5,0),coat)
+  body(&quot;Hand&quot;,Vector3.new(.8,.65,.8),Vector3.new(side*1.5,2.3,0),skin)
+ end
+ local head=body(&quot;Head&quot;,Vector3.new(1.8,1.7,1.6),Vector3.new(0,5.4,0),skin)
+ local face=Instance.new(&quot;Decal&quot;);face.Face=Enum.NormalId.Front;face.Texture=&quot;rbxasset://textures/face.png&quot;;face.Parent=head
+ body(&quot;Hat&quot;,Vector3.new(2.2,.8,2),Vector3.new(0,6.4,0),coat)
+ body(&quot;Hat brim&quot;,Vector3.new(2.7,.16,2.5),Vector3.new(0,6,0),coat)
+ if dwarf then
+  body(&quot;White beard&quot;,Vector3.new(1.6,1.8,.65),Vector3.new(0,4.55,-.9),Color3.fromRGB(213,208,183))
+  local wood=Color3.fromRGB(122,77,39);local gold=Color3.fromRGB(244,190,54)
+  part(&quot;Gold chest&quot;,Vector3.new(3,2.6,2.2),Vector3.new(0,3.3,1.8),wood,Enum.Material.WoodPlanks)
+  for _,x in ipairs({-1.1,1.1}) do part(&quot;Chest band&quot;,Vector3.new(.2,2.7,2.3),Vector3.new(x,3.3,1.8),gold,Enum.Material.Metal) end
+  part(&quot;Open chest lid&quot;,Vector3.new(3.1,.25,2.4),Vector3.new(0,5,2.5),wood,Enum.Material.WoodPlanks)
+  for i=1,8 do
+   local coin=part(&quot;Gold coins&quot;,Vector3.new(.18,.65,.65),Vector3.new(-.9+(i%3)*.8,4.7+(i%2)*.12,1.2+math.floor((i-1)/3)*.55),gold,Enum.Material.Metal)
+   coin.Shape=Enum.PartType.Cylinder;coin.CFrame*=CFrame.Angles(0,0,math.pi/2)
+  end
+ else
+  body(&quot;Supply pack&quot;,Vector3.new(2.4,3,1.8),Vector3.new(0,3.8,1.25),Color3.fromRGB(112,80,45))
+  for _,x in ipairs({-.7,.7}) do body(&quot;Energy flask&quot;,Vector3.new(.55,1.4,.55),Vector3.new(x,4.2,2.3),Color3.fromRGB(86,187,164)) end
+ end
+ local board=Instance.new(&quot;BillboardGui&quot;);board.Name=&quot;MerchantName&quot;;board.Size=UDim2.fromOffset(210,40);board.StudsOffset=Vector3.new(0,2.1,0);board.MaxDistance=55;board.Parent=head
+ local label=Instance.new(&quot;TextLabel&quot;);label.BackgroundTransparency=1;label.Size=UDim2.fromScale(1,1);label.Text=dwarf and &quot;Borin • Gold trader&quot; or &quot;Pip • Travelling pedlar&quot;
+ label.TextColor3=Color3.fromRGB(255,224,144);label.TextStrokeTransparency=.35;label.Font=Enum.Font.GothamBold;label.TextSize=16;label.Parent=board
+ -- The pivot is at the feet, so route heights match the ground.
+ model.WorldPivot=frame;model.Parent=parent
+ return model
+end
+return Models
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MerchantsService</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+local RunService=game:GetService(&quot;RunService&quot;)
+local Http=game:GetService(&quot;HttpService&quot;)
+local Config=require(game.ReplicatedStorage.Mining.CommerceConfig)
+local Offers=require(game.ReplicatedStorage.Mining.CommerceRules)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Plan=require(script.Parent.RoutePlan)
+local Models=require(script.Parent.MerchantModel)
+local remotes=game.ReplicatedStorage.Mining
+local Service={}
+local actors={};local windows={};local throttle={}
+local commerce
+local path={Vector3.new(0,0,0)}
+for _,p in Plan.Rooms do table.insert(path,Vector3.new(table.unpack(p))) end
+local function root(player)
+ local character=player.Character;local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ return player:GetAttribute(&quot;ProfileReady&quot;) and humanoid and humanoid.Health&gt;0 and character:FindFirstChild(&quot;HumanoidRootPart&quot;) or nil
+end
+local function send(actor,player,action)
+ local talk=actor.Holders[player]
+ remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player})
+end
+local function remove(actor)
+ for player in pairs(actor.Holders) do if player.Parent then send(actor,player,&quot;Close&quot;) end end
+ actor.Model:Destroy();actors[actor.Kind]=nil
+end
+function Service.Spawn(kind,now)
+ if actors[kind] then return end
+ now=now or os.time()
+ local position=kind==&quot;Dwarf&quot; and path[2] or Vector3.new(22,0,94)
+ local frame=CFrame.lookAt(position,position+Vector3.new(0,0,1))
+ local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
+ actor.Model=Models.Create(kind,frame,workspace)
+ actors[kind]=actor
+ return actor
+end
+function Service.Sold(player,encounter)
+ local actor=actors.Dwarf
+ if actor and actor.Reserved==player and actor.Id==encounter then remove(actor) end
+end
+function Service.CancelPurchase(player,encounter)
+ local actor=actors.Dwarf
+ if actor and actor.Reserved==player and actor.Id==encounter then
+  actor.Reserved=nil
+  for viewer in pairs(actor.Holders) do send(actor,viewer,&quot;Update&quot;) end
+ end
+end
+function Service.Request(player,action,encounter)
+ if typeof(action)~=&quot;string&quot; or typeof(encounter)~=&quot;string&quot; then return end
+ local actor
+ for _,candidate in pairs(actors) do if candidate.Id==encounter then actor=candidate;break end end
+ if not actor or not actor.Holders[player] then return end
+ if action==&quot;Close&quot; then
+  actor.Holders[player]=nil;actor.Dismissed[player]=true;return
+ end
+ if action~=&quot;Buy&quot; or (throttle[player] or 0)&gt;os.clock() then return end
+ throttle[player]=os.clock()+1
+ local r=root(player)
+ if not r or (r.Position-actor.Position).Magnitude&gt;Config.LeaveRange then return end
+ if actor.Kind==&quot;Dwarf&quot; and actor.Reserved then remotes.Feedback:FireClient(player,&quot;Another player is buying this chest.&quot;);return end
+ local talk=actor.Holders[player]
+ if actor.Kind==&quot;Dwarf&quot; then
+  -- Reserve synchronously, before any save or Marketplace request can yield.
+  actor.Reserved=player
+  for viewer in pairs(actor.Holders) do send(actor,viewer,&quot;Update&quot;) end
+ end
+ local ok,message,preview=commerce.PromptProduct(player,actor.Kind==&quot;Dwarf&quot; and &quot;GoldChest&quot; or &quot;EnergyDrink&quot;,talk.Amount,actor.Id)
+ if message and player.Parent then remotes.Feedback:FireClient(player,message) end
+ if actor.Kind==&quot;Dwarf&quot; then
+  if preview then Service.Sold(player,actor.Id)
+  elseif not ok then Service.CancelPurchase(player,actor.Id)
+  elseif not player.Parent and actors.Dwarf==actor then remove(actor) end
+ end
+end
+function Service.Step(dt,now)
+ now=now or os.time()
+ if #Players:GetPlayers()&gt;0 then
+  for _,kind in ipairs({&quot;Pedlar&quot;,&quot;Dwarf&quot;}) do
+   local schedule=Config[kind];local window=math.floor(now/schedule.Interval)
+   if now%schedule.Interval&lt;schedule.Duration and windows[kind]~=window and not actors[kind] then
+    windows[kind]=window
+    local actor=Service.Spawn(kind,now);actor.Expires=(window*schedule.Interval)+schedule.Duration
+   end
+  end
+ end
+ for _,actor in pairs(actors) do
+  for _,player in Players:GetPlayers() do
+   local r=root(player);local distance=r and (r.Position-actor.Position).Magnitude or math.huge
+   if distance&gt;Config.LeaveRange then
+    actor.Dismissed[player]=nil
+    if actor.Holders[player] then send(actor,player,&quot;Close&quot;);actor.Holders[player]=nil end
+   elseif distance&lt;=Config.TalkRange and not actor.Holders[player] and not actor.Dismissed[player] then
+    -- Never replace a dialogue with a different merchant while it is open.
+    local already=false
+    for _,other in pairs(actors) do if other~=actor and other.Holders[player] then already=true end end
+    if not already then
+     actor.Holders[player]={Amount=actor.Kind==&quot;Dwarf&quot; and math.max(player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
+     send(actor,player,&quot;Open&quot;)
+    end
+   end
+  end
+  if not next(actor.Holders) and not actor.Reserved then
+   if now&gt;=actor.Expires then remove(actor)
+   elseif actor.Kind==&quot;Dwarf&quot; then
+    local target=path[actor.Target];local delta=target-actor.Position
+    local step=math.min(delta.Magnitude,Config.Dwarf.Speed*dt)
+    if delta.Magnitude&gt;.01 then
+     actor.Position+=delta.Unit*step
+     local flat=Vector3.new(delta.X,0,delta.Z)
+     if flat.Magnitude&gt;.01 then actor.Frame=CFrame.lookAt(actor.Position,actor.Position+flat) end
+     actor.Model:PivotTo(actor.Frame)
+    end
+    if delta.Magnitude&lt;=step+.01 then
+     if actor.Target==#path then actor.Direction=-1 elseif actor.Target==1 then actor.Direction=1 end
+     actor.Target+=actor.Direction
+    end
+   end
+  end
+ end
+end
+function Service.Start(purchases)
+ commerce=purchases
+ remotes.MerchantRequest.OnServerEvent:Connect(Service.Request)
+ Players.PlayerRemoving:Connect(function(player)
+  throttle[player]=nil
+  for _,actor in pairs(actors) do
+   actor.Holders[player]=nil;actor.Dismissed[player]=nil
+   -- An outstanding paid offer survives in the buyer&apos;s profile. Retire this
+   -- encounter rather than risk selling its reserved chest to a second buyer.
+   if actor.Reserved==player then remove(actor) end
+  end
+ end)
+ local elapsed=0
+ RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&lt;.1 then return end;local step=math.min(elapsed,.5);elapsed=0;Service.Step(step) end)
+end
+return Service
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MineLayout</string><ProtectedString name="Source">-- Descending exploration loop: quarry, mountain valley, then village foundations.
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Plan=require(script.Parent.RoutePlan)
@@ -1455,6 +1818,10 @@ local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.EnergyDrinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0
+ data.GoldCredit=player:GetAttribute(&quot;GoldCredit&quot;) or 0
+ data.GoldOfferFloor=player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0
+ data.PendingGold={Amount=player:GetAttribute(&quot;PendingGoldAmount&quot;),Encounter=player:GetAttribute(&quot;PendingGoldEncounter&quot;),Product=player:GetAttribute(&quot;PendingGoldProduct&quot;)}
  for id in pairs(Config.Pickaxes) do if player.OwnedPickaxes:GetAttribute(id) then data.Owned[id]=true end end
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
@@ -1470,6 +1837,14 @@ function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~=&quot;table&quot; or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute(&quot;StarterGranted&quot;,true)
+ player:SetAttribute(&quot;EnergyDrinks&quot;,count(data.EnergyDrinks))
+ player:SetAttribute(&quot;PendingGoldAmount&quot;,nil);player:SetAttribute(&quot;PendingGoldEncounter&quot;,nil);player:SetAttribute(&quot;PendingGoldProduct&quot;,nil)
+ player:SetAttribute(&quot;GoldCredit&quot;,count(data.GoldCredit,1e15))
+ player:SetAttribute(&quot;GoldOfferFloor&quot;,count(data.GoldOfferFloor,1e12))
+ local pending=typeof(data.PendingGold)==&quot;table&quot; and data.PendingGold or {}
+ if count(pending.Amount,1e12)&gt;0 and typeof(pending.Encounter)==&quot;string&quot; and #pending.Encounter&lt;=128 and count(pending.Product,1e15)&gt;0 then
+  player:SetAttribute(&quot;PendingGoldAmount&quot;,pending.Amount);player:SetAttribute(&quot;PendingGoldEncounter&quot;,pending.Encounter);player:SetAttribute(&quot;PendingGoldProduct&quot;,pending.Product)
+ end
  player:SetAttribute(&quot;XP&quot;,count(data.XP,1e12));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
  local shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;)
  if shortcuts and typeof(data.Shortcuts)==&quot;table&quot; then
@@ -1571,7 +1946,7 @@ local function update(key,callback)
 end
 function Profiles.Load(player)
  local token=HttpService:GenerateGUID(false)
- local state={Token=token,Key=&quot;Player_&quot;..player.UserId,LastSave=os.clock(),Preview=false,Busy=false}
+ local state={Token=token,Key=&quot;Player_&quot;..player.UserId,LastSave=os.clock(),Preview=false,Busy=false,Purchases={}}
  sessions[player]=state
  if not store or (RunService:IsStudio() and game.GameId==0) then
   if not RunService:IsStudio() then sessions[player]=nil; return false end
@@ -1594,18 +1969,16 @@ function Profiles.Load(player)
   sessions[player]=nil; return false
  end
  if locked or not result or not Codec.Apply(player,result.Data) then sessions[player]=nil; return false end
+ local purchases=result.Data and result.Data.Purchases
+ if typeof(purchases)==&quot;table&quot; then
+  for id,granted in pairs(purchases) do if typeof(id)==&quot;string&quot; and #id&lt;=128 and granted==true then state.Purchases[id]=true end end
+ end
  player:SetAttribute(&quot;SaveStatus&quot;,&quot;Progress saving enabled&quot;)
  return true
 end
-function Profiles.Save(player,release)
- local state=sessions[player]
- if not state then return false end
- if state.Preview then if release then sessions[player]=nil end; return true end
- local deadline=os.clock()+22
- while state.Busy and os.clock()&lt;deadline do task.wait(.1) end
- if state.Busy then return false end
- state.Busy=true
+local function persist(player,state,release)
  local snapshot=Codec.Capture(player)
+ snapshot.Purchases=table.clone(state.Purchases)
  local lost=false
  local ok,result=update(state.Key,function(current)
   if not current or not current.Session or current.Session.Id~=state.Token then lost=true; return nil end
@@ -1623,6 +1996,36 @@ function Profiles.Save(player,release)
  player:SetAttribute(&quot;SaveStatus&quot;,&quot;Save delayed; retrying&quot;)
  if os.clock()-state.LastSave&gt;120 then player:SetAttribute(&quot;ProfileReady&quot;,false); player:Kick(&quot;Saving is unavailable. Please rejoin shortly; your last save is safe.&quot;) end
  return false
+end
+local function acquire(player)
+ local state=sessions[player];if not state then return end
+ local deadline=os.clock()+22
+ while state.Busy and os.clock()&lt;deadline do task.wait(.1) end
+ if state.Busy or sessions[player]~=state then return end
+ state.Busy=true
+ return state
+end
+function Profiles.Save(player,release)
+ local state=acquire(player);if not state then return false end
+ if state.Preview then state.Busy=false;if release then sessions[player]=nil end;return true end
+ return persist(player,state,release)
+end
+function Profiles.IsDurable(player)
+ local state=sessions[player]
+ return state~=nil and not state.Preview and os.clock()-state.LastSave&lt;120 and player:GetAttribute(&quot;ProfileReady&quot;)==true
+end
+-- Receipt ID and reward are saved in the SAME session-locked profile update.
+-- A failed save keeps the in-memory receipt marked, so retrying never grants twice.
+function Profiles.GrantPurchase(player,purchaseId,grant)
+ if typeof(purchaseId)~=&quot;string&quot; or #purchaseId==0 or #purchaseId&gt;128 or not Profiles.IsDurable(player) then return false end
+ local state=acquire(player);if not state then return false end
+ if not Profiles.IsDurable(player) then state.Busy=false;return false end
+ if not state.Purchases[purchaseId] then
+  local ok,accepted=pcall(grant)
+  if not ok or accepted~=true then state.Busy=false;return false end
+  state.Purchases[purchaseId]=true
+ end
+ return persist(player,state,false)
 end
 function Profiles.Start()
  task.spawn(function()
@@ -1686,35 +2089,43 @@ return {
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SecondBagService</string><ProtectedString name="Source">local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Commerce=require(game.ReplicatedStorage.Mining.CommerceConfig)
 local Shop=require(script.Parent.ShopService)
 local Service={}
 local busy={}
 function Service.Sync(player)
- local level=-1; local complete=true
+ local level=-1; local complete=true;local ownedNew=false
+ local id=Commerce.Passes.SecondPouch.Id
+ if id&gt;0 then
+  local ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,id)
+  if not ok then complete=false else ownedNew=owned end
+ end
  for i,id in ipairs(Config.SecondBagPassIds) do if id&gt;0 then
   local ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,id)
   if not ok then complete=false elseif owned then level=math.max(level,i-1) end
  end end
  if not player.Parent then return false end
- if complete then player:SetAttribute(&quot;SecondBagLevel&quot;,level) end
+ if complete then
+  player:SetAttribute(&quot;SecondPouchOwned&quot;,ownedNew or level&gt;=0)
+  player:SetAttribute(&quot;SecondBagLevel&quot;,level)
+ end
  player:SetAttribute(&quot;SecondBagVerified&quot;,complete)
  return complete
 end
 function Service.Request(player)
  if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the Item Shop.&quot; end
  if busy[player] then return end
- local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
- if level&gt;=Config.Upgrades.BagCapacity.MaxLevel then return &quot;Left hip bag is fully upgraded.&quot; end
- local id=Config.SecondBagPassIds[level+2] or 0
+ if player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then return &quot;Your second pouch is owned and grows with your main bag.&quot; end
+ local id=Commerce.Passes.SecondPouch.Id
  if id==0 then
   -- Preview only: no purchase prompt or currency deduction in Studio.
-  if RunService:IsStudio() then player:SetAttribute(&quot;SecondBagLevel&quot;,level+1); return &quot;Studio preview: left bag stage &quot;..(level+1)..&quot;. No Robux charged.&quot; end
+  if RunService:IsStudio() then player:SetAttribute(&quot;SecondPouchOwned&quot;,true); return &quot;Studio preview: second pouch. No Robux charged.&quot; end
   return &quot;The Robux bag is not available yet.&quot;
  end
  if not player:GetAttribute(&quot;SecondBagVerified&quot;) then
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
   if not ok then return &quot;Unable to check bag ownership. Please try again.&quot; end
-  if (player:GetAttribute(&quot;SecondBagLevel&quot;) or -1)~=level then return &quot;Bag ownership updated. Check the next upgrade.&quot; end
+  if player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then return &quot;Second pouch ownership restored.&quot; end
  end
  busy[player]=true
  local ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id)
@@ -1724,6 +2135,7 @@ end
 function Service.Start()
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
   if not purchased then return end
+  if id&gt;0 and id==Commerce.Passes.SecondPouch.Id then task.spawn(Service.Sync,player);return end
   for _,passId in ipairs(Config.SecondBagPassIds) do if passId&gt;0 and passId==id then
    task.spawn(Service.Sync,player); break
   end end
@@ -1746,8 +2158,13 @@ local Sprint=require(script.Parent.SprintService)
 local Debug=require(script.Parent.DebugService)
 local HipBags=require(script.Parent.HipBags)
 local SecondBag=require(script.Parent.SecondBagService)
+local Commerce=require(script.Parent.CommerceService)
+local Merchants=require(script.Parent.MerchantsService)
 local feedback=ReplicatedStorage.Mining.Feedback
-require(script.Parent.World).Build()
+Commerce.Start(Merchants)
+-- Use the editable world, including any changes made in Studio. Old places can
+-- still generate a world when they do not yet contain the baked map.
+if not workspace:FindFirstChild(&quot;MiningValley&quot;) then require(script.Parent.World).Build() end
 Pickups.Start();Chests.Start()
 require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=parent; return f end
@@ -1756,6 +2173,8 @@ local function setup(player)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
+ player:SetAttribute(&quot;SecondPouchOwned&quot;,false);player:SetAttribute(&quot;DoubleShelvesOwned&quot;,false)
+ player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;GoldCredit&quot;,0);player:SetAttribute(&quot;GoldOfferFloor&quot;,0)
  player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
  for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
   local container=folder(player,name)
@@ -1775,7 +2194,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute(&quot;StarterGranted&quot;,true)
  end
  player:SetAttribute(&quot;ProfileReady&quot;,true)
- HipBags.Bind(player); task.spawn(SecondBag.Sync,player)
+ HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  local function characterAdded(character)
   Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false)
   local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
@@ -1819,6 +2238,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;EquipPickaxe&quot; then message=Shop.Equip(player,id)
  elseif category==&quot;Upgrades&quot; then message=Shop.BuyUpgrade(player,id)
  elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player)
+ elseif category==&quot;DoubleShelves&quot; then message=Commerce.RequestShelves(player)
+ elseif category==&quot;UseEnergyDrink&quot; then message=Commerce.UseDrink(player)
  elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id,key)
  elseif category==&quot;Miners&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;);message=&quot;Visit the miners shop.&quot; end
@@ -1848,6 +2269,7 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
+Merchants.Start(Commerce)
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
@@ -2048,6 +2470,17 @@ function Sprint.SpendMining(player,strength)
  player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
 end
 function Sprint.Cleanup(player) states[player]=nil end
+function Sprint.Drink(player,amount)
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ local s=states[player]
+ if not s or not humanoid or humanoid.Health&lt;=0 or not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
+ local maximum=Progression.MaxEnergy(player)
+ if s.Energy&gt;=maximum then return false end
+ s.Energy=math.min(maximum,s.Energy+amount)
+ if s.Energy&gt;=20 then s.Exhausted=false end
+ player:SetAttribute(&quot;Energy&quot;,math.floor(s.Energy*10+.5)/10)
+ return true
+end
 function Sprint.AddEnergy(player,amount)
  local s=states[player]
  if not s then Sprint.Reset(player); s=states[player] end
@@ -2329,9 +2762,9 @@ function World.Build()
   end
   trunk.CanQuery=false
  end
- local function crate(position)
-  part(&quot;Supply crate&quot;,Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks)
-  for _,y in ipairs({.3,2.7}) do part(&quot;Crate band&quot;,Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood) end
+ local function crate(position,parent)
+  part(&quot;Supply crate&quot;,Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks,parent)
+  for _,y in ipairs({.3,2.7}) do part(&quot;Crate band&quot;,Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood,parent) end
  end
  part(&quot;Meadow&quot;,Vector3.new(310,4,260),Vector3.new(0,-2,140),colors.Grass,Enum.Material.Grass)
  -- Square and radial paving, with a complete stone well at its heart.
@@ -2437,6 +2870,7 @@ function World.Build()
  for _,section in ipairs({{-7,22},{17,2}}) do warehousePiece(&quot;Hatch side wall&quot;,Vector3.new(section[2],5.2,1),Vector3.new(section[1],6.2,-20),colors.Plaster,Enum.Material.Plaster) end
  for _,x in ipairs({-18,4,16,18}) do warehousePiece(&quot;Warehouse oak frame&quot;,Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
  local warehouseCounter=warehousePiece(&quot;WarehouseShop&quot;,Vector3.new(12,3,3),Vector3.new(10,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
+ warehouseCounter:SetAttribute(&quot;WarehouseFrame&quot;,warehouseFrame)
  warehousePiece(&quot;Warehouse service window ledge&quot;,Vector3.new(14,.4,4),Vector3.new(10,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
  for _,side in ipairs({-1,1}) do
   local roof=warehousePiece(&quot;Warehouse tiled roof&quot;,Vector3.new(21,1,46),Vector3.new(side*9.2,22,0),warehouseRoof,Enum.Material.Slate)
@@ -2450,9 +2884,17 @@ function World.Build()
  path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(12,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do
-  for _,y in ipairs({1,5,9}) do warehousePiece(&quot;Warehouse storage shelf&quot;,Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
-  for _,x in ipairs({-14,0,14}) do warehousePiece(&quot;Shelf upright&quot;,Vector3.new(.6,12,.6),Vector3.new(x,6,z),colors.Dark,Enum.Material.Metal) end
-  for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z))) end end
+  local shelf=Instance.new(&quot;Model&quot;);shelf.Name=z==17 and &quot;WarehouseBackShelf&quot; or &quot;WarehouseFrontShelf&quot;;shelf.Parent=map
+  local function shelfPiece(label,size,offset,color,material)
+   local p=warehousePiece(label,size,offset,color,material);p.Parent=shelf;return p
+  end
+  for _,y in ipairs({1,5,9}) do shelfPiece(&quot;Warehouse storage shelf&quot;,Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
+  for _,x in ipairs({-14,0,14}) do shelfPiece(&quot;Shelf upright&quot;,Vector3.new(.6,12,.6),Vector3.new(x,6,z),colors.Dark,Enum.Material.Metal) end
+  for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z)),shelf) end end
+  for _,p in shelf:GetDescendants() do if p:IsA(&quot;BasePart&quot;) then
+   p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
+   if z==17 then game:GetService(&quot;CollectionService&quot;):AddTag(p,&quot;DoubleWarehouseShelf&quot;) end
+  end end
  end
  for i=1,24 do
   local offset=Vector3.new(18+rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))
@@ -2750,6 +3192,68 @@ RunService.PreRender:Connect(function()
  local running=player:GetAttribute(&quot;Sprinting&quot;)==true
  sound.PlaybackSpeed=2*(running and .9 or .85)*math.clamp(speed/(running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed),.1,2)
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Merchants</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
+local RunService=game:GetService(&quot;RunService&quot;)
+local player=Players.LocalPlayer
+local remotes=game.ReplicatedStorage.Mining
+local Config=require(remotes.CommerceConfig)
+local UI=require(remotes.UI)
+local compact=require(remotes.NumberFormat).Compact
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MerchantDialogue&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=65;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Dialogue&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.55);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
+local limits=Instance.new(&quot;UISizeConstraint&quot;);limits.MaxSize=Vector2.new(550,330);limits.Parent=panel
+local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-64,0,44),UDim2.fromOffset(12,6),20);title.Font=Enum.Font.GothamBold
+local scroll=UI.Scroll(panel,UDim2.new(1,-24,1,-140),UDim2.fromOffset(12,54))
+local message=UI.Text(scroll,&quot;&quot;,UDim2.new(1,-8,0,126),UDim2.fromOffset(4,0),16)
+local current;local prices={};local show
+local function close()
+ if current then remotes.MerchantRequest:FireServer(&quot;Close&quot;,current.Encounter) end
+ current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false)
+end
+UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(40,40),UDim2.new(1,-46,0,6),close).Name=&quot;CloseMerchant&quot;
+local buy
+buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),function()
+ if current and current.CanBuy then
+  current.CanBuy=false;buy.Text=&quot;Opening purchase…&quot;;remotes.MerchantRequest:FireServer(&quot;Buy&quot;,current.Encounter)
+ end
+end);buy.Name=&quot;BuyMerchantOffer&quot;
+show=function()
+ if not current then return end
+ local dwarf=current.Kind==&quot;Dwarf&quot;;local definition=Config.Products[dwarf and &quot;GoldChest&quot; or &quot;EnergyDrink&quot;]
+ title.Text=dwarf and &quot;BORIN • GOLD TRADER&quot; or &quot;PIP • TRAVELLING PEDLAR&quot;
+ message.Text=dwarf and &quot;A heavy chest for a hard-working miner!\n\nThis chest gives you $&quot;..compact(current.Amount or 0)..&quot; in spendable cash. Only one chest is available on this server visit.&quot;
+  or &quot;Need a second wind?\n\nOne energy drink restores up to 100 energy, without exceeding your maximum. Keep it in your saved supplies and use it from your bag whenever you need it.&quot;
+ local info=prices[definition.Id]
+ local preview=definition.Id==0 and RunService:IsStudio()
+ current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)==&quot;number&quot;) and not current.Reserved
+ if current.Reserved then buy.Text=current.Buyer and &quot;Your chest is reserved • finish the Roblox purchase&quot; or &quot;Another miner is buying this chest&quot;
+ elseif preview then buy.Text=&quot;Studio preview • no Robux charged&quot;
+ elseif definition.Id==0 then buy.Text=&quot;Coming soon • R$ &quot;..definition.Price
+ elseif info then buy.Text=info.IsForSale~=false and info.PriceInRobux and &quot;Buy for R$ &quot;..compact(info.PriceInRobux) or &quot;Currently unavailable&quot;
+ else buy.Text=&quot;Checking Roblox price…&quot; end
+ buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
+ if definition.Id&gt;0 and prices[definition.Id]==nil then
+  prices[definition.Id]=false
+  task.spawn(function()
+   local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
+   prices[definition.Id]=ok and result or {};show()
+  end)
+ end
+end
+UI.Responsive(gui,function(small)
+ panel.Size=UDim2.new(.94,0,.84,0);message.TextSize=small and 14 or 16;title.TextSize=small and 16 or 20
+end)
+remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
+ if action==&quot;Close&quot; then
+  if current and current.Encounter==offer.Encounter then current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false) end
+ elseif action==&quot;Open&quot; or action==&quot;Update&quot; then
+  current=offer;panel.Visible=true;player:SetAttribute(&quot;LocalMerchantActive&quot;,true);show()
+ end
+end)
+-- Feedback can reject a request without changing the current offer.
+remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
+player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Miners</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)
@@ -2839,7 +3343,11 @@ RunService.RenderStepped:Connect(function(dt)
    visual.Label.Text=(pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Repair bay&quot; or pad:GetAttribute(&quot;OreType&quot;)..&quot; &quot;..stored..&quot;/&quot;..capacity)..&quot; • Drill &quot;..math.floor(fraction*100)..&quot;%\n&quot;..(durability&lt;=0 and &quot;BROKEN • F to repair&quot; or pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Idle • F to repair&quot; or working and &quot;Drilling • F to repair&quot; or &quot;Basket full • F to repair&quot;)
   end
  end
- for id,visual in pairs(visuals) do if not placements:FindFirstChild(id) then visual.Model:Destroy(); visuals[id]=nil end end
+ for id,visual in pairs(visuals) do
+  if not placements:FindFirstChild(id) or not map.MinerSpots:FindFirstChild(id) then
+   visual.Model:Destroy(); visuals[id]=nil
+  end
+ end
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Mining</string><ProtectedString name="Source">local Players = game:GetService(&quot;Players&quot;)
 local RunService = game:GetService(&quot;RunService&quot;)
@@ -2898,7 +3406,7 @@ RunService.RenderStepped:Connect(function()
 	local humanoid = character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
 	local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
 	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health &gt; 0 and map and not player:GetAttribute(&quot;LocalShopActive&quot;) then
+	if root and humanoid and humanoid.Health &gt; 0 and map and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA(&quot;BasePart&quot;) and wall:GetAttribute(&quot;OreType&quot;) then
 				local d = distance(root,wall)
@@ -3009,6 +3517,7 @@ local Actions=game:GetService(&quot;ContextActionService&quot;)
 local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
+local CommerceConfig=require(remotes.CommerceConfig)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -3145,26 +3654,37 @@ local function drawUpgrades()
  end
  end
  if mode==&quot;Temple&quot; then UI.Text(footer,&quot;Offer coins and ores to deepen your mining gifts.&quot;,UDim2.fromScale(1,1));return end
- local row=UI.ClickRow(grid,250,function()
-  local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1
-  if level&lt;10 and (RunService:IsStudio() or (Config.SecondBagPassIds[level+2] or 0)&gt;0) then request(&quot;SecondBag&quot;) end
- end);row.Name=&quot;SecondBagPurchase&quot;
- local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,0,60),UDim2.fromOffset(6,80),13)
- local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,0,90),UDim2.fromOffset(6,146),12);cost.Name=&quot;Cost&quot;
- local preview,shownLevel
- watch(function()
-  local level=player:GetAttribute(&quot;SecondBagLevel&quot;) or -1;local nextLevel=math.min(level+1,10);local id=Config.SecondBagPassIds[nextLevel+1] or 0
-  text.Text=&quot;Left hip bag • ROBUX\n&quot;..(level&lt;0 and &quot;+30 spaces&quot; or &quot;Stage &quot;..level..&quot;/10 • &quot;..compact(Progression.SecondBagCapacity(player))..&quot; spaces&quot;)
-  if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
-  if level&gt;=10 then cost.Text=&quot;Max level&quot;
-  elseif id==0 then cost.Text=RunService:IsStudio() and &quot;Studio preview\nNo Robux charged&quot; or &quot;Coming soon&quot;
-  else
-   local info=passInfo[id];cost.Text=info and info.PriceInRobux and &quot;R$ &quot;..compact(info.PriceInRobux) or &quot;Buy with Robux&quot;
-   if info==nil then passInfo[id]=false;task.spawn(function() local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,id,Enum.InfoType.GamePass);passInfo[id]=ok and result or {};refresh() end) end
-  end
-  local disabled=level&gt;=10 or id==0 and not RunService:IsStudio();row.BackgroundColor3=disabled and Color3.fromRGB(49,51,56) or UI.Colors.Row
- end)
- UI.Text(footer,&quot;Right bag: game cash. Left bag: Robux. Tap an item to purchase.&quot;,UDim2.fromScale(1,1))
+ for _,kind in ipairs({&quot;SecondPouch&quot;,&quot;DoubleShelves&quot;}) do
+  local definition=CommerceConfig.Passes[kind];local pouch=kind==&quot;SecondPouch&quot;
+  local row,text,cost=tile(grid,kind..&quot;Purchase&quot;,pouch and &quot;Bag&quot; or &quot;WarehouseCapacity&quot;,Color3.fromRGB(213,178,90),function()
+   local info=passInfo[definition.Id]
+   if definition.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux then request(pouch and &quot;SecondBag&quot; or &quot;DoubleShelves&quot;) end
+  end)
+  local preview,shownLevel
+  watch(function()
+   local owned=pouch and Progression.SecondBagStage(player)&gt;=0 or not pouch and player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true
+   text.Text=pouch and &quot;Second pouch\nGrows with your main bag upgrades.&quot; or &quot;Double shelves\nPermanently doubles every warehouse upgrade.&quot;
+   if pouch then
+    local level=math.max(0,Progression.SecondBagStage(player),Progression.Level(player,&quot;BagCapacity&quot;))
+    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.new(.5,-37,0,2));shownLevel=level end
+   end
+   if owned then cost.Text=&quot;Owned&quot;
+   elseif definition.Id==0 then cost.Text=RunService:IsStudio() and &quot;Studio preview • no Robux charged&quot; or &quot;Coming soon • R$ &quot;..definition.Price
+   else
+    local info=passInfo[definition.Id]
+    cost.Text=info and info.IsForSale and info.PriceInRobux and &quot;R$ &quot;..compact(info.PriceInRobux) or info and &quot;Currently unavailable&quot; or &quot;Checking price…&quot;
+    if info==nil then
+     passInfo[definition.Id]=false
+     task.spawn(function()
+      local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.GamePass)
+      passInfo[definition.Id]=ok and result or {};refresh()
+     end)
+    end
+   end
+   row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
+  end)
+ end
+ UI.Text(footer,&quot;Bag and warehouse upgrades: game cash. Permanent extras: Robux.&quot;,UDim2.fromScale(1,1))
 end
 local function drawSell()
  if not sellSource then
@@ -3287,6 +3807,12 @@ local function drawInventory()
  local grid=Instance.new(&quot;Frame&quot;); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new(&quot;UIGridLayout&quot;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
+ local drinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0
+ if drinks&gt;0 then
+  count+=1
+  local card=UI.Button(grid,&quot;Energy drinks ×&quot;..drinks..&quot;\nSaved supplies\nUse: +100 energy, up to maximum&quot;,UDim2.fromOffset(120,112),nil,function() request(&quot;UseEnergyDrink&quot;) end)
+  card.Name=&quot;UseEnergyDrink&quot;;card.LayoutOrder=-1;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(45,119,102)
+ end
  for _,id in ipairs(Config.InventoryOreOrder) do
   local n=bag[id].Value
   if n&gt;0 then
@@ -3457,6 +3983,7 @@ render=function()
  elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
 end
 open=function(nextMode)
+ if nextMode and player:GetAttribute(&quot;LocalMerchantActive&quot;) then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute(&quot;LocalShopActive&quot;,mode~=nil)
@@ -3477,7 +4004,7 @@ Actions:BindActionAtPriority(&quot;HoldToSell&quot;,function(_,state)
  return Enum.ContextActionResult.Sink
 end,false,3000,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 Actions:BindAction(&quot;ManageMiner&quot;,function(_,state)
- if state==Enum.UserInputState.Begin and nearSpot and not Input:GetFocusedTextBox() then
+ if state==Enum.UserInputState.Begin and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
   selectedSpot=nearSpot.Name; if mode==&quot;Spot&quot; then open(nil) else open(&quot;Spot&quot;) end; return Enum.ContextActionResult.Sink
  end
  return Enum.ContextActionResult.Pass
@@ -3510,7 +4037,7 @@ RunService.Heartbeat:Connect(function(dt)
  end
  nearSpot=nextSpot
  if mode==&quot;Spot&quot; and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
- UI.TouchAction(Actions,&quot;ManageMiner&quot;,144,134,nearSpot~=nil and nearShop==nil and mode==nil)
+ UI.TouchAction(Actions,&quot;ManageMiner&quot;,144,134,nearSpot~=nil and nearShop==nil and mode==nil and not player:GetAttribute(&quot;LocalMerchantActive&quot;))
  spotHint.Text=not Input.TouchEnabled and nearSpot and nearShop==nil and mode==nil and (&quot;[F] Manage &quot;..(nearSpot:GetAttribute(&quot;RepairOnly&quot;) and &quot;repair bay&quot; or nearSpot:GetAttribute(&quot;OreType&quot;)..&quot; miner&quot;)) or &quot;&quot;
  if not root or not humanoid or humanoid.Health&lt;=0 then open(nil) end
  refresh()
@@ -3532,6 +4059,10 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal(&quot;EnergyDrinks&quot;):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function()
+ if player:GetAttribute(&quot;LocalMerchantActive&quot;) then dismissedShop=nearShop;open(nil) end
+end)
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; then render() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub(&quot;%$[^ ]+$&quot;,&quot;$&quot;..compact(cash.Value)) end; refresh() end)
 local toastRevision=0
@@ -3573,7 +4104,10 @@ local player=game.Players.LocalPlayer
 local opened=player:WaitForChild(&quot;Shortcuts&quot;)
 local map=workspace:WaitForChild(&quot;MiningValley&quot;)
 local folder=Instance.new(&quot;Folder&quot;); folder.Name=&quot;MyShortcutRocks&quot;; folder.Parent=workspace
-for _,barrier in ipairs(map:WaitForChild(&quot;Shortcuts&quot;):GetChildren()) do
+local barriers=map:WaitForChild(&quot;Shortcuts&quot;)
+local states={}
+local function add(barrier)
+ if not barrier:IsA(&quot;BasePart&quot;) or states[barrier] then return end
  local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=true; block.CanQuery=false; block.Parent=folder
  local cracks={}
  for _,side in ipairs({-1,1}) do
@@ -3585,20 +4119,33 @@ for _,barrier in ipairs(map:WaitForChild(&quot;Shortcuts&quot;):GetChildren()) d
    crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i*Config.PassageHits/30)})
   end
  end
- local sign=barrier:FindFirstChild(&quot;PassSign&quot;)
  local function update()
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name..&quot;Hits&quot;) or 0
   block.CanCollide=not clear; block.Transparency=clear and 1 or 0
   for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage&lt;=(barrier:GetAttribute(&quot;Kind&quot;)==&quot;Shortcut&quot; and hits or math.max(1,hits+1)) and 0 or 1 end
+  local sign=barrier:FindFirstChild(&quot;PassSign&quot;)
   if sign then
    sign.LocalTransparencyModifier=clear and 1 or 0
    for _,surface in ipairs(sign:GetChildren()) do if surface:IsA(&quot;SurfaceGui&quot;) then surface.Enabled=not clear end end
   end
  end
- opened:GetAttributeChangedSignal(barrier.Name):Connect(update)
- opened:GetAttributeChangedSignal(barrier.Name..&quot;Hits&quot;):Connect(update); update()
+ states[barrier]={Block=block,Cracks=cracks,Connections={
+  opened:GetAttributeChangedSignal(barrier.Name):Connect(update),
+  opened:GetAttributeChangedSignal(barrier.Name..&quot;Hits&quot;):Connect(update),
+  barrier.DescendantAdded:Connect(update),
+ }}
+ update()
 end
+barriers.ChildAdded:Connect(add)
+barriers.ChildRemoved:Connect(function(barrier)
+ local state=states[barrier];if not state then return end
+ for _,connection in state.Connections do connection:Disconnect() end
+ state.Block:Destroy()
+ for _,crack in state.Cracks do crack.Part:Destroy() end
+ states[barrier]=nil
+end)
+for _,barrier in barriers:GetChildren() do add(barrier) end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Sprint</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local Input=game:GetService(&quot;UserInputService&quot;)
 local Actions=game:GetService(&quot;ContextActionService&quot;)
@@ -3614,7 +4161,7 @@ local function set(value)
  wanted=value; remote:FireServer(value)
 end
 Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
- if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) then
+ if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
   set(true)
  elseif state==Enum.UserInputState.End then
   set(false)
@@ -3625,6 +4172,7 @@ Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;); Actions:SetPosition(&quot;
 Input.WindowFocusReleased:Connect(function() set(false) end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
+player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalMerchantActive&quot;) then set(false) end end)
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;EnergyHUD&quot;; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
@@ -3644,7 +4192,7 @@ RunService.RenderStepped:Connect(function(dt)
  fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
  text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;  •  Run locked&quot; or &quot;  •  Hold Shift: run&quot;)
  if energy&lt;=0 and wanted then set(false) end
- UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;))
+ UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Account-authorized movement aid. The server controls permission and flight state.
@@ -3751,17 +4299,65 @@ local function attach(backpack)
 end
 player.ChildAdded:Connect(function(child) if child:IsA(&quot;Backpack&quot;) then attach(child) end end)
 attach(player:WaitForChild(&quot;Backpack&quot;))
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">WarehouseVisuals</string><ProtectedString name="Source">-- Owner-local cosmetic additions. Roblox still handles loading the base map.
+-- The original rear partition keeps the shared collision boundary unchanged.
+local player=game.Players.LocalPlayer
+local Tags=game:GetService(&quot;CollectionService&quot;)
+local function shelf(part)
+ if part:IsA(&quot;BasePart&quot;) then part.LocalTransparencyModifier=player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true and 0 or 1 end
+end
+Tags:GetInstanceAddedSignal(&quot;DoubleWarehouseShelf&quot;):Connect(shelf)
+player:GetAttributeChangedSignal(&quot;DoubleShelvesOwned&quot;):Connect(function()
+ for _,part in Tags:GetTagged(&quot;DoubleWarehouseShelf&quot;) do shelf(part) end
+end)
+for _,part in Tags:GetTagged(&quot;DoubleWarehouseShelf&quot;) do shelf(part) end
+local model,lastCounter,lastRank,lastFrame
+local function update()
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local counter=map and map:FindFirstChild(&quot;WarehouseShop&quot;)
+ local rank=math.clamp(player:GetAttribute(&quot;WarehouseCapacity&quot;) or 0,0,10)
+ local frame=counter and counter:GetAttribute(&quot;WarehouseFrame&quot;)
+ if counter==lastCounter and rank==lastRank and frame==lastFrame then return end
+ lastCounter=counter;lastRank=rank;lastFrame=frame
+ if model then model:Destroy();model=nil end
+ if not frame or rank==0 then return end
+ model=Instance.new(&quot;Model&quot;);model.Name=&quot;MyWarehouseExtension&quot;;model.Parent=workspace
+ model:SetAttribute(&quot;Rank&quot;,rank)
+ local length=rank*2
+ local timber=Color3.fromRGB(193,159,112);local plaster=Color3.fromRGB(225,211,176);local roofColor=Color3.fromRGB(133,86,61)
+ local function part(name,size,offset,color,material)
+  local p=Instance.new(&quot;Part&quot;);p.Name=name;p.Size=size;p.CFrame=frame*CFrame.new(offset);p.Color=color;p.Material=material
+  p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Parent=model;return p
+ end
+ part(&quot;Extended plinth&quot;,Vector3.new(38,.6,length),Vector3.new(0,.3,20+length/2),Color3.fromRGB(101,112,113),Enum.Material.Cobblestone)
+ part(&quot;Extended rear facade&quot;,Vector3.new(36,18,1),Vector3.new(0,9.6,20+length),timber,Enum.Material.WoodPlanks)
+ for _,side in ipairs({-1,1}) do
+  part(&quot;Extended side wall&quot;,Vector3.new(1,18,length),Vector3.new(side*18,9.6,20+length/2),plaster,Enum.Material.Plaster)
+  local roof=part(&quot;Extended tiled roof&quot;,Vector3.new(21,1,length+3),Vector3.new(side*9.2,22,21.5+length/2),roofColor,Enum.Material.Slate)
+  roof.CFrame*=CFrame.Angles(0,0,-side*.32)
+ end
+ part(&quot;Extended ridge&quot;,Vector3.new(.9,.8,length+3),Vector3.new(0,25.3,21.5+length/2),roofColor,Enum.Material.Slate)
+ for i=1,rank do
+  for _,side in ipairs({-1,1}) do part(&quot;Expansion oak frame&quot;,Vector3.new(.8,18,.7),Vector3.new(side*18,9.6,20+i*2),Color3.fromRGB(106,73,48),Enum.Material.Wood) end
+ end
+end
+local elapsed=0
+game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&lt;.5 then return end;elapsed=0;update() end)
+update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Workers</string><ProtectedString name="Source">-- Small, quiet idle motion makes the staffed counters feel inhabited.
 local RunService=game:GetService(&quot;RunService&quot;)
 local folder=workspace:WaitForChild(&quot;MiningValley&quot;):WaitForChild(&quot;ShopWorkers&quot;)
 local arms={}
-for i,worker in ipairs(folder:GetChildren()) do
- local arm=worker:FindFirstChild(&quot;Right Arm&quot;)
- if arm then table.insert(arms,{Part=arm,Rest=arm.CFrame,Phase=i*1.3}) end
+local function add(arm)
+ if arm:IsA(&quot;BasePart&quot;) and arm.Name==&quot;Right Arm&quot; and not arms[arm] then
+  arms[arm]={Part=arm,Rest=arm.CFrame,Phase=arm.Position.X*.13}
+ end
 end
+folder.DescendantAdded:Connect(add)
+folder.DescendantRemoving:Connect(function(arm) arms[arm]=nil end)
+for _,part in ipairs(folder:GetDescendants()) do add(part) end
 local time=0; local elapsed=0
 RunService.RenderStepped:Connect(function(dt)
  time+=dt; elapsed+=dt; if elapsed&lt;1/20 then return end; elapsed=0
- for _,arm in ipairs(arms) do arm.Part.CFrame=arm.Rest*CFrame.new(0,1,0)*CFrame.Angles(math.sin(time*1.2+arm.Phase)*.09,0,.06)*CFrame.new(0,-1,0) end
+ for _,arm in pairs(arms) do arm.Part.CFrame=arm.Rest*CFrame.new(0,1,0)*CFrame.Angles(math.sin(time*1.2+arm.Phase)*.09,0,.06)*CFrame.new(0,-1,0) end
 end)
 </ProtectedString></Properties></Item></Item></Item></roblox>

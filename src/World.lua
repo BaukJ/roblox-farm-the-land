@@ -56,9 +56,9 @@ function World.Build()
   end
   trunk.CanQuery=false
  end
- local function crate(position)
-  part("Supply crate",Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks)
-  for _,y in ipairs({.3,2.7}) do part("Crate band",Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood) end
+ local function crate(position,parent)
+  part("Supply crate",Vector3.new(3,3,3),position+Vector3.new(0,1.5,0),Color3.fromRGB(149,111,72),Enum.Material.WoodPlanks,parent)
+  for _,y in ipairs({.3,2.7}) do part("Crate band",Vector3.new(3.1,.25,3.1),position+Vector3.new(0,y,0),colors.Wood,Enum.Material.Wood,parent) end
  end
  part("Meadow",Vector3.new(310,4,260),Vector3.new(0,-2,140),colors.Grass,Enum.Material.Grass)
  -- Square and radial paving, with a complete stone well at its heart.
@@ -164,6 +164,7 @@ function World.Build()
  for _,section in ipairs({{-7,22},{17,2}}) do warehousePiece("Hatch side wall",Vector3.new(section[2],5.2,1),Vector3.new(section[1],6.2,-20),colors.Plaster,Enum.Material.Plaster) end
  for _,x in ipairs({-18,4,16,18}) do warehousePiece("Warehouse oak frame",Vector3.new(.8,18,1.3),Vector3.new(x,9.6,-20),colors.Wood,Enum.Material.Wood) end
  local warehouseCounter=warehousePiece("WarehouseShop",Vector3.new(12,3,3),Vector3.new(10,2.1,-20),timber,Enum.Material.WoodPlanks); warehouseCounter.Parent=map
+ warehouseCounter:SetAttribute("WarehouseFrame",warehouseFrame)
  warehousePiece("Warehouse service window ledge",Vector3.new(14,.4,4),Vector3.new(10,3.8,-20),Color3.fromRGB(186,144,88),Enum.Material.Wood)
  for _,side in ipairs({-1,1}) do
   local roof=warehousePiece("Warehouse tiled roof",Vector3.new(21,1,46),Vector3.new(side*9.2,22,0),warehouseRoof,Enum.Material.Slate)
@@ -177,9 +178,17 @@ function World.Build()
  path(warehouseFrame:PointToWorldSpace(Vector3.new(24,0,-3)),Vector3.new(12,0,40),10)
  -- Shelves, ore bins and stacked freight are visible through the hatch.
  for _,z in ipairs({7,17}) do
-  for _,y in ipairs({1,5,9}) do warehousePiece("Warehouse storage shelf",Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
-  for _,x in ipairs({-14,0,14}) do warehousePiece("Shelf upright",Vector3.new(.6,12,.6),Vector3.new(x,6,z),colors.Dark,Enum.Material.Metal) end
-  for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z))) end end
+  local shelf=Instance.new("Model");shelf.Name=z==17 and "WarehouseBackShelf" or "WarehouseFrontShelf";shelf.Parent=map
+  local function shelfPiece(label,size,offset,color,material)
+   local p=warehousePiece(label,size,offset,color,material);p.Parent=shelf;return p
+  end
+  for _,y in ipairs({1,5,9}) do shelfPiece("Warehouse storage shelf",Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
+  for _,x in ipairs({-14,0,14}) do shelfPiece("Shelf upright",Vector3.new(.6,12,.6),Vector3.new(x,6,z),colors.Dark,Enum.Material.Metal) end
+  for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z)),shelf) end end
+  for _,p in shelf:GetDescendants() do if p:IsA("BasePart") then
+   p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
+   if z==17 then game:GetService("CollectionService"):AddTag(p,"DoubleWarehouseShelf") end
+  end end
  end
  for i=1,24 do
   local offset=Vector3.new(18+rng:NextNumber(0,9),rng:NextNumber(.4,1.1),-3+rng:NextNumber(-3,3))

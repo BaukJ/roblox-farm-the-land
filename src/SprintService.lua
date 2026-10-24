@@ -63,6 +63,17 @@ function Sprint.SpendMining(player,strength)
  player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
 end
 function Sprint.Cleanup(player) states[player]=nil end
+function Sprint.Drink(player,amount)
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ local s=states[player]
+ if not s or not humanoid or humanoid.Health<=0 or not player:GetAttribute("ProfileReady") then return false end
+ local maximum=Progression.MaxEnergy(player)
+ if s.Energy>=maximum then return false end
+ s.Energy=math.min(maximum,s.Energy+amount)
+ if s.Energy>=20 then s.Exhausted=false end
+ player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
+ return true
+end
 function Sprint.AddEnergy(player,amount)
  local s=states[player]
  if not s then Sprint.Reset(player); s=states[player] end

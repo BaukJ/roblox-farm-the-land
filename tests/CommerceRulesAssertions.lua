@@ -1,0 +1,27 @@
+local attrs={}
+local player={GetAttribute=function(_,k)return attrs[k]end}
+local previous=0
+for level=1,100 do
+ local reward=Offers.ChestGold(level)
+ assert(reward>=5000 and reward>=previous and reward%1==0,'Gold remains substantial and grows with level')
+ for _,id in Config.PickaxeOrder do
+  local pick=Config.Pickaxes[id]
+  if pick.RequiredLevel<=level then
+   local investment=pick.Price;for ore,n in pairs(pick.Costs) do investment+=Config.Ores[ore].Value*n end
+   assert(reward>=investment*10,'Chest covers ten complete level-appropriate tool investments')
+  end
+ end
+ previous=reward
+end
+assert(Progression.SecondBagCapacity(player)==0)
+attrs.SecondPouchOwned=true
+for rank=0,10 do
+ attrs.BagCapacity=rank;attrs.WarehouseCapacity=rank
+ assert(Progression.SecondBagCapacity(player)==Progression.RightBagCapacity(player),'Pouch grows without further Robux purchases')
+ attrs.DoubleShelvesOwned=false;local standard=Progression.WarehouseCapacity(player)
+ attrs.DoubleShelvesOwned=true;assert(Progression.WarehouseCapacity(player)==standard*2,'Double shelves multiply every warehouse rank')
+end
+attrs.BagCapacity=0;attrs.SecondBagLevel=7
+assert(Progression.SecondBagStage(player)==7,'Previously paid pouch stages are never reduced')
+print('PASS all 100 paid-gold rewards, matching pouch growth, legacy paid stages and doubled warehouse upgrades')
+print('Gold chest examples: level 1 $'..Offers.ChestGold(1)..'; level 25 $'..Offers.ChestGold(25)..'; level 50 $'..Offers.ChestGold(50)..'; level 100 $'..Offers.ChestGold(100))

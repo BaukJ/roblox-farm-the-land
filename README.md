@@ -6,7 +6,7 @@ A Roblox mining game: explore a descending mountain valley, mine and sell ores, 
 
 ## Run and build
 
-Open **MiningValley-Shop.rbxlx** in Roblox Studio and press F5. Keep one Studio window open. The world is generated when Play starts, so an empty or sky-only edit viewport is normal.
+Open **MiningValley-Shop.rbxlx** in Roblox Studio and press F5. Keep one Studio window open. The editable-world conversion is in progress; see `docs/HANDOFF.md` for its completion status.
 
 From this directory in PowerShell:
 
@@ -14,6 +14,8 @@ From this directory in PowerShell:
 ./Build.ps1
 ./tests/RunCore.ps1
 ```
+
+While the first editable scenery bake is pending, use `./Build.ps1 -RuntimeWorld` to build the current scripts deliberately with runtime-generated scenery. The latest local file was rebuilt this way; it has not been synchronized into the locked Studio session.
 
 Edit `src/` first. Rebuilding the file does not update an already-open Studio document: synchronize its scripts or reload the generated place safely in the same window. `MiningValley.rbxlx` is the old prototype.
 
@@ -24,6 +26,7 @@ Edit `src/` first. Rebuilding the file does not update an already-open Studio do
 - [Economy](ECONOMY.md): 100-level curve, milestone gates and lifetime value.
 - [Development workflow](docs/DEVELOPMENT.md): architecture, Studio sync, tests and troubleshooting.
 - [Handoff](docs/HANDOFF.md): last verified state, known gaps and rollback commits.
+- [Robux purchases](docs/ROBLOX_PURCHASES.md): merchant offers, listing setup, receipt handling and pending Studio checks.
 - [Historical notes](docs/DEVELOPMENT_HISTORY.md): archived development narrative containing superseded decisions; not current requirements.
 
 ## Controls
@@ -36,4 +39,4 @@ BaukMaster has a private Admin button, also available in the published game. L o
 
 Progress saves during play; miners have no offline production. Studio and live profiles use separate stores. If API access is unavailable, Studio runs a disposable preview and reports that saving is unavailable. Never enable services or overwrite live data as a workaround without understanding the target experience.
 
-Robux left-bag pass IDs are currently unconfigured, so live purchases remain unavailable. Saving the Studio draft does not publish changes to phone clients. Real-device usability, live cloud save/rejoin and paid purchases require separate verification.
+The two permanent passes (second pouch, double shelves) and two repeat-purchase products (energy drink, dwarf's gold chest) still need real listing IDs/prices in Creator Dashboard. Live purchases remain unavailable until configured. Saving the Studio draft does not publish changes to phone clients. Real-device usability, live cloud save/rejoin and paid purchases require separate verification.

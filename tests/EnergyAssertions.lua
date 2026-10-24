@@ -36,6 +36,14 @@ root.AssemblyLinearVelocity={X=0,Y=0,Z=0};Sprint.Step(p,10);assert(attrs.Energy=
 Sprint.SpendMining(p,2);assert(attrs.Energy==10098,'Mining spends bonus energy normally')
 Sprint.Request(p,true);root.AssemblyLinearVelocity={X=24,Y=0,Z=0};Sprint.Step(p,1);assert(attrs.Energy==10093,'Running spends bonus energy normally')
 print('PASS additive debug energy above normal cap and normal bonus spending')
+attrs.Endurance=4;Sprint.Reset(p);Sprint.SpendMining(p,150)
+assert(Sprint.Drink(p,100) and attrs.Energy==150,'Drink adds 100 exact energy')
+assert(Sprint.Drink(p,100) and attrs.Energy==200,'Drink caps at upgraded maximum')
+assert(not Sprint.Drink(p,100) and attrs.Energy==200,'Full energy consumes nothing')
+Sprint.AddEnergy(p,10000);assert(not Sprint.Drink(p,100) and attrs.Energy==10200,'Drinks never clamp away admin bonus energy')
+h.Health=0;assert(not Sprint.Drink(p,100),'Dead players cannot drink');h.Health=100
+attrs.Endurance=0
+print('PASS capped energy drinks, full-energy rejection, death guards and preserved admin bonus')
 
 attrs.Run=1;Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(h.WalkSpeed==18)
 attrs.Run=10;Sprint.Step(p,0);assert(h.WalkSpeed==27)

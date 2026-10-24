@@ -5,6 +5,7 @@ local Actions=game:GetService("ContextActionService")
 local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
+local CommerceConfig=require(remotes.CommerceConfig)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -141,26 +142,37 @@ local function drawUpgrades()
  end
  end
  if mode=="Temple" then UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return end
- local row=UI.ClickRow(grid,250,function()
-  local level=player:GetAttribute("SecondBagLevel") or -1
-  if level<10 and (RunService:IsStudio() or (Config.SecondBagPassIds[level+2] or 0)>0) then request("SecondBag") end
- end);row.Name="SecondBagPurchase"
- local text=UI.Text(row,"",UDim2.new(1,-12,0,60),UDim2.fromOffset(6,80),13)
- local cost=UI.Text(row,"",UDim2.new(1,-12,0,90),UDim2.fromOffset(6,146),12);cost.Name="Cost"
- local preview,shownLevel
- watch(function()
-  local level=player:GetAttribute("SecondBagLevel") or -1;local nextLevel=math.min(level+1,10);local id=Config.SecondBagPassIds[nextLevel+1] or 0
-  text.Text="Left hip bag • ROBUX\n"..(level<0 and "+30 spaces" or "Stage "..level.."/10 • "..compact(Progression.SecondBagCapacity(player)).." spaces")
-  if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
-  if level>=10 then cost.Text="Max level"
-  elseif id==0 then cost.Text=RunService:IsStudio() and "Studio preview\nNo Robux charged" or "Coming soon"
-  else
-   local info=passInfo[id];cost.Text=info and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Buy with Robux"
-   if info==nil then passInfo[id]=false;task.spawn(function() local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,id,Enum.InfoType.GamePass);passInfo[id]=ok and result or {};refresh() end) end
-  end
-  local disabled=level>=10 or id==0 and not RunService:IsStudio();row.BackgroundColor3=disabled and Color3.fromRGB(49,51,56) or UI.Colors.Row
- end)
- UI.Text(footer,"Right bag: game cash. Left bag: Robux. Tap an item to purchase.",UDim2.fromScale(1,1))
+ for _,kind in ipairs({"SecondPouch","DoubleShelves"}) do
+  local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
+  local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "WarehouseCapacity",Color3.fromRGB(213,178,90),function()
+   local info=passInfo[definition.Id]
+   if definition.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux then request(pouch and "SecondBag" or "DoubleShelves") end
+  end)
+  local preview,shownLevel
+  watch(function()
+   local owned=pouch and Progression.SecondBagStage(player)>=0 or not pouch and player:GetAttribute("DoubleShelvesOwned")==true
+   text.Text=pouch and "Second pouch\nGrows with your main bag upgrades." or "Double shelves\nPermanently doubles every warehouse upgrade."
+   if pouch then
+    local level=math.max(0,Progression.SecondBagStage(player),Progression.Level(player,"BagCapacity"))
+    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.new(.5,-37,0,2));shownLevel=level end
+   end
+   if owned then cost.Text="Owned"
+   elseif definition.Id==0 then cost.Text=RunService:IsStudio() and "Studio preview • no Robux charged" or "Coming soon • R$ "..definition.Price
+   else
+    local info=passInfo[definition.Id]
+    cost.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or info and "Currently unavailable" or "Checking price…"
+    if info==nil then
+     passInfo[definition.Id]=false
+     task.spawn(function()
+      local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.GamePass)
+      passInfo[definition.Id]=ok and result or {};refresh()
+     end)
+    end
+   end
+   row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
+  end)
+ end
+ UI.Text(footer,"Bag and warehouse upgrades: game cash. Permanent extras: Robux.",UDim2.fromScale(1,1))
 end
 local function drawSell()
  if not sellSource then
@@ -283,6 +295,12 @@ local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
+ local drinks=player:GetAttribute("EnergyDrinks") or 0
+ if drinks>0 then
+  count+=1
+  local card=UI.Button(grid,"Energy drinks ×"..drinks.."\nSaved supplies\nUse: +100 energy, up to maximum",UDim2.fromOffset(120,112),nil,function() request("UseEnergyDrink") end)
+  card.Name="UseEnergyDrink";card.LayoutOrder=-1;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(45,119,102)
+ end
  for _,id in ipairs(Config.InventoryOreOrder) do
   local n=bag[id].Value
   if n>0 then
@@ -453,6 +471,7 @@ render=function()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
+ if nextMode and player:GetAttribute("LocalMerchantActive") then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute("LocalShopActive",mode~=nil)
@@ -473,7 +492,7 @@ Actions:BindActionAtPriority("HoldToSell",function(_,state)
  return Enum.ContextActionResult.Sink
 end,false,3000,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 Actions:BindAction("ManageMiner",function(_,state)
- if state==Enum.UserInputState.Begin and nearSpot and not Input:GetFocusedTextBox() then
+ if state==Enum.UserInputState.Begin and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalMerchantActive") then
   selectedSpot=nearSpot.Name; if mode=="Spot" then open(nil) else open("Spot") end; return Enum.ContextActionResult.Sink
  end
  return Enum.ContextActionResult.Pass
@@ -506,7 +525,7 @@ RunService.Heartbeat:Connect(function(dt)
  end
  nearSpot=nextSpot
  if mode=="Spot" and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
- UI.TouchAction(Actions,"ManageMiner",144,134,nearSpot~=nil and nearShop==nil and mode==nil)
+ UI.TouchAction(Actions,"ManageMiner",144,134,nearSpot~=nil and nearShop==nil and mode==nil and not player:GetAttribute("LocalMerchantActive"))
  spotHint.Text=not Input.TouchEnabled and nearSpot and nearShop==nil and mode==nil and ("[F] Manage "..(nearSpot:GetAttribute("RepairOnly") and "repair bay" or nearSpot:GetAttribute("OreType").." miner")) or ""
  if not root or not humanoid or humanoid.Health<=0 then open(nil) end
  refresh()
@@ -528,6 +547,10 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
+ if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
+end)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$[^ ]+$","$"..compact(cash.Value)) end; refresh() end)
 local toastRevision=0

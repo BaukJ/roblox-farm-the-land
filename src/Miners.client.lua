@@ -87,5 +87,9 @@ RunService.RenderStepped:Connect(function(dt)
    visual.Label.Text=(pad:GetAttribute("RepairOnly") and "Repair bay" or pad:GetAttribute("OreType").." "..stored.."/"..capacity).." • Drill "..math.floor(fraction*100).."%\n"..(durability<=0 and "BROKEN • F to repair" or pad:GetAttribute("RepairOnly") and "Idle • F to repair" or working and "Drilling • F to repair" or "Basket full • F to repair")
   end
  end
- for id,visual in pairs(visuals) do if not placements:FindFirstChild(id) then visual.Model:Destroy(); visuals[id]=nil end end
+ for id,visual in pairs(visuals) do
+  if not placements:FindFirstChild(id) or not map.MinerSpots:FindFirstChild(id) then
+   visual.Model:Destroy(); visuals[id]=nil
+  end
+ end
 end)

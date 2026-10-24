@@ -4,7 +4,25 @@ Recorded 2026-10-24. Read AGENTS.md first. This is a snapshot, not proof of curr
 
 ## Last completed work
 
-Gameplay source/build baseline is commit **31c9dc5** (`Add account admin popup and progress reset; refine mining and running controls`). It was synchronized into the one existing Studio project, Play tested and draft-saved to Roblox; the save completion was observed. No publish was performed in that change. The generated place is `MiningValley-Shop.rbxlx`.
+### In progress: editable world and streaming (2026-10-24)
+
+User requested the village and, if practical, the entire valley in edit mode, with nearby scenery loading for players. Source changes are prepared but **the scenery bake, generated place rebuild, Studio synchronization, live streaming checks and draft save are still pending**. Windows was locked during this session. Do not describe this work as complete.
+
+Prepared: Server reuses an existing MiningValley rather than rebuilding it; passage rocks and workers handle streamed descendants; owner-local miner visuals are removed when their pad streams out. `tools/BakeWorld.lua` generates the full world in edit mode with fresh generator dependencies, enables native streaming (64 minimum / 512 target, opportunistic stream-out, pause outside loaded area), and frames the village camera. It intentionally uses Legacy model-container behavior so client organizational folders remain available while individual parts stream. No whole-valley Atomic/Persistent setting or custom streaming system. The user explicitly prefers Roblox's automatic streaming.
+
+To finish: unlock/inspect the existing Studio window, synchronize changed source and verify all six generator dependencies match disk. Run `tools/BakeWorld.lua` through the EDIT command bar, save a local XML place to `.tools/WorldBake.rbxlx`, then run `./Build.ps1 -BakeFrom .tools/WorldBake.rbxlx`. This extracts scenery/lighting/camera into tracked `assets/EditableWorld.xml` and records generator source hashes. Default builds reject stale or missing assets. Check baked-world reuse, streaming out/in (rocks, workers, miners), collision/floors and edit overview. Synchronize and draft-save the cloud place without publishing; update this note. The local generated place now includes the purchase features below but was deliberately rebuilt with `-RuntimeWorld`: scenery still appears only on Play until the bake finishes.
+
+Verified so far: RunCore passed including compilation of all changed src files; BakeWorld.lua compiles; git diff --check passed. No Studio input was issued through the locked desktop.
+
+### Source prepared: Robux merchants and permanent extras (2026-10-24)
+
+While still away with Windows locked, user requested occasional pedlar energy drinks (10 Robux, saved consumable +100 energy up to maximum), second pouch (100), permanent doubled warehouse shelves (500), visibly lengthening standard warehouse upgrades, and a shared wandering dwarf (five minutes/hour) selling one level-scaled gold chest (100) per server visit. Source/build and offline tests are implemented; read `ROBLOX_PURCHASES.md` for product descriptions, reward formula, setup, invariants and pending checks. Assumed gold means spendable cash and the pouch is a single permanent unlock matching main-bag upgrades; an optional clarification was sent, with no response by checkpoint time.
+
+Key new modules: CommerceConfig/CommerceRules (shared); CommerceService, MerchantsService, MerchantModel (server); Merchants.client and WarehouseVisuals.client. Two new remotes are generated. ProfileStore now atomically persists receipt IDs with rewards under its existing session lock. ProfileCodec saves drinks, gold overflow credit and promised gold quotes. Passes are verified with Roblox; legacy pouch stage owners are preserved. Standard warehouse capacity is multiplied in Progression; appearance is owner-local, noncolliding, with the existing rear wall as partition.
+
+All four live listing IDs are zero. No real listings, Robux transactions, Studio sync, mobile visual review, draft save or publish happened. RunCore passes, including new actual-source save/receipt replay, energy/drink, all-level rewards/storage, concurrent buyer reservation/cancellation/disconnect and dialogue expiry tests. Generated XML is current for source via RuntimeWorld. Do not describe the new features as live or visually verified. Remaining work requires an unlocked Studio/browser, Creator Dashboard listings and appropriate purchase testing, not more custom streaming.
+
+The last Studio-verified gameplay baseline is commit **31c9dc5** (`Add account admin popup and progress reset; refine mining and running controls`). It was synchronized into the one existing Studio project, Play tested and draft-saved to Roblox; the save completion was observed. No publish was performed in that change. Newer source-only work is described above. The generated place is `MiningValley-Shop.rbxlx`.
 
 That change added BaukMaster's live admin access by permanent UserId **5868545923**, private Admin button/popup, confirmed gameplay reset, mobile joystick/vertical fly controls, hold-to-run, removal of normal mining target/progress popup, and ore-note accumulation through fade. Studio testers also have admin access. Server checks don't trust AdminEnabled from a client.
 
@@ -27,7 +45,7 @@ Inspect history and current work before restoring anything. Prefer a reversible 
 
 - Actual phone/touch usability needs testing. Menus were made responsive, but keyboard/desktop inspection does not establish all touch interactions.
 - Real cloud save/rejoin and session behaviour are not end-to-end verified in live Roblox. Local harnesses cover logic. Studio currently reports API access unavailable and uses preview state.
-- Paid bag live setup is pending: all 11 pass IDs are zero; no prices/products were created. Studio has explicit free preview, live does not.
+- Paid live setup is pending: the new two passes/two products have zero IDs; no listings were created. Legacy stage IDs remain zero for compatibility. Studio has explicit free preview, live does not. See ROBLOX_PURCHASES.md.
 - Audio is a simple common-theme arrangement using installed Roblox samples, not bespoke uploaded music.
 - Late-game economy/travel/energy/storage and replacement frequency need actual playtesting despite invariant checks.
 - No offline production, miner frame variety/failure simulation, or usable final room-to-village return passage yet. These are future directions, not current implementation obligations.
@@ -37,7 +55,7 @@ Inspect history and current work before restoring anything. Prefer a reversible 
 ## Next-session orientation
 
 1. Open this repo in Codex rather than the former OneDrive folder.
-2. Check Git status/history and current instructions. No gameplay change is pending from the chat; this handoff documents finished work.
-3. Inspect available tools and actual Studio state; do not reuse old process/window IDs or command-bar indexes.
+2. Check Git status/history and current instructions. The source implementation above is checked in as a rollback checkpoint; Studio baking, visuals, listings and purchase testing remain pending while Windows is locked.
+3. Inspect available tools and actual Studio state; do not reuse old process/window IDs or command-bar indexes. Resume the pending editable-world bake and purchase/listing validation described above when the user unlocks Windows.
 4. For a new task, read its relevant modules and current design, implement on disk, run meaningful checks, rebuild/sync, visually verify when needed, draft-save and commit.
 5. Update these docs when decisions change. Keep product rules out of an ever-growing contradictory history section.

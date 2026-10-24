@@ -6,7 +6,7 @@ local Config = {
  MaxPlayerLevel=100, MinersLevel=15, PassageHits=5,
  MinerSlots={Clay=2,Copper=0,Coal=1},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
- -- One permanent Roblox pass per left-bag stage: stage 0 buys it, 1..10 upgrade it.
+ -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},

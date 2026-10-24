@@ -4,7 +4,10 @@ local player=game.Players.LocalPlayer
 local opened=player:WaitForChild("Shortcuts")
 local map=workspace:WaitForChild("MiningValley")
 local folder=Instance.new("Folder"); folder.Name="MyShortcutRocks"; folder.Parent=workspace
-for _,barrier in ipairs(map:WaitForChild("Shortcuts"):GetChildren()) do
+local barriers=map:WaitForChild("Shortcuts")
+local states={}
+local function add(barrier)
+ if not barrier:IsA("BasePart") or states[barrier] then return end
  local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=true; block.CanQuery=false; block.Parent=folder
  local cracks={}
  for _,side in ipairs({-1,1}) do
@@ -16,17 +19,30 @@ for _,barrier in ipairs(map:WaitForChild("Shortcuts"):GetChildren()) do
    crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i*Config.PassageHits/30)})
   end
  end
- local sign=barrier:FindFirstChild("PassSign")
  local function update()
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name.."Hits") or 0
   block.CanCollide=not clear; block.Transparency=clear and 1 or 0
   for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage<=(barrier:GetAttribute("Kind")=="Shortcut" and hits or math.max(1,hits+1)) and 0 or 1 end
+  local sign=barrier:FindFirstChild("PassSign")
   if sign then
    sign.LocalTransparencyModifier=clear and 1 or 0
    for _,surface in ipairs(sign:GetChildren()) do if surface:IsA("SurfaceGui") then surface.Enabled=not clear end end
   end
  end
- opened:GetAttributeChangedSignal(barrier.Name):Connect(update)
- opened:GetAttributeChangedSignal(barrier.Name.."Hits"):Connect(update); update()
+ states[barrier]={Block=block,Cracks=cracks,Connections={
+  opened:GetAttributeChangedSignal(barrier.Name):Connect(update),
+  opened:GetAttributeChangedSignal(barrier.Name.."Hits"):Connect(update),
+  barrier.DescendantAdded:Connect(update),
+ }}
+ update()
 end
+barriers.ChildAdded:Connect(add)
+barriers.ChildRemoved:Connect(function(barrier)
+ local state=states[barrier];if not state then return end
+ for _,connection in state.Connections do connection:Disconnect() end
+ state.Block:Destroy()
+ for _,crack in state.Cracks do crack.Part:Destroy() end
+ states[barrier]=nil
+end)
+for _,barrier in barriers:GetChildren() do add(barrier) end

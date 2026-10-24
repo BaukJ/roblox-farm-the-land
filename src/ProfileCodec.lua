@@ -6,6 +6,10 @@ local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
+ data.GoldCredit=player:GetAttribute("GoldCredit") or 0
+ data.GoldOfferFloor=player:GetAttribute("GoldOfferFloor") or 0
+ data.PendingGold={Amount=player:GetAttribute("PendingGoldAmount"),Encounter=player:GetAttribute("PendingGoldEncounter"),Product=player:GetAttribute("PendingGoldProduct")}
  for id in pairs(Config.Pickaxes) do if player.OwnedPickaxes:GetAttribute(id) then data.Owned[id]=true end end
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
@@ -21,6 +25,14 @@ function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("StarterGranted",true)
+ player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
+ player:SetAttribute("PendingGoldAmount",nil);player:SetAttribute("PendingGoldEncounter",nil);player:SetAttribute("PendingGoldProduct",nil)
+ player:SetAttribute("GoldCredit",count(data.GoldCredit,1e15))
+ player:SetAttribute("GoldOfferFloor",count(data.GoldOfferFloor,1e12))
+ local pending=typeof(data.PendingGold)=="table" and data.PendingGold or {}
+ if count(pending.Amount,1e12)>0 and typeof(pending.Encounter)=="string" and #pending.Encounter<=128 and count(pending.Product,1e15)>0 then
+  player:SetAttribute("PendingGoldAmount",pending.Amount);player:SetAttribute("PendingGoldEncounter",pending.Encounter);player:SetAttribute("PendingGoldProduct",pending.Product)
+ end
  player:SetAttribute("XP",count(data.XP,1e12));player:SetAttribute("Level",Progression.PlayerLevel(player))
  local shortcuts=player:FindFirstChild("Shortcuts")
  if shortcuts and typeof(data.Shortcuts)=="table" then
