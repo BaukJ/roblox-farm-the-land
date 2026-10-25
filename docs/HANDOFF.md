@@ -1,5 +1,9 @@
 # Handoff to the next Codex session
 
+## Warehouse capacity HUD (2026-10-25)
+
+Hud.client adds WarehouseBar directly beneath Cash, same aligned width, with “Warehouse used/capacity” and clamped proportional fill. Green through80%, orange above80%, red at/above100%. Uses Rules.Count and authoritative replicated capacity/DoubleShelvesOwned; subscribes to ore values, child additions/removals and capacity/shop changes. Hides with gold while shopping. Source synced and place rebuilt/compiled. StudioWarehouseHUD uses reversible client-only storage/attribute snapshots to check empty/33/80/81/100/overflow plus paid and coin capacity changes; desktop and iPhone17 Pro previews checked. No inventory/profile purchases or publish.
+
 ## Consumable motions and first-use hints (2026-10-25)
 
 New Consume.client plays cosmetic hand-to-mouth loaf/can motions with crumbs/bubbles only after server-confirmed use, caching equipped geometry so the last item remains visible during the motion. Cleans up/restores arm joints after 1.4 seconds and on death/respawn. Commerce confirms kind/sequence; rejected/stacked use triggers neither visuals nor tips. Sprint HUD shows minutes:seconds beside active bread. Bread first-use hint follows eating; automatic warehouse deposit and actual pickaxe break trigger their own pending tips. Welcome queues these behind initial progression/energy tips, waits for shops/merchants to close, and keeps mobile text above native toolbelt. All three pending/seen states persist through ProfileCodec and clear on admin gameplay reset. No paid entitlement/profile changes for testing.

@@ -8,6 +8,29 @@ label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12
 UI.BindGold(label)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local warehouse=player:WaitForChild("Warehouse")
+local storageBar=Instance.new("Frame");storageBar.Name="WarehouseBar";storageBar.AnchorPoint=label.AnchorPoint;storageBar.Position=UDim2.new(1,-12,0,31);storageBar.Size=UDim2.new(.24,0,0,18);storageBar.BackgroundColor3=Color3.fromRGB(23,30,39);storageBar.BorderSizePixel=0;storageBar.ClipsDescendants=true;storageBar.Parent=gui
+Instance.new("UICorner",storageBar).CornerRadius=UDim.new(0,4)
+local storageFill=Instance.new("Frame");storageFill.Name="Fill";storageFill.BorderSizePixel=0;storageFill.Parent=storageBar
+Instance.new("UICorner",storageFill).CornerRadius=UDim.new(0,4)
+local storageText=Instance.new("TextLabel");storageText.Name="Capacity";storageText.Size=UDim2.fromScale(1,1);storageText.BackgroundTransparency=1;storageText.Font=Enum.Font.GothamBold;storageText.TextSize=11;storageText.TextColor3=Color3.fromRGB(255,255,255);storageText.TextStrokeTransparency=.55;storageText.ZIndex=2;storageText.Parent=storageBar
+local function refreshStorage()
+ local used,capacity=Rules.Count(warehouse),Progression.WarehouseCapacity(player)
+ local ratio=used/math.max(1,capacity)
+ storageFill.Size=UDim2.fromScale(math.clamp(ratio,0,1),1)
+ storageFill.BackgroundColor3=ratio>=1 and Color3.fromRGB(202,74,69) or ratio>.8 and Color3.fromRGB(222,147,55) or Color3.fromRGB(76,157,103)
+ storageText.Text="Warehouse "..used.."/"..capacity
+ storageBar.Visible=not player:GetAttribute("LocalShopActive")
+end
+local function watchStorage(value)
+ if value:IsA("IntValue") then value.Changed:Connect(refreshStorage) end
+end
+for _,value in warehouse:GetChildren() do watchStorage(value) end
+warehouse.ChildAdded:Connect(function(value) watchStorage(value);refreshStorage() end)
+warehouse.ChildRemoved:Connect(refreshStorage)
+for _,name in {"WarehouseCapacity","DoubleShelvesOwned","LocalShopActive","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(refreshStorage) end
+refreshStorage()
 local xpBar=Instance.new("Frame");xpBar.Name="XPBar";xpBar.AnchorPoint=Vector2.new(.5,0);xpBar.Position=UDim2.new(.52,0,0,31);xpBar.Size=UDim2.new(.38,0,0,14);xpBar.BackgroundColor3=Color3.fromRGB(31,39,53);xpBar.BorderSizePixel=0;xpBar.Parent=gui
 local fill=Instance.new("Frame");fill.Name="Fill";fill.BackgroundColor3=Color3.fromRGB(94,147,203);fill.BorderSizePixel=0;fill.Parent=xpBar
 local levelText=Instance.new("TextLabel");levelText.Size=UDim2.fromScale(1,1);levelText.BackgroundTransparency=1;levelText.TextColor3=Color3.new(1,1,1);levelText.Font=Enum.Font.GothamBold;levelText.TextSize=10;levelText.Parent=xpBar

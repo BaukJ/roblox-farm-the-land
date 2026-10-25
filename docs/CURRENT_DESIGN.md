@@ -31,6 +31,8 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Shops and interfaces
 
+Below the top-right gold counter, show a warehouse fill bar labelled “Warehouse used/capacity”. It updates with stored ores, coin upgrades and double shelves; green through 80%, orange above 80%, red at or beyond full. Hide it with the normal HUD while a shop is open.
+
 - Bag capacity uses the existing top feedback bubble: show “Bag full” once on reaching capacity, rearm after usage falls below capacity, and keep the final ore award from immediately replacing the notice. Retain the native toolbelt counter.
 
 - Game currency is gold coins: use a small gold coin symbol and gold amount text across HUD, shops, sales, feedback and ore signs. Resource shortages remain red. Robux prices remain distinct. Internal Cash save/replication fields stay compatible.
