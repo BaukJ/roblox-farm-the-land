@@ -41,7 +41,9 @@ local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); t
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
-toast.Name="Toast"
+toast.Name="Toast";toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
+Instance.new("UICorner",toast).CornerRadius=UDim.new(0,10)
+local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12)
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local dismissedShop,sellSource,transferSelection
@@ -61,7 +63,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,player:GetAttribute("LocalShopActive") and 0 or 50);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,50);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -98,13 +100,14 @@ local function tileGrid(height)
 end
 local function tile(grid,name,icon,color,callback)
  local row=UI.Button(grid,"",UDim2.new(),nil,callback);row.Name=name
- if icon~="Bag" then local preview=UI.Preview(row,icon,color);preview.Size=UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(6,2);preview.CurrentCamera.FieldOfView=35 end
- local text=UI.Text(row,"",UDim2.new(1,-12,0,58),UDim2.fromOffset(6,80),13)
- local cost=UI.Text(row,"",UDim2.new(1,-12,1,-140),UDim2.fromOffset(6,140),12);cost.Name="Cost"
+ local compactTile=mode=="Pickaxes" or mode=="Upgrades" or mode=="Temple"
+ if icon~="Bag" then local preview=UI.Preview(row,icon,color);preview.Size=compactTile and UDim2.fromOffset(56,70) or UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(compactTile and 4 or 6,compactTile and 24 or 2);preview.CurrentCamera.FieldOfView=35 end
+ local text=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
+ local cost=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name="Cost"
  return row,text,cost
 end
 local function drawPickaxes()
- local grid=tileGrid(230)
+ local grid=tileGrid(120)
  local nextLocked=false
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
@@ -121,7 +124,7 @@ local function drawPickaxes()
  UI.Text(footer,"Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
- local grid=tileGrid(250)
+ local grid=tileGrid(120)
  for _,id in ipairs(Config.UpgradeOrder) do
   if (mode=="Temple")== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
@@ -133,7 +136,7 @@ local function drawUpgrades()
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
     local nextLevel=math.min(level+1,d.MaxLevel)
-    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
+    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=nextLevel end
    end
    cost.Text=max and "Max level" or quoteText(Progression.UpgradeQuote(player,id))
    UI.Affordability(row,cost,not max and affordable(Progression.UpgradeQuote(player,id)))
@@ -175,7 +178,7 @@ local function drawUpgrades()
    text.Text=pouch and (owned and "Second pouch "..rank.."/10\n"..compact(Progression.SecondBagCapacity(player)).." spaces • upgrade with coins" or "Second pouch\nUnlock with Robux; upgrade separately with coins.") or "Double shelves\nPermanently doubles every warehouse upgrade."
    if pouch then
     local level=math.min(10,rank+(owned and 1 or 0))
-    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.new(.5,-37,0,2));shownLevel=level end
+    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=level end
    end
    if owned then cost.Text=pouch and (rank>=10 and "Max rank" or quoteText(Progression.SecondPouchQuote(player))) or "Owned"
    elseif definition.Id==0 then cost.Text=RunService:IsStudio() and "Studio preview • no Robux charged" or "Coming soon • R$ "..definition.Price
@@ -491,7 +494,7 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- toast.Position=UDim2.new(.14,0,0,mode and 0 or 50)
+ toast.Position=UDim2.new(.14,0,0,50)
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
@@ -600,11 +603,12 @@ showToast=function(message)
   message="+"..oreTotal.." "..ore
  else oreNote=nil;oreTotal=0;oreExpires=0 end
  if toastTween then toastTween:Cancel() end
- toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
+ toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0;toast.BackgroundTransparency=.25;toast.Visible=true
  local mining=message:match("^%+%d+ ")~=nil
  task.delay(mining and .85 or 2.5,function()
   if toastRevision~=revision then return end
-  toastTween=game:GetService("TweenService"):Create(toast,TweenInfo.new(.25),{TextTransparency=1}); toastTween:Play()
+  toastTween=game:GetService("TweenService"):Create(toast,TweenInfo.new(.25),{TextTransparency=1,BackgroundTransparency=1}); toastTween:Play()
+  task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)
  end)
 end
 remotes.Feedback.OnClientEvent:Connect(function(message)

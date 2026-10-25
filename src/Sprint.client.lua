@@ -30,9 +30,9 @@ local bar=Instance.new("Frame"); bar.Name="EnergyBar"; bar.Size=UDim2.fromOffset
 local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
 local fill=Instance.new("Frame"); fill.Name="Fill"; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new("TextLabel"); text.Name="EnergyText"; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
-local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Size=UDim2.fromOffset(28,25);breadIcon.Position=UDim2.fromOffset(-32,0);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
+local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Size=UDim2.fromOffset(46,42);breadIcon.Position=UDim2.fromOffset(-50,-8);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
  UI.Preview(breadIcon,"Bread")
- local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new()
+ local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small)
  bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.52,0,0,3)

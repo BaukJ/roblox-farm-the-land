@@ -389,7 +389,7 @@ function Progression.Unlocks(level)
  if level==Config.MinersLevel then table.insert(out,&quot;Miners workshop and placement&quot;) end
  for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do
   for _,id in ipairs(category) do local d=Config.Heads[id] or Config.Engines[id] or Config.Baskets[id]
-   if d.RequiredLevel==level then table.insert(out,d.Name) end
+   if d.RequiredLevel==level then table.insert(out,&quot;Mining machine - &quot;..d.Name) end
   end
  end
  return out
@@ -3628,7 +3628,7 @@ local function celebrate()
  text(panel,&quot;Subtitle&quot;,#unlocks&gt;0 and &quot;New possibilities in the village&quot; or &quot;Another step into the valley&quot;,24,170,372,23,14,Color3.fromRGB(169,190,194))
  local scroll=Instance.new(&quot;ScrollingFrame&quot;);scroll.Name=&quot;Unlocks&quot;;scroll.Size=UDim2.fromOffset(372,100);scroll.Position=UDim2.fromOffset(24,207);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.ScrollBarImageColor3=gold;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
  local list=Instance.new(&quot;UIListLayout&quot;,scroll);list.Padding=UDim.new(0,7)
- for _,unlock in (#unlocks&gt;0 and unlocks or {&quot;Keep mining, exploring and building your fortune.&quot;}) do
+ for _,unlock in unlocks do
   local row=Instance.new(&quot;Frame&quot;);row.Size=UDim2.new(1,-7,0,42);row.BackgroundColor3=Color3.fromRGB(57,81,79);row.BackgroundTransparency=.25;row.BorderSizePixel=0;row.ZIndex=32;row.Parent=scroll;Instance.new(&quot;UICorner&quot;,row).CornerRadius=UDim.new(0,9)
   text(row,&quot;Spark&quot;,&quot;+&quot;,9,0,24,42,17,gold)
   local label=text(row,&quot;Unlock&quot;,unlock,42,0,310,42,14,Color3.fromRGB(233,240,230));label.TextWrapped=true;label.TextXAlignment=Enum.TextXAlignment.Left
@@ -4125,7 +4125,9 @@ local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
-toast.Name=&quot;Toast&quot;
+toast.Name=&quot;Toast&quot;;toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
+Instance.new(&quot;UICorner&quot;,toast).CornerRadius=UDim.new(0,10)
+local toastPadding=Instance.new(&quot;UIPadding&quot;,toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12)
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local dismissedShop,sellSource,transferSelection
@@ -4145,7 +4147,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,player:GetAttribute(&quot;LocalShopActive&quot;) and 0 or 50);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,50);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -4182,13 +4184,14 @@ local function tileGrid(height)
 end
 local function tile(grid,name,icon,color,callback)
  local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,callback);row.Name=name
- if icon~=&quot;Bag&quot; then local preview=UI.Preview(row,icon,color);preview.Size=UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(6,2);preview.CurrentCamera.FieldOfView=35 end
- local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,0,58),UDim2.fromOffset(6,80),13)
- local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,-12,1,-140),UDim2.fromOffset(6,140),12);cost.Name=&quot;Cost&quot;
+ local compactTile=mode==&quot;Pickaxes&quot; or mode==&quot;Upgrades&quot; or mode==&quot;Temple&quot;
+ if icon~=&quot;Bag&quot; then local preview=UI.Preview(row,icon,color);preview.Size=compactTile and UDim2.fromOffset(56,70) or UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(compactTile and 4 or 6,compactTile and 24 or 2);preview.CurrentCamera.FieldOfView=35 end
+ local text=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
+ local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name=&quot;Cost&quot;
  return row,text,cost
 end
 local function drawPickaxes()
- local grid=tileGrid(230)
+ local grid=tileGrid(120)
  local nextLocked=false
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
@@ -4205,7 +4208,7 @@ local function drawPickaxes()
  UI.Text(footer,&quot;Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.&quot;,UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
- local grid=tileGrid(250)
+ local grid=tileGrid(120)
  for _,id in ipairs(Config.UpgradeOrder) do
   if (mode==&quot;Temple&quot;)== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id==&quot;BagCapacity&quot;
@@ -4217,7 +4220,7 @@ local function drawUpgrades()
    if isBag then
     text.Text=&quot;Right hip bag &quot;..level..&quot;/&quot;..d.MaxLevel..&quot;\n&quot;..compact(Progression.RightBagCapacity(player))..&quot; spaces&quot;
     local nextLevel=math.min(level+1,d.MaxLevel)
-    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.new(.5,-37,0,2));shownLevel=nextLevel end
+    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=nextLevel end
    end
    cost.Text=max and &quot;Max level&quot; or quoteText(Progression.UpgradeQuote(player,id))
    UI.Affordability(row,cost,not max and affordable(Progression.UpgradeQuote(player,id)))
@@ -4259,7 +4262,7 @@ local function drawUpgrades()
    text.Text=pouch and (owned and &quot;Second pouch &quot;..rank..&quot;/10\n&quot;..compact(Progression.SecondBagCapacity(player))..&quot; spaces • upgrade with coins&quot; or &quot;Second pouch\nUnlock with Robux; upgrade separately with coins.&quot;) or &quot;Double shelves\nPermanently doubles every warehouse upgrade.&quot;
    if pouch then
     local level=math.min(10,rank+(owned and 1 or 0))
-    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.new(.5,-37,0,2));shownLevel=level end
+    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=level end
    end
    if owned then cost.Text=pouch and (rank&gt;=10 and &quot;Max rank&quot; or quoteText(Progression.SecondPouchQuote(player))) or &quot;Owned&quot;
    elseif definition.Id==0 then cost.Text=RunService:IsStudio() and &quot;Studio preview • no Robux charged&quot; or &quot;Coming soon • R$ &quot;..definition.Price
@@ -4575,7 +4578,7 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- toast.Position=UDim2.new(.14,0,0,mode and 0 or 50)
+ toast.Position=UDim2.new(.14,0,0,50)
  menuCore(mode~=nil)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
@@ -4684,11 +4687,12 @@ showToast=function(message)
   message=&quot;+&quot;..oreTotal..&quot; &quot;..ore
  else oreNote=nil;oreTotal=0;oreExpires=0 end
  if toastTween then toastTween:Cancel() end
- toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
+ toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0;toast.BackgroundTransparency=.25;toast.Visible=true
  local mining=message:match(&quot;^%+%d+ &quot;)~=nil
  task.delay(mining and .85 or 2.5,function()
   if toastRevision~=revision then return end
-  toastTween=game:GetService(&quot;TweenService&quot;):Create(toast,TweenInfo.new(.25),{TextTransparency=1}); toastTween:Play()
+  toastTween=game:GetService(&quot;TweenService&quot;):Create(toast,TweenInfo.new(.25),{TextTransparency=1,BackgroundTransparency=1}); toastTween:Play()
+  task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)
  end)
 end
 remotes.Feedback.OnClientEvent:Connect(function(message)
@@ -4785,9 +4789,9 @@ local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.S
 local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
 local fill=Instance.new(&quot;Frame&quot;); fill.Name=&quot;Fill&quot;; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new(&quot;TextLabel&quot;); text.Name=&quot;EnergyText&quot;; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
-local breadIcon=Instance.new(&quot;Frame&quot;);breadIcon.Name=&quot;ActiveBread&quot;;breadIcon.Size=UDim2.fromOffset(28,25);breadIcon.Position=UDim2.fromOffset(-32,0);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
+local breadIcon=Instance.new(&quot;Frame&quot;);breadIcon.Name=&quot;ActiveBread&quot;;breadIcon.Size=UDim2.fromOffset(46,42);breadIcon.Position=UDim2.fromOffset(-50,-8);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
  UI.Preview(breadIcon,&quot;Bread&quot;)
- local loaf=breadIcon:FindFirstChildOfClass(&quot;ViewportFrame&quot;);loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new()
+ local loaf=breadIcon:FindFirstChildOfClass(&quot;ViewportFrame&quot;);loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small)
  bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.52,0,0,3)

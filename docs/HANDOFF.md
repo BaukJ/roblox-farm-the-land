@@ -1,5 +1,10 @@
 # Handoff to the next Codex session
 
+## UI readability update (2026-10-25)
+
+Level-up list iterates actual unlocks only: level7 phone preview visibly has zero rows. Machine head/engine/basket unlocks all begin Mining machine -; actual-source test traverses every component gate. Feedback Toast now has rounded dark25%-transparent background, text and background fade together, hidden when idle, above shop layers and below HUD at y50. Bread indicator46×42 with closer preview camera. Item/pickaxe cards now120px tall, horizontal icon/description/price, unchanged13/12px text. All six item-shop cards fit two rows in iPhone17 Pro landscape; pickaxe labels/prices checked there too. Desktop earlier compact layout checked; final arrangement uses the same font and responsive columns. Preview snapshot restored before Stop, no live data reset. RunCore/Build pass; source synced, Roblox draft saved, no publish or push.
+
+
 ## Latest verified update (2026-10-25)
 
 Implemented expanded tutorial (Clay, first sale, one-time below-5 energy hint), carried level3 bread (20 coins shop/10 pedlar), 10/5 Robux drinks, admin merchant summons, and themed/signposted 11-room valley. Bread is a saved native Tool stack, one space per loaf, consumed through Eat/E/click/controller X; active recovery doubles for60s and cannot stack or refresh. HUD loaf icon sits left of energy. Warehouse confirmation names its transfer direction. Native landscape iPhone17 Pro preview verified the initial tutorial fully above toolbelt, actual shop purchase of two loaves, count2->1 after Eat, retained second loaf on active boost, and both warehouse labels. Disposable preview guarded by saving-unavailable status and snapshot restored before Stop.

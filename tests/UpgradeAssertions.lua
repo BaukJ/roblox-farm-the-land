@@ -50,3 +50,5 @@ for _,id in Config.HeadOrder do
  assert(output>=20*repairCount,"Head repair-output ratio below 20: "..id)
 end
 print("PASS documented progression invariants: 50-XP first level, one-trip continuous mining, delayed automation and 20x repair-ore head output")
+
+for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do for _,id in category do local d=Config.Heads[id] or Config.Engines[id] or Config.Baskets[id];assert(table.find(Progression.Unlocks(d.RequiredLevel),"Mining machine - "..d.Name),"Machine unlock prefix") end end

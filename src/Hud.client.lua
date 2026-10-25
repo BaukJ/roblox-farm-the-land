@@ -59,7 +59,7 @@ local function celebrate()
  text(panel,"Subtitle",#unlocks>0 and "New possibilities in the village" or "Another step into the valley",24,170,372,23,14,Color3.fromRGB(169,190,194))
  local scroll=Instance.new("ScrollingFrame");scroll.Name="Unlocks";scroll.Size=UDim2.fromOffset(372,100);scroll.Position=UDim2.fromOffset(24,207);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.ScrollBarImageColor3=gold;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
  local list=Instance.new("UIListLayout",scroll);list.Padding=UDim.new(0,7)
- for _,unlock in (#unlocks>0 and unlocks or {"Keep mining, exploring and building your fortune."}) do
+ for _,unlock in unlocks do
   local row=Instance.new("Frame");row.Size=UDim2.new(1,-7,0,42);row.BackgroundColor3=Color3.fromRGB(57,81,79);row.BackgroundTransparency=.25;row.BorderSizePixel=0;row.ZIndex=32;row.Parent=scroll;Instance.new("UICorner",row).CornerRadius=UDim.new(0,9)
   text(row,"Spark","+",9,0,24,42,17,gold)
   local label=text(row,"Unlock",unlock,42,0,310,42,14,Color3.fromRGB(233,240,230));label.TextWrapped=true;label.TextXAlignment=Enum.TextXAlignment.Left

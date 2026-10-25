@@ -33,7 +33,7 @@ function Progression.Unlocks(level)
  if level==Config.MinersLevel then table.insert(out,"Miners workshop and placement") end
  for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do
   for _,id in ipairs(category) do local d=Config.Heads[id] or Config.Engines[id] or Config.Baskets[id]
-   if d.RequiredLevel==level then table.insert(out,d.Name) end
+   if d.RequiredLevel==level then table.insert(out,"Mining machine - "..d.Name) end
   end
  end
  return out
