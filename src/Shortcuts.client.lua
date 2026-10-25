@@ -9,9 +9,9 @@ local states={}
 local function add(barrier)
  if not barrier:IsA("BasePart") or states[barrier] then return end
  local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=false; block.CanQuery=false; block.Parent=folder
- local seal=Instance.new("Part");seal.Name=barrier.Name.."Collision";seal.Size=Vector3.new(32,128,7)
+ local seal=Instance.new("Part");seal.Name=barrier.Name.."Collision";local height=barrier:GetAttribute("CollisionHeight") or 128;seal.Size=Vector3.new(32,height,7)
  local look=barrier.CFrame.LookVector;look=Vector3.new(look.X,0,look.Z).Unit
- seal.CFrame=CFrame.lookAt(barrier.Position,barrier.Position+look)*CFrame.new(0,38,0)
+ seal.CFrame=CFrame.lookAt(barrier.Position,barrier.Position+look)*CFrame.new(0,height/2-26,0)
  seal.Anchored=true;seal.Transparency=1;seal.CanTouch=false;seal.CanQuery=false;seal:SetAttribute("AntiClimb",true)
  seal.CustomPhysicalProperties=PhysicalProperties.new(.7,0,0,100,100);seal.Parent=folder
  local cracks={}

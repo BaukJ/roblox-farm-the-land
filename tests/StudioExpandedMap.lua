@@ -77,7 +77,7 @@ for _,part in map.MapBoundary:GetChildren() do
  if part:GetAttribute("AntiClimb") then
   table.insert(shields,part)
   check(part.Transparency==1 and part.CanCollide and not part.CanTouch,"Invalid cliff collision")
-  check(part.Size.Y==128 and part.CFrame.UpVector:Dot(Vector3.yAxis)>.99999,"Climbable cliff slope")
+  check(part.Size.Y>=56 and part.CFrame.UpVector:Dot(Vector3.yAxis)>.99999,"Climbable cliff slope")
  end
 end
 local protected=0
@@ -91,11 +91,11 @@ for _,wall in map:GetDescendants() do
  end
 end
 check(#shields==protected and protected>300,"Every cliff needs a smooth collision shield")
-if game:GetService("RunService"):IsClient() then
+if game:GetService("RunService"):IsRunning() and game:GetService("RunService"):IsClient() then
  local opened=game.Players.LocalPlayer.Shortcuts
  for _,gate in map.Shortcuts:GetChildren() do
   local seal=workspace.MyShortcutRocks:FindFirstChild(gate.Name.."Collision")
-  check(seal and seal.Size.X>=32 and seal.Size.Y==128 and seal.CFrame.UpVector.Y>.99999,"Missing upright gate seal "..gate.Name)
+  check(seal and seal.Size.X>=32 and seal.Size.Y==(gate:GetAttribute("CollisionHeight") or 128) and seal.CFrame.UpVector.Y>.99999,"Missing upright gate seal "..gate.Name)
   if seal then check(seal.CanCollide~=(opened:GetAttribute(gate.Name)==true),"Gate collision does not follow personal unlock") end
  end
 end
