@@ -1,5 +1,35 @@
 -- Static, streamable room landmarks. Decorative parts never change traversal/mining.
-local Scenery={Version=3}
+local Scenery={Version=4}
+-- Native beam scrolling gives streamable downstream surface motion without loops.
+function Scenery.WaterSurface(p,a,b,width,api)
+ api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
+ local I=api.Instance or Instance;local RGB=api.Color3 or Color3;local E=api.Enum or Enum
+ local CS=api.ColorSequence or ColorSequence;local NS=api.NumberSequence or NumberSequence
+ local NK=api.NumberSequenceKeypoint or NumberSequenceKeypoint
+ if a.Y<b.Y-.05 then a,b=b,a end
+ p.Color=RGB.fromRGB(36,83,90);p.Transparency=.34;p.Reflectance=.04
+ p:SetAttribute("FlowFrom",a);p:SetAttribute("FlowTo",b)
+ local fast=a.Y-b.Y>.5;local speed=fast and 6 or 1.8
+ p:SetAttribute("FlowStudsPerSecond",speed)
+ local direction=CF.lookAt(a,b)
+ local offset=p.CFrame.UpVector*.09
+ for layer=1,2 do
+  local lateral=direction.RightVector*(layer==1 and -.35 or .55)
+  local first=I.new("Attachment");first.Name="Water flow start "..layer
+  first.CFrame=p.CFrame:ToObjectSpace(CF.new(a+offset+lateral)*direction.Rotation*CF.Angles(0,0,math.pi/2));first.Parent=p
+  local last=I.new("Attachment");last.Name="Water flow end "..layer
+  last.CFrame=p.CFrame:ToObjectSpace(CF.new(b+offset+lateral)*direction.Rotation*CF.Angles(0,0,math.pi/2));last.Parent=p
+  local beam=I.new("Beam");beam.Name=layer==1 and "Downstream ripples" or "Drifting foam"
+  beam.Attachment0=first;beam.Attachment1=last;beam.FaceCamera=false;beam.Segments=6
+  beam.Texture="rbxasset://textures/particles/smoke_main.dds";beam.TextureMode=E.TextureMode.Wrap
+  beam.TextureLength=layer==1 and 5.5 or 3.2;beam.TextureSpeed=speed/beam.TextureLength
+  beam.Width0=layer==1 and width*.78 or width*.23;beam.Width1=beam.Width0
+  beam.Color=CS.new(RGB.fromRGB(174,205,194));beam.LightEmission=.05;beam.LightInfluence=.65;beam.Brightness=1
+  local alpha=fast and (layer==1 and .55 or .4) or (layer==1 and .77 or .67)
+  beam.Transparency=NS.new({NK.new(0,1),NK.new(.12,alpha),NK.new(.88,alpha),NK.new(1,1)})
+  beam.Parent=p
+ end
+end
 function Scenery.Build(index,frame,model,api)
  api=api or {}
  local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
@@ -38,7 +68,10 @@ function Scenery.Build(index,frame,model,api)
  end
  local function water(name,a,b,width)
   local delta=b-a;local p=part(name,V.new(width,.12,delta.Magnitude+.25),(a+b)/2,color(46,108,121),E.Material.SmoothPlastic)
-  p.CFrame=frame*CF.lookAt((a+b)/2,b);p.Transparency=.12;p.Reflectance=0;p.CastShadow=false;p:SetAttribute("SceneryWater",true)
+  p.CFrame=frame*CF.lookAt((a+b)/2,b);p.CastShadow=false;p:SetAttribute("SceneryWater",true)
+  local from,to=frame:PointToWorldSpace(a),frame:PointToWorldSpace(b)
+  if name=="Turquoise spring basin" then local center=(a+b)/2;from=frame:PointToWorldSpace(center+V.new(0,0,1));to=frame:PointToWorldSpace(center-V.new(0,0,1)) end
+  Scenery.WaterSurface(p,from,to,name=="Turquoise spring basin" and (b-a).Magnitude or width,api)
   return p
  end
  local usedMouthWalls={}
@@ -86,14 +119,9 @@ function Scenery.Build(index,frame,model,api)
    bed.CFrame=frame*CF.lookAt((a+b)/2-V.new(0,.12,0),b-V.new(0,.12,0))
    for _,s in {-1,1} do
     local bank=(a+b)/2+side*s*1.8
-    local edge=part("Pebbled stream edge",V.new(.65,.18,(b-a).Magnitude+.5),bank,color(112,132,111),E.Material.Pebble);edge.CFrame=frame*CF.lookAt(bank,b+side*s*1.8)
+    local edge=part("Pebbled stream edge",V.new(.65,.18,(b-a).Magnitude+.5),bank,color(73,96,84),E.Material.Pebble);edge.CFrame=frame*CF.lookAt(bank,b+side*s*1.8)
     rock("Mossy stream bank",(a+b)/2+side*s*2.05,V.new(1.4,.42,2.1),n%2==0 and moss or stone,n+s)
     if n%2==0 then tuft(a+side*s*2.1,n+s) end
-   end
-   for stripe=1,2 do
-    local at=a:Lerp(b,.25+stripe*.23)+V.new(0,.09,0)+side*(stripe==1 and -.55 or .6)
-    local ripple=part("Stream current glint",V.new(.10,.025,1.25),at,color(185,225,216),E.Material.SmoothPlastic)
-    ripple.CFrame=frame*CF.lookAt(at,at+(b-a));ripple.Transparency=.48;ripple.CastShadow=false
    end
   end
  end
@@ -292,11 +320,10 @@ function Scenery.ConnectPassage(map,api)
   if delta.Magnitude>.05 then
    local frame=CF.lookAt((p+q)/2,q)
    local water=piece("Passage stream water",V.new(3.1,.12,delta.Magnitude+.3),frame,RGB.fromRGB(46,108,121),E.Material.SmoothPlastic)
-   water.Transparency=.12;water:SetAttribute("SceneryWater",true);water:SetAttribute("PassageSection",roadSegments[n]==true);water:SetAttribute("SmallCascade",cascades[n]==true)
+   Scenery.WaterSurface(water,p,q,3.1,api);water:SetAttribute("SceneryWater",true);water:SetAttribute("PassageSection",roadSegments[n]==true);water:SetAttribute("SmallCascade",cascades[n]==true)
    water:SetAttribute("From",p);water:SetAttribute("To",q)
    piece("Passage stream gravel",V.new(4.2,.08,delta.Magnitude+.3),frame*CF.new(0,-.12,0),RGB.fromRGB(94,120,116),E.Material.Pebble)
-   for _,side in {-1,1} do piece("Passage stream bank",V.new(.55,.18,delta.Magnitude+.3),frame*CF.new(side*1.8,0,0),RGB.fromRGB(112,132,111),E.Material.Pebble) end
-   local glint=piece("Passage current glint",V.new(.1,.025,1.5),frame*CF.new(.45,.09,0),RGB.fromRGB(185,225,216),E.Material.SmoothPlastic);glint.Transparency=.48
+   for _,side in {-1,1} do piece("Passage stream bank",V.new(.55,.18,delta.Magnitude+.3),frame*CF.new(side*1.8,0,0),RGB.fromRGB(73,96,84),E.Material.Pebble) end
   end
  end
  return model

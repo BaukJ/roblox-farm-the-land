@@ -40,6 +40,25 @@ for _,p in channel:GetChildren() do
  if p:GetAttribute("PassageSection") then sections+=1;assert(math.abs(roadFrame:PointToObjectSpace(p.CFrame.Position).X+11)<.01,"Water must stay beside passage walking lane") end
 end
 assert(sections>=6)
+local waterCount,fastCount=0,0
+for _,p in map:GetDescendants() do
+ if p:IsA("BasePart") and p:GetAttribute("SceneryWater") then
+  waterCount+=1;local from,to=p:GetAttribute("FlowFrom"),p:GetAttribute("FlowTo")
+  assert(from and to and from.Y>=to.Y-.05,"Surface must flow downstream")
+  local beams=0
+  for _,beam in p:GetChildren() do if beam:IsA("Beam") then
+   beams+=1;assert(beam.TextureSpeed>0 and beam.Segments>=#beam.Transparency.Keypoints-1,"Animated texture must be visible")
+   local ok,texture=pcall(function()return beam.Texture end);texture=ok and texture or tostring(beam.TextureContent)
+   assert(texture:find("rbxasset://textures/particles/smoke_main.dds",1,true) and beam.Attachment0.Parent==p and beam.Attachment1.Parent==p)
+   local a=p.CFrame:PointToWorldSpace(beam.Attachment0.CFrame.Position);local b=p.CFrame:PointToWorldSpace(beam.Attachment1.CFrame.Position)
+   assert((b-a):Dot(to-from)>0,"Texture attachment order reverses the current")
+   assert(math.abs(beam.TextureSpeed*beam.TextureLength-p:GetAttribute("FlowStudsPerSecond"))<.01)
+  end end
+  assert(beams==2)
+  if from.Y-to.Y>.5 then fastCount+=1;assert(p:GetAttribute("FlowStudsPerSecond")==6) end
+ end
+end
+assert(waterCount>50 and fastCount>3)
 local strands,leaves=0,0
 for _,p in willow:GetChildren() do
  if p.Name=="Hanging willow leaf strand" then strands+=1;assert(p.Shape~=r.Enum.PartType.Ball and not p.CastShadow) end

@@ -1,5 +1,12 @@
 # Handoff to the next Codex session
 
+## Flowing water surface (2026-10-25)
+
+RoomScenery version4 adds64 translucent water surfaces with downstream metadata and two native Beam layers each, using bundled smoke_main.dds as soft moving ripple/foam texture. Water muted36/83/90, transparency.34, reflectance.04, visible pebble beds/darker wet banks. Removed static glint bars. Native texture scrolling1.8 studs/s on level sections and6 on drops; positive TextureSpeed moves Attachment0 to1, never uphill. Basin direction is toward spring spillway. Six beam segments are required for four-keypoint fade (one segment made both transparent endpoints interpolate invisible, fixed during preview). No scripts/frame loops/custom streaming. Glass preview was too opaque/glary, reverted to translucent SmoothPlastic.
+
+BakedRoomScenery and live StudioRoomArt assert all64 surfaces/two beams, downstream attachment order, visible fade segment count, correct speed and faster drops. Saved modern TextureContent is supported by Lune test fallback; legacy Texture accessor works in Studio. BakedCliffs still passes unchanged camera/streaming/barriers. Desktop spring/passage and phone landscape surfaces inspected. Source/scene synced; captured camera restored; final draft save completion confirmed. No profile changes/publish/push.
+
+
 ## Rock-face rivers and passage channel (2026-10-25)
 
 RoomScenery version3 extends all five room streams to two actual wall blocks each, with dark rock-mouth panels and stone arches/jambs; spring source enters raised basins. Select nearest unused physical Quarry/Cavern wall, not ideal circle coordinates (mouths must not fall into a passage opening). Store StreamEndpoint metadata. New PassageStream connects existing Greenstone/ironwood water via room arcs and Road5 left edge atX=-11, with noncolliding gravel banks/glints. Native streaming and all progression/gates unchanged. Room5 flat floor overlaps the slope: analytic cylinder-edge intersection inserts a tiny cascade at the rim so water never disappears under its floor. MineLayout calls ConnectPassage after room creation; Upgrade replaces the channel repeat-safely.
