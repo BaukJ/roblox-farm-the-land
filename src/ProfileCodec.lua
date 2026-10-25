@@ -9,6 +9,10 @@ function Codec.Capture(player)
  local data={Version=2,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
+ data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
+ data.EnergyTipSeen=player:GetAttribute("EnergyTipSeen")==true
+ data.BreadUntil=player:GetAttribute("BreadUntil") or 0
+ data.Bread=player:GetAttribute("Bread") or 0
  data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
  data.SecondPouchRank=player:GetAttribute("SecondPouchRank") or 0
  data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
@@ -31,8 +35,11 @@ function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("StarterGranted",true)
- player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),2))
- player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or -1)
+ player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
+ player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
+ player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
+ player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
+ player:SetAttribute("Bread",count(data.Bread))
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))

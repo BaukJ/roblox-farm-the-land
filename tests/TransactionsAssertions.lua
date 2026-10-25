@@ -36,7 +36,7 @@ Shop.BuyUpgrade(p,"Run");assert(attrs.Run==10 and p.Warehouse.Diamond.Value==0 a
 local cash=p.leaderstats.Cash.Value;Shop.BuyUpgrade(p,"Run");assert(p.leaderstats.Cash.Value==cash,"Over-cap purchase")
 Shop.BuyUpgrade(p,"MiningSpeed");assert(not attrs.MiningSpeed,"Hidden upgrade purchased")
 p.Inventory.Copper.Value=7;p.Warehouse.Copper.Value=11
-Mining.Sell(p,{}, {Copper=3},"Warehouse");assert(p.Inventory.Copper.Value==7 and p.Warehouse.Copper.Value==8 and p.leaderstats.Cash.Value==cash+18)
+attrs.TutorialStep=2;Mining.Sell(p,{}, {Copper=3},"Warehouse");assert(attrs.TutorialStep==3,"First successful sale advances introduction");assert(p.Inventory.Copper.Value==7 and p.Warehouse.Copper.Value==8 and p.leaderstats.Cash.Value==cash+18)
 cash=p.leaderstats.Cash.Value
 Mining.Sell(p,{}, {Copper=9},"Warehouse");assert(p.Warehouse.Copper.Value==8 and p.leaderstats.Cash.Value==cash)
 Mining.Sell(p,{}, {Copper=1},"Fake");assert(p.leaderstats.Cash.Value==cash)

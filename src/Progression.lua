@@ -29,6 +29,7 @@ function Progression.Unlocks(level)
  for _,id in ipairs(Config.UpgradeOrder) do local d=Config.Upgrades[id]
   for rank=1,d.MaxLevel do if Progression.UpgradeLevel(id,rank)==level then table.insert(out,d.MaxLevel==1 and d.Name or d.Name.." rank "..rank) end end
  end
+ if level==Config.Bread.RequiredLevel then table.insert(out,"Bread • double energy recovery for one minute") end
  if level==Config.MinersLevel then table.insert(out,"Miners workshop and placement") end
  for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do
   for _,id in ipairs(category) do local d=Config.Heads[id] or Config.Engines[id] or Config.Baskets[id]

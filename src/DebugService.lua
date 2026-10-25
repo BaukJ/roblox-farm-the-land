@@ -20,6 +20,10 @@ function Debug.Execute(player,action)
   require(script.Parent.ProgressReset).Execute(player)
   return "Progress reset. You have $5 for a wooden pickaxe. Robux purchases are retained."
  elseif action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
+ elseif action=="SummonPedlar" or action=="SummonDwarf" then
+  local kind=action=="SummonPedlar" and "Pedlar" or "Dwarf"
+  local actor=require(script.Parent.MerchantsService).Spawn(kind)
+  return actor and (kind.." summoned for everyone on this server.") or (kind.." is already here.")
  elseif action=="LevelUp" then
   local level=Progression.PlayerLevel(player)
   if level>=Config.MaxPlayerLevel then return "You are already at the maximum level." end

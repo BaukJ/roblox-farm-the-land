@@ -9,6 +9,7 @@ local Sprint=require(script.Parent.SprintService)
 local Shop=require(script.Parent.ShopService)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Drinks=require(script.Parent.DrinkTools)
+local GameConfig=require(game.ReplicatedStorage.Mining.Config)
 local Service={}
 local merchants
 local busy={}
@@ -48,6 +49,32 @@ function Service.RequestShelves(player)
  busy[player]=nil
  if not verified or not ok then return "Unable to open the purchase. Please try again." end
 end
+function Service.RequestBread(player,pedlar)
+ if not player:GetAttribute("ProfileReady") then return "Your progress is still loading." end
+ if not pedlar and not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
+ local definition=GameConfig.Bread
+ if Progression.PlayerLevel(player)<definition.RequiredLevel then return "Bread requires level "..definition.RequiredLevel.."." end
+ local price=pedlar and definition.Price/2 or definition.Price
+ if player.leaderstats.Cash.Value<price then return "Not enough coins for bread." end
+ if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for bread." end
+ player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+1)
+ player.leaderstats.Cash.Value-=price
+ task.spawn(Profiles.Save,player,false)
+ return "Bread added to your bag and toolbelt."
+end
+function Service.UseBread(player)
+ if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Bread") or 0)<1 then return "You have no bread." end
+ if not Drinks.Equipped(player,"BreadTool") then return "Equip bread from your toolbelt first." end
+ if not Sprint.EatBread(player) then return "Bread is already active, or you are not alive. Effects do not stack." end
+ player:SetAttribute("Bread",player:GetAttribute("Bread")-1)
+ task.spawn(Profiles.Save,player,false)
+ return "Bread eaten: double energy recovery for one minute."
+end
+function Service.RequestDrink(player)
+ if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
+ local _,message=Service.PromptProduct(player,"EnergyDrink")
+ return message
+end
 function Service.UseDrink(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("EnergyDrinks") or 0)<1 then return "You have no energy drinks." end
  if not Drinks.Equipped(player) then return "Equip an energy drink from your toolbelt first." end
@@ -60,12 +87,13 @@ end
 -- Called only after the merchant has validated distance, dialogue and reservation.
 function Service.PromptProduct(player,kind,amount,encounter)
  local definition=Config.Products[kind]
+ local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
  if not definition or not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
  if busy[player] or prompting[player] then return false,"A purchase is already open." end
- if kind=="EnergyDrink" and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
+ if drink and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
  if definition.Id==0 then
   if not RunService:IsStudio() then return false,"This item is not on sale yet." end
-  if kind=="EnergyDrink" then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player)
+  if drink then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player)
   else player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount);Service.RedeemGold(player) end
   task.spawn(Profiles.Save,player,false)
   return true,"Studio preview only. No Robux charged.",true
@@ -92,6 +120,7 @@ end
 function Service.ProcessReceipt(receipt)
  local kind
  for name,definition in pairs(Config.Products) do if definition.Id>0 and definition.Id==receipt.ProductId then kind=name;break end end
+ if kind=="PedlarEnergyDrink" then kind="EnergyDrink" end
  local player=Players:GetPlayerByUserId(receipt.PlayerId)
  if not kind or not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
  -- Receipts can arrive before PlayerAdded finishes loading the profile. Roblox

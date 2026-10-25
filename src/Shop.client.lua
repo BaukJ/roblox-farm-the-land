@@ -142,6 +142,25 @@ local function drawUpgrades()
  end
  end
  if mode=="Temple" then UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return end
+ do
+  local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
+  text.Text="Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack."
+  watch(function()
+   cost.Text="$"..Config.Bread.Price.." • Level "..Config.Bread.RequiredLevel
+   UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Progression.PlayerLevel(player)>=Config.Bread.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
+  end)
+  local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
+  caption.Text="Energy drink\n+100 energy up to maximum. One bag space; equip to drink."
+  local definition=CommerceConfig.Products.EnergyDrink
+  watch(function()
+   local info=passInfo[definition.Id]
+   price.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Checking price…"
+   if info==nil then passInfo[definition.Id]=false;task.spawn(function()
+    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
+    passInfo[definition.Id]=ok and result or {};refresh()
+   end) end
+  end)
+ end
  for _,kind in ipairs({"SecondPouch","DoubleShelves"}) do
   local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
   local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "WarehouseCapacity",Color3.fromRGB(213,178,90),function()
@@ -287,7 +306,7 @@ local function drawWarehouse()
  local text=UI.Text(controls,"",UDim2.new(1,0,0,28))
  local update=UI.Slider(controls,function() return 0,maximum(),math.min(amount,maximum()) end,function(n) amount=n;text.Text=compact(n).." / "..compact(maximum()).." ores" end,function(n) amount=n end);watch(update)
  UI.Button(componentPopup,"Cancel",UDim2.new(.5,-12,0,44),UDim2.fromOffset(8,148),function() transferSelection=nil;render() end)
- UI.Button(componentPopup,"Move ores",UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+ UI.Button(componentPopup,depositing and "Deposit ores" or "Withdraw ores",UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
   local n=math.clamp(amount,0,maximum());transferSelection=nil
   if n>0 then remotes.GameRequest:FireServer("Transfer",ore,depositing and n or -n) end
   render()
@@ -300,6 +319,12 @@ local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
+ local bread=player:GetAttribute("Bread") or 0
+ if bread>0 then
+  count+=1
+  local card=UI.Button(grid,"Bread ×"..bread.."\n"..bread.." bag space(s)\nClick to equip • 2× recovery",UDim2.fromOffset(120,112),nil,function() request("EquipBread");open(nil) end)
+  card.Name="EquipBread";card.LayoutOrder=-2;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(150,101,49)
+ end
  local drinks=player:GetAttribute("EnergyDrinks") or 0
  if drinks>0 then
   count+=1
@@ -555,6 +580,7 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()

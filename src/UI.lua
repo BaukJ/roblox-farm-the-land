@@ -120,6 +120,12 @@ function UI.Preview(parent,kind,color)
  elseif kind=="Ore" then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
+ elseif kind=="Bread" then
+  local loaf=piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61));loaf.Shape=Enum.PartType.Ball;loaf.Material=Enum.Material.SmoothPlastic
+  for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.Material=Enum.Material.SmoothPlastic;cut.CFrame*=CFrame.Angles(0,.35,0) end
+ elseif kind=="EnergyDrink" then
+  local bottle=piece(Vector3.new(1.2,2.6,1.2),Vector3.new(0,1.3,0),Color3.fromRGB(58,165,136));bottle.Material=Enum.Material.Glass
+  piece(Vector3.new(1,.4,1),Vector3.new(0,2.7,0),Color3.fromRGB(226,197,114))
  elseif kind=="Run" then
   for _,x in {-1,1} do piece(Vector3.new(.7,.8,1.8),Vector3.new(x*.6,.6,x*.4),color) end
  elseif kind=="Endurance" then

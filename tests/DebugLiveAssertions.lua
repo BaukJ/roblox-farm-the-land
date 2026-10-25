@@ -1,7 +1,7 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'LevelUp','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
+for _,action in ipairs({'SummonPedlar','SummonDwarf','LevelUp','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}

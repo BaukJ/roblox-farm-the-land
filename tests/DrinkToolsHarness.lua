@@ -13,9 +13,9 @@ local Instance={new=node}
 local Vector3={new=function(...)return {...}end}
 local Color3={fromRGB=function(...)return {...}end}
 local CFrame={new=function()return setmetatable({},{__mul=function(a)return a end})end}
-local Enum={Material={Glass=1,Metal=2}}
+local Enum={Material={Glass=1,Metal=2,SmoothPlastic=3},PartType={Ball=1}}
 local used=0;local capacity=5
-local Rules={BagUsed=function(p)return used+(p:GetAttribute('EnergyDrinks') or 0)end}
+local Rules={BagUsed=function(p)return used+(p:GetAttribute('EnergyDrinks') or 0)+(p:GetAttribute('Bread') or 0)end}
 local Progression={Capacity=function()return capacity end}
 local function run(Drinks)
  local p=node('Player');p.Parent=true;p:SetAttribute('ProfileReady',true);p:SetAttribute('EnergyDrinks',2)
@@ -37,5 +37,10 @@ local function run(Drinks)
  used=3;assert(Drinks.Deliver(p)==1 and p:GetAttribute('EnergyDrinks')==2 and Rules.BagUsed(p)==5)
  p:SetAttribute('PendingEnergyDrinks',1);used=0;h.Health=0
  assert(Drinks.Deliver(p)==0,'Pending drinks are not delivered into a dead character')
+ h.Health=100;p:SetAttribute('Bread',2);p:SetAttribute('EnergyDrinks',0);p:SetAttribute('PendingEnergyDrinks',0);Drinks.Sync(p)
+ local loaf;for _,t in backpack:GetChildren() do if t:GetAttribute('BreadTool') then loaf=t end end
+ assert(loaf and loaf.Name=='Bread ×2');Drinks.Equip(p,'BreadTool');assert(Drinks.Equipped(p,'BreadTool')==loaf)
+ p:SetAttribute('Bread',1);Drinks.Sync(p);assert(loaf.Name=='Bread ×1');p:SetAttribute('Bread',0);Drinks.Sync(p);assert(loaf.Destroyed)
+ print('PASS native bread stack creation, equip, count and depletion')
  print('PASS real drink tool creation/equip/stack/depletion and capacity-safe paid delivery')
 end

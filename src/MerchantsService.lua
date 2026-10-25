@@ -25,6 +25,7 @@ local function remove(actor)
  actor.Model:Destroy();actors[actor.Kind]=nil
 end
 function Service.Spawn(kind,now)
+ if kind~="Pedlar" and kind~="Dwarf" then return end
  if actors[kind] then return end
  now=now or os.time()
  local position=kind=="Dwarf" and path[2] or Vector3.new(22,0,94)
@@ -53,10 +54,14 @@ function Service.Request(player,action,encounter)
  if action=="Close" then
   actor.Holders[player]=nil;actor.Dismissed[player]=true;return
  end
- if action~="Buy" or (throttle[player] or 0)>os.clock() then return end
+ if (action~="Buy" and action~="BuyBread") or (throttle[player] or 0)>os.clock() then return end
  throttle[player]=os.clock()+1
  local r=root(player)
  if not r or (r.Position-actor.Position).Magnitude>Config.LeaveRange then return end
+ if action=="BuyBread" then
+  if actor.Kind=="Pedlar" then local message=commerce.RequestBread(player,true);if message then remotes.Feedback:FireClient(player,message) end end
+  return
+ end
  if actor.Kind=="Dwarf" and actor.Reserved then remotes.Feedback:FireClient(player,"Another player is buying this chest.");return end
  local talk=actor.Holders[player]
  if actor.Kind=="Dwarf" then
@@ -64,7 +69,7 @@ function Service.Request(player,action,encounter)
   actor.Reserved=player
   for viewer in pairs(actor.Holders) do send(actor,viewer,"Update") end
  end
- local ok,message,preview=commerce.PromptProduct(player,actor.Kind=="Dwarf" and "GoldChest" or "EnergyDrink",talk.Amount,actor.Id)
+ local ok,message,preview=commerce.PromptProduct(player,actor.Kind=="Dwarf" and "GoldChest" or "PedlarEnergyDrink",talk.Amount,actor.Id)
  if message and player.Parent then remotes.Feedback:FireClient(player,message) end
  if actor.Kind=="Dwarf" then
   if preview then Service.Sold(player,actor.Id)

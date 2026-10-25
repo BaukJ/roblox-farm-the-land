@@ -9,7 +9,7 @@ function Layout.Build(map,helpers)
  local route,rooms,gates,spots,boundaries=folder("TrailRoute"),folder("ExplorationRooms"),folder("Shortcuts"),folder("MinerSpots"),folder("MapBoundary")
  local points={}
  for _,position in ipairs(Plan.Rooms) do table.insert(points,Vector3.new(table.unpack(position))) end
- local names={"Willow Clay Quarry","Copper Hollow","Limestone Garden","Old Zinc Workings","Greenstone Basin","Ironwood Reach","The Mountain Mouth","Crystal Galleries","Lantern Grotto","Deepstone Hall","Stonebridge Foundations"}
+ local names={"Willow Clay Quarry","Copper Cart Hollow","Limestone Arch Garden","Old Zinc Hoist","Greenstone Springs","Ironwood Reach","The Fossil Mouth","Crystal Organ Galleries","Glowcap Grotto","Emberstone Forge","Stonebridge Foundations"}
  local links=Plan.Shortcuts
  local openings={}; for i=1,#points do openings[i]={} end
  local entrance=Vector3.new(0,0,0)
@@ -44,7 +44,7 @@ function Layout.Build(map,helpers)
   barrier.CFrame=frame; barrier.Transparency=1; barrier.CanCollide=false; barrier.CanQuery=false
   barrier:SetAttribute("RequiredStrength",strength); barrier:SetAttribute("Kind",kind)
   barrier:SetAttribute("PickaxeName",Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
-  if id=="Road1" then sign("PassSign",frame:PointToWorldSpace(Vector3.new(0,-9,4)),-frame.LookVector,"ROCKFALL\nMine with E • Upgrade your pickaxe to explore",23,4,barrier) end
+  sign("PassSign",frame:PointToWorldSpace(Vector3.new(0,-9,4)),-frame.LookVector,"ROCKFALL\nMine with E • "..Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name.." pickaxe or better",23,4,barrier)
  end
  local function corridor(a,b,underground,id,strength,kind,trimStart,trimEnd,exitId)
   local horizontal=Vector3.new(b.X-a.X,0,b.Z-a.Z).Magnitude
@@ -123,8 +123,8 @@ function Layout.Build(map,helpers)
   if not link.FromRoom then via+=(from-entrance).Magnitude end
   record:SetAttribute("MainDistance",via);record:SetAttribute("ShortcutDistance",(to-from).Magnitude)
  end
- local wallList={}; local seen={}
- local function deposit(ore,center,radial,suffix)
+ local wallList={}; local seen={};local padsPlaced={}
+ local function deposit(ore,center,radial,suffix,roomIndex)
   local reach=(center-points[1]).Magnitude<1 and 53 or 37
   local position=center+radial*reach+Vector3.new(0,5.5,0); local direction=-radial
   local def=Config.Ores[ore]
@@ -137,14 +137,88 @@ function Layout.Build(map,helpers)
    chunk.CFrame=wall.CFrame*CFrame.new(offset)*CFrame.Angles(0,0,vein*.63); chunk.CanCollide=false; chunk.CanQuery=false
   end
   sign(ore.."Sign",position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore).."\n$"..def.Value.." each",18,3)
-  if not suffix then
+  if not padsPlaced[ore] and Config.OrePadRooms[ore]==roomIndex then
+   padsPlaced[ore]=true
    local slots=Config.MinerSlots[ore] or 2
    for slot=1,slots do
     local padPosition=center+radial*reach+Vector3.new(0,.18,0)+direction*6+wall.CFrame.RightVector*(slots==1 and 0 or slot==1 and -4.3 or 4.3)
     local pad=part(ore.."_"..slot,Vector3.new(4.7,.36,5.7),padPosition,Color3.fromRGB(111,126,122),Enum.Material.Cobblestone,spots)
-    pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute("OreType",ore)
+    pad.CFrame=CFrame.lookAt(padPosition,padPosition-direction); pad:SetAttribute("OreType",ore);pad:SetAttribute("DepositName",wall.Name)
     pad:SetAttribute("WallContact",padPosition+Vector3.new(0,2.32,0)-direction*4)
    end
+  end
+ end
+ local function landmark(index,center,radial,room,radius)
+  local origin=center+radial*(radius-16)
+  local frame=CFrame.lookAt(origin,origin-radial)
+  local feature=Instance.new("Model");feature.Name=names[index].." landmark";feature:SetAttribute("RoomLandmark",true);feature.Parent=room
+  local function piece(name,size,offset,tint,material,shape)
+   local p=part(name,size,frame:PointToWorldSpace(offset),tint,material or Enum.Material.Slate,feature)
+   p.CFrame=frame*CFrame.new(offset);p.CanCollide=false;p.CanQuery=false
+   if shape then p.Shape=shape end
+   return p
+  end
+  local function limb(name,a,b,width,tint)
+   local p=piece(name,Vector3.new(width,width,(b-a).Magnitude),(a+b)/2,tint,Enum.Material.Wood)
+   p.CFrame=CFrame.lookAt(frame:PointToWorldSpace((a+b)/2),frame:PointToWorldSpace(b));return p
+  end
+  if index==1 then
+   piece("Willow trunk",Vector3.new(3,17,3),Vector3.new(0,8.5,0),wood,Enum.Material.Wood)
+   for branch=0,5 do
+    local angle=branch*math.pi/3;local tip=Vector3.new(math.cos(angle)*8,16,math.sin(angle)*8)
+    limb("Willow branch",Vector3.new(0,10,0),tip,1.1,wood)
+    piece("Willow crown",Vector3.new(10,5,8),tip,Color3.fromRGB(105,143,73),Enum.Material.Grass,Enum.PartType.Ball)
+    for strand=-1,1 do piece("Drooping willow frond",Vector3.new(.65,10+strand,1.3),tip+Vector3.new(strand*2,-5,0),Color3.fromRGB(113,155,75),Enum.Material.Grass,Enum.PartType.Ball) end
+   end
+  elseif index==2 then
+   for x=-4,4,8 do piece("Cart rail",Vector3.new(.5,.4,17),Vector3.new(x,.3,0),Color3.fromRGB(105,103,98),Enum.Material.Metal) end
+   piece("Copper ore wagon",Vector3.new(7,3,6),Vector3.new(0,2.6,0),wood,Enum.Material.WoodPlanks)
+   for x=-2.8,2.8,5.6 do for z=-2,2,4 do piece("Cart wheel",Vector3.new(1.8,1.8,.6),Vector3.new(x,1,z),dark,Enum.Material.Metal,Enum.PartType.Ball) end end
+   for n=1,5 do piece("Copper cargo",Vector3.new(2,1.7,2),Vector3.new((n%3-1)*1.8,4,n%2*2-1),Config.Ores.Copper.Color) end
+  elseif index==3 then
+   for x=-6,6,12 do piece("Limestone arch pillar",Vector3.new(3,12,4),Vector3.new(x,6,0),Config.Ores.Limestone.Color) end
+   piece("Natural limestone arch",Vector3.new(15,3,4),Vector3.new(0,12,0),Config.Ores.Limestone.Color)
+   for n=1,5 do piece("Fossil stepping stone",Vector3.new(3,.5,2),Vector3.new(n*2-6,.3,5),Color3.fromRGB(218,208,164)) end
+  elseif index==4 then
+   for x=-6,6,12 do piece("Old hoist timber",Vector3.new(1.5,17,1.5),Vector3.new(x,8.5,0),wood,Enum.Material.Wood) end
+   piece("Hoist crossbeam",Vector3.new(15,2,2),Vector3.new(0,17,0),wood,Enum.Material.Wood)
+   piece("Hoist rope",Vector3.new(.2,12,.2),Vector3.new(0,10,0),Color3.fromRGB(164,141,97),Enum.Material.Fabric)
+   piece("Ore bucket",Vector3.new(4,3,4),Vector3.new(0,3,0),Color3.fromRGB(110,114,124),Enum.Material.Metal)
+  elseif index==5 then
+   for tier=1,3 do
+    piece("Greenstone spring terrace",Vector3.new(16-tier*3,2,10-tier),Vector3.new(0,tier*1.6,0),Config.Ores.Malachite.Color)
+    local water=piece("Spring water",Vector3.new(14-tier*3,.2,8-tier),Vector3.new(0,tier*1.6+1.1,0),Color3.fromRGB(72,173,151),Enum.Material.Glass);water.Transparency=.3
+   end
+  elseif index==6 then
+   limb("Ironwood gnarled trunk",Vector3.zero,Vector3.new(2,18,1),3,Color3.fromRGB(85,60,43))
+   for n=0,4 do local angle=n*math.pi*.4;local tip=Vector3.new(math.cos(angle)*8,20,math.sin(angle)*6)
+    limb("Ironwood bough",Vector3.new(2,12,1),tip,1.5,wood)
+    piece("Ironwood red crown",Vector3.new(9,7,8),tip,Color3.fromRGB(134,87,56),Enum.Material.Grass,Enum.PartType.Ball)
+   end
+  elseif index==7 then
+   for n=0,6 do local angle=n*math.pi/6
+    local rib=piece("Ancient fossil rib",Vector3.new(2,8,2),Vector3.new(math.cos(angle)*9,3+math.sin(angle)*10,0),Color3.fromRGB(194,186,151))
+    rib.CFrame*=CFrame.Angles(0,0,angle-math.pi/2)
+   end
+  elseif index==8 then
+   for n=1,9 do
+    local shard=piece("Crystal organ pipe",Vector3.new(1.7,5+(n%5)*2,1.7),Vector3.new((n-5)*1.8,3+(n%5),0),Color3.fromRGB(132+n*5,126,211),Enum.Material.Glass)
+    shard.CFrame*=CFrame.Angles(0,n*.3,.08*(n-5))
+   end
+  elseif index==9 then
+   for n=1,7 do local x=(n%3-1)*5;local z=math.floor(n/3)*4-4;local height=3+n%3*2
+    piece("Glowcap stem",Vector3.new(.7,height,.7),Vector3.new(x,height/2,z),Color3.fromRGB(172,181,155))
+    piece("Glowing mushroom cap",Vector3.new(4.5,1.6,4.5),Vector3.new(x,height,z),Color3.fromRGB(88,197,171),Enum.Material.Neon,Enum.PartType.Ball)
+   end
+  elseif index==10 then
+   piece("Abandoned forge hearth",Vector3.new(14,4,9),Vector3.new(0,2,0),dark,Enum.Material.Brick)
+   piece("Forge embers",Vector3.new(10,.4,6),Vector3.new(0,4.2,0),Color3.fromRGB(244,117,46),Enum.Material.Neon)
+   piece("Forge chimney",Vector3.new(5,22,5),Vector3.new(0,13,-3),stone,Enum.Material.Brick)
+   piece("Old anvil",Vector3.new(5,2,3),Vector3.new(8,3,2),Color3.fromRGB(76,82,88),Enum.Material.Metal)
+  else
+   for x=-7,7,14 do piece("Buried village foundation",Vector3.new(4,18,4),Vector3.new(x,9,0),stone,Enum.Material.Cobblestone) end
+   piece("Lost Stonebridge arch",Vector3.new(19,4,5),Vector3.new(0,18,0),stone,Enum.Material.Cobblestone)
+   piece("Old village seal",Vector3.new(5,5,1),Vector3.new(0,18,3),Color3.fromRGB(194,164,91),Enum.Material.Metal,Enum.PartType.Ball)
   end
  end
  for i,center in ipairs(points) do
@@ -175,6 +249,7 @@ function Layout.Build(map,helpers)
   local chosen={}
   local deposits=table.clone(Config.RoomOres[i])
   if i==1 then table.insert(deposits,2,"Clay"); table.insert(deposits,3,"Clay") end
+  for _,ore in ipairs(Config.OreOrder) do if Config.OrePadRooms[ore]==i and not table.find(deposits,ore) then table.insert(deposits,ore) end end
   for n,ore in ipairs(deposits) do
    local best,score
    for _,radial in ipairs(occupied) do
@@ -185,8 +260,16 @@ function Layout.Build(map,helpers)
    end
    table.insert(chosen,best)
    local suffix=seen[ore] and "Outcrop"..i.."_"..n or nil
-   deposit(ore,center,best,suffix); seen[ore]=true
+   deposit(ore,center,best,suffix,i); seen[ore]=true
   end
+  local featureDirection,featureScore
+  for _,radial in ipairs(occupied) do
+   local score=2
+   for _,direction in ipairs(chosen) do score=math.min(score,1-radial:Dot(direction)) end
+   for _,direction in ipairs(openings[i]) do score=math.min(score,1-radial:Dot(direction)) end
+   if not featureScore or score>featureScore then featureDirection,featureScore=radial,score end
+  end
+  landmark(i,center,featureDirection,room,radius);table.insert(chosen,featureDirection)
   for _,offset in ipairs({Vector3.new(-15,0,10),Vector3.new(17,0,-14)}) do light(center+offset,i>=7) end
   if i<7 then
    for _,radial in ipairs(occupied) do
@@ -202,7 +285,11 @@ function Layout.Build(map,helpers)
   end
   local toward=flat((i==1 and entrance or points[i-1])-center)
   local mouth=center+toward*portDistance(i)+Vector3.new(0,6,0)
-  sign("Area marker",mouth,toward,"TO "..string.upper(names[i]),24,3.5,room,"TO "..string.upper(i==1 and "Mining village" or names[i-1]))
+  if i<#points then
+   local onward=flat(points[i+1]-center)
+   sign("Passage destination",center+onward*(portDistance(i)-6)+Vector3.new(0,7,0),-onward,"TO "..string.upper(names[i+1]),26,3.5,room,string.upper(names[i]))
+  end
+  sign("Area marker",mouth,toward,string.upper(names[i]),24,3.5,room,"TO "..string.upper(i==1 and "Mining village" or names[i-1]))
  end
  -- Carve shared junctions where branches meet, rather than letting one tunnel's wall block another.
  for _,piece in ipairs(map:GetDescendants()) do

@@ -70,7 +70,7 @@ Live tests are command-bar snippets. Read their header and assumptions before ru
 | Sales/delivery | StudioSell.lua, StudioVillage.lua |
 | XP/audio/chests | StudioXP.lua, StudioAudioClient.lua, StudioChests.lua |
 
-The latest map audit checks 11 rooms, 14 gates (10 road + 4 shortcut ends), exactly 2 shortcuts, 42 pads including workshop bays, cross-width floor continuity, collision-free lanes, slopes, exposed ore faces, drill contact and final chamber beneath village. Local closed passage colliders intentionally live outside the audited map folder.
+The latest map audit checks 11 rooms, 14 gates (10 road + 4 shortcut ends), exactly 2 shortcuts, 43 pads including workshop bays, cross-width floor continuity, collision-free lanes, slopes, exposed ore faces, drill contact and final chamber beneath village. Local closed passage colliders intentionally live outside the audited map folder.
 
 Numeric route tests alone missed actual geometry overlaps. Live checks found wide level landings/floors crossing adjacent descending lanes and an apron/decorative boulder blocking the warehouse tunnel. Fix foundations/clearance and rerun raycasts; don't disable meaningful collisions or weaken tests just to pass. Check room mouths and full walking width, not only centreline.
 
@@ -91,6 +91,6 @@ Profile v2 has individual items/wear and v1 migration. Studio store is `MiningVa
 
 Studio API errors currently produce a disposable preview; they are not proof of broken live saves. Real persistent save/rejoin, cloud service access and real-device touch usability remain separate checks. Do not enable Studio API access automatically or delete profiles to get a green test.
 
-The shared module list additionally includes CommerceConfig and CommerceRules. CommerceConfig has all four verified real listing IDs; see `ROBLOX_PURCHASES.md`. The new second pouch is a single unlock followed by separate coin upgrades using the main bag cash curve and level gates, without ore costs; legacy SecondBagPassIds stay for ownership migration. Verify pass ownership server-side. CommerceService owns the sole ProcessReceipt callback and uses ProfileStore.GrantPurchase to persist reward and receipt atomically. Do not invent IDs, grant from prompt-finished events, or use Studio preview ownership in live.
+The shared module list additionally includes CommerceConfig and CommerceRules. CommerceConfig has all five verified real listing IDs; see `ROBLOX_PURCHASES.md`. The new second pouch is a single unlock followed by separate coin upgrades using the main bag cash curve and level gates, without ore costs; legacy SecondBagPassIds stay for ownership migration. Verify pass ownership server-side. CommerceService owns the sole ProcessReceipt callback and uses ProfileStore.GrantPurchase to persist reward and receipt atomically. Do not invent IDs, grant from prompt-finished events, or use Studio preview ownership in live.
 
 Use explicit UTF-8 for Python/file edits (`$env:PYTHONUTF8='1'`, encoding='utf-8'). PowerShell/Windows default encodings differ. Avoid shell interpolation of source and backticks/dollar expressions. Keep temporary bundles in ignored .tools. Run git diff --check, inspect changes, rebuild affected generated output, commit, and report verification limits accurately.

@@ -50,7 +50,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 - Miners touch the wall with their drill tips. Local working motion/dust/hum stops when full or broken. Nearby players collect their own machine's stored ore up to free bag space; overflow stays in basket. Produce while playing only.
 - Heads wear like pickaxes and have at least three visible wear stages. Zero durability looks broken and stops work. Nearby repairs use the head's original recipe ore: full repair costs half original ore quantity, rounded up; partial repair proportional to wear, capped at 100%; insufficient materials repair as much as affordable.
 - Three repair/test bays run along the deeper workshop wall under one 'miner repair and testing stations' sign. Two are repair-only; the third has a Mud wall (strength 2, sale value 0).
-- Early pads are scarce: Clay two, Copper none, Coal one. The first room still has manual Copper. Preserve stable station IDs and return obsolete stations' miners/ores/wear through migration.
+- Early pads are scarce: Clay two, Copper one in room 2, Coal one. The first room still has manual Copper. Preserve stable station IDs and return obsolete stations' miners/ores/wear through migration.
 
 ## Village and route
 
@@ -68,7 +68,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ### Paid extras and visitors
 
-- A travelling pedlar visits the square for five minutes every twenty minutes and sells energy drinks for an intended 10 Robux each. Each drink occupies one bag space and follows bag death-drop/reset rules. Equipping the native toolbelt drink stack replaces Mine with Drink (also E/click/controller X); each activation consumes one, restoring up to 100 energy capped at maximum. Full-energy/dead/unequipped use consumes none. Bag cards equip instead of consuming. A full bag blocks a new prompt; already-paid undeliverable drinks wait safely for space.
+- A travelling pedlar visits the square for five minutes every twenty minutes and sells energy drinks for 5 Robux each and bread for 10 game coins (half the item-shop prices). Each drink occupies one bag space and follows bag death-drop/reset rules. Equipping the native toolbelt drink stack replaces Mine with Drink (also E/click/controller X); each activation consumes one, restoring up to 100 energy capped at maximum. Full-energy/dead/unequipped use consumes none. Bag cards equip instead of consuming. A full bag blocks a new prompt; already-paid undeliverable drinks wait safely for space.
 - One 500-Robux permanent Double shelves pass doubles the entire warehouse capacity, including future standard upgrades, and reveals its back rack. Each standard warehouse rank visibly lengthens the building by two studs. Visuals are personal; shared walkable boundaries remain fixed.
 - A shared dwarf with a gold chest walks the valley for the first five minutes of each hour, stops when approached, and opens a dialogue. Open dialogues and purchase reservations extend his stay. His intended 100-Robux chest grants cash appropriate to the player's level: at least $5,000 or ten full level-appropriate tool investments. Show the exact amount before prompting. No XP/level gates are bypassed.
 - One buyer reserves each dwarf visit's chest. Cancellation releases it; a sale removes the dwarf for everyone in that server. A reserved buyer disconnecting retires that encounter, while paid receipts remain deliverable on rejoin. Rewards/receipt IDs must save together, replay once, preserve promised offers and retain wallet overflow as credit. Purchase prompt completion alone never grants consumables/cash/passes.
@@ -92,3 +92,14 @@ First level-up requires50 XP. Continuous mining unlocks at level2 for60 coins, j
 ## First-player introduction
 
 Three concise popups: welcome/buy a pickaxe; after the first successful pickaxe purchase, head into the valley and mine; after the first completed ore hit, congratulations/fill a bag and return to the ore shop to sell and grow the empire. Include the warning that dying loses everything carried in the bag. Server transactions advance the steps; acknowledged steps are saved and do not repeat on rejoin. Shop-open state postpones the next popup until the shop closes. Admin reset restarts the introduction while preserving paid entitlements and pending paid deliveries. Native toolbelt remains unchanged with Bag used/capacity text; Roblox exposes no supported per-slot fill/background colour control.
+
+
+## October 25 tutorial, supplies and valley update
+
+The introduction now covers first pickaxe, Clay mining, first ore and first sale, plus a separate one-time below-5-energy hint. Only the initial card warns about bag loss. Tutorial acknowledgement and energy-tip flags persist; gameplay reset restarts both. Short landscape cards reserve space above the native toolbelt.
+
+Bread unlocks at level 3 for 20 game coins in the item shop or 10 from the pedlar. Buying adds a loaf to the bag, using one space, and updates the native Bread ×count tool. Equip and press Eat/E/click/controller X to consume one for 60 seconds of doubled recovery, including seated recovery. An active effect cannot stack or refresh and rejected use retains the loaf. Carried bread saves, drops into shared death chests, and clears on gameplay reset. A small loaf preview appears left of the energy bar while active.
+
+Energy drinks cost 10 Robux in the item shop and 5 from the pedlar. The pedlar sells only those two supplies. Discount product3722009960 is configured; both drink products have managed pricing disabled to preserve the requested prices. Paid receipt handling remains durable and idempotent. Admin actions can summon each merchant without duplicates.
+
+All 11 rooms have named landmarks, beginning with Willow Clay Quarry and Copper Cart Hollow. Arrival signs omit To; departure signs and every road-gate sign are present. Ten of 21 ore types defer miner pads to the next room, with a matching later outcrop. Copper gets one pad in room2; Clay two and Coal one remain scarce. There are 43 total pads including three workshop bays. Stable station IDs are retained. Warehouse confirmation says Deposit ores or Withdraw ores according to direction.

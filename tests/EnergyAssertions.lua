@@ -57,3 +57,13 @@ attrs.Endurance=0;attrs.Recovery=0;Sprint.Reset(p);Sprint.SpendMining(p,98.04)
 assert(attrs.Energy==2 and not Sprint.CanMine(p,2),"Rounded-up HUD energy must not permit a hit")
 Sprint.Step(p,1);assert(Sprint.CanMine(p,2),"Enough exact recovered energy should permit a hit")
 print("PASS exact mining energy gates, including zero and rounded HUD boundaries")
+
+attrs.Endurance=0;attrs.Recovery=0;Sprint.Reset(p);Sprint.SpendMining(p,96)
+assert(attrs.EnergyTipTriggered==true,"Below-five energy triggers the first-use tip")
+attrs.BreadUntil=0;assert(Sprint.EatBread(p));local expiry=attrs.BreadUntil
+assert(not Sprint.EatBread(p) and attrs.BreadUntil==expiry,"Bread cannot stack or extend itself")
+local energy=attrs.Energy;Sprint.Step(p,1)
+assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)*2))<.051,"Bread doubles recovery")
+attrs.BreadUntil=os.time()-1;energy=attrs.Energy;Sprint.Step(p,1)
+assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)))<.051,"Expired bread stops boosting")
+print("PASS low-energy tip trigger, bread recovery, no stacking and expiry")

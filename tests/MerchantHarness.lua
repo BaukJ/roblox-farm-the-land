@@ -67,5 +67,15 @@ local function run(Service)
  assert(moving.Position~=before and not moving.Model.Destroyed,'Unoccupied dwarf walks the route')
  list={a};moving.Reserved=a;Players.PlayerRemoving:Fire(a)
  assert(moving.Model.Destroyed,'Disconnect retires a reserved chest rather than reselling it')
+ local buyer=player(3);local drinkBuyer=player(3)
+ buyer.Root.Position=Vector3.new(22,0,94);drinkBuyer.Root.Position=buyer.Root.Position;list={buyer,drinkBuyer}
+ local pedlar=Service.Spawn('Pedlar',10000);assert(not Service.Spawn('Pedlar',10000),'Summon does not duplicate an existing merchant')
+ Service.Step(0,10000)
+ local breadCalls,drinkCalls=0,0
+ commerce.RequestBread=function(p,discount)assert(p==buyer and discount==true);breadCalls+=1;return 'Bread' end
+ commerce.PromptProduct=function(p,kind)assert(p==drinkBuyer and kind=='PedlarEnergyDrink');drinkCalls+=1;return true end
+ Service.Request(buyer,'BuyBread',pedlar.Id);Service.Request(drinkBuyer,'Buy',pedlar.Id)
+ assert(breadCalls==1 and drinkCalls==1,'Pedlar offers route to discounted server purchases')
+ print('PASS pedlar discount routing and duplicate-summon guard')
  print('PASS shared merchant dialogue, stopped movement, expiry holds, purchase reservation races, cancellation and disconnect')
 end

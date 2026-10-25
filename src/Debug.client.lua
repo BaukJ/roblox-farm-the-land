@@ -6,15 +6,15 @@ local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=fals
 local toggle=UI.Button(gui,"Admin",UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
  player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled"))
 end);toggle.Name="AdminButton"
-local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(300,382);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
+local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(300,466);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,"ADMIN",UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,"X",UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute("LocalDebugEnabled",false) end)
-for i,entry in ipairs({{"Level up","LevelUp"},{"+10,000 energy","Energy"},{"+$1 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"}}) do
+for i,entry in ipairs({{"Level up","LevelUp"},{"+10,000 energy","Energy"},{"+$1 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}}) do
  local button=UI.Button(panel,entry[1],UDim2.new(1,-24,0,36),UDim2.fromOffset(12,38+(i-1)*42),function() mining.GameRequest:FireServer("Debug",entry[2]) end);button.Name=entry[2]
 end
-local fly=UI.Button(panel,"Fly: OFF",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,248),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
+local fly=UI.Button(panel,"Fly: OFF",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,332),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
 local armedUntil=0;local reset
-reset=UI.Button(panel,"Reset progress",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,290),function()
+reset=UI.Button(panel,"Reset progress",UDim2.new(1,-24,0,36),UDim2.fromOffset(12,374),function()
  if os.clock()<armedUntil then
   armedUntil=0;reset.Text="Reset progress";player:SetAttribute("LocalDebugEnabled",false);mining.GameRequest:FireServer("Debug","ResetConfirm")
  else
@@ -22,7 +22,7 @@ reset=UI.Button(panel,"Reset progress",UDim2.new(1,-24,0,36),UDim2.fromOffset(12
   local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text="Reset progress" end end)
  end
 end);reset.Name="ResetProgress";reset.BackgroundColor3=Color3.fromRGB(130,60,56)
-UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,332),12)
+UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,416),12)
 local function update()
  gui.Enabled=player:GetAttribute("AdminEnabled")==true
  panel.Visible=player:GetAttribute("LocalDebugEnabled")==true
@@ -34,9 +34,9 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
 UI.Responsive(gui,function(small,viewport)
- panel.Size=UDim2.fromOffset(300,382)
+ panel.Size=UDim2.fromOffset(300,466)
  local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
  if viewport.X<100 or viewport.Y<100 then return end
- scale.Scale=math.clamp(math.min(1,(viewport.Y-20)/382,(viewport.X-20)/300),.1,1)
+ scale.Scale=math.clamp(math.min(1,(viewport.Y-20)/466,(viewport.X-20)/300),.1,1)
 end)
 update()

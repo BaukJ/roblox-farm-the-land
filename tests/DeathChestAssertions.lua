@@ -35,3 +35,11 @@ assert(Chests.Transfer(drinkFinder,drinkChest)==1 and drinkFinder:GetAttribute('
 assert(Chests.Transfer(drinkFinder,drinkChest)==0,'Full bag cannot duplicate drinks')
 assert(Chests.Transfer(drinkOwner,drinkChest)==2 and Chests.Empty(drinkChest),'Remaining drinks transfer once')
 print('PASS drinks consume bag capacity and survive shared death-chest transfer without duplication')
+
+local breadOwner=testPlayer(3);for _,v in breadOwner.Inventory:GetChildren() do breadOwner.Inventory[v.Name]=v end
+breadOwner:SetAttribute("Bread",3);assert(Rules.BagUsed(breadOwner)==3)
+local breadChest=Chests.Capture(breadOwner);Items.LoseCarried(breadOwner);assert(breadOwner:GetAttribute("Bread")==0)
+local breadFinder=testPlayer(3);for _,v in breadFinder.Inventory:GetChildren() do breadFinder.Inventory[v.Name]=v end
+breadFinder.Inventory.Clay.Value=29;assert(Chests.Transfer(breadFinder,breadChest)==1 and breadFinder:GetAttribute("Bread")==1 and breadChest.Bread==2)
+assert(Chests.Transfer(breadFinder,breadChest)==0);assert(Chests.Transfer(breadOwner,breadChest)==2 and Chests.Empty(breadChest))
+print("PASS bread capacity, death loss and shared chest partial transfer")

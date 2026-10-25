@@ -32,7 +32,7 @@ function Service.Check(player, wall)
 	if not Items.CanHit(player,ore.Strength) then return false,"This pickaxe is too worn for this ore. Choose another tool from your bag." end
 	if Rules.Yield(pick.Strength, oreName) < 1 then return false, "This deposit needs a stronger pickaxe." end
 	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to SELL." end
- if not Energy.CanMine(player,pick.Strength) then return false,"Not enough energy to mine. Rest on a village bench." end
+ if not Energy.CanMine(player,pick.Strength) then return false,"Not enough energy to mine." end
 	return true
 end
 
@@ -74,6 +74,7 @@ function Service.Sell(player, counter, selection, source)
 		storage[name].Value -= amount
 	end
 	player.leaderstats.Cash.Value += total
+ if (player:GetAttribute("TutorialStep") or 0)<3 then player:SetAttribute("TutorialStep",3) end
 	return "Sold ore for $" .. total
 end
 

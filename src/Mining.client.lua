@@ -31,7 +31,7 @@ local held = false
 local nextDrink=0
 local function drinkEquipped()
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
- return tool and tool:GetAttribute("EnergyDrinkTool")==true and (player:GetAttribute("EnergyDrinks") or 0)>0
+ return tool and ((tool:GetAttribute("EnergyDrinkTool")==true and (player:GetAttribute("EnergyDrinks") or 0)>0) or (tool:GetAttribute("BreadTool")==true and (player:GetAttribute("Bread") or 0)>0))
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -40,11 +40,12 @@ end
 local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()<nextDrink then return end
  nextDrink=os.clock()+.35
- remotes.ShopRequest:FireServer("UseEnergyDrink")
+ local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+ remotes.ShopRequest:FireServer(tool and tool:GetAttribute("BreadTool") and "UseBread" or "UseEnergyDrink")
 end
 local activations={}
 local function trackTool(tool)
- if not tool:IsA("Tool") or not tool:GetAttribute("EnergyDrinkTool") or activations[tool] then return end
+ if not tool:IsA("Tool") or not (tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("BreadTool")) or activations[tool] then return end
  activations[tool]=tool.Activated:Connect(useDrink)
  tool.Destroying:Connect(function() activations[tool]:Disconnect();activations[tool]=nil end)
 end
@@ -100,7 +101,9 @@ RunService.RenderStepped:Connect(function()
 	if held and target ~= closest then stop() end
 	target = closest
  local drinking=canDrink()==true
- if drinking~=drinkTitle then drinkTitle=drinking;ContextActionService:SetTitle("MineOre",drinking and "Drink" or "Mine") end
+ local tool=character and character:FindFirstChildOfClass("Tool")
+ local actionTitle=drinking and (tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
+ if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
  UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil)
 	local debugEnabled=player:GetAttribute("LocalDebugEnabled")==true
  hint.Visible = debugEnabled and target ~= nil and target:GetAttribute("RequiredStrength")~=nil

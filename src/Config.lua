@@ -4,7 +4,8 @@ local Config = {
  PassageIds={"Pass1","Pass2","Pass3","Pass4","Road1","Road2","Road3","Road4","Road5","Road6","Road7","Road8","Road9","Road10","Link1","Link2","Link3","Link4","Link1Exit","Link2Exit","Link3Exit","Link4Exit","QuarryLink","QuarryLinkExit","WarehouseLink","WarehouseLinkExit"},
  Energy={Max=100,Drain=5,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
  MaxPlayerLevel=100, MinersLevel=10, PassageHits=5,
- MinerSlots={Clay=2,Copper=0,Coal=1},
+ Bread={Price=20,RequiredLevel=3,Duration=60,RecoveryMultiplier=2},
+ MinerSlots={Clay=2,Copper=1,Coal=1},
  Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
@@ -80,5 +81,12 @@ for i=1,10 do
  table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
  Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(1000*2.2^(i-1)),Costs=i==1 and {Copper=2} or {[Config.OreOrder[({2,3,5,7,9,11,13,15,18,21})[i]]]=4+i*2}}
  Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(625*2.1^(i-1)),Costs=i==1 and {Clay=4} or {[Config.OreOrder[({1,3,5,7,9,11,13,15,18,21})[i]]]=3+i*2}}
+end
+-- Keep placement IDs stable; half of new ores reveal automation one room later.
+Config.OrePadRooms={}
+do
+ local first={}
+ for room,ores in ipairs(Config.RoomOres) do for _,ore in ipairs(ores) do first[ore]=first[ore] or room end end
+ for index,ore in ipairs(Config.OreOrder) do Config.OrePadRooms[ore]=math.min(#Config.RoomOres,first[ore]+(index%2==0 and 1 or 0)) end
 end
 return Config

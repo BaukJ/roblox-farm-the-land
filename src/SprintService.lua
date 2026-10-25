@@ -3,6 +3,14 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Sprint={}
 local states={}
 local E=Config.Energy
+local function lowEnergy(player,energy)
+ if energy<5 and player:GetAttribute("ProfileReady") then player:SetAttribute("EnergyTipTriggered",true) end
+end
+function Sprint.EatBread(player)
+ local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ if not player:GetAttribute("ProfileReady") or not h or h.Health<=0 or (player:GetAttribute("BreadUntil") or 0)>os.time() then return false end
+ player:SetAttribute("BreadUntil",os.time()+Config.Bread.Duration);return true
+end
 function Sprint.Reset(player)
  local maximum=Progression.MaxEnergy(player)
  states[player]={Energy=maximum,Wanted=false,Exhausted=false,LastDrain=-math.huge}
@@ -40,9 +48,10 @@ function Sprint.Step(player,dt)
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
- elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*dt) end
+ elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*((player:GetAttribute("BreadUntil") or 0)>os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
  h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
+ lowEnergy(player,s.Energy)
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
 end
 -- Exact server balance, not the rounded HUD attribute, decides whether a hit can start/finish.
@@ -53,7 +62,7 @@ end
 -- Only completed, server-validated swings spend energy. Interrupted swings are free.
 function Sprint.SpendMining(player,strength)
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
- s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock()
+ s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock();lowEnergy(player,s.Energy)
  if s.Energy==0 then
   s.Exhausted=true; s.Wanted=false
   local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")

@@ -50,3 +50,13 @@ assert(Rules.Repair('H1',0,{}).Gain==0 and Rules.Repair('H1',400,{Clay=100}).Gai
 local edit=Rules.EditQuote('H1|E1|B1|F1','H1|E2|B1|F1');assert(edit.Cash==Config.Engines.E2.Price and edit.Ores.Copper==Config.Engines.E2.Costs.Copper)
 assert(Config.Ores.Mud.Strength==2 and Config.Ores.Mud.Value==0)
 print('PASS full/partial/rounded/capped repairs, full-price component edits and test mud')
+
+local firstRoom={};local delayed=0
+for room,ores in ipairs(Config.RoomOres) do for _,ore in ipairs(ores) do firstRoom[ore]=firstRoom[ore] or room end end
+for index,ore in ipairs(Config.OreOrder) do
+ local target=Config.OrePadRooms[ore]
+ assert(target==firstRoom[ore]+(index%2==0 and 1 or 0),"Automation discovery is delayed for every second ore: "..ore)
+ if target>firstRoom[ore] then delayed+=1 end
+end
+assert(delayed==math.floor(#Config.OreOrder/2) and Config.OrePadRooms.Copper==2 and Config.MinerSlots.Copper==1)
+print("PASS half of first ore discoveries postpone miner spots, including Copper in room two")

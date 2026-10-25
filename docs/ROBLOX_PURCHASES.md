@@ -1,17 +1,18 @@
 # Robux purchases and travelling merchants
 
-Implemented and synchronized into Studio 2026-10-24. All four real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.
+Implemented and synchronized into Studio 2026-10-24. All five real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.
 
 ## Configured listings
 
 | Type | Name | Intended price | Description | Config entry |
 |---|---|---:|---|---|
 | Developer product | Energy drink | 10 Robux | One energy drink occupying one bag space. Equip in your toolbelt and press Drink to restore up to 100 energy, capped at maximum. | Products.EnergyDrink.Id |
+| Developer product | Pedlar energy drink | 5 Robux | Same carried drink, half the item-shop price. | Products.PedlarEnergyDrink.Id |
 | Pass | Second pouch | 100 Robux | A permanent second hip pouch with its own coin upgrade track after unlocking. | Passes.SecondPouch.Id |
 | Pass | Double warehouse shelves | 500 Robux | Permanently doubles warehouse ore capacity, including future upgrades, and reveals the back shelving. | Passes.DoubleShelves.Id |
 | Developer product | Dwarf's gold chest | 100 Robux | A substantial amount of spendable cash based on your level. The dwarf shows the exact amount before purchase. | Products.GoldChest.Id |
 
-Configured for universe 10772407568: Energy Drink product 3721702032 (existing), Second Bag pass 2053619209 (existing, enabled at100), Double warehouse shelves pass2053547528 (created,500), gold chest product3721906223 (created,100). Existing drink managed pricing remains enabled with base10; the other three use fixed requested prices. Config cannot change Roblox's sales price. The client queries MarketplaceService to display the actual local price. Keep the consumable/chest offers in-game; the receipt handler nevertheless honours legitimate externally initiated or delayed purchases.
+Configured for universe 10772407568: Energy Drink product 3721702032 (existing), Second Bag pass 2053619209 (existing, enabled at100), Double warehouse shelves pass2053547528 (created,500), gold chest product3721906223 (created,100). Standard drink product3721702032 is10 Robux; pedlar drink product3722009960 is5 Robux. Managed pricing is disabled for both drink products; the other listings retain their requested prices. Config cannot change Roblox's sales price. The client queries MarketplaceService to display the actual local price. Keep the consumable/chest offers in-game; the receipt handler nevertheless honours legitimate externally initiated or delayed purchases.
 
 Default artwork is currently used. Creating listings does not publish the new game code. Rebuild/synchronize, verify in Studio, draft-save, and publish only under the user's publication instructions. No placeholder IDs or purchase-finished events should be used to grant live products.
 
@@ -41,3 +42,14 @@ The generated local place includes the full editable village and eleven-room val
 Still required in the existing Studio window: verify merchant model/pivot and valley walking, two-player contention/cancellation, held dialogue beyond five minutes, shelf visibility and all ten warehouse extents/clearance, streamed-out/in geometry, phone portrait/landscape dialogue, mobile Drink button/click and last-bottle removal, native test purchases with configured listings, durable receipt/save/rejoin in the correct test environment, saved-position restore above/below ground and safe village fallback, remaining visual checks. Do not enable security/API access or make real purchases as a shortcut. No live performance or real-money test is claimed.
 
 References: [Developer products](https://create.roblox.com/docs/production/monetization/developer-products), [passes](https://create.roblox.com/docs/production/monetization/passes), [receipt guarantees](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService), [session-locked purchasing](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing).
+
+
+## October 25 tutorial, supplies and valley update
+
+The introduction now covers first pickaxe, Clay mining, first ore and first sale, plus a separate one-time below-5-energy hint. Only the initial card warns about bag loss. Tutorial acknowledgement and energy-tip flags persist; gameplay reset restarts both. Short landscape cards reserve space above the native toolbelt.
+
+Bread unlocks at level 3 for 20 game coins in the item shop or 10 from the pedlar. Buying adds a loaf to the bag, using one space, and updates the native Bread ×count tool. Equip and press Eat/E/click/controller X to consume one for 60 seconds of doubled recovery, including seated recovery. An active effect cannot stack or refresh and rejected use retains the loaf. Carried bread saves, drops into shared death chests, and clears on gameplay reset. A small loaf preview appears left of the energy bar while active.
+
+Energy drinks cost 10 Robux in the item shop and 5 from the pedlar. The pedlar sells only those two supplies. Discount product3722009960 is configured; both drink products have managed pricing disabled to preserve the requested prices. Paid receipt handling remains durable and idempotent. Admin actions can summon each merchant without duplicates.
+
+All 11 rooms have named landmarks, beginning with Willow Clay Quarry and Copper Cart Hollow. Arrival signs omit To; departure signs and every road-gate sign are present. Ten of 21 ore types defer miner pads to the next room, with a matching later outcrop. Copper gets one pad in room2; Clay two and Coal one remain scarce. There are 43 total pads including three workshop bays. Stable station IDs are retained. Warehouse confirmation says Deposit ores or Withdraw ores according to direction.

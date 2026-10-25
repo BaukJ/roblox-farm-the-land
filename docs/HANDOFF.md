@@ -1,5 +1,14 @@
 # Handoff to the next Codex session
 
+## Latest verified update (2026-10-25)
+
+Implemented expanded tutorial (Clay, first sale, one-time below-5 energy hint), carried level3 bread (20 coins shop/10 pedlar), 10/5 Robux drinks, admin merchant summons, and themed/signposted 11-room valley. Bread is a saved native Tool stack, one space per loaf, consumed through Eat/E/click/controller X; active recovery doubles for60s and cannot stack or refresh. HUD loaf icon sits left of energy. Warehouse confirmation names its transfer direction. Native landscape iPhone17 Pro preview verified the initial tutorial fully above toolbelt, actual shop purchase of two loaves, count2->1 after Eat, retained second loaf on active boost, and both warehouse labels. Disposable preview guarded by saving-unavailable status and snapshot restored before Stop.
+
+Map bake: 3807 descendants, 11 unique landmarks, 14 gates, 43 pads (40 valley +3 workshop). 10 of21 ores defer pads to next room; Copper_1 now inroom2. Full Studio geometry audit passes including continuous floors, slopes, clear lanes, exposed deposits and drill contact; willow and copper cart visually inspected. Overview CFrame/Focus/FOV restored exactly afterwards. Generator sources, editable asset and tracked place rebuilt; all changed scripts synced into existing Studio. Roblox draft save completion observed; no publish/push.
+
+RunCore passes including bread range/level/cash/capacity, rejected consumption, save round-trip, death/chest partial transfer and native stack tests; receipt replay and shared merchant guards remain green. Earlier desktop preview verified first-sale and low-energy prompts plus actual admin summon and pedlar bread flow. Real money purchases, durable live save/rejoin, physical phone performance and two-player merchant contention are still unverified. Discount developer product3722009960 created; both drink listings managed-pricing disabled, exact bases10/5. Artwork evidence .tools/drink-pricing-oct25.png. Unrelated public/ remains untouched.
+
+
 Recorded 2026-10-24. Read AGENTS.md first. This is a snapshot, not proof of current desktop state.
 
 ## Guided first-player introduction (2026-10-24)

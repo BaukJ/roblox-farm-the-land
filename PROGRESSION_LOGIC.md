@@ -26,3 +26,7 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - Shortcuts must connect nearby rooms across a substantially longer main-route detour. Each should save at least 45% of the corresponding walking distance; verify slopes, continuous floors and clear entrances whenever the map changes. Main-road gates must remain in progression order.
 
 - Miner heads trail matching manual pickaxes by ten levels; the basic head unlocks at level10 (nine after Wooden). Higher head requirements above the level100 cap remain locked. Preserve existing equipment and saved resources. Hide the miner action until level10.
+
+
+- Bread unlocks for purchase at level 3; buying stores it in the bag. Eating one grants 60 seconds of doubled recovery, including bench recovery, without stacking or refreshing. Rejected use retains the loaf. Each loaf consumes one bag space, saves and follows normal bag death/reset rules.
+- About half the ores (10 of 21) first gain automation pads in the following room, with an additional matching outcrop. Copper has one stable Copper_1 pad in room2; the level10 miner gate and existing head unlock gaps still apply.

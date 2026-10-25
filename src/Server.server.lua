@@ -29,11 +29,12 @@ local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
+ player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("SecondPouchRank",0)
  player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
- player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
+ player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
@@ -103,6 +104,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
  elseif category=="SecondBag" then message=SecondBag.Request(player)
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
+ elseif category=="Bread" then message=Commerce.RequestBread(player,false)
+ elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)
+ elseif category=="UseBread" then message=Commerce.UseBread(player)
+ elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
  elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
  elseif category=="EquipEnergyDrink" then message=Drinks.Equip(player)
  elseif category=="Sell" then message=Shop.Sell(player,id,key)
@@ -120,6 +125,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  elseif action=="TutorialSeen" then
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
+  end
+ elseif action=="EnergyTipSeen" then
+  if player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true then
+   player:SetAttribute("EnergyTipSeen",true);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end

@@ -7,6 +7,7 @@ return {
  },
  Products={
   EnergyDrink={Id=3721702032,Price=10,Name="Energy drink"},
+  PedlarEnergyDrink={Id=3722009960,Price=5,Name="Pedlar energy drink"},
   GoldChest={Id=3721906223,Price=100,Name="Dwarf's gold chest"},
  },
  DrinkEnergy=100,

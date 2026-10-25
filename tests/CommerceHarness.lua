@@ -4,7 +4,7 @@ local function signal()
  function s:Fire(...)for _,fn in self.Handlers do fn(...)end end
  return s
 end
-local Config={Products={EnergyDrink={Id=101},GoldChest={Id=102}},Passes={DoubleShelves={Id=201}},DrinkEnergy=100}
+local Config={Products={EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102}},Passes={DoubleShelves={Id=201}},DrinkEnergy=100}
 local p={UserId=42,Parent=true,Attributes={ProfileReady=true,EnergyDrinks=0,GoldCredit=0},leaderstats={Cash={Value=0}}}
 function p:GetAttribute(k)return self.Attributes[k]end
 function p:SetAttribute(k,v)self.Attributes[k]=v end
@@ -23,17 +23,20 @@ function Profiles.GrantPurchase(player,id,grant)
  if not Profiles.Receipts[id] then if not grant() then return false end;Profiles.Receipts[id]=true end
  return true
 end
-local Sprint={Drink=function()return false end}
+local GameConfig={Bread={Price=20,RequiredLevel=3}}
+local breadAccept=true
+local Sprint={Drink=function()return false end,EatBread=function()return breadAccept end}
 local Shop={Near=function()return near end}
 local Offers={ChestGold=function()return 5000 end}
-local Progression={PlayerLevel=function()return 1 end}
+local testLevel=1
+local Progression={PlayerLevel=function()return testLevel end}
 local capacity=30;local equipped=true
 Progression.Capacity=function()return capacity end
-local Rules={BagUsed=function(player)return player:GetAttribute('EnergyDrinks') or 0 end}
+local Rules={BagUsed=function(player)return (player:GetAttribute('EnergyDrinks') or 0)+(player:GetAttribute('Bread') or 0) end}
 local Drinks={Equipped=function()return equipped end,Deliver=function(player)
  local pending=player:GetAttribute('PendingEnergyDrinks') or 0
  local moved=math.min(pending,math.max(0,capacity-Rules.BagUsed(player)))
- player:SetAttribute('PendingEnergyDrinks',pending-moved);player:SetAttribute('EnergyDrinks',Rules.BagUsed(player)+moved)
+ player:SetAttribute('PendingEnergyDrinks',pending-moved);player:SetAttribute('EnergyDrinks',(player:GetAttribute('EnergyDrinks') or 0)+moved)
  return moved
 end}
 local Enum={ProductPurchaseDecision={NotProcessedYet='retry',PurchaseGranted='granted'}}
@@ -82,5 +85,16 @@ local function run(Service)
  assert(Rules.BagUsed(p)==carried and p:GetAttribute('PendingEnergyDrinks')==1,'Paid receipt keeps undelivered drink without overfilling bag')
  capacity+=1;Drinks.Deliver(p)
  assert(Rules.BagUsed(p)==carried+1 and p:GetAttribute('PendingEnergyDrinks')==0)
+ testLevel=2;p.leaderstats.Cash.Value=100
+ assert(Service.RequestBread(p,false):find("level") and p.leaderstats.Cash.Value==100)
+ testLevel=3;near=false;Service.RequestBread(p,false);assert(p.leaderstats.Cash.Value==100)
+ capacity=100;near=true;Service.RequestBread(p,false);assert(p.leaderstats.Cash.Value==80 and p:GetAttribute("Bread")==1)
+ breadAccept=false;Service.UseBread(p);assert(p:GetAttribute("Bread")==1,"Rejected stacking retains loaf")
+ breadAccept=true;Service.UseBread(p);assert(p:GetAttribute("Bread")==0);Service.RequestBread(p,true);assert(p.leaderstats.Cash.Value==70 and p:GetAttribute("Bread")==1,"Pedlar bread is half price");capacity=Rules.BagUsed(p);Service.RequestBread(p,true);assert(p.leaderstats.Cash.Value==70,"Full bag cannot charge");capacity=100
+ capacity=100;local count=p:GetAttribute('EnergyDrinks')
+ Service.ProcessReceipt({ProductId=103,PlayerId=42,PurchaseId='pedlar-drink'})
+ Service.ProcessReceipt({ProductId=103,PlayerId=42,PurchaseId='pedlar-drink'})
+ assert(p:GetAttribute('EnergyDrinks')==count+1,"Discounted drink receipt grants exactly once")
+ print('PASS bread level/range/cash/stack guards and discounted drink receipts')
  print('PASS product receipt validation, single grants, retained consumables, quoted gold, overflow credit, passes and cancellation')
 end
