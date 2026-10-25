@@ -4774,6 +4774,7 @@ local function distance(root,part)
  return (p-Vector3.new(math.clamp(p.X,-h.X,h.X),math.clamp(p.Y,-h.Y,h.Y),math.clamp(p.Z,-h.Z,h.Z))).Magnitude
 end
 local elapsed=0
+local bagWasFull=false
 RunService.Heartbeat:Connect(function(dt)
  elapsed+=dt; if elapsed&lt;.1 then return end; elapsed=0
  local character=player.Character; local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
@@ -4799,6 +4800,11 @@ RunService.Heartbeat:Connect(function(dt)
  UI.TouchAction(Actions,&quot;ManageMiner&quot;,144,134,nearSpot~=nil and nearShop==nil and mode==nil and not player:GetAttribute(&quot;LocalMerchantActive&quot;))
  spotHint.Text=not Input.TouchEnabled and nearSpot and nearShop==nil and mode==nil and (&quot;[F] Manage &quot;..(nearSpot:GetAttribute(&quot;RepairOnly&quot;) and &quot;repair bay&quot; or nearSpot:GetAttribute(&quot;OreType&quot;)..&quot; miner&quot;)) or &quot;&quot;
  if not root or not humanoid or humanoid.Health&lt;=0 then open(nil) end
+ if player:GetAttribute(&quot;ProfileReady&quot;) then
+  local full=Rules.BagUsed(player)&gt;=Progression.Capacity(player)
+  if full and not bagWasFull then showToast(&quot;Bag full&quot;) end
+  bagWasFull=full
+ end
  refresh()
 end)
 local queued=false
@@ -4829,7 +4835,11 @@ cash.Changed:Connect(function() if mode then title.Text=title.Text:match(&quot;^
 local toastRevision=0
 local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0
+local bagNoticeUntil=0
 showToast=function(message)
+ -- Keep the final ore award from immediately replacing the capacity notice.
+ if message:match(&quot;^%+%d+ &quot;) and os.clock()&lt;bagNoticeUntil then return end
+ if message==&quot;Bag full&quot; then bagNoticeUntil=os.clock()+2.5 end
  if message==&quot;Miner updated. New components charged at full price.&quot; and mode==&quot;Miners&quot; then minerPage=nil;editingMiner=nil;picker=nil;render() end
  local amount,ore=message:match(&quot;^%+(%d+) ([%a]+)&quot;)
  if amount and Config.Ores[ore] then

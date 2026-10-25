@@ -1,5 +1,10 @@
 # Handoff to the next Codex session
 
+## Bag full popup (2026-10-25)
+
+Shop.client monitors total bag usage against current combined capacity in existing0.1s UI update after ProfileReady. On nonfull->full, displays exact “Bag full” in existing top translucent Toast; no repeat while full, rearms below capacity. Brief ore-award priority guard keeps final +ore feedback from immediately overwriting it. Native toolbelt unchanged. tests/StudioBagFull.lua PASSED real client exact-capacity/no-repeat/refill checks, with guarded disposable-preview client-only Clay snapshot restored. Desktop and iPhone17 Pro landscape bubble visually verified above gameplay/toolbelt; original inventory/welcome states restored before Stop. Source synced in edit, draft saved, tracked place rebuilt and RunCore passed. No publish/push; public/ untouched.
+
+
 ## Energy bar copy (2026-10-25)
 
 Removed the unpurchased-run “Run locked” suffix from Sprint.client energy bar. Running/resting indicators and purchased desktop Shift hint retained. Source and tracked place rebuilt/compiled, Studio synced and draft saved; no publish.

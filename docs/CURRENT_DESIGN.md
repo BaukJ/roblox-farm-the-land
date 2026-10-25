@@ -29,6 +29,8 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Shops and interfaces
 
+- Bag capacity uses the existing top feedback bubble: show “Bag full” once on reaching capacity, rearm after usage falls below capacity, and keep the final ore award from immediately replacing the notice. Retain the native toolbelt counter.
+
 - Game currency is gold coins: use a small gold coin symbol and gold amount text across HUD, shops, sales, feedback and ore signs. Resource shortages remain red. Robux prices remain distinct. Internal Cash save/replication fields stay compatible.
 - Purchases above the player’s level show a translucent whole-card “Level N needed” overlay that blocks buying while retaining the icon, description and costs underneath. Once unlocked, remove the overlay and omit the unlock requirement from the normal description/price. Apply to pickaxes, personal/storage/pouch upgrades, bread/pedlar bread and miner components.
 
