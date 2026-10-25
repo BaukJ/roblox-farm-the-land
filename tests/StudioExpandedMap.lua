@@ -15,12 +15,14 @@ check(map.ShortcutRoutes.QuarryLink:GetAttribute('FromRoom')==1 and map.Shortcut
 check(map.ShortcutRoutes.WarehouseLink:GetAttribute('FromRoom')==0 and map.ShortcutRoutes.WarehouseLink:GetAttribute('ToRoom')==7,'Warehouse shortcut endpoint')
 local meadow=map:FindFirstChild("Meadow",true)
 local apron=map:FindFirstChild("Entrance ground apron",true)
-check(meadow and apron,"Missing entrance floor")
-if meadow and apron then
+local connection=map:FindFirstChild("Village trail connection",true)
+check(meadow and apron and connection,"Missing entrance floor")
+if meadow and apron and connection then
  local edge=meadow.Position.Z-meadow.Size.Z/2
  check(apron.Position.Z+apron.Size.Z/2<=edge+.001,"Rock apron overlaps meadow at the same height")
- local seam=RaycastParams.new();seam.FilterType=Enum.RaycastFilterType.Include;seam.FilterDescendantsInstances={meadow,apron};seam.RespectCanCollide=true
- for _,x in {5,25,55} do for _,z in {9.5,10,10.5,20,30} do
+ check(connection.Position.Z+connection.Size.Z/2<=edge+.001,"Village trail bridge overlaps meadow at the same height")
+ local seam=RaycastParams.new();seam.FilterType=Enum.RaycastFilterType.Include;seam.FilterDescendantsInstances={meadow,apron,connection};seam.RespectCanCollide=true
+ for _,x in {-13,-5,0,5,13,25,55} do for _,z in {9.5,10,10.5,20,30} do
   local hit=workspace:Raycast(Vector3.new(x,3,z),Vector3.new(0,-7,0),seam)
   check(hit and math.abs(hit.Position.Y)<.15,"Entrance seam floor gap")
  end end

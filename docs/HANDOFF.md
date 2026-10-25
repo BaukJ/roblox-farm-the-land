@@ -1,5 +1,9 @@
 # Handoff to the next Codex session
 
+## Remaining entrance bridge overlap (2026-10-25)
+
+User still saw flicker after apron fix: Village trail connection was also coplanar with Meadow, extending to Z=23. Trimmed bridge to Z=-1..10 (size28x4x11, center0,-2,4.5). Source and existing Studio geometry synced; user camera retained. Expanded seam regression includes this bridge and 35 floor raycasts spanning both sides of entrance. Full StudioExpandedMap passes. Rebuilt baked place with official Lune migration. No publish/profile changes.
+
 ## Entrance floor flicker (2026-10-25)
 
 Removed coplanar rock/grass overlap at the valley entrance. Entrance apron now ends at meadow edge Z=10; the two village passage landings sit 0.12 studs beneath the meadow. MineLayout and existing Studio edit geometry synced; baked map rebuilt through official Lune migration, preserving scenery and bookmarked baked camera. StudioExpandedMap adds apron separation, 15 seam floor raycasts and both landing-depth assertions; full Studio audit passes. RunCore and BakedCliffs pass. User's current entrance camera retained; no profile changes or publishing. Unrelated public/ untouched.

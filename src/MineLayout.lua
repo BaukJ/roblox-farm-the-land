@@ -326,7 +326,8 @@ function Layout.Build(map,helpers)
  end
  local bedrock=part("Distant bedrock",Vector3.new(1200,20,1200),Vector3.new(20,-190,-200),dark,Enum.Material.Rock)
  bedrock.CanCollide=false; bedrock.CanQuery=false
- part("Village trail connection",Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
+ -- This bridge also stops at the meadow edge; its old tail fought the grass surface.
+ part("Village trail connection",Vector3.new(28,4,11),Vector3.new(0,-2,4.5),stone,Enum.Material.Rock)
  -- Meet the meadow at z=10 without coplanar grass/rock overlap.
  part("Entrance ground apron",Vector3.new(60,6,25),Vector3.new(30,-3,-2.5),stone,Enum.Material.Rock)
  part("Entrance shoulder cliff",Vector3.new(70,18,8),Vector3.new(45,7,-18),stone,Enum.Material.Rock,boundaries)
