@@ -34,6 +34,7 @@ local function run(Codec,Items)
   assert(saved.TempleUpgradeVersion==1 and again:GetAttribute("Recovery")==oldRank*2,"Recovery migration repeated on rejoin")
  end
  print("PASS recovery rank migration preserves all legacy rates and runs once")
+ local offers=player();offers:SetAttribute("SmallCoinChestOfferFloor",1234);offers:SetAttribute("LargeCoinChestOfferFloor",5678);local offersAgain=player();assert(Codec.Apply(offersAgain,Codec.Capture(offers)));assert(offersAgain:GetAttribute("SmallCoinChestOfferFloor")==1234 and offersAgain:GetAttribute("LargeCoinChestOfferFloor")==5678,"Paid shop offer floors must survive rejoin")
  local legacy={Version=2,Cash=123,Pickaxes={pick={Kind="Iron",Durability=700}},Inventory={},Warehouse={Copper=98},Placements={Copper_1={Build="H2|E1|B1|F1",HeadDurability=201,Stored=7,ItemId="copper-drill"},Coal_2={Build="H3|E1|B1|F1",HeadDurability=150,Stored=8,ItemId="coal-drill"},Coal_1={Build="H3|E1|B1|F1",HeadDurability=140,Stored=4,ItemId="retained"}}}
  local p=player();assert(Codec.Apply(p,legacy))
  assert(p:GetAttribute("Level")>=Progression.BuildRequiredLevel("H3|E1|B1|F1"),"Existing miner access lost")

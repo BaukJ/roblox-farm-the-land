@@ -10,3 +10,5 @@ Original listing pictures generated for Mining Valley on 2026-10-25. Source PNGs
 | gold-chest.png | Product3721906223 |
 
 The drink is an original generic blue/silver aluminum can with a gold lightning bolt and pull tab, without brand logos. The game uses local 3D previews from UI.lua, so it does not depend on these web thumbnails loading. DrinkTools renders the matching carried can. All five saved pictures were visible in the Roblox shop catalog after upload; proof is in ignored .tools/purchase-icons-proof.png.
+
+2026-10-25: gold-chest.png also uploaded for small product3722366049 and large product3722366319. New code-drawn double-xp.png uploaded for pass2053788192. All three new listings are in public Shop; catalog proof in .tools/new-shop-listings.png.

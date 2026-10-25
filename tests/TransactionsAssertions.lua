@@ -75,6 +75,7 @@ wall.GetAttribute=function() return "Copper" end
 Mining.Mine(p,wall);assert(attrs.XP==5,"Copper hit must grant three XP")
 Mining.Check=function() return false,"Too far" end
 Mining.Cleanup(p);Mining.Mine(p,wall);assert(attrs.XP==5,"Rejected hit granted XP")
+attrs.DoubleXPOwned=true;local oldXP=attrs.XP;Progression.AddMiningXP(p,"Copper");assert(attrs.XP==oldXP+6,"Verified pass doubles per-hit XP");Progression.AddMiningXP(p,"Mud");assert(attrs.XP==oldXP+6,"Mud cannot grant doubled XP");attrs.DoubleXPOwned=false
 for level=1,Config.MaxPlayerLevel do
  attrs.XP=Progression.XPForLevel(level);assert(Progression.PlayerLevel(p)==level)
  if level>1 then attrs.XP-=1;assert(Progression.PlayerLevel(p)==level-1) end

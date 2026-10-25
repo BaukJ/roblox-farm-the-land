@@ -6,6 +6,7 @@ local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
 local CommerceConfig=require(remotes.CommerceConfig)
+local CommerceRules=require(remotes.CommerceRules)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -135,7 +136,34 @@ local function drawUpgrades()
   end)
  end
  end
- if mode=="Temple" then UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return end
+ if mode=="Temple" then
+  local definition=CommerceConfig.Passes.DoubleXP
+  local row,text,cost=tile(grid,"DoubleXPPurchase","DoubleXP",Color3.fromRGB(174,121,239),function() request("DoubleXP") end)
+  text.Text="Double XP\nPermanently earn twice the XP from mining."
+  watch(function()
+   if player:GetAttribute("DoubleXPOwned") then cost.Text="Owned";return end
+   local info=passInfo[definition.Id]
+   cost.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Checking price…"
+   if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()
+    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.GamePass)
+    passInfo[definition.Id]=ok and result or {};refresh()
+   end) end
+  end)
+  UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return
+ end
+ for _,kind in {"SmallCoinChest","LargeCoinChest"} do
+  local definition=CommerceConfig.Products[kind]
+  local row,text,cost=tile(grid,"Buy"..kind,"GoldChest",Color3.fromRGB(235,187,64),function() request(kind) end)
+  watch(function()
+   text.Text=definition.Name.."\n◉ "..compact(CommerceRules.ShopChestGold(Progression.PlayerLevel(player),kind)).." • grows with your level"
+   local info=passInfo[definition.Id]
+   cost.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Checking price…"
+   if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()
+    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
+    passInfo[definition.Id]=ok and result or {};refresh()
+   end) end
+  end)
+ end
  do
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
   text.Text="Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack."
@@ -590,7 +618,8 @@ player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
 player:GetAttributeChangedSignal("LocalDailyActive"):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true) end)
-player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() end end)
+player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
+player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() else refresh() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match("^(.-)  |").."  |  ◉ "..compact(cash.Value) end; refresh() end)
 local toastRevision=0
 local toastTween

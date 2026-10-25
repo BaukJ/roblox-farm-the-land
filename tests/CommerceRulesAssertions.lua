@@ -3,6 +3,8 @@ local player={GetAttribute=function(_,k)return attrs[k]end}
 local previous=0
 for level=1,100 do
  local reward=Offers.ChestGold(level)
+ local small=Offers.ShopChestGold(level,"SmallCoinChest");local large=Offers.ShopChestGold(level,"LargeCoinChest")
+ assert(small>=1250 and small%1==0 and large==small*4,"Shop chest level scaling and exact ratio")
  assert(reward>=5000 and reward>=previous and reward%1==0,'Gold remains substantial and grows with level')
  for _,id in Config.PickaxeOrder do
   local pick=Config.Pickaxes[id]
@@ -21,6 +23,7 @@ for rank=0,10 do
  attrs.DoubleShelvesOwned=false;local standard=Progression.WarehouseCapacity(player)
  attrs.DoubleShelvesOwned=true;assert(Progression.WarehouseCapacity(player)==standard*2,'Double shelves multiply every warehouse rank')
 end
+for rank=0,20 do attrs.WarehouseCapacity=rank;attrs.DoubleShelvesOwned=false;assert(Progression.WarehouseCapacity(player)==100+100*rank);attrs.DoubleShelvesOwned=true;assert(Progression.WarehouseCapacity(player)==(100+100*rank)*2) end
 attrs.SecondPouchRank=3;assert(Progression.SecondBagCapacity(player)==Config.Capacity+45)
 local quote=Progression.SecondPouchQuote(player)
 assert(quote.Cash==math.floor(Config.Upgrades.BagCapacity.Price*Config.Upgrades.BagCapacity.PriceGrowth^3+.5) and next(quote.Ores)==nil,'Independent pouch uses matching cash prices without extra Robux/ore payments')

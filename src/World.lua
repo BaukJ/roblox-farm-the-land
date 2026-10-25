@@ -183,9 +183,8 @@ function World.Build()
   local function shelfPiece(label,size,offset,color,material)
    local p=warehousePiece(label,size,offset,color,material);p.Parent=shelf;return p
   end
-  for _,y in ipairs({1,5,9}) do shelfPiece("Warehouse storage shelf",Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
-  for _,x in ipairs({-14,0,14}) do shelfPiece("Shelf upright",Vector3.new(.6,12,.6),Vector3.new(x,6,z),colors.Dark,Enum.Material.Metal) end
-  for x=-10,10,5 do for _,y in ipairs({2.7,6.7,10.7}) do crate(warehouseFrame:PointToWorldSpace(Vector3.new(x,y-1.5,z)),shelf) end end
+  for _,y in ipairs({1,5,9,13}) do shelfPiece("Warehouse storage shelf",Vector3.new(29,.5,4),Vector3.new(0,y,z),timber,Enum.Material.WoodPlanks) end
+  for _,x in ipairs({-14,0,14}) do shelfPiece("Shelf upright",Vector3.new(.6,16,.6),Vector3.new(x,8,z),colors.Dark,Enum.Material.Metal) end
   for _,p in shelf:GetDescendants() do if p:IsA("BasePart") then
    p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
    if z==17 then game:GetService("CollectionService"):AddTag(p,"DoubleWarehouseShelf") end

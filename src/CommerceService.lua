@@ -25,13 +25,18 @@ function Service.RedeemGold(player)
  if amount>0 then player.leaderstats.Cash.Value+=amount;player:SetAttribute("GoldCredit",credit-amount) end
 end
 function Service.Sync(player)
- local id=Config.Passes.DoubleShelves.Id
- if id==0 then player:SetAttribute("DoubleShelvesVerified",true);return true end
- local ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,id)
- if not player.Parent then return false end
- if ok then player:SetAttribute("DoubleShelvesOwned",owned) end
- player:SetAttribute("DoubleShelvesVerified",ok)
- return ok
+ local all=true
+ for _,kind in {"DoubleShelves","DoubleXP"} do
+  local d=Config.Passes[kind]
+  if d then
+   local ok,owned=true,false
+   if d.Id>0 then ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,d.Id) end
+   if not player.Parent then return false end
+   if ok and d.Id>0 then player:SetAttribute(kind.."Owned",owned) end
+   player:SetAttribute(kind.."Verified",ok);all=all and ok
+  end
+ end
+ return all
 end
 function Service.RequestShelves(player)
  if not player:GetAttribute("ProfileReady") or not (Shop.Near(player,"UpgradeShop") or Shop.Near(player,"WarehouseShop")) then return "Visit the Item Shop or warehouse." end
@@ -43,11 +48,31 @@ function Service.RequestShelves(player)
   return "Double shelves are not on sale yet."
  end
  busy[player]=true
- local verified=Service.Sync(player)
+ Service.Sync(player)
+ local verified=player:GetAttribute("DoubleShelvesVerified")==true
  local ok=true
  if verified and not player:GetAttribute("DoubleShelvesOwned") then ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id) end
  busy[player]=nil
  if not verified or not ok then return "Unable to open the purchase. Please try again." end
+end
+function Service.RequestDoubleXP(player)
+ if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"TempleShop") then return "Visit the mining temple." end
+ if busy[player] then return end
+ if player:GetAttribute("DoubleXPOwned")==true then return "Double XP is already yours." end
+ local id=Config.Passes.DoubleXP.Id
+ if id==0 then return "Double XP is not on sale yet." end
+ busy[player]=true
+ Service.Sync(player)
+ local ok=player:GetAttribute("DoubleXPVerified")==true
+ if ok and not player:GetAttribute("DoubleXPOwned") then ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id) end
+ busy[player]=nil
+ if not ok then return "Unable to open the purchase. Please try again." end
+end
+function Service.RequestCoinChest(player,kind)
+ if kind~="SmallCoinChest" and kind~="LargeCoinChest" then return end
+ if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
+ local _,message=Service.PromptProduct(player,kind)
+ return message
 end
 function Service.RequestBread(player,pedlar)
  if not player:GetAttribute("ProfileReady") then return "Your progress is still loading." end
@@ -99,12 +124,17 @@ function Service.PromptProduct(player,kind,amount,encounter)
  if definition.Id==0 then
   if not RunService:IsStudio() then return false,"This item is not on sale yet." end
   if drink then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player)
-  else player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount);Service.RedeemGold(player) end
+  else player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+(amount or Offers.ShopChestGold(Progression.PlayerLevel(player),kind)));Service.RedeemGold(player) end
   task.spawn(Profiles.Save,player,false)
   return true,"Studio preview only. No Robux charged.",true
  end
  if not Profiles.IsDurable(player) then return false,"Purchases are unavailable right now. Please rejoin and try again." end
  busy[player]=true
+ if kind=="SmallCoinChest" or kind=="LargeCoinChest" then
+  local floor=kind.."OfferFloor"
+  player:SetAttribute(floor,math.max(player:GetAttribute(floor) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind)))
+  if not Profiles.Save(player,false) then busy[player]=nil;return false,"The offer could not be prepared. Please try again." end
+ end
  if kind=="GoldChest" then
   -- Save the exact offer before prompting, so a disconnect/retry honours it.
   player:SetAttribute("GoldOfferFloor",math.max(amount,player:GetAttribute("GoldOfferFloor") or 0))
@@ -140,9 +170,9 @@ function Service.ProcessReceipt(receipt)
    -- Honour a paid receipt even if the bag filled after the prompt opened.
    player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player)
   else
-   local amount=math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute("PendingGoldProduct")==receipt.ProductId and (player:GetAttribute("PendingGoldAmount") or 0) or 0)
+   local amount=kind=="GoldChest" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute("PendingGoldProduct")==receipt.ProductId and (player:GetAttribute("PendingGoldAmount") or 0) or 0) or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
    player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
-   Service.RedeemGold(player);Service.ClearQuote(player)
+   Service.RedeemGold(player);if kind=="GoldChest" then Service.ClearQuote(player) end
   end
   awarded=true
   return true
@@ -150,8 +180,8 @@ function Service.ProcessReceipt(receipt)
  if awarded then
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
-  local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your paid energy drink is saved and waiting for one free bag space." or "Energy drink added to your bag and toolbelt.") or "The dwarf's gold has been added to your gold coins."
-  if kind=="GoldChest" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
+  local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your paid energy drink is saved and waiting for one free bag space." or "Energy drink added to your bag and toolbelt.") or "Your chest of gold coins is yours!"
+  if kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
   feedback:FireClient(player,message)
  end
  return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet
@@ -160,7 +190,7 @@ function Service.Start(merchantService)
  merchants=merchantService
  Marketplace.ProcessReceipt=Service.ProcessReceipt
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
-  if purchased and id>0 and id==Config.Passes.DoubleShelves.Id then task.spawn(Service.Sync,player) end
+  if purchased and id>0 and (id==Config.Passes.DoubleShelves.Id or Config.Passes.DoubleXP and id==Config.Passes.DoubleXP.Id) then task.spawn(Service.Sync,player) end
  end)
  Marketplace.PromptProductPurchaseFinished:Connect(function(userId,id,purchased)
   local player=Players:GetPlayerByUserId(userId)

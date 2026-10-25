@@ -14,4 +14,8 @@ function Rules.ChestGold(level)
  end
  return math.max(5000,math.ceil(investment*10))
 end
+function Rules.ShopChestGold(level,kind)
+ local small=math.ceil(Rules.ChestGold(level)*.25)
+ return kind=="SmallCoinChest" and small or kind=="LargeCoinChest" and small*4 or 0
+end
 return Rules

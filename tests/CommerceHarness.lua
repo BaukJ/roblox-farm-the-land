@@ -4,7 +4,7 @@ local function signal()
  function s:Fire(...)for _,fn in self.Handlers do fn(...)end end
  return s
 end
-local Config={Products={EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102}},Passes={DoubleShelves={Id=201}},DrinkEnergy=100}
+local Config={Products={EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102},SmallCoinChest={Id=104},LargeCoinChest={Id=105}},Passes={DoubleShelves={Id=201},DoubleXP={Id=202}},DrinkEnergy=100}
 local p={UserId=42,Parent=true,Attributes={ProfileReady=true,EnergyDrinks=0,GoldCredit=0},leaderstats={Cash={Value=0}}}
 function p:GetAttribute(k)return self.Attributes[k]end
 function p:SetAttribute(k,v)self.Attributes[k]=v end
@@ -27,7 +27,7 @@ local GameConfig={Bread={Price=20,RequiredLevel=3}}
 local breadAccept=true
 local Sprint={Drink=function()return false end,EatBread=function()return breadAccept end}
 local Shop={Near=function()return near end}
-local Offers={ChestGold=function()return 5000 end}
+local Offers={ChestGold=function()return 5000 end,ShopChestGold=function(level,kind)return level*(kind=="SmallCoinChest" and 100 or 400)end}
 local testLevel=1
 local Progression={PlayerLevel=function()return testLevel end}
 local capacity=30;local equipped=true
@@ -99,6 +99,23 @@ local function run(Service)
  Service.ProcessReceipt({ProductId=103,PlayerId=42,PurchaseId='pedlar-drink'})
  assert(p:GetAttribute('EnergyDrinks')==count+1,"Discounted drink receipt grants exactly once")
  assert(p:GetAttribute('BreadTipTriggered')==true and p:GetAttribute('ConsumedSequence')==2 and p:GetAttribute('ConsumedKind')=='Bread','Accepted bread triggers first-use tip and visual')
+ p:SetAttribute("GoldCredit",0)
+ local before=p.leaderstats.Cash.Value;local dwarfRemoved=removed
+ p:SetAttribute('PendingGoldAmount',12345);p:SetAttribute('PendingGoldProduct',102)
+ assert(Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='external-small'})=='granted')
+ Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='external-small'})
+ assert(p.leaderstats.Cash.Value==before+300 and removed==dwarfRemoved and p:GetAttribute('PendingGoldAmount')==12345,'External shop receipt grants once and leaves dwarf alone')
+ before=p.leaderstats.Cash.Value
+ assert(Service.ProcessReceipt({ProductId=105,PlayerId=42,PurchaseId='external-large'})=='granted' and p.leaderstats.Cash.Value==before+1200)
+ p:SetAttribute('SmallCoinChestOfferFloor',900);before=p.leaderstats.Cash.Value
+ Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='delayed-small'})
+ assert(p.leaderstats.Cash.Value==before+900,'Delayed chest honours its quoted floor')
+ local promptBefore=prompts;near=false;Service.RequestCoinChest(p,'SmallCoinChest');Service.RequestDoubleXP(p);assert(prompts==promptBefore)
+ near=true;ownershipFail=false;owned=false;p:SetAttribute('DoubleXPOwned',false)
+ Service.RequestDoubleXP(p);assert(prompts==promptBefore+1 and not p:GetAttribute('DoubleXPOwned'),'XP prompt cannot grant ownership')
+ owned=true;Service.Sync(p);assert(p:GetAttribute('DoubleXPOwned'),'Roblox ownership verifies XP pass')
+ ownershipFail=true;Service.Sync(p);assert(p:GetAttribute('DoubleXPOwned'),'Failed ownership lookup preserves XP pass')
+ print('PASS external shop chest receipts, exact-once grants, dwarf isolation, saved offer floor and XP ownership guards')
  print('PASS bread level/range/cash/stack guards, confirmed consumption visuals and discounted drink receipts')
  print('PASS product receipt validation, single grants, retained consumables, quoted gold, overflow credit, passes and cancellation')
 end

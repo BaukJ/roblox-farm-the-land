@@ -17,6 +17,8 @@ function Codec.Capture(player)
  end
  data.BreadUntil=player:GetAttribute("BreadUntil") or 0
  data.Bread=player:GetAttribute("Bread") or 0
+ data.SmallCoinChestOfferFloor=player:GetAttribute("SmallCoinChestOfferFloor") or 0
+ data.LargeCoinChestOfferFloor=player:GetAttribute("LargeCoinChestOfferFloor") or 0
  data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
  data.SecondPouchRank=player:GetAttribute("SecondPouchRank") or 0
  data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
@@ -50,6 +52,8 @@ function Codec.Apply(player,data)
  end
  player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute("Bread",count(data.Bread))
+ player:SetAttribute("SmallCoinChestOfferFloor",count(data.SmallCoinChestOfferFloor,1e12))
+ player:SetAttribute("LargeCoinChestOfferFloor",count(data.LargeCoinChestOfferFloor,1e12))
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))

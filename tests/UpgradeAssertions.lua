@@ -1,5 +1,5 @@
 for _,id in {"Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"} do
- local maximum=({Run=30,Endurance=20,Recovery=20,BagCapacity=10,WarehouseCapacity=10})[id]
+ local maximum=({Run=30,Endurance=20,Recovery=20,BagCapacity=10,WarehouseCapacity=20})[id]
  assert(Config.Upgrades[id].MaxLevel==maximum)
  local last=0
  for level=0,maximum-1 do

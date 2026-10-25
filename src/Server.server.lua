@@ -107,6 +107,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
  elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
  elseif category=="SecondBag" then message=SecondBag.Request(player)
+ elseif category=="DoubleXP" then message=Commerce.RequestDoubleXP(player)
+ elseif category=="SmallCoinChest" or category=="LargeCoinChest" then message=Commerce.RequestCoinChest(player,category)
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
  elseif category=="Bread" then message=Commerce.RequestBread(player,false)
  elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)

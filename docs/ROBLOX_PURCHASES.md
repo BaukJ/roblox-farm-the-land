@@ -1,6 +1,6 @@
 # Robux purchases and travelling merchants
 
-Implemented and synchronized into Studio 2026-10-24. All five real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.
+Implemented and synchronized into Studio 2026-10-24. All eight real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.
 
 ## Configured listings
 
@@ -12,7 +12,7 @@ Implemented and synchronized into Studio 2026-10-24. All five real listing IDs a
 | Pass | Double warehouse shelves | 500 Robux | Permanently doubles warehouse ore capacity, including future upgrades, and reveals the back shelving. | Passes.DoubleShelves.Id |
 | Developer product | Dwarf's gold chest | 100 Robux | A substantial amount of spendable cash based on your level. The dwarf shows the exact amount before purchase. | Products.GoldChest.Id |
 
-Configured for universe 10772407568: Energy Drink product 3721702032 (existing), Second Bag pass 2053619209 (existing, enabled at100), Double warehouse shelves pass2053547528 (created,500), gold chest product3721906223 (created,100). Standard drink product3721702032 is10 Robux; pedlar drink product3722009960 is5 Robux. Managed pricing is disabled for both drink products; the other listings retain their requested prices. Config cannot change Roblox's sales price. The client queries MarketplaceService to display the actual local price. Keep the consumable/chest offers in-game; the receipt handler nevertheless honours legitimate externally initiated or delayed purchases.
+Configured for universe 10772407568: Energy Drink product 3721702032 (existing), Second Bag pass 2053619209 (existing, enabled at100), Double warehouse shelves pass2053547528 (created,500), gold chest product3721906223 (created,100). Standard drink product3721702032 is10 Robux; pedlar drink product3722009960 is5 Robux. Managed pricing is disabled for both drink products; the other listings retain their requested prices. Config cannot change Roblox's sales price. The client queries MarketplaceService to display the actual local price. Standard coin chests and Double XP are Listed in the public Shop; merchant-specific products remain unlisted. The receipt handler honours legitimate externally initiated or delayed purchases.
 
 Original purchase artwork was uploaded and saved on2026-10-25 for all five entries: both energy-drink products share the generic can; second pouch, double shelves and gold chest have dedicated pictures. All five thumbnails were visibly present in the Roblox shop item catalog. Originals live in assets/purchase-icons/. Creating listings does not publish the new game code. Rebuild/synchronize, verify in Studio, draft-save, and publish only under the user's publication instructions. No placeholder IDs or purchase-finished events should be used to grant live products.
 
@@ -25,7 +25,7 @@ Original purchase artwork was uploaded and saved on2026-10-25 for all five entri
 - Gold means spendable cash, not Gold ore. The reward is at least $5,000, or ten times the full investment (cash plus sale value of required ores) of the best level-unlocked pickaxe, whichever is greater. Examples: level 1 $5,000; level 25 $101,890; level 50 $1,427,550; level 100 $479,432,870. It grants no XP, equipment or access through level/strength gates. This is an initial generous tuning choice, pending playtesting.
 - The exact displayed chest offer is saved before prompting. A persistent offer floor ensures delayed receipts never award less than an earlier promise, even following an admin reset. Wallet overflow is retained as saved gold credit and released as cash is spent.
 - The 100-Robux pouch is a single permanent unlock. Its own saved SecondPouchRank controls capacity/appearance independently of the main bag. Upgrades use the same coin price curve and level gates as the main bag, without ore costs; any higher legacy paid stage is preserved. Old stage pass IDs stay verifiable for existing owners. There are no new separate Robux stage upgrades.
-- Standard warehouse upgrades still add 100 base capacity per rank. Double shelves multiplies the entire capacity by two: 200 at rank 0 through 2,200 at rank 10. Each standard rank also adds two studs of visible building length. The shell extension and back shelf are owner-local so different personal ranks do not change other players' world/collision. The existing rear partition remains a collision boundary; the exterior addition is cosmetic and noncolliding.
+- Warehouse now has20 ranks adding100 capacity and one front-shelf box each. Four rows of five boxes; no boxes at rank0. Fixed shell, no depth extension. Base100 through2,100; double shelves mirrors the exact box positions at the rear and doubles capacity to200 through4,200. Cosmetics are owner-local and noncolliding. Existing ranks and ore contents stay intact.
 
 ## Purchase and save implementation
 
@@ -39,7 +39,7 @@ Run `./tests/RunCore.ps1`. It includes actual-source tests for capped energy, al
 
 The generated local place includes the full editable village and eleven-room valley, overview camera and native Roblox streaming. Default builds use the checked-in scenery bake and validate generator hashes.
 
-Still required in the existing Studio window: verify merchant model/pivot and valley walking, two-player contention/cancellation, held dialogue beyond five minutes, shelf visibility and all ten warehouse extents/clearance, streamed-out/in geometry, phone portrait/landscape dialogue, mobile Drink button/click and last-bottle removal, native test purchases with configured listings, durable receipt/save/rejoin in the correct test environment, saved-position restore above/below ground and safe village fallback, remaining visual checks. Do not enable security/API access or make real purchases as a shortcut. No live performance or real-money test is claimed.
+Still required in the existing Studio window: verify merchant model/pivot and valley walking, two-player contention/cancellation, held dialogue beyond five minutes, shelf visibility and all warehouse ranks/clearance, streamed-out/in geometry, phone portrait/landscape dialogue, mobile Drink button/click and last-bottle removal, native test purchases with configured listings, durable receipt/save/rejoin in the correct test environment, saved-position restore above/below ground and safe village fallback, remaining visual checks. Do not enable security/API access or make real purchases as a shortcut. No live performance or real-money test is claimed.
 
 References: [Developer products](https://create.roblox.com/docs/production/monetization/developer-products), [passes](https://create.roblox.com/docs/production/monetization/passes), [receipt guarantees](https://create.roblox.com/docs/reference/engine/classes/MarketplaceService), [session-locked purchasing](https://create.roblox.com/docs/cloud-services/data-stores/player-data-purchasing).
 
@@ -53,3 +53,11 @@ Bread unlocks at level 3 for 20 game coins in the item shop or 10 from the pedla
 Energy drinks cost 10 Robux in the item shop and 5 from the pedlar. The pedlar sells only those two supplies. Discount product3722009960 is configured; both drink products have managed pricing disabled to preserve the requested prices. Paid receipt handling remains durable and idempotent. Admin actions can summon each merchant without duplicates.
 
 All 11 rooms have named landmarks, beginning with Willow Clay Quarry and Copper Cart Hollow. Arrival signs omit To; departure signs and every road-gate sign are present. Ten of 21 ore types defer miner pads to the next room, with a matching later outcrop. Copper gets one pad in room2; Clay two and Coal one remain scarce. There are 43 total pads including three workshop bays. Stable station IDs are retained. Warehouse confirmation says Deposit ores or Withdraw ores according to direction.
+
+## New public offers (2026-10-25)
+
+Small chest of coins product3722366049:50 Robux. Large chest of coins product3722366319:200 Robux. Both scale with delivery-time player level; small is ceil(CommerceRules.ChestGold(level)/4), large four times that. In-game cards show the amount; saved per-product quote floors ensure delayed receipts honour a previously displayed offer. GrantPurchase records receipt and gold credit atomically; repeat receipts cannot duplicate coins. These receipts do not clear dwarf dialogue/quotes or consume his shared chest. Wallet overflow remains saved.
+
+Double XP pass2053788192:500 Robux, permanent, verified by Roblox ownership on joining/after purchase. Doubles successful manual mining XP only; daily rewards and admin targets unchanged. No saved ownership boolean or grant from purchase-finished events. Shown in the temple; chests in the item shop. All three Listed in public Shop, catalog changes explicitly published as requested; this does not publish the game code. Both chest products use gold-chest.png; XP uses double-xp.png. Managed pricing disabled on all three to match requested prices.
+
+RunCore and reversible StudioShopWarehouse pass, including all ranks and matching back boxes, desktop/phone menus. Sources and shelf geometry synced in Studio edit, draft saved. Real-money/durable cloud purchase flow remains untested; publish the updated game before live purchase testing.

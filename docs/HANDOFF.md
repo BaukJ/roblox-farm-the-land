@@ -1,5 +1,16 @@
 # Handoff to the next Codex session
 
+## Public coin chests, Double XP and warehouse boxes (2026-10-25)
+
+User chose50/200/500 Robux and permanent XP. Created real products SmallCoinChest3722366049 and LargeCoinChest3722366319; DoubleXP pass2053788192. Configured prices and disabled managed pricing, uploaded chest artwork and new code-drawn XP picture. Published ONLY public shop catalog listing changes explicitly requested by user: all three Listed; existing merchant/drink products remain unlisted. No game publish. Proof .tools/new-shop-listings.png.
+
+Chest rewards use quarter of level-equivalent dwarf value (rounded up) for small, four times small for large. Receipt-level calculation supports public purchases; saved per-product quote floors protect in-game quotes after disconnect/reset. Atomic receipt history/gold credit, overflow preservation, no XP, no dwarf encounter/quote interference. Double XP verified by Roblox ownership on join/purchase, doubles successful mining XP only. Daily/admin unchanged. Cards in item shop / temple respectively.
+
+Warehouse20 coin/ore ranks now add100 ore capacity and exactly one cosmetic box; base100 no boxes, maximum2100 or4200 with double shelves. Four rows of five; paid back shelf mirrors all owned front boxes. Removed depth extensions. Existing ranks/capacity/ores preserved. Costs1.75x, staged local ores1..19, final64 Diamond; required levels6..100 retain all former warehouse milestones so every level2..100 still has an unlock. Fixed maximum-rank warehouse quote indexing (previously max-rank shop refresh could throw).
+
+RunCore passes, with added external/repeated/delayed chest receipt/dwarf isolation, XP entitlement and doubled hit, quote save/rejoin, all100 chest scaling and all21 warehouse capacity states. Targeted commerce rerun after pass-check isolation passes. Built tracked place with official Lune shelf migration preserving surrounding world/camera/native streaming; BakedCliffs passes. tools/UpdateWarehouseShelves.lua is repeat-safe EDIT migration. StudioShopWarehouse PASS desktop and iPhone17 Pro landscape, all ranks and mirrors/noncolliding props; item/temple phone cards and four rows visually inspected. Reversible client preview only, no admin grants/reset or purchase prompts. Sources/geometry synced in edit and draft saved; final CommerceService pass-check refinement synced and draft save completion confirmed. Real money/durable cloud purchase remains untested. Publish updated game code before live testing.
+
+
 ## Temple expansion (2026-10-25)
 
 Run now has30 ranks (18 to81 studs/s), Endurance20 (+45 each, max1000), Recovery20 (same old maximum3.6483/s). Removed bench multiplier copy; sitting mechanic unchanged. Explicit rank unlock schedules fill every player level2..100 together with other upgrades; final Run98/Endurance99/Recovery100. Endurance doubles in price each rank: final262,144,000 coins, all ranks524,287,500. Other final ranks retain64 Diamond requirement, now tied to MaxLevel rather than rank10. Old Recovery saves migrate two ranks per old rank once via TempleUpgradeVersion=1, preserving their rates; Run/Endurance owned ranks stay intact.

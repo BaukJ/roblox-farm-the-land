@@ -10,7 +10,7 @@ function Progression.PlayerLevel(player)
 end
 function Progression.AddMiningXP(player,ore)
  local d=Config.Ores[ore];if not d or ore=="Mud" then return end
- player:SetAttribute("XP",math.min(1e12,(player:GetAttribute("XP") or 0)+d.Strength))
+ player:SetAttribute("XP",math.min(1e12,(player:GetAttribute("XP") or 0)+d.Strength*(player:GetAttribute("DoubleXPOwned")==true and 2 or 1)))
  player:SetAttribute("Level",Progression.PlayerLevel(player))
 end
 function Progression.UpgradeRequiredLevel(player,id)
@@ -81,13 +81,13 @@ function Progression.Price(player, id)
 	return math.floor(d.Price * (d.PriceGrowth or 2) ^ Progression.Level(player, id)+.5)
 end
 function Progression.UpgradeQuote(player,id)
- local d=Config.Upgrades[id];local level=Progression.Level(player,id)+1
+ local d=Config.Upgrades[id];local level=math.min(d.MaxLevel,Progression.Level(player,id)+1)
  local ores={}
  if d.ProgressionCosts then
   if level==d.MaxLevel then ores.Diamond=64
   elseif id=="WarehouseCapacity" then
-   local stages={1,3,5,7,9,11,13,15,18}
-   ores[Config.OreOrder[stages[level]]]=math.ceil(6*1.3^(level-1))
+   local stages={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19}
+   ores[Config.OreOrder[stages[level]]]=math.ceil(6*1.15^(level-1))
   end
  end
  return {Cash=Progression.Price(player,id),Ores=ores,RequiredLevel=Progression.UpgradeRequiredLevel(player,id)}

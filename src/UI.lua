@@ -221,7 +221,10 @@ function UI.Preview(parent,kind,color)
   for _,x in {-1,1} do piece(Vector3.new(1.5,1.5,.8),Vector3.new(x*.55,1.9,0),Color3.fromRGB(85,188,131),Enum.PartType.Ball) end
   local tip=piece(Vector3.new(1.55,1.55,.7),Vector3.new(0,1.3,0),Color3.fromRGB(85,188,131));tip.CFrame*=CFrame.Angles(0,0,math.pi/4)
   piece(Vector3.new(1.3,.22,.12),Vector3.new(0,1.85,.65),gold)
- elseif kind=="Recovery" then
+ elseif kind=="DoubleXP" then
+    pickaxe(gold)
+    for _,x in {-1.5,1.5} do local star=piece(Vector3.new(.65,.65,.2),Vector3.new(x,2.6,0),Color3.fromRGB(188,139,255));star.CFrame*=CFrame.Angles(0,0,math.pi/4) end
+   elseif kind=="Recovery" then
   piece(Vector3.new(2.3,.68,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152));piece(Vector3.new(.68,2.3,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152))
   for _,s in {-1,1} do rod(Vector3.new(s*1.4,.6,0),Vector3.new(s*1.4,2.45,0),.16,gold);local a=piece(Vector3.new(.45,.45,.2),Vector3.new(s*1.4,s==1 and 2.5 or .55,.05),gold);a.CFrame*=CFrame.Angles(0,0,math.pi/4) end
  elseif kind=="ContinuousMining" then
