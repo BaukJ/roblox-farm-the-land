@@ -25,7 +25,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 - Walk speed 16. Running is HOLD, not toggle (latest decision): Shift, controller input or mobile Run. No running until purchased. Ten ranks increase speed from 18 to 27.
 - Run animation/cadence and walking sound should follow movement. Keep gentle walk/run graphics rather than a running-looking walk; changing cadence must not unintentionally change speed. Footstep playback was doubled to address a beat only every second step.
-- Energy starts at 100; Endurance adds 25 per rank up to 350. Running drains 5/s while moving. Base recovery .1/s after a one-second delay; Recovery compounds it. Village benches multiply recovery by 10.
+- Energy starts at 100; Endurance adds 25 per rank up to 350. Running drains 2.5/s while moving. Base recovery .1/s after a one-second delay; Recovery compounds it. Village benches multiply recovery by 10.
 - Exhaustion stops running; at least 20 energy is needed to clear exhaustion. Release/cancel, loss of focus, character removal and entering a shop clear held running input. Sitting must not strand running in a stale toggle state.
 - Energy resets on respawn and is not saved. Admin +10,000 energy is additive, can exceed the normal cap, and must not be clamped away during regeneration.
 

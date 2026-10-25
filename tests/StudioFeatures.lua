@@ -38,7 +38,7 @@ task.spawn(function()
   params.FilterDescendantsInstances={map.MapBoundary}
   for _,edge in ipairs(edges) do assert(workspace:Raycast(edge[1],edge[2],params),"Unsealed map edge") end
   root.CFrame=CFrame.new(0,4,110); sprint.Reset(p); sprint.Request(p,true); root.AssemblyLinearVelocity=Vector3.new(16,0,0); sprint.Step(p,1)
-  assert(p.Character.Humanoid.WalkSpeed==24 and p:GetAttribute("Energy")==95,"Reduced sprint speed/drain")
+  assert(p.Character.Humanoid.WalkSpeed==24 and p:GetAttribute("Energy")==97.5,"Reduced sprint speed/drain")
   for _=1,19 do sprint.Step(p,1) end
   assert(p:GetAttribute("Energy")==0 and p.Character.Humanoid.WalkSpeed==16,"Exhaustion")
   sprint.Request(p,false); root.AssemblyLinearVelocity=Vector3.zero; task.wait(1.1); sprint.Step(p,1); assert(p:GetAttribute("Energy")>0,"Energy recovery")

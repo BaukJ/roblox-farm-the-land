@@ -1,5 +1,9 @@
 # Handoff to the next Codex session
 
+## Half running energy cost (2026-10-25)
+
+Config.Energy.Drain reduced from 5 to 2.5 per second while moving/running. Base full energy now lasts 40 rather than 20 seconds of running. Updated exact-energy regression expectations, StudioFeatures expectation and accepted design. RunCore passes; baked Config updated without changing scenery.
+
 ## Remaining entrance bridge overlap (2026-10-25)
 
 User still saw flicker after apron fix: Village trail connection was also coplanar with Meadow, extending to Z=23. Trimmed bridge to Z=-1..10 (size28x4x11, center0,-2,4.5). Source and existing Studio geometry synced; user camera retained. Expanded seam regression includes this bridge and 35 floor raycasts spanning both sides of entrance. Full StudioExpandedMap passes. Rebuilt baked place with official Lune migration. No publish/profile changes.
