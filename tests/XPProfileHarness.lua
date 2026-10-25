@@ -26,6 +26,14 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ for oldRank=0,10 do
+  local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=0,Upgrades={Recovery=oldRank,Run=oldRank,Endurance=oldRank}}))
+  assert(old:GetAttribute("Recovery")==oldRank*2 and math.abs(Progression.Recovery(old)-Config.Energy.Regen*(1+oldRank)^1.5)<1e-8,"Legacy recovery rate changed")
+  assert(old:GetAttribute("Run")==oldRank and old:GetAttribute("Endurance")==oldRank,"Other owned temple ranks changed")
+  local saved=Codec.Capture(old);local again=player();assert(Codec.Apply(again,saved))
+  assert(saved.TempleUpgradeVersion==1 and again:GetAttribute("Recovery")==oldRank*2,"Recovery migration repeated on rejoin")
+ end
+ print("PASS recovery rank migration preserves all legacy rates and runs once")
  local legacy={Version=2,Cash=123,Pickaxes={pick={Kind="Iron",Durability=700}},Inventory={},Warehouse={Copper=98},Placements={Copper_1={Build="H2|E1|B1|F1",HeadDurability=201,Stored=7,ItemId="copper-drill"},Coal_2={Build="H3|E1|B1|F1",HeadDurability=150,Stored=8,ItemId="coal-drill"},Coal_1={Build="H3|E1|B1|F1",HeadDurability=140,Stored=4,ItemId="retained"}}}
  local p=player();assert(Codec.Apply(p,legacy))
  assert(p:GetAttribute("Level")>=Progression.BuildRequiredLevel("H3|E1|B1|F1"),"Existing miner access lost")

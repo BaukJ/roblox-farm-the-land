@@ -1,5 +1,11 @@
 # Handoff to the next Codex session
 
+## Temple expansion (2026-10-25)
+
+Run now has30 ranks (18 to81 studs/s), Endurance20 (+45 each, max1000), Recovery20 (same old maximum3.6483/s). Removed bench multiplier copy; sitting mechanic unchanged. Explicit rank unlock schedules fill every player level2..100 together with other upgrades; final Run98/Endurance99/Recovery100. Endurance doubles in price each rank: final262,144,000 coins, all ranks524,287,500. Other final ranks retain64 Diamond requirement, now tied to MaxLevel rather than rank10. Old Recovery saves migrate two ranks per old rank once via TempleUpgradeVersion=1, preserving their rates; Run/Endurance owned ranks stay intact.
+
+RunCore passes including every-level coverage, caps/costs/transactions and all old Recovery ranks migrating and rejoining without doubling twice. Config baked into the existing editable world and tracked place rebuilt; BakedCliffs passes, overview/native streaming retained. Config/Progression/ProfileCodec synced into Studio edit and draft save confirmed. StudioTempleBalance PASS on desktop and iPhone17 Pro landscape: actual temple cards/caps/copy and max stats; temporary client attributes/position only, no purchases/admin grants/reset or persistent profile changes. This draft save also includes the preceding quiet Level100 fix; its separate regression remains unexecuted. No publish/push.
+
 ## Quiet admin level100 (2026-10-25)
 
 Level100 button signals HUD locally before its server request to clear queued/current celebrations and suppress only the exact maximum-level XP jump for five seconds. Intermediate XP gains still celebrate; LevelUp explicitly cancels suppression, and profile reset clears it. No progression/permission changes. StudioSilentLevel100 is a guarded reversible client-only regression: normal popup, shortcut clears popup/queue, normal popup works again; never invokes an admin grant.

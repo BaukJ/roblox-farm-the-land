@@ -29,10 +29,10 @@ Shop.BuyUpgrade(p,"Run")
 assert(attrs.Run==1 and p.leaderstats.Cash.Value==900 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==5,"Personal upgrades should use cash and levels")
 near="UpgradeShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Warehouse material payment must prefer bag")
 near="TempleShop"
-attrs.Run=9;p.leaderstats.Cash.Value=1e9
-Shop.BuyUpgrade(p,"Run");assert(attrs.Run==9 and p.leaderstats.Cash.Value==1e9,"Cash alone bypassed final ore")
+attrs.Run=29;p.leaderstats.Cash.Value=1e9
+Shop.BuyUpgrade(p,"Run");assert(attrs.Run==29 and p.leaderstats.Cash.Value==1e9,"Cash alone bypassed final ore")
 local quote=Progression.UpgradeQuote(p,"Run");p.Warehouse.Diamond.Value=quote.Ores.Diamond
-Shop.BuyUpgrade(p,"Run");assert(attrs.Run==10 and p.Warehouse.Diamond.Value==0 and p.leaderstats.Cash.Value==1e9-quote.Cash)
+Shop.BuyUpgrade(p,"Run");assert(attrs.Run==30 and p.Warehouse.Diamond.Value==0 and p.leaderstats.Cash.Value==1e9-quote.Cash)
 local cash=p.leaderstats.Cash.Value;Shop.BuyUpgrade(p,"Run");assert(p.leaderstats.Cash.Value==cash,"Over-cap purchase")
 Shop.BuyUpgrade(p,"MiningSpeed");assert(not attrs.MiningSpeed,"Hidden upgrade purchased")
 p.Inventory.Copper.Value=7;p.Warehouse.Copper.Value=11

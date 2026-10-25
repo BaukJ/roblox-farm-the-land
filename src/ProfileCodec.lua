@@ -6,7 +6,7 @@ local Positions=require(script.Parent.PlayerPosition)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
- local data={Version=2,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ local data={Version=2,TempleUpgradeVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
@@ -80,7 +80,12 @@ function Codec.Apply(player,data)
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id=="Wooden" or owned[id]==true) end
  player:SetAttribute("EquippedPickaxe",Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or "Wooden")
  local upgrades=typeof(data.Upgrades)=="table" and data.Upgrades or {}
- for id,definition in pairs(Config.Upgrades) do player:SetAttribute(id,math.min(count(upgrades[id]),definition.MaxLevel)) end
+ for id,definition in pairs(Config.Upgrades) do
+  local rank=count(upgrades[id])
+  -- Split each old recovery rank into two so existing recovery rates survive.
+  if id=="Recovery" and count(data.TempleUpgradeVersion)<1 then rank*=2 end
+  player:SetAttribute(id,math.min(rank,definition.MaxLevel))
+ end
  if data.Version==1 then
   for _,kind in ipairs(Config.PickaxeOrder) do
    if kind=="Wooden" or owned[kind]==true then

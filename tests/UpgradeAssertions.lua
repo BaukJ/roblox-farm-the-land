@@ -1,18 +1,24 @@
 for _,id in {"Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"} do
- assert(Config.Upgrades[id].MaxLevel==10)
+ local maximum=({Run=30,Endurance=20,Recovery=20,BagCapacity=10,WarehouseCapacity=10})[id]
+ assert(Config.Upgrades[id].MaxLevel==maximum)
  local last=0
- for level=0,9 do
+ for level=0,maximum-1 do
   attrs[id]=level
   local quote=Progression.UpgradeQuote(p,id)
-  assert(quote.Cash>last and (level==0 or quote.Cash>last*3),"Prices must grow exponentially")
-  if level==9 then assert(quote.Ores.Diamond and quote.Cash>Config.Upgrades[id].Price*10000,"Final level must require endgame ore and cash") end
+  assert(quote.Cash>last and (level==0 or quote.Cash>last*1.5),"Prices must grow exponentially")
+  if level==maximum-1 then assert(quote.Ores.Diamond and quote.Cash>Config.Upgrades[id].Price*10000,"Final rank must require endgame ore and cash")
+  elseif id~="WarehouseCapacity" then assert(not next(quote.Ores),"Personal upgrades require Diamond only at their final rank") end
+  if level>0 then assert(Progression.UpgradeLevel(id,level+1)>Progression.UpgradeLevel(id,level),"Upgrade unlock ranks must increase") end
   last=quote.Cash
  end
 end
 assert(Config.Upgrades.MiningSpeed.Hidden)
 for _,id in Config.UpgradeOrder do assert(id~="MiningSpeed") end
 assert(Config.Pickaxes.Wooden.Price==5)
-print("PASS exponential upgrade prices, Diamond-gated level ten, hidden mining speed and paid wooden pickaxe")
+assert(Progression.UpgradeLevel("Run",30)==98 and Progression.UpgradeLevel("Endurance",20)==99 and Progression.UpgradeLevel("Recovery",20)==100)
+attrs.Endurance=19;assert(Progression.Price(p,"Endurance")>250000000,"Final endurance rank must be expensive")
+for level=2,100 do assert(#Progression.Unlocks(level)>0,"Empty level-up: "..level) end
+print("PASS expanded temple ranks, exponential prices, final-rank Diamond gates, and an unlock at every player level")
 
 assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==50)
 assert(Progression.UpgradeLevel("Run",1)==2 and Progression.UpgradeLevel("Endurance",1)==10 and Progression.UpgradeLevel("Recovery",1)==20)

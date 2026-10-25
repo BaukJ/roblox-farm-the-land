@@ -19,6 +19,7 @@ function Progression.UpgradeRequiredLevel(player,id)
 end
 function Progression.UpgradeLevel(id,rank)
  local d=Config.Upgrades[id];local first=d.RequiredLevel or 1
+ if d.UnlockLevels then return d.UnlockLevels[math.clamp(rank,1,d.MaxLevel)] end
  if d.MaxLevel==1 then return first end
  return math.floor(first+(Config.MaxPlayerLevel-first)*(rank-1)/(d.MaxLevel-1)+.5)
 end
@@ -83,7 +84,7 @@ function Progression.UpgradeQuote(player,id)
  local d=Config.Upgrades[id];local level=Progression.Level(player,id)+1
  local ores={}
  if d.ProgressionCosts then
-  if level==10 then ores.Diamond=64
+  if level==d.MaxLevel then ores.Diamond=64
   elseif id=="WarehouseCapacity" then
    local stages={1,3,5,7,9,11,13,15,18}
    ores[Config.OreOrder[stages[level]]]=math.ceil(6*1.3^(level-1))
@@ -91,10 +92,10 @@ function Progression.UpgradeQuote(player,id)
  end
  return {Cash=Progression.Price(player,id),Ores=ores,RequiredLevel=Progression.UpgradeRequiredLevel(player,id)}
 end
-function Progression.MaxEnergy(player) return Config.Energy.Max+25*Progression.Level(player,"Endurance") end
-function Progression.Recovery(player) return Config.Energy.Regen*(1+Progression.Level(player,"Recovery"))^1.5 end
+function Progression.MaxEnergy(player) return Config.Energy.Max+45*math.clamp(Progression.Level(player,"Endurance"),0,20) end
+function Progression.Recovery(player) return Config.Energy.Regen*(1+math.clamp(Progression.Level(player,"Recovery"),0,20)/2)^1.5 end
 function Progression.RunSpeed(player)
  local level=Progression.Level(player,"Run")
- return level>0 and 17+level or Config.Energy.WalkSpeed
+ return level>0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed
 end
 return Progression

@@ -199,9 +199,12 @@ return Rules
  Upgrades={
   ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
   MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;20% faster each level.&quot;,MaxLevel=5,Price=60,Hidden=true},
-  Run={Name=&quot;Run&quot;,Description=&quot;Unlock running, then +1 speed per level (18–27).&quot;,MaxLevel=10,Price=100,RequiredLevel=2,PriceGrowth=3.25,ProgressionCosts=true},
-  Endurance={Name=&quot;Endurance&quot;,Description=&quot;+25 maximum energy per level (up to 350).&quot;,MaxLevel=10,Price=500,RequiredLevel=10,PriceGrowth=3.25,ProgressionCosts=true},
-  Recovery={Name=&quot;Recovery&quot;,Description=&quot;Stronger energy recovery each level; benches multiply it by 10.&quot;,MaxLevel=10,Price=1000,RequiredLevel=20,PriceGrowth=3.25,ProgressionCosts=true},
+  Run={Name=&quot;Run&quot;,Description=&quot;Unlock running, then improve speed from 18 to 81.&quot;,MaxLevel=30,Price=100,RequiredLevel=2,PriceGrowth=1.6,ProgressionCosts=true,
+   UnlockLevels={2,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98}},
+  Endurance={Name=&quot;Endurance&quot;,Description=&quot;+45 maximum energy per rank, up to 1,000.&quot;,MaxLevel=20,Price=500,RequiredLevel=10,PriceGrowth=2,ProgressionCosts=true,
+   UnlockLevels={10,11,15,24,29,34,38,43,48,52,57,64,67,72,74,82,85,91,95,99}},
+  Recovery={Name=&quot;Recovery&quot;,Description=&quot;Improve energy recovery up to 3.65 per second.&quot;,MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
+   UnlockLevels={20,24,28,33,37,41,45,49,54,58,62,66,71,75,78,84,87,92,94,100}},
   BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;+15 units per level.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
   WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;+100 ore storage per level.&quot;,MaxLevel=10,Price=300,RequiredLevel=6,PriceGrowth=3.25,ProgressionCosts=true},
  },
@@ -396,6 +399,7 @@ function Progression.UpgradeRequiredLevel(player,id)
 end
 function Progression.UpgradeLevel(id,rank)
  local d=Config.Upgrades[id];local first=d.RequiredLevel or 1
+ if d.UnlockLevels then return d.UnlockLevels[math.clamp(rank,1,d.MaxLevel)] end
  if d.MaxLevel==1 then return first end
  return math.floor(first+(Config.MaxPlayerLevel-first)*(rank-1)/(d.MaxLevel-1)+.5)
 end
@@ -460,7 +464,7 @@ function Progression.UpgradeQuote(player,id)
  local d=Config.Upgrades[id];local level=Progression.Level(player,id)+1
  local ores={}
  if d.ProgressionCosts then
-  if level==10 then ores.Diamond=64
+  if level==d.MaxLevel then ores.Diamond=64
   elseif id==&quot;WarehouseCapacity&quot; then
    local stages={1,3,5,7,9,11,13,15,18}
    ores[Config.OreOrder[stages[level]]]=math.ceil(6*1.3^(level-1))
@@ -468,11 +472,11 @@ function Progression.UpgradeQuote(player,id)
  end
  return {Cash=Progression.Price(player,id),Ores=ores,RequiredLevel=Progression.UpgradeRequiredLevel(player,id)}
 end
-function Progression.MaxEnergy(player) return Config.Energy.Max+25*Progression.Level(player,&quot;Endurance&quot;) end
-function Progression.Recovery(player) return Config.Energy.Regen*(1+Progression.Level(player,&quot;Recovery&quot;))^1.5 end
+function Progression.MaxEnergy(player) return Config.Energy.Max+45*math.clamp(Progression.Level(player,&quot;Endurance&quot;),0,20) end
+function Progression.Recovery(player) return Config.Energy.Regen*(1+math.clamp(Progression.Level(player,&quot;Recovery&quot;),0,20)/2)^1.5 end
 function Progression.RunSpeed(player)
  local level=Progression.Level(player,&quot;Run&quot;)
- return level&gt;0 and 17+level or Config.Energy.WalkSpeed
+ return level&gt;0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed
 end
 return Progression
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Rules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
@@ -2488,7 +2492,7 @@ local Positions=require(script.Parent.PlayerPosition)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
- local data={Version=2,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ local data={Version=2,TempleUpgradeVersion=1,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  data.TutorialStep=player:GetAttribute(&quot;TutorialStep&quot;) or 0
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
@@ -2562,7 +2566,12 @@ function Codec.Apply(player,data)
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id==&quot;Wooden&quot; or owned[id]==true) end
  player:SetAttribute(&quot;EquippedPickaxe&quot;,Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or &quot;Wooden&quot;)
  local upgrades=typeof(data.Upgrades)==&quot;table&quot; and data.Upgrades or {}
- for id,definition in pairs(Config.Upgrades) do player:SetAttribute(id,math.min(count(upgrades[id]),definition.MaxLevel)) end
+ for id,definition in pairs(Config.Upgrades) do
+  local rank=count(upgrades[id])
+  -- Split each old recovery rank into two so existing recovery rates survive.
+  if id==&quot;Recovery&quot; and count(data.TempleUpgradeVersion)&lt;1 then rank*=2 end
+  player:SetAttribute(id,math.min(rank,definition.MaxLevel))
+ end
  if data.Version==1 then
   for _,kind in ipairs(Config.PickaxeOrder) do
    if kind==&quot;Wooden&quot; or owned[kind]==true then

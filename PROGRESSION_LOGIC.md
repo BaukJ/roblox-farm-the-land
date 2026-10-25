@@ -7,6 +7,7 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - Successful manual mining grants XP equal to the ore strength once per hit, regardless of yield. Failed, cancelled or throttled hits grant none. Passive miners, sales, pickups and passage breaking grant no XP.
 - XP survives death. Levels are derived from permanent XP; the server enforces purchase and pickup gates.
 - Spread meaningful unlocks through the journey, especially early on. Major systems should land on clear milestones. Current targets: running at 2, endurance at 10, miners at 10, recovery at 20, final equipment around 100.
+- Temple ranks:30 Run (18–81 speed),20 Endurance (+45 each to1,000),20 Recovery (same approximately3.65/s maximum as before). Stagger required levels so every player level2–100 has an unlock. Final ranks unlock at98/99/100 and require64 Diamond. Prices grow exponentially, with Endurance's last rank above250m coins. Migrate old Recovery ranks two-for-one once, preserving existing recovery rates and other saved possessions/ranks.
 - Unlocking a purchase does not award it for free. Shop requirements and level-up unlock announcements must agree.
 - Show every pickaxe in the shop, with a translucent level-needed overlay on each locked tool.
 - Every pickaxe must extract at least **4 times its full purchase value** from its intended ore before breaking. Purchase value includes cash plus the sale value of ore trade-ins. It must also recover at least its purchase value when used on any weaker supported saleable ore.

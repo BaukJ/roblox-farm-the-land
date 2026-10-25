@@ -23,9 +23,10 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Movement and energy
 
-- Walk speed 16. Running is HOLD, not toggle (latest decision): Shift, controller input or mobile Run. No running until purchased. Ten ranks increase speed from 18 to 27.
+- Walk speed16. Running is HOLD: Shift, controller input or mobile Run. No running until purchased. Thirty ranks increase speed from18 to81; rank30 unlocks at player level98.
 - Run animation/cadence and walking sound should follow movement. Keep gentle walk/run graphics rather than a running-looking walk; changing cadence must not unintentionally change speed. Footstep playback was doubled to address a beat only every second step.
-- Energy starts at 100; Endurance adds 25 per rank up to 350. Running drains 1.25/s while moving. Base recovery .1/s after a one-second delay; Recovery compounds it. Village benches multiply recovery by 10.
+- Energy starts at100; twenty Endurance ranks add45 each, up to1,000, finishing at player level99. Running drains1.25/s while moving. Base recovery.1/s after a one-second delay; twenty Recovery ranks reach approximately3.65/s at player level100. Existing recovery ranks convert two-for-one so their rate is preserved. Benches still multiply recovery by10, but omit that detail from the temple upgrade description.
+- Temple unlocks are staggered around existing pickaxe, machine and storage unlocks, leaving at least one unlock at every player level2–100. Run prices grow1.6× per rank, Endurance2× and Recovery1.75×. Endurance's last rank costs262,144,000 coins; every category retains64 Diamond at its final rank rather than at rank10.
 - Exhaustion stops running; at least 20 energy is needed to clear exhaustion. Release/cancel, loss of focus, character removal and entering a shop clear held running input. Sitting must not strand running in a stale toggle state.
 - Energy resets on respawn and is not saved. Admin +10,000 energy is additive, can exceed the normal cap, and must not be clamped away during regeneration.
 
