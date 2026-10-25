@@ -29,7 +29,7 @@ function Economy.DepositAll(player)
 end
 function Economy.Afford(player,quote)
  if Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false,"Requires level "..quote.RequiredLevel.."." end
- if player.leaderstats.Cash.Value<quote.Cash then return false,"Not enough cash." end
+ if player.leaderstats.Cash.Value<quote.Cash then return false,"Not enough gold coins." end
  for ore,n in pairs(quote.Ores) do
   if player.Inventory[ore].Value+player.Warehouse[ore].Value<n then return false,"Need more "..ore.." (bag + warehouse)." end
  end

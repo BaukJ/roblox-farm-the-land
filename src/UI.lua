@@ -1,6 +1,6 @@
 local Input=game:GetService("UserInputService")
 local UI={}
-UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Accent=Color3.fromRGB(63,142,112)}
+UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Gold=Color3.fromRGB(244,198,93),Accent=Color3.fromRGB(63,142,112)}
 function UI.Compact(gui) return Input.TouchEnabled or gui.AbsoluteSize.X<700 or gui.AbsoluteSize.Y<450 end
 function UI.Responsive(gui,callback)
  local function update() callback(UI.Compact(gui),gui.AbsoluteSize) end
@@ -16,15 +16,47 @@ function UI.TouchAction(actions,name,x,y,visible)
   button.Position=UDim2.new(1,-x,1,-y);button.Visible=visible
  end
 end
+-- Rich text colours only currency; shortages retain their red emphasis.
+function UI.GoldText(text,shortage)
+ local tint=shortage and "#F46F69" or "#F4C65D"
+ return (text:gsub("◉%s*([%d][%d,%.]*[kmbt]?)",function(value)
+  return '<font color="'..tint..'">◉ '..value..'</font>'
+ end))
+end
+function UI.BindGold(label)
+ local raw,last=label.Text,nil
+ local function update()
+  if label.Text~=last then raw=label.Text end
+  local formatted=UI.GoldText(raw,label:GetAttribute("CoinShortage")==true)
+  if formatted~=raw then label.RichText=true end
+  last=formatted
+  if label.Text~=formatted then label.Text=formatted end
+ end
+ label:GetPropertyChangedSignal("Text"):Connect(update)
+ label:GetAttributeChangedSignal("CoinShortage"):Connect(update)
+ update()
+end
+function UI.LevelGate(row,required,level)
+ local locked=(required or 1)>(level or math.huge)
+ local cover=row:FindFirstChild("LevelGate")
+ if not cover and locked then
+  cover=Instance.new("TextButton");cover.Name="LevelGate";cover.Size=UDim2.fromScale(1,1);cover.BackgroundColor3=Color3.fromRGB(15,21,29);cover.BackgroundTransparency=.55
+  cover.AutoButtonColor=false;cover.Active=true;cover.Font=Enum.Font.GothamBold;cover.TextSize=18;cover.TextColor3=UI.Colors.Text;cover.TextStrokeTransparency=.55;cover.TextWrapped=true
+  cover.ZIndex=row.ZIndex+5;cover.Parent=row
+  Instance.new("UICorner",cover).CornerRadius=UDim.new(0,7)
+ end
+ if cover then cover.Visible=locked;cover.Text="Level "..(required or 1).." needed" end
+end
 function UI.Text(parent,text,size,position,fontSize)
  local v=Instance.new("TextLabel"); v.Size=size; v.Position=position or UDim2.new(); v.Text=text; v.Font=Enum.Font.Gotham
  v.TextSize=fontSize or 15; v.TextColor3=UI.Colors.Text; v.TextWrapped=true; v.BackgroundTransparency=1; v.Parent=parent
- return v
+ UI.BindGold(v);return v
 end
 function UI.Button(parent,text,size,position,callback)
  local b=Instance.new("TextButton"); b.Size=size; b.Position=position or UDim2.new(); b.Text=text; b.Font=Enum.Font.GothamBold
  b.TextSize=15; b.TextWrapped=true; b.TextColor3=UI.Colors.Text; b.BackgroundColor3=UI.Colors.Row; b.Parent=parent
  local c=Instance.new("UICorner"); c.CornerRadius=UDim.new(0,7); c.Parent=b
+ UI.BindGold(b)
  if callback then b.Activated:Connect(callback) end
  return b
 end
@@ -37,7 +69,9 @@ function UI.ClickRow(parent,height,callback)
  local row=UI.Button(parent,"",UDim2.new(1,-12,0,height),nil,callback)
  row.AutoButtonColor=false;return row
 end
-function UI.Affordability(row,cost,affordable)
+function UI.Affordability(row,cost,affordable,required,level)
+ UI.LevelGate(row,required,level)
+ cost:SetAttribute("CoinShortage",not affordable)
  row.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(49,51,56)
  cost.TextColor3=affordable and UI.Colors.Text or Color3.fromRGB(244,111,105)
 end

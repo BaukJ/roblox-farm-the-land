@@ -14,7 +14,7 @@ function Pickups.Collect(player, pile)
 	pile:SetAttribute("Collected", true)
 	cash.Value += value
 	pile:Destroy()
-	feedback:FireClient(player, "+$" .. value .. " collected!", "CoinPickup")
+	feedback:FireClient(player, "+◉ " .. value .. " collected!", "CoinPickup")
 	return true
 end
 

@@ -1,5 +1,14 @@
 # Handoff to the next Codex session
 
+## Gold coins and level lock overlays (2026-10-25)
+
+Replaced game dollar symbols with gold ◉ coin glyphs in HUD, shops/selling, pedlar, gold chest, feedback/admin rewards, ore signs and village exchange emblem. UI.GoldText/BindGold colour just currency amounts gold or shortage red and preserve Robux/discount markup; internal Cash fields/save schema unchanged. World signs use shared gold formatter. Plain player-facing cash wording changed to gold coins. UI.LevelGate covers locked cards with55%-transparent dark overlay and “Level N needed”; no inline unlock-level text remains after access. Separate resource affordability keeps red for insufficient coins/ores, rather than colouring a purely level lock red. Covers pickaxes, upgrades, bread/pedlar, owned pouch upgrades, miner component choices and build purchase.
+
+Desktop actual item shop checked locked1 and unlocked6 using client-only XP/Level snapshot/restoration; red shortage retained, no leftover level text. iPhone17 Pro landscape checked item shop and pickaxe shop: gold affordable wooden5, Copper “Level4 needed”, bread3/bags5/warehouse6 overlays readable with content beneath. tests/StudioCurrencyUI.lua PASSED actual UI module gold/red transitions, repeated refresh without nested tags, Robux unchanged, struck RRP and exact21->22 overlay removal. Only disposable preview position moved under SaveStatus preview guard and restored. No inventory/currency/entitlement purchases, no admin Reset.
+
+All changed scripts synced to existing Studio edit place, native signs/attributes updated to match generators; exact overview restored and desktop/edit returned. Draft save observed, no publish/push. Exported .tools/GoldUIOct25.rbxl, converted with official Lune and reapplied exact bookmarked camera in .tools/GoldUIOverviewOct25.rbxlx before Build -BakeFrom (Studio export otherwise carried a stale camera). Final bake source/hash match, all784 cliff shields/14 gates/streaming/bookmarked camera and68 gold price signs without dollars verified. RunCore and Build pass. Unrelated public/ artwork untouched.
+
+
 ## Chest dialogue and anti-climb boundaries (2026-10-25, verified)
 
 Borin's offer uses a rounded treasure card, open gold chest preview, large compact coin amount and "Sold to the first buyer". Plain reservation, purchase-error, reconnect and merchant-summon wording replaces profile/session/server terms. Receipt/reservation/payment behaviour retained. Actual admin SummonDwarf + proximity opened real desktop offer with5k coins and actual100-Robux price. iPhone17 Pro landscape checked with a synthetic visual offer using level100's479m amount; clear of native toolbelt/touch controls. No purchase clicked.

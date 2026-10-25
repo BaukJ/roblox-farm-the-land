@@ -78,16 +78,15 @@ end
 local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destroy() end end
 local function watch(fn) table.insert(refreshers,fn); fn() end
 local function quoteText(quote)
- local costs={"$"..compact(quote.Cash)}
- if (quote.RequiredLevel or 1)>1 then table.insert(costs,"Level "..quote.RequiredLevel..(Progression.PlayerLevel(player)<quote.RequiredLevel and " • Locked" or "")) end
+ local costs={"◉ "..compact(quote.Cash)}
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
   if n>0 then table.insert(costs,ore.." "..compact(n).." ("..compact(bag[ore].Value+warehouse[ore].Value).." available)") end
  end
  return table.concat(costs," • ")
 end
-local function affordable(quote)
- if Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false end
+local function affordable(quote,ignoreLevel)
+ if not ignoreLevel and Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false end
  if cash.Value<quote.Cash then return false end
  for ore,n in pairs(quote.Ores) do if bag[ore].Value+warehouse[ore].Value<n then return false end end
  return true
@@ -111,7 +110,7 @@ local function drawPickaxes()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
    text.Text=d.Name.." pickaxe • "..n.." in bag\nDurability "..compact(d.Durability).." • Clay yield x"..Rules.Yield(d.Strength,"Clay")
    cost.Text=quoteText(quote)
-   UI.Affordability(row,cost,affordable(quote))
+   UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
   end)
  end
  UI.Text(footer,"Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.",UDim2.fromScale(1,1))
@@ -132,7 +131,8 @@ local function drawUpgrades()
     if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=nextLevel end
    end
    cost.Text=max and "Max level" or quoteText(Progression.UpgradeQuote(player,id))
-   UI.Affordability(row,cost,not max and affordable(Progression.UpgradeQuote(player,id)))
+   local q=Progression.UpgradeQuote(player,id)
+   UI.Affordability(row,cost,not max and affordable(q,true),not max and q.RequiredLevel or 1,Progression.PlayerLevel(player))
    if max then cost.TextColor3=UI.Colors.Text end
   end)
  end
@@ -142,8 +142,8 @@ local function drawUpgrades()
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
   text.Text="Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack."
   watch(function()
-   cost.Text="$"..Config.Bread.Price.." • Level "..Config.Bread.RequiredLevel
-   UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Progression.PlayerLevel(player)>=Config.Bread.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
+   cost.Text="◉ "..Config.Bread.Price
+   UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player),Config.Bread.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
   caption.Text="Energy drink\n+100 energy up to maximum. One bag space; equip to drink."
@@ -187,10 +187,10 @@ local function drawUpgrades()
     end
    end
    row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
-   if pouch and owned and rank<10 then UI.Affordability(row,cost,affordable(Progression.SecondPouchQuote(player))) end
+   if pouch and owned and rank<10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player)) end
   end)
  end
- UI.Text(footer,"Bag and warehouse upgrades: game cash. Permanent extras: Robux.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Bag and warehouse upgrades: gold coins. Permanent extras: Robux.",UDim2.fromScale(1,1))
 end
 local function drawSell()
  if not sellSource then
@@ -236,15 +236,15 @@ local function drawSell()
   for _,id in ipairs(Config.InventoryOreOrder) do
    selection[id]=math.clamp(selection[id],0,storage[id].Value)
    local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
-   if details[id] then details[id].Text=id.." • $"..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..storage[id].Value.." selected • $"..compact(value) end
+   if details[id] then details[id].Text=id.." • ◉ "..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..storage[id].Value.." selected • ◉ "..compact(value) end
   end
-  sellButton.Text="Sell $"..compact(sellTotal)
+  sellButton.Text="Sell ◉ "..compact(sellTotal)
   sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
  end)
  if transferSelection and transferSelection.Source=="Sell" then
   local id=transferSelection.Ore
   componentPopup=Instance.new("Frame");componentPopup.Name="SaleQuantity";componentPopup.Size=UDim2.new(1,-32,0,224);componentPopup.Position=UDim2.new(0,16,.5,-112);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
-  UI.Text(componentPopup,id.." • $"..compact(Config.Ores[id].Value).." each",UDim2.new(1,0,0,35),nil,18)
+  UI.Text(componentPopup,id.." • ◉ "..compact(Config.Ores[id].Value).." each",UDim2.new(1,0,0,35),nil,18)
   local controls=Instance.new("Frame");controls.Size=UDim2.new(1,0,0,74);controls.Position=UDim2.fromOffset(0,36);controls.BackgroundTransparency=1;controls.Parent=componentPopup
   local amount=UI.Text(controls,"",UDim2.new(1,0,0,28))
   local slider=UI.Slider(controls,function() return 0,storage[id].Value,selection[id] end,function(n) selection[id]=n;amount.Text=compact(n).." / "..compact(storage[id].Value);refresh() end,function(n) selection[id]=n end)
@@ -401,7 +401,7 @@ local function drawMinerShop()
    end
   end
   if count==0 then labelRow("No miners in your bag. Build one, or retrieve an installed miner to edit it.",66) end
-  UI.Text(footer,"Editing replaces selected parts at their full cash and ore price. Existing parts receive no credit.",UDim2.fromScale(1,1))
+  UI.Text(footer,"Editing replaces selected parts at their full gold coin and ore price. Existing parts receive no credit.",UDim2.fromScale(1,1))
   return
  end
  local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
@@ -427,7 +427,7 @@ local function drawMinerShop()
   action.Text=editingMiner and not changed and "No changes" or editingMiner and "Apply changes" or "Build miner"
   if not q then cost.Text="Miner no longer in your bag.";buy.Active=false;return end
   cost.Text=quoteText(q);buy.Active=changed==true and affordable(q)
-  UI.Affordability(buy,cost,affordable(q) and changed==true)
+  UI.Affordability(buy,cost,affordable(q,true) and changed==true,q.RequiredLevel,Progression.PlayerLevel(player))
   if not changed then cost.TextColor3=UI.Colors.Text end
  end)
  if picker then
@@ -444,7 +444,7 @@ local function drawMinerShop()
    UI.Text(row,definition.Name..(build[category]==id and " • Selected" or "").."\n"..detail,UDim2.new(.56,-12,1,0),UDim2.fromOffset(6,0),13)
    local cost=UI.Text(row,"",UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),13);cost.Name="Cost"
    watch(function()
-    local q={Cash=definition.Price,Ores=definition.Costs,RequiredLevel=definition.RequiredLevel};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q))
+    local q={Cash=definition.Price,Ores=definition.Costs,RequiredLevel=definition.RequiredLevel};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player))
    end)
   end
   for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=41 end end
@@ -492,7 +492,7 @@ render=function()
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
- title.Text=(titles[mode] or mode).."  |  $"..compact(cash.Value)
+ title.Text=(titles[mode] or mode).."  |  ◉ "..compact(cash.Value)
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
@@ -583,7 +583,7 @@ player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() end end)
-cash.Changed:Connect(function() if mode then title.Text=title.Text:gsub("%$[^ ]+$","$"..compact(cash.Value)) end; refresh() end)
+cash.Changed:Connect(function() if mode then title.Text=title.Text:match("^(.-)  |").."  |  ◉ "..compact(cash.Value) end; refresh() end)
 local toastRevision=0
 local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0

@@ -75,7 +75,7 @@ function Service.Sell(player, counter, selection, source)
 	end
 	player.leaderstats.Cash.Value += total
  if (player:GetAttribute("TutorialStep") or 0)<3 then player:SetAttribute("TutorialStep",3) end
-	return "Sold ore for $" .. total
+	return "Sold ore for ◉ " .. total
 end
 
 function Service.Cleanup(player) lastHit[player] = nil end

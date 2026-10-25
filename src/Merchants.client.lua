@@ -61,7 +61,7 @@ end
 show=function()
  if not current then return end
  local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
- cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text=compact(current.Amount or 0).." coins"
+ cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
  message.Text="Bargains and special items"
  local info=priceFor(definition)
@@ -75,8 +75,8 @@ show=function()
  else caption="Checking Roblox price…" end
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
-  breadPrice.Text="<s>$"..Supplies.Bread.Price.."</s>  $"..(Supplies.Bread.Price/2).." • Level "..Supplies.Bread.RequiredLevel
-  UI.Affordability(bread,breadPrice,Progression.PlayerLevel(player)>=Supplies.Bread.RequiredLevel and player.leaderstats.Cash.Value>=Supplies.Bread.Price/2)
+  breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  ◉ "..(Supplies.Bread.Price/2)
+  UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value>=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=priceFor(Config.Products.EnergyDrink)
   drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and "<s>R$ "..compact(regular.PriceInRobux).."</s>  R$ "..compact(info.PriceInRobux) or caption
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)

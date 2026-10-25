@@ -148,7 +148,7 @@ function Layout.Build(map,helpers)
    local chunk=part(ore.." vein",Vector3.new(1.6,1.3,.35),position,def.Color,Enum.Material.Slate)
    chunk.CFrame=wall.CFrame*CFrame.new(offset)*CFrame.Angles(0,0,vein*.63); chunk.CanCollide=false; chunk.CanQuery=false
   end
-  sign(ore.."Sign",position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore).."\n$"..def.Value.." each",18,3)
+  sign(ore.."Sign",position+Vector3.new(0,8,0)+direction*3,direction,string.upper(ore).."\n◉ "..def.Value.." each",18,3)
   if not padsPlaced[ore] and Config.OrePadRooms[ore]==roomIndex then
    padsPlaced[ore]=true
    local slots=Config.MinerSlots[ore] or 2

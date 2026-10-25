@@ -42,7 +42,7 @@ function Details.Build(map,api)
   elseif name=="SellShop" then
    local hub=frame*CFrame.new(0,22,-4)
    local coin=piece(hub,"Exchange golden coin",Vector3.new(1,6,6),Vector3.zero,brass,Enum.Material.Metal); coin.Shape=Enum.PartType.Cylinder; coin.CFrame*=CFrame.Angles(0,math.pi/2,0)
-   api.Sign("Exchange coin emblem",hub.Position+frame.LookVector*.7,frame.LookVector,"$",3,3,folder)
+   api.Sign("Exchange coin emblem",hub.Position+frame.LookVector*.7,frame.LookVector,"◉ ",3,3,folder)
    piece(frame,"Trading scale stem",Vector3.new(.35,4,.35),Vector3.new(-3,5.8,-7),brass,Enum.Material.Metal)
    piece(frame,"Trading scale beam",Vector3.new(6,.3,.3),Vector3.new(-3,7.8,-7),brass,Enum.Material.Metal)
    for _,x in ipairs({-5.5,-.5}) do

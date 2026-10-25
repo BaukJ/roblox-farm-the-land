@@ -145,8 +145,8 @@ function Service.ProcessReceipt(receipt)
  if awarded then
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
-  local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your paid energy drink is saved and waiting for one free bag space." or "Energy drink added to your bag and toolbelt.") or "The dwarf's gold has been added to your cash."
-  if kind=="GoldChest" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Cash above the wallet limit is saved and released as you spend." end
+  local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your paid energy drink is saved and waiting for one free bag space." or "Energy drink added to your bag and toolbelt.") or "The dwarf's gold has been added to your gold coins."
+  if kind=="GoldChest" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
   feedback:FireClient(player,message)
  end
  return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet

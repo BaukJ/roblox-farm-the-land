@@ -18,7 +18,7 @@ function Debug.Execute(player,action)
   local deadline=resetRequests[player];resetRequests[player]=nil
   if not deadline or os.clock()>deadline then return "Reset expired. Tap Reset progress again." end
   require(script.Parent.ProgressReset).Execute(player)
-  return "Progress reset. You have $5 for a wooden pickaxe. Robux purchases are retained."
+  return "Progress reset. You have ◉ 5 for a wooden pickaxe. Robux purchases are retained."
  elseif action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
  elseif action=="SummonPedlar" or action=="SummonDwarf" then
   local kind=action=="SummonPedlar" and "Pedlar" or "Dwarf"
@@ -32,7 +32,7 @@ function Debug.Execute(player,action)
   player:SetAttribute("XP",target);player:SetAttribute("Level",level+1)
   return "Added "..gained.." XP. Reached level "..(level+1).."."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
- elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added $1,000,000."
+ elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added ◉ 1,000,000."
  elseif action=="Ores" then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
   return "Added 1,000 of every ore to the warehouse."
