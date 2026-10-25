@@ -31,8 +31,13 @@ function Debug.Execute(player,action)
   local gained=target-(player:GetAttribute("XP") or 0)
   player:SetAttribute("XP",target);player:SetAttribute("Level",level+1)
   return "Added "..gained.." XP. Reached level "..(level+1).."."
+ elseif action=="Level100" then
+  if Progression.PlayerLevel(player)>=Config.MaxPlayerLevel then return "You are already at the maximum level." end
+  local target=Progression.XPForLevel(Config.MaxPlayerLevel)
+  player:SetAttribute("XP",target);player:SetAttribute("Level",Config.MaxPlayerLevel)
+  return "Reached level "..Config.MaxPlayerLevel.."."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
- elseif action=="Money" then player.leaderstats.Cash.Value+=1000000; return "Added ◉ 1,000,000."
+ elseif action=="Money" then player.leaderstats.Cash.Value+=100000000; return "Added ◉ 100,000,000."
  elseif action=="Ores" then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
   return "Added 1,000 of every ore to the warehouse."

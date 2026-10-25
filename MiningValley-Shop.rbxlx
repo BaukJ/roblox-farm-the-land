@@ -1245,8 +1245,13 @@ function Debug.Execute(player,action)
   local gained=target-(player:GetAttribute(&quot;XP&quot;) or 0)
   player:SetAttribute(&quot;XP&quot;,target);player:SetAttribute(&quot;Level&quot;,level+1)
   return &quot;Added &quot;..gained..&quot; XP. Reached level &quot;..(level+1)..&quot;.&quot;
+ elseif action==&quot;Level100&quot; then
+  if Progression.PlayerLevel(player)&gt;=Config.MaxPlayerLevel then return &quot;You are already at the maximum level.&quot; end
+  local target=Progression.XPForLevel(Config.MaxPlayerLevel)
+  player:SetAttribute(&quot;XP&quot;,target);player:SetAttribute(&quot;Level&quot;,Config.MaxPlayerLevel)
+  return &quot;Reached level &quot;..Config.MaxPlayerLevel..&quot;.&quot;
  elseif action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
- elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=1000000; return &quot;Added ◉ 1,000,000.&quot;
+ elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=100000000; return &quot;Added ◉ 100,000,000.&quot;
  elseif action==&quot;Ores&quot; then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
   return &quot;Added 1,000 of every ore to the warehouse.&quot;
@@ -3978,12 +3983,12 @@ end);toggle.Name=&quot;AdminButton&quot;
 local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Controls&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(700,218);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,&quot;ADMIN&quot;,UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute(&quot;LocalDebugEnabled&quot;,false) end)
-for i,entry in ipairs({{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 1 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}}) do
+for i,entry in ipairs({{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level 100&quot;,&quot;Level100&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}}) do
  local button=UI.Button(panel,entry[1],UDim2.new(.2,-10,0,52),UDim2.new(((i-1)%5)*.2,12,0,40+math.floor((i-1)/5)*60),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end);button.Name=entry[2]
 end
-local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(.2,-10,0,52),UDim2.new(.4,12,0,100),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
+local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(.2,-10,0,52),UDim2.new(.6,12,0,100),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
 local armedUntil=0;local reset
-reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(.2,-10,0,52),UDim2.new(.6,12,0,100),function()
+reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(.2,-10,0,52),UDim2.new(.8,12,0,100),function()
  if os.clock()&lt;armedUntil then
   armedUntil=0;reset.Text=&quot;Reset progress&quot;;player:SetAttribute(&quot;LocalDebugEnabled&quot;,false);mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetConfirm&quot;)
  else

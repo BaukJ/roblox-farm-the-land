@@ -1,5 +1,11 @@
 # Handoff to the next Codex session
 
+## Admin coin grant and level100 (2026-10-25)
+
+Admin Money now adds100 million coins. Added server-validated Level100 action setting XP to level100 threshold, preserving surplus XP if already capped. New Level100 button directly beside LevelUp. Rearranged remaining actions into exactly two rows of five (Fly/reset move to final two slots). DebugLiveAssertions covers unauthorized/unready rejection, level100 threshold/surplus and100-million grant.
+
+RunCore and build pass. Both sources synced in Studio edit. StudioAdminLayout verifies labels/adjacency/ten unique slots with no grants/reset; desktop and iPhone17 Pro previews checked. The money label assertion strips rich-text tags before matching. No profile changes, publish or push.
+
 ## Running energy halved again (2026-10-25)
 
 Latest user request halves drain again: Config.Energy.Drain now1.25/s (was2.5), so a base100-energy bar lasts80 seconds of running. Updated rounded HUD and exact fractional server-energy assertions plus StudioFeatures expectation. No mining/recovery/speed changes.

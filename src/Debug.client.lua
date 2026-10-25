@@ -9,12 +9,12 @@ end);toggle.Name="AdminButton"
 local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(700,218);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,"ADMIN",UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,"X",UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute("LocalDebugEnabled",false) end)
-for i,entry in ipairs({{"Level up","LevelUp"},{"+10,000 energy","Energy"},{"+◉ 1 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}}) do
+for i,entry in ipairs({{"Level up","LevelUp"},{"Level 100","Level100"},{"+10,000 energy","Energy"},{"+◉ 100 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}}) do
  local button=UI.Button(panel,entry[1],UDim2.new(.2,-10,0,52),UDim2.new(((i-1)%5)*.2,12,0,40+math.floor((i-1)/5)*60),function() mining.GameRequest:FireServer("Debug",entry[2]) end);button.Name=entry[2]
 end
-local fly=UI.Button(panel,"Fly: OFF",UDim2.new(.2,-10,0,52),UDim2.new(.4,12,0,100),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
+local fly=UI.Button(panel,"Fly: OFF",UDim2.new(.2,-10,0,52),UDim2.new(.6,12,0,100),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
 local armedUntil=0;local reset
-reset=UI.Button(panel,"Reset progress",UDim2.new(.2,-10,0,52),UDim2.new(.6,12,0,100),function()
+reset=UI.Button(panel,"Reset progress",UDim2.new(.2,-10,0,52),UDim2.new(.8,12,0,100),function()
  if os.clock()<armedUntil then
   armedUntil=0;reset.Text="Reset progress";player:SetAttribute("LocalDebugEnabled",false);mining.GameRequest:FireServer("Debug","ResetConfirm")
  else
