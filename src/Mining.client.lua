@@ -104,7 +104,7 @@ RunService.RenderStepped:Connect(function()
  local tool=character and character:FindFirstChildOfClass("Tool")
  local actionTitle=drinking and (tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
  if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
- UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil)
+ UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil,true)
 	local debugEnabled=player:GetAttribute("LocalDebugEnabled")==true
  hint.Visible = debugEnabled and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
 	if target then

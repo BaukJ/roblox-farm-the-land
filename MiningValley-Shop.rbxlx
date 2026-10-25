@@ -530,11 +530,22 @@ function UI.Responsive(gui,callback)
  update()
 end
 -- ContextActionService&apos;s button frame is anchored at the bottom-right safe area.
-function UI.TouchAction(actions,name,x,y,visible)
+function UI.TouchAction(actions,name,x,y,visible,avoidJump)
  local button=actions:GetButton(name)
  if button then
   button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5)
   button.Position=UDim2.new(1,-x,1,-y);button.Visible=visible
+  if avoidJump and visible then
+   local touch=game.Players.LocalPlayer.PlayerGui:FindFirstChild(&quot;TouchGui&quot;)
+   local jump=touch and touch:FindFirstChild(&quot;JumpButton&quot;,true)
+   if jump and jump.Visible then
+    local parent=button.Parent;local center=parent.AbsolutePosition+parent.AbsoluteSize-Vector2.new(x,y)
+    local a,b=jump.AbsolutePosition,jump.AbsolutePosition+jump.AbsoluteSize
+    if center.X+40&gt;a.X and center.X-40&lt;b.X and center.Y+40&gt;a.Y and center.Y-40&lt;b.Y then
+     button.Position=UDim2.fromOffset(center.X-parent.AbsolutePosition.X,a.Y-parent.AbsolutePosition.Y-40)
+    end
+   end
+  end
  end
 end
 -- Rich text colours only currency; shortages retain their red emphasis.
@@ -4151,7 +4162,7 @@ RunService.RenderStepped:Connect(function()
  local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
  local actionTitle=drinking and (tool and tool:GetAttribute(&quot;BreadTool&quot;) and &quot;Eat&quot; or &quot;Drink&quot;) or &quot;Mine&quot;
  if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle(&quot;MineOre&quot;,actionTitle) end
- UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,drinking or target~=nil)
+ UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,drinking or target~=nil,true)
 	local debugEnabled=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true
  hint.Visible = debugEnabled and target ~= nil and target:GetAttribute(&quot;RequiredStrength&quot;)~=nil
 	if target then

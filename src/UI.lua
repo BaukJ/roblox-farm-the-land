@@ -9,11 +9,22 @@ function UI.Responsive(gui,callback)
  update()
 end
 -- ContextActionService's button frame is anchored at the bottom-right safe area.
-function UI.TouchAction(actions,name,x,y,visible)
+function UI.TouchAction(actions,name,x,y,visible,avoidJump)
  local button=actions:GetButton(name)
  if button then
   button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5)
   button.Position=UDim2.new(1,-x,1,-y);button.Visible=visible
+  if avoidJump and visible then
+   local touch=game.Players.LocalPlayer.PlayerGui:FindFirstChild("TouchGui")
+   local jump=touch and touch:FindFirstChild("JumpButton",true)
+   if jump and jump.Visible then
+    local parent=button.Parent;local center=parent.AbsolutePosition+parent.AbsoluteSize-Vector2.new(x,y)
+    local a,b=jump.AbsolutePosition,jump.AbsolutePosition+jump.AbsoluteSize
+    if center.X+40>a.X and center.X-40<b.X and center.Y+40>a.Y and center.Y-40<b.Y then
+     button.Position=UDim2.fromOffset(center.X-parent.AbsolutePosition.X,a.Y-parent.AbsolutePosition.Y-40)
+    end
+   end
+  end
  end
 end
 -- Rich text colours only currency; shortages retain their red emphasis.

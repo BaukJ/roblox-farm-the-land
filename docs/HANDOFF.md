@@ -1,5 +1,10 @@
 # Handoff to the next Codex session
 
+## Tablet Mine button clearance (2026-10-25)
+
+UI.TouchAction has opt-in avoidJump, enabled for MineOre (also Eat/Drink through same action). Calculates desired button rectangle in screen coordinates against actual native TouchGui JumpButton bounds; on overlap moves center40px above jump top (56px action plus12px gap). Recalculates with viewport/layout changes; existing phone/nonoverlap positions retained. UI and Mining sources synced to existing Studio edit place; Build and both changed sources compile. User actively used Studio/published while trying to select tablet simulator; repeated input-interruption guard prevented completing tablet visual QA. Do not claim physical/tablet preview passed. No assistant publish. Unrelated public/ preserved.
+
+
 ## Bag full popup (2026-10-25)
 
 Shop.client monitors total bag usage against current combined capacity in existing0.1s UI update after ProfileReady. On nonfull->full, displays exact “Bag full” in existing top translucent Toast; no repeat while full, rearms below capacity. Brief ore-award priority guard keeps final +ore feedback from immediately overwriting it. Native toolbelt unchanged. tests/StudioBagFull.lua PASSED real client exact-capacity/no-repeat/refill checks, with guarded disposable-preview client-only Clay snapshot restored. Desktop and iPhone17 Pro landscape bubble visually verified above gameplay/toolbelt; original inventory/welcome states restored before Stop. Source synced in edit, draft saved, tracked place rebuilt and RunCore passed. No publish/push; public/ untouched.
