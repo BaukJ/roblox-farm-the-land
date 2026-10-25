@@ -8,7 +8,7 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - XP survives death. Levels are derived from permanent XP; the server enforces purchase and pickup gates.
 - Spread meaningful unlocks through the journey, especially early on. Major systems should land on clear milestones. Current targets: running at 2, endurance at 10, miners at 10, recovery at 20, final equipment around 100.
 - Unlocking a purchase does not award it for free. Shop requirements and level-up unlock announcements must agree.
-- Hide future level-locked pickaxes except the next one, which shows its required level.
+- Show every pickaxe in the shop, with a translucent level-needed overlay on each locked tool.
 - Every pickaxe must extract at least **4 times its full purchase value** from its intended ore before breaking. Purchase value includes cash plus the sale value of ore trade-ins. It must also recover at least its purchase value when used on any weaker supported saleable ore.
 - Every mining head must produce at least **20 times the quantity of ore needed for a full repair**, when mining its intended ore from full durability. Round the full repair bill up as the real repair logic does. This is an output-quantity rule, not a sale-value rule.
 - Lifetime-output rules assume successful full-yield hits/cycles and sufficient bag/basket space. Spending durability on passageways, wasting yield at capacity or losing items on death can reduce realised returns.

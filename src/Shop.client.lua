@@ -100,10 +100,8 @@ end
 local function tile(...) return UI.ShopTile(...) end
 local function drawPickaxes()
  local grid=tileGrid(120)
- local nextLocked=false
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
-  if d.RequiredLevel>Progression.PlayerLevel(player) then if nextLocked then continue end;nextLocked=true end
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end)
   watch(function()
