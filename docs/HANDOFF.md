@@ -1,5 +1,9 @@
 # Handoff to the next Codex session
 
+## Running energy halved again (2026-10-25)
+
+Latest user request halves drain again: Config.Energy.Drain now1.25/s (was2.5), so a base100-energy bar lasts80 seconds of running. Updated rounded HUD and exact fractional server-energy assertions plus StudioFeatures expectation. No mining/recovery/speed changes.
+
 ## Five-minute daily gifts (2026-10-25)
 
 Added shared DailyRewards, server DailyService and Daily.client. Server counts online seconds per player, persisted per UTC date plus first lifetime300 seconds. One claim per date; consecutive claim stages1..10 reset after a missed claim date or completion. Track XP/coins alternating, small chest on5, grand chest on10. XP uses10% of current level's full next-level XP span, coins10% of CommerceRules.ChestGold(level); day10 uses20% of both, rounded up. Day5 adds1 drink/3 bread, day10 adds3 drinks/5 bread. No fixed XP/coin amounts in the UI. Claim marker/rewards share ProfileStore.GrantReward's existing session/save lock; save failure retains in-memory marker and autosave retries without duplicate grants. Added saved PendingBread and capacity-safe mixed drink/bread delivery; bag shows waiting supplies. All daily state and first-five-minute hint reset with admin gameplay reset (paid entitlements/receipt ledger preserved).
