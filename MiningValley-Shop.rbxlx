@@ -274,6 +274,27 @@ do
  for index,ore in ipairs(Config.OreOrder) do Config.OrePadRooms[ore]=math.min(#Config.RoomOres,first[ore]+(index%2==0 and 1 or 0)) end
 end
 return Config
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DailyRewards</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
+local Progression=require(script.Parent.Progression)
+local CommerceRules=require(script.Parent.CommerceRules)
+local Daily={Seconds=300,Days=10}
+Daily.Track={&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;SmallChest&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;Chest&quot;}
+function Daily.Day(now) return math.floor(now/86400) end
+function Daily.Stage(lastDay,streak,today)
+ if lastDay==today then return math.clamp(streak,1,10),true end
+ return lastDay==today-1 and streak%10+1 or 1,false
+end
+function Daily.Reward(level,stage)
+ level=math.clamp(level,1,Config.MaxPlayerLevel)
+ local kind=Daily.Track[stage];if not kind then return end
+ local fraction=stage==10 and .2 or .1
+ local span=Progression.XPForLevel(math.min(Config.MaxPlayerLevel,level+1))-Progression.XPForLevel(level)
+ if level==Config.MaxPlayerLevel then span=Progression.XPForLevel(level)-Progression.XPForLevel(level-1) end
+ return {Kind=kind,XP=kind~=&quot;Coins&quot; and math.max(1,math.ceil(span*fraction)) or 0,
+  Coins=kind~=&quot;XP&quot; and math.max(1,math.ceil(CommerceRules.ChestGold(level)*fraction)) or 0,
+  Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
+end
+return Daily
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinerPreview</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Preview={}
 function Preview.Create(parent,build,choose)
@@ -701,6 +722,11 @@ function UI.Preview(parent,kind,color)
  elseif kind==&quot;Ore&quot; then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
+ elseif kind==&quot;Coin&quot; then
+  local coin=piece(Vector3.new(.28,2.5,2.5),Vector3.new(0,1.4,0),gold,Enum.PartType.Cylinder,Enum.Material.Metal)
+  coin.CFrame*=CFrame.Angles(0,math.pi/2,0)
+  local stamp=piece(Vector3.new(.34,1.4,1.4),Vector3.new(0,1.4,0),Color3.fromRGB(255,222,127),Enum.PartType.Cylinder,Enum.Material.Metal)
+  stamp.CFrame=coin.CFrame
  elseif kind==&quot;GoldChest&quot; then
   piece(Vector3.new(3.2,1.5,2.2),Vector3.new(0,.8,0),wood,nil,Enum.Material.WoodPlanks)
   local lid=piece(Vector3.new(3.3,.45,2.3),Vector3.new(0,2,-.7),wood,nil,Enum.Material.WoodPlanks);lid.CFrame*=CFrame.Angles(-.65,0,0)
@@ -1019,6 +1045,67 @@ function Service.Start(merchantService)
  end)
 end
 return Service
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DailyService</string><ProtectedString name="Source">local Daily=require(game.ReplicatedStorage.Mining.DailyRewards)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Profiles=require(script.Parent.ProfileStore)
+local Drinks=require(script.Parent.DrinkTools)
+local Commerce=require(script.Parent.CommerceService)
+local Service={}
+local busy={}
+local partial={}
+function Service.Step(player,seconds,now)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ local today=Daily.Day(now)
+ if player:GetAttribute(&quot;DailyCalendarDay&quot;)~=today then player:SetAttribute(&quot;DailyCalendarDay&quot;,today);player:SetAttribute(&quot;DailySeconds&quot;,0) end
+ player:SetAttribute(&quot;DailySeconds&quot;,math.min(300,(player:GetAttribute(&quot;DailySeconds&quot;) or 0)+seconds))
+ local lifetime=math.min(300,(player:GetAttribute(&quot;FirstPlaySeconds&quot;) or 0)+seconds)
+ player:SetAttribute(&quot;FirstPlaySeconds&quot;,lifetime)
+ if lifetime&gt;=300 then player:SetAttribute(&quot;DailyTipTriggered&quot;,true) end
+ local stage,claimed=Daily.Stage(player:GetAttribute(&quot;DailyClaimDay&quot;) or -1,player:GetAttribute(&quot;DailyStreak&quot;) or 0,today)
+ player:SetAttribute(&quot;DailyStage&quot;,stage);player:SetAttribute(&quot;DailyClaimed&quot;,claimed)
+ player:SetAttribute(&quot;DailyReady&quot;,not claimed and (player:GetAttribute(&quot;DailySeconds&quot;) or 0)&gt;=300)
+end
+function Service.Claim(player,clock)
+ if busy[player] or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ local now=clock and clock() or os.time()
+ Service.Step(player,0,now)
+ if player:GetAttribute(&quot;DailyClaimed&quot;) then return &quot;Today&apos;s gift is already yours. Come back tomorrow!&quot; end
+ if not player:GetAttribute(&quot;DailyReady&quot;) then return &quot;Enjoy five minutes in the valley to earn today&apos;s gift.&quot; end
+ busy[player]=true
+ local awarded=false
+ local ok=Profiles.GrantReward(player,function()
+  now=clock and clock() or os.time()
+  local today=Daily.Day(now)
+  local stage,claimed=Daily.Stage(player:GetAttribute(&quot;DailyClaimDay&quot;) or -1,player:GetAttribute(&quot;DailyStreak&quot;) or 0,today)
+  if claimed or player:GetAttribute(&quot;DailyCalendarDay&quot;)~=today or (player:GetAttribute(&quot;DailySeconds&quot;) or 0)&lt;300 then return false end
+  local reward=Daily.Reward(Progression.PlayerLevel(player),stage)
+  player:SetAttribute(&quot;DailyClaimDay&quot;,today);player:SetAttribute(&quot;DailyStreak&quot;,stage)
+  player:SetAttribute(&quot;XP&quot;,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
+  player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+reward.Coins));Commerce.RedeemGold(player)
+  player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+reward.Drinks)
+  player:SetAttribute(&quot;PendingBread&quot;,(player:GetAttribute(&quot;PendingBread&quot;) or 0)+reward.Bread)
+  Drinks.Deliver(player);Service.Step(player,0,now);awarded=true
+  return true
+ end)
+ busy[player]=nil
+ if awarded then
+  local waiting=(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0
+  return ok and (&quot;Today&apos;s reward is yours!&quot;..(waiting and &quot; Make room in your bag for the rest of your supplies.&quot; or &quot;&quot;)) or &quot;Today&apos;s reward is yours. Your journal is still saving.&quot;
+ end
+ return &quot;Your journal is busy. Try collecting your gift again in a moment.&quot;
+end
+function Service.Start()
+ game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
+  for _,player in game.Players:GetPlayers() do
+   if player:GetAttribute(&quot;ProfileReady&quot;) then
+    partial[player]=(partial[player] or 0)+dt
+    if partial[player]&gt;=1 then local seconds=math.floor(partial[player]);partial[player]-=seconds;Service.Step(player,seconds,os.time()) end
+   else partial[player]=nil end
+  end
+ end)
+end
+function Service.Cleanup(player) busy[player]=nil;partial[player]=nil end
+return Service
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DeathChests</string><ProtectedString name="Source">-- Contents remain server-only. All transfers are synchronous, preventing duplicate claims.
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
@@ -1192,7 +1279,9 @@ function Drinks.Deliver(player)
   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,pending-moved)
   player:SetAttribute(&quot;EnergyDrinks&quot;,(player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+moved)
  end
- return moved
+ local bread=math.min(player:GetAttribute(&quot;PendingBread&quot;) or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ if bread&gt;0 then player:SetAttribute(&quot;PendingBread&quot;,player:GetAttribute(&quot;PendingBread&quot;)-bread);player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+bread) end
+ return moved+bread
 end
 function Drinks.Sync(player)
  Drinks.Deliver(player)
@@ -1252,7 +1341,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;PendingEnergyDrinks&quot;,&quot;BagCapacity&quot;,&quot;SecondBagLevel&quot;,&quot;SecondPouchOwned&quot;,&quot;SecondPouchRank&quot;,&quot;ProfileReady&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;PendingEnergyDrinks&quot;,&quot;PendingBread&quot;,&quot;BagCapacity&quot;,&quot;SecondBagLevel&quot;,&quot;SecondPouchOwned&quot;,&quot;SecondPouchRank&quot;,&quot;ProfileReady&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA(&quot;IntValue&quot;) then value.Changed:Connect(update) end end
@@ -2399,7 +2488,7 @@ function Codec.Capture(player)
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
  data.EnergyTipSeen=player:GetAttribute(&quot;EnergyTipSeen&quot;)==true
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do
   data[tip..&quot;TipTriggered&quot;]=player:GetAttribute(tip..&quot;TipTriggered&quot;)==true
   data[tip..&quot;TipSeen&quot;]=player:GetAttribute(tip..&quot;TipSeen&quot;)==true
  end
@@ -2408,6 +2497,8 @@ function Codec.Capture(player)
  data.EnergyDrinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0
  data.SecondPouchRank=player:GetAttribute(&quot;SecondPouchRank&quot;) or 0
  data.PendingEnergyDrinks=player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0
+ data.PendingBread=player:GetAttribute(&quot;PendingBread&quot;) or 0
+ for _,key in {&quot;DailyCalendarDay&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimDay&quot;,&quot;DailyStreak&quot;,&quot;FirstPlaySeconds&quot;} do data[key]=player:GetAttribute(key) end
  data.Position=Positions.Capture(player)
  data.GoldCredit=player:GetAttribute(&quot;GoldCredit&quot;) or 0
  data.GoldOfferFloor=player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0
@@ -2430,7 +2521,7 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do
   player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
   player:SetAttribute(tip..&quot;TipSeen&quot;,data[tip..&quot;TipSeen&quot;]==true)
  end
@@ -2439,6 +2530,11 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;EnergyDrinks&quot;,count(data.EnergyDrinks))
  player:SetAttribute(&quot;SecondPouchRank&quot;,math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute(&quot;PendingEnergyDrinks&quot;,count(data.PendingEnergyDrinks))
+ player:SetAttribute(&quot;PendingBread&quot;,count(data.PendingBread))
+ for _,key in {&quot;DailyCalendarDay&quot;,&quot;DailyClaimDay&quot;} do player:SetAttribute(key,Rules.Integer(data[key],1e7) and data[key] or -1) end
+ player:SetAttribute(&quot;DailySeconds&quot;,math.min(300,count(data.DailySeconds)))
+ player:SetAttribute(&quot;FirstPlaySeconds&quot;,math.min(300,count(data.FirstPlaySeconds)))
+ player:SetAttribute(&quot;DailyStreak&quot;,math.min(10,count(data.DailyStreak)))
  Positions.Load(player,data.Position)
  player:SetAttribute(&quot;PendingGoldAmount&quot;,nil);player:SetAttribute(&quot;PendingGoldEncounter&quot;,nil);player:SetAttribute(&quot;PendingGoldProduct&quot;,nil)
  player:SetAttribute(&quot;GoldCredit&quot;,count(data.GoldCredit,1e15))
@@ -2616,6 +2712,16 @@ function Profiles.IsDurable(player)
  local state=sessions[player]
  return state~=nil and not state.Preview and os.clock()-state.LastSave&lt;120 and player:GetAttribute(&quot;ProfileReady&quot;)==true
 end
+-- Daily claim marker and rewards share one locked snapshot. Failed saves retain
+-- the marker in memory, so retrying cannot award the same day twice.
+function Profiles.GrantReward(player,grant)
+ local state=acquire(player);if not state then return false end
+ if player:GetAttribute(&quot;ProfileReady&quot;)~=true then state.Busy=false;return false end
+ local ok,accepted=pcall(grant)
+ if not ok or accepted~=true then state.Busy=false;return false end
+ if state.Preview then state.Busy=false;return true end
+ return persist(player,state,false)
+end
 -- Receipt ID and reward are saved in the SAME session-locked profile update.
 -- A failed save keeps the in-memory receipt marked, so retrying never grants twice.
 function Profiles.GrantPurchase(player,purchaseId,grant)
@@ -2652,7 +2758,9 @@ local Reset={}
 function Reset.Execute(player)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
+ player:SetAttribute(&quot;DailyReady&quot;,false);player:SetAttribute(&quot;DailyClaimed&quot;,false);player:SetAttribute(&quot;DailyStage&quot;,1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  require(script.Parent.MiningController).Stop(player)
  require(script.Parent.MinerConstruction).Cancel(player)
@@ -2780,6 +2888,7 @@ local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
 local Drinks=require(script.Parent.DrinkTools)
 local Positions=require(script.Parent.PlayerPosition)
+local Daily=require(script.Parent.DailyService)
 local feedback=ReplicatedStorage.Mining.Feedback
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
@@ -2792,7 +2901,8 @@ local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
@@ -2819,6 +2929,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute(&quot;StarterGranted&quot;,true)
  end
  player:SetAttribute(&quot;ProfileReady&quot;,true)
+ Daily.Step(player,0,os.time())
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player)
  local function characterAdded(character)
@@ -2891,13 +3002,14 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;SideTipSeen&quot; then
-  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
+  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
    player:SetAttribute(a..&quot;TipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;EnergyTipSeen&quot; then
   if player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true then
    player:SetAttribute(&quot;EnergyTipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
+ elseif action==&quot;ClaimDaily&quot; then message=Daily.Claim(player)
  elseif action==&quot;Transfer&quot; then
   if Shop.Near(player,&quot;WarehouseShop&quot;) then message=Economy.Transfer(player,a,b) else message=&quot;Visit the warehouse.&quot; end
  elseif action==&quot;DepositAll&quot; then
@@ -2913,11 +3025,13 @@ Players.PlayerRemoving:Connect(function(player)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
  Drinks.Cleanup(player);Positions.Cleanup(player)
+ Daily.Cleanup(player)
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
 Merchants.Start(Commerce)
 Positions.Start()
+Daily.Start()
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
@@ -3767,6 +3881,92 @@ RunService.RenderStepped:Connect(function()
   game:GetService(&quot;Debris&quot;):AddItem(p,.35)
  end
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Daily</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
+local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(mining.UI)
+local Daily=require(mining.DailyRewards)
+local RunService=game:GetService(&quot;RunService&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;DailyRewards&quot;;gui.DisplayOrder=105;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local gold=Color3.fromRGB(238,201,126)
+local entry=UI.Button(gui,&quot;Daily rewards&quot;,UDim2.new(.24,0,0,25),UDim2.new(1,-12,0,54),function() end);entry.Name=&quot;OpenDaily&quot;;entry.AnchorPoint=Vector2.new(1,0);entry.TextSize=11;entry.BackgroundColor3=Color3.fromRGB(49,69,66)
+local shade=Instance.new(&quot;TextButton&quot;);shade.Name=&quot;Backdrop&quot;;shade.Size=UDim2.fromScale(1,1);shade.Text=&quot;&quot;;shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Visible=false;shade.Parent=gui
+local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;DailyCard&quot;;card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(760,402);card.BackgroundColor3=Color3.fromRGB(26,43,48);card.BorderSizePixel=0;card.Parent=shade
+Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
+local outline=Instance.new(&quot;UIStroke&quot;,card);outline.Color=gold;outline.Transparency=.4
+local title=UI.Text(card,&quot;FIVE MINUTES, A LITTLE TREASURE&quot;,UDim2.new(1,-80,0,32),UDim2.fromOffset(24,12),20);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
+UI.Text(card,&quot;Visit for five minutes each day. Miss a day, and a fresh journey begins!&quot;,UDim2.new(1,-48,0,26),UDim2.fromOffset(24,46),14)
+local grid=Instance.new(&quot;Frame&quot;);grid.Name=&quot;Track&quot;;grid.Size=UDim2.fromOffset(712,220);grid.Position=UDim2.fromOffset(24,82);grid.BackgroundTransparency=1;grid.Parent=card
+local layout=Instance.new(&quot;UIGridLayout&quot;,grid);layout.CellSize=UDim2.fromOffset(136,104);layout.CellPadding=UDim2.fromOffset(8,10);layout.SortOrder=Enum.SortOrder.LayoutOrder
+local cells={}
+local selected
+local detail=UI.Text(card,&quot;&quot;,UDim2.new(1,-48,0,28),UDim2.fromOffset(24,307),14);detail.Name=&quot;RewardDescription&quot;;detail.TextColor3=Color3.fromRGB(232,218,184)
+local status=UI.Text(card,&quot;&quot;,UDim2.new(.55,-20,0,40),UDim2.fromOffset(24,349),14);status.Name=&quot;Status&quot;
+local claim=UI.Button(card,&quot;Collect gift&quot;,UDim2.new(.45,-28,0,38),UDim2.new(.55,4,0,347),function() mining.GameRequest:FireServer(&quot;ClaimDaily&quot;) end);claim.Name=&quot;Claim&quot;;claim.BackgroundColor3=Color3.fromRGB(197,154,72)
+local opened=false
+local function setOpen(value)
+ opened=value;shade.Visible=value;player:SetAttribute(&quot;LocalDailyActive&quot;,value)
+end
+entry.Activated:Connect(function() selected=player:GetAttribute(&quot;DailyStage&quot;) or 1;setOpen(not opened) end)
+UI.Button(card,&quot;×&quot;,UDim2.fromOffset(32,32),UDim2.new(1,-43,0,12),function() setOpen(false) end).Name=&quot;Close&quot;
+local function describe(day)
+ local kind=Daily.Track[day]
+ if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 energy drink, 3 bread, XP and gold coins&quot; end
+ if kind==&quot;Chest&quot; then return &quot;Grand chest: 3 energy drinks, 5 bread, XP and gold coins&quot; end
+ return kind==&quot;XP&quot; and &quot;A boost of XP, matched to your level when collected&quot; or &quot;Gold coins, matched to your level when collected&quot;
+end
+for day,kind in Daily.Track do
+ local cell=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() selected=day;detail.Text=describe(day) end);cell.Name=&quot;Day&quot;..day;cell.LayoutOrder=day;cell.AutoButtonColor=false
+ local heading=UI.Text(cell,&quot;DAY &quot;..day,UDim2.new(1,0,0,20),UDim2.new(),12);heading.Font=Enum.Font.GothamBold
+ local caption=UI.Text(cell,&quot;&quot;,UDim2.new(1,0,0,21),UDim2.new(0,0,1,-23),11);caption.Name=&quot;State&quot;
+ local icon
+ if kind==&quot;XP&quot; then icon=UI.Text(cell,&quot;XP&quot;,UDim2.fromOffset(100,54),UDim2.fromOffset(18,23),30);icon.Font=Enum.Font.GothamBold;icon.TextColor3=Color3.fromRGB(133,192,240)
+ else
+  icon=UI.Preview(cell,kind==&quot;Coins&quot; and &quot;Coin&quot; or &quot;GoldChest&quot;)
+  local small=kind==&quot;SmallChest&quot;;icon.Size=UDim2.fromOffset(small and 64 or 94,small and 50 or 65);icon.Position=UDim2.fromOffset(small and 36 or 21,small and 28 or 18)
+ end
+ local veil=Instance.new(&quot;Frame&quot;);veil.Name=&quot;FutureShade&quot;;veil.Size=UDim2.fromScale(1,1);veil.BackgroundColor3=Color3.fromRGB(31,37,44);veil.BackgroundTransparency=.35;veil.BorderSizePixel=0;veil.ZIndex=4;veil.Active=false;veil.Parent=cell;Instance.new(&quot;UICorner&quot;,veil).CornerRadius=UDim.new(0,8)
+ local stroke=Instance.new(&quot;UIStroke&quot;,cell);stroke.Color=gold;stroke.Thickness=2
+ cells[day]={Cell=cell,Caption=caption,Veil=veil,Stroke=stroke}
+end
+local autoDay
+local introOpened=false
+local function update()
+ local stage=player:GetAttribute(&quot;DailyStage&quot;) or 1
+ local claimed=player:GetAttribute(&quot;DailyClaimed&quot;)==true
+ local ready=player:GetAttribute(&quot;DailyReady&quot;)==true
+ local remaining=math.max(0,300-(player:GetAttribute(&quot;DailySeconds&quot;) or 0))
+ local time=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
+ local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;)
+ local gameInterface=player.PlayerGui:FindFirstChild(&quot;GameInterface&quot;)
+ local toast=gameInterface and gameInterface:FindFirstChild(&quot;Toast&quot;)
+ entry.Visible=player:GetAttribute(&quot;ProfileReady&quot;)==true and not blocked and not (toast and toast.Visible)
+ if blocked and opened then setOpen(false) end
+ local today=player:GetAttribute(&quot;DailyCalendarDay&quot;)
+ if ready and not blocked and autoDay~=today then selected=stage;autoDay=today;setOpen(true) end
+ if not blocked and player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not introOpened then introOpened=true;selected=stage;setOpen(true) end
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then introOpened=false;autoDay=nil;setOpen(false) end
+ entry.Text=ready and &quot;Daily gift ready!&quot; or claimed and &quot;Daily rewards ✓&quot; or &quot;Daily gift · &quot;..time
+ status.Text=claimed and &quot;Today&apos;s gift collected. See you tomorrow!&quot; or ready and &quot;Your five-minute gift is ready!&quot; or &quot;Play for &quot;..time..&quot; more today&quot;
+ claim.Text=claimed and &quot;Collected ✓&quot; or ready and &quot;Collect day &quot;..stage or &quot;Unlocks in &quot;..time
+ claim.Active=ready;claim.AutoButtonColor=ready;claim.BackgroundTransparency=ready and 0 or .55
+ detail.Text=describe(selected or stage)
+ for day,c in cells do
+  local done=day&lt;stage or day==stage and claimed
+  local current=day==stage and not claimed
+  c.Cell.BackgroundColor3=done and Color3.fromRGB(59,105,80) or current and Color3.fromRGB(92,78,48) or Color3.fromRGB(45,51,60)
+  c.Veil.Visible=not done and not current
+  c.Caption.Text=done and &quot;Claimed ✓&quot; or current and (ready and &quot;Collect!&quot; or &quot;Today&apos;s gift&quot;) or &quot;Coming soon&quot;
+  c.Stroke.Enabled=current;c.Stroke.Transparency=ready and (.2+.3*(.5+.5*math.sin(os.clock()*3))) or .4
+ end
+end
+UI.Responsive(gui,function(_,viewport)
+ local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
+ scale.Scale=math.min(1,(viewport.X-24)/760,(viewport.Y-30)/402)
+end)
+for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+local elapsed=0
+RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&gt;=.1 then elapsed=0;update() end end)
+update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local Input=game:GetService(&quot;UserInputService&quot;)
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
@@ -4220,7 +4420,7 @@ local function drinkEquipped()
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
- return drinkEquipped() and humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;)
+ return drinkEquipped() and humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;)
 end
 local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()&lt;nextDrink then return end
@@ -4268,7 +4468,7 @@ RunService.RenderStepped:Connect(function()
 	local humanoid = character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
 	local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
 	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health &gt; 0 and map and not drinkEquipped() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
+	if root and humanoid and humanoid.Health &gt; 0 and map and not drinkEquipped() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA(&quot;BasePart&quot;) and wall:GetAttribute(&quot;OreType&quot;) then
 				local d = distance(root,wall)
@@ -4689,7 +4889,9 @@ local function drawWarehouse()
 end
 local function drawInventory()
  local pending=player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0
- if pending&gt;0 then labelRow(pending..&quot; paid energy drink(s) waiting for a free bag space.&quot;,54) end
+ if pending&gt;0 then labelRow(pending..&quot; energy drink(s) waiting for free bag space.&quot;,54) end
+ local pendingBread=player:GetAttribute(&quot;PendingBread&quot;) or 0
+ if pendingBread&gt;0 then labelRow(pendingBread..&quot; bread waiting for free bag space.&quot;,54) end
  local grid=Instance.new(&quot;Frame&quot;); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new(&quot;UIGridLayout&quot;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
@@ -4866,7 +5068,7 @@ end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  toast.Position=UDim2.new(.14,0,0,50)
- menuCore(mode~=nil)
+ menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;ITEM SHOP&quot;,Temple=&quot;MINING TEMPLE&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
@@ -4963,9 +5165,11 @@ player.AttributeChanged:Connect(refresh)
 player:GetAttributeChangedSignal(&quot;Bread&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;EnergyDrinks&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;PendingEnergyDrinks&quot;):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal(&quot;PendingBread&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function()
  if player:GetAttribute(&quot;LocalMerchantActive&quot;) then dismissedShop=nearShop;open(nil) end
 end)
+player:GetAttributeChangedSignal(&quot;LocalDailyActive&quot;):Connect(function() menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true) end)
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; then render() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match(&quot;^(.-)  |&quot;)..&quot;  |  ◉ &quot;..compact(cash.Value) end; refresh() end)
 local toastRevision=0
@@ -5074,7 +5278,7 @@ local function set(value)
  wanted=value; remote:FireServer(value)
 end
 Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
- if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
+ if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) then
   set(true)
  elseif state==Enum.UserInputState.End then
   set(false)
@@ -5086,6 +5290,7 @@ Input.WindowFocusReleased:Connect(function() set(false) end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalMerchantActive&quot;) then set(false) end end)
+player:GetAttributeChangedSignal(&quot;LocalDailyActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalDailyActive&quot;) then set(false) end end)
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;EnergyHUD&quot;; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
@@ -5112,7 +5317,7 @@ RunService.RenderStepped:Connect(function(dt)
  breadTime.Text=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
  text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;&quot; or &quot;  •  Hold Shift: run&quot;)
  if energy&lt;=0 and wanted then set(false) end
- UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;))
+ UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Account-authorized movement aid. The server controls permission and flight state.
@@ -5287,6 +5492,7 @@ local sideShowing
 local sideDismissed={}
 local breadTipAfter=0
 local sideTips={
+ {&quot;Daily&quot;,&quot;YOUR FIRST FIVE MINUTES!&quot;,&quot;Well done on your first five minutes of play! Come back every day for five minutes to earn prizes!&quot;},
  {&quot;Bread&quot;,&quot;YOUR FIRST BREAD!&quot;,&quot;Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!&quot;},
  {&quot;Deposit&quot;,&quot;ORES DEPOSITED!&quot;,&quot;Walking over the drop-off point automatically puts your ores in the warehouse. Head to the ore shop to sell from your bag or directly from the warehouse.&quot;},
  {&quot;Break&quot;,&quot;PICKAXE WORN OUT&quot;,&quot;Your trusty pickaxe has mined its last ore! Head to the pickaxe shop to buy a new one and get back to your mining empire.&quot;},
@@ -5298,7 +5504,9 @@ local function update()
  local step=player:GetAttribute(&quot;TutorialStep&quot;) or 0
  local entry=messages[step]
  local main=entry~=nil and (player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1)&lt;step and dismissed~=step
+ if player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not sideDismissed.Daily then main=false end
  energyShowing=not main and player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true and not energyDismissed
+ if player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not sideDismissed.Daily then energyShowing=false end
  sideShowing=nil
  if not main and not energyShowing then
   for _,tip in sideTips do

@@ -30,6 +30,7 @@ The complete editable world is tracked in `assets/EditableWorld.xml` with genera
 | Miners/build/repair/placement | MinersService, MinerConstruction; Miners.client, MinerPreview |
 | Save encoding/session locks | ProfileCodec, ProfileStore |
 | Energy and animation | SprintService; Sprint.client, Locomotion.client |
+| Daily playtime/streak/rewards | DailyRewards, DailyService, Daily.client; ProfileStore, ProfileCodec |
 | Shared pickups/death/drop expiry | Pickups, DeathChests, DroppedItems.server |
 | Owner-local passage rocks/sign fade | ShortcutsService; Shortcuts.client, PlaceSigns.client |
 | Audio and workers | Audio; AreaAudio.client, Workers.client |

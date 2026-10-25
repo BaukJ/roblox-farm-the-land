@@ -30,3 +30,17 @@ assert(rejoin.Cash==10000,'Durable receipt replay survives rejoin')
 rejoin.ProfileReady=false
 assert(not nextServer.GrantPurchase(rejoin,"receipt-3",grant),'Unready profiles cannot receive purchases')
 print('PASS atomic purchase/reward saving, duplicate receipts, failed-save retry and cross-session receipt replay')
+local oldCapture,oldApply=Codec.Capture,Codec.Apply
+Codec.Capture=function(p)local data=oldCapture(p);data.DailyClaimDay=p.DailyClaimDay;return data end
+Codec.Apply=function(p,data)p.DailyClaimDay=data and data.DailyClaimDay;return oldApply(p,data) end
+local daily=player();daily.UserId=44;local journal=factory();assert(journal.Load(daily));daily.ProfileReady=true
+local function gift()
+ if daily.DailyClaimDay==20000 then return false end
+ daily.DailyClaimDay=20000;daily.Cash+=500;return true
+end
+fail=true;assert(not journal.GrantReward(daily,gift));assert(daily.Cash==500 and daily.DailyClaimDay==20000)
+fail=false;assert(not journal.GrantReward(daily,gift) and daily.Cash==500,'Failed daily save cannot grant twice')
+assert(journal.Save(daily,true))
+local again=player();again.UserId=44;assert(factory().Load(again))
+assert(again.Cash==500 and again.DailyClaimDay==20000,'Daily marker and reward must persist together')
+print('PASS atomic daily marker/reward persistence, failed-save retry and reconnect')

@@ -309,7 +309,9 @@ local function drawWarehouse()
 end
 local function drawInventory()
  local pending=player:GetAttribute("PendingEnergyDrinks") or 0
- if pending>0 then labelRow(pending.." paid energy drink(s) waiting for a free bag space.",54) end
+ if pending>0 then labelRow(pending.." energy drink(s) waiting for free bag space.",54) end
+ local pendingBread=player:GetAttribute("PendingBread") or 0
+ if pendingBread>0 then labelRow(pendingBread.." bread waiting for free bag space.",54) end
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
@@ -486,7 +488,7 @@ end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  toast.Position=UDim2.new(.14,0,0,50)
- menuCore(mode~=nil)
+ menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
@@ -583,9 +585,11 @@ player.AttributeChanged:Connect(refresh)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
+player:GetAttributeChangedSignal("LocalDailyActive"):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true) end)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match("^(.-)  |").."  |  ◉ "..compact(cash.Value) end; refresh() end)
 local toastRevision=0

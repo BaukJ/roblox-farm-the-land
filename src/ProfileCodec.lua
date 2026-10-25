@@ -11,7 +11,7 @@ function Codec.Capture(player)
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
  data.EnergyTipSeen=player:GetAttribute("EnergyTipSeen")==true
- for _,tip in {"Bread","Deposit","Break"} do
+ for _,tip in {"Bread","Deposit","Break","Daily"} do
   data[tip.."TipTriggered"]=player:GetAttribute(tip.."TipTriggered")==true
   data[tip.."TipSeen"]=player:GetAttribute(tip.."TipSeen")==true
  end
@@ -20,6 +20,8 @@ function Codec.Capture(player)
  data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
  data.SecondPouchRank=player:GetAttribute("SecondPouchRank") or 0
  data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
+ data.PendingBread=player:GetAttribute("PendingBread") or 0
+ for _,key in {"DailyCalendarDay","DailySeconds","DailyClaimDay","DailyStreak","FirstPlaySeconds"} do data[key]=player:GetAttribute(key) end
  data.Position=Positions.Capture(player)
  data.GoldCredit=player:GetAttribute("GoldCredit") or 0
  data.GoldOfferFloor=player:GetAttribute("GoldOfferFloor") or 0
@@ -42,7 +44,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
- for _,tip in {"Bread","Deposit","Break"} do
+ for _,tip in {"Bread","Deposit","Break","Daily"} do
   player:SetAttribute(tip.."TipTriggered",data[tip.."TipTriggered"]==true)
   player:SetAttribute(tip.."TipSeen",data[tip.."TipSeen"]==true)
  end
@@ -51,6 +53,11 @@ function Codec.Apply(player,data)
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
+ player:SetAttribute("PendingBread",count(data.PendingBread))
+ for _,key in {"DailyCalendarDay","DailyClaimDay"} do player:SetAttribute(key,Rules.Integer(data[key],1e7) and data[key] or -1) end
+ player:SetAttribute("DailySeconds",math.min(300,count(data.DailySeconds)))
+ player:SetAttribute("FirstPlaySeconds",math.min(300,count(data.FirstPlaySeconds)))
+ player:SetAttribute("DailyStreak",math.min(10,count(data.DailyStreak)))
  Positions.Load(player,data.Position)
  player:SetAttribute("PendingGoldAmount",nil);player:SetAttribute("PendingGoldEncounter",nil);player:SetAttribute("PendingGoldProduct",nil)
  player:SetAttribute("GoldCredit",count(data.GoldCredit,1e15))

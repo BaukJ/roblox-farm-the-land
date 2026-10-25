@@ -2,7 +2,7 @@
 
 Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.
 
-Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Level L begins at max(0, floor(100 × (L−1)^1.7) − 50) total XP. Level 2 requires 50 XP (25 Clay hits); level 3 requires 274 XP; level 4 requires 597 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Death preserves XP.
+Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Daily gifts additionally award10% of the current level's full XP span, or20% on day10. Level L begins at max(0, floor(100 × (L−1)^1.7) − 50) total XP. Level 2 requires 50 XP (25 Clay hits); level 3 requires 274 XP; level 4 requires 597 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Death preserves XP.
 
 ## Early milestones
 

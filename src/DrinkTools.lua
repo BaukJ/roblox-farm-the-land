@@ -16,7 +16,9 @@ function Drinks.Deliver(player)
   player:SetAttribute("PendingEnergyDrinks",pending-moved)
   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+moved)
  end
- return moved
+ local bread=math.min(player:GetAttribute("PendingBread") or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ if bread>0 then player:SetAttribute("PendingBread",player:GetAttribute("PendingBread")-bread);player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread) end
+ return moved+bread
 end
 function Drinks.Sync(player)
  Drinks.Deliver(player)
@@ -76,7 +78,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {"Bread","EnergyDrinks","PendingEnergyDrinks","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {"Bread","EnergyDrinks","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA("IntValue") then value.Changed:Connect(update) end end

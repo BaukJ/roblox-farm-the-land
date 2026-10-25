@@ -180,6 +180,11 @@ function UI.Preview(parent,kind,color)
  elseif kind=="Ore" then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
+ elseif kind=="Coin" then
+  local coin=piece(Vector3.new(.28,2.5,2.5),Vector3.new(0,1.4,0),gold,Enum.PartType.Cylinder,Enum.Material.Metal)
+  coin.CFrame*=CFrame.Angles(0,math.pi/2,0)
+  local stamp=piece(Vector3.new(.34,1.4,1.4),Vector3.new(0,1.4,0),Color3.fromRGB(255,222,127),Enum.PartType.Cylinder,Enum.Material.Metal)
+  stamp.CFrame=coin.CFrame
  elseif kind=="GoldChest" then
   piece(Vector3.new(3.2,1.5,2.2),Vector3.new(0,.8,0),wood,nil,Enum.Material.WoodPlanks)
   local lid=piece(Vector3.new(3.3,.45,2.3),Vector3.new(0,2,-.7),wood,nil,Enum.Material.WoodPlanks);lid.CFrame*=CFrame.Angles(-.65,0,0)

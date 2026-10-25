@@ -17,6 +17,7 @@ local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
 local Drinks=require(script.Parent.DrinkTools)
 local Positions=require(script.Parent.PlayerPosition)
+local Daily=require(script.Parent.DailyService)
 local feedback=ReplicatedStorage.Mining.Feedback
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
@@ -29,7 +30,8 @@ local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
- for _,tip in {"Bread","Deposit","Break"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
+ for _,tip in {"Bread","Deposit","Break","Daily"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
+ player:SetAttribute("DailyCalendarDay",-1);player:SetAttribute("DailyClaimDay",-1);player:SetAttribute("DailySeconds",0);player:SetAttribute("DailyStreak",0);player:SetAttribute("FirstPlaySeconds",0);player:SetAttribute("PendingBread",0)
  player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
@@ -56,6 +58,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
  end
  player:SetAttribute("ProfileReady",true)
+ Daily.Step(player,0,os.time())
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player)
  local function characterAdded(character)
@@ -128,13 +131,14 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="SideTipSeen" then
-  if (a=="Bread" or a=="Deposit" or a=="Break") and player:GetAttribute(a.."TipTriggered")==true and player:GetAttribute(a.."TipSeen")~=true then
+  if (a=="Bread" or a=="Deposit" or a=="Break" or a=="Daily") and player:GetAttribute(a.."TipTriggered")==true and player:GetAttribute(a.."TipSeen")~=true then
    player:SetAttribute(a.."TipSeen",true);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="EnergyTipSeen" then
   if player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true then
    player:SetAttribute("EnergyTipSeen",true);task.spawn(Profiles.Save,player,false)
   end
+ elseif action=="ClaimDaily" then message=Daily.Claim(player)
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
  elseif action=="DepositAll" then
@@ -150,8 +154,10 @@ Players.PlayerRemoving:Connect(function(player)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
  Drinks.Cleanup(player);Positions.Cleanup(player)
+ Daily.Cleanup(player)
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
 Merchants.Start(Commerce)
 Positions.Start()
+Daily.Start()

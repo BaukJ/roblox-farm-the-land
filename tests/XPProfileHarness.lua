@@ -38,6 +38,7 @@ local function run(Codec,Items)
  assert(p:GetAttribute("TutorialStep")==0 and p:GetAttribute("TutorialSeenStep")==-1,"Legacy saves get the introduction")
  p:SetAttribute("TutorialStep",3);p:SetAttribute("TutorialSeenStep",3);p:SetAttribute("EnergyTipTriggered",true);p:SetAttribute("EnergyTipSeen",true);p:SetAttribute("BreadUntil",os.time()+40)
  p:SetAttribute("SecondPouchRank",4)
+ p:SetAttribute("DailyCalendarDay",20000);p:SetAttribute("DailyClaimDay",19999);p:SetAttribute("DailyStreak",5);p:SetAttribute("DailySeconds",175);p:SetAttribute("FirstPlaySeconds",300);p:SetAttribute("PendingBread",5);p:SetAttribute("DailyTipTriggered",true);p:SetAttribute("DailyTipSeen",true)
  for _,tip in {"Bread","Deposit","Break"} do p:SetAttribute(tip.."TipTriggered",true);p:SetAttribute(tip.."TipSeen",tip~="Deposit") end
  p:SetAttribute("PendingGoldProduct",12345678901);p:SetAttribute("PendingGoldAmount",50000);p:SetAttribute("PendingGoldEncounter","encounter-a")
  p:SetAttribute("XP",987);local snapshot=Codec.Capture(p);assert(snapshot.XP==987)
@@ -46,6 +47,7 @@ local function run(Codec,Items)
  assert(nextPlayer:GetAttribute("PendingEnergyDrinks")==2 and Positions.Capture(nextPlayer).X==140 and Positions.Capture(nextPlayer).Y==-65 and Positions.Capture(nextPlayer).Yaw==1,'Delivery backlog and location survive codec round-trip')
  assert(nextPlayer:GetAttribute("TutorialStep")==3 and nextPlayer:GetAttribute("TutorialSeenStep")==3,"Tutorial acknowledgements survive rejoin")
  assert(nextPlayer:GetAttribute("SecondPouchRank")==4,'Separate pouch coin rank survives rejoin')
+ for _,key in {"DailyCalendarDay","DailyClaimDay","DailyStreak","DailySeconds","FirstPlaySeconds","PendingBread","DailyTipTriggered","DailyTipSeen"} do assert(nextPlayer:GetAttribute(key)==p:GetAttribute(key),"Daily progress/backlog survives rejoin: "..key) end
  assert(nextPlayer:GetAttribute("PendingGoldProduct")==12345678901 and nextPlayer:GetAttribute("PendingGoldAmount")==50000 and nextPlayer:GetAttribute("PendingGoldEncounter")=="encounter-a",'Paid supplies and gold quote survive rejoin')
  assert(nextPlayer:GetAttribute("EnergyTipSeen") and nextPlayer:GetAttribute("EnergyTipTriggered") and nextPlayer:GetAttribute("BreadUntil")==p:GetAttribute("BreadUntil"),"Energy tutorial and bread expiry survive rejoin")
  for _,tip in {"Bread","Deposit","Break"} do assert(nextPlayer:GetAttribute(tip.."TipTriggered")==true and nextPlayer:GetAttribute(tip.."TipSeen")== (tip~="Deposit"),"Seen and pending side tips survive rejoin") end

@@ -35,7 +35,7 @@ local function drinkEquipped()
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
- return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive")
+ return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive")
 end
 local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()<nextDrink then return end
@@ -83,7 +83,7 @@ RunService.RenderStepped:Connect(function()
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local map = workspace:FindFirstChild("MiningValley")
 	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") then
+	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA("BasePart") and wall:GetAttribute("OreType") then
 				local d = distance(root,wall)

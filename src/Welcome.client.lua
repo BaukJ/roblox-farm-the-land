@@ -22,6 +22,7 @@ local sideShowing
 local sideDismissed={}
 local breadTipAfter=0
 local sideTips={
+ {"Daily","YOUR FIRST FIVE MINUTES!","Well done on your first five minutes of play! Come back every day for five minutes to earn prizes!"},
  {"Bread","YOUR FIRST BREAD!","Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!"},
  {"Deposit","ORES DEPOSITED!","Walking over the drop-off point automatically puts your ores in the warehouse. Head to the ore shop to sell from your bag or directly from the warehouse."},
  {"Break","PICKAXE WORN OUT","Your trusty pickaxe has mined its last ore! Head to the pickaxe shop to buy a new one and get back to your mining empire."},
@@ -33,7 +34,9 @@ local function update()
  local step=player:GetAttribute("TutorialStep") or 0
  local entry=messages[step]
  local main=entry~=nil and (player:GetAttribute("TutorialSeenStep") or -1)<step and dismissed~=step
+ if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then main=false end
  energyShowing=not main and player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true and not energyDismissed
+ if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then energyShowing=false end
  sideShowing=nil
  if not main and not energyShowing then
   for _,tip in sideTips do

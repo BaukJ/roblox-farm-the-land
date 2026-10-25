@@ -31,6 +31,8 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Shops and interfaces
 
+Daily gifts require five minutes of online play each UTC calendar day, accumulated across rejoins. The ten-day track is XP, coins, XP, coins, small chest, XP, coins, XP, coins, grand chest. Miss a claim day or finish day10 and the next day starts at day1. Today's ready gift glows, future days are grey, claimed days are solid. Show XP/coin artwork but no fixed XP/coin amounts: calculate at collection using the current level. Ordinary XP and small-chest XP are 10% of the XP span to the next level; ordinary coins and small-chest coins are 10% of the level-based dwarf chest value. Grand chest uses20% of both. Round rewards up; at maximum level use the final level's XP span. Day5 also gives1 energy drink and3 bread; day10 gives3 drinks and5 bread. Overflow supplies wait safely for bag space and remain saved. Claim marker and reward share one profile save. First lifetime five minutes gets a one-time congratulatory tutorial above the daily screen; all timing/tutorial/streak progress saves and admin gameplay reset restarts it. The daily screen hides the native toolbelt while open.
+
 Below the top-right gold counter, show a warehouse fill bar labelled “Warehouse used/capacity”. It updates with stored ores, coin upgrades and double shelves; green through 80%, orange above 80%, red at or beyond full. Hide it with the normal HUD while a shop is open.
 
 - Bag capacity uses the existing top feedback bubble: show “Bag full” once on reaching capacity, rearm after usage falls below capacity, and keep the final ore award from immediately replacing the notice. Retain the native toolbelt counter.
