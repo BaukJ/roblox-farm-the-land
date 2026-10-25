@@ -1,5 +1,12 @@
 # Handoff to the next Codex session
 
+## Rock-face rivers and passage channel (2026-10-25)
+
+RoomScenery version3 extends all five room streams to two actual wall blocks each, with dark rock-mouth panels and stone arches/jambs; spring source enters raised basins. Select nearest unused physical Quarry/Cavern wall, not ideal circle coordinates (mouths must not fall into a passage opening). Store StreamEndpoint metadata. New PassageStream connects existing Greenstone/ironwood water via room arcs and Road5 left edge atX=-11, with noncolliding gravel banks/glints. Native streaming and all progression/gates unchanged. Room5 flat floor overlaps the slope: analytic cylinder-edge intersection inserts a tiny cascade at the rim so water never disappears under its floor. MineLayout calls ConnectPassage after room creation; Upgrade replaces the channel repeat-safely.
+
+BakedRoomScenery passes10 mouth endpoints/6+ passage segments/alignment/static budget/repeat migrations; BakedCliffs passes unchanged walls/gates/bookmarked camera/streaming. StudioStreamConnections checks raycast hits against actual wall faces (filter excludes overlapping invisible shields), passage side clearance,108 supported water samples including cascade. Full live EDIT ExpandedMap audit passes. Desktop passage/ironwood visually inspected; no physical-phone FPS claim. Sources and geometry synced in existing Studio edit; captured user camera restored and final draft save completion confirmed. No publish/push/profile changes.
+
+
 ## Eleven-room art and streams (2026-10-25)
 
 New RoomScenery module replaces all11 landmark assemblies with detailed themed props, especially willow32 curved hanging leaf strands (160 segments/320 lance leaves), roots and arched boughs. Wagon has rails/sleepers/wheels/straps/cargo/shovel; arches segmented/weathered; hoist braced with pulley/rope/staved bucket; spring has connected basins/cascades/outlet; red ironwood, curved fossil ribcage, pointed crystal organ, spotted glowcaps, forge/anvil/tools and Stonebridge arch/crest/rubble. Five shallow streams in rooms1/3/5/6/9 with gravel/reed banks, current glints and seep rocks. Retuned cavern pool material to avoid glass glare. Water remains decorative over intact floors; no swimming/gameplay changes.

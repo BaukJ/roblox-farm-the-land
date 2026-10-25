@@ -276,6 +276,7 @@ function Layout.Build(map,helpers)
  sealed:SetAttribute("FutureShortcut",true)
  sign("Foundation marker",final+Vector3.new(0,7,38),Vector3.new(0,0,-1),"STONEBRIDGE FOUNDATIONS\nThe village well is directly above",23,4)
  map:SetAttribute("MainTrailLength",total); map:SetAttribute("MainTrailSeconds",total/Config.Energy.WalkSpeed)
+ require(script.Parent.RoomScenery).ConnectPassage(map)
  map:SetAttribute("FinalChamberCenter",final); map:SetAttribute("LayoutVersion",Plan.Version)
  return wallList
 end

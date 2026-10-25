@@ -13,7 +13,14 @@ for _,room in map.ExplorationRooms:GetChildren() do
  local center=room:GetAttribute("Center")
  assert(math.abs(frame.Position.Y-center.Y)<.01 and frame.UpVector.Y>.99999,"Landmark tilted or below floor: "..room.Name)
  assert(math.abs((frame.Position-center).Magnitude-(room:GetAttribute("Radius")-16))<.01,"Landmark shifted from protected alcove: "..room.Name)
- if feature:GetAttribute("HasStream") then streams+=1 end
+ if feature:GetAttribute("HasStream") then
+  streams+=1;local mouths=0
+  for _,p in feature:GetChildren() do if p:GetAttribute("StreamRockMouth") then
+   mouths+=1;local endPoint=p:GetAttribute("StreamEndpoint");local flat=r.Vector3.new(endPoint.X-center.X,0,endPoint.Z-center.Z)
+   assert(math.abs(flat.Magnitude-(room:GetAttribute("Radius")-3))<.01,"Water must terminate inside rock face")
+  end end
+  assert(mouths==2,"Every stream needs rock source/outlet")
+ end
  if room:GetAttribute("Index")==1 then willow=feature end
  local count=0
  for _,p in feature:GetChildren() do
@@ -24,7 +31,15 @@ for _,room in map.ExplorationRooms:GetChildren() do
  assert(count>20 and count<650,"Unbounded scenery cost")
  total+=count
 end
-assert(streams==5 and total<1500)
+assert(streams==5 and total<1800)
+local channel=map.PassageStream;assert(channel and channel:GetAttribute("RouteId")=="Road5")
+local channelParts=#channel:GetChildren();assert(channelParts<150)
+local lane=map.LaneRoutes.Road5;local roadFrame=r.CFrame.lookAt(lane:GetAttribute("From"),lane:GetAttribute("To"));local sections=0
+for _,p in channel:GetChildren() do
+ assert(not p.CanCollide and not p.CanQuery and not p.CanTouch)
+ if p:GetAttribute("PassageSection") then sections+=1;assert(math.abs(roadFrame:PointToObjectSpace(p.CFrame.Position).X+11)<.01,"Water must stay beside passage walking lane") end
+end
+assert(sections>=6)
 local strands,leaves=0,0
 for _,p in willow:GetChildren() do
  if p.Name=="Hanging willow leaf strand" then strands+=1;assert(p.Shape~=r.Enum.PartType.Ball and not p.CastShadow) end
@@ -33,5 +48,6 @@ for _,p in willow:GetChildren() do
 end
 assert(strands==160 and leaves==320)
 assert(S.Upgrade(map,r)==total,"Repeated scenery upgrade duplicates/losses")
+assert(#map.PassageStream:GetChildren()==channelParts,"Repeated passage migration duplicates/losses")
 for _,room in map.ExplorationRooms:GetChildren() do for _,feature in room:GetChildren() do if feature:GetAttribute("RoomLandmark") then assert((feature:GetAttribute("SceneryFrame").Position-frames[room.Name].Position).Magnitude<.01) end end end
 print("PASS room art:11 upright landmarks,5 streams,160 willow strand segments/320 leaves, static noncolliding parts, stable repeat migration; parts "..total)

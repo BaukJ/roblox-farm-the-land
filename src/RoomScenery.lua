@@ -1,5 +1,5 @@
 -- Static, streamable room landmarks. Decorative parts never change traversal/mining.
-local Scenery={Version=2}
+local Scenery={Version=3}
 function Scenery.Build(index,frame,model,api)
  api=api or {}
  local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
@@ -41,10 +41,43 @@ function Scenery.Build(index,frame,model,api)
   p.CFrame=frame*CF.lookAt((a+b)/2,b);p.Transparency=.12;p.Reflectance=0;p.CastShadow=false;p:SetAttribute("SceneryWater",true)
   return p
  end
+ local usedMouthWalls={}
+ local function rockMouth(x,y)
+  local radius=index==1 and 69 or 51;local reach=radius-16
+  local z=math.sqrt((radius-3)^2-x*x)-reach
+  local endPoint=V.new(x,y,z)
+  local desired=frame:PointToWorldSpace(endPoint);local chosen,distance
+  for _,wall in model.Parent:GetChildren() do
+   if (wall.Name=="Quarry rock face" or wall.Name=="Cavern rock face") and not usedMouthWalls[wall] then
+    local p=wall.CFrame.Position;local d=(V.new(p.X,desired.Y,p.Z)-desired).Magnitude
+    if not distance or d<distance then chosen,distance=wall,d end
+   end
+  end
+  assert(chosen,"Stream requires a rock face");usedMouthWalls[chosen]=true
+  local world=chosen.CFrame.Position+chosen.CFrame.LookVector*(chosen.Size.Z/2-2)
+  world=V.new(world.X,frame.Position.Y+y,world.Z);endPoint=frame:PointToObjectSpace(world)
+  local radial=V.new(endPoint.X,0,endPoint.Z+reach).Unit
+  local mouth=endPoint-radial*2.5
+  local mouthFrame=CF.lookAt(mouth,mouth-radial)
+  local back=part("Stream rock opening",V.new(3.8,2.6,.14),mouth+V.new(0,1.3,0),color(23,35,35),E.Material.Slate)
+  back.CFrame=frame*mouthFrame*CF.new(0,1.3,0);back:SetAttribute("StreamRockMouth",true)
+  back:SetAttribute("RockReach",radius-3);back:SetAttribute("StreamEndpoint",frame:PointToWorldSpace(endPoint))
+  for n=0,6 do
+   local angle=n*math.pi/6
+   local block=part("Stream mouth arch stone",V.new(.8,.9,.65),V.zero,stone,E.Material.Rock)
+   block.CFrame=frame*mouthFrame*CF.new(math.cos(angle)*2,1.1+math.sin(angle)*1.8,-.15)*CF.Angles(0,0,angle-math.pi/2)
+  end
+  for _,side in {-1,1} do
+   local post=part("Stream mouth jamb",V.new(.7,1.25,.7),V.zero,stone,E.Material.Rock)
+   post.CFrame=frame*mouthFrame*CF.new(side*2,.65,-.15)
+  end
+  return endPoint
+ end
  local function stream(points)
   model:SetAttribute("HasStream",true)
-  for _,at in {points[1],points[#points]} do
-   for _,side in {-1,1} do rock("Stream seep boulder",at+V.new(side*1.6,.3,0),V.new(2.3,1.2,2.6),stone,side+index) end
+  local last=points[#points];table.insert(points,V.new(last.X,.25,1));table.insert(points,rockMouth(last.X<0 and -16 or 16,.25))
+  if index~=5 then
+   local first=points[1];table.insert(points,1,V.new(first.X,.25,1));table.insert(points,1,rockMouth(first.X<0 and -16 or 16,.25))
   end
   for n=1,#points-1 do
    local a,b=points[n],points[n+1];local side=V.new(-(b-a).Z,0,(b-a).X).Unit
@@ -148,6 +181,7 @@ function Scenery.Build(index,frame,model,api)
    if tier>1 then water("Spring cascade",V.new(-1,y+.6,tier*2-5),V.new(-1,y-1.05,tier*2-7),2.2) end
   end
   for n=1,6 do rock("Spring tufa boulder",V.new(n%3*6-6,.7,math.floor(n/3)*8-3),V.new(2,1.6,2.4),moss,n) end
+  local source=rockMouth(-1,5.67);water("Spring rock-face source",source,V.new(-1,5.67,3),2.2)
   water("Spring outlet cascade",V.new(-1,2.3,-3),V.new(-1,.25,-6),2.2)
   stream({V.new(-1,.25,-6),V.new(-5,.25,-10),V.new(-10,.25,-7),V.new(-14,.25,-10)})
  elseif index==6 then
@@ -209,6 +243,64 @@ function Scenery.Build(index,frame,model,api)
  end
  return model
 end
+-- One continuous side channel joins the springs and ironwood streams via Road5.
+function Scenery.ConnectPassage(map,api)
+ api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
+ local I=api.Instance or Instance;local RGB=api.Color3 or Color3;local E=api.Enum or Enum
+ local old=map:FindFirstChild("PassageStream");if old then old:Destroy() end
+ local model=I.new("Model");model.Name="PassageStream";model:SetAttribute("RouteId","Road5");model.Parent=map
+ local rooms,features={},{}
+ for _,room in map.ExplorationRooms:GetChildren() do
+  local index=room:GetAttribute("Index");rooms[index]=room
+  for _,feature in room:GetChildren() do if feature:GetAttribute("RoomLandmark") then features[index]=feature end end
+ end
+ local lane=map.LaneRoutes.Road5
+ local from,to=lane:GetAttribute("From"),lane:GetAttribute("To")
+ local right=CF.lookAt(from,to).RightVector
+ local a,b=from-right*11+V.new(0,.25,0),to-right*11+V.new(0,.25,0)
+ local start=features[5]:GetAttribute("SceneryFrame"):PointToWorldSpace(V.new(-10,.25,-7))
+ local finish=features[6]:GetAttribute("SceneryFrame"):PointToWorldSpace(V.new(-9,.25,-9))
+ local points={start};local roadSegments={};local cascades={}
+ local function arc(room,first,last)
+  local center=room:GetAttribute("Center");local firstAngle=math.atan2(first.Z-center.Z,first.X-center.X)
+  local lastAngle=math.atan2(last.Z-center.Z,last.X-center.X)
+  local delta=(lastAngle-firstAngle+math.pi)%(2*math.pi)-math.pi
+  local steps=math.max(1,math.ceil(math.abs(delta)/.23))
+  for n=0,steps do local angle=firstAngle+delta*n/steps
+   table.insert(points,center+V.new(math.cos(angle)*27,.25,math.sin(angle)*27))
+  end
+  table.insert(points,last)
+ end
+ arc(rooms[5],start,a)
+ -- The room floor overlaps the start of the slope. Keep water on that rim,
+ -- then drop over its edge as a short cascade rather than burying it.
+ local center=rooms[5]:GetAttribute("Center");local radius=rooms[5]:GetAttribute("Radius")+7
+ local d=b-a;local o=a-center;local square=d.X*d.X+d.Z*d.Z;local dot=o.X*d.X+o.Z*d.Z
+ local exit=(-dot+math.sqrt(dot*dot-square*(o.X*o.X+o.Z*o.Z-radius*radius)))/square
+ local rim=a:Lerp(b,exit);rim=V.new(rim.X,center.Y+.25,rim.Z)
+ table.insert(points,rim);roadSegments[#points-1]=true
+ local below=a:Lerp(b,exit+.0005);table.insert(points,below);roadSegments[#points-1]=true;cascades[#points-1]=true
+ for n=1,6 do if n/6>exit+.0005 then table.insert(points,a:Lerp(b,n/6));roadSegments[#points-1]=true end end
+ arc(rooms[6],b,finish)
+ model:SetAttribute("StreamStart",start);model:SetAttribute("StreamEnd",finish)
+ local function piece(name,size,frame,tint,material)
+  local p=I.new("Part");p.Name=name;p.Size=size;p.CFrame=frame;p.Color=tint;p.Material=material
+  p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false;p.Parent=model;return p
+ end
+ for n=1,#points-1 do
+  local p,q=points[n],points[n+1];local delta=q-p
+  if delta.Magnitude>.05 then
+   local frame=CF.lookAt((p+q)/2,q)
+   local water=piece("Passage stream water",V.new(3.1,.12,delta.Magnitude+.3),frame,RGB.fromRGB(46,108,121),E.Material.SmoothPlastic)
+   water.Transparency=.12;water:SetAttribute("SceneryWater",true);water:SetAttribute("PassageSection",roadSegments[n]==true);water:SetAttribute("SmallCascade",cascades[n]==true)
+   water:SetAttribute("From",p);water:SetAttribute("To",q)
+   piece("Passage stream gravel",V.new(4.2,.08,delta.Magnitude+.3),frame*CF.new(0,-.12,0),RGB.fromRGB(94,120,116),E.Material.Pebble)
+   for _,side in {-1,1} do piece("Passage stream bank",V.new(.55,.18,delta.Magnitude+.3),frame*CF.new(side*1.8,0,0),RGB.fromRGB(112,132,111),E.Material.Pebble) end
+   local glint=piece("Passage current glint",V.new(.1,.025,1.5),frame*CF.new(.45,.09,0),RGB.fromRGB(185,225,216),E.Material.SmoothPlastic);glint.Transparency=.48
+  end
+ end
+ return model
+end
 -- Replace landmarks only: preserve floors, walls, ores, station IDs and overview.
 function Scenery.Upgrade(map,api,frames)
  api=api or {};local CF=api.CFrame or CFrame;local V=api.Vector3 or Vector3;local I=api.Instance or Instance
@@ -245,8 +337,9 @@ function Scenery.Upgrade(map,api,frames)
    else frame=piece.CFrame*(anchor[3] or CF.new()):Inverse()*CF.new(-anchor[2]) end
   end
   local next=I.new("Model");next.Name=previous.Name;next:SetAttribute("RoomLandmark",true)
-  Scenery.Build(index,frame,next,api);next.Parent=room;previous:Destroy();total+=#next:GetChildren()
+  next.Parent=room;Scenery.Build(index,frame,next,api);previous:Destroy();total+=#next:GetChildren()
  end
+ Scenery.ConnectPassage(map,api)
  return total
 end
 return Scenery
