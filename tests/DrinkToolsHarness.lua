@@ -12,8 +12,9 @@ end
 local Instance={new=node}
 local Vector3={new=function(...)return {...}end}
 local Color3={fromRGB=function(...)return {...}end}
-local CFrame={new=function()return setmetatable({},{__mul=function(a)return a end})end}
-local Enum={Material={Glass=1,Metal=2,SmoothPlastic=3},PartType={Ball=1}}
+local function frame()return setmetatable({},{__mul=function(a)return a end})end
+local CFrame={new=frame,Angles=frame}
+local Enum={Material={Glass=1,Metal=2,SmoothPlastic=3},PartType={Ball=1,Cylinder=2}}
 local used=0;local capacity=5
 local Rules={BagUsed=function(p)return used+(p:GetAttribute('EnergyDrinks') or 0)+(p:GetAttribute('Bread') or 0)end}
 local Progression={Capacity=function()return capacity end}
@@ -26,6 +27,7 @@ local function run(Drinks)
  function p:FindFirstChildOfClass(class)if class=='Backpack' then return backpack end end
  Drinks.Sync(p);local tool=backpack:GetChildren()[1]
  assert(tool and tool:GetAttribute('EnergyDrinkTool') and tool.Name=='Energy drink ×2' and not tool.CanBeDropped)
+ assert(tool.Grip and tool:GetChildren()[1].Shape==Enum.PartType.Cylinder,'Carried drink is a can with an upright grip')
  Drinks.Sync(p);assert(#backpack:GetChildren()==1,'Sync does not duplicate native tools')
  Drinks.Equip(p);assert(Drinks.Equipped(p)==tool,'Bag can equip the real server tool')
  p:SetAttribute('EnergyDrinks',1);Drinks.Sync(p)

@@ -14,7 +14,7 @@ Implemented and synchronized into Studio 2026-10-24. All five real listing IDs a
 
 Configured for universe 10772407568: Energy Drink product 3721702032 (existing), Second Bag pass 2053619209 (existing, enabled at100), Double warehouse shelves pass2053547528 (created,500), gold chest product3721906223 (created,100). Standard drink product3721702032 is10 Robux; pedlar drink product3722009960 is5 Robux. Managed pricing is disabled for both drink products; the other listings retain their requested prices. Config cannot change Roblox's sales price. The client queries MarketplaceService to display the actual local price. Keep the consumable/chest offers in-game; the receipt handler nevertheless honours legitimate externally initiated or delayed purchases.
 
-Default artwork is currently used. Creating listings does not publish the new game code. Rebuild/synchronize, verify in Studio, draft-save, and publish only under the user's publication instructions. No placeholder IDs or purchase-finished events should be used to grant live products.
+Original purchase artwork was uploaded and saved on2026-10-25 for all five entries: both energy-drink products share the generic can; second pouch, double shelves and gold chest have dedicated pictures. All five thumbnails were visibly present in the Roblox shop item catalog. Originals live in assets/purchase-icons/. Creating listings does not publish the new game code. Rebuild/synchronize, verify in Studio, draft-save, and publish only under the user's publication instructions. No placeholder IDs or purchase-finished events should be used to grant live products.
 
 ## Player behaviour
 

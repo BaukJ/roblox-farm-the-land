@@ -1,0 +1,12 @@
+# Purchase artwork
+
+Original listing pictures generated for Mining Valley on 2026-10-25. Source PNGs are1254×1254. Uploaded through Chrome Creator Dashboard to the existing listings; no IDs or prices changed.
+
+| PNG | Roblox listing |
+|---|---|
+| energy-drink.png | Standard product3721702032 and pedlar product3722009960 |
+| second-pouch.png | Pass2053619209 |
+| double-shelves.png | Pass2053547528 |
+| gold-chest.png | Product3721906223 |
+
+The drink is an original generic blue/silver aluminum can with a gold lightning bolt and pull tab, without brand logos. The game uses local 3D previews from UI.lua, so it does not depend on these web thumbnails loading. DrinkTools renders the matching carried can. All five saved pictures were visible in the Roblox shop catalog after upload; proof is in ignored .tools/purchase-icons-proof.png.

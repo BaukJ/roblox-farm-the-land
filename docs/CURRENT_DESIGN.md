@@ -109,3 +109,6 @@ UI polish: level-up lists contain actual unlocks only; all machine-component unl
 
 
 Pedlar dialogue uses the same UI.ShopTile cards as the item shop, a short “Bargains and special items” caption, crossed-out regular prices beside discounted offers, and reserves110px of vertical space for the native toolbelt. Admin controls use exactly two rows (five actions then four), with mobile scaling and reserved toolbelt space. Gold dwarf retains its separate chest description/purchase flow.
+
+
+Icon art: energy drink is a generic slim blue/silver can with gold lightning, rolled rims and pull tab, also reflected in the held Tool. Running uses a full posed runner and motion streaks. Other previews distinguish health/endurance, recovery, repeated mining, shelving, drill cutter, finned engine, wooden basket and tracked chassis. Double shelves shows two racks rather than reusing the standard warehouse icon. The five Roblox monetization entries have original listing pictures stored under assets/purchase-icons/.

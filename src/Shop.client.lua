@@ -159,7 +159,7 @@ local function drawUpgrades()
  end
  for _,kind in ipairs({"SecondPouch","DoubleShelves"}) do
   local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
-  local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "WarehouseCapacity",Color3.fromRGB(213,178,90),function()
+  local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "DoubleShelves",Color3.fromRGB(213,178,90),function()
    local info=passInfo[definition.Id]
    if pouch and player:GetAttribute("SecondPouchOwned") then request("SecondBag");return end
    if definition.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux then request(pouch and "SecondBag" or "DoubleShelves") end

@@ -1,5 +1,14 @@
 # Handoff to the next Codex session
 
+## Icon and Roblox purchase artwork refresh (2026-10-25)
+
+UI.Preview now draws a generic blue/silver aluminum lightning can with pull tab/rims, a full running figure with motion streaks, a green endurance heart, recovery cross/arrows, repeated-mining pickaxe/ring, stocked warehouse racks, separate double shelves, tapered drill head, finned engine, wooden basket and tracked frame. The held DrinkTools Tool matches the can, with welded trim and upright grip. Existing bag and bread previews retained after review. All12 models inspected in a disposable client-only desktop gallery at actual56×70 shop size; six main icons checked in iPhone17 Pro landscape. Gallery changes existed only in Play and were discarded; no profile changes or admin Reset.
+
+Four original PNGs generated with imagegen and saved in assets/purchase-icons/. Uploaded through Chrome Creator Dashboard to five existing listings: standard drink3721702032 and pedlar3722009960 share can, gold chest3721906223, pouch pass2053619209, shelves pass2053547528. Save verified and all five thumbnails visibly present together in shop catalog; screenshot .tools/purchase-icons-proof.png. No prices, IDs, listing eligibility or shop publication changed. Chrome user enabled file-URL access after initial chooser limitation; normal native picker worked for first three, browser chooser for passes. Browser refreshed from id3 to4, user catalog tab247656450 retained.
+
+RunCore passes including updated real DrinkTools can/stack/equip/depletion tests. Tracked place rebuilt and UI, Shop and DrinkTools synced to existing Studio. Final draft save checked; no playable-place publish or push. Untracked public/ artwork remains untouched.
+
+
 ## Pedlar/admin phone layout (2026-10-25)
 
 Extracted UI.ShopTile so pedlar and item-shop cards share the exact renderer. Pedlar shows short caption, loaf/drink previews and rich-text struck regular prices20->10 coins and10->5 Robux (actual Marketplace prices). Panel226px, centered45px higher and scales into viewport minus110px to leave native toolbelt visible. Dwarf keeps original transaction/reservation flow in a290px panel. Admin panel700×218 with five top and four bottom actions, preserving Reset arming and server guards. iPhone17 Pro landscape inspected: both panels clear toolbelt, both discounted offers render, actual admin Summon pedlar works, actual bread purchase cash100->90 and Bread0->1. Disposable preview captured/restored; no admin Reset used. RunCore/Build passed; UI sources synced and draft saved, no publish or push.

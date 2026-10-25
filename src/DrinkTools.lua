@@ -40,7 +40,20 @@ function Drinks.Sync(player)
   local cap=Instance.new("Part");cap.Name="Bottle cap";cap.Size=Vector3.new(.48,.22,.48);cap.CFrame=handle.CFrame*CFrame.new(0,.78,0)
   cap.Color=Color3.fromRGB(226,197,114);cap.Material=Enum.Material.Metal;cap.CanCollide=false;cap.CanTouch=false;cap.CanQuery=false;cap.Massless=true;cap.Parent=existing
   local weld=Instance.new("WeldConstraint");weld.Part0=handle;weld.Part1=cap;weld.Parent=cap
-  if bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy() end
+  if bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
+  else
+   handle.Shape=Enum.PartType.Cylinder;handle.Size=Vector3.new(1.35,.65,.65);handle.Color=Color3.fromRGB(39,91,192);handle.Material=Enum.Material.Metal
+   existing.Grip=CFrame.Angles(0,0,math.pi/2)
+   cap.Shape=Enum.PartType.Cylinder;cap.Size=Vector3.new(.08,.67,.67);cap.CFrame=handle.CFrame*CFrame.new(.68,0,0);cap.Color=Color3.fromRGB(199,210,219)
+   local function trim(name,size,offset,tint,shape)
+    local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=handle.CFrame*offset;p.Color=tint;p.Material=Enum.Material.Metal;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Massless=true;if shape then p.Shape=shape end;p.Parent=existing
+    local joint=Instance.new("WeldConstraint");joint.Part0=handle;joint.Part1=p;joint.Parent=p
+   end
+   trim("Can base",Vector3.new(.08,.67,.67),CFrame.new(-.68,0,0),cap.Color,Enum.PartType.Cylinder)
+   trim("Silver label",Vector3.new(.4,.04,.52),CFrame.new(.28,.33,0)*CFrame.Angles(0,math.pi/8,0),cap.Color)
+   trim("Lightning",Vector3.new(.48,.05,.1),CFrame.new(0,.36,0)*CFrame.Angles(0,-.5,0),Color3.fromRGB(239,192,78))
+   trim("Pull tab",Vector3.new(.04,.22,.12),CFrame.new(.74,0,.04),cap.Color)
+  end
   existing.Parent=backpack
  end
  existing.Name=(bread and "Bread ×" or "Energy drink ×")..count

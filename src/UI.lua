@@ -108,44 +108,91 @@ function UI.Slider(parent,getRange,preview,commit)
  return function() if not dragging then update() end end
 end
 function UI.Preview(parent,kind,color)
- local viewport=Instance.new("ViewportFrame"); viewport.Size=UDim2.fromOffset(82,74); viewport.Position=UDim2.fromOffset(6,6)
- viewport.BackgroundTransparency=1; viewport.Ambient=Color3.new(.8,.8,.8); viewport.LightColor=Color3.new(1,1,1); viewport.Parent=parent
- local camera=Instance.new("Camera"); camera.CFrame=CFrame.lookAt(Vector3.new(5,4,6),Vector3.new(0,1,0)); camera.Parent=viewport; viewport.CurrentCamera=camera
- local function piece(size,position,tint)
-  local p=Instance.new("Part"); p.Size=size; p.Position=position; p.Color=tint; p.Material=Enum.Material.Metal; p.Anchored=true; p.Parent=viewport; return p
+ local viewport=Instance.new("ViewportFrame");viewport.Size=UDim2.fromOffset(82,74);viewport.Position=UDim2.fromOffset(6,6)
+ viewport.BackgroundTransparency=1;viewport.Ambient=Color3.fromRGB(185,196,207);viewport.LightColor=Color3.fromRGB(255,242,213);viewport.LightDirection=Vector3.new(-1,-2,-3);viewport.Parent=parent
+ local camera=Instance.new("Camera");camera.CFrame=CFrame.lookAt(Vector3.new(5,4,6),Vector3.new(0,1.2,0));camera.Parent=viewport;viewport.CurrentCamera=camera
+ local silver=Color3.fromRGB(199,210,219);local dark=Color3.fromRGB(47,62,73);local gold=Color3.fromRGB(239,192,78);local wood=Color3.fromRGB(141,91,48)
+ color=color or gold
+ local function piece(size,position,tint,shape,material)
+  local p=Instance.new("Part");p.Size=size;p.Position=position;p.Color=tint;p.Material=material or Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanQuery=false
+  if shape then p.Shape=shape end;p.Parent=viewport;return p
  end
- if kind=="Pickaxe" then
-  piece(Vector3.new(.35,3.4,.35),Vector3.new(0,1.6,0),Color3.fromRGB(124,87,53))
-  piece(Vector3.new(3,.5,.5),Vector3.new(0,3,0),color)
+ local function rod(a,b,width,tint)
+  local p=piece(Vector3.new((b-a).Magnitude,width,width),(a+b)/2,tint,Enum.PartType.Cylinder)
+  p.CFrame=CFrame.lookAt((a+b)/2,b)*CFrame.Angles(0,math.pi/2,0);return p
+ end
+ local function disc(radius,height,y,tint)
+  local p=piece(Vector3.new(height,radius*2,radius*2),Vector3.new(0,y,0),tint,Enum.PartType.Cylinder,Enum.Material.Metal);p.CFrame*=CFrame.Angles(0,0,math.pi/2);return p
+ end
+ local function pickaxe(tint)
+  rod(Vector3.new(0,-.1,0),Vector3.new(0,2.8,0),.26,wood)
+  rod(Vector3.new(0,0,0),Vector3.new(0,.8,0),.35,dark)
+  piece(Vector3.new(1.8,.4,.48),Vector3.new(0,2.6,0),tint,nil,Enum.Material.Metal)
+  for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
+  piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
+ end
+ if kind=="Pickaxe" then pickaxe(color)
  elseif kind=="Ore" then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
  elseif kind=="Bread" then
-  local loaf=piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61));loaf.Shape=Enum.PartType.Ball;loaf.Material=Enum.Material.SmoothPlastic
-  for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.Material=Enum.Material.SmoothPlastic;cut.CFrame*=CFrame.Angles(0,.35,0) end
+  piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61),Enum.PartType.Ball)
+  for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.CFrame*=CFrame.Angles(0,.35,0) end
  elseif kind=="EnergyDrink" then
-  local bottle=piece(Vector3.new(1.2,2.6,1.2),Vector3.new(0,1.3,0),Color3.fromRGB(58,165,136));bottle.Material=Enum.Material.Glass
-  piece(Vector3.new(1,.4,1),Vector3.new(0,2.7,0),Color3.fromRGB(226,197,114))
+  disc(.63,2.9,1.45,Color3.fromRGB(39,91,192));disc(.65,.12,.08,silver);disc(.65,.12,2.87,silver);disc(.57,.055,2.96,dark)
+  piece(Vector3.new(.17,.055,.36),Vector3.new(0,3.01,.12),silver,nil,Enum.Material.Metal)
+  local band=piece(Vector3.new(1.02,.65,.04),Vector3.new(0,1.95,.62),silver,nil,Enum.Material.Metal);band.CFrame*=CFrame.Angles(0,0,.35)
+  for _,v in {{-.12,1.7,-.5},{.09,1.28,-.5}} do local bolt=piece(Vector3.new(.25,.68,.07),Vector3.new(v[1],v[2],.67),gold);bolt.CFrame*=CFrame.Angles(0,0,v[3]) end
+  camera.CFrame=CFrame.lookAt(Vector3.new(4,3.5,7),Vector3.new(0,1.5,0))
  elseif kind=="Run" then
-  for _,x in {-1,1} do piece(Vector3.new(.7,.8,1.8),Vector3.new(x*.6,.6,x*.4),color) end
+  local skin=Color3.fromRGB(248,205,147);local shirt=Color3.fromRGB(78,191,156)
+  piece(Vector3.new(.65,.65,.65),Vector3.new(.48,3.03,0),skin,Enum.PartType.Ball)
+  rod(Vector3.new(-.1,1.5,0),Vector3.new(.38,2.52,0),.7,shirt)
+  rod(Vector3.new(.23,2.35,0),Vector3.new(-.54,2.05,0),.23,skin);rod(Vector3.new(-.54,2.05,0),Vector3.new(-.78,2.55,0),.23,skin)
+  rod(Vector3.new(.38,2.3,-.18),Vector3.new(1.02,1.96,-.18),.23,skin);rod(Vector3.new(1.02,1.96,-.18),Vector3.new(1.35,2.3,-.18),.23,skin)
+  rod(Vector3.new(-.1,1.5,0),Vector3.new(.79,.94,0),.35,dark);rod(Vector3.new(.79,.94,0),Vector3.new(.25,.2,0),.31,dark)
+  rod(Vector3.new(-.18,1.5,-.12),Vector3.new(-.92,.86,-.12),.35,dark);rod(Vector3.new(-.92,.86,-.12),Vector3.new(-1.55,1.28,-.12),.31,dark)
+  piece(Vector3.new(.75,.25,.47),Vector3.new(.49,.14,.03),silver);piece(Vector3.new(.65,.25,.47),Vector3.new(-1.63,1.32,-.09),silver)
+  for i=1,3 do piece(Vector3.new(.6+i*.18,.1,.1),Vector3.new(-1.5,1.55+i*.35,.12),gold) end
+  camera.CFrame=CFrame.lookAt(Vector3.new(.1,2,8.5),Vector3.new(0,1.7,0))
  elseif kind=="Endurance" then
-  local orb=piece(Vector3.new(2.3,2.3,2.3),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126));orb.Shape=Enum.PartType.Ball
-  piece(Vector3.new(.4,3,.4),Vector3.new(0,1.5,0),color)
+  for _,x in {-1,1} do piece(Vector3.new(1.5,1.5,.8),Vector3.new(x*.55,1.9,0),Color3.fromRGB(85,188,131),Enum.PartType.Ball) end
+  local tip=piece(Vector3.new(1.55,1.55,.7),Vector3.new(0,1.3,0),Color3.fromRGB(85,188,131));tip.CFrame*=CFrame.Angles(0,0,math.pi/4)
+  piece(Vector3.new(1.3,.22,.12),Vector3.new(0,1.85,.65),gold)
  elseif kind=="Recovery" then
-  piece(Vector3.new(2.8,.7,.7),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126));piece(Vector3.new(.7,2.8,.7),Vector3.new(0,1.5,0),Color3.fromRGB(105,184,126))
+  piece(Vector3.new(2.3,.68,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152));piece(Vector3.new(.68,2.3,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152))
+  for _,s in {-1,1} do rod(Vector3.new(s*1.4,.6,0),Vector3.new(s*1.4,2.45,0),.16,gold);local a=piece(Vector3.new(.45,.45,.2),Vector3.new(s*1.4,s==1 and 2.5 or .55,.05),gold);a.CFrame*=CFrame.Angles(0,0,math.pi/4) end
  elseif kind=="ContinuousMining" then
-  for _,x in {-1,1} do local ring=piece(Vector3.new(.35,2,2),Vector3.new(x*.8,1.5,0),color);ring.Shape=Enum.PartType.Cylinder;ring.CFrame*=CFrame.Angles(0,0,math.pi/2) end
- elseif kind=="WarehouseCapacity" then
-  piece(Vector3.new(3,2.6,2.5),Vector3.new(0,1.3,0),color);piece(Vector3.new(1.2,1.8,.1),Vector3.new(0,.9,1.3),Color3.fromRGB(67,79,89))
+  pickaxe(silver)
+  for i=0,9 do local a=i*math.pi/5;local p=piece(Vector3.new(.7,.17,.16),Vector3.new(math.cos(a)*1.7,1.45+math.sin(a)*1.7,-.35),gold);p.CFrame*=CFrame.Angles(0,0,a+math.pi/2) end
+  for _,x in {-1,1} do local p=piece(Vector3.new(.45,.45,.2),Vector3.new(x*1.7,1.45,-.28),gold);p.CFrame*=CFrame.Angles(0,0,math.pi/4) end
+ elseif kind=="WarehouseCapacity" or kind=="DoubleShelves" then
+  local count=kind=="DoubleShelves" and 2 or 1
+  for rack=1,count do local z=(rack-1)*1.6
+   for _,x in {-1.4,1.4} do piece(Vector3.new(.22,3,.25),Vector3.new(x,1.5,z),wood) end
+   for level=0,2 do
+    piece(Vector3.new(3,.18,1.15),Vector3.new(0,.15+level*1.1,z),wood)
+    for _,x in {-.7,.6} do piece(Vector3.new(.85,.68,.8),Vector3.new(x,.58+level*1.1,z),level==1 and silver or Color3.fromRGB(173,119,65)) end
+   end
+  end
  elseif kind=="Head" then
-  local p=piece(Vector3.new(.7,3,.7),Vector3.new(0,1,0),color); p.Shape=Enum.PartType.Cylinder
-  piece(Vector3.new(2.8,.5,.5),Vector3.new(0,2,0),color)
+  for i=1,3 do local d=1.8-(i-1)*.5;local p=piece(Vector3.new(.7,d,d),Vector3.new(0,1.5,-.5+i*.65),color,Enum.PartType.Cylinder,Enum.Material.Metal);p.CFrame*=CFrame.Angles(0,math.pi/2,0) end
+  rod(Vector3.new(0,1.5,-1.2),Vector3.new(0,1.5,0),.42,dark)
  elseif kind=="Engine" then
-  piece(Vector3.new(2,1.8,1.5),Vector3.new(0,1,0),color); piece(Vector3.new(.4,1,.4),Vector3.new(.7,2,0),Color3.fromRGB(51,56,60))
+  piece(Vector3.new(2,1.8,1.5),Vector3.new(0,1.2,0),Color3.fromRGB(55,127,159),nil,Enum.Material.Metal)
+  for i=0,3 do piece(Vector3.new(2.2,.1,1.7),Vector3.new(0,.6+i*.38,0),silver,nil,Enum.Material.Metal) end
+  rod(Vector3.new(.65,1.5,.3),Vector3.new(.65,2.8,.3),.3,dark);piece(Vector3.new(.6,.25,.6),Vector3.new(-.5,2.25,0),gold)
+ elseif kind=="Frame" then
+  piece(Vector3.new(2.8,.35,2.7),Vector3.new(0,.9,0),silver,nil,Enum.Material.Metal)
+  for _,x in {-1.4,1.4} do
+   piece(Vector3.new(.65,.7,3.1),Vector3.new(x,.55,0),dark)
+   for z=-1,1,.5 do piece(Vector3.new(.75,.12,.2),Vector3.new(x,.95,z),silver) end
+  end
  else
-  piece(Vector3.new(2.4,.25,2),Vector3.new(0,.2,0),color)
-  for _,x in ipairs({-1.1,1.1}) do piece(Vector3.new(.2,1.7,2),Vector3.new(x,1,0),color) end
-  for _,z in ipairs({-.9,.9}) do piece(Vector3.new(2.4,1.7,.2),Vector3.new(0,1,z),color) end
+  piece(Vector3.new(2.4,.25,2),Vector3.new(0,.2,0),wood)
+  for _,x in {-1.1,1.1} do for i=0,2 do piece(Vector3.new(.2,.43,2),Vector3.new(x,.55+i*.5,0),wood) end end
+  for _,z in {-.9,.9} do for i=0,2 do piece(Vector3.new(2.4,.43,.2),Vector3.new(0,.55+i*.5,z),wood) end end
+  for _,x in {-1.1,1.1} do for _,z in {-.9,.9} do piece(Vector3.new(.2,1.8,.2),Vector3.new(x,1.05,z),dark) end end
  end
  return viewport
 end
