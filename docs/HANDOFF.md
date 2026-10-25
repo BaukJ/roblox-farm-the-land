@@ -1,5 +1,9 @@
 # Handoff to the next Codex session
 
+## Entrance floor flicker (2026-10-25)
+
+Removed coplanar rock/grass overlap at the valley entrance. Entrance apron now ends at meadow edge Z=10; the two village passage landings sit 0.12 studs beneath the meadow. MineLayout and existing Studio edit geometry synced; baked map rebuilt through official Lune migration, preserving scenery and bookmarked baked camera. StudioExpandedMap adds apron separation, 15 seam floor raycasts and both landing-depth assertions; full Studio audit passes. RunCore and BakedCliffs pass. User's current entrance camera retained; no profile changes or publishing. Unrelated public/ untouched.
+
 ## Complete pickaxe catalog (2026-10-25)
 
 Shop.client no longer skips tools after the first locked pickaxe. All22 catalog entries render in the scrollable grid, retaining shared per-item level-needed overlays and red resource shortages. Unlocked costs omit the unlock requirement. Updated CURRENT_DESIGN and PROGRESSION_LOGIC to supersede old next-locked-only rule. Source synced and rebuilt/compiled. Actual Galaxy Tab A9+ Studio client verified all22 rows exist and each lock overlay matches current level; future pickaxe rows visually present. Disposable preview position guarded/captured/restored, no purchases/progression edits. No assistant publish.

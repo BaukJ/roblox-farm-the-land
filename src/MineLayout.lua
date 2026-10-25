@@ -82,7 +82,8 @@ function Layout.Build(map,helpers)
   -- Wide, level landing slabs bridge the angled room/corridor joins beneath the rock shoulders.
   for _,port in ipairs({{from,flat(to-from)},{to,flat(from-to)}}) do
    local landing=part("Passage landing",Vector3.new(48,6,kind=="Shortcut" and 8 or 16),port[1],stone,Enum.Material.Rock)
-   landing.CFrame=CFrame.lookAt(port[1],port[1]+port[2])*CFrame.new(0,-3,0)
+   -- Village landings tuck below the meadow instead of sharing its rendered surface.
+   landing.CFrame=CFrame.lookAt(port[1],port[1]+port[2])*CFrame.new(0,-3-(port[1].Y==0 and .12 or 0),0)
   end
   local path=part("Winding road",Vector3.new(kind=="Shortcut" and 8 or 12,.14,length+4),frame.Position,Color3.fromRGB(160,143,119),Enum.Material.Ground)
   path.CFrame=frame*CFrame.new(0,.07,0); path.CanCollide=false
@@ -326,8 +327,8 @@ function Layout.Build(map,helpers)
  local bedrock=part("Distant bedrock",Vector3.new(1200,20,1200),Vector3.new(20,-190,-200),dark,Enum.Material.Rock)
  bedrock.CanCollide=false; bedrock.CanQuery=false
  part("Village trail connection",Vector3.new(28,4,24),Vector3.new(0,-2,11),stone,Enum.Material.Rock)
- -- The meadow ends at z=20. Fill the exposed eastern shoulder beside the diagonal entrance.
- part("Entrance ground apron",Vector3.new(60,6,50),Vector3.new(30,-3,10),stone,Enum.Material.Rock)
+ -- Meet the meadow at z=10 without coplanar grass/rock overlap.
+ part("Entrance ground apron",Vector3.new(60,6,25),Vector3.new(30,-3,-2.5),stone,Enum.Material.Rock)
  part("Entrance shoulder cliff",Vector3.new(70,18,8),Vector3.new(45,7,-18),stone,Enum.Material.Rock,boundaries)
  -- The warehouse descent now occupies the old eastern entrance shoulder.
  -- Low terrace walls keep the meadow safe; planted banks and distant peaks provide the skyline.

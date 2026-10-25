@@ -13,6 +13,25 @@ for _,link in map.ShortcutRoutes:GetChildren() do
 end
 check(map.ShortcutRoutes.QuarryLink:GetAttribute('FromRoom')==1 and map.ShortcutRoutes.QuarryLink:GetAttribute('ToRoom')==3,'Early shortcut endpoints')
 check(map.ShortcutRoutes.WarehouseLink:GetAttribute('FromRoom')==0 and map.ShortcutRoutes.WarehouseLink:GetAttribute('ToRoom')==7,'Warehouse shortcut endpoint')
+local meadow=map:FindFirstChild("Meadow",true)
+local apron=map:FindFirstChild("Entrance ground apron",true)
+check(meadow and apron,"Missing entrance floor")
+if meadow and apron then
+ local edge=meadow.Position.Z-meadow.Size.Z/2
+ check(apron.Position.Z+apron.Size.Z/2<=edge+.001,"Rock apron overlaps meadow at the same height")
+ local seam=RaycastParams.new();seam.FilterType=Enum.RaycastFilterType.Include;seam.FilterDescendantsInstances={meadow,apron};seam.RespectCanCollide=true
+ for _,x in {5,25,55} do for _,z in {9.5,10,10.5,20,30} do
+  local hit=workspace:Raycast(Vector3.new(x,3,z),Vector3.new(0,-7,0),seam)
+  check(hit and math.abs(hit.Position.Y)<.15,"Entrance seam floor gap")
+ end end
+ local landings=0
+ for _,part in map:GetDescendants() do
+  if part:IsA("BasePart") and part.Name=="Passage landing" and math.abs(part.Position.Y+3)<.3 then
+   landings+=1;check(part.Position.Y+part.Size.Y/2< -.1,"Village landing competes with grass")
+  end
+ end
+ check(landings==2,"Two village landing seams")
+end
 local rooms=map.ExplorationRooms:GetChildren();table.sort(rooms,function(a,b)return a:GetAttribute('Index')<b:GetAttribute('Index') end)
 for _,lane in ipairs(map.LaneRoutes:GetChildren()) do
  local a,b=lane:GetAttribute('From'),lane:GetAttribute('To')
