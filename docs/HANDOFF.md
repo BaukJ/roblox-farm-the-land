@@ -1,5 +1,14 @@
 # Handoff to the next Codex session
 
+## Eleven-room art and streams (2026-10-25)
+
+New RoomScenery module replaces all11 landmark assemblies with detailed themed props, especially willow32 curved hanging leaf strands (160 segments/320 lance leaves), roots and arched boughs. Wagon has rails/sleepers/wheels/straps/cargo/shovel; arches segmented/weathered; hoist braced with pulley/rope/staved bucket; spring has connected basins/cascades/outlet; red ironwood, curved fossil ribcage, pointed crystal organ, spotted glowcaps, forge/anvil/tools and Stonebridge arch/crest/rubble. Five shallow streams in rooms1/3/5/6/9 with gravel/reed banks, current glints and seep rocks. Retuned cavern pool material to avoid glass glare. Water remains decorative over intact floors; no swimming/gameplay changes.
+
+1214 static cosmetic parts total, all anchored/noncolliding/nontouch/nonquery; willow strand/leaf shadows disabled, no dynamic scripts or additional lights. Native streaming retained. MineLayout delegates only its landmark function; Build now tracks RoomScenery as seventh scenery generator. tools/UpdateRoomScenery.lua is repeat-safe landmark-only migration using a fresh module clone (Studio requires cache modules). Old duplicate-name children are unordered: use unique anchors or all-part centroids/known crystal size. A fossil frame issue was caught during visual review and fixed before final build; BakedRoomScenery/StudioRoomArt now assert exact room-floor height, upright axes and protected alcove radius.
+
+RunCore passed; final changed modules compile. BakedRoomScenery passes all11 aligned landmarks,5 streams, leaf structure/static budget and repeat migration. BakedCliffs passes unchanged784 shields/14gates/camera/native streaming. Actual Studio EDIT full ExpandedMap raycast audit passes after final art, including paths/floors/ore/drill access. All11 landmarks visually inspected desktop, willow/spring on iPhone17 Pro landscape emulator. No FPS or physical-phone performance claim. Source and geometry synchronized into existing Studio; review camera restored and final draft save completion confirmed. No purchases/grants/profile reset/publish/push.
+
+
 ## Public coin chests, Double XP and warehouse boxes (2026-10-25)
 
 User chose50/200/500 Robux and permanent XP. Created real products SmallCoinChest3722366049 and LargeCoinChest3722366319; DoubleXP pass2053788192. Configured prices and disabled managed pricing, uploaded chest artwork and new code-drawn XP picture. Published ONLY public shop catalog listing changes explicitly requested by user: all three Listed; existing merchant/drink products remain unlisted. No game publish. Proof .tools/new-shop-listings.png.

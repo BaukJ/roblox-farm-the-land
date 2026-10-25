@@ -1,0 +1,252 @@
+-- Static, streamable room landmarks. Decorative parts never change traversal/mining.
+local Scenery={Version=2}
+function Scenery.Build(index,frame,model,api)
+ api=api or {}
+ local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
+ local RGB=api.Color3 or Color3;local E=api.Enum or Enum;local I=api.Instance or Instance
+ local function color(r,g,b)return RGB.fromRGB(r,g,b)end
+ local wood=color(113,78,47);local dark=color(55,64,65);local stone=color(130,139,129)
+ local gold=color(194,153,72);local moss=color(92,123,70);local bone=color(211,201,163)
+ model:SetAttribute("SceneryFrame",frame);model:SetAttribute("SceneryVersion",Scenery.Version)
+ local function part(name,size,at,tint,material,class)
+  local p=I.new(class or "Part");p.Name=name;p.Size=size;p.CFrame=frame*CF.new(at)
+  p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=true
+  p.Color=tint;p.Material=material or E.Material.Slate;p.TopSurface=E.SurfaceType.Smooth;p.BottomSurface=E.SurfaceType.Smooth;p.Parent=model
+  return p
+ end
+ local function rod(name,a,b,width,tint,material)
+  local p=part(name,V.new(width,width,(b-a).Magnitude),(a+b)/2,tint,material or E.Material.Wood)
+  p.CFrame=frame*CF.lookAt((a+b)/2,b);return p
+ end
+ local function rock(name,at,size,tint,seed)
+  local p=part(name,size,at,tint,E.Material.Rock,"WedgePart");p.CFrame*=CF.Angles(.07*(seed%3),seed*.79,.05*(seed%2));return p
+ end
+ local function ring(name,at,radius,width,tint,material,segments,horizontal)
+  segments=segments or 12
+  for n=0,segments-1 do
+   local a,b=n*2*math.pi/segments,(n+1)*2*math.pi/segments
+   local av=horizontal and V.new(math.cos(a)*radius,0,math.sin(a)*radius) or V.new(math.cos(a)*radius,math.sin(a)*radius,0)
+   local bv=horizontal and V.new(math.cos(b)*radius,0,math.sin(b)*radius) or V.new(math.cos(b)*radius,math.sin(b)*radius,0)
+   rod(name,at+av,at+bv,width,tint,material)
+  end
+ end
+ local function tuft(at,seed,tint)
+  for blade=1,3 do
+   local p=part("Waterside reed",V.new(.12,1.2+blade*.32,.34),at+V.new((blade-2)*.3,.7,0),tint or moss,E.Material.Grass,"WedgePart")
+   p.CFrame*=CF.Angles(.1*blade,seed,.17*(blade-2))
+  end
+ end
+ local function water(name,a,b,width)
+  local delta=b-a;local p=part(name,V.new(width,.12,delta.Magnitude+.25),(a+b)/2,color(46,108,121),E.Material.SmoothPlastic)
+  p.CFrame=frame*CF.lookAt((a+b)/2,b);p.Transparency=.12;p.Reflectance=0;p.CastShadow=false;p:SetAttribute("SceneryWater",true)
+  return p
+ end
+ local function stream(points)
+  model:SetAttribute("HasStream",true)
+  for _,at in {points[1],points[#points]} do
+   for _,side in {-1,1} do rock("Stream seep boulder",at+V.new(side*1.6,.3,0),V.new(2.3,1.2,2.6),stone,side+index) end
+  end
+  for n=1,#points-1 do
+   local a,b=points[n],points[n+1];local side=V.new(-(b-a).Z,0,(b-a).X).Unit
+   water("Shallow winding stream",a,b,3.1)
+   local bed=part("Stream gravel bed",V.new(4.2,.08,(b-a).Magnitude+.25),(a+b)/2-V.new(0,.12,0),color(94,120,116),E.Material.Pebble)
+   bed.CFrame=frame*CF.lookAt((a+b)/2-V.new(0,.12,0),b-V.new(0,.12,0))
+   for _,s in {-1,1} do
+    local bank=(a+b)/2+side*s*1.8
+    local edge=part("Pebbled stream edge",V.new(.65,.18,(b-a).Magnitude+.5),bank,color(112,132,111),E.Material.Pebble);edge.CFrame=frame*CF.lookAt(bank,b+side*s*1.8)
+    rock("Mossy stream bank",(a+b)/2+side*s*2.05,V.new(1.4,.42,2.1),n%2==0 and moss or stone,n+s)
+    if n%2==0 then tuft(a+side*s*2.1,n+s) end
+   end
+   for stripe=1,2 do
+    local at=a:Lerp(b,.25+stripe*.23)+V.new(0,.09,0)+side*(stripe==1 and -.55 or .6)
+    local ripple=part("Stream current glint",V.new(.10,.025,1.25),at,color(185,225,216),E.Material.SmoothPlastic)
+    ripple.CFrame=frame*CF.lookAt(at,at+(b-a));ripple.Transparency=.48;ripple.CastShadow=false
+   end
+  end
+ end
+ local function crystal(at,height,tint,angle)
+  local stem=part("Faceted crystal shaft",V.new(1.1,height,1.15),at+V.new(0,height/2,0),tint,E.Material.Glass)
+  stem.CFrame*=CF.Angles(.10,angle,.1*math.sin(angle));stem.Transparency=.12;stem.Reflectance=.08
+  local cap=part("Pointed crystal crown",V.new(1.1,1.7,1.15),at+V.new(0,height+.7,0),tint,E.Material.Glass,"WedgePart")
+  cap.CFrame*=CF.Angles(0,angle,0);cap.Transparency=.12
+ end
+ local function roots(center,tint)
+  for n=0,5 do local a=n*math.pi/3
+   rod("Exposed spreading root",center+V.new(0,.65,0),center+V.new(math.cos(a)*5,.18,math.sin(a)*4),.65,tint)
+  end
+ end
+ if index==1 then
+  rod("Willow fluted trunk",V.new(0,.2,0),V.new(.5,10,0),2.8,wood)
+  rod("Willow leaning trunk",V.new(.5,9,0),V.new(-1,16,0),2.1,wood);roots(V.zero,wood)
+  for n=0,7 do
+   local angle=n*math.pi/4;local side=V.new(math.cos(angle),0,math.sin(angle))
+   local a=V.new(-.7,12.2,0);local b=side*5+V.new(0,17.2,0);local c=side*9+V.new(0,15.4,0)
+   rod("Willow rising bough",a,b,1,wood);rod("Willow arching bough",b,c,.64,wood)
+   local crown=part("Willow leafy branch",V.new(7,3,4.5),b:Lerp(c,.55),color(91,132+n%3*7,64),E.Material.Grass)
+   crown.Shape=E.PartType.Ball;crown.CFrame*=CF.Angles(.15,-angle,0)
+   for strand=1,4 do
+    local tangent=V.new(-side.Z,0,side.X)
+    local start=c+side*((strand%2)*-1.3)+tangent*(strand-2.5)*1.35
+    local length=9+(n+strand)%5;local previous=start
+    for segment=1,5 do
+     local t=segment/5;local point=start+side*(1.5*t*t)+V.new(.35*math.sin(t*4+n),-length*t,.25*math.cos(t*5+n))
+     rod("Hanging willow leaf strand",previous,point,.12+(1-t)*.12,color(103,146,71),E.Material.Grass).CastShadow=false
+     for _,s in {-1,1} do
+      local leaf=part("Willow lance leaf",V.new(.24,1.65,.10),point+V.new(s*.22,.25,0),color(111+(n%2)*12,157,77),E.Material.Grass,"WedgePart")
+      leaf.CastShadow=false;leaf.CFrame*=CF.Angles(.12,angle,s*.28)
+     end
+     previous=point
+    end
+   end
+  end
+  stream({V.new(-13,.25,-9),V.new(-8,.25,-7),V.new(-3,.25,-9),V.new(3,.25,-10),V.new(9,.25,-8),V.new(14,.25,-11)})
+ elseif index==2 then
+  for _,x in {-3.1,3.1} do part("Rusty cart rail",V.new(.3,.25,20),V.new(x,.18,0),color(109,95,75),E.Material.Metal) end
+  for z=-9,9,3 do part("Railway sleeper",V.new(8,.25,1),V.new(0,.15,z),wood,E.Material.Wood) end
+  part("Wagon underframe",V.new(7,.65,7),V.new(0,1.8,0),dark,E.Material.Metal)
+  for _,x in {-3.5,3.5} do part("Wagon plank side",V.new(.35,3.4,7),V.new(x,3.2,0),wood,E.Material.WoodPlanks)
+   for _,z in {-2.6,2.6} do
+    local p=part("Iron wagon wheel",V.new(.45,2.4,2.4),V.new(x,1.2,z),dark,E.Material.Metal);p.Shape=E.PartType.Cylinder
+    for spoke=0,3 do local a=spoke*math.pi/2
+     rod("Wagon wheel spoke",V.new(x,1.2,z),V.new(x,1.2+math.sin(a)*1.05,z+math.cos(a)*1.05),.12,gold,E.Material.Metal)
+    end
+    part("Wagon iron strap",V.new(.43,3.8,.26),V.new(x,3.2,z),dark,E.Material.Metal)
+   end
+  end
+  for _,z in {-3.5,3.5} do part("Wagon plank end",V.new(7,3.3,.35),V.new(0,3.2,z),wood,E.Material.WoodPlanks) end
+  for n=1,12 do rock("Rough copper cargo",V.new((n%3-1)*1.8,3.6+math.floor(n/6)*.7,math.floor(n/3)%3*1.8-1.8),V.new(2,1.6,2),color(185+n%3*12,110,65),n) end
+  part("Leaning shovel blade",V.new(1.5,2,.22),V.new(6,1.3,0),dark,E.Material.Metal)
+  rod("Shovel handle",V.new(6,2,0),V.new(5.2,6,0),.22,wood)
+ elseif index==3 then
+  for _,x in {-6,6} do for row=0,3 do rock("Weathered limestone block",V.new(x+math.sin(row)*.3,1.6+row*2.7,0),V.new(3.6,3,4.8),color(194+row*4,189+row*3,164),row+x) end end
+  for n=0,6 do local a=n*math.pi/6
+   local p=part("Limestone arch voussoir",V.new(3,3.2,4.8),V.new(math.cos(a)*6,10+math.sin(a)*5.5,0),bone,E.Material.Limestone)
+   p.CFrame*=CF.Angles(0,0,a-math.pi/2)
+  end
+  for n=1,8 do rock("Garden limestone rubble",V.new(n%4*4-7,.35,math.floor(n/4)*5-3),V.new(2.5,.6,2),stone,n);tuft(V.new(n%4*4-7,.3,-4),n) end
+  stream({V.new(-14,.25,-10),V.new(-8,.25,-11),V.new(-2,.25,-8),V.new(4,.25,-8),V.new(10,.25,-10),V.new(14,.25,-8)})
+ elseif index==4 then
+  for _,x in {-6,6} do
+   part("Hoist oak post",V.new(1.2,18,1.4),V.new(x,9,0),wood,E.Material.Wood)
+   rod("Hoist diagonal brace",V.new(x,3,0),V.new(x>0 and -3 or 3,15,0),.65,wood)
+   part("Hoist footing",V.new(3,.65,3),V.new(x,.35,0),stone,E.Material.Cobblestone)
+  end
+  part("Hoist lintel",V.new(15,1.5,2),V.new(0,18,0),wood,E.Material.Wood)
+  ring("Hoist pulley rim",V.new(0,16.7,.2),1.1,.22,dark,E.Material.Metal)
+  rod("Suspended twisted rope",V.new(0,16.5,.3),V.new(0,4.5,.3),.2,color(166,145,98),E.Material.Fabric)
+  for n=0,7 do local a=n*math.pi/4
+   part("Bucket wooden stave",V.new(.35,3.2,1.6),V.new(math.cos(a)*1.7,3,math.sin(a)*1.7),wood,E.Material.WoodPlanks).CFrame*=CF.Angles(0,-a,0)
+  end
+  for _,y in {1.7,4.3} do ring("Bucket iron band",V.new(0,y,0),1.9,.2,dark,E.Material.Metal,12,true) end
+  rod("Hoist crank axle",V.new(-8,7,0),V.new(-4,7,0),.4,dark,E.Material.Metal)
+  ring("Crank wheel",V.new(-8,7,0),2,.25,dark,E.Material.Metal)
+  for n=1,5 do rock("Zinc spoil heap",V.new(8+n%2,1,2*n-6),V.new(3,1.7,2),color(127,142,137),n) end
+ elseif index==5 then
+  for tier=1,3 do
+   local y=tier*1.7;rock("Mineral spring terrace",V.new(0,y-.5,tier*2-3),V.new(17-tier*3,2,9-tier),color(71,128+tier*10,101),tier)
+   water("Turquoise spring basin",V.new(-5+tier,y+.57,tier*2-3),V.new(5-tier,y+.57,tier*2-3),5.7-tier)
+   if tier>1 then water("Spring cascade",V.new(-1,y+.6,tier*2-5),V.new(-1,y-1.05,tier*2-7),2.2) end
+  end
+  for n=1,6 do rock("Spring tufa boulder",V.new(n%3*6-6,.7,math.floor(n/3)*8-3),V.new(2,1.6,2.4),moss,n) end
+  water("Spring outlet cascade",V.new(-1,2.3,-3),V.new(-1,.25,-6),2.2)
+  stream({V.new(-1,.25,-6),V.new(-5,.25,-10),V.new(-10,.25,-7),V.new(-14,.25,-10)})
+ elseif index==6 then
+  rod("Ironwood twisted trunk",V.new(0,.3,0),V.new(2,9,1),3.1,wood);rod("Ironwood upper trunk",V.new(2,8,1),V.new(0,18,0),2.1,wood);roots(V.zero,wood)
+  for n=0,5 do local a=n*math.pi/3;local tip=V.new(math.cos(a)*8,16+n%2*3,math.sin(a)*7)
+   rod("Ironwood forked bough",V.new(1,10,0),tip,1.1,wood)
+   for k=1,3 do local p=part("Copper-red ironwood foliage",V.new(6,3,4),tip+V.new((k-2)*2,k%2,0),color(135+k*9,75+k*10,43),E.Material.Grass);p.Shape=E.PartType.Ball;p.CFrame*=CF.Angles(.15,a+k*.4,.1) end
+  end
+  for n=1,8 do part("Fallen ironwood leaf",V.new(.7,.045,1),V.new(n%4*3-5,.08,math.floor(n/4)*4-3),color(147,88,47),E.Material.Grass,"WedgePart").CFrame*=CF.Angles(0,n*.7,0) end
+  stream({V.new(-14,.25,-11),V.new(-9,.25,-9),V.new(-4,.25,-11),V.new(2,.25,-9),V.new(8,.25,-11)})
+ elseif index==7 then
+  for n=0,6 do local z=n*1.7-5
+   rod("Fossil backbone",V.new(-1,1.3,z),V.new(1,1.5,z+1.8),.8,bone,E.Material.Limestone)
+   for _,s in {-1,1} do
+    local last=V.new(0,1,z)
+    for segment=1,5 do local t=segment/5;local next=V.new(s*math.sin(t*math.pi*.85)*7,1+t*10,z+.6*t)
+     rod("Curved fossil rib",last,next,.55,bone,E.Material.Limestone);last=next
+    end
+   end
+  end
+  rock("Ancient fossil skull",V.new(0,2,-8),V.new(5,3,4),bone,1)
+  for n=1,5 do rock("Excavation rubble",V.new(n%3*5-6,.45,n%2*7-4),V.new(2,.7,2),stone,n) end
+ elseif index==8 then
+  for n=1,11 do crystal(V.new((n-6)*1.65,.25,math.abs(n-6)*.28),5+(5-math.abs(n-6))*1.7,color(132+n*5,128,208+n%2*16),n*.61) end
+  for n=1,6 do rock("Crystal bedrock",V.new(n*3-10,.3,-2),V.new(3,.7,4),dark,n) end
+  for n=1,3 do part("Crystal seam glow",V.new(.6,.08,4),V.new(n*4-8,.14,-5),color(136,143,218),E.Material.Neon).Transparency=.45 end
+ elseif index==9 then
+  for n=1,9 do local x=(n%3-1)*5;local z=math.floor(n/3)*3.6-5;local h=2.4+n%3*1.8
+   rod("Curving glowcap stem",V.new(x,0,z),V.new(x+.5,h,z),.55,bone,E.Material.Limestone)
+   local cap=part("Luminous mushroom umbrella",V.new(3.8,.85,3.8),V.new(x+.5,h,z),color(67,172+n%3*15,157),E.Material.SmoothPlastic);cap.Shape=E.PartType.Ball
+   local under=part("Glowing cap underside",V.new(3.3,.1,3.3),V.new(x+.5,h-.23,z),color(112,218,185),E.Material.Neon);under.Shape=E.PartType.Cylinder;under.CFrame*=CF.Angles(0,0,math.pi/2);under.Size=V.new(.1,3.3,3.3)
+   for k=0,3 do local a=k*math.pi/2
+    part("Glowcap freckles",V.new(.3,.09,.3),V.new(x+.5+math.cos(a),h+.37,z+math.sin(a)),bone,E.Material.SmoothPlastic)
+   end
+  end
+  stream({V.new(-13,.25,-9),V.new(-8,.25,-7),V.new(-2,.25,-10),V.new(4,.25,-8),V.new(10,.25,-11)})
+ elseif index==10 then
+  part("Forge masonry base",V.new(12,2,8),V.new(-2,1,1),dark,E.Material.Brick)
+  for _,x in {-7,3} do part("Forge firebox pier",V.new(2,6,6),V.new(x,4,-1),stone,E.Material.Brick) end
+  part("Forge soot hood",V.new(12,2,7),V.new(-2,8,-1),dark,E.Material.Brick)
+  part("Forge flue",V.new(4,14,4),V.new(-2,16,-2),stone,E.Material.Brick)
+  part("Banked forge coals",V.new(7,.25,4.5),V.new(-2,2.2,1),color(195,76,31),E.Material.Neon)
+  for n=1,10 do rock("Coal in forge",V.new(n%4*1.6-5,2.45,n%3),V.new(.9,.45,.9),n%3==0 and color(232,119,39) or dark,n) end
+  part("Anvil oak stump",V.new(3.4,3,3.4),V.new(8,1.5,1),wood,E.Material.Wood)
+  part("Anvil foot",V.new(3.8,.5,2.7),V.new(8,3.2,1),dark,E.Material.Metal)
+  part("Anvil waist",V.new(1.7,1.4,1.6),V.new(8,4,1),dark,E.Material.Metal)
+  part("Anvil face",V.new(5,.6,2.2),V.new(8,4.9,1),color(113,123,125),E.Material.Metal)
+  part("Anvil tapered horn",V.new(2,.55,1.6),V.new(11,4.9,1),dark,E.Material.Metal,"WedgePart")
+  rod("Smith hammer handle",V.new(7,5.3,.7),V.new(9.3,5.3,1.7),.18,wood);part("Smith hammer head",V.new(.7,.7,1.4),V.new(7,5.4,.7),stone,E.Material.Metal)
+ else
+  for _,x in {-7,7} do
+   for row=0,5 do part("Ancient dressed foundation block",V.new(3.5,2.5,4),V.new(x+(row%2)*.2,1.3+row*2.5,0),stone,E.Material.Cobblestone) end
+   part("Foundation capital",V.new(4.5,1,5),V.new(x,15.5,0),bone,E.Material.Limestone)
+  end
+  for n=0,8 do local a=n*math.pi/8;local block=part("Stonebridge buried arch stone",V.new(2.7,3,5),V.new(math.cos(a)*7,15.5+math.sin(a)*5,0),stone,E.Material.Cobblestone);block.CFrame*=CF.Angles(0,0,a-math.pi/2) end
+  local medallion=part("Weathered village crest",V.new(.3,3,3),V.new(0,20.8,2.7),gold,E.Material.Metal);medallion.Shape=E.PartType.Cylinder;medallion.CFrame*=CF.Angles(0,math.pi/2,0)
+  for n=1,6 do rock("Collapsed foundation rubble",V.new(n*3-10,.5,-4+n%2*2),V.new(3,1,2),stone,n) end
+  for _,s in {-1,1} do for n=1,3 do rod("Hanging foundation root",V.new(s*(7+n*.5),17,1),V.new(s*(7+n*.5)+.4,12-n,1.3),.13,wood) end end
+ end
+ return model
+end
+-- Replace landmarks only: preserve floors, walls, ores, station IDs and overview.
+function Scenery.Upgrade(map,api,frames)
+ api=api or {};local CF=api.CFrame or CFrame;local V=api.Vector3 or Vector3;local I=api.Instance or Instance
+ local anchors={
+  {"Willow trunk",V.new(0,8.5,0)}, {"Copper ore wagon",V.new(0,2.6,0)},
+  {"Natural limestone arch",V.new(0,12,0)}, {"Hoist crossbeam",V.new(0,17,0)},
+  {"Greenstone spring terrace",V.new(0,1.6,0)}, {"Ironwood red crown",V.new(8,20,0)},
+  {"Ancient fossil rib",V.new(9,3,0),CF.Angles(0,0,-math.pi/2)},
+  {"Crystal organ pipe",V.new(-7.2,4,0),CF.Angles(0,.3,-.32)},
+  {"Glowcap stem",V.new(0,2.5,-4)}, {"Abandoned forge hearth",V.new(0,2,0)},
+  {"Lost Stonebridge arch",V.new(0,18,0)},
+ }
+ local total=0
+ for _,room in map.ExplorationRooms:GetChildren() do
+  local pool=room:FindFirstChild("Cavern pool")
+  if pool then pool.Color=(api.Color3 or Color3).fromRGB(46,108,121);pool.Material=(api.Enum or Enum).Material.SmoothPlastic;pool.Transparency=.12;pool.Reflectance=0;pool.CanQuery=false;pool.CanTouch=false end
+  local index=room:GetAttribute("Index");local previous
+  for _,child in room:GetChildren() do if child:GetAttribute("RoomLandmark") then previous=child;break end end
+  assert(previous,"Missing room landmark "..room.Name)
+  local frame=frames and frames[index] or previous:GetAttribute("SceneryFrame")
+  if not frame then
+   local anchor=anchors[index];local piece=previous:FindFirstChild(anchor[1]);assert(piece,"Missing old landmark anchor "..room.Name)
+   if index==5 then
+    local tier=(16-piece.Size.X)/3;frame=piece.CFrame*CF.new(0,-tier*1.6,0)
+   elseif index==6 or index==9 or index==7 then
+    local sum,count=V.zero,0
+    for _,p in previous:GetChildren() do if p.Name==anchor[1] then sum+=p.CFrame.Position;count+=1 end end
+    local height=index==6 and 20 or index==9 and 2.5 or 3+10*(2+math.sqrt(3))/7
+    local origin=sum/count-V.new(0,height,0)
+    frame=index==7 and CF.lookAt(origin,origin+piece.CFrame.LookVector) or CF.new(origin)*piece.CFrame.Rotation
+   elseif index==8 then
+    for _,p in previous:GetChildren() do if p.Name==anchor[1] and math.abs(p.Size.Y-5)<.01 then piece=p;break end end
+    frame=piece.CFrame*CF.Angles(0,-1.5,0)*CF.new(0,-3,0)
+   else frame=piece.CFrame*(anchor[3] or CF.new()):Inverse()*CF.new(-anchor[2]) end
+  end
+  local next=I.new("Model");next.Name=previous.Name;next:SetAttribute("RoomLandmark",true)
+  Scenery.Build(index,frame,next,api);next.Parent=room;previous:Destroy();total+=#next:GetChildren()
+ end
+ return total
+end
+return Scenery

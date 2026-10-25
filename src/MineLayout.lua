@@ -166,74 +166,7 @@ function Layout.Build(map,helpers)
   local origin=center+radial*(radius-16)
   local frame=CFrame.lookAt(origin,origin-radial)
   local feature=Instance.new("Model");feature.Name=names[index].." landmark";feature:SetAttribute("RoomLandmark",true);feature.Parent=room
-  local function piece(name,size,offset,tint,material,shape)
-   local p=part(name,size,frame:PointToWorldSpace(offset),tint,material or Enum.Material.Slate,feature)
-   p.CFrame=frame*CFrame.new(offset);p.CanCollide=false;p.CanQuery=false
-   if shape then p.Shape=shape end
-   return p
-  end
-  local function limb(name,a,b,width,tint)
-   local p=piece(name,Vector3.new(width,width,(b-a).Magnitude),(a+b)/2,tint,Enum.Material.Wood)
-   p.CFrame=CFrame.lookAt(frame:PointToWorldSpace((a+b)/2),frame:PointToWorldSpace(b));return p
-  end
-  if index==1 then
-   piece("Willow trunk",Vector3.new(3,17,3),Vector3.new(0,8.5,0),wood,Enum.Material.Wood)
-   for branch=0,5 do
-    local angle=branch*math.pi/3;local tip=Vector3.new(math.cos(angle)*8,16,math.sin(angle)*8)
-    limb("Willow branch",Vector3.new(0,10,0),tip,1.1,wood)
-    piece("Willow crown",Vector3.new(10,5,8),tip,Color3.fromRGB(105,143,73),Enum.Material.Grass,Enum.PartType.Ball)
-    for strand=-1,1 do piece("Drooping willow frond",Vector3.new(.65,10+strand,1.3),tip+Vector3.new(strand*2,-5,0),Color3.fromRGB(113,155,75),Enum.Material.Grass,Enum.PartType.Ball) end
-   end
-  elseif index==2 then
-   for x=-4,4,8 do piece("Cart rail",Vector3.new(.5,.4,17),Vector3.new(x,.3,0),Color3.fromRGB(105,103,98),Enum.Material.Metal) end
-   piece("Copper ore wagon",Vector3.new(7,3,6),Vector3.new(0,2.6,0),wood,Enum.Material.WoodPlanks)
-   for x=-2.8,2.8,5.6 do for z=-2,2,4 do piece("Cart wheel",Vector3.new(1.8,1.8,.6),Vector3.new(x,1,z),dark,Enum.Material.Metal,Enum.PartType.Ball) end end
-   for n=1,5 do piece("Copper cargo",Vector3.new(2,1.7,2),Vector3.new((n%3-1)*1.8,4,n%2*2-1),Config.Ores.Copper.Color) end
-  elseif index==3 then
-   for x=-6,6,12 do piece("Limestone arch pillar",Vector3.new(3,12,4),Vector3.new(x,6,0),Config.Ores.Limestone.Color) end
-   piece("Natural limestone arch",Vector3.new(15,3,4),Vector3.new(0,12,0),Config.Ores.Limestone.Color)
-   for n=1,5 do piece("Fossil stepping stone",Vector3.new(3,.5,2),Vector3.new(n*2-6,.3,5),Color3.fromRGB(218,208,164)) end
-  elseif index==4 then
-   for x=-6,6,12 do piece("Old hoist timber",Vector3.new(1.5,17,1.5),Vector3.new(x,8.5,0),wood,Enum.Material.Wood) end
-   piece("Hoist crossbeam",Vector3.new(15,2,2),Vector3.new(0,17,0),wood,Enum.Material.Wood)
-   piece("Hoist rope",Vector3.new(.2,12,.2),Vector3.new(0,10,0),Color3.fromRGB(164,141,97),Enum.Material.Fabric)
-   piece("Ore bucket",Vector3.new(4,3,4),Vector3.new(0,3,0),Color3.fromRGB(110,114,124),Enum.Material.Metal)
-  elseif index==5 then
-   for tier=1,3 do
-    piece("Greenstone spring terrace",Vector3.new(16-tier*3,2,10-tier),Vector3.new(0,tier*1.6,0),Config.Ores.Malachite.Color)
-    local water=piece("Spring water",Vector3.new(14-tier*3,.2,8-tier),Vector3.new(0,tier*1.6+1.1,0),Color3.fromRGB(72,173,151),Enum.Material.Glass);water.Transparency=.3
-   end
-  elseif index==6 then
-   limb("Ironwood gnarled trunk",Vector3.zero,Vector3.new(2,18,1),3,Color3.fromRGB(85,60,43))
-   for n=0,4 do local angle=n*math.pi*.4;local tip=Vector3.new(math.cos(angle)*8,20,math.sin(angle)*6)
-    limb("Ironwood bough",Vector3.new(2,12,1),tip,1.5,wood)
-    piece("Ironwood red crown",Vector3.new(9,7,8),tip,Color3.fromRGB(134,87,56),Enum.Material.Grass,Enum.PartType.Ball)
-   end
-  elseif index==7 then
-   for n=0,6 do local angle=n*math.pi/6
-    local rib=piece("Ancient fossil rib",Vector3.new(2,8,2),Vector3.new(math.cos(angle)*9,3+math.sin(angle)*10,0),Color3.fromRGB(194,186,151))
-    rib.CFrame*=CFrame.Angles(0,0,angle-math.pi/2)
-   end
-  elseif index==8 then
-   for n=1,9 do
-    local shard=piece("Crystal organ pipe",Vector3.new(1.7,5+(n%5)*2,1.7),Vector3.new((n-5)*1.8,3+(n%5),0),Color3.fromRGB(132+n*5,126,211),Enum.Material.Glass)
-    shard.CFrame*=CFrame.Angles(0,n*.3,.08*(n-5))
-   end
-  elseif index==9 then
-   for n=1,7 do local x=(n%3-1)*5;local z=math.floor(n/3)*4-4;local height=3+n%3*2
-    piece("Glowcap stem",Vector3.new(.7,height,.7),Vector3.new(x,height/2,z),Color3.fromRGB(172,181,155))
-    piece("Glowing mushroom cap",Vector3.new(4.5,1.6,4.5),Vector3.new(x,height,z),Color3.fromRGB(88,197,171),Enum.Material.Neon,Enum.PartType.Ball)
-   end
-  elseif index==10 then
-   piece("Abandoned forge hearth",Vector3.new(14,4,9),Vector3.new(0,2,0),dark,Enum.Material.Brick)
-   piece("Forge embers",Vector3.new(10,.4,6),Vector3.new(0,4.2,0),Color3.fromRGB(244,117,46),Enum.Material.Neon)
-   piece("Forge chimney",Vector3.new(5,22,5),Vector3.new(0,13,-3),stone,Enum.Material.Brick)
-   piece("Old anvil",Vector3.new(5,2,3),Vector3.new(8,3,2),Color3.fromRGB(76,82,88),Enum.Material.Metal)
-  else
-   for x=-7,7,14 do piece("Buried village foundation",Vector3.new(4,18,4),Vector3.new(x,9,0),stone,Enum.Material.Cobblestone) end
-   piece("Lost Stonebridge arch",Vector3.new(19,4,5),Vector3.new(0,18,0),stone,Enum.Material.Cobblestone)
-   piece("Old village seal",Vector3.new(5,5,1),Vector3.new(0,18,3),Color3.fromRGB(194,164,91),Enum.Material.Metal,Enum.PartType.Ball)
-  end
+  require(script.Parent.RoomScenery).Build(index,frame,feature)
  end
  for i,center in ipairs(points) do
   local room=Instance.new("Model"); room.Name=names[i]; room:SetAttribute("Index",i); room:SetAttribute("Underground",i>=7); room:SetAttribute("Center",center); room.Parent=rooms
@@ -291,7 +224,7 @@ function Layout.Build(map,helpers)
     if free then pine(center+radial*(radius-4),.7+(i%3)*.12) end
    end
   else
-   local pool=part("Cavern pool",Vector3.new(15,.15,9),center+Vector3.new(18,.1,12),Color3.fromRGB(63,133,146),Enum.Material.Glass,room); pool.Transparency=.3; pool.CanCollide=false
+   local pool=part("Cavern pool",Vector3.new(15,.15,9),center+Vector3.new(18,.1,12),Color3.fromRGB(46,108,121),Enum.Material.SmoothPlastic,room); pool.Transparency=.12; pool.CanCollide=false; pool.CanQuery=false;pool.CanTouch=false
    for crystal=1,5 do
     local shard=part("Cavern crystal",Vector3.new(1.2,2+crystal*.5,1.2),center+Vector3.new(-20+crystal*1.5,2,-12),Color3.fromRGB(94,175,186),Enum.Material.Glass,room)
     shard.CFrame*=CFrame.Angles(0,crystal*.7,.2); shard.CanCollide=false
