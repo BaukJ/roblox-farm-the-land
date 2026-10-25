@@ -1,5 +1,11 @@
 # Handoff to the next Codex session
 
+## Quiet admin level100 (2026-10-25)
+
+Level100 button signals HUD locally before its server request to clear queued/current celebrations and suppress only the exact maximum-level XP jump for five seconds. Intermediate XP gains still celebrate; LevelUp explicitly cancels suppression, and profile reset clears it. No progression/permission changes. StudioSilentLevel100 is a guarded reversible client-only regression: normal popup, shortcut clears popup/queue, normal popup works again; never invokes an admin grant.
+
+Both changed clients compile; tracked place rebuilt and both sources synced in Studio edit before starting preview. User actively tested admin grants/gameplay during preview; repeated native input-interruption guards prevented executing the automated client regression. Do not claim that test passed. Leave their active preview alone; draft save after Stop remains pending. Source/build/commit retain the change. No publish or profile edits by assistant.
+
 ## Admin coin grant and level100 (2026-10-25)
 
 Admin Money now adds100 million coins. Added server-validated Level100 action setting XP to level100 threshold, preserving surplus XP if already capped. New Level100 button directly beside LevelUp. Rearranged remaining actions into exactly two rows of five (Fly/reset move to final two slots). DebugLiveAssertions covers unauthorized/unready rejection, level100 threshold/surplus and100-million grant.

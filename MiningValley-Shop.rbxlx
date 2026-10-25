@@ -3984,7 +3984,14 @@ local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Controls&quot;;pane
 UI.Text(panel,&quot;ADMIN&quot;,UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute(&quot;LocalDebugEnabled&quot;,false) end)
 for i,entry in ipairs({{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level 100&quot;,&quot;Level100&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}}) do
- local button=UI.Button(panel,entry[1],UDim2.new(.2,-10,0,52),UDim2.new(((i-1)%5)*.2,12,0,40+math.floor((i-1)/5)*60),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end);button.Name=entry[2]
+ local button=UI.Button(panel,entry[1],UDim2.new(.2,-10,0,52),UDim2.new(((i-1)%5)*.2,12,0,40+math.floor((i-1)/5)*60),function()
+  if entry[2]==&quot;Level100&quot; or entry[2]==&quot;LevelUp&quot; then
+   local hud=player.PlayerGui:FindFirstChild(&quot;MiningHUD&quot;)
+   local skip=hud and hud:FindFirstChild(&quot;SkipLevelUpPopups&quot;)
+   if skip then skip:Fire(entry[2]==&quot;Level100&quot;) end
+  end
+  mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2])
+ end);button.Name=entry[2]
 end
 local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(.2,-10,0,52),UDim2.new(.6,12,0,100),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
 local armedUntil=0;local reset
@@ -4063,6 +4070,16 @@ player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(refresh);cash.Changed:C
 local Tween=game:GetService(&quot;TweenService&quot;)
 local seenLevel=Progression.PlayerLevel(player)
 local queue={};local celebrating=false
+local skipToXP,dismissCelebration
+local skipUntil=0
+local skipPopups=Instance.new(&quot;BindableEvent&quot;);skipPopups.Name=&quot;SkipLevelUpPopups&quot;;skipPopups.Parent=gui
+skipPopups.Event:Connect(function(skip)
+ if skip==false then skipToXP=nil;return end
+ skipToXP=Progression.XPForLevel(Config.MaxPlayerLevel)
+ skipUntil=os.clock()+5
+ table.clear(queue)
+ if dismissCelebration then dismissCelebration() end
+end)
 local function celebrate()
  if celebrating or #queue==0 then return end
  celebrating=true
@@ -4116,6 +4133,7 @@ local function celebrate()
  local finished=false
  local function finish()
   if finished then return end;finished=true;resizeConnection:Disconnect()
+  dismissCelebration=nil
   for _,object in layer:GetDescendants() do
    if object:IsA(&quot;GuiObject&quot;) then Tween:Create(object,TweenInfo.new(.3),{BackgroundTransparency=1}):Play() end
    if object:IsA(&quot;TextLabel&quot;) or object:IsA(&quot;TextButton&quot;) then Tween:Create(object,TweenInfo.new(.3),{TextTransparency=1}):Play() end
@@ -4123,14 +4141,17 @@ local function celebrate()
   Tween:Create(stroke,TweenInfo.new(.3),{Transparency=1}):Play()
   task.delay(.3,function() layer:Destroy();celebrating=false;celebrate() end)
  end
+ dismissCelebration=finish
  close.Activated:Connect(finish);task.delay(7,finish)
 end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function()
  local level=Progression.PlayerLevel(player)
- if player:GetAttribute(&quot;ProfileReady&quot;) then for n=seenLevel+1,level do table.insert(queue,n) end end
+ local silent=skipToXP~=nil and os.clock()&lt;=skipUntil and player:GetAttribute(&quot;XP&quot;)==skipToXP
+ if silent or os.clock()&gt;skipUntil then skipToXP=nil end
+ if player:GetAttribute(&quot;ProfileReady&quot;) and not silent then for n=seenLevel+1,level do table.insert(queue,n) end end
  seenLevel=level;celebrate()
 end)
-player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(function() seenLevel=Progression.PlayerLevel(player) end)
+player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(function() seenLevel=Progression.PlayerLevel(player);if not player:GetAttribute(&quot;ProfileReady&quot;) then skipToXP=nil end end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Locomotion</string><ProtectedString name="Source">-- Gentle walking and running cycles, with cadence proportional to actual travel speed.
 -- This changes animation only; the server still controls movement and energy.
 local Players=game:GetService(&quot;Players&quot;)

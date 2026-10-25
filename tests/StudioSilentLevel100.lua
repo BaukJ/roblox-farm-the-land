@@ -1,0 +1,21 @@
+-- CLIENT, disposable Studio preview. Local-only XP/profile flags are restored; no admin requests.
+assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsClient())
+local p=game.Players.LocalPlayer
+assert((p:GetAttribute("SaveStatus") or ""):lower():find("preview"))
+local xp,ready=p:GetAttribute("XP"),p:GetAttribute("ProfileReady")
+local hud=p.PlayerGui.MiningHUD
+local progression=require(game.ReplicatedStorage.Mining.Progression)
+task.spawn(function()
+ local ok,message=xpcall(function()
+  p:SetAttribute("ProfileReady",false);p:SetAttribute("XP",0);p:SetAttribute("ProfileReady",true)
+  p:SetAttribute("XP",progression.XPForLevel(2));task.wait(.1)
+  assert(hud:FindFirstChild("LevelUpCelebration"),"Normal level-up should celebrate")
+  hud.SkipLevelUpPopups:Fire();p:SetAttribute("XP",progression.XPForLevel(100));task.wait(.6)
+  assert(not hud:FindFirstChild("LevelUpCelebration"),"Level100 left a popup queue")
+  p:SetAttribute("XP",0);p:SetAttribute("XP",progression.XPForLevel(2));task.wait(.1)
+  assert(hud:FindFirstChild("LevelUpCelebration"),"Normal levelling stopped celebrating after shortcut")
+  print("PASS SILENT LEVEL100: shortcut clears active/queued popups, next normal level still celebrates; no server grants")
+ end,debug.traceback)
+ hud.SkipLevelUpPopups:Fire();p:SetAttribute("ProfileReady",false);p:SetAttribute("XP",xp);p:SetAttribute("ProfileReady",ready)
+ assert(ok,message)
+end)

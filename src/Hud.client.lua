@@ -47,6 +47,16 @@ player:GetAttributeChangedSignal("XP"):Connect(refresh);cash.Changed:Connect(ref
 local Tween=game:GetService("TweenService")
 local seenLevel=Progression.PlayerLevel(player)
 local queue={};local celebrating=false
+local skipToXP,dismissCelebration
+local skipUntil=0
+local skipPopups=Instance.new("BindableEvent");skipPopups.Name="SkipLevelUpPopups";skipPopups.Parent=gui
+skipPopups.Event:Connect(function(skip)
+ if skip==false then skipToXP=nil;return end
+ skipToXP=Progression.XPForLevel(Config.MaxPlayerLevel)
+ skipUntil=os.clock()+5
+ table.clear(queue)
+ if dismissCelebration then dismissCelebration() end
+end)
 local function celebrate()
  if celebrating or #queue==0 then return end
  celebrating=true
@@ -100,6 +110,7 @@ local function celebrate()
  local finished=false
  local function finish()
   if finished then return end;finished=true;resizeConnection:Disconnect()
+  dismissCelebration=nil
   for _,object in layer:GetDescendants() do
    if object:IsA("GuiObject") then Tween:Create(object,TweenInfo.new(.3),{BackgroundTransparency=1}):Play() end
    if object:IsA("TextLabel") or object:IsA("TextButton") then Tween:Create(object,TweenInfo.new(.3),{TextTransparency=1}):Play() end
@@ -107,11 +118,14 @@ local function celebrate()
   Tween:Create(stroke,TweenInfo.new(.3),{Transparency=1}):Play()
   task.delay(.3,function() layer:Destroy();celebrating=false;celebrate() end)
  end
+ dismissCelebration=finish
  close.Activated:Connect(finish);task.delay(7,finish)
 end
 player:GetAttributeChangedSignal("XP"):Connect(function()
  local level=Progression.PlayerLevel(player)
- if player:GetAttribute("ProfileReady") then for n=seenLevel+1,level do table.insert(queue,n) end end
+ local silent=skipToXP~=nil and os.clock()<=skipUntil and player:GetAttribute("XP")==skipToXP
+ if silent or os.clock()>skipUntil then skipToXP=nil end
+ if player:GetAttribute("ProfileReady") and not silent then for n=seenLevel+1,level do table.insert(queue,n) end end
  seenLevel=level;celebrate()
 end)
-player:GetAttributeChangedSignal("ProfileReady"):Connect(function() seenLevel=Progression.PlayerLevel(player) end)
+player:GetAttributeChangedSignal("ProfileReady"):Connect(function() seenLevel=Progression.PlayerLevel(player);if not player:GetAttribute("ProfileReady") then skipToXP=nil end end)
