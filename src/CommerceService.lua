@@ -67,6 +67,9 @@ function Service.UseBread(player)
  if not Drinks.Equipped(player,"BreadTool") then return "Equip bread from your toolbelt first." end
  if not Sprint.EatBread(player) then return "Bread is already active, or you are not alive. Effects do not stack." end
  player:SetAttribute("Bread",player:GetAttribute("Bread")-1)
+ player:SetAttribute("BreadTipTriggered",true)
+ player:SetAttribute("ConsumedKind","Bread")
+ player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
  return "Bread eaten: double energy recovery for one minute."
 end
@@ -80,6 +83,8 @@ function Service.UseDrink(player)
  if not Drinks.Equipped(player) then return "Equip an energy drink from your toolbelt first." end
  if not Sprint.Drink(player,Config.DrinkEnergy) then return "Drink when your energy is below maximum and you are alive." end
  player:SetAttribute("EnergyDrinks",player:GetAttribute("EnergyDrinks")-1)
+ player:SetAttribute("ConsumedKind","EnergyDrink")
+ player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)
  Drinks.Deliver(player)
  task.spawn(Profiles.Save,player,false)
  return "Energy drink used: up to +100 energy."

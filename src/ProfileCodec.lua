@@ -11,6 +11,10 @@ function Codec.Capture(player)
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
  data.EnergyTipSeen=player:GetAttribute("EnergyTipSeen")==true
+ for _,tip in {"Bread","Deposit","Break"} do
+  data[tip.."TipTriggered"]=player:GetAttribute(tip.."TipTriggered")==true
+  data[tip.."TipSeen"]=player:GetAttribute(tip.."TipSeen")==true
+ end
  data.BreadUntil=player:GetAttribute("BreadUntil") or 0
  data.Bread=player:GetAttribute("Bread") or 0
  data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
@@ -38,6 +42,10 @@ function Codec.Apply(player,data)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
+ for _,tip in {"Bread","Deposit","Break"} do
+  player:SetAttribute(tip.."TipTriggered",data[tip.."TipTriggered"]==true)
+  player:SetAttribute(tip.."TipSeen",data[tip.."TipSeen"]==true)
+ end
  player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute("Bread",count(data.Bread))
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))

@@ -33,6 +33,7 @@ local text=Instance.new("TextLabel"); text.Name="EnergyText"; text.Size=UDim2.fr
 local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Size=UDim2.fromOffset(46,42);breadIcon.Position=UDim2.fromOffset(-50,-8);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
  UI.Preview(breadIcon,"Bread")
  local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
+local breadTime=UI.Text(breadIcon,"",UDim2.fromOffset(36,22),UDim2.fromOffset(-35,10),13);breadTime.Name="TimeRemaining";breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small)
  bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.52,0,0,3)
@@ -45,7 +46,9 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
  fill.BackgroundColor3=energy<20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- breadIcon.Visible=(player:GetAttribute("BreadUntil") or 0)>os.time()
+ local remaining=math.max(0,(player:GetAttribute("BreadUntil") or 0)-os.time())
+ breadIcon.Visible=remaining>0
+ breadTime.Text=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
  text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
  if energy<=0 and wanted then set(false) end
  UI.TouchAction(Actions,"Sprint",144,66,Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive"))

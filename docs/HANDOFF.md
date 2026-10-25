@@ -1,5 +1,11 @@
 # Handoff to the next Codex session
 
+## Consumable motions and first-use hints (2026-10-25)
+
+New Consume.client plays cosmetic hand-to-mouth loaf/can motions with crumbs/bubbles only after server-confirmed use, caching equipped geometry so the last item remains visible during the motion. Cleans up/restores arm joints after 1.4 seconds and on death/respawn. Commerce confirms kind/sequence; rejected/stacked use triggers neither visuals nor tips. Sprint HUD shows minutes:seconds beside active bread. Bread first-use hint follows eating; automatic warehouse deposit and actual pickaxe break trigger their own pending tips. Welcome queues these behind initial progression/energy tips, waits for shops/merchants to close, and keeps mobile text above native toolbelt. All three pending/seen states persist through ProfileCodec and clear on admin gameplay reset. No paid entitlement/profile changes for testing.
+
+RunCore passes including new rejected/accepted consumption and pending/seen profile round-trip assertions. StudioConsumables uses temporary cosmetic props, client-only attribute/camera snapshots and restoration; tests both last-item motions, cleanup, three tips, countdown tick/expiry. Desktop preview visually checked; iPhone17 Pro landscape test PASS confirmed from LogService. The initial exact-second timer assertion was too strict across a wall-clock tick, so it now accepts 44/45 before verifying a subsequent decrement. Temporary fixture folder removed from ReplicatedStorage; sources synced and Studio draft save requested. No publish.
+
 ## Half running energy cost (2026-10-25)
 
 Config.Energy.Drain reduced from 5 to 2.5 per second while moving/running. Base full energy now lasts 40 rather than 20 seconds of running. Updated exact-energy regression expectations, StudioFeatures expectation and accepted design. RunCore passes; baked Config updated without changing scenery.

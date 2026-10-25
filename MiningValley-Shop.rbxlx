@@ -831,6 +831,7 @@ function Items.Wear(player,cost)
  if item:GetAttribute(&quot;Durability&quot;)==0 then
   local tool=player.Character:FindFirstChildOfClass(&quot;Tool&quot;); if tool then tool:Destroy() end
   item:Destroy(); player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil); player:SetAttribute(&quot;EquippedPickaxe&quot;,nil)
+  player:SetAttribute(&quot;BreakTipTriggered&quot;,true)
   return true
  end
 end
@@ -904,6 +905,9 @@ function Service.UseBread(player)
  if not Drinks.Equipped(player,&quot;BreadTool&quot;) then return &quot;Equip bread from your toolbelt first.&quot; end
  if not Sprint.EatBread(player) then return &quot;Bread is already active, or you are not alive. Effects do not stack.&quot; end
  player:SetAttribute(&quot;Bread&quot;,player:GetAttribute(&quot;Bread&quot;)-1)
+ player:SetAttribute(&quot;BreadTipTriggered&quot;,true)
+ player:SetAttribute(&quot;ConsumedKind&quot;,&quot;Bread&quot;)
+ player:SetAttribute(&quot;ConsumedSequence&quot;,(player:GetAttribute(&quot;ConsumedSequence&quot;) or 0)+1)
  task.spawn(Profiles.Save,player,false)
  return &quot;Bread eaten: double energy recovery for one minute.&quot;
 end
@@ -917,6 +921,8 @@ function Service.UseDrink(player)
  if not Drinks.Equipped(player) then return &quot;Equip an energy drink from your toolbelt first.&quot; end
  if not Sprint.Drink(player,Config.DrinkEnergy) then return &quot;Drink when your energy is below maximum and you are alive.&quot; end
  player:SetAttribute(&quot;EnergyDrinks&quot;,player:GetAttribute(&quot;EnergyDrinks&quot;)-1)
+ player:SetAttribute(&quot;ConsumedKind&quot;,&quot;EnergyDrink&quot;)
+ player:SetAttribute(&quot;ConsumedSequence&quot;,(player:GetAttribute(&quot;ConsumedSequence&quot;) or 0)+1)
  Drinks.Deliver(player)
  task.spawn(Profiles.Save,player,false)
  return &quot;Energy drink used: up to +100 energy.&quot;
@@ -2393,6 +2399,10 @@ function Codec.Capture(player)
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
  data.EnergyTipSeen=player:GetAttribute(&quot;EnergyTipSeen&quot;)==true
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do
+  data[tip..&quot;TipTriggered&quot;]=player:GetAttribute(tip..&quot;TipTriggered&quot;)==true
+  data[tip..&quot;TipSeen&quot;]=player:GetAttribute(tip..&quot;TipSeen&quot;)==true
+ end
  data.BreadUntil=player:GetAttribute(&quot;BreadUntil&quot;) or 0
  data.Bread=player:GetAttribute(&quot;Bread&quot;) or 0
  data.EnergyDrinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0
@@ -2420,6 +2430,10 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do
+  player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
+  player:SetAttribute(tip..&quot;TipSeen&quot;,data[tip..&quot;TipSeen&quot;]==true)
+ end
  player:SetAttribute(&quot;BreadUntil&quot;,math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute(&quot;Bread&quot;,count(data.Bread))
  player:SetAttribute(&quot;EnergyDrinks&quot;,count(data.EnergyDrinks))
@@ -2638,6 +2652,7 @@ local Reset={}
 function Reset.Execute(player)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  require(script.Parent.MiningController).Stop(player)
  require(script.Parent.MinerConstruction).Cancel(player)
@@ -2777,6 +2792,7 @@ local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
@@ -2873,6 +2889,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  elseif action==&quot;TutorialSeen&quot; then
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
+  end
+ elseif action==&quot;SideTipSeen&quot; then
+  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
+   player:SetAttribute(a..&quot;TipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;EnergyTipSeen&quot; then
   if player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true then
@@ -3330,6 +3350,7 @@ function Delivery.Bind(zone)
    if near then
     local count=Economy.DepositAll(player)
     if count&gt;0 then
+     player:SetAttribute(&quot;DepositTipTriggered&quot;,true)
      game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Stored &quot;..count..&quot; ore&quot;..(count==1 and &quot;&quot; or &quot;s&quot;)..&quot; in the warehouse.&quot;)
     elseif not inside[player] then
      game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Ore drop-off • deposits automatically, up to warehouse capacity.&quot;)
@@ -3664,6 +3685,86 @@ RunService.Heartbeat:Connect(function(dt)
    if layer.Index%2==0 or n%2==1 then note(layer,melody+shift,.13) end
    if n==1 or n==5 then note(layer,(n==1 and 0 or 7)+shift-12,.08) end
   end
+ end
+end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Consume</string><ProtectedString name="Source">-- Cosmetic only: the server confirms consumption before any eating/drinking motion.
+local player=game.Players.LocalPlayer
+local RunService=game:GetService(&quot;RunService&quot;)
+local cached={}
+local current
+local function capture(tool)
+ if not tool:IsA(&quot;Tool&quot;) then return end
+ local kind=tool:GetAttribute(&quot;BreadTool&quot;) and &quot;Bread&quot; or tool:GetAttribute(&quot;EnergyDrinkTool&quot;) and &quot;EnergyDrink&quot;
+ local handle=tool:FindFirstChild(&quot;Handle&quot;)
+ if not kind or not handle then return end
+ local parts={}
+ for _,p in tool:GetDescendants() do if p:IsA(&quot;BasePart&quot;) then
+  local copy=p:Clone();copy:ClearAllChildren();copy.Anchored=true;copy.CanCollide=false;copy.CanTouch=false;copy.CanQuery=false
+  table.insert(parts,{Part=copy,Offset=handle.CFrame:ToObjectSpace(p.CFrame)})
+ end end
+ if cached[kind] then for _,entry in cached[kind] do entry.Part:Destroy() end end
+ cached[kind]=parts
+end
+local function stop()
+ if not current then return end
+ for _,joint in current.Joints do if joint.Part.Parent then joint.Part.C0=joint.Original end end
+ for _,p in current.Hidden do if p.Parent then p.LocalTransparencyModifier=0 end end
+ current.Model:Destroy();current=nil
+end
+local function bind(character)
+ stop()
+ character.ChildAdded:Connect(capture)
+ for _,tool in character:GetChildren() do capture(tool) end
+end
+if player.Character then bind(player.Character) end
+player.CharacterAdded:Connect(bind)
+player.CharacterRemoving:Connect(stop)
+local function play(kind)
+ stop()
+ local character=player.Character
+ local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ local head=character and character:FindFirstChild(&quot;Head&quot;)
+ local hand=character and (character:FindFirstChild(&quot;RightHand&quot;) or character:FindFirstChild(&quot;Right Arm&quot;))
+ if not humanoid or humanoid.Health&lt;=0 or not head or not hand or not cached[kind] then return end
+ local model=Instance.new(&quot;Model&quot;);model.Name=kind==&quot;Bread&quot; and &quot;Eating bread&quot; or &quot;Drinking energy drink&quot;;model.Parent=workspace
+ local parts={}
+ for _,entry in cached[kind] do local p=entry.Part:Clone();p.Parent=model;table.insert(parts,{Part=p,Offset=entry.Offset}) end
+ local joints={}
+ for _,p in character:GetDescendants() do if p:IsA(&quot;Motor6D&quot;) and (p.Name==&quot;RightShoulder&quot; or p.Name==&quot;Right Shoulder&quot; or p.Name==&quot;RightElbow&quot;) then
+  table.insert(joints,{Part=p,Original=p.C0})
+ end end
+ local hidden={}
+ local tool=character:FindFirstChildOfClass(&quot;Tool&quot;)
+ if tool and (tool:GetAttribute(&quot;BreadTool&quot;) or tool:GetAttribute(&quot;EnergyDrinkTool&quot;)) then
+  for _,p in tool:GetDescendants() do if p:IsA(&quot;BasePart&quot;) then p.LocalTransparencyModifier=1;table.insert(hidden,p) end end
+ end
+ current={Model=model,Parts=parts,Joints=joints,Hidden=hidden,Start=os.clock(),Head=head,Hand=hand,Humanoid=humanoid,Kind=kind}
+end
+player:GetAttributeChangedSignal(&quot;ConsumedSequence&quot;):Connect(function()
+ task.defer(function() play(player:GetAttribute(&quot;ConsumedKind&quot;)) end)
+end)
+RunService.RenderStepped:Connect(function()
+ local c=current;if not c then return end
+ local elapsed=os.clock()-c.Start
+ if elapsed&gt;=1.4 or not c.Head.Parent or c.Humanoid.Health&lt;=0 then stop();return end
+ local lift=math.clamp(elapsed/.35,0,1)*math.clamp((1.4-elapsed)/.3,0,1)
+ lift=lift*lift*(3-2*lift)
+ for _,joint in c.Joints do
+  local angle=math.rad(joint.Part.Name==&quot;RightElbow&quot; and -55 or 100)*lift
+  joint.Part.C0=joint.Original*(joint.Part.Name==&quot;Right Shoulder&quot; and CFrame.Angles(0,0,angle) or CFrame.Angles(angle,0,0))
+ end
+ local rest=c.Hand.CFrame*CFrame.new(0,-.35,0)
+ local mouth=c.Head.CFrame*CFrame.new(.32,-.35,-.65)
+ local pose=rest:Lerp(mouth,lift)
+ local bob=math.sin(elapsed*18)*.04*lift
+ pose=pose*CFrame.new(0,bob,0)*(c.Kind==&quot;EnergyDrink&quot; and CFrame.Angles(0,0,math.rad(90))*CFrame.Angles(0,0,-.5*lift) or CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0))
+ for _,entry in c.Parts do entry.Part.CFrame=pose*entry.Offset end
+ -- Tiny golden crumbs / blue bubbles make the mouthful visible even on a small screen.
+ if elapsed&gt;.4 and elapsed&lt;1.05 and math.floor(elapsed*16)~=(c.Puff or -1) then
+  c.Puff=math.floor(elapsed*16)
+  local p=Instance.new(&quot;Part&quot;);p.Name=c.Kind==&quot;Bread&quot; and &quot;Bread crumb&quot; or &quot;Drink bubble&quot;;p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind==&quot;Bread&quot; and Color3.fromRGB(232,178,99) or Color3.fromRGB(139,211,255);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
+  game:GetService(&quot;TweenService&quot;):Create(p,TweenInfo.new(.3),{Transparency=1,Position=p.Position+Vector3.new(.1,-.3,0)}):Play()
+  game:GetService(&quot;Debris&quot;):AddItem(p,.35)
  end
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
@@ -4970,6 +5071,7 @@ local text=Instance.new(&quot;TextLabel&quot;); text.Name=&quot;EnergyText&quot;
 local breadIcon=Instance.new(&quot;Frame&quot;);breadIcon.Name=&quot;ActiveBread&quot;;breadIcon.Size=UDim2.fromOffset(46,42);breadIcon.Position=UDim2.fromOffset(-50,-8);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
  UI.Preview(breadIcon,&quot;Bread&quot;)
  local loaf=breadIcon:FindFirstChildOfClass(&quot;ViewportFrame&quot;);loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
+local breadTime=UI.Text(breadIcon,&quot;&quot;,UDim2.fromOffset(36,22),UDim2.fromOffset(-35,10),13);breadTime.Name=&quot;TimeRemaining&quot;;breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small)
  bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.52,0,0,3)
@@ -4982,7 +5084,9 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
  fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
- breadIcon.Visible=(player:GetAttribute(&quot;BreadUntil&quot;) or 0)&gt;os.time()
+ local remaining=math.max(0,(player:GetAttribute(&quot;BreadUntil&quot;) or 0)-os.time())
+ breadIcon.Visible=remaining&gt;0
+ breadTime.Text=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
  text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;&quot; or &quot;  •  Hold Shift: run&quot;)
  if energy&lt;=0 and wanted then set(false) end
  UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;))
@@ -5156,21 +5260,38 @@ local messages={
 }
 local energyDismissed=false
 local energyShowing=false
+local sideShowing
+local sideDismissed={}
+local breadTipAfter=0
+local sideTips={
+ {&quot;Bread&quot;,&quot;YOUR FIRST BREAD!&quot;,&quot;Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!&quot;},
+ {&quot;Deposit&quot;,&quot;ORES DEPOSITED!&quot;,&quot;Walking over the drop-off point automatically puts your ores in the warehouse. Head to the ore shop to sell from your bag or directly from the warehouse.&quot;},
+ {&quot;Break&quot;,&quot;PICKAXE WORN OUT&quot;,&quot;Your trusty pickaxe has mined its last ore! Head to the pickaxe shop to buy a new one and get back to your mining empire.&quot;},
+}
 local dismissed=-1
 local displayed=0
 local function update()
- if not player:GetAttribute(&quot;ProfileReady&quot;) then dismissed=-1;energyDismissed=false end
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then dismissed=-1;energyDismissed=false;sideDismissed={} end
  local step=player:GetAttribute(&quot;TutorialStep&quot;) or 0
  local entry=messages[step]
  local main=entry~=nil and (player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1)&lt;step and dismissed~=step
  energyShowing=not main and player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true and not energyDismissed
- gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;)
+ sideShowing=nil
+ if not main and not energyShowing then
+  for _,tip in sideTips do
+   if player:GetAttribute(tip[1]..&quot;TipTriggered&quot;)==true and player:GetAttribute(tip[1]..&quot;TipSeen&quot;)~=true and not sideDismissed[tip[1]] and (tip[1]~=&quot;Bread&quot; or os.clock()&gt;=breadTipAfter) then sideShowing=tip;break end
+  end
+ end
+ gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;)
  warning.Visible=main and step==0
+ message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset&lt;250 and 70 or 80) or (card.Size.Y.Offset&lt;250 and 118 or 138))
  if energyShowing then title.Text=&quot;RUNNING LOW ON ENERGY&quot;;message.Text=&quot;Mining and running use energy. It recovers over time — finding somewhere to sit in the village might help you recover quicker.&quot;
+ elseif sideShowing then title.Text=sideShowing[2];message.Text=sideShowing[3]
  elseif entry then displayed=step;title.Text=entry[1];message.Text=entry[2] end
 end
 local button=UI.Button(card,&quot;Got it&quot;,UDim2.new(1,-48,0,44),UDim2.fromOffset(24,225),function()
  if energyShowing then energyDismissed=true;mining.GameRequest:FireServer(&quot;EnergyTipSeen&quot;)
+ elseif sideShowing then sideDismissed[sideShowing[1]]=true;mining.GameRequest:FireServer(&quot;SideTipSeen&quot;,sideShowing[1])
  else dismissed=displayed;mining.GameRequest:FireServer(&quot;TutorialSeen&quot;,displayed) end
  gui.Enabled=false;task.defer(update)
 end);button.Name=&quot;Continue&quot;;button.BackgroundColor3=Color3.fromRGB(202,163,83);button.TextColor3=Color3.fromRGB(24,31,37)
@@ -5185,7 +5306,12 @@ UI.Responsive(gui,function(_,viewport)
  button.Position=UDim2.fromOffset(24,short and 178 or 225);button.Size=UDim2.new(1,-48,0,short and 38 or 44)
  local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
  scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-(short and 100 or 24))/height)
+ update()
 end)
+for _,tip in sideTips do for _,suffix in {&quot;TipTriggered&quot;,&quot;TipSeen&quot;} do player:GetAttributeChangedSignal(tip[1]..suffix):Connect(function()
+ if tip[1]==&quot;Bread&quot; and suffix==&quot;TipTriggered&quot; and player:GetAttribute(&quot;BreadTipTriggered&quot;) then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
+ update()
+end) end end
 for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal(&quot;TutorialStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;TutorialSeenStep&quot;):Connect(update)

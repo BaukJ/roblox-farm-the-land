@@ -46,6 +46,7 @@ function Items.Wear(player,cost)
  if item:GetAttribute("Durability")==0 then
   local tool=player.Character:FindFirstChildOfClass("Tool"); if tool then tool:Destroy() end
   item:Destroy(); player:SetAttribute("EquippedPickaxeItem",nil); player:SetAttribute("EquippedPickaxe",nil)
+  player:SetAttribute("BreakTipTriggered",true)
   return true
  end
 end

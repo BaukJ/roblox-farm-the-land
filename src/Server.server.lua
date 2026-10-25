@@ -29,6 +29,7 @@ local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
+ for _,tip in {"Bread","Deposit","Break"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
  player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
@@ -125,6 +126,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  elseif action=="TutorialSeen" then
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
+  end
+ elseif action=="SideTipSeen" then
+  if (a=="Bread" or a=="Deposit" or a=="Break") and player:GetAttribute(a.."TipTriggered")==true and player:GetAttribute(a.."TipSeen")~=true then
+   player:SetAttribute(a.."TipSeen",true);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="EnergyTipSeen" then
   if player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true then

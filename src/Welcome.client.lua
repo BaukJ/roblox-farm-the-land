@@ -18,21 +18,38 @@ local messages={
 }
 local energyDismissed=false
 local energyShowing=false
+local sideShowing
+local sideDismissed={}
+local breadTipAfter=0
+local sideTips={
+ {"Bread","YOUR FIRST BREAD!","Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!"},
+ {"Deposit","ORES DEPOSITED!","Walking over the drop-off point automatically puts your ores in the warehouse. Head to the ore shop to sell from your bag or directly from the warehouse."},
+ {"Break","PICKAXE WORN OUT","Your trusty pickaxe has mined its last ore! Head to the pickaxe shop to buy a new one and get back to your mining empire."},
+}
 local dismissed=-1
 local displayed=0
 local function update()
- if not player:GetAttribute("ProfileReady") then dismissed=-1;energyDismissed=false end
+ if not player:GetAttribute("ProfileReady") then dismissed=-1;energyDismissed=false;sideDismissed={} end
  local step=player:GetAttribute("TutorialStep") or 0
  local entry=messages[step]
  local main=entry~=nil and (player:GetAttribute("TutorialSeenStep") or -1)<step and dismissed~=step
  energyShowing=not main and player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true and not energyDismissed
- gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing) and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive")
+ sideShowing=nil
+ if not main and not energyShowing then
+  for _,tip in sideTips do
+   if player:GetAttribute(tip[1].."TipTriggered")==true and player:GetAttribute(tip[1].."TipSeen")~=true and not sideDismissed[tip[1]] and (tip[1]~="Bread" or os.clock()>=breadTipAfter) then sideShowing=tip;break end
+  end
+ end
+ gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive")
  warning.Visible=main and step==0
+ message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset<250 and 70 or 80) or (card.Size.Y.Offset<250 and 118 or 138))
  if energyShowing then title.Text="RUNNING LOW ON ENERGY";message.Text="Mining and running use energy. It recovers over time — finding somewhere to sit in the village might help you recover quicker."
+ elseif sideShowing then title.Text=sideShowing[2];message.Text=sideShowing[3]
  elseif entry then displayed=step;title.Text=entry[1];message.Text=entry[2] end
 end
 local button=UI.Button(card,"Got it",UDim2.new(1,-48,0,44),UDim2.fromOffset(24,225),function()
  if energyShowing then energyDismissed=true;mining.GameRequest:FireServer("EnergyTipSeen")
+ elseif sideShowing then sideDismissed[sideShowing[1]]=true;mining.GameRequest:FireServer("SideTipSeen",sideShowing[1])
  else dismissed=displayed;mining.GameRequest:FireServer("TutorialSeen",displayed) end
  gui.Enabled=false;task.defer(update)
 end);button.Name="Continue";button.BackgroundColor3=Color3.fromRGB(202,163,83);button.TextColor3=Color3.fromRGB(24,31,37)
@@ -47,7 +64,12 @@ UI.Responsive(gui,function(_,viewport)
  button.Position=UDim2.fromOffset(24,short and 178 or 225);button.Size=UDim2.new(1,-48,0,short and 38 or 44)
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
  scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-(short and 100 or 24))/height)
+ update()
 end)
+for _,tip in sideTips do for _,suffix in {"TipTriggered","TipSeen"} do player:GetAttributeChangedSignal(tip[1]..suffix):Connect(function()
+ if tip[1]=="Bread" and suffix=="TipTriggered" and player:GetAttribute("BreadTipTriggered") then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
+ update()
+end) end end
 for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(update)
 player:GetAttributeChangedSignal("TutorialSeenStep"):Connect(update)
