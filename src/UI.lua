@@ -135,6 +135,18 @@ function UI.Preview(parent,kind,color)
  elseif kind=="Ore" then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
+ elseif kind=="GoldChest" then
+  piece(Vector3.new(3.2,1.5,2.2),Vector3.new(0,.8,0),wood,nil,Enum.Material.WoodPlanks)
+  local lid=piece(Vector3.new(3.3,.45,2.3),Vector3.new(0,2,-.7),wood,nil,Enum.Material.WoodPlanks);lid.CFrame*=CFrame.Angles(-.65,0,0)
+  for _,x in {-1.15,1.15} do
+   piece(Vector3.new(.22,1.6,2.3),Vector3.new(x,.8,0),gold,nil,Enum.Material.Metal)
+   local band=piece(Vector3.new(.24,.5,2.35),Vector3.new(x,2,-.7),gold,nil,Enum.Material.Metal);band.CFrame*=CFrame.Angles(-.65,0,0)
+  end
+  piece(Vector3.new(.5,.6,.15),Vector3.new(0,1,1.18),gold,nil,Enum.Material.Metal)
+  for i=1,12 do
+   local coin=piece(Vector3.new(.13,.62,.62),Vector3.new((i%4-1.5)*.65,1.6+math.floor(i/4)*.12,(i%3-1)*.55),gold,Enum.PartType.Cylinder,Enum.Material.Metal);coin.CFrame*=CFrame.Angles(0,0,math.pi/2)
+  end
+  camera.CFrame=CFrame.lookAt(Vector3.new(5,4,7),Vector3.new(0,1.2,0));camera.FieldOfView=32
  elseif kind=="Bread" then
   piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61),Enum.PartType.Ball)
   for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.CFrame*=CFrame.Angles(0,.35,0) end

@@ -62,7 +62,7 @@ function Service.Request(player,action,encounter)
   if actor.Kind=="Pedlar" then local message=commerce.RequestBread(player,true);if message then remotes.Feedback:FireClient(player,message) end end
   return
  end
- if actor.Kind=="Dwarf" and actor.Reserved then remotes.Feedback:FireClient(player,"Another player is buying this chest.");return end
+ if actor.Kind=="Dwarf" and actor.Reserved then remotes.Feedback:FireClient(player,"Another miner is claiming this chest.");return end
  local talk=actor.Holders[player]
  if actor.Kind=="Dwarf" then
   -- Reserve synchronously, before any save or Marketplace request can yield.

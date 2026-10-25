@@ -23,7 +23,7 @@ function Debug.Execute(player,action)
  elseif action=="SummonPedlar" or action=="SummonDwarf" then
   local kind=action=="SummonPedlar" and "Pedlar" or "Dwarf"
   local actor=require(script.Parent.MerchantsService).Spawn(kind)
-  return actor and (kind.." summoned for everyone on this server.") or (kind.." is already here.")
+  return actor and (kind.." has arrived.") or (kind.." is already here.")
  elseif action=="LevelUp" then
   local level=Progression.PlayerLevel(player)
   if level>=Config.MaxPlayerLevel then return "You are already at the maximum level." end

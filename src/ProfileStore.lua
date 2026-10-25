@@ -59,7 +59,7 @@ local function persist(player,state,release)
   return {Data=snapshot,Session=session}
  end)
  state.Busy=false
- if lost then player:SetAttribute("ProfileReady",false); player:Kick("Your save session moved to another server. Please rejoin."); return false end
+ if lost then player:SetAttribute("ProfileReady",false); player:Kick("Your journey is already open elsewhere. Please rejoin."); return false end
  if ok and result then
   state.LastSave=os.clock()
   player:SetAttribute("SaveStatus","Saved")

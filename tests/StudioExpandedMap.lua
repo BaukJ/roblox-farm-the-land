@@ -72,5 +72,34 @@ for _,gate in ipairs(map.Shortcuts:GetChildren()) do
  local collider=workspace:FindFirstChild('MyShortcutRocks') and workspace.MyShortcutRocks:FindFirstChild(gate.Name)
  check(not game:GetService('RunService'):IsRunning() or collider~=nil,'Missing local gate '..gate.Name)
 end
+local shields={}
+for _,part in map.MapBoundary:GetChildren() do
+ if part:GetAttribute("AntiClimb") then
+  table.insert(shields,part)
+  check(part.Transparency==1 and part.CanCollide and not part.CanTouch,"Invalid cliff collision")
+  check(part.Size.Y==128 and part.CFrame.UpVector:Dot(Vector3.yAxis)>.99999,"Climbable cliff slope")
+ end
+end
+local protected=0
+for _,wall in map:GetDescendants() do
+ if wall:IsA("BasePart") and (wall.Name=="Portal shoulder" or wall.Name=="Tunnel wall" or wall.Name=="Valley cliff" or wall.Name=="Quarry rock face" or wall.Name=="Cavern rock face") then
+  protected+=1;local found=false
+  for _,shield in shields do
+   if (Vector3.new(shield.Position.X,0,shield.Position.Z)-Vector3.new(wall.Position.X,0,wall.Position.Z)).Magnitude<.01 then found=true;break end
+  end
+  check(found,"Unprotected cliff "..wall:GetFullName())
+ end
+end
+check(#shields==protected and protected>300,"Every cliff needs a smooth collision shield")
+if game:GetService("RunService"):IsClient() then
+ local opened=game.Players.LocalPlayer.Shortcuts
+ for _,gate in map.Shortcuts:GetChildren() do
+  local seal=workspace.MyShortcutRocks:FindFirstChild(gate.Name.."Collision")
+  check(seal and seal.Size.X>=32 and seal.Size.Y==128 and seal.CFrame.UpVector.Y>.99999,"Missing upright gate seal "..gate.Name)
+  if seal then check(seal.CanCollide~=(opened:GetAttribute(gate.Name)==true),"Gate collision does not follow personal unlock") end
+ end
+end
 for _,message in ipairs(errors) do warn(message) end
 if #errors==0 then print('PASS EXPANDED MAP: 11 rooms, 14 gates, three clay faces, clear lanes, continuous floors, gentle slopes, exposed deposits, wall-contact miners and village foundations. Route '..math.floor(map:GetAttribute('MainTrailLength'))..' studs / '..math.floor(map:GetAttribute('MainTrailSeconds'))..' sec walking.') else warn('EXPANDED MAP ERRORS: '..#errors) end
+
+assert(#errors==0,"Expanded map collision audit failed")

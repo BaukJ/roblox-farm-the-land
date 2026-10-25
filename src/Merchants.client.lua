@@ -12,6 +12,11 @@ local gui=Instance.new("ScreenGui");gui.Name="MerchantDialogue";gui.ResetOnSpawn
 local panel=Instance.new("Frame");panel.Name="Dialogue";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
 local title=UI.Text(panel,"",UDim2.new(1,-64,0,44),UDim2.fromOffset(12,6),20);title.Font=Enum.Font.GothamBold
 local message=UI.Text(panel,"",UDim2.new(1,-24,0,30),UDim2.fromOffset(12,50),14)
+local treasure=Instance.new("Frame");treasure.Name="ChestOffer";treasure.Size=UDim2.new(1,-24,0,132);treasure.Position=UDim2.fromOffset(12,60);treasure.BackgroundColor3=UI.Colors.Row;treasure.Parent=panel
+local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,12);corner.Parent=treasure
+local chestIcon=UI.Preview(treasure,"GoldChest");chestIcon.Size=UDim2.fromOffset(132,124);chestIcon.Position=UDim2.fromOffset(0,4)
+local amount=UI.Text(treasure,"",UDim2.new(1,-148,0,54),UDim2.fromOffset(140,24),28);amount.Font=Enum.Font.GothamBold;amount.TextColor3=Color3.fromRGB(255,211,111)
+local promise=UI.Text(treasure,"Sold to the first buyer",UDim2.new(1,-148,0,38),UDim2.fromOffset(140,76),15)
 local current;local prices={};local show
 local function close()
  if current then remotes.MerchantRequest:FireServer("Close",current.Encounter) end
@@ -56,15 +61,14 @@ end
 show=function()
  if not current then return end
  local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
- cards.Visible=not dwarf;buy.Visible=dwarf
+ cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text=compact(current.Amount or 0).." coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
- message.Size=UDim2.new(1,-24,0,dwarf and 150 or 30)
- message.Text=dwarf and "A heavy chest for a hard-working miner!\n\nThis chest gives you $"..compact(current.Amount or 0).." in spendable cash. Only one chest is available on this server visit." or "Bargains and special items"
+ message.Text="Bargains and special items"
  local info=priceFor(definition)
  local preview=definition.Id==0 and RunService:IsStudio()
  current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)=="number") and not current.Reserved
  local caption
- if current.Reserved then caption=current.Buyer and "Your chest is reserved • finish the Roblox purchase" or "Another miner is buying this chest"
+ if current.Reserved then caption=current.Buyer and "Finish your purchase to claim the chest" or "Another miner is claiming this chest"
  elseif preview then caption="Studio preview • no Robux charged"
  elseif definition.Id==0 then caption="Coming soon • R$ "..definition.Price
  elseif info then caption=info.IsForSale~=false and info.PriceInRobux and "Buy for R$ "..compact(info.PriceInRobux) or "Currently unavailable"

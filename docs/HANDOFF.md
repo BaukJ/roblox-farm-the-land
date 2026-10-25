@@ -1,5 +1,16 @@
 # Handoff to the next Codex session
 
+## Chest dialogue and anti-climb boundaries (2026-10-25)
+
+Source and tracked place updated: Borin's offer uses a rounded treasure card, a code-built open gold chest, large compact coin amount and "Sold to the first buyer". Reservation copy is plain language. Technical profile/session/server wording removed from player-facing purchase errors, reconnect message and admin merchant summon feedback. Receipt, reservation and payment logic unchanged.
+
+MineLayout adds 784 invisible, upright, frictionless 128-stud collision shields around every corridor cliff, portal shoulder and room wall, extending 12 studs below original wall bases. Gate visuals are upright; Shortcuts client creates a separate 32×128×7 upright seal, toggles it with the owner's existing unlock attribute and destroys it on streamed gate removal. Visual rocks are noncolliding locally. Floors, deposits, pad IDs, native streaming and overview retained.
+
+Windows was LOCKED during this task. No Studio source sync, draft save, physical jumping/raycast checks or desktop/mobile visual verification were possible. These are REQUIRED next: sync changed sources to the existing Studio place; transfer/rebuild updated geometry while preserving the overview; run tests/StudioExpandedMap.lua in edit and client Play; verify jumping at main/shortcut gates and quarry/corridor walls; inspect the dwarf offer on desktop and phone. Never claim those passed. No publish or push.
+
+Built offline by a collision-only transformation of the existing editable scenery using official Lune (.tools/RefreshCliffs.luau -> .tools/CliffBake.rbxlx -> Build.ps1 -BakeFrom), matching the new generator helper exactly and preserving all original scenery. tests/BakedCliffs.luau passes all 784 boundary footprints/bases, 14 upright gates, unchanged baked camera and native streaming; RunCore and Build pass. Expanded Studio audit now checks all cliff coverage and personal gate seals. No player profiles touched. Unrelated public/ left untouched.
+
+
 ## Icon and Roblox purchase artwork refresh (2026-10-25)
 
 UI.Preview now draws a generic blue/silver aluminum lightning can with pull tab/rims, a full running figure with motion streaks, a green endurance heart, recovery cross/arrows, repeated-mining pickaxe/ring, stocked warehouse racks, separate double shelves, tapered drill head, finned engine, wooden basket and tracked frame. The held DrinkTools Tool matches the can, with welded trim and upright grip. Existing bag and bread previews retained after review. All12 models inspected in a disposable client-only desktop gallery at actual56×70 shop size; six main icons checked in iPhone17 Pro landscape. Gallery changes existed only in Play and were discarded; no profile changes or admin Reset.

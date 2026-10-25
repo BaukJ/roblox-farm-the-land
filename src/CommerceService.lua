@@ -98,13 +98,13 @@ function Service.PromptProduct(player,kind,amount,encounter)
   task.spawn(Profiles.Save,player,false)
   return true,"Studio preview only. No Robux charged.",true
  end
- if not Profiles.IsDurable(player) then return false,"Purchases need an active, saving profile. Please rejoin and try again." end
+ if not Profiles.IsDurable(player) then return false,"Purchases are unavailable right now. Please rejoin and try again." end
  busy[player]=true
  if kind=="GoldChest" then
   -- Save the exact offer before prompting, so a disconnect/retry honours it.
   player:SetAttribute("GoldOfferFloor",math.max(amount,player:GetAttribute("GoldOfferFloor") or 0))
   player:SetAttribute("PendingGoldAmount",amount);player:SetAttribute("PendingGoldEncounter",encounter);player:SetAttribute("PendingGoldProduct",definition.Id)
-  if not Profiles.Save(player,false) then Service.ClearQuote(player);busy[player]=nil;return false,"Unable to save the offer. No purchase was opened." end
+  if not Profiles.Save(player,false) then Service.ClearQuote(player);busy[player]=nil;return false,"The offer could not be prepared. Please try again." end
  end
  if not player.Parent or not Profiles.IsDurable(player) then busy[player]=nil;return false,"Purchase interrupted. Please rejoin." end
  prompting[player]={Kind=kind,Encounter=encounter}

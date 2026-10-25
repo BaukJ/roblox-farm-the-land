@@ -8,7 +8,12 @@ local barriers=map:WaitForChild("Shortcuts")
 local states={}
 local function add(barrier)
  if not barrier:IsA("BasePart") or states[barrier] then return end
- local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=true; block.CanQuery=false; block.Parent=folder
+ local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=false; block.CanQuery=false; block.Parent=folder
+ local seal=Instance.new("Part");seal.Name=barrier.Name.."Collision";seal.Size=Vector3.new(32,128,7)
+ local look=barrier.CFrame.LookVector;look=Vector3.new(look.X,0,look.Z).Unit
+ seal.CFrame=CFrame.lookAt(barrier.Position,barrier.Position+look)*CFrame.new(0,38,0)
+ seal.Anchored=true;seal.Transparency=1;seal.CanTouch=false;seal.CanQuery=false;seal:SetAttribute("AntiClimb",true)
+ seal.CustomPhysicalProperties=PhysicalProperties.new(.7,0,0,100,100);seal.Parent=folder
  local cracks={}
  for _,side in ipairs({-1,1}) do
   for i=1,30 do
@@ -22,7 +27,7 @@ local function add(barrier)
  local function update()
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name.."Hits") or 0
-  block.CanCollide=not clear; block.Transparency=clear and 1 or 0
+  seal.CanCollide=not clear; block.Transparency=clear and 1 or 0
   for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage<=(barrier:GetAttribute("Kind")=="Shortcut" and hits or math.max(1,hits+1)) and 0 or 1 end
   local sign=barrier:FindFirstChild("PassSign")
   if sign then
@@ -30,7 +35,7 @@ local function add(barrier)
    for _,surface in ipairs(sign:GetChildren()) do if surface:IsA("SurfaceGui") then surface.Enabled=not clear end end
   end
  end
- states[barrier]={Block=block,Cracks=cracks,Connections={
+ states[barrier]={Block=block,Seal=seal,Cracks=cracks,Connections={
   opened:GetAttributeChangedSignal(barrier.Name):Connect(update),
   opened:GetAttributeChangedSignal(barrier.Name.."Hits"):Connect(update),
   barrier.DescendantAdded:Connect(update),
@@ -41,7 +46,7 @@ barriers.ChildAdded:Connect(add)
 barriers.ChildRemoved:Connect(function(barrier)
  local state=states[barrier];if not state then return end
  for _,connection in state.Connections do connection:Disconnect() end
- state.Block:Destroy()
+ state.Block:Destroy();state.Seal:Destroy()
  for _,crack in state.Cracks do crack.Part:Destroy() end
  states[barrier]=nil
 end)
