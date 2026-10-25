@@ -149,4 +149,12 @@ function UI.Preview(parent,kind,color)
  end
  return viewport
 end
+function UI.ShopTile(grid,name,icon,color,callback)
+ local row=UI.Button(grid,"",UDim2.new(),nil,callback);row.Name=name
+ local compactTile=true
+ if icon~="Bag" then local preview=UI.Preview(row,icon,color);preview.Size=compactTile and UDim2.fromOffset(56,70) or UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(compactTile and 4 or 6,compactTile and 24 or 2);preview.CurrentCamera.FieldOfView=35 end
+ local text=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
+ local cost=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name="Cost"
+ return row,text,cost
+end
 return UI

@@ -4,56 +4,82 @@ local RunService=game:GetService("RunService")
 local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.CommerceConfig)
+local Supplies=require(remotes.Config)
 local UI=require(remotes.UI)
+local Progression=require(remotes.Progression)
 local compact=require(remotes.NumberFormat).Compact
 local gui=Instance.new("ScreenGui");gui.Name="MerchantDialogue";gui.ResetOnSpawn=false;gui.DisplayOrder=65;gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame");panel.Name="Dialogue";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.55);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
-local limits=Instance.new("UISizeConstraint");limits.MaxSize=Vector2.new(550,410);limits.Parent=panel
+local panel=Instance.new("Frame");panel.Name="Dialogue";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
 local title=UI.Text(panel,"",UDim2.new(1,-64,0,44),UDim2.fromOffset(12,6),20);title.Font=Enum.Font.GothamBold
-local scroll=UI.Scroll(panel,UDim2.new(1,-24,1,-190),UDim2.fromOffset(12,54))
-local message=UI.Text(scroll,"",UDim2.new(1,-8,0,100),UDim2.fromOffset(4,0),16)
+local message=UI.Text(panel,"",UDim2.new(1,-24,0,30),UDim2.fromOffset(12,50),14)
 local current;local prices={};local show
 local function close()
  if current then remotes.MerchantRequest:FireServer("Close",current.Encounter) end
  current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false)
 end
 UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,6),close).Name="CloseMerchant"
-local bread=UI.Button(panel,"Bread • $"..(require(remotes.Config).Bread.Price/2).." • Level "..require(remotes.Config).Bread.RequiredLevel,UDim2.new(1,-24,0,44),UDim2.new(0,12,1,-120),function()
+local cards=Instance.new("Frame");cards.Name="Offers";cards.Size=UDim2.new(1,-24,0,120);cards.Position=UDim2.fromOffset(12,88);cards.BackgroundTransparency=1;cards.Parent=panel
+local grid=Instance.new("UIGridLayout");grid.CellSize=UDim2.new(.5,-5,0,120);grid.CellPadding=UDim2.fromOffset(10,0);grid.SortOrder=Enum.SortOrder.LayoutOrder;grid.Parent=cards
+local bread,breadText,breadPrice=UI.ShopTile(cards,"BuyPedlarBread","Bread",Color3.fromRGB(194,133,61),function()
  if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyBread",current.Encounter) end
-end);bread.Name="BuyPedlarBread"
-local buy
-buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),function()
+end)
+bread.LayoutOrder=1;breadPrice.RichText=true
+breadText.Text="Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack."
+local drinkText,drinkPrice;local drink
+local function purchase()
  if current and current.CanBuy then
-  current.CanBuy=false;buy.Text="Opening purchase…";remotes.MerchantRequest:FireServer("Buy",current.Encounter)
+  current.CanBuy=false;remotes.MerchantRequest:FireServer("Buy",current.Encounter)
  end
-end);buy.Name="BuyMerchantOffer"
-show=function()
- if not current then return end
- local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
- bread.Visible=not dwarf
- title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
- message.Text=dwarf and "A heavy chest for a hard-working miner!\n\nThis chest gives you $"..compact(current.Amount or 0).." in spendable cash. Only one chest is available on this server visit."
-  or "Pedlar specials: bread and energy drinks at half their standard prices.\nBread: double recovery for one minute, no stacking. Drinks: +100 energy, capped; one bag space each."
+end
+drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarDrink","EnergyDrink",Color3.fromRGB(58,165,136),purchase)
+drink.LayoutOrder=2;drinkPrice.RichText=true
+drinkText.Text="Energy drink\n+100 energy up to maximum. One bag space; equip to drink."
+local buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name="BuyMerchantOffer"
+local function layout()
+ local viewport=gui.AbsoluteSize;if viewport.X<100 or viewport.Y<100 then return end
+ local height=current and current.Kind=="Dwarf" and 290 or 226
+ panel.Size=UDim2.fromOffset(550,height)
+ local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
+ scale.Scale=math.min(1,(viewport.X-24)/550,(viewport.Y-110)/height)
+end
+local function priceFor(definition)
  local info=prices[definition.Id]
- local preview=definition.Id==0 and RunService:IsStudio()
- current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)=="number") and not current.Reserved
- if current.Reserved then buy.Text=current.Buyer and "Your chest is reserved • finish the Roblox purchase" or "Another miner is buying this chest"
- elseif preview then buy.Text="Studio preview • no Robux charged"
- elseif definition.Id==0 then buy.Text="Coming soon • R$ "..definition.Price
- elseif info then buy.Text=info.IsForSale~=false and info.PriceInRobux and "Buy for R$ "..compact(info.PriceInRobux) or "Currently unavailable"
- else buy.Text="Checking Roblox price…" end
- buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
- if definition.Id>0 and prices[definition.Id]==nil then
+ if definition.Id>0 and info==nil then
   prices[definition.Id]=false
   task.spawn(function()
    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
-   prices[definition.Id]=ok and result or {};show()
+   prices[definition.Id]=ok and result or {};if current then show() end
   end)
  end
+ return info
 end
-UI.Responsive(gui,function(small)
- panel.Size=UDim2.new(.94,0,.84,0);message.TextSize=small and 14 or 16;title.TextSize=small and 16 or 20
-end)
+show=function()
+ if not current then return end
+ local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
+ cards.Visible=not dwarf;buy.Visible=dwarf
+ title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
+ message.Size=UDim2.new(1,-24,0,dwarf and 150 or 30)
+ message.Text=dwarf and "A heavy chest for a hard-working miner!\n\nThis chest gives you $"..compact(current.Amount or 0).." in spendable cash. Only one chest is available on this server visit." or "Bargains and special items"
+ local info=priceFor(definition)
+ local preview=definition.Id==0 and RunService:IsStudio()
+ current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)=="number") and not current.Reserved
+ local caption
+ if current.Reserved then caption=current.Buyer and "Your chest is reserved • finish the Roblox purchase" or "Another miner is buying this chest"
+ elseif preview then caption="Studio preview • no Robux charged"
+ elseif definition.Id==0 then caption="Coming soon • R$ "..definition.Price
+ elseif info then caption=info.IsForSale~=false and info.PriceInRobux and "Buy for R$ "..compact(info.PriceInRobux) or "Currently unavailable"
+ else caption="Checking Roblox price…" end
+ buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
+ if not dwarf then
+  breadPrice.Text="<s>$"..Supplies.Bread.Price.."</s>  $"..(Supplies.Bread.Price/2).." • Level "..Supplies.Bread.RequiredLevel
+  UI.Affordability(bread,breadPrice,Progression.PlayerLevel(player)>=Supplies.Bread.RequiredLevel and player.leaderstats.Cash.Value>=Supplies.Bread.Price/2)
+  local regular=priceFor(Config.Products.EnergyDrink)
+  drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and "<s>R$ "..compact(regular.PriceInRobux).."</s>  R$ "..compact(info.PriceInRobux) or caption
+  UI.Affordability(drink,drinkPrice,current.CanBuy==true)
+ end
+ layout()
+end
+UI.Responsive(gui,function(small) title.TextSize=small and 16 or 20;layout() end)
 remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
  if action=="Close" then
   if current and current.Encounter==offer.Encounter then current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false) end
@@ -61,6 +87,5 @@ remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
   current=offer;panel.Visible=true;player:SetAttribute("LocalMerchantActive",true);show()
  end
 end)
--- Feedback can reject a request without changing the current offer.
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)

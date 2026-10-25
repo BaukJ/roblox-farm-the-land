@@ -670,6 +670,14 @@ function UI.Preview(parent,kind,color)
  end
  return viewport
 end
+function UI.ShopTile(grid,name,icon,color,callback)
+ local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,callback);row.Name=name
+ local compactTile=true
+ if icon~=&quot;Bag&quot; then local preview=UI.Preview(row,icon,color);preview.Size=compactTile and UDim2.fromOffset(56,70) or UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(compactTile and 4 or 6,compactTile and 24 or 2);preview.CurrentCamera.FieldOfView=35 end
+ local text=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
+ local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name=&quot;Cost&quot;
+ return row,text,cost
+end
 return UI
 </ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantDialogue</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagItems</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Http=game:GetService(&quot;HttpService&quot;)
@@ -3533,15 +3541,15 @@ local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;StudioDebug&quot;;g
 local toggle=UI.Button(gui,&quot;Admin&quot;,UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
  player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;))
 end);toggle.Name=&quot;AdminButton&quot;
-local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Controls&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(300,466);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
+local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Controls&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(700,218);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,&quot;ADMIN&quot;,UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute(&quot;LocalDebugEnabled&quot;,false) end)
 for i,entry in ipairs({{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+$1 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}}) do
- local button=UI.Button(panel,entry[1],UDim2.new(1,-24,0,36),UDim2.fromOffset(12,38+(i-1)*42),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end);button.Name=entry[2]
+ local button=UI.Button(panel,entry[1],UDim2.new(.2,-10,0,52),UDim2.new(((i-1)%5)*.2,12,0,40+math.floor((i-1)/5)*60),function() mining.GameRequest:FireServer(&quot;Debug&quot;,entry[2]) end);button.Name=entry[2]
 end
-local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(1,-24,0,36),UDim2.fromOffset(12,332),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
+local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(.2,-10,0,52),UDim2.new(.4,12,0,100),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
 local armedUntil=0;local reset
-reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(1,-24,0,36),UDim2.fromOffset(12,374),function()
+reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(.2,-10,0,52),UDim2.new(.6,12,0,100),function()
  if os.clock()&lt;armedUntil then
   armedUntil=0;reset.Text=&quot;Reset progress&quot;;player:SetAttribute(&quot;LocalDebugEnabled&quot;,false);mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetConfirm&quot;)
  else
@@ -3549,7 +3557,7 @@ reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(1,-24,0,36),UDim2.fro
   local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text=&quot;Reset progress&quot; end end)
  end
 end);reset.Name=&quot;ResetProgress&quot;;reset.BackgroundColor3=Color3.fromRGB(130,60,56)
-UI.Text(panel,&quot;Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases&quot;,UDim2.new(1,-24,0,42),UDim2.fromOffset(12,416),12)
+UI.Text(panel,&quot;Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases&quot;,UDim2.new(1,-24,0,42),UDim2.fromOffset(12,164),12)
 local function update()
  gui.Enabled=player:GetAttribute(&quot;AdminEnabled&quot;)==true
  panel.Visible=player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true
@@ -3561,10 +3569,10 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 UI.Responsive(gui,function(small,viewport)
- panel.Size=UDim2.fromOffset(300,466)
+ panel.Size=UDim2.fromOffset(700,218)
  local scale=panel:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,panel)
  if viewport.X&lt;100 or viewport.Y&lt;100 then return end
- scale.Scale=math.clamp(math.min(1,(viewport.Y-20)/466,(viewport.X-20)/300),.1,1)
+ scale.Scale=math.clamp(math.min(1,(viewport.Y-100)/218,(viewport.X-20)/700),.1,1)
 end)
 update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Hud</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
@@ -3732,56 +3740,82 @@ local RunService=game:GetService(&quot;RunService&quot;)
 local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.CommerceConfig)
+local Supplies=require(remotes.Config)
 local UI=require(remotes.UI)
+local Progression=require(remotes.Progression)
 local compact=require(remotes.NumberFormat).Compact
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MerchantDialogue&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=65;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Dialogue&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.55);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
-local limits=Instance.new(&quot;UISizeConstraint&quot;);limits.MaxSize=Vector2.new(550,410);limits.Parent=panel
+local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Dialogue&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
 local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-64,0,44),UDim2.fromOffset(12,6),20);title.Font=Enum.Font.GothamBold
-local scroll=UI.Scroll(panel,UDim2.new(1,-24,1,-190),UDim2.fromOffset(12,54))
-local message=UI.Text(scroll,&quot;&quot;,UDim2.new(1,-8,0,100),UDim2.fromOffset(4,0),16)
+local message=UI.Text(panel,&quot;&quot;,UDim2.new(1,-24,0,30),UDim2.fromOffset(12,50),14)
 local current;local prices={};local show
 local function close()
  if current then remotes.MerchantRequest:FireServer(&quot;Close&quot;,current.Encounter) end
  current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false)
 end
 UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(40,40),UDim2.new(1,-46,0,6),close).Name=&quot;CloseMerchant&quot;
-local bread=UI.Button(panel,&quot;Bread • $&quot;..(require(remotes.Config).Bread.Price/2)..&quot; • Level &quot;..require(remotes.Config).Bread.RequiredLevel,UDim2.new(1,-24,0,44),UDim2.new(0,12,1,-120),function()
+local cards=Instance.new(&quot;Frame&quot;);cards.Name=&quot;Offers&quot;;cards.Size=UDim2.new(1,-24,0,120);cards.Position=UDim2.fromOffset(12,88);cards.BackgroundTransparency=1;cards.Parent=panel
+local grid=Instance.new(&quot;UIGridLayout&quot;);grid.CellSize=UDim2.new(.5,-5,0,120);grid.CellPadding=UDim2.fromOffset(10,0);grid.SortOrder=Enum.SortOrder.LayoutOrder;grid.Parent=cards
+local bread,breadText,breadPrice=UI.ShopTile(cards,&quot;BuyPedlarBread&quot;,&quot;Bread&quot;,Color3.fromRGB(194,133,61),function()
  if current and current.Kind==&quot;Pedlar&quot; then remotes.MerchantRequest:FireServer(&quot;BuyBread&quot;,current.Encounter) end
-end);bread.Name=&quot;BuyPedlarBread&quot;
-local buy
-buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),function()
+end)
+bread.LayoutOrder=1;breadPrice.RichText=true
+breadText.Text=&quot;Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack.&quot;
+local drinkText,drinkPrice;local drink
+local function purchase()
  if current and current.CanBuy then
-  current.CanBuy=false;buy.Text=&quot;Opening purchase…&quot;;remotes.MerchantRequest:FireServer(&quot;Buy&quot;,current.Encounter)
+  current.CanBuy=false;remotes.MerchantRequest:FireServer(&quot;Buy&quot;,current.Encounter)
  end
-end);buy.Name=&quot;BuyMerchantOffer&quot;
-show=function()
- if not current then return end
- local dwarf=current.Kind==&quot;Dwarf&quot;;local definition=Config.Products[dwarf and &quot;GoldChest&quot; or &quot;PedlarEnergyDrink&quot;]
- bread.Visible=not dwarf
- title.Text=dwarf and &quot;BORIN • GOLD TRADER&quot; or &quot;PIP • TRAVELLING PEDLAR&quot;
- message.Text=dwarf and &quot;A heavy chest for a hard-working miner!\n\nThis chest gives you $&quot;..compact(current.Amount or 0)..&quot; in spendable cash. Only one chest is available on this server visit.&quot;
-  or &quot;Pedlar specials: bread and energy drinks at half their standard prices.\nBread: double recovery for one minute, no stacking. Drinks: +100 energy, capped; one bag space each.&quot;
+end
+drink,drinkText,drinkPrice=UI.ShopTile(cards,&quot;BuyPedlarDrink&quot;,&quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),purchase)
+drink.LayoutOrder=2;drinkPrice.RichText=true
+drinkText.Text=&quot;Energy drink\n+100 energy up to maximum. One bag space; equip to drink.&quot;
+local buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name=&quot;BuyMerchantOffer&quot;
+local function layout()
+ local viewport=gui.AbsoluteSize;if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ local height=current and current.Kind==&quot;Dwarf&quot; and 290 or 226
+ panel.Size=UDim2.fromOffset(550,height)
+ local scale=panel:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,panel)
+ scale.Scale=math.min(1,(viewport.X-24)/550,(viewport.Y-110)/height)
+end
+local function priceFor(definition)
  local info=prices[definition.Id]
- local preview=definition.Id==0 and RunService:IsStudio()
- current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)==&quot;number&quot;) and not current.Reserved
- if current.Reserved then buy.Text=current.Buyer and &quot;Your chest is reserved • finish the Roblox purchase&quot; or &quot;Another miner is buying this chest&quot;
- elseif preview then buy.Text=&quot;Studio preview • no Robux charged&quot;
- elseif definition.Id==0 then buy.Text=&quot;Coming soon • R$ &quot;..definition.Price
- elseif info then buy.Text=info.IsForSale~=false and info.PriceInRobux and &quot;Buy for R$ &quot;..compact(info.PriceInRobux) or &quot;Currently unavailable&quot;
- else buy.Text=&quot;Checking Roblox price…&quot; end
- buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
- if definition.Id&gt;0 and prices[definition.Id]==nil then
+ if definition.Id&gt;0 and info==nil then
   prices[definition.Id]=false
   task.spawn(function()
    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
-   prices[definition.Id]=ok and result or {};show()
+   prices[definition.Id]=ok and result or {};if current then show() end
   end)
  end
+ return info
 end
-UI.Responsive(gui,function(small)
- panel.Size=UDim2.new(.94,0,.84,0);message.TextSize=small and 14 or 16;title.TextSize=small and 16 or 20
-end)
+show=function()
+ if not current then return end
+ local dwarf=current.Kind==&quot;Dwarf&quot;;local definition=Config.Products[dwarf and &quot;GoldChest&quot; or &quot;PedlarEnergyDrink&quot;]
+ cards.Visible=not dwarf;buy.Visible=dwarf
+ title.Text=dwarf and &quot;BORIN • GOLD TRADER&quot; or &quot;PIP • TRAVELLING PEDLAR&quot;
+ message.Size=UDim2.new(1,-24,0,dwarf and 150 or 30)
+ message.Text=dwarf and &quot;A heavy chest for a hard-working miner!\n\nThis chest gives you $&quot;..compact(current.Amount or 0)..&quot; in spendable cash. Only one chest is available on this server visit.&quot; or &quot;Bargains and special items&quot;
+ local info=priceFor(definition)
+ local preview=definition.Id==0 and RunService:IsStudio()
+ current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)==&quot;number&quot;) and not current.Reserved
+ local caption
+ if current.Reserved then caption=current.Buyer and &quot;Your chest is reserved • finish the Roblox purchase&quot; or &quot;Another miner is buying this chest&quot;
+ elseif preview then caption=&quot;Studio preview • no Robux charged&quot;
+ elseif definition.Id==0 then caption=&quot;Coming soon • R$ &quot;..definition.Price
+ elseif info then caption=info.IsForSale~=false and info.PriceInRobux and &quot;Buy for R$ &quot;..compact(info.PriceInRobux) or &quot;Currently unavailable&quot;
+ else caption=&quot;Checking Roblox price…&quot; end
+ buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
+ if not dwarf then
+  breadPrice.Text=&quot;&lt;s&gt;$&quot;..Supplies.Bread.Price..&quot;&lt;/s&gt;  $&quot;..(Supplies.Bread.Price/2)..&quot; • Level &quot;..Supplies.Bread.RequiredLevel
+  UI.Affordability(bread,breadPrice,Progression.PlayerLevel(player)&gt;=Supplies.Bread.RequiredLevel and player.leaderstats.Cash.Value&gt;=Supplies.Bread.Price/2)
+  local regular=priceFor(Config.Products.EnergyDrink)
+  drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and &quot;&lt;s&gt;R$ &quot;..compact(regular.PriceInRobux)..&quot;&lt;/s&gt;  R$ &quot;..compact(info.PriceInRobux) or caption
+  UI.Affordability(drink,drinkPrice,current.CanBuy==true)
+ end
+ layout()
+end
+UI.Responsive(gui,function(small) title.TextSize=small and 16 or 20;layout() end)
 remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
  if action==&quot;Close&quot; then
   if current and current.Encounter==offer.Encounter then current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false) end
@@ -3789,7 +3823,6 @@ remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
   current=offer;panel.Visible=true;player:SetAttribute(&quot;LocalMerchantActive&quot;,true);show()
  end
 end)
--- Feedback can reject a request without changing the current offer.
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Miners</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
@@ -4182,14 +4215,7 @@ local function tileGrid(height)
  local layout=Instance.new(&quot;UIGridLayout&quot;);layout.CellSize=UDim2.new(1/columns,-10,0,height);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
  return grid
 end
-local function tile(grid,name,icon,color,callback)
- local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,callback);row.Name=name
- local compactTile=mode==&quot;Pickaxes&quot; or mode==&quot;Upgrades&quot; or mode==&quot;Temple&quot;
- if icon~=&quot;Bag&quot; then local preview=UI.Preview(row,icon,color);preview.Size=compactTile and UDim2.fromOffset(56,70) or UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(compactTile and 4 or 6,compactTile and 24 or 2);preview.CurrentCamera.FieldOfView=35 end
- local text=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
- local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name=&quot;Cost&quot;
- return row,text,cost
-end
+local function tile(...) return UI.ShopTile(...) end
 local function drawPickaxes()
  local grid=tileGrid(120)
  local nextLocked=false

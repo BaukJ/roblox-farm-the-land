@@ -1,5 +1,10 @@
 # Handoff to the next Codex session
 
+## Pedlar/admin phone layout (2026-10-25)
+
+Extracted UI.ShopTile so pedlar and item-shop cards share the exact renderer. Pedlar shows short caption, loaf/drink previews and rich-text struck regular prices20->10 coins and10->5 Robux (actual Marketplace prices). Panel226px, centered45px higher and scales into viewport minus110px to leave native toolbelt visible. Dwarf keeps original transaction/reservation flow in a290px panel. Admin panel700×218 with five top and four bottom actions, preserving Reset arming and server guards. iPhone17 Pro landscape inspected: both panels clear toolbelt, both discounted offers render, actual admin Summon pedlar works, actual bread purchase cash100->90 and Bread0->1. Disposable preview captured/restored; no admin Reset used. RunCore/Build passed; UI sources synced and draft saved, no publish or push.
+
+
 ## UI readability update (2026-10-25)
 
 Level-up list iterates actual unlocks only: level7 phone preview visibly has zero rows. Machine head/engine/basket unlocks all begin Mining machine -; actual-source test traverses every component gate. Feedback Toast now has rounded dark25%-transparent background, text and background fade together, hidden when idle, above shop layers and below HUD at y50. Bread indicator46×42 with closer preview camera. Item/pickaxe cards now120px tall, horizontal icon/description/price, unchanged13/12px text. All six item-shop cards fit two rows in iPhone17 Pro landscape; pickaxe labels/prices checked there too. Desktop earlier compact layout checked; final arrangement uses the same font and responsive columns. Preview snapshot restored before Stop, no live data reset. RunCore/Build pass; source synced, Roblox draft saved, no publish or push.

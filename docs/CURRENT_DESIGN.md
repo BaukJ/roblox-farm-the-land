@@ -106,3 +106,6 @@ All 11 rooms have named landmarks, beginning with Willow Clay Quarry and Copper 
 
 
 UI polish: level-up lists contain actual unlocks only; all machine-component unlock names begin “Mining machine - ”. Feedback messages use a rounded translucent dark bubble that fades with the text. Active bread icon is46×42. Item-shop and pickaxe tiles are120px high (previously250/230), with a small preview beside the description and price. Existing text sizes remain unchanged.
+
+
+Pedlar dialogue uses the same UI.ShopTile cards as the item shop, a short “Bargains and special items” caption, crossed-out regular prices beside discounted offers, and reserves110px of vertical space for the native toolbelt. Admin controls use exactly two rows (five actions then four), with mobile scaling and reserved toolbelt space. Gold dwarf retains its separate chest description/purchase flow.
