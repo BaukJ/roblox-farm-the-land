@@ -1,5 +1,10 @@
 # Handoff to the next Codex session
 
+## Energy bar copy (2026-10-25)
+
+Removed the unpurchased-run “Run locked” suffix from Sprint.client energy bar. Running/resting indicators and purchased desktop Shift hint retained. Source and tracked place rebuilt/compiled, Studio synced and draft saved; no publish.
+
+
 ## Gold coins and level lock overlays (2026-10-25)
 
 Replaced game dollar symbols with gold ◉ coin glyphs in HUD, shops/selling, pedlar, gold chest, feedback/admin rewards, ore signs and village exchange emblem. UI.GoldText/BindGold colour just currency amounts gold or shortage red and preserve Robux/discount markup; internal Cash fields/save schema unchanged. World signs use shared gold formatter. Plain player-facing cash wording changed to gold coins. UI.LevelGate covers locked cards with55%-transparent dark overlay and “Level N needed”; no inline unlock-level text remains after access. Separate resource affordability keeps red for insufficient coins/ores, rather than colouring a purely level lock red. Covers pickaxes, upgrades, bread/pedlar, owned pouch upgrades, miner component choices and build purchase.

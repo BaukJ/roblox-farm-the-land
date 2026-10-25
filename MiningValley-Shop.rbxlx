@@ -4961,7 +4961,7 @@ RunService.RenderStepped:Connect(function(dt)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
  fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
  breadIcon.Visible=(player:GetAttribute(&quot;BreadUntil&quot;) or 0)&gt;os.time()
- text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;  •  Run locked&quot; or &quot;  •  Hold Shift: run&quot;)
+ text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;&quot; or &quot;  •  Hold Shift: run&quot;)
  if energy&lt;=0 and wanted then set(false) end
  UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
