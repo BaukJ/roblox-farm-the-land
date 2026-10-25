@@ -123,3 +123,5 @@ Icon art: energy drink is a generic slim blue/silver can with gold lightning, ro
 Blocked passages and valley cliff/room boundaries use smooth upright collision barriers above reachable ledges. Angled decorative rocks cannot provide a route around a required passage. Underground barriers stop at the cave ceiling rather than extending into routes above. Personal passage unlocks clear only the owner’s gate collision. Keep road floors and ore faces accessible; retain native streaming.
 
 Borin’s chest offer shows a chest icon and a prominent coin amount with “Sold to the first buyer”. Player-facing dialogue avoids implementation terms such as server visits, profiles and save sessions.
+
+Ore deposits sit within the surrounding cliff rather than as freestanding panels. Keep their mining faces exposed, partly bury coloured chunks into the host rock, and move attached signs and miner pads together so drilling still contacts the face.

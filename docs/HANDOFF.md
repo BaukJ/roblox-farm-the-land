@@ -1,5 +1,12 @@
 # Handoff to the next Codex session
 
+## Embedded ore deposits (2026-10-25)
+
+Moved all34 complete ore assemblies back into matching cliff faces: reach63.5 in first quarry (was53),47 elsewhere (was37). Faces project2.5/1 studs from cliff interiors; first quarry needs extra1.5 clearance because portal shoulders otherwise occluded three edge rays. Moved34 signs,68 flank rocks,40 miner pads and their WallContact attributes with deposits, preserving stable wall/pad IDs. All510 coloured chunks now localZ-1.92 (was-2.3), emerging0.095 studs from the host face instead of floating0.125 studs away. Source MineLayout and existing editable Studio scenery synchronized. Clay/Coal transition visual checked in the user’s current Samsung tablet preview; current quarry camera/view retained. StudioExpandedMap PASSES all floors/lanes/ore-face raycasts/drill contacts plus new depth/partly-buried-chunk assertions. No profile edits or Play needed. RunCore, Build and baked cliff/camera/streaming checks pass.
+
+Used official Lune collision-preserving assembly translation (.tools/EmbedOreDeposits.luau -> .tools/EmbeddedOreBake.rbxlx -> Build -BakeFrom), matching generator params; retained all other scenery/bookmarked baked overview. Existing Studio window is now1707x985, command bar y969 (old y871 wrong); use fresh state before input. User actively uses/publishes Studio, causing occasional input interruptions. No assistant publish; final draft save requested. Unrelated public/ untouched.
+
+
 ## Tablet Mine button clearance (2026-10-25)
 
 UI.TouchAction has opt-in avoidJump, enabled for MineOre (also Eat/Drink through same action). Calculates desired button rectangle in screen coordinates against actual native TouchGui JumpButton bounds; on overlap moves center40px above jump top (56px action plus12px gap). Recalculates with viewport/layout changes; existing phone/nonoverlap positions retained. UI and Mining sources synced to existing Studio edit place; Build and both changed sources compile. User actively used Studio/published while trying to select tablet simulator; repeated input-interruption guard prevented completing tablet visual QA. Do not claim physical/tablet preview passed. No assistant publish. Unrelated public/ preserved.

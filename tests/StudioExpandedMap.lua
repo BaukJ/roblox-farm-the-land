@@ -54,6 +54,26 @@ local clay=0
 for _,wall in ipairs(map:GetChildren()) do
  if wall:IsA('BasePart') and wall:GetAttribute('OreType') then
   if wall:GetAttribute('OreType')=='Clay' then clay+=1 end
+  local room
+  for _,candidate in rooms do if math.abs(candidate:GetAttribute("Center").Y+5.5-wall.Position.Y)<.02 then room=candidate;break end end
+  check(room~=nil,"Deposit without a room "..wall.Name)
+  if room then
+   local center=room:GetAttribute("Center")
+   local reach=Vector3.new(wall.Position.X-center.X,0,wall.Position.Z-center.Z).Magnitude
+   local proud=room:GetAttribute("Radius")-5-(reach-wall.Size.Z/2)
+   check(proud>.4 and proud<3.01,"Deposit not seated into cliff "..wall.Name)
+  end
+  local veins=0
+  for _,piece in map:GetDescendants() do
+   if piece:IsA("BasePart") and piece.Name==wall:GetAttribute("OreType").." vein" then
+    local offset=wall.CFrame:PointToObjectSpace(piece.Position)
+    if math.abs(offset.X)<10 and math.abs(offset.Y)<7 and math.abs(offset.Z+2)<1 then
+     veins+=1
+     check(offset.Z-piece.Size.Z/2< -2 and offset.Z+piece.Size.Z/2> -2,"Ore chunk must emerge from rock "..wall.Name)
+    end
+   end
+  end
+  check(veins==15,"Missing embedded ore chunks "..wall.Name)
   for _,x in ipairs({-6,0,6}) do
    local from=wall.CFrame:PointToWorldSpace(Vector3.new(x,0,-10))
    local hit=workspace:Raycast(from,wall.CFrame.LookVector*-11,params)

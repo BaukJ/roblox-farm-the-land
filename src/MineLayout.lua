@@ -137,14 +137,15 @@ function Layout.Build(map,helpers)
  end
  local wallList={}; local seen={};local padsPlaced={}
  local function deposit(ore,center,radial,suffix,roomIndex)
-  local reach=(center-points[1]).Magnitude<1 and 53 or 37
+  -- Set deposits into the cliff, with extra clearance at the quarry passage shoulders.
+  local reach=roomIndex==1 and 63.5 or 47
   local position=center+radial*reach+Vector3.new(0,5.5,0); local direction=-radial
   local def=Config.Ores[ore]
   local wall=part(ore..(suffix or "Wall"),Vector3.new(18,11,4),position,stone,Enum.Material.Rock,map)
   wall.CFrame=CFrame.lookAt(position,position+direction); wall:SetAttribute("OreType",ore); table.insert(wallList,wall)
   for _,dx in ipairs({-8,8}) do rock(position+wall.CFrame.RightVector*dx-direction*3+Vector3.new(0,1,0),Vector3.new(6,13,6),stone) end
   for vein=1,15 do
-   local offset=Vector3.new(-6.8+(vein%5)*3.2,-3.5+math.floor((vein-1)/5)*3,-2.3)
+   local offset=Vector3.new(-6.8+(vein%5)*3.2,-3.5+math.floor((vein-1)/5)*3,-1.92)
    local chunk=part(ore.." vein",Vector3.new(1.6,1.3,.35),position,def.Color,Enum.Material.Slate)
    chunk.CFrame=wall.CFrame*CFrame.new(offset)*CFrame.Angles(0,0,vein*.63); chunk.CanCollide=false; chunk.CanQuery=false
   end
