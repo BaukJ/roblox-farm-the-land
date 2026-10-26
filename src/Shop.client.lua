@@ -350,7 +350,7 @@ local function drawInventory()
   count+=1
   local card=UI.Button(grid,"",UDim2.fromOffset(120,112),nil,function() request("EquipTeleportCrystal");open(nil) end)
   card.Name="EquipTeleportCrystal";card.LayoutOrder=-3;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(62,113,150)
-  local picture=UI.Preview(card,"TeleportCrystal");picture.Size=UDim2.fromOffset(48,48);picture.Position=UDim2.new(.5,-24,0,0)
+  local picture=UI.Preview(card,"TeleportCrystal");picture.Size=UDim2.fromOffset(48,48);picture.Position=UDim2.new(.5,-24,0,0);picture.CurrentCamera.FieldOfView=25
   UI.Text(card,"Village teleport orb ×"..crystals.."\nTeleport home • "..crystals.." bag space(s)",UDim2.new(1,-8,0,61),UDim2.fromOffset(4,49),13)
  end
  local bread=player:GetAttribute("Bread") or 0
