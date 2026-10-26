@@ -224,7 +224,7 @@ function Layout.Build(map,helpers)
     if free then pine(center+radial*(radius-4),.7+(i%3)*.12) end
    end
   else
-   local pool=part("Cavern pool",Vector3.new(15,.15,9),center+Vector3.new(18,.1,12),Color3.fromRGB(46,108,121),Enum.Material.SmoothPlastic,room); pool.Transparency=.12; pool.CanCollide=false; pool.CanQuery=false;pool.CanTouch=false
+   require(script.Parent.RoomScenery).CavePuddles(room)
    for crystal=1,5 do
     local shard=part("Cavern crystal",Vector3.new(1.2,2+crystal*.5,1.2),center+Vector3.new(-20+crystal*1.5,2,-12),Color3.fromRGB(94,175,186),Enum.Material.Glass,room)
     shard.CFrame*=CFrame.Angles(0,crystal*.7,.2); shard.CanCollide=false

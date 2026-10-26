@@ -1,3 +1,9 @@
+## Cave puddles and occasional drips (2026-10-26)
+
+Replaced five blue rectangular cave pools with ten small irregular dark reflective puddles, one beneath each ceiling stalactite. Scenery.CavePuddles is repeat-safe and called by fresh MineLayout and existing-map Upgrade. Five overlapping flat rounded lobes per puddle have slight height offsets to prevent coplanar flicker; all cosmetic/noncolliding/nonquery. CaveDrips.client watches streamed attachments and emits one falling drop every random3–5s only within140 studs of the camera, then an expanding fading circular splash. Client-only parts expire within2s; no server replication/custom streaming.
+
+Changed sources compile; BakedCliffs and BakedRoomScenery pass. Studio EDIT raycasts pass all10 landing positions on Room floor; play observed6 drops in12s nearby with no effect errors. Existing Studio edit sources and puddles synchronized; user camera restored before draft saving. No gameplay balances, grants/reset, game publish or push.
+
 # Handoff to the next Codex session
 
 ## Flowing water surface (2026-10-25)

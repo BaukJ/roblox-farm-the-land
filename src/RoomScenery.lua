@@ -1,5 +1,5 @@
 -- Static, streamable room landmarks. Decorative parts never change traversal/mining.
-local Scenery={Version=4}
+local Scenery={Version=5}
 -- Native beam scrolling gives streamable downstream surface motion without loops.
 function Scenery.WaterSurface(p,a,b,width,api)
  api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
@@ -28,6 +28,34 @@ function Scenery.WaterSurface(p,a,b,width,api)
   local alpha=fast and (layer==1 and .55 or .4) or (layer==1 and .77 or .67)
   beam.Transparency=NS.new({NK.new(0,1),NK.new(.12,alpha),NK.new(.88,alpha),NK.new(1,1)})
   beam.Parent=p
+ end
+end
+-- Organic shallow pools beneath the ceiling tips; client animates only nearby drips.
+function Scenery.CavePuddles(room,api)
+ api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
+ local I=api.Instance or Instance;local E=api.Enum or Enum;local RGB=api.Color3 or Color3
+ local old=room:FindFirstChild("Cavern pool");if old then old:Destroy() end
+ old=room:FindFirstChild("Cave puddles");if old then old:Destroy() end
+ local tips={};for _,p in room:GetChildren() do if p.Name=="Stalactite" then table.insert(tips,p) end end
+ if #tips==0 then return end
+ local model=I.new("Model");model.Name="Cave puddles";model.Parent=room
+ local center=room:GetAttribute("Center");assert(center,"Cave needs floor center")
+ for n,tip in tips do
+  -- An inverted wedge narrows at local +Z: emit from its actual lower point.
+  local bottom=tip.CFrame:PointToWorldSpace(V.new(0,tip.Size.Y/2,-tip.Size.Z/2))
+  local landing=V.new(bottom.X,center.Y+.18,bottom.Z)
+  local marker=I.new("Attachment");marker.Name="Cave drip";marker.Position=tip.CFrame:PointToObjectSpace(bottom)
+  local prior=tip:FindFirstChild("Cave drip");if prior then prior:Destroy() end
+  marker:SetAttribute("CaveDrip",true);marker:SetAttribute("Landing",landing);marker.Parent=tip
+  for lobe=1,5 do
+   local angle=(lobe-1)*math.pi*2/5+n*.7
+   local offset=lobe==1 and V.zero or V.new(math.cos(angle)*1.4,0,math.sin(angle)*1.1)
+   local p=I.new("Part");p.Name="Puddle lobe";p.Shape=E.PartType.Cylinder
+   p.Size=V.new(.075,4.2+lobe*.23,3.2+(lobe%3)*.35)
+   p.CFrame=CF.new(landing+offset+V.new(0,lobe*.006,0))*CF.Angles(0,angle,math.pi/2)
+   p.Color=RGB.fromRGB(39,77,79);p.Material=E.Material.SmoothPlastic;p.Transparency=0;p.Reflectance=.09
+   p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false;p.Parent=model
+  end
  end
 end
 function Scenery.Build(index,frame,model,api)
@@ -342,8 +370,7 @@ function Scenery.Upgrade(map,api,frames)
  }
  local total=0
  for _,room in map.ExplorationRooms:GetChildren() do
-  local pool=room:FindFirstChild("Cavern pool")
-  if pool then pool.Color=(api.Color3 or Color3).fromRGB(46,108,121);pool.Material=(api.Enum or Enum).Material.SmoothPlastic;pool.Transparency=.12;pool.Reflectance=0;pool.CanQuery=false;pool.CanTouch=false end
+  Scenery.CavePuddles(room,api)
   local index=room:GetAttribute("Index");local previous
   for _,child in room:GetChildren() do if child:GetAttribute("RoomLandmark") then previous=child;break end end
   assert(previous,"Missing room landmark "..room.Name)
