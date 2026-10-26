@@ -4,7 +4,7 @@ local Items={}
 function Items.LoseCarried(player)
  for _,ore in player.Inventory:GetChildren() do ore.Value=0 end
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
- player:SetAttribute("EnergyDrinks",0);player:SetAttribute("Bread",0)
+ player:SetAttribute("TeleportCrystals",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("Bread",0)
  player:SetAttribute("EquippedPickaxeItem",nil);player:SetAttribute("EquippedPickaxe",nil)
 end
 function Items.Pickaxe(player,kind,durability,id)

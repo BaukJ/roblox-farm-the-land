@@ -18,12 +18,13 @@ function Pickups.Collect(player, pile)
 	return true
 end
 
-function Pickups.Bind(pile)
+function Pickups.Bind(pile,collect)
+ collect=collect or Pickups.Collect
  game:GetService("CollectionService"):AddTag(pile,"DroppedItem")
 	pile.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
-		if player then Pickups.Collect(player, pile) end
+		if player then collect(player, pile) end
 	end)
 	-- Touch events can miss characters moved onto a trigger or standing still.
 	-- Check the pile's footprint too, without relying on a client collection request.
@@ -39,7 +40,7 @@ function Pickups.Bind(pile)
 			if root then
 				local offset = pile.CFrame:PointToObjectSpace(root.Position)
 				if math.abs(offset.X) <= pile.Size.X/2 + 0.5 and math.abs(offset.Z) <= pile.Size.Z/2 + 0.5 and math.abs(offset.Y) <= 5 then
-					if Pickups.Collect(player,pile) then break end
+					if collect(player,pile) then break end
 				end
 			end
 		end

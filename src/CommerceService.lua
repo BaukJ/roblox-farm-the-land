@@ -117,6 +117,7 @@ end
 -- Called only after the merchant has validated distance, dialogue and reservation.
 function Service.PromptProduct(player,kind,amount,encounter)
  local definition=Config.Products[kind]
+ if definition and definition.Crystals then return false,"Village teleport orbs are in the Roblox shop." end
  local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
  if not definition or not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
  if busy[player] or prompting[player] then return false,"A purchase is already open." end
@@ -166,7 +167,9 @@ function Service.ProcessReceipt(receipt)
  local awarded=false
  local encounter=player:GetAttribute("PendingGoldEncounter")
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
-  if kind=="EnergyDrink" then
+  if Config.Products[kind].Crystals then
+   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+Config.Products[kind].Crystals);Drinks.Deliver(player)
+  elseif kind=="EnergyDrink" then
    -- Honour a paid receipt even if the bag filled after the prompt opened.
    player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player)
   else
@@ -181,7 +184,8 @@ function Service.ProcessReceipt(receipt)
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
   local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your paid energy drink is saved and waiting for one free bag space." or "Energy drink added to your bag and toolbelt.") or "Your chest of gold coins is yours!"
-  if kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
+  if Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your village teleport orbs are saved, waiting for bag space." or "Village teleport orbs added to your bag and toolbelt."
+  elseif kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
   feedback:FireClient(player,message)
  end
  return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet

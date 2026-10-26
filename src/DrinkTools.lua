@@ -1,5 +1,6 @@
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Crystal=require(script.Parent.CrystalModel)
 local Drinks={}
 local queued={}
 function Drinks.Equipped(player,kind)
@@ -18,13 +19,16 @@ function Drinks.Deliver(player)
  end
  local bread=math.min(player:GetAttribute("PendingBread") or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if bread>0 then player:SetAttribute("PendingBread",player:GetAttribute("PendingBread")-bread);player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread) end
- return moved+bread
+ local crystals=math.min(player:GetAttribute("PendingTeleportCrystals") or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ if crystals>0 then player:SetAttribute("PendingTeleportCrystals",player:GetAttribute("PendingTeleportCrystals")-crystals);player:SetAttribute("TeleportCrystals",(player:GetAttribute("TeleportCrystals") or 0)+crystals) end
+ return moved+bread+crystals
 end
 function Drinks.Sync(player)
  Drinks.Deliver(player)
- for _,kind in {"EnergyDrinkTool","BreadTool"} do
+ for _,kind in {"EnergyDrinkTool","BreadTool","TeleportCrystalTool"} do
+ local crystal=kind=="TeleportCrystalTool"
  local bread=kind=="BreadTool"
- local count=player:GetAttribute(bread and "Bread" or "EnergyDrinks") or 0
+ local count=player:GetAttribute(crystal and "TeleportCrystals" or bread and "Bread" or "EnergyDrinks") or 0
  local backpack=player:FindFirstChildOfClass("Backpack")
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  local alive=humanoid and humanoid.Health>0
@@ -42,7 +46,8 @@ function Drinks.Sync(player)
   local cap=Instance.new("Part");cap.Name="Bottle cap";cap.Size=Vector3.new(.48,.22,.48);cap.CFrame=handle.CFrame*CFrame.new(0,.78,0)
   cap.Color=Color3.fromRGB(226,197,114);cap.Material=Enum.Material.Metal;cap.CanCollide=false;cap.CanTouch=false;cap.CanQuery=false;cap.Massless=true;cap.Parent=existing
   local weld=Instance.new("WeldConstraint");weld.Part0=handle;weld.Part1=cap;weld.Parent=cap
-  if bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
+  if crystal then cap:Destroy();Crystal.Add(existing,handle,false)
+  elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
   else
    handle.Shape=Enum.PartType.Cylinder;handle.Size=Vector3.new(1.35,.65,.65);handle.Color=Color3.fromRGB(39,91,192);handle.Material=Enum.Material.Metal
    existing.Grip=CFrame.Angles(0,0,math.pi/2)
@@ -58,14 +63,15 @@ function Drinks.Sync(player)
   end
   existing.Parent=backpack
  end
- existing.Name=(bread and "Bread ×" or "Energy drink ×")..count
- existing.ToolTip=bread and "Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack." or "Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum."
+ existing.Name=(crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count
+ existing.ToolTip=crystal and "Village teleport orb. One bag space each. Equip, then Teleport / E / click to return to the village." or bread and "Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack." or "Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum."
 end
  end
 end
 function Drinks.Equip(player,kind)
  kind=kind or "EnergyDrinkTool"
- if not player:GetAttribute("ProfileReady") or (player:GetAttribute(kind=="BreadTool" and "Bread" or "EnergyDrinks") or 0)<1 then return kind=="BreadTool" and "You have no bread in your bag." or "You have no energy drinks in your bag." end
+ local attribute=kind=="TeleportCrystalTool" and "TeleportCrystals" or kind=="BreadTool" and "Bread" or "EnergyDrinks"
+ if not player:GetAttribute("ProfileReady") or (player:GetAttribute(attribute) or 0)<1 then return "There are none left in your bag." end
  Drinks.Sync(player)
  local backpack=player:FindFirstChildOfClass("Backpack")
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -78,7 +84,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {"Bread","EnergyDrinks","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {"TeleportCrystals","PendingTeleportCrystals","Bread","EnergyDrinks","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA("IntValue") then value.Changed:Connect(update) end end

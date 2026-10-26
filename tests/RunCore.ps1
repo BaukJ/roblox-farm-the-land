@@ -27,7 +27,7 @@ $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
 [IO.File]::WriteAllText($energyTarget,$energyBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $energyTarget
 if($LASTEXITCODE -ne 0){throw 'Energy tests failed'}
-$debugSource=(Get-Content -Raw (Join-Path $root 'src/DebugService.lua')) -replace 'local RunService=game:GetService\("RunService"\)','' -replace 'local (Config|Shop|Sprint|Progression)=require\([^\r\n]+\)',''
+$debugSource=(Get-Content -Raw (Join-Path $root 'src/DebugService.lua')) -replace 'local RunService=game:GetService\("RunService"\)','' -replace 'local (Config|Shop|Sprint|Progression|Drinks)=require\([^\r\n]+\)',''
 $debugBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveHarness.lua'))+"`n"+$debugSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveAssertions.lua'))
 $debugTarget=Join-Path $root '.tools/DebugLiveTests.lua'
 [IO.File]::WriteAllText($debugTarget,$debugBundle)

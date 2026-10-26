@@ -336,6 +336,8 @@ local function drawWarehouse()
  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=6 end end
 end
 local function drawInventory()
+ local waiting=player:GetAttribute("PendingTeleportCrystals") or 0
+ if waiting>0 then labelRow(waiting.." village teleport orbs waiting for bag space.",54) end
  local pending=player:GetAttribute("PendingEnergyDrinks") or 0
  if pending>0 then labelRow(pending.." energy drink(s) waiting for free bag space.",54) end
  local pendingBread=player:GetAttribute("PendingBread") or 0
@@ -343,6 +345,14 @@ local function drawInventory()
  local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
  local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
  local count=0
+ local crystals=player:GetAttribute("TeleportCrystals") or 0
+ if crystals>0 then
+  count+=1
+  local card=UI.Button(grid,"",UDim2.fromOffset(120,112),nil,function() request("EquipTeleportCrystal");open(nil) end)
+  card.Name="EquipTeleportCrystal";card.LayoutOrder=-3;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(62,113,150)
+  local picture=UI.Preview(card,"TeleportCrystal");picture.Size=UDim2.fromOffset(48,48);picture.Position=UDim2.new(.5,-24,0,0)
+  UI.Text(card,"Village teleport orb ×"..crystals.."\nTeleport home • "..crystals.." bag space(s)",UDim2.new(1,-8,0,61),UDim2.fromOffset(4,49),13)
+ end
  local bread=player:GetAttribute("Bread") or 0
  if bread>0 then
   count+=1
@@ -610,6 +620,8 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal("TeleportCrystals"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("PendingTeleportCrystals"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)

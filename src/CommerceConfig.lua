@@ -7,6 +7,8 @@ return {
   DoubleShelves={Id=2053547528,Price=500,Name="Double warehouse shelves"},
  },
  Products={
+  TeleportCrystal={Id=3722507768,Price=5,Name="Village teleport orb",Crystals=1},
+  TeleportCrystalPack={Id=3722508373,Price=10,Name="Village teleport orbs ×3",Crystals=3},
   SmallCoinChest={Id=3722366049,Price=50,Name="Small chest of coins"},
   LargeCoinChest={Id=3722366319,Price=200,Name="Large chest of coins"},
   EnergyDrink={Id=3721702032,Price=10,Name="Energy drink"},

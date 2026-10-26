@@ -9,6 +9,7 @@ local function node(kind)
  function n:Destroy()values.Destroyed=true;self.Parent=nil end
  return setmetatable(n,{__index=function(_,k)return values[k]end,__newindex=function(self,k,v)values[k]=v;if k=='Parent' and type(v)=='table' and v.Values then table.insert(v.Values.Children,self)end end})
 end
+local Crystal={Add=function(parent,handle)parent:SetAttribute("CrystalGraphic",true);handle.Transparency=1 end}
 local Instance={new=node}
 local Vector3={new=function(...)return {...}end}
 local Color3={fromRGB=function(...)return {...}end}
@@ -16,7 +17,7 @@ local function frame()return setmetatable({},{__mul=function(a)return a end})end
 local CFrame={new=frame,Angles=frame}
 local Enum={Material={Glass=1,Metal=2,SmoothPlastic=3},PartType={Ball=1,Cylinder=2}}
 local used=0;local capacity=5
-local Rules={BagUsed=function(p)return used+(p:GetAttribute('EnergyDrinks') or 0)+(p:GetAttribute('Bread') or 0)end}
+local Rules={BagUsed=function(p)return used+(p:GetAttribute('EnergyDrinks') or 0)+(p:GetAttribute('Bread') or 0)+(p:GetAttribute('TeleportCrystals') or 0)end}
 local Progression={Capacity=function()return capacity end}
 local function run(Drinks)
  local p=node('Player');p.Parent=true;p:SetAttribute('ProfileReady',true);p:SetAttribute('EnergyDrinks',2)
@@ -49,5 +50,12 @@ local function run(Drinks)
  used=0;assert(Drinks.Deliver(p)==5 and p:GetAttribute('EnergyDrinks')==3 and p:GetAttribute('Bread')==2 and p:GetAttribute('PendingBread')==3,'Mixed chest delivery respects bag capacity')
  p:SetAttribute('Bread',0);assert(Drinks.Deliver(p)==2 and p:GetAttribute('PendingBread')==1,'Pending bread arrives as space becomes free')
  print('PASS full-bag daily chest supplies persist and deliver without overflow')
+ used=0;capacity=5;p:SetAttribute('Bread',0);p:SetAttribute('PendingBread',0);p:SetAttribute('EnergyDrinks',0);p:SetAttribute('PendingEnergyDrinks',0);p:SetAttribute('PendingTeleportCrystals',7)
+ assert(Drinks.Deliver(p)==5 and p:GetAttribute('TeleportCrystals')==5 and p:GetAttribute('PendingTeleportCrystals')==2)
+ Drinks.Sync(p);local crystal;for _,t in backpack:GetChildren()do if t:GetAttribute('TeleportCrystalTool')then crystal=t end end
+ assert(crystal and crystal.Name=='Village teleport orb ×5' and crystal:GetAttribute('CrystalGraphic'),'Counted crystal has a held graphic')
+ Drinks.Equip(p,'TeleportCrystalTool');assert(Drinks.Equipped(p,'TeleportCrystalTool')==crystal)
+ p:SetAttribute('PendingTeleportCrystals',0);p:SetAttribute('TeleportCrystals',0);Drinks.Sync(p);assert(crystal.Destroyed,'Last crystal removes tool')
+ print('PASS counted crystal tool, held graphic, equip, depletion and capacity-safe pending delivery')
  print('PASS real drink tool creation/equip/stack/depletion and capacity-safe paid delivery')
 end

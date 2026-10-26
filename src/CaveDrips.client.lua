@@ -3,6 +3,7 @@ local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
 local random=Random.new()
 local active={}
+local Audio=require(game.ReplicatedStorage.Mining.Audio)
 local function cosmetic(name,size,at)
  local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=CFrame.new(at)
  p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false
@@ -18,10 +19,11 @@ local function drip(marker)
  fall:Play();fall.Completed:Once(function()
   drop:Destroy();if not marker:IsDescendantOf(workspace) then return end
   local ripple=cosmetic("Cave drip ripple",Vector3.new(.035,.25,.25),target+Vector3.new(0,.055,0))
+  local sound=Audio.Play("CaveSplash",ripple);if sound then sound.RollOffMinDistance=2;sound.RollOffMaxDistance=22 end
   ripple.Shape=Enum.PartType.Cylinder;ripple.CFrame*=CFrame.Angles(0,0,math.pi/2)
   -- Use a thin flat circular splash; quick fade keeps the pooled surface subtle.
   TweenService:Create(ripple,TweenInfo.new(.65),{Size=Vector3.new(.035,1.8,1.8),Transparency=1}):Play()
-  Debris:AddItem(ripple,.7)
+  Debris:AddItem(ripple,2)
  end)
 end
 local function watch(object)

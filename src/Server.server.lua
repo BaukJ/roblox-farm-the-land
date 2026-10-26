@@ -23,7 +23,7 @@ Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
 -- still generate a world when they do not yet contain the baked map.
 if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
-Pickups.Start();Chests.Start()
+Pickups.Start();Chests.Start();require(script.Parent.TeleportCrystals).Start()
 require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
@@ -37,7 +37,7 @@ local function setup(player)
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("SecondPouchRank",0)
  player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
- player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
+ player:SetAttribute("TeleportCrystals",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
@@ -112,6 +112,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
  elseif category=="Bread" then message=Commerce.RequestBread(player,false)
  elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)
+ elseif category=="UseTeleportCrystal" then message=require(script.Parent.TeleportCrystals).Use(player)
+ elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
  elseif category=="UseBread" then message=Commerce.UseBread(player)
  elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
  elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)

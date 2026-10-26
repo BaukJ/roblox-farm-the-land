@@ -197,6 +197,10 @@ function UI.Preview(parent,kind,color)
    local coin=piece(Vector3.new(.13,.62,.62),Vector3.new((i%4-1.5)*.65,1.6+math.floor(i/4)*.12,(i%3-1)*.55),gold,Enum.PartType.Cylinder,Enum.Material.Metal);coin.CFrame*=CFrame.Angles(0,0,math.pi/2)
   end
   camera.CFrame=CFrame.lookAt(Vector3.new(5,4,7),Vector3.new(0,1.2,0));camera.FieldOfView=32
+ elseif kind=="TeleportCrystal" then
+  local orb=piece(Vector3.one*2.7,Vector3.new(0,1.5,0),Color3.fromRGB(133,123,230),Enum.PartType.Ball,Enum.Material.Glass);orb.Transparency=.5;orb.Reflectance=.22
+  piece(Vector3.one*2.3,Vector3.new(0,1.5,0),Color3.fromRGB(106,181,220),Enum.PartType.Ball,Enum.Material.SmoothPlastic)
+  piece(Vector3.new(.25,.5,.1),Vector3.new(-.55,2.2,-.8),Color3.fromRGB(224,252,255),Enum.PartType.Ball)
  elseif kind=="Bread" then
   piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61),Enum.PartType.Ball)
   for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.CFrame*=CFrame.Angles(0,.35,0) end

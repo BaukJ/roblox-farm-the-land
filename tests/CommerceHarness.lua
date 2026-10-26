@@ -4,7 +4,7 @@ local function signal()
  function s:Fire(...)for _,fn in self.Handlers do fn(...)end end
  return s
 end
-local Config={Products={EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102},SmallCoinChest={Id=104},LargeCoinChest={Id=105}},Passes={DoubleShelves={Id=201},DoubleXP={Id=202}},DrinkEnergy=100}
+local Config={Products={TeleportCrystal={Id=106,Crystals=1},TeleportCrystalPack={Id=107,Crystals=3},EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102},SmallCoinChest={Id=104},LargeCoinChest={Id=105}},Passes={DoubleShelves={Id=201},DoubleXP={Id=202}},DrinkEnergy=100}
 local p={UserId=42,Parent=true,Attributes={ProfileReady=true,EnergyDrinks=0,GoldCredit=0},leaderstats={Cash={Value=0}}}
 function p:GetAttribute(k)return self.Attributes[k]end
 function p:SetAttribute(k,v)self.Attributes[k]=v end
@@ -32,12 +32,14 @@ local testLevel=1
 local Progression={PlayerLevel=function()return testLevel end}
 local capacity=30;local equipped=true
 Progression.Capacity=function()return capacity end
-local Rules={BagUsed=function(player)return (player:GetAttribute('EnergyDrinks') or 0)+(player:GetAttribute('Bread') or 0) end}
+local Rules={BagUsed=function(player)return (player:GetAttribute('EnergyDrinks') or 0)+(player:GetAttribute('Bread') or 0)+(player:GetAttribute('TeleportCrystals') or 0) end}
 local Drinks={Equipped=function()return equipped end,Deliver=function(player)
  local pending=player:GetAttribute('PendingEnergyDrinks') or 0
  local moved=math.min(pending,math.max(0,capacity-Rules.BagUsed(player)))
  player:SetAttribute('PendingEnergyDrinks',pending-moved);player:SetAttribute('EnergyDrinks',(player:GetAttribute('EnergyDrinks') or 0)+moved)
- return moved
+ local crystals=math.min(player:GetAttribute('PendingTeleportCrystals') or 0,math.max(0,capacity-Rules.BagUsed(player)))
+ player:SetAttribute('PendingTeleportCrystals',(player:GetAttribute('PendingTeleportCrystals') or 0)-crystals);player:SetAttribute('TeleportCrystals',(player:GetAttribute('TeleportCrystals') or 0)+crystals)
+ return moved+crystals
 end}
 local Enum={ProductPurchaseDecision={NotProcessedYet='retry',PurchaseGranted='granted'}}
 local loadWaits=0
@@ -115,6 +117,19 @@ local function run(Service)
  Service.RequestDoubleXP(p);assert(prompts==promptBefore+1 and not p:GetAttribute('DoubleXPOwned'),'XP prompt cannot grant ownership')
  owned=true;Service.Sync(p);assert(p:GetAttribute('DoubleXPOwned'),'Roblox ownership verifies XP pass')
  ownershipFail=true;Service.Sync(p);assert(p:GetAttribute('DoubleXPOwned'),'Failed ownership lookup preserves XP pass')
+ capacity=100;p:SetAttribute('TeleportCrystals',0);p:SetAttribute('PendingTeleportCrystals',0)
+ local gold=p.leaderstats.Cash.Value;local visits=removed
+ assert(Service.ProcessReceipt({ProductId=106,PlayerId=42,PurchaseId='crystal-single'})=='granted')
+ Service.ProcessReceipt({ProductId=106,PlayerId=42,PurchaseId='crystal-single'})
+ assert(p:GetAttribute('TeleportCrystals')==1,'Single external crystal receipt grants once')
+ capacity=Rules.BagUsed(p)
+ assert(Service.ProcessReceipt({ProductId=107,PlayerId=42,PurchaseId='crystal-pack'})=='granted')
+ Service.ProcessReceipt({ProductId=107,PlayerId=42,PurchaseId='crystal-pack'})
+ assert(p:GetAttribute('TeleportCrystals')==1 and p:GetAttribute('PendingTeleportCrystals')==3,'Full bag saves paid crystal pack without overflow or duplication')
+ capacity+=2;Drinks.Deliver(p);assert(p:GetAttribute('TeleportCrystals')==3 and p:GetAttribute('PendingTeleportCrystals')==1)
+ assert(p.leaderstats.Cash.Value==gold and removed==visits,'Crystal purchases never award coins or consume dwarf offer')
+ assert(not Service.PromptProduct(p,'TeleportCrystal'),'No crystal purchases offered in in-game shops')
+ print('PASS public crystal receipts, count, retry, capacity-safe pending delivery and shop isolation')
  print('PASS external shop chest receipts, exact-once grants, dwarf isolation, saved offer floor and XP ownership guards')
  print('PASS bread level/range/cash/stack guards, confirmed consumption visuals and discounted drink receipts')
  print('PASS product receipt validation, single grants, retained consumables, quoted gold, overflow credit, passes and cancellation')

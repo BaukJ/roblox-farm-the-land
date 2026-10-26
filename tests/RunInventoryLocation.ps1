@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-foreach ($pair in @(@('Position','PlayerPosition'),@('DrinkTools','DrinkTools'))) {
+foreach ($pair in @(@('Position','PlayerPosition'),@('DrinkTools','DrinkTools'),@('Teleport','TeleportCrystals'))) {
     $harness=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot ($pair[0]+'Harness.lua'))
     $source=(Get-Content -Raw -Encoding UTF8 (Join-Path $root ('src/'+$pair[1]+'.lua'))) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
     $target=Join-Path $root ('.tools/'+$pair[0]+'Tests.lua')

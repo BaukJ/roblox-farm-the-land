@@ -1,7 +1,7 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
+for _,action in ipairs({'Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
@@ -19,6 +19,8 @@ adminAttrs.XP=37;assert(debugTools.Execute(admin,"Level100") and adminAttrs.XP==
 adminAttrs.XP+=123;local maxXP=adminAttrs.XP
 assert(debugTools.Execute(admin,"Level100"):find("maximum") and adminAttrs.XP==maxXP,'Level 100 must preserve existing surplus XP')
 assert(debugTools.Execute(admin,"Money") and admin.leaderstats.Cash.Value==100000005)
+assert(debugTools.Execute(admin,"Orb") and adminAttrs.TeleportCrystals==1)
+adminAttrs.TestFullBag=true;assert(debugTools.Execute(admin,"Orb") and adminAttrs.TeleportCrystals==1 and adminAttrs.PendingTeleportCrystals==1);adminAttrs.TestFullBag=false
 assert(debugTools.Execute(admin,"Fly") and adminAttrs.StudioFlying)
 assert(debugTools.Execute(admin,"ResetConfirm"):find("expired"),'Reset requires server-side arming')
 assert(debugTools.Execute(admin,"ResetProgress"):find("Confirm"))
@@ -26,6 +28,7 @@ debugTools.Cleanup(admin)
 assert(debugTools.Execute(admin,"ResetConfirm"):find("expired"),'Cleanup must disarm reset')
 adminAttrs.ProfileReady=false
 local old=admin.leaderstats.Cash.Value;debugTools.Execute(admin,"Money");assert(admin.leaderstats.Cash.Value==old)
+local pending=adminAttrs.PendingTeleportCrystals;debugTools.Execute(admin,"Orb");assert(adminAttrs.PendingTeleportCrystals==pending,"Unready profiles cannot receive orbs")
 adminAttrs.XP=37;debugTools.Execute(admin,"Level100");assert(adminAttrs.XP==37,'Unready profile cannot jump levels')
 print('PASS account-only live admin, profile guard and reset confirmation')
 

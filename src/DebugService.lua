@@ -3,6 +3,7 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Shop=require(script.Parent.ShopService)
 local Sprint=require(script.Parent.SprintService)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Drinks=require(script.Parent.DrinkTools)
 local Debug={}
 local resetRequests={}
 function Debug.Allowed(player)
@@ -36,6 +37,10 @@ function Debug.Execute(player,action)
   local target=Progression.XPForLevel(Config.MaxPlayerLevel)
   player:SetAttribute("XP",target);player:SetAttribute("Level",Config.MaxPlayerLevel)
   return "Reached level "..Config.MaxPlayerLevel.."."
+ elseif action=="Orb" then
+  player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+1)
+  Drinks.Deliver(player)
+  return (player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Village teleport orb saved, waiting for bag space." or "Village teleport orb added to your bag."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
  elseif action=="Money" then player.leaderstats.Cash.Value+=100000000; return "Added ◉ 100,000,000."
  elseif action=="Ores" then

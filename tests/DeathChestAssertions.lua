@@ -43,3 +43,11 @@ local breadFinder=testPlayer(3);for _,v in breadFinder.Inventory:GetChildren() d
 breadFinder.Inventory.Clay.Value=29;assert(Chests.Transfer(breadFinder,breadChest)==1 and breadFinder:GetAttribute("Bread")==1 and breadChest.Bread==2)
 assert(Chests.Transfer(breadFinder,breadChest)==0);assert(Chests.Transfer(breadOwner,breadChest)==2 and Chests.Empty(breadChest))
 print("PASS bread capacity, death loss and shared chest partial transfer")
+
+local crystalOwner=testPlayer(1);for _,v in crystalOwner.Inventory:GetChildren() do crystalOwner.Inventory[v.Name]=v end
+crystalOwner:SetAttribute("TeleportCrystals",3);assert(Rules.BagUsed(crystalOwner)==3)
+local crystalChest=Chests.Capture(crystalOwner);Items.LoseCarried(crystalOwner);assert(crystalOwner:GetAttribute("TeleportCrystals")==0)
+local crystalFinder=testPlayer(1);for _,v in crystalFinder.Inventory:GetChildren() do crystalFinder.Inventory[v.Name]=v end
+crystalFinder.Inventory.Clay.Value=29;assert(Chests.Transfer(crystalFinder,crystalChest)==1 and crystalFinder:GetAttribute("TeleportCrystals")==1)
+assert(Chests.Transfer(crystalFinder,crystalChest)==0);assert(Chests.Transfer(crystalOwner,crystalChest)==2 and Chests.Empty(crystalChest))
+print("PASS teleport crystal bag capacity, death loss and shared partial chest recovery")
