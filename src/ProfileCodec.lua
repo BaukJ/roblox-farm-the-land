@@ -18,6 +18,7 @@ function Codec.Capture(player)
  data.BreadUntil=player:GetAttribute("BreadUntil") or 0
  data.Bread=player:GetAttribute("Bread") or 0
  data.TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0
+ data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
  data.PendingTeleportCrystals=player:GetAttribute("PendingTeleportCrystals") or 0
  data.SmallCoinChestOfferFloor=player:GetAttribute("SmallCoinChestOfferFloor") or 0
  data.LargeCoinChestOfferFloor=player:GetAttribute("LargeCoinChestOfferFloor") or 0
@@ -55,6 +56,8 @@ function Codec.Apply(player,data)
  player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute("Bread",count(data.Bread))
  player:SetAttribute("TeleportCrystals",count(data.TeleportCrystals))
+ local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
+ player:SetAttribute("TeleportOrbOneCharge",orbOne);player:SetAttribute("TeleportOrbTwoCharges",orbTwo)
  player:SetAttribute("PendingTeleportCrystals",count(data.PendingTeleportCrystals))
  player:SetAttribute("SmallCoinChestOfferFloor",count(data.SmallCoinChestOfferFloor,1e12))
  player:SetAttribute("LargeCoinChestOfferFloor",count(data.LargeCoinChestOfferFloor,1e12))

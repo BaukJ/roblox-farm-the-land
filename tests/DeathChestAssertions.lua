@@ -45,9 +45,12 @@ assert(Chests.Transfer(breadFinder,breadChest)==0);assert(Chests.Transfer(breadO
 print("PASS bread capacity, death loss and shared chest partial transfer")
 
 local crystalOwner=testPlayer(1);for _,v in crystalOwner.Inventory:GetChildren() do crystalOwner.Inventory[v.Name]=v end
-crystalOwner:SetAttribute("TeleportCrystals",3);assert(Rules.BagUsed(crystalOwner)==3)
+crystalOwner:SetAttribute("TeleportCrystals",3);crystalOwner:SetAttribute("TeleportOrbOneCharge",1);crystalOwner:SetAttribute("TeleportOrbTwoCharges",1);assert(Rules.BagUsed(crystalOwner)==3)
 local crystalChest=Chests.Capture(crystalOwner);Items.LoseCarried(crystalOwner);assert(crystalOwner:GetAttribute("TeleportCrystals")==0)
 local crystalFinder=testPlayer(1);for _,v in crystalFinder.Inventory:GetChildren() do crystalFinder.Inventory[v.Name]=v end
 crystalFinder.Inventory.Clay.Value=29;assert(Chests.Transfer(crystalFinder,crystalChest)==1 and crystalFinder:GetAttribute("TeleportCrystals")==1)
+assert(crystalFinder:GetAttribute("TeleportOrbOneCharge")==1 and crystalChest.TeleportOrbTwoCharges==1,"Partial loot preserves worn orb")
+assert(crystalOwner:GetAttribute("TeleportOrbOneCharge")==0 and crystalOwner:GetAttribute("TeleportOrbTwoCharges")==0,"Death clears carried wear")
 assert(Chests.Transfer(crystalFinder,crystalChest)==0);assert(Chests.Transfer(crystalOwner,crystalChest)==2 and Chests.Empty(crystalChest))
+assert(crystalOwner:GetAttribute("TeleportOrbTwoCharges")==1 and Rules.OrbCharges(crystalOwner)==2,"Remaining loot preserves second orb wear")
 print("PASS teleport crystal bag capacity, death loss and shared partial chest recovery")

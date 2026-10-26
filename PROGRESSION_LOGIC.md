@@ -34,3 +34,5 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - About half the ores (10 of 21) first gain automation pads in the following room, with an additional matching outcrop. Copper has one stable Copper_1 pad in room2; the level10 miner gate and existing head unlock gaps still apply.
 
 - Warehouse has20 ranks, each adding100 storage and one cosmetic box; rank0 has100 capacity and no boxes. Four rows hold five boxes each. The fixed shell never lengthens. Double shelves mirrors front boxes exactly and doubles all capacity. Keep owned ranks and stored ores unchanged on migration.
+
+- Village teleport orbs each hold three charges, spending one only after a successful return to the village; the third use removes that orb. Use the most depleted orb first. Preserve individual remaining charges across save/rejoin and partial death-chest recovery; new orbs always start at three. Bag capacity counts orbs rather than charges.

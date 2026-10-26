@@ -26,7 +26,12 @@ local streams=0;function player:RequestStreamAroundAsync()streams+=1 end
 local function run(Service)
  assert(Service.Use(player):find('opening'));assert(root.Anchored and player:GetAttribute('TeleportCrystals')==2,'Start holds player but does not consume early')
  assert(Service.Use(player):find('already'),'Duplicate request does not schedule another teleport')
- flush();flush();assert(not root.Anchored and player:GetAttribute('TeleportCrystals')==1 and root.Position.Z==110 and streams==1 and captures==1,'One crystal moves once to fixed spawn and saves position')
+ flush();flush()
+ assert(player:GetAttribute('TeleportCrystals')==2 and player:GetAttribute('TeleportOrbTwoCharges')==1,'First trip spends one charge')
+ Service.Use(player);flush();flush()
+ assert(player:GetAttribute('TeleportCrystals')==2 and player:GetAttribute('TeleportOrbOneCharge')==1,'Second trip leaves one charge')
+ Service.Use(player);flush();flush()
+ assert(not root.Anchored and player:GetAttribute('TeleportCrystals')==1 and root.Position.Z==110 and streams==3 and captures==3,'One crystal moves once to fixed spawn and saves position')
  equipped=false;assert(Service.Use(player):find('Equip') and not root.Anchored);equipped=true
  Service.Use(player);h.Health=0;flush();assert(player:GetAttribute('TeleportCrystals')==1 and not root.Anchored,'Death cancels without consuming or leaving anchor')
  h.Health=100;Service.Use(player);player:SetAttribute('Teleporting',false);flush();assert(player:GetAttribute('TeleportCrystals')==1 and not root.Anchored,'Reset cancels pending teleport')

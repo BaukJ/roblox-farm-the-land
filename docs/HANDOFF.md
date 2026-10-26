@@ -1,3 +1,9 @@
+## Three-charge teleport orbs (2026-10-26)
+
+Each orb now lasts three successful teleports, then expires. Rules tracks counts of partly used one/two-charge orbs separately from total TeleportCrystals; full orbs are inferred. Lowest-charge orb is used first. New rewards/purchases/pickups/admin grants start full; legacy saves also start full. Codec stores normalized wear; death chests preserve wear even on partial pickup into a nearly full bag. Reset/death clears carried wear. Cancelled/interrupted teleports retain charges. Native stack and bag card show next-orb charges and refresh even if total count stays unchanged.
+
+RunCore passes including nine trips/three orbs, mixed wear, codec roundtrip, partial death recovery and native tool charge updates. Studio isolated actor passes all three teleports and one expiration, twenty grass spawn/expiry checks, no real inventory grants/reset. Desktop bag and iPhone17 Pro landscape card inspected; TextFits and live 2/3 to1/3 refresh pass. Source synchronized and generated place rebuilt. Both public Roblox descriptions now specify three charges per orb, pack nine trips. Prices remain5/10. No real purchase. Browser proof .tools/orb-three-charges-proof.png and .tools/orb-three-charges-pack-proof.png. Studio draft saved; no publish/push. User edit camera and unrelated public/ preserved.
+
 ## Daily chest orbs (2026-10-26)
 
 Day5 small daily chest now additionally grants1 village teleport orb; day10 grand chest additionally grants3. Other days give none. DailyRewards returns explicit Orbs count; DailyService queues PendingTeleportCrystals inside existing atomic GrantReward claim, then uses capacity/alive-safe delivery. The full-bag claim message includes pending orbs. Existing saves already preserve this pending key. Chest descriptions list the orb quantities. No retroactive reward for already-claimed days.

@@ -37,7 +37,7 @@ local function setup(player)
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("SecondPouchRank",0)
  player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
- player:SetAttribute("TeleportCrystals",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
+ player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do

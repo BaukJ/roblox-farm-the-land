@@ -495,6 +495,28 @@ local Rules={}
 function Rules.Integer(n,max)
  return typeof(n)==&quot;number&quot; and n==n and n&gt;=0 and n%1==0 and n&lt;=(max or 1e12)
 end
+-- Partly used orbs remain separate from fresh three-charge orbs.
+function Rules.OrbWear(total,one,two)
+ total=Rules.Integer(total,1e9) and total or 0
+ one=math.min(total,Rules.Integer(one,1e9) and one or 0)
+ two=math.min(total-one,Rules.Integer(two,1e9) and two or 0)
+ return one,two
+end
+function Rules.OrbCharges(player)
+ local total=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0
+ local one,two=Rules.OrbWear(total,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
+ return total&lt;=0 and 0 or one&gt;0 and 1 or two&gt;0 and 2 or 3
+end
+function Rules.SpendOrb(player)
+ local total=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0
+ if total&lt;1 then return false end
+ local one,two=Rules.OrbWear(total,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
+ if one&gt;0 then one-=1;total-=1 elseif two&gt;0 then two-=1;one+=1 else two+=1 end
+ player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,one)
+ player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,two)
+ player:SetAttribute(&quot;TeleportCrystals&quot;,total)
+ return true
+end
 function Rules.Yield(strength,ore)
  local definition=Config.Ores[ore]
  return definition and math.max(0,math.floor(strength/definition.Strength)) or 0
@@ -837,7 +859,7 @@ local Items={}
 function Items.LoseCarried(player)
  for _,ore in player.Inventory:GetChildren() do ore.Value=0 end
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
- player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;Bread&quot;,0)
+ player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;Bread&quot;,0)
  player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil);player:SetAttribute(&quot;EquippedPickaxe&quot;,nil)
 end
 function Items.Pickaxe(player,kind,durability,id)
@@ -1217,6 +1239,7 @@ local Chests={}
 local contents={}
 function Chests.Capture(player)
  local bag={TeleportCrystals=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0,Bread=player:GetAttribute(&quot;Bread&quot;) or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0}
+ bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n&gt;0 then bag.Ores[ore]=n end end
  for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute(&quot;Kind&quot;),Durability=item:GetAttribute(&quot;Durability&quot;),Id=item.Name}) end
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute(&quot;Build&quot;),HeadDurability=item:GetAttribute(&quot;HeadDurability&quot;),Id=item.Name}) end
@@ -1245,7 +1268,16 @@ function Chests.Transfer(player,bag)
   end
  end
  local crystals=math.min(bag.TeleportCrystals or 0,free)
- if crystals&gt;0 then player:SetAttribute(&quot;TeleportCrystals&quot;,(player:GetAttribute(&quot;TeleportCrystals&quot;) or 0)+crystals);bag.TeleportCrystals-=crystals;free-=crystals;count+=crystals end
+ if crystals&gt;0 then
+  local one,two=Rules.OrbWear(bag.TeleportCrystals,bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges)
+  local movedOne=math.min(one,crystals);local movedTwo=math.min(two,crystals-movedOne)
+  local own=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0
+  local ownOne,ownTwo=Rules.OrbWear(own,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
+  player:SetAttribute(&quot;TeleportCrystals&quot;,own+crystals)
+  player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,ownOne+movedOne);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,ownTwo+movedTwo)
+  bag.TeleportCrystals-=crystals;bag.TeleportOrbOneCharge=one-movedOne;bag.TeleportOrbTwoCharges=two-movedTwo
+  free-=crystals;count+=crystals
+ end
  local bread=math.min(bag.Bread or 0,free)
  if bread&gt;0 then player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
  local drinks=math.min(bag.EnergyDrinks or 0,free)
@@ -1438,8 +1470,8 @@ function Drinks.Sync(player)
   end
   existing.Parent=backpack
  end
- existing.Name=(crystal and &quot;Village teleport orb ×&quot; or bread and &quot;Bread ×&quot; or &quot;Energy drink ×&quot;)..count
- existing.ToolTip=crystal and &quot;Village teleport orb. One bag space each. Equip, then Teleport / E / click to return to the village.&quot; or bread and &quot;Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack.&quot; or &quot;Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum.&quot;
+ existing.Name=(crystal and &quot;Village teleport orb ×&quot; or bread and &quot;Bread ×&quot; or &quot;Energy drink ×&quot;)..count..(crystal and (&quot; • &quot;..Rules.OrbCharges(player)..&quot;/3&quot;) or &quot;&quot;)
+ existing.ToolTip=crystal and &quot;Village teleport orb. Three trips per orb; disappears after the third. One bag space each. Equip, then Teleport / E / click to return to the village.&quot; or bread and &quot;Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack.&quot; or &quot;Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum.&quot;
 end
  end
 end
@@ -1459,7 +1491,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {&quot;TeleportCrystals&quot;,&quot;PendingTeleportCrystals&quot;,&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;PendingEnergyDrinks&quot;,&quot;PendingBread&quot;,&quot;BagCapacity&quot;,&quot;SecondBagLevel&quot;,&quot;SecondPouchOwned&quot;,&quot;SecondPouchRank&quot;,&quot;ProfileReady&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {&quot;TeleportCrystals&quot;,&quot;TeleportOrbOneCharge&quot;,&quot;TeleportOrbTwoCharges&quot;,&quot;PendingTeleportCrystals&quot;,&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;PendingEnergyDrinks&quot;,&quot;PendingBread&quot;,&quot;BagCapacity&quot;,&quot;SecondBagLevel&quot;,&quot;SecondPouchOwned&quot;,&quot;SecondPouchRank&quot;,&quot;ProfileReady&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA(&quot;IntValue&quot;) then value.Changed:Connect(update) end end
@@ -2548,6 +2580,7 @@ function Codec.Capture(player)
  data.BreadUntil=player:GetAttribute(&quot;BreadUntil&quot;) or 0
  data.Bread=player:GetAttribute(&quot;Bread&quot;) or 0
  data.TeleportCrystals=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0
+ data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
  data.PendingTeleportCrystals=player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0
  data.SmallCoinChestOfferFloor=player:GetAttribute(&quot;SmallCoinChestOfferFloor&quot;) or 0
  data.LargeCoinChestOfferFloor=player:GetAttribute(&quot;LargeCoinChestOfferFloor&quot;) or 0
@@ -2585,6 +2618,8 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;BreadUntil&quot;,math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute(&quot;Bread&quot;,count(data.Bread))
  player:SetAttribute(&quot;TeleportCrystals&quot;,count(data.TeleportCrystals))
+ local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
+ player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,orbOne);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,orbTwo)
  player:SetAttribute(&quot;PendingTeleportCrystals&quot;,count(data.PendingTeleportCrystals))
  player:SetAttribute(&quot;SmallCoinChestOfferFloor&quot;,count(data.SmallCoinChestOfferFloor,1e12))
  player:SetAttribute(&quot;LargeCoinChestOfferFloor&quot;,count(data.LargeCoinChestOfferFloor,1e12))
@@ -3374,7 +3409,7 @@ local function setup(player)
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
  player:SetAttribute(&quot;SecondPouchRank&quot;,0)
  player:SetAttribute(&quot;SecondPouchOwned&quot;,false);player:SetAttribute(&quot;DoubleShelvesOwned&quot;,false)
- player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;PendingTeleportCrystals&quot;,0);player:SetAttribute(&quot;Teleporting&quot;,false);player:SetAttribute(&quot;Bread&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;GoldCredit&quot;,0);player:SetAttribute(&quot;GoldOfferFloor&quot;,0)
+ player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;PendingTeleportCrystals&quot;,0);player:SetAttribute(&quot;Teleporting&quot;,false);player:SetAttribute(&quot;Bread&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;GoldCredit&quot;,0);player:SetAttribute(&quot;GoldOfferFloor&quot;,0)
  player:SetAttribute(&quot;PendingEnergyDrinks&quot;,0);Positions.Load(player,nil)
  player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
  for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
@@ -3801,7 +3836,7 @@ function Service.Use(player)
   if valid then
    local safe=Positions.Resolve(player,{X=destination.X,Y=destination.Y,Z=destination.Z,Yaw=0},humanoid,root)
    if safe then
-    player:SetAttribute(&quot;TeleportCrystals&quot;,player:GetAttribute(&quot;TeleportCrystals&quot;)-1)
+    Rules.SpendOrb(player)
     character:PivotTo(CFrame.new(safe));root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
     effect(player,&quot;Arrive&quot;,safe);Positions.Forget(player)
    else valid=false end
@@ -5545,7 +5580,7 @@ local function drawInventory()
   local card=UI.Button(grid,&quot;&quot;,UDim2.fromOffset(120,112),nil,function() request(&quot;EquipTeleportCrystal&quot;);open(nil) end)
   card.Name=&quot;EquipTeleportCrystal&quot;;card.LayoutOrder=-3;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(62,113,150)
   local picture=UI.Preview(card,&quot;TeleportCrystal&quot;);picture.Size=UDim2.fromOffset(48,48);picture.Position=UDim2.new(.5,-24,0,0);picture.CurrentCamera.FieldOfView=25
-  UI.Text(card,&quot;Village teleport orb ×&quot;..crystals..&quot;\nTeleport home • &quot;..crystals..&quot; bag space(s)&quot;,UDim2.new(1,-8,0,61),UDim2.fromOffset(4,49),13)
+  UI.Text(card,&quot;Village teleport orb ×&quot;..crystals..&quot;\nNext orb: &quot;..Rules.OrbCharges(player)..&quot;/3 charges\n&quot;..crystals..&quot; bag space(s)&quot;,UDim2.new(1,-8,0,61),UDim2.fromOffset(4,49),13)
  end
  local bread=player:GetAttribute(&quot;Bread&quot;) or 0
  if bread&gt;0 then
@@ -5815,6 +5850,8 @@ for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(funct
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
 player:GetAttributeChangedSignal(&quot;TeleportCrystals&quot;):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal(&quot;TeleportOrbOneCharge&quot;):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal(&quot;TeleportOrbTwoCharges&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;PendingTeleportCrystals&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;Bread&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;EnergyDrinks&quot;):Connect(function() changed(true) end)

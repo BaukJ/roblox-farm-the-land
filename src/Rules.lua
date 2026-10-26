@@ -3,6 +3,28 @@ local Rules={}
 function Rules.Integer(n,max)
  return typeof(n)=="number" and n==n and n>=0 and n%1==0 and n<=(max or 1e12)
 end
+-- Partly used orbs remain separate from fresh three-charge orbs.
+function Rules.OrbWear(total,one,two)
+ total=Rules.Integer(total,1e9) and total or 0
+ one=math.min(total,Rules.Integer(one,1e9) and one or 0)
+ two=math.min(total-one,Rules.Integer(two,1e9) and two or 0)
+ return one,two
+end
+function Rules.OrbCharges(player)
+ local total=player:GetAttribute("TeleportCrystals") or 0
+ local one,two=Rules.OrbWear(total,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
+ return total<=0 and 0 or one>0 and 1 or two>0 and 2 or 3
+end
+function Rules.SpendOrb(player)
+ local total=player:GetAttribute("TeleportCrystals") or 0
+ if total<1 then return false end
+ local one,two=Rules.OrbWear(total,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
+ if one>0 then one-=1;total-=1 elseif two>0 then two-=1;one+=1 else two+=1 end
+ player:SetAttribute("TeleportOrbOneCharge",one)
+ player:SetAttribute("TeleportOrbTwoCharges",two)
+ player:SetAttribute("TeleportCrystals",total)
+ return true
+end
 function Rules.Yield(strength,ore)
  local definition=Config.Ores[ore]
  return definition and math.max(0,math.floor(strength/definition.Strength)) or 0

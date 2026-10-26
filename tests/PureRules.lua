@@ -60,3 +60,21 @@ for index,ore in ipairs(Config.OreOrder) do
 end
 assert(delayed==math.floor(#Config.OreOrder/2) and Config.OrePadRooms.Copper==2 and Config.MinerSlots.Copper==1)
 print("PASS half of first ore discoveries postpone miner spots, including Copper in room two")
+do
+ local p={a={TeleportCrystals=3}}
+ function p:GetAttribute(k)return self.a[k]end
+ function p:SetAttribute(k,v)self.a[k]=v end
+ for i=1,9 do
+  assert(Rules.OrbCharges(p)==3-(i-1)%3)
+  assert(Rules.SpendOrb(p))
+  assert(p.a.TeleportCrystals==3-math.floor(i/3))
+ end
+ assert(Rules.OrbCharges(p)==0 and not Rules.SpendOrb(p))
+ local one,two=Rules.OrbWear(3,2,9);assert(one==2 and two==1)
+ one,two=Rules.OrbWear(3,nil,nil);assert(one==0 and two==0,'Legacy orbs start full')
+ one,two=Rules.OrbWear(3,-1,0/0);assert(one==0 and two==0)
+ p.a={TeleportCrystals=4,TeleportOrbOneCharge=1,TeleportOrbTwoCharges=2}
+ for _,charges in {1,2,1,2,1,3,2,1} do assert(Rules.OrbCharges(p)==charges);Rules.SpendOrb(p) end
+ assert(p.a.TeleportCrystals==0)
+ print('PASS orb three-charge exhaustion, mixed wear priority and legacy/invalid wear normalization')
+end

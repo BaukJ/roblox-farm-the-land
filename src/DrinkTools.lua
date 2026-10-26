@@ -63,8 +63,8 @@ function Drinks.Sync(player)
   end
   existing.Parent=backpack
  end
- existing.Name=(crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count
- existing.ToolTip=crystal and "Village teleport orb. One bag space each. Equip, then Teleport / E / click to return to the village." or bread and "Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack." or "Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum."
+ existing.Name=(crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
+ existing.ToolTip=crystal and "Village teleport orb. Three trips per orb; disappears after the third. One bag space each. Equip, then Teleport / E / click to return to the village." or bread and "Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack." or "Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum."
 end
  end
 end
@@ -84,7 +84,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {"TeleportCrystals","PendingTeleportCrystals","Bread","EnergyDrinks","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {"TeleportCrystals","TeleportOrbOneCharge","TeleportOrbTwoCharges","PendingTeleportCrystals","Bread","EnergyDrinks","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA("IntValue") then value.Changed:Connect(update) end end

@@ -60,7 +60,7 @@ function Service.Use(player)
   if valid then
    local safe=Positions.Resolve(player,{X=destination.X,Y=destination.Y,Z=destination.Z,Yaw=0},humanoid,root)
    if safe then
-    player:SetAttribute("TeleportCrystals",player:GetAttribute("TeleportCrystals")-1)
+    Rules.SpendOrb(player)
     character:PivotTo(CFrame.new(safe));root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
     effect(player,"Arrive",safe);Positions.Forget(player)
    else valid=false end

@@ -9,6 +9,7 @@ local Chests={}
 local contents={}
 function Chests.Capture(player)
  local bag={TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
+ bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n>0 then bag.Ores[ore]=n end end
  for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute("Kind"),Durability=item:GetAttribute("Durability"),Id=item.Name}) end
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute("Build"),HeadDurability=item:GetAttribute("HeadDurability"),Id=item.Name}) end
@@ -37,7 +38,16 @@ function Chests.Transfer(player,bag)
   end
  end
  local crystals=math.min(bag.TeleportCrystals or 0,free)
- if crystals>0 then player:SetAttribute("TeleportCrystals",(player:GetAttribute("TeleportCrystals") or 0)+crystals);bag.TeleportCrystals-=crystals;free-=crystals;count+=crystals end
+ if crystals>0 then
+  local one,two=Rules.OrbWear(bag.TeleportCrystals,bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges)
+  local movedOne=math.min(one,crystals);local movedTwo=math.min(two,crystals-movedOne)
+  local own=player:GetAttribute("TeleportCrystals") or 0
+  local ownOne,ownTwo=Rules.OrbWear(own,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
+  player:SetAttribute("TeleportCrystals",own+crystals)
+  player:SetAttribute("TeleportOrbOneCharge",ownOne+movedOne);player:SetAttribute("TeleportOrbTwoCharges",ownTwo+movedTwo)
+  bag.TeleportCrystals-=crystals;bag.TeleportOrbOneCharge=one-movedOne;bag.TeleportOrbTwoCharges=two-movedTwo
+  free-=crystals;count+=crystals
+ end
  local bread=math.min(bag.Bread or 0,free)
  if bread>0 then player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
  local drinks=math.min(bag.EnergyDrinks or 0,free)
