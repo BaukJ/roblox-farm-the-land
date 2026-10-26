@@ -27,8 +27,8 @@ entry.Activated:Connect(function() selected=player:GetAttribute("DailyStage") or
 UI.Button(card,"×",UDim2.fromOffset(32,32),UDim2.new(1,-43,0,12),function() setOpen(false) end).Name="Close"
 local function describe(day)
  local kind=Daily.Track[day]
- if kind=="SmallChest" then return "Small chest: 1 energy drink, 3 bread, XP and gold coins" end
- if kind=="Chest" then return "Grand chest: 3 energy drinks, 5 bread, XP and gold coins" end
+ if kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins" end
+ if kind=="Chest" then return "Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins" end
  return kind=="XP" and "A boost of XP, matched to your level when collected" or "Gold coins, matched to your level when collected"
 end
 for day,kind in Daily.Track do

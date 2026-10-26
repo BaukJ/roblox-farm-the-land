@@ -16,6 +16,6 @@ function Daily.Reward(level,stage)
  if level==Config.MaxPlayerLevel then span=Progression.XPForLevel(level)-Progression.XPForLevel(level-1) end
  return {Kind=kind,XP=kind~="Coins" and math.max(1,math.ceil(span*fraction)) or 0,
   Coins=kind~="XP" and math.max(1,math.ceil(CommerceRules.ChestGold(level)*fraction)) or 0,
-  Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
+  Orbs=stage==10 and 3 or stage==5 and 1 or 0,Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
 end
 return Daily

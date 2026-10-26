@@ -24,6 +24,7 @@ local function run(Service,Daily)
   assert(p:GetAttribute("XP")==xp+reward.XP and p.leaderstats.Cash.Value==coins+reward.Coins,"Level-at-collection reward")
   assert(p:GetAttribute("DailyStreak")==day and p:GetAttribute("DailyClaimed"),"Stage not claimed")
  end
+ assert(p:GetAttribute("PendingTeleportCrystals")==4,"Daily chests must queue exactly four orbs in a full bag")
  assert(p:GetAttribute("PendingEnergyDrinks")==4 and p:GetAttribute("PendingBread")==8,"Both chest contents preserved")
  now+=86400;Service.Step(p,0,now);assert(p:GetAttribute("DailyStage")==1,"Completed track must restart")
  now+=86400;Service.Step(p,0,now);assert(p:GetAttribute("DailyStage")==1,"Missed day must restart")
@@ -40,9 +41,21 @@ local function run(Service,Daily)
  Profiles.GrantReward=originalGrant
  for level=1,100 do
   local small,big=Daily.Reward(level,5),Daily.Reward(level,10)
-  assert(small.Drinks==1 and small.Bread==3 and big.Drinks==3 and big.Bread==5)
+  assert(small.Orbs==1 and big.Orbs==3 and small.Drinks==1 and small.Bread==3 and big.Drinks==3 and big.Bread==5)
   assert(small.XP>0 and small.Coins>0 and big.XP>=small.XP and big.Coins>=small.Coins)
+  for stage=1,10 do if stage~=5 and stage~=10 then assert(Daily.Reward(level,stage).Orbs==0,"Only chest days give orbs") end end
   assert(Daily.Reward(level,1).Coins==0 and Daily.Reward(level,2).XP==0)
  end
+ -- A failed chest save retains the claim marker and pending supplies for retry.
+ local chest=fixture();chest:SetAttribute("DailyClaimDay",Daily.Day(now)-1);chest:SetAttribute("DailyStreak",4)
+ Service.Step(chest,300,now);failSave=true
+ local text=Service.Claim(chest,clock);failSave=false
+ assert(chest:GetAttribute("PendingTeleportCrystals")==1 and text:find("saving"))
+ Service.Claim(chest,clock);assert(chest:GetAttribute("PendingTeleportCrystals")==1,"Failed save retry duplicated chest orb")
+ local large=fixture();large:SetAttribute("DailyClaimDay",Daily.Day(now)-1);large:SetAttribute("DailyStreak",9)
+ Service.Step(large,300,now);text=Service.Claim(large,clock)
+ assert(large:GetAttribute("PendingTeleportCrystals")==3 and text:find("Make room"),"Full-bag large chest keeps three pending orbs and explains delivery")
+ Service.Claim(large,clock);assert(large:GetAttribute("PendingTeleportCrystals")==3)
+ print("PASS daily chest orb counts, non-chest exclusion, full-bag backlog and duplicate/failed-save guards")
  print("PASS DAILY: five-minute gate, reconnect/day boundaries, ten-day cycle, skipped day, duplicate/failed-save/midnight claims, level-based XP/coins and both chests")
 end

@@ -306,7 +306,7 @@ function Daily.Reward(level,stage)
  if level==Config.MaxPlayerLevel then span=Progression.XPForLevel(level)-Progression.XPForLevel(level-1) end
  return {Kind=kind,XP=kind~=&quot;Coins&quot; and math.max(1,math.ceil(span*fraction)) or 0,
   Coins=kind~=&quot;XP&quot; and math.max(1,math.ceil(CommerceRules.ChestGold(level)*fraction)) or 0,
-  Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
+  Orbs=stage==10 and 3 or stage==5 and 1 or 0,Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
 end
 return Daily
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinerPreview</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
@@ -1183,12 +1183,13 @@ function Service.Claim(player,clock)
   player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+reward.Coins));Commerce.RedeemGold(player)
   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+reward.Drinks)
   player:SetAttribute(&quot;PendingBread&quot;,(player:GetAttribute(&quot;PendingBread&quot;) or 0)+reward.Bread)
+  player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+reward.Orbs)
   Drinks.Deliver(player);Service.Step(player,0,now);awarded=true
   return true
  end)
  busy[player]=nil
  if awarded then
-  local waiting=(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0
+  local waiting=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0
   return ok and (&quot;Today&apos;s reward is yours!&quot;..(waiting and &quot; Make room in your bag for the rest of your supplies.&quot; or &quot;&quot;)) or &quot;Today&apos;s reward is yours. Your journal is still saving.&quot;
  end
  return &quot;Your journal is busy. Try collecting your gift again in a moment.&quot;
@@ -4502,8 +4503,8 @@ entry.Activated:Connect(function() selected=player:GetAttribute(&quot;DailyStage
 UI.Button(card,&quot;×&quot;,UDim2.fromOffset(32,32),UDim2.new(1,-43,0,12),function() setOpen(false) end).Name=&quot;Close&quot;
 local function describe(day)
  local kind=Daily.Track[day]
- if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 energy drink, 3 bread, XP and gold coins&quot; end
- if kind==&quot;Chest&quot; then return &quot;Grand chest: 3 energy drinks, 5 bread, XP and gold coins&quot; end
+ if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins&quot; end
+ if kind==&quot;Chest&quot; then return &quot;Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins&quot; end
  return kind==&quot;XP&quot; and &quot;A boost of XP, matched to your level when collected&quot; or &quot;Gold coins, matched to your level when collected&quot;
 end
 for day,kind in Daily.Track do

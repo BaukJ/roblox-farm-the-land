@@ -1,3 +1,9 @@
+## Daily chest orbs (2026-10-26)
+
+Day5 small daily chest now additionally grants1 village teleport orb; day10 grand chest additionally grants3. Other days give none. DailyRewards returns explicit Orbs count; DailyService queues PendingTeleportCrystals inside existing atomic GrantReward claim, then uses capacity/alive-safe delivery. The full-bag claim message includes pending orbs. Existing saves already preserve this pending key. Chest descriptions list the orb quantities. No retroactive reward for already-claimed days.
+
+RunCore passes, with all100 level chest counts, non-chest exclusion, full-bag backlog and duplicate/failed-save chest claim checks. Built tracked place. Final daily sources synchronized into Studio; desktop small chest and iPhone17 Pro landscape small/large descriptions pass TextFits and visual checks. Cosmetic client preview only; no real reward claim/reset/grant. Studio draft save completion confirmed. No game publish/push; unrelated public/ preserved.
+
 ## Village teleport orb and cave splash (2026-10-26)
 
 Implemented the requested server-shared30-minute grass pickup with normal DroppedItem five-minute expiry, capacity-safe atomic collection, counted native tool, bag card/graphic, saved carried and pending inventory, shared death-chest capture/recovery and server-validated two-second teleport to CampSpawn. Consumption occurs only on a successful teleport, with alive/equipped/duplicate/cancellation/death/reset guards, native destination streaming and location capture. Nearby clients render departure/arrival rings and spiralling sparks with a soft sound. Cave drips play bundled impact_water.mp3 quietly within22 studs; invisible ripple persists2s so audio tail can finish.
