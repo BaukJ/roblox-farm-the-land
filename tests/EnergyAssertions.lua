@@ -69,3 +69,14 @@ assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)*2))<.051,"Bread dou
 attrs.BreadUntil=os.time()-1;energy=attrs.Energy;Sprint.Step(p,1)
 assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)))<.051,"Expired bread stops boosting")
 print("PASS low-energy tip trigger, bread recovery, no stacking and expiry")
+
+attrs.AutoRun=1;attrs.AutoRunEnabled=true;attrs.Run=1;attrs.Endurance=0;attrs.Recovery=0
+Sprint.Reset(p);Sprint.Request(p,true);root.AssemblyLinearVelocity={X=24,Y=0,Z=0}
+Sprint.Step(p,80);assert(attrs.Energy==0 and not attrs.Sprinting)
+Sprint.Step(p,100);assert(attrs.Energy==10 and not attrs.Sprinting,"Auto-run must wait for 20 energy")
+Sprint.Step(p,100);Sprint.Step(p,0);assert(attrs.Sprinting,"Auto-run resumes after recovering")
+Sprint.Request(p,false);Sprint.Step(p,0);assert(not attrs.Sprinting,"Closing input pauses auto-run")
+Sprint.Request(p,true);h.Sit=true;Sprint.Step(p,0);assert(not attrs.Sprinting)
+h.Sit=false;Sprint.Step(p,0);assert(attrs.Sprinting)
+attrs.AutoRunEnabled=false;Sprint.Request(p,false)
+print("PASS auto-run exhaustion recovery, menu pause and seated pause")

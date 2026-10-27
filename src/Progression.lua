@@ -84,10 +84,10 @@ function Progression.UpgradeQuote(player,id)
  local d=Config.Upgrades[id];local level=math.min(d.MaxLevel,Progression.Level(player,id)+1)
  local ores={}
  if d.ProgressionCosts then
-  if level==d.MaxLevel then ores.Diamond=64
+  if level==d.MaxLevel then ores.Diamond=id=="WarehouseCapacity" and 128 or 64
   elseif id=="WarehouseCapacity" then
    local stages={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19}
-   ores[Config.OreOrder[stages[level]]]=math.ceil(6*1.15^(level-1))
+   ores[Config.OreOrder[stages[level]]]=2*math.ceil(6*1.15^(level-1))
   end
  end
  return {Cash=Progression.Price(player,id),Ores=ores,RequiredLevel=Progression.UpgradeRequiredLevel(player,id)}

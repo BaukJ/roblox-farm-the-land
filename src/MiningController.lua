@@ -22,8 +22,11 @@ function Controller.Stop(player)
 	end
 end
 
-function Controller.Start(player, wall)
-	if sessions[player] then return end
+local function automaticAllowed(player)
+ return player:GetAttribute("ProfileReady")==true and Progression.Level(player,"AutoMine")>0 and player:GetAttribute("AutoMineEnabled")==true and not player:GetAttribute("Teleporting")
+end
+function Controller.Start(player, wall, automatic)
+	if sessions[player] or automatic and not automaticAllowed(player) then return end
 	local now = os.clock()
 	if now - (attempts[player] or -math.huge) < 0.12 then return end
 	attempts[player] = now
@@ -33,7 +36,7 @@ function Controller.Start(player, wall)
  if not passage and (wall.Parent~=map or not wall:GetAttribute("OreType")) then return end
 	if not player:FindFirstChild("Inventory") then return end
 	local valid, message = check(player, wall)
-	if not valid then feedback:FireClient(player, message); return end
+	if not valid then if not automatic then feedback:FireClient(player, message) end; return end
 	local state = {Wall = wall, Tool = player.Character:FindFirstChildOfClass("Tool")}
 	sessions[player] = state
 	task.spawn(function()
@@ -45,8 +48,8 @@ function Controller.Start(player, wall)
 				RunService.Heartbeat:Wait()
 				if sessions[player] ~= state then return end
 				local canMine,reason = check(player, wall)
-				if not canMine or state.Tool.Parent ~= player.Character then
-     if not canMine and reason then feedback:FireClient(player,reason) end
+				if not canMine or state.Tool.Parent ~= player.Character or automatic and not automaticAllowed(player) then
+     if not automatic and not canMine and reason then feedback:FireClient(player,reason) end
 					Controller.Stop(player)
 					return
 				end
@@ -62,7 +65,7 @@ function Controller.Start(player, wall)
     if Items.Wear(player,cost) then result..=" • Pickaxe worn out!" end
    end
 			if result then feedback:FireClient(player, result) end
-			if Progression.Level(player, "ContinuousMining") == 0 then break end
+			if not automatic and Progression.Level(player, "ContinuousMining") == 0 then break end
 		until not check(player, wall)
 		Controller.Stop(player)
 	end)

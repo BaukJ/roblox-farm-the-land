@@ -65,7 +65,7 @@ skipPopups.Event:Connect(function(skip)
  if dismissCelebration then dismissCelebration() end
 end)
 local function celebrate()
- if not player:GetAttribute("ProfileReady") or celebrating or #queue==0 or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalTutorialActive") then return end
+ if not player:GetAttribute("ProfileReady") or celebrating or #queue==0 or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalTutorialActive") then return end
  celebrating=true;player:SetAttribute("LocalLevelActive",true)
  local entry=table.remove(queue,1)
  local first=entry==2;local cardHeight=first and 410 or 380
@@ -141,7 +141,7 @@ local function celebrate()
  dismissCelebration=finish
  close.Activated:Connect(finish);if not first then task.delay(7,finish) end
 end
-for _,name in {"LocalDailyActive","LocalGiftActive","LocalShopActive","LocalMerchantActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
+for _,name in {"LocalDailyActive","LocalGiftActive","LocalShopActive","LocalMerchantActive","LocalTutorialActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
 player:GetAttributeChangedSignal("XP"):Connect(function()
  local level=Progression.PlayerLevel(player)
  local silent=skipToXP~=nil and os.clock()<=skipUntil and player:GetAttribute("XP")==skipToXP

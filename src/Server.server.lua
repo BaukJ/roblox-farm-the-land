@@ -28,6 +28,7 @@ require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDe
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
+ player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
  for _,tip in {"Bread","Deposit","Break","Daily"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
@@ -87,7 +88,7 @@ local function setup(player)
 end
 ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,action,wall)
  if not player:GetAttribute("ProfileReady") then return end
- if action=="Stop" then Controller.Stop(player) elseif action=="Start" then Controller.Start(player,wall) end
+ if action=="Stop" then Controller.Stop(player) elseif action=="Start" then Controller.Start(player,wall) elseif action=="AutoStart" then Controller.Start(player,wall,true) end
 end)
 local cooldown={}
 local function allowed(player,delay)
@@ -129,7 +130,11 @@ end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
  if not allowed(player,.08) then return end
  local message
- if action=="Debug" then message=Debug.Execute(player,a)
+ if action=="Setting" then
+  if require(script.Parent.SettingsService).Set(player,a,b) then
+   Controller.Stop(player);task.spawn(Profiles.Save,player,false)
+  end
+ elseif action=="Debug" then message=Debug.Execute(player,a)
  elseif action=="TutorialSeen" then
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)

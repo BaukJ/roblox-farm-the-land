@@ -20,6 +20,7 @@ for i,entry in ipairs({{"Level up","LevelUp"},{"Level 100","Level100"},{"+10,000
  end);button.Name=entry[2]
 end
 local fly=UI.Button(panel,"Fly: OFF",UDim2.new(1/6,-10,0,52),UDim2.new(.5,12,0,100),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
+UI.Button(panel,"All temple upgrades",UDim2.new(1/6,-10,0,52),UDim2.new(5/6,12,0,100),function() mining.GameRequest:FireServer("Debug","TempleUpgrades") end).Name="TempleUpgrades"
 local armedUntil=0;local reset
 reset=UI.Button(panel,"Reset progress",UDim2.new(1/6,-10,0,52),UDim2.new(2/3,12,0,100),function()
  if os.clock()<armedUntil then

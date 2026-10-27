@@ -43,7 +43,7 @@ local function update()
    if player:GetAttribute(tip[1].."TipTriggered")==true and player:GetAttribute(tip[1].."TipSeen")~=true and not sideDismissed[tip[1]] and (tip[1]~="Bread" or os.clock()>=breadTipAfter) then sideShowing=tip;break end
   end
  end
- gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalLevelActive")
+ gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive")
  player:SetAttribute("LocalTutorialActive",gui.Enabled)
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset<250 and 70 or 80) or (card.Size.Y.Offset<250 and 118 or 138))
@@ -74,7 +74,7 @@ for _,tip in sideTips do for _,suffix in {"TipTriggered","TipSeen"} do player:Ge
  if tip[1]=="Bread" and suffix=="TipTriggered" and player:GetAttribute("BreadTipTriggered") then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive","LocalGiftActive","LocalLevelActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(update)
 player:GetAttributeChangedSignal("TutorialSeenStep"):Connect(update)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(update)

@@ -12,7 +12,9 @@ Total XP is permanent; manual hits award ore strength once, regardless of yield.
 | 2 | Continuous mining, $60 (30 Clay in sale value; starter trip holds29) |
 | 4 | Copper pickaxe, $500, no ore toll |
 | 5 | Bag rank 1, $150 |
-| 6 | Warehouse rank 1, $300 + 6 Clay |
+| 6 | Warehouse rank 1, ◉300 + 12 Clay |
+| 7 | Auto-run, ◉500, requires Run |
+| 14 | Auto-mine, ◉2,500 |
 | 8 | Iron pickaxe, $2,000 + 8 Copper |
 | 10 | Endurance rank 1, $500 |
 | 12 | Bronze pickaxe, $3,400 + 10 Coal |
@@ -26,13 +28,13 @@ The pickaxe shop shows every tool, with a translucent level-needed overlay on lo
 
 ## Costs and earning potential
 
-Robux extras (implemented, listings configured, draft saved; unpublished): energy drink 10 Robux, one permanent second pouch unlock 100, followed by independent coin upgrades, permanent doubled warehouse shelves 500, shared visiting dwarf's level-scaled cash chest 100. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
+Robux extras (implemented, listings configured, draft saved; unpublished): energy drink 10 Robux, one permanent second bag unlock 100, followed by independent coin upgrades, permanent doubled warehouse shelves 500, shared visiting dwarf's level-scaled cash chest 100. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
 
 Ore sale values and extraction strengths remain unchanged. Wooden costs $5, Copper $500, Iron $2,000; subsequent pickaxe cash prices multiply by 1.7. Later pickaxes also require a recently accessible ore trade-in, never an inaccessible crafting ingredient. Tests traverse every road gate and ensure its required trade-in is available before that gate.
 
 Durability is calculated against the entire investment: cash plus the sale value of ore trade-ins. Every new pickaxe can extract at least four times that investment from its intended ore before wearing out, assuming complete hits and selling the yield. It can also recover at least its whole investment even if used exclusively on any weaker supported ore. Passage breaking spends durability without producing saleable ore; losing tools on death also reduces actual returns. Partial last hits and bag capacity can waste yield, so actual player returns depend on use. Copper has at least 1,002 durability: 334 Copper hits worth $2,004, compared with its $500 price. Iron lasts at least 683 Coal hits worth $8,196 against $2,048 cash-plus-trade-in value.
 
-Personal/bag upgrades use coins and levels until the final64-Diamond rank. Warehouse upgrades use staged local ores. Run starts at100 coins and grows1.6×, Endurance at500 and grows2×, Recovery at1,000 and grows1.75×. Last-rank prices are approximately83.1m,262.1m and41.5m; full Endurance costs524,287,500 coins. Thirty running ranks reach81 speed, twenty Endurance ranks reach1,000 energy, and twenty Recovery ranks preserve the former maximum of about3.65 energy/s. Existing recovery ranks double once on loading to preserve their effect. Bag prices retain3.25× growth; warehouse now grows1.75× across20 ranks, with staged local ores and64 Diamond at the final rank. Basic miner parts total2,500 coins; head prices multiply by1.7, engines by2.2, baskets by2.1. Automation retains wear and repair costs, produces no XP, and requires manual progress to unlock. Two Clay pads, one Copper pad in room2 and one Coal pad keep early automation scarce.
+Personal/bag upgrades use coins and levels until the final64-Diamond rank. Warehouse upgrades use staged local ores. Run starts at100 coins and grows1.6×, Endurance at500 and grows2×, Recovery at1,000 and grows1.75×. Last-rank prices are approximately83.1m,262.1m and41.5m; full Endurance costs524,287,500 coins. Thirty running ranks reach81 speed, twenty Endurance ranks reach1,000 energy, and twenty Recovery ranks preserve the former maximum of about3.65 energy/s. Existing recovery ranks double once on loading to preserve their effect. Bag prices retain3.25× growth; warehouse now grows1.75× across20 ranks, with doubled staged local ores and128 Diamond at the final rank. Basic miner parts total2,500 coins; head prices multiply by1.7, engines by2.2, baskets by2.1. Automation retains wear and repair costs, produces no XP, and requires manual progress to unlock. Two Clay pads, one Copper pad in room2 and one Coal pad keep early automation scarce.
 
 Existing ores, cash, upgrades and owned equipment remain in saves; XP is not artificially inflated to preserve the old fast levels. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items/ores remain protected. Mining now requires enough energy for the equipped pickaxe strength, including passage hits. Recovery rates are unchanged; benches provide faster recovery.
 
@@ -42,3 +44,9 @@ Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifet
 Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 10 Robux at the shop or 5 from the pedlar.
 
 Shop coin chests:50 Robux small,200 large. Small pays ceil(dwarf level-equivalent chest value/4), large pays four times small. Minimum1,250/5,000 coins; level100 approximately119.9m/479.4m. Permanent Double XP costs500 Robux and doubles successful manual mining XP, retaining unchanged daily gifts/admin level targets. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
+
+## 2026-10-27 automation and warehouse revision
+
+- Auto-run: level7,500 coins, requires purchased Run; Auto-mine: level14,2,500 coins. Each unlocks one saved, initially disabled settings toggle.
+- Warehouse ranks1–19 now require2×ceil(6×1.15^(rank−1)) of their existing stage ore; rank20 requires128 Diamond. This doubles materials only, preserving coin prices and capacity progression.
+- The paid secondary storage unlock is displayed as Second bag; compatible internal SecondPouch keys and its100-Robux price remain.

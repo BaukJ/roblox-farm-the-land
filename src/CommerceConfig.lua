@@ -3,7 +3,7 @@
 return {
  Passes={
   DoubleXP={Id=2053788192,Price=500,Name="Double XP"},
-  SecondPouch={Id=2053619209,Price=100,Name="Second pouch • unlock"},
+  SecondPouch={Id=2053619209,Price=100,Name="Second bag • unlock"},
   DoubleShelves={Id=2053547528,Price=500,Name="Double warehouse shelves"},
  },
  Products={

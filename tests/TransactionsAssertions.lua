@@ -24,11 +24,18 @@ Shop.Near=function(_,name) return name==near end
 Shop.BuyUpgrade(p,"Run");assert(not attrs.Run,"Personal upgrade purchased at item shop")
 near="TempleShop"
 Shop.BuyUpgrade(p,"BagCapacity");assert(not attrs.BagCapacity,"Item upgrade purchased at temple")
-p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=5
+p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=11
 Shop.BuyUpgrade(p,"Run")
-assert(attrs.Run==1 and p.leaderstats.Cash.Value==900 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==5,"Personal upgrades should use cash and levels")
+assert(attrs.Run==1 and p.leaderstats.Cash.Value==900 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==11,"Personal upgrades should use cash and levels")
 near="UpgradeShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Warehouse material payment must prefer bag")
 near="TempleShop"
+attrs.AutoRun=0;attrs.Run=0;local priorCash=p.leaderstats.Cash.Value
+Shop.BuyUpgrade(p,"AutoRun");assert(attrs.AutoRun==0 and p.leaderstats.Cash.Value==priorCash,"Auto-run requires Run")
+attrs.Run=1;Shop.BuyUpgrade(p,"AutoRun");assert(attrs.AutoRun==1)
+p.leaderstats.Cash.Value=10000;attrs.XP=Progression.XPForLevel(13)
+Shop.BuyUpgrade(p,"AutoMine");assert(not attrs.AutoMine,"Auto-mine level gate")
+attrs.XP=Progression.XPForLevel(14);Shop.BuyUpgrade(p,"AutoMine");assert(attrs.AutoMine==1 and p.leaderstats.Cash.Value==7500)
+attrs.XP=Progression.XPForLevel(100)
 attrs.Run=29;p.leaderstats.Cash.Value=1e9
 Shop.BuyUpgrade(p,"Run");assert(attrs.Run==29 and p.leaderstats.Cash.Value==1e9,"Cash alone bypassed final ore")
 local quote=Progression.UpgradeQuote(p,"Run");p.Warehouse.Diamond.Value=quote.Ores.Diamond

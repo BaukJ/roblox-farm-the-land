@@ -227,7 +227,7 @@ function UI.Preview(parent,kind,color)
   local band=piece(Vector3.new(1.02,.65,.04),Vector3.new(0,1.95,.62),silver,nil,Enum.Material.Metal);band.CFrame*=CFrame.Angles(0,0,.35)
   for _,v in {{-.12,1.7,-.5},{.09,1.28,-.5}} do local bolt=piece(Vector3.new(.25,.68,.07),Vector3.new(v[1],v[2],.67),gold);bolt.CFrame*=CFrame.Angles(0,0,v[3]) end
   camera.CFrame=CFrame.lookAt(Vector3.new(4,3.5,7),Vector3.new(0,1.5,0))
- elseif kind=="Run" then
+ elseif kind=="Run" or kind=="AutoRun" then
   local skin=Color3.fromRGB(248,205,147);local shirt=Color3.fromRGB(78,191,156)
   piece(Vector3.new(.65,.65,.65),Vector3.new(.48,3.03,0),skin,Enum.PartType.Ball)
   rod(Vector3.new(-.1,1.5,0),Vector3.new(.38,2.52,0),.7,shirt)
@@ -248,7 +248,7 @@ function UI.Preview(parent,kind,color)
    elseif kind=="Recovery" then
   piece(Vector3.new(2.3,.68,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152));piece(Vector3.new(.68,2.3,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152))
   for _,s in {-1,1} do rod(Vector3.new(s*1.4,.6,0),Vector3.new(s*1.4,2.45,0),.16,gold);local a=piece(Vector3.new(.45,.45,.2),Vector3.new(s*1.4,s==1 and 2.5 or .55,.05),gold);a.CFrame*=CFrame.Angles(0,0,math.pi/4) end
- elseif kind=="ContinuousMining" then
+ elseif kind=="ContinuousMining" or kind=="AutoMine" then
   pickaxe(silver)
   for i=0,9 do local a=i*math.pi/5;local p=piece(Vector3.new(.7,.17,.16),Vector3.new(math.cos(a)*1.7,1.45+math.sin(a)*1.7,-.35),gold);p.CFrame*=CFrame.Angles(0,0,a+math.pi/2) end
   for _,x in {-1,1} do local p=piece(Vector3.new(.45,.45,.2),Vector3.new(x*1.7,1.45,-.28),gold);p.CFrame*=CFrame.Angles(0,0,math.pi/4) end

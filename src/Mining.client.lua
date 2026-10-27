@@ -7,6 +7,9 @@ local remotes = game.ReplicatedStorage.Mining
 local Config = require(remotes.Config)
 local Progression = require(remotes.Progression)
 local UI=require(remotes.UI)
+local Rules=require(remotes.Rules)
+local focused=true
+local autoTarget,nextAuto=nil,0
 local gui = Instance.new("ScreenGui")
 gui.Name, gui.ResetOnSpawn = "MiningControls", false
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -35,7 +38,7 @@ local function drinkEquipped()
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
- return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive")
+ return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive")
 end
 local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()<nextDrink then return end
@@ -60,6 +63,7 @@ local function stopAnimation()
 	animation = nil
 end
 local function stop()
+ autoTarget=nil;nextAuto=os.clock()+.25
 	held = false
 	remotes.MiningRequest:FireServer("Stop")
 	stopAnimation()
@@ -71,35 +75,50 @@ local function distance(root, wall)
 end
 remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration)
 	stopAnimation()
-	if action ~= "Start" then return end
+	if action=="Stop" then autoTarget=nil;nextAuto=os.clock()+.3 end
+ if action ~= "Start" then return end
 	local character = player.Character
 	local tool = character and character:FindFirstChildOfClass("Tool")
 	animation = {Tool=tool, Deadline=deadline, Duration=duration}
 end)
+local function autoEligible(wall)
+ local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+ local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
+ local itemId=player:GetAttribute("EquippedPickaxeItem")
+ local items=player:FindFirstChild("Pickaxes");local item=items and itemId and items:FindFirstChild(itemId)
+ local ore=Config.Ores[wall:GetAttribute("OreType")]
+ local strength=wall:GetAttribute("RequiredStrength") or ore and ore.Strength
+ return pick and item and (item:GetAttribute("Durability") or 0)>0 and strength and pick.Strength>=strength and (player:GetAttribute("Energy") or 0)>=pick.Strength and (not ore or Rules.BagUsed(player)<Progression.Capacity(player))
+end
 local drinkTitle=false
 RunService.RenderStepped:Connect(function()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local map = workspace:FindFirstChild("MiningValley")
-	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
+	local automatic=focused and player:GetAttribute("ProfileReady")==true and Progression.Level(player,"AutoMine")>0 and player:GetAttribute("AutoMineEnabled")==true and not Input:GetFocusedTextBox() and not player:GetAttribute("Teleporting")
+ local closest, best = nil, Config.MiningRange
+	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA("BasePart") and wall:GetAttribute("OreType") then
 				local d = distance(root,wall)
-				if d <= best then closest, best = wall, d end
+				if d <= best and (not automatic or autoEligible(wall)) then closest, best = wall, d end
 			end
 		end
 		local shortcuts=map:FindFirstChild("Shortcuts")
   if shortcuts then for _,wall in ipairs(shortcuts:GetChildren()) do
    if passages:GetAttribute(wall.Name)~=true then
     local d=distance(root,wall)
-    if d<=best then closest,best=wall,d end
+    if d<=best and (not automatic or autoEligible(wall)) then closest,best=wall,d end
    end
   end end
 	end
 	if held and target ~= closest then stop() end
 	target = closest
+ if autoTarget and (not automatic or autoTarget~=target) then stop() end
+ if automatic and target and not held and not autoTarget and os.clock()>=nextAuto then
+  autoTarget=target;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer("AutoStart",target)
+ elseif autoTarget and not animation and os.clock()>=nextAuto then autoTarget=nil end
  local drinking=canDrink()==true
  local tool=character and character:FindFirstChildOfClass("Tool")
  local actionTitle=drinking and (tool and tool:GetAttribute("TeleportCrystalTool") and "Teleport" or tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
@@ -150,5 +169,6 @@ end
 ContextActionService:BindAction("MineOre",action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 ContextActionService:SetTitle("MineOre","Mine")
 ContextActionService:SetPosition("MineOre",UDim2.fromScale(0.75,0.65))
-Input.WindowFocusReleased:Connect(stop)
+Input.WindowFocusReleased:Connect(function() focused=false;stop() end)
+Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(stop)

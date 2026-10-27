@@ -123,7 +123,7 @@ local function drawUpgrades()
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level>=d.MaxLevel
-   text.Text=d.Name.." "..level.."/"..d.MaxLevel.."\n"..d.Description
+   text.Text=d.Name.." "..level.."/"..d.MaxLevel.."\n"..d.Description..(d.Requires and Progression.Level(player,d.Requires)==0 and "\nBuy "..Config.Upgrades[d.Requires].Name.." first." or "")
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
     local nextLevel=math.min(level+1,d.MaxLevel)
@@ -194,7 +194,7 @@ local function drawUpgrades()
   watch(function()
    local owned=pouch and Progression.SecondBagStage(player)>=0 or not pouch and player:GetAttribute("DoubleShelvesOwned")==true
    local rank=math.max(0,Progression.SecondBagStage(player))
-   text.Text=pouch and (owned and "Second pouch "..rank.."/10\n"..compact(Progression.SecondBagCapacity(player)).." spaces • upgrade with coins" or "Second pouch\nUnlock with Robux; upgrade separately with coins.") or "Double shelves\nPermanently doubles every warehouse upgrade."
+   text.Text=pouch and (owned and "Second bag "..rank.."/10\n"..compact(Progression.SecondBagCapacity(player)).." spaces • upgrade with coins" or "Second bag\nUnlock with Robux; upgrade separately with coins.") or "Double shelves\nPermanently doubles every warehouse upgrade."
    if pouch then
     local level=math.min(10,rank+(owned and 1 or 0))
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=level end
@@ -526,7 +526,7 @@ end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
- menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalLevelActive")==true)
+ menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
@@ -535,7 +535,7 @@ render=function()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
- if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
+ if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute("LocalShopActive",mode~=nil)
@@ -632,7 +632,7 @@ player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
-for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalLevelActive")==true) end) end
+for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true) end) end
 player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() else refresh() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match("^(.-)  |").."  |  ◉ "..compact(cash.Value) end; refresh() end)

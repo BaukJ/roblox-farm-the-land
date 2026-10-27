@@ -101,7 +101,7 @@ local function update()
  local ready=player:GetAttribute("DailyReady")==true
  local remaining=math.max(0,300-(player:GetAttribute("DailySeconds") or 0))
  local time=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
- local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or (player:GetAttribute("LocalTutorialActive") and not (player:GetAttribute("DailyTipTriggered") and not player:GetAttribute("DailyTipSeen")))
+ local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or (player:GetAttribute("LocalTutorialActive") and not (player:GetAttribute("DailyTipTriggered") and not player:GetAttribute("DailyTipSeen")))
  entry.Visible=player:GetAttribute("ProfileReady")==true and not blocked
  if blocked and opened then setOpen(false) end
  local today=player:GetAttribute("DailyCalendarDay")
@@ -150,7 +150,7 @@ UI.Responsive(gui,function(_,viewport)
  local rewardScale=rewardCard:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)
 end)
-for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed>=.1 then elapsed=0;update() end end)
 update()

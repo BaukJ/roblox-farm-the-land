@@ -31,24 +31,24 @@ function Service.Request(player)
  if busy[player] then return end
  if player:GetAttribute("SecondPouchOwned")==true then
   local rank=Progression.SecondBagStage(player)
-  if rank>=Config.Upgrades.BagCapacity.MaxLevel then return "Second pouch is fully upgraded." end
+  if rank>=Config.Upgrades.BagCapacity.MaxLevel then return "Second bag is fully upgraded." end
   local quote=Progression.SecondPouchQuote(player)
   if Progression.PlayerLevel(player)<quote.RequiredLevel then return "Requires level "..quote.RequiredLevel.."." end
   local paid,reason=Economy.Spend(player,quote)
   if not paid then return reason end
   player:SetAttribute("SecondPouchRank",rank+1)
-  return "Second pouch upgraded to rank "..(rank+1).." with coins."
+  return "Second bag upgraded to rank "..(rank+1).." with coins."
  end
  local id=Commerce.Passes.SecondPouch.Id
  if id==0 then
   -- Preview only: no purchase prompt or currency deduction in Studio.
-  if RunService:IsStudio() then player:SetAttribute("SecondPouchOwned",true); return "Studio preview: second pouch. No Robux charged." end
+  if RunService:IsStudio() then player:SetAttribute("SecondPouchOwned",true); return "Studio preview: second bag. No Robux charged." end
   return "The Robux bag is not available yet."
  end
  if not player:GetAttribute("SecondBagVerified") then
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
   if not ok then return "Unable to check bag ownership. Please try again." end
-  if player:GetAttribute("SecondPouchOwned")==true then return "Second pouch ownership restored." end
+  if player:GetAttribute("SecondPouchOwned")==true then return "Second bag ownership restored." end
  end
  busy[player]=true
  local ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id)

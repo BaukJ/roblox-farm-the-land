@@ -7,13 +7,22 @@ local UI=require(game.ReplicatedStorage.Mining.UI)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local remote=game.ReplicatedStorage.Mining:WaitForChild("SprintRequest")
 local wanted=false
+local focused=true
+local function automatic() return Progression.Level(player,"AutoRun")>0 and player:GetAttribute("AutoRunEnabled")==true end
+local function blocked()
+ if not focused or Input:GetFocusedTextBox() or not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting") then return true end
+ for _,name in {"LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive","LocalSettingsActive"} do if player:GetAttribute(name) then return true end end
+ local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ return not h or h.Health<=0
+end
 local function set(value)
  if value and Progression.Level(player,"Run")==0 then return end
  if wanted==value then return end
  wanted=value; remote:FireServer(value)
 end
 Actions:BindAction("Sprint",function(_,state,input)
- if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
+ if automatic() then return Enum.ContextActionResult.Sink end
+ if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
   set(true)
  elseif state==Enum.UserInputState.End then
   set(false)
@@ -21,7 +30,8 @@ Actions:BindAction("Sprint",function(_,state,input)
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
 Actions:SetTitle("Sprint","Run"); Actions:SetPosition("Sprint",UDim2.fromScale(.2,.65))
-Input.WindowFocusReleased:Connect(function() set(false) end)
+Input.WindowFocusReleased:Connect(function() focused=false;set(false) end)
+Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(function() if player:GetAttribute("LocalShopActive") then set(false) end end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function() if player:GetAttribute("LocalMerchantActive") then set(false) end end)
@@ -35,6 +45,7 @@ local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Siz
  UI.Preview(breadIcon,"Bread")
  local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
 local breadTime=UI.Text(breadIcon,"",UDim2.fromOffset(36,22),UDim2.fromOffset(-35,10),13);breadTime.Name="TimeRemaining";breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
+local wasAutomatic=false
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small,viewport)
  if viewport.X<100 or viewport.Y<100 then return end
@@ -44,6 +55,9 @@ UI.Responsive(gui,function(small,viewport)
  text.TextSize=small and 11 or 12
 end)
 RunService.RenderStepped:Connect(function(dt)
+ local auto=automatic()
+ if auto then set(not blocked()) elseif wasAutomatic then set(false) end
+ wasAutomatic=auto
  local energy=player:GetAttribute("Energy") or Config.Energy.Max
  local maximum=Progression.MaxEnergy(player)
  shown+=(energy-shown)*math.min(1,dt*14)
@@ -52,8 +66,8 @@ RunService.RenderStepped:Connect(function(dt)
  local remaining=math.max(0,(player:GetAttribute("BreadUntil") or 0)-os.time())
  breadIcon.Visible=remaining>0
  breadTime.Text=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
- text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
- if energy<=0 and wanted then set(false) end
- UI.TouchAction(Actions,"Sprint",144,66,Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive"))
+ text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or auto and "  •  AUTO-RUN" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
+ if energy<=0 and wanted and not auto then set(false) end
+ UI.TouchAction(Actions,"Sprint",144,66,not auto and Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")
 end)

@@ -21,7 +21,7 @@ function Sprint.Request(player,wanted)
  if typeof(wanted)~="boolean" or not player:GetAttribute("ProfileReady") then return end
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
  if wanted and Progression.Level(player,"Run")==0 then return end
- if wanted and s.Exhausted then return end
+ if wanted and s.Exhausted and not ((player:GetAttribute("AutoRun") or 0)>0 and player:GetAttribute("AutoRunEnabled")==true) then return end
  s.Wanted=wanted
 end
 function Sprint.Step(player,dt)
@@ -47,7 +47,7 @@ function Sprint.Step(player,dt)
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude>1
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
-  if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
+  if s.Energy==0 then s.Exhausted=true; if not ((player:GetAttribute("AutoRun") or 0)>0 and player:GetAttribute("AutoRunEnabled")==true) then s.Wanted=false end; running=false end
  elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*((player:GetAttribute("BreadUntil") or 0)>os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
  h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
@@ -64,7 +64,7 @@ function Sprint.SpendMining(player,strength)
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
  s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock();lowEnergy(player,s.Energy)
  if s.Energy==0 then
-  s.Exhausted=true; s.Wanted=false
+  s.Exhausted=true; if not ((player:GetAttribute("AutoRun") or 0)>0 and player:GetAttribute("AutoRunEnabled")==true) then s.Wanted=false end
   local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
   if h then h.WalkSpeed=E.WalkSpeed end
   player:SetAttribute("Sprinting",false)

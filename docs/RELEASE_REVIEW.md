@@ -36,7 +36,7 @@ The local code/Studio polish pass is complete. Release still requires the live a
 - Maximum visitor count is 50; no load-test evidence supports that capacity yet. Social slots are Roblox optimized.
 - Ten configured listings: seven products and three passes. Prices match 5/10 orb offers, 50/200 coin chests, 5/10 drinks, 100 dwarf chest/pouch, and 500 shelves/Double XP. Managed pricing is disabled in the displayed listing tables.
 - Public Shop lists both orb offers, both coin chests and all three passes. Dwarf/pedlar offers are unlisted as intended; the ordinary energy drink is also unlisted (available through the item shop). The optional native in-game Shop button is off.
-- Icon and one experience-detail thumbnail are present. No Home Page thumbnail set or gameplay video is configured.
+- Icon and one experience-detail thumbnail are present. Two current-game screenshots were added on27 October: village overview and willow quarry. Village is the active Home thumbnail; detail page has the existing branded cover followed by village and quarry. No gameplay video is configured.
 - Error report shows zero/no reported errors for the last seven days. Traffic is too small to establish stability; performance page has no meaningful phone/tablet/load metrics.
 
 ## Required before public release
@@ -52,8 +52,8 @@ The local code/Studio polish pass is complete. Release still requires the live a
 
 ## Recommended launch polish (not code blockers)
 
-- Add Home Page thumbnails and a few honest current gameplay images to the detail page; a short gameplay clip is optional.
-- Consider renaming the public “Second Bag” listing to “Second pouch” for consistency, and decide whether the normal energy drink should also be listed in the public Shop.
+- Home and detail thumbnails are now configured. A short gameplay clip remains optional.
+- The user confirmed bag terminology: the in-game unlock is now Second bag, consistent with the public Second Bag listing. Decide whether the normal energy drink should also be listed in the public Shop.
 - Watch errors, save failures, crash/memory and purchase delivery after the first small release cohort. No recurring monitoring automation was created.
 
 Future offline production, more miner frames and the final-room return feature are outside this release review, not new launch blockers.

@@ -7,6 +7,8 @@ local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
+ data.AutoRunEnabled=player:GetAttribute("AutoRunEnabled")==true
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
@@ -101,6 +103,7 @@ function Codec.Apply(player,data)
   if id=="Recovery" and count(data.TempleUpgradeVersion)<1 then rank*=2 end
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
  end
+ for _,id in {"AutoMine","AutoRun"} do player:SetAttribute(id.."Enabled",data[id.."Enabled"]==true and (player:GetAttribute(id) or 0)>0 and (id~="AutoRun" or (player:GetAttribute("Run") or 0)>0)) end
  if data.Version==1 then
   for _,kind in ipairs(Config.PickaxeOrder) do
    if kind=="Wooden" or owned[kind]==true then

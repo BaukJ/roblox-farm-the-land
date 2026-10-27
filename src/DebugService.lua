@@ -37,6 +37,9 @@ function Debug.Execute(player,action)
   local target=Progression.XPForLevel(Config.MaxPlayerLevel)
   player:SetAttribute("XP",target);player:SetAttribute("Level",Config.MaxPlayerLevel)
   return "Reached level "..Config.MaxPlayerLevel.."."
+ elseif action=="TempleUpgrades" then
+  for id in pairs(Config.PersonalUpgrades) do player:SetAttribute(id,Config.Upgrades[id].MaxLevel) end
+  return "All temple upgrades mastered."
  elseif action=="Orb" then
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+1)
   Drinks.Deliver(player)

@@ -155,7 +155,7 @@ return BagModel
 return {
  Passes={
   DoubleXP={Id=2053788192,Price=500,Name=&quot;Double XP&quot;},
-  SecondPouch={Id=2053619209,Price=100,Name=&quot;Second pouch • unlock&quot;},
+  SecondPouch={Id=2053619209,Price=100,Name=&quot;Second bag • unlock&quot;},
   DoubleShelves={Id=2053547528,Price=500,Name=&quot;Double warehouse shelves&quot;},
  },
  Products={
@@ -205,10 +205,12 @@ return Rules
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
- PersonalUpgrades={ContinuousMining=true,Run=true,Endurance=true,Recovery=true},
- UpgradeOrder={&quot;ContinuousMining&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
+ PersonalUpgrades={ContinuousMining=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
+ UpgradeOrder={&quot;ContinuousMining&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
  Upgrades={
   ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
+  AutoMine={Name=&quot;Auto-mine&quot;,Description=&quot;Mine nearby deposits automatically. Enable in settings.&quot;,MaxLevel=1,Price=2500,RequiredLevel=14},
+  AutoRun={Name=&quot;Auto-run&quot;,Description=&quot;Always run without holding a button. Enable in settings.&quot;,MaxLevel=1,Price=500,RequiredLevel=7,Requires=&quot;Run&quot;},
   MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;20% faster each level.&quot;,MaxLevel=5,Price=60,Hidden=true},
   Run={Name=&quot;Run&quot;,Description=&quot;Unlock running, then improve speed from 18 to 81.&quot;,MaxLevel=30,Price=100,RequiredLevel=2,PriceGrowth=1.6,ProgressionCosts=true,
    UnlockLevels={2,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98}},
@@ -475,10 +477,10 @@ function Progression.UpgradeQuote(player,id)
  local d=Config.Upgrades[id];local level=math.min(d.MaxLevel,Progression.Level(player,id)+1)
  local ores={}
  if d.ProgressionCosts then
-  if level==d.MaxLevel then ores.Diamond=64
+  if level==d.MaxLevel then ores.Diamond=id==&quot;WarehouseCapacity&quot; and 128 or 64
   elseif id==&quot;WarehouseCapacity&quot; then
    local stages={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19}
-   ores[Config.OreOrder[stages[level]]]=math.ceil(6*1.15^(level-1))
+   ores[Config.OreOrder[stages[level]]]=2*math.ceil(6*1.15^(level-1))
   end
  end
  return {Cash=Progression.Price(player,id),Ores=ores,RequiredLevel=Progression.UpgradeRequiredLevel(player,id)}
@@ -806,7 +808,7 @@ function UI.Preview(parent,kind,color)
   local band=piece(Vector3.new(1.02,.65,.04),Vector3.new(0,1.95,.62),silver,nil,Enum.Material.Metal);band.CFrame*=CFrame.Angles(0,0,.35)
   for _,v in {{-.12,1.7,-.5},{.09,1.28,-.5}} do local bolt=piece(Vector3.new(.25,.68,.07),Vector3.new(v[1],v[2],.67),gold);bolt.CFrame*=CFrame.Angles(0,0,v[3]) end
   camera.CFrame=CFrame.lookAt(Vector3.new(4,3.5,7),Vector3.new(0,1.5,0))
- elseif kind==&quot;Run&quot; then
+ elseif kind==&quot;Run&quot; or kind==&quot;AutoRun&quot; then
   local skin=Color3.fromRGB(248,205,147);local shirt=Color3.fromRGB(78,191,156)
   piece(Vector3.new(.65,.65,.65),Vector3.new(.48,3.03,0),skin,Enum.PartType.Ball)
   rod(Vector3.new(-.1,1.5,0),Vector3.new(.38,2.52,0),.7,shirt)
@@ -827,7 +829,7 @@ function UI.Preview(parent,kind,color)
    elseif kind==&quot;Recovery&quot; then
   piece(Vector3.new(2.3,.68,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152));piece(Vector3.new(.68,2.3,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152))
   for _,s in {-1,1} do rod(Vector3.new(s*1.4,.6,0),Vector3.new(s*1.4,2.45,0),.16,gold);local a=piece(Vector3.new(.45,.45,.2),Vector3.new(s*1.4,s==1 and 2.5 or .55,.05),gold);a.CFrame*=CFrame.Angles(0,0,math.pi/4) end
- elseif kind==&quot;ContinuousMining&quot; then
+ elseif kind==&quot;ContinuousMining&quot; or kind==&quot;AutoMine&quot; then
   pickaxe(silver)
   for i=0,9 do local a=i*math.pi/5;local p=piece(Vector3.new(.7,.17,.16),Vector3.new(math.cos(a)*1.7,1.45+math.sin(a)*1.7,-.35),gold);p.CFrame*=CFrame.Angles(0,0,a+math.pi/2) end
   for _,x in {-1,1} do local p=piece(Vector3.new(.45,.45,.2),Vector3.new(x*1.7,1.45,-.28),gold);p.CFrame*=CFrame.Angles(0,0,math.pi/4) end
@@ -1404,6 +1406,9 @@ function Debug.Execute(player,action)
   local target=Progression.XPForLevel(Config.MaxPlayerLevel)
   player:SetAttribute(&quot;XP&quot;,target);player:SetAttribute(&quot;Level&quot;,Config.MaxPlayerLevel)
   return &quot;Reached level &quot;..Config.MaxPlayerLevel..&quot;.&quot;
+ elseif action==&quot;TempleUpgrades&quot; then
+  for id in pairs(Config.PersonalUpgrades) do player:SetAttribute(id,Config.Upgrades[id].MaxLevel) end
+  return &quot;All temple upgrades mastered.&quot;
  elseif action==&quot;Orb&quot; then
   player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+1)
   Drinks.Deliver(player)
@@ -2284,8 +2289,11 @@ function Controller.Stop(player)
 	end
 end
 
-function Controller.Start(player, wall)
-	if sessions[player] then return end
+local function automaticAllowed(player)
+ return player:GetAttribute(&quot;ProfileReady&quot;)==true and Progression.Level(player,&quot;AutoMine&quot;)&gt;0 and player:GetAttribute(&quot;AutoMineEnabled&quot;)==true and not player:GetAttribute(&quot;Teleporting&quot;)
+end
+function Controller.Start(player, wall, automatic)
+	if sessions[player] or automatic and not automaticAllowed(player) then return end
 	local now = os.clock()
 	if now - (attempts[player] or -math.huge) &lt; 0.12 then return end
 	attempts[player] = now
@@ -2295,7 +2303,7 @@ function Controller.Start(player, wall)
  if not passage and (wall.Parent~=map or not wall:GetAttribute(&quot;OreType&quot;)) then return end
 	if not player:FindFirstChild(&quot;Inventory&quot;) then return end
 	local valid, message = check(player, wall)
-	if not valid then feedback:FireClient(player, message); return end
+	if not valid then if not automatic then feedback:FireClient(player, message) end; return end
 	local state = {Wall = wall, Tool = player.Character:FindFirstChildOfClass(&quot;Tool&quot;)}
 	sessions[player] = state
 	task.spawn(function()
@@ -2307,8 +2315,8 @@ function Controller.Start(player, wall)
 				RunService.Heartbeat:Wait()
 				if sessions[player] ~= state then return end
 				local canMine,reason = check(player, wall)
-				if not canMine or state.Tool.Parent ~= player.Character then
-     if not canMine and reason then feedback:FireClient(player,reason) end
+				if not canMine or state.Tool.Parent ~= player.Character or automatic and not automaticAllowed(player) then
+     if not automatic and not canMine and reason then feedback:FireClient(player,reason) end
 					Controller.Stop(player)
 					return
 				end
@@ -2324,7 +2332,7 @@ function Controller.Start(player, wall)
     if Items.Wear(player,cost) then result..=&quot; • Pickaxe worn out!&quot; end
    end
 			if result then feedback:FireClient(player, result) end
-			if Progression.Level(player, &quot;ContinuousMining&quot;) == 0 then break end
+			if not automatic and Progression.Level(player, &quot;ContinuousMining&quot;) == 0 then break end
 		until not check(player, wall)
 		Controller.Stop(player)
 	end)
@@ -2624,6 +2632,8 @@ local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.AutoMineEnabled=player:GetAttribute(&quot;AutoMineEnabled&quot;)==true
+ data.AutoRunEnabled=player:GetAttribute(&quot;AutoRunEnabled&quot;)==true
  data.TutorialStep=player:GetAttribute(&quot;TutorialStep&quot;) or 0
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
@@ -2718,6 +2728,7 @@ function Codec.Apply(player,data)
   if id==&quot;Recovery&quot; and count(data.TempleUpgradeVersion)&lt;1 then rank*=2 end
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
  end
+ for _,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do player:SetAttribute(id..&quot;Enabled&quot;,data[id..&quot;Enabled&quot;]==true and (player:GetAttribute(id) or 0)&gt;0 and (id~=&quot;AutoRun&quot; or (player:GetAttribute(&quot;Run&quot;) or 0)&gt;0)) end
  if data.Version==1 then
   for _,kind in ipairs(Config.PickaxeOrder) do
    if kind==&quot;Wooden&quot; or owned[kind]==true then
@@ -2918,6 +2929,7 @@ local Reset={}
 function Reset.Execute(player)
  player:SetAttribute(&quot;Teleporting&quot;,false)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
+ player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
@@ -3394,24 +3406,24 @@ function Service.Request(player)
  if busy[player] then return end
  if player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then
   local rank=Progression.SecondBagStage(player)
-  if rank&gt;=Config.Upgrades.BagCapacity.MaxLevel then return &quot;Second pouch is fully upgraded.&quot; end
+  if rank&gt;=Config.Upgrades.BagCapacity.MaxLevel then return &quot;Second bag is fully upgraded.&quot; end
   local quote=Progression.SecondPouchQuote(player)
   if Progression.PlayerLevel(player)&lt;quote.RequiredLevel then return &quot;Requires level &quot;..quote.RequiredLevel..&quot;.&quot; end
   local paid,reason=Economy.Spend(player,quote)
   if not paid then return reason end
   player:SetAttribute(&quot;SecondPouchRank&quot;,rank+1)
-  return &quot;Second pouch upgraded to rank &quot;..(rank+1)..&quot; with coins.&quot;
+  return &quot;Second bag upgraded to rank &quot;..(rank+1)..&quot; with coins.&quot;
  end
  local id=Commerce.Passes.SecondPouch.Id
  if id==0 then
   -- Preview only: no purchase prompt or currency deduction in Studio.
-  if RunService:IsStudio() then player:SetAttribute(&quot;SecondPouchOwned&quot;,true); return &quot;Studio preview: second pouch. No Robux charged.&quot; end
+  if RunService:IsStudio() then player:SetAttribute(&quot;SecondPouchOwned&quot;,true); return &quot;Studio preview: second bag. No Robux charged.&quot; end
   return &quot;The Robux bag is not available yet.&quot;
  end
  if not player:GetAttribute(&quot;SecondBagVerified&quot;) then
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
   if not ok then return &quot;Unable to check bag ownership. Please try again.&quot; end
-  if player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then return &quot;Second pouch ownership restored.&quot; end
+  if player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then return &quot;Second bag ownership restored.&quot; end
  end
  busy[player]=true
  local ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id)
@@ -3459,6 +3471,7 @@ require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDe
 local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
  if player:FindFirstChild(&quot;Inventory&quot;) then return end
+ player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
@@ -3518,7 +3531,7 @@ local function setup(player)
 end
 ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,action,wall)
  if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
- if action==&quot;Stop&quot; then Controller.Stop(player) elseif action==&quot;Start&quot; then Controller.Start(player,wall) end
+ if action==&quot;Stop&quot; then Controller.Stop(player) elseif action==&quot;Start&quot; then Controller.Start(player,wall) elseif action==&quot;AutoStart&quot; then Controller.Start(player,wall,true) end
 end)
 local cooldown={}
 local function allowed(player,delay)
@@ -3560,7 +3573,11 @@ end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
  if not allowed(player,.08) then return end
  local message
- if action==&quot;Debug&quot; then message=Debug.Execute(player,a)
+ if action==&quot;Setting&quot; then
+  if require(script.Parent.SettingsService).Set(player,a,b) then
+   Controller.Stop(player);task.spawn(Profiles.Save,player,false)
+  end
+ elseif action==&quot;Debug&quot; then message=Debug.Execute(player,a)
  elseif action==&quot;TutorialSeen&quot; then
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
@@ -3598,6 +3615,15 @@ SecondBag.Start()
 Merchants.Start(Commerce)
 Positions.Start()
 Daily.Start()
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SettingsService</string><ProtectedString name="Source">local Settings={}
+function Settings.Set(player,id,enabled)
+ if player:GetAttribute(&quot;ProfileReady&quot;)~=true or (id~=&quot;AutoMine&quot; and id~=&quot;AutoRun&quot;) or typeof(enabled)~=&quot;boolean&quot; then return false end
+ if (player:GetAttribute(id) or 0)&lt;1 or id==&quot;AutoRun&quot; and (player:GetAttribute(&quot;Run&quot;) or 0)&lt;1 then return false end
+ if player:GetAttribute(id..&quot;Enabled&quot;)==enabled then return false end
+ player:SetAttribute(id..&quot;Enabled&quot;,enabled)
+ return true
+end
+return Settings
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
@@ -3690,6 +3716,7 @@ function Shop.BuyUpgrade(player, id)
 	if typeof(id) ~= &quot;string&quot; or not Config.Upgrades[id] then return &quot;Unknown upgrade.&quot; end
 	local definition = Config.Upgrades[id]
  if Progression.PlayerLevel(player)&lt;Progression.UpgradeRequiredLevel(player,id) then return &quot;Requires level &quot;..Progression.UpgradeRequiredLevel(player,id)..&quot;.&quot; end
+ if definition.Requires and Progression.Level(player,definition.Requires)==0 then return &quot;Buy &quot;..Config.Upgrades[definition.Requires].Name..&quot; at the temple first.&quot; end
  if definition.Hidden then return &quot;This upgrade is not currently for sale.&quot; end
 	local level = Progression.Level(player, id)
 	if level &gt;= definition.MaxLevel then return definition.Name .. &quot; is fully upgraded.&quot; end
@@ -3757,7 +3784,7 @@ function Sprint.Request(player,wanted)
  if typeof(wanted)~=&quot;boolean&quot; or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
  if wanted and Progression.Level(player,&quot;Run&quot;)==0 then return end
- if wanted and s.Exhausted then return end
+ if wanted and s.Exhausted and not ((player:GetAttribute(&quot;AutoRun&quot;) or 0)&gt;0 and player:GetAttribute(&quot;AutoRunEnabled&quot;)==true) then return end
  s.Wanted=wanted
 end
 function Sprint.Step(player,dt)
@@ -3783,7 +3810,7 @@ function Sprint.Step(player,dt)
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude&gt;1
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
-  if s.Energy==0 then s.Exhausted=true; s.Wanted=false; running=false end
+  if s.Energy==0 then s.Exhausted=true; if not ((player:GetAttribute(&quot;AutoRun&quot;) or 0)&gt;0 and player:GetAttribute(&quot;AutoRunEnabled&quot;)==true) then s.Wanted=false end; running=false end
  elseif s.Energy&lt;maximum and os.clock()-s.LastDrain&gt;=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*((player:GetAttribute(&quot;BreadUntil&quot;) or 0)&gt;os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
  if s.Exhausted and s.Energy&gt;=20 then s.Exhausted=false end
  h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
@@ -3800,7 +3827,7 @@ function Sprint.SpendMining(player,strength)
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
  s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock();lowEnergy(player,s.Energy)
  if s.Energy==0 then
-  s.Exhausted=true; s.Wanted=false
+  s.Exhausted=true; if not ((player:GetAttribute(&quot;AutoRun&quot;) or 0)&gt;0 and player:GetAttribute(&quot;AutoRunEnabled&quot;)==true) then s.Wanted=false end
   local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
   if h then h.WalkSpeed=E.WalkSpeed end
   player:SetAttribute(&quot;Sprinting&quot;,false)
@@ -4668,7 +4695,7 @@ local function update()
  local ready=player:GetAttribute(&quot;DailyReady&quot;)==true
  local remaining=math.max(0,300-(player:GetAttribute(&quot;DailySeconds&quot;) or 0))
  local time=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
- local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or (player:GetAttribute(&quot;LocalTutorialActive&quot;) and not (player:GetAttribute(&quot;DailyTipTriggered&quot;) and not player:GetAttribute(&quot;DailyTipSeen&quot;)))
+ local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or (player:GetAttribute(&quot;LocalTutorialActive&quot;) and not (player:GetAttribute(&quot;DailyTipTriggered&quot;) and not player:GetAttribute(&quot;DailyTipSeen&quot;)))
  entry.Visible=player:GetAttribute(&quot;ProfileReady&quot;)==true and not blocked
  if blocked and opened then setOpen(false) end
  local today=player:GetAttribute(&quot;DailyCalendarDay&quot;)
@@ -4717,7 +4744,7 @@ UI.Responsive(gui,function(_,viewport)
  local rewardScale=rewardCard:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)
 end)
-for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&gt;=.1 then elapsed=0;update() end end)
 update()
@@ -4743,6 +4770,7 @@ for i,entry in ipairs({{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level 1
  end);button.Name=entry[2]
 end
 local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(1/6,-10,0,52),UDim2.new(.5,12,0,100),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
+UI.Button(panel,&quot;All temple upgrades&quot;,UDim2.new(1/6,-10,0,52),UDim2.new(5/6,12,0,100),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;TempleUpgrades&quot;) end).Name=&quot;TempleUpgrades&quot;
 local armedUntil=0;local reset
 reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(1/6,-10,0,52),UDim2.new(2/3,12,0,100),function()
  if os.clock()&lt;armedUntil then
@@ -4838,7 +4866,7 @@ skipPopups.Event:Connect(function(skip)
  if dismissCelebration then dismissCelebration() end
 end)
 local function celebrate()
- if not player:GetAttribute(&quot;ProfileReady&quot;) or celebrating or #queue==0 or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) then return end
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or celebrating or #queue==0 or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) then return end
  celebrating=true;player:SetAttribute(&quot;LocalLevelActive&quot;,true)
  local entry=table.remove(queue,1)
  local first=entry==2;local cardHeight=first and 410 or 380
@@ -4914,7 +4942,7 @@ local function celebrate()
  dismissCelebration=finish
  close.Activated:Connect(finish);if not first then task.delay(7,finish) end
 end
-for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalTutorialActive&quot;} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
+for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function()
  local level=Progression.PlayerLevel(player)
  local silent=skipToXP~=nil and os.clock()&lt;=skipUntil and player:GetAttribute(&quot;XP&quot;)==skipToXP
@@ -5189,6 +5217,9 @@ local remotes = game.ReplicatedStorage.Mining
 local Config = require(remotes.Config)
 local Progression = require(remotes.Progression)
 local UI=require(remotes.UI)
+local Rules=require(remotes.Rules)
+local focused=true
+local autoTarget,nextAuto=nil,0
 local gui = Instance.new(&quot;ScreenGui&quot;)
 gui.Name, gui.ResetOnSpawn = &quot;MiningControls&quot;, false
 gui.Parent = player:WaitForChild(&quot;PlayerGui&quot;)
@@ -5217,7 +5248,7 @@ local function drinkEquipped()
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
- return drinkEquipped() and humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and not player:GetAttribute(&quot;Teleporting&quot;) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;)
+ return drinkEquipped() and humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and not player:GetAttribute(&quot;Teleporting&quot;) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;)
 end
 local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()&lt;nextDrink then return end
@@ -5242,6 +5273,7 @@ local function stopAnimation()
 	animation = nil
 end
 local function stop()
+ autoTarget=nil;nextAuto=os.clock()+.25
 	held = false
 	remotes.MiningRequest:FireServer(&quot;Stop&quot;)
 	stopAnimation()
@@ -5253,35 +5285,50 @@ local function distance(root, wall)
 end
 remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration)
 	stopAnimation()
-	if action ~= &quot;Start&quot; then return end
+	if action==&quot;Stop&quot; then autoTarget=nil;nextAuto=os.clock()+.3 end
+ if action ~= &quot;Start&quot; then return end
 	local character = player.Character
 	local tool = character and character:FindFirstChildOfClass(&quot;Tool&quot;)
 	animation = {Tool=tool, Deadline=deadline, Duration=duration}
 end)
+local function autoEligible(wall)
+ local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
+ local pick=tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
+ local itemId=player:GetAttribute(&quot;EquippedPickaxeItem&quot;)
+ local items=player:FindFirstChild(&quot;Pickaxes&quot;);local item=items and itemId and items:FindFirstChild(itemId)
+ local ore=Config.Ores[wall:GetAttribute(&quot;OreType&quot;)]
+ local strength=wall:GetAttribute(&quot;RequiredStrength&quot;) or ore and ore.Strength
+ return pick and item and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 and strength and pick.Strength&gt;=strength and (player:GetAttribute(&quot;Energy&quot;) or 0)&gt;=pick.Strength and (not ore or Rules.BagUsed(player)&lt;Progression.Capacity(player))
+end
 local drinkTitle=false
 RunService.RenderStepped:Connect(function()
 	local character = player.Character
 	local root = character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
 	local humanoid = character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
 	local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
-	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health &gt; 0 and map and not drinkEquipped() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) then
+	local automatic=focused and player:GetAttribute(&quot;ProfileReady&quot;)==true and Progression.Level(player,&quot;AutoMine&quot;)&gt;0 and player:GetAttribute(&quot;AutoMineEnabled&quot;)==true and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;Teleporting&quot;)
+ local closest, best = nil, Config.MiningRange
+	if root and humanoid and humanoid.Health &gt; 0 and map and not drinkEquipped() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA(&quot;BasePart&quot;) and wall:GetAttribute(&quot;OreType&quot;) then
 				local d = distance(root,wall)
-				if d &lt;= best then closest, best = wall, d end
+				if d &lt;= best and (not automatic or autoEligible(wall)) then closest, best = wall, d end
 			end
 		end
 		local shortcuts=map:FindFirstChild(&quot;Shortcuts&quot;)
   if shortcuts then for _,wall in ipairs(shortcuts:GetChildren()) do
    if passages:GetAttribute(wall.Name)~=true then
     local d=distance(root,wall)
-    if d&lt;=best then closest,best=wall,d end
+    if d&lt;=best and (not automatic or autoEligible(wall)) then closest,best=wall,d end
    end
   end end
 	end
 	if held and target ~= closest then stop() end
 	target = closest
+ if autoTarget and (not automatic or autoTarget~=target) then stop() end
+ if automatic and target and not held and not autoTarget and os.clock()&gt;=nextAuto then
+  autoTarget=target;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer(&quot;AutoStart&quot;,target)
+ elseif autoTarget and not animation and os.clock()&gt;=nextAuto then autoTarget=nil end
  local drinking=canDrink()==true
  local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
  local actionTitle=drinking and (tool and tool:GetAttribute(&quot;TeleportCrystalTool&quot;) and &quot;Teleport&quot; or tool and tool:GetAttribute(&quot;BreadTool&quot;) and &quot;Eat&quot; or &quot;Drink&quot;) or &quot;Mine&quot;
@@ -5332,7 +5379,8 @@ end
 ContextActionService:BindAction(&quot;MineOre&quot;,action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 ContextActionService:SetTitle(&quot;MineOre&quot;,&quot;Mine&quot;)
 ContextActionService:SetPosition(&quot;MineOre&quot;,UDim2.fromScale(0.75,0.65))
-Input.WindowFocusReleased:Connect(stop)
+Input.WindowFocusReleased:Connect(function() focused=false;stop() end)
+Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(stop)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">PlaceSigns</string><ProtectedString name="Source">-- Fade each player&apos;s nearby place labels without changing other players&apos; view.
 local Tags=game:GetService(&quot;CollectionService&quot;)
@@ -5375,6 +5423,62 @@ game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function(dt)
   end
  end
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Settings</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
+local Input=game:GetService(&quot;UserInputService&quot;)
+local remotes=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(remotes.UI)
+local gui=Instance.new(&quot;ScreenGui&quot;)
+gui.Name=&quot;MiningSettings&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=75;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local panel=Instance.new(&quot;Frame&quot;)
+panel.Name=&quot;SettingsPanel&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5)
+panel.Size=UDim2.fromOffset(400,256);panel.BackgroundColor3=UI.Colors.Panel;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui
+local corner=Instance.new(&quot;UICorner&quot;);corner.CornerRadius=UDim.new(0,14);corner.Parent=panel
+local function close() panel.Visible=false;player:SetAttribute(&quot;LocalSettingsActive&quot;,false) end
+UI.Text(panel,&quot;SETTINGS&quot;,UDim2.new(1,-70,0,46),UDim2.fromOffset(18,8),21)
+UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,32),UDim2.new(1,-48,0,14),close)
+local cog=UI.Button(gui,&quot;⚙&quot;,UDim2.fromOffset(42,36),UDim2.new(1,-54,0,54),function()
+ panel.Visible=not panel.Visible;player:SetAttribute(&quot;LocalSettingsActive&quot;,panel.Visible)
+end)
+cog.Name=&quot;SettingsCog&quot;;cog.TextSize=28
+local rows={}
+for index,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do
+ local row=Instance.new(&quot;Frame&quot;);row.Name=id..&quot;Row&quot;;row.Size=UDim2.new(1,-32,0,76);row.BackgroundColor3=UI.Colors.Row;row.BorderSizePixel=0;row.Parent=panel
+ corner:Clone().Parent=row
+ UI.Text(row,id==&quot;AutoMine&quot; and &quot;Auto-mine&quot; or &quot;Auto-run&quot;,UDim2.new(1,-112,0,30),UDim2.fromOffset(12,4),18)
+ local description=UI.Text(row,id==&quot;AutoMine&quot; and &quot;Mine nearby rock with your equipped pickaxe.&quot; or &quot;Run whenever you move. Uses energy.&quot;,UDim2.new(1,-112,0,38),UDim2.fromOffset(12,32),13)
+ description.TextWrapped=true
+ local button=UI.Button(row,&quot;OFF&quot;,UDim2.fromOffset(78,40),UDim2.new(1,-90,0,18),function()
+  remotes.GameRequest:FireServer(&quot;Setting&quot;,id,player:GetAttribute(id..&quot;Enabled&quot;)~=true)
+ end);button.Name=id..&quot;Toggle&quot;
+ rows[id]={Row=row,Button=button}
+end
+local function blocked()
+ for _,name in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDebugEnabled&quot;} do if player:GetAttribute(name) then return true end end
+ return not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;Teleporting&quot;)
+end
+local function update()
+ local count=0
+ for _,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do
+  local entry=rows[id];entry.Row.Visible=(player:GetAttribute(id) or 0)&gt;0
+  if entry.Row.Visible then entry.Row.Position=UDim2.fromOffset(16,64+count*86);count+=1 end
+  local enabled=player:GetAttribute(id..&quot;Enabled&quot;)==true
+  entry.Button.Text=enabled and &quot;ON&quot; or &quot;OFF&quot;
+  entry.Button.BackgroundColor3=enabled and UI.Colors.Accent or Color3.fromRGB(77,87,99)
+ end
+ panel.Size=UDim2.fromOffset(400,78+count*86)
+ cog.Visible=count&gt;0 and not blocked()
+ if count==0 or blocked() then close() end
+end
+for _,name in {&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;AutoMineEnabled&quot;,&quot;AutoRunEnabled&quot;,&quot;ProfileReady&quot;,&quot;Teleporting&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDebugEnabled&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+player.CharacterRemoving:Connect(close)
+Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
+UI.Responsive(gui,function(_,viewport)
+ if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ cog.Position=UDim2.new(1,player:GetAttribute(&quot;AdminEnabled&quot;) and -138 or -54,0,viewport.X&lt;600 and 122 or 54)
+ local scale=panel:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,panel)
+ scale.Scale=math.min(1,(viewport.X-24)/400,(viewport.Y-110)/256)
+end)
+update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Shop</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local Input=game:GetService(&quot;UserInputService&quot;)
@@ -5500,7 +5604,7 @@ local function drawUpgrades()
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level&gt;=d.MaxLevel
-   text.Text=d.Name..&quot; &quot;..level..&quot;/&quot;..d.MaxLevel..&quot;\n&quot;..d.Description
+   text.Text=d.Name..&quot; &quot;..level..&quot;/&quot;..d.MaxLevel..&quot;\n&quot;..d.Description..(d.Requires and Progression.Level(player,d.Requires)==0 and &quot;\nBuy &quot;..Config.Upgrades[d.Requires].Name..&quot; first.&quot; or &quot;&quot;)
    if isBag then
     text.Text=&quot;Right hip bag &quot;..level..&quot;/&quot;..d.MaxLevel..&quot;\n&quot;..compact(Progression.RightBagCapacity(player))..&quot; spaces&quot;
     local nextLevel=math.min(level+1,d.MaxLevel)
@@ -5571,7 +5675,7 @@ local function drawUpgrades()
   watch(function()
    local owned=pouch and Progression.SecondBagStage(player)&gt;=0 or not pouch and player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true
    local rank=math.max(0,Progression.SecondBagStage(player))
-   text.Text=pouch and (owned and &quot;Second pouch &quot;..rank..&quot;/10\n&quot;..compact(Progression.SecondBagCapacity(player))..&quot; spaces • upgrade with coins&quot; or &quot;Second pouch\nUnlock with Robux; upgrade separately with coins.&quot;) or &quot;Double shelves\nPermanently doubles every warehouse upgrade.&quot;
+   text.Text=pouch and (owned and &quot;Second bag &quot;..rank..&quot;/10\n&quot;..compact(Progression.SecondBagCapacity(player))..&quot; spaces • upgrade with coins&quot; or &quot;Second bag\nUnlock with Robux; upgrade separately with coins.&quot;) or &quot;Double shelves\nPermanently doubles every warehouse upgrade.&quot;
    if pouch then
     local level=math.min(10,rank+(owned and 1 or 0))
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=level end
@@ -5903,7 +6007,7 @@ end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
- menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalLevelActive&quot;)==true)
+ menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;)==true)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;ITEM SHOP&quot;,Temple=&quot;MINING TEMPLE&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
@@ -5912,7 +6016,7 @@ render=function()
  elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
 end
 open=function(nextMode)
- if nextMode and (player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)) then return end
+ if nextMode and (player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)) then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute(&quot;LocalShopActive&quot;,mode~=nil)
@@ -6009,7 +6113,7 @@ player:GetAttributeChangedSignal(&quot;PendingBread&quot;):Connect(function() ch
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function()
  if player:GetAttribute(&quot;LocalMerchantActive&quot;) then dismissedShop=nearShop;open(nil) end
 end)
-for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalLevelActive&quot;)==true) end) end
+for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;)==true) end) end
 player:GetAttributeChangedSignal(&quot;DoubleXPOwned&quot;):Connect(refresh)
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; then render() else refresh() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match(&quot;^(.-)  |&quot;)..&quot;  |  ◉ &quot;..compact(cash.Value) end; refresh() end)
@@ -6114,13 +6218,22 @@ local UI=require(game.ReplicatedStorage.Mining.UI)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local remote=game.ReplicatedStorage.Mining:WaitForChild(&quot;SprintRequest&quot;)
 local wanted=false
+local focused=true
+local function automatic() return Progression.Level(player,&quot;AutoRun&quot;)&gt;0 and player:GetAttribute(&quot;AutoRunEnabled&quot;)==true end
+local function blocked()
+ if not focused or Input:GetFocusedTextBox() or not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return true end
+ for _,name in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalSettingsActive&quot;} do if player:GetAttribute(name) then return true end end
+ local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ return not h or h.Health&lt;=0
+end
 local function set(value)
  if value and Progression.Level(player,&quot;Run&quot;)==0 then return end
  if wanted==value then return end
  wanted=value; remote:FireServer(value)
 end
 Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
- if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) then
+ if automatic() then return Enum.ContextActionResult.Sink end
+ if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) then
   set(true)
  elseif state==Enum.UserInputState.End then
   set(false)
@@ -6128,7 +6241,8 @@ Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
 Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;); Actions:SetPosition(&quot;Sprint&quot;,UDim2.fromScale(.2,.65))
-Input.WindowFocusReleased:Connect(function() set(false) end)
+Input.WindowFocusReleased:Connect(function() focused=false;set(false) end)
+Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalMerchantActive&quot;) then set(false) end end)
@@ -6142,6 +6256,7 @@ local breadIcon=Instance.new(&quot;Frame&quot;);breadIcon.Name=&quot;ActiveBread
  UI.Preview(breadIcon,&quot;Bread&quot;)
  local loaf=breadIcon:FindFirstChildOfClass(&quot;ViewportFrame&quot;);loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
 local breadTime=UI.Text(breadIcon,&quot;&quot;,UDim2.fromOffset(36,22),UDim2.fromOffset(-35,10),13);breadTime.Name=&quot;TimeRemaining&quot;;breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
+local wasAutomatic=false
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small,viewport)
  if viewport.X&lt;100 or viewport.Y&lt;100 then return end
@@ -6151,6 +6266,9 @@ UI.Responsive(gui,function(small,viewport)
  text.TextSize=small and 11 or 12
 end)
 RunService.RenderStepped:Connect(function(dt)
+ local auto=automatic()
+ if auto then set(not blocked()) elseif wasAutomatic then set(false) end
+ wasAutomatic=auto
  local energy=player:GetAttribute(&quot;Energy&quot;) or Config.Energy.Max
  local maximum=Progression.MaxEnergy(player)
  shown+=(energy-shown)*math.min(1,dt*14)
@@ -6159,9 +6277,9 @@ RunService.RenderStepped:Connect(function(dt)
  local remaining=math.max(0,(player:GetAttribute(&quot;BreadUntil&quot;) or 0)-os.time())
  breadIcon.Visible=remaining&gt;0
  breadTime.Text=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
- text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;&quot; or &quot;  •  Hold Shift: run&quot;)
- if energy&lt;=0 and wanted then set(false) end
- UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;))
+ text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or auto and &quot;  •  AUTO-RUN&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;&quot; or &quot;  •  Hold Shift: run&quot;)
+ if energy&lt;=0 and wanted and not auto then set(false) end
+ UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,not auto and Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Account-authorized movement aid. The server controls permission and flight state.
@@ -6405,7 +6523,7 @@ local function update()
    if player:GetAttribute(tip[1]..&quot;TipTriggered&quot;)==true and player:GetAttribute(tip[1]..&quot;TipSeen&quot;)~=true and not sideDismissed[tip[1]] and (tip[1]~=&quot;Bread&quot; or os.clock()&gt;=breadTipAfter) then sideShowing=tip;break end
   end
  end
- gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
+ gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
  player:SetAttribute(&quot;LocalTutorialActive&quot;,gui.Enabled)
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset&lt;250 and 70 or 80) or (card.Size.Y.Offset&lt;250 and 118 or 138))
@@ -6436,7 +6554,7 @@ for _,tip in sideTips do for _,suffix in {&quot;TipTriggered&quot;,&quot;TipSeen
  if tip[1]==&quot;Bread&quot; and suffix==&quot;TipTriggered&quot; and player:GetAttribute(&quot;BreadTipTriggered&quot;) then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal(&quot;TutorialStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;TutorialSeenStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(update)

@@ -90,6 +90,7 @@ function Shop.BuyUpgrade(player, id)
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
  if Progression.PlayerLevel(player)<Progression.UpgradeRequiredLevel(player,id) then return "Requires level "..Progression.UpgradeRequiredLevel(player,id).."." end
+ if definition.Requires and Progression.Level(player,definition.Requires)==0 then return "Buy "..Config.Upgrades[definition.Requires].Name.." at the temple first." end
  if definition.Hidden then return "This upgrade is not currently for sale." end
 	local level = Progression.Level(player, id)
 	if level >= definition.MaxLevel then return definition.Name .. " is fully upgraded." end

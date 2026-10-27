@@ -19,14 +19,23 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 - Ores are displayed as stacks (40 Clay = one card with 40), but each unit uses one capacity. Items take one space each. Bag is the user-facing term, even though the internal folder remains `Inventory`.
 - Use Roblox's default toolbelt, preserving selection and unequipping. Each pickaxe is a native Tool. A handle-free Bag Tool opens the custom bag grid and shows capacity usage. Do not restore the custom toolbelt.
 - Wooden pickaxes cost 5 gold coins; a new player receives 5, gold coins not a free tool. Death does not award a replacement.
-- Visible right-hip bag grows with capacity upgrades. The optional left pouch is one permanent 100-Robux unlock, then has its own coin upgrade ranks, independent of the main bag. Existing higher paid stages stay preserved. Bag parts are massless/noncolliding; never weld/anchor them in a way that hides or immobilizes the avatar.
+- Visible right-hip bag grows with capacity upgrades. The optional left bag is one permanent 100-Robux unlock, then has its own coin upgrade ranks, independent of the main bag. Existing higher paid stages stay preserved. Bag parts are massless/noncolliding; never weld/anchor them in a way that hides or immobilizes the avatar.
+
+## Automation and settings
+
+- The item shop calls the optional paid unlock “Second bag”; internal SecondPouch save/pass IDs stay stable.
+- Auto-run is a one-rank temple upgrade at player level7 for500 coins, requiring Run rank1. Auto-mine is one rank at level14 for2,500 coins. Buying either exposes a cog and its owned toggle. Toggles default off, save across rejoins and clear on gameplay reset.
+- Auto-mine selects nearby mineable deposits or uncleared passages with the equipped pickaxe. It uses the same server timing, energy, durability, bag space and XP rules as held mining. Leaving range, changing tools, opening a modal or disabling the setting cancels the current swing. Idle automatic failures stay quiet.
+- Auto-run hides the Run button, uses the purchased Run speed, pauses for menus/focus loss/death/seating, and resumes after exhausted energy recovers to20.
+- Admin “All temple upgrades” maxes all coin temple ranks, including the two automation upgrades, without granting paid passes or storage ranks.
+- All20 warehouse material requirements are exactly twice their previous amounts, including128 Diamond at the last rank. Coin prices/capacities/boxes are unchanged.
 
 ## Movement and energy
 
-- Walk speed16. Running is HOLD: Shift, controller input or mobile Run. No running until purchased. Thirty ranks increase speed from18 to81; rank30 unlocks at player level98.
+- Walk speed16. Running is HOLD: Shift, controller input or mobile Run, unless the purchased Auto-run setting is enabled. No running until purchased. Thirty ranks increase speed from18 to81; rank30 unlocks at player level98.
 - Run animation/cadence and walking sound should follow movement. Keep gentle walk/run graphics rather than a running-looking walk; changing cadence must not unintentionally change speed. Footstep playback was doubled to address a beat only every second step.
 - Energy starts at100; twenty Endurance ranks add45 each, up to1,000, finishing at player level99. Running drains1.25/s while moving. Base recovery.1/s after a one-second delay; twenty Recovery ranks reach approximately3.65/s at player level100. Existing recovery ranks convert two-for-one so their rate is preserved. Benches still multiply recovery by10, but omit that detail from the temple upgrade description.
-- Temple unlocks are staggered around existing pickaxe, machine and storage unlocks, leaving at least one unlock at every player level2–100. Run prices grow1.6× per rank, Endurance2× and Recovery1.75×. Endurance's last rank costs262,144,000 coins; every category retains64 Diamond at its final rank rather than at rank10.
+- Temple unlocks are staggered around existing pickaxe, machine and storage unlocks, leaving at least one unlock at every player level2–100. Run prices grow1.6× per rank, Endurance2× and Recovery1.75×. Endurance's last rank costs262,144,000 coins; temple and bag categories retain64 Diamond at their final rank; warehouse now requires128 Diamond at rank20.
 - Exhaustion stops running; at least 20 energy is needed to clear exhaustion. Release/cancel, loss of focus, character removal and entering a shop clear held running input. Sitting must not strand running in a stale toggle state.
 - Energy resets on respawn and is not saved. Admin +10,000 energy is additive, can exceed the normal cap, and must not be clamped away during regeneration.
 
@@ -42,7 +51,7 @@ Below the top-right gold counter, show a warehouse fill bar labelled “Warehous
 - Bag capacity uses the existing top feedback bubble: show “Bag full” once on reaching capacity, rearm after usage falls below capacity, and keep the final ore award from immediately replacing the notice. Retain the native toolbelt counter.
 
 - Game currency is gold coins: use a small gold coin symbol and gold amount text across HUD, shops, sales, feedback and ore signs. Resource shortages remain red. Robux prices remain distinct. Internal Cash save/replication fields stay compatible.
-- Purchases above the player’s level show a translucent whole-card “Level N needed” overlay that blocks buying while retaining the icon, description and costs underneath. Once unlocked, remove the overlay and omit the unlock requirement from the normal description/price. Apply to pickaxes, personal/storage/pouch upgrades, bread/pedlar bread and miner components.
+- Purchases above the player’s level show a translucent whole-card “Level N needed” overlay that blocks buying while retaining the icon, description and costs underneath. Once unlocked, remove the overlay and omit the unlock requirement from the normal description/price. Apply to pickaxes, personal/storage/second-bag upgrades, bread/pedlar bread and miner components.
 
 - Physical shops open automatically when close (currently 7 studs from counter), close on leaving, and have visible workers. Avoid walk-over purchase pads.
 - Every shop has X, especially mobile. Dismissal persists until leaving that shop's range and entering again.
@@ -51,7 +60,7 @@ Below the top-right gold counter, show a warehouse fill bar labelled “Warehous
 - Costs use compact three-significant-figure formatting (the user called it 3dp): 1, 43, 675, 1.23k, 12.3k, 143k, 4.12m. Do not render fixed three decimal places.
 - Pickaxe prices use cash and ores; payments use bag first, warehouse second. Shop shows every pickaxe; each locked tool has a translucent level-needed overlay.
 - Item Shop sells item/storage upgrades and optional paid bag. The old `UpgradeShop` internal ID remains for compatibility; visible name is Item Shop, not Tinkerers.
-- Personal upgrades (Run, Continuous mining, Endurance, Recovery) belong to the Mining Temple priest. Run has 30 ranks; Endurance and Recovery each have 20. Mining speed logic/save values remain for future use, but the purchase is hidden/unavailable.
+- Personal upgrades (Run, Continuous mining, Auto-mine, Auto-run, Endurance, Recovery) belong to the Mining Temple priest. Run has 30 ranks; Endurance and Recovery each have 20. Mining speed logic/save values remain for future use, but the purchase is hidden/unavailable.
 - Sell first offers Sell from Bag / Sell from Warehouse. Ores are selected in a grid. Quantities support None/minus/plus/All, repeat on holding +/-; Toggle all and Sell sit side by side at the bottom. Sell shows the selected cash return. Holding E can sell as well as clicking. Warehouse sales never subtract from bag ores.
 - Warehouse is a Minecraft-style ore-only grid: warehouse above, bag below. Click an ore for a bidirectional quantity slider limited by source quantity and destination capacity. Deposit All remains. Never show tools/miners as warehouse-transfer ores.
 

@@ -58,3 +58,13 @@ end
 print("PASS documented progression invariants: 50-XP first level, one-trip continuous mining, delayed automation and 20x repair-ore head output")
 
 for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do for _,id in category do local d=Config.Heads[id] or Config.Engines[id] or Config.Baskets[id];assert(table.find(Progression.Unlocks(d.RequiredLevel),"Mining machine - "..d.Name),"Machine unlock prefix") end end
+
+for rank=1,20 do
+ attrs.WarehouseCapacity=rank-1
+ local quote=Progression.UpgradeQuote(p,"WarehouseCapacity")
+ if rank==20 then assert(quote.Ores.Diamond==128) else assert(quote.Ores[Config.OreOrder[rank]]==2*math.ceil(6*1.15^(rank-1))) end
+ assert(quote.Cash==math.floor(300*1.75^(rank-1)+.5),"Warehouse coin prices unchanged")
+end
+assert(Config.Upgrades.AutoMine.RequiredLevel==14 and Config.Upgrades.AutoMine.MaxLevel==1)
+assert(Config.Upgrades.AutoRun.RequiredLevel==7 and Config.PersonalUpgrades.AutoMine and Config.PersonalUpgrades.AutoRun)
+print("PASS doubled warehouse materials at every rank and early temple automation unlocks")
