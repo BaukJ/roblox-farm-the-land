@@ -24,7 +24,7 @@ The complete editable world is tracked in `assets/EditableWorld.xml` with genera
 | World/layout/landmarks | World, MineLayout, RoomScenery, RoutePlan, VillageDetails, Temple |
 | Manual cycle/timing/awards | MiningController, MiningService; Mining.client |
 | Purchases and resources | ShopService, Economy; Shop.client, UI |
-| Bag items/hip graphics | BagItems, HipBags, BagModel, ToolBar.client |
+| Bag/hip graphics and saved custom toolbelt | BagItems, HipBags, BagModel, ToolbeltRules, ToolbeltService, ToolBar.client |
 | Carried drink stack / native Tool | DrinkTools, CommerceService; Mining.client, Shop.client |
 | Saved rejoin position / safe restore | PlayerPosition, ProfileCodec, Server |
 | Miners/build/repair/placement | MinersService, MinerConstruction; Miners.client, MinerPreview |
@@ -103,3 +103,5 @@ StudioStreamConnections checks each mouth against room rock faces only, avoiding
 Water uses native Beam.TextureSpeed, positive from Attachment0 to1; TextureSpeed*TextureLength is studs/sec in Wrap mode. Match beam Segments to fade keypoint count (at least3 for4 keys; current6), or transparent endpoints can hide the effect. Bundled particle smoke_main.dds supplies soft foam without uploads. Modern rbxlx stores TextureContent; Lune read fallback uses that Content string, Studio still supports Texture. Reference: https://create.roblox.com/docs/reference/engine/classes/Beam .
 
 MountainScenery is the eighth watched world generator. Build.ps1 embeds assets/AlpineMountains.rbxmx into ServerStorage, prefixes model referents and merges shared strings. Fresh VillageDetails builds clone these templates; runtime never calls InsertService. tools/UpdateMountains.lua updates Studio EDIT scenery only. tools/BakeMountains.luau applies the same migration to the current tracked editable world rather than replacing unrelated scenery from a Studio export. After a mountain-only bake, refresh the MountainScenery/VillageDetails SHA256 entries, normalize XML with .NET OuterXml and run Build.ps1. BakedMountains checks both peaks, foothills, script-free templates and repeat migration; when .tools/BeforeMountains.xml exists it also compares all other geometry/collision within.002 studs/components (binary save precision). Keep the explicit OverviewCamera.json bookmark in the generated place; restoring a temporary review camera must preserve the user’s current editor view separately.
+
+Custom toolbelt (27Oct2026): ToolbeltRules is shared and listed explicitly in Build. ToolbeltService owns saved slot/suppression attributes; toolbar UI never grants inventory. Pending supply save keys are retained; DrinkTools.Sync does not deliver them. Award paths call Deliver with limits for the newly awarded quantities, and item-shop collection transfers one selected kind. Avoid CoreGuiChangedSignal: Roblox restricts it to RobloxScript; SetCoreGuiEnabled is public. Native touch controls reserve86pixels above the custom bottom strip.

@@ -30,7 +30,7 @@ Current explicit user requests take precedence over these documents. When a new 
 - Never use the live admin Reset progress button for development testing. `tests/StudioAdminReset.lua` is explicitly Studio-only and restores its captured preview state.
 - Preserve paid entitlements when resetting gameplay. Game pass ownership is verified by Roblox, not awarded by a purchase prompt.
 - Respect privacy scope: miner models/audio are owner-local; coins and death chests are shared server objects. Local HUD/debug visibility does not authorize server actions.
-- Preserve Roblox's native toolbelt and ability to unequip. The Bag entry is a lightweight native Tool opening our bag UI. Do not reintroduce the custom toolbelt.
+- The user explicitly replaced the native toolbelt on27 October2026. Keep the custom fixed Bag shortcut, ten saved drag-and-drop item slots, 1–9/0 hotkeys, B toggle and native Tool equip/unequip behavior. Disable the default Backpack UI/Inventory menu entry. Bag remains visible beside the scrolling item strip, including while its menu is open.
 - Test mobile layout and touch controls as well as desktop for UI changes. Avoid mining progress/target popups; normal mining feedback is the swing, sound and accumulating ore note. Debug passage counts are allowed.
 - Run relevant checks, including `tests/RunCore.ps1` for gameplay changes. Geometry needs Studio collision/floor checks, not just coordinate arithmetic. UI needs visual checks. State exactly what was and was not verified.
 - Do not silently publish. Saving to Roblox from Studio is a draft save, not publishing the playable version. Phone testing needs the updated place published and a fresh server/rejoin. Follow the user's publication instructions.

@@ -579,6 +579,80 @@ function Rules.Repair(headId,remaining,available)
  return {Gain=low,Costs=costs(low),Max=max,Remaining=remaining}
 end
 return Rules
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ToolbeltRules</string><ProtectedString name="Source">-- Saved shortcuts reference possessions; they never create inventory or tools.
+local Belt={Limit=10,Supplies={&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;TeleportCrystals&quot;}}
+function Belt.IsSupply(key) return key==&quot;Bread&quot; or key==&quot;EnergyDrinks&quot; or key==&quot;TeleportCrystals&quot; end
+function Belt.Has(player,key)
+ if Belt.IsSupply(key) then return (player:GetAttribute(key) or 0)&gt;0 end
+ if typeof(key)~=&quot;string&quot; then return false end
+ local id=key:match(&quot;^Pickaxe:(.+)$&quot;)
+ local picks=player:FindFirstChild(&quot;Pickaxes&quot;);local item=id and picks and picks:FindFirstChild(id)
+ return item~=nil and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0
+end
+function Belt.Owned(player)
+ local result={};local picks=player:FindFirstChild(&quot;Pickaxes&quot;)
+ if picks then
+  local items=picks:GetChildren()
+  table.sort(items,function(a,b) return a.Name&lt;b.Name end)
+  local equipped=player:GetAttribute(&quot;EquippedPickaxeItem&quot;)
+  if equipped and Belt.Has(player,&quot;Pickaxe:&quot;..equipped) then table.insert(result,&quot;Pickaxe:&quot;..equipped) end
+  for _,item in items do if item.Name~=equipped and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 then table.insert(result,&quot;Pickaxe:&quot;..item.Name) end end
+ end
+ for _,key in Belt.Supplies do if Belt.Has(player,key) then table.insert(result,key) end end
+ return result
+end
+function Belt.Decode(text)
+ local result=table.create(10,&quot;&quot;)
+ if typeof(text)==&quot;string&quot; and #text&lt;=2048 then
+  local entries=string.split(text,&quot;,&quot;)
+  for i=1,10 do result[i]=entries[i] or &quot;&quot; end
+ end
+ return result
+end
+function Belt.Encode(slots) return table.concat(slots,&quot;,&quot;,1,10) end
+function Belt.Suppressed(player,text)
+ local result={}
+ if typeof(text)==&quot;string&quot; and #text&lt;=32768 then
+  for _,key in string.split(text,&quot;,&quot;) do if Belt.Has(player,key) then result[key]=true end end
+ end
+ return result
+end
+function Belt.EncodeSuppressed(suppressed)
+ local result={};for key in suppressed do table.insert(result,key) end;table.sort(result);return table.concat(result,&quot;,&quot;)
+end
+function Belt.Reconcile(player,slots,suppressed)
+ local used={}
+ for i=1,10 do
+  local key=slots[i] or &quot;&quot;
+  if key~=&quot;&quot; and not used[key] and (Belt.IsSupply(key) or Belt.Has(player,key)) then used[key]=true else key=&quot;&quot; end
+  slots[i]=key
+ end
+ for key in suppressed do if not Belt.Has(player,key) or used[key] then suppressed[key]=nil end end
+ for _,key in Belt.Owned(player) do
+  if not used[key] and not suppressed[key] then
+   for i=1,10 do if slots[i]==&quot;&quot; then slots[i]=key;used[key]=true;break end end
+  end
+ end
+ return slots,suppressed
+end
+function Belt.Edit(player,old,suppressed,requested)
+ if typeof(requested)~=&quot;table&quot; then return end
+ for index,value in requested do if typeof(index)~=&quot;number&quot; or index%1~=0 or index&lt;1 or index&gt;10 or typeof(value)~=&quot;string&quot; or #value&gt;80 then return end end
+ local seen={};local nextSlots={}
+ for i=1,10 do
+  local key=requested[i]
+  if typeof(key)~=&quot;string&quot; then return end
+  if key~=&quot;&quot; then
+   if seen[key] or not Belt.Has(player,key) and not (Belt.IsSupply(key) and table.find(old,key)) then return end
+   seen[key]=true
+  end
+  nextSlots[i]=key
+ end
+ for _,key in old do if key~=&quot;&quot; and not seen[key] and Belt.Has(player,key) then suppressed[key]=true end end
+ for key in seen do suppressed[key]=nil end
+ return Belt.Reconcile(player,nextSlots,suppressed)
+end
+return Belt
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">UI</string><ProtectedString name="Source">local Input=game:GetService(&quot;UserInputService&quot;)
 local UI={}
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Gold=Color3.fromRGB(244,198,93),Accent=Color3.fromRGB(63,142,112)}
@@ -608,6 +682,7 @@ function UI.Responsive(gui,callback)
 end
 -- ContextActionService&apos;s button frame is anchored at the bottom-right safe area.
 function UI.TouchAction(actions,name,x,y,visible,avoidJump)
+ if game.Players.LocalPlayer:GetAttribute(&quot;LocalCustomToolbelt&quot;) then y+=86 end
  local button=actions:GetButton(name)
  if button then
   button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5)
@@ -871,6 +946,20 @@ function UI.ShopTile(grid,name,icon,color,callback)
  local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name=&quot;Cost&quot;
  return row,text,cost
 end
+-- Full-card pictures keep the same item recognisable in the bag and shortcut bar.
+function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
+ local card=UI.Button(parent,&quot;&quot;,UDim2.fromOffset(120,112),nil,callback);card.Name=name;card.ClipsDescendants=true
+ local view
+ if kind==&quot;Bag&quot; then view=require(script.Parent.BagModel).Preview(card,0)
+ elseif kind==&quot;Miner&quot; then view=require(script.Parent.MinerPreview).Thumbnail(card,spec)
+ else view=UI.Preview(card,kind,color) end
+ view.Size=UDim2.fromScale(1,1);view.Position=UDim2.new();view.Active=false
+ if kind~=&quot;Bag&quot; and kind~=&quot;Miner&quot; then view.CurrentCamera.FieldOfView=38 end
+ local text=UI.Text(card,caption,UDim2.new(1,-6,.48,0),UDim2.new(0,3,.52,0),12)
+ text.Name=&quot;Caption&quot;;text.BackgroundColor3=UI.Colors.Panel;text.BackgroundTransparency=.25;text.ZIndex=3;text.TextWrapped=true
+ local corner=Instance.new(&quot;UICorner&quot;);corner.CornerRadius=UDim.new(0,5);corner.Parent=text
+ return card,text,view
+end
 return UI
 </ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantDialogue</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagItems</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Http=game:GetService(&quot;HttpService&quot;)
@@ -1030,6 +1119,17 @@ function Service.RequestDrink(player)
  local _,message=Service.PromptProduct(player,&quot;EnergyDrink&quot;)
  return message
 end
+function Service.CollectSupply(player,kind)
+ local names={Bread=&quot;Bread&quot;,EnergyDrinks=&quot;Energy drink&quot;,TeleportCrystals=&quot;Village teleport orb&quot;}
+ if not names[kind] then return end
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop to collect your supplies.&quot; end
+ if (player:GetAttribute(&quot;Pending&quot;..kind) or 0)&lt;1 then return &quot;Those supplies have already been collected.&quot; end
+ if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Your bag is full. Make room, then collect your supplies here.&quot; end
+ local moved=Drinks.Deliver(player,{[kind]=1})
+ if moved==0 then return &quot;Collect your supplies when you are back on your feet.&quot; end
+ Drinks.Sync(player);task.spawn(Profiles.Save,player,false)
+ return names[kind]..&quot; collected from the item shop.&quot;
+end
 function Service.UseDrink(player)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)&lt;1 then return &quot;You have no energy drinks.&quot; end
  if not Drinks.Equipped(player) then return &quot;Equip an energy drink from your toolbelt first.&quot; end
@@ -1037,7 +1137,6 @@ function Service.UseDrink(player)
  player:SetAttribute(&quot;EnergyDrinks&quot;,player:GetAttribute(&quot;EnergyDrinks&quot;)-1)
  player:SetAttribute(&quot;ConsumedKind&quot;,&quot;EnergyDrink&quot;)
  player:SetAttribute(&quot;ConsumedSequence&quot;,(player:GetAttribute(&quot;ConsumedSequence&quot;) or 0)+1)
- Drinks.Deliver(player)
  task.spawn(Profiles.Save,player,false)
  return &quot;Energy drink used: up to +100 energy.&quot;
 end
@@ -1051,7 +1150,7 @@ function Service.PromptProduct(player,kind,amount,encounter)
  if drink and (Rules.BagUsed(player)&gt;=Progression.Capacity(player) or (player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0) then return false,&quot;Free one bag space for an energy drink.&quot; end
  if definition.Id==0 then
   if not RunService:IsStudio() then return false,&quot;This item is not on sale yet.&quot; end
-  if drink then player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player)
+  if drink then player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+(amount or Offers.ShopChestGold(Progression.PlayerLevel(player),kind)));Service.RedeemGold(player) end
   task.spawn(Profiles.Save,player,false)
   return true,&quot;Studio preview only. No Robux charged.&quot;,true
@@ -1095,10 +1194,10 @@ function Service.ProcessReceipt(receipt)
  local encounter=player:GetAttribute(&quot;PendingGoldEncounter&quot;)
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
   if Config.Products[kind].Crystals then
-   player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+Config.Products[kind].Crystals);Drinks.Deliver(player)
+   player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+Config.Products[kind].Crystals);Drinks.Deliver(player,{TeleportCrystals=Config.Products[kind].Crystals})
   elseif kind==&quot;EnergyDrink&quot; then
    -- Honour a paid receipt even if the bag filled after the prompt opened.
-   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player)
+   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else
    local amount=kind==&quot;GoldChest&quot; and math.max(player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute(&quot;PendingGoldProduct&quot;)==receipt.ProductId and (player:GetAttribute(&quot;PendingGoldAmount&quot;) or 0) or 0) or math.max(player:GetAttribute(kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
    player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+amount)
@@ -1110,8 +1209,8 @@ function Service.ProcessReceipt(receipt)
  if awarded then
   prompting[player]=nil
   if kind==&quot;GoldChest&quot; and merchants then merchants.Sold(player,encounter) end
-  local message=kind==&quot;EnergyDrink&quot; and ((player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 and &quot;Your paid energy drink is saved and waiting for one free bag space.&quot; or &quot;Energy drink added to your bag and toolbelt.&quot;) or &quot;Your chest of gold coins is yours!&quot;
-  if Config.Products[kind].Crystals then message=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0 and &quot;Your village teleport orbs are saved, waiting for bag space.&quot; or &quot;Village teleport orbs added to your bag and toolbelt.&quot;
+  local message=kind==&quot;EnergyDrink&quot; and ((player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 and &quot;Your bag is full. Your paid energy drink is at the item shop for pickup.&quot; or &quot;Energy drink added to your bag and toolbelt.&quot;) or &quot;Your chest of gold coins is yours!&quot;
+  if Config.Products[kind].Crystals then message=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0 and &quot;Your bag is full. Your remaining village teleport orbs are at the item shop for pickup.&quot; or &quot;Village teleport orbs added to your bag and toolbelt.&quot;
   elseif kind~=&quot;EnergyDrink&quot; and (player:GetAttribute(&quot;GoldCredit&quot;) or 0)&gt;0 then message=&quot;Your gold is safe. Gold above the wallet limit is saved and released as you spend.&quot; end
   feedback:FireClient(player,message)
  end
@@ -1226,14 +1325,14 @@ function Service.Claim(player,clock)
   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+reward.Drinks)
   player:SetAttribute(&quot;PendingBread&quot;,(player:GetAttribute(&quot;PendingBread&quot;) or 0)+reward.Bread)
   player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+reward.Orbs)
-  Drinks.Deliver(player);Service.Step(player,0,now);awarded=true;grantedReward=reward
+  Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs});Service.Step(player,0,now);awarded=true;grantedReward=reward
   return true
  end)
  busy[player]=nil
  if awarded then
   local waiting=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0
   grantedReward.Pending=waiting
-  return ok and (&quot;Today&apos;s reward is yours!&quot;..(waiting and &quot; Make room in your bag for the rest of your supplies.&quot; or &quot;&quot;)) or &quot;Today&apos;s reward is yours. Your journal is still saving.&quot;,grantedReward
+  return ok and (&quot;Today&apos;s reward is yours!&quot;..(waiting and &quot; Your bag is full. Collect the rest of your supplies at the item shop.&quot; or &quot;&quot;)) or &quot;Today&apos;s reward is yours. Your journal is still saving.&quot;,grantedReward
  end
  return &quot;Your journal is busy. Try collecting your gift again in a moment.&quot;
 end
@@ -1411,8 +1510,8 @@ function Debug.Execute(player,action)
   return &quot;All temple upgrades mastered.&quot;
  elseif action==&quot;Orb&quot; then
   player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+1)
-  Drinks.Deliver(player)
-  return (player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0 and &quot;Village teleport orb saved, waiting for bag space.&quot; or &quot;Village teleport orb added to your bag.&quot;
+  Drinks.Deliver(player,{TeleportCrystals=1})
+  return (player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0 and &quot;Your bag is full. Your village teleport orb is at the item shop for pickup.&quot; or &quot;Village teleport orb added to your bag.&quot;
  elseif action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
  elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=100000000; return &quot;Added ◉ 100,000,000.&quot;
  elseif action==&quot;Ores&quot; then
@@ -1439,23 +1538,22 @@ function Drinks.Equipped(player,kind)
  local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
  return tool and tool:GetAttribute(kind)==true and tool or nil
 end
-function Drinks.Deliver(player)
+function Drinks.Deliver(player,limits)
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not humanoid or humanoid.Health&lt;=0 then return 0 end
  local pending=player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0
- local moved=math.min(pending,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local moved=math.min(pending,limits and (limits.EnergyDrinks or 0) or pending,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if moved&gt;0 then
   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,pending-moved)
   player:SetAttribute(&quot;EnergyDrinks&quot;,(player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+moved)
  end
- local bread=math.min(player:GetAttribute(&quot;PendingBread&quot;) or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local bread=math.min(player:GetAttribute(&quot;PendingBread&quot;) or 0,limits and (limits.Bread or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if bread&gt;0 then player:SetAttribute(&quot;PendingBread&quot;,player:GetAttribute(&quot;PendingBread&quot;)-bread);player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+bread) end
- local crystals=math.min(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local crystals=math.min(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0,limits and (limits.TeleportCrystals or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if crystals&gt;0 then player:SetAttribute(&quot;PendingTeleportCrystals&quot;,player:GetAttribute(&quot;PendingTeleportCrystals&quot;)-crystals);player:SetAttribute(&quot;TeleportCrystals&quot;,(player:GetAttribute(&quot;TeleportCrystals&quot;) or 0)+crystals) end
  return moved+bread+crystals
 end
 function Drinks.Sync(player)
- Drinks.Deliver(player)
  for _,kind in {&quot;EnergyDrinkTool&quot;,&quot;BreadTool&quot;,&quot;TeleportCrystalTool&quot;} do
  local crystal=kind==&quot;TeleportCrystalTool&quot;
  local bread=kind==&quot;BreadTool&quot;
@@ -2632,6 +2730,8 @@ local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.ToolbeltSlots=player:GetAttribute(&quot;ToolbeltSlots&quot;) or &quot;&quot;
+ data.ToolbeltSuppressed=player:GetAttribute(&quot;ToolbeltSuppressed&quot;) or &quot;&quot;
  data.AutoMineEnabled=player:GetAttribute(&quot;AutoMineEnabled&quot;)==true
  data.AutoRunEnabled=player:GetAttribute(&quot;AutoRunEnabled&quot;)==true
  data.TutorialStep=player:GetAttribute(&quot;TutorialStep&quot;) or 0
@@ -2672,6 +2772,8 @@ end
 function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~=&quot;table&quot; or (data.Version~=1 and data.Version~=2) then return false end
+ player:SetAttribute(&quot;ToolbeltSlots&quot;,typeof(data.ToolbeltSlots)==&quot;string&quot; and #data.ToolbeltSlots&lt;=2048 and data.ToolbeltSlots or &quot;&quot;)
+ player:SetAttribute(&quot;ToolbeltSuppressed&quot;,typeof(data.ToolbeltSuppressed)==&quot;string&quot; and #data.ToolbeltSuppressed&lt;=32768 and data.ToolbeltSuppressed or &quot;&quot;)
  player:SetAttribute(&quot;StarterGranted&quot;,true)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
@@ -2929,6 +3031,7 @@ local Reset={}
 function Reset.Execute(player)
  player:SetAttribute(&quot;Teleporting&quot;,false)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
+ player:SetAttribute(&quot;ToolbeltSlots&quot;,&quot;&quot;);player:SetAttribute(&quot;ToolbeltSuppressed&quot;,&quot;&quot;)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
@@ -3504,7 +3607,7 @@ local function setup(player)
  player:SetAttribute(&quot;ProfileReady&quot;,true)
  Daily.Step(player,0,os.time())
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
- Drinks.Bind(player)
+ Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
  local function characterAdded(character)
   Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false)
   local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
@@ -3573,7 +3676,10 @@ end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
  if not allowed(player,.08) then return end
  local message
- if action==&quot;Setting&quot; then
+ if action==&quot;Toolbelt&quot; then
+  if require(script.Parent.ToolbeltService).Edit(player,a) then task.spawn(Profiles.Save,player,false) end
+ elseif action==&quot;CollectSupply&quot; then message=Commerce.CollectSupply(player,a)
+ elseif action==&quot;Setting&quot; then
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
@@ -4020,6 +4126,32 @@ function Temple.Build(map,api)
  local path=api.Part(&quot;Temple approach&quot;,Vector3.new(16,.15,10),Vector3.new(0,.1,123),Color3.fromRGB(177,158,124),Enum.Material.Cobblestone,folder)
 end
 return Temple
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ToolbeltService</string><ProtectedString name="Source">local Rules=require(game.ReplicatedStorage.Mining.ToolbeltRules)
+local Belt={}
+local function write(player,slots,suppressed)
+ local text=Rules.Encode(slots);local hidden=Rules.EncodeSuppressed(suppressed)
+ if player:GetAttribute(&quot;ToolbeltSlots&quot;)~=text then player:SetAttribute(&quot;ToolbeltSlots&quot;,text) end
+ if player:GetAttribute(&quot;ToolbeltSuppressed&quot;)~=hidden then player:SetAttribute(&quot;ToolbeltSuppressed&quot;,hidden) end
+end
+function Belt.Update(player)
+ if player:GetAttribute(&quot;ProfileReady&quot;)~=true then return end
+ write(player,Rules.Reconcile(player,Rules.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;)),Rules.Suppressed(player,player:GetAttribute(&quot;ToolbeltSuppressed&quot;))))
+end
+function Belt.Edit(player,requested)
+ if player:GetAttribute(&quot;ProfileReady&quot;)~=true then return false end
+ local slots,hidden=Rules.Edit(player,Rules.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;)),Rules.Suppressed(player,player:GetAttribute(&quot;ToolbeltSuppressed&quot;)),requested)
+ if not slots then return false end
+ write(player,slots,hidden);return true
+end
+function Belt.Bind(player)
+ local function update() Belt.Update(player) end
+ for _,key in {&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;TeleportCrystals&quot;,&quot;ProfileReady&quot;} do player:GetAttributeChangedSignal(key):Connect(update) end
+ local function itemAdded(item) item:GetAttributeChangedSignal(&quot;Durability&quot;):Connect(update);update() end
+ player.Pickaxes.ChildAdded:Connect(itemAdded);player.Pickaxes.ChildRemoved:Connect(update)
+ for _,item in player.Pickaxes:GetChildren() do itemAdded(item) end
+ update()
+end
+return Belt
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">VillageDetails</string><ProtectedString name="Source">-- Code-built village landmarks with a baked scenic mountain backdrop.
 local Details={}
 function Details.Build(map,api)
@@ -4657,7 +4789,7 @@ local function showGift(reward)
  if reward.Drinks&gt;0 then table.insert(lines,reward.Drinks..&quot; energy drink&quot;..(reward.Drinks==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Bread&gt;0 then table.insert(lines,reward.Bread..&quot; bread&quot;) end
  rewardText.Text=table.concat(lines,&quot;\n&quot;)
- pendingText.Text=reward.Pending and &quot;Make room in your bag to receive the rest of your supplies.&quot; or &quot;A little treasure for your mining empire.&quot;
+ pendingText.Text=reward.Pending and &quot;Your bag is full. The rest of your supplies are at the item shop for pickup.&quot; or &quot;A little treasure for your mining empire.&quot;
  rewardShade.Visible=true
  local layer=Instance.new(&quot;Frame&quot;);layer.Name=&quot;GiftConfetti&quot;;layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=20;layer.Parent=rewardShade
  for i=1,36 do
@@ -5499,7 +5631,7 @@ local passInfo={}
 local StarterGui=game:GetService(&quot;StarterGui&quot;)
 local hiddenCore={}
 local function menuCore(active)
- for _,kind in ipairs({Enum.CoreGuiType.Chat,Enum.CoreGuiType.PlayerList,Enum.CoreGuiType.Backpack}) do
+ for _,kind in ipairs({Enum.CoreGuiType.Chat,Enum.CoreGuiType.PlayerList}) do
   if active and hiddenCore[kind]==nil then
    local ok,enabled=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
    if ok then hiddenCore[kind]=enabled; pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
@@ -5597,6 +5729,16 @@ local function drawPickaxes()
 end
 local function drawUpgrades()
  local grid=tileGrid(120)
+ if mode==&quot;Upgrades&quot; then
+  for index,entry in {{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;}} do
+   local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute(&quot;Pending&quot;..kind) or 0
+   if n&gt;0 then
+    local row,text,cost=tile(grid,&quot;Collect_&quot;..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer(&quot;CollectSupply&quot;,kind) end)
+    row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
+    text.Text=label..&quot; ×&quot;..n..&quot;\nAlready yours • waiting at the shop&quot;;cost.Text=&quot;Collect one&quot;;cost.TextColor3=Color3.fromRGB(169,240,182)
+   end
+  end
+ end
  for _,id in ipairs(Config.UpgradeOrder) do
   if (mode==&quot;Temple&quot;)== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id==&quot;BagCapacity&quot;
@@ -5817,61 +5959,41 @@ local function drawWarehouse()
  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA(&quot;GuiObject&quot;) then v.ZIndex=6 end end
 end
 local function drawInventory()
- local waiting=player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0
- if waiting&gt;0 then labelRow(waiting..&quot; village teleport orbs waiting for bag space.&quot;,54) end
- local pending=player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0
- if pending&gt;0 then labelRow(pending..&quot; energy drink(s) waiting for free bag space.&quot;,54) end
- local pendingBread=player:GetAttribute(&quot;PendingBread&quot;) or 0
- if pendingBread&gt;0 then labelRow(pendingBread..&quot; bread waiting for free bag space.&quot;,54) end
- local grid=Instance.new(&quot;Frame&quot;); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
- local layout=Instance.new(&quot;UIGridLayout&quot;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
+ local pending=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)
+ if pending&gt;0 then labelRow(pending..&quot; supplies are at the item shop for pickup. Your bag was full.&quot;,44) end
+ local grid=Instance.new(&quot;Frame&quot;);grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
+ local layout=Instance.new(&quot;UIGridLayout&quot;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129))
+ layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112);layout.CellPadding=UDim2.fromOffset(9,9);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
  local count=0
- local crystals=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0
- if crystals&gt;0 then
+ local function item(name,caption,icon,color,key,callback,spec,order)
   count+=1
-  local card=UI.Button(grid,&quot;&quot;,UDim2.fromOffset(120,112),nil,function() request(&quot;EquipTeleportCrystal&quot;);open(nil) end)
-  card.Name=&quot;EquipTeleportCrystal&quot;;card.LayoutOrder=-3;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(62,113,150)
-  local picture=UI.Preview(card,&quot;TeleportCrystal&quot;);picture.Size=UDim2.fromOffset(48,48);picture.Position=UDim2.new(.5,-24,0,0);picture.CurrentCamera.FieldOfView=25
-  UI.Text(card,&quot;Village teleport orb ×&quot;..crystals..&quot;\nNext orb: &quot;..Rules.OrbCharges(player)..&quot;/3 charges\n&quot;..crystals..&quot; bag space(s)&quot;,UDim2.new(1,-8,0,61),UDim2.fromOffset(4,49),13)
+  local card=UI.ItemTile(grid,name,caption,icon,color,function()
+   if os.clock()&lt;(player:GetAttribute(&quot;LocalBeltSuppressClickUntil&quot;) or 0) then return end
+   if callback then callback() end
+  end,spec)
+  card.LayoutOrder=order or count
+  if key then card:SetAttribute(&quot;BeltKey&quot;,key) end
+  return card
  end
- local bread=player:GetAttribute(&quot;Bread&quot;) or 0
- if bread&gt;0 then
-  count+=1
-  local card=UI.Button(grid,&quot;Bread ×&quot;..bread..&quot;\n&quot;..bread..&quot; bag space(s)\nClick to equip • 2× recovery&quot;,UDim2.fromOffset(120,112),nil,function() request(&quot;EquipBread&quot;);open(nil) end)
-  card.Name=&quot;EquipBread&quot;;card.LayoutOrder=-2;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(150,101,49)
+ for index,entry in {{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;,&quot;EquipTeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;,&quot;EquipBread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;,&quot;EquipEnergyDrink&quot;}} do
+  local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
+  if n&gt;0 then item(action,label..&quot; ×&quot;..n..(key==&quot;TeleportCrystals&quot; and (&quot;\nNext orb: &quot;..Rules.OrbCharges(player)..&quot;/3 charges&quot;) or &quot;\nClick to equip&quot;),icon,nil,key,function() request(action) end,nil,-4+index) end
  end
- local drinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0
- if drinks&gt;0 then
-  count+=1
-  local card=UI.Button(grid,&quot;Energy drinks ×&quot;..drinks..&quot;\n&quot;..drinks..&quot; bag space(s)\nClick to equip • +100 energy&quot;,UDim2.fromOffset(120,112),nil,function() request(&quot;EquipEnergyDrink&quot;);open(nil) end)
-  card.Name=&quot;UseEnergyDrink&quot;;card.LayoutOrder=-1;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(45,119,102)
+ for _,id in Config.InventoryOreOrder do
+  if bag[id].Value&gt;0 then item(id..&quot;Stack&quot;,id..&quot; ×&quot;..bag[id].Value,&quot;Ore&quot;,Config.Ores[id].Color) end
  end
- for _,id in ipairs(Config.InventoryOreOrder) do
-  local n=bag[id].Value
-  if n&gt;0 then
-   count+=1
-   local card=UI.Button(grid,id..&quot;\n\n&quot;..n,UDim2.fromOffset(120,112))
-   card.Name=id..&quot;Stack&quot;; card.LayoutOrder=count; card.BackgroundColor3=Config.Ores[id].Color; card.TextStrokeTransparency=.5
+ for _,stack in miners:GetChildren() do
+  local spec=Rules.Build(stack:GetAttribute(&quot;Build&quot;))
+  if spec and not stack:GetAttribute(&quot;Building&quot;) then
+   item(stack.Name,&quot;Miner\n&quot;..Config.Heads[spec.Head].Name..&quot; • &quot;..math.floor((stack:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability*100)..&quot;%&quot;,&quot;Miner&quot;,nil,nil,nil,spec,1000+count)
   end
  end
- for _,stack in ipairs(miners:GetChildren()) do
-  local definition=Rules.Build(stack:GetAttribute(&quot;Build&quot;))
-  if definition and not stack:GetAttribute(&quot;Building&quot;) then
-   count+=1
-   local card=UI.Button(grid,&quot;Miner\n&quot;..Config.Heads[definition.Head].Name..&quot;\n&quot;..Config.Engines[definition.Engine].Name..&quot;\n&quot;..Config.Baskets[definition.Basket].Name..&quot;\n&quot;..Config.Frames[definition.Frame].Name..&quot;\nDrill &quot;..math.floor((stack:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[definition.Head].Durability)/Config.Heads[definition.Head].Durability*100)..&quot;%&quot;,UDim2.fromOffset(120,112))
-   card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
-  end
+ for _,pick in picks:GetChildren() do
+  local d=Config.Pickaxes[pick:GetAttribute(&quot;Kind&quot;)]
+  if d then item(pick.Name,d.Name..&quot; pickaxe\n&quot;..pick:GetAttribute(&quot;Durability&quot;)..&quot; / &quot;..d.Durability,&quot;Pickaxe&quot;,d.Color,&quot;Pickaxe:&quot;..pick.Name,function() request(&quot;EquipPickaxe&quot;,pick.Name) end,nil,100+d.Strength) end
  end
- for _,item in ipairs(picks:GetChildren()) do
-  local definition=Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)]
-  if definition then
-   count+=1
-   local card=UI.Button(grid,definition.Name..&quot; pickaxe\n&quot;..item:GetAttribute(&quot;Durability&quot;)..&quot; / &quot;..definition.Durability..&quot;\nClick to equip&quot;,UDim2.fromOffset(120,112),nil,function() request(&quot;EquipPickaxe&quot;,item.Name) end)
-   card.Name=item.Name; card.TextSize=13; card.LayoutOrder=100+definition.Strength
-  end
- end
- if count==0 then grid:Destroy(); labelRow(&quot;Your bag is empty. Mine ore or build a miner.&quot;,90) end
- UI.Button(footer,&quot;Close bag [B]&quot;,UDim2.fromScale(1,1),nil,function() open(nearShop) end)
+ if count==0 then grid:Destroy();labelRow(&quot;Your bag is empty. Mine ore or build a miner.&quot;,70) end
+ UI.Text(footer,Input.TouchEnabled and &quot;Hold a pickaxe or supply, then drag it to a shortcut. Drag shortcuts out to remove.&quot; or &quot;Drag pickaxes and supplies to the toolbelt. Drag shortcuts out to remove. B closes the bag.&quot;,UDim2.fromScale(1,1),nil,13)
 end
 local function componentColor(kind,id)
  if kind==&quot;Head&quot; then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
@@ -6009,6 +6131,8 @@ render=function()
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
  menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;)==true)
  if not mode then panel.Visible=false; return end
+ panel.Size=UDim2.new(.96,0,1,mode==&quot;Inventory&quot; and -110 or -16)
+ panel.Position=UDim2.new(.5,0,.5,mode==&quot;Inventory&quot; and -47 or 0)
  panel.Visible=true
  local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;ITEM SHOP&quot;,Temple=&quot;MINING TEMPLE&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
  title.Text=(titles[mode] or mode)..&quot;  |  ◉ &quot;..compact(cash.Value)
@@ -6019,13 +6143,24 @@ open=function(nextMode)
  if nextMode and (player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)) then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
+ player:SetAttribute(&quot;LocalMenuMode&quot;,mode)
+ player:SetAttribute(&quot;LocalBagOpen&quot;,mode==&quot;Inventory&quot;)
  player:SetAttribute(&quot;LocalShopActive&quot;,mode~=nil)
  if mode==&quot;Sell&quot; then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
-local function toggleInventory() if mode==&quot;Inventory&quot; then open(nearShop~=dismissedShop and nearShop or nil) else open(&quot;Inventory&quot;) end end
+local function toggleInventory() if mode==&quot;Inventory&quot; then dismissedShop=nearShop;open(nil) else open(&quot;Inventory&quot;) end end
 local toggleBag=Instance.new(&quot;BindableEvent&quot;);toggleBag.Name=&quot;ToggleBag&quot;;toggleBag.Parent=gui
 toggleBag.Event:Connect(toggleInventory)
+local equipBelt=Instance.new(&quot;BindableEvent&quot;);equipBelt.Name=&quot;EquipBeltItem&quot;;equipBelt.Parent=gui
+equipBelt.Event:Connect(function(key)
+ if typeof(key)~=&quot;string&quot; then return end
+ local id=key:match(&quot;^Pickaxe:(.+)$&quot;)
+ if id then request(&quot;EquipPickaxe&quot;,id)
+ elseif key==&quot;Bread&quot; then request(&quot;EquipBread&quot;)
+ elseif key==&quot;EnergyDrinks&quot; then request(&quot;EquipEnergyDrink&quot;)
+ elseif key==&quot;TeleportCrystals&quot; then request(&quot;EquipTeleportCrystal&quot;) end
+end)
 Actions:BindActionAtPriority(&quot;OpenInventory&quot;,function(_,state)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() then toggleInventory(); return Enum.ContextActionResult.Sink end
  return Enum.ContextActionResult.Pass
@@ -6087,7 +6222,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode==&quot;Sell&quot; or mode==&quot;Warehouse&quot; or mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Miners&quot; and not minerPage) then
+ if structural and (mode==&quot;Sell&quot; or mode==&quot;Warehouse&quot; or mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Upgrades&quot; or mode==&quot;Miners&quot; and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end
@@ -6141,6 +6276,7 @@ showToast=function(message)
   task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)
  end)
 end
+local localToast=Instance.new(&quot;BindableEvent&quot;);localToast.Name=&quot;LocalToast&quot;;localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue)
  if cue==&quot;DailyGift&quot; then return end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
@@ -6405,41 +6541,225 @@ RunService.RenderStepped:Connect(function()
   e.Core.Size=Vector3.new(.035,radius*1.8,radius*1.8);e.Core.Transparency=1-envelope*.18
  end
 end)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">ToolBar</string><ProtectedString name="Source">-- Roblox CoreGui owns the toolbelt. This handle-free tool is the Bag shortcut.
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">ToolBar</string><ProtectedString name="Source">-- Our shortcut UI equips real Roblox Tools; the server still validates every use.
 local player=game.Players.LocalPlayer
+local Input=game:GetService(&quot;UserInputService&quot;)
+local Actions=game:GetService(&quot;ContextActionService&quot;)
+local Run=game:GetService(&quot;RunService&quot;)
 local StarterGui=game:GetService(&quot;StarterGui&quot;)
-local gui=player:WaitForChild(&quot;PlayerGui&quot;):WaitForChild(&quot;GameInterface&quot;)
-local toggle=gui:WaitForChild(&quot;ToggleBag&quot;)
-local function enable()
- local ok=pcall(StarterGui.SetCoreGuiEnabled,StarterGui,Enum.CoreGuiType.Backpack,true)
- if not ok then task.delay(.5,enable) end
+local remotes=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local Rules=require(remotes.Rules)
+local Belt=require(remotes.ToolbeltRules)
+local Config=require(remotes.Config)
+local Progression=require(remotes.Progression)
+local UI=require(remotes.UI)
+local interface=player:WaitForChild(&quot;PlayerGui&quot;):WaitForChild(&quot;GameInterface&quot;)
+local toggle=interface:WaitForChild(&quot;ToggleBag&quot;)
+local equipEvent=interface:WaitForChild(&quot;EquipBeltItem&quot;)
+local function notify(message) local event=interface:FindFirstChild(&quot;LocalToast&quot;);if event then event:Fire(message) end end
+player:SetAttribute(&quot;LocalCustomToolbelt&quot;,true)
+local function disableNative()
+ local ok=pcall(StarterGui.SetCoreGuiEnabled,StarterGui,Enum.CoreGuiType.Backpack,false)
+ if not ok then task.delay(.5,disableNative) end
 end
-enable()
-local function attach(backpack)
- for _,v in backpack:GetChildren() do if v:GetAttribute(&quot;BagShortcut&quot;) then return end end
- local bag=Instance.new(&quot;Tool&quot;);bag.Name=&quot;Bag&quot;;bag.ToolTip=&quot;Open your bag&quot;;bag.RequiresHandle=false;bag.CanBeDropped=false
- bag:SetAttribute(&quot;BagShortcut&quot;,true)
- bag.Equipped:Connect(function()
-  -- A slot tap opens the menu immediately, without needing another use/tap.
-  task.defer(function()
-   if bag.Parent==player.Character then bag.Parent=backpack end
-   toggle:Fire()
-  end)
- end)
- local Rules=require(game.ReplicatedStorage.Mining.Rules)
- local Progression=require(game.ReplicatedStorage.Mining.Progression)
- local connection
- local function update()
-  if not bag.Parent then return end
-  bag.Name=&quot;Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
+disableNative()
+local gui=Instance.new(&quot;ScreenGui&quot;)
+gui.Name=&quot;Toolbelt&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=30;gui.Parent=player.PlayerGui
+local root=Instance.new(&quot;Frame&quot;)
+root.Name=&quot;Bar&quot;;root.BackgroundTransparency=1;root.Size=UDim2.new(1,-24,0,76);root.Position=UDim2.new(0,12,1,-82);root.Parent=gui
+local bag,bagLabel=UI.ItemTile(root,&quot;BagButton&quot;,&quot;Bag&quot;,&quot;Bag&quot;,nil,function() toggle:Fire() end)
+local fill=Instance.new(&quot;Frame&quot;)
+fill.Name=&quot;CapacityFill&quot;;fill.BorderSizePixel=0;fill.BackgroundTransparency=.45;fill.AnchorPoint=Vector2.new(0,1);fill.Position=UDim2.fromScale(0,1);fill.Size=UDim2.fromScale(1,0);fill.Parent=bag
+local strip=Instance.new(&quot;ScrollingFrame&quot;)
+strip.Name=&quot;Items&quot;;strip.BackgroundTransparency=1;strip.BorderSizePixel=0;strip.ScrollBarThickness=3;strip.ScrollingDirection=Enum.ScrollingDirection.X;strip.ElasticBehavior=Enum.ElasticBehavior.WhenScrollable;strip.CanvasSize=UDim2.new();strip.Parent=root
+local layout=Instance.new(&quot;UIListLayout&quot;)
+layout.FillDirection=Enum.FillDirection.Horizontal;layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Padding=UDim.new(0,6);layout.Parent=strip
+local previous,nextButton
+previous=UI.Button(root,&quot;‹&quot;,UDim2.fromOffset(22,28),nil,function() strip.CanvasPosition=Vector2.new(math.max(0,strip.CanvasPosition.X-240),0) end)
+nextButton=UI.Button(root,&quot;›&quot;,UDim2.fromOffset(22,28),nil,function() strip.CanvasPosition=Vector2.new(math.min(math.max(0,strip.AbsoluteCanvasSize.X-strip.AbsoluteSize.X),strip.CanvasPosition.X+240),0) end)
+previous.Name=&quot;ScrollLeft&quot;;nextButton.Name=&quot;ScrollRight&quot;;previous.ZIndex=6;nextButton.ZIndex=6
+local slots=Belt.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;))
+local buttons={};local dragging;local signature=&quot;&quot;;local cardWidth,cardHeight=76,72
+local function info(key)
+ if key==&quot;Bread&quot; then return &quot;Bread ×&quot;..(player:GetAttribute(key) or 0),&quot;Bread&quot; end
+ if key==&quot;EnergyDrinks&quot; then return &quot;Drink ×&quot;..(player:GetAttribute(key) or 0),&quot;EnergyDrink&quot; end
+ if key==&quot;TeleportCrystals&quot; then return &quot;Orb ×&quot;..(player:GetAttribute(key) or 0)..&quot; • &quot;..Rules.OrbCharges(player)..&quot;/3&quot;,&quot;TeleportCrystal&quot; end
+ local id=key:match(&quot;^Pickaxe:(.+)$&quot;);local item=id and player.Pickaxes:FindFirstChild(id)
+ local d=item and Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)]
+ if d then return d.Name..&quot;\n&quot;..(item:GetAttribute(&quot;Durability&quot;) or 0),&quot;Pickaxe&quot;,d.Color end
+ return &quot;Empty&quot;,nil
+end
+local function toolKey(tool)
+ if not tool then return end
+ if tool:GetAttribute(&quot;PickaxeId&quot;) then return &quot;Pickaxe:&quot;..(tool:GetAttribute(&quot;ItemId&quot;) or &quot;&quot;) end
+ if tool:GetAttribute(&quot;BreadTool&quot;) then return &quot;Bread&quot; end
+ if tool:GetAttribute(&quot;EnergyDrinkTool&quot;) then return &quot;EnergyDrinks&quot; end
+ if tool:GetAttribute(&quot;TeleportCrystalTool&quot;) then return &quot;TeleportCrystals&quot; end
+end
+local function usable()
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
+ if player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalBagOpen&quot;) then return false end
+ for _,name in {&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;,&quot;Teleporting&quot;,&quot;LocalDebugEnabled&quot;} do if player:GetAttribute(name) then return false end end
+ local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ return h and h.Health&gt;0
+end
+local function equip(key)
+ if not usable() or key==&quot;&quot; or os.clock()&lt;(player:GetAttribute(&quot;LocalBeltSuppressClickUntil&quot;) or 0) then return end
+ if not Belt.Has(player,key) then notify(&quot;None left. Find or buy more to refill this shortcut.&quot;);return end
+ local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
+ if h and toolKey(tool)==key then h:UnequipTools() else equipEvent:Fire(key) end
+end
+local function sizeBar()
+ local count=player:GetAttribute(&quot;LocalBagOpen&quot;) and 10 or 0
+ if count==0 then for i=1,10 do if slots[i]~=&quot;&quot; then count=i end end end
+ local mobile=Input.TouchEnabled
+ cardWidth=mobile and 70 or 82;cardHeight=mobile and 68 or 76
+ root.Size=UDim2.new(1,-24,0,cardHeight+4);root.Position=UDim2.new(0,12,1,-cardHeight-10)
+ bag.Size=UDim2.fromOffset(cardWidth+8,cardHeight)
+ local start=cardWidth+18
+ local available=math.max(40,root.AbsoluteSize.X-start)
+ local content=count&gt;0 and count*(cardWidth+6)-6 or 0
+ local width=math.min(available,content)
+ strip.Size=UDim2.fromOffset(width,cardHeight+4)
+ strip.Position=UDim2.fromOffset(start+(available-width)/2,0)
+ strip.CanvasSize=UDim2.fromOffset(content,cardHeight)
+ local overflow=content&gt;width+1
+ previous.Visible=overflow;nextButton.Visible=overflow
+ previous.Position=UDim2.fromOffset(strip.Position.X.Offset,cardHeight/2-14)
+ nextButton.Position=UDim2.fromOffset(strip.Position.X.Offset+width-22,cardHeight/2-14)
+ for i,button in buttons do button.Size=UDim2.fromOffset(cardWidth,cardHeight);button.Visible=i&lt;=count end
+ -- Reserve the bottom strip for shortcuts rather than covering the native joystick/jump.
+ local touch=player.PlayerGui:FindFirstChild(&quot;TouchGui&quot;)
+ local controls=touch and touch:FindFirstChild(&quot;TouchControlFrame&quot;)
+ if controls and mobile then controls.Size=UDim2.new(1,0,1,-86) end
+end
+local function redraw()
+ if dragging then return end
+ slots=Belt.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;))
+ for _,button in buttons do button:Destroy() end;buttons={}
+ for i=1,10 do
+  local key=slots[i];local caption,kind,color=info(key)
+  local button,label,view
+  if kind then button,label,view=UI.ItemTile(strip,&quot;Slot&quot;..i,caption,kind,color,function() equip(key) end)
+  else
+   button=UI.Button(strip,&quot;&quot;,UDim2.new(),nil,function() end)
+   label=UI.Text(button,&quot;Drop item here&quot;,UDim2.new(1,-4,1,-20),UDim2.fromOffset(2,20),11)
+  end
+  button:SetAttribute(&quot;BeltSlot&quot;,i);button:SetAttribute(&quot;BeltKey&quot;,key);button.LayoutOrder=i
+  label.TextSize=11
+  if kind then label.Size=UDim2.new(1,-6,.58,0);label.Position=UDim2.new(0,3,.42,0) else label.Visible=player:GetAttribute(&quot;LocalBagOpen&quot;)==true end
+  if kind and not Belt.Has(player,key) then button.BackgroundColor3=Color3.fromRGB(56,61,68);view.ImageTransparency=.65;label.TextColor3=Color3.fromRGB(159,164,171) end
+  local hotkey=UI.Text(button,i==10 and &quot;0&quot; or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
+  hotkey.Name=&quot;Hotkey&quot;;hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
+  local stroke=Instance.new(&quot;UIStroke&quot;);stroke.Name=&quot;SelectionBorder&quot;;stroke.Thickness=2;stroke.Color=UI.Colors.Gold;stroke.Enabled=false;stroke.Parent=button
+  buttons[i]=button
  end
- bag.Parent=backpack
- connection=game:GetService(&quot;RunService&quot;).Heartbeat:Connect(update)
- bag.Destroying:Connect(function() connection:Disconnect() end)
- update()
+ sizeBar()
 end
-player.ChildAdded:Connect(function(child) if child:IsA(&quot;Backpack&quot;) then attach(child) end end)
-attach(player:WaitForChild(&quot;Backpack&quot;))
+local function at(position,object)
+ local a,s=object.AbsolutePosition,object.AbsoluteSize
+ return position.X&gt;=a.X and position.Y&gt;=a.Y and position.X&lt;=a.X+s.X and position.Y&lt;=a.Y+s.Y
+end
+local function finish(cancel)
+ local drag=dragging;if not drag then return end;dragging=nil
+ strip.ScrollingEnabled=true
+ if drag.Scroll then drag.Scroll.ScrollingEnabled=drag.WasScrolling end
+ if drag.Ghost then drag.Ghost:Destroy() end
+ if not cancel and drag.Active and player:GetAttribute(&quot;LocalBagOpen&quot;) then
+  local current=Belt.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;))
+  local origin=table.find(current,drag.Key)
+  if at(drag.Position,strip) then
+   local index=math.clamp(math.floor((drag.Position.X-strip.AbsolutePosition.X+strip.CanvasPosition.X)/(cardWidth+6))+1,1,10)
+   if origin then current[origin],current[index]=current[index],drag.Key else current[index]=drag.Key end
+   remotes.GameRequest:FireServer(&quot;Toolbelt&quot;,current)
+  elseif origin then current[origin]=&quot;&quot;;remotes.GameRequest:FireServer(&quot;Toolbelt&quot;,current) end
+ end
+ if drag.Active then player:SetAttribute(&quot;LocalBeltSuppressClickUntil&quot;,os.clock()+.35) end
+ signature=&quot;&quot;;redraw()
+end
+local function beginDrag(input)
+ if not gui.Enabled or not player:GetAttribute(&quot;LocalBagOpen&quot;) then return end
+ if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch then return end
+ local point=Vector2.new(input.Position.X,input.Position.Y)
+ for _,hit in player.PlayerGui:GetGuiObjectsAtPosition(point.X,point.Y) do
+  local object=hit
+  while object and object~=player.PlayerGui do
+   local key=object:GetAttribute(&quot;BeltKey&quot;)
+   if key and key~=&quot;&quot; then
+    dragging={Key=key,Input=input,Start=point,Position=point,Time=os.clock(),Source=object}
+    local parent=object.Parent
+    while parent and parent~=player.PlayerGui do
+     if parent:IsA(&quot;ScrollingFrame&quot;) then dragging.Scroll=parent;dragging.WasScrolling=parent.ScrollingEnabled;break end
+     parent=parent.Parent
+    end
+    return
+   end
+   object=object.Parent
+  end
+ end
+end
+Input.InputBegan:Connect(beginDrag)
+Input.InputChanged:Connect(function(input)
+ local drag=dragging
+ if not drag or not (input==drag.Input or input.UserInputType==Enum.UserInputType.MouseMovement) then return end
+ drag.Position=Vector2.new(input.Position.X,input.Position.Y)
+ local distance=(drag.Position-drag.Start).Magnitude
+ if not drag.Active and distance&gt;8 then
+  if drag.Input.UserInputType==Enum.UserInputType.Touch and os.clock()-drag.Time&lt;.22 then finish(true);return end
+  drag.Active=true;player:SetAttribute(&quot;LocalBeltSuppressClickUntil&quot;,os.clock()+60)
+  if drag.Scroll then drag.Scroll.ScrollingEnabled=false end;strip.ScrollingEnabled=false
+  local caption,kind,color=info(drag.Key)
+  drag.Ghost=UI.ItemTile(gui,&quot;DraggedItem&quot;,caption,kind,color)
+  drag.Ghost.Size=UDim2.fromOffset(82,76);drag.Ghost.AnchorPoint=Vector2.new(.5,.5)
+ end
+ if drag.Active then drag.Ghost.Position=UDim2.fromOffset(drag.Position.X,drag.Position.Y) end
+end)
+Input.InputEnded:Connect(function(input)
+ if dragging and (input==dragging.Input or input.UserInputType==Enum.UserInputType.MouseButton1) then finish(false) end
+end)
+Input.WindowFocusReleased:Connect(function() finish(true) end)
+player.CharacterRemoving:Connect(function() finish(true) end)
+local keycodes={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six,Enum.KeyCode.Seven,Enum.KeyCode.Eight,Enum.KeyCode.Nine,Enum.KeyCode.Zero}
+for i,keycode in keycodes do
+ Actions:BindActionAtPriority(&quot;BeltSlot&quot;..i,function(_,state)
+  if state~=Enum.UserInputState.Begin or Input:GetFocusedTextBox() or not usable() then return Enum.ContextActionResult.Pass end
+  equip(Belt.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;))[i]);return Enum.ContextActionResult.Sink
+ end,false,3100,keycode)
+end
+UI.Responsive(gui,sizeBar)
+local elapsed=0
+Run.Heartbeat:Connect(function(dt)
+ elapsed+=dt;if elapsed&lt;.08 then return end;elapsed=0
+ gui.Enabled=usable()==true
+ local open=player:GetAttribute(&quot;LocalBagOpen&quot;)==true
+ if dragging and (not gui.Enabled or not open) then finish(true) end
+ local used,maximum=Rules.BagUsed(player),Progression.Capacity(player)
+ bagLabel.Text=(open and &quot;Close Bag&quot; or &quot;Bag&quot;)..&quot;\n&quot;..used..&quot;/&quot;..maximum
+ local fraction=used/math.max(1,maximum)
+ fill.Size=UDim2.fromScale(1,math.clamp(fraction,0,1))
+ fill.BackgroundColor3=fraction&gt;=1 and Color3.fromRGB(218,70,68) or fraction&gt;.8 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
+ local nextSignature=(player:GetAttribute(&quot;ToolbeltSlots&quot;) or &quot;&quot;)..tostring(open)
+
+ if nextSignature~=signature and not dragging then signature=nextSignature;redraw() end
+ local selected=toolKey(player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;))
+ for i,button in buttons do
+  button.SelectionBorder.Enabled=slots[i]~=&quot;&quot; and slots[i]==selected
+  local label=button:FindFirstChild(&quot;Caption&quot;);local view=button:FindFirstChildOfClass(&quot;ViewportFrame&quot;)
+  if label and view then
+   label.Text=info(slots[i]);local empty=not Belt.Has(player,slots[i])
+   view.ImageTransparency=empty and .65 or 0;label.TextColor3=empty and Color3.fromRGB(159,164,171) or UI.Colors.Text
+   button.BackgroundColor3=empty and Color3.fromRGB(56,61,68) or UI.Colors.Row
+  end
+ end
+ if dragging and dragging.Active then
+  local x=dragging.Position.X;local left=strip.AbsolutePosition.X
+  local direction=x&lt;left+28 and -1 or x&gt;left+strip.AbsoluteSize.X-28 and 1 or 0
+  strip.CanvasPosition=Vector2.new(math.clamp(strip.CanvasPosition.X+direction*24,0,math.max(0,strip.AbsoluteCanvasSize.X-strip.AbsoluteSize.X)),0)
+ end
+ sizeBar()
+end)
+redraw()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">WarehouseVisuals</string><ProtectedString name="Source">-- Personal boxes are cosmetic; native streaming handles the shared building.
 local player=game.Players.LocalPlayer
 local Tags=game:GetService(&quot;CollectionService&quot;)

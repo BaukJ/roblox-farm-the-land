@@ -8,23 +8,22 @@ function Drinks.Equipped(player,kind)
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
  return tool and tool:GetAttribute(kind)==true and tool or nil
 end
-function Drinks.Deliver(player)
+function Drinks.Deliver(player,limits)
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  if not player:GetAttribute("ProfileReady") or not humanoid or humanoid.Health<=0 then return 0 end
  local pending=player:GetAttribute("PendingEnergyDrinks") or 0
- local moved=math.min(pending,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local moved=math.min(pending,limits and (limits.EnergyDrinks or 0) or pending,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if moved>0 then
   player:SetAttribute("PendingEnergyDrinks",pending-moved)
   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+moved)
  end
- local bread=math.min(player:GetAttribute("PendingBread") or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local bread=math.min(player:GetAttribute("PendingBread") or 0,limits and (limits.Bread or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if bread>0 then player:SetAttribute("PendingBread",player:GetAttribute("PendingBread")-bread);player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread) end
- local crystals=math.min(player:GetAttribute("PendingTeleportCrystals") or 0,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local crystals=math.min(player:GetAttribute("PendingTeleportCrystals") or 0,limits and (limits.TeleportCrystals or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if crystals>0 then player:SetAttribute("PendingTeleportCrystals",player:GetAttribute("PendingTeleportCrystals")-crystals);player:SetAttribute("TeleportCrystals",(player:GetAttribute("TeleportCrystals") or 0)+crystals) end
  return moved+bread+crystals
 end
 function Drinks.Sync(player)
- Drinks.Deliver(player)
  for _,kind in {"EnergyDrinkTool","BreadTool","TeleportCrystalTool"} do
  local crystal=kind=="TeleportCrystalTool"
  local bread=kind=="BreadTool"

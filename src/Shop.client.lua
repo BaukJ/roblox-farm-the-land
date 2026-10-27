@@ -18,7 +18,7 @@ local passInfo={}
 local StarterGui=game:GetService("StarterGui")
 local hiddenCore={}
 local function menuCore(active)
- for _,kind in ipairs({Enum.CoreGuiType.Chat,Enum.CoreGuiType.PlayerList,Enum.CoreGuiType.Backpack}) do
+ for _,kind in ipairs({Enum.CoreGuiType.Chat,Enum.CoreGuiType.PlayerList}) do
   if active and hiddenCore[kind]==nil then
    local ok,enabled=pcall(StarterGui.GetCoreGuiEnabled,StarterGui,kind)
    if ok then hiddenCore[kind]=enabled; pcall(StarterGui.SetCoreGuiEnabled,StarterGui,kind,false) end
@@ -116,6 +116,16 @@ local function drawPickaxes()
 end
 local function drawUpgrades()
  local grid=tileGrid(120)
+ if mode=="Upgrades" then
+  for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
+   local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute("Pending"..kind) or 0
+   if n>0 then
+    local row,text,cost=tile(grid,"Collect_"..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer("CollectSupply",kind) end)
+    row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
+    text.Text=label.." ×"..n.."\nAlready yours • waiting at the shop";cost.Text="Collect one";cost.TextColor3=Color3.fromRGB(169,240,182)
+   end
+  end
+ end
  for _,id in ipairs(Config.UpgradeOrder) do
   if (mode=="Temple")== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
@@ -336,61 +346,41 @@ local function drawWarehouse()
  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=6 end end
 end
 local function drawInventory()
- local waiting=player:GetAttribute("PendingTeleportCrystals") or 0
- if waiting>0 then labelRow(waiting.." village teleport orbs waiting for bag space.",54) end
- local pending=player:GetAttribute("PendingEnergyDrinks") or 0
- if pending>0 then labelRow(pending.." energy drink(s) waiting for free bag space.",54) end
- local pendingBread=player:GetAttribute("PendingBread") or 0
- if pendingBread>0 then labelRow(pendingBread.." bread waiting for free bag space.",54) end
- local grid=Instance.new("Frame"); grid.Size=UDim2.new(1,-12,0,0); grid.AutomaticSize=Enum.AutomaticSize.Y; grid.BackgroundTransparency=1; grid.Parent=body
- local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129));layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112); layout.CellPadding=UDim2.fromOffset(9,9); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=grid
+ local pending=(player:GetAttribute("PendingTeleportCrystals") or 0)+(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)
+ if pending>0 then labelRow(pending.." supplies are at the item shop for pickup. Your bag was full.",44) end
+ local grid=Instance.new("Frame");grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
+ local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129))
+ layout.CellSize=UDim2.fromOffset(math.floor((body.AbsoluteSize.X-12-(columns-1)*9)/columns),112);layout.CellPadding=UDim2.fromOffset(9,9);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
  local count=0
- local crystals=player:GetAttribute("TeleportCrystals") or 0
- if crystals>0 then
+ local function item(name,caption,icon,color,key,callback,spec,order)
   count+=1
-  local card=UI.Button(grid,"",UDim2.fromOffset(120,112),nil,function() request("EquipTeleportCrystal");open(nil) end)
-  card.Name="EquipTeleportCrystal";card.LayoutOrder=-3;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(62,113,150)
-  local picture=UI.Preview(card,"TeleportCrystal");picture.Size=UDim2.fromOffset(48,48);picture.Position=UDim2.new(.5,-24,0,0);picture.CurrentCamera.FieldOfView=25
-  UI.Text(card,"Village teleport orb ×"..crystals.."\nNext orb: "..Rules.OrbCharges(player).."/3 charges\n"..crystals.." bag space(s)",UDim2.new(1,-8,0,61),UDim2.fromOffset(4,49),13)
+  local card=UI.ItemTile(grid,name,caption,icon,color,function()
+   if os.clock()<(player:GetAttribute("LocalBeltSuppressClickUntil") or 0) then return end
+   if callback then callback() end
+  end,spec)
+  card.LayoutOrder=order or count
+  if key then card:SetAttribute("BeltKey",key) end
+  return card
  end
- local bread=player:GetAttribute("Bread") or 0
- if bread>0 then
-  count+=1
-  local card=UI.Button(grid,"Bread ×"..bread.."\n"..bread.." bag space(s)\nClick to equip • 2× recovery",UDim2.fromOffset(120,112),nil,function() request("EquipBread");open(nil) end)
-  card.Name="EquipBread";card.LayoutOrder=-2;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(150,101,49)
+ for index,entry in {{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"}} do
+  local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
+  if n>0 then item(action,label.." ×"..n..(key=="TeleportCrystals" and ("\nNext orb: "..Rules.OrbCharges(player).."/3 charges") or "\nClick to equip"),icon,nil,key,function() request(action) end,nil,-4+index) end
  end
- local drinks=player:GetAttribute("EnergyDrinks") or 0
- if drinks>0 then
-  count+=1
-  local card=UI.Button(grid,"Energy drinks ×"..drinks.."\n"..drinks.." bag space(s)\nClick to equip • +100 energy",UDim2.fromOffset(120,112),nil,function() request("EquipEnergyDrink");open(nil) end)
-  card.Name="UseEnergyDrink";card.LayoutOrder=-1;card.TextSize=13;card.BackgroundColor3=Color3.fromRGB(45,119,102)
+ for _,id in Config.InventoryOreOrder do
+  if bag[id].Value>0 then item(id.."Stack",id.." ×"..bag[id].Value,"Ore",Config.Ores[id].Color) end
  end
- for _,id in ipairs(Config.InventoryOreOrder) do
-  local n=bag[id].Value
-  if n>0 then
-   count+=1
-   local card=UI.Button(grid,id.."\n\n"..n,UDim2.fromOffset(120,112))
-   card.Name=id.."Stack"; card.LayoutOrder=count; card.BackgroundColor3=Config.Ores[id].Color; card.TextStrokeTransparency=.5
+ for _,stack in miners:GetChildren() do
+  local spec=Rules.Build(stack:GetAttribute("Build"))
+  if spec and not stack:GetAttribute("Building") then
+   item(stack.Name,"Miner\n"..Config.Heads[spec.Head].Name.." • "..math.floor((stack:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability*100).."%","Miner",nil,nil,nil,spec,1000+count)
   end
  end
- for _,stack in ipairs(miners:GetChildren()) do
-  local definition=Rules.Build(stack:GetAttribute("Build"))
-  if definition and not stack:GetAttribute("Building") then
-   count+=1
-   local card=UI.Button(grid,"Miner\n"..Config.Heads[definition.Head].Name.."\n"..Config.Engines[definition.Engine].Name.."\n"..Config.Baskets[definition.Basket].Name.."\n"..Config.Frames[definition.Frame].Name.."\nDrill "..math.floor((stack:GetAttribute("HeadDurability") or Config.Heads[definition.Head].Durability)/Config.Heads[definition.Head].Durability*100).."%",UDim2.fromOffset(120,112))
-   card.TextSize=12; card.Name=stack.Name; card.LayoutOrder=1000+count
-  end
+ for _,pick in picks:GetChildren() do
+  local d=Config.Pickaxes[pick:GetAttribute("Kind")]
+  if d then item(pick.Name,d.Name.." pickaxe\n"..pick:GetAttribute("Durability").." / "..d.Durability,"Pickaxe",d.Color,"Pickaxe:"..pick.Name,function() request("EquipPickaxe",pick.Name) end,nil,100+d.Strength) end
  end
- for _,item in ipairs(picks:GetChildren()) do
-  local definition=Config.Pickaxes[item:GetAttribute("Kind")]
-  if definition then
-   count+=1
-   local card=UI.Button(grid,definition.Name.." pickaxe\n"..item:GetAttribute("Durability").." / "..definition.Durability.."\nClick to equip",UDim2.fromOffset(120,112),nil,function() request("EquipPickaxe",item.Name) end)
-   card.Name=item.Name; card.TextSize=13; card.LayoutOrder=100+definition.Strength
-  end
- end
- if count==0 then grid:Destroy(); labelRow("Your bag is empty. Mine ore or build a miner.",90) end
- UI.Button(footer,"Close bag [B]",UDim2.fromScale(1,1),nil,function() open(nearShop) end)
+ if count==0 then grid:Destroy();labelRow("Your bag is empty. Mine ore or build a miner.",70) end
+ UI.Text(footer,Input.TouchEnabled and "Hold a pickaxe or supply, then drag it to a shortcut. Drag shortcuts out to remove." or "Drag pickaxes and supplies to the toolbelt. Drag shortcuts out to remove. B closes the bag.",UDim2.fromScale(1,1),nil,13)
 end
 local function componentColor(kind,id)
  if kind=="Head" then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
@@ -528,6 +518,8 @@ render=function()
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
  menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
+ panel.Size=UDim2.new(.96,0,1,mode=="Inventory" and -110 or -16)
+ panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
  title.Text=(titles[mode] or mode).."  |  ◉ "..compact(cash.Value)
@@ -538,13 +530,24 @@ open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
+ player:SetAttribute("LocalMenuMode",mode)
+ player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
  if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
-local function toggleInventory() if mode=="Inventory" then open(nearShop~=dismissedShop and nearShop or nil) else open("Inventory") end end
+local function toggleInventory() if mode=="Inventory" then dismissedShop=nearShop;open(nil) else open("Inventory") end end
 local toggleBag=Instance.new("BindableEvent");toggleBag.Name="ToggleBag";toggleBag.Parent=gui
 toggleBag.Event:Connect(toggleInventory)
+local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equipBelt.Parent=gui
+equipBelt.Event:Connect(function(key)
+ if typeof(key)~="string" then return end
+ local id=key:match("^Pickaxe:(.+)$")
+ if id then request("EquipPickaxe",id)
+ elseif key=="Bread" then request("EquipBread")
+ elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
+ elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
+end)
 Actions:BindActionAtPriority("OpenInventory",function(_,state)
  if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() then toggleInventory(); return Enum.ContextActionResult.Sink end
  return Enum.ContextActionResult.Pass
@@ -606,7 +609,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
+ if structural and (mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Upgrades" or mode=="Miners" and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end
@@ -660,6 +663,7 @@ showToast=function(message)
   task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)
  end)
 end
+local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue)
  if cue=="DailyGift" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end

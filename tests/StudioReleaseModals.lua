@@ -15,7 +15,7 @@ task.spawn(function()
   assert(p:GetAttribute("LocalLevelActive"),"Queued level popup was lost")
   local card=p.PlayerGui.MiningHUD.LevelUpCelebration.MilestoneCard
   assert(card.Subtitle.TextFits,"First level text clipped")
-  assert(not game:GetService("StarterGui"):GetCoreGuiEnabled(Enum.CoreGuiType.Backpack),"Belt overlaps level popup")
+  assert(not p.PlayerGui.Toolbelt.Enabled,"Toolbelt overlaps level popup")
   print("PASS RELEASE MODALS: level waits behind shop, opens afterwards, text fits and belt hidden")
  end,debug.traceback)
  p.PlayerGui.MiningHUD.SkipLevelUpPopups:Fire(true);task.wait(.4)

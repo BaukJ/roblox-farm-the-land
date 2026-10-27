@@ -42,8 +42,8 @@ function Debug.Execute(player,action)
   return "All temple upgrades mastered."
  elseif action=="Orb" then
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+1)
-  Drinks.Deliver(player)
-  return (player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Village teleport orb saved, waiting for bag space." or "Village teleport orb added to your bag."
+  Drinks.Deliver(player,{TeleportCrystals=1})
+  return (player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your village teleport orb is at the item shop for pickup." or "Village teleport orb added to your bag."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
  elseif action=="Money" then player.leaderstats.Cash.Value+=100000000; return "Added ◉ 100,000,000."
  elseif action=="Ores" then

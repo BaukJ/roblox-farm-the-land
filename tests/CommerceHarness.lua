@@ -33,11 +33,11 @@ local Progression={PlayerLevel=function()return testLevel end}
 local capacity=30;local equipped=true
 Progression.Capacity=function()return capacity end
 local Rules={BagUsed=function(player)return (player:GetAttribute('EnergyDrinks') or 0)+(player:GetAttribute('Bread') or 0)+(player:GetAttribute('TeleportCrystals') or 0) end}
-local Drinks={Equipped=function()return equipped end,Deliver=function(player)
+local Drinks={Equipped=function()return equipped end,Sync=function() end,Deliver=function(player,limits)
  local pending=player:GetAttribute('PendingEnergyDrinks') or 0
- local moved=math.min(pending,math.max(0,capacity-Rules.BagUsed(player)))
+ local moved=math.min(pending,limits and (limits.EnergyDrinks or 0) or pending,math.max(0,capacity-Rules.BagUsed(player)))
  player:SetAttribute('PendingEnergyDrinks',pending-moved);player:SetAttribute('EnergyDrinks',(player:GetAttribute('EnergyDrinks') or 0)+moved)
- local crystals=math.min(player:GetAttribute('PendingTeleportCrystals') or 0,math.max(0,capacity-Rules.BagUsed(player)))
+ local crystals=math.min(player:GetAttribute('PendingTeleportCrystals') or 0,limits and (limits.TeleportCrystals or 0) or math.huge,math.max(0,capacity-Rules.BagUsed(player)))
  player:SetAttribute('PendingTeleportCrystals',(player:GetAttribute('PendingTeleportCrystals') or 0)-crystals);player:SetAttribute('TeleportCrystals',(player:GetAttribute('TeleportCrystals') or 0)+crystals)
  return moved+crystals
 end}
@@ -129,6 +129,14 @@ local function run(Service)
  capacity+=2;Drinks.Deliver(p);assert(p:GetAttribute('TeleportCrystals')==3 and p:GetAttribute('PendingTeleportCrystals')==1)
  assert(p.leaderstats.Cash.Value==gold and removed==visits,'Crystal purchases never award coins or consume dwarf offer')
  assert(not Service.PromptProduct(p,'TeleportCrystal'),'No crystal purchases offered in in-game shops')
+ p:SetAttribute("PendingTeleportCrystals",3);local before=p:GetAttribute("TeleportCrystals");capacity=100
+ near=false;Service.CollectSupply(p,"TeleportCrystals");assert(p:GetAttribute("TeleportCrystals")==before,"Remote pickup must require the shop")
+ near=true;Service.CollectSupply(p,"Invalid");assert(p:GetAttribute("TeleportCrystals")==before)
+ Service.CollectSupply(p,"TeleportCrystals");assert(p:GetAttribute("TeleportCrystals")==before+1 and p:GetAttribute("PendingTeleportCrystals")==2,"One click collects exactly one")
+ capacity=Rules.BagUsed(p);Service.CollectSupply(p,"TeleportCrystals");assert(p:GetAttribute("PendingTeleportCrystals")==2,"Full bag cannot collect")
+ p:SetAttribute("ProfileReady",false);capacity=100;Service.CollectSupply(p,"TeleportCrystals");assert(p:GetAttribute("PendingTeleportCrystals")==2)
+ p:SetAttribute("ProfileReady",true)
+ print('PASS shop pickup range, identity, full-bag/profile guards and one-item collection')
  print('PASS public crystal receipts, count, retry, capacity-safe pending delivery and shop isolation')
  print('PASS external shop chest receipts, exact-once grants, dwarf isolation, saved offer floor and XP ownership guards')
  print('PASS bread level/range/cash/stack guards, confirmed consumption visuals and discounted drink receipts')

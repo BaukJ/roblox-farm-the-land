@@ -27,6 +27,7 @@ function UI.Responsive(gui,callback)
 end
 -- ContextActionService's button frame is anchored at the bottom-right safe area.
 function UI.TouchAction(actions,name,x,y,visible,avoidJump)
+ if game.Players.LocalPlayer:GetAttribute("LocalCustomToolbelt") then y+=86 end
  local button=actions:GetButton(name)
  if button then
   button.Size=UDim2.fromOffset(56,56);button.AnchorPoint=Vector2.new(.5,.5)
@@ -289,5 +290,19 @@ function UI.ShopTile(grid,name,icon,color,callback)
  local text=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
  local cost=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name="Cost"
  return row,text,cost
+end
+-- Full-card pictures keep the same item recognisable in the bag and shortcut bar.
+function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
+ local card=UI.Button(parent,"",UDim2.fromOffset(120,112),nil,callback);card.Name=name;card.ClipsDescendants=true
+ local view
+ if kind=="Bag" then view=require(script.Parent.BagModel).Preview(card,0)
+ elseif kind=="Miner" then view=require(script.Parent.MinerPreview).Thumbnail(card,spec)
+ else view=UI.Preview(card,kind,color) end
+ view.Size=UDim2.fromScale(1,1);view.Position=UDim2.new();view.Active=false
+ if kind~="Bag" and kind~="Miner" then view.CurrentCamera.FieldOfView=38 end
+ local text=UI.Text(card,caption,UDim2.new(1,-6,.48,0),UDim2.new(0,3,.52,0),12)
+ text.Name="Caption";text.BackgroundColor3=UI.Colors.Panel;text.BackgroundTransparency=.25;text.ZIndex=3;text.TextWrapped=true
+ local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,5);corner.Parent=text
+ return card,text,view
 end
 return UI

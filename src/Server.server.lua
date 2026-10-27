@@ -61,7 +61,7 @@ local function setup(player)
  player:SetAttribute("ProfileReady",true)
  Daily.Step(player,0,os.time())
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
- Drinks.Bind(player)
+ Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
  local function characterAdded(character)
   Controller.Stop(player);player:SetAttribute("StudioFlying",false)
   local humanoid=character:WaitForChild("Humanoid",10)
@@ -130,7 +130,10 @@ end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
  if not allowed(player,.08) then return end
  local message
- if action=="Setting" then
+ if action=="Toolbelt" then
+  if require(script.Parent.ToolbeltService).Edit(player,a) then task.spawn(Profiles.Save,player,false) end
+ elseif action=="CollectSupply" then message=Commerce.CollectSupply(player,a)
+ elseif action=="Setting" then
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end

@@ -7,6 +7,8 @@ local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
+ data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
  data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
  data.AutoRunEnabled=player:GetAttribute("AutoRunEnabled")==true
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
@@ -47,6 +49,8 @@ end
 function Codec.Apply(player,data)
  if data==nil then return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
+ player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")
+ player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)

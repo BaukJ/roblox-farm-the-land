@@ -97,3 +97,5 @@ if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 & (Join-Path $PSScriptRoot 'RunDaily.ps1')
 
 & (Join-Path $PSScriptRoot 'RunAutomation.ps1')
+
+& (Join-Path $PSScriptRoot 'RunToolbelt.ps1')

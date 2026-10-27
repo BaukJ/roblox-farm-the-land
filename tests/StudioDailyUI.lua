@@ -12,7 +12,7 @@ task.spawn(function()
   p:SetAttribute("DailyCalendarDay",100000+math.floor(os.clock()*100));p:SetAttribute("DailyStage",5);p:SetAttribute("DailyClaimed",false);p:SetAttribute("DailySeconds",300);p:SetAttribute("DailyReady",true)
   p:SetAttribute("DailyTipSeen",false);p:SetAttribute("DailyTipTriggered",true);task.wait(.2)
   assert(daily.Backdrop.Visible and p.PlayerGui.Welcome.Enabled and p.PlayerGui.Welcome.DisplayOrder>daily.DisplayOrder,"First five-minute tip must be above rewards")
-  assert(not game:GetService("StarterGui"):GetCoreGuiEnabled(Enum.CoreGuiType.Backpack),"Native toolbelt overlaps daily screen")
+  assert(not p.PlayerGui.Toolbelt.Enabled,"Toolbelt overlaps daily screen")
   p:SetAttribute("DailyTipSeen",true);task.wait(.2)
   for day=1,10 do local cell=card.Track["Day"..day]
    assert(cell and cell.FutureShade.Visible==(day>5),"Future day shading")

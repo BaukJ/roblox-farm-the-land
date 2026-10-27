@@ -74,6 +74,8 @@ local function run(Codec,Items)
  local restored=player();assert(Codec.Apply(restored,Codec.Capture(automated)));assert(restored:GetAttribute("AutoMineEnabled")==true and restored:GetAttribute("AutoRunEnabled")==true,"Automation preferences survive rejoin")
  local unowned=player();assert(Codec.Apply(unowned,{Version=2,XP=0,AutoMineEnabled=true,AutoRunEnabled=true}));assert(unowned:GetAttribute("AutoMineEnabled")==false and unowned:GetAttribute("AutoRunEnabled")==false,"Unowned settings must normalize off")
  local oldSave=player();assert(Codec.Apply(oldSave,{Version=2,XP=0}));assert(oldSave:GetAttribute("AutoMineEnabled")==false and oldSave:GetAttribute("AutoRunEnabled")==false,"Existing saves default off")
+ local belt=player();belt:SetAttribute("ToolbeltSlots","Bread,,EnergyDrinks,,,,,,,");belt:SetAttribute("ToolbeltSuppressed","Pickaxe:removed")
+ local beltAgain=player();assert(Codec.Apply(beltAgain,Codec.Capture(belt)));assert(beltAgain:GetAttribute("ToolbeltSlots")==belt:GetAttribute("ToolbeltSlots") and beltAgain:GetAttribute("ToolbeltSuppressed")=="Pickaxe:removed","Shortcut holes/order and dismissed items survive rejoin")
  local invalid=player();assert(Codec.Apply(invalid,{Version=2,XP=-1}));assert(invalid:GetAttribute("XP")==0)
  print("PASS actual profile codec XP round-trip, legacy level floor and removed-station miner/ore/wear migration")
 end
