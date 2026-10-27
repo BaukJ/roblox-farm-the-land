@@ -1,7 +1,7 @@
 param([string]$BakeFrom,[switch]$RuntimeWorld)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$worldSources = @('World','MineLayout','RoomScenery','RoutePlan','VillageDetails','Temple','Config')
+$worldSources = @('World','MineLayout','RoomScenery','RoutePlan','VillageDetails','Temple','Config','MountainScenery')
 $assetPath = Join-Path $root 'assets/EditableWorld.xml'
 $manifestPath = Join-Path $root 'assets/EditableWorld.sources.json'
 if ($BakeFrom -and $RuntimeWorld) { throw 'Choose a baked editable world or an explicit runtime-only build.' }
@@ -74,6 +74,22 @@ $head = $head.Replace('<Item class="Part">', '<Item class="Part" referent="Head"
 $weld = Item 'WeldConstraint' 'PickaxeWeld' '<Ref name="Part0">Handle</Ref><Ref name="Part1">Head</Ref>'
 $tool = Item 'Tool' 'Wooden Pickaxe' '<bool name="CanBeDropped">false</bool><string name="ToolTip">Tier 1 - mines Clay. Approach a wall and hold E.</string>' ($handle + $head + $weld)
 $tool = $tool.Replace('<string name="Name">Wooden Pickaxe</string>', '<string name="Name">PickaxeTemplate</string>')
-$xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' $tool) + (Item 'StarterPlayer' 'StarterPlayer' '' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
+# Embed inspected stock geometry; regeneration never calls InsertService.
+[xml]$mountainAsset=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'assets/AlpineMountains.rbxmx')
+$mountainRefs=@{}
+foreach($node in $mountainAsset.SelectNodes('//Item')) {
+ $oldRef=$node.GetAttribute('referent');$mountainRefs[$oldRef]='Alpine_'+$oldRef
+ $node.SetAttribute('referent',$mountainRefs[$oldRef])
+}
+foreach($node in $mountainAsset.SelectNodes('//Ref')) { if($mountainRefs.ContainsKey($node.InnerText)) { $node.InnerText=$mountainRefs[$node.InnerText] } }
+[xml]$mergedWorld='<roblox>'+$worldXml+'</roblox>'
+$shared=$mergedWorld.roblox.SelectSingleNode('SharedStrings')
+if(-not $shared) { $shared=$mergedWorld.CreateElement('SharedStrings');[void]$mergedWorld.roblox.AppendChild($shared) }
+foreach($entry in $mountainAsset.SelectNodes('/roblox/SharedStrings/SharedString')) {
+ if(-not $shared.SelectSingleNode("SharedString[@md5='"+$entry.GetAttribute('md5')+"']")) { [void]$shared.AppendChild($mergedWorld.ImportNode($entry,$true)) }
+}
+$worldXml=($mergedWorld.roblox.ChildNodes | ForEach-Object {$_.OuterXml}) -join ''
+$mountainTemplate=$mountainAsset.SelectSingleNode('/roblox/Item').OuterXml
+$xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
 [System.IO.File]::WriteAllText((Join-Path $root 'MiningValley-Shop.rbxlx'), $xml)
 Write-Output 'Built MiningValley-Shop.rbxlx'

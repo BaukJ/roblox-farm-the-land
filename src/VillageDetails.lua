@@ -1,4 +1,4 @@
--- Local, code-built village landmarks: no external art or asset downloads required.
+-- Code-built village landmarks with a baked scenic mountain backdrop.
 local Details={}
 function Details.Build(map,api)
  local part,rock,tree,beam=api.Part,api.Rock,api.Tree,api.Beam
@@ -76,12 +76,7 @@ function Details.Build(map,api)
   rock(Vector3.new(x,-1,281),Vector3.new(38,25,35),Color3.fromRGB(108,141,90),folder)
   if x~=0 then tree(x==25 and 39 or x,256,1.1+rng:NextNumber(0,.4)) end
  end
- for _,side in ipairs({-1,1}) do for i=1,4 do
-  -- Peaks are scenic silhouettes rather than four vertical enclosing faces.
-  local center=Vector3.new(side*(220+i*28),15,190+i*28)
-  local mountain=part("Distant alpine peak",Vector3.new(105,90+i*12,120),center,Color3.fromRGB(125+i*5,148+i*3,145+i*4),Enum.Material.Rock,folder,"WedgePart")
-  mountain.CFrame*=CFrame.Angles(0,side*(.3+i*.35),0); mountain.CanCollide=false; mountain.CanQuery=false
- end end
+ require(script.Parent.MountainScenery).Upgrade(map)
  -- Orchard corners, a low timber fence and lantern-lit garden edges soften the square.
  for _,x in ipairs({-112,112}) do for _,z in ipairs({47,91,145,214,244}) do tree(x,z,.9) end end
  for _,side in ipairs({-1,1}) do
