@@ -13,7 +13,7 @@ local function set(value)
  wanted=value; remote:FireServer(value)
 end
 Actions:BindAction("Sprint",function(_,state,input)
- if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") then
+ if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") then
   set(true)
  elseif state==Enum.UserInputState.End then
   set(false)
@@ -25,7 +25,7 @@ Input.WindowFocusReleased:Connect(function() set(false) end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(function() if player:GetAttribute("LocalShopActive") then set(false) end end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function() if player:GetAttribute("LocalMerchantActive") then set(false) end end)
-player:GetAttributeChangedSignal("LocalDailyActive"):Connect(function() if player:GetAttribute("LocalDailyActive") then set(false) end end)
+for _,name in {"LocalDailyActive","LocalGiftActive"} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
 local gui=Instance.new("ScreenGui"); gui.Name="EnergyHUD"; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild("PlayerGui")
 local bar=Instance.new("Frame"); bar.Name="EnergyBar"; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
@@ -52,6 +52,6 @@ RunService.RenderStepped:Connect(function(dt)
  breadTime.Text=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
  text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
  if energy<=0 and wanted then set(false) end
- UI.TouchAction(Actions,"Sprint",144,66,Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive"))
+ UI.TouchAction(Actions,"Sprint",144,66,Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")
 end)

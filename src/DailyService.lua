@@ -26,6 +26,7 @@ function Service.Claim(player,clock)
  if not player:GetAttribute("DailyReady") then return "Enjoy five minutes in the valley to earn today's gift." end
  busy[player]=true
  local awarded=false
+ local grantedReward
  local ok=Profiles.GrantReward(player,function()
   now=clock and clock() or os.time()
   local today=Daily.Day(now)
@@ -38,13 +39,14 @@ function Service.Claim(player,clock)
   player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+reward.Drinks)
   player:SetAttribute("PendingBread",(player:GetAttribute("PendingBread") or 0)+reward.Bread)
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+reward.Orbs)
-  Drinks.Deliver(player);Service.Step(player,0,now);awarded=true
+  Drinks.Deliver(player);Service.Step(player,0,now);awarded=true;grantedReward=reward
   return true
  end)
  busy[player]=nil
  if awarded then
   local waiting=(player:GetAttribute("PendingTeleportCrystals") or 0)+(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)>0
-  return ok and ("Today's reward is yours!"..(waiting and " Make room in your bag for the rest of your supplies." or "")) or "Today's reward is yours. Your journal is still saving."
+  grantedReward.Pending=waiting
+  return ok and ("Today's reward is yours!"..(waiting and " Make room in your bag for the rest of your supplies." or "")) or "Today's reward is yours. Your journal is still saving.",grantedReward
  end
  return "Your journal is busy. Try collecting your gift again in a moment."
 end

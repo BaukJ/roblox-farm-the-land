@@ -3,14 +3,14 @@ local UI=require(game.ReplicatedStorage.Mining.UI)
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
 local gui=Instance.new("ScreenGui");gui.Name="MiningHUD";gui.DisplayOrder=40;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild("PlayerGui")
-local label=Instance.new("TextLabel");label.Name="Cash";label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.24,0,0,25)
+local label=Instance.new("TextLabel");label.Name="Cash";label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
 UI.BindGold(label)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local warehouse=player:WaitForChild("Warehouse")
-local storageBar=Instance.new("Frame");storageBar.Name="WarehouseBar";storageBar.AnchorPoint=label.AnchorPoint;storageBar.Position=UDim2.new(1,-12,0,31);storageBar.Size=UDim2.new(.24,0,0,18);storageBar.BackgroundColor3=Color3.fromRGB(23,30,39);storageBar.BorderSizePixel=0;storageBar.ClipsDescendants=true;storageBar.Parent=gui
+local storageBar=Instance.new("Frame");storageBar.Name="WarehouseBar";storageBar.AnchorPoint=label.AnchorPoint;storageBar.Position=UDim2.new(1,-12,0,31);storageBar.Size=UDim2.new(.27,-66,0,18);storageBar.BackgroundColor3=Color3.fromRGB(23,30,39);storageBar.BorderSizePixel=0;storageBar.ClipsDescendants=true;storageBar.Parent=gui
 Instance.new("UICorner",storageBar).CornerRadius=UDim.new(0,4)
 local storageFill=Instance.new("Frame");storageFill.Name="Fill";storageFill.BorderSizePixel=0;storageFill.Parent=storageBar
 Instance.new("UICorner",storageFill).CornerRadius=UDim.new(0,4)
@@ -58,22 +58,31 @@ skipPopups.Event:Connect(function(skip)
  if dismissCelebration then dismissCelebration() end
 end)
 local function celebrate()
- if celebrating or #queue==0 then return end
+ if celebrating or #queue==0 or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") then return end
  celebrating=true
  local entry=table.remove(queue,1)
+ local first=entry==2;local cardHeight=first and 410 or 380
  local layer=Instance.new("Frame");layer.Name="LevelUpCelebration";layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=30;layer.Parent=gui
  local gold=Color3.fromRGB(238,201,126)
- local panel=Instance.new("Frame");panel.Name="MilestoneCard";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(420,380);panel.BackgroundColor3=Color3.new(1,1,1);panel.BorderSizePixel=0;panel.ZIndex=31;panel.Parent=layer
+ local panel=Instance.new("Frame");panel.Name="MilestoneCard";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.Size=UDim2.fromOffset(420,cardHeight);panel.BackgroundColor3=Color3.new(1,1,1);panel.BorderSizePixel=0;panel.ZIndex=31;panel.Parent=layer
  Instance.new("UICorner",panel).CornerRadius=UDim.new(0,22)
  local gradient=Instance.new("UIGradient",panel);gradient.Color=ColorSequence.new(Color3.fromRGB(43,66,69),Color3.fromRGB(18,28,38));gradient.Rotation=75
  local stroke=Instance.new("UIStroke",panel);stroke.Color=gold;stroke.Transparency=.35;stroke.Thickness=1.5
  local scale=Instance.new("UIScale",panel)
  local function resize()
   local size=gui.AbsoluteSize;if size.X<1 or size.Y<1 then return end
-  scale.Scale=math.min(1,(size.X-24)/420,(size.Y-32)/380)
   local short=size.Y<450
+  if first then
+   cardHeight=short and 340 or 410;panel.Size=UDim2.fromOffset(420,cardHeight)
+   local badge=panel:FindFirstChild("LevelBadge");local title=panel:FindFirstChild("Title");local subtitle=panel:FindFirstChild("Subtitle");local button=panel:FindFirstChild("Continue")
+   if badge then badge.Size=UDim2.fromOffset(short and 42 or 72,short and 42 or 72);badge.Position=UDim2.fromOffset(short and 189 or 174,short and 42 or 51);badge.Level.Size=UDim2.fromScale(1,1);badge.Level.TextSize=short and 24 or 34 end
+   if title then title.Position=UDim2.fromOffset(24,short and 88 or 132) end
+   if subtitle then subtitle.Position=UDim2.fromOffset(24,short and 125 or 170);subtitle.Size=UDim2.fromOffset(372,short and 142 or 166) end
+   if button then button.Position=UDim2.fromOffset(24,short and 280 or 350) end
+  end
+  scale.Scale=math.min(1,(size.X-24)/420,(size.Y-(first and 100 or 32))/cardHeight)
   local unlocks=panel:FindFirstChild("Unlocks");local button=panel:FindFirstChild("Continue")
-  if unlocks and button then
+  if unlocks and button and not first then
    unlocks.Size=UDim2.fromOffset(372,short and 60 or 100)
    button.Position=UDim2.fromOffset(24,short and 278 or 321)
    for _,row in unlocks:GetChildren() do if row:IsA("Frame") then
@@ -87,21 +96,25 @@ local function celebrate()
   local label=Instance.new("TextLabel");label.Name=name;label.BackgroundTransparency=1;label.Position=UDim2.fromOffset(x,y);label.Size=UDim2.fromOffset(w,h);label.Font=Enum.Font.GothamMedium;label.Text=value;label.TextSize=size;label.TextColor3=color;label.ZIndex=33;label.Parent=parent;return label
  end
  text(panel,"Eyebrow","M I L E S T O N E   R E A C H E D",24,19,372,22,11,gold)
- local badge=Instance.new("Frame");badge.Size=UDim2.fromOffset(72,72);badge.Position=UDim2.fromOffset(174,51);badge.BackgroundColor3=Color3.fromRGB(218,180,106);badge.ZIndex=32;badge.Parent=panel;Instance.new("UICorner",badge).CornerRadius=UDim.new(1,0)
+ local badge=Instance.new("Frame");badge.Name="LevelBadge";badge.Size=UDim2.fromOffset(72,72);badge.Position=UDim2.fromOffset(174,51);badge.BackgroundColor3=Color3.fromRGB(218,180,106);badge.ZIndex=32;badge.Parent=panel;Instance.new("UICorner",badge).CornerRadius=UDim.new(1,0)
  local number=text(badge,"Level",tostring(entry),0,0,72,72,34,Color3.fromRGB(32,45,48));number.Font=Enum.Font.GothamBold
- local title=text(panel,"Title","Level up!",24,132,372,35,27,Color3.fromRGB(245,240,225));title.Font=Enum.Font.GothamBold
+ local title=text(panel,"Title",first and "First level up!" or "Level up!",24,132,372,35,27,Color3.fromRGB(245,240,225));title.Font=Enum.Font.GothamBold
  local unlocks=Progression.Unlocks(entry)
- text(panel,"Subtitle",#unlocks>0 and "New possibilities in the village" or "Another step into the valley",24,170,372,23,14,Color3.fromRGB(169,190,194))
- local scroll=Instance.new("ScrollingFrame");scroll.Name="Unlocks";scroll.Size=UDim2.fromOffset(372,100);scroll.Position=UDim2.fromOffset(24,207);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.ScrollBarImageColor3=gold;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
+ local subtitle=text(panel,"Subtitle",#unlocks>0 and "New possibilities in the village" or "Another step into the valley",24,170,372,23,14,Color3.fromRGB(169,190,194))
+ if first then
+  subtitle.Text="Well done! Your hard work at the rock face has been rewarded! Wish you could click and hold to mine? Now you are level 2, visit the temple — the local priest may make that dream come true!\n\nEach level unlocks new items and abilities."
+  subtitle.Size=UDim2.fromOffset(372,166);subtitle.TextSize=16;subtitle.TextWrapped=true;subtitle.TextYAlignment=Enum.TextYAlignment.Top
+ end
+ local scroll=Instance.new("ScrollingFrame");scroll.Visible=not first;scroll.Name="Unlocks";scroll.Size=UDim2.fromOffset(372,100);scroll.Position=UDim2.fromOffset(24,207);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.ScrollBarImageColor3=gold;scroll.CanvasSize=UDim2.new();scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.ZIndex=32;scroll.Parent=panel
  local list=Instance.new("UIListLayout",scroll);list.Padding=UDim.new(0,7)
  for _,unlock in unlocks do
   local row=Instance.new("Frame");row.Size=UDim2.new(1,-7,0,42);row.BackgroundColor3=Color3.fromRGB(57,81,79);row.BackgroundTransparency=.25;row.BorderSizePixel=0;row.ZIndex=32;row.Parent=scroll;Instance.new("UICorner",row).CornerRadius=UDim.new(0,9)
   text(row,"Spark","+",9,0,24,42,17,gold)
   local label=text(row,"Unlock",unlock,42,0,310,42,14,Color3.fromRGB(233,240,230));label.TextWrapped=true;label.TextXAlignment=Enum.TextXAlignment.Left
  end
- local close=Instance.new("TextButton");close.Name="Continue";close.Size=UDim2.fromOffset(372,40);close.Position=UDim2.fromOffset(24,321);close.BackgroundColor3=Color3.fromRGB(218,180,106);close.TextColor3=Color3.fromRGB(30,43,44);close.Text="Onward  →";close.Font=Enum.Font.GothamBold;close.TextSize=15;close.AutoButtonColor=true;close.ZIndex=33;close.Parent=panel;Instance.new("UICorner",close).CornerRadius=UDim.new(0,11)
+ local close=Instance.new("TextButton");close.Name="Continue";close.Size=UDim2.fromOffset(372,40);close.Position=UDim2.fromOffset(24,first and 401 or 321);close.BackgroundColor3=Color3.fromRGB(218,180,106);close.TextColor3=Color3.fromRGB(30,43,44);close.Text="Onward  →";close.Font=Enum.Font.GothamBold;close.TextSize=15;close.AutoButtonColor=true;close.ZIndex=33;close.Parent=panel;Instance.new("UICorner",close).CornerRadius=UDim.new(0,11)
  resize()
- panel.Position=UDim2.fromScale(.5,.53);Tween:Create(panel,TweenInfo.new(.4,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Position=UDim2.fromScale(.5,.5)}):Play()
+ panel.Position=UDim2.new(.5,0,.53,first and -26 or 0);Tween:Create(panel,TweenInfo.new(.4,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Position=UDim2.new(.5,0,.5,first and -26 or 0)}):Play()
  local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.Volume=.55;sound.Parent=gui;sound:Play();game:GetService("Debris"):AddItem(sound,3)
  for i=1,28 do
   local bit=Instance.new("Frame");bit.Size=UDim2.fromOffset(7,12);bit.Position=UDim2.fromScale(math.random(),-.05);bit.Rotation=math.random(360);bit.BackgroundColor3=(i%2==0 and gold or Color3.fromRGB(111,186,158));bit.BorderSizePixel=0;bit.ZIndex=35;bit.Parent=layer
@@ -119,8 +132,9 @@ local function celebrate()
   task.delay(.3,function() layer:Destroy();celebrating=false;celebrate() end)
  end
  dismissCelebration=finish
- close.Activated:Connect(finish);task.delay(7,finish)
+ close.Activated:Connect(finish);if not first then task.delay(7,finish) end
 end
+for _,name in {"LocalDailyActive","LocalGiftActive"} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
 player:GetAttributeChangedSignal("XP"):Connect(function()
  local level=Progression.PlayerLevel(player)
  local silent=skipToXP~=nil and os.clock()<=skipUntil and player:GetAttribute("XP")==skipToXP

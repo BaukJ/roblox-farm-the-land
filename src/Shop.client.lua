@@ -526,7 +526,7 @@ end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  toast.Position=UDim2.new(.14,0,0,50)
- menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true)
+ menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
@@ -631,7 +631,7 @@ player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
-player:GetAttributeChangedSignal("LocalDailyActive"):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true) end)
+for _,name in {"LocalDailyActive","LocalGiftActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true) end) end
 player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() else refresh() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match("^(.-)  |").."  |  ◉ "..compact(cash.Value) end; refresh() end)
@@ -659,7 +659,8 @@ showToast=function(message)
   task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)
  end)
 end
-remotes.Feedback.OnClientEvent:Connect(function(message)
+remotes.Feedback.OnClientEvent:Connect(function(message,cue)
+ if cue=="DailyGift" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  showToast(message)
 end)

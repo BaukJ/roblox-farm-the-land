@@ -13,8 +13,8 @@ local warning=UI.Text(card,"Try not to die — you'll lose everything in your ba
 local messages={
  [0]={"WELCOME TO MINING VALLEY","Your mining empire starts here! Head to the pickaxe shop and buy your first pickaxe."},
  [1]={"READY TO MINE","Pickaxe ready! Head into the valley, equip it, and mine some Clay."},
- [2]={"YOUR FIRST ORE!","Well done! Fill your bag, then return to the ore shop to sell it and grow your mining empire."},
- [3]={"YOUR FIRST SALE!","Spend your hard-earned coins at the temple or item shop. Once you level up enough, a new pickaxe might be in order!"},
+ [2]={"YOUR FIRST ORE!","Well done! Fill your bag, then return to the ore shop to sell it and grow your mining empire. Every ore you mine also earns XP, helping you level up and mine faster and more easily."},
+ [3]={"YOUR FIRST SALE!","Spend your hard-earned coins at the temple or item shop. And once you reach level 4, visit the pickaxe shop to improve your pickaxe."},
 }
 local energyDismissed=false
 local energyShowing=false
@@ -43,7 +43,7 @@ local function update()
    if player:GetAttribute(tip[1].."TipTriggered")==true and player:GetAttribute(tip[1].."TipSeen")~=true and not sideDismissed[tip[1]] and (tip[1]~="Bread" or os.clock()>=breadTipAfter) then sideShowing=tip;break end
   end
  end
- gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive")
+ gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalGiftActive")
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset<250 and 70 or 80) or (card.Size.Y.Offset<250 and 118 or 138))
  if energyShowing then title.Text="RUNNING LOW ON ENERGY";message.Text="Mining and running use energy. It recovers over time — finding somewhere to sit in the village might help you recover quicker."
@@ -73,7 +73,7 @@ for _,tip in sideTips do for _,suffix in {"TipTriggered","TipSeen"} do player:Ge
  if tip[1]=="Bread" and suffix=="TipTriggered" and player:GetAttribute("BreadTipTriggered") then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive","LocalGiftActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(update)
 player:GetAttributeChangedSignal("TutorialSeenStep"):Connect(update)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(update)

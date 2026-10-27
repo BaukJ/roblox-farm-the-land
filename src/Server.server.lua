@@ -142,7 +142,9 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true then
    player:SetAttribute("EnergyTipSeen",true);task.spawn(Profiles.Save,player,false)
   end
- elseif action=="ClaimDaily" then message=Daily.Claim(player)
+ elseif action=="ClaimDaily" then
+  local reward;message,reward=Daily.Claim(player)
+  if reward then feedback:FireClient(player,message,"DailyGift",reward);return end
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
  elseif action=="DepositAll" then
