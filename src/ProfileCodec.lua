@@ -86,7 +86,11 @@ function Codec.Apply(player,data)
    shortcuts:SetAttribute(id.."Hits",clear and Config.PassageHits or hits)
   end
  end
- player.leaderstats.Cash.Value=count(data.Cash,1e12)
+ -- Older sessions could exceed the wallet cap through sales/admin grants.
+ -- Keep that gold as saved credit rather than treating the entire balance as invalid.
+ local savedCash=count(data.Cash,1e15)
+ player.leaderstats.Cash.Value=math.min(savedCash,1e12)
+ player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+math.max(0,savedCash-1e12)))
  local owned=typeof(data.Owned)=="table" and data.Owned or {}
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id=="Wooden" or owned[id]==true) end
  player:SetAttribute("EquippedPickaxe",Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or "Wooden")

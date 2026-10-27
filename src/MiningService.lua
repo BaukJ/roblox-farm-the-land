@@ -31,7 +31,7 @@ function Service.Check(player, wall)
 	if not pick then return false, "Equip a pickaxe from your toolbelt." end
 	if not Items.CanHit(player,ore.Strength) then return false,"This pickaxe is too worn for this ore. Choose another tool from your bag." end
 	if Rules.Yield(pick.Strength, oreName) < 1 then return false, "This deposit needs a stronger pickaxe." end
-	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to SELL." end
+	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to the ore shop." end
  if not Energy.CanMine(player,pick.Strength) then return false,"Not enough energy to mine." end
 	return true
 end
@@ -47,7 +47,7 @@ function Service.Mine(player, wall)
 	if now - (lastHit[player] or -math.huge) < Progression.Duration(player) * 0.95 then return end
 	lastHit[player] = now
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
-	if amount <= 0 then return "Bag full! Return to the green sell shop." end
+	if amount <= 0 then return "Bag full! Return to the ore shop." end
 	player.Inventory[oreName].Value += amount
  if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end
  local level=Progression.PlayerLevel(player)

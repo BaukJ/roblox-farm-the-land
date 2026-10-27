@@ -73,7 +73,7 @@ local function setup(player)
     Controller.Stop(player);player:SetAttribute("StudioFlying",false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
-    feedback:FireClient(player,dropped and "Your bag was dropped in a shared chest for five minutes. Gold coins, warehouse and placed miners are safe." or "Your bag was empty. Gold coins, warehouse and placed miners are safe.")
+    feedback:FireClient(player,dropped and "Your lost bag will stay in a chest for five minutes. Gold coins, warehouse and placed miners are safe." or "Your bag was empty. Gold coins, warehouse and placed miners are safe.")
    end
    humanoid.Died:Once(died)
    if humanoid.Health<=0 then died();return end

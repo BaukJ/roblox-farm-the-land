@@ -1,6 +1,6 @@
 # Robux purchases and travelling merchants
 
-Implemented and synchronized into Studio 2026-10-24. All eight real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.
+Implemented and synchronized into Studio 2026-10-24. All ten real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.
 
 ## Configured listings
 
@@ -10,7 +10,12 @@ Implemented and synchronized into Studio 2026-10-24. All eight real listing IDs 
 | Developer product | Pedlar energy drink | 5 Robux | Same carried drink, half the item-shop price. | Products.PedlarEnergyDrink.Id |
 | Pass | Second pouch | 100 Robux | A permanent second hip pouch with its own coin upgrade track after unlocking. | Passes.SecondPouch.Id |
 | Pass | Double warehouse shelves | 500 Robux | Permanently doubles warehouse ore capacity, including future upgrades, and reveals the back shelving. | Passes.DoubleShelves.Id |
-| Developer product | Dwarf's gold chest | 100 Robux | A substantial amount of spendable cash based on your level. The dwarf shows the exact amount before purchase. | Products.GoldChest.Id |
+| Developer product | Dwarf's gold chest | 100 Robux | A substantial amount of spendable gold coins based on your level. The dwarf shows the exact amount before purchase. | Products.GoldChest.Id |
+| Developer product | Small chest of coins | 50 Robux | Level-scaled gold coins. | Products.SmallCoinChest.Id |
+| Developer product | Large chest of coins | 200 Robux | Four times the small coin chest at the same level. | Products.LargeCoinChest.Id |
+| Pass | Double XP | 500 Robux | Permanently doubles successful manual mining XP. | Passes.DoubleXP.Id |
+| Developer product | Village teleport orb | 5 Robux | One orb with three teleport charges. | Products.TeleportCrystal.Id |
+| Developer product | Village teleport orbs ×3 | 10 Robux | Three orbs, nine charges in total. | Products.TeleportCrystalPack.Id |
 
 Configured for universe 10772407568: Energy Drink product 3721702032 (existing), Second Bag pass 2053619209 (existing, enabled at100), Double warehouse shelves pass2053547528 (created,500), gold chest product3721906223 (created,100). Standard drink product3721702032 is10 Robux; pedlar drink product3722009960 is5 Robux. Managed pricing is disabled for both drink products; the other listings retain their requested prices. Config cannot change Roblox's sales price. The client queries MarketplaceService to display the actual local price. Standard coin chests and Double XP are Listed in the public Shop; merchant-specific products remain unlisted. The receipt handler honours legitimate externally initiated or delayed purchases.
 

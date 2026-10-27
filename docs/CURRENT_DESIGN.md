@@ -1,6 +1,6 @@
 # Accepted game design
 
-Current as of 2026-10-24. This consolidates the user's decisions; earlier chat ideas are superseded where they conflict. Read PROGRESSION_LOGIC.md and ECONOMY.md for balance constraints and numbers.
+Current as of 2026-10-27. This consolidates the user's decisions; earlier chat ideas are superseded where they conflict. Read PROGRESSION_LOGIC.md and ECONOMY.md for balance constraints and numbers.
 
 ## Identity and direction
 
@@ -32,7 +32,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Shops and interfaces
 
-Admin controls include Level up, an adjacent Level100 shortcut that adds XP to the maximum-level threshold, and an additive100-million gold coin grant. Keep the ten actions in two rows of five; all grants remain server-authorized and require a loaded profile.
+Admin controls include Level up, an adjacent Level100 shortcut that adds XP to the maximum-level threshold, and an additive100-million gold coin grant. Keep the actions in two rows of six columns; all grants remain server-authorized and require a loaded profile.
 The Level100 shortcut clears queued level-up celebrations and skips celebrations for its jump. Ordinary earned levels and the single Level up admin button still celebrate.
 
 Daily gifts require five minutes of online play each UTC calendar day, accumulated across rejoins. The ten-day track is XP, coins, XP, coins, small chest, XP, coins, XP, coins, grand chest. Miss a claim day or finish day10 and the next day starts at day1. Today's ready gift glows, future days are grey, claimed days are solid. Show XP/coin artwork but no fixed XP/coin amounts: calculate at collection using the current level. Ordinary XP and small-chest XP are 10% of the XP span to the next level; ordinary coins and small-chest coins are 10% of the level-based dwarf chest value. Grand chest uses20% of both. Round rewards up; at maximum level use the final level's XP span. Day5 also gives1 village teleport orb,1 energy drink and3 bread; day10 gives3 village teleport orbs,3 drinks and5 bread. Overflow supplies wait safely for bag space and remain saved. Claim marker and reward share one profile save. First lifetime five minutes gets a one-time congratulatory tutorial above the daily screen; all timing/tutorial/streak progress saves and admin gameplay reset restarts it. The daily screen hides the native toolbelt while open.
@@ -51,7 +51,7 @@ Below the top-right gold counter, show a warehouse fill bar labelled “Warehous
 - Costs use compact three-significant-figure formatting (the user called it 3dp): 1, 43, 675, 1.23k, 12.3k, 143k, 4.12m. Do not render fixed three decimal places.
 - Pickaxe prices use cash and ores; payments use bag first, warehouse second. Shop shows every pickaxe; each locked tool has a translucent level-needed overlay.
 - Item Shop sells item/storage upgrades and optional paid bag. The old `UpgradeShop` internal ID remains for compatibility; visible name is Item Shop, not Tinkerers.
-- Personal upgrades (Run, Continuous mining, Endurance, Recovery) belong to the Mining Temple priest. Run/Endurance/Recovery each have ten levels. Mining speed logic/save values remain for future use, but the purchase is hidden/unavailable.
+- Personal upgrades (Run, Continuous mining, Endurance, Recovery) belong to the Mining Temple priest. Run has 30 ranks; Endurance and Recovery each have 20. Mining speed logic/save values remain for future use, but the purchase is hidden/unavailable.
 - Sell first offers Sell from Bag / Sell from Warehouse. Ores are selected in a grid. Quantities support None/minus/plus/All, repeat on holding +/-; Toggle all and Sell sit side by side at the bottom. Sell shows the selected cash return. Holding E can sell as well as clicking. Warehouse sales never subtract from bag ores.
 - Warehouse is a Minecraft-style ore-only grid: warehouse above, bag below. Click an ore for a bidirectional quantity slider limited by source quantity and destination capacity. Deposit All remains. Never show tools/miners as warehouse-transfer ores.
 
@@ -87,7 +87,7 @@ Below the top-right gold counter, show a warehouse fill bar labelled “Warehous
 - One 500-Robux permanent Double shelves pass doubles the entire warehouse capacity, including future standard upgrades, and reveals its back rack. Each of20 standard warehouse ranks adds a box to the fixed four-row shelving. The back shelf mirrors the boxes. Visuals are personal; shared walkable boundaries remain fixed.
 - A shared dwarf with a gold chest walks the valley for the first five minutes of each hour, stops when approached, and opens a dialogue. Open dialogues and purchase reservations extend his stay. His intended 100-Robux chest grants cash appropriate to the player's level: at least 5,000 gold coins or ten full level-appropriate tool investments. Show the exact amount before prompting. No XP/level gates are bypassed.
 - One buyer reserves each dwarf visit's chest. Cancellation releases it; a sale removes the dwarf for everyone in that server. A reserved buyer disconnecting retires that encounter, while paid receipts remain deliverable on rejoin. Rewards/receipt IDs must save together, replay once, preserve promised offers and retain wallet overflow as credit. Purchase prompt completion alone never grants consumables/cash/passes.
-- Real listings and exact intended prices are documented in `ROBLOX_PURCHASES.md`; all eight real listing IDs are configured. Client prices come from Roblox. Clearly labelled Studio previews never charge Robux. Native Roblox streaming handles map/NPC loading; there is no custom world streaming system.
+- Real listings and exact intended prices are documented in `ROBLOX_PURCHASES.md`; all ten real listing IDs are configured. Client prices come from Roblox. Clearly labelled Studio previews never charge Robux. Native Roblox streaming handles map/NPC loading; there is no custom world streaming system.
 
 ### Multiplayer and admin
 
@@ -96,7 +96,7 @@ Below the top-right gold counter, show a warehouse fill bar labelled “Warehous
 - One shared 1-coin pickup appears at an unobstructed village point every 60 occupied-server seconds (not five minutes). No permanent 1,000-coin testing pile. All floor drops expire after five minutes.
 - Death drops bag contents into a small named shared chest. Walking over transfers only what fits and what the collector's level allows; excess/ineligible items remain. IDs/wear survive. Money, XP, warehouse and placed miners stay safe.
 - Coin pickup and mining have sounds; active miners hum. Areas have a quiet common-theme background arrangement with fades. Current audio uses built-in Roblox samples; no custom uploaded music assets have been configured.
-- BaukMaster UserId 5868545923 is live admin; Studio testers also have access. Private Admin button/popup, desktop L, passage debug counts, Level up (exact XP remaining to the next level, capped at100), +10,000 energy, +1 gold coinsm, +1,000 every ore into warehouse, best pickaxe, fly/noclip, Reset progress. Only server ID/Studio checks grant permission; a spoofed UI flag grants nothing.
+- BaukMaster UserId 5868545923 is live admin; Studio testers also have access. Private Admin button/popup, desktop L, passage debug counts, Level up (exact XP remaining to the next level, capped at100), +10,000 energy, +100 million gold coins, +1,000 every ore into warehouse, best pickaxe, fly/noclip, Reset progress. Only server ID/Studio checks grant permission; a spoofed UI flag grants nothing.
 - Reset requires two taps within eight seconds and a single-use server confirmation. It resets only caller gameplay (including warehouse, placements, XP, upgrades, passages), gives starter 5 gold coins and preserves paid bag ownership. It requests a normal immediate save. Admin rewards affect the real profile in a live game.
 - Fly supports keyboard and mobile joystick/Up/Down. Cleanup restores collision/rotation on stop/death/respawn. Private overlays are invisible to other players; the flying character is not invisible.
 

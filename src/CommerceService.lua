@@ -90,7 +90,7 @@ end
 function Service.UseBread(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Bread") or 0)<1 then return "You have no bread." end
  if not Drinks.Equipped(player,"BreadTool") then return "Equip bread from your toolbelt first." end
- if not Sprint.EatBread(player) then return "Bread is already active, or you are not alive. Effects do not stack." end
+ if not Sprint.EatBread(player) then return "Bread is already helping you recover. Save this loaf for later." end
  player:SetAttribute("Bread",player:GetAttribute("Bread")-1)
  player:SetAttribute("BreadTipTriggered",true)
  player:SetAttribute("ConsumedKind","Bread")

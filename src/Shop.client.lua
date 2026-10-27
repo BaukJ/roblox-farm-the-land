@@ -42,9 +42,9 @@ local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); t
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
-toast.Name="Toast";toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
+toast.AutomaticSize=Enum.AutomaticSize.Y;toast.Name="Toast";toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
 Instance.new("UICorner",toast).CornerRadius=UDim.new(0,10)
-local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12)
+local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12);toastPadding.PaddingTop=UDim.new(0,5);toastPadding.PaddingBottom=UDim.new(0,5)
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local dismissedShop,sellSource,transferSelection
@@ -64,7 +64,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,50);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -525,8 +525,8 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- toast.Position=UDim2.new(.14,0,0,50)
- menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true)
+ toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
+ menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
@@ -535,7 +535,7 @@ render=function()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
- if nextMode and player:GetAttribute("LocalMerchantActive") then return end
+ if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute("LocalShopActive",mode~=nil)
@@ -591,6 +591,7 @@ RunService.Heartbeat:Connect(function(dt)
   nearShop=nextShop
   if nextShop and nextShop~=dismissedShop then open(nextShop) elseif mode~="Inventory" and mode~="Spot" then open(nil) end
  end
+ if nextShop and nextShop~=dismissedShop and mode==nil then open(nextShop) end
  nearSpot=nextSpot
  if mode=="Spot" and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
  UI.TouchAction(Actions,"ManageMiner",144,134,nearSpot~=nil and nearShop==nil and mode==nil and not player:GetAttribute("LocalMerchantActive"))
@@ -631,7 +632,7 @@ player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
-for _,name in {"LocalDailyActive","LocalGiftActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true) end) end
+for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalLevelActive")==true) end) end
 player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() else refresh() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match("^(.-)  |").."  |  ◉ "..compact(cash.Value) end; refresh() end)
@@ -653,7 +654,7 @@ showToast=function(message)
  if toastTween then toastTween:Cancel() end
  toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0;toast.BackgroundTransparency=.25;toast.Visible=true
  local mining=message:match("^%+%d+ ")~=nil
- task.delay(mining and .85 or 2.5,function()
+ task.delay(mining and .85 or math.clamp(#message/22,2.5,6),function()
   if toastRevision~=revision then return end
   toastTween=game:GetService("TweenService"):Create(toast,TweenInfo.new(.25),{TextTransparency=1,BackgroundTransparency=1}); toastTween:Play()
   task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)

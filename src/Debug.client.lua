@@ -44,6 +44,7 @@ UI.Responsive(gui,function(small,viewport)
  panel.Size=UDim2.fromOffset(820,218)
  local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
  if viewport.X<100 or viewport.Y<100 then return end
+ toggle.Position=UDim2.new(1,-88,0,viewport.X<600 and 122 or 54)
  scale.Scale=math.clamp(math.min(1,(viewport.Y-100)/218,(viewport.X-20)/820),.1,1)
 end)
 update()

@@ -22,7 +22,7 @@ local card=Instance.new("Frame");card.Name="DailyCard";card.AnchorPoint=Vector2.
 Instance.new("UICorner",card).CornerRadius=UDim.new(0,18)
 local outline=Instance.new("UIStroke",card);outline.Color=gold;outline.Transparency=.4
 local title=UI.Text(card,"FIVE MINUTES, A LITTLE TREASURE",UDim2.new(1,-80,0,32),UDim2.fromOffset(24,12),20);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
-UI.Text(card,"Visit for five minutes each day. Miss a day, and a fresh journey begins!",UDim2.new(1,-48,0,26),UDim2.fromOffset(24,46),14)
+local subtitle=UI.Text(card,"Visit for five minutes each day. Miss a day, and a fresh journey begins!",UDim2.new(1,-48,0,26),UDim2.fromOffset(24,46),14)
 local grid=Instance.new("Frame");grid.Name="Track";grid.Size=UDim2.fromOffset(712,220);grid.Position=UDim2.fromOffset(24,82);grid.BackgroundTransparency=1;grid.Parent=card
 local layout=Instance.new("UIGridLayout",grid);layout.CellSize=UDim2.fromOffset(136,104);layout.CellPadding=UDim2.fromOffset(8,10);layout.SortOrder=Enum.SortOrder.LayoutOrder
 local cells={}
@@ -92,7 +92,7 @@ for day,kind in Daily.Track do
  end
  local veil=Instance.new("Frame");veil.Name="FutureShade";veil.Size=UDim2.fromScale(1,1);veil.BackgroundColor3=Color3.fromRGB(31,37,44);veil.BackgroundTransparency=.35;veil.BorderSizePixel=0;veil.ZIndex=4;veil.Active=false;veil.Parent=cell;Instance.new("UICorner",veil).CornerRadius=UDim.new(0,8)
  local stroke=Instance.new("UIStroke",cell);stroke.Color=gold;stroke.Thickness=2
- cells[day]={Cell=cell,Caption=caption,Veil=veil,Stroke=stroke}
+ cells[day]={Cell=cell,Caption=caption,Veil=veil,Stroke=stroke,Icon=icon,Kind=kind}
 end
 local introOpened=false
 local function update()
@@ -101,7 +101,7 @@ local function update()
  local ready=player:GetAttribute("DailyReady")==true
  local remaining=math.max(0,300-(player:GetAttribute("DailySeconds") or 0))
  local time=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
- local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive")
+ local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or (player:GetAttribute("LocalTutorialActive") and not (player:GetAttribute("DailyTipTriggered") and not player:GetAttribute("DailyTipSeen")))
  entry.Visible=player:GetAttribute("ProfileReady")==true and not blocked
  if blocked and opened then setOpen(false) end
  local today=player:GetAttribute("DailyCalendarDay")
@@ -124,12 +124,33 @@ local function update()
  end
 end
 UI.Responsive(gui,function(_,viewport)
+ if viewport.X<100 or viewport.Y<100 then return end
+ entry.Position=UI.HUDLayout(viewport).GiftPosition
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
- scale.Scale=math.min(1,(viewport.X-24)/760,(viewport.Y-30)/402)
+ local narrow=viewport.X<600
+ local width,height=narrow and 364 or 760,narrow and 608 or 402
+ card.Size=UDim2.fromOffset(width,height)
+ scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+ title.Text=narrow and "DAILY TREASURES" or "FIVE MINUTES, A LITTLE TREASURE"
+ title.TextSize=narrow and 18 or 20
+ subtitle.Size=UDim2.new(1,-48,0,narrow and 44 or 26)
+ grid.Position=UDim2.fromOffset(24,narrow and 100 or 82)
+ grid.Size=UDim2.fromOffset(narrow and 316 or 712,narrow and 390 or 220)
+ layout.CellSize=UDim2.fromOffset(narrow and 100 or 136,narrow and 90 or 104)
+ detail.Position=UDim2.fromOffset(24,narrow and 500 or 307);detail.Size=UDim2.new(1,-48,0,narrow and 44 or 28)
+ status.Position=UDim2.fromOffset(24,narrow and 550 or 349)
+ claim.Position=UDim2.new(.55,4,0,narrow and 550 or 347)
+ for _,cell in cells do
+  local small=cell.Kind=="SmallChest"
+  local w=narrow and (small and 48 or cell.Kind=="Chest" and 68 or 54) or (cell.Kind=="XP" and 100 or small and 64 or 94)
+  local h=narrow and (small and 40 or cell.Kind=="Chest" and 52 or 48) or (cell.Kind=="XP" and 54 or small and 50 or 65)
+  cell.Icon.AnchorPoint=Vector2.new(.5,0);cell.Icon.Size=UDim2.fromOffset(w,h)
+  cell.Icon.Position=UDim2.new(.5,0,0,narrow and (small and 25 or 20) or (small and 28 or cell.Kind=="XP" and 23 or 18))
+ end
  local rewardScale=rewardCard:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)
 end)
-for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalShopActive","LocalMerchantActive","LocalGiftActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed>=.1 then elapsed=0;update() end end)
 update()

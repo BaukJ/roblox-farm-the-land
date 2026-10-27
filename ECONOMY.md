@@ -22,7 +22,7 @@ Total XP is permanent; manual hits award ore strength once, regardless of yield.
 
 Later pickaxes unlock at21,26,31, then every five levels through96; the final pickaxe requires100. Temple upgrades have30 Run,20 Endurance and20 Recovery ranks, staggered around other content so every level2–100 unlocks something. Their final ranks unlock at98,99 and100 respectively. Bag retains ten ranks; warehouse has twenty. Heads unlock ten levels after matching manual pickaxes (basic head at10); requirements above100 stay locked. Engines/baskets unlock at10,20,30,40,50,60,70,80,90,100. Unlocks grant access to purchases, not free items. The shared unlock catalogue drives celebration text and matches shop gates.
 
-The pickaxe shop shows every level-available tool and only the next level-locked pickaxe. Level changes refresh this immediately. A popup, coloured confetti and a local chime celebrate earned levels; profile loading does not. Multiple earned levels queue their individual celebrations.
+The pickaxe shop shows every tool, with a translucent level-needed overlay on locked pickaxes. Level changes refresh this immediately. A popup, coloured confetti and a local chime celebrate earned levels; profile loading does not. Multiple earned levels queue their individual celebrations.
 
 ## Costs and earning potential
 

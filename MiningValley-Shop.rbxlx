@@ -155,7 +155,7 @@ return BagModel
 return {
  Passes={
   DoubleXP={Id=2053788192,Price=500,Name=&quot;Double XP&quot;},
-  SecondPouch={Id=2053619209,Price=100,Name=&quot;Second pouch â€˘ unlock&quot;},
+  SecondPouch={Id=2053619209,Price=100,Name=&quot;Second pouch • unlock&quot;},
   DoubleShelves={Id=2053547528,Price=500,Name=&quot;Double warehouse shelves&quot;},
  },
  Products={
@@ -580,6 +580,23 @@ return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">UI</string><ProtectedString name="Source">local Input=game:GetService(&quot;UserInputService&quot;)
 local UI={}
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Gold=Color3.fromRGB(244,198,93),Accent=Color3.fromRGB(63,142,112)}
+-- Shared HUD positions keep gifts, gold and storage readable on narrow screens.
+function UI.HUDLayout(viewport)
+ local narrow=viewport.X&lt;600
+ return {
+  EnergyPosition=narrow and UDim2.fromOffset(98,56) or UDim2.new(.33,0,0,3),
+  EnergySize=narrow and UDim2.new(1,-110,0,25) or UDim2.new(.38,0,0,25),
+  CashPosition=UDim2.new(1,-12,0,narrow and 86 or 3),
+  CashSize=narrow and UDim2.new(.52,-66,0,25) or UDim2.new(.27,-66,0,25),
+  WarehousePosition=UDim2.new(1,-12,0,narrow and 114 or 31),
+  XPPosition=narrow and UDim2.fromOffset(12,86) or UDim2.new(.33,0,0,31),
+  XPSize=narrow and UDim2.new(.48,-24,0,18) or UDim2.new(.38,0,0,14),
+  GiftPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
+  BreadPosition=narrow and UDim2.fromOffset(-86,-8) or UDim2.fromOffset(-50,-8),
+  BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),
+  ToastY=narrow and 142 or 50,
+ }
+end
 function UI.Compact(gui) return Input.TouchEnabled or gui.AbsoluteSize.X&lt;700 or gui.AbsoluteSize.Y&lt;450 end
 function UI.Responsive(gui,callback)
  local function update() callback(UI.Compact(gui),gui.AbsoluteSize) end
@@ -998,7 +1015,7 @@ end
 function Service.UseBread(player)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;Bread&quot;) or 0)&lt;1 then return &quot;You have no bread.&quot; end
  if not Drinks.Equipped(player,&quot;BreadTool&quot;) then return &quot;Equip bread from your toolbelt first.&quot; end
- if not Sprint.EatBread(player) then return &quot;Bread is already active, or you are not alive. Effects do not stack.&quot; end
+ if not Sprint.EatBread(player) then return &quot;Bread is already helping you recover. Save this loaf for later.&quot; end
  player:SetAttribute(&quot;Bread&quot;,player:GetAttribute(&quot;Bread&quot;)-1)
  player:SetAttribute(&quot;BreadTipTriggered&quot;,true)
  player:SetAttribute(&quot;ConsumedKind&quot;,&quot;Bread&quot;)
@@ -2351,7 +2368,7 @@ function Service.Check(player, wall)
 	if not pick then return false, &quot;Equip a pickaxe from your toolbelt.&quot; end
 	if not Items.CanHit(player,ore.Strength) then return false,&quot;This pickaxe is too worn for this ore. Choose another tool from your bag.&quot; end
 	if Rules.Yield(pick.Strength, oreName) &lt; 1 then return false, &quot;This deposit needs a stronger pickaxe.&quot; end
-	if Service.Count(player) &gt;= Progression.Capacity(player) then return false, &quot;Bag full! Return to SELL.&quot; end
+	if Service.Count(player) &gt;= Progression.Capacity(player) then return false, &quot;Bag full! Return to the ore shop.&quot; end
  if not Energy.CanMine(player,pick.Strength) then return false,&quot;Not enough energy to mine.&quot; end
 	return true
 end
@@ -2367,7 +2384,7 @@ function Service.Mine(player, wall)
 	if now - (lastHit[player] or -math.huge) &lt; Progression.Duration(player) * 0.95 then return end
 	lastHit[player] = now
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
-	if amount &lt;= 0 then return &quot;Bag full! Return to the green sell shop.&quot; end
+	if amount &lt;= 0 then return &quot;Bag full! Return to the ore shop.&quot; end
 	player.Inventory[oreName].Value += amount
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;2 then player:SetAttribute(&quot;TutorialStep&quot;,2) end
  local level=Progression.PlayerLevel(player)
@@ -2686,7 +2703,11 @@ function Codec.Apply(player,data)
    shortcuts:SetAttribute(id..&quot;Hits&quot;,clear and Config.PassageHits or hits)
   end
  end
- player.leaderstats.Cash.Value=count(data.Cash,1e12)
+ -- Older sessions could exceed the wallet cap through sales/admin grants.
+ -- Keep that gold as saved credit rather than treating the entire balance as invalid.
+ local savedCash=count(data.Cash,1e15)
+ player.leaderstats.Cash.Value=math.min(savedCash,1e12)
+ player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+math.max(0,savedCash-1e12)))
  local owned=typeof(data.Owned)==&quot;table&quot; and data.Owned or {}
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id==&quot;Wooden&quot; or owned[id]==true) end
  player:SetAttribute(&quot;EquippedPickaxe&quot;,Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or &quot;Wooden&quot;)
@@ -3483,7 +3504,7 @@ local function setup(player)
     Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
-    feedback:FireClient(player,dropped and &quot;Your bag was dropped in a shared chest for five minutes. Gold coins, warehouse and placed miners are safe.&quot; or &quot;Your bag was empty. Gold coins, warehouse and placed miners are safe.&quot;)
+    feedback:FireClient(player,dropped and &quot;Your lost bag will stay in a chest for five minutes. Gold coins, warehouse and placed miners are safe.&quot; or &quot;Your bag was empty. Gold coins, warehouse and placed miners are safe.&quot;)
    end
    humanoid.Died:Once(died)
    if humanoid.Health&lt;=0 then died();return end
@@ -4568,7 +4589,7 @@ local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;DailyCard&quot;;card.
 Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
 local outline=Instance.new(&quot;UIStroke&quot;,card);outline.Color=gold;outline.Transparency=.4
 local title=UI.Text(card,&quot;FIVE MINUTES, A LITTLE TREASURE&quot;,UDim2.new(1,-80,0,32),UDim2.fromOffset(24,12),20);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
-UI.Text(card,&quot;Visit for five minutes each day. Miss a day, and a fresh journey begins!&quot;,UDim2.new(1,-48,0,26),UDim2.fromOffset(24,46),14)
+local subtitle=UI.Text(card,&quot;Visit for five minutes each day. Miss a day, and a fresh journey begins!&quot;,UDim2.new(1,-48,0,26),UDim2.fromOffset(24,46),14)
 local grid=Instance.new(&quot;Frame&quot;);grid.Name=&quot;Track&quot;;grid.Size=UDim2.fromOffset(712,220);grid.Position=UDim2.fromOffset(24,82);grid.BackgroundTransparency=1;grid.Parent=card
 local layout=Instance.new(&quot;UIGridLayout&quot;,grid);layout.CellSize=UDim2.fromOffset(136,104);layout.CellPadding=UDim2.fromOffset(8,10);layout.SortOrder=Enum.SortOrder.LayoutOrder
 local cells={}
@@ -4638,7 +4659,7 @@ for day,kind in Daily.Track do
  end
  local veil=Instance.new(&quot;Frame&quot;);veil.Name=&quot;FutureShade&quot;;veil.Size=UDim2.fromScale(1,1);veil.BackgroundColor3=Color3.fromRGB(31,37,44);veil.BackgroundTransparency=.35;veil.BorderSizePixel=0;veil.ZIndex=4;veil.Active=false;veil.Parent=cell;Instance.new(&quot;UICorner&quot;,veil).CornerRadius=UDim.new(0,8)
  local stroke=Instance.new(&quot;UIStroke&quot;,cell);stroke.Color=gold;stroke.Thickness=2
- cells[day]={Cell=cell,Caption=caption,Veil=veil,Stroke=stroke}
+ cells[day]={Cell=cell,Caption=caption,Veil=veil,Stroke=stroke,Icon=icon,Kind=kind}
 end
 local introOpened=false
 local function update()
@@ -4647,7 +4668,7 @@ local function update()
  local ready=player:GetAttribute(&quot;DailyReady&quot;)==true
  local remaining=math.max(0,300-(player:GetAttribute(&quot;DailySeconds&quot;) or 0))
  local time=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
- local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;)
+ local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or (player:GetAttribute(&quot;LocalTutorialActive&quot;) and not (player:GetAttribute(&quot;DailyTipTriggered&quot;) and not player:GetAttribute(&quot;DailyTipSeen&quot;)))
  entry.Visible=player:GetAttribute(&quot;ProfileReady&quot;)==true and not blocked
  if blocked and opened then setOpen(false) end
  local today=player:GetAttribute(&quot;DailyCalendarDay&quot;)
@@ -4670,12 +4691,33 @@ local function update()
  end
 end
 UI.Responsive(gui,function(_,viewport)
+ if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ entry.Position=UI.HUDLayout(viewport).GiftPosition
  local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
- scale.Scale=math.min(1,(viewport.X-24)/760,(viewport.Y-30)/402)
+ local narrow=viewport.X&lt;600
+ local width,height=narrow and 364 or 760,narrow and 608 or 402
+ card.Size=UDim2.fromOffset(width,height)
+ scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+ title.Text=narrow and &quot;DAILY TREASURES&quot; or &quot;FIVE MINUTES, A LITTLE TREASURE&quot;
+ title.TextSize=narrow and 18 or 20
+ subtitle.Size=UDim2.new(1,-48,0,narrow and 44 or 26)
+ grid.Position=UDim2.fromOffset(24,narrow and 100 or 82)
+ grid.Size=UDim2.fromOffset(narrow and 316 or 712,narrow and 390 or 220)
+ layout.CellSize=UDim2.fromOffset(narrow and 100 or 136,narrow and 90 or 104)
+ detail.Position=UDim2.fromOffset(24,narrow and 500 or 307);detail.Size=UDim2.new(1,-48,0,narrow and 44 or 28)
+ status.Position=UDim2.fromOffset(24,narrow and 550 or 349)
+ claim.Position=UDim2.new(.55,4,0,narrow and 550 or 347)
+ for _,cell in cells do
+  local small=cell.Kind==&quot;SmallChest&quot;
+  local w=narrow and (small and 48 or cell.Kind==&quot;Chest&quot; and 68 or 54) or (cell.Kind==&quot;XP&quot; and 100 or small and 64 or 94)
+  local h=narrow and (small and 40 or cell.Kind==&quot;Chest&quot; and 52 or 48) or (cell.Kind==&quot;XP&quot; and 54 or small and 50 or 65)
+  cell.Icon.AnchorPoint=Vector2.new(.5,0);cell.Icon.Size=UDim2.fromOffset(w,h)
+  cell.Icon.Position=UDim2.new(.5,0,0,narrow and (small and 25 or 20) or (small and 28 or cell.Kind==&quot;XP&quot; and 23 or 18))
+ end
  local rewardScale=rewardCard:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)
 end)
-for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&gt;=.1 then elapsed=0;update() end end)
 update()
@@ -4725,6 +4767,7 @@ UI.Responsive(gui,function(small,viewport)
  panel.Size=UDim2.fromOffset(820,218)
  local scale=panel:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,panel)
  if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ toggle.Position=UDim2.new(1,-88,0,viewport.X&lt;600 and 122 or 54)
  scale.Scale=math.clamp(math.min(1,(viewport.Y-100)/218,(viewport.X-20)/820),.1,1)
 end)
 update()
@@ -4764,6 +4807,13 @@ refreshStorage()
 local xpBar=Instance.new(&quot;Frame&quot;);xpBar.Name=&quot;XPBar&quot;;xpBar.AnchorPoint=Vector2.new(.5,0);xpBar.Position=UDim2.new(.52,0,0,31);xpBar.Size=UDim2.new(.38,0,0,14);xpBar.BackgroundColor3=Color3.fromRGB(31,39,53);xpBar.BorderSizePixel=0;xpBar.Parent=gui
 local fill=Instance.new(&quot;Frame&quot;);fill.Name=&quot;Fill&quot;;fill.BackgroundColor3=Color3.fromRGB(94,147,203);fill.BorderSizePixel=0;fill.Parent=xpBar
 local levelText=Instance.new(&quot;TextLabel&quot;);levelText.Size=UDim2.fromScale(1,1);levelText.BackgroundTransparency=1;levelText.TextColor3=Color3.new(1,1,1);levelText.Font=Enum.Font.GothamBold;levelText.TextSize=10;levelText.Parent=xpBar
+UI.Responsive(gui,function(_,viewport)
+ if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ local layout=UI.HUDLayout(viewport)
+ label.Position=layout.CashPosition;label.Size=layout.CashSize
+ storageBar.Position=layout.WarehousePosition;storageBar.Size=UDim2.new(layout.CashSize.X.Scale,layout.CashSize.X.Offset,0,18)
+ xpBar.AnchorPoint=Vector2.zero;xpBar.Position=layout.XPPosition;xpBar.Size=layout.XPSize
+end)
 local function refresh()
  local level=Progression.PlayerLevel(player);local xp=player:GetAttribute(&quot;XP&quot;) or 0
  local current=Progression.XPForLevel(level);local nextXP=Progression.XPForLevel(math.min(Config.MaxPlayerLevel,level+1))
@@ -4788,8 +4838,8 @@ skipPopups.Event:Connect(function(skip)
  if dismissCelebration then dismissCelebration() end
 end)
 local function celebrate()
- if celebrating or #queue==0 or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) then return end
- celebrating=true
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or celebrating or #queue==0 or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) then return end
+ celebrating=true;player:SetAttribute(&quot;LocalLevelActive&quot;,true)
  local entry=table.remove(queue,1)
  local first=entry==2;local cardHeight=first and 410 or 380
  local layer=Instance.new(&quot;Frame&quot;);layer.Name=&quot;LevelUpCelebration&quot;;layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=30;layer.Parent=gui
@@ -4859,12 +4909,12 @@ local function celebrate()
    if object:IsA(&quot;TextLabel&quot;) or object:IsA(&quot;TextButton&quot;) then Tween:Create(object,TweenInfo.new(.3),{TextTransparency=1}):Play() end
   end
   Tween:Create(stroke,TweenInfo.new(.3),{Transparency=1}):Play()
-  task.delay(.3,function() layer:Destroy();celebrating=false;celebrate() end)
+  task.delay(.3,function() layer:Destroy();celebrating=false;player:SetAttribute(&quot;LocalLevelActive&quot;,false);celebrate() end)
  end
  dismissCelebration=finish
  close.Activated:Connect(finish);if not first then task.delay(7,finish) end
 end
-for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
+for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalTutorialActive&quot;} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function()
  local level=Progression.PlayerLevel(player)
  local silent=skipToXP~=nil and os.clock()&lt;=skipUntil and player:GetAttribute(&quot;XP&quot;)==skipToXP
@@ -4872,7 +4922,7 @@ player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function()
  if player:GetAttribute(&quot;ProfileReady&quot;) and not silent then for n=seenLevel+1,level do table.insert(queue,n) end end
  seenLevel=level;celebrate()
 end)
-player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(function() seenLevel=Progression.PlayerLevel(player);if not player:GetAttribute(&quot;ProfileReady&quot;) then skipToXP=nil end end)
+player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(function() seenLevel=Progression.PlayerLevel(player);if not player:GetAttribute(&quot;ProfileReady&quot;) then skipToXP=nil;table.clear(queue);if dismissCelebration then dismissCelebration() end end end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Locomotion</string><ProtectedString name="Source">-- Gentle walking and running cycles, with cadence proportional to actual travel speed.
 -- This changes animation only; the server still controls movement and energy.
 local Players=game:GetService(&quot;Players&quot;)
@@ -5167,7 +5217,7 @@ local function drinkEquipped()
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
- return drinkEquipped() and humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and not player:GetAttribute(&quot;Teleporting&quot;) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;)
+ return drinkEquipped() and humanoid and humanoid.Health&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and not player:GetAttribute(&quot;Teleporting&quot;) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;)
 end
 local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()&lt;nextDrink then return end
@@ -5215,7 +5265,7 @@ RunService.RenderStepped:Connect(function()
 	local humanoid = character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
 	local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
 	local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health &gt; 0 and map and not drinkEquipped() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) then
+	if root and humanoid and humanoid.Health &gt; 0 and map and not drinkEquipped() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) then
 		for _,wall in ipairs(map:GetChildren()) do
 			if wall:IsA(&quot;BasePart&quot;) and wall:GetAttribute(&quot;OreType&quot;) then
 				local d = distance(root,wall)
@@ -5369,9 +5419,9 @@ local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
-toast.Name=&quot;Toast&quot;;toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
+toast.AutomaticSize=Enum.AutomaticSize.Y;toast.Name=&quot;Toast&quot;;toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
 Instance.new(&quot;UICorner&quot;,toast).CornerRadius=UDim.new(0,10)
-local toastPadding=Instance.new(&quot;UIPadding&quot;,toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12)
+local toastPadding=Instance.new(&quot;UIPadding&quot;,toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12);toastPadding.PaddingTop=UDim.new(0,5);toastPadding.PaddingBottom=UDim.new(0,5)
 local spotHint=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker
 local dismissedShop,sellSource,transferSelection
@@ -5391,7 +5441,7 @@ UI.Responsive(gui,function(small)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 16 or 20
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,50);toast.TextSize=small and 12 or 16
+ toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 12 or 16
  if render then render() end
 end)
 local sellHeld=false
@@ -5852,8 +5902,8 @@ local function drawSpot()
 end
 render=function()
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
- toast.Position=UDim2.new(.14,0,0,50)
- menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true)
+ toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
+ menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalLevelActive&quot;)==true)
  if not mode then panel.Visible=false; return end
  panel.Visible=true
  local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;ITEM SHOP&quot;,Temple=&quot;MINING TEMPLE&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
@@ -5862,7 +5912,7 @@ render=function()
  elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
 end
 open=function(nextMode)
- if nextMode and player:GetAttribute(&quot;LocalMerchantActive&quot;) then return end
+ if nextMode and (player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)) then return end
  if nextMode==mode then return end
  mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute(&quot;LocalShopActive&quot;,mode~=nil)
@@ -5918,6 +5968,7 @@ RunService.Heartbeat:Connect(function(dt)
   nearShop=nextShop
   if nextShop and nextShop~=dismissedShop then open(nextShop) elseif mode~=&quot;Inventory&quot; and mode~=&quot;Spot&quot; then open(nil) end
  end
+ if nextShop and nextShop~=dismissedShop and mode==nil then open(nextShop) end
  nearSpot=nextSpot
  if mode==&quot;Spot&quot; and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
  UI.TouchAction(Actions,&quot;ManageMiner&quot;,144,134,nearSpot~=nil and nearShop==nil and mode==nil and not player:GetAttribute(&quot;LocalMerchantActive&quot;))
@@ -5958,7 +6009,7 @@ player:GetAttributeChangedSignal(&quot;PendingBread&quot;):Connect(function() ch
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function()
  if player:GetAttribute(&quot;LocalMerchantActive&quot;) then dismissedShop=nearShop;open(nil) end
 end)
-for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true) end) end
+for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalLevelActive&quot;)==true) end) end
 player:GetAttributeChangedSignal(&quot;DoubleXPOwned&quot;):Connect(refresh)
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; then render() else refresh() end end)
 cash.Changed:Connect(function() if mode then title.Text=title.Text:match(&quot;^(.-)  |&quot;)..&quot;  |  ◉ &quot;..compact(cash.Value) end; refresh() end)
@@ -5980,7 +6031,7 @@ showToast=function(message)
  if toastTween then toastTween:Cancel() end
  toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0;toast.BackgroundTransparency=.25;toast.Visible=true
  local mining=message:match(&quot;^%+%d+ &quot;)~=nil
- task.delay(mining and .85 or 2.5,function()
+ task.delay(mining and .85 or math.clamp(#message/22,2.5,6),function()
   if toastRevision~=revision then return end
   toastTween=game:GetService(&quot;TweenService&quot;):Create(toast,TweenInfo.new(.25),{TextTransparency=1,BackgroundTransparency=1}); toastTween:Play()
   task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)
@@ -6069,7 +6120,7 @@ local function set(value)
  wanted=value; remote:FireServer(value)
 end
 Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
- if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) then
+ if state==Enum.UserInputState.Begin and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) then
   set(true)
  elseif state==Enum.UserInputState.End then
   set(false)
@@ -6081,7 +6132,7 @@ Input.WindowFocusReleased:Connect(function() set(false) end)
 player.CharacterRemoving:Connect(function() set(false) end)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalMerchantActive&quot;) then set(false) end end)
-for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
+for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;EnergyHUD&quot;; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
@@ -6092,9 +6143,11 @@ local breadIcon=Instance.new(&quot;Frame&quot;);breadIcon.Name=&quot;ActiveBread
  local loaf=breadIcon:FindFirstChildOfClass(&quot;ViewportFrame&quot;);loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
 local breadTime=UI.Text(breadIcon,&quot;&quot;,UDim2.fromOffset(36,22),UDim2.fromOffset(-35,10),13);breadTime.Name=&quot;TimeRemaining&quot;;breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
 local shown=Config.Energy.Max
-UI.Responsive(gui,function(small)
- bar.AnchorPoint=Vector2.new(.5,0);bar.Position=UDim2.new(.52,0,0,3)
- bar.Size=UDim2.new(.38,0,0,25)
+UI.Responsive(gui,function(small,viewport)
+ if viewport.X&lt;100 or viewport.Y&lt;100 then return end
+ local layout=UI.HUDLayout(viewport)
+ bar.AnchorPoint=Vector2.zero;bar.Position=layout.EnergyPosition;bar.Size=layout.EnergySize
+ breadIcon.Position=layout.BreadPosition;breadTime.Position=layout.BreadTimePosition
  text.TextSize=small and 11 or 12
 end)
 RunService.RenderStepped:Connect(function(dt)
@@ -6108,7 +6161,7 @@ RunService.RenderStepped:Connect(function(dt)
  breadTime.Text=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
  text.Text=&quot;ENERGY &quot;..math.ceil(energy)..&quot; / &quot;..maximum..(player:GetAttribute(&quot;Resting&quot;) and &quot;  •  RESTING ×10&quot; or player:GetAttribute(&quot;Sprinting&quot;) and &quot;  •  RUNNING&quot; or UI.Compact(gui) and &quot;&quot; or Progression.Level(player,&quot;Run&quot;)==0 and &quot;&quot; or &quot;  •  Hold Shift: run&quot;)
  if energy&lt;=0 and wanted then set(false) end
- UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;))
+ UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Account-authorized movement aid. The server controls permission and flight state.
@@ -6352,7 +6405,8 @@ local function update()
    if player:GetAttribute(tip[1]..&quot;TipTriggered&quot;)==true and player:GetAttribute(tip[1]..&quot;TipSeen&quot;)~=true and not sideDismissed[tip[1]] and (tip[1]~=&quot;Bread&quot; or os.clock()&gt;=breadTipAfter) then sideShowing=tip;break end
   end
  end
- gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;)
+ gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
+ player:SetAttribute(&quot;LocalTutorialActive&quot;,gui.Enabled)
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset&lt;250 and 70 or 80) or (card.Size.Y.Offset&lt;250 and 118 or 138))
  if energyShowing then title.Text=&quot;RUNNING LOW ON ENERGY&quot;;message.Text=&quot;Mining and running use energy. It recovers over time — finding somewhere to sit in the village might help you recover quicker.&quot;
@@ -6382,7 +6436,7 @@ for _,tip in sideTips do for _,suffix in {&quot;TipTriggered&quot;,&quot;TipSeen
  if tip[1]==&quot;Bread&quot; and suffix==&quot;TipTriggered&quot; and player:GetAttribute(&quot;BreadTipTriggered&quot;) then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal(&quot;TutorialStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;TutorialSeenStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(update)

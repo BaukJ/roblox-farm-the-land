@@ -20,7 +20,7 @@ task.spawn(function()
   end
   assert(card.Track.Day5:FindFirstChildOfClass("ViewportFrame") and card.Track.Day10:FindFirstChildOfClass("ViewportFrame"),"Both chest pictures")
   assert(card.Track.Day2:FindFirstChildOfClass("ViewportFrame"),"Coin picture")
-  assert(card.Claim.Text=="Collect day 5" and card.RewardDescription.Text:find("1 energy drink"),"Current chest preview")
+  assert(card.Claim.Text=="Collect gift" and card.RewardDescription.Text:find("1 energy drink"),"Current chest preview")
   p:SetAttribute("DailyClaimed",true);p:SetAttribute("DailyReady",false);task.wait(.2)
   assert(card.Track.Day5.State.Text=="Claimed ✓" and not card.Claim.Active,"Claimed day must be solid and inactive")
   p:SetAttribute("DailyStage",10);p:SetAttribute("DailyClaimed",false);p:SetAttribute("DailyReady",true);task.wait(.2)

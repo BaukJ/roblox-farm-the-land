@@ -1,6 +1,6 @@
 -- Studio EDIT or Client; read-only geometry and flowing-water checks.
 assert(game:GetService("RunService"):IsStudio())
-local S={Version=4};local r={Enum=Enum,Vector3=Vector3,CFrame=CFrame}
+local S={Version=5};local r={Enum=Enum,Vector3=Vector3,CFrame=CFrame}
 local map=game:GetService("Workspace").MiningValley
 local streams,total,willow=0,0,nil
 local frames={}

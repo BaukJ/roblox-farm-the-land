@@ -1,6 +1,23 @@
 local Input=game:GetService("UserInputService")
 local UI={}
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Gold=Color3.fromRGB(244,198,93),Accent=Color3.fromRGB(63,142,112)}
+-- Shared HUD positions keep gifts, gold and storage readable on narrow screens.
+function UI.HUDLayout(viewport)
+ local narrow=viewport.X<600
+ return {
+  EnergyPosition=narrow and UDim2.fromOffset(98,56) or UDim2.new(.33,0,0,3),
+  EnergySize=narrow and UDim2.new(1,-110,0,25) or UDim2.new(.38,0,0,25),
+  CashPosition=UDim2.new(1,-12,0,narrow and 86 or 3),
+  CashSize=narrow and UDim2.new(.52,-66,0,25) or UDim2.new(.27,-66,0,25),
+  WarehousePosition=UDim2.new(1,-12,0,narrow and 114 or 31),
+  XPPosition=narrow and UDim2.fromOffset(12,86) or UDim2.new(.33,0,0,31),
+  XPSize=narrow and UDim2.new(.48,-24,0,18) or UDim2.new(.38,0,0,14),
+  GiftPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
+  BreadPosition=narrow and UDim2.fromOffset(-86,-8) or UDim2.fromOffset(-50,-8),
+  BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),
+  ToastY=narrow and 142 or 50,
+ }
+end
 function UI.Compact(gui) return Input.TouchEnabled or gui.AbsoluteSize.X<700 or gui.AbsoluteSize.Y<450 end
 function UI.Responsive(gui,callback)
  local function update() callback(UI.Compact(gui),gui.AbsoluteSize) end

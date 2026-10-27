@@ -34,6 +34,13 @@ refreshStorage()
 local xpBar=Instance.new("Frame");xpBar.Name="XPBar";xpBar.AnchorPoint=Vector2.new(.5,0);xpBar.Position=UDim2.new(.52,0,0,31);xpBar.Size=UDim2.new(.38,0,0,14);xpBar.BackgroundColor3=Color3.fromRGB(31,39,53);xpBar.BorderSizePixel=0;xpBar.Parent=gui
 local fill=Instance.new("Frame");fill.Name="Fill";fill.BackgroundColor3=Color3.fromRGB(94,147,203);fill.BorderSizePixel=0;fill.Parent=xpBar
 local levelText=Instance.new("TextLabel");levelText.Size=UDim2.fromScale(1,1);levelText.BackgroundTransparency=1;levelText.TextColor3=Color3.new(1,1,1);levelText.Font=Enum.Font.GothamBold;levelText.TextSize=10;levelText.Parent=xpBar
+UI.Responsive(gui,function(_,viewport)
+ if viewport.X<100 or viewport.Y<100 then return end
+ local layout=UI.HUDLayout(viewport)
+ label.Position=layout.CashPosition;label.Size=layout.CashSize
+ storageBar.Position=layout.WarehousePosition;storageBar.Size=UDim2.new(layout.CashSize.X.Scale,layout.CashSize.X.Offset,0,18)
+ xpBar.AnchorPoint=Vector2.zero;xpBar.Position=layout.XPPosition;xpBar.Size=layout.XPSize
+end)
 local function refresh()
  local level=Progression.PlayerLevel(player);local xp=player:GetAttribute("XP") or 0
  local current=Progression.XPForLevel(level);local nextXP=Progression.XPForLevel(math.min(Config.MaxPlayerLevel,level+1))
@@ -58,8 +65,8 @@ skipPopups.Event:Connect(function(skip)
  if dismissCelebration then dismissCelebration() end
 end)
 local function celebrate()
- if celebrating or #queue==0 or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") then return end
- celebrating=true
+ if not player:GetAttribute("ProfileReady") or celebrating or #queue==0 or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalTutorialActive") then return end
+ celebrating=true;player:SetAttribute("LocalLevelActive",true)
  local entry=table.remove(queue,1)
  local first=entry==2;local cardHeight=first and 410 or 380
  local layer=Instance.new("Frame");layer.Name="LevelUpCelebration";layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=30;layer.Parent=gui
@@ -129,12 +136,12 @@ local function celebrate()
    if object:IsA("TextLabel") or object:IsA("TextButton") then Tween:Create(object,TweenInfo.new(.3),{TextTransparency=1}):Play() end
   end
   Tween:Create(stroke,TweenInfo.new(.3),{Transparency=1}):Play()
-  task.delay(.3,function() layer:Destroy();celebrating=false;celebrate() end)
+  task.delay(.3,function() layer:Destroy();celebrating=false;player:SetAttribute("LocalLevelActive",false);celebrate() end)
  end
  dismissCelebration=finish
  close.Activated:Connect(finish);if not first then task.delay(7,finish) end
 end
-for _,name in {"LocalDailyActive","LocalGiftActive"} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
+for _,name in {"LocalDailyActive","LocalGiftActive","LocalShopActive","LocalMerchantActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(celebrate) end
 player:GetAttributeChangedSignal("XP"):Connect(function()
  local level=Progression.PlayerLevel(player)
  local silent=skipToXP~=nil and os.clock()<=skipUntil and player:GetAttribute("XP")==skipToXP
@@ -142,4 +149,4 @@ player:GetAttributeChangedSignal("XP"):Connect(function()
  if player:GetAttribute("ProfileReady") and not silent then for n=seenLevel+1,level do table.insert(queue,n) end end
  seenLevel=level;celebrate()
 end)
-player:GetAttributeChangedSignal("ProfileReady"):Connect(function() seenLevel=Progression.PlayerLevel(player);if not player:GetAttribute("ProfileReady") then skipToXP=nil end end)
+player:GetAttributeChangedSignal("ProfileReady"):Connect(function() seenLevel=Progression.PlayerLevel(player);if not player:GetAttribute("ProfileReady") then skipToXP=nil;table.clear(queue);if dismissCelebration then dismissCelebration() end end end)
