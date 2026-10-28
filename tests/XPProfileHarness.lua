@@ -30,6 +30,21 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ for oldRank=0,5 do
+  local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=123,Upgrades={MiningSpeed=oldRank}}))
+  local rank=old:GetAttribute("MiningSpeed")
+  assert(1+.2*rank>=1.2^oldRank-1e-9 and old:GetAttribute("XP")==0,"Legacy mining speed reduced or XP changed")
+  local saved=Codec.Capture(old);local again=player();assert(Codec.Apply(again,saved))
+  assert(saved.MiningSpeedVersion==1 and again:GetAttribute("MiningSpeed")==rank and again.leaderstats.Cash.Value==123,"Speed migration repeated or altered cash")
+ end
+ for rank=0,10 do
+  local p=player();p:SetAttribute("MiningSpeed",rank)
+  local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
+  assert(again:GetAttribute("MiningSpeed")==rank,"New mining speed rank lost on rejoin")
+ end
+ print("PASS mining speed legacy preservation and every new rank rejoin")
+ local noXP=player();assert(Codec.Apply(noXP,{Version=2,Cash=0,Upgrades={MiningSpeed=5}}))
+ assert(noXP:GetAttribute("XP")==0,"Previously hidden speed ranks must not fabricate legacy XP")
  for oldRank=0,10 do
   local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=0,Upgrades={Recovery=oldRank,Run=oldRank,Endurance=oldRank}}))
   assert(old:GetAttribute("Recovery")==oldRank*2 and math.abs(Progression.Recovery(old)-Config.Energy.Regen*(1+oldRank)^1.5)<1e-8,"Legacy recovery rate changed")

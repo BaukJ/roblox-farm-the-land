@@ -10,13 +10,14 @@ local Config = {
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
- PersonalUpgrades={ContinuousMining=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
- UpgradeOrder={"ContinuousMining","AutoMine","AutoRun","Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"},
+ PersonalUpgrades={ContinuousMining=true,MiningSpeed=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
+ UpgradeOrder={"ContinuousMining","MiningSpeed","AutoMine","AutoRun","Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"},
  Upgrades={
   ContinuousMining={Name="Continuous mining",Description="Keep holding E to repeat mining.",MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name="Auto-mine",Description="Mine nearby deposits automatically. Enable in settings.",MaxLevel=1,Price=2500,RequiredLevel=14},
   AutoRun={Name="Auto-run",Description="Always run without holding a button. Enable in settings.",MaxLevel=1,Price=500,RequiredLevel=7,Requires="Run"},
-  MiningSpeed={Name="Mining speed",Description="20% faster each level.",MaxLevel=5,Price=60,Hidden=true},
+  MiningSpeed={Name="Mining speed",Description="+20% starting speed per rank, up to 3× faster swings.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
+   UnlockLevels={5,13,23,34,45,55,65,75,87,100}},
   Run={Name="Run",Description="Unlock running, then improve speed from 18 to 81.",MaxLevel=30,Price=100,RequiredLevel=2,PriceGrowth=1.6,ProgressionCosts=true,
    UnlockLevels={2,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98}},
   Endurance={Name="Endurance",Description="+45 maximum energy per rank, up to 1,000.",MaxLevel=20,Price=500,RequiredLevel=10,PriceGrowth=2,ProgressionCosts=true,

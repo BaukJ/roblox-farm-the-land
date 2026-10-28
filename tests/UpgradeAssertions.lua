@@ -1,5 +1,5 @@
-for _,id in {"Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"} do
- local maximum=({Run=30,Endurance=20,Recovery=20,BagCapacity=10,WarehouseCapacity=20})[id]
+for _,id in {"Run","Endurance","Recovery","MiningSpeed","BagCapacity","WarehouseCapacity"} do
+ local maximum=({Run=30,Endurance=20,Recovery=20,MiningSpeed=10,BagCapacity=10,WarehouseCapacity=20})[id]
  assert(Config.Upgrades[id].MaxLevel==maximum)
  local last=0
  for level=0,maximum-1 do
@@ -12,8 +12,15 @@ for _,id in {"Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"} do
   last=quote.Cash
  end
 end
-assert(Config.Upgrades.MiningSpeed.Hidden)
-for _,id in Config.UpgradeOrder do assert(id~="MiningSpeed") end
+assert(not Config.Upgrades.MiningSpeed.Hidden and Config.PersonalUpgrades.MiningSpeed and table.find(Config.UpgradeOrder,"MiningSpeed"))
+attrs.MiningSpeed=0;local baseDuration=Progression.Duration(p)
+for rank=1,10 do
+ attrs.MiningSpeed=rank
+ assert(math.abs(Progression.Duration(p)-baseDuration/(1+.2*rank))<1e-9,"Mining speed rank must change the authoritative cycle")
+ assert(table.find(Progression.Unlocks(Progression.UpgradeLevel("MiningSpeed",rank)),"Mining speed rank "..rank))
+end
+attrs.MiningSpeed=100;assert(math.abs(Progression.Duration(p)-baseDuration/3)<1e-9,"Speed capped at three times baseline")
+attrs.MiningSpeed=0
 assert(Config.Pickaxes.Wooden.Price==5)
 assert(Progression.UpgradeLevel("Run",30)==98 and Progression.UpgradeLevel("Endurance",20)==99 and Progression.UpgradeLevel("Recovery",20)==100)
 attrs.Endurance=19;assert(Progression.Price(p,"Endurance")>250000000,"Final endurance rank must be expensive")

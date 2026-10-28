@@ -74,7 +74,7 @@ end
 function Progression.Duration(player)
 	local id = player:GetAttribute("EquippedPickaxe") or "Wooden"
 	local pick = Config.Pickaxes[id]
-	return Config.MiningDuration / ((pick and pick.Speed or 1) * 1.2 ^ Progression.Level(player, "MiningSpeed"))
+	return Config.MiningDuration / ((pick and pick.Speed or 1) * (1+.2*math.clamp(Progression.Level(player,"MiningSpeed"),0,10)))
 end
 function Progression.Price(player, id)
 	local d=Config.Upgrades[id]

@@ -1,3 +1,11 @@
+## Ten temple mining-speed ranks (2026-10-28)
+
+Made MiningSpeed a visible personal temple upgrade with ten ranks at levels5/13/23/34/45/55/65/75/87/100, chosen mostly from single-unlock levels. Each rank adds20% baseline speed (1.2× through3×); authoritative Duration=.7/(1+.2×rank), with rank clamped0–10. Applies to manual, continuous and auto pickaxe mining and passages; machine engine timing and per-hit awards/energy/wear unchanged. Prices start150 gold coins, grow3.5× and require64 Diamond at final rank. Existing shop gates, level-up unlock lists and All temple upgrades admin action include it through Config. Added gold-pick speed icon.
+
+ProfileCodec captures MiningSpeedVersion=1. Old hidden0–5 ranks convert once to ceil((1.2^rank−1)/.2), retaining equal-or-higher speed; new0–10 ranks save/rejoin unchanged. Previously hidden legacy ranks do not fabricate XP when reconstructing XP-less saves. Existing XP/possessions retained.
+
+RunCore passed including all ten durations, cap, unlocks, prices, temple-only purchase, level/cash/final-ore/cap authority, legacy migration and rejoin. Rebuilt tracked place and refreshed Config bake hash without modifying geometry. Fresh Studio Play had only expected disabled-API preview warnings; native helper confirmed.233333s at max vs.7s baseline. Actual temple card/icon/level5 overlay reviewed on desktop and iPhone17Pro landscape. Preview character moved to priest; no progression or inventory/admin grants. Play discarded, desktop restored, edit camera preserved; all4 changed sources synchronized. Draft save completed12:24:28.738. No publish/push; physical phone/live mining at max rank remains acceptance work.
+
 ## Sanctuary interior and workshop exhibits (2026-10-28)
 
 Expanded Temple.Upgrade with jade/gold carved relief panels, dark stone dado, vaulted ribs, crystal chandelier, offering pedestals, gilded statue halo/crown/beard/eyes, detailed altar tablets and aisle/mosaic inlays. New ornaments are non-colliding. One warm shadow-free chandelier light balances the original altar glow. Final TempleArchitecture has336 descendants including its light.

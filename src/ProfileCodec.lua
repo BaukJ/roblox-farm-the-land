@@ -6,7 +6,7 @@ local Positions=require(script.Parent.PlayerPosition)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
- local data={Version=2,TempleUpgradeVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
  data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
  data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
@@ -105,6 +105,8 @@ function Codec.Apply(player,data)
   local rank=count(upgrades[id])
   -- Split each old recovery rank into two so existing recovery rates survive.
   if id=="Recovery" and count(data.TempleUpgradeVersion)<1 then rank*=2 end
+  -- Retain at least the old hidden upgrade's speed, then save the new rank once.
+  if id=="MiningSpeed" and count(data.MiningSpeedVersion)<1 then rank=math.ceil((1.2^math.min(rank,5)-1)/.2-1e-9) end
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
  end
  for _,id in {"AutoMine","AutoRun"} do player:SetAttribute(id.."Enabled",data[id.."Enabled"]==true and (player:GetAttribute(id) or 0)>0 and (id~="AutoRun" or (player:GetAttribute("Run") or 0)>0)) end
@@ -167,7 +169,7 @@ function Codec.Apply(player,data)
   for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do level=math.max(level,Progression.BuildRequiredLevel(item:GetAttribute("Build"))) end end
   for id,d in pairs(Config.Upgrades) do
    local rank=player:GetAttribute(id) or 0
-   if rank>0 and not d.Hidden then level=math.max(level,Progression.UpgradeLevel(id,rank)) end
+   if rank>0 and not d.Hidden and (id~="MiningSpeed" or count(data.MiningSpeedVersion)>=1) then level=math.max(level,Progression.UpgradeLevel(id,rank)) end
   end
   player:SetAttribute("XP",Progression.XPForLevel(level));player:SetAttribute("Level",Progression.PlayerLevel(player))
  end

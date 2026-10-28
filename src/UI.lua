@@ -249,6 +249,9 @@ function UI.Preview(parent,kind,color)
    elseif kind=="Recovery" then
   piece(Vector3.new(2.3,.68,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152));piece(Vector3.new(.68,2.3,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152))
   for _,s in {-1,1} do rod(Vector3.new(s*1.4,.6,0),Vector3.new(s*1.4,2.45,0),.16,gold);local a=piece(Vector3.new(.45,.45,.2),Vector3.new(s*1.4,s==1 and 2.5 or .55,.05),gold);a.CFrame*=CFrame.Angles(0,0,math.pi/4) end
+ elseif kind=="MiningSpeed" then
+  pickaxe(gold)
+  for i=1,3 do local streak=piece(Vector3.new(1.3-i*.18,.12,.12),Vector3.new(-1.15,1.05+i*.5,.5),silver);streak.CFrame*=CFrame.Angles(0,0,-.3) end
  elseif kind=="ContinuousMining" or kind=="AutoMine" then
   pickaxe(silver)
   for i=0,9 do local a=i*math.pi/5;local p=piece(Vector3.new(.7,.17,.16),Vector3.new(math.cos(a)*1.7,1.45+math.sin(a)*1.7,-.35),gold);p.CFrame*=CFrame.Angles(0,0,a+math.pi/2) end
