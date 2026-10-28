@@ -78,6 +78,7 @@ Below the top-right gold counter, show a warehouse fill bar labelled “Warehous
 
 ## Village and route
 
+- Shops and warehouse have closed front/rear roof gables, timber trusses/trim, shuttered framed windows and finished counter/sign details. Temple and well receive matching architectural trim. Static decoration stays non-colliding and uses native streaming.
 - Village square has a well, benches and recognizable shops, trees, planted edges and distant mountain scenery. Surrounding green should be deep enough for the temple; do not enclose it with four tall grey walls.
 - Warehouse first near valley path, small asymmetric front hatch on its left facing the square, large warehouse body. Side drop-off doorway/ore spill is quick to reach from the path and automatically deposits ores up to capacity. Avoid obstructing it with entrance boulders.
 - Ore selling is close beside warehouse. Workshop is near the square corner, angled toward centre (currently 40 degrees including its bays). Temple is central at the back beside workshop, a grand mining-god-themed building up steps. Player enters to reach priest/shrine; rear door leads to an inaccessible future room. No trees inside buildings.

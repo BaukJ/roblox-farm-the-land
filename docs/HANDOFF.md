@@ -1,3 +1,9 @@
+## Village building finish (2026-10-28)
+
+Filled both roof ends on all four shops and the warehouse with fitted plaster gables. Added oak trusses, ridge caps, verge/eaves trim, corner framing and braces, shuttered/mullioned amber windows on side/rear walls, counter panels/studs and sign rails. Warehouse hatch/delivery trim, temple cornice/banner hardware and open timber well trusses complete the pass. New VillageArchitecture.Upgrade is deterministic/idempotent, reused by World.Build and the offline editable bake; added to Build.ps1 generator hash checks. Existing scenery/doors/counters and saves retained. 662 anchored decorative parts, all collision/touch/query disabled, no scripts/loops/lights per part; native streaming remains enabled.
+
+RunCore passed; final module compiled and Build.ps1 rebake succeeded. Native EDIT checks confirmed all final collision flags and twenty triangular gable halves; front/side/rear shop and warehouse views inspected in Studio. Original overview camera restored, draft save completed11:26:14.481. No publish/push. Physical phone performance has not been measured. Unrelated public/ and src/.Welcome.client.lua.swp preserved.
+
 ## Low durability colour (2026-10-28)
 
 Shared Bag/toolbelt durability meters now turn orange below34%, and return to green at34% or above. This supersedes the fixed-green decision below. Capacity colours are unchanged. Build/compile and diff checks passed. Native Studio helper checks passed at33.9%,34%,one-third and100%, including return to green on the same card. UI source synchronized in EDIT; draft saved10:06:21.805. No publish/push; overview unchanged.

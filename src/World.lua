@@ -199,6 +199,7 @@ function World.Build()
  delivery.Transparency=1; delivery.CanCollide=false; delivery.CanTouch=false; delivery.CanQuery=false; delivery.Parent=map
  lamp(warehouseFrame:PointToWorldSpace(Vector3.new(15,0,-24)))
  require(script.Parent.VillageDetails).Build(map,{Part=part,Rock=rock,Tree=tree,Beam=beam,Sign=sign,Colors=colors,Frames={PickaxeShop=pickFrame,UpgradeShop=upgradeFrame,SellShop=sellFrame,MinersShop=minerFrame,WarehouseShop=warehouseFrame}})
+ require(script.Parent.VillageArchitecture).Upgrade(map)
  path(Vector3.new(42,0,134),Vector3.new(65,0,137),10)
  -- Shop props, benches and flower beds give the square scale and character.
  for _,x in ipairs({-27,27}) do
