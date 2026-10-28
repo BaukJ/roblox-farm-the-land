@@ -28,7 +28,9 @@ local Config = {
   WarehouseCapacity={Name="Warehouse space",Description="Add a storage box and 100 ore spaces.",MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,11,16,22,27,33,37,43,48,54,58,64,69,74,79,85,90,94,97,100}},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
- Frames={F1={Name="Basic frame",Price=0,Costs={},Description="Standard steel chassis. Supports the drill, engine and basket."}}, FrameOrder={"F1"},
+ Spanner={Price=1500,Costs={Clay=16,Copper=8,Coal=4},Uses=10,RequiredLevel=10},
+ Frames={F1={Name="Crawler frame",Price=500,Costs={Clay=16,Copper=8,Coal=4},RequiredLevel=10,Heads=1,Description="Armoured crawler chassis with a single drill."},
+ F2={Name="Double frame",Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description="Two matching heads. Double production, head purchase costs and repair ores. One spanner use per repair. One paid frame per miner."}}, FrameOrder={"F1","F2"},
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType="Mud"}},
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }
@@ -50,7 +52,7 @@ for index,row in ipairs(resources) do
  local id=row[1]; table.insert(Config.OreOrder,id)
  Config.Ores[id]={Strength=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
 end
-Config.Ores.Mud={Strength=2,Value=0,Color=Color3.fromRGB(113,91,62),Description="Workshop test mud"}
+Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description="Workshop test mud"}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,"Mud")
 local pickLevels={1,4,8,12,16,21,26,31,36,41,46,51,56,61,66,71,76,81,86,91,96,100}
 local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel alloy","Cobalt alloy","Titanium","Manganese steel","Chromium steel","Vanadium steel","Tungsten steel","Tungsten carbide","Ceramic tip","Silicon carbide","Boron carbide","Diamond tip","Polycrystalline diamond","Synthetic diamond","Nanodiamond","Industrial diamond"}
@@ -75,8 +77,8 @@ for index,name in ipairs(tools) do
  end
  local head="H"..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name.." head",RequiredLevel=index==1 and Config.MinersLevel or pickLevels[index]+10,Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=3+index}}
- local repairOres=math.ceil((3+index)/2)
+ Config.Heads[head]={Name=name.." head",RequiredLevel=index==3 and 18 or math.floor(10+90*(pickLevels[index]-1)/99+.5),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
+ local repairOres=math.ceil((12+6*(index-1))/2)
  Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
 local engineNames={"Hand-crank","Steam piston","Single-cylinder","Twin-cylinder","Diesel","Turbo diesel","Electric","High-torque","Precision drive","Industrial drive"}
@@ -85,8 +87,8 @@ local capacities={10,20,35,55,80,120,180,260,380,550}
 for i=1,10 do
  local e,b="E"..i,"B"..i
  table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
- Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(1000*2.2^(i-1)),Costs=i==1 and {Copper=2} or {[Config.OreOrder[({2,3,5,7,9,11,13,15,18,21})[i]]]=4+i*2}}
- Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(625*2.1^(i-1)),Costs=i==1 and {Clay=4} or {[Config.OreOrder[({1,3,5,7,9,11,13,15,18,21})[i]]]=3+i*2}}
+ Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(1000*2.2^(i-1)),Costs=({{Clay=24,Copper=12,Coal=8},{Copper=30,Coal=24,Bauxite=16},{Bauxite=45,Sphalerite=32,Galena=24},{Galena=64,Malachite=48,Chalcopyrite=32},{Chalcopyrite=90,Hematite=64,Magnetite=48},{Magnetite=120,Pyrite=96,Chromite=64},{Chromite=160,Cassiterite=128,Quartz=96},{Quartz=220,Wolframite=176,Scheelite=128},{Scheelite=300,Beryl=240,Topaz=160},{Topaz=400,Corundum=320,Diamond=240}})[i]}
+ Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,20,30,40,50,60,70,80,90,100})[i],Price=math.floor(625*2.1^(i-1)),Costs=({{Clay=32,Copper=8,Coal=4},{Clay=48,Copper=32,Bauxite=16},{Bauxite=56,Sphalerite=36,Galena=20},{Galena=80,Malachite=56,Chalcopyrite=32},{Malachite=112,Hematite=80,Magnetite=48},{Hematite=160,Pyrite=112,Chromite=64},{Magnetite=224,Cassiterite=160,Quartz=96},{Chromite=300,Wolframite=224,Scheelite=144},{Quartz=400,Beryl=300,Topaz=192},{Scheelite=420,Corundum=340,Diamond=260}})[i]}
 end
 -- Keep placement IDs stable; half of new ores reveal automation one room later.
 Config.OrePadRooms={}

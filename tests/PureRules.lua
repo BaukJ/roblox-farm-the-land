@@ -10,7 +10,7 @@ for _,ore in ipairs(Config.OreOrder) do assert(Rules.Yield(Config.Pickaxes[Confi
 assert(Rules.Build("H1|E1|B1") and not Rules.Build("H999|E1|B1"))
 assert(not Rules.Build("H1|E1|B1|H2"))
 local quote=Rules.Quote("H1|E1|B1")
-assert(quote.Cash==2500 and quote.Ores.Clay==8 and quote.Ores.Copper==2)
+assert(quote.Cash==3000 and quote.Ores.Clay==84 and quote.Ores.Copper==28 and quote.Ores.Coal==16)
 assert(not Rules.Integer(0/0) and not Rules.Integer(math.huge) and not Rules.Integer(-1) and not Rules.Integer(.5))
 print("PASS catalog, strength/ore yield, complete progression, miner keys/quotes, integer validation")
 
@@ -43,13 +43,18 @@ assert(not Rules.Build('H1|E1|B1|F999'))
 assert(Rules.Quote('H1|E1|B1|F1').Cash==Rules.Quote('H1|E1|B1').Cash)
 print('PASS legacy/basic miner frame compatibility and frame validation')
 
-local repair=Rules.Repair('H1',0,{Clay=2});assert(repair.Gain==400 and repair.Costs.Clay==2)
-repair=Rules.Repair('H1',320,{Clay=1});assert(repair.Gain==80 and repair.Costs.Clay==1)
-repair=Rules.Repair('H1',0,{Clay=1});assert(repair.Gain==200 and repair.Costs.Clay==1)
-assert(Rules.Repair('H1',0,{}).Gain==0 and Rules.Repair('H1',400,{Clay=100}).Gain==0)
+local max=Config.Heads.H1.Durability
+local repair=Rules.Repair('H1',0,{Clay=6});assert(repair.Gain==max and repair.Costs.Clay==6)
+repair=Rules.Repair('H1',max-60,{Clay=1});assert(repair.Gain==60 and repair.Costs.Clay==1)
+repair=Rules.Repair('H1',0,{Clay=1});assert(repair.Gain==math.floor(max/6) and repair.Costs.Clay==1)
+assert(Rules.Repair('H1',0,{}).Gain==0 and Rules.Repair('H1',max,{Clay=100}).Gain==0)
+local twin=Rules.Repair('H1',0,{Clay=12},2);assert(twin.Gain==max and twin.Costs.Clay==12)
+assert(Rules.Repair('H1',0,{Clay=1},2).Gain==0,'Matched pair repair may not undercharge')
 local edit=Rules.EditQuote('H1|E1|B1|F1','H1|E2|B1|F1');assert(edit.Cash==Config.Engines.E2.Price and edit.Ores.Copper==Config.Engines.E2.Costs.Copper)
-assert(Config.Ores.Mud.Strength==2 and Config.Ores.Mud.Value==0)
-print('PASS full/partial/rounded/capped repairs, full-price component edits and test mud')
+local double=Rules.Quote('H1|E1|B1|F2');assert(double.DoubleFrames==1 and double.Cash==3375 and double.Ores.Clay==80)
+local upgrade=Rules.EditQuote('H1|E1|B1|F1','H1|E1|B1|F2');assert(upgrade.DoubleFrames==1 and upgrade.Cash==1750 and upgrade.Ores.Clay==24)
+assert(Config.Ores.Mud.Strength==2 and Config.Ores.Mud.Value==1)
+print('PASS miner prices, matched-head/repair doubling, frame credit quote, full-price edits and one-coin mud')
 
 local firstRoom={};local delayed=0
 for room,ores in ipairs(Config.RoomOres) do for _,ore in ipairs(ores) do firstRoom[ore]=firstRoom[ore] or room end end

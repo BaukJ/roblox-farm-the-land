@@ -31,16 +31,18 @@ function Miners.Swap(player,spotId,key)
  -- Validate everything before consuming inventory or changing the installed miner.
  local buildKey=inventory and inventory:GetAttribute("Build")
  local durability=inventory and inventory:GetAttribute("HeadDurability")
+ local payments=inventory and Rules.Payments(inventory,true)
  if consumed==1 then inventory:Destroy() end
  if old then
   if stored>0 then player.Inventory[spot:GetAttribute("OreType")].Value+=stored end
-  Items.Miner(player,old:GetAttribute("Build"),old:GetAttribute("ItemId"),old:GetAttribute("HeadDurability"))
+  Items.Miner(player,old:GetAttribute("Build"),old:GetAttribute("ItemId"),old:GetAttribute("HeadDurability"),Rules.Payments(old,true))
   old:Destroy()
  end
  if key~="" then
   local record=Instance.new("Folder"); record.Name=spotId
   record:SetAttribute("Build",buildKey); record:SetAttribute("ItemId",key); record:SetAttribute("Stored",0); record:SetAttribute("Progress",0)
   record:SetAttribute("HeadDurability",durability)
+  for kind,paid in payments do record:SetAttribute("Paid"..kind,paid) end
   record.Parent=player.Placements
   player:SetAttribute("MinerPlacedTipTriggered",true)
  end
@@ -51,11 +53,14 @@ function Miners.Repair(player,spotId)
  if not spot or not Mining.Near(player,spot,Config.SpotRange) then return "Move closer to the miner to repair it." end
  local record=player.Placements:FindFirstChild(spotId);local build=record and Rules.Build(record:GetAttribute("Build"))
  if not build then return "Place a miner here first." end
+ local charges=1
+ if (player:GetAttribute("SpannerUses") or 0)<charges then return "Need "..charges.." spanner uses. Buy a spanner at the miners workshop." end
  local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=player.Inventory[ore].Value+player.Warehouse[ore].Value end
- local quote=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available)
+ local quote=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available,Rules.HeadCount(build))
  if quote.Remaining==quote.Max then return "Drill head is already fully repaired." end
  if quote.Gain==0 then return "You need the drill head's ore materials to repair it." end
  local paid,reason=Economy.Spend(player,{Cash=0,Ores=quote.Costs});if not paid then return reason end
+ player:SetAttribute("SpannerUses",player:GetAttribute("SpannerUses")-charges)
  record:SetAttribute("HeadDurability",quote.Remaining+quote.Gain)
  return "Drill repaired to "..math.floor((quote.Remaining+quote.Gain)/quote.Max*100).."%."
 end
@@ -77,7 +82,7 @@ function Miners.Tick(player,dt)
     progress+=dt
     while progress>=interval and stored<capacity and durability>0 do
      progress-=interval
-     stored=math.min(capacity,stored+Rules.Yield(Config.Heads[build.Head].Strength,ore))
+     stored=math.min(capacity,stored+Rules.Yield(Config.Heads[build.Head].Strength,ore)*Rules.HeadCount(build))
      durability=math.max(0,durability-Config.Ores[ore].Strength)
     end
    end

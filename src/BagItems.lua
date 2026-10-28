@@ -5,7 +5,7 @@ function Items.LoseCarried(player)
  for _,ore in player.Inventory:GetChildren() do ore.Value=0 end
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
  player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("Bread",0)
- player:SetAttribute("EquippedPickaxeItem",nil);player:SetAttribute("EquippedPickaxe",nil)
+ player:SetAttribute("EquippedPickaxeItem",nil);player:SetAttribute("EquippedPickaxe",nil);player:SetAttribute("SpannerUses",0)
 end
 -- Retain stable IDs where possible, including the equipped tool. Merge wear without repairing it.
 function Items.NormalizePickaxes(player,kind,totalOverride)
@@ -44,13 +44,15 @@ function Items.Pickaxe(player,kind,durability,id,deferMerge)
  item:SetAttribute("Durability",math.clamp(durability or definition.Durability,0,definition.Durability))
  item.Parent=player.Pickaxes; if deferMerge then return item end;return Items.NormalizePickaxes(player,kind)
 end
-function Items.Miner(player,build,id,durability)
+function Items.Miner(player,build,id,durability,payments)
  local item=Instance.new("Folder"); item.Name=id or Http:GenerateGUID(false)
  item:SetAttribute("Build",build)
  local definition=require(game.ReplicatedStorage.Mining.Rules).Build(build)
  local max=Config.Heads[definition.Head].Durability
  if typeof(durability)~="number" or durability~=durability then durability=max end
  item:SetAttribute("HeadDurability",math.clamp(math.floor(durability),0,max))
+ local rules=require(game.ReplicatedStorage.Mining.Rules)
+ for kind,paid in (payments or rules.PartPayments(definition)) do if rules.Integer(paid,1e12) then item:SetAttribute("Paid"..kind,paid) end end
  item.Parent=player.Miners; return item
 end
 function Items.Best(player,kind)

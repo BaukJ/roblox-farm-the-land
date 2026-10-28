@@ -63,7 +63,7 @@ function Rules.Count(folder)
 end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
- return Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("TeleportCrystals") or 0)
+ return Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("TeleportCrystals") or 0)+math.ceil((player:GetAttribute("SpannerUses") or 0)/Config.Spanner.Uses)
 end
 function Rules.Build(key)
  if typeof(key)~="string" or #key>40 then return end
@@ -72,35 +72,57 @@ function Rules.Build(key)
  if not h or not Config.Heads[h] or not Config.Engines[e] or not Config.Baskets[b] or not Config.Frames[f] then return end
  return {Head=h,Engine=e,Basket=b,Frame=f,Key=key}
 end
+function Rules.HeadCount(build) return Config.Frames[build.Frame].Heads or 1 end
+function Rules.PartPayments(build)
+ return {Head=Config.Heads[build.Head].Price*Rules.HeadCount(build),Engine=Config.Engines[build.Engine].Price,Basket=Config.Baskets[build.Basket].Price,Frame=Config.Frames[build.Frame].Price}
+end
+-- Prices follow the item through saves, swaps and shared death chests. Legacy basic frames were free.
+function Rules.Payments(item,legacy)
+ local build=Rules.Build(item:GetAttribute("Build"));if not build then return {} end
+ local out=Rules.PartPayments(build)
+ for kind,value in out do
+  local paid=item:GetAttribute("Paid"..kind)
+  if Rules.Integer(paid,1e12) then out[kind]=paid elseif legacy and kind=="Frame" then out[kind]=0 end
+ end
+ return out
+end
+function Rules.Resale(item)
+ local total=0;for _,paid in Rules.Payments(item,true) do total+=paid end
+ return math.floor(total/10)
+end
+local function addPart(quote,build,kind,definitions)
+ local d=definitions[build[kind]];local n=kind=="Head" and Rules.HeadCount(build) or 1
+ quote.Cash+=d.Price*n
+ for ore,count in d.Costs do quote.Ores[ore]=(quote.Ores[ore] or 0)+count*n end
+ if kind=="Frame" and build.Frame=="F2" then quote.DoubleFrames=1 end
+end
 function Rules.Quote(key)
- local build=Rules.Build(key)
- if not build then return end
+ local build=Rules.Build(key);if not build then return end
  local quote={Cash=0,Ores={},RequiredLevel=Config.MinersLevel}
- for _,component in ipairs({Config.Heads[build.Head],Config.Engines[build.Engine],Config.Baskets[build.Basket],Config.Frames[build.Frame]}) do
-  quote.RequiredLevel=math.max(quote.RequiredLevel,component.RequiredLevel or 1)
-  quote.Cash+=component.Price
-  for ore,n in pairs(component.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
+ for kind,definitions in {Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames} do
+  quote.RequiredLevel=math.max(quote.RequiredLevel,definitions[build[kind]].RequiredLevel or 1)
+  addPart(quote,build,kind,definitions)
  end
  return quote
 end
 function Rules.EditQuote(oldKey,newKey)
  local old,new=Rules.Build(oldKey),Rules.Build(newKey);if not old or not new then return end
  local quote={Cash=0,Ores={},RequiredLevel=Config.MinersLevel};local changed=false
- for kind,definitions in pairs({Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}) do
+ for kind,definitions in {Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames} do
   quote.RequiredLevel=math.max(quote.RequiredLevel,definitions[new[kind]].RequiredLevel or 1)
-  if old[kind]~=new[kind] then
-   changed=true;local definition=definitions[new[kind]];quote.Cash+=definition.Price
-   for ore,n in pairs(definition.Costs) do quote.Ores[ore]=(quote.Ores[ore] or 0)+n end
+  -- Changing frames replaces the complete matched drill assembly, including both heads.
+  if old[kind]~=new[kind] or kind=="Head" and old.Frame~=new.Frame then
+   changed=true;addPart(quote,new,kind,definitions)
   end
  end
  return quote,changed
 end
 -- Largest whole durability gain whose rounded-up ore bill fits available supplies.
-function Rules.Repair(headId,remaining,available)
+function Rules.Repair(headId,remaining,available,heads)
  local head=Config.Heads[headId];if not head then return end
  local max=head.Durability;remaining=math.clamp(math.floor(remaining),0,max)
  local function costs(gain)
-  local bill={};for ore,n in pairs(head.Costs) do bill[ore]=math.ceil(n*gain/(2*max)-1e-9) end
+  local bill={};for ore,n in pairs(head.Costs) do bill[ore]=math.ceil(n*gain/(2*max)-1e-9)*(heads or 1) end
   return bill
  end
  local low,high=0,max-remaining

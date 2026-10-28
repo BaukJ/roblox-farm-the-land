@@ -31,6 +31,20 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ do
+  local p=player();p:SetAttribute("XP",Progression.XPForLevel(100));p:SetAttribute("SpannerUses",17);p:SetAttribute("DoubleFrames",3)
+  local item=Items.Miner(p,"H1|E1|B1|F2","paid-miner",31,{Head=1600,Engine=900,Basket=600,Frame=0})
+  local installed=node("Folder");installed.Name="Clay_1";installed:SetAttribute("Build","H1|E1|B1|F2");installed:SetAttribute("HeadDurability",28);installed:SetAttribute("PaidHead",1400);installed:SetAttribute("PaidEngine",800);installed:SetAttribute("PaidBasket",500);installed:SetAttribute("PaidFrame",0);installed.Parent=p.Placements
+  local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
+  assert(again:GetAttribute("SpannerUses")==17 and again:GetAttribute("DoubleFrames")==3)
+  local bagMiner=again.Miners:FindFirstChild("paid-miner");local placed=again.Placements:FindFirstChild("Clay_1")
+  assert(bagMiner:GetAttribute("HeadDurability")==31 and Rules.Resale(bagMiner)==310 and Rules.Resale(placed)==270,"Historical payments and wear must survive rejoin")
+  local old=player();assert(Codec.Apply(old,{Version=2,Miners={old={Build="H1|E1|B1|F1",HeadDurability=11}}}))
+  assert(old.Miners:FindFirstChild("old"):GetAttribute("PaidFrame")==0 and Rules.Resale(old.Miners:FindFirstChild("old"))==250,"Legacy free frame cannot create resale value")
+  local veteran=player();assert(Codec.Apply(veteran,{Version=2,Miners={late={Build="H20|E1|B1|F1"}}}));assert(veteran:GetAttribute("Level")==100,"Compressed gates must not reduce XP-less legacy level floor")
+  print("PASS saved spanner charges, paid frame credits, bag/installed payments and legacy resale migration")
+ end
+
  for _,energy in {0,1.99,47.375,100,1000,10100} do
   local p=player();p:SetAttribute("Energy",energy);p:SetAttribute("EnergyExhausted",energy<20)
   local again=player();assert(Codec.Apply(again,Codec.Capture(p)))

@@ -6,7 +6,7 @@ function Reset.Execute(player)
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("ToolbeltSlots","");player:SetAttribute("ToolbeltSuppressed","")
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
- player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
+ player:SetAttribute("SpannerUses",0);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
  for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Warehouse","Temple","Bag"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
  player:SetAttribute("DailyCalendarDay",-1);player:SetAttribute("DailyClaimDay",-1);player:SetAttribute("DailySeconds",0);player:SetAttribute("DailyStreak",0);player:SetAttribute("FirstPlaySeconds",0);player:SetAttribute("PendingBread",0)
  player:SetAttribute("DailyReady",false);player:SetAttribute("DailyClaimed",false);player:SetAttribute("DailyStage",1)

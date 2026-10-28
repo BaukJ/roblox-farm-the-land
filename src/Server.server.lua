@@ -31,7 +31,7 @@ local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
  player:SetAttribute("ProfileReady",false)
- player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
+ player:SetAttribute("SpannerUses",0);player:SetAttribute("DoubleFrames",0);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
  for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Warehouse","Temple","Bag"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
  player:SetAttribute("DailyCalendarDay",-1);player:SetAttribute("DailyClaimDay",-1);player:SetAttribute("DailySeconds",0);player:SetAttribute("DailyStreak",0);player:SetAttribute("FirstPlaySeconds",0);player:SetAttribute("PendingBread",0)
  player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0)
@@ -131,6 +131,11 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="Sell" then message=Shop.Sell(player,id,key)
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
+ elseif category=="Spanner" then
+  if Shop.Near(player,"MinersShop") then message=Economy.BuySpanner(player) else message="Visit the miners shop." end
+ elseif category=="DoubleFrame" then message=Commerce.RequestDoubleFrame(player)
+ elseif category=="SellMiner" then
+  if Shop.Near(player,"MinersShop") then message=Economy.SellMiner(player,id) else message="Visit the miners shop." end
  elseif category=="EditMiner" then
   if Shop.Near(player,"MinersShop") then message=Economy.EditMiner(player,id,key) else message="Visit the miners shop." end
  end

@@ -4,7 +4,7 @@ local function signal()
  function s:Fire(...)for _,fn in self.Handlers do fn(...)end end
  return s
 end
-local Config={Products={TeleportCrystal={Id=106,Crystals=1},TeleportCrystalPack={Id=107,Crystals=3},EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102},SmallCoinChest={Id=104},LargeCoinChest={Id=105}},Passes={DoubleShelves={Id=201},DoubleXP={Id=202}},DrinkEnergy=100}
+local Config={Products={DoubleFrame={Id=108},TeleportCrystal={Id=106,Crystals=1},TeleportCrystalPack={Id=107,Crystals=3},EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102},SmallCoinChest={Id=104},LargeCoinChest={Id=105}},Passes={DoubleShelves={Id=201},DoubleXP={Id=202}},DrinkEnergy=100}
 local p={UserId=42,Parent=true,Attributes={ProfileReady=true,EnergyDrinks=0,GoldCredit=0},leaderstats={Cash={Value=0}}}
 function p:GetAttribute(k)return self.Attributes[k]end
 function p:SetAttribute(k,v)self.Attributes[k]=v end
@@ -24,7 +24,7 @@ function Profiles.GrantPurchase(player,id,grant)
  if not Profiles.Receipts[id] then if not grant() then return false end;Profiles.Receipts[id]=true end
  return true
 end
-local GameConfig={Bread={Price=20,RequiredLevel=3}}
+local GameConfig={MinersLevel=10,Bread={Price=20,RequiredLevel=3}}
 local breadAccept=true
 local Sprint={Drink=function()return false end,EatBread=function()return breadAccept end}
 local Shop={Near=function()return near end}
@@ -152,6 +152,16 @@ local function run(Service)
  capacity=Rules.BagUsed(p);Service.CollectSupply(p,"TeleportCrystals");assert(p:GetAttribute("PendingTeleportCrystals")==2,"Full bag cannot collect")
  p:SetAttribute("ProfileReady",false);capacity=100;Service.CollectSupply(p,"TeleportCrystals");assert(p:GetAttribute("PendingTeleportCrystals")==2)
  p:SetAttribute("ProfileReady",true)
+ local framePrompts=prompts;testLevel=9;near=true
+ Service.RequestDoubleFrame(p);assert(prompts==framePrompts,'Double frame level gate')
+ testLevel=10;near=false;Service.RequestDoubleFrame(p);assert(prompts==framePrompts,'Double frame shop gate')
+ near=true;Service.RequestDoubleFrame(p);assert(prompts==framePrompts+1 and not p:GetAttribute('DoubleFrames'),'Prompt cannot grant a frame')
+ Marketplace.PromptProductPurchaseFinished:Fire(42,108,false);assert(not p:GetAttribute('DoubleFrames'),'Cancellation cannot grant a frame')
+ local cashBefore=p.leaderstats.Cash.Value;capacity=Rules.BagUsed(p)
+ assert(Service.ProcessReceipt({ProductId=108,PlayerId=42,PurchaseId='double-frame'})=='granted')
+ assert(p:GetAttribute('DoubleFrames')==1 and p.leaderstats.Cash.Value==cashBefore,'Frame receipt must save a frame, even with full bag, without gold')
+ Service.ProcessReceipt({ProductId=108,PlayerId=42,PurchaseId='double-frame'});assert(p:GetAttribute('DoubleFrames')==1,'Duplicate frame receipt')
+ print('PASS paid frame shop/level gate, prompt/cancel silence, receipt-only credit, full-bag delivery and deduplication')
  print('PASS shop pickup range, identity, full-bag/profile guards and one-item collection')
  print('PASS public crystal receipts, count, retry, capacity-safe pending delivery and shop isolation')
  print('PASS external shop chest receipts, exact-once grants, dwarf isolation, saved offer floor and XP ownership guards')

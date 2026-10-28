@@ -51,7 +51,7 @@ local selection={}
 for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
 local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
 local componentPopup
-local minerPage,editingMiner,construction
+local minerPage,editingMiner,construction,confirmSell
 local showToast
 local refreshers={}
 local render,open
@@ -83,11 +83,28 @@ local function quoteText(quote)
   local n=quote.Ores[ore] or 0
   if n>0 then table.insert(costs,ore.." "..compact(n).." ("..compact(bag[ore].Value+warehouse[ore].Value).." available)") end
  end
+ if (quote.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame ("..(player:GetAttribute("DoubleFrames") or 0).." saved)") end
  return table.concat(costs," • ")
+end
+local function doubleFramePrice()
+ local d=CommerceConfig.Products.DoubleFrame;local info=passInfo[d.Id]
+ if info==nil and d.Id>0 then
+  passInfo[d.Id]=false;task.spawn(function()
+   local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,d.Id,Enum.InfoType.Product)
+   passInfo[d.Id]=ok and result or {};refresh()
+  end)
+ end
+ return info and info.IsForSale and info.PriceInRobux and (utf8.char(0xE002).." "..compact(info.PriceInRobux)) or "Checking price…"
+end
+local function minerCost(q)
+ local costs={"◉ "..compact(q.Cash)}
+ for _,ore in Config.InventoryOreOrder do if (q.Ores[ore] or 0)>0 then table.insert(costs,compact(q.Ores[ore]).." "..ore) end end
+ if (q.DoubleFrames or 0)>0 then table.insert(costs,"1 saved double frame") end
+ return table.concat(costs," + ")
 end
 local function affordable(quote,ignoreLevel)
  if not ignoreLevel and Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false end
- if cash.Value<quote.Cash then return false end
+ if cash.Value<quote.Cash or (player:GetAttribute("DoubleFrames") or 0)<(quote.DoubleFrames or 0) then return false end
  for ore,n in pairs(quote.Ores) do if bag[ore].Value+warehouse[ore].Value<n then return false end end
  return true
 end
@@ -370,6 +387,8 @@ local function drawInventory()
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
  end
+ local spannerUses=player:GetAttribute("SpannerUses") or 0
+ if spannerUses>0 then item("Spanners","Spanner ×"..math.ceil(spannerUses/10).."\n"..spannerUses.." repair uses","Spanner") end
  for _,id in Config.InventoryOreOrder do
   if bag[id].Value>0 then item(id.."Stack",id.." ×"..bag[id].Value,"Ore",Config.Ores[id].Color) end
  end
@@ -423,8 +442,24 @@ local function drawMinerShop()
  if Progression.PlayerLevel(player)<Config.MinersLevel then labelRow("MINERS WORKSHOP • LEVEL "..Config.MinersLevel,66);labelRow("Mine ores by hand to earn XP. Each completed hit grants the ore strength in XP, regardless of yield.",100);UI.Text(footer,"Level "..Progression.PlayerLevel(player).." / "..Config.MinersLevel.." • Automation unlocks here",UDim2.fromScale(1,1));return end
  if construction then drawConstruction();return end
  if not minerPage then
-  local new=UI.Button(UI.Row(body,60),"NEW MINER",UDim2.fromScale(1,1),nil,function() minerPage="Build";editingMiner=nil;build={Head="H1",Engine="E1",Basket="B1",Frame="F1"};render() end)
+  local narrow=gui.AbsoluteSize.X<600
+  local actions=UI.Row(body,narrow and 158 or 84)
+  local new=UI.Button(actions,"NEW MINER",narrow and UDim2.new(1,0,0,60) or UDim2.new(.5,-4,1,0),nil,function() minerPage="Build";editingMiner=nil;build={Head="H1",Engine="E1",Basket="B1",Frame="F1"};render() end)
   new.Name="NewMiner"
+  local spanner=UI.Button(actions,"",narrow and UDim2.new(1,0,0,90) or UDim2.new(.5,-4,1,0),narrow and UDim2.fromOffset(0,68) or UDim2.new(.5,4,0,0),function() request("Spanner") end);spanner.Name="BuySpanner"
+  local icon=UI.Preview(spanner,"Spanner");icon.Size=UDim2.fromOffset(62,62)
+  local caption=UI.Text(spanner,"",UDim2.new(1,-72,1,0),UDim2.fromOffset(68,0),13)
+  watch(function()
+   local q={Cash=Config.Spanner.Price,Ores=Config.Spanner.Costs,RequiredLevel=Config.Spanner.RequiredLevel}
+   caption.Text="BUY SPANNER • 10 USES\n"..minerCost(q).."\n"..(player:GetAttribute("SpannerUses") or 0).." repair uses in bag"
+   UI.Affordability(spanner,caption,affordable(q),q.RequiredLevel,Progression.PlayerLevel(player))
+  end)
+  local supply=UI.Row(body,narrow and 90 or 68);supply.Name="DoubleFrameOffer"
+  local paid=UI.Button(supply,"",UDim2.fromScale(1,1),nil,function() request("DoubleFrame") end);paid.Name="BuyDoubleFrame"
+  local frameThumb=Instance.new("Frame");frameThumb.Size=UDim2.fromOffset(80,60);frameThumb.BackgroundTransparency=1;frameThumb.Parent=paid
+  MinerPreview.Thumbnail(frameThumb,{Head="H1",Engine="E1",Basket="B1",Frame="F2"},"Frame")
+  local paidText=UI.Text(paid,"",UDim2.new(1,-90,1,0),UDim2.fromOffset(86,0),13)
+  watch(function() paidText.Text="DOUBLE FRAME • "..doubleFramePrice().." each\nTwo matching heads • 2× production • "..(player:GetAttribute("DoubleFrames") or 0).." saved frames" end)
   labelRow("EDIT A MINER IN YOUR BAG",34)
   local count=0
   for _,item in ipairs(miners:GetChildren()) do
@@ -444,8 +479,13 @@ local function drawMinerShop()
  local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
  local orders={Head=Config.HeadOrder,Engine=Config.EngineOrder,Basket=Config.BasketOrder,Frame=Config.FrameOrder}
  UI.Button(UI.Row(body,38),editingMiner and "← Miner menu • EDIT MINER" or "← Miner menu • NEW MINER",UDim2.fromScale(1,1),nil,function() minerPage=nil;editingMiner=nil;picker=nil;render() end)
- local stage=UI.Row(body,math.max(130,body.AbsoluteSize.Y-46)); stage.Name="MinerBuildStage"
- local resize=body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() stage.Size=UDim2.new(1,-12,0,math.max(130,body.AbsoluteSize.Y-46)) end)
+ if editingMiner then
+  local item=miners:FindFirstChild(editingMiner)
+  local sell=UI.Button(UI.Row(body,42),(confirmSell==editingMiner and "CONFIRM SALE" or "SELL MINER").." • ◉ "..compact(item and Rules.Resale(item) or 0).." • no ore / Robux refund",UDim2.fromScale(1,1),nil,function() if confirmSell~=editingMiner then confirmSell=editingMiner;render();return end;request("SellMiner",editingMiner);confirmSell=nil;minerPage=nil;editingMiner=nil;picker=nil;render() end);sell.Name="SellMiner"
+ end
+ local stageHeight=editingMiner and 94 or 46
+ local stage=UI.Row(body,math.max(150,body.AbsoluteSize.Y-stageHeight)); stage.Name="MinerBuildStage"
+ local resize=body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() stage.Size=UDim2.new(1,-12,0,math.max(150,body.AbsoluteSize.Y-stageHeight)) end)
  stage.Destroying:Connect(function() resize:Disconnect() end)
  MinerPreview.Create(stage,build,function(category) if maps[category] then picker=category;render() end end)
  local function key() return build.Head.."|"..build.Engine.."|"..build.Basket.."|"..build.Frame end
@@ -463,7 +503,7 @@ local function drawMinerShop()
   local q,changed=quote()
   action.Text=editingMiner and not changed and "No changes" or editingMiner and "Apply changes" or "Build miner"
   if not q then cost.Text="Miner no longer in your bag.";buy.Active=false;return end
-  cost.Text=quoteText(q);buy.Active=changed==true and affordable(q)
+  cost.Text=minerCost(q);buy.Active=changed==true and affordable(q)
   UI.Affordability(buy,cost,affordable(q,true) and changed==true,q.RequiredLevel,Progression.PlayerLevel(player))
   if not changed then cost.TextColor3=UI.Colors.Text end
  end)
@@ -476,12 +516,18 @@ local function drawMinerShop()
   local options=UI.Scroll(componentPopup,UDim2.new(1,-12,1,-48),UDim2.fromOffset(6,42))
   for _,id in ipairs(orders[category]) do
    local definition=maps[category][id]
-   local row=UI.ClickRow(options,100,function() if Progression.PlayerLevel(player)>=(definition.RequiredLevel or 1) then build[category]=id;picker=nil;render() end end);row.Name="Choose"..id
+   local row=UI.ClickRow(options,gui.AbsoluteSize.X<550 and 190 or 132,function() if Progression.PlayerLevel(player)>=(definition.RequiredLevel or 1) then build[category]=id;picker=nil;render() end end);row.Name="Choose"..id
    local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and string.format("%.2fs per cycle",definition.Interval) or category=="Basket" and (compact(definition.Capacity).." ore capacity") or definition.Description
-   UI.Text(row,definition.Name..(build[category]==id and " • Selected" or "").."\n"..detail,UDim2.new(.56,-12,1,0),UDim2.fromOffset(6,0),13)
-   local cost=UI.Text(row,"",UDim2.new(.44,-12,1,0),UDim2.new(.56,4,0,0),13);cost.Name="Cost"
+   local thumb=Instance.new("Frame");thumb.Name="PartPicture";thumb.Size=UDim2.new(.24,-4,1,-12);thumb.Position=UDim2.fromOffset(4,6);thumb.BackgroundTransparency=1;thumb.Parent=row
+   local picture={Head=build.Head,Engine=build.Engine,Basket=build.Basket,Frame=build.Frame};picture[category]=id;MinerPreview.Thumbnail(thumb,picture,category)
+   UI.Text(row,definition.Name..(build[category]==id and " • Selected" or "").."\n"..detail,UDim2.new(.38,-8,1,0),UDim2.new(.24,4,0,0),13)
+   local cost=UI.Text(row,"",UDim2.new(.38,-12,1,0),UDim2.new(.62,4,0,0),13);cost.Name="Cost"
    watch(function()
-    local q={Cash=definition.Price,Ores=definition.Costs,RequiredLevel=definition.RequiredLevel};cost.Text=quoteText(q);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player))
+    local multiplier=category=="Head" and (Config.Frames[build.Frame].Heads or 1) or 1
+    local ores={};for ore,n in definition.Costs do ores[ore]=n*multiplier end
+    local q={Cash=definition.Price*multiplier,Ores=ores,RequiredLevel=definition.RequiredLevel};cost.Text=minerCost(q)
+    if category=="Frame" and id=="F2" then cost.Text=doubleFramePrice().." per frame\n"..(player:GetAttribute("DoubleFrames") or 0).." saved • buy at miner menu" elseif multiplier==2 then cost.Text="MATCHED PAIR\n"..cost.Text end
+    UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player))
    end)
   end
   for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=41 end end
@@ -502,10 +548,10 @@ local function drawSpot()
   watch(function()
    local build=Rules.Build(record:GetAttribute("Build"));if not build then return end
    local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=bag[ore].Value+warehouse[ore].Value end
-   local q=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available)
+   local q=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available,Rules.HeadCount(build))
    local costs={};for _,ore in ipairs(Config.InventoryOreOrder) do if (q.Costs[ore] or 0)>0 then table.insert(costs,compact(q.Costs[ore]).." "..ore) end end
-   repair.Text="DRILL "..math.floor(q.Remaining/q.Max*100).."%\n"..(q.Gain>0 and "Repair +"..compact(q.Gain).."\n"..table.concat(costs," + ") or q.Remaining==q.Max and "Fully repaired" or "Needs repair ores")
-   UI.Affordability(repair,repair,q.Gain>0);if q.Remaining==q.Max then repair.TextColor3=UI.Colors.Text end
+   repair.Text="DRILL "..math.floor(q.Remaining/q.Max*100).."%\n"..(q.Gain>0 and (player:GetAttribute("SpannerUses") or 0)>=1 and "Repair +"..compact(q.Gain).."\n"..table.concat(costs," + ").." + 1 spanner use" or q.Remaining==q.Max and "Fully repaired" or (player:GetAttribute("SpannerUses") or 0)<1 and "Buy a spanner" or "Needs repair ores")
+   UI.Affordability(repair,repair,q.Gain>0 and (player:GetAttribute("SpannerUses") or 0)>=1);if q.Remaining==q.Max then repair.TextColor3=UI.Colors.Text end
   end)
  end
  labelRow("MINERS IN YOUR BAG • Click one to place or swap",34)
@@ -538,7 +584,7 @@ end
 open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
- mode=nextMode; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
+ mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute("LocalMenuMode",mode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
@@ -639,6 +685,7 @@ player:GetAttributeChangedSignal("TeleportCrystals"):Connect(function() changed(
 player:GetAttributeChangedSignal("TeleportOrbOneCharge"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportOrbTwoCharges"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingTeleportCrystals"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("SpannerUses"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)

@@ -68,3 +68,18 @@ local receipt=chestFeedback[#chestFeedback].Payload
 assert(receipt.Owner=="Oak" and receipt.RemainingCount==3 and receipt.SpaceLimited and receipt.Remaining==nil,"Partial pickup exposes only the remaining count and reason")
 assert(receipt.Collected[1].Name=="Clay" and receipt.Collected[1].Count==2,"Collected item pictures retain the exact quantities")
 print("PASS chest contact full-bag feedback, throttling and count-only partial loot receipt")
+
+do
+ local p=testPlayer(10);for _,v in p.Inventory:GetChildren() do p.Inventory[v.Name]=v end
+ p:SetAttribute("SpannerUses",7);p.Inventory.Clay.Value=29
+ local bag={Ores={},Pickaxes={},Miners={},SpannerUses=9}
+ assert(Rules.BagUsed(p)==30)
+ Chests.Transfer(p,bag);assert(p:GetAttribute("SpannerUses")==10 and bag.SpannerUses==6,"Partly used spanners merge without exceeding capacity")
+ p.Inventory.Clay.Value=28;Chests.Transfer(p,bag)
+ assert(p:GetAttribute("SpannerUses")==16 and bag.SpannerUses==0 and Rules.BagUsed(p)==30)
+ local prices={Head=1200,Engine=800,Basket=500,Frame=0}
+ p.Inventory.Clay.Value=27
+ local paid={Ores={},Pickaxes={},Miners={{Build="H1|E1|B1|F2",HeadDurability=12,Id="paid-loot",PaidParts=prices}}}
+ Chests.Transfer(p,paid);local m=p.Miners:FindFirstChild("paid-loot");assert(m and Rules.Resale(m)==250 and m:GetAttribute("HeadDurability")==12)
+ print("PASS death-chest spanner charge pooling/capacity and paid miner resale provenance")
+end

@@ -104,6 +104,12 @@ function Service.UseBread(player)
  task.spawn(Profiles.Save,player,false)
  return "Bread eaten: double energy recovery for one minute."
 end
+function Service.RequestDoubleFrame(player)
+ if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"MinersShop") then return "Visit the miners workshop." end
+ if Progression.PlayerLevel(player)<GameConfig.MinersLevel then return "The miners workshop unlocks at level 10." end
+ if Config.Products.DoubleFrame.Id==0 then return "Double frames are not on sale yet." end
+ local _,message=Service.PromptProduct(player,"DoubleFrame");return message
+end
 function Service.RequestDrink(player)
  if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
  local _,message=Service.PromptProduct(player,"EnergyDrink")
@@ -137,6 +143,7 @@ function Service.PromptProduct(player,kind,amount,encounter)
  if not definition or not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
  if busy[player] or prompting[player] then return false,"A purchase is already open." end
  if drink and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
+ if kind=="DoubleFrame" and definition.Id==0 then return false,"Double frames are not on sale yet." end
  if definition.Id==0 then
   if not RunService:IsStudio() then return false,"This item is not on sale yet." end
   if definition.Crystals then player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+definition.Crystals);Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
@@ -184,7 +191,9 @@ function Service.ProcessReceipt(receipt)
  local celebration
  local encounter=player:GetAttribute("PendingGoldEncounter")
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
-  if Config.Products[kind].Crystals then
+  if kind=="DoubleFrame" then
+   player:SetAttribute("DoubleFrames",(player:GetAttribute("DoubleFrames") or 0)+1)
+  elseif Config.Products[kind].Crystals then
    player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+Config.Products[kind].Crystals);Drinks.Deliver(player,{TeleportCrystals=Config.Products[kind].Crystals})
   elseif kind=="EnergyDrink" then
    -- Honour a paid receipt even if the bag filled after the prompt opened.
@@ -205,7 +214,8 @@ function Service.ProcessReceipt(receipt)
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
   local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag and toolbelt.") or "Your chest of gold coins is yours!"
-  if Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your remaining village teleport orbs are at the item shop for pickup." or "Village teleport orbs added to your bag and toolbelt."
+  if kind=="DoubleFrame" then message="Double frame saved at the workshop. Select it when building or editing one miner."
+  elseif Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your remaining village teleport orbs are at the item shop for pickup." or "Village teleport orbs added to your bag and toolbelt."
   elseif kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
   feedback:FireClient(player,message,celebration and "CoinPurchase" or nil,celebration)
  end

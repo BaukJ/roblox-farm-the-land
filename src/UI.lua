@@ -239,6 +239,15 @@ function UI.Preview(parent,kind,color,variant)
  elseif kind=="Bread" then
   piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61),Enum.PartType.Ball)
   for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.CFrame*=CFrame.Angles(0,.35,0) end
+ elseif kind=="Spanner" then
+  rod(Vector3.new(0,.1,0),Vector3.new(0,2.45,0),.4,silver)
+  for _,x in {-1,1} do
+   local jaw=piece(Vector3.new(.38,1,.5),Vector3.new(x*.45,2.6,0),silver,nil,Enum.Material.Metal);jaw.CFrame*=CFrame.Angles(0,0,-x*.3)
+  end
+  piece(Vector3.new(.6,.9,.52),Vector3.new(0,2.3,0),silver,nil,Enum.Material.Metal)
+  piece(Vector3.new(.48,1.3,.5),Vector3.new(0,.85,0),dark,nil,Enum.Material.Metal)
+  for y=.4,1.3,.3 do piece(Vector3.new(.54,.08,.54),Vector3.new(0,y,0),gold,nil,Enum.Material.Metal) end
+  camera.CFrame=CFrame.lookAt(Vector3.new(2,3,7),Vector3.new(0,1.6,0));camera.FieldOfView=32
  elseif kind=="EnergyDrink" then
   disc(.63,2.9,1.45,Color3.fromRGB(39,91,192));disc(.65,.12,.08,silver);disc(.65,.12,2.87,silver);disc(.57,.055,2.96,dark)
   piece(Vector3.new(.17,.055,.36),Vector3.new(0,3.01,.12),silver,nil,Enum.Material.Metal)

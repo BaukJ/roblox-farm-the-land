@@ -5,6 +5,11 @@ local Items=require(script.Parent.BagItems)
 local Positions=require(script.Parent.PlayerPosition)
 local Sprint=require(script.Parent.SprintService)
 local Codec={}
+local function payments(record,build)
+ local defaults=Rules.PartPayments(build);local saved=typeof(record.PaidParts)=="table" and record.PaidParts or {}
+ for kind,price in defaults do defaults[kind]=Rules.Integer(saved[kind],1e12) and saved[kind] or (kind=="Frame" and 0 or price) end
+ return defaults
+end
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
@@ -22,6 +27,8 @@ function Codec.Capture(player)
   data[tip.."TipSeen"]=player:GetAttribute(tip.."TipSeen")==true
  end
  data.BreadUntil=player:GetAttribute("BreadUntil") or 0
+ data.SpannerUses=player:GetAttribute("SpannerUses") or 0
+ data.DoubleFrames=player:GetAttribute("DoubleFrames") or 0
  data.Bread=player:GetAttribute("Bread") or 0
  data.TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0
  data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
@@ -41,9 +48,9 @@ function Codec.Capture(player)
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
  for _,v in ipairs(player.Pickaxes:GetChildren()) do data.Pickaxes[v.Name]={Kind=v:GetAttribute("Kind"),Durability=v:GetAttribute("Durability")} end
- for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute("Build"),HeadDurability=v:GetAttribute("HeadDurability")} end
+ for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute("Build"),PaidParts=Rules.Payments(v,true),HeadDurability=v:GetAttribute("HeadDurability")} end
  for _,record in ipairs(player.Placements:GetChildren()) do
-  data.Placements[record.Name]={HeadDurability=record:GetAttribute("HeadDurability"),ItemId=record:GetAttribute("ItemId"),Build=record:GetAttribute("Build"),Stored=record:GetAttribute("Stored") or 0,Progress=record:GetAttribute("Progress") or 0}
+  data.Placements[record.Name]={PaidParts=Rules.Payments(record,true),HeadDurability=record:GetAttribute("HeadDurability"),ItemId=record:GetAttribute("ItemId"),Build=record:GetAttribute("Build"),Stored=record:GetAttribute("Stored") or 0,Progress=record:GetAttribute("Progress") or 0}
  end
  data.Shortcuts=player:FindFirstChild("Shortcuts") and player.Shortcuts:GetAttributes() or {}
  return data
@@ -62,6 +69,7 @@ function Codec.Apply(player,data)
   player:SetAttribute(tip.."TipSeen",data[tip.."TipSeen"]==true)
  end
  player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
+ player:SetAttribute("SpannerUses",count(data.SpannerUses));player:SetAttribute("DoubleFrames",count(data.DoubleFrames))
  player:SetAttribute("Bread",count(data.Bread))
  player:SetAttribute("TeleportCrystals",count(data.TeleportCrystals))
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
@@ -135,8 +143,8 @@ function Codec.Apply(player,data)
  local miners=typeof(data.Miners)=="table" and data.Miners or {}
  for key,record in pairs(miners) do
   if data.Version==1 then
-   if Rules.Build(key) then for _=1,count(record,10000) do Items.Miner(player,key) end end
-  elseif typeof(key)=="string" and #key<=64 and typeof(record)=="table" and Rules.Build(record.Build) then Items.Miner(player,record.Build,key,record.HeadDurability) end
+   if Rules.Build(key) then for _=1,count(record,10000) do Items.Miner(player,key,nil,nil,payments({},Rules.Build(key))) end end
+  elseif typeof(key)=="string" and #key<=64 and typeof(record)=="table" and Rules.Build(record.Build) then Items.Miner(player,record.Build,key,record.HeadDurability,payments(record,Rules.Build(record.Build))) end
  end
  local placements=typeof(data.Placements)=="table" and data.Placements or {}
  for spot,record in pairs(placements) do
@@ -147,11 +155,12 @@ function Codec.Apply(player,data)
    if build and (workshop or Config.Ores[ore] and (index=="1" or index=="2") and Rules.Yield(Config.Heads[build.Head].Strength,ore)>0) then
     if not workshop and tonumber(index)>(Config.MinerSlots[ore] or 2) then
      -- Removed station: preserve its miner and ore, even if storage temporarily exceeds capacity.
-     Items.Miner(player,record.Build,typeof(record.ItemId)=="string" and record.ItemId or nil,record.HeadDurability)
+     Items.Miner(player,record.Build,typeof(record.ItemId)=="string" and record.ItemId or nil,record.HeadDurability,payments(record,build))
      player.Warehouse[ore].Value+=math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity)
     else
     local value=Instance.new("Folder"); value.Name=spot
     value:SetAttribute("Build",record.Build)
+    for kind,paid in payments(record,build) do value:SetAttribute("Paid"..kind,paid) end
     value:SetAttribute("HeadDurability",math.min(typeof(record.HeadDurability)=="number" and count(record.HeadDurability) or Config.Heads[build.Head].Durability,Config.Heads[build.Head].Durability))
     value:SetAttribute("ItemId",typeof(record.ItemId)=="string" and record.ItemId or game:GetService("HttpService"):GenerateGUID(false))
     value:SetAttribute("Stored",math.min(count(record.Stored),Config.Baskets[build.Basket].Capacity))
@@ -168,7 +177,14 @@ function Codec.Apply(player,data)
   for i,id in ipairs(Config.PickaxeOrder) do
    for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute("Kind")==id then level=math.max(level,Config.Pickaxes[id].RequiredLevel) end end
   end
-  for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do level=math.max(level,Progression.BuildRequiredLevel(item:GetAttribute("Build"))) end end
+  for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do
+   local key=item:GetAttribute("Build");local build=Rules.Build(key)
+   level=math.max(level,Progression.BuildRequiredLevel(key))
+   -- XP-less legacy profiles keep their old head-derived level floor despite compressed new gates.
+   if build then local index=table.find(Config.HeadOrder,build.Head);local pick=Config.Pickaxes[Config.PickaxeOrder[index]]
+    level=math.max(level,math.min(Config.MaxPlayerLevel,index==1 and 10 or pick.RequiredLevel+10))
+   end
+  end end
   for id,d in pairs(Config.Upgrades) do
    local rank=player:GetAttribute(id) or 0
    if rank>0 and not d.Hidden and (id~="MiningSpeed" or count(data.MiningSpeedVersion)>=1) then level=math.max(level,Progression.UpgradeLevel(id,rank)) end

@@ -29,6 +29,7 @@ function Economy.DepositAll(player)
 end
 function Economy.Afford(player,quote)
  if Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false,"Requires level "..quote.RequiredLevel.."." end
+ if (player:GetAttribute("DoubleFrames") or 0)<(quote.DoubleFrames or 0) then return false,"Buy a double frame at the workshop first." end
  if player.leaderstats.Cash.Value<quote.Cash then return false,"Not enough gold coins." end
  for ore,n in pairs(quote.Ores) do
   if player.Inventory[ore].Value+player.Warehouse[ore].Value<n then return false,"Need more "..ore.." (bag + warehouse)." end
@@ -60,8 +61,11 @@ function Economy.EditMiner(player,id,key)
  if not quote then return "Invalid miner configuration." end
  if not changed then return "Choose a different component first." end
  local paid,reason=Economy.Spend(player,quote);if not paid then return reason end
+ local payments=Rules.Payments(item,true);local nextPayments=Rules.PartPayments(build)
+ for kind in nextPayments do if old[kind]~=build[kind] or kind=="Head" and old.Frame~=build.Frame then payments[kind]=nextPayments[kind] end end
+ for kind,paid in payments do item:SetAttribute("Paid"..kind,paid) end
  item:SetAttribute("Build",key)
- if old.Head~=build.Head then item:SetAttribute("HeadDurability",Config.Heads[build.Head].Durability) end
+ if old.Head~=build.Head or old.Frame~=build.Frame then item:SetAttribute("HeadDurability",Config.Heads[build.Head].Durability) end
  return "Miner updated. New components charged at full price."
 end
 -- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
@@ -69,6 +73,7 @@ function Economy.Spend(player,quote)
  local valid,reason=Economy.Afford(player,quote)
  if not valid then return false,reason end
  player.leaderstats.Cash.Value-=quote.Cash
+ if (quote.DoubleFrames or 0)>0 then player:SetAttribute("DoubleFrames",player:GetAttribute("DoubleFrames")-quote.DoubleFrames) end
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  for ore,n in pairs(quote.Ores) do
   local fromBag=math.min(n,player.Inventory[ore].Value)
@@ -76,5 +81,23 @@ function Economy.Spend(player,quote)
   player.Warehouse[ore].Value-=n-fromBag
  end
  return true
+end
+function Economy.BuySpanner(player)
+ local d=Config.Spanner;local q={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
+ local ok,reason=Economy.Afford(player,q);if not ok then return reason end
+ local spent=0;for ore,n in d.Costs do spent+=math.min(n,player.Inventory[ore].Value) end
+ local uses=player:GetAttribute("SpannerUses") or 0
+ if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a spanner." end
+ Economy.Spend(player,q);player:SetAttribute("SpannerUses",uses+d.Uses)
+ return "Spanner added to your bag: 10 repairs."
+end
+function Economy.SellMiner(player,id)
+ if typeof(id)~="string" then return "Choose a miner in your bag." end
+ local item=player.Miners:FindFirstChild(id)
+ if not item or item:GetAttribute("Building") then return "That miner is unavailable." end
+ local value=Rules.Resale(item)
+ if player.leaderstats.Cash.Value+value>1e12 then return "Spend some coins before selling this miner." end
+ item:Destroy();player.leaderstats.Cash.Value+=value
+ return "Miner sold for ◉ "..value..". No ores or Robux returned."
 end
 return Economy

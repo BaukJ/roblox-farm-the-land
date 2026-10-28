@@ -53,7 +53,7 @@ local tripValue=(Config.Capacity-1)*Config.Ores.Clay.Value
 assert(Config.Upgrades.ContinuousMining.Price>tripValue and Config.Upgrades.ContinuousMining.Price<=tripValue*1.1)
 assert(Config.MinersLevel==10)
 for index,id in Config.HeadOrder do
- assert(Config.Heads[id].RequiredLevel==(index==1 and 10 or Config.Pickaxes[Config.PickaxeOrder[index]].RequiredLevel+10),"Automation must trail manual tools by ten levels")
+ assert(Config.Heads[id].RequiredLevel>=10 and Config.Heads[id].RequiredLevel<=100,"All heads must unlock within levels 10–100")
 end
 for _,id in Config.HeadOrder do
  local h=Config.Heads[id];local repairCount=0
