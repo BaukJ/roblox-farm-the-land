@@ -114,6 +114,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="SecondBag" then message=SecondBag.Request(player)
  elseif category=="DoubleXP" then message=Commerce.RequestDoubleXP(player)
  elseif category=="SmallCoinChest" or category=="LargeCoinChest" then message=Commerce.RequestCoinChest(player,category)
+ elseif category=="TeleportCrystal" or category=="TeleportCrystalPack" then message=Commerce.RequestOrb(player,category)
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
  elseif category=="Bread" then message=Commerce.RequestBread(player,false)
  elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)

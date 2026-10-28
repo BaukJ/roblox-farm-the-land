@@ -16,6 +16,7 @@ local Players={GetPlayerByUserId=function(_,id)return id==42 and p or nil end,Ge
 local RunService={Heartbeat=signal(),IsStudio=function()return studio end}
 local game={ReplicatedStorage={Mining={Feedback={FireClient=function(_,_,text)table.insert(messages,text)end}}},GetService=function(_,name)return ({MarketplaceService=Marketplace,Players=Players,RunService=RunService})[name]end}
 local Profiles={Saved=0,Receipts={},IsDurable=function()return durable end}
+Profiles.CanPurchase=Profiles.IsDurable
 -- Function assigned after declaration to close over the local Profiles table.
 Profiles.Save=function()Profiles.Saved+=1;return true end
 function Profiles.GrantPurchase(player,id,grant)
@@ -112,7 +113,8 @@ local function run(Service)
  p:SetAttribute('SmallCoinChestOfferFloor',900);before=p.leaderstats.Cash.Value
  Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='delayed-small'})
  assert(p.leaderstats.Cash.Value==before+900,'Delayed chest honours its quoted floor')
- local promptBefore=prompts;near=false;Service.RequestCoinChest(p,'SmallCoinChest');Service.RequestDoubleXP(p);assert(prompts==promptBefore)
+ local promptBefore=prompts;near=false;Service.RequestCoinChest(p,'SmallCoinChest');Service.RequestDoubleXP(p);assert(prompts==promptBefore+1,'HUD chest purchase works away from item shop')
+ Marketplace.PromptProductPurchaseFinished:Fire(42,104,false);promptBefore=prompts
  near=true;ownershipFail=false;owned=false;p:SetAttribute('DoubleXPOwned',false)
  Service.RequestDoubleXP(p);assert(prompts==promptBefore+1 and not p:GetAttribute('DoubleXPOwned'),'XP prompt cannot grant ownership')
  owned=true;Service.Sync(p);assert(p:GetAttribute('DoubleXPOwned'),'Roblox ownership verifies XP pass')
@@ -128,7 +130,16 @@ local function run(Service)
  assert(p:GetAttribute('TeleportCrystals')==1 and p:GetAttribute('PendingTeleportCrystals')==3,'Full bag saves paid crystal pack without overflow or duplication')
  capacity+=2;Drinks.Deliver(p);assert(p:GetAttribute('TeleportCrystals')==3 and p:GetAttribute('PendingTeleportCrystals')==1)
  assert(p.leaderstats.Cash.Value==gold and removed==visits,'Crystal purchases never award coins or consume dwarf offer')
- assert(not Service.PromptProduct(p,'TeleportCrystal'),'No crystal purchases offered in in-game shops')
+ local oldPrompts=prompts;Service.RequestOrb(p,'TeleportCrystal');assert(prompts==oldPrompts,'Full bag cannot open shortcut orb purchase')
+ capacity=100;local oldOrbs=p:GetAttribute('TeleportCrystals')
+ Service.RequestOrb(p,'TeleportCrystal');assert(prompts==oldPrompts+1 and p:GetAttribute('TeleportCrystals')==oldOrbs,'Orb prompt awards nothing')
+ Marketplace.PromptProductPurchaseFinished:Fire(42,106,false)
+ Service.RequestOrb(p,'TeleportCrystalPack');assert(prompts==oldPrompts+2)
+ capacity=Rules.BagUsed(p)+1;local pendingBefore=p:GetAttribute('PendingTeleportCrystals')
+ assert(Service.ProcessReceipt({ProductId=107,PlayerId=42,PurchaseId='shortcut-pack'})=='granted')
+ assert(p:GetAttribute('TeleportCrystals')==oldOrbs+1 and p:GetAttribute('PendingTeleportCrystals')==pendingBefore+2,'Pack immediately fills available space and saves the remainder')
+ Service.ProcessReceipt({ProductId=107,PlayerId=42,PurchaseId='shortcut-pack'})
+ assert(p:GetAttribute('TeleportCrystals')==oldOrbs+1 and p:GetAttribute('PendingTeleportCrystals')==pendingBefore+2,'Shortcut purchase retry cannot duplicate orbs')
  p:SetAttribute("PendingTeleportCrystals",3);local before=p:GetAttribute("TeleportCrystals");capacity=100
  near=false;Service.CollectSupply(p,"TeleportCrystals");assert(p:GetAttribute("TeleportCrystals")==before,"Remote pickup must require the shop")
  near=true;Service.CollectSupply(p,"Invalid");assert(p:GetAttribute("TeleportCrystals")==before)

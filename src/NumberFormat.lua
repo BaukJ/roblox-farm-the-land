@@ -1,4 +1,10 @@
 local Format={}
+function Format.Exact(number)
+ local text=tostring(math.floor(number+.5))
+ local sign,digits=text:match("^(%-?)(%d+)$")
+ if not digits then return text end
+ return sign..digits:reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,","")
+end
 function Format.Compact(number)
  local sign=number<0 and "-" or "";local value=math.abs(number)
  local suffixes={"","k","m","b","t","q"};local index=1

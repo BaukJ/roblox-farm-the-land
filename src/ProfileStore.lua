@@ -87,6 +87,10 @@ function Profiles.IsDurable(player)
  local state=sessions[player]
  return state~=nil and not state.Preview and os.clock()-state.LastSave<120 and player:GetAttribute("ProfileReady")==true
 end
+function Profiles.CanPurchase(player)
+ local state=sessions[player]
+ return Profiles.IsDurable(player) or RunService:IsStudio() and state~=nil and state.Preview and player:GetAttribute("ProfileReady")==true
+end
 -- Daily claim marker and rewards share one locked snapshot. Failed saves retain
 -- the marker in memory, so retrying cannot award the same day twice.
 function Profiles.GrantReward(player,grant)
@@ -100,14 +104,15 @@ end
 -- Receipt ID and reward are saved in the SAME session-locked profile update.
 -- A failed save keeps the in-memory receipt marked, so retrying never grants twice.
 function Profiles.GrantPurchase(player,purchaseId,grant)
- if typeof(purchaseId)~="string" or #purchaseId==0 or #purchaseId>128 or not Profiles.IsDurable(player) then return false end
+ if typeof(purchaseId)~="string" or #purchaseId==0 or #purchaseId>128 or not Profiles.CanPurchase(player) then return false end
  local state=acquire(player);if not state then return false end
- if not Profiles.IsDurable(player) then state.Busy=false;return false end
+ if not Profiles.CanPurchase(player) then state.Busy=false;return false end
  if not state.Purchases[purchaseId] then
   local ok,accepted=pcall(grant)
   if not ok or accepted~=true then state.Busy=false;return false end
   state.Purchases[purchaseId]=true
  end
+ if state.Preview then state.Busy=false;return true end
  return persist(player,state,false)
 end
 function Profiles.Start()

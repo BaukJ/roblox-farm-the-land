@@ -62,7 +62,13 @@ local function usable()
 end
 local function equip(key)
  if not usable() or key=="" or os.clock()<(player:GetAttribute("LocalBeltSuppressClickUntil") or 0) then return end
- if not Belt.Has(player,key) then notify("None left. Find or buy more to refill this shortcut.");return end
+ if not Belt.Has(player,key) then
+  if key=="TeleportCrystals" then
+   if Rules.BagUsed(player)>=Progression.Capacity(player) then notify("Your bag is full. Make room for a village teleport orb.")
+   else local offers=interface:FindFirstChild("OpenPurchaseOffers");if offers then offers:Fire("Orbs") end end
+  else notify("None left. Find or buy more to refill this shortcut.") end
+  return
+ end
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
  if h and toolKey(tool)==key then h:UnequipTools() else equipEvent:Fire(key) end

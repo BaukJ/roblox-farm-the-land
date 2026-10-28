@@ -70,7 +70,12 @@ function Service.RequestDoubleXP(player)
 end
 function Service.RequestCoinChest(player,kind)
  if kind~="SmallCoinChest" and kind~="LargeCoinChest" then return end
- if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
+ local _,message=Service.PromptProduct(player,kind)
+ return message
+end
+function Service.RequestOrb(player,kind)
+ if kind~="TeleportCrystal" and kind~="TeleportCrystalPack" then return end
+ if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Your bag is full. Make room for a village teleport orb." end
  local _,message=Service.PromptProduct(player,kind)
  return message
 end
@@ -127,19 +132,19 @@ end
 -- Called only after the merchant has validated distance, dialogue and reservation.
 function Service.PromptProduct(player,kind,amount,encounter)
  local definition=Config.Products[kind]
- if definition and definition.Crystals then return false,"Village teleport orbs are in the Roblox shop." end
  local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
  if not definition or not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
  if busy[player] or prompting[player] then return false,"A purchase is already open." end
  if drink and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
  if definition.Id==0 then
   if not RunService:IsStudio() then return false,"This item is not on sale yet." end
-  if drink then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
+  if definition.Crystals then player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+definition.Crystals);Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
+  elseif drink then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+(amount or Offers.ShopChestGold(Progression.PlayerLevel(player),kind)));Service.RedeemGold(player) end
   task.spawn(Profiles.Save,player,false)
   return true,"Studio preview only. No Robux charged.",true
  end
- if not Profiles.IsDurable(player) then return false,"Purchases are unavailable right now. Please rejoin and try again." end
+ if not Profiles.CanPurchase(player) then return false,"Purchases are unavailable right now. Please rejoin and try again." end
  busy[player]=true
  if kind=="SmallCoinChest" or kind=="LargeCoinChest" then
   local floor=kind.."OfferFloor"
@@ -152,7 +157,7 @@ function Service.PromptProduct(player,kind,amount,encounter)
   player:SetAttribute("PendingGoldAmount",amount);player:SetAttribute("PendingGoldEncounter",encounter);player:SetAttribute("PendingGoldProduct",definition.Id)
   if not Profiles.Save(player,false) then Service.ClearQuote(player);busy[player]=nil;return false,"The offer could not be prepared. Please try again." end
  end
- if not player.Parent or not Profiles.IsDurable(player) then busy[player]=nil;return false,"Purchase interrupted. Please rejoin." end
+ if not player.Parent or not Profiles.CanPurchase(player) then busy[player]=nil;return false,"Purchase interrupted. Please rejoin." end
  prompting[player]={Kind=kind,Encounter=encounter}
  local ok=pcall(Marketplace.PromptProductPurchase,Marketplace,player,definition.Id)
  busy[player]=nil
@@ -191,6 +196,7 @@ function Service.ProcessReceipt(receipt)
   return true
  end)
  if awarded then
+  Drinks.Sync(player)
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
   local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag and toolbelt.") or "Your chest of gold coins is yours!"

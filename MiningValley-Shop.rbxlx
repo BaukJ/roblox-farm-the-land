@@ -389,6 +389,12 @@ function Preview.Reveal(view,fraction)
 end
 return Preview
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">NumberFormat</string><ProtectedString name="Source">local Format={}
+function Format.Exact(number)
+ local text=tostring(math.floor(number+.5))
+ local sign,digits=text:match(&quot;^(%-?)(%d+)$&quot;)
+ if not digits then return text end
+ return sign..digits:reverse():gsub(&quot;(%d%d%d)&quot;,&quot;%1,&quot;):reverse():gsub(&quot;^,&quot;,&quot;&quot;)
+end
 function Format.Compact(number)
  local sign=number&lt;0 and &quot;-&quot; or &quot;&quot;;local value=math.abs(number)
  local suffixes={&quot;&quot;,&quot;k&quot;,&quot;m&quot;,&quot;b&quot;,&quot;t&quot;,&quot;q&quot;};local index=1
@@ -1191,7 +1197,12 @@ function Service.RequestDoubleXP(player)
 end
 function Service.RequestCoinChest(player,kind)
  if kind~=&quot;SmallCoinChest&quot; and kind~=&quot;LargeCoinChest&quot; then return end
- if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop.&quot; end
+ local _,message=Service.PromptProduct(player,kind)
+ return message
+end
+function Service.RequestOrb(player,kind)
+ if kind~=&quot;TeleportCrystal&quot; and kind~=&quot;TeleportCrystalPack&quot; then return end
+ if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Your bag is full. Make room for a village teleport orb.&quot; end
  local _,message=Service.PromptProduct(player,kind)
  return message
 end
@@ -1248,19 +1259,19 @@ end
 -- Called only after the merchant has validated distance, dialogue and reservation.
 function Service.PromptProduct(player,kind,amount,encounter)
  local definition=Config.Products[kind]
- if definition and definition.Crystals then return false,&quot;Village teleport orbs are in the Roblox shop.&quot; end
  local drink=kind==&quot;EnergyDrink&quot; or kind==&quot;PedlarEnergyDrink&quot;
  if not definition or not player:GetAttribute(&quot;ProfileReady&quot;) then return false,&quot;Your progress is still loading.&quot; end
  if busy[player] or prompting[player] then return false,&quot;A purchase is already open.&quot; end
  if drink and (Rules.BagUsed(player)&gt;=Progression.Capacity(player) or (player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0) then return false,&quot;Free one bag space for an energy drink.&quot; end
  if definition.Id==0 then
   if not RunService:IsStudio() then return false,&quot;This item is not on sale yet.&quot; end
-  if drink then player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
+  if definition.Crystals then player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+definition.Crystals);Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
+  elseif drink then player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+(amount or Offers.ShopChestGold(Progression.PlayerLevel(player),kind)));Service.RedeemGold(player) end
   task.spawn(Profiles.Save,player,false)
   return true,&quot;Studio preview only. No Robux charged.&quot;,true
  end
- if not Profiles.IsDurable(player) then return false,&quot;Purchases are unavailable right now. Please rejoin and try again.&quot; end
+ if not Profiles.CanPurchase(player) then return false,&quot;Purchases are unavailable right now. Please rejoin and try again.&quot; end
  busy[player]=true
  if kind==&quot;SmallCoinChest&quot; or kind==&quot;LargeCoinChest&quot; then
   local floor=kind..&quot;OfferFloor&quot;
@@ -1273,7 +1284,7 @@ function Service.PromptProduct(player,kind,amount,encounter)
   player:SetAttribute(&quot;PendingGoldAmount&quot;,amount);player:SetAttribute(&quot;PendingGoldEncounter&quot;,encounter);player:SetAttribute(&quot;PendingGoldProduct&quot;,definition.Id)
   if not Profiles.Save(player,false) then Service.ClearQuote(player);busy[player]=nil;return false,&quot;The offer could not be prepared. Please try again.&quot; end
  end
- if not player.Parent or not Profiles.IsDurable(player) then busy[player]=nil;return false,&quot;Purchase interrupted. Please rejoin.&quot; end
+ if not player.Parent or not Profiles.CanPurchase(player) then busy[player]=nil;return false,&quot;Purchase interrupted. Please rejoin.&quot; end
  prompting[player]={Kind=kind,Encounter=encounter}
  local ok=pcall(Marketplace.PromptProductPurchase,Marketplace,player,definition.Id)
  busy[player]=nil
@@ -1312,6 +1323,7 @@ function Service.ProcessReceipt(receipt)
   return true
  end)
  if awarded then
+  Drinks.Sync(player)
   prompting[player]=nil
   if kind==&quot;GoldChest&quot; and merchants then merchants.Sold(player,encounter) end
   local message=kind==&quot;EnergyDrink&quot; and ((player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 and &quot;Your bag is full. Your paid energy drink is at the item shop for pickup.&quot; or &quot;Energy drink added to your bag and toolbelt.&quot;) or &quot;Your chest of gold coins is yours!&quot;
@@ -3112,6 +3124,10 @@ function Profiles.IsDurable(player)
  local state=sessions[player]
  return state~=nil and not state.Preview and os.clock()-state.LastSave&lt;120 and player:GetAttribute(&quot;ProfileReady&quot;)==true
 end
+function Profiles.CanPurchase(player)
+ local state=sessions[player]
+ return Profiles.IsDurable(player) or RunService:IsStudio() and state~=nil and state.Preview and player:GetAttribute(&quot;ProfileReady&quot;)==true
+end
 -- Daily claim marker and rewards share one locked snapshot. Failed saves retain
 -- the marker in memory, so retrying cannot award the same day twice.
 function Profiles.GrantReward(player,grant)
@@ -3125,14 +3141,15 @@ end
 -- Receipt ID and reward are saved in the SAME session-locked profile update.
 -- A failed save keeps the in-memory receipt marked, so retrying never grants twice.
 function Profiles.GrantPurchase(player,purchaseId,grant)
- if typeof(purchaseId)~=&quot;string&quot; or #purchaseId==0 or #purchaseId&gt;128 or not Profiles.IsDurable(player) then return false end
+ if typeof(purchaseId)~=&quot;string&quot; or #purchaseId==0 or #purchaseId&gt;128 or not Profiles.CanPurchase(player) then return false end
  local state=acquire(player);if not state then return false end
- if not Profiles.IsDurable(player) then state.Busy=false;return false end
+ if not Profiles.CanPurchase(player) then state.Busy=false;return false end
  if not state.Purchases[purchaseId] then
   local ok,accepted=pcall(grant)
   if not ok or accepted~=true then state.Busy=false;return false end
   state.Purchases[purchaseId]=true
  end
+ if state.Preview then state.Busy=false;return true end
  return persist(player,state,false)
 end
 function Profiles.Start()
@@ -3787,6 +3804,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player)
  elseif category==&quot;DoubleXP&quot; then message=Commerce.RequestDoubleXP(player)
  elseif category==&quot;SmallCoinChest&quot; or category==&quot;LargeCoinChest&quot; then message=Commerce.RequestCoinChest(player,category)
+ elseif category==&quot;TeleportCrystal&quot; or category==&quot;TeleportCrystalPack&quot; then message=Commerce.RequestOrb(player,category)
  elseif category==&quot;DoubleShelves&quot; then message=Commerce.RequestShelves(player)
  elseif category==&quot;Bread&quot; then message=Commerce.RequestBread(player,false)
  elseif category==&quot;EnergyDrink&quot; then message=Commerce.RequestDrink(player)
@@ -5441,9 +5459,14 @@ local UI=require(game.ReplicatedStorage.Mining.UI)
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MiningHUD&quot;;gui.DisplayOrder=40;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local label=Instance.new(&quot;TextLabel&quot;);label.Name=&quot;Cash&quot;;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
+local label=Instance.new(&quot;TextButton&quot;);label.Name=&quot;Cash&quot;;label.AutoButtonColor=true;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
 UI.BindGold(label)
+label.Activated:Connect(function()
+ local interface=player.PlayerGui:FindFirstChild(&quot;GameInterface&quot;)
+ local offers=interface and interface:FindFirstChild(&quot;OpenPurchaseOffers&quot;)
+ if offers then offers:Fire(&quot;Coins&quot;) end
+end)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
@@ -6124,6 +6147,98 @@ game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function(dt)
   end
  end
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">PurchaseOffers</string><ProtectedString name="Source">-- Convenient offers; only Roblox receipts on the server award purchases.
+local player=game.Players.LocalPlayer
+local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
+local Input=game:GetService(&quot;UserInputService&quot;)
+local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(mining.UI)
+local Config=require(mining.CommerceConfig)
+local Offers=require(mining.CommerceRules)
+local Progression=require(mining.Progression)
+local Rules=require(mining.Rules)
+local exact=require(mining.NumberFormat).Exact
+local interface=player:WaitForChild(&quot;PlayerGui&quot;):WaitForChild(&quot;GameInterface&quot;)
+local event=Instance.new(&quot;BindableEvent&quot;);event.Name=&quot;OpenPurchaseOffers&quot;;event.Parent=interface
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;PurchaseOffers&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=105;gui.Enabled=false;gui.Parent=player.PlayerGui
+local shade=Instance.new(&quot;TextButton&quot;);shade.Name=&quot;Backdrop&quot;;shade.Text=&quot;&quot;;shade.AutoButtonColor=false;shade.Modal=true;shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Parent=gui
+local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Card&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundColor3=Color3.fromRGB(30,49,57);panel.Parent=shade
+Instance.new(&quot;UICorner&quot;,panel).CornerRadius=UDim.new(0,14)
+local border=Instance.new(&quot;UIStroke&quot;);border.Color=Color3.fromRGB(192,155,79);border.Thickness=1.5;border.Parent=panel
+local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-72,0,28),UDim2.fromOffset(20,12),20);title.TextColor3=Color3.fromRGB(248,211,119)
+local subtitle=UI.Text(panel,&quot;&quot;,UDim2.new(1,-40,0,25),UDim2.fromOffset(20,43),13)
+local rows=Instance.new(&quot;Frame&quot;);rows.Name=&quot;Offers&quot;;rows.BackgroundTransparency=1;rows.Position=UDim2.fromOffset(16,78);rows.Size=UDim2.new(1,-32,1,-122);rows.Parent=panel
+local layout=Instance.new(&quot;UIListLayout&quot;);layout.Padding=UDim.new(0,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=rows
+local foot=UI.Text(panel,&quot;&quot;,UDim2.new(1,-32,0,27),UDim2.new(0,16,1,-36),12);foot.TextWrapped=true
+local kind;local cards={};local prices={}
+local function close()
+ if not gui.Enabled then return end
+ gui.Enabled=false;kind=nil;player:SetAttribute(&quot;LocalGiftActive&quot;,false)
+end
+UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(34,34),UDim2.new(1,-44,0,10),close)
+local function toast(message)
+ local t=interface:FindFirstChild(&quot;LocalToast&quot;);if t then t:Fire(message) end
+end
+local function refresh()
+ if not gui.Enabled then return end
+ for _,entry in cards do
+  local definition=Config.Products[entry.Kind]
+  if kind==&quot;Coins&quot; then
+   local amount=math.max(player:GetAttribute(entry.Kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
+   entry.Amount.Text=&quot;◉ &quot;..exact(amount)..&quot; gold coins&quot;
+  else entry.Amount.Text=definition.Crystals..(definition.Crystals==1 and &quot; orb • 3 charges&quot; or &quot; orbs • 3 charges each&quot;) end
+  local info=prices[definition.Id]
+  entry.Price.Text=info and info.IsForSale and info.PriceInRobux and &quot;Buy • R$ &quot;..exact(info.PriceInRobux) or info==false and &quot;Checking price…&quot; or &quot;Price unavailable&quot;
+ end
+end
+local function open(selection)
+ if selection~=&quot;Coins&quot; and selection~=&quot;Orbs&quot; or gui.Enabled or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ if player:GetAttribute(&quot;LocalBagOpen&quot;) then interface.ToggleBag:Fire();task.defer(open,selection);return end
+ for _,flag in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalDebugEnabled&quot;,&quot;Teleporting&quot;} do if player:GetAttribute(flag) then return end end
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ if not humanoid or humanoid.Health&lt;=0 then return end
+ if selection==&quot;Orbs&quot; and Rules.BagUsed(player)&gt;=Progression.Capacity(player) then toast(&quot;Your bag is full. Make room for a village teleport orb.&quot;);return end
+ kind=selection;cards={}
+ for _,child in rows:GetChildren() do if child~=layout then child:Destroy() end end
+ title.Text=kind==&quot;Coins&quot; and &quot;CHESTS OF GOLD&quot; or &quot;VILLAGE TELEPORT ORBS&quot;
+ subtitle.Text=kind==&quot;Coins&quot; and &quot;A little treasure for your mining empire.&quot; or &quot;A little magic to carry you home.&quot;
+ foot.Text=kind==&quot;Coins&quot; and &quot;Gold goes straight into your coin balance.&quot; or &quot;Added to your bag. Any orbs that won&apos;t fit await pickup at the item shop.&quot;
+ for i,id in ipairs(kind==&quot;Coins&quot; and {&quot;SmallCoinChest&quot;,&quot;LargeCoinChest&quot;} or {&quot;TeleportCrystal&quot;,&quot;TeleportCrystalPack&quot;}) do
+  local definition=Config.Products[id]
+  local row=UI.Button(rows,&quot;&quot;,UDim2.new(1,0,.5,-5),nil,function()
+   if kind==&quot;Orbs&quot; and Rules.BagUsed(player)&gt;=Progression.Capacity(player) then toast(&quot;Your bag is full. Make room for a village teleport orb.&quot;);return end
+   local info=prices[definition.Id]
+   if not info or not info.IsForSale or not info.PriceInRobux then toast(&quot;The price is still loading. Please try again.&quot;);return end
+   close();mining.ShopRequest:FireServer(id)
+  end)
+  row.Name=id;row.LayoutOrder=i;row.BackgroundColor3=Color3.fromRGB(43,64,68)
+  local view=UI.Preview(row,kind==&quot;Coins&quot; and &quot;GoldChest&quot; or &quot;TeleportCrystal&quot;,Color3.fromRGB(227,183,75));view.Size=UDim2.new(0,76,1,-12);view.Position=UDim2.fromOffset(5,6);view.Active=false
+  if kind==&quot;Orbs&quot; then view.CurrentCamera.FieldOfView=28 end
+  local name=UI.Text(row,kind==&quot;Orbs&quot; and &quot;Village teleport orb&quot; or definition.Name,UDim2.new(1,-103,0,24),UDim2.fromOffset(92,5),14);name.TextXAlignment=Enum.TextXAlignment.Left
+  local amount=UI.Text(row,&quot;&quot;,UDim2.new(1,-103,0,28),UDim2.fromOffset(92,30),17);amount.TextXAlignment=Enum.TextXAlignment.Left;amount.TextColor3=Color3.fromRGB(255,215,112)
+  amount.TextWrapped=false;amount.TextScaled=true
+  local textLimit=Instance.new(&quot;UITextSizeConstraint&quot;);textLimit.MinTextSize=12;textLimit.MaxTextSize=17;textLimit.Parent=amount
+  local price=UI.Text(row,&quot;&quot;,UDim2.new(1,-103,0,22),UDim2.new(0,92,1,-26),14);price.TextXAlignment=Enum.TextXAlignment.Left
+  table.insert(cards,{Kind=id,Amount=amount,Price=price})
+  if prices[definition.Id]==nil then
+   prices[definition.Id]=false
+   task.spawn(function()
+    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
+    prices[definition.Id]=ok and result or {};refresh()
+   end)
+  end
+ end
+ gui.Enabled=true;player:SetAttribute(&quot;LocalGiftActive&quot;,true);refresh()
+end
+event.Event:Connect(open)
+UI.Responsive(gui,function(_,viewport)
+ panel.Size=UDim2.fromOffset(math.min(580,viewport.X-28),math.min(370,viewport.Y-62))
+ title.TextSize=viewport.X&lt;400 and 16 or 20
+end)
+Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
+for _,attribute in {&quot;XP&quot;,&quot;SmallCoinChestOfferFloor&quot;,&quot;LargeCoinChestOfferFloor&quot;} do player:GetAttributeChangedSignal(attribute):Connect(refresh) end
+player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(function() if not player:GetAttribute(&quot;ProfileReady&quot;) then close() end end)
+player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Settings</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local Input=game:GetService(&quot;UserInputService&quot;)
 local remotes=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
@@ -7184,7 +7299,13 @@ local function usable()
 end
 local function equip(key)
  if not usable() or key==&quot;&quot; or os.clock()&lt;(player:GetAttribute(&quot;LocalBeltSuppressClickUntil&quot;) or 0) then return end
- if not Belt.Has(player,key) then notify(&quot;None left. Find or buy more to refill this shortcut.&quot;);return end
+ if not Belt.Has(player,key) then
+  if key==&quot;TeleportCrystals&quot; then
+   if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then notify(&quot;Your bag is full. Make room for a village teleport orb.&quot;)
+   else local offers=interface:FindFirstChild(&quot;OpenPurchaseOffers&quot;);if offers then offers:Fire(&quot;Orbs&quot;) end end
+  else notify(&quot;None left. Find or buy more to refill this shortcut.&quot;) end
+  return
+ end
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
  if h and toolKey(tool)==key then h:UnequipTools() else equipEvent:Fire(key) end

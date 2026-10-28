@@ -34,7 +34,7 @@ Original purchase artwork was uploaded and saved on2026-10-25 for all five entri
 
 ## Purchase and save implementation
 
-`CommerceService` owns the only `MarketplaceService.ProcessReceipt` callback. `ProfileStore.GrantPurchase` records the receipt ID and reward in one update of the existing session-locked profile. It returns PurchaseGranted only after a successful save. Failed saves retain the in-memory receipt marker, so retries save rather than repeat the reward. Reloaded receipt history prevents repeats after rejoining. Unknown products and unavailable/unready profiles return NotProcessedYet. Real product prompts require a durable saving profile; offline Studio previews are explicitly labelled and never charge Robux.
+`CommerceService` owns the only `MarketplaceService.ProcessReceipt` callback. `ProfileStore.GrantPurchase` records the receipt ID and reward in one update of the existing session-locked profile. In live servers it returns PurchaseGranted only after a successful save. Failed saves retain the in-memory receipt marker, so retries save rather than repeat the reward. Reloaded receipt history prevents repeats after rejoining. Unknown products and unavailable/unready profiles return NotProcessedYet. Live product prompts require a durable saving profile. Official Studio test receipts can deliver once into the explicitly labelled temporary preview without cloud writes; stopping Play discards those rewards.
 
 Permanent ownership is checked with Roblox on joining and after a pass purchase. A prompt by itself grants nothing. API failures do not erase already verified ownership in that session. Admin gameplay reset preserves verified passes, pending paid delivery, gold credit and receipt history; actual carried drinks follow ordinary bag reset rules.
 
@@ -66,3 +66,6 @@ Small chest of coins product3722366049:50 Robux. Large chest of coins product372
 Double XP pass2053788192:500 Robux, permanent, verified by Roblox ownership on joining/after purchase. Doubles successful manual mining XP only; daily rewards and admin targets unchanged. No saved ownership boolean or grant from purchase-finished events. Shown in the temple; chests in the item shop. All three Listed in public Shop, catalog changes explicitly published as requested; this does not publish the game code. Both chest products use gold-chest.png; XP uses double-xp.png. Managed pricing disabled on all three to match requested prices.
 
 RunCore and reversible StudioShopWarehouse pass, including all ranks and matching back boxes, desktop/phone menus. Sources and shelf geometry synced in Studio edit, draft saved. Real-money/durable cloud purchase flow remains untested; publish the updated game before live purchase testing.
+
+
+Coin balance opens Small/Large chest offers with exact level-based rewards and actual Roblox prices. Empty orb shortcuts open single/three-orb offers when the bag has space. Confirmed receipts deliver immediately; overflow orbs stay at the item shop for manual collection. Official Studio receipts deliver into a temporary preview without cloud writes and are lost on Stop; live receipt persistence remains required.

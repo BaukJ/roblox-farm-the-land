@@ -44,3 +44,15 @@ assert(journal.Save(daily,true))
 local again=player();again.UserId=44;assert(factory().Load(again))
 assert(again.Cash==500 and again.DailyClaimDay==20000,'Daily marker and reward must persist together')
 print('PASS atomic daily marker/reward persistence, failed-save retry and reconnect')
+studio=true;fail=true
+local previewBuyer=player();previewBuyer.UserId=45
+local previewStore=factory();assert(previewStore.Load(previewBuyer));previewBuyer.ProfileReady=true
+assert(not previewStore.IsDurable(previewBuyer) and previewStore.CanPurchase(previewBuyer))
+local previewGrants=0
+local function previewGrant()previewGrants+=1;previewBuyer.Cash+=1250;return true end
+assert(previewStore.GrantPurchase(previewBuyer,'studio-receipt',previewGrant))
+assert(previewStore.GrantPurchase(previewBuyer,'studio-receipt',previewGrant) and previewGrants==1)
+assert(previewBuyer.Cash==1250 and backing.Player_45==nil,'Studio purchases never write cloud profiles')
+studio=false;assert(not previewStore.CanPurchase(previewBuyer) and not previewStore.GrantPurchase(previewBuyer,'live-preview',previewGrant),'Live failure must remain closed')
+fail=false
+print('PASS official Studio receipt delivery once in temporary preview; live persistence guard retained')
