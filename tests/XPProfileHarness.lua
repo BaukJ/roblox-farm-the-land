@@ -21,6 +21,7 @@ local Instance={new=node}
 local Http={GenerateGUID=function() sequence+=1;return "test-"..sequence end}
 local savedPositions={}
 local Positions={Capture=function(p)return savedPositions[p]end,Load=function(p,value)savedPositions[p]=value end}
+local Sprint={Balance=function(p)return p:GetAttribute("Energy"),p:GetAttribute("EnergyExhausted")==true end}
 local game={GetService=function() return Http end}
 local function player()
  local p=node("Player")
@@ -30,6 +31,17 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ for _,energy in {0,1.99,47.375,100,1000,10100} do
+  local p=player();p:SetAttribute("Energy",energy);p:SetAttribute("EnergyExhausted",energy<20)
+  local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
+  assert(again:GetAttribute("Energy")==energy and again:GetAttribute("EnergyExhausted")== (energy<20),"Rejoining must retain exact energy, including empty and admin bonus balances")
+ end
+ for _,invalid in {-1,math.huge,0/0,"50"} do
+  local p=player();assert(Codec.Apply(p,{Version=2,Energy=invalid,Upgrades={Endurance=4}}))
+  assert(p:GetAttribute("Energy")==Progression.MaxEnergy(p),"Invalid energy must use the loaded maximum")
+ end
+ local legacy=player();assert(Codec.Apply(legacy,{Version=2,Upgrades={Endurance=4}}));assert(legacy:GetAttribute("Energy")==280,"Legacy saves start with full upgraded energy")
+ print("PASS exact energy/exhaustion rejoin, legacy defaults and invalid-data guards")
  for oldRank=0,5 do
   local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=123,Upgrades={MiningSpeed=oldRank}}))
   local rank=old:GetAttribute("MiningSpeed")

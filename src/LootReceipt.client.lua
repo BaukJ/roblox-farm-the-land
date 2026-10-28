@@ -25,7 +25,7 @@ local function section(title,rows)
  for _,entry in rows do
   local row=UI.Row(scroll,60);row.BackgroundColor3=Color3.fromRGB(72,56,41)
   local color=entry.Icon=="Pickaxe" and Config.Pickaxes[entry.Type].Color or entry.Icon=="Ore" and Config.Ores[entry.Type].Color or nil
-  local picture=entry.Icon=="Miner" and require(remotes.MinerPreview).Thumbnail(row,Rules.Build(entry.Build)) or UI.Preview(row,entry.Icon,color)
+  local picture=entry.Icon=="Miner" and require(remotes.MinerPreview).Thumbnail(row,Rules.Build(entry.Build)) or UI.Preview(row,entry.Icon,color,entry.Type)
   picture.Size=UDim2.fromOffset(64,54);picture.Position=UDim2.fromOffset(2,3)
   if entry.Icon~="Miner" then picture.CurrentCamera.FieldOfView=35 end
   local label=UI.Text(row,entry.Name.." ×"..entry.Count,UDim2.new(1,-78,1,0),UDim2.fromOffset(72,0),15);label.TextXAlignment=Enum.TextXAlignment.Left

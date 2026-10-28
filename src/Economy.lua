@@ -69,6 +69,7 @@ function Economy.Spend(player,quote)
  local valid,reason=Economy.Afford(player,quote)
  if not valid then return false,reason end
  player.leaderstats.Cash.Value-=quote.Cash
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  for ore,n in pairs(quote.Ores) do
   local fromBag=math.min(n,player.Inventory[ore].Value)
   player.Inventory[ore].Value-=fromBag

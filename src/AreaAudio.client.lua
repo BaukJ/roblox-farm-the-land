@@ -6,6 +6,7 @@ local Tween=game:GetService("TweenService")
 local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Audio=require(remotes.Audio)
+player:GetAttributeChangedSignal("PurchaseSoundSequence"):Connect(function() Audio.Play("Purchase") end)
 remotes.Feedback.OnClientEvent:Connect(function(_,cue) Audio.Play(cue) end)
 remotes.MiningCycle.OnClientEvent:Connect(function(action)
  if action=="Hit" then local character=player.Character;Audio.Play("MiningHit",character and character:FindFirstChild("HumanoidRootPart")) end
@@ -39,7 +40,7 @@ local function change(name,index,underground)
  local reverb=Instance.new("ReverbSoundEffect");reverb.DecayTime=underground and 3 or 1.5;reverb.WetLevel=underground and -10 or -17;reverb.DryLevel=0;reverb.Parent=group
  local eq=Instance.new("EqualizerSoundEffect");eq.HighGain=underground and -14 or -5;eq.Parent=group
  current={Name=name,Index=index,Underground=underground,Group=group,Active=true};table.insert(layers,current)
- Tween:Create(group,TweenInfo.new(3),{Volume=.42}):Play()
+ Tween:Create(group,TweenInfo.new(3),{Volume=.50}):Play()
  player:SetAttribute("LocalMusicArea",name)
 end
 local function note(layer,semitone,volume)

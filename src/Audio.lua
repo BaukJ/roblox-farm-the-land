@@ -2,6 +2,7 @@
 local SoundService=game:GetService("SoundService")
 local Audio={}
 local samples={
+ Purchase={"rbxasset://sounds/volume_slider.ogg",.65,1.45},
  CaveSplash={"rbxasset://sounds/impact_water.mp3",.16,1.7},
  Teleport={"rbxasset://sounds/action_falling.ogg",.35,1.2},
  CoinPickup={"rbxasset://sounds/volume_slider.ogg",.45,1.8},

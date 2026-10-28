@@ -7,6 +7,9 @@ typeof=type
 local map={}
 workspace={FindFirstChild=function() return map end}
 Sprint.Reset(p)
+Sprint.Reset(p,47.375);local restored=Sprint.Balance(p);assert(restored==47.375 and Sprint.CanMine(p,47.375) and not Sprint.CanMine(p,47.376),"Restored energy retains exact server precision")
+Sprint.Reset(p,0);assert(attrs.Energy==0 and not Sprint.CanMine(p,1),"Zero restored energy must not refill")
+Sprint.Reset(p)
 assert(Sprint.CanMine(p,100) and not Sprint.CanMine(p,101))
 Sprint.SpendMining(p,2); assert(attrs.Energy==98,'Wooden hit costs two')
 Sprint.SpendMining(p,6); assert(attrs.Energy==92,'Stronger hit costs six')

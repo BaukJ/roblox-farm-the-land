@@ -105,11 +105,12 @@ local function run(Service)
  p:SetAttribute("GoldCredit",0)
  local before=p.leaderstats.Cash.Value;local dwarfRemoved=removed
  p:SetAttribute('PendingGoldAmount',12345);p:SetAttribute('PendingGoldProduct',102)
- local fxBefore=#celebrations
+ local fxBefore=#celebrations;local soundBefore=p:GetAttribute('PurchaseSoundSequence') or 0
  assert(Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='external-small'})=='granted')
  Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='external-small'})
  assert(p.leaderstats.Cash.Value==before+300 and removed==dwarfRemoved and p:GetAttribute('PendingGoldAmount')==12345,'External shop receipt grants once and leaves dwarf alone')
  assert(#celebrations==fxBefore+1 and celebrations[#celebrations].Amount==300 and celebrations[#celebrations].Before==before and celebrations[#celebrations].After==before+300,"Coin receipt sends exact authoritative animation once")
+ assert(p:GetAttribute('PurchaseSoundSequence')==soundBefore+1,"Duplicate receipts must not replay the purchase chime")
  before=p.leaderstats.Cash.Value
  assert(Service.ProcessReceipt({ProductId=105,PlayerId=42,PurchaseId='external-large'})=='granted' and p.leaderstats.Cash.Value==before+1200)
  p:SetAttribute('SmallCoinChestOfferFloor',900);before=p.leaderstats.Cash.Value
@@ -134,7 +135,9 @@ local function run(Service)
  assert(p.leaderstats.Cash.Value==gold and removed==visits,'Crystal purchases never award coins or consume dwarf offer')
  local oldPrompts=prompts;Service.RequestOrb(p,'TeleportCrystal');assert(prompts==oldPrompts,'Full bag cannot open shortcut orb purchase')
  capacity=100;local oldOrbs=p:GetAttribute('TeleportCrystals')
+ soundBefore=p:GetAttribute('PurchaseSoundSequence')
  Service.RequestOrb(p,'TeleportCrystal');assert(prompts==oldPrompts+1 and p:GetAttribute('TeleportCrystals')==oldOrbs,'Orb prompt awards nothing')
+ assert(p:GetAttribute('PurchaseSoundSequence')==soundBefore,'Opening a purchase prompt must not play a success chime')
  Marketplace.PromptProductPurchaseFinished:Fire(42,106,false)
  Service.RequestOrb(p,'TeleportCrystalPack');assert(prompts==oldPrompts+2)
  capacity=Rules.BagUsed(p)+1;local pendingBefore=p:GetAttribute('PendingTeleportCrystals')

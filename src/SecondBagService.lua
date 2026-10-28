@@ -58,7 +58,10 @@ end
 function Service.Start()
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
   if not purchased then return end
-  if id>0 and id==Commerce.Passes.SecondPouch.Id then task.spawn(Service.Sync,player);return end
+  if id>0 and id==Commerce.Passes.SecondPouch.Id then task.spawn(function()
+   local owned=player:GetAttribute("SecondPouchOwned")==true;Service.Sync(player)
+   if not owned and player:GetAttribute("SecondPouchOwned")==true then player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1) end
+  end);return end
   for _,passId in ipairs(Config.SecondBagPassIds) do if passId>0 and passId==id then
    task.spawn(Service.Sync,player); break
   end end

@@ -103,7 +103,7 @@ local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
-  local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end)
+  local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end,id)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
    text.Text=d.Name.." pickaxe • "..n.." in bag\nDurability "..compact(d.Durability).." • Clay yield x"..Rules.Yield(d.Strength,"Clay")
@@ -118,11 +118,13 @@ local function drawUpgrades()
  if mode=="Upgrades" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
    local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute("Pending"..kind) or 0
-   if n>0 then
     local row,text,cost=tile(grid,"Collect_"..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer("CollectSupply",kind) end)
     row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
-    text.Text=label.." ×"..n.."\nAlready yours • waiting at the shop";cost.Text="Collect one";cost.TextColor3=Color3.fromRGB(169,240,182)
-   end
+    watch(function()
+     local pending=player:GetAttribute("Pending"..kind) or 0;row.Visible=pending>0
+     text.Text=label.." ×"..pending.."\nAlready yours • waiting at the shop"
+    end)
+    cost.Text="Collect one";cost.TextColor3=Color3.fromRGB(169,240,182)
   end
  end
  for _,id in ipairs(Config.UpgradeOrder) do
@@ -382,7 +384,7 @@ local function drawInventory()
   local d=Config.Pickaxes[kind];local stack=Rules.PickaxeStack(player,kind)
   if stack.Count>0 then
    local key="PickaxeStack:"..kind
-   local card=item(key,d.Name.." pickaxe ×"..stack.Count,"Pickaxe",d.Color,key,function() request("EquipPickaxe",key) end,nil,100+d.Strength)
+   local card=item(key,d.Name.." pickaxe ×"..stack.Count,"Pickaxe",d.Color,key,function() request("EquipPickaxe",key) end,kind,100+d.Strength)
    UI.Durability(card,stack.Remaining/stack.Max)
   end
  end
@@ -616,7 +618,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Upgrades" or mode=="Miners" and not minerPage) then
+ if structural and (mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end

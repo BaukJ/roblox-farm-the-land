@@ -42,3 +42,5 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 
 - Pickaxes of each type pool remaining durability exactly, with full spares and at most one partly worn active item. Two half-worn tools become one full tool; bag capacity counts the resulting tools. Preserve total wear, equipped identity where possible, and saved shortcut positions on migration/pickup/rejoin. Mining spends wear across a stack boundary without a free refill, using the next spare automatically. Incoming partial tools may merge into a full bag only when the merged count does not require another space.
 - Jump height is half the native per-character baseline, preserving either jump mode (JumpHeight ×0.5; JumpPower ×sqrt(0.5)).
+
+- Rejoining preserves exact server energy and exhausted recovery state, with no offline refill. Zero is a valid saved balance. Initial character setup must not refill the restored state; ordinary death respawns and gameplay resets keep their existing full refill. Saves without an energy field start full at the owned maximum. Pickaxe appearance changes never alter IDs, levels, yield, timing, costs or durability.

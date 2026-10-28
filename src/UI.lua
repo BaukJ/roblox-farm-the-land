@@ -170,7 +170,7 @@ function UI.Slider(parent,getRange,preview,commit)
  update()
  return function() if not dragging then update() end end
 end
-function UI.Preview(parent,kind,color)
+function UI.Preview(parent,kind,color,variant)
  local viewport=Instance.new("ViewportFrame");viewport.Size=UDim2.fromOffset(82,74);viewport.Position=UDim2.fromOffset(6,6)
  viewport.BackgroundTransparency=1;viewport.Ambient=Color3.fromRGB(185,196,207);viewport.LightColor=Color3.fromRGB(255,242,213);viewport.LightDirection=Vector3.new(-1,-2,-3);viewport.Parent=parent
  local camera=Instance.new("Camera");camera.CFrame=CFrame.lookAt(Vector3.new(5,4,6),Vector3.new(0,1.2,0));camera.Parent=viewport;viewport.CurrentCamera=camera
@@ -194,7 +194,24 @@ function UI.Preview(parent,kind,color)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind=="Pickaxe" then pickaxe(color)
+ if kind=="Pickaxe" then
+  local model=require(script.Parent.PickaxeModel).Create(variant or "Wooden");model.Parent=viewport
+  camera.CFrame=CFrame.lookAt(Vector3.new(5,4,7),Vector3.new(0,.55,0));camera.FieldOfView=32
+  local bounds,size=model:GetBoundingBox();local focus=Vector3.new(0,.55,0)
+  local direction=Vector3.new(5,3.45,7).Unit;local rotation=CFrame.lookAt(focus+direction,focus).Rotation
+  local function fit()
+   local pixels=viewport.AbsoluteSize;if pixels.X<1 or pixels.Y<1 then return end
+   local vertical=math.tan(math.rad(camera.FieldOfView/2));local horizontal=vertical*pixels.X/pixels.Y
+   local distance=0
+   for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do
+    local corner=bounds:PointToWorldSpace(size*Vector3.new(x,y,z)/2)
+    local p=rotation:VectorToObjectSpace(corner-focus)
+    distance=math.max(distance,p.Z+math.abs(p.X)/horizontal,p.Z+math.abs(p.Y)/vertical)
+   end end end
+   camera.CFrame=CFrame.lookAt(focus+direction*distance*1.08,focus)
+  end
+  viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+  camera:GetPropertyChangedSignal("FieldOfView"):Connect(fit);fit()
  elseif kind=="Ore" then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
@@ -286,10 +303,15 @@ function UI.Preview(parent,kind,color)
  end
  return viewport
 end
-function UI.ShopTile(grid,name,icon,color,callback)
+function UI.ShopTile(grid,name,icon,color,callback,variant)
  local row=UI.Button(grid,"",UDim2.new(),nil,callback);row.Name=name
  local compactTile=true
- if icon~="Bag" then local preview=UI.Preview(row,icon,color);preview.Size=compactTile and UDim2.fromOffset(56,70) or UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(compactTile and 4 or 6,compactTile and 24 or 2);preview.CurrentCamera.FieldOfView=35 end
+ if icon~="Bag" then
+  local preview=UI.Preview(row,icon,color,variant)
+  preview.Size=icon=="Pickaxe" and UDim2.fromOffset(60,92) or UDim2.fromOffset(56,70)
+  preview.Position=icon=="Pickaxe" and UDim2.fromOffset(2,13) or UDim2.fromOffset(4,24)
+  preview.CurrentCamera.FieldOfView=icon=="Pickaxe" and 32 or 35
+ end
  local text=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
  local cost=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name="Cost"
  return row,text,cost
@@ -300,9 +322,9 @@ function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
  local view
  if kind=="Bag" then view=require(script.Parent.BagModel).Preview(card,0)
  elseif kind=="Miner" then view=require(script.Parent.MinerPreview).Thumbnail(card,spec)
- else view=UI.Preview(card,kind,color) end
+ else view=UI.Preview(card,kind,color,spec) end
  view.Size=UDim2.fromScale(1,1);view.Position=UDim2.new();view.Active=false
- if kind~="Bag" and kind~="Miner" then view.CurrentCamera.FieldOfView=38 end
+ if kind~="Bag" and kind~="Miner" then view.CurrentCamera.FieldOfView=kind=="Pickaxe" and 28 or 38 end
  local text=UI.Text(card,caption,UDim2.new(1,-6,.48,0),UDim2.new(0,3,.52,0),12)
  text.Name="Caption";text.BackgroundColor3=UI.Colors.Panel;text.BackgroundTransparency=.25;text.ZIndex=3;text.TextWrapped=true
  local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,5);corner.Parent=text

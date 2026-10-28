@@ -103,6 +103,7 @@ Mine with E • Tungsten carbide pickaxe or better</string><Color3 name="TextCol
 local SoundService=game:GetService(&quot;SoundService&quot;)
 local Audio={}
 local samples={
+ Purchase={&quot;rbxasset://sounds/volume_slider.ogg&quot;,.65,1.45},
  CaveSplash={&quot;rbxasset://sounds/impact_water.mp3&quot;,.16,1.7},
  Teleport={&quot;rbxasset://sounds/action_falling.ogg&quot;,.35,1.2},
  CoinPickup={&quot;rbxasset://sounds/volume_slider.ogg&quot;,.45,1.8},
@@ -408,6 +409,156 @@ function Format.Compact(number)
  return sign..text..suffixes[index]
 end
 return Format
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">PickaxeModel</string><ProtectedString name="Source">-- One lightweight visual model for held tools and every inventory/shop preview.
+-- IDs, strength, wear, prices and the native tool grip remain unchanged.
+local Config=require(script.Parent.Config)
+local Model={}
+local function rgb(hex)
+ return Color3.fromRGB(tonumber(hex:sub(1,2),16),tonumber(hex:sub(3,4),16),tonumber(hex:sub(5,6),16))
+end
+-- Head, shaft, fittings, silhouette, span, side gems. Adjacent tiers deliberately contrast.
+local designs={
+ {&quot;98704A&quot;,&quot;69452C&quot;,&quot;423D36&quot;,&quot;Timber&quot;,2.3,0},
+ {&quot;ED8B47&quot;,&quot;E3BE82&quot;,&quot;633C2F&quot;,&quot;Hook&quot;,2.6,0},
+ {&quot;BEC9D4&quot;,&quot;343B49&quot;,&quot;687C91&quot;,&quot;Hammer&quot;,2.8,0},
+ {&quot;CDA344&quot;,&quot;215E60&quot;,&quot;E7C978&quot;,&quot;Fork&quot;,2.7,0},
+ {&quot;D8EFF3&quot;,&quot;254875&quot;,&quot;7AB6D5&quot;,&quot;Crescent&quot;,3.0,0},
+ {&quot;494B57&quot;,&quot;963C42&quot;,&quot;DD6C54&quot;,&quot;Warspike&quot;,2.9,0},
+ {&quot;E7DED0&quot;,&quot;67447D&quot;,&quot;BCA3D6&quot;,&quot;Vented&quot;,3.1,0},
+ {&quot;2459CF&quot;,&quot;7D452B&quot;,&quot;F6BA71&quot;,&quot;Talon&quot;,3.15,0},
+ {&quot;E2E9F4&quot;,&quot;267A77&quot;,&quot;58E2CF&quot;,&quot;Arch&quot;,3.35,0},
+ {&quot;872F50&quot;,&quot;394B62&quot;,&quot;E5B2BD&quot;,&quot;Maul&quot;,3.2,0},
+ {&quot;C4E3CC&quot;,&quot;202D35&quot;,&quot;AEDE42&quot;,&quot;Pincer&quot;,3.4,0},
+ {&quot;9869D6&quot;,&quot;DBD9EF&quot;,&quot;554273&quot;,&quot;Trident&quot;,3.4,0},
+ {&quot;485563&quot;,&quot;6C3324&quot;,&quot;F39442&quot;,&quot;Cleaver&quot;,3.5,0},
+ {&quot;DAAE42&quot;,&quot;282E35&quot;,&quot;F7DF97&quot;,&quot;Saw&quot;,3.6,0},
+ {&quot;F7EEE2&quot;,&quot;8E366C&quot;,&quot;E876BC&quot;,&quot;Spear&quot;,3.65,0},
+ {&quot;26384B&quot;,&quot;193F41&quot;,&quot;48E6DF&quot;,&quot;Shards&quot;,3.8,1},
+ {&quot;30A289&quot;,&quot;5D2841&quot;,&quot;ED8BA5&quot;,&quot;Star&quot;,3.7,1},
+ {&quot;A7E9FA&quot;,&quot;4F4B81&quot;,&quot;E7C267&quot;,&quot;Jewel&quot;,3.9,1},
+ {&quot;E89BCD&quot;,&quot;35384F&quot;,&quot;EAE6F7&quot;,&quot;Crown&quot;,4.05,3},
+ {&quot;4D83DF&quot;,&quot;EEF1F6&quot;,&quot;9DF5F5&quot;,&quot;Wings&quot;,4.25,1},
+ {&quot;AD79F1&quot;,&quot;2E274A&quot;,&quot;F0CE76&quot;,&quot;Scepter&quot;,4.35,3},
+ {&quot;C4F7FF&quot;,&quot;1E2D43&quot;,&quot;FFD26C&quot;,&quot;Sovereign&quot;,4.65,3},
+}
+function Model.Style(kind)
+ local index=table.find(Config.PickaxeOrder,kind) or 1
+ local d=designs[index]
+ return {Index=index,Head=rgb(d[1]),Shaft=rgb(d[2]),Trim=rgb(d[3]),Form=d[4],Span=d[5],Gems=d[6],Scale=1+(index-1)*.008}
+end
+function Model.Create(kind)
+ local style=Model.Style(kind)
+ local model=Instance.new(&quot;Model&quot;);model.Name=&quot;PickaxeAppearance&quot;
+ model:SetAttribute(&quot;Kind&quot;,kind);model:SetAttribute(&quot;Form&quot;,style.Form)
+ local head,shaft,trim=style.Head,style.Shaft,style.Trim
+ local metal=Enum.Material.Metal;local wood=Enum.Material.Wood
+ local function part(name,size,cf,color,material,class,shape)
+  local p=Instance.new(class or &quot;Part&quot;);p.Name=name;p.Size=size;p.CFrame=cf;p.Color=color;p.Material=material or metal
+  p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false;p.Massless=true
+  if shape then p.Shape=shape end
+  p.Parent=model;return p
+ end
+ local function block(name,x,y,z,w,h,d,color,angle,material)
+  return part(name,Vector3.new(w,h,d),CFrame.new(x,y,z)*CFrame.Angles(0,0,angle or 0),color,material)
+ end
+ local function cylinder(name,x,y,z,r,length,color,axis)
+  local rotation=axis==&quot;Z&quot; and CFrame.Angles(0,math.pi/2,0) or CFrame.Angles(0,0,math.pi/2)
+  return part(name,Vector3.new(length,r*2,r*2),CFrame.new(x,y,z)*rotation,color,metal,nil,Enum.PartType.Cylinder)
+ end
+ local function blade(name,x,y,w,h,angle,color)
+  return part(name,Vector3.new(.36,h,w),CFrame.new(x,y,0)*CFrame.Angles(0,0,angle or 0)*CFrame.Angles(0,x&lt;0 and math.pi/2 or -math.pi/2,0),color or head,metal,&quot;WedgePart&quot;)
+ end
+ local length=3*style.Scale;local y=1.25;local half=style.Span/2
+ cylinder(&quot;Shaft&quot;,0,0,0,.145,length,shaft)
+ if style.Index==1 then model.Shaft.Material=wood end
+ for i=0,3 do cylinder(&quot;GripWrap&quot;,0,-.95+i*.19,0,.18,.1,style.Index&lt;5 and rgb(&quot;49372C&quot;) or trim) end
+ cylinder(&quot;Pommel&quot;,0,-length/2,0,.22,.18,trim)
+ block(&quot;HeadSocket&quot;,0,y,0,.55,.66,.57,trim)
+ local form=style.Form
+ if form==&quot;Timber&quot; then
+  block(&quot;RoughOakHead&quot;,0,y,0,1.5,.42,.43,head,.03,wood)
+  for _,side in {-1,1} do local tip=blade(&quot;OakPickTip&quot;,side*.95,y-.12,.7,.5,-side*.2,head);tip.Material=wood end
+  for _,x in {-.35,.35} do block(&quot;IronBinding&quot;,x,y,0,.12,.48,.5,trim) end
+ elseif form==&quot;Hook&quot; then
+  block(&quot;CopperShoulder&quot;,-.2,y,0,1.8,.45,.45,head)
+  blade(&quot;SweptCopperBeak&quot;,.95,y-.22,.85,.75,-.38)
+  block(&quot;HammerHeel&quot;,-1.04,y,0,.42,.62,.56,trim)
+ elseif form==&quot;Hammer&quot; or form==&quot;Maul&quot; then
+  block(&quot;Crossbar&quot;,0,y,0,style.Span-.4,.44,.48,head)
+  block(&quot;HammerFace&quot;,-half+.15,y,0,.6,form==&quot;Maul&quot; and 1.0 or .7,.75,head)
+  blade(&quot;Chisel&quot;,half-.45,y-.18,.85,.55,-.16,form==&quot;Maul&quot; and trim or head)
+  if form==&quot;Maul&quot; then for _,z in {-.42,.42} do block(&quot;MaulPlate&quot;,-half+.15,y,z,.5,.75,.08,trim) end end
+ elseif form==&quot;Fork&quot; or form==&quot;Pincer&quot; or form==&quot;Trident&quot; then
+  block(&quot;Yoke&quot;,0,y+.08,0,style.Span-.8,.33,.45,head)
+  for _,side in {-1,1} do
+   blade(&quot;SplitProng&quot;,side*(half-.35),y-.35,.72,.95,side*.22)
+   if form==&quot;Pincer&quot; then blade(&quot;InnerTalon&quot;,side*(half-.72),y-.55,.45,.65,-side*.4,trim) end
+  end
+  if form==&quot;Trident&quot; then blade(&quot;CrestSpike&quot;,0,y+.65,.5,.9,math.pi,trim) end
+ elseif form==&quot;Crescent&quot; or form==&quot;Talon&quot; then
+  for _,side in {-1,1} do
+   block(&quot;SweptArm&quot;,side*.65,y-.04,0,1.0,.35,.4,head,-side*.2)
+   blade(&quot;HookedTip&quot;,side*(half-.28),y-.4,.75,.9,-side*.42)
+   if form==&quot;Talon&quot; then blade(&quot;RearClaw&quot;,side*.55,y+.38,.45,.6,math.pi+side*.35,trim) end
+  end
+ elseif form==&quot;Warspike&quot; or form==&quot;Cleaver&quot; then
+  block(&quot;HeavyHead&quot;,-.22,y,0,style.Span-.65,.58,.6,head)
+  blade(&quot;BroadEdge&quot;,half-.45,y-.2,form==&quot;Cleaver&quot; and 1.2 or .85,1.05,-.2,trim)
+  if form==&quot;Warspike&quot; then blade(&quot;BackSpike&quot;,-half+.1,y+.2,.7,.9,math.pi+.45,head) end
+ elseif form==&quot;Vented&quot; then
+  block(&quot;NickelCore&quot;,0,y,0,style.Span,.36,.45,head)
+  for _,x in {-.95,-.48,.48,.95} do block(&quot;CoolingFin&quot;,x,y,0,.17,.78,.55,trim,-.22) end
+ elseif form==&quot;Arch&quot; then
+  for _,side in {-1,1} do
+   block(&quot;OpenTitaniumRail&quot;,side*.68,y+.26,0,1.05,.23,.42,head,side*.2)
+   blade(&quot;TitaniumTip&quot;,side*(half-.35),y-.1,.9,.85,-side*.45)
+  end
+  block(&quot;InnerBrace&quot;,0,y-.24,0,1.75,.18,.4,trim)
+ elseif form==&quot;Saw&quot; then
+  block(&quot;CarbideSpine&quot;,0,y,0,style.Span,.34,.45,head)
+  for i=-2,2 do blade(&quot;CarbideTooth&quot;,i*.55,y-.36,.4,.6,.15,style.Index%2==0 and trim or head) end
+ elseif form==&quot;Spear&quot; then
+  block(&quot;CeramicBar&quot;,0,y,0,2.45,.27,.4,head)
+  for _,side in {-1,1} do blade(&quot;IvorySpear&quot;,side*(half-.45),y,.95,.7,side*math.pi/2,head) end
+  blade(&quot;CeramicCrest&quot;,0,y+.52,.45,.75,math.pi,trim)
+ elseif form==&quot;Shards&quot; or form==&quot;Star&quot; then
+  block(&quot;CrystalMount&quot;,0,y,0,2.5,.36,.5,shaft)
+  for _,side in {-1,1} do
+   blade(&quot;CrystalEdge&quot;,side*1.15,y-.05,1.05,1.0,-side*.22,trim)
+   blade(&quot;CrystalShard&quot;,side*.75,y+.52,.48,.92,math.pi+side*.25,head)
+  end
+  if form==&quot;Star&quot; then blade(&quot;StarCrest&quot;,0,y+.72,.7,.95,math.pi,trim) end
+ else
+  -- Jewelled late-game silhouettes: rising crowns, broad crystal wings and a gold crest.
+  for _,side in {-1,1} do
+   block(&quot;RoyalArm&quot;,side*.8,y+.12,0,1.35,.38,.5,trim,-side*.14)
+   blade(&quot;DiamondBlade&quot;,side*(half-.4),y-.2,1.12,1.25,-side*.35,head)
+   if form==&quot;Crown&quot; or form==&quot;Scepter&quot; then
+    blade(&quot;CrownPoint&quot;,side*.82,y+.72,.5,1.2,math.pi+side*.2,head)
+   elseif form==&quot;Wings&quot; then
+    blade(&quot;CrystalWing&quot;,side*1.25,y+.53,1.05,.85,math.pi-side*.6,head)
+   elseif form==&quot;Sovereign&quot; then
+    blade(&quot;GoldenWing&quot;,side*.95,y+.65,.75,1.2,math.pi+side*.45,trim)
+    blade(&quot;FloatingEdge&quot;,side*1.6,y+.25,.5,.85,-side*.25,head)
+   end
+  end
+  if form~=&quot;Jewel&quot; then blade(&quot;RoyalCrest&quot;,0,y+.85,.58,1.15,math.pi,form==&quot;Sovereign&quot; and head or trim) end
+ end
+ -- Visible on both broad sides, with a metal bezel and a faceted luminous core.
+ if style.Gems&gt;0 then
+  for _,side in {-1,1} do
+   cylinder(&quot;GemBezel&quot;,0,y,side*.33,.36,.13,trim,&quot;Z&quot;)
+   local gem=block(&quot;SideGem&quot;,0,y,side*.43,.46,.46,.22,style.Gems&gt;1 and head or trim,math.pi/4,Enum.Material.Neon)
+   gem.Reflectance=.15
+   if style.Gems==3 then for _,x in {-.72,.72} do block(&quot;WingGem&quot;,x,y+.22,side*.3,.26,.26,.16,head,math.pi/4,Enum.Material.Neon) end end
+  end
+ end
+ if style.Index&gt;=10 then
+  for _,side in {-1,1} do cylinder(&quot;SocketRivet&quot;,0,y-.15,side*.32,.1,.12,trim,&quot;Z&quot;) end
+ end
+ return model
+end
+return Model
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Progression</string><ProtectedString name="Source">local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
@@ -886,7 +1037,7 @@ function UI.Slider(parent,getRange,preview,commit)
  update()
  return function() if not dragging then update() end end
 end
-function UI.Preview(parent,kind,color)
+function UI.Preview(parent,kind,color,variant)
  local viewport=Instance.new(&quot;ViewportFrame&quot;);viewport.Size=UDim2.fromOffset(82,74);viewport.Position=UDim2.fromOffset(6,6)
  viewport.BackgroundTransparency=1;viewport.Ambient=Color3.fromRGB(185,196,207);viewport.LightColor=Color3.fromRGB(255,242,213);viewport.LightDirection=Vector3.new(-1,-2,-3);viewport.Parent=parent
  local camera=Instance.new(&quot;Camera&quot;);camera.CFrame=CFrame.lookAt(Vector3.new(5,4,6),Vector3.new(0,1.2,0));camera.Parent=viewport;viewport.CurrentCamera=camera
@@ -910,7 +1061,24 @@ function UI.Preview(parent,kind,color)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind==&quot;Pickaxe&quot; then pickaxe(color)
+ if kind==&quot;Pickaxe&quot; then
+  local model=require(script.Parent.PickaxeModel).Create(variant or &quot;Wooden&quot;);model.Parent=viewport
+  camera.CFrame=CFrame.lookAt(Vector3.new(5,4,7),Vector3.new(0,.55,0));camera.FieldOfView=32
+  local bounds,size=model:GetBoundingBox();local focus=Vector3.new(0,.55,0)
+  local direction=Vector3.new(5,3.45,7).Unit;local rotation=CFrame.lookAt(focus+direction,focus).Rotation
+  local function fit()
+   local pixels=viewport.AbsoluteSize;if pixels.X&lt;1 or pixels.Y&lt;1 then return end
+   local vertical=math.tan(math.rad(camera.FieldOfView/2));local horizontal=vertical*pixels.X/pixels.Y
+   local distance=0
+   for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do
+    local corner=bounds:PointToWorldSpace(size*Vector3.new(x,y,z)/2)
+    local p=rotation:VectorToObjectSpace(corner-focus)
+    distance=math.max(distance,p.Z+math.abs(p.X)/horizontal,p.Z+math.abs(p.Y)/vertical)
+   end end end
+   camera.CFrame=CFrame.lookAt(focus+direction*distance*1.08,focus)
+  end
+  viewport:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(fit)
+  camera:GetPropertyChangedSignal(&quot;FieldOfView&quot;):Connect(fit);fit()
  elseif kind==&quot;Ore&quot; then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))
@@ -1002,10 +1170,15 @@ function UI.Preview(parent,kind,color)
  end
  return viewport
 end
-function UI.ShopTile(grid,name,icon,color,callback)
+function UI.ShopTile(grid,name,icon,color,callback,variant)
  local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,callback);row.Name=name
  local compactTile=true
- if icon~=&quot;Bag&quot; then local preview=UI.Preview(row,icon,color);preview.Size=compactTile and UDim2.fromOffset(56,70) or UDim2.new(1,-12,0,78);preview.Position=UDim2.fromOffset(compactTile and 4 or 6,compactTile and 24 or 2);preview.CurrentCamera.FieldOfView=35 end
+ if icon~=&quot;Bag&quot; then
+  local preview=UI.Preview(row,icon,color,variant)
+  preview.Size=icon==&quot;Pickaxe&quot; and UDim2.fromOffset(60,92) or UDim2.fromOffset(56,70)
+  preview.Position=icon==&quot;Pickaxe&quot; and UDim2.fromOffset(2,13) or UDim2.fromOffset(4,24)
+  preview.CurrentCamera.FieldOfView=icon==&quot;Pickaxe&quot; and 32 or 35
+ end
  local text=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
  local cost=UI.Text(row,&quot;&quot;,UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name=&quot;Cost&quot;
  return row,text,cost
@@ -1016,9 +1189,9 @@ function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
  local view
  if kind==&quot;Bag&quot; then view=require(script.Parent.BagModel).Preview(card,0)
  elseif kind==&quot;Miner&quot; then view=require(script.Parent.MinerPreview).Thumbnail(card,spec)
- else view=UI.Preview(card,kind,color) end
+ else view=UI.Preview(card,kind,color,spec) end
  view.Size=UDim2.fromScale(1,1);view.Position=UDim2.new();view.Active=false
- if kind~=&quot;Bag&quot; and kind~=&quot;Miner&quot; then view.CurrentCamera.FieldOfView=38 end
+ if kind~=&quot;Bag&quot; and kind~=&quot;Miner&quot; then view.CurrentCamera.FieldOfView=kind==&quot;Pickaxe&quot; and 28 or 38 end
  local text=UI.Text(card,caption,UDim2.new(1,-6,.48,0),UDim2.new(0,3,.52,0),12)
  text.Name=&quot;Caption&quot;;text.BackgroundColor3=UI.Colors.Panel;text.BackgroundTransparency=.25;text.ZIndex=3;text.TextWrapped=true
  local corner=Instance.new(&quot;UICorner&quot;);corner.CornerRadius=UDim.new(0,5);corner.Parent=text
@@ -1216,6 +1389,7 @@ function Service.RequestBread(player,pedlar)
  if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Free one bag space for bread.&quot; end
  player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+1)
  player.leaderstats.Cash.Value-=price
+ player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
  task.spawn(Profiles.Save,player,false)
  return &quot;Bread added to your bag and toolbelt.&quot;
 end
@@ -1326,6 +1500,7 @@ function Service.ProcessReceipt(receipt)
   return true
  end)
  if awarded then
+  player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
   Drinks.Sync(player)
   prompting[player]=nil
   if kind==&quot;GoldChest&quot; and merchants then merchants.Sold(player,encounter) end
@@ -1340,7 +1515,12 @@ function Service.Start(merchantService)
  merchants=merchantService
  Marketplace.ProcessReceipt=Service.ProcessReceipt
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
-  if purchased and id&gt;0 and (id==Config.Passes.DoubleShelves.Id or Config.Passes.DoubleXP and id==Config.Passes.DoubleXP.Id) then task.spawn(Service.Sync,player) end
+  if purchased and id&gt;0 and (id==Config.Passes.DoubleShelves.Id or Config.Passes.DoubleXP and id==Config.Passes.DoubleXP.Id) then task.spawn(function()
+   local kind=id==Config.Passes.DoubleShelves.Id and &quot;DoubleShelves&quot; or &quot;DoubleXP&quot;
+   local owned=player:GetAttribute(kind..&quot;Owned&quot;)==true
+   Service.Sync(player)
+   if not owned and player:GetAttribute(kind..&quot;Owned&quot;)==true then player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1) end
+  end) end
  end)
  Marketplace.PromptProductPurchaseFinished:Connect(function(userId,id,purchased)
   local player=Players:GetPlayerByUserId(userId)
@@ -1878,6 +2058,7 @@ function Economy.Spend(player,quote)
  local valid,reason=Economy.Afford(player,quote)
  if not valid then return false,reason end
  player.leaderstats.Cash.Value-=quote.Cash
+ player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
  for ore,n in pairs(quote.Ores) do
   local fromBag=math.min(n,player.Inventory[ore].Value)
   player.Inventory[ore].Value-=fromBag
@@ -2875,6 +3056,7 @@ local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Items=require(script.Parent.BagItems)
 local Positions=require(script.Parent.PlayerPosition)
+local Sprint=require(script.Parent.SprintService)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
@@ -2883,6 +3065,7 @@ function Codec.Capture(player)
  data.ToolbeltSuppressed=player:GetAttribute(&quot;ToolbeltSuppressed&quot;) or &quot;&quot;
  data.AutoMineEnabled=player:GetAttribute(&quot;AutoMineEnabled&quot;)==true
  data.AutoRunEnabled=player:GetAttribute(&quot;AutoRunEnabled&quot;)==true
+ data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.TutorialStep=player:GetAttribute(&quot;TutorialStep&quot;) or 0
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
@@ -3045,6 +3228,10 @@ function Codec.Apply(player,data)
   end
   player:SetAttribute(&quot;XP&quot;,Progression.XPForLevel(level));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
  end
+ local energy=data.Energy
+ local valid=typeof(energy)==&quot;number&quot; and energy==energy and energy&gt;=0 and energy&lt;=1e9
+ player:SetAttribute(&quot;Energy&quot;,valid and energy or Progression.MaxEnergy(player))
+ player:SetAttribute(&quot;EnergyExhausted&quot;,valid and (energy==0 or data.EnergyExhausted==true and energy&lt;20) or false)
  return true
 end
 return Codec
@@ -3693,7 +3880,10 @@ end
 function Service.Start()
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
   if not purchased then return end
-  if id&gt;0 and id==Commerce.Passes.SecondPouch.Id then task.spawn(Service.Sync,player);return end
+  if id&gt;0 and id==Commerce.Passes.SecondPouch.Id then task.spawn(function()
+   local owned=player:GetAttribute(&quot;SecondPouchOwned&quot;)==true;Service.Sync(player)
+   if not owned and player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1) end
+  end);return end
   for _,passId in ipairs(Config.SecondBagPassIds) do if passId&gt;0 and passId==id then
    task.spawn(Service.Sync,player); break
   end end
@@ -3757,6 +3947,7 @@ local function setup(player)
  local ok=Profiles.Load(player)
  if not ok then player:Kick(&quot;Your saved progress could not be loaded safely. Please rejoin shortly.&quot;); return end
  if not player.Parent then Profiles.Save(player,true); return end
+ Sprint.Reset(player,player:GetAttribute(&quot;Energy&quot;),player:GetAttribute(&quot;EnergyExhausted&quot;))
  -- New players can afford their first wooden tool; empty saved bags stay empty.
  if not player:GetAttribute(&quot;StarterGranted&quot;) then
   player.leaderstats.Cash.Value+=5;player:SetAttribute(&quot;StarterGranted&quot;,true)
@@ -3765,6 +3956,7 @@ local function setup(player)
  Daily.Step(player,0,os.time())
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
+ local firstCharacter=true
  local function characterAdded(character)
   Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false)
   local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
@@ -3776,7 +3968,7 @@ local function setup(player)
    end
    local handled=false
    local function died()
-    if handled or character~=player.Character then return end;handled=true
+    if handled or character~=player.Character then return end;handled=true;firstCharacter=false
     Positions.Forget(player)
     Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
@@ -3787,7 +3979,8 @@ local function setup(player)
    if humanoid.Health&lt;=0 then died();return end
    Positions.Restore(player,character,humanoid,root)
    if character~=player.Character or humanoid.Health&lt;=0 then return end
-   Sprint.Reset(player);task.defer(Shop.Give,player);HipBags.Update(player)
+   if firstCharacter then Sprint.Reset(player,Sprint.Balance(player));firstCharacter=false else Sprint.Reset(player) end
+   task.defer(Shop.Give,player);HipBags.Update(player)
   end
  end
  player.CharacterAdded:Connect(characterAdded)
@@ -4044,11 +4237,16 @@ function Sprint.EatBread(player)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not h or h.Health&lt;=0 or (player:GetAttribute(&quot;BreadUntil&quot;) or 0)&gt;os.time() then return false end
  player:SetAttribute(&quot;BreadUntil&quot;,os.time()+Config.Bread.Duration);return true
 end
-function Sprint.Reset(player)
+function Sprint.Balance(player)
+ local s=states[player]
+ return s and s.Energy or player:GetAttribute(&quot;Energy&quot;) or Progression.MaxEnergy(player),s and s.Exhausted or false
+end
+function Sprint.Reset(player,energy,exhausted)
  local maximum=Progression.MaxEnergy(player)
- states[player]={Energy=maximum,Wanted=false,Exhausted=false,LastDrain=-math.huge}
+ energy=typeof(energy)==&quot;number&quot; and energy==energy and energy&gt;=0 and energy&lt;=1e9 and energy or maximum
+ states[player]={Energy=energy,Wanted=false,Exhausted=energy==0 or exhausted==true and energy&lt;20,LastDrain=-math.huge}
  player:SetAttribute(&quot;SprintResetSequence&quot;,(player:GetAttribute(&quot;SprintResetSequence&quot;) or 0)+1)
- player:SetAttribute(&quot;Resting&quot;,false); player:SetAttribute(&quot;Energy&quot;,maximum); player:SetAttribute(&quot;MaxEnergy&quot;,maximum); player:SetAttribute(&quot;Sprinting&quot;,false)
+ player:SetAttribute(&quot;Resting&quot;,false); player:SetAttribute(&quot;Energy&quot;,math.floor(energy*10+.5)/10); player:SetAttribute(&quot;MaxEnergy&quot;,maximum); player:SetAttribute(&quot;Sprinting&quot;,false)
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;); if h then h.WalkSpeed=E.WalkSpeed end
 end
 function Sprint.Request(player,wanted)
@@ -5077,6 +5275,7 @@ local Tween=game:GetService(&quot;TweenService&quot;)
 local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Audio=require(remotes.Audio)
+player:GetAttributeChangedSignal(&quot;PurchaseSoundSequence&quot;):Connect(function() Audio.Play(&quot;Purchase&quot;) end)
 remotes.Feedback.OnClientEvent:Connect(function(_,cue) Audio.Play(cue) end)
 remotes.MiningCycle.OnClientEvent:Connect(function(action)
  if action==&quot;Hit&quot; then local character=player.Character;Audio.Play(&quot;MiningHit&quot;,character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)) end
@@ -5110,7 +5309,7 @@ local function change(name,index,underground)
  local reverb=Instance.new(&quot;ReverbSoundEffect&quot;);reverb.DecayTime=underground and 3 or 1.5;reverb.WetLevel=underground and -10 or -17;reverb.DryLevel=0;reverb.Parent=group
  local eq=Instance.new(&quot;EqualizerSoundEffect&quot;);eq.HighGain=underground and -14 or -5;eq.Parent=group
  current={Name=name,Index=index,Underground=underground,Group=group,Active=true};table.insert(layers,current)
- Tween:Create(group,TweenInfo.new(3),{Volume=.42}):Play()
+ Tween:Create(group,TweenInfo.new(3),{Volume=.50}):Play()
  player:SetAttribute(&quot;LocalMusicArea&quot;,name)
 end
 local function note(layer,semitone,volume)
@@ -5825,7 +6024,7 @@ local function section(title,rows)
  for _,entry in rows do
   local row=UI.Row(scroll,60);row.BackgroundColor3=Color3.fromRGB(72,56,41)
   local color=entry.Icon==&quot;Pickaxe&quot; and Config.Pickaxes[entry.Type].Color or entry.Icon==&quot;Ore&quot; and Config.Ores[entry.Type].Color or nil
-  local picture=entry.Icon==&quot;Miner&quot; and require(remotes.MinerPreview).Thumbnail(row,Rules.Build(entry.Build)) or UI.Preview(row,entry.Icon,color)
+  local picture=entry.Icon==&quot;Miner&quot; and require(remotes.MinerPreview).Thumbnail(row,Rules.Build(entry.Build)) or UI.Preview(row,entry.Icon,color,entry.Type)
   picture.Size=UDim2.fromOffset(64,54);picture.Position=UDim2.fromOffset(2,3)
   if entry.Icon~=&quot;Miner&quot; then picture.CurrentCamera.FieldOfView=35 end
   local label=UI.Text(row,entry.Name..&quot; ×&quot;..entry.Count,UDim2.new(1,-78,1,0),UDim2.fromOffset(72,0),15);label.TextXAlignment=Enum.TextXAlignment.Left
@@ -6230,6 +6429,45 @@ ContextActionService:SetPosition(&quot;MineOre&quot;,UDim2.fromScale(0.75,0.65))
 Input.WindowFocusReleased:Connect(function() focused=false;stop() end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(stop)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">PickaxeVisuals</string><ProtectedString name="Source">-- Detailed geometry exists only for equipped tools, locally on each observer.
+local Players=game:GetService(&quot;Players&quot;)
+local Model=require(game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;):WaitForChild(&quot;PickaxeModel&quot;))
+local watching={}
+local function toolAdded(character,tool)
+ if not tool:IsA(&quot;Tool&quot;) or watching[tool] then return end
+ watching[tool]=true
+ task.spawn(function()
+  local handle=tool:WaitForChild(&quot;Handle&quot;,5)
+  local kind=tool:GetAttribute(&quot;PickaxeId&quot;)
+  if not handle or not kind or tool.Parent~=character then watching[tool]=nil;return end
+  local visuals=Model.Create(kind)
+  for _,p in visuals:GetChildren() do if p:IsA(&quot;BasePart&quot;) then
+   p.CFrame=handle.CFrame*CFrame.Angles(0,math.pi/2,0)*p.CFrame;p.Anchored=false
+   local weld=Instance.new(&quot;WeldConstraint&quot;);weld.Part0=handle;weld.Part1=p;weld.Parent=p
+  end end
+  visuals.Parent=tool
+  local handleTransparency=handle.Transparency;handle.Transparency=1
+  local head=tool:FindFirstChild(&quot;PickHead&quot;);local headTransparency=head and head.Transparency
+  if head then head.Transparency=1 end
+  local changed
+  local function cleanup()
+   if tool.Parent==character then return end
+   changed:Disconnect();visuals:Destroy();watching[tool]=nil
+   handle.Transparency=handleTransparency;if head then head.Transparency=headTransparency end
+  end
+  changed=tool.AncestryChanged:Connect(cleanup);cleanup()
+ end)
+end
+local function characterAdded(character)
+ for _,tool in character:GetChildren() do toolAdded(character,tool) end
+ character.ChildAdded:Connect(function(tool) toolAdded(character,tool) end)
+end
+local function bind(player)
+ player.CharacterAdded:Connect(characterAdded)
+ if player.Character then characterAdded(player.Character) end
+end
+Players.PlayerAdded:Connect(bind)
+for _,player in Players:GetPlayers() do bind(player) end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">PlaceSigns</string><ProtectedString name="Source">-- Fade each player&apos;s nearby place labels without changing other players&apos; view.
 local Tags=game:GetService(&quot;CollectionService&quot;)
 local player=game.Players.LocalPlayer
@@ -6527,7 +6765,7 @@ local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
-  local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request(&quot;Pickaxes&quot;,id) end end)
+  local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request(&quot;Pickaxes&quot;,id) end end,id)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute(&quot;Kind&quot;)==id then n+=1 end end
    text.Text=d.Name..&quot; pickaxe • &quot;..n..&quot; in bag\nDurability &quot;..compact(d.Durability)..&quot; • Clay yield x&quot;..Rules.Yield(d.Strength,&quot;Clay&quot;)
@@ -6542,11 +6780,13 @@ local function drawUpgrades()
  if mode==&quot;Upgrades&quot; then
   for index,entry in {{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;}} do
    local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute(&quot;Pending&quot;..kind) or 0
-   if n&gt;0 then
     local row,text,cost=tile(grid,&quot;Collect_&quot;..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer(&quot;CollectSupply&quot;,kind) end)
     row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
-    text.Text=label..&quot; ×&quot;..n..&quot;\nAlready yours • waiting at the shop&quot;;cost.Text=&quot;Collect one&quot;;cost.TextColor3=Color3.fromRGB(169,240,182)
-   end
+    watch(function()
+     local pending=player:GetAttribute(&quot;Pending&quot;..kind) or 0;row.Visible=pending&gt;0
+     text.Text=label..&quot; ×&quot;..pending..&quot;\nAlready yours • waiting at the shop&quot;
+    end)
+    cost.Text=&quot;Collect one&quot;;cost.TextColor3=Color3.fromRGB(169,240,182)
   end
  end
  for _,id in ipairs(Config.UpgradeOrder) do
@@ -6806,7 +7046,7 @@ local function drawInventory()
   local d=Config.Pickaxes[kind];local stack=Rules.PickaxeStack(player,kind)
   if stack.Count&gt;0 then
    local key=&quot;PickaxeStack:&quot;..kind
-   local card=item(key,d.Name..&quot; pickaxe ×&quot;..stack.Count,&quot;Pickaxe&quot;,d.Color,key,function() request(&quot;EquipPickaxe&quot;,key) end,nil,100+d.Strength)
+   local card=item(key,d.Name..&quot; pickaxe ×&quot;..stack.Count,&quot;Pickaxe&quot;,d.Color,key,function() request(&quot;EquipPickaxe&quot;,key) end,kind,100+d.Strength)
    UI.Durability(card,stack.Remaining/stack.Max)
   end
  end
@@ -7040,7 +7280,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 local queued=false
 local function changed(structural)
- if structural and (mode==&quot;Sell&quot; or mode==&quot;Warehouse&quot; or mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Upgrades&quot; or mode==&quot;Miners&quot; and not minerPage) then
+ if structural and (mode==&quot;Sell&quot; or mode==&quot;Warehouse&quot; or mode==&quot;Inventory&quot; or mode==&quot;Spot&quot; or mode==&quot;Miners&quot; and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end
@@ -7406,7 +7646,7 @@ local function info(key)
  if key==&quot;TeleportCrystals&quot; then return &quot;Orb ×&quot;..(player:GetAttribute(key) or 0),&quot;TeleportCrystal&quot;,nil,Rules.OrbCharges(player)/3 end
  local kind=key:match(&quot;^PickaxeStack:(.+)$&quot;);local d=kind and Config.Pickaxes[kind]
  local stack=d and Rules.PickaxeStack(player,kind)
- if stack and stack.Count&gt;0 then return d.Name..&quot; ×&quot;..stack.Count,&quot;Pickaxe&quot;,d.Color,stack.Remaining/stack.Max end
+ if stack and stack.Count&gt;0 then return d.Name..&quot; ×&quot;..stack.Count,&quot;Pickaxe&quot;,d.Color,stack.Remaining/stack.Max,kind end
  return &quot;Empty&quot;,nil
 end
 local function toolKey(tool)
@@ -7465,9 +7705,9 @@ local function redraw()
  slots=Belt.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;))
  for _,button in buttons do button:Destroy() end;buttons={}
  for i=1,10 do
-  local key=slots[i];local caption,kind,color,fraction=info(key)
+  local key=slots[i];local caption,kind,color,fraction,variant=info(key)
   local button,label,view
-  if kind then button,label,view=UI.ItemTile(strip,&quot;Slot&quot;..i,caption,kind,color,function() equip(key) end)
+  if kind then button,label,view=UI.ItemTile(strip,&quot;Slot&quot;..i,caption,kind,color,function() equip(key) end,variant)
   else
    button=UI.Button(strip,&quot;&quot;,UDim2.new(),nil,function() end)
    label=UI.Text(button,&quot;Drop item here&quot;,UDim2.new(1,-4,1,-20),UDim2.fromOffset(2,20),11)
@@ -7536,8 +7776,8 @@ Input.InputChanged:Connect(function(input)
   if drag.Input.UserInputType==Enum.UserInputType.Touch and os.clock()-drag.Time&lt;.22 then finish(true);return end
   drag.Active=true;player:SetAttribute(&quot;LocalBeltSuppressClickUntil&quot;,os.clock()+60)
   if drag.Scroll then drag.Scroll.ScrollingEnabled=false end;strip.ScrollingEnabled=false
-  local caption,kind,color,fraction=info(drag.Key)
-  drag.Ghost=UI.ItemTile(gui,&quot;DraggedItem&quot;,caption,kind,color)
+  local caption,kind,color,fraction,variant=info(drag.Key)
+  drag.Ghost=UI.ItemTile(gui,&quot;DraggedItem&quot;,caption,kind,color,nil,variant)
   if fraction then UI.Durability(drag.Ghost,fraction) end
   drag.Ghost.Size=UDim2.fromOffset(82,76);drag.Ghost.AnchorPoint=Vector2.new(.5,.5)
  end

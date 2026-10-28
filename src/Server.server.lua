@@ -54,6 +54,7 @@ local function setup(player)
  local ok=Profiles.Load(player)
  if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
  if not player.Parent then Profiles.Save(player,true); return end
+ Sprint.Reset(player,player:GetAttribute("Energy"),player:GetAttribute("EnergyExhausted"))
  -- New players can afford their first wooden tool; empty saved bags stay empty.
  if not player:GetAttribute("StarterGranted") then
   player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
@@ -62,6 +63,7 @@ local function setup(player)
  Daily.Step(player,0,os.time())
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
+ local firstCharacter=true
  local function characterAdded(character)
   Controller.Stop(player);player:SetAttribute("StudioFlying",false)
   local humanoid=character:WaitForChild("Humanoid",10)
@@ -73,7 +75,7 @@ local function setup(player)
    end
    local handled=false
    local function died()
-    if handled or character~=player.Character then return end;handled=true
+    if handled or character~=player.Character then return end;handled=true;firstCharacter=false
     Positions.Forget(player)
     Controller.Stop(player);player:SetAttribute("StudioFlying",false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
@@ -84,7 +86,8 @@ local function setup(player)
    if humanoid.Health<=0 then died();return end
    Positions.Restore(player,character,humanoid,root)
    if character~=player.Character or humanoid.Health<=0 then return end
-   Sprint.Reset(player);task.defer(Shop.Give,player);HipBags.Update(player)
+   if firstCharacter then Sprint.Reset(player,Sprint.Balance(player));firstCharacter=false else Sprint.Reset(player) end
+   task.defer(Shop.Give,player);HipBags.Update(player)
   end
  end
  player.CharacterAdded:Connect(characterAdded)

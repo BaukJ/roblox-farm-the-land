@@ -3,6 +3,7 @@ local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Items=require(script.Parent.BagItems)
 local Positions=require(script.Parent.PlayerPosition)
+local Sprint=require(script.Parent.SprintService)
 local Codec={}
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
@@ -11,6 +12,7 @@ function Codec.Capture(player)
  data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
  data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
  data.AutoRunEnabled=player:GetAttribute("AutoRunEnabled")==true
+ data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
@@ -173,6 +175,10 @@ function Codec.Apply(player,data)
   end
   player:SetAttribute("XP",Progression.XPForLevel(level));player:SetAttribute("Level",Progression.PlayerLevel(player))
  end
+ local energy=data.Energy
+ local valid=typeof(energy)=="number" and energy==energy and energy>=0 and energy<=1e9
+ player:SetAttribute("Energy",valid and energy or Progression.MaxEnergy(player))
+ player:SetAttribute("EnergyExhausted",valid and (energy==0 or data.EnergyExhausted==true and energy<20) or false)
  return true
 end
 return Codec

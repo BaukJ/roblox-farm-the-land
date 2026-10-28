@@ -43,7 +43,7 @@ local function info(key)
  if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
  local kind=key:match("^PickaxeStack:(.+)$");local d=kind and Config.Pickaxes[kind]
  local stack=d and Rules.PickaxeStack(player,kind)
- if stack and stack.Count>0 then return d.Name.." ×"..stack.Count,"Pickaxe",d.Color,stack.Remaining/stack.Max end
+ if stack and stack.Count>0 then return d.Name.." ×"..stack.Count,"Pickaxe",d.Color,stack.Remaining/stack.Max,kind end
  return "Empty",nil
 end
 local function toolKey(tool)
@@ -102,9 +102,9 @@ local function redraw()
  slots=Belt.Decode(player:GetAttribute("ToolbeltSlots"))
  for _,button in buttons do button:Destroy() end;buttons={}
  for i=1,10 do
-  local key=slots[i];local caption,kind,color,fraction=info(key)
+  local key=slots[i];local caption,kind,color,fraction,variant=info(key)
   local button,label,view
-  if kind then button,label,view=UI.ItemTile(strip,"Slot"..i,caption,kind,color,function() equip(key) end)
+  if kind then button,label,view=UI.ItemTile(strip,"Slot"..i,caption,kind,color,function() equip(key) end,variant)
   else
    button=UI.Button(strip,"",UDim2.new(),nil,function() end)
    label=UI.Text(button,"Drop item here",UDim2.new(1,-4,1,-20),UDim2.fromOffset(2,20),11)
@@ -173,8 +173,8 @@ Input.InputChanged:Connect(function(input)
   if drag.Input.UserInputType==Enum.UserInputType.Touch and os.clock()-drag.Time<.22 then finish(true);return end
   drag.Active=true;player:SetAttribute("LocalBeltSuppressClickUntil",os.clock()+60)
   if drag.Scroll then drag.Scroll.ScrollingEnabled=false end;strip.ScrollingEnabled=false
-  local caption,kind,color,fraction=info(drag.Key)
-  drag.Ghost=UI.ItemTile(gui,"DraggedItem",caption,kind,color)
+  local caption,kind,color,fraction,variant=info(drag.Key)
+  drag.Ghost=UI.ItemTile(gui,"DraggedItem",caption,kind,color,nil,variant)
   if fraction then UI.Durability(drag.Ghost,fraction) end
   drag.Ghost.Size=UDim2.fromOffset(82,76);drag.Ghost.AnchorPoint=Vector2.new(.5,.5)
  end

@@ -11,11 +11,16 @@ function Sprint.EatBread(player)
  if not player:GetAttribute("ProfileReady") or not h or h.Health<=0 or (player:GetAttribute("BreadUntil") or 0)>os.time() then return false end
  player:SetAttribute("BreadUntil",os.time()+Config.Bread.Duration);return true
 end
-function Sprint.Reset(player)
+function Sprint.Balance(player)
+ local s=states[player]
+ return s and s.Energy or player:GetAttribute("Energy") or Progression.MaxEnergy(player),s and s.Exhausted or false
+end
+function Sprint.Reset(player,energy,exhausted)
  local maximum=Progression.MaxEnergy(player)
- states[player]={Energy=maximum,Wanted=false,Exhausted=false,LastDrain=-math.huge}
+ energy=typeof(energy)=="number" and energy==energy and energy>=0 and energy<=1e9 and energy or maximum
+ states[player]={Energy=energy,Wanted=false,Exhausted=energy==0 or exhausted==true and energy<20,LastDrain=-math.huge}
  player:SetAttribute("SprintResetSequence",(player:GetAttribute("SprintResetSequence") or 0)+1)
- player:SetAttribute("Resting",false); player:SetAttribute("Energy",maximum); player:SetAttribute("MaxEnergy",maximum); player:SetAttribute("Sprinting",false)
+ player:SetAttribute("Resting",false); player:SetAttribute("Energy",math.floor(energy*10+.5)/10); player:SetAttribute("MaxEnergy",maximum); player:SetAttribute("Sprinting",false)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=E.WalkSpeed end
 end
 function Sprint.Request(player,wanted)

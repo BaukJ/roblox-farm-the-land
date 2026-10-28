@@ -177,3 +177,11 @@ Paid/chest supplies held for pickup appear first in the item shop as green cards
 Picking up a fallen player’s chest shows a distinct brown-and-gold recovered-treasure popup with their display name, item pictures and quantities. List what was collected and anything remaining because of level/bag gates. Queue behind existing menus; the popup grants nothing. Jump height is half the native character baseline in either jumping mode. Automatic mining visibly swings continuously without a held button; hit receipts must not reset its animation.
 
 Lost-bag pickups list collected items with pictures, but only count what remains. At capacity the note says “X items left in chest as you don’t have enough space.” Level-blocked leftovers use a level explanation. Walking over a chest with a full bag gives a throttled make-room notice.
+
+## Pickaxe identity, purchase audio and energy continuity (28 October 2026)
+
+Every one of the22 material tiers has a unique pickaxe silhouette and contrasting head/shaft/fitting palette. Early tools use timber, hooks and chisel/hammer heads; late tools grow broader crystal blades, luminous side gems, crowns and wings. Shared PickaxeModel supplies the same appearance in shop, bag, shortcuts, drag previews, loot receipts and held tools. PickaxeVisuals builds at most26 static massless non-colliding parts only while a tool is equipped; no extra lights, particles or backpack geometry. Material names, stable IDs, grip/swing plane and all statistics stay unchanged.
+
+The item shop refreshes existing cards after purchases instead of rebuilding the scroll. Pending pickup cards update their count/visibility in place. Successful payments, bread purchases, confirmed developer-product receipts and newly verified prompted passes play a short purchase chime; rejected/cancelled/retried receipts do not. Background music group gain is0.50 (previously0.42); effects retain their own levels.
+
+Save exact authoritative energy and exhausted-recovery state. Joining restores these before enabling gameplay and preserves them through initial character setup. No offline refill; zero stays zero. Legacy saves without energy start full at their owned maximum; ordinary death respawns/admin resets still refill. Finite saved admin bonus energy is retained.

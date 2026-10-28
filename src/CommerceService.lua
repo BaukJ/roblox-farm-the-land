@@ -89,6 +89,7 @@ function Service.RequestBread(player,pedlar)
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for bread." end
  player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+1)
  player.leaderstats.Cash.Value-=price
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
  return "Bread added to your bag and toolbelt."
 end
@@ -199,6 +200,7 @@ function Service.ProcessReceipt(receipt)
   return true
  end)
  if awarded then
+  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
   Drinks.Sync(player)
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
@@ -213,7 +215,12 @@ function Service.Start(merchantService)
  merchants=merchantService
  Marketplace.ProcessReceipt=Service.ProcessReceipt
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)
-  if purchased and id>0 and (id==Config.Passes.DoubleShelves.Id or Config.Passes.DoubleXP and id==Config.Passes.DoubleXP.Id) then task.spawn(Service.Sync,player) end
+  if purchased and id>0 and (id==Config.Passes.DoubleShelves.Id or Config.Passes.DoubleXP and id==Config.Passes.DoubleXP.Id) then task.spawn(function()
+   local kind=id==Config.Passes.DoubleShelves.Id and "DoubleShelves" or "DoubleXP"
+   local owned=player:GetAttribute(kind.."Owned")==true
+   Service.Sync(player)
+   if not owned and player:GetAttribute(kind.."Owned")==true then player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1) end
+  end) end
  end)
  Marketplace.PromptProductPurchaseFinished:Connect(function(userId,id,purchased)
   local player=Players:GetPlayerByUserId(userId)
