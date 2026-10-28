@@ -74,8 +74,13 @@ local function equip(key)
  if h and toolKey(tool)==key then h:UnequipTools() else equipEvent:Fire(key) end
 end
 local function sizeBar()
- local count=player:GetAttribute("LocalBagOpen") and 10 or 0
- if count==0 then for i=1,10 do if slots[i]~="" then count=i end end end
+ local editing=player:GetAttribute("LocalBagOpen")==true
+ local count=0
+ for i,button in buttons do
+  local visible=editing or Belt.Has(player,slots[i])
+  button.Visible=visible
+  if visible then count+=1 end
+ end
  local mobile=Input.TouchEnabled
  cardWidth=mobile and 70 or 82;cardHeight=mobile and 68 or 76
  root.Size=UDim2.new(1,-24,0,cardHeight+4);root.Position=UDim2.new(0,12,1,-cardHeight-10)
@@ -91,7 +96,7 @@ local function sizeBar()
  previous.Visible=overflow;nextButton.Visible=overflow
  previous.Position=UDim2.fromOffset(strip.Position.X.Offset,cardHeight/2-14)
  nextButton.Position=UDim2.fromOffset(strip.Position.X.Offset+width-22,cardHeight/2-14)
- for i,button in buttons do button.Size=UDim2.fromOffset(cardWidth,cardHeight);button.Visible=i<=count end
+ for _,button in buttons do button.Size=UDim2.fromOffset(cardWidth,cardHeight) end
  -- Reserve the bottom strip for shortcuts rather than covering the native joystick/jump.
  local touch=player.PlayerGui:FindFirstChild("TouchGui")
  local controls=touch and touch:FindFirstChild("TouchControlFrame")

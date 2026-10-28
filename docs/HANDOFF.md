@@ -1,3 +1,7 @@
+## Hide empty toolbar slots (2026-10-28)
+
+Normal toolbelt hides every unassigned/depleted shortcut and sizes its strip to visible cards; original slot numbers/hotkeys and saved assignments remain intact. Bag editing retains all ten targets. Built place and Luau compile passed. Native desktop/iPhone17Pro portrait review passed with sparse slots2/0 and depleted slot4 hidden; Bag editing targets remain visible. Client-only fixtures discarded by Stop, desktop restored. Source synchronized; draft saved. Not published for this change. Earlier miner update was published as v157 at23:06:30.825 on user request.
+
 ## Miner workshop rework (2026-10-28)
 
 Implemented detailed shared MinerModel geometry (68-part starter,90-part endgame twin) for workshop/part selection/bag/placed machines. Crawler rollers/cleats, armoured chassis, head teeth/pilot tips, tier engine paint/power stripes and reinforced baskets. Every part choice has an exact-component thumbnail with fitted camera. New/Edit pages keep clickable model hotspots; narrow screens stack New miner and icon-bearing Buy spanner. Owner-local positional hum boosted and less heavily filtered, starts/fades within30 studs only while producing; dust/rotation stop full/broken/repair-only/distant. Artwork preview from exported actual geometry: .tools/MinerReworkPreview.png (offline rendering, not native Studio).
