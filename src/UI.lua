@@ -305,7 +305,7 @@ function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
  local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,5);corner.Parent=text
  return card,text,view
 end
--- Reusable fixed-green wear meter; a stack shows only its active item's wear.
+-- Reusable wear meter, orange below 34%; a stack shows only its active item's wear.
 function UI.Durability(card,fraction)
  local track=card:FindFirstChild("DurabilityBar")
  if not track then
@@ -319,5 +319,6 @@ function UI.Durability(card,fraction)
   if caption then local s=caption.Size;caption.Size=UDim2.new(s.X.Scale,s.X.Offset,s.Y.Scale,s.Y.Offset-8) end
  end
  track.Remaining.Size=UDim2.fromScale(math.clamp(fraction,0,1),1)
+ track.Remaining.BackgroundColor3=fraction<.34 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
 end
 return UI

@@ -1,3 +1,7 @@
+## Low durability colour (2026-10-28)
+
+Shared Bag/toolbelt durability meters now turn orange below34%, and return to green at34% or above. This supersedes the fixed-green decision below. Capacity colours are unchanged. Build/compile and diff checks passed. Native Studio helper checks passed at33.9%,34%,one-third and100%, including return to green on the same card. UI source synchronized in EDIT; draft saved10:06:21.805. No publish/push; overview unchanged.
+
 ## Durability stacks, automatic swings, lost-bag receipts and jump tuning (2026-10-28)
 
 Final source equality audit passed all72 scripts/modules; native streaming remains enabled and the current editor overview camera was restored. Roblox draft save completed09:46:37.924. No publish/push. Unrelated public/ and src/.Welcome.client.lua.swp preserved.
