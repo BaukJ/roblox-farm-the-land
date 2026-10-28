@@ -1,5 +1,111 @@
 -- Walk-in sanctuary beside the machinery workshop. Rear sanctum stays sealed.
 local Temple={}
+-- Also used to upgrade the existing editable sanctuary without rebuilding its altar or doors.
+function Temple.Upgrade(map,api)
+ api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
+ local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
+ local sanctuary=assert(map:FindFirstChild("MiningTemple"))
+ for _,p in sanctuary:GetChildren() do
+  if p.Name=="Sanctuary roof" or p.Name=="Temple roof crossbeam" or p.Name=="Rear chamber roof" then p:Destroy() end
+ end
+ local old=map:FindFirstChild("TempleArchitecture");if old then old:Destroy() end
+ local folder=I.new("Folder");folder.Name="TempleArchitecture";folder.Parent=map
+ local frame=CF.new(0,4,165)
+ local stone=C.fromRGB(207,199,170);local dark=C.fromRGB(55,74,80)
+ local gold=C.fromRGB(202,164,80);local jade=C.fromRGB(61,123,113)
+ local function p(name,size,pos,color,material,class,solid)
+  local part=I.new(class or "Part");part.Name=name;part.Size=size;part.CFrame=frame*CF.new(pos)
+  part.Color=color;part.Material=material or E.Material.Marble;part.Anchored=true
+  part.CanCollide=solid==true;part.CanTouch=false;part.CanQuery=solid==true
+  part.TopSurface=E.SurfaceType.Smooth;part.BottomSurface=E.SurfaceType.Smooth;part.Parent=folder;return part
+ end
+ local function beam(name,a,b,width,color,material)
+  local part=p(name,V.new(width,width,(b-a).Magnitude),(a+b)/2,color,material)
+  part.CFrame=frame*CF.lookAt((a+b)/2,b);return part
+ end
+ -- A complete pitched roof encloses the sanctuary AND its rear chamber.
+ -- A framed glass lantern sits flush in the middle, rather than leaving a hole.
+ local slope=.30;local peak=34.2
+ local function roof(name,x,width,z,length,glass)
+  local part=p(name,V.new(width,1.1,length),V.new(x,peak-math.abs(x)*math.tan(slope),z),glass and C.fromRGB(123,187,180) or dark,glass and E.Material.Glass or E.Material.Slate,nil,true)
+  part.CFrame*=CF.Angles(0,0,-math.sign(x)*slope)
+  if glass then part.Transparency=.28;part.Reflectance=.08 end
+ end
+ for _,side in {-1,1} do
+  roof("Temple pitched slate roof",side*11.5,24.3,-15,18,false)
+  roof("Temple pitched slate roof",side*11.5,24.3,23,22,false)
+  roof("Temple skylight roof wing",side*15,16.9,3,18,false)
+  roof("Temple glazed skylight",side*3.5,7.45,3,18,true)
+  p("Temple eaves cornice",V.new(1.7,1,59),V.new(side*22.4,26.7,5),stone)
+  p("Temple gilded eaves edge",V.new(.25,.25,59),V.new(side*23.1,27.25,5),gold,E.Material.Metal)
+  p("Closed temple clerestory wall",V.new(1.5,5.3,54),V.new(side*21,24.55,5),stone,nil,nil,true)
+  for z=-18,30,8 do
+   p("Temple clerestory inset",V.new(.12,2.1,4.5),V.new(side*21.8,24.5,z),jade,E.Material.Slate)
+   p("Temple clerestory pilaster",V.new(.65,5.2,.65),V.new(side*21.85,24.55,z+3),stone)
+  end
+  for _,z in {-21,-10,2,14,30} do
+   p("Temple exterior stone pilaster",V.new(.85,22,1.3),V.new(side*21.9,11.5,z),stone)
+   for _,y in {1.2,21.8} do p("Temple pilaster capital",V.new(1.3,.6,2),V.new(side*22,y,z),gold,E.Material.Metal) end
+  end
+  for _,z in {-15,-4,8,23} do
+   p("Temple window stone surround",V.new(.4,9,5.3),V.new(side*21.85,12,z),dark,E.Material.Slate)
+   local pane=p("Temple jade window",V.new(.18,7.7,4.1),V.new(side*22.12,12,z),jade,E.Material.Glass)
+   pane.Reflectance=.12
+   p("Temple window gold mullion",V.new(.22,8,.18),V.new(side*22.25,12,z),gold,E.Material.Metal)
+   p("Temple window gold crossbar",V.new(.22,.18,4.3),V.new(side*22.25,12,z),gold,E.Material.Metal)
+   for _,y in {7.5,16.5} do p("Temple window carved sill",V.new(.8,.4,5.8),V.new(side*22.05,y,z),stone) end
+  end
+  for _,x in {7.1,23.1} do
+   local y=peak-x*math.tan(slope)+.65
+   beam("Temple roof standing seam",V.new(side*x,y,-24.1),V.new(side*x,y,34.1),.22,gold,E.Material.Metal)
+  end
+  for _,z in {-6,0,6,12} do
+   beam("Skylight glazing bar",V.new(0,peak+.65,z),V.new(side*7.1,peak-7.1*math.tan(slope)+.65,z),.22,gold,E.Material.Metal)
+  end
+ end
+ p("Temple ridge cap",V.new(.8,.65,59),V.new(0,peak+.55,5),gold,E.Material.Metal)
+ for _,z in {-22.8,32.7} do
+  for _,side in {-1,1} do
+   local g=p("Closed temple pediment",V.new(.8,7.2,22),V.new(side*11,30.1,z),stone,E.Material.Marble,"WedgePart",true)
+   g.CFrame*=CF.Angles(0,-side*math.pi/2,0)
+   local face=z<0 and z-.5 or z+.5
+   beam("Temple pediment border",V.new(side*23,26.7,face),V.new(0,34,face),.48,gold,E.Material.Metal)
+   beam("Temple pediment inset",V.new(side*17,27.5,face),V.new(0,32.9,face),.18,jade,E.Material.Slate)
+  end
+  p("Temple pediment plinth",V.new(45,1,.95),V.new(0,26.5,z),stone)
+  local face=z<0 and z-.6 or z+.6
+  local jewel=p("Temple pediment gemstone",V.new(2.2,2.2,.4),V.new(0,29.7,face),jade,E.Material.Glass)
+  jewel.CFrame*=CF.Angles(0,0,math.pi/4)
+ end
+ p("Rear temple roof closure",V.new(43,3.6,1),V.new(0,24.8,32),stone,nil,nil,true)
+ -- Lift the familiar crossed-pick crown onto the new roof, preserving its original frame.
+ for _,part in sanctuary:GetChildren() do
+  if part.Name=="Temple crown base" or part.Name=="Temple crown step" or part.Name=="Facade crossed pick" or part.Name=="Facade pick blade" then
+   local original=part:GetAttribute("TempleOriginalCFrame") or part.CFrame
+   part:SetAttribute("TempleOriginalCFrame",original);part.CFrame=original+V.new(0,6.5,0)
+  end
+ end
+ -- Layered entrance surrounds keep the broad walk-in doorway clear.
+ for _,side in {-1,1} do
+  p("Temple doorway carved jamb",V.new(.65,21,.6),V.new(side*9.1,10.8,-23.2),gold,E.Material.Metal)
+  for _,y in {3,7,11,15,19} do
+   p("Temple facade stone course",V.new(10,.14,.18),V.new(side*15,y,-23.12),C.fromRGB(176,169,144))
+  end
+  local disc=p("Temple entrance jade seal",V.new(3.5,3.5,.5),V.new(side*15,14,-25),jade,E.Material.Slate)
+  disc.CFrame*=CF.Angles(0,0,math.pi/4)
+  p("Temple seal gold centre",V.new(.65,2.4,.6),V.new(side*15,14,-25.3),gold,E.Material.Metal)
+  -- Crystal braziers flank the steps, outside the clear twenty-two-stud approach.
+  p("Temple brazier plinth",V.new(2.8,1,2.8),V.new(side*14,1,-28),dark,E.Material.Slate)
+  p("Temple brazier pedestal",V.new(1.4,3.3,1.4),V.new(side*14,3,-28),stone)
+  p("Temple brazier bowl",V.new(3,.5,3),V.new(side*14,4.8,-28),gold,E.Material.Metal)
+  local crystal=p("Temple guardian crystal",V.new(1.1,2.6,1.1),V.new(side*14,6.4,-28),C.fromRGB(126,226,197),E.Material.Neon)
+  crystal.CFrame*=CF.Angles(0,0,side*.2)
+ end
+ p("Temple doorway upper moulding",V.new(19,.5,.7),V.new(0,21.2,-23.2),gold,E.Material.Metal)
+ -- Inlaid aisle borders guide visitors toward the priest without adding floor height.
+ for _,side in {-1,1} do p("Temple aisle gold inlay",V.new(.14,.025,32),V.new(side*5.2,.465,-4),gold,E.Material.Metal) end
+ return folder
+end
 function Temple.Build(map,api)
  local folder=Instance.new("Model");folder.Name="MiningTemple";folder.Parent=map
  local frame=CFrame.new(0,4,165)
@@ -72,5 +178,6 @@ function Temple.Build(map,api)
  api.Sign("Altar plaque",frame:PointToWorldSpace(Vector3.new(0,2.7,5.4)),Vector3.new(0,0,-1),"OFFER • ENDURE • PROSPER",7,1,folder)
  -- Central approach aligns the temple stairs with the village well.
  local path=api.Part("Temple approach",Vector3.new(16,.15,10),Vector3.new(0,.1,123),Color3.fromRGB(177,158,124),Enum.Material.Cobblestone,folder)
+ Temple.Upgrade(map)
 end
 return Temple

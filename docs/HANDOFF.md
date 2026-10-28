@@ -1,3 +1,9 @@
+## Temple roof and sanctuary finish (2026-10-28)
+
+Temple.Upgrade replaces the split flat roofs with one pitched slate roof across sanctuary/rear chamber, closed stone pediments and side upper walls, a framed glazed skylight and gold seams/ridge. Crossed-pick crown is raised once using its recorded original CFrame. Added exterior pilasters/jade windows, entrance mouldings/seals, static crystal braziers and aisle inlay. Existing stairs, altar, priest/shop trigger, sealed sanctum door and progression retained. Upgrade is shared by Temple.Build and the editable offline bake;177 new static parts, roof/enclosure solid, ornaments non-colliding.
+
+Compile/build/diff checks passed; offline repeated-upgrade check preserves crown height. Studio EDIT exterior/interior inspection passed, plus native roof-coverage rays at15 locations, stair/aisle floor checks at6 locations, clear entrance headroom and sealed-door assertion. Source synchronized; camera restored to its state at task start (user had moved it since prior overview). Draft save completed11:34:54.529. Baked artifact retains the stored overview camera. No publish/push. Physical phone performance not measured; no new loops/lights/particles.
+
 ## Village building finish (2026-10-28)
 
 Filled both roof ends on all four shops and the warehouse with fitted plaster gables. Added oak trusses, ridge caps, verge/eaves trim, corner framing and braces, shuttered/mullioned amber windows on side/rear walls, counter panels/studs and sign rails. Warehouse hatch/delivery trim, temple cornice/banner hardware and open timber well trusses complete the pass. New VillageArchitecture.Upgrade is deterministic/idempotent, reused by World.Build and the offline editable bake; added to Build.ps1 generator hash checks. Existing scenery/doors/counters and saves retained. 662 anchored decorative parts, all collision/touch/query disabled, no scripts/loops/lights per part; native streaming remains enabled.
