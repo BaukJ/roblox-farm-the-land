@@ -104,6 +104,81 @@ function Temple.Upgrade(map,api)
  p("Temple doorway upper moulding",V.new(19,.5,.7),V.new(0,21.2,-23.2),gold,E.Material.Metal)
  -- Inlaid aisle borders guide visitors toward the priest without adding floor height.
  for _,side in {-1,1} do p("Temple aisle gold inlay",V.new(.14,.025,32),V.new(side*5.2,.465,-4),gold,E.Material.Metal) end
+ -- Sanctuary decoration stays above or beside the clear aisle and priest approach.
+ local ivory=C.fromRGB(230,220,186);local glow=C.fromRGB(129,219,191)
+ for _,side in {-1,1} do
+  p("Sanctuary stone dado",V.new(.22,2.8,41),V.new(side*20.12,1.85,-.5),dark,E.Material.Slate)
+  for _,y in {3.4,21.6,25.7} do p("Sanctuary gold wall band",V.new(.2,.16,41),V.new(side*19.98,y,-.5),gold,E.Material.Metal) end
+  for _,z in {-12,0,12} do
+   p("Sanctuary recessed jade panel",V.new(.18,11,6.2),V.new(side*20.08,11,z),jade,E.Material.Slate)
+   for _,dz in {-3.2,3.2} do p("Sanctuary panel border",V.new(.24,11.4,.16),V.new(side*19.92,11,z+dz),gold,E.Material.Metal) end
+   for _,y in {5.3,16.7} do p("Sanctuary panel cornice",V.new(.5,.3,6.8),V.new(side*19.88,y,z),ivory) end
+   -- Cut-stone diamonds and crossed picks read as reliefs rather than flat blank walls.
+   local seal=p("Sanctuary carved diamond",V.new(.24,2.7,2.7),V.new(side*19.85,12,z),ivory)
+   seal.CFrame*=CF.Angles(math.pi/4,0,0)
+   for _,direction in {-1,1} do
+    beam("Sanctuary relief pick shaft",V.new(side*19.64,8.3,z-direction*1.1),V.new(side*19.64,11,z+direction*1.1),.18,gold,E.Material.Metal)
+    beam("Sanctuary relief pick blade",V.new(side*19.64,10.3,z+direction*.1),V.new(side*19.64,11.6,z+direction*1.7),.3,gold,E.Material.Metal)
+   end
+  end
+  for _,z in {-17,17} do
+   beam("Sanctuary vaulted ceiling rib",V.new(side*19.8,27.1,z),V.new(0,33.5,z),.42,ivory)
+   beam("Sanctuary gilded rib edge",V.new(side*19.8,26.8,z),V.new(0,33.2,z),.12,gold,E.Material.Metal)
+  end
+  -- Small offering alcoves remain outside the central walkway.
+  for _,z in {-11,1} do
+   p("Sanctuary offering pedestal",V.new(2.1,2.5,2.1),V.new(side*16,1.7,z),dark,E.Material.Slate)
+   p("Sanctuary offering bowl",V.new(2.5,.25,2.5),V.new(side*16,3.1,z),gold,E.Material.Metal)
+   local gem=p("Sanctuary offering crystal",V.new(.65,1.5,.65),V.new(side*16,4,z),glow,E.Material.Glass)
+   gem.CFrame*=CF.Angles(0,.4,side*.2)
+  end
+ end
+ -- An octagonal halo frames the miner deity without hiding the sealed rear door.
+ for i=0,7 do
+  local a=i*math.pi/4;local b=(i+1)*math.pi/4
+  beam("Deity gilded halo",V.new(math.sin(a)*6,15+math.cos(a)*6,20.05),V.new(math.sin(b)*6,15+math.cos(b)*6,20.05),.3,gold,E.Material.Metal)
+  local ray=p("Halo jade gemstone",V.new(.6,.9,.25),V.new(math.sin(a)*6,15+math.cos(a)*6,19.8),jade,E.Material.Glass)
+  ray.CFrame*=CF.Angles(0,0,-a)
+ end
+ p("Deity shoulder mantle",V.new(7.2,1.4,3),V.new(0,10.1,13.1),dark,E.Material.Slate)
+ p("Deity crown band",V.new(3.2,.45,3.2),V.new(0,13.3,13),gold,E.Material.Metal)
+ for _,x in {-1,0,1} do
+  p("Deity crown stone",V.new(.5,.8,.5),V.new(x,13.9,11.8),jade,E.Material.Slate)
+  p("Deity carved beard",V.new(.65,1.5-math.abs(x)*.3,.45),V.new(x*.7,10.5,11.35),ivory)
+ end
+ for _,x in {-.65,.65} do p("Deity jade eye",V.new(.25,.17,.12),V.new(x,12.2,11.42),jade,E.Material.Glass) end
+ -- Brass-edged altar, offering tablets and a floor mosaic add a focal point.
+ for _,x in {-3.35,3.35} do p("Altar carved corner",V.new(.35,3,.35),V.new(x,2.8,5.45),gold,E.Material.Metal) end
+ for _,x in {-2.4,2.4} do
+  p("Altar offering tablet",V.new(1.2,.14,1.6),V.new(x,4.8,7),dark,E.Material.Slate)
+  p("Altar tablet gold inlay",V.new(.12,.04,1.2),V.new(x,4.89,7),gold,E.Material.Metal)
+ end
+ for _,z in {-16,-10,-4,2} do
+  local tile=p("Aisle jade diamond",V.new(1.7,.025,1.7),V.new(0,.472,z),jade,E.Material.Slate)
+  tile.CFrame*=CF.Angles(0,math.pi/4,0)
+ end
+ for i=0,11 do
+  local a=i*math.pi/6;local b=(i+1)*math.pi/6
+  local v=V.new(math.sin(a)*8,.474,8+math.cos(a)*8);local w=V.new(math.sin(b)*8,.474,8+math.cos(b)*8)
+  local tile=p("Altar mosaic gold ring",V.new(.16,.022,(w-v).Magnitude),(v+w)/2,gold,E.Material.Metal)
+  tile.CFrame=frame*CF.lookAt((v+w)/2,w)
+ end
+ -- One warm, shadow-free light balances the existing green altar glow.
+ local hub=V.new(0,21,-12)
+ beam("Sanctuary chandelier chain",V.new(0,33.65,-12),hub,.15,gold,E.Material.Metal)
+ for i=0,7 do
+  local a=i*math.pi/4;local b=(i+1)*math.pi/4
+  local v=hub+V.new(math.sin(a)*3,0,math.cos(a)*3);local w=hub+V.new(math.sin(b)*3,0,math.cos(b)*3)
+  beam("Sanctuary chandelier ring",v,w,.22,gold,E.Material.Metal)
+  if i%2==0 then
+   beam("Chandelier spoke",hub,v,.15,gold,E.Material.Metal)
+   beam("Chandelier crystal chain",v,v-V.new(0,1.3,0),.08,gold,E.Material.Metal)
+   local crystal=p("Chandelier crystal",V.new(.55,1.2,.55),v-V.new(0,1.8,0),glow,E.Material.Glass)
+   crystal.CFrame*=CF.Angles(0,math.pi/4,0)
+  end
+ end
+ local lantern=p("Sanctuary warm lantern",V.new(.7,1,.7),hub,C.fromRGB(255,221,155),E.Material.Neon)
+ local light=I.new("PointLight");light.Color=C.fromRGB(255,223,173);light.Range=29;light.Brightness=.7;light.Shadows=false;light.Parent=lantern
  return folder
 end
 function Temple.Build(map,api)

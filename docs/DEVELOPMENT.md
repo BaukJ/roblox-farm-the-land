@@ -14,20 +14,22 @@ Git was installed at `D:/Programs/Git/Git/cmd/git.exe`; use PATH if available, o
 
 Build.ps1 generates tracked `MiningValley-Shop.rbxlx` from every `src/*.lua`. `.server.lua` becomes Script in ServerScriptService, `.client.lua` becomes LocalScript in StarterPlayerScripts, other files become server ModuleScripts except the explicit shared list (Config, Progression, Rules, UI, BagModel, MinerPreview, NumberFormat, Audio) in ReplicatedStorage.Mining. It also generates remotes and the tool template. Add new shared modules to that list explicitly. `MiningValley.rbxlx` is an early prototype, not the current build.
 
-The complete editable world is tracked in `assets/EditableWorld.xml` with generator hashes. Default `./Build.ps1` includes scenery, Lighting, camera and SharedStrings; Server reuses that map. Regenerate only after synchronizing source into a freshly loaded edit-mode place, then run `tools/BakeWorld.lua` on a place without MiningValley. Studio Download a Copy currently saves binary `.rbxl`; convert offline with official Lune (`lune run tools/ConvertPlace.luau input.rbxl output.rbxlx`) before `./Build.ps1 -BakeFrom .tools/WorldBake.rbxlx`. The bake verifies all nine generator sources against disk. `-RuntimeWorld` deliberately omits editable geometry for temporary development. Roblox native StreamingEnabled is true; engine streaming defaults apply. Building on disk does not synchronize an already loaded Studio project. Never save a stale loaded file over a newer generated file.
+MinerModel.Populate supplies the existing shop preview geometry and static WorkshopScenery exhibits. Keep component hotspots in MinerPreview only; scenery has no ownership, placements, prompts or production. MinerModel and WorkshopScenery are included in generator hash checks.
+
+The complete editable world is tracked in `assets/EditableWorld.xml` with generator hashes. Default `./Build.ps1` includes scenery, Lighting, camera and SharedStrings; Server reuses that map. Regenerate only after synchronizing source into a freshly loaded edit-mode place, then run `tools/BakeWorld.lua` on a place without MiningValley. Studio Download a Copy currently saves binary `.rbxl`; convert offline with official Lune (`lune run tools/ConvertPlace.luau input.rbxl output.rbxlx`) before `./Build.ps1 -BakeFrom .tools/WorldBake.rbxlx`. The bake verifies all eleven generator sources against disk. `-RuntimeWorld` deliberately omits editable geometry for temporary development. Roblox native StreamingEnabled is true; engine streaming defaults apply. Building on disk does not synchronize an already loaded Studio project. Never save a stale loaded file over a newer generated file.
 
 ## Architecture map
 
 | Concern | Main files |
 |---|---|
 | Catalog/strength/cost/level formulas | Config, Progression, Rules, NumberFormat |
-| World/layout/landmarks | World, MineLayout, RoomScenery, RoutePlan, VillageDetails, VillageArchitecture, Temple |
+| World/layout/landmarks | World, MineLayout, RoomScenery, RoutePlan, VillageDetails, VillageArchitecture, WorkshopScenery, Temple |
 | Manual cycle/timing/awards | MiningController, MiningService; Mining.client |
 | Purchases and resources | ShopService, Economy; Shop.client, UI |
 | Bag/hip graphics and saved custom toolbelt | BagItems, HipBags, BagModel, ToolbeltRules, ToolbeltService, ToolBar.client |
 | Carried drink stack / native Tool | DrinkTools, CommerceService; Mining.client, Shop.client |
 | Saved rejoin position / safe restore | PlayerPosition, ProfileCodec, Server |
-| Miners/build/repair/placement | MinersService, MinerConstruction; Miners.client, MinerPreview |
+| Miners/build/repair/placement | MinersService, MinerConstruction; Miners.client, MinerPreview, MinerModel |
 | Save encoding/session locks | ProfileCodec, ProfileStore |
 | Energy and animation | SprintService; Sprint.client, Locomotion.client |
 | Daily playtime/streak/rewards | DailyRewards, DailyService, Daily.client; ProfileStore, ProfileCodec |

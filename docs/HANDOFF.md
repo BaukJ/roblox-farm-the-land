@@ -1,3 +1,11 @@
+## Sanctuary interior and workshop exhibits (2026-10-28)
+
+Expanded Temple.Upgrade with jade/gold carved relief panels, dark stone dado, vaulted ribs, crystal chandelier, offering pedestals, gilded statue halo/crown/beard/eyes, detailed altar tablets and aisle/mosaic inlays. New ornaments are non-colliding. One warm shadow-free chandelier light balances the original altar glow. Final TempleArchitecture has336 descendants including its light.
+
+Added two display-only starter machines at the back of MinersShop: one complete, one chassis/engine awaiting head and basket, plus loose cutter/basket/spanner and a warm shadow-free work lamp. WorkshopScenery reuses the exact existing shop-preview geometry extracted to shared MinerModel.Populate; component hotspots remain in MinerPreview. No owners, placements, prompts, production, sounds or animation loops on scenery. All workshop parts anchored with collision/touch/query disabled. World.Build adds exhibits; MinerModel and WorkshopScenery join the eleven checked bake generators. Baked world and tracked place rebuilt with source checks.
+
+RunCore passed; final changed modules compiled. Offline assertions check complete/partial components and static flags. Studio EDIT reviewed sanctuary altar/walls, ceiling chandelier and lit workshop; native thumbnail helper still creates all34 original pieces. Native workshop prompt/script/collision assertions passed, and sanctuary entrance headroom plus6 stair/aisle floor rays passed. Current user camera restored. Draft save completed11:55:53.233. No publish/push or profile/admin mutations; physical phone performance not measured. Unrelated public/ and src/.Welcome.client.lua.swp retained.
+
 ## Temple roof and sanctuary finish (2026-10-28)
 
 Temple.Upgrade replaces the split flat roofs with one pitched slate roof across sanctuary/rear chamber, closed stone pediments and side upper walls, a framed glazed skylight and gold seams/ridge. Crossed-pick crown is raised once using its recorded original CFrame. Added exterior pilasters/jade windows, entrance mouldings/seals, static crystal braziers and aisle inlay. Existing stairs, altar, priest/shop trigger, sealed sanctum door and progression retained. Upgrade is shared by Temple.Build and the editable offline bake;177 new static parts, roof/enclosure solid, ornaments non-colliding.
