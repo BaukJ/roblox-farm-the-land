@@ -43,7 +43,7 @@ function Controller.Start(player, wall, automatic)
 		repeat
 			local duration = Progression.Duration(player)
 			local deadline = workspace:GetServerTimeNow() + duration
-			cycle:FireClient(player, "Start", deadline, duration)
+			cycle:FireClient(player, "Start", deadline, duration, automatic==true)
 			repeat
 				RunService.Heartbeat:Wait()
 				if sessions[player] ~= state then return end

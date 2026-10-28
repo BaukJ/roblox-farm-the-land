@@ -1,21 +1,26 @@
 -- Saved shortcuts reference possessions; they never create inventory or tools.
+local Rules=require(script.Parent.Rules)
 local Belt={Limit=10,Supplies={"Bread","EnergyDrinks","TeleportCrystals"}}
 function Belt.IsSupply(key) return key=="Bread" or key=="EnergyDrinks" or key=="TeleportCrystals" end
 function Belt.Has(player,key)
  if Belt.IsSupply(key) then return (player:GetAttribute(key) or 0)>0 end
  if typeof(key)~="string" then return false end
- local id=key:match("^Pickaxe:(.+)$")
- local picks=player:FindFirstChild("Pickaxes");local item=id and picks and picks:FindFirstChild(id)
- return item~=nil and (item:GetAttribute("Durability") or 0)>0
+ local kind=Rules.PickaxeKey(player,key):match("^PickaxeStack:(.+)$")
+ local stack=kind and Rules.PickaxeStack(player,kind)
+ return stack~=nil and stack.Count>0
 end
 function Belt.Owned(player)
  local result={};local picks=player:FindFirstChild("Pickaxes")
  if picks then
   local items=picks:GetChildren()
   table.sort(items,function(a,b) return a.Name<b.Name end)
-  local equipped=player:GetAttribute("EquippedPickaxeItem")
-  if equipped and Belt.Has(player,"Pickaxe:"..equipped) then table.insert(result,"Pickaxe:"..equipped) end
-  for _,item in items do if item.Name~=equipped and (item:GetAttribute("Durability") or 0)>0 then table.insert(result,"Pickaxe:"..item.Name) end end
+  local used={};local equipped=player:GetAttribute("EquippedPickaxeItem")
+  local function add(item)
+   local key="PickaxeStack:"..tostring(item:GetAttribute("Kind"))
+   if not used[key] and Belt.Has(player,key) then table.insert(result,key);used[key]=true end
+  end
+  local selected=equipped and picks:FindFirstChild(equipped);if selected then add(selected) end
+  for _,item in items do add(item) end
  end
  for _,key in Belt.Supplies do if Belt.Has(player,key) then table.insert(result,key) end end
  return result
@@ -32,7 +37,7 @@ function Belt.Encode(slots) return table.concat(slots,",",1,10) end
 function Belt.Suppressed(player,text)
  local result={}
  if typeof(text)=="string" and #text<=32768 then
-  for _,key in string.split(text,",") do if Belt.Has(player,key) then result[key]=true end end
+  for _,key in string.split(text,",") do key=Rules.PickaxeKey(player,key);if Belt.Has(player,key) then result[key]=true end end
  end
  return result
 end
@@ -42,7 +47,7 @@ end
 function Belt.Reconcile(player,slots,suppressed)
  local used={}
  for i=1,10 do
-  local key=slots[i] or ""
+  local key=Rules.PickaxeKey(player,slots[i] or "")
   if key~="" and not used[key] and (Belt.IsSupply(key) or Belt.Has(player,key)) then used[key]=true else key="" end
   slots[i]=key
  end

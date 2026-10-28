@@ -25,6 +25,33 @@ function Rules.SpendOrb(player)
  player:SetAttribute("TeleportCrystals",total)
  return true
 end
+-- A type stack keeps total remaining wear; its active tool is the only partial one.
+function Rules.PickaxeStack(player,kind)
+ local d=Config.Pickaxes[kind];if not d then return end
+ local folder=player:FindFirstChild("Pickaxes");local total,top=0,nil
+ if folder then for _,item in folder:GetChildren() do
+  if item:GetAttribute("Kind")==kind then
+   local wear=math.clamp(item:GetAttribute("Durability") or 0,0,d.Durability)
+   if wear>0 then
+    total+=wear
+    if not top or wear<top:GetAttribute("Durability") or wear==top:GetAttribute("Durability") and item.Name<top.Name then top=item end
+   end
+  end
+ end end
+ local count=math.ceil(total/d.Durability)
+ return {Kind=kind,Total=total,Count=count,Max=d.Durability,Remaining=count>0 and total-(count-1)*d.Durability or 0,Top=top}
+end
+function Rules.PickaxeKey(player,key)
+ if typeof(key)~="string" then return key end
+ local id=key:match("^Pickaxe:(.+)$")
+ local folder=player:FindFirstChild("Pickaxes");local item=id and folder and folder:FindFirstChild(id)
+ if item and Config.Pickaxes[item:GetAttribute("Kind")] then return "PickaxeStack:"..item:GetAttribute("Kind") end
+ return key
+end
+function Rules.PickaxeSpace(player,kind,durability)
+ local stack=Rules.PickaxeStack(player,kind);if not stack then return math.huge end
+ return math.ceil((stack.Total+math.clamp(durability or stack.Max,0,stack.Max))/stack.Max)-stack.Count
+end
 function Rules.Yield(strength,ore)
  local definition=Config.Ores[ore]
  return definition and math.max(0,math.floor(strength/definition.Strength)) or 0

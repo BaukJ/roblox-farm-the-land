@@ -1,6 +1,10 @@
 local sequence=0
 local function node(kind)
  local object={children={},attributes={},ClassName=kind}
+ function object:Destroy()
+  if self.Parent then local i=table.find(self.Parent.children,self);if i then table.remove(self.Parent.children,i) end end
+  rawset(self,"Parent",nil);self.Destroyed=true
+ end
  function object:GetChildren() return self.children end
  function object:FindFirstChild(name) for _,child in self.children do if child.Name==name then return child end end end
  function object:GetAttribute(id) return self.attributes[id] end
@@ -76,6 +80,13 @@ local function run(Codec,Items)
  local oldSave=player();assert(Codec.Apply(oldSave,{Version=2,XP=0}));assert(oldSave:GetAttribute("AutoMineEnabled")==false and oldSave:GetAttribute("AutoRunEnabled")==false,"Existing saves default off")
  local belt=player();belt:SetAttribute("ToolbeltSlots","Bread,,EnergyDrinks,,,,,,,");belt:SetAttribute("ToolbeltSuppressed","Pickaxe:removed")
  local beltAgain=player();assert(Codec.Apply(beltAgain,Codec.Capture(belt)));assert(beltAgain:GetAttribute("ToolbeltSlots")==belt:GetAttribute("ToolbeltSlots") and beltAgain:GetAttribute("ToolbeltSuppressed")=="Pickaxe:removed","Shortcut holes/order and dismissed items survive rejoin")
+ local pooled=player();local max=Config.Pickaxes.Wooden.Durability
+ assert(Codec.Apply(pooled,{Version=2,Pickaxes={oldA={Kind="Wooden",Durability=100},oldB={Kind="Wooden",Durability=150},oldC={Kind="Wooden",Durability=max}},EquippedItem="oldB",ToolbeltSlots="Pickaxe:oldA,Pickaxe:oldB,,,,,,,,",ToolbeltSuppressed="Pickaxe:oldC"}))
+ assert(Rules.PickaxeStack(pooled,"Wooden").Total==max+250 and #pooled.Pickaxes:GetChildren()==2)
+ assert(pooled.Pickaxes:FindFirstChild("oldB"):GetAttribute("Durability")==250,"Saved equipped tool remains the partial top")
+ assert(pooled:GetAttribute("ToolbeltSuppressed")=="PickaxeStack:Wooden")
+ local pooledAgain=player();assert(Codec.Apply(pooledAgain,Codec.Capture(pooled)))
+ assert(Rules.PickaxeStack(pooledAgain,"Wooden").Total==max+250 and #pooledAgain.Pickaxes:GetChildren()==2,"Rejoin may not repair or duplicate the stack")
  local invalid=player();assert(Codec.Apply(invalid,{Version=2,XP=-1}));assert(invalid:GetAttribute("XP")==0)
  print("PASS actual profile codec XP round-trip, legacy level floor and removed-station miner/ore/wear migration")
 end

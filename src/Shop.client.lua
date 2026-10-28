@@ -364,7 +364,10 @@ local function drawInventory()
  end
  for index,entry in {{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
-  if n>0 then item(action,label.." ×"..n..(key=="TeleportCrystals" and ("\nNext orb: "..Rules.OrbCharges(player).."/3 charges") or "\nClick to equip"),icon,nil,key,function() request(action) end,nil,-4+index) end
+  if n>0 then
+   local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
+   if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
+  end
  end
  for _,id in Config.InventoryOreOrder do
   if bag[id].Value>0 then item(id.."Stack",id.." ×"..bag[id].Value,"Ore",Config.Ores[id].Color) end
@@ -372,12 +375,17 @@ local function drawInventory()
  for _,stack in miners:GetChildren() do
   local spec=Rules.Build(stack:GetAttribute("Build"))
   if spec and not stack:GetAttribute("Building") then
-   item(stack.Name,"Miner\n"..Config.Heads[spec.Head].Name.." • "..math.floor((stack:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability*100).."%","Miner",nil,nil,nil,spec,1000+count)
+   local card=item(stack.Name,"Miner\n"..Config.Heads[spec.Head].Name,"Miner",nil,nil,nil,spec,1000+count)
+   UI.Durability(card,(stack:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability)
   end
  end
- for _,pick in picks:GetChildren() do
-  local d=Config.Pickaxes[pick:GetAttribute("Kind")]
-  if d then item(pick.Name,d.Name.." pickaxe\n"..pick:GetAttribute("Durability").." / "..d.Durability,"Pickaxe",d.Color,"Pickaxe:"..pick.Name,function() request("EquipPickaxe",pick.Name) end,nil,100+d.Strength) end
+ for _,kind in Config.PickaxeOrder do
+  local d=Config.Pickaxes[kind];local stack=Rules.PickaxeStack(player,kind)
+  if stack.Count>0 then
+   local key="PickaxeStack:"..kind
+   local card=item(key,d.Name.." pickaxe ×"..stack.Count,"Pickaxe",d.Color,key,function() request("EquipPickaxe",key) end,nil,100+d.Strength)
+   UI.Durability(card,stack.Remaining/stack.Max)
+  end
  end
  if count==0 then grid:Destroy();labelRow("Your bag is empty. Mine ore or build a miner.",70) end
  UI.Text(footer,Input.TouchEnabled and "Hold a pickaxe or supply, then drag it to a shortcut. Drag shortcuts out to remove." or "Drag pickaxes and supplies to the toolbelt. Drag shortcuts out to remove. B closes the bag.",UDim2.fromScale(1,1),nil,13)
@@ -542,8 +550,8 @@ toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equipBelt.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
- local id=key:match("^Pickaxe:(.+)$")
- if id then request("EquipPickaxe",id)
+ local id=key:match("^PickaxeStack:(.+)$")
+ if id then request("EquipPickaxe",key)
  elseif key=="Bread" then request("EquipBread")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
  elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
@@ -664,8 +672,8 @@ showToast=function(message)
  end)
 end
 local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
-remotes.Feedback.OnClientEvent:Connect(function(message,cue)
- if cue=="DailyGift" then return end
+remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
+ if cue=="DailyGift" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  showToast(message)
 end)

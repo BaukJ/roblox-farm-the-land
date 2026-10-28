@@ -20,24 +20,42 @@ function Chests.OreLevel(ore)
  for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)>0 then return Config.Pickaxes[id].RequiredLevel end end
  return Config.MaxPlayerLevel+1
 end
+-- Public loot descriptions contain quantities and appearance, never persistent item IDs.
+function Chests.Describe(bag)
+ local rows={}
+ for _,kind in Config.PickaxeOrder do
+  local total=0;local d=Config.Pickaxes[kind]
+  for _,record in bag.Pickaxes do if record.Kind==kind then total+=record.Durability end end
+  if total>0 then table.insert(rows,{Name=d.Name.." pickaxe",Icon="Pickaxe",Type=kind,Count=math.ceil(total/d.Durability)}) end
+ end
+ for _,record in bag.Miners do local build=Rules.Build(record.Build)
+  if build then table.insert(rows,{Name="Mining machine • "..Config.Heads[build.Head].Name,Icon="Miner",Build=record.Build,Count=1}) end
+ end
+ for _,entry in {{"TeleportCrystals","Village teleport orb","TeleportCrystal"},{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"}} do
+  if (bag[entry[1]] or 0)>0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
+ end
+ for _,ore in Config.InventoryOreOrder do if (bag.Ores[ore] or 0)>0 then table.insert(rows,{Name=ore,Icon="Ore",Type=ore,Count=bag.Ores[ore]}) end end
+ return rows
+end
 function Chests.Transfer(player,bag)
+ local received={Ores={},Pickaxes={},Miners={}}
  local free=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player));local level=Progression.PlayerLevel(player);local count=0
  -- Tools first, then machines, then ore stacks; never overfill the bag.
  for i=#bag.Pickaxes,1,-1 do
   local record=bag.Pickaxes[i];local d=Config.Pickaxes[record.Kind]
-  if free>0 and d and level>=d.RequiredLevel then
+  if d and level>=d.RequiredLevel and Rules.PickaxeSpace(player,record.Kind,record.Durability)<=free then
    Items.Pickaxe(player,record.Kind,record.Durability,not player.Pickaxes:FindFirstChild(record.Id) and record.Id or nil)
-   table.remove(bag.Pickaxes,i);free-=1;count+=1
+   table.insert(received.Pickaxes,record);table.remove(bag.Pickaxes,i);free=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player));count+=1
   end
  end
  for i=#bag.Miners,1,-1 do
   local record=bag.Miners[i]
   if free>0 and Rules.Build(record.Build) and level>=Progression.BuildRequiredLevel(record.Build) then
    Items.Miner(player,record.Build,not player.Miners:FindFirstChild(record.Id) and record.Id or nil,record.HeadDurability)
-   table.remove(bag.Miners,i);free-=1;count+=1
+   table.insert(received.Miners,record);table.remove(bag.Miners,i);free-=1;count+=1
   end
  end
- local crystals=math.min(bag.TeleportCrystals or 0,free)
+ local crystals=math.min(bag.TeleportCrystals or 0,free);received.TeleportCrystals=crystals
  if crystals>0 then
   local one,two=Rules.OrbWear(bag.TeleportCrystals,bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges)
   local movedOne=math.min(one,crystals);local movedTwo=math.min(two,crystals-movedOne)
@@ -48,9 +66,9 @@ function Chests.Transfer(player,bag)
   bag.TeleportCrystals-=crystals;bag.TeleportOrbOneCharge=one-movedOne;bag.TeleportOrbTwoCharges=two-movedTwo
   free-=crystals;count+=crystals
  end
- local bread=math.min(bag.Bread or 0,free)
+ local bread=math.min(bag.Bread or 0,free);received.Bread=bread
  if bread>0 then player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
- local drinks=math.min(bag.EnergyDrinks or 0,free)
+ local drinks=math.min(bag.EnergyDrinks or 0,free);received.EnergyDrinks=drinks
  if drinks>0 then
   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+drinks)
   bag.EnergyDrinks-=drinks;free-=drinks;count+=drinks
@@ -58,21 +76,22 @@ function Chests.Transfer(player,bag)
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=bag.Ores[ore] or 0
   if n>0 and free>0 and level>=Chests.OreLevel(ore) then
-   local moved=math.min(n,free);player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
+   local moved=math.min(n,free);received.Ores[ore]=moved;player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
    bag.Ores[ore]=n>0 and n or nil
   end
  end
- return count
+ return count,received
 end
 function Chests.Collect(player,chest)
  local bag=contents[chest]
  if not bag or not chest.Parent or not player:GetAttribute("ProfileReady") or not Mining.Near(player,chest,4) then return 0 end
  -- Transfer has no yields: two overlapping players cannot receive the same item.
- local count=Chests.Transfer(player,bag)
+ local owner=chest:GetAttribute("OwnerDisplayName") or chest:GetAttribute("OwnerName") or "A miner"
+ local count,received=Chests.Transfer(player,bag)
  if Chests.Empty(bag) then contents[chest]=nil;chest:Destroy() end
  if count>0 then
   Shop.Give(player)
-  game.ReplicatedStorage.Mining.Feedback:FireClient(player,"Collected "..count.." items from a lost bag.","ChestPickup")
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,"Collected "..count.." items from a lost bag.","ChestPickup",{Kind="LostBag",Owner=owner,Collected=Chests.Describe(received),Remaining=Chests.Describe(bag)})
  end
  return count
 end
@@ -83,7 +102,7 @@ function Chests.Drop(player,position)
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=player.Character and {player.Character} or {};params.RespectCanCollide=true
  local ground=workspace:Raycast(position+Vector3.new(0,2,0),Vector3.new(0,-18,0),params)
  chest.Position=(ground and ground.Position or position)+Vector3.new(0,1,0)
- chest:SetAttribute("OwnerUserId",player.UserId);chest:SetAttribute("OwnerName",player.Name)
+ chest:SetAttribute("OwnerUserId",player.UserId);chest:SetAttribute("OwnerName",player.Name);chest:SetAttribute("OwnerDisplayName",player.DisplayName)
  for _,x in {-1,1} do
   local band=Instance.new("Part");band.Size=Vector3.new(.2,1.8,2.1);band.CFrame=chest.CFrame*CFrame.new(x,0,0);band.Color=Color3.fromRGB(191,151,66);band.Material=Enum.Material.Metal;band.Anchored=true;band.CanCollide=false;band.CanTouch=false;band.Parent=chest
  end

@@ -78,5 +78,12 @@ Sprint.Step(p,100);Sprint.Step(p,0);assert(attrs.Sprinting,"Auto-run resumes aft
 Sprint.Request(p,false);Sprint.Step(p,0);assert(not attrs.Sprinting,"Closing input pauses auto-run")
 Sprint.Request(p,true);h.Sit=true;Sprint.Step(p,0);assert(not attrs.Sprinting)
 h.Sit=false;Sprint.Step(p,0);assert(attrs.Sprinting)
+local generation=attrs.SprintResetSequence
+Sprint.Reset(p);assert(attrs.SprintResetSequence==generation+1,"Respawn must invalidate the client sprint intent cache")
+Sprint.Request(p,true);Sprint.Step(p,0);assert(attrs.Sprinting,"Auto-run can be reasserted after respawn reset")
+Vector3.zero={X=0,Y=0,Z=0}
+root.Position={X=Config.MapBounds.MinX-1,Y=4,Z=110};CFrame={new=function() return {} end}
+Sprint.Step(p,0);assert(attrs.Sprinting,"Boundary recovery must retain selected auto-run input")
+root.Position={X=0,Y=4,Z=110}
 attrs.AutoRunEnabled=false;Sprint.Request(p,false)
 print("PASS auto-run exhaustion recovery, menu pause and seated pause")

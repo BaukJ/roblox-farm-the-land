@@ -119,11 +119,12 @@ function Codec.Apply(player,data)
   local picks=typeof(data.Pickaxes)=="table" and data.Pickaxes or {}
   for id,record in pairs(picks) do
    if typeof(id)=="string" and #id<=64 and typeof(record)=="table" and Config.Pickaxes[record.Kind] and count(record.Durability)>0 then
-    local item=Items.Pickaxe(player,record.Kind,count(record.Durability),id)
+    local item=Items.Pickaxe(player,record.Kind,count(record.Durability),id,true)
     if id==data.EquippedItem then player:SetAttribute("EquippedPickaxeItem",item.Name); player:SetAttribute("EquippedPickaxe",record.Kind) end
    end
   end
  end
+ Items.NormalizePickaxes(player)
  local bag=typeof(data.Inventory)=="table" and data.Inventory or {}
  local warehouse=typeof(data.Warehouse)=="table" and data.Warehouse or {}
  for id in pairs(Config.Ores) do player.Inventory[id].Value=count(bag[id]); player.Warehouse[id].Value=count(warehouse[id]) end

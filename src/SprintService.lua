@@ -14,6 +14,7 @@ end
 function Sprint.Reset(player)
  local maximum=Progression.MaxEnergy(player)
  states[player]={Energy=maximum,Wanted=false,Exhausted=false,LastDrain=-math.huge}
+ player:SetAttribute("SprintResetSequence",(player:GetAttribute("SprintResetSequence") or 0)+1)
  player:SetAttribute("Resting",false); player:SetAttribute("Energy",maximum); player:SetAttribute("MaxEnergy",maximum); player:SetAttribute("Sprinting",false)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=E.WalkSpeed end
 end
@@ -31,7 +32,8 @@ function Sprint.Step(player,dt)
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
  if not (player:GetAttribute("StudioFlying")==true and (game:GetService("RunService"):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ) then
-  root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
+  root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero
+  if not ((player:GetAttribute("AutoRun") or 0)>0 and player:GetAttribute("AutoRunEnabled")==true) then s.Wanted=false end
  end
   if player:GetAttribute("StudioFlying")==true and (game:GetService("RunService"):IsStudio() or Config.AdminUserIds[player.UserId]==true) then
   s.Wanted=false;player:SetAttribute("Sprinting",false);player:SetAttribute("Resting",false);return

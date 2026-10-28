@@ -11,7 +11,7 @@ local focused=true
 local function automatic() return Progression.Level(player,"AutoRun")>0 and player:GetAttribute("AutoRunEnabled")==true end
 local function blocked()
  if not focused or Input:GetFocusedTextBox() or not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting") then return true end
- for _,name in {"LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive","LocalSettingsActive"} do if player:GetAttribute(name) then return true end end
+ for _,name in {"LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive"} do if player:GetAttribute(name) then return true end end
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  return not h or h.Health<=0
 end
@@ -33,6 +33,8 @@ Actions:SetTitle("Sprint","Run"); Actions:SetPosition("Sprint",UDim2.fromScale(.
 Input.WindowFocusReleased:Connect(function() focused=false;set(false) end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() set(false) end)
+-- The server resets its input state after a spawn; resend even if local intent was already true.
+player:GetAttributeChangedSignal("SprintResetSequence"):Connect(function() wanted=nil end)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(function() if player:GetAttribute("LocalShopActive") then set(false) end end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function() if player:GetAttribute("LocalMerchantActive") then set(false) end end)
 for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end

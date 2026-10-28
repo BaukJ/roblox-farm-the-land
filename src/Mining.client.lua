@@ -8,6 +8,7 @@ local Config = require(remotes.Config)
 local Progression = require(remotes.Progression)
 local UI=require(remotes.UI)
 local Rules=require(remotes.Rules)
+local SwingTiming=require(remotes.SwingTiming)
 local focused=true
 local autoTarget,nextAuto=nil,0
 local gui = Instance.new("ScreenGui")
@@ -73,13 +74,19 @@ local function distance(root, wall)
 	local half = wall.Size/2
 	return (p-Vector3.new(math.clamp(p.X,-half.X,half.X),math.clamp(p.Y,-half.Y,half.Y),math.clamp(p.Z,-half.Z,half.Z))).Magnitude
 end
-remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration)
-	stopAnimation()
-	if action=="Stop" then autoTarget=nil;nextAuto=os.clock()+.3 end
- if action ~= "Start" then return end
-	local character = player.Character
-	local tool = character and character:FindFirstChildOfClass("Tool")
-	animation = {Tool=tool, Deadline=deadline, Duration=duration}
+remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration, automatic)
+ if action=="Hit" then
+  -- Auto swings keep their phase across hit receipts and successive server cycles.
+  if animation and not animation.Timing.Automatic then stopAnimation() end
+  return
+ end
+ if action=="Stop" then stopAnimation();autoTarget=nil;nextAuto=os.clock()+.3;return end
+ if action~="Start" then return end
+ local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+ local timing=SwingTiming.Start(animation and animation.Tool==tool and animation.Timing,deadline,duration,automatic,os.clock())
+ if not timing then return end
+ if not animation or animation.Tool~=tool or not timing.Automatic then stopAnimation();animation={Tool=tool} end
+ animation.Timing=timing
 end)
 local function autoEligible(wall)
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
@@ -131,13 +138,15 @@ RunService.RenderStepped:Connect(function()
   local detail=debugEnabled and (target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / "..Config.PassageHits.." hits") or string.format("%.2fs per hit",Progression.Duration(player))) or ""
 		hint.Text = targetName(target) .. (detail~="" and " • "..detail or "") .. "\n" .. mode
 	end
-	if animation then
+end)
+-- Animate independently from target selection; automatic swings do not depend on input being held.
+RunService.PreRender:Connect(function()
+ local character=player.Character
+ if animation then
 		        local tool=animation.Tool
-        if not tool or tool.Parent~=character then
-            tool=character and character:FindFirstChildOfClass("Tool")
-            animation.Tool=tool
-        end
-        if not tool then return end
+        if tool and tool.Parent~=character then stopAnimation();return end
+        if not tool then tool=character and character:FindFirstChildOfClass("Tool");animation.Tool=tool end
+        if not tool or not tool:GetAttribute("PickaxeId") then stopAnimation();return end
         if not animation.Joint then
             local handle=tool:FindFirstChild("Handle")
             for _,joint in ipairs(character:GetDescendants()) do
@@ -148,7 +157,7 @@ RunService.RenderStepped:Connect(function()
             end
         end
         if not animation.Joint then return end
-		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
+		local progress=SwingTiming.Progress(animation.Timing,os.clock(),workspace:GetServerTimeNow())
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
 		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
 		-- The swing itself communicates mining; no progress popup.

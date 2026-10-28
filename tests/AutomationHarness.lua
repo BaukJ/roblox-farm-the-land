@@ -15,7 +15,8 @@ local Mining={Check=function() return valid,"Blocked" end,Mine=function() hits+=
 local Shortcuts={Check=Mining.Check}
 local Energy={SpendMining=function() spent+=1 end}
 local Items={Wear=function() wear+=1 end}
-local cycle={FireClient=function(_,_,action) if action=="Start" then starts+=1 end end}
+local lastAutomatic
+local cycle={FireClient=function(_,_,action,deadline,duration,automatic) if action=="Start" then starts+=1;lastAutomatic=automatic end end}
 local feedback={FireClient=function() messages+=1 end}
 local RunService={Heartbeat={Wait=function() coroutine.yield() end}}
 local task={spawn=function(fn) job=coroutine.create(fn);assert(coroutine.resume(job)) end}
@@ -24,14 +25,14 @@ local function run(Controller,Settings)
  Controller.Start(player,wall,true);assert(not job and starts==0,"Forged automatic start")
  assert(not Settings.Set(player,"AutoRun",true) and not Settings.Set(player,"Cash",true) and not Settings.Set(player,"AutoMine","true"))
  attrs.AutoMine=1;attrs.AutoMineEnabled=false
- assert(Settings.Set(player,"AutoMine",true));Controller.Start(player,wall,true);assert(starts==1)
+ assert(Settings.Set(player,"AutoMine",true));Controller.Start(player,wall,true);assert(starts==1 and lastAutomatic==true,"Auto cycles must identify the persistent swing mode")
  tick(.7);assert(hits==1 and spent==1 and wear==1 and starts==2,"Auto-mine repeats without continuous mining")
  assert(Settings.Set(player,"AutoMine",false));tick(.7);assert(hits==1,"Turning off mid-cycle must cancel")
  now+=1;attrs.AutoMineEnabled=true;valid=false;local before=messages;Controller.Start(player,wall,true);assert(messages==before,"Idle auto-mine must not spam rejection messages")
  now+=1;valid=true;Controller.Start(player,wall,true);tool.Parent={};tick(.7);assert(hits==1,"Changing tools cancels automatic mining")
  tool.Parent=character;now+=1;Controller.Start(player,wall,true);valid=false;tick(.7);assert(hits==1,"Range/energy/bag rejection cancels before reward")
  valid=true;now+=1;Controller.Start(player,wall,true);Controller.Stop(player);tick(.7);assert(hits==1,"Remote stop cancels pending reward")
- attrs.AutoMine=0;attrs.AutoMineEnabled=false;now+=1;Controller.Start(player,wall);tick(.7);assert(hits==2 and coroutine.status(job)=="dead","Manual one-cycle mining remains unchanged")
+ attrs.AutoMine=0;attrs.AutoMineEnabled=false;now+=1;Controller.Start(player,wall);tick(.7);assert(hits==2 and lastAutomatic==false and coroutine.status(job)=="dead","Manual one-cycle mining remains unchanged")
  attrs.AutoRun=1;assert(not Settings.Set(player,"AutoRun",true),"Auto-run needs Run");attrs.Run=1;assert(Settings.Set(player,"AutoRun",true))
  attrs.ProfileReady=false;assert(not Settings.Set(player,"AutoRun",false),"Unloaded profiles cannot change saved settings")
  print("PASS actual auto-mining controller ownership, repeats, cancellation, validation and manual fallback; saved-setting authority")

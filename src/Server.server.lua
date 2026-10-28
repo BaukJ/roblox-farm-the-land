@@ -67,6 +67,10 @@ local function setup(player)
   local humanoid=character:WaitForChild("Humanoid",10)
   local root=character:WaitForChild("HumanoidRootPart",10)
   if humanoid and root and character==player.Character then
+   -- Height scales with power squared. Preserve either native jumping mode at half height.
+   if not humanoid:GetAttribute("ValleyJumpScaled") then
+    humanoid.JumpHeight*=.5;humanoid.JumpPower*=math.sqrt(.5);humanoid:SetAttribute("ValleyJumpScaled",true)
+   end
    local handled=false
    local function died()
     if handled or character~=player.Character then return end;handled=true

@@ -519,6 +519,33 @@ function Rules.SpendOrb(player)
  player:SetAttribute(&quot;TeleportCrystals&quot;,total)
  return true
 end
+-- A type stack keeps total remaining wear; its active tool is the only partial one.
+function Rules.PickaxeStack(player,kind)
+ local d=Config.Pickaxes[kind];if not d then return end
+ local folder=player:FindFirstChild(&quot;Pickaxes&quot;);local total,top=0,nil
+ if folder then for _,item in folder:GetChildren() do
+  if item:GetAttribute(&quot;Kind&quot;)==kind then
+   local wear=math.clamp(item:GetAttribute(&quot;Durability&quot;) or 0,0,d.Durability)
+   if wear&gt;0 then
+    total+=wear
+    if not top or wear&lt;top:GetAttribute(&quot;Durability&quot;) or wear==top:GetAttribute(&quot;Durability&quot;) and item.Name&lt;top.Name then top=item end
+   end
+  end
+ end end
+ local count=math.ceil(total/d.Durability)
+ return {Kind=kind,Total=total,Count=count,Max=d.Durability,Remaining=count&gt;0 and total-(count-1)*d.Durability or 0,Top=top}
+end
+function Rules.PickaxeKey(player,key)
+ if typeof(key)~=&quot;string&quot; then return key end
+ local id=key:match(&quot;^Pickaxe:(.+)$&quot;)
+ local folder=player:FindFirstChild(&quot;Pickaxes&quot;);local item=id and folder and folder:FindFirstChild(id)
+ if item and Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)] then return &quot;PickaxeStack:&quot;..item:GetAttribute(&quot;Kind&quot;) end
+ return key
+end
+function Rules.PickaxeSpace(player,kind,durability)
+ local stack=Rules.PickaxeStack(player,kind);if not stack then return math.huge end
+ return math.ceil((stack.Total+math.clamp(durability or stack.Max,0,stack.Max))/stack.Max)-stack.Count
+end
 function Rules.Yield(strength,ore)
  local definition=Config.Ores[ore]
  return definition and math.max(0,math.floor(strength/definition.Strength)) or 0
@@ -579,24 +606,41 @@ function Rules.Repair(headId,remaining,available)
  return {Gain=low,Costs=costs(low),Max=max,Remaining=remaining}
 end
 return Rules
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SwingTiming</string><ProtectedString name="Source">-- Presentation timing only: awards and hit deadlines remain on the server.
+local Timing={}
+function Timing.Start(previous,deadline,duration,automatic,localNow)
+ if typeof(duration)~=&quot;number&quot; or duration&lt;=0 or duration~=duration then return end
+ return {Deadline=deadline,Duration=duration,Automatic=automatic==true,
+  StartedAt=automatic and previous and previous.Automatic and previous.StartedAt or localNow}
+end
+function Timing.Progress(state,localNow,serverNow)
+ if state.Automatic then return ((localNow-state.StartedAt)%state.Duration)/state.Duration end
+ return math.clamp(1-(state.Deadline-serverNow)/state.Duration,0,1)
+end
+return Timing
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ToolbeltRules</string><ProtectedString name="Source">-- Saved shortcuts reference possessions; they never create inventory or tools.
+local Rules=require(script.Parent.Rules)
 local Belt={Limit=10,Supplies={&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;TeleportCrystals&quot;}}
 function Belt.IsSupply(key) return key==&quot;Bread&quot; or key==&quot;EnergyDrinks&quot; or key==&quot;TeleportCrystals&quot; end
 function Belt.Has(player,key)
  if Belt.IsSupply(key) then return (player:GetAttribute(key) or 0)&gt;0 end
  if typeof(key)~=&quot;string&quot; then return false end
- local id=key:match(&quot;^Pickaxe:(.+)$&quot;)
- local picks=player:FindFirstChild(&quot;Pickaxes&quot;);local item=id and picks and picks:FindFirstChild(id)
- return item~=nil and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0
+ local kind=Rules.PickaxeKey(player,key):match(&quot;^PickaxeStack:(.+)$&quot;)
+ local stack=kind and Rules.PickaxeStack(player,kind)
+ return stack~=nil and stack.Count&gt;0
 end
 function Belt.Owned(player)
  local result={};local picks=player:FindFirstChild(&quot;Pickaxes&quot;)
  if picks then
   local items=picks:GetChildren()
   table.sort(items,function(a,b) return a.Name&lt;b.Name end)
-  local equipped=player:GetAttribute(&quot;EquippedPickaxeItem&quot;)
-  if equipped and Belt.Has(player,&quot;Pickaxe:&quot;..equipped) then table.insert(result,&quot;Pickaxe:&quot;..equipped) end
-  for _,item in items do if item.Name~=equipped and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 then table.insert(result,&quot;Pickaxe:&quot;..item.Name) end end
+  local used={};local equipped=player:GetAttribute(&quot;EquippedPickaxeItem&quot;)
+  local function add(item)
+   local key=&quot;PickaxeStack:&quot;..tostring(item:GetAttribute(&quot;Kind&quot;))
+   if not used[key] and Belt.Has(player,key) then table.insert(result,key);used[key]=true end
+  end
+  local selected=equipped and picks:FindFirstChild(equipped);if selected then add(selected) end
+  for _,item in items do add(item) end
  end
  for _,key in Belt.Supplies do if Belt.Has(player,key) then table.insert(result,key) end end
  return result
@@ -613,7 +657,7 @@ function Belt.Encode(slots) return table.concat(slots,&quot;,&quot;,1,10) end
 function Belt.Suppressed(player,text)
  local result={}
  if typeof(text)==&quot;string&quot; and #text&lt;=32768 then
-  for _,key in string.split(text,&quot;,&quot;) do if Belt.Has(player,key) then result[key]=true end end
+  for _,key in string.split(text,&quot;,&quot;) do key=Rules.PickaxeKey(player,key);if Belt.Has(player,key) then result[key]=true end end
  end
  return result
 end
@@ -623,7 +667,7 @@ end
 function Belt.Reconcile(player,slots,suppressed)
  local used={}
  for i=1,10 do
-  local key=slots[i] or &quot;&quot;
+  local key=Rules.PickaxeKey(player,slots[i] or &quot;&quot;)
   if key~=&quot;&quot; and not used[key] and (Belt.IsSupply(key) or Belt.Has(player,key)) then used[key]=true else key=&quot;&quot; end
   slots[i]=key
  end
@@ -960,6 +1004,21 @@ function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
  local corner=Instance.new(&quot;UICorner&quot;);corner.CornerRadius=UDim.new(0,5);corner.Parent=text
  return card,text,view
 end
+-- Reusable fixed-green wear meter; a stack shows only its active item&apos;s wear.
+function UI.Durability(card,fraction)
+ local track=card:FindFirstChild(&quot;DurabilityBar&quot;)
+ if not track then
+  track=Instance.new(&quot;Frame&quot;);track.Name=&quot;DurabilityBar&quot;;track.BorderSizePixel=0
+  track.BackgroundColor3=Color3.fromRGB(16,31,25);track.BackgroundTransparency=.15;track.ZIndex=5
+  track.AnchorPoint=Vector2.new(0,1);track.Position=UDim2.new(0,3,1,-3);track.Size=UDim2.new(1,-6,0,6);track.Parent=card
+  Instance.new(&quot;UICorner&quot;,track).CornerRadius=UDim.new(0,3)
+  local fill=Instance.new(&quot;Frame&quot;);fill.Name=&quot;Remaining&quot;;fill.BorderSizePixel=0;fill.BackgroundColor3=Color3.fromRGB(74,180,108);fill.ZIndex=6;fill.Parent=track
+  Instance.new(&quot;UICorner&quot;,fill).CornerRadius=UDim.new(0,3)
+  local caption=card:FindFirstChild(&quot;Caption&quot;)
+  if caption then local s=caption.Size;caption.Size=UDim2.new(s.X.Scale,s.X.Offset,s.Y.Scale,s.Y.Offset-8) end
+ end
+ track.Remaining.Size=UDim2.fromScale(math.clamp(fraction,0,1),1)
+end
 return UI
 </ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantDialogue</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">BagItems</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Http=game:GetService(&quot;HttpService&quot;)
@@ -970,12 +1029,42 @@ function Items.LoseCarried(player)
  player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;Bread&quot;,0)
  player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil);player:SetAttribute(&quot;EquippedPickaxe&quot;,nil)
 end
-function Items.Pickaxe(player,kind,durability,id)
+-- Retain stable IDs where possible, including the equipped tool. Merge wear without repairing it.
+function Items.NormalizePickaxes(player,kind,totalOverride)
+ if not kind then for id in pairs(Config.Pickaxes) do Items.NormalizePickaxes(player,id) end;return end
+ local d=Config.Pickaxes[kind];if not d then return end
+ local rules=require(game.ReplicatedStorage.Mining.Rules)
+ local stack=rules.PickaxeStack(player,kind);local total=totalOverride or stack.Total
+ local items={};local selected=player:GetAttribute(&quot;EquippedPickaxeItem&quot;)
+ for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute(&quot;Kind&quot;)==kind then table.insert(items,item) end end
+ table.sort(items,function(a,b)
+  if a==b then return false end
+  if a.Name==selected or b.Name==selected then return a.Name==selected end
+  local x,y=a:GetAttribute(&quot;Durability&quot;) or 0,b:GetAttribute(&quot;Durability&quot;) or 0
+  return x&lt;y or x==y and a.Name&lt;b.Name
+ end)
+ -- Migrate old per-item shortcuts before redundant IDs disappear.
+ for _,attr in {&quot;ToolbeltSlots&quot;,&quot;ToolbeltSuppressed&quot;} do
+  local text=player:GetAttribute(attr)
+  if typeof(text)==&quot;string&quot; then
+   local keys=string.split(text,&quot;,&quot;);for i,key in keys do keys[i]=rules.PickaxeKey(player,key) end
+   local nextText=table.concat(keys,&quot;,&quot;);if nextText~=text then player:SetAttribute(attr,nextText) end
+  end
+ end
+ local count=math.ceil(total/d.Durability)
+ for i,item in items do
+  if i&lt;=count then item:SetAttribute(&quot;Durability&quot;,i==1 and total-(count-1)*d.Durability or d.Durability)
+  else item:Destroy() end
+ end
+ if count==0 and player:GetAttribute(&quot;EquippedPickaxe&quot;)==kind then player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil);player:SetAttribute(&quot;EquippedPickaxe&quot;,nil) end
+ return items[1] and items[1].Parent and items[1] or nil
+end
+function Items.Pickaxe(player,kind,durability,id,deferMerge)
  local definition=Config.Pickaxes[kind]; if not definition then return end
  local item=Instance.new(&quot;Folder&quot;); item.Name=id or Http:GenerateGUID(false)
  item:SetAttribute(&quot;Kind&quot;,kind)
  item:SetAttribute(&quot;Durability&quot;,math.clamp(durability or definition.Durability,0,definition.Durability))
- item.Parent=player.Pickaxes; return item
+ item.Parent=player.Pickaxes; if deferMerge then return item end;return Items.NormalizePickaxes(player,kind)
 end
 function Items.Miner(player,build,id,durability)
  local item=Instance.new(&quot;Folder&quot;); item.Name=id or Http:GenerateGUID(false)
@@ -989,7 +1078,7 @@ end
 function Items.Best(player,kind)
  local best
  for _,item in ipairs(player.Pickaxes:GetChildren()) do
-  if item:GetAttribute(&quot;Kind&quot;)==kind and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 and (not best or item:GetAttribute(&quot;Durability&quot;)&gt;best:GetAttribute(&quot;Durability&quot;)) then best=item end
+  if item:GetAttribute(&quot;Kind&quot;)==kind and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 and (not best or item:GetAttribute(&quot;Durability&quot;)&lt;best:GetAttribute(&quot;Durability&quot;)) then best=item end
  end
  return best
 end
@@ -1005,10 +1094,11 @@ function Items.CanHit(player,cost)
 end
 function Items.Wear(player,cost)
  local item=Items.Equipped(player); if not item then return end
- item:SetAttribute(&quot;Durability&quot;,math.max(0,item:GetAttribute(&quot;Durability&quot;)-cost))
- if item:GetAttribute(&quot;Durability&quot;)==0 then
-  local tool=player.Character:FindFirstChildOfClass(&quot;Tool&quot;); if tool then tool:Destroy() end
-  item:Destroy(); player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil); player:SetAttribute(&quot;EquippedPickaxe&quot;,nil)
+ local kind=item:GetAttribute(&quot;Kind&quot;)
+ local stack=require(game.ReplicatedStorage.Mining.Rules).PickaxeStack(player,kind)
+ local total=math.max(0,stack.Total-cost)
+ Items.NormalizePickaxes(player,kind,total)
+ if math.ceil(total/stack.Max)&lt;stack.Count then
   player:SetAttribute(&quot;BreakTipTriggered&quot;,true)
   return true
  end
@@ -1370,24 +1460,42 @@ function Chests.OreLevel(ore)
  for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)&gt;0 then return Config.Pickaxes[id].RequiredLevel end end
  return Config.MaxPlayerLevel+1
 end
+-- Public loot descriptions contain quantities and appearance, never persistent item IDs.
+function Chests.Describe(bag)
+ local rows={}
+ for _,kind in Config.PickaxeOrder do
+  local total=0;local d=Config.Pickaxes[kind]
+  for _,record in bag.Pickaxes do if record.Kind==kind then total+=record.Durability end end
+  if total&gt;0 then table.insert(rows,{Name=d.Name..&quot; pickaxe&quot;,Icon=&quot;Pickaxe&quot;,Type=kind,Count=math.ceil(total/d.Durability)}) end
+ end
+ for _,record in bag.Miners do local build=Rules.Build(record.Build)
+  if build then table.insert(rows,{Name=&quot;Mining machine • &quot;..Config.Heads[build.Head].Name,Icon=&quot;Miner&quot;,Build=record.Build,Count=1}) end
+ end
+ for _,entry in {{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;}} do
+  if (bag[entry[1]] or 0)&gt;0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
+ end
+ for _,ore in Config.InventoryOreOrder do if (bag.Ores[ore] or 0)&gt;0 then table.insert(rows,{Name=ore,Icon=&quot;Ore&quot;,Type=ore,Count=bag.Ores[ore]}) end end
+ return rows
+end
 function Chests.Transfer(player,bag)
+ local received={Ores={},Pickaxes={},Miners={}}
  local free=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player));local level=Progression.PlayerLevel(player);local count=0
  -- Tools first, then machines, then ore stacks; never overfill the bag.
  for i=#bag.Pickaxes,1,-1 do
   local record=bag.Pickaxes[i];local d=Config.Pickaxes[record.Kind]
-  if free&gt;0 and d and level&gt;=d.RequiredLevel then
+  if d and level&gt;=d.RequiredLevel and Rules.PickaxeSpace(player,record.Kind,record.Durability)&lt;=free then
    Items.Pickaxe(player,record.Kind,record.Durability,not player.Pickaxes:FindFirstChild(record.Id) and record.Id or nil)
-   table.remove(bag.Pickaxes,i);free-=1;count+=1
+   table.insert(received.Pickaxes,record);table.remove(bag.Pickaxes,i);free=math.max(0,Progression.Capacity(player)-Rules.BagUsed(player));count+=1
   end
  end
  for i=#bag.Miners,1,-1 do
   local record=bag.Miners[i]
   if free&gt;0 and Rules.Build(record.Build) and level&gt;=Progression.BuildRequiredLevel(record.Build) then
    Items.Miner(player,record.Build,not player.Miners:FindFirstChild(record.Id) and record.Id or nil,record.HeadDurability)
-   table.remove(bag.Miners,i);free-=1;count+=1
+   table.insert(received.Miners,record);table.remove(bag.Miners,i);free-=1;count+=1
   end
  end
- local crystals=math.min(bag.TeleportCrystals or 0,free)
+ local crystals=math.min(bag.TeleportCrystals or 0,free);received.TeleportCrystals=crystals
  if crystals&gt;0 then
   local one,two=Rules.OrbWear(bag.TeleportCrystals,bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges)
   local movedOne=math.min(one,crystals);local movedTwo=math.min(two,crystals-movedOne)
@@ -1398,9 +1506,9 @@ function Chests.Transfer(player,bag)
   bag.TeleportCrystals-=crystals;bag.TeleportOrbOneCharge=one-movedOne;bag.TeleportOrbTwoCharges=two-movedTwo
   free-=crystals;count+=crystals
  end
- local bread=math.min(bag.Bread or 0,free)
+ local bread=math.min(bag.Bread or 0,free);received.Bread=bread
  if bread&gt;0 then player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
- local drinks=math.min(bag.EnergyDrinks or 0,free)
+ local drinks=math.min(bag.EnergyDrinks or 0,free);received.EnergyDrinks=drinks
  if drinks&gt;0 then
   player:SetAttribute(&quot;EnergyDrinks&quot;,(player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+drinks)
   bag.EnergyDrinks-=drinks;free-=drinks;count+=drinks
@@ -1408,21 +1516,22 @@ function Chests.Transfer(player,bag)
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=bag.Ores[ore] or 0
   if n&gt;0 and free&gt;0 and level&gt;=Chests.OreLevel(ore) then
-   local moved=math.min(n,free);player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
+   local moved=math.min(n,free);received.Ores[ore]=moved;player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
    bag.Ores[ore]=n&gt;0 and n or nil
   end
  end
- return count
+ return count,received
 end
 function Chests.Collect(player,chest)
  local bag=contents[chest]
  if not bag or not chest.Parent or not player:GetAttribute(&quot;ProfileReady&quot;) or not Mining.Near(player,chest,4) then return 0 end
  -- Transfer has no yields: two overlapping players cannot receive the same item.
- local count=Chests.Transfer(player,bag)
+ local owner=chest:GetAttribute(&quot;OwnerDisplayName&quot;) or chest:GetAttribute(&quot;OwnerName&quot;) or &quot;A miner&quot;
+ local count,received=Chests.Transfer(player,bag)
  if Chests.Empty(bag) then contents[chest]=nil;chest:Destroy() end
  if count&gt;0 then
   Shop.Give(player)
-  game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Collected &quot;..count..&quot; items from a lost bag.&quot;,&quot;ChestPickup&quot;)
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Collected &quot;..count..&quot; items from a lost bag.&quot;,&quot;ChestPickup&quot;,{Kind=&quot;LostBag&quot;,Owner=owner,Collected=Chests.Describe(received),Remaining=Chests.Describe(bag)})
  end
  return count
 end
@@ -1433,7 +1542,7 @@ function Chests.Drop(player,position)
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances=player.Character and {player.Character} or {};params.RespectCanCollide=true
  local ground=workspace:Raycast(position+Vector3.new(0,2,0),Vector3.new(0,-18,0),params)
  chest.Position=(ground and ground.Position or position)+Vector3.new(0,1,0)
- chest:SetAttribute(&quot;OwnerUserId&quot;,player.UserId);chest:SetAttribute(&quot;OwnerName&quot;,player.Name)
+ chest:SetAttribute(&quot;OwnerUserId&quot;,player.UserId);chest:SetAttribute(&quot;OwnerName&quot;,player.Name);chest:SetAttribute(&quot;OwnerDisplayName&quot;,player.DisplayName)
  for _,x in {-1,1} do
   local band=Instance.new(&quot;Part&quot;);band.Size=Vector3.new(.2,1.8,2.1);band.CFrame=chest.CFrame*CFrame.new(x,0,0);band.Color=Color3.fromRGB(191,151,66);band.Material=Enum.Material.Metal;band.Anchored=true;band.CanCollide=false;band.CanTouch=false;band.Parent=chest
  end
@@ -2408,7 +2517,7 @@ function Controller.Start(player, wall, automatic)
 		repeat
 			local duration = Progression.Duration(player)
 			local deadline = workspace:GetServerTimeNow() + duration
-			cycle:FireClient(player, &quot;Start&quot;, deadline, duration)
+			cycle:FireClient(player, &quot;Start&quot;, deadline, duration, automatic==true)
 			repeat
 				RunService.Heartbeat:Wait()
 				if sessions[player] ~= state then return end
@@ -2842,11 +2951,12 @@ function Codec.Apply(player,data)
   local picks=typeof(data.Pickaxes)==&quot;table&quot; and data.Pickaxes or {}
   for id,record in pairs(picks) do
    if typeof(id)==&quot;string&quot; and #id&lt;=64 and typeof(record)==&quot;table&quot; and Config.Pickaxes[record.Kind] and count(record.Durability)&gt;0 then
-    local item=Items.Pickaxe(player,record.Kind,count(record.Durability),id)
+    local item=Items.Pickaxe(player,record.Kind,count(record.Durability),id,true)
     if id==data.EquippedItem then player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); player:SetAttribute(&quot;EquippedPickaxe&quot;,record.Kind) end
    end
   end
  end
+ Items.NormalizePickaxes(player)
  local bag=typeof(data.Inventory)==&quot;table&quot; and data.Inventory or {}
  local warehouse=typeof(data.Warehouse)==&quot;table&quot; and data.Warehouse or {}
  for id in pairs(Config.Ores) do player.Inventory[id].Value=count(bag[id]); player.Warehouse[id].Value=count(warehouse[id]) end
@@ -3613,6 +3723,10 @@ local function setup(player)
   local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
   local root=character:WaitForChild(&quot;HumanoidRootPart&quot;,10)
   if humanoid and root and character==player.Character then
+   -- Height scales with power squared. Preserve either native jumping mode at half height.
+   if not humanoid:GetAttribute(&quot;ValleyJumpScaled&quot;) then
+    humanoid.JumpHeight*=.5;humanoid.JumpPower*=math.sqrt(.5);humanoid:SetAttribute(&quot;ValleyJumpScaled&quot;,true)
+   end
    local handled=false
    local function died()
     if handled or character~=player.Character then return end;handled=true
@@ -3739,7 +3853,7 @@ local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
 
--- Keep one real Roblox Tool per owned pickaxe. CoreGui handles slots and unequipping.
+-- Persistent Tools remain real Roblox tools; custom shortcuts select a type stack.
 function Shop.Give(player)
  local backpack=player:FindFirstChildOfClass(&quot;Backpack&quot;)
  if not backpack then return end
@@ -3788,7 +3902,9 @@ end
 
 function Shop.Equip(player,itemId)
  if typeof(itemId)~=&quot;string&quot; then return end
- local item=player.Pickaxes:FindFirstChild(itemId)
+ local kind=itemId:match(&quot;^PickaxeStack:(.+)$&quot;)
+ local item=kind and Items.Best(player,kind) or player.Pickaxes:FindFirstChild(itemId)
+ if item then item=Items.Best(player,item:GetAttribute(&quot;Kind&quot;)) end
  if not item or (item:GetAttribute(&quot;Durability&quot;) or 0)&lt;=0 then return &quot;That pickaxe is not available in your bag.&quot; end
  player:SetAttribute(&quot;EquippedPickaxeItem&quot;,item.Name); Shop.Give(player)
  return Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)].Name..&quot; pickaxe equipped.&quot;
@@ -3883,6 +3999,7 @@ end
 function Sprint.Reset(player)
  local maximum=Progression.MaxEnergy(player)
  states[player]={Energy=maximum,Wanted=false,Exhausted=false,LastDrain=-math.huge}
+ player:SetAttribute(&quot;SprintResetSequence&quot;,(player:GetAttribute(&quot;SprintResetSequence&quot;) or 0)+1)
  player:SetAttribute(&quot;Resting&quot;,false); player:SetAttribute(&quot;Energy&quot;,maximum); player:SetAttribute(&quot;MaxEnergy&quot;,maximum); player:SetAttribute(&quot;Sprinting&quot;,false)
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;); if h then h.WalkSpeed=E.WalkSpeed end
 end
@@ -3900,7 +4017,8 @@ function Sprint.Step(player,dt)
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
  if not (player:GetAttribute(&quot;StudioFlying&quot;)==true and (game:GetService(&quot;RunService&quot;):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ) then
-  root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero; s.Wanted=false
+  root.CFrame=CFrame.new(0,4,110); root.AssemblyLinearVelocity=Vector3.zero
+  if not ((player:GetAttribute(&quot;AutoRun&quot;) or 0)&gt;0 and player:GetAttribute(&quot;AutoRunEnabled&quot;)==true) then s.Wanted=false end
  end
   if player:GetAttribute(&quot;StudioFlying&quot;)==true and (game:GetService(&quot;RunService&quot;):IsStudio() or Config.AdminUserIds[player.UserId]==true) then
   s.Wanted=false;player:SetAttribute(&quot;Sprinting&quot;,false);player:SetAttribute(&quot;Resting&quot;,false);return
@@ -5150,6 +5268,61 @@ RunService.PreRender:Connect(function()
  local running=player:GetAttribute(&quot;Sprinting&quot;)==true
  sound.PlaybackSpeed=2*(running and .9 or .85)*math.clamp(speed/(running and Config.Energy.RunSpeed or Config.Energy.WalkSpeed),.1,2)
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">LootReceipt</string><ProtectedString name="Source">-- Server pickup receipt, shown after other menus finish. It never requests or grants loot.
+local player=game.Players.LocalPlayer
+local remotes=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(remotes.UI)
+local Config=require(remotes.Config)
+local Rules=require(remotes.Rules)
+local Input=game:GetService(&quot;UserInputService&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;LostBagReceipt&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=85;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local shade=Instance.new(&quot;Frame&quot;);shade.Name=&quot;Backdrop&quot;;shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.fromRGB(16,12,8);shade.BackgroundTransparency=.32;shade.Visible=false;shade.Active=true;shade.Parent=gui
+local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;LootCard&quot;;card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.BackgroundColor3=Color3.fromRGB(53,40,30);card.BorderSizePixel=0;card.Parent=shade
+Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,14)
+local edge=Instance.new(&quot;UIStroke&quot;);edge.Color=Color3.fromRGB(190,148,78);edge.Thickness=2;edge.Parent=card
+local emblem=UI.Preview(card,&quot;GoldChest&quot;);emblem.Size=UDim2.fromOffset(76,74);emblem.Position=UDim2.fromOffset(10,8);emblem.CurrentCamera.FieldOfView=32
+local heading=UI.Text(card,&quot;RECOVERED TREASURE&quot;,UDim2.new(1,-106,0,25),UDim2.fromOffset(92,12),14);heading.TextColor3=UI.Colors.Gold;heading.Font=Enum.Font.GothamBold;heading.TextXAlignment=Enum.TextXAlignment.Left
+local owner=UI.Text(card,&quot;&quot;,UDim2.new(1,-106,0,46),UDim2.fromOffset(92,36),20);owner.Name=&quot;Owner&quot;;owner.Font=Enum.Font.GothamBold;owner.TextXAlignment=Enum.TextXAlignment.Left
+local scroll=UI.Scroll(card,UDim2.new(1,-28,1,-154),UDim2.fromOffset(14,92));scroll.Name=&quot;LootList&quot;;scroll.ScrollBarImageColor3=UI.Colors.Gold
+local queue={};local active=false
+local function close() shade.Visible=false;if active then active=false;player:SetAttribute(&quot;LocalGiftActive&quot;,false) end end
+local done=UI.Button(card,&quot;Pack it away&quot;,UDim2.new(1,-28,0,40),UDim2.new(0,14,1,-52),close);done.Name=&quot;CloseReceipt&quot;;done.BackgroundColor3=Color3.fromRGB(155,113,54)
+local function section(title,rows)
+ if #rows==0 then return end
+ local headingRow=UI.Row(scroll,28);headingRow.BackgroundTransparency=1
+ local text=UI.Text(headingRow,title,UDim2.fromScale(1,1),nil,14);text.Font=Enum.Font.GothamBold;text.TextXAlignment=Enum.TextXAlignment.Left;text.TextColor3=Color3.fromRGB(239,207,154)
+ for _,entry in rows do
+  local row=UI.Row(scroll,60);row.BackgroundColor3=Color3.fromRGB(72,56,41)
+  local color=entry.Icon==&quot;Pickaxe&quot; and Config.Pickaxes[entry.Type].Color or entry.Icon==&quot;Ore&quot; and Config.Ores[entry.Type].Color or nil
+  local picture=entry.Icon==&quot;Miner&quot; and require(remotes.MinerPreview).Thumbnail(row,Rules.Build(entry.Build)) or UI.Preview(row,entry.Icon,color)
+  picture.Size=UDim2.fromOffset(64,54);picture.Position=UDim2.fromOffset(2,3)
+  if entry.Icon~=&quot;Miner&quot; then picture.CurrentCamera.FieldOfView=35 end
+  local label=UI.Text(row,entry.Name..&quot; ×&quot;..entry.Count,UDim2.new(1,-78,1,0),UDim2.fromOffset(72,0),15);label.TextXAlignment=Enum.TextXAlignment.Left
+ end
+end
+local function blocked()
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return true end
+ local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;);if not h or h.Health&lt;=0 then return true end
+ for _,key in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalDebugEnabled&quot;} do if player:GetAttribute(key) then return true end end
+ return false
+end
+remotes.Feedback.OnClientEvent:Connect(function(_,cue,payload)
+ if cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then table.insert(queue,payload) end
+end)
+local elapsed=0
+game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
+ elapsed+=dt;if elapsed&lt;.1 then return end;elapsed=0
+ if not active and #queue&gt;0 and not blocked() then
+  local payload=table.remove(queue,1);UI.Clear(scroll);scroll.CanvasPosition=Vector2.zero
+  owner.Text=payload.Owner..&quot;&apos;s lost bag&quot;
+  section(&quot;You collected&quot;,payload.Collected);section(&quot;Still in the chest&quot;,payload.Remaining)
+  active=true;player:SetAttribute(&quot;LocalGiftActive&quot;,true);shade.Visible=true
+ end
+ if active and not player:GetAttribute(&quot;ProfileReady&quot;) then close() end
+end)
+Input.InputBegan:Connect(function(input) if active and input.KeyCode==Enum.KeyCode.Escape then close() end end)
+player.CharacterRemoving:Connect(function() close();table.clear(queue) end)
+UI.Responsive(gui,function(_,size)card.Size=UDim2.fromOffset(math.min(520,size.X-24),math.min(520,size.Y-28))end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Merchants</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local Marketplace=game:GetService(&quot;MarketplaceService&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
@@ -5350,6 +5523,7 @@ local Config = require(remotes.Config)
 local Progression = require(remotes.Progression)
 local UI=require(remotes.UI)
 local Rules=require(remotes.Rules)
+local SwingTiming=require(remotes.SwingTiming)
 local focused=true
 local autoTarget,nextAuto=nil,0
 local gui = Instance.new(&quot;ScreenGui&quot;)
@@ -5415,13 +5589,19 @@ local function distance(root, wall)
 	local half = wall.Size/2
 	return (p-Vector3.new(math.clamp(p.X,-half.X,half.X),math.clamp(p.Y,-half.Y,half.Y),math.clamp(p.Z,-half.Z,half.Z))).Magnitude
 end
-remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration)
-	stopAnimation()
-	if action==&quot;Stop&quot; then autoTarget=nil;nextAuto=os.clock()+.3 end
- if action ~= &quot;Start&quot; then return end
-	local character = player.Character
-	local tool = character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-	animation = {Tool=tool, Deadline=deadline, Duration=duration}
+remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration, automatic)
+ if action==&quot;Hit&quot; then
+  -- Auto swings keep their phase across hit receipts and successive server cycles.
+  if animation and not animation.Timing.Automatic then stopAnimation() end
+  return
+ end
+ if action==&quot;Stop&quot; then stopAnimation();autoTarget=nil;nextAuto=os.clock()+.3;return end
+ if action~=&quot;Start&quot; then return end
+ local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
+ local timing=SwingTiming.Start(animation and animation.Tool==tool and animation.Timing,deadline,duration,automatic,os.clock())
+ if not timing then return end
+ if not animation or animation.Tool~=tool or not timing.Automatic then stopAnimation();animation={Tool=tool} end
+ animation.Timing=timing
 end)
 local function autoEligible(wall)
  local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
@@ -5473,13 +5653,15 @@ RunService.RenderStepped:Connect(function()
   local detail=debugEnabled and (target:GetAttribute(&quot;RequiredStrength&quot;) and ((passages:GetAttribute(target.Name..&quot;Hits&quot;) or 0)..&quot; / &quot;..Config.PassageHits..&quot; hits&quot;) or string.format(&quot;%.2fs per hit&quot;,Progression.Duration(player))) or &quot;&quot;
 		hint.Text = targetName(target) .. (detail~=&quot;&quot; and &quot; • &quot;..detail or &quot;&quot;) .. &quot;\n&quot; .. mode
 	end
-	if animation then
+end)
+-- Animate independently from target selection; automatic swings do not depend on input being held.
+RunService.PreRender:Connect(function()
+ local character=player.Character
+ if animation then
 		        local tool=animation.Tool
-        if not tool or tool.Parent~=character then
-            tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-            animation.Tool=tool
-        end
-        if not tool then return end
+        if tool and tool.Parent~=character then stopAnimation();return end
+        if not tool then tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;);animation.Tool=tool end
+        if not tool or not tool:GetAttribute(&quot;PickaxeId&quot;) then stopAnimation();return end
         if not animation.Joint then
             local handle=tool:FindFirstChild(&quot;Handle&quot;)
             for _,joint in ipairs(character:GetDescendants()) do
@@ -5490,7 +5672,7 @@ RunService.RenderStepped:Connect(function()
             end
         end
         if not animation.Joint then return end
-		local progress = math.clamp(1-(animation.Deadline-workspace:GetServerTimeNow())/animation.Duration,0,1)
+		local progress=SwingTiming.Progress(animation.Timing,os.clock(),workspace:GetServerTimeNow())
 		-- One complete forward/back arc per server cycle, regardless of speed upgrades.
 		animation.Joint.C1 = animation.Rest * CFrame.Angles(math.rad(-60)*math.sin(math.pi*progress),0,0)
 		-- The swing itself communicates mining; no progress popup.
@@ -5977,7 +6159,10 @@ local function drawInventory()
  end
  for index,entry in {{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;,&quot;EquipTeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;,&quot;EquipBread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;,&quot;EquipEnergyDrink&quot;}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
-  if n&gt;0 then item(action,label..&quot; ×&quot;..n..(key==&quot;TeleportCrystals&quot; and (&quot;\nNext orb: &quot;..Rules.OrbCharges(player)..&quot;/3 charges&quot;) or &quot;\nClick to equip&quot;),icon,nil,key,function() request(action) end,nil,-4+index) end
+  if n&gt;0 then
+   local card=item(action,label..&quot; ×&quot;..n..&quot;\nClick to equip&quot;,icon,nil,key,function() request(action) end,nil,-4+index)
+   if key==&quot;TeleportCrystals&quot; then UI.Durability(card,Rules.OrbCharges(player)/3) end
+  end
  end
  for _,id in Config.InventoryOreOrder do
   if bag[id].Value&gt;0 then item(id..&quot;Stack&quot;,id..&quot; ×&quot;..bag[id].Value,&quot;Ore&quot;,Config.Ores[id].Color) end
@@ -5985,12 +6170,17 @@ local function drawInventory()
  for _,stack in miners:GetChildren() do
   local spec=Rules.Build(stack:GetAttribute(&quot;Build&quot;))
   if spec and not stack:GetAttribute(&quot;Building&quot;) then
-   item(stack.Name,&quot;Miner\n&quot;..Config.Heads[spec.Head].Name..&quot; • &quot;..math.floor((stack:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability*100)..&quot;%&quot;,&quot;Miner&quot;,nil,nil,nil,spec,1000+count)
+   local card=item(stack.Name,&quot;Miner\n&quot;..Config.Heads[spec.Head].Name,&quot;Miner&quot;,nil,nil,nil,spec,1000+count)
+   UI.Durability(card,(stack:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability)
   end
  end
- for _,pick in picks:GetChildren() do
-  local d=Config.Pickaxes[pick:GetAttribute(&quot;Kind&quot;)]
-  if d then item(pick.Name,d.Name..&quot; pickaxe\n&quot;..pick:GetAttribute(&quot;Durability&quot;)..&quot; / &quot;..d.Durability,&quot;Pickaxe&quot;,d.Color,&quot;Pickaxe:&quot;..pick.Name,function() request(&quot;EquipPickaxe&quot;,pick.Name) end,nil,100+d.Strength) end
+ for _,kind in Config.PickaxeOrder do
+  local d=Config.Pickaxes[kind];local stack=Rules.PickaxeStack(player,kind)
+  if stack.Count&gt;0 then
+   local key=&quot;PickaxeStack:&quot;..kind
+   local card=item(key,d.Name..&quot; pickaxe ×&quot;..stack.Count,&quot;Pickaxe&quot;,d.Color,key,function() request(&quot;EquipPickaxe&quot;,key) end,nil,100+d.Strength)
+   UI.Durability(card,stack.Remaining/stack.Max)
+  end
  end
  if count==0 then grid:Destroy();labelRow(&quot;Your bag is empty. Mine ore or build a miner.&quot;,70) end
  UI.Text(footer,Input.TouchEnabled and &quot;Hold a pickaxe or supply, then drag it to a shortcut. Drag shortcuts out to remove.&quot; or &quot;Drag pickaxes and supplies to the toolbelt. Drag shortcuts out to remove. B closes the bag.&quot;,UDim2.fromScale(1,1),nil,13)
@@ -6155,8 +6345,8 @@ toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new(&quot;BindableEvent&quot;);equipBelt.Name=&quot;EquipBeltItem&quot;;equipBelt.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~=&quot;string&quot; then return end
- local id=key:match(&quot;^Pickaxe:(.+)$&quot;)
- if id then request(&quot;EquipPickaxe&quot;,id)
+ local id=key:match(&quot;^PickaxeStack:(.+)$&quot;)
+ if id then request(&quot;EquipPickaxe&quot;,key)
  elseif key==&quot;Bread&quot; then request(&quot;EquipBread&quot;)
  elseif key==&quot;EnergyDrinks&quot; then request(&quot;EquipEnergyDrink&quot;)
  elseif key==&quot;TeleportCrystals&quot; then request(&quot;EquipTeleportCrystal&quot;) end
@@ -6277,8 +6467,8 @@ showToast=function(message)
  end)
 end
 local localToast=Instance.new(&quot;BindableEvent&quot;);localToast.Name=&quot;LocalToast&quot;;localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
-remotes.Feedback.OnClientEvent:Connect(function(message,cue)
- if cue==&quot;DailyGift&quot; then return end
+remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
+ if cue==&quot;DailyGift&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
  showToast(message)
 end)
@@ -6358,7 +6548,7 @@ local focused=true
 local function automatic() return Progression.Level(player,&quot;AutoRun&quot;)&gt;0 and player:GetAttribute(&quot;AutoRunEnabled&quot;)==true end
 local function blocked()
  if not focused or Input:GetFocusedTextBox() or not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return true end
- for _,name in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalSettingsActive&quot;} do if player:GetAttribute(name) then return true end end
+ for _,name in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;} do if player:GetAttribute(name) then return true end end
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  return not h or h.Health&lt;=0
 end
@@ -6380,6 +6570,8 @@ Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;); Actions:SetPosition(&quot;
 Input.WindowFocusReleased:Connect(function() focused=false;set(false) end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() set(false) end)
+-- The server resets its input state after a spawn; resend even if local intent was already true.
+player:GetAttributeChangedSignal(&quot;SprintResetSequence&quot;):Connect(function() wanted=nil end)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalMerchantActive&quot;) then set(false) end end)
 for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
@@ -6583,15 +6775,15 @@ local buttons={};local dragging;local signature=&quot;&quot;;local cardWidth,car
 local function info(key)
  if key==&quot;Bread&quot; then return &quot;Bread ×&quot;..(player:GetAttribute(key) or 0),&quot;Bread&quot; end
  if key==&quot;EnergyDrinks&quot; then return &quot;Drink ×&quot;..(player:GetAttribute(key) or 0),&quot;EnergyDrink&quot; end
- if key==&quot;TeleportCrystals&quot; then return &quot;Orb ×&quot;..(player:GetAttribute(key) or 0)..&quot; • &quot;..Rules.OrbCharges(player)..&quot;/3&quot;,&quot;TeleportCrystal&quot; end
- local id=key:match(&quot;^Pickaxe:(.+)$&quot;);local item=id and player.Pickaxes:FindFirstChild(id)
- local d=item and Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)]
- if d then return d.Name..&quot;\n&quot;..(item:GetAttribute(&quot;Durability&quot;) or 0),&quot;Pickaxe&quot;,d.Color end
+ if key==&quot;TeleportCrystals&quot; then return &quot;Orb ×&quot;..(player:GetAttribute(key) or 0),&quot;TeleportCrystal&quot;,nil,Rules.OrbCharges(player)/3 end
+ local kind=key:match(&quot;^PickaxeStack:(.+)$&quot;);local d=kind and Config.Pickaxes[kind]
+ local stack=d and Rules.PickaxeStack(player,kind)
+ if stack and stack.Count&gt;0 then return d.Name..&quot; ×&quot;..stack.Count,&quot;Pickaxe&quot;,d.Color,stack.Remaining/stack.Max end
  return &quot;Empty&quot;,nil
 end
 local function toolKey(tool)
  if not tool then return end
- if tool:GetAttribute(&quot;PickaxeId&quot;) then return &quot;Pickaxe:&quot;..(tool:GetAttribute(&quot;ItemId&quot;) or &quot;&quot;) end
+ if tool:GetAttribute(&quot;PickaxeId&quot;) then return &quot;PickaxeStack:&quot;..tool:GetAttribute(&quot;PickaxeId&quot;) end
  if tool:GetAttribute(&quot;BreadTool&quot;) then return &quot;Bread&quot; end
  if tool:GetAttribute(&quot;EnergyDrinkTool&quot;) then return &quot;EnergyDrinks&quot; end
  if tool:GetAttribute(&quot;TeleportCrystalTool&quot;) then return &quot;TeleportCrystals&quot; end
@@ -6639,7 +6831,7 @@ local function redraw()
  slots=Belt.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;))
  for _,button in buttons do button:Destroy() end;buttons={}
  for i=1,10 do
-  local key=slots[i];local caption,kind,color=info(key)
+  local key=slots[i];local caption,kind,color,fraction=info(key)
   local button,label,view
   if kind then button,label,view=UI.ItemTile(strip,&quot;Slot&quot;..i,caption,kind,color,function() equip(key) end)
   else
@@ -6653,6 +6845,7 @@ local function redraw()
   local hotkey=UI.Text(button,i==10 and &quot;0&quot; or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
   hotkey.Name=&quot;Hotkey&quot;;hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
   local stroke=Instance.new(&quot;UIStroke&quot;);stroke.Name=&quot;SelectionBorder&quot;;stroke.Thickness=2;stroke.Color=UI.Colors.Gold;stroke.Enabled=false;stroke.Parent=button
+  if fraction then UI.Durability(button,fraction) end
   buttons[i]=button
  end
  sizeBar()
@@ -6709,8 +6902,9 @@ Input.InputChanged:Connect(function(input)
   if drag.Input.UserInputType==Enum.UserInputType.Touch and os.clock()-drag.Time&lt;.22 then finish(true);return end
   drag.Active=true;player:SetAttribute(&quot;LocalBeltSuppressClickUntil&quot;,os.clock()+60)
   if drag.Scroll then drag.Scroll.ScrollingEnabled=false end;strip.ScrollingEnabled=false
-  local caption,kind,color=info(drag.Key)
+  local caption,kind,color,fraction=info(drag.Key)
   drag.Ghost=UI.ItemTile(gui,&quot;DraggedItem&quot;,caption,kind,color)
+  if fraction then UI.Durability(drag.Ghost,fraction) end
   drag.Ghost.Size=UDim2.fromOffset(82,76);drag.Ghost.AnchorPoint=Vector2.new(.5,.5)
  end
  if drag.Active then drag.Ghost.Position=UDim2.fromOffset(drag.Position.X,drag.Position.Y) end
@@ -6747,7 +6941,9 @@ Run.Heartbeat:Connect(function(dt)
   button.SelectionBorder.Enabled=slots[i]~=&quot;&quot; and slots[i]==selected
   local label=button:FindFirstChild(&quot;Caption&quot;);local view=button:FindFirstChildOfClass(&quot;ViewportFrame&quot;)
   if label and view then
-   label.Text=info(slots[i]);local empty=not Belt.Has(player,slots[i])
+   local caption,_,_,fraction=info(slots[i]);label.Text=caption
+   if fraction then UI.Durability(button,fraction) end
+   local empty=not Belt.Has(player,slots[i])
    view.ImageTransparency=empty and .65 or 0;label.TextColor3=empty and Color3.fromRGB(159,164,171) or UI.Colors.Text
    button.BackgroundColor3=empty and Color3.fromRGB(56,61,68) or UI.Colors.Row
   end

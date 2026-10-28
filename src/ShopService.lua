@@ -7,7 +7,7 @@ local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
--- Keep one real Roblox Tool per owned pickaxe. CoreGui handles slots and unequipping.
+-- Persistent Tools remain real Roblox tools; custom shortcuts select a type stack.
 function Shop.Give(player)
  local backpack=player:FindFirstChildOfClass("Backpack")
  if not backpack then return end
@@ -56,7 +56,9 @@ end
 
 function Shop.Equip(player,itemId)
  if typeof(itemId)~="string" then return end
- local item=player.Pickaxes:FindFirstChild(itemId)
+ local kind=itemId:match("^PickaxeStack:(.+)$")
+ local item=kind and Items.Best(player,kind) or player.Pickaxes:FindFirstChild(itemId)
+ if item then item=Items.Best(player,item:GetAttribute("Kind")) end
  if not item or (item:GetAttribute("Durability") or 0)<=0 then return "That pickaxe is not available in your bag." end
  player:SetAttribute("EquippedPickaxeItem",item.Name); Shop.Give(player)
  return Config.Pickaxes[item:GetAttribute("Kind")].Name.." pickaxe equipped."

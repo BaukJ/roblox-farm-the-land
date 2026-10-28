@@ -40,15 +40,15 @@ local buttons={};local dragging;local signature="";local cardWidth,cardHeight=76
 local function info(key)
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink" end
- if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0).." • "..Rules.OrbCharges(player).."/3","TeleportCrystal" end
- local id=key:match("^Pickaxe:(.+)$");local item=id and player.Pickaxes:FindFirstChild(id)
- local d=item and Config.Pickaxes[item:GetAttribute("Kind")]
- if d then return d.Name.."\n"..(item:GetAttribute("Durability") or 0),"Pickaxe",d.Color end
+ if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
+ local kind=key:match("^PickaxeStack:(.+)$");local d=kind and Config.Pickaxes[kind]
+ local stack=d and Rules.PickaxeStack(player,kind)
+ if stack and stack.Count>0 then return d.Name.." ×"..stack.Count,"Pickaxe",d.Color,stack.Remaining/stack.Max end
  return "Empty",nil
 end
 local function toolKey(tool)
  if not tool then return end
- if tool:GetAttribute("PickaxeId") then return "Pickaxe:"..(tool:GetAttribute("ItemId") or "") end
+ if tool:GetAttribute("PickaxeId") then return "PickaxeStack:"..tool:GetAttribute("PickaxeId") end
  if tool:GetAttribute("BreadTool") then return "Bread" end
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
  if tool:GetAttribute("TeleportCrystalTool") then return "TeleportCrystals" end
@@ -96,7 +96,7 @@ local function redraw()
  slots=Belt.Decode(player:GetAttribute("ToolbeltSlots"))
  for _,button in buttons do button:Destroy() end;buttons={}
  for i=1,10 do
-  local key=slots[i];local caption,kind,color=info(key)
+  local key=slots[i];local caption,kind,color,fraction=info(key)
   local button,label,view
   if kind then button,label,view=UI.ItemTile(strip,"Slot"..i,caption,kind,color,function() equip(key) end)
   else
@@ -110,6 +110,7 @@ local function redraw()
   local hotkey=UI.Text(button,i==10 and "0" or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
   hotkey.Name="Hotkey";hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
   local stroke=Instance.new("UIStroke");stroke.Name="SelectionBorder";stroke.Thickness=2;stroke.Color=UI.Colors.Gold;stroke.Enabled=false;stroke.Parent=button
+  if fraction then UI.Durability(button,fraction) end
   buttons[i]=button
  end
  sizeBar()
@@ -166,8 +167,9 @@ Input.InputChanged:Connect(function(input)
   if drag.Input.UserInputType==Enum.UserInputType.Touch and os.clock()-drag.Time<.22 then finish(true);return end
   drag.Active=true;player:SetAttribute("LocalBeltSuppressClickUntil",os.clock()+60)
   if drag.Scroll then drag.Scroll.ScrollingEnabled=false end;strip.ScrollingEnabled=false
-  local caption,kind,color=info(drag.Key)
+  local caption,kind,color,fraction=info(drag.Key)
   drag.Ghost=UI.ItemTile(gui,"DraggedItem",caption,kind,color)
+  if fraction then UI.Durability(drag.Ghost,fraction) end
   drag.Ghost.Size=UDim2.fromOffset(82,76);drag.Ghost.AnchorPoint=Vector2.new(.5,.5)
  end
  if drag.Active then drag.Ghost.Position=UDim2.fromOffset(drag.Position.X,drag.Position.Y) end
@@ -204,7 +206,9 @@ Run.Heartbeat:Connect(function(dt)
   button.SelectionBorder.Enabled=slots[i]~="" and slots[i]==selected
   local label=button:FindFirstChild("Caption");local view=button:FindFirstChildOfClass("ViewportFrame")
   if label and view then
-   label.Text=info(slots[i]);local empty=not Belt.Has(player,slots[i])
+   local caption,_,_,fraction=info(slots[i]);label.Text=caption
+   if fraction then UI.Durability(button,fraction) end
+   local empty=not Belt.Has(player,slots[i])
    view.ImageTransparency=empty and .65 or 0;label.TextColor3=empty and Color3.fromRGB(159,164,171) or UI.Colors.Text
    button.BackgroundColor3=empty and Color3.fromRGB(56,61,68) or UI.Colors.Row
   end

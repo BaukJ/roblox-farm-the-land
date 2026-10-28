@@ -12,12 +12,12 @@ local p=testPlayer(1);p.Inventory:FindFirstChild("Clay").Value=28
 for _,v in p.Inventory:GetChildren() do p.Inventory[v.Name]=v end
 Items.Pickaxe(p,"Wooden",101,"kept")
 local bag={Ores={Clay=4,Copper=6},Pickaxes={{Kind="Copper",Durability=512,Id="copper"},{Kind="Wooden",Durability=123,Id="wood"}},Miners={{Build="H1|E1|B1|F1",HeadDurability=73,Id="miner"}}}
-assert(Chests.Transfer(p,bag)==1 and Rules.BagUsed(p)==30)
-assert(p.Pickaxes:FindFirstChild("wood"):GetAttribute("Durability")==123)
-assert(#bag.Pickaxes==1 and bag.Ores.Clay==4 and bag.Ores.Copper==6 and #bag.Miners==1)
+assert(Chests.Transfer(p,bag)==2 and Rules.BagUsed(p)==30)
+assert(Rules.PickaxeStack(p,"Wooden").Total==224 and #p.Pickaxes:GetChildren()==1)
+assert(#bag.Pickaxes==1 and bag.Ores.Clay==3 and bag.Ores.Copper==6 and #bag.Miners==1)
 assert(Chests.Transfer(p,bag)==0,"Full bag duplicated loot")
 local other=testPlayer(4);for _,v in other.Inventory:GetChildren() do other.Inventory[v.Name]=v end
-assert(Chests.Transfer(other,bag)==11 and #bag.Pickaxes==0 and #bag.Miners==1)
+assert(Chests.Transfer(other,bag)==10 and #bag.Pickaxes==0 and #bag.Miners==1)
 assert(other.Pickaxes:FindFirstChild("copper"):GetAttribute("Durability")==512 and other.Inventory.Copper.Value==6)
 local veteran=testPlayer(Config.MinersLevel);for _,v in veteran.Inventory:GetChildren() do veteran.Inventory[v.Name]=v end
 assert(Chests.Transfer(veteran,bag)==1 and Chests.Empty(bag))

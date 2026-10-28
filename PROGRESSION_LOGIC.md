@@ -38,3 +38,6 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - Village teleport orbs each hold three charges, spending one only after a successful return to the village; the third use removes that orb. Use the most depleted orb first. Preserve individual remaining charges across save/rejoin and partial death-chest recovery; new orbs always start at three. Bag capacity counts orbs rather than charges.
 
 - Warehouse material costs are exactly double the previous rounded recipes at every rank: ranks1–19 use2×ceil(6×1.15^(rank−1)) of that rank’s ore; rank20 uses128 Diamond. Other final upgrade categories retain64 Diamond; warehouse coin prices and capacity gains stay unchanged.
+
+- Pickaxes of each type pool remaining durability exactly, with full spares and at most one partly worn active item. Two half-worn tools become one full tool; bag capacity counts the resulting tools. Preserve total wear, equipped identity where possible, and saved shortcut positions on migration/pickup/rejoin. Mining spends wear across a stack boundary without a free refill, using the next spare automatically. Incoming partial tools may merge into a full bag only when the merged count does not require another space.
+- Jump height is half the native per-character baseline, preserving either jump mode (JumpHeight ×0.5; JumpPower ×sqrt(0.5)).
