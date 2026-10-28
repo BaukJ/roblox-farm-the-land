@@ -2,6 +2,8 @@ local player=game.Players.LocalPlayer
 local UI=require(game.ReplicatedStorage.Mining.UI)
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
+local shownCash=cash.Value
+local balanceAnimation=false
 local gui=Instance.new("ScreenGui");gui.Name="MiningHUD";gui.DisplayOrder=40;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild("PlayerGui")
 local label=Instance.new("TextButton");label.Name="Cash";label.AutoButtonColor=true;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
@@ -52,8 +54,25 @@ local function refresh()
  fill.Size=UDim2.fromScale(level==Config.MaxPlayerLevel and 1 or math.clamp((xp-current)/math.max(1,nextXP-current),0,1),1)
  levelText.Text="LEVEL "..level..(level==Config.MaxPlayerLevel and " • MAX" or " • "..compact(xp-current).." / "..compact(nextXP-current).." XP")
  xpBar.Visible=not player:GetAttribute("LocalShopActive")
- label.Text="◉ "..compact(cash.Value);label.Visible=not player:GetAttribute("LocalShopActive") end
+ label.Text="◉ "..(balanceAnimation and require(game.ReplicatedStorage.Mining.NumberFormat).Exact(math.floor(shownCash)) or compact(shownCash));label.Visible=not player:GetAttribute("LocalShopActive") end
 player:GetAttributeChangedSignal("XP"):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal("LocalShopActive"):Connect(refresh);refresh()
+local balanceEvent=Instance.new("BindableEvent");balanceEvent.Name="AnimateCoinBalance";balanceEvent.Parent=gui
+local balanceGeneration=0
+balanceEvent.Event:Connect(function(before,delay,duration)
+ balanceGeneration+=1;local generation=balanceGeneration
+ balanceAnimation=true;shownCash=before;refresh()
+ if not duration then return end
+ task.delay(delay,function()
+  local started=os.clock();local connection
+  connection=game:GetService("RunService").RenderStepped:Connect(function()
+   if generation~=balanceGeneration then connection:Disconnect();return end
+   local t=math.clamp((os.clock()-started)/duration,0,1)
+   shownCash=before+(cash.Value-before)*(1-(1-t)^3);refresh()
+   if t>=1 then connection:Disconnect();balanceAnimation=false;shownCash=cash.Value;refresh() end
+  end)
+ end)
+end)
+cash.Changed:Connect(function() if not balanceAnimation then shownCash=cash.Value;refresh() end end)
 
 -- Local celebration, driven by replicated permanent XP. Profile loading never triggers it.
 local Tween=game:GetService("TweenService")

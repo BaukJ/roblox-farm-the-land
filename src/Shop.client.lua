@@ -6,7 +6,6 @@ local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
 local CommerceConfig=require(remotes.CommerceConfig)
-local CommerceRules=require(remotes.CommerceRules)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -153,7 +152,7 @@ local function drawUpgrades()
   watch(function()
    if player:GetAttribute("DoubleXPOwned") then cost.Text="Owned";return end
    local info=passInfo[definition.Id]
-   cost.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Checking price…"
+   cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
    if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()
     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.GamePass)
     passInfo[definition.Id]=ok and result or {};refresh()
@@ -161,13 +160,13 @@ local function drawUpgrades()
   end)
   UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return
  end
- for _,kind in {"SmallCoinChest","LargeCoinChest"} do
+ for _,kind in {"TeleportCrystal","TeleportCrystalPack"} do
   local definition=CommerceConfig.Products[kind]
-  local row,text,cost=tile(grid,"Buy"..kind,"GoldChest",Color3.fromRGB(235,187,64),function() request(kind) end)
+  local row,text,cost=tile(grid,"Buy"..kind,"TeleportCrystal",Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
-   text.Text=definition.Name.."\n◉ "..compact(CommerceRules.ShopChestGold(Progression.PlayerLevel(player),kind)).." • grows with your level"
+   text.Text=definition.Name.."\n"..definition.Crystals..(definition.Crystals==1 and " orb • 3 journeys home" or " orbs • 3 journeys home each")
    local info=passInfo[definition.Id]
-   cost.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Checking price…"
+   cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
    if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()
     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
     passInfo[definition.Id]=ok and result or {};refresh()
@@ -186,7 +185,7 @@ local function drawUpgrades()
   local definition=CommerceConfig.Products.EnergyDrink
   watch(function()
    local info=passInfo[definition.Id]
-   price.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or "Checking price…"
+   price.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
    if info==nil then passInfo[definition.Id]=false;task.spawn(function()
     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
     passInfo[definition.Id]=ok and result or {};refresh()
@@ -210,10 +209,10 @@ local function drawUpgrades()
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=level end
    end
    if owned then cost.Text=pouch and (rank>=10 and "Max rank" or quoteText(Progression.SecondPouchQuote(player))) or "Owned"
-   elseif definition.Id==0 then cost.Text=RunService:IsStudio() and "Studio preview • no Robux charged" or "Coming soon • R$ "..definition.Price
+   elseif definition.Id==0 then cost.Text=RunService:IsStudio() and "Studio preview • no Robux charged" or "Coming soon • \u{E002} "..definition.Price
    else
     local info=passInfo[definition.Id]
-    cost.Text=info and info.IsForSale and info.PriceInRobux and "R$ "..compact(info.PriceInRobux) or info and "Currently unavailable" or "Checking price…"
+    cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or info and "Currently unavailable" or "Checking price…"
     if info==nil then
      passInfo[definition.Id]=false
      task.spawn(function()
@@ -673,7 +672,7 @@ showToast=function(message)
 end
 local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
- if cue=="DailyGift" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
+ if cue=="DailyGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  showToast(message)
 end)

@@ -70,15 +70,15 @@ show=function()
  local caption
  if current.Reserved then caption=current.Buyer and "Finish your purchase to claim the chest" or "Another miner is claiming this chest"
  elseif preview then caption="Studio preview • no Robux charged"
- elseif definition.Id==0 then caption="Coming soon • R$ "..definition.Price
- elseif info then caption=info.IsForSale~=false and info.PriceInRobux and "Buy for R$ "..compact(info.PriceInRobux) or "Currently unavailable"
+ elseif definition.Id==0 then caption="Coming soon • \u{E002} "..definition.Price
+ elseif info then caption=info.IsForSale~=false and info.PriceInRobux and "Buy for \u{E002} "..compact(info.PriceInRobux) or "Currently unavailable"
  else caption="Checking Roblox price…" end
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  ◉ "..(Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value>=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=priceFor(Config.Products.EnergyDrink)
-  drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and "<s>R$ "..compact(regular.PriceInRobux).."</s>  R$ "..compact(info.PriceInRobux) or caption
+  drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and "<s>\u{E002} "..compact(regular.PriceInRobux).."</s>  \u{E002} "..compact(info.PriceInRobux) or caption
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
  end
  layout()

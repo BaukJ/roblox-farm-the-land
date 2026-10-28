@@ -27,6 +27,7 @@ local function close()
  gui.Enabled=false;kind=nil;player:SetAttribute("LocalGiftActive",false)
 end
 UI.Button(panel,"×",UDim2.fromOffset(34,34),UDim2.new(1,-44,0,10),close)
+local closeEvent=Instance.new("BindableEvent");closeEvent.Name="ClosePurchaseOffers";closeEvent.Parent=interface;closeEvent.Event:Connect(close)
 local function toast(message)
  local t=interface:FindFirstChild("LocalToast");if t then t:Fire(message) end
 end
@@ -39,7 +40,8 @@ local function refresh()
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
   else entry.Amount.Text=definition.Crystals..(definition.Crystals==1 and " orb • 3 charges" or " orbs • 3 charges each") end
   local info=prices[definition.Id]
-  entry.Price.Text=info and info.IsForSale and info.PriceInRobux and "Buy • R$ "..exact(info.PriceInRobux) or info==false and "Checking price…" or "Price unavailable"
+  if info and info.IconImageAssetId and info.IconImageAssetId>0 then entry.Art.Image="rbxassetid://"..info.IconImageAssetId;entry.Art.Visible=true;entry.View.Visible=false end
+  entry.Price.Text=info and info.IsForSale and info.PriceInRobux and "Buy • \u{E002} "..exact(info.PriceInRobux) or info==false and "Checking price…" or "Price unavailable"
  end
 end
 local function open(selection)
@@ -65,12 +67,13 @@ local function open(selection)
   row.Name=id;row.LayoutOrder=i;row.BackgroundColor3=Color3.fromRGB(43,64,68)
   local view=UI.Preview(row,kind=="Coins" and "GoldChest" or "TeleportCrystal",Color3.fromRGB(227,183,75));view.Size=UDim2.new(0,76,1,-12);view.Position=UDim2.fromOffset(5,6);view.Active=false
   if kind=="Orbs" then view.CurrentCamera.FieldOfView=28 end
+  local art=Instance.new("ImageLabel");art.Name="ProductArtwork";art.BackgroundTransparency=1;art.Size=view.Size;art.Position=view.Position;art.ScaleType=Enum.ScaleType.Fit;art.Visible=false;art.Parent=row
   local name=UI.Text(row,kind=="Orbs" and "Village teleport orb" or definition.Name,UDim2.new(1,-103,0,24),UDim2.fromOffset(92,5),14);name.TextXAlignment=Enum.TextXAlignment.Left
   local amount=UI.Text(row,"",UDim2.new(1,-103,0,28),UDim2.fromOffset(92,30),17);amount.TextXAlignment=Enum.TextXAlignment.Left;amount.TextColor3=Color3.fromRGB(255,215,112)
   amount.TextWrapped=false;amount.TextScaled=true
   local textLimit=Instance.new("UITextSizeConstraint");textLimit.MinTextSize=12;textLimit.MaxTextSize=17;textLimit.Parent=amount
   local price=UI.Text(row,"",UDim2.new(1,-103,0,22),UDim2.new(0,92,1,-26),14);price.TextXAlignment=Enum.TextXAlignment.Left
-  table.insert(cards,{Kind=id,Amount=amount,Price=price})
+  table.insert(cards,{Kind=id,Amount=amount,Price=price,Art=art,View=view})
   if prices[definition.Id]==nil then
    prices[definition.Id]=false
    task.spawn(function()

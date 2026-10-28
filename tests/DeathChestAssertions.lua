@@ -54,3 +54,17 @@ assert(crystalOwner:GetAttribute("TeleportOrbOneCharge")==0 and crystalOwner:Get
 assert(Chests.Transfer(crystalFinder,crystalChest)==0);assert(Chests.Transfer(crystalOwner,crystalChest)==2 and Chests.Empty(crystalChest))
 assert(crystalOwner:GetAttribute("TeleportOrbTwoCharges")==1 and Rules.OrbCharges(crystalOwner)==2,"Remaining loot preserves second orb wear")
 print("PASS teleport crystal bag capacity, death loss and shared partial chest recovery")
+
+local finder=testPlayer(1);for _,v in finder.Inventory:GetChildren() do finder.Inventory[v.Name]=v end
+finder:SetAttribute("ProfileReady",true);finder.Inventory.Clay.Value=30
+local chest=node("Part");chest.Parent=node("Folder");chest:SetAttribute("OwnerDisplayName","Oak")
+chestContents[chest]={Ores={Clay=5},Pickaxes={},Miners={}}
+local notices=#chestFeedback
+assert(Chests.Collect(finder,chest)==0 and #chestFeedback==notices+1 and chestFeedback[#chestFeedback].Message:find("bag is full"),"Full chest contact must explain capacity")
+Chests.Collect(finder,chest);assert(#chestFeedback==notices+1,"Standing on chest must not spam full-bag notices")
+finder.Inventory.Clay.Value=28
+assert(Chests.Collect(finder,chest)==2)
+local receipt=chestFeedback[#chestFeedback].Payload
+assert(receipt.Owner=="Oak" and receipt.RemainingCount==3 and receipt.SpaceLimited and receipt.Remaining==nil,"Partial pickup exposes only the remaining count and reason")
+assert(receipt.Collected[1].Name=="Clay" and receipt.Collected[1].Count==2,"Collected item pictures retain the exact quantities")
+print("PASS chest contact full-bag feedback, throttling and count-only partial loot receipt")

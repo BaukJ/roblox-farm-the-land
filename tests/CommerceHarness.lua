@@ -8,13 +8,13 @@ local Config={Products={TeleportCrystal={Id=106,Crystals=1},TeleportCrystalPack=
 local p={UserId=42,Parent=true,Attributes={ProfileReady=true,EnergyDrinks=0,GoldCredit=0},leaderstats={Cash={Value=0}}}
 function p:GetAttribute(k)return self.Attributes[k]end
 function p:SetAttribute(k,v)self.Attributes[k]=v end
-local messages={};local prompts=0;local owned=false;local ownershipFail=false;local durable=true;local studio=false;local near=true
+local celebrations={};local messages={};local prompts=0;local owned=false;local ownershipFail=false;local durable=true;local studio=false;local near=true
 local Marketplace={PromptGamePassPurchaseFinished=signal(),PromptProductPurchaseFinished=signal(),
  UserOwnsGamePassAsync=function()if ownershipFail then error('network')end return owned end,
  PromptGamePassPurchase=function()prompts+=1 end,PromptProductPurchase=function()prompts+=1 end}
 local Players={GetPlayerByUserId=function(_,id)return id==42 and p or nil end,GetPlayers=function()return {p}end,PlayerRemoving=signal()}
 local RunService={Heartbeat=signal(),IsStudio=function()return studio end}
-local game={ReplicatedStorage={Mining={Feedback={FireClient=function(_,_,text)table.insert(messages,text)end}}},GetService=function(_,name)return ({MarketplaceService=Marketplace,Players=Players,RunService=RunService})[name]end}
+local game={ReplicatedStorage={Mining={Feedback={FireClient=function(_,_,text,cue,payload)table.insert(messages,text);if cue=="CoinPurchase" then table.insert(celebrations,payload) end end}}},GetService=function(_,name)return ({MarketplaceService=Marketplace,Players=Players,RunService=RunService})[name]end}
 local Profiles={Saved=0,Receipts={},IsDurable=function()return durable end}
 Profiles.CanPurchase=Profiles.IsDurable
 -- Function assigned after declaration to close over the local Profiles table.
@@ -105,9 +105,11 @@ local function run(Service)
  p:SetAttribute("GoldCredit",0)
  local before=p.leaderstats.Cash.Value;local dwarfRemoved=removed
  p:SetAttribute('PendingGoldAmount',12345);p:SetAttribute('PendingGoldProduct',102)
+ local fxBefore=#celebrations
  assert(Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='external-small'})=='granted')
  Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='external-small'})
  assert(p.leaderstats.Cash.Value==before+300 and removed==dwarfRemoved and p:GetAttribute('PendingGoldAmount')==12345,'External shop receipt grants once and leaves dwarf alone')
+ assert(#celebrations==fxBefore+1 and celebrations[#celebrations].Amount==300 and celebrations[#celebrations].Before==before and celebrations[#celebrations].After==before+300,"Coin receipt sends exact authoritative animation once")
  before=p.leaderstats.Cash.Value
  assert(Service.ProcessReceipt({ProductId=105,PlayerId=42,PurchaseId='external-large'})=='granted' and p.leaderstats.Cash.Value==before+1200)
  p:SetAttribute('SmallCoinChestOfferFloor',900);before=p.leaderstats.Cash.Value

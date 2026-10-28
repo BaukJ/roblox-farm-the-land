@@ -81,7 +81,12 @@ if($LASTEXITCODE -ne 0){throw 'XP profile migration tests failed'}
 $chestHarness=(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
 $chestSource=(Get-Content -Raw (Join-Path $root 'src/DeathChests.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
 $chestBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+$chestHarness
-$chestBundle+="`nlocal Items=(function()`n"+$xpItems+"`nend)()`nlocal Chests=(function()`n"+$chestSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/DeathChestAssertions.lua'))
+$chestSource=$chestSource.Replace('local contents={}','local contents=chestContents')
+$chestBundle+="`nlocal chestContents={}
+local Mining={Near=function()return true end};local Shop={Give=function()end}
+local chestFeedback={}
+game.ReplicatedStorage={Mining={Feedback={FireClient=function(_,player,message,cue,payload)table.insert(chestFeedback,{Message=message,Cue=cue,Payload=payload})end}}}
+local Items=(function()`n"+$xpItems+"`nend)()`nlocal Chests=(function()`n"+$chestSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/DeathChestAssertions.lua'))
 $chestBundle+="`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'tests/PickaxeStackAssertions.lua'))
 $chestTarget=Join-Path $root '.tools/DeathChestTests.lua'
 [IO.File]::WriteAllText($chestTarget,$chestBundle)

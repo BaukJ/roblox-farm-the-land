@@ -7,6 +7,7 @@ local Mining=require(script.Parent.MiningService)
 local Shop=require(script.Parent.ShopService)
 local Chests={}
 local contents={}
+local fullNotices={}
 function Chests.Capture(player)
  local bag={TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
@@ -91,7 +92,16 @@ function Chests.Collect(player,chest)
  if Chests.Empty(bag) then contents[chest]=nil;chest:Destroy() end
  if count>0 then
   Shop.Give(player)
-  game.ReplicatedStorage.Mining.Feedback:FireClient(player,"Collected "..count.." items from a lost bag.","ChestPickup",{Kind="LostBag",Owner=owner,Collected=Chests.Describe(received),Remaining=Chests.Describe(bag)})
+  local remaining=0
+  for _,entry in Chests.Describe(bag) do remaining+=entry.Count end
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,"Collected "..count.." items from a lost bag.","ChestPickup",{Kind="LostBag",Owner=owner,Collected=Chests.Describe(received),RemainingCount=remaining,SpaceLimited=Rules.BagUsed(player)>=Progression.Capacity(player)})
+ elseif Rules.BagUsed(player)>=Progression.Capacity(player) then
+  local notices=fullNotices[chest]
+  if not notices then notices=setmetatable({},{__mode="k"});fullNotices[chest]=notices end
+  if os.clock()-(notices[player] or -math.huge)>=3 then
+   notices[player]=os.clock()
+   game.ReplicatedStorage.Mining.Feedback:FireClient(player,"Your bag is full. Make room to collect this chest.")
+  end
  end
  return count
 end
@@ -115,7 +125,7 @@ function Chests.Drop(player,position)
  local drops=workspace:FindFirstChild("DroppedItems")
  if not drops then drops=Instance.new("Folder");drops.Name="DroppedItems";drops.Parent=workspace end
  chest.Parent=drops;game:GetService("CollectionService"):AddTag(chest,"DroppedItem")
- chest.Destroying:Connect(function() contents[chest]=nil end)
+ chest.Destroying:Connect(function() contents[chest]=nil;fullNotices[chest]=nil end)
  return chest
 end
 function Chests.Start()

@@ -180,6 +180,7 @@ function Service.ProcessReceipt(receipt)
  while player.Parent and not player:GetAttribute("ProfileReady") and os.clock()<deadline do task.wait(.1) end
  if not player.Parent then return Enum.ProductPurchaseDecision.NotProcessedYet end
  local awarded=false
+ local celebration
  local encounter=player:GetAttribute("PendingGoldEncounter")
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
   if Config.Products[kind].Crystals then
@@ -189,8 +190,10 @@ function Service.ProcessReceipt(receipt)
    player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else
    local amount=kind=="GoldChest" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute("PendingGoldProduct")==receipt.ProductId and (player:GetAttribute("PendingGoldAmount") or 0) or 0) or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
+   local before=player.leaderstats.Cash.Value
    player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
    Service.RedeemGold(player);if kind=="GoldChest" then Service.ClearQuote(player) end
+   celebration={Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value}
   end
   awarded=true
   return true
@@ -202,7 +205,7 @@ function Service.ProcessReceipt(receipt)
   local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag and toolbelt.") or "Your chest of gold coins is yours!"
   if Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your remaining village teleport orbs are at the item shop for pickup." or "Village teleport orbs added to your bag and toolbelt."
   elseif kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
-  feedback:FireClient(player,message)
+  feedback:FireClient(player,message,celebration and "CoinPurchase" or nil,celebration)
  end
  return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet
 end

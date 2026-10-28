@@ -14,6 +14,7 @@ local emblem=UI.Preview(card,"GoldChest");emblem.Size=UDim2.fromOffset(76,74);em
 local heading=UI.Text(card,"RECOVERED TREASURE",UDim2.new(1,-106,0,25),UDim2.fromOffset(92,12),14);heading.TextColor3=UI.Colors.Gold;heading.Font=Enum.Font.GothamBold;heading.TextXAlignment=Enum.TextXAlignment.Left
 local owner=UI.Text(card,"",UDim2.new(1,-106,0,46),UDim2.fromOffset(92,36),20);owner.Name="Owner";owner.Font=Enum.Font.GothamBold;owner.TextXAlignment=Enum.TextXAlignment.Left
 local scroll=UI.Scroll(card,UDim2.new(1,-28,1,-154),UDim2.fromOffset(14,92));scroll.Name="LootList";scroll.ScrollBarImageColor3=UI.Colors.Gold
+local remainingNote=UI.Text(card,"",UDim2.new(1,-40,0,48),UDim2.new(0,20,1,-108),14);remainingNote.Name="RemainingCount";remainingNote.TextWrapped=true;remainingNote.TextColor3=Color3.fromRGB(239,207,154);remainingNote.Visible=false
 local queue={};local active=false
 local function close() shade.Visible=false;if active then active=false;player:SetAttribute("LocalGiftActive",false) end end
 local done=UI.Button(card,"Pack it away",UDim2.new(1,-28,0,40),UDim2.new(0,14,1,-52),close);done.Name="CloseReceipt";done.BackgroundColor3=Color3.fromRGB(155,113,54)
@@ -45,7 +46,10 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
  if not active and #queue>0 and not blocked() then
   local payload=table.remove(queue,1);UI.Clear(scroll);scroll.CanvasPosition=Vector2.zero
   owner.Text=payload.Owner.."'s lost bag"
-  section("You collected",payload.Collected);section("Still in the chest",payload.Remaining)
+  section("You collected",payload.Collected)
+  remainingNote.Visible=(payload.RemainingCount or 0)>0
+  remainingNote.Text=(payload.RemainingCount or 0).." items left in chest"..(payload.SpaceLimited and " as you don't have enough space." or ". Gain a few levels to collect them.")
+  scroll.Size=UDim2.new(1,-28,1,remainingNote.Visible and -210 or -154)
   active=true;player:SetAttribute("LocalGiftActive",true);shade.Visible=true
  end
  if active and not player:GetAttribute("ProfileReady") then close() end

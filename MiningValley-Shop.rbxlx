@@ -1307,6 +1307,7 @@ function Service.ProcessReceipt(receipt)
  while player.Parent and not player:GetAttribute(&quot;ProfileReady&quot;) and os.clock()&lt;deadline do task.wait(.1) end
  if not player.Parent then return Enum.ProductPurchaseDecision.NotProcessedYet end
  local awarded=false
+ local celebration
  local encounter=player:GetAttribute(&quot;PendingGoldEncounter&quot;)
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
   if Config.Products[kind].Crystals then
@@ -1316,8 +1317,10 @@ function Service.ProcessReceipt(receipt)
    player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else
    local amount=kind==&quot;GoldChest&quot; and math.max(player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute(&quot;PendingGoldProduct&quot;)==receipt.ProductId and (player:GetAttribute(&quot;PendingGoldAmount&quot;) or 0) or 0) or math.max(player:GetAttribute(kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
+   local before=player.leaderstats.Cash.Value
    player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+amount)
    Service.RedeemGold(player);if kind==&quot;GoldChest&quot; then Service.ClearQuote(player) end
+   celebration={Kind=&quot;CoinPurchase&quot;,Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value}
   end
   awarded=true
   return true
@@ -1329,7 +1332,7 @@ function Service.ProcessReceipt(receipt)
   local message=kind==&quot;EnergyDrink&quot; and ((player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 and &quot;Your bag is full. Your paid energy drink is at the item shop for pickup.&quot; or &quot;Energy drink added to your bag and toolbelt.&quot;) or &quot;Your chest of gold coins is yours!&quot;
   if Config.Products[kind].Crystals then message=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0 and &quot;Your bag is full. Your remaining village teleport orbs are at the item shop for pickup.&quot; or &quot;Village teleport orbs added to your bag and toolbelt.&quot;
   elseif kind~=&quot;EnergyDrink&quot; and (player:GetAttribute(&quot;GoldCredit&quot;) or 0)&gt;0 then message=&quot;Your gold is safe. Gold above the wallet limit is saved and released as you spend.&quot; end
-  feedback:FireClient(player,message)
+  feedback:FireClient(player,message,celebration and &quot;CoinPurchase&quot; or nil,celebration)
  end
  return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet
 end
@@ -1474,6 +1477,7 @@ local Mining=require(script.Parent.MiningService)
 local Shop=require(script.Parent.ShopService)
 local Chests={}
 local contents={}
+local fullNotices={}
 function Chests.Capture(player)
  local bag={TeleportCrystals=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0,Bread=player:GetAttribute(&quot;Bread&quot;) or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0}
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
@@ -1558,7 +1562,16 @@ function Chests.Collect(player,chest)
  if Chests.Empty(bag) then contents[chest]=nil;chest:Destroy() end
  if count&gt;0 then
   Shop.Give(player)
-  game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Collected &quot;..count..&quot; items from a lost bag.&quot;,&quot;ChestPickup&quot;,{Kind=&quot;LostBag&quot;,Owner=owner,Collected=Chests.Describe(received),Remaining=Chests.Describe(bag)})
+  local remaining=0
+  for _,entry in Chests.Describe(bag) do remaining+=entry.Count end
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Collected &quot;..count..&quot; items from a lost bag.&quot;,&quot;ChestPickup&quot;,{Kind=&quot;LostBag&quot;,Owner=owner,Collected=Chests.Describe(received),RemainingCount=remaining,SpaceLimited=Rules.BagUsed(player)&gt;=Progression.Capacity(player)})
+ elseif Rules.BagUsed(player)&gt;=Progression.Capacity(player) then
+  local notices=fullNotices[chest]
+  if not notices then notices=setmetatable({},{__mode=&quot;k&quot;});fullNotices[chest]=notices end
+  if os.clock()-(notices[player] or -math.huge)&gt;=3 then
+   notices[player]=os.clock()
+   game.ReplicatedStorage.Mining.Feedback:FireClient(player,&quot;Your bag is full. Make room to collect this chest.&quot;)
+  end
  end
  return count
 end
@@ -1582,7 +1595,7 @@ function Chests.Drop(player,position)
  local drops=workspace:FindFirstChild(&quot;DroppedItems&quot;)
  if not drops then drops=Instance.new(&quot;Folder&quot;);drops.Name=&quot;DroppedItems&quot;;drops.Parent=workspace end
  chest.Parent=drops;game:GetService(&quot;CollectionService&quot;):AddTag(chest,&quot;DroppedItem&quot;)
- chest.Destroying:Connect(function() contents[chest]=nil end)
+ chest.Destroying:Connect(function() contents[chest]=nil;fullNotices[chest]=nil end)
  return chest
 end
 function Chests.Start()
@@ -5167,6 +5180,94 @@ local function watch(object)
 end
 workspace.DescendantAdded:Connect(watch)
 for _,object in workspace:GetDescendants() do watch(object) end
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">CoinCelebration</string><ProtectedString name="Source">-- Cosmetic receipt celebration. All amounts and awards originate on the server.
+local player=game.Players.LocalPlayer
+local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(mining.UI)
+local exact=require(mining.NumberFormat).Exact
+local Run=game:GetService(&quot;RunService&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;CoinPurchaseCelebration&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=110;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local hud=player.PlayerGui:WaitForChild(&quot;MiningHUD&quot;)
+local balance=hud:WaitForChild(&quot;AnimateCoinBalance&quot;)
+local queue={};local active=false
+local gold=Color3.fromRGB(255,211,93)
+local function celebrate(receipt)
+ active=true;player:SetAttribute(&quot;LocalGiftActive&quot;,true)
+ local layer=Instance.new(&quot;Frame&quot;);layer.Name=&quot;Treasure&quot;;layer.Size=UDim2.fromScale(1,1);layer.BackgroundColor3=Color3.fromRGB(8,18,28);layer.BackgroundTransparency=.65;layer.Parent=gui
+ local card=Instance.new(&quot;Frame&quot;);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.47);card.Size=UDim2.fromOffset(340,270);card.BackgroundColor3=Color3.fromRGB(26,44,53);card.Parent=layer
+ Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,22)
+ local stroke=Instance.new(&quot;UIStroke&quot;,card);stroke.Color=gold;stroke.Transparency=.35
+ local scale=Instance.new(&quot;UIScale&quot;,card)
+ local function resize() scale.Scale=math.min(1,(gui.AbsoluteSize.X-24)/340,(gui.AbsoluteSize.Y-80)/270) end
+ local resized=gui:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(resize);resize()
+ local title=UI.Text(card,&quot;TREASURE IS YOURS!&quot;,UDim2.new(1,0,0,30),UDim2.fromOffset(0,12),20);title.TextColor3=gold
+ local amount=UI.Text(card,&quot;+ &quot;..exact(receipt.Amount)..&quot; gold coins&quot;,UDim2.new(1,-20,0,38),UDim2.fromOffset(10,222),21);amount.TextColor3=gold;amount.TextScaled=true
+ local limit=Instance.new(&quot;UITextSizeConstraint&quot;,amount);limit.MaxTextSize=21;limit.MinTextSize=12
+ local view=Instance.new(&quot;ViewportFrame&quot;);view.Name=&quot;OpeningChest&quot;;view.BackgroundTransparency=1;view.Size=UDim2.fromOffset(300,180);view.Position=UDim2.fromOffset(20,42);view.Ambient=Color3.fromRGB(185,177,156);view.LightColor=Color3.new(1,1,.85);view.LightDirection=Vector3.new(-1,-2,-3);view.Parent=card
+ local world=Instance.new(&quot;WorldModel&quot;,view)
+ local camera=Instance.new(&quot;Camera&quot;,view);camera.CFrame=CFrame.lookAt(Vector3.new(5,4.3,7),Vector3.new(0,1.1,0));camera.FieldOfView=34;view.CurrentCamera=camera
+ local lid=Instance.new(&quot;Model&quot;,world)
+ local function part(parent,size,cf,color,material,shape)
+  local p=Instance.new(&quot;Part&quot;);p.Anchored=true;p.CanCollide=false;p.Size=size;p.CFrame=cf;p.Color=color;p.Material=material or Enum.Material.Metal;p.Shape=shape or Enum.PartType.Block;p.Parent=parent;return p
+ end
+ local wood=Color3.fromRGB(124,73,39);local iron=Color3.fromRGB(62,69,76)
+ part(world,Vector3.new(3.2,1.5,2.2),CFrame.new(0,.8,0),wood,Enum.Material.WoodPlanks)
+ for _,x in {-1.15,1.15} do part(world,Vector3.new(.22,1.55,2.28),CFrame.new(x,.8,0),iron) end
+ part(world,Vector3.new(.5,.55,.18),CFrame.new(0,1,1.18),gold)
+ local hinge=CFrame.new(0,1.6,-1.1)
+ part(lid,Vector3.new(3.3,.45,2.3),hinge*CFrame.new(0,.12,1.1),wood,Enum.Material.WoodPlanks)
+ for _,x in {-1.15,1.15} do part(lid,Vector3.new(.24,.5,2.35),hinge*CFrame.new(x,.12,1.1),iron) end
+ lid.WorldPivot=hinge
+ for i=1,18 do part(world,Vector3.new(.12,.58,.58),CFrame.new((i%5-2)*.5,1.35+math.floor(i/5)*.1,(i%3-1)*.55)*CFrame.Angles(0,0,math.pi/2),gold,nil,Enum.PartType.Cylinder) end
+ local open=UI.Button(card,&quot;Open chest&quot;,UDim2.fromOffset(240,40),UDim2.fromOffset(50,218),function() end)
+ open.BackgroundColor3=Color3.fromRGB(166,119,48)
+ amount.Visible=false
+ title.Text=&quot;YOUR TREASURE IS READY&quot;
+ balance:Fire(receipt.Before)
+ local opened=false
+ open.Activated:Connect(function() if not opened then opened=true;open:Destroy() end end)
+ repeat Run.Heartbeat:Wait() until opened
+ title.Text=&quot;TREASURE IS YOURS!&quot;;amount.Visible=true
+ balance:Fire(receipt.Before,1.05,1.25)
+ local started=os.clock();local coins={}
+ for i=1,18 do
+  local coin=UI.Text(layer,&quot;◉&quot;,UDim2.fromOffset(30,30),nil,28);coin.Name=&quot;FlyingCoin&quot;;coin.TextColor3=gold;coin.AnchorPoint=Vector2.new(.5,.5);coin.Visible=false
+  table.insert(coins,{Icon=coin,Delay=.62+i*.027,Spread=Vector2.new(math.sin(i*2.4)*100,-80-math.cos(i)*35)})
+ end
+ local connection
+ connection=Run.RenderStepped:Connect(function()
+  local elapsed=os.clock()-started
+  local opening=math.clamp(elapsed/.65,0,1)
+  lid:PivotTo(hinge*CFrame.Angles(-1.45*(1-(1-opening)^3),0,0))
+  local origin=card.AbsolutePosition+card.AbsoluteSize*Vector2.new(.5,.56)
+  local target=hud.Cash.AbsolutePosition+hud.Cash.AbsoluteSize/2
+  for _,coin in coins do
+   local t=math.clamp((elapsed-coin.Delay)/.78,0,1)
+   coin.Icon.Visible=elapsed&gt;=coin.Delay and t&lt;1
+   local control=origin+coin.Spread
+   local pos=(1-t)^2*origin+2*(1-t)*t*control+t*t*target
+   coin.Icon.Position=UDim2.fromOffset(pos.X,pos.Y);coin.Icon.Rotation=t*300
+   coin.Icon.TextTransparency=math.clamp((t-.88)/.12,0,1)
+  end
+  if elapsed&gt;=2.8 then
+   connection:Disconnect();resized:Disconnect()
+   layer:Destroy();player:SetAttribute(&quot;LocalGiftActive&quot;,false);active=false
+  end
+ end)
+end
+mining.Feedback.OnClientEvent:Connect(function(_,cue,receipt)
+ if cue==&quot;CoinPurchase&quot; and typeof(receipt)==&quot;table&quot; and receipt.Kind==&quot;CoinPurchase&quot; and typeof(receipt.Amount)==&quot;number&quot; and typeof(receipt.Before)==&quot;number&quot; and typeof(receipt.After)==&quot;number&quot; then
+  local interface=player.PlayerGui:FindFirstChild(&quot;GameInterface&quot;);local close=interface and interface:FindFirstChild(&quot;ClosePurchaseOffers&quot;);if close then close:Fire() end
+  table.insert(queue,receipt)
+ end
+end)
+local elapsed=0
+Run.Heartbeat:Connect(function(dt)
+ elapsed+=dt;if elapsed&lt;.1 then return end;elapsed=0
+ if active or #queue==0 or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ for _,flag in {&quot;LocalGiftActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalBagOpen&quot;} do if player:GetAttribute(flag) then return end end
+ celebrate(table.remove(queue,1))
+end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Consume</string><ProtectedString name="Source">-- Cosmetic only: the server confirms consumption before any eating/drinking motion.
 local player=game.Players.LocalPlayer
 local RunService=game:GetService(&quot;RunService&quot;)
@@ -5458,6 +5559,8 @@ update()
 local UI=require(game.ReplicatedStorage.Mining.UI)
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
+local shownCash=cash.Value
+local balanceAnimation=false
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MiningHUD&quot;;gui.DisplayOrder=40;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local label=Instance.new(&quot;TextButton&quot;);label.Name=&quot;Cash&quot;;label.AutoButtonColor=true;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
@@ -5508,8 +5611,25 @@ local function refresh()
  fill.Size=UDim2.fromScale(level==Config.MaxPlayerLevel and 1 or math.clamp((xp-current)/math.max(1,nextXP-current),0,1),1)
  levelText.Text=&quot;LEVEL &quot;..level..(level==Config.MaxPlayerLevel and &quot; • MAX&quot; or &quot; • &quot;..compact(xp-current)..&quot; / &quot;..compact(nextXP-current)..&quot; XP&quot;)
  xpBar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
- label.Text=&quot;◉ &quot;..compact(cash.Value);label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
+ label.Text=&quot;◉ &quot;..(balanceAnimation and require(game.ReplicatedStorage.Mining.NumberFormat).Exact(math.floor(shownCash)) or compact(shownCash));label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;) end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(refresh);refresh()
+local balanceEvent=Instance.new(&quot;BindableEvent&quot;);balanceEvent.Name=&quot;AnimateCoinBalance&quot;;balanceEvent.Parent=gui
+local balanceGeneration=0
+balanceEvent.Event:Connect(function(before,delay,duration)
+ balanceGeneration+=1;local generation=balanceGeneration
+ balanceAnimation=true;shownCash=before;refresh()
+ if not duration then return end
+ task.delay(delay,function()
+  local started=os.clock();local connection
+  connection=game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function()
+   if generation~=balanceGeneration then connection:Disconnect();return end
+   local t=math.clamp((os.clock()-started)/duration,0,1)
+   shownCash=before+(cash.Value-before)*(1-(1-t)^3);refresh()
+   if t&gt;=1 then connection:Disconnect();balanceAnimation=false;shownCash=cash.Value;refresh() end
+  end)
+ end)
+end)
+cash.Changed:Connect(function() if not balanceAnimation then shownCash=cash.Value;refresh() end end)
 
 -- Local celebration, driven by replicated permanent XP. Profile loading never triggers it.
 local Tween=game:GetService(&quot;TweenService&quot;)
@@ -5694,6 +5814,7 @@ local emblem=UI.Preview(card,&quot;GoldChest&quot;);emblem.Size=UDim2.fromOffset
 local heading=UI.Text(card,&quot;RECOVERED TREASURE&quot;,UDim2.new(1,-106,0,25),UDim2.fromOffset(92,12),14);heading.TextColor3=UI.Colors.Gold;heading.Font=Enum.Font.GothamBold;heading.TextXAlignment=Enum.TextXAlignment.Left
 local owner=UI.Text(card,&quot;&quot;,UDim2.new(1,-106,0,46),UDim2.fromOffset(92,36),20);owner.Name=&quot;Owner&quot;;owner.Font=Enum.Font.GothamBold;owner.TextXAlignment=Enum.TextXAlignment.Left
 local scroll=UI.Scroll(card,UDim2.new(1,-28,1,-154),UDim2.fromOffset(14,92));scroll.Name=&quot;LootList&quot;;scroll.ScrollBarImageColor3=UI.Colors.Gold
+local remainingNote=UI.Text(card,&quot;&quot;,UDim2.new(1,-40,0,48),UDim2.new(0,20,1,-108),14);remainingNote.Name=&quot;RemainingCount&quot;;remainingNote.TextWrapped=true;remainingNote.TextColor3=Color3.fromRGB(239,207,154);remainingNote.Visible=false
 local queue={};local active=false
 local function close() shade.Visible=false;if active then active=false;player:SetAttribute(&quot;LocalGiftActive&quot;,false) end end
 local done=UI.Button(card,&quot;Pack it away&quot;,UDim2.new(1,-28,0,40),UDim2.new(0,14,1,-52),close);done.Name=&quot;CloseReceipt&quot;;done.BackgroundColor3=Color3.fromRGB(155,113,54)
@@ -5725,7 +5846,10 @@ game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
  if not active and #queue&gt;0 and not blocked() then
   local payload=table.remove(queue,1);UI.Clear(scroll);scroll.CanvasPosition=Vector2.zero
   owner.Text=payload.Owner..&quot;&apos;s lost bag&quot;
-  section(&quot;You collected&quot;,payload.Collected);section(&quot;Still in the chest&quot;,payload.Remaining)
+  section(&quot;You collected&quot;,payload.Collected)
+  remainingNote.Visible=(payload.RemainingCount or 0)&gt;0
+  remainingNote.Text=(payload.RemainingCount or 0)..&quot; items left in chest&quot;..(payload.SpaceLimited and &quot; as you don&apos;t have enough space.&quot; or &quot;. Gain a few levels to collect them.&quot;)
+  scroll.Size=UDim2.new(1,-28,1,remainingNote.Visible and -210 or -154)
   active=true;player:SetAttribute(&quot;LocalGiftActive&quot;,true);shade.Visible=true
  end
  if active and not player:GetAttribute(&quot;ProfileReady&quot;) then close() end
@@ -5805,15 +5929,15 @@ show=function()
  local caption
  if current.Reserved then caption=current.Buyer and &quot;Finish your purchase to claim the chest&quot; or &quot;Another miner is claiming this chest&quot;
  elseif preview then caption=&quot;Studio preview • no Robux charged&quot;
- elseif definition.Id==0 then caption=&quot;Coming soon • R$ &quot;..definition.Price
- elseif info then caption=info.IsForSale~=false and info.PriceInRobux and &quot;Buy for R$ &quot;..compact(info.PriceInRobux) or &quot;Currently unavailable&quot;
+ elseif definition.Id==0 then caption=&quot;Coming soon • \u{E002} &quot;..definition.Price
+ elseif info then caption=info.IsForSale~=false and info.PriceInRobux and &quot;Buy for \u{E002} &quot;..compact(info.PriceInRobux) or &quot;Currently unavailable&quot;
  else caption=&quot;Checking Roblox price…&quot; end
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   breadPrice.Text=&quot;&lt;s&gt;◉ &quot;..Supplies.Bread.Price..&quot;&lt;/s&gt;  ◉ &quot;..(Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value&gt;=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=priceFor(Config.Products.EnergyDrink)
-  drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and &quot;&lt;s&gt;R$ &quot;..compact(regular.PriceInRobux)..&quot;&lt;/s&gt;  R$ &quot;..compact(info.PriceInRobux) or caption
+  drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and &quot;&lt;s&gt;\u{E002} &quot;..compact(regular.PriceInRobux)..&quot;&lt;/s&gt;  \u{E002} &quot;..compact(info.PriceInRobux) or caption
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
  end
  layout()
@@ -6176,6 +6300,7 @@ local function close()
  gui.Enabled=false;kind=nil;player:SetAttribute(&quot;LocalGiftActive&quot;,false)
 end
 UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(34,34),UDim2.new(1,-44,0,10),close)
+local closeEvent=Instance.new(&quot;BindableEvent&quot;);closeEvent.Name=&quot;ClosePurchaseOffers&quot;;closeEvent.Parent=interface;closeEvent.Event:Connect(close)
 local function toast(message)
  local t=interface:FindFirstChild(&quot;LocalToast&quot;);if t then t:Fire(message) end
 end
@@ -6188,7 +6313,8 @@ local function refresh()
    entry.Amount.Text=&quot;◉ &quot;..exact(amount)..&quot; gold coins&quot;
   else entry.Amount.Text=definition.Crystals..(definition.Crystals==1 and &quot; orb • 3 charges&quot; or &quot; orbs • 3 charges each&quot;) end
   local info=prices[definition.Id]
-  entry.Price.Text=info and info.IsForSale and info.PriceInRobux and &quot;Buy • R$ &quot;..exact(info.PriceInRobux) or info==false and &quot;Checking price…&quot; or &quot;Price unavailable&quot;
+  if info and info.IconImageAssetId and info.IconImageAssetId&gt;0 then entry.Art.Image=&quot;rbxassetid://&quot;..info.IconImageAssetId;entry.Art.Visible=true;entry.View.Visible=false end
+  entry.Price.Text=info and info.IsForSale and info.PriceInRobux and &quot;Buy • \u{E002} &quot;..exact(info.PriceInRobux) or info==false and &quot;Checking price…&quot; or &quot;Price unavailable&quot;
  end
 end
 local function open(selection)
@@ -6214,12 +6340,13 @@ local function open(selection)
   row.Name=id;row.LayoutOrder=i;row.BackgroundColor3=Color3.fromRGB(43,64,68)
   local view=UI.Preview(row,kind==&quot;Coins&quot; and &quot;GoldChest&quot; or &quot;TeleportCrystal&quot;,Color3.fromRGB(227,183,75));view.Size=UDim2.new(0,76,1,-12);view.Position=UDim2.fromOffset(5,6);view.Active=false
   if kind==&quot;Orbs&quot; then view.CurrentCamera.FieldOfView=28 end
+  local art=Instance.new(&quot;ImageLabel&quot;);art.Name=&quot;ProductArtwork&quot;;art.BackgroundTransparency=1;art.Size=view.Size;art.Position=view.Position;art.ScaleType=Enum.ScaleType.Fit;art.Visible=false;art.Parent=row
   local name=UI.Text(row,kind==&quot;Orbs&quot; and &quot;Village teleport orb&quot; or definition.Name,UDim2.new(1,-103,0,24),UDim2.fromOffset(92,5),14);name.TextXAlignment=Enum.TextXAlignment.Left
   local amount=UI.Text(row,&quot;&quot;,UDim2.new(1,-103,0,28),UDim2.fromOffset(92,30),17);amount.TextXAlignment=Enum.TextXAlignment.Left;amount.TextColor3=Color3.fromRGB(255,215,112)
   amount.TextWrapped=false;amount.TextScaled=true
   local textLimit=Instance.new(&quot;UITextSizeConstraint&quot;);textLimit.MinTextSize=12;textLimit.MaxTextSize=17;textLimit.Parent=amount
   local price=UI.Text(row,&quot;&quot;,UDim2.new(1,-103,0,22),UDim2.new(0,92,1,-26),14);price.TextXAlignment=Enum.TextXAlignment.Left
-  table.insert(cards,{Kind=id,Amount=amount,Price=price})
+  table.insert(cards,{Kind=id,Amount=amount,Price=price,Art=art,View=view})
   if prices[definition.Id]==nil then
    prices[definition.Id]=false
    task.spawn(function()
@@ -6303,7 +6430,6 @@ local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
 local CommerceConfig=require(remotes.CommerceConfig)
-local CommerceRules=require(remotes.CommerceRules)
 local Rules=require(remotes.Rules)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -6450,7 +6576,7 @@ local function drawUpgrades()
   watch(function()
    if player:GetAttribute(&quot;DoubleXPOwned&quot;) then cost.Text=&quot;Owned&quot;;return end
    local info=passInfo[definition.Id]
-   cost.Text=info and info.IsForSale and info.PriceInRobux and &quot;R$ &quot;..compact(info.PriceInRobux) or &quot;Checking price…&quot;
+   cost.Text=info and info.IsForSale and info.PriceInRobux and &quot;\u{E002} &quot;..compact(info.PriceInRobux) or &quot;Checking price…&quot;
    if info==nil and definition.Id&gt;0 then passInfo[definition.Id]=false;task.spawn(function()
     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.GamePass)
     passInfo[definition.Id]=ok and result or {};refresh()
@@ -6458,13 +6584,13 @@ local function drawUpgrades()
   end)
   UI.Text(footer,&quot;Offer coins and ores to deepen your mining gifts.&quot;,UDim2.fromScale(1,1));return
  end
- for _,kind in {&quot;SmallCoinChest&quot;,&quot;LargeCoinChest&quot;} do
+ for _,kind in {&quot;TeleportCrystal&quot;,&quot;TeleportCrystalPack&quot;} do
   local definition=CommerceConfig.Products[kind]
-  local row,text,cost=tile(grid,&quot;Buy&quot;..kind,&quot;GoldChest&quot;,Color3.fromRGB(235,187,64),function() request(kind) end)
+  local row,text,cost=tile(grid,&quot;Buy&quot;..kind,&quot;TeleportCrystal&quot;,Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
-   text.Text=definition.Name..&quot;\n◉ &quot;..compact(CommerceRules.ShopChestGold(Progression.PlayerLevel(player),kind))..&quot; • grows with your level&quot;
+   text.Text=definition.Name..&quot;\n&quot;..definition.Crystals..(definition.Crystals==1 and &quot; orb • 3 journeys home&quot; or &quot; orbs • 3 journeys home each&quot;)
    local info=passInfo[definition.Id]
-   cost.Text=info and info.IsForSale and info.PriceInRobux and &quot;R$ &quot;..compact(info.PriceInRobux) or &quot;Checking price…&quot;
+   cost.Text=info and info.IsForSale and info.PriceInRobux and &quot;\u{E002} &quot;..compact(info.PriceInRobux) or &quot;Checking price…&quot;
    if info==nil and definition.Id&gt;0 then passInfo[definition.Id]=false;task.spawn(function()
     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
     passInfo[definition.Id]=ok and result or {};refresh()
@@ -6483,7 +6609,7 @@ local function drawUpgrades()
   local definition=CommerceConfig.Products.EnergyDrink
   watch(function()
    local info=passInfo[definition.Id]
-   price.Text=info and info.IsForSale and info.PriceInRobux and &quot;R$ &quot;..compact(info.PriceInRobux) or &quot;Checking price…&quot;
+   price.Text=info and info.IsForSale and info.PriceInRobux and &quot;\u{E002} &quot;..compact(info.PriceInRobux) or &quot;Checking price…&quot;
    if info==nil then passInfo[definition.Id]=false;task.spawn(function()
     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
     passInfo[definition.Id]=ok and result or {};refresh()
@@ -6507,10 +6633,10 @@ local function drawUpgrades()
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=level end
    end
    if owned then cost.Text=pouch and (rank&gt;=10 and &quot;Max rank&quot; or quoteText(Progression.SecondPouchQuote(player))) or &quot;Owned&quot;
-   elseif definition.Id==0 then cost.Text=RunService:IsStudio() and &quot;Studio preview • no Robux charged&quot; or &quot;Coming soon • R$ &quot;..definition.Price
+   elseif definition.Id==0 then cost.Text=RunService:IsStudio() and &quot;Studio preview • no Robux charged&quot; or &quot;Coming soon • \u{E002} &quot;..definition.Price
    else
     local info=passInfo[definition.Id]
-    cost.Text=info and info.IsForSale and info.PriceInRobux and &quot;R$ &quot;..compact(info.PriceInRobux) or info and &quot;Currently unavailable&quot; or &quot;Checking price…&quot;
+    cost.Text=info and info.IsForSale and info.PriceInRobux and &quot;\u{E002} &quot;..compact(info.PriceInRobux) or info and &quot;Currently unavailable&quot; or &quot;Checking price…&quot;
     if info==nil then
      passInfo[definition.Id]=false
      task.spawn(function()
@@ -6970,7 +7096,7 @@ showToast=function(message)
 end
 local localToast=Instance.new(&quot;BindableEvent&quot;);localToast.Name=&quot;LocalToast&quot;;localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
- if cue==&quot;DailyGift&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
+ if cue==&quot;DailyGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
  showToast(message)
 end)
