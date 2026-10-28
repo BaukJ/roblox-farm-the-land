@@ -1,3 +1,11 @@
+## Server capacity benchmark (2026-10-28)
+
+Added Studio-only `tests/StudioLoad.lua`, raw `tests/LoadResults-2026-10-28.json` and methodology/results in `docs/LOAD_TEST.md`. Ten loaded modules matched disk before testing. Native Studio Run, zero connected players: synthetic profiles use actual Instances/services, all43 placements (41 producing), fastest engines and deliberately beyond-gate H22 heads so every deposit works. Mixed mining/wear/energy/sales/transfers/repairs and synchronized profile capture/JSON encoding; no ProfileStore sessions/DataStore/Marketplace requests or actual user grants.
+
+At25 profiles service p95 was13.28ms;50 was25.29ms, repeating at27.09ms over60seconds;50-profile forced production storm30.64ms;100 profiles48.99ms. Dominant bottleneck: MinersService updates all profiles in one5Hz callback. Recommend20–25 as a cautious initial planning range pending live testing, optimize/distribute miner work before targeting50. This does not measure cloud hardware, networking, full avatars/client rendering, actual join/leave or player-bound inventory listeners. Studio memory rose throughout; no memory-soak pass or production-leak diagnosis. See report for limits and follow-up.
+
+Test finished successfully with25,710 mining hits,10,010 sales,2,002 repairs,1,920 capture/JSON encodes and all fixtures removed. RunCore/test compilation/diff checks passed. No production-source/balance/build changes, publish, push or cloud profile mutations.
+
 ## Shop scroll, saved energy, purchase chime and distinctive pickaxes (2026-10-28)
 
 Item-shop carried-item/ore changes now refresh existing cards, rather than rebuilding the scroll. All three manual pickup cards exist once and update quantity/visibility in place. Native StudioShopScroll regression kept the same grid and CanvasPosition40 through bread, ore and pending pickup changes. Temporary local fixtures restored/discarded; no server supply grants.
