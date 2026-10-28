@@ -2582,7 +2582,7 @@ function Construction.Start(player,key)
   if pending[player]~=item then return end
   pending[player]=nil
   if item.Parent then item:SetAttribute(&quot;Building&quot;,false) end
-  if player.Parent then remote:FireClient(player,&quot;Complete&quot;,item.Name) end
+  if player.Parent then player:SetAttribute(&quot;MinerBuiltTipTriggered&quot;,true);remote:FireClient(player,&quot;Complete&quot;,item.Name) end
  end)
 end
 function Construction.Cancel(player)
@@ -2635,6 +2635,7 @@ function Miners.Swap(player,spotId,key)
   record:SetAttribute(&quot;Build&quot;,buildKey); record:SetAttribute(&quot;ItemId&quot;,key); record:SetAttribute(&quot;Stored&quot;,0); record:SetAttribute(&quot;Progress&quot;,0)
   record:SetAttribute(&quot;HeadDurability&quot;,durability)
   record.Parent=player.Placements
+  player:SetAttribute(&quot;MinerPlacedTipTriggered&quot;,true)
  end
  return key==&quot;&quot; and &quot;Miner returned to bag.&quot; or &quot;Miner installed.&quot;
 end
@@ -2663,6 +2664,7 @@ function Miners.Tick(player,dt)
    local stored=record:GetAttribute(&quot;Stored&quot;) or 0
    local progress=record:GetAttribute(&quot;Progress&quot;) or 0
    local durability=record:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[build.Head].Durability
+   if durability&lt;=0 then player:SetAttribute(&quot;MinerCareTipTriggered&quot;,true) end
    -- Production only receives live server time. No wall-clock/offline catch-up.
    if not spot:GetAttribute(&quot;RepairOnly&quot;) and durability&gt;0 and stored&lt;capacity then
     progress+=dt
@@ -3070,7 +3072,7 @@ function Codec.Capture(player)
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
  data.EnergyTipSeen=player:GetAttribute(&quot;EnergyTipSeen&quot;)==true
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do
   data[tip..&quot;TipTriggered&quot;]=player:GetAttribute(tip..&quot;TipTriggered&quot;)==true
   data[tip..&quot;TipSeen&quot;]=player:GetAttribute(tip..&quot;TipSeen&quot;)==true
  end
@@ -3110,7 +3112,7 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do
   player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
   player:SetAttribute(tip..&quot;TipSeen&quot;,data[tip..&quot;TipSeen&quot;]==true)
  end
@@ -3378,7 +3380,7 @@ function Reset.Execute(player)
  player:SetAttribute(&quot;ToolbeltSlots&quot;,&quot;&quot;);player:SetAttribute(&quot;ToolbeltSuppressed&quot;,&quot;&quot;)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
  player:SetAttribute(&quot;DailyReady&quot;,false);player:SetAttribute(&quot;DailyClaimed&quot;,false);player:SetAttribute(&quot;DailyStage&quot;,1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
@@ -3894,6 +3896,7 @@ return Service
 </ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">Server</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local ReplicatedStorage=game:GetService(&quot;ReplicatedStorage&quot;)
 local Config=require(ReplicatedStorage.Mining.Config)
+local Progression=require(ReplicatedStorage.Mining.Progression)
 local Shop=require(script.Parent.ShopService)
 local Mining=require(script.Parent.MiningService)
 local Controller=require(script.Parent.MiningController)
@@ -3924,7 +3927,7 @@ local function setup(player)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
@@ -4043,8 +4046,14 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
   end
+ elseif action==&quot;VisitTutorial&quot; then
+  local shops={Workshop=&quot;MinersShop&quot;,Warehouse=&quot;WarehouseShop&quot;,Temple=&quot;TempleShop&quot;}
+  local valid=typeof(a)==&quot;string&quot; and ((shops[a] and Shop.Near(player,shops[a])) or a==&quot;Bag&quot;)
+  if valid and (a~=&quot;Workshop&quot; or Progression.PlayerLevel(player)&gt;=Config.MinersLevel) and not player:GetAttribute(a..&quot;TipTriggered&quot;) then
+   player:SetAttribute(a..&quot;TipTriggered&quot;,true);task.spawn(Profiles.Save,player,false)
+  end
  elseif action==&quot;SideTipSeen&quot; then
-  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
+  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot; or a==&quot;Workshop&quot; or a==&quot;MinerBuilt&quot; or a==&quot;MinerPlaced&quot; or a==&quot;MinerCare&quot; or a==&quot;Warehouse&quot; or a==&quot;Temple&quot; or a==&quot;Bag&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
    player:SetAttribute(a..&quot;TipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;EnergyTipSeen&quot; then
@@ -7204,6 +7213,8 @@ open=function(nextMode)
  player:SetAttribute(&quot;LocalMenuMode&quot;,mode)
  player:SetAttribute(&quot;LocalBagOpen&quot;,mode==&quot;Inventory&quot;)
  player:SetAttribute(&quot;LocalShopActive&quot;,mode~=nil)
+ local tip=({Miners=&quot;Workshop&quot;,Warehouse=&quot;Warehouse&quot;,Temple=&quot;Temple&quot;,Inventory=&quot;Bag&quot;})[mode]
+ if tip and not player:GetAttribute(tip..&quot;TipTriggered&quot;) then remotes.GameRequest:FireServer(&quot;VisitTutorial&quot;,tip) end
  if mode==&quot;Sell&quot; then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
@@ -7230,7 +7241,7 @@ Actions:BindActionAtPriority(&quot;HoldToSell&quot;,function(_,state)
  return Enum.ContextActionResult.Sink
 end,false,3000,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 Actions:BindAction(&quot;ManageMiner&quot;,function(_,state)
- if state==Enum.UserInputState.Begin and Progression.PlayerLevel(player)&gt;=Config.MinersLevel and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
+ if state==Enum.UserInputState.Begin and not player:GetAttribute(&quot;LocalTutorialActive&quot;) and Progression.PlayerLevel(player)&gt;=Config.MinersLevel and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;LocalMerchantActive&quot;) then
   selectedSpot=nearSpot.Name; if mode==&quot;Spot&quot; then open(nil) else open(&quot;Spot&quot;) end; return Enum.ContextActionResult.Sink
  end
  return Enum.ContextActionResult.Pass
@@ -7891,7 +7902,15 @@ local energyShowing=false
 local sideShowing
 local sideDismissed={}
 local breadTipAfter=0
+local menuTips={Workshop=&quot;Miners&quot;,MinerBuilt=&quot;Miners&quot;,MinerPlaced=&quot;Spot&quot;,MinerCare=&quot;Spot&quot;,Warehouse=&quot;Warehouse&quot;,Temple=&quot;Temple&quot;,Bag=&quot;Inventory&quot;}
 local sideTips={
+ {&quot;Workshop&quot;,&quot;BUILD YOUR FIRST MINER&quot;,&quot;Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. The head sets strength, the engine sets speed, and the basket sets storage. Check the full cost before building.&quot;},
+ {&quot;MinerBuilt&quot;,&quot;YOUR MINER IS READY!&quot;,&quot;Your new miner is in your bag! Find a miner pad in the valley, then press F or tap Miners nearby. Select your miner to place it. Its head must be strong enough for that deposit.&quot;},
+ {&quot;MinerPlaced&quot;,&quot;YOUR FIRST PLACED MINER!&quot;,&quot;Walk close to collect your miner&apos;s ore into free bag space. A full basket pauses mining. Miners work only while you are playing and earn ore, not XP; keep mining by hand to level up.&quot;},
+ {&quot;MinerCare&quot;,&quot;KEEP YOUR MINER WORKING&quot;,&quot;A worn-out head stops the miner. Open its pad with F or the Miners button and choose Repair; repairs use ores from your bag and warehouse. You can swap miners or retrieve one by selecting the installed miner. Leave bag space for it and its ore.&quot;},
+ {&quot;Warehouse&quot;,&quot;USING YOUR WAREHOUSE&quot;,&quot;Store ores safely here. Select an ore in either grid, then use the slider to move it between your bag and warehouse. Deposit All moves what fits. At the ore shop, choose Sell from Warehouse to sell stored ores directly.&quot;},
+ {&quot;Temple&quot;,&quot;UPGRADES AT THE TEMPLE&quot;,&quot;Levels unlock upgrades for purchase; they do not give them for free. Buy running, mining and energy improvements here. Auto-run and Auto-mine add saved switches in Settings, initially off. Locked cards show the level you need.&quot;},
+ {&quot;Bag&quot;,&quot;MAKE THE TOOLBELT YOURS&quot;,&quot;With your bag open, drag pickaxes or supplies into the ten toolbelt slots. Drag shortcuts to rearrange or remove them; removing a shortcut keeps the item. Tap a slot or use 1-9 and 0 to equip. Use B or the fixed Bag button to open your bag.&quot;},
  {&quot;Daily&quot;,&quot;YOUR FIRST FIVE MINUTES!&quot;,&quot;Well done on your first five minutes of play! Come back every day for five minutes to earn prizes!&quot;},
  {&quot;Bread&quot;,&quot;YOUR FIRST BREAD!&quot;,&quot;Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!&quot;},
  {&quot;Deposit&quot;,&quot;ORES DEPOSITED!&quot;,&quot;Walking over the drop-off point automatically puts your ores in the warehouse. Head to the ore shop to sell from your bag or directly from the warehouse.&quot;},
@@ -7903,17 +7922,19 @@ local function update()
  if not player:GetAttribute(&quot;ProfileReady&quot;) then dismissed=-1;energyDismissed=false;sideDismissed={} end
  local step=player:GetAttribute(&quot;TutorialStep&quot;) or 0
  local entry=messages[step]
- local main=entry~=nil and (player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1)&lt;step and dismissed~=step
+ local menu=player:GetAttribute(&quot;LocalMenuMode&quot;)
+ local shop=player:GetAttribute(&quot;LocalShopActive&quot;)==true
+ local main=not shop and entry~=nil and (player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1)&lt;step and dismissed~=step
  if player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not sideDismissed.Daily then main=false end
- energyShowing=not main and player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true and not energyDismissed
+ energyShowing=not shop and not main and player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true and not energyDismissed
  if player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not sideDismissed.Daily then energyShowing=false end
  sideShowing=nil
  if not main and not energyShowing then
   for _,tip in sideTips do
-   if player:GetAttribute(tip[1]..&quot;TipTriggered&quot;)==true and player:GetAttribute(tip[1]..&quot;TipSeen&quot;)~=true and not sideDismissed[tip[1]] and (tip[1]~=&quot;Bread&quot; or os.clock()&gt;=breadTipAfter) then sideShowing=tip;break end
+   if player:GetAttribute(tip[1]..&quot;TipTriggered&quot;)==true and player:GetAttribute(tip[1]..&quot;TipSeen&quot;)~=true and not sideDismissed[tip[1]] and (not player:GetAttribute(&quot;LocalDailyActive&quot;) or tip[1]==&quot;Daily&quot;) and (not shop or menuTips[tip[1]]==menu) and (tip[1]~=&quot;Bread&quot; or os.clock()&gt;=breadTipAfter) then sideShowing=tip;break end
   end
  end
- gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
+ gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and (not shop or (sideShowing~=nil and menuTips[sideShowing[1]]==menu)) and (not player:GetAttribute(&quot;LocalDailyActive&quot;) or (sideShowing~=nil and sideShowing[1]==&quot;Daily&quot;)) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
  player:SetAttribute(&quot;LocalTutorialActive&quot;,gui.Enabled)
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset&lt;250 and 70 or 80) or (card.Size.Y.Offset&lt;250 and 118 or 138))
@@ -7944,7 +7965,7 @@ for _,tip in sideTips do for _,suffix in {&quot;TipTriggered&quot;,&quot;TipSeen
  if tip[1]==&quot;Bread&quot; and suffix==&quot;TipTriggered&quot; and player:GetAttribute(&quot;BreadTipTriggered&quot;) then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalMenuMode&quot;,&quot;LocalDailyActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal(&quot;TutorialStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;TutorialSeenStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(update)

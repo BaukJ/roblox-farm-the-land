@@ -542,6 +542,8 @@ open=function(nextMode)
  player:SetAttribute("LocalMenuMode",mode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
+ local tip=({Miners="Workshop",Warehouse="Warehouse",Temple="Temple",Inventory="Bag"})[mode]
+ if tip and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
  if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
@@ -568,7 +570,7 @@ Actions:BindActionAtPriority("HoldToSell",function(_,state)
  return Enum.ContextActionResult.Sink
 end,false,3000,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 Actions:BindAction("ManageMiner",function(_,state)
- if state==Enum.UserInputState.Begin and Progression.PlayerLevel(player)>=Config.MinersLevel and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalMerchantActive") then
+ if state==Enum.UserInputState.Begin and not player:GetAttribute("LocalTutorialActive") and Progression.PlayerLevel(player)>=Config.MinersLevel and nearSpot and not Input:GetFocusedTextBox() and not player:GetAttribute("LocalMerchantActive") then
   selectedSpot=nearSpot.Name; if mode=="Spot" then open(nil) else open("Spot") end; return Enum.ContextActionResult.Sink
  end
  return Enum.ContextActionResult.Pass

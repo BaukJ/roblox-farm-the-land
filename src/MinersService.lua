@@ -42,6 +42,7 @@ function Miners.Swap(player,spotId,key)
   record:SetAttribute("Build",buildKey); record:SetAttribute("ItemId",key); record:SetAttribute("Stored",0); record:SetAttribute("Progress",0)
   record:SetAttribute("HeadDurability",durability)
   record.Parent=player.Placements
+  player:SetAttribute("MinerPlacedTipTriggered",true)
  end
  return key=="" and "Miner returned to bag." or "Miner installed."
 end
@@ -70,6 +71,7 @@ function Miners.Tick(player,dt)
    local stored=record:GetAttribute("Stored") or 0
    local progress=record:GetAttribute("Progress") or 0
    local durability=record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability
+   if durability<=0 then player:SetAttribute("MinerCareTipTriggered",true) end
    -- Production only receives live server time. No wall-clock/offline catch-up.
    if not spot:GetAttribute("RepairOnly") and durability>0 and stored<capacity then
     progress+=dt

@@ -1,6 +1,7 @@
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Config=require(ReplicatedStorage.Mining.Config)
+local Progression=require(ReplicatedStorage.Mining.Progression)
 local Shop=require(script.Parent.ShopService)
 local Mining=require(script.Parent.MiningService)
 local Controller=require(script.Parent.MiningController)
@@ -31,7 +32,7 @@ local function setup(player)
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
- for _,tip in {"Bread","Deposit","Break","Daily"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
+ for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Warehouse","Temple","Bag"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
  player:SetAttribute("DailyCalendarDay",-1);player:SetAttribute("DailyClaimDay",-1);player:SetAttribute("DailySeconds",0);player:SetAttribute("DailyStreak",0);player:SetAttribute("FirstPlaySeconds",0);player:SetAttribute("PendingBread",0)
  player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
@@ -150,8 +151,14 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
   end
+ elseif action=="VisitTutorial" then
+  local shops={Workshop="MinersShop",Warehouse="WarehouseShop",Temple="TempleShop"}
+  local valid=typeof(a)=="string" and ((shops[a] and Shop.Near(player,shops[a])) or a=="Bag")
+  if valid and (a~="Workshop" or Progression.PlayerLevel(player)>=Config.MinersLevel) and not player:GetAttribute(a.."TipTriggered") then
+   player:SetAttribute(a.."TipTriggered",true);task.spawn(Profiles.Save,player,false)
+  end
  elseif action=="SideTipSeen" then
-  if (a=="Bread" or a=="Deposit" or a=="Break" or a=="Daily") and player:GetAttribute(a.."TipTriggered")==true and player:GetAttribute(a.."TipSeen")~=true then
+  if (a=="Bread" or a=="Deposit" or a=="Break" or a=="Daily" or a=="Workshop" or a=="MinerBuilt" or a=="MinerPlaced" or a=="MinerCare" or a=="Warehouse" or a=="Temple" or a=="Bag") and player:GetAttribute(a.."TipTriggered")==true and player:GetAttribute(a.."TipSeen")~=true then
    player:SetAttribute(a.."TipSeen",true);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="EnergyTipSeen" then

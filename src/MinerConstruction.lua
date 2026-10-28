@@ -13,7 +13,7 @@ function Construction.Start(player,key)
   if pending[player]~=item then return end
   pending[player]=nil
   if item.Parent then item:SetAttribute("Building",false) end
-  if player.Parent then remote:FireClient(player,"Complete",item.Name) end
+  if player.Parent then player:SetAttribute("MinerBuiltTipTriggered",true);remote:FireClient(player,"Complete",item.Name) end
  end)
 end
 function Construction.Cancel(player)

@@ -80,7 +80,7 @@ local function run(Codec,Items)
  p:SetAttribute("TutorialStep",3);p:SetAttribute("TutorialSeenStep",3);p:SetAttribute("EnergyTipTriggered",true);p:SetAttribute("EnergyTipSeen",true);p:SetAttribute("BreadUntil",os.time()+40)
  p:SetAttribute("SecondPouchRank",4)
  p:SetAttribute("DailyCalendarDay",20000);p:SetAttribute("DailyClaimDay",19999);p:SetAttribute("DailyStreak",5);p:SetAttribute("DailySeconds",175);p:SetAttribute("FirstPlaySeconds",300);p:SetAttribute("PendingBread",5);p:SetAttribute("DailyTipTriggered",true);p:SetAttribute("DailyTipSeen",true)
- for _,tip in {"Bread","Deposit","Break"} do p:SetAttribute(tip.."TipTriggered",true);p:SetAttribute(tip.."TipSeen",tip~="Deposit") end
+ for _,tip in {"Bread","Deposit","Break","Workshop","MinerBuilt","MinerPlaced","MinerCare","Warehouse","Temple","Bag"} do p:SetAttribute(tip.."TipTriggered",true);p:SetAttribute(tip.."TipSeen",tip~="Deposit") end
  p:SetAttribute("PendingGoldProduct",12345678901);p:SetAttribute("PendingGoldAmount",50000);p:SetAttribute("PendingGoldEncounter","encounter-a")
  p:SetAttribute("XP",987);local snapshot=Codec.Capture(p);assert(snapshot.XP==987)
  local nextPlayer=player();assert(Codec.Apply(nextPlayer,snapshot));assert(nextPlayer:GetAttribute("XP")==987 and nextPlayer:GetAttribute("Level")==4)
@@ -93,7 +93,7 @@ local function run(Codec,Items)
  for _,key in {"DailyCalendarDay","DailyClaimDay","DailyStreak","DailySeconds","FirstPlaySeconds","PendingBread","DailyTipTriggered","DailyTipSeen"} do assert(nextPlayer:GetAttribute(key)==p:GetAttribute(key),"Daily progress/backlog survives rejoin: "..key) end
  assert(nextPlayer:GetAttribute("PendingGoldProduct")==12345678901 and nextPlayer:GetAttribute("PendingGoldAmount")==50000 and nextPlayer:GetAttribute("PendingGoldEncounter")=="encounter-a",'Paid supplies and gold quote survive rejoin')
  assert(nextPlayer:GetAttribute("EnergyTipSeen") and nextPlayer:GetAttribute("EnergyTipTriggered") and nextPlayer:GetAttribute("BreadUntil")==p:GetAttribute("BreadUntil"),"Energy tutorial and bread expiry survive rejoin")
- for _,tip in {"Bread","Deposit","Break"} do assert(nextPlayer:GetAttribute(tip.."TipTriggered")==true and nextPlayer:GetAttribute(tip.."TipSeen")== (tip~="Deposit"),"Seen and pending side tips survive rejoin") end
+ for _,tip in {"Bread","Deposit","Break","Workshop","MinerBuilt","MinerPlaced","MinerCare","Warehouse","Temple","Bag"} do assert(nextPlayer:GetAttribute(tip.."TipTriggered")==true and nextPlayer:GetAttribute(tip.."TipSeen")== (tip~="Deposit"),"Seen and pending side tips survive rejoin") end
  local fresh=player();assert(Codec.Apply(fresh,{Version=2,XP=0,Cash=5,Shortcuts={Road1Hits=4,Link1Hits=8,Pass1=true}}));assert(fresh:GetAttribute("Level")==1 and fresh:GetAttribute("XP")==0)
  assert(fresh.Shortcuts:GetAttribute("Road1Hits")==4 and fresh.Shortcuts:GetAttribute("Road1")==false)
  assert(fresh.Shortcuts:GetAttribute("Link1")==true and fresh.Shortcuts:GetAttribute("Link1Hits")==5 and fresh.Shortcuts:GetAttribute("Pass1Hits")==5)

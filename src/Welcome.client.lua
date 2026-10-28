@@ -21,7 +21,15 @@ local energyShowing=false
 local sideShowing
 local sideDismissed={}
 local breadTipAfter=0
+local menuTips={Workshop="Miners",MinerBuilt="Miners",MinerPlaced="Spot",MinerCare="Spot",Warehouse="Warehouse",Temple="Temple",Bag="Inventory"}
 local sideTips={
+ {"Workshop","BUILD YOUR FIRST MINER","Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. The head sets strength, the engine sets speed, and the basket sets storage. Check the full cost before building."},
+ {"MinerBuilt","YOUR MINER IS READY!","Your new miner is in your bag! Find a miner pad in the valley, then press F or tap Miners nearby. Select your miner to place it. Its head must be strong enough for that deposit."},
+ {"MinerPlaced","YOUR FIRST PLACED MINER!","Walk close to collect your miner's ore into free bag space. A full basket pauses mining. Miners work only while you are playing and earn ore, not XP; keep mining by hand to level up."},
+ {"MinerCare","KEEP YOUR MINER WORKING","A worn-out head stops the miner. Open its pad with F or the Miners button and choose Repair; repairs use ores from your bag and warehouse. You can swap miners or retrieve one by selecting the installed miner. Leave bag space for it and its ore."},
+ {"Warehouse","USING YOUR WAREHOUSE","Store ores safely here. Select an ore in either grid, then use the slider to move it between your bag and warehouse. Deposit All moves what fits. At the ore shop, choose Sell from Warehouse to sell stored ores directly."},
+ {"Temple","UPGRADES AT THE TEMPLE","Levels unlock upgrades for purchase; they do not give them for free. Buy running, mining and energy improvements here. Auto-run and Auto-mine add saved switches in Settings, initially off. Locked cards show the level you need."},
+ {"Bag","MAKE THE TOOLBELT YOURS","With your bag open, drag pickaxes or supplies into the ten toolbelt slots. Drag shortcuts to rearrange or remove them; removing a shortcut keeps the item. Tap a slot or use 1-9 and 0 to equip. Use B or the fixed Bag button to open your bag."},
  {"Daily","YOUR FIRST FIVE MINUTES!","Well done on your first five minutes of play! Come back every day for five minutes to earn prizes!"},
  {"Bread","YOUR FIRST BREAD!","Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!"},
  {"Deposit","ORES DEPOSITED!","Walking over the drop-off point automatically puts your ores in the warehouse. Head to the ore shop to sell from your bag or directly from the warehouse."},
@@ -33,17 +41,19 @@ local function update()
  if not player:GetAttribute("ProfileReady") then dismissed=-1;energyDismissed=false;sideDismissed={} end
  local step=player:GetAttribute("TutorialStep") or 0
  local entry=messages[step]
- local main=entry~=nil and (player:GetAttribute("TutorialSeenStep") or -1)<step and dismissed~=step
+ local menu=player:GetAttribute("LocalMenuMode")
+ local shop=player:GetAttribute("LocalShopActive")==true
+ local main=not shop and entry~=nil and (player:GetAttribute("TutorialSeenStep") or -1)<step and dismissed~=step
  if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then main=false end
- energyShowing=not main and player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true and not energyDismissed
+ energyShowing=not shop and not main and player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true and not energyDismissed
  if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then energyShowing=false end
  sideShowing=nil
  if not main and not energyShowing then
   for _,tip in sideTips do
-   if player:GetAttribute(tip[1].."TipTriggered")==true and player:GetAttribute(tip[1].."TipSeen")~=true and not sideDismissed[tip[1]] and (tip[1]~="Bread" or os.clock()>=breadTipAfter) then sideShowing=tip;break end
+   if player:GetAttribute(tip[1].."TipTriggered")==true and player:GetAttribute(tip[1].."TipSeen")~=true and not sideDismissed[tip[1]] and (not player:GetAttribute("LocalDailyActive") or tip[1]=="Daily") and (not shop or menuTips[tip[1]]==menu) and (tip[1]~="Bread" or os.clock()>=breadTipAfter) then sideShowing=tip;break end
   end
  end
- gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive")
+ gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and (not shop or (sideShowing~=nil and menuTips[sideShowing[1]]==menu)) and (not player:GetAttribute("LocalDailyActive") or (sideShowing~=nil and sideShowing[1]=="Daily")) and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive")
  player:SetAttribute("LocalTutorialActive",gui.Enabled)
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset<250 and 70 or 80) or (card.Size.Y.Offset<250 and 118 or 138))
@@ -74,7 +84,7 @@ for _,tip in sideTips do for _,suffix in {"TipTriggered","TipSeen"} do player:Ge
  if tip[1]=="Bread" and suffix=="TipTriggered" and player:GetAttribute("BreadTipTriggered") then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalMenuMode","LocalDailyActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(update)
 player:GetAttributeChangedSignal("TutorialSeenStep"):Connect(update)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(update)
