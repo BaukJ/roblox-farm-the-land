@@ -1,3 +1,7 @@
+## Published revised quests (2026-10-29)
+
+At the user's explicit request, published the current tested draft: expanded quest pool, gold progress bars,15/30/60-minute prize ladder,1–5 bread and pedlar purchases. Studio confirmed18:35:54.618 Published new changes in Mining Valley to Roblox, version194. No server restart or player data changes. New servers receive the update; existing saved daily sets retain their targets until the next daily generation.
+
 ## Visit durations, bread quantities and pedlar purchase quest (2026-10-29)
 
 New visit goals select exactly15/30/60 minutes (900/1800/3600 seconds), paying12/28/64 level-scaled reward bases respectively. Larger total and per-minute payouts reward longer visits. New bread goals require1–5 successful consumptions and multiply their prior per-loaf reward by that quantity; labels use loaf/loaves. Added Buy anything from the pedlar, making14 quest types total. Eligible from level3 so discounted coin bread can complete it without Robux. Bread/torch coin purchases count only after success; the dedicated pedlar energy-drink product counts inside the durable receipt grant, excluding prompts/cancellation and receipt replays. QuestRules.PedlarPurchase updates today’s encoded progress synchronously so its receipt snapshot includes the progress. Ordinary item-shop/dwarf purchases do not count. Existing daily goals and rewards retain their saved values; new targets enter newly generated sets.
