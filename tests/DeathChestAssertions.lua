@@ -83,3 +83,15 @@ do
  Chests.Transfer(p,paid);local m=p.Miners:FindFirstChild("paid-loot");assert(m and Rules.Resale(m)==250 and m:GetAttribute("HeadDurability")==12)
  print("PASS death-chest spanner charge pooling/capacity and paid miner resale provenance")
 end
+
+do
+ local owner=testPlayer(1);for _,v in owner.Inventory:GetChildren() do owner.Inventory[v.Name]=v end;Rules.TorchWrite(owner,3,{60,120,240})
+ local bag=Chests.Capture(owner);Items.LoseCarried(owner)
+ local receiver=testPlayer(1);receiver.Inventory:FindFirstChild("Clay").Value=29
+ assert(Chests.Transfer(receiver,bag)==1 and bag.Torches==2)
+ assert(Rules.TorchFraction(receiver)==.2 and bag.TorchWear=="120,240","Partial loot must preserve each torch")
+ receiver.Inventory:FindFirstChild("Clay").Value=0
+ assert(Chests.Transfer(receiver,bag)==2 and Chests.Empty(bag))
+ local n,w=Rules.TorchRead(receiver);assert(n==3 and #w==3 and w[1]==60 and w[2]==120 and w[3]==240,"Partial torches must not merge or refill")
+ print("PASS partially filled death-chest pickups retain individual torch wear and occupancy")
+end

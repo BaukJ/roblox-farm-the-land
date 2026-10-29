@@ -46,7 +46,7 @@ function Drinks.Sync(player)
   local cap=Instance.new("Part");cap.Name="Bottle cap";cap.Size=Vector3.new(.48,.22,.48);cap.CFrame=handle.CFrame*CFrame.new(0,.78,0)
   cap.Color=Color3.fromRGB(226,197,114);cap.Material=Enum.Material.Metal;cap.CanCollide=false;cap.CanTouch=false;cap.CanQuery=false;cap.Massless=true;cap.Parent=existing
   local weld=Instance.new("WeldConstraint");weld.Part0=handle;weld.Part1=cap;weld.Parent=cap
-  if torch then handle:Destroy();cap:Destroy();require(game.ReplicatedStorage.Mining.TorchModel).Add(existing,CFrame.new(),true)
+  if torch then handle:Destroy();cap:Destroy();require(game.ReplicatedStorage.Mining.TorchModel).Add(existing,CFrame.new(),true);require(script.Parent.TorchesService).BindTool(player,existing)
   elseif crystal then cap:Destroy();Crystal.Add(existing,handle,false)
   elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
   else
@@ -65,7 +65,7 @@ function Drinks.Sync(player)
   existing.Parent=backpack
  end
  existing.Name=(torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
- existing.ToolTip=torch and "Place on the ground: shared light for 30 minutes. Flickers during the last minute. One bag space." or crystal and "Village teleport orb. Three trips per orb; disappears after the third. One bag space each. Equip, then Teleport / E / click to return to the village." or bread and "Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack." or "Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum."
+ existing.ToolTip=torch and "Burns for 5 minutes held, 25 minutes placed. Flickers at 10% durability. Stored torches stop burning. Placement keeps wear and cannot be undone." or crystal and "Village teleport orb. Three trips per orb; disappears after the third. One bag space each. Equip, then Teleport / E / click to return to the village." or bread and "Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack." or "Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum."
 end
  end
 end

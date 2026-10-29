@@ -294,7 +294,7 @@ do
  for room,ores in ipairs(Config.RoomOres) do for _,ore in ipairs(ores) do first[ore]=first[ore] or room end end
  for index,ore in ipairs(Config.OreOrder) do Config.OrePadRooms[ore]=math.min(#Config.RoomOres,first[ore]+(index%2==0 and 1 or 0)) end
 end
-Config.Torch={Price=1000,Coal=10,Lifetime=1800,FlickerSeconds=60}
+Config.Torch={Price=1000,Coal=10,HeldSeconds=300,PlacedMultiplier=5,Lifetime=1500,FlickerSeconds=150,HeldFlickerSeconds=30}
 return Config
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DailyRewards</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Progression=require(script.Parent.Progression)
@@ -886,6 +886,42 @@ function Rules.Repair(headId,remaining,available,heads)
  end
  return {Gain=low,Costs=costs(low),Max=max,Remaining=remaining}
 end
+-- Full spare torches are implicit; each partial torch keeps its own seconds.
+-- Never pool partials: that would refill one torch or change bag occupancy.
+function Rules.TorchStock(count,wear)
+ count=Rules.Integer(count,1e9) and count or 0
+ local partial={}
+ if type(wear)==&quot;string&quot; then
+  for token in string.gmatch(wear,&quot;[^,]+&quot;) do
+   local n=tonumber(token)
+   if n and n==n and n&gt;0 and n&lt;Config.Torch.HeldSeconds and #partial&lt;count then table.insert(partial,n) end
+  end
+ end
+ table.sort(partial)
+ return count,partial
+end
+function Rules.TorchRead(player,now)
+ local count,partial=Rules.TorchStock(player:GetAttribute(&quot;Torches&quot;),player:GetAttribute(&quot;TorchWear&quot;))
+ local remaining=partial[1] or Config.Torch.HeldSeconds
+ local deadline=player:GetAttribute(&quot;TorchBurnUntil&quot;)
+ if count&gt;0 and type(deadline)==&quot;number&quot; then
+  remaining=math.min(remaining,math.max(0,deadline-(now or workspace:GetServerTimeNow())))
+  if #partial&gt;0 then table.remove(partial,1) end
+  if remaining&gt;0 then table.insert(partial,1,remaining) else count-=1 end
+ end
+ return count,partial,count&gt;0 and (partial[1] or Config.Torch.HeldSeconds) or 0
+end
+function Rules.TorchWrite(player,count,partial)
+ table.sort(partial)
+ local encoded={};for _,n in partial do table.insert(encoded,tostring(n)) end
+ player:SetAttribute(&quot;TorchBurnUntil&quot;,nil)
+ player:SetAttribute(&quot;TorchWear&quot;,table.concat(encoded,&quot;,&quot;))
+ player:SetAttribute(&quot;Torches&quot;,count)
+end
+function Rules.TorchFraction(player)
+ local _,_,remaining=Rules.TorchRead(player)
+ return remaining/Config.Torch.HeldSeconds
+end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SwingTiming</string><ProtectedString name="Source">-- Presentation timing only: awards and hit deadlines remain on the server.
 local Timing={}
@@ -979,9 +1015,9 @@ function Belt.Edit(player,old,suppressed,requested)
 end
 return Belt
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">TorchModel</string><ProtectedString name="Source">local Model={}
-function Model.Brightness(remaining,now,seed)
+function Model.Brightness(remaining,now,seed,flickerSeconds)
  if remaining&lt;=0 then return 0 end
- if remaining&gt;60 then return 2 end
+ if remaining&gt;(flickerSeconds or 150) then return 2 end
  local wave=math.sin(now*13.7+seed)*math.sin(now*7.3)
  return 2*(wave&gt;.12 and 1 or wave&gt;-.3 and .45 or .12)
 end
@@ -997,10 +1033,9 @@ function Model.Add(parent,frame,held)
  local ember=part(&quot;Torch ember&quot;,Vector3.new(.38,.35,.38),Vector3.new(0,3,0),Color3.fromRGB(255,153,55),Enum.Material.Neon)
  if held then
   for _,p in parent:GetChildren() do if p:IsA(&quot;BasePart&quot;) and p~=stem then local w=Instance.new(&quot;WeldConstraint&quot;);w.Part0=stem;w.Part1=p;w.Parent=p end end
- else
-  local fire=Instance.new(&quot;Fire&quot;);fire.Name=&quot;Torch flame&quot;;fire.Size=3;fire.Heat=2;fire.Color=Color3.fromRGB(255,164,65);fire.SecondaryColor=Color3.fromRGB(220,67,20);fire.Parent=ember
-  local light=Instance.new(&quot;PointLight&quot;);light.Name=&quot;Torch light&quot;;light.Color=Color3.fromRGB(255,191,111);light.Range=34;light.Brightness=2;light.Shadows=true;light.Parent=ember
  end
+  local fire=Instance.new(&quot;Fire&quot;);fire.Name=&quot;Torch flame&quot;;fire.Size=held and 1.5 or 3;fire.Heat=held and 4 or 2;fire.Color=Color3.fromRGB(255,164,65);fire.SecondaryColor=Color3.fromRGB(220,67,20);fire.Enabled=not held;fire.Parent=ember
+  local light=Instance.new(&quot;PointLight&quot;);light.Name=&quot;Torch light&quot;;light.Color=Color3.fromRGB(255,191,111);light.Range=34;light.Brightness=2;light.Enabled=not held;light.Shadows=true;light.Parent=ember
  return stem
 end
 return Model
@@ -1371,7 +1406,7 @@ local Items={}
 function Items.LoseCarried(player)
  for _,ore in player.Inventory:GetChildren() do ore.Value=0 end
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
- player:SetAttribute(&quot;Torches&quot;,0);player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;Bread&quot;,0)
+ player:SetAttribute(&quot;TorchBurnUntil&quot;,nil);player:SetAttribute(&quot;TorchWear&quot;,&quot;&quot;);player:SetAttribute(&quot;Torches&quot;,0);player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;Bread&quot;,0)
  player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil);player:SetAttribute(&quot;EquippedPickaxe&quot;,nil);player:SetAttribute(&quot;SpannerUses&quot;,0)
 end
 -- Retain stable IDs where possible, including the equipped tool. Merge wear without repairing it.
@@ -1823,6 +1858,7 @@ local contents={}
 local fullNotices={}
 function Chests.Capture(player)
  local bag={Torches=player:GetAttribute(&quot;Torches&quot;) or 0,SpannerUses=player:GetAttribute(&quot;SpannerUses&quot;) or 0,TeleportCrystals=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0,Bread=player:GetAttribute(&quot;Bread&quot;) or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute(&quot;EnergyDrinks&quot;) or 0}
+ local wear;bag.Torches,wear=Rules.TorchRead(player);local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end;bag.TorchWear=table.concat(encoded,&quot;,&quot;)
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n&gt;0 then bag.Ores[ore]=n end end
  for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute(&quot;Kind&quot;),Durability=item:GetAttribute(&quot;Durability&quot;),Id=item.Name}) end
@@ -1889,7 +1925,14 @@ function Chests.Transfer(player,bag)
   free-=crystals;count+=crystals
  end
  local torches=math.min(bag.Torches or 0,free);received.Torches=torches
- if torches&gt;0 then player:SetAttribute(&quot;Torches&quot;,(player:GetAttribute(&quot;Torches&quot;) or 0)+torches);bag.Torches-=torches;free-=torches;count+=torches end
+ if torches&gt;0 then
+  local _,wear=Rules.TorchStock(bag.Torches,bag.TorchWear)
+  local own,ownWear=Rules.TorchRead(player)
+  for _=1,math.min(torches,#wear) do table.insert(ownWear,table.remove(wear,1)) end
+  Rules.TorchWrite(player,own+torches,ownWear)
+  local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end
+  bag.TorchWear=table.concat(encoded,&quot;,&quot;);bag.Torches-=torches;free-=torches;count+=torches
+ end
  local bread=math.min(bag.Bread or 0,free);received.Bread=bread
  if bread&gt;0 then player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
  local drinks=math.min(bag.EnergyDrinks or 0,free);received.EnergyDrinks=drinks
@@ -2082,7 +2125,7 @@ function Drinks.Sync(player)
   local cap=Instance.new(&quot;Part&quot;);cap.Name=&quot;Bottle cap&quot;;cap.Size=Vector3.new(.48,.22,.48);cap.CFrame=handle.CFrame*CFrame.new(0,.78,0)
   cap.Color=Color3.fromRGB(226,197,114);cap.Material=Enum.Material.Metal;cap.CanCollide=false;cap.CanTouch=false;cap.CanQuery=false;cap.Massless=true;cap.Parent=existing
   local weld=Instance.new(&quot;WeldConstraint&quot;);weld.Part0=handle;weld.Part1=cap;weld.Parent=cap
-  if torch then handle:Destroy();cap:Destroy();require(game.ReplicatedStorage.Mining.TorchModel).Add(existing,CFrame.new(),true)
+  if torch then handle:Destroy();cap:Destroy();require(game.ReplicatedStorage.Mining.TorchModel).Add(existing,CFrame.new(),true);require(script.Parent.TorchesService).BindTool(player,existing)
   elseif crystal then cap:Destroy();Crystal.Add(existing,handle,false)
   elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
   else
@@ -2101,7 +2144,7 @@ function Drinks.Sync(player)
   existing.Parent=backpack
  end
  existing.Name=(torch and &quot;Torch ×&quot; or crystal and &quot;Village teleport orb ×&quot; or bread and &quot;Bread ×&quot; or &quot;Energy drink ×&quot;)..count..(crystal and (&quot; • &quot;..Rules.OrbCharges(player)..&quot;/3&quot;) or &quot;&quot;)
- existing.ToolTip=torch and &quot;Place on the ground: shared light for 30 minutes. Flickers during the last minute. One bag space.&quot; or crystal and &quot;Village teleport orb. Three trips per orb; disappears after the third. One bag space each. Equip, then Teleport / E / click to return to the village.&quot; or bread and &quot;Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack.&quot; or &quot;Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum.&quot;
+ existing.ToolTip=torch and &quot;Burns for 5 minutes held, 25 minutes placed. Flickers at 10% durability. Stored torches stop burning. Placement keeps wear and cannot be undone.&quot; or crystal and &quot;Village teleport orb. Three trips per orb; disappears after the third. One bag space each. Equip, then Teleport / E / click to return to the village.&quot; or bread and &quot;Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack.&quot; or &quot;Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum.&quot;
 end
  end
 end
@@ -3298,7 +3341,8 @@ function Codec.Capture(player)
  data.BreadUntil=player:GetAttribute(&quot;BreadUntil&quot;) or 0
  data.SpannerUses=player:GetAttribute(&quot;SpannerUses&quot;) or 0
  data.DoubleFrames=player:GetAttribute(&quot;DoubleFrames&quot;) or 0
- data.Torches=player:GetAttribute(&quot;Torches&quot;) or 0
+ local torchWear;data.Torches,torchWear=Rules.TorchRead(player)
+ local encoded={};for _,n in torchWear do table.insert(encoded,tostring(n)) end;data.TorchWear=table.concat(encoded,&quot;,&quot;)
  data.Bread=player:GetAttribute(&quot;Bread&quot;) or 0
  data.TeleportCrystals=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0
  data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
@@ -3340,7 +3384,8 @@ function Codec.Apply(player,data)
  end
  player:SetAttribute(&quot;BreadUntil&quot;,math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute(&quot;SpannerUses&quot;,count(data.SpannerUses));player:SetAttribute(&quot;DoubleFrames&quot;,count(data.DoubleFrames))
- player:SetAttribute(&quot;Torches&quot;,count(data.Torches))
+ local torchCount,torchWear=Rules.TorchStock(count(data.Torches),data.TorchWear)
+ Rules.TorchWrite(player,torchCount,torchWear)
  player:SetAttribute(&quot;Bread&quot;,count(data.Bread))
  player:SetAttribute(&quot;TeleportCrystals&quot;,count(data.TeleportCrystals))
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
@@ -5088,8 +5133,9 @@ function Torches.Buy(player,pedlar)
  local ok,why=Economy.Afford(player,q);if not ok then return why end
  local spent=math.min(q.Ores.Coal,player.Inventory.Coal.Value)
  if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for a torch.&quot; end
- Economy.Spend(player,q);player:SetAttribute(&quot;Torches&quot;,(player:GetAttribute(&quot;Torches&quot;) or 0)+1)
- return &quot;Torch added to your bag. Equip and place it to light the way for everyone for 30 minutes.&quot;
+ local count,wear=Rules.TorchRead(player)
+ Economy.Spend(player,q);Rules.TorchWrite(player,count+1,wear);Torches.Update(player)
+ return &quot;Torch added. Burns for 5 minutes held or 25 minutes placed. Stored torches do not burn.&quot;
 end
 function Torches.Place(player)
  local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
@@ -5111,9 +5157,37 @@ function Torches.Place(player)
  Model.Add(model,CFrame.new(hit.Position),false)
  -- PrimaryPart gives placement a stable ground pivot independent of model bounds.
  model.PrimaryPart=model:FindFirstChild(&quot;Torch stake&quot;);model:SetAttribute(&quot;GroundPosition&quot;,hit.Position)
- model:SetAttribute(&quot;ExpiresAt&quot;,workspace:GetServerTimeNow()+Config.Torch.Lifetime)
- player:SetAttribute(&quot;Torches&quot;,player:GetAttribute(&quot;Torches&quot;)-1);model.Parent=folder
- return &quot;Torch placed. Everyone can use its light for 30 minutes; it flickers in its final minute.&quot;
+ local count,wear,remaining=Rules.TorchRead(player)
+ if count&lt;1 then model:Destroy();Torches.Update(player);return &quot;That torch has burned out.&quot; end
+ model:SetAttribute(&quot;ExpiresAt&quot;,workspace:GetServerTimeNow()+remaining*Config.Torch.PlacedMultiplier)
+ model:SetAttribute(&quot;FlickerSeconds&quot;,Config.Torch.FlickerSeconds)
+ if #wear&gt;0 then table.remove(wear,1) end
+ Rules.TorchWrite(player,count-1,wear);model.Parent=folder;Torches.Update(player)
+ return &quot;Torch placed with its remaining durability. Shared light; cannot be picked up.&quot;
+end
+-- Rebase exact remaining time on every equip/unequip, rather than charging a tick.
+function Torches.Update(player)
+ local now=workspace:GetServerTimeNow()
+ local count,wear,remaining=Rules.TorchRead(player,now)
+ local character=player.Character
+ local human=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
+ local held=count&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;) and human and human.Health&gt;0 and tool and tool:GetAttribute(&quot;TorchTool&quot;)
+ local deadline=player:GetAttribute(&quot;TorchBurnUntil&quot;)
+ if held and deadline and deadline&gt;now and tool:GetAttribute(&quot;BurnUntil&quot;)==deadline then return end
+ Rules.TorchWrite(player,count,wear)
+ if held then player:SetAttribute(&quot;TorchBurnUntil&quot;,now+remaining) end
+ for _,container in {character,player:FindFirstChildOfClass(&quot;Backpack&quot;)} do if container then
+  for _,item in container:GetChildren() do if item:IsA(&quot;Tool&quot;) and item:GetAttribute(&quot;TorchTool&quot;) then
+   local burning=held and item==tool or false
+   item:SetAttribute(&quot;BurnUntil&quot;,burning and now+remaining or nil)
+   local light=item:FindFirstChild(&quot;Torch light&quot;,true);local fire=item:FindFirstChild(&quot;Torch flame&quot;,true)
+   if light then light.Enabled=burning end;if fire then fire.Enabled=burning end
+  end end
+ end end
+end
+function Torches.BindTool(player,tool)
+ tool.AncestryChanged:Connect(function() Torches.Update(player) end)
 end
 function Torches.Tick(now)
  folder=workspace:FindFirstChild(&quot;SharedTorches&quot;)
@@ -5124,7 +5198,7 @@ function Torches.Start()
  if folder then return end
  folder=workspace:FindFirstChild(&quot;SharedTorches&quot;);if folder then return end
  folder=Instance.new(&quot;Folder&quot;);folder.Name=&quot;SharedTorches&quot;;folder.Parent=workspace
- task.spawn(function() while folder.Parent do task.wait(1);Torches.Tick(workspace:GetServerTimeNow()) end end)
+ task.spawn(function() while folder.Parent do task.wait(.25);Torches.Tick(workspace:GetServerTimeNow());for _,player in game.Players:GetPlayers() do if player:GetAttribute(&quot;ProfileReady&quot;) then Torches.Update(player) end end end end)
 end
 return Torches
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">VillageArchitecture</string><ProtectedString name="Source">-- Static village finishing, shared by the editable bake and runtime world fallback.
@@ -5829,16 +5903,23 @@ end)
 local torches=workspace:WaitForChild(&quot;SharedTorches&quot;)
 local Model=require(game.ReplicatedStorage.Mining.TorchModel)
 local timer=0
+local function flicker(torch,remaining,now,threshold,seed)
+ local light=torch:FindFirstChild(&quot;Torch light&quot;,true);local fire=torch:FindFirstChild(&quot;Torch flame&quot;,true)
+ if light and fire then
+  local brightness=Model.Brightness(remaining,now,seed,threshold)
+  light.Enabled=remaining&gt;0;light.Brightness=brightness;fire.Enabled=brightness&gt;.4
+ end
+end
 Run.Heartbeat:Connect(function(dt)
  timer+=dt;if timer&lt;.15 then return end;timer=0
  local now=workspace:GetServerTimeNow()
  for _,torch in torches:GetChildren() do
-  local light=torch:FindFirstChild(&quot;Torch light&quot;,true);local fire=torch:FindFirstChild(&quot;Torch flame&quot;,true)
   local remaining=(torch:GetAttribute(&quot;ExpiresAt&quot;) or now)-now
-  if light and fire then
-   local brightness=Model.Brightness(remaining,now,torch:GetPivot().Position.X)
-   light.Brightness=brightness;fire.Enabled=brightness&gt;.4
-  end
+  flicker(torch,remaining,now,torch:GetAttribute(&quot;FlickerSeconds&quot;) or 150,torch:GetPivot().Position.X)
+ end
+ for _,other in game.Players:GetPlayers() do
+  local character=other.Character;local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
+  if tool and tool:GetAttribute(&quot;TorchTool&quot;) then flicker(tool,(tool:GetAttribute(&quot;BurnUntil&quot;) or now)-now,now,30,other.UserId) end
  end
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">CoinCelebration</string><ProtectedString name="Source">-- Cosmetic receipt celebration. All amounts and awards originate on the server.
@@ -6564,7 +6645,7 @@ local torch,torchText,torchPrice=UI.ShopTile(cards,&quot;BuyPedlarTorch&quot;,&q
  if current and current.Kind==&quot;Pedlar&quot; then remotes.MerchantRequest:FireServer(&quot;BuyTorch&quot;,current.Encounter) end
 end)
 torch.LayoutOrder=3;torchPrice.RichText=true
-torchText.Text=&quot;Torch • 30 min\nPlace for all.\nFlickers near end.&quot;
+torchText.Text=&quot;Torch • 5m held\n25m placed fresh\nKeeps wear.&quot;
 local buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name=&quot;BuyMerchantOffer&quot;
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X&lt;100 or viewport.Y&lt;100 then return end
@@ -7310,7 +7391,7 @@ local function drawUpgrades()
  end
  do
   local torch,desc,price=tile(grid,&quot;BuyTorch&quot;,&quot;Torch&quot;,Color3.fromRGB(237,162,69),function() request(&quot;Torch&quot;) end)
-  desc.Text=&quot;Torch • 30 min\nPlace for all.\nFlickers near end.&quot;
+  desc.Text=&quot;Torch • 5m held\n25m placed fresh\nKeeps wear.&quot;
   watch(function()
    price.Text=&quot;◉ &quot;..Config.Torch.Price..&quot; +&quot;..Config.Torch.Coal..&quot; Coal&quot;
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
@@ -7507,6 +7588,11 @@ local function drawInventory()
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
   if n&gt;0 then
    local card=item(action,label..&quot; ×&quot;..n..&quot;\nClick to equip&quot;,icon,nil,key,function() request(action) end,nil,-4+index)
+   if key==&quot;Torches&quot; then
+    UI.Durability(card,Rules.TorchFraction(player))
+    local connection=RunService.Heartbeat:Connect(function() if card.Parent then UI.Durability(card,Rules.TorchFraction(player)) end end)
+    card.Destroying:Connect(function() connection:Disconnect() end)
+   end
    if key==&quot;TeleportCrystals&quot; then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
  end
@@ -8161,7 +8247,7 @@ previous.Name=&quot;ScrollLeft&quot;;nextButton.Name=&quot;ScrollRight&quot;;pre
 local slots=Belt.Decode(player:GetAttribute(&quot;ToolbeltSlots&quot;))
 local buttons={};local dragging;local signature=&quot;&quot;;local cardWidth,cardHeight=76,72
 local function info(key)
- if key==&quot;Torches&quot; then return &quot;Torch ×&quot;..(player:GetAttribute(key) or 0),&quot;Torch&quot; end
+ if key==&quot;Torches&quot; then return &quot;Torch ×&quot;..(player:GetAttribute(key) or 0),&quot;Torch&quot;,nil,Rules.TorchFraction(player) end
  if key==&quot;Bread&quot; then return &quot;Bread ×&quot;..(player:GetAttribute(key) or 0),&quot;Bread&quot; end
  if key==&quot;EnergyDrinks&quot; then return &quot;Drink ×&quot;..(player:GetAttribute(key) or 0),&quot;EnergyDrink&quot; end
  if key==&quot;TeleportCrystals&quot; then return &quot;Orb ×&quot;..(player:GetAttribute(key) or 0),&quot;TeleportCrystal&quot;,nil,Rules.OrbCharges(player)/3 end

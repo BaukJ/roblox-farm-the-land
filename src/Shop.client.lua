@@ -194,7 +194,7 @@ local function drawUpgrades()
  end
  do
   local torch,desc,price=tile(grid,"BuyTorch","Torch",Color3.fromRGB(237,162,69),function() request("Torch") end)
-  desc.Text="Torch • 30 min\nPlace for all.\nFlickers near end."
+  desc.Text="Torch • 5m held\n25m placed fresh\nKeeps wear."
   watch(function()
    price.Text="◉ "..Config.Torch.Price.." +"..Config.Torch.Coal.." Coal"
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
@@ -391,6 +391,11 @@ local function drawInventory()
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
+   if key=="Torches" then
+    UI.Durability(card,Rules.TorchFraction(player))
+    local connection=RunService.Heartbeat:Connect(function() if card.Parent then UI.Durability(card,Rules.TorchFraction(player)) end end)
+    card.Destroying:Connect(function() connection:Disconnect() end)
+   end
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
  end

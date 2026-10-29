@@ -1,7 +1,7 @@
 local Model={}
-function Model.Brightness(remaining,now,seed)
+function Model.Brightness(remaining,now,seed,flickerSeconds)
  if remaining<=0 then return 0 end
- if remaining>60 then return 2 end
+ if remaining>(flickerSeconds or 150) then return 2 end
  local wave=math.sin(now*13.7+seed)*math.sin(now*7.3)
  return 2*(wave>.12 and 1 or wave>-.3 and .45 or .12)
 end
@@ -17,10 +17,9 @@ function Model.Add(parent,frame,held)
  local ember=part("Torch ember",Vector3.new(.38,.35,.38),Vector3.new(0,3,0),Color3.fromRGB(255,153,55),Enum.Material.Neon)
  if held then
   for _,p in parent:GetChildren() do if p:IsA("BasePart") and p~=stem then local w=Instance.new("WeldConstraint");w.Part0=stem;w.Part1=p;w.Parent=p end end
- else
-  local fire=Instance.new("Fire");fire.Name="Torch flame";fire.Size=3;fire.Heat=2;fire.Color=Color3.fromRGB(255,164,65);fire.SecondaryColor=Color3.fromRGB(220,67,20);fire.Parent=ember
-  local light=Instance.new("PointLight");light.Name="Torch light";light.Color=Color3.fromRGB(255,191,111);light.Range=34;light.Brightness=2;light.Shadows=true;light.Parent=ember
  end
+  local fire=Instance.new("Fire");fire.Name="Torch flame";fire.Size=held and 1.5 or 3;fire.Heat=held and 4 or 2;fire.Color=Color3.fromRGB(255,164,65);fire.SecondaryColor=Color3.fromRGB(220,67,20);fire.Enabled=not held;fire.Parent=ember
+  local light=Instance.new("PointLight");light.Name="Torch light";light.Color=Color3.fromRGB(255,191,111);light.Range=34;light.Brightness=2;light.Enabled=not held;light.Shadows=true;light.Parent=ember
  return stem
 end
 return Model

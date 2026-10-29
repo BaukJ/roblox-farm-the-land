@@ -19,15 +19,22 @@ end)
 local torches=workspace:WaitForChild("SharedTorches")
 local Model=require(game.ReplicatedStorage.Mining.TorchModel)
 local timer=0
+local function flicker(torch,remaining,now,threshold,seed)
+ local light=torch:FindFirstChild("Torch light",true);local fire=torch:FindFirstChild("Torch flame",true)
+ if light and fire then
+  local brightness=Model.Brightness(remaining,now,seed,threshold)
+  light.Enabled=remaining>0;light.Brightness=brightness;fire.Enabled=brightness>.4
+ end
+end
 Run.Heartbeat:Connect(function(dt)
  timer+=dt;if timer<.15 then return end;timer=0
  local now=workspace:GetServerTimeNow()
  for _,torch in torches:GetChildren() do
-  local light=torch:FindFirstChild("Torch light",true);local fire=torch:FindFirstChild("Torch flame",true)
   local remaining=(torch:GetAttribute("ExpiresAt") or now)-now
-  if light and fire then
-   local brightness=Model.Brightness(remaining,now,torch:GetPivot().Position.X)
-   light.Brightness=brightness;fire.Enabled=brightness>.4
-  end
+  flicker(torch,remaining,now,torch:GetAttribute("FlickerSeconds") or 150,torch:GetPivot().Position.X)
+ end
+ for _,other in game.Players:GetPlayers() do
+  local character=other.Character;local tool=character and character:FindFirstChildOfClass("Tool")
+  if tool and tool:GetAttribute("TorchTool") then flicker(tool,(tool:GetAttribute("BurnUntil") or now)-now,now,30,other.UserId) end
  end
 end)

@@ -83,3 +83,18 @@ do
  assert(p.a.TeleportCrystals==0)
  print('PASS orb three-charge exhaustion, mixed wear priority and legacy/invalid wear normalization')
 end
+
+do
+ local attrs={Torches=3,TorchWear="150,210",TorchBurnUntil=250}
+ local p={GetAttribute=function(_,k)return attrs[k]end,SetAttribute=function(_,k,v)attrs[k]=v end}
+ local count,wear,left=Rules.TorchRead(p,100);assert(count==3 and left==150 and #wear==2)
+ count,wear,left=Rules.TorchRead(p,200);assert(count==3 and left==50 and wear[2]==210)
+ Rules.TorchWrite(p,count,wear);assert(not attrs.TorchBurnUntil and Rules.TorchFraction(p)==50/300)
+ attrs.TorchBurnUntil=240;count,wear,left=Rules.TorchRead(p,250)
+ assert(count==2 and left==210 and #wear==1,"Burnout consumes exactly one worn torch")
+ local n,w=Rules.TorchStock(4,"nan,inf,-1,0,400,150,75,90,95,99")
+ assert(n==4 and #w==4 and w[1]==75,"Malformed wear must not overfill or corrupt a stack")
+ local _,legacy=Rules.TorchStock(5,nil);assert(#legacy==0,"Legacy torches start full")
+ assert(Config.Torch.HeldSeconds==300 and Config.Torch.PlacedMultiplier==5 and Config.Torch.FlickerSeconds==150 and Config.Torch.HeldFlickerSeconds==30)
+ print("PASS torch exact elapsed burn, partial identity, pause, burnout, legacy/invalid wear and5x placed timing")
+end

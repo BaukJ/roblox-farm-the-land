@@ -133,4 +133,40 @@ function Rules.Repair(headId,remaining,available,heads)
  end
  return {Gain=low,Costs=costs(low),Max=max,Remaining=remaining}
 end
+-- Full spare torches are implicit; each partial torch keeps its own seconds.
+-- Never pool partials: that would refill one torch or change bag occupancy.
+function Rules.TorchStock(count,wear)
+ count=Rules.Integer(count,1e9) and count or 0
+ local partial={}
+ if type(wear)=="string" then
+  for token in string.gmatch(wear,"[^,]+") do
+   local n=tonumber(token)
+   if n and n==n and n>0 and n<Config.Torch.HeldSeconds and #partial<count then table.insert(partial,n) end
+  end
+ end
+ table.sort(partial)
+ return count,partial
+end
+function Rules.TorchRead(player,now)
+ local count,partial=Rules.TorchStock(player:GetAttribute("Torches"),player:GetAttribute("TorchWear"))
+ local remaining=partial[1] or Config.Torch.HeldSeconds
+ local deadline=player:GetAttribute("TorchBurnUntil")
+ if count>0 and type(deadline)=="number" then
+  remaining=math.min(remaining,math.max(0,deadline-(now or workspace:GetServerTimeNow())))
+  if #partial>0 then table.remove(partial,1) end
+  if remaining>0 then table.insert(partial,1,remaining) else count-=1 end
+ end
+ return count,partial,count>0 and (partial[1] or Config.Torch.HeldSeconds) or 0
+end
+function Rules.TorchWrite(player,count,partial)
+ table.sort(partial)
+ local encoded={};for _,n in partial do table.insert(encoded,tostring(n)) end
+ player:SetAttribute("TorchBurnUntil",nil)
+ player:SetAttribute("TorchWear",table.concat(encoded,","))
+ player:SetAttribute("Torches",count)
+end
+function Rules.TorchFraction(player)
+ local _,_,remaining=Rules.TorchRead(player)
+ return remaining/Config.Torch.HeldSeconds
+end
 return Rules

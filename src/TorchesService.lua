@@ -13,8 +13,9 @@ function Torches.Buy(player,pedlar)
  local ok,why=Economy.Afford(player,q);if not ok then return why end
  local spent=math.min(q.Ores.Coal,player.Inventory.Coal.Value)
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a torch." end
- Economy.Spend(player,q);player:SetAttribute("Torches",(player:GetAttribute("Torches") or 0)+1)
- return "Torch added to your bag. Equip and place it to light the way for everyone for 30 minutes."
+ local count,wear=Rules.TorchRead(player)
+ Economy.Spend(player,q);Rules.TorchWrite(player,count+1,wear);Torches.Update(player)
+ return "Torch added. Burns for 5 minutes held or 25 minutes placed. Stored torches do not burn."
 end
 function Torches.Place(player)
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -36,9 +37,37 @@ function Torches.Place(player)
  Model.Add(model,CFrame.new(hit.Position),false)
  -- PrimaryPart gives placement a stable ground pivot independent of model bounds.
  model.PrimaryPart=model:FindFirstChild("Torch stake");model:SetAttribute("GroundPosition",hit.Position)
- model:SetAttribute("ExpiresAt",workspace:GetServerTimeNow()+Config.Torch.Lifetime)
- player:SetAttribute("Torches",player:GetAttribute("Torches")-1);model.Parent=folder
- return "Torch placed. Everyone can use its light for 30 minutes; it flickers in its final minute."
+ local count,wear,remaining=Rules.TorchRead(player)
+ if count<1 then model:Destroy();Torches.Update(player);return "That torch has burned out." end
+ model:SetAttribute("ExpiresAt",workspace:GetServerTimeNow()+remaining*Config.Torch.PlacedMultiplier)
+ model:SetAttribute("FlickerSeconds",Config.Torch.FlickerSeconds)
+ if #wear>0 then table.remove(wear,1) end
+ Rules.TorchWrite(player,count-1,wear);model.Parent=folder;Torches.Update(player)
+ return "Torch placed with its remaining durability. Shared light; cannot be picked up."
+end
+-- Rebase exact remaining time on every equip/unequip, rather than charging a tick.
+function Torches.Update(player)
+ local now=workspace:GetServerTimeNow()
+ local count,wear,remaining=Rules.TorchRead(player,now)
+ local character=player.Character
+ local human=character and character:FindFirstChildOfClass("Humanoid")
+ local tool=character and character:FindFirstChildOfClass("Tool")
+ local held=count>0 and player:GetAttribute("ProfileReady") and human and human.Health>0 and tool and tool:GetAttribute("TorchTool")
+ local deadline=player:GetAttribute("TorchBurnUntil")
+ if held and deadline and deadline>now and tool:GetAttribute("BurnUntil")==deadline then return end
+ Rules.TorchWrite(player,count,wear)
+ if held then player:SetAttribute("TorchBurnUntil",now+remaining) end
+ for _,container in {character,player:FindFirstChildOfClass("Backpack")} do if container then
+  for _,item in container:GetChildren() do if item:IsA("Tool") and item:GetAttribute("TorchTool") then
+   local burning=held and item==tool or false
+   item:SetAttribute("BurnUntil",burning and now+remaining or nil)
+   local light=item:FindFirstChild("Torch light",true);local fire=item:FindFirstChild("Torch flame",true)
+   if light then light.Enabled=burning end;if fire then fire.Enabled=burning end
+  end end
+ end end
+end
+function Torches.BindTool(player,tool)
+ tool.AncestryChanged:Connect(function() Torches.Update(player) end)
 end
 function Torches.Tick(now)
  folder=workspace:FindFirstChild("SharedTorches")
@@ -49,6 +78,6 @@ function Torches.Start()
  if folder then return end
  folder=workspace:FindFirstChild("SharedTorches");if folder then return end
  folder=Instance.new("Folder");folder.Name="SharedTorches";folder.Parent=workspace
- task.spawn(function() while folder.Parent do task.wait(1);Torches.Tick(workspace:GetServerTimeNow()) end end)
+ task.spawn(function() while folder.Parent do task.wait(.25);Torches.Tick(workspace:GetServerTimeNow());for _,player in game.Players:GetPlayers() do if player:GetAttribute("ProfileReady") then Torches.Update(player) end end end end)
 end
 return Torches

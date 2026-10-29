@@ -10,6 +10,7 @@ local contents={}
 local fullNotices={}
 function Chests.Capture(player)
  local bag={Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
+ local wear;bag.Torches,wear=Rules.TorchRead(player);local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end;bag.TorchWear=table.concat(encoded,",")
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n>0 then bag.Ores[ore]=n end end
  for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute("Kind"),Durability=item:GetAttribute("Durability"),Id=item.Name}) end
@@ -76,7 +77,14 @@ function Chests.Transfer(player,bag)
   free-=crystals;count+=crystals
  end
  local torches=math.min(bag.Torches or 0,free);received.Torches=torches
- if torches>0 then player:SetAttribute("Torches",(player:GetAttribute("Torches") or 0)+torches);bag.Torches-=torches;free-=torches;count+=torches end
+ if torches>0 then
+  local _,wear=Rules.TorchStock(bag.Torches,bag.TorchWear)
+  local own,ownWear=Rules.TorchRead(player)
+  for _=1,math.min(torches,#wear) do table.insert(ownWear,table.remove(wear,1)) end
+  Rules.TorchWrite(player,own+torches,ownWear)
+  local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end
+  bag.TorchWear=table.concat(encoded,",");bag.Torches-=torches;free-=torches;count+=torches
+ end
  local bread=math.min(bag.Bread or 0,free);received.Bread=bread
  if bread>0 then player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
  local drinks=math.min(bag.EnergyDrinks or 0,free);received.EnergyDrinks=drinks
