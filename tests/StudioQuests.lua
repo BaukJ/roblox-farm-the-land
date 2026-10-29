@@ -23,6 +23,8 @@ task.wait(.2)
 local rules=require(game.ReplicatedStorage.Mining.QuestRules)
 local state=assert(rules.Decode(p:GetAttribute('DailyQuests')))
 local sendIndex
+local hasSend=false;for _,q in state.Rows do if q.Kind=="Send" then hasSend=true end end
+if not hasSend then state.Rows[10]={Kind="Send",Ore="Clay",Target=5,Reward=30,Progress=0,Claimed=false};p:SetAttribute("DailyQuests",rules.Encode(state)) end
 for i,q in state.Rows do
  if q.Kind=='Mine' then assert(q.Progress==7) end
  if q.Kind=='Sell' then assert(q.Progress==8) end

@@ -12,18 +12,26 @@ local function fixture(id,level)
  return p
 end
 local function run(Service)
+ local seen={}
  for level=1,100 do for day=1000,1010 do
-  local state=Rules.Generate(123,day,level);assert(#state.Rows==10)
+  local options={CanTemple=level>=2,TemplePrice=100,HasMiner=level>=10}
+  local state=Rules.Generate(123,day,level,options);assert(#state.Rows==10)
   local allowed={};for _,ore in Rules.Ores(level) do allowed[ore]=true end
   local kinds={}
   for _,q in state.Rows do
-   kinds[q.Kind]=true;assert(q.Target>0 and q.Reward>0)
-   if q.Ore~='-' then assert(allowed[q.Ore],level..' requested a locked ore') end
+   kinds[q.Kind]=true;seen[q.Kind]=true;assert(q.Target>0 and q.Reward>0)
+   if q.Kind=='Ore' or q.Kind=='Send' then assert(allowed[q.Ore],level..' requested a locked ore') end
+   if q.Kind=='Pickaxe' then assert(Config.Pickaxes[q.Ore].RequiredLevel<=level) end
+   if q.Kind=='Temple' then assert(level>=2) end
+   if q.Kind=='Bread' then assert(level>=3) end
+   if q.Kind=='Torch' then assert(allowed.Coal) end
+   if q.Kind=='Collect' then assert(level>=10) end
   end
-  assert(kinds.Mine and kinds.Ore and kinds.Send and kinds.Rest and kinds.Sell and kinds.Deposit and kinds.Play)
+  assert(kinds.Walk,'Walking always included')
   assert(Rules.Encode(assert(Rules.Decode(Rules.Encode(state))))==Rules.Encode(state),'Round trip')
-  assert(Rules.Encode(state)==Rules.Encode(Rules.Generate(123,day,level)),'Stable generation')
+  assert(Rules.Encode(state)==Rules.Encode(Rules.Generate(123,day,level,options)),'Stable generation')
  end end
+ for _,kind in {'Mine','Ore','Send','Rest','Sell','Deposit','Play','Walk','Temple','Pickaxe','Bread','Torch','Collect'} do assert(seen[kind],kind..' never generated') end
  assert(Rules.Encode(Rules.Generate(1,1000,1))~=Rules.Encode(Rules.Generate(2,1000,1)),'Personalised')
  local p=fixture();local now=1000*86400+20;local clock=function()return now end
  local state=Service.Ensure(p,now);local original=p:GetAttribute('DailyQuests');p:SetAttribute('XP',200000)
@@ -44,6 +52,7 @@ local function run(Service)
  -- Reconnect with the actual encoded state: no reset or second reward.
  local rejoin=fixture();rejoin:SetAttribute('DailyQuests',p:GetAttribute('DailyQuests'));Service.Ensure(rejoin,now)
  assert(Rules.Decode(rejoin:GetAttribute('DailyQuests')).Rows[sendIndex].Claimed)
+ Service.Record(p,'Walk',nil,1000,now);Service.Record(p,'Pickaxe','Wooden',1,now)
  Service.Record(p,'Mine','Clay',100,now);Service.Record(p,'Sell',nil,100,now);Service.Record(p,'Deposit',nil,100,now);Service.Record(p,'Play',nil,1000,now);Service.Record(p,'Rest',nil,1,now)
  state=Rules.Decode(p:GetAttribute('DailyQuests'))
  for i,q in state.Rows do
@@ -64,5 +73,18 @@ local function run(Service)
  local cold=fixture();cold:SetAttribute('ProfileReady',false);assert(Service.Ensure(cold,now)==nil);Service.Record(cold,'Mine','Clay',100,now);assert(cold:GetAttribute('DailyQuests')==nil)
  assert(not Rules.Decode('bad') and not Rules.Decode(string.rep('x',5000)))
  local corrupt=Rules.Generate(1,1000,1);corrupt.Rows[1].Ore='Diamond';corrupt.Rows[1].Kind='Send';assert(not Rules.Decode(Rules.Encode(corrupt)))
- print('PASS daily quests: 100-level eligibility, ten varied goals, stable/rejoin state, exact warehouse spend, replay/failed-save guards, chest gating, full-bag supplies and midnight races')
+ local veteran=fixture(99,100);for id in Config.PersonalUpgrades do veteran:SetAttribute(id,Config.Upgrades[id].MaxLevel) end
+ assert(not Service.Options(veteran).CanTemple,'Maxed temple excluded')
+ local beginner=fixture(88,1);assert(not Service.Options(beginner).CanTemple and not Service.Options(beginner).HasMiner)
+ assert(Service.Options(fixture(88,2)).CanTemple)
+ local match=Rules.Generate(1,1000,4);match.Rows[1]={Kind='Pickaxe',Ore='Copper',Target=1,Reward=20,Progress=0,Claimed=false}
+ Rules.Advance(match,'Pickaxe','Wooden',1);assert(match.Rows[1].Progress==0,'Wrong pickaxe must not count')
+ Rules.Advance(match,'Pickaxe','Copper',1);assert(match.Rows[1].Progress==1)
+ local legacy={Day=1000,Level=1,Chest=false,Rows={}}
+ for _,kind in {'Mine','Mine','Ore','Ore','Send','Send','Rest','Sell','Deposit','Play'} do
+  table.insert(legacy.Rows,{Kind=kind,Ore=(kind=='Ore' or kind=='Send') and 'Clay' or '-',Target=kind=='Rest' and 1 or 20,Reward=30,Progress=0,Claimed=false})
+ end
+ local legacyEncoded=Rules.Encode(legacy);p:SetAttribute('DailyQuests',legacyEncoded);Service.Ensure(p,1000*86400+10)
+ assert(p:GetAttribute('DailyQuests')==legacyEncoded,'Existing published daily sets stay intact')
+ print('PASS daily quests: 13 eligible types, 100 levels, ten varied goals, stable/rejoin state, exact warehouse spend, pickaxe matching, maxed temple, replay guards, chest gating and midnight races')
 end

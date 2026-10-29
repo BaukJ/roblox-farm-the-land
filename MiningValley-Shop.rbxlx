@@ -717,7 +717,7 @@ end
 return Progression
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Quests={}
-local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true}
+local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true}
 local function integer(n,max) return typeof(n)==&quot;number&quot; and n==n and n&gt;=0 and n&lt;=max and n%1==0 end
 function Quests.Ores(level)
  local strength=2
@@ -725,23 +725,42 @@ function Quests.Ores(level)
  local out={};for _,id in Config.OreOrder do if Config.Ores[id].Strength&lt;=strength then table.insert(out,id) end end
  return out
 end
-function Quests.Generate(userId,day,level)
+function Quests.Generate(userId,day,level,options)
+ options=options or {}
  level=math.clamp(math.floor(level),1,100)
  local seed=((userId%2147483646)+day*7919)%2147483646+1
  local function random(a,b) seed=seed*48271%2147483647;return a+seed%(b-a+1) end
  local ores=Quests.Ores(level);local best=Config.Ores[ores[#ores]].Value;local base=math.max(10,math.ceil(best*5))
- local state={Day=day,Level=level,Chest=false,Rows={}}
+ local state={Day=day,Level=level,Chest=false,Rows={}};local candidates={}
  local function add(kind,target,ore)
-  local value=ore and Config.Ores[ore].Value or best
+  local value=ore and Config.Ores[ore] and Config.Ores[ore].Value or best
   local factor=kind==&quot;Send&quot; and 2 or kind==&quot;Ore&quot; and .6 or kind==&quot;Mine&quot; and .35 or .2
   local reward=kind==&quot;Rest&quot; and base*3 or kind==&quot;Play&quot; and base*4 or math.ceil(base+target*value*factor)
-  table.insert(state.Rows,{Kind=kind,Ore=ore or &quot;-&quot;,Target=target,Reward=reward,Progress=0,Claimed=false})
+  if kind==&quot;Walk&quot; then reward=math.ceil(base+target*.05)
+  elseif kind==&quot;Pickaxe&quot; then reward=math.ceil(base+Config.Pickaxes[ore].Price*.05)
+  elseif kind==&quot;Temple&quot; then reward=math.ceil(base*3+(options.TemplePrice or 0)*.05)
+  elseif kind==&quot;Bread&quot; then reward=base*2+math.ceil(Config.Bread.Price*.5)
+  elseif kind==&quot;Torch&quot; then reward=base*4+math.ceil(Config.Torch.Price*.1) end
+  table.insert(candidates,{Kind=kind,Ore=ore or &quot;-&quot;,Target=target,Reward=reward,Progress=0,Claimed=false})
  end
- add(&quot;Mine&quot;,random(10,20));add(&quot;Mine&quot;,random(40,70))
- add(&quot;Ore&quot;,random(12,25),ores[random(1,#ores)]);add(&quot;Ore&quot;,random(30,50),ores[random(1,#ores)])
- add(&quot;Send&quot;,random(5,10),ores[random(1,#ores)]);add(&quot;Send&quot;,random(12,20),ores[random(1,#ores)])
+ -- One candidate per type before filling any low-level gaps with larger ore goals.
+ add(&quot;Mine&quot;,random(10,30));add(&quot;Ore&quot;,random(12,35),ores[random(1,#ores)])
+ add(&quot;Send&quot;,random(5,20),ores[random(1,#ores)])
  add(&quot;Rest&quot;,1);add(&quot;Sell&quot;,random(10,25));add(&quot;Deposit&quot;,random(15,35));add(&quot;Play&quot;,random(5,10)*60)
- -- Mix the list while keeping two distinct sizes of mining and delivery goals.
+ local picks={};for _,id in Config.PickaxeOrder do if Config.Pickaxes[id].RequiredLevel&lt;=level then table.insert(picks,id) end end
+ add(&quot;Pickaxe&quot;,1,picks[random(1,#picks)])
+ if options.CanTemple and level&gt;=2 then add(&quot;Temple&quot;,1) end
+ if level&gt;=Config.Bread.RequiredLevel then add(&quot;Bread&quot;,1) end
+ if table.find(ores,&quot;Coal&quot;) then add(&quot;Torch&quot;,1) end
+ if level&gt;=Config.MinersLevel and options.HasMiner then add(&quot;Collect&quot;,random(10,30)) end
+ -- Walking appears every day; the other nine rotate through eligible activities.
+ local steps=random(100,400)
+ state.Rows[1]={Kind=&quot;Walk&quot;,Ore=&quot;-&quot;,Target=steps,Reward=math.ceil(base+steps*.05),Progress=0,Claimed=false}
+ for i=#candidates,2,-1 do local j=random(1,i);candidates[i],candidates[j]=candidates[j],candidates[i] end
+ for i=1,math.min(9,#candidates) do table.insert(state.Rows,candidates[i]) end
+ while #state.Rows&lt;10 do
+  local previous=#candidates;add(&quot;Mine&quot;,random(45,75));table.insert(state.Rows,candidates[previous+1])
+ end
  for i=#state.Rows,2,-1 do local j=random(1,i);state.Rows[i],state.Rows[j]=state.Rows[j],state.Rows[i] end
  return state
 end
@@ -760,8 +779,11 @@ function Quests.Decode(encoded)
  for _,row in string.split(fields[4],&quot;;&quot;) do
   local f=string.split(row,&quot;,&quot;);local target,reward,progress=tonumber(f[3]),tonumber(f[4]),tonumber(f[5])
   if #f~=6 or not kinds[f[1]] or not integer(target,10000) or target&lt;1 or not integer(reward,1e12) or reward&lt;1 or not integer(progress,target) or (f[6]~=&quot;0&quot; and f[6]~=&quot;1&quot;) then return end
-  if (f[1]==&quot;Ore&quot; or f[1]==&quot;Send&quot;) and not allowed[f[2]] or f[1]~=&quot;Ore&quot; and f[1]~=&quot;Send&quot; and f[2]~=&quot;-&quot; then return end
-  if f[1]==&quot;Rest&quot; and target~=1 then return end
+  if f[1]==&quot;Ore&quot; or f[1]==&quot;Send&quot; then if not allowed[f[2]] then return end
+  elseif f[1]==&quot;Pickaxe&quot; then local pick=Config.Pickaxes[f[2]];if not pick or pick.RequiredLevel&gt;level then return end
+  elseif f[2]~=&quot;-&quot; then return end
+  if (f[1]==&quot;Rest&quot; or f[1]==&quot;Temple&quot; or f[1]==&quot;Pickaxe&quot; or f[1]==&quot;Bread&quot; or f[1]==&quot;Torch&quot;) and target~=1 then return end
+  if f[1]==&quot;Bread&quot; and level&lt;Config.Bread.RequiredLevel or f[1]==&quot;Torch&quot; and not allowed.Coal or f[1]==&quot;Collect&quot; and level&lt;Config.MinersLevel or f[1]==&quot;Temple&quot; and level&lt;2 then return end
   table.insert(state.Rows,{Kind=f[1],Ore=f[2],Target=target,Reward=reward,Progress=progress,Claimed=f[6]==&quot;1&quot;})
  end
  if #state.Rows~=10 then return end
@@ -778,7 +800,7 @@ end
 function Quests.Advance(state,kind,ore,amount)
  local changed=false
  for _,q in state.Rows do
-  if not q.Claimed and (q.Kind==kind or kind==&quot;Mine&quot; and q.Kind==&quot;Ore&quot; and q.Ore==ore) then
+  if not q.Claimed and (q.Kind==kind and (kind~=&quot;Pickaxe&quot; or q.Ore==ore) or kind==&quot;Mine&quot; and q.Kind==&quot;Ore&quot; and q.Ore==ore) then
    local nextProgress=math.min(q.Target,q.Progress+amount)
    if nextProgress~=q.Progress then q.Progress=nextProgress;changed=true end
   end
@@ -786,6 +808,12 @@ function Quests.Advance(state,kind,ore,amount)
  return changed
 end
 function Quests.Description(q)
+ if q.Kind==&quot;Walk&quot; then return &quot;Walk &quot;..q.Target..&quot; steps&quot; end
+ if q.Kind==&quot;Temple&quot; then return &quot;Buy an upgrade at the temple&quot; end
+ if q.Kind==&quot;Pickaxe&quot; then return &quot;Buy a new &quot;..Config.Pickaxes[q.Ore].Name..&quot; pickaxe&quot; end
+ if q.Kind==&quot;Bread&quot; then return &quot;Eat a loaf of bread&quot; end
+ if q.Kind==&quot;Torch&quot; then return &quot;Place a torch&quot; end
+ if q.Kind==&quot;Collect&quot; then return &quot;Collect &quot;..q.Target..&quot; ores from your miners&quot; end
  if q.Kind==&quot;Rest&quot; then return &quot;Rest on a bench until your energy is full&quot; end
  if q.Kind==&quot;Play&quot; then return &quot;Spend &quot;..math.floor(q.Target/60)..&quot; minutes in the valley&quot; end
  if q.Kind==&quot;Send&quot; then return &quot;Send &quot;..q.Target..&quot; &quot;..q.Ore..&quot; from your warehouse&quot; end
@@ -3314,7 +3342,10 @@ function Miners.Tick(player,dt)
    if stored&gt;=capacity or durability==0 or spot:GetAttribute(&quot;RepairOnly&quot;) then progress=0 end
    if Mining.Near(player,spot,5) then
     local collected=math.min(stored,Economy.Free(player))
-    if collected&gt;0 then player.Inventory[ore].Value+=collected; stored-=collected end
+    if collected&gt;0 then
+     player.Inventory[ore].Value+=collected; stored-=collected
+     player:SetAttribute(&quot;QuestCollected&quot;,(player:GetAttribute(&quot;QuestCollected&quot;) or 0)+collected)
+    end
    end
    record:SetAttribute(&quot;Stored&quot;,stored)
    record:SetAttribute(&quot;HeadDurability&quot;,durability)
@@ -4121,14 +4152,31 @@ local Daily=require(game.ReplicatedStorage.Mining.DailyRewards)
 local Profiles=require(script.Parent.ProfileStore)
 local Commerce=require(script.Parent.CommerceService)
 local Drinks=require(script.Parent.DrinkTools)
+local Steps=require(script.Parent.QuestSteps)
 local Service={}
-local busy={};local connections={};local partial={}
+local busy={};local connections={};local partial={};local walking={};local walkTime={}
 local function write(player,state) player:SetAttribute(&quot;DailyQuests&quot;,Rules.Encode(state)) end
+function Service.Options(player)
+ local options={CanTemple=false,HasMiner=false};local level=Progression.PlayerLevel(player)
+ for id in Config.PersonalUpgrades do
+  local definition=Config.Upgrades[id]
+  if not definition.Hidden and Progression.Level(player,id)&lt;definition.MaxLevel and Progression.UpgradeRequiredLevel(player,id)&lt;=level
+   and (not definition.Requires or Progression.Level(player,definition.Requires)&gt;0) then
+   options.CanTemple=true
+   local price=Progression.Price(player,id);options.TemplePrice=math.min(options.TemplePrice or price,price)
+  end
+ end
+ local placements=player:FindFirstChild(&quot;Placements&quot;)
+ if placements then for _,record in placements:GetChildren() do
+  if not Config.WorkshopSpots[record.Name] and (record:GetAttribute(&quot;HeadDurability&quot;) or 0)&gt;0 then options.HasMiner=true;break end
+ end end
+ return options
+end
 function Service.Ensure(player,now)
  if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
  local today=Daily.Day(now or os.time());local state=Rules.Decode(player:GetAttribute(&quot;DailyQuests&quot;))
  if not state or state.Day~=today then
-  state=Rules.Generate(player.UserId,today,Progression.PlayerLevel(player));write(player,state)
+  state=Rules.Generate(player.UserId,today,Progression.PlayerLevel(player),Service.Options(player));write(player,state)
   task.spawn(Profiles.Save,player,false)
  end
  return state
@@ -4183,24 +4231,55 @@ function Service.Bind(player)
   end))
  end
  for _,ore in Config.InventoryOreOrder do watch(&quot;QuestMined_&quot;..ore,&quot;Mine&quot;,ore) end
+ for _,id in Config.PickaxeOrder do watch(&quot;QuestBought_&quot;..id,&quot;Pickaxe&quot;,id) end
  watch(&quot;QuestSold&quot;,&quot;Sell&quot;);watch(&quot;QuestDeposited&quot;,&quot;Deposit&quot;);watch(&quot;QuestBenchRecovered&quot;,&quot;Rest&quot;)
+ watch(&quot;QuestTemple&quot;,&quot;Temple&quot;);watch(&quot;QuestBread&quot;,&quot;Bread&quot;);watch(&quot;QuestTorch&quot;,&quot;Torch&quot;);watch(&quot;QuestCollected&quot;,&quot;Collect&quot;)
  Service.Ensure(player)
 end
 function Service.Cleanup(player)
  for _,c in connections[player] or {} do c:Disconnect() end
- connections[player]=nil;partial[player]=nil;busy[player]=nil
+ connections[player]=nil;partial[player]=nil;busy[player]=nil;walking[player]=nil;walkTime[player]=nil
+end
+function Service.Walk(player,dt)
+ local character=player.Character;local h=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+ local sample
+ if h and root then
+  sample={Root=root,X=root.Position.X,Y=root.Position.Y,Z=root.Position.Z,Speed=h.WalkSpeed,
+   Active=player:GetAttribute(&quot;ProfileReady&quot;)==true and h.Health&gt;0 and not h.Sit and not h.SeatPart and h.FloorMaterial~=Enum.Material.Air
+    and not player:GetAttribute(&quot;Teleporting&quot;) and not player:GetAttribute(&quot;StudioFlying&quot;)}
+ end
+ local nextState,count=Steps.Sample(walking[player],sample,dt);walking[player]=nextState
+ if count&gt;0 then Service.Record(player,&quot;Walk&quot;,nil,count) end
 end
 function Service.Start()
  game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
   for _,p in game.Players:GetPlayers() do
    if p:GetAttribute(&quot;ProfileReady&quot;) then
     Service.Bind(p);partial[p]=(partial[p] or 0)+dt
+    walkTime[p]=(walkTime[p] or 0)+dt
+    if walkTime[p]&gt;=.25 then local elapsed=walkTime[p];walkTime[p]=0;Service.Walk(p,elapsed) end
     if partial[p]&gt;=1 then local seconds=math.floor(partial[p]);partial[p]-=seconds;Service.Record(p,&quot;Play&quot;,nil,seconds) end
-   else partial[p]=nil end
+   else partial[p]=nil;walking[p]=nil;walkTime[p]=nil end
   end
  end)
 end
 return Service
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestSteps</string><ProtectedString name="Source">-- A step is three studs of grounded horizontal travel. Discontinuities reset the sample.
+local Steps={}
+function Steps.Sample(previous,sample,dt)
+ if not sample or not sample.Active then return nil,0 end
+ local nextState={Root=sample.Root,X=sample.X,Y=sample.Y,Z=sample.Z,Distance=0}
+ if not previous or previous.Root~=sample.Root or dt&lt;=0 or dt&gt;.75 then return nextState,0 end
+ local dx,dz=sample.X-previous.X,sample.Z-previous.Z
+ local distance=math.sqrt(dx*dx+dz*dz)
+ local speed=math.clamp(sample.Speed or 16,16,81)
+ if distance&gt;speed*dt*1.6+.25 or math.abs(sample.Y-previous.Y)&gt;math.max(4,distance*1.5) then return nextState,0 end
+ local total=previous.Distance+distance
+ local count=math.floor(total/3);nextState.Distance=total-count*3
+ return nextState,count
+end
+return Steps
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">RockfallRemnants</string><ProtectedString name="Source">-- Permanent scenery at the verges, separate from each player&apos;s breakable pile.
 local Remnants={}
 function Remnants.Upgrade(map,api)
@@ -5126,6 +5205,7 @@ function Shop.BuyOrEquip(player, id)
  local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
  if not paid then return reason end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ player:SetAttribute(&quot;QuestBought_&quot;..id,(player:GetAttribute(&quot;QuestBought_&quot;..id) or 0)+1)
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;1 then player:SetAttribute(&quot;TutorialStep&quot;,1) end
  return definition.Name..&quot; pickaxe bought and equipped!&quot;
 end
@@ -5152,6 +5232,7 @@ function Shop.BuyUpgrade(player, id)
  local paid,reason=Economy.Spend(player,Progression.UpgradeQuote(player,id))
  if not paid then return reason end
 	player:SetAttribute(id, level + 1)
+ if Config.PersonalUpgrades[id] then player:SetAttribute(&quot;QuestTemple&quot;,(player:GetAttribute(&quot;QuestTemple&quot;) or 0)+1) end
 	return definition.Name .. &quot; upgraded to level &quot; .. (level + 1) .. &quot;!&quot;
 end
 
@@ -5199,7 +5280,8 @@ end
 function Sprint.EatBread(player)
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not h or h.Health&lt;=0 or (player:GetAttribute(&quot;BreadUntil&quot;) or 0)&gt;os.time() then return false end
- player:SetAttribute(&quot;BreadUntil&quot;,os.time()+Config.Bread.Duration);return true
+ player:SetAttribute(&quot;BreadUntil&quot;,os.time()+Config.Bread.Duration)
+ player:SetAttribute(&quot;QuestBread&quot;,(player:GetAttribute(&quot;QuestBread&quot;) or 0)+1);return true
 end
 function Sprint.Balance(player)
  local s=states[player]
@@ -5709,6 +5791,7 @@ function Torches.Place(player)
  model:SetAttribute(&quot;FlickerSeconds&quot;,Config.Torch.FlickerSeconds)
  if #wear&gt;0 then table.remove(wear,1) end
  Rules.TorchWrite(player,count-1,wear);model.Parent=folder;Torches.Update(player)
+ player:SetAttribute(&quot;QuestTorch&quot;,(player:GetAttribute(&quot;QuestTorch&quot;) or 0)+1)
  return &quot;Torch placed. Everyone can use its light. It cannot be picked up.&quot;
 end
 -- Rebase exact remaining time on every equip/unequip, rather than charging a tick.

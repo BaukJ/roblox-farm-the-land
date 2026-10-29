@@ -26,8 +26,10 @@ near="TempleShop"
 Shop.BuyUpgrade(p,"BagCapacity");assert(not attrs.BagCapacity,"Item upgrade purchased at temple")
 p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=11
 Shop.BuyUpgrade(p,"Run")
-assert(attrs.Run==1 and p.leaderstats.Cash.Value==900 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==11,"Personal upgrades should use cash and levels")
+assert(attrs.QuestTemple==1 and attrs.Run==1 and p.leaderstats.Cash.Value==900 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==11,"Personal upgrades should use cash and levels")
+local templeBefore=attrs.QuestTemple
 near="UpgradeShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Warehouse material payment must prefer bag")
+assert(attrs.QuestTemple==templeBefore,'Item shop upgrade is not a temple quest')
 near="TempleShop"
 attrs.AutoRun=0;attrs.Run=0;local priorCash=p.leaderstats.Cash.Value
 Shop.BuyUpgrade(p,"AutoRun");assert(attrs.AutoRun==0 and p.leaderstats.Cash.Value==priorCash,"Auto-run requires Run")
@@ -40,7 +42,9 @@ attrs.Run=29;p.leaderstats.Cash.Value=1e9
 Shop.BuyUpgrade(p,"Run");assert(attrs.Run==29 and p.leaderstats.Cash.Value==1e9,"Cash alone bypassed final ore")
 local quote=Progression.UpgradeQuote(p,"Run");p.Warehouse.Diamond.Value=quote.Ores.Diamond
 Shop.BuyUpgrade(p,"Run");assert(attrs.Run==30 and p.Warehouse.Diamond.Value==0 and p.leaderstats.Cash.Value==1e9-quote.Cash)
+local templeBefore=attrs.QuestTemple
 local cash=p.leaderstats.Cash.Value;Shop.BuyUpgrade(p,"Run");assert(p.leaderstats.Cash.Value==cash,"Over-cap purchase")
+assert(attrs.QuestTemple==templeBefore,'Failed upgrade cannot count for a quest')
 near="UpgradeShop";Shop.BuyUpgrade(p,"MiningSpeed");assert(not attrs.MiningSpeed,"Mining speed sold outside temple")
 near="TempleShop";attrs.XP=Progression.XPForLevel(4)
 Shop.BuyUpgrade(p,"MiningSpeed");assert(not attrs.MiningSpeed and p.leaderstats.Cash.Value==cash,"Mining speed level gate")
@@ -73,8 +77,8 @@ Shop.Equip=function() end
 near="PickaxeShop"
 p.leaderstats.Cash.Value=10
 attrs.TutorialStep=0;Shop.BuyOrEquip(p,"Wooden");assert(attrs.TutorialStep==1,"Paid pickaxe purchase advances introduction");Shop.BuyOrEquip(p,"Wooden")
-assert(p.leaderstats.Cash.Value==0 and #p.Pickaxes:GetChildren()==2,"Wooden tools must always cost five")
-Shop.BuyOrEquip(p,"Wooden");assert(#p.Pickaxes:GetChildren()==2,"Free tool with no cash")
+assert(p.leaderstats.Cash.Value==0 and #p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Wooden tools must always cost five and count only paid purchases")
+Shop.BuyOrEquip(p,"Wooden");assert(#p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Failed purchase cannot count for a quest")
 print("PASS upgrade resource/cash/cap checks, bag-first payments, warehouse sales isolation, death losses and paid wooden tools")
 
 -- XP is awarded by the real completed-hit method, never multiplied by yield.

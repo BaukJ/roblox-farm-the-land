@@ -43,6 +43,7 @@ function Torches.Place(player)
  model:SetAttribute("FlickerSeconds",Config.Torch.FlickerSeconds)
  if #wear>0 then table.remove(wear,1) end
  Rules.TorchWrite(player,count-1,wear);model.Parent=folder;Torches.Update(player)
+ player:SetAttribute("QuestTorch",(player:GetAttribute("QuestTorch") or 0)+1)
  return "Torch placed. Everyone can use its light. It cannot be picked up."
 end
 -- Rebase exact remaining time on every equip/unequip, rather than charging a tick.

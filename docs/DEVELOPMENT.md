@@ -33,7 +33,7 @@ The complete editable world is tracked in `assets/EditableWorld.xml` with genera
 | Save encoding/session locks | ProfileCodec, ProfileStore |
 | Energy and animation | SprintService; Sprint.client, Locomotion.client |
 | Daily playtime/streak/rewards | DailyRewards, DailyService, Daily.client; ProfileStore, ProfileCodec |
-| Personal daily quests | QuestRules, QuestService, Quests.client; mining/sale/deposit/bench server event counters |
+| Personal daily quests | QuestRules, QuestSteps, QuestService, Quests.client; validated mining/sale/deposit/bench/purchase/consumption/placement/collection counters |
 | Shared pickups/death/drop expiry | Pickups, DeathChests, DroppedItems.server |
 | Owner-local passage rocks/sign fade | ShortcutsService; Shortcuts.client, PlaceSigns.client |
 | Audio and workers | Audio; AreaAudio.client, Workers.client |

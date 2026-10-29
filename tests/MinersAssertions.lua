@@ -27,6 +27,8 @@ local xp=p:GetAttribute("XP");Miners.Tick(p,4)
 local a=p.Placements:FindFirstChild("Clay_1");local b=p.Placements:FindFirstChild("Clay_2")
 assert(a:GetAttribute("Stored")==1 and b:GetAttribute("Stored")==2 and p:GetAttribute("XP")==xp,"Double frame production/no machine XP")
 assert(a:GetAttribute("HeadDurability")==b:GetAttribute("HeadDurability"),"Matched heads wear together")
+assert(not p:GetAttribute('QuestCollected'),'Production without collection must not count')
+collecting=true;Miners.Tick(p,0);assert(p:GetAttribute('QuestCollected')==3,'Only ores collected from miners count');collecting=false
 a:SetAttribute("HeadDurability",0);b:SetAttribute("HeadDurability",0)
 assert(Miners.Repair(p,"Clay_1"):find("wrench") and a:GetAttribute("HeadDurability")==0)
 local denied=minerPlayer();denied.leaderstats.Cash.Value=0;Economy.BuySpanner(denied);assert(not denied:GetAttribute("SpannerTipTriggered"),"Failed wrench purchase must not trigger tutorial")

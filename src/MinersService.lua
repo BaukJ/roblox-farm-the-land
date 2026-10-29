@@ -89,7 +89,10 @@ function Miners.Tick(player,dt)
    if stored>=capacity or durability==0 or spot:GetAttribute("RepairOnly") then progress=0 end
    if Mining.Near(player,spot,5) then
     local collected=math.min(stored,Economy.Free(player))
-    if collected>0 then player.Inventory[ore].Value+=collected; stored-=collected end
+    if collected>0 then
+     player.Inventory[ore].Value+=collected; stored-=collected
+     player:SetAttribute("QuestCollected",(player:GetAttribute("QuestCollected") or 0)+collected)
+    end
    end
    record:SetAttribute("Stored",stored)
    record:SetAttribute("HeadDurability",durability)

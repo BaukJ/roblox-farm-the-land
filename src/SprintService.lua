@@ -9,7 +9,8 @@ end
 function Sprint.EatBread(player)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  if not player:GetAttribute("ProfileReady") or not h or h.Health<=0 or (player:GetAttribute("BreadUntil") or 0)>os.time() then return false end
- player:SetAttribute("BreadUntil",os.time()+Config.Bread.Duration);return true
+ player:SetAttribute("BreadUntil",os.time()+Config.Bread.Duration)
+ player:SetAttribute("QuestBread",(player:GetAttribute("QuestBread") or 0)+1);return true
 end
 function Sprint.Balance(player)
  local s=states[player]

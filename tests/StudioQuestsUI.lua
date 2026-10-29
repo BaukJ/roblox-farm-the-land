@@ -16,6 +16,16 @@ function _G.QuestPreview.Set(mode)
   elseif i>=4 and i<=6 then q.Progress=q.Target end
  end
  state.Chest=mode=='Claimed';encoded=rules.Encode(state)
+ if mode=='Types' then
+  state.Level=100
+  state.Rows[1]={Kind='Pickaxe',Ore='Polycrystallinediamond',Target=1,Reward=2500,Progress=0,Claimed=false}
+  state.Rows[2]={Kind='Temple',Ore='-',Target=1,Reward=500,Progress=0,Claimed=false}
+  state.Rows[3]={Kind='Walk',Ore='-',Target=300,Reward=120,Progress=150,Claimed=false}
+  state.Rows[4]={Kind='Collect',Ore='-',Target=25,Reward=300,Progress=4,Claimed=false}
+  state.Rows[5]={Kind='Torch',Ore='-',Target=1,Reward=200,Progress=0,Claimed=false}
+  state.Rows[6]={Kind='Bread',Ore='-',Target=1,Reward=80,Progress=0,Claimed=false}
+  encoded=rules.Encode(state);assert(rules.Decode(encoded))
+ end
 end
 _G.QuestPreview.Set('Ready')
 _G.QuestPreview.Connection=game:GetService('RunService').RenderStepped:Connect(function()
