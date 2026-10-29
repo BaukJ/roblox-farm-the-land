@@ -10,6 +10,7 @@ local Shop=require(script.Parent.ShopService)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Drinks=require(script.Parent.DrinkTools)
 local GameConfig=require(game.ReplicatedStorage.Mining.Config)
+local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Service={}
 local merchants
 local busy={}
@@ -89,6 +90,7 @@ function Service.RequestBread(player,pedlar)
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for bread." end
  player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+1)
  player.leaderstats.Cash.Value-=price
+ if pedlar then QuestRules.PedlarPurchase(player) end
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
  return "Bread added to your bag and toolbelt."
@@ -149,6 +151,7 @@ function Service.PromptProduct(player,kind,amount,encounter)
   if definition.Crystals then player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+definition.Crystals);Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
   elseif drink then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+(amount or Offers.ShopChestGold(Progression.PlayerLevel(player),kind)));Service.RedeemGold(player) end
+  if kind=="PedlarEnergyDrink" then QuestRules.PedlarPurchase(player) end
   task.spawn(Profiles.Save,player,false)
   return true,"Studio preview only. No Robux charged.",true
  end
@@ -179,7 +182,8 @@ end
 function Service.ProcessReceipt(receipt)
  local kind
  for name,definition in pairs(Config.Products) do if definition.Id>0 and definition.Id==receipt.ProductId then kind=name;break end end
- if kind=="PedlarEnergyDrink" then kind="EnergyDrink" end
+ local pedlar=kind=="PedlarEnergyDrink"
+ if pedlar then kind="EnergyDrink" end
  local player=Players:GetPlayerByUserId(receipt.PlayerId)
  if not kind or not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
  -- Receipts can arrive before PlayerAdded finishes loading the profile. Roblox
@@ -205,6 +209,7 @@ function Service.ProcessReceipt(receipt)
    Service.RedeemGold(player);if kind=="GoldChest" then Service.ClearQuote(player) end
    celebration={Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value}
   end
+  if pedlar then QuestRules.PedlarPurchase(player) end
   awarded=true
   return true
  end)

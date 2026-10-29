@@ -15,13 +15,14 @@ local Marketplace={PromptGamePassPurchaseFinished=signal(),PromptProductPurchase
 local Players={GetPlayerByUserId=function(_,id)return id==42 and p or nil end,GetPlayers=function()return {p}end,PlayerRemoving=signal()}
 local RunService={Heartbeat=signal(),IsStudio=function()return studio end}
 local game={ReplicatedStorage={Mining={Feedback={FireClient=function(_,_,text,cue,payload)table.insert(messages,text);if cue=="CoinPurchase" then table.insert(celebrations,payload) end end}}},GetService=function(_,name)return ({MarketplaceService=Marketplace,Players=Players,RunService=RunService})[name]end}
-local Profiles={Saved=0,Receipts={},IsDurable=function()return durable end}
+local Profiles={Saved=0,Receipts={},ReceiptQuestCounts={},IsDurable=function()return durable end}
+local QuestRules={PedlarPurchase=function(player)player:SetAttribute('PedlarQuestPurchases',(player:GetAttribute('PedlarQuestPurchases') or 0)+1)end}
 Profiles.CanPurchase=Profiles.IsDurable
 -- Function assigned after declaration to close over the local Profiles table.
 Profiles.Save=function()Profiles.Saved+=1;return true end
 function Profiles.GrantPurchase(player,id,grant)
  if not durable or not player:GetAttribute('ProfileReady') then return false end
- if not Profiles.Receipts[id] then if not grant() then return false end;Profiles.Receipts[id]=true end
+ if not Profiles.Receipts[id] then if not grant() then return false end;Profiles.Receipts[id]=true;Profiles.ReceiptQuestCounts[id]=player:GetAttribute('PedlarQuestPurchases') end
  return true
 end
 local GameConfig={MinersLevel=10,Bread={Price=20,RequiredLevel=3}}
@@ -93,14 +94,17 @@ local function run(Service)
  testLevel=2;p.leaderstats.Cash.Value=100
  assert(Service.RequestBread(p,false):find("level") and p.leaderstats.Cash.Value==100)
  testLevel=3;near=false;Service.RequestBread(p,false);assert(p.leaderstats.Cash.Value==100)
- capacity=100;near=true;Service.RequestBread(p,false);assert(p.leaderstats.Cash.Value==80 and p:GetAttribute("Bread")==1)
+ capacity=100;near=true;Service.RequestBread(p,false);assert(p.leaderstats.Cash.Value==80 and p:GetAttribute("Bread")==1 and not p:GetAttribute('PedlarQuestPurchases'),'Ordinary shop does not count')
  breadAccept=false;Service.UseBread(p);assert(p:GetAttribute("Bread")==1,"Rejected stacking retains loaf")
  assert(p:GetAttribute('BreadTipTriggered')~=true and p:GetAttribute('ConsumedSequence')==1,'Rejected bread has no tip or visual')
  breadAccept=true;Service.UseBread(p);assert(p:GetAttribute("Bread")==0);Service.RequestBread(p,true);assert(p.leaderstats.Cash.Value==70 and p:GetAttribute("Bread")==1,"Pedlar bread is half price");capacity=Rules.BagUsed(p);Service.RequestBread(p,true);assert(p.leaderstats.Cash.Value==70,"Full bag cannot charge");capacity=100
+ assert(p:GetAttribute('PedlarQuestPurchases')==1,'Successful pedlar bread only; failed full-bag purchase excluded')
  capacity=100;local count=p:GetAttribute('EnergyDrinks')
  Service.ProcessReceipt({ProductId=103,PlayerId=42,PurchaseId='pedlar-drink'})
  Service.ProcessReceipt({ProductId=103,PlayerId=42,PurchaseId='pedlar-drink'})
  assert(p:GetAttribute('EnergyDrinks')==count+1,"Discounted drink receipt grants exactly once")
+ assert(p:GetAttribute('PedlarQuestPurchases')==2,'Pedlar receipt advances once, replay does not count')
+ assert(Profiles.ReceiptQuestCounts['pedlar-drink']==2,'Quest progress must be inside the durable receipt snapshot')
  assert(p:GetAttribute('BreadTipTriggered')==true and p:GetAttribute('ConsumedSequence')==2 and p:GetAttribute('ConsumedKind')=='Bread','Accepted bread triggers first-use tip and visual')
  p:SetAttribute("GoldCredit",0)
  local before=p.leaderstats.Cash.Value;local dwarfRemoved=removed

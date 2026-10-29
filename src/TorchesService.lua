@@ -4,6 +4,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Economy=require(script.Parent.Economy)
 local Shop=require(script.Parent.ShopService)
 local Model=require(game.ReplicatedStorage.Mining.TorchModel)
+local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Torches={};local folder
 -- The pedlar flag is supplied only by the server's validated merchant encounter.
 function Torches.Buy(player,pedlar)
@@ -15,6 +16,7 @@ function Torches.Buy(player,pedlar)
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a torch." end
  local count,wear=Rules.TorchRead(player)
  Economy.Spend(player,q);Rules.TorchWrite(player,count+1,wear);Torches.Update(player)
+ if pedlar then QuestRules.PedlarPurchase(player) end
  return "Torch added to your bag. Hold it to light your way, or use it to place it on the ground."
 end
 function Torches.Place(player)

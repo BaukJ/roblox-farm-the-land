@@ -26,6 +26,12 @@ function _G.QuestPreview.Set(mode)
   state.Rows[6]={Kind='Bread',Ore='-',Target=1,Reward=80,Progress=0,Claimed=false}
   encoded=rules.Encode(state);assert(rules.Decode(encoded))
  end
+ if mode=='Visits' then
+  state.Level=100
+  local definitions={{'Play',900,120,0},{'Play',1800,280,900},{'Play',3600,640,1800},{'Bread',5,150,2},{'Pedlar',1,100,0},{'Bread',1,30,0}}
+  for i,d in definitions do state.Rows[i]={Kind=d[1],Ore='-',Target=d[2],Reward=d[3],Progress=d[4],Claimed=false} end
+  encoded=rules.Encode(state);assert(rules.Decode(encoded))
+ end
 end
 _G.QuestPreview.Set('Ready')
 _G.QuestPreview.Connection=game:GetService('RunService').RenderStepped:Connect(function()

@@ -12,7 +12,7 @@ local function fixture(id,level)
  return p
 end
 local function run(Service)
- local seen={}
+ local seen={};local visitTargets={};local breadTargets={}
  for level=1,100 do for day=1000,1010 do
   local options={CanTemple=level>=2,TemplePrice=100,HasMiner=level>=10}
   local state=Rules.Generate(123,day,level,options);assert(#state.Rows==10)
@@ -23,7 +23,14 @@ local function run(Service)
    if q.Kind=='Ore' or q.Kind=='Send' then assert(allowed[q.Ore],level..' requested a locked ore') end
    if q.Kind=='Pickaxe' then assert(Config.Pickaxes[q.Ore].RequiredLevel<=level) end
    if q.Kind=='Temple' then assert(level>=2) end
-   if q.Kind=='Bread' then assert(level>=3) end
+   if q.Kind=='Bread' then assert(level>=3 and q.Target>=1 and q.Target<=5);breadTargets[q.Target]=true end
+   if q.Kind=='Pedlar' then assert(level>=3 and q.Target==1) end
+   if q.Kind=='Play' then
+    visitTargets[q.Target]=true;local multiplier=({[900]=12,[1800]=28,[3600]=64})[q.Target]
+    assert(multiplier,'Invalid new visit duration')
+    local ores=Rules.Ores(level);local base=math.max(10,math.ceil(Config.Ores[ores[#ores]].Value*5))
+    assert(q.Reward==base*multiplier,'Longer visit prize')
+   end
    if q.Kind=='Torch' then assert(allowed.Coal) end
    if q.Kind=='Collect' then assert(level>=10) end
   end
@@ -31,7 +38,9 @@ local function run(Service)
   assert(Rules.Encode(assert(Rules.Decode(Rules.Encode(state))))==Rules.Encode(state),'Round trip')
   assert(Rules.Encode(state)==Rules.Encode(Rules.Generate(123,day,level,options)),'Stable generation')
  end end
- for _,kind in {'Mine','Ore','Send','Rest','Sell','Deposit','Play','Walk','Temple','Pickaxe','Bread','Torch','Collect'} do assert(seen[kind],kind..' never generated') end
+ for _,kind in {'Mine','Ore','Send','Rest','Sell','Deposit','Play','Walk','Temple','Pickaxe','Bread','Torch','Collect','Pedlar'} do assert(seen[kind],kind..' never generated') end
+ for _,seconds in {900,1800,3600} do assert(visitTargets[seconds]) end
+ for count=1,5 do assert(breadTargets[count]) end
  assert(Rules.Encode(Rules.Generate(1,1000,1))~=Rules.Encode(Rules.Generate(2,1000,1)),'Personalised')
  local p=fixture();local now=1000*86400+20;local clock=function()return now end
  local state=Service.Ensure(p,now);local original=p:GetAttribute('DailyQuests');p:SetAttribute('XP',200000)
@@ -53,7 +62,7 @@ local function run(Service)
  local rejoin=fixture();rejoin:SetAttribute('DailyQuests',p:GetAttribute('DailyQuests'));Service.Ensure(rejoin,now)
  assert(Rules.Decode(rejoin:GetAttribute('DailyQuests')).Rows[sendIndex].Claimed)
  Service.Record(p,'Walk',nil,1000,now);Service.Record(p,'Pickaxe','Wooden',1,now)
- Service.Record(p,'Mine','Clay',100,now);Service.Record(p,'Sell',nil,100,now);Service.Record(p,'Deposit',nil,100,now);Service.Record(p,'Play',nil,1000,now);Service.Record(p,'Rest',nil,1,now)
+ Service.Record(p,'Mine','Clay',100,now);Service.Record(p,'Sell',nil,100,now);Service.Record(p,'Deposit',nil,100,now);Service.Record(p,'Play',nil,10000,now);Service.Record(p,'Rest',nil,1,now)
  state=Rules.Decode(p:GetAttribute('DailyQuests'))
  for i,q in state.Rows do
   if q.Kind=='Send' then p.Warehouse[q.Ore].Value=q.Target end
@@ -86,5 +95,17 @@ local function run(Service)
  end
  local legacyEncoded=Rules.Encode(legacy);p:SetAttribute('DailyQuests',legacyEncoded);Service.Ensure(p,1000*86400+10)
  assert(p:GetAttribute('DailyQuests')==legacyEncoded,'Existing published daily sets stay intact')
- print('PASS daily quests: 13 eligible types, 100 levels, ten varied goals, stable/rejoin state, exact warehouse spend, pickaxe matching, maxed temple, replay guards, chest gating and midnight races')
+ local customer=fixture(99,3);local journal=Rules.Generate(99,1000,3)
+ journal.Rows[1]={Kind='Pedlar',Ore='-',Target=1,Reward=50,Progress=0,Claimed=false}
+ customer:SetAttribute('DailyQuests',Rules.Encode(journal));Rules.PedlarPurchase(customer,1001*86400)
+ assert(Rules.Decode(customer:GetAttribute('DailyQuests')).Rows[1].Progress==0,'Wrong-day purchase')
+ customer:SetAttribute('ProfileReady',false);Rules.PedlarPurchase(customer,1000*86400);customer:SetAttribute('ProfileReady',true)
+ assert(Rules.Decode(customer:GetAttribute('DailyQuests')).Rows[1].Progress==0,'Unready purchase')
+ Rules.PedlarPurchase(customer,1000*86400);assert(Rules.Decode(customer:GetAttribute('DailyQuests')).Rows[1].Progress==1,'Synchronous purchase progress')
+ journal=Rules.Decode(customer:GetAttribute('DailyQuests'));journal.Rows[2]={Kind='Bread',Ore='-',Target=5,Reward=150,Progress=0,Claimed=false}
+ Rules.Advance(journal,'Bread',nil,4);assert(journal.Rows[2].Progress==4)
+ Rules.Advance(journal,'Bread',nil,1);assert(journal.Rows[2].Progress==5 and Rules.Decode(Rules.Encode(journal)))
+ assert(Rules.Description(journal.Rows[2])=='Eat 5 loaves of bread')
+ journal.Rows[2].Target=6;assert(not Rules.Decode(Rules.Encode(journal)))
+ print('PASS daily quests: 14 eligible types, 15/30/60-minute increasing prizes, 1–5 bread, synchronous pedlar progress, 100 levels, preserved sets and claim guards')
 end

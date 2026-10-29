@@ -717,7 +717,9 @@ end
 return Progression
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Quests={}
-local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true}
+local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
+local visitTimes={900,1800,3600}
+local visitPrizes={[900]=12,[1800]=28,[3600]=64}
 local function integer(n,max) return typeof(n)==&quot;number&quot; and n==n and n&gt;=0 and n&lt;=max and n%1==0 end
 function Quests.Ores(level)
  local strength=2
@@ -735,22 +737,23 @@ function Quests.Generate(userId,day,level,options)
  local function add(kind,target,ore)
   local value=ore and Config.Ores[ore] and Config.Ores[ore].Value or best
   local factor=kind==&quot;Send&quot; and 2 or kind==&quot;Ore&quot; and .6 or kind==&quot;Mine&quot; and .35 or .2
-  local reward=kind==&quot;Rest&quot; and base*3 or kind==&quot;Play&quot; and base*4 or math.ceil(base+target*value*factor)
+  local reward=kind==&quot;Rest&quot; and base*3 or kind==&quot;Play&quot; and base*visitPrizes[target] or math.ceil(base+target*value*factor)
   if kind==&quot;Walk&quot; then reward=math.ceil(base+target*.05)
   elseif kind==&quot;Pickaxe&quot; then reward=math.ceil(base+Config.Pickaxes[ore].Price*.05)
   elseif kind==&quot;Temple&quot; then reward=math.ceil(base*3+(options.TemplePrice or 0)*.05)
-  elseif kind==&quot;Bread&quot; then reward=base*2+math.ceil(Config.Bread.Price*.5)
+  elseif kind==&quot;Bread&quot; then reward=target*(base*2+math.ceil(Config.Bread.Price*.5))
+  elseif kind==&quot;Pedlar&quot; then reward=base*3
   elseif kind==&quot;Torch&quot; then reward=base*4+math.ceil(Config.Torch.Price*.1) end
   table.insert(candidates,{Kind=kind,Ore=ore or &quot;-&quot;,Target=target,Reward=reward,Progress=0,Claimed=false})
  end
  -- One candidate per type before filling any low-level gaps with larger ore goals.
  add(&quot;Mine&quot;,random(10,30));add(&quot;Ore&quot;,random(12,35),ores[random(1,#ores)])
  add(&quot;Send&quot;,random(5,20),ores[random(1,#ores)])
- add(&quot;Rest&quot;,1);add(&quot;Sell&quot;,random(10,25));add(&quot;Deposit&quot;,random(15,35));add(&quot;Play&quot;,random(5,10)*60)
+ add(&quot;Rest&quot;,1);add(&quot;Sell&quot;,random(10,25));add(&quot;Deposit&quot;,random(15,35));add(&quot;Play&quot;,visitTimes[random(1,#visitTimes)])
  local picks={};for _,id in Config.PickaxeOrder do if Config.Pickaxes[id].RequiredLevel&lt;=level then table.insert(picks,id) end end
  add(&quot;Pickaxe&quot;,1,picks[random(1,#picks)])
  if options.CanTemple and level&gt;=2 then add(&quot;Temple&quot;,1) end
- if level&gt;=Config.Bread.RequiredLevel then add(&quot;Bread&quot;,1) end
+ if level&gt;=Config.Bread.RequiredLevel then add(&quot;Bread&quot;,random(1,5));add(&quot;Pedlar&quot;,1) end
  if table.find(ores,&quot;Coal&quot;) then add(&quot;Torch&quot;,1) end
  if level&gt;=Config.MinersLevel and options.HasMiner then add(&quot;Collect&quot;,random(10,30)) end
  -- Walking appears every day; the other nine rotate through eligible activities.
@@ -782,8 +785,9 @@ function Quests.Decode(encoded)
   if f[1]==&quot;Ore&quot; or f[1]==&quot;Send&quot; then if not allowed[f[2]] then return end
   elseif f[1]==&quot;Pickaxe&quot; then local pick=Config.Pickaxes[f[2]];if not pick or pick.RequiredLevel&gt;level then return end
   elseif f[2]~=&quot;-&quot; then return end
-  if (f[1]==&quot;Rest&quot; or f[1]==&quot;Temple&quot; or f[1]==&quot;Pickaxe&quot; or f[1]==&quot;Bread&quot; or f[1]==&quot;Torch&quot;) and target~=1 then return end
-  if f[1]==&quot;Bread&quot; and level&lt;Config.Bread.RequiredLevel or f[1]==&quot;Torch&quot; and not allowed.Coal or f[1]==&quot;Collect&quot; and level&lt;Config.MinersLevel or f[1]==&quot;Temple&quot; and level&lt;2 then return end
+  if (f[1]==&quot;Rest&quot; or f[1]==&quot;Temple&quot; or f[1]==&quot;Pickaxe&quot; or f[1]==&quot;Torch&quot; or f[1]==&quot;Pedlar&quot;) and target~=1 then return end
+  if f[1]==&quot;Bread&quot; and target&gt;5 then return end
+  if (f[1]==&quot;Bread&quot; or f[1]==&quot;Pedlar&quot;) and level&lt;Config.Bread.RequiredLevel or f[1]==&quot;Torch&quot; and not allowed.Coal or f[1]==&quot;Collect&quot; and level&lt;Config.MinersLevel or f[1]==&quot;Temple&quot; and level&lt;2 then return end
   table.insert(state.Rows,{Kind=f[1],Ore=f[2],Target=target,Reward=reward,Progress=progress,Claimed=f[6]==&quot;1&quot;})
  end
  if #state.Rows~=10 then return end
@@ -807,15 +811,24 @@ function Quests.Advance(state,kind,ore,amount)
  end
  return changed
 end
+-- Synchronous so a paid receipt saves this progress with the item and receipt marker.
+function Quests.PedlarPurchase(player,now)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ local state=Quests.Decode(player:GetAttribute(&quot;DailyQuests&quot;))
+ if state and state.Day==math.floor((now or os.time())/86400) and Quests.Advance(state,&quot;Pedlar&quot;,nil,1) then
+  player:SetAttribute(&quot;DailyQuests&quot;,Quests.Encode(state))
+ end
+end
 function Quests.Description(q)
  if q.Kind==&quot;Walk&quot; then return &quot;Walk &quot;..q.Target..&quot; steps&quot; end
  if q.Kind==&quot;Temple&quot; then return &quot;Buy an upgrade at the temple&quot; end
  if q.Kind==&quot;Pickaxe&quot; then return &quot;Buy a new &quot;..Config.Pickaxes[q.Ore].Name..&quot; pickaxe&quot; end
- if q.Kind==&quot;Bread&quot; then return &quot;Eat a loaf of bread&quot; end
+ if q.Kind==&quot;Bread&quot; then return &quot;Eat &quot;..q.Target..(q.Target==1 and &quot; loaf&quot; or &quot; loaves&quot;)..&quot; of bread&quot; end
+ if q.Kind==&quot;Pedlar&quot; then return &quot;Buy anything from the pedlar&quot; end
  if q.Kind==&quot;Torch&quot; then return &quot;Place a torch&quot; end
  if q.Kind==&quot;Collect&quot; then return &quot;Collect &quot;..q.Target..&quot; ores from your miners&quot; end
  if q.Kind==&quot;Rest&quot; then return &quot;Rest on a bench until your energy is full&quot; end
- if q.Kind==&quot;Play&quot; then return &quot;Spend &quot;..math.floor(q.Target/60)..&quot; minutes in the valley&quot; end
+ if q.Kind==&quot;Play&quot; then return q.Target==3600 and &quot;Spend 1 hour in the valley&quot; or &quot;Spend &quot;..math.floor(q.Target/60)..&quot; minutes in the valley&quot; end
  if q.Kind==&quot;Send&quot; then return &quot;Send &quot;..q.Target..&quot; &quot;..q.Ore..&quot; from your warehouse&quot; end
  if q.Kind==&quot;Ore&quot; then return &quot;Mine &quot;..q.Target..&quot; &quot;..q.Ore end
  if q.Kind==&quot;Sell&quot; then return &quot;Sell &quot;..q.Target..&quot; ores&quot; end
@@ -1647,6 +1660,7 @@ local Shop=require(script.Parent.ShopService)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Drinks=require(script.Parent.DrinkTools)
 local GameConfig=require(game.ReplicatedStorage.Mining.Config)
+local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Service={}
 local merchants
 local busy={}
@@ -1726,6 +1740,7 @@ function Service.RequestBread(player,pedlar)
  if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Free one bag space for bread.&quot; end
  player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+1)
  player.leaderstats.Cash.Value-=price
+ if pedlar then QuestRules.PedlarPurchase(player) end
  player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
  task.spawn(Profiles.Save,player,false)
  return &quot;Bread added to your bag and toolbelt.&quot;
@@ -1786,6 +1801,7 @@ function Service.PromptProduct(player,kind,amount,encounter)
   if definition.Crystals then player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+definition.Crystals);Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
   elseif drink then player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+(amount or Offers.ShopChestGold(Progression.PlayerLevel(player),kind)));Service.RedeemGold(player) end
+  if kind==&quot;PedlarEnergyDrink&quot; then QuestRules.PedlarPurchase(player) end
   task.spawn(Profiles.Save,player,false)
   return true,&quot;Studio preview only. No Robux charged.&quot;,true
  end
@@ -1816,7 +1832,8 @@ end
 function Service.ProcessReceipt(receipt)
  local kind
  for name,definition in pairs(Config.Products) do if definition.Id&gt;0 and definition.Id==receipt.ProductId then kind=name;break end end
- if kind==&quot;PedlarEnergyDrink&quot; then kind=&quot;EnergyDrink&quot; end
+ local pedlar=kind==&quot;PedlarEnergyDrink&quot;
+ if pedlar then kind=&quot;EnergyDrink&quot; end
  local player=Players:GetPlayerByUserId(receipt.PlayerId)
  if not kind or not player then return Enum.ProductPurchaseDecision.NotProcessedYet end
  -- Receipts can arrive before PlayerAdded finishes loading the profile. Roblox
@@ -1842,6 +1859,7 @@ function Service.ProcessReceipt(receipt)
    Service.RedeemGold(player);if kind==&quot;GoldChest&quot; then Service.ClearQuote(player) end
    celebration={Kind=&quot;CoinPurchase&quot;,Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value}
   end
+  if pedlar then QuestRules.PedlarPurchase(player) end
   awarded=true
   return true
  end)
@@ -5752,6 +5770,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Economy=require(script.Parent.Economy)
 local Shop=require(script.Parent.ShopService)
 local Model=require(game.ReplicatedStorage.Mining.TorchModel)
+local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Torches={};local folder
 -- The pedlar flag is supplied only by the server&apos;s validated merchant encounter.
 function Torches.Buy(player,pedlar)
@@ -5763,6 +5782,7 @@ function Torches.Buy(player,pedlar)
  if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for a torch.&quot; end
  local count,wear=Rules.TorchRead(player)
  Economy.Spend(player,q);Rules.TorchWrite(player,count+1,wear);Torches.Update(player)
+ if pedlar then QuestRules.PedlarPurchase(player) end
  return &quot;Torch added to your bag. Hold it to light your way, or use it to place it on the ground.&quot;
 end
 function Torches.Place(player)

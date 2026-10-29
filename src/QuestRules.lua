@@ -1,6 +1,8 @@
 local Config=require(script.Parent.Config)
 local Quests={}
-local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true}
+local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
+local visitTimes={900,1800,3600}
+local visitPrizes={[900]=12,[1800]=28,[3600]=64}
 local function integer(n,max) return typeof(n)=="number" and n==n and n>=0 and n<=max and n%1==0 end
 function Quests.Ores(level)
  local strength=2
@@ -18,22 +20,23 @@ function Quests.Generate(userId,day,level,options)
  local function add(kind,target,ore)
   local value=ore and Config.Ores[ore] and Config.Ores[ore].Value or best
   local factor=kind=="Send" and 2 or kind=="Ore" and .6 or kind=="Mine" and .35 or .2
-  local reward=kind=="Rest" and base*3 or kind=="Play" and base*4 or math.ceil(base+target*value*factor)
+  local reward=kind=="Rest" and base*3 or kind=="Play" and base*visitPrizes[target] or math.ceil(base+target*value*factor)
   if kind=="Walk" then reward=math.ceil(base+target*.05)
   elseif kind=="Pickaxe" then reward=math.ceil(base+Config.Pickaxes[ore].Price*.05)
   elseif kind=="Temple" then reward=math.ceil(base*3+(options.TemplePrice or 0)*.05)
-  elseif kind=="Bread" then reward=base*2+math.ceil(Config.Bread.Price*.5)
+  elseif kind=="Bread" then reward=target*(base*2+math.ceil(Config.Bread.Price*.5))
+  elseif kind=="Pedlar" then reward=base*3
   elseif kind=="Torch" then reward=base*4+math.ceil(Config.Torch.Price*.1) end
   table.insert(candidates,{Kind=kind,Ore=ore or "-",Target=target,Reward=reward,Progress=0,Claimed=false})
  end
  -- One candidate per type before filling any low-level gaps with larger ore goals.
  add("Mine",random(10,30));add("Ore",random(12,35),ores[random(1,#ores)])
  add("Send",random(5,20),ores[random(1,#ores)])
- add("Rest",1);add("Sell",random(10,25));add("Deposit",random(15,35));add("Play",random(5,10)*60)
+ add("Rest",1);add("Sell",random(10,25));add("Deposit",random(15,35));add("Play",visitTimes[random(1,#visitTimes)])
  local picks={};for _,id in Config.PickaxeOrder do if Config.Pickaxes[id].RequiredLevel<=level then table.insert(picks,id) end end
  add("Pickaxe",1,picks[random(1,#picks)])
  if options.CanTemple and level>=2 then add("Temple",1) end
- if level>=Config.Bread.RequiredLevel then add("Bread",1) end
+ if level>=Config.Bread.RequiredLevel then add("Bread",random(1,5));add("Pedlar",1) end
  if table.find(ores,"Coal") then add("Torch",1) end
  if level>=Config.MinersLevel and options.HasMiner then add("Collect",random(10,30)) end
  -- Walking appears every day; the other nine rotate through eligible activities.
@@ -65,8 +68,9 @@ function Quests.Decode(encoded)
   if f[1]=="Ore" or f[1]=="Send" then if not allowed[f[2]] then return end
   elseif f[1]=="Pickaxe" then local pick=Config.Pickaxes[f[2]];if not pick or pick.RequiredLevel>level then return end
   elseif f[2]~="-" then return end
-  if (f[1]=="Rest" or f[1]=="Temple" or f[1]=="Pickaxe" or f[1]=="Bread" or f[1]=="Torch") and target~=1 then return end
-  if f[1]=="Bread" and level<Config.Bread.RequiredLevel or f[1]=="Torch" and not allowed.Coal or f[1]=="Collect" and level<Config.MinersLevel or f[1]=="Temple" and level<2 then return end
+  if (f[1]=="Rest" or f[1]=="Temple" or f[1]=="Pickaxe" or f[1]=="Torch" or f[1]=="Pedlar") and target~=1 then return end
+  if f[1]=="Bread" and target>5 then return end
+  if (f[1]=="Bread" or f[1]=="Pedlar") and level<Config.Bread.RequiredLevel or f[1]=="Torch" and not allowed.Coal or f[1]=="Collect" and level<Config.MinersLevel or f[1]=="Temple" and level<2 then return end
   table.insert(state.Rows,{Kind=f[1],Ore=f[2],Target=target,Reward=reward,Progress=progress,Claimed=f[6]=="1"})
  end
  if #state.Rows~=10 then return end
@@ -90,15 +94,24 @@ function Quests.Advance(state,kind,ore,amount)
  end
  return changed
 end
+-- Synchronous so a paid receipt saves this progress with the item and receipt marker.
+function Quests.PedlarPurchase(player,now)
+ if not player:GetAttribute("ProfileReady") then return end
+ local state=Quests.Decode(player:GetAttribute("DailyQuests"))
+ if state and state.Day==math.floor((now or os.time())/86400) and Quests.Advance(state,"Pedlar",nil,1) then
+  player:SetAttribute("DailyQuests",Quests.Encode(state))
+ end
+end
 function Quests.Description(q)
  if q.Kind=="Walk" then return "Walk "..q.Target.." steps" end
  if q.Kind=="Temple" then return "Buy an upgrade at the temple" end
  if q.Kind=="Pickaxe" then return "Buy a new "..Config.Pickaxes[q.Ore].Name.." pickaxe" end
- if q.Kind=="Bread" then return "Eat a loaf of bread" end
+ if q.Kind=="Bread" then return "Eat "..q.Target..(q.Target==1 and " loaf" or " loaves").." of bread" end
+ if q.Kind=="Pedlar" then return "Buy anything from the pedlar" end
  if q.Kind=="Torch" then return "Place a torch" end
  if q.Kind=="Collect" then return "Collect "..q.Target.." ores from your miners" end
  if q.Kind=="Rest" then return "Rest on a bench until your energy is full" end
- if q.Kind=="Play" then return "Spend "..math.floor(q.Target/60).." minutes in the valley" end
+ if q.Kind=="Play" then return q.Target==3600 and "Spend 1 hour in the valley" or "Spend "..math.floor(q.Target/60).." minutes in the valley" end
  if q.Kind=="Send" then return "Send "..q.Target.." "..q.Ore.." from your warehouse" end
  if q.Kind=="Ore" then return "Mine "..q.Target.." "..q.Ore end
  if q.Kind=="Sell" then return "Sell "..q.Target.." ores" end
