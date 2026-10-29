@@ -1,3 +1,7 @@
+## Published daily quests (2026-10-29)
+
+Published the tested daily-quests build at the user's explicit request. Studio confirmed17:35:12.370 Published new changes in Mining Valley to Roblox, version191. No server restart, player data change or live purchase/rejoin test. New server/rejoin needed to see the updated version.
+
 ## Daily quests (2026-10-29)
 
 QuestRules generates ten personal UTC-day goals at first loaded login, using the starting level’s mineable ore list. Save the exact goals, rewards, progress and claims as a validated compact DailyQuests profile field. Goals remain fixed across rejoin/level-up; a new UTC day refreshes online players too. Mix two generic mining, two ore-specific, two warehouse sends, one natural occupied-bench refill, sales, deposits and5–10 minutes visiting. Server-only monotonic event counters in MiningService/Economy/SprintService drive progress; no client progress submissions or miner-production credit. Bench already-full/drink/unoccupied-seat cases do not count.
