@@ -251,6 +251,7 @@ function World.Build()
  local atmosphere=Instance.new("Atmosphere"); atmosphere.Name="ValleyAtmosphere"; atmosphere.Density=.24; atmosphere.Offset=.2; atmosphere.Color=Color3.fromRGB(203,219,222); atmosphere.Decay=Color3.fromRGB(144,161,162); atmosphere.Haze=1.4; atmosphere.Parent=lighting
  local grade=Instance.new("ColorCorrectionEffect"); grade.Name="ValleyGrade"; grade.Saturation=.08; grade.Contrast=.06; grade.TintColor=Color3.fromRGB(255,244,225); grade.Parent=lighting
  local bloom=Instance.new("BloomEffect"); bloom.Name="ValleyBloom"; bloom.Intensity=.15; bloom.Size=16; bloom.Threshold=1.6; bloom.Parent=lighting
+ require(script.Parent.FlowerScenery).Upgrade(map)
  return walls,sell
 end
 return World

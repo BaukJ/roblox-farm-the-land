@@ -1,3 +1,9 @@
+## Rooted flower scenery (2026-10-29)
+
+FlowerScenery replaces all104 round blossom markers (32 flower-bed,72 meadow) with static plants: slender stems, two pointed leaves, five broad flattened petal meshes and contrasting pollen discs. Preserves positions/colours, modest height variation; all936 decorative parts anchored/non-colliding/non-query/non-touch, no lights/prompts/scripts. World.Build applies the idempotent upgrade after generation. Existing flower geometry can be refined without duplicates. Build manifest now watches15 generators. Editable bake and tracked place rebuilt.
+
+RunCore/compile/build/diff checks pass. Offline upgrade checks104 plants, nine parts each, repeated-upgrade idempotence and unchanged surrounding collision. Native Studio reviewed bed patch and meadow close-ups, corrected spherical Part rendering to flattened SpecialMesh petals, checked static/collision flags and final source equality. Original editor camera restored. No gameplay/profiles changed. Desktop edit-mode visual review only; no device/performance test. Draft saved, not published/pushed. TODO/public preserved.
+
 ## Merchant countdowns, energy colours and shop bag counts (2026-10-29)
 
 Both merchant models now carry a second overhead label, refreshed only when remaining whole seconds change by the authoritative encounter service. Existing schedule, dialogue/reservation holds and expiry remain; held expired visits say Leaving after this visit. Energy fill blends green at50% to red at0%, using the smoothed fraction of the player’s upgraded maximum. Two-line shop headers put money beside Bag used/capacity; pedlar balance row does too. Updates include ores, tools, miners, consumables and bag upgrades without rebuilding shop grids for header changes.
