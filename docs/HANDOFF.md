@@ -1,3 +1,9 @@
+## Gold quest progress bars (2026-10-29)
+
+Quests.client replaces plain progress text with a dark track, fixed gold fill and centred outlined current/target count. Fill follows the existing authoritative progress (minutes retain their minute counter), clamps0–100%, and remains full for claimed deliveries despite spent warehouse stock. Separate small hints retain send-at-claim and bench-recovery instructions. Increased desktop/phone row heights to fit guidance. No quest logic, generation, rewards or persistence changes.
+
+RunCore/source compilation/build/diff checks pass. Native desktop and portrait iPhone17Pro cosmetic fixtures reviewed empty/half/full/claimed bars; exact fractions, unchanged gold colour, count overlay order, counter strings and all label TextFits pass. No real player grants/claims or API changes. Fixtures discarded, desktop/edit camera retained. Final Quests source hash matches disk. Draft save completion observed17:54:16.102: Saved new changes in Mining Valley to Roblox. Tracked place rebuilt; no world rebake. No publish/push; TODO/public preserved.
+
 ## Expanded daily quest pool (2026-10-29)
 
 Added six types to the previous seven: walk steps, buy any eligible temple upgrade, buy a named level-unlocked pickaxe, eat bread, place a torch, and collect ores from miners. Thirteen types total. Walking is guaranteed each day; the other nine rotate among distinct eligible types, with a larger mining repeat only when the early-level pool is too small. Snapshot generation options inspect actual temple ranks/prerequisites and working non-workshop placements. Exclude maxed/currently level-locked temple upgrades, pre-level3 bread, pre-Coal torches and collection without a working miner. Existing generated daily sets/claims remain intact until the next UTC reset; no forced reroll or migration.
