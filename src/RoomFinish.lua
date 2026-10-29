@@ -40,7 +40,7 @@ function Finish.Upgrade(map,api)
  end end
  for _,room in map.ExplorationRooms:GetChildren() do
   local index=room:GetAttribute("Index");local center=room:GetAttribute("Center")
-  local walls={};for _,wall in room:GetChildren() do
+  local walls={};for _,wall in room:GetDescendants() do
    if wall.Name=="Quarry rock face" or wall.Name=="Cavern rock face" then table.insert(walls,wall) end
   end
   table.sort(walls,function(a,b)if a.CFrame.Position.X==b.CFrame.Position.X then return a.CFrame.Position.Z<b.CFrame.Position.Z end;return a.CFrame.Position.X<b.CFrame.Position.X end)

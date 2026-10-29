@@ -30,11 +30,17 @@ local function add(barrier)
    crack.Parent=folder; table.insert(cracks,{Part=crack,Stage=math.ceil(i*Config.PassageHits/30)})
   end
  end
+ local wasClear
  local function update()
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name.."Hits") or 0
   seal.CanCollide=not clear; block.Transparency=(clear or rubble) and 1 or 0
-  if rubble then Rockfall.Update(rubble,hits,clear) end
+  if rubble then
+   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+   if clear and wasClear==false and root and (root.Position-barrier.Position).Magnitude<100 then Rockfall.Break(rubble) end
+   Rockfall.Update(rubble,hits,clear)
+  end
+  wasClear=clear
   for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage<=(barrier:GetAttribute("Kind")=="Shortcut" and hits or math.max(1,hits+1)) and 0 or 1 end
   local sign=barrier:FindFirstChild("PassSign")
   if sign then

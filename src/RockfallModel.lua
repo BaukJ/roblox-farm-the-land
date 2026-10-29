@@ -1,6 +1,7 @@
 -- Loose rubble is visual only. The separate smooth full-height seal owns collision.
 local Rockfall={}
 function Rockfall.Populate(parent,frame)
+ parent:SetAttribute("RockfallFrame",frame)
  local n=0
  local function stone(x,y,z,size,tier)
   n+=1
@@ -26,6 +27,32 @@ function Rockfall.Populate(parent,frame)
  for _,side in {-1,1} do for i=1,6 do
   stone((i-3.5)*5.1,.85+(i%2)*.3,side*(4.8+(i%3)*.5),Vector3.new(2.5+(i%3)*.7,1.7+(i%2),2.7),0)
  end end
+end
+-- Brief owner-local collapse; neither fragments nor dust can obstruct the path.
+function Rockfall.Break(model)
+ local frame=model:GetAttribute("RockfallFrame");if not frame then return end
+ local Tween=game:GetService("TweenService")
+ local effect=Instance.new("Model");effect.Name="Rockfall break effect";effect.Parent=workspace
+ local n=0
+ for _,stone in model:GetChildren() do if stone.Name=="Fallen boulder" and stone:IsA("BasePart") then
+  n+=1;local p=stone:Clone();p:ClearAllChildren();p.Name="Breaking boulder";p.Transparency=0;p.Parent=effect
+  local side=n%2==0 and 1 or -1
+  local at=frame:PointToObjectSpace(p.Position)
+  local endFrame=frame*CFrame.new(side*(12.5+n%3*.65),.6+n%3*.35,at.Z+(n%3-1)*2.5)*CFrame.Angles(n*.6,side*1.3,n*.4)
+  local rise=endFrame+Vector3.new(0,2+n%3,0)
+  Tween:Create(p,TweenInfo.new(.28,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{CFrame=rise,Size=p.Size*.7}):Play()
+  task.delay(.28,function() if not p.Parent then return end
+   Tween:Create(p,TweenInfo.new(.7,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{CFrame=endFrame,Transparency=1,Size=p.Size*.5}):Play()
+  end)
+ end end
+ local puff=Instance.new("Part");puff.Name="Rock dust";puff.Size=Vector3.new(24,7,5);puff.CFrame=frame*CFrame.new(0,5,0)
+ puff.Anchored=true;puff.Transparency=1;puff.CanCollide=false;puff.CanQuery=false;puff.CanTouch=false;puff.Parent=effect
+ local dust=Instance.new("ParticleEmitter");dust.Texture="rbxasset://textures/particles/smoke_main.dds"
+ dust.Color=ColorSequence.new(Color3.fromRGB(146,139,121));dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.45),NumberSequenceKeypoint.new(1,1)})
+ dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,2.5),NumberSequenceKeypoint.new(1,7)})
+ dust.Lifetime=NumberRange.new(.5,1.2);dust.Speed=NumberRange.new(4,12);dust.SpreadAngle=Vector2.new(100,100);dust.Rate=0;dust.Parent=puff;dust:Emit(32)
+ game:GetService("Debris"):AddItem(effect,1.6)
+ return effect
 end
 function Rockfall.Update(model,hits,clear)
  for _,p in model:GetChildren() do if p:IsA("BasePart") then

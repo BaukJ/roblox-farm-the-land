@@ -1,0 +1,40 @@
+-- EDIT mode, read-only native collision/clearance checks; no player data.
+assert(game:GetService("RunService"):IsStudio() and not game:GetService("RunService"):IsRunning())
+local map=workspace.MiningValley;local room=map.ExplorationRooms["Copper Cart Hollow"]
+local geometry=room["Hollow expansion"];local center=room:GetAttribute("Center");local cave=geometry:GetAttribute("CaveFrame")
+local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
+local floors=0
+for _,offset in {Vector3.new(0,0,0),Vector3.new(-55,0,20),Vector3.new(-70,0,10),Vector3.new(-35,0,-15),Vector3.new(0,0,55),Vector3.new(-25,0,50)} do
+ local hit=workspace:Raycast(center+offset+Vector3.new(0,7,0),Vector3.new(0,-14,0),params)
+ assert(hit and hit.Normal.Y>.95 and math.abs(hit.Position.Y-center.Y)<.5,"Missing expanded floor "..tostring(offset));floors+=1
+end
+for z=-10,36,2 do for _,x in {-8,0,8} do
+ local at=cave:PointToWorldSpace(Vector3.new(x,0,z))
+ local hit=workspace:Raycast(at+Vector3.new(0,7,0),Vector3.new(0,-14,0),params)
+ assert(hit and hit.Normal.Y>.95 and math.abs(hit.Position.Y-center.Y)<.5,"Rail cave floor blocked/gap "..x..","..z);floors+=1
+ assert(not workspace:Raycast(at+Vector3.new(0,.5,0),Vector3.new(0,11,0),params),"Rail cave headroom "..x..","..z)
+end end
+for _,x in {-8,0,8} do for _,y in {2,5,8} do
+ local hit=workspace:Raycast(cave:PointToWorldSpace(Vector3.new(x,y,-10)),cave:VectorToWorldSpace(Vector3.new(0,0,46)),params)
+ assert(not hit,"Cave entrance/walkway blocked by "..(hit and hit.Instance:GetFullName() or ""))
+end end
+for _,name in {"LimestoneWall","BauxiteWall","CopperOutcrop2_3"} do
+ local wall=map[name];local hit=workspace:Raycast(wall.Position+wall.CFrame.LookVector*15,-wall.CFrame.LookVector*20,params)
+ assert(hit and hit.Instance==wall,"Ore face blocked: "..name.." by "..(hit and hit.Instance:GetFullName() or "nothing"))
+end
+for _,name in {"Bauxite_1","Bauxite_2","Copper_1"} do
+ local pad=map.MinerSpots[name];local hit=workspace:Raycast(pad.Position+Vector3.new(0,6,0),Vector3.new(0,-12,0),params)
+ assert(hit and hit.Instance==pad,"Miner pad blocked: "..name)
+end
+for _,id in {"Road1","Road2"} do
+ local lane=map.LaneRoutes[id];local a,b=lane:GetAttribute("From"),lane:GetAttribute("To");local side=CFrame.lookAt(a,b).RightVector
+ -- Gate scenery is owner-local in Play; the edit map's permanent geometry must be clear.
+ for _,x in {-12,-6,0,6,12} do local hit=workspace:Raycast(a+side*x+Vector3.new(0,4,0),b-a,params)
+  assert(not hit,"Passage blocked: "..id.." / "..(hit and hit.Instance:GetFullName() or ""))
+ end
+end
+local sign=map.Scenery:FindFirstChild("BauxiteSign");assert(sign and cave:PointToObjectSpace(sign.Position).X>=20,"Bauxite sign must sit left of cave")
+local face=cave:PointToObjectSpace(map.BauxiteWall.Position);assert(face.Z>40 and math.abs(face.X)<1,"Bauxite must be inside cave")
+for _,p in geometry:GetChildren() do if p.Name=="Hollow floor" then assert(p.Material==Enum.Material.Rock) end end
+assert(not geometry:FindFirstChildWhichIsA("PointLight",true) and not geometry:FindFirstChildWhichIsA("ProximityPrompt",true))
+print("PASS COPPER HOLLOW: "..floors.." floor rays, walk-in cave/headroom, three ore faces/pads, both passage lanes, Bauxite cave, left entrance sign and rocky floor")

@@ -205,3 +205,10 @@ Covered mining rooms and passageways have no permanent lanterns. Their ambient l
 Main-road rockfalls appear as loose boulder piles, while shortcut blocked-passage walls retain their appearance. Rubble is non-colliding; smooth full-width, full-height personal barriers prevent jumping/climbing over or through uncleared rockfalls. Mining requirements, five-hit clearing and personal saved progress stay unchanged.
 
 Player-facing wording describes benefits and actions. Temple running says “Increase running speed”; mining and recovery improvements use plain descriptions instead of raw engine values or formulas. Retain actionable prices, ore/level requirements, inventory counts and percentages of condition. Workshop engine comparisons use speed relative to the starter engine, repairs show the resulting condition rather than raw durability points, and machine IDs are hidden.
+
+
+## Copper Cart Hollow and cleared rockfalls (29 October 2026)
+
+Room2 is an enlarged asymmetric rocky quarry with two outdoor ore bays (Limestone and Copper). A low rail cave extends48 studs from its entrance, with Bauxite and both existing miner pads at its back. The Bauxite sign sits on the left of the entrance. The cart and continuous track form a spur turned away from the main road. Maintain24 studs of clear cave width and13 of headroom, plus unobstructed road entrances. Preserve all deposit/pad identities and placed miners. Covered cave lighting follows the torch system.
+
+Clearing a main-road rockfall plays an owner-local collapse of24 boulders with a short dust puff. It plays only on a nearby uncleared-to-cleared transition, never when loading an already-open passage. The path opens immediately; fragments are non-colliding and clean themselves up. Eight permanent non-colliding boulders at each rockfall’s verges remain as shared map scenery after the personal central pile disappears. Shortcut blocked-passage walls, five-hit rules and saved progress stay unchanged.

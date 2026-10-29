@@ -1,7 +1,7 @@
 param([string]$BakeFrom,[switch]$RuntimeWorld)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$worldSources = @('World','MineLayout','RoomScenery','RoomFinish','RoutePlan','VillageDetails','Temple','Config','MountainScenery','VillageArchitecture','MinerModel','WorkshopScenery')
+$worldSources = @('World','MineLayout','RoomScenery','RoomFinish','CopperHollow','RockfallRemnants','RoutePlan','VillageDetails','Temple','Config','MountainScenery','VillageArchitecture','MinerModel','WorkshopScenery')
 $assetPath = Join-Path $root 'assets/EditableWorld.xml'
 $manifestPath = Join-Path $root 'assets/EditableWorld.sources.json'
 if ($BakeFrom -and $RuntimeWorld) { throw 'Choose a baked editable world or an explicit runtime-only build.' }

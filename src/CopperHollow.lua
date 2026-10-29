@@ -1,0 +1,136 @@
+-- Room two's asymmetric quarry and walk-in rail adit. Stable ore/pad IDs survive.
+local Hollow={Version=5}
+function Hollow.Upgrade(map,api)
+ api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
+ local I=api.Instance or Instance;local E=api.Enum or Enum;local RGB=api.Color3 or Color3
+ local room=map.ExplorationRooms:FindFirstChild("Copper Cart Hollow")
+ assert(room,"Missing Copper Cart Hollow")
+ local center=room:GetAttribute("Center");local landmark
+ for _,v in room:GetChildren() do if v:GetAttribute("RoomLandmark") then landmark=v end end
+ assert(landmark,"Missing cart landmark")
+ local cart=landmark:GetAttribute("SceneryFrame");assert(cart,"Missing cart frame")
+ -- Turn the spur away from the outgoing main road, leaving both full-width lanes.
+ if not room:GetAttribute("RailCaveTurn") then
+  local turned=cart*CF.Angles(0,math.rad(20),0)
+  for _,p in landmark:GetDescendants() do if p:IsA("BasePart") then p.CFrame=turned*cart:ToObjectSpace(p.CFrame) end end
+  cart=turned;landmark:SetAttribute("SceneryFrame",cart);room:SetAttribute("RailCaveTurn",true)
+ end
+ local cave=cart*CF.new(0,0,18)
+ -- Old circular-room shoulder pieces overlap the new rail entrance.
+ for _,p in map.MapBoundary:GetChildren() do if p:IsA("BasePart") and p:GetAttribute("CorridorId")=="Road2" then
+  local obsolete=false
+  for _,mouth in {cave,cart*CF.Angles(0,math.rad(-20),0)*CF.new(0,0,18)} do
+   local at=mouth:PointToObjectSpace(p.CFrame.Position)
+   if math.abs(at.X)<24 and at.Z> -12 and at.Z<40 then obsolete=true end
+  end
+  if obsolete and (p:GetAttribute("PortalWing") or p.Name=="Cliff collision" or p.Name=="Valley cliff") then p:Destroy() end
+ end end
+ if room:GetAttribute("HollowVersion")==Hollow.Version then return room:FindFirstChild("Hollow expansion") end
+ local previous=room:FindFirstChild("Hollow expansion");if previous then previous:Destroy() end
+ local geometry=I.new("Model");geometry.Name="Hollow expansion";geometry.Parent=room
+ local stone=RGB.fromRGB(117,119,109);local iron=RGB.fromRGB(100,86,68)
+ local function part(name,size,frame,color,material,solid,class)
+  local p=I.new(class or "Part");p.Name=name;p.Size=size;p.CFrame=frame;p.Color=color or stone;p.Material=material or E.Material.Rock
+  p.Anchored=true;p.CanCollide=solid==true;p.CanQuery=solid==true;p.CanTouch=false
+  p.TopSurface=E.SurfaceType.Smooth;p.BottomSurface=E.SurfaceType.Smooth;p.Parent=geometry;return p
+ end
+ -- Remove only this room's old round shell and its matching invisible seals.
+ for _,v in room:GetChildren() do
+  if v:IsA("BasePart") and (v.Name=="Room floor" or v.Name=="Quarry rock face" or v.Name=="Weathered rock") then v:Destroy() end
+ end
+ for _,v in map.MapBoundary:GetChildren() do if v.Name=="Cliff collision" and not v:GetAttribute("CorridorId") then
+  local d=v.CFrame.Position-center
+  if V.new(d.X,0,d.Z).Magnitude<65 then v:Destroy() end
+ end end
+ -- Relocate complete outcrops to the new bays, keeping all saved miner-pad names.
+ local reaches={Limestone=78,Bauxite=70,Copper=70}
+ for _,wall in map:GetChildren() do if wall:IsA("BasePart") and reaches[wall:GetAttribute("OreType")] then
+  local old=wall.CFrame.Position;local d=old-center
+  if V.new(d.X,0,d.Z).Magnitude<60 then
+   local radial=V.new(d.X,0,d.Z).Unit;local delta=radial*(reaches[wall:GetAttribute("OreType")]-47)
+   for _,p in map.Scenery:GetChildren() do if p:IsA("BasePart") then
+    local name=p.Name;local ore=wall:GetAttribute("OreType")
+    if (p.CFrame.Position-old).Magnitude<22 and (name==ore.." vein" or name==ore.."Sign" or name=="Weathered rock") then p.CFrame+=delta end
+   end end
+   for _,pad in map.MinerSpots:GetChildren() do if pad:GetAttribute("DepositName")==wall.Name then
+    pad.CFrame+=delta;local contact=pad:GetAttribute("WallContact");if contact then pad:SetAttribute("WallContact",contact+delta) end
+   end end
+   wall.CFrame+=delta
+  end
+ end end
+ -- Two open-air bays; Bauxite now belongs to the rail cave.
+ local outline={{50,18},{32,44},{12,75},{-20,75},{-43,51},{-78,43},{-90,12},{-70,-10},{-46,-28},{-20,-42},{4,-55},{24,-51},{48,-32}}
+ room:SetAttribute("FloorShape","Asymmetric quarry");room:SetAttribute("HollowVersion",Hollow.Version)
+ for n,p in outline do geometry:SetAttribute("Outline"..n,center+V.new(p[1],0,p[2])) end
+ -- Flat scan-line slabs exactly fill the irregular outline, including its re-entrant bay.
+ for z=-56,74,2 do
+  local cuts={};local sample=z+1
+  for n,a in outline do local b=outline[n%#outline+1]
+   if (a[2]<=sample and b[2]>sample) or (b[2]<=sample and a[2]>sample) then table.insert(cuts,a[1]+(sample-a[2])*(b[1]-a[1])/(b[2]-a[2])) end
+  end
+  table.sort(cuts)
+  for n=1,#cuts,2 do if cuts[n+1] then part("Hollow floor",V.new(cuts[n+1]-cuts[n]+10,6,2),CF.new(center+V.new((cuts[n]+cuts[n+1])/2,-3,sample)),RGB.fromRGB(125,121,110),E.Material.Rock,true) end end
+ end
+ geometry:SetAttribute("CaveFrame",cave);geometry:SetAttribute("CaveLength",48)
+ local function doorway(position)
+  local localCave=cave:PointToObjectSpace(position)
+  if math.abs(localCave.X)<16 and localCave.Z> -10 and localCave.Z<40 then return true end
+  for _,lane in map.LaneRoutes:GetChildren() do if lane.Name=="Road1" or lane.Name=="Road2" then
+   local a,b=lane:GetAttribute("From"),lane:GetAttribute("To")
+   local d=V.new(b.X-a.X,0,b.Z-a.Z);local p=V.new(position.X-a.X,0,position.Z-a.Z)
+   local t=p:Dot(d)/d:Dot(d)
+   if t>=-.5 and t<=1.5 and (p-d*t).Magnitude<20 then return true end
+  end end
+  return false
+ end
+ for n,a in outline do local b=outline[n%#outline+1];local first=center+V.new(a[1],0,a[2]);local last=center+V.new(b[1],0,b[2])
+  local length=(last-first).Magnitude;local count=math.ceil(length/8)
+  for k=1,count do
+   local at=first:Lerp(last,(k-.5)/count)
+   if not doorway(at) then
+    local f=CF.lookAt(at,last)*CF.Angles(0,-math.pi/2,0)
+    local wall=part("Quarry rock face",V.new(length/count+1,44,10),f*CF.new(0,20,0),stone,E.Material.Rock,true)
+    local seal=part("Hollow cliff collision",V.new(length/count+1,128,10),f*CF.new(0,62,0),stone,E.Material.Rock,true)
+    seal.Transparency=1;seal.CanQuery=false;seal:SetAttribute("AntiClimb",true)
+    local physical=api.PhysicalProperties or PhysicalProperties
+    if physical then seal.CustomPhysicalProperties=physical.new(.7,0,0,100,100) end
+    part("Hollow moss crown",V.new(length/count+2,1.2,11),f*CF.new(0,42.4,0),RGB.fromRGB(82,108,64),E.Material.Grass)
+    wall:SetAttribute("HollowWall",true)
+   end
+  end
+ end
+ -- Low walk-in rail cave, with the Bauxite deposit at its back.
+ part("Rail cave floor",V.new(32,6,58),cave*CF.new(0,-3,21),stone,E.Material.Slate,true)
+ for _,side in {-1,1} do
+  part("Rail cave wall",V.new(8,24,54),cave*CF.new(side*16,10,21),stone,E.Material.Rock,true)
+  for z=-5,45,9 do
+   local p=part("Adit fractured cheek",V.new(6,19,10),cave*CF.new(side*20,9,z),RGB.fromRGB(106+z%8,113,109),E.Material.Slate,false,"WedgePart")
+   p.CFrame*=CF.Angles(0,side*math.pi/2,.08*side)
+  end
+ end
+ part("Tunnel ceiling",V.new(40,10,58),cave*CF.new(0,18,21),stone,E.Material.Rock,true)
+ part("Rail cave end",V.new(40,24,8),cave*CF.new(0,10,50),RGB.fromRGB(72,82,80),E.Material.Rock,true)
+ local bauxite=map:FindFirstChild("BauxiteWall");assert(bauxite,"Missing Bauxite deposit")
+ local oldFace=bauxite.CFrame;local face=cave*CF.new(0,5.5,44)
+ for _,p in map.Scenery:GetChildren() do if p:IsA("BasePart") and (p.CFrame.Position-oldFace.Position).Magnitude<22 then
+  if p.Name=="Bauxite vein" or p.Name=="Weathered rock" then p.CFrame=face*oldFace:ToObjectSpace(p.CFrame)
+  end
+ end end
+ local bauxiteSign=map.Scenery:FindFirstChild("BauxiteSign")
+ if bauxiteSign then bauxiteSign.CFrame=cave*CF.new(22,6,-14) end
+ for _,pad in map.MinerSpots:GetChildren() do if pad:GetAttribute("DepositName")==bauxite.Name then
+  pad.CFrame=face*oldFace:ToObjectSpace(pad.CFrame)
+  local contact=pad:GetAttribute("WallContact");if contact then pad:SetAttribute("WallContact",face:PointToWorldSpace(oldFace:PointToObjectSpace(contact))) end
+ end end
+ bauxite.CFrame=face
+ -- A broken natural arch silhouette blends the mouth into the quarry cliff.
+ for n=-2,2 do
+  local p=part("Adit arch keystone",V.new(9,7,10),cave*CF.new(n*7,17-math.abs(n)*.8,-5),RGB.fromRGB(127+n*3,127+n*2,113),E.Material.Rock,false,"WedgePart")
+  p.CFrame*=CF.Angles(0,n*.13,n*.08)
+ end
+ -- Continue the existing cart track into the adit; sleepers never trip the player.
+ for _,x in {-3.1,3.1} do part("Rusty cart rail",V.new(.3,.25,48),cart*CF.new(x,.18,34),iron,E.Material.Metal) end
+ for z=12,57,3 do part("Railway sleeper",V.new(8,.25,1),cart*CF.new(0,.15,z),RGB.fromRGB(99,72,46),E.Material.Wood) end
+ return geometry
+end
+return Hollow
