@@ -90,3 +90,10 @@ Sprint.Step(p,0);assert(attrs.Sprinting,"Boundary recovery must retain selected 
 root.Position={X=0,Y=4,Z=110}
 attrs.AutoRunEnabled=false;Sprint.Request(p,false)
 print("PASS auto-run exhaustion recovery, menu pause and seated pause")
+
+-- A rest quest needs a genuine occupied village bench and a natural refill.
+attrs.Endurance=0;attrs.Recovery=0;attrs.BreadUntil=0;h.Sit=true;h.SeatPart=seat;seat.Occupant=h;seat.GetAttribute=function()return true end;root.AssemblyLinearVelocity={X=0,Y=0,Z=0}
+Sprint.Reset(p,99);local before=attrs.QuestBenchRecovered or 0;Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Bench refill quest")
+Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Full bench cannot repeat")
+Sprint.Reset(p,99);Sprint.Drink(p,10);Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Drink cannot masquerade as bench recovery")
+Sprint.Reset(p,99);seat.Occupant=nil;Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Unoccupied seat cannot complete rest quest")

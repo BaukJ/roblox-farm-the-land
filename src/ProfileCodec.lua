@@ -4,6 +4,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Items=require(script.Parent.BagItems)
 local Positions=require(script.Parent.PlayerPosition)
 local Sprint=require(script.Parent.SprintService)
+local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Codec={}
 local function payments(record,build)
  local defaults=Rules.PartPayments(build);local saved=typeof(record.PaidParts)=="table" and record.PaidParts or {}
@@ -13,6 +14,7 @@ end
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.DailyQuests=player:GetAttribute("DailyQuests") or ""
  data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
  data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
  data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
@@ -62,6 +64,8 @@ function Codec.Apply(player,data)
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")
  player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
+ local quests=QuestRules.Decode(data.DailyQuests)
+ player:SetAttribute("DailyQuests",quests and QuestRules.Encode(quests) or "")
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)

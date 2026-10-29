@@ -1,0 +1,37 @@
+-- CLIENT cosmetic preview only. Open/close the journal; do not click reward claims.
+-- _G.QuestPreview.Set('Chest') previews the unlocked chest. Stop discards everything.
+assert(game:GetService('RunService'):IsStudio())
+local p=game.Players.LocalPlayer
+local rules=require(game.ReplicatedStorage.Mining.QuestRules)
+local encoded
+_G.QuestPreview={}
+function _G.QuestPreview.Set(mode)
+ local state=rules.Generate(42,math.floor(os.time()/86400),8)
+ table.sort(state.Rows,function(a,b)
+  local function order(q)return q.Kind=='Send' and 0 or q.Kind=='Rest' and 1 or 2 end
+  return order(a)<order(b)
+ end)
+ for i,q in state.Rows do
+  if mode=='Chest' or mode=='Claimed' then q.Claimed=true;q.Progress=q.Target
+  elseif i>=4 and i<=6 then q.Progress=q.Target end
+ end
+ state.Chest=mode=='Claimed';encoded=rules.Encode(state)
+end
+_G.QuestPreview.Set('Ready')
+_G.QuestPreview.Connection=game:GetService('RunService').RenderStepped:Connect(function()
+ p:SetAttribute('DailyQuests',encoded)
+ p:SetAttribute('TutorialSeenStep',3);p:SetAttribute('DailyTipSeen',true);p:SetAttribute('EnergyTipSeen',true)
+end)
+function _G.QuestPreview.Check()
+ local gui=p.PlayerGui.DailyQuests;local card=gui.Backdrop.QuestCard
+ for _,v in card:GetDescendants() do if v:IsA('TextLabel') or v:IsA('TextButton') then assert(v.TextFits,v:GetFullName()..' clips') end end
+ local origin=gui.AbsolutePosition
+ assert(card.AbsolutePosition.X>=origin.X and card.AbsolutePosition.Y>=origin.Y)
+ assert(card.AbsolutePosition.X+card.AbsoluteSize.X<=origin.X+gui.AbsoluteSize.X+1 and card.AbsolutePosition.Y+card.AbsoluteSize.Y<=origin.Y+gui.AbsoluteSize.Y+1)
+ local layout=require(game.ReplicatedStorage.Mining.UI).HUDLayout(gui.AbsoluteSize)
+ local energyX=origin.X+gui.AbsoluteSize.X*layout.EnergyPosition.X.Scale+layout.EnergyPosition.X.Offset
+ assert(gui.OpenQuests.AbsolutePosition.X+gui.OpenQuests.AbsoluteSize.X<energyX)
+ assert(not p.PlayerGui.DailyRewards.Backdrop.Visible,'Daily gift must not overlap quests')
+ print('PASS quest UI text, panel bounds, energy separation and modal isolation')
+end
+print('Quest cosmetic preview ready; no real inventory, gold, XP or claims changed')

@@ -51,9 +51,10 @@ local pendingText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,36),UDim2.fromOffset(2
 local rewardClose=UI.Button(rewardCard,"Wonderful!",UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
  rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false)
 end);rewardClose.Name="CloseGift";rewardClose.ZIndex=12;rewardClose.BackgroundColor3=Color3.fromRGB(197,154,72)
-local function showGift(reward)
+local function showGift(reward,quest)
  player:SetAttribute("LocalGiftActive",true);setOpen(false)
- autoDay=player:GetAttribute("DailyCalendarDay")
+ if not quest then autoDay=player:GetAttribute("DailyCalendarDay") end
+ rewardTitle.Text=quest and "YOUR QUEST CHEST!" or "YOUR GIFT IS HERE!"
  rewardIcon.Visible=reward.Kind=="SmallChest" or reward.Kind=="Chest"
  rewardCoin.Visible=reward.Kind=="Coins";rewardXP.Visible=reward.Kind=="XP"
  local lines={}
@@ -73,7 +74,7 @@ local function showGift(reward)
  game:GetService("Debris"):AddItem(layer,4.5)
  local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.Volume=.5;sound.Parent=rewardCard;sound:Play();game:GetService("Debris"):AddItem(sound,3)
 end
-mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if cue=="DailyGift" and typeof(reward)=="table" then showGift(reward) end end)
+mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue=="DailyGift" or cue=="QuestGift") and typeof(reward)=="table" then showGift(reward,cue=="QuestGift") end end)
 local function describe(day)
  local kind=Daily.Track[day]
  if kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins" end
@@ -101,7 +102,7 @@ local function update()
  local ready=player:GetAttribute("DailyReady")==true
  local remaining=math.max(0,300-(player:GetAttribute("DailySeconds") or 0))
  local time=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
- local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or (player:GetAttribute("LocalTutorialActive") and not (player:GetAttribute("DailyTipTriggered") and not player:GetAttribute("DailyTipSeen")))
+ local blocked=player:GetAttribute("LocalQuestActive") or player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or (player:GetAttribute("LocalTutorialActive") and not (player:GetAttribute("DailyTipTriggered") and not player:GetAttribute("DailyTipSeen")))
  entry.Visible=player:GetAttribute("ProfileReady")==true and not blocked
  if blocked and opened then setOpen(false) end
  local today=player:GetAttribute("DailyCalendarDay")
@@ -150,7 +151,7 @@ UI.Responsive(gui,function(_,viewport)
  local rewardScale=rewardCard:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)
 end)
-for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalQuestActive","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed>=.1 then elapsed=0;update() end end)
 update()

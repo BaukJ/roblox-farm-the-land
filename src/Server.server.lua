@@ -20,6 +20,7 @@ local Drinks=require(script.Parent.DrinkTools)
 local Torches=require(script.Parent.TorchesService)
 local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
+local Quests=require(script.Parent.QuestService)
 local feedback=ReplicatedStorage.Mining.Feedback
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
@@ -63,7 +64,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
  end
  player:SetAttribute("ProfileReady",true)
- Daily.Step(player,0,os.time())
+ Daily.Step(player,0,os.time());Quests.Bind(player)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
  local firstCharacter=true
@@ -175,6 +176,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true then
    player:SetAttribute("EnergyTipSeen",true);task.spawn(Profiles.Save,player,false)
   end
+ elseif action=="ClaimQuest" then
+  local reward
+  if typeof(b)=="number" then message,reward=Quests.Claim(player,a,nil,b) else message="Open your quest journal again." end
+  if reward then feedback:FireClient(player,message,"QuestGift",reward);return end
  elseif action=="ClaimDaily" then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,"DailyGift",reward);return end
@@ -193,10 +198,10 @@ Players.PlayerRemoving:Connect(function(player)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
  Drinks.Cleanup(player);Positions.Cleanup(player)
- Daily.Cleanup(player)
+ Daily.Cleanup(player);Quests.Cleanup(player)
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
 Merchants.Start(Commerce)
 Positions.Start()
-Daily.Start()
+Daily.Start();Quests.Start()

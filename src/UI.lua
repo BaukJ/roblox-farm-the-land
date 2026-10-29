@@ -12,6 +12,8 @@ function UI.HUDLayout(viewport)
   WarehousePosition=UDim2.new(1,-12,0,narrow and 114 or 31),
   XPPosition=narrow and UDim2.fromOffset(12,86) or UDim2.new(.33,0,0,31),
   XPSize=narrow and UDim2.new(.48,-24,0,18) or UDim2.new(.38,0,0,14),
+  QuestPosition=narrow and UDim2.fromOffset(91,56) or UDim2.new(.33,-8,0,3),
+  QuestSize=UDim2.fromOffset(narrow and 46 or 60,narrow and 46 or 46),
   GiftPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
   BreadPosition=narrow and UDim2.fromOffset(-86,-8) or UDim2.fromOffset(-50,-8),
   BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),

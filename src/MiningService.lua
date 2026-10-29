@@ -50,6 +50,7 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the ore shop." end
 	player.Inventory[oreName].Value += amount
+ player:SetAttribute("QuestMined_"..oreName,(player:GetAttribute("QuestMined_"..oreName) or 0)+amount)
  if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end
  local level=Progression.PlayerLevel(player)
  Progression.AddMiningXP(player,oreName)
@@ -78,6 +79,7 @@ function Service.Sell(player, counter, selection, source)
 		storage[name].Value -= amount
 	end
 	player.leaderstats.Cash.Value += total
+ player:SetAttribute("QuestSold",(player:GetAttribute("QuestSold") or 0)+units)
  if (player:GetAttribute("TutorialStep") or 0)<3 then player:SetAttribute("TutorialStep",3) end
 	return "Sold ore for ◉ " .. total
 end

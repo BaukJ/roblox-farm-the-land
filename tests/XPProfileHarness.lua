@@ -32,6 +32,11 @@ local function player()
 end
 local function run(Codec,Items)
  do
+  local p=player();local quests=QuestRules.Generate(7,1000,8);quests.Rows[1].Progress=1;quests.Rows[2].Claimed=true;p:SetAttribute("DailyQuests",QuestRules.Encode(quests))
+  local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("DailyQuests")==p:GetAttribute("DailyQuests"),"Quest goals/progress/claims survive the actual profile codec")
+  assert(Codec.Apply(again,{Version=2,DailyQuests="bad"}));assert(again:GetAttribute("DailyQuests")=="","Invalid quest state discarded safely")
+ end
+ do
   local p=player();p:SetAttribute("XP",Progression.XPForLevel(100));p:SetAttribute("SpannerUses",17);p:SetAttribute("DoubleFrames",3)
   local item=Items.Miner(p,"H1|E1|B1|F2","paid-miner",31,{Head=1600,Engine=900,Basket=600,Frame=0})
   local installed=node("Folder");installed.Name="Clay_1";installed:SetAttribute("Build","H1|E1|B1|F2");installed:SetAttribute("HeadDurability",28);installed:SetAttribute("PaidHead",1400);installed:SetAttribute("PaidEngine",800);installed:SetAttribute("PaidBasket",500);installed:SetAttribute("PaidFrame",0);installed.Parent=p.Placements

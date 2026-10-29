@@ -13,6 +13,7 @@ function Economy.Transfer(player,ore,amount)
   amount=-math.min(-amount,warehouse.Value,Economy.Free(player))
  end
  bag.Value-=amount; warehouse.Value+=amount
+ if amount>0 then player:SetAttribute("QuestDeposited",(player:GetAttribute("QuestDeposited") or 0)+amount) end
  return amount==0 and "No room or no ore to transfer." or (amount>0 and "Deposited " or "Withdrew ")..math.abs(amount).." "..ore
 end
 -- Stable ore order makes partial deposits predictable when the warehouse is nearly full.
@@ -25,6 +26,7 @@ function Economy.DepositAll(player)
   player.Inventory[ore].Value-=amount; player.Warehouse[ore].Value+=amount
   free-=amount; total+=amount
  end
+ if total>0 then player:SetAttribute("QuestDeposited",(player:GetAttribute("QuestDeposited") or 0)+total) end
  return total
 end
 function Economy.Afford(player,quote)

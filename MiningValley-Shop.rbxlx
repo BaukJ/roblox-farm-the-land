@@ -715,6 +715,86 @@ function Progression.RunSpeed(player)
  return level&gt;0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed
 end
 return Progression
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
+local Quests={}
+local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true}
+local function integer(n,max) return typeof(n)==&quot;number&quot; and n==n and n&gt;=0 and n&lt;=max and n%1==0 end
+function Quests.Ores(level)
+ local strength=2
+ for _,pick in Config.Pickaxes do if pick.RequiredLevel&lt;=level then strength=math.max(strength,pick.Strength) end end
+ local out={};for _,id in Config.OreOrder do if Config.Ores[id].Strength&lt;=strength then table.insert(out,id) end end
+ return out
+end
+function Quests.Generate(userId,day,level)
+ level=math.clamp(math.floor(level),1,100)
+ local seed=((userId%2147483646)+day*7919)%2147483646+1
+ local function random(a,b) seed=seed*48271%2147483647;return a+seed%(b-a+1) end
+ local ores=Quests.Ores(level);local best=Config.Ores[ores[#ores]].Value;local base=math.max(10,math.ceil(best*5))
+ local state={Day=day,Level=level,Chest=false,Rows={}}
+ local function add(kind,target,ore)
+  local value=ore and Config.Ores[ore].Value or best
+  local factor=kind==&quot;Send&quot; and 2 or kind==&quot;Ore&quot; and .6 or kind==&quot;Mine&quot; and .35 or .2
+  local reward=kind==&quot;Rest&quot; and base*3 or kind==&quot;Play&quot; and base*4 or math.ceil(base+target*value*factor)
+  table.insert(state.Rows,{Kind=kind,Ore=ore or &quot;-&quot;,Target=target,Reward=reward,Progress=0,Claimed=false})
+ end
+ add(&quot;Mine&quot;,random(10,20));add(&quot;Mine&quot;,random(40,70))
+ add(&quot;Ore&quot;,random(12,25),ores[random(1,#ores)]);add(&quot;Ore&quot;,random(30,50),ores[random(1,#ores)])
+ add(&quot;Send&quot;,random(5,10),ores[random(1,#ores)]);add(&quot;Send&quot;,random(12,20),ores[random(1,#ores)])
+ add(&quot;Rest&quot;,1);add(&quot;Sell&quot;,random(10,25));add(&quot;Deposit&quot;,random(15,35));add(&quot;Play&quot;,random(5,10)*60)
+ -- Mix the list while keeping two distinct sizes of mining and delivery goals.
+ for i=#state.Rows,2,-1 do local j=random(1,i);state.Rows[i],state.Rows[j]=state.Rows[j],state.Rows[i] end
+ return state
+end
+function Quests.Encode(state)
+ local rows={}
+ for _,q in state.Rows do table.insert(rows,table.concat({q.Kind,q.Ore,q.Target,q.Reward,q.Progress,q.Claimed and 1 or 0},&quot;,&quot;)) end
+ return table.concat({state.Day,state.Level,state.Chest and 1 or 0,table.concat(rows,&quot;;&quot;)},&quot;|&quot;)
+end
+function Quests.Decode(encoded)
+ if typeof(encoded)~=&quot;string&quot; or #encoded&gt;4096 then return end
+ local fields=string.split(encoded,&quot;|&quot;);if #fields~=4 then return end
+ local day,level=tonumber(fields[1]),tonumber(fields[2])
+ if not integer(day,1e7) or not integer(level,100) or level&lt;1 or (fields[3]~=&quot;0&quot; and fields[3]~=&quot;1&quot;) then return end
+ local allowed={};for _,ore in Quests.Ores(level) do allowed[ore]=true end
+ local state={Day=day,Level=level,Chest=fields[3]==&quot;1&quot;,Rows={}}
+ for _,row in string.split(fields[4],&quot;;&quot;) do
+  local f=string.split(row,&quot;,&quot;);local target,reward,progress=tonumber(f[3]),tonumber(f[4]),tonumber(f[5])
+  if #f~=6 or not kinds[f[1]] or not integer(target,10000) or target&lt;1 or not integer(reward,1e12) or reward&lt;1 or not integer(progress,target) or (f[6]~=&quot;0&quot; and f[6]~=&quot;1&quot;) then return end
+  if (f[1]==&quot;Ore&quot; or f[1]==&quot;Send&quot;) and not allowed[f[2]] or f[1]~=&quot;Ore&quot; and f[1]~=&quot;Send&quot; and f[2]~=&quot;-&quot; then return end
+  if f[1]==&quot;Rest&quot; and target~=1 then return end
+  table.insert(state.Rows,{Kind=f[1],Ore=f[2],Target=target,Reward=reward,Progress=progress,Claimed=f[6]==&quot;1&quot;})
+ end
+ if #state.Rows~=10 then return end
+ if state.Chest and Quests.Claimed(state)~=10 then return end
+ return state
+end
+function Quests.Claimed(state)
+ local n=0;for _,q in state.Rows do if q.Claimed then n+=1 end end;return n
+end
+function Quests.Progress(q,warehouse)
+ if q.Kind==&quot;Send&quot; then return math.min(q.Target,warehouse and warehouse[q.Ore] and warehouse[q.Ore].Value or 0) end
+ return q.Progress
+end
+function Quests.Advance(state,kind,ore,amount)
+ local changed=false
+ for _,q in state.Rows do
+  if not q.Claimed and (q.Kind==kind or kind==&quot;Mine&quot; and q.Kind==&quot;Ore&quot; and q.Ore==ore) then
+   local nextProgress=math.min(q.Target,q.Progress+amount)
+   if nextProgress~=q.Progress then q.Progress=nextProgress;changed=true end
+  end
+ end
+ return changed
+end
+function Quests.Description(q)
+ if q.Kind==&quot;Rest&quot; then return &quot;Rest on a bench until your energy is full&quot; end
+ if q.Kind==&quot;Play&quot; then return &quot;Spend &quot;..math.floor(q.Target/60)..&quot; minutes in the valley&quot; end
+ if q.Kind==&quot;Send&quot; then return &quot;Send &quot;..q.Target..&quot; &quot;..q.Ore..&quot; from your warehouse&quot; end
+ if q.Kind==&quot;Ore&quot; then return &quot;Mine &quot;..q.Target..&quot; &quot;..q.Ore end
+ if q.Kind==&quot;Sell&quot; then return &quot;Sell &quot;..q.Target..&quot; ores&quot; end
+ if q.Kind==&quot;Deposit&quot; then return &quot;Deposit &quot;..q.Target..&quot; ores in your warehouse&quot; end
+ return &quot;Mine &quot;..q.Target..&quot; ores&quot;
+end
+return Quests
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">RockfallModel</string><ProtectedString name="Source">-- Loose rubble is visual only. The separate smooth full-height seal owns collision.
 local Rockfall={}
 function Rockfall.Populate(parent,frame)
@@ -1080,6 +1160,8 @@ function UI.HUDLayout(viewport)
   WarehousePosition=UDim2.new(1,-12,0,narrow and 114 or 31),
   XPPosition=narrow and UDim2.fromOffset(12,86) or UDim2.new(.33,0,0,31),
   XPSize=narrow and UDim2.new(.48,-24,0,18) or UDim2.new(.38,0,0,14),
+  QuestPosition=narrow and UDim2.fromOffset(91,56) or UDim2.new(.33,-8,0,3),
+  QuestSize=UDim2.fromOffset(narrow and 46 or 60,narrow and 46 or 46),
   GiftPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
   BreadPosition=narrow and UDim2.fromOffset(-86,-8) or UDim2.fromOffset(-50,-8),
   BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),
@@ -2399,6 +2481,7 @@ function Economy.Transfer(player,ore,amount)
   amount=-math.min(-amount,warehouse.Value,Economy.Free(player))
  end
  bag.Value-=amount; warehouse.Value+=amount
+ if amount&gt;0 then player:SetAttribute(&quot;QuestDeposited&quot;,(player:GetAttribute(&quot;QuestDeposited&quot;) or 0)+amount) end
  return amount==0 and &quot;No room or no ore to transfer.&quot; or (amount&gt;0 and &quot;Deposited &quot; or &quot;Withdrew &quot;)..math.abs(amount)..&quot; &quot;..ore
 end
 -- Stable ore order makes partial deposits predictable when the warehouse is nearly full.
@@ -2411,6 +2494,7 @@ function Economy.DepositAll(player)
   player.Inventory[ore].Value-=amount; player.Warehouse[ore].Value+=amount
   free-=amount; total+=amount
  end
+ if total&gt;0 then player:SetAttribute(&quot;QuestDeposited&quot;,(player:GetAttribute(&quot;QuestDeposited&quot;) or 0)+total) end
  return total
 end
 function Economy.Afford(player,quote)
@@ -3378,6 +3462,7 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount &lt;= 0 then return &quot;Bag full! Return to the ore shop.&quot; end
 	player.Inventory[oreName].Value += amount
+ player:SetAttribute(&quot;QuestMined_&quot;..oreName,(player:GetAttribute(&quot;QuestMined_&quot;..oreName) or 0)+amount)
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;2 then player:SetAttribute(&quot;TutorialStep&quot;,2) end
  local level=Progression.PlayerLevel(player)
  Progression.AddMiningXP(player,oreName)
@@ -3406,6 +3491,7 @@ function Service.Sell(player, counter, selection, source)
 		storage[name].Value -= amount
 	end
 	player.leaderstats.Cash.Value += total
+ player:SetAttribute(&quot;QuestSold&quot;,(player:GetAttribute(&quot;QuestSold&quot;) or 0)+units)
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;3 then player:SetAttribute(&quot;TutorialStep&quot;,3) end
 	return &quot;Sold ore for ◉ &quot; .. total
 end
@@ -3648,6 +3734,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Items=require(script.Parent.BagItems)
 local Positions=require(script.Parent.PlayerPosition)
 local Sprint=require(script.Parent.SprintService)
+local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Codec={}
 local function payments(record,build)
  local defaults=Rules.PartPayments(build);local saved=typeof(record.PaidParts)==&quot;table&quot; and record.PaidParts or {}
@@ -3657,6 +3744,7 @@ end
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,XP=player:GetAttribute(&quot;XP&quot;) or 0,Pickaxes={},EquippedItem=player:GetAttribute(&quot;EquippedPickaxeItem&quot;),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute(&quot;EquippedPickaxe&quot;),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.DailyQuests=player:GetAttribute(&quot;DailyQuests&quot;) or &quot;&quot;
  data.ToolbeltSlots=player:GetAttribute(&quot;ToolbeltSlots&quot;) or &quot;&quot;
  data.ToolbeltSuppressed=player:GetAttribute(&quot;ToolbeltSuppressed&quot;) or &quot;&quot;
  data.AutoMineEnabled=player:GetAttribute(&quot;AutoMineEnabled&quot;)==true
@@ -3706,6 +3794,8 @@ function Codec.Apply(player,data)
  if typeof(data)~=&quot;table&quot; or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute(&quot;ToolbeltSlots&quot;,typeof(data.ToolbeltSlots)==&quot;string&quot; and #data.ToolbeltSlots&lt;=2048 and data.ToolbeltSlots or &quot;&quot;)
  player:SetAttribute(&quot;ToolbeltSuppressed&quot;,typeof(data.ToolbeltSuppressed)==&quot;string&quot; and #data.ToolbeltSuppressed&lt;=32768 and data.ToolbeltSuppressed or &quot;&quot;)
+ local quests=QuestRules.Decode(data.DailyQuests)
+ player:SetAttribute(&quot;DailyQuests&quot;,quests and QuestRules.Encode(quests) or &quot;&quot;)
  player:SetAttribute(&quot;StarterGranted&quot;,true)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
@@ -3997,6 +4087,7 @@ function Reset.Execute(player)
  player:SetAttribute(&quot;SpannerUses&quot;,0);player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
+ player:SetAttribute(&quot;DailyQuests&quot;,&quot;&quot;)
  player:SetAttribute(&quot;DailyReady&quot;,false);player:SetAttribute(&quot;DailyClaimed&quot;,false);player:SetAttribute(&quot;DailyStage&quot;,1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  require(script.Parent.MiningController).Stop(player)
@@ -4023,6 +4114,93 @@ function Reset.Execute(player)
  task.spawn(function() require(script.Parent.ProfileStore).Save(player,false) end)
 end
 return Reset
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestService</string><ProtectedString name="Source">local Rules=require(game.ReplicatedStorage.Mining.QuestRules)
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Daily=require(game.ReplicatedStorage.Mining.DailyRewards)
+local Profiles=require(script.Parent.ProfileStore)
+local Commerce=require(script.Parent.CommerceService)
+local Drinks=require(script.Parent.DrinkTools)
+local Service={}
+local busy={};local connections={};local partial={}
+local function write(player,state) player:SetAttribute(&quot;DailyQuests&quot;,Rules.Encode(state)) end
+function Service.Ensure(player,now)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ local today=Daily.Day(now or os.time());local state=Rules.Decode(player:GetAttribute(&quot;DailyQuests&quot;))
+ if not state or state.Day~=today then
+  state=Rules.Generate(player.UserId,today,Progression.PlayerLevel(player));write(player,state)
+  task.spawn(Profiles.Save,player,false)
+ end
+ return state
+end
+function Service.Record(player,kind,ore,amount,now)
+ if typeof(amount)~=&quot;number&quot; or amount&lt;=0 or amount%1~=0 then return end
+ local state=Service.Ensure(player,now);if not state then return end
+ if Rules.Advance(state,kind,ore,amount) then write(player,state) end
+end
+function Service.Claim(player,index,clock,expectedDay)
+ if busy[player] or not player:GetAttribute(&quot;ProfileReady&quot;) then return &quot;Your quest journal is busy. Try again in a moment.&quot; end
+ if index~=&quot;Chest&quot; and (typeof(index)~=&quot;number&quot; or index%1~=0 or index&lt;1 or index&gt;10) then return &quot;Choose a quest reward.&quot; end
+ local now=clock and clock() or os.time()
+ if expectedDay~=nil and expectedDay~=Daily.Day(now) then return &quot;A new day of quests has begun. Check your journal.&quot; end
+ Service.Ensure(player,now)
+ busy[player]=true
+ local awarded=false;local reward;local chest=index==&quot;Chest&quot;
+ local ok=Profiles.GrantReward(player,function()
+  local state=Rules.Decode(player:GetAttribute(&quot;DailyQuests&quot;));local today=Daily.Day(clock and clock() or os.time())
+  if not state or state.Day~=today then return false end
+  if chest then
+   if state.Chest or Rules.Claimed(state)~=10 then return false end
+   state.Chest=true;reward=Daily.Reward(state.Level,5)
+   player:SetAttribute(&quot;XP&quot;,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
+   for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
+  else
+   local q=state.Rows[index]
+   if q.Claimed or Rules.Progress(q,player:FindFirstChild(&quot;Warehouse&quot;))&lt;q.Target then return false end
+   if q.Kind==&quot;Send&quot; then player.Warehouse[q.Ore].Value-=q.Target end
+   q.Claimed=true;reward={Coins=q.Reward}
+  end
+  write(player,state)
+  player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+reward.Coins));Commerce.RedeemGold(player)
+  if chest then Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs}) end
+  awarded=true;return true
+ end)
+ busy[player]=nil
+ if not awarded then return chest and &quot;Claim all ten quest rewards to unlock the chest.&quot; or &quot;This quest is not ready, or its reward is already yours.&quot; end
+ if chest then
+  reward.Pending=(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0
+ end
+ return ok and (chest and &quot;Your quest chest is yours!&quot; or &quot;Quest reward collected: ◉ &quot;..reward.Coins) or &quot;Reward collected. Your journal is still saving.&quot;,chest and reward or nil
+end
+function Service.Bind(player)
+ if connections[player] then return end
+ local list={};connections[player]=list
+ local function watch(attribute,kind,ore)
+  local previous=player:GetAttribute(attribute) or 0
+  table.insert(list,player:GetAttributeChangedSignal(attribute):Connect(function()
+   local current=player:GetAttribute(attribute) or 0;local delta=current-previous;previous=current
+   if delta&gt;0 then Service.Record(player,kind,ore,delta) end
+  end))
+ end
+ for _,ore in Config.InventoryOreOrder do watch(&quot;QuestMined_&quot;..ore,&quot;Mine&quot;,ore) end
+ watch(&quot;QuestSold&quot;,&quot;Sell&quot;);watch(&quot;QuestDeposited&quot;,&quot;Deposit&quot;);watch(&quot;QuestBenchRecovered&quot;,&quot;Rest&quot;)
+ Service.Ensure(player)
+end
+function Service.Cleanup(player)
+ for _,c in connections[player] or {} do c:Disconnect() end
+ connections[player]=nil;partial[player]=nil;busy[player]=nil
+end
+function Service.Start()
+ game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
+  for _,p in game.Players:GetPlayers() do
+   if p:GetAttribute(&quot;ProfileReady&quot;) then
+    Service.Bind(p);partial[p]=(partial[p] or 0)+dt
+    if partial[p]&gt;=1 then local seconds=math.floor(partial[p]);partial[p]-=seconds;Service.Record(p,&quot;Play&quot;,nil,seconds) end
+   else partial[p]=nil end
+  end
+ end)
+end
+return Service
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">RockfallRemnants</string><ProtectedString name="Source">-- Permanent scenery at the verges, separate from each player&apos;s breakable pile.
 local Remnants={}
 function Remnants.Upgrade(map,api)
@@ -4675,6 +4853,7 @@ local Drinks=require(script.Parent.DrinkTools)
 local Torches=require(script.Parent.TorchesService)
 local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
+local Quests=require(script.Parent.QuestService)
 local feedback=ReplicatedStorage.Mining.Feedback
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
@@ -4718,7 +4897,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute(&quot;StarterGranted&quot;,true)
  end
  player:SetAttribute(&quot;ProfileReady&quot;,true)
- Daily.Step(player,0,os.time())
+ Daily.Step(player,0,os.time());Quests.Bind(player)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
  local firstCharacter=true
@@ -4830,6 +5009,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true then
    player:SetAttribute(&quot;EnergyTipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
+ elseif action==&quot;ClaimQuest&quot; then
+  local reward
+  if typeof(b)==&quot;number&quot; then message,reward=Quests.Claim(player,a,nil,b) else message=&quot;Open your quest journal again.&quot; end
+  if reward then feedback:FireClient(player,message,&quot;QuestGift&quot;,reward);return end
  elseif action==&quot;ClaimDaily&quot; then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,&quot;DailyGift&quot;,reward);return end
@@ -4848,13 +5031,13 @@ Players.PlayerRemoving:Connect(function(player)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
  Drinks.Cleanup(player);Positions.Cleanup(player)
- Daily.Cleanup(player)
+ Daily.Cleanup(player);Quests.Cleanup(player)
 end)
 Profiles.Start(); Miners.Start(); Sprint.Start()
 SecondBag.Start()
 Merchants.Start(Commerce)
 Positions.Start()
-Daily.Start()
+Daily.Start();Quests.Start()
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SettingsService</string><ProtectedString name="Source">local Settings={}
 function Settings.Set(player,id,enabled)
  if player:GetAttribute(&quot;ProfileReady&quot;)~=true or (id~=&quot;AutoMine&quot; and id~=&quot;AutoRun&quot;) or typeof(enabled)~=&quot;boolean&quot; then return false end
@@ -5056,6 +5239,7 @@ function Sprint.Step(player,dt)
  player:SetAttribute(&quot;Resting&quot;,resting)
  -- Sitting pauses running without clearing the selected running mode.
  local maximum=Progression.MaxEnergy(player);player:SetAttribute(&quot;MaxEnergy&quot;,maximum)
+ local previousEnergy=s.Energy
  local running=Progression.Level(player,&quot;Run&quot;)&gt;0 and not h.Sit and s.Wanted and not s.Exhausted and s.Energy&gt;0 and player:GetAttribute(&quot;ProfileReady&quot;)==true
  local velocity=root.AssemblyLinearVelocity
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude&gt;1
@@ -5063,6 +5247,7 @@ function Sprint.Step(player,dt)
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; if not ((player:GetAttribute(&quot;AutoRun&quot;) or 0)&gt;0 and player:GetAttribute(&quot;AutoRunEnabled&quot;)==true) then s.Wanted=false end; running=false end
  elseif s.Energy&lt;maximum and os.clock()-s.LastDrain&gt;=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*((player:GetAttribute(&quot;BreadUntil&quot;) or 0)&gt;os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
+ if resting and seat.Occupant==h and previousEnergy&lt;maximum and s.Energy&gt;=maximum then player:SetAttribute(&quot;QuestBenchRecovered&quot;,(player:GetAttribute(&quot;QuestBenchRecovered&quot;) or 0)+1) end
  if s.Exhausted and s.Energy&gt;=20 then s.Exhausted=false end
  h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
  lowEnergy(player,s.Energy)
@@ -6723,9 +6908,10 @@ local pendingText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,36),UDim2.fr
 local rewardClose=UI.Button(rewardCard,&quot;Wonderful!&quot;,UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
  rewardShade.Visible=false;player:SetAttribute(&quot;LocalGiftActive&quot;,false)
 end);rewardClose.Name=&quot;CloseGift&quot;;rewardClose.ZIndex=12;rewardClose.BackgroundColor3=Color3.fromRGB(197,154,72)
-local function showGift(reward)
+local function showGift(reward,quest)
  player:SetAttribute(&quot;LocalGiftActive&quot;,true);setOpen(false)
- autoDay=player:GetAttribute(&quot;DailyCalendarDay&quot;)
+ if not quest then autoDay=player:GetAttribute(&quot;DailyCalendarDay&quot;) end
+ rewardTitle.Text=quest and &quot;YOUR QUEST CHEST!&quot; or &quot;YOUR GIFT IS HERE!&quot;
  rewardIcon.Visible=reward.Kind==&quot;SmallChest&quot; or reward.Kind==&quot;Chest&quot;
  rewardCoin.Visible=reward.Kind==&quot;Coins&quot;;rewardXP.Visible=reward.Kind==&quot;XP&quot;
  local lines={}
@@ -6745,7 +6931,7 @@ local function showGift(reward)
  game:GetService(&quot;Debris&quot;):AddItem(layer,4.5)
  local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.5;sound.Parent=rewardCard;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
 end
-mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if cue==&quot;DailyGift&quot; and typeof(reward)==&quot;table&quot; then showGift(reward) end end)
+mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot;) and typeof(reward)==&quot;table&quot; then showGift(reward,cue==&quot;QuestGift&quot;) end end)
 local function describe(day)
  local kind=Daily.Track[day]
  if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins&quot; end
@@ -6773,7 +6959,7 @@ local function update()
  local ready=player:GetAttribute(&quot;DailyReady&quot;)==true
  local remaining=math.max(0,300-(player:GetAttribute(&quot;DailySeconds&quot;) or 0))
  local time=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)
- local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or (player:GetAttribute(&quot;LocalTutorialActive&quot;) and not (player:GetAttribute(&quot;DailyTipTriggered&quot;) and not player:GetAttribute(&quot;DailyTipSeen&quot;)))
+ local blocked=player:GetAttribute(&quot;LocalQuestActive&quot;) or player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or (player:GetAttribute(&quot;LocalTutorialActive&quot;) and not (player:GetAttribute(&quot;DailyTipTriggered&quot;) and not player:GetAttribute(&quot;DailyTipSeen&quot;)))
  entry.Visible=player:GetAttribute(&quot;ProfileReady&quot;)==true and not blocked
  if blocked and opened then setOpen(false) end
  local today=player:GetAttribute(&quot;DailyCalendarDay&quot;)
@@ -6822,7 +7008,7 @@ UI.Responsive(gui,function(_,viewport)
  local rewardScale=rewardCard:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)
 end)
-for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalQuestActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&gt;=.1 then elapsed=0;update() end end)
 update()
@@ -7729,6 +7915,110 @@ Input.InputBegan:Connect(function(input,processed) if not processed and input.Ke
 for _,attribute in {&quot;XP&quot;,&quot;SmallCoinChestOfferFloor&quot;,&quot;LargeCoinChestOfferFloor&quot;} do player:GetAttributeChangedSignal(attribute):Connect(refresh) end
 player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(function() if not player:GetAttribute(&quot;ProfileReady&quot;) then close() end end)
 player.CharacterRemoving:Connect(close)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Quests</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
+local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(mining.UI)
+local Rules=require(mining.QuestRules)
+local compact=require(mining.NumberFormat).Compact
+local Run=game:GetService(&quot;RunService&quot;)
+local gold=Color3.fromRGB(238,201,126)
+local green=Color3.fromRGB(49,69,66)
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;DailyQuests&quot;;gui.DisplayOrder=104;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local opened=false;local displayedDay
+local entry=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(60,46),nil,function()end);entry.Name=&quot;OpenQuests&quot;;entry.AnchorPoint=Vector2.new(1,0);entry.BackgroundColor3=green
+local paper=Instance.new(&quot;Frame&quot;);paper.Name=&quot;QuestScroll&quot;;paper.Size=UDim2.fromOffset(22,27);paper.AnchorPoint=Vector2.new(.5,0);paper.Position=UDim2.new(.5,0,0,4);paper.BackgroundColor3=Color3.fromRGB(237,216,174);paper.BorderSizePixel=0;paper.Parent=entry
+Instance.new(&quot;UICorner&quot;,paper).CornerRadius=UDim.new(0,3)
+for i=1,3 do
+ local tick=UI.Text(paper,&quot;✓&quot;,UDim2.fromOffset(9,8),UDim2.fromOffset(1,2+(i-1)*8),9);tick.TextColor3=green
+ local line=Instance.new(&quot;Frame&quot;);line.Size=UDim2.fromOffset(9,2);line.Position=UDim2.fromOffset(11,6+(i-1)*8);line.BackgroundColor3=Color3.fromRGB(126,105,70);line.BorderSizePixel=0;line.Parent=paper
+end
+local caption=UI.Text(entry,&quot;QUESTS&quot;,UDim2.new(1,0,0,12),UDim2.new(0,0,1,-13),9);caption.Font=Enum.Font.GothamBold;caption.TextColor3=gold
+local badge=UI.Text(entry,&quot;&quot;,UDim2.fromOffset(23,23),UDim2.new(1,-15,0,-5),13);badge.Name=&quot;ReadyCount&quot;;badge.BackgroundTransparency=0;badge.BackgroundColor3=gold;badge.TextColor3=Color3.fromRGB(57,41,21);badge.Font=Enum.Font.GothamBold;badge.ZIndex=3
+Instance.new(&quot;UICorner&quot;,badge).CornerRadius=UDim.new(1,0)
+local stroke=Instance.new(&quot;UIStroke&quot;,entry);stroke.Color=gold;stroke.Thickness=2;stroke.Enabled=false
+local shade=Instance.new(&quot;TextButton&quot;);shade.Name=&quot;Backdrop&quot;;shade.Size=UDim2.fromScale(1,1);shade.Text=&quot;&quot;;shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Visible=false;shade.Parent=gui
+local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;QuestCard&quot;;card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(680,600);card.BackgroundColor3=Color3.fromRGB(26,43,48);card.BorderSizePixel=0;card.Parent=shade
+Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
+local title=UI.Text(card,&quot;DAILY QUESTS&quot;,UDim2.new(1,-80,0,30),UDim2.fromOffset(20,14),22);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
+local subtitle=UI.Text(card,&quot;Ten little adventures. Claim them all to unlock your chest!&quot;,UDim2.new(1,-40,0,40),UDim2.fromOffset(20,47),14);subtitle.TextWrapped=true
+local scroll=Instance.new(&quot;ScrollingFrame&quot;);scroll.Name=&quot;QuestList&quot;;scroll.Size=UDim2.new(1,-32,1,-208);scroll.Position=UDim2.fromOffset(16,94);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=5;scroll.ScrollingDirection=Enum.ScrollingDirection.Y;scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.CanvasSize=UDim2.new();scroll.Parent=card
+local layout=Instance.new(&quot;UIListLayout&quot;,scroll);layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
+local cells={}
+for i=1,10 do
+ local row=Instance.new(&quot;Frame&quot;);row.Name=&quot;Quest&quot;..i;row.Size=UDim2.new(1,-8,0,78);row.BackgroundColor3=Color3.fromRGB(39,56,60);row.BorderSizePixel=0;row.LayoutOrder=i;row.Parent=scroll;Instance.new(&quot;UICorner&quot;,row).CornerRadius=UDim.new(0,8)
+ local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-158,0,36),UDim2.fromOffset(12,7),15);text.Name=&quot;Description&quot;;text.TextWrapped=true;text.TextXAlignment=Enum.TextXAlignment.Left
+ local progress=UI.Text(row,&quot;&quot;,UDim2.new(1,-158,0,22),UDim2.fromOffset(12,48),12);progress.Name=&quot;Progress&quot;;progress.TextXAlignment=Enum.TextXAlignment.Left;progress.TextColor3=Color3.fromRGB(191,210,207)
+ local reward=UI.Button(row,&quot;&quot;,UDim2.fromOffset(126,52),UDim2.new(1,-138,.5,-26),function() mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,i,displayedDay) end);reward.Name=&quot;Claim&quot;;reward.TextSize=14
+ cells[i]={Row=row,Text=text,Progress=progress,Button=reward}
+end
+local chestIcon=UI.Preview(card,&quot;GoldChest&quot;);chestIcon.Name=&quot;QuestChest&quot;;chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
+local chestText=UI.Text(card,&quot;&quot;,UDim2.new(1,-246,0,48),UDim2.new(0,86,1,-102),14);chestText.Name=&quot;ChestStatus&quot;;chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
+local chest=UI.Button(card,&quot;&quot;,UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function() mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,&quot;Chest&quot;,displayedDay) end);chest.Name=&quot;ClaimChest&quot;;chest.TextSize=14
+local reset=UI.Text(card,&quot;&quot;,UDim2.new(1,-32,0,24),UDim2.new(0,16,1,-35),12);reset.Name=&quot;NewQuestsIn&quot;;reset.TextColor3=Color3.fromRGB(191,210,207)
+local toast=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(340,38),UDim2.new(.5,0,0,55),15);toast.Name=&quot;QuestComplete&quot;;toast.AnchorPoint=Vector2.new(.5,0);toast.BackgroundColor3=Color3.fromRGB(92,72,35);toast.BackgroundTransparency=.05;toast.TextColor3=gold;toast.Font=Enum.Font.GothamBold;toast.Visible=false;Instance.new(&quot;UICorner&quot;,toast).CornerRadius=UDim.new(0,8)
+local function setOpen(value)
+ if value==opened then return end
+ opened=value;shade.Visible=value
+ if value then player:SetAttribute(&quot;LocalQuestActive&quot;,true);player:SetAttribute(&quot;LocalDailyActive&quot;,true)
+ else player:SetAttribute(&quot;LocalDailyActive&quot;,false);player:SetAttribute(&quot;LocalQuestActive&quot;,false) end
+end
+entry.Activated:Connect(function() setOpen(not opened) end)
+UI.Button(card,&quot;×&quot;,UDim2.fromOffset(32,32),UDim2.new(1,-44,0,12),function()setOpen(false)end).Name=&quot;Close&quot;
+local lastDay;local lastReady;local lastChestReady=false;local toastUntil=0
+local function update()
+ local state=Rules.Decode(player:GetAttribute(&quot;DailyQuests&quot;))
+ local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) and not opened
+ entry.Visible=player:GetAttribute(&quot;ProfileReady&quot;)==true and state~=nil and not blocked
+ if blocked or not state or not player:GetAttribute(&quot;ProfileReady&quot;) then setOpen(false) end
+ if not state then badge.Visible=false;return end
+ displayedDay=state.Day
+ local ready=0;local claimed=Rules.Claimed(state)
+ local warehouse=player:FindFirstChild(&quot;Warehouse&quot;)
+ for i,q in state.Rows do
+  local c=cells[i];local progress=Rules.Progress(q,warehouse);local complete=not q.Claimed and progress&gt;=q.Target
+  if complete then ready+=1 end
+  c.Text.Text=Rules.Description(q)
+  c.Progress.Text=q.Claimed and &quot;Claimed ✓&quot; or q.Kind==&quot;Send&quot; and (progress..&quot;/&quot;..q.Target..&quot; • Ores are sent when claimed&quot;) or q.Kind==&quot;Play&quot; and (math.floor(progress/60)..&quot;/&quot;..math.floor(q.Target/60)..&quot; minutes&quot;) or q.Kind==&quot;Rest&quot; and (complete and &quot;Energy restored ✓&quot; or &quot;Recover from below full while seated&quot;) or progress..&quot;/&quot;..q.Target
+  c.Row.BackgroundColor3=q.Claimed and Color3.fromRGB(37,75,62) or complete and Color3.fromRGB(99,79,39) or Color3.fromRGB(39,56,60)
+  c.Button.Text=q.Claimed and &quot;Claimed ✓&quot; or (complete and &quot;Collect\n&quot; or &quot;Reward\n&quot;)..&quot;◉ &quot;..compact(q.Reward)
+  c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4
+ end
+ local chestReady=claimed==10 and not state.Chest
+ if lastDay==state.Day and lastReady and (ready&gt;lastReady or chestReady and not lastChestReady) and not blocked then
+  toast.Text=chestReady and &quot;Your quest chest is unlocked!&quot; or ready..(ready==1 and &quot; quest ready to collect!&quot; or &quot; quests ready to collect!&quot;);toastUntil=os.clock()+4
+  local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.4;sound.Parent=gui;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
+ end
+ lastDay=state.Day;lastReady=ready;lastChestReady=chestReady
+ toast.Visible=os.clock()&lt;toastUntil and not blocked and not opened
+ badge.Visible=ready&gt;0 or chestReady;badge.Text=chestReady and &quot;1&quot; or tostring(ready)
+ local pulse=.5+.5*math.sin(os.clock()*4)
+ stroke.Enabled=ready&gt;0 or chestReady;stroke.Transparency=.1+.5*pulse
+ entry.BackgroundColor3=(ready&gt;0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
+ caption.Text=state.Chest and &quot;DONE ✓&quot; or &quot;QUESTS&quot;
+ chestText.Text=state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or (claimed..&quot;/10 rewards claimed\nClaim all ten to unlock the chest&quot;)
+ chest.Text=state.Chest and &quot;Collected ✓&quot; or chestReady and &quot;Open chest&quot; or &quot;Chest locked&quot;
+ chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
+ local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format(&quot;New quests in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
+end
+mining.Feedback.OnClientEvent:Connect(function(_,cue)if cue==&quot;QuestGift&quot; then setOpen(false) end end)
+UI.Responsive(gui,function(_,viewport)
+ local hud=UI.HUDLayout(viewport);entry.Position=hud.QuestPosition;entry.Size=hud.QuestSize
+ local narrow=viewport.X&lt;600;local width=narrow and 364 or 680;local height=narrow and 630 or 600
+ card.Size=UDim2.fromOffset(width,height)
+ local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card);scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+ for _,c in cells do
+  c.Row.Size=UDim2.new(1,-8,0,narrow and 112 or 78)
+  c.Text.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 58 or 36);c.Text.TextSize=narrow and 13 or 15
+  c.Progress.Position=UDim2.fromOffset(12,narrow and 68 or 48);c.Progress.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 38 or 22);c.Progress.TextWrapped=true;c.Progress.TextSize=narrow and 11 or 12
+  c.Button.Size=UDim2.fromOffset(narrow and 94 or 126,52);c.Button.Position=UDim2.new(1,-(narrow and 104 or 138),.5,-26)
+ end
+ chestIcon.Size=UDim2.fromOffset(narrow and 44 or 65,55)
+ chestText.Position=UDim2.new(0,narrow and 64 or 86,1,-102);chestText.Size=UDim2.new(1,-(narrow and 186 or 246),0,58);chestText.TextSize=narrow and 12 or 14
+ chest.Size=UDim2.fromOffset(narrow and 102 or 146,46);chest.Position=UDim2.new(1,-(narrow and 118 or 162),1,-100);chest.TextSize=narrow and 12 or 14
+ toast.Size=UDim2.fromOffset(math.min(340,viewport.X-24),38);toast.Position=UDim2.new(.5,0,0,hud.ToastY)
+end)
+local elapsed=0;Run.Heartbeat:Connect(function(dt)elapsed+=dt;if elapsed&gt;=.1 then elapsed=0;update() end end)
+update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Settings</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local Input=game:GetService(&quot;UserInputService&quot;)
 local remotes=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
@@ -8557,7 +8847,7 @@ showToast=function(message)
 end
 local localToast=Instance.new(&quot;BindableEvent&quot;);localToast.Name=&quot;LocalToast&quot;;localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
- if cue==&quot;DailyGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
+ if cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
  showToast(message)
 end)
