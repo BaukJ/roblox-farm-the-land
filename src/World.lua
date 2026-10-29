@@ -252,6 +252,7 @@ function World.Build()
  local grade=Instance.new("ColorCorrectionEffect"); grade.Name="ValleyGrade"; grade.Saturation=.08; grade.Contrast=.06; grade.TintColor=Color3.fromRGB(255,244,225); grade.Parent=lighting
  local bloom=Instance.new("BloomEffect"); bloom.Name="ValleyBloom"; bloom.Intensity=.15; bloom.Size=16; bloom.Threshold=1.6; bloom.Parent=lighting
  require(script.Parent.FlowerScenery).Upgrade(map)
+ require(script.Parent.ValleyWalls).Upgrade(map)
  return walls,sell
 end
 return World
