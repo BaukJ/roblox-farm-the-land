@@ -5,17 +5,17 @@ UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Colo
 function UI.HUDLayout(viewport)
  local narrow=viewport.X<600
  return {
-  EnergyPosition=narrow and UDim2.fromOffset(98,56) or UDim2.new(.33,0,0,3),
-  EnergySize=narrow and UDim2.new(1,-110,0,25) or UDim2.new(.38,0,0,25),
+  EnergyPosition=narrow and UDim2.fromOffset(148,56) or UDim2.new(.33,0,0,3),
+  EnergySize=narrow and UDim2.new(1,-160,0,25) or UDim2.new(.38,0,0,25),
   CashPosition=UDim2.new(1,-12,0,narrow and 86 or 3),
   CashSize=narrow and UDim2.new(.52,-66,0,25) or UDim2.new(.27,-66,0,25),
   WarehousePosition=UDim2.new(1,-12,0,narrow and 114 or 31),
-  XPPosition=narrow and UDim2.fromOffset(12,86) or UDim2.new(.33,0,0,31),
+  XPPosition=narrow and UDim2.fromOffset(12,114) or UDim2.new(.33,0,0,31),
   XPSize=narrow and UDim2.new(.48,-24,0,18) or UDim2.new(.38,0,0,14),
-  QuestPosition=narrow and UDim2.fromOffset(91,56) or UDim2.new(.33,-8,0,3),
+  QuestPosition=narrow and UDim2.fromOffset(141,56) or UDim2.new(.33,-8,0,3),
   QuestSize=UDim2.fromOffset(narrow and 46 or 60,narrow and 46 or 46),
   GiftPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
-  BreadPosition=narrow and UDim2.fromOffset(-86,-8) or UDim2.fromOffset(-50,-8),
+  BreadPosition=narrow and UDim2.fromOffset(-142,-8) or UDim2.fromOffset(-130,48),
   BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),
   ToastY=narrow and 142 or 50,
  }

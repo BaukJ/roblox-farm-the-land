@@ -4,11 +4,21 @@ local UI=require(mining.UI)
 local Rules=require(mining.QuestRules)
 local compact=require(mining.NumberFormat).Compact
 local Run=game:GetService("RunService")
+local Tween=game:GetService("TweenService")
 local gold=Color3.fromRGB(238,201,126)
 local green=Color3.fromRGB(49,69,66)
 local gui=Instance.new("ScreenGui");gui.Name="DailyQuests";gui.DisplayOrder=104;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild("PlayerGui")
 local opened=false;local displayedDay
 local entry=UI.Button(gui,"",UDim2.fromOffset(60,46),nil,function()end);entry.Name="OpenQuests";entry.AnchorPoint=Vector2.new(1,0);entry.BackgroundColor3=green
+local attentionScale=Instance.new("UIScale");attentionScale.Name="AttentionScale";attentionScale.Parent=entry
+local attentionTween
+local function attention(enabled)
+ if enabled and not attentionTween then
+  attentionTween=Tween:Create(attentionScale,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Scale=1.18});attentionTween:Play()
+ elseif not enabled and attentionTween then
+  attentionTween:Cancel();attentionTween=nil;attentionScale.Scale=1
+ end
+end
 local paper=Instance.new("Frame");paper.Name="QuestScroll";paper.Size=UDim2.fromOffset(22,27);paper.AnchorPoint=Vector2.new(.5,0);paper.Position=UDim2.new(.5,0,0,4);paper.BackgroundColor3=Color3.fromRGB(237,216,174);paper.BorderSizePixel=0;paper.Parent=entry
 Instance.new("UICorner",paper).CornerRadius=UDim.new(0,3)
 for i=1,3 do
@@ -16,7 +26,7 @@ for i=1,3 do
  local line=Instance.new("Frame");line.Size=UDim2.fromOffset(9,2);line.Position=UDim2.fromOffset(11,6+(i-1)*8);line.BackgroundColor3=Color3.fromRGB(126,105,70);line.BorderSizePixel=0;line.Parent=paper
 end
 local caption=UI.Text(entry,"QUESTS",UDim2.new(1,0,0,12),UDim2.new(0,0,1,-13),9);caption.Font=Enum.Font.GothamBold;caption.TextColor3=gold
-local badge=UI.Text(entry,"",UDim2.fromOffset(23,23),UDim2.new(1,-15,0,-5),13);badge.Name="ReadyCount";badge.BackgroundTransparency=0;badge.BackgroundColor3=gold;badge.TextColor3=Color3.fromRGB(57,41,21);badge.Font=Enum.Font.GothamBold;badge.ZIndex=3
+local badge=UI.Text(entry,"",UDim2.fromOffset(23,23),UDim2.new(1,-20,0,-5),13);badge.Name="ReadyCount";badge.BackgroundTransparency=0;badge.BackgroundColor3=gold;badge.TextColor3=Color3.fromRGB(57,41,21);badge.Font=Enum.Font.GothamBold;badge.ZIndex=3
 Instance.new("UICorner",badge).CornerRadius=UDim.new(1,0)
 local stroke=Instance.new("UIStroke",entry);stroke.Color=gold;stroke.Thickness=2;stroke.Enabled=false
 local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Size=UDim2.fromScale(1,1);shade.Text="";shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Visible=false;shade.Parent=gui
@@ -46,7 +56,7 @@ local reset=UI.Text(card,"",UDim2.new(1,-32,0,24),UDim2.new(0,16,1,-35),12);rese
 local toast=UI.Text(gui,"",UDim2.fromOffset(340,38),UDim2.new(.5,0,0,55),15);toast.Name="QuestComplete";toast.AnchorPoint=Vector2.new(.5,0);toast.BackgroundColor3=Color3.fromRGB(92,72,35);toast.BackgroundTransparency=.05;toast.TextColor3=gold;toast.Font=Enum.Font.GothamBold;toast.Visible=false;Instance.new("UICorner",toast).CornerRadius=UDim.new(0,8)
 local function setOpen(value)
  if value==opened then return end
- opened=value;shade.Visible=value
+ opened=value;shade.Visible=value;if value then attention(false) end
  if value then player:SetAttribute("LocalQuestActive",true);player:SetAttribute("LocalDailyActive",true)
  else player:SetAttribute("LocalDailyActive",false);player:SetAttribute("LocalQuestActive",false) end
 end
@@ -58,7 +68,7 @@ local function update()
  local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDailyActive") and not opened
  entry.Visible=player:GetAttribute("ProfileReady")==true and state~=nil and not blocked
  if blocked or not state or not player:GetAttribute("ProfileReady") then setOpen(false) end
- if not state then badge.Visible=false;return end
+ if not state then badge.Visible=false;attention(false);return end
  displayedDay=state.Day
  local ready=0;local claimed=Rules.Claimed(state)
  local warehouse=player:FindFirstChild("Warehouse")
@@ -75,6 +85,7 @@ local function update()
   c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4
  end
  local chestReady=claimed==10 and not state.Chest
+ attention(entry.Visible and not opened and (ready>0 or chestReady))
  if lastDay==state.Day and lastReady and (ready>lastReady or chestReady and not lastChestReady) and not blocked then
   toast.Text=chestReady and "Your quest chest is unlocked!" or ready..(ready==1 and " quest ready to collect!" or " quests ready to collect!");toastUntil=os.clock()+4
   local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.Volume=.4;sound.Parent=gui;sound:Play();game:GetService("Debris"):AddItem(sound,3)

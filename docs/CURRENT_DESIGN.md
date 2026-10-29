@@ -234,3 +234,5 @@ Completed quests turn gold; the HUD button pulses with a badge counting rewards 
 Quest rows show a fixed-gold fill on a dark progress track, with the current/target count centred on top. The fill remains gold at every completion level; claimed quests retain a full bar even after delivery ores are spent. Delivery and bench instructions remain separate below the bar.
 
 Time quest gold prizes increase for15/30/60 minutes, with a larger reward per minute for longer goals. Bread rewards scale with the required1–5 loaves. Pedlar goals count completed bread/torch purchases or a granted energy-drink receipt, never a prompt/cancellation or failed purchase. Existing daily sets remain intact.
+
+When a quest reward or the quest chest is ready, the entire HUD quest button (including icon and count badge) repeatedly grows to118% and returns to normal over1.2seconds. Keep the existing gold glow/count. Stop and reset the size while its journal is open, while hidden/blocked, or when nothing remains to collect. HUD spacing reserves room for this expansion and the active bread timer on desktop/phone.

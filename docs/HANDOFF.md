@@ -1,3 +1,9 @@
+## Whole quest button attention pulse (2026-10-29)
+
+Ready quest rewards or the unlocked chest now smoothly pulse the entire HUD button from100% to118% and back over1.2seconds, retaining gold glow and count badge. Opening the journal, hiding the button or collecting everything cancels and resets its size. Adjusted badge, bread timer and mobile energy/XP spacing to keep the expanded button clear.
+
+RunCore/build/diff checks pass. Native desktop and portrait iPhone17Pro cosmetic previews sampled the full scale range and verified energy/badge/bread separation. Journal-open and all-claimed states reset to1; chest-ready state pulses. Phone journal text/bounds/modal checks pass. No real profile rewards, purchases or API changes; fixtures discarded on Stop and desktop restored. Both final Studio source hashes match disk. Draft save completion observed18:48:53.473: Saved new changes in Mining Valley to Roblox. Tracked place rebuilt. No publish/push; actual phone hardware/live testing remains pending. TODO/public preserved.
+
 ## Published revised quests (2026-10-29)
 
 At the user's explicit request, published the current tested draft: expanded quest pool, gold progress bars,15/30/60-minute prize ladder,1–5 bread and pedlar purchases. Studio confirmed18:35:54.618 Published new changes in Mining Valley to Roblox, version194. No server restart or player data changes. New servers receive the update; existing saved daily sets retain their targets until the next daily generation.
