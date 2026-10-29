@@ -9,14 +9,14 @@ local Chests={}
 local contents={}
 local fullNotices={}
 function Chests.Capture(player)
- local bag={SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
+ local bag={Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n>0 then bag.Ores[ore]=n end end
  for _,item in ipairs(player.Pickaxes:GetChildren()) do table.insert(bag.Pickaxes,{Kind=item:GetAttribute("Kind"),Durability=item:GetAttribute("Durability"),Id=item.Name}) end
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute("Build"),PaidParts=Rules.Payments(item,true),HeadDurability=item:GetAttribute("HeadDurability"),Id=item.Name}) end
  return bag
 end
-function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 end
 function Chests.OreLevel(ore)
  for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)>0 then return Config.Pickaxes[id].RequiredLevel end end
  return Config.MaxPlayerLevel+1
@@ -33,7 +33,7 @@ function Chests.Describe(bag)
   if build then table.insert(rows,{Name="Mining machine • "..Config.Heads[build.Head].Name,Icon="Miner",Build=record.Build,Count=1}) end
  end
  if (bag.SpannerUses or 0)>0 then table.insert(rows,{Name="Spanner • "..bag.SpannerUses.." repair uses",Icon="Spanner",Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
- for _,entry in {{"TeleportCrystals","Village teleport orb","TeleportCrystal"},{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"}} do
+ for _,entry in {{"Torches","Torch","Torch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"},{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"}} do
   if (bag[entry[1]] or 0)>0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
  end
  for _,ore in Config.InventoryOreOrder do if (bag.Ores[ore] or 0)>0 then table.insert(rows,{Name=ore,Icon="Ore",Type=ore,Count=bag.Ores[ore]}) end end
@@ -75,6 +75,8 @@ function Chests.Transfer(player,bag)
   bag.TeleportCrystals-=crystals;bag.TeleportOrbOneCharge=one-movedOne;bag.TeleportOrbTwoCharges=two-movedTwo
   free-=crystals;count+=crystals
  end
+ local torches=math.min(bag.Torches or 0,free);received.Torches=torches
+ if torches>0 then player:SetAttribute("Torches",(player:GetAttribute("Torches") or 0)+torches);bag.Torches-=torches;free-=torches;count+=torches end
  local bread=math.min(bag.Bread or 0,free);received.Bread=bread
  if bread>0 then player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
  local drinks=math.min(bag.EnergyDrinks or 0,free);received.EnergyDrinks=drinks

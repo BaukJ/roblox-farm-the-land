@@ -17,7 +17,7 @@ function Belt.Edit(player,requested)
 end
 function Belt.Bind(player)
  local function update() Belt.Update(player) end
- for _,key in {"Bread","EnergyDrinks","TeleportCrystals","ProfileReady"} do player:GetAttributeChangedSignal(key):Connect(update) end
+ for _,key in {"Torches","Bread","EnergyDrinks","TeleportCrystals","ProfileReady"} do player:GetAttributeChangedSignal(key):Connect(update) end
  local function itemAdded(item) item:GetAttributeChangedSignal("Durability"):Connect(update);update() end
  player.Pickaxes.ChildAdded:Connect(itemAdded);player.Pickaxes.ChildRemoved:Connect(update)
  for _,item in player.Pickaxes:GetChildren() do itemAdded(item) end

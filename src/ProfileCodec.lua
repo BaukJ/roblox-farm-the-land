@@ -29,6 +29,7 @@ function Codec.Capture(player)
  data.BreadUntil=player:GetAttribute("BreadUntil") or 0
  data.SpannerUses=player:GetAttribute("SpannerUses") or 0
  data.DoubleFrames=player:GetAttribute("DoubleFrames") or 0
+ data.Torches=player:GetAttribute("Torches") or 0
  data.Bread=player:GetAttribute("Bread") or 0
  data.TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0
  data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
@@ -70,6 +71,7 @@ function Codec.Apply(player,data)
  end
  player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute("SpannerUses",count(data.SpannerUses));player:SetAttribute("DoubleFrames",count(data.DoubleFrames))
+ player:SetAttribute("Torches",count(data.Torches))
  player:SetAttribute("Bread",count(data.Bread))
  player:SetAttribute("TeleportCrystals",count(data.TeleportCrystals))
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)

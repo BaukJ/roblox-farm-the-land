@@ -11,6 +11,21 @@ function Finish.Upgrade(map,api)
   return p
  end
  local stone=RGB.fromRGB(139,132,116);local wood=RGB.fromRGB(104,73,45);local iron=RGB.fromRGB(62,65,60)
+ local roofs={}
+ for _,p in map:GetDescendants() do if p:IsA("BasePart") and (p.Name=="Tunnel ceiling" or p.Name=="Cavern ceiling") then table.insert(roofs,p) end end
+ local function covered(position)
+  for _,roof in roofs do
+   local at=roof.CFrame:PointToObjectSpace(position)
+   if at.Y<0 and at.Y> -150 and math.abs(at.X)<=roof.Size.X/2 and math.abs(at.Z)<=roof.Size.Z/2 then return true end
+  end
+  return false
+ end
+ local remove={}
+ for _,p in map:GetDescendants() do
+  if p:IsA("BasePart") and (p.Name=="Lantern glass" or p.Name=="Trail lantern") and covered(p.CFrame.Position) then table.insert(remove,p) end
+  if p.Name=="Landmark glow" and p:IsA("PointLight") then table.insert(remove,p) end
+ end
+ for _,p in remove do p:Destroy() end
  -- Replace bare luminous cubes with framed lanterns throughout the trail and rooms.
  for _,glass in map:GetDescendants() do if glass:IsA("BasePart") and glass.Name=="Lantern glass" then
   glass.Material=E.Material.Glass;glass.Color=RGB.fromRGB(239,186,103);glass.Transparency=.28
@@ -96,6 +111,13 @@ function Finish.Upgrade(map,api)
      end
     end
    end
+  end
+  if index>=7 then
+   local chosen
+   for _,p in room:GetDescendants() do
+    if p:IsA("BasePart") and (p.Name=="Crystal seam glow" or p.Name=="Glowing cap underside" or p.Name=="Banked forge coals") then chosen=p;break end
+   end
+   if chosen then local light=I.new("PointLight");light.Name="Landmark glow";light.Color=chosen.Color;light.Range=12;light.Brightness=.4;light.Shadows=false;light.Parent=chosen end
   end
  end
  return model

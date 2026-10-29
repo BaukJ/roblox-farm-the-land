@@ -193,6 +193,13 @@ local function drawUpgrades()
   end)
  end
  do
+  local torch,desc,price=tile(grid,"BuyTorch","Torch",Color3.fromRGB(237,162,69),function() request("Torch") end)
+  desc.Text="Torch • 30 min\nPlace for all.\nFlickers near end."
+  watch(function()
+   price.Text="◉ "..Config.Torch.Price.." +"..Config.Torch.Coal.." Coal"
+   local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
+   UI.Affordability(torch,price,cash.Value>=Config.Torch.Price and coal>=Config.Torch.Coal and Rules.BagUsed(player)-math.min(Config.Torch.Coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player),1,Progression.PlayerLevel(player))
+  end)
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
   text.Text="Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack."
   watch(function()
@@ -380,7 +387,7 @@ local function drawInventory()
   if key then card:SetAttribute("BeltKey",key) end
   return card
  end
- for index,entry in {{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"}} do
+ for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
@@ -601,6 +608,7 @@ equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
  local id=key:match("^PickaxeStack:(.+)$")
  if id then request("EquipPickaxe",key)
+ elseif key=="Torches" then request("EquipTorch")
  elseif key=="Bread" then request("EquipBread")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
  elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
@@ -686,6 +694,7 @@ player:GetAttributeChangedSignal("TeleportOrbOneCharge"):Connect(function() chan
 player:GetAttributeChangedSignal("TeleportOrbTwoCharges"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingTeleportCrystals"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("SpannerUses"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("Torches"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)

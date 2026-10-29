@@ -1,7 +1,7 @@
 -- Saved shortcuts reference possessions; they never create inventory or tools.
 local Rules=require(script.Parent.Rules)
-local Belt={Limit=10,Supplies={"Bread","EnergyDrinks","TeleportCrystals"}}
-function Belt.IsSupply(key) return key=="Bread" or key=="EnergyDrinks" or key=="TeleportCrystals" end
+local Belt={Limit=10,Supplies={"Torches","Bread","EnergyDrinks","TeleportCrystals"}}
+function Belt.IsSupply(key) return key=="Torches" or key=="Bread" or key=="EnergyDrinks" or key=="TeleportCrystals" end
 function Belt.Has(player,key)
  if Belt.IsSupply(key) then return (player:GetAttribute(key) or 0)>0 end
  if typeof(key)~="string" then return false end

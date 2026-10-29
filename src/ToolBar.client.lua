@@ -38,6 +38,7 @@ previous.Name="ScrollLeft";nextButton.Name="ScrollRight";previous.ZIndex=6;nextB
 local slots=Belt.Decode(player:GetAttribute("ToolbeltSlots"))
 local buttons={};local dragging;local signature="";local cardWidth,cardHeight=76,72
 local function info(key)
+ if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch" end
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink" end
  if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
@@ -49,6 +50,7 @@ end
 local function toolKey(tool)
  if not tool then return end
  if tool:GetAttribute("PickaxeId") then return "PickaxeStack:"..tool:GetAttribute("PickaxeId") end
+ if tool:GetAttribute("TorchTool") then return "Torches" end
  if tool:GetAttribute("BreadTool") then return "Bread" end
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
  if tool:GetAttribute("TeleportCrystalTool") then return "TeleportCrystals" end

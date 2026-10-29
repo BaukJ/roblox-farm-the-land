@@ -1,0 +1,57 @@
+-- SERVER in disposable Studio Play. Synthetic instances only; no real profile grants.
+assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsRunning())
+local S=game.ServerScriptService;local C=require(game.ReplicatedStorage.Mining.Config)
+local T=require(S.TorchesService);local R=require(game.ReplicatedStorage.Mining.Rules)
+local D=require(S.DeathChests);local Model=require(game.ReplicatedStorage.Mining.TorchModel)
+local fixture=Instance.new("Folder");fixture.Name="TorchAcceptance";fixture.Parent=workspace
+local p={Name="SyntheticTorchMiner",UserId=-2,Parent=fixture}
+function p:GetAttribute(k)return fixture:GetAttribute(k)end
+function p:SetAttribute(k,v)fixture:SetAttribute(k,v)end
+function p:FindFirstChild(k)return fixture:FindFirstChild(k)end
+function p:FindFirstChildOfClass(k)return fixture:FindFirstChildOfClass(k)end
+for _,name in {"Inventory","Warehouse","Pickaxes","Miners","leaderstats"} do local f=Instance.new("Folder");f.Name=name;f.Parent=fixture;p[name]=f end
+for ore in C.Ores do for _,f in {p.Inventory,p.Warehouse} do local v=Instance.new("IntValue");v.Name=ore;v.Parent=f end end
+local cash=Instance.new("IntValue");cash.Name="Cash";cash.Value=3000;cash.Parent=p.leaderstats
+local character=Instance.new("Model");character.Parent=fixture;p.Character=character
+local hum=Instance.new("Humanoid");hum.Parent=character
+local root=Instance.new("Part");root.Name="HumanoidRootPart";root.Anchored=true;root.Transparency=1;root.CanCollide=false;root.Parent=character
+local tool=Instance.new("Tool");tool.RequiresHandle=false;tool:SetAttribute("TorchTool",true);tool.Parent=character
+local created={}
+local ok,err=xpcall(function()
+ p:SetAttribute("ProfileReady",true);p:SetAttribute("XP",0)
+ root.CFrame=workspace.MiningValley.UpgradeShop.CFrame*CFrame.new(0,3,-4)
+ p.Inventory.Coal.Value=4;p.Warehouse.Coal.Value=16
+ T.Buy(p);assert(cash.Value==2000 and p:GetAttribute("Torches")==1 and p.Inventory.Coal.Value==0 and p.Warehouse.Coal.Value==10,"Exact gold/coal payment")
+ T.Buy(p);assert(cash.Value==1000 and p:GetAttribute("Torches")==2 and p.Warehouse.Coal.Value==0)
+ T.Buy(p);assert(cash.Value==1000 and p:GetAttribute("Torches")==2,"Missing coal charged")
+ p.Inventory.Clay.Value=28;p.Warehouse.Coal.Value=10
+ T.Buy(p);assert(cash.Value==1000 and p:GetAttribute("Torches")==2 and p.Warehouse.Coal.Value==10,"Full bag charged")
+ p.Inventory.Clay.Value=0;p.Warehouse.Coal.Value=0
+ root.CFrame=CFrame.new(0,500,0);T.Place(p);assert(p:GetAttribute("Torches")==2,"Invalid ground consumed torch")
+ p.Warehouse.Coal.Value=10;T.Buy(p);assert(cash.Value==1000 and p:GetAttribute("Torches")==2,"Remote purchase charged");p.Warehouse.Coal.Value=0
+ local room=workspace.MiningValley.ExplorationRooms:FindFirstChild("The Fossil Mouth");local c=room:GetAttribute("Center")
+ root.CFrame=CFrame.new(c+Vector3.new(0,3,0))
+ tool.Parent=fixture;T.Place(p);assert(p:GetAttribute("Torches")==2,"Unequipped placement consumed torch");tool.Parent=character
+ local before={};for _,v in workspace.SharedTorches:GetChildren() do before[v]=true end
+ local placed=T.Place(p);assert(p:GetAttribute("Torches")==1,placed)
+ local torch;for _,v in workspace.SharedTorches:GetChildren() do if not before[v] then torch=v;table.insert(created,v) end end
+ assert(torch and torch.Parent==workspace.SharedTorches,"Torch must be server shared")
+ assert(math.abs(torch:GetAttribute("ExpiresAt")-workspace:GetServerTimeNow()-1800)<2)
+ assert(math.abs(torch:FindFirstChild("Torch stake").Position.Y-c.Y-1.3)<.2,"Stake must sit on the floor")
+ T.Place(p);assert(p:GetAttribute("Torches")==1,"Duplicate position consumed torch")
+ for _,v in torch:GetDescendants() do if v:IsA("BasePart") then assert(v.Anchored and not v.CanCollide and not v.CanTouch and not v.CanQuery) end end
+ local bag=D.Capture(p);assert(bag.Torches==1 and R.BagUsed(p)==1)
+ require(S.BagItems).LoseCarried(p);assert(p:GetAttribute("Torches")==0)
+ assert(D.Transfer(p,bag)==1 and p:GetAttribute("Torches")==1 and D.Empty(bag));assert(D.Transfer(p,bag)==0)
+ tool:Destroy();local backpack=Instance.new("Backpack");backpack.Parent=fixture
+ local drinks=require(S.DrinkTools);drinks.Sync(p)
+ local native=backpack:FindFirstChildOfClass("Tool");assert(native and native:GetAttribute("TorchTool") and native:FindFirstChild("Handle"),"Native held torch graphic")
+ drinks.Equip(p,"TorchTool");assert(drinks.Equipped(p,"TorchTool")==native)
+ p:SetAttribute("Torches",0);drinks.Sync(p);assert(not native.Parent,"Depleted torch tool survived")
+ for i=0,40 do assert(Model.Brightness(61,i*.15,7)==2) end
+ local values={};for i=0,40 do values[Model.Brightness(59,i*.15,7)]=true end
+ local n=0;for _ in values do n+=1 end;assert(n>=2 and Model.Brightness(0,0,0)==0,"Final-minute flicker and expiry")
+ torch:SetAttribute("ExpiresAt",workspace:GetServerTimeNow()-1);T.Tick(workspace:GetServerTimeNow());assert(not torch.Parent,"Expired torch survived")
+ print("PASS TORCHES: exact payment, denied purchase/ground, shared floor placement, duplicate guard, bag/death transfer,1800s expiry and final60s flicker")
+end,debug.traceback)
+for _,v in created do v:Destroy() end;fixture:Destroy();assert(ok,err)

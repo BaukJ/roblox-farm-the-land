@@ -44,6 +44,10 @@ function Debug.Execute(player,action)
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+1)
   Drinks.Deliver(player,{TeleportCrystals=1})
   return (player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your village teleport orb is at the item shop for pickup." or "Village teleport orb added to your bag."
+ elseif action=="EnergyDrink" then
+  player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1)
+  Drinks.Deliver(player,{EnergyDrinks=1})
+  return (player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your energy drink is at the item shop for pickup." or "Energy drink added to your bag."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
  elseif action=="Money" then player.leaderstats.Cash.Value+=100000000; return "Added ◉ 100,000,000."
  elseif action=="Ores" then

@@ -1,0 +1,52 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Economy=require(script.Parent.Economy)
+local Shop=require(script.Parent.ShopService)
+local Model=require(game.ReplicatedStorage.Mining.TorchModel)
+local Torches={};local folder
+function Torches.Buy(player)
+ if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"UpgradeShop") then return "Visit the item shop to buy torches." end
+ local q={Cash=Config.Torch.Price,Ores={Coal=Config.Torch.Coal}}
+ local ok,why=Economy.Afford(player,q);if not ok then return why end
+ local spent=math.min(Config.Torch.Coal,player.Inventory.Coal.Value)
+ if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a torch." end
+ Economy.Spend(player,q);player:SetAttribute("Torches",(player:GetAttribute("Torches") or 0)+1)
+ return "Torch added to your bag. Equip and place it to light the way for everyone for 30 minutes."
+end
+function Torches.Place(player)
+ local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+ local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+ if not player:GetAttribute("ProfileReady") or not root or not humanoid or humanoid.Health<=0 or player:GetAttribute("Teleporting") or (player:GetAttribute("Torches") or 0)<1 or not tool or not tool:GetAttribute("TorchTool") then return "Equip a torch from your bag first." end
+ local map=workspace:FindFirstChild("MiningValley");folder=workspace:FindFirstChild("SharedTorches")
+ if not map or not folder then return "Try placing the torch again." end
+ local forward=Vector3.new(root.CFrame.LookVector.X,0,root.CFrame.LookVector.Z)
+ if forward.Magnitude<.1 then return "Stand on the ground to place a torch." end
+ local at=root.Position+forward.Unit*3
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
+ local hit=workspace:Raycast(at+Vector3.new(0,2,0),Vector3.new(0,-9,0),params)
+ if not hit or hit.Normal.Y<.8 or math.abs(hit.Position.Y-(root.Position.Y-3))>4 then return "Find a clear, level patch of ground for the torch." end
+ local blocked=workspace:Raycast(root.Position,hit.Position+Vector3.new(0,2,0)-root.Position,params)
+ if blocked then return "Place the torch on clear ground in front of you." end
+ for _,torch in folder:GetChildren() do if (torch:GetPivot().Position-hit.Position).Magnitude<4 then return "There is already a torch here. Place yours a little further away." end end
+ local model=Instance.new("Model");model.Name="Shared torch"
+ Model.Add(model,CFrame.new(hit.Position),false)
+ -- PrimaryPart gives placement a stable ground pivot independent of model bounds.
+ model.PrimaryPart=model:FindFirstChild("Torch stake");model:SetAttribute("GroundPosition",hit.Position)
+ model:SetAttribute("ExpiresAt",workspace:GetServerTimeNow()+Config.Torch.Lifetime)
+ player:SetAttribute("Torches",player:GetAttribute("Torches")-1);model.Parent=folder
+ return "Torch placed. Everyone can use its light for 30 minutes; it flickers in its final minute."
+end
+function Torches.Tick(now)
+ folder=workspace:FindFirstChild("SharedTorches")
+ if not folder then return end
+ for _,torch in folder:GetChildren() do if now>=(torch:GetAttribute("ExpiresAt") or 0) then torch:Destroy() end end
+end
+function Torches.Start()
+ if folder then return end
+ folder=workspace:FindFirstChild("SharedTorches");if folder then return end
+ folder=Instance.new("Folder");folder.Name="SharedTorches";folder.Parent=workspace
+ task.spawn(function() while folder.Parent do task.wait(1);Torches.Tick(workspace:GetServerTimeNow()) end end)
+end
+return Torches

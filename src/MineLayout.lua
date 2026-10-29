@@ -37,6 +37,7 @@ function Layout.Build(map,helpers)
   table.insert(openings[link.ToRoom],flat(from-points[link.ToRoom]))
  end
  local function light(position,underground)
+  if underground then return end
   local post=part("Trail lantern",Vector3.new(.55,6,.55),position+Vector3.new(0,3,0),wood,Enum.Material.Wood)
   local glow=part("Lantern glass",Vector3.new(1.1,1.5,1.1),post.Position+Vector3.new(0,2.5,0),Color3.fromRGB(255,211,139),Enum.Material.Neon)
   glow.CanCollide=false
@@ -56,7 +57,7 @@ function Layout.Build(map,helpers)
   barrier:SetAttribute("CollisionHeight",underground and 52 or 128)
   barrier:SetAttribute("RequiredStrength",strength); barrier:SetAttribute("Kind",kind)
   barrier:SetAttribute("PickaxeName",Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
-  sign("PassSign",frame:PointToWorldSpace(Vector3.new(0,-9,4)),-frame.LookVector,"ROCKFALL\nMine with E • "..Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name.." pickaxe or better",23,4,barrier)
+  sign("PassSign",frame:PointToWorldSpace(Vector3.new(0,kind=="MainRoad" and 4 or -9,4)),-frame.LookVector,"ROCKFALL\nMine with E • "..Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name.." pickaxe or better",23,4,barrier)
  end
  local function corridor(a,b,underground,id,strength,kind,trimStart,trimEnd,exitId)
   local horizontal=Vector3.new(b.X-a.X,0,b.Z-a.Z).Magnitude

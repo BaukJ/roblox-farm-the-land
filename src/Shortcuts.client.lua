@@ -1,5 +1,6 @@
 -- Each player has their own passage damage, cracks and collision.
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rockfall=require(game.ReplicatedStorage.Mining.RockfallModel)
 local player=game.Players.LocalPlayer
 local opened=player:WaitForChild("Shortcuts")
 local map=workspace:WaitForChild("MiningValley")
@@ -9,6 +10,11 @@ local states={}
 local function add(barrier)
  if not barrier:IsA("BasePart") or states[barrier] then return end
  local block=barrier:Clone(); block:ClearAllChildren(); block.Name=barrier.Name; block.Transparency=0; block.CanCollide=false; block.CanQuery=false; block.Parent=folder
+ local rubble
+ if barrier:GetAttribute("Kind")=="MainRoad" then
+  rubble=Instance.new("Model");rubble.Name=barrier.Name.."Rubble";rubble.Parent=folder
+  Rockfall.Populate(rubble,barrier.CFrame*CFrame.new(0,-18,0))
+ end
  local seal=Instance.new("Part");seal.Name=barrier.Name.."Collision";local height=barrier:GetAttribute("CollisionHeight") or 128;seal.Size=Vector3.new(32,height,7)
  local look=barrier.CFrame.LookVector;look=Vector3.new(look.X,0,look.Z).Unit
  seal.CFrame=CFrame.lookAt(barrier.Position,barrier.Position+look)*CFrame.new(0,height/2-26,0)
@@ -16,7 +22,7 @@ local function add(barrier)
  seal.CustomPhysicalProperties=PhysicalProperties.new(.7,0,0,100,100);seal.Parent=folder
  local cracks={}
  for _,side in ipairs({-1,1}) do
-  for i=1,30 do
+  for i=1,(rubble and 0 or 30) do
    local crack=Instance.new("Part"); crack.Name="Crack"..i; crack.Size=Vector3.new(.12+(i%3)*.045,1.6+(i%4)*.4,.08)
    crack.Anchored=true; crack.CanCollide=false; crack.CanTouch=false; crack.CanQuery=false; crack.Material=Enum.Material.Slate; crack.Color=Color3.fromRGB(35,43,40)
    local column=(i-1)%5; local row=math.floor((i-1)/5)
@@ -27,7 +33,8 @@ local function add(barrier)
  local function update()
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name.."Hits") or 0
-  seal.CanCollide=not clear; block.Transparency=clear and 1 or 0
+  seal.CanCollide=not clear; block.Transparency=(clear or rubble) and 1 or 0
+  if rubble then Rockfall.Update(rubble,hits,clear) end
   for _,crack in ipairs(cracks) do crack.Part.Transparency=not clear and crack.Stage<=(barrier:GetAttribute("Kind")=="Shortcut" and hits or math.max(1,hits+1)) and 0 or 1 end
   local sign=barrier:FindFirstChild("PassSign")
   if sign then
@@ -35,7 +42,7 @@ local function add(barrier)
    for _,surface in ipairs(sign:GetChildren()) do if surface:IsA("SurfaceGui") then surface.Enabled=not clear end end
   end
  end
- states[barrier]={Block=block,Seal=seal,Cracks=cracks,Connections={
+ states[barrier]={Block=block,Seal=seal,Rubble=rubble,Cracks=cracks,Connections={
   opened:GetAttributeChangedSignal(barrier.Name):Connect(update),
   opened:GetAttributeChangedSignal(barrier.Name.."Hits"):Connect(update),
   barrier.DescendantAdded:Connect(update),
@@ -47,6 +54,7 @@ barriers.ChildRemoved:Connect(function(barrier)
  local state=states[barrier];if not state then return end
  for _,connection in state.Connections do connection:Disconnect() end
  state.Block:Destroy();state.Seal:Destroy()
+ if state.Rubble then state.Rubble:Destroy() end
  for _,crack in state.Cracks do crack.Part:Destroy() end
  states[barrier]=nil
 end)

@@ -97,4 +97,5 @@ do
  for room,ores in ipairs(Config.RoomOres) do for _,ore in ipairs(ores) do first[ore]=first[ore] or room end end
  for index,ore in ipairs(Config.OreOrder) do Config.OrePadRooms[ore]=math.min(#Config.RoomOres,first[ore]+(index%2==0 and 1 or 0)) end
 end
+Config.Torch={Price=1000,Coal=10,Lifetime=1800,FlickerSeconds=60}
 return Config

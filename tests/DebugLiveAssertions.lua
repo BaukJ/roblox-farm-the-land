@@ -1,7 +1,7 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'TempleUpgrades','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
+for _,action in ipairs({'TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
@@ -22,6 +22,8 @@ adminAttrs.XP=37;assert(debugTools.Execute(admin,"Level100") and adminAttrs.XP==
 adminAttrs.XP+=123;local maxXP=adminAttrs.XP
 assert(debugTools.Execute(admin,"Level100"):find("maximum") and adminAttrs.XP==maxXP,'Level 100 must preserve existing surplus XP')
 assert(debugTools.Execute(admin,"Money") and admin.leaderstats.Cash.Value==100000005)
+assert(debugTools.Execute(admin,"EnergyDrink") and adminAttrs.EnergyDrinks==1)
+adminAttrs.TestFullBag=true;assert(debugTools.Execute(admin,"EnergyDrink") and adminAttrs.EnergyDrinks==1 and adminAttrs.PendingEnergyDrinks==1);adminAttrs.TestFullBag=false
 assert(debugTools.Execute(admin,"Orb") and adminAttrs.TeleportCrystals==1)
 adminAttrs.TestFullBag=true;assert(debugTools.Execute(admin,"Orb") and adminAttrs.TeleportCrystals==1 and adminAttrs.PendingTeleportCrystals==1);adminAttrs.TestFullBag=false
 assert(debugTools.Execute(admin,"Fly") and adminAttrs.StudioFlying)
