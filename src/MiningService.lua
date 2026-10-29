@@ -4,6 +4,7 @@ local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Items = require(script.Parent.BagItems)
 local Energy = require(script.Parent.SprintService)
+local BenchAccess=require(script.Parent.BenchAccess)
 local Service = {}
 local lastHit = {}
 
@@ -56,7 +57,10 @@ function Service.Mine(player, wall)
 end
 
 function Service.Sell(player, counter, selection, source)
-	if not Service.Near(player, counter, Config.ShopRange) then return "Visit the sell shop to sell ore." end
+	if not Service.Near(player, counter, Config.ShopRange) then
+  local map=workspace:FindFirstChild("MiningValley")
+  if not map or counter~=map:FindFirstChild("SellShop") or not BenchAccess.Allows(player,map,"SellShop") then return "Visit the sell shop to sell ore." end
+ end
 	if typeof(selection) ~= "table" or not player:FindFirstChild("Inventory") or not player:FindFirstChild("leaderstats") then return "Choose the ore amounts to sell." end
  if source~=nil and source~="Bag" and source~="Warehouse" then return "Invalid sale source." end
  local storage=source=="Warehouse" and player:FindFirstChild("Warehouse") or player.Inventory

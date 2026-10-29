@@ -44,7 +44,7 @@ $numberTarget=Join-Path $root '.tools/NumberTests.lua'
 [IO.File]::WriteAllText($numberTarget,$numberSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/NumberFormatAssertions.lua')))
 & (Join-Path $root '.tools/luau/luau.exe') $numberTarget
 if($LASTEXITCODE -ne 0){throw 'Compact cost tests failed'}
-$transactionModules=@('Progression','Rules','BagItems','SprintService','Economy','MiningService','ShortcutsService','ShopService')
+$transactionModules=@('Progression','Rules','BagItems','SprintService','Economy','BenchAccess','MiningService','ShortcutsService','ShopService')
 $transactionBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`n"
 foreach($name in $transactionModules) {
  $source=Get-Content -Raw (Join-Path $root ('src/'+$name+'.lua'))
@@ -111,3 +111,5 @@ if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 & (Join-Path $PSScriptRoot 'RunMiners.ps1')
 
 & (Join-Path $PSScriptRoot 'RunTutorials.ps1')
+& (Join-Path $root '.tools/luau/luau.exe') (Join-Path $PSScriptRoot 'BenchAccessAssertions.lua')
+if($LASTEXITCODE -ne 0){throw 'Bench access tests failed'}

@@ -216,3 +216,7 @@ Clearing a main-road rockfall plays an owner-local collapse of24 boulders with a
 ## Merchant and shop clarity (2026-10-29)
 
 Pedlar and dwarf show a shared server countdown above their heads. If an open conversation or reserved chest delays departure, the expired timer says “Leaving after this visit”. Energy stays green at half capacity or above, then smoothly blends to red at empty. Shop headers show current gold beside Bag used/capacity; the pedlar shop includes the same information and updates as possessions/capacity change.
+
+## Player levels and resting shops (2026-10-29)
+
+Players show their XP-derived level above their heads, including after level changes and respawning. While seated on a village energy-rest bench, local Open buttons appear above the pickaxe shop, item shop, ore trader and warehouse. Those shops support their usual purchases/sales/transfers without leaving the bench or interrupting its recovery bonus. Temple and miner workshop require a visit. Standing closes bench-only shop access and removes the buttons; normal nearby-shop interaction continues. Server validates an alive, loaded player actually occupying a tagged village Seat, rather than trusting a Resting flag.

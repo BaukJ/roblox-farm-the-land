@@ -4,6 +4,7 @@ local Mining = require(script.Parent.MiningService)
 local Economy = require(script.Parent.Economy)
 local Items = require(script.Parent.BagItems)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
+local BenchAccess=require(script.Parent.BenchAccess)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
@@ -83,6 +84,7 @@ end
 function Shop.Near(player, name)
 	local map = workspace:FindFirstChild("MiningValley")
 	local counter = map and map:FindFirstChild(name)
+	if counter and BenchAccess.Allows(player,map,name) then return true end
 	return counter and Mining.Near(player, counter, Config.ShopRange) or false
 end
 

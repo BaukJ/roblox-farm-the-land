@@ -45,7 +45,7 @@ toast.AutomaticSize=Enum.AutomaticSize.Y;toast.Name="Toast";toast.ZIndex=20;toas
 Instance.new("UICorner",toast).CornerRadius=UDim.new(0,10)
 local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12);toastPadding.PaddingTop=UDim.new(0,5);toastPadding.PaddingBottom=UDim.new(0,5)
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
-local mode,nearShop,nearSpot,selectedSpot,picker
+local mode,nearShop,nearSpot,selectedSpot,picker,benchMode
 local dismissedShop,sellSource,transferSelection
 local selection={}
 for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
@@ -56,7 +56,7 @@ local showToast
 local refreshers={}
 local render,open
 local close=UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),function()
- dismissedShop=nearShop;open(nil)
+ benchMode=nil;dismissedShop=nearShop;open(nil)
 end);close.Name="CloseShop";close.TextSize=24
 UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
@@ -645,6 +645,31 @@ local function distance(root,part)
  local p,h=part.CFrame:PointToObjectSpace(root.Position),part.Size/2
  return (p-Vector3.new(math.clamp(p.X,-h.X,h.X),math.clamp(p.Y,-h.Y,h.Y),math.clamp(p.Z,-h.Z,h.Z))).Magnitude
 end
+local benchShops={{"PickaxeShop","Pickaxes","Pickaxes"},{"UpgradeShop","Upgrades","Item shop"},{"SellShop","Sell","Sell ore"},{"WarehouseShop","Warehouse","Warehouse"}}
+local benchButtons={}
+local function restingAtBench(humanoid,map)
+ local seat=humanoid and humanoid.SeatPart
+ return humanoid and humanoid.Health>0 and seat and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and seat:IsDescendantOf(map) and seat.Occupant==humanoid
+end
+local function updateBenchButtons(map,resting)
+ local available=resting and mode==nil and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive")
+ for _,entry in benchShops do
+  local part=map and map:FindFirstChild(entry[1]);local board=benchButtons[entry[1]]
+  if board and board.Adornee~=part then board:Destroy();board=nil;benchButtons[entry[1]]=nil end
+  if part and not board then
+   board=Instance.new("BillboardGui");board.Name="BenchOpen_"..entry[1];board.Adornee=part;board.Size=UDim2.fromOffset(124,66)
+   board.StudsOffsetWorldSpace=Vector3.new(0,12,0);board.AlwaysOnTop=true;board.Active=true;board.MaxDistance=240;board.Parent=gui
+   local label=UI.Text(board,entry[3],UDim2.new(1,0,0,22),UDim2.new(),14);label.Font=Enum.Font.GothamBold;label.TextStrokeTransparency=.25
+   local button=UI.Button(board,"Open",UDim2.new(1,0,0,42),UDim2.fromOffset(0,24),function()
+    local character=player.Character;local h=character and character:FindFirstChildOfClass("Humanoid")
+    local currentMap=workspace:FindFirstChild("MiningValley")
+    if currentMap and restingAtBench(h,currentMap) then benchMode=entry[2];dismissedShop=nil;open(entry[2]) end
+   end);button.Name="Open";button.TextSize=18
+   benchButtons[entry[1]]=board
+  end
+  if board then board.Enabled=available==true end
+ end
+end
 local elapsed=0
 local bagWasFull=false
 RunService.Heartbeat:Connect(function(dt)
@@ -653,9 +678,14 @@ RunService.Heartbeat:Connect(function(dt)
  local humanoid=character and character:FindFirstChildOfClass("Humanoid")
  local map=workspace:FindFirstChild("MiningValley")
  local nextShop,nextSpot
+ local resting=map and player:GetAttribute("ProfileReady") and restingAtBench(humanoid,map)
+ if not resting then benchMode=nil end
+ updateBenchButtons(map,resting)
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
+  if resting then nextShop=benchMode else
   for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
+  end
   end
   local best=Config.SpotRange
   if Progression.PlayerLevel(player)>=Config.MinersLevel then
