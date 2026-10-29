@@ -60,3 +60,5 @@ Basic complete recipe is3,000 coins +84 Clay +28 Copper +16 Coal. F1 alone is500
 Spanners cost1,500 coins +16 Clay +8 Copper +4 Coal,10 repair uses. Single/twin repairs both use1 charge plus the rounded repair-ore bill, doubled for twins. F2 is100 Robux per frame, with two same-type heads charged twice and2× per-cycle production. No machine XP/offline production. A full twin repair costs twice the repair ores and the same single spanner charge. Miner resale is10% of recorded fitted-part coin payments; no ore or Robux reimbursement. Mud now sells for1 coin and still awards no XP.
 
 Ground torches:1,000 gold coins +10 Coal each at the item shop, with coal taken from bag then warehouse. One bag space each;30 minutes of shared server light after ground placement, with flicker in the last minute. No XP or resale payout from placement.
+
+Pedlar torches cost500 gold coins +5 Coal, exactly half the item-shop recipe. Torch lifetime/placement and one-space inventory behaviour are unchanged.

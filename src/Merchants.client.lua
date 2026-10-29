@@ -7,6 +7,7 @@ local Config=require(remotes.CommerceConfig)
 local Supplies=require(remotes.Config)
 local UI=require(remotes.UI)
 local Progression=require(remotes.Progression)
+local Rules=require(remotes.Rules)
 local compact=require(remotes.NumberFormat).Compact
 local gui=Instance.new("ScreenGui");gui.Name="MerchantDialogue";gui.ResetOnSpawn=false;gui.DisplayOrder=65;gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame");panel.Name="Dialogue";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
@@ -39,13 +40,28 @@ end
 drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarDrink","EnergyDrink",Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
 drinkText.Text="Energy drink\n+100 energy up to maximum. One bag space; equip to drink."
+local torch,torchText,torchPrice=UI.ShopTile(cards,"BuyPedlarTorch","Torch",Color3.fromRGB(237,162,69),function()
+ if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyTorch",current.Encounter) end
+end)
+torch.LayoutOrder=3;torchPrice.RichText=true
+torchText.Text="Torch • 30 min\nPlace for all.\nFlickers near end."
 local buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name="BuyMerchantOffer"
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X<100 or viewport.Y<100 then return end
- local height=current and current.Kind=="Dwarf" and 290 or 226
- panel.Size=UDim2.fromOffset(550,height)
+ local dwarf=current and current.Kind=="Dwarf"
+ local width=dwarf and 550 or math.min(800,viewport.X-24)
+ local columns=width>=560 and 3 or 1
+ local rows=math.ceil(3/columns)
+ local cardHeight=rows*120+(rows-1)*10
+ local height=dwarf and 290 or 88+cardHeight+18
+ panel.Size=UDim2.fromOffset(width,height)
+ panel.Position=UDim2.new(.5,0,.5,dwarf and -45 or 0)
+ panel.CloseMerchant.Position=dwarf and UDim2.new(1,-46,0,6) or UDim2.fromOffset(6,6)
+ cards.Size=UDim2.new(1,-24,0,cardHeight)
+ grid.CellSize=UDim2.fromOffset(math.floor((width-24-(columns-1)*10)/columns),120);grid.CellPadding=UDim2.fromOffset(10,10)
+ grid.FillDirectionMaxCells=columns
  local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
- scale.Scale=math.min(1,(viewport.X-24)/550,(viewport.Y-110)/height)
+ scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-110)/height)
 end
 local function priceFor(definition)
  local info=prices[definition.Id]
@@ -75,6 +91,10 @@ show=function()
  else caption="Checking Roblox price…" end
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
+  local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
+  torchPrice.Text="<s>◉ "..Supplies.Torch.Price.." +"..Supplies.Torch.Coal.." Coal</s>\n◉ "..gold.." +"..coal.." Coal"
+  local available=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
+  UI.Affordability(torch,torchPrice,player.leaderstats.Cash.Value>=gold and available>=coal and Rules.BagUsed(player)-math.min(coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player))
   breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  ◉ "..(Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value>=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=priceFor(Config.Products.EnergyDrink)
@@ -93,3 +113,6 @@ remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
 end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)
+for _,value in {player:WaitForChild("Inventory"):WaitForChild("Coal"),player:WaitForChild("Warehouse"):WaitForChild("Coal"),player:WaitForChild("leaderstats"):WaitForChild("Cash")} do
+ value.Changed:Connect(function() if current then show() end end)
+end

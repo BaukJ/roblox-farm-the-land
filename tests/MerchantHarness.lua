@@ -30,6 +30,7 @@ local Plan={Rooms={{-80,-4,-70},{-300,-16,-145}}}
 local Models={Create=function()return {Destroy=function(self)self.Destroyed=true end,PivotTo=function(self,frame)self.Frame=frame end}end}
 local workspace={}
 local typeof=type
+local Torches={}
 local function player(level)
  local p={Parent=true,Level=level,Attributes={ProfileReady=true},Root={Position=Vector3.new(-80,-4,-70)}}
  p.Character={FindFirstChildOfClass=function()return {Health=100}end,FindFirstChild=function()return p.Root end}
@@ -76,6 +77,21 @@ local function run(Service)
  commerce.PromptProduct=function(p,kind)assert(p==drinkBuyer and kind=='PedlarEnergyDrink');drinkCalls+=1;return true end
  Service.Request(buyer,'BuyBread',pedlar.Id);Service.Request(drinkBuyer,'Buy',pedlar.Id)
  assert(breadCalls==1 and drinkCalls==1,'Pedlar offers route to discounted server purchases')
+ local torchBuyer=player(3);local distant=player(3);local unready=player(3)
+ for _,p in {torchBuyer,distant,unready} do p.Root.Position=pedlar.Position end
+ list={torchBuyer,distant,unready};Service.Step(0,10000)
+ local torchCalls=0
+ Torches.Buy=function(p,discount)assert(p==torchBuyer and discount==true);torchCalls+=1;return 'Torch' end
+ Service.Request(player(3),'BuyTorch',pedlar.Id)
+ Service.Request(torchBuyer,'BuyTorch','forged-encounter')
+ distant.Root.Position=pedlar.Position+Vector3.new(1000,0,0);Service.Request(distant,'BuyTorch',pedlar.Id)
+ unready.Attributes.ProfileReady=false;Service.Request(unready,'BuyTorch',pedlar.Id)
+ assert(torchCalls==0,'Discount requires a live nearby dialogue and ready profile')
+ Service.Request(torchBuyer,'BuyTorch',pedlar.Id);Service.Request(torchBuyer,'BuyTorch',pedlar.Id)
+ assert(torchCalls==1,'Pedlar torch discount routes once and respects cooldown')
+ local wrong=Service.Spawn('Dwarf',10000);local wrongBuyer=player(3);wrongBuyer.Root.Position=wrong.Position;list={wrongBuyer};Service.Step(0,10000)
+ Service.Request(wrongBuyer,'BuyTorch',wrong.Id);assert(torchCalls==1,'Dwarf must never sell discounted torches')
+ print('PASS pedlar torch encounter, holder, distance, profile, cooldown and merchant-kind guards')
  print('PASS pedlar discount routing and duplicate-summon guard')
  print('PASS shared merchant dialogue, stopped movement, expiry holds, purchase reservation races, cancellation and disconnect')
 end

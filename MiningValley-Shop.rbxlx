@@ -2353,6 +2353,7 @@ local Offers=require(game.ReplicatedStorage.Mining.CommerceRules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Plan=require(script.Parent.RoutePlan)
 local Models=require(script.Parent.MerchantModel)
+local Torches=require(script.Parent.TorchesService)
 local remotes=game.ReplicatedStorage.Mining
 local Service={}
 local actors={};local windows={};local throttle={}
@@ -2401,10 +2402,14 @@ function Service.Request(player,action,encounter)
  if action==&quot;Close&quot; then
   actor.Holders[player]=nil;actor.Dismissed[player]=true;return
  end
- if (action~=&quot;Buy&quot; and action~=&quot;BuyBread&quot;) or (throttle[player] or 0)&gt;os.clock() then return end
+ if (action~=&quot;Buy&quot; and action~=&quot;BuyBread&quot; and action~=&quot;BuyTorch&quot;) or (throttle[player] or 0)&gt;os.clock() then return end
  throttle[player]=os.clock()+1
  local r=root(player)
  if not r or (r.Position-actor.Position).Magnitude&gt;Config.LeaveRange then return end
+ if action==&quot;BuyTorch&quot; then
+  if actor.Kind==&quot;Pedlar&quot; then local message=Torches.Buy(player,true);if message then remotes.Feedback:FireClient(player,message) end end
+  return
+ end
  if action==&quot;BuyBread&quot; then
   if actor.Kind==&quot;Pedlar&quot; then local message=commerce.RequestBread(player,true);if message then remotes.Feedback:FireClient(player,message) end end
   return
@@ -5075,11 +5080,13 @@ local Economy=require(script.Parent.Economy)
 local Shop=require(script.Parent.ShopService)
 local Model=require(game.ReplicatedStorage.Mining.TorchModel)
 local Torches={};local folder
-function Torches.Buy(player)
- if not player:GetAttribute(&quot;ProfileReady&quot;) or not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop to buy torches.&quot; end
- local q={Cash=Config.Torch.Price,Ores={Coal=Config.Torch.Coal}}
+-- The pedlar flag is supplied only by the server&apos;s validated merchant encounter.
+function Torches.Buy(player,pedlar)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or not pedlar and not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop to buy torches.&quot; end
+ local factor=pedlar and .5 or 1
+ local q={Cash=Config.Torch.Price*factor,Ores={Coal=Config.Torch.Coal*factor}}
  local ok,why=Economy.Afford(player,q);if not ok then return why end
- local spent=math.min(Config.Torch.Coal,player.Inventory.Coal.Value)
+ local spent=math.min(q.Ores.Coal,player.Inventory.Coal.Value)
  if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for a torch.&quot; end
  Economy.Spend(player,q);player:SetAttribute(&quot;Torches&quot;,(player:GetAttribute(&quot;Torches&quot;) or 0)+1)
  return &quot;Torch added to your bag. Equip and place it to light the way for everyone for 30 minutes.&quot;
@@ -6520,6 +6527,7 @@ local Config=require(remotes.CommerceConfig)
 local Supplies=require(remotes.Config)
 local UI=require(remotes.UI)
 local Progression=require(remotes.Progression)
+local Rules=require(remotes.Rules)
 local compact=require(remotes.NumberFormat).Compact
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MerchantDialogue&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=65;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Dialogue&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
@@ -6552,13 +6560,28 @@ end
 drink,drinkText,drinkPrice=UI.ShopTile(cards,&quot;BuyPedlarDrink&quot;,&quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
 drinkText.Text=&quot;Energy drink\n+100 energy up to maximum. One bag space; equip to drink.&quot;
+local torch,torchText,torchPrice=UI.ShopTile(cards,&quot;BuyPedlarTorch&quot;,&quot;Torch&quot;,Color3.fromRGB(237,162,69),function()
+ if current and current.Kind==&quot;Pedlar&quot; then remotes.MerchantRequest:FireServer(&quot;BuyTorch&quot;,current.Encounter) end
+end)
+torch.LayoutOrder=3;torchPrice.RichText=true
+torchText.Text=&quot;Torch • 30 min\nPlace for all.\nFlickers near end.&quot;
 local buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name=&quot;BuyMerchantOffer&quot;
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X&lt;100 or viewport.Y&lt;100 then return end
- local height=current and current.Kind==&quot;Dwarf&quot; and 290 or 226
- panel.Size=UDim2.fromOffset(550,height)
+ local dwarf=current and current.Kind==&quot;Dwarf&quot;
+ local width=dwarf and 550 or math.min(800,viewport.X-24)
+ local columns=width&gt;=560 and 3 or 1
+ local rows=math.ceil(3/columns)
+ local cardHeight=rows*120+(rows-1)*10
+ local height=dwarf and 290 or 88+cardHeight+18
+ panel.Size=UDim2.fromOffset(width,height)
+ panel.Position=UDim2.new(.5,0,.5,dwarf and -45 or 0)
+ panel.CloseMerchant.Position=dwarf and UDim2.new(1,-46,0,6) or UDim2.fromOffset(6,6)
+ cards.Size=UDim2.new(1,-24,0,cardHeight)
+ grid.CellSize=UDim2.fromOffset(math.floor((width-24-(columns-1)*10)/columns),120);grid.CellPadding=UDim2.fromOffset(10,10)
+ grid.FillDirectionMaxCells=columns
  local scale=panel:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,panel)
- scale.Scale=math.min(1,(viewport.X-24)/550,(viewport.Y-110)/height)
+ scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-110)/height)
 end
 local function priceFor(definition)
  local info=prices[definition.Id]
@@ -6588,6 +6611,10 @@ show=function()
  else caption=&quot;Checking Roblox price…&quot; end
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
+  local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
+  torchPrice.Text=&quot;&lt;s&gt;◉ &quot;..Supplies.Torch.Price..&quot; +&quot;..Supplies.Torch.Coal..&quot; Coal&lt;/s&gt;\n◉ &quot;..gold..&quot; +&quot;..coal..&quot; Coal&quot;
+  local available=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
+  UI.Affordability(torch,torchPrice,player.leaderstats.Cash.Value&gt;=gold and available&gt;=coal and Rules.BagUsed(player)-math.min(coal,player.Inventory.Coal.Value)+1&lt;=Progression.Capacity(player))
   breadPrice.Text=&quot;&lt;s&gt;◉ &quot;..Supplies.Bread.Price..&quot;&lt;/s&gt;  ◉ &quot;..(Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value&gt;=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=priceFor(Config.Products.EnergyDrink)
@@ -6606,6 +6633,9 @@ remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
 end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)
+for _,value in {player:WaitForChild(&quot;Inventory&quot;):WaitForChild(&quot;Coal&quot;),player:WaitForChild(&quot;Warehouse&quot;):WaitForChild(&quot;Coal&quot;),player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)} do
+ value.Changed:Connect(function() if current then show() end end)
+end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Miners</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local RunService=game:GetService(&quot;RunService&quot;)
 local Config=require(game.ReplicatedStorage.Mining.Config)

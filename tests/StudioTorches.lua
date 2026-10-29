@@ -52,6 +52,13 @@ local ok,err=xpcall(function()
  local values={};for i=0,40 do values[Model.Brightness(59,i*.15,7)]=true end
  local n=0;for _ in values do n+=1 end;assert(n>=2 and Model.Brightness(0,0,0)==0,"Final-minute flicker and expiry")
  torch:SetAttribute("ExpiresAt",workspace:GetServerTimeNow()-1);T.Tick(workspace:GetServerTimeNow());assert(not torch.Parent,"Expired torch survived")
+ root.CFrame=CFrame.new(0,500,0);cash.Value=1000;p.Inventory.Coal.Value=4;p.Warehouse.Coal.Value=6
+ T.Buy(p,true);assert(cash.Value==500 and p:GetAttribute("Torches")==1 and p.Inventory.Coal.Value==0 and p.Warehouse.Coal.Value==5,"Pedlar must charge500 gold and5 Coal, bag first")
+ T.Buy(p,true);assert(cash.Value==0 and p:GetAttribute("Torches")==2 and p.Warehouse.Coal.Value==0)
+ cash.Value=500;p.Inventory.Clay.Value=28;p.Warehouse.Coal.Value=5
+ T.Buy(p,true);assert(cash.Value==500 and p.Warehouse.Coal.Value==5 and p:GetAttribute("Torches")==2,"Pedlar full bag charged")
+ p.Inventory.Clay.Value=0;cash.Value=499;T.Buy(p,true);assert(cash.Value==499 and p.Warehouse.Coal.Value==5,"Pedlar insufficient gold charged")
+ print("PASS PEDLAR TORCH:500 gold +5 Coal, bag/warehouse split and full-bag/affordability guards")
  print("PASS TORCHES: exact payment, denied purchase/ground, shared floor placement, duplicate guard, bag/death transfer,1800s expiry and final60s flicker")
 end,debug.traceback)
 for _,v in created do v:Destroy() end;fixture:Destroy();assert(ok,err)

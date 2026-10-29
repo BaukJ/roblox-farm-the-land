@@ -6,6 +6,7 @@ local Offers=require(game.ReplicatedStorage.Mining.CommerceRules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Plan=require(script.Parent.RoutePlan)
 local Models=require(script.Parent.MerchantModel)
+local Torches=require(script.Parent.TorchesService)
 local remotes=game.ReplicatedStorage.Mining
 local Service={}
 local actors={};local windows={};local throttle={}
@@ -54,10 +55,14 @@ function Service.Request(player,action,encounter)
  if action=="Close" then
   actor.Holders[player]=nil;actor.Dismissed[player]=true;return
  end
- if (action~="Buy" and action~="BuyBread") or (throttle[player] or 0)>os.clock() then return end
+ if (action~="Buy" and action~="BuyBread" and action~="BuyTorch") or (throttle[player] or 0)>os.clock() then return end
  throttle[player]=os.clock()+1
  local r=root(player)
  if not r or (r.Position-actor.Position).Magnitude>Config.LeaveRange then return end
+ if action=="BuyTorch" then
+  if actor.Kind=="Pedlar" then local message=Torches.Buy(player,true);if message then remotes.Feedback:FireClient(player,message) end end
+  return
+ end
  if action=="BuyBread" then
   if actor.Kind=="Pedlar" then local message=commerce.RequestBread(player,true);if message then remotes.Feedback:FireClient(player,message) end end
   return

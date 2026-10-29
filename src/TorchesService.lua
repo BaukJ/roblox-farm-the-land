@@ -5,11 +5,13 @@ local Economy=require(script.Parent.Economy)
 local Shop=require(script.Parent.ShopService)
 local Model=require(game.ReplicatedStorage.Mining.TorchModel)
 local Torches={};local folder
-function Torches.Buy(player)
- if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"UpgradeShop") then return "Visit the item shop to buy torches." end
- local q={Cash=Config.Torch.Price,Ores={Coal=Config.Torch.Coal}}
+-- The pedlar flag is supplied only by the server's validated merchant encounter.
+function Torches.Buy(player,pedlar)
+ if not player:GetAttribute("ProfileReady") or not pedlar and not Shop.Near(player,"UpgradeShop") then return "Visit the item shop to buy torches." end
+ local factor=pedlar and .5 or 1
+ local q={Cash=Config.Torch.Price*factor,Ores={Coal=Config.Torch.Coal*factor}}
  local ok,why=Economy.Afford(player,q);if not ok then return why end
- local spent=math.min(Config.Torch.Coal,player.Inventory.Coal.Value)
+ local spent=math.min(q.Ores.Coal,player.Inventory.Coal.Value)
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a torch." end
  Economy.Spend(player,q);player:SetAttribute("Torches",(player:GetAttribute("Torches") or 0)+1)
  return "Torch added to your bag. Equip and place it to light the way for everyone for 30 minutes."
