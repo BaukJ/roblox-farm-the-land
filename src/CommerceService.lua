@@ -129,7 +129,7 @@ end
 function Service.UseDrink(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("EnergyDrinks") or 0)<1 then return "You have no energy drinks." end
  if not Drinks.Equipped(player) then return "Equip an energy drink from your toolbelt first." end
- if not Sprint.Drink(player,Config.DrinkEnergy) then return "Drink when your energy is below maximum and you are alive." end
+ if not Sprint.Drink(player,Config.DrinkEnergy) then return "You do not need an energy drink right now." end
  player:SetAttribute("EnergyDrinks",player:GetAttribute("EnergyDrinks")-1)
  player:SetAttribute("ConsumedKind","EnergyDrink")
  player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)

@@ -28,8 +28,9 @@ local a=p.Placements:FindFirstChild("Clay_1");local b=p.Placements:FindFirstChil
 assert(a:GetAttribute("Stored")==1 and b:GetAttribute("Stored")==2 and p:GetAttribute("XP")==xp,"Double frame production/no machine XP")
 assert(a:GetAttribute("HeadDurability")==b:GetAttribute("HeadDurability"),"Matched heads wear together")
 a:SetAttribute("HeadDurability",0);b:SetAttribute("HeadDurability",0)
-assert(Miners.Repair(p,"Clay_1"):find("spanner") and a:GetAttribute("HeadDurability")==0)
-Economy.BuySpanner(p);assert(p:GetAttribute("SpannerUses")==10)
+assert(Miners.Repair(p,"Clay_1"):find("wrench") and a:GetAttribute("HeadDurability")==0)
+local denied=minerPlayer();denied.leaderstats.Cash.Value=0;Economy.BuySpanner(denied);assert(not denied:GetAttribute("SpannerTipTriggered"),"Failed wrench purchase must not trigger tutorial")
+Economy.BuySpanner(p);assert(p:GetAttribute("SpannerUses")==10 and p:GetAttribute("SpannerTipTriggered")==true,"Buying first wrench triggers repair tutorial")
 nearby=false;Miners.Repair(p,"Clay_1");assert(p:GetAttribute("SpannerUses")==10,"Remote repair spent charge")
 nearby=true;p.Warehouse.Clay.Value=0;Miners.Repair(p,"Clay_1");assert(p:GetAttribute("SpannerUses")==10,"No-ore repair spent charge")
 p.Warehouse.Clay.Value=1000;Miners.Repair(p,"Clay_1");local after=p.Warehouse.Clay.Value

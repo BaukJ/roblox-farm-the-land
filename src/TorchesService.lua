@@ -15,7 +15,7 @@ function Torches.Buy(player,pedlar)
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a torch." end
  local count,wear=Rules.TorchRead(player)
  Economy.Spend(player,q);Rules.TorchWrite(player,count+1,wear);Torches.Update(player)
- return "Torch added. Burns for 5 minutes held or 25 minutes placed. Stored torches do not burn."
+ return "Torch added to your bag. Hold it to light your way, or use it to place it on the ground."
 end
 function Torches.Place(player)
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -43,7 +43,7 @@ function Torches.Place(player)
  model:SetAttribute("FlickerSeconds",Config.Torch.FlickerSeconds)
  if #wear>0 then table.remove(wear,1) end
  Rules.TorchWrite(player,count-1,wear);model.Parent=folder;Torches.Update(player)
- return "Torch placed with its remaining durability. Shared light; cannot be picked up."
+ return "Torch placed. Everyone can use its light. It cannot be picked up."
 end
 -- Rebase exact remaining time on every equip/unequip, rather than charging a tick.
 function Torches.Update(player)

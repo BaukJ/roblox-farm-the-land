@@ -33,7 +33,7 @@ function Chests.Describe(bag)
  for _,record in bag.Miners do local build=Rules.Build(record.Build)
   if build then table.insert(rows,{Name="Mining machine • "..Config.Heads[build.Head].Name,Icon="Miner",Build=record.Build,Count=1}) end
  end
- if (bag.SpannerUses or 0)>0 then table.insert(rows,{Name="Spanner • "..bag.SpannerUses.." repair uses",Icon="Spanner",Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
+ if (bag.SpannerUses or 0)>0 then table.insert(rows,{Name="Wrench • "..bag.SpannerUses.." repair uses",Icon="Spanner",Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
  for _,entry in {{"Torches","Torch","Torch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"},{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"}} do
   if (bag[entry[1]] or 0)>0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
  end

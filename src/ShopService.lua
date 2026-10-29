@@ -39,7 +39,7 @@ function Shop.Give(player)
     end)
     local changed,removed
     local function describe()
-     if tool.Parent then tool.ToolTip=definition.Name.." Pickaxe • Durability "..(item:GetAttribute("Durability") or 0).." / "..definition.Durability end
+     if tool.Parent then tool.ToolTip=definition.Name.." pickaxe • "..math.floor((item:GetAttribute("Durability") or 0)/definition.Durability*100).."% condition" end
     end
     changed=item:GetAttributeChangedSignal("Durability"):Connect(describe)
     removed=item.AncestryChanged:Connect(function() if item.Parent~=player.Pickaxes then tool:Destroy() end end)

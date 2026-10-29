@@ -83,7 +83,7 @@ local function quoteText(quote)
   local n=quote.Ores[ore] or 0
   if n>0 then table.insert(costs,ore.." "..compact(n).." ("..compact(bag[ore].Value+warehouse[ore].Value).." available)") end
  end
- if (quote.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame ("..(player:GetAttribute("DoubleFrames") or 0).." saved)") end
+ if (quote.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame ("..(player:GetAttribute("DoubleFrames") or 0).." available)") end
  return table.concat(costs," • ")
 end
 local function doubleFramePrice()
@@ -99,7 +99,7 @@ end
 local function minerCost(q)
  local costs={"◉ "..compact(q.Cash)}
  for _,ore in Config.InventoryOreOrder do if (q.Ores[ore] or 0)>0 then table.insert(costs,compact(q.Ores[ore]).." "..ore) end end
- if (q.DoubleFrames or 0)>0 then table.insert(costs,"1 saved double frame") end
+ if (q.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame") end
  return table.concat(costs," + ")
 end
 local function affordable(quote,ignoreLevel)
@@ -123,7 +123,7 @@ local function drawPickaxes()
   local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end,id)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
-   text.Text=d.Name.." pickaxe • "..n.." in bag\nDurability "..compact(d.Durability).." • Clay yield x"..Rules.Yield(d.Strength,"Clay")
+   text.Text=d.Name.." pickaxe • "..n.." in bag\nMines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)]
    cost.Text=quoteText(quote)
    UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
   end)
@@ -194,20 +194,20 @@ local function drawUpgrades()
  end
  do
   local torch,desc,price=tile(grid,"BuyTorch","Torch",Color3.fromRGB(237,162,69),function() request("Torch") end)
-  desc.Text="Torch • 5m held\n25m placed fresh\nKeeps wear."
+  desc.Text="Torch\n5 min in hand\nUp to 25 min placed"
   watch(function()
    price.Text="◉ "..Config.Torch.Price.." +"..Config.Torch.Coal.." Coal"
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
    UI.Affordability(torch,price,cash.Value>=Config.Torch.Price and coal>=Config.Torch.Coal and Rules.BagUsed(player)-math.min(Config.Torch.Coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player),1,Progression.PlayerLevel(player))
   end)
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
-  text.Text="Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack."
+  text.Text="Bread\nRecover energy twice as fast for 1 minute."
   watch(function()
    cost.Text="◉ "..Config.Bread.Price
    UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player),Config.Bread.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
-  caption.Text="Energy drink\n+100 energy up to maximum. One bag space; equip to drink."
+  caption.Text="Energy drink\nRestores up to 100 energy. Equip to drink."
   local definition=CommerceConfig.Products.EnergyDrink
   watch(function()
    local info=passInfo[definition.Id]
@@ -400,7 +400,7 @@ local function drawInventory()
   end
  end
  local spannerUses=player:GetAttribute("SpannerUses") or 0
- if spannerUses>0 then item("Spanners","Spanner ×"..math.ceil(spannerUses/10).."\n"..spannerUses.." repair uses","Spanner") end
+ if spannerUses>0 then item("Spanners","Wrench ×"..math.ceil(spannerUses/10).."\n"..spannerUses.." repair uses","Spanner") end
  for _,id in Config.InventoryOreOrder do
   if bag[id].Value>0 then item(id.."Stack",id.." ×"..bag[id].Value,"Ore",Config.Ores[id].Color) end
  end
@@ -451,7 +451,7 @@ local function startConstruction(key)
  construction={Key=key};picker=nil;render();request("Miners",key)
 end
 local function drawMinerShop()
- if Progression.PlayerLevel(player)<Config.MinersLevel then labelRow("MINERS WORKSHOP • LEVEL "..Config.MinersLevel,66);labelRow("Mine ores by hand to earn XP. Each completed hit grants the ore strength in XP, regardless of yield.",100);UI.Text(footer,"Level "..Progression.PlayerLevel(player).." / "..Config.MinersLevel.." • Automation unlocks here",UDim2.fromScale(1,1));return end
+ if Progression.PlayerLevel(player)<Config.MinersLevel then labelRow("MINERS WORKSHOP • LEVEL "..Config.MinersLevel,66);labelRow("Mine ore with a pickaxe to earn XP and reach level 10. You can then build miners here.",100);UI.Text(footer,"Level "..Progression.PlayerLevel(player).." / "..Config.MinersLevel.." • Automation unlocks here",UDim2.fromScale(1,1));return end
  if construction then drawConstruction();return end
  if not minerPage then
   local narrow=gui.AbsoluteSize.X<600
@@ -463,7 +463,7 @@ local function drawMinerShop()
   local caption=UI.Text(spanner,"",UDim2.new(1,-72,1,0),UDim2.fromOffset(68,0),13)
   watch(function()
    local q={Cash=Config.Spanner.Price,Ores=Config.Spanner.Costs,RequiredLevel=Config.Spanner.RequiredLevel}
-   caption.Text="BUY SPANNER • 10 USES\n"..minerCost(q).."\n"..(player:GetAttribute("SpannerUses") or 0).." repair uses in bag"
+   caption.Text="BUY WRENCH • 10 USES\n"..minerCost(q).."\n"..(player:GetAttribute("SpannerUses") or 0).." repair uses in bag"
    UI.Affordability(spanner,caption,affordable(q),q.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local supply=UI.Row(body,narrow and 90 or 68);supply.Name="DoubleFrameOffer"
@@ -471,7 +471,7 @@ local function drawMinerShop()
   local frameThumb=Instance.new("Frame");frameThumb.Size=UDim2.fromOffset(80,60);frameThumb.BackgroundTransparency=1;frameThumb.Parent=paid
   MinerPreview.Thumbnail(frameThumb,{Head="H1",Engine="E1",Basket="B1",Frame="F2"},"Frame")
   local paidText=UI.Text(paid,"",UDim2.new(1,-90,1,0),UDim2.fromOffset(86,0),13)
-  watch(function() paidText.Text="DOUBLE FRAME • "..doubleFramePrice().." each\nTwo matching heads • 2× production • "..(player:GetAttribute("DoubleFrames") or 0).." saved frames" end)
+  watch(function() paidText.Text="DOUBLE FRAME • "..doubleFramePrice().." each\nTwo matching heads • mines twice as fast • "..(player:GetAttribute("DoubleFrames") or 0).." frames available" end)
   labelRow("EDIT A MINER IN YOUR BAG",34)
   local count=0
   for _,item in ipairs(miners:GetChildren()) do
@@ -479,13 +479,13 @@ local function drawMinerShop()
    if spec and not item:GetAttribute("Building") then
     count+=1
     local health=item:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability
-    local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name.." • "..Config.Engines[spec.Engine].Name.."\n"..Config.Baskets[spec.Basket].Name.." • "..Config.Frames[spec.Frame].Name.."\nDrill "..math.floor(health/Config.Heads[spec.Head].Durability*100).."% • #"..item.Name:sub(1,6),UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage="Build";build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
+    local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name.." • "..Config.Engines[spec.Engine].Name.."\n"..Config.Baskets[spec.Basket].Name.." • "..Config.Frames[spec.Frame].Name.."\nDrill "..math.floor(health/Config.Heads[spec.Head].Durability*100).."%",UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage="Build";build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
     local caption=button.Text;button.Text="";local thumb=Instance.new("Frame");thumb.Size=UDim2.fromOffset(112,82);thumb.Position=UDim2.fromOffset(2,2);thumb.BackgroundTransparency=1;thumb.Parent=button;MinerPreview.Thumbnail(thumb,spec);UI.Text(button,caption,UDim2.new(1,-126,1,0),UDim2.fromOffset(120,0),13)
     button.Name="EditMiner_"..item.Name
    end
   end
   if count==0 then labelRow("No miners in your bag. Build one, or retrieve an installed miner to edit it.",66) end
-  UI.Text(footer,"Editing replaces selected parts at their full gold coin and ore price. Existing parts receive no credit.",UDim2.fromScale(1,1))
+  UI.Text(footer,"Editing replaces selected parts at their full gold coin and ore price. Replaced parts are not refunded.",UDim2.fromScale(1,1))
   return
  end
  local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
@@ -529,7 +529,7 @@ local function drawMinerShop()
   for _,id in ipairs(orders[category]) do
    local definition=maps[category][id]
    local row=UI.ClickRow(options,gui.AbsoluteSize.X<550 and 190 or 132,function() if Progression.PlayerLevel(player)>=(definition.RequiredLevel or 1) then build[category]=id;picker=nil;render() end end);row.Name="Choose"..id
-   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and string.format("%.2fs per cycle",definition.Interval) or category=="Basket" and (compact(definition.Capacity).." ore capacity") or definition.Description
+   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and (id=="E1" and "Steady mining speed" or math.floor((Config.Engines.E1.Interval/definition.Interval-1)*100+.5).."% faster than the starter engine") or category=="Basket" and (compact(definition.Capacity).." ore capacity") or definition.Description
    local thumb=Instance.new("Frame");thumb.Name="PartPicture";thumb.Size=UDim2.new(.24,-4,1,-12);thumb.Position=UDim2.fromOffset(4,6);thumb.BackgroundTransparency=1;thumb.Parent=row
    local picture={Head=build.Head,Engine=build.Engine,Basket=build.Basket,Frame=build.Frame};picture[category]=id;MinerPreview.Thumbnail(thumb,picture,category)
    UI.Text(row,definition.Name..(build[category]==id and " • Selected" or "").."\n"..detail,UDim2.new(.38,-8,1,0),UDim2.new(.24,4,0,0),13)
@@ -538,7 +538,7 @@ local function drawMinerShop()
     local multiplier=category=="Head" and (Config.Frames[build.Frame].Heads or 1) or 1
     local ores={};for ore,n in definition.Costs do ores[ore]=n*multiplier end
     local q={Cash=definition.Price*multiplier,Ores=ores,RequiredLevel=definition.RequiredLevel};cost.Text=minerCost(q)
-    if category=="Frame" and id=="F2" then cost.Text=doubleFramePrice().." per frame\n"..(player:GetAttribute("DoubleFrames") or 0).." saved • buy at miner menu" elseif multiplier==2 then cost.Text="MATCHED PAIR\n"..cost.Text end
+    if category=="Frame" and id=="F2" then cost.Text=doubleFramePrice().." per frame\n"..(player:GetAttribute("DoubleFrames") or 0).." available • buy at workshop" elseif multiplier==2 then cost.Text="TWO DRILL HEADS\n"..cost.Text end
     UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player))
    end)
   end
@@ -562,7 +562,7 @@ local function drawSpot()
    local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=bag[ore].Value+warehouse[ore].Value end
    local q=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available,Rules.HeadCount(build))
    local costs={};for _,ore in ipairs(Config.InventoryOreOrder) do if (q.Costs[ore] or 0)>0 then table.insert(costs,compact(q.Costs[ore]).." "..ore) end end
-   repair.Text="DRILL "..math.floor(q.Remaining/q.Max*100).."%\n"..(q.Gain>0 and (player:GetAttribute("SpannerUses") or 0)>=1 and "Repair +"..compact(q.Gain).."\n"..table.concat(costs," + ").." + 1 spanner use" or q.Remaining==q.Max and "Fully repaired" or (player:GetAttribute("SpannerUses") or 0)<1 and "Buy a spanner" or "Needs repair ores")
+   repair.Text="DRILL "..math.floor(q.Remaining/q.Max*100).."%\n"..(q.Gain>0 and (player:GetAttribute("SpannerUses") or 0)>=1 and "Repair to "..math.floor((q.Remaining+q.Gain)/q.Max*100).."%\n"..table.concat(costs," + ").." + 1 wrench use" or q.Remaining==q.Max and "Fully repaired" or (player:GetAttribute("SpannerUses") or 0)<1 and "Buy a wrench" or "Needs repair ores")
    UI.Affordability(repair,repair,q.Gain>0 and (player:GetAttribute("SpannerUses") or 0)>=1);if q.Remaining==q.Max then repair.TextColor3=UI.Colors.Text end
   end)
  end

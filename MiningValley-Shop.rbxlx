@@ -210,24 +210,24 @@ return Rules
  PersonalUpgrades={ContinuousMining=true,MiningSpeed=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
  UpgradeOrder={&quot;ContinuousMining&quot;,&quot;MiningSpeed&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
  Upgrades={
-  ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep holding E to repeat mining.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
+  ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep mining by holding the Mine button.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name=&quot;Auto-mine&quot;,Description=&quot;Mine nearby deposits automatically. Enable in settings.&quot;,MaxLevel=1,Price=2500,RequiredLevel=14},
   AutoRun={Name=&quot;Auto-run&quot;,Description=&quot;Always run without holding a button. Enable in settings.&quot;,MaxLevel=1,Price=500,RequiredLevel=7,Requires=&quot;Run&quot;},
-  MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;+20% starting speed per rank, up to 3× faster swings.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
+  MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;Mine faster.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
    UnlockLevels={5,13,23,34,45,55,65,75,87,100}},
-  Run={Name=&quot;Run&quot;,Description=&quot;Unlock running, then improve speed from 18 to 81.&quot;,MaxLevel=30,Price=100,RequiredLevel=2,PriceGrowth=1.6,ProgressionCosts=true,
+  Run={Name=&quot;Run&quot;,Description=&quot;Increase running speed.&quot;,MaxLevel=30,Price=100,RequiredLevel=2,PriceGrowth=1.6,ProgressionCosts=true,
    UnlockLevels={2,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98}},
-  Endurance={Name=&quot;Endurance&quot;,Description=&quot;+45 maximum energy per rank, up to 1,000.&quot;,MaxLevel=20,Price=500,RequiredLevel=10,PriceGrowth=2,ProgressionCosts=true,
+  Endurance={Name=&quot;Endurance&quot;,Description=&quot;Mine and run for longer before resting.&quot;,MaxLevel=20,Price=500,RequiredLevel=10,PriceGrowth=2,ProgressionCosts=true,
    UnlockLevels={10,11,15,24,29,34,38,43,48,52,57,64,67,72,74,82,85,91,95,99}},
-  Recovery={Name=&quot;Recovery&quot;,Description=&quot;Improve energy recovery up to 3.65 per second.&quot;,MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
+  Recovery={Name=&quot;Recovery&quot;,Description=&quot;Recover energy faster.&quot;,MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
    UnlockLevels={20,24,28,33,37,41,45,49,54,58,62,66,71,75,78,84,87,92,94,100}},
-  BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;+15 units per level.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
+  BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;Carry more in your bag.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
   WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;Add a storage box and 100 ore spaces.&quot;,MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,11,16,22,27,33,37,43,48,54,58,64,69,74,79,85,90,94,97,100}},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Spanner={Price=1500,Costs={Clay=16,Copper=8,Coal=4},Uses=10,RequiredLevel=10},
- Frames={F1={Name=&quot;Crawler frame&quot;,Price=500,Costs={Clay=16,Copper=8,Coal=4},RequiredLevel=10,Heads=1,Description=&quot;Armoured crawler chassis with a single drill.&quot;},
- F2={Name=&quot;Double frame&quot;,Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description=&quot;Two matching heads. Double production, head purchase costs and repair ores. One spanner use per repair. One paid frame per miner.&quot;}}, FrameOrder={&quot;F1&quot;,&quot;F2&quot;},
+ Frames={F1={Name=&quot;Crawler frame&quot;,Price=500,Costs={Clay=16,Copper=8,Coal=4},RequiredLevel=10,Heads=1,Description=&quot;A sturdy frame with one drill.&quot;},
+ F2={Name=&quot;Double frame&quot;,Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description=&quot;Two matching drills mine twice as fast. Requires twice the head ores to build and repair.&quot;}}, FrameOrder={&quot;F1&quot;,&quot;F2&quot;},
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType=&quot;Mud&quot;}},
  RoomOres={{&quot;Clay&quot;,&quot;Copper&quot;,&quot;Coal&quot;},{&quot;Limestone&quot;,&quot;Bauxite&quot;},{&quot;Sphalerite&quot;,&quot;Galena&quot;},{&quot;Malachite&quot;,&quot;Chalcopyrite&quot;},{&quot;Hematite&quot;,&quot;Magnetite&quot;},{&quot;Pyrite&quot;,&quot;Chromite&quot;},{&quot;Cassiterite&quot;,&quot;Quartz&quot;},{&quot;Wolframite&quot;,&quot;Scheelite&quot;},{&quot;Beryl&quot;,&quot;Topaz&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;}},
 }
@@ -249,7 +249,7 @@ for index,row in ipairs(resources) do
  local id=row[1]; table.insert(Config.OreOrder,id)
  Config.Ores[id]={Strength=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
 end
-Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description=&quot;Workshop test mud&quot;}
+Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description=&quot;Soft mud&quot;}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,&quot;Mud&quot;)
 local pickLevels={1,4,8,12,16,21,26,31,36,41,46,51,56,61,66,71,76,81,86,91,96,100}
 local tools={&quot;Wooden&quot;,&quot;Copper&quot;,&quot;Iron&quot;,&quot;Bronze&quot;,&quot;Steel&quot;,&quot;Hardened steel&quot;,&quot;Nickel alloy&quot;,&quot;Cobalt alloy&quot;,&quot;Titanium&quot;,&quot;Manganese steel&quot;,&quot;Chromium steel&quot;,&quot;Vanadium steel&quot;,&quot;Tungsten steel&quot;,&quot;Tungsten carbide&quot;,&quot;Ceramic tip&quot;,&quot;Silicon carbide&quot;,&quot;Boron carbide&quot;,&quot;Diamond tip&quot;,&quot;Polycrystalline diamond&quot;,&quot;Synthetic diamond&quot;,&quot;Nanodiamond&quot;,&quot;Industrial diamond&quot;}
@@ -1617,7 +1617,7 @@ end
 function Service.UseDrink(player)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)&lt;1 then return &quot;You have no energy drinks.&quot; end
  if not Drinks.Equipped(player) then return &quot;Equip an energy drink from your toolbelt first.&quot; end
- if not Sprint.Drink(player,Config.DrinkEnergy) then return &quot;Drink when your energy is below maximum and you are alive.&quot; end
+ if not Sprint.Drink(player,Config.DrinkEnergy) then return &quot;You do not need an energy drink right now.&quot; end
  player:SetAttribute(&quot;EnergyDrinks&quot;,player:GetAttribute(&quot;EnergyDrinks&quot;)-1)
  player:SetAttribute(&quot;ConsumedKind&quot;,&quot;EnergyDrink&quot;)
  player:SetAttribute(&quot;ConsumedSequence&quot;,(player:GetAttribute(&quot;ConsumedSequence&quot;) or 0)+1)
@@ -1881,7 +1881,7 @@ function Chests.Describe(bag)
  for _,record in bag.Miners do local build=Rules.Build(record.Build)
   if build then table.insert(rows,{Name=&quot;Mining machine • &quot;..Config.Heads[build.Head].Name,Icon=&quot;Miner&quot;,Build=record.Build,Count=1}) end
  end
- if (bag.SpannerUses or 0)&gt;0 then table.insert(rows,{Name=&quot;Spanner • &quot;..bag.SpannerUses..&quot; repair uses&quot;,Icon=&quot;Spanner&quot;,Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
+ if (bag.SpannerUses or 0)&gt;0 then table.insert(rows,{Name=&quot;Wrench • &quot;..bag.SpannerUses..&quot; repair uses&quot;,Icon=&quot;Spanner&quot;,Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
  for _,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;}} do
   if (bag[entry[1]] or 0)&gt;0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
  end
@@ -2144,7 +2144,7 @@ function Drinks.Sync(player)
   existing.Parent=backpack
  end
  existing.Name=(torch and &quot;Torch ×&quot; or crystal and &quot;Village teleport orb ×&quot; or bread and &quot;Bread ×&quot; or &quot;Energy drink ×&quot;)..count..(crystal and (&quot; • &quot;..Rules.OrbCharges(player)..&quot;/3&quot;) or &quot;&quot;)
- existing.ToolTip=torch and &quot;Burns for 5 minutes held, 25 minutes placed. Flickers at 10% durability. Stored torches stop burning. Placement keeps wear and cannot be undone.&quot; or crystal and &quot;Village teleport orb. Three trips per orb; disappears after the third. One bag space each. Equip, then Teleport / E / click to return to the village.&quot; or bread and &quot;Each loaf uses one bag space. Equip, then Eat / E / click: double recovery for one minute; does not stack.&quot; or &quot;Each drink uses one bag space. Equip, then Drink / E / click: +100 energy up to maximum.&quot;
+ existing.ToolTip=torch and &quot;Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Flickers before burning out. Cannot be picked up after placing.&quot; or crystal and &quot;Returns you to the village. Three trips per orb. Equip, then use Teleport.&quot; or bread and &quot;Equip and eat to recover energy twice as fast for one minute.&quot; or &quot;Equip and drink to restore up to 100 energy.&quot;
 end
  end
 end
@@ -2298,9 +2298,9 @@ function Economy.BuySpanner(player)
  local ok,reason=Economy.Afford(player,q);if not ok then return reason end
  local spent=0;for ore,n in d.Costs do spent+=math.min(n,player.Inventory[ore].Value) end
  local uses=player:GetAttribute(&quot;SpannerUses&quot;) or 0
- if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for a spanner.&quot; end
- Economy.Spend(player,q);player:SetAttribute(&quot;SpannerUses&quot;,uses+d.Uses)
- return &quot;Spanner added to your bag: 10 repairs.&quot;
+ if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for a wrench.&quot; end
+ Economy.Spend(player,q);player:SetAttribute(&quot;SpannerUses&quot;,uses+d.Uses);player:SetAttribute(&quot;SpannerTipTriggered&quot;,true)
+ return &quot;Wrench added to your bag: 10 repairs.&quot;
 end
 function Economy.SellMiner(player,id)
  if typeof(id)~=&quot;string&quot; then return &quot;Choose a miner in your bag.&quot; end
@@ -2409,6 +2409,7 @@ local function root(player)
 end
 local function send(actor,player,action)
  local talk=actor.Holders[player]
+ if action==&quot;Open&quot; and actor.Kind==&quot;Pedlar&quot; then player:SetAttribute(&quot;PedlarTipTriggered&quot;,true) end
  remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player})
 end
 local function remove(actor)
@@ -2899,11 +2900,11 @@ function Miners.Repair(player,spotId)
  local record=player.Placements:FindFirstChild(spotId);local build=record and Rules.Build(record:GetAttribute(&quot;Build&quot;))
  if not build then return &quot;Place a miner here first.&quot; end
  local charges=1
- if (player:GetAttribute(&quot;SpannerUses&quot;) or 0)&lt;charges then return &quot;Need &quot;..charges..&quot; spanner uses. Buy a spanner at the miners workshop.&quot; end
+ if (player:GetAttribute(&quot;SpannerUses&quot;) or 0)&lt;charges then return &quot;You need a wrench use. Buy a wrench at the miners workshop.&quot; end
  local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=player.Inventory[ore].Value+player.Warehouse[ore].Value end
  local quote=Rules.Repair(build.Head,record:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[build.Head].Durability,available,Rules.HeadCount(build))
  if quote.Remaining==quote.Max then return &quot;Drill head is already fully repaired.&quot; end
- if quote.Gain==0 then return &quot;You need the drill head&apos;s ore materials to repair it.&quot; end
+ if quote.Gain==0 then return &quot;You need more ores to repair this drill.&quot; end
  local paid,reason=Economy.Spend(player,{Cash=0,Ores=quote.Costs});if not paid then return reason end
  player:SetAttribute(&quot;SpannerUses&quot;,player:GetAttribute(&quot;SpannerUses&quot;)-charges)
  record:SetAttribute(&quot;HeadDurability&quot;,quote.Remaining+quote.Gain)
@@ -3334,7 +3335,7 @@ function Codec.Capture(player)
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
  data.EnergyTipSeen=player:GetAttribute(&quot;EnergyTipSeen&quot;)==true
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do
   data[tip..&quot;TipTriggered&quot;]=player:GetAttribute(tip..&quot;TipTriggered&quot;)==true
   data[tip..&quot;TipSeen&quot;]=player:GetAttribute(tip..&quot;TipSeen&quot;)==true
  end
@@ -3378,7 +3379,7 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do
   player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
   player:SetAttribute(tip..&quot;TipSeen&quot;,data[tip..&quot;TipSeen&quot;]==true)
  end
@@ -3657,7 +3658,7 @@ function Reset.Execute(player)
  player:SetAttribute(&quot;ToolbeltSlots&quot;,&quot;&quot;);player:SetAttribute(&quot;ToolbeltSuppressed&quot;,&quot;&quot;)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;SpannerUses&quot;,0);player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
  player:SetAttribute(&quot;DailyReady&quot;,false);player:SetAttribute(&quot;DailyClaimed&quot;,false);player:SetAttribute(&quot;DailyStage&quot;,1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
@@ -4330,7 +4331,7 @@ local function setup(player)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;SpannerUses&quot;,0);player:SetAttribute(&quot;DoubleFrames&quot;,0);player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
@@ -4464,7 +4465,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    player:SetAttribute(a..&quot;TipTriggered&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;SideTipSeen&quot; then
-  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot; or a==&quot;Workshop&quot; or a==&quot;MinerBuilt&quot; or a==&quot;MinerPlaced&quot; or a==&quot;MinerCare&quot; or a==&quot;Warehouse&quot; or a==&quot;Temple&quot; or a==&quot;Bag&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
+  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot; or a==&quot;Workshop&quot; or a==&quot;MinerBuilt&quot; or a==&quot;MinerPlaced&quot; or a==&quot;MinerCare&quot; or a==&quot;Spanner&quot; or a==&quot;Pedlar&quot; or a==&quot;Warehouse&quot; or a==&quot;Temple&quot; or a==&quot;Bag&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
    player:SetAttribute(a..&quot;TipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;EnergyTipSeen&quot; then
@@ -4546,7 +4547,7 @@ function Shop.Give(player)
     end)
     local changed,removed
     local function describe()
-     if tool.Parent then tool.ToolTip=definition.Name..&quot; Pickaxe • Durability &quot;..(item:GetAttribute(&quot;Durability&quot;) or 0)..&quot; / &quot;..definition.Durability end
+     if tool.Parent then tool.ToolTip=definition.Name..&quot; pickaxe • &quot;..math.floor((item:GetAttribute(&quot;Durability&quot;) or 0)/definition.Durability*100)..&quot;% condition&quot; end
     end
     changed=item:GetAttributeChangedSignal(&quot;Durability&quot;):Connect(describe)
     removed=item.AncestryChanged:Connect(function() if item.Parent~=player.Pickaxes then tool:Destroy() end end)
@@ -5135,7 +5136,7 @@ function Torches.Buy(player,pedlar)
  if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for a torch.&quot; end
  local count,wear=Rules.TorchRead(player)
  Economy.Spend(player,q);Rules.TorchWrite(player,count+1,wear);Torches.Update(player)
- return &quot;Torch added. Burns for 5 minutes held or 25 minutes placed. Stored torches do not burn.&quot;
+ return &quot;Torch added to your bag. Hold it to light your way, or use it to place it on the ground.&quot;
 end
 function Torches.Place(player)
  local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
@@ -5163,7 +5164,7 @@ function Torches.Place(player)
  model:SetAttribute(&quot;FlickerSeconds&quot;,Config.Torch.FlickerSeconds)
  if #wear&gt;0 then table.remove(wear,1) end
  Rules.TorchWrite(player,count-1,wear);model.Parent=folder;Torches.Update(player)
- return &quot;Torch placed with its remaining durability. Shared light; cannot be picked up.&quot;
+ return &quot;Torch placed. Everyone can use its light. It cannot be picked up.&quot;
 end
 -- Rebase exact remaining time on every equip/unequip, rather than charging a tick.
 function Torches.Update(player)
@@ -6622,7 +6623,7 @@ local promise=UI.Text(treasure,&quot;Sold to the first buyer&quot;,UDim2.new(1,-
 local current;local prices={};local show
 local function close()
  if current then remotes.MerchantRequest:FireServer(&quot;Close&quot;,current.Encounter) end
- current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false)
+ current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false);player:SetAttribute(&quot;LocalMerchantKind&quot;,nil)
 end
 UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(40,40),UDim2.new(1,-46,0,6),close).Name=&quot;CloseMerchant&quot;
 local cards=Instance.new(&quot;Frame&quot;);cards.Name=&quot;Offers&quot;;cards.Size=UDim2.new(1,-24,0,120);cards.Position=UDim2.fromOffset(12,88);cards.BackgroundTransparency=1;cards.Parent=panel
@@ -6631,7 +6632,7 @@ local bread,breadText,breadPrice=UI.ShopTile(cards,&quot;BuyPedlarBread&quot;,&q
  if current and current.Kind==&quot;Pedlar&quot; then remotes.MerchantRequest:FireServer(&quot;BuyBread&quot;,current.Encounter) end
 end)
 bread.LayoutOrder=1;breadPrice.RichText=true
-breadText.Text=&quot;Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack.&quot;
+breadText.Text=&quot;Bread\nRecover energy twice as fast for 1 minute.&quot;
 local drinkText,drinkPrice;local drink
 local function purchase()
  if current and current.CanBuy then
@@ -6640,12 +6641,12 @@ local function purchase()
 end
 drink,drinkText,drinkPrice=UI.ShopTile(cards,&quot;BuyPedlarDrink&quot;,&quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
-drinkText.Text=&quot;Energy drink\n+100 energy up to maximum. One bag space; equip to drink.&quot;
+drinkText.Text=&quot;Energy drink\nRestores up to 100 energy. Equip to drink.&quot;
 local torch,torchText,torchPrice=UI.ShopTile(cards,&quot;BuyPedlarTorch&quot;,&quot;Torch&quot;,Color3.fromRGB(237,162,69),function()
  if current and current.Kind==&quot;Pedlar&quot; then remotes.MerchantRequest:FireServer(&quot;BuyTorch&quot;,current.Encounter) end
 end)
 torch.LayoutOrder=3;torchPrice.RichText=true
-torchText.Text=&quot;Torch • 5m held\n25m placed fresh\nKeeps wear.&quot;
+torchText.Text=&quot;Torch\n5 min in hand\nUp to 25 min placed&quot;
 local buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name=&quot;BuyMerchantOffer&quot;
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X&lt;100 or viewport.Y&lt;100 then return end
@@ -6707,9 +6708,9 @@ end
 UI.Responsive(gui,function(small) title.TextSize=small and 16 or 20;layout() end)
 remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
  if action==&quot;Close&quot; then
-  if current and current.Encounter==offer.Encounter then current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false) end
+  if current and current.Encounter==offer.Encounter then current=nil;panel.Visible=false;player:SetAttribute(&quot;LocalMerchantActive&quot;,false);player:SetAttribute(&quot;LocalMerchantKind&quot;,nil) end
  elseif action==&quot;Open&quot; or action==&quot;Update&quot; then
-  current=offer;panel.Visible=true;player:SetAttribute(&quot;LocalMerchantActive&quot;,true);show()
+  current=offer;panel.Visible=true;player:SetAttribute(&quot;LocalMerchantKind&quot;,offer.Kind);player:SetAttribute(&quot;LocalMerchantActive&quot;,true);show()
  end
 end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
@@ -6776,7 +6777,7 @@ RunService.RenderStepped:Connect(function(dt)
    if v.Hum.Volume&gt;.005 then if not v.Hum.IsPlaying then v.Hum:Play() end elseif v.Hum.IsPlaying then v.Hum:Stop() end
    local height=math.max(.05,stored/capacity*(.9+(table.find(Config.BasketOrder,build.Basket) or 1)*.05))
    v.Fill.Size=Vector3.new(1.35,height,1.7);v.Fill.CFrame=pad.CFrame*CFrame.new(1.1,1.2+height/2,1.45);v.Fill.Transparency=stored==0 and 1 or 0
-   v.Label.Text=(pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Repair bay&quot; or pad:GetAttribute(&quot;OreType&quot;)..&quot; &quot;..stored..&quot;/&quot;..capacity)..&quot; • Drill &quot;..math.floor(fraction*100)..&quot;%\n&quot;..(durability&lt;=0 and &quot;BROKEN • needs spanner + ores&quot; or pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Idle • manage to repair&quot; or working and (build.Frame==&quot;F2&quot; and &quot;Twin drills • 2× production&quot; or &quot;Drilling&quot;) or &quot;Basket full • collect nearby&quot;)
+   v.Label.Text=(pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Repair bay&quot; or pad:GetAttribute(&quot;OreType&quot;)..&quot; &quot;..stored..&quot;/&quot;..capacity)..&quot; • Drill &quot;..math.floor(fraction*100)..&quot;%\n&quot;..(durability&lt;=0 and &quot;BROKEN • needs wrench + ores&quot; or pad:GetAttribute(&quot;RepairOnly&quot;) and &quot;Open miner menu to repair&quot; or working and (build.Frame==&quot;F2&quot; and &quot;Twin drills • mines twice as fast&quot; or &quot;Drilling&quot;) or &quot;Basket full • collect nearby&quot;)
   end
  end
  for id,v in visuals do if not placements:FindFirstChild(id) or not pads:FindFirstChild(id) then v.Model:Destroy();visuals[id]=nil end end
@@ -7280,7 +7281,7 @@ local function quoteText(quote)
   local n=quote.Ores[ore] or 0
   if n&gt;0 then table.insert(costs,ore..&quot; &quot;..compact(n)..&quot; (&quot;..compact(bag[ore].Value+warehouse[ore].Value)..&quot; available)&quot;) end
  end
- if (quote.DoubleFrames or 0)&gt;0 then table.insert(costs,&quot;1 double frame (&quot;..(player:GetAttribute(&quot;DoubleFrames&quot;) or 0)..&quot; saved)&quot;) end
+ if (quote.DoubleFrames or 0)&gt;0 then table.insert(costs,&quot;1 double frame (&quot;..(player:GetAttribute(&quot;DoubleFrames&quot;) or 0)..&quot; available)&quot;) end
  return table.concat(costs,&quot; • &quot;)
 end
 local function doubleFramePrice()
@@ -7296,7 +7297,7 @@ end
 local function minerCost(q)
  local costs={&quot;◉ &quot;..compact(q.Cash)}
  for _,ore in Config.InventoryOreOrder do if (q.Ores[ore] or 0)&gt;0 then table.insert(costs,compact(q.Ores[ore])..&quot; &quot;..ore) end end
- if (q.DoubleFrames or 0)&gt;0 then table.insert(costs,&quot;1 saved double frame&quot;) end
+ if (q.DoubleFrames or 0)&gt;0 then table.insert(costs,&quot;1 double frame&quot;) end
  return table.concat(costs,&quot; + &quot;)
 end
 local function affordable(quote,ignoreLevel)
@@ -7320,7 +7321,7 @@ local function drawPickaxes()
   local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request(&quot;Pickaxes&quot;,id) end end,id)
   watch(function()
    local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute(&quot;Kind&quot;)==id then n+=1 end end
-   text.Text=d.Name..&quot; pickaxe • &quot;..n..&quot; in bag\nDurability &quot;..compact(d.Durability)..&quot; • Clay yield x&quot;..Rules.Yield(d.Strength,&quot;Clay&quot;)
+   text.Text=d.Name..&quot; pickaxe • &quot;..n..&quot; in bag\nMines up to &quot;..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)]
    cost.Text=quoteText(quote)
    UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
   end)
@@ -7391,20 +7392,20 @@ local function drawUpgrades()
  end
  do
   local torch,desc,price=tile(grid,&quot;BuyTorch&quot;,&quot;Torch&quot;,Color3.fromRGB(237,162,69),function() request(&quot;Torch&quot;) end)
-  desc.Text=&quot;Torch • 5m held\n25m placed fresh\nKeeps wear.&quot;
+  desc.Text=&quot;Torch\n5 min in hand\nUp to 25 min placed&quot;
   watch(function()
    price.Text=&quot;◉ &quot;..Config.Torch.Price..&quot; +&quot;..Config.Torch.Coal..&quot; Coal&quot;
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
    UI.Affordability(torch,price,cash.Value&gt;=Config.Torch.Price and coal&gt;=Config.Torch.Coal and Rules.BagUsed(player)-math.min(Config.Torch.Coal,player.Inventory.Coal.Value)+1&lt;=Progression.Capacity(player),1,Progression.PlayerLevel(player))
   end)
   local row,text,cost=tile(grid,&quot;BuyBread&quot;,&quot;Bread&quot;,Color3.fromRGB(194,133,61),function() request(&quot;Bread&quot;) end)
-  text.Text=&quot;Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack.&quot;
+  text.Text=&quot;Bread\nRecover energy twice as fast for 1 minute.&quot;
   watch(function()
    cost.Text=&quot;◉ &quot;..Config.Bread.Price
    UI.Affordability(row,cost,cash.Value&gt;=Config.Bread.Price and Rules.BagUsed(player)&lt;Progression.Capacity(player),Config.Bread.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local drink,caption,price=tile(grid,&quot;BuyEnergyDrink&quot;,&quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),function() request(&quot;EnergyDrink&quot;) end)
-  caption.Text=&quot;Energy drink\n+100 energy up to maximum. One bag space; equip to drink.&quot;
+  caption.Text=&quot;Energy drink\nRestores up to 100 energy. Equip to drink.&quot;
   local definition=CommerceConfig.Products.EnergyDrink
   watch(function()
    local info=passInfo[definition.Id]
@@ -7597,7 +7598,7 @@ local function drawInventory()
   end
  end
  local spannerUses=player:GetAttribute(&quot;SpannerUses&quot;) or 0
- if spannerUses&gt;0 then item(&quot;Spanners&quot;,&quot;Spanner ×&quot;..math.ceil(spannerUses/10)..&quot;\n&quot;..spannerUses..&quot; repair uses&quot;,&quot;Spanner&quot;) end
+ if spannerUses&gt;0 then item(&quot;Spanners&quot;,&quot;Wrench ×&quot;..math.ceil(spannerUses/10)..&quot;\n&quot;..spannerUses..&quot; repair uses&quot;,&quot;Spanner&quot;) end
  for _,id in Config.InventoryOreOrder do
   if bag[id].Value&gt;0 then item(id..&quot;Stack&quot;,id..&quot; ×&quot;..bag[id].Value,&quot;Ore&quot;,Config.Ores[id].Color) end
  end
@@ -7648,7 +7649,7 @@ local function startConstruction(key)
  construction={Key=key};picker=nil;render();request(&quot;Miners&quot;,key)
 end
 local function drawMinerShop()
- if Progression.PlayerLevel(player)&lt;Config.MinersLevel then labelRow(&quot;MINERS WORKSHOP • LEVEL &quot;..Config.MinersLevel,66);labelRow(&quot;Mine ores by hand to earn XP. Each completed hit grants the ore strength in XP, regardless of yield.&quot;,100);UI.Text(footer,&quot;Level &quot;..Progression.PlayerLevel(player)..&quot; / &quot;..Config.MinersLevel..&quot; • Automation unlocks here&quot;,UDim2.fromScale(1,1));return end
+ if Progression.PlayerLevel(player)&lt;Config.MinersLevel then labelRow(&quot;MINERS WORKSHOP • LEVEL &quot;..Config.MinersLevel,66);labelRow(&quot;Mine ore with a pickaxe to earn XP and reach level 10. You can then build miners here.&quot;,100);UI.Text(footer,&quot;Level &quot;..Progression.PlayerLevel(player)..&quot; / &quot;..Config.MinersLevel..&quot; • Automation unlocks here&quot;,UDim2.fromScale(1,1));return end
  if construction then drawConstruction();return end
  if not minerPage then
   local narrow=gui.AbsoluteSize.X&lt;600
@@ -7660,7 +7661,7 @@ local function drawMinerShop()
   local caption=UI.Text(spanner,&quot;&quot;,UDim2.new(1,-72,1,0),UDim2.fromOffset(68,0),13)
   watch(function()
    local q={Cash=Config.Spanner.Price,Ores=Config.Spanner.Costs,RequiredLevel=Config.Spanner.RequiredLevel}
-   caption.Text=&quot;BUY SPANNER • 10 USES\n&quot;..minerCost(q)..&quot;\n&quot;..(player:GetAttribute(&quot;SpannerUses&quot;) or 0)..&quot; repair uses in bag&quot;
+   caption.Text=&quot;BUY WRENCH • 10 USES\n&quot;..minerCost(q)..&quot;\n&quot;..(player:GetAttribute(&quot;SpannerUses&quot;) or 0)..&quot; repair uses in bag&quot;
    UI.Affordability(spanner,caption,affordable(q),q.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local supply=UI.Row(body,narrow and 90 or 68);supply.Name=&quot;DoubleFrameOffer&quot;
@@ -7668,7 +7669,7 @@ local function drawMinerShop()
   local frameThumb=Instance.new(&quot;Frame&quot;);frameThumb.Size=UDim2.fromOffset(80,60);frameThumb.BackgroundTransparency=1;frameThumb.Parent=paid
   MinerPreview.Thumbnail(frameThumb,{Head=&quot;H1&quot;,Engine=&quot;E1&quot;,Basket=&quot;B1&quot;,Frame=&quot;F2&quot;},&quot;Frame&quot;)
   local paidText=UI.Text(paid,&quot;&quot;,UDim2.new(1,-90,1,0),UDim2.fromOffset(86,0),13)
-  watch(function() paidText.Text=&quot;DOUBLE FRAME • &quot;..doubleFramePrice()..&quot; each\nTwo matching heads • 2× production • &quot;..(player:GetAttribute(&quot;DoubleFrames&quot;) or 0)..&quot; saved frames&quot; end)
+  watch(function() paidText.Text=&quot;DOUBLE FRAME • &quot;..doubleFramePrice()..&quot; each\nTwo matching heads • mines twice as fast • &quot;..(player:GetAttribute(&quot;DoubleFrames&quot;) or 0)..&quot; frames available&quot; end)
   labelRow(&quot;EDIT A MINER IN YOUR BAG&quot;,34)
   local count=0
   for _,item in ipairs(miners:GetChildren()) do
@@ -7676,13 +7677,13 @@ local function drawMinerShop()
    if spec and not item:GetAttribute(&quot;Building&quot;) then
     count+=1
     local health=item:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[spec.Head].Durability
-    local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name..&quot; • &quot;..Config.Engines[spec.Engine].Name..&quot;\n&quot;..Config.Baskets[spec.Basket].Name..&quot; • &quot;..Config.Frames[spec.Frame].Name..&quot;\nDrill &quot;..math.floor(health/Config.Heads[spec.Head].Durability*100)..&quot;% • #&quot;..item.Name:sub(1,6),UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage=&quot;Build&quot;;build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
+    local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name..&quot; • &quot;..Config.Engines[spec.Engine].Name..&quot;\n&quot;..Config.Baskets[spec.Basket].Name..&quot; • &quot;..Config.Frames[spec.Frame].Name..&quot;\nDrill &quot;..math.floor(health/Config.Heads[spec.Head].Durability*100)..&quot;%&quot;,UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage=&quot;Build&quot;;build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
     local caption=button.Text;button.Text=&quot;&quot;;local thumb=Instance.new(&quot;Frame&quot;);thumb.Size=UDim2.fromOffset(112,82);thumb.Position=UDim2.fromOffset(2,2);thumb.BackgroundTransparency=1;thumb.Parent=button;MinerPreview.Thumbnail(thumb,spec);UI.Text(button,caption,UDim2.new(1,-126,1,0),UDim2.fromOffset(120,0),13)
     button.Name=&quot;EditMiner_&quot;..item.Name
    end
   end
   if count==0 then labelRow(&quot;No miners in your bag. Build one, or retrieve an installed miner to edit it.&quot;,66) end
-  UI.Text(footer,&quot;Editing replaces selected parts at their full gold coin and ore price. Existing parts receive no credit.&quot;,UDim2.fromScale(1,1))
+  UI.Text(footer,&quot;Editing replaces selected parts at their full gold coin and ore price. Replaced parts are not refunded.&quot;,UDim2.fromScale(1,1))
   return
  end
  local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
@@ -7726,7 +7727,7 @@ local function drawMinerShop()
   for _,id in ipairs(orders[category]) do
    local definition=maps[category][id]
    local row=UI.ClickRow(options,gui.AbsoluteSize.X&lt;550 and 190 or 132,function() if Progression.PlayerLevel(player)&gt;=(definition.RequiredLevel or 1) then build[category]=id;picker=nil;render() end end);row.Name=&quot;Choose&quot;..id
-   local detail=category==&quot;Head&quot; and (&quot;Mines through &quot;..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category==&quot;Engine&quot; and string.format(&quot;%.2fs per cycle&quot;,definition.Interval) or category==&quot;Basket&quot; and (compact(definition.Capacity)..&quot; ore capacity&quot;) or definition.Description
+   local detail=category==&quot;Head&quot; and (&quot;Mines through &quot;..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category==&quot;Engine&quot; and (id==&quot;E1&quot; and &quot;Steady mining speed&quot; or math.floor((Config.Engines.E1.Interval/definition.Interval-1)*100+.5)..&quot;% faster than the starter engine&quot;) or category==&quot;Basket&quot; and (compact(definition.Capacity)..&quot; ore capacity&quot;) or definition.Description
    local thumb=Instance.new(&quot;Frame&quot;);thumb.Name=&quot;PartPicture&quot;;thumb.Size=UDim2.new(.24,-4,1,-12);thumb.Position=UDim2.fromOffset(4,6);thumb.BackgroundTransparency=1;thumb.Parent=row
    local picture={Head=build.Head,Engine=build.Engine,Basket=build.Basket,Frame=build.Frame};picture[category]=id;MinerPreview.Thumbnail(thumb,picture,category)
    UI.Text(row,definition.Name..(build[category]==id and &quot; • Selected&quot; or &quot;&quot;)..&quot;\n&quot;..detail,UDim2.new(.38,-8,1,0),UDim2.new(.24,4,0,0),13)
@@ -7735,7 +7736,7 @@ local function drawMinerShop()
     local multiplier=category==&quot;Head&quot; and (Config.Frames[build.Frame].Heads or 1) or 1
     local ores={};for ore,n in definition.Costs do ores[ore]=n*multiplier end
     local q={Cash=definition.Price*multiplier,Ores=ores,RequiredLevel=definition.RequiredLevel};cost.Text=minerCost(q)
-    if category==&quot;Frame&quot; and id==&quot;F2&quot; then cost.Text=doubleFramePrice()..&quot; per frame\n&quot;..(player:GetAttribute(&quot;DoubleFrames&quot;) or 0)..&quot; saved • buy at miner menu&quot; elseif multiplier==2 then cost.Text=&quot;MATCHED PAIR\n&quot;..cost.Text end
+    if category==&quot;Frame&quot; and id==&quot;F2&quot; then cost.Text=doubleFramePrice()..&quot; per frame\n&quot;..(player:GetAttribute(&quot;DoubleFrames&quot;) or 0)..&quot; available • buy at workshop&quot; elseif multiplier==2 then cost.Text=&quot;TWO DRILL HEADS\n&quot;..cost.Text end
     UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player))
    end)
   end
@@ -7759,7 +7760,7 @@ local function drawSpot()
    local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=bag[ore].Value+warehouse[ore].Value end
    local q=Rules.Repair(build.Head,record:GetAttribute(&quot;HeadDurability&quot;) or Config.Heads[build.Head].Durability,available,Rules.HeadCount(build))
    local costs={};for _,ore in ipairs(Config.InventoryOreOrder) do if (q.Costs[ore] or 0)&gt;0 then table.insert(costs,compact(q.Costs[ore])..&quot; &quot;..ore) end end
-   repair.Text=&quot;DRILL &quot;..math.floor(q.Remaining/q.Max*100)..&quot;%\n&quot;..(q.Gain&gt;0 and (player:GetAttribute(&quot;SpannerUses&quot;) or 0)&gt;=1 and &quot;Repair +&quot;..compact(q.Gain)..&quot;\n&quot;..table.concat(costs,&quot; + &quot;)..&quot; + 1 spanner use&quot; or q.Remaining==q.Max and &quot;Fully repaired&quot; or (player:GetAttribute(&quot;SpannerUses&quot;) or 0)&lt;1 and &quot;Buy a spanner&quot; or &quot;Needs repair ores&quot;)
+   repair.Text=&quot;DRILL &quot;..math.floor(q.Remaining/q.Max*100)..&quot;%\n&quot;..(q.Gain&gt;0 and (player:GetAttribute(&quot;SpannerUses&quot;) or 0)&gt;=1 and &quot;Repair to &quot;..math.floor((q.Remaining+q.Gain)/q.Max*100)..&quot;%\n&quot;..table.concat(costs,&quot; + &quot;)..&quot; + 1 wrench use&quot; or q.Remaining==q.Max and &quot;Fully repaired&quot; or (player:GetAttribute(&quot;SpannerUses&quot;) or 0)&lt;1 and &quot;Buy a wrench&quot; or &quot;Needs repair ores&quot;)
    UI.Affordability(repair,repair,q.Gain&gt;0 and (player:GetAttribute(&quot;SpannerUses&quot;) or 0)&gt;=1);if q.Remaining==q.Max then repair.TextColor3=UI.Colors.Text end
   end)
  end
@@ -8496,7 +8497,7 @@ local warning=UI.Text(card,&quot;Try not to die — you&apos;ll lose everything 
 local messages={
  [0]={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Your mining empire starts here! Head to the pickaxe shop and buy your first pickaxe.&quot;},
  [1]={&quot;READY TO MINE&quot;,&quot;Pickaxe ready! Head into the valley, equip it, and mine some Clay.&quot;},
- [2]={&quot;YOUR FIRST ORE!&quot;,&quot;Well done! Fill your bag, then return to the ore shop to sell it and grow your mining empire. Every ore you mine also earns XP, helping you level up and mine faster and more easily.&quot;},
+ [2]={&quot;YOUR FIRST ORE!&quot;,&quot;Well done! Fill your bag, then return to the ore shop to sell it and grow your mining empire. Mining ore earns XP, helping you level up and unlock better equipment.&quot;},
  [3]={&quot;YOUR FIRST SALE!&quot;,&quot;Spend your hard-earned coins at the temple or item shop. And once you reach level 4, visit the pickaxe shop to improve your pickaxe.&quot;},
 }
 local energyDismissed=false
@@ -8504,14 +8505,16 @@ local energyShowing=false
 local sideShowing
 local sideDismissed={}
 local breadTipAfter=0
-local menuTips={Workshop=&quot;Miners&quot;,MinerBuilt=&quot;Miners&quot;,MinerPlaced=&quot;Spot&quot;,MinerCare=&quot;Spot&quot;,Warehouse=&quot;Warehouse&quot;,Temple=&quot;Temple&quot;,Bag=&quot;Inventory&quot;}
+local menuTips={Workshop=&quot;Miners&quot;,MinerBuilt=&quot;Miners&quot;,MinerPlaced=&quot;Spot&quot;,MinerCare=&quot;Spot&quot;,Spanner=&quot;Miners&quot;,Warehouse=&quot;Warehouse&quot;,Temple=&quot;Temple&quot;,Bag=&quot;Inventory&quot;}
 local sideTips={
- {&quot;Workshop&quot;,&quot;BUILD YOUR FIRST MINER&quot;,&quot;Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. The head sets strength, the engine sets speed, and the basket sets storage. Check the full cost before building.&quot;},
+ {&quot;Pedlar&quot;,&quot;MEET THE TRAVELLING PEDLAR&quot;,&quot;Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way.&quot;},
+ {&quot;Spanner&quot;,&quot;REPAIRING YOUR MINERS&quot;,&quot;Your wrench has 10 uses. To repair a miner, open its pad menu and choose Repair. Each repair needs one wrench use and some ores from your bag or warehouse.&quot;},
+ {&quot;Workshop&quot;,&quot;BUILD YOUR FIRST MINER&quot;,&quot;Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. Better heads mine harder ores, engines mine faster, and baskets hold more ore. Check the full cost before building.&quot;},
  {&quot;MinerBuilt&quot;,&quot;YOUR MINER IS READY!&quot;,&quot;Your new miner is in your bag! Find a miner pad in the valley, then press F or tap Miners nearby. Select your miner to place it. Its head must be strong enough for that deposit.&quot;},
  {&quot;MinerPlaced&quot;,&quot;YOUR FIRST PLACED MINER!&quot;,&quot;Walk close to collect your miner&apos;s ore into free bag space. A full basket pauses mining. Miners work only while you are playing and earn ore, not XP; keep mining by hand to level up.&quot;},
- {&quot;MinerCare&quot;,&quot;KEEP YOUR MINER WORKING&quot;,&quot;A worn-out head stops your miner. Buy a spanner at the workshop: each has 10 repair uses. Repairs also spend head ores from your bag or warehouse; twin heads need twice the ores but still only 1 spanner use. Use the pad menu to repair, swap or retrieve miners.&quot;},
+ {&quot;MinerCare&quot;,&quot;KEEP YOUR MINER WORKING&quot;,&quot;A worn-out drill stops your miner. Buy a wrench at the workshop, then open the miner’s pad menu to repair it. Each repair needs one wrench use and some ores.&quot;},
  {&quot;Warehouse&quot;,&quot;USING YOUR WAREHOUSE&quot;,&quot;Store ores safely here. Select an ore in either grid, then use the slider to move it between your bag and warehouse. Deposit All moves what fits. At the ore shop, choose Sell from Warehouse to sell stored ores directly.&quot;},
- {&quot;Temple&quot;,&quot;UPGRADES AT THE TEMPLE&quot;,&quot;Levels unlock upgrades for purchase; they do not give them for free. Buy running, mining and energy improvements here. Auto-run and Auto-mine add saved switches in Settings, initially off. Locked cards show the level you need.&quot;},
+ {&quot;Temple&quot;,&quot;UPGRADES AT THE TEMPLE&quot;,&quot;Spend coins and ores here to improve your mining, running and energy. After buying Auto-run or Auto-mine, turn it on in Settings. Locked cards show the level you need.&quot;},
  {&quot;Bag&quot;,&quot;MAKE THE TOOLBELT YOURS&quot;,&quot;With your bag open, drag pickaxes or supplies into the ten toolbelt slots. Drag shortcuts to rearrange or remove them; removing a shortcut keeps the item. Tap a slot or use 1-9 and 0 to equip. Use B or the fixed Bag button to open your bag.&quot;},
  {&quot;Daily&quot;,&quot;YOUR FIRST FIVE MINUTES!&quot;,&quot;Well done on your first five minutes of play! Come back every day for five minutes to earn prizes!&quot;},
  {&quot;Bread&quot;,&quot;YOUR FIRST BREAD!&quot;,&quot;Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!&quot;},
@@ -8526,17 +8529,19 @@ local function update()
  local entry=messages[step]
  local menu=player:GetAttribute(&quot;LocalMenuMode&quot;)
  local shop=player:GetAttribute(&quot;LocalShopActive&quot;)==true
- local main=not shop and entry~=nil and (player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1)&lt;step and dismissed~=step
+ local merchant=player:GetAttribute(&quot;LocalMerchantActive&quot;)==true
+ local pedlar=merchant and player:GetAttribute(&quot;LocalMerchantKind&quot;)==&quot;Pedlar&quot;
+ local main=not merchant and not shop and entry~=nil and (player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1)&lt;step and dismissed~=step
  if player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not sideDismissed.Daily then main=false end
- energyShowing=not shop and not main and player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true and not energyDismissed
+ energyShowing=not merchant and not shop and not main and player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true and not energyDismissed
  if player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not sideDismissed.Daily then energyShowing=false end
  sideShowing=nil
  if not main and not energyShowing then
   for _,tip in sideTips do
-   if player:GetAttribute(tip[1]..&quot;TipTriggered&quot;)==true and player:GetAttribute(tip[1]..&quot;TipSeen&quot;)~=true and not sideDismissed[tip[1]] and (not player:GetAttribute(&quot;LocalDailyActive&quot;) or tip[1]==&quot;Daily&quot;) and (not shop or menuTips[tip[1]]==menu) and (tip[1]~=&quot;Bread&quot; or os.clock()&gt;=breadTipAfter) then sideShowing=tip;break end
+   if player:GetAttribute(tip[1]..&quot;TipTriggered&quot;)==true and player:GetAttribute(tip[1]..&quot;TipSeen&quot;)~=true and not sideDismissed[tip[1]] and (not player:GetAttribute(&quot;LocalDailyActive&quot;) or tip[1]==&quot;Daily&quot;) and (not merchant or tip[1]==&quot;Pedlar&quot;) and (tip[1]~=&quot;Pedlar&quot; or pedlar) and (not shop or menuTips[tip[1]]==menu or tip[1]==&quot;Pedlar&quot; and pedlar) and (tip[1]~=&quot;Bread&quot; or os.clock()&gt;=breadTipAfter) then sideShowing=tip;break end
   end
  end
- gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and (not shop or (sideShowing~=nil and menuTips[sideShowing[1]]==menu)) and (not player:GetAttribute(&quot;LocalDailyActive&quot;) or (sideShowing~=nil and sideShowing[1]==&quot;Daily&quot;)) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
+ gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and (not shop or (sideShowing~=nil and (menuTips[sideShowing[1]]==menu or sideShowing[1]==&quot;Pedlar&quot; and pedlar))) and (not player:GetAttribute(&quot;LocalDailyActive&quot;) or (sideShowing~=nil and sideShowing[1]==&quot;Daily&quot;)) and (not merchant or sideShowing~=nil and sideShowing[1]==&quot;Pedlar&quot; and pedlar) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
  player:SetAttribute(&quot;LocalTutorialActive&quot;,gui.Enabled)
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset&lt;250 and 70 or 80) or (card.Size.Y.Offset&lt;250 and 118 or 138))
@@ -8567,7 +8572,7 @@ for _,tip in sideTips do for _,suffix in {&quot;TipTriggered&quot;,&quot;TipSeen
  if tip[1]==&quot;Bread&quot; and suffix==&quot;TipTriggered&quot; and player:GetAttribute(&quot;BreadTipTriggered&quot;) then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalMenuMode&quot;,&quot;LocalDailyActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;EnergyTipTriggered&quot;,&quot;EnergyTipSeen&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalMerchantKind&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalMenuMode&quot;,&quot;LocalDailyActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal(&quot;TutorialStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;TutorialSeenStep&quot;):Connect(update)
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(update)

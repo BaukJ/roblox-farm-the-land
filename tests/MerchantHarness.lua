@@ -35,6 +35,7 @@ local function player(level)
  local p={Parent=true,Level=level,Attributes={ProfileReady=true},Root={Position=Vector3.new(-80,-4,-70)}}
  p.Character={FindFirstChildOfClass=function()return {Health=100}end,FindFirstChild=function()return p.Root end}
  function p:GetAttribute(k)return self.Attributes[k]end
+ function p:SetAttribute(k,v)self.Attributes[k]=v end
  return p
 end
 local function run(Service)
@@ -76,7 +77,7 @@ local function run(Service)
  commerce.RequestBread=function(p,discount)assert(p==buyer and discount==true);breadCalls+=1;return 'Bread' end
  commerce.PromptProduct=function(p,kind)assert(p==drinkBuyer and kind=='PedlarEnergyDrink');drinkCalls+=1;return true end
  Service.Request(buyer,'BuyBread',pedlar.Id);Service.Request(drinkBuyer,'Buy',pedlar.Id)
- assert(breadCalls==1 and drinkCalls==1,'Pedlar offers route to discounted server purchases')
+ assert(breadCalls==1 and drinkCalls==1,'Pedlar offers route to discounted server purchases');assert(buyer:GetAttribute('PedlarTipTriggered')==true,'Opening pedlar must trigger introduction')
  local torchBuyer=player(3);local distant=player(3);local unready=player(3)
  for _,p in {torchBuyer,distant,unready} do p.Root.Position=pedlar.Position end
  list={torchBuyer,distant,unready};Service.Step(0,10000)

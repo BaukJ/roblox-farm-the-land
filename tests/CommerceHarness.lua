@@ -54,7 +54,7 @@ local function run(Service)
  durable=true
  assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='drink'})=='granted' and p:GetAttribute('EnergyDrinks')==1)
  Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='drink'});assert(p:GetAttribute('EnergyDrinks')==1)
- assert(Service.UseDrink(p):find('below maximum') and p:GetAttribute('EnergyDrinks')==1,'Rejected drink is retained')
+ assert(Service.UseDrink(p):find('do not need') and p:GetAttribute('EnergyDrinks')==1,'Rejected drink is retained')
  assert(p:GetAttribute('ConsumedSequence')==nil,'Rejected drink has no animation')
  Sprint.Drink=function(_,amount)return amount==100 end
  equipped=false;assert(Service.UseDrink(p):find('Equip') and p:GetAttribute('EnergyDrinks')==1,'Server rejects unequipped drink use');equipped=true

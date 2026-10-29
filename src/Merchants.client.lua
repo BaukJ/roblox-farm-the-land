@@ -21,7 +21,7 @@ local promise=UI.Text(treasure,"Sold to the first buyer",UDim2.new(1,-148,0,38),
 local current;local prices={};local show
 local function close()
  if current then remotes.MerchantRequest:FireServer("Close",current.Encounter) end
- current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false)
+ current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false);player:SetAttribute("LocalMerchantKind",nil)
 end
 UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,6),close).Name="CloseMerchant"
 local cards=Instance.new("Frame");cards.Name="Offers";cards.Size=UDim2.new(1,-24,0,120);cards.Position=UDim2.fromOffset(12,88);cards.BackgroundTransparency=1;cards.Parent=panel
@@ -30,7 +30,7 @@ local bread,breadText,breadPrice=UI.ShopTile(cards,"BuyPedlarBread","Bread",Colo
  if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyBread",current.Encounter) end
 end)
 bread.LayoutOrder=1;breadPrice.RichText=true
-breadText.Text="Bread\nCarry and eat: 2× energy recovery for 1 minute. Does not stack."
+breadText.Text="Bread\nRecover energy twice as fast for 1 minute."
 local drinkText,drinkPrice;local drink
 local function purchase()
  if current and current.CanBuy then
@@ -39,12 +39,12 @@ local function purchase()
 end
 drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarDrink","EnergyDrink",Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
-drinkText.Text="Energy drink\n+100 energy up to maximum. One bag space; equip to drink."
+drinkText.Text="Energy drink\nRestores up to 100 energy. Equip to drink."
 local torch,torchText,torchPrice=UI.ShopTile(cards,"BuyPedlarTorch","Torch",Color3.fromRGB(237,162,69),function()
  if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyTorch",current.Encounter) end
 end)
 torch.LayoutOrder=3;torchPrice.RichText=true
-torchText.Text="Torch • 5m held\n25m placed fresh\nKeeps wear."
+torchText.Text="Torch\n5 min in hand\nUp to 25 min placed"
 local buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name="BuyMerchantOffer"
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X<100 or viewport.Y<100 then return end
@@ -106,9 +106,9 @@ end
 UI.Responsive(gui,function(small) title.TextSize=small and 16 or 20;layout() end)
 remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
  if action=="Close" then
-  if current and current.Encounter==offer.Encounter then current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false) end
+  if current and current.Encounter==offer.Encounter then current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false);player:SetAttribute("LocalMerchantKind",nil) end
  elseif action=="Open" or action=="Update" then
-  current=offer;panel.Visible=true;player:SetAttribute("LocalMerchantActive",true);show()
+  current=offer;panel.Visible=true;player:SetAttribute("LocalMerchantKind",offer.Kind);player:SetAttribute("LocalMerchantActive",true);show()
  end
 end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)

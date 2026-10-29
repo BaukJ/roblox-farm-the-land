@@ -87,9 +87,9 @@ function Economy.BuySpanner(player)
  local ok,reason=Economy.Afford(player,q);if not ok then return reason end
  local spent=0;for ore,n in d.Costs do spent+=math.min(n,player.Inventory[ore].Value) end
  local uses=player:GetAttribute("SpannerUses") or 0
- if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a spanner." end
- Economy.Spend(player,q);player:SetAttribute("SpannerUses",uses+d.Uses)
- return "Spanner added to your bag: 10 repairs."
+ if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for a wrench." end
+ Economy.Spend(player,q);player:SetAttribute("SpannerUses",uses+d.Uses);player:SetAttribute("SpannerTipTriggered",true)
+ return "Wrench added to your bag: 10 repairs."
 end
 function Economy.SellMiner(player,id)
  if typeof(id)~="string" then return "Choose a miner in your bag." end

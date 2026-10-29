@@ -57,7 +57,7 @@ RunService.RenderStepped:Connect(function(dt)
    if v.Hum.Volume>.005 then if not v.Hum.IsPlaying then v.Hum:Play() end elseif v.Hum.IsPlaying then v.Hum:Stop() end
    local height=math.max(.05,stored/capacity*(.9+(table.find(Config.BasketOrder,build.Basket) or 1)*.05))
    v.Fill.Size=Vector3.new(1.35,height,1.7);v.Fill.CFrame=pad.CFrame*CFrame.new(1.1,1.2+height/2,1.45);v.Fill.Transparency=stored==0 and 1 or 0
-   v.Label.Text=(pad:GetAttribute("RepairOnly") and "Repair bay" or pad:GetAttribute("OreType").." "..stored.."/"..capacity).." • Drill "..math.floor(fraction*100).."%\n"..(durability<=0 and "BROKEN • needs spanner + ores" or pad:GetAttribute("RepairOnly") and "Idle • manage to repair" or working and (build.Frame=="F2" and "Twin drills • 2× production" or "Drilling") or "Basket full • collect nearby")
+   v.Label.Text=(pad:GetAttribute("RepairOnly") and "Repair bay" or pad:GetAttribute("OreType").." "..stored.."/"..capacity).." • Drill "..math.floor(fraction*100).."%\n"..(durability<=0 and "BROKEN • needs wrench + ores" or pad:GetAttribute("RepairOnly") and "Open miner menu to repair" or working and (build.Frame=="F2" and "Twin drills • mines twice as fast" or "Drilling") or "Basket full • collect nearby")
   end
  end
  for id,v in visuals do if not placements:FindFirstChild(id) or not pads:FindFirstChild(id) then v.Model:Destroy();visuals[id]=nil end end

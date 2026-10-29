@@ -13,24 +13,24 @@ local Config = {
  PersonalUpgrades={ContinuousMining=true,MiningSpeed=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
  UpgradeOrder={"ContinuousMining","MiningSpeed","AutoMine","AutoRun","Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"},
  Upgrades={
-  ContinuousMining={Name="Continuous mining",Description="Keep holding E to repeat mining.",MaxLevel=1,Price=60,RequiredLevel=2},
+  ContinuousMining={Name="Continuous mining",Description="Keep mining by holding the Mine button.",MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name="Auto-mine",Description="Mine nearby deposits automatically. Enable in settings.",MaxLevel=1,Price=2500,RequiredLevel=14},
   AutoRun={Name="Auto-run",Description="Always run without holding a button. Enable in settings.",MaxLevel=1,Price=500,RequiredLevel=7,Requires="Run"},
-  MiningSpeed={Name="Mining speed",Description="+20% starting speed per rank, up to 3× faster swings.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
+  MiningSpeed={Name="Mining speed",Description="Mine faster.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
    UnlockLevels={5,13,23,34,45,55,65,75,87,100}},
-  Run={Name="Run",Description="Unlock running, then improve speed from 18 to 81.",MaxLevel=30,Price=100,RequiredLevel=2,PriceGrowth=1.6,ProgressionCosts=true,
+  Run={Name="Run",Description="Increase running speed.",MaxLevel=30,Price=100,RequiredLevel=2,PriceGrowth=1.6,ProgressionCosts=true,
    UnlockLevels={2,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98}},
-  Endurance={Name="Endurance",Description="+45 maximum energy per rank, up to 1,000.",MaxLevel=20,Price=500,RequiredLevel=10,PriceGrowth=2,ProgressionCosts=true,
+  Endurance={Name="Endurance",Description="Mine and run for longer before resting.",MaxLevel=20,Price=500,RequiredLevel=10,PriceGrowth=2,ProgressionCosts=true,
    UnlockLevels={10,11,15,24,29,34,38,43,48,52,57,64,67,72,74,82,85,91,95,99}},
-  Recovery={Name="Recovery",Description="Improve energy recovery up to 3.65 per second.",MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
+  Recovery={Name="Recovery",Description="Recover energy faster.",MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
    UnlockLevels={20,24,28,33,37,41,45,49,54,58,62,66,71,75,78,84,87,92,94,100}},
-  BagCapacity={Name="Bigger bag",Description="+15 units per level.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
+  BagCapacity={Name="Bigger bag",Description="Carry more in your bag.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
   WarehouseCapacity={Name="Warehouse space",Description="Add a storage box and 100 ore spaces.",MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,11,16,22,27,33,37,43,48,54,58,64,69,74,79,85,90,94,97,100}},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Spanner={Price=1500,Costs={Clay=16,Copper=8,Coal=4},Uses=10,RequiredLevel=10},
- Frames={F1={Name="Crawler frame",Price=500,Costs={Clay=16,Copper=8,Coal=4},RequiredLevel=10,Heads=1,Description="Armoured crawler chassis with a single drill."},
- F2={Name="Double frame",Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description="Two matching heads. Double production, head purchase costs and repair ores. One spanner use per repair. One paid frame per miner."}}, FrameOrder={"F1","F2"},
+ Frames={F1={Name="Crawler frame",Price=500,Costs={Clay=16,Copper=8,Coal=4},RequiredLevel=10,Heads=1,Description="A sturdy frame with one drill."},
+ F2={Name="Double frame",Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description="Two matching drills mine twice as fast. Requires twice the head ores to build and repair."}}, FrameOrder={"F1","F2"},
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType="Mud"}},
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }
@@ -52,7 +52,7 @@ for index,row in ipairs(resources) do
  local id=row[1]; table.insert(Config.OreOrder,id)
  Config.Ores[id]={Strength=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
 end
-Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description="Workshop test mud"}
+Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description="Soft mud"}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,"Mud")
 local pickLevels={1,4,8,12,16,21,26,31,36,41,46,51,56,61,66,71,76,81,86,91,96,100}
 local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel alloy","Cobalt alloy","Titanium","Manganese steel","Chromium steel","Vanadium steel","Tungsten steel","Tungsten carbide","Ceramic tip","Silicon carbide","Boron carbide","Diamond tip","Polycrystalline diamond","Synthetic diamond","Nanodiamond","Industrial diamond"}

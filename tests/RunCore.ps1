@@ -109,3 +109,5 @@ if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 & (Join-Path $PSScriptRoot 'RunSwing.ps1')
 
 & (Join-Path $PSScriptRoot 'RunMiners.ps1')
+
+& (Join-Path $PSScriptRoot 'RunTutorials.ps1')

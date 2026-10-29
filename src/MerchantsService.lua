@@ -19,6 +19,7 @@ local function root(player)
 end
 local function send(actor,player,action)
  local talk=actor.Holders[player]
+ if action=="Open" and actor.Kind=="Pedlar" then player:SetAttribute("PedlarTipTriggered",true) end
  remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player})
 end
 local function remove(actor)
