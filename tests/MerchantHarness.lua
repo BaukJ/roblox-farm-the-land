@@ -28,6 +28,7 @@ local Offers={ChestGold=function(level)return level*5000 end}
 local Progression={PlayerLevel=function(p)return p.Level end}
 local Plan={Rooms={{-80,-4,-70},{-300,-16,-145}}}
 local Models={Create=function()return {Destroy=function(self)self.Destroyed=true end,PivotTo=function(self,frame)self.Frame=frame end}end}
+function Models.Countdown(model,remaining) model.Remaining=remaining end
 local workspace={}
 local typeof=type
 local Torches={}
@@ -49,9 +50,12 @@ local function run(Service)
  Service.Start(commerce)
  local actor=Service.Spawn('Dwarf',10000)
  Service.Step(0,10000);assert(actor.Holders[a] and actor.Holders[b],'Nearby players receive dialogue')
+ assert(actor.Model.Remaining==300,"Countdown starts at remaining visit duration")
+ Service.Step(0,10061);assert(actor.Model.Remaining==239,"Countdown advances without restarting the visit")
  local before=actor.Position
  Service.Step(1,actor.Expires+1)
  assert(not actor.Model.Destroyed and actor.Position==before,'Open dialogue prevents expiry and movement')
+ assert(actor.Model.Remaining==0,'Expired held visit displays departure after visit')
  success=false;Service.Request(a,'Buy',actor.Id)
  assert(calls==1 and not actor.Reserved,'Failed prompt releases chest')
  -- Use a new player to avoid the intentional request cooldown.

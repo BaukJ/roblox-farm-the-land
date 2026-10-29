@@ -2543,12 +2543,17 @@ function Models.Create(kind,frame,parent)
   body(&quot;Supply pack&quot;,Vector3.new(2.4,3,1.8),Vector3.new(0,3.8,1.25),Color3.fromRGB(112,80,45))
   for _,x in ipairs({-.7,.7}) do body(&quot;Energy flask&quot;,Vector3.new(.55,1.4,.55),Vector3.new(x,4.2,2.3),Color3.fromRGB(86,187,164)) end
  end
- local board=Instance.new(&quot;BillboardGui&quot;);board.Name=&quot;MerchantName&quot;;board.Size=UDim2.fromOffset(210,40);board.StudsOffset=Vector3.new(0,2.1,0);board.MaxDistance=55;board.Parent=head
- local label=Instance.new(&quot;TextLabel&quot;);label.BackgroundTransparency=1;label.Size=UDim2.fromScale(1,1);label.Text=dwarf and &quot;Borin • Gold trader&quot; or &quot;Pip • Travelling pedlar&quot;
+ local board=Instance.new(&quot;BillboardGui&quot;);board.Name=&quot;MerchantName&quot;;board.Size=UDim2.fromOffset(240,64);board.StudsOffset=Vector3.new(0,2.7,0);board.MaxDistance=55;board.Parent=head
+ local label=Instance.new(&quot;TextLabel&quot;);label.BackgroundTransparency=1;label.Size=UDim2.new(1,0,0,32);label.Text=dwarf and &quot;Borin • Gold trader&quot; or &quot;Pip • Travelling pedlar&quot;
  label.TextColor3=Color3.fromRGB(255,224,144);label.TextStrokeTransparency=.35;label.Font=Enum.Font.GothamBold;label.TextSize=16;label.Parent=board
+ local timer=label:Clone();timer.Name=&quot;MerchantCountdown&quot;;timer.Position=UDim2.fromOffset(0,32);timer.Text=&quot;&quot;;timer.TextSize=15;timer.TextColor3=Color3.fromRGB(245,241,224);timer.Parent=board
  -- The pivot is at the feet, so route heights match the ground.
  model.WorldPivot=frame;model.Parent=parent
  return model
+end
+function Models.Countdown(model,remaining)
+ local timer=model.Head.MerchantName.MerchantCountdown
+ timer.Text=remaining&gt;0 and string.format(&quot;Leaving in %d:%02d&quot;,math.floor(remaining/60),remaining%60) or &quot;Leaving after this visit&quot;
 end
 return Models
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MerchantsService</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
@@ -2662,6 +2667,10 @@ function Service.Step(dt,now)
      send(actor,player,&quot;Open&quot;)
     end
    end
+  end
+  local remaining=math.max(0,math.ceil(actor.Expires-now))
+  if actor.DisplayedRemaining~=remaining then
+   actor.DisplayedRemaining=remaining;Models.Countdown(actor.Model,remaining)
   end
   if not next(actor.Holders) and not actor.Reserved then
    if now&gt;=actor.Expires then remove(actor)
@@ -6866,7 +6875,7 @@ show=function()
  local dwarf=current.Kind==&quot;Dwarf&quot;;local definition=Config.Products[dwarf and &quot;GoldChest&quot; or &quot;PedlarEnergyDrink&quot;]
  cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text=&quot;◉ &quot;..compact(current.Amount or 0)..&quot; gold coins&quot;
  title.Text=dwarf and &quot;BORIN • GOLD TRADER&quot; or &quot;PIP • TRAVELLING PEDLAR&quot;
- message.Text=&quot;Bargains and special items&quot;
+ message.Text=&quot;◉ &quot;..compact(player.leaderstats.Cash.Value)..&quot;  •  Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
  local info=priceFor(definition)
  local preview=definition.Id==0 and RunService:IsStudio()
  current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)==&quot;number&quot;) and not current.Reserved
@@ -6900,7 +6909,17 @@ remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
 end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)
-for _,value in {player:WaitForChild(&quot;Inventory&quot;):WaitForChild(&quot;Coal&quot;),player:WaitForChild(&quot;Warehouse&quot;):WaitForChild(&quot;Coal&quot;),player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)} do
+local bagAttributes={Torches=true,EnergyDrinks=true,Bread=true,TeleportCrystals=true,SpannerUses=true,BagCapacity=true,SecondPouchOwned=true,SecondBagLevel=true,SecondPouchRank=true}
+player.AttributeChanged:Connect(function(name) if current and bagAttributes[name] then show() end end)
+for _,folder in {player:WaitForChild(&quot;Inventory&quot;),player:WaitForChild(&quot;Miners&quot;),player:WaitForChild(&quot;Pickaxes&quot;)} do
+ local function added(value)
+  if value:IsA(&quot;ValueBase&quot;) then value.Changed:Connect(function() if current then show() end end) end
+  if current then show() end
+ end
+ for _,value in folder:GetChildren() do added(value) end
+ folder.ChildAdded:Connect(added);folder.ChildRemoved:Connect(function() if current then show() end end)
+end
+for _,value in {player:WaitForChild(&quot;Warehouse&quot;):WaitForChild(&quot;Coal&quot;),player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)} do
  value.Changed:Connect(function() if current then show() end end)
 end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Miners</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
@@ -7420,7 +7439,7 @@ local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;GameInterface&quot
 local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;MainPanel&quot;; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
 panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new(&quot;UISizeConstraint&quot;); limits.MaxSize=Vector2.new(1400,1100); limits.Parent=panel
-local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
+local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name=&quot;ShopHeading&quot;
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,&quot;&quot;,UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
@@ -7444,7 +7463,7 @@ end);close.Name=&quot;CloseShop&quot;;close.TextSize=24
 UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
  panel.Size=UDim2.new(.96,0,1,-16)
- title.TextSize=small and 16 or 20
+ title.TextSize=small and 14 or 18
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 12 or 16
  if render then render() end
@@ -7453,7 +7472,11 @@ local sellHeld=false
 local sellStarted=0
 local sellTotal=0
 local sellUnits=0
-local function refresh() for _,fn in ipairs(refreshers) do fn() end end
+local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;ITEM SHOP&quot;,Temple=&quot;MINING TEMPLE&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
+local function updateHeader()
+ if mode then title.Text=(titles[mode] or mode)..&quot;\n◉ &quot;..compact(cash.Value)..&quot;  •  Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player) end
+end
+local function refresh() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
 local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
 local function labelRow(text,height)
  local row=UI.Row(body,height or 52); UI.Text(row,text,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0)); return row
@@ -7971,8 +7994,7 @@ render=function()
  panel.Size=UDim2.new(.96,0,1,mode==&quot;Inventory&quot; and -110 or -16)
  panel.Position=UDim2.new(.5,0,.5,mode==&quot;Inventory&quot; and -47 or 0)
  panel.Visible=true
- local titles={Pickaxes=&quot;PICKAXE SHOP&quot;,Upgrades=&quot;ITEM SHOP&quot;,Temple=&quot;MINING TEMPLE&quot;,Sell=&quot;SELL ORE&quot;,Warehouse=&quot;WAREHOUSE&quot;,Miners=&quot;MINERS WORKSHOP&quot;,Inventory=&quot;BAG&quot;,Spot=&quot;MINER SPOT&quot;}
- title.Text=(titles[mode] or mode)..&quot;  |  ◉ &quot;..compact(cash.Value)
+ updateHeader()
  if mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; or mode==&quot;Temple&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
  elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
 end
@@ -8093,7 +8115,7 @@ end)
 for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute(&quot;LocalDailyActive&quot;)==true or player:GetAttribute(&quot;LocalGiftActive&quot;)==true or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;)==true) end) end
 player:GetAttributeChangedSignal(&quot;DoubleXPOwned&quot;):Connect(refresh)
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; then render() else refresh() end end)
-cash.Changed:Connect(function() if mode then title.Text=title.Text:match(&quot;^(.-)  |&quot;)..&quot;  |  ◉ &quot;..compact(cash.Value) end; refresh() end)
+cash.Changed:Connect(refresh)
 local toastRevision=0
 local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0
@@ -8267,7 +8289,7 @@ RunService.RenderStepped:Connect(function(dt)
  local maximum=Progression.MaxEnergy(player)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
- fill.BackgroundColor3=energy&lt;20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
+ fill.BackgroundColor3=Color3.fromRGB(97,174,123):Lerp(Color3.fromRGB(210,65,60),math.clamp(1-2*shown/maximum,0,1))
  local remaining=math.max(0,(player:GetAttribute(&quot;BreadUntil&quot;) or 0)-os.time())
  breadIcon.Visible=remaining&gt;0
  breadTime.Text=string.format(&quot;%d:%02d&quot;,math.floor(remaining/60),remaining%60)

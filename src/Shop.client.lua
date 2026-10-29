@@ -37,7 +37,7 @@ local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.IgnoreGuiInse
 local panel=Instance.new("Frame"); panel.Name="MainPanel"; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
 panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(1400,1100); limits.Parent=panel
-local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold
+local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name="ShopHeading"
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
@@ -61,7 +61,7 @@ end);close.Name="CloseShop";close.TextSize=24
 UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
  panel.Size=UDim2.new(.96,0,1,-16)
- title.TextSize=small and 16 or 20
+ title.TextSize=small and 14 or 18
  toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 12 or 16
  if render then render() end
@@ -70,7 +70,11 @@ local sellHeld=false
 local sellStarted=0
 local sellTotal=0
 local sellUnits=0
-local function refresh() for _,fn in ipairs(refreshers) do fn() end end
+local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+local function updateHeader()
+ if mode then title.Text=(titles[mode] or mode).."\n◉ "..compact(cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player) end
+end
+local function refresh() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
 local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
 local function labelRow(text,height)
  local row=UI.Row(body,height or 52); UI.Text(row,text,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0)); return row
@@ -588,8 +592,7 @@ render=function()
  panel.Size=UDim2.new(.96,0,1,mode=="Inventory" and -110 or -16)
  panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
- local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
- title.Text=(titles[mode] or mode).."  |  ◉ "..compact(cash.Value)
+ updateHeader()
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
@@ -710,7 +713,7 @@ end)
 for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true) end) end
 player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() else refresh() end end)
-cash.Changed:Connect(function() if mode then title.Text=title.Text:match("^(.-)  |").."  |  ◉ "..compact(cash.Value) end; refresh() end)
+cash.Changed:Connect(refresh)
 local toastRevision=0
 local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0

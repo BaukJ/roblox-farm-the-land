@@ -110,6 +110,10 @@ function Service.Step(dt,now)
     end
    end
   end
+  local remaining=math.max(0,math.ceil(actor.Expires-now))
+  if actor.DisplayedRemaining~=remaining then
+   actor.DisplayedRemaining=remaining;Models.Countdown(actor.Model,remaining)
+  end
   if not next(actor.Holders) and not actor.Reserved then
    if now>=actor.Expires then remove(actor)
    elseif actor.Kind=="Dwarf" then

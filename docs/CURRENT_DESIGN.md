@@ -212,3 +212,7 @@ Player-facing wording describes benefits and actions. Temple running says “Inc
 Room2 is an enlarged asymmetric rocky quarry with two outdoor ore bays (Limestone and Copper). A low rail cave extends48 studs from its entrance, with Bauxite and both existing miner pads at its back. The Bauxite sign sits on the left of the entrance. The cart and continuous track form a spur turned away from the main road. Maintain24 studs of clear cave width and13 of headroom, plus unobstructed road entrances. Preserve all deposit/pad identities and placed miners. Covered cave lighting follows the torch system.
 
 Clearing a main-road rockfall plays an owner-local collapse of24 boulders with a short dust puff. It plays only on a nearby uncleared-to-cleared transition, never when loading an already-open passage. The path opens immediately; fragments are non-colliding and clean themselves up. Eight permanent non-colliding boulders at each rockfall’s verges remain as shared map scenery after the personal central pile disappears. Shortcut blocked-passage walls, five-hit rules and saved progress stay unchanged.
+
+## Merchant and shop clarity (2026-10-29)
+
+Pedlar and dwarf show a shared server countdown above their heads. If an open conversation or reserved chest delays departure, the expired timer says “Leaving after this visit”. Energy stays green at half capacity or above, then smoothly blends to red at empty. Shop headers show current gold beside Bag used/capacity; the pedlar shop includes the same information and updates as possessions/capacity change.

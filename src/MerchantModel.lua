@@ -34,11 +34,16 @@ function Models.Create(kind,frame,parent)
   body("Supply pack",Vector3.new(2.4,3,1.8),Vector3.new(0,3.8,1.25),Color3.fromRGB(112,80,45))
   for _,x in ipairs({-.7,.7}) do body("Energy flask",Vector3.new(.55,1.4,.55),Vector3.new(x,4.2,2.3),Color3.fromRGB(86,187,164)) end
  end
- local board=Instance.new("BillboardGui");board.Name="MerchantName";board.Size=UDim2.fromOffset(210,40);board.StudsOffset=Vector3.new(0,2.1,0);board.MaxDistance=55;board.Parent=head
- local label=Instance.new("TextLabel");label.BackgroundTransparency=1;label.Size=UDim2.fromScale(1,1);label.Text=dwarf and "Borin • Gold trader" or "Pip • Travelling pedlar"
+ local board=Instance.new("BillboardGui");board.Name="MerchantName";board.Size=UDim2.fromOffset(240,64);board.StudsOffset=Vector3.new(0,2.7,0);board.MaxDistance=55;board.Parent=head
+ local label=Instance.new("TextLabel");label.BackgroundTransparency=1;label.Size=UDim2.new(1,0,0,32);label.Text=dwarf and "Borin • Gold trader" or "Pip • Travelling pedlar"
  label.TextColor3=Color3.fromRGB(255,224,144);label.TextStrokeTransparency=.35;label.Font=Enum.Font.GothamBold;label.TextSize=16;label.Parent=board
+ local timer=label:Clone();timer.Name="MerchantCountdown";timer.Position=UDim2.fromOffset(0,32);timer.Text="";timer.TextSize=15;timer.TextColor3=Color3.fromRGB(245,241,224);timer.Parent=board
  -- The pivot is at the feet, so route heights match the ground.
  model.WorldPivot=frame;model.Parent=parent
  return model
+end
+function Models.Countdown(model,remaining)
+ local timer=model.Head.MerchantName.MerchantCountdown
+ timer.Text=remaining>0 and string.format("Leaving in %d:%02d",math.floor(remaining/60),remaining%60) or "Leaving after this visit"
 end
 return Models

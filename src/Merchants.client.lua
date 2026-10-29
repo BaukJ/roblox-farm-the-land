@@ -79,7 +79,7 @@ show=function()
  local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
  cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
- message.Text="Bargains and special items"
+ message.Text="◉ "..compact(player.leaderstats.Cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player)
  local info=priceFor(definition)
  local preview=definition.Id==0 and RunService:IsStudio()
  current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)=="number") and not current.Reserved
@@ -113,6 +113,16 @@ remotes.MerchantDialogue.OnClientEvent:Connect(function(action,offer)
 end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)
-for _,value in {player:WaitForChild("Inventory"):WaitForChild("Coal"),player:WaitForChild("Warehouse"):WaitForChild("Coal"),player:WaitForChild("leaderstats"):WaitForChild("Cash")} do
+local bagAttributes={Torches=true,EnergyDrinks=true,Bread=true,TeleportCrystals=true,SpannerUses=true,BagCapacity=true,SecondPouchOwned=true,SecondBagLevel=true,SecondPouchRank=true}
+player.AttributeChanged:Connect(function(name) if current and bagAttributes[name] then show() end end)
+for _,folder in {player:WaitForChild("Inventory"),player:WaitForChild("Miners"),player:WaitForChild("Pickaxes")} do
+ local function added(value)
+  if value:IsA("ValueBase") then value.Changed:Connect(function() if current then show() end end) end
+  if current then show() end
+ end
+ for _,value in folder:GetChildren() do added(value) end
+ folder.ChildAdded:Connect(added);folder.ChildRemoved:Connect(function() if current then show() end end)
+end
+for _,value in {player:WaitForChild("Warehouse"):WaitForChild("Coal"),player:WaitForChild("leaderstats"):WaitForChild("Cash")} do
  value.Changed:Connect(function() if current then show() end end)
 end

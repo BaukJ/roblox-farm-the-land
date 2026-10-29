@@ -64,7 +64,7 @@ RunService.RenderStepped:Connect(function(dt)
  local maximum=Progression.MaxEnergy(player)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
- fill.BackgroundColor3=energy<20 and Color3.fromRGB(194,114,75) or Color3.fromRGB(97,174,123)
+ fill.BackgroundColor3=Color3.fromRGB(97,174,123):Lerp(Color3.fromRGB(210,65,60),math.clamp(1-2*shown/maximum,0,1))
  local remaining=math.max(0,(player:GetAttribute("BreadUntil") or 0)-os.time())
  breadIcon.Visible=remaining>0
  breadTime.Text=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
