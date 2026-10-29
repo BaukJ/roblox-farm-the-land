@@ -220,3 +220,7 @@ Pedlar and dwarf show a shared server countdown above their heads. If an open co
 ## Player levels and resting shops (2026-10-29)
 
 Players show their XP-derived level above their heads, including after level changes and respawning. While seated on a village energy-rest bench, local Open buttons appear above the pickaxe shop, item shop, ore trader and warehouse. Those shops support their usual purchases/sales/transfers without leaving the bench or interrupting its recovery bonus. Temple and miner workshop require a visit. Standing closes bench-only shop access and removes the buttons; normal nearby-shop interaction continues. Server validates an alive, loaded player actually occupying a tagged village Seat, rather than trusting a Resting flag.
+
+## Village leaderboard
+
+One wooden village notice board carries All time and Server lists, each limited to ten players. Rows show username, XP-derived level and current gold balance, formatted with the existing three-significant-figure compact money formatter. Ranking uses current wallet balance, never total earnings or a historical maximum; spending can lower a rank. Server rows update while playing. All-time rows include offline players using their most recently saved wallet; existing players enter the new index after their next successful save. Global scores refresh periodically, so other servers can take a short time to catch up. Studio previews never access the live leaderboard or live profiles.

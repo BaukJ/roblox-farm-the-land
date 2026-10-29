@@ -1,12 +1,19 @@
 local a,b=player(),player()
 local A,B=factory(),factory()
-assert(A.Load(a)); a.Cash=123
+local published={}
+A.OnSaved(function(id,cash,release,xp)table.insert(published,{Id=id,Cash=cash,Release=release,XP=xp})end)
+A.OnSaved(function()error('Optional leaderboard failure')end)
+local bPublished={};B.OnSaved(function(id,cash)table.insert(bPublished,cash)end)
+assert(A.Load(a)); a.Cash=123;a.XP=597
 assert(not B.Load(b),"Concurrent session must be rejected")
 assert(A.Save(a,true)); assert(backing.Player_42.Session==nil,"Release must clear lock")
+assert(#published==1 and published[1].XP==597 and published[1].Cash==123 and published[1].Release,'Publish exact successfully saved cash, including final release; listener failure must not fail a profile save')
 assert(B.Load(b) and b.Cash==123,"Rejoin must restore saved state")
 b.Cash=456; assert(B.Save(b,false)); assert(backing.Player_42.Data.Cash==456)
+assert(#bPublished==1 and bPublished[1]==456)
 backing.Player_42.Session.Id="another-server"; b.Cash=999
 assert(not B.Save(b,true) and b.Kicked and backing.Player_42.Data.Cash==456,"Lost lock must not overwrite")
+assert(#bPublished==1,'Lost sessions must not publish leaderboard scores')
 fail=true; local c=player(); assert(not factory().Load(c),"Load failure must fail closed")
 assert(backing.Player_42.Data.Cash==456)
 print("PASS save/reload, lock exclusion, release, lost-session protection and failed-load protection")
@@ -47,12 +54,14 @@ print('PASS atomic daily marker/reward persistence, failed-save retry and reconn
 studio=true;fail=true
 local previewBuyer=player();previewBuyer.UserId=45
 local previewStore=factory();assert(previewStore.Load(previewBuyer));previewBuyer.ProfileReady=true
+local previewPublished=false;previewStore.OnSaved(function()previewPublished=true end)
 assert(not previewStore.IsDurable(previewBuyer) and previewStore.CanPurchase(previewBuyer))
 local previewGrants=0
 local function previewGrant()previewGrants+=1;previewBuyer.Cash+=1250;return true end
 assert(previewStore.GrantPurchase(previewBuyer,'studio-receipt',previewGrant))
 assert(previewStore.GrantPurchase(previewBuyer,'studio-receipt',previewGrant) and previewGrants==1)
 assert(previewBuyer.Cash==1250 and backing.Player_45==nil,'Studio purchases never write cloud profiles')
+assert(not previewPublished,'Preview must not publish durable leaderboard scores')
 studio=false;assert(not previewStore.CanPurchase(previewBuyer) and not previewStore.GrantPurchase(previewBuyer,'live-preview',previewGrant),'Live failure must remain closed')
 fail=false
 print('PASS official Studio receipt delivery once in temporary preview; live persistence guard retained')

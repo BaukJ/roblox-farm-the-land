@@ -4,6 +4,8 @@ local HttpService=game:GetService("HttpService")
 local Codec=require(script.Parent.ProfileCodec)
 local Profiles={}
 local sessions={}
+local savedListeners={}
+function Profiles.OnSaved(callback) table.insert(savedListeners,callback) end
 local store
 local storeOk,storeResult=pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and "MiningValley_Studio_v1" or "MiningValley_v1") end)
 if storeOk then store=storeResult end
@@ -64,6 +66,10 @@ local function persist(player,state,release)
   state.LastSave=os.clock()
   player:SetAttribute("SaveStatus","Saved")
   if release then sessions[player]=nil end
+  for _,callback in savedListeners do
+   local notified,message=pcall(callback,player.UserId,snapshot.Cash,release==true,snapshot.XP)
+   if not notified then warn("Saved-profile listener failed: "..tostring(message)) end
+  end
   return true
  end
  player:SetAttribute("SaveStatus","Save delayed; retrying")

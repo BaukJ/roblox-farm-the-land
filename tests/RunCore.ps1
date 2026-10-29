@@ -111,5 +111,6 @@ if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 & (Join-Path $PSScriptRoot 'RunMiners.ps1')
 
 & (Join-Path $PSScriptRoot 'RunTutorials.ps1')
+& (Join-Path $PSScriptRoot 'RunWealth.ps1')
 & (Join-Path $root '.tools/luau/luau.exe') (Join-Path $PSScriptRoot 'BenchAccessAssertions.lua')
 if($LASTEXITCODE -ne 0){throw 'Bench access tests failed'}

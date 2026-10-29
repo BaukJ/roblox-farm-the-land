@@ -253,6 +253,7 @@ function World.Build()
  local bloom=Instance.new("BloomEffect"); bloom.Name="ValleyBloom"; bloom.Intensity=.15; bloom.Size=16; bloom.Threshold=1.6; bloom.Parent=lighting
  require(script.Parent.FlowerScenery).Upgrade(map)
  require(script.Parent.ValleyWalls).Upgrade(map)
+ require(script.Parent.LeaderboardBoard).Upgrade(map)
  return walls,sell
 end
 return World

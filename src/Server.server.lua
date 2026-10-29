@@ -25,6 +25,7 @@ Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
 -- still generate a world when they do not yet contain the baked map.
 if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
+require(script.Parent.WealthLeaderboard).Start()
 Torches.Start();Pickups.Start();Chests.Start();require(script.Parent.TeleportCrystals).Start()
 require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
