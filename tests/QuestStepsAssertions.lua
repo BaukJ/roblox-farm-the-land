@@ -14,3 +14,6 @@ state,count=Steps.Sample(state,point(1018,'new rig',true,30),.25);assert(count==
 state,count=Steps.Sample(nil,point(0,'run',true,0,81),.25)
 state,count=Steps.Sample(state,point(20,'run',true,0,81),.25);assert(count==6,'Upgraded running counts ground travel')
 print('PASS quest steps: grounded distance, fractions, stationary, teleport, respawn, inactive, lag and vertical discontinuities')
+
+state,count=Steps.Sample(nil,point(0,'crown',true,0,121.5),.25)
+state,count=Steps.Sample(state,point(30.375,'crown',true,0,121.5),.25);assert(count==10,'Gold crown running counts normal ground travel')

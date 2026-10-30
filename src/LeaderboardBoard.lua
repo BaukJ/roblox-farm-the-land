@@ -1,19 +1,19 @@
 -- One shared village notice board; two parchment lists on the same wooden frame.
 local Board={}
 function Board.Upgrade(map,api)
- api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
+ api=api or {};local Crown=api.Crown or require(game.ReplicatedStorage.Mining.CrownIcon);local I=api.Instance or Instance;local V=api.Vector3 or Vector3
  local C=api.CFrame or CFrame;local RGB=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild("Village leaderboard");if old then old:Destroy() end
  local model=I.new("Model");model.Name="Village leaderboard";model.Parent=map
- local frame=C.lookAt(V.new(-25,0,42),V.new(-25,0,43));model:SetAttribute("BoardFrame",frame)
+ local frame=C.lookAt(V.new(-25,-2,42),V.new(-25,-2,43));model:SetAttribute("BoardFrame",frame)
  local wood=RGB.fromRGB(104,67,39);local edge=RGB.fromRGB(157,111,62);local ink=RGB.fromRGB(66,45,29)
  local function part(name,size,offset,color,material,solid)
   local p=I.new("Part");p.Name=name;p.Size=size;p.CFrame=frame*C.new(offset);p.Color=color;p.Material=material or E.Material.WoodPlanks
   p.Anchored=true;p.CanCollide=solid==true;p.CanTouch=false;p.CanQuery=solid==true;p.TopSurface=E.SurfaceType.Smooth;p.BottomSurface=E.SurfaceType.Smooth;p.Parent=model;return p
  end
  for _,x in {-14,14} do
-  part("Oak notice board post",V.new(1.2,20,1.2),V.new(x,10,.2),wood,E.Material.Wood,true)
-  part("Post iron shoe",V.new(1.35,.8,1.35),V.new(x,.4,.2),RGB.fromRGB(66,67,61),E.Material.Metal)
+  part("Oak notice board post",V.new(1.2,18,1.2),V.new(x,11,.2),wood,E.Material.Wood,true)
+  part("Post iron shoe",V.new(1.35,.8,1.35),V.new(x,2.4,.2),RGB.fromRGB(66,67,61),E.Material.Metal)
   part("Carved post cap",V.new(1.8,.5,1.8),V.new(x,20,.2),edge,E.Material.Wood)
  end
  for y=5,18,2 do part("Aged oak backing plank",V.new(28,1.95,.9),V.new(0,y,.1),wood:Lerp(edge,(y%4)*.06),E.Material.WoodPlanks,true) end
@@ -39,14 +39,18 @@ function Board.Upgrade(map,api)
   local paper=I.new("Frame");paper.Name="Parchment";paper.Size=U.fromScale(1,1);paper.BorderSizePixel=0;paper.BackgroundColor3=RGB.fromRGB(240,224,187);paper.Parent=gui
   local heading=text(gui,"Heading",definition[2],U.new(1,0,0,60),U.new(),38);heading.Font=E.Font.GothamBold
   local line=I.new("Frame");line.Name="Rule";line.BorderSizePixel=0;line.BackgroundColor3=RGB.fromRGB(152,116,70);line.Position=U.fromOffset(28,62);line.Size=U.new(1,-56,0,3);line.Parent=gui
-  text(gui,"LevelHeading","LEVEL",U.new(.14,0,0,20),U.new(.55,0,0,66),17)
-  for row=1,10 do
-   local cell=I.new("Frame");cell.Name="Row"..row;cell.Size=U.new(1,-36,0,42);cell.Position=U.fromOffset(18,90+(row-1)*48);cell.BorderSizePixel=0
+  text(gui,"LevelHeading","LEVEL",U.new(.14,0,0,20),U.new(.65,0,0,66),19)
+  for row=1,6 do
+   local cell=I.new("Frame");cell.Name="Row"..row;cell.Size=U.new(1,-36,0,72);cell.Position=U.fromOffset(18,92+(row-1)*78);cell.BorderSizePixel=0
    cell.BackgroundColor3=RGB.fromRGB(172,137,87);cell.BackgroundTransparency=row%2==0 and .92 or 1;cell.Parent=gui
-   local name=text(cell,"PlayerName","",U.new(.55,-12,1,0),U.fromOffset(10,0),28);name.TextXAlignment=E.TextXAlignment.Left;name.TextScaled=true
-   local size=I.new("UITextSizeConstraint");size.MaxTextSize=28;size.MinTextSize=16;size.Parent=name
-   text(cell,"Level","",U.new(.14,0,1,0),U.new(.55,0,0,0),24)
-   local money=text(cell,"Money","",U.new(.31,-10,1,0),U.new(.69,0,0,0),31);money.TextXAlignment=E.TextXAlignment.Right;money.Font=E.Font.GothamBold
+   local rank=text(cell,"Rank",tostring(row),U.new(.1,0,1,0),U.new(),36);rank.Font=E.Font.GothamBold
+   if definition[1]=="Server" and row<=3 then
+    rank.Text="";local icon=I.new("Frame");icon.Name="RankIcon";icon.Size=U.fromOffset(43,43);icon.Position=U.fromOffset(7,13);icon.BackgroundTransparency=1;icon.Parent=cell;Crown.Create(icon,row,api)
+   end
+   local name=text(cell,"PlayerName","",U.new(.55,-8,1,0),U.new(.1,6,0,0),40);name.TextXAlignment=E.TextXAlignment.Left;name.TextScaled=true
+   local size=I.new("UITextSizeConstraint");size.MaxTextSize=40;size.MinTextSize=16;size.Parent=name
+   text(cell,"Level","",U.new(.14,0,1,0),U.new(.65,0,0,0),36)
+   local money=text(cell,"Money","",U.new(.21,-6,1,0),U.new(.79,0,0,0),39);money.TextXAlignment=E.TextXAlignment.Right;money.Font=E.Font.GothamBold
   end
   text(gui,"Status",definition[1]=="AllTime" and "Loading…" or "Waiting for miners…",U.new(1,-50,0,100),U.fromOffset(25,220),29)
   for _,x in {-5.7,5.7} do

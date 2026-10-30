@@ -1,5 +1,5 @@
 -- Room two's asymmetric quarry and walk-in rail adit. Stable ore/pad IDs survive.
-local Hollow={Version=5}
+local Hollow={Version=6}
 function Hollow.Upgrade(map,api)
  api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
  local I=api.Instance or Instance;local E=api.Enum or Enum;local RGB=api.Color3 or Color3
@@ -99,19 +99,21 @@ function Hollow.Upgrade(map,api)
    end
   end
  end
- -- Low walk-in rail cave, with the Bauxite deposit at its back.
- part("Rail cave floor",V.new(32,6,58),cave*CF.new(0,-3,21),stone,E.Material.Slate,true)
+ -- Keep the entrance narrow; a small wider working bay separates miners from the rails.
+ part("Rail cave floor",V.new(44,6,58),cave*CF.new(0,-3,21),stone,E.Material.Slate,true)
  for _,side in {-1,1} do
-  part("Rail cave wall",V.new(8,24,54),cave*CF.new(side*16,10,21),stone,E.Material.Rock,true)
+  part("Rail cave wall",V.new(8,24,30),cave*CF.new(side*16,10,9),stone,E.Material.Rock,true)
+  part("Rail cave bay wall",V.new(8,24,24),cave*CF.new(side*22,10,36),stone,E.Material.Rock,true)
+  part("Rail cave shoulder",V.new(6,24,4),cave*CF.new(side*19,10,23),stone,E.Material.Rock,true)
   for z=-5,45,9 do
-   local p=part("Adit fractured cheek",V.new(6,19,10),cave*CF.new(side*20,9,z),RGB.fromRGB(106+z%8,113,109),E.Material.Slate,false,"WedgePart")
+   local p=part("Adit fractured cheek",V.new(6,19,10),cave*CF.new(side*(z>=24 and 26 or 20),9,z),RGB.fromRGB(106+z%8,113,109),E.Material.Slate,false,"WedgePart")
    p.CFrame*=CF.Angles(0,side*math.pi/2,.08*side)
   end
  end
- part("Tunnel ceiling",V.new(40,10,58),cave*CF.new(0,18,21),stone,E.Material.Rock,true)
- part("Rail cave end",V.new(40,24,8),cave*CF.new(0,10,50),RGB.fromRGB(72,82,80),E.Material.Rock,true)
+ part("Tunnel ceiling",V.new(52,10,58),cave*CF.new(0,18,21),stone,E.Material.Rock,true)
+ part("Rail cave end",V.new(52,24,8),cave*CF.new(0,10,50),RGB.fromRGB(72,82,80),E.Material.Rock,true)
  local bauxite=map:FindFirstChild("BauxiteWall");assert(bauxite,"Missing Bauxite deposit")
- local oldFace=bauxite.CFrame;local face=cave*CF.new(0,5.5,44)
+ local oldFace=bauxite.CFrame;local face=cave*CF.new(17,5.5,35)*CF.Angles(0,math.pi/2,0)
  for _,p in map.Scenery:GetChildren() do if p:IsA("BasePart") and (p.CFrame.Position-oldFace.Position).Magnitude<22 then
   if p.Name=="Bauxite vein" or p.Name=="Weathered rock" then p.CFrame=face*oldFace:ToObjectSpace(p.CFrame)
   end

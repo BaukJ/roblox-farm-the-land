@@ -51,3 +51,5 @@ These are design constraints, not fixed tuning values. Honour them whenever XP, 
 - Mud sells for1 coin per unit, still costs2 strength per hit/cycle and grants no manual XP.
 
 Torch durability is per torch in held-equivalent seconds (300 full). Only equipped torches burn in the bag; storage/offline time consumes none. Ground placement consumes one carried torch and preserves its exact remaining wear, burning at1/5 rate (1500 seconds fresh), with the final10% flickering. No placed pickup. Save/death-chest transfers preserve partial torches independently without pooling, refilling or changing their bag occupancy. Legacy carried torches start full.
+
+- Server wealth crowns are temporary current-wallet rewards: gold walking2×/running1.5×/max energy+50%, silver1.5×/1.3×/+25%, bronze1.2×/1.1×/+10%. Apply after temple upgrades. Rank gains never refill energy; rank loss removes excess crown capacity. Running remains a purchased unlock. Crown ownership is not saved as an entitlement.

@@ -97,3 +97,19 @@ Sprint.Reset(p,99);local before=attrs.QuestBenchRecovered or 0;Sprint.Step(p,2);
 Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Full bench cannot repeat")
 Sprint.Reset(p,99);Sprint.Drink(p,10);Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Drink cannot masquerade as bench recovery")
 Sprint.Reset(p,99);seat.Occupant=nil;Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Unoccupied seat cannot complete rest quest")
+
+-- Crowns change both walking/running and the upgraded energy capacity.
+h.Sit=false;h.SeatPart=nil;attrs.Run=30;attrs.Endurance=20;root.AssemblyLinearVelocity={X=0,Y=0,Z=0}
+for rank,values in {{2,1.5,1.5},{1.5,1.25,1.3},{1.2,1.1,1.1}} do
+ attrs.WealthCrown=rank;Sprint.Reset(p)
+ assert(math.abs(attrs.MaxEnergy-1000*values[2])<1e-8)
+ assert(math.abs(h.WalkSpeed-16*values[1])<1e-8)
+ Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-81*values[3])<1e-8)
+ Sprint.Request(p,false);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-16*values[1])<1e-8)
+end
+attrs.WealthCrown=1;Sprint.Reset(p);Sprint.SpendMining(p,1450)
+attrs.WealthCrown=0;Sprint.Step(p,0);assert(attrs.Energy==50,"Losing capacity must not spend existing energy below the new cap")
+attrs.WealthCrown=1;Sprint.Reset(p);attrs.WealthCrown=0;Sprint.Step(p,0);assert(attrs.Energy==1000,"Lost crown removes excess capacity")
+attrs.WealthCrown=1;Sprint.Step(p,0);assert(attrs.Energy==1000,"Regaining crown never refills energy")
+attrs.WealthCrown=0;attrs.Endurance=0;attrs.Run=0;Sprint.Reset(p)
+print("PASS crown walking/running multipliers, upgraded capacity, rank loss and no refill exploit")

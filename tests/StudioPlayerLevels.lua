@@ -22,6 +22,8 @@ local function check(level)
  assert(b.Level.Text=='Level '..level,'Level text');assert(b.Enabled,'Profile ready');assert(b.AlwaysOnTop,'Visible overhead')
 end
 check(1)
+for rank=1,3 do f.Attrs:SetAttribute("WealthCrown",rank);task.wait(.1);assert(f.Player.Character.Head.PlayerLevel.CrownHolder.Crown,"Missing overhead crown") end
+f.Attrs:SetAttribute("WealthCrown",0);task.wait(.1);assert(not f.Player.Character.Head.PlayerLevel.CrownHolder.Visible)
 local P=require(game.ReplicatedStorage.Mining.Progression)
 f.Attrs:SetAttribute('XP',P.XPForLevel(37));check(37)
 f.Player.Character.Head:Destroy();local head=Instance.new('Part');head.Name='Head';head.Parent=f.Player.Character;check(37)

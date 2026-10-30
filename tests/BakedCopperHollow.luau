@@ -17,7 +17,7 @@ end end
 assert(area>math.pi*58^2*1.15,'Room floor should be substantially larger')
 assert(geometry:GetAttribute('CaveLength')==48)
 local f=geometry:GetAttribute('CaveFrame');local b=f:PointToObjectSpace(map.BauxiteWall.CFrame.Position)
-assert(math.abs(b.X)<.01 and b.Z>40,'Bauxite not inside the cave')
+assert(b.X>=16 and b.Z>=30 and b.Z<=40,'Bauxite not inside the cave')
 assert(f:PointToObjectSpace(map.Scenery.BauxiteSign.CFrame.Position).X>=20,'Sign not left of cave')
 assert(#map['Rockfall remnants']:GetChildren()==80,'Permanent verge rubble on ten rockfalls')
 local before=parts(map);assert(H.Upgrade(map,r)==geometry and before==parts(map),'Repeated upgrade changes scenery')
@@ -31,5 +31,10 @@ for _,pad in original.MinerSpots:GetChildren() do
 end
 for _,gate in original.Shortcuts:GetChildren() do assert(parts(gate)==parts(map.Shortcuts[gate.Name]) and gate.CFrame==map.Shortcuts[gate.Name].CFrame,'Passage progress geometry changed') end
 local fresh=H.Upgrade(original,r)
-assert(parts(fresh)==parts(geometry),'Fresh generation differs from migrated geometry')
+local aa,bb=fresh:GetChildren(),geometry:GetChildren();assert(#aa==#bb)
+for i,p in aa do
+ local q=bb[i];assert(p.Name==q.Name and (p.Size-q.Size).Magnitude<.002,"Fresh shape differs")
+ local a,b={p.CFrame:GetComponents()},{q.CFrame:GetComponents()}
+ for k,v in a do assert(math.abs(v-b[k])<.002,"Fresh geometry differs beyond serialization tolerance") end
+end
 print('PASS Copper Hollow: floor area',math.floor(area),'stable upgrade/fresh geometry, ten other rooms, all saved pad/gate IDs and non-tripping rails')

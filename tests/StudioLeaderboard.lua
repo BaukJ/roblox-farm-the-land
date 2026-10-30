@@ -14,7 +14,9 @@ local list={}
 for i=1,12 do
  local p={UserId=i,Name=i==1 and string.rep('W',20) or 'VillageMiner'..i,Parent=true}
  local cash={Value=i==1 and 1234567 or 999999-(i-2)*56789}
- function p:GetAttribute(key)return key=="XP" and 100000 or key=="ProfileReady" end
+ p.Attributes={XP=100000,ProfileReady=true}
+ function p:GetAttribute(key)return self.Attributes[key] end
+ function p:SetAttribute(key,value)self.Attributes[key]=value end
  function p:FindFirstChild()return {FindFirstChild=function()return cash end}end
  table.insert(list,p)
 end
@@ -28,11 +30,16 @@ local map={FindFirstChild=function()return board end}
 local workspace={FindFirstChild=function()return map end,WaitForChild=function()return map end}
 ]==]..source
 local service=require(module);service.Start();assert(service.Refresh());service.Render()
-assert(board.Server.Notice.Row1.PlayerName.Text==string.rep('W',20))
-assert(board.Server.Notice.Row1.Money.Text=='1.23m')
-assert(board.Server.Notice.Row2.Money.Text=='1m','Suffix rollover')
-assert(board.AllTime.Notice.Row1.PlayerName.Text=='OldProspector' and board.AllTime.Notice.Row1.Money.Text=='1.23t')
-assert(board.Server.Notice.Row10.PlayerName.Text~='' and not board.AllTime.Notice.Status.Visible)
-assert(board.Server.Notice.Row1.Level.Text~='' and board.AllTime.Notice.Row1.Level.Text~='—')
+local http=game:GetService("HttpService")
+local server=http:JSONDecode(board:GetAttribute("ServerRows"));local all=http:JSONDecode(board:GetAttribute("AllTimeRows"))
+local Rules=require(game.ReplicatedStorage.Mining.WealthRules);local Format=require(game.ReplicatedStorage.Mining.NumberFormat)
+assert(server[1].Name==string.rep('W',20))
+assert(Format.Compact(server[1].Cash)=='1.23m')
+assert(Format.Compact(server[2].Cash)=='1m','Suffix rollover')
+assert(all[1].Name=='OldProspector' and Format.Compact(all[1].Cash)=='1.23t')
+assert(board.Server.Notice.Row6 and not board.Server.Notice:FindFirstChild('Row7') and not board.AllTime.Notice.Status.Visible)
+local six=Rules.Visible(server,server[12].UserId,server[12]);assert(#six==6 and six[6].UserId==server[12].UserId)
+assert(server[1].Level and all[1].Level)
+for i=1,3 do assert(board.Server.Notice['Row'..i].RankIcon.Crown) end
 module:Destroy()
-print('PASS native board rows: ten per list, offline names, local-current override, long names, three significant figures and suffix rollover; no live writes')
+print('PASS native board rows: six per list with personal seat, offline names, local-current override, long names, three significant figures and suffix rollover; no live writes')

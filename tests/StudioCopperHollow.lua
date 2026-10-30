@@ -34,7 +34,17 @@ for _,id in {"Road1","Road2"} do
  end
 end
 local sign=map.Scenery:FindFirstChild("BauxiteSign");assert(sign and cave:PointToObjectSpace(sign.Position).X>=20,"Bauxite sign must sit left of cave")
-local face=cave:PointToObjectSpace(map.BauxiteWall.Position);assert(face.Z>40 and math.abs(face.X)<1,"Bauxite must be inside cave")
+for _,name in {"Bauxite_1","Bauxite_2"} do
+ local pad=map.MinerSpots[name];local at=cave:PointToObjectSpace(pad.Position)
+ assert(at.X>10 and at.Z>26 and at.Z<44,"Bauxite miner must be beside the rails")
+end
+for _,x in {-14,-10,0,8} do for z=27,43,4 do
+ local at=cave:PointToWorldSpace(Vector3.new(x,0,z))
+ local floor=workspace:Raycast(at+Vector3.new(0,4,0),Vector3.new(0,-10,0),params)
+ assert(floor and floor.Normal.Y>.95,"Missing wider bay floor")
+ assert(not workspace:Raycast(at+Vector3.new(0,1,0),Vector3.new(0,8,0),params),"Bay headroom blocked")
+end end
+local face=cave:PointToObjectSpace(map.BauxiteWall.Position);assert(face.Z>=30 and face.Z<=40 and face.X>=16,"Bauxite must be inside cave")
 for _,p in geometry:GetChildren() do if p.Name=="Hollow floor" then assert(p.Material==Enum.Material.Rock) end end
 assert(not geometry:FindFirstChildWhichIsA("PointLight",true) and not geometry:FindFirstChildWhichIsA("ProximityPrompt",true))
 print("PASS COPPER HOLLOW: "..floors.." floor rays, walk-in cave/headroom, three ore faces/pads, both passage lanes, Bauxite cave, left entrance sign and rocky floor")

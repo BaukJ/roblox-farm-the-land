@@ -17,36 +17,40 @@ local function sheet()
  for i=1,10 do s['Row'..i]={PlayerName={},Money={},Level={}} end
  return {Notice=s}
 end
-local board={Server=sheet(),AllTime=sheet()}
+local board={Server=sheet(),AllTime=sheet(),Attributes={}}
+function board:SetAttribute(k,v)self.Attributes[k]=v end
+function board:GetAttribute(k)return self.Attributes[k] end
 local map={FindFirstChild=function(_,name) if name=='Village leaderboard' then return board end end}
 local workspace={FindFirstChild=function()return map end,WaitForChild=function()return map end}
 local Board={Upgrade=function()error('Existing board must be retained')end}
 local Run={IsStudio=function()return studio end}
+local Http={JSONEncode=function(_,rows)return rows end}
 local game={GetService=function(_,name)
- if name=='Players' then return Players elseif name=='RunService' then return Run
+ if name=='HttpService' then return Http elseif name=='Players' then return Players elseif name=='RunService' then return Run
  elseif name=='DataStoreService' then return {GetDataStore=function()return {GetAsync=function()if profileFail then error("profile unavailable") end;return {Data={XP=100000}}end}end,GetOrderedDataStore=function(_,name)assert(name=='MiningValley_Wealth_v1');return store end} end
 end}
 local task={spawn=function()end,wait=function()end}
 local function player(id,cash,ready)
  local p={UserId=id,Name='Miner'..id,Parent=true,Ready=ready~=false,Cash={Value=cash}}
- function p:GetAttribute(key)return key=="XP" and (self.XP or 0) or key=="ProfileReady" and self.Ready end
+ function p:GetAttribute(key)if key=="XP" then return self.XP or 0 elseif key=="ProfileReady" then return self.Ready else return self[key] end end
+ function p:SetAttribute(k,v)self[k]=v end
  function p:FindFirstChild()return {FindFirstChild=function()return self.Cash end}end
  return p
 end
 local function run(Service)
  local a,b=player(1,123456),player(2,900000);local loading=player(3,1e9,false);list={a,b,loading}
  a.XP=100000;Service.Start();Service.Render()
- assert(board.Server.Notice.Row1.PlayerName.Text=='Miner2' and board.Server.Notice.Row1.Money.Text=='900k')
+ assert(board.Attributes.ServerRows[1].Name=='Miner2' and board.Attributes.ServerRows[1].Cash==900000)
  assert(board.AllTime.Notice.Status.Visible,'Global must not pretend an unqueried list succeeded')
  rows={{key='9',value=1000000},{key='1',value=1e9},{key='bad',value=5000}};assert(Service.Refresh());Service.Render()
- assert(board.AllTime.Notice.Row1.PlayerName.Text=='Miner9','Current local wallet overrides stale global score')
- assert(board.AllTime.Notice.Row2.PlayerName.Text=='Miner2')
- assert(board.Server.Notice.Row2.Level.Text==tostring(Progression.PlayerLevel(a)))
- assert(board.AllTime.Notice.Row1.Level.Text==board.Server.Notice.Row2.Level.Text,'Offline XP level')
- profileFail=true;assert(Service.Refresh());Service.Render();assert(board.AllTime.Notice.Row1.Level.Text==tostring(Progression.PlayerLevel(a)),"Level read failure retains last value");profileFail=false
- b.Cash.Value=10;Service.Render();assert(board.Server.Notice.Row1.PlayerName.Text=='Miner1','Spending lowers a rank')
- list={a};Service.Render();assert(board.Server.Notice.Row2.PlayerName.Text=='','Departed players disappear')
- readFail=true;assert(not Service.Refresh());Service.Render();assert(board.AllTime.Notice.Row1.PlayerName.Text=='Miner9','Failed fetch retains last good list')
+ assert(board.Attributes.AllTimeRows[1].Name=='Miner9','Current local wallet overrides stale global score')
+ assert(board.Attributes.AllTimeRows[2].Name=='Miner2')
+ assert(tostring(board.Attributes.ServerRows[2].Level)==tostring(Progression.PlayerLevel(a)))
+ assert(tostring(board.Attributes.AllTimeRows[1].Level)==tostring(board.Attributes.ServerRows[2].Level),'Offline XP level')
+ profileFail=true;assert(Service.Refresh());Service.Render();assert(tostring(board.Attributes.AllTimeRows[1].Level)==tostring(Progression.PlayerLevel(a)),"Level read failure retains last value");profileFail=false
+ b.Cash.Value=10;Service.Render();assert(board.Attributes.ServerRows[1].Name=='Miner1','Spending lowers a rank')
+ list={a};Service.Render();assert(board.Attributes.ServerRows[2]==nil,'Departed players disappear')
+ readFail=true;assert(not Service.Refresh());Service.Render();assert(board.Attributes.AllTimeRows[1].Name=='Miner9','Failed fetch retains last good list')
  ProfilesCallback(7,500,true);assert(stored['7']==500)
  ProfilesCallback(7,20,true);assert(stored['7']==20,'Global is current money, never maximum/lifetime earnings')
  writeFail=true;ProfilesCallback(8,60,true);assert(stored['8']==nil)
@@ -58,5 +62,17 @@ local function run(Service)
  local ties=Rules.Top({{UserId=5,Cash=100},{UserId=4,Cash=100}},{{UserId=5,Cash=0}},10)
  assert(ties[1].UserId==4 and ties[2].Cash==0,'Stable ties and authoritative decreases')
  local many={};for i=1,20 do table.insert(many,{UserId=i,Cash=i,Level=100-i}) end;local ten=Rules.Top(many,{},10);assert(#ten==10 and ten[1].UserId==20 and ten[10].UserId==11 and ten[1].Level==80,'Only ten, ranked by balance rather than level')
+ assert(a.WealthCrown==1 and loading.WealthCrown==0 and a.CrownTipTriggered,"Only loaded server ranks earn crowns")
+ local many={};for i=1,10 do many[i]={UserId=i,Cash=100-i} end
+ local own={UserId=99,Cash=0}
+ local visible=Rules.Visible(many,99,own);assert(#visible==6 and visible[1].UserId==1 and visible[5].UserId==5 and visible[6]==own)
+ assert(Rules.Visible(many,2,many[2])[6].UserId==6,"Top-six viewer must not replace a leader")
+ assert(#Rules.Visible({},99,nil)==0 and #Rules.Visible({},99,own)==1)
+ Service.AssignCrowns({{UserId=2},{UserId=1}},board);assert(a.WealthCrown==2)
+ Service.AssignCrowns({},board);assert(a.WealthCrown==0,"Lost rank removes crown")
+ local vector=setmetatable({},{__sub=function()return {Magnitude=29}end})
+ board.Attributes.BoardFrame={Position=vector};a.Character={FindFirstChild=function()return {Position=vector}end}
+ Service.AssignCrowns({},board);assert(a.LeaderboardTipTriggered,"Walking close to board triggers first-use tutorial")
+ a.LeaderboardTipSeen=true;Service.AssignCrowns({},board);assert(a.LeaderboardTipSeen,"Refresh must retain acknowledgement")
  print('PASS wealth lists: current-wallet ranking, local overrides, joins/leaves/loading, cached failures, decreasing durable scores, retry, in-flight snapshots and Studio isolation')
 end

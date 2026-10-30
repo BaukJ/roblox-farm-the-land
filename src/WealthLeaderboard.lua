@@ -2,9 +2,9 @@ local Players=game:GetService("Players")
 local Stores=game:GetService("DataStoreService")
 local Run=game:GetService("RunService")
 local Profiles=require(script.Parent.ProfileStore)
-local Rules=require(script.Parent.WealthRules)
+local Rules=require(game.ReplicatedStorage.Mining.WealthRules)
 local Board=require(script.Parent.LeaderboardBoard)
-local Format=require(game.ReplicatedStorage.Mining.NumberFormat)
+local Http=game:GetService("HttpService")
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Service={}
 local pending={};local names={};local global={};local available=false;local store;local started=false
@@ -70,21 +70,35 @@ function Service.ServerRows()
  end
  return rows
 end
-local function draw(gui,rows,message)
- gui.Status.Text=message;gui.Status.Visible=#rows==0
- for i=1,10 do local row=rows[i];local cell=gui["Row"..i]
-  cell.PlayerName.Text=row and (row.Name or names[row.UserId] or "Unknown miner") or ""
-  cell.Money.Text=row and Format.Compact(row.Cash) or ""
-  local level=row and (row.Level or levels[row.UserId])
-  cell.Level.Text=row and (level and tostring(level) or "—") or ""
+function Service.AssignCrowns(rows,board)
+ local ranks={};for i=1,math.min(3,#rows) do ranks[rows[i].UserId]=i end
+ for _,p in Players:GetPlayers() do
+  local ready=p:GetAttribute("ProfileReady")==true
+  p:SetAttribute("WealthCrown",ready and (ranks[p.UserId] or 0) or 0)
+  if ready then
+   local changed=false
+   if ranks[p.UserId] and not p:GetAttribute("CrownTipTriggered") then p:SetAttribute("CrownTipTriggered",true);changed=true end
+   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+   local frame=board:GetAttribute("BoardFrame")
+   if root and frame and (root.Position-frame.Position).Magnitude<30 and not p:GetAttribute("LeaderboardTipTriggered") then p:SetAttribute("LeaderboardTipTriggered",true);changed=true end
+   if changed then task.spawn(Profiles.Save,p,false) end
+  end
  end
 end
 function Service.Render()
  local map=workspace:FindFirstChild("MiningValley");local board=map and map:FindFirstChild("Village leaderboard")
  if not board then return end
- local server=Service.ServerRows()
- draw(board.Server.Notice,Rules.Top({},server,10),"Waiting for miners…")
- draw(board.AllTime.Notice,available and Rules.Top(global,server,10) or {},status)
+ local server=Rules.Top({},Service.ServerRows(),1000)
+ local all=available and Rules.Top(global,server,50+#server) or {}
+ board.Server.Notice.Status.Text="Waiting for miners…";board.Server.Notice.Status.Visible=#server==0
+ board.AllTime.Notice.Status.Text=status;board.AllTime.Notice.Status.Visible=#all==0
+ local function payload(rows)
+  local out={}
+  for _,row in rows do table.insert(out,{UserId=row.UserId,Name=row.Name or names[row.UserId] or "Unknown miner",Cash=row.Cash,Level=row.Level or levels[row.UserId]}) end
+  return Http:JSONEncode(out)
+ end
+ board:SetAttribute("ServerRows",payload(server));board:SetAttribute("AllTimeRows",payload(all));board:SetAttribute("AllTimeAvailable",available)
+ Service.AssignCrowns(server,board)
 end
 function Service.Start()
  if started then return end;started=true

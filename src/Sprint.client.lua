@@ -43,6 +43,9 @@ local bar=Instance.new("Frame"); bar.Name="EnergyBar"; bar.Size=UDim2.fromOffset
 local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar
 local fill=Instance.new("Frame"); fill.Name="Fill"; fill.Size=UDim2.fromScale(1,1); fill.BorderSizePixel=0; fill.BackgroundColor3=Color3.fromRGB(97,174,123); fill.Parent=bar; corner:Clone().Parent=fill
 local text=Instance.new("TextLabel"); text.Name="EnergyText"; text.Size=UDim2.fromScale(1,1); text.BackgroundTransparency=1; text.Font=Enum.Font.GothamBold; text.TextSize=12; text.TextColor3=Color3.fromRGB(245,241,224); text.ZIndex=3; text.Parent=bar
+local crownHolder=Instance.new("Frame");crownHolder.Name="EnergyCrown";crownHolder.Size=UDim2.fromOffset(18,18);crownHolder.BackgroundTransparency=1;crownHolder.ZIndex=4;crownHolder.Parent=bar
+local crownRank
+local Crown=require(game.ReplicatedStorage.Mining.CrownIcon)
 local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Size=UDim2.fromOffset(46,42);breadIcon.Position=UDim2.fromOffset(-50,-8);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
  UI.Preview(breadIcon,"Bread")
  local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
@@ -68,7 +71,17 @@ RunService.RenderStepped:Connect(function(dt)
  local remaining=math.max(0,(player:GetAttribute("BreadUntil") or 0)-os.time())
  breadIcon.Visible=remaining>0
  breadTime.Text=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
- text.Text="ENERGY "..math.ceil(energy).." / "..maximum..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or auto and "  •  AUTO-RUN" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
+ local rank=player:GetAttribute("WealthCrown") or 0
+ if rank~=crownRank then
+  crownHolder:ClearAllChildren();if rank>=1 and rank<=3 then Crown.Create(crownHolder,rank) end;crownRank=rank
+ end
+ crownHolder.Visible=rank>=1 and rank<=3
+ local base=Progression.BaseEnergy(player)
+ local value=rank>=1 and rank<=3 and (math.ceil(math.min(energy,base)).." + "..math.ceil(math.max(0,energy-base))) or (math.ceil(energy).." / "..maximum)
+ text.Text="ENERGY "..value..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or auto and "  •  AUTO-RUN" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
+ if crownHolder.Visible then
+  text.Text="ENERGY "..value;crownHolder.Position=UDim2.new(.5,text.TextBounds.X/2-7,.5,-9);text.Position=UDim2.fromOffset(-11,0)
+ else text.Position=UDim2.new() end
  if energy<=0 and wanted and not auto then set(false) end
  UI.TouchAction(Actions,"Sprint",144,66,not auto and Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")

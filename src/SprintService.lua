@@ -19,10 +19,10 @@ end
 function Sprint.Reset(player,energy,exhausted)
  local maximum=Progression.MaxEnergy(player)
  energy=typeof(energy)=="number" and energy==energy and energy>=0 and energy<=1e9 and energy or maximum
- states[player]={Energy=energy,Wanted=false,Exhausted=energy==0 or exhausted==true and energy<20,LastDrain=-math.huge}
+ states[player]={Energy=energy,Wanted=false,Exhausted=energy==0 or exhausted==true and energy<20,LastDrain=-math.huge,Maximum=maximum}
  player:SetAttribute("SprintResetSequence",(player:GetAttribute("SprintResetSequence") or 0)+1)
  player:SetAttribute("Resting",false); player:SetAttribute("Energy",math.floor(energy*10+.5)/10); player:SetAttribute("MaxEnergy",maximum); player:SetAttribute("Sprinting",false)
- local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=E.WalkSpeed end
+ local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed=Progression.WalkSpeed(player) end
 end
 function Sprint.Request(player,wanted)
  if typeof(wanted)~="boolean" or not player:GetAttribute("ProfileReady") then return end
@@ -49,7 +49,10 @@ function Sprint.Step(player,dt)
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
  -- Sitting pauses running without clearing the selected running mode.
- local maximum=Progression.MaxEnergy(player);player:SetAttribute("MaxEnergy",maximum)
+ local maximum=Progression.MaxEnergy(player)
+ -- Losing a crown removes only its capacity, without refilling energy or deleting admin bonuses.
+ if s.Maximum and maximum<s.Maximum then s.Energy=s.Energy>s.Maximum and s.Energy-(s.Maximum-maximum) or math.min(s.Energy,maximum) end
+ s.Maximum=maximum;player:SetAttribute("MaxEnergy",maximum)
  local previousEnergy=s.Energy
  local running=Progression.Level(player,"Run")>0 and not h.Sit and s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
  local velocity=root.AssemblyLinearVelocity
@@ -60,7 +63,7 @@ function Sprint.Step(player,dt)
  elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*((player:GetAttribute("BreadUntil") or 0)>os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
  if resting and seat.Occupant==h and previousEnergy<maximum and s.Energy>=maximum then player:SetAttribute("QuestBenchRecovered",(player:GetAttribute("QuestBenchRecovered") or 0)+1) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
- h.WalkSpeed=running and Progression.RunSpeed(player) or E.WalkSpeed
+ h.WalkSpeed=running and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
  lowEnergy(player,s.Energy)
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
 end
@@ -76,7 +79,7 @@ function Sprint.SpendMining(player,strength)
  if s.Energy==0 then
   s.Exhausted=true; if not ((player:GetAttribute("AutoRun") or 0)>0 and player:GetAttribute("AutoRunEnabled")==true) then s.Wanted=false end
   local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-  if h then h.WalkSpeed=E.WalkSpeed end
+  if h then h.WalkSpeed=Progression.WalkSpeed(player) end
   player:SetAttribute("Sprinting",false)
  end
  player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
