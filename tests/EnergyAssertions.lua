@@ -116,3 +116,16 @@ attrs.WealthCrown=1;Sprint.Reset(p);attrs.WealthCrown=0;Sprint.Step(p,0);assert(
 attrs.WealthCrown=1;Sprint.Step(p,0);assert(attrs.Energy==1000,"Regaining crown never refills energy")
 attrs.WealthCrown=0;attrs.Endurance=0;attrs.Run=0;Sprint.Reset(p)
 print("PASS crown walking/running multipliers, upgraded capacity, rank loss and no refill exploit")
+
+-- Count entries into an occupied village bench, never repeated recovery ticks.
+attrs.BenchVisits=0;attrs.BenchBrowseTipTriggered=false;h.SeatPart=nil;Sprint.Reset(p);Sprint.Step(p,0)
+seat.GetAttribute=function()return true end;seat.Occupant=h
+for visit=1,3 do
+ h.SeatPart=seat;Sprint.Step(p,0);assert(attrs.BenchVisits==visit)
+ for i=1,5 do Sprint.Step(p,0) end;assert(attrs.BenchVisits==visit)
+ assert((attrs.BenchBrowseTipTriggered==true)==(visit==3),"Tutorial on exactly third sit")
+ h.SeatPart=nil;Sprint.Step(p,0)
+end
+h.SeatPart=seat;Sprint.Step(p,0);assert(attrs.BenchVisits==3)
+seat.Occupant=nil;h.SeatPart=nil;Sprint.Step(p,0);h.SeatPart=seat;Sprint.Step(p,0);assert(attrs.BenchVisits==3)
+print("PASS third occupied bench visit tutorial, no tick duplication and capped counter")

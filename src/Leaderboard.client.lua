@@ -68,32 +68,16 @@ UI.Responsive(gui,function(_,viewport)
  title.TextSize=width<450 and 17 or 20
  note.TextSize=width<450 and 12 or 14
 end)
-local prompt
-local function bench(map,h)
- local seat=h and h.SeatPart
- return h and h.Health>0 and seat and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and seat:IsDescendantOf(map) and seat.Occupant==h
-end
+require(mining.VillageClick).Connect(player,function(key)if key=="Leaderboard" then setOpen(true) end end)
 while true do
  local map=workspace:FindFirstChild("MiningValley");local board=map and map:FindFirstChild("Village leaderboard")
  if board then
   draw(board,"Server");draw(board,"AllTime")
   for kind,list in popupLists do list.Visible=selected==kind;draw(board,kind,list) end
   local part=board:FindFirstChild("Leaderboard heading")
-  if prompt and prompt.Adornee~=part then prompt:Destroy();prompt=nil end
-  if part and not prompt then
-   prompt=Instance.new("BillboardGui");prompt.Name="BenchOpen_Leaderboard";prompt.Adornee=part;prompt.Size=UDim2.fromOffset(140,64);prompt.StudsOffsetWorldSpace=Vector3.new(0,3,0);prompt.AlwaysOnTop=true;prompt.Active=true;prompt.MaxDistance=240;prompt.Parent=gui
-   UI.Text(prompt,"Leaderboard",UDim2.new(1,0,0,22),UDim2.new(),14)
-   UI.Button(prompt,"Open",UDim2.new(1,0,0,40),UDim2.fromOffset(0,24),function()
-    local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-    local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-    if bench(map,h) or root and (root.Position-part.Position).Magnitude<30 then setOpen(true) end
-   end).Name="Open"
-  end
   local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDailyActive") and not opened
-  if prompt then prompt.Enabled=not opened and not blocked and player:GetAttribute("ProfileReady")==true and (bench(map,h) or root~=nil and part~=nil and (root.Position-part.Position).Magnitude<30) end
   if opened and (blocked or not h or h.Health<=0 or not player:GetAttribute("ProfileReady")) then setOpen(false) end
- elseif prompt then prompt.Enabled=false end
+ end
  task.wait(.25)
 end

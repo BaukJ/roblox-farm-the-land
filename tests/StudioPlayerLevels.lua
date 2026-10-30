@@ -22,8 +22,8 @@ local function check(level)
  assert(b.Level.Text=='Level '..level,'Level text');assert(b.Enabled,'Profile ready');assert(b.AlwaysOnTop,'Visible overhead')
 end
 check(1)
-for rank=1,3 do f.Attrs:SetAttribute("WealthCrown",rank);task.wait(.1);assert(f.Player.Character.Head.PlayerLevel.CrownHolder.Crown,"Missing overhead crown") end
-f.Attrs:SetAttribute("WealthCrown",0);task.wait(.1);assert(not f.Player.Character.Head.PlayerLevel.CrownHolder.Visible)
+for rank=1,3 do f.Attrs:SetAttribute("WealthCrown",rank);task.wait(.1);local crown=f.Player.Character.Head.WealthCrown3D;assert(crown:GetAttribute("Rank")==rank and #crown:GetChildren()>50,"Missing 3D crown");for _,part in crown:GetChildren() do assert(part:IsA("BasePart") and not part.CanCollide and part.Massless and part:FindFirstChildOfClass("WeldConstraint"),"Safe welded crown") end end
+f.Attrs:SetAttribute("WealthCrown",0);task.wait(.1);assert(not f.Player.Character.Head:FindFirstChild("WealthCrown3D"))
 local P=require(game.ReplicatedStorage.Mining.Progression)
 f.Attrs:SetAttribute('XP',P.XPForLevel(37));check(37)
 f.Player.Character.Head:Destroy();local head=Instance.new('Part');head.Name='Head';head.Parent=f.Player.Character;check(37)

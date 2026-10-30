@@ -34,7 +34,7 @@ end
 function Sprint.Step(player,dt)
  local s=states[player]; if not s then return end
  local character=player.Character; local h=character and character:FindFirstChildOfClass("Humanoid"); local root=character and character:FindFirstChild("HumanoidRootPart")
- if not h or not root or h.Health<=0 then s.Wanted=false; return end
+ if not h or not root or h.Health<=0 then s.Wanted=false;s.BenchSeat=nil; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
  if not (player:GetAttribute("StudioFlying")==true and (game:GetService("RunService"):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ) then
@@ -48,6 +48,12 @@ function Sprint.Step(player,dt)
  local map=workspace:FindFirstChild("MiningValley")
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
+ local occupied=resting and seat.Occupant==h and player:GetAttribute("ProfileReady")==true
+ if occupied and s.BenchSeat~=seat then
+  local visits=math.min(3,(player:GetAttribute("BenchVisits") or 0)+1);player:SetAttribute("BenchVisits",visits)
+  if visits>=3 then player:SetAttribute("BenchBrowseTipTriggered",true) end
+ end
+ s.BenchSeat=occupied and seat or nil
  -- Sitting pauses running without clearing the selected running mode.
  local maximum=Progression.MaxEnergy(player)
  -- Losing a crown removes only its capacity, without refilling energy or deleting admin bonuses.

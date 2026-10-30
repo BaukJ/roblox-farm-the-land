@@ -1,3 +1,9 @@
+## 30 October 2026 — 3D overhead crowns and direct bench browsing
+
+Completed: gold/silver/bronze above-head crowns are actual welded3D metal bands with raised points/gems. Board/HUD icons unchanged. Removed floating bench Open buttons and labels; mouse-click/tap actual eligible shop buildings or wooden leaderboard while seated. Temple/workshop remain excluded. Saved BenchVisits counts separate occupied entries (capped3), and the third sit queues a saved tutorial explaining browsing while recovering.
+
+RunCore/build passed; exact third-visit/no tick duplication/unoccupied guard and codec visit+seen roundtrip covered. Native StudioPlayerLevels passed all ranks, safe welds, replaced head/respawn/readiness. Actual bench desktop ore-shop and physical leaderboard clicks worked; portrait phone warehouse tap opened while seated. New tutorial fits desktop and was visually checked on portrait phone; daily modal priority correctly deferred it. No real currency/ore/XP grants, purchases or profile resets; Studio API disabled, no cloud rejoin/physical-device test. Changes synchronized and tracked place rebuilt; draft save only, not published.
+
 ## 30 October 2026 — Nearby minecart capacity box
 
 Added a cart picture/count/capacity fill tile directly above Bag, shown only for the owned cart within authoritative loading range. MinecartService publishes transient MinecartInRange, using the same check as bag transfer even when full. ToolBar supplies the matching tile; shared MinecartModel.Preview renders its icon. Mobile controls move above the extra row while visible. Core checks/build passed, desktop visual and portrait/landscape phone previews checked37/100,100/100, out-of-range hiding, text fit, fill tolerance and touch reserve. Fixtures were client-only and discarded. Studio draft saved; not published.

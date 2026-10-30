@@ -1720,6 +1720,54 @@ function UI.Durability(card,fraction)
  track.Remaining.BackgroundColor3=fraction&lt;.34 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
 end
 return UI
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">VillageClick</string><ProtectedString name="Source">local Click={}
+local Input=game:GetService(&quot;UserInputService&quot;)
+function Click.Resting(player,map)
+ local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;);local seat=h and h.SeatPart
+ return h and h.Health&gt;0 and seat and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and seat:IsDescendantOf(map) and seat.Occupant==h
+end
+local function intersection(ray,frame,size)
+ local o=frame:PointToObjectSpace(ray.Origin);local d=frame:VectorToObjectSpace(ray.Direction);local half=size/2;local low,high=0,1000
+ for _,axis in {&quot;X&quot;,&quot;Y&quot;,&quot;Z&quot;} do
+  if math.abs(d[axis])&lt;1e-6 then if math.abs(o[axis])&gt;half[axis] then return end
+  else
+   local a=(-half[axis]-o[axis])/d[axis];local b=(half[axis]-o[axis])/d[axis]
+   low=math.max(low,math.min(a,b));high=math.min(high,math.max(a,b));if low&gt;high then return end
+  end
+ end
+ return low
+end
+function Click.Target(map,ray)
+ local best,name=math.huge,nil
+ for _,key in {&quot;PickaxeShop&quot;,&quot;UpgradeShop&quot;,&quot;SellShop&quot;,&quot;WarehouseShop&quot;} do
+  local counter=map:FindFirstChild(key)
+  if counter then
+   local warehouse=key==&quot;WarehouseShop&quot;;local frame=warehouse and counter:GetAttribute(&quot;WarehouseFrame&quot;) or counter.CFrame*CFrame.new(0,-2,8)
+   if frame then local t=intersection(ray,frame*CFrame.new(0,10,0),warehouse and Vector3.new(42,30,48) or Vector3.new(30,24,26));if t and t&lt;best then best=t;name=key end end
+  end
+ end
+ local board=map:FindFirstChild(&quot;Village leaderboard&quot;);local heading=board and board:FindFirstChild(&quot;Leaderboard heading&quot;)
+ if heading then
+  local frame,size=board:GetBoundingBox();local t=intersection(ray,frame,size+Vector3.new(1,1,1));if t and t&lt;best then name=&quot;Leaderboard&quot; end
+ end
+ return name
+end
+function Click.Connect(player,callback)
+ local function activate(position)
+  if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+  for _,flag in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalDebugEnabled&quot;} do if player:GetAttribute(flag) then return end end
+  local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local camera=workspace.CurrentCamera;if not map or not camera then return end
+  local key=Click.Target(map,camera:ScreenPointToRay(position.X,position.Y));if not key then return end
+  local resting=Click.Resting(player,map)
+  local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+  local board=map:FindFirstChild(&quot;Village leaderboard&quot;);local heading=board and board:FindFirstChild(&quot;Leaderboard heading&quot;)
+  if resting or key==&quot;Leaderboard&quot; and root and heading and (root.Position-heading.Position).Magnitude&lt;30 then callback(key) end
+ end
+ local mouse=Input.InputBegan:Connect(function(input,processed)if not processed and input.UserInputType==Enum.UserInputType.MouseButton1 then activate(input.Position) end end)
+ local touch=Input.TouchTapInWorld:Connect(function(position,processed)if not processed then activate(position) end end)
+ return function()mouse:Disconnect();touch:Disconnect()end
+end
+return Click
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WealthRules</string><ProtectedString name="Source">local Rules={}
 function Rules.Valid(id,cash)
  return typeof(id)==&quot;number&quot; and id&gt;0 and id%1==0 and typeof(cash)==&quot;number&quot; and cash==cash and cash&gt;=0 and cash&lt;=1e15 and cash%1==0
@@ -2282,6 +2330,34 @@ function Hollow.Upgrade(map,api)
  return geometry
 end
 return Hollow
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CrownModel</string><ProtectedString name="Source">local Crown={}
+function Crown.Create(head,rank)
+ local palette={Color3.fromRGB(237,180,50),Color3.fromRGB(190,207,222),Color3.fromRGB(184,108,59)}
+ local color=palette[rank];if not color then return end
+ local model=Instance.new(&quot;Model&quot;);model.Name=&quot;WealthCrown3D&quot;;model:SetAttribute(&quot;Rank&quot;,rank)
+ local function part(name,size,at,tint,shape)
+  local p=Instance.new(&quot;Part&quot;);p.Name=name;p.Size=size;p.Color=tint;p.Material=Enum.Material.Metal
+  p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Massless=true;p.CastShadow=false
+  p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;if shape then p.Shape=shape end
+  p.CFrame=head.CFrame*at;p.Parent=model
+  local weld=Instance.new(&quot;WeldConstraint&quot;);weld.Part0=head;weld.Part1=p;weld.Parent=p;return p
+ end
+ for i=0,15 do
+  local a=i*math.pi/8;local frame=CFrame.new(0,3.65,0)*CFrame.Angles(0,a,0)*CFrame.new(0,0,-.72)
+  part(&quot;Crown band&quot;,Vector3.new(.3,.32,.13),frame,color)
+  for _,y in {-.19,.19} do part(&quot;Rolled rim&quot;,Vector3.new(.31,.08,.18),frame*CFrame.new(0,y,0),color:Lerp(Color3.new(1,1,1),.2)) end
+ end
+ for i=0,7 do
+  local a=i*math.pi/4;local frame=CFrame.new(0,3.8,0)*CFrame.Angles(0,a,0)*CFrame.new(0,0,-.72)
+  for _,side in {-1,1} do
+   part(&quot;Crown point&quot;,Vector3.new(.11,.6,.14),frame*CFrame.new(side*.1,.23,0)*CFrame.Angles(0,0,side*-.35),color)
+  end
+  part(&quot;Tip pearl&quot;,Vector3.new(.16,.16,.16),frame*CFrame.new(0,.53,0),color:Lerp(Color3.new(1,1,1),.35),Enum.PartType.Ball)
+  local gem=part(&quot;Set gemstone&quot;,Vector3.new(.18,.2,.1),frame*CFrame.new(0,-.1,-.1)*CFrame.Angles(0,0,math.pi/4),rank==1 and Color3.fromRGB(35,155,116) or Color3.fromRGB(76,125,201));gem.Material=Enum.Material.Glass
+ end
+ model.Parent=head;return model
+end
+return Crown
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CrystalModel</string><ProtectedString name="Source">-- Polished mystical crystal ball, shared by the grass pickup and native Tool.
 local Crystal={}
 function Crystal.Add(parent,handle,anchored)
@@ -4041,7 +4117,7 @@ end
 return Pickups
 </ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">PlayerLevels</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
-local Crown=require(game.ReplicatedStorage.Mining.CrownIcon)
+local Crown=require(script.Parent.CrownModel)
 local function watch(player)
  local function update()
   local head=player.Character and player.Character:FindFirstChild(&quot;Head&quot;)
@@ -4049,13 +4125,10 @@ local function watch(player)
   if board then
    board.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true
    board.Level.Text=&quot;Level &quot;..Progression.PlayerLevel(player)
-   local rank=player:GetAttribute(&quot;WealthCrown&quot;) or 0
-   if board:GetAttribute(&quot;CrownRank&quot;)~=rank then
-    board:SetAttribute(&quot;CrownRank&quot;,rank)
-    local old=board.CrownHolder:FindFirstChild(&quot;Crown&quot;);if old then old:Destroy() end
-    board.CrownHolder.Visible=rank&gt;=1 and rank&lt;=3
-    if board.CrownHolder.Visible then Crown.Create(board.CrownHolder,rank) end
-   end
+   local rank=player:GetAttribute(&quot;ProfileReady&quot;)==true and (player:GetAttribute(&quot;WealthCrown&quot;) or 0) or 0
+   local old=head:FindFirstChild(&quot;WealthCrown3D&quot;)
+   if old and old:GetAttribute(&quot;Rank&quot;)~=rank then old:Destroy();old=nil end
+   if not old and rank&gt;=1 and rank&lt;=3 then Crown.Create(head,rank) end
   end
  end
  local function characterAdded(character)
@@ -4066,7 +4139,6 @@ local function watch(player)
   board.StudsOffsetWorldSpace=Vector3.new(0,3.3,0);board.MaxDistance=60;board.AlwaysOnTop=true;board.Parent=head
   local label=Instance.new(&quot;TextLabel&quot;);label.Name=&quot;Level&quot;;label.Size=UDim2.new(1,0,0,26);label.Position=UDim2.fromOffset(0,36);label.BackgroundTransparency=1
   label.Font=Enum.Font.GothamBold;label.TextSize=15;label.TextColor3=Color3.fromRGB(255,224,144);label.TextStrokeTransparency=.25;label.Parent=board
-  local holder=Instance.new(&quot;Frame&quot;);holder.Name=&quot;CrownHolder&quot;;holder.Size=UDim2.fromOffset(36,34);holder.Position=UDim2.new(.5,-18,0,0);holder.BackgroundTransparency=1;holder.Parent=board
   update()
   end
   -- Avatar appearance loading can replace the initial head after spawning.
@@ -4188,11 +4260,12 @@ function Codec.Capture(player)
  data.AutoMineEnabled=player:GetAttribute(&quot;AutoMineEnabled&quot;)==true
  data.AutoRunEnabled=player:GetAttribute(&quot;AutoRunEnabled&quot;)==true
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
+ data.BenchVisits=math.min(3,player:GetAttribute(&quot;BenchVisits&quot;) or 0)
  data.TutorialStep=player:GetAttribute(&quot;TutorialStep&quot;) or 0
  data.TutorialSeenStep=player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1
  data.EnergyTipTriggered=player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true
  data.EnergyTipSeen=player:GetAttribute(&quot;EnergyTipSeen&quot;)==true
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;} do
   data[tip..&quot;TipTriggered&quot;]=player:GetAttribute(tip..&quot;TipTriggered&quot;)==true
   data[tip..&quot;TipSeen&quot;]=player:GetAttribute(tip..&quot;TipSeen&quot;)==true
  end
@@ -4238,10 +4311,11 @@ function Codec.Apply(player,data)
  if not cart then cart=Instance.new(&quot;Folder&quot;);cart.Name=&quot;MinecartOres&quot;;cart.Parent=player end
  Cart.Restore(player,data.Minecart,cart)
  player:SetAttribute(&quot;StarterGranted&quot;,true)
+ player:SetAttribute(&quot;BenchVisits&quot;,math.min(3,count(data.BenchVisits)))
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;} do
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;} do
   player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
   player:SetAttribute(tip..&quot;TipSeen&quot;,data[tip..&quot;TipSeen&quot;]==true)
  end
@@ -4529,11 +4603,11 @@ function Reset.Execute(player)
  player:SetAttribute(&quot;ToolbeltSlots&quot;,&quot;&quot;);player:SetAttribute(&quot;ToolbeltSuppressed&quot;,&quot;&quot;)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;SpannerUses&quot;,0);player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
  player:SetAttribute(&quot;DailyQuests&quot;,&quot;&quot;)
  player:SetAttribute(&quot;DailyReady&quot;,false);player:SetAttribute(&quot;DailyClaimed&quot;,false);player:SetAttribute(&quot;DailyStage&quot;,1)
- player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
+ player:SetAttribute(&quot;BenchVisits&quot;,0);player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  require(script.Parent.MiningController).Stop(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute(&quot;StudioFlying&quot;,false)
@@ -5361,9 +5435,9 @@ local function setup(player)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  player:SetAttribute(&quot;SpannerUses&quot;,0);player:SetAttribute(&quot;DoubleFrames&quot;,0);player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
- for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
- player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
+ player:SetAttribute(&quot;BenchVisits&quot;,0);player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
  player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
  player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
  player:SetAttribute(&quot;SecondPouchRank&quot;,0)
@@ -5495,7 +5569,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    player:SetAttribute(a..&quot;TipTriggered&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;SideTipSeen&quot; then
-  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot; or a==&quot;Workshop&quot; or a==&quot;MinerBuilt&quot; or a==&quot;MinerPlaced&quot; or a==&quot;MinerCare&quot; or a==&quot;Spanner&quot; or a==&quot;Pedlar&quot; or a==&quot;Warehouse&quot; or a==&quot;Temple&quot; or a==&quot;Bag&quot; or a==&quot;Leaderboard&quot; or a==&quot;Crown&quot; or a==&quot;Minecart&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
+  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot; or a==&quot;Workshop&quot; or a==&quot;MinerBuilt&quot; or a==&quot;MinerPlaced&quot; or a==&quot;MinerCare&quot; or a==&quot;Spanner&quot; or a==&quot;Pedlar&quot; or a==&quot;Warehouse&quot; or a==&quot;Temple&quot; or a==&quot;Bag&quot; or a==&quot;Leaderboard&quot; or a==&quot;Crown&quot; or a==&quot;Minecart&quot; or a==&quot;BenchBrowse&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
    player:SetAttribute(a..&quot;TipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;EnergyTipSeen&quot; then
@@ -5721,7 +5795,7 @@ end
 function Sprint.Step(player,dt)
  local s=states[player]; if not s then return end
  local character=player.Character; local h=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;); local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
- if not h or not root or h.Health&lt;=0 then s.Wanted=false; return end
+ if not h or not root or h.Health&lt;=0 then s.Wanted=false;s.BenchSeat=nil; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
  if not (player:GetAttribute(&quot;StudioFlying&quot;)==true and (game:GetService(&quot;RunService&quot;):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ) then
@@ -5735,6 +5809,12 @@ function Sprint.Step(player,dt)
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
  local resting=seat~=nil and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute(&quot;Resting&quot;,resting)
+ local occupied=resting and seat.Occupant==h and player:GetAttribute(&quot;ProfileReady&quot;)==true
+ if occupied and s.BenchSeat~=seat then
+  local visits=math.min(3,(player:GetAttribute(&quot;BenchVisits&quot;) or 0)+1);player:SetAttribute(&quot;BenchVisits&quot;,visits)
+  if visits&gt;=3 then player:SetAttribute(&quot;BenchBrowseTipTriggered&quot;,true) end
+ end
+ s.BenchSeat=occupied and seat or nil
  -- Sitting pauses running without clearing the selected running mode.
  local maximum=Progression.MaxEnergy(player)
  -- Losing a crown removes only its capacity, without refilling energy or deleting admin bonuses.
@@ -7812,33 +7892,17 @@ UI.Responsive(gui,function(_,viewport)
  title.TextSize=width&lt;450 and 17 or 20
  note.TextSize=width&lt;450 and 12 or 14
 end)
-local prompt
-local function bench(map,h)
- local seat=h and h.SeatPart
- return h and h.Health&gt;0 and seat and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and seat:IsDescendantOf(map) and seat.Occupant==h
-end
+require(mining.VillageClick).Connect(player,function(key)if key==&quot;Leaderboard&quot; then setOpen(true) end end)
 while true do
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local board=map and map:FindFirstChild(&quot;Village leaderboard&quot;)
  if board then
   draw(board,&quot;Server&quot;);draw(board,&quot;AllTime&quot;)
   for kind,list in popupLists do list.Visible=selected==kind;draw(board,kind,list) end
   local part=board:FindFirstChild(&quot;Leaderboard heading&quot;)
-  if prompt and prompt.Adornee~=part then prompt:Destroy();prompt=nil end
-  if part and not prompt then
-   prompt=Instance.new(&quot;BillboardGui&quot;);prompt.Name=&quot;BenchOpen_Leaderboard&quot;;prompt.Adornee=part;prompt.Size=UDim2.fromOffset(140,64);prompt.StudsOffsetWorldSpace=Vector3.new(0,3,0);prompt.AlwaysOnTop=true;prompt.Active=true;prompt.MaxDistance=240;prompt.Parent=gui
-   UI.Text(prompt,&quot;Leaderboard&quot;,UDim2.new(1,0,0,22),UDim2.new(),14)
-   UI.Button(prompt,&quot;Open&quot;,UDim2.new(1,0,0,40),UDim2.fromOffset(0,24),function()
-    local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-    local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-    if bench(map,h) or root and (root.Position-part.Position).Magnitude&lt;30 then setOpen(true) end
-   end).Name=&quot;Open&quot;
-  end
   local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-  local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
   local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) and not opened
-  if prompt then prompt.Enabled=not opened and not blocked and player:GetAttribute(&quot;ProfileReady&quot;)==true and (bench(map,h) or root~=nil and part~=nil and (root.Position-part.Position).Magnitude&lt;30) end
   if opened and (blocked or not h or h.Health&lt;=0 or not player:GetAttribute(&quot;ProfileReady&quot;)) then setOpen(false) end
- elseif prompt then prompt.Enabled=false end
+ end
  task.wait(.25)
 end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Locomotion</string><ProtectedString name="Source">-- Gentle walking and running cycles, with cadence proportional to actual travel speed.
@@ -9421,31 +9485,12 @@ local function distance(root,part)
  local p,h=part.CFrame:PointToObjectSpace(root.Position),part.Size/2
  return (p-Vector3.new(math.clamp(p.X,-h.X,h.X),math.clamp(p.Y,-h.Y,h.Y),math.clamp(p.Z,-h.Z,h.Z))).Magnitude
 end
-local benchShops={{&quot;PickaxeShop&quot;,&quot;Pickaxes&quot;,&quot;Pickaxes&quot;},{&quot;UpgradeShop&quot;,&quot;Upgrades&quot;,&quot;Item shop&quot;},{&quot;SellShop&quot;,&quot;Sell&quot;,&quot;Sell ore&quot;},{&quot;WarehouseShop&quot;,&quot;Warehouse&quot;,&quot;Warehouse&quot;}}
-local benchButtons={}
-local function restingAtBench(humanoid,map)
- local seat=humanoid and humanoid.SeatPart
- return humanoid and humanoid.Health&gt;0 and seat and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and seat:IsDescendantOf(map) and seat.Occupant==humanoid
-end
-local function updateBenchButtons(map,resting)
- local available=resting and mode==nil and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;)
- for _,entry in benchShops do
-  local part=map and map:FindFirstChild(entry[1]);local board=benchButtons[entry[1]]
-  if board and board.Adornee~=part then board:Destroy();board=nil;benchButtons[entry[1]]=nil end
-  if part and not board then
-   board=Instance.new(&quot;BillboardGui&quot;);board.Name=&quot;BenchOpen_&quot;..entry[1];board.Adornee=part;board.Size=UDim2.fromOffset(124,66)
-   board.StudsOffsetWorldSpace=Vector3.new(0,12,0);board.AlwaysOnTop=true;board.Active=true;board.MaxDistance=240;board.Parent=gui
-   local label=UI.Text(board,entry[3],UDim2.new(1,0,0,22),UDim2.new(),14);label.Font=Enum.Font.GothamBold;label.TextStrokeTransparency=.25
-   local button=UI.Button(board,&quot;Open&quot;,UDim2.new(1,0,0,42),UDim2.fromOffset(0,24),function()
-    local character=player.Character;local h=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-    local currentMap=workspace:FindFirstChild(&quot;MiningValley&quot;)
-    if currentMap and restingAtBench(h,currentMap) then benchMode=entry[2];dismissedShop=nil;open(entry[2]) end
-   end);button.Name=&quot;Open&quot;;button.TextSize=18
-   benchButtons[entry[1]]=board
-  end
-  if board then board.Enabled=available==true end
- end
-end
+local VillageClick=require(remotes.VillageClick)
+local restingAtBench=function(humanoid,map)return VillageClick.Resting(player,map)end
+VillageClick.Connect(player,function(key)
+ local modes={PickaxeShop=&quot;Pickaxes&quot;,UpgradeShop=&quot;Upgrades&quot;,SellShop=&quot;Sell&quot;,WarehouseShop=&quot;Warehouse&quot;}
+ if modes[key] then benchMode=modes[key];dismissedShop=nil;open(benchMode) end
+end)
 local elapsed=0
 local bagWasFull=false
 RunService.Heartbeat:Connect(function(dt)
@@ -9456,7 +9501,6 @@ RunService.Heartbeat:Connect(function(dt)
  local nextShop,nextSpot
  local resting=map and player:GetAttribute(&quot;ProfileReady&quot;) and restingAtBench(humanoid,map)
  if not resting then benchMode=nil end
- updateBenchButtons(map,resting)
  if root and humanoid and humanoid.Health&gt;0 and map and player:GetAttribute(&quot;ProfileReady&quot;) then
   if resting then nextShop=benchMode else
   for _,entry in ipairs({{&quot;PickaxeShop&quot;,&quot;Pickaxes&quot;},{&quot;UpgradeShop&quot;,&quot;Upgrades&quot;},{&quot;TempleShop&quot;,&quot;Temple&quot;},{&quot;SellShop&quot;,&quot;Sell&quot;},{&quot;WarehouseShop&quot;,&quot;Warehouse&quot;},{&quot;MinersShop&quot;,&quot;Miners&quot;}}) do
@@ -10148,6 +10192,7 @@ local sideDismissed={}
 local breadTipAfter=0
 local menuTips={Workshop=&quot;Miners&quot;,MinerBuilt=&quot;Miners&quot;,MinerPlaced=&quot;Spot&quot;,MinerCare=&quot;Spot&quot;,Spanner=&quot;Miners&quot;,Warehouse=&quot;Warehouse&quot;,Temple=&quot;Temple&quot;,Bag=&quot;Inventory&quot;}
 local sideTips={
+ {&quot;BenchBrowse&quot;,&quot;BROWSE WHILE YOU REST&quot;,&quot;While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers.&quot;},
  {&quot;Minecart&quot;,&quot;YOUR NEW MINECART&quot;,&quot;Walk up to your minecart to grab it, jump to let go. Push your minecart to the ore drop-off to automatically deposit all the ores you have collected. To put ores in your minecart, simply walk next to it and any ores from your bag will be placed into the minecart.&quot;},
  {&quot;Leaderboard&quot;,&quot;CLIMB THE LEADERBOARD&quot;,&quot;Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy. Spending coins can change your place.&quot;},
  {&quot;Crown&quot;,&quot;YOU EARNED A CROWN!&quot;,&quot;You are in this server’s top three! Gold gives +50% speed, max energy and energy recovery. Silver gives +30% and bronze +10%. Keep your place to keep your perks.&quot;},

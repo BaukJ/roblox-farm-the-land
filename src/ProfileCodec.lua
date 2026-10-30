@@ -22,11 +22,12 @@ function Codec.Capture(player)
  data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
  data.AutoRunEnabled=player:GetAttribute("AutoRunEnabled")==true
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
+ data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
  data.EnergyTipSeen=player:GetAttribute("EnergyTipSeen")==true
- for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart"} do
+ for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse"} do
   data[tip.."TipTriggered"]=player:GetAttribute(tip.."TipTriggered")==true
   data[tip.."TipSeen"]=player:GetAttribute(tip.."TipSeen")==true
  end
@@ -72,10 +73,11 @@ function Codec.Apply(player,data)
  if not cart then cart=Instance.new("Folder");cart.Name="MinecartOres";cart.Parent=player end
  Cart.Restore(player,data.Minecart,cart)
  player:SetAttribute("StarterGranted",true)
+ player:SetAttribute("BenchVisits",math.min(3,count(data.BenchVisits)))
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
- for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart"} do
+ for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse"} do
   player:SetAttribute(tip.."TipTriggered",data[tip.."TipTriggered"]==true)
   player:SetAttribute(tip.."TipSeen",data[tip.."TipSeen"]==true)
  end
