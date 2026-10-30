@@ -7,7 +7,7 @@
     <Item class="Model" referent="1">
       <Properties>
         <string name="Name">MiningValley</string>
-        <BinaryString name="AttributesSerialize">AgAAAAoAAABFdmVudFdvcmxkAwENAAAARm9yZXN0VmVyc2lvbgUAAOBA</BinaryString>
+        <BinaryString name="AttributesSerialize">AgAAAAoAAABFdmVudFdvcmxkAwENAAAARm9yZXN0VmVyc2lvbgUAAABB</BinaryString>
       </Properties>
       <Item class="Folder" referent="2">
         <Properties>

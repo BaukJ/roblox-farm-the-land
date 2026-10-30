@@ -46,13 +46,3 @@ Run.Heartbeat:Connect(function(dt)
   for id,b in buttons do local enabled=legs>=(id=='Orb' and 30 or 1);b.Active=enabled;b.AutoButtonColor=enabled;b.BackgroundColor3=enabled and UI.Colors.Row or Color3.fromRGB(42,42,43);b.TextTransparency=enabled and 0 or .5 end
  end
 end)
-
--- A short local fade hides streaming while keeping the same character and toolbelt.
-local fadeGui=Instance.new('ScreenGui');fadeGui.Name='SeasonalGateFade';fadeGui.IgnoreGuiInset=true;fadeGui.DisplayOrder=200;fadeGui.ResetOnSpawn=false;fadeGui.Parent=player.PlayerGui
-local fade=Instance.new('Frame');fade.Size=UDim2.fromScale(1,1);fade.BackgroundColor3=Color3.new(0,0,0);fade.BackgroundTransparency=1;fade.BorderSizePixel=0;fade.Parent=fadeGui
-local fadeTween
-local function crossing()
- if fadeTween then fadeTween:Cancel() end
- fadeTween=game:GetService('TweenService'):Create(fade,TweenInfo.new(.18),{BackgroundTransparency=player:GetAttribute('GateCrossing') and 0 or 1});fadeTween:Play()
-end
-player:GetAttributeChangedSignal('GateCrossing'):Connect(crossing);crossing()

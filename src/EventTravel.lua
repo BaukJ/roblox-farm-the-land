@@ -86,7 +86,7 @@ function Service.LocalStep(player,now,map,forest)
 end
 function Service.Step(player,now)
  local map,gate=mapAndGate();if not Config.Enabled or not map then return end
- local forest=map:FindFirstChild('Halloween forest');if forest then Service.LocalStep(player,now,map,forest);return end
+ local forest=map:FindFirstChild('Halloween forest');if forest then if not forest:GetAttribute('WalkThrough') then Service.LocalStep(player,now,map,forest) end;return end
  if not gate then return end
  joined[player]=joined[player] or now
  local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')

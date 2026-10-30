@@ -1,4 +1,4 @@
-local Entrance={Version=8}
+local Entrance={Version=9}
 function Entrance.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
  local existing=map:FindFirstChild('Seasonal event path');if existing and existing:GetAttribute('Version')==Entrance.Version then return existing end
@@ -15,7 +15,6 @@ function Entrance.Upgrade(map,api)
  -- Remove landscaping only when it intrudes into the new14-stud walkway.
  for _,p in map:GetDescendants() do if p:IsA('BasePart') and p.Name:find('Meadow fence',1,true) then local at=p.CFrame.Position;if at.X< -125 and at.X> -139 and at.Z>80 and at.Z<110 then p:Destroy() end end end
  for _,p in map:GetDescendants() do if p:IsA('BasePart') and p.Name=='Weathered rock' and p.CanCollide then local at=p.CFrame.Position;if at.X< -140 and math.abs(at.X+146)<p.Size.X/2+15 and math.abs(at.Z-95)<p.Size.Z/2+12 then p:Destroy() end end end
- local stop=part('Event path boundary',V.new(2,40,32),V.new(-156,20,95),C.fromRGB(100,110,91),E.Material.Rock,true);stop.Transparency=1;stop.CanQuery=false
  local remove={};for _,p in map:GetDescendants() do if p:IsA('BasePart') and not p:IsDescendantOf(model) then
   local pos=p.CFrame.Position
   if pos.X< -43 and pos.X> -154 and math.abs(pos.Z-95)<13 and p.Size.Y<65 and (p.Name:lower():find('tree',1,true) or p.Name:lower():find('pine',1,true) or p.Name:lower():find('bush',1,true) or p.Name:lower():find('shrub',1,true)) then table.insert(remove,p) end

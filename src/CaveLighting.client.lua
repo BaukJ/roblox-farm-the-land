@@ -18,7 +18,7 @@ Run.Heartbeat:Connect(function(dt)
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances=list
  local covered=root and workspace:Raycast(root.Position,Vector3.new(0,180,0),params)~=nil or false
  local forest=map:FindFirstChild('Halloween forest');local frame=forest and forest:GetAttribute('ForestFrame');local at=root and frame and frame:PointToObjectSpace(root.Position)
- local seasonal=at~=nil and math.abs(at.X)<=130 and at.Z>=-28 and at.Z<=290
+ local seasonal=at~=nil and math.abs(at.X)<=130 and at.Z>=0 and at.Z<=290
  local nextMode=seasonal and 'Forest' or covered and 'Mine' or 'Village'
  if nextMode~=mode then
   mode=nextMode;player:SetAttribute('LocalHalloweenForest',seasonal);grade.Enabled=seasonal

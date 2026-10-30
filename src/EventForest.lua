@@ -1,5 +1,5 @@
 -- Standalone moonlit seasonal forest, sharing the ordinary player/tool services.
-local Forest={Version=7}
+local Forest={Version=8}
 function Forest.Build(world,lighting,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  world.StreamingEnabled=true
@@ -13,7 +13,7 @@ function Forest.Build(world,lighting,api)
  local function rod(name,a,b,width,color,solid)
   local p=part(name,V.new(width,width,(b-a).Magnitude),CF.lookAt(a:Lerp(b,.5),b),color,E.Material.Wood,solid);return p
  end
- part('Forest earth',V.new(260,8,320),CF.new(0,-4,130),C.fromRGB(70,81,70),E.Material.Ground,true)
+ part('Forest earth',V.new(260,8,integrated and 290 or 320),CF.new(0,-4,integrated and 145 or 130),C.fromRGB(70,81,70),E.Material.Ground,true)
  local function trail(a,b,width)
   part('Forest winding path',V.new(width,.06,(b-a).Magnitude+5),CF.lookAt(a:Lerp(b,.5)+V.new(0,.05,0),b+V.new(0,.05,0)),C.fromRGB(97,92,80),E.Material.Ground)
  end
@@ -47,6 +47,7 @@ function Forest.Build(world,lighting,api)
   part('Headstone cross bar',V.new(.9,.18,.08),grave*CF.new(0,2.55,-.36),C.fromRGB(56,65,64),E.Material.Slate)
  end
  for _,edge in {{-128,130,4,320},{128,130,4,320},{0,-28,260,4},{0,288,260,4}} do
+  if integrated and edge[2]==-28 then continue end
   local p=part('Forest boundary',V.new(edge[3],100,edge[4]),CF.new(edge[1],45,edge[2]),bark,E.Material.Rock,true);p.Transparency=1;p.CanQuery=false
  end
  local Gate=api.Gate or require(script.Parent.EventGate);local gate=Gate.Build(map,CF.lookAt(V.zero,V.new(0,0,1)),true,api)
@@ -64,11 +65,8 @@ function Forest.Build(world,lighting,api)
  local label=I.new('TextLabel');label.Size=U.fromScale(1,1);label.BackgroundTransparency=1;label.Font=E.Font.Creepster;label.Text='THE LEG COLLECTOR';label.TextScaled=true;label.TextColor3=C.fromRGB(212,192,137);label.TextStrokeTransparency=.2;label.Parent=sign
  if integrated then
   map.ModelStreamingMode=E.ModelStreamingMode.Persistent
-  spawn:Destroy()
-  local offset=CF.new(-2400,0,0);for _,p in map:GetDescendants() do if p:IsA('BasePart') then p.CFrame=offset*p.CFrame end end;map:SetAttribute('ForestFrame',offset)
-  gate:SetAttribute('GateFrame',offset*gate:GetAttribute('GateFrame'));gate:SetAttribute('ArrivalFrame',offset*gate:GetAttribute('ArrivalFrame'))
-  local board=gate['Event title anchor'].EventTitle;board.Title.Text='MINING VILLAGE';board.AlwaysOnTop=false;board.Size=U.fromScale(132,22.275);board:SetAttribute('WorldTitleWidth',132);board:SetAttribute('WorldTitleHeight',22.275)
-  gate['Event title anchor'].CFrame=offset*CF.new(0,48,0)
+  spawn:Destroy();gate:Destroy()
+  local offset=CF.lookAt(V.new(-146,0,95),V.new(-145,0,95));for _,p in map:GetDescendants() do if p:IsA('BasePart') then p.CFrame=offset*p.CFrame end end;map:SetAttribute('ForestFrame',offset);map:SetAttribute('WalkThrough',true)
   return map
  end
  lighting.ClockTime=0.2;lighting.Brightness=1.7;lighting.ExposureCompensation=.08;lighting.GlobalShadows=true
