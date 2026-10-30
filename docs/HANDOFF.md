@@ -1,3 +1,7 @@
+## 30 October 2026 — Nearby minecart capacity box
+
+Added a cart picture/count/capacity fill tile directly above Bag, shown only for the owned cart within authoritative loading range. MinecartService publishes transient MinecartInRange, using the same check as bag transfer even when full. ToolBar supplies the matching tile; shared MinecartModel.Preview renders its icon. Mobile controls move above the extra row while visible. Core checks/build passed, desktop visual and portrait/landscape phone previews checked37/100,100/100, out-of-range hiding, text fit, fill tolerance and touch reserve. Fixtures were client-only and discarded. Studio draft saved; not published.
+
 ## 30 October 2026 — Dorin minecart, slower rockfalls and unified crowns
 
 Completed: curved Bauxite rail spur ends halfway to Limestone, with Dorin. One-time cart purchase costs20 bag Bauxite and5,000 coins, with live affordability counters/disabled button and returning-owner greeting. Saved tutorial,100-ore visual cargo, nearby owner loading, automatic warehouse deposit with overflow preservation, walk/run half speed, jump release and persisted cart position/cargo. Server owns transactions/movement. Gold/silver/bronze now use1.5/1.3/1.1 for walking, running, max energy and recovery; energy reads current / base + crown capacity. Rockfall animation slowed and permanent verge boulders enlarged.

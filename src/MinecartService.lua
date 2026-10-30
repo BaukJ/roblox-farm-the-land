@@ -59,7 +59,7 @@ end
 function Service.Cleanup(player)
  local s=states[player]
  if s then if s.Record then s.Record:Destroy() end;if s.Jump then s.Jump:Disconnect() end end
- states[player]=nil;player:SetAttribute("PushingMinecart",false)
+ states[player]=nil;player:SetAttribute("PushingMinecart",false);player:SetAttribute("MinecartInRange",false)
 end
 function Service.Ensure(player)
  if states[player] then return states[player] end
@@ -85,6 +85,7 @@ function Service.Step(player,dt)
  if not player.Parent or not player:GetAttribute("ProfileReady") or not player:GetAttribute("MinecartOwned") then Service.Cleanup(player);return end
  local s=Service.Ensure(player);if not s then return end
  local h,root=alive(player)
+ player:SetAttribute("MinecartInRange",false)
  if h~=s.Humanoid then
   if s.Jump then s.Jump:Disconnect() end;s.Humanoid=h
   if h then s.Jump=h.StateChanged:Connect(function(_,state)if state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Dead then Service.Release(player) end end) end
@@ -107,7 +108,9 @@ function Service.Step(player,dt)
     if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) else Service.Release(player) end
    end
   end
-  if distance<=8 and grounded and lineClear(root,s.Frame) then Cart.LoadBag(player) end
+  local inRange=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude<=8 and grounded and lineClear(root,s.Frame)
+  player:SetAttribute("MinecartInRange",inRange==true)
+  if inRange then Cart.LoadBag(player) end
  end
  local map=geometry();local zone=map and map:FindFirstChild("WarehouseDelivery")
  if zone then

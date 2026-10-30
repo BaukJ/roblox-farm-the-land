@@ -335,10 +335,11 @@ function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
  local card=UI.Button(parent,"",UDim2.fromOffset(120,112),nil,callback);card.Name=name;card.ClipsDescendants=true
  local view
  if kind=="Bag" then view=require(script.Parent.BagModel).Preview(card,0)
+ elseif kind=="Minecart" then view=require(script.Parent.MinecartModel).Preview(card)
  elseif kind=="Miner" then view=require(script.Parent.MinerPreview).Thumbnail(card,spec)
  else view=UI.Preview(card,kind,color,spec) end
  view.Size=UDim2.fromScale(1,1);view.Position=UDim2.new();view.Active=false
- if kind~="Bag" and kind~="Miner" then view.CurrentCamera.FieldOfView=kind=="Pickaxe" and 28 or 38 end
+ if kind~="Bag" and kind~="Miner" and kind~="Minecart" then view.CurrentCamera.FieldOfView=kind=="Pickaxe" and 28 or 38 end
  local text=UI.Text(card,caption,UDim2.new(1,-6,.48,0),UDim2.new(0,3,.52,0),12)
  text.Name="Caption";text.BackgroundColor3=UI.Colors.Panel;text.BackgroundTransparency=.25;text.ZIndex=3;text.TextWrapped=true
  local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,5);corner.Parent=text

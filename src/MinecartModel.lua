@@ -49,4 +49,11 @@ function Cart.Update(model,frame,count,ore,owner)
  model.CartLoad.Load.Text=(owner or "Minecart").." · "..count.."/100"
  model:PivotTo(frame)
 end
+function Cart.Preview(parent)
+ local view=Instance.new("ViewportFrame");view.Name="MinecartPreview";view.BackgroundTransparency=1
+ view.Ambient=Color3.fromRGB(210,200,180);view.LightColor=Color3.new(1,1,1);view.Parent=parent
+ local camera=Instance.new("Camera");camera.CFrame=CFrame.lookAt(Vector3.new(10,8,-14),Vector3.new(0,2,0));camera.FieldOfView=38;camera.Parent=view;view.CurrentCamera=camera
+ local model=Cart.Create(view);Cart.Update(model,CFrame.new(),0,"Bauxite");model.CartLoad:Destroy()
+ return view
+end
 return Cart

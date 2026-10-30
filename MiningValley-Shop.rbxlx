@@ -403,6 +403,13 @@ function Cart.Update(model,frame,count,ore,owner)
  model.CartLoad.Load.Text=(owner or &quot;Minecart&quot;)..&quot; · &quot;..count..&quot;/100&quot;
  model:PivotTo(frame)
 end
+function Cart.Preview(parent)
+ local view=Instance.new(&quot;ViewportFrame&quot;);view.Name=&quot;MinecartPreview&quot;;view.BackgroundTransparency=1
+ view.Ambient=Color3.fromRGB(210,200,180);view.LightColor=Color3.new(1,1,1);view.Parent=parent
+ local camera=Instance.new(&quot;Camera&quot;);camera.CFrame=CFrame.lookAt(Vector3.new(10,8,-14),Vector3.new(0,2,0));camera.FieldOfView=38;camera.Parent=view;view.CurrentCamera=camera
+ local model=Cart.Create(view);Cart.Update(model,CFrame.new(),0,&quot;Bauxite&quot;);model.CartLoad:Destroy()
+ return view
+end
 return Cart
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinecartRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Cart={Capacity=100,Price=5000,Bauxite=20}
@@ -1686,10 +1693,11 @@ function UI.ItemTile(parent,name,caption,kind,color,callback,spec)
  local card=UI.Button(parent,&quot;&quot;,UDim2.fromOffset(120,112),nil,callback);card.Name=name;card.ClipsDescendants=true
  local view
  if kind==&quot;Bag&quot; then view=require(script.Parent.BagModel).Preview(card,0)
+ elseif kind==&quot;Minecart&quot; then view=require(script.Parent.MinecartModel).Preview(card)
  elseif kind==&quot;Miner&quot; then view=require(script.Parent.MinerPreview).Thumbnail(card,spec)
  else view=UI.Preview(card,kind,color,spec) end
  view.Size=UDim2.fromScale(1,1);view.Position=UDim2.new();view.Active=false
- if kind~=&quot;Bag&quot; and kind~=&quot;Miner&quot; then view.CurrentCamera.FieldOfView=kind==&quot;Pickaxe&quot; and 28 or 38 end
+ if kind~=&quot;Bag&quot; and kind~=&quot;Miner&quot; and kind~=&quot;Minecart&quot; then view.CurrentCamera.FieldOfView=kind==&quot;Pickaxe&quot; and 28 or 38 end
  local text=UI.Text(card,caption,UDim2.new(1,-6,.48,0),UDim2.new(0,3,.52,0),12)
  text.Name=&quot;Caption&quot;;text.BackgroundColor3=UI.Colors.Panel;text.BackgroundTransparency=.25;text.ZIndex=3;text.TextWrapped=true
  local corner=Instance.new(&quot;UICorner&quot;);corner.CornerRadius=UDim.new(0,5);corner.Parent=text
@@ -3255,7 +3263,7 @@ end
 function Service.Cleanup(player)
  local s=states[player]
  if s then if s.Record then s.Record:Destroy() end;if s.Jump then s.Jump:Disconnect() end end
- states[player]=nil;player:SetAttribute(&quot;PushingMinecart&quot;,false)
+ states[player]=nil;player:SetAttribute(&quot;PushingMinecart&quot;,false);player:SetAttribute(&quot;MinecartInRange&quot;,false)
 end
 function Service.Ensure(player)
  if states[player] then return states[player] end
@@ -3281,6 +3289,7 @@ function Service.Step(player,dt)
  if not player.Parent or not player:GetAttribute(&quot;ProfileReady&quot;) or not player:GetAttribute(&quot;MinecartOwned&quot;) then Service.Cleanup(player);return end
  local s=Service.Ensure(player);if not s then return end
  local h,root=alive(player)
+ player:SetAttribute(&quot;MinecartInRange&quot;,false)
  if h~=s.Humanoid then
   if s.Jump then s.Jump:Disconnect() end;s.Humanoid=h
   if h then s.Jump=h.StateChanged:Connect(function(_,state)if state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Dead then Service.Release(player) end end) end
@@ -3303,7 +3312,9 @@ function Service.Step(player,dt)
     if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) else Service.Release(player) end
    end
   end
-  if distance&lt;=8 and grounded and lineClear(root,s.Frame) then Cart.LoadBag(player) end
+  local inRange=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude&lt;=8 and grounded and lineClear(root,s.Frame)
+  player:SetAttribute(&quot;MinecartInRange&quot;,inRange==true)
+  if inRange then Cart.LoadBag(player) end
  end
  local map=geometry();local zone=map and map:FindFirstChild(&quot;WarehouseDelivery&quot;)
  if zone then
@@ -9836,6 +9847,7 @@ local StarterGui=game:GetService(&quot;StarterGui&quot;)
 local remotes=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local Rules=require(remotes.Rules)
 local Belt=require(remotes.ToolbeltRules)
+local Cart=require(remotes.MinecartRules)
 local Config=require(remotes.Config)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -9856,6 +9868,9 @@ root.Name=&quot;Bar&quot;;root.BackgroundTransparency=1;root.Size=UDim2.new(1,-2
 local bag,bagLabel=UI.ItemTile(root,&quot;BagButton&quot;,&quot;Bag&quot;,&quot;Bag&quot;,nil,function() toggle:Fire() end)
 local fill=Instance.new(&quot;Frame&quot;)
 fill.Name=&quot;CapacityFill&quot;;fill.BorderSizePixel=0;fill.BackgroundTransparency=.45;fill.AnchorPoint=Vector2.new(0,1);fill.Position=UDim2.fromScale(0,1);fill.Size=UDim2.fromScale(1,0);fill.Parent=bag
+local cart,cartLabel=UI.ItemTile(root,&quot;MinecartBox&quot;,&quot;Minecart\n0/100&quot;,&quot;Minecart&quot;,nil,function() end)
+cart.Active=false;cart.AutoButtonColor=false;cart.Visible=false
+local cartFill=fill:Clone();cartFill.Parent=cart
 local strip=Instance.new(&quot;ScrollingFrame&quot;)
 strip.Name=&quot;Items&quot;;strip.BackgroundTransparency=1;strip.BorderSizePixel=0;strip.ScrollBarThickness=3;strip.ScrollingDirection=Enum.ScrollingDirection.X;strip.ElasticBehavior=Enum.ElasticBehavior.WhenScrollable;strip.CanvasSize=UDim2.new();strip.Parent=root
 local layout=Instance.new(&quot;UIListLayout&quot;)
@@ -9916,6 +9931,7 @@ local function sizeBar()
  cardWidth=mobile and 70 or 82;cardHeight=mobile and 68 or 76
  root.Size=UDim2.new(1,-24,0,cardHeight+4);root.Position=UDim2.new(0,12,1,-cardHeight-10)
  bag.Size=UDim2.fromOffset(cardWidth+8,cardHeight)
+ cart.Size=bag.Size;cart.Position=UDim2.fromOffset(0,-cardHeight-6)
  local start=cardWidth+18
  local available=math.max(40,root.AbsoluteSize.X-start)
  local content=count&gt;0 and count*(cardWidth+6)-6 or 0
@@ -9931,7 +9947,7 @@ local function sizeBar()
  -- Reserve the bottom strip for shortcuts rather than covering the native joystick/jump.
  local touch=player.PlayerGui:FindFirstChild(&quot;TouchGui&quot;)
  local controls=touch and touch:FindFirstChild(&quot;TouchControlFrame&quot;)
- if controls and mobile then controls.Size=UDim2.new(1,0,1,-86) end
+ if controls and mobile then controls.Size=UDim2.new(1,0,1,-86-(cart.Visible and cardHeight+6 or 0)) end
 end
 local function redraw()
  if dragging then return end
@@ -10040,6 +10056,12 @@ Run.Heartbeat:Connect(function(dt)
  local fraction=used/math.max(1,maximum)
  fill.Size=UDim2.fromScale(1,math.clamp(fraction,0,1))
  fill.BackgroundColor3=fraction&gt;=1 and Color3.fromRGB(218,70,68) or fraction&gt;.8 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
+ local cartCount=player:GetAttribute(&quot;MinecartCount&quot;) or 0
+ local cartCapacity=Cart.Capacity
+ cart.Visible=player:GetAttribute(&quot;MinecartOwned&quot;)==true and player:GetAttribute(&quot;MinecartInRange&quot;)==true
+ cartLabel.Text=&quot;Minecart\n&quot;..cartCount..&quot;/&quot;..cartCapacity
+ cartFill.Size=UDim2.fromScale(1,math.clamp(cartCount/cartCapacity,0,1))
+ cartFill.BackgroundColor3=cartCount&gt;=cartCapacity and Color3.fromRGB(218,70,68) or cartCount&gt;cartCapacity*.8 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
  local nextSignature=(player:GetAttribute(&quot;ToolbeltSlots&quot;) or &quot;&quot;)..tostring(open)
 
  if nextSignature~=signature and not dragging then signature=nextSignature;redraw() end

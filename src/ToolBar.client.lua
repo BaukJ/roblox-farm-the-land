@@ -7,6 +7,7 @@ local StarterGui=game:GetService("StarterGui")
 local remotes=game.ReplicatedStorage:WaitForChild("Mining")
 local Rules=require(remotes.Rules)
 local Belt=require(remotes.ToolbeltRules)
+local Cart=require(remotes.MinecartRules)
 local Config=require(remotes.Config)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -27,6 +28,9 @@ root.Name="Bar";root.BackgroundTransparency=1;root.Size=UDim2.new(1,-24,0,76);ro
 local bag,bagLabel=UI.ItemTile(root,"BagButton","Bag","Bag",nil,function() toggle:Fire() end)
 local fill=Instance.new("Frame")
 fill.Name="CapacityFill";fill.BorderSizePixel=0;fill.BackgroundTransparency=.45;fill.AnchorPoint=Vector2.new(0,1);fill.Position=UDim2.fromScale(0,1);fill.Size=UDim2.fromScale(1,0);fill.Parent=bag
+local cart,cartLabel=UI.ItemTile(root,"MinecartBox","Minecart\n0/100","Minecart",nil,function() end)
+cart.Active=false;cart.AutoButtonColor=false;cart.Visible=false
+local cartFill=fill:Clone();cartFill.Parent=cart
 local strip=Instance.new("ScrollingFrame")
 strip.Name="Items";strip.BackgroundTransparency=1;strip.BorderSizePixel=0;strip.ScrollBarThickness=3;strip.ScrollingDirection=Enum.ScrollingDirection.X;strip.ElasticBehavior=Enum.ElasticBehavior.WhenScrollable;strip.CanvasSize=UDim2.new();strip.Parent=root
 local layout=Instance.new("UIListLayout")
@@ -87,6 +91,7 @@ local function sizeBar()
  cardWidth=mobile and 70 or 82;cardHeight=mobile and 68 or 76
  root.Size=UDim2.new(1,-24,0,cardHeight+4);root.Position=UDim2.new(0,12,1,-cardHeight-10)
  bag.Size=UDim2.fromOffset(cardWidth+8,cardHeight)
+ cart.Size=bag.Size;cart.Position=UDim2.fromOffset(0,-cardHeight-6)
  local start=cardWidth+18
  local available=math.max(40,root.AbsoluteSize.X-start)
  local content=count>0 and count*(cardWidth+6)-6 or 0
@@ -102,7 +107,7 @@ local function sizeBar()
  -- Reserve the bottom strip for shortcuts rather than covering the native joystick/jump.
  local touch=player.PlayerGui:FindFirstChild("TouchGui")
  local controls=touch and touch:FindFirstChild("TouchControlFrame")
- if controls and mobile then controls.Size=UDim2.new(1,0,1,-86) end
+ if controls and mobile then controls.Size=UDim2.new(1,0,1,-86-(cart.Visible and cardHeight+6 or 0)) end
 end
 local function redraw()
  if dragging then return end
@@ -211,6 +216,12 @@ Run.Heartbeat:Connect(function(dt)
  local fraction=used/math.max(1,maximum)
  fill.Size=UDim2.fromScale(1,math.clamp(fraction,0,1))
  fill.BackgroundColor3=fraction>=1 and Color3.fromRGB(218,70,68) or fraction>.8 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
+ local cartCount=player:GetAttribute("MinecartCount") or 0
+ local cartCapacity=Cart.Capacity
+ cart.Visible=player:GetAttribute("MinecartOwned")==true and player:GetAttribute("MinecartInRange")==true
+ cartLabel.Text="Minecart\n"..cartCount.."/"..cartCapacity
+ cartFill.Size=UDim2.fromScale(1,math.clamp(cartCount/cartCapacity,0,1))
+ cartFill.BackgroundColor3=cartCount>=cartCapacity and Color3.fromRGB(218,70,68) or cartCount>cartCapacity*.8 and Color3.fromRGB(231,156,48) or Color3.fromRGB(74,180,108)
  local nextSignature=(player:GetAttribute("ToolbeltSlots") or "")..tostring(open)
 
  if nextSignature~=signature and not dragging then signature=nextSignature;redraw() end
