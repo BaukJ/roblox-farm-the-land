@@ -1,4 +1,4 @@
-local Entrance={Version=5}
+local Entrance={Version=6}
 function Entrance.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
  local existing=map:FindFirstChild('Seasonal event path');if existing and existing:GetAttribute('Version')==Entrance.Version then return existing end

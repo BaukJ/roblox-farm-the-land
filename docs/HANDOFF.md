@@ -1,3 +1,7 @@
+## 30 October 2026 — Physical-perspective Halloween title
+
+Supersedes previous artificial distance effect: fixed80×13.5stud BillboardGui, fixed48stud anchor, normal perspective growth with approach, obstacles still occlude. Forest return styling unchanged. Native centre walkway sightline samples42/48/54studs passed; visual review from(-12,8,100) clearly readable above both shop roofs. Exact centre lies inside roofed well; opaque well roof intentionally blocks that view. Editor camera restored. Both places rebuilt/BakedEventWorlds passed; shared sources synced, drafts only.
+
 ## 30 October 2026 — Quest display priority
 
 Ready-to-claim rows first, unfinished next, claimed bottom. Original row/claim IDs and order within each state preserved. Updates with existing100ms refresh, including warehouse deliveries. Both places rebuilt and Quests client synced in both Studio editors; drafts saved, not published. Build passed; no gameplay transaction changes.
