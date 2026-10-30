@@ -1,3 +1,7 @@
+## 30 October 2026 — Remove decorative rocks across gate path
+
+User reported visible rocks across the opening. They were Broken ridge stone wedges in Valley rock faces, left after original Weathered rock collision parts were removed. These have CanCollide/CanQuery false, so earlier walking/raycast checks did not detect the visual obstruction. EventEntrance v10 removes only ridge art whose full rotated bounds overlap the14stud gate walkway (near X-190..-130/Z87..103), preserving side scenery. Rebuilt both artifacts; baked inspection finds no overlapping rocks and BakedEventWorlds passed. Native player-height view(-134,5,95) verified an unobstructed opening, forest and trader at23:15:52. Source synced, map upgraded, editor camera restored, draft saved only; not published.
+
 ## 30 October 2026 — Visible, continuously walkable forest
 
 User clarified the forest must be visible beyond the gate before crossing. Replaced isolated forest region with a continuous extension at ForestFrame(-146,0,95), facing+X/local+Z west. Forest v8/EventEntrance v9 remove the invisible event stop wall, forest front boundary and duplicate gate/spawn. WalkThrough=true disables gate movement and the fade overlay. Sky/sign change only when root crosses local Z=0; daylight returns on crossing back. Forest footprint stays inside normal Config.MapBounds.
