@@ -94,22 +94,23 @@ function Progression.UpgradeQuote(player,id)
 end
 function Progression.CrownSpeed(player)
  local rank=player:GetAttribute("WealthCrown")
- return rank==1 and 2 or rank==2 and 1.5 or rank==3 and 1.2 or 1
+ return rank==1 and 1.5 or rank==2 and 1.3 or rank==3 and 1.1 or 1
 end
 function Progression.CrownRunSpeed(player)
  local rank=player:GetAttribute("WealthCrown")
  return rank==1 and 1.5 or rank==2 and 1.3 or rank==3 and 1.1 or 1
 end
 function Progression.BaseEnergy(player) return Config.Energy.Max+45*math.clamp(Progression.Level(player,"Endurance"),0,20) end
-function Progression.WalkSpeed(player) return Config.Energy.WalkSpeed*Progression.CrownSpeed(player) end
+function Progression.TravelMultiplier(player) return player:GetAttribute("PushingMinecart")==true and .5 or 1 end
+function Progression.WalkSpeed(player) return Config.Energy.WalkSpeed*Progression.CrownSpeed(player)*Progression.TravelMultiplier(player) end
 function Progression.MaxEnergy(player)
  local rank=player:GetAttribute("WealthCrown")
- local bonus=rank==1 and 1.5 or rank==2 and 1.25 or rank==3 and 1.1 or 1
+ local bonus=Progression.CrownSpeed(player)
  return math.floor(Progression.BaseEnergy(player)*bonus*10+.5)/10
 end
-function Progression.Recovery(player) return Config.Energy.Regen*(1+math.clamp(Progression.Level(player,"Recovery"),0,20)/2)^1.5 end
+function Progression.Recovery(player) return Config.Energy.Regen*(1+math.clamp(Progression.Level(player,"Recovery"),0,20)/2)^1.5*Progression.CrownSpeed(player) end
 function Progression.RunSpeed(player)
  local level=Progression.Level(player,"Run")
- return (level>0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed)*Progression.CrownRunSpeed(player)
+ return (level>0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed)*Progression.CrownRunSpeed(player)*Progression.TravelMultiplier(player)
 end
 return Progression

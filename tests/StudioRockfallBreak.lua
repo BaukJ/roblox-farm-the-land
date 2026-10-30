@@ -28,7 +28,7 @@ local ok,err=xpcall(function()
  progress:SetAttribute(id..'Hits',5);task.wait(.05);assert(#effects()==1,'Hit refresh must not replay breaking graphic')
  local remains=map['Rockfall remnants'];assert(#remains:GetChildren()>0,'Nearby static rubble must stream in')
  for _,v in remains:GetChildren() do assert(v.Transparency==0 and not v.CanCollide) end
- task.wait(1.8);assert(#effects()==0,'Breaking graphic must clean itself up')
+ task.wait(4);assert(#effects()==0,'Breaking graphic must clean itself up')
  print('PASS ROCKFALL BREAK:24 tumbling rocks/dust, single transition, instant clear collision, cleanup and unchanged permanent side boulders')
 end,debug.traceback)
 if not ok then _G.RockfallPreviewCleanup();error(err) end

@@ -1,3 +1,11 @@
+## 30 October 2026 — Dorin minecart, slower rockfalls and unified crowns
+
+Completed: curved Bauxite rail spur ends halfway to Limestone, with Dorin. One-time cart purchase costs20 bag Bauxite and5,000 coins, with live affordability counters/disabled button and returning-owner greeting. Saved tutorial,100-ore visual cargo, nearby owner loading, automatic warehouse deposit with overflow preservation, walk/run half speed, jump release and persisted cart position/cargo. Server owns transactions/movement. Gold/silver/bronze now use1.5/1.3/1.1 for walking, running, max energy and recovery; energy reads current / base + crown capacity. Rockfall animation slowed and permanent verge boulders enlarged.
+
+Verified: RunCore (including cart rules and real codec roundtrip), build, baked/repeat geometry; native StudioMinecart synthetic wallet/cloned rig covers purchase,100-cap loading, running, jump release, location/cargo restoration, wall checks and overflow; StudioMinecartGeometry and78-ray StudioCopperHollow passed; StudioRockfallBreak passed at01:24:35.435. Desktop/portrait phone purchase/tutorial text fit checked with client cosmetic fixtures, cargo grows3 to12 visible chunks. All103 Studio sources matched repository at01:25:58.657; preview fixtures discarded and editor camera restored. Studio APIs remain disabled: no actual cloud save/rejoin or physical-phone test; no real profile grants/purchases/reset.
+
+Draft save completed to Roblox at01:26:18.124. Not published or pushed. Tracked place and editable world rebuilt. Prior published version199 was observed at task start; publishing this task remains a separate user action. Unrelated TODO and public/ left untouched.
+
 ## Wider rail bay and crown leaderboards (2026-10-30)
 
 CopperHollow v6 keeps the entrance/first30 studs at24-stud clear width, then widens the back working bay to36 studs. Bauxite faces sideways from the wall; both original Bauxite pads/contact metadata rotate with it and sit beside the rails. Ore/pad IDs, all other rooms, passage progress and the entrance sign are retained. Bake/Studio collision checks and cloned-rig walking pass.

@@ -1,5 +1,5 @@
 -- Room two's asymmetric quarry and walk-in rail adit. Stable ore/pad IDs survive.
-local Hollow={Version=6}
+local Hollow={Version=7}
 function Hollow.Upgrade(map,api)
  api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
  local I=api.Instance or Instance;local E=api.Enum or Enum;local RGB=api.Color3 or Color3
@@ -25,6 +25,8 @@ function Hollow.Upgrade(map,api)
   end
   if obsolete and (p:GetAttribute("PortalWing") or p.Name=="Cliff collision" or p.Name=="Valley cliff") then p:Destroy() end
  end end
+ -- Dorin's spare cart replaces the old permanent loaded-wagon prop.
+ for _,p in landmark:GetChildren() do if p:IsA("BasePart") and p.Name~="Rusty cart rail" and p.Name~="Railway sleeper" then p:Destroy() end end
  if room:GetAttribute("HollowVersion")==Hollow.Version then return room:FindFirstChild("Hollow expansion") end
  local previous=room:FindFirstChild("Hollow expansion");if previous then previous:Destroy() end
  local geometry=I.new("Model");geometry.Name="Hollow expansion";geometry.Parent=room
@@ -133,6 +135,50 @@ function Hollow.Upgrade(map,api)
  -- Continue the existing cart track into the adit; sleepers never trip the player.
  for _,x in {-3.1,3.1} do part("Rusty cart rail",V.new(.3,.25,48),cart*CF.new(x,.18,34),iron,E.Material.Metal) end
  for z=12,57,3 do part("Railway sleeper",V.new(8,.25,1),cart*CF.new(0,.15,z),RGB.fromRGB(99,72,46),E.Material.Wood) end
+
+ -- The outdoor spur bends left along the quarry wall to the midpoint of the signs.
+ local lime=cave:PointToObjectSpace(map.LimestoneWall.CFrame.Position)
+ local endAt=V.new((22+lime.X)/2,0,(-14+lime.Z)/2)
+ local a,b,c,d=V.new(0,0,-28),V.new(0,0,-47),V.new(endAt.X*.58,0,endAt.Z-6),endAt
+ local function curve(t)return a*(1-t)^3+b*(3*(1-t)^2*t)+c*(3*(1-t)*t^2)+d*t^3 end
+ local previous=curve(0);local sleeperDistance=0
+ for i=1,32 do
+  local at=curve(i/32);local first,last=cave:PointToWorldSpace(previous),cave:PointToWorldSpace(at)
+  local frame=CF.lookAt((first+last)/2,last);local length=(last-first).Magnitude
+  for _,x in {-3.1,3.1} do part("Curved cart rail",V.new(.3,.25,length+.08),frame*CF.new(x,.18,0),iron,E.Material.Metal) end
+  sleeperDistance+=length
+  if sleeperDistance>=2.7 then part("Curved railway sleeper",V.new(8,.25,1),frame*CF.new(0,.15,0),RGB.fromRGB(99,72,46),E.Material.Wood);sleeperDistance-=2.7 end
+  previous=at
+ end
+ local endFrame=CF.lookAt(cave:PointToWorldSpace(endAt),cave:PointToWorldSpace(curve(.97)))
+ geometry:SetAttribute("RailEndFrame",endFrame)
+ geometry:SetAttribute("MinecartSpawnFrame",endFrame*CF.new(0,0,-8))
+ local dorin=I.new("Model");dorin.Name="Dorin";dorin.Parent=geometry
+ local dwarfFrame=endFrame*CF.new(4.8,0,0);dorin:SetAttribute("DorinFrame",dwarfFrame)
+ local coat=RGB.fromRGB(79,103,83);local skin=RGB.fromRGB(217,165,125);local beard=RGB.fromRGB(202,176,143)
+ local function body(name,size,offset,color,material,class)
+  local p=part(name,size,dwarfFrame*CF.new(offset),color,material or E.Material.SmoothPlastic,false,class);p.Parent=dorin;return p
+ end
+ for _,side in {-1,1} do
+  body("Dorin boot",V.new(.9,1.2,1.5),V.new(side*.5,.65,-.15),RGB.fromRGB(62,43,31),E.Material.Fabric)
+  body("Dorin sleeve",V.new(.65,1.7,.8),V.new(side*1.12,2.7,0),coat)
+  body("Dorin hand",V.new(.64,.6,.65),V.new(side*1.13,1.8,-.05),skin)
+ end
+ body("Dorin coat",V.new(1.9,2,1.2),V.new(0,2.35,0),coat)
+ body("Leather belt",V.new(1.96,.22,1.25),V.new(0,1.8,0),RGB.fromRGB(77,52,34))
+ body("Belt buckle",V.new(.35,.3,.1),V.new(0,1.8,-.69),RGB.fromRGB(190,146,66),E.Material.Metal)
+ local head=body("Head",V.new(1.55,1.4,1.3),V.new(0,3.9,0),skin)
+ for _,side in {-1,1} do
+  body("Dorin eye",V.new(.12,.12,.08),V.new(side*.34,4,-.69),RGB.fromRGB(31,30,26))
+  body("Dorin brow",V.new(.4,.12,.14),V.new(side*.34,4.18,-.69),beard)
+  body("Braided beard",V.new(.45,1.15,.46),V.new(side*.42,3.05,-.68),beard,E.Material.SmoothPlastic,"WedgePart")
+ end
+ body("Dorin nose",V.new(.38,.4,.37),V.new(0,3.83,-.76),skin)
+ body("Dorin beard",V.new(1.25,.7,.5),V.new(0,3.38,-.7),beard)
+ body("Dorin cap",V.new(1.8,.65,1.55),V.new(0,4.65,0),coat)
+ body("Dorin cap brim",V.new(2,.12,1.8),V.new(0,4.38,-.05),RGB.fromRGB(105,123,90))
+ local gui=I.new("BillboardGui");gui.Name="DorinName";gui.Size=(api.UDim2 or UDim2).fromOffset(180,42);gui.StudsOffset=V.new(0,1.6,0);gui.MaxDistance=50;gui.Parent=head
+ local label=I.new("TextLabel");label.Size=(api.UDim2 or UDim2).fromScale(1,1);label.BackgroundTransparency=1;label.Font=E.Font.GothamBold;label.TextSize=19;label.Text="Dorin";label.TextColor3=RGB.fromRGB(255,224,144);label.TextStrokeTransparency=.3;label.Parent=gui
  return geometry
 end
 return Hollow

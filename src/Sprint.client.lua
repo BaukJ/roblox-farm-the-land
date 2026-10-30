@@ -77,7 +77,7 @@ RunService.RenderStepped:Connect(function(dt)
  end
  crownHolder.Visible=rank>=1 and rank<=3
  local base=Progression.BaseEnergy(player)
- local value=rank>=1 and rank<=3 and (math.ceil(math.min(energy,base)).." + "..math.ceil(math.max(0,energy-base))) or (math.ceil(energy).." / "..maximum)
+ local value=rank>=1 and rank<=3 and (math.ceil(energy).." / "..base.." + "..math.ceil(maximum-base)) or (math.ceil(energy).." / "..maximum)
  text.Text="ENERGY "..value..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or auto and "  •  AUTO-RUN" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
  if crownHolder.Visible then
   text.Text="ENERGY "..value;crownHolder.Position=UDim2.new(.5,text.TextBounds.X/2-7,.5,-9);text.Position=UDim2.fromOffset(-11,0)

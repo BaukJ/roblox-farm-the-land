@@ -60,7 +60,7 @@ for n,kind in {"Server","AllTime"} do
  end
  local status=UI.Text(list,"Loading…",UDim2.new(1,0,0,80),UDim2.fromOffset(0,100),18);status.Name="Status"
 end
-local note=UI.Text(card,"Server crown perks · walking / running / max energy\nGold 2× / 1.5× / +50%   •   Silver 1.5× / 1.3× / +25%\nBronze 1.2× / 1.1× / +10%\nKeep your coins to keep your place!",UDim2.new(1,-32,0,84),UDim2.fromOffset(16,388),14);note.TextColor3=Color3.fromRGB(244,212,149)
+local note=UI.Text(card,"Server crown perks\nGold +50% · Silver +30% · Bronze +10%\nSpeed, max energy and energy recovery\nKeep your coins to keep your place!",UDim2.new(1,-32,0,84),UDim2.fromOffset(16,388),14);note.TextColor3=Color3.fromRGB(244,212,149)
 UI.Responsive(gui,function(_,viewport)
  local width=math.min(620,viewport.X-24)
  card.Size=UDim2.fromOffset(width,480)

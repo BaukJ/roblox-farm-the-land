@@ -9,8 +9,8 @@ function Remnants.Upgrade(map,api)
   local frame=gate.CFrame*CF.new(0,-18,0)
   for _,side in {-1,1} do for n=1,4 do
    local p=I.new("Part");p.Name="Old rockfall boulder";p.Shape=E.PartType.Ball
-   p.Size=V.new(4.1+n%2*.8,2.4+n%3*.8,3.2+n%2*.9)
-   p.CFrame=frame*CF.new(side*(14.1-n%2*.4),p.Size.Y/2-.1,(n-2.5)*4.5)*CF.Angles(n*.17,side*n*.71,.12*side)
+   p.Size=V.new(6.8+n%2*1.2,4+n%3*1.2,5.2+n%2*1.3)
+   p.CFrame=frame*CF.new(side*(16.5-n%2*.4),p.Size.Y/2-.1,(n-2.5)*5)*CF.Angles(n*.17,side*n*.71,.12*side)
    p.Color=RGB.fromRGB(116+n*7,122+n*6,118+n*5);p.Material=E.Material.Rock
    p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p:SetAttribute("RockfallId",gate.Name);p.Parent=model
   end end

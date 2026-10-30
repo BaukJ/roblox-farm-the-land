@@ -5,6 +5,7 @@ local Items=require(script.Parent.BagItems)
 local Positions=require(script.Parent.PlayerPosition)
 local Sprint=require(script.Parent.SprintService)
 local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
+local Cart=require(game.ReplicatedStorage.Mining.MinecartRules)
 local Codec={}
 local function payments(record,build)
  local defaults=Rules.PartPayments(build);local saved=typeof(record.PaidParts)=="table" and record.PaidParts or {}
@@ -14,6 +15,7 @@ end
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.Minecart=Cart.Capture(player)
  data.DailyQuests=player:GetAttribute("DailyQuests") or ""
  data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
  data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
@@ -24,7 +26,7 @@ function Codec.Capture(player)
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
  data.EnergyTipSeen=player:GetAttribute("EnergyTipSeen")==true
- for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown"} do
+ for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart"} do
   data[tip.."TipTriggered"]=player:GetAttribute(tip.."TipTriggered")==true
   data[tip.."TipSeen"]=player:GetAttribute(tip.."TipSeen")==true
  end
@@ -66,11 +68,14 @@ function Codec.Apply(player,data)
  player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
  local quests=QuestRules.Decode(data.DailyQuests)
  player:SetAttribute("DailyQuests",quests and QuestRules.Encode(quests) or "")
+ local cart=player:FindFirstChild("MinecartOres")
+ if not cart then cart=Instance.new("Folder");cart.Name="MinecartOres";cart.Parent=player end
+ Cart.Restore(player,data.Minecart,cart)
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
- for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown"} do
+ for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart"} do
   player:SetAttribute(tip.."TipTriggered",data[tip.."TipTriggered"]==true)
   player:SetAttribute(tip.."TipSeen",data[tip.."TipSeen"]==true)
  end

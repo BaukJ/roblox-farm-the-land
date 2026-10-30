@@ -32,6 +32,16 @@ local function player()
 end
 local function run(Codec,Items)
  do
+  local p=player();local cargo=node("Folder");cargo.Name="MinecartOres";cargo.Parent=p;cargo:SetAttribute("Bauxite",42);cargo:SetAttribute("Mud",58)
+  p:SetAttribute("MinecartOwned",true);p:SetAttribute("MinecartX",0);p:SetAttribute("MinecartY",0);p:SetAttribute("MinecartZ",100);p:SetAttribute("MinecartYaw",1.25);p:SetAttribute("PushingMinecart",true)
+  local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
+  assert(again:GetAttribute("MinecartOwned") and again:GetAttribute("MinecartX")==0 and again:GetAttribute("MinecartYaw")==1.25)
+  assert(again:FindFirstChild("MinecartOres"):GetAttribute("Bauxite")==42 and again:FindFirstChild("MinecartOres"):GetAttribute("Mud")==58)
+  assert(not again:GetAttribute("PushingMinecart"),"Rejoin must not remain attached to a cart")
+  local old=player();assert(Codec.Apply(old,{Version=2}));assert(not old:GetAttribute("MinecartOwned"))
+  local overflow=player();assert(Codec.Apply(overflow,{Version=2,Minecart={Owned=true,Ores={Clay=120}}}));assert(overflow:FindFirstChild("MinecartOres"):GetAttribute("Clay")==120,"Never discard saved cargo overflow")
+ end
+ do
   local p=player();local quests=QuestRules.Generate(7,1000,8);quests.Rows[1].Progress=1;quests.Rows[2].Claimed=true;p:SetAttribute("DailyQuests",QuestRules.Encode(quests))
   local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("DailyQuests")==p:GetAttribute("DailyQuests"),"Quest goals/progress/claims survive the actual profile codec")
   assert(Codec.Apply(again,{Version=2,DailyQuests="bad"}));assert(again:GetAttribute("DailyQuests")=="","Invalid quest state discarded safely")
@@ -99,7 +109,7 @@ local function run(Codec,Items)
  p:SetAttribute("TutorialStep",3);p:SetAttribute("TutorialSeenStep",3);p:SetAttribute("EnergyTipTriggered",true);p:SetAttribute("EnergyTipSeen",true);p:SetAttribute("BreadUntil",os.time()+40)
  p:SetAttribute("SecondPouchRank",4)
  p:SetAttribute("DailyCalendarDay",20000);p:SetAttribute("DailyClaimDay",19999);p:SetAttribute("DailyStreak",5);p:SetAttribute("DailySeconds",175);p:SetAttribute("FirstPlaySeconds",300);p:SetAttribute("PendingBread",5);p:SetAttribute("DailyTipTriggered",true);p:SetAttribute("DailyTipSeen",true)
- for _,tip in {"Bread","Deposit","Break","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown"} do p:SetAttribute(tip.."TipTriggered",true);p:SetAttribute(tip.."TipSeen",tip~="Deposit") end
+ for _,tip in {"Bread","Deposit","Break","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart"} do p:SetAttribute(tip.."TipTriggered",true);p:SetAttribute(tip.."TipSeen",tip~="Deposit") end
  p:SetAttribute("PendingGoldProduct",12345678901);p:SetAttribute("PendingGoldAmount",50000);p:SetAttribute("PendingGoldEncounter","encounter-a")
  p:SetAttribute("Torches",7);p:SetAttribute("TorchWear","125.25,250");p:SetAttribute("XP",987);local snapshot=Codec.Capture(p);assert(snapshot.XP==987)
  local nextPlayer=player();assert(Codec.Apply(nextPlayer,snapshot));assert(nextPlayer:GetAttribute("Torches")==7,"Torch inventory survives rejoin");assert(nextPlayer:GetAttribute("TorchWear")=="125.25,250" and Rules.TorchFraction(nextPlayer)==125.25/300,"Individual torch wear survives rejoin");assert(nextPlayer:GetAttribute("XP")==987 and nextPlayer:GetAttribute("Level")==4)
@@ -112,7 +122,7 @@ local function run(Codec,Items)
  for _,key in {"DailyCalendarDay","DailyClaimDay","DailyStreak","DailySeconds","FirstPlaySeconds","PendingBread","DailyTipTriggered","DailyTipSeen"} do assert(nextPlayer:GetAttribute(key)==p:GetAttribute(key),"Daily progress/backlog survives rejoin: "..key) end
  assert(nextPlayer:GetAttribute("PendingGoldProduct")==12345678901 and nextPlayer:GetAttribute("PendingGoldAmount")==50000 and nextPlayer:GetAttribute("PendingGoldEncounter")=="encounter-a",'Paid supplies and gold quote survive rejoin')
  assert(nextPlayer:GetAttribute("EnergyTipSeen") and nextPlayer:GetAttribute("EnergyTipTriggered") and nextPlayer:GetAttribute("BreadUntil")==p:GetAttribute("BreadUntil"),"Energy tutorial and bread expiry survive rejoin")
- for _,tip in {"Bread","Deposit","Break","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown"} do assert(nextPlayer:GetAttribute(tip.."TipTriggered")==true and nextPlayer:GetAttribute(tip.."TipSeen")== (tip~="Deposit"),"Seen and pending side tips survive rejoin") end
+ for _,tip in {"Bread","Deposit","Break","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart"} do assert(nextPlayer:GetAttribute(tip.."TipTriggered")==true and nextPlayer:GetAttribute(tip.."TipSeen")== (tip~="Deposit"),"Seen and pending side tips survive rejoin") end
  local fresh=player();assert(Codec.Apply(fresh,{Version=2,XP=0,Cash=5,Shortcuts={Road1Hits=4,Link1Hits=8,Pass1=true}}));assert(fresh:GetAttribute("Level")==1 and fresh:GetAttribute("XP")==0)
  assert(fresh.Shortcuts:GetAttribute("Road1Hits")==4 and fresh.Shortcuts:GetAttribute("Road1")==false)
  assert(fresh.Shortcuts:GetAttribute("Link1")==true and fresh.Shortcuts:GetAttribute("Link1Hits")==5 and fresh.Shortcuts:GetAttribute("Pass1Hits")==5)

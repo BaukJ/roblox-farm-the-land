@@ -71,6 +71,8 @@ if($LASTEXITCODE -ne 0){throw 'Dropped item lifetime tests failed'}
 
 $questSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/QuestRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $xpProfile=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`nlocal QuestRules=(function()`n"+$questSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua'))
+$cartSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/MinecartRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
+$xpProfile+="`nlocal Cart=(function()`n"+$cartSource+"`nend)()`n"
 $xpItems=(Get-Content -Raw (Join-Path $root 'src/BagItems.lua')) -replace 'local Config=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
 $xpCodec=(Get-Content -Raw (Join-Path $root 'src/ProfileCodec.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
 $xpProfile+="`nlocal Items=(function()`n"+$xpItems+"`nend)()`nlocal Codec=(function()`n"+$xpCodec+"`nend)()`nrun(Codec,Items)"
@@ -114,5 +116,6 @@ if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 
 & (Join-Path $PSScriptRoot 'RunTutorials.ps1')
 & (Join-Path $PSScriptRoot 'RunWealth.ps1')
+& (Join-Path $PSScriptRoot 'RunMinecart.ps1')
 & (Join-Path $root '.tools/luau/luau.exe') (Join-Path $PSScriptRoot 'BenchAccessAssertions.lua')
 if($LASTEXITCODE -ne 0){throw 'Bench access tests failed'}

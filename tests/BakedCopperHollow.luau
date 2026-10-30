@@ -31,7 +31,8 @@ for _,pad in original.MinerSpots:GetChildren() do
 end
 for _,gate in original.Shortcuts:GetChildren() do assert(parts(gate)==parts(map.Shortcuts[gate.Name]) and gate.CFrame==map.Shortcuts[gate.Name].CFrame,'Passage progress geometry changed') end
 local fresh=H.Upgrade(original,r)
-local aa,bb=fresh:GetChildren(),geometry:GetChildren();assert(#aa==#bb)
+local function physical(m)local list={};for _,p in m:GetDescendants() do if p:IsA("BasePart") then table.insert(list,p) end end;return list end
+local aa,bb=physical(fresh),physical(geometry);assert(#aa==#bb)
 for i,p in aa do
  local q=bb[i];assert(p.Name==q.Name and (p.Size-q.Size).Magnitude<.002,"Fresh shape differs")
  local a,b={p.CFrame:GetComponents()},{q.CFrame:GetComponents()}

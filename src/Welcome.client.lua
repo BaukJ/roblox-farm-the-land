@@ -23,8 +23,9 @@ local sideDismissed={}
 local breadTipAfter=0
 local menuTips={Workshop="Miners",MinerBuilt="Miners",MinerPlaced="Spot",MinerCare="Spot",Spanner="Miners",Warehouse="Warehouse",Temple="Temple",Bag="Inventory"}
 local sideTips={
+ {"Minecart","YOUR NEW MINECART","Walk up to your minecart to grab it, jump to let go. Push your minecart to the ore drop-off to automatically deposit all the ores you have collected. To put ores in your minecart, simply walk next to it and any ores from your bag will be placed into the minecart."},
  {"Leaderboard","CLIMB THE LEADERBOARD","Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy. Spending coins can change your place."},
- {"Crown","YOU EARNED A CROWN!","You are in this server’s top three! Gold: 2× walking, 1.5× running, +50% energy. Silver: 1.5× walking, 1.3× running, +25% energy. Bronze: 1.2× walking, 1.1× running, +10% energy. Keep your place to keep your perks."},
+ {"Crown","YOU EARNED A CROWN!","You are in this server’s top three! Gold gives +50% speed, max energy and energy recovery. Silver gives +30% and bronze +10%. Keep your place to keep your perks."},
  {"Pedlar","MEET THE TRAVELLING PEDLAR","Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way."},
  {"Spanner","REPAIRING YOUR MINERS","Your wrench has 10 uses. To repair a miner, open its pad menu and choose Repair. Each repair needs one wrench use and some ores from your bag or warehouse."},
  {"Workshop","BUILD YOUR FIRST MINER","Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. Better heads mine harder ores, engines mine faster, and baskets hold more ore. Check the full cost before building."},
@@ -63,6 +64,7 @@ local function update()
  player:SetAttribute("LocalTutorialActive",gui.Enabled)
  warning.Visible=main and step==0
  message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset<250 and 70 or 80) or (card.Size.Y.Offset<250 and 118 or 138))
+ message.TextSize=sideShowing and sideShowing[1]=="Minecart" and (card.Size.Y.Offset<250 and 14 or 16) or (card.Size.Y.Offset<250 and 16 or 18)
  if energyShowing then title.Text="RUNNING LOW ON ENERGY";message.Text="Mining and running use energy. It recovers over time — finding somewhere to sit in the village might help you recover quicker."
  elseif sideShowing then title.Text=sideShowing[2];message.Text=sideShowing[3]
  elseif entry then displayed=step;title.Text=entry[1];message.Text=entry[2] end
