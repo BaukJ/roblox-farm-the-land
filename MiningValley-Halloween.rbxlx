@@ -8739,6 +8739,7 @@ local function update()
  for i,q in state.Rows do
   local c=cells[i];local progress=Rules.Progress(q,warehouse);local complete=not q.Claimed and progress&gt;=q.Target
   if complete then ready+=1 end
+  c.Row.LayoutOrder=(q.Claimed and 20 or complete and 0 or 10)+i
   c.Text.Text=Rules.Description(q)
   local shown=q.Claimed and q.Target or progress
   local fraction=math.clamp(shown/q.Target,0,1);c.Fill.Size=UDim2.fromScale(fraction,1);c.Fill.Visible=fraction&gt;0

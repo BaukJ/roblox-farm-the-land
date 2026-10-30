@@ -1,3 +1,7 @@
+## 30 October 2026 — Quest display priority
+
+Ready-to-claim rows first, unfinished next, claimed bottom. Original row/claim IDs and order within each state preserved. Updates with existing100ms refresh, including warehouse deliveries. Both places rebuilt and Quests client synced in both Studio editors; drafts saved, not published. Build passed; no gameplay transaction changes.
+
 ## 30 October 2026 — Distance-aware Halloween title
 
 Retains full nearby size/height within35 horizontal camera studs. Smoothly shrinks to50% and rises10 extra studs by150studs; obstacle occlusion remains. Forest return title unchanged. Build passed; native client20/90/150stud checks passed21:04:57–58 (width570/436/285). Preview discarded; sources synced, drafts only.
