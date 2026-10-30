@@ -1,5 +1,5 @@
 -- Standalone moonlit seasonal forest, sharing the ordinary player/tool services.
-local Forest={Version=8}
+local Forest={Version=9}
 function Forest.Build(world,lighting,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  world.StreamingEnabled=true
@@ -54,13 +54,51 @@ function Forest.Build(world,lighting,api)
  local spawn=I.new('SpawnLocation');spawn.Name='CampSpawn';spawn.Size=V.new(6,.2,6);spawn.CFrame=CF.lookAt(V.new(0,.1,19),V.new(0,.1,60));spawn.Anchored=true;spawn.Neutral=true;spawn.Duration=0;spawn.Transparency=1;spawn.CanCollide=false;spawn.Parent=map
  -- A crooked, hooded leg trader waits in the safe entrance clearing.
  local man=part('ForestTrader',V.new(2.2,5,2),CF.new(-9,2.5,23),C.fromRGB(22,23,30),E.Material.Fabric,true);man.Parent=map;man.Transparency=1
- local robe=part('Tattered coat',V.new(2.1,3.5,1.35),CF.new(-9,2.15,23)*CF.Angles(0,-.3,.06),C.fromRGB(23,25,29),E.Material.Fabric,false,'WedgePart')
- local hood=part('Deep pointed hood',V.new(2.2,2.3,1.6),CF.new(-9,4.6,23)*CF.Angles(0,-.3,0),C.fromRGB(29,27,33),E.Material.Fabric,false,'WedgePart')
- local face=part('Pale gaunt face',V.new(1.15,1.5,.55),CF.new(-9,4.25,22.2),C.fromRGB(151,156,135),E.Material.SmoothPlastic,false);face.Shape=E.PartType.Ball
- for _,x in {-9.3,-8.8} do part('Sunken eye',V.new(.17,.12,.09),CF.new(x,4.5,21.9),C.fromRGB(11,13,13),E.Material.SmoothPlastic) end
- local nose=part('Crooked nose',V.new(.22,.5,.55),CF.new(-9.05,4.15,21.85)*CF.Angles(-.5,0,0),C.fromRGB(137,145,124),E.Material.SmoothPlastic,false,'WedgePart')
- rod('Gnarled walking stick',V.new(-7.3,.1,22.4),V.new(-7.5,3.7,22.5),.18,C.fromRGB(60,43,31),false)
- for _,x in {-9.6,-8.5} do part('Pointed worn boot',V.new(.7,.55,1.4),CF.new(x,.3,22.8),C.fromRGB(33,27,24),E.Material.Fabric,false) end
+ -- Layered, hunched travelling collector, facing the entrance path.
+ local origin=CF.new(-9,0,23)*CF.Angles(0,-.28,0)
+ local cloth=C.fromRGB(35,39,43);local trim=C.fromRGB(74,69,58);local skin=C.fromRGB(163,166,139);local leather=C.fromRGB(64,43,31)
+ local function detail(name,size,frame,color,material,shape)
+  local v=part(name,size,origin*frame,color,material or E.Material.SmoothPlastic,false)
+  if shape then v.Shape=shape;v.Size=size end;return v
+ end
+ detail('Long worn coat',V.new(2,3.1,1.25),CF.new(0,2,0)*CF.Angles(.1,0,.06),cloth)
+ for n=-2,2 do detail('Overlapping ragged coat hem',V.new(.49,1.5+(n%2)*.25,1.4),CF.new(n*.43,1.05,0)*CF.Angles(0,n*.05,n*.025),C.fromRGB(29+n%2*5,32+n%2*5,35+n%2*5)) end
+ detail('Hunched shoulder mantle',V.new(2.65,.95,1.6),CF.new(0,3.65,.12)*CF.Angles(.12,0,.08),C.fromRGB(45,47,47),nil,E.PartType.Ball)
+ detail('Hood back',V.new(1.95,2.05,.65),CF.new(-.06,4.55,.4)*CF.Angles(.13,0,.08),cloth)
+ for _,x in {-.91,.79} do detail('Folded hood edge',V.new(.32,1.9,1.25),CF.new(x,4.55,-.25)*CF.Angles(.1,0,x*.1),cloth) end
+ detail('Overhanging hood brow',V.new(1.95,.35,1.4),CF.new(-.06,5.36,-.22)*CF.Angles(.12,0,.06),cloth)
+ detail('Deep hood opening',V.new(1.5,1.62,.26),CF.new(-.06,4.48,-.86),C.fromRGB(13,16,19),nil,E.PartType.Ball)
+ detail('Gaunt face',V.new(1.03,1.35,.44),CF.new(-.07,4.42,-1.01),skin,E.Material.SmoothPlastic)
+ for _,x in {-.34,.22} do
+  detail('Sunken eye socket',V.new(.31,.23,.09),CF.new(x,4.64,-1.23),C.fromRGB(59,65,55),E.Material.SmoothPlastic,E.PartType.Ball)
+  detail('Watchful amber eye',V.new(.10,.09,.05),CF.new(x,4.65,-1.29),C.fromRGB(193,159,83),E.Material.SmoothPlastic,E.PartType.Ball)
+  detail('Heavy slanted eyebrow',V.new(.38,.11,.1),CF.new(x,4.83,-1.24)*CF.Angles(0,0,x*.6),C.fromRGB(76,78,68))
+ end
+ detail('Long crooked nose',V.new(.22,.57,.38),CF.new(-.07,4.35,-1.3)*CF.Angles(-.22,0,-.1),skin,E.Material.SmoothPlastic,E.PartType.Ball)
+ detail('Thin grim mouth',V.new(.42,.06,.05),CF.new(-.07,4.02,-1.23),C.fromRGB(69,65,57),E.Material.SmoothPlastic)
+ for n=-2,2 do detail('Straggling grey beard',V.new(.18,.55-math.abs(n)*.08,.15),CF.new(n*.15-.07,3.76,-1.13)*CF.Angles(0,0,n*.1),C.fromRGB(115+n%2*15,119+n%2*12,104+n%2*10)) end
+ detail('Leather belt',V.new(2.08,.27,1.34),CF.new(0,2.25,-.02),leather)
+ detail('Tarnished belt buckle',V.new(.38,.34,.09),CF.new(0,2.25,-.74),C.fromRGB(136,112,64),E.Material.Metal)
+ for _,x in {-1,1} do
+  detail('Bent upper sleeve',V.new(.65,1.35,.7),CF.new(x*1.14,3.05,-.08)*CF.Angles(.2,0,x*.27),cloth,nil,E.PartType.Ball)
+  detail('Folded lower sleeve',V.new(.56,.95,.62),CF.new(x*1.38,2.4,-.48)*CF.Angles(-.55,0,x*.15),cloth)
+  detail('Knuckled pale hand',V.new(.43,.5,.39),CF.new(x*1.42,2.04,-.74),skin,E.Material.SmoothPlastic,E.PartType.Ball)
+  detail('Worn leather boot',V.new(.72,.55,1.35),CF.new(x*.57,.29,-.31),leather,E.Material.Fabric)
+ end
+ detail('Bulging collectors satchel',V.new(.9,1.12,.8),CF.new(-1.05,1.67,.16)*CF.Angles(0,0,-.13),leather,nil,E.PartType.Ball)
+ detail('Satchel flap',V.new(.85,.4,.17),CF.new(-1.05,1.93,-.27),trim)
+ for n=1,4 do
+  detail('Collected spider leg',V.new(.12,.82,.13),CF.new(-1.25+n*.13,2.3,.09)*CF.Angles(0,0,(n-2)*.2),C.fromRGB(17,18,22),E.Material.SmoothPlastic)
+ end
+ rod('Gnarled walking staff',origin:PointToWorldSpace(V.new(1.48,.08,-.73)),origin:PointToWorldSpace(V.new(1.56,4,-.73)),.17,leather,false)
+ -- A permanent village-style lamp marks the safe entrance clearing.
+ local lamp=CF.new(8,0,9)
+ part('Entrance lantern post',V.new(.5,7,.5),lamp*CF.new(0,3.5,0),leather,E.Material.Wood,true)
+ part('Entrance lantern foot',V.new(1.3,.4,1.3),lamp*CF.new(0,.2,0),trim,E.Material.Slate,true)
+ local glass=part('Entrance lantern glass',V.new(1.1,1.5,1.1),lamp*CF.new(0,7,0),C.fromRGB(255,211,125),E.Material.Neon)
+ for _,y in {6.15,7.85} do part('Entrance lantern cap',V.new(1.6,.25,1.6),lamp*CF.new(0,y,0),C.fromRGB(36,39,40),E.Material.Metal) end
+ for _,x in {-.62,.62} do for _,z in {-.62,.62} do part('Entrance lantern iron',V.new(.12,1.6,.12),lamp*CF.new(x,7,z),C.fromRGB(36,39,40),E.Material.Metal) end end
+ local glow=I.new('PointLight');glow.Name='Entrance lantern light';glow.Color=C.fromRGB(255,211,155);glow.Range=32;glow.Brightness=2;glow.Shadows=true;glow:SetAttribute('ForestSightLight',true);glow.Parent=glass
  local sign=I.new('BillboardGui');sign.Name='Trader name';sign.Size=U.fromOffset(160,35);sign.StudsOffsetWorldSpace=V.new(0,3.6,0);sign.MaxDistance=45;sign.Parent=man
  local label=I.new('TextLabel');label.Size=U.fromScale(1,1);label.BackgroundTransparency=1;label.Font=E.Font.Creepster;label.Text='THE LEG COLLECTOR';label.TextScaled=true;label.TextColor3=C.fromRGB(212,192,137);label.TextStrokeTransparency=.2;label.Parent=sign
  if integrated then

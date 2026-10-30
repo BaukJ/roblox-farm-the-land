@@ -260,3 +260,7 @@ The forest has a winding trail, crooked trees, roots, scattered grave markers an
 Daily quest rows display ready-to-claim first, unfinished next and claimed last, retaining generated order within each group. Reorder immediately when progress or claims change; claim requests retain original quest IDs.
 
 Bench browsing accepts the whole wooden leaderboard including parchment, lower rows, frame and posts; its display SurfaceGuis do not consume world input. The full board takes priority over overlapping shop bounds. Shop click volumes cover awnings/roof/front/sides (42×32×40studs; warehouse52×38×60); temple and miner shop remain excluded.
+
+
+## Forest visibility and collector (30 October 2026)
+The leg collector has a layered hooded coat, gaunt face, belt, satchel of legs and walking staff. A permanent warm village-style lantern stands beside the entrance path. Inside the woods, short distance fog limits unlit visibility to58 studs. Nearby burning held or placed torches smoothly extend visibility up to roughly110 studs; the entrance lamp also clears nearby mist. Lights behind obstacles or expired torches give no visibility benefit. Torch prices, wear and shared placement remain unchanged. The MINING VILLAGE return title remains visible through trees/mist across the forest; HALLOWEEN EVENT on the village side still respects obstacles. Crossing back restores authored village lighting/atmosphere.
