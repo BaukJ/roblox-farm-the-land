@@ -1,3 +1,9 @@
+## 30 October 2026 — Energy recovery boost icons
+
+Energy bar now groups bread/timer, occupied bench and current crown at the left. Wooden backrest and pale stone slab icons distinguish village10×/quarry2× benches. Independent right-anchored gold multiplier shows combined bench × bread × crown boost, including ×1 with no boosts. Capacity fraction remains current / base + crown extra. No recovery rules changed.
+
+Build passed. StudioRecoveryBoostUI passed seven combinations at desktop334px12:59:04.415, portrait241px13:00:07.930 and compact210px13:01:13.830/160px13:02:59.444; both bench icons/all3 crowns, visibility/order, bounds, text fit and right anchor checked with local cosmetic attributes only. No real profile grants/purchases/reset; API disabled. Preview discarded, source synchronized, tracked place rebuilt and Studio draft saved only; not published. Physical phone/cloud rejoin not tested.
+
 ## 30 October 2026 — Limestone Arch Garden quarry
 
 Room3 rebuilt as irregular dog-leg pale limestone quarry with broad walk-through arch, layered cliffs/embedded working faces, rocky floor/worn paths, moss/ferns/wildflowers, hand crane/cut blocks/broken barrow and sheltered stone Seat. Existing ores, pad/contact IDs and passage progress retained; obsolete local circular-room portal wings removed. Bench gives2× recovery, village10× remains; resting HUD shows actual multiplier. Quarry seat does not grant village shop browsing/tutorial visits. Bread/crown multipliers and natural bench-refill quest still apply.
