@@ -1,10 +1,11 @@
 -- Standalone moonlit seasonal forest, sharing the ordinary player/tool services.
-local Forest={Version=6}
+local Forest={Version=7}
 function Forest.Build(world,lighting,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  world.StreamingEnabled=true
- local old=world:FindFirstChild('MiningValley');if old then old:Destroy() end
- local map=I.new('Model');map.Name='MiningValley';map:SetAttribute('EventWorld',true);map:SetAttribute('ForestVersion',Forest.Version);map.Parent=world
+ local integrated=api.Integrated==true
+ local old=not integrated and world:FindFirstChild('MiningValley');if old then old:Destroy() end
+ local map=I.new('Model');map.Name=integrated and 'Halloween forest' or 'MiningValley';map:SetAttribute('EventWorld',true);map:SetAttribute('ForestVersion',Forest.Version);map.Parent=integrated and world.MiningValley or world
  for _,name in {'MinerSpots','Shortcuts','ExplorationRooms','LaneRoutes','MapBoundary','Scenery','ShopWorkers'} do local f=I.new('Folder');f.Name=name;f.Parent=map end
  local function part(name,size,cf,color,material,solid,class)
   local p=I.new(class or 'Part');p.Name=name;p.Size=size;p.CFrame=cf;p.Color=color;p.Material=material or E.Material.Rock;p.Anchored=true;p.CanCollide=solid==true;p.CanQuery=solid==true;p.CanTouch=false;p.Parent=map.Scenery;return p
@@ -61,6 +62,15 @@ function Forest.Build(world,lighting,api)
  for _,x in {-9.6,-8.5} do part('Pointed worn boot',V.new(.7,.55,1.4),CF.new(x,.3,22.8),C.fromRGB(33,27,24),E.Material.Fabric,false) end
  local sign=I.new('BillboardGui');sign.Name='Trader name';sign.Size=U.fromOffset(160,35);sign.StudsOffsetWorldSpace=V.new(0,3.6,0);sign.MaxDistance=45;sign.Parent=man
  local label=I.new('TextLabel');label.Size=U.fromScale(1,1);label.BackgroundTransparency=1;label.Font=E.Font.Creepster;label.Text='THE LEG COLLECTOR';label.TextScaled=true;label.TextColor3=C.fromRGB(212,192,137);label.TextStrokeTransparency=.2;label.Parent=sign
+ if integrated then
+  map.ModelStreamingMode=E.ModelStreamingMode.Persistent
+  spawn:Destroy()
+  local offset=CF.new(-2400,0,0);for _,p in map:GetDescendants() do if p:IsA('BasePart') then p.CFrame=offset*p.CFrame end end;map:SetAttribute('ForestFrame',offset)
+  gate:SetAttribute('GateFrame',offset*gate:GetAttribute('GateFrame'));gate:SetAttribute('ArrivalFrame',offset*gate:GetAttribute('ArrivalFrame'))
+  local board=gate['Event title anchor'].EventTitle;board.Title.Text='MINING VILLAGE';board.AlwaysOnTop=false;board.Size=U.fromScale(132,22.275);board:SetAttribute('WorldTitleWidth',132);board:SetAttribute('WorldTitleHeight',22.275)
+  gate['Event title anchor'].CFrame=offset*CF.new(0,48,0)
+  return map
+ end
  lighting.ClockTime=0.2;lighting.Brightness=1.7;lighting.ExposureCompensation=.08;lighting.GlobalShadows=true
  lighting.Ambient=C.fromRGB(85,94,111);lighting.OutdoorAmbient=C.fromRGB(110,123,143);lighting.EnvironmentDiffuseScale=.5;lighting.EnvironmentSpecularScale=.35
  lighting.FogColor=C.fromRGB(55,65,79);lighting.FogStart=80;lighting.FogEnd=420
@@ -68,5 +78,11 @@ function Forest.Build(world,lighting,api)
  local air=I.new('Atmosphere');air.Name='Forest mist';air.Density=.28;air.Offset=.15;air.Color=C.fromRGB(149,165,184);air.Decay=C.fromRGB(59,70,92);air.Haze=1.5;air.Parent=lighting
  local grade=I.new('ColorCorrectionEffect');grade.Name='Forest moonlight';grade.Saturation=-.2;grade.Contrast=.07;grade.TintColor=C.fromRGB(207,221,246);grade.Parent=lighting
  return map
+end
+function Forest.Integrate(map,api)
+ local existing=map:FindFirstChild('Halloween forest');if existing and existing:GetAttribute('ForestVersion')==Forest.Version then return existing end
+ if existing then existing:Destroy() end
+ local options={};for k,v in pairs(api or {}) do options[k]=v end;options.Integrated=true
+ return Forest.Build(map.Parent,nil,options)
 end
 return Forest

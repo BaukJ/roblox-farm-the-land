@@ -255,6 +255,7 @@ function World.Build()
  require(script.Parent.ValleyWalls).Upgrade(map)
  require(script.Parent.LeaderboardBoard).Upgrade(map)
  require(script.Parent.EventEntrance).Upgrade(map)
+ require(script.Parent.EventForest).Integrate(map)
  return walls,sell
 end
 return World

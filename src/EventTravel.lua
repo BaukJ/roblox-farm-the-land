@@ -54,8 +54,40 @@ function Service.UseOrb(player)
  depart(player,Config.VillagePlaceId,true)
  return 'Your orb is opening a way home…'
 end
+-- Seasonal gates inside the main place move the existing character; no cross-place handoff.
+function Service.LocalStep(player,now,map,forest)
+ local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')
+ if not h or h.Health<=0 or not root or player:GetAttribute('ProfileReady')~=true then return end
+ local active=states[player];if active and (active.Pending or now<(active.Until or 0)) then return end
+ if h.Sit or root.Anchored or h.FloorMaterial==Enum.Material.Air or player:GetAttribute('Teleporting') then return end
+ local village=map:FindFirstChild('Seasonal event path');local villageGate=village and village:FindFirstChild('Halloween gate');local forestGate=forest:FindFirstChild('Halloween gate')
+ if not villageGate or not forestGate then return end
+ for _,pair in {{villageGate,forestGate},{forestGate,villageGate}} do
+  local frame=pair[1]:GetAttribute('GateFrame');local at=frame:PointToObjectSpace(root.Position)
+  if Vector3.new(at.X,0,at.Z).Magnitude>Config.TriggerDistance or math.abs(at.Y)>7 then continue end
+  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
+  if workspace:Raycast(root.Position,frame.Position+Vector3.new(0,3,0)-root.Position,params) then return end
+  local landing=pair[2]:GetAttribute('ArrivalFrame');local p=landing.Position;local yaw=math.atan2(-landing.LookVector.X,-landing.LookVector.Z)
+  local point=Positions.Resolve(player,{X=p.X,Y=p.Y,Z=p.Z,Yaw=yaw},h,root);if not point then return end
+  local state={Pending=true,Until=now+3};states[player]=state
+  local anchored=root.Anchored;root.Anchored=true;player:SetAttribute('Teleporting',true);player:SetAttribute('GateCrossing',true);require(script.Parent.MiningController).Stop(player)
+  task.spawn(function()
+   task.wait(.2)
+   if workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,point,3) end
+   if player.Parent and player:GetAttribute('ProfileReady')==true and player.Character==c and root.Parent and h.Health>0 then
+    local safe=Positions.Resolve(player,{X=point.X,Y=point.Y,Z=point.Z,Yaw=yaw},h,root)
+    if safe then c:PivotTo(CFrame.new(safe)*CFrame.Angles(0,yaw,0));root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero end
+   end
+   if root.Parent then root.Anchored=anchored end
+   player:SetAttribute('Teleporting',false);player:SetAttribute('GateCrossing',false);state.Pending=false;Positions.Capture(player)
+  end)
+  return
+ end
+end
 function Service.Step(player,now)
- local map,gate=mapAndGate();if not Config.Enabled or not map or not gate then return end
+ local map,gate=mapAndGate();if not Config.Enabled or not map then return end
+ local forest=map:FindFirstChild('Halloween forest');if forest then Service.LocalStep(player,now,map,forest);return end
+ if not gate then return end
  joined[player]=joined[player] or now
  local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')
  if not root or not h or h.Health<=0 then return end

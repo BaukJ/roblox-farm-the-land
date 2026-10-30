@@ -12,6 +12,6 @@ Run.RenderStepped:Connect(function()
    gui.Size=UDim2.fromOffset(math.min(base,available*base/650),available<500 and height*80/110 or height)
   end
   gui.StudsOffsetWorldSpace=Vector3.new(0,math.sin(t*.85)*.55,0)
-  local text=gui:FindFirstChild('Title');if text then text.Rotation=math.sin(t*.65)*1.1;text.TextStrokeTransparency=.08+(.5+.5*math.sin(t*1.4))*.1 end
+  local text=gui:FindFirstChild('Title');if text then if map:FindFirstChild('Halloween forest') then text.Text=game.Players.LocalPlayer:GetAttribute('LocalHalloweenForest') and 'MINING VILLAGE' or 'HALLOWEEN EVENT' end;text.Rotation=math.sin(t*.65)*1.1;text.TextStrokeTransparency=.08+(.5+.5*math.sin(t*1.4))*.1 end
  end end
 end)

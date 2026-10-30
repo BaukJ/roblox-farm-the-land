@@ -1,5 +1,5 @@
 local player=game.Players.LocalPlayer;local Run=game:GetService('RunService');local remotes=game.ReplicatedStorage:WaitForChild('Mining')
-local map=workspace:WaitForChild('MiningValley');if not map:GetAttribute('EventWorld') then return end
+local village=workspace:WaitForChild('MiningValley');local map=village:GetAttribute('EventWorld') and village or village:WaitForChild('Halloween forest')
 local compact=require(remotes.NumberFormat).Compact;local UI=require(remotes.UI);local Rules=require(remotes.Rules);local Progression=require(remotes.Progression);local Spider=require(remotes.SpiderModel)
 local models={};local folder=Instance.new('Folder');folder.Name='Forest spider graphics';folder.Parent=workspace
 local function added(p)
@@ -46,3 +46,13 @@ Run.Heartbeat:Connect(function(dt)
   for id,b in buttons do local enabled=legs>=(id=='Orb' and 30 or 1);b.Active=enabled;b.AutoButtonColor=enabled;b.BackgroundColor3=enabled and UI.Colors.Row or Color3.fromRGB(42,42,43);b.TextTransparency=enabled and 0 or .5 end
  end
 end)
+
+-- A short local fade hides streaming while keeping the same character and toolbelt.
+local fadeGui=Instance.new('ScreenGui');fadeGui.Name='SeasonalGateFade';fadeGui.IgnoreGuiInset=true;fadeGui.DisplayOrder=200;fadeGui.ResetOnSpawn=false;fadeGui.Parent=player.PlayerGui
+local fade=Instance.new('Frame');fade.Size=UDim2.fromScale(1,1);fade.BackgroundColor3=Color3.new(0,0,0);fade.BackgroundTransparency=1;fade.BorderSizePixel=0;fade.Parent=fadeGui
+local fadeTween
+local function crossing()
+ if fadeTween then fadeTween:Cancel() end
+ fadeTween=game:GetService('TweenService'):Create(fade,TweenInfo.new(.18),{BackgroundTransparency=player:GetAttribute('GateCrossing') and 0 or 1});fadeTween:Play()
+end
+player:GetAttributeChangedSignal('GateCrossing'):Connect(crossing);crossing()

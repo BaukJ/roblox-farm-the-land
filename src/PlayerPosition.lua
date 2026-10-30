@@ -5,7 +5,11 @@ local function finite(n) return typeof(n)=="number" and n==n and math.abs(n)<mat
 function Positions.Valid(value)
  if typeof(value)~="table" or not finite(value.X) or not finite(value.Y) or not finite(value.Z) then return end
  local b=Config.MapBounds
- if value.X<b.MinX or value.X>b.MaxX or value.Y<b.MinY or value.Y>512 or value.Z<b.MinZ or value.Z>b.MaxZ then return end
+ local normal=value.X>=b.MinX and value.X<=b.MaxX and value.Y>=b.MinY and value.Y<=512 and value.Z>=b.MinZ and value.Z<=b.MaxZ
+ local map=workspace:FindFirstChild("MiningValley");local forest=map and map:FindFirstChild("Halloween forest");local frame=forest and forest:GetAttribute("ForestFrame")
+ local at=frame and frame:PointToObjectSpace(Vector3.new(value.X,value.Y,value.Z))
+ local seasonal=at and math.abs(at.X)<=120 and at.Z>=8 and at.Z<=280 and at.Y>=-5 and at.Y<=100
+ if not normal and not seasonal then return end
  return {X=value.X,Y=value.Y,Z=value.Z,Yaw=finite(value.Yaw) and value.Yaw% (2*math.pi) or 0}
 end
 function Positions.Load(player,value)

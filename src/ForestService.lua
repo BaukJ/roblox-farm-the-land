@@ -3,6 +3,10 @@ local Config=require(game.ReplicatedStorage.Mining.Config);local Progression=req
 local Rules=require(game.ReplicatedStorage.Mining.Rules);local Forest=require(game.ReplicatedStorage.Mining.ForestRules)
 local Mining=require(script.Parent.MiningService);local Items=require(script.Parent.BagItems);local Energy=require(script.Parent.SprintService)
 local Service={};local spiders={};local random=Random.new();local started=false
+local function forestMap()
+ local m=workspace:FindFirstChild('MiningValley');return m and (m:GetAttribute('EventWorld') and m or m:FindFirstChild('Halloween forest'))
+end
+local function localPoint(map,p)return (map:GetAttribute('ForestFrame') or CFrame.identity):PointToObjectSpace(p) end
 local function alive(player)
  local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')
  return root,h,c
@@ -33,9 +37,9 @@ function Service.Hit(player,target)
  return n>0 and ('+'..n..' Spider '..(n==1 and 'leg' or 'legs')) or 'Keep hitting to collect a leg.',true
 end
 function Service.Trade(player,action)
- local map=workspace:FindFirstChild('MiningValley');local man=map and map:FindFirstChild('ForestTrader')
+ local map=forestMap();local man=map and map:FindFirstChild('ForestTrader')
  local root,h=alive(player)
- if not map or not map:GetAttribute('EventWorld') or not man or not root or not h or h.Health<=0 or player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') or not Mining.Near(player,man,12) then return 'Visit the man by the forest gate.' end
+ if not map or not man or not root or not h or h.Health<=0 or player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') or not Mining.Near(player,man,12) then return 'Visit the man by the forest gate.' end
  local legs=player:GetAttribute('SpiderLegs') or 0;local cost,coins,orbs=Forest.Trade(action,legs)
  if cost<1 then return action=='Orb' and 'Bring me 30 spider legs for an orb.' or 'Bring me some spider legs.' end
  -- Removing30 legs makes room for the orb even when the bag starts full.
@@ -49,7 +53,7 @@ local function spawn(map,red,index)
  local target=Instance.new('Part');target.Name=red and 'Red spider' or 'Black spider';target.Size=red and Vector3.new(6,3,7) or Vector3.new(3.6,1.8,4.5)
  target.Anchored=true;target.Transparency=1;target.CanCollide=false;target.CanTouch=false;target.CanQuery=not red
  local at=Vector3.new(random:NextNumber(-60,60),red and 1.8 or 1,random:NextNumber(red and 110 or 48,220))
- target.CFrame=CFrame.new(at);target:SetAttribute('SpiderTarget',not red);target:SetAttribute('RedSpider',red);target:SetAttribute('Legs',8);target:SetAttribute('SpiderSeed',index);target.Parent=map
+ at=(map:GetAttribute('ForestFrame') or CFrame.identity):PointToWorldSpace(at);target.CFrame=CFrame.new(at);target:SetAttribute('SpiderTarget',not red);target:SetAttribute('RedSpider',red);target:SetAttribute('Legs',8);target:SetAttribute('SpiderSeed',index);target.Parent=map
  spiders[target]={Red=red,Legs=8,Damage=0,NextMove=os.clock()+random:NextNumber(.2,2),Moving=false,Goal=at}
  return target
 end
@@ -64,14 +68,14 @@ end
 function Service.Touch(player,target)
  local s=spiders[target];if not s or not s.Red or not target.Parent then return false end
  local root,h=alive(player)
- if not root or not h or h.Health<=0 or player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') or root.Position.Z<=42 or math.abs(root.Position.Y-target.Position.Y)>=4.5 then return false end
+ if not root or not h or h.Health<=0 or player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') or localPoint(target.Parent,root.Position).Z<=42 or math.abs(root.Position.Y-target.Position.Y)>=4.5 then return false end
  local p=target.CFrame:PointToObjectSpace(root.Position)
  if math.abs(p.X)<3.5 and math.abs(p.Z)<4.3 and clear(workspace.MiningValley,target.Position,Vector3.new(root.Position.X,target.Position.Y,root.Position.Z)) then h.Health=0;return true end
  return false
 end
 function Service.Step(dt,now,roster)
  roster=roster or Players:GetPlayers()
- local map=workspace:FindFirstChild('MiningValley');if not map then return end
+ local map=forestMap();if not map then return end
  for target,s in spiders do
   if not target.Parent then spiders[target]=nil;continue end
   if s.DeadUntil then if now>=s.DeadUntil then spiders[target]=nil;target:Destroy();spawn(map,false,random:NextInteger(1,10000)) end;continue end
@@ -79,7 +83,7 @@ function Service.Step(dt,now,roster)
   if s.Red then
    local best=50
    for _,player in roster do local root,h=alive(player)
-    if root and h and h.Health>0 and player:GetAttribute('ProfileReady') and not player:GetAttribute('Teleporting') and not player:GetAttribute('StudioFlying') and root.Position.Z>42 then
+    if root and h and h.Health>0 and player:GetAttribute('ProfileReady') and not player:GetAttribute('Teleporting') and not player:GetAttribute('StudioFlying') and localPoint(map,root.Position).Z>42 then
      local distance=(root.Position-point).Magnitude
      if distance<best and clear(map,point,Vector3.new(root.Position.X,point.Y,root.Position.Z)) then best=distance;chased=root;s.Goal=Vector3.new(root.Position.X,point.Y,root.Position.Z) end
     end
@@ -89,7 +93,7 @@ function Service.Step(dt,now,roster)
   if chased then s.Moving=true
   elseif now>=s.NextMove then
    s.Moving=not s.Moving;s.NextMove=now+random:NextNumber(s.Moving and .65 or .5,s.Moving and 1.5 or 1.2)
-   if s.Moving then s.Goal=Vector3.new(math.clamp(point.X+random:NextNumber(-22,22),-100,100),point.Y,math.clamp(point.Z+random:NextNumber(-22,22),s.Red and 55 or 43,265)) end
+   if s.Moving then local p=localPoint(map,point);s.Goal=(map:GetAttribute('ForestFrame') or CFrame.identity):PointToWorldSpace(Vector3.new(math.clamp(p.X+random:NextNumber(-22,22),-100,100),p.Y,math.clamp(p.Z+random:NextNumber(-22,22),s.Red and 55 or 43,265))) end
   end
   local delta=s.Goal-point
   if s.Moving and delta.Magnitude>.2 then
@@ -101,7 +105,7 @@ function Service.Step(dt,now,roster)
  end
 end
 function Service.Start()
- if started then return end;local map=workspace:FindFirstChild('MiningValley');if not map or not map:GetAttribute('EventWorld') then return end;started=true
+ if started then return end;local map=forestMap();if not map then return end;started=true
  for i=1,12 do spawn(map,false,i) end;spawn(map,true,99)
  local elapsed=0;Run.Heartbeat:Connect(function(dt)elapsed+=dt;if elapsed<.1 then return end;local step=math.min(elapsed,.2);elapsed=0;Service.Step(step,os.clock()) end)
 end

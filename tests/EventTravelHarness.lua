@@ -10,7 +10,7 @@ local player={Parent=true,Character=character,GetAttribute=function(_,k)return a
 local gateFrame={Position=Vector3.zero,PointToObjectSpace=function(_,p)return p end}
 local arrival={Position=Vector3.new(0,3,-19),LookVector=Vector3.new(0,0,1)}
 local gate={GetAttribute=function(_,k)return k=='GateFrame' and gateFrame or arrival end}
-local map={FindFirstChild=function()return gate end,GetAttribute=function()return forest end}
+local map={FindFirstChild=function(_,name)if name=='Halloween forest' then return nil end;return gate end,GetAttribute=function()return forest end}
 local workspace={FindFirstChild=function()return map end,Raycast=function()return sightBlocked and {} or nil end}
 local Enum={RaycastFilterType={Include=1},Material={Air='Air'}};local RaycastParams={new=function()return {}end}
 local Config={Enabled=true,VillagePlaceId=100,ForestPlaceId=200,TriggerDistance=7,ArrivalGrace=6}

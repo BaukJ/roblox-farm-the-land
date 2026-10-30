@@ -35,7 +35,7 @@ function Controller.Start(player, wall, automatic)
 	local map = workspace:FindFirstChild("MiningValley")
 	if typeof(wall) ~= "Instance" or not wall:IsA("BasePart") or not map then return end
  local passage=wall.Parent==map:FindFirstChild("Shortcuts") and wall:GetAttribute("RequiredStrength")
- local spider=wall.Parent==map and wall:GetAttribute("SpiderTarget")==true
+ local spider=(wall.Parent==map or wall.Parent==map:FindFirstChild("Halloween forest")) and wall:GetAttribute("SpiderTarget")==true
  if not passage and not spider and (wall.Parent~=map or not wall:GetAttribute("OreType")) then return end
 	if not player:FindFirstChild("Inventory") then return end
 	local valid, message = check(player, wall)

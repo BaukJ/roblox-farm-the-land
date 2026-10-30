@@ -107,7 +107,8 @@ RunService.RenderStepped:Connect(function()
 	local automatic=focused and player:GetAttribute("ProfileReady")==true and Progression.Level(player,"AutoMine")>0 and player:GetAttribute("AutoMineEnabled")==true and not Input:GetFocusedTextBox() and not player:GetAttribute("Teleporting")
  local closest, best = nil, Config.MiningRange
 	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
-		for _,wall in ipairs(map:GetChildren()) do
+		local targets=map:GetChildren();local forest=map:FindFirstChild("Halloween forest");if forest then for _,wall in forest:GetChildren() do table.insert(targets,wall) end end
+		for _,wall in ipairs(targets) do
 			if wall:IsA("BasePart") and (wall:GetAttribute("OreType") or wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0) then
 				local d = distance(root,wall)
 				if d <= best and (not automatic or autoEligible(wall)) then closest, best = wall, d end
