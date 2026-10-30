@@ -2906,7 +2906,7 @@ end
 return Economy
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">EventConfig</string><ProtectedString name="Source">-- Both destinations belong to Mining Valley. No client-supplied destination IDs.
 return {VillagePlaceId=77987254689440,ForestPlaceId=126765627359892,Enabled=true,TriggerDistance=7,ArrivalGrace=6}
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">EventEntrance</string><ProtectedString name="Source">local Entrance={Version=7}
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">EventEntrance</string><ProtectedString name="Source">local Entrance={Version=8}
 function Entrance.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
  local existing=map:FindFirstChild('Seasonal event path');if existing and existing:GetAttribute('Version')==Entrance.Version then return existing end
@@ -3014,7 +3014,7 @@ function Forest.Build(world,lighting,api)
 end
 return Forest
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">EventGate</string><ProtectedString name="Source">-- Shared authored geometry for the village and seasonal forest return gate.
-local Gate={Version=5}
+local Gate={Version=6}
 function Gate.Build(parent,frame,forest,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local model=I.new('Model');model.Name='Halloween gate';model:SetAttribute('GateFrame',frame);model:SetAttribute('ArrivalFrame',frame*CF.new(0,3,-19));model.Parent=parent
@@ -3058,7 +3058,7 @@ function Gate.Build(parent,frame,forest,api)
  end
  local portal=part('Event crossing',V.new(18,12,6),at(0,6,-2),stone,nil,false);portal.Transparency=1;model.PrimaryPart=portal
  local anchor=part('Event title anchor',V.one,at(0,forest and 32 or 48,0),stone,nil,false);anchor.Transparency=1
- local board=I.new('BillboardGui');board.Name='EventTitle';board.Size=U.fromOffset(forest and 650 or 570,forest and 110 or 96);board:SetAttribute('TitleWidth',forest and 650 or 570);board:SetAttribute('TitleHeight',forest and 110 or 96);if not forest then board.Size=U.fromScale(88,14.85);board:SetAttribute('WorldTitleWidth',88);board:SetAttribute('WorldTitleHeight',14.85) end;board.MaxDistance=260;board.AlwaysOnTop=forest;board.LightInfluence=0;board.Parent=anchor
+ local board=I.new('BillboardGui');board.Name='EventTitle';board.Size=U.fromOffset(forest and 650 or 570,forest and 110 or 96);board:SetAttribute('TitleWidth',forest and 650 or 570);board:SetAttribute('TitleHeight',forest and 110 or 96);if not forest then board.Size=U.fromScale(132,22.275);board:SetAttribute('WorldTitleWidth',132);board:SetAttribute('WorldTitleHeight',22.275) end;board.MaxDistance=260;board.AlwaysOnTop=forest;board.LightInfluence=0;board.Parent=anchor
  local title=I.new('TextLabel');title.Name='Title';title.Size=U.fromScale(1,1);title.BackgroundTransparency=1;title.Text=forest and 'MINING VALLEY' or 'HALLOWEEN EVENT';title.TextScaled=true;title.Font=E.Font.Creepster;title.TextColor3=forest and C.fromRGB(255,175,65) or C.fromRGB(220,146,56);title.TextStrokeColor3=C.fromRGB(52,20,70);title.TextStrokeTransparency=.08;title.Parent=board
  local shadow=I.new('UIGradient');shadow.Color=(api.ColorSequence or ColorSequence).new(forest and C.fromRGB(255,210,106) or C.fromRGB(225,178,85),forest and C.fromRGB(194,109,244) or C.fromRGB(160,86,205));shadow.Rotation=90;shadow.Parent=title
  return model

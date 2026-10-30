@@ -1,3 +1,7 @@
+## 30 October 2026 — Fifty-percent larger Halloween title
+
+Enlarged current88×14.85stud title by50% to132×22.275studs. Height48, perspective and occlusion retained. EventGate v6/EventEntrance v8. Both places rebuilt; Studio drafts synced/saved, not published.
+
 ## 30 October 2026 — Slightly larger Halloween title
 
 Enlarged world title10% to88×14.85studs; fixed48stud height, perspective and occlusion retained. EventGate v5/EventEntrance v7. Rebuilt both places and synced Studio drafts; not published.
