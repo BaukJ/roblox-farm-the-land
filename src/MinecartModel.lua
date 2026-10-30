@@ -14,8 +14,8 @@ function Cart.Create(parent)
   for _,z in {-2.25,2.25} do
    part("Iron strap",Vector3.new(.3,2.35,.25),CFrame.new(x,2.6,z),iron,Enum.Material.Metal)
    part("Axle",Vector3.new(5.6,.25,.25),CFrame.new(0,.95,z),iron,Enum.Material.Metal)
-   part("Wheel",Vector3.new(.48,1.85,1.85),CFrame.new(x*1.13,.95,z),iron,Enum.Material.Metal,Enum.PartType.Cylinder)
-   part("Wheel hub",Vector3.new(.55,.5,.5),CFrame.new(x*1.15,.95,z),Color3.fromRGB(144,122,80),Enum.Material.Metal,Enum.PartType.Cylinder)
+   part("Wheel",Vector3.new(.48,1.85,1.85),CFrame.new(x/2.4*3.1,.95,z),iron,Enum.Material.Metal,Enum.PartType.Cylinder)
+   part("Wheel hub",Vector3.new(.55,.5,.5),CFrame.new(x/2.4*3.15,.95,z),Color3.fromRGB(144,122,80),Enum.Material.Metal,Enum.PartType.Cylinder)
   end
  end
  for _,z in {-3,3} do

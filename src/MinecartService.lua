@@ -52,9 +52,13 @@ local function recordFolder()
  end
  return records
 end
-function Service.Release(player)
- local s=states[player];if s then s.Released=true;s.Pushing=false end
+function Service.Release(player,latch)
+ local s=states[player];if s then s.Released=latch~=false;s.Pushing=false end
  player:SetAttribute("PushingMinecart",false)
+end
+function Service.Pause(player,paused)
+ player:SetAttribute("MinecartPaused",paused)
+ if paused then Service.Release(player,false) end
 end
 function Service.Cleanup(player)
  local s=states[player]
@@ -90,13 +94,16 @@ function Service.Step(player,dt)
   if s.Jump then s.Jump:Disconnect() end;s.Humanoid=h
   if h then s.Jump=h.StateChanged:Connect(function(_,state)if state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Dead then Service.Release(player) end end) end
  end
- if not h or h.Sit or player:GetAttribute("StudioFlying") or player:GetAttribute("Teleporting") then Service.Release(player)
+ if not h or h.Sit or player:GetAttribute("StudioFlying") or player:GetAttribute("Teleporting") or player:GetAttribute("MinecartPaused") then Service.Release(player,false)
  else
   local distance=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude
-  if distance>11 then s.Released=false end
+  local handle=s.Frame:PointToWorldSpace(Vector3.new(0,2.3,3.65))
+  local handleDistance=(root.Position-handle).Magnitude
+  local away=root.Position-handle
+  if Vector3.new(away.X,0,away.Z).Magnitude>5 then s.Released=false end
   local grounded=h.FloorMaterial~=Enum.Material.Air and not h.Jump and h:GetState()~=Enum.HumanoidStateType.Freefall
   if s.Pushing and (distance>13 or not grounded) then Service.Release(player) end
-  if not s.Pushing and not s.Released and grounded and distance<=7 and lineClear(root,s.Frame) then s.Pushing=true;player:SetAttribute("PushingMinecart",true) end
+  if not s.Pushing and not s.Released and grounded and handleDistance<=4 and lineClear(root,s.Frame) then s.Pushing=true;player:SetAttribute("PushingMinecart",true) end
   if s.Pushing then
    local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
    local target=root.Position+Vector3.new(look.X,0,look.Z).Unit*5
@@ -105,7 +112,7 @@ function Service.Step(player,dt)
    if movement.Magnitude>math.max(10,Progression.RunSpeed(player)*dt*2+2) then Service.Release(player)
    else
     local nextFrame=Service.Resolve(target,yaw,s.Frame)
-    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) else Service.Release(player) end
+    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) end
    end
   end
   local inRange=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude<=8 and grounded and lineClear(root,s.Frame)

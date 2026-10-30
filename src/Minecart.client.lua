@@ -31,7 +31,7 @@ UI.Responsive(gui,function(_,viewport)
 end)
 local hint=UI.Text(gui,"Push minecart · jump to let go",UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name="PushHint";hint.TextStrokeTransparency=.25;hint.Visible=false
 Input.JumpRequest:Connect(function()if player:GetAttribute("PushingMinecart") then mining.GameRequest:FireServer("ReleaseMinecart") end end)
-local models={};local elapsed=0;local releasedForMenu=false
+local models={};local elapsed=0;local releasedForMenu=false;local spare
 Run.RenderStepped:Connect(function(dt)
  local records=workspace:FindFirstChild("Minecarts");local present={}
  if records then for _,record in records:GetChildren() do
@@ -47,10 +47,16 @@ Run.RenderStepped:Connect(function(dt)
  local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalMerchantActive") and (not opened or player:GetAttribute("LocalMerchantKind")~="Dorin")
  local pushing=player:GetAttribute("PushingMinecart")==true
  hint.Visible=pushing and not blocked and not opened
- if pushing and (blocked or opened) and not releasedForMenu then mining.GameRequest:FireServer("ReleaseMinecart");releasedForMenu=true elseif not pushing then releasedForMenu=false end
+ local paused=(blocked or opened)==true
+ if paused~=releasedForMenu then mining.GameRequest:FireServer("ReleaseMinecart",paused and "Menu" or "Resume");releasedForMenu=paused end
  elapsed+=dt;if elapsed<.1 then return end;elapsed=0
  local map=workspace:FindFirstChild("MiningValley");local room=map and map:FindFirstChild("ExplorationRooms");room=room and room:FindFirstChild("Copper Cart Hollow")
  local g=room and room:FindFirstChild("Hollow expansion");local dorin=g and g:FindFirstChild("Dorin");local head=dorin and dorin:FindFirstChild("Head")
+ local spawn=g and g:GetAttribute("MinecartSpawnFrame")
+ if spawn and player:GetAttribute("MinecartOwned")~=true then
+  if not spare then spare=Model.Create(workspace);spare.Name="Dorin spare minecart" end
+  Model.Update(spare,spawn,0,"Bauxite","Dorin's spare minecart")
+ elseif spare then spare:Destroy();spare=nil end
  local c=player.Character;local h=c and c:FindFirstChildOfClass("Humanoid");local root=c and c:FindFirstChild("HumanoidRootPart")
  local distance=root and head and (root.Position-head.Position).Magnitude or math.huge
  local ready=player:GetAttribute("ProfileReady")==true and h and h.Health>0

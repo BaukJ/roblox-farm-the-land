@@ -15,6 +15,17 @@ local function toolAdded(character,tool)
    local weld=Instance.new("WeldConstraint");weld.Part0=handle;weld.Part1=p;weld.Parent=p
   end end
   visuals.Parent=tool
+  local style=Model.Style(kind)
+  if style.Gems>0 then
+   local gem=visuals:FindFirstChild("SideGem")
+   if gem then
+    local best=style.Index==22
+    local glow=Instance.new("PointLight");glow.Name="Gem glow";glow.Color=gem.Color
+    glow.Range=best and 12 or 6+(style.Index-16)*.65
+    glow.Brightness=best and .65 or .22+(style.Index-16)*.045
+    glow.Shadows=true;glow.Parent=gem
+   end
+  end
   local handleTransparency=handle.Transparency;handle.Transparency=1
   local head=tool:FindFirstChild("PickHead");local headTransparency=head and head.Transparency
   if head then head.Transparency=1 end

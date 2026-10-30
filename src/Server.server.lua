@@ -178,7 +178,8 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    player:SetAttribute("EnergyTipSeen",true);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="BuyMinecart" then message=Minecart.Buy(player)
- elseif action=="ReleaseMinecart" then Minecart.Release(player)
+ elseif action=="ReleaseMinecart" then
+  if a=="Menu" then Minecart.Pause(player,true) elseif a=="Resume" then Minecart.Pause(player,false) else Minecart.Release(player) end
  elseif action=="ClaimQuest" then
   local reward
   if typeof(b)=="number" then message,reward=Quests.Claim(player,a,nil,b) else message="Open your quest journal again." end

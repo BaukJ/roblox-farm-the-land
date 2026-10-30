@@ -1,3 +1,9 @@
+## 30 October 2026 — Gem pickaxe glow and minecart handle fixes
+
+Equipped gem pickaxes16–22 now cast small coloured lights; best is range12/brightness0.65, progressively above other gem tools and far below torch34/2. Native client all22 tool checks passed; ground illumination visually reviewed in dark Bauxite cave with cosmetic sample. Previews remain unlit. Dorin’s spare is visible before purchase on track spawn; wheel spacing matches rail gauge. Only paid owner can use server cart. Menu/tutorial pause no longer leaves a release latch: server grabs within4 studs of rear handle once menu closes. Jump latch resets after horizontal separation, not jump height.
+
+RunCore and build passed. Native StudioMinecart synthetic wallet/cloned rig passed purchase, handle grab, menu pause/immediate resume, running, follow, jump, cargo/location restore and warehouse overflow at11:11:25.460. StudioPickaxeGlow passed all22 lights and unowned cart visibility at11:14:49.836; ownership transition verified cosmetically. No real profile grants/purchases/reset; API disabled. Source synced, place rebuilt, preview discarded, draft saved only; not published.
+
 ## 30 October 2026 — Published version205
 
 User requested publication. Studio confirmed Published new changes in Mining Valley to Roblox at08:07:08.190, followed by Place published and version205 link. Includes Dorin minecarts/nearby capacity, unified crown perks/correct energy fraction,3D overhead crowns/direct bench browsing/third-sit tutorial, slower rockfalls and bread effect inside energy bar through commit ccedc15. Rejoin a fresh server to see the update. No server shutdown requested or performed.

@@ -23,6 +23,8 @@ local ok,err=xpcall(function()
  assert(Service.Buy(p)=="You already own a minecart.")
  inventory.Clay.Value=130;Service.Step(p,.1);assert(Cart.Count(cargo)==100 and inventory.Clay.Value==30,"Native range loading/capacity")
  assert(p:GetAttribute("PushingMinecart"),"Walk-up grab")
+ Service.Pause(p,true);Service.Step(p,.1);assert(not p:GetAttribute("PushingMinecart"),"Menu pauses grabbing")
+ Service.Pause(p,false);Service.Step(p,.1);assert(p:GetAttribute("PushingMinecart"),"Closing purchase/tutorial must re-grab at handle without walking away")
  Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-60.75)<.01,"Running while pushing must be halved")
  local before=Cart.Capture(p).Position
  local target=spawn:PointToWorldSpace(Vector3.new(0,3,-7));h:MoveTo(target)
