@@ -1,3 +1,7 @@
+## 30 October 2026 — Published version205
+
+User requested publication. Studio confirmed Published new changes in Mining Valley to Roblox at08:07:08.190, followed by Place published and version205 link. Includes Dorin minecarts/nearby capacity, unified crown perks/correct energy fraction,3D overhead crowns/direct bench browsing/third-sit tutorial, slower rockfalls and bread effect inside energy bar through commit ccedc15. Rejoin a fresh server to see the update. No server shutdown requested or performed.
+
 ## 30 October 2026 — Bread effect inside energy bar
 
 Moved active bread icon/countdown inside the left end of EnergyBar. The energy/crown text reserves its width while active; narrow bars omit optional state suffixes to fit. Presentation only; no effect-duration or recovery changes. Build passed, native desktop470px and portrait phone240px bar checks passed timer/energy TextFits and bounds using client-only bread expiry. No bread consumed or server effect granted. Source synchronized and place rebuilt; draft saved, not published.
