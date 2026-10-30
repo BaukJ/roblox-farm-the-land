@@ -64328,6 +64328,7 @@
             <Properties>
               <string name="Name">EventTitle</string>
               <bool name="AlwaysOnTop">true</bool>
+              <BinaryString name="AttributesSerialize">AgAAAAsAAABUaXRsZUhlaWdodAUAANxCCgAAAFRpdGxlV2lkdGgFAIAiRA==</BinaryString>
               <float name="LightInfluence">0</float>
               <float name="MaxDistance">260</float>
               <UDim2 name="Size">

@@ -1,5 +1,5 @@
 -- Shared authored geometry for the village and seasonal forest return gate.
-local Gate={Version=2}
+local Gate={Version=3}
 function Gate.Build(parent,frame,forest,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local model=I.new('Model');model.Name='Halloween gate';model:SetAttribute('GateFrame',frame);model:SetAttribute('ArrivalFrame',frame*CF.new(0,3,-19));model.Parent=parent
@@ -42,10 +42,10 @@ function Gate.Build(parent,frame,forest,api)
   local glow=I.new('PointLight');glow.Color=C.fromRGB(255,156,67);glow.Range=12;glow.Brightness=.4;glow.Shadows=true;glow.Parent=pumpkin
  end
  local portal=part('Event crossing',V.new(18,12,6),at(0,6,-2),stone,nil,false);portal.Transparency=1;model.PrimaryPart=portal
- local anchor=part('Event title anchor',V.one,at(0,32,0),stone,nil,false);anchor.Transparency=1
- local board=I.new('BillboardGui');board.Name='EventTitle';board.Size=U.fromOffset(650,110);board.MaxDistance=260;board.AlwaysOnTop=true;board.LightInfluence=0;board.Parent=anchor
- local title=I.new('TextLabel');title.Name='Title';title.Size=U.fromScale(1,1);title.BackgroundTransparency=1;title.Text=forest and 'MINING VALLEY' or 'HALLOWEEN EVENT';title.TextScaled=true;title.Font=E.Font.Creepster;title.TextColor3=C.fromRGB(255,175,65);title.TextStrokeColor3=C.fromRGB(52,20,70);title.TextStrokeTransparency=.08;title.Parent=board
- local shadow=I.new('UIGradient');shadow.Color=(api.ColorSequence or ColorSequence).new(C.fromRGB(255,210,106),C.fromRGB(194,109,244));shadow.Rotation=90;shadow.Parent=title
+ local anchor=part('Event title anchor',V.one,at(0,forest and 32 or 36,0),stone,nil,false);anchor.Transparency=1
+ local board=I.new('BillboardGui');board.Name='EventTitle';board.Size=U.fromOffset(forest and 650 or 570,forest and 110 or 96);board:SetAttribute('TitleWidth',forest and 650 or 570);board:SetAttribute('TitleHeight',forest and 110 or 96);board.MaxDistance=260;board.AlwaysOnTop=forest;board.LightInfluence=0;board.Parent=anchor
+ local title=I.new('TextLabel');title.Name='Title';title.Size=U.fromScale(1,1);title.BackgroundTransparency=1;title.Text=forest and 'MINING VALLEY' or 'HALLOWEEN EVENT';title.TextScaled=true;title.Font=E.Font.Creepster;title.TextColor3=forest and C.fromRGB(255,175,65) or C.fromRGB(220,146,56);title.TextStrokeColor3=C.fromRGB(52,20,70);title.TextStrokeTransparency=.08;title.Parent=board
+ local shadow=I.new('UIGradient');shadow.Color=(api.ColorSequence or ColorSequence).new(forest and C.fromRGB(255,210,106) or C.fromRGB(225,178,85),forest and C.fromRGB(194,109,244) or C.fromRGB(160,86,205));shadow.Rotation=90;shadow.Parent=title
  return model
 end
 return Gate

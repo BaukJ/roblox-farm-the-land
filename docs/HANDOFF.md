@@ -1,3 +1,7 @@
+## 30 October 2026 — Halloween sign readability
+
+Village event title now respects obstacles (AlwaysOnTop false), rises32→36studs, shrinks650×110→570×96 with proportional phone sizing, and uses darker orange/purple text. Forest return title retains its previous appearance. EventEntrance v5/EventGate v3 preserve these settings on migration. Rebuilt both tracked places; BakedEventWorlds passed. Source synced to both Studio editors, village native property assertions passed; drafts saved only, not republished.
+
 ## 30 October 2026 — Halloween forest, spiders and publication
 
 Published both places with explicit user approval: Halloween Forest126765627359892 v4 at19:48:20.633, Mining Valley77987254689440 v221 at19:49:22.930, same universe10772407568. EventConfig enables both gate directions. New western square path/open Gothic gate/title leads to readable moonlit forest and matching return gate. Shared profile handoff preserves village position; forest coordinates never replace it.
