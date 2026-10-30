@@ -1,3 +1,7 @@
+## 30 October 2026 — Bread effect inside energy bar
+
+Moved active bread icon/countdown inside the left end of EnergyBar. The energy/crown text reserves its width while active; narrow bars omit optional state suffixes to fit. Presentation only; no effect-duration or recovery changes. Build passed, native desktop470px and portrait phone240px bar checks passed timer/energy TextFits and bounds using client-only bread expiry. No bread consumed or server effect granted. Source synchronized and place rebuilt; draft saved, not published.
+
 ## 30 October 2026 — 3D overhead crowns and direct bench browsing
 
 Completed: gold/silver/bronze above-head crowns are actual welded3D metal bands with raised points/gems. Board/HUD icons unchanged. Removed floating bench Open buttons and labels; mouse-click/tap actual eligible shop buildings or wooden leaderboard while seated. Temple/workshop remain excluded. Saved BenchVisits counts separate occupied entries (capped3), and the third sit queues a saved tutorial explaining browsing while recovering.

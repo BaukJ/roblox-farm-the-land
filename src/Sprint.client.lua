@@ -46,17 +46,16 @@ local text=Instance.new("TextLabel"); text.Name="EnergyText"; text.Size=UDim2.fr
 local crownHolder=Instance.new("Frame");crownHolder.Name="EnergyCrown";crownHolder.Size=UDim2.fromOffset(18,18);crownHolder.BackgroundTransparency=1;crownHolder.ZIndex=4;crownHolder.Parent=bar
 local crownRank
 local Crown=require(game.ReplicatedStorage.Mining.CrownIcon)
-local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Size=UDim2.fromOffset(46,42);breadIcon.Position=UDim2.fromOffset(-50,-8);breadIcon.BackgroundTransparency=1;breadIcon.Parent=bar
+local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Size=UDim2.new(0,62,1,0);breadIcon.Position=UDim2.fromOffset(3,0);breadIcon.BackgroundTransparency=1;breadIcon.ZIndex=4;breadIcon.Parent=bar
  UI.Preview(breadIcon,"Bread")
- local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.fromScale(1,1);loaf.Position=UDim2.new();loaf.CurrentCamera.FieldOfView=35
-local breadTime=UI.Text(breadIcon,"",UDim2.fromOffset(36,22),UDim2.fromOffset(-35,10),13);breadTime.Name="TimeRemaining";breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
+ local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.new(0,27,1,0);loaf.Position=UDim2.new();loaf.ZIndex=4;loaf.CurrentCamera.FieldOfView=35
+local breadTime=UI.Text(breadIcon,"",UDim2.new(0,34,1,0),UDim2.fromOffset(27,0),11);breadTime.Name="TimeRemaining";breadTime.ZIndex=5;breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
 local wasAutomatic=false
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small,viewport)
  if viewport.X<100 or viewport.Y<100 then return end
  local layout=UI.HUDLayout(viewport)
  bar.AnchorPoint=Vector2.zero;bar.Position=layout.EnergyPosition;bar.Size=layout.EnergySize
- breadIcon.Position=layout.BreadPosition;breadTime.Position=layout.BreadTimePosition
  text.TextSize=small and 11 or 12
 end)
 RunService.RenderStepped:Connect(function(dt)
@@ -79,9 +78,12 @@ RunService.RenderStepped:Connect(function(dt)
  local base=Progression.BaseEnergy(player)
  local value=rank>=1 and rank<=3 and (math.ceil(energy).." / "..base.." + "..math.ceil(maximum-base)) or (math.ceil(energy).." / "..maximum)
  text.Text="ENERGY "..value..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or auto and "  •  AUTO-RUN" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
+ if breadIcon.Visible and bar.AbsoluteSize.X<400 then text.Text="ENERGY "..value end
+ local inset=breadIcon.Visible and 68 or 0
+ text.Size=UDim2.new(1,-inset,1,0)
  if crownHolder.Visible then
-  text.Text="ENERGY "..value;crownHolder.Position=UDim2.new(.5,text.TextBounds.X/2-7,.5,-9);text.Position=UDim2.fromOffset(-11,0)
- else text.Position=UDim2.new() end
+  text.Text="ENERGY "..value;crownHolder.Position=UDim2.new(0,inset+(bar.AbsoluteSize.X-inset)/2+text.TextBounds.X/2-7,.5,-9);text.Position=UDim2.fromOffset(inset-11,0)
+ else text.Position=UDim2.fromOffset(inset,0) end
  if energy<=0 and wanted and not auto then set(false) end
  UI.TouchAction(Actions,"Sprint",144,66,not auto and Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")
