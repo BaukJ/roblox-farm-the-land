@@ -47,6 +47,9 @@ function Positions.Restore(player,character,humanoid,root)
  local state=states[player];if not state then Positions.Load(player,nil);state=states[player] end
  if state.Spawned then state.Ready=true;return end
  state.Spawned=true
+ -- Event travel keeps the saved village position; the forest uses its gate spawn.
+ local map=workspace:FindFirstChild("MiningValley")
+ if map and map:GetAttribute("EventWorld") then state.Pending=nil;state.Ready=false;return end
  local revision=state.Revision
  local saved=state.Pending;state.Pending=nil
  local destination,yaw

@@ -9,7 +9,7 @@ local Chests={}
 local contents={}
 local fullNotices={}
 function Chests.Capture(player)
- local bag={Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
+ local bag={SpiderLegs=player:GetAttribute("SpiderLegs") or 0,Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
  local wear;bag.Torches,wear=Rules.TorchRead(player);local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end;bag.TorchWear=table.concat(encoded,",")
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n>0 then bag.Ores[ore]=n end end
@@ -17,7 +17,7 @@ function Chests.Capture(player)
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute("Build"),PaidParts=Rules.Payments(item,true),HeadDurability=item:GetAttribute("HeadDurability"),Id=item.Name}) end
  return bag
 end
-function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 end
 function Chests.OreLevel(ore)
  for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)>0 then return Config.Pickaxes[id].RequiredLevel end end
  return Config.MaxPlayerLevel+1
@@ -25,6 +25,7 @@ end
 -- Public loot descriptions contain quantities and appearance, never persistent item IDs.
 function Chests.Describe(bag)
  local rows={}
+ if (bag.SpiderLegs or 0)>0 then table.insert(rows,{Name="Spider legs",Icon="SpiderLeg",Count=bag.SpiderLegs}) end
  for _,kind in Config.PickaxeOrder do
   local total=0;local d=Config.Pickaxes[kind]
   for _,record in bag.Pickaxes do if record.Kind==kind then total+=record.Durability end end
@@ -92,6 +93,8 @@ function Chests.Transfer(player,bag)
   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+drinks)
   bag.EnergyDrinks-=drinks;free-=drinks;count+=drinks
  end
+ local legs=math.min(bag.SpiderLegs or 0,free);received.SpiderLegs=legs
+ if legs>0 then player:SetAttribute("SpiderLegs",(player:GetAttribute("SpiderLegs") or 0)+legs);bag.SpiderLegs-=legs;free-=legs;count+=legs end
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=bag.Ores[ore] or 0
   if n>0 and free>0 and level>=Chests.OreLevel(ore) then

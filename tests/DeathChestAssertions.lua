@@ -95,3 +95,10 @@ do
  local n,w=Rules.TorchRead(receiver);assert(n==3 and #w==3 and w[1]==60 and w[2]==120 and w[3]==240,"Partial torches must not merge or refill")
  print("PASS partially filled death-chest pickups retain individual torch wear and occupancy")
 end
+
+local legOwner=testPlayer(1);for _,v in legOwner.Inventory:GetChildren() do legOwner.Inventory[v.Name]=v end;legOwner:SetAttribute("SpiderLegs",5);assert(Rules.BagUsed(legOwner)==5)
+local legsChest=Chests.Capture(legOwner);Items.LoseCarried(legOwner);assert(legOwner:GetAttribute("SpiderLegs")==0 and not Chests.Empty(legsChest))
+local legFinder=testPlayer(1);for _,v in legFinder.Inventory:GetChildren() do legFinder.Inventory[v.Name]=v end;legFinder.Inventory.Clay.Value=29
+assert(Chests.Transfer(legFinder,legsChest)==1 and legFinder:GetAttribute("SpiderLegs")==1 and legsChest.SpiderLegs==4)
+legFinder.Inventory.Clay.Value=0;assert(Chests.Transfer(legFinder,legsChest)==4 and Chests.Empty(legsChest))
+print('PASS spider leg capacity, death loss and shared chest overflow preservation')

@@ -1,7 +1,7 @@
 param([string]$BakeFrom,[switch]$RuntimeWorld)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$worldSources = @('World','MineLayout','RoomScenery','RoomFinish','CopperHollow','LimestoneQuarry','RockfallRemnants','FlowerScenery','ValleyWalls','CrownIcon','LeaderboardBoard','RoutePlan','VillageDetails','Temple','Config','MountainScenery','VillageArchitecture','MinerModel','WorkshopScenery')
+$worldSources = @('World','EventEntrance','EventGate','MineLayout','RoomScenery','RoomFinish','CopperHollow','LimestoneQuarry','RockfallRemnants','FlowerScenery','ValleyWalls','CrownIcon','LeaderboardBoard','RoutePlan','VillageDetails','Temple','Config','MountainScenery','VillageArchitecture','MinerModel','WorkshopScenery')
 $assetPath = Join-Path $root 'assets/EditableWorld.xml'
 $manifestPath = Join-Path $root 'assets/EditableWorld.sources.json'
 if ($BakeFrom -and $RuntimeWorld) { throw 'Choose a baked editable world or an explicit runtime-only build.' }
@@ -52,7 +52,7 @@ function ScriptItem([string]$class, [string]$name, [string]$file) {
 }
 function Vector([string]$name, $x, $y, $z) { '<Vector3 name="' + $name + '"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z></Vector3>' }
 function Frame($x, $y, $z) { '<CoordinateFrame name="CFrame"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>' }
-$sharedNames = @('Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
+$sharedNames = @('ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
 $shared = ''
 $server = ''
 $clients = ''
@@ -93,3 +93,5 @@ $mountainTemplate=$mountainAsset.SelectSingleNode('/roblox/Item').OuterXml
 $xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
 [System.IO.File]::WriteAllText((Join-Path $root 'MiningValley-Shop.rbxlx'), $xml)
 Write-Output 'Built MiningValley-Shop.rbxlx'
+
+if (Test-Path (Join-Path $root 'assets/EventForest.xml')) { & (Join-Path $root 'BuildEvent.ps1') }

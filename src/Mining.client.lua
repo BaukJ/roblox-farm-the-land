@@ -29,7 +29,7 @@ end)
 local target, animation
 local passages=player:WaitForChild("Shortcuts")
 local function targetName(wall)
- return wall:GetAttribute("OreType") or "Cracked passage"
+ return wall:GetAttribute("SpiderTarget") and "Black spider" or wall:GetAttribute("OreType") or "Cracked passage"
 end
 local held = false
 local nextDrink=0
@@ -94,7 +94,8 @@ local function autoEligible(wall)
  local itemId=player:GetAttribute("EquippedPickaxeItem")
  local items=player:FindFirstChild("Pickaxes");local item=items and itemId and items:FindFirstChild(itemId)
  local ore=Config.Ores[wall:GetAttribute("OreType")]
- local strength=wall:GetAttribute("RequiredStrength") or ore and ore.Strength
+ local spider=wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0
+ local strength=spider and 1 or wall:GetAttribute("RequiredStrength") or ore and ore.Strength
  return pick and item and (item:GetAttribute("Durability") or 0)>0 and strength and pick.Strength>=strength and (player:GetAttribute("Energy") or 0)>=pick.Strength and (not ore or Rules.BagUsed(player)<Progression.Capacity(player))
 end
 local drinkTitle=false
@@ -107,7 +108,7 @@ RunService.RenderStepped:Connect(function()
  local closest, best = nil, Config.MiningRange
 	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
 		for _,wall in ipairs(map:GetChildren()) do
-			if wall:IsA("BasePart") and wall:GetAttribute("OreType") then
+			if wall:IsA("BasePart") and (wall:GetAttribute("OreType") or wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0) then
 				local d = distance(root,wall)
 				if d <= best and (not automatic or autoEligible(wall)) then closest, best = wall, d end
 			end

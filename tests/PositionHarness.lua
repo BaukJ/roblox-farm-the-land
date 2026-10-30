@@ -9,7 +9,8 @@ local typeof=type
 local Enum={RaycastFilterType={Include=1}}
 local RaycastParams={new=function()return {}end}
 local floorY=0;local roofBlocked=false;local wallBlocked=false;local noFloor=false
-local workspace={StreamingEnabled=true,FindFirstChild=function()return {}end,Raycast=function(_,origin,direction)
+local eventWorld=false
+local workspace={StreamingEnabled=true,FindFirstChild=function()return {GetAttribute=function(_,k)return k=="EventWorld" and eventWorld end}end,Raycast=function(_,origin,direction)
  if direction.Y<0 then
   if not noFloor and origin.Y>=floorY and origin.Y+direction.Y<=floorY then return {Position=Vector3.new(origin.X,floorY,origin.Z),Normal=Vector3.new(0,1,0)} end
  elseif direction.Y>0 and roofBlocked or direction.Y==0 and wallBlocked then return {} end
@@ -67,6 +68,9 @@ local function run(Positions)
  resetting.RequestStreamAroundAsync=function(self)Positions.Forget(self);floorY=0 end
  Positions.Restore(resetting,rc,rh,rr)
  assert(rr.Position.Z==110 and Positions.Capture(resetting).X==0,'Reset during streaming cancels stale restore')
+ local visitor,vc,vh,vr=player();Positions.Load(visitor,saved);eventWorld=true;Positions.Restore(visitor,vc,vh,vr)
+ vr.Position=Vector3.new(0,3,19);assert(Positions.Capture(visitor).X==saved.X and visitor.Streams==0,'Forest must preserve village position and use gate spawn');eventWorld=false;Positions.Cleanup(visitor)
+ print('PASS forest travel preserves loaded village position')
  Positions.Cleanup(p);assert(not Positions.Capture(p),'Departure clears position cache')
  print('PASS saved position/yaw, native streaming request, ground/headroom checks, first-spawn restore, death/reset fallback and legacy saves')
 end

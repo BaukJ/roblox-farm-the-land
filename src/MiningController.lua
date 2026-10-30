@@ -5,7 +5,9 @@ local Mining = require(script.Parent.MiningService)
 local Shortcuts = require(script.Parent.ShortcutsService)
 local Energy = require(script.Parent.SprintService)
 local Items = require(script.Parent.BagItems)
+local Forest=require(script.Parent.ForestService)
 local function check(player,wall)
+ if wall:GetAttribute("SpiderTarget") then return Forest.Check(player,wall) end
  if wall:GetAttribute("RequiredStrength") then return Shortcuts.Check(player,wall) end
  return Mining.Check(player,wall)
 end
@@ -33,7 +35,8 @@ function Controller.Start(player, wall, automatic)
 	local map = workspace:FindFirstChild("MiningValley")
 	if typeof(wall) ~= "Instance" or not wall:IsA("BasePart") or not map then return end
  local passage=wall.Parent==map:FindFirstChild("Shortcuts") and wall:GetAttribute("RequiredStrength")
- if not passage and (wall.Parent~=map or not wall:GetAttribute("OreType")) then return end
+ local spider=wall.Parent==map and wall:GetAttribute("SpiderTarget")==true
+ if not passage and not spider and (wall.Parent~=map or not wall:GetAttribute("OreType")) then return end
 	if not player:FindFirstChild("Inventory") then return end
 	local valid, message = check(player, wall)
 	if not valid then if not automatic then feedback:FireClient(player, message) end; return end
@@ -57,11 +60,11 @@ function Controller.Start(player, wall, automatic)
 			if sessions[player] ~= state then return end
 			local pick=Config.Pickaxes[state.Tool:GetAttribute("PickaxeId")]
    local result,success
-   if passage then result,success=Shortcuts.Hit(player,wall) else result,success=Mining.Mine(player,wall) end
+   if spider then result,success=Forest.Hit(player,wall) elseif passage then result,success=Shortcuts.Hit(player,wall) else result,success=Mining.Mine(player,wall) end
    if success and pick then
     cycle:FireClient(player,"Hit")
     Energy.SpendMining(player,pick.Strength)
-    local cost=passage and wall:GetAttribute("RequiredStrength") or Config.Ores[wall:GetAttribute("OreType")].Strength
+    local cost=spider and 4 or passage and wall:GetAttribute("RequiredStrength") or Config.Ores[wall:GetAttribute("OreType")].Strength
     if Items.Wear(player,cost) then result..=" • Pickaxe worn out!" end
    end
 			if result then feedback:FireClient(player, result) end

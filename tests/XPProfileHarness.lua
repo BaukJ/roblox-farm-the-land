@@ -31,6 +31,7 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ do local p=player();p:SetAttribute("SpiderLegs",47);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("SpiderLegs")==47,"Spider legs survive actual codec");assert(Codec.Apply(again,{Version=2,SpiderLegs=-1}));assert(again:GetAttribute("SpiderLegs")==0) end
  do
   local p=player();local cargo=node("Folder");cargo.Name="MinecartOres";cargo.Parent=p;cargo:SetAttribute("Bauxite",42);cargo:SetAttribute("Mud",58)
   p:SetAttribute("MinecartOwned",true);p:SetAttribute("MinecartX",0);p:SetAttribute("MinecartY",0);p:SetAttribute("MinecartZ",100);p:SetAttribute("MinecartYaw",1.25);p:SetAttribute("PushingMinecart",true)

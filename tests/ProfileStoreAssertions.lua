@@ -65,3 +65,14 @@ assert(not previewPublished,'Preview must not publish durable leaderboard scores
 studio=false;assert(not previewStore.CanPurchase(previewBuyer) and not previewStore.GrantPurchase(previewBuyer,'live-preview',previewGrant),'Live failure must remain closed')
 fail=false
 print('PASS official Studio receipt delivery once in temporary preview; live persistence guard retained')
+
+-- New gate server waits for the old server's final release; it never steals a lock.
+local source,destination=player(),player();source.UserId=56;destination.UserId=56
+local Origin,Target=factory(),factory();assert(Origin.Load(source));source.Cash=9876
+local waited=0;local priorWait=task.wait;task.wait=function()waited+=1;if waited==2 then assert(Origin.Save(source,true)) end end
+assert(Target.Load(destination,true) and waited==2 and destination.Cash==9876,'Gate arrival must wait for source snapshot/release')
+assert(Target.Save(destination,true));task.wait=priorWait
+local held,blocked=player(),player();held.UserId=57;blocked.UserId=57
+local Held,Blocked=factory(),factory();assert(Held.Load(held));waited=0;task.wait=function()waited+=1 end
+assert(not Blocked.Load(blocked,true) and waited==15,'Gate wait bounded; never steals an active session');task.wait=priorWait
+assert(Held.Save(held,true));print('PASS cross-place profile handoff waits for final source save and refuses live locks')

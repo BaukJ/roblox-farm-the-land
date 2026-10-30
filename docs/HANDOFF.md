@@ -1,3 +1,13 @@
+## 30 October 2026 — Halloween forest, spiders and publication
+
+Published both places with explicit user approval: Halloween Forest126765627359892 v4 at19:48:20.633, Mining Valley77987254689440 v221 at19:49:22.930, same universe10772407568. EventConfig enables both gate directions. New western square path/open Gothic gate/title leads to readable moonlit forest and matching return gate. Shared profile handoff preserves village position; forest coordinates never replace it.
+
+Forest has12 black stop/start crawling spiders,4 strength per leg/eight visible legs, bag-capacity-aware harvesting, disappearing legs and5minute corpses. Larger red fanged spider chases visible nearby players and kills on contact; safe entrance. Creepy entrance trader pays5coins/leg or30legs/full three-charge teleport orb. Leg bag/persistence/death-chest flows included; no ore XP/quest credit. Forest orbs return to village with reserved-charge rollback on failed travel.
+
+RunCore passed, including leg rules/profile/death chest and orb rollback/session handoff. BakedEventWorlds passed after final rebuild. Native map87 village/198 forest floor/headroom samples and disposable rig walking/partial torch checks passed. StudioForestSpiders synthetic rig/wallet passed19:26:00; client spider leg/corpse/fang animation checks19:30:58. Trader UI desktop810×329 and portrait401×776 bounds/TextFits/affordability passed19:36:26/19:36:53 using client cosmetics only. No real profile grants/purchases/reset; API settings unchanged. All Play fixtures discarded. Final source audits116 village/103 intended forest modules passed; cloud forest floor checks repeated19:48:07. Actual Roblox-client teleport, physical phone and cloud rejoin remain untested. Rejoin fresh servers; no forced shutdown.
+
+Local-file Publish As stalled. Registered destination using cloud village Save As, then opened existing forest cloud place with supported Studio CLI, applied current sources/deterministic EventForest v6 and client whitelist, audited, then normal Publish succeeded. Creator Dashboard renamed destination Halloween Forest. Local preview/home windows closed; village and cloud forest editors retained. Tracked main/forest places rebuilt from src.
+
 ## 30 October 2026 — Energy recovery boost icons
 
 Energy bar now groups bread/timer, occupied bench and current crown at the left. Wooden backrest and pale stone slab icons distinguish village10×/quarry2× benches. Independent right-anchored gold multiplier shows combined bench × bread × crown boost, including ×1 with no boosts. Capacity fraction remains current / base + crown extra. No recovery rules changed.

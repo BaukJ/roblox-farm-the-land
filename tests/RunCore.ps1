@@ -119,3 +119,8 @@ if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 & (Join-Path $PSScriptRoot 'RunMinecart.ps1')
 & (Join-Path $root '.tools/luau/luau.exe') (Join-Path $PSScriptRoot 'BenchAccessAssertions.lua')
 if($LASTEXITCODE -ne 0){throw 'Bench access tests failed'}
+
+& (Join-Path $PSScriptRoot 'RunEventTravel.ps1')
+
+& (Join-Path $root ".tools/luau/luau.exe") (Join-Path $PSScriptRoot "ForestRulesAssertions.lua")
+if($LASTEXITCODE -ne 0){throw "Forest rules tests failed"}

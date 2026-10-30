@@ -2,6 +2,7 @@ local Config=require(game.ReplicatedStorage.Mining.Config)
 local Http=game:GetService("HttpService")
 local Items={}
 function Items.LoseCarried(player)
+ player:SetAttribute("SpiderLegs",0)
  for _,ore in player.Inventory:GetChildren() do ore.Value=0 end
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
  player:SetAttribute("TorchBurnUntil",nil);player:SetAttribute("TorchWear","");player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("Bread",0)

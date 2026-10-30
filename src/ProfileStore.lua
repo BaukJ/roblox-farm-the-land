@@ -19,7 +19,7 @@ local function update(key,callback)
  end
  return false,last
 end
-function Profiles.Load(player)
+function Profiles.Load(player,handoff)
  local token=HttpService:GenerateGUID(false)
  local state={Token=token,Key="Player_"..player.UserId,LastSave=os.clock(),Preview=false,Busy=false,Purchases={}}
  sessions[player]=state
@@ -29,12 +29,18 @@ function Profiles.Load(player)
   return true
  end
  local locked=false
- local ok,result=update(state.Key,function(current)
+ local function attempt() return update(state.Key,function(current)
   if current and typeof(current)~="table" then locked=true; return nil end
   if current and current.Session and current.Session.Id~=token and (current.Session.Expires or 0)>os.time() then locked=true; return nil end
   locked=false
   return {Data=current and current.Data or nil,Session={Id=token,Expires=os.time()+180}}
- end)
+ end) end
+ local ok,result=attempt()
+ -- A same-experience gate may arrive before the old server finishes PlayerRemoving.
+ if handoff and locked then for _=1,15 do
+  task.wait(1);if not player.Parent then sessions[player]=nil;return false end
+  ok,result=attempt();if not locked or not ok then break end
+ end end
  if not ok then
   if RunService:IsStudio() then
    state.Preview=true; player:SetAttribute("SaveStatus","Studio preview: saving unavailable")

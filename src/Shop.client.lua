@@ -403,6 +403,8 @@ local function drawInventory()
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
  end
+ local legs=player:GetAttribute("SpiderLegs") or 0
+ if legs>0 then item("SpiderLegs","Spider legs ×"..legs,"SpiderLeg") end
  local spannerUses=player:GetAttribute("SpannerUses") or 0
  if spannerUses>0 then item("Spanners","Wrench ×"..math.ceil(spannerUses/10).."\n"..spannerUses.." repair uses","Spanner") end
  for _,id in Config.InventoryOreOrder do
@@ -711,6 +713,7 @@ player:GetAttributeChangedSignal("TeleportCrystals"):Connect(function() changed(
 player:GetAttributeChangedSignal("TeleportOrbOneCharge"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportOrbTwoCharges"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingTeleportCrystals"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("SpiderLegs"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("SpannerUses"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Torches"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)

@@ -214,6 +214,11 @@ function UI.Preview(parent,kind,color,variant)
   end
   viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
   camera:GetPropertyChangedSignal("FieldOfView"):Connect(fit);fit()
+ elseif kind=="SpiderLeg" then
+  local black=Color3.fromRGB(23,23,30)
+  local a=piece(Vector3.new(.34,2.5,.34),Vector3.new(-.55,1.75,0),black);a.CFrame*=CFrame.Angles(0,0,-.65)
+  local b=piece(Vector3.new(.22,2.2,.22),Vector3.new(.65,1.55,0),black);b.CFrame*=CFrame.Angles(0,0,.65)
+  piece(Vector3.new(.55,.55,.55),Vector3.new(0,2.65,0),black,Enum.PartType.Ball)
  elseif kind=="Ore" then
   local ore=piece(Vector3.new(2.4,2,2.1),Vector3.new(0,1,0),color);ore.CFrame*=CFrame.Angles(.3,.5,.2)
   piece(Vector3.new(.8,.7,.8),Vector3.new(.7,2,.4),color:Lerp(Color3.new(1,1,1),.3))

@@ -27,9 +27,14 @@ Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
 -- still generate a world when they do not yet contain the baked map.
 if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
-require(script.Parent.WealthLeaderboard).Start()
-Torches.Start();Pickups.Start();Chests.Start();require(script.Parent.TeleportCrystals).Start()
-require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery)
+local eventWorld=workspace.MiningValley:GetAttribute("EventWorld")==true
+local EventTravel=require(script.Parent.EventTravel)
+if not eventWorld then require(script.Parent.WealthLeaderboard).Start() end
+EventTravel.Start()
+if eventWorld then require(script.Parent.ForestService).Start() end
+Torches.Start();Chests.Start()
+if not eventWorld then Pickups.Start();require(script.Parent.TeleportCrystals).Start() end
+if not eventWorld then require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery) end
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
@@ -56,7 +61,7 @@ local function setup(player)
  local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)
  player:SetAttribute("EquippedPickaxe","Wooden")
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
- local ok=Profiles.Load(player)
+ local ok=Profiles.Load(player,EventTravel.Handoff(player))
  if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
  if not player.Parent then Profiles.Save(player,true); return end
  Sprint.Reset(player,player:GetAttribute("Energy"),player:GetAttribute("EnergyExhausted"))
@@ -90,6 +95,7 @@ local function setup(player)
    humanoid.Died:Once(died)
    if humanoid.Health<=0 then died();return end
    Positions.Restore(player,character,humanoid,root)
+   if firstCharacter then EventTravel.Arrive(player,character,humanoid,root) end
    if character~=player.Character or humanoid.Health<=0 then return end
    if firstCharacter then Sprint.Reset(player,Sprint.Balance(player));firstCharacter=false else Sprint.Reset(player) end
    task.defer(Shop.Give,player);HipBags.Update(player)
@@ -116,7 +122,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  end
  Controller.Stop(player)
  local message
- if category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
+ if category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
+ elseif category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
  elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
  elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
  elseif category=="SecondBag" then message=SecondBag.Request(player)
@@ -129,7 +136,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipTorch" then message=Drinks.Equip(player,"TorchTool")
  elseif category=="Bread" then message=Commerce.RequestBread(player,false)
  elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)
- elseif category=="UseTeleportCrystal" then message=require(script.Parent.TeleportCrystals).Use(player)
+ elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
  elseif category=="UseBread" then message=Commerce.UseBread(player)
  elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
@@ -204,8 +211,9 @@ Players.PlayerRemoving:Connect(function(player)
  Drinks.Cleanup(player);Positions.Cleanup(player)
  Daily.Cleanup(player);Quests.Cleanup(player);Minecart.Cleanup(player)
 end)
-Profiles.Start(); Miners.Start(); Sprint.Start()
+Profiles.Start(); Sprint.Start()
+if not eventWorld then Miners.Start() end
 SecondBag.Start()
-Merchants.Start(Commerce)
+if not eventWorld then Merchants.Start(Commerce) end
 Positions.Start()
-Daily.Start();Quests.Start();Minecart.Start()
+Daily.Start();Quests.Start();if not eventWorld then Minecart.Start() end
