@@ -39,6 +39,7 @@ function Finish.Upgrade(map,api)
   end
  end end
  for _,room in map.ExplorationRooms:GetChildren() do
+  if room:GetAttribute("Index")==3 then continue end
   local index=room:GetAttribute("Index");local center=room:GetAttribute("Center")
   local walls={};for _,wall in room:GetDescendants() do
    if wall.Name=="Quarry rock face" or wall.Name=="Cavern rock face" then table.insert(walls,wall) end

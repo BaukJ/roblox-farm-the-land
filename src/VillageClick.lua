@@ -2,7 +2,7 @@ local Click={}
 local Input=game:GetService("UserInputService")
 function Click.Resting(player,map)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid");local seat=h and h.SeatPart
- return h and h.Health>0 and seat and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and seat:IsDescendantOf(map) and seat.Occupant==h
+ return h and h.Health>0 and seat and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and seat:GetAttribute("BenchShopAccess")~=false and seat:IsDescendantOf(map) and seat.Occupant==h
 end
 local function intersection(ray,frame,size)
  local o=frame:PointToObjectSpace(ray.Origin);local d=frame:VectorToObjectSpace(ray.Direction);local half=size/2;local low,high=0,1000

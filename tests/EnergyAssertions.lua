@@ -129,3 +129,10 @@ end
 h.SeatPart=seat;Sprint.Step(p,0);assert(attrs.BenchVisits==3)
 seat.Occupant=nil;h.SeatPart=nil;Sprint.Step(p,0);h.SeatPart=seat;Sprint.Step(p,0);assert(attrs.BenchVisits==3)
 print("PASS third occupied bench visit tutorial, no tick duplication and capped counter")
+
+-- Rough quarry stone seats recover at twice standing, not the village tenfold rate.
+attrs.Endurance=0;attrs.Recovery=0;attrs.WealthCrown=0;attrs.BreadUntil=0;attrs.ProfileReady=true
+root.AssemblyLinearVelocity={X=0,Y=0,Z=0};h.Sit=true;h.SeatPart=seat;seat.Occupant=h
+seat.GetAttribute=function(_,k)if k=='EnergyRestBench' then return true elseif k=='EnergyRecoveryMultiplier' then return 2 elseif k=='BenchShopAccess' then return false end end
+Sprint.Reset(p,0);local visits=attrs.BenchVisits;Sprint.Step(p,10);assert(attrs.Energy==2 and attrs.Resting,'Quarry bench exactly double recovery');assert(attrs.BenchVisits==visits,'Quarry seat does not trigger village browsing tutorial')
+print('PASS rough quarry bench double recovery and separate village tutorial')

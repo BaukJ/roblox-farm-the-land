@@ -49,7 +49,7 @@ function Sprint.Step(player,dt)
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
  local occupied=resting and seat.Occupant==h and player:GetAttribute("ProfileReady")==true
- if occupied and s.BenchSeat~=seat then
+ if occupied and seat:GetAttribute("BenchShopAccess")~=false and s.BenchSeat~=seat then
   local visits=math.min(3,(player:GetAttribute("BenchVisits") or 0)+1);player:SetAttribute("BenchVisits",visits)
   if visits>=3 then player:SetAttribute("BenchBrowseTipTriggered",true) end
  end
@@ -60,13 +60,16 @@ function Sprint.Step(player,dt)
  if s.Maximum and maximum<s.Maximum then s.Energy=s.Energy>s.Maximum and s.Energy-(s.Maximum-maximum) or math.min(s.Energy,maximum) end
  s.Maximum=maximum;player:SetAttribute("MaxEnergy",maximum)
  local previousEnergy=s.Energy
+ local benchRecovery=resting and seat:GetAttribute("EnergyRecoveryMultiplier")
+ if type(benchRecovery)~="number" then benchRecovery=E.BenchRegenMultiplier end
+ player:SetAttribute("RestRecoveryMultiplier",resting and benchRecovery or 1)
  local running=Progression.Level(player,"Run")>0 and not h.Sit and s.Wanted and not s.Exhausted and s.Energy>0 and player:GetAttribute("ProfileReady")==true
  local velocity=root.AssemblyLinearVelocity
  local moving=Vector3.new(velocity.X,0,velocity.Z).Magnitude>1
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; if not ((player:GetAttribute("AutoRun") or 0)>0 and player:GetAttribute("AutoRunEnabled")==true) then s.Wanted=false end; running=false end
- elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and E.BenchRegenMultiplier or 1)*((player:GetAttribute("BreadUntil") or 0)>os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
+ elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and benchRecovery or 1)*((player:GetAttribute("BreadUntil") or 0)>os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
  if resting and seat.Occupant==h and previousEnergy<maximum and s.Energy>=maximum then player:SetAttribute("QuestBenchRecovered",(player:GetAttribute("QuestBenchRecovered") or 0)+1) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
  h.WalkSpeed=running and Progression.RunSpeed(player) or Progression.WalkSpeed(player)

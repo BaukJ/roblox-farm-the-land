@@ -1,3 +1,9 @@
+## 30 October 2026 — Limestone Arch Garden quarry
+
+Room3 rebuilt as irregular dog-leg pale limestone quarry with broad walk-through arch, layered cliffs/embedded working faces, rocky floor/worn paths, moss/ferns/wildflowers, hand crane/cut blocks/broken barrow and sheltered stone Seat. Existing ores, pad/contact IDs and passage progress retained; obsolete local circular-room portal wings removed. Bench gives2× recovery, village10× remains; resting HUD shows actual multiplier. Quarry seat does not grant village shop browsing/tutorial visits. Bread/crown multipliers and natural bench-refill quest still apply.
+
+RunCore, editable-world build and BakedLimestoneQuarry repeat/preservation checks passed. Final native96 floor/headroom samples/all3 entrances/ore reach passed12:19:48.405; cloned rig walked arch/working floor/shortcut approach and auto-seated via touch, exact2× recovery passed12:20:03.821. Desktop334px/portrait iPhone17Pro241px resting label TextFits passed12:21:00.520/12:22:06.802 using client cosmetic attributes. No real profile grants/purchases/reset; API disabled. Preview discarded, source synced, world/place rebuilt, edit camera restored, Studio draft saved only; not published. Cloud rejoin and physical phone not tested.
+
 ## 30 October 2026 — Gem pickaxe glow and minecart handle fixes
 
 Equipped gem pickaxes16–22 now cast small coloured lights; best is range12/brightness0.65, progressively above other gem tools and far below torch34/2. Native client all22 tool checks passed; ground illumination visually reviewed in dark Bauxite cave with cosmetic sample. Previews remain unlit. Dorin’s spare is visible before purchase on track spawn; wheel spacing matches rail gauge. Only paid owner can use server cart. Menu/tutorial pause no longer leaves a release latch: server grabs within4 studs of rear handle once menu closes. Jump latch resets after horizontal separation, not jump height.

@@ -77,7 +77,7 @@ RunService.RenderStepped:Connect(function(dt)
  crownHolder.Visible=rank>=1 and rank<=3
  local base=Progression.BaseEnergy(player)
  local value=rank>=1 and rank<=3 and (math.ceil(energy).." / "..base.." + "..math.ceil(maximum-base)) or (math.ceil(energy).." / "..maximum)
- text.Text="ENERGY "..value..(player:GetAttribute("Resting") and "  •  RESTING ×10" or player:GetAttribute("Sprinting") and "  •  RUNNING" or auto and "  •  AUTO-RUN" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
+ text.Text="ENERGY "..value..(player:GetAttribute("Resting") and ("  •  RESTING ×"..tostring(player:GetAttribute("RestRecoveryMultiplier") or 10)) or player:GetAttribute("Sprinting") and "  •  RUNNING" or auto and "  •  AUTO-RUN" or UI.Compact(gui) and "" or Progression.Level(player,"Run")==0 and "" or "  •  Hold Shift: run")
  if breadIcon.Visible and bar.AbsoluteSize.X<400 then text.Text="ENERGY "..value end
  local inset=breadIcon.Visible and 68 or 0
  text.Size=UDim2.new(1,-inset,1,0)

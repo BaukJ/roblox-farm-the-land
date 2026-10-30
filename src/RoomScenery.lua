@@ -374,6 +374,7 @@ function Scenery.Upgrade(map,api,frames)
   local index=room:GetAttribute("Index");local previous
   for _,child in room:GetChildren() do if child:GetAttribute("RoomLandmark") then previous=child;break end end
   assert(previous,"Missing room landmark "..room.Name)
+  if room:GetAttribute("QuarryVersion") then total+=#previous:GetChildren();continue end
   local frame=frames and frames[index] or previous:GetAttribute("SceneryFrame")
   if not frame then
    local anchor=anchors[index];local piece=previous:FindFirstChild(anchor[1]);assert(piece,"Missing old landmark anchor "..room.Name)

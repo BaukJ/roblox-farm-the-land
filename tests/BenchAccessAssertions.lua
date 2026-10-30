@@ -14,3 +14,7 @@ isSeat=false;assert(not Access.Allows(player,map,'UpgradeShop'));isSeat=true
 ready=false;assert(not Access.Allows(player,map,'UpgradeShop'));ready=true
 human.Health=0;assert(not Access.Allows(player,map,'UpgradeShop'))
 print('PASS bench shop whitelist, real occupied village seat, forged Resting, unready and dead guards')
+
+human.Health=100;seat.GetAttribute=function(_,k)if k=='BenchShopAccess' then return false end;return true end
+assert(not Access.Allows(player,map,'SellShop'),'Remote quarry seat cannot grant village shopping')
+print('PASS quarry bench cannot grant remote village shop access')
