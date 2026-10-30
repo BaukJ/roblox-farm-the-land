@@ -72,6 +72,8 @@ require(mining.VillageClick).Connect(player,function(key)if key=="Leaderboard" t
 while true do
  local map=workspace:FindFirstChild("MiningValley");local board=map and map:FindFirstChild("Village leaderboard")
  if board then
+  -- The parchment is display-only; let world clicks reach bench browsing.
+  for _,v in board:GetDescendants() do if v:IsA("SurfaceGui") then v.Active=false end end
   draw(board,"Server");draw(board,"AllTime")
   for kind,list in popupLists do list.Visible=selected==kind;draw(board,kind,list) end
   local part=board:FindFirstChild("Leaderboard heading")

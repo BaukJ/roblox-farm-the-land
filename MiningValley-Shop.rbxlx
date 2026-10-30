@@ -1806,17 +1806,18 @@ local function intersection(ray,frame,size)
  return low
 end
 function Click.Target(map,ray)
+ local board=map:FindFirstChild(&quot;Village leaderboard&quot;)
+ if board and board:FindFirstChild(&quot;Leaderboard heading&quot;) then
+  local frame,size=board:GetBoundingBox()
+  if intersection(ray,frame,size+Vector3.new(2,2,2)) then return &quot;Leaderboard&quot; end
+ end
  local best,name=math.huge,nil
  for _,key in {&quot;PickaxeShop&quot;,&quot;UpgradeShop&quot;,&quot;SellShop&quot;,&quot;WarehouseShop&quot;} do
   local counter=map:FindFirstChild(key)
   if counter then
    local warehouse=key==&quot;WarehouseShop&quot;;local frame=warehouse and counter:GetAttribute(&quot;WarehouseFrame&quot;) or counter.CFrame*CFrame.new(0,-2,8)
-   if frame then local t=intersection(ray,frame*CFrame.new(0,10,0),warehouse and Vector3.new(42,30,48) or Vector3.new(30,24,26));if t and t&lt;best then best=t;name=key end end
+   if frame then local t=intersection(ray,frame*CFrame.new(0,10,0),warehouse and Vector3.new(52,38,60) or Vector3.new(42,32,40));if t and t&lt;best then best=t;name=key end end
   end
- end
- local board=map:FindFirstChild(&quot;Village leaderboard&quot;);local heading=board and board:FindFirstChild(&quot;Leaderboard heading&quot;)
- if heading then
-  local frame,size=board:GetBoundingBox();local t=intersection(ray,frame,size+Vector3.new(1,1,1));if t and t&lt;best then name=&quot;Leaderboard&quot; end
  end
  return name
 end
@@ -8543,6 +8544,8 @@ require(mining.VillageClick).Connect(player,function(key)if key==&quot;Leaderboa
 while true do
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local board=map and map:FindFirstChild(&quot;Village leaderboard&quot;)
  if board then
+  -- The parchment is display-only; let world clicks reach bench browsing.
+  for _,v in board:GetDescendants() do if v:IsA(&quot;SurfaceGui&quot;) then v.Active=false end end
   draw(board,&quot;Server&quot;);draw(board,&quot;AllTime&quot;)
   for kind,list in popupLists do list.Visible=selected==kind;draw(board,kind,list) end
   local part=board:FindFirstChild(&quot;Leaderboard heading&quot;)

@@ -1,3 +1,7 @@
+## 30 October 2026 — Whole-board and wider shop bench clicks
+
+VillageClick checks the whole board bounding box first with padding; larger shop volumes cover more roofs/awnings/sides/fronts. Leaderboard client makes display SurfaceGuis passive so parchment clicks reach world interaction. Eligibility/modal/range/server transaction rules unchanged. Both places rebuilt; native62 target probes passed22:19:40 across6bench origins/full board and expanded shop edges. Actual lower parchment click opened popup while temporarily preview-seated22:21:55; portrait iPhone17Pro tap also opened it22:22. Client camera/cosmetic fixtures discarded on Stop; no resource grants/purchases. Main Studio sources synced and draft saved only, not published. Forest editor is closed; its rebuilt local artifact includes shared VillageClick update.
+
 ## 30 October 2026 — Fifty-percent larger Halloween title
 
 Enlarged current88×14.85stud title by50% to132×22.275studs. Height48, perspective and occlusion retained. EventGate v6/EventEntrance v8. Both places rebuilt; Studio drafts synced/saved, not published.

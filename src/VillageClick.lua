@@ -16,17 +16,18 @@ local function intersection(ray,frame,size)
  return low
 end
 function Click.Target(map,ray)
+ local board=map:FindFirstChild("Village leaderboard")
+ if board and board:FindFirstChild("Leaderboard heading") then
+  local frame,size=board:GetBoundingBox()
+  if intersection(ray,frame,size+Vector3.new(2,2,2)) then return "Leaderboard" end
+ end
  local best,name=math.huge,nil
  for _,key in {"PickaxeShop","UpgradeShop","SellShop","WarehouseShop"} do
   local counter=map:FindFirstChild(key)
   if counter then
    local warehouse=key=="WarehouseShop";local frame=warehouse and counter:GetAttribute("WarehouseFrame") or counter.CFrame*CFrame.new(0,-2,8)
-   if frame then local t=intersection(ray,frame*CFrame.new(0,10,0),warehouse and Vector3.new(42,30,48) or Vector3.new(30,24,26));if t and t<best then best=t;name=key end end
+   if frame then local t=intersection(ray,frame*CFrame.new(0,10,0),warehouse and Vector3.new(52,38,60) or Vector3.new(42,32,40));if t and t<best then best=t;name=key end end
   end
- end
- local board=map:FindFirstChild("Village leaderboard");local heading=board and board:FindFirstChild("Leaderboard heading")
- if heading then
-  local frame,size=board:GetBoundingBox();local t=intersection(ray,frame,size+Vector3.new(1,1,1));if t and t<best then name="Leaderboard" end
  end
  return name
 end
