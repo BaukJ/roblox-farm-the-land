@@ -1,3 +1,7 @@
+## 30 October 2026 — Slightly larger Halloween title
+
+Enlarged world title10% to88×14.85studs; fixed48stud height, perspective and occlusion retained. EventGate v5/EventEntrance v7. Rebuilt both places and synced Studio drafts; not published.
+
 ## 30 October 2026 — Physical-perspective Halloween title
 
 Supersedes previous artificial distance effect: fixed80×13.5stud BillboardGui, fixed48stud anchor, normal perspective growth with approach, obstacles still occlude. Forest return styling unchanged. Native centre walkway sightline samples42/48/54studs passed; visual review from(-12,8,100) clearly readable above both shop roofs. Exact centre lies inside roofed well; opaque well roof intentionally blocks that view. Editor camera restored. Both places rebuilt/BakedEventWorlds passed; shared sources synced, drafts only.
