@@ -1,3 +1,7 @@
+## 30 October 2026 — Distance-aware Halloween title
+
+Retains full nearby size/height within35 horizontal camera studs. Smoothly shrinks to50% and rises10 extra studs by150studs; obstacle occlusion remains. Forest return title unchanged. Build passed; native client20/90/150stud checks passed21:04:57–58 (width570/436/285). Preview discarded; sources synced, drafts only.
+
 ## 30 October 2026 — Halloween sign readability
 
 Village event title now respects obstacles (AlwaysOnTop false), rises32→36studs, shrinks650×110→570×96 with proportional phone sizing, and uses darker orange/purple text. Forest return title retains its previous appearance. EventEntrance v5/EventGate v3 preserve these settings on migration. Rebuilt both tracked places; BakedEventWorlds passed. Source synced to both Studio editors, village native property assertions passed; drafts saved only, not republished.
