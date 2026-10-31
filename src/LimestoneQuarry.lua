@@ -1,5 +1,5 @@
 -- Room three: open limestone quarry. Ore, miner and passage IDs stay untouched.
-local Quarry={Version=5}
+local Quarry={Version=6}
 function Quarry.Upgrade(map,api)
  api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local I=api.Instance or Instance;local E=api.Enum or Enum;local RGB=api.Color3 or Color3
  local room=map.ExplorationRooms['Limestone Arch Garden'];local center=room:GetAttribute('Center')
@@ -62,12 +62,38 @@ function Quarry.Upgrade(map,api)
    end
   end
  end
- -- Exposed ore remains flush with a broad quarry working face, not a freestanding board.
+ -- Three real limestone working faces make this a limestone quarry. Extra
+ -- manual faces deliberately add no automation pads or new saved station IDs.
+ local limestone=map:FindFirstChild('LimestoneOutcrop3_3')
+ assert(limestone,'Missing original quarry limestone deposit')
+ local source=limestone.CFrame
+ local extras={{Name='LimestoneQuarryWest',X=-38,Z=-35,FacingZ=-35},{Name='LimestoneQuarryNorth',X=-15,Z=45,FacingX=-15}}
+ for _,site in extras do
+  local position=center+V.new(site.X,5.5,site.Z)
+  local frame=CF.lookAt(position,center+V.new(site.FacingX or 0,5.5,site.FacingZ or 0))
+  local wall=map:FindFirstChild(site.Name)
+  if not wall then wall=limestone:Clone();wall.Name=site.Name;wall.Parent=map end
+  wall.CFrame=frame;wall:SetAttribute('QuarryExtraLimestone',true)
+  for _,v in map.Scenery:GetChildren() do if v:GetAttribute('QuarryDeposit')==site.Name then v:Destroy() end end
+  local originals={}
+  for _,v in map.Scenery:GetChildren() do
+   if v:IsA('BasePart') and (v.Name=='Limestone vein' or v.Name=='LimestoneSign') and not v:GetAttribute('QuarryDeposit') and (v.CFrame.Position-source.Position).Magnitude<22 then table.insert(originals,v) end
+  end
+  for _,v in originals do
+   local copy=v:Clone();copy.CFrame=frame*source:ToObjectSpace(v.CFrame)
+   copy:SetAttribute('QuarryDeposit',site.Name);copy.Parent=map.Scenery
+  end
+ end
+ -- Secondary ores have low, dark host-rock bays rather than limestone plinths.
  for _,deposit in map:GetChildren() do if deposit:IsA('BasePart') and deposit:GetAttribute('OreType') and (deposit.CFrame.Position-center).Magnitude<60 then
-  deposit.Color=RGB.fromRGB(172,170,151)
-  part('Quarry working face',V.new(27,25,18),deposit.CFrame*CF.new(0,6,10),RGB.fromRGB(181,177,154),nil,true)
-  for tier=0,2 do part('Working face bedding',V.new(27,.3,1.2),deposit.CFrame*CF.new(0,1+tier*7, .2),RGB.fromRGB(133,133,116),E.Material.Slate) end
-  for _,v in map.Scenery:GetChildren() do if v.Name=='Weathered rock' and (v.CFrame.Position-deposit.CFrame.Position).Magnitude<18 then v.Color=pale end end
+  local primary=deposit:GetAttribute('OreType')=='Limestone'
+  local color=primary and RGB.fromRGB(181,177,154) or RGB.fromRGB(91,96,98)
+  deposit.Color=primary and RGB.fromRGB(172,170,151) or color
+  deposit.Material=primary and E.Material.Limestone or E.Material.Slate
+  local face=part(primary and 'Limestone working face' or 'Secondary ore bay',primary and V.new(27,25,18) or V.new(22,15,10),deposit.CFrame*CF.new(0,primary and 6 or 1,primary and 10 or 6),color,primary and E.Material.Limestone or E.Material.Slate,true)
+  face:SetAttribute('DepositName',deposit.Name)
+  if primary then for tier=0,2 do part('Working face bedding',V.new(27,.3,1.2),deposit.CFrame*CF.new(0,1+tier*7, .2),RGB.fromRGB(133,133,116),E.Material.Slate) end end
+  for _,v in map.Scenery:GetChildren() do if v.Name=='Weathered rock' and (v.CFrame.Position-deposit.CFrame.Position).Magnitude<18 then v.Color=primary and pale or color;v.Material=primary and E.Material.Limestone or E.Material.Slate end end
  end end
  -- Broad weathered arch frames the view from the incoming road; cart clearance 22x14.
  local arch=CF.lookAt(center+V.new(-7,0,8),center+V.new(-42,0,35));model:SetAttribute('ArchFrame',arch)

@@ -1,3 +1,9 @@
+## 31 October 2026 — Limestone-led quarry faces, native review pending
+
+LimestoneQuarry v6 adds two manual limestone deposits (LimestoneQuarryWest/North) with cloned limestone veins/signs and full pale25stud working faces. Together with the original there are3. Sphalerite/Galena retain existing coordinates/pads/contacts but have smaller15stud dark slate host-rock bays. No additional automation pads, save IDs changed, resource tuning or progression changes. Core suite, both builds, baked repeat/preservation/face assertions and conservative head/body approach samples passed. Existing forest work preserved; generated places/assets remain with that pre-existing uncommitted work.
+
+Studio synchronization, native floor/road-join/ore raycasts and visual review are PENDING. Two activation attempts failed with "failed to activate captured window"; no geometry source or map mutation was applied to Studio in this task. User was asked whether the desktop is available. On recovery, synchronize src/LimestoneQuarry.lua, clone/require its Upgrade in EDIT, then run tests/StudioQuarryWalls.lua and tests/StudioLimestoneQuarry.lua separately, review all3 limestone faces/low slate bays, restore the editor camera and save draft. Do not publish without a new request. Current online place remains v243. Offline bake baseline is .tools/BeforeQuarryFaces.rbxlx; tests/BakedLimestoneQuarry.luau accepts it as its argument. Supplemental tests/BakedQuarryFaceClearance.luau is not a substitute for native checks.
+
 ## 31 October 2026 — Published music update v243
 
 User explicitly requested publication. Existing Mining Valley Studio draft published successfully at10:57:45; Studio confirmed Place published and version243. Includes shared village/descent/graveyard music. Rejoin a fresh server to hear it; existing servers were not shut down.
