@@ -1,3 +1,7 @@
+## 31 October 2026 — Actual three-significant-figure gold chests
+
+CommerceRules rounds dwarf/small/large awards upward to three significant figures, so actual newly quoted payouts match compact labels. Upward rounding retains ten-investment and at-least-four-times-small promises. Existing saved quote floors/credits remain protected. Daily rewards inherit the rounded dwarf base. Core suite and both builds passed; native edit-mode fresh-module assertions passed all 100 levels at21:56:25. Source synchronized to the existing Studio session; draft saved only, not published. No purchases or player state changes. Generated artifacts retain unrelated pre-existing forest work and remain outside this source commit.
+
 ## 31 October 2026 — More lasting cleared-rockfall rubble
 
 RockfallModel adds36 owner-local settled stones per main-road gate, supplementing the8 existing shared verge boulders. They show only for that player's cleared progress and remain after the24-boulder collapse effect expires, including already-cleared loads. No new save fields, gate changes or world rebake. Settled pieces are anchored/noncolliding/nonquery/nontouch and every rotated corner stays outside the20stud central opening. Shortcut walls unchanged.

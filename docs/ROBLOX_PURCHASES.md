@@ -12,7 +12,7 @@ Implemented and synchronized into Studio 2026-10-24. All ten real listing IDs ar
 | Pass | Double warehouse shelves | 500 Robux | Permanently doubles warehouse ore capacity, including future upgrades, and reveals the back shelving. | Passes.DoubleShelves.Id |
 | Developer product | Dwarf's gold chest | 100 Robux | A substantial amount of spendable gold coins based on your level. The dwarf shows the exact amount before purchase. | Products.GoldChest.Id |
 | Developer product | Small chest of coins | 50 Robux | Level-scaled gold coins. | Products.SmallCoinChest.Id |
-| Developer product | Large chest of coins | 200 Robux | Four times the small coin chest at the same level. | Products.LargeCoinChest.Id |
+| Developer product | Large chest of coins | 200 Robux | At least four times the small coin chest at the same level. | Products.LargeCoinChest.Id |
 | Pass | Double XP | 500 Robux | Permanently doubles successful manual mining XP. | Passes.DoubleXP.Id |
 | Developer product | Village teleport orb | 5 Robux | One orb with three teleport charges. | Products.TeleportCrystal.Id |
 | Developer product | Village teleport orbs ×3 | 10 Robux | Three orbs, nine charges in total. | Products.TeleportCrystalPack.Id |
@@ -61,7 +61,7 @@ All 11 rooms have named landmarks, beginning with Willow Clay Quarry and Copper 
 
 ## New public offers (2026-10-25)
 
-Small chest of coins product3722366049:50 Robux. Large chest of coins product3722366319:200 Robux. Both scale with delivery-time player level; small is ceil(CommerceRules.ChestGold(level)/4), large four times that. In-game cards show the amount; saved per-product quote floors ensure delayed receipts honour a previously displayed offer. GrantPurchase records receipt and gold credit atomically; repeat receipts cannot duplicate coins. These receipts do not clear dwarf dialogue/quotes or consume his shared chest. Wallet overflow remains saved.
+Small chest of coins product3722366049:50 Robux. Large chest of coins product3722366319:200 Robux. Both scale with delivery-time player level; dwarf gold rounds upward to three significant figures; small is one quarter of that rounded upward to three significant figures, and large is four times small rounded upward to three significant figures. In-game cards show the amount; saved per-product quote floors ensure delayed receipts honour a previously displayed offer. GrantPurchase records receipt and gold credit atomically; repeat receipts cannot duplicate coins. These receipts do not clear dwarf dialogue/quotes or consume his shared chest. Wallet overflow remains saved.
 
 Double XP pass2053788192:500 Robux, permanent, verified by Roblox ownership on joining/after purchase. Doubles successful manual mining XP only; daily rewards and admin targets unchanged. No saved ownership boolean or grant from purchase-finished events. Shown in the temple; coin chests in the clickable coin-balance popup, not the item shop. All three Listed in public Shop, catalog changes explicitly published as requested; this does not publish the game code. Large chest uses gold-chest.png; small chest now uses matching small-gold-chest.png. XP uses double-xp.png. Managed pricing disabled on all three to match requested prices.
 

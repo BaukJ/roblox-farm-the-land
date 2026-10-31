@@ -45,7 +45,7 @@ Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifet
 
 Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 10 Robux at the shop or 5 from the pedlar.
 
-Shop coin chests:50 Robux small,200 large. Small pays ceil(dwarf level-equivalent chest value/4), large pays four times small. Minimum1,250/5,000 coins; level100 approximately119.9m/479.4m. Permanent Double XP costs500 Robux and doubles successful manual mining XP, retaining unchanged daily gifts/admin level targets. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
+Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level100 120m/480m. Permanent Double XP costs500 Robux and doubles successful manual mining XP, retaining unchanged daily gifts/admin level targets. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
 
 ## 2026-10-27 automation and warehouse revision
 
