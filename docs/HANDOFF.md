@@ -1,3 +1,7 @@
+## 31 October 2026 — Published music update v243
+
+User explicitly requested publication. Existing Mining Valley Studio draft published successfully at10:57:45; Studio confirmed Place published and version243. Includes shared village/descent/graveyard music. Rejoin a fresh server to hear it; existing servers were not shut down.
+
 ## 31 October 2026 — Shared village, descent and graveyard score
 
 MusicScore defines a16-bar melody with bass/harmony and bright arpeggios. Rooms1-4 remain major/lighthearted;5-10 progressively add suspension, minor harmony, low register, filtering and reverb. Existing room11 retains the darkest variation. Village has its own brighter bed; graveyard has a sparse minor arrangement, now selected before village detection using the forest region. AreaAudio keeps a shared tick phase across3second crossfades, envelopes voices and skips missed ticks after stalls. Uses bundled Roblox tone, not uploaded instrumental recordings.
