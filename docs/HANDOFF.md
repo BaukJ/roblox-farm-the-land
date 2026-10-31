@@ -1,3 +1,9 @@
+## 31 October 2026 — Seal room3 wall holes
+
+LimestoneQuarry v5 limits passage cutouts to the actual authored road segments. Previously extending each lane60% beyond both ends removed the concave west wall behind the Copper Cart Hollow road mouth. Rebuilt the quarry shell without changing ore/pad/passage identities or any geometry outside room3, including current forest work. UpdateLimestoneQuarry now accepts a current input place rather than silently rebuilding an old pre-quarry snapshot.
+
+Native opaque-wall audit failed28samples before the fix and passed652perimeter probes afterward; invisible anti-climb barriers are excluded so they cannot mask visual gaps. All135full-width slope/room road-join floor/headroom probes and existing96arch/ore/bench/entrance samples passed. Player-height west shoulder reviewed. Baked repeat/ore/pad/gate/other-room and whole-map-outside-room3 preservation passed against the current pre-fix snapshot. RunCore and both builds passed. Sources/map synchronized, editor camera restored, draft saved only; not published. No player/profile changes.
+
 ## 31 October 2026 — Reliable cart loading and native push attachment
 
 Nearby owner loading no longer depends on menus, mounting or momentary Humanoid FloorMaterial. Full 3D reach/line-of-sight and100-ore capacity remain authoritative; mixed ores transfer together with overflow retained. E/native touch Push cart explicitly attaches; menus/jump release and require remount. Native massless noncolliding local welds carry art with the avatar instead of interpolating ten-Hz cart positions. Server still validates floor/headroom/sweeps, saved location and warehouse deposits. Cargo updates adjust weld offsets without moving the character assembly; Bed primary pivot tracks safe detach/parking.

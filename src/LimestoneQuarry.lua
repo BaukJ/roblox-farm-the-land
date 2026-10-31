@@ -1,5 +1,5 @@
 -- Room three: open limestone quarry. Ore, miner and passage IDs stay untouched.
-local Quarry={Version=4}
+local Quarry={Version=5}
 function Quarry.Upgrade(map,api)
  api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local I=api.Instance or Instance;local E=api.Enum or Enum;local RGB=api.Color3 or Color3
  local room=map.ExplorationRooms['Limestone Arch Garden'];local center=room:GetAttribute('Center')
@@ -43,7 +43,9 @@ function Quarry.Upgrade(map,api)
  local function doorway(position)
   for _,lane in map.LaneRoutes:GetChildren() do if lane.Name=='Road2' or lane.Name=='Road3' or lane.Name=='QuarryLink' then
    local a,b=lane:GetAttribute('From'),lane:GetAttribute('To');local d=V.new(b.X-a.X,0,b.Z-a.Z);local p=V.new(position.X-a.X,0,position.Z-a.Z);local t=p:Dot(d)/d:Dot(d)
-   if t>=-.6 and t<=1.6 and (p-d*t).Magnitude<22 then return true end
+   -- Only the authored road segment is an opening. Extending its line into the
+   -- concave quarry boundary removed walls behind the actual road mouth.
+   if t>=0 and t<=1 and (p-d*t).Magnitude<22 then return true end
   end end;return false
  end
  for n,a in outline do local b=outline[n%#outline+1];local first=center+V.new(a[1],0,a[2]);local last=center+V.new(b[1],0,b[2]);local length=(last-first).Magnitude;local count=math.ceil(length/7)
