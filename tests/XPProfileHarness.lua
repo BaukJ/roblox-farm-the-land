@@ -31,6 +31,7 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ do local p=player();p:SetAttribute("RubbishBinTipTriggered",true);p:SetAttribute("RubbishBinTipSeen",true);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("RubbishBinTipTriggered") and again:GetAttribute("RubbishBinTipSeen"),"Bin tutorial state lost on rejoin") end
  do local p=player();p:SetAttribute("SpiderLegs",47);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("SpiderLegs")==47,"Spider legs survive actual codec");assert(Codec.Apply(again,{Version=2,SpiderLegs=-1}));assert(again:GetAttribute("SpiderLegs")==0) end
  do
   local p=player();local cargo=node("Folder");cargo.Name="MinecartOres";cargo.Parent=p;cargo:SetAttribute("Bauxite",42);cargo:SetAttribute("Mud",58)

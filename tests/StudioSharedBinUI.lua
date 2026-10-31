@@ -15,7 +15,7 @@ for i,record in {
 } do
  local row=Instance.new('Folder');row.Name=tostring(900000+i)
  for k,v in record do row:SetAttribute(k,v) end
- row:SetAttribute('ExpiresAt',workspace:GetServerTimeNow()+1800);row.Parent=contents
+ row:SetAttribute('Bin','BinLeft');row:SetAttribute('ExpiresAt',workspace:GetServerTimeNow()+1800);row.Parent=contents
 end
 task.wait(1)
 local panel=p.PlayerGui.GameInterface.MainPanel

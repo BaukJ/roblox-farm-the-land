@@ -7,8 +7,9 @@ local function signature(root)
  for _,p in list do if p:IsA('BasePart') then table.insert(result,p:GetFullName()..tostring(p.CFrame)..tostring(p.Size)..tostring(p.CanCollide)) end end
  table.sort(result);return table.concat(result,'\n')
 end
-local old=r.deserializePlace(fs.readFile('.tools/BeforeSharedBins.rbxlx')):GetService('Workspace').MiningValley
-for _,child in old:GetChildren() do assert(map:FindFirstChild(child.Name) and signature(child)==signature(map[child.Name]),'Existing map geometry changed '..child.Name) end
+local old=r.deserializePlace(fs.readFile(require('@lune/process').args[1] or '.tools/BeforeSharedBins.rbxlx')):GetService('Workspace').MiningValley
+for _,child in old:GetChildren() do if child.Name~='SharedBins' then assert(map:FindFirstChild(child.Name) and signature(child)==signature(map[child.Name]),'Existing map geometry changed '..child.Name) end end
+for _,v in bins:GetDescendants() do assert(not v:IsA('SurfaceGui') and v.Name~='Shared bin sign','Bin sign survived') end
 assert(game:GetService('ReplicatedStorage').Mining.BinItems)
 assert(game:GetService('ServerScriptService').SharedBinService)
 print('PASS bin placement symmetry/repeat, every existing map object preserved, client/server modules included')

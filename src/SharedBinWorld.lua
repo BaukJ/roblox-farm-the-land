@@ -1,4 +1,4 @@
-local Bins={Version=3}
+local Bins={Version=4}
 function Bins.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
  local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
@@ -11,18 +11,26 @@ function Bins.Upgrade(map,api)
  end
  for _,side in {-1,1} do
   local frame=CF.new(side*31,0,149)
-  local wood=C.fromRGB(112,82,53);local iron=C.fromRGB(65,78,76)
-  local base=part(side<0 and 'BinLeft' or 'BinRight',V.new(6,.6,5),frame*CF.new(0,.3,0),wood,E.Material.WoodPlanks,true)
-  for _,x in {-2.8,2.8} do part('Bin side',V.new(.4,4.2,5),frame*CF.new(x,2.4,0),wood,E.Material.WoodPlanks,true) end
-  for _,z in {-2.3,2.3} do part('Bin panel',V.new(6,3.6,.4),frame*CF.new(0,2.1,z),wood,E.Material.WoodPlanks,true) end
-  for _,y in {1,3.4} do
-   for _,z in {-2.55,2.55} do part('Iron bin band',V.new(6.2,.22,.16),frame*CF.new(0,y,z),iron,E.Material.Metal,false) end
+  local body=C.fromRGB(65,87,78);local iron=C.fromRGB(123,133,124)
+  local base=part(side<0 and 'BinLeft' or 'BinRight',V.new(.4,4.4,4.4),frame*CF.new(0,.2,0)*CF.Angles(0,0,math.pi/2),body,E.Material.Metal,true)
+  base.Shape=E.PartType.Cylinder
+  -- A tapered, fluted metal dustbin: open mouth, rolled rim and side handles.
+  for n=0,15 do
+   local angle=n*math.pi/8;local radial=V.new(math.cos(angle),0,math.sin(angle))
+   local center=frame.Position+radial*2.4+V.new(0,2.5,0)
+   local panel=CF.lookAt(center,frame.Position+V.new(0,2.5,0))*CF.Angles(math.atan(.6/4.4),0,0)
+   part('Fluted bin wall',V.new(1.12,4.45,.24),panel,n%2==0 and body or C.fromRGB(73,96,86),E.Material.Metal,true)
+   for _,ring in {{.55,2.12},{4.8,2.72}} do
+    local at=frame.Position+radial*ring[2]+V.new(0,ring[1],0)
+    part(ring[1]>4 and 'Rolled open rim' or 'Bin foot ring',V.new(1.17,.28,.38),CF.lookAt(at,frame.Position+V.new(0,ring[1],0)),iron,E.Material.Metal,false)
+   end
   end
-  -- A low open top and dark inset make it read as a communal receptacle.
-  part('Bin interior',V.new(5.2,.18,4.2),frame*CF.new(0,.9,0),C.fromRGB(42,37,29),E.Material.Wood,false)
-  local sign=part('Shared bin sign',V.new(6,2,.25),frame*CF.new(0,3,-2.65),C.fromRGB(45,67,64),E.Material.Wood,false)
-  local gui=I.new('SurfaceGui');gui.Face=E.NormalId.Front;gui.CanvasSize=(api.Vector2 or Vector2).new(600,200);gui.Parent=sign
-  local text=I.new('TextLabel');text.Size=(api.UDim2 or UDim2).fromScale(1,1);text.BackgroundTransparency=1;text.Text='SHARED BIN\nITEMS ONLY · 30 MINUTES';text.TextColor3=C.fromRGB(246,221,165);text.Font=E.Font.GothamBold;text.TextScaled=true;text.Parent=gui
+  local inside=part('Dark bin interior',V.new(.15,3.9,3.9),frame*CF.new(0,.55,0)*CF.Angles(0,0,math.pi/2),C.fromRGB(29,35,30),E.Material.Metal,false)
+  inside.Shape=E.PartType.Cylinder
+  for _,x in {-1,1} do
+   for _,z in {-.75,.75} do part('Bin handle bracket',V.new(.65,.22,.22),frame*CF.new(x*2.9,3.6,z),iron,E.Material.Metal,false) end
+   part('Bin carry handle',V.new(.25,.25,1.7),frame*CF.new(x*3.18,3.6,0),iron,E.Material.Metal,false)
+  end
   base:SetAttribute('SharedBin',true)
  end
  return model

@@ -46,7 +46,7 @@ toast.AutomaticSize=Enum.AutomaticSize.Y;toast.Name="Toast";toast.ZIndex=20;toas
 Instance.new("UICorner",toast).CornerRadius=UDim.new(0,10)
 local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12);toastPadding.PaddingTop=UDim.new(0,5);toastPadding.PaddingBottom=UDim.new(0,5)
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
-local mode,nearShop,nearSpot,selectedSpot,picker,benchMode
+local mode,nearShop,nearSpot,selectedSpot,picker,benchMode,activeBin
 local dismissedShop,sellSource,transferSelection
 local selection={}
 for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
@@ -71,7 +71,7 @@ local sellHeld=false
 local sellStarted=0
 local sellTotal=0
 local sellUnits=0
-local titles={SharedBin="SHARED BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+local titles={SharedBin="RUBBISH BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
 local function updateHeader()
  local inset=mode=='SharedBin' and gui.AbsoluteSize.X<600 and 144 or 12
  title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-64,0,42)
@@ -382,7 +382,7 @@ local function drawSharedBin()
  local contents=remotes:FindFirstChild('SharedBinContents')
  local function section(name,rows,y)
   local frame=Instance.new('Frame');frame.Name=name;frame.Size=UDim2.new(1,0,.5,-5);frame.Position=UDim2.fromScale(0,y);frame.BackgroundColor3=UI.Colors.Row;frame.Parent=stage
-  UI.Text(frame,name=='Shared' and 'Shared bin • everyone in this server' or 'Your bag • non-ore items',UDim2.new(1,0,0,28),nil,13)
+  UI.Text(frame,name=='Shared' and 'Items in this rubbish bin' or 'Your bag • non-ore items',UDim2.new(1,0,0,28),nil,13)
   local grid=Instance.new('ScrollingFrame');grid.Name='ItemGrid';grid.Size=UDim2.new(1,-8,1,-32);grid.Position=UDim2.fromOffset(4,30);grid.BackgroundTransparency=1;grid.BorderSizePixel=0;grid.ScrollBarThickness=5;grid.CanvasSize=UDim2.new();grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.Parent=frame
   local layout=Instance.new('UIGridLayout');local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/130));layout.CellSize=UDim2.new(1/columns,-6,0,132);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
   if #rows==0 then UI.Text(frame,name=='Shared' and 'Nothing here yet.' or 'No non-ore items in your bag.',UDim2.new(1,-16,0,40),UDim2.fromOffset(8,40),13) end
@@ -406,7 +406,7 @@ local function drawSharedBin()
   end
  end
  local rows={}
- if contents then for _,entry in contents:GetChildren() do local row=entry:GetAttributes();row.Key=entry.Name;table.insert(rows,row) end end
+ if contents then for _,entry in contents:GetChildren() do local row=entry:GetAttributes();row.Key=entry.Name;if row.Bin==activeBin then table.insert(rows,row) end end end
  table.sort(rows,function(a,b)return a.ExpiresAt<b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)<tonumber(b.Key) end)
  section('Shared',rows,0);section('Bag',BinItems.Bag(player),.5)
  UI.Text(footer,'Take or leave items. No ores. Items disappear 30 minutes after deposit. Shared with this server; contents clear when the server closes.',UDim2.fromScale(1,1),nil,13)
@@ -418,7 +418,7 @@ local function drawSharedBin()
  local label=UI.Text(controls,'1 item',UDim2.new(1,0,0,28))
  local update=UI.Slider(controls,function()return 1,choice.Maximum,amount end,function(n)amount=n;label.Text=n..' items' end,function(n)amount=n end);watch(update)
  UI.Button(componentPopup,'Cancel',UDim2.new(.5,-12,0,44),UDim2.fromOffset(8,148),function()transferSelection=nil;render()end)
- UI.Button(componentPopup,depositing and 'Put in shared bin' or 'Take item',UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+ UI.Button(componentPopup,depositing and 'Put in rubbish bin' or 'Take item',UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
   remotes.GameRequest:FireServer('SharedBin',depositing and 'Deposit' or 'Take',choice.Key,amount);transferSelection=nil;render()
  end).Name='ConfirmBinTransfer'
  for _,v in componentPopup:GetDescendants() do if v:IsA('GuiObject') then v.ZIndex=6 end end
@@ -654,7 +654,7 @@ open=function(nextMode)
  player:SetAttribute("LocalMenuMode",mode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
- local tip=({Miners="Workshop",Warehouse="Warehouse",Temple="Temple",Inventory="Bag"})[mode]
+ local tip=({SharedBin="RubbishBin",Miners="Workshop",Warehouse="Warehouse",Temple="Temple",Inventory="Bag"})[mode]
  if tip and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
  if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
@@ -704,18 +704,19 @@ VillageClick.Connect(player,function(key)
 end)
 local elapsed=0
 local bagWasFull=false
+local binTutorialRetry=0
 RunService.Heartbeat:Connect(function(dt)
  elapsed+=dt; if elapsed<.1 then return end; elapsed=0
  local character=player.Character; local root=character and character:FindFirstChild("HumanoidRootPart")
  local humanoid=character and character:FindFirstChildOfClass("Humanoid")
  local map=workspace:FindFirstChild("MiningValley")
- local nextShop,nextSpot
+ local nextShop,nextSpot,nextBin
  local resting=map and player:GetAttribute("ProfileReady") and restingAtBench(humanoid,map)
  if not resting then benchMode=nil end
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
   if resting then nextShop=benchMode else
   local bins=map:FindFirstChild('SharedBins')
-  if bins then for _,name in {'BinLeft','BinRight'} do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';break end end end
+  if bins then for _,name in {'BinLeft','BinRight'} do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';nextBin=name;break end end end
   if not nextShop then
   for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
@@ -726,6 +727,10 @@ RunService.Heartbeat:Connect(function(dt)
   if Progression.PlayerLevel(player)>=Config.MinersLevel then
   for _,spot in ipairs(map.MinerSpots:GetChildren()) do local d=distance(root,spot); if d<=best then best=d; nextSpot=spot end end
   end
+ end
+ if nextBin~=activeBin then
+  activeBin=nextBin;transferSelection=nil
+  if mode=='SharedBin' and nextShop=='SharedBin' then render() end
  end
  if nextShop~=nearShop then
   if nextShop~=dismissedShop then dismissedShop=nil end
@@ -742,6 +747,9 @@ RunService.Heartbeat:Connect(function(dt)
   local full=Rules.BagUsed(player)>=Progression.Capacity(player)
   if full and not bagWasFull then showToast("Bag full") end
   bagWasFull=full
+ end
+ if mode=='SharedBin' and not player:GetAttribute('RubbishBinTipTriggered') and os.clock()-binTutorialRetry>.75 then
+  binTutorialRetry=os.clock();remotes.GameRequest:FireServer('VisitTutorial','RubbishBin')
  end
  refresh()
 end)

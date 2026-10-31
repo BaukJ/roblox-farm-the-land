@@ -26,7 +26,7 @@ p:SetAttribute('SpannerUses',17);local wrench=Service.RemoveOne(p,'SpannerUses')
 assert(not Service.GiveOne(low,wrench),'Wrench level bypass')
 p:SetAttribute('SpiderLegs',2);assert(Service.GiveOne(low,Service.RemoveOne(p,'SpiderLegs')) and low:GetAttribute('SpiderLegs')==1)
 -- Use actual service records, with only physical proximity substituted.
-local near=true;Service.Near=function()return near end
+local near=true;local currentBin='BinLeft';Service.Near=function()return near and currentBin end
 local _,moved=Service.Transfer(p,'Deposit','Bread',1,100);assert(moved and p:GetAttribute('Bread')==1)
 local before=low:GetAttribute('Bread');assert(not select(2,Service.Transfer(low,'Take','1',1,101)) and low:GetAttribute('Bread')==before)
 assert(select(2,Service.Transfer(p,'Take','1',1,101)))
@@ -52,3 +52,13 @@ assert(select(2,Service.Transfer(fresh,'Deposit','Bread',1,3500)))
 assert(not select(2,Service.Transfer(fresh,'Take','3',1,4800)),'Older deposit expiry was refreshed')
 assert(select(2,Service.Transfer(fresh,'Take','4',1,4800)),'Newer deposit expired early')
 print('PASS shared bin: all carried item types, wear/charges/payments, ore/pending rejection, level gates, range guard, exact expiry and duplicate claims')
+
+local separate=donor(3);separate:SetAttribute('Bread',2)
+currentBin='BinLeft';assert(select(2,Service.Transfer(separate,'Deposit','Bread',1,5000)))
+currentBin='BinRight';assert(not select(2,Service.Transfer(separate,'Take','5',1,5001)),'Right bin stole left-bin item')
+assert(select(2,Service.Transfer(separate,'Deposit','Bread',1,5001)))
+currentBin='BinLeft';assert(not select(2,Service.Transfer(separate,'Take','6',1,5002)),'Left bin stole right-bin item')
+assert(select(2,Service.Transfer(separate,'Take','5',1,5002)))
+currentBin='BinRight';assert(select(2,Service.Transfer(separate,'Take','6',1,5002)))
+assert(separate:GetAttribute('Bread')==2)
+print('PASS independent bins: each deposit stays in its bin, opposite-bin claims rejected, both contents retained')

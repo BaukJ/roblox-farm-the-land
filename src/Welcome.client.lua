@@ -21,8 +21,9 @@ local energyShowing=false
 local sideShowing
 local sideDismissed={}
 local breadTipAfter=0
-local menuTips={Workshop="Miners",MinerBuilt="Miners",MinerPlaced="Spot",MinerCare="Spot",Spanner="Miners",Warehouse="Warehouse",Temple="Temple",Bag="Inventory"}
+local menuTips={RubbishBin="SharedBin",Workshop="Miners",MinerBuilt="Miners",MinerPlaced="Spot",MinerCare="Spot",Spanner="Miners",Warehouse="Warehouse",Temple="Temple",Bag="Inventory"}
 local sideTips={
+ {"RubbishBin","RUBBISH BIN","Put items in the rubbish bin you no longer want, they will disappear eventually. Maybe someone else might want it too... One man's trash is another man's gold!"},
  {"BenchBrowse","BROWSE WHILE YOU REST","While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers."},
  {"Minecart","YOUR NEW MINECART","Walk close and press E or tap Push cart to attach it. Jump to let go. Push your minecart to the ore drop-off to automatically deposit all the ores you have collected. To put ores in your minecart, simply walk next to it and any ores from your bag will be placed into the minecart."},
  {"Leaderboard","CLIMB THE LEADERBOARD","Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy. Spending coins can change your place."},

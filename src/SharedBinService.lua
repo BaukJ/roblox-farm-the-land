@@ -34,7 +34,7 @@ function Service.Near(player)
    if root then
     local ray=RaycastParams.new();ray.FilterType=Enum.RaycastFilterType.Exclude;ray.FilterDescendantsInstances={player.Character,bins}
     local hit=workspace:Raycast(root.Position,part.Position-root.Position,ray)
-    if not hit then return true end
+    if not hit then return name end
    end
   end
  end end
@@ -97,21 +97,22 @@ end
 function Service.Transfer(player,direction,key,amount,now)
  now=now or workspace:GetServerTimeNow();if Service.Prune(now) then publish() end
  if direction~='Deposit' and direction~='Take' or type(key)~='string' or #key>160 or not Rules.Integer(amount,1000) or amount<1 then return 'Choose a valid item and amount.' end
- if not Service.Near(player) then return 'Visit either shared bin beside the temple.' end
+ local bin=Service.Near(player)
+ if bin~='BinLeft' and bin~='BinRight' then return 'Visit a rubbish bin beside the temple.' end
  local message;local changed=false
  if direction=='Deposit' then
-  local count=0;for _ in records do count+=1 end
-  if count+amount>Bin.MaxEntries then return 'The shared bin is full. Take something out first.' end
+  local count=0;for _,record in records do if record.Bin==bin then count+=1 end end
+  if count+amount>Bin.MaxEntries then return 'The rubbish bin is full. Take something out first.' end
   local moved=0
   for _=1,amount do
    local record=Service.RemoveOne(player,key);if not record then break end
-   serial+=1;record.ExpiresAt=now+Bin.Lifetime;records[tostring(serial)]=record;moved+=1
+   serial+=1;record.Bin=bin;record.ExpiresAt=now+Bin.Lifetime;records[tostring(serial)]=record;moved+=1
   end
-  message=moved>0 and ('Moved '..moved..' items into the shared bin.') or 'That item is not available in your bag.'
+  message=moved>0 and ('Moved '..moved..' items into the rubbish bin.') or 'That item is not available in your bag.'
   changed=moved>0
  else
   local record=records[key]
-  if not record then message='That item was taken or expired.' else
+  if not record or record.Bin~=bin then message='That item is not in this bin, or has expired.' else
    local taken,why,moved=Service.GiveOne(player,record);changed=moved==true
    if taken then records[key]=nil end
    message=taken and 'Item moved into your bag.' or why

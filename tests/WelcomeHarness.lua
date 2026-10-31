@@ -72,5 +72,12 @@ local function run(gui)
  set({LeaderboardTipSeen=true,CrownTipTriggered=true});assert(gui.Enabled)
  button.Activate();assert(requests[#requests][2]=="Crown")
  set({CrownTipSeen=true,CrownTipTriggered=false});set({CrownTipTriggered=true});assert(not gui.Enabled,"First-crown tip must not repeat")
+ set({LocalShopActive=true,LocalMenuMode="SharedBin",RubbishBinTipTriggered=true})
+ assert(gui.Enabled,"First bin introduction must appear over its menu")
+ local found=false
+ for _,v in gui.Backdrop.WelcomeCard.Children do if v.Text=="Put items in the rubbish bin you no longer want, they will disappear eventually. Maybe someone else might want it too... One man's trash is another man's gold!" then found=true end end
+ assert(found,"Rubbish bin tutorial wording changed")
+ button.Activate();assert(requests[#requests][2]=="RubbishBin" and not gui.Enabled)
+ set({RubbishBinTipSeen=true,LocalShopActive=false});set({LocalShopActive=true});assert(not gui.Enabled,"Bin tutorial repeated")
  print("PASS real tutorial client: first pedlar priority, merchant isolation, gift exclusion, acknowledgements/reopen, wrench context and seen suppression")
 end
