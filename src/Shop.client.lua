@@ -7,6 +7,7 @@ local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
 local CommerceConfig=require(remotes.CommerceConfig)
 local Rules=require(remotes.Rules)
+local BinItems=require(remotes.BinItems)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
 local compact=require(remotes.NumberFormat).Compact
@@ -70,8 +71,10 @@ local sellHeld=false
 local sellStarted=0
 local sellTotal=0
 local sellUnits=0
-local titles={Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+local titles={SharedBin="SHARED BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
 local function updateHeader()
+ local inset=mode=='SharedBin' and gui.AbsoluteSize.X<600 and 144 or 12
+ title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-64,0,42)
  if mode then title.Text=(titles[mode] or mode).."\n◉ "..compact(cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player) end
 end
 local function refresh() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
@@ -374,6 +377,52 @@ local function drawWarehouse()
  end).Name="ConfirmTransfer"
  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=6 end end
 end
+local function drawSharedBin()
+ local stage=UI.Row(body,math.max(220,body.AbsoluteSize.Y));stage.Name='SharedBinStorage';stage.BackgroundTransparency=1
+ local contents=remotes:FindFirstChild('SharedBinContents')
+ local function section(name,rows,y)
+  local frame=Instance.new('Frame');frame.Name=name;frame.Size=UDim2.new(1,0,.5,-5);frame.Position=UDim2.fromScale(0,y);frame.BackgroundColor3=UI.Colors.Row;frame.Parent=stage
+  UI.Text(frame,name=='Shared' and 'Shared bin • everyone in this server' or 'Your bag • non-ore items',UDim2.new(1,0,0,28),nil,13)
+  local grid=Instance.new('ScrollingFrame');grid.Name='ItemGrid';grid.Size=UDim2.new(1,-8,1,-32);grid.Position=UDim2.fromOffset(4,30);grid.BackgroundTransparency=1;grid.BorderSizePixel=0;grid.ScrollBarThickness=5;grid.CanvasSize=UDim2.new();grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.Parent=frame
+  local layout=Instance.new('UIGridLayout');local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/130));layout.CellSize=UDim2.new(1/columns,-6,0,132);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+  if #rows==0 then UI.Text(frame,name=='Shared' and 'Nothing here yet.' or 'No non-ore items in your bag.',UDim2.new(1,-16,0,40),UDim2.fromOffset(8,40),13) end
+  for index,record in rows do
+   local d=BinItems.Describe(record)
+   if d then
+    local shared=name=='Shared'
+    local caption=d.Name..(record.Count and ' ×'..record.Count or '\n'..BinItems.Condition(record))
+    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
+     if shared and Progression.PlayerLevel(player)<d.Level then return end
+     transferSelection={Key=record.Key,Source=shared and 'Shared' or 'Bag',Maximum=record.Count or 1,Name=d.Name};render()
+    end,d.Spec)
+    card.LayoutOrder=index
+    if shared then
+     card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
+     UI.LevelGate(card,d.Level,Progression.PlayerLevel(player))
+     local expiry=UI.Text(card,'',UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
+     watch(function() local seconds=math.max(0,math.ceil(record.ExpiresAt-workspace:GetServerTimeNow()));expiry.Text=string.format('%d:%02d left',math.floor(seconds/60),seconds%60) end)
+    end
+   end
+  end
+ end
+ local rows={}
+ if contents then for _,entry in contents:GetChildren() do local row=entry:GetAttributes();row.Key=entry.Name;table.insert(rows,row) end end
+ table.sort(rows,function(a,b)return a.ExpiresAt<b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)<tonumber(b.Key) end)
+ section('Shared',rows,0);section('Bag',BinItems.Bag(player),.5)
+ UI.Text(footer,'Take or leave items. No ores. Items disappear 30 minutes after deposit. Shared with this server; contents clear when the server closes.',UDim2.fromScale(1,1),nil,13)
+ if not transferSelection then return end
+ local choice=transferSelection;local depositing=choice.Source=='Bag';local amount=1
+ componentPopup=Instance.new('Frame');componentPopup.Name='BinTransferPopup';componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
+ UI.Text(componentPopup,(depositing and 'Put in bin: ' or 'Take: ')..choice.Name,UDim2.new(1,-16,0,40),UDim2.fromOffset(8,0),16)
+ local controls=Instance.new('Frame');controls.Size=UDim2.new(1,0,0,96);controls.Position=UDim2.fromOffset(0,40);controls.BackgroundTransparency=1;controls.Parent=componentPopup
+ local label=UI.Text(controls,'1 item',UDim2.new(1,0,0,28))
+ local update=UI.Slider(controls,function()return 1,choice.Maximum,amount end,function(n)amount=n;label.Text=n..' items' end,function(n)amount=n end);watch(update)
+ UI.Button(componentPopup,'Cancel',UDim2.new(.5,-12,0,44),UDim2.fromOffset(8,148),function()transferSelection=nil;render()end)
+ UI.Button(componentPopup,depositing and 'Put in shared bin' or 'Take item',UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+  remotes.GameRequest:FireServer('SharedBin',depositing and 'Deposit' or 'Take',choice.Key,amount);transferSelection=nil;render()
+ end).Name='ConfirmBinTransfer'
+ for _,v in componentPopup:GetDescendants() do if v:IsA('GuiObject') then v.ZIndex=6 end end
+end
 local function drawInventory()
  local pending=(player:GetAttribute("PendingTeleportCrystals") or 0)+(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)
  if pending>0 then labelRow(pending.." supplies are at the item shop for pickup. Your bag was full.",44) end
@@ -596,7 +645,7 @@ render=function()
  panel.Visible=true
  updateHeader()
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
- elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
+ elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
@@ -665,8 +714,12 @@ RunService.Heartbeat:Connect(function(dt)
  if not resting then benchMode=nil end
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
   if resting then nextShop=benchMode else
+  local bins=map:FindFirstChild('SharedBins')
+  if bins then for _,name in {'BinLeft','BinRight'} do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';break end end end
+  if not nextShop then
   for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
+  end
   end
   end
   local best=Config.SpotRange
@@ -693,8 +746,22 @@ RunService.Heartbeat:Connect(function(dt)
  refresh()
 end)
 local queued=false
+local binRevision
+task.spawn(function()
+ local contents=remotes:WaitForChild('SharedBinContents',15)
+ if not contents then return end
+ local function updated()
+  if mode=='SharedBin' and not binRevision then
+   binRevision=true;task.defer(function()binRevision=false;render()end)
+  end
+ end
+ contents:GetAttributeChangedSignal('Revision'):Connect(updated)
+ local function added(row)row.AttributeChanged:Connect(updated);updated()end
+ for _,row in contents:GetChildren() do row.AttributeChanged:Connect(updated) end
+ contents.ChildAdded:Connect(added);contents.ChildRemoved:Connect(updated)
+end)
 local function changed(structural)
- if structural and (mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
+ if structural and (mode=="SharedBin" or mode=="Sell" or mode=="Warehouse" or mode=="Inventory" or mode=="Spot" or mode=="Miners" and not minerPage) then
   if queued then return end; queued=true
   task.defer(function() queued=false; render() end)
  else refresh() end

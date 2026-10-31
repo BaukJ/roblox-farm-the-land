@@ -1,0 +1,51 @@
+-- Shared descriptions and level requirements. No client authority over transfers.
+local Config=require(script.Parent.Config)
+local Rules=require(script.Parent.Rules)
+local Progression=require(script.Parent.Progression)
+local Bin={Lifetime=1800,MaxEntries=1000}
+local supplies={
+ Bread={Name='Bread',Icon='Bread',Level=Config.Bread.RequiredLevel},
+ EnergyDrinks={Name='Energy drink',Icon='EnergyDrink',Level=1},
+ Torches={Name='Torch',Icon='Torch',Level=1},
+ TeleportCrystals={Name='Village teleport orb',Icon='TeleportCrystal',Level=1},
+ SpiderLegs={Name='Spider leg',Icon='SpiderLeg',Level=1},
+ SpannerUses={Name='Wrench',Icon='Spanner',Level=Config.Spanner.RequiredLevel},
+}
+function Bin.Describe(record)
+ local d=supplies[record.Kind]
+ if d then return {Name=d.Name,Icon=d.Icon,Level=d.Level} end
+ if record.Kind=='Pickaxe' then
+  d=Config.Pickaxes[record.Type]
+  if d then return {Name=d.Name..' pickaxe',Icon='Pickaxe',Level=d.RequiredLevel,Spec=record.Type,Color=d.Color} end
+ elseif record.Kind=='Miner' then
+  local build=Rules.Build(record.Build)
+  if build then return {Name='Miner • '..Config.Heads[build.Head].Name,Icon='Miner',Level=Progression.BuildRequiredLevel(record.Build),Spec=build} end
+ end
+end
+function Bin.Bag(player)
+ local rows={}
+ for _,key in {'Bread','EnergyDrinks','Torches','TeleportCrystals','SpiderLegs','SpannerUses'} do
+  local count=player:GetAttribute(key) or 0
+  if key=='Torches' then count=Rules.TorchRead(player) elseif key=='SpannerUses' then count=math.ceil(count/Config.Spanner.Uses) end
+  if count>0 then table.insert(rows,{Key=key,Kind=key,Count=count}) end
+ end
+ for _,kind in Config.PickaxeOrder do
+  local stack=Rules.PickaxeStack(player,kind)
+  if stack.Count>0 then table.insert(rows,{Key='Pickaxe:'..kind,Kind='Pickaxe',Type=kind,Count=stack.Count}) end
+ end
+ for _,item in player.Miners:GetChildren() do
+  if not item:GetAttribute('Building') and Rules.Build(item:GetAttribute('Build')) then
+   table.insert(rows,{Key='Miner:'..item.Name,Kind='Miner',Build=item:GetAttribute('Build'),Count=1})
+  end
+ end
+ return rows
+end
+function Bin.Condition(record)
+ if record.Kind=='Pickaxe' then return math.floor(record.Durability/Config.Pickaxes[record.Type].Durability*100)..'% condition'
+ elseif record.Kind=='Miner' then local b=Rules.Build(record.Build);return math.floor(record.HeadDurability/Config.Heads[b.Head].Durability*100)..'% drill condition'
+ elseif record.Kind=='SpannerUses' then return record.Uses..' repair uses'
+ elseif record.Kind=='Torches' then return math.ceil(record.Seconds)..'s remaining'
+ elseif record.Kind=='TeleportCrystals' then return record.Charges..'/3 charges' end
+ return ''
+end
+return Bin

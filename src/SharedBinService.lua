@@ -1,0 +1,127 @@
+-- Server-local temporary donations. Synchronous removal/claim prevents double takes.
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Bin=require(game.ReplicatedStorage.Mining.BinItems)
+local Items=require(script.Parent.BagItems)
+local Mining=require(script.Parent.MiningService)
+local Chests=require(script.Parent.DeathChests)
+local Service={}
+local records={};local serial=0;local folder;local revision=0
+function Service.Prune(now)
+ local changed=false
+ for id,record in records do if record.ExpiresAt<=now then records[id]=nil;changed=true end end
+ return changed
+end
+local function publish()
+ if not folder then return end
+ for _,row in folder:GetChildren() do if not records[row.Name] then row:Destroy() end end
+ for id,record in records do
+  local row=folder:FindFirstChild(id) or Instance.new('Folder');row.Name=id
+  for key,value in record do if key~='PaidParts' then row:SetAttribute(key,value) end end
+  row.Parent=folder
+ end
+ revision+=1;folder:SetAttribute('Revision',revision)
+end
+function Service.Near(player)
+ local human=player.Character and player.Character:FindFirstChildOfClass('Humanoid')
+ if not player:GetAttribute('ProfileReady') or not human or human.Health<=0 or player:GetAttribute('Teleporting') then return false end
+ local map=workspace:FindFirstChild('MiningValley');local bins=map and map:FindFirstChild('SharedBins')
+ if bins then for _,name in {'BinLeft','BinRight'} do
+  local part=bins:FindFirstChild(name)
+  if part and Mining.Near(player,part,Config.ShopRange) then
+   local root=player.Character:FindFirstChild('HumanoidRootPart')
+   if root then
+    local ray=RaycastParams.new();ray.FilterType=Enum.RaycastFilterType.Exclude;ray.FilterDescendantsInstances={player.Character,bins}
+    local hit=workspace:Raycast(root.Position,part.Position-root.Position,ray)
+    if not hit then return true end
+   end
+  end
+ end end
+ return false
+end
+-- The whitelist reads carried possessions only; ore names and pending grants cannot match.
+function Service.RemoveOne(player,key)
+ if type(key)~='string' then return end
+ local kind=key:match('^Pickaxe:(.+)$')
+ if kind and Config.Pickaxes[kind] then
+  local stack=Rules.PickaxeStack(player,kind);if stack.Count<1 then return end
+  local wear=stack.Total-(stack.Count-1)*stack.Max
+  Items.NormalizePickaxes(player,kind,stack.Total-wear)
+  return {Kind='Pickaxe',Type=kind,Durability=wear}
+ end
+ local id=key:match('^Miner:(.+)$')
+ if id then
+  local item=player.Miners:FindFirstChild(id)
+  if not item or item:GetAttribute('Building') or not Rules.Build(item:GetAttribute('Build')) then return end
+  local record={Kind='Miner',Build=item:GetAttribute('Build'),HeadDurability=item:GetAttribute('HeadDurability'),PaidParts=Rules.Payments(item,true)}
+  item:Destroy();return record
+ end
+ if key=='Torches' then
+  local count,wear,seconds=Rules.TorchRead(player);if count<1 then return end
+  if #wear>0 then table.remove(wear,1) end
+  Rules.TorchWrite(player,count-1,wear)
+  return {Kind=key,Seconds=seconds}
+ elseif key=='TeleportCrystals' then
+  local count=player:GetAttribute(key) or 0;if count<1 then return end
+  local one,two=Rules.OrbWear(count,player:GetAttribute('TeleportOrbOneCharge'),player:GetAttribute('TeleportOrbTwoCharges'))
+  local charges=one>0 and 1 or two>0 and 2 or 3
+  player:SetAttribute(key,count-1);player:SetAttribute('TeleportOrbOneCharge',one-(charges==1 and 1 or 0));player:SetAttribute('TeleportOrbTwoCharges',two-(charges==2 and 1 or 0))
+  return {Kind=key,Charges=charges}
+ elseif key=='SpannerUses' then
+  local uses=player:GetAttribute(key) or 0;if uses<1 then return end
+  local moved=(uses-1)%Config.Spanner.Uses+1;player:SetAttribute(key,uses-moved)
+  return {Kind=key,Uses=moved}
+ elseif key=='Bread' or key=='EnergyDrinks' or key=='SpiderLegs' then
+  local count=player:GetAttribute(key) or 0;if count<1 then return end
+  player:SetAttribute(key,count-1);return {Kind=key}
+ end
+end
+function Service.GiveOne(player,record)
+ local d=Bin.Describe(record)
+ if not d or Progression.PlayerLevel(player)<d.Level then return false,'Your level is too low for this item.' end
+ local bag={Ores={},Pickaxes={},Miners={}}
+ local id=game:GetService('HttpService'):GenerateGUID(false)
+ if record.Kind=='Pickaxe' then bag.Pickaxes={{Kind=record.Type,Durability=record.Durability,Id=id}}
+ elseif record.Kind=='Miner' then bag.Miners={{Build=record.Build,HeadDurability=record.HeadDurability,PaidParts=record.PaidParts,Id=id}}
+ elseif record.Kind=='Torches' then bag.Torches=1;bag.TorchWear=tostring(record.Seconds)
+ elseif record.Kind=='TeleportCrystals' then bag.TeleportCrystals=1;bag.TeleportOrbOneCharge=record.Charges==1 and 1 or 0;bag.TeleportOrbTwoCharges=record.Charges==2 and 1 or 0
+ elseif record.Kind=='SpannerUses' then bag.SpannerUses=record.Uses
+ else bag[record.Kind]=1 end
+ -- Wrenches may partially merge into a full bag; keep any remaining uses in the bin.
+ local count=Chests.Transfer(player,bag)
+ if count<1 then return false,'Your bag has no room for this item.' end
+ if record.Kind=='SpannerUses' and bag.SpannerUses>0 then record.Uses=bag.SpannerUses;return false,'Some repair uses collected; the rest remain in the bin.',true end
+ return true,nil,true
+end
+function Service.Transfer(player,direction,key,amount,now)
+ now=now or workspace:GetServerTimeNow();if Service.Prune(now) then publish() end
+ if direction~='Deposit' and direction~='Take' or type(key)~='string' or #key>160 or not Rules.Integer(amount,1000) or amount<1 then return 'Choose a valid item and amount.' end
+ if not Service.Near(player) then return 'Visit either shared bin beside the temple.' end
+ local message;local changed=false
+ if direction=='Deposit' then
+  local count=0;for _ in records do count+=1 end
+  if count+amount>Bin.MaxEntries then return 'The shared bin is full. Take something out first.' end
+  local moved=0
+  for _=1,amount do
+   local record=Service.RemoveOne(player,key);if not record then break end
+   serial+=1;record.ExpiresAt=now+Bin.Lifetime;records[tostring(serial)]=record;moved+=1
+  end
+  message=moved>0 and ('Moved '..moved..' items into the shared bin.') or 'That item is not available in your bag.'
+  changed=moved>0
+ else
+  local record=records[key]
+  if not record then message='That item was taken or expired.' else
+   local taken,why,moved=Service.GiveOne(player,record);changed=moved==true
+   if taken then records[key]=nil end
+   message=taken and 'Item moved into your bag.' or why
+  end
+ end
+ publish();return message,changed
+end
+function Service.Start()
+ if folder then return end
+ folder=Instance.new('Folder');folder.Name='SharedBinContents';folder.Parent=game.ReplicatedStorage.Mining;publish()
+ task.spawn(function() while folder.Parent do task.wait(1);if Service.Prune(workspace:GetServerTimeNow()) then publish() end end end)
+end
+return Service

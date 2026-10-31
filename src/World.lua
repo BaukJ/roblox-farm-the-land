@@ -142,6 +142,7 @@ function World.Build()
  local sell,sellFrame=shop("SellShop",Vector3.new(65,0,85),"SELL ORE",Color3.fromRGB(74,132,92))
  local _,minerFrame=shop("MinersShop",Vector3.new(65,0,158),"MINERS & MACHINERY",Color3.fromRGB(43,128,139))
  require(script.Parent.Temple).Build(map,{Part=part,Sign=sign,Worker=worker})
+ require(script.Parent.SharedBinWorld).Upgrade(map)
  -- A working goods hall, with a real open service hatch and a separate delivery bay.
  local warehouseFrame=CFrame.lookAt(Vector3.new(43,0,37),Vector3.new(43,0,38))
  local function warehousePiece(label,size,offset,color,material)

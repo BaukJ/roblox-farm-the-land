@@ -22,12 +22,14 @@ local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
 local Quests=require(script.Parent.QuestService)
 local Minecart=require(script.Parent.MinecartService)
+local SharedBin=require(script.Parent.SharedBinService)
 local feedback=ReplicatedStorage.Mining.Feedback
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
 -- still generate a world when they do not yet contain the baked map.
 if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
 local eventWorld=workspace.MiningValley:GetAttribute("EventWorld")==true
+if not eventWorld then require(script.Parent.SharedBinWorld).Upgrade(workspace.MiningValley);SharedBin.Start() end
 local EventTravel=require(script.Parent.EventTravel)
 if not eventWorld then require(script.Parent.WealthLeaderboard).Start() end
 if not eventWorld then require(script.Parent.EventForest).Integrate(workspace.MiningValley) end
@@ -156,7 +158,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  end
  if message then feedback:FireClient(player,message) end
 end)
-ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
+ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08) then return end
  local message
  if action=="Toolbelt" then
@@ -196,6 +198,9 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  elseif action=="ClaimDaily" then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,"DailyGift",reward);return end
+ elseif action=="SharedBin" then
+  local moved;message,moved=SharedBin.Transfer(player,a,b,c)
+  if moved then Shop.Give(player);Drinks.Sync(player);Torches.Update(player);task.spawn(Profiles.Save,player,false) end
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
  elseif action=="DepositAll" then
