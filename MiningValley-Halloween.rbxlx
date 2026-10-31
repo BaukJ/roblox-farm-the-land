@@ -268,60 +268,83 @@ end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinecartModel</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Cart={}
+local mounts=setmetatable({},{__mode=&quot;k&quot;})
 function Cart.Create(parent)
- local model=Instance.new("Model");model.Name="Minecart"
+ local model=Instance.new(&quot;Model&quot;);model.Name=&quot;Minecart&quot;
  local wood=Color3.fromRGB(116,78,43);local iron=Color3.fromRGB(67,72,72)
  local function part(name,size,at,color,material,shape)
-  local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=at;p.Color=color;p.Material=material;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false
+  local p=Instance.new(&quot;Part&quot;);p.Name=name;p.Size=size;p.CFrame=at;p.Color=color;p.Material=material;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false
   if shape then p.Shape=shape end;p.Parent=model;return p
  end
- part("Bed",Vector3.new(4.8,.5,6),CFrame.new(0,1.45,0),wood,Enum.Material.WoodPlanks)
+ part(&quot;Bed&quot;,Vector3.new(4.8,.5,6),CFrame.new(0,1.45,0),wood,Enum.Material.WoodPlanks)
  for _,x in {-2.4,2.4} do
-  part("Oak side",Vector3.new(.25,2.2,6),CFrame.new(x,2.6,0),wood,Enum.Material.WoodPlanks)
-  part("Side rim",Vector3.new(.35,.22,6.3),CFrame.new(x,3.8,0),iron,Enum.Material.Metal)
+  part(&quot;Oak side&quot;,Vector3.new(.25,2.2,6),CFrame.new(x,2.6,0),wood,Enum.Material.WoodPlanks)
+  part(&quot;Side rim&quot;,Vector3.new(.35,.22,6.3),CFrame.new(x,3.8,0),iron,Enum.Material.Metal)
   for _,z in {-2.25,2.25} do
-   part("Iron strap",Vector3.new(.3,2.35,.25),CFrame.new(x,2.6,z),iron,Enum.Material.Metal)
-   part("Axle",Vector3.new(5.6,.25,.25),CFrame.new(0,.95,z),iron,Enum.Material.Metal)
-   part("Wheel",Vector3.new(.48,1.85,1.85),CFrame.new(x/2.4*3.1,.95,z),iron,Enum.Material.Metal,Enum.PartType.Cylinder)
-   part("Wheel hub",Vector3.new(.55,.5,.5),CFrame.new(x/2.4*3.15,.95,z),Color3.fromRGB(144,122,80),Enum.Material.Metal,Enum.PartType.Cylinder)
+   part(&quot;Iron strap&quot;,Vector3.new(.3,2.35,.25),CFrame.new(x,2.6,z),iron,Enum.Material.Metal)
+   part(&quot;Axle&quot;,Vector3.new(5.6,.25,.25),CFrame.new(0,.95,z),iron,Enum.Material.Metal)
+   part(&quot;Wheel&quot;,Vector3.new(.48,1.85,1.85),CFrame.new(x/2.4*3.1,.95,z),iron,Enum.Material.Metal,Enum.PartType.Cylinder)
+   part(&quot;Wheel hub&quot;,Vector3.new(.55,.5,.5),CFrame.new(x/2.4*3.15,.95,z),Color3.fromRGB(144,122,80),Enum.Material.Metal,Enum.PartType.Cylinder)
   end
  end
  for _,z in {-3,3} do
-  part("Oak end",Vector3.new(4.8,2.2,.25),CFrame.new(0,2.6,z),wood,Enum.Material.WoodPlanks)
-  part("End rim",Vector3.new(5,.22,.35),CFrame.new(0,3.8,z),iron,Enum.Material.Metal)
+  part(&quot;Oak end&quot;,Vector3.new(4.8,2.2,.25),CFrame.new(0,2.6,z),wood,Enum.Material.WoodPlanks)
+  part(&quot;End rim&quot;,Vector3.new(5,.22,.35),CFrame.new(0,3.8,z),iron,Enum.Material.Metal)
  end
- part("Push handle",Vector3.new(4.4,.25,.25),CFrame.new(0,2.3,3.65),iron,Enum.Material.Metal)
- for _,x in {-1.9,1.9} do part("Handle bracket",Vector3.new(.2,.2,1),CFrame.new(x,2.3,3.3),iron,Enum.Material.Metal) end
- local load=Instance.new("Model");load.Name="Cargo";load.Parent=model
+ part(&quot;Push handle&quot;,Vector3.new(4.4,.25,.25),CFrame.new(0,2.3,3.65),iron,Enum.Material.Metal)
+ for _,x in {-1.9,1.9} do part(&quot;Handle bracket&quot;,Vector3.new(.2,.2,1),CFrame.new(x,2.3,3.3),iron,Enum.Material.Metal) end
+ local load=Instance.new(&quot;Model&quot;);load.Name=&quot;Cargo&quot;;load.Parent=model
  for i=1,12 do
-  local p=part("Ore"..i,Vector3.new(1.2,.9,1.4),CFrame.new(),Color3.new(1,1,1),Enum.Material.Rock,Enum.PartType.Ball);p.Parent=load
+  local p=part(&quot;Ore&quot;..i,Vector3.new(1.2,.9,1.4),CFrame.new(),Color3.new(1,1,1),Enum.Material.Rock,Enum.PartType.Ball);p.Parent=load
  end
- local board=Instance.new("BillboardGui");board.Name="CartLoad";board.Size=UDim2.fromOffset(180,40);board.StudsOffsetWorldSpace=Vector3.new(0,4.8,0);board.MaxDistance=30;board.Parent=model
+ local board=Instance.new(&quot;BillboardGui&quot;);board.Name=&quot;CartLoad&quot;;board.Size=UDim2.fromOffset(180,40);board.StudsOffsetWorldSpace=Vector3.new(0,4.8,0);board.MaxDistance=30;board.Parent=model
  local anchor=model.Bed;board.Adornee=anchor
- local label=Instance.new("TextLabel");label.Name="Load";label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.TextColor3=Color3.fromRGB(255,226,155);label.TextStrokeTransparency=.25;label.Font=Enum.Font.GothamBold;label.TextSize=15;label.Parent=board
+ local label=Instance.new(&quot;TextLabel&quot;);label.Name=&quot;Load&quot;;label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.TextColor3=Color3.fromRGB(255,226,155);label.TextStrokeTransparency=.25;label.Font=Enum.Font.GothamBold;label.TextSize=15;label.Parent=board
+ model.PrimaryPart=model.Bed;model.Bed.PivotOffset=CFrame.new(0,-1.45,0)
  model.WorldPivot=CFrame.new();model.Parent=parent;return model
+end
+-- Native character joints carry the visual at the same cadence as the avatar.
+-- Never PivotTo a welded model: that would move the character assembly too.
+function Cart.Mount(model,root,offset)
+ local old=mounts[model]
+ if old and old.Root==root and old.Offset==offset then return end
+ if not old and not root then return end
+ if old then
+  for part,joint in old.Joints do part.Anchored=true;joint:Destroy() end
+  mounts[model]=nil
+ end
+ if not root then return end
+ local binding={Root=root,Offset=offset,Joints={}};mounts[model]=binding
+ local pivot=model:GetPivot()
+ for _,part in model:GetDescendants() do if part:IsA(&quot;BasePart&quot;) then
+  local joint=Instance.new(&quot;Weld&quot;);joint.Name=&quot;CartMount&quot;;joint.Part0=root;joint.Part1=part
+  joint.C0=offset*pivot:ToObjectSpace(part.CFrame);joint.Parent=part
+  part.Massless=true;part.Anchored=false;binding.Joints[part]=joint
+ end end
 end
 function Cart.Update(model,frame,count,ore,owner)
  -- Use the model pivot only after positioning cargo in model-local coordinates.
- local old=model:GetPivot()
- if model:GetAttribute("ShownCount")~=count or model:GetAttribute("ShownOre")~=ore then
- model:SetAttribute("ShownCount",count);model:SetAttribute("ShownOre",ore)
+ local binding=mounts[model]
+ local old=binding and binding.Root.CFrame*binding.Offset or model:GetPivot()
+ if model:GetAttribute(&quot;ShownCount&quot;)~=count or model:GetAttribute(&quot;ShownOre&quot;)~=ore then
+ model:SetAttribute(&quot;ShownCount&quot;,count);model:SetAttribute(&quot;ShownOre&quot;,ore)
  for i,p in model.Cargo:GetChildren() do
   local layer=math.ceil(i/6);local slot=(i-1)%6
   local ratio=math.clamp(count/100,0,1);p.Transparency=count&gt;0 and i&lt;=math.max(3,math.ceil(ratio*12)) and 0 or 1
   p.Size=Vector3.new(1.3,.45+ratio*.65,1.5)
-  p.CFrame=old*CFrame.new((slot%2-.5)*2,1.65+ratio*.8+(layer-1)*.55,-1.8+math.floor(slot/2)*1.8)*CFrame.Angles(0,i*.7,i*.08)
-  p.Color=Config.Ores[ore or "Bauxite"].Color
+  local at=CFrame.new((slot%2-.5)*2,1.65+ratio*.8+(layer-1)*.55,-1.8+math.floor(slot/2)*1.8)*CFrame.Angles(0,i*.7,i*.08)
+  if binding then binding.Joints[p].C0=binding.Offset*at else p.CFrame=old*at end
+  p.Color=Config.Ores[ore or &quot;Bauxite&quot;].Color
  end
  end
- model.CartLoad.Load.Text=(owner or "Minecart").." · "..count.."/100"
- model:PivotTo(frame)
+ model.CartLoad.Load.Text=(owner or &quot;Minecart&quot;)..&quot; · &quot;..count..&quot;/100&quot;
+ if not binding then model:PivotTo(frame) end
 end
 function Cart.Preview(parent)
- local view=Instance.new("ViewportFrame");view.Name="MinecartPreview";view.BackgroundTransparency=1
+ local view=Instance.new(&quot;ViewportFrame&quot;);view.Name=&quot;MinecartPreview&quot;;view.BackgroundTransparency=1
  view.Ambient=Color3.fromRGB(210,200,180);view.LightColor=Color3.new(1,1,1);view.Parent=parent
- local camera=Instance.new("Camera");camera.CFrame=CFrame.lookAt(Vector3.new(10,8,-14),Vector3.new(0,2,0));camera.FieldOfView=38;camera.Parent=view;view.CurrentCamera=camera
- local model=Cart.Create(view);Cart.Update(model,CFrame.new(),0,"Bauxite");model.CartLoad:Destroy()
+ local camera=Instance.new(&quot;Camera&quot;);camera.CFrame=CFrame.lookAt(Vector3.new(10,8,-14),Vector3.new(0,2,0));camera.FieldOfView=38;camera.Parent=view;view.CurrentCamera=camera
+ local model=Cart.Create(view);Cart.Update(model,CFrame.new(),0,&quot;Bauxite&quot;);model.CartLoad:Destroy()
  return view
 end
 return Cart
@@ -3821,23 +3844,23 @@ function Service.Start(purchases)
  RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&lt;.1 then return end;local step=math.min(elapsed,.5);elapsed=0;Service.Step(step) end)
 end
 return Service
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinecartService</string><ProtectedString name="Source">local Players=game:GetService("Players")
-local Run=game:GetService("RunService")
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinecartService</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+local Run=game:GetService(&quot;RunService&quot;)
 local Cart=require(game.ReplicatedStorage.Mining.MinecartRules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Profiles=require(script.Parent.ProfileStore)
 local Service={}
 local states={};local records
 local function geometry()
- local map=workspace:FindFirstChild("MiningValley");local rooms=map and map:FindFirstChild("ExplorationRooms")
- local room=rooms and rooms:FindFirstChild("Copper Cart Hollow");return map,room and room:FindFirstChild("Hollow expansion")
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local rooms=map and map:FindFirstChild(&quot;ExplorationRooms&quot;)
+ local room=rooms and rooms:FindFirstChild(&quot;Copper Cart Hollow&quot;);return map,room and room:FindFirstChild(&quot;Hollow expansion&quot;)
 end
 local function alive(player)
- local c=player.Character;local h=c and c:FindFirstChildOfClass("Humanoid");local root=c and c:FindFirstChild("HumanoidRootPart")
+ local c=player.Character;local h=c and c:FindFirstChildOfClass(&quot;Humanoid&quot;);local root=c and c:FindFirstChild(&quot;HumanoidRootPart&quot;)
  return h and h.Health&gt;0 and root and h,root
 end
 function Service.NearDorin(player)
- local _,g=geometry();local dorin=g and g:FindFirstChild("Dorin");local head=dorin and dorin:FindFirstChild("Head")
+ local _,g=geometry();local dorin=g and g:FindFirstChild(&quot;Dorin&quot;);local head=dorin and dorin:FindFirstChild(&quot;Head&quot;)
  local h,root=alive(player)
  return h~=nil and h~=false and head~=nil and (root.Position-head.Position).Magnitude&lt;=11
 end
@@ -3866,38 +3889,38 @@ function Service.Resolve(point,yaw,previous)
 end
 local function writeFrame(player,frame)
  local look=frame.LookVector
- player:SetAttribute("MinecartX",frame.X);player:SetAttribute("MinecartY",frame.Y);player:SetAttribute("MinecartZ",frame.Z)
- player:SetAttribute("MinecartYaw",math.atan2(-look.X,-look.Z))
+ player:SetAttribute(&quot;MinecartX&quot;,frame.X);player:SetAttribute(&quot;MinecartY&quot;,frame.Y);player:SetAttribute(&quot;MinecartZ&quot;,frame.Z)
+ player:SetAttribute(&quot;MinecartYaw&quot;,math.atan2(-look.X,-look.Z))
 end
 local function recordFolder()
  if not records or not records.Parent then
-  records=workspace:FindFirstChild("Minecarts") or Instance.new("Folder");records.Name="Minecarts";records.Parent=workspace
+  records=workspace:FindFirstChild(&quot;Minecarts&quot;) or Instance.new(&quot;Folder&quot;);records.Name=&quot;Minecarts&quot;;records.Parent=workspace
  end
  return records
 end
 function Service.Release(player,latch)
- local s=states[player];if s then s.Released=latch~=false;s.Pushing=false end
- player:SetAttribute("PushingMinecart",false)
+ local s=states[player];if s then s.Released=latch~=false;s.Pushing=false;s.Record:SetAttribute(&quot;Mounted&quot;,false) end
+ player:SetAttribute(&quot;PushingMinecart&quot;,false)
 end
 function Service.Pause(player,paused)
- player:SetAttribute("MinecartPaused",paused)
+ player:SetAttribute(&quot;MinecartPaused&quot;,paused)
  if paused then Service.Release(player,false) end
 end
 function Service.Cleanup(player)
  local s=states[player]
  if s then if s.Record then s.Record:Destroy() end;if s.Jump then s.Jump:Disconnect() end end
- states[player]=nil;player:SetAttribute("PushingMinecart",false);player:SetAttribute("MinecartInRange",false)
+ states[player]=nil;player:SetAttribute(&quot;PushingMinecart&quot;,false);player:SetAttribute(&quot;MinecartInRange&quot;,false)
 end
 function Service.Ensure(player)
  if states[player] then return states[player] end
- if not player:GetAttribute("MinecartOwned") or not player:GetAttribute("ProfileReady") then return end
- local _,g=geometry();local spawn=g and g:GetAttribute("MinecartSpawnFrame");if not spawn then return end
+ if not player:GetAttribute(&quot;MinecartOwned&quot;) or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ local _,g=geometry();local spawn=g and g:GetAttribute(&quot;MinecartSpawnFrame&quot;);if not spawn then return end
  local saved=Cart.Capture(player).Position;local frame
  if saved then frame=Service.Resolve(Vector3.new(saved.X,saved.Y,saved.Z),saved.Yaw) end
  if not frame then
   local look=spawn.LookVector;frame=Service.Resolve(spawn.Position,math.atan2(-look.X,-look.Z)) or spawn
  end
- local record=Instance.new("Folder");record.Name=tostring(player.UserId);record:SetAttribute("OwnerId",player.UserId);record:SetAttribute("OwnerName",player.Name);record.Parent=recordFolder()
+ local record=Instance.new(&quot;Folder&quot;);record.Name=tostring(player.UserId);record:SetAttribute(&quot;OwnerId&quot;,player.UserId);record:SetAttribute(&quot;OwnerName&quot;,player.Name);record.Parent=recordFolder()
  local s={Frame=frame,Record=record,Released=false,Pushing=false};states[player]=s;writeFrame(player,frame);return s
 end
 function Service.Buy(player)
@@ -3908,25 +3931,33 @@ end
 local function lineClear(root,frame)
  local map=geometry();return map and not workspace:Raycast(root.Position,frame.Position+Vector3.new(0,2,0)-root.Position,params(map))
 end
+-- Explicit mounting keeps walking near a parked cart free of movement side effects.
+function Service.Mount(player)
+ local s=Service.Ensure(player);local h,root=alive(player)
+ if not s or not h or h.Sit or h.FloorMaterial==Enum.Material.Air or player:GetAttribute(&quot;MinecartPaused&quot;) or player:GetAttribute(&quot;StudioFlying&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return end
+ if (root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude&gt;8 or not lineClear(root,s.Frame) then return end
+ local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
+ local frame=Service.Resolve(root.Position+Vector3.new(look.X,0,look.Z).Unit*5,yaw,s.Frame)
+ if not frame then return end
+ s.Frame=frame;s.Pushing=true;s.Released=false
+ s.Offset=CFrame.new(0,frame.Y-root.Position.Y,-5)
+ s.Record:SetAttribute(&quot;MountOffset&quot;,s.Offset);s.Record:SetAttribute(&quot;Mounted&quot;,true)
+ player:SetAttribute(&quot;PushingMinecart&quot;,true);writeFrame(player,frame)
+end
 function Service.Step(player,dt)
- if not player.Parent or not player:GetAttribute("ProfileReady") or not player:GetAttribute("MinecartOwned") then Service.Cleanup(player);return end
+ if not player.Parent or not player:GetAttribute(&quot;ProfileReady&quot;) or not player:GetAttribute(&quot;MinecartOwned&quot;) then Service.Cleanup(player);return end
  local s=Service.Ensure(player);if not s then return end
  local h,root=alive(player)
- player:SetAttribute("MinecartInRange",false)
+ player:SetAttribute(&quot;MinecartInRange&quot;,false)
  if h~=s.Humanoid then
   if s.Jump then s.Jump:Disconnect() end;s.Humanoid=h
   if h then s.Jump=h.StateChanged:Connect(function(_,state)if state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Dead then Service.Release(player) end end) end
  end
- if not h or h.Sit or player:GetAttribute("StudioFlying") or player:GetAttribute("Teleporting") or player:GetAttribute("MinecartPaused") then Service.Release(player,false)
+ if not h or h.Sit or player:GetAttribute(&quot;StudioFlying&quot;) or player:GetAttribute(&quot;Teleporting&quot;) or player:GetAttribute(&quot;MinecartPaused&quot;) then Service.Release(player,false)
  else
   local distance=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude
-  local handle=s.Frame:PointToWorldSpace(Vector3.new(0,2.3,3.65))
-  local handleDistance=(root.Position-handle).Magnitude
-  local away=root.Position-handle
-  if Vector3.new(away.X,0,away.Z).Magnitude&gt;5 then s.Released=false end
   local grounded=h.FloorMaterial~=Enum.Material.Air and not h.Jump and h:GetState()~=Enum.HumanoidStateType.Freefall
   if s.Pushing and (distance&gt;13 or not grounded) then Service.Release(player) end
-  if not s.Pushing and not s.Released and grounded and handleDistance&lt;=4 and lineClear(root,s.Frame) then s.Pushing=true;player:SetAttribute("PushingMinecart",true) end
   if s.Pushing then
    local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
    local target=root.Position+Vector3.new(look.X,0,look.Z).Unit*5
@@ -3935,23 +3966,25 @@ function Service.Step(player,dt)
    if movement.Magnitude&gt;math.max(10,Progression.RunSpeed(player)*dt*2+2) then Service.Release(player)
    else
     local nextFrame=Service.Resolve(target,yaw,s.Frame)
-    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) end
+    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) else Service.Release(player) end
    end
   end
-  local inRange=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude&lt;=8 and grounded and lineClear(root,s.Frame)
-  player:SetAttribute("MinecartInRange",inRange==true)
-  if inRange then Cart.LoadBag(player) end
  end
- local map=geometry();local zone=map and map:FindFirstChild("WarehouseDelivery")
+ -- Loading is independent of menus, mount state and transient FloorMaterial.
+ -- Full 3D reach and an unobstructed ray still prevent loading through floors/walls.
+ local inRange=h and (root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude&lt;=8 and lineClear(root,s.Frame)
+ player:SetAttribute(&quot;MinecartInRange&quot;,inRange==true)
+ if inRange then Cart.LoadBag(player) end
+ local map=geometry();local zone=map and map:FindFirstChild(&quot;WarehouseDelivery&quot;)
  if zone then
   local at=zone.CFrame:PointToObjectSpace(s.Frame.Position+Vector3.new(0,2,0));local half=zone.Size/2
   if math.abs(at.X)&lt;=half.X+2 and math.abs(at.Y)&lt;=half.Y+2 and math.abs(at.Z)&lt;=half.Z+2 then
    Cart.Deposit(player,Progression.WarehouseCapacity(player))
   end
  end
- local cargo=player:FindFirstChild("MinecartOres");local count=Cart.Count(cargo);local ore="Bauxite";local largest=0
+ local cargo=player:FindFirstChild(&quot;MinecartOres&quot;);local count=Cart.Count(cargo);local ore=&quot;Bauxite&quot;;local largest=0
  if cargo then for key,value in cargo:GetAttributes() do if value&gt;largest then largest=value;ore=key end end end
- s.Record:SetAttribute("Frame",s.Frame);s.Record:SetAttribute("Count",count);s.Record:SetAttribute("Ore",ore);player:SetAttribute("MinecartCount",count)
+ s.Record:SetAttribute(&quot;Frame&quot;,s.Frame);s.Record:SetAttribute(&quot;Count&quot;,count);s.Record:SetAttribute(&quot;Ore&quot;,ore);player:SetAttribute(&quot;MinecartCount&quot;,count)
 end
 function Service.Start()
  recordFolder();local elapsed=0
@@ -5968,8 +6001,8 @@ function Service.Start()
  game.Players.PlayerRemoving:Connect(function(player) busy[player]=nil end)
 end
 return Service
-</ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">Server</string><ProtectedString name="Source">local Players=game:GetService("Players")
-local ReplicatedStorage=game:GetService("ReplicatedStorage")
+</ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">Server</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+local ReplicatedStorage=game:GetService(&quot;ReplicatedStorage&quot;)
 local Config=require(ReplicatedStorage.Mining.Config)
 local Progression=require(ReplicatedStorage.Mining.Progression)
 local Shop=require(script.Parent.ShopService)
@@ -5996,8 +6029,8 @@ local feedback=ReplicatedStorage.Mining.Feedback
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
 -- still generate a world when they do not yet contain the baked map.
-if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
-local eventWorld=workspace.MiningValley:GetAttribute("EventWorld")==true
+if not workspace:FindFirstChild(&quot;MiningValley&quot;) then require(script.Parent.World).Build() end
+local eventWorld=workspace.MiningValley:GetAttribute(&quot;EventWorld&quot;)==true
 local EventTravel=require(script.Parent.EventTravel)
 if not eventWorld then require(script.Parent.WealthLeaderboard).Start() end
 if not eventWorld then require(script.Parent.EventForest).Integrate(workspace.MiningValley) end
@@ -6006,62 +6039,62 @@ require(script.Parent.ForestService).Start()
 Torches.Start();Chests.Start()
 if not eventWorld then Pickups.Start();require(script.Parent.TeleportCrystals).Start() end
 if not eventWorld then require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery) end
-local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
+local function folder(parent,name) local f=Instance.new(&quot;Folder&quot;); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
- if player:FindFirstChild("Inventory") then return end
- player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
- player:SetAttribute("ProfileReady",false)
- player:SetAttribute("SpannerUses",0);player:SetAttribute("DoubleFrames",0);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
- for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
- player:SetAttribute("DailyCalendarDay",-1);player:SetAttribute("DailyClaimDay",-1);player:SetAttribute("DailySeconds",0);player:SetAttribute("DailyStreak",0);player:SetAttribute("FirstPlaySeconds",0);player:SetAttribute("PendingBread",0)
- player:SetAttribute("BenchVisits",0);player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0)
- player:SetAttribute("AdminEnabled",Debug.Allowed(player))
- player:SetAttribute("SecondBagLevel",-1)
- player:SetAttribute("SecondPouchRank",0)
- player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
- player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
- player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
- player:SetAttribute("XP",0);player:SetAttribute("Level",1)
- for _,name in ipairs({"Inventory","Warehouse"}) do
+ if player:FindFirstChild(&quot;Inventory&quot;) then return end
+ player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
+ player:SetAttribute(&quot;ProfileReady&quot;,false)
+ player:SetAttribute(&quot;SpannerUses&quot;,0);player:SetAttribute(&quot;DoubleFrames&quot;,0);player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
+ for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
+ player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
+ player:SetAttribute(&quot;BenchVisits&quot;,0);player:SetAttribute(&quot;EnergyTipTriggered&quot;,false);player:SetAttribute(&quot;EnergyTipSeen&quot;,false);player:SetAttribute(&quot;BreadUntil&quot;,0)
+ player:SetAttribute(&quot;AdminEnabled&quot;,Debug.Allowed(player))
+ player:SetAttribute(&quot;SecondBagLevel&quot;,-1)
+ player:SetAttribute(&quot;SecondPouchRank&quot;,0)
+ player:SetAttribute(&quot;SecondPouchOwned&quot;,false);player:SetAttribute(&quot;DoubleShelvesOwned&quot;,false)
+ player:SetAttribute(&quot;Torches&quot;,0);player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;PendingTeleportCrystals&quot;,0);player:SetAttribute(&quot;Teleporting&quot;,false);player:SetAttribute(&quot;Bread&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);player:SetAttribute(&quot;GoldCredit&quot;,0);player:SetAttribute(&quot;GoldOfferFloor&quot;,0)
+ player:SetAttribute(&quot;PendingEnergyDrinks&quot;,0);Positions.Load(player,nil)
+ player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
+ for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
   local container=folder(player,name)
-  for id in pairs(Config.Ores) do local v=Instance.new("IntValue"); v.Name=id; v.Parent=container end
+  for id in pairs(Config.Ores) do local v=Instance.new(&quot;IntValue&quot;); v.Name=id; v.Parent=container end
  end
- folder(player,"Miners"); folder(player,"Pickaxes"); folder(player,"Placements"); folder(player,"Shortcuts")
- local stats=folder(player,"leaderstats")
- local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=stats
- local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)
- player:SetAttribute("EquippedPickaxe","Wooden")
+ folder(player,&quot;Miners&quot;); folder(player,&quot;Pickaxes&quot;); folder(player,&quot;Placements&quot;); folder(player,&quot;Shortcuts&quot;)
+ local stats=folder(player,&quot;leaderstats&quot;)
+ local cash=Instance.new(&quot;IntValue&quot;); cash.Name=&quot;Cash&quot;; cash.Parent=stats
+ local owned=folder(player,&quot;OwnedPickaxes&quot;); owned:SetAttribute(&quot;Wooden&quot;,true)
+ player:SetAttribute(&quot;EquippedPickaxe&quot;,&quot;Wooden&quot;)
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
  local ok=Profiles.Load(player,EventTravel.Handoff(player))
- if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
+ if not ok then player:Kick(&quot;Your saved progress could not be loaded safely. Please rejoin shortly.&quot;); return end
  if not player.Parent then Profiles.Save(player,true); return end
- Sprint.Reset(player,player:GetAttribute("Energy"),player:GetAttribute("EnergyExhausted"))
+ Sprint.Reset(player,player:GetAttribute(&quot;Energy&quot;),player:GetAttribute(&quot;EnergyExhausted&quot;))
  -- New players can afford their first wooden tool; empty saved bags stay empty.
- if not player:GetAttribute("StarterGranted") then
-  player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
+ if not player:GetAttribute(&quot;StarterGranted&quot;) then
+  player.leaderstats.Cash.Value+=5;player:SetAttribute(&quot;StarterGranted&quot;,true)
  end
- player:SetAttribute("ProfileReady",true)
+ player:SetAttribute(&quot;ProfileReady&quot;,true)
  Daily.Step(player,0,os.time());Quests.Bind(player)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
  local firstCharacter=true
  local function characterAdded(character)
-  Controller.Stop(player);player:SetAttribute("StudioFlying",false)
-  local humanoid=character:WaitForChild("Humanoid",10)
-  local root=character:WaitForChild("HumanoidRootPart",10)
+  Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false)
+  local humanoid=character:WaitForChild(&quot;Humanoid&quot;,10)
+  local root=character:WaitForChild(&quot;HumanoidRootPart&quot;,10)
   if humanoid and root and character==player.Character then
    -- Height scales with power squared. Preserve either native jumping mode at half height.
-   if not humanoid:GetAttribute("ValleyJumpScaled") then
-    humanoid.JumpHeight*=.5;humanoid.JumpPower*=math.sqrt(.5);humanoid:SetAttribute("ValleyJumpScaled",true)
+   if not humanoid:GetAttribute(&quot;ValleyJumpScaled&quot;) then
+    humanoid.JumpHeight*=.5;humanoid.JumpPower*=math.sqrt(.5);humanoid:SetAttribute(&quot;ValleyJumpScaled&quot;,true)
    end
    local handled=false
    local function died()
     if handled or character~=player.Character then return end;handled=true;firstCharacter=false
     Positions.Forget(player)
-    Controller.Stop(player);player:SetAttribute("StudioFlying",false);require(script.Parent.MinerConstruction).Cancel(player)
+    Controller.Stop(player);player:SetAttribute(&quot;StudioFlying&quot;,false);require(script.Parent.MinerConstruction).Cancel(player)
     local dropped=Chests.Drop(player,root.Position)
     require(script.Parent.BagItems).LoseCarried(player)
-    feedback:FireClient(player,dropped and "Your lost bag will stay in a chest for five minutes. Gold coins, warehouse and placed miners are safe." or "Your bag was empty. Gold coins, warehouse and placed miners are safe.")
+    feedback:FireClient(player,dropped and &quot;Your lost bag will stay in a chest for five minutes. Gold coins, warehouse and placed miners are safe.&quot; or &quot;Your bag was empty. Gold coins, warehouse and placed miners are safe.&quot;)
    end
    humanoid.Died:Once(died)
    if humanoid.Health&lt;=0 then died();return end
@@ -6076,107 +6109,108 @@ local function setup(player)
  if player.Character then task.spawn(characterAdded,player.Character) end
 end
 ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,action,wall)
- if not player:GetAttribute("ProfileReady") then return end
- if action=="Stop" then Controller.Stop(player) elseif action=="Start" then Controller.Start(player,wall) elseif action=="AutoStart" then Controller.Start(player,wall,true) end
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ if action==&quot;Stop&quot; then Controller.Stop(player) elseif action==&quot;Start&quot; then Controller.Start(player,wall) elseif action==&quot;AutoStart&quot; then Controller.Start(player,wall,true) end
 end)
 local cooldown={}
 local function allowed(player,delay)
- if not player:GetAttribute("ProfileReady") then return false end
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
  local now=os.clock()
  if now-(cooldown[player] or -math.huge)&lt;delay then return false end
  cooldown[player]=now; return true
 end
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
  if not allowed(player,.2) then
-  if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
+  if category==&quot;Miners&quot; then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;) end
   return
  end
  Controller.Stop(player)
  local message
- if category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
- elseif category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
- elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
- elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
- elseif category=="SecondBag" then message=SecondBag.Request(player)
- elseif category=="DoubleXP" then message=Commerce.RequestDoubleXP(player)
- elseif category=="SmallCoinChest" or category=="LargeCoinChest" then message=Commerce.RequestCoinChest(player,category)
- elseif category=="TeleportCrystal" or category=="TeleportCrystalPack" then message=Commerce.RequestOrb(player,category)
- elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
- elseif category=="Torch" then message=Torches.Buy(player)
- elseif category=="UseTorch" then message=Torches.Place(player)
- elseif category=="EquipTorch" then message=Drinks.Equip(player,"TorchTool")
- elseif category=="Bread" then message=Commerce.RequestBread(player,false)
- elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)
- elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
- elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
- elseif category=="UseBread" then message=Commerce.UseBread(player)
- elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
- elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
- elseif category=="EquipEnergyDrink" then message=Drinks.Equip(player)
- elseif category=="Sell" then message=Shop.Sell(player,id,key)
- elseif category=="Miners" then
-  if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
- elseif category=="Spanner" then
-  if Shop.Near(player,"MinersShop") then message=Economy.BuySpanner(player) else message="Visit the miners shop." end
- elseif category=="DoubleFrame" then message=Commerce.RequestDoubleFrame(player)
- elseif category=="SellMiner" then
-  if Shop.Near(player,"MinersShop") then message=Economy.SellMiner(player,id) else message="Visit the miners shop." end
- elseif category=="EditMiner" then
-  if Shop.Near(player,"MinersShop") then message=Economy.EditMiner(player,id,key) else message="Visit the miners shop." end
+ if category==&quot;ForestTrade&quot; then message=require(script.Parent.ForestService).Trade(player,id)
+ elseif category==&quot;Pickaxes&quot; then message=Shop.BuyOrEquip(player,id)
+ elseif category==&quot;EquipPickaxe&quot; then message=Shop.Equip(player,id)
+ elseif category==&quot;Upgrades&quot; then message=Shop.BuyUpgrade(player,id)
+ elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player)
+ elseif category==&quot;DoubleXP&quot; then message=Commerce.RequestDoubleXP(player)
+ elseif category==&quot;SmallCoinChest&quot; or category==&quot;LargeCoinChest&quot; then message=Commerce.RequestCoinChest(player,category)
+ elseif category==&quot;TeleportCrystal&quot; or category==&quot;TeleportCrystalPack&quot; then message=Commerce.RequestOrb(player,category)
+ elseif category==&quot;DoubleShelves&quot; then message=Commerce.RequestShelves(player)
+ elseif category==&quot;Torch&quot; then message=Torches.Buy(player)
+ elseif category==&quot;UseTorch&quot; then message=Torches.Place(player)
+ elseif category==&quot;EquipTorch&quot; then message=Drinks.Equip(player,&quot;TorchTool&quot;)
+ elseif category==&quot;Bread&quot; then message=Commerce.RequestBread(player,false)
+ elseif category==&quot;EnergyDrink&quot; then message=Commerce.RequestDrink(player)
+ elseif category==&quot;UseTeleportCrystal&quot; then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
+ elseif category==&quot;EquipTeleportCrystal&quot; then message=Drinks.Equip(player,&quot;TeleportCrystalTool&quot;)
+ elseif category==&quot;UseBread&quot; then message=Commerce.UseBread(player)
+ elseif category==&quot;EquipBread&quot; then message=Drinks.Equip(player,&quot;BreadTool&quot;)
+ elseif category==&quot;UseEnergyDrink&quot; then message=Commerce.UseDrink(player)
+ elseif category==&quot;EquipEnergyDrink&quot; then message=Drinks.Equip(player)
+ elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id,key)
+ elseif category==&quot;Miners&quot; then
+  if Shop.Near(player,&quot;MinersShop&quot;) then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;);message=&quot;Visit the miners shop.&quot; end
+ elseif category==&quot;Spanner&quot; then
+  if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.BuySpanner(player) else message=&quot;Visit the miners shop.&quot; end
+ elseif category==&quot;DoubleFrame&quot; then message=Commerce.RequestDoubleFrame(player)
+ elseif category==&quot;SellMiner&quot; then
+  if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.SellMiner(player,id) else message=&quot;Visit the miners shop.&quot; end
+ elseif category==&quot;EditMiner&quot; then
+  if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.EditMiner(player,id,key) else message=&quot;Visit the miners shop.&quot; end
  end
  if message then feedback:FireClient(player,message) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b)
  if not allowed(player,.08) then return end
  local message
- if action=="Toolbelt" then
+ if action==&quot;Toolbelt&quot; then
   if require(script.Parent.ToolbeltService).Edit(player,a) then task.spawn(Profiles.Save,player,false) end
- elseif action=="CollectSupply" then message=Commerce.CollectSupply(player,a)
- elseif action=="Setting" then
+ elseif action==&quot;CollectSupply&quot; then message=Commerce.CollectSupply(player,a)
+ elseif action==&quot;Setting&quot; then
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
- elseif action=="Debug" then message=Debug.Execute(player,a)
- elseif action=="TutorialSeen" then
-  if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a&gt;(player:GetAttribute("TutorialSeenStep") or -1) then
-   player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
+ elseif action==&quot;Debug&quot; then message=Debug.Execute(player,a)
+ elseif action==&quot;TutorialSeen&quot; then
+  if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
+   player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
   end
- elseif action=="VisitTutorial" then
-  local shops={Workshop="MinersShop",Warehouse="WarehouseShop",Temple="TempleShop"}
-  local valid=typeof(a)=="string" and ((shops[a] and Shop.Near(player,shops[a])) or a=="Bag")
-  if valid and (a~="Workshop" or Progression.PlayerLevel(player)&gt;=Config.MinersLevel) and not player:GetAttribute(a.."TipTriggered") then
-   player:SetAttribute(a.."TipTriggered",true);task.spawn(Profiles.Save,player,false)
+ elseif action==&quot;VisitTutorial&quot; then
+  local shops={Workshop=&quot;MinersShop&quot;,Warehouse=&quot;WarehouseShop&quot;,Temple=&quot;TempleShop&quot;}
+  local valid=typeof(a)==&quot;string&quot; and ((shops[a] and Shop.Near(player,shops[a])) or a==&quot;Bag&quot;)
+  if valid and (a~=&quot;Workshop&quot; or Progression.PlayerLevel(player)&gt;=Config.MinersLevel) and not player:GetAttribute(a..&quot;TipTriggered&quot;) then
+   player:SetAttribute(a..&quot;TipTriggered&quot;,true);task.spawn(Profiles.Save,player,false)
   end
- elseif action=="SideTipSeen" then
-  if (a=="Bread" or a=="Deposit" or a=="Break" or a=="Daily" or a=="Workshop" or a=="MinerBuilt" or a=="MinerPlaced" or a=="MinerCare" or a=="Spanner" or a=="Pedlar" or a=="Warehouse" or a=="Temple" or a=="Bag" or a=="Leaderboard" or a=="Crown" or a=="Minecart" or a=="BenchBrowse") and player:GetAttribute(a.."TipTriggered")==true and player:GetAttribute(a.."TipSeen")~=true then
-   player:SetAttribute(a.."TipSeen",true);task.spawn(Profiles.Save,player,false)
+ elseif action==&quot;SideTipSeen&quot; then
+  if (a==&quot;Bread&quot; or a==&quot;Deposit&quot; or a==&quot;Break&quot; or a==&quot;Daily&quot; or a==&quot;Workshop&quot; or a==&quot;MinerBuilt&quot; or a==&quot;MinerPlaced&quot; or a==&quot;MinerCare&quot; or a==&quot;Spanner&quot; or a==&quot;Pedlar&quot; or a==&quot;Warehouse&quot; or a==&quot;Temple&quot; or a==&quot;Bag&quot; or a==&quot;Leaderboard&quot; or a==&quot;Crown&quot; or a==&quot;Minecart&quot; or a==&quot;BenchBrowse&quot;) and player:GetAttribute(a..&quot;TipTriggered&quot;)==true and player:GetAttribute(a..&quot;TipSeen&quot;)~=true then
+   player:SetAttribute(a..&quot;TipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
- elseif action=="EnergyTipSeen" then
-  if player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true then
-   player:SetAttribute("EnergyTipSeen",true);task.spawn(Profiles.Save,player,false)
+ elseif action==&quot;EnergyTipSeen&quot; then
+  if player:GetAttribute(&quot;EnergyTipTriggered&quot;)==true and player:GetAttribute(&quot;EnergyTipSeen&quot;)~=true then
+   player:SetAttribute(&quot;EnergyTipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
- elseif action=="BuyMinecart" then message=Minecart.Buy(player)
- elseif action=="ReleaseMinecart" then
-  if a=="Menu" then Minecart.Pause(player,true) elseif a=="Resume" then Minecart.Pause(player,false) else Minecart.Release(player) end
- elseif action=="ClaimQuest" then
+ elseif action==&quot;BuyMinecart&quot; then message=Minecart.Buy(player)
+ elseif action==&quot;MountMinecart&quot; then Minecart.Mount(player)
+ elseif action==&quot;ReleaseMinecart&quot; then
+  if a==&quot;Menu&quot; then Minecart.Pause(player,true) elseif a==&quot;Resume&quot; then Minecart.Pause(player,false) else Minecart.Release(player) end
+ elseif action==&quot;ClaimQuest&quot; then
   local reward
-  if typeof(b)=="number" then message,reward=Quests.Claim(player,a,nil,b) else message="Open your quest journal again." end
-  if reward then feedback:FireClient(player,message,"QuestGift",reward);return end
- elseif action=="ClaimDaily" then
+  if typeof(b)==&quot;number&quot; then message,reward=Quests.Claim(player,a,nil,b) else message=&quot;Open your quest journal again.&quot; end
+  if reward then feedback:FireClient(player,message,&quot;QuestGift&quot;,reward);return end
+ elseif action==&quot;ClaimDaily&quot; then
   local reward;message,reward=Daily.Claim(player)
-  if reward then feedback:FireClient(player,message,"DailyGift",reward);return end
- elseif action=="Transfer" then
-  if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
- elseif action=="DepositAll" then
-  if Shop.Near(player,"WarehouseShop") then message="Deposited "..Economy.DepositAll(player).." ores." else message="Visit the warehouse." end
- elseif action=="Place" then message=Miners.Swap(player,a,b)
- elseif action=="RepairMiner" then message=Miners.Repair(player,a) end
+  if reward then feedback:FireClient(player,message,&quot;DailyGift&quot;,reward);return end
+ elseif action==&quot;Transfer&quot; then
+  if Shop.Near(player,&quot;WarehouseShop&quot;) then message=Economy.Transfer(player,a,b) else message=&quot;Visit the warehouse.&quot; end
+ elseif action==&quot;DepositAll&quot; then
+  if Shop.Near(player,&quot;WarehouseShop&quot;) then message=&quot;Deposited &quot;..Economy.DepositAll(player)..&quot; ores.&quot; else message=&quot;Visit the warehouse.&quot; end
+ elseif action==&quot;Place&quot; then message=Miners.Swap(player,a,b)
+ elseif action==&quot;RepairMiner&quot; then message=Miners.Repair(player,a) end
  if message then feedback:FireClient(player,message) end
 end)
 Players.PlayerAdded:Connect(setup)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
- player:SetAttribute("ProfileReady",false)
+ player:SetAttribute(&quot;ProfileReady&quot;,false)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
  Drinks.Cleanup(player);Positions.Cleanup(player)

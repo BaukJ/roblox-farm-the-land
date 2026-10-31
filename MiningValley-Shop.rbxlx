@@ -369,6 +369,7 @@ end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinecartModel</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Cart={}
+local mounts=setmetatable({},{__mode=&quot;k&quot;})
 function Cart.Create(parent)
  local model=Instance.new(&quot;Model&quot;);model.Name=&quot;Minecart&quot;
  local wood=Color3.fromRGB(116,78,43);local iron=Color3.fromRGB(67,72,72)
@@ -400,23 +401,45 @@ function Cart.Create(parent)
  local board=Instance.new(&quot;BillboardGui&quot;);board.Name=&quot;CartLoad&quot;;board.Size=UDim2.fromOffset(180,40);board.StudsOffsetWorldSpace=Vector3.new(0,4.8,0);board.MaxDistance=30;board.Parent=model
  local anchor=model.Bed;board.Adornee=anchor
  local label=Instance.new(&quot;TextLabel&quot;);label.Name=&quot;Load&quot;;label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.TextColor3=Color3.fromRGB(255,226,155);label.TextStrokeTransparency=.25;label.Font=Enum.Font.GothamBold;label.TextSize=15;label.Parent=board
+ model.PrimaryPart=model.Bed;model.Bed.PivotOffset=CFrame.new(0,-1.45,0)
  model.WorldPivot=CFrame.new();model.Parent=parent;return model
+end
+-- Native character joints carry the visual at the same cadence as the avatar.
+-- Never PivotTo a welded model: that would move the character assembly too.
+function Cart.Mount(model,root,offset)
+ local old=mounts[model]
+ if old and old.Root==root and old.Offset==offset then return end
+ if not old and not root then return end
+ if old then
+  for part,joint in old.Joints do part.Anchored=true;joint:Destroy() end
+  mounts[model]=nil
+ end
+ if not root then return end
+ local binding={Root=root,Offset=offset,Joints={}};mounts[model]=binding
+ local pivot=model:GetPivot()
+ for _,part in model:GetDescendants() do if part:IsA(&quot;BasePart&quot;) then
+  local joint=Instance.new(&quot;Weld&quot;);joint.Name=&quot;CartMount&quot;;joint.Part0=root;joint.Part1=part
+  joint.C0=offset*pivot:ToObjectSpace(part.CFrame);joint.Parent=part
+  part.Massless=true;part.Anchored=false;binding.Joints[part]=joint
+ end end
 end
 function Cart.Update(model,frame,count,ore,owner)
  -- Use the model pivot only after positioning cargo in model-local coordinates.
- local old=model:GetPivot()
+ local binding=mounts[model]
+ local old=binding and binding.Root.CFrame*binding.Offset or model:GetPivot()
  if model:GetAttribute(&quot;ShownCount&quot;)~=count or model:GetAttribute(&quot;ShownOre&quot;)~=ore then
  model:SetAttribute(&quot;ShownCount&quot;,count);model:SetAttribute(&quot;ShownOre&quot;,ore)
  for i,p in model.Cargo:GetChildren() do
   local layer=math.ceil(i/6);local slot=(i-1)%6
   local ratio=math.clamp(count/100,0,1);p.Transparency=count&gt;0 and i&lt;=math.max(3,math.ceil(ratio*12)) and 0 or 1
   p.Size=Vector3.new(1.3,.45+ratio*.65,1.5)
-  p.CFrame=old*CFrame.new((slot%2-.5)*2,1.65+ratio*.8+(layer-1)*.55,-1.8+math.floor(slot/2)*1.8)*CFrame.Angles(0,i*.7,i*.08)
+  local at=CFrame.new((slot%2-.5)*2,1.65+ratio*.8+(layer-1)*.55,-1.8+math.floor(slot/2)*1.8)*CFrame.Angles(0,i*.7,i*.08)
+  if binding then binding.Joints[p].C0=binding.Offset*at else p.CFrame=old*at end
   p.Color=Config.Ores[ore or &quot;Bauxite&quot;].Color
  end
  end
  model.CartLoad.Load.Text=(owner or &quot;Minecart&quot;)..&quot; · &quot;..count..&quot;/100&quot;
- model:PivotTo(frame)
+ if not binding then model:PivotTo(frame) end
 end
 function Cart.Preview(parent)
  local view=Instance.new(&quot;ViewportFrame&quot;);view.Name=&quot;MinecartPreview&quot;;view.BackgroundTransparency=1
@@ -3977,7 +4000,7 @@ local function recordFolder()
  return records
 end
 function Service.Release(player,latch)
- local s=states[player];if s then s.Released=latch~=false;s.Pushing=false end
+ local s=states[player];if s then s.Released=latch~=false;s.Pushing=false;s.Record:SetAttribute(&quot;Mounted&quot;,false) end
  player:SetAttribute(&quot;PushingMinecart&quot;,false)
 end
 function Service.Pause(player,paused)
@@ -4009,6 +4032,19 @@ end
 local function lineClear(root,frame)
  local map=geometry();return map and not workspace:Raycast(root.Position,frame.Position+Vector3.new(0,2,0)-root.Position,params(map))
 end
+-- Explicit mounting keeps walking near a parked cart free of movement side effects.
+function Service.Mount(player)
+ local s=Service.Ensure(player);local h,root=alive(player)
+ if not s or not h or h.Sit or h.FloorMaterial==Enum.Material.Air or player:GetAttribute(&quot;MinecartPaused&quot;) or player:GetAttribute(&quot;StudioFlying&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return end
+ if (root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude&gt;8 or not lineClear(root,s.Frame) then return end
+ local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
+ local frame=Service.Resolve(root.Position+Vector3.new(look.X,0,look.Z).Unit*5,yaw,s.Frame)
+ if not frame then return end
+ s.Frame=frame;s.Pushing=true;s.Released=false
+ s.Offset=CFrame.new(0,frame.Y-root.Position.Y,-5)
+ s.Record:SetAttribute(&quot;MountOffset&quot;,s.Offset);s.Record:SetAttribute(&quot;Mounted&quot;,true)
+ player:SetAttribute(&quot;PushingMinecart&quot;,true);writeFrame(player,frame)
+end
 function Service.Step(player,dt)
  if not player.Parent or not player:GetAttribute(&quot;ProfileReady&quot;) or not player:GetAttribute(&quot;MinecartOwned&quot;) then Service.Cleanup(player);return end
  local s=Service.Ensure(player);if not s then return end
@@ -4021,13 +4057,8 @@ function Service.Step(player,dt)
  if not h or h.Sit or player:GetAttribute(&quot;StudioFlying&quot;) or player:GetAttribute(&quot;Teleporting&quot;) or player:GetAttribute(&quot;MinecartPaused&quot;) then Service.Release(player,false)
  else
   local distance=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude
-  local handle=s.Frame:PointToWorldSpace(Vector3.new(0,2.3,3.65))
-  local handleDistance=(root.Position-handle).Magnitude
-  local away=root.Position-handle
-  if Vector3.new(away.X,0,away.Z).Magnitude&gt;5 then s.Released=false end
   local grounded=h.FloorMaterial~=Enum.Material.Air and not h.Jump and h:GetState()~=Enum.HumanoidStateType.Freefall
   if s.Pushing and (distance&gt;13 or not grounded) then Service.Release(player) end
-  if not s.Pushing and not s.Released and grounded and handleDistance&lt;=4 and lineClear(root,s.Frame) then s.Pushing=true;player:SetAttribute(&quot;PushingMinecart&quot;,true) end
   if s.Pushing then
    local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
    local target=root.Position+Vector3.new(look.X,0,look.Z).Unit*5
@@ -4036,13 +4067,15 @@ function Service.Step(player,dt)
    if movement.Magnitude&gt;math.max(10,Progression.RunSpeed(player)*dt*2+2) then Service.Release(player)
    else
     local nextFrame=Service.Resolve(target,yaw,s.Frame)
-    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) end
+    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) else Service.Release(player) end
    end
   end
-  local inRange=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude&lt;=8 and grounded and lineClear(root,s.Frame)
-  player:SetAttribute(&quot;MinecartInRange&quot;,inRange==true)
-  if inRange then Cart.LoadBag(player) end
  end
+ -- Loading is independent of menus, mount state and transient FloorMaterial.
+ -- Full 3D reach and an unobstructed ray still prevent loading through floors/walls.
+ local inRange=h and (root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude&lt;=8 and lineClear(root,s.Frame)
+ player:SetAttribute(&quot;MinecartInRange&quot;,inRange==true)
+ if inRange then Cart.LoadBag(player) end
  local map=geometry();local zone=map and map:FindFirstChild(&quot;WarehouseDelivery&quot;)
  if zone then
   local at=zone.CFrame:PointToObjectSpace(s.Frame.Position+Vector3.new(0,2,0));local half=zone.Size/2
@@ -6257,6 +6290,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    player:SetAttribute(&quot;EnergyTipSeen&quot;,true);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;BuyMinecart&quot; then message=Minecart.Buy(player)
+ elseif action==&quot;MountMinecart&quot; then Minecart.Mount(player)
  elseif action==&quot;ReleaseMinecart&quot; then
   if a==&quot;Menu&quot; then Minecart.Pause(player,true) elseif a==&quot;Resume&quot; then Minecart.Pause(player,false) else Minecart.Release(player) end
  elseif action==&quot;ClaimQuest&quot; then
@@ -9016,7 +9050,7 @@ UI.Responsive(gui,function(_,viewport)
  local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card);scale.Scale=math.min(1,(viewport.Y-24)/380)
  text.TextSize=width&lt;420 and 16 or 18;title.TextSize=width&lt;420 and 18 or 21;buy.TextSize=width&lt;420 and 14 or 17
 end)
-local hint=UI.Text(gui,&quot;Push minecart · jump to let go&quot;,UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name=&quot;PushHint&quot;;hint.TextStrokeTransparency=.25;hint.Visible=false
+local hint=UI.Text(gui,&quot;Pushing cart · jump to let go&quot;,UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name=&quot;PushHint&quot;;hint.TextStrokeTransparency=.25;hint.Visible=false
 Input.JumpRequest:Connect(function()if player:GetAttribute(&quot;PushingMinecart&quot;) then mining.GameRequest:FireServer(&quot;ReleaseMinecart&quot;) end end)
 local models={};local elapsed=0;local releasedForMenu=false;local spare
 Run.RenderStepped:Connect(function(dt)
@@ -9026,8 +9060,18 @@ Run.RenderStepped:Connect(function(dt)
   if frame then
    present[record]=true;local visual=models[record]
    if not visual then visual=Model.Create(workspace);visual.Name=&quot;Minecart_&quot;..record.Name;visual:PivotTo(frame);models[record]=visual end
-   local old=visual:GetPivot();local nextFrame=(old.Position-frame.Position).Magnitude&gt;20 and frame or old:Lerp(frame,math.min(1,dt*18))
-   Model.Update(visual,nextFrame,record:GetAttribute(&quot;Count&quot;) or 0,record:GetAttribute(&quot;Ore&quot;),record:GetAttribute(&quot;OwnerName&quot;))
+   local owner=game.Players:GetPlayerByUserId(record:GetAttribute(&quot;OwnerId&quot;) or 0)
+   local character=owner and owner.Character
+   local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+   local attached=record:GetAttribute(&quot;Mounted&quot;) and root
+   Model.Mount(visual,attached or nil,record:GetAttribute(&quot;MountOffset&quot;))
+   if owner==player and not visual.Bed:FindFirstChild(&quot;PushCart&quot;) then
+    local prompt=Instance.new(&quot;ProximityPrompt&quot;);prompt.Name=&quot;PushCart&quot;;prompt.ActionText=&quot;Push cart&quot;;prompt.ObjectText=&quot;Minecart&quot;;prompt.KeyboardKeyCode=Enum.KeyCode.E;prompt.MaxActivationDistance=8;prompt.RequiresLineOfSight=false;prompt.Parent=visual.Bed
+    prompt.Triggered:Connect(function()mining.GameRequest:FireServer(&quot;MountMinecart&quot;)end)
+   end
+   local prompt=visual.Bed:FindFirstChild(&quot;PushCart&quot;)
+   if prompt then prompt.Enabled=not attached and player:GetAttribute(&quot;MinecartPaused&quot;)~=true end
+   Model.Update(visual,frame,record:GetAttribute(&quot;Count&quot;) or 0,record:GetAttribute(&quot;Ore&quot;),record:GetAttribute(&quot;OwnerName&quot;))
   end
  end end
  for record,visual in models do if not present[record] then visual:Destroy();models[record]=nil end end
@@ -11081,7 +11125,7 @@ local breadTipAfter=0
 local menuTips={Workshop=&quot;Miners&quot;,MinerBuilt=&quot;Miners&quot;,MinerPlaced=&quot;Spot&quot;,MinerCare=&quot;Spot&quot;,Spanner=&quot;Miners&quot;,Warehouse=&quot;Warehouse&quot;,Temple=&quot;Temple&quot;,Bag=&quot;Inventory&quot;}
 local sideTips={
  {&quot;BenchBrowse&quot;,&quot;BROWSE WHILE YOU REST&quot;,&quot;While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers.&quot;},
- {&quot;Minecart&quot;,&quot;YOUR NEW MINECART&quot;,&quot;Walk up to your minecart to grab it, jump to let go. Push your minecart to the ore drop-off to automatically deposit all the ores you have collected. To put ores in your minecart, simply walk next to it and any ores from your bag will be placed into the minecart.&quot;},
+ {&quot;Minecart&quot;,&quot;YOUR NEW MINECART&quot;,&quot;Walk close and press E or tap Push cart to attach it. Jump to let go. Push your minecart to the ore drop-off to automatically deposit all the ores you have collected. To put ores in your minecart, simply walk next to it and any ores from your bag will be placed into the minecart.&quot;},
  {&quot;Leaderboard&quot;,&quot;CLIMB THE LEADERBOARD&quot;,&quot;Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy. Spending coins can change your place.&quot;},
  {&quot;Crown&quot;,&quot;YOU EARNED A CROWN!&quot;,&quot;You are in this server’s top three! Gold gives +50% speed, max energy and energy recovery. Silver gives +30% and bronze +10%. Keep your place to keep your perks.&quot;},
  {&quot;Pedlar&quot;,&quot;MEET THE TRAVELLING PEDLAR&quot;,&quot;Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way.&quot;},

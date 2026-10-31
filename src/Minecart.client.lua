@@ -29,7 +29,7 @@ UI.Responsive(gui,function(_,viewport)
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,(viewport.Y-24)/380)
  text.TextSize=width<420 and 16 or 18;title.TextSize=width<420 and 18 or 21;buy.TextSize=width<420 and 14 or 17
 end)
-local hint=UI.Text(gui,"Push minecart · jump to let go",UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name="PushHint";hint.TextStrokeTransparency=.25;hint.Visible=false
+local hint=UI.Text(gui,"Pushing cart · jump to let go",UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name="PushHint";hint.TextStrokeTransparency=.25;hint.Visible=false
 Input.JumpRequest:Connect(function()if player:GetAttribute("PushingMinecart") then mining.GameRequest:FireServer("ReleaseMinecart") end end)
 local models={};local elapsed=0;local releasedForMenu=false;local spare
 Run.RenderStepped:Connect(function(dt)
@@ -39,8 +39,18 @@ Run.RenderStepped:Connect(function(dt)
   if frame then
    present[record]=true;local visual=models[record]
    if not visual then visual=Model.Create(workspace);visual.Name="Minecart_"..record.Name;visual:PivotTo(frame);models[record]=visual end
-   local old=visual:GetPivot();local nextFrame=(old.Position-frame.Position).Magnitude>20 and frame or old:Lerp(frame,math.min(1,dt*18))
-   Model.Update(visual,nextFrame,record:GetAttribute("Count") or 0,record:GetAttribute("Ore"),record:GetAttribute("OwnerName"))
+   local owner=game.Players:GetPlayerByUserId(record:GetAttribute("OwnerId") or 0)
+   local character=owner and owner.Character
+   local root=character and character:FindFirstChild("HumanoidRootPart")
+   local attached=record:GetAttribute("Mounted") and root
+   Model.Mount(visual,attached or nil,record:GetAttribute("MountOffset"))
+   if owner==player and not visual.Bed:FindFirstChild("PushCart") then
+    local prompt=Instance.new("ProximityPrompt");prompt.Name="PushCart";prompt.ActionText="Push cart";prompt.ObjectText="Minecart";prompt.KeyboardKeyCode=Enum.KeyCode.E;prompt.MaxActivationDistance=8;prompt.RequiresLineOfSight=false;prompt.Parent=visual.Bed
+    prompt.Triggered:Connect(function()mining.GameRequest:FireServer("MountMinecart")end)
+   end
+   local prompt=visual.Bed:FindFirstChild("PushCart")
+   if prompt then prompt.Enabled=not attached and player:GetAttribute("MinecartPaused")~=true end
+   Model.Update(visual,frame,record:GetAttribute("Count") or 0,record:GetAttribute("Ore"),record:GetAttribute("OwnerName"))
   end
  end end
  for record,visual in models do if not present[record] then visual:Destroy();models[record]=nil end end

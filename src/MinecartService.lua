@@ -53,7 +53,7 @@ local function recordFolder()
  return records
 end
 function Service.Release(player,latch)
- local s=states[player];if s then s.Released=latch~=false;s.Pushing=false end
+ local s=states[player];if s then s.Released=latch~=false;s.Pushing=false;s.Record:SetAttribute("Mounted",false) end
  player:SetAttribute("PushingMinecart",false)
 end
 function Service.Pause(player,paused)
@@ -85,6 +85,19 @@ end
 local function lineClear(root,frame)
  local map=geometry();return map and not workspace:Raycast(root.Position,frame.Position+Vector3.new(0,2,0)-root.Position,params(map))
 end
+-- Explicit mounting keeps walking near a parked cart free of movement side effects.
+function Service.Mount(player)
+ local s=Service.Ensure(player);local h,root=alive(player)
+ if not s or not h or h.Sit or h.FloorMaterial==Enum.Material.Air or player:GetAttribute("MinecartPaused") or player:GetAttribute("StudioFlying") or player:GetAttribute("Teleporting") then return end
+ if (root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude>8 or not lineClear(root,s.Frame) then return end
+ local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
+ local frame=Service.Resolve(root.Position+Vector3.new(look.X,0,look.Z).Unit*5,yaw,s.Frame)
+ if not frame then return end
+ s.Frame=frame;s.Pushing=true;s.Released=false
+ s.Offset=CFrame.new(0,frame.Y-root.Position.Y,-5)
+ s.Record:SetAttribute("MountOffset",s.Offset);s.Record:SetAttribute("Mounted",true)
+ player:SetAttribute("PushingMinecart",true);writeFrame(player,frame)
+end
 function Service.Step(player,dt)
  if not player.Parent or not player:GetAttribute("ProfileReady") or not player:GetAttribute("MinecartOwned") then Service.Cleanup(player);return end
  local s=Service.Ensure(player);if not s then return end
@@ -97,13 +110,8 @@ function Service.Step(player,dt)
  if not h or h.Sit or player:GetAttribute("StudioFlying") or player:GetAttribute("Teleporting") or player:GetAttribute("MinecartPaused") then Service.Release(player,false)
  else
   local distance=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude
-  local handle=s.Frame:PointToWorldSpace(Vector3.new(0,2.3,3.65))
-  local handleDistance=(root.Position-handle).Magnitude
-  local away=root.Position-handle
-  if Vector3.new(away.X,0,away.Z).Magnitude>5 then s.Released=false end
   local grounded=h.FloorMaterial~=Enum.Material.Air and not h.Jump and h:GetState()~=Enum.HumanoidStateType.Freefall
   if s.Pushing and (distance>13 or not grounded) then Service.Release(player) end
-  if not s.Pushing and not s.Released and grounded and handleDistance<=4 and lineClear(root,s.Frame) then s.Pushing=true;player:SetAttribute("PushingMinecart",true) end
   if s.Pushing then
    local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
    local target=root.Position+Vector3.new(look.X,0,look.Z).Unit*5
@@ -112,13 +120,15 @@ function Service.Step(player,dt)
    if movement.Magnitude>math.max(10,Progression.RunSpeed(player)*dt*2+2) then Service.Release(player)
    else
     local nextFrame=Service.Resolve(target,yaw,s.Frame)
-    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) end
+    if nextFrame then s.Frame=nextFrame;writeFrame(player,s.Frame) else Service.Release(player) end
    end
   end
-  local inRange=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude<=8 and grounded and lineClear(root,s.Frame)
-  player:SetAttribute("MinecartInRange",inRange==true)
-  if inRange then Cart.LoadBag(player) end
  end
+ -- Loading is independent of menus, mount state and transient FloorMaterial.
+ -- Full 3D reach and an unobstructed ray still prevent loading through floors/walls.
+ local inRange=h and (root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude<=8 and lineClear(root,s.Frame)
+ player:SetAttribute("MinecartInRange",inRange==true)
+ if inRange then Cart.LoadBag(player) end
  local map=geometry();local zone=map and map:FindFirstChild("WarehouseDelivery")
  if zone then
   local at=zone.CFrame:PointToObjectSpace(s.Frame.Position+Vector3.new(0,2,0));local half=zone.Size/2
