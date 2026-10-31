@@ -11,11 +11,15 @@ remotes.Feedback.OnClientEvent:Connect(function(_,cue) Audio.Play(cue) end)
 remotes.MiningCycle.OnClientEvent:Connect(function(action)
  if action=="Hit" then local character=player.Character;Audio.Play("MiningHit",character and character:FindFirstChild("HumanoidRootPart")) end
 end)
-local theme={0,4,7,12,9,7,4,2}
+local Score=require(remotes.MusicScore)
 local layers={};local current;local candidate;local stable=0;local step=0;local beat=0;local scan=0
 local function area()
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart");if not root then return "Village",0,false end
  local map=workspace:FindFirstChild("MiningValley");local rooms=map and map:FindFirstChild("ExplorationRooms")
+ local forest=map and map:FindFirstChild('Halloween forest')
+ local frame=forest and forest:GetAttribute('ForestFrame')
+ local at=frame and frame:PointToObjectSpace(root.Position)
+ if (at and math.abs(at.X)<=130 and at.Z>=0 and at.Z<=290) or (map and map:GetAttribute('EventWorld')) then return 'Graveyard',10,true end
  local nearest,dist=nil,math.huge
  if rooms then for _,room in rooms:GetChildren() do
   local center=room:GetAttribute("Center")
@@ -38,14 +42,22 @@ local function change(name,index,underground)
  end
  local group=Instance.new("SoundGroup");group.Name="ValleyMusic_"..name;group.Volume=0;group.Parent=SoundService
  local reverb=Instance.new("ReverbSoundEffect");reverb.DecayTime=underground and 3 or 1.5;reverb.WetLevel=underground and -10 or -17;reverb.DryLevel=0;reverb.Parent=group
- local eq=Instance.new("EqualizerSoundEffect");eq.HighGain=underground and -14 or -5;eq.Parent=group
- current={Name=name,Index=index,Underground=underground,Group=group,Active=true};table.insert(layers,current)
+ local profile=Score.Profile(name=='Graveyard' and 'Graveyard' or (name=='Village' or name=='Temple') and 'Village' or 'Mine',index)
+ reverb.DecayTime=1.3+profile.Darkness*2.7;reverb.WetLevel=-20+profile.Darkness*9
+ local eq=Instance.new("EqualizerSoundEffect");eq.HighGain=-3-profile.Darkness*9;eq.Parent=group
+ current={Name=name,Index=index,Profile=profile,Underground=underground,Group=group,Active=true};table.insert(layers,current)
  Tween:Create(group,TweenInfo.new(3),{Volume=.50}):Play()
  player:SetAttribute("LocalMusicArea",name)
 end
-local function note(layer,semitone,volume)
- local sound=Instance.new("Sound");sound.Name="ValleyThemeNote";sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.PlaybackSpeed=.65*2^(semitone/12);sound.Volume=volume;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
- sound:Play();game:GetService("Debris"):AddItem(sound,6)
+local function note(layer,event)
+ local sound=Instance.new("Sound");sound.Name="ValleyTheme"..event.Voice;sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.PlaybackSpeed=.65*2^(event.Pitch/12);sound.Volume=0;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
+ sound.Looped=true;sound:Play()
+ local attack=event.Voice=='Harmony' and .18 or .025
+ Tween:Create(sound,TweenInfo.new(attack),{Volume=event.Gain}):Play()
+ task.delay(attack,function()
+  if sound.Parent then Tween:Create(sound,TweenInfo.new(event.Length,Enum.EasingStyle.Sine),{Volume=0}):Play() end
+ end)
+ game:GetService("Debris"):AddItem(sound,event.Length+attack+.1)
 end
 RunService.Heartbeat:Connect(function(dt)
  scan+=dt
@@ -55,16 +67,13 @@ RunService.Heartbeat:Connect(function(dt)
   if stable>=.6 then change(name,index,underground) end
   for i=#layers,1,-1 do if not layers[i].Group.Parent then table.remove(layers,i) end end
  end
- beat+=dt;if beat<.6 then return end;beat%=.6;step+=1
+ beat+=dt;if beat<Score.Tick then return end
+ -- Skip missed ticks after a stall rather than emitting a burst of late notes.
+ local ticks=math.floor(beat/Score.Tick);beat%=Score.Tick;step+=ticks
  if not current then return end
- local n=(step-1)%#theme+1
  for _,layer in ipairs(layers) do
   if layer.Active then
-   -- Common melody and pulse; each room changes register, harmony and note spacing.
-   local shift=({0,2,-3,5})[layer.Index%4+1]+(layer.Underground and -12 or 0)
-   local melody=theme[(n+layer.Index-1)%#theme+1]
-   if layer.Index%2==0 or n%2==1 then note(layer,melody+shift,.13) end
-   if n==1 or n==5 then note(layer,(n==1 and 0 or 7)+shift-12,.08) end
+   for _,event in Score.Events(layer.Profile,step-1) do note(layer,event) end
   end
  end
 end)

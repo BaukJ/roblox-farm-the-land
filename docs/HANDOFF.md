@@ -1,3 +1,9 @@
+## 31 October 2026 — Shared village, descent and graveyard score
+
+MusicScore defines a16-bar melody with bass/harmony and bright arpeggios. Rooms1-4 remain major/lighthearted;5-10 progressively add suspension, minor harmony, low register, filtering and reverb. Existing room11 retains the darkest variation. Village has its own brighter bed; graveyard has a sparse minor arrangement, now selected before village detection using the forest region. AreaAudio keeps a shared tick phase across3second crossfades, envelopes voices and skips missed ticks after stalls. Uses bundled Roblox tone, not uploaded instrumental recordings.
+
+RunMusic and full RunCore passed; both tracked places rebuilt preserving existing forest work. Native Studio sample load/voice playback/bus fade passed10:21:41; temporary client-only forest region preview passed entry/crossfade/old-group cleanup/return10:23:02. No avatar movement, purchases, grants or profile changes. Play discarded and acceptance fixture removed; Studio sources synchronized, draft only. Audible artistic quality, physical phone and real-client region traversal were not assessed. Generated places already included unrelated uncommitted forest edits, so music commit contains source/docs/tests; rebuilt artifacts remain in the working tree with that existing work. Not published.
+
 ## 31 October 2026 — Seal room3 wall holes
 
 LimestoneQuarry v5 limits passage cutouts to the actual authored road segments. Previously extending each lane60% beyond both ends removed the concave west wall behind the Copper Cart Hollow road mouth. Rebuilt the quarry shell without changing ore/pad/passage identities or any geometry outside room3, including current forest work. UpdateLimestoneQuarry now accepts a current input place rather than silently rebuilding an old pre-quarry snapshot.
