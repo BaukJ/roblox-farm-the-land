@@ -1,3 +1,7 @@
+## 31 October 2026 — BaukMasterTest admin access
+
+Verified BaukMasterTest through Roblox public username API: permanent UserId11881557245. Config grants the same existing admin permissions as BaukMaster5868545923. RunCore passed including new live-ID authorization/name-spoof rejection assertions. Both places rebuilt; only the Config manifest hash was refreshed because this allowlist change has no geometry effect. Studio edit Config synchronized and fresh-clone assertions passed19:29:05; draft saved only, not published. Actual test-account login remains unverified. Live access requires later publication and a fresh server. Source/docs/test committed separately; generated places/assets remain alongside pre-existing forest work.
+
 ## 31 October 2026 — Independent Rubbish Bins and first-open introduction
 
 Each bin now owns its own server-local contents. Records carry a stable BinLeft/BinRight identity; server range/sight resolves the actual nearby bin and rejects opposite-bin claims. Client filters entries and resets transfer selection when switching bins. Expiry/wear/charges/level/capacity rules remain. SharedBinWorld v4 replaces signed wooden boxes with tapered fluted green metal dustbins, open rolled rims and carry handles; no sign/SurfaceGui. User-visible name is Rubbish Bin.

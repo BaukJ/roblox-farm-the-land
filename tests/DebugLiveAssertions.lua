@@ -7,6 +7,8 @@ print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
 local admin={UserId=5868545923,leaderstats={Cash={Value=5}},GetAttribute=function(_,key)return adminAttrs[key] end,SetAttribute=function(_,key,value)adminAttrs[key]=value end}
 assert(debugTools.Allowed(admin))
+assert(debugTools.Allowed({UserId=11881557245}),"BaukMasterTest must have live admin access")
+assert(not debugTools.Allowed({UserId=11881557246,Name="BaukMasterTest"}),"Admin access must use permanent IDs, never names")
 assert(debugTools.Execute(admin,"TempleUpgrades"))
 for id in Config.PersonalUpgrades do assert(adminAttrs[id]==Config.Upgrades[id].MaxLevel) end
 assert(not adminAttrs.BagCapacity and not adminAttrs.WarehouseCapacity and not adminAttrs.DoubleXPOwned and admin.leaderstats.Cash.Value==5,"Temple max must only grant coin temple upgrades")
