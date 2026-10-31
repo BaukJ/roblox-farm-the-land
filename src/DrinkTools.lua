@@ -65,7 +65,7 @@ function Drinks.Sync(player)
   existing.Parent=backpack
  end
  existing.Name=(torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
- existing.ToolTip=torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Flickers before burning out. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat to recover energy twice as fast for one minute." or "Equip and drink to restore up to 100 energy."
+ existing.ToolTip=torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Flame and light gradually shrink before burning out. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat to recover energy twice as fast for one minute." or "Equip and drink to restore up to 100 energy."
 end
  end
 end

@@ -1,3 +1,9 @@
+## 31 October 2026 — Smooth dying torch flame and light
+
+Replaced end-of-life blinking with a linear100%→20% fade over the existing final30 held /150 placed seconds. TorchModel.Fade scales particle flame size/motion, brightness and light range every client frame; forest sight bonus/reach scale with range. Native Fire clamps small sizes, so the flame now uses bundled fire_main.dds particles. Expiry extinguishes it. Timings, possessions and saves are unchanged; legacy FlickerSeconds names retain their fade-window meaning. Tooltip/design/economy/invariants updated.
+
+RunCore and both builds passed. StudioTorchFade native edit assertions passed22:57:07 for held/placed full/intermediate/20%/expiry/reset and stable output.100%/60%/20% preview visually reviewed22:58:38, then fixtures removed and camera/lighting restored. All three sources synchronized to existing Studio session; draft save only, not published. Actual client forest traversal/physical phone were not retested. Generated artifacts retain unrelated existing forest work; source/docs/tests committed separately.
+
 ## 31 October 2026 — Actual three-significant-figure gold chests
 
 CommerceRules rounds dwarf/small/large awards upward to three significant figures, so actual newly quoted payouts match compact labels. Upward rounding retains ten-investment and at-least-four-times-small promises. Existing saved quote floors/credits remain protected. Daily rewards inherit the rounded dwarf base. Core suite and both builds passed; native edit-mode fresh-module assertions passed all 100 levels at21:56:25. Source synchronized to the existing Studio session; draft saved only, not published. No purchases or player state changes. Generated artifacts retain unrelated pre-existing forest work and remain outside this source commit.

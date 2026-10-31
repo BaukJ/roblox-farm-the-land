@@ -28,13 +28,14 @@ local function forestSight(root)
     if expires and expires<=now then valid=false;break end
     ancestor=ancestor.Parent
    end
-   local distance=(holder.Position-root.Position).Magnitude;local reach=light:GetAttribute('ForestSightLight') and 30 or 26
+   local scale=light:GetAttribute('ForestSightLight') and 1 or math.clamp(light.Range/34,0,1)
+   local distance=(holder.Position-root.Position).Magnitude;local reach=(light:GetAttribute('ForestSightLight') and 30 or 26)*scale
    if valid and distance<reach then
     local ray=RaycastParams.new();ray.FilterType=Enum.RaycastFilterType.Exclude
     ray.FilterDescendantsInstances={player.Character,holder}
     local obstruction=workspace:Raycast(root.Position,holder.Position-root.Position,ray)
     if not obstruction or (obstruction.Position-holder.Position).Magnitude<1 then
-     boost=math.max(boost,(light:GetAttribute('ForestSightLight') and 32 or 52)*(1-distance/reach))
+     boost=math.max(boost,(light:GetAttribute('ForestSightLight') and 32 or 52)*scale*(1-distance/reach))
     end
    end
   end
@@ -69,23 +70,14 @@ Run.Heartbeat:Connect(function(dt)
 end)
 local torches=workspace:WaitForChild("SharedTorches")
 local Model=require(game.ReplicatedStorage.Mining.TorchModel)
-local timer=0
-local function flicker(torch,remaining,now,threshold,seed)
- local light=torch:FindFirstChild("Torch light",true);local fire=torch:FindFirstChild("Torch flame",true)
- if light and fire then
-  local brightness=Model.Brightness(remaining,now,seed,threshold)
-  light.Enabled=remaining>0;light.Brightness=brightness;fire.Enabled=brightness>.4
- end
-end
 Run.Heartbeat:Connect(function(dt)
- timer+=dt;if timer<.15 then return end;timer=0
  local now=workspace:GetServerTimeNow()
  for _,torch in torches:GetChildren() do
   local remaining=(torch:GetAttribute("ExpiresAt") or now)-now
-  flicker(torch,remaining,now,torch:GetAttribute("FlickerSeconds") or 150,torch:GetPivot().Position.X)
+  Model.Fade(torch,remaining,torch:GetAttribute("FlickerSeconds") or 150)
  end
  for _,other in game.Players:GetPlayers() do
   local character=other.Character;local tool=character and character:FindFirstChildOfClass("Tool")
-  if tool and tool:GetAttribute("TorchTool") then flicker(tool,(tool:GetAttribute("BurnUntil") or now)-now,now,30,other.UserId) end
+  if tool and tool:GetAttribute("TorchTool") then Model.Fade(tool,(tool:GetAttribute("BurnUntil") or now)-now,30) end
  end
 end)

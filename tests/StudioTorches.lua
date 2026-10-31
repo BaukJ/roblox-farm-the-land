@@ -57,9 +57,18 @@ local ok,err=xpcall(function()
  assert(p:GetAttribute("Torches")==0,"Held burnout must consume torch")
  drinks.Sync(p);assert(not native.Parent,"Depleted torch tool survived")
  for i=0,40 do assert(Model.Brightness(151,i*.15,7)==2 and Model.Brightness(31,i*.15,7,30)==2) end
- local heldValues={};for i=0,40 do heldValues[Model.Brightness(29,i*.15,7,30)]=true end;local heldCount=0;for _ in heldValues do heldCount+=1 end;assert(heldCount>=2,"Held final30s flicker")
- local values={};for i=0,40 do values[Model.Brightness(149,i*.15,7)]=true end
- local n=0;for _ in values do n+=1 end;assert(n>=2 and Model.Brightness(0,0,0)==0,"Final 10% flicker and expiry")
+ for _,threshold in {30,150} do
+  local last=2
+  for i=0,100 do
+   local remaining=threshold*(1-i/101)
+   local value=Model.Brightness(remaining,0,0,threshold)
+   assert(value<=last and value>.4,"Smooth monotonic fade ending at20%")
+   assert(value==Model.Brightness(remaining,100,77,threshold),"No time-based flicker")
+   last=value
+  end
+  assert(math.abs(Model.Brightness(threshold/2,0,0,threshold)-1.2)<1e-6)
+ end
+ assert(Model.Brightness(0,0,0)==0,"Expired torch extinguishes")
  torch:SetAttribute("ExpiresAt",workspace:GetServerTimeNow()-1);T.Tick(workspace:GetServerTimeNow());assert(not torch.Parent,"Expired torch survived")
  root.CFrame=CFrame.new(0,500,0);cash.Value=1000;p.Inventory.Coal.Value=4;p.Warehouse.Coal.Value=6
  T.Buy(p,true);assert(cash.Value==500 and p:GetAttribute("Torches")==1 and p.Inventory.Coal.Value==0 and p.Warehouse.Coal.Value==5,"Pedlar must charge500 gold and5 Coal, bag first")
@@ -68,6 +77,6 @@ local ok,err=xpcall(function()
  T.Buy(p,true);assert(cash.Value==500 and p.Warehouse.Coal.Value==5 and p:GetAttribute("Torches")==2,"Pedlar full bag charged")
  p.Inventory.Clay.Value=0;cash.Value=499;T.Buy(p,true);assert(cash.Value==499 and p.Warehouse.Coal.Value==5,"Pedlar insufficient gold charged")
  print("PASS PEDLAR TORCH:500 gold +5 Coal, bag/warehouse split and full-bag/affordability guards")
- print("PASS TORCHES: exact payment, denied purchase/ground, shared floor placement, duplicate guard, bag/death transfer,preserved half-wear750s placement, held flame, pause/resume, burnout and150s flicker")
+ print("PASS TORCHES: exact payment, denied purchase/ground, shared floor placement, duplicate guard, bag/death transfer,preserved half-wear750s placement, held flame, pause/resume, burnout and smooth final10% fade")
 end,debug.traceback)
 for _,v in created do v:Destroy() end;fixture:Destroy();assert(ok,err)

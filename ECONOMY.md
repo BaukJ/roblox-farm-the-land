@@ -59,7 +59,7 @@ Basic complete recipe is3,000 coins +84 Clay +28 Copper +16 Coal. F1 alone is500
 
 Spanners cost1,500 coins +16 Clay +8 Copper +4 Coal,10 repair uses. Single/twin repairs both use1 charge plus the rounded repair-ore bill, doubled for twins. F2 is100 Robux per frame, with two same-type heads charged twice and2× per-cycle production. No machine XP/offline production. A full twin repair costs twice the repair ores and the same single spanner charge. Miner resale is10% of recorded fitted-part coin payments; no ore or Robux reimbursement. Mud now sells for1 coin and still awards no XP.
 
-Ground torches:1,000 gold coins +10 Coal each at the item shop, with coal taken from bag then warehouse. One bag space each;5 minutes burning while held, with final30-second flicker. Storage pauses wear. Placement preserves wear and consumes it five times more slowly:25 minutes fresh, final150-second flicker. Placed torches are shared and cannot be picked up. No XP or resale payout from placement.
+Ground torches:1,000 gold coins +10 Coal each at the item shop, with coal taken from bag then warehouse. One bag space each;5 minutes burning while held, with final30-second smooth fade. Storage pauses wear. Placement preserves wear and consumes it five times more slowly:25 minutes fresh, final150-second smooth fade. Placed torches are shared and cannot be picked up. No XP or resale payout from placement.
 
 Pedlar torches cost500 gold coins +5 Coal, exactly half the item-shop recipe. Torch lifetime/placement and one-space inventory behaviour are unchanged.
 
@@ -70,3 +70,5 @@ Expanded quest pool: walking pays base +0.05 per step; a named pickaxe purchase 
 The pedlar-purchase quest pays3×base and becomes eligible at level3, allowing a10-coin bread purchase without requiring Robux. Any completed pedlar bread/torch/drink purchase counts; paid drink quest progress is saved inside the receipt grant and cannot repeat on receipt replay. New visit goals are exactly900/1800/3600 seconds; longer visits pay12/28/64 bases, increasing both total payout and gold per minute. Newly generated bread goals require1–5 successful consumptions with proportionate rewards. Previously saved daily targets and rewards do not change.
 
 Dorin offers one permanent personal minecart for5,000 coins and20 Bauxite held in the bag. It stores100 ores, with no recurring payment; cart cargo and position are saved.
+
+Torch end-of-life presentation: during the existing final30 held /150 placed seconds, flame size, brightness and light range smoothly decrease from100% to20%, then extinguish at expiry. Forest torch sight bonus and reach shrink with the light range. Burn duration, storage pause and placement wear stay unchanged. Legacy FlickerSeconds configuration names now specify this fade window.
