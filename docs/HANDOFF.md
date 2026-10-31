@@ -1,3 +1,9 @@
+## 31 October 2026 — More lasting cleared-rockfall rubble
+
+RockfallModel adds36 owner-local settled stones per main-road gate, supplementing the8 existing shared verge boulders. They show only for that player's cleared progress and remain after the24-boulder collapse effect expires, including already-cleared loads. No new save fields, gate changes or world rebake. Settled pieces are anchored/noncolliding/nonquery/nontouch and every rotated corner stays outside the20stud central opening. Shortcut walls unchanged.
+
+BakedRockfallRubble checks36 stones, repeated visibility updates, noncollision and rotated clearance; RunCore and both builds passed. Native StudioRockfallBreak passed20:41:29 including already-open animation suppression, instant collision release,24 animated boulders/dust, single transition, effect cleanup and36 visible surviving stones. Cosmetic residue reviewed20:42:07; disposable fake gate/local progress/camera changes discarded on Stop. No real inventory/progression edits. Source synchronized to Studio; draft only, not published. Generated artifacts remain with pre-existing unrelated forest work.
+
 ## 31 October 2026 — BaukMasterTest admin access
 
 Verified BaukMasterTest through Roblox public username API: permanent UserId11881557245. Config grants the same existing admin permissions as BaukMaster5868545923. RunCore passed including new live-ID authorization/name-spoof rejection assertions. Both places rebuilt; only the Config manifest hash was refreshed because this allowlist change has no geometry effect. Studio edit Config synchronized and fresh-clone assertions passed19:29:05; draft saved only, not published. Actual test-account login remains unverified. Live access requires later publication and a fresh server. Source/docs/test committed separately; generated places/assets remain alongside pre-existing forest work.

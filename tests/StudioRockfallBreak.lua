@@ -29,7 +29,12 @@ local ok,err=xpcall(function()
  local remains=map['Rockfall remnants'];assert(#remains:GetChildren()>0,'Nearby static rubble must stream in')
  for _,v in remains:GetChildren() do assert(v.Transparency==0 and not v.CanCollide) end
  task.wait(4);assert(#effects()==0,'Breaking graphic must clean itself up')
- print('PASS ROCKFALL BREAK:24 tumbling rocks/dust, single transition, instant clear collision, cleanup and unchanged permanent side boulders')
+ local rubble=workspace.MyShortcutRocks[id..'Rubble'];local count=0
+ for _,v in rubble:GetChildren() do if v:GetAttribute('ClearedRubble') then
+  count+=1;assert(v.Transparency==0 and not v.CanCollide and not v.CanTouch and not v.CanQuery,'Settled rubble must remain harmless and visible')
+ end end
+ assert(count==36,'Missing lasting cleared rubble')
+ print('PASS ROCKFALL BREAK:24 tumbling rocks/dust, single transition, instant clear collision, cleanup,36 persistent settled rocks and unchanged shared side boulders')
 end,debug.traceback)
 if not ok then _G.RockfallPreviewCleanup();error(err) end
 -- Repeat the purely cosmetic clear once for visual review, then stop.
