@@ -1,4 +1,4 @@
--- Loose rubble is visual only. The separate smooth full-height seal owns collision.
+-- The full-height seal blocks uncleared gates; settled piles become solid after clearing.
 local Rockfall={}
 function Rockfall.Populate(parent,frame,api)
  api=api or {};local Instance=api.Instance or Instance;local Vector3=api.Vector3 or Vector3
@@ -30,14 +30,17 @@ function Rockfall.Populate(parent,frame,api)
   stone((i-3.5)*5.1,.85+(i%2)*.3,side*(4.8+(i%3)*.5),Vector3.new(2.5+(i%3)*.7,1.7+(i%2),2.7),0)
  end end
  -- Settled debris belongs to this player's cleared state, including on rejoin.
- -- Keep a full twenty-stud visual opening; the shared verge boulders sit behind it.
+ -- Overlapping solid piles leave twelve studs for the roughly seven-stud-wide cart.
  for _,side in {-1,1} do for n=1,36 do
   local row=math.floor((n-1)/6);local slot=(n-1)%6
   local p=Instance.new(n%4==0 and 'WedgePart' or 'Part');p.Name='Settled rockfall rubble'
   if p:IsA('Part') then p.Shape=Enum.PartType.Ball end
-  p.Size=Vector3.new(2.2+n%3*.45,1.15+n%4*.4,2.2+n%2*.65)
-  local x=side*(12.8+(row%3)*1.5);local z=(slot-2.5)*4.3+(row%2)*1.2
-  p.CFrame=frame*CFrame.new(x,p.Size.Y/2-.12+math.floor(row/3)*1.35,z)*CFrame.Angles((n%3-1)*.12,n*.83,side*.08)
+  p.Size=Vector3.new(4.4+n%3*.4,2.6+n%4*.35,4+n%2*.45)
+  local rotation=CFrame.Angles((n%3-1)*.12,n*.83,side*.08)
+  -- Account for rotated corners so every shape stays outside the central lane.
+  local halfWidth=(math.abs(rotation.RightVector.X)*p.Size.X+math.abs(rotation.UpVector.X)*p.Size.Y+math.abs(rotation.LookVector.X)*p.Size.Z)/2
+  local x=side*(6+halfWidth+(row%3)*3.2);local z=(slot-2.5)*3+(row%2)*.65
+  p.CFrame=frame*CFrame.new(x,p.Size.Y/2-.3+math.floor(row/3)*1.8,z)*rotation
   p.Color=Color3.fromRGB(111+n%5*9,117+n%5*8,113+n%5*7);p.Material=Enum.Material.Rock
   p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Transparency=1
   p:SetAttribute('ClearedRubble',true);p.Parent=parent
@@ -99,7 +102,8 @@ end
 function Rockfall.Update(model,hits,clear)
  for _,p in model:GetChildren() do if p:IsA("BasePart") then
   local stage=p:GetAttribute("CrackStage")
-  if p:GetAttribute('ClearedRubble') then p.Transparency=clear and 0 or 1
+  if p:GetAttribute('ClearedRubble') then
+   p.Transparency=clear and 0 or 1;p.CanCollide=clear==true;p.CanQuery=clear==true
   else p.Transparency=clear and 1 or stage and (hits>=stage and 0 or 1) or 0 end
  end end
 end

@@ -5,15 +5,19 @@ local total=#model:GetChildren()
 for _,clear in {false,true,true,false,true} do
  Rockfall.Update(model,4,clear);local debris=0
  for _,p in model:GetChildren() do
-  assert(p.Anchored and not p.CanCollide and not p.CanTouch and not p.CanQuery)
+  assert(p.Anchored and not p.CanTouch)
   if p:GetAttribute('ClearedRubble') then
    debris+=1;assert(p.Transparency==(clear and 0 or 1))
+   assert(p.CanCollide==clear and p.CanQuery==clear)
    for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do
     local at=frame:PointToObjectSpace(p.CFrame:PointToWorldSpace(r.Vector3.new(x*p.Size.X/2,y*p.Size.Y/2,z*p.Size.Z/2)))
-    assert(math.abs(at.X)>=10,'Settled rubble intrudes into twenty-stud opening')
+    assert(math.abs(at.X)>=5.9999,'Settled rubble intrudes into twelve-stud opening')
    end end end
-  elseif clear then assert(p.Transparency==1) end
+  else
+   assert(not p.CanCollide and not p.CanQuery)
+   if clear then assert(p.Transparency==1) end
+  end
  end
  assert(debris==72 and #model:GetChildren()==total,'Rubble duplicated or missing')
 end
-print('PASS cleared rockfall:72 lasting stones, twenty-stud visual opening, clear/reload visibility, no collision and repeat-safe updates')
+print('PASS cleared rockfall:72 lasting stones, twelve-stud central opening, clear/reload visibility and solid piles only when clear and repeat-safe updates')

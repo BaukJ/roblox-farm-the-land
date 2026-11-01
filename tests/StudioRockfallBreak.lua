@@ -44,7 +44,7 @@ local ok,err=xpcall(function()
  task.wait(1.5);assert(#effects()==0,'Breaking graphic must clean itself up')
  local rubble=workspace.MyShortcutRocks[id..'Rubble'];local count=0
  for _,v in rubble:GetChildren() do if v:GetAttribute('ClearedRubble') then
-  count+=1;assert(v.Transparency==0 and not v.CanCollide and not v.CanTouch and not v.CanQuery,'Settled rubble must remain harmless and visible')
+  count+=1;assert(v.Transparency==0 and v.CanCollide and not v.CanTouch and v.CanQuery,'Settled piles must remain solid and visible')
  end end
  assert(count==72,'Missing lasting cleared rubble')
  print('PASS ROCKFALL BREAK:24 gravity-driven tumbling rocks/dust and character exclusion, single transition, instant clear collision, cleanup,72 persistent settled rocks and unchanged shared side boulders')

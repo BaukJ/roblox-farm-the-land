@@ -1,3 +1,9 @@
+## 1 November 2026 — Solid rubble piles around a central cart lane
+
+User supersedes the noncolliding20stud opening:72 larger overlapping stones now form solid two-layer side piles extending into the path. Rotated half-extents keep every stone outside±6studs, leaving a12stud central lane for the approximately6.85stud-wide minecart. CanCollide/CanQuery follow cleared visibility; hidden uncleared piles remain disabled. Touch remains disabled. Collapse timing, saved progress and other gates remain unchanged.
+
+RunCore, BakedRockfallRubble, Luau compilation and both place builds passed. Prepared tests/StudioRockfallPiles.lua for native floor/headroom, cart sweeps and side collision at all ten real gates. Studio synchronization, native collision/floor checks and visual review are pending: Computer Use repeatedly reported active user input; availability question is pending in the chat. Do not claim native verification or draft save for this revision until those steps run. Previous collapse-only verification below applies to the preceding revision. Existing unrelated forest/assets/generated work preserved outside this source/docs/test commit; both tracked places rebuilt. Not published.
+
 ## 1 November 2026 — Gravity-driven rockfall collapse and thicker rubble
 
 RockfallModel now releases24 owner-local unanchored boulders with modest outward velocity/spin; native gravity and floor/scenery collision drive the fall/roll. NoCollisionConstraints exclude player characters (including newly added parts/respawns) and the overlapping boulders from one another. Passage collision opens immediately. Rocks remain opaque for10seconds, fade over2seconds, then clean up at12.2seconds with listeners disconnected. Lasting owner-local verge rubble doubled36→72 in two layers; retained20stud visual opening and clear/rejoin visibility. No progression/save changes or geometry rebake.
