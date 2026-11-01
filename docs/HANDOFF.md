@@ -1,3 +1,9 @@
+## 1 November 2026 — Return after submitting ore sales
+
+Submitting an individual ore sale now closes its quantity screen and restores the same store’s ore list. Submitting Sell All returns to the two Sell from Bag / Sell from Warehouse buttons. This happens immediately on click/hold-E submission; existing server feedback still reports acceptance/rejection. Sale callbacks capture their store locally, fixing a stale hint’s nil-source concatenation seen in the prior Studio preview. Pricing, quantities, validation and saved state unchanged.
+
+RunCore and both builds passed. Native isolated actual drawSell callbacks passed both store menu returns, default/partial individual sale returns, store/ore isolation and Close; manual desktop Sell All navigation reviewed; portrait touch ore sale returned to its list and Sell All restored both store buttons. Synthetic stock and intercepted requests only, no real sales/grants. No fresh physical-phone or live transaction test. Sources synchronized to existing Studio draft; preview discarded, draft saved only, no publication. Unrelated forest/assets/generated changes preserved outside source/docs/test commit.
+
 ## 1 November 2026 — Polished orb pictures and true three-orb pack
 
 Shared UI.Preview now draws a glossy violet/azure orb with turquoise glow, reflections and a gold orbit. New TeleportCrystalPack preview draws three distinct orb models in a triangle. Both frame responsively for shop, shortcut/bag and popup sizes. Item shop uses each product’s actual preview kind and product name only (×3 retained); removed redundant1 orb/3 orbs lines. Orb purchase popup also uses the native pictures, retains ×3 in the product name, removes its duplicate amount/charge line and permits a two-line name. Coin marketplace artwork and all purchase IDs/prices/receipts/charges remain unchanged.

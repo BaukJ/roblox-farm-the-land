@@ -274,7 +274,8 @@ local function drawSell()
   end
   UI.Text(footer,"Choose where to sell ores from.",UDim2.fromScale(1,1));return
  end
- local storage=sellSource=="Bag" and bag or warehouse
+ local source=sellSource
+ local storage=source=="Bag" and bag or warehouse
  local ore=transferSelection and transferSelection.Source=="Sell" and transferSelection.Ore
  local function sell(all)
   if mode~="Sell" then return end
@@ -282,14 +283,17 @@ local function drawSell()
   for _,id in Config.InventoryOreOrder do
    basket[id]=ore and (id==ore and (all and storage[id].Value or math.clamp(selection[id],0,storage[id].Value)) or 0) or storage[id].Value
   end
-  request("Sell",basket,sellSource)
+  request("Sell",basket,source)
+  transferSelection=nil
+  if not ore then sellSource=nil end
+  render()
  end
  local hint=UI.Text(footer,"",UDim2.new(1,0,0,22),nil,13)
  if ore then
   -- Replace the entire sale contents, including the bulk-sale footer.
   local row=UI.Row(body,174);row.Name="SaleQuantity";row.BackgroundTransparency=1
   local icon=UI.Preview(row,"Ore",Config.Ores[ore].Color);icon.Size=UDim2.fromOffset(90,80);icon.Position=UDim2.new(.5,-45,0,0)
-  local heading=UI.Text(row,ore.." • "..sellSource,UDim2.new(1,-16,0,32),UDim2.fromOffset(8,82),20);heading.Name="SaleOreHeading"
+  local heading=UI.Text(row,ore.." • "..source,UDim2.new(1,-16,0,32),UDim2.fromOffset(8,82),20);heading.Name="SaleOreHeading"
   local controls=Instance.new("Frame");controls.Name="QuantityControls";controls.Size=UDim2.new(1,-16,0,54);controls.Position=UDim2.fromOffset(8,118);controls.BackgroundTransparency=1;controls.Parent=row
   local amount=UI.Text(controls,"",UDim2.new(1,0,0,28));amount.Name="Quantity"
   local sellButton=UI.Button(footer,"",UDim2.new(.68,-6,0,44),UDim2.new(.32,6,0,26),function()sell(false)end);sellButton.Name="SellQuantity"
@@ -305,7 +309,7 @@ local function drawSell()
    sellUnits=selection[ore];sellTotal=sellUnits*Config.Ores[ore].Value
   end)
  else
-  UI.Button(UI.Row(body,36),"← Sell menu • "..sellSource,UDim2.fromScale(1,1),nil,function()sellSource=nil;render()end)
+  UI.Button(UI.Row(body,36),"← Sell menu • "..source,UDim2.fromScale(1,1),nil,function()sellSource=nil;render()end)
   local details={};local grid=tileGrid(156)
   for _,id in Config.InventoryOreOrder do
    if storage[id].Value>0 then
@@ -325,7 +329,7 @@ local function drawSell()
    sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
   end)
  end
- watch(function()hint.Text=Input.TouchEnabled and (ore and "Choose a quantity or sell all of this ore." or "Sell all ores from "..sellSource.." • ◉ "..compact(sellTotal)) or (ore and "Hold E to sell the chosen quantity" or "Hold E to sell all • ◉ "..compact(sellTotal))end)
+ watch(function()hint.Text=Input.TouchEnabled and (ore and "Choose a quantity or sell all of this ore." or "Sell all ores from "..source.." • ◉ "..compact(sellTotal)) or (ore and "Hold E to sell the chosen quantity" or "Hold E to sell all • ◉ "..compact(sellTotal))end)
  local connection=RunService.RenderStepped:Connect(function()
   if mode~="Sell" or not hint.Parent then return end
   if sellHeld then
