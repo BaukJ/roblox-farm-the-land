@@ -1,3 +1,9 @@
+## 1 November 2026 — Finished central village well
+
+VillageArchitecture v2 replaces the plain well with staggered sandstone masonry and pale coping, inset water, iron-bound oak posts/braces, a wound-rope spindle/crank, open stave bucket, individual teal slate tiles, ridge caps and timber/brass gable details. World delegates well creation to that existing finishing module. Position, square, spawn and progression remain unchanged. Solid masonry/posts/roof; ornaments remain noncolliding/touch-free.
+
+RunCore, both builds and BakedWell passed, including preservation of all non-well geometry against .tools/BeforeWell.rbxlx and repeat-safe upgrades. Native StudioWell passed32 floor/headroom probes plus solid-wall/anchored-art checks at10:44:05; desktop EDIT visual reviewed. Sources/geometry synchronized to the existing Studio session, editor camera restored and draft saved only. No fresh Play/mobile/physical-phone check, no publication. Source/docs/tests/tool committed separately; generated places/assets retain unrelated existing forest changes. tools/UpdateWell.luau accepts the current place and bakes .tools/WellBake.rbxlx for Build -BakeFrom.
+
 ## 1 November 2026 — Clearer shop card wording
 
 Removed journeys-home copy from both item-shop orb offers, retaining name and quantity. Pickaxe Mines up to line is pale blue (#9FC9DC) using RichText; names remain white. No transaction or orb-charge changes. Shop source compiles and both places rebuilt. Native EDIT preview used actual source label expressions/shared ShopTile at280px desktop and160px phone-card widths: TextFits passed10:34:08, including longest pickaxe name and both orb offers. Preview visually reviewed and removed. Shop source synchronized; Studio draft saved only, not published. No fresh Play/physical phone test. Existing unrelated forest/generated changes preserved outside source commit.

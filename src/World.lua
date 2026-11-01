@@ -66,16 +66,7 @@ function World.Build()
  local square=part("Village square",Vector3.new(85,.18,80),Vector3.new(0,.09,100),Color3.fromRGB(145,145,132),Enum.Material.Cobblestone)
  for _,x in ipairs({-42,42}) do part("Square kerb",Vector3.new(1,.5,80),Vector3.new(x,.25,100),colors.Stone,Enum.Material.Cobblestone) end
  for _,z in ipairs({60,140}) do part("Square kerb",Vector3.new(85,.5,1),Vector3.new(0,.25,z),colors.Stone,Enum.Material.Cobblestone) end
- local water=part("Well water",Vector3.new(7,.2,7),Vector3.new(0,.45,100),Color3.fromRGB(68,151,166),Enum.Material.Glass); water.Transparency=.25; water.CanCollide=false
- for i=1,12 do
-  local angle=i*math.pi/6; local block=part("Well stone",Vector3.new(2.4,3,1.5),Vector3.new(math.sin(angle)*4,1.5,100+math.cos(angle)*4),Color3.fromRGB(157,160,148),Enum.Material.Cobblestone)
-  block.CFrame=CFrame.new(block.Position)*CFrame.Angles(0,angle,0)
- end
- for _,x in ipairs({-5.3,5.3}) do part("Well roof post",Vector3.new(.7,9,.7),Vector3.new(x,4.5,100),colors.Wood,Enum.Material.Wood) end
- beam("Well crossbeam",Vector3.new(-6,8,100),Vector3.new(6,8,100),.7,colors.Wood)
- part("Well rope",Vector3.new(.12,5,.12),Vector3.new(0,5.4,100),Color3.fromRGB(193,167,112),Enum.Material.Fabric)
- part("Well bucket",Vector3.new(1.4,1.4,1.4),Vector3.new(0,3,100),colors.Wood,Enum.Material.WoodPlanks)
- for _,side in ipairs({-1,1}) do local roof=part("Well shingle roof",Vector3.new(7,.5,11),Vector3.new(side*3,9.6,100),Color3.fromRGB(82,112,111),Enum.Material.Slate); roof.CFrame*=CFrame.Angles(0,0,side*-.35) end
+ -- VillageArchitecture builds the finished well after the village counters.
  local spawn=Instance.new("SpawnLocation"); spawn.Name="CampSpawn"; spawn.Size=Vector3.new(5,.25,5); spawn.Position=Vector3.new(0,.3,110); spawn.Anchored=true; spawn.Neutral=true; spawn.Duration=0; spawn.Transparency=1; spawn.CanCollide=false; spawn.Parent=map
  local workers=Instance.new("Folder"); workers.Name="ShopWorkers"; workers.Parent=map
  local workerNames={PickaxeShop="Rowan • Toolsmith",UpgradeShop="Ada • Quartermaster",TempleShop="Elder Orin • Valley priest",SellShop="Milo • Ore trader",WarehouseShop="Nora • Storekeeper",MinersShop="Finn • Engineer"}
