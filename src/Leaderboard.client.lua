@@ -39,6 +39,7 @@ local function setOpen(value)
  if value==opened then return end
  opened=value;shade.Visible=value;player:SetAttribute("LocalLeaderboardActive",value);player:SetAttribute("LocalDailyActive",value)
 end
+UI.DismissOutside(card,function()setOpen(false)end)
 UI.Button(card,"×",UDim2.fromOffset(40,36),UDim2.new(1,-50,0,10),function()setOpen(false)end)
 local selected="Server"
 for n,kind in {"Server","AllTime"} do

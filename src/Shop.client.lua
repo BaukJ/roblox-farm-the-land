@@ -61,6 +61,7 @@ local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;
 local close=UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),function()
  benchMode=nil;dismissedShop=nearShop;open(nil)
 end);close.Name="CloseShop";close.TextSize=24
+UI.DismissOutside(panel,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
 UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
  panel.Size=UDim2.new(.96,0,1,-16)
@@ -710,7 +711,7 @@ end
 local VillageClick=require(remotes.VillageClick)
 local restingAtBench=function(humanoid,map)return VillageClick.Resting(player,map)end
 VillageClick.Connect(player,function(key)
- local modes={PickaxeShop="Pickaxes",UpgradeShop="Upgrades",SellShop="Sell",WarehouseShop="Warehouse"}
+ local modes={TempleShop="Temple",PickaxeShop="Pickaxes",UpgradeShop="Upgrades",SellShop="Sell",WarehouseShop="Warehouse"}
  if modes[key] then benchMode=modes[key];dismissedShop=nil;open(benchMode) end
 end)
 local elapsed=0

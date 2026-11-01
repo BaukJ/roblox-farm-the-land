@@ -28,6 +28,7 @@ for i,offer in {{'SellOne','Sell 1 leg · ◉ 5','SpiderLeg'},{'SellAll','Sell a
  end);b.Name=offer[1];b.TextXAlignment=Enum.TextXAlignment.Center;buttons[offer[1]]=b
  local icon=UI.Preview(b,offer[3]);icon.Size=UDim2.fromOffset(40,40);icon.Position=UDim2.fromOffset(3,4)
 end
+UI.DismissOutside(card,close)
 UI.Button(card,'Close',UDim2.new(1,-40,0,36),UDim2.new(0,20,1,-48),close).Name='Close'
 UI.Responsive(gui,function(_,viewport)local width=math.min(540,viewport.X-24);card.Size=UDim2.fromOffset(width,420);local scale=card:FindFirstChildOfClass('UIScale') or Instance.new('UIScale',card);scale.Scale=math.min(1,(viewport.Y-24)/420);title.TextSize=width<420 and 22 or 24;words.TextSize=width<420 and 15 or 17;for _,b in buttons do b.TextSize=width<420 and 13 or 15 end end)
 local function busy()for _,a in {'LocalShopActive','LocalDailyActive','LocalGiftActive','LocalSettingsActive','LocalLevelActive','LocalTutorialActive'} do if player:GetAttribute(a) then return true end end;return player:GetAttribute('LocalMerchantActive') and player:GetAttribute('LocalMerchantKind')~='ForestTrader' end

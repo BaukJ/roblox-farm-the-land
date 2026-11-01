@@ -26,6 +26,7 @@ local function close()
  if not gui.Enabled then return end
  gui.Enabled=false;kind=nil;player:SetAttribute("LocalGiftActive",false)
 end
+UI.DismissOutside(panel,close)
 UI.Button(panel,"×",UDim2.fromOffset(34,34),UDim2.new(1,-44,0,10),close)
 local closeEvent=Instance.new("BindableEvent");closeEvent.Name="ClosePurchaseOffers";closeEvent.Parent=interface;closeEvent.Event:Connect(close)
 local function toast(message)

@@ -22,6 +22,11 @@ function Click.Target(map,ray)
   if intersection(ray,frame,size+Vector3.new(2,2,2)) then return "Leaderboard" end
  end
  local best,name=math.huge,nil
+ local temple=map:FindFirstChild("MiningTemple")
+ if temple then
+  local frame,size=temple:GetBoundingBox()
+  local t=intersection(ray,frame,size);if t then best=t;name="TempleShop" end
+ end
  for _,key in {"PickaxeShop","UpgradeShop","SellShop","WarehouseShop"} do
   local counter=map:FindFirstChild(key)
   if counter then

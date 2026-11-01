@@ -38,6 +38,7 @@ local Enum={Font={GothamBold="bold"}}
 local task={defer=function(fn)fn()end,delay=function(_,fn)fn()end}
 local requests={};local responsive
 local UI={}
+function UI.DismissOutside(card,callback) card.DismissOutside=callback end
 function UI.Text(parent,text,size,position,fontSize)
  local n=node("TextLabel");n.Text=text;n.Size=size;n.Position=position;n.TextSize=fontSize;n.Parent=parent;return n
 end

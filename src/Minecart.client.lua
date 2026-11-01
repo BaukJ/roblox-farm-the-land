@@ -19,6 +19,7 @@ end
 local function open()
  opened=true;shade.Visible=true;player:SetAttribute("LocalMerchantKind","Dorin");player:SetAttribute("LocalMerchantActive",true)
 end
+UI.DismissOutside(card,close)
 local closeButton=UI.Button(card,"Close",UDim2.new(.3,-24,0,60),UDim2.new(0,16,1,-76),close);closeButton.Name="Close"
 local buy=UI.Button(card,"",UDim2.new(.7,-24,0,60),UDim2.new(.3,8,1,-76),function()
  if pending or not canAfford then return end

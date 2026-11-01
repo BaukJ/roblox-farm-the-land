@@ -1,6 +1,6 @@
 -- Bench shopping uses the actual occupied village seat, never the Resting flag.
 local Access={}
-local shops={PickaxeShop=true,UpgradeShop=true,SellShop=true,WarehouseShop=true}
+local shops={PickaxeShop=true,UpgradeShop=true,SellShop=true,WarehouseShop=true,TempleShop=true}
 function Access.Allows(player,map,name)
  if not shops[name] or not map or not player:GetAttribute("ProfileReady") then return false end
  local character=player.Character

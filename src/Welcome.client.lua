@@ -67,12 +67,14 @@ local function update()
  elseif sideShowing then title.Text=sideShowing[2];message.Text=sideShowing[3]
  elseif entry then displayed=step;title.Text=entry[1];message.Text=entry[2] end
 end
-local button=UI.Button(card,"Got it",UDim2.new(1,-48,0,44),UDim2.fromOffset(24,225),function()
+local function dismiss()
  if energyShowing then energyDismissed=true;mining.GameRequest:FireServer("EnergyTipSeen")
  elseif sideShowing then sideDismissed[sideShowing[1]]=true;mining.GameRequest:FireServer("SideTipSeen",sideShowing[1])
  else dismissed=displayed;mining.GameRequest:FireServer("TutorialSeen",displayed) end
  gui.Enabled=false;task.defer(update)
-end);button.Name="Continue";button.BackgroundColor3=Color3.fromRGB(202,163,83);button.TextColor3=Color3.fromRGB(24,31,37)
+end
+UI.DismissOutside(card,dismiss)
+local button=UI.Button(card,"Got it",UDim2.new(1,-48,0,44),UDim2.fromOffset(24,225),dismiss);button.Name="Continue";button.BackgroundColor3=Color3.fromRGB(202,163,83);button.TextColor3=Color3.fromRGB(24,31,37)
 UI.Responsive(gui,function(_,viewport)
  if viewport.X<100 or viewport.Y<100 then return end
  local short=viewport.Y<450

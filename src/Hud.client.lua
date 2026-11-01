@@ -162,6 +162,7 @@ local function celebrate()
   Tween:Create(stroke,TweenInfo.new(.3),{Transparency=1}):Play()
   task.delay(.3,function() layer:Destroy();celebrating=false;player:SetAttribute("LocalLevelActive",false);celebrate() end)
  end
+ UI.DismissOutside(panel,finish)
  dismissCelebration=finish
  close.Activated:Connect(finish);if not first then task.delay(7,finish) end
 end

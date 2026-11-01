@@ -61,7 +61,8 @@ local function setOpen(value)
  else player:SetAttribute("LocalDailyActive",false);player:SetAttribute("LocalQuestActive",false) end
 end
 entry.Activated:Connect(function() setOpen(not opened) end)
-UI.Button(card,"×",UDim2.fromOffset(32,32),UDim2.new(1,-44,0,12),function()setOpen(false)end).Name="Close"
+local close=UI.Button(card,"×",UDim2.fromOffset(48,48),UDim2.new(1,-56,0,4),function()setOpen(false)end);close.Name="Close";close.TextSize=32
+UI.DismissOutside(card,function()setOpen(false)end)
 local lastDay;local lastReady;local lastChestReady=false;local toastUntil=0
 local function update()
  local state=Rules.Decode(player:GetAttribute("DailyQuests"))

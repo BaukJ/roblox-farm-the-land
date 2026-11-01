@@ -1,3 +1,9 @@
+## 1 November 2026 — Bench temple browsing and outside popup dismissal
+
+Mining temple now participates in whole-building bench clicks/taps and the server BenchAccess whitelist. Workshop remains visit-only; real occupied village-seat/profile/alive checks remain. Daily quests and five-minute gifts now use48px close buttons with32px X glyphs. Shared UI.DismissOutside connects existing close/acknowledgement paths for shops/bag/bin, daily screens and gifts, collector/Dorin/pedlar/dwarf, leaderboard, settings, purchase offers, loot receipts, tutorials and level notices. It checks rendered card bounds, ancestor visibility, enabled screens and higher display layers; destroyed cards release their input listener.
+
+RunCore and both builds passed. Native temple ray targeting and daily close dimensions passed in disposable Client Play. Desktop daily/quest/tutorial outside clicks passed; iPhone17Pro portrait daily/quest outside touch, quest inside-touch retention and isolated cloned collector-card touch dismissal passed. Collector fixture has no trading callbacks; no inventory/progression grants or resets. Physical phone and an actual seated temple transaction were not retested. Existing unrelated forest sources/assets/generated work preserved; source changes committed separately, generated places rebuilt with existing work. Studio synchronization completed; draft only, no publication.
+
 ## 1 November 2026 — Louder music and corrected slider direction
 
 User supersedes the previous slider direction: left is now off, right is loudest. Doubled music gain across the range: default middle1.20 (was0.60), maximum2.40 (was1.20). Labels/percentage and native assertions follow the new direction. Gear/toolbar layout unchanged; session preference still defaults to50.

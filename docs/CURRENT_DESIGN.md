@@ -228,7 +228,7 @@ Pedlar and dwarf show a shared server countdown above their heads. If an open co
 
 ## Player levels and resting shops (2026-10-29)
 
-Players show their XP-derived level above their heads, including after level changes and respawning. While seated on a village energy-rest bench, click or tap the actual pickaxe shop, item shop, ore trader or warehouse to use it without getting up. The leaderboard itself also opens its readable popup. No floating bench labels or Open buttons. Standing closes bench-only shop access; normal nearby-shop interaction continues. Temple and miner workshop still require a visit. Server validates an alive, loaded player actually occupying a tagged village Seat, rather than trusting a Resting flag. A saved tutorial on the third separate bench sit explains direct browsing while energy recovers. The capped visit count and pending/seen flags survive rejoining and clear on gameplay reset.
+Players show their XP-derived level above their heads, including after level changes and respawning. While seated on a village energy-rest bench, click or tap the actual pickaxe shop, item shop, mining temple, ore trader or warehouse to use it without getting up. The leaderboard itself also opens its readable popup. No floating bench labels or Open buttons. Standing closes bench-only shop access; normal nearby-shop interaction continues. The miner workshop still requires a visit. Server validates an alive, loaded player actually occupying a tagged village Seat, rather than trusting a Resting flag. A saved tutorial on the third separate bench sit explains direct browsing while energy recovers. The capped visit count and pending/seen flags survive rejoining and clear on gameplay reset.
 
 ## Village leaderboard
 
@@ -268,7 +268,7 @@ The forest has a winding trail, crooked trees, roots, scattered grave markers an
 
 Daily quest rows display ready-to-claim first, unfinished next and claimed last, retaining generated order within each group. Reorder immediately when progress or claims change; claim requests retain original quest IDs.
 
-Bench browsing accepts the whole wooden leaderboard including parchment, lower rows, frame and posts; its display SurfaceGuis do not consume world input. The full board takes priority over overlapping shop bounds. Shop click volumes cover awnings/roof/front/sides (42×32×40studs; warehouse52×38×60); temple and miner shop remain excluded.
+Bench browsing accepts the whole wooden leaderboard including parchment, lower rows, frame and posts; its display SurfaceGuis do not consume world input. The full board takes priority over overlapping shop bounds. Shop click volumes cover awnings/roof/front/sides (42×32×40studs; warehouse52×38×60); the mining temple uses its full building bounds; the miner shop remains excluded.
 
 
 ## Forest visibility and collector (30 October 2026)
@@ -283,3 +283,5 @@ Opening either rubbish bin for the first time triggers one saved introduction, a
 Torch end-of-life presentation: during the existing final30 held /150 placed seconds, flame size, brightness and light range smoothly decrease from100% to20%, then extinguish at expiry. Forest torch sight bonus and reach shrink with the light range. Burn duration, storage pause and placement wear stay unchanged. Legacy FlickerSeconds configuration names now specify this fade window.
 
 Shop card wording: orb offers show name and quantity without the journeys-home subtitle. Pickaxe names remain white; the separate Mines up to capability line uses pale blue (#9FC9DC).
+
+Popup dismissal (1Nov2026): clicking or tapping outside any popup closes it through the same dismissal action as its Close/Continue button, including daily quests, five-minute gifts, the leg collector, shops, merchants, settings, reward receipts and tutorial/level notices. Daily quests and five-minute gifts have48px close targets with32px X glyphs. Inside interactions remain active.

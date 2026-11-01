@@ -9,6 +9,7 @@ panel.Name="SettingsPanel";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=U
 panel.Size=UDim2.fromOffset(400,256);panel.BackgroundColor3=UI.Colors.Panel;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui
 local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,14);corner.Parent=panel
 local function close() panel.Visible=false;player:SetAttribute("LocalSettingsActive",false) end
+UI.DismissOutside(panel,close)
 UI.Text(panel,"SETTINGS",UDim2.new(1,-70,0,46),UDim2.fromOffset(18,8),21)
 UI.Button(panel,"X",UDim2.fromOffset(36,32),UDim2.new(1,-48,0,14),close)
 local blocked
