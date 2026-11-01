@@ -1,7 +1,7 @@
 local fail=false;local saveCount=0
 local Profiles={Save=function()saveCount+=1 end,GrantReward=function(_,grant)return grant() and not fail end}
 local Commerce={RedeemGold=function(p)p.leaderstats.Cash.Value+=p:GetAttribute('GoldCredit');p:SetAttribute('GoldCredit',0)end}
-local Drinks={Deliver=function()end};local task={spawn=function(fn,...)fn(...)end}
+local Drinks={Deliver=function()return 0 end};local task={spawn=function(fn,...)fn(...)end}
 local function fixture(id,level)
  local a={ProfileReady=true,XP=Progression.XPForLevel(level or 1)}
  local p={UserId=id or 7,leaderstats={Cash={Value=0}},Warehouse={}}
@@ -74,6 +74,21 @@ local function run(Service)
  local final=p.leaderstats.Cash.Value;local xp=p:GetAttribute('XP');local _,twice=Service.Claim(p,'Chest',clock)
  assert(twice==nil and p.leaderstats.Cash.Value==final and p:GetAttribute('XP')==xp)
  assert(p:GetAttribute('PendingTeleportCrystals')==1 and p:GetAttribute('PendingBread')==3,'Full-bag supplies preserved')
+ local deliver=Drinks.Deliver
+ for _,moved in {5,4,0} do
+  local customer=fixture();local ready=Rules.Generate(customer.UserId,Daily.Day(now),1)
+  for _,q in ready.Rows do q.Claimed=true end
+  customer:SetAttribute('DailyQuests',Rules.Encode(ready));customer:SetAttribute('PendingTeleportCrystals',1)
+  Drinks.Deliver=function(player,limits)
+   local left=moved
+   for _,key in {'EnergyDrinks','Bread','TeleportCrystals'} do local n=math.min(left,limits[key]);left-=n;player:SetAttribute('Pending'..key,player:GetAttribute('Pending'..key)-n) end
+   return moved
+  end
+  local _,award=Service.Claim(customer,'Chest',clock)
+  assert(award and award.Pending==(moved<5),'Quest chest warning must describe this award only')
+  assert(customer:GetAttribute('PendingTeleportCrystals')>=1,'Old quest shop stock retained')
+ end
+ Drinks.Deliver=deliver
  now+=86400;Service.Ensure(p,now);state=Rules.Decode(p:GetAttribute('DailyQuests'));assert(state.Day==1001 and Rules.Claimed(state)==0 and not state.Chest)
  -- Crossing midnight while waiting for a save lock cannot claim yesterday's reward.
  for _,q in state.Rows do q.Progress=q.Target end;p:SetAttribute('DailyQuests',Rules.Encode(state))

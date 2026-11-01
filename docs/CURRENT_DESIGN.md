@@ -23,6 +23,8 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Automation and settings
 
+- Daily gift and quest-chest pickup notices describe only undelivered supplies from that specific award. Older supplies waiting at the item shop do not trigger a new warning; notices avoid claiming the bag is currently full. Existing pending stock stays saved for manual pickup.
+
 - Shop cards use compact labels and ore costs as capped owned/required totals across bag and warehouse (for example Copper9/9). Pickaxe offers omit bag counts. Item shop wording: Torch; Warehouse box (+100 warehouse space); Second bag; Bread (faster energy recovery); Energy drink (instant energy recovery); Double Warehouse shelves (2x Warehouse storage). Shop cards are100px tall, rubbish-bin cards110px, with responsive columns. Wrench offers omit charge/in-bag counts; New miner and Wrench have a visible gap. The workshop landing page omits the editing explanation and uses that footer space for its list. Prices, charges, timings and purchase rules stay unchanged.
 
 - The item shop calls the optional paid unlock “Second bag”; internal SecondPouch save/pass IDs stay stable.

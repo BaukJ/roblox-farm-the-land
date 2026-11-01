@@ -63,14 +63,14 @@ function Service.Claim(player,index,clock,expectedDay)
   end
   write(player,state)
   player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+reward.Coins));Commerce.RedeemGold(player)
-  if chest then Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs}) end
+  if chest then
+   local delivered=Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs})
+   reward.Pending=delivered<reward.Drinks+reward.Bread+reward.Orbs
+  end
   awarded=true;return true
  end)
  busy[player]=nil
  if not awarded then return chest and "Claim all ten quest rewards to unlock the chest." or "This quest is not ready, or its reward is already yours." end
- if chest then
-  reward.Pending=(player:GetAttribute("PendingEnergyDrinks") or 0)+(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingTeleportCrystals") or 0)>0
- end
  return ok and (chest and "Your quest chest is yours!" or "Quest reward collected: ◉ "..reward.Coins) or "Reward collected. Your journal is still saving.",chest and reward or nil
 end
 function Service.Bind(player)

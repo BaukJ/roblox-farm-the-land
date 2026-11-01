@@ -64,7 +64,7 @@ local function showGift(reward,quest)
  if reward.Drinks>0 then table.insert(lines,reward.Drinks.." energy drink"..(reward.Drinks==1 and "" or "s")) end
  if reward.Bread>0 then table.insert(lines,reward.Bread.." bread") end
  rewardText.Text=table.concat(lines,"\n")
- pendingText.Text=reward.Pending and "Your bag is full. The rest of your supplies are at the item shop for pickup." or "A little treasure for your mining empire."
+ pendingText.Text=reward.Pending and "The rest of this reward's supplies are at the item shop for pickup." or "A little treasure for your mining empire."
  rewardShade.Visible=true
  local layer=Instance.new("Frame");layer.Name="GiftConfetti";layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=20;layer.Parent=rewardShade
  for i=1,36 do

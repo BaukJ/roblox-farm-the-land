@@ -1,6 +1,6 @@
 local Profiles={};local failSave=false;local calls=0
 function Profiles.GrantReward(_,grant) calls+=1;local accepted=grant();return accepted and not failSave end
-local Drinks={Deliver=function() end}
+local Drinks={Deliver=function() return 0 end}
 local Commerce={RedeemGold=function(p) p.leaderstats.Cash.Value+=p:GetAttribute("GoldCredit") or 0;p:SetAttribute("GoldCredit",0) end}
 local function fixture()
  local a={ProfileReady=true,XP=0,DailyClaimDay=-1,DailyCalendarDay=-1,DailyStreak=0}
@@ -58,6 +58,24 @@ local function run(Service,Daily)
  Service.Step(large,300,now);local largeAward;text,largeAward=Service.Claim(large,clock);assert(largeAward.Pending and largeAward.Orbs==3 and largeAward.Bread==5 and largeAward.Drinks==3)
  assert(large:GetAttribute("PendingTeleportCrystals")==3 and text:find("item shop"),"Full-bag large chest keeps three pending orbs and explains delivery")
  Service.Claim(large,clock);assert(large:GetAttribute("PendingTeleportCrystals")==3)
+ -- Old shop stock must not make a later coin/XP gift report overflow.
+ local old=fixture();old:SetAttribute("PendingTeleportCrystals",1)
+ Service.Step(old,300,now);local message,fresh=Service.Claim(old,clock)
+ assert(not fresh.Pending and not message:find("item shop") and old:GetAttribute("PendingTeleportCrystals")==1,"Old orb falsely marked a non-supply gift as pending")
+ -- A fully delivered chest also leaves older stock waiting without a warning.
+ local deliver=Drinks.Deliver
+ for _,moved in {5,4,0} do
+  local chest=fixture();chest:SetAttribute("PendingTeleportCrystals",1);chest:SetAttribute("DailyClaimDay",Daily.Day(now)-1);chest:SetAttribute("DailyStreak",4)
+  Drinks.Deliver=function(player,limits)
+   local left=moved
+   for _,key in {"EnergyDrinks","Bread","TeleportCrystals"} do local n=math.min(left,limits[key]);left-=n;player:SetAttribute("Pending"..key,player:GetAttribute("Pending"..key)-n) end
+   return moved
+  end
+  Service.Step(chest,300,now);local _,award=Service.Claim(chest,clock)
+  assert(award.Pending==(moved<5),"Only undelivered supplies in the current chest count")
+  assert(chest:GetAttribute("PendingTeleportCrystals")>=1,"Old shop stock must be retained")
+ end
+ Drinks.Deliver=deliver
  print("PASS daily chest orb counts, non-chest exclusion, full-bag backlog and duplicate/failed-save guards")
  print("PASS DAILY: five-minute gate, reconnect/day boundaries, ten-day cycle, skipped day, duplicate/failed-save/midnight claims, level-based XP/coins and both chests")
 end

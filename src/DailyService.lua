@@ -39,14 +39,14 @@ function Service.Claim(player,clock)
   player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+reward.Drinks)
   player:SetAttribute("PendingBread",(player:GetAttribute("PendingBread") or 0)+reward.Bread)
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+reward.Orbs)
-  Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs});Service.Step(player,0,now);awarded=true;grantedReward=reward
+  local delivered=Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs})
+  reward.Pending=delivered<reward.Drinks+reward.Bread+reward.Orbs
+  Service.Step(player,0,now);awarded=true;grantedReward=reward
   return true
  end)
  busy[player]=nil
  if awarded then
-  local waiting=(player:GetAttribute("PendingTeleportCrystals") or 0)+(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)>0
-  grantedReward.Pending=waiting
-  return ok and ("Today's reward is yours!"..(waiting and " Your bag is full. Collect the rest of your supplies at the item shop." or "")) or "Today's reward is yours. Your journal is still saving.",grantedReward
+  return ok and ("Today's reward is yours!"..(grantedReward.Pending and " Collect the rest of this reward's supplies at the item shop." or "")) or "Today's reward is yours. Your journal is still saving.",grantedReward
  end
  return "Your journal is busy. Try collecting your gift again in a moment."
 end

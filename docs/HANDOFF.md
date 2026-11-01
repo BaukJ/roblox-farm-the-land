@@ -727,3 +727,9 @@ Shop/UI shorten requested labels, remove pickaxe bag counts and wrench uses/coun
 
 RunCore and both builds passed. Native EDIT disposable StudioCompactShop preview passed text-fit at360/780px for all six requested item labels, costs and bin captions/timers; narrow shop and desktop/bin visuals reviewed. These are component previews, not full Play/touch-flow or physical-phone checks. Sources synchronized to the existing Studio session; draft only, not published. Prior forest work/generated assets remain separate. Studio was already showing user publication v253 on arrival; this task did not publish.
 
+## 1 November 2026 — Reward pickup notices ignore older shop stock
+
+DailyService/QuestService previously marked a reward Pending if any supplies remained at the shop, including an old orb from another award. They now compare this award's supply count with its limited Deliver result. Daily popup/toast describes remaining supplies from this reward without asserting current bag fullness. Old pending stock and manual pickup remain unchanged.
+
+Daily/quest regression harnesses cover an old orb plus a non-supply gift, fully delivered chest, partial chest and blocked chest, preserving old stock. RunCore and both builds passed. Native EDIT isolated harnesses passed09:02:50; final three sources synchronized to the existing Studio session and draft saved only. Existing unrelated forest edits and rebuilt artifacts remain outside the source commit. No publication or real profile changes.
+
