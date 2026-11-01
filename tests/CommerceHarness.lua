@@ -31,7 +31,7 @@ local Sprint={Drink=function()return false end,EatBread=function()return breadAc
 local Shop={Near=function()return near end}
 local Offers={ChestGold=function()return 5000 end,ShopChestGold=function(level,kind)return level*(kind=="SmallCoinChest" and 100 or 400)end}
 local testLevel=1
-local Progression={PlayerLevel=function()return testLevel end}
+local Progression={PlayerLevel=function()return testLevel end,MaxEnergy=function()return 1000 end}
 local capacity=30;local equipped=true
 Progression.Capacity=function()return capacity end
 local Rules={BagUsed=function(player)return (player:GetAttribute('EnergyDrinks') or 0)+(player:GetAttribute('Bread') or 0)+(player:GetAttribute('TeleportCrystals') or 0) end}
@@ -57,10 +57,12 @@ local function run(Service)
  Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='drink'});assert(p:GetAttribute('EnergyDrinks')==1)
  assert(Service.UseDrink(p):find('do not need') and p:GetAttribute('EnergyDrinks')==1,'Rejected drink is retained')
  assert(p:GetAttribute('ConsumedSequence')==nil,'Rejected drink has no animation')
- Sprint.Drink=function(_,amount)return amount==100 end
+ Sprint.Drink=function(_,amount)return amount==1000 end
  equipped=false;assert(Service.UseDrink(p):find('Equip') and p:GetAttribute('EnergyDrinks')==1,'Server rejects unequipped drink use');equipped=true
- Service.UseDrink(p);assert(p:GetAttribute('EnergyDrinks')==0)
+ Service.UseDrink(p);assert(p:GetAttribute('EnergyDrinks')==1 and Rules.DrinkCharges(p)==3)
  assert(p:GetAttribute('ConsumedSequence')==1 and p:GetAttribute('ConsumedKind')=='EnergyDrink','Accepted drink confirms its visual')
+ for _,remaining in {2,1,0} do Service.UseDrink(p);assert(Rules.DrinkCharges(p)==remaining) end
+ assert(p:GetAttribute('EnergyDrinks')==0,'Can expires after four full refills')
  p:SetAttribute('PendingGoldAmount',9000);p:SetAttribute('PendingGoldEncounter','visit');p:SetAttribute('PendingGoldProduct',102)
  p:SetAttribute('GoldOfferFloor',9000)
  assert(Service.ProcessReceipt({ProductId=102,PlayerId=42,PurchaseId='chest'})=='granted')
@@ -96,7 +98,7 @@ local function run(Service)
  testLevel=3;near=false;Service.RequestBread(p,false);assert(p.leaderstats.Cash.Value==100)
  capacity=100;near=true;Service.RequestBread(p,false);assert(p.leaderstats.Cash.Value==80 and p:GetAttribute("Bread")==1 and not p:GetAttribute('PedlarQuestPurchases'),'Ordinary shop does not count')
  breadAccept=false;Service.UseBread(p);assert(p:GetAttribute("Bread")==1,"Rejected stacking retains loaf")
- assert(p:GetAttribute('BreadTipTriggered')~=true and p:GetAttribute('ConsumedSequence')==1,'Rejected bread has no tip or visual')
+ assert(p:GetAttribute('BreadTipTriggered')~=true and p:GetAttribute('ConsumedSequence')==4,'Rejected bread has no tip or visual')
  breadAccept=true;Service.UseBread(p);assert(p:GetAttribute("Bread")==0);Service.RequestBread(p,true);assert(p.leaderstats.Cash.Value==70 and p:GetAttribute("Bread")==1,"Pedlar bread is half price");capacity=Rules.BagUsed(p);Service.RequestBread(p,true);assert(p.leaderstats.Cash.Value==70,"Full bag cannot charge");capacity=100
  assert(p:GetAttribute('PedlarQuestPurchases')==1,'Successful pedlar bread only; failed full-bag purchase excluded')
  capacity=100;local count=p:GetAttribute('EnergyDrinks')
@@ -105,7 +107,7 @@ local function run(Service)
  assert(p:GetAttribute('EnergyDrinks')==count+1,"Discounted drink receipt grants exactly once")
  assert(p:GetAttribute('PedlarQuestPurchases')==2,'Pedlar receipt advances once, replay does not count')
  assert(Profiles.ReceiptQuestCounts['pedlar-drink']==2,'Quest progress must be inside the durable receipt snapshot')
- assert(p:GetAttribute('BreadTipTriggered')==true and p:GetAttribute('ConsumedSequence')==2 and p:GetAttribute('ConsumedKind')=='Bread','Accepted bread triggers first-use tip and visual')
+ assert(p:GetAttribute('BreadTipTriggered')==true and p:GetAttribute('ConsumedSequence')==5 and p:GetAttribute('ConsumedKind')=='Bread','Accepted bread triggers first-use tip and visual')
  p:SetAttribute("GoldCredit",0)
  local before=p.leaderstats.Cash.Value;local dwarfRemoved=removed
  p:SetAttribute('PendingGoldAmount',12345);p:SetAttribute('PendingGoldProduct',102)

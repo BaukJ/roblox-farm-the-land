@@ -41,6 +41,7 @@ function Bin.Bag(player)
  return rows
 end
 function Bin.Condition(record)
+ if record.Kind=='EnergyDrinks' then return (record.Charges or 4)..'/4 uses' end
  if record.Kind=='Pickaxe' then return math.floor(record.Durability/Config.Pickaxes[record.Type].Durability*100)..'% condition'
  elseif record.Kind=='Miner' then local b=Rules.Build(record.Build);return math.floor(record.HeadDurability/Config.Heads[b.Head].Durability*100)..'% drill condition'
  elseif record.Kind=='SpannerUses' then return record.Uses..' repair uses'

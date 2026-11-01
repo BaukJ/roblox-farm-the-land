@@ -131,12 +131,12 @@ end
 function Service.UseDrink(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("EnergyDrinks") or 0)<1 then return "You have no energy drinks." end
  if not Drinks.Equipped(player) then return "Equip an energy drink from your toolbelt first." end
- if not Sprint.Drink(player,Config.DrinkEnergy) then return "You do not need an energy drink right now." end
- player:SetAttribute("EnergyDrinks",player:GetAttribute("EnergyDrinks")-1)
+ if not Sprint.Drink(player,Progression.MaxEnergy(player)) then return "You do not need an energy drink right now." end
+ Rules.SpendDrink(player)
  player:SetAttribute("ConsumedKind","EnergyDrink")
  player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
- return "Energy drink used: up to +100 energy."
+ return "Energy fully restored."
 end
 -- Called only after the merchant has validated distance, dialogue and reservation.
 function Service.PromptProduct(player,kind,amount,encounter)

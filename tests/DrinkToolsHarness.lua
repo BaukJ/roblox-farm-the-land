@@ -27,12 +27,12 @@ local function run(Drinks)
  function character:FindFirstChildOfClass(class)if class=='Humanoid' then return h end;for _,tool in self:GetChildren()do if tool:IsA(class)then return tool end end end
  function p:FindFirstChildOfClass(class)if class=='Backpack' then return backpack end end
  Drinks.Sync(p);local tool=backpack:GetChildren()[1]
- assert(tool and tool:GetAttribute('EnergyDrinkTool') and tool.Name=='Energy drink ×2' and not tool.CanBeDropped)
+ assert(tool and tool:GetAttribute('EnergyDrinkTool') and tool.Name=='Energy drink ×2 • 4/4' and not tool.CanBeDropped)
  assert(tool.Grip and tool:GetChildren()[1].Shape==Enum.PartType.Cylinder,'Carried drink is a can with an upright grip')
  Drinks.Sync(p);assert(#backpack:GetChildren()==1,'Sync does not duplicate native tools')
  Drinks.Equip(p);assert(Drinks.Equipped(p)==tool,'Bag can equip the real server tool')
  p:SetAttribute('EnergyDrinks',1);Drinks.Sync(p)
- assert(Drinks.Equipped(p)==tool and tool.Name=='Energy drink ×1','Stack updates preserve equipped tool')
+ assert(Drinks.Equipped(p)==tool and tool.Name=='Energy drink ×1 • 4/4','Stack updates preserve equipped tool')
  p:SetAttribute('EnergyDrinks',0);Drinks.Sync(p);assert(tool.Destroyed and not Drinks.Equipped(p),'Last drink removes its tool')
  used=5;p:SetAttribute('PendingEnergyDrinks',2)
  assert(Drinks.Deliver(p)==0 and p:GetAttribute('EnergyDrinks')==0,'No paid delivery can overfill bag')

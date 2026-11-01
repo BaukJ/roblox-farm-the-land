@@ -62,3 +62,8 @@ assert(select(2,Service.Transfer(separate,'Take','5',1,5002)))
 currentBin='BinRight';assert(select(2,Service.Transfer(separate,'Take','6',1,5002)))
 assert(separate:GetAttribute('Bread')==2)
 print('PASS independent bins: each deposit stays in its bin, opposite-bin claims rejected, both contents retained')
+
+p:SetAttribute('EnergyDrinks',4);Rules.DrinkWrite(p,{1,1,1})
+for expected=1,4 do local drink=Service.RemoveOne(p,'EnergyDrinks');assert(drink.Charges==expected);assert(Service.GiveOne(low,drink)) end
+assert(low:GetAttribute('EnergyDrinks')==4 and low:GetAttribute('DrinkOneUse')==1 and low:GetAttribute('DrinkTwoUses')==1 and low:GetAttribute('DrinkThreeUses')==1,'Bin transfers preserve each can wear')
+print('PASS bin transfers conserve every remaining drink use')

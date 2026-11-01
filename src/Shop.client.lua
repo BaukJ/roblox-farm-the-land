@@ -218,7 +218,7 @@ local function drawUpgrades()
    UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player),Config.Bread.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
-  caption.Text="Energy drink (instant energy recovery)"
+  caption.Text="Energy drink (4 full energy refills)"
   local definition=CommerceConfig.Products.EnergyDrink
   watch(function()
    local info=passInfo[definition.Id]
@@ -454,6 +454,7 @@ local function drawInventory()
     local connection=RunService.Heartbeat:Connect(function() if card.Parent then UI.Durability(card,Rules.TorchFraction(player)) end end)
     card.Destroying:Connect(function() connection:Disconnect() end)
    end
+   if key=="EnergyDrinks" then UI.Durability(card,Rules.DrinkCharges(player)/4) end
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
  end
@@ -814,6 +815,7 @@ player:GetAttributeChangedSignal("SpannerUses"):Connect(function() changed(true)
 player:GetAttributeChangedSignal("Torches"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
+for _,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()

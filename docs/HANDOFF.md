@@ -1,3 +1,11 @@
+## 1 November 2026 — Four-use full-refill energy drinks and new Robux prices
+
+Each energy drink now has four successful uses, each restoring energy to the full upgraded maximum (up to1,000). One can remains one bag space until its fourth use. Full-energy/dead/unequipped/unready rejection retains uses. Rules stores separate1/2/3-use partial-can counts; ProfileCodec preserves them as DrinkWear and legacy cans start fresh. Death chests, bin transfers and reset preserve/clear wear with the corresponding carried cans. Existing reward/receipt/admin quantities remain can counts. Bag/toolbelt cards show remaining-use bars; native Tool names show active uses.
+
+CommerceConfig and actual Roblox catalog updated/verified: standard drink50 Robux, single orb20, three-orb pack40. Existing pedlar half-price policy retained at25 Robux. Both drink listing descriptions updated for four full refills; managed pricing remains disabled. Orb charges stay three each; listing/save IDs unchanged. Catalog changes are already applied independently of game publication.
+
+RunCore, RunSharedBin, both place builds and diff whitespace checks passed. Native EDIT StudioDrinkUses passed22:57:43 with a synthetic rig and no-save service: four zero→1,000 refills, full-energy rejection and last-can removal. Native desktop280px/phone180px offer text fit and all four use-bar fractions passed and were visually reviewed. No real inventory/progression grants, resets or purchases. Fixture removed; sources synchronized to existing Studio draft. No physical-phone/touch or live cloud receipt/rejoin test. Not published. Pre-existing forest/assets/generated changes preserved; source/docs/test commit excludes unrelated work, while both tracked place outputs are rebuilt.
+
 ## 1 November 2026 — Solid rubble piles around a central cart lane
 
 User supersedes the noncolliding20stud opening:72 larger overlapping stones now form solid two-layer side piles extending into the path. Rotated half-extents keep every stone outside±6studs, leaving a12stud central lane for the approximately6.85stud-wide minecart. CanCollide/CanQuery follow cleared visibility; hidden uncleared piles remain disabled. Touch remains disabled. Collapse timing, saved progress and other gates remain unchanged.

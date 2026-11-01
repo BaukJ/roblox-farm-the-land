@@ -40,7 +40,7 @@ local function purchase()
 end
 drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarDrink","EnergyDrink",Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
-drinkText.Text="Energy drink\nRestores up to 100 energy. Equip to drink."
+drinkText.Text="Energy drink\n4 uses. Full energy recovery."
 local torch,torchText,torchPrice=UI.ShopTile(cards,"BuyPedlarTorch","Torch",Color3.fromRGB(237,162,69),function()
  if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyTorch",current.Encounter) end
 end)

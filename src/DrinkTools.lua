@@ -64,8 +64,8 @@ function Drinks.Sync(player)
   end
   existing.Parent=backpack
  end
- existing.Name=(torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
- existing.ToolTip=torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Flame and light gradually shrink before burning out. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat to recover energy twice as fast for one minute." or "Equip and drink to restore up to 100 energy."
+ existing.Name=(torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count..(not torch and not crystal and not bread and (" • "..Rules.DrinkCharges(player).."/4") or "")..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
+ existing.ToolTip=torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Flame and light gradually shrink before burning out. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat to recover energy twice as fast for one minute." or "Four uses per can. Each use fully restores energy."
 end
  end
 end
@@ -85,7 +85,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {"Torches","TeleportCrystals","TeleportOrbOneCharge","TeleportOrbTwoCharges","PendingTeleportCrystals","Bread","EnergyDrinks","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {"Torches","TeleportCrystals","TeleportOrbOneCharge","TeleportOrbTwoCharges","PendingTeleportCrystals","Bread","EnergyDrinks","DrinkOneUse","DrinkTwoUses","DrinkThreeUses","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA("IntValue") then value.Changed:Connect(update) end end

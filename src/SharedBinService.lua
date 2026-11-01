@@ -72,7 +72,12 @@ function Service.RemoveOne(player,key)
   local uses=player:GetAttribute(key) or 0;if uses<1 then return end
   local moved=(uses-1)%Config.Spanner.Uses+1;player:SetAttribute(key,uses-moved)
   return {Kind=key,Uses=moved}
- elseif key=='Bread' or key=='EnergyDrinks' or key=='SpiderLegs' then
+ elseif key=='EnergyDrinks' then
+  local charges=Rules.DrinkCharges(player);if charges==0 then return end
+  local wear=Rules.DrinkRead(player);if charges<4 then wear[charges]-=1 end
+  Rules.DrinkWrite(player,wear);player:SetAttribute(key,player:GetAttribute(key)-1)
+  return {Kind=key,Charges=charges}
+ elseif key=='Bread' or key=='SpiderLegs' then
   local count=player:GetAttribute(key) or 0;if count<1 then return end
   player:SetAttribute(key,count-1);return {Kind=key}
  end
@@ -85,6 +90,9 @@ function Service.GiveOne(player,record)
  if record.Kind=='Pickaxe' then bag.Pickaxes={{Kind=record.Type,Durability=record.Durability,Id=id}}
  elseif record.Kind=='Miner' then bag.Miners={{Build=record.Build,HeadDurability=record.HeadDurability,PaidParts=record.PaidParts,Id=id}}
  elseif record.Kind=='Torches' then bag.Torches=1;bag.TorchWear=tostring(record.Seconds)
+ elseif record.Kind=='EnergyDrinks' then
+  bag.EnergyDrinks=1;bag.DrinkWear={0,0,0};local charges=record.Charges or 4
+  if charges<4 then bag.DrinkWear[charges]=1 end
  elseif record.Kind=='TeleportCrystals' then bag.TeleportCrystals=1;bag.TeleportOrbOneCharge=record.Charges==1 and 1 or 0;bag.TeleportOrbTwoCharges=record.Charges==2 and 1 or 0
  elseif record.Kind=='SpannerUses' then bag.SpannerUses=record.Uses
  else bag[record.Kind]=1 end

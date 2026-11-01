@@ -10,6 +10,7 @@ local contents={}
 local fullNotices={}
 function Chests.Capture(player)
  local bag={SpiderLegs=player:GetAttribute("SpiderLegs") or 0,Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
+ bag.DrinkWear=Rules.DrinkRead(player)
  local wear;bag.Torches,wear=Rules.TorchRead(player);local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end;bag.TorchWear=table.concat(encoded,",")
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n>0 then bag.Ores[ore]=n end end
@@ -90,6 +91,9 @@ function Chests.Transfer(player,bag)
  if bread>0 then player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
  local drinks=math.min(bag.EnergyDrinks or 0,free);received.EnergyDrinks=drinks
  if drinks>0 then
+  local dw=bag.DrinkWear or {};local wear=Rules.DrinkWear(bag.EnergyDrinks,dw[1],dw[2],dw[3]);local own=Rules.DrinkRead(player);local left=drinks
+  for i,n in wear do local moved=math.min(n,left);wear[i]-=moved;own[i]+=moved;left-=moved end
+  bag.DrinkWear=wear;Rules.DrinkWrite(player,own)
   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+drinks)
   bag.EnergyDrinks-=drinks;free-=drinks;count+=drinks
  end

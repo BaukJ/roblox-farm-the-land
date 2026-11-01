@@ -30,7 +30,7 @@ The pickaxe shop shows every tool, with a translucent level-needed overlay on lo
 
 ## Costs and earning potential
 
-Robux extras (implemented, listings configured, draft saved; unpublished): energy drink 10 Robux, one permanent second bag unlock 100, followed by independent coin upgrades, permanent doubled warehouse shelves 500, shared visiting dwarf's level-scaled cash chest 100. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
+Robux extras (implemented, listings configured, draft saved; unpublished): energy drink 50 Robux, one permanent second bag unlock 100, followed by independent coin upgrades, permanent doubled warehouse shelves 500, shared visiting dwarf's level-scaled cash chest 100. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
 
 Ore sale values and extraction strengths remain unchanged. Wooden costs $5, Copper $500, Iron $2,000; subsequent pickaxe cash prices multiply by 1.7. Later pickaxes also require a recently accessible ore trade-in, never an inaccessible crafting ingredient. Tests traverse every road gate and ensure its required trade-in is available before that gate.
 
@@ -43,7 +43,7 @@ Existing ores, cash, upgrades and owned equipment remain in saves; XP is not art
 Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifetime values, server purchase checks, per-hit XP, save round trips, repair logic and all road-resource dependencies. Balance still needs playtesting, particularly late-game travel, storage and replacement-tool frequency.
 
 
-Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 10 Robux at the shop or 5 from the pedlar.
+Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 50 Robux at the shop or 25 from the pedlar; each can has four full-energy refills.
 
 Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level100 120m/480m. Permanent Double XP costs500 Robux and doubles successful manual mining XP, retaining unchanged daily gifts/admin level targets. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
 
@@ -72,3 +72,5 @@ The pedlar-purchase quest pays3×base and becomes eligible at level3, allowing a
 Dorin offers one permanent personal minecart for5,000 coins and20 Bauxite held in the bag. It stores100 ores, with no recurring payment; cart cargo and position are saved.
 
 Torch end-of-life presentation: during the existing final30 held /150 placed seconds, flame size, brightness and light range smoothly decrease from100% to20%, then extinguish at expiry. Forest torch sight bonus and reach shrink with the light range. Burn duration, storage pause and placement wear stay unchanged. Legacy FlickerSeconds configuration names now specify this fade window.
+
+Village teleport orb prices (1Nov2026): one orb20 Robux, three orbs40 Robux. Each orb retains three teleport charges. Standard four-use energy drink50 Robux; pedlar25 at the existing half-price discount. Roblox catalog prices verified, managed pricing disabled.

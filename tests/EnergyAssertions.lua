@@ -49,6 +49,8 @@ h.Health=0;assert(not Sprint.Drink(p,100),'Dead players cannot drink');h.Health=
 attrs.Endurance=0
 print('PASS capped energy drinks, full-energy rejection, death guards and preserved admin bonus')
 
+attrs.Endurance=20;Sprint.Reset(p,0);assert(Sprint.Drink(p,Progression.MaxEnergy(p)) and attrs.Energy==1000,'Full refill reaches highest upgraded maximum from exhausted zero')
+attrs.Endurance=0
 attrs.Run=1;Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(h.WalkSpeed==18)
 attrs.Run=30;Sprint.Step(p,0);assert(h.WalkSpeed==81)
 attrs.Endurance=20;attrs.Recovery=20;Sprint.Reset(p);assert(attrs.Energy==1000 and attrs.MaxEnergy==1000)

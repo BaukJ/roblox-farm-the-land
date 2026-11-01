@@ -98,3 +98,15 @@ do
  assert(Config.Torch.HeldSeconds==300 and Config.Torch.PlacedMultiplier==5 and Config.Torch.FlickerSeconds==150 and Config.Torch.HeldFlickerSeconds==30)
  print("PASS torch exact elapsed burn, partial identity, pause, burnout, legacy/invalid wear and5x placed timing")
 end
+
+do
+ local p={a={EnergyDrinks=2}}
+ function p:GetAttribute(k)return self.a[k]end
+ function p:SetAttribute(k,v)self.a[k]=v end
+ for i=1,8 do assert(Rules.DrinkCharges(p)==4-(i-1)%4);assert(Rules.SpendDrink(p)) end
+ assert(p.a.EnergyDrinks==0 and not Rules.SpendDrink(p))
+ p.a={EnergyDrinks=4,DrinkOneUse=1,DrinkTwoUses=1,DrinkThreeUses=1}
+ for _,n in {1,2,1,3,2,1,4,3,2,1} do assert(Rules.DrinkCharges(p)==n);Rules.SpendDrink(p) end
+ local w=Rules.DrinkWear(2,1,9,-1);assert(w[1]==1 and w[2]==1 and w[3]==0)
+ print('PASS four-use drinks, mixed wear priority, legacy fresh cans and invalid wear normalization')
+end

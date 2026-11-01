@@ -44,6 +44,7 @@ function Codec.Capture(player)
  data.SmallCoinChestOfferFloor=player:GetAttribute("SmallCoinChestOfferFloor") or 0
  data.LargeCoinChestOfferFloor=player:GetAttribute("LargeCoinChestOfferFloor") or 0
  data.EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0
+ data.DrinkWear=Rules.DrinkRead(player)
  data.SecondPouchRank=player:GetAttribute("SecondPouchRank") or 0
  data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
  data.PendingBread=player:GetAttribute("PendingBread") or 0
@@ -95,6 +96,8 @@ function Codec.Apply(player,data)
  player:SetAttribute("SmallCoinChestOfferFloor",count(data.SmallCoinChestOfferFloor,1e12))
  player:SetAttribute("LargeCoinChestOfferFloor",count(data.LargeCoinChestOfferFloor,1e12))
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
+ local dw=type(data.DrinkWear)=="table" and data.DrinkWear or {}
+ Rules.DrinkWrite(player,Rules.DrinkWear(count(data.EnergyDrinks),dw[1],dw[2],dw[3]))
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
  player:SetAttribute("PendingBread",count(data.PendingBread))

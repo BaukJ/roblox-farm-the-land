@@ -31,6 +31,7 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+
  do local p=player();p:SetAttribute("RubbishBinTipTriggered",true);p:SetAttribute("RubbishBinTipSeen",true);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("RubbishBinTipTriggered") and again:GetAttribute("RubbishBinTipSeen"),"Bin tutorial state lost on rejoin") end
  do local p=player();p:SetAttribute("SpiderLegs",47);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("SpiderLegs")==47,"Spider legs survive actual codec");assert(Codec.Apply(again,{Version=2,SpiderLegs=-1}));assert(again:GetAttribute("SpiderLegs")==0) end
  do
@@ -104,6 +105,7 @@ local function run(Codec,Items)
  assert(p.Warehouse.Copper.Value==98 and p.Warehouse.Coal.Value==8,"Stored ore lost")
  assert(p.Placements:FindFirstChild("Copper_1"):GetAttribute("HeadDurability")==201,"Migrated wear lost")
  assert(p.leaderstats.Cash.Value==123 and p.Placements:FindFirstChild("Coal_1"))
+ p:SetAttribute("EnergyDrinks",4);Rules.DrinkWrite(p,{1,1,1})
  p:SetAttribute("TeleportCrystals",7);p:SetAttribute("TeleportOrbOneCharge",2);p:SetAttribute("TeleportOrbTwoCharges",3);p:SetAttribute("PendingTeleportCrystals",3);
  p:SetAttribute("Bread",4);p:SetAttribute("EnergyDrinks",3);p:SetAttribute("GoldCredit",1234);p:SetAttribute("GoldOfferFloor",50000)
  p:SetAttribute("PendingEnergyDrinks",2);Positions.Load(p,{X=140,Y=-65,Z=-200,Yaw=1})
@@ -115,6 +117,7 @@ local function run(Codec,Items)
  p:SetAttribute("PendingGoldProduct",12345678901);p:SetAttribute("PendingGoldAmount",50000);p:SetAttribute("PendingGoldEncounter","encounter-a")
  p:SetAttribute("Torches",7);p:SetAttribute("TorchWear","125.25,250");p:SetAttribute("XP",987);local snapshot=Codec.Capture(p);assert(snapshot.XP==987)
  local nextPlayer=player();assert(Codec.Apply(nextPlayer,snapshot));assert(nextPlayer:GetAttribute("Torches")==7,"Torch inventory survives rejoin");assert(nextPlayer:GetAttribute("TorchWear")=="125.25,250" and Rules.TorchFraction(nextPlayer)==125.25/300,"Individual torch wear survives rejoin");assert(nextPlayer:GetAttribute("XP")==987 and nextPlayer:GetAttribute("Level")==4)
+ assert(nextPlayer:GetAttribute("EnergyDrinks")==3 and nextPlayer:GetAttribute("DrinkOneUse")==1 and nextPlayer:GetAttribute("DrinkThreeUses")==1,"Drink wear survives rejoin")
  assert(nextPlayer:GetAttribute("TeleportOrbOneCharge")==2 and nextPlayer:GetAttribute("TeleportOrbTwoCharges")==3,"Orb wear survives rejoin")
  assert(nextPlayer:GetAttribute("TeleportCrystals")==7 and nextPlayer:GetAttribute("PendingTeleportCrystals")==3,"Carried and pending crystals survive rejoin")
  assert(nextPlayer:GetAttribute("Bread")==4 and nextPlayer:GetAttribute("EnergyDrinks")==3 and nextPlayer:GetAttribute("GoldCredit")==1234 and nextPlayer:GetAttribute("GoldOfferFloor")==50000)

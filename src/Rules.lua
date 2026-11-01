@@ -3,6 +3,33 @@ local Rules={}
 function Rules.Integer(n,max)
  return typeof(n)=="number" and n==n and n>=0 and n%1==0 and n<=(max or 1e12)
 end
+-- Fresh cans have four uses; separate partial counts preserve wear on transfers.
+function Rules.DrinkWear(total,one,two,three)
+ total=Rules.Integer(total,1e9) and total or 0
+ local out={}
+ for i,n in {one or 0,two or 0,three or 0} do
+  out[i]=math.min(total,Rules.Integer(n,1e9) and n or 0);total-=out[i]
+ end
+ return out
+end
+function Rules.DrinkRead(player)
+ return Rules.DrinkWear(player:GetAttribute("EnergyDrinks"),player:GetAttribute("DrinkOneUse"),player:GetAttribute("DrinkTwoUses"),player:GetAttribute("DrinkThreeUses"))
+end
+function Rules.DrinkWrite(player,wear)
+ for i,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses"} do player:SetAttribute(key,wear[i]) end
+end
+function Rules.DrinkCharges(player)
+ if (player:GetAttribute("EnergyDrinks") or 0)<1 then return 0 end
+ for i,n in Rules.DrinkRead(player) do if n>0 then return i end end
+ return 4
+end
+function Rules.SpendDrink(player)
+ local charges=Rules.DrinkCharges(player);if charges==0 then return false end
+ local wear=Rules.DrinkRead(player)
+ if charges<4 then wear[charges]-=1 end
+ if charges>1 then wear[charges-1]+=1 else player:SetAttribute("EnergyDrinks",player:GetAttribute("EnergyDrinks")-1) end
+ Rules.DrinkWrite(player,wear);return true
+end
 -- Partly used orbs remain separate from fresh three-charge orbs.
 function Rules.OrbWear(total,one,two)
  total=Rules.Integer(total,1e9) and total or 0
