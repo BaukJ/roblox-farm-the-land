@@ -269,75 +269,75 @@ local function drawSell()
   local row=UI.Row(body,80);row.BackgroundTransparency=1
   for i,source in {"Bag","Warehouse"} do
    UI.Button(row,"Sell from "..source,UDim2.new(.5,-4,1,0),UDim2.new((i-1)*.5,(i-1)*4,0,0),function()
-    sellSource=source;local storage=source=="Bag" and bag or warehouse
-    for _,id in Config.InventoryOreOrder do selection[id]=storage[id].Value end
-    render()
+    sellSource=source;transferSelection=nil;render()
    end).Name="SellFrom"..source
   end
   UI.Text(footer,"Choose where to sell ores from.",UDim2.fromScale(1,1));return
  end
  local storage=sellSource=="Bag" and bag or warehouse
- UI.Button(UI.Row(body,36),"← Sell menu • "..sellSource,UDim2.fromScale(1,1),nil,function() sellSource=nil;render() end)
- local details={}
- local grid=tileGrid(156)
- for _,id in ipairs(Config.InventoryOreOrder) do
-  if storage[id].Value>0 then
-   local row=UI.Button(grid,"",UDim2.new(),nil,function() transferSelection={Ore=id,Source="Sell"};render() end);row.Name="SellOre_"..id
-   local icon=UI.Preview(row,"Ore",Config.Ores[id].Color);icon.Size=UDim2.new(1,-12,0,78);icon.Position=UDim2.fromOffset(6,2);icon.CurrentCamera.FieldOfView=35
-   local text=UI.Text(row,"",UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),12);details[id]=text
+ local ore=transferSelection and transferSelection.Source=="Sell" and transferSelection.Ore
+ local function sell(all)
+  if mode~="Sell" then return end
+  local basket={}
+  for _,id in Config.InventoryOreOrder do
+   basket[id]=ore and (id==ore and (all and storage[id].Value or math.clamp(selection[id],0,storage[id].Value)) or 0) or storage[id].Value
   end
- end
- if not next(details) then labelRow("No ores here to sell.",50) end
- local toggle=UI.Button(footer,"Toggle all",UDim2.new(.5,-6,0,44),UDim2.fromOffset(0,26),function()
-  local all=true
-  for _,id in ipairs(Config.InventoryOreOrder) do if selection[id]~=storage[id].Value then all=false; break end end
-  for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=all and 0 or storage[id].Value end
-  refresh()
- end)
- toggle.Name="ToggleAll"
- local function sell()
-  if mode~="Sell" or sellUnits<=0 then return end
-  local basket={}; for _,id in ipairs(Config.InventoryOreOrder) do basket[id]=selection[id] end
   request("Sell",basket,sellSource)
  end
- local sellButton=UI.Button(footer,"",UDim2.new(.5,-6,0,44),UDim2.new(.5,6,0,26),sell)
- sellButton.Name="SellButton"
- local hint=UI.Text(footer,Input.TouchEnabled and "Choose quantities, then tap Sell" or "Hold E to sell this selection",UDim2.new(1,0,0,22),UDim2.new(),14)
- watch(function()
-  sellTotal=0;sellUnits=0
-  for _,id in ipairs(Config.InventoryOreOrder) do
-   selection[id]=math.clamp(selection[id],0,storage[id].Value)
-   local value=selection[id]*Config.Ores[id].Value; sellTotal+=value;sellUnits+=selection[id]
-   if details[id] then details[id].Text=id.." • ◉ "..compact(Config.Ores[id].Value).." each\n"..selection[id].." / "..storage[id].Value.." selected • ◉ "..compact(value) end
+ local hint=UI.Text(footer,"",UDim2.new(1,0,0,22),nil,13)
+ if ore then
+  -- Replace the entire sale contents, including the bulk-sale footer.
+  local row=UI.Row(body,194);row.Name="SaleQuantity";row.BackgroundTransparency=1
+  local icon=UI.Preview(row,"Ore",Config.Ores[ore].Color);icon.Size=UDim2.fromOffset(90,80);icon.Position=UDim2.new(.5,-45,0,0)
+  local heading=UI.Text(row,ore.." • "..sellSource,UDim2.new(1,-16,0,32),UDim2.fromOffset(8,82),20);heading.Name="SaleOreHeading"
+  local controls=Instance.new("Frame");controls.Name="QuantityControls";controls.Size=UDim2.new(1,-16,0,72);controls.Position=UDim2.fromOffset(8,118);controls.BackgroundTransparency=1;controls.Parent=row
+  local amount=UI.Text(controls,"",UDim2.new(1,0,0,28));amount.Name="Quantity"
+  local sellButton=UI.Button(footer,"",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),function()sell(false)end);sellButton.Name="SellQuantity"
+  local sellAll=UI.Button(footer,"",UDim2.new(.65,-6,0,44),UDim2.new(.35,6,0,78),function()sell(true)end);sellAll.Name="SellAllOre"
+  UI.Button(footer,"Close",UDim2.new(.35,-6,0,44),UDim2.fromOffset(0,78),function()transferSelection=nil;render()end).Name="CloseSaleQuantity"
+  local slider=UI.Slider(controls,function()return 0,storage[ore].Value,selection[ore]end,function(n)
+   selection[ore]=n;sellUnits=n;sellTotal=n*Config.Ores[ore].Value;amount.Text=compact(n).." / "..compact(storage[ore].Value).." • ◉ "..compact(Config.Ores[ore].Value).." each"
+   sellButton.Text="Sell "..compact(n).." "..ore.." • ◉ "..compact(n*Config.Ores[ore].Value)
+   sellButton.BackgroundColor3=n>0 and UI.Colors.Accent or UI.Colors.Row
+  end,function(n)selection[ore]=n end)
+  controls:FindFirstChildOfClass("TextButton").Name="SaleSlider"
+  watch(function()
+   selection[ore]=math.clamp(selection[ore],0,storage[ore].Value);slider()
+   sellUnits=selection[ore];sellTotal=sellUnits*Config.Ores[ore].Value
+   sellAll.Text="Sell all "..ore
+   sellAll.BackgroundColor3=storage[ore].Value>0 and UI.Colors.Accent or UI.Colors.Row
+  end)
+ else
+  UI.Button(UI.Row(body,36),"← Sell menu • "..sellSource,UDim2.fromScale(1,1),nil,function()sellSource=nil;render()end)
+  local details={};local grid=tileGrid(156)
+  for _,id in Config.InventoryOreOrder do
+   if storage[id].Value>0 then
+    local row=UI.Button(grid,"",UDim2.new(),nil,function()selection[id]=storage[id].Value;transferSelection={Ore=id,Source="Sell"};render()end);row.Name="SellOre_"..id
+    local icon=UI.Preview(row,"Ore",Config.Ores[id].Color);icon.Size=UDim2.new(1,-12,0,78);icon.Position=UDim2.fromOffset(6,2);icon.CurrentCamera.FieldOfView=35
+    details[id]=UI.Text(row,"",UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),12)
+   end
   end
-  sellButton.Text="Sell ◉ "..compact(sellTotal)
-  sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
- end)
- if transferSelection and transferSelection.Source=="Sell" then
-  local id=transferSelection.Ore
-  componentPopup=Instance.new("Frame");componentPopup.Name="SaleQuantity";componentPopup.Size=UDim2.new(1,-32,0,224);componentPopup.Position=UDim2.new(0,16,.5,-112);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
-  UI.Text(componentPopup,id.." • ◉ "..compact(Config.Ores[id].Value).." each",UDim2.new(1,0,0,35),nil,18)
-  local controls=Instance.new("Frame");controls.Size=UDim2.new(1,0,0,74);controls.Position=UDim2.fromOffset(0,36);controls.BackgroundTransparency=1;controls.Parent=componentPopup
-  local amount=UI.Text(controls,"",UDim2.new(1,0,0,28))
-  local slider=UI.Slider(controls,function() return 0,storage[id].Value,selection[id] end,function(n) selection[id]=n;amount.Text=compact(n).." / "..compact(storage[id].Value);refresh() end,function(n) selection[id]=n end)
-  for i,caption in {"None","−","+","All"} do
-   local function adjust() local n=storage[id].Value;selection[id]=i==1 and 0 or i==2 and math.max(0,selection[id]-1) or i==3 and math.min(n,selection[id]+1) or n;slider();refresh() end
-   local button=UI.Button(componentPopup,caption,UDim2.new(.25,-8,0,40),UDim2.new((i-1)*.25,4,0,116))
-   if i==2 or i==3 then UI.Repeat(button,adjust) else button.Activated:Connect(adjust) end
-  end
-  UI.Button(componentPopup,"Done",UDim2.new(1,-16,0,44),UDim2.fromOffset(8,170),function() transferSelection=nil;render() end)
-  for _,v in componentPopup:GetDescendants() do if v:IsA("GuiObject") then v.ZIndex=6 end end
+  if not next(details) then labelRow("No ores here to sell.",50) end
+  local sellButton=UI.Button(footer,"Sell All",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),function()sell(true)end);sellButton.Name="SellButton"
+  watch(function()
+   sellTotal=0;sellUnits=0
+   for _,id in Config.InventoryOreOrder do
+    local n=storage[id].Value;local value=n*Config.Ores[id].Value;sellTotal+=value;sellUnits+=n
+    if details[id] then details[id].Text=id.." • ◉ "..compact(Config.Ores[id].Value).." each\n"..compact(n).." • ◉ "..compact(value) end
+   end
+   sellButton.BackgroundColor3=sellUnits>0 and UI.Colors.Accent or UI.Colors.Row
+  end)
  end
- local ownMode=mode
+ watch(function()hint.Text=Input.TouchEnabled and (ore and "Choose a quantity or sell all of this ore." or "Sell all ores from "..sellSource.." • ◉ "..compact(sellTotal)) or (ore and "Hold E to sell the chosen quantity" or "Hold E to sell all • ◉ "..compact(sellTotal))end)
  local connection=RunService.RenderStepped:Connect(function()
-  if mode~=ownMode or not hint.Parent then return end
+  if mode~="Sell" or not hint.Parent then return end
   if sellHeld then
    local elapsed=os.clock()-sellStarted
    hint.Text="Selling… "..math.min(100,math.floor(elapsed/.7*100)).."%"
-   if elapsed>=.7 then sellHeld=false; sell(); hint.Text="Release E, then hold again to sell" end
+   if elapsed>=.7 then sellHeld=false;if sellUnits>0 then sell(not ore)end;hint.Text="Release E, then hold again to sell" end
   end
  end)
- hint.Destroying:Connect(function() connection:Disconnect() end)
+ hint.Destroying:Connect(function()connection:Disconnect()end)
 end
 local function drawWarehouse()
  local stage=UI.Row(body,math.max(220,body.AbsoluteSize.Y));stage.Name="WarehouseStorage"
@@ -654,7 +654,10 @@ render=function()
  panel.Visible=true
  local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
  footer.Visible=not minerMenu
- body.Size=UDim2.new(1,-24,1,minerMenu and -54 or -134)
+ local oreSale=mode=="Sell" and transferSelection and transferSelection.Source=="Sell"
+ footer.Size=UDim2.new(1,-24,0,oreSale and 126 or 72)
+ footer.Position=UDim2.new(0,12,1,oreSale and -134 or -80)
+ body.Size=UDim2.new(1,-24,1,minerMenu and -54 or oreSale and -188 or -134)
  updateHeader()
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
