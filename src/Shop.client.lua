@@ -192,9 +192,9 @@ local function drawUpgrades()
  end
  for _,kind in {"TeleportCrystal","TeleportCrystalPack"} do
   local definition=CommerceConfig.Products[kind]
-  local row,text,cost=tile(grid,"Buy"..kind,"TeleportCrystal",Color3.fromRGB(133,123,230),function() request(kind) end)
+  local row,text,cost=tile(grid,"Buy"..kind,kind,Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
-   text.Text=definition.Name.."\n"..definition.Crystals..(definition.Crystals==1 and " orb" or " orbs")
+   text.Text=definition.Name
    local info=passInfo[definition.Id]
    cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
    if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()

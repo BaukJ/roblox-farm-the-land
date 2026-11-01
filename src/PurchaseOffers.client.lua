@@ -39,9 +39,9 @@ local function refresh()
   if kind=="Coins" then
    local amount=math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
-  else entry.Amount.Text=definition.Crystals..(definition.Crystals==1 and " orb • 3 charges" or " orbs • 3 charges each") end
+  else entry.Amount.Text="" end
   local info=prices[definition.Id]
-  if info and info.IconImageAssetId and info.IconImageAssetId>0 then entry.Art.Image="rbxassetid://"..info.IconImageAssetId;entry.Art.Visible=true;entry.View.Visible=false end
+  if kind=="Coins" and info and info.IconImageAssetId and info.IconImageAssetId>0 then entry.Art.Image="rbxassetid://"..info.IconImageAssetId;entry.Art.Visible=true;entry.View.Visible=false end
   entry.Price.Text=info and info.IsForSale and info.PriceInRobux and "Buy • \u{E002} "..exact(info.PriceInRobux) or info==false and "Checking price…" or "Price unavailable"
  end
 end
@@ -66,10 +66,10 @@ local function open(selection)
    close();mining.ShopRequest:FireServer(id)
   end)
   row.Name=id;row.LayoutOrder=i;row.BackgroundColor3=Color3.fromRGB(43,64,68)
-  local view=UI.Preview(row,kind=="Coins" and "GoldChest" or "TeleportCrystal",Color3.fromRGB(227,183,75));view.Size=UDim2.new(0,76,1,-12);view.Position=UDim2.fromOffset(5,6);view.Active=false
+  local view=UI.Preview(row,kind=="Coins" and "GoldChest" or id,Color3.fromRGB(227,183,75));view.Size=UDim2.new(0,76,1,-12);view.Position=UDim2.fromOffset(5,6);view.Active=false
   if kind=="Orbs" then view.CurrentCamera.FieldOfView=28 end
   local art=Instance.new("ImageLabel");art.Name="ProductArtwork";art.BackgroundTransparency=1;art.Size=view.Size;art.Position=view.Position;art.ScaleType=Enum.ScaleType.Fit;art.Visible=false;art.Parent=row
-  local name=UI.Text(row,kind=="Orbs" and "Village teleport orb" or definition.Name,UDim2.new(1,-103,0,24),UDim2.fromOffset(92,5),14);name.TextXAlignment=Enum.TextXAlignment.Left
+  local name=UI.Text(row,definition.Name,UDim2.new(1,-103,0,kind=="Orbs" and 44 or 24),UDim2.fromOffset(92,5),14);name.TextXAlignment=Enum.TextXAlignment.Left
   local amount=UI.Text(row,"",UDim2.new(1,-103,0,28),UDim2.fromOffset(92,30),17);amount.TextXAlignment=Enum.TextXAlignment.Left;amount.TextColor3=Color3.fromRGB(255,215,112)
   amount.TextWrapped=false;amount.TextScaled=true
   local textLimit=Instance.new("UITextSizeConstraint");textLimit.MinTextSize=12;textLimit.MaxTextSize=17;textLimit.Parent=amount

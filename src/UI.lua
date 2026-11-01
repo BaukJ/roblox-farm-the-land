@@ -239,10 +239,37 @@ function UI.Preview(parent,kind,color,variant)
    local coin=piece(Vector3.new(.13,.62,.62),Vector3.new((i%4-1.5)*.65,1.6+math.floor(i/4)*.12,(i%3-1)*.55),gold,Enum.PartType.Cylinder,Enum.Material.Metal);coin.CFrame*=CFrame.Angles(0,0,math.pi/2)
   end
   camera.CFrame=CFrame.lookAt(Vector3.new(5,4,7),Vector3.new(0,1.2,0));camera.FieldOfView=32
- elseif kind=="TeleportCrystal" then
-  local orb=piece(Vector3.one*2.7,Vector3.new(0,1.5,0),Color3.fromRGB(133,123,230),Enum.PartType.Ball,Enum.Material.Glass);orb.Transparency=.5;orb.Reflectance=.22
-  piece(Vector3.one*2.3,Vector3.new(0,1.5,0),Color3.fromRGB(106,181,220),Enum.PartType.Ball,Enum.Material.SmoothPlastic)
-  piece(Vector3.new(.25,.5,.1),Vector3.new(-.55,2.2,-.8),Color3.fromRGB(224,252,255),Enum.PartType.Ball)
+ elseif kind=="TeleportCrystal" or kind=="TeleportCrystalPack" then
+  local pack=kind=="TeleportCrystalPack"
+  local centres=pack and {Vector3.new(-1.2,.8,0),Vector3.new(1.2,.8,0),Vector3.new(0,2.9,-.25)} or {Vector3.new(0,1.4,0)}
+  viewport:SetAttribute("OrbCount",#centres)
+  for index,centre in centres do
+   local model=Instance.new("Model");model.Name="Orb"..index;model.Parent=viewport
+   local function orbPart(name,size,offset,tint,material)
+    local p=piece(size,centre+offset,tint,Enum.PartType.Ball,material);p.Name=name;p.Parent=model;return p
+   end
+   local shell=orbPart("Violet crystal shell",Vector3.one*2.3,Vector3.zero,Color3.fromRGB(137,114,243),Enum.Material.Glass);shell.Transparency=.26;shell.Reflectance=.18
+   local heart=orbPart("Azure heart",Vector3.one*2.05,Vector3.zero,Color3.fromRGB(42,133,200),Enum.Material.SmoothPlastic);heart.Reflectance=.16
+   orbPart("Turquoise glow",Vector3.new(1.25,1.35,.35),Vector3.new(.12,-.1,.91),Color3.fromRGB(87,224,231),Enum.Material.SmoothPlastic)
+   local shine=orbPart("Broad reflection",Vector3.new(.45,.72,.12),Vector3.new(-.46,.49,.99),Color3.fromRGB(231,252,255),Enum.Material.SmoothPlastic);shine.CFrame*=CFrame.Angles(0,0,-.4)
+   orbPart("Small reflection",Vector3.new(.18,.23,.1),Vector3.new(-.12,.85,.81),Color3.fromRGB(255,255,255),Enum.Material.SmoothPlastic)
+   local tilt=CFrame.Angles(.4,0,-.45)
+   for i=0,15 do
+    local a,b=i*math.pi/8,(i+1)*math.pi/8
+    local p=rod(centre+tilt:VectorToWorldSpace(Vector3.new(math.cos(a)*1.22,0,math.sin(a)*1.22)),centre+tilt:VectorToWorldSpace(Vector3.new(math.cos(b)*1.22,0,math.sin(b)*1.22)),.065,gold)
+    p.Name="Golden orbit";p.Material=Enum.Material.Metal;p.Parent=model
+   end
+  end
+  local focus=pack and Vector3.new(0,1.85,0) or Vector3.new(0,1.4,0)
+  local half=pack and Vector3.new(2.55,2.3,1.4) or Vector3.new(1.4,1.4,1.4)
+  local function fit()
+   local pixels=viewport.AbsoluteSize;if pixels.X<1 or pixels.Y<1 then return end
+   local vertical=math.tan(math.rad(camera.FieldOfView/2));local horizontal=vertical*pixels.X/pixels.Y
+   local distance=math.max(half.X/horizontal,half.Y/vertical)+half.Z
+   camera.CFrame=CFrame.lookAt(focus+Vector3.new(0,0,distance*1.04),focus)
+  end
+  viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+  camera:GetPropertyChangedSignal("FieldOfView"):Connect(fit);fit()
  elseif kind=="Torch" then
   require(game.ReplicatedStorage.Mining.TorchModel).Add(viewport,CFrame.new(0,-.3,0),false)
   camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,1.5,0));camera.FieldOfView=32

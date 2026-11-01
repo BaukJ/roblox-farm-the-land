@@ -1,3 +1,9 @@
+## 1 November 2026 — Polished orb pictures and true three-orb pack
+
+Shared UI.Preview now draws a glossy violet/azure orb with turquoise glow, reflections and a gold orbit. New TeleportCrystalPack preview draws three distinct orb models in a triangle. Both frame responsively for shop, shortcut/bag and popup sizes. Item shop uses each product’s actual preview kind and product name only (×3 retained); removed redundant1 orb/3 orbs lines. Orb purchase popup also uses the native pictures, retains ×3 in the product name, removes its duplicate amount/charge line and permits a two-line name. Coin marketplace artwork and all purchase IDs/prices/receipts/charges remain unchanged.
+
+RunCore and both builds passed. Native StudioOrbPictures passed one/three model counts, conservative all-part camera framing and actual shared-card text fit on desktop810×329 and iPhone17Pro portrait401×776. Gallery and small shop cards visually reviewed; fixture has no purchase callbacks/grants. No fresh physical-phone or full receipt transaction test. Sources synchronized into existing Studio draft; preview discarded, desktop restored and draft saved only. Not published. Source/docs/test commit excludes unrelated forest/assets/generated work; both tracked places rebuilt preserving existing changes.
+
 ## 1 November 2026 — Compact sell and warehouse controls
 
 Individual ore Sell now sits beside Close on one44px bottom row; footer returns to72px rather than126px, and the quantity block is174px high. Warehouse uses64px square ore tiles (previously72px high with wider cells),5px gaps and a40px Deposit All footer (was72px), giving32px back to its two grids. Headings tightened; short warehouse stage minimum190px retains one full tile row per section. Existing actions/quantities/range/capacity checks unchanged.

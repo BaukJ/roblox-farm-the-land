@@ -285,3 +285,5 @@ Torch end-of-life presentation: during the existing final30 held /150 placed sec
 Shop card wording: orb offers show name and quantity without the journeys-home subtitle. Pickaxe names remain white; the separate Mines up to capability line uses pale blue (#9FC9DC).
 
 Popup dismissal (1Nov2026): clicking or tapping outside any popup closes it through the same dismissal action as its Close/Continue button, including daily quests, five-minute gifts, the leg collector, shops, merchants, settings, reward receipts and tutorial/level notices. Daily quests and five-minute gifts have48px close targets with32px X glyphs. Inside interactions remain active.
+
+Orb offer pictures (1Nov2026): shared native previews show a glossy violet/azure orb with turquoise glow, reflections and a fine gold orbit. The ×3 offer shows three distinct orbs in a triangle, with responsive camera framing. Shop and orb purchase popup use the product name (including ×3) and price without redundant “1 orb”/“3 orbs” quantity lines. Orb popup retains these native pictures instead of substituting marketplace thumbnails; coin offer artwork is unchanged.
