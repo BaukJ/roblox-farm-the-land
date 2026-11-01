@@ -20,6 +20,8 @@ The complete editable world is tracked in `assets/EditableWorld.xml` with genera
 
 ## Architecture map
 
+Willow.client discovers the baked hanging willow rods/leaves, reconstructs each strand by matching rod endpoints, and rotates its parts together about the top attachment. Original frames are retained to avoid drift. Stream additions/removals queue a rebuild; one Heartbeat updates nearby foliage only. No RoomScenery source/hash change or geometry rebake is needed.
+
 | Concern | Main files |
 |---|---|
 | Catalog/strength/cost/level formulas | Config, Progression, Rules, NumberFormat |

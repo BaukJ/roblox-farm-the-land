@@ -1,3 +1,9 @@
+## 1 November 2026 — Gentle willow branch sway
+
+Willow.client animates the first-room willow's32 hanging strands locally from their original top attachments, keeping connected rods/leaves together. Slow2°/1.3° wind axes have staggered phases; trunk/crown/geometry remain static. Discovers existing baked art and streamed replacements without a world rebake; skips frame updates beyond180studs from the camera.
+
+RunCore and both builds passed. Native disposable Client Play preview passed12:49:20: all480 hanging pieces moved, noncollision/query/touch stayed disabled, and other scenery remained static. Desktop visual reviewed. Play discarded; source synchronized into existing Studio EDIT draft. No fresh mobile/physical-phone or streaming traversal test; no publication. Generated places retain pre-existing unrelated forest changes and remain outside the source commit.
+
 ## 1 November 2026 — Finished central village well
 
 VillageArchitecture v2 replaces the plain well with staggered sandstone masonry and pale coping, inset water, iron-bound oak posts/braces, a wound-rope spindle/crank, open stave bucket, individual teal slate tiles, ridge caps and timber/brass gable details. World delegates well creation to that existing finishing module. Position, square, spawn and progression remain unchanged. Solid masonry/posts/roof; ornaments remain noncolliding/touch-free.

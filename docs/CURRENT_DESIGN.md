@@ -4,6 +4,8 @@ Current as of 2026-10-28. This consolidates the user's decisions; earlier chat i
 
 ## Identity and direction
 
+The first-room willow's hanging branches sway gently with slow, slightly staggered wind motion. Trunk and canopy stay still; the effect is client-local decoration with no collision or gameplay changes.
+
 Entrance rock flooring meets the meadow at its edge without coplanar overlap; village passage landings sit 0.12 studs beneath the grass to prevent surface flicker.
 
 Mining Valley is a readable, attractive mountain-village mining/automation game. Exploration and upgrades should feel rewarding and regular. Dedicated deposits live in identifiable rooms; avoid random ore hunting, a flat wall of coloured tiers, or a featureless grey cave enclosing the village. Real resource names are used, but extraction strength represents gameplay difficulty/host rock, not Mohs hardness. Preserve extensibility for future parts, failure, storage and offline production without implementing unrequested future systems.
