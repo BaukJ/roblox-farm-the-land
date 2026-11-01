@@ -25,11 +25,11 @@ UI.Text(music,"Background music",UDim2.new(1,-100,0,30),UDim2.fromOffset(12,4),1
 local volume=UI.Text(music,"",UDim2.fromOffset(70,30),UDim2.new(1,-82,0,4),15)
 UI.Slider(music,function() return 0,100,player:GetAttribute("LocalMusicSlider") or 50 end,function(value)
  player:SetAttribute("LocalMusicSlider",value)
- volume.Text=value==100 and "Off" or tostring(100-value).."%"
+ volume.Text=value==0 and "Off" or tostring(value).."%"
 end,function() end)
 local track=music:FindFirstChildOfClass("TextButton");track.Name="MusicSlider";track.Position=UDim2.new(0,24,0,48);track.Size=UDim2.new(1,-48,0,16)
-UI.Text(music,"Louder",UDim2.fromOffset(80,20),UDim2.fromOffset(16,72),12)
-local off=UI.Text(music,"Off",UDim2.fromOffset(80,20),UDim2.new(1,-96,0,72),12);off.TextXAlignment=Enum.TextXAlignment.Right
+UI.Text(music,"Off",UDim2.fromOffset(80,20),UDim2.fromOffset(16,72),12)
+local off=UI.Text(music,"Louder",UDim2.fromOffset(80,20),UDim2.new(1,-96,0,72),12);off.TextXAlignment=Enum.TextXAlignment.Right
 local rows={}
 for index,id in {"AutoMine","AutoRun"} do
  local row=Instance.new("Frame");row.Name=id.."Row";row.Size=UDim2.new(1,-32,0,76);row.BackgroundColor3=UI.Colors.Row;row.BorderSizePixel=0;row.Parent=panel

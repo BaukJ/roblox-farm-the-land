@@ -16,7 +16,7 @@ end
 local bus=game:GetService("SoundService"):WaitForChild("ValleyMusic")
 local original=player:GetAttribute("LocalMusicSlider")
 local ok,err=pcall(function()
- for _,case in {{50,.6},{0,1.2},{100,0}} do
+ for _,case in {{50,1.2},{0,0},{100,2.4}} do
   player:SetAttribute("LocalMusicSlider",case[1]);task.wait()
   assert(math.abs(bus.Volume-case[2])<.001,"Music endpoint/default gain")
  end

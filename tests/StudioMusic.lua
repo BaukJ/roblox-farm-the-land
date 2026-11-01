@@ -8,9 +8,9 @@ local bus=service:WaitForChild('ValleyMusic')
 local group=bus:FindFirstChild('ValleyMusic_'..tostring(player:GetAttribute('LocalMusicArea')))
 assert(group and math.abs(group.Volume-1)<.01,'Music bus did not fade in')
 local originalVolume=player:GetAttribute('LocalMusicSlider')
-player:SetAttribute('LocalMusicSlider',50);task.wait();assert(math.abs(bus.Volume-.6)<.001,'Default music gain')
-player:SetAttribute('LocalMusicSlider',0);task.wait();assert(math.abs(bus.Volume-1.2)<.001,'Left endpoint gain')
-player:SetAttribute('LocalMusicSlider',100);task.wait();assert(bus.Volume==0,'Right endpoint must mute')
+player:SetAttribute('LocalMusicSlider',50);task.wait();assert(math.abs(bus.Volume-1.2)<.001,'Default music gain')
+player:SetAttribute('LocalMusicSlider',0);task.wait();assert(bus.Volume==0,'Left endpoint must mute')
+player:SetAttribute('LocalMusicSlider',100);task.wait();assert(math.abs(bus.Volume-2.4)<.001,'Right endpoint gain')
 player:SetAttribute('LocalMusicSlider',originalVolume);task.wait()
 local voices=0
 for _=1,30 do

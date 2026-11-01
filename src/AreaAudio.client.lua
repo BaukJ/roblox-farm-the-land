@@ -17,7 +17,7 @@ local musicBus=Instance.new("SoundGroup");musicBus.Name="ValleyMusic";musicBus.P
 local function musicVolume()
  local slider=player:GetAttribute("LocalMusicSlider")
  if type(slider)~="number" then slider=50 end
- musicBus.Volume=1.2*(1-math.clamp(slider,0,100)/100)
+ musicBus.Volume=2.4*math.clamp(slider,0,100)/100
 end
 player:GetAttributeChangedSignal("LocalMusicSlider"):Connect(musicVolume);musicVolume()
 local layers={};local current;local candidate;local stable=0;local step=0;local beat=0;local scan=0

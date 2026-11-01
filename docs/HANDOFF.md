@@ -1,3 +1,9 @@
+## 1 November 2026 — Louder music and corrected slider direction
+
+User supersedes the previous slider direction: left is now off, right is loudest. Doubled music gain across the range: default middle1.20 (was0.60), maximum2.40 (was1.20). Labels/percentage and native assertions follow the new direction. Gear/toolbar layout unchanged; session preference still defaults to50.
+
+RunCore and both builds passed. Native desktop settings/text/endpoints passed13:53:00; iPhone17Pro portrait visual and touch drag toward right/louder verified. No fresh physical-phone or subjective listening assessment; prior crossfade regression remains applicable. Sources synchronized, preview discarded, desktop restored. Draft only, no publication. Existing unrelated forest/generated work preserved outside the source commit.
+
 ## 1 November 2026 — Permanent corner settings and music volume
 
 Settings now has a permanent36px bottom-right gear, independent of temple/automation ownership. ToolBar reserves48px so its scrolling strip stays clear. Background music slider defaults to middle, louder at left and off at right; midpoint gain0.60 replaces0.50. Local session preference survives respawn, resets on rejoin. Owned automation toggles and server validation remain unchanged. AreaAudio nests crossfade groups under a separate volume bus, leaving effects unchanged.
