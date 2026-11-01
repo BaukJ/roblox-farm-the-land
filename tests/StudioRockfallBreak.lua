@@ -22,19 +22,32 @@ local ok,err=xpcall(function()
  local list=effects();assert(#list==1,'One breaking graphic per clear transition')
  local stones=0
  for _,v in list[1]:GetDescendants() do if v:IsA('BasePart') then
-  assert(v.Anchored and not v.CanCollide and not v.CanQuery and not v.CanTouch)
+  assert(not v.CanQuery and not v.CanTouch)
+  if v.Name=='Breaking boulder' then assert(not v.Anchored and v.CanCollide) end
   if v.Name=='Breaking boulder' then stones+=1 end
  end end;assert(stones==24,'All boulders must collapse')
+ local falling;local initial
+ for _,v in list[1]:GetChildren() do if v.Name=='Breaking boulder' and (not falling or v.Position.Y>falling.Position.Y) then falling=v end end
+ initial=falling.CFrame;task.wait(.4)
+ assert(falling.Position.Y<initial.Position.Y-1,'Upper boulders must fall under gravity')
+ assert((falling.CFrame.RightVector-initial.RightVector).Magnitude>.01,'Boulders must tumble')
+ local protected=false
+ for _,v in list[1]:GetChildren() do if v:IsA('NoCollisionConstraint') and v.Part0==falling and v.Part1 and v.Part1:IsDescendantOf(p.Character) then protected=true end end
+ assert(protected,'Physics rubble must not push or obstruct the player')
  progress:SetAttribute(id..'Hits',5);task.wait(.05);assert(#effects()==1,'Hit refresh must not replay breaking graphic')
  local remains=map['Rockfall remnants'];assert(#remains:GetChildren()>0,'Nearby static rubble must stream in')
  for _,v in remains:GetChildren() do assert(v.Transparency==0 and not v.CanCollide) end
- task.wait(4);assert(#effects()==0,'Breaking graphic must clean itself up')
+ task.wait(8.6);assert(#effects()==1,'Rocks must remain for ten seconds')
+ for _,v in list[1]:GetChildren() do if v.Name=='Breaking boulder' then assert(v.Transparency==0) end end
+ task.wait(1.8)
+ for _,v in list[1]:GetChildren() do if v.Name=='Breaking boulder' then assert(v.Transparency>0 and v.Transparency<1,'Smooth fade after ten seconds') end end
+ task.wait(1.5);assert(#effects()==0,'Breaking graphic must clean itself up')
  local rubble=workspace.MyShortcutRocks[id..'Rubble'];local count=0
  for _,v in rubble:GetChildren() do if v:GetAttribute('ClearedRubble') then
   count+=1;assert(v.Transparency==0 and not v.CanCollide and not v.CanTouch and not v.CanQuery,'Settled rubble must remain harmless and visible')
  end end
- assert(count==36,'Missing lasting cleared rubble')
- print('PASS ROCKFALL BREAK:24 tumbling rocks/dust, single transition, instant clear collision, cleanup,36 persistent settled rocks and unchanged shared side boulders')
+ assert(count==72,'Missing lasting cleared rubble')
+ print('PASS ROCKFALL BREAK:24 gravity-driven tumbling rocks/dust and character exclusion, single transition, instant clear collision, cleanup,72 persistent settled rocks and unchanged shared side boulders')
 end,debug.traceback)
 if not ok then _G.RockfallPreviewCleanup();error(err) end
 -- Repeat the purely cosmetic clear once for visual review, then stop.

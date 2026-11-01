@@ -1,3 +1,9 @@
+## 1 November 2026 — Gravity-driven rockfall collapse and thicker rubble
+
+RockfallModel now releases24 owner-local unanchored boulders with modest outward velocity/spin; native gravity and floor/scenery collision drive the fall/roll. NoCollisionConstraints exclude player characters (including newly added parts/respawns) and the overlapping boulders from one another. Passage collision opens immediately. Rocks remain opaque for10seconds, fade over2seconds, then clean up at12.2seconds with listeners disconnected. Lasting owner-local verge rubble doubled36→72 in two layers; retained20stud visual opening and clear/rejoin visibility. No progression/save changes or geometry rebake.
+
+RunCore, both builds and BakedRockfallRubble passed. Native disposable Client Play StudioRockfallBreak passed19:31:13 for real falling/tumbling, character exclusions, single transition/load suppression, immediate open seal, delayed fade/cleanup and72 lasting rocks. Desktop collapse/pile visually reviewed with cosmetic fixture near village; no real passage progress, grants or resets. Preview discarded; source synchronized into existing Studio edit draft. No fresh phone/performance or live multiplayer check; not published. Generated places rebuilt with pre-existing unrelated forest work preserved outside this source/docs/test commit.
+
 ## 1 November 2026 — Ten-percent transparent shop panels
 
 UI.ShopPanelTransparency=.1 is applied to the shared main shop panel (including bag/warehouse/miners), its three nested selection/transfer panels, merchant dialogue, Dorin, leg collector and purchase-offer cards. Text/art/buttons retain their current opacity. No action/layout/progression changes.

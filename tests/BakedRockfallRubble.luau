@@ -14,6 +14,6 @@ for _,clear in {false,true,true,false,true} do
    end end end
   elseif clear then assert(p.Transparency==1) end
  end
- assert(debris==36 and #model:GetChildren()==total,'Rubble duplicated or missing')
+ assert(debris==72 and #model:GetChildren()==total,'Rubble duplicated or missing')
 end
-print('PASS cleared rockfall:36 lasting stones, twenty-stud visual opening, clear/reload visibility, no collision and repeat-safe updates')
+print('PASS cleared rockfall:72 lasting stones, twenty-stud visual opening, clear/reload visibility, no collision and repeat-safe updates')

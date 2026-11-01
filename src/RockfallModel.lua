@@ -31,42 +31,69 @@ function Rockfall.Populate(parent,frame,api)
  end end
  -- Settled debris belongs to this player's cleared state, including on rejoin.
  -- Keep a full twenty-stud visual opening; the shared verge boulders sit behind it.
- for _,side in {-1,1} do for n=1,18 do
+ for _,side in {-1,1} do for n=1,36 do
   local row=math.floor((n-1)/6);local slot=(n-1)%6
   local p=Instance.new(n%4==0 and 'WedgePart' or 'Part');p.Name='Settled rockfall rubble'
   if p:IsA('Part') then p.Shape=Enum.PartType.Ball end
   p.Size=Vector3.new(2.2+n%3*.45,1.15+n%4*.4,2.2+n%2*.65)
-  local x=side*(12.8+row*1.5);local z=(slot-2.5)*4.3+(row%2)*1.2
-  p.CFrame=frame*CFrame.new(x,p.Size.Y/2-.12,z)*CFrame.Angles((n%3-1)*.12,n*.83,side*.08)
+  local x=side*(12.8+(row%3)*1.5);local z=(slot-2.5)*4.3+(row%2)*1.2
+  p.CFrame=frame*CFrame.new(x,p.Size.Y/2-.12+math.floor(row/3)*1.35,z)*CFrame.Angles((n%3-1)*.12,n*.83,side*.08)
   p.Color=Color3.fromRGB(111+n%5*9,117+n%5*8,113+n%5*7);p.Material=Enum.Material.Rock
   p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Transparency=1
   p:SetAttribute('ClearedRubble',true);p.Parent=parent
  end end
 end
--- Brief owner-local collapse; neither fragments nor dust can obstruct the path.
+-- Owner-local physics: collide with the floor, never characters or the overlapping pile.
 function Rockfall.Break(model)
  local frame=model:GetAttribute("RockfallFrame");if not frame then return end
  local Tween=game:GetService("TweenService")
  local effect=Instance.new("Model");effect.Name="Rockfall break effect";effect.Parent=workspace
- local n=0
+ local stones={};local connections={}
+ local function exclude(a,b)
+  local c=Instance.new("NoCollisionConstraint");c.Part0=a;c.Part1=b;c.Parent=effect
+ end
  for _,stone in model:GetChildren() do if stone.Name=="Fallen boulder" and stone:IsA("BasePart") then
-  n+=1;local p=stone:Clone();p:ClearAllChildren();p.Name="Breaking boulder";p.Transparency=0;p.Parent=effect
-  local side=n%2==0 and 1 or -1
-  local at=frame:PointToObjectSpace(p.Position)
-  local endFrame=frame*CFrame.new(side*(12.5+n%3*.65),.6+n%3*.35,at.Z+(n%3-1)*2.5)*CFrame.Angles(n*.6,side*1.3,n*.4)
-  local rise=endFrame+Vector3.new(0,2+n%3,0)
-  Tween:Create(p,TweenInfo.new(.8,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{CFrame=rise,Size=p.Size*.92}):Play()
-  task.delay(.8,function() if not p.Parent then return end
-   Tween:Create(p,TweenInfo.new(1.8,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{CFrame=endFrame,Transparency=1,Size=p.Size*.85}):Play()
-  end)
+  local p=stone:Clone();p:ClearAllChildren();p.Name="Breaking boulder";p.Transparency=0
+  p.CustomPhysicalProperties=PhysicalProperties.new(1,.65,.12,100,100)
+  p.CanTouch=false;p.CanQuery=false;p.Parent=effect
+  for _,other in stones do exclude(p,other) end
+  table.insert(stones,p)
  end end
+ local function character(char)
+  local function part(p)
+   if p:IsA("BasePart") then for _,stone in stones do exclude(stone,p) end end
+  end
+  for _,p in char:GetDescendants() do part(p) end
+  table.insert(connections,char.DescendantAdded:Connect(part))
+ end
+ local function player(p)
+  if p.Character then character(p.Character) end
+  table.insert(connections,p.CharacterAdded:Connect(character))
+ end
+ local Players=game:GetService("Players")
+ for _,p in Players:GetPlayers() do player(p) end
+ table.insert(connections,Players.PlayerAdded:Connect(player))
+ effect.Destroying:Connect(function() for _,c in connections do c:Disconnect() end end)
+ for n,p in stones do
+  local at=frame:PointToObjectSpace(p.Position)
+  local side=at.X==0 and (n%2==0 and 1 or -1) or math.sign(at.X)
+  p.CanCollide=true;p.Anchored=false
+  p.AssemblyLinearVelocity=frame:VectorToWorldSpace(Vector3.new(side*(5+n%4),1+n%3,(n%5-2)*2))
+  p.AssemblyAngularVelocity=frame:VectorToWorldSpace(Vector3.new((n%3-1)*1.4,side*.7,-side*(1+n%3*.4)))
+ end
+ task.delay(10,function()
+  if not effect.Parent then return end
+  for _,p in stones do
+   Tween:Create(p,TweenInfo.new(2,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Transparency=1}):Play()
+  end
+ end)
  local puff=Instance.new("Part");puff.Name="Rock dust";puff.Size=Vector3.new(24,7,5);puff.CFrame=frame*CFrame.new(0,5,0)
  puff.Anchored=true;puff.Transparency=1;puff.CanCollide=false;puff.CanQuery=false;puff.CanTouch=false;puff.Parent=effect
  local dust=Instance.new("ParticleEmitter");dust.Texture="rbxasset://textures/particles/smoke_main.dds"
  dust.Color=ColorSequence.new(Color3.fromRGB(146,139,121));dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.45),NumberSequenceKeypoint.new(1,1)})
  dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,2.5),NumberSequenceKeypoint.new(1,7)})
  dust.Lifetime=NumberRange.new(1.4,2.8);dust.Speed=NumberRange.new(4,12);dust.SpreadAngle=Vector2.new(100,100);dust.Rate=0;dust.Parent=puff;dust:Emit(32)
- game:GetService("Debris"):AddItem(effect,3.8)
+ game:GetService("Debris"):AddItem(effect,12.2)
  return effect
 end
 function Rockfall.Update(model,hits,clear)
