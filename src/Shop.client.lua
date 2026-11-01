@@ -287,13 +287,13 @@ local function drawSell()
  local hint=UI.Text(footer,"",UDim2.new(1,0,0,22),nil,13)
  if ore then
   -- Replace the entire sale contents, including the bulk-sale footer.
-  local row=UI.Row(body,194);row.Name="SaleQuantity";row.BackgroundTransparency=1
+  local row=UI.Row(body,174);row.Name="SaleQuantity";row.BackgroundTransparency=1
   local icon=UI.Preview(row,"Ore",Config.Ores[ore].Color);icon.Size=UDim2.fromOffset(90,80);icon.Position=UDim2.new(.5,-45,0,0)
   local heading=UI.Text(row,ore.." • "..sellSource,UDim2.new(1,-16,0,32),UDim2.fromOffset(8,82),20);heading.Name="SaleOreHeading"
-  local controls=Instance.new("Frame");controls.Name="QuantityControls";controls.Size=UDim2.new(1,-16,0,72);controls.Position=UDim2.fromOffset(8,118);controls.BackgroundTransparency=1;controls.Parent=row
+  local controls=Instance.new("Frame");controls.Name="QuantityControls";controls.Size=UDim2.new(1,-16,0,54);controls.Position=UDim2.fromOffset(8,118);controls.BackgroundTransparency=1;controls.Parent=row
   local amount=UI.Text(controls,"",UDim2.new(1,0,0,28));amount.Name="Quantity"
-  local sellButton=UI.Button(footer,"",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),function()sell(false)end);sellButton.Name="SellQuantity"
-  UI.Button(footer,"Close",UDim2.new(1,0,0,44),UDim2.fromOffset(0,78),function()transferSelection=nil;render()end).Name="CloseSaleQuantity"
+  local sellButton=UI.Button(footer,"",UDim2.new(.68,-6,0,44),UDim2.new(.32,6,0,26),function()sell(false)end);sellButton.Name="SellQuantity"
+  UI.Button(footer,"Close",UDim2.new(.32,-6,0,44),UDim2.fromOffset(0,26),function()transferSelection=nil;render()end).Name="CloseSaleQuantity"
   local slider=UI.Slider(controls,function()return 0,storage[ore].Value,selection[ore]end,function(n)
    selection[ore]=n;sellUnits=n;sellTotal=n*Config.Ores[ore].Value;amount.Text=compact(n).." / "..compact(storage[ore].Value).." • ◉ "..compact(Config.Ores[ore].Value).." each"
    sellButton.Text="Sell "..compact(n).." "..ore.." • ◉ "..compact(n*Config.Ores[ore].Value)
@@ -337,19 +337,19 @@ local function drawSell()
  hint.Destroying:Connect(function()connection:Disconnect()end)
 end
 local function drawWarehouse()
- local stage=UI.Row(body,math.max(220,body.AbsoluteSize.Y));stage.Name="WarehouseStorage"
+ local stage=UI.Row(body,math.max(190,body.AbsoluteSize.Y));stage.Name="WarehouseStorage"
  stage.BackgroundTransparency=1
  local function section(name,storage,y)
   local frame=Instance.new("Frame");frame.Name=name.."Ores";frame.Size=UDim2.new(1,0,.5,-5);frame.Position=UDim2.fromScale(0,y);frame.BackgroundColor3=UI.Colors.Row;frame.Parent=stage
-  local caption=UI.Text(frame,"",UDim2.new(1,0,0,28))
+  local caption=UI.Text(frame,"",UDim2.new(1,0,0,24))
   watch(function() caption.Text=name.." • "..(name=="Bag" and Rules.BagUsed(player).."/"..Progression.Capacity(player) or Rules.Count(warehouse).."/"..Progression.WarehouseCapacity(player)) end)
-  local grid=Instance.new("ScrollingFrame");grid.Name="OreGrid";grid.Size=UDim2.new(1,-8,1,-32);grid.Position=UDim2.fromOffset(4,30);grid.BackgroundTransparency=1;grid.BorderSizePixel=0;grid.ScrollBarThickness=5;grid.CanvasSize=UDim2.new();grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.Parent=frame
-  local layout=Instance.new("UIGridLayout");local columns=math.max(3,math.floor((body.AbsoluteSize.X-28)/80));layout.CellSize=UDim2.new(1/columns,-6,0,72);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+  local grid=Instance.new("ScrollingFrame");grid.Name="OreGrid";grid.Size=UDim2.new(1,-8,1,-26);grid.Position=UDim2.fromOffset(4,24);grid.BackgroundTransparency=1;grid.BorderSizePixel=0;grid.ScrollBarThickness=5;grid.CanvasSize=UDim2.new();grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.Parent=frame
+  local layout=Instance.new("UIGridLayout");local columns=math.max(3,math.floor((body.AbsoluteSize.X-15)/69));layout.CellSize=UDim2.fromOffset(64,64);layout.FillDirectionMaxCells=columns;layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
   local count=0
   for _,ore in Config.InventoryOreOrder do
    if storage[ore].Value>0 then
     count+=1
-    local tile=UI.Button(grid,ore.."\n"..compact(storage[ore].Value),UDim2.fromOffset(72,72),nil,function() transferSelection={Ore=ore,Source=name};render() end)
+    local tile=UI.Button(grid,ore.."\n"..compact(storage[ore].Value),UDim2.fromOffset(64,64),nil,function() transferSelection={Ore=ore,Source=name};render() end)
     tile.Name=ore;tile.LayoutOrder=count;tile.TextSize=12;tile.BackgroundColor3=Config.Ores[ore].Color;tile.TextStrokeTransparency=.4
    end
   end
@@ -358,7 +358,7 @@ local function drawWarehouse()
   end
  end
  section("Warehouse",warehouse,0);section("Bag",bag,.5)
- UI.Button(footer,"Deposit all ores",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("DepositAll") end).Name="DepositAll"
+ UI.Button(footer,"Deposit all ores",UDim2.new(1,0,0,40),nil,function() remotes.GameRequest:FireServer("DepositAll") end).Name="DepositAll"
  if not transferSelection then return end
  local choice=transferSelection;local ore=choice.Ore;local depositing=choice.Source=="Bag"
  local function maximum()
@@ -651,10 +651,10 @@ render=function()
  panel.Visible=true
  local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
  footer.Visible=not minerMenu
- local oreSale=mode=="Sell" and transferSelection and transferSelection.Source=="Sell"
- footer.Size=UDim2.new(1,-24,0,oreSale and 126 or 72)
- footer.Position=UDim2.new(0,12,1,oreSale and -134 or -80)
- body.Size=UDim2.new(1,-24,1,minerMenu and -54 or oreSale and -188 or -134)
+ local footerHeight=mode=="Warehouse" and 40 or 72
+ footer.Size=UDim2.new(1,-24,0,footerHeight)
+ footer.Position=UDim2.new(0,12,1,-footerHeight-8)
+ body.Size=UDim2.new(1,-24,1,minerMenu and -54 or -footerHeight-62)
  updateHeader()
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end

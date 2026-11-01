@@ -1,3 +1,9 @@
+## 1 November 2026 — Compact sell and warehouse controls
+
+Individual ore Sell now sits beside Close on one44px bottom row; footer returns to72px rather than126px, and the quantity block is174px high. Warehouse uses64px square ore tiles (previously72px high with wider cells),5px gaps and a40px Deposit All footer (was72px), giving32px back to its two grids. Headings tightened; short warehouse stage minimum190px retains one full tile row per section. Existing actions/quantities/range/capacity checks unchanged.
+
+RunCore and both builds passed. Native isolated actual sale callbacks passed; one-page sale/no-scroll and text-fit passed at810×329. Portrait401×776 warehouse passed64px tile sizes, all visible button text-fit and40px Deposit All; five columns reviewed. Side-by-side portrait sale visually reviewed; touch Close restored the ore grid. Test stock and transaction requests synthetic/intercepted; no real grants/sales/transfers. Physical phone/live cloud transactions not retested. Sources synchronized to the existing Studio session; preview discarded and draft saved only, no publication. Source/docs/tests commit preserves existing unrelated forest/generated work.
+
 ## 1 November 2026 — One sale action per ore
 
 Removed the redundant individual Sell all [ore] button. The quantity sale still defaults to all of the selected ore; Close now fills the bottom row. Bulk Sell All on the store grid remains. RunCore and both builds passed. Native isolated drawSell checks passed default-all, partial quantities, Bag/Warehouse isolation, absent duplicate button and full-width Close; desktop and portrait footer visuals reviewed. Preview requests intercepted, no real sales. Source synchronized to Studio; draft only, not published. Existing unrelated forest/generated work preserved.
