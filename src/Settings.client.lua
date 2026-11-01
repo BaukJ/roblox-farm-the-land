@@ -3,7 +3,7 @@ local Input=game:GetService("UserInputService")
 local remotes=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(remotes.UI)
 local gui=Instance.new("ScreenGui")
-gui.Name="MiningSettings";gui.ResetOnSpawn=false;gui.DisplayOrder=75;gui.Parent=player:WaitForChild("PlayerGui")
+gui.Name="MiningSettings";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=75;gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame")
 panel.Name="SettingsPanel";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5)
 panel.Size=UDim2.fromOffset(400,256);panel.BackgroundColor3=UI.Colors.Panel;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui
@@ -11,10 +11,25 @@ local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,14);corner.
 local function close() panel.Visible=false;player:SetAttribute("LocalSettingsActive",false) end
 UI.Text(panel,"SETTINGS",UDim2.new(1,-70,0,46),UDim2.fromOffset(18,8),21)
 UI.Button(panel,"X",UDim2.fromOffset(36,32),UDim2.new(1,-48,0,14),close)
-local cog=UI.Button(gui,"⚙",UDim2.fromOffset(42,36),UDim2.new(1,-54,0,54),function()
+local blocked
+local cog=UI.Button(gui,"⚙",UDim2.fromOffset(36,36),UDim2.new(1,-48,1,-46),function()
+ if blocked and blocked() then return end
  panel.Visible=not panel.Visible;player:SetAttribute("LocalSettingsActive",panel.Visible)
 end)
 cog.Name="SettingsCog";cog.TextSize=28
+-- Local listening preference; no gameplay/save state is changed.
+if player:GetAttribute("LocalMusicSlider")==nil then player:SetAttribute("LocalMusicSlider",50) end
+local music=Instance.new("Frame");music.Name="BackgroundMusicRow";music.Size=UDim2.new(1,-32,0,96);music.Position=UDim2.fromOffset(16,64);music.BackgroundColor3=UI.Colors.Row;music.BorderSizePixel=0;music.Parent=panel
+corner:Clone().Parent=music
+UI.Text(music,"Background music",UDim2.new(1,-100,0,30),UDim2.fromOffset(12,4),18)
+local volume=UI.Text(music,"",UDim2.fromOffset(70,30),UDim2.new(1,-82,0,4),15)
+UI.Slider(music,function() return 0,100,player:GetAttribute("LocalMusicSlider") or 50 end,function(value)
+ player:SetAttribute("LocalMusicSlider",value)
+ volume.Text=value==100 and "Off" or tostring(100-value).."%"
+end,function() end)
+local track=music:FindFirstChildOfClass("TextButton");track.Name="MusicSlider";track.Position=UDim2.new(0,24,0,48);track.Size=UDim2.new(1,-48,0,16)
+UI.Text(music,"Louder",UDim2.fromOffset(80,20),UDim2.fromOffset(16,72),12)
+local off=UI.Text(music,"Off",UDim2.fromOffset(80,20),UDim2.new(1,-96,0,72),12);off.TextXAlignment=Enum.TextXAlignment.Right
 local rows={}
 for index,id in {"AutoMine","AutoRun"} do
  local row=Instance.new("Frame");row.Name=id.."Row";row.Size=UDim2.new(1,-32,0,76);row.BackgroundColor3=UI.Colors.Row;row.BorderSizePixel=0;row.Parent=panel
@@ -27,30 +42,34 @@ for index,id in {"AutoMine","AutoRun"} do
  end);button.Name=id.."Toggle"
  rows[id]={Row=row,Button=button}
 end
-local function blocked()
+blocked=function()
  for _,name in {"LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do if player:GetAttribute(name) then return true end end
  return not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting")
 end
+local resizePanel
 local function update()
  local count=0
  for _,id in {"AutoMine","AutoRun"} do
   local entry=rows[id];entry.Row.Visible=(player:GetAttribute(id) or 0)>0
-  if entry.Row.Visible then entry.Row.Position=UDim2.fromOffset(16,64+count*86);count+=1 end
+  if entry.Row.Visible then entry.Row.Position=UDim2.fromOffset(16,170+count*86);count+=1 end
   local enabled=player:GetAttribute(id.."Enabled")==true
   entry.Button.Text=enabled and "ON" or "OFF"
   entry.Button.BackgroundColor3=enabled and UI.Colors.Accent or Color3.fromRGB(77,87,99)
  end
- panel.Size=UDim2.fromOffset(400,78+count*86)
- cog.Visible=count>0 and not blocked()
- if count==0 or blocked() then close() end
+ panel.Size=UDim2.fromOffset(400,184+count*86)
+ if resizePanel then resizePanel() end
+ cog.Visible=true
+ if blocked() then close() end
 end
 for _,name in {"AutoMine","AutoRun","AutoMineEnabled","AutoRunEnabled","ProfileReady","Teleporting","LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player.CharacterRemoving:Connect(close)
 Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
-UI.Responsive(gui,function(_,viewport)
+resizePanel=function()
+ local viewport=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(800,600)
  if viewport.X<100 or viewport.Y<100 then return end
- cog.Position=UDim2.new(1,player:GetAttribute("AdminEnabled") and -138 or -54,0,viewport.X<600 and 122 or 54)
+ cog.Position=UDim2.new(1,-48,1,-46)
  local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
- scale.Scale=math.min(1,(viewport.X-24)/400,(viewport.Y-110)/256)
-end)
+ scale.Scale=math.min(1,(viewport.X-24)/400,(viewport.Y-48)/panel.Size.Y.Offset)
+end
+UI.Responsive(gui,resizePanel)
 update()

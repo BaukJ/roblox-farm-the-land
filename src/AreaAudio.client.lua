@@ -12,6 +12,14 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action)
  if action=="Hit" then local character=player.Character;Audio.Play("MiningHit",character and character:FindFirstChild("HumanoidRootPart")) end
 end)
 local Score=require(remotes.MusicScore)
+-- Nest crossfade groups under one music bus so volume changes never fight fades.
+local musicBus=Instance.new("SoundGroup");musicBus.Name="ValleyMusic";musicBus.Parent=SoundService
+local function musicVolume()
+ local slider=player:GetAttribute("LocalMusicSlider")
+ if type(slider)~="number" then slider=50 end
+ musicBus.Volume=1.2*(1-math.clamp(slider,0,100)/100)
+end
+player:GetAttributeChangedSignal("LocalMusicSlider"):Connect(musicVolume);musicVolume()
 local layers={};local current;local candidate;local stable=0;local step=0;local beat=0;local scan=0
 local function area()
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart");if not root then return "Village",0,false end
@@ -40,13 +48,13 @@ local function change(name,index,underground)
    task.delay(3.1,function() layer.Active=false;layer.Group:Destroy() end)
   end
  end
- local group=Instance.new("SoundGroup");group.Name="ValleyMusic_"..name;group.Volume=0;group.Parent=SoundService
+ local group=Instance.new("SoundGroup");group.Name="ValleyMusic_"..name;group.Volume=0;group.Parent=musicBus
  local reverb=Instance.new("ReverbSoundEffect");reverb.DecayTime=underground and 3 or 1.5;reverb.WetLevel=underground and -10 or -17;reverb.DryLevel=0;reverb.Parent=group
  local profile=Score.Profile(name=='Graveyard' and 'Graveyard' or (name=='Village' or name=='Temple') and 'Village' or 'Mine',index)
  reverb.DecayTime=1.3+profile.Darkness*2.7;reverb.WetLevel=-20+profile.Darkness*9
  local eq=Instance.new("EqualizerSoundEffect");eq.HighGain=-3-profile.Darkness*9;eq.Parent=group
  current={Name=name,Index=index,Profile=profile,Underground=underground,Group=group,Active=true};table.insert(layers,current)
- Tween:Create(group,TweenInfo.new(3),{Volume=.50}):Play()
+ Tween:Create(group,TweenInfo.new(3),{Volume=1}):Play()
  player:SetAttribute("LocalMusicArea",name)
 end
 local function note(layer,event)

@@ -1,3 +1,9 @@
+## 1 November 2026 — Permanent corner settings and music volume
+
+Settings now has a permanent36px bottom-right gear, independent of temple/automation ownership. ToolBar reserves48px so its scrolling strip stays clear. Background music slider defaults to middle, louder at left and off at right; midpoint gain0.60 replaces0.50. Local session preference survives respawn, resets on rejoin. Owned automation toggles and server validation remain unchanged. AreaAudio nests crossfade groups under a separate volume bus, leaving effects unchanged.
+
+RunCore and both builds passed. Native desktop bounds/text/default/endpoints passed13:33:36; iPhone17Pro portrait401×776 passed13:35:17 after closing/reopening Settings to refresh disabled toolbar bounds following emulator switch. Desktop click-to-off and phone touch opening/dragging visually verified. StudioMusic passed bundled loading/playback13:35:54 and graveyard crossfade/cleanup/return13:36:04. Physical phone and audible loudness preference were not assessed. Preview discarded, desktop restored; sources synchronized into existing Studio EDIT draft. No publication. Existing forest edits/generated places remain separate from the source commit.
+
 ## 1 November 2026 — Gentle willow branch sway
 
 Willow.client animates the first-room willow's32 hanging strands locally from their original top attachments, keeping connected rods/leaves together. Slow2°/1.3° wind axes have staggered phases; trunk/crown/geometry remain static. Discovers existing baked art and streamed replacements without a world rebake; skips frame updates beyond180studs from the camera.

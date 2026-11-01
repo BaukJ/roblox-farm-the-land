@@ -89,7 +89,7 @@ local function sizeBar()
  end
  local mobile=Input.TouchEnabled
  cardWidth=mobile and 70 or 82;cardHeight=mobile and 68 or 76
- root.Size=UDim2.new(1,-24,0,cardHeight+4);root.Position=UDim2.new(0,12,1,-cardHeight-10)
+ root.Size=UDim2.new(1,-72,0,cardHeight+4);root.Position=UDim2.new(0,12,1,-cardHeight-10)
  bag.Size=UDim2.fromOffset(cardWidth+8,cardHeight)
  cart.Size=bag.Size;cart.Position=UDim2.fromOffset(0,-cardHeight-6)
  local start=cardWidth+18
