@@ -31,9 +31,15 @@ for _,count in {1,3,5,64} do
   assert(math.abs(Trail.Opacity(index,count,start+.5*beat)-.5)<1e-6)
   assert(math.abs(Trail.Opacity(index,count,start+2*beat)-1)<1e-6)
   assert(math.abs(Trail.Opacity(index,count,start+3.5*beat)-.5)<1e-6)
-  assert(math.abs(Trail.Opacity(index,count,start+(count+3)*beat+.5*beat)-.5)<1e-6,'Seamless repeated sequence')
+  assert(math.abs(Trail.Opacity(index,count,start+Trail.TrainBeats*beat+.5*beat)-.5)<1e-6,'Seamless repeated trains')
  end
 end
 assert(Trail.Opacity(1,5,.9-.001)>Trail.Opacity(1,5,.9+.001),'Arrow1 fades out as arrow4 fades in')
 assert(Trail.Opacity(4,5,.9-.001)<Trail.Opacity(4,5,.9+.001))
-print('PASS sequential arrow fade, three-arrow overlap, bounds and looping')
+for _,time in {0,.15,.9,1.5,2.4,2.55,12} do
+ assert(math.abs(Trail.Opacity(1,64,time)-Trail.Opacity(9,64,time))<1e-6,'Multiple trains along long routes')
+ assert(Trail.Opacity(1,5,time)==Trail.Opacity(1,64,time),'Path length cannot reset train phase')
+end
+assert(Trail.Opacity(5,64,2.4-.001)>Trail.Opacity(5,64,2.4+.001))
+assert(Trail.Opacity(1,64,2.4-.001)<Trail.Opacity(1,64,2.4+.001),'Restart as arrow5 finishes fading out')
+print('PASS sequential arrow fade, three-arrow overlap, repeated trains and stable path-length phase')

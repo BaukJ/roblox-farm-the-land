@@ -1,3 +1,7 @@
+## 1 November 2026 — Multiple simultaneous arrow trains
+
+Replaced full-route loop with a fixed8-beat/2.4second repeat: arrow5 finishes fading out exactly as arrow1 begins again; arrows9/17/etc repeat the same phase, so long routes show multiple trains. Arrow1 still fades out as arrow4 fades in. Route length no longer affects phase. Walking crossfade/clear behaviour retained. Core tests and both builds passed; pure tests cover repeated distant trains, fifth-arrow restart and path-length independence. StudioArrowStyle native geometry/opacity/rebuild tests passed; desktop preview reviewed, camera/fixtures restored and draft saved only. No fresh Play or physical-phone test. Not published; generated places retain unrelated forest edits.
+
 ## 1 November 2026 — Sequential looping floor-arrow fade
 
 TutorialTrail now fades arrows in sequentially every0.3seconds. Arrow1 starts fading out as arrow4 starts fading in; each fade takes one beat with smooth easing, and the wave loops down the complete route. Removed bobbing. Walking route replacements retain the chase clock and crossfade over0.25seconds; retired parts/tweens and heartbeat connections clean up. Full tutorial clear resets the clock. Destinations, saved progress, six-piece art, hover and collision rules stay unchanged.

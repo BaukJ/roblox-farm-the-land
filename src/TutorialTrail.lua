@@ -1,8 +1,10 @@
 -- Owner-local floor art; progression is read from the server's saved TutorialStep.
-local Trail={ClayName="ClayOutcrop1_2",HoverHeight=.7,Spacing=6,ArrowSeconds=.3}
+local Trail={ClayName="ClayOutcrop1_2",HoverHeight=.7,Spacing=6,ArrowSeconds=.3,TrainBeats=8}
 local animations=setmetatable({},{__mode="k"})
 function Trail.Opacity(index,count,elapsed)
- local age=(elapsed/Trail.ArrowSeconds)%(count+3)-(index-1)
+ -- Arrow5 finishes its fade at beat8; arrow1 starts the next train then.
+ -- A fixed period also keeps distant trains and walking path updates in phase.
+ local age=(elapsed/Trail.ArrowSeconds-(index-1))%Trail.TrainBeats
  if age<0 or age>=4 then return 0 end
  local fade=age<1 and age or age<3 and 1 or 4-age
  return fade*fade*(3-2*fade)
