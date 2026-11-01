@@ -1,3 +1,13 @@
+## 1 November 2026 — Larger floating, pulsing tutorial arrows
+
+TutorialTrail now uses larger warm-white arrows with turquoise neon rims, spaced6studs apart. Centre plus four footprint raycasts raise each marker0.7stud above its highest sampled ground; a staggered0.85second sine pulse changes opacity and bobs another0.14stud. Each marker has six anchored/noncolliding/nonquery/nontouch pieces; destroying/rebuilding cancels its tweens. Tutorial destinations, progress and saves are unchanged.
+
+RunCore and both builds passed. Native StudioArrowStyle passed10:01:22 for six-piece art, hover/noncollision and raised shoulder missed by the centre ray; actual pulse measurement passed10:01:58 (~0.10stud movement/0.25 opacity change). Desktop and iPhone17Pro portrait route visually reviewed. Source synchronized, preview/camera restored and Studio draft saved only; not published. This was an EDIT art/animation review, not a fresh Play-flow or physical-phone test. Existing forest work/generated artifacts remain separate. Published version remains257.
+
+## 1 November 2026 — Published level guards and floor-arrow tutorial v257
+
+User explicitly requested publication. Existing Mining Valley Studio draft published successfully at09:43:30; Studio confirmed Place published and version257. Includes Halloween level3/server entry guard, shared miners level10 popup and the two-step pickaxe-shop → willow-side Clay floor arrows. Rejoin a fresh server for the update; existing servers were not shut down.
+
 ## 1 November 2026 — Level-access popups and two floor-arrow tutorial steps
 
 Shared AccessRules/UI.LevelLock replaces the under-level full miners screen (existing level10) and guards Halloween/graveyard entry at level3. EventTravel enforces continuous entrance/restored-position rejection on the server; ForestService also rejects under-level harvesting/trading. Dismissal waits for leaving/reapproaching, and reaching the level unlocks automatically. XP, not the Level display attribute, determines access.
