@@ -1,6 +1,7 @@
 -- All gate detection/destination choices are server-owned. Teleport data grants nothing.
 local Players=game:GetService('Players');local Run=game:GetService('RunService');local Teleports=game:GetService('TeleportService')
 local Config=require(script.Parent.EventConfig);local Profiles=require(script.Parent.ProfileStore);local Positions=require(script.Parent.PlayerPosition)
+local Progression=require(game.ReplicatedStorage.Mining.Progression);local Access=require(game.ReplicatedStorage.Mining.AccessRules)
 local Service={};local states={};local joined={};local started=false
 local function mapAndGate()
  local map=workspace:FindFirstChild('MiningValley');return map,map and map:FindFirstChild('Halloween gate',true)
@@ -86,7 +87,10 @@ function Service.LocalStep(player,now,map,forest)
 end
 function Service.Step(player,now)
  local map,gate=mapAndGate();if not Config.Enabled or not map then return end
- local forest=map:FindFirstChild('Halloween forest');if forest then if not forest:GetAttribute('WalkThrough') then Service.LocalStep(player,now,map,forest) end;return end
+ local forest=map:FindFirstChild('Halloween forest');if forest then
+  if not Service.ForestAccess(player,now,forest) then return end
+  if not forest:GetAttribute('WalkThrough') then Service.LocalStep(player,now,map,forest) end;return
+ end
  if not gate then return end
  joined[player]=joined[player] or now
  local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')
@@ -100,9 +104,33 @@ function Service.Step(player,now)
  if workspace:Raycast(root.Position,frame.Position+Vector3.new(0,3,0)-root.Position,params) then return end
  local destination=map:GetAttribute('EventWorld') and Config.VillagePlaceId or Config.ForestPlaceId
  states[player]={Pending=false}
+ if not map:GetAttribute('EventWorld') and not Access.Allowed(Progression.PlayerLevel(player),'Halloween') then
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,Access.Message('Halloween'),'LevelLocked','Halloween');return
+ end
  if destination<=0 then message(player,'The Halloween gate is getting ready. Come back soon.');return end
  if Run:IsStudio() then message(player,'The gate is ready. Travel opens in the published game.');return end
  depart(player,destination,false)
+end
+-- The continuous entrance has no shared collision wall: only under-level players
+-- are returned to the village side, including saved positions inside the forest.
+function Service.ForestAccess(player,now,forest)
+ if player:GetAttribute('ProfileReady')~=true then return false end
+ if Access.Allowed(Progression.PlayerLevel(player),'Halloween') then return true end
+ local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')
+ local frame=forest:GetAttribute('ForestFrame');if not root or not h or h.Health<=0 or not frame then return false end
+ local at=frame:PointToObjectSpace(root.Position)
+ if math.abs(at.X)>120 or at.Z< -3 or at.Z>280 then return false end
+ local p=frame:PointToWorldSpace(Vector3.new(math.clamp(at.X,-5,5),3,-8))
+ local safe,yaw=Positions.Resolve(player,{X=p.X,Y=p.Y,Z=p.Z,Yaw=math.atan2(frame.LookVector.X,frame.LookVector.Z)},h,root)
+ if not safe then safe=Vector3.new(0,4,110);yaw=0 end
+ h.Sit=false;c:PivotTo(CFrame.new(safe)*CFrame.Angles(0,yaw,0));root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
+ require(script.Parent.MiningController).Stop(player);Positions.Capture(player)
+ local state=states[player]
+ if not state or now>=(state.LockUntil or 0) then
+  states[player]={LockUntil=now+3}
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,Access.Message('Halloween'),'LevelLocked','Halloween')
+ end
+ return false
 end
 function Service.Start()
  if started then return end;started=true

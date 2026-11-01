@@ -322,6 +322,21 @@ function UI.Preview(parent,kind,color,variant)
  end
  return viewport
 end
+-- Shared compact access notice, independent of the full shop layout.
+function UI.LevelLock(gui,callback)
+ local shade=Instance.new("TextButton");shade.Name="LevelLock";shade.Text="";shade.AutoButtonColor=false;shade.Modal=true;shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.new();shade.BackgroundTransparency=.4;shade.Visible=false;shade.ZIndex=30;shade.Parent=gui
+ local card=Instance.new("Frame");card.Name="Card";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(360,220);card.BackgroundColor3=UI.Colors.Panel;card.ZIndex=31;card.Parent=shade
+ Instance.new("UICorner",card).CornerRadius=UDim.new(0,16)
+ local heading=UI.Text(card,"LEVEL REQUIRED",UDim2.new(1,-32,0,40),UDim2.fromOffset(16,16),21);heading.Name="Heading";heading.Font=Enum.Font.GothamBold;heading.TextColor3=UI.Colors.Gold
+ local message=UI.Text(card,"",UDim2.new(1,-40,0,76),UDim2.fromOffset(20,63),18);message.Name="Message"
+ local close=UI.Button(card,"Got it",UDim2.new(1,-40,0,44),UDim2.fromOffset(20,156),callback);close.Name="Close";close.BackgroundColor3=UI.Colors.Accent
+ for _,v in card:GetDescendants() do if v:IsA("GuiObject") then v.ZIndex=32 end end
+ UI.Responsive(gui,function(_,viewport)
+  card.Size=UDim2.fromOffset(math.max(220,math.min(360,viewport.X-24)),220)
+  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,math.max(.1,(viewport.Y-24)/220))
+ end)
+ return shade,heading,message
+end
 function UI.ShopTile(grid,name,icon,color,callback,variant)
  local row=UI.Button(grid,"",UDim2.new(),nil,callback);row.Name=name
  if icon~="Bag" then

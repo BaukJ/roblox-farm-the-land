@@ -1,3 +1,11 @@
+## 1 November 2026 — Level-access popups and two floor-arrow tutorial steps
+
+Shared AccessRules/UI.LevelLock replaces the under-level full miners screen (existing level10) and guards Halloween/graveyard entry at level3. EventTravel enforces continuous entrance/restored-position rejection on the server; ForestService also rejects under-level harvesting/trading. Dismissal waits for leaving/reapproaching, and reaching the level unlocks automatically. XP, not the Level display attribute, determines access.
+
+Tutorial.client/TutorialTrail renders owner-local noncolliding gold floor arrows along native walkable paths: pickaxe shop at saved TutorialStep0, ClayOutcrop1_2 beside the willow at1, gone permanently at2 (first successful mined ore). Existing server purchase/mining transitions and saves stay unchanged. Welcome removes only the old four main onboarding popups; contextual feature tips remain. User confirmed pickaxe shop as the first destination.
+
+RunCore and both builds passed. Native EDIT StudioGuidance passed09:25:09: level2 entry/interior recovery, level3 continuous entry, real paths and noncollision floor art,360/780px popup text fit. Both routes and willow-side Clay visually reviewed. Actual client transition/level-unlock checks passed desktop09:28:21 and iPhone17Pro portrait09:30:30; touch Got it dismissed the popup. Client tests use local cosmetic XP/stage/position only; server checks use a synthetic rig. Play discarded, desktop restored, final sources synchronized and Studio draft saved only; not published. Physical phone/cloud rejoin remain unverified. Prior forest work and generated assets remain separate; only this task's three ForestService access additions belong in its commit. Current published place is v255 from the preceding task.
+
 ## 31 October 2026 — Smooth dying torch flame and light
 
 Replaced end-of-life blinking with a linear100%→20% fade over the existing final30 held /150 placed seconds. TorchModel.Fade scales particle flame size/motion, brightness and light range every client frame; forest sight bonus/reach scale with range. Native Fire clamps small sizes, so the flame now uses bundled fire_main.dds particles. Expiry extinguishes it. Timings, possessions and saves are unchanged; legacy FlickerSeconds names retain their fade-window meaning. Tooltip/design/economy/invariants updated.
@@ -732,4 +740,8 @@ RunCore and both builds passed. Native EDIT disposable StudioCompactShop preview
 DailyService/QuestService previously marked a reward Pending if any supplies remained at the shop, including an old orb from another award. They now compare this award's supply count with its limited Deliver result. Daily popup/toast describes remaining supplies from this reward without asserting current bag fullness. Old pending stock and manual pickup remain unchanged.
 
 Daily/quest regression harnesses cover an old orb plus a non-supply gift, fully delivered chest, partial chest and blocked chest, preserving old stock. RunCore and both builds passed. Native EDIT isolated harnesses passed09:02:50; final three sources synchronized to the existing Studio session and draft saved only. Existing unrelated forest edits and rebuilt artifacts remain outside the source commit. No publication or real profile changes.
+
+## 1 November 2026 — Published compact shops and reward-notice fix v255
+
+User explicitly requested publication. Existing Mining Valley Studio draft published successfully at09:14:00; Studio confirmed Place published and version255. Includes compact shop/bin interfaces and current-award-only daily/quest pickup notices. Rejoin a fresh server to receive the update; existing servers were not shut down.
 

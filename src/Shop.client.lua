@@ -7,6 +7,7 @@ local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.Config)
 local CommerceConfig=require(remotes.CommerceConfig)
 local Rules=require(remotes.Rules)
+local Access=require(remotes.AccessRules)
 local BinItems=require(remotes.BinItems)
 local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
@@ -56,6 +57,7 @@ local minerPage,editingMiner,construction,confirmSell
 local showToast
 local refreshers={}
 local render,open
+local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
 local close=UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),function()
  benchMode=nil;dismissedShop=nearShop;open(nil)
 end);close.Name="CloseShop";close.TextSize=24
@@ -506,7 +508,6 @@ local function startConstruction(key)
  construction={Key=key};picker=nil;render();request("Miners",key)
 end
 local function drawMinerShop()
- if Progression.PlayerLevel(player)<Config.MinersLevel then labelRow("MINERS WORKSHOP • LEVEL "..Config.MinersLevel,66);labelRow("Mine ore with a pickaxe to earn XP and reach level 10. You can then build miners here.",100);UI.Text(footer,"Level "..Progression.PlayerLevel(player).." / "..Config.MinersLevel.." • Automation unlocks here",UDim2.fromScale(1,1));return end
  if construction then drawConstruction();return end
  if not minerPage then
   local narrow=gui.AbsoluteSize.X<600
@@ -636,10 +637,16 @@ local function drawSpot()
  UI.Button(footer,"Close [F] • Walk up to installed miners to collect",UDim2.fromScale(1,1),nil,function() open(nil) end)
 end
 render=function()
+ levelLock.Visible=false
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
  menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
+ local locked=mode=="HalloweenLocked" and "Halloween" or mode=="Miners" and "Miners"
+ if locked and not Access.Allowed(Progression.PlayerLevel(player),locked) then
+  panel.Visible=false;levelLock.Visible=true;lockTitle.Text="LEVEL "..Access.Levels[locked].." REQUIRED";lockMessage.Text=Access.Message(locked);return
+ end
+ if mode=="HalloweenLocked" then panel.Visible=false;return end
  panel.Size=UDim2.new(.96,0,1,mode=="Inventory" and -110 or -16)
  panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
@@ -658,7 +665,7 @@ open=function(nextMode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
  local tip=({SharedBin="RubbishBin",Miners="Workshop",Warehouse="Warehouse",Temple="Temple",Inventory="Bag"})[mode]
- if tip and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
+ if tip and (mode~="Miners" or Access.Allowed(Progression.PlayerLevel(player),"Miners")) and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
  if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
@@ -723,6 +730,11 @@ RunService.Heartbeat:Connect(function(dt)
   if not nextShop then
   for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
+  end
+  local forest=map:FindFirstChild("Halloween forest");local frame=forest and forest:GetAttribute("ForestFrame")
+  if frame and not Access.Allowed(Progression.PlayerLevel(player),"Halloween") then
+   local at=frame:PointToObjectSpace(root.Position)
+   if math.abs(at.X)<=12 and at.Z>=-16 and at.Z<=8 and math.abs(at.Y)<10 then nextShop="HalloweenLocked" end
   end
   end
   end
@@ -803,7 +815,7 @@ player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
 end)
 for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true) end) end
 player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
-player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" then render() else refresh() end end)
+player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" then render() else refresh() end end)
 cash.Changed:Connect(refresh)
 local toastRevision=0
 local toastTween
@@ -831,6 +843,7 @@ showToast=function(message)
 end
 local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
+ if cue=="LevelLocked" and payload=="Halloween" then open("HalloweenLocked");return end
  if cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  showToast(message)

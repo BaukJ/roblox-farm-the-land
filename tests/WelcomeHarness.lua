@@ -50,6 +50,7 @@ local mining={GameRequest={FireServer=function(_,...)table.insert(requests,{...}
 local game={Players={LocalPlayer=player},ReplicatedStorage={WaitForChild=function()return mining end}}
 player:SetAttribute("ProfileReady",true);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
 local function run(gui)
+ assert(not gui.Enabled,'Floor arrows replace the main welcome popup')
  local function set(values)for key,value in values do player:SetAttribute(key,value)end end
  set({PedlarTipTriggered=true,LocalMerchantKind="Dwarf",LocalMerchantActive=true})
  assert(not gui.Enabled,"Pedlar tip must not cover another merchant")

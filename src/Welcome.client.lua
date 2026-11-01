@@ -10,12 +10,8 @@ local stroke=Instance.new("UIStroke",card);stroke.Color=Color3.fromRGB(238,201,1
 local title=UI.Text(card,"WELCOME TO MINING VALLEY",UDim2.new(1,-40,0,42),UDim2.fromOffset(20,18),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,216,139)
 local message=UI.Text(card,"",UDim2.new(1,-48,0,80),UDim2.fromOffset(24,70),18)
 local warning=UI.Text(card,"Try not to die — you'll lose everything in your bag.",UDim2.new(1,-48,0,48),UDim2.fromOffset(24,157),16);warning.TextColor3=Color3.fromRGB(255,185,147)
-local messages={
- [0]={"WELCOME TO MINING VALLEY","Your mining empire starts here! Head to the pickaxe shop and buy your first pickaxe."},
- [1]={"READY TO MINE","Pickaxe ready! Head into the valley, equip it, and mine some Clay."},
- [2]={"YOUR FIRST ORE!","Well done! Fill your bag, then return to the ore shop to sell it and grow your mining empire. Mining ore earns XP, helping you level up and unlock better equipment."},
- [3]={"YOUR FIRST SALE!","Spend your hard-earned coins at the temple or item shop. And once you reach level 4, visit the pickaxe shop to improve your pickaxe."},
-}
+-- Main onboarding now uses the two floor-arrow steps. Keep contextual feature tips.
+local messages={}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing

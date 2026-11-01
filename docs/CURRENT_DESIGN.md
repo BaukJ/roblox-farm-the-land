@@ -10,6 +10,9 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Mining, tools and bag
 
+- Main onboarding is two owner-local floor-arrow routes: initially to the pickaxe shop, then after the first successful pickaxe purchase to the Clay outcrop beside the willow (ClayOutcrop1_2). A first successful ore award permanently ends the arrows. Saved TutorialStep remains authoritative across death/rejoin/reset; no new possession or save migration. Routes follow walkable paths, sit on the floor and affect no collisions. Menus temporarily hide them. This replaces the old four main welcome/mining/sale popups; separate contextual feature tips remain.
+- Halloween/graveyard access requires level3. Under-level players see a compact level-required popup and the server keeps them on the village side. The miners shop uses the same popup below its existing level10 requirement, without opening the full shop behind it. Dismissing a notice keeps it closed until leaving/reapproaching; reaching the required level removes the lock. Level permissions derive from server XP.
+
 - Wooden pickaxe and Clay have strength 2; each successive tool/head and ore adds 1 strength. Yield is floor(tool strength / ore strength), limited by free capacity. Strength 3 yields 1 Clay; 4 yields 2; 6 yields 3. Too-weak tools yield nothing.
 - Mining uses E for both deposits and passage blocks. Without Continuous mining, hold for one complete cycle, then release before another; with it, holding repeats.
 - A full server-validated hit spends energy equal to pickaxe strength, wears the tool by ore strength (passage hits use passage requirement), and awards manual ore XP once by ore strength, independent of yield (twice that with the permanent Double XP pass). Cancellation and rejected hits give no XP/ore/wear/energy cost. Insufficient exact energy blocks mining; rounded HUD energy is not authoritative.

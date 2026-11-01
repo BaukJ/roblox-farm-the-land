@@ -1,0 +1,24 @@
+for level=1,100 do
+ assert(Access.Allowed(level,'Halloween')==(level>=3))
+ assert(Access.Allowed(level,'Miners')==(level>=10))
+end
+assert(not Access.Allowed(100,'Unknown'))
+assert(Access.Message('Halloween')=='You need to be level 3 to access the Halloween event.')
+assert(Trail.Stage(0)=='PickaxeShop' and Trail.Stage(1)=='ClayOutcrop1_2')
+assert(Trail.Stage(2)==nil and Trail.Stage(3)==nil,'First ore permanently ends arrows, including after sale/rejoin')
+local find=map.FindFirstChild
+gateFrame.LookVector=Vector3.new(0,0,-1);gateFrame.PointToWorldSpace=function(_,p)return p end
+local integrated={GetAttribute=function(_,key)if key=='ForestFrame' then return gateFrame else return true end end}
+map.FindFirstChild=function(_,name)if name=='Halloween forest' then return integrated else return gate end end
+attrs.TestLevel=2;attrs.Teleporting=false;root.Anchored=false;root.Position=Vector3.new(0,3,3)
+local moves=0;local pivot=character.PivotTo;character.PivotTo=function(self,frame)moves+=1;pivot(self,frame)end
+Service.Step(player,100)
+assert(moves==1 and not attrs.Teleporting and not root.Anchored,'Under-level continuous crossing must return to village without teleport or anchor')
+attrs.TestLevel=3;Service.Step(player,104)
+assert(moves==1,'Level 3 walk-through must remain continuous')
+attrs.TestLevel=2;root.Position=Vector3.new(0,3,-15);Service.Step(player,105)
+assert(moves==1,'Village side must not reposition under-level players')
+attrs.ProfileReady=false;root.Position=Vector3.new(0,3,30);Service.Step(player,106)
+assert(moves==1,'Loading profiles must not be moved')
+attrs.ProfileReady=true;map.FindFirstChild=find
+print('PASS access levels, two-stage guidance and server-owned continuous forest restriction')
