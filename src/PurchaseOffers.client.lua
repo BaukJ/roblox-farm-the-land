@@ -13,7 +13,7 @@ local interface=player:WaitForChild("PlayerGui"):WaitForChild("GameInterface")
 local event=Instance.new("BindableEvent");event.Name="OpenPurchaseOffers";event.Parent=interface
 local gui=Instance.new("ScreenGui");gui.Name="PurchaseOffers";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=105;gui.Enabled=false;gui.Parent=player.PlayerGui
 local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Text="";shade.AutoButtonColor=false;shade.Modal=true;shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Parent=gui
-local panel=Instance.new("Frame");panel.Name="Card";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundColor3=Color3.fromRGB(30,49,57);panel.Parent=shade
+local panel=Instance.new("Frame");panel.Name="Card";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5);panel.BackgroundTransparency=UI.ShopPanelTransparency;panel.BackgroundColor3=Color3.fromRGB(30,49,57);panel.Parent=shade
 Instance.new("UICorner",panel).CornerRadius=UDim.new(0,14)
 local border=Instance.new("UIStroke");border.Color=Color3.fromRGB(192,155,79);border.Thickness=1.5;border.Parent=panel
 local title=UI.Text(panel,"",UDim2.new(1,-72,0,28),UDim2.fromOffset(20,12),20);title.TextColor3=Color3.fromRGB(248,211,119)

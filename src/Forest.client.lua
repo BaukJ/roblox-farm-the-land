@@ -14,7 +14,7 @@ Run.RenderStepped:Connect(function(dt)
 end)
 local gui=Instance.new('ScreenGui');gui.Name='ForestTrader';gui.DisplayOrder=103;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild('PlayerGui')
 local shade=Instance.new('TextButton');shade.Name='Backdrop';shade.Size=UDim2.fromScale(1,1);shade.Text='';shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.4;shade.Visible=false;shade.Parent=gui
-local card=Instance.new('Frame');card.Name='TraderCard';card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(540,420);card.BackgroundColor3=Color3.fromRGB(30,33,35);card.BorderSizePixel=0;card.Parent=shade;Instance.new('UICorner',card).CornerRadius=UDim.new(0,14)
+local card=Instance.new('Frame');card.Name='TraderCard';card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(540,420);card.BackgroundTransparency=UI.ShopPanelTransparency;card.BackgroundColor3=Color3.fromRGB(30,33,35);card.BorderSizePixel=0;card.Parent=shade;Instance.new('UICorner',card).CornerRadius=UDim.new(0,14)
 local title=UI.Text(card,'THE LEG COLLECTOR',UDim2.new(1,-32,0,38),UDim2.fromOffset(16,12),24);title.Font=Enum.Font.Creepster;title.TextColor3=Color3.fromRGB(232,197,120)
 local balance=UI.Text(card,'',UDim2.new(1,-32,0,28),UDim2.fromOffset(16,54),15);balance.Name='Balance'
 local words=UI.Text(card,'Black spiders have such useful legs. Bring them to me… and mind the red one. Its touch is deadly.',UDim2.new(1,-40,0,68),UDim2.fromOffset(20,87),17)

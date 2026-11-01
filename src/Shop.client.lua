@@ -37,7 +37,7 @@ local picks=player:WaitForChild("Pickaxes")
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
 local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.DisplayOrder=20; gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame"); panel.Name="MainPanel"; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
-panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
+panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundTransparency=UI.ShopPanelTransparency;panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(1400,1100); limits.Parent=panel
 local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name="ShopHeading"
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
@@ -369,7 +369,7 @@ local function drawWarehouse()
   return depositing and math.min(bag[ore].Value,math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(warehouse))) or math.min(warehouse[ore].Value,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  end
  local amount=maximum()
- componentPopup=Instance.new("Frame");componentPopup.Name="TransferPopup";componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
+ componentPopup=Instance.new("Frame");componentPopup.Name="TransferPopup";componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundTransparency=UI.ShopPanelTransparency;componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
  UI.Text(componentPopup,(depositing and "Deposit " or "Withdraw ")..ore,UDim2.new(1,0,0,38),nil,18)
  local controls=Instance.new("Frame");controls.Size=UDim2.new(1,0,0,96);controls.Position=UDim2.fromOffset(0,38);controls.BackgroundTransparency=1;controls.Parent=componentPopup
  local text=UI.Text(controls,"",UDim2.new(1,0,0,28))
@@ -417,7 +417,7 @@ local function drawSharedBin()
  UI.Text(footer,'Take or leave items. No ores. Items disappear 30 minutes after deposit. Shared with this server; contents clear when the server closes.',UDim2.fromScale(1,1),nil,13)
  if not transferSelection then return end
  local choice=transferSelection;local depositing=choice.Source=='Bag';local amount=1
- componentPopup=Instance.new('Frame');componentPopup.Name='BinTransferPopup';componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
+ componentPopup=Instance.new('Frame');componentPopup.Name='BinTransferPopup';componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundTransparency=UI.ShopPanelTransparency;componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
  UI.Text(componentPopup,(depositing and 'Put in bin: ' or 'Take: ')..choice.Name,UDim2.new(1,-16,0,40),UDim2.fromOffset(8,0),16)
  local controls=Instance.new('Frame');controls.Size=UDim2.new(1,0,0,96);controls.Position=UDim2.fromOffset(0,40);controls.BackgroundTransparency=1;controls.Parent=componentPopup
  local label=UI.Text(controls,'1 item',UDim2.new(1,0,0,28))
@@ -581,7 +581,7 @@ local function drawMinerShop()
  if picker then
   local category=picker
   componentPopup=Instance.new("Frame"); componentPopup.Name="MinerComponentPopup"; componentPopup.Size=UDim2.new(1,-20,1,-62); componentPopup.Position=UDim2.fromOffset(10,52)
-  componentPopup.BackgroundColor3=UI.Colors.Panel; componentPopup.ZIndex=40; componentPopup.Parent=panel
+  componentPopup.BackgroundTransparency=UI.ShopPanelTransparency;componentPopup.BackgroundColor3=UI.Colors.Panel; componentPopup.ZIndex=40; componentPopup.Parent=panel
   UI.Text(componentPopup,"CHOOSE "..string.upper(category),UDim2.new(1,-120,0,38),UDim2.fromOffset(8,0),18)
   UI.Button(componentPopup,"Close",UDim2.fromOffset(95,34),UDim2.new(1,-103,0,3),function() picker=nil;render() end)
   local options=UI.Scroll(componentPopup,UDim2.new(1,-12,1,-48),UDim2.fromOffset(6,42))

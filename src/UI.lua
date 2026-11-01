@@ -1,5 +1,6 @@
 local Input=game:GetService("UserInputService")
 local UI={}
+UI.ShopPanelTransparency=.1
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Gold=Color3.fromRGB(244,198,93),Accent=Color3.fromRGB(63,142,112)}
 -- Shared HUD positions keep gifts, gold and storage readable on narrow screens.
 function UI.HUDLayout(viewport)

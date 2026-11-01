@@ -1,3 +1,9 @@
+## 1 November 2026 — Ten-percent transparent shop panels
+
+UI.ShopPanelTransparency=.1 is applied to the shared main shop panel (including bag/warehouse/miners), its three nested selection/transfer panels, merchant dialogue, Dorin, leg collector and purchase-offer cards. Text/art/buttons retain their current opacity. No action/layout/progression changes.
+
+All six affected sources compiled and both builds passed. Native Client Play asserted all five root shop/dialogue backgrounds at.1. Cloned main-panel desktop/portrait visual review confirmed readable native orb cards and faint background visibility; no purchases or inventory changes. No fresh physical-phone test. Sources synchronized to the existing Studio edit draft, preview discarded and draft saved only; not published. Source/docs commit preserves unrelated forest/assets/generated changes; tracked places rebuilt.
+
 ## 1 November 2026 — Return after submitting ore sales
 
 Submitting an individual ore sale now closes its quantity screen and restores the same store’s ore list. Submitting Sell All returns to the two Sell from Bag / Sell from Warehouse buttons. This happens immediately on click/hold-E submission; existing server feedback still reports acceptance/rejection. Sale callbacks capture their store locally, fixing a stale hint’s nil-source concatenation seen in the prior Studio preview. Pricing, quantities, validation and saved state unchanged.

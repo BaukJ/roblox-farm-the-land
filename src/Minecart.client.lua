@@ -7,7 +7,7 @@ local Run=game:GetService("RunService")
 local Input=game:GetService("UserInputService")
 local gui=Instance.new("ScreenGui");gui.Name="Dorin";gui.DisplayOrder=103;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild("PlayerGui")
 local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Size=UDim2.fromScale(1,1);shade.Text="";shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.4;shade.Visible=false;shade.Parent=gui
-local card=Instance.new("Frame");card.Name="DorinCard";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(540,380);card.BorderSizePixel=0;card.BackgroundColor3=Color3.fromRGB(38,53,48);card.Parent=shade
+local card=Instance.new("Frame");card.Name="DorinCard";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(540,380);card.BorderSizePixel=0;card.BackgroundTransparency=UI.ShopPanelTransparency;card.BackgroundColor3=Color3.fromRGB(38,53,48);card.Parent=shade
 Instance.new("UICorner",card).CornerRadius=UDim.new(0,14)
 local title=UI.Text(card,"DORIN · BAUXITE MINER",UDim2.new(1,-32,0,38),UDim2.fromOffset(16,12),21);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,218,137)
 local text=UI.Text(card,"",UDim2.new(1,-40,0,225),UDim2.fromOffset(20,57),18);text.Name="Dialogue"

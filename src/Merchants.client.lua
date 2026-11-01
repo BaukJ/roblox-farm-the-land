@@ -10,7 +10,7 @@ local Progression=require(remotes.Progression)
 local Rules=require(remotes.Rules)
 local compact=require(remotes.NumberFormat).Compact
 local gui=Instance.new("ScreenGui");gui.Name="MerchantDialogue";gui.ResetOnSpawn=false;gui.DisplayOrder=65;gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame");panel.Name="Dialogue";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
+local panel=Instance.new("Frame");panel.Name="Dialogue";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundTransparency=UI.ShopPanelTransparency;panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
 local title=UI.Text(panel,"",UDim2.new(1,-64,0,44),UDim2.fromOffset(12,6),20);title.Font=Enum.Font.GothamBold
 local message=UI.Text(panel,"",UDim2.new(1,-24,0,30),UDim2.fromOffset(12,50),14)
 local treasure=Instance.new("Frame");treasure.Name="ChestOffer";treasure.Size=UDim2.new(1,-24,0,132);treasure.Position=UDim2.fromOffset(12,60);treasure.BackgroundColor3=UI.Colors.Row;treasure.Parent=panel
