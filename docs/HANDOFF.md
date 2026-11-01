@@ -721,3 +721,9 @@ Inspect history and current work before restoring anything. Prefer a reversible 
 3. Inspect available tools and actual Studio state; do not reuse old process/window IDs or command-bar indexes. The editable bake is complete; resume remaining visual checks and live listing validation.
 4. For a new task, read its relevant modules and current design, implement on disk, run meaningful checks, rebuild/sync, visually verify when needed, draft-save and commit.
 5. Update these docs when decisions change. Keep product rules out of an ever-growing contradictory history section.
+## 1 November 2026 — Compact shop and rubbish-bin cards
+
+Shop/UI shorten requested labels, remove pickaxe bag counts and wrench uses/counts, show ore costs as capped owned/required (bag+warehouse), reduce pickaxe/item cards120→100px and bin cards132→110px with more columns. Transparent miner action container exposes the existing button gap. Removed editing explanation and reclaimed workshop landing footer space. Presentation only; prices, inventory, saves and transaction authority unchanged.
+
+RunCore and both builds passed. Native EDIT disposable StudioCompactShop preview passed text-fit at360/780px for all six requested item labels, costs and bin captions/timers; narrow shop and desktop/bin visuals reviewed. These are component previews, not full Play/touch-flow or physical-phone checks. Sources synchronized to the existing Studio session; draft only, not published. Prior forest work/generated assets remain separate. Studio was already showing user publication v253 on arrival; this task did not publish.
+

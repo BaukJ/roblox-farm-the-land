@@ -88,7 +88,7 @@ local function quoteText(quote)
  local costs={"◉ "..compact(quote.Cash)}
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
-  if n>0 then table.insert(costs,ore.." "..compact(n).." ("..compact(bag[ore].Value+warehouse[ore].Value).." available)") end
+  if n>0 then table.insert(costs,ore.." "..compact(math.min(n,bag[ore].Value+warehouse[ore].Value)).."/"..compact(n)) end
  end
  if (quote.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame ("..(player:GetAttribute("DoubleFrames") or 0).." available)") end
  return table.concat(costs," • ")
@@ -105,7 +105,7 @@ local function doubleFramePrice()
 end
 local function minerCost(q)
  local costs={"◉ "..compact(q.Cash)}
- for _,ore in Config.InventoryOreOrder do if (q.Ores[ore] or 0)>0 then table.insert(costs,compact(q.Ores[ore]).." "..ore) end end
+ for _,ore in Config.InventoryOreOrder do local n=q.Ores[ore] or 0;if n>0 then table.insert(costs,ore.." "..compact(math.min(n,bag[ore].Value+warehouse[ore].Value)).."/"..compact(n)) end end
  if (q.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame") end
  return table.concat(costs," + ")
 end
@@ -117,20 +117,19 @@ local function affordable(quote,ignoreLevel)
 end
 local function tileGrid(height)
  local grid=Instance.new("Frame");grid.Name="ShopGrid";grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
- local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/200))
+ local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/170))
  local layout=Instance.new("UIGridLayout");layout.CellSize=UDim2.new(1/columns,-10,0,height);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
  return grid
 end
 local function tile(...) return UI.ShopTile(...) end
 local function drawPickaxes()
- local grid=tileGrid(120)
+ local grid=tileGrid(100)
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end,id)
   watch(function()
-   local n=0;for _,item in ipairs(picks:GetChildren()) do if item:GetAttribute("Kind")==id then n+=1 end end
-   text.Text=d.Name.." pickaxe • "..n.." in bag\nMines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)]
+   text.Text=d.Name.." pickaxe\nMines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)]
    cost.Text=quoteText(quote)
    UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
   end)
@@ -138,7 +137,7 @@ local function drawPickaxes()
  UI.Text(footer,"Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
- local grid=tileGrid(120)
+ local grid=tileGrid(mode=="Temple" and 120 or 100)
  if mode=="Upgrades" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
    local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute("Pending"..kind) or 0
@@ -162,8 +161,9 @@ local function drawUpgrades()
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
     local nextLevel=math.min(level+1,d.MaxLevel)
-    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=nextLevel end
+    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=nextLevel end
    end
+   if id=="WarehouseCapacity" then text.Text="Warehouse box (+100 warehouse space)" end
    cost.Text=max and "Max level" or quoteText(Progression.UpgradeQuote(player,id))
    local q=Progression.UpgradeQuote(player,id)
    UI.Affordability(row,cost,not max and affordable(q,true),not max and q.RequiredLevel or 1,Progression.PlayerLevel(player))
@@ -201,20 +201,20 @@ local function drawUpgrades()
  end
  do
   local torch,desc,price=tile(grid,"BuyTorch","Torch",Color3.fromRGB(237,162,69),function() request("Torch") end)
-  desc.Text="Torch\n5 min in hand\nUp to 25 min placed"
+  desc.Text="Torch"
   watch(function()
-   price.Text="◉ "..Config.Torch.Price.." +"..Config.Torch.Coal.." Coal"
+   price.Text=quoteText({Cash=Config.Torch.Price,Ores={Coal=Config.Torch.Coal}})
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
    UI.Affordability(torch,price,cash.Value>=Config.Torch.Price and coal>=Config.Torch.Coal and Rules.BagUsed(player)-math.min(Config.Torch.Coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player),1,Progression.PlayerLevel(player))
   end)
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
-  text.Text="Bread\nRecover energy twice as fast for 1 minute."
+  text.Text="Bread (faster energy recovery)"
   watch(function()
    cost.Text="◉ "..Config.Bread.Price
    UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player),Config.Bread.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
-  caption.Text="Energy drink\nRestores up to 100 energy. Equip to drink."
+  caption.Text="Energy drink (instant energy recovery)"
   local definition=CommerceConfig.Products.EnergyDrink
   watch(function()
    local info=passInfo[definition.Id]
@@ -236,10 +236,10 @@ local function drawUpgrades()
   watch(function()
    local owned=pouch and Progression.SecondBagStage(player)>=0 or not pouch and player:GetAttribute("DoubleShelvesOwned")==true
    local rank=math.max(0,Progression.SecondBagStage(player))
-   text.Text=pouch and (owned and "Second bag "..rank.."/10\n"..compact(Progression.SecondBagCapacity(player)).." spaces • upgrade with coins" or "Second bag\nUnlock with Robux; upgrade separately with coins.") or "Double shelves\nPermanently doubles every warehouse upgrade."
+   text.Text=pouch and "Second bag" or "Double Warehouse shelves (2x Warehouse storage)"
    if pouch then
     local level=math.min(10,rank+(owned and 1 or 0))
-    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(4,24));preview.Size=UDim2.fromOffset(56,70);shownLevel=level end
+    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=level end
    end
    if owned then cost.Text=pouch and (rank>=10 and "Max rank" or quoteText(Progression.SecondPouchQuote(player))) or "Owned"
    elseif definition.Id==0 then cost.Text=RunService:IsStudio() and "Studio preview • no Robux charged" or "Coming soon • \u{E002} "..definition.Price
@@ -384,7 +384,7 @@ local function drawSharedBin()
   local frame=Instance.new('Frame');frame.Name=name;frame.Size=UDim2.new(1,0,.5,-5);frame.Position=UDim2.fromScale(0,y);frame.BackgroundColor3=UI.Colors.Row;frame.Parent=stage
   UI.Text(frame,name=='Shared' and 'Items in this rubbish bin' or 'Your bag • non-ore items',UDim2.new(1,0,0,28),nil,13)
   local grid=Instance.new('ScrollingFrame');grid.Name='ItemGrid';grid.Size=UDim2.new(1,-8,1,-32);grid.Position=UDim2.fromOffset(4,30);grid.BackgroundTransparency=1;grid.BorderSizePixel=0;grid.ScrollBarThickness=5;grid.CanvasSize=UDim2.new();grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.Parent=frame
-  local layout=Instance.new('UIGridLayout');local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/130));layout.CellSize=UDim2.new(1/columns,-6,0,132);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+  local layout=Instance.new('UIGridLayout');local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/110));layout.CellSize=UDim2.new(1/columns,-6,0,110);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
   if #rows==0 then UI.Text(frame,name=='Shared' and 'Nothing here yet.' or 'No non-ore items in your bag.',UDim2.new(1,-16,0,40),UDim2.fromOffset(8,40),13) end
   for index,record in rows do
    local d=BinItems.Describe(record)
@@ -511,6 +511,7 @@ local function drawMinerShop()
  if not minerPage then
   local narrow=gui.AbsoluteSize.X<600
   local actions=UI.Row(body,narrow and 158 or 84)
+  actions.BackgroundTransparency=1
   local new=UI.Button(actions,"NEW MINER",narrow and UDim2.new(1,0,0,60) or UDim2.new(.5,-4,1,0),nil,function() minerPage="Build";editingMiner=nil;build={Head="H1",Engine="E1",Basket="B1",Frame="F1"};render() end)
   new.Name="NewMiner"
   local spanner=UI.Button(actions,"",narrow and UDim2.new(1,0,0,90) or UDim2.new(.5,-4,1,0),narrow and UDim2.fromOffset(0,68) or UDim2.new(.5,4,0,0),function() request("Spanner") end);spanner.Name="BuySpanner"
@@ -518,7 +519,7 @@ local function drawMinerShop()
   local caption=UI.Text(spanner,"",UDim2.new(1,-72,1,0),UDim2.fromOffset(68,0),13)
   watch(function()
    local q={Cash=Config.Spanner.Price,Ores=Config.Spanner.Costs,RequiredLevel=Config.Spanner.RequiredLevel}
-   caption.Text="BUY WRENCH • 10 USES\n"..minerCost(q).."\n"..(player:GetAttribute("SpannerUses") or 0).." repair uses in bag"
+   caption.Text="BUY WRENCH\n"..minerCost(q)
    UI.Affordability(spanner,caption,affordable(q),q.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local supply=UI.Row(body,narrow and 90 or 68);supply.Name="DoubleFrameOffer"
@@ -540,7 +541,6 @@ local function drawMinerShop()
    end
   end
   if count==0 then labelRow("No miners in your bag. Build one, or retrieve an installed miner to edit it.",66) end
-  UI.Text(footer,"Editing replaces selected parts at their full gold coin and ore price. Replaced parts are not refunded.",UDim2.fromScale(1,1))
   return
  end
  local maps={Head=Config.Heads,Engine=Config.Engines,Basket=Config.Baskets,Frame=Config.Frames}
@@ -643,6 +643,9 @@ render=function()
  panel.Size=UDim2.new(.96,0,1,mode=="Inventory" and -110 or -16)
  panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
+ local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
+ footer.Visible=not minerMenu
+ body.Size=UDim2.new(1,-24,1,minerMenu and -54 or -134)
  updateHeader()
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end

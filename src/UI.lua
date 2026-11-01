@@ -324,15 +324,14 @@ function UI.Preview(parent,kind,color,variant)
 end
 function UI.ShopTile(grid,name,icon,color,callback,variant)
  local row=UI.Button(grid,"",UDim2.new(),nil,callback);row.Name=name
- local compactTile=true
  if icon~="Bag" then
   local preview=UI.Preview(row,icon,color,variant)
-  preview.Size=icon=="Pickaxe" and UDim2.fromOffset(60,92) or UDim2.fromOffset(56,70)
-  preview.Position=icon=="Pickaxe" and UDim2.fromOffset(2,13) or UDim2.fromOffset(4,24)
+  preview.Size=icon=="Pickaxe" and UDim2.fromOffset(50,82) or UDim2.fromOffset(48,62)
+  preview.Position=UDim2.fromOffset(2,10)
   preview.CurrentCamera.FieldOfView=icon=="Pickaxe" and 32 or 35
  end
- local text=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,0,58),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 4 or 80),13)
- local cost=UI.Text(row,"",UDim2.new(1,compactTile and -68 or -12,1,compactTile and -62 or -140),UDim2.fromOffset(compactTile and 64 or 6,compactTile and 62 or 140),12);cost.Name="Cost"
+ local text=UI.Text(row,"",UDim2.new(1,-58,0,54),UDim2.fromOffset(54,2),12)
+ local cost=UI.Text(row,"",UDim2.new(1,-58,1,-58),UDim2.fromOffset(54,56),11);cost.Name="Cost"
  return row,text,cost
 end
 -- Full-card pictures keep the same item recognisable in the bag and shortcut bar.

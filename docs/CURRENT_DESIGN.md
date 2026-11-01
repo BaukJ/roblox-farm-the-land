@@ -23,6 +23,8 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Automation and settings
 
+- Shop cards use compact labels and ore costs as capped owned/required totals across bag and warehouse (for example Copper9/9). Pickaxe offers omit bag counts. Item shop wording: Torch; Warehouse box (+100 warehouse space); Second bag; Bread (faster energy recovery); Energy drink (instant energy recovery); Double Warehouse shelves (2x Warehouse storage). Shop cards are100px tall, rubbish-bin cards110px, with responsive columns. Wrench offers omit charge/in-bag counts; New miner and Wrench have a visible gap. The workshop landing page omits the editing explanation and uses that footer space for its list. Prices, charges, timings and purchase rules stay unchanged.
+
 - The item shop calls the optional paid unlock “Second bag”; internal SecondPouch save/pass IDs stay stable.
 - Auto-run is a one-rank temple upgrade at player level7 for500 coins, requiring Run rank1. Auto-mine is one rank at level14 for2,500 coins. Buying either exposes a cog and its owned toggle. Toggles default off, save across rejoins and clear on gameplay reset.
 - Auto-mine selects nearby mineable deposits or uncleared passages with the equipped pickaxe. It uses the same server timing, energy, durability, bag space and XP rules as held mining. Leaving range, changing tools, opening a modal or disabling the setting cancels the current swing. Idle automatic failures stay quiet.
