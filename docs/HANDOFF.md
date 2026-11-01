@@ -1,3 +1,7 @@
+## 1 November 2026 — One sale action per ore
+
+Removed the redundant individual Sell all [ore] button. The quantity sale still defaults to all of the selected ore; Close now fills the bottom row. Bulk Sell All on the store grid remains. RunCore and both builds passed. Native isolated drawSell checks passed default-all, partial quantities, Bag/Warehouse isolation, absent duplicate button and full-width Close; desktop and portrait footer visuals reviewed. Preview requests intercepted, no real sales. Source synchronized to Studio; draft only, not published. Existing unrelated forest/generated work preserved.
+
 ## 1 November 2026 — Separate bulk and individual ore sale screens
 
 Sell from Bag/Warehouse now shows a single full-width green Sell All button for that store’s current ores. Ore clicks replace the complete contents/footer with an individual screen: quantity slider, Sell [quantity] [ore] showing proceeds, then Close and Sell all [ore] at the bottom. Close restores the same store’s grid. Individual requests include only the selected ore; bulk requests include the full selected store. Existing server transaction validation, prices, persistence and hold-E timing remain.

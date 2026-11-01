@@ -1,7 +1,7 @@
 -- Client Play only: real drawSell with synthetic stores and intercepted requests.
 -- No grants, character movement or real sale requests. Stop discards the fixture.
 assert(game:GetService("RunService"):IsStudio())
-local source=game.StarterPlayer.StarterPlayerScripts.Shop.Source
+local source=game.StarterPlayer.StarterPlayerScripts.Shop.Source:gsub("\r\n","\n")
 local draw=assert(source:match("(local function drawSell%(%) .-)local function drawWarehouse" ) or source:match("(local function drawSell%(%)\n.-)local function drawWarehouse"))
 local module=Instance.new("ModuleScript");module.Name="SellScreenFixture";module.Parent=game.Players.LocalPlayer.PlayerGui
 module.Source=[==[
@@ -40,8 +40,10 @@ local function check(store,count)
  assert(footer.SellButton.Text=="Sell All" and not footer:FindFirstChild("ToggleAll"))
  click("SellButton");assert(requests[#requests].Source==store and requests[#requests].Basket.Copper==count,"Bulk source/count")
  click("SellOre_Copper");assert(body:FindFirstChild("SaleQuantity") and not body:FindFirstChild("ShopGrid") and not footer:FindFirstChild("SellButton"),"Bulk screen replaced")
+ click("SellQuantity");assert(requests[#requests].Basket.Copper==count,"Defaults to all selected ore")
  preview(3);click("SellQuantity");local r=requests[#requests];assert(r.Source==store and r.Basket.Copper==3 and r.Basket.Clay==0 and r.Basket.Coal==0,"Individual source/quantity/isolation")
- click("SellAllOre");r=requests[#requests];assert(r.Basket.Copper==count and r.Basket.Clay==0 and r.Basket.Coal==0,"All of selected ore only")
+ assert(not footer:FindFirstChild("SellAllOre"),"No duplicate individual sell-all button")
+ assert(footer.CloseSaleQuantity.Size.X.Scale==1,"Full-width Close")
  click("CloseSaleQuantity");assert(body:FindFirstChild("ShopGrid") and footer:FindFirstChild("SellButton"),"Close restores ore list")
 end
 check("Bag",12);check("Warehouse",30)

@@ -293,8 +293,7 @@ local function drawSell()
   local controls=Instance.new("Frame");controls.Name="QuantityControls";controls.Size=UDim2.new(1,-16,0,72);controls.Position=UDim2.fromOffset(8,118);controls.BackgroundTransparency=1;controls.Parent=row
   local amount=UI.Text(controls,"",UDim2.new(1,0,0,28));amount.Name="Quantity"
   local sellButton=UI.Button(footer,"",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),function()sell(false)end);sellButton.Name="SellQuantity"
-  local sellAll=UI.Button(footer,"",UDim2.new(.65,-6,0,44),UDim2.new(.35,6,0,78),function()sell(true)end);sellAll.Name="SellAllOre"
-  UI.Button(footer,"Close",UDim2.new(.35,-6,0,44),UDim2.fromOffset(0,78),function()transferSelection=nil;render()end).Name="CloseSaleQuantity"
+  UI.Button(footer,"Close",UDim2.new(1,0,0,44),UDim2.fromOffset(0,78),function()transferSelection=nil;render()end).Name="CloseSaleQuantity"
   local slider=UI.Slider(controls,function()return 0,storage[ore].Value,selection[ore]end,function(n)
    selection[ore]=n;sellUnits=n;sellTotal=n*Config.Ores[ore].Value;amount.Text=compact(n).." / "..compact(storage[ore].Value).." • ◉ "..compact(Config.Ores[ore].Value).." each"
    sellButton.Text="Sell "..compact(n).." "..ore.." • ◉ "..compact(n*Config.Ores[ore].Value)
@@ -304,8 +303,6 @@ local function drawSell()
   watch(function()
    selection[ore]=math.clamp(selection[ore],0,storage[ore].Value);slider()
    sellUnits=selection[ore];sellTotal=sellUnits*Config.Ores[ore].Value
-   sellAll.Text="Sell all "..ore
-   sellAll.BackgroundColor3=storage[ore].Value>0 and UI.Colors.Accent or UI.Colors.Row
   end)
  else
   UI.Button(UI.Row(body,36),"← Sell menu • "..sellSource,UDim2.fromScale(1,1),nil,function()sellSource=nil;render()end)
