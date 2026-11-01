@@ -131,7 +131,8 @@ local function drawPickaxes()
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end,id)
   watch(function()
-   text.Text=d.Name.." pickaxe\nMines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)]
+   text.RichText=true
+   text.Text=d.Name.." pickaxe\n<font color=\"#9FC9DC\">Mines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)].."</font>"
    cost.Text=quoteText(quote)
    UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
   end)
@@ -192,7 +193,7 @@ local function drawUpgrades()
   local definition=CommerceConfig.Products[kind]
   local row,text,cost=tile(grid,"Buy"..kind,"TeleportCrystal",Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
-   text.Text=definition.Name.."\n"..definition.Crystals..(definition.Crystals==1 and " orb • 3 journeys home" or " orbs • 3 journeys home each")
+   text.Text=definition.Name.."\n"..definition.Crystals..(definition.Crystals==1 and " orb" or " orbs")
    local info=passInfo[definition.Id]
    cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
    if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()

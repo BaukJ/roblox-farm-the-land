@@ -1,3 +1,7 @@
+## 1 November 2026 — Clearer shop card wording
+
+Removed journeys-home copy from both item-shop orb offers, retaining name and quantity. Pickaxe Mines up to line is pale blue (#9FC9DC) using RichText; names remain white. No transaction or orb-charge changes. Shop source compiles and both places rebuilt. Native EDIT preview used actual source label expressions/shared ShopTile at280px desktop and160px phone-card widths: TextFits passed10:34:08, including longest pickaxe name and both orb offers. Preview visually reviewed and removed. Shop source synchronized; Studio draft saved only, not published. No fresh Play/physical phone test. Existing unrelated forest/generated changes preserved outside source commit.
+
 ## 1 November 2026 — Multiple simultaneous arrow trains
 
 Replaced full-route loop with a fixed8-beat/2.4second repeat: arrow5 finishes fading out exactly as arrow1 begins again; arrows9/17/etc repeat the same phase, so long routes show multiple trains. Arrow1 still fades out as arrow4 fades in. Route length no longer affects phase. Walking crossfade/clear behaviour retained. Core tests and both builds passed; pure tests cover repeated distant trains, fifth-arrow restart and path-length independence. StudioArrowStyle native geometry/opacity/rebuild tests passed; desktop preview reviewed, camera/fixtures restored and draft saved only. No fresh Play or physical-phone test. Not published; generated places retain unrelated forest edits.

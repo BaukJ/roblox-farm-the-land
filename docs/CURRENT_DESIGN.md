@@ -279,3 +279,5 @@ Two open, tapered green metal rubbish bins with fluted sides, rolled rims and ca
 Opening either rubbish bin for the first time triggers one saved introduction, acknowledged through the existing tutorial system: "Put items in the rubbish bin you no longer want, they will disappear eventually. Maybe someone else might want it too... One man's trash is another man's gold!"
 
 Torch end-of-life presentation: during the existing final30 held /150 placed seconds, flame size, brightness and light range smoothly decrease from100% to20%, then extinguish at expiry. Forest torch sight bonus and reach shrink with the light range. Burn duration, storage pause and placement wear stay unchanged. Legacy FlickerSeconds configuration names now specify this fade window.
+
+Shop card wording: orb offers show name and quantity without the journeys-home subtitle. Pickaxe names remain white; the separate Mines up to capability line uses pale blue (#9FC9DC).
