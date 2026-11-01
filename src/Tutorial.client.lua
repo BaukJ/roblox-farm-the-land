@@ -4,7 +4,7 @@ local Pathfinding=game:GetService("PathfindingService")
 local folder=Instance.new("Folder");folder.Name="Tutorial floor arrows";folder.Parent=workspace
 local revision=0;local computing=false;local lastPosition;local lastStage;local elapsed=0;local streamAt=0
 local function clear()
- revision+=1;folder:ClearAllChildren();folder:SetAttribute("ArrowCount",0);lastPosition=nil;lastStage=nil
+ revision+=1;folder:ClearAllChildren();folder:SetAttribute("ArrowCount",0);folder:SetAttribute("AnimationStarted",nil);lastPosition=nil;lastStage=nil
 end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(clear)
 player:GetAttributeChangedSignal("ProfileReady"):Connect(clear)

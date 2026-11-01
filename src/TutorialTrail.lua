@@ -1,5 +1,12 @@
 -- Owner-local floor art; progression is read from the server's saved TutorialStep.
-local Trail={ClayName="ClayOutcrop1_2",HoverHeight=.7,Spacing=6}
+local Trail={ClayName="ClayOutcrop1_2",HoverHeight=.7,Spacing=6,ArrowSeconds=.3}
+local animations=setmetatable({},{__mode="k"})
+function Trail.Opacity(index,count,elapsed)
+ local age=(elapsed/Trail.ArrowSeconds)%(count+3)-(index-1)
+ if age<0 or age>=4 then return 0 end
+ local fade=age<1 and age or age<3 and 1 or 4-age
+ return fade*fade*(3-2*fade)
+end
 function Trail.Stage(step)
  return step<1 and "PickaxeShop" or step<2 and Trail.ClayName or nil
 end
@@ -10,7 +17,17 @@ function Trail.Target(map,step)
  return part.Position+part.CFrame.LookVector*(step<1 and 5 or 8)-Vector3.new(0,part.Size.Y/2,0)
 end
 function Trail.Render(folder,map,points)
- folder:ClearAllChildren()
+ local previous=animations[folder]
+ if previous then previous:Disconnect();animations[folder]=nil end
+ -- Retire the old route gently while the replacement appears. Keep the chase
+ -- clock across walking updates rather than restarting every path calculation.
+ local now=os.clock();local started=folder:GetAttribute("AnimationStarted") or now
+ folder:SetAttribute("AnimationStarted",started)
+ for _,part in folder:GetChildren() do
+  local tween=game:GetService("TweenService"):Create(part,TweenInfo.new(.25),{Transparency=1})
+  tween.Completed:Once(function() part:Destroy();tween:Destroy() end);tween:Play()
+ end
+ local pieces={}
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
  local remaining=3;local count=0
  for index=2,#points do
@@ -37,10 +54,10 @@ function Trail.Render(folder,map,points)
      for layer=1,2 do
       local rim=layer==1
       local part=Instance.new("Part");part.Name="TutorialArrow";part.Size=Vector3.new(piece[4]+(rim and .22 or 0),.045,piece[5]+(rim and .22 or 0));part.CFrame=frame*CFrame.new(piece[1],rim and 0 or .035,piece[2])*CFrame.Angles(0,piece[3],0)
-      part.Color=rim and Color3.fromRGB(39,211,235) or Color3.fromRGB(255,247,195);part.Material=Enum.Material.Neon;part.Transparency=rim and .25 or .04;part.Anchored=true;part.CanCollide=false;part.CanQuery=false;part.CanTouch=false;part.CastShadow=false;part.Parent=folder
+      part.Color=rim and Color3.fromRGB(39,211,235) or Color3.fromRGB(255,247,195);part.Material=Enum.Material.Neon;part.Transparency=1;part.Anchored=true;part.CanCollide=false;part.CanQuery=false;part.CanTouch=false;part.CastShadow=false;part.Parent=folder
       part:SetAttribute("HoverHeight",lift);part:SetAttribute("ArrowLayer",layer)
-      local tween=game:GetService("TweenService"):Create(part,TweenInfo.new(.85,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true,(count%10)*.055),{CFrame=part.CFrame+hit.Normal*.14,Transparency=rim and .6 or .34})
-      part.Destroying:Once(function() tween:Cancel();tween:Destroy() end);tween:Play()
+      part:SetAttribute("ArrowIndex",count+1)
+      table.insert(pieces,{Part=part,Index=count+1,Opacity=rim and .75 or .96})
      end
     end
     count+=1
@@ -50,6 +67,17 @@ function Trail.Render(folder,map,points)
   remaining-=length;if count>=64 then break end
  end
  folder:SetAttribute("ArrowCount",count)
+ if count>0 then
+  local connection
+  connection=game:GetService("RunService").Heartbeat:Connect(function()
+   if not folder.Parent or not pieces[1].Part.Parent then connection:Disconnect();if animations[folder]==connection then animations[folder]=nil end;return end
+   local time=os.clock();local reveal=math.clamp((time-now)/.25,0,1)
+   for _,piece in pieces do
+    if piece.Part.Parent then piece.Part.Transparency=1-piece.Opacity*Trail.Opacity(piece.Index,count,time-started)*reveal end
+   end
+  end)
+  animations[folder]=connection
+ end
  return count
 end
 return Trail

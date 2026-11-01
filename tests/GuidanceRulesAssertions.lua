@@ -22,3 +22,18 @@ attrs.ProfileReady=false;root.Position=Vector3.new(0,3,30);Service.Step(player,1
 assert(moves==1,'Loading profiles must not be moved')
 attrs.ProfileReady=true;map.FindFirstChild=find
 print('PASS access levels, two-stage guidance and server-owned continuous forest restriction')
+
+for _,count in {1,3,5,64} do
+ local beat=Trail.ArrowSeconds
+ for index=1,count do
+  local start=(index-1)*beat
+  assert(Trail.Opacity(index,count,start)<1e-6)
+  assert(math.abs(Trail.Opacity(index,count,start+.5*beat)-.5)<1e-6)
+  assert(math.abs(Trail.Opacity(index,count,start+2*beat)-1)<1e-6)
+  assert(math.abs(Trail.Opacity(index,count,start+3.5*beat)-.5)<1e-6)
+  assert(math.abs(Trail.Opacity(index,count,start+(count+3)*beat+.5*beat)-.5)<1e-6,'Seamless repeated sequence')
+ end
+end
+assert(Trail.Opacity(1,5,.9-.001)>Trail.Opacity(1,5,.9+.001),'Arrow1 fades out as arrow4 fades in')
+assert(Trail.Opacity(4,5,.9-.001)<Trail.Opacity(4,5,.9+.001))
+print('PASS sequential arrow fade, three-arrow overlap, bounds and looping')

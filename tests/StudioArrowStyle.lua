@@ -21,6 +21,12 @@ Trail.Render(art,terrain,{Vector3.new(400,23,303),Vector3.new(400,23,294)})
 local lifted=false;for _,part in art:GetChildren() do if part:GetAttribute('HoverHeight')>1.5 then lifted=true end end
 assert(lifted,'Raised ground beneath an arm was ignored');art:Destroy();terrain:Destroy()
 local first=folder:GetChildren()[1];local before=first.CFrame.Position;local alpha=first.Transparency;task.wait(.45)
-assert((first.Position-before).Magnitude>.01 and math.abs(first.Transparency-alpha)>.02,'Arrow pulse is not animating')
+assert((first.Position-before).Magnitude<.001 and math.abs(first.Transparency-alpha)>.02,'Sequential fade must animate without bobbing')
+local started=folder:GetAttribute('AnimationStarted');local old=folder:GetChildren()[1]
+Trail.Render(folder,map,points)
+assert(folder:GetAttribute('AnimationStarted')==started,'Walking updates must retain chase clock')
+assert(old.Parent==folder,'Old route must crossfade rather than disappear immediately')
+task.wait(.35)
+assert(not old.Parent and #folder:GetChildren()==count*6,'Retired arrows must clean up without stacking')
 local camera=workspace.CurrentCamera;camera.CameraType=Enum.CameraType.Scriptable;camera.Focus=CFrame.new(-36,0,87);camera.CFrame=CFrame.lookAt(Vector3.new(5,28,128),Vector3.new(-36,0,87))
 print('PASS larger six-piece arrows,0.7stud hover, uneven shoulder clearance and noncollision; preview in Workspace.ArrowStyleAcceptance')

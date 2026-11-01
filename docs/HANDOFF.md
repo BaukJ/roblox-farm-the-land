@@ -1,3 +1,9 @@
+## 1 November 2026 — Sequential looping floor-arrow fade
+
+TutorialTrail now fades arrows in sequentially every0.3seconds. Arrow1 starts fading out as arrow4 starts fading in; each fade takes one beat with smooth easing, and the wave loops down the complete route. Removed bobbing. Walking route replacements retain the chase clock and crossfade over0.25seconds; retired parts/tweens and heartbeat connections clean up. Full tutorial clear resets the clock. Destinations, saved progress, six-piece art, hover and collision rules stay unchanged.
+
+RunCore and both builds passed. Pure assertions cover sequential timing/three-arrow overlap and looping at1/3/5/64 arrows. Native StudioArrowStyle passed10:11:46 including hover/shoulder/noncollision, stationary animation, preserved walking clock, old-route crossfade and cleanup. Desktop native preview reviewed; no fresh Play/physical-phone/touch test for this change. Preview discarded and camera restored; source synchronized and Studio draft saved only, not published. Generated places retain pre-existing unrelated forest work and remain outside the source commit.
+
 ## 1 November 2026 — Larger floating, pulsing tutorial arrows
 
 TutorialTrail now uses larger warm-white arrows with turquoise neon rims, spaced6studs apart. Centre plus four footprint raycasts raise each marker0.7stud above its highest sampled ground; a staggered0.85second sine pulse changes opacity and bobs another0.14stud. Each marker has six anchored/noncolliding/nonquery/nontouch pieces; destroying/rebuilding cancels its tweens. Tutorial destinations, progress and saves are unchanged.
