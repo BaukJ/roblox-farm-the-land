@@ -24,6 +24,7 @@ function Codec.Capture(player)
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
+ data.OnboardingAnalyticsStep=player:GetAttribute("OnboardingAnalyticsStep") or -1
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
  data.EnergyTipSeen=player:GetAttribute("EnergyTipSeen")==true
@@ -65,8 +66,10 @@ function Codec.Capture(player)
  return data
 end
 function Codec.Apply(player,data)
- if data==nil then return true end
+ if data==nil then player:SetAttribute("OnboardingAnalyticsStep",0);return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
+ local analyticsStep=data.OnboardingAnalyticsStep
+ player:SetAttribute("OnboardingAnalyticsStep",Rules.Integer(analyticsStep,4) and analyticsStep or -1)
  player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")
  player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
  local quests=QuestRules.Decode(data.DailyQuests)

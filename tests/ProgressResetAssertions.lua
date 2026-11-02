@@ -6,7 +6,7 @@ for _,key in {"XP","QuestSold","QuestMined_Clay","BenchVisits","SpannerUses","Sp
 for _,tip in {"Energy","Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse","RubbishBin"} do
  p:SetAttribute(tip.."TipTriggered",true);p:SetAttribute(tip.."TipSeen",true)
 end
-local retained={SecondPouchOwned=true,DoubleShelvesOwned=true,DoubleXPOwned=true,DoubleFrames=7,PendingEnergyDrinks=4,PendingTeleportCrystals=3,GoldCredit=200}
+local retained={SecondPouchOwned=true,DoubleShelvesOwned=true,DoubleXPOwned=true,DoubleFrames=7,PendingEnergyDrinks=4,PendingTeleportCrystals=3,GoldCredit=200,OnboardingAnalyticsStep=3}
 for k,v in retained do p:SetAttribute(k,v) end
 local calls={}
 local function called(name) return function() calls[name]=true end end

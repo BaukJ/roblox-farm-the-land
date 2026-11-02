@@ -22,6 +22,7 @@ local Torches=require(script.Parent.TorchesService)
 local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
 local Quests=require(script.Parent.QuestService)
+local Onboarding=require(script.Parent.OnboardingAnalytics)
 local Minecart=require(script.Parent.MinecartService)
 local SharedBin=require(script.Parent.SharedBinService)
 local feedback=ReplicatedStorage.Mining.Feedback
@@ -82,6 +83,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
  end
  player:SetAttribute("ProfileReady",true)
+ Onboarding.Bind(player)
  Daily.Step(player,0,os.time());Quests.Bind(player)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
@@ -221,6 +223,7 @@ end)
 Players.PlayerAdded:Connect(setup)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
+ Onboarding.Cleanup(player)
  player:SetAttribute("ProfileReady",false)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil

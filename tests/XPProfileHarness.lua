@@ -31,6 +31,12 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ do
+  local p=player();assert(Codec.Apply(p,nil));assert(p:GetAttribute("OnboardingAnalyticsStep")==0,"New profile must enter tracking cohort")
+  p:SetAttribute("OnboardingAnalyticsStep",3);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("OnboardingAnalyticsStep")==3,"Analytics milestone lost on rejoin")
+  assert(Codec.Apply(again,{Version=2}));assert(again:GetAttribute("OnboardingAnalyticsStep")==-1,"Legacy profile fabricated tutorial analytics")
+  for _,bad in {-1,5,1.5,"3"} do assert(Codec.Apply(again,{Version=2,OnboardingAnalyticsStep=bad}));assert(again:GetAttribute("OnboardingAnalyticsStep")==-1) end
+ end
 
  do local p=player();p:SetAttribute("RubbishBinTipTriggered",true);p:SetAttribute("RubbishBinTipSeen",true);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("RubbishBinTipTriggered") and again:GetAttribute("RubbishBinTipSeen"),"Bin tutorial state lost on rejoin") end
  do local p=player();p:SetAttribute("SpiderLegs",47);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("SpiderLegs")==47,"Spider legs survive actual codec");assert(Codec.Apply(again,{Version=2,SpiderLegs=-1}));assert(again:GetAttribute("SpiderLegs")==0) end

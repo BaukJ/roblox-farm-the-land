@@ -4,6 +4,10 @@ Current as of 2026-10-28. This consolidates the user's decisions; earlier chat i
 
 ## Identity and direction
 
+New profiles participate in a server-validated one-time Roblox onboarding funnel: profile ready → first pickaxe purchased → first successful ore mining → first ore sale. Ordered milestones save across rejoins. Legacy profiles are excluded rather than fabricating their history; admin/Studio/reset activity does not contaminate the new-player funnel. Analytics is observational and cannot change rewards, permissions or transactions.
+
+All contextual tutorial messages, including first warehouse auto-dropoff (Deposit), automatically produce independent TutorialMessage unlock/acknowledgement events through the standard server FeatureTipTriggered/FeatureTipSeen attributes. Future tips following that convention need no analytics registration. Existing players can contribute new feature discoveries, while their saved history is not re-emitted. Nonlinear feature tips are not successive ordered funnel steps.
+
 Two named cosmetic residents, Tomas (Clay miner) and Mira (Copper prospector), populate only the first valley room. They wear distinct work clothes/caps, carry the existing pickaxe art, and alternate mining, short walks, resting and bag inspection, with occasional nearby-player waves. Quiet local impacts/dust accompany swings. They stay clear of the tutorial Clay outcrop, cannot block or trigger gameplay, and do not consume deposits, earn resources, occupy player slots or enter rankings. Routines are client-local presentation with a shared world clock; there are no profile/save changes.
 
 Daily walking quests generated from 2 November 2026 require twice the prior distance (200–800 steps), with the same coin reward for the same generated quest. Existing saved daily sets retain their targets, progress and rewards until the next daily rollover.
