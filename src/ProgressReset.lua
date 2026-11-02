@@ -2,11 +2,19 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Reset={}
 function Reset.Execute(player)
+ player:SetAttribute("ProfileReady",false)
+ require(script.Parent.QuestService).Cleanup(player)
+ require(script.Parent.MinecartService).Cleanup(player)
+ player:SetAttribute("MinecartPaused",false)
  player:SetAttribute("MinecartOwned",false);player:SetAttribute("PushingMinecart",false)
  for _,key in {"X","Y","Z","Yaw"} do player:SetAttribute("Minecart"..key,nil) end
  local cart=player:FindFirstChild("MinecartOres");if cart then for key in cart:GetAttributes() do cart:SetAttribute(key,nil) end end
  player:SetAttribute("Teleporting",false)
- player:SetAttribute("ProfileReady",false)
+ -- A generation counter survives replication coalescing of false/true flags.
+ player:SetAttribute("GameplayResetVersion",(player:GetAttribute("GameplayResetVersion") or 0)+1)
+ for key in player:GetAttributes() do
+  if string.sub(key,1,5)=="Quest" then player:SetAttribute(key,0) end
+ end
  player:SetAttribute("ToolbeltSlots","");player:SetAttribute("ToolbeltSuppressed","")
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
  player:SetAttribute("SpannerUses",0);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
@@ -36,6 +44,7 @@ function Reset.Execute(player)
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
  if root then root.CFrame=CFrame.new(0,4,110);root.AssemblyLinearVelocity=Vector3.zero end
  player:SetAttribute("ProfileReady",true)
+ require(script.Parent.QuestService).Bind(player)
  task.spawn(function() require(script.Parent.ProfileStore).Save(player,false) end)
 end
 return Reset

@@ -1,0 +1,15 @@
+$ErrorActionPreference='Stop'
+$root=Split-Path $PSScriptRoot -Parent
+function Source($name) { Get-Content -Raw -Encoding UTF8 (Join-Path $root "src/$name.lua") }
+$bundle='local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end};local typeof=type'
+$bundle+="`nlocal Config=(function()`n"+(Source 'Config')+"`nend)()`n"
+$bundle+="local Rules=(function()`n"+((Source 'Rules') -replace 'local Config=require\(script.Parent.Config\)','')+"`nend)()`n"
+$bundle+=(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
+$items=(Source 'BagItems') -replace 'local (Config|Rules)=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)',''
+$bundle+="`nlocal Items=(function()`n"+$items+"`nend)()`n"
+$bundle+="local function resetFactory(script,require,task)`n"+((Source 'ProgressReset') -replace 'local Config=require\([^\r\n]+\)\r?\n','')+"`nend`n"
+$bundle+=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ProgressResetAssertions.lua')
+$target=Join-Path $root '.tools/ProgressResetTests.lua'
+[IO.File]::WriteAllText($target,$bundle)
+& (Join-Path $root '.tools/luau/luau.exe') $target
+if($LASTEXITCODE -ne 0){throw 'Gameplay reset tests failed'}

@@ -61,6 +61,8 @@ If desktop is locked, say which live check is pending and ask to unlock once whi
 
 ## Tests and what they establish
 
+Run `tests/RunProgressReset.ps1` for the actual reset with real BagItems/Rules under isolated service stubs; it checks every tutorial flag, inventory clearing, quest/cart cleanup, protected paid balances and repeated reset generations. Run `tests/RunRobloxLeaderboard.ps1` for the actual Server leaderstats block, primary Cash and XP-derived Level/XP updates. Native player-list desktop/phone rendering still needs Studio or Roblox client verification. `GameplayResetVersion` is a transient server generation counter observed by Welcome.client so a fast ProfileReady=false/true reset cannot leave local tutorial dismissals cached. BagItems must import Rules for LoseCarried's drink-wear cleanup.
+
 RunCore compiles all Luau and runs plain-Luau harnesses: catalog/yield/recipe access, saves/session locking, exact energy, progression/value invariants, server purchase checks, paid bag ownership guards, admin authorization/reset arming, XP/profile migration, shared coins/chest transfer/drop expiry, and route distances/grades. Harnesses remove/replace selected require lines to load actual modules. Update those harness boundaries if introducing new dependencies; don't silently stop testing the real implementation.
 
 Live tests are command-bar snippets. Read their header and assumptions before running. Older tests can assert superseded UI/map behaviour; fix or choose current ones rather than changing the product to satisfy historical expectations. Some seed items or move the player; use disposable Studio preview/test profiles, not live data.

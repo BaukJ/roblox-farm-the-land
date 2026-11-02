@@ -97,4 +97,8 @@ player:GetAttributeChangedSignal("TutorialStep"):Connect(update)
 player:GetAttributeChangedSignal("TutorialSeenStep"):Connect(update)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(update)
 player:GetAttributeChangedSignal("ProfileReady"):Connect(update)
+player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function()
+ dismissed=-1;energyDismissed=false;sideDismissed={};sideShowing=nil;breadTipAfter=0
+ update()
+end)
 update()

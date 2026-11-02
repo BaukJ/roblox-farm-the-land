@@ -31,6 +31,11 @@ local function run(Service)
     local ores=Rules.Ores(level);local base=math.max(10,math.ceil(Config.Ores[ores[#ores]].Value*5))
     assert(q.Reward==base*multiplier,'Longer visit prize')
    end
+   if q.Kind=='Walk' then
+    assert(q.Target>=200 and q.Target<=800 and q.Target%2==0,'Double walking distance')
+    local ores=Rules.Ores(level);local base=math.max(10,math.ceil(Config.Ores[ores[#ores]].Value*5))
+    assert(q.Reward==math.ceil(base+q.Target*.025),'Walking reward stays unchanged')
+   end
    if q.Kind=='Torch' then assert(allowed.Coal) end
    if q.Kind=='Collect' then assert(level>=10) end
   end

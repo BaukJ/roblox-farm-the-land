@@ -41,7 +41,7 @@ function Quests.Generate(userId,day,level,options)
  if level>=Config.MinersLevel and options.HasMiner then add("Collect",random(10,30)) end
  -- Walking appears every day; the other nine rotate through eligible activities.
  local steps=random(100,400)
- state.Rows[1]={Kind="Walk",Ore="-",Target=steps,Reward=math.ceil(base+steps*.05),Progress=0,Claimed=false}
+ state.Rows[1]={Kind="Walk",Ore="-",Target=steps*2,Reward=math.ceil(base+steps*.05),Progress=0,Claimed=false}
  for i=#candidates,2,-1 do local j=random(1,i);candidates[i],candidates[j]=candidates[j],candidates[i] end
  for i=1,math.min(9,#candidates) do table.insert(state.Rows,candidates[i]) end
  while #state.Rows<10 do

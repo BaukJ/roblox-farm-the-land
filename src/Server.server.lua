@@ -62,6 +62,14 @@ local function setup(player)
  folder(player,"Miners"); folder(player,"Pickaxes"); folder(player,"Placements"); folder(player,"Shortcuts")
  local stats=folder(player,"leaderstats")
  local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=stats
+ local primary=Instance.new("BoolValue");primary.Name="IsPrimary";primary.Value=true;primary.Parent=cash
+ local boardLevel=Instance.new("IntValue");boardLevel.Name="Level";boardLevel.Parent=stats
+ local boardXP=Instance.new("IntValue");boardXP.Name="XP";boardXP.Parent=stats
+ local function updateLeaderboard()
+  boardLevel.Value=Progression.PlayerLevel(player);boardXP.Value=player:GetAttribute("XP") or 0
+ end
+ player:GetAttributeChangedSignal("XP"):Connect(updateLeaderboard)
+ updateLeaderboard()
  local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)
  player:SetAttribute("EquippedPickaxe","Wooden")
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end

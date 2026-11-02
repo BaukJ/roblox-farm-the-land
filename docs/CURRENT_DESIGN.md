@@ -4,6 +4,12 @@ Current as of 2026-10-28. This consolidates the user's decisions; earlier chat i
 
 ## Identity and direction
 
+Daily walking quests generated from 2 November 2026 require twice the prior distance (200–800 steps), with the same coin reward for the same generated quest. Existing saved daily sets retain their targets, progress and rewards until the next daily rollover.
+
+Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as the primary ranking statistic. Server XP determines Level. The village wealth boards and crown perks retain their existing rules. Native player-list visibility follows existing modal hiding/restoration; the custom bag/toolbelt remains in use.
+
+Admin gameplay reset restarts all tutorial messages and floor-arrow onboarding, including client dismissal memory. It clears quest counters and movement samples, active minecart records and paused state along with saved cart ownership/cargo. Paid entitlements, receipt history, unused frame credits and pending paid drink/orb/coin delivery remain protected.
+
 The first-room willow's hanging branches sway gently with slow, slightly staggered wind motion. Trunk and canopy stay still; the effect is client-local decoration with no collision or gameplay changes.
 
 Entrance rock flooring meets the meadow at its edge without coplanar overlap; village passage landings sit 0.12 studs beneath the grass to prevent surface flicker.

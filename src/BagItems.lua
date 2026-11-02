@@ -1,4 +1,5 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Http=game:GetService("HttpService")
 local Items={}
 function Items.LoseCarried(player)
