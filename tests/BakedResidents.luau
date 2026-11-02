@@ -41,6 +41,10 @@ for _,def in Rules.Residents do
   Art.Pose(rig,r.CFrame.new(center),Rules.Pose(action,1,5.2,0),r)
   for _,p in rig.Parts do assert(p.CFrame.Position.X==p.CFrame.Position.X) end
  end
+ Art.Pose(rig,r.CFrame.identity,Rules.Pose('Mine',1.15,0,0),r)
+ local head=rig.Tool:FindFirstChild(def.Pickaxe=='Wooden' and 'RoughOakHead' or 'CopperShoulder')
+ assert(math.abs(head.CFrame.RightVector.X)<.1,'Pickaxe sharp axis lies sideways across swing')
+ assert(math.abs(head.CFrame.LookVector.X)>.98,'Pickaxe still striking broadside')
 end
 fs.writeFile('.tools/ResidentReview.rbxmx',r.serializeModel({folder},true))
 print('PASS two actual resident models, real pickaxes, bounded continuous routines, tutorial clearance, conservative world obstacle samples, all poses and no physics interaction',samples)

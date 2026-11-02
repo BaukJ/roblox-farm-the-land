@@ -1,7 +1,8 @@
 -- EDIT only: actual art and native first-room floors/body sweeps; no player/profile changes.
 assert(game:GetService("RunService"):IsStudio() and not game:GetService("RunService"):IsRunning())
 local R=require(game.ReplicatedStorage.Mining.ResidentRules)
-local Art=require(game.ReplicatedStorage.Mining.ResidentModel)
+local artSource=game.ReplicatedStorage.Mining.ResidentModel:Clone();artSource.Parent=game.ReplicatedStorage.Mining
+local Art=require(artSource);artSource:Destroy()
 local map=workspace.MiningValley;local room=map.ExplorationRooms['Willow Clay Quarry'];local center=room:GetAttribute('Center')
 local old=workspace:FindFirstChild('ResidentAcceptance');if old then workspace.CurrentCamera.CFrame=old:GetAttribute('PriorCamera');workspace.CurrentCamera.Focus=old:GetAttribute('PriorFocus');old:Destroy() end
 local folder=Instance.new('Folder');folder.Name='ResidentAcceptance';folder:SetAttribute('PriorCamera',workspace.CurrentCamera.CFrame);folder:SetAttribute('PriorFocus',workspace.CurrentCamera.Focus);folder.Parent=workspace
@@ -25,7 +26,10 @@ for _,def in R.Residents do
  assert(not rig.Model:FindFirstChildOfClass('Humanoid'),'Resident can trigger gameplay seats')
  -- Leave both at their work faces for native visual review.
  local sample=R.Sample(def,-def.Phase+2.1);local at=center+Vector3.new(sample.X,0,sample.Z)
- Art.Pose(rig,CFrame.lookAt(at,Vector3.new(center.X+sample.LookX,at.Y,center.Z+sample.LookZ)),R.Pose('Mine',2.1,0,def.Phase))
+ local frame=CFrame.lookAt(at,Vector3.new(center.X+sample.LookX,at.Y,center.Z+sample.LookZ))
+ Art.Pose(rig,frame,R.Pose('Mine',1.15,0,def.Phase))
+ local pickHead=rig.Tool:FindFirstChild(def.Pickaxe=='Wooden' and 'RoughOakHead' or 'CopperShoulder')
+ assert(math.abs(pickHead.CFrame.RightVector:Dot(frame.RightVector))<.1,'Pickaxe sharp axis sideways')
 end
 local target=folder.Tomas.Head.Position
 workspace.CurrentCamera.CFrame=CFrame.lookAt(target+Vector3.new(12,5,14),target-Vector3.new(0,1,0))

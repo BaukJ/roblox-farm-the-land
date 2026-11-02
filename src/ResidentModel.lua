@@ -72,7 +72,7 @@ function Model.Pose(rig,frame,pose,api)
  local transforms={Body=body,Head=body*CF.new(0,4.94,0)*CF.Angles(.02,pose.Head,0),
   LeftArm=body*CF.new(-1.30,4.02,0)*CF.Angles(pose.LeftArm,0,.055),RightArm=right,
   LeftLeg=frame*CF.new(-.48,2.14,0)*CF.Angles(pose.LeftLeg,0,0),RightLeg=frame*CF.new(.48,2.14,0)*CF.Angles(pose.RightLeg,0,0),
-  Tool=right*CF.new(0,-1.80,-.30)*CF.Angles(pose.Tool,0,0)}
+  Tool=right*CF.new(0,-1.80,-.30)*CF.Angles(pose.Tool,0,0)*CF.Angles(0,math.pi/2,0)}
  for group,parts in rig.Groups do for _,record in parts do record.Part.CFrame=transforms[group]*record.Local end end
 end
 return Model
