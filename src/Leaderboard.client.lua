@@ -18,10 +18,21 @@ local function draw(board,kind,override)
  end
  local visible=Rules.Visible(rows,player.UserId,self)
  if override then gui.Status.Visible=#visible==0;gui.Status.Text=sheet and sheet.Notice.Status.Text or "Loading…" end
+ local divider=gui:FindFirstChild("PersonalDivider")
+ if not divider then
+  divider=Instance.new("Frame");divider.Name="PersonalDivider";divider.BorderSizePixel=0
+  divider.BackgroundColor3=override and Color3.fromRGB(244,212,149) or Color3.fromRGB(152,116,70)
+  divider.Position=override and UDim2.fromOffset(0,235) or UDim2.fromOffset(18,479)
+  divider.Size=UDim2.new(1,override and 0 or -36,0,4);divider.Parent=gui
+ end
+ divider.Visible=visible[6]~=nil
  for i=1,6 do
   local cell=gui:FindFirstChild("Row"..i);local row=visible[i]
   if cell then
    cell.Visible=row~=nil
+   if cell:FindFirstChild("Rank") then
+    cell.Rank.Text=(kind=="Server" and i<=3) and "" or (row and row.Rank and tostring(row.Rank) or "—")
+   end
    cell.PlayerName.Text=row and row.Name or ""
    cell.Money.Text=row and Format.Compact(row.Cash) or ""
    cell.Level.Text=row and (row.Level and tostring(row.Level) or "—") or ""
@@ -51,6 +62,7 @@ for n,kind in {"Server","AllTime"} do
  for i=1,6 do
   local cell=Instance.new("Frame");cell.Name="Row"..i;cell.Size=UDim2.new(1,0,0,38);cell.Position=UDim2.fromOffset(0,28+(i-1)*42);cell.BackgroundColor3=Color3.fromRGB(190,148,74);cell.BorderSizePixel=0;cell.Parent=list
   local rank=UI.Text(cell,tostring(i),UDim2.new(.1,0,1,0),UDim2.new(),20)
+  rank.Name="Rank"
   if kind=="Server" and i<=3 then
    rank.Text="";local holder=Instance.new("Frame");holder.Size=UDim2.fromOffset(30,30);holder.Position=UDim2.new(.05,-15,.5,-15);holder.BackgroundTransparency=1;holder.Parent=cell;Crown.Create(holder,i)
   end

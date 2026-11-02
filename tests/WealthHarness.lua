@@ -65,8 +65,13 @@ local function run(Service)
  assert(a.WealthCrown==1 and loading.WealthCrown==0 and a.CrownTipTriggered,"Only loaded server ranks earn crowns")
  local many={};for i=1,10 do many[i]={UserId=i,Cash=100-i} end
  local own={UserId=99,Cash=0}
- local visible=Rules.Visible(many,99,own);assert(#visible==6 and visible[1].UserId==1 and visible[5].UserId==5 and visible[6]==own)
- assert(Rules.Visible(many,2,many[2])[6].UserId==6,"Top-six viewer must not replace a leader")
+ local visible=Rules.Visible(many,99,own);assert(#visible==6 and visible[1].UserId==1 and visible[5].UserId==5 and visible[6].UserId==own.UserId and visible[6].Rank==nil)
+ assert(#Rules.Visible(many,2,many[2])==5,"Top-five viewer appears only once")
+ for _,rank in {6,7,10} do
+  local view=Rules.Visible(many,rank,many[rank]);assert(#view==6 and view[6].Rank==rank and view[6].UserId==rank,"Personal row retains actual rank")
+ end
+ many[7].RankKnown=false;assert(Rules.Visible(many,7,many[7])[6].Rank==nil,"Truncated global data must not invent a rank");many[7].RankKnown=nil
+ assert(many[7].Rank==nil,"Presentation must not mutate the snapshot")
  assert(#Rules.Visible({},99,nil)==0 and #Rules.Visible({},99,own)==1)
  Service.AssignCrowns({{UserId=2},{UserId=1}},board);assert(a.WealthCrown==2)
  Service.AssignCrowns({},board);assert(a.WealthCrown==0,"Lost rank removes crown")

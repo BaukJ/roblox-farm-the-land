@@ -8,10 +8,11 @@ local function capture(tool)
  local kind=tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink"
  local handle=tool:FindFirstChild("Handle")
  if not kind or not handle then return end
+ -- Use authored can offsets: ChildAdded may run before equipped physics settles.
  local parts={}
  for _,p in tool:GetDescendants() do if p:IsA("BasePart") then
   local copy=p:Clone();copy:ClearAllChildren();copy.Anchored=true;copy.CanCollide=false;copy.CanTouch=false;copy.CanQuery=false
-  table.insert(parts,{Part=copy,Offset=handle.CFrame:ToObjectSpace(p.CFrame)})
+  table.insert(parts,{Part=copy,Offset=p:GetAttribute("ConsumptionOffset") or handle.CFrame:ToObjectSpace(p.CFrame)})
  end end
  if cached[kind] then for _,entry in cached[kind] do entry.Part:Destroy() end end
  cached[kind]=parts

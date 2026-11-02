@@ -12,11 +12,21 @@ function Rules.Top(global,server,limit)
  while #out>(limit or 10) do table.remove(out) end
  return out
 end
--- The sixth visible seat belongs to the viewer when they are outside the leaders.
+-- Five leaders followed by the viewer's actual position, never a fake sixth rank.
 function Rules.Visible(rows,userId,self)
- local out={};local present=false
- for i=1,math.min(6,#rows) do out[i]=rows[i];if rows[i].UserId==userId then present=true end end
- if not present and self then out[math.min(6,#out+1)]=self end
+ local out={};local present=false;local ownRank
+ for i,row in rows do
+  if row.UserId==userId and row.RankKnown~=false then ownRank=i end
+  if i<=5 then
+   local entry=table.clone(row);entry.Rank=i;table.insert(out,entry)
+   if row.UserId==userId then present=true end
+  end
+ end
+ if not present and self then
+  local entry=table.clone(self);entry.Rank=ownRank
+  -- A truncated all-time snapshot cannot establish a position beyond its range.
+  table.insert(out,entry)
+ end
  return out
 end
 return Rules

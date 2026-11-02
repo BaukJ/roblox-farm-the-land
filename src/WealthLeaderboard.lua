@@ -92,12 +92,12 @@ function Service.Render()
  local all=available and Rules.Top(global,server,50+#server) or {}
  board.Server.Notice.Status.Text="Waiting for miners…";board.Server.Notice.Status.Visible=#server==0
  board.AllTime.Notice.Status.Text=status;board.AllTime.Notice.Status.Visible=#all==0
- local function payload(rows)
+ local function payload(rows,globalList)
   local out={}
-  for _,row in rows do table.insert(out,{UserId=row.UserId,Name=row.Name or names[row.UserId] or "Unknown miner",Cash=row.Cash,Level=row.Level or levels[row.UserId]}) end
+  for i,row in rows do table.insert(out,{RankKnown=not globalList or #global<50 or row.Cash>global[#global].Cash,UserId=row.UserId,Name=row.Name or names[row.UserId] or "Unknown miner",Cash=row.Cash,Level=row.Level or levels[row.UserId]}) end
   return Http:JSONEncode(out)
  end
- board:SetAttribute("ServerRows",payload(server));board:SetAttribute("AllTimeRows",payload(all));board:SetAttribute("AllTimeAvailable",available)
+ board:SetAttribute("ServerRows",payload(server));board:SetAttribute("AllTimeRows",payload(all,true));board:SetAttribute("AllTimeAvailable",available)
  Service.AssignCrowns(server,board)
 end
 function Service.Start()

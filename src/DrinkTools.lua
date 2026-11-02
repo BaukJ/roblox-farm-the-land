@@ -50,11 +50,16 @@ function Drinks.Sync(player)
   elseif crystal then cap:Destroy();Crystal.Add(existing,handle,false)
   elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
   else
+   handle:SetAttribute("ConsumptionOffset",CFrame.new())
    handle.Shape=Enum.PartType.Cylinder;handle.Size=Vector3.new(1.35,.65,.65);handle.Color=Color3.fromRGB(39,91,192);handle.Material=Enum.Material.Metal
    existing.Grip=CFrame.Angles(0,0,math.pi/2)
+   weld:Destroy()
    cap.Shape=Enum.PartType.Cylinder;cap.Size=Vector3.new(.08,.67,.67);cap.CFrame=handle.CFrame*CFrame.new(.68,0,0);cap.Color=Color3.fromRGB(199,210,219)
+   cap:SetAttribute("ConsumptionOffset",CFrame.new(.68,0,0))
+   weld=Instance.new("WeldConstraint");weld.Part0=handle;weld.Part1=cap;weld.Parent=cap
    local function trim(name,size,offset,tint,shape)
     local p=Instance.new("Part");p.Name=name;p.Size=size;p.CFrame=handle.CFrame*offset;p.Color=tint;p.Material=Enum.Material.Metal;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Massless=true;if shape then p.Shape=shape end;p.Parent=existing
+    p:SetAttribute("ConsumptionOffset",offset)
     local joint=Instance.new("WeldConstraint");joint.Part0=handle;joint.Part1=p;joint.Parent=p
    end
    trim("Can base",Vector3.new(.08,.67,.67),CFrame.new(-.68,0,0),cap.Color,Enum.PartType.Cylinder)
