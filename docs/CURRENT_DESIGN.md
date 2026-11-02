@@ -4,6 +4,8 @@ Current as of 2026-10-28. This consolidates the user's decisions; earlier chat i
 
 ## Identity and direction
 
+Two named cosmetic residents, Tomas (Clay miner) and Mira (Copper prospector), populate only the first valley room. They wear distinct work clothes/caps, carry the existing pickaxe art, and alternate mining, short walks, resting and bag inspection, with occasional nearby-player waves. Quiet local impacts/dust accompany swings. They stay clear of the tutorial Clay outcrop, cannot block or trigger gameplay, and do not consume deposits, earn resources, occupy player slots or enter rankings. Routines are client-local presentation with a shared world clock; there are no profile/save changes.
+
 Daily walking quests generated from 2 November 2026 require twice the prior distance (200–800 steps), with the same coin reward for the same generated quest. Existing saved daily sets retain their targets, progress and rewards until the next daily rollover.
 
 Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as the primary ranking statistic. Server XP determines Level. The village wealth boards and crown perks retain their existing rules. Native player-list visibility follows existing modal hiding/restoration; the custom bag/toolbelt remains in use.

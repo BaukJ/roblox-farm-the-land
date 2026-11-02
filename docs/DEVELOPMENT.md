@@ -20,6 +20,10 @@ The complete editable world is tracked in `assets/EditableWorld.xml` with genera
 
 ## Architecture map
 
+ResidentRules is pure first-room routine/pose timing; ResidentModel builds layered classic Roblox-style workers with existing PickaxeModel art; Residents.client owns two local cosmetic models and all motion/effects. Both modules are explicitly shared in Build. No world rebake or server transactions. Authored room-relative routes remain within60studs of room1 Center and leave tutorial ClayOutcrop1_2 clear. Client native floor rays/body overlaps/sweeps hide models when streaming or changed geometry makes a sample unsafe, rather than crossing walls/floating. Render work is limited to30Hz within185studs of the room; destruction releases art/listeners. Residents have no Humanoid, so cannot trigger real benches or gameplay interactions.
+
+Run `tests/RunResidents.ps1` (official Lune and Luau) for actual models/pickaxes, all poses, full continuous room-bounded routines and conservative existing-world collision samples. `tests/StudioResidents.lua` is EDIT-only and adds actual native floors, body-volume overlaps, headroom/sweeps and a disposable camera/art fixture. Restore its PriorCamera/PriorFocus and destroy Workspace.ResidentAcceptance after review. `tests/StudioResidentsClient.lua` is Client Play, changes camera/cosmetics only, and checks creation, animation and absence of gameplay collisions. Stop Play to discard it. See `docs/ANALYTICS.md` for the Creator Dashboard reporting route and recommended future funnel/economy instrumentation; resident work does not add telemetry.
+
 Willow.client discovers the baked hanging willow rods/leaves, reconstructs each strand by matching rod endpoints, and rotates its parts together about the top attachment. Original frames are retained to avoid drift. Stream additions/removals queue a rebuild; one Heartbeat updates nearby foliage only. No RoomScenery source/hash change or geometry rebake is needed.
 
 | Concern | Main files |
