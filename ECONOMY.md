@@ -2,7 +2,7 @@
 
 Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.
 
-Daily walking quests: new sets require200–800 steps, doubled from100–400, while retaining the old generated coin reward (base + original steps ×0.05, rounded up). Saved sets remain unchanged until normal rollover. Other quest targets/rewards are unchanged.
+Daily walking quests: new sets require400–1,600 steps after a second doubling from200–800 (originally100–400), while retaining the original generated coin reward (base + original steps ×0.05, rounded up). Saved sets remain unchanged until normal rollover. Other quest targets/rewards are unchanged.
 
 Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Daily gifts additionally award10% of the current level's full XP span, or20% on day10. Level L begins at max(0, floor(100 × (L−1)^1.7) − 50) total XP. Level 2 requires 50 XP (25 Clay hits); level 3 requires 274 XP; level 4 requires 597 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Death preserves XP.
 

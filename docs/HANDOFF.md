@@ -1,3 +1,7 @@
+## 2 November 2026 — Walking goals doubled again
+
+New walking quests now require400–1,600 steps (was200–800), with exactly the same original generated coin prizes and random sequence. Changed only the target multiplier2→4; no save migration or reroll of existing current-day goals. Updated design/economy docs and100-level quest assertions. RunCore, both builds, native EDIT generation/unchanged-prize checks and whitespace checks passed. QuestRules synchronized into the existing Studio EDIT session; no real profile changes or quest rewards. Not published or pushed. Existing unrelated forest/assets/generated edits preserved outside the source/docs/test commit; tracked places rebuilt.
+
 ## 2 November 2026 — Corrected NPC grip synchronized and natively verified
 
 Final EDIT assertions confirmed corrected ResidentModel, automatic tutorial tracking and no review fixtures at12:04:08. Draft save completed12:04:17. This was Save to Roblox, not publication.
