@@ -11,6 +11,9 @@ local changed=false
 for _,m in folder:GetChildren() do
  assert(m:GetAttribute('QuarryResident') and m:GetAttribute('Action'))
  assert(m:FindFirstChild('CosmeticOreDust') and not m:FindFirstChildOfClass('Humanoid'))
+ local torso=m:FindFirstChild('Work shirt')
+ local pickHead=m.PickaxeAppearance:FindFirstChild(m.Name=='Tomas' and 'RoughOakHead' or 'CopperShoulder')
+ assert(math.abs(pickHead.CFrame.RightVector:Dot(torso.CFrame.RightVector))<.1,'Live pickaxe sharp axis remains sideways')
  for _,p in m:GetDescendants() do if p:IsA('BasePart') then assert(p.Anchored and not p.CanCollide and not p.CanTouch and not p.CanQuery) end end
  if before[m.Name] and before[m.Name]~=m.Head.CFrame then changed=true end
 end

@@ -1,8 +1,8 @@
 -- EDIT only: actual art and native first-room floors/body sweeps; no player/profile changes.
 assert(game:GetService("RunService"):IsStudio() and not game:GetService("RunService"):IsRunning())
 local R=require(game.ReplicatedStorage.Mining.ResidentRules)
-local artSource=game.ReplicatedStorage.Mining.ResidentModel:Clone();artSource.Parent=game.ReplicatedStorage.Mining
-local Art=require(artSource);artSource:Destroy()
+local artSource=game.ReplicatedStorage.Mining.ResidentModel:Clone();artSource.Name='ResidentModelReview';artSource.Parent=game.ReplicatedStorage.Mining
+local Art=require(artSource)
 local map=workspace.MiningValley;local room=map.ExplorationRooms['Willow Clay Quarry'];local center=room:GetAttribute('Center')
 local old=workspace:FindFirstChild('ResidentAcceptance');if old then workspace.CurrentCamera.CFrame=old:GetAttribute('PriorCamera');workspace.CurrentCamera.Focus=old:GetAttribute('PriorFocus');old:Destroy() end
 local folder=Instance.new('Folder');folder.Name='ResidentAcceptance';folder:SetAttribute('PriorCamera',workspace.CurrentCamera.CFrame);folder:SetAttribute('PriorFocus',workspace.CurrentCamera.Focus);folder.Parent=workspace
@@ -42,6 +42,7 @@ for _,def in R.Residents do for _,width in {120,180} do
  label:Destroy()
 end end
 gui:Destroy()
+artSource:Destroy()
 print('PASS native resident room confinement, tutorial clearance, floors, headroom/body sweeps and cosmetic art',count)
 print('PASS native resident name/role text fits at120/180px phone/desktop widths')
 -- Remove fixture after review and restore PriorCamera/PriorFocus; never publish it.

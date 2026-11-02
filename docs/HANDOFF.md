@@ -1,3 +1,11 @@
+## 2 November 2026 — Corrected NPC grip synchronized and natively verified
+
+Final EDIT assertions confirmed corrected ResidentModel, automatic tutorial tracking and no review fixtures at12:04:08. Draft save completed12:04:17. This was Save to Roblox, not publication.
+
+User still saw the wrong pickaxe orientation because the open Studio draft retained the original ResidentModel: native source inspection at11:51:57 confirmed no quarter-turn and no OnboardingAnalytics module. Synchronized the current ResidentModel, OnboardingAnalytics, ProfileCodec and Server source into the same existing EDIT session. No further gameplay/rotation change was necessary. Native StudioResidents passed518 floor/body samples, sharp-axis impact checks and compact name fit at11:54:50. Fixed its temporary cloned module lifetime (Create lazily requires PickaxeModel) and gave the review clone a unique name; cleaned up the failed review clone and restored the original editor camera.
+
+Fresh disposable Client Play passed live animation/physics checks and a pointed-axis check at11:57:55; side view and native two-model impact gallery visually reviewed. Updated StudioResidentsClient checks both actual live wooden/copper head axes; it passed12:02:17. No real avatar movement, grants, resets or transactions. Onboarding/reset harnesses and both builds passed. No physical-phone/live cloud analytics verification. Preview discarded; temporary art/camera hooks disappear with Play. Draft synchronization includes the pending tutorial analytics from the previous change, not just NPC art. No publication or push; existing unrelated forest/assets/generated changes preserved.
+
 ## 2 November 2026 — Point-first resident pickaxes and automatic tutorial analytics
 
 ResidentModel rotates held pickaxe art90degrees around its shaft after the existing grip/swing transform, putting its pointed head in the mining swing plane. Other pickaxe visuals and NPC routes/poses remain unchanged. BakedResidents adds real wooden/copper head-axis regression checks; native StudioResidents clones the art module and checks the same axis at the impact pose to avoid stale edit-mode requires.
