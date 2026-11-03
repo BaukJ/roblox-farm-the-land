@@ -33,8 +33,8 @@ function Click.Target(map,ray,character)
   if counter then
    local warehouse=key=="WarehouseShop"
    local frame=warehouse and counter:GetAttribute("WarehouseFrame") or counter.CFrame*CFrame.new(0,-2,8)
-   local size=warehouse and Vector3.new(44,28,47) or Vector3.new(29,20,25)
-   if frame and inside(hit.Position,frame*CFrame.new(0,size.Y/2+.25,0),size) then return key end
+   local size=warehouse and Vector3.new(44,31,47) or Vector3.new(29,23,25)
+   if frame and inside(hit.Position,frame*CFrame.new(0,size.Y/2-2.75,0),size) then return key end
   end
  end
 end
@@ -43,7 +43,9 @@ function Click.Connect(player,callback)
   if not player:GetAttribute("ProfileReady") then return end
   for _,flag in {"LocalShopActive","LocalMerchantActive","LocalTutorialActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalDebugEnabled"} do if player:GetAttribute(flag) then return end end
   local map=workspace:FindFirstChild("MiningValley");local camera=workspace.CurrentCamera;if not map or not camera then return end
-  local key=Click.Target(map,camera:ScreenPointToRay(position.X,position.Y),player.Character);if not key then return end
+  -- World mouse and touch positions already include the top-bar inset.
+  local ray=camera:ViewportPointToRay(position.X,position.Y)
+  local key=Click.Target(map,ray,player.Character);if not key then return end
   local resting=Click.Resting(player,map)
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local board=map:FindFirstChild("Village leaderboard");local heading=board and board:FindFirstChild("Leaderboard heading")
