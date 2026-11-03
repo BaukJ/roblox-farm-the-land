@@ -39,26 +39,46 @@ local function drawBoard(board,kind)
   end
  end
 end
-local gui=Instance.new("ScreenGui");gui.Name="Leaderboard";gui.DisplayOrder=105;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild("PlayerGui")
+local gui=Instance.new("ScreenGui");gui.Name="Leaderboard";gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.DisplayOrder=105;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild("PlayerGui")
+local wood=Color3.fromRGB(104,67,39)
+local trim=Color3.fromRGB(157,111,62)
+local ink=Color3.fromRGB(66,45,29)
+local parchment=Color3.fromRGB(240,224,187)
+local gold=Color3.fromRGB(255,231,177)
 local opened=false
 local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Size=UDim2.fromScale(1,1);shade.Text="";shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Visible=false;shade.Parent=gui
-local card=Instance.new("Frame");card.Name="LeaderboardCard";card.Size=UDim2.fromOffset(620,480);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.BackgroundColor3=Color3.fromRGB(35,49,47);card.BorderSizePixel=0;card.Parent=shade
-Instance.new("UICorner",card).CornerRadius=UDim.new(0,12)
-local title=UI.Text(card,"VILLAGE LEADERBOARD",UDim2.new(1,-76,0,44),UDim2.fromOffset(16,8),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,220,148)
+local card=Instance.new("Frame");card.Name="LeaderboardCard";card.Size=UDim2.fromOffset(620,480);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.BackgroundColor3=wood;card.BorderSizePixel=0;card.Parent=shade
+card.ClipsDescendants=true
+local border=Instance.new("UIStroke",card)
+border.Color=trim;border.Thickness=5
+for i=0,7 do
+ local plank=Instance.new("Frame")
+ plank.Name="Oak plank";plank.Size=UDim2.new(1,0,0,59);plank.Position=UDim2.fromOffset(0,i*60)
+ plank.BackgroundColor3=wood:Lerp(trim,(i%3)*.14);plank.BorderSizePixel=0;plank.ZIndex=1;plank.Parent=card
+ local grain=Instance.new("UIGradient",plank)
+ grain.Rotation=90
+ grain.Color=ColorSequence.new({
+  ColorSequenceKeypoint.new(0,Color3.fromRGB(235,222,204)),
+  ColorSequenceKeypoint.new(.14,Color3.new(1,1,1)),
+  ColorSequenceKeypoint.new(.9,Color3.fromRGB(222,198,172)),
+  ColorSequenceKeypoint.new(1,Color3.fromRGB(174,143,114)),
+ })
+end
+local title=UI.Text(card,"VILLAGE LEADERBOARD",UDim2.new(1,-76,0,44),UDim2.fromOffset(16,8),20);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
 local function setOpen(value)
  if value==opened then return end
  opened=value;shade.Visible=value;player:SetAttribute("LocalLeaderboardActive",value);player:SetAttribute("LocalDailyActive",value)
 end
 UI.DismissOutside(card,function()setOpen(false)end)
-UI.Button(card,"×",UDim2.fromOffset(40,36),UDim2.new(1,-50,0,10),function()setOpen(false)end)
-local gold=Color3.fromRGB(255,220,148)
+local close=UI.Button(card,"×",UDim2.fromOffset(40,36),UDim2.new(1,-50,0,10),function()setOpen(false)end)
+close.BackgroundColor3=trim;close.TextColor3=gold
 local tabs={}
 local selected="Server"
 local function selectTab(kind)
  selected=kind
  for key,tab in tabs do
-  tab.BackgroundColor3=key==kind and Color3.fromRGB(95,73,42) or Color3.fromRGB(48,64,61)
-  tab.TextColor3=key==kind and gold or UI.Colors.Text
+  tab.BackgroundColor3=key==kind and parchment or trim
+  tab.TextColor3=key==kind and ink or gold
   popupLists[key].Visible=key==kind
  end
 end
@@ -68,23 +88,23 @@ local function columns(parent,height,y)
  local level=UI.Text(parent,"LEVEL",UDim2.new(.15,0,0,height),UDim2.new(.61,0,0,y),13)
  local money=UI.Text(parent,"COINS",UDim2.new(.24,-4,0,height),UDim2.new(.76,0,0,y),14)
  name.TextXAlignment=Enum.TextXAlignment.Left
- for _,label in {rank,name,level,money} do label.TextColor3=gold end
+ for _,label in {rank,name,level,money} do label.TextColor3=ink end
  return rank,name,level,money
 end
 for n,kind in {"Server","AllTime"} do
  tabs[kind]=UI.Button(card,kind=="Server" and "This server" or "All time",UDim2.new(.5,-20,0,42),UDim2.new((n-1)*.5,16,0,55),function() selectTab(kind) end)
  local list=Instance.new("Frame")
- list.Name=kind;list.Size=UDim2.new(1,-32,0,308);list.Position=UDim2.fromOffset(16,108);list.BackgroundTransparency=1;list.Parent=card
+ list.Name=kind;list.Size=UDim2.new(1,-32,0,308);list.Position=UDim2.fromOffset(16,108);list.BackgroundColor3=parchment;list.BorderSizePixel=0;list.Parent=card
  popupLists[kind]=list
  local header=Instance.new("Frame")
- header.Size=UDim2.new(1,-8,0,28);header.BackgroundColor3=Color3.fromRGB(25,38,36);header.BorderSizePixel=0;header.Parent=list
+ header.Size=UDim2.new(1,-8,0,28);header.BackgroundColor3=Color3.fromRGB(218,191,142);header.BorderSizePixel=0;header.Parent=list
  Instance.new("UICorner",header).CornerRadius=UDim.new(0,6)
  columns(header,28,0)
  local scroll=UI.Scroll(list,UDim2.new(1,0,1,-34),UDim2.fromOffset(0,34))
  scroll.Name="Rows";scroll.ScrollingDirection=Enum.ScrollingDirection.Y
- scroll.ScrollBarImageColor3=gold;scroll.VerticalScrollBarInset=Enum.ScrollBarInset.Always
+ scroll.ScrollBarImageColor3=trim;scroll.VerticalScrollBarInset=Enum.ScrollBarInset.Always
  scroll.UIListLayout.Padding=UDim.new(0,4)
- local status=UI.Text(list,"Loading…",UDim2.new(1,0,0,70),UDim2.fromOffset(0,90),16);status.Name="Status"
+ local status=UI.Text(list,"Loading…",UDim2.new(1,0,0,70),UDim2.fromOffset(0,90),16);status.Name="Status";status.TextColor3=ink
 end
 selectTab(selected)
 local rendered={}
@@ -105,7 +125,7 @@ local function drawPopup(board,kind,list)
   local own=row.UserId==player.UserId
   local cell=UI.Row(scroll,38)
   cell.Name="Row"..i;cell.LayoutOrder=i;cell.Size=UDim2.new(1,0,0,38)
-  cell.BackgroundColor3=own and Color3.fromRGB(95,73,42) or (i%2==0 and Color3.fromRGB(43,59,56) or Color3.fromRGB(48,66,62))
+  cell.BackgroundColor3=own and Color3.fromRGB(221,189,126) or (i%2==0 and Color3.fromRGB(231,211,170) or parchment)
   local rank,name,level,money=columns(cell,38,0)
   rank.Text=row.RankKnown==false and "—" or tostring(i)
   if kind=="Server" and i<=3 then
@@ -114,9 +134,9 @@ local function drawPopup(board,kind,list)
    holder.Size=UDim2.fromOffset(24,24);holder.Position=UDim2.new(.065,-12,.5,-12);holder.BackgroundTransparency=1;holder.Parent=cell
    Crown.Create(holder,i)
   end
-  name.Text=row.Name;name.TextColor3=own and gold or UI.Colors.Text
+  name.Text=row.Name;name.Font=own and Enum.Font.GothamBold or Enum.Font.Gotham
   name.TextTruncate=Enum.TextTruncate.AtEnd
-  level.Text=row.Level and tostring(row.Level) or "—";level.TextColor3=UI.Colors.Text
+  level.Text=row.Level and tostring(row.Level) or "—"
   money.Text=Format.Compact(row.Cash);money.Font=Enum.Font.GothamBold
  end
  scroll.CanvasPosition=position
