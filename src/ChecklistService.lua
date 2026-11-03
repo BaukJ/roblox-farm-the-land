@@ -6,9 +6,20 @@ local Service = {}
 
 function Service.Record(player, event, amount)
  if not player:GetAttribute("ProfileReady") then return end
+ local energyStep = player:GetAttribute("EnergyChecklistStep")
+ local objective = Checklist.Energy[energyStep]
+ if objective and objective.Event == event then
+  if event == "EatBreadOnBench" then
+   local level = Progression.PlayerLevel(player)
+   local xp = player:GetAttribute("XP") or 0
+   local ceiling = Progression.XPForLevel(level + 1) - 1
+   player:SetAttribute("XP", math.max(xp, math.min(xp + 20, ceiling)))
+  end
+  player:SetAttribute("EnergyChecklistStep", energyStep + 1)
+ end
  local index = player:GetAttribute("ChecklistStep")
  local step = index and Checklist[index]
- if not step or (step.Event ~= event and not (step.Event == "EatBread" and event == "EatBreadOnBench")) then return end
+ if not step or step.Event ~= event then return end
  local progress = (player:GetAttribute("ChecklistCount") or 0) + (amount or 1)
  if progress < (step.Count or 1) then
   player:SetAttribute("ChecklistCount", progress)
@@ -30,11 +41,7 @@ function Service.Record(player, event, amount)
  player:SetAttribute("ChecklistCompletedStep", index)
  player:SetAttribute("ChecklistRewardXP", newXP - xp)
  player:SetAttribute("ChecklistCount", 0)
- local nextIndex = index + 1
- if index == 10 then
-  nextIndex = player:GetAttribute("ChecklistResumeAfterSale") or nextIndex
-  player:SetAttribute("ChecklistResumeAfterSale", nil)
- end
+ local nextIndex = step.Next or index + 1
  player:SetAttribute("ChecklistStep", nextIndex)
 
  -- One-time upgrades may have been bought before the checklist asked for them.

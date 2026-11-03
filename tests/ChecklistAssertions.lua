@@ -1,12 +1,17 @@
-assert(Checklist[10].Event=="SellClay" and Checklist[11].Event=="BuyBread" and Checklist[12].Event=="EatBread")
-for _,resume in {12,13} do
- local attrs={ProfileReady=true, ChecklistStep=10, ChecklistCount=7, ChecklistResumeAfterSale=resume}
- local p={}
- function p:GetAttribute(key) return attrs[key] end
- function p:SetAttribute(key,value) attrs[key]=value end
- ChecklistService.Record(p,"SellClay",18)
- assert(attrs.ChecklistStep==resume and attrs.ChecklistCount==0 and attrs.ChecklistResumeAfterSale==nil)
-end
+assert(Checklist[10].Event=="SellClay" and Checklist[10].Next==13)
+local recoveryAttrs={ProfileReady=true,ChecklistStep=0,EnergyChecklistStep=0}
+local recovering={}
+function recovering:GetAttribute(key) return recoveryAttrs[key] end
+function recovering:SetAttribute(key,value) recoveryAttrs[key]=value end
+ChecklistService.Record(recovering,"BuyBread")
+assert(recoveryAttrs.EnergyChecklistStep==0)
+recoveryAttrs.EnergyChecklistStep=1
+ChecklistService.Record(recovering,"BuyBread")
+assert(recoveryAttrs.EnergyChecklistStep==2)
+ChecklistService.Record(recovering,"EatBread")
+assert(recoveryAttrs.EnergyChecklistStep==2)
+ChecklistService.Record(recovering,"EatBreadOnBench")
+assert(recoveryAttrs.EnergyChecklistStep==3)
 for _, doubleXP in {false, true} do
  local attrs = {ProfileReady=true, ChecklistStep=1, XP=0, DoubleXPOwned=doubleXP}
  local cash = {Value=5}
@@ -15,7 +20,9 @@ for _, doubleXP in {false, true} do
  function p:SetAttribute(key,value) attrs[key]=value end
 
  local ore, tools, bread = {}, 0, 0
- for index, step in Checklist do
+ local index = 1
+ while Checklist[index] do
+  local step = Checklist[index]
   assert(attrs.ChecklistStep == index)
   local event = step.Event
   local mined = event:match("^Mine(.+)")
@@ -50,10 +57,11 @@ for _, doubleXP in {false, true} do
   else
    ChecklistService.Record(p, event, step.Count)
   end
-  assert(attrs.ChecklistStep == index+1 and attrs.ChecklistCount == 0)
+  assert(attrs.ChecklistStep == (step.Next or index+1) and attrs.ChecklistCount == 0)
   assert(tools + bread + (ore.Clay or 0) + (ore.Copper or 0) <= Config.Capacity)
   local expected = index < 2 and 1 or index < 5 and 2 or index < 13 and 3 or 4
   assert(Progression.PlayerLevel(p) == expected, step.Text)
+  index = attrs.ChecklistStep
  end
  local total = cash.Value
  ChecklistService.Record(p,"SellCopper",25)

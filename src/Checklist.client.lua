@@ -44,6 +44,9 @@ end
 local previous = row(5)
 previous.TextTransparency = .5
 local current = row(27)
+local energyRow = row(51)
+energyRow.TextColor3 = Color3.fromRGB(144, 226, 189)
+energyRow.Visible = false
 local receipt = row(51)
 receipt.TextColor3 = UI.Colors.Gold
 receipt.Visible = false
@@ -51,7 +54,10 @@ receipt.Visible = false
 local function layout()
  local width = gui.AbsoluteSize.X
  panel.Position = UDim2.fromOffset(12, width < 600 and 138 or 62)
- panel.Size = UDim2.fromOffset(math.clamp(width - 24, 220, 275), receipt.Visible and 77 or 53)
+ local baseHeight = current.Visible and 53 or 8
+ energyRow.Position = UDim2.fromOffset(11, baseHeight - 2)
+ receipt.Position = UDim2.fromOffset(11, baseHeight - 2 + (energyRow.Visible and 24 or 0))
+ panel.Size = UDim2.fromOffset(math.clamp(width - 24, 220, 275), baseHeight + (energyRow.Visible and 24 or 0) + (receipt.Visible and 24 or 0))
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
@@ -59,12 +65,18 @@ layout()
 local seen
 local previousStep
 local flash
-local function update()
- local index = player:GetAttribute("ChecklistStep")
+local seenEnergy
+local energyFinished = false
+local update
+update = function()
+ local index = player:GetAttribute("ChecklistStep") or 0
  local ready = player:GetAttribute("ProfileReady")
  local step = index and steps[index]
- if not ready or not index or index == 0 then
+ if not ready then
   seen = nil
+  seenEnergy = nil
+  energyFinished = false
+  energyRow.Visible = false
   receipt.Visible = false
   layout()
   panel.Visible = false
@@ -82,9 +94,10 @@ local function update()
   previousStep = completed and player:GetAttribute("ChecklistCompletedStep") or index - 1
  end
  local last = steps[previousStep]
- panel.Visible = step ~= nil or completed == true or (index == seen and receipt.Visible)
+ current.Visible = step ~= nil or completed == true or (index == seen and receipt.Visible)
+ panel.Visible = current.Visible
  previous.Text = last and "✓  "..last.Text or ""
- previous.Visible = last ~= nil
+ previous.Visible = current.Visible and last ~= nil
  current.Position = UDim2.fromOffset(11, last and 27 or 16)
  local progress = player:GetAttribute("ChecklistCount") or 0
  local count = step and step.Count
@@ -92,6 +105,42 @@ local function update()
  local suffix = count and string.format(" (%d/%d)", progress + offset, step.Total or count + offset) or ""
  local needsBread = step and step.NeedsBread and (player:GetAttribute("Bread") or 0) == 0
  current.Text = step and "□  "..(needsBread and "Buy replacement bread" or step.Text)..suffix or "★  Tutorial complete!"
+ previous.TextTransparency = .5
+ current.TextTransparency = 0
+ if index >= 16 and (index < 22 or current.Visible) then
+  local mined = index == 16 and progress or index == 17 and 25 or index == 18 and 25 + progress or 50
+  local sold = index == 16 and 0 or index == 17 and progress or index == 18 and 25 or index == 21 and 25 + progress or 50
+  previous.Text = string.format("%s  Mine 50 Copper (%d/50)", mined == 50 and "✓" or "□", mined)
+  current.Text = string.format("%s  Sell 50 Copper (%d/50)", sold == 50 and "✓" or "□", sold)
+  previous.Visible = true
+  current.Position = UDim2.fromOffset(11, 27)
+  previous.TextTransparency = (index == 16 or index == 18) and 0 or .5
+  current.TextTransparency = (index == 17 or index == 21) and 0 or .5
+ end
+ local energyIndex = player:GetAttribute("EnergyChecklistStep") or 0
+ local recovery = steps.Energy[energyIndex]
+ if energyIndex == 4 and seenEnergy == 3 then
+  energyFinished = true
+  Audio.Play("ChecklistComplete")
+  task.delay(2.5, function() energyFinished = false; update() end)
+ elseif energyIndex < 4 then
+  energyFinished = false
+ end
+ seenEnergy = energyIndex
+ energyRow.Visible = recovery ~= nil or energyFinished
+ if energyRow.Visible then
+  local text = recovery and recovery.Text or "Energy restored!"
+  if energyIndex == 1 and (player:GetAttribute("Level") or 1) < 3 then
+   text = "Buy bread (unlocks at level 3)"
+  elseif recovery and recovery.NeedsBread and (player:GetAttribute("Bread") or 0) == 0 then
+   text = "Buy replacement bread"
+  elseif energyIndex == 3 then
+   text ..= string.format(" (%d/100)", math.min(100, math.floor(player:GetAttribute("Energy") or 0)))
+  end
+  energyRow.Text = (energyFinished and "✓  " or "□  ")..text
+ end
+ panel.Visible = current.Visible or energyRow.Visible
+ layout()
  seen = index
  if not completed or not last then return end
 
@@ -99,8 +148,10 @@ local function update()
  outline.Transparency = 0
  flash = TweenService:Create(outline, TweenInfo.new(.9), {Transparency=.75})
  flash:Play()
- previous.TextTransparency = 0
- TweenService:Create(previous, TweenInfo.new(.9), {TextTransparency=.5}):Play()
+ if index < 16 then
+  previous.TextTransparency = 0
+  TweenService:Create(previous, TweenInfo.new(.9), {TextTransparency=.5}):Play()
+ end
  local xp = player:GetAttribute("ChecklistRewardXP") or 0
  local rewards = {}
  if xp > 0 then table.insert(rewards, "+"..xp.." XP") end
@@ -129,12 +180,14 @@ local function update()
  task.delay(2.5, function()
   if flash ~= celebration then return end
   receipt.Visible = false
-  layout()
-  if not steps[player:GetAttribute("ChecklistStep")] then panel.Visible = false end
+  update()
  end)
 end
 
-for _, attribute in {"ProfileReady", "ChecklistStep", "ChecklistCount", "Bread"} do
+for _, attribute in {"ProfileReady", "ChecklistStep", "ChecklistCount", "Bread", "EnergyChecklistStep", "Level"} do
  player:GetAttributeChangedSignal(attribute):Connect(update)
 end
+player:GetAttributeChangedSignal("Energy"):Connect(function()
+ if player:GetAttribute("EnergyChecklistStep") == 3 then update() end
+end)
 update()

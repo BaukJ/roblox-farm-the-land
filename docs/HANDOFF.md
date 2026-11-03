@@ -1,3 +1,9 @@
+## 3 November 2026 - Copper counters and low-energy checklist
+
+The Copper phase displays both 50-unit goals with running totals across the two bag-sized trips. The first dip below 5 energy starts the independent saved purchase, seated bread use and 100-energy recovery checklist. Existing saves skip the retired linear bread steps while preserving partial Clay sales and completed Copper trips.
+
+RunCore and both builds passed. The existing Studio session was synchronized. Disposable Client Play verified 37/50 mined, 25/50 sold and 42/100 recovery using client preview values. Desktop and iPhone landscape layout were checked, and Bag opened by touch. Preview discarded. No physical phone, live save, or publication. Rebuilt place files retain existing workspace changes outside the source commit.
+
 ## 3 November 2026 - Checklist position and route guidance
 
 The starter checklist moved to the top left. Arrows now follow the active objective through shops, ore faces and available village benches. Each eating objective follows a purchase. Lost bread brings back an item shop prompt and route.

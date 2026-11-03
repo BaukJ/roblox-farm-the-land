@@ -73,7 +73,16 @@ local energy=attrs.Energy;Sprint.Step(p,1)
 assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)*2))<.051,"Bread doubles recovery")
 attrs.BreadUntil=os.time()-1;energy=attrs.Energy;Sprint.Step(p,1)
 assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)))<.051,"Expired bread stops boosting")
-print("PASS low-energy tip trigger, bread recovery, no stacking and expiry")
+assert(attrs.EnergyChecklistStep==1,"First energy drop below five releases recovery checklist")
+attrs.EnergyChecklistStep=3
+Sprint.Reset(p,99)
+Sprint.Step(p,1)
+assert(attrs.EnergyChecklistStep==3,"Recovery must reach 100")
+Sprint.Step(p,20)
+assert(attrs.EnergyChecklistStep==4,"Standing recovery can finish the checklist")
+Sprint.SpendMining(p,99)
+assert(attrs.EnergyChecklistStep==4,"Low energy does not reopen a completed checklist")
+print("PASS low-energy checklist trigger and completion, bread recovery, no stacking and expiry")
 
 attrs.AutoRun=1;attrs.AutoRunEnabled=true;attrs.Run=1;attrs.Endurance=0;attrs.Recovery=0
 Sprint.Reset(p);Sprint.Request(p,true);root.AssemblyLinearVelocity={X=24,Y=0,Z=0}

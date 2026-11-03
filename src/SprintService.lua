@@ -5,7 +5,14 @@ local Sprint={}
 local states={}
 local E=Config.Energy
 local function lowEnergy(player,energy)
- if energy<5 and player:GetAttribute("ProfileReady") then player:SetAttribute("EnergyTipTriggered",true) end
+ if not player:GetAttribute("ProfileReady") then return end
+ local step=player:GetAttribute("EnergyChecklistStep") or 0
+ if energy<5 and step==0 then
+  player:SetAttribute("EnergyChecklistStep",1)
+  player:SetAttribute("EnergyTipTriggered",true)
+ elseif energy>=100 and step==3 then
+  player:SetAttribute("EnergyChecklistStep",4)
+ end
 end
 function Sprint.EatBread(player)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")

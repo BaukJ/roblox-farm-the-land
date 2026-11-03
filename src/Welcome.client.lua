@@ -49,7 +49,7 @@ local function update()
  local pedlar=merchant and player:GetAttribute("LocalMerchantKind")=="Pedlar"
  local main=not merchant and not shop and entry~=nil and (player:GetAttribute("TutorialSeenStep") or -1)<step and dismissed~=step
  if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then main=false end
- energyShowing=not merchant and not shop and not main and player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true and not energyDismissed
+ energyShowing=not merchant and not shop and not main and (player:GetAttribute("EnergyChecklistStep") or 0)==0 and player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true and not energyDismissed
  if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then energyShowing=false end
  sideShowing=nil
  if not main and not energyShowing then
@@ -91,7 +91,7 @@ for _,tip in sideTips do for _,suffix in {"TipTriggered","TipSeen"} do player:Ge
  if tip[1]=="Bread" and suffix=="TipTriggered" and player:GetAttribute("BreadTipTriggered") then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()
 end) end end
-for _,name in {"EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive","LocalMerchantKind","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalMenuMode","LocalDailyActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"EnergyChecklistStep","EnergyTipTriggered","EnergyTipSeen","LocalMerchantActive","LocalMerchantKind","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalMenuMode","LocalDailyActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player:GetAttributeChangedSignal("TutorialStep"):Connect(update)
 player:GetAttributeChangedSignal("TutorialSeenStep"):Connect(update)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(update)

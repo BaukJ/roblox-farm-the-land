@@ -1,6 +1,7 @@
 local player=game.Players.LocalPlayer
 local Trail=require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("TutorialTrail"))
 local Checklist=require(game.ReplicatedStorage.Mining.Checklist)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
 -- Request the destination when its model is outside the client's streamed area.
 local streamCenters={
  PickaxeShop=Vector3.new(-54,2,70), SellShop=Vector3.new(57,2,87),
@@ -19,7 +20,12 @@ player:GetAttributeChangedSignal("ProfileReady"):Connect(clear)
 player.CharacterAdded:Connect(clear)
 game:GetService("RunService").Heartbeat:Connect(function(dt)
  elapsed+=dt;if elapsed<.4 then return end;elapsed=0
- local objective=Checklist[player:GetAttribute("ChecklistStep") or 0]
+ local index=player:GetAttribute("ChecklistStep") or 0
+ local objective=Checklist[index]
+ local recovery=Checklist.Energy[player:GetAttribute("EnergyChecklistStep") or 0]
+ if recovery and recovery.Event and (index==0 or index>=13) and Progression.PlayerLevel(player)>=3 then
+  objective=recovery
+ end
  local stage=objective and Trail.ObjectiveStage(objective.Event)
  if objective and objective.NeedsBread then
   if (player:GetAttribute("Bread") or 0)==0 then stage="UpgradeShop"
