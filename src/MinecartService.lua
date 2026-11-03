@@ -130,7 +130,7 @@ function Service.Step(player,dt)
  player:SetAttribute("MinecartInRange",inRange==true)
  if inRange then Cart.LoadBag(player) end
  local map=geometry();local zone=map and map:FindFirstChild("WarehouseDelivery")
- if zone then
+ if zone and player:GetAttribute("OreDropOffOwned")==true then
   local at=zone.CFrame:PointToObjectSpace(s.Frame.Position+Vector3.new(0,2,0));local half=zone.Size/2
   if math.abs(at.X)<=half.X+2 and math.abs(at.Y)<=half.Y+2 and math.abs(at.Z)<=half.Z+2 then
    Cart.Deposit(player,Progression.WarehouseCapacity(player))

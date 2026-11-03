@@ -106,7 +106,8 @@ local function updateHeader()
   local shelvesReady=not player:GetAttribute("DoubleShelvesOwned")
    and (pass.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux~=nil)
   local pulse=.5+.5*math.sin(os.clock()*4)
-  local glowing=mode=="Warehouse" and (spaceReady or shelvesReady)
+  local dropOffReady=Access.Allowed(level,"OreDropOff") and not player:GetAttribute("OreDropOffOwned")
+  local glowing=mode=="Warehouse" and (spaceReady or shelvesReady or dropOffReady)
   upgradeGlow.Enabled=glowing==true
   upgradeGlow.Transparency=.1+.5*pulse
   warehouseUpgrades.BackgroundColor3=glowing and upgradeBase:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or upgradeBase
@@ -300,13 +301,16 @@ local function drawUpgrades()
   end)
  end
  if warehousePage then
-  local row,text,cost=tile(grid,"OreDropOff","WarehouseCapacity",Color3.fromRGB(115,214,155),function() end)
-  row.Active=false;row.AutoButtonColor=false
-  text.Text="Ore drop-off\nAutomatically stores bag ores at the side entrance."
+  local quote={Cash=Access.OreDropOffPrice,Ores={},RequiredLevel=Access.Levels.OreDropOff}
+  local row,text,cost=tile(grid,"OreDropOff","OreDropOff",Color3.fromRGB(115,214,155),function()
+   if not player:GetAttribute("OreDropOffOwned") and affordable(quote) then request("OreDropOff") end
+  end)
+  text.Text="Ore drop-off\nAutomatically stores ore at the side entrance."
   watch(function()
-   local level=Progression.PlayerLevel(player)
-   cost.Text=level>=Access.Levels.OreDropOff and "Unlocked" or "Level "..Access.Levels.OreDropOff
-   UI.Affordability(row,cost,true,Access.Levels.OreDropOff,level)
+   local owned=player:GetAttribute("OreDropOffOwned")==true
+   cost.Text=owned and "Owned" or quoteText(quote)
+   UI.Affordability(row,cost,not owned and affordable(quote,true),owned and 1 or quote.RequiredLevel,Progression.PlayerLevel(player))
+   if owned then cost.TextColor3=UI.Colors.Text end
   end)
  else
   UI.Text(footer,"Bag upgrades: gold coins. Permanent extras: Robux.",UDim2.fromScale(1,1))

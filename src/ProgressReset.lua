@@ -30,6 +30,7 @@ function Reset.Execute(player)
  require(script.Parent.BagItems).LoseCarried(player)
  player.Placements:ClearAllChildren()
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end
+ player:SetAttribute("OreDropOffOwned",false)
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
  player:SetAttribute("SecondPouchRank",0)
  for id in pairs(player.OwnedPickaxes:GetAttributes()) do player.OwnedPickaxes:SetAttribute(id,nil) end

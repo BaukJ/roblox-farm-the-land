@@ -1,7 +1,5 @@
 local Players=game:GetService("Players")
 local Economy=require(script.Parent.Economy)
-local Progression=require(game.ReplicatedStorage.Mining.Progression)
-local Access=require(game.ReplicatedStorage.Mining.AccessRules)
 local Delivery={}
 function Delivery.Bind(zone)
  local elapsed=0; local inside={}; local connection
@@ -13,7 +11,7 @@ function Delivery.Bind(zone)
    local root=character and character:FindFirstChild("HumanoidRootPart")
    local humanoid=character and character:FindFirstChildOfClass("Humanoid")
    local near=false
-   if root and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and Access.Allowed(Progression.PlayerLevel(player),"OreDropOff") then
+   if root and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and player:GetAttribute("OreDropOffOwned")==true then
     local p=zone.CFrame:PointToObjectSpace(root.Position); local half=zone.Size/2
     near=math.abs(p.X)<=half.X and math.abs(p.Y)<=half.Y and math.abs(p.Z)<=half.Z
    end

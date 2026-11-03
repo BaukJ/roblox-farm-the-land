@@ -15,6 +15,7 @@ end
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
  local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ data.OreDropOffOwned=player:GetAttribute("OreDropOffOwned")==true
  data.Minecart=Cart.Capture(player)
  data.DailyQuests=player:GetAttribute("DailyQuests") or ""
  data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
@@ -68,6 +69,7 @@ end
 function Codec.Apply(player,data)
  if data==nil then player:SetAttribute("OnboardingAnalyticsStep",0);return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
+ player:SetAttribute("OreDropOffOwned",data.OreDropOffOwned==true)
  local analyticsStep=data.OnboardingAnalyticsStep
  player:SetAttribute("OnboardingAnalyticsStep",Rules.Integer(analyticsStep,4) and analyticsStep or -1)
  player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")

@@ -17,7 +17,7 @@ Mining speed:10 temple ranks at levels5/13/23/34/45/55/65/75/87/100. Each adds20
 | 4 | Copper pickaxe, $500, no ore toll |
 | 5 | Bag rank 1, $150. Warehouse counter and Double shelves offer unlock. |
 | 6 | Warehouse rank 1, ◉300 + 12 Clay |
-| 7 | Automatic warehouse ore drop-off. Auto-run, ◉500, requires Run. |
+| 7 | Automatic warehouse ore drop-off, ◉500. Auto-run, ◉500, requires Run. |
 | 14 | Auto-mine, ◉2,500 |
 | 8 | Iron pickaxe, $2,000 + 8 Copper |
 | 10 | Endurance rank 1, $500 |

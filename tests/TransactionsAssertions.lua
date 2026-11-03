@@ -21,6 +21,18 @@ Mining.Near=function() return true end
 assert(not Shop.Near(p,"WarehouseShop"),"Warehouse counter must reject level 1")
 attrs.XP=Progression.XPForLevel(5)
 assert(Shop.Near(p,"WarehouseShop"),"Warehouse counter must open at level 5")
+assert(not Shop.BuyOreDropOff(p),"Drop-off must reject level 5")
+attrs.XP=Progression.XPForLevel(7)
+local nearWarehouse=Shop.Near
+Shop.Near=function() return false end
+assert(not Shop.BuyOreDropOff(p),"Drop-off must require the warehouse counter")
+Shop.Near=nearWarehouse
+p.leaderstats.Cash.Value=499
+assert(not Shop.BuyOreDropOff(p) and not attrs.OreDropOffOwned,"Drop-off must reject insufficient cash")
+p.leaderstats.Cash.Value=1000
+assert(Shop.BuyOreDropOff(p) and attrs.OreDropOffOwned and p.leaderstats.Cash.Value==500)
+assert(not Shop.BuyOreDropOff(p) and p.leaderstats.Cash.Value==500,"Drop-off must charge only once")
+p.leaderstats.Cash.Value=1000
 local near="UpgradeShop"
 attrs.XP=Progression.XPForLevel(100)
 Shop.Near=function(_,name) return name==near end

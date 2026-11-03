@@ -91,6 +91,16 @@ function Shop.Near(player, name)
 	return counter and Mining.Near(player, counter, Config.ShopRange) or false
 end
 
+function Shop.BuyOreDropOff(player)
+ if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"WarehouseShop") then return false,"Visit the warehouse." end
+ if not Access.Allowed(Progression.PlayerLevel(player),"OreDropOff") then return false,"Requires level "..Access.Levels.OreDropOff.."." end
+ if player:GetAttribute("OreDropOffOwned")==true then return false,"Ore drop-off is already owned." end
+ local paid,reason=Economy.Spend(player,{Cash=Access.OreDropOffPrice,Ores={},RequiredLevel=Access.Levels.OreDropOff})
+ if not paid then return false,reason end
+ player:SetAttribute("OreDropOffOwned",true)
+ return true,"Ore drop-off purchased!"
+end
+
 function Shop.BuyUpgrade(player, id)
 	local shopName=id=="WarehouseCapacity" and "WarehouseShop" or Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
 	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the mining temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end

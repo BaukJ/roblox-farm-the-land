@@ -320,6 +320,20 @@ function UI.Preview(parent,kind,color,variant)
   pickaxe(silver)
   for i=0,9 do local a=i*math.pi/5;local p=piece(Vector3.new(.7,.17,.16),Vector3.new(math.cos(a)*1.7,1.45+math.sin(a)*1.7,-.35),gold);p.CFrame*=CFrame.Angles(0,0,a+math.pi/2) end
   for _,x in {-1,1} do local p=piece(Vector3.new(.45,.45,.2),Vector3.new(x*1.7,1.45,-.28),gold);p.CFrame*=CFrame.Angles(0,0,math.pi/4) end
+ elseif kind=="OreDropOff" then
+  local plaster=Color3.fromRGB(193,159,112)
+  piece(Vector3.new(4,.25,2.8),Vector3.new(0,.12,.5),Color3.fromRGB(112,104,88))
+  piece(Vector3.new(2,2.65,.12),Vector3.new(-.35,1.58,-.75),dark)
+  for _,x in {-1.65,1.65} do piece(Vector3.new(.65,3,.45),Vector3.new(x,1.75,-.6),plaster) end
+  piece(Vector3.new(4,.65,.45),Vector3.new(0,3,-.6),plaster)
+  piece(Vector3.new(1.45,2.4,.2),Vector3.new(1.08,1.45,-.27),wood,nil,Enum.Material.WoodPlanks)
+  piece(Vector3.new(3.9,.15,.21),Vector3.new(0,2.65,-.22),dark)
+  local ores=require(script.Parent.Config).Ores
+  for i,ore in {"Clay","Copper","Coal","Limestone","Bauxite","Copper","Clay"} do
+   local rock=piece(Vector3.new(.57,.48,.61),Vector3.new(-1.43+(i-1)*.45,.44,.63+(i%3)*.39),ores[ore].Color,nil,Enum.Material.Slate)
+   rock.CFrame*=CFrame.Angles(i*.4,i*.7,.2)
+  end
+  camera.CFrame=CFrame.lookAt(Vector3.new(3,3.8,8),Vector3.new(0,1.55,.1));camera.FieldOfView=44
  elseif kind=="WarehouseCapacity" or kind=="DoubleShelves" then
   local count=kind=="DoubleShelves" and 2 or 1
   for rack=1,count do local z=(rack-1)*1.6

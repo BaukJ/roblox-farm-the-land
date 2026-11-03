@@ -1,3 +1,9 @@
+## 3 November 2026 — Purchasable ore drop-off
+
+At level7 the warehouse offers a one-time500-coin drop-off purchase. The server checks readiness, range, level, cash and ownership before payment. The saved entitlement controls automatic bag and cart deposits. The sign and 24 spilled ores are personal visuals and follow ownership on stream-in and reset. The Upgrades card depicts the warehouse side door and spilled ore.
+
+RunCore passed, including level/range/cash rejection and exact-once payment. Both places rebuilt. Native disposable Client Play checked all 24 rocks, the sign and its surfaces through unowned, owned and cleared states, and rendered the icon at card size. The final tighter icon framing compiled and synchronized into Studio edit mode after the preview. Live saves, purchases, deposit transactions and physical phones were not exercised. Preview discarded. Rebuilt places retain existing unrelated changes outside this source commit. No publication or push.
+
 ## 3 November 2026 — Warehouse access and upgrades
 
 The warehouse counter unlocks at level5 and shows the workshop-style level notice below that. The level6 first capacity rank and Double shelves are sold from the warehouse Upgrades page. Its header button pulses when a rank or pass is available independently of coins and ores. The automatic bag ore drop-off unlocks at level7 and appears on the same page. Both new unlocks appear in the level-up notices.

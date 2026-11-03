@@ -5,6 +5,28 @@ local function shelf(part)
  if part:IsA("BasePart") then part.LocalTransparencyModifier=player:GetAttribute("DoubleShelvesOwned")==true and 0 or 1 end
 end
 Tags:GetInstanceAddedSignal("DoubleWarehouseShelf"):Connect(shelf)
+local dropOffParts={}
+local function updateDropOff(part)
+ local visible=player:GetAttribute("OreDropOffOwned")==true
+ if part:IsA("BasePart") then part.LocalTransparencyModifier=visible and 0 or 1
+ else part.Enabled=visible end
+end
+local function trackDropOff(part)
+ if not (part:IsA("BasePart") and (part.Name=="WarehouseDeliverySign" or part.Name=="Spilled delivery ore")
+  or part:IsA("SurfaceGui") and part.Parent.Name=="WarehouseDeliverySign") then return end
+ local map=workspace:FindFirstChild("MiningValley")
+ if not map or not part:IsDescendantOf(map) then return end
+ dropOffParts[part]=true
+ updateDropOff(part)
+end
+workspace.DescendantAdded:Connect(trackDropOff)
+workspace.DescendantRemoving:Connect(function(part) dropOffParts[part]=nil end)
+player:GetAttributeChangedSignal("OreDropOffOwned"):Connect(function()
+ for part in dropOffParts do updateDropOff(part) end
+end)
+local map=workspace:FindFirstChild("MiningValley")
+if map then for _,part in map:GetDescendants() do trackDropOff(part) end end
+
 local model,lastCounter,lastRank,lastFrame,lastDouble
 local function update()
  local map=workspace:FindFirstChild("MiningValley");local counter=map and map:FindFirstChild("WarehouseShop")

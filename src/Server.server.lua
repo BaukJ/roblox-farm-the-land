@@ -52,6 +52,7 @@ local function setup(player)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("SecondPouchRank",0)
+ player:SetAttribute("OreDropOffOwned",false)
  player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
  player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
@@ -144,6 +145,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="DoubleXP" then message=Commerce.RequestDoubleXP(player)
  elseif category=="SmallCoinChest" or category=="LargeCoinChest" then message=Commerce.RequestCoinChest(player,category)
  elseif category=="TeleportCrystal" or category=="TeleportCrystalPack" then message=Commerce.RequestOrb(player,category)
+ elseif category=="OreDropOff" then
+  local bought;bought,message=Shop.BuyOreDropOff(player)
+  if bought then task.spawn(Profiles.Save,player,false) end
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
  elseif category=="Torch" then message=Torches.Buy(player)
  elseif category=="UseTorch" then message=Torches.Place(player)
