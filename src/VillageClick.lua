@@ -4,44 +4,46 @@ function Click.Resting(player,map)
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid");local seat=h and h.SeatPart
  return h and h.Health>0 and seat and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and seat:GetAttribute("BenchShopAccess")~=false and seat:IsDescendantOf(map) and seat.Occupant==h
 end
-local function intersection(ray,frame,size)
- local o=frame:PointToObjectSpace(ray.Origin);local d=frame:VectorToObjectSpace(ray.Direction);local half=size/2;local low,high=0,1000
- for _,axis in {"X","Y","Z"} do
-  if math.abs(d[axis])<1e-6 then if math.abs(o[axis])>half[axis] then return end
-  else
-   local a=(-half[axis]-o[axis])/d[axis];local b=(half[axis]-o[axis])/d[axis]
-   low=math.max(low,math.min(a,b));high=math.min(high,math.max(a,b));if low>high then return end
-  end
- end
- return low
+local function inside(point,frame,size)
+ local offset=frame:PointToObjectSpace(point)
+ local half=size/2
+ return math.abs(offset.X)<=half.X and math.abs(offset.Y)<=half.Y and math.abs(offset.Z)<=half.Z
 end
-function Click.Target(map,ray)
+function Click.Target(map,ray,character)
+ local params=RaycastParams.new()
+ params.FilterType=Enum.RaycastFilterType.Exclude
+ local excluded=character and {character} or {}
+ local hit
+ repeat
+  params.FilterDescendantsInstances=excluded
+  hit=workspace:Raycast(ray.Origin,ray.Direction*1000,params)
+  if not hit then return end
+  local part=hit.Instance
+  if part:IsA("Terrain") or part.Transparency<1 and part.LocalTransparencyModifier<1 then break end
+  table.insert(excluded,part)
+ until false
  local board=map:FindFirstChild("Village leaderboard")
- if board and board:FindFirstChild("Leaderboard heading") then
-  local frame,size=board:GetBoundingBox()
-  if intersection(ray,frame,size+Vector3.new(2,2,2)) then return "Leaderboard" end
- end
- local best,name=math.huge,nil
+ if board and hit.Instance:IsDescendantOf(board) then return "Leaderboard" end
  local temple=map:FindFirstChild("MiningTemple")
- if temple then
-  local frame,size=temple:GetBoundingBox()
-  local t=intersection(ray,frame,size);if t then best=t;name="TempleShop" end
- end
+ if temple and hit.Instance:IsDescendantOf(temple) then return "TempleShop" end
+ if not hit.Instance:IsDescendantOf(map) then return end
+ -- Shop scenery is stored as individual parts directly under the village.
  for _,key in {"PickaxeShop","UpgradeShop","SellShop","WarehouseShop"} do
   local counter=map:FindFirstChild(key)
   if counter then
-   local warehouse=key=="WarehouseShop";local frame=warehouse and counter:GetAttribute("WarehouseFrame") or counter.CFrame*CFrame.new(0,-2,8)
-   if frame then local t=intersection(ray,frame*CFrame.new(0,10,0),warehouse and Vector3.new(52,38,60) or Vector3.new(42,32,40));if t and t<best then best=t;name=key end end
+   local warehouse=key=="WarehouseShop"
+   local frame=warehouse and counter:GetAttribute("WarehouseFrame") or counter.CFrame*CFrame.new(0,-2,8)
+   local size=warehouse and Vector3.new(44,28,47) or Vector3.new(29,20,25)
+   if frame and inside(hit.Position,frame*CFrame.new(0,size.Y/2+.25,0),size) then return key end
   end
  end
- return name
 end
 function Click.Connect(player,callback)
  local function activate(position)
   if not player:GetAttribute("ProfileReady") then return end
   for _,flag in {"LocalShopActive","LocalMerchantActive","LocalTutorialActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalDebugEnabled"} do if player:GetAttribute(flag) then return end end
   local map=workspace:FindFirstChild("MiningValley");local camera=workspace.CurrentCamera;if not map or not camera then return end
-  local key=Click.Target(map,camera:ScreenPointToRay(position.X,position.Y));if not key then return end
+  local key=Click.Target(map,camera:ScreenPointToRay(position.X,position.Y),player.Character);if not key then return end
   local resting=Click.Resting(player,map)
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local board=map:FindFirstChild("Village leaderboard");local heading=board and board:FindFirstChild("Leaderboard heading")

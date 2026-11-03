@@ -48,12 +48,12 @@ function Service.Refresh()
   if Rules.Valid(id,entry.value) then table.insert(rows,{UserId=id,Cash=entry.value}) end
  end
  global=rows;available=true;status="No miners yet"
- -- Resolve just the displayed names; caches also pick up usernames from online players.
- for _,row in Rules.Top(global,Service.ServerRows(),10) do if not names[row.UserId] then
+ -- Resolve names for the full popup snapshot. Keep profile reads bounded.
+ for rank,row in Rules.Top(global,Service.ServerRows(),50+#Players:GetPlayers()) do if not names[row.UserId] then
   local found,name=pcall(Players.GetNameFromUserIdAsync,Players,row.UserId)
   if found then names[row.UserId]=name end
  end
-  if not row.Level and profileReader then
+  if rank<=10 and not row.Level and profileReader then
    local found,record=pcall(profileReader.GetAsync,profileReader,"Player_"..row.UserId)
    if found and record and record.Data then levels[row.UserId]=levelForXP(record.Data.XP) or levels[row.UserId] end
   end

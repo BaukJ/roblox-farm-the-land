@@ -7,8 +7,8 @@ local Progression=require(mining.Progression)
 local UI=require(mining.UI)
 local Crown=require(mining.CrownIcon)
 local popupLists={}
-local function draw(board,kind,override)
- local sheet=board:FindFirstChild(kind);local gui=override or sheet and sheet:FindFirstChild("Notice");if not gui then return end
+local function drawBoard(board,kind)
+ local sheet=board:FindFirstChild(kind);local gui=sheet and sheet:FindFirstChild("Notice");if not gui then return end
  local ok,rows=pcall(Http.JSONDecode,Http,board:GetAttribute(kind.."Rows") or "[]");if not ok then return end
  local self
  for _,row in rows do if row.UserId==player.UserId then self=row;break end end
@@ -17,13 +17,12 @@ local function draw(board,kind,override)
   if cash then self={UserId=player.UserId,Name=player.Name,Cash=cash.Value,Level=Progression.PlayerLevel(player)} end
  end
  local visible=Rules.Visible(rows,player.UserId,self)
- if override then gui.Status.Visible=#visible==0;gui.Status.Text=sheet and sheet.Notice.Status.Text or "Loading…" end
  local divider=gui:FindFirstChild("PersonalDivider")
  if not divider then
   divider=Instance.new("Frame");divider.Name="PersonalDivider";divider.BorderSizePixel=0
-  divider.BackgroundColor3=override and Color3.fromRGB(244,212,149) or Color3.fromRGB(152,116,70)
-  divider.Position=override and UDim2.fromOffset(0,235) or UDim2.fromOffset(18,479)
-  divider.Size=UDim2.new(1,override and 0 or -36,0,4);divider.Parent=gui
+  divider.BackgroundColor3=Color3.fromRGB(152,116,70)
+  divider.Position=UDim2.fromOffset(18,479)
+  divider.Size=UDim2.new(1,-36,0,4);divider.Parent=gui
  end
  divider.Visible=visible[6]~=nil
  for i=1,6 do
@@ -52,28 +51,77 @@ local function setOpen(value)
 end
 UI.DismissOutside(card,function()setOpen(false)end)
 UI.Button(card,"×",UDim2.fromOffset(40,36),UDim2.new(1,-50,0,10),function()setOpen(false)end)
+local gold=Color3.fromRGB(255,220,148)
+local tabs={}
 local selected="Server"
-for n,kind in {"Server","AllTime"} do
- UI.Button(card,kind=="Server" and "This server" or "All time",UDim2.new(.5,-24,0,36),UDim2.new((n-1)*.5,16,0,58),function()selected=kind end)
- local list=Instance.new("Frame");list.Name=kind;list.Size=UDim2.new(1,-32,0,280);list.Position=UDim2.fromOffset(16,104);list.BackgroundTransparency=1;list.Parent=card;popupLists[kind]=list
- UI.Text(list,"NAME",UDim2.new(.5,0,0,22),UDim2.new(.1,0,0,0),12)
- UI.Text(list,"LEVEL",UDim2.new(.16,0,0,22),UDim2.new(.6,0,0,0),12)
- UI.Text(list,"COINS",UDim2.new(.24,0,0,22),UDim2.new(.76,0,0,0),12)
- for i=1,6 do
-  local cell=Instance.new("Frame");cell.Name="Row"..i;cell.Size=UDim2.new(1,0,0,38);cell.Position=UDim2.fromOffset(0,28+(i-1)*42);cell.BackgroundColor3=Color3.fromRGB(190,148,74);cell.BorderSizePixel=0;cell.Parent=list
-  local rank=UI.Text(cell,tostring(i),UDim2.new(.1,0,1,0),UDim2.new(),20)
-  rank.Name="Rank"
-  if kind=="Server" and i<=3 then
-   rank.Text="";local holder=Instance.new("Frame");holder.Size=UDim2.fromOffset(30,30);holder.Position=UDim2.new(.05,-15,.5,-15);holder.BackgroundTransparency=1;holder.Parent=cell;Crown.Create(holder,i)
-  end
-  local name=UI.Text(cell,"",UDim2.new(.5,-8,1,0),UDim2.new(.1,4,0,0),20);name.Name="PlayerName";name.TextScaled=true;name.TextXAlignment=Enum.TextXAlignment.Left
-  local size=Instance.new("UITextSizeConstraint");size.MaxTextSize=20;size.MinTextSize=12;size.Parent=name
-  local level=UI.Text(cell,"",UDim2.new(.16,0,1,0),UDim2.new(.6,0,0,0),20);level.Name="Level"
-  local money=UI.Text(cell,"",UDim2.new(.24,-6,1,0),UDim2.new(.76,0,0,0),20);money.Name="Money";money.Font=Enum.Font.GothamBold
+local function selectTab(kind)
+ selected=kind
+ for key,tab in tabs do
+  tab.BackgroundColor3=key==kind and Color3.fromRGB(95,73,42) or Color3.fromRGB(48,64,61)
+  tab.TextColor3=key==kind and gold or UI.Colors.Text
+  popupLists[key].Visible=key==kind
  end
- local status=UI.Text(list,"Loading…",UDim2.new(1,0,0,80),UDim2.fromOffset(0,100),18);status.Name="Status"
 end
-local note=UI.Text(card,"Server crown perks\nGold +50% · Silver +30% · Bronze +10%\nSpeed, max energy and energy recovery\nKeep your coins to keep your place!",UDim2.new(1,-32,0,84),UDim2.fromOffset(16,388),14);note.TextColor3=Color3.fromRGB(244,212,149)
+local function columns(parent,height,y)
+ local rank=UI.Text(parent,"#",UDim2.new(.13,0,0,height),UDim2.fromOffset(0,y),13)
+ local name=UI.Text(parent,"PLAYER",UDim2.new(.48,-8,0,height),UDim2.new(.13,4,0,y),14)
+ local level=UI.Text(parent,"LEVEL",UDim2.new(.15,0,0,height),UDim2.new(.61,0,0,y),13)
+ local money=UI.Text(parent,"COINS",UDim2.new(.24,-4,0,height),UDim2.new(.76,0,0,y),14)
+ name.TextXAlignment=Enum.TextXAlignment.Left
+ for _,label in {rank,name,level,money} do label.TextColor3=gold end
+ return rank,name,level,money
+end
+for n,kind in {"Server","AllTime"} do
+ tabs[kind]=UI.Button(card,kind=="Server" and "This server" or "All time",UDim2.new(.5,-20,0,42),UDim2.new((n-1)*.5,16,0,55),function() selectTab(kind) end)
+ local list=Instance.new("Frame")
+ list.Name=kind;list.Size=UDim2.new(1,-32,0,308);list.Position=UDim2.fromOffset(16,108);list.BackgroundTransparency=1;list.Parent=card
+ popupLists[kind]=list
+ local header=Instance.new("Frame")
+ header.Size=UDim2.new(1,-8,0,28);header.BackgroundColor3=Color3.fromRGB(25,38,36);header.BorderSizePixel=0;header.Parent=list
+ Instance.new("UICorner",header).CornerRadius=UDim.new(0,6)
+ columns(header,28,0)
+ local scroll=UI.Scroll(list,UDim2.new(1,0,1,-34),UDim2.fromOffset(0,34))
+ scroll.Name="Rows";scroll.ScrollingDirection=Enum.ScrollingDirection.Y
+ scroll.ScrollBarImageColor3=gold;scroll.VerticalScrollBarInset=Enum.ScrollBarInset.Always
+ scroll.UIListLayout.Padding=UDim.new(0,4)
+ local status=UI.Text(list,"Loading…",UDim2.new(1,0,0,70),UDim2.fromOffset(0,90),16);status.Name="Status"
+end
+selectTab(selected)
+local rendered={}
+local function drawPopup(board,kind,list)
+ local payload=board:GetAttribute(kind.."Rows") or "[]"
+ local sheet=board:FindFirstChild(kind)
+ local status=sheet and sheet.Notice.Status.Text or "Loading…"
+ list.Status.Text=status
+ if rendered[kind]==payload then return end
+ local ok,rows=pcall(Http.JSONDecode,Http,payload)
+ if not ok then return end
+ rendered[kind]=payload
+ local scroll=list.Rows
+ local position=scroll.CanvasPosition
+ UI.Clear(scroll)
+ list.Status.Visible=#rows==0
+ for i,row in rows do
+  local own=row.UserId==player.UserId
+  local cell=UI.Row(scroll,38)
+  cell.Name="Row"..i;cell.LayoutOrder=i;cell.Size=UDim2.new(1,0,0,38)
+  cell.BackgroundColor3=own and Color3.fromRGB(95,73,42) or (i%2==0 and Color3.fromRGB(43,59,56) or Color3.fromRGB(48,66,62))
+  local rank,name,level,money=columns(cell,38,0)
+  rank.Text=row.RankKnown==false and "—" or tostring(i)
+  if kind=="Server" and i<=3 then
+   rank.Text=""
+   local holder=Instance.new("Frame")
+   holder.Size=UDim2.fromOffset(24,24);holder.Position=UDim2.new(.065,-12,.5,-12);holder.BackgroundTransparency=1;holder.Parent=cell
+   Crown.Create(holder,i)
+  end
+  name.Text=row.Name;name.TextColor3=own and gold or UI.Colors.Text
+  name.TextTruncate=Enum.TextTruncate.AtEnd
+  level.Text=row.Level and tostring(row.Level) or "—";level.TextColor3=UI.Colors.Text
+  money.Text=Format.Compact(row.Cash);money.Font=Enum.Font.GothamBold
+ end
+ scroll.CanvasPosition=position
+end
+local note=UI.Text(card,"Server crown perks  ·  Gold +50%   Silver +30%   Bronze +10%\nSpeed, max energy and energy recovery",UDim2.new(1,-32,0,50),UDim2.fromOffset(16,421),14);note.TextColor3=gold
 UI.Responsive(gui,function(_,viewport)
  local width=math.min(620,viewport.X-24)
  card.Size=UDim2.fromOffset(width,480)
@@ -87,9 +135,8 @@ while true do
  if board then
   -- The parchment is display-only; let world clicks reach bench browsing.
   for _,v in board:GetDescendants() do if v:IsA("SurfaceGui") then v.Active=false end end
-  draw(board,"Server");draw(board,"AllTime")
-  for kind,list in popupLists do list.Visible=selected==kind;draw(board,kind,list) end
-  local part=board:FindFirstChild("Leaderboard heading")
+  drawBoard(board,"Server");drawBoard(board,"AllTime")
+  if opened then drawPopup(board,selected,popupLists[selected]) end
   local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
   local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDailyActive") and not opened
   if opened and (blocked or not h or h.Health<=0 or not player:GetAttribute("ProfileReady")) then setOpen(false) end
