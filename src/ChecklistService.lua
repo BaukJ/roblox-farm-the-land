@@ -27,12 +27,18 @@ function Service.Record(player, event, amount)
   player:SetAttribute("Level", Progression.PlayerLevel(player))
  end
  if step.Coins then player.leaderstats.Cash.Value += step.Coins end
+ player:SetAttribute("ChecklistCompletedStep", index)
  player:SetAttribute("ChecklistRewardXP", newXP - xp)
  player:SetAttribute("ChecklistCount", 0)
- player:SetAttribute("ChecklistStep", index + 1)
+ local nextIndex = index + 1
+ if index == 10 then
+  nextIndex = player:GetAttribute("ChecklistResumeAfterSale") or nextIndex
+  player:SetAttribute("ChecklistResumeAfterSale", nil)
+ end
+ player:SetAttribute("ChecklistStep", nextIndex)
 
  -- One-time upgrades may have been bought before the checklist asked for them.
- local nextStep = Checklist[index + 1]
+ local nextStep = Checklist[nextIndex]
  if nextStep and nextStep.Upgrade and Progression.Level(player, nextStep.Event) > 0 then
   Service.Record(player, nextStep.Event)
  end

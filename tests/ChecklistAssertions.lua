@@ -1,3 +1,12 @@
+assert(Checklist[10].Event=="SellClay" and Checklist[11].Event=="BuyBread" and Checklist[12].Event=="EatBread")
+for _,resume in {12,13} do
+ local attrs={ProfileReady=true, ChecklistStep=10, ChecklistCount=7, ChecklistResumeAfterSale=resume}
+ local p={}
+ function p:GetAttribute(key) return attrs[key] end
+ function p:SetAttribute(key,value) attrs[key]=value end
+ ChecklistService.Record(p,"SellClay",18)
+ assert(attrs.ChecklistStep==resume and attrs.ChecklistCount==0 and attrs.ChecklistResumeAfterSale==nil)
+end
 for _, doubleXP in {false, true} do
  local attrs = {ProfileReady=true, ChecklistStep=1, XP=0, DoubleXPOwned=doubleXP}
  local cash = {Value=5}

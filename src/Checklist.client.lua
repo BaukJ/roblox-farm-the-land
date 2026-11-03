@@ -57,6 +57,7 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
 
 local seen
+local previousStep
 local flash
 local function update()
  local index = player:GetAttribute("ChecklistStep")
@@ -77,7 +78,10 @@ local function update()
   layout()
  end
  local completed = seen and index > seen
- local last = steps[index - 1]
+ if index ~= seen then
+  previousStep = completed and player:GetAttribute("ChecklistCompletedStep") or index - 1
+ end
+ local last = steps[previousStep]
  panel.Visible = step ~= nil or completed == true or (index == seen and receipt.Visible)
  previous.Text = last and "✓  "..last.Text or ""
  previous.Visible = last ~= nil

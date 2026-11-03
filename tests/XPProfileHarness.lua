@@ -31,6 +31,16 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ for _, case in {{10,0,nil},{11,0,12},{12,7,13}} do
+  local p=player()
+  assert(Codec.Apply(p,{Version=2,ChecklistStep=case[1],ChecklistCount=case[2]}))
+  assert(p:GetAttribute("ChecklistStep")==10 and p:GetAttribute("ChecklistCount")==case[2])
+  assert(p:GetAttribute("ChecklistResumeAfterSale")==case[3])
+  local again=player()
+  assert(Codec.Apply(again,Codec.Capture(p)))
+  assert(again:GetAttribute("ChecklistStep")==10 and again:GetAttribute("ChecklistCount")==case[2])
+  assert(again:GetAttribute("ChecklistResumeAfterSale")==case[3])
+ end
  do
   local p=player();assert(Codec.Apply(p,nil));assert(p:GetAttribute("OnboardingAnalyticsStep")==0,"New profile must enter tracking cohort")
   p:SetAttribute("OnboardingAnalyticsStep",3);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("OnboardingAnalyticsStep")==3,"Analytics milestone lost on rejoin")

@@ -25,6 +25,8 @@ function Codec.Capture(player)
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
  data.ChecklistStep=player:GetAttribute("ChecklistStep") or 1
+ data.ChecklistOrderVersion=1
+ data.ChecklistResumeAfterSale=player:GetAttribute("ChecklistResumeAfterSale")
  data.ChecklistCount=player:GetAttribute("ChecklistCount") or 0
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.OnboardingAnalyticsStep=player:GetAttribute("OnboardingAnalyticsStep") or -1
@@ -83,8 +85,18 @@ function Codec.Apply(player,data)
  Cart.Restore(player,data.Minecart,cart)
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("BenchVisits",math.min(3,count(data.BenchVisits)))
- player:SetAttribute("ChecklistStep",math.clamp(data.ChecklistStep == nil and (count(data.TutorialStep)>0 and 0 or 1) or count(data.ChecklistStep),0,22))
- player:SetAttribute("ChecklistCount",math.min(count(data.ChecklistCount),24))
+ local checklistStep=math.clamp(data.ChecklistStep == nil and (count(data.TutorialStep)>0 and 0 or 1) or count(data.ChecklistStep),0,22)
+ local checklistCount=math.min(count(data.ChecklistCount),24)
+ local resume=data.ChecklistResumeAfterSale
+ if data.ChecklistOrderVersion~=1 and checklistStep>=10 and checklistStep<=12 then
+  -- Old steps were buy, eat, then sell. Preserve credit and any partial sale.
+  resume=checklistStep==11 and 12 or checklistStep==12 and 13 or nil
+  checklistCount=checklistStep==12 and checklistCount or 0
+  checklistStep=10
+ end
+ player:SetAttribute("ChecklistStep",checklistStep)
+ player:SetAttribute("ChecklistCount",checklistCount)
+ player:SetAttribute("ChecklistResumeAfterSale",checklistStep==10 and (resume==12 or resume==13) and resume or nil)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
