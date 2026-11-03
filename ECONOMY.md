@@ -4,7 +4,7 @@ Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.
 
 Daily walking quests: new sets require400–1,600 steps after a second doubling from200–800 (originally100–400), while retaining the original generated coin reward (base + original steps ×0.05, rounded up). Saved sets remain unchanged until normal rollover. Other quest targets/rewards are unchanged.
 
-Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Daily gifts additionally award10% of the current level's full XP span, or20% on day10. Level L begins at max(0, floor(100 × (L−1)^1.7) − 50) total XP. Level 2 requires 50 XP (25 Clay hits); level 3 requires 274 XP; level 4 requires 597 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Death preserves XP.
+Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Daily gifts additionally award10% of the current level's full XP span, or20% on day10. Level L begins at max(0, floor(100 × (L−1)^1.7) − 50) total XP. Level 2 requires 50 XP (25 Clay hits); level 3 requires 274 XP; level 4 requires 597 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Tutorial milestone rewards top up to the exact threshold after the mining XP is awarded. Smaller tutorial XP rewards are capped below the next milestone. The first 10-Clay sale pays the normal 20 coins plus a 50-coin tutorial bonus. Extra tutorial coins cover Run and help fund the 500-coin copper pickaxe. Death preserves XP.
 
 Mining speed:10 temple ranks at levels5/13/23/34/45/55/65/75/87/100. Each adds20% of baseline speed, reaching3×. Rank r costs round(150 ×3.5^(r−1)) gold coins; rank10 also requires64 Diamond. Per-hit energy, wear, ore yield and XP are unchanged; this increases throughput rather than lifetime tool output.
 
@@ -12,8 +12,8 @@ Mining speed:10 temple ranks at levels5/13/23/34/45/55/65/75/87/100. Each adds20
 
 | Level | Unlock for purchase |
 |---:|---|
-| 2 | Running rank 1, $100 |
-| 2 | Continuous mining, $60 (30 Clay in sale value; starter trip holds29) |
+| 2 | Continuous mining, $60 (the tutorial sale adds 50 coins) |
+| 3 | Running rank 1, $100 |
 | 4 | Copper pickaxe, $500, no ore toll |
 | 5 | Bag rank 1, $150. Warehouse counter and Double shelves offer unlock. |
 | 6 | Warehouse rank 1, ◉300 + 12 Clay |

@@ -1,3 +1,4 @@
+local ChecklistService = require(script.Parent.ChecklistService)
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Mining = require(script.Parent.MiningService)
@@ -80,6 +81,7 @@ function Shop.BuyOrEquip(player, id)
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
  player:SetAttribute("QuestBought_"..id,(player:GetAttribute("QuestBought_"..id) or 0)+1)
  if (player:GetAttribute("TutorialStep") or 0)<1 then player:SetAttribute("TutorialStep",1) end
+ ChecklistService.Record(player,id)
  return definition.Name.." pickaxe bought and equipped!"
 end
 
@@ -117,6 +119,7 @@ function Shop.BuyUpgrade(player, id)
  if not paid then return reason end
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute("QuestTemple",(player:GetAttribute("QuestTemple") or 0)+1) end
+ ChecklistService.Record(player,id)
 	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
 end
 

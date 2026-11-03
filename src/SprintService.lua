@@ -1,3 +1,4 @@
+local ChecklistService = require(script.Parent.ChecklistService)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Sprint={}
@@ -53,6 +54,7 @@ function Sprint.Step(player,dt)
   local visits=math.min(3,(player:GetAttribute("BenchVisits") or 0)+1);player:SetAttribute("BenchVisits",visits)
   if visits>=3 then player:SetAttribute("BenchBrowseTipTriggered",true) end
  end
+ if occupied then ChecklistService.Record(player,"Bench") end
  s.BenchSeat=occupied and seat or nil
  -- Sitting pauses running without clearing the selected running mode.
  local maximum=Progression.MaxEnergy(player)

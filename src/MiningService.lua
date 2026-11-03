@@ -1,4 +1,5 @@
 -- All inventory and money changes happen on the server. No client amounts are trusted.
+local ChecklistService = require(script.Parent.ChecklistService)
 local Config = require(game.ReplicatedStorage.Mining.Config)
 local Progression = require(game.ReplicatedStorage.Mining.Progression)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
@@ -54,6 +55,7 @@ function Service.Mine(player, wall)
  if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end
  local level=Progression.PlayerLevel(player)
  Progression.AddMiningXP(player,oreName)
+ ChecklistService.Record(player,"Mine"..oreName,amount)
 	return "+" .. amount .. " " .. oreName..(Progression.PlayerLevel(player)>level and " • Level "..Progression.PlayerLevel(player).."!" or ""),true
 end
 
@@ -81,6 +83,9 @@ function Service.Sell(player, counter, selection, source)
 	player.leaderstats.Cash.Value += total
  player:SetAttribute("QuestSold",(player:GetAttribute("QuestSold") or 0)+units)
  if (player:GetAttribute("TutorialStep") or 0)<3 then player:SetAttribute("TutorialStep",3) end
+ for name, amount in pairs(selection) do
+  if amount > 0 then ChecklistService.Record(player,"Sell"..name,amount) end
+ end
 	return "Sold ore for ◉ " .. total
 end
 

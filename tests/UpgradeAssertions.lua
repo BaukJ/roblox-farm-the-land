@@ -28,7 +28,7 @@ for level=2,100 do assert(#Progression.Unlocks(level)>0,"Empty level-up: "..leve
 print("PASS expanded temple ranks, exponential prices, final-rank Diamond gates, and an unlock at every player level")
 
 assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==50)
-assert(Progression.UpgradeLevel("Run",1)==2 and Progression.UpgradeLevel("Endurance",1)==10 and Progression.UpgradeLevel("Recovery",1)==20)
+assert(Progression.UpgradeLevel("Run",1)==3 and Progression.UpgradeLevel("Endurance",1)==10 and Progression.UpgradeLevel("Recovery",1)==20)
 for toolIndex,id in Config.PickaxeOrder do
  local d=Config.Pickaxes[id];local investment=d.Price
  for ore,n in d.Costs do investment+=Config.Ores[ore].Value*n end

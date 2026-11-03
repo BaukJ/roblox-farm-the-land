@@ -24,6 +24,8 @@ function Codec.Capture(player)
  data.AutoRunEnabled=player:GetAttribute("AutoRunEnabled")==true
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
+ data.ChecklistStep=player:GetAttribute("ChecklistStep") or 1
+ data.ChecklistCount=player:GetAttribute("ChecklistCount") or 0
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.OnboardingAnalyticsStep=player:GetAttribute("OnboardingAnalyticsStep") or -1
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
@@ -81,6 +83,8 @@ function Codec.Apply(player,data)
  Cart.Restore(player,data.Minecart,cart)
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("BenchVisits",math.min(3,count(data.BenchVisits)))
+ player:SetAttribute("ChecklistStep",math.clamp(data.ChecklistStep == nil and (count(data.TutorialStep)>0 and 0 or 1) or count(data.ChecklistStep),0,22))
+ player:SetAttribute("ChecklistCount",math.min(count(data.ChecklistCount),24))
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)

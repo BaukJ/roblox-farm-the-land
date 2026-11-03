@@ -20,7 +20,7 @@ $storeTarget=Join-Path $root '.tools/SaveTests.lua'
 [IO.File]::WriteAllText($storeTarget,$storeBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $storeTarget
 if($LASTEXITCODE -ne 0){throw 'Save tests failed'}
-$energySource=(Get-Content -Raw (Join-Path $root 'src/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression)','').Replace('return Sprint','')
+$energySource=(Get-Content -Raw (Join-Path $root 'src/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression)','').Replace('return Sprint','').Replace('local ChecklistService = require(script.Parent.ChecklistService)','local ChecklistService={Record=function() end}')
 $progressionSource=(Get-Content -Raw (Join-Path $root 'src/Progression.lua')).Replace('local Config = require(script.Parent.Config)','')
 $energyBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nConfig.Energy.RegenDelay=0`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'tests/UpgradeAssertions.lua'))
 $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
@@ -44,16 +44,17 @@ $numberTarget=Join-Path $root '.tools/NumberTests.lua'
 [IO.File]::WriteAllText($numberTarget,$numberSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/NumberFormatAssertions.lua')))
 & (Join-Path $root '.tools/luau/luau.exe') $numberTarget
 if($LASTEXITCODE -ne 0){throw 'Compact cost tests failed'}
-$transactionModules=@('Progression','Rules','BagItems','SprintService','Economy','BenchAccess','AccessRules','MiningService','ShortcutsService','ShopService')
+$transactionModules=@('Progression','Rules','BagItems','Checklist','ChecklistService','SprintService','Economy','BenchAccess','AccessRules','MiningService','ShortcutsService','ShopService')
 $transactionBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`n"
 foreach($name in $transactionModules) {
  $source=Get-Content -Raw (Join-Path $root ('src/'+$name+'.lua'))
  $source=$source -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','local Http={}' -replace 'local template = game.ServerStorage:WaitForChild\("PickaxeTemplate"\)','local template={}'
+ $source=$source -replace 'local shared = game.ReplicatedStorage.Mining\r?\n',''
  $variable=@{AccessRules='Access';BagItems='Items';SprintService='Energy';MiningService='Mining';ShortcutsService='Shortcuts';ShopService='Shop'}[$name]
  if(-not $variable){$variable=$name}
  $transactionBundle+="local $variable=(function()`n"+$source+"`nend)()`n"
 }
-$transactionBundle+=Get-Content -Raw (Join-Path $root 'tests/TransactionsAssertions.lua')
+$transactionBundle+=(Get-Content -Raw (Join-Path $root 'tests/TransactionsAssertions.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'tests/ChecklistAssertions.lua'))
 $transactionTarget=Join-Path $root '.tools/TransactionTests.lua'
 [IO.File]::WriteAllText($transactionTarget,$transactionBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $transactionTarget

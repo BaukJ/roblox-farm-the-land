@@ -1,3 +1,4 @@
+local ChecklistService = require(script.Parent.ChecklistService)
 local Marketplace=game:GetService("MarketplaceService")
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
@@ -90,6 +91,7 @@ function Service.RequestBread(player,pedlar)
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for bread." end
  player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+1)
  player.leaderstats.Cash.Value-=price
+ ChecklistService.Record(player,"BuyBread")
  if pedlar then QuestRules.PedlarPurchase(player) end
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
@@ -100,6 +102,7 @@ function Service.UseBread(player)
  if not Drinks.Equipped(player,"BreadTool") then return "Equip bread from your toolbelt first." end
  if not Sprint.EatBread(player) then return "Bread is already helping you recover. Save this loaf for later." end
  player:SetAttribute("Bread",player:GetAttribute("Bread")-1)
+ ChecklistService.Record(player,ChecklistService.OnBench(player) and "EatBreadOnBench" or "EatBread")
  player:SetAttribute("BreadTipTriggered",true)
  player:SetAttribute("ConsumedKind","Bread")
  player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)

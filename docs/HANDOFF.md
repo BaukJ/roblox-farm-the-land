@@ -1,3 +1,9 @@
+## 3 November 2026 - Starter tutorial checklist
+
+New profiles and gameplay resets receive a saved two-row tutorial with a faded previous objective, live counts, and a completion chime, sparks and reward text. Server transactions count the actions and grant rewards. Rank 1 Run unlocks at level 3. The route includes sales sized for the starter bag and ends with seated bread use and a final Copper sale. Existing profiles past the original welcome are exempt.
+
+RunCore exercises the exact route with ordinary and Double XP, the starter bag and purchase prices. Both place files rebuilt. Checklist sources synchronized in the existing Studio edit session. Client Play displayed the two rows, 7/10 count and +10 XP receipt with local preview values, and iPhone 17 Pro landscape emulation verified layout and opening Bag by touch. No physical phone, live save, or full Studio route playthrough. Preview discarded. Generated places include unrelated working-tree changes and stay outside the source commit.
+
 ## 3 November 2026 — Purchasable ore drop-off
 
 At level7 the warehouse offers a one-time500-coin drop-off purchase. The server checks readiness, range, level, cash and ownership before payment. The saved entitlement controls automatic bag and cart deposits. The sign and 24 spilled ores are personal visuals and follow ownership on stream-in and reset. The Upgrades card depicts the warehouse side door and spilled ore.

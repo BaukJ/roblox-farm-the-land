@@ -51,7 +51,14 @@ local mining={GameRequest={FireServer=function(_,...)table.insert(requests,{...}
 local game={Players={LocalPlayer=player},ReplicatedStorage={WaitForChild=function()return mining end}}
 player:SetAttribute("ProfileReady",true);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
 local function run(gui)
- assert(not gui.Enabled,'Floor arrows replace the main welcome popup')
+ assert(gui.Enabled,'Fresh players see the welcome card alongside the floor arrows')
+ local button=gui.Backdrop.WelcomeCard.Children[#gui.Backdrop.WelcomeCard.Children]
+ button.Activate();assert(not gui.Enabled and requests[#requests][1]=='TutorialSeen' and requests[#requests][2]==0)
+ player:SetAttribute('TutorialSeenStep',0)
+ for step=1,3 do
+  player:SetAttribute('TutorialStep',step)
+  assert(not gui.Enabled,'The checklist replaces the old milestone popup')
+ end
  local function set(values)for key,value in values do player:SetAttribute(key,value)end end
  set({PedlarTipTriggered=true,LocalMerchantKind="Dwarf",LocalMerchantActive=true})
  assert(not gui.Enabled,"Pedlar tip must not cover another merchant")
@@ -59,7 +66,7 @@ local function run(gui)
  assert(gui.Enabled,"First pedlar introduction must beat pending starter tutorial")
  set({LocalGiftActive=true});assert(not gui.Enabled,"Gifts keep priority")
  set({LocalGiftActive=false});assert(gui.Enabled)
- local button=gui.Backdrop.WelcomeCard.Children[#gui.Backdrop.WelcomeCard.Children]
+ button=gui.Backdrop.WelcomeCard.Children[#gui.Backdrop.WelcomeCard.Children]
  assert(button.Name=="Continue");button.Activate()
  assert(not gui.Enabled and requests[#requests][1]=="SideTipSeen" and requests[#requests][2]=="Pedlar")
  set({LocalMerchantActive=false});set({LocalMerchantActive=true});assert(not gui.Enabled,"Dismissed tip must not repeat before server acknowledgement")
