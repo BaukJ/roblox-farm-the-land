@@ -40,7 +40,7 @@ function Service.Sync(player)
  return all
 end
 function Service.RequestShelves(player)
- if not player:GetAttribute("ProfileReady") or not (Shop.Near(player,"UpgradeShop") or Shop.Near(player,"WarehouseShop")) then return "Visit the Item Shop or warehouse." end
+ if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"WarehouseShop") then return "Visit the warehouse." end
  if busy[player] then return end
  if player:GetAttribute("DoubleShelvesOwned")==true then return "Double shelves are already owned." end
  local id=Config.Passes.DoubleShelves.Id

@@ -1,3 +1,9 @@
+## 3 November 2026 — Warehouse access and upgrades
+
+The warehouse counter unlocks at level5 and shows the workshop-style level notice below that. The level6 first capacity rank and Double shelves are sold from the warehouse Upgrades page. Its header button pulses when a rank or pass is available independently of coins and ores. The automatic bag ore drop-off unlocks at level7 and appears on the same page. Both new unlocks appear in the level-up notices.
+
+RunCore, both builds and diff checks passed. The existing Studio edit session was synchronized. Disposable Client Play verified the level lock, unaffordable rank glow and navigation on the landscape iPhone emulator, and the cards on desktop. The milestone text was synchronized after Play and compiled. No physical-phone test, live purchase or live drop-off transaction was performed. Preview discarded. Place files were rebuilt with existing unrelated changes and kept outside the source commit. No publication or push.
+
 ## 2 November 2026 — Joined drink markings and truthful personal leaderboard rank
 
 DrinkTools authors handle-relative ConsumptionOffset attributes for every can piece and recreates the lid weld after final placement. Consume uses those offsets instead of sampling unsettled equipped physics. Village board and popup show only five leaders, then a4px divider and the viewer's actual rank when outside the top five. No ordinary sixth-place row; top-five viewers appear once. Incomplete all-time snapshots mark positions beyond the fetched range unknown (—), never a fabricated sixth or truncated rank. Crowns, saves and transactions unchanged.

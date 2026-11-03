@@ -5,6 +5,7 @@ local Economy = require(script.Parent.Economy)
 local Items = require(script.Parent.BagItems)
 local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local BenchAccess=require(script.Parent.BenchAccess)
+local Access=require(game.ReplicatedStorage.Mining.AccessRules)
 local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
@@ -83,6 +84,7 @@ function Shop.BuyOrEquip(player, id)
 end
 
 function Shop.Near(player, name)
+ if name=="WarehouseShop" and not Access.Allowed(Progression.PlayerLevel(player),"Warehouse") then return false end
 	local map = workspace:FindFirstChild("MiningValley")
 	local counter = map and map:FindFirstChild(name)
 	if counter and BenchAccess.Allows(player,map,name) then return true end
@@ -90,8 +92,8 @@ function Shop.Near(player, name)
 end
 
 function Shop.BuyUpgrade(player, id)
-	local shopName=Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
-	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the mining temple priest." or "the item shop.") end
+	local shopName=id=="WarehouseCapacity" and "WarehouseShop" or Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
+	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the mining temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
  if Progression.PlayerLevel(player)<Progression.UpgradeRequiredLevel(player,id) then return "Requires level "..Progression.UpgradeRequiredLevel(player,id).."." end

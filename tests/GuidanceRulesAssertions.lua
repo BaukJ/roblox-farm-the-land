@@ -1,6 +1,8 @@
 for level=1,100 do
  assert(Access.Allowed(level,'Halloween')==(level>=3))
  assert(Access.Allowed(level,'Miners')==(level>=10))
+ assert(Access.Allowed(level,'Warehouse')==(level>=5))
+ assert(Access.Allowed(level,'OreDropOff')==(level>=7))
 end
 assert(not Access.Allowed(100,'Unknown'))
 assert(Access.Message('Halloween')=='You need to be level 3 to access the Halloween event.')

@@ -18,6 +18,9 @@ function p:FindFirstChild(id) return self[id] end
 for id in Config.Ores do value(p.Inventory,id,0);value(p.Warehouse,id,0) end
 workspace={FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
 Mining.Near=function() return true end
+assert(not Shop.Near(p,"WarehouseShop"),"Warehouse counter must reject level 1")
+attrs.XP=Progression.XPForLevel(5)
+assert(Shop.Near(p,"WarehouseShop"),"Warehouse counter must open at level 5")
 local near="UpgradeShop"
 attrs.XP=Progression.XPForLevel(100)
 Shop.Near=function(_,name) return name==near end
@@ -28,7 +31,8 @@ p.Inventory.Clay.Value=4;p.Warehouse.Clay.Value=11
 Shop.BuyUpgrade(p,"Run")
 assert(attrs.QuestTemple==1 and attrs.Run==1 and p.leaderstats.Cash.Value==900 and p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==11,"Personal upgrades should use cash and levels")
 local templeBefore=attrs.QuestTemple
-near="UpgradeShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Warehouse material payment must prefer bag")
+near="UpgradeShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(not attrs.WarehouseCapacity,"Warehouse space sold at item shop")
+near="WarehouseShop";Shop.BuyUpgrade(p,"WarehouseCapacity");assert(p.Inventory.Clay.Value==0 and p.Warehouse.Clay.Value==3,"Warehouse material payment must prefer bag")
 assert(attrs.QuestTemple==templeBefore,'Item shop upgrade is not a temple quest')
 near="TempleShop"
 attrs.AutoRun=0;attrs.Run=0;local priorCash=p.leaderstats.Cash.Value

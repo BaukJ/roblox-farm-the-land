@@ -61,6 +61,14 @@ local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;
 local close=UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),function()
  benchMode=nil;dismissedShop=nearShop;open(nil)
 end);close.Name="CloseShop";close.TextSize=24
+local upgradeBase=Color3.fromRGB(49,69,66)
+local warehouseUpgrades=UI.Button(panel,"Upgrades",UDim2.fromOffset(92,36),UDim2.new(1,-146,0,6),function()
+ open(mode=="Warehouse" and "WarehouseUpgrades" or "Warehouse")
+end)
+warehouseUpgrades.Name="WarehouseUpgrades";warehouseUpgrades.Visible=false;warehouseUpgrades.TextSize=14
+local upgradeGlow=Instance.new("UIStroke",warehouseUpgrades)
+upgradeGlow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+upgradeGlow.Color=Color3.fromRGB(238,201,126);upgradeGlow.Thickness=2;upgradeGlow.Enabled=false
 UI.DismissOutside(panel,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
 UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
@@ -74,13 +82,39 @@ local sellHeld=false
 local sellStarted=0
 local sellTotal=0
 local sellUnits=0
-local titles={SharedBin="RUBBISH BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+local titles={SharedBin="RUBBISH BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",WarehouseUpgrades="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+local refresh
 local function updateHeader()
  local inset=mode=='SharedBin' and gui.AbsoluteSize.X<600 and 144 or 12
- title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-64,0,42)
+ local warehousePage=mode=="Warehouse" or mode=="WarehouseUpgrades"
+ warehouseUpgrades.Visible=warehousePage
+ warehouseUpgrades.Text=mode=="WarehouseUpgrades" and "Storage" or "Upgrades"
+ if warehousePage then
+  local level=Progression.PlayerLevel(player)
+  local spaceReady=Progression.Level(player,"WarehouseCapacity")<Config.Upgrades.WarehouseCapacity.MaxLevel
+   and level>=Progression.UpgradeRequiredLevel(player,"WarehouseCapacity")
+  local pass=CommerceConfig.Passes.DoubleShelves
+  if pass.Id>0 and not player:GetAttribute("DoubleShelvesOwned") and passInfo[pass.Id]==nil then
+   passInfo[pass.Id]=false
+   task.spawn(function()
+    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,pass.Id,Enum.InfoType.GamePass)
+    passInfo[pass.Id]=ok and result or {}
+    refresh()
+   end)
+  end
+  local info=passInfo[pass.Id]
+  local shelvesReady=not player:GetAttribute("DoubleShelvesOwned")
+   and (pass.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux~=nil)
+  local pulse=.5+.5*math.sin(os.clock()*4)
+  local glowing=mode=="Warehouse" and (spaceReady or shelvesReady)
+  upgradeGlow.Enabled=glowing==true
+  upgradeGlow.Transparency=.1+.5*pulse
+  warehouseUpgrades.BackgroundColor3=glowing and upgradeBase:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or upgradeBase
+ end
+ title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,42)
  if mode then title.Text=(titles[mode] or mode).."\n◉ "..compact(cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player) end
 end
-local function refresh() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
+refresh=function() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
 local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
 local function labelRow(text,height)
  local row=UI.Row(body,height or 52); UI.Text(row,text,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0)); return row
@@ -141,6 +175,7 @@ local function drawPickaxes()
  UI.Text(footer,"Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
+ local warehousePage=mode=="WarehouseUpgrades"
  local grid=tileGrid(mode=="Temple" and 120 or 100)
  if mode=="Upgrades" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
@@ -155,7 +190,7 @@ local function drawUpgrades()
   end
  end
  for _,id in ipairs(Config.UpgradeOrder) do
-  if (mode=="Temple")== (Config.PersonalUpgrades[id]==true) then
+  if (id=="WarehouseCapacity")==warehousePage and (mode=="Temple")== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
   local row,text,cost=tile(grid,"Upgrade_"..id,isBag and "Bag" or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)<d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request("Upgrades",id) end end)
   local preview,shownLevel
@@ -190,6 +225,7 @@ local function drawUpgrades()
   end)
   UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return
  end
+ if not warehousePage then
  for _,kind in {"TeleportCrystal","TeleportCrystalPack"} do
   local definition=CommerceConfig.Products[kind]
   local row,text,cost=tile(grid,"Buy"..kind,kind,Color3.fromRGB(133,123,230),function() request(kind) end)
@@ -229,7 +265,8 @@ local function drawUpgrades()
    end) end
   end)
  end
- for _,kind in ipairs({"SecondPouch","DoubleShelves"}) do
+ end
+ for _,kind in ipairs(warehousePage and {"DoubleShelves"} or {"SecondPouch"}) do
   local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
   local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "DoubleShelves",Color3.fromRGB(213,178,90),function()
    local info=passInfo[definition.Id]
@@ -262,7 +299,18 @@ local function drawUpgrades()
    if pouch and owned and rank<10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player)) end
   end)
  end
- UI.Text(footer,"Bag and warehouse upgrades: gold coins. Permanent extras: Robux.",UDim2.fromScale(1,1))
+ if warehousePage then
+  local row,text,cost=tile(grid,"OreDropOff","WarehouseCapacity",Color3.fromRGB(115,214,155),function() end)
+  row.Active=false;row.AutoButtonColor=false
+  text.Text="Ore drop-off\nAutomatically stores bag ores at the side entrance."
+  watch(function()
+   local level=Progression.PlayerLevel(player)
+   cost.Text=level>=Access.Levels.OreDropOff and "Unlocked" or "Level "..Access.Levels.OreDropOff
+   UI.Affordability(row,cost,true,Access.Levels.OreDropOff,level)
+  end)
+ else
+  UI.Text(footer,"Bag upgrades: gold coins. Permanent extras: Robux.",UDim2.fromScale(1,1))
+ end
 end
 local function drawSell()
  if not sellSource then
@@ -646,7 +694,7 @@ render=function()
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
  menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
- local locked=mode=="HalloweenLocked" and "Halloween" or mode=="Miners" and "Miners"
+ local locked=mode=="HalloweenLocked" and "Halloween" or mode=="Miners" and "Miners" or (mode=="Warehouse" or mode=="WarehouseUpgrades") and "Warehouse"
  if locked and not Access.Allowed(Progression.PlayerLevel(player),locked) then
   panel.Visible=false;levelLock.Visible=true;lockTitle.Text="LEVEL "..Access.Levels[locked].." REQUIRED";lockMessage.Text=Access.Message(locked);return
  end
@@ -661,7 +709,7 @@ render=function()
  footer.Position=UDim2.new(0,12,1,-footerHeight-8)
  body.Size=UDim2.new(1,-24,1,minerMenu and -54 or -footerHeight-62)
  updateHeader()
- if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" then drawUpgrades() elseif mode=="Sell" then drawSell()
+ if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)

@@ -131,6 +131,9 @@ local function celebrate()
  local number=text(badge,"Level",tostring(entry),0,0,72,72,34,Color3.fromRGB(32,45,48));number.Font=Enum.Font.GothamBold
  local title=text(panel,"Title",first and "First level up!" or "Level up!",24,132,372,35,27,Color3.fromRGB(245,240,225));title.Font=Enum.Font.GothamBold
  local unlocks=Progression.Unlocks(entry)
+ local access=require(game.ReplicatedStorage.Mining.AccessRules)
+ if entry==access.Levels.Warehouse then table.insert(unlocks,"Warehouse storage and upgrades") end
+ if entry==access.Levels.OreDropOff then table.insert(unlocks,"Warehouse ore drop-off • automatic deposits") end
  local subtitle=text(panel,"Subtitle",#unlocks>0 and "New possibilities in the village" or "Another step into the valley",24,170,372,23,14,Color3.fromRGB(169,190,194))
  if first then
   subtitle.Text="Well done! Your hard work at the rock face has been rewarded! Wish you could click and hold to mine? Now you are level 2, visit the temple — the local priest may make that dream come true!\n\nEach level unlocks new items and abilities."
