@@ -6,8 +6,13 @@ for level=1,100 do
 end
 assert(not Access.Allowed(100,'Unknown'))
 assert(Access.Message('Halloween')=='You need to be level 3 to access the Halloween event.')
-assert(Trail.Stage(0)=='PickaxeShop' and Trail.Stage(1)=='ClayOutcrop1_2')
-assert(Trail.Stage(2)==nil and Trail.Stage(3)==nil,'First ore permanently ends arrows, including after sale/rejoin')
+local destinations={
+ Wooden='PickaxeShop',Copper='PickaxeShop',MineClay='ClayOutcrop1_2',MineCopper='CopperOutcrop2_3',
+ SellClay='SellShop',SellCopper='SellShop',ContinuousMining='TempleShop',Run='TempleShop',
+ BuyBread='UpgradeShop',Bench='VillageBenchSeat',EatBreadOnBench='VillageBenchSeat',
+}
+for event,destination in destinations do assert(Trail.ObjectiveStage(event)==destination,event) end
+assert(Trail.ObjectiveStage('EatBread')==nil)
 local find=map.FindFirstChild
 gateFrame.LookVector=Vector3.new(0,0,-1);gateFrame.PointToWorldSpace=function(_,p)return p end
 local integrated={GetAttribute=function(_,key)if key=='ForestFrame' then return gateFrame else return true end end}
@@ -23,7 +28,7 @@ assert(moves==1,'Village side must not reposition under-level players')
 attrs.ProfileReady=false;root.Position=Vector3.new(0,3,30);Service.Step(player,106)
 assert(moves==1,'Loading profiles must not be moved')
 attrs.ProfileReady=true;map.FindFirstChild=find
-print('PASS access levels, two-stage guidance and server-owned continuous forest restriction')
+print('PASS access levels, checklist destinations and server-owned continuous forest restriction')
 
 for _,count in {1,3,5,64} do
  local beat=Trail.ArrowSeconds

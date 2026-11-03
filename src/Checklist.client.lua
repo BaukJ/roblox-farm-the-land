@@ -14,7 +14,7 @@ gui.IgnoreGuiInset = true
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local panel = Instance.new("Frame")
-panel.AnchorPoint = Vector2.new(1, 0)
+panel.AnchorPoint = Vector2.zero
 panel.BackgroundTransparency = .12
 panel.Parent = gui
 Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 10)
@@ -50,7 +50,7 @@ receipt.Visible = false
 
 local function layout()
  local width = gui.AbsoluteSize.X
- panel.Position = UDim2.new(1, -12, 0, width < 600 and 138 or 54)
+ panel.Position = UDim2.fromOffset(12, width < 600 and 138 or 62)
  panel.Size = UDim2.fromOffset(math.clamp(width - 24, 220, 275), receipt.Visible and 77 or 53)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
@@ -86,7 +86,8 @@ local function update()
  local count = step and step.Count
  local offset = step and step.Offset or 0
  local suffix = count and string.format(" (%d/%d)", progress + offset, step.Total or count + offset) or ""
- current.Text = step and "□  "..step.Text..suffix or "★  Tutorial complete!"
+ local needsBread = step and step.NeedsBread and (player:GetAttribute("Bread") or 0) == 0
+ current.Text = step and "□  "..(needsBread and "Buy replacement bread" or step.Text)..suffix or "★  Tutorial complete!"
  seen = index
  if not completed or not last then return end
 
@@ -129,7 +130,7 @@ local function update()
  end)
 end
 
-for _, attribute in {"ProfileReady", "ChecklistStep", "ChecklistCount"} do
+for _, attribute in {"ProfileReady", "ChecklistStep", "ChecklistCount", "Bread"} do
  player:GetAttributeChangedSignal(attribute):Connect(update)
 end
 update()

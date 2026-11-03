@@ -10,7 +10,7 @@ local stroke=Instance.new("UIStroke",card);stroke.Color=Color3.fromRGB(238,201,1
 local title=UI.Text(card,"WELCOME TO MINING VALLEY",UDim2.new(1,-40,0,42),UDim2.fromOffset(20,18),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,216,139)
 local message=UI.Text(card,"",UDim2.new(1,-48,0,80),UDim2.fromOffset(24,70),18)
 local warning=UI.Text(card,"Try not to die — you'll lose everything in your bag.",UDim2.new(1,-48,0,48),UDim2.fromOffset(24,157),16);warning.TextColor3=Color3.fromRGB(255,185,147)
-local introduction={"WELCOME TO MINING VALLEY","Buy a wooden pickaxe and follow the glowing arrows to Clay. The checklist in the top right shows your next step."}
+local introduction={"WELCOME TO MINING VALLEY","Buy a wooden pickaxe and follow the glowing arrows to Clay. The checklist in the top left shows your next step."}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing

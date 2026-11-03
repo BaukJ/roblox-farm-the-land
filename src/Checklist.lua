@@ -9,7 +9,7 @@ local Checklist = {
  {Text="Sell 25 Clay", Event="SellClay", Count=25},
  {Text="Mine 25 Clay", Event="MineClay", Count=25, XP=20, Ceiling=4},
  {Text="Buy bread", Event="BuyBread", Coins=20},
- {Text="Eat bread", Event="EatBread"},
+ {Text="Eat bread", Event="EatBread", NeedsBread=true},
  {Text="Sell 25 Clay", Event="SellClay", Count=25},
  {Text="Mine 25 Clay", Event="MineClay", Count=25, Level=4},
  {Text="Sell 25 Clay", Event="SellClay", Count=25},
@@ -18,7 +18,7 @@ local Checklist = {
  {Text="Sell 25 Copper", Event="SellCopper", Count=25},
  {Text="Mine 50 Copper", Event="MineCopper", Count=25, Offset=25, Coins=100},
  {Text="Buy another loaf of bread", Event="BuyBread"},
- {Text="Eat bread on a bench", Event="EatBreadOnBench", XP=20, Ceiling=5},
+ {Text="Eat bread on a bench", Event="EatBreadOnBench", NeedsBread=true, XP=20, Ceiling=5},
  {Text="Sell your last 25 Copper", Event="SellCopper", Count=25},
 }
 return Checklist

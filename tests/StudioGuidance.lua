@@ -23,8 +23,8 @@ end
 attrs.XP=P.XPForLevel(3);rig:PivotTo(frame*CFrame.new(0,3,1));local before=root.Position;Event.Step(p,os.clock());assert((root.Position-before).Magnitude<.01,'Level3 should walk through continuously')
 rig:Destroy();module:Destroy()
 local paths={};local origin=Vector3.new(0,3,110)
-for step=0,1 do
- local target=assert(Trail.Target(map,step),'Missing tutorial destination')
+for step,event in {"Wooden","MineClay","SellClay","ContinuousMining","Bench","BuyBread","MineCopper","SellCopper","EatBreadOnBench"} do
+ local target=assert(Trail.ObjectiveTarget(map,Trail.ObjectiveStage(event),origin),'Missing tutorial destination')
  local path=game:GetService('PathfindingService'):CreatePath({AgentRadius=2,AgentHeight=5,AgentCanJump=false,WaypointSpacing=5})
  path:ComputeAsync(origin,target+Vector3.new(0,3,0));assert(path.Status==Enum.PathStatus.Success,'No native tutorial path for step '..step)
  local points={origin};for _,v in path:GetWaypoints() do table.insert(points,v.Position) end
@@ -33,7 +33,7 @@ for step=0,1 do
  for _,part in art:GetChildren() do assert(part.Anchored and not part.CanCollide and not part.CanTouch and not part.CanQuery,'Arrow affects gameplay') end
  paths[step]=points;origin=target+Vector3.new(0,3,0);path:Destroy()
 end
-assert(Trail.Stage(2)==nil and Trail.Stage(3)==nil)
+assert(Trail.ObjectiveStage("EatBread")==nil)
 local gui=Instance.new('ScreenGui');gui.Name='GuidancePopupPreview';gui.IgnoreGuiInset=true;gui.Parent=game.CoreGui
 local shade,title,message=UI.LevelLock(gui,function()end);shade.Visible=true
 for _,width in {360,780} do for _,kind in {'Halloween','Miners'} do
@@ -41,6 +41,6 @@ for _,width in {360,780} do for _,kind in {'Halloween','Miners'} do
  task.wait(.1);assert(title.TextFits and message.TextFits,'Lock popup clipped at '..width)
 end end
 title.Text='LEVEL 3 REQUIRED';message.Text=Access.Message('Halloween')
-print('PASS native level2 forest crossing/restored positions rejected, level3 continuous; both tutorial paths, noncollision floor arrows, two-step completion and360/780 popup fit')
+print('PASS native level2 forest crossing/restored positions rejected, level3 continuous; checklist destinations, noncollision floor arrows and360/780 popup fit')
 -- After screenshots: remove CoreGui.GuidancePopupPreview and Workspace.GuidanceAcceptance,
 -- restoring CurrentCamera.CFrame from fixture.PriorCamera first.

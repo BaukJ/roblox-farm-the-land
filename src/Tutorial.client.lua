@@ -1,26 +1,40 @@
 local player=game.Players.LocalPlayer
 local Trail=require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("TutorialTrail"))
+local Checklist=require(game.ReplicatedStorage.Mining.Checklist)
+-- Request the destination when its model is outside the client's streamed area.
+local streamCenters={
+ PickaxeShop=Vector3.new(-54,2,70), SellShop=Vector3.new(57,2,87),
+ UpgradeShop=Vector3.new(-54,2,120), TempleShop=Vector3.new(8,7,171),
+ VillageBenchSeat=Vector3.new(0,2,111), ClayOutcrop1_2=Vector3.new(-25,2,-102),
+ CopperOutcrop2_3=Vector3.new(-300,-11,-75),
+}
 local Pathfinding=game:GetService("PathfindingService")
 local folder=Instance.new("Folder");folder.Name="Tutorial floor arrows";folder.Parent=workspace
 local revision=0;local computing=false;local lastPosition;local lastStage;local elapsed=0;local streamAt=0
 local function clear()
- revision+=1;folder:ClearAllChildren();folder:SetAttribute("ArrowCount",0);folder:SetAttribute("AnimationStarted",nil);lastPosition=nil;lastStage=nil
+ revision+=1;folder:ClearAllChildren();folder:SetAttribute("ArrowCount",0);folder:SetAttribute("Destination",nil);folder:SetAttribute("AnimationStarted",nil);lastPosition=nil;lastStage=nil
 end
-player:GetAttributeChangedSignal("TutorialStep"):Connect(clear)
+player:GetAttributeChangedSignal("ChecklistStep"):Connect(function() streamAt=0;clear() end)
 player:GetAttributeChangedSignal("ProfileReady"):Connect(clear)
 player.CharacterAdded:Connect(clear)
 game:GetService("RunService").Heartbeat:Connect(function(dt)
  elapsed+=dt;if elapsed<.4 then return end;elapsed=0
- local step=player:GetAttribute("TutorialStep") or 0;local stage=Trail.Stage(step)
+ local objective=Checklist[player:GetAttribute("ChecklistStep") or 0]
+ local stage=objective and Trail.ObjectiveStage(objective.Event)
+ if objective and objective.NeedsBread then
+  if (player:GetAttribute("Bread") or 0)==0 then stage="UpgradeShop"
+  elseif objective.Event=="EatBreadOnBench" and player:GetAttribute("Resting") then stage=nil end
+ end
+ if lastStage and lastStage~=stage then clear() end
  local character=player.Character;local root=character and character:FindFirstChild("HumanoidRootPart");local h=character and character:FindFirstChildOfClass("Humanoid")
  local map=workspace:FindFirstChild("MiningValley")
  local blocked=not stage or not map or not root or not h or h.Health<=0 or not player:GetAttribute("ProfileReady") or map:GetAttribute("EventWorld") or player:GetAttribute("LocalHalloweenForest")
  for _,key in {"LocalShopActive","LocalTutorialActive","LocalDailyActive","LocalGiftActive","LocalSettingsActive","LocalLevelActive","LocalMerchantActive"} do blocked=blocked or player:GetAttribute(key) end
- if blocked then if lastStage or #folder:GetChildren()>0 then clear() end;return end
- local target=Trail.Target(map,step)
+ if blocked then if computing or lastStage or #folder:GetChildren()>0 then clear() end;return end
+ local target=Trail.ObjectiveTarget(map,stage,root.Position)
  if not target then
   clear()
-  if os.clock()>=streamAt then streamAt=os.clock()+5;task.spawn(function()pcall(player.RequestStreamAroundAsync,player,step<1 and Vector3.new(-54,2,70) or Vector3.new(-25,1.5,-102),3)end) end
+  if os.clock()>=streamAt then streamAt=os.clock()+5;task.spawn(function()pcall(player.RequestStreamAroundAsync,player,streamCenters[stage],3)end) end
   return
  end
  if computing or lastStage==stage and lastPosition and (root.Position-lastPosition).Magnitude<4 then return end

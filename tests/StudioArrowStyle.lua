@@ -3,7 +3,7 @@ assert(game:GetService('RunService'):IsStudio() and not game:GetService('RunServ
 local module=game.ReplicatedStorage.Mining.TutorialTrail:Clone();module.Parent=game.ReplicatedStorage.Mining;local Trail=require(module);module:Destroy()
 local folder=Instance.new('Folder');folder.Name='ArrowStyleAcceptance';folder:SetAttribute('Camera',workspace.CurrentCamera.CFrame);folder:SetAttribute('Focus',workspace.CurrentCamera.Focus);folder:SetAttribute('CameraType',workspace.CurrentCamera.CameraType.Name);folder.Parent=workspace
 local map=workspace.MiningValley
-local target=Trail.Target(map,0);local path=game:GetService('PathfindingService'):CreatePath({AgentRadius=2,AgentHeight=5,AgentCanJump=false,WaypointSpacing=5})
+local target=Trail.ObjectiveTarget(map,"PickaxeShop",Vector3.new(0,3,110));local path=game:GetService('PathfindingService'):CreatePath({AgentRadius=2,AgentHeight=5,AgentCanJump=false,WaypointSpacing=5})
 path:ComputeAsync(Vector3.new(0,3,110),target+Vector3.new(0,3,0));assert(path.Status==Enum.PathStatus.Success)
 local points={Vector3.new(0,3,110)};for _,v in path:GetWaypoints() do table.insert(points,v.Position) end;path:Destroy()
 local count=Trail.Render(folder,map,points);assert(count>3 and #folder:GetChildren()==count*6,'Missing layered arrows')

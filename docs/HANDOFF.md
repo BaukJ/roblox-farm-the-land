@@ -1,3 +1,9 @@
+## 3 November 2026 - Checklist position and route guidance
+
+The starter checklist moved to the top left. Arrows now follow the active objective through shops, ore faces and available village benches. Each eating objective follows a purchase. Lost bread brings back an item shop prompt and route.
+
+RunCore passed and both places rebuilt. All 20 checklist route legs passed native Studio pathfinding after moving the bench waypoint into the aisle. Disposable Client Play showed the checklist and first floor-arrow trail on desktop and in iPhone landscape emulation, including touch dismissal of the welcome card. Synchronized the sources into the existing Studio session. No physical phone or live server test. Generated places include existing workspace changes and stay outside the source commit.
+
 ## 3 November 2026 - Starter tutorial checklist
 
 New profiles and gameplay resets receive a saved two-row tutorial with a faded previous objective, live counts, and a completion chime, sparks and reward text. Server transactions count the actions and grant rewards. Rank 1 Run unlocks at level 3. The route includes sales sized for the starter bag and ends with seated bread use and a final Copper sale. Existing profiles past the original welcome are exempt.
