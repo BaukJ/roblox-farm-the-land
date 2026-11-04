@@ -1,4 +1,21 @@
-assert(Checklist[10].Event=="SellClay" and Checklist[10].Next==13)
+assert(Checklist[9].Pair=="Clay" and Checklist[16].Pair=="Copper")
+for _,index in {9,16} do
+ local attrs={ProfileReady=true,ChecklistStep=index,ChecklistCount=0,ChecklistSold=0,XP=0}
+ local p={leaderstats={Cash={Value=0}}}
+ function p:GetAttribute(key)return attrs[key]end
+ function p:SetAttribute(key,value)attrs[key]=value end
+ local ore=Checklist[index].Pair
+ ChecklistService.Record(p,"Mine"..ore,50)
+ assert(attrs.ChecklistStep==index and attrs.ChecklistCount==50 and attrs.ChecklistSold==0)
+ ChecklistService.Record(p,"Mine"..ore,10)
+ ChecklistService.Record(p,"Sell"..ore,29)
+ assert(attrs.ChecklistStep==index and attrs.ChecklistCount==50 and attrs.ChecklistSold==29)
+ ChecklistService.Record(p,"Sell"..ore,21)
+ assert(attrs.ChecklistStep==Checklist[index].Next)
+ local cash=p.leaderstats.Cash.Value
+ ChecklistService.Record(p,"Sell"..ore,50)
+ assert(p.leaderstats.Cash.Value==cash)
+end
 local recoveryAttrs={ProfileReady=true,ChecklistStep=0,EnergyChecklistStep=0}
 local recovering={}
 function recovering:GetAttribute(key) return recoveryAttrs[key] end
@@ -44,7 +61,16 @@ for _, doubleXP in {false, true} do
    cash.Value += step.Count * Config.Ores[sold].Value
   end
   assert(cash.Value >= 0, "Cannot afford "..step.Text)
-  if mined then
+  if step.Pair then
+   -- Arbitrary 29/21 trips count both objectives without a 25-unit boundary.
+   for _,batch in {29,21} do
+    for n=1,batch do Progression.AddMiningXP(p,step.Pair);ChecklistService.Record(p,"Mine"..step.Pair) end
+    if batch==29 then assert(attrs.ChecklistStep==index and attrs.ChecklistCount==29) end
+    cash.Value+=batch*Config.Ores[step.Pair].Value
+    ChecklistService.Record(p,"Sell"..step.Pair,batch)
+    if batch==29 then assert(attrs.ChecklistStep==index and attrs.ChecklistSold==29) end
+   end
+  elseif mined then
    for n=1, step.Count do
     ore[mined] = (ore[mined] or 0) + 1
     Progression.AddMiningXP(p, mined)
@@ -59,7 +85,7 @@ for _, doubleXP in {false, true} do
   end
   assert(attrs.ChecklistStep == (step.Next or index+1) and attrs.ChecklistCount == 0)
   assert(tools + bread + (ore.Clay or 0) + (ore.Copper or 0) <= Config.Capacity)
-  local expected = index < 2 and 1 or index < 5 and 2 or index < 13 and 3 or 4
+  local expected = index < 2 and 1 or index < 5 and 2 or index < 9 and 3 or 4
   assert(Progression.PlayerLevel(p) == expected, step.Text)
   index = attrs.ChecklistStep
  end

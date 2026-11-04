@@ -513,7 +513,10 @@ local function drawInventory()
  local legs=player:GetAttribute("SpiderLegs") or 0
  if legs>0 then item("SpiderLegs","Spider legs ×"..legs,"SpiderLeg") end
  local spannerUses=player:GetAttribute("SpannerUses") or 0
- if spannerUses>0 then item("Spanners","Wrench ×"..math.ceil(spannerUses/10).."\n"..spannerUses.." repair uses","Spanner") end
+ if spannerUses>0 then
+  local card=item("Spanners","Wrench ×"..math.ceil(spannerUses/Config.Spanner.Uses),"Spanner")
+  UI.Durability(card,((spannerUses-1)%Config.Spanner.Uses+1)/Config.Spanner.Uses)
+ end
  for _,id in Config.InventoryOreOrder do
   if bag[id].Value>0 then item(id.."Stack",id.." ×"..bag[id].Value,"Ore",Config.Ores[id].Color) end
  end

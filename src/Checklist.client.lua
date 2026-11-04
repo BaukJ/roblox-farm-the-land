@@ -6,6 +6,41 @@ local steps = require(shared.Checklist)
 local UI = require(shared.UI)
 local Audio = require(shared.Audio)
 
+local function celebrate()
+ local celebration = Instance.new("ScreenGui")
+ celebration.Name="TutorialCelebration"; celebration.IgnoreGuiInset=true; celebration.ResetOnSpawn=false; celebration.DisplayOrder=40
+ celebration.Parent=player.PlayerGui
+ local shade=Instance.new("TextButton");shade.Size=UDim2.fromScale(1,1);shade.Text="";shade.BackgroundColor3=Color3.fromRGB(12,19,35);shade.BackgroundTransparency=.25;shade.Parent=celebration
+ local card=Instance.new("Frame");card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.47);card.Size=UDim2.new(1,-40,0,280);card.BackgroundColor3=Color3.fromRGB(35,66,91);card.Parent=shade
+ local limit=Instance.new("UISizeConstraint",card);limit.MaxSize=Vector2.new(480,280)
+ Instance.new("UICorner",card).CornerRadius=UDim.new(0,22)
+ local border=Instance.new("UIStroke",card);border.Color=Color3.fromRGB(255,213,95);border.Thickness=3
+ local gradient=Instance.new("UIGradient",card);gradient.Color=ColorSequence.new(Color3.fromRGB(99,76,179),Color3.fromRGB(30,137,145));gradient.Rotation=35
+ local function text(value,y,height,size,color)
+  local label=Instance.new("TextLabel");label.BackgroundTransparency=1;label.Size=UDim2.new(1,-36,0,height);label.Position=UDim2.fromOffset(18,y);label.Text=value;label.TextColor3=color;label.Font=Enum.Font.GothamBold;label.TextSize=size;label.TextWrapped=true;label.Parent=card;return label
+ end
+ text("★  WELL DONE!  ★",22,44,28,Color3.fromRGB(255,226,121))
+ text("Your adventure starts here",70,30,19,Color3.new(1,1,1))
+ text("Explore on your own to gain experience, level up, and buy bigger and better pickaxes to travel deeper into the valley!",110,86,17,Color3.fromRGB(228,247,255))
+ local close=Instance.new("TextButton");close.Size=UDim2.new(1,-60,0,48);close.Position=UDim2.fromOffset(30,212);close.BackgroundColor3=Color3.fromRGB(255,213,95);close.Text="Let's explore!";close.Font=Enum.Font.GothamBold;close.TextSize=20;close.TextColor3=Color3.fromRGB(42,45,74);close.Parent=card;Instance.new("UICorner",close).CornerRadius=UDim.new(0,12)
+ local function dismiss() celebration:Destroy() end
+ close.Activated:Connect(dismiss);shade.Activated:Connect(dismiss)
+ for i=1,64 do
+  local piece=Instance.new("Frame");piece.BorderSizePixel=0;piece.Size=UDim2.fromOffset(7+i%5,5+i%3);piece.BackgroundColor3=Color3.fromHSV((i*.137)%1,.65,1);piece.Position=UDim2.fromScale((i%2==0) and .2 or .8,.15);piece.Rotation=i*29;piece.Parent=celebration
+  local tween=TweenService:Create(piece,TweenInfo.new(1.8+i%7*.16,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromScale(((i*37)%100)/100,1.1),Rotation=piece.Rotation+420,BackgroundTransparency=1})
+  tween.Completed:Once(function()piece:Destroy()end);tween:Play()
+ end
+ -- A rising major arpeggio from a bundled sound, with no asset permissions.
+ for i,pitch in {1,1.25,1.5,2} do task.delay((i-1)*.14,function()
+  local sound=Audio.Play("ChecklistComplete");if sound then sound.PlaybackSpeed=pitch;sound.Volume=.65 end
+ end) end
+end
+
+player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function()
+ local celebration=player.PlayerGui:FindFirstChild("TutorialCelebration")
+ if celebration then celebration:Destroy() end
+end)
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "TutorialChecklist"
 gui.ResetOnSpawn = false
@@ -90,8 +125,9 @@ update = function()
   layout()
  end
  local completed = seen and index > seen
+ if completed and index==22 then celebrate() end
  if index ~= seen then
-  previousStep = completed and player:GetAttribute("ChecklistCompletedStep") or index - 1
+  previousStep = completed and player:GetAttribute("ChecklistCompletedStep") or (index==15 and 9 or index - 1)
  end
  local last = steps[previousStep]
  current.Visible = step ~= nil or completed == true or (index == seen and receipt.Visible)
@@ -107,15 +143,15 @@ update = function()
  current.Text = step and "□  "..(needsBread and "Buy replacement bread" or step.Text)..suffix or "★  Tutorial complete!"
  previous.TextTransparency = .5
  current.TextTransparency = 0
- if index >= 16 and (index < 22 or current.Visible) then
-  local mined = index == 16 and progress or index == 17 and 25 or index == 18 and 25 + progress or 50
-  local sold = index == 16 and 0 or index == 17 and progress or index == 18 and 25 or index == 21 and 25 + progress or 50
-  previous.Text = string.format("%s  Mine 50 Copper (%d/50)", mined == 50 and "✓" or "□", mined)
-  current.Text = string.format("%s  Sell 50 Copper (%d/50)", sold == 50 and "✓" or "□", sold)
+ if step and step.Pair then
+  local mined = progress
+  local sold = player:GetAttribute("ChecklistSold") or 0
+  previous.Text = string.format("%s  Mine 50 %s (%d/50)", mined == 50 and "✓" or "□", step.Pair, mined)
+  current.Text = string.format("%s  Sell 50 %s (%d/50)", sold == 50 and "✓" or "□", step.Pair, sold)
   previous.Visible = true
   current.Position = UDim2.fromOffset(11, 27)
-  previous.TextTransparency = (index == 16 or index == 18) and 0 or .5
-  current.TextTransparency = (index == 17 or index == 21) and 0 or .5
+  previous.TextTransparency = mined == 50 and .5 or 0
+  current.TextTransparency = sold == 50 and .5 or 0
  end
  local energyIndex = player:GetAttribute("EnergyChecklistStep") or 0
  local recovery = steps.Energy[energyIndex]
@@ -159,7 +195,7 @@ update = function()
  receipt.Text = #rewards > 0 and "✦  "..table.concat(rewards, "   •   ") or "✦  Step complete!"
  receipt.Visible = true
  layout()
- Audio.Play("ChecklistComplete")
+ if index~=22 then Audio.Play("ChecklistComplete") end
  for i = 1, 7 do
   local spark = Instance.new("Frame")
   spark.AnchorPoint = Vector2.new(.5, .5)
@@ -184,7 +220,7 @@ update = function()
  end)
 end
 
-for _, attribute in {"ProfileReady", "ChecklistStep", "ChecklistCount", "Bread", "EnergyChecklistStep", "Level"} do
+ for _, attribute in {"ProfileReady", "ChecklistStep", "ChecklistCount", "ChecklistSold", "Bread", "EnergyChecklistStep", "Level"} do
  player:GetAttributeChangedSignal(attribute):Connect(update)
 end
 player:GetAttributeChangedSignal("Energy"):Connect(function()

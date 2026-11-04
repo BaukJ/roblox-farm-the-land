@@ -25,7 +25,8 @@ function Codec.Capture(player)
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
  data.ChecklistStep=player:GetAttribute("ChecklistStep") or 1
- data.ChecklistOrderVersion=1
+ data.ChecklistOrderVersion=2
+ data.ChecklistSold=player:GetAttribute("ChecklistSold") or 0
  data.ChecklistCount=player:GetAttribute("ChecklistCount") or 0
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.OnboardingAnalyticsStep=player:GetAttribute("OnboardingAnalyticsStep") or -1
@@ -86,8 +87,8 @@ function Codec.Apply(player,data)
  player:SetAttribute("StarterGranted",true)
  player:SetAttribute("BenchVisits",math.min(3,count(data.BenchVisits)))
  local checklistStep=math.clamp(data.ChecklistStep == nil and (count(data.TutorialStep)>0 and 0 or 1) or count(data.ChecklistStep),0,22)
- local checklistCount=math.min(count(data.ChecklistCount),24)
- if data.ChecklistOrderVersion~=1 and checklistStep>=10 and checklistStep<=12 then
+ local checklistCount=math.min(count(data.ChecklistCount),50)
+ if data.ChecklistOrderVersion==nil and checklistStep>=10 and checklistStep<=12 then
   -- Old steps were buy, eat, then sell. Preserve any partial sale.
   checklistCount=checklistStep==12 and checklistCount or 0
   checklistStep=10
@@ -95,8 +96,22 @@ function Codec.Apply(player,data)
   checklistStep=13;checklistCount=0
  end
  if checklistStep==19 or checklistStep==20 then checklistStep=21;checklistCount=0 end
+ local checklistSold=math.min(count(data.ChecklistSold),50)
+ if data.ChecklistOrderVersion~=2 then
+  local oldStep,oldCount=checklistStep,checklistCount
+  if oldStep>=9 and oldStep<=14 then
+   checklistStep=9
+   checklistCount=oldStep==9 and oldCount or oldStep==10 and 25 or oldStep==13 and 25+oldCount or 50
+   checklistSold=oldStep==9 and 0 or oldStep==10 and oldCount or oldStep==13 and 25 or 25+oldCount
+  elseif oldStep>=16 and oldStep<=21 then
+   checklistStep=16
+   checklistCount=oldStep==16 and oldCount or oldStep==17 and 25 or oldStep==18 and 25+oldCount or 50
+   checklistSold=oldStep==16 and 0 or oldStep==17 and oldCount or oldStep==18 and 25 or 25+oldCount
+  end
+ end
  player:SetAttribute("ChecklistStep",checklistStep)
  player:SetAttribute("ChecklistCount",checklistCount)
+ player:SetAttribute("ChecklistSold",checklistSold)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
  player:SetAttribute("EnergyChecklistStep",math.min(count(data.EnergyChecklistStep),4))

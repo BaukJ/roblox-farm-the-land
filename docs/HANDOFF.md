@@ -1,3 +1,9 @@
+## 4 November 2026 - Independent mine/sell pairs and tutorial finale
+
+After the initial Clay/upgrade/bench introduction, the repeated Clay trips are a simultaneous mine 50 / sell 50 pair. Copper uses the same independent counters, allowing arbitrary batches and mining beyond 25 before selling. Arrows follow actual full-bag/mining-complete state. Saved ChecklistOrderVersion 2 preserves legacy partial trips and both counters; reset clears them. Copper completion adds a colourful dismissible exploration card, confetti and a rising chime built from bundled audio. Wrench bag cards use the standard wear bar.
+
+RunCore passed, including arbitrary 29/21 batches, mining past 25, both-goal completion, duplicate reward protection, and legacy partial progress/save round trips. Both place builds passed. Studio was already simulating. Stop clicks and Shift+F5 did not end simulation, including after activation/reobservation. Source synchronization and native desktop/mobile visual/touch/audio checks remain pending. Do not save the stale loaded Studio over the rebuilt places. No live profile changes, publication or push. Existing unrelated edits preserved; generated places contain the existing workspace changes.
+
 ## 3 November 2026 - Copper counters and low-energy checklist
 
 The Copper phase displays both 50-unit goals with running totals across the two bag-sized trips. The first dip below 5 energy starts the independent saved purchase, seated bread use and 100-energy recovery checklist. Existing saves skip the retired linear bread steps while preserving partial Clay sales and completed Copper trips.

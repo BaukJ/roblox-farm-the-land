@@ -19,8 +19,15 @@ function Service.Record(player, event, amount)
  end
  local index = player:GetAttribute("ChecklistStep")
  local step = index and Checklist[index]
- if not step or step.Event ~= event then return end
- local progress = (player:GetAttribute("ChecklistCount") or 0) + (amount or 1)
+ if not step then return end
+ if step.Pair then
+  if event ~= "Mine"..step.Pair and event ~= "Sell"..step.Pair then return end
+  local key = event == "Mine"..step.Pair and "ChecklistCount" or "ChecklistSold"
+  local value = player:GetAttribute(key)
+  player:SetAttribute(key, math.min(50, (value or 0) + (amount or 1)))
+  if (player:GetAttribute("ChecklistCount") or 0) < 50 or (player:GetAttribute("ChecklistSold") or 0) < 50 then return end
+ elseif step.Event ~= event then return end
+ local progress = step.Pair and 50 or (player:GetAttribute("ChecklistCount") or 0) + (amount or 1)
  if progress < (step.Count or 1) then
   player:SetAttribute("ChecklistCount", progress)
   return
@@ -41,6 +48,7 @@ function Service.Record(player, event, amount)
  player:SetAttribute("ChecklistCompletedStep", index)
  player:SetAttribute("ChecklistRewardXP", newXP - xp)
  player:SetAttribute("ChecklistCount", 0)
+ player:SetAttribute("ChecklistSold", 0)
  local nextIndex = step.Next or index + 1
  player:SetAttribute("ChecklistStep", nextIndex)
 
