@@ -58,7 +58,13 @@ function Miners.Repair(player,spotId)
  local available={};for ore in pairs(Config.Heads[build.Head].Costs) do available[ore]=player.Inventory[ore].Value+player.Warehouse[ore].Value end
  local quote=Rules.Repair(build.Head,record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability,available,Rules.HeadCount(build))
  if quote.Remaining==quote.Max then return "Drill head is already fully repaired." end
- if quote.Gain==0 then return "You need more ores to repair this drill." end
+ if quote.Gain==0 then
+  local missing={}
+  for _,ore in Config.InventoryOreOrder do
+   if Config.Heads[build.Head].Costs[ore] and available[ore]<Rules.HeadCount(build) then table.insert(missing,ore.." ×"..(Rules.HeadCount(build)-available[ore])) end
+  end
+  return "Repair needs "..table.concat(missing,", ").." (bag or warehouse)."
+ end
  local paid,reason=Economy.Spend(player,{Cash=0,Ores=quote.Costs});if not paid then return reason end
  player:SetAttribute("SpannerUses",player:GetAttribute("SpannerUses")-charges)
  record:SetAttribute("HeadDurability",quote.Remaining+quote.Gain)

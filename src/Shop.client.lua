@@ -514,11 +514,11 @@ local function drawInventory()
  if legs>0 then item("SpiderLegs","Spider legs ×"..legs,"SpiderLeg") end
  local spannerUses=player:GetAttribute("SpannerUses") or 0
  if spannerUses>0 then
-  local card=item("Spanners","Wrench ×"..math.ceil(spannerUses/Config.Spanner.Uses),"Spanner")
+  local card=item("Spanners","Wrench ×"..math.ceil(spannerUses/Config.Spanner.Uses),"Spanner",nil,"SpannerUses",function() request("EquipSpanner") end)
   UI.Durability(card,((spannerUses-1)%Config.Spanner.Uses+1)/Config.Spanner.Uses)
  end
  for _,id in Config.InventoryOreOrder do
-  if bag[id].Value>0 then item(id.."Stack",id.." ×"..bag[id].Value,"Ore",Config.Ores[id].Color) end
+  if bag[id].Value>0 then item(id.."Stack",id.." ×"..bag[id].Value,"Ore",Config.Ores[id].Color,"Ore:"..id) end
  end
  for _,stack in miners:GetChildren() do
   local spec=Rules.Build(stack:GetAttribute("Build"))
@@ -536,7 +536,7 @@ local function drawInventory()
   end
  end
  if count==0 then grid:Destroy();labelRow("Your bag is empty. Mine ore or build a miner.",70) end
- UI.Text(footer,Input.TouchEnabled and "Hold a pickaxe or supply, then drag it to a shortcut. Drag shortcuts out to remove." or "Drag pickaxes and supplies to the toolbelt. Drag shortcuts out to remove. B closes the bag.",UDim2.fromScale(1,1),nil,13)
+ UI.Text(footer,Input.TouchEnabled and "Hold an item or ore, then drag it to a shortcut. Drag shortcuts out to remove." or "Drag items and ores to the toolbelt. Drag shortcuts out to remove. B closes the bag.",UDim2.fromScale(1,1),nil,13)
 end
 local function componentColor(kind,id)
  if kind=="Head" then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
@@ -739,6 +739,7 @@ equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
  local id=key:match("^PickaxeStack:(.+)$")
  if id then request("EquipPickaxe",key)
+ elseif key=="SpannerUses" then request("EquipSpanner")
  elseif key=="Torches" then request("EquipTorch")
  elseif key=="Bread" then request("EquipBread")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")

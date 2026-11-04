@@ -76,3 +76,6 @@ Dorin offers one permanent personal minecart for5,000 coins and20 Bauxite held i
 Torch end-of-life presentation: during the existing final30 held /150 placed seconds, flame size, brightness and light range smoothly decrease from100% to20%, then extinguish at expiry. Forest torch sight bonus and reach shrink with the light range. Burn duration, storage pause and placement wear stay unchanged. Legacy FlickerSeconds configuration names now specify this fade window.
 
 Village teleport orb prices (1Nov2026): one orb20 Robux, three orbs40 Robux. Each orb retains three teleport charges. Standard four-use energy drink50 Robux; pedlar25 at the existing half-price discount. Roblox catalog prices verified, managed pricing disabled.
+
+
+4 November 2026: Miner engine E1–E10 unlock levels are 10/22/30/40/50/62/70/80/90/99; basket B1–B10 levels are 10/17/27/38/48/58/68/77/88/97. Starter parts still unlock together at10 so a complete miner can be built. Later basket/engine levels are all distinct; heads, prices, ore recipes, output and capacity remain unchanged. All levels2–100 retain an unlock and every recipe is obtainable by its required level. Existing owned parts and builds are preserved.

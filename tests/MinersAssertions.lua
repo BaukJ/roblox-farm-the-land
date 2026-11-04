@@ -34,7 +34,7 @@ assert(Miners.Repair(p,"Clay_1"):find("wrench") and a:GetAttribute("HeadDurabili
 local denied=minerPlayer();denied.leaderstats.Cash.Value=0;Economy.BuySpanner(denied);assert(not denied:GetAttribute("SpannerTipTriggered"),"Failed wrench purchase must not trigger tutorial")
 Economy.BuySpanner(p);assert(p:GetAttribute("SpannerUses")==10 and p:GetAttribute("SpannerTipTriggered")==true,"Buying first wrench triggers repair tutorial")
 nearby=false;Miners.Repair(p,"Clay_1");assert(p:GetAttribute("SpannerUses")==10,"Remote repair spent charge")
-nearby=true;p.Warehouse.Clay.Value=0;Miners.Repair(p,"Clay_1");assert(p:GetAttribute("SpannerUses")==10,"No-ore repair spent charge")
+nearby=true;p.Warehouse.Clay.Value=0;assert(Miners.Repair(p,"Clay_1"):find("Clay ×1",1,true),"Missing repair ore feedback");assert(p:GetAttribute("SpannerUses")==10,"No-ore repair spent charge")
 p.Warehouse.Clay.Value=1000;Miners.Repair(p,"Clay_1");local after=p.Warehouse.Clay.Value
 assert(p:GetAttribute("SpannerUses")==9 and after==994)
 Miners.Repair(p,"Clay_1");assert(p:GetAttribute("SpannerUses")==9,"Full repair spent charge")
@@ -70,3 +70,12 @@ print("PASS miner transactions: paid-frame guards, 2x production/repair, ten-cha
 local top=Rules.Quote("H22|E10|B10|F2");local total=0;for _,n in top.Ores do total+=n end
 local maxBaseStorage=Config.WarehouseCapacity+2000+Config.Capacity+150
 assert(total+1<=maxBaseStorage,"Top build must fit ordinary maximum bag/warehouse without a second storage purchase")
+
+local upgradeLevels={}
+for i=2,10 do
+ local e,b=Config.Engines["E"..i].RequiredLevel,Config.Baskets["B"..i].RequiredLevel
+ assert(e~=b and not upgradeLevels[e] and not upgradeLevels[b],"Stagger all later engine/basket tiers")
+ upgradeLevels[e]=true;upgradeLevels[b]=true
+ assert(e>Config.Engines["E"..(i-1)].RequiredLevel and b>Config.Baskets["B"..(i-1)].RequiredLevel)
+end
+assert(Config.Engines.E1.RequiredLevel==10 and Config.Baskets.B1.RequiredLevel==10)

@@ -35,7 +35,7 @@ local held = false
 local nextDrink=0
 local function drinkEquipped()
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
- return tool and ((tool:GetAttribute("TorchTool")==true and (player:GetAttribute("Torches") or 0)>0) or (tool:GetAttribute("EnergyDrinkTool")==true and (player:GetAttribute("EnergyDrinks") or 0)>0) or (tool:GetAttribute("TeleportCrystalTool")==true and (player:GetAttribute("TeleportCrystals") or 0)>0) or (tool:GetAttribute("BreadTool")==true and (player:GetAttribute("Bread") or 0)>0))
+ return tool and ((tool:GetAttribute("SpannerTool")==true and (player:GetAttribute("SpannerUses") or 0)>0) or (tool:GetAttribute("TorchTool")==true and (player:GetAttribute("Torches") or 0)>0) or (tool:GetAttribute("EnergyDrinkTool")==true and (player:GetAttribute("EnergyDrinks") or 0)>0) or (tool:GetAttribute("TeleportCrystalTool")==true and (player:GetAttribute("TeleportCrystals") or 0)>0) or (tool:GetAttribute("BreadTool")==true and (player:GetAttribute("Bread") or 0)>0))
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -45,11 +45,28 @@ local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()<nextDrink then return end
  nextDrink=os.clock()+.35
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+ if tool and tool:GetAttribute("SpannerTool") then
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+  local map=workspace:FindFirstChild("MiningValley");local pads=map and map:FindFirstChild("MinerSpots")
+  local nearest,range=nil,Config.SpotRange
+  if root and pads then for _,record in player.Placements:GetChildren() do
+   local pad=pads:FindFirstChild(record.Name);local d
+   if pad then
+    local point=pad.CFrame:PointToObjectSpace(root.Position);local half=pad.Size/2
+    d=(point-Vector3.new(math.clamp(point.X,-half.X,half.X),math.clamp(point.Y,-half.Y,half.Y),math.clamp(point.Z,-half.Z,half.Z))).Magnitude
+   end
+   if d and d<=range then nearest=record.Name;range=d end
+  end end
+  if nearest then remotes.GameRequest:FireServer("RepairMiner",nearest) else
+   local interface=player.PlayerGui:FindFirstChild("GameInterface");local toast=interface and interface:FindFirstChild("LocalToast");if toast then toast:Fire("Move closer to your miner to repair it.") end
+  end
+  return
+ end
  remotes.ShopRequest:FireServer(tool and tool:GetAttribute("TorchTool") and "UseTorch" or tool and tool:GetAttribute("TeleportCrystalTool") and "UseTeleportCrystal" or tool and tool:GetAttribute("BreadTool") and "UseBread" or "UseEnergyDrink")
 end
 local activations={}
 local function trackTool(tool)
- if not tool:IsA("Tool") or not (tool:GetAttribute("TorchTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("BreadTool") or tool:GetAttribute("TeleportCrystalTool")) or activations[tool] then return end
+ if not tool:IsA("Tool") or not (tool:GetAttribute("SpannerTool") or tool:GetAttribute("TorchTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("BreadTool") or tool:GetAttribute("TeleportCrystalTool")) or activations[tool] then return end
  activations[tool]=tool.Activated:Connect(useDrink)
  tool.Destroying:Connect(function() activations[tool]:Disconnect();activations[tool]=nil end)
 end
@@ -130,7 +147,7 @@ RunService.RenderStepped:Connect(function()
  elseif autoTarget and not animation and os.clock()>=nextAuto then autoTarget=nil end
  local drinking=canDrink()==true
  local tool=character and character:FindFirstChildOfClass("Tool")
- local actionTitle=drinking and (tool and tool:GetAttribute("TorchTool") and "Place torch" or tool and tool:GetAttribute("TeleportCrystalTool") and "Teleport" or tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
+ local actionTitle=drinking and (tool and tool:GetAttribute("SpannerTool") and "Repair" or tool and tool:GetAttribute("TorchTool") and "Place torch" or tool and tool:GetAttribute("TeleportCrystalTool") and "Teleport" or tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
  if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
  UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil,true)
 	local debugEnabled=player:GetAttribute("LocalDebugEnabled")==true

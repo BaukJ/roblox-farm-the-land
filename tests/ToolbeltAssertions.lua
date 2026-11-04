@@ -32,3 +32,25 @@ local before={};for _,item in picks:GetChildren() do before[item.Name]=item end
 removed=table.clone(slots);removed[1]="";Belt.Edit(p,slots,suppressed,removed)
 for id,item in before do assert(picks[id]==item,"Removing shortcut must never delete a possession") end
 print("PASS saved toolbelt ordering/holes, ten-slot cap, auto-fill, empty supply retention/removal/refill, ownership and possession safety")
+
+-- Ores are opt-in monitors; valid empty assigned monitors survive transfers/rejoin.
+local inventory={Clay={Value=40},Mud={Value=2}}
+function inventory:FindFirstChild(id) return self[id] end
+local originalFind=p.FindFirstChild
+p.FindFirstChild=function(self,id) return id=="Inventory" and inventory or originalFind(self,id) end
+local oreSlots=Belt.Decode(nil)
+oreSlots=Belt.Reconcile(p,oreSlots,{})
+assert(not table.find(oreSlots,"Ore:Clay") and not table.find(oreSlots,"Ore:Mud"),"Never auto-fill ores")
+oreSlots[10]="Ore:Clay";local edited=Belt.Edit(p,Belt.Decode(nil),{},oreSlots);assert(edited and edited[10]=="Ore:Clay")
+inventory.Clay.Value=0
+edited=Belt.Reconcile(p,Belt.Decode(Belt.Encode(edited)),{})
+assert(edited[10]=="Ore:Clay" and not Belt.Has(p,"Ore:Clay"),"Retain empty ore shortcut after deposit/rejoin")
+local zero=table.clone(edited);assert(Belt.Edit(p,edited,{},zero),"Can rearrange an existing empty ore monitor")
+zero[10]="Ore:Diamond";assert(not Belt.Edit(p,edited,{},zero),"Cannot assign unowned ore")
+zero[10]="Ore:Fake";assert(not Belt.Edit(p,edited,{},zero),"Reject unknown ore")
+attrs.SpannerUses=19
+local owned=Belt.Owned(p);assert(table.find(owned,"SpannerUses") and Belt.Has(p,"SpannerUses"))
+local wrench=Belt.Decode(nil);wrench[1]="SpannerUses";wrench=Belt.Reconcile(p,wrench,{})
+attrs.SpannerUses=0;wrench=Belt.Reconcile(p,wrench,{})
+assert(wrench[1]=="SpannerUses" and not Belt.Has(p,"SpannerUses"),"Retain exhausted wrench shortcut")
+print("PASS opt-in ores, carried counts, empty saved ore/wrench shortcuts and forged ownership rejection")

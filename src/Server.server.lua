@@ -152,6 +152,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
  elseif category=="Torch" then message=Torches.Buy(player)
  elseif category=="UseTorch" then message=Torches.Place(player)
+ elseif category=="EquipSpanner" then message=Drinks.Equip(player,"SpannerTool")
  elseif category=="EquipTorch" then message=Drinks.Equip(player,"TorchTool")
  elseif category=="Bread" then message=Commerce.RequestBread(player,false)
  elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)

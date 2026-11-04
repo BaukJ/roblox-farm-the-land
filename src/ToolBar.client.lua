@@ -42,6 +42,8 @@ previous.Name="ScrollLeft";nextButton.Name="ScrollRight";previous.ZIndex=6;nextB
 local slots=Belt.Decode(player:GetAttribute("ToolbeltSlots"))
 local buttons={};local dragging;local signature="";local cardWidth,cardHeight=76,72
 local function info(key)
+ if Belt.IsOre(key) then local id=key:sub(5);local bag=player:FindFirstChild("Inventory");local ore=bag and bag:FindFirstChild(id);return id.." ×"..(ore and ore.Value or 0),"Ore",Config.Ores[id].Color end
+ if key=="SpannerUses" then local n=player:GetAttribute(key) or 0;return "Wrench ×"..math.ceil(n/Config.Spanner.Uses),"Spanner",nil,n>0 and ((n-1)%Config.Spanner.Uses+1)/Config.Spanner.Uses or 0 end
  if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch",nil,Rules.TorchFraction(player) end
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink",nil,Rules.DrinkCharges(player)/4 end
@@ -54,6 +56,7 @@ end
 local function toolKey(tool)
  if not tool then return end
  if tool:GetAttribute("PickaxeId") then return "PickaxeStack:"..tool:GetAttribute("PickaxeId") end
+ if tool:GetAttribute("SpannerTool") then return "SpannerUses" end
  if tool:GetAttribute("TorchTool") then return "Torches" end
  if tool:GetAttribute("BreadTool") then return "Bread" end
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
@@ -68,6 +71,7 @@ local function usable()
 end
 local function equip(key)
  if not usable() or key=="" or os.clock()<(player:GetAttribute("LocalBeltSuppressClickUntil") or 0) then return end
+ if Belt.IsOre(key) then return end
  if not Belt.Has(player,key) then
   if key=="TeleportCrystals" then
    if Rules.BagUsed(player)>=Progression.Capacity(player) then notify("Your bag is full. Make room for a village teleport orb.")
