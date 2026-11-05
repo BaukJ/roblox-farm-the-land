@@ -18,8 +18,8 @@ function Debug.Execute(player,action)
  elseif action=="ResetConfirm" then
   local deadline=resetRequests[player];resetRequests[player]=nil
   if not deadline or os.clock()>deadline then return "Reset expired. Tap Reset progress again." end
-  require(script.Parent.ProgressReset).Execute(player)
-  return "Progress reset. You have ◉ 5 for a wooden pickaxe. Robux purchases are retained."
+  local characterReady=require(script.Parent.ProgressReset).Execute(player)
+  return characterReady==false and "Progress reset. Character reload was unavailable; please rejoin to respawn. Robux purchases are retained." or "Progress reset. You have ◉ 5 for a wooden pickaxe. Robux purchases are retained."
  elseif action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
  elseif action=="SummonPedlar" or action=="SummonDwarf" then
   local kind=action=="SummonPedlar" and "Pedlar" or "Dwarf"

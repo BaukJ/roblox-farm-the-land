@@ -155,5 +155,6 @@ UI.Responsive(gui,function(_,viewport)
 end)
 for _,name in {"ProfileReady","DailyStage","DailySeconds","DailyClaimed","DailyReady","DailyCalendarDay","DailyTipTriggered","DailyTipSeen","LocalQuestActive","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
+player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function() introOpened=false;autoDay=nil;selected=nil;setOpen(false);rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false) end)
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed>=.1 then elapsed=0;update() end end)
 update()

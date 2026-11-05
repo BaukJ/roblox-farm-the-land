@@ -1,6 +1,21 @@
 -- Resets this player's gameplay state; paid entitlements remain owned.
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Reset={}
+function Reset.Respawn(player)
+ local ok,message=pcall(player.LoadCharacterAsync,player)
+ if not ok then warn("Reset character reload failed: "..tostring(message)) end
+ local character=player.Character
+ local root=character and character:WaitForChild("HumanoidRootPart",10)
+ local humanoid=character and character:WaitForChild("Humanoid",10)
+ if not root or not humanoid or humanoid.Health<=0 or character~=player.Character then return false end
+ humanoid.Sit=false;humanoid.PlatformStand=false
+ -- A failed avatar reload still returns an existing live rig, including seated rigs.
+ if not ok then task.wait(.1) end
+ root.Anchored=false;root.CFrame=CFrame.new(0,4,110)
+ root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
+ humanoid.Health=humanoid.MaxHealth
+ return true
+end
 function Reset.Execute(player)
  player:SetAttribute("ProfileReady",false)
  require(script.Parent.QuestService).Cleanup(player)
@@ -10,10 +25,9 @@ function Reset.Execute(player)
  for _,key in {"X","Y","Z","Yaw"} do player:SetAttribute("Minecart"..key,nil) end
  local cart=player:FindFirstChild("MinecartOres");if cart then for key in cart:GetAttributes() do cart:SetAttribute(key,nil) end end
  player:SetAttribute("Teleporting",false)
- -- A generation counter survives replication coalescing of false/true flags.
- player:SetAttribute("GameplayResetVersion",(player:GetAttribute("GameplayResetVersion") or 0)+1)
  for key in player:GetAttributes() do
   if string.sub(key,1,5)=="Quest" then player:SetAttribute(key,0) end
+  if key:match("TipTriggered$") or key:match("TipSeen$") then player:SetAttribute(key,false) end
  end
  player:SetAttribute("ToolbeltSlots","");player:SetAttribute("ToolbeltSuppressed","")
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
@@ -40,13 +54,16 @@ function Reset.Execute(player)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  player:SetAttribute("StarterGranted",true);player.leaderstats.Cash.Value=5
  require(script.Parent.MiningService).Cleanup(player)
+ local characterReady=Reset.Respawn(player)
+ require(script.Parent.PlayerPosition).Forget(player)
  require(script.Parent.SprintService).Reset(player)
  require(script.Parent.ShopService).Give(player)
  require(script.Parent.HipBags).Update(player)
- local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
- if root then root.CFrame=CFrame.new(0,4,110);root.AssemblyLinearVelocity=Vector3.zero end
+ -- Notify after every flag/character change; false→true ProfileReady can coalesce.
+ player:SetAttribute("GameplayResetVersion",(player:GetAttribute("GameplayResetVersion") or 0)+1)
  player:SetAttribute("ProfileReady",true)
  require(script.Parent.QuestService).Bind(player)
  task.spawn(function() require(script.Parent.ProfileStore).Save(player,false) end)
+ return characterReady
 end
 return Reset

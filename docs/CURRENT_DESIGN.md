@@ -16,6 +16,8 @@ Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as t
 
 Admin gameplay reset restarts all tutorial messages and floor-arrow onboarding, including client dismissal memory. It clears quest counters and movement samples, active minecart records and paused state along with saved cart ownership/cargo. Paid entitlements, receipt history, unused frame credits and pending paid drink/orb/coin delivery remain protected.
 
+Gameplay reset reloads the character, restores full health/energy, and returns it to the village spawn with old position/seat/velocity cleared. Reset closes cached menus/level notices and clears all present or future TipTriggered/TipSeen flags. The welcome card, floor arrows and checklist restart on gameplay reset.
+
 The first-room willow's hanging branches sway gently with slow, slightly staggered wind motion. Trunk and canopy stay still; the effect is client-local decoration with no collision or gameplay changes.
 
 Entrance rock flooring meets the meadow at its edge without coplanar overlap; village passage landings sit 0.12 studs beneath the grass to prevent surface flicker.
@@ -303,5 +305,6 @@ Popup dismissal (1Nov2026): clicking or tapping outside any popup closes it thro
 Orb offer pictures (1Nov2026): shared native previews show a glossy violet/azure orb with turquoise glow, reflections and a fine gold orbit. The ×3 offer shows three distinct orbs in a triangle, with responsive camera framing. Shop and orb purchase popup use the product name (including ×3) and price without redundant “1 orb”/“3 orbs” quantity lines. Orb popup retains these native pictures instead of substituting marketplace thumbnails; coin offer artwork is unchanged.
 
 Shop backgrounds (1Nov2026): main shop/bag/warehouse/miner screens, their nested selection/transfer panels, visiting merchants, Dorin, the leg collector and purchase-offer panels use10% background transparency (90% opacity). Text, item art, controls and existing modal shades keep their existing opacity. UI.ShopPanelTransparency is the shared value.
+
 
 4 November 2026: Ore stacks can be dragged manually from Bag into saved toolbelt slots to monitor carried quantities; ores never auto-fill or equip. Assigned zero-count ores retain their saved slots and use the ordinary empty-shortcut visibility rules. Wrenches support saved slots, a remaining-use wear bar and native equip/unequip. With a wrench equipped, click/tap Use or press E/controller action near an owned installed miner to repair without opening its menu. Existing server range, life, profile, ownership, ore payment and one-charge/partial-repair checks apply; rejected repairs name missing ore quantities.

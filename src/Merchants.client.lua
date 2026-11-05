@@ -24,6 +24,7 @@ local function close()
  current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false);player:SetAttribute("LocalMerchantKind",nil)
 end
 UI.DismissOutside(panel,close)
+player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(close)
 UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,6),close).Name="CloseMerchant"
 local cards=Instance.new("Frame");cards.Name="Offers";cards.Size=UDim2.new(1,-24,0,120);cards.Position=UDim2.fromOffset(12,88);cards.BackgroundTransparency=1;cards.Parent=panel
 local grid=Instance.new("UIGridLayout");grid.CellSize=UDim2.new(.5,-5,0,120);grid.CellPadding=UDim2.fromOffset(10,0);grid.SortOrder=Enum.SortOrder.LayoutOrder;grid.Parent=cards

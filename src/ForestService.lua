@@ -43,14 +43,16 @@ function Service.Trade(player,action)
  local map=forestMap();local man=map and map:FindFirstChild('ForestTrader')
  local root,h=alive(player)
  if not map or not man or not root or not h or h.Health<=0 or player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') or not Mining.Near(player,man,12) then return 'Visit the man by the forest gate.' end
- local legs=player:GetAttribute('SpiderLegs') or 0;local cost,coins,orbs=Forest.Trade(action,legs)
- if cost<1 then return action=='Orb' and 'Bring me 30 spider legs for an orb.' or 'Bring me some spider legs.' end
- -- Removing30 legs makes room for the orb even when the bag starts full.
+ local legs=player:GetAttribute('SpiderLegs') or 0;local cost,coins,orbs,torches=Forest.Trade(action,legs)
+ if cost<1 then return action=='Torch' and 'Bring me 10 spider legs for a torch.' or action=='Orb' and 'Bring me 30 spider legs for an orb.' or 'Bring me some spider legs.' end
+ -- Exchanging legs frees more space than the single reward needs.
+ local torchCount,torchWear=Rules.TorchRead(player)
  player:SetAttribute('SpiderLegs',legs-cost)
  if coins>0 then player.leaderstats.Cash.Value+=coins end
+ if torches and torches>0 then Rules.TorchWrite(player,torchCount+torches,torchWear);require(script.Parent.TorchesService).Update(player) end
  if orbs>0 then player:SetAttribute('TeleportCrystals',(player:GetAttribute('TeleportCrystals') or 0)+orbs);require(script.Parent.DrinkTools).Deliver(player) end
  task.spawn(require(script.Parent.ProfileStore).Save,player,false)
- return orbs>0 and 'A teleport orb, as promised. It will take you home.' or ('Sold '..cost..' spider '..(cost==1 and 'leg' or 'legs')..' for ◉ '..coins..'.')
+ return torches and torches>0 and 'A fresh torch, as promised. Hold it to light your way, or use it to place it.' or orbs>0 and 'A teleport orb, as promised. It will take you home.' or ('Sold '..cost..' spider '..(cost==1 and 'leg' or 'legs')..' for ◉ '..coins..'.')
 end
 local function spawn(map,red,index)
  local target=Instance.new('Part');target.Name=red and 'Red spider' or 'Black spider';target.Size=red and Vector3.new(6,3,7) or Vector3.new(3.6,1.8,4.5)

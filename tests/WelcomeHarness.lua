@@ -51,7 +51,7 @@ local mining={GameRequest={FireServer=function(_,...)table.insert(requests,{...}
 local game={Players={LocalPlayer=player},ReplicatedStorage={WaitForChild=function()return mining end}}
 player:SetAttribute("ProfileReady",true);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
 local function run(gui)
- assert(gui.Enabled,'Fresh players see the welcome card alongside the floor arrows')
+ assert(gui.Enabled,'Fresh/reset players must see the welcome popup alongside arrows')
  local button=gui.Backdrop.WelcomeCard.Children[#gui.Backdrop.WelcomeCard.Children]
  button.Activate();assert(not gui.Enabled and requests[#requests][1]=='TutorialSeen' and requests[#requests][2]==0)
  player:SetAttribute('TutorialSeenStep',0)
@@ -88,5 +88,16 @@ local function run(gui)
  assert(found,"Rubbish bin tutorial wording changed")
  button.Activate();assert(requests[#requests][2]=="RubbishBin" and not gui.Enabled)
  set({RubbishBinTipSeen=true,LocalShopActive=false});set({LocalShopActive=true});assert(not gui.Enabled,"Bin tutorial repeated")
+ -- Replication may omit the brief ProfileReady=false interval. Generation alone
+ -- must clear all local dismissals and restart both main/contextual messages.
+ set({LocalShopActive=false,TutorialStep=0,TutorialSeenStep=-1,GameplayResetVersion=1})
+ assert(gui.Enabled,'Reset did not restore welcome without a readiness transition')
+ button.Activate();assert(requests[#requests][1]=='TutorialSeen' and requests[#requests][2]==0)
+ set({TutorialSeenStep=0,LocalMenuMode='Pickaxes',LocalShopActive=true,TutorialStep=1})
+ assert(not gui.Enabled,'The checklist replaces the first-pickaxe popup')
+ set({LocalShopActive=false,TutorialStep=2});assert(not gui.Enabled,'The checklist replaces the first ore popup')
+ set({LocalMenuMode='Sell',LocalShopActive=true,TutorialStep=3});assert(not gui.Enabled,'The checklist replaces the first sale popup')
+ set({TutorialSeenStep=3,LocalShopActive=false,SpannerTipSeen=false,SpannerTipTriggered=false,GameplayResetVersion=2})
+ set({LocalMenuMode='Miners',LocalShopActive=true,SpannerTipTriggered=true});assert(gui.Enabled,'Contextual dismissal survived reset')
  print("PASS real tutorial client: first pedlar priority, merchant isolation, gift exclusion, acknowledgements/reopen, wrench context and seen suppression")
 end

@@ -2,6 +2,8 @@
 
 These are design constraints, not fixed tuning values. Honour them whenever XP, prices, durability, resources or unlocks change. Add rules here as decisions are made; update the matching checks too.
 
+- Admin gameplay reset recreates the character at the village spawn, clears carried gameplay progress/tutorial flags and local dismissal/menu state, and restores full health/energy. Paid entitlements, unused frame credits, pending paid delivery and analytics cohort progress remain protected. If avatar reloading fails, return an existing live rig to spawn; report failure if no live rig can be restored.
+
 - Progression should be gradual but steady, with clear goals combining XP/levels, money and accessible ores. The first few levels should come slightly more easily than later levels.
 - The first level-up (level 1 to 2) requires 50 XP and unlocks Continuous mining for 60 coins: just over one starter trip of 29 Clay worth58 coins, allowing one bag space for the pickaxe. Later XP thresholds retain their previous pacing minus50 total XP.
 - Successful manual mining grants XP equal to the ore strength once per hit, regardless of yield; a server-verified permanent Double XP pass doubles that award. Daily gifts and admin level targets remain unchanged. Failed, cancelled or throttled hits grant none. Passive miners, sales, pickups and passage breaking grant no XP.
@@ -70,5 +72,6 @@ Torch durability is per torch in held-equivalent seconds (300 full). Only equipp
 - Temple shared bins accept carried non-ore possessions only. Each bin has its own temporary server-local inventory available to everyone nearby; each deposit expires after30minutes, without extending other deadlines. Withdrawals obey the item/full-miner-build level and bag-space rules. Preserve every remaining wear/charge/use and historical miner payment; partial withdrawals keep their original expiry. Never transfer ores, pending supplies, paid entitlements or installed miners through the bin. Server closure clears the temporary inventory.
 
 Torch end-of-life presentation: during the existing final30 held /150 placed seconds, flame size, brightness and light range smoothly decrease from100% to20%, then extinguish at expiry. Forest torch sight bonus and reach shrink with the light range. Burn duration, storage pause and placement wear stay unchanged. Legacy FlickerSeconds configuration names now specify this fade window.
+
 
 4 November 2026: Ore stacks can be dragged manually from Bag into saved toolbelt slots to monitor carried quantities; ores never auto-fill or equip. Assigned zero-count ores retain their saved slots and use the ordinary empty-shortcut visibility rules. Wrenches support saved slots, a remaining-use wear bar and native equip/unequip. With a wrench equipped, click/tap Use or press E/controller action near an owned installed miner to repair without opening its menu. Existing server range, life, profile, ownership, ore payment and one-charge/partial-repair checks apply; rejected repairs name missing ore quantities.

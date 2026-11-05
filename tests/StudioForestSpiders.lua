@@ -7,6 +7,7 @@ local fixture=Instance.new('Folder');fixture.Name='SpiderAcceptance';fixture.Par
 local attrs=Instance.new('Folder');attrs.Parent=fixture;attrs:SetAttribute('ProfileReady',true);attrs:SetAttribute('Energy',10000)
 local picks=Instance.new('Folder');picks.Parent=fixture;local miners=Instance.new('Folder');miners.Parent=fixture;local inventory=Instance.new('Folder');inventory.Parent=fixture
 local p={Name='Isolated spider test',UserId=987654321,Parent=true,Character=rig,Pickaxes=picks,Miners=miners,Inventory=inventory,leaderstats={Cash={Value=0}}}
+function p:FindFirstChildOfClass(k)return nil end
 function p:GetAttribute(k)return attrs:GetAttribute(k)end;function p:SetAttribute(k,v)attrs:SetAttribute(k,v)end;function p:FindFirstChild(k)return self[k]end
 local existing={};for _,v in map:GetChildren() do existing[v]=true end;Service.Start()
 local fresh={};for _,v in map:GetChildren() do if not existing[v] then fresh[v]=true end end
@@ -29,11 +30,14 @@ local ok,err=xpcall(function()
  p:SetAttribute('SpiderLegs',0);for i=1,3 do Service.Hit(p,black) end
  assert(black:GetAttribute('Legs')==0 and black:GetAttribute('Dead') and not black.CanQuery,'All eight legs removed; body remains')
  Service.Step(0,os.clock()+299,{});assert(black.Parent,'Corpse persists for five minutes');Service.Step(0,os.clock()+302,{});assert(not black.Parent,'Corpse expires after five minutes')
- rig:PivotTo(at(-9,3,27));p:SetAttribute('SpiderLegs',31)
+ rig:PivotTo(map.ForestTrader.CFrame*CFrame.new(0,.5,4));p:SetAttribute('SpiderLegs',31)
  assert(Service.Trade(p,'SellOne'):find('5') and p:GetAttribute('SpiderLegs')==30 and p.leaderstats.Cash.Value==5)
  Service.Trade(p,'Orb');assert(p:GetAttribute('SpiderLegs')==0 and p:GetAttribute('TeleportCrystals')==1,'Exact30-leg orb transaction')
  Service.Trade(p,'Orb');assert(p:GetAttribute('TeleportCrystals')==1,'No duplicate trade')
  p:SetAttribute('SpiderLegs',2);Service.Trade(p,'SellAll');assert(p:GetAttribute('SpiderLegs')==0 and p.leaderstats.Cash.Value==15)
+ p:SetAttribute('SpiderLegs',9);Service.Trade(p,'Torch');assert(p:GetAttribute('SpiderLegs')==9 and (p:GetAttribute('Torches') or 0)==0,'Insufficient legs preserve inventory')
+ Rules.TorchWrite(p,1,{120});p:SetAttribute('SpiderLegs',10);local cash=p.leaderstats.Cash.Value;Service.Trade(p,'Torch');local count,wear=Rules.TorchRead(p);assert(p:GetAttribute('SpiderLegs')==0 and count==2 and wear[1]==120 and p.leaderstats.Cash.Value==cash,'Ten legs adds one fresh torch, preserving existing wear and cash')
+ Service.Trade(p,'Torch');assert(select(1,Rules.TorchRead(p))==2,'No duplicate torch trade')
  p:SetAttribute('SpiderLegs',3);rig:PivotTo(at(0,3,100));Service.Trade(p,'SellAll');assert(p:GetAttribute('SpiderLegs')==3,'Remote trader rejects distant requests')
  red.CFrame=offset*CFrame.lookAt(Vector3.new(-16,1.8,92),Vector3.new(-16,1.8,106));rig:PivotTo(at(-16,3,106))
  local distance=(red.Position-rig.HumanoidRootPart.Position).Magnitude;Service.Step(.1,os.clock(),{p});assert((red.Position-rig.HumanoidRootPart.Position).Magnitude<distance-.9,'Red spider chases nearby player')

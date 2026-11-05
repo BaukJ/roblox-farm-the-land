@@ -727,11 +727,12 @@ open=function(nextMode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
  local tip=({SharedBin="RubbishBin",Miners="Workshop",Warehouse="Warehouse",Temple="Temple",Inventory="Bag"})[mode]
- if tip and (mode~="Miners" or Access.Allowed(Progression.PlayerLevel(player),"Miners")) and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
+ if tip and (not Access.Levels[mode] or Access.Allowed(Progression.PlayerLevel(player),mode)) and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
  if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
 local function toggleInventory() if mode=="Inventory" then dismissedShop=nearShop;open(nil) else open("Inventory") end end
+player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function() open(nil);nearShop=nil;nearSpot=nil;selectedSpot=nil;dismissedShop=nil;benchMode=nil;activeBin=nil end)
 local toggleBag=Instance.new("BindableEvent");toggleBag.Name="ToggleBag";toggleBag.Parent=gui
 toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equipBelt.Parent=gui

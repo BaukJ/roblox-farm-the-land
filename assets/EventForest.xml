@@ -7,7 +7,7 @@
     <Item class="Model" referent="1">
       <Properties>
         <string name="Name">MiningValley</string>
-        <BinaryString name="AttributesSerialize">AgAAAAoAAABFdmVudFdvcmxkAwENAAAARm9yZXN0VmVyc2lvbgUAABBB</BinaryString>
+        <BinaryString name="AttributesSerialize">AgAAAAoAAABFdmVudFdvcmxkAwENAAAARm9yZXN0VmVyc2lvbgUAACBB</BinaryString>
       </Properties>
       <Item class="Folder" referent="2">
         <Properties>
@@ -59717,7 +59717,7 @@
             <string name="Name">Long worn coat</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9</X>
+              <X>-10.5</X>
               <Y>2</Y>
               <Z>23</Z>
               <R00>0.9576721</R00>
@@ -59747,7 +59747,7 @@
             <string name="Name">Overlapping ragged coat hem</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.826508</X>
+              <X>-11.326508</X>
               <Y>1.050003</Y>
               <Z>22.76233</Z>
               <R00>0.9275055</R00>
@@ -59777,7 +59777,7 @@
             <string name="Name">Overlapping ragged coat hem</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.413254</X>
+              <X>-10.913254</X>
               <Y>1.050003</Y>
               <Z>22.881165</Z>
               <R00>0.94573975</R00>
@@ -59807,7 +59807,7 @@
             <string name="Name">Overlapping ragged coat hem</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9</X>
+              <X>-10.5</X>
               <Y>1.050003</Y>
               <Z>23</Z>
               <R00>0.9610596</R00>
@@ -59837,7 +59837,7 @@
             <string name="Name">Overlapping ragged coat hem</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.586746</X>
+              <X>-10.086746</X>
               <Y>1.050003</Y>
               <Z>23.118835</Z>
               <R00>0.97335815</R00>
@@ -59867,7 +59867,7 @@
             <string name="Name">Overlapping ragged coat hem</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.173492</X>
+              <X>-9.673492</X>
               <Y>1.050003</Y>
               <Z>23.23767</Z>
               <R00>0.98262024</R00>
@@ -59897,7 +59897,7 @@
             <string name="Name">Hunched shoulder mantle</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.033157</X>
+              <X>-10.533157</X>
               <Y>3.649994</Y>
               <Z>23.115326</Z>
               <R00>0.9553375</R00>
@@ -59928,7 +59928,7 @@
             <string name="Name">Hood back</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.168213</X>
+              <X>-10.668213</X>
               <Y>4.550003</Y>
               <Z>23.367844</Z>
               <R00>0.9551239</R00>
@@ -59958,7 +59958,7 @@
             <string name="Name">Folded hood edge</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.805466</X>
+              <X>-11.305466</X>
               <Y>4.550003</Y>
               <Z>22.508255</Z>
               <R00>0.95957947</R00>
@@ -59988,7 +59988,7 @@
             <string name="Name">Folded hood edge</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.171677</X>
+              <X>-9.671677</X>
               <Y>4.550003</Y>
               <Z>22.978058</Z>
               <R00>0.95588684</R00>
@@ -60018,7 +60018,7 @@
             <string name="Name">Overhanging hood brow</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.996872</X>
+              <X>-10.496872</X>
               <Y>5.3600006</Y>
               <Z>22.771988</Z>
               <R00>0.9573364</R00>
@@ -60048,7 +60048,7 @@
             <string name="Name">Deep hood opening</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.819992</X>
+              <X>-10.319992</X>
               <Y>4.4799957</Y>
               <Z>22.156906</Z>
               <R00>0.9610596</R00>
@@ -60079,7 +60079,7 @@
             <string name="Name">Gaunt face</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.788162</X>
+              <X>-10.288162</X>
               <Y>4.419998</Y>
               <Z>22.009995</Z>
               <R00>0.9610596</R00>
@@ -60109,7 +60109,7 @@
             <string name="Name">Sunken eye socket</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.986847</X>
+              <X>-10.486847</X>
               <Y>4.6399994</Y>
               <Z>21.723938</Z>
               <R00>0.9610596</R00>
@@ -60140,7 +60140,7 @@
             <string name="Name">Watchful amber eye</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.970261</X>
+              <X>-10.470261</X>
               <Y>4.649994</Y>
               <Z>21.666275</Z>
               <R00>0.9610596</R00>
@@ -60171,7 +60171,7 @@
             <string name="Name">Heavy slanted eyebrow</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.984085</X>
+              <X>-10.484085</X>
               <Y>4.830002</Y>
               <Z>21.714325</Z>
               <R00>0.9411316</R00>
@@ -60201,7 +60201,7 @@
             <string name="Name">Sunken eye socket</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.448654</X>
+              <X>-9.948654</X>
               <Y>4.6399994</Y>
               <Z>21.878708</Z>
               <R00>0.9610596</R00>
@@ -60232,7 +60232,7 @@
             <string name="Name">Watchful amber eye</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.432068</X>
+              <X>-9.932068</X>
               <Y>4.649994</Y>
               <Z>21.821045</Z>
               <R00>0.9610596</R00>
@@ -60263,7 +60263,7 @@
             <string name="Name">Heavy slanted eyebrow</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.445892</X>
+              <X>-9.945892</X>
               <Y>4.830002</Y>
               <Z>21.869095</Z>
               <R00>0.95269775</R00>
@@ -60293,7 +60293,7 @@
             <string name="Name">Long crooked nose</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.708008</X>
+              <X>-10.208008</X>
               <Y>4.350006</Y>
               <Z>21.731277</Z>
               <R00>0.95022583</R00>
@@ -60324,7 +60324,7 @@
             <string name="Name">Thin grim mouth</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.727356</X>
+              <X>-10.227356</X>
               <Y>4.0200043</Y>
               <Z>21.798553</Z>
               <R00>0.9610596</R00>
@@ -60354,7 +60354,7 @@
             <string name="Name">Straggling grey beard</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.043304</X>
+              <X>-10.543304</X>
               <Y>3.7599945</Y>
               <Z>21.811752</Z>
               <R00>0.94189453</R00>
@@ -60384,7 +60384,7 @@
             <string name="Name">Straggling grey beard</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.899155</X>
+              <X>-10.399155</X>
               <Y>3.7599945</Y>
               <Z>21.85321</Z>
               <R00>0.95625305</R00>
@@ -60414,7 +60414,7 @@
             <string name="Name">Straggling grey beard</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.75499</X>
+              <X>-10.25499</X>
               <Y>3.7599945</Y>
               <Z>21.894669</Z>
               <R00>0.9610596</R00>
@@ -60444,7 +60444,7 @@
             <string name="Name">Straggling grey beard</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.61084</X>
+              <X>-10.11084</X>
               <Y>3.7599945</Y>
               <Z>21.936111</Z>
               <R00>0.95625305</R00>
@@ -60474,7 +60474,7 @@
             <string name="Name">Straggling grey beard</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.466675</X>
+              <X>-9.966675</X>
               <Y>3.7599945</Y>
               <Z>21.97757</Z>
               <R00>0.94189453</R00>
@@ -60504,7 +60504,7 @@
             <string name="Name">Leather belt</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.994476</X>
+              <X>-10.494476</X>
               <Y>2.25</Y>
               <Z>22.980774</Z>
               <R00>0.9610596</R00>
@@ -60534,7 +60534,7 @@
             <string name="Name">Tarnished belt buckle</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.795502</X>
+              <X>-10.295502</X>
               <Y>2.25</Y>
               <Z>22.288818</Z>
               <R00>0.9610596</R00>
@@ -60564,7 +60564,7 @@
             <string name="Name">Bent upper sleeve</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-10.073502</X>
+              <X>-11.573502</X>
               <Y>3.050003</Y>
               <Z>22.608078</Z>
               <R00>0.94088745</R00>
@@ -60595,7 +60595,7 @@
             <string name="Name">Folded lower sleeve</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-10.1936035</X>
+              <X>-11.6936035</X>
               <Y>2.399994</Y>
               <Z>22.157318</Z>
               <R00>0.9286804</R00>
@@ -60625,7 +60625,7 @@
             <string name="Name">Knuckled pale hand</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-10.160202</X>
+              <X>-11.660202</X>
               <Y>2.0399933</Y>
               <Z>21.896393</Z>
               <R00>0.9610596</R00>
@@ -60656,7 +60656,7 @@
             <string name="Name">Worn leather boot</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.462128</X>
+              <X>-10.962128</X>
               <Y>0.2899933</Y>
               <Z>22.544556</Z>
               <R00>0.9610596</R00>
@@ -60686,7 +60686,7 @@
             <string name="Name">Bent upper sleeve</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-7.8822937</X>
+              <X>-9.382294</X>
               <Y>3.050003</Y>
               <Z>23.23816</Z>
               <R00>0.9115906</R00>
@@ -60717,7 +60717,7 @@
             <string name="Name">Folded lower sleeve</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-7.541092</X>
+              <X>-9.041092</X>
               <Y>2.399994</Y>
               <Z>22.92006</Z>
               <R00>0.97184753</R00>
@@ -60747,7 +60747,7 @@
             <string name="Name">Knuckled pale hand</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-7.4308014</X>
+              <X>-8.930801</X>
               <Y>2.0399933</Y>
               <Z>22.681244</Z>
               <R00>0.9610596</R00>
@@ -60778,7 +60778,7 @@
             <string name="Name">Worn leather boot</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-8.366531</X>
+              <X>-9.866531</X>
               <Y>0.2899933</Y>
               <Z>22.859604</Z>
               <R00>0.9610596</R00>
@@ -60808,7 +60808,7 @@
             <string name="Name">Bulging collectors satchel</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-10.053329</X>
+              <X>-11.553329</X>
               <Y>1.6699982</Y>
               <Z>22.863602</Z>
               <R00>0.9529419</R00>
@@ -60839,7 +60839,7 @@
             <string name="Name">Satchel flap</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.934494</X>
+              <X>-11.434494</X>
               <Y>1.9299927</Y>
               <Z>22.450348</Z>
               <R00>0.9610596</R00>
@@ -60869,7 +60869,7 @@
             <string name="Name">Collected spider leg</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-10.101257</X>
+              <X>-11.601257</X>
               <Y>2.300003</Y>
               <Z>22.776978</Z>
               <R00>0.94189453</R00>
@@ -60899,7 +60899,7 @@
             <string name="Name">Collected spider leg</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.976318</X>
+              <X>-11.476318</X>
               <Y>2.300003</Y>
               <Z>22.812897</Z>
               <R00>0.9610596</R00>
@@ -60929,7 +60929,7 @@
             <string name="Name">Collected spider leg</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.851379</X>
+              <X>-11.351379</X>
               <Y>2.300003</Y>
               <Z>22.848831</Z>
               <R00>0.94189453</R00>
@@ -60959,7 +60959,7 @@
             <string name="Name">Collected spider leg</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-9.72644</X>
+              <X>-11.22644</X>
               <Y>2.300003</Y>
               <Z>22.88475</Z>
               <R00>0.8851929</R00>
@@ -60989,7 +60989,7 @@
             <string name="Name">Gnarled walking staff</string>
             <bool name="Anchored">true</bool>
             <CoordinateFrame name="CFrame">
-              <X>-7.3374634</X>
+              <X>-8.837463</X>
               <Y>2.0399933</Y>
               <Z>22.71849</Z>
               <R00>-0.27633667</R00>
@@ -65729,7 +65729,7 @@
           <string name="Name">ForestTrader</string>
           <bool name="Anchored">true</bool>
           <CoordinateFrame name="CFrame">
-            <X>-9</X>
+            <X>-10.5</X>
             <Y>2.5</Y>
             <Z>23</Z>
             <R00>1</R00>

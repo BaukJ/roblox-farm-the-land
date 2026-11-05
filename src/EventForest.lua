@@ -1,5 +1,5 @@
 -- Standalone moonlit seasonal forest, sharing the ordinary player/tool services.
-local Forest={Version=9}
+local Forest={Version=10}
 function Forest.Build(world,lighting,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  world.StreamingEnabled=true
@@ -53,9 +53,9 @@ function Forest.Build(world,lighting,api)
  local Gate=api.Gate or require(script.Parent.EventGate);local gate=Gate.Build(map,CF.lookAt(V.zero,V.new(0,0,1)),true,api)
  local spawn=I.new('SpawnLocation');spawn.Name='CampSpawn';spawn.Size=V.new(6,.2,6);spawn.CFrame=CF.lookAt(V.new(0,.1,19),V.new(0,.1,60));spawn.Anchored=true;spawn.Neutral=true;spawn.Duration=0;spawn.Transparency=1;spawn.CanCollide=false;spawn.Parent=map
  -- A crooked, hooded leg trader waits in the safe entrance clearing.
- local man=part('ForestTrader',V.new(2.2,5,2),CF.new(-9,2.5,23),C.fromRGB(22,23,30),E.Material.Fabric,true);man.Parent=map;man.Transparency=1
+ local man=part('ForestTrader',V.new(2.2,5,2),CF.new(-10.5,2.5,23),C.fromRGB(22,23,30),E.Material.Fabric,true);man.Parent=map;man.Transparency=1
  -- Layered, hunched travelling collector, facing the entrance path.
- local origin=CF.new(-9,0,23)*CF.Angles(0,-.28,0)
+ local origin=CF.new(-10.5,0,23)*CF.Angles(0,-.28,0)
  local cloth=C.fromRGB(35,39,43);local trim=C.fromRGB(74,69,58);local skin=C.fromRGB(163,166,139);local leather=C.fromRGB(64,43,31)
  local function detail(name,size,frame,color,material,shape)
   local v=part(name,size,origin*frame,color,material or E.Material.SmoothPlastic,false)

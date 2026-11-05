@@ -70,6 +70,7 @@ local function setOpen(value)
  opened=value;shade.Visible=value;player:SetAttribute("LocalLeaderboardActive",value);player:SetAttribute("LocalDailyActive",value)
 end
 UI.DismissOutside(card,function()setOpen(false)end)
+player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function()setOpen(false)end)
 local close=UI.Button(card,"×",UDim2.fromOffset(40,36),UDim2.new(1,-50,0,10),function()setOpen(false)end)
 close.BackgroundColor3=trim;close.TextColor3=gold
 local tabs={}
