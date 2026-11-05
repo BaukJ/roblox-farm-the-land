@@ -35,6 +35,14 @@ Current explicit user requests take precedence over these documents. When a new 
 - Run relevant checks, including `tests/RunCore.ps1` for gameplay changes. Geometry needs Studio collision/floor checks, not just coordinate arithmetic. UI needs visual checks. State exactly what was and was not verified.
 - Do not silently publish. Saving to Roblox from Studio is a draft save, not publishing the playable version. Phone testing needs the updated place published and a fresh server/rejoin. Follow the user's publication instructions.
 
+## Player-facing writing
+
+- Write the finished game, not a report about building it. This applies to tutorials, menus, tooltips, dialogue, signs, notifications, error messages and item descriptions.
+- Include only what a player needs to act: the goal, control, cost, consequence or reason an action failed. Use short, natural language and the game's existing terms.
+- Never expose agent workings, implementation details, change history, old/new comparisons, tuning rationale, save/migration mechanics or assurances about what stayed unchanged. Keep those in development documentation and chat.
+- Do not explain self-evident UI behaviour or narrate a feature's implementation. For example, omit “Ore shortcuts show carried counts and are never added automatically.” Show the count; give a short drag instruction if needed.
+- Review every added or changed visible string in context before finishing. Ask whether a player needs it to play; remove it if it only explains the developer's work. Preserve useful gameplay rules and clear failure feedback.
+
 ## Tool/environment discipline
 
 - On Windows, use UTF-8 explicitly for text, particularly Python; default cp1250 can corrupt symbols. Do not interpolate Luau source into executable shell strings.

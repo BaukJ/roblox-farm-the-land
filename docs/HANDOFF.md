@@ -1,3 +1,9 @@
+## 5 November 2026 - Player-facing copy review
+
+Reviewed tutorials, menus, tooltips, dialogue, world labels, rewards and transaction/error text in src. Removed the ore-shortcut implementation commentary from the Bag tutorial; shortened shortcut/purchase confirmations, miner edit confirmation, reward descriptions, rest-quest hint, torch tooltip and rubbish-bin help. Retained practical gameplay rules, controls, costs, failure explanations and existing character dialogue. AGENTS.md now requires finished-product writing and explicitly excludes workings, implementation details and change-history narration; README links the rule.
+
+RunCore and both place builds passed. Existing unrelated working-tree edits preserved; generated places contain those edits and remain outside the source commit. Changed sources synchronized into the existing Studio EDIT session. Native desktop/mobile-width Bag tutorial and narrow rubbish-bin footer text-fit assertions passed; both tutorial widths visually reviewed. Temporary CoreGui review only; no gameplay/profile changes or physical-phone check. No publication or push.
+
 ## 4 November 2026 - Staggered miner parts and ore/wrench toolbelt
 
 Engine unlocks:10/22/30/40/50/62/70/80/90/99. Baskets:10/17/27/38/48/58/68/77/88/97. Starter set stays10; every later engine/basket tier has its own level. Heads, prices, recipes, capacity and production unchanged. RunCore verifies all-level unlock coverage and recipe access. Existing possessions/wear/build IDs preserved.

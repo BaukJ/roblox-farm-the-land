@@ -68,7 +68,7 @@ function Economy.EditMiner(player,id,key)
  for kind,paid in payments do item:SetAttribute("Paid"..kind,paid) end
  item:SetAttribute("Build",key)
  if old.Head~=build.Head or old.Frame~=build.Frame then item:SetAttribute("HeadDurability",Config.Heads[build.Head].Durability) end
- return "Miner updated. New components charged at full price."
+ return "Miner upgraded."
 end
 -- Shared, server-priced payment for tools and miners. Validate all costs before changing anything.
 function Economy.Spend(player,quote)

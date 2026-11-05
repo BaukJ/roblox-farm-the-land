@@ -76,7 +76,7 @@ local function equip(key)
   if key=="TeleportCrystals" then
    if Rules.BagUsed(player)>=Progression.Capacity(player) then notify("Your bag is full. Make room for a village teleport orb.")
    else local offers=interface:FindFirstChild("OpenPurchaseOffers");if offers then offers:Fire("Orbs") end end
-  else notify("None left. Find or buy more to refill this shortcut.") end
+  else notify("None left in your bag.") end
   return
  end
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")

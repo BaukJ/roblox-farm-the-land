@@ -81,7 +81,7 @@ local function update()
   local shown=q.Claimed and q.Target or progress
   local fraction=math.clamp(shown/q.Target,0,1);c.Fill.Size=UDim2.fromScale(fraction,1);c.Fill.Visible=fraction>0
   c.Progress.Text=q.Kind=="Play" and (math.floor(shown/60).."/"..math.floor(q.Target/60).." min") or shown.."/"..q.Target
-  c.Hint.Text=q.Claimed and "Claimed ✓" or q.Kind=="Send" and "Ores are sent when claimed" or q.Kind=="Rest" and (complete and "Energy restored ✓" or "Recover from below full while seated") or ""
+  c.Hint.Text=q.Claimed and "Claimed ✓" or q.Kind=="Send" and "Ores are sent when claimed" or q.Kind=="Rest" and (complete and "Energy restored ✓" or "Rest on a bench to restore your energy") or ""
   c.Row.BackgroundColor3=q.Claimed and Color3.fromRGB(37,75,62) or complete and Color3.fromRGB(99,79,39) or Color3.fromRGB(39,56,60)
   c.Button.Text=q.Claimed and "Claimed ✓" or (complete and "Collect\n" or "Reward\n").."◉ "..compact(q.Reward)
   c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4

@@ -466,7 +466,7 @@ local function drawSharedBin()
  if contents then for _,entry in contents:GetChildren() do local row=entry:GetAttributes();row.Key=entry.Name;if row.Bin==activeBin then table.insert(rows,row) end end end
  table.sort(rows,function(a,b)return a.ExpiresAt<b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)<tonumber(b.Key) end)
  section('Shared',rows,0);section('Bag',BinItems.Bag(player),.5)
- UI.Text(footer,'Take or leave items. No ores. Items disappear 30 minutes after deposit. Shared with this server; contents clear when the server closes.',UDim2.fromScale(1,1),nil,13)
+ UI.Text(footer,'Leave unwanted items for other miners, or take something you need. Items disappear after 30 minutes. No ores.',UDim2.fromScale(1,1),nil,13)
  if not transferSelection then return end
  local choice=transferSelection;local depositing=choice.Source=='Bag';local amount=1
  componentPopup=Instance.new('Frame');componentPopup.Name='BinTransferPopup';componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundTransparency=UI.ShopPanelTransparency;componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
@@ -889,7 +889,7 @@ showToast=function(message)
  -- Keep the final ore award from immediately replacing the capacity notice.
  if message:match("^%+%d+ ") and os.clock()<bagNoticeUntil then return end
  if message=="Bag full" then bagNoticeUntil=os.clock()+2.5 end
- if message=="Miner updated. New components charged at full price." and mode=="Miners" then minerPage=nil;editingMiner=nil;picker=nil;render() end
+ if message=="Miner upgraded." and mode=="Miners" then minerPage=nil;editingMiner=nil;picker=nil;render() end
  local amount,ore=message:match("^%+(%d+) ([%a]+)")
  if amount and Config.Ores[ore] then
   oreTotal=(oreNote==ore and os.clock()<oreExpires and oreTotal or 0)+tonumber(amount)

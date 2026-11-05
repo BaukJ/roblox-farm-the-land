@@ -95,7 +95,7 @@ function Service.RequestBread(player,pedlar)
  if pedlar then QuestRules.PedlarPurchase(player) end
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
- return "Bread added to your bag and toolbelt."
+ return "Bread added to your bag."
 end
 function Service.UseBread(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Bread") or 0)<1 then return "You have no bread." end
@@ -221,9 +221,9 @@ function Service.ProcessReceipt(receipt)
   Drinks.Sync(player)
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
-  local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag and toolbelt.") or "Your chest of gold coins is yours!"
+  local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag.") or "Your chest of gold coins is yours!"
   if kind=="DoubleFrame" then message="Double frame saved at the workshop. Select it when building or editing one miner."
-  elseif Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your remaining village teleport orbs are at the item shop for pickup." or "Village teleport orbs added to your bag and toolbelt."
+  elseif Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your remaining village teleport orbs are at the item shop for pickup." or "Village teleport orbs added to your bag."
   elseif kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
   feedback:FireClient(player,message,celebration and "CoinPurchase" or nil,celebration)
  end

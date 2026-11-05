@@ -77,7 +77,7 @@ function Drinks.Sync(player)
   existing.Parent=backpack
  end
  existing.Name=(spanner and "Wrench uses ×" or torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or "Energy drink ×")..count..(not spanner and not torch and not crystal and not bread and (" • "..Rules.DrinkCharges(player).."/4") or "")..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
- existing.ToolTip=spanner and "Equip and use near your miner to repair it with carried or stored ores." or torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Flame and light gradually shrink before burning out. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat to recover energy twice as fast for one minute." or "Four uses per can. Each use fully restores energy."
+ existing.ToolTip=spanner and "Equip and use near your miner to repair it with carried or stored ores." or torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat to recover energy twice as fast for one minute." or "Four uses per can. Each use fully restores energy."
 end
  end
 end

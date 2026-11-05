@@ -19,6 +19,10 @@ While the first editable scenery bake is pending, use `./Build.ps1 -RuntimeWorld
 
 Edit `src/` first. Rebuilding the file does not update an already-open Studio document: synchronize its scripts or reload the generated place safely in the same window. `MiningValley.rbxlx` is the old prototype.
 
+## Player-facing text
+
+Keep in-game text short and useful to players. Tutorials, menus and messages describe how to play; development notes, implementation details and change history belong in the docs. Follow the player-facing writing rules in [AGENTS.md](AGENTS.md#player-facing-writing).
+
 ## Documentation
 
 - [Current design](docs/CURRENT_DESIGN.md): controls, menus, machines, village, multiplayer and admin behaviour.

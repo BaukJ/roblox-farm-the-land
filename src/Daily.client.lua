@@ -81,7 +81,7 @@ local function describe(day)
  local kind=Daily.Track[day]
  if kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins" end
  if kind=="Chest" then return "Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins" end
- return kind=="XP" and "A boost of XP, matched to your level when collected" or "Gold coins, matched to your level when collected"
+ return kind=="XP" and "XP" or "Gold coins"
 end
 for day,kind in Daily.Track do
  local cell=UI.Button(grid,"",UDim2.new(),nil,function() selected=day;detail.Text=describe(day) end);cell.Name="Day"..day;cell.LayoutOrder=day;cell.AutoButtonColor=false

@@ -31,7 +31,7 @@ local sideTips={
  {"MinerCare","KEEP YOUR MINER WORKING","A worn-out drill stops your miner. Buy a wrench at the workshop, then equip it and use it near your miner to repair it. Each repair needs one wrench use and some ores."},
  {"Warehouse","USING YOUR WAREHOUSE","Store ores safely here. Select an ore in either grid, then use the slider to move it between your bag and warehouse. Deposit All moves what fits. At the ore shop, choose Sell from Warehouse to sell stored ores directly."},
  {"Temple","UPGRADES AT THE TEMPLE","Spend coins and ores here to improve your mining, running and energy. After buying Auto-run or Auto-mine, turn it on in Settings. Locked cards show the level you need."},
- {"Bag","MAKE THE TOOLBELT YOURS","Drag items, wrenches or ores from Bag into the ten toolbelt slots. Ore shortcuts show carried counts and are never added automatically. Rearrange shortcuts or drag them out to remove; possessions stay safe. Tap a slot or use 1-9 and 0 to equip. B toggles Bag."},
+ {"Bag","MAKE THE TOOLBELT YOURS","Drag items from your bag to the toolbelt. Drag a shortcut to move it, or drag it out to remove it. Tap a slot or press 1-9 or 0 to equip. Press B to open or close your bag."},
  {"Daily","YOUR FIRST FIVE MINUTES!","Well done on your first five minutes of play! Come back every day for five minutes to earn prizes!"},
  {"Bread","YOUR FIRST BREAD!","Well done, you just bought your first bread! Eating it doubles your energy recovery. Why not eat and sit at the same time for super recovery!"},
  {"Deposit","ORES DEPOSITED!","Walking over the drop-off point automatically puts your ores in the warehouse. Head to the ore shop to sell from your bag or directly from the warehouse."},
