@@ -3425,7 +3425,17 @@ end
 function Debug.Execute(player,action)
  -- The server enforces this, even if a live client manually sends a debug request.
  if not Debug.Allowed(player) or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
- if action==&quot;ResetProgress&quot; then
+ if action==&quot;CompleteTutorial&quot; then
+  -- Energy step 5 skips the recovery tutorial without playing its completion effect.
+  player:SetAttribute(&quot;EnergyChecklistStep&quot;,5)
+  player:SetAttribute(&quot;ChecklistStep&quot;,0)
+  player:SetAttribute(&quot;ChecklistCount&quot;,0)
+  player:SetAttribute(&quot;ChecklistSold&quot;,0)
+  player:SetAttribute(&quot;EnergyTipSeen&quot;,true)
+  player:SetAttribute(&quot;TutorialStep&quot;,3)
+  player:SetAttribute(&quot;TutorialSeenStep&quot;,3)
+  return &quot;Tutorial closed.&quot;
+ elseif action==&quot;ResetProgress&quot; then
   resetRequests[player]=os.clock()+8
   return &quot;Tap Confirm reset within 8 seconds to erase your gameplay progress.&quot;
  elseif action==&quot;ResetConfirm&quot; then
@@ -5901,7 +5911,8 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;ChecklistSold&quot;,checklistSold)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
  player:SetAttribute(&quot;TutorialSeenStep&quot;,data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
- player:SetAttribute(&quot;EnergyChecklistStep&quot;,math.min(count(data.EnergyChecklistStep),4))
+ local energyStep=count(data.EnergyChecklistStep)
+ player:SetAttribute(&quot;EnergyChecklistStep&quot;,energyStep==5 and checklistStep==0 and 5 or math.min(energyStep,4))
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;,&quot;RubbishBin&quot;} do
   player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
@@ -9357,6 +9368,21 @@ update = function()
  local index = player:GetAttribute(&quot;ChecklistStep&quot;) or 0
  local ready = player:GetAttribute(&quot;ProfileReady&quot;)
  local step = index and steps[index]
+ local energyIndex = player:GetAttribute(&quot;EnergyChecklistStep&quot;) or 0
+ if energyIndex == 5 then
+  if flash then flash:Cancel() end
+  flash = nil
+  seen = nil
+  seenEnergy = nil
+  energyFinished = false
+  receipt.Visible = false
+  energyRow.Visible = false
+  panel.Visible = false
+  outline.Transparency = .75
+  local celebration = player.PlayerGui:FindFirstChild(&quot;TutorialCelebration&quot;)
+  if celebration then celebration:Destroy() end
+  return
+ end
  if not ready then
   seen = nil
   seenEnergy = nil
@@ -9403,7 +9429,6 @@ update = function()
   previous.TextTransparency = mined == 50 and .5 or 0
   current.TextTransparency = sold == 50 and .5 or 0
  end
- local energyIndex = player:GetAttribute(&quot;EnergyChecklistStep&quot;) or 0
  local recovery = steps.Energy[energyIndex]
  if energyIndex == 4 and seenEnergy == 3 then
   energyFinished = true
@@ -9810,7 +9835,7 @@ update()
 local Input=game:GetService(&quot;UserInputService&quot;)
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
-local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;StudioDebug&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=100;gui.Enabled=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;StudioDebug&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local toggle=UI.Button(gui,&quot;Admin&quot;,UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
  player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;))
 end);toggle.Name=&quot;AdminButton&quot;
@@ -9830,6 +9855,9 @@ end
 local fly=UI.Button(panel,&quot;Fly: OFF&quot;,UDim2.new(1/5,-10,0,52),UDim2.new(0,12,0,160),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Fly&quot;) end);fly.Name=&quot;Fly&quot;
 UI.Button(panel,&quot;All temple upgrades&quot;,UDim2.new(1/5,-10,0,52),UDim2.new(2/5,12,0,160),function() mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;TempleUpgrades&quot;) end).Name=&quot;TempleUpgrades&quot;
 local armedUntil=0;local reset
+UI.Button(panel,&quot;Complete tutorial&quot;,UDim2.new(1/5,-10,0,52),UDim2.new(3/5,12,0,160),function()
+ mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;CompleteTutorial&quot;)
+end).Name=&quot;CompleteTutorial&quot;
 reset=UI.Button(panel,&quot;Reset progress&quot;,UDim2.new(1/5,-10,0,52),UDim2.new(1/5,12,0,160),function()
  if os.clock()&lt;armedUntil then
   armedUntil=0;reset.Text=&quot;Reset progress&quot;;player:SetAttribute(&quot;LocalDebugEnabled&quot;,false);mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;ResetConfirm&quot;)

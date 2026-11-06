@@ -1,3 +1,9 @@
+## 6 November 2026 - Admin tutorial closure
+
+Admin → Complete tutorial closes the starter and energy checklists, route arrows, and welcome/finale cards for that admin. It saves the skip without XP, coins, or items. Feature tips still appear when earned.
+
+RunCore passed, including permission checks and a profile round trip. Both places rebuilt and sources synchronized into the existing Studio edit session. Desktop and landscape iPhone 17 Pro emulation both closed the starter tutorial from the welcome card. The phone preview also showed the independent crown tip after closure. Both previews stopped. No physical device or live profile was used.
+
 ## 5 November 2026 - Player-facing copy review
 
 Reviewed tutorials, menus, tooltips, dialogue, world labels, rewards and transaction/error text in src. Removed the ore-shortcut implementation commentary from the Bag tutorial; shortened shortcut/purchase confirmations, miner edit confirmation, reward descriptions, rest-quest hint, torch tooltip and rubbish-bin help. Retained practical gameplay rules, controls, costs, failure explanations and existing character dialogue. AGENTS.md now requires finished-product writing and explicitly excludes workings, implementation details and change-history narration; README links the rule.

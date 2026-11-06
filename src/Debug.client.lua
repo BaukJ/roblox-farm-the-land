@@ -2,7 +2,7 @@ local player=game.Players.LocalPlayer
 local Input=game:GetService("UserInputService")
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
-local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=false;gui.DisplayOrder=100;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
+local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
 local toggle=UI.Button(gui,"Admin",UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
  player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled"))
 end);toggle.Name="AdminButton"
@@ -22,6 +22,9 @@ end
 local fly=UI.Button(panel,"Fly: OFF",UDim2.new(1/5,-10,0,52),UDim2.new(0,12,0,160),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
 UI.Button(panel,"All temple upgrades",UDim2.new(1/5,-10,0,52),UDim2.new(2/5,12,0,160),function() mining.GameRequest:FireServer("Debug","TempleUpgrades") end).Name="TempleUpgrades"
 local armedUntil=0;local reset
+UI.Button(panel,"Complete tutorial",UDim2.new(1/5,-10,0,52),UDim2.new(3/5,12,0,160),function()
+ mining.GameRequest:FireServer("Debug","CompleteTutorial")
+end).Name="CompleteTutorial"
 reset=UI.Button(panel,"Reset progress",UDim2.new(1/5,-10,0,52),UDim2.new(1/5,12,0,160),function()
  if os.clock()<armedUntil then
   armedUntil=0;reset.Text="Reset progress";player:SetAttribute("LocalDebugEnabled",false);mining.GameRequest:FireServer("Debug","ResetConfirm")

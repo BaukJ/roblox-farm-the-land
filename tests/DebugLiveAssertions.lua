@@ -1,7 +1,7 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
+for _,action in ipairs({'CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
@@ -9,6 +9,18 @@ local admin={UserId=5868545923,leaderstats={Cash={Value=5}},GetAttribute=functio
 assert(debugTools.Allowed(admin))
 assert(debugTools.Allowed({UserId=11881557245}),"BaukMasterTest must have live admin access")
 assert(not debugTools.Allowed({UserId=11881557246,Name="BaukMasterTest"}),"Admin access must use permanent IDs, never names")
+adminAttrs.ChecklistStep=15;adminAttrs.ChecklistCount=29;adminAttrs.ChecklistSold=21
+adminAttrs.EnergyChecklistStep=3;adminAttrs.TutorialStep=0;adminAttrs.TutorialSeenStep=-1
+adminAttrs.XP=37;adminAttrs.BagTipSeen=false
+assert(debugTools.Execute(admin,"CompleteTutorial"))
+assert(adminAttrs.ChecklistStep==0 and adminAttrs.ChecklistCount==0 and adminAttrs.ChecklistSold==0)
+assert(adminAttrs.EnergyChecklistStep==5 and adminAttrs.EnergyTipSeen and adminAttrs.TutorialStep==3 and adminAttrs.TutorialSeenStep==3)
+assert(adminAttrs.XP==37 and admin.leaderstats.Cash.Value==5 and adminAttrs.BagTipSeen==false,"Closing tutorial must not grant rewards or dismiss future feature tips")
+assert(debugTools.Execute(admin,"CompleteTutorial") and adminAttrs.XP==37,"Closing is repeat-safe")
+adminAttrs.ProfileReady=false;adminAttrs.ChecklistStep=1
+debugTools.Execute(admin,"CompleteTutorial");assert(adminAttrs.ChecklistStep==1,"Unready profiles cannot close tutorial")
+adminAttrs.ProfileReady=true
+print("PASS admin tutorial closure, no rewards, repeat safety and readiness guard")
 assert(debugTools.Execute(admin,"TempleUpgrades"))
 for id in Config.PersonalUpgrades do assert(adminAttrs[id]==Config.Upgrades[id].MaxLevel) end
 assert(not adminAttrs.BagCapacity and not adminAttrs.WarehouseCapacity and not adminAttrs.DoubleXPOwned and admin.leaderstats.Cash.Value==5,"Temple max must only grant coin temple upgrades")

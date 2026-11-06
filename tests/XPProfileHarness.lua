@@ -31,6 +31,13 @@ local function player()
  return p
 end
 local function run(Codec,Items)
+ do
+  local p=player()
+  assert(Codec.Apply(p,{Version=2,ChecklistStep=0,EnergyChecklistStep=5,TutorialStep=3,TutorialSeenStep=3}))
+  local again=player()
+  assert(Codec.Apply(again,Codec.Capture(p)))
+  assert(again:GetAttribute("ChecklistStep")==0 and again:GetAttribute("EnergyChecklistStep")==5 and again:GetAttribute("TutorialSeenStep")==3,"Admin tutorial closure must survive a save round trip")
+ end
  for _,case in {{9,17,9,17,0},{10,12,9,25,12},{13,4,9,29,25},{14,3,9,50,28},{16,17,16,17,0},{17,12,16,25,12},{18,4,16,29,25},{21,3,16,50,28}} do
   local p=player()
   assert(Codec.Apply(p,{Version=2,ChecklistOrderVersion=1,ChecklistStep=case[1],ChecklistCount=case[2]}))

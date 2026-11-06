@@ -12,7 +12,17 @@ end
 function Debug.Execute(player,action)
  -- The server enforces this, even if a live client manually sends a debug request.
  if not Debug.Allowed(player) or not player:GetAttribute("ProfileReady") then return end
- if action=="ResetProgress" then
+ if action=="CompleteTutorial" then
+  -- Energy step 5 skips the recovery tutorial without playing its completion effect.
+  player:SetAttribute("EnergyChecklistStep",5)
+  player:SetAttribute("ChecklistStep",0)
+  player:SetAttribute("ChecklistCount",0)
+  player:SetAttribute("ChecklistSold",0)
+  player:SetAttribute("EnergyTipSeen",true)
+  player:SetAttribute("TutorialStep",3)
+  player:SetAttribute("TutorialSeenStep",3)
+  return "Tutorial closed."
+ elseif action=="ResetProgress" then
   resetRequests[player]=os.clock()+8
   return "Tap Confirm reset within 8 seconds to erase your gameplay progress."
  elseif action=="ResetConfirm" then

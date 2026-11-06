@@ -107,6 +107,21 @@ update = function()
  local index = player:GetAttribute("ChecklistStep") or 0
  local ready = player:GetAttribute("ProfileReady")
  local step = index and steps[index]
+ local energyIndex = player:GetAttribute("EnergyChecklistStep") or 0
+ if energyIndex == 5 then
+  if flash then flash:Cancel() end
+  flash = nil
+  seen = nil
+  seenEnergy = nil
+  energyFinished = false
+  receipt.Visible = false
+  energyRow.Visible = false
+  panel.Visible = false
+  outline.Transparency = .75
+  local celebration = player.PlayerGui:FindFirstChild("TutorialCelebration")
+  if celebration then celebration:Destroy() end
+  return
+ end
  if not ready then
   seen = nil
   seenEnergy = nil
@@ -153,7 +168,6 @@ update = function()
   previous.TextTransparency = mined == 50 and .5 or 0
   current.TextTransparency = sold == 50 and .5 or 0
  end
- local energyIndex = player:GetAttribute("EnergyChecklistStep") or 0
  local recovery = steps.Energy[energyIndex]
  if energyIndex == 4 and seenEnergy == 3 then
   energyFinished = true

@@ -3320,7 +3320,17 @@ end
 function Debug.Execute(player,action)
  -- The server enforces this, even if a live client manually sends a debug request.
  if not Debug.Allowed(player) or not player:GetAttribute("ProfileReady") then return end
- if action=="ResetProgress" then
+ if action=="CompleteTutorial" then
+  -- Energy step 5 skips the recovery tutorial without playing its completion effect.
+  player:SetAttribute("EnergyChecklistStep",5)
+  player:SetAttribute("ChecklistStep",0)
+  player:SetAttribute("ChecklistCount",0)
+  player:SetAttribute("ChecklistSold",0)
+  player:SetAttribute("EnergyTipSeen",true)
+  player:SetAttribute("TutorialStep",3)
+  player:SetAttribute("TutorialSeenStep",3)
+  return "Tutorial closed."
+ elseif action=="ResetProgress" then
   resetRequests[player]=os.clock()+8
   return "Tap Confirm reset within 8 seconds to erase your gameplay progress."
  elseif action=="ResetConfirm" then
@@ -5796,7 +5806,8 @@ function Codec.Apply(player,data)
  player:SetAttribute("ChecklistSold",checklistSold)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))
  player:SetAttribute("TutorialSeenStep",data.TutorialSeenStep==0 and 0 or data.TutorialSeenStep==1 and 1 or data.TutorialSeenStep==2 and 2 or data.TutorialSeenStep==3 and 3 or -1)
- player:SetAttribute("EnergyChecklistStep",math.min(count(data.EnergyChecklistStep),4))
+ local energyStep=count(data.EnergyChecklistStep)
+ player:SetAttribute("EnergyChecklistStep",energyStep==5 and checklistStep==0 and 5 or math.min(energyStep,4))
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
  for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse","RubbishBin"} do
   player:SetAttribute(tip.."TipTriggered",data[tip.."TipTriggered"]==true)
