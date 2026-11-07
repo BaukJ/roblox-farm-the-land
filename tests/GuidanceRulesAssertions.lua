@@ -27,7 +27,10 @@ attrs.TestLevel=2;root.Position=Vector3.new(0,3,-15);Service.Step(player,105)
 assert(moves==1,'Village side must not reposition under-level players')
 attrs.ProfileReady=false;root.Position=Vector3.new(0,3,30);Service.Step(player,106)
 assert(moves==1,'Loading profiles must not be moved')
-attrs.ProfileReady=true;map.FindFirstChild=find
+attrs.ProfileReady=true;attrs.TestLevel=100;root.Position=Vector3.new(0,3,30);SeasonOpen=false
+Service.Step(player,110);assert(moves==2,'Closed season ejects even fully levelled players')
+SeasonOpen=true;root.Position=Vector3.new(0,3,30);Service.Step(player,114);assert(moves==2,'Reopened season allows access')
+map.FindFirstChild=find
 print('PASS access levels, checklist destinations and server-owned continuous forest restriction')
 
 for _,count in {1,3,5,64} do

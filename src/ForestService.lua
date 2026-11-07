@@ -2,6 +2,7 @@ local Players=game:GetService('Players');local Run=game:GetService('RunService')
 local Config=require(game.ReplicatedStorage.Mining.Config);local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Rules=require(game.ReplicatedStorage.Mining.Rules);local Forest=require(game.ReplicatedStorage.Mining.ForestRules)
 local Mining=require(script.Parent.MiningService);local Items=require(script.Parent.BagItems);local Energy=require(script.Parent.SprintService)
+local Seasons=require(script.Parent.SeasonalService)
 local Service={};local spiders={};local random=Random.new();local started=false
 local Access=require(game.ReplicatedStorage.Mining.AccessRules)
 local function forestMap()
@@ -13,6 +14,7 @@ local function alive(player)
  return root,h,c
 end
 function Service.Check(player,target)
+ if not Seasons.Open('Halloween') then return false,'The Halloween event is closed.' end
  if not Access.Allowed(Progression.PlayerLevel(player),'Halloween') then return false,Access.Message('Halloween') end
  local s=spiders[target];local root,h=alive(player)
  if not s or s.Red or s.Legs<=0 or not target.Parent then return false,'This spider has no legs left.' end
@@ -39,6 +41,7 @@ function Service.Hit(player,target)
  return n>0 and ('+'..n..' Spider '..(n==1 and 'leg' or 'legs')) or 'Keep hitting to collect a leg.',true
 end
 function Service.Trade(player,action)
+ if not Seasons.Open('Halloween') then return 'The Halloween event is closed.' end
  if not Access.Allowed(Progression.PlayerLevel(player),'Halloween') then return Access.Message('Halloween') end
  local map=forestMap();local man=map and map:FindFirstChild('ForestTrader')
  local root,h=alive(player)
@@ -71,6 +74,7 @@ local function clear(map,from,to)
  return floor and floor.Normal.Y>.65
 end
 function Service.Touch(player,target)
+ if not Seasons.Open('Halloween') then return false end
  local s=spiders[target];if not s or not s.Red or not target.Parent then return false end
  local root,h=alive(player)
  if not root or not h or h.Health<=0 or player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') or localPoint(target.Parent,root.Position).Z<=42 or math.abs(root.Position.Y-target.Position.Y)>=4.5 then return false end
@@ -79,6 +83,7 @@ function Service.Touch(player,target)
  return false
 end
 function Service.Step(dt,now,roster)
+ if not Seasons.Open('Halloween') then return end
  roster=roster or Players:GetPlayers()
  local map=forestMap();if not map then return end
  for target,s in spiders do

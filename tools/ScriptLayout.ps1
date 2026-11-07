@@ -1,5 +1,5 @@
 function Get-MiningValleyScripts {
-    $sharedNames = @('ResidentRules','ResidentModel','AccessRules','TutorialTrail','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
+    $sharedNames = @('EventSchedule','ResidentRules','ResidentModel','AccessRules','TutorialTrail','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
     $source = Join-Path $PSScriptRoot '../src'
     foreach ($file in Get-ChildItem -LiteralPath $source -File -Filter '*.lua' | Sort-Object Name) {
         $name = $file.BaseName

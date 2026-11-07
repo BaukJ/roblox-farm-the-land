@@ -1,3 +1,11 @@
+## 7 November 2026 - Recurring annual event countdowns
+
+EventSchedule defines annual UTC visibility/opening/closing-countdown/end dates with no fixed year. Halloween appears1Oct, opens15Oct, starts Ends in1Nov, closes/disappears at the start of10Dec. EventGateFX shows two adjacent time units, updates each second from synchronized server time and fits the incoming title/countdown to the viewport. EventId identifies configured events independently, ready for other event content/schedules, including New Year crossings.
+
+SeasonalService starts after forest initialization, checks immediately/hourly/at exact milestones, caches permissions only until the next boundary, and keeps hidden forest/gate instances in ServerStorage for annual restoration. The general path remains. EventTravel returns players before the forest floor disappears and checks saved-position access using the retained forest reference; forest transactions/danger also reject closed dates. No inventory/save migration.
+
+RunCore, twelve-year UTC/countdown fixtures, actual SeasonalService hide/restore/start-once checks, level100 closure/reopening guard, main build and whitespace checks passed. Sources synchronized through the existing Rojo plugin. Disposable Client Play passed native DateTime/live sign/text-fit checks on desktop1094x348 and iPhone17Pro landscape749x381/portrait400x775; both phone orientations visually reviewed. Actual client LocalScript probe passed second-by-second Starts in updates and text fit; command-bar-only override was ineffective because its module cache is separate. Preview stopped/discarded. No physical-phone test or real server annual rollover test. No grants/resets, publication or push. Existing Shop/Welcome/public edits preserved; rebuilt tracked place includes that existing work and stays outside the source commit.
+
 ## 7 November 2026 - Shop glow margins
 
 Shop scroll content now has a 10px margin on every side, including pickaxes, temple, supplies and sale navigation. Grid column selection accounts for the narrower content area. Padding is recreated after each render clears the content. This prevents the tutorial glow being cut off at the first card's top/left edge.

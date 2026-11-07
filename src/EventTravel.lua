@@ -2,6 +2,7 @@
 local Players=game:GetService('Players');local Run=game:GetService('RunService');local Teleports=game:GetService('TeleportService')
 local Config=require(script.Parent.EventConfig);local Profiles=require(script.Parent.ProfileStore);local Positions=require(script.Parent.PlayerPosition)
 local Progression=require(game.ReplicatedStorage.Mining.Progression);local Access=require(game.ReplicatedStorage.Mining.AccessRules)
+local Seasons=require(script.Parent.SeasonalService)
 local Service={};local states={};local joined={};local started=false
 local function mapAndGate()
  local map=workspace:FindFirstChild('MiningValley');return map,map and map:FindFirstChild('Halloween gate',true)
@@ -87,11 +88,11 @@ function Service.LocalStep(player,now,map,forest)
 end
 function Service.Step(player,now)
  local map,gate=mapAndGate();if not Config.Enabled or not map then return end
- local forest=map:FindFirstChild('Halloween forest');if forest then
+ local forest=map:FindFirstChild('Halloween forest') or Seasons.Forest();if forest then
   if not Service.ForestAccess(player,now,forest) then return end
   if not forest:GetAttribute('WalkThrough') then Service.LocalStep(player,now,map,forest) end;return
  end
- if not gate then return end
+ if not gate or not Seasons.Open('Halloween') and not map:GetAttribute('EventWorld') then return end
  joined[player]=joined[player] or now
  local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')
  if not root or not h or h.Health<=0 then return end
@@ -115,7 +116,8 @@ end
 -- are returned to the village side, including saved positions inside the forest.
 function Service.ForestAccess(player,now,forest)
  if player:GetAttribute('ProfileReady')~=true then return false end
- if Access.Allowed(Progression.PlayerLevel(player),'Halloween') then return true end
+ local open=Seasons.Open('Halloween')
+ if open and Access.Allowed(Progression.PlayerLevel(player),'Halloween') then return true end
  local c=player.Character;local h=c and c:FindFirstChildOfClass('Humanoid');local root=c and c:FindFirstChild('HumanoidRootPart')
  local frame=forest:GetAttribute('ForestFrame');if not root or not h or h.Health<=0 or not frame then return false end
  local at=frame:PointToObjectSpace(root.Position)
@@ -128,7 +130,8 @@ function Service.ForestAccess(player,now,forest)
  local state=states[player]
  if not state or now>=(state.LockUntil or 0) then
   states[player]={LockUntil=now+3}
-  game.ReplicatedStorage.Mining.Feedback:FireClient(player,Access.Message('Halloween'),'LevelLocked','Halloween')
+  if open then game.ReplicatedStorage.Mining.Feedback:FireClient(player,Access.Message('Halloween'),'LevelLocked','Halloween')
+  else message(player,'The Halloween event is closed.') end
  end
  return false
 end
