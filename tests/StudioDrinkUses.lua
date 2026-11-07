@@ -9,7 +9,7 @@ local Rules=require(rulesModule);local P=require(mining.Progression);local UI=fr
 local Sprint=require(game.ServerScriptService.SprintService)
 local rig=Instance.new("Model");local human=Instance.new("Humanoid");human.Parent=rig
 local tool=Instance.new("Tool");tool:SetAttribute("EnergyDrinkTool",true);tool.Parent=rig
-local attrs={ProfileReady=true,Endurance=20,EnergyDrinks=1}
+local attrs={ProfileReady=true,Endurance=45,EnergyDrinks=1}
 local p={Character=rig};function p:GetAttribute(k)return attrs[k]end;function p:SetAttribute(k,v)attrs[k]=v end
 local module=game.ServerScriptService.CommerceService:Clone()
 module.Source=module.Source:gsub('local Profiles=require%(script.Parent.ProfileStore%)','local Profiles={Save=function()end}')

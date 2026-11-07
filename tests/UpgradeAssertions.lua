@@ -1,11 +1,11 @@
 for _,id in {"Run","Endurance","Recovery","MiningSpeed","BagCapacity","WarehouseCapacity"} do
- local maximum=({Run=30,Endurance=20,Recovery=20,MiningSpeed=10,BagCapacity=10,WarehouseCapacity=20})[id]
+ local maximum=({Run=30,Endurance=45,Recovery=20,MiningSpeed=10,BagCapacity=10,WarehouseCapacity=20})[id]
  assert(Config.Upgrades[id].MaxLevel==maximum)
  local last=0
  for level=0,maximum-1 do
   attrs[id]=level
   local quote=Progression.UpgradeQuote(p,id)
-  assert(quote.Cash>last and (level==0 or quote.Cash>last*1.5),"Prices must grow exponentially")
+  assert(quote.Cash>last and (level==0 or quote.Cash>last*(id=="Endurance" and 1.3 or 1.5)),"Prices must grow exponentially")
   if level==maximum-1 then assert(quote.Ores.Diamond and quote.Cash>Config.Upgrades[id].Price*10000,"Final rank must require endgame ore and cash")
   elseif id~="WarehouseCapacity" then assert(not next(quote.Ores),"Personal upgrades require Diamond only at their final rank") end
   if level>0 then assert(Progression.UpgradeLevel(id,level+1)>Progression.UpgradeLevel(id,level),"Upgrade unlock ranks must increase") end
@@ -22,8 +22,12 @@ end
 attrs.MiningSpeed=100;assert(math.abs(Progression.Duration(p)-baseDuration/3)<1e-9,"Speed capped at three times baseline")
 attrs.MiningSpeed=0
 assert(Config.Pickaxes.Wooden.Price==5)
-assert(Progression.UpgradeLevel("Run",30)==98 and Progression.UpgradeLevel("Endurance",20)==99 and Progression.UpgradeLevel("Recovery",20)==100)
-attrs.Endurance=19;assert(Progression.Price(p,"Endurance")>250000000,"Final endurance rank must be expensive")
+assert(Progression.UpgradeLevel("Run",30)==98 and Progression.UpgradeLevel("Endurance",45)==99 and Progression.UpgradeLevel("Recovery",20)==100)
+for rank=0,45 do
+ attrs.Endurance=rank
+ assert(Progression.BaseEnergy(p)==100+20*rank,"Each Endurance rank must add 20 energy")
+end
+attrs.Endurance=44;assert(Progression.Price(p,"Endurance")==262144000,"Final endurance rank must be expensive")
 for level=2,100 do assert(#Progression.Unlocks(level)>0,"Empty level-up: "..level) end
 print("PASS expanded temple ranks, exponential prices, final-rank Diamond gates, and an unlock at every player level")
 

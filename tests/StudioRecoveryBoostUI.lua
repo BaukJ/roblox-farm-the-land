@@ -2,7 +2,7 @@
 local p=game.Players.LocalPlayer;local bar=p.PlayerGui:WaitForChild('EnergyHUD'):WaitForChild('EnergyBar')
 local cases={{false,0,0,1,'×1'},{false,0,1,10,'×10'},{false,0,1,2,'×2'},{true,1,1,10,'×30'},{true,2,1,2,'×5.2'},{false,3,0,1,'×1.1'},{true,3,1,10,'×22'}}
 for _,case in cases do
- p:SetAttribute('BreadUntil',case[1] and os.time()+59 or 0);p:SetAttribute('WealthCrown',case[2]);p:SetAttribute('Resting',case[3]==1);p:SetAttribute('RestRecoveryMultiplier',case[4]);p:SetAttribute('Endurance',20);p:SetAttribute('Energy',1234);task.wait(.15)
+ p:SetAttribute('BreadUntil',case[1] and os.time()+59 or 0);p:SetAttribute('WealthCrown',case[2]);p:SetAttribute('Resting',case[3]==1);p:SetAttribute('RestRecoveryMultiplier',case[4]);p:SetAttribute('Endurance',45);p:SetAttribute('Energy',1234);task.wait(.15)
  assert(bar.RecoveryMultiplier.Text==case[5],bar.RecoveryMultiplier.Text)
  assert(bar.ActiveBread.Visible==case[1] and bar.ActiveBench.Visible==(case[3]==1) and bar.EnergyCrown.Visible==(case[2]>0),'Boost visibility')
  if case[3]==1 then assert(bar.ActiveBench:GetAttribute('BenchType')==(case[4]==2 and 'Stone' or 'Wooden')) end

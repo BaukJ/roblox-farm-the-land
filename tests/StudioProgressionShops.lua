@@ -15,7 +15,7 @@ local ok,err=pcall(function()
  p:SetAttribute("Run",29);p.leaderstats.Cash.Value=1e9;p.Warehouse.Diamond.Value=0;p.Inventory.Diamond.Value=0
  Shop.BuyUpgrade(p,"Run");assert(p:GetAttribute("Run")==29)
  p.Warehouse.Diamond.Value=P.UpgradeQuote(p,"Run").Ores.Diamond;Shop.BuyUpgrade(p,"Run");Sprint.Step(p,0);assert(p:GetAttribute("Run")==30 and p.Character.Humanoid.WalkSpeed==81)
- p:SetAttribute("Endurance",20);p:SetAttribute("Recovery",20);Sprint.Reset(p);assert(p:GetAttribute("Energy")==1000)
+ p:SetAttribute("Endurance",45);p:SetAttribute("Recovery",20);Sprint.Reset(p);assert(p:GetAttribute("Energy")==1000)
  root.CFrame=map.SellShop.CFrame*CFrame.new(0,3,-5);p.Inventory.Copper.Value=7;p.Warehouse.Copper.Value=11
  Shop.Sell(p,{Copper=3},"Warehouse");assert(p.Inventory.Copper.Value==7 and p.Warehouse.Copper.Value==8)
  local coin=Pickups.SpawnVillageCoin();assert(coin and coin:GetAttribute("CoinValue")==1)

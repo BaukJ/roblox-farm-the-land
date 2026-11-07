@@ -100,7 +100,10 @@ function Progression.CrownRunSpeed(player)
  local rank=player:GetAttribute("WealthCrown")
  return rank==1 and 1.5 or rank==2 and 1.3 or rank==3 and 1.1 or 1
 end
-function Progression.BaseEnergy(player) return Config.Energy.Max+45*math.clamp(Progression.Level(player,"Endurance"),0,20) end
+function Progression.BaseEnergy(player)
+	local endurance=Config.Upgrades.Endurance
+	return Config.Energy.Max+endurance.EnergyPerRank*math.clamp(Progression.Level(player,"Endurance"),0,endurance.MaxLevel)
+end
 function Progression.TravelMultiplier(player) return player:GetAttribute("PushingMinecart")==true and .5 or 1 end
 function Progression.WalkSpeed(player) return Config.Energy.WalkSpeed*Progression.CrownSpeed(player)*Progression.TravelMultiplier(player) end
 function Progression.MaxEnergy(player)

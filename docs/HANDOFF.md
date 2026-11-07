@@ -4,6 +4,12 @@
 
 Rojo 7.7.1 served the generated project successfully. Its script-only build matched all 132 village scripts by path, class and source. RunCore passed and both place files rebuilt with no Git diff. The first Studio plugin connection still needs checking on a disposable local copy.
 
+## 7 November 2026 - Endurance ranks
+
+Endurance has 45 ranks that each add 20 energy, reaching 1,000 from a base of 100. The first and final ranks unlock at player levels 10 and 99. The price curve keeps the 500-coin entry and the 262,144,000-coin final rank with 64 Diamond. All ranks together cost 1,013,416,763 coins. Existing ranks convert once, rounding up to preserve energy capacity.
+
+Energy, upgrade and profile checks passed. RunCore then stopped in the existing death chest harness because its mock game was missing. Both places rebuilt. The existing Studio process had a Rojo connection, but the window was unavailable to computer-use tools, so script application and visual checks are unverified.
+
 ## 6 November 2026 - Admin tutorial closure
 
 Admin → Complete tutorial closes the starter and energy checklists, route arrows, and welcome/finale cards for that admin. It saves the skip without XP, coins, or items. Feature tips still appear when earned.

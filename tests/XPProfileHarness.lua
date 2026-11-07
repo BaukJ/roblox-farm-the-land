@@ -120,13 +120,22 @@ local function run(Codec,Items)
  local noXP=player();assert(Codec.Apply(noXP,{Version=2,Cash=0,Upgrades={MiningSpeed=5}}))
  assert(noXP:GetAttribute("XP")==0,"Previously hidden speed ranks must not fabricate legacy XP")
  for oldRank=0,10 do
-  local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=0,Upgrades={Recovery=oldRank,Run=oldRank,Endurance=oldRank}}))
+  local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=0,Upgrades={Recovery=oldRank,Run=oldRank}}))
   assert(old:GetAttribute("Recovery")==oldRank*2 and math.abs(Progression.Recovery(old)-Config.Energy.Regen*(1+oldRank)^1.5)<1e-8,"Legacy recovery rate changed")
-  assert(old:GetAttribute("Run")==oldRank and old:GetAttribute("Endurance")==oldRank,"Other owned temple ranks changed")
+  assert(old:GetAttribute("Run")==oldRank,"Other owned temple ranks changed")
   local saved=Codec.Capture(old);local again=player();assert(Codec.Apply(again,saved))
   assert(saved.TempleUpgradeVersion==1 and again:GetAttribute("Recovery")==oldRank*2,"Recovery migration repeated on rejoin")
  end
  print("PASS recovery rank migration preserves all legacy rates and runs once")
+ for oldRank=0,20 do
+  local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=123,Upgrades={Endurance=oldRank}}))
+  local rank=old:GetAttribute("Endurance")
+  local increase=Progression.BaseEnergy(old)-(100+45*oldRank)
+  assert(increase>=0 and increase<20 and old:GetAttribute("XP")==0,"Legacy endurance capacity or XP changed incorrectly")
+  local saved=Codec.Capture(old);local again=player();assert(Codec.Apply(again,saved))
+  assert(saved.EnduranceVersion==1 and again:GetAttribute("Endurance")==rank and again.leaderstats.Cash.Value==123,"Endurance migration repeated or altered cash")
+ end
+ print("PASS endurance migration preserves capacity and runs once")
  local offers=player();offers:SetAttribute("SmallCoinChestOfferFloor",1234);offers:SetAttribute("LargeCoinChestOfferFloor",5678);local offersAgain=player();assert(Codec.Apply(offersAgain,Codec.Capture(offers)));assert(offersAgain:GetAttribute("SmallCoinChestOfferFloor")==1234 and offersAgain:GetAttribute("LargeCoinChestOfferFloor")==5678,"Paid shop offer floors must survive rejoin")
  local legacy={Version=2,Cash=123,Pickaxes={pick={Kind="Iron",Durability=700}},Inventory={},Warehouse={Copper=98},Placements={Copper_1={Build="H2|E1|B1|F1",HeadDurability=201,Stored=7,ItemId="copper-drill"},Coal_2={Build="H3|E1|B1|F1",HeadDurability=150,Stored=8,ItemId="coal-drill"},Coal_1={Build="H3|E1|B1|F1",HeadDurability=140,Stored=4,ItemId="retained"}}}
  local p=player();assert(Codec.Apply(p,legacy))

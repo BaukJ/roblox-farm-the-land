@@ -14,7 +14,7 @@ local function payments(record,build)
 end
 local function count(n,max) return Rules.Integer(n,max or 1e9) and n or 0 end
 function Codec.Capture(player)
- local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
+ local data={Version=2,TempleUpgradeVersion=1,MiningSpeedVersion=1,EnduranceVersion=1,XP=player:GetAttribute("XP") or 0,Pickaxes={},EquippedItem=player:GetAttribute("EquippedPickaxeItem"),Cash=player.leaderstats.Cash.Value,Equipped=player:GetAttribute("EquippedPickaxe"),Owned={},Upgrades={},Inventory={},Warehouse={},Miners={},Placements={}}
  data.OreDropOffOwned=player:GetAttribute("OreDropOffOwned")==true
  data.Minecart=Cart.Capture(player)
  data.DailyQuests=player:GetAttribute("DailyQuests") or ""
@@ -173,6 +173,8 @@ function Codec.Apply(player,data)
   local rank=count(upgrades[id])
   -- Split each old recovery rank into two so existing recovery rates survive.
   if id=="Recovery" and count(data.TempleUpgradeVersion)<1 then rank*=2 end
+  -- Round up so existing players keep at least their old energy capacity.
+  if id=="Endurance" and count(data.EnduranceVersion)<1 then rank=math.ceil(math.min(rank,20)*45/definition.EnergyPerRank) end
   -- Retain at least the old hidden upgrade's speed, then save the new rank once.
   if id=="MiningSpeed" and count(data.MiningSpeedVersion)<1 then rank=math.ceil((1.2^math.min(rank,5)-1)/.2-1e-9) end
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
@@ -245,7 +247,13 @@ function Codec.Apply(player,data)
   end end
   for id,d in pairs(Config.Upgrades) do
    local rank=player:GetAttribute(id) or 0
-   if rank>0 and not d.Hidden and (id~="MiningSpeed" or count(data.MiningSpeedVersion)>=1) then level=math.max(level,Progression.UpgradeLevel(id,rank)) end
+   if id=="Endurance" and count(data.EnduranceVersion)<1 then
+    -- Use the old unlock gate when reconstructing XP from a legacy profile.
+    local oldUnlocks={10,11,15,24,29,34,38,43,48,52,57,64,67,72,74,82,85,91,95,99}
+    level=math.max(level,oldUnlocks[math.min(count(upgrades[id]),#oldUnlocks)] or 0)
+   elseif rank>0 and not d.Hidden and (id~="MiningSpeed" or count(data.MiningSpeedVersion)>=1) then
+    level=math.max(level,Progression.UpgradeLevel(id,rank))
+   end
   end
   player:SetAttribute("XP",Progression.XPForLevel(level));player:SetAttribute("Level",Progression.PlayerLevel(player))
  end

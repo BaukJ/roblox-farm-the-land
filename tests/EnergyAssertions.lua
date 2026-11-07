@@ -40,7 +40,7 @@ root.AssemblyLinearVelocity={X=0,Y=0,Z=0};Sprint.Step(p,10);assert(attrs.Energy=
 Sprint.SpendMining(p,2);assert(attrs.Energy==10098,'Mining spends bonus energy normally')
 Sprint.Request(p,true);root.AssemblyLinearVelocity={X=24,Y=0,Z=0};Sprint.Step(p,1);assert(attrs.Energy==10096.8,'Running spends bonus energy normally')
 print('PASS additive debug energy above normal cap and normal bonus spending')
-attrs.Endurance=4;Sprint.Reset(p);Sprint.SpendMining(p,150)
+attrs.Endurance=9;Sprint.Reset(p);Sprint.SpendMining(p,150)
 assert(Sprint.Drink(p,100) and attrs.Energy==230,'Drink adds 100 exact energy')
 assert(Sprint.Drink(p,100) and attrs.Energy==280,'Drink caps at upgraded maximum')
 assert(not Sprint.Drink(p,100) and attrs.Energy==280,'Full energy consumes nothing')
@@ -49,16 +49,16 @@ h.Health=0;assert(not Sprint.Drink(p,100),'Dead players cannot drink');h.Health=
 attrs.Endurance=0
 print('PASS capped energy drinks, full-energy rejection, death guards and preserved admin bonus')
 
-attrs.Endurance=20;Sprint.Reset(p,0);assert(Sprint.Drink(p,Progression.MaxEnergy(p)) and attrs.Energy==1000,'Full refill reaches highest upgraded maximum from exhausted zero')
+attrs.Endurance=45;Sprint.Reset(p,0);assert(Sprint.Drink(p,Progression.MaxEnergy(p)) and attrs.Energy==1000,'Full refill reaches highest upgraded maximum from exhausted zero')
 attrs.Endurance=0
 attrs.Run=1;Sprint.Reset(p);Sprint.Request(p,true);Sprint.Step(p,0);assert(h.WalkSpeed==18)
 attrs.Run=30;Sprint.Step(p,0);assert(h.WalkSpeed==81)
-attrs.Endurance=20;attrs.Recovery=20;Sprint.Reset(p);assert(attrs.Energy==1000 and attrs.MaxEnergy==1000)
+attrs.Endurance=45;attrs.Recovery=20;Sprint.Reset(p);assert(attrs.Energy==1000 and attrs.MaxEnergy==1000)
 assert(math.abs(Progression.Recovery(p)-.1*11^1.5)<1e-8,"Maximum recovery must retain its previous rate")
 root.AssemblyLinearVelocity={X=0,Y=0,Z=0};Sprint.Request(p,false);Sprint.SpendMining(p,50);Sprint.Step(p,1)
 assert(math.abs(attrs.Energy-(950+Progression.Recovery(p)))<.051,"Upgraded recovery")
 attrs.Run=0;Sprint.Request(p,true);Sprint.Step(p,0);assert(not attrs.Sprinting and h.WalkSpeed==16)
-print("PASS 30 running ranks to81, 20 endurance ranks to1000, and20 recovery ranks retaining old maximum")
+print("PASS 30 running ranks to81, 45 endurance ranks to1000, and20 recovery ranks retaining old maximum")
 
 attrs.Endurance=0;attrs.Recovery=0;Sprint.Reset(p);Sprint.SpendMining(p,98.04)
 assert(attrs.Energy==2 and not Sprint.CanMine(p,2),"Rounded-up HUD energy must not permit a hit")
@@ -110,7 +110,7 @@ Sprint.Reset(p,99);Sprint.Drink(p,10);Sprint.Step(p,2);assert(attrs.QuestBenchRe
 Sprint.Reset(p,99);seat.Occupant=nil;Sprint.Step(p,2);assert(attrs.QuestBenchRecovered==before+1,"Unoccupied seat cannot complete rest quest")
 
 -- Crowns change both walking/running and the upgraded energy capacity.
-h.Sit=false;h.SeatPart=nil;attrs.Run=30;attrs.Endurance=20;root.AssemblyLinearVelocity={X=0,Y=0,Z=0}
+h.Sit=false;h.SeatPart=nil;attrs.Run=30;attrs.Endurance=45;root.AssemblyLinearVelocity={X=0,Y=0,Z=0}
 for rank,values in {{1.5,1.5,1.5},{1.3,1.3,1.3},{1.1,1.1,1.1}} do
  attrs.WealthCrown=rank;Sprint.Reset(p)
  assert(math.abs(attrs.MaxEnergy-1000*values[2])<1e-8)
