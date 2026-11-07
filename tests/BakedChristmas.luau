@@ -1,7 +1,7 @@
 local fs=require('@lune/fs');local r=require('@lune/roblox');local Builder=require('../src/ChristmasWorld')
 local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local map=game:GetService('Workspace').MiningValley
 local world=map['Christmas valley'];assert(Builder.Upgrade(map,r)==world)
-local baseline=r.deserializePlace(fs.readFile('.tools/BeforeChristmas.rbxlx')):GetService('Workspace').MiningValley
+local baseline=r.deserializePlace(fs.readFile(require('@lune/process').args[1] or '.tools/BeforeChristmas.rbxlx')):GetService('Workspace').MiningValley
 local function signature(root)
  local rows={};local list=root:GetDescendants();table.insert(list,root)
  for _,p in list do if p:IsA('BasePart') and not p:FindFirstAncestor('Christmas gate') then
@@ -9,19 +9,26 @@ local function signature(root)
  end end
  table.sort(rows);return table.concat(rows,'\n')
 end
-for _,child in baseline:GetChildren() do assert(map:FindFirstChild(child.Name) and signature(child)==signature(map[child.Name]),'Existing world changed: '..child.Name) end
+for _,child in baseline:GetChildren() do if child.Name~='Christmas valley' then assert(map:FindFirstChild(child.Name) and signature(child)==signature(map[child.Name]),'Existing world changed: '..child.Name) end end
 local days={};local elves=0;local boughs=0
 for _,v in world:GetDescendants() do
  if v:IsA('BasePart') then
   if v:GetAttribute('AdventDay') then local day=v:GetAttribute('AdventDay');assert(day>=1 and day<=25 and not days[day]);days[day]=true;assert(v:FindFirstChildOfClass('ProximityPrompt')) end
   if v.Name=='Fir bough' then boughs+=1 end
-  if v.Name~='Winter boundary' then assert(v.CFrame.Position.X>=-532 and v.CFrame.Position.X<=-140 and v.CFrame.Position.Z>=-90 and v.CFrame.Position.Z<=280,'Christmas art outside region: '..v.Name) end
+  if v.Name~='Winter boundary' and v.Name~='Perimeter snow hill' then assert(v.CFrame.Position.X>=-532 and v.CFrame.Position.X<=-140 and v.CFrame.Position.Z>=-90 and v.CFrame.Position.Z<=280,'Christmas art outside region: '..v.Name) end
  end
  if v:IsA('Model') and v:GetAttribute('ChristmasElf') then elves+=1 end
 end
 for day=1,25 do assert(days[day]) end
 assert(elves==6 and boughs>1000)
 assert(world['Holly Lodge'] and world['Starfall Lodge'] and world['Grand Christmas tree'])
+local seats,hills,hearths=0,0,0
+for _,v in world:GetDescendants() do
+ if v:IsA('Seat') then seats+=1;assert(v:GetAttribute('EnergyRestBench')==true and v:GetAttribute('EnergyRecoveryMultiplier')==5 and v:GetAttribute('BenchShopAccess')==false) end
+ if v.Name=='Perimeter snow hill' then hills+=1;assert(not v.CanCollide) end
+ if v:IsA('Fire') then hearths+=1 end
+end
+assert(seats==12 and hills>30 and hearths==2,'Lodge seats, fireplaces and snowy perimeter')
 assert(world:GetAttribute('SeasonHalfWidth')==180 and world:GetAttribute('SeasonDepth')==380)
 assert(not world:FindFirstChildWhichIsA('SpawnLocation',true))
 assert(game:GetService('ReplicatedStorage').Mining.AdventRules and game:GetService('ServerScriptService').AdventService)

@@ -1,4 +1,5 @@
 local Players=game:GetService('Players');local Run=game:GetService('RunService')
+local Tween=game:GetService('TweenService');local Debris=game:GetService('Debris')
 local player=Players.LocalPlayer;local map=workspace:WaitForChild('MiningValley')
 local Advent=require(game.ReplicatedStorage.Mining:WaitForChild('AdventRules'))
 local Clock=require(game.ReplicatedStorage.Mining:WaitForChild('EventClock'))
@@ -6,17 +7,33 @@ local Schedule=require(game.ReplicatedStorage.Mining:WaitForChild('EventSchedule
 local snow=Instance.new('Part');snow.Name='Local Christmas snowfall';snow.Size=Vector3.new(90,.1,90);snow.Anchored=true;snow.CanCollide=false;snow.CanTouch=false;snow.CanQuery=false;snow.Transparency=1;snow.Parent=workspace
 local flakes=Instance.new('ParticleEmitter');flakes.Name='Falling snow';flakes.Texture='rbxasset://textures/particles/sparkles_main.dds';flakes.Color=ColorSequence.new(Color3.fromRGB(245,251,255));flakes.LightEmission=.4;flakes.Size=NumberSequence.new(.18);flakes.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.08,.12),NumberSequenceKeypoint.new(.85,.12),NumberSequenceKeypoint.new(1,1)});flakes.Lifetime=NumberRange.new(7,10);flakes.Rate=100;flakes.Speed=NumberRange.new(5,8);flakes.SpreadAngle=Vector2.new(12,12);flakes.EmissionDirection=Enum.NormalId.Bottom;flakes.Acceleration=Vector3.new(1,-.25,.3);flakes.Rotation=NumberRange.new(0,360);flakes.RotSpeed=NumberRange.new(-20,20);flakes.Enabled=false;flakes.Parent=snow
 local world;local gifts={};local elves={};local lastSecond;local addedConnection
+local function showOpened(box,record,claimed,animate)
+ if not record.Lid or not record.Lid.Parent then return end
+ local target=claimed and record.Closed*CFrame.new(0,2.4,2)*CFrame.Angles(math.rad(-75),0,0) or record.Closed
+ local function move(part,cf)
+  if animate then Tween:Create(part,TweenInfo.new(.65,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{CFrame=cf}):Play() else part.CFrame=cf end
+ end
+ move(record.Lid,target)
+ for part,offset in record.Bows do if part.Parent then move(part,target*offset) end end
+ if record.Glow then record.Glow.Enabled=claimed end
+ if animate and claimed then
+  local attachment=Instance.new('Attachment');attachment.Position=Vector3.new(0,2,0);attachment.Parent=box
+  local sparks=Instance.new('ParticleEmitter');sparks.Texture='rbxasset://textures/particles/sparkles_main.dds';sparks.Color=ColorSequence.new(Color3.fromRGB(255,211,99),Color3.fromRGB(255,250,217));sparks.LightEmission=1;sparks.Lifetime=NumberRange.new(.7,1.4);sparks.Speed=NumberRange.new(5,10);sparks.SpreadAngle=Vector2.new(65,65);sparks.Acceleration=Vector3.new(0,-6,0);sparks.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.45),NumberSequenceKeypoint.new(1,0)});sparks.Rate=0;sparks.Parent=attachment;sparks:Emit(40);Debris:AddItem(attachment,2)
+ end
+end
 local function added(v)
  if not world or not v:IsDescendantOf(world) then return end
  if v:IsA('BasePart') and v:GetAttribute('AdventDay') then
   local lid=v.Parent:FindFirstChild('Present lid')
-  gifts[v]={Day=v:GetAttribute('AdventDay'),Prompt=v:FindFirstChildOfClass('ProximityPrompt'),Lid=lid,Closed=lid and lid.CFrame}
+  local bows={};if lid then for _,part in v.Parent:GetChildren() do if part.Name=='Ribbon bow' or part.Name=='Lid ribbon' then bows[part]=lid.CFrame:ToObjectSpace(part.CFrame) end end end
+  local glow=Instance.new('PointLight');glow.Name='Opened present glow';glow.Color=Color3.fromRGB(255,210,102);glow.Range=9;glow.Brightness=1.5;glow.Enabled=false;glow.Parent=v
+  gifts[v]={Day=v:GetAttribute('AdventDay'),Prompt=v:FindFirstChildOfClass('ProximityPrompt'),Lid=lid,Closed=lid and lid.CFrame,Bows=bows,Glow=glow}
   lastSecond=nil
  elseif v:IsA('Model') and v:GetAttribute('ChristmasElf') and v.PrimaryPart then elves[v]=v:GetPivot() end
 end
 local function bind(model)
  for elf,origin in elves do if elf.Parent then elf:PivotTo(origin) end end
- for _,record in gifts do if record.Lid and record.Lid.Parent then record.Lid.CFrame=record.Closed end end
+ for box,record in gifts do showOpened(box,record,false,false);if record.Glow then record.Glow:Destroy() end end
  if addedConnection then addedConnection:Disconnect();addedConnection=nil end
  world=model;gifts={};elves={};lastSecond=nil
  if not model then return end
@@ -54,7 +71,8 @@ Run.Heartbeat:Connect(function()
   if record.Prompt then record.Prompt.Enabled=available end
   local gui=box:FindFirstChild('Advent number');local label=gui and gui:FindFirstChild('Title')
   if label then label.Text=claimed and (record.Day..' ✓') or tostring(record.Day);label.TextColor3=available and Color3.fromRGB(255,221,105) or Color3.fromRGB(201,215,224) end
-  if record.Lid then record.Lid.CFrame=claimed and record.Closed*CFrame.new(0,1,1.4)*CFrame.Angles(math.rad(-55),0,0) or record.Closed end
+  claimed=claimed==true
+  if record.Claimed~=claimed then showOpened(box,record,claimed,record.Claimed==false and claimed);record.Claimed=claimed end
  end end
 end)
 for _,key in {'AdventYear','AdventClaims','ProfileReady'} do player:GetAttributeChangedSignal(key):Connect(function()lastSecond=nil end) end

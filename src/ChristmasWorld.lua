@@ -1,5 +1,5 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=5}
+local World={Version=6}
 function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
@@ -75,7 +75,8 @@ function World.Upgrade(map,api)
   local at=CF.new(x,1.7,z)*CF.Angles(0,angle,0);local color=day%3==0 and green or day%3==1 and red or C.fromRGB(45,87,151)
   local box=part('Advent present',V.new(4.5,3.2,4.5),at,color,nil,false,present);box:SetAttribute('AdventDay',day);present.PrimaryPart=box
   part('Present lid',V.new(4.8,.4,4.8),at*CF.new(0,1.7,0),color,nil,false,present)
-  for _,size in {V.new(.65,3.65,4.85),V.new(4.85,3.65,.65)} do part('Gold ribbon',size,at*CF.new(0,.1,0),gold,E.Material.Fabric,false,present) end
+  for _,size in {V.new(.65,3.2,4.55),V.new(4.55,3.2,.65)} do part('Gold ribbon',size,at,gold,E.Material.Fabric,false,present) end
+  for _,size in {V.new(.65,.43,4.85),V.new(4.85,.43,.65)} do part('Lid ribbon',size,at*CF.new(0,1.7,0),gold,E.Material.Fabric,false,present) end
   for side=-1,1,2 do local bow=part('Ribbon bow',V.new(1.4,.3,.65),at*CF.new(side*.55,2.05,0)*CF.Angles(0,0,side*.4),gold,E.Material.Fabric,false,present) end
   local number=label(box,'Advent number',tostring(day),60,45,3.5);number.Size=U.fromScale(3.3,2.4);number.MaxDistance=85
   local prompt=I.new('ProximityPrompt');prompt.Name='Open advent present';prompt.Enabled=false;prompt.ActionText='Open present';prompt.ObjectText=day..' December';prompt.MaxActivationDistance=10;prompt.HoldDuration=.4;prompt.RequiresLineOfSight=true;prompt.Parent=box
@@ -106,28 +107,62 @@ function World.Upgrade(map,api)
   for n=-5,5 do local bulb=ball('Lodge fairy light',.6,base*CF.new(n*5.5,15.6,-25),n%2==0 and red or gold,model);bulb.Material=E.Material.Neon end
   local lamp=part('Lodge ceiling lamp',V.new(2,1,2),base*CF.new(0,13,0),gold,E.Material.Neon,false,model)
   local light=I.new('PointLight');light.Color=gold;light.Range=45;light.Brightness=1.5;light.Parent=lamp
-  part('Lodge chimney',V.new(6,20,6),base*CF.new(18,25,10),C.fromRGB(112,77,71),E.Material.Brick,true,model)
+  local stone=C.fromRGB(112,77,71)
+  part('Lodge chimney',V.new(6,28,6),base*CF.new(0,23,20),stone,E.Material.Brick,true,model)
+  part('Fireplace dark recess',V.new(10,7,.4),base*CF.new(0,4,23.2),C.fromRGB(26,20,24),nil,false,model)
+  part('Fireplace hearth',V.new(14,.7,8),base*CF.new(0,.85,20),stone,E.Material.Slate,true,model)
+  for _,side in {-1,1} do part('Fireplace stone pillar',V.new(2,7,5),base*CF.new(side*6,4,21),stone,E.Material.Brick,true,model) end
+  part('Fireplace mantel',V.new(15,1.2,6),base*CF.new(0,8,21),wood,E.Material.Wood,true,model)
+  for _,side in {-1,1} do part('Hearth log',V.new(7,.8,1),base*CF.new(0,1.65,20)*CF.Angles(0,side*.35,0),wood,E.Material.Wood,false,model) end
+  local ember=part('Hearth embers',V.new(5,.2,2.5),base*CF.new(0,1.4,20),C.fromRGB(255,111,35),E.Material.Neon,false,model)
+  local fire=I.new('Fire');fire.Color=C.fromRGB(255,173,66);fire.SecondaryColor=C.fromRGB(255,73,25);fire.Size=5;fire.Heat=4;fire.Parent=ember
+  local glow=I.new('PointLight');glow.Color=C.fromRGB(255,161,73);glow.Range=30;glow.Brightness=2;glow.Shadows=true;glow.Parent=ember
   for _,side in {-1,1} do
    part('Lodge bench seat',V.new(4,1,14),base*CF.new(side*24,2,0),green,E.Material.WoodPlanks,true,model)
+   part('Lodge bench back',V.new(.6,3,14),base*CF.new(side*26,3.5,0),green,E.Material.WoodPlanks,true,model)
+   for _,dz in {-4.5,0,4.5} do
+    local seat=part('Lodge resting seat',V.new(3,.2,3.5),base*CF.new(side*24,2.6,dz)*CF.Angles(0,side*math.pi/2,0),green,nil,true,model,'Seat')
+    seat.Transparency=1;seat:SetAttribute('EnergyRestBench',true);seat:SetAttribute('EnergyRecoveryMultiplier',5);seat:SetAttribute('BenchShopAccess',false)
+   end
    for _,dz in {-5,5} do part('Bench leg',V.new(1,2,1),base*CF.new(side*24,1,dz),wood,E.Material.Wood,true,model) end
   end
  end
  lodge(-91,265,'Holly Lodge');lodge(91,265,'Starfall Lodge')
  local function elf(x,z,n)
   local model=I.new('Model');model.Name='Christmas elf '..n;model:SetAttribute('ChristmasElf',true);model.Parent=world
-  local at=CF.new(x,0,z)*CF.Angles(0,(n-2)*.55,0)
+  local at=CF.new(x,0,z)*CF.Angles(0,x>0 and .5 or -.5,0)
   local torso=part('Elf coat',V.new(1.8,2.1,1.1),at*CF.new(0,2.5,0),n%2==0 and red or green,E.Material.Fabric,false,model);model.PrimaryPart=torso
-  ball('Elf head',1.5,at*CF.new(0,4.25,0),C.fromRGB(243,197,157),model)
+  ball('Elf head',1.9,at*CF.new(0,4.35,0),C.fromRGB(243,197,157),model)
+  ball('Elf nose',.3,at*CF.new(0,4.3,-.96),C.fromRGB(240,167,138),model)
+  for step=-2,2 do ball('Elf smile',.09,at*CF.new(step*.1,3.98+step*step*.035,-.88),C.fromRGB(108,46,39),model) end
   for _,side in {-1,1} do
    part('Elf sleeve',V.new(.55,1.8,.65),at*CF.new(side*1.1,2.7,0)*CF.Angles(0,0,side*.2),green,E.Material.Fabric,false,model)
    ball('Elf mitten',.58,at*CF.new(side*1.28,1.85,0),red,model)
    part('Elf boot',V.new(.7,.65,1.3),at*CF.new(side*.48,.4,-.24),red,E.Material.Fabric,false,model)
    part('Elf striped stocking',V.new(.5,1.25,.6),at*CF.new(side*.48,1.25,0),white,E.Material.Fabric,false,model)
    ball('Pointed elf ear',.45,at*CF.new(side*.8,4.3,0),C.fromRGB(243,197,157),model)
-   ball('Elf eye',.12,at*CF.new(side*.27,4.4,-.69),C.fromRGB(30,35,40),model)
+   ball('Elf eye white',.31,at*CF.new(side*.33,4.55,-.83),white,model)
+   ball('Elf eye',.18,at*CF.new(side*.33,4.55,-.98),C.fromRGB(30,35,40),model)
+   ball('Elf eye glint',.06,at*CF.new(side*.33-.035,4.6,-1.06),white,model)
+   ball('Elf rosy cheek',.28,at*CF.new(side*.6,4.2,-.71),C.fromRGB(232,130,123),model)
+   part('Elf eyebrow',V.new(.32,.09,.12),at*CF.new(side*.33,4.86,-.85)*CF.Angles(0,0,side*.12),wood,nil,false,model)
+   for stripe=0,2 do part('Stocking stripe',V.new(.52,.14,.62),at*CF.new(side*.48,.85+stripe*.3,0),red,E.Material.Fabric,false,model) end
   end
   part('Elf belt',V.new(1.9,.25,1.2),at*CF.new(0,2.1,0),gold,nil,false,model)
-  part('Pointed elf hat',V.new(1.9,2,1.6),at*CF.new(0,5.2,0)*CF.Angles(0,math.pi,0),green,E.Material.Fabric,false,model,'WedgePart');ball('Elf hat bell',.45,at*CF.new(0,6.2,.7),gold,model)
+  part('Pointed elf hat',V.new(2.1,2,1.8),at*CF.new(0,6,0)*CF.Angles(0,math.pi,0),green,E.Material.Fabric,false,model,'WedgePart');ball('Elf hat bell',.45,at*CF.new(0,7,.7),gold,model)
+  part('Elf hat brim',V.new(2.1,.25,1.9),at*CF.new(0,5.18,0),white,E.Material.Fabric,false,model)
+  local faceLight=I.new('PointLight');faceLight.Color=C.fromRGB(255,224,192);faceLight.Range=8;faceLight.Brightness=.35;faceLight.Parent=model.PrimaryPart
+ end
+ -- Rounded drifts begin beyond the invisible wall, framing the clearing without blocking its entrance.
+ for _,side in {-1,1} do
+  for z=15,375,30 do
+   local hill=ball('Perimeter snow hill',1,CF.new(side*207,5,z),white);hill.Size=V.new(52,36+(z%4)*3,48);hill.Material=E.Material.Snow
+  end
+ end
+ for x=-165,165,30 do
+  for _,z in { -27,407 } do
+   if z>0 or math.abs(x)>30 then local hill=ball('Perimeter snow hill',1,CF.new(x,5,z),white);hill.Size=V.new(48,38,52);hill.Material=E.Material.Snow end
+  end
  end
  for n,point in {{-18,119},{18,119},{-80,232},{80,232},{-53,187},{53,187}} do elf(point[1],point[2],n) end
  -- Keep the complete perimeter contained, leaving the shared entrance clear.
@@ -146,7 +181,7 @@ function World.Upgrade(map,api)
  for n=-5,5 do local light=ball('Arch fairy light',.7,CF.new(n*2.2,17,-1.8),n%2==0 and red or gold,gate);light.Material=E.Material.Neon end
  local anchor=part('Christmas title anchor',V.one,CF.new(0,45,0),white,nil,false,gate);anchor.Transparency=1
  local board=label(anchor,'EventTitle','CHRISTMAS EVENT',650,110,0);board.MaxDistance=400;board:SetAttribute('WorldTitleWidth',132);board:SetAttribute('WorldTitleHeight',22.275)
- local notice=part('Advent calendar notice',V.new(18,6,1),CF.new(18,4,112)*CF.Angles(0,-.18,0),green,E.Material.Wood,false)
+ local notice=part('Advent calendar notice',V.new(18,6,1),CF.new(30,4,100)*CF.Angles(0,-.3,0),green,E.Material.Wood,false)
  local surface=I.new('SurfaceGui');surface.Name='Calendar instructions';surface.Face=E.NormalId.Front;surface.CanvasSize=(api.Vector2 or Vector2).new(720,240);surface.LightInfluence=0;surface.Parent=notice
  local instructions=I.new('TextLabel');instructions.Size=U.fromScale(.92,.9);instructions.Position=U.fromScale(.04,.05);instructions.BackgroundTransparency=1;instructions.Font=E.Font.GothamBold;instructions.TextColor3=gold;instructions.TextScaled=true;instructions.Text='1–25 DECEMBER\nOpen today\'s numbered present.\nMissed days stay closed. Dates use UTC.';instructions.Parent=surface
  return world
