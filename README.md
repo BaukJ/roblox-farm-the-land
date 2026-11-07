@@ -15,7 +15,7 @@ From this directory in PowerShell:
 ./tests/RunCore.ps1
 ```
 
-Edit `src/` first. For live script sync, run `./SyncStudio.ps1` and connect the Rojo plugin from Studio edit mode. See the [Rojo setup and sync steps](docs/DEVELOPMENT.md#rojo-script-sync). Run `./Build.ps1` to refresh both place files on disk.
+Edit `src/` first. For live script sync, run `./SyncStudio.cmd` and connect the Rojo plugin from Studio edit mode. See the [Rojo setup and sync steps](docs/DEVELOPMENT.md#rojo-script-sync). Run `./Build.ps1` to refresh both place files on disk.
 
 ## Player-facing text
 
@@ -37,7 +37,7 @@ WASD moves; hold Shift to run after buying Run. Hold E for one mining cycle; Con
 
 Energy drinks take one bag space each. Equip the drink stack from the native toolbelt or bag, then press Drink / E / click to consume one. Rejoining restores your last safe location and facing; death still respawns you in the village.
 
-BaukMaster has a private Admin button, also available in the published game. L opens debug/admin controls on desktop. Server permission checks restrict live admin actions to UserId 5868545923. Reset progress requires a second confirmation and retains Robux ownership.
+Admins can open their controls from Settings → Admin or press L on desktop. The server checks permission for each admin action. Reset progress requires a second confirmation and retains Robux ownership.
 
 ## Persistence and release
 

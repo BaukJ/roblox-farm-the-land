@@ -3,9 +3,6 @@ local Input=game:GetService("UserInputService")
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
 local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
-local toggle=UI.Button(gui,"Admin",UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
- player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled"))
-end);toggle.Name="AdminButton"
 local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(700,278);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,"ADMIN",UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,"X",UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute("LocalDebugEnabled",false) end)
@@ -48,7 +45,6 @@ UI.Responsive(gui,function(small,viewport)
  panel.Size=UDim2.fromOffset(700,278)
  local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
  if viewport.X<100 or viewport.Y<100 then return end
- toggle.Position=UDim2.new(1,-88,0,viewport.X<600 and 122 or 54)
  scale.Scale=math.clamp(math.min(1,(viewport.Y-100)/278,(viewport.X-20)/700),.1,1)
 end)
 update()

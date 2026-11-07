@@ -9836,9 +9836,6 @@ local Input=game:GetService(&quot;UserInputService&quot;)
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;StudioDebug&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local toggle=UI.Button(gui,&quot;Admin&quot;,UDim2.fromOffset(76,32),UDim2.new(1,-88,0,54),function()
- player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;))
-end);toggle.Name=&quot;AdminButton&quot;
 local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Controls&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(700,278);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,&quot;ADMIN&quot;,UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute(&quot;LocalDebugEnabled&quot;,false) end)
@@ -9881,7 +9878,6 @@ UI.Responsive(gui,function(small,viewport)
  panel.Size=UDim2.fromOffset(700,278)
  local scale=panel:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,panel)
  if viewport.X&lt;100 or viewport.Y&lt;100 then return end
- toggle.Position=UDim2.new(1,-88,0,viewport.X&lt;600 and 122 or 54)
  scale.Scale=math.clamp(math.min(1,(viewport.Y-100)/278,(viewport.X-20)/700),.1,1)
 end)
 update()
@@ -11368,6 +11364,12 @@ player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(close
 UI.DismissOutside(panel,close)
 UI.Text(panel,&quot;SETTINGS&quot;,UDim2.new(1,-70,0,46),UDim2.fromOffset(18,8),21)
 UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,32),UDim2.new(1,-48,0,14),close)
+local admin=UI.Button(panel,&quot;Admin&quot;,UDim2.new(1,-32,0,44),UDim2.fromOffset(16,170),function()
+ if player:GetAttribute(&quot;AdminEnabled&quot;)~=true then return end
+ player:SetAttribute(&quot;LocalDebugEnabled&quot;,true)
+ close()
+end)
+admin.Name=&quot;AdminButton&quot;
 local blocked
 local cog=UI.Button(gui,&quot;⚙&quot;,UDim2.fromOffset(36,36),UDim2.new(1,-48,1,-46),function()
  if blocked and blocked() then return end
@@ -11400,7 +11402,8 @@ for index,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do
  rows[id]={Row=row,Button=button}
 end
 blocked=function()
- for _,name in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDebugEnabled&quot;} do if player:GetAttribute(name) then return true end end
+ for _,name in {&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalDebugEnabled&quot;} do if player:GetAttribute(name) then return true end end
+ if player:GetAttribute(&quot;LocalTutorialActive&quot;) and player:GetAttribute(&quot;AdminEnabled&quot;)~=true then return true end
  return not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;Teleporting&quot;)
 end
 local resizePanel
@@ -11413,12 +11416,16 @@ local function update()
   entry.Button.Text=enabled and &quot;ON&quot; or &quot;OFF&quot;
   entry.Button.BackgroundColor3=enabled and UI.Colors.Accent or Color3.fromRGB(77,87,99)
  end
- panel.Size=UDim2.fromOffset(400,184+count*86)
+ admin.Visible=player:GetAttribute(&quot;AdminEnabled&quot;)==true
+ -- Admins can reach Complete tutorial while the welcome card is open.
+ gui.DisplayOrder=admin.Visible and 115 or 75
+ admin.Position=UDim2.fromOffset(16,170+count*86)
+ panel.Size=UDim2.fromOffset(400,184+count*86+(admin.Visible and 54 or 0))
  if resizePanel then resizePanel() end
  cog.Visible=true
  if blocked() then close() end
 end
-for _,name in {&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;AutoMineEnabled&quot;,&quot;AutoRunEnabled&quot;,&quot;ProfileReady&quot;,&quot;Teleporting&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDebugEnabled&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;AdminEnabled&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;AutoMineEnabled&quot;,&quot;AutoRunEnabled&quot;,&quot;ProfileReady&quot;,&quot;Teleporting&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDebugEnabled&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 player.CharacterRemoving:Connect(close)
 Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
 resizePanel=function()

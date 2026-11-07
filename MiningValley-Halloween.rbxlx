@@ -10239,6 +10239,12 @@ player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(close)
 UI.DismissOutside(panel,close)
 UI.Text(panel,"SETTINGS",UDim2.new(1,-70,0,46),UDim2.fromOffset(18,8),21)
 UI.Button(panel,"X",UDim2.fromOffset(36,32),UDim2.new(1,-48,0,14),close)
+local admin=UI.Button(panel,"Admin",UDim2.new(1,-32,0,44),UDim2.fromOffset(16,170),function()
+ if player:GetAttribute("AdminEnabled")~=true then return end
+ player:SetAttribute("LocalDebugEnabled",true)
+ close()
+end)
+admin.Name="AdminButton"
 local blocked
 local cog=UI.Button(gui,"⚙",UDim2.fromOffset(36,36),UDim2.new(1,-48,1,-46),function()
  if blocked and blocked() then return end
@@ -10271,7 +10277,8 @@ for index,id in {"AutoMine","AutoRun"} do
  rows[id]={Row=row,Button=button}
 end
 blocked=function()
- for _,name in {"LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do if player:GetAttribute(name) then return true end end
+ for _,name in {"LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalDebugEnabled"} do if player:GetAttribute(name) then return true end end
+ if player:GetAttribute("LocalTutorialActive") and player:GetAttribute("AdminEnabled")~=true then return true end
  return not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting")
 end
 local resizePanel
@@ -10284,12 +10291,16 @@ local function update()
   entry.Button.Text=enabled and "ON" or "OFF"
   entry.Button.BackgroundColor3=enabled and UI.Colors.Accent or Color3.fromRGB(77,87,99)
  end
- panel.Size=UDim2.fromOffset(400,184+count*86)
+ admin.Visible=player:GetAttribute("AdminEnabled")==true
+ -- Admins can reach Complete tutorial while the welcome card is open.
+ gui.DisplayOrder=admin.Visible and 115 or 75
+ admin.Position=UDim2.fromOffset(16,170+count*86)
+ panel.Size=UDim2.fromOffset(400,184+count*86+(admin.Visible and 54 or 0))
  if resizePanel then resizePanel() end
  cog.Visible=true
  if blocked() then close() end
 end
-for _,name in {"AutoMine","AutoRun","AutoMineEnabled","AutoRunEnabled","ProfileReady","Teleporting","LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"AdminEnabled","AutoMine","AutoRun","AutoMineEnabled","AutoRunEnabled","ProfileReady","Teleporting","LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player.CharacterRemoving:Connect(close)
 Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
 resizePanel=function()
