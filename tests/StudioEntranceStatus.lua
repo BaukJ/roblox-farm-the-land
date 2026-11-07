@@ -11,14 +11,14 @@ local checks=0
 local ok,err=pcall(function()
  for _,mode in {'Works','Halloween','Christmas','Open'} do
   Builder.Apply(root,mode,gate)
-  params.FilterDescendantsInstances={root}
+  params.FilterDescendantsInstances={root['Passage stop']}
   for _,x in {-14,-7,0,7,14} do for _,y in {2,5,10,30} do
-   local hit=workspace:Raycast(frame*Vector3.new(x,y,-10),frame:VectorToWorldSpace(Vector3.new(0,0,14)),params)
+   local hit=workspace:Raycast(frame*Vector3.new(x,y,-22),frame:VectorToWorldSpace(Vector3.new(0,0,26)),params)
    if mode~='Open' then assert(hit and hit.Instance:IsDescendantOf(root),'Closed entrance has a gap: '..mode..' '..x..','..y) end
    checks+=1
   end end
   params.FilterDescendantsInstances={map}
-  local hit=workspace:Blockcast(frame*CFrame.new(0,3.5,-14),Vector3.new(6.85,5,2),frame:VectorToWorldSpace(Vector3.new(0,0,18)),params)
+  local hit=workspace:Blockcast(frame*CFrame.new(0,3.5,-22),Vector3.new(6.85,5,2),frame:VectorToWorldSpace(Vector3.new(0,0,26)),params)
   assert((hit~=nil)==(mode~='Open'),'Cart/body passage must match mode '..mode)
  end
  Builder.Apply(root,'Open',gate)

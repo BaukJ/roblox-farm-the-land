@@ -1,5 +1,5 @@
 -- Authored entrance dressing; the server owns which barriers collide.
-local Entrance={Version=1}
+local Entrance={Version=3}
 local leaves={['Open gate horizontal']=true,['Open iron gate bar']=true,['Iron spear finial']=true,['Gate scroll diamond']=true,['Scroll inset']=true}
 local function visible(model,shown)
  for _,v in model:GetDescendants() do
@@ -71,19 +71,26 @@ function Entrance.Upgrade(map,api)
  for n=-3,3 do ball(snow,'Snow bank drift',V.new(8.5,5.2+(n%2)*1.3,9),CF.new(n*4.4,3.3+(n%2)*.45,-.6),white,E.Material.Snow,true) end
  for _,x in {-13,13} do part(snow,'Snowed-in candy marker',V.new(.45,8,.45),CF.new(x,4,-.1)*CF.Angles(0,0,x*.009),C.fromRGB(179,37,48),nil,false) end
  local stop=part(root,'Passage stop',V.new(32,64,2),CF.new(0,32,0),white,nil,true);stop.Transparency=1;stop:SetAttribute('ShownTransparency',1)
+ -- Stop the body on the village side, well before the server recovery boundary.
+ for _,group in {works,halloween,snow} do for _,p in group:GetDescendants() do
+  if p:IsA('BasePart') then p.CFrame=frame*CF.new(0,0,-8)*frame:Inverse()*p.CFrame end
+ end end
+ stop.CFrame=frame*CF.new(0,32,-8)
  local board=model('Notice board')
  for _,x in {7.6,14.4} do part(board,'Notice board post',V.new(.65,6.6,.7),CF.new(x,3.3,-13),wood,E.Material.Wood,true) end
- local face=part(board,'Writing panel',V.new(8.2,4.3,.45),CF.new(11,4.7,-13),C.fromRGB(70,46,29),E.Material.Wood,true)
+ local face=part(board,'Writing panel',V.new(8.2,4.3,.45),CF.new(11,4.7,-13),C.fromRGB(160,116,74),E.Material.Wood,true)
  for n=-2,2 do part(board,'Notice board plank',V.new(8.5,.82,.2),CF.new(11,4.7+n*.82,-12.65),wood,E.Material.WoodPlanks,false) end
  for _,x in {6.8,15.2} do part(board,'Notice board side trim',V.new(.35,4.6,.6),CF.new(x,4.7,-13.05),pale,E.Material.Wood,false) end
  part(board,'Notice board top cap',V.new(9.2,.4,1.15),CF.new(11,7.05,-13),wood,E.Material.Wood,true)
  local gui=I.new('SurfaceGui');gui.Name='EventNotice';gui.Face=E.NormalId.Front;gui.CanvasSize=(api.Vector2 or Vector2).new(720,360);gui.LightInfluence=0;gui.Parent=face
  local function text(name,at,size,limit,bold)
-  local label=I.new('TextLabel');label.Name=name;label.Position=at;label.Size=size;label.BackgroundTransparency=1;label.TextColor3=white;label.Font=bold and E.Font.GothamBold or E.Font.Gotham;label.TextScaled=true;label.TextWrapped=true;label.Parent=gui
+  local label=I.new('TextLabel');label.Name=name;label.Position=at;label.Size=size;label.BackgroundTransparency=1;label.TextColor3=C.fromRGB(31,19,11);label.TextStrokeColor3=C.fromRGB(185,139,86);label.TextStrokeTransparency=.55;label.Font=bold and E.Font.GothamBold or E.Font.Gotham;label.TextScaled=true;label.TextWrapped=true;label.Parent=gui
   local constraint=I.new('UITextSizeConstraint');constraint.MinTextSize=12;constraint.MaxTextSize=limit;constraint.Parent=label;return label
  end
- local title=text('Title',U.fromScale(.05,.12),U.fromScale(.9,.34),64,true);title.TextColor3=gold;title.Text='Special events';title.Visible=false
+ local title=text('Title',U.fromScale(.05,.12),U.fromScale(.9,.34),64,true);title.Text='Special events';title.Visible=false
  local detail=text('Countdown',U.fromScale(.05,.1),U.fromScale(.9,.8),38,false);detail.Text='There is no special event on at the moment. Come back another day.'
+ local turn=frame*CF.new(11,0,-13)*CF.Angles(0,math.rad(30),0)*CF.new(-11,0,13)*frame:Inverse()
+ for _,p in board:GetDescendants() do if p:IsA('BasePart') then p.CFrame=turn*p.CFrame end end
  visible(halloween,false);visible(snow,false);root:SetAttribute('StatusMode','Works')
  return root
 end
