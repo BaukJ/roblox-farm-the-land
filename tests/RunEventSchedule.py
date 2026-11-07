@@ -44,6 +44,9 @@ for year=2026,2037 do
   assert(before.Visible==boundary[3] and before.Open==boundary[4],'Before boundary')
   assert(after.Visible==boundary[5] and after.Open==boundary[6],'At boundary')
  end
+ local title,notice=Schedule.Notice(at(10,1));assert(title=='Halloween Event' and notice=='Starts in 14 days 0 hours')
+ local empty,absent=Schedule.Notice(at(11,10));assert(empty=='' and absent==Schedule.NoEventMessage)
+ assert(Schedule.Current(at(11,10))==nil)
  assert(Schedule.Caption('Halloween',at(10,1))=='Starts in 14 days 0 hours')
  assert(Schedule.Caption('Halloween',at(10,15)-61)=='Starts in 1 minute 1 second')
  assert(Schedule.Caption('Halloween',at(10,15))=='')
@@ -63,7 +66,7 @@ assert(Schedule.Caption('Christmas',DateTime.fromUniversalTime(2036,11,14).UnixT
 assert(Schedule.State('Christmas',DateTime.fromUniversalTime(2036,12,1).UnixTimestamp).Open)
 print('PASS 12 annual cycles, exact UTC boundaries, next-year recurrence, countdown units and overlapping New Year event')
 """.replace('ROWS', rows).replace('SOURCE', (root / 'src/EventSchedule.lua').read_text(encoding='utf-8'))
-service = (root / 'src/SeasonalService.lua').read_text(encoding='utf-8').replace('require(game.ReplicatedStorage.Mining.EventSchedule)', 'Schedule').replace('require(game.ReplicatedStorage.Mining.EventClock)', 'Clock')
+service = (root / 'src/SeasonalService.lua').read_text(encoding='utf-8').replace('require(game.ReplicatedStorage.Mining.EventSchedule)', 'Schedule').replace('require(game.ReplicatedStorage.Mining.EventClock)', 'Clock').replace('require(script.Parent.EventEntranceStatus)', 'Entrance')
 bundle += """
 local clock=DateTime.fromUniversalTime(2026,10,1).UnixTimestamp-1
 local attrs={};local forest={SetAttribute=function()end};local gate={SetAttribute=function()end}
@@ -86,39 +89,43 @@ local typeof=type
 local Clock=(function()
 CLOCKSOURCE
 end)()
+local mode
+local Entrance={Upgrade=function()return {}end,Apply=function(_,value)mode=value end}
 local ejections=0
 local script={Parent={EventTravel={}}}
 local function require()return {ForestAccess=function()ejections+=1 end,Stop=function()end,Capture=function()end}end
 local Seasons=(function()
 SERVICE
 end)()
-Seasons.Start();assert(connections==1 and ejections==1)
+Seasons.Start();assert(connections==1 and ejections==1 and mode=='Works')
 assert(forest.Parent==game.ServerStorage and gate.Parent==game.ServerStorage and not attrs.HalloweenVisible)
-clock+=1;heartbeat(.2);assert(forest.Parent==map and gate.Parent==path and attrs.HalloweenVisible and not attrs.HalloweenOpen)
-clock=DateTime.fromUniversalTime(2026,10,15).UnixTimestamp;Seasons.Refresh();assert(Seasons.Open('Halloween') and attrs.HalloweenOpen)
+clock+=1;heartbeat(.2);assert(mode=='Halloween');assert(forest.Parent==map and gate.Parent==path and attrs.HalloweenVisible and not attrs.HalloweenOpen)
+clock=DateTime.fromUniversalTime(2026,10,15).UnixTimestamp;Seasons.Refresh();assert(Seasons.Open('Halloween') and attrs.HalloweenOpen and mode=='Open')
 clock=DateTime.fromUniversalTime(2026,11,10).UnixTimestamp;Seasons.Refresh();assert(not Seasons.Open('Halloween') and forest.Parent==game.ServerStorage and gate.Parent==game.ServerStorage)
 assert(Seasons.Forest()==forest,'Retain hidden forest for saved-position access checks')
 clock=DateTime.fromUniversalTime(2037,10,15).UnixTimestamp;Seasons.Refresh();assert(forest.Parent==map and gate.Parent==path and Seasons.Open('Halloween'))
 root.Position={X=0,Y=3,Z=200};Seasons.Guard(player);assert(winterEjections==0,'Closed Christmas must not evict open Halloween visitors')
 clock=DateTime.fromUniversalTime(2037,12,1).UnixTimestamp;Seasons.Refresh()
-assert(winter.Parent==map and winterGate.Parent==path and Seasons.Open('Christmas'))
+assert(winter.Parent==map and winterGate.Parent==path and Seasons.Open('Christmas') and mode=='Open')
 assert(Seasons.Forest()==nil,'Open Christmas must not use the hidden Halloween access guard')
 Seasons.Guard(player);assert(winterEjections==0)
 clock=DateTime.fromUniversalTime(2038,2,2).UnixTimestamp;Seasons.Refresh()
-assert(winterEjections==1 and root.Position.Z==-8 and winter.Parent==game.ServerStorage and winterGate.Parent==game.ServerStorage,'Closing Christmas must return players before hiding the world')
+assert(winterEjections==1 and root.Position.Z==-15 and winter.Parent==game.ServerStorage and winterGate.Parent==game.ServerStorage,'Closing Christmas must return players before hiding the world')
 assert(Seasons.Forest()==forest)
 assert(feedbackCount==1,'Rejected winter entry/closure must send feedback')
 for i=1,2 do root.Position={X=0,Y=3,Z=20};Seasons.Guard(player) end
 assert(feedbackCount==1,'Repeated closed entry must not spam feedback')
+local rejected=winterEjections;root.Position={X=0,Y=3,Z=-7};Seasons.Guard(player);assert(winterEjections==rejected,'Approaching the physical barrier should warn without repositioning')
 Seasons.Start();assert(connections==1,'Only one recurring scheduler')
 clock=DateTime.fromUniversalTime(2026,11,1).UnixTimestamp;root.Position={X=0,Y=3,Z=-10};Seasons.SetDays(0)
 assert(Seasons.Open('Halloween') and not Seasons.Open('Christmas'))
+assert(Seasons.SetDays(13) and mode=='Christmas' and not Seasons.Open('Christmas'),'Pre-opening Christmas must select the snow bank')
 assert(Seasons.SetDays(30) and Clock.Days()==30 and Clock.Now()==clock+30*86400)
 assert(not attrs.HalloweenVisible and attrs.ChristmasOpen and winter.Parent==map,'Saving offset must refresh immediately and clear cached access')
 local advanced=Clock.Now();clock+=123;assert(Clock.Now()-advanced==123 and Clock.Days()==30,'Offset must preserve advancing time')
 root.Position={X=170,Y=3,Z=350};local beforeClosing=winterEjections
 assert(Seasons.SetDays(-17) and attrs.HalloweenOpen and not attrs.ChristmasVisible,'Negative offsets must immediately restore Halloween')
-assert(winterEjections==beforeClosing+1 and root.Position.Z==-8,'Switching directly into open Halloween must still evacuate the larger closing Christmas area')
+assert(winterEjections==beforeClosing+1 and root.Position.Z==-15,'Switching directly into open Halloween must still evacuate the larger closing Christmas area')
 for _,bad in {'23',1.5,0/0,math.huge,-math.huge,36526,-36526,false} do assert(not Seasons.SetDays(bad) and Clock.Days()==-17) end
 assert(Seasons.SetDays(0) and attrs.HalloweenOpen and not attrs.ChristmasVisible and Clock.Now()==clock,'Reset must immediately return to real date')
 assert(Seasons.SetDays(30));clock=DateTime.fromUniversalTime(2027,2,2).UnixTimestamp-30*86400;heartbeat(.2)

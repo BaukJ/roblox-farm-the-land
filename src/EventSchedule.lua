@@ -42,4 +42,18 @@ function Schedule.EntryMessage(id,now)
  end
  return 'The '..id..' event is closed.'
 end
+Schedule.NoEventMessage='There is no special event on at the moment. Come back another day.'
+function Schedule.Current(now)
+ local selected,state
+ for id in Schedule.Events do
+  local candidate=Schedule.State(id,now)
+  if candidate.Visible and (not selected or candidate.Open and not state.Open or candidate.Open==state.Open and id<selected) then selected=id;state=candidate end
+ end
+ return selected,state
+end
+function Schedule.Notice(now)
+ local id,state=Schedule.Current(now)
+ if not id then return '',Schedule.NoEventMessage end
+ return id..' Event',Schedule.Caption(id,now)
+end
 return Schedule

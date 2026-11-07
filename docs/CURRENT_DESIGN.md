@@ -335,3 +335,7 @@ Shop backgrounds (1Nov2026): main shop/bag/warehouse/miner screens, their nested
 
 
 4 November 2026: Ore stacks can be dragged manually from Bag into saved toolbelt slots to monitor carried quantities; ores never auto-fill or equip. Assigned zero-count ores retain their saved slots and use the ordinary empty-shortcut visibility rules. Wrenches support saved slots, a remaining-use wear bar and native equip/unequip. With a wrench equipped, click/tap Use or press E/controller action near an owned installed miner to repair without opening its menu. Existing server range, life, profile, ownership, ore payment and one-charge/partial-repair checks apply; rejected repairs name missing ore quantities.
+
+## Seasonal entrance states (7 November 2026)
+
+The event path remains between seasons but ends at impassable building works: wooden hoarding, striped barricades, cones and stacked materials. Before Halloween opens its iron gates are shut; before Christmas opens a snow bank blocks the entrance. Opening clears the barrier for continuous walking. A small wooden notice board stands beside the village approach in every state. It shows the event name above a smaller live Starts in / Ends in countdown matching the floating heading and admin calendar offset. During the open period before the closing countdown it shows only the event name. With no visible event it reads “There is no special event on at the moment. Come back another day.” Physical barriers and server entry rules agree immediately after calendar refresh or override.

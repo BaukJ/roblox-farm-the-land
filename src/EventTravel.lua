@@ -112,8 +112,8 @@ function Service.Step(player,now)
  if Run:IsStudio() then message(player,'The gate is ready. Travel opens in the published game.');return end
  depart(player,destination,false)
 end
--- The continuous entrance has no shared collision wall: only under-level players
--- are returned to the village side, including saved positions inside the forest.
+-- While open, the continuous entrance has no shared collision wall. Under-level
+-- players are returned to the village side, including saved forest positions.
 function Service.ForestAccess(player,now,forest)
  if player:GetAttribute('ProfileReady')~=true then return false end
  local open=Seasons.Open('Halloween')

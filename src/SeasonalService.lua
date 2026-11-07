@@ -1,6 +1,8 @@
 -- Keep authored models intact off-season so the same server can reopen next year.
 local Schedule=require(game.ReplicatedStorage.Mining.EventSchedule)
 local Clock=require(game.ReplicatedStorage.Mining.EventClock)
+local Entrance=require(script.Parent.EventEntranceStatus)
+local entrance
 local Service={};local records={};local availability={};local started=false;local nextCheck=0;local notices=setmetatable({},{__mode='k'})
 function Service.Open(id)
  local now=Clock.Now();local cached=availability[id]
@@ -9,7 +11,10 @@ function Service.Open(id)
  end
  return cached.Open
 end
-function Service.Message(id)return Schedule.EntryMessage(id,Clock.Now()) end
+function Service.Message(id)
+ local now=Clock.Now();local active=Schedule.Current(now)
+ return active and Schedule.EntryMessage(id or active,now) or Schedule.NoEventMessage
+end
 function Service.Forest()
  if Service.Open('Christmas') then return nil end
  local record=records.Halloween;return record and record.Forest
@@ -17,19 +22,20 @@ end
 function Service.Guard(player,force)
  local record=records.Christmas
  if not record or player:GetAttribute('ProfileReady')~=true then return end
- if not force and (Service.Open('Christmas') or Service.Open('Halloween')) then return end
+ if not force and (Service.Open('Christmas') or Service.Open('Halloween') or Schedule.Current(Clock.Now())=='Halloween') then return end
  local c=player.Character;local root=c and c:FindFirstChild('HumanoidRootPart');local h=c and c:FindFirstChildOfClass('Humanoid')
  if not root or not h or h.Health<=0 then return end
  local frame=record.Forest:GetAttribute('SeasonFrame');local at=frame:PointToObjectSpace(root.Position)
- if math.abs(at.X)>180 or at.Z< -3 or at.Z>380 then return end
- h.Sit=false;require(script.Parent.MiningController).Stop(player)
- local home=frame*Vector3.new(0,3.25,-8)
- c:PivotTo(CFrame.new(home));root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
- require(script.Parent.PlayerPosition).Capture(player)
+ if math.abs(at.X)>180 or at.Z< -9 or at.Z>380 then return end
  local now=os.clock()
  if not notices[player] or now-notices[player]>=3 then
   notices[player]=now;game.ReplicatedStorage.Mining.Feedback:FireClient(player,Service.Message('Christmas'))
  end
+ if not force and at.Z< -3 then return end
+ h.Sit=false;require(script.Parent.MiningController).Stop(player)
+ local home=frame*Vector3.new(0,3.25,-15)
+ c:PivotTo(CFrame.new(home));root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
+ require(script.Parent.PlayerPosition).Capture(player)
 end
 function Service.Refresh()
  availability={}
@@ -46,6 +52,11 @@ function Service.Refresh()
   if record.Gate then record.Gate.Parent=state.Visible and record.Path or game.ServerStorage end
   map:SetAttribute(id..'Visible',state.Visible);map:SetAttribute(id..'Open',state.Open)
  end
+ if entrance then
+  local id,state=Schedule.Current(now)
+  local mode=id and (state.Open and 'Open' or id) or 'Works'
+  Entrance.Apply(entrance,mode,records.Halloween and records.Halloween.Gate)
+ end
 end
 function Service.SetDays(days)
  if not Clock.ValidDays(days) then return false end
@@ -57,6 +68,7 @@ function Service.Start()
  if started then return end;started=true
  if game.ReplicatedStorage.Mining:GetAttribute(Clock.Attribute)==nil then game.ReplicatedStorage.Mining:SetAttribute(Clock.Attribute,0) end
  local map=workspace.MiningValley
+ entrance=Entrance.Upgrade(map)
  for id,event in Schedule.Events do
   local path=event.Path and map:FindFirstChild(event.Path);local forest=event.World and map:FindFirstChild(event.World)
   if forest then
