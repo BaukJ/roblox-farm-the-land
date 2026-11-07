@@ -12,7 +12,7 @@ Set-Location D:\work\roblox\mining-valley
 
 Git was installed at `D:/Programs/Git/Git/cmd/git.exe`; use PATH if available, otherwise that known path after verifying it. Git author is configured locally; do not ask for identity again unless actually missing. `.tools/` is ignored and contains the installed Luau compiler/runtime used by RunCore. A fresh clone will need those tools installed into `.tools/luau/` (or the script deliberately updated to an available runtime). Do not commit tool binaries, lock files, autosaves or temporary bundles.
 
-Build.ps1 generates tracked `MiningValley-Shop.rbxlx` from every `src/*.lua`. `.server.lua` becomes Script in ServerScriptService, `.client.lua` becomes LocalScript in StarterPlayerScripts, other files become server ModuleScripts except the explicit shared list (Config, Progression, Rules, UI, BagModel, MinerPreview, NumberFormat, Audio) in ReplicatedStorage.Mining. It also generates remotes and the tool template. Add new shared modules to that list explicitly. `MiningValley.rbxlx` is an early prototype, not the current build.
+Build.ps1 and SyncStudio.ps1 share the script layout in [tools/ScriptLayout.ps1](../tools/ScriptLayout.ps1). A `.server.lua` file becomes a Script in ServerScriptService. A `.client.lua` file becomes a LocalScript in StarterPlayerScripts. Other files become server ModuleScripts unless the layout lists them as shared modules in ReplicatedStorage.Mining. Add new shared modules to that list. Build.ps1 also assembles the world, remotes and tool template.
 
 MinerModel.Populate supplies the existing shop preview geometry and static WorkshopScenery exhibits. Keep component hotspots in MinerPreview only; scenery has no ownership, placements, prompts or production. MinerModel and WorkshopScenery are included in generator hash checks.
 
@@ -56,9 +56,20 @@ Keep network requests narrow and server-validated. UI can show disabled/affordab
 
 ## Studio workflow
 
+### Rojo script sync
+
+1. Install [Rokit](https://github.com/rojo-rbx/rokit) and run `rokit install` from the repository to install the Rojo version pinned in `rokit.toml`. You can also put the matching [Rojo CLI](https://rojo.space/docs/v7/getting-started/installation/) on PATH. Run `rojo plugin install` once and reopen Studio if needed.
+2. For the first connection, open a disposable local copy of the rebuilt `MiningValley-Shop.rbxlx` in Studio edit mode. Run `./SyncStudio.ps1` from the repo, open the Rojo plugin, and connect to `127.0.0.1:34872`. Review the initial sync preview before accepting it. After verifying it on the local copy, use the same workflow with the working village place.
+3. Keep the server running while editing existing scripts in `src/`. Return to edit mode before applying changes and start a fresh Play session to test them. Restart `./SyncStudio.ps1` after adding, removing, renaming or moving scripts between services so it regenerates the file list. After a rename or removal, review the old instance in Studio and remove it if appropriate. The sync preserves instances outside its mapping.
+4. Run `./Build.ps1` to refresh the tracked village and Halloween builds. Use the built Halloween file for standalone forest testing because it has its own client whitelist. SyncStudio is configured for the village place ID and local files. Check the filename before connecting to a local place, since local files share place ID 0.
+
+The generated project lives under `.tools/`. Run `./SyncStudio.ps1 -ProjectOnly` to inspect it or pass it to `rojo sourcemap`. The project maps scripts only. Workspace, Lighting, remotes and templates stay in the existing place build. Keep edits to mapped scripts in `src/`, since a sync can overwrite Studio edits to those scripts.
+
+### Editing and testing
+
 1. Inspect whether Studio is already open and whether it is in edit, Client Play or Server Play. Use one window; do not launch another copy just because synchronization is needed.
 2. Use available supported Roblox/Studio connectors when sufficient. For UI automation, read the currently installed computer-use skill and use its documented APIs. The prior environment used `@oai/sky` through a persistent Node REPL. That is environment-specific, not a repo dependency.
-3. Edit source on disk. In edit mode, synchronize changed Source properties into the correct services, creating new ModuleScripts as needed. Alternatively safely reload the rebuilt place in the same Studio window. Do not patch only runtime Play copies; they disappear when Play stops.
+3. Edit source on disk and sync via Rojo in edit mode. If Rojo is unavailable, reload the rebuilt place in the same Studio window or synchronize the changed Source properties in the edit session. Runtime Play copies disappear when Play stops.
 4. When using the command bar, select the correct Client/Server context. Source synchronization belongs in edit mode; most transactions/tests belong on Server; UI and owner-local geometry on Client.
 5. Take fresh UI state after every action. Window handles and accessibility element indexes change. The previous `win`, `sky`, `fs`, command-bar indexes and tab IDs must not be assumed in a new session. On stale-handle/input-interruption errors, reobserve/reselect rather than repeating the same action.
 6. Long source text can safely be assigned through the command-bar UI as a Luau string literal, not shell interpolation. JSON-string encoding worked for the current sources; validate escapes when changing the mechanism. Avoid dumping whole source/base64 screenshots into text output.

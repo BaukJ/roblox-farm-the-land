@@ -6,7 +6,7 @@ A Roblox mining game: explore a descending mountain valley, mine and sell ores, 
 
 ## Run and build
 
-Open **MiningValley-Shop.rbxlx** in Roblox Studio and press F5. Keep one Studio window open. The editable-world conversion is in progress; see `docs/HANDOFF.md` for its completion status.
+Open **MiningValley-Shop.rbxlx** in Roblox Studio and press F5. Keep one Studio window open.
 
 From this directory in PowerShell:
 
@@ -15,9 +15,7 @@ From this directory in PowerShell:
 ./tests/RunCore.ps1
 ```
 
-While the first editable scenery bake is pending, use `./Build.ps1 -RuntimeWorld` to build the current scripts deliberately with runtime-generated scenery. The latest local file was rebuilt this way; it has not been synchronized into the locked Studio session.
-
-Edit `src/` first. Rebuilding the file does not update an already-open Studio document: synchronize its scripts or reload the generated place safely in the same window. `MiningValley.rbxlx` is the old prototype.
+Edit `src/` first. For live script sync, run `./SyncStudio.ps1` and connect the Rojo plugin from Studio edit mode. See the [Rojo setup and sync steps](docs/DEVELOPMENT.md#rojo-script-sync). Run `./Build.ps1` to refresh both place files on disk.
 
 ## Player-facing text
 

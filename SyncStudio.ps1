@@ -1,0 +1,49 @@
+param([switch]$ProjectOnly)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'tools/ScriptLayout.ps1')
+
+function SyncNode([string]$class) {
+    [ordered]@{ '$className' = $class; '$ignoreUnknownInstances' = $true }
+}
+
+$tree = SyncNode 'DataModel'
+$tree.ReplicatedStorage = SyncNode 'ReplicatedStorage'
+$tree.ReplicatedStorage.Mining = SyncNode 'Folder'
+$tree.ServerScriptService = SyncNode 'ServerScriptService'
+$tree.StarterPlayer = SyncNode 'StarterPlayer'
+$tree.StarterPlayer.StarterPlayerScripts = SyncNode 'StarterPlayerScripts'
+$groups = @{
+    Shared = $tree.ReplicatedStorage.Mining
+    Server = $tree.ServerScriptService
+    Client = $tree.StarterPlayer.StarterPlayerScripts
+}
+foreach ($entry in Get-MiningValleyScripts) {
+    $groups[$entry.Group].Add($entry.Name, [ordered]@{
+        '$path' = '../' + $entry.Path
+        '$ignoreUnknownInstances' = $true
+    })
+}
+
+$project = [ordered]@{
+    name = 'Mining Valley scripts'
+    serveAddress = '127.0.0.1'
+    servePlaceIds = @(0, 77987254689440L)
+    emitLegacyScripts = $true
+    tree = $tree
+}
+$toolsDir = Join-Path $PSScriptRoot '.tools'
+[void][IO.Directory]::CreateDirectory($toolsDir)
+$projectPath = Join-Path $toolsDir 'mining-valley.project.json'
+[IO.File]::WriteAllText($projectPath, ($project | ConvertTo-Json -Depth 10))
+if ($ProjectOnly) {
+    Write-Output $projectPath
+    return
+}
+
+$rojo = Get-Command rojo -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $rojo) {
+    throw 'Rojo CLI is missing. Run rokit install from this repository or install the pinned Rojo version on PATH. See docs/DEVELOPMENT.md.'
+}
+& $rojo.Source serve $projectPath
+exit $LASTEXITCODE

@@ -52,16 +52,17 @@ function ScriptItem([string]$class, [string]$name, [string]$file) {
 }
 function Vector([string]$name, $x, $y, $z) { '<Vector3 name="' + $name + '"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z></Vector3>' }
 function Frame($x, $y, $z) { '<CoordinateFrame name="CFrame"><X>' + $x + '</X><Y>' + $y + '</Y><Z>' + $z + '</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>' }
-$sharedNames = @('ResidentRules','ResidentModel','AccessRules','TutorialTrail','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
+. (Join-Path $root 'tools/ScriptLayout.ps1')
 $shared = ''
 $server = ''
 $clients = ''
-foreach ($file in Get-ChildItem (Join-Path $root 'src') -Filter '*.lua' | Sort-Object Name) {
-    $name = $file.Name -replace '\.lua$',''
-    if ($sharedNames -contains $name) { $shared += ScriptItem 'ModuleScript' $name ('src/' + $file.Name) }
-    elseif ($name.EndsWith('.client')) { $clients += ScriptItem 'LocalScript' ($name -replace '\.client$','') ('src/' + $file.Name) }
-    elseif ($name.EndsWith('.server')) { $server += ScriptItem 'Script' ($name -replace '\.server$','') ('src/' + $file.Name) }
-    else { $server += ScriptItem 'ModuleScript' $name ('src/' + $file.Name) }
+foreach ($entry in Get-MiningValleyScripts) {
+    $itemXml = ScriptItem $entry.Class $entry.Name $entry.Path
+    switch ($entry.Group) {
+        Shared { $shared += $itemXml }
+        Server { $server += $itemXml }
+        Client { $clients += $itemXml }
+    }
 }
 $remotes = ''
 foreach ($remote in @('Feedback','ShopRequest','MiningRequest','MiningCycle','GameRequest','SprintRequest','MinerBuildStatus','MerchantRequest','MerchantDialogue')) { $remotes += Item 'RemoteEvent' $remote }

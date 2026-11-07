@@ -1,3 +1,9 @@
+## Rojo script sync
+
+`./SyncStudio.ps1` generates the Rojo project and serves it on localhost. It shares the script layout with `Build.ps1`. The project targets the village and preserves Studio instances outside the script mapping. The existing build still produces both place files.
+
+Rojo 7.7.1 served the generated project successfully. Its script-only build matched all 132 village scripts by path, class and source. RunCore passed and both place files rebuilt with no Git diff. The first Studio plugin connection still needs checking on a disposable local copy.
+
 ## 6 November 2026 - Admin tutorial closure
 
 Admin → Complete tutorial closes the starter and energy checklists, route arrows, and welcome/finale cards for that admin. It saves the skip without XP, coins, or items. Feature tips still appear when earned.

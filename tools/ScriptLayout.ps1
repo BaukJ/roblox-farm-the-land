@@ -1,0 +1,20 @@
+function Get-MiningValleyScripts {
+    $sharedNames = @('ResidentRules','ResidentModel','AccessRules','TutorialTrail','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
+    $source = Join-Path $PSScriptRoot '../src'
+    foreach ($file in Get-ChildItem -LiteralPath $source -File -Filter '*.lua' | Sort-Object Name) {
+        $name = $file.BaseName
+        $class = 'ModuleScript'
+        $group = 'Server'
+        if ($sharedNames -contains $name) {
+            $group = 'Shared'
+        } elseif ($name.EndsWith('.client')) {
+            $name = $name -replace '\.client$',''
+            $class = 'LocalScript'
+            $group = 'Client'
+        } elseif ($name.EndsWith('.server')) {
+            $name = $name -replace '\.server$',''
+            $class = 'Script'
+        }
+        [pscustomobject]@{ Name = $name; Class = $class; Group = $group; Path = 'src/' + $file.Name }
+    }
+}
