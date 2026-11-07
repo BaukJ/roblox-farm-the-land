@@ -9,8 +9,8 @@ local typeof=type
 local Enum={RaycastFilterType={Include=1}}
 local RaycastParams={new=function()return {}end}
 local floorY=0;local roofBlocked=false;local wallBlocked=false;local noFloor=false
-local eventWorld=false;local integrated=false
-local workspace={StreamingEnabled=true,FindFirstChild=function()return {FindFirstChild=function()if integrated then return {GetAttribute=function()return {PointToObjectSpace=function(_,p)return Vector3.new(p.X+2400,p.Y,p.Z)end}end} end end,GetAttribute=function(_,k)return k=="EventWorld" and eventWorld end}end,Raycast=function(_,origin,direction)
+local eventWorld=false;local integrated=false;local winter=false
+local workspace={StreamingEnabled=true,FindFirstChild=function()return {FindFirstChild=function(_,name)if name=="Christmas valley" and winter then return {GetAttribute=function()return {PointToObjectSpace=function(_,p)return Vector3.new(p.X+500,p.Y,p.Z)end}end} elseif name=="Halloween forest" and integrated then return {GetAttribute=function()return {PointToObjectSpace=function(_,p)return Vector3.new(p.X+2400,p.Y,p.Z)end}end} end end,GetAttribute=function(_,k)return k=="EventWorld" and eventWorld end}end,Raycast=function(_,origin,direction)
  if direction.Y<0 then
   if not noFloor and origin.Y>=floorY and origin.Y+direction.Y<=floorY then return {Position=Vector3.new(origin.X,floorY,origin.Z),Normal=Vector3.new(0,1,0)} end
  elseif direction.Y>0 and roofBlocked or direction.Y==0 and wallBlocked then return {} end
@@ -29,6 +29,8 @@ local function player()
  return p,character,humanoid,root
 end
 local function run(Positions)
+ winter=true;assert(Positions.Valid({X=-500,Y=3,Z=200}) and not Positions.Valid({X=-700,Y=3,Z=200}),"Only authored winter bounds are restorable");winter=false
+ assert(not Positions.Valid({X=-500,Y=3,Z=200}),"Hidden winter positions must fall back to village")
  integrated=true;assert(Positions.Valid({X=-2400,Y=3,Z=19}) and not Positions.Valid({X=-2400,Y=3,Z=500}));integrated=false;assert(not Positions.Valid({X=-2400,Y=3,Z=19}))
  assert(not Positions.Valid({X=0/0,Y=3,Z=110}) and not Positions.Valid({X=math.huge,Y=3,Z=110}))
  assert(not Positions.Valid({X=10000,Y=3,Z=110}) and not Positions.Valid({X=0,Y=-1000,Z=110}))

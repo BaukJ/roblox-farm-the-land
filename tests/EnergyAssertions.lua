@@ -4,7 +4,7 @@ local root={Position={X=0,Y=4,Z=110},AssemblyLinearVelocity={X=0,Y=0,Z=0}}
 local p={Character={FindFirstChildOfClass=function() return h end,FindFirstChild=function() return root end},SetAttribute=function(_,k,v) attrs[k]=v end,GetAttribute=function(_,k) return attrs[k] end}
 Vector3={new=function(x,y,z) return {Magnitude=math.sqrt(x*x+y*y+z*z)} end}
 typeof=type
-local map={}
+local map={FindFirstChild=function()end}
 workspace={FindFirstChild=function() return map end}
 Sprint.Reset(p)
 Sprint.Reset(p,47.375);local restored=Sprint.Balance(p);assert(restored==47.375 and Sprint.CanMine(p,47.375) and not Sprint.CanMine(p,47.376),"Restored energy retains exact server precision")
@@ -147,3 +147,14 @@ root.AssemblyLinearVelocity={X=0,Y=0,Z=0};h.Sit=true;h.SeatPart=seat;seat.Occupa
 seat.GetAttribute=function(_,k)if k=='EnergyRestBench' then return true elseif k=='EnergyRecoveryMultiplier' then return 2 elseif k=='BenchShopAccess' then return false end end
 Sprint.Reset(p,0);local visits=attrs.BenchVisits;Sprint.Step(p,10);assert(attrs.Energy==2 and attrs.Resting,'Quarry bench exactly double recovery');assert(attrs.BenchVisits==visits,'Quarry seat does not trigger village browsing tutorial')
 print('PASS rough quarry bench double recovery and separate village tutorial')
+
+-- The winter clearing extends beyond the village bounds without disabling containment.
+h.SeatPart=nil;h.Sit=false;root.Position={X=-500,Y=4,Z=95};root.CFrame=nil
+local priorMapFind=map.FindFirstChild
+map.FindFirstChild=function(_,name)if name=="Christmas valley" then return {GetAttribute=function()return {PointToObjectSpace=function()return {X=0,Y=4,Z=200}end}end}end end
+Sprint.Step(p,0);assert(root.CFrame==nil,"Winter floor must not trigger village out-of-bounds recovery")
+map.FindFirstChild=priorMapFind
+local priorFrame=CFrame;CFrame={new=function(x,y,z)return {X=x,Y=y,Z=z}end};Vector3.zero={X=0,Y=0,Z=0}
+Sprint.Step(p,0);assert(root.CFrame and root.CFrame.X==0,"Ordinary out-of-bounds recovery must remain active")
+CFrame=priorFrame;root.Position={X=0,Y=4,Z=110}
+print("PASS winter region exception and ordinary map containment")

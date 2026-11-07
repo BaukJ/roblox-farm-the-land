@@ -32,6 +32,13 @@ local function player()
 end
 local function run(Codec,Items)
  do
+  local p=player();p:SetAttribute("AdventYear",2026);p:SetAttribute("AdventClaims",16777221)
+  local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
+  assert(again:GetAttribute("AdventYear")==2026 and again:GetAttribute("AdventClaims")==16777221,"Advent claims must survive rejoin")
+  assert(Codec.Apply(again,{Version=2,AdventYear=-1,AdventClaims=33554432}))
+  assert(again:GetAttribute("AdventYear")==0 and again:GetAttribute("AdventClaims")==0,"Invalid advent claims must normalize")
+ end
+ do
   local p=player()
   assert(Codec.Apply(p,{Version=2,ChecklistStep=0,EnergyChecklistStep=5,TutorialStep=3,TutorialSeenStep=3}))
   local again=player()

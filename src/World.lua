@@ -248,6 +248,7 @@ function World.Build()
  require(script.Parent.LeaderboardBoard).Upgrade(map)
  require(script.Parent.EventEntrance).Upgrade(map)
  require(script.Parent.EventForest).Integrate(map)
+ require(script.Parent.ChristmasWorld).Upgrade(map)
  return walls,sell
 end
 return World

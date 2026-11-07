@@ -19,7 +19,7 @@ Run.RenderStepped:Connect(function()
   while ancestor and ancestor~=map do local key=ancestor:GetAttribute('EventId');if key then id=key;break end;ancestor=ancestor.Parent end
   local season=seasons[id];local caption=captions[id] or ''
   if not season then continue end
-  local returning=id=='Halloween' and game.Players.LocalPlayer:GetAttribute('LocalHalloweenForest')==true
+  local returning=id=='Halloween' and game.Players.LocalPlayer:GetAttribute('LocalHalloweenForest')==true or id=='Christmas' and game.Players.LocalPlayer:GetAttribute('LocalChristmasValley')==true
   gui.AlwaysOnTop=returning;gui.MaxDistance=returning and 800 or 400;gui.Enabled=not returning
   if returning and camera then
    local anchor=gui.Adornee or gui.Parent

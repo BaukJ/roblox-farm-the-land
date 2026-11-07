@@ -1,13 +1,25 @@
 local player=game.Players.LocalPlayer;local Run=game:GetService('RunService');local remotes=game.ReplicatedStorage:WaitForChild('Mining')
-local village=workspace:WaitForChild('MiningValley');local map=village:GetAttribute('EventWorld') and village or village:WaitForChild('Halloween forest')
+local village=workspace:WaitForChild('MiningValley');local map=village:GetAttribute('EventWorld') and village or village:FindFirstChild('Halloween forest')
 local compact=require(remotes.NumberFormat).Compact;local UI=require(remotes.UI);local Rules=require(remotes.Rules);local Progression=require(remotes.Progression);local Spider=require(remotes.SpiderModel)
 local models={};local folder=Instance.new('Folder');folder.Name='Forest spider graphics';folder.Parent=workspace
 local function added(p)
  if not p:IsA('BasePart') or not (p:GetAttribute('SpiderTarget') or p:GetAttribute('RedSpider')) then return end
  if models[p] then return end;local s=Spider.Build(folder,p:GetAttribute('RedSpider'));s.Frame=p.CFrame;models[p]=s
 end
-for _,p in map:GetChildren() do added(p) end;map.ChildAdded:Connect(added)
-map.ChildRemoved:Connect(function(p)local s=models[p];if s then s.Model:Destroy();models[p]=nil end end)
+local addedConnection,removedConnection
+local function bind(nextMap)
+ if addedConnection then addedConnection:Disconnect() end;if removedConnection then removedConnection:Disconnect() end
+ for p,s in models do s.Model:Destroy();models[p]=nil end
+ map=nextMap;if not map then return end
+ for _,p in map:GetChildren() do added(p) end
+ addedConnection=map.ChildAdded:Connect(added)
+ removedConnection=map.ChildRemoved:Connect(function(p)local s=models[p];if s then s.Model:Destroy();models[p]=nil end end)
+end
+bind(map)
+if not village:GetAttribute('EventWorld') then
+ village.ChildAdded:Connect(function(v)if v.Name=='Halloween forest' then bind(v) end end)
+ village.ChildRemoved:Connect(function(v)if v==map then bind(nil) end end)
+end
 Run.RenderStepped:Connect(function(dt)
  local now=workspace:GetServerTimeNow()
  for p,s in models do if p.Parent then s.Frame=s.Frame:Lerp(p.CFrame,1-math.exp(-18*dt));Spider.Update(s,s.Frame,p:GetAttribute('Legs') or 8,p:GetAttribute('Moving'),now+(p:GetAttribute('SpiderSeed') or 0),p:GetAttribute('Dead')) end end
@@ -35,7 +47,7 @@ local function busy()for _,a in {'LocalShopActive','LocalDailyActive','LocalGift
 local elapsed=0
 Run.Heartbeat:Connect(function(dt)
  elapsed+=dt;if elapsed<.15 then return end;elapsed=0
- local man=map:FindFirstChild('ForestTrader');local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local h=player.Character and player.Character:FindFirstChildOfClass('Humanoid')
+ local man=map and map:FindFirstChild('ForestTrader');local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart');local h=player.Character and player.Character:FindFirstChildOfClass('Humanoid')
  local near=man and root and h and h.Health>0 and (root.Position-man.Position).Magnitude<8 and player:GetAttribute('ProfileReady') and not player:GetAttribute('Teleporting')
  if not near then if shade.Visible then close() end;dismissed=false;return end
  if shade.Visible and busy() then close();return end

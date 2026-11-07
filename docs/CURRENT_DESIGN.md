@@ -4,6 +4,14 @@ Annual event schedules use midnight UTC, repeating automatically without fixed y
 
 The server checks at startup, hourly and at exact schedule boundaries. Dates also guard entrance access, harvesting, trades and spider danger. Closure returns players in the forest to the village before removing seasonal models; saved forest positions are guarded on rejoin. Seasonal possessions are retained. EventSchedule holds reusable annual definitions, including dates crossing New Year; SeasonalService registers authored worlds/gates from those definitions. Future events need their own content and access integration as well as a schedule.
 
+## Christmas valley and advent presents (7 November 2026)
+
+Christmas appears at the shared seasonal entrance on14November, opens1December, starts its closing countdown20January and closes/disappears at the start of2February. All boundaries are midnight UTC and repeat annually across New Year. There is no entry level requirement. The360×380-stud snow clearing is larger than Halloween's260×290 area, with a70-stud decorated central fir, falling snow, surrounding smaller firs, Holly Lodge, Starfall Lodge, six idle elves, warm lanterns and25 numbered presents beneath the tree.
+
+Each present is personal and opens only on its matching UTC date,1–25December. Missed days cannot be collected later; January has no advent gifts. Claims save per calendar year and survive gameplay reset, preventing repeated rewards. Only today's unclaimed present offers Open present. Supplies and a fresh best level-unlocked pickaxe require bag space; a full bag leaves the gift unclaimed so the player can clear room that day. Coins/XP require no bag space. Coins and XP each use the ordinary10% daily-gift amount at the player's current level. Four pickaxe days grant one full-durability copy of the highest pickaxe their current level unlocks, independent of what they own. Existing possessions, wear and paid entitlements are preserved.
+
+Reward days: Coins1/6/10/15/20/24; XP2/8/13/17/23; three bread3/9/16/22; one three-charge village teleport orb4/11/18; one fresh four-use energy drink7/14/21; best unlocked pickaxe5/12/19/25.
+
 # Accepted game design
 
 Current as of 2026-10-28. This consolidates the user's decisions; earlier chat ideas are superseded where they conflict. Read PROGRESSION_LOGIC.md and ECONOMY.md for balance constraints and numbers.
