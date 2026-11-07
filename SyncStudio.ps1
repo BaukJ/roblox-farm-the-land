@@ -41,9 +41,13 @@ if ($ProjectOnly) {
     return
 }
 
-$rojo = Get-Command rojo -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$rojo = (Get-Command rojo -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $rojo) {
+    $localRojo = Join-Path $toolsDir 'rojo/rojo.exe'
+    if (Test-Path -LiteralPath $localRojo -PathType Leaf) { $rojo = $localRojo }
+}
 if (-not $rojo) {
     throw 'Rojo CLI is missing. Run rokit install from this repository or install the pinned Rojo version on PATH. See docs/DEVELOPMENT.md.'
 }
-& $rojo.Source serve $projectPath
+& $rojo serve $projectPath
 exit $LASTEXITCODE

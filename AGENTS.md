@@ -23,7 +23,7 @@ Current explicit user requests take precedence over these documents. When a new 
 
 ## Implementation rules
 
-- `src/` is the source of truth. Update the source files, synchronize Studio when available using `./SyncStudio.ps1` and the Rojo plugin, and rebuild the tracked `MiningValley-Shop.rbxlx`. See the [Rojo setup](docs/DEVELOPMENT.md#rojo-script-sync). Never fix only the loaded Studio copy.
+- `src/` is the source of truth. Update the source files, synchronize Studio when available using `./SyncStudio.cmd` and the Rojo plugin, and rebuild the tracked `MiningValley-Shop.rbxlx`. See the [Rojo setup](docs/DEVELOPMENT.md#rojo-script-sync). Never fix only the loaded Studio copy.
 - Keep configuration, pure progression/rules, server transactions, persistence, client UI and visuals separate. Follow the existing modules; do not consolidate everything into one script.
 - The server owns permissions, money, XP, inventory, durability, mining completion, recipes, range checks, timing and capacity checks. Clients request actions and display results. Never trust client amounts, prices, admin flags or item IDs without validation.
 - Keep save and placement IDs stable. Preserve possessions/wear/ore overflow during migrations. Never wipe a profile or fabricate progression just to accommodate a refactor or balance change.
