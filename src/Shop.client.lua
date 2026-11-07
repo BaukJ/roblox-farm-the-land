@@ -197,17 +197,17 @@ local function drawUpgrades()
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level>=d.MaxLevel
-   text.Text=d.Name.." "..level.."/"..d.MaxLevel.."\n"..d.Description..(d.Requires and Progression.Level(player,d.Requires)==0 and "\nBuy "..Config.Upgrades[d.Requires].Name.." first." or "")
+   text.Text=d.Name..(d.MaxLevel>1 and " "..level.."/"..d.MaxLevel or "").."\n"..d.Description..(d.Requires and Progression.Level(player,d.Requires)==0 and "\nBuy "..Config.Upgrades[d.Requires].Name.." first." or "")
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
     local nextLevel=math.min(level+1,d.MaxLevel)
     if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=nextLevel end
    end
    if id=="WarehouseCapacity" then text.Text="Warehouse box (+100 warehouse space)" end
-   cost.Text=max and "Max level" or quoteText(Progression.UpgradeQuote(player,id))
+   cost.Text=max and (d.MaxLevel==1 and "Owned" or "Max level") or quoteText(Progression.UpgradeQuote(player,id))
    local q=Progression.UpgradeQuote(player,id)
    UI.Affordability(row,cost,not max and affordable(q,true),not max and q.RequiredLevel or 1,Progression.PlayerLevel(player))
-   if max then cost.TextColor3=UI.Colors.Text end
+   UI.Completed(row,cost,max)
   end)
  end
  end
@@ -216,7 +216,9 @@ local function drawUpgrades()
   local row,text,cost=tile(grid,"DoubleXPPurchase","DoubleXP",Color3.fromRGB(174,121,239),function() request("DoubleXP") end)
   text.Text="Double XP\nPermanently earn twice the XP from mining."
   watch(function()
-   if player:GetAttribute("DoubleXPOwned") then cost.Text="Owned";return end
+   local owned=player:GetAttribute("DoubleXPOwned")==true
+   UI.Completed(row,cost,owned)
+   if owned then cost.Text="Owned";return end
    local info=passInfo[definition.Id]
    cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
    if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()
@@ -298,6 +300,7 @@ local function drawUpgrades()
    end
    row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
    if pouch and owned and rank<10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player)) end
+   UI.Completed(row,cost,owned and (not pouch or rank>=10))
   end)
  end
  if warehousePage then
@@ -310,7 +313,7 @@ local function drawUpgrades()
    local owned=player:GetAttribute("OreDropOffOwned")==true
    cost.Text=owned and "Owned" or quoteText(quote)
    UI.Affordability(row,cost,not owned and affordable(quote,true),owned and 1 or quote.RequiredLevel,Progression.PlayerLevel(player))
-   if owned then cost.TextColor3=UI.Colors.Text end
+   UI.Completed(row,cost,owned)
   end)
  else
   UI.Text(footer,"Bag upgrades: gold coins. Permanent extras: Robux.",UDim2.fromScale(1,1))

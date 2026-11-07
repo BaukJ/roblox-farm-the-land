@@ -65,6 +65,8 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 ## Shops and interfaces
 
+Single-purchase upgrades omit rank counters and show “Owned” after purchase. Completed upgrades and owned permanent extras retain the normal card background, have a gold rim, and cannot be clicked or selected. Ranked upgrades retain their final rank and maximum-level label.
+
 Admin controls include Level up, an adjacent Level100 shortcut that adds XP to the maximum-level threshold, and an additive100-million gold coin grant. Keep the actions in three rows of five columns, with +1 energy drink immediately beside +1 orb. The drink grant delivers one to the bag or retains it at the item shop when full. All grants remain server-authorized and require a loaded profile.
 The Level100 shortcut clears queued level-up celebrations and skips celebrations for its jump. Ordinary earned levels and the single Level up admin button still celebrate.
 

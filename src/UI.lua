@@ -107,6 +107,20 @@ function UI.Affordability(row,cost,affordable,required,level)
  row.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(49,51,56)
  cost.TextColor3=affordable and UI.Colors.Text or Color3.fromRGB(244,111,105)
 end
+function UI.Completed(row,cost,completed)
+ local rim=row:FindFirstChild("CompletedRim")
+ if not rim and completed then
+  rim=Instance.new("UIStroke");rim.Name="CompletedRim";rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+  rim.Color=UI.Colors.Gold;rim.Thickness=2;rim.Parent=row
+ end
+ if rim then rim.Enabled=completed end
+ row.Interactable=not completed;row.Active=not completed;row.Selectable=not completed;row.AutoButtonColor=not completed
+ if completed then
+  UI.LevelGate(row,1,1)
+  row.BackgroundColor3=UI.Colors.Row
+  cost:SetAttribute("CoinShortage",false);cost.TextColor3=UI.Colors.Text
+ end
+end
 function UI.Scroll(parent,size,position)
  local scroll=Instance.new("ScrollingFrame"); scroll.Size=size; scroll.Position=position; scroll.BackgroundTransparency=1
  scroll.BorderSizePixel=0; scroll.ScrollBarThickness=6; scroll.CanvasSize=UDim2.new(); scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y
