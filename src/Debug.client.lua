@@ -2,6 +2,7 @@ local player=game.Players.LocalPlayer
 local Input=game:GetService("UserInputService")
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
+local Clock=require(mining:WaitForChild("EventClock"))
 local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(700,278);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,"ADMIN",UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
@@ -31,9 +32,59 @@ reset=UI.Button(panel,"Reset progress",UDim2.new(1/5,-10,0,52),UDim2.new(1/5,12,
  end
 end);reset.Name="ResetProgress";reset.BackgroundColor3=Color3.fromRGB(130,60,56)
 UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,224),12)
-local function update()
+local dateOpen=false;local update
+local datePanel=Instance.new("Frame");datePanel.Name="EventDatePopup";datePanel.AnchorPoint=Vector2.new(.5,.5);datePanel.Position=UDim2.fromScale(.5,.5);datePanel.Size=UDim2.fromOffset(460,364);datePanel.BackgroundColor3=UI.Colors.Panel;datePanel.BorderSizePixel=0;datePanel.Visible=false;datePanel.Parent=gui
+Instance.new("UICorner",datePanel).CornerRadius=UDim.new(0,12)
+UI.Text(datePanel,"DATE OVERRIDE",UDim2.new(1,-76,0,34),UDim2.fromOffset(16,8),20)
+local function closeDate()dateOpen=false;update()end
+UI.Button(datePanel,"X",UDim2.fromOffset(36,30),UDim2.new(1,-48,0,10),closeDate).Name="CloseDate"
+UI.Text(datePanel,"Current date (UTC)",UDim2.new(1,-32,0,18),UDim2.fromOffset(16,94),13)
+local currentDate=UI.Text(datePanel,"",UDim2.new(1,-32,0,27),UDim2.fromOffset(16,114),17);currentDate.Name="CurrentDate"
+UI.Text(datePanel,"Date override (UTC)",UDim2.new(1,-32,0,18),UDim2.fromOffset(16,151),13)
+local overrideDate=UI.Text(datePanel,"",UDim2.new(1,-32,0,27),UDim2.fromOffset(16,171),17);overrideDate.Name="OverrideDate"
+UI.Text(datePanel,"Days ahead (+) / behind (−)",UDim2.new(1,-32,0,20),UDim2.fromOffset(16,208),14)
+local days=Instance.new("TextBox");days.Name="DayOffset";days.Size=UDim2.new(1,-152,0,44);days.Position=UDim2.fromOffset(76,237);days.BackgroundColor3=UI.Colors.Row;days.TextColor3=UI.Colors.Text;days.Font=Enum.Font.GothamBold;days.TextSize=20;days.Text="0";days.ClearTextOnFocus=false;days.MultiLine=false;days.Parent=datePanel
+Instance.new("UICorner",days).CornerRadius=UDim.new(0,7)
+local status=UI.Text(datePanel,"",UDim2.new(1,-32,0,20),UDim2.fromOffset(16,285),12);status.Name="DateValidation"
+local months={"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"}
+local function formatDate(now)
+ local date=DateTime.fromUnixTimestamp(math.floor(now)):ToUniversalTime()
+ return string.format("%02d %s %04d  %02d:%02d:%02d",date.Day,months[date.Month],date.Year,date.Hour,date.Minute,date.Second)
+end
+local saveDate
+local function renderDate()
+ local value=tonumber(days.Text);local valid=Clock.ValidDays(value)
+ local now=workspace:GetServerTimeNow()
+ currentDate.Text=formatDate(now)
+ overrideDate.Text=valid and formatDate(now+value*86400) or "—"
+ status.Text=valid and "" or "Enter a whole number between -36525 and 36525."
+ if saveDate then saveDate.Active=valid;saveDate.AutoButtonColor=valid;saveDate.TextTransparency=valid and 0 or .5 end
+end
+local function stepDate(delta)
+ local value=tonumber(days.Text);if not Clock.ValidDays(value) then value=Clock.Days() end
+ days.Text=tostring(math.clamp(value+delta,-Clock.MaxDays,Clock.MaxDays))
+end
+UI.Button(datePanel,"−",UDim2.fromOffset(44,44),UDim2.fromOffset(16,237),function()stepDate(-1)end).Name="DecreaseDay"
+UI.Button(datePanel,"+",UDim2.fromOffset(44,44),UDim2.new(1,-60,0,237),function()stepDate(1)end).Name="IncreaseDay"
+UI.Button(datePanel,"Reset date",UDim2.fromOffset(132,34),UDim2.fromOffset(16,50),function()days.Text="0";renderDate()end).Name="ResetDate"
+saveDate=UI.Button(datePanel,"Save",UDim2.new(1,-32,0,38),UDim2.fromOffset(16,310),function()
+ local value=tonumber(days.Text);if not Clock.ValidDays(value) then return end
+ mining.GameRequest:FireServer("Debug","EventDate",value);closeDate()
+end);saveDate.Name="SaveDate"
+days:GetPropertyChangedSignal("Text"):Connect(renderDate)
+UI.Button(panel,"Date override",UDim2.new(1/5,-10,0,52),UDim2.new(4/5,12,0,160),function()
+ if player:GetAttribute("AdminEnabled")~=true then return end
+ days.Text=tostring(Clock.Days());dateOpen=true;renderDate();update()
+end).Name="DateOverride"
+local dateElapsed=0;game:GetService("RunService").Heartbeat:Connect(function(dt)
+ dateElapsed+=dt;if dateElapsed<.2 then return end;dateElapsed=0
+ if datePanel.Visible then renderDate() end
+end)
+update=function()
  gui.Enabled=player:GetAttribute("AdminEnabled")==true
- panel.Visible=player:GetAttribute("LocalDebugEnabled")==true
+ local visible=gui.Enabled and player:GetAttribute("LocalDebugEnabled")==true
+ if not visible then dateOpen=false end
+ panel.Visible=visible and not dateOpen;datePanel.Visible=visible and dateOpen
  fly.Text=player:GetAttribute("StudioFlying") and "Fly: ON • stop" or "Fly: OFF"
  if not panel.Visible then armedUntil=0;reset.Text="Reset progress" end
 end
@@ -46,5 +97,7 @@ UI.Responsive(gui,function(small,viewport)
  local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
  if viewport.X<100 or viewport.Y<100 then return end
  scale.Scale=math.clamp(math.min(1,(viewport.Y-100)/278,(viewport.X-20)/700),.1,1)
+ local dateScale=datePanel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",datePanel)
+ dateScale.Scale=math.clamp(math.min(1,(viewport.Y-32)/364,(viewport.X-24)/460),.1,1)
 end)
 update()

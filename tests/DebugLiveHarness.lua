@@ -1,4 +1,6 @@
 local touched=false
+local dateCalls={}
+local SeasonalService={SetDays=function(value)table.insert(dateCalls,value);return true end}
 local RunService={IsStudio=function() return false end}
 
 local Shop={Give=function() touched=true end}

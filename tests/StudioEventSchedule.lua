@@ -3,6 +3,7 @@
 -- No server/profile mutations; stop Play to restore.
 assert(game:GetService('RunService'):IsClient())
 local Schedule=require(game.ReplicatedStorage.Mining.EventSchedule)
+local Clock=require(game.ReplicatedStorage.Mining.EventClock)
 for year=2026,2037 do
  local function at(m,d)return DateTime.fromUniversalTime(year,m,d).UnixTimestamp end
  assert(not Schedule.State('Halloween',at(10,1)-1).Visible)
@@ -23,11 +24,11 @@ task.wait(1)
 local countdown=board:WaitForChild('Countdown')
 assert(countdown.Visible and countdown.Text:find('Ends in ',1,true)==1)
 assert(countdown.TextFits and board.Title.TextFits,'Countdown/title must fit')
-local text=Schedule.Caption('Halloween',workspace:GetServerTimeNow())
+local text=Schedule.Caption('Halloween',Clock.Now())
 assert(countdown.Text==text,'Live server-time caption')
 print('PASS native annual UTC dates, live event sign and text fit',camera.ViewportSize,countdown.Text)
 -- Advance only this client's display clock; server permissions never change.
-local original=Schedule.Caption;local began=workspace:GetServerTimeNow()
+local original=Schedule.Caption;local began=Clock.Now()
 local opening=DateTime.fromUniversalTime(2037,10,15).UnixTimestamp
 Schedule.Caption=function(id,now)
  if id=='Halloween' then return original(id,opening-90+now-began) end

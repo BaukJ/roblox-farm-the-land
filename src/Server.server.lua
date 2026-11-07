@@ -188,7 +188,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
- elseif action=="Debug" then message=Debug.Execute(player,a)
+ elseif action=="Debug" then message=Debug.Execute(player,a,b)
  elseif action=="TutorialSeen" then
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)

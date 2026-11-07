@@ -9,10 +9,15 @@ local resetRequests={}
 function Debug.Allowed(player)
  return RunService:IsStudio() or Config.AdminUserIds[player.UserId]==true
 end
-function Debug.Execute(player,action)
+function Debug.Execute(player,action,value)
  -- The server enforces this, even if a live client manually sends a debug request.
  if not Debug.Allowed(player) or not player:GetAttribute("ProfileReady") then return end
- if action=="CompleteTutorial" then
+ if action=="EventDate" then
+  local clock=require(game.ReplicatedStorage.Mining.EventClock)
+  if not clock.ValidDays(value) then return "Enter a whole number of days between -36525 and 36525." end
+  require(script.Parent.SeasonalService).SetDays(value)
+  return value==0 and "Date reset." or ("Date offset saved: "..(value>0 and "+" or "")..value..(math.abs(value)==1 and " day." or " days."))
+ elseif action=="CompleteTutorial" then
   -- Energy step 5 skips the recovery tutorial without playing its completion effect.
   player:SetAttribute("EnergyChecklistStep",5)
   player:SetAttribute("ChecklistStep",0)

@@ -60,7 +60,7 @@ assert(Schedule.Caption('Christmas',DateTime.fromUniversalTime(2036,11,14).UnixT
 assert(Schedule.State('Christmas',DateTime.fromUniversalTime(2036,12,1).UnixTimestamp).Open)
 print('PASS 12 annual cycles, exact UTC boundaries, next-year recurrence, countdown units and overlapping New Year event')
 """.replace('ROWS', rows).replace('SOURCE', (root / 'src/EventSchedule.lua').read_text(encoding='utf-8'))
-service = (root / 'src/SeasonalService.lua').read_text(encoding='utf-8').replace('require(game.ReplicatedStorage.Mining.EventSchedule)', 'Schedule')
+service = (root / 'src/SeasonalService.lua').read_text(encoding='utf-8').replace('require(game.ReplicatedStorage.Mining.EventSchedule)', 'Schedule').replace('require(game.ReplicatedStorage.Mining.EventClock)', 'Clock')
 bundle += """
 local clock=DateTime.fromUniversalTime(2026,10,1).UnixTimestamp-1
 local attrs={};local forest={SetAttribute=function()end};local gate={SetAttribute=function()end}
@@ -75,17 +75,22 @@ local player={Character=character,GetAttribute=function(_,key)return key=='Profi
 local map={FindFirstChild=function(_,name)if name=='Halloween forest' then return forest elseif name=='Christmas valley' then return winter elseif name=='Seasonal event path' then return path end end,SetAttribute=function(_,k,v)attrs[k]=v end}
 forest.Parent=map;gate.Parent=path
 local workspace={MiningValley=map,GetServerTimeNow=function()return clock end,FindFirstChild=function()return map end}
-local game={GetService=function()return {Heartbeat={Connect=function()end}} end,ServerStorage={},Players={GetPlayers=function()return {player} end}}
-local spawns,ejections=0,0
-local task={spawn=function()spawns+=1 end}
+local connections=0;local heartbeat;local calendarAttrs={}
+local mining={GetAttribute=function(_,key)return calendarAttrs[key]end,SetAttribute=function(_,key,value)calendarAttrs[key]=value end}
+local game={ReplicatedStorage={Mining=mining},GetService=function()return {Heartbeat={Connect=function(_,callback)connections+=1;heartbeat=callback end}} end,ServerStorage={},Players={GetPlayers=function()return {player} end}}
+local typeof=type
+local Clock=(function()
+CLOCKSOURCE
+end)()
+local ejections=0
 local script={Parent={EventTravel={}}}
 local function require()return {ForestAccess=function()ejections+=1 end,Stop=function()end,Capture=function()end}end
 local Seasons=(function()
 SERVICE
 end)()
-Seasons.Start();assert(spawns==1 and ejections==1)
+Seasons.Start();assert(connections==1 and ejections==1)
 assert(forest.Parent==game.ServerStorage and gate.Parent==game.ServerStorage and not attrs.HalloweenVisible)
-clock+=1;Seasons.Refresh();assert(forest.Parent==map and gate.Parent==path and attrs.HalloweenVisible and not attrs.HalloweenOpen)
+clock+=1;heartbeat(.2);assert(forest.Parent==map and gate.Parent==path and attrs.HalloweenVisible and not attrs.HalloweenOpen)
 clock=DateTime.fromUniversalTime(2026,10,15).UnixTimestamp;Seasons.Refresh();assert(Seasons.Open('Halloween') and attrs.HalloweenOpen)
 clock=DateTime.fromUniversalTime(2026,11,10).UnixTimestamp;Seasons.Refresh();assert(not Seasons.Open('Halloween') and forest.Parent==game.ServerStorage and gate.Parent==game.ServerStorage)
 assert(Seasons.Forest()==forest,'Retain hidden forest for saved-position access checks')
@@ -98,9 +103,22 @@ Seasons.Guard(player);assert(winterEjections==0)
 clock=DateTime.fromUniversalTime(2038,2,2).UnixTimestamp;Seasons.Refresh()
 assert(winterEjections==1 and root.Position.Z==-8 and winter.Parent==game.ServerStorage and winterGate.Parent==game.ServerStorage,'Closing Christmas must return players before hiding the world')
 assert(Seasons.Forest()==forest)
-Seasons.Start();assert(spawns==1,'Only one recurring scheduler')
+Seasons.Start();assert(connections==1,'Only one recurring scheduler')
+clock=DateTime.fromUniversalTime(2026,11,1).UnixTimestamp;root.Position={X=0,Y=3,Z=-10};Seasons.SetDays(0)
+assert(Seasons.Open('Halloween') and not Seasons.Open('Christmas'))
+assert(Seasons.SetDays(30) and Clock.Days()==30 and Clock.Now()==clock+30*86400)
+assert(not attrs.HalloweenVisible and attrs.ChristmasOpen and winter.Parent==map,'Saving offset must refresh immediately and clear cached access')
+local advanced=Clock.Now();clock+=123;assert(Clock.Now()-advanced==123 and Clock.Days()==30,'Offset must preserve advancing time')
+root.Position={X=170,Y=3,Z=350};local beforeClosing=winterEjections
+assert(Seasons.SetDays(-17) and attrs.HalloweenOpen and not attrs.ChristmasVisible,'Negative offsets must immediately restore Halloween')
+assert(winterEjections==beforeClosing+1 and root.Position.Z==-8,'Switching directly into open Halloween must still evacuate the larger closing Christmas area')
+for _,bad in {'23',1.5,0/0,math.huge,-math.huge,36526,-36526,false} do assert(not Seasons.SetDays(bad) and Clock.Days()==-17) end
+assert(Seasons.SetDays(0) and attrs.HalloweenOpen and not attrs.ChristmasVisible and Clock.Now()==clock,'Reset must immediately return to real date')
+assert(Seasons.SetDays(30));clock=DateTime.fromUniversalTime(2027,2,2).UnixTimestamp-30*86400;heartbeat(.2)
+assert(not attrs.ChristmasVisible,'Scheduled boundary after override must use new calendar')
+print('PASS positive/negative/zero date offsets, live seconds, invalid input, instant access/visibility refresh and rescheduled boundary')
 print('PASS actual seasonal service startup, hide/show, access, retained models and reopening after 11 years')
-""".replace('SERVICE', service)
+""".replace('SERVICE', service).replace('CLOCKSOURCE', (root / 'src/EventClock.lua').read_text(encoding='utf-8'))
 target = root / '.tools/EventScheduleTests.lua'
 target.write_text(bundle, encoding='utf-8')
 subprocess.run([str(root / '.tools/luau/luau.exe'), str(target)], check=True)

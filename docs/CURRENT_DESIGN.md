@@ -4,6 +4,12 @@ Annual event schedules use midnight UTC, repeating automatically without fixed y
 
 The server checks at startup, hourly and at exact schedule boundaries. Dates also guard entrance access, harvesting, trades and spider danger. Closure returns players in the forest to the village before removing seasonal models; saved forest positions are guarded on rejoin. Seasonal possessions are retained. EventSchedule holds reusable annual definitions, including dates crossing New Year; SeasonalService registers authored worlds/gates from those definitions. Future events need their own content and access integration as well as a schedule.
 
+## Admin date override (7 November 2026)
+
+Admin → Date override opens a popup showing the real current UTC date/time and the live preview date/time. A signed whole-day box has minus on the left and plus on the right, stepping one day. Reset date stages zero; Save applies the offset or reset immediately through the ordinary seasonal refresh process. Closing without Save discards the draft. Both clocks keep ticking; the effective event date is always real server time plus the saved number of24-hour days. The accepted range is−36,525 to+36,525 days.
+
+The offset is server-wide and lasts only for that server session. It controls seasonal visibility/access, countdowns and advent eligibility together. It does not change elapsed-time systems, inventory wear, persistence locks or ordinary daily gifts/quests. Only server-verified admins with ready profiles can save an offset. It is not a profile setting or a published place setting.
+
 ## Christmas valley and advent presents (7 November 2026)
 
 Christmas appears at the shared seasonal entrance on14November, opens1December, starts its closing countdown20January and closes/disappears at the start of2February. All boundaries are midnight UTC and repeat annually across New Year. There is no entry level requirement. The360×380-stud snow clearing is larger than Halloween's260×290 area, with a70-stud decorated central fir, falling snow, surrounding smaller firs, Holly Lodge, Starfall Lodge, six idle elves, warm lanterns and25 numbered presents beneath the tree.

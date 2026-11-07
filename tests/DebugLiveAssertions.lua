@@ -1,7 +1,7 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action)==nil) end
+for _,action in ipairs({'EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
@@ -9,6 +9,13 @@ local admin={UserId=5868545923,leaderstats={Cash={Value=5}},GetAttribute=functio
 assert(debugTools.Allowed(admin))
 assert(debugTools.Allowed({UserId=11881557245}),"BaukMasterTest must have live admin access")
 assert(not debugTools.Allowed({UserId=11881557246,Name="BaukMasterTest"}),"Admin access must use permanent IDs, never names")
+assert(debugTools.Execute(admin,"EventDate",23) and dateCalls[1]==23)
+assert(debugTools.Execute(admin,"EventDate",-5) and dateCalls[2]==-5)
+assert(debugTools.Execute(admin,"EventDate",0)=="Date reset." and dateCalls[3]==0)
+for _,bad in {"23",1.5,0/0,math.huge,-math.huge,36526,-36526,false} do debugTools.Execute(admin,"EventDate",bad);assert(#dateCalls==3,"Invalid offset reached seasonal refresh") end
+adminAttrs.ProfileReady=false;debugTools.Execute(admin,"EventDate",4);assert(#dateCalls==3);adminAttrs.ProfileReady=true
+assert(debugTools.Execute(p,"EventDate",24)==nil and #dateCalls==3,"Forged admin offset must be rejected")
+print("PASS admin-only signed integer date offsets, reset, invalid input and profile guards")
 adminAttrs.ChecklistStep=15;adminAttrs.ChecklistCount=29;adminAttrs.ChecklistSold=21
 adminAttrs.EnergyChecklistStep=3;adminAttrs.TutorialStep=0;adminAttrs.TutorialSeenStep=-1
 adminAttrs.XP=37;adminAttrs.BagTipSeen=false

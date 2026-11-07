@@ -1,8 +1,9 @@
 -- Keep authored models intact off-season so the same server can reopen next year.
 local Schedule=require(game.ReplicatedStorage.Mining.EventSchedule)
-local Service={};local records={};local availability={};local started=false
+local Clock=require(game.ReplicatedStorage.Mining.EventClock)
+local Service={};local records={};local availability={};local started=false;local nextCheck=0
 function Service.Open(id)
- local now=workspace:GetServerTimeNow();local cached=availability[id]
+ local now=Clock.Now();local cached=availability[id]
  if not cached or now<cached.CheckedAt or now>=cached.NextChange then
   cached=Schedule.State(id,now);cached.CheckedAt=now;availability[id]=cached
  end
@@ -12,8 +13,10 @@ function Service.Forest()
  if Service.Open('Christmas') then return nil end
  local record=records.Halloween;return record and record.Forest
 end
-function Service.Guard(player)
- local record=records.Christmas;if not record or Service.Open('Christmas') or Service.Open('Halloween') or player:GetAttribute('ProfileReady')~=true then return end
+function Service.Guard(player,force)
+ local record=records.Christmas
+ if not record or player:GetAttribute('ProfileReady')~=true then return end
+ if not force and (Service.Open('Christmas') or Service.Open('Halloween')) then return end
  local c=player.Character;local root=c and c:FindFirstChild('HumanoidRootPart');local h=c and c:FindFirstChildOfClass('Humanoid')
  if not root or not h or h.Health<=0 then return end
  local frame=record.Forest:GetAttribute('SeasonFrame');local at=frame:PointToObjectSpace(root.Position)
@@ -24,20 +27,30 @@ function Service.Guard(player)
  require(script.Parent.PlayerPosition).Capture(player)
 end
 function Service.Refresh()
+ availability={}
+ local now=Clock.Now();nextCheck=now+3600
  local map=workspace:FindFirstChild('MiningValley');if not map then return end
  for id,record in records do
-  local state=Schedule.State(id,workspace:GetServerTimeNow())
+  local state=Schedule.State(id,now)
+  if state.NextChange then nextCheck=math.min(nextCheck,state.NextChange) end
   if not state.Open and record.Forest.Parent==map and id=='Halloween' then
    for _,player in game.Players:GetPlayers() do require(script.Parent.EventTravel).ForestAccess(player,os.clock(),record.Forest) end
   end
-  if id=='Christmas' and not state.Open then for _,player in game.Players:GetPlayers() do Service.Guard(player) end end
+  if id=='Christmas' and not state.Open then for _,player in game.Players:GetPlayers() do Service.Guard(player,record.Forest.Parent==map) end end
   record.Forest.Parent=state.Visible and map or game.ServerStorage
   if record.Gate then record.Gate.Parent=state.Visible and record.Path or game.ServerStorage end
   map:SetAttribute(id..'Visible',state.Visible);map:SetAttribute(id..'Open',state.Open)
  end
 end
+function Service.SetDays(days)
+ if not Clock.ValidDays(days) then return false end
+ game.ReplicatedStorage.Mining:SetAttribute(Clock.Attribute,days)
+ Service.Refresh()
+ return true
+end
 function Service.Start()
  if started then return end;started=true
+ if game.ReplicatedStorage.Mining:GetAttribute(Clock.Attribute)==nil then game.ReplicatedStorage.Mining:SetAttribute(Clock.Attribute,0) end
  local map=workspace.MiningValley
  for id,event in Schedule.Events do
   local path=event.Path and map:FindFirstChild(event.Path);local forest=event.World and map:FindFirstChild(event.World)
@@ -50,14 +63,8 @@ function Service.Start()
  Service.Refresh()
  local elapsed=0;game:GetService('RunService').Heartbeat:Connect(function(dt)
   elapsed+=dt;if elapsed<.2 then return end;elapsed=0
+  if Clock.Now()>=nextCheck then Service.Refresh() end
   for _,player in game.Players:GetPlayers() do Service.Guard(player) end
- end)
- task.spawn(function()
-  while true do
-   local now=workspace:GetServerTimeNow();local delay=3600
-   for id in records do local nextChange=Schedule.State(id,now).NextChange;if nextChange then delay=math.min(delay,math.max(.05,nextChange-now)) end end
-   task.wait(delay);Service.Refresh()
-  end
  end)
 end
 return Service

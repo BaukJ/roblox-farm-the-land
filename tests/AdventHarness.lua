@@ -1,4 +1,4 @@
-local now=1;local month=12;local open=true;local obstructed=false;local failSave=false;local beforeGrant
+local now=1;local Clock={Now=function()return now end};local month=12;local open=true;local obstructed=false;local failSave=false;local beforeGrant
 DateTime={fromUnixTimestamp=function(n)return {ToUniversalTime=function()return {Year=2026+math.floor(n/1000),Month=month,Day=n%1000}end}end}
 local vector={};vector.__index=function(v,k)if k=='Magnitude' then return math.sqrt(v.X*v.X+v.Y*v.Y+v.Z*v.Z)end end
 vector.__sub=function(a,b)return setmetatable({X=a.X-b.X,Y=a.Y-b.Y,Z=a.Z-b.Z},vector)end
@@ -20,7 +20,8 @@ local function fixture(level)
  return p,present,attrs,root,h
 end
 local function run(Service)
- for level=1,100 do for day=1,25 do
+ for level=1,100 do now=2;local dated,dateBox=fixture();Service.Claim(dated,2,dateBox);assert(dated:GetAttribute('AdventClaims')==2,"Advent claims must use the offset clock by default")
+ for day=1,25 do
   local reward=Advent.Reward(level,day);assert(reward and reward.Text and reward.Spaces>=0)
   if reward.Pickaxe then
    assert(Config.Pickaxes[reward.Pickaxe].RequiredLevel<=level)

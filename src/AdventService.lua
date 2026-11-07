@@ -4,6 +4,7 @@ local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Seasons=require(script.Parent.SeasonalService)
 local Profiles=require(script.Parent.ProfileStore)
 local Items=require(script.Parent.BagItems)
+local Clock=require(game.ReplicatedStorage.Mining.EventClock)
 local Service={};local busy={};local bound={}
 local function eligible(player,day,present,now)
  if not player.Parent or player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') then return nil,'Please wait a moment before opening a present.' end
@@ -23,7 +24,7 @@ local function eligible(player,day,present,now)
 end
 function Service.Claim(player,day,present,clock)
  if typeof(day)~='number' or day%1~=0 or day<1 or day>25 or busy[player] then return end
- local now=clock or os.time
+ local now=clock or Clock.Now
  local reward,message=eligible(player,day,present,now());if not reward then return message end
  busy[player]=true;local awarded=false
  Profiles.GrantReward(player,function()

@@ -1,6 +1,7 @@
 local Players=game:GetService('Players');local Run=game:GetService('RunService')
 local player=Players.LocalPlayer;local map=workspace:WaitForChild('MiningValley')
 local Advent=require(game.ReplicatedStorage.Mining:WaitForChild('AdventRules'))
+local Clock=require(game.ReplicatedStorage.Mining:WaitForChild('EventClock'))
 local Schedule=require(game.ReplicatedStorage.Mining:WaitForChild('EventSchedule'))
 local snow=Instance.new('Part');snow.Name='Local Christmas snowfall';snow.Size=Vector3.new(90,.1,90);snow.Anchored=true;snow.CanCollide=false;snow.CanTouch=false;snow.CanQuery=false;snow.Transparency=1;snow.Parent=workspace
 local flakes=Instance.new('ParticleEmitter');flakes.Name='Falling snow';flakes.Texture='rbxasset://textures/particles/sparkles_main.dds';flakes.Color=ColorSequence.new(Color3.fromRGB(245,251,255));flakes.LightEmission=.4;flakes.Size=NumberSequence.new(.18);flakes.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.08,.12),NumberSequenceKeypoint.new(.85,.12),NumberSequenceKeypoint.new(1,1)});flakes.Lifetime=NumberRange.new(7,10);flakes.Rate=100;flakes.Speed=NumberRange.new(5,8);flakes.SpreadAngle=Vector2.new(12,12);flakes.EmissionDirection=Enum.NormalId.Bottom;flakes.Acceleration=Vector3.new(1,-.25,.3);flakes.Rotation=NumberRange.new(0,360);flakes.RotSpeed=NumberRange.new(-20,20);flakes.Enabled=false;flakes.Parent=snow
@@ -45,8 +46,8 @@ Run.Heartbeat:Connect(function()
  for elf,origin in elves do
   if elf.Parent and eye and (eye-origin.Position).Magnitude<220 then elf:PivotTo(origin*CFrame.new(0,math.sin(now*1.7+origin.Position.X)*.08,0)*CFrame.Angles(0,math.sin(now*.7+origin.Position.X)*.06,0)) end
  end
- local second=math.floor(now);if second==lastSecond then return end;lastSecond=second
- local year,today=Advent.Today(now);local open=Schedule.State('Christmas',now).Open
+ local date=Clock.Now();local second=math.floor(date);if second==lastSecond then return end;lastSecond=second
+ local year,today=Advent.Today(date);local open=Schedule.State('Christmas',date).Open
  for box,record in gifts do if box.Parent then
   local claimed=year and Advent.Claimed(player:GetAttribute('AdventYear'),player:GetAttribute('AdventClaims'),year,record.Day)
   local available=open and today==record.Day and not claimed and player:GetAttribute('ProfileReady')==true

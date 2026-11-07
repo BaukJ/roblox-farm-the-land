@@ -1,4 +1,5 @@
 local Schedule=require(game.ReplicatedStorage.Mining:WaitForChild('EventSchedule'))
+local Clock=require(game.ReplicatedStorage.Mining:WaitForChild('EventClock'))
 local Run=game:GetService('RunService');local map=workspace:WaitForChild('MiningValley');local titles={}
 -- Draw the return words in screen space: Roblox distance fog can cull even
 -- AlwaysOnTop billboards beyond FogEnd. Projection keeps their real perspective.
@@ -9,9 +10,9 @@ local function added(v)if v:IsA('BillboardGui') and v.Name=='EventTitle' then ti
 for _,v in map:GetDescendants() do added(v) end;map.DescendantAdded:Connect(added);map.DescendantRemoving:Connect(function(v)titles[v]=nil end)
 Run.RenderStepped:Connect(function()
  home.Visible=false
- local t=workspace:GetServerTimeNow();local second=math.floor(t)
+ local t=workspace:GetServerTimeNow();local date=Clock.Now();local second=math.floor(date)
  if second~=lastSecond then
-  lastSecond=second;for id in Schedule.Events do captions[id],seasons[id]=Schedule.Caption(id,t) end
+  lastSecond=second;for id in Schedule.Events do captions[id],seasons[id]=Schedule.Caption(id,date) end
  end
  local camera=workspace.CurrentCamera;local available=camera and camera.ViewportSize.X-24 or 650
  for gui in titles do if gui.Parent then
