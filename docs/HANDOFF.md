@@ -1,6 +1,10 @@
+## 7 November 2026 - Retired standalone Halloween build
+
+Removed MiningValley-Halloween.rbxlx, BuildEvent.ps1 and standalone forest assets. Build.ps1 now produces only MiningValley-Shop.rbxlx. Updated the event bake helper and regression check to use the integrated forest only. The main map and gameplay sources are unchanged; legacy cross-place arrival compatibility remains. The separate cloud forest is no longer needed by the current integrated map. No cloud removal, publication or push performed. Build passed with no main-place diff. BakedEventWorlds passed against the pre-cleanup HEAD main place; its historical October baseline failed because mining rooms have since changed, so the check now accepts an optional current baseline. git diff --check passed. No gameplay source changes; RunCore and Studio checks were not run for this build-only cleanup.
+
 ## Rojo script sync
 
-`./SyncStudio.ps1` generates the Rojo project and serves it on localhost. It shares the script layout with `Build.ps1`. The project targets the village and preserves Studio instances outside the script mapping. The existing build still produces both place files.
+`./SyncStudio.ps1` generates the Rojo project and serves it on localhost. It shares the script layout with `Build.ps1`. The project targets the village and preserves Studio instances outside the script mapping. The build now produces only the main place, including the integrated forest (7 November cleanup below).
 
 Rojo 7.7.1 served the generated project successfully. Its script-only build matched all 132 village scripts by path, class and source. RunCore passed and both place files rebuilt with no Git diff. The first Studio plugin connection still needs checking on a disposable local copy.
 

@@ -94,5 +94,3 @@ $mountainTemplate=$mountainAsset.SelectSingleNode('/roblox/Item').OuterXml
 $xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
 [System.IO.File]::WriteAllText((Join-Path $root 'MiningValley-Shop.rbxlx'), $xml)
 Write-Output 'Built MiningValley-Shop.rbxlx'
-
-if (Test-Path (Join-Path $root 'assets/EventForest.xml')) { & (Join-Path $root 'BuildEvent.ps1') }
