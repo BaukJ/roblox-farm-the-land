@@ -1,3 +1,9 @@
+## 7 November 2026 - Tutorial button glow
+
+Added layered outer blue rims matching the floor arrows for active Wooden/Copper purchases, Continuous Mining/Run, bread recovery and bag sale navigation. Sell All is highlighted only on the bag grid. Contextual Mine glows only near Clay for checklist step 2. Tutorial.client follows the same objective/paired-sale/recovery routing as the arrows; existing completion/affordability/input styling stays separate.
+
+RunCore and main-place build passed. Four changed sources synchronized through the existing Studio Rojo connection. Isolated EDIT desktop240px/phone170px native glow creation, colour and toggle/reuse assertions passed, and the top purchase/temple cards were visually reviewed. Full tutorial playthrough, actual touch actions and physical phone checks remain unverified. Existing Shop footer, Welcome, public/ and generated-place work preserved; generated place includes existing changes and remains outside the source commit. No publication/push.
+
 ## 7 November 2026 - Completed upgrade cards
 
 Single-purchase upgrades omit rank counters and show Owned after purchase. Completed ranks, permanent passes, ore drop-off and the final second-bag rank use a gold rim, normal background and disabled interaction/selection. Ranked upgrades retain their maximum label. RunCore, main-place build and diff checks passed. Sources synchronized into the existing Studio EDIT session; isolated native desktop240px/phone170px cards passed completion/restoration assertions and visual review. Full shop touch/device interaction was not tested. Temporary CoreGui review removed. No publish/push. Existing Shop footer and Welcome edits preserved; rebuilt place includes them and remains outside the source commit.

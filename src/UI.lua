@@ -1,6 +1,25 @@
 local Input=game:GetService("UserInputService")
 local UI={}
 UI.ShopPanelTransparency=.1
+UI.TutorialBlue=Color3.fromRGB(39,211,235)
+-- Separate decoration leaves purchase/completion styling and input untouched.
+function UI.TutorialGlow(button,enabled)
+ if not button then return end
+ local glow=button:FindFirstChild("TutorialGlow")
+ if not glow and enabled then
+  glow=Instance.new("Frame");glow.Name="TutorialGlow";glow.BackgroundTransparency=1
+  glow.Size=UDim2.new(1,4,1,4);glow.Position=UDim2.fromOffset(-2,-2)
+  glow.Active=false;glow.ZIndex=button.ZIndex+3;glow.Parent=button
+  for _,layer in {{10,.94},{6,.82},{2,.05}} do
+   local rim=Instance.new("Frame");rim.BackgroundTransparency=1;rim.Size=UDim2.fromScale(1,1);rim.ZIndex=glow.ZIndex;rim.Parent=glow
+   local corner=button:FindFirstChildOfClass("UICorner")
+   local round=Instance.new("UICorner");round.CornerRadius=corner and corner.CornerRadius or UDim.new(0,7);round.Parent=rim
+   local stroke=Instance.new("UIStroke");stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+   stroke.Color=UI.TutorialBlue;stroke.Thickness=layer[1];stroke.Transparency=layer[2];stroke.Parent=rim
+  end
+ end
+ if glow then glow.Visible=enabled==true end
+end
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Gold=Color3.fromRGB(244,198,93),Accent=Color3.fromRGB(63,142,112)}
 -- Shared HUD positions keep gifts, gold and storage readable on narrow screens.
 function UI.HUDLayout(viewport)

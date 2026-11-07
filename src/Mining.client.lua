@@ -150,6 +150,7 @@ RunService.RenderStepped:Connect(function()
  local actionTitle=drinking and (tool and tool:GetAttribute("SpannerTool") and "Repair" or tool and tool:GetAttribute("TorchTool") and "Place torch" or tool and tool:GetAttribute("TeleportCrystalTool") and "Teleport" or tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
  if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
  UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil,true)
+ UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not drinking and target~=nil and target:GetAttribute("OreType")=="Clay")
 	local debugEnabled=player:GetAttribute("LocalDebugEnabled")==true
  hint.Visible = debugEnabled and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
 	if target then

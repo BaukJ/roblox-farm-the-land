@@ -375,6 +375,7 @@ local function drawSell()
   end
   if not next(details) then labelRow("No ores here to sell.",50) end
   local sellButton=UI.Button(footer,"Sell All",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),function()sell(true)end);sellButton.Name="SellButton"
+  sellButton:SetAttribute("TutorialBagSale",source=="Bag")
   watch(function()
    sellTotal=0;sellUnits=0
    for _,id in Config.InventoryOreOrder do

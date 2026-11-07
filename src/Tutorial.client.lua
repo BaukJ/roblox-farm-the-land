@@ -3,6 +3,17 @@ local Trail=require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("
 local Checklist=require(game.ReplicatedStorage.Mining.Checklist)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local UI=require(game.ReplicatedStorage.Mining.UI)
+local buttonNames={Wooden="Pickaxe_Wooden",Copper="Pickaxe_Copper",ContinuousMining="Upgrade_ContinuousMining",Run="Upgrade_Run",BuyBread="BuyBread"}
+local buttons={}
+local playerGui=player:WaitForChild("PlayerGui")
+local function trackButton(button)
+ if not button:IsA("GuiButton") then return end
+ buttons[button]=true
+ button.Destroying:Once(function() buttons[button]=nil end)
+end
+playerGui.DescendantAdded:Connect(trackButton)
+for _,button in playerGui:GetDescendants() do trackButton(button) end
 -- Request the destination when its model is outside the client's streamed area.
 local streamCenters={
  PickaxeShop=Vector3.new(-54,2,70), SellShop=Vector3.new(57,2,87),
@@ -35,6 +46,14 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
  if objective and objective.NeedsBread then
   if (player:GetAttribute("Bread") or 0)==0 then stage="UpgradeShop"
   elseif objective.Event=="EatBreadOnBench" and player:GetAttribute("Resting") then stage=nil end
+ end
+ local wanted=objective and buttonNames[objective.Event]
+ if objective and objective.NeedsBread and (player:GetAttribute("Bread") or 0)==0 then wanted="BuyBread" end
+ local selling=stage=="SellShop"
+ local guidance=player:GetAttribute("ProfileReady")==true and not player:GetAttribute("LocalTutorialActive") and not player:GetAttribute("LocalHalloweenForest")
+ for button in buttons do
+  local selected=button.Name==wanted or selling and (button.Name=="SellFromBag" or button.Name=="SellButton" and button:GetAttribute("TutorialBagSale")==true)
+  UI.TutorialGlow(button,guidance and selected==true)
  end
  if lastStage and lastStage~=stage then clear() end
  local character=player.Character;local root=character and character:FindFirstChild("HumanoidRootPart");local h=character and character:FindFirstChildOfClass("Humanoid")
