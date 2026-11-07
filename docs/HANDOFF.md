@@ -1,3 +1,9 @@
+## 7 November 2026 - Shop glow margins
+
+Shop scroll content now has a 10px margin on every side, including pickaxes, temple, supplies and sale navigation. Grid column selection accounts for the narrower content area. Padding is recreated after each render clears the content. This prevents the tutorial glow being cut off at the first card's top/left edge.
+
+Main-place build, Shop Luau compilation and diff checks passed. Existing disposable Client Play in iPhone17Pro landscape showed the complete wooden-pickaxe glow with the source padding applied; native assertions confirmed at least10px top/left clearance. No desktop/full shop touch walkthrough or physical-phone check. Existing unrelated Shop footer/Welcome/public/generated work preserved. No publication/push.
+
 ## 7 November 2026 - Tutorial button glow
 
 Added layered outer blue rims matching the floor arrows for active Wooden/Copper purchases, Continuous Mining/Run, bread recovery and bag sale navigation. Sell All is highlighted only on the bag grid. Contextual Mine glows only near Clay for checklist step 2. Tutorial.client follows the same objective/paired-sale/recovery routing as the arrows; existing completion/affordability/input styling stays separate.

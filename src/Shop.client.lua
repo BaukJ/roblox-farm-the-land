@@ -155,7 +155,7 @@ local function affordable(quote,ignoreLevel)
 end
 local function tileGrid(height)
  local grid=Instance.new("Frame");grid.Name="ShopGrid";grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
- local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/170))
+ local columns=math.max(2,math.floor((body.AbsoluteSize.X-32)/170))
  local layout=Instance.new("UIGridLayout");layout.CellSize=UDim2.new(1/columns,-10,0,height);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
  return grid
 end
@@ -702,6 +702,10 @@ end
 render=function()
  levelLock.Visible=false
  refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
+ -- Keep outer card glows inside the scrolling viewport, including its first row.
+ local padding=Instance.new("UIPadding");padding.Name="ShopContentMargin"
+ padding.PaddingTop=UDim.new(0,10);padding.PaddingBottom=UDim.new(0,10)
+ padding.PaddingLeft=UDim.new(0,10);padding.PaddingRight=UDim.new(0,10);padding.Parent=body
  toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
  menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end

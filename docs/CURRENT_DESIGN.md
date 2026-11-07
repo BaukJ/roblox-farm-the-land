@@ -144,7 +144,7 @@ First level-up requires50 XP. Continuous mining unlocks at level2 for60 coins, j
 
 ## First-player introduction
 
-Active tutorial actions have an outer blue glow matching the floor-arrow rim: the requested Wooden/Copper pickaxe, Continuous Mining or Run temple upgrade, and bread when the recovery objective needs it. Selling highlights Sell from Bag, followed by Sell All on the bag ore grid. The contextual Mine button glows only in Clay mining range during the first Mine 10 Clay checkbox; later mining objectives do not glow. Highlights follow current objectives and disappear after completion or tutorial closure.
+Active tutorial actions have an outer blue glow matching the floor-arrow rim: the requested Wooden/Copper pickaxe, Continuous Mining or Run temple upgrade, and bread when the recovery objective needs it. Selling highlights Sell from Bag, followed by Sell All on the bag ore grid. Shop scrolling content reserves a 10px inner margin so outer glows remain visible at its edges. The contextual Mine button glows only in Clay mining range during the first Mine 10 Clay checkbox; later mining objectives do not glow. Highlights follow current objectives and disappear after completion or tutorial closure.
 
 The welcome card explains the first pickaxe and warns that dying drops everything carried in the bag. The saved checklist then guides the player through mining, sales and early upgrades. Server transactions advance objectives and award rewards. Gameplay reset restarts the introduction while preserving paid entitlements and pending paid deliveries.
 
