@@ -35,4 +35,11 @@ function Schedule.Caption(id,now)
  local state=Schedule.State(id,now)
  return state.Countdown and state.Countdown..Schedule.Duration(state.Deadline-now) or '',state
 end
+function Schedule.EntryMessage(id,now)
+ local state=Schedule.State(id,now)
+ if state.Visible and not state.Open then
+  return 'The '..id.." event hasn't opened yet. "..Schedule.Caption(id,now)..'.'
+ end
+ return 'The '..id..' event is closed.'
+end
 return Schedule

@@ -29,6 +29,9 @@ for year=2026,2037 do
  local function at(m,d)return DateTime.fromUniversalTime(year,m,d).UnixTimestamp end
  local function winter(m,d,y)return DateTime.fromUniversalTime(y or year,m,d).UnixTimestamp end
  assert(Schedule.Caption('Christmas',winter(11,14))=='Starts in 17 days 0 hours')
+ assert(Schedule.EntryMessage('Christmas',winter(11,14))=="The Christmas event hasn't opened yet. Starts in 17 days 0 hours.")
+ assert(Schedule.EntryMessage('Halloween',at(10,1))=="The Halloween event hasn't opened yet. Starts in 14 days 0 hours.")
+ assert(Schedule.EntryMessage('Christmas',winter(2,2,year+1))=='The Christmas event is closed.')
  assert(not Schedule.State('Christmas',winter(11,14)-1).Visible)
  assert(not Schedule.State('Christmas',winter(12,1)-1).Open)
  assert(Schedule.State('Christmas',winter(12,1)).Open)
@@ -76,7 +79,8 @@ local map={FindFirstChild=function(_,name)if name=='Halloween forest' then retur
 forest.Parent=map;gate.Parent=path
 local workspace={MiningValley=map,GetServerTimeNow=function()return clock end,FindFirstChild=function()return map end}
 local connections=0;local heartbeat;local calendarAttrs={}
-local mining={GetAttribute=function(_,key)return calendarAttrs[key]end,SetAttribute=function(_,key,value)calendarAttrs[key]=value end}
+local feedbackCount=0
+local mining={Feedback={FireClient=function()feedbackCount+=1 end},GetAttribute=function(_,key)return calendarAttrs[key]end,SetAttribute=function(_,key,value)calendarAttrs[key]=value end}
 local game={ReplicatedStorage={Mining=mining},GetService=function()return {Heartbeat={Connect=function(_,callback)connections+=1;heartbeat=callback end}} end,ServerStorage={},Players={GetPlayers=function()return {player} end}}
 local typeof=type
 local Clock=(function()
@@ -103,6 +107,9 @@ Seasons.Guard(player);assert(winterEjections==0)
 clock=DateTime.fromUniversalTime(2038,2,2).UnixTimestamp;Seasons.Refresh()
 assert(winterEjections==1 and root.Position.Z==-8 and winter.Parent==game.ServerStorage and winterGate.Parent==game.ServerStorage,'Closing Christmas must return players before hiding the world')
 assert(Seasons.Forest()==forest)
+assert(feedbackCount==1,'Rejected winter entry/closure must send feedback')
+for i=1,2 do root.Position={X=0,Y=3,Z=20};Seasons.Guard(player) end
+assert(feedbackCount==1,'Repeated closed entry must not spam feedback')
 Seasons.Start();assert(connections==1,'Only one recurring scheduler')
 clock=DateTime.fromUniversalTime(2026,11,1).UnixTimestamp;root.Position={X=0,Y=3,Z=-10};Seasons.SetDays(0)
 assert(Seasons.Open('Halloween') and not Seasons.Open('Christmas'))

@@ -1,3 +1,9 @@
+## 7 November 2026 - Lower event words and explain pre-opening entry
+
+EventGateFX lowers the complete event heading/countdown by4studs, including return projection, without modifying scenery/collision. EventSchedule.EntryMessage supplies the matching opening countdown when a visible event is not open yet, or a closed-event message off-season. Halloween uses its existing entry debounce; Christmas now sends the same server-owned Feedback when returning a rejected entrant, limited to once per3seconds per player using weak keys.
+
+RunCore, annual schedule/access/message/cooldown checks, main build and diff checks passed. Rojo source synchronization retained. Paired Studio-only server/client fixtures refused durable profiles, set the preview date to14Nov and verified actual Christmas rejection, village return and real Feedback delivery. Lowered heading/countdown and real toast fit passed desktop1094×456 and iPhone17Pro portrait401×776; both visually reviewed. A Windows battery notice interrupted the later landscape check; no landscape result is claimed for this revision. Preview stopped/discarded, both temporary scripts removed, and date verified back to0 in EDIT. No rewards, gameplay reset, cloud profile edits, publication or push. Existing Shop/Welcome/public edits preserved; rebuilt generated place remains outside source commit.
+
 ## 7 November 2026 - Admin event date offset
 
 Admin → Date override opens a second popup with real UTC date/time, ticking candidate date/time, Reset date, a signed whole-day box, minus on the left, plus on the right and Save. Reset stages zero and Save applies it; close discards draft. Positive/negative offsets are always real synchronized server time plus days×86400, within±36525. Offset is server-wide/session-only, not a profile/published setting. Existing admin-ID/Studio and ProfileReady checks validate requests; clients cannot authorize themselves.

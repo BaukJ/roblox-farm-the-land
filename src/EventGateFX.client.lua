@@ -48,7 +48,7 @@ Run.RenderStepped:Connect(function()
    local base=gui:GetAttribute('TitleWidth') or 650;local height=gui:GetAttribute('TitleHeight') or 110
    gui.Size=UDim2.fromOffset(math.min(base,available*base/650),available<500 and height*80/110 or height)
   end
-  gui.StudsOffsetWorldSpace=Vector3.new(0,math.sin(t*.85)*.55,0)
+  gui.StudsOffsetWorldSpace=Vector3.new(0,-4+math.sin(t*.85)*.55,0)
   local countdown=gui:FindFirstChild('Countdown')
   if not countdown then
    countdown=Instance.new('TextLabel');countdown.Name='Countdown';countdown.BackgroundTransparency=1;countdown.TextScaled=true;countdown.Font=Enum.Font.GothamBold;countdown.TextColor3=Color3.fromRGB(255,210,106);countdown.TextStrokeColor3=Color3.fromRGB(52,20,70);countdown.TextStrokeTransparency=.1;countdown.Size=UDim2.fromScale(1,.22);countdown.Position=UDim2.fromScale(0,.78);countdown.Parent=gui

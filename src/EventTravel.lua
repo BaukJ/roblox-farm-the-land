@@ -131,7 +131,7 @@ function Service.ForestAccess(player,now,forest)
  if not state or now>=(state.LockUntil or 0) then
   states[player]={LockUntil=now+3}
   if open then game.ReplicatedStorage.Mining.Feedback:FireClient(player,Access.Message('Halloween'),'LevelLocked','Halloween')
-  else message(player,'The Halloween event is closed.') end
+  else message(player,Seasons.Message('Halloween')) end
  end
  return false
 end

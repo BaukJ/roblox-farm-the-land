@@ -1,7 +1,7 @@
 -- Keep authored models intact off-season so the same server can reopen next year.
 local Schedule=require(game.ReplicatedStorage.Mining.EventSchedule)
 local Clock=require(game.ReplicatedStorage.Mining.EventClock)
-local Service={};local records={};local availability={};local started=false;local nextCheck=0
+local Service={};local records={};local availability={};local started=false;local nextCheck=0;local notices=setmetatable({},{__mode='k'})
 function Service.Open(id)
  local now=Clock.Now();local cached=availability[id]
  if not cached or now<cached.CheckedAt or now>=cached.NextChange then
@@ -9,6 +9,7 @@ function Service.Open(id)
  end
  return cached.Open
 end
+function Service.Message(id)return Schedule.EntryMessage(id,Clock.Now()) end
 function Service.Forest()
  if Service.Open('Christmas') then return nil end
  local record=records.Halloween;return record and record.Forest
@@ -25,6 +26,10 @@ function Service.Guard(player,force)
  local home=frame*Vector3.new(0,3.25,-8)
  c:PivotTo(CFrame.new(home));root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
  require(script.Parent.PlayerPosition).Capture(player)
+ local now=os.clock()
+ if not notices[player] or now-notices[player]>=3 then
+  notices[player]=now;game.ReplicatedStorage.Mining.Feedback:FireClient(player,Service.Message('Christmas'))
+ end
 end
 function Service.Refresh()
  availability={}

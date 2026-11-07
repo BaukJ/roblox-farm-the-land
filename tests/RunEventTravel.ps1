@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $source=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/EventTravel.lua')
 foreach($name in @('Config','Profiles','Positions')) { $module=@{Config='EventConfig';Profiles='ProfileStore';Positions='PlayerPosition'}[$name];$source=$source.Replace("local $name=require(script.Parent.$module)",'') }
-$source=$source.Replace('local Seasons=require(script.Parent.SeasonalService)',"local Seasons={Open=function()return SeasonOpen~=false end,Forest=function()end}")
+$source=$source.Replace('local Seasons=require(script.Parent.SeasonalService)',"local Seasons={Open=function()return SeasonOpen~=false end,Forest=function()end,Message=function()return 'The Halloween event has not opened yet.' end}")
 $source=$source.Replace(';;','')
 $source=$source.Replace('require(game.ReplicatedStorage.Mining.Rules)','OrbRules').Replace('require(script.Parent.DrinkTools)','Drinks')
 $source=$source.Replace('require(script.Parent.MiningController).Stop(player)','Controller.Stop(player)')

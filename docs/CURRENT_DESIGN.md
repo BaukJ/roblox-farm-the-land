@@ -2,6 +2,8 @@
 
 Annual event schedules use midnight UTC, repeating automatically without fixed years. Halloween appears on 1 October, opens on 15 October, begins its closing countdown on 1 November, and closes/disappears at the start of 10 November. From 1–14 October the entrance shows “Starts in …”; from 1 November until closing it shows “Ends in …”. Counters display two adjacent units (days/hours, hours/minutes, minutes/seconds), updating each second from synchronized server time. No countdown during the open period before 1 November.
 
+Event headings and countdowns sit four studs lower than their authored title anchors. Trying to enter before opening returns the player to the village side and shows that the event has not opened yet, followed by its live two-unit opening countdown. Repeated attempts are limited to one message every three seconds.
+
 The server checks at startup, hourly and at exact schedule boundaries. Dates also guard entrance access, harvesting, trades and spider danger. Closure returns players in the forest to the village before removing seasonal models; saved forest positions are guarded on rejoin. Seasonal possessions are retained. EventSchedule holds reusable annual definitions, including dates crossing New Year; SeasonalService registers authored worlds/gates from those definitions. Future events need their own content and access integration as well as a schedule.
 
 ## Admin date override (7 November 2026)
