@@ -9,8 +9,8 @@ for year=2026,2037 do
  assert(Schedule.Caption('Halloween',at(10,1))=='Starts in 14 days 0 hours')
  assert(not Schedule.State('Halloween',at(10,15)-1).Open)
  assert(Schedule.State('Halloween',at(10,15)).Open)
- assert(Schedule.Caption('Halloween',at(11,1))=='Ends in 39 days 0 hours')
- assert(not Schedule.State('Halloween',at(12,10)).Visible)
+ assert(Schedule.Caption('Halloween',at(11,1))=='Ends in 9 days 0 hours')
+ assert(not Schedule.State('Halloween',at(11,10)).Visible)
 end
 local map=workspace.MiningValley
 local gate=map:WaitForChild('Seasonal event path'):WaitForChild('Halloween gate')

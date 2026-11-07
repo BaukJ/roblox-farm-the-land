@@ -7,7 +7,7 @@ def stamp(y, m, d):
     return int(datetime(y, m, d, tzinfo=timezone.utc).timestamp())
 fixtures = []
 for year in range(2024, 2041):
-    for month, day in [(1,1),(1,10),(10,1),(10,15),(11,1),(12,1),(12,10),(12,15)]:
+    for month, day in [(1,1),(1,10),(10,1),(10,15),(11,1),(12,1),(11,10),(12,15)]:
         fixtures.append((year, month, day, stamp(year, month, day)))
 rows = ','.join('{%d,%d,%d,%d}' % row for row in fixtures)
 bundle = """
@@ -27,7 +27,7 @@ SOURCE
 end)()
 for year=2026,2037 do
  local function at(m,d)return DateTime.fromUniversalTime(year,m,d).UnixTimestamp end
- for _,boundary in {{10,1,false,false,true,false},{10,15,true,false,true,true},{11,1,true,true,true,true},{12,10,true,true,false,false}} do
+ for _,boundary in {{10,1,false,false,true,false},{10,15,true,false,true,true},{11,1,true,true,true,true},{11,10,true,true,false,false}} do
   local n=at(boundary[1],boundary[2]);local before=Schedule.State('Halloween',n-1);local after=Schedule.State('Halloween',n)
   assert(before.Visible==boundary[3] and before.Open==boundary[4],'Before boundary')
   assert(after.Visible==boundary[5] and after.Open==boundary[6],'At boundary')
@@ -35,9 +35,9 @@ for year=2026,2037 do
  assert(Schedule.Caption('Halloween',at(10,1))=='Starts in 14 days 0 hours')
  assert(Schedule.Caption('Halloween',at(10,15)-61)=='Starts in 1 minute 1 second')
  assert(Schedule.Caption('Halloween',at(10,15))=='')
- assert(Schedule.Caption('Halloween',at(11,1))=='Ends in 39 days 0 hours')
- assert(Schedule.Caption('Halloween',at(12,10)-1)=='Ends in 0 minutes 1 second')
- assert(Schedule.State('Halloween',at(12,10)).NextChange==DateTime.fromUniversalTime(year+1,10,1).UnixTimestamp)
+ assert(Schedule.Caption('Halloween',at(11,1))=='Ends in 9 days 0 hours')
+ assert(Schedule.Caption('Halloween',at(11,10)-1)=='Ends in 0 minutes 1 second')
+ assert(Schedule.State('Halloween',at(11,10)).NextChange==DateTime.fromUniversalTime(year+1,10,1).UnixTimestamp)
 end
 for _,pair in {{90061,'1 day 1 hour'},{86399,'23 hours 59 minutes'},{3600,'1 hour 0 minutes'},{3599,'59 minutes 59 seconds'},{59,'0 minutes 59 seconds'},{0,'0 minutes 0 seconds'},{-1,'0 minutes 0 seconds'}} do
  assert(Schedule.Duration(pair[1])==pair[2])
@@ -69,7 +69,7 @@ Seasons.Start();assert(spawns==1 and ejections==1)
 assert(forest.Parent==game.ServerStorage and gate.Parent==game.ServerStorage and not attrs.HalloweenVisible)
 clock+=1;Seasons.Refresh();assert(forest.Parent==map and gate.Parent==path and attrs.HalloweenVisible and not attrs.HalloweenOpen)
 clock=DateTime.fromUniversalTime(2026,10,15).UnixTimestamp;Seasons.Refresh();assert(Seasons.Open('Halloween') and attrs.HalloweenOpen)
-clock=DateTime.fromUniversalTime(2026,12,10).UnixTimestamp;Seasons.Refresh();assert(not Seasons.Open('Halloween') and forest.Parent==game.ServerStorage and gate.Parent==game.ServerStorage)
+clock=DateTime.fromUniversalTime(2026,11,10).UnixTimestamp;Seasons.Refresh();assert(not Seasons.Open('Halloween') and forest.Parent==game.ServerStorage and gate.Parent==game.ServerStorage)
 assert(Seasons.Forest()==forest,'Retain hidden forest for saved-position access checks')
 clock=DateTime.fromUniversalTime(2037,10,15).UnixTimestamp;Seasons.Refresh();assert(forest.Parent==map and gate.Parent==path and Seasons.Open('Halloween'))
 Seasons.Start();assert(spawns==1,'Only one recurring scheduler')

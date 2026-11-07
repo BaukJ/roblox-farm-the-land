@@ -1,6 +1,10 @@
+## 7 November 2026 - Corrected Halloween closing date
+
+User corrected the annual Halloween closing date to10November (midnight UTC). Visibility1October, opening15October and closing countdown1November stay as accepted. Updated EventSchedule, independent/native date assertions and current design. Annual schedule/service regression checks and main build passed. Rojo uses the existing EventSchedule mapping; no new native UI run for this date-only correction. Existing unrelated changes preserved, rebuilt place remains outside the source commit. No publication/push.
+
 ## 7 November 2026 - Recurring annual event countdowns
 
-EventSchedule defines annual UTC visibility/opening/closing-countdown/end dates with no fixed year. Halloween appears1Oct, opens15Oct, starts Ends in1Nov, closes/disappears at the start of10Dec. EventGateFX shows two adjacent time units, updates each second from synchronized server time and fits the incoming title/countdown to the viewport. EventId identifies configured events independently, ready for other event content/schedules, including New Year crossings.
+EventSchedule defines annual UTC visibility/opening/closing-countdown/end dates with no fixed year. Halloween appears1Oct, opens15Oct, starts Ends in1Nov, closes/disappears at the start of10Nov. EventGateFX shows two adjacent time units, updates each second from synchronized server time and fits the incoming title/countdown to the viewport. EventId identifies configured events independently, ready for other event content/schedules, including New Year crossings.
 
 SeasonalService starts after forest initialization, checks immediately/hourly/at exact milestones, caches permissions only until the next boundary, and keeps hidden forest/gate instances in ServerStorage for annual restoration. The general path remains. EventTravel returns players before the forest floor disappears and checks saved-position access using the retained forest reference; forest transactions/danger also reject closed dates. No inventory/save migration.
 

@@ -1,6 +1,6 @@
 -- Annual UTC dates. End dates are exclusive; later milestones may cross New Year.
 local Schedule={Events={
- Halloween={Title='HALLOWEEN EVENT',World='Halloween forest',Path='Seasonal event path',Gate='Halloween gate',Visible={10,1},Opens={10,15},Closing={11,1},Ends={12,10}},
+ Halloween={Title='HALLOWEEN EVENT',World='Halloween forest',Path='Seasonal event path',Gate='Halloween gate',Visible={10,1},Opens={10,15},Closing={11,1},Ends={11,10}},
 }}
 local function stamp(year,date)
  return DateTime.fromUniversalTime(year,date[1],date[2],0,0,0).UnixTimestamp
