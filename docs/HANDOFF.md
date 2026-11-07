@@ -4,15 +4,19 @@
 
 Rojo 7.7.1 served the generated project successfully. Its script-only build matched all 132 village scripts by path, class and source. RunCore passed and both place files rebuilt with no Git diff. The first Studio plugin connection still needs checking on a disposable local copy.
 
+## 7 November 2026 - Revised unlock levels
+
+Auto-run unlocks at player level 30 and the first Endurance rank at level 6. The unlock report uses these gates directly from Config. Relevant gameplay/profile checks and both builds passed; full RunCore still stops at the existing death-chest harness error. Studio application and visuals remain unverified.
+
 ## 7 November 2026 - Earlier Endurance and unlock report
 
-The first Endurance rank now unlocks at player level 5. The remaining ranks finish at 99. scripts/print_unlocks.py prints levels 1–100 using the real Config/Progression modules, formats upgrade ranks with their maximum and includes configured spanner/frame gates. It requires Python 3 and the Luau CLI, supports Linux/Windows paths and can run from any directory.
+The first Endurance rank now unlocks at player level 6. The remaining ranks finish at 99. scripts/print_unlocks.py prints levels 1–100 using the real Config/Progression modules, formats upgrade ranks with their maximum and includes configured spanner/frame gates. It requires Python 3 and the Luau CLI, supports Linux/Windows paths and can run from any directory.
 
 Windows report execution passed, including all 100 levels, all 45 Endurance ranks and first/final gates. Both places rebuilt. RunCore passed the gameplay and profile checks before the existing death-chest harness failed on its missing mock game. Linux execution and Studio visual checks remain unverified.
 
 ## 7 November 2026 - Endurance ranks
 
-Endurance has 45 ranks that each add 20 energy, reaching 1,000 from a base of 100. The first and final ranks now unlock at player levels 5 and 99. The price curve keeps the 500-coin entry and the 262,144,000-coin final rank with 64 Diamond. All ranks together cost 1,013,416,763 coins. Existing ranks convert once, rounding up to preserve energy capacity.
+Endurance has 45 ranks that each add 20 energy, reaching 1,000 from a base of 100. The first and final ranks now unlock at player levels 6 and 99. The price curve keeps the 500-coin entry and the 262,144,000-coin final rank with 64 Diamond. All ranks together cost 1,013,416,763 coins. Existing ranks convert once, rounding up to preserve energy capacity.
 
 Energy, upgrade and profile checks passed. RunCore then stopped in the existing death chest harness because its mock game was missing. Both places rebuilt. The existing Studio process had a Rojo connection, but the window was unavailable to computer-use tools, so script application and visual checks are unverified.
 

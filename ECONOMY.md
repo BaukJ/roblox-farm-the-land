@@ -17,10 +17,11 @@ Mining speed:10 temple ranks at levels5/13/23/34/45/55/65/75/87/100. Each adds20
 | 4 | Copper pickaxe, $500, no ore toll |
 | 5 | Bag rank 1, $150. Warehouse counter and Double shelves offer unlock. |
 | 6 | Warehouse rank 1, ◉300 + 12 Clay |
-| 7 | Automatic warehouse ore drop-off, ◉500. Auto-run, ◉500, requires Run. |
+| 7 | Automatic warehouse ore drop-off, ◉500. |
+| 30 | Auto-run, ◉500, requires Run. |
 | 14 | Auto-mine, ◉2,500 |
 | 8 | Iron pickaxe, $2,000 + 8 Copper |
-| 5 | Endurance rank 1, $500 |
+| 6 | Endurance rank 1, $500 |
 | 12 | Bronze pickaxe, $3,400 + 10 Coal |
 | 10 | Miners workshop, basic miner $3,000 + 84 Clay + 28 Copper + 16 Coal |
 | 16 | Steel pickaxe |
@@ -51,7 +52,7 @@ Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upw
 
 ## 2026-10-27 automation and warehouse revision
 
-- Auto-run: level7,500 coins, requires purchased Run; Auto-mine: level14,2,500 coins. Each unlocks one saved, initially disabled settings toggle.
+- Auto-run: level30,500 coins, requires purchased Run; Auto-mine: level14,2,500 coins. Each unlocks one saved, initially disabled settings toggle.
 - Warehouse ranks1–19 now require2×ceil(6×1.15^(rank−1)) of their existing stage ore; rank20 requires128 Diamond. This doubles materials only, preserving coin prices and capacity progression.
 - The paid secondary storage unlock is displayed as Second bag; compatible internal SecondPouch keys and its100-Robux price remain.
 
