@@ -21,6 +21,17 @@ Rules.Residents={
    {X=1,Z=42,Seconds=3,Action="Look",LookX=16.44,LookZ=61.34},
   }},
 }
+-- Keep the residents at matching ore faces after the first-room rearrangement.
+for index,resident in Rules.Residents do
+ local angle=index==1 and -math.pi/4 or math.pi/2
+ local c,s=math.cos(angle),math.sin(angle)
+ for _,stop in resident.Stops do
+  stop.X,stop.Z=stop.X*c-stop.Z*s,stop.X*s+stop.Z*c
+  stop.LookX,stop.LookZ=stop.LookX*c-stop.LookZ*s,stop.LookX*s+stop.LookZ*c
+ end
+end
+Rules.Residents[1].Stops[1].X+=7*math.cos(math.pi/6)
+Rules.Residents[1].Stops[1].Z+=7*math.sin(math.pi/6)
 Rules.Speed=5.2
 Rules.RoomRadius=60
 function Rules.InRoom(x,z) return x*x+z*z<=Rules.RoomRadius^2 end

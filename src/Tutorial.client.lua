@@ -18,7 +18,7 @@ for _,button in playerGui:GetDescendants() do trackButton(button) end
 local streamCenters={
  PickaxeShop=Vector3.new(-54,2,70), SellShop=Vector3.new(57,2,87),
  UpgradeShop=Vector3.new(-54,2,120), TempleShop=Vector3.new(8,7,171),
- VillageBenchSeat=Vector3.new(0,2,111), ClayOutcrop1_2=Vector3.new(-25,2,-102),
+ VillageBenchSeat=Vector3.new(0,2,111), ClayOutcrop1_2=Vector3.new(-64,2,-131),
  CopperOutcrop2_3=Vector3.new(-300,-11,-75),
 }
 local Pathfinding=game:GetService("PathfindingService")
