@@ -1,8 +1,9 @@
 -- Shared deposit accounting; only the server mutates live records.
 local DepositRules={Blocks=15,PerBlock=20,RespawnSeconds=300}
-function DepositRules.New()
- local state={Remaining={},ReadyAt={},Active=1}
+function DepositRules.New(random)
+ local state={Remaining={},ReadyAt={},Random=random or math.random}
  for i=1,DepositRules.Blocks do state.Remaining[i]=DepositRules.PerBlock;state.ReadyAt[i]=0 end
+ state.Active=state.Random(1,DepositRules.Blocks)
  return state
 end
 function DepositRules.Refresh(state,now)
@@ -25,11 +26,17 @@ function DepositRules.Take(state,requested,now)
  local left=requested
  -- Keep working the same block when an earlier depleted block regenerates.
  for _=1,DepositRules.Blocks do
+  if not state.Active or state.Remaining[state.Active]==0 then
+   local available={}
+   for i=1,DepositRules.Blocks do if state.Remaining[i]>0 then table.insert(available,i) end end
+   if #available==0 then state.Active=nil;break end
+   state.Active=available[state.Random(1,#available)]
+  end
   local index=state.Active
   local amount=math.min(left,state.Remaining[index])
   state.Remaining[index]-=amount;left-=amount
   if amount>0 and state.Remaining[index]==0 then state.ReadyAt[index]=now+DepositRules.RespawnSeconds end
-  if state.Remaining[index]==0 then state.Active=index%DepositRules.Blocks+1 else break end
+  if state.Remaining[index]>0 then break end
   if left==0 then break end
  end
  return requested-left

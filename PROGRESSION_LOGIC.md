@@ -1,5 +1,7 @@
 # Progression rules
 
+- Shared deposit block selection is random on the server, both initially and when an empty block needs a replacement. Keep a partly mined current block until it empties; all players share it. Random order cannot change yield, stock conservation or independent five-minute regeneration.
+
 These are design constraints, not fixed tuning values. Honour them whenever XP, prices, durability, resources or unlocks change. Add rules here as decisions are made; update the matching checks too.
 
 - Admin gameplay reset recreates the character at the village spawn, clears carried gameplay progress/tutorial flags and local dismissal/menu state, and restores full health/energy. Paid entitlements, unused frame credits, pending paid delivery and analytics cohort progress remain protected. If avatar reloading fails, return an existing live rig to spawn; report failure if no live rig can be restored.

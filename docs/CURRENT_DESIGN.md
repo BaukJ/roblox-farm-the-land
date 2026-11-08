@@ -1,3 +1,7 @@
+## Shared ore block order (8 November 2026)
+
+The server randomly chooses the first ore block and each next stocked block when the current one empties. All players share that choice. A partly mined block remains current across hits and respawns; cross-block hits still award their full available yield.
+
 ## Shared deposit depletion (8 November 2026)
 
 Each deposit holds300 ores shared by everyone in that server:15 visible blocks with20 ores each. Everyone works the same current block. Blocks shrink smoothly as their ore is extracted, disappearing at zero. Each emptied block starts its own five-minute timer and returns with20 ores. A returning block does not interrupt a partly mined block. A hit crosses block boundaries seamlessly, capped only by bag space and the deposit's total remaining stock. Empty deposits say “There are no ores left at this deposit. Come back later”. Rejected hits cost no energy or durability and grant no XP. Automated miners are excluded; player Auto-mine uses ordinary shared manual stock and skips empty deposits. World stock starts full per server and is independent of player saves and calendar overrides.
