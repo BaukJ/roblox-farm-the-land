@@ -5,8 +5,8 @@ local Advent=require(game.ReplicatedStorage.Mining:WaitForChild('AdventRules'))
 local Clock=require(game.ReplicatedStorage.Mining:WaitForChild('EventClock'))
 local Schedule=require(game.ReplicatedStorage.Mining:WaitForChild('EventSchedule'))
 local giftGui=Instance.new('ScreenGui');giftGui.Name='Christmas present reward';giftGui.ResetOnSpawn=false;giftGui.DisplayOrder=80;giftGui.Parent=player:WaitForChild('PlayerGui')
-local card=Instance.new('Frame');card.Name='Present';card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.48);card.Size=UDim2.new(1,-32,0,234);card.BackgroundColor3=Color3.fromRGB(26,68,49);card.Visible=false;card.Parent=giftGui
-local limit=Instance.new('UISizeConstraint');limit.MaxSize=Vector2.new(340,234);limit.Parent=card
+local card=Instance.new('Frame');card.Name='Present';card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.48);card.Size=UDim2.new(1,-32,0,274);card.BackgroundColor3=Color3.fromRGB(26,68,49);card.Visible=false;card.Parent=giftGui
+local limit=Instance.new('UISizeConstraint');limit.MaxSize=Vector2.new(340,274);limit.Parent=card
 local corner=Instance.new('UICorner');corner.CornerRadius=UDim.new(0,16);corner.Parent=card
 local rim=Instance.new('UIStroke');rim.Color=Color3.fromRGB(255,209,110);rim.Thickness=3;rim.Parent=card
 local scale=Instance.new('UIScale');scale.Parent=card
@@ -21,12 +21,26 @@ for _,shape in {{20,-4,7,42},{-3,-4,52,8}} do local ribbon=Instance.new('Frame')
 for _,side in {-1,1} do local bow=Instance.new('Frame');bow.Size=UDim2.fromOffset(18,10);bow.Position=UDim2.fromOffset(23+side*9-9,-13);bow.Rotation=side*25;bow.BackgroundColor3=gold;bow.BorderSizePixel=0;bow.Parent=icon;local round=Instance.new('UICorner');round.CornerRadius=UDim.new(1,0);round.Parent=bow end
 caption('Heading','A gift for you!',100,27,21,cream)
 local rewardLabel=caption('Reward','',131,45,19,gold)
-local close=Instance.new('TextButton');close.Name='Close';close.AnchorPoint=Vector2.new(.5,0);close.Position=UDim2.new(.5,0,0,182);close.Size=UDim2.fromOffset(150,40);close.BackgroundColor3=Color3.fromRGB(166,42,54);close.Text='Lovely!';close.Font=Enum.Font.GothamBold;close.TextSize=17;close.TextColor3=cream;close.Parent=card
+local nextLabel=caption('Next present','',177,40,14,cream)
+local openedDay
+local function nextPresentText(now)
+ local _,today=Advent.Today(now)
+ if not today then return 'More presents next December.' end
+ if openedDay and today>openedDay then return "Today's present is ready!" end
+ if today>=25 then return 'More presents next December.' end
+ local seconds=math.ceil((math.floor(now/86400)+1)*86400-now)
+ local function unit(value,name)return value..' '..name..(value==1 and '' or 's') end
+ local first,second
+ if seconds>=3600 then first=unit(math.floor(seconds/3600),'hour');second=unit(math.floor(seconds%3600/60),'minute')
+ else first=unit(math.floor(seconds/60),'minute');second=unit(seconds%60,'second') end
+ return 'Time to next present: '..first..' '..second
+end
+local close=Instance.new('TextButton');close.Name='Close';close.AnchorPoint=Vector2.new(.5,0);close.Position=UDim2.new(.5,0,0,222);close.Size=UDim2.fromOffset(150,40);close.BackgroundColor3=Color3.fromRGB(166,42,54);close.Text='Lovely!';close.Font=Enum.Font.GothamBold;close.TextSize=17;close.TextColor3=cream;close.Parent=card
 local buttonCorner=Instance.new('UICorner');buttonCorner.CornerRadius=UDim.new(0,9);buttonCorner.Parent=close
 close.Activated:Connect(function()card.Visible=false end)
 game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(_,cue,reward)
  if cue~='AdventGift' or typeof(reward)~='table' then return end
- dateLabel.Text=tostring(reward.Day)..' December';rewardLabel.Text=reward.Text;card.Visible=true;scale.Scale=.8
+ openedDay=reward.Day;dateLabel.Text=tostring(reward.Day)..' December';rewardLabel.Text=reward.Text;nextLabel.Text=nextPresentText(Clock.Now());card.Visible=true;scale.Scale=.8
  Tween:Create(scale,TweenInfo.new(.35,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
 end)
 local snow=Instance.new('Part');snow.Name='Local Christmas snowfall';snow.Size=Vector3.new(90,.1,90);snow.Anchored=true;snow.CanCollide=false;snow.CanTouch=false;snow.CanQuery=false;snow.Transparency=1;snow.Parent=workspace
@@ -89,6 +103,7 @@ Run.Heartbeat:Connect(function()
   if elf.Parent and eye and (eye-origin.Position).Magnitude<220 then elf:PivotTo(origin*CFrame.new(0,math.sin(now*1.7+origin.Position.X)*.08,0)*CFrame.Angles(0,math.sin(now*.7+origin.Position.X)*.06,0)) end
  end
  local date=Clock.Now();local second=math.floor(date);if second==lastSecond then return end;lastSecond=second
+ if card.Visible then nextLabel.Text=nextPresentText(date) end
  local year,today=Advent.Today(date);local open=Schedule.State('Christmas',date).Open
  for box,record in gifts do if box.Parent then
   local claimed=year and Advent.Claimed(player:GetAttribute('AdventYear'),player:GetAttribute('AdventClaims'),year,record.Day)
