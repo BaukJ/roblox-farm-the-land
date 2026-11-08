@@ -24,7 +24,7 @@ local function celebrate()
  text("Explore on your own to gain experience, level up, and buy bigger and better pickaxes to travel deeper into the valley!",110,86,17,Color3.fromRGB(228,247,255))
  local close=Instance.new("TextButton");close.Size=UDim2.new(1,-60,0,48);close.Position=UDim2.fromOffset(30,212);close.BackgroundColor3=Color3.fromRGB(255,213,95);close.Text="Let's explore!";close.Font=Enum.Font.GothamBold;close.TextSize=20;close.TextColor3=Color3.fromRGB(42,45,74);close.Parent=card;Instance.new("UICorner",close).CornerRadius=UDim.new(0,12)
  local function dismiss() celebration:Destroy() end
- close.Activated:Connect(dismiss);shade.Activated:Connect(dismiss)
+ close.Activated:Connect(dismiss)
  for i=1,64 do
   local piece=Instance.new("Frame");piece.BorderSizePixel=0;piece.Size=UDim2.fromOffset(7+i%5,5+i%3);piece.BackgroundColor3=Color3.fromHSV((i*.137)%1,.65,1);piece.Position=UDim2.fromScale((i%2==0) and .2 or .8,.15);piece.Rotation=i*29;piece.Parent=celebration
   local tween=TweenService:Create(piece,TweenInfo.new(1.8+i%7*.16,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromScale(((i*37)%100)/100,1.1),Rotation=piece.Rotation+420,BackgroundTransparency=1})

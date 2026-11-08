@@ -443,7 +443,6 @@ function UI.LevelLock(gui,callback)
   card.Size=UDim2.fromOffset(math.max(220,math.min(360,viewport.X-24)),220)
   local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,math.max(.1,(viewport.Y-24)/220))
  end)
- UI.DismissOutside(card,callback)
  return shade,heading,message
 end
 function UI.ShopTile(grid,name,icon,color,callback,variant)

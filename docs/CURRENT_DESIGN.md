@@ -1,3 +1,7 @@
+## First miner placement help (8 November 2026)
+
+After the first successful miner finishes building, a saved one-time popup says it is in the bag and explains walking to a miner slot on the floor, pressing F or tapping Miners, and selecting the miner. It points to the trial slots at the side of the shop. This message takes priority over pending workshop introductions and requires Got it to acknowledge.
+
 # Purchase requirements and warehouse action (8 November 2026)
 
 Only missing purchase requirements appear red. Affordable coins remain gold and available ores/frame credits retain normal text. Warehouse storage has a fixed green Deposit all button at the bottom, using the existing server-validated ore deposit action.
@@ -351,7 +355,7 @@ Torch end-of-life presentation: during the existing final30 held /150 placed sec
 
 Shop card wording: orb offers show name and quantity without the journeys-home subtitle. Pickaxe names remain white; the separate Mines up to capability line uses pale blue (#9FC9DC).
 
-Popup dismissal (1Nov2026): clicking or tapping outside any popup closes it through the same dismissal action as its Close/Continue button, including daily quests, five-minute gifts, the leg collector, shops, merchants, settings, reward receipts and tutorial/level notices. Daily quests and five-minute gifts have48px close targets with32px X glyphs. Inside interactions remain active.
+Popup dismissal (8Nov2026): tutorial messages/completion, level-up and level-required notices, daily/quest gifts, recovered-loot receipts and other event-triggered notices ignore clicks/taps outside the card. Use their displayed acknowledgement/close controls. The automatically opened daily rewards screen also ignores outside clicks. Ordinary shops, merchants, settings, leaderboard and quest menus retain outside-click closing. Daily quests and five-minute gifts have48px close targets with32px X glyphs. Inside interactions remain active. Later level-up celebrations retain their existing seven-second expiry.
 
 Orb offer pictures (1Nov2026): shared native previews show a glossy violet/azure orb with turquoise glow, reflections and a fine gold orbit. The ×3 offer shows three distinct orbs in a triangle, with responsive camera framing. Shop and orb purchase popup use the product name (including ×3) and price without redundant “1 orb”/“3 orbs” quantity lines. Orb popup retains these native pictures instead of substituting marketplace thumbnails; coin offer artwork is unchanged.
 

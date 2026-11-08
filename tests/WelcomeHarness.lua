@@ -60,6 +60,16 @@ local function run(gui)
   assert(not gui.Enabled,'The checklist replaces the old milestone popup')
  end
  local function set(values)for key,value in values do player:SetAttribute(key,value)end end
+ assert(gui.Backdrop.WelcomeCard.DismissOutside==nil,"Tutorial must require its own acknowledgement button")
+ set({LocalShopActive=true,LocalMenuMode="Miners",WorkshopTipTriggered=true,MinerBuiltTipTriggered=true})
+ local minerText=false
+ for _,v in gui.Backdrop.WelcomeCard.Children do if v.Text and v.Text:find("Your new miner is in your bag!",1,true) then
+  minerText=v.Text:find("miner slot on the floor",1,true) and v.Text:find("side of the shop",1,true)
+ end end
+ assert(gui.Enabled and minerText,"First completed miner must show placement help above the workshop")
+ button.Activate();assert(requests[#requests][1]=="SideTipSeen" and requests[#requests][2]=="MinerBuilt")
+ set({MinerBuiltTipSeen=true,WorkshopTipSeen=true,LocalShopActive=false})
+ set({MinerBuiltTipTriggered=false});set({MinerBuiltTipTriggered=true});assert(not gui.Enabled,"Later miners must not repeat first-miner help")
  set({PedlarTipTriggered=true,LocalMerchantKind="Dwarf",LocalMerchantActive=true})
  assert(not gui.Enabled,"Pedlar tip must not cover another merchant")
  player:SetAttribute("LocalMerchantKind","Pedlar")
@@ -99,5 +109,5 @@ local function run(gui)
  set({LocalMenuMode='Sell',LocalShopActive=true,TutorialStep=3});assert(not gui.Enabled,'The checklist replaces the first sale popup')
  set({TutorialSeenStep=3,LocalShopActive=false,SpannerTipSeen=false,SpannerTipTriggered=false,GameplayResetVersion=2})
  set({LocalMenuMode='Miners',LocalShopActive=true,SpannerTipTriggered=true});assert(gui.Enabled,'Contextual dismissal survived reset')
- print("PASS real tutorial client: first pedlar priority, merchant isolation, gift exclusion, acknowledgements/reopen, wrench context and seen suppression")
+ print("PASS real tutorial client: explicit acknowledgement, first-miner placement help/priority/once-only, first pedlar priority, merchant isolation, gift exclusion, acknowledgements/reopen, wrench context and seen suppression")
 end

@@ -37,7 +37,6 @@ local function setOpen(value)
 end
 entry.Activated:Connect(function() selected=player:GetAttribute("DailyStage") or 1;setOpen(not opened) end)
 local close=UI.Button(card,"×",UDim2.fromOffset(48,48),UDim2.new(1,-56,0,4),function()setOpen(false)end);close.Name="Close";close.TextSize=32
-UI.DismissOutside(card,function()setOpen(false)end)
 -- This celebration receives exact awarded amounts from the server, never a local estimate.
 local rewardShade=Instance.new("TextButton");rewardShade.Name="GiftCelebration";rewardShade.Size=UDim2.fromScale(1,1);rewardShade.Text="";rewardShade.Modal=true;rewardShade.BackgroundColor3=Color3.new(0,0,0);rewardShade.BackgroundTransparency=.35;rewardShade.Visible=false;rewardShade.ZIndex=10;rewardShade.Parent=gui
 local rewardCard=Instance.new("Frame");rewardCard.Name="GiftCard";rewardCard.Size=UDim2.fromOffset(420,354);rewardCard.AnchorPoint=Vector2.new(.5,.5);rewardCard.Position=UDim2.fromScale(.5,.5);rewardCard.BackgroundColor3=Color3.fromRGB(26,43,48);rewardCard.BorderSizePixel=0;rewardCard.ZIndex=11;rewardCard.Parent=rewardShade
@@ -52,7 +51,6 @@ local pendingText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,36),UDim2.fromOffset(2
 local rewardClose=UI.Button(rewardCard,"Wonderful!",UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
  rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false)
 end);rewardClose.Name="CloseGift";rewardClose.ZIndex=12;rewardClose.BackgroundColor3=Color3.fromRGB(197,154,72)
-UI.DismissOutside(rewardCard,function() rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false) end)
 local function showGift(reward,quest)
  player:SetAttribute("LocalGiftActive",true);setOpen(false)
  if not quest then autoDay=player:GetAttribute("DailyCalendarDay") end

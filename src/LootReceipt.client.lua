@@ -17,7 +17,6 @@ local scroll=UI.Scroll(card,UDim2.new(1,-28,1,-154),UDim2.fromOffset(14,92));scr
 local remainingNote=UI.Text(card,"",UDim2.new(1,-40,0,48),UDim2.new(0,20,1,-108),14);remainingNote.Name="RemainingCount";remainingNote.TextWrapped=true;remainingNote.TextColor3=Color3.fromRGB(239,207,154);remainingNote.Visible=false
 local queue={};local active=false
 local function close() shade.Visible=false;if active then active=false;player:SetAttribute("LocalGiftActive",false) end end
-UI.DismissOutside(card,close)
 local done=UI.Button(card,"Pack it away",UDim2.new(1,-28,0,40),UDim2.new(0,14,1,-52),close);done.Name="CloseReceipt";done.BackgroundColor3=Color3.fromRGB(155,113,54)
 local function section(title,rows)
  if #rows==0 then return end

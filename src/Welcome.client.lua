@@ -10,7 +10,7 @@ local stroke=Instance.new("UIStroke",card);stroke.Color=Color3.fromRGB(238,201,1
 local title=UI.Text(card,"WELCOME TO MINING VALLEY",UDim2.new(1,-40,0,42),UDim2.fromOffset(20,18),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,216,139)
 local message=UI.Text(card,"",UDim2.new(1,-48,0,80),UDim2.fromOffset(24,70),18)
 local warning=UI.Text(card,"Try not to die — you'll lose everything in your bag.",UDim2.new(1,-48,0,48),UDim2.fromOffset(24,157),16);warning.TextColor3=Color3.fromRGB(255,185,147)
-local introduction={"WELCOME TO MINING VALLEY","Buy a wooden pickaxe and follow the glowing arrows to Clay. The checklist in the top left shows your next step."}
+local introduction={"WELCOME TO MINING VALLEY","Follow the tutorial's glowing arrows to get your first pickaxe. The checklist in the top left shows your next step."}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing
@@ -18,6 +18,7 @@ local sideDismissed={}
 local breadTipAfter=0
 local menuTips={RubbishBin="SharedBin",Workshop="Miners",MinerBuilt="Miners",MinerPlaced="Spot",MinerCare="Spot",Spanner="Miners",Warehouse="Warehouse",Temple="Temple",Bag="Inventory"}
 local sideTips={
+ {"MinerBuilt","YOUR FIRST MINER!","Your new miner is in your bag! To place it, walk up to a miner slot on the floor, then press F or tap Miners and select your miner. Try it out at the side of the shop."},
  {"RubbishBin","RUBBISH BIN","Put items in the rubbish bin you no longer want, they will disappear eventually. Maybe someone else might want it too... One man's trash is another man's gold!"},
  {"BenchBrowse","BROWSE WHILE YOU REST","While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers."},
  {"Minecart","YOUR NEW MINECART","Walk close and press E or tap Push cart to attach it. Jump to let go. Buy Ore drop-off from Warehouse Upgrades, then push your cart there to deposit its ores. To put ores in your minecart, simply walk next to it and any ores from your bag will be placed into the minecart."},
@@ -26,7 +27,6 @@ local sideTips={
  {"Pedlar","MEET THE TRAVELLING PEDLAR","Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way."},
  {"Spanner","REPAIRING YOUR MINERS","Your wrench has 10 uses. Equip it from your toolbelt, then click or press E near your miner (tap Repair on phones). Repair needs one wrench use and ores from your bag or warehouse. You can also repair from the pad menu."},
  {"Workshop","BUILD YOUR FIRST MINER","Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. Better heads mine harder ores, engines mine faster, and baskets hold more ore. Check the full cost before building."},
- {"MinerBuilt","YOUR MINER IS READY!","Your new miner is in your bag! Find a miner pad in the valley, then press F or tap Miners nearby. Select your miner to place it. Its head must be strong enough for that deposit."},
  {"MinerPlaced","YOUR FIRST PLACED MINER!","Walk close to collect your miner's ore into free bag space. A full basket pauses mining. Miners work only while you are playing and earn ore, not XP; keep mining by hand to level up."},
  {"MinerCare","KEEP YOUR MINER WORKING","A worn-out drill stops your miner. Buy a wrench at the workshop, then equip it and use it near your miner to repair it. Each repair needs one wrench use and some ores."},
  {"Warehouse","USING YOUR WAREHOUSE","Store ores safely here. Select an ore in either grid, then use the slider to move it between your bag and warehouse. Deposit All moves what fits. At the ore shop, choose Sell from Warehouse to sell stored ores directly."},
@@ -72,7 +72,6 @@ local function dismiss()
  else dismissed=displayed;mining.GameRequest:FireServer("TutorialSeen",displayed) end
  gui.Enabled=false;task.defer(update)
 end
-UI.DismissOutside(card,dismiss)
 local button=UI.Button(card,"Got it",UDim2.new(1,-48,0,44),UDim2.fromOffset(24,225),dismiss);button.Name="Continue";button.BackgroundColor3=Color3.fromRGB(202,163,83);button.TextColor3=Color3.fromRGB(24,31,37)
 UI.Responsive(gui,function(_,viewport)
  if viewport.X<100 or viewport.Y<100 then return end
