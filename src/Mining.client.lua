@@ -106,6 +106,7 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration, a
  animation.Timing=timing
 end)
 local function autoEligible(wall)
+ if wall:GetAttribute("OreRemaining")==0 then return false end
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
  local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
  local itemId=player:GetAttribute("EquippedPickaxeItem")

@@ -1,3 +1,7 @@
+## Shared manual deposit stock (8 November 2026)
+
+Each manual deposit has300 ores (15 blocks ×20) shared within a server. A completely emptied block regenerates20 ores after five real minutes, independently of other blocks. Partly mined blocks do not regenerate until emptied. A hit can cross block boundaries; its actual award is capped by free bag space and all remaining deposit stock. Empty deposits grant no ore/XP and cost no energy/wear. Miners retain their existing unlimited deposit production path. Per-hit XP, prices, yield formulas, successful-hit wear/energy and inventory/save balances are unchanged.
+
 # 100-level progression and economy
 
 Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.

@@ -6,6 +6,7 @@ local Rules = require(game.ReplicatedStorage.Mining.Rules)
 local Items = require(script.Parent.BagItems)
 local Energy = require(script.Parent.SprintService)
 local BenchAccess=require(script.Parent.BenchAccess)
+local Deposits=require(script.Parent.DepositService)
 local Service = {}
 local lastHit = {}
 
@@ -28,6 +29,7 @@ function Service.Check(player, wall)
 	local oreName = wall:GetAttribute("OreType")
 	local ore = Config.Ores[oreName]
 	if not ore or not Service.Near(player, wall, Config.MiningRange) then return false, "Move closer to an ore wall." end
+ if Deposits.Remaining(wall)<=0 then return false,"There are no ores left at this deposit. Come back later" end
 	local tool = player.Character:FindFirstChildOfClass("Tool")
 	local pick = tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
 	if not pick then return false, "Equip a pickaxe from your toolbelt." end
@@ -50,6 +52,8 @@ function Service.Mine(player, wall)
 	lastHit[player] = now
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the ore shop." end
+ amount=Deposits.Take(wall,amount)
+ if amount<=0 then return "There are no ores left at this deposit. Come back later" end
 	player.Inventory[oreName].Value += amount
  player:SetAttribute("QuestMined_"..oreName,(player:GetAttribute("QuestMined_"..oreName) or 0)+amount)
  if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end

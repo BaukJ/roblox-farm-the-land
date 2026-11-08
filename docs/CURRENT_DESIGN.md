@@ -1,3 +1,7 @@
+## Shared deposit depletion (8 November 2026)
+
+Each deposit holds300 ores shared by everyone in that server:15 visible blocks with20 ores each. Everyone works the same current block. Blocks shrink smoothly as their ore is extracted, disappearing at zero. Each emptied block starts its own five-minute timer and returns with20 ores. A returning block does not interrupt a partly mined block. A hit crosses block boundaries seamlessly, capped only by bag space and the deposit's total remaining stock. Empty deposits say “There are no ores left at this deposit. Come back later”. Rejected hits cost no energy or durability and grant no XP. Automated miners are excluded; player Auto-mine uses ordinary shared manual stock and skips empty deposits. World stock starts full per server and is independent of player saves and calendar overrides.
+
 ## Mining impact presentation (8 November 2026)
 
 Successful ore hits release one colored tumbling fragment per ore actually awarded, including capacity-limited hits. Pieces bounce, settle briefly and fade. The deposit face and its veins shake lightly together, with a small dust puff, the existing pickaxe impact and a quiet landing rattle. These are owner-local cosmetics; collision, mining range and rewards remain server-owned. No camera shake or mining progress popup.

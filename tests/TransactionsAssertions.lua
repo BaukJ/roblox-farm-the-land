@@ -16,7 +16,7 @@ function p:GetAttribute(id) return attrs[id] end
 function p:SetAttribute(id,v) attrs[id]=v end
 function p:FindFirstChild(id) return self[id] end
 for id in Config.Ores do value(p.Inventory,id,0);value(p.Warehouse,id,0) end
-workspace={FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
+workspace={GetServerTimeNow=os.clock,FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
 Mining.Near=function() return true end
 assert(not Shop.Near(p,"WarehouseShop"),"Warehouse counter must reject level 1")
 attrs.XP=Progression.XPForLevel(5)
@@ -103,7 +103,8 @@ local tool={GetAttribute=function() return "Titanium" end}
 p.Character={FindFirstChildOfClass=function() return tool end}
 local actualCheck=Mining.Check
 Mining.Check=function() return true end
-local wall={GetAttribute=function() return "Clay" end}
+local wallAttrs={OreType="Clay"}
+local wall={GetAttribute=function(_,key) return wallAttrs[key] end,SetAttribute=function(_,key,value) wallAttrs[key]=value end}
 p.Inventory.Clay.Value=0;local message,hit,award=Mining.Mine(p,wall)
 assert(attrs.TutorialStep==2,"Successful first ore advances introduction")
 assert(hit and award==5 and p.Inventory.Clay.Value==5 and attrs.XP==2,"Five clay must grant only two XP and confirm five fragments")
@@ -111,12 +112,12 @@ Mining.Mine(p,wall);assert(attrs.XP==2,"Throttled hit granted XP")
 Mining.Cleanup(p);p.Inventory.Clay.Value=Progression.Capacity(p)
 Mining.Mine(p,wall);assert(attrs.XP==2,"Full bag granted XP")
 p.Inventory.Clay.Value=0;Mining.Cleanup(p)
-wall.GetAttribute=function() return "Copper" end
+wallAttrs.OreType="Copper"
 Mining.Mine(p,wall);assert(attrs.XP==5,"Copper hit must grant three XP")
 Mining.Check=function() return false,"Too far" end
 Mining.Cleanup(p);Mining.Mine(p,wall);assert(attrs.XP==5,"Rejected hit granted XP")
 Mining.Check=function() return true end
-wall.GetAttribute=function() return "Clay" end
+wallAttrs.OreType="Clay"
 for _,free in {1,3} do
  Mining.Cleanup(p);p.Inventory.Copper.Value=0;p.Inventory.Clay.Value=0
  p.Inventory.Clay.Value=Progression.Capacity(p)-Rules.BagUsed(p)-free
@@ -151,4 +152,17 @@ Energy.Reset(p)
 for i=1,Config.PassageHits-1 do local _,ok=Shortcuts.Hit(p,gate);assert(ok and not marks.Road1 and marks.Road1Hits==i) end
 local _,cleared=Shortcuts.Hit(p,gate);assert(cleared and marks.Road1 and marks.Road1Hits==5)
 assert(not Shortcuts.Check(p,gate),"Opened passage accepted another hit")
+-- Exhaust the same real shared ledger used by the completed-hit method.
+local remaining=Deposits.Remaining(wall)
+Deposits.Take(wall,remaining-2)
+Mining.Cleanup(p);Mining.Check=function() return true end
+p.Inventory.Clay.Value=0
+local xpBefore=attrs.XP
+local _,partial,received=Mining.Mine(p,wall)
+assert(partial and received==2 and p.Inventory.Clay.Value==2 and attrs.XP==xpBefore+2,"Last deposit ores must cap the award while granting XP once")
+Mining.Cleanup(p);local emptyMessage,emptySuccess=Mining.Mine(p,wall)
+assert(not emptySuccess and emptyMessage=="There are no ores left at this deposit. Come back later" and attrs.XP==xpBefore+2,"Empty deposit cannot award ore or XP")
+Mining.Check=actualCheck
+local emptyAllowed,emptyReason=Mining.Check(p,wall)
+assert(not emptyAllowed and emptyReason==emptyMessage,"Empty deposit must reject starting a cycle")
 print("PASS real ore/passage energy gates and five-hit passage clearing")

@@ -46,13 +46,13 @@ $numberTarget=Join-Path $root '.tools/NumberTests.lua'
 [IO.File]::WriteAllText($numberTarget,$numberSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/NumberFormatAssertions.lua')))
 & (Join-Path $root '.tools/luau/luau.exe') $numberTarget
 if($LASTEXITCODE -ne 0){throw 'Compact cost tests failed'}
-$transactionModules=@('Progression','Rules','BagItems','Checklist','ChecklistService','SprintService','Economy','BenchAccess','AccessRules','MiningService','ShortcutsService','ShopService')
+$transactionModules=@('Progression','Rules','BagItems','Checklist','ChecklistService','SprintService','Economy','BenchAccess','AccessRules','DepositRules','DepositService','MiningService','ShortcutsService','ShopService')
 $transactionBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`n"
 foreach($name in $transactionModules) {
  $source=Get-Content -Raw (Join-Path $root ('src/'+$name+'.lua'))
  $source=$source -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','local Http={}' -replace 'local template = game.ServerStorage:WaitForChild\("PickaxeTemplate"\)','local template={}'
  $source=$source -replace 'local shared = game.ReplicatedStorage.Mining\r?\n',''
- $variable=@{AccessRules='Access';BagItems='Items';SprintService='Energy';MiningService='Mining';ShortcutsService='Shortcuts';ShopService='Shop'}[$name]
+ $variable=@{DepositService='Deposits';AccessRules='Access';BagItems='Items';SprintService='Energy';MiningService='Mining';ShortcutsService='Shortcuts';ShopService='Shop'}[$name]
  if(-not $variable){$variable=$name}
  $transactionBundle+="local $variable=(function()`n"+$source+"`nend)()`n"
 }
@@ -111,6 +111,7 @@ if($LASTEXITCODE -ne 0){throw 'Route topology tests failed'}
 & (Join-Path $PSScriptRoot 'RunQuests.ps1')
 
 & (Join-Path $PSScriptRoot 'RunAutomation.ps1')
+& (Join-Path $PSScriptRoot 'RunDeposits.ps1')
 
 & (Join-Path $PSScriptRoot 'RunToolbelt.ps1')
 

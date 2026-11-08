@@ -30,7 +30,10 @@ local function step(dt)
   if age>=.28 or not wall:IsDescendantOf(workspace) then restore(shake);shakes[wall]=nil else
    local decay=(1-age/.28)^2
    local offset=CFrame.new(math.sin(age*100)*.12*decay,math.sin(age*78)*.055*decay,0)*CFrame.Angles(0,0,math.sin(age*85)*.008*decay)
-   for _,item in shake.Parts do item.Art.CFrame=shake.Frame*offset*item.Relative end
+   for _,item in shake.Parts do
+    if item.Source.Parent then item.Art.Size=item.Source.Size;item.Art.Transparency=item.Source.Transparency end
+    item.Art.CFrame=shake.Frame*offset*item.Relative
+   end
   end
  end
  for i=#pieces,1,-1 do
