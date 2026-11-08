@@ -11,14 +11,19 @@ local shared=game.ReplicatedStorage.Mining
 local Effects=require(shared.MiningEffects)
 local Visuals=require(shared.DepositVisuals)
 local map=workspace.MiningValley
-local wall=Instance.new("Part");wall.Name="DepositReview";wall.Anchored=true;wall.Size=Vector3.new(18,11,4);wall.Material=Enum.Material.Rock;wall.Color=Color3.fromRGB(92,89,85)
+local authored=map:WaitForChild("ClayWall",15);assert(authored,"Actual Clay deposit must be streamed for review")
+local authoredVeins=Visuals.Veins(authored);assert(#authoredVeins==15,"Must bind the actual baked Scenery veins")
+local wall=authored:Clone();wall.Name="DepositReview"
 wall.CFrame=CFrame.lookAt(root.Position+Vector3.new(24,2,8),root.Position+Vector3.new(0,2,0));wall:SetAttribute("OreType","Clay");wall:SetAttribute("OreRemaining",300)
 for i=1,15 do wall:SetAttribute("OreBlock"..i,20) end
 wall.Parent=map
 local parts={wall}
-for i=1,15 do
- local part=Instance.new("Part");part.Name="Clay vein";part.Size=Vector3.new(1.6,1.3,.35);part.Color=require(shared.Config).Ores.Clay.Color;part.Anchored=true;part.CanCollide=false;part.CanQuery=false
- part.CFrame=wall.CFrame*CFrame.new(-6.8+(i%5)*3.2,-3.5+math.floor((i-1)/5)*3,-1.92)*CFrame.Angles(0,0,i*.63);part.Parent=map;table.insert(parts,part)
+local scenery=map:FindFirstChild("Scenery")
+if not scenery then scenery=Instance.new("Folder");scenery.Name="Scenery";scenery.Parent=map;table.insert(parts,scenery) end
+local reviewScenery=Instance.new("Folder");reviewScenery.Name="DepositReviewVeins";reviewScenery.Parent=scenery;table.insert(parts,reviewScenery)
+for _,source in authoredVeins do
+ local part=source:Clone()
+ part.CFrame=wall.CFrame*authored.CFrame:ToObjectSpace(source.CFrame);part.Parent=reviewScenery
 end
 local camera=workspace.CurrentCamera;local prior={camera.CameraType,camera.CFrame,camera.Focus}
 local frame=CFrame.lookAt(wall.Position+wall.CFrame.LookVector*22+wall.CFrame.RightVector*8+Vector3.new(0,4,0),wall.Position-Vector3.new(0,1,0))
@@ -44,9 +49,11 @@ local ok,err=pcall(function()
  Effects.Hit(wall,5);wall:SetAttribute("OreBlock1",0);wall:SetAttribute("OreBlock2",16);wall:SetAttribute("OreRemaining",276)
  task.wait(.12)
  local art=workspace:FindFirstChild("LocalMiningEffects")
+ local clones=0
  if art then for _,part in art:GetChildren() do
-  if part.Name=="Shaking ore face" then assert(not part.CanCollide and not part.CanQuery) end
+  if part.Name=="Shaking ore face" then clones+=1;assert(not part.CanCollide and not part.CanQuery) end
  end end
+ assert(clones==16,"Shake must include the wall and all 15 nested veins")
  task.wait(.25)
  assert(veins[1].Transparency==1 and veins[2].Transparency==0 and veins[2].Size.X<base.X,"Cross-block shrink/disappearance")
  assert(wall.CFrame==collider and wall.CanCollide,"Wall collision remains fixed")

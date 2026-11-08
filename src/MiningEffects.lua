@@ -3,6 +3,7 @@ local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
 local Audio=require(script.Parent.Audio)
 local Config=require(script.Parent.Config)
+local DepositVisuals=require(script.Parent.DepositVisuals)
 local Effects={}
 local random=Random.new()
 local pieces,shakes={},{}
@@ -73,13 +74,8 @@ local function shake(wall,oreName)
  if previous then previous.Start=os.clock();return end
  local record={Frame=wall.CFrame,Start=os.clock(),Parts={}}
  local sources={wall}
- -- Veins are authored as siblings, including repeated same-ore outcrops.
- for _,part in wall.Parent:GetChildren() do
-  if part:IsA("BasePart") and part.Name==oreName.." vein" then
-   local p=wall.CFrame:PointToObjectSpace(part.Position)
-   if math.abs(p.X)<10 and math.abs(p.Y)<7 and math.abs(p.Z)<4 then table.insert(sources,part) end
-  end
- end
+ -- Baked veins live under Scenery; runtime builders may use direct siblings.
+ for _,part in DepositVisuals.Veins(wall) do table.insert(sources,part) end
  for _,source in sources do
   local art=source:Clone()
   if art then

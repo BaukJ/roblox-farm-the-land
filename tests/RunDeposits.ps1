@@ -8,3 +8,8 @@ $target=Join-Path $root '.tools/DepositTests.lua'
 [IO.File]::WriteAllText($target,$bundle)
 & (Join-Path $root '.tools/luau/luau.exe') $target
 if($LASTEXITCODE -ne 0){throw 'Shared deposit tests failed'}
+Push-Location $root
+try {
+ & (Join-Path $root '.tools/lune/lune.exe') run tests/BakedDepositVisuals.luau
+ if($LASTEXITCODE -ne 0){throw 'Actual deposit geometry binding failed'}
+} finally { Pop-Location }

@@ -15,7 +15,7 @@ local function untrack(wall,record)
 end
 local function apply(wall,record,animate)
  for part,entry in record.Veins do
-  if part.Parent~=map then if entry.Tween then entry.Tween:Cancel() end;record.Veins[part]=nil end
+  if not part:IsDescendantOf(map) then if entry.Tween then entry.Tween:Cancel() end;record.Veins[part]=nil end
  end
  local veins=DepositVisuals.Veins(wall)
  for index,part in veins do
@@ -53,6 +53,9 @@ local function queue()
  -- Coalesce streamed siblings; existing authored veins retain their base sizes.
  task.delay(.1,scan)
 end
-map.ChildAdded:Connect(queue);map.ChildRemoved:Connect(queue)
+local function changed(part)
+ if part.Parent==map or part:IsA("BasePart") and part.Name:sub(-5)==" vein" then queue() end
+end
+map.DescendantAdded:Connect(changed);map.DescendantRemoving:Connect(changed)
 scan()
 script.Destroying:Connect(function() for wall,record in tracked do untrack(wall,record) end end)

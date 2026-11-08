@@ -1,3 +1,9 @@
+## 8 November 2026 - Bind depletion graphics to actual nested ore art
+
+Fixed the graphics failure: real baked veins live under MiningValley.Scenery, while the original resolver searched only direct wall siblings. DepositVisuals now finds both runtime siblings and nested Scenery veins; MiningEffects uses that same resolver. Deposits.client handles descendant streaming/removal rather than only top-level map changes. Shared stock/timers/rewards are unchanged.
+
+RunCore and new BakedDepositVisuals passed: all36 actual walls resolve15 unique veins apiece (the old lookup found zero). StudioDeposits now clones the actual Clay wall/veins into a nested Scenery fixture, checks shrinking/disappearance/independent return/fixed collision and all16 shake pieces. Native checks and desktop/phone landscape visual review passed; no fresh portrait result for this fix. Source synced through existing Rojo, main place rebuilt; preview stopped/discarded and EDIT fixture removed. No real reward mining, physical-phone/touch or live multi-client test; no grants/profile writes/reset/publication/push. Existing unrelated work preserved; rebuilt place remains outside source commit.
+
 ## 8 November 2026 - Shared manual deposit depletion
 
 User selected300 total:15 visible blocks of20 ores, shared by all players in a server. DepositRules/DepositService maintain independent300second respawns starting only when each block empties. Hits span block boundaries; actual inventory/XP receipts cap at bag space and total stock. Empty deposits return the requested message with no energy/wear/XP charge. Miners remain on their existing unlimited path; Auto-mine skips empty manual deposits. State is temporary per server, independent of player profiles/reset/calendar overrides. Only small count attributes replicate; client tweens shrink/regrow veins and shake clones follow their live sizes/transparency. Colliders and world/save IDs stay fixed.
