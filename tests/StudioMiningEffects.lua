@@ -17,6 +17,7 @@ for i=1,15 do
  local vein=Instance.new("Part");vein.Name="Clay vein";vein.Size=Vector3.new(1.6,1.3,.35);vein.Color=Config.Ores.Clay.Color;vein.Anchored=true;vein.CanCollide=false;vein.CFrame=wall.CFrame*CFrame.new(-6.8+(i%5)*3.2,-3.5+math.floor((i-1)/5)*3,-1.92)*CFrame.Angles(0,0,i*.63);vein.Parent=fixture
 end
 local base=wall.CFrame
+local baseSize,baseColor,baseMaterial=wall.Size,wall.Color,wall.Material
 local camera=workspace.CurrentCamera;local prior={camera.CameraType,camera.CFrame,camera.Focus}
 camera.CameraType=Enum.CameraType.Scriptable;camera.CFrame=CFrame.lookAt(wall.Position+wall.CFrame.LookVector*22+wall.CFrame.RightVector*8+Vector3.new(0,4,0),wall.Position-Vector3.new(0,1,0))
 local reviewFrame=camera.CFrame
@@ -42,7 +43,16 @@ for _,amount in {1,10,11} do
  local n,folder=count();assert(n==amount,"Exact receipt fragment count")
  local clones=0;for _,part in folder:GetChildren() do if part.Name=="Shaking ore face" then clones+=1 end end
  assert(clones==16 and wall.LocalTransparencyModifier==1,"Face and all veins shake together")
- RunService.Heartbeat:Wait();assert(wall.CFrame==base and wall.CanCollide,"Real wall must remain still and solid")
+ for _=1,5 do
+  RunService.Heartbeat:Wait();assert(wall.CFrame==base and wall.CanCollide,"Real wall must remain still and solid")
+  for _,art in folder:GetChildren() do if art.Name=="Shaking ore face" and art.Size==baseSize then
+   local offset=base:ToObjectSpace(art.CFrame)
+   local x,y,z=offset:ToOrientation()
+   assert(math.abs(x)+math.abs(y)+math.abs(z)<.00001,"Shake must not rotate/retexture the wall")
+   assert(math.abs(offset.Z)<.00001 and math.abs(offset.X)<=.066 and math.abs(offset.Y)<=.021,"Small face-plane translation only")
+   assert(art.Color==baseColor and art.Material==baseMaterial and art.Transparency==wall.Transparency and art.CastShadow==wall.CastShadow,"Shake must preserve surface and lighting")
+  end end
+ end
  task.wait(.4);assert(wall.LocalTransparencyModifier==0,"Restore after shake")
  task.wait(1.5);assert(not workspace:FindFirstChild("LocalMiningEffects"),"Automatic cleanup")
 end

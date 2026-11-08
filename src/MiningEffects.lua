@@ -30,7 +30,8 @@ local function step(dt)
   local age=now-shake.Start
   if age>=.28 or not wall:IsDescendantOf(workspace) then restore(shake);shakes[wall]=nil else
    local decay=(1-age/.28)^2
-   local offset=CFrame.new(math.sin(age*100)*.12*decay,math.sin(age*78)*.055*decay,0)*CFrame.Angles(0,0,math.sin(age*85)*.008*decay)
+   -- Translate in the face plane: no tilting, pulsing or depth flicker.
+   local offset=CFrame.new(math.sin(age*42)*.065*decay,math.sin(age*42)*.02*decay,0)
    for _,item in shake.Parts do
     if item.Source.Parent then item.Art.Size=item.Source.Size;item.Art.Transparency=item.Source.Transparency end
     item.Art.CFrame=shake.Frame*offset*item.Relative
@@ -80,9 +81,9 @@ local function shake(wall,oreName)
   local art=source:Clone()
   if art then
    for _,child in art:GetChildren() do
-    if not child:IsA("DataModelMesh") and not child:IsA("Decal") and not child:IsA("Texture") then child:Destroy() end
+    if not child:IsA("DataModelMesh") and not child:IsA("Decal") and not child:IsA("Texture") and not child:IsA("SurfaceAppearance") then child:Destroy() end
    end
-   art.Name="Shaking ore face";cosmetic(art);art.LocalTransparencyModifier=source.LocalTransparencyModifier;art.Parent=folder
+   art.Name="Shaking ore face";cosmetic(art);art.CastShadow=source.CastShadow;art.LocalTransparencyModifier=source.LocalTransparencyModifier;art.Parent=folder
    table.insert(record.Parts,{Source=source,Art=art,Relative=wall.CFrame:ToObjectSpace(source.CFrame),Transparency=source.LocalTransparencyModifier})
    source.LocalTransparencyModifier=1
   end

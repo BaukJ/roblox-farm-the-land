@@ -20,7 +20,7 @@ Each deposit holds300 ores shared by everyone in that server:15 visible blocks w
 
 ## Mining impact presentation (8 November 2026)
 
-Successful ore hits release one colored tumbling fragment per ore actually awarded, including capacity-limited hits. Pieces bounce, settle briefly and fade. The deposit face and its veins shake lightly together, with a small dust puff, the existing pickaxe impact and a quiet landing rattle. These are owner-local cosmetics; collision, mining range and rewards remain server-owned. No camera shake or mining progress popup.
+Successful ore hits release one colored tumbling fragment per ore actually awarded, including capacity-limited hits. Pieces bounce, settle briefly and fade. The deposit face and its veins shake lightly together with a small side-to-side translation, preserving their orientation, surface appearance and shadows. A small dust puff, the existing pickaxe impact and a quiet landing rattle accompany each hit. These are owner-local cosmetics; collision, mining range and rewards remain server-owned. No camera shake or mining progress popup.
 
 ## Seasonal entrance path (8 November 2026)
 

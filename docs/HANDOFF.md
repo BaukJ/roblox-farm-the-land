@@ -1,3 +1,9 @@
+## 8 November 2026 - Steady deposit hit shake
+
+MiningEffects now uses a small slower in-plane translation with no rotation/depth movement. Shake copies preserve source CastShadow and SurfaceAppearance instead of removing/changing their lighting. Depletion still follows actual ore size/transparency; original colliders stay fixed. Client module synchronized into existing EDIT Studio and main place rebuilt.
+
+Source/native fixture compilation, build and diff checks passed. Isolated EDIT native check used the actual Clay wall and15 nested veins with test-only exports from a fresh copy of the current effect: four hits, unchanged size/color/material/transparency/shadows/orientation, movement below0.07studs, fixed originals and restoration passed. Repeated desktop gallery reviewed; camera/art/module restored/removed. No new Client Play/phone/touch or real reward-mining check. Cosmetic-only change; RunCore not rerun. No profile/reset/publication/push. Unrelated changes and generated main place preserved outside the source commit.
+
 ## 8 November 2026 - Protect triggered popups and clarify first miner placement
 
 Removed outside-click/touch dismissals from tutorial messages/completion, level-up/access notices, daily screen/reward celebrations and lost-bag receipts. Christmas gift already uses its own close button. Ordinary menus retain outside-click dismissal; later level-up seven-second expiry remains. Existing server MinerBuilt completion/saved-seen flag drives revised bag/floor-slot/shop-side help, prioritized over pending workshop tips.
