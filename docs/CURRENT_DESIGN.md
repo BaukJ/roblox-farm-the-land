@@ -1,3 +1,7 @@
+## Mining impact presentation (8 November 2026)
+
+Successful ore hits release one colored tumbling fragment per ore actually awarded, including capacity-limited hits. Pieces bounce, settle briefly and fade. The deposit face and its veins shake lightly together, with a small dust puff, the existing pickaxe impact and a quiet landing rattle. These are owner-local cosmetics; collision, mining range and rewards remain server-owned. No camera shake or mining progress popup.
+
 ## Seasonal entrance path (8 November 2026)
 
 The event path finishes at the village square boundary. Grass remains exposed beside the edging rocks; the wider supporting foundation sits below the meadow surface to prevent flickering.

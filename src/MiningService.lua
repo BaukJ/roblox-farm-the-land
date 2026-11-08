@@ -56,7 +56,7 @@ function Service.Mine(player, wall)
  local level=Progression.PlayerLevel(player)
  Progression.AddMiningXP(player,oreName)
  ChecklistService.Record(player,"Mine"..oreName,amount)
-	return "+" .. amount .. " " .. oreName..(Progression.PlayerLevel(player)>level and " • Level "..Progression.PlayerLevel(player).."!" or ""),true
+	return "+" .. amount .. " " .. oreName..(Progression.PlayerLevel(player)>level and " • Level "..Progression.PlayerLevel(player).."!" or ""),true,amount
 end
 
 function Service.Sell(player, counter, selection, source)

@@ -104,9 +104,9 @@ p.Character={FindFirstChildOfClass=function() return tool end}
 local actualCheck=Mining.Check
 Mining.Check=function() return true end
 local wall={GetAttribute=function() return "Clay" end}
-p.Inventory.Clay.Value=0;local message,hit=Mining.Mine(p,wall)
+p.Inventory.Clay.Value=0;local message,hit,award=Mining.Mine(p,wall)
 assert(attrs.TutorialStep==2,"Successful first ore advances introduction")
-assert(hit and p.Inventory.Clay.Value==5 and attrs.XP==2,"Five clay must grant only two XP")
+assert(hit and award==5 and p.Inventory.Clay.Value==5 and attrs.XP==2,"Five clay must grant only two XP and confirm five fragments")
 Mining.Mine(p,wall);assert(attrs.XP==2,"Throttled hit granted XP")
 Mining.Cleanup(p);p.Inventory.Clay.Value=Progression.Capacity(p)
 Mining.Mine(p,wall);assert(attrs.XP==2,"Full bag granted XP")
@@ -115,6 +115,16 @@ wall.GetAttribute=function() return "Copper" end
 Mining.Mine(p,wall);assert(attrs.XP==5,"Copper hit must grant three XP")
 Mining.Check=function() return false,"Too far" end
 Mining.Cleanup(p);Mining.Mine(p,wall);assert(attrs.XP==5,"Rejected hit granted XP")
+Mining.Check=function() return true end
+wall.GetAttribute=function() return "Clay" end
+for _,free in {1,3} do
+ Mining.Cleanup(p);p.Inventory.Copper.Value=0;p.Inventory.Clay.Value=0
+ p.Inventory.Clay.Value=Progression.Capacity(p)-Rules.BagUsed(p)-free
+ local _,ok,count=Mining.Mine(p,wall)
+ assert(ok and count==free and Rules.BagUsed(p)==Progression.Capacity(p),"Cosmetic receipt must match the capacity-limited award")
+end
+Mining.Cleanup(p);local _,full,count=Mining.Mine(p,wall);assert(not full and count==nil,"Full bag must not create a cosmetic award")
+attrs.XP=5;p.Inventory.Clay.Value=0
 attrs.DoubleXPOwned=true;local oldXP=attrs.XP;Progression.AddMiningXP(p,"Copper");assert(attrs.XP==oldXP+6,"Verified pass doubles per-hit XP");Progression.AddMiningXP(p,"Mud");assert(attrs.XP==oldXP+6,"Mud cannot grant doubled XP");attrs.DoubleXPOwned=false
 for level=1,Config.MaxPlayerLevel do
  attrs.XP=Progression.XPForLevel(level);assert(Progression.PlayerLevel(p)==level)

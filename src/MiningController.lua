@@ -59,10 +59,10 @@ function Controller.Start(player, wall, automatic)
 			until workspace:GetServerTimeNow() >= deadline
 			if sessions[player] ~= state then return end
 			local pick=Config.Pickaxes[state.Tool:GetAttribute("PickaxeId")]
-   local result,success
-   if spider then result,success=Forest.Hit(player,wall) elseif passage then result,success=Shortcuts.Hit(player,wall) else result,success=Mining.Mine(player,wall) end
+   local result,success,amount
+   if spider then result,success=Forest.Hit(player,wall) elseif passage then result,success=Shortcuts.Hit(player,wall) else result,success,amount=Mining.Mine(player,wall) end
    if success and pick then
-    cycle:FireClient(player,"Hit")
+    cycle:FireClient(player,"Hit",wall,amount)
     Energy.SpendMining(player,pick.Strength)
     local cost=spider and 4 or passage and wall:GetAttribute("RequiredStrength") or Config.Ores[wall:GetAttribute("OreType")].Strength
     if Items.Wear(player,cost) then result..=" • Pickaxe worn out!" end
