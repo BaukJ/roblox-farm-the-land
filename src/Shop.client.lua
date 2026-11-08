@@ -122,14 +122,19 @@ local function labelRow(text,height)
 end
 local function emptyFooter() for _,v in ipairs(footer:GetChildren()) do v:Destroy() end end
 local function watch(fn) table.insert(refreshers,fn); fn() end
-local function quoteText(quote)
- local costs={"◉ "..compact(quote.Cash)}
+local function quoteText(quote,separator,shortFrame)
+ local costs={UI.Requirement("◉ "..compact(quote.Cash),cash.Value<quote.Cash)}
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=quote.Ores[ore] or 0
-  if n>0 then table.insert(costs,ore.." "..compact(math.min(n,bag[ore].Value+warehouse[ore].Value)).."/"..compact(n)) end
+  local available=bag[ore].Value+warehouse[ore].Value
+  if n>0 then table.insert(costs,UI.Requirement(ore.." "..compact(math.min(n,available)).."/"..compact(n),available<n)) end
  end
- if (quote.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame ("..(player:GetAttribute("DoubleFrames") or 0).." available)") end
- return table.concat(costs," • ")
+ local frames=quote.DoubleFrames or 0
+ if frames>0 then
+  local available=player:GetAttribute("DoubleFrames") or 0
+  table.insert(costs,UI.Requirement(frames.." double frame"..(frames==1 and "" or "s")..(shortFrame and "" or " ("..available.." available)"),available<frames))
+ end
+ return table.concat(costs,separator or " • ")
 end
 local function doubleFramePrice()
  local d=CommerceConfig.Products.DoubleFrame;local info=passInfo[d.Id]
@@ -141,12 +146,7 @@ local function doubleFramePrice()
  end
  return info and info.IsForSale and info.PriceInRobux and (utf8.char(0xE002).." "..compact(info.PriceInRobux)) or "Checking price…"
 end
-local function minerCost(q)
- local costs={"◉ "..compact(q.Cash)}
- for _,ore in Config.InventoryOreOrder do local n=q.Ores[ore] or 0;if n>0 then table.insert(costs,ore.." "..compact(math.min(n,bag[ore].Value+warehouse[ore].Value)).."/"..compact(n)) end end
- if (q.DoubleFrames or 0)>0 then table.insert(costs,"1 double frame") end
- return table.concat(costs," + ")
-end
+local function minerCost(q) return quoteText(q," + ",true) end
 local function affordable(quote,ignoreLevel)
  if not ignoreLevel and Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false end
  if cash.Value<quote.Cash or (player:GetAttribute("DoubleFrames") or 0)<(quote.DoubleFrames or 0) then return false end
@@ -253,7 +253,7 @@ local function drawUpgrades()
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
   text.Text="Bread (faster energy recovery)"
   watch(function()
-   cost.Text="◉ "..Config.Bread.Price
+   cost.Text=quoteText({Cash=Config.Bread.Price,Ores={}})
    UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player),Config.Bread.RequiredLevel,Progression.PlayerLevel(player))
   end)
   local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
@@ -418,7 +418,8 @@ local function drawWarehouse()
   end
  end
  section("Warehouse",warehouse,0);section("Bag",bag,.5)
- UI.Button(footer,"Deposit all ores",UDim2.new(1,0,0,40),nil,function() remotes.GameRequest:FireServer("DepositAll") end).Name="DepositAll"
+ local deposit=UI.Button(footer,"Deposit all",UDim2.fromScale(1,1),nil,function() remotes.GameRequest:FireServer("DepositAll") end)
+ deposit.Name="DepositAll";deposit.BackgroundColor3=UI.Colors.Accent;deposit.ZIndex=2
  if not transferSelection then return end
  local choice=transferSelection;local ore=choice.Ore;local depositing=choice.Source=="Bag"
  local function maximum()
@@ -719,7 +720,7 @@ render=function()
  panel.Visible=true
  local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
  footer.Visible=not minerMenu
- local footerHeight=mode=="Warehouse" and 40 or 72
+ local footerHeight=mode=="Warehouse" and 44 or 72
  footer.Size=UDim2.new(1,-24,0,footerHeight)
  footer.Position=UDim2.new(0,12,1,-footerHeight-8)
  body.Size=UDim2.new(1,-24,1,minerMenu and -54 or -footerHeight-62)

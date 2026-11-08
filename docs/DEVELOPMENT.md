@@ -1,3 +1,7 @@
+## Purchase requirement presentation (8 November 2026)
+
+UI.Requirement wraps only a missing resource in a red font span; UI.GoldText preserves explicit spans and is idempotent. BindGold enables rich text even for a cash-only explicit shortage. Affordability retains row/level state but does not infer which resource is missing from the aggregate boolean. Shop quoteText compares each coin/ore/frame requirement separately, combining bag and warehouse ores. Pedlar discounts compare the actual discounted requirements. tests/StudioPurchaseRequirements.lua is an EDIT-only cosmetic CoreGui fixture using synthetic wallets and the current quote/warehouse source; no server actions. Remove CoreGui.PurchaseReview after review. Native compact380px layout/44px footer and requirement cases passed; actual touch transactions remain untested.
+
 ## First-room revision (8 November 2026)
 
 FirstRoom.Upgrade is a repeat-safe authored layout layer called by World and Server before DepositService starts. It moves whole deposit assemblies while retaining all wall and saved pad identities. ClayOutcrop1_2 moves to the old coal site; CopperWall takes its previous site; ClayOutcrop1_3 now has OreType Copper. CoalWall takes the former copper location with local offsetsY−1.5/Z+3. Clay_1,Clay_2 andCoal_1 each centre on the corresponding face; Copper_1 stays in room2. Tutorial fallback and resident routines follow the new faces. Existing game data is not migrated or reset.

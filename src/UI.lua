@@ -68,18 +68,32 @@ function UI.TouchAction(actions,name,x,y,visible,avoidJump)
  end
 end
 -- Rich text colours only currency; shortages retain their red emphasis.
+function UI.Requirement(text,missing)
+ return missing and '<font color="#F46F69">'..text..'</font>' or text
+end
 function UI.GoldText(text,shortage)
  local tint=shortage and "#F46F69" or "#F4C65D"
- return (text:gsub("◉%s*([%d][%d,%.]*[kmbt]?)",function(value)
-  return '<font color="'..tint..'">◉ '..value..'</font>'
- end))
+ local function currency(part)
+  return (part:gsub("◉%s*([%d][%d,%.]*[kmbt]?)",function(value)
+   return '<font color="'..tint..'">◉ '..value..'</font>'
+  end))
+ end
+ -- Explicit requirement spans already own their colour.
+ local pieces={};local cursor=1
+ while true do
+  local first,last=text:find('<font[^>]*>.-</font>',cursor)
+  if not first then table.insert(pieces,currency(text:sub(cursor)));break end
+  table.insert(pieces,currency(text:sub(cursor,first-1)))
+  table.insert(pieces,text:sub(first,last));cursor=last+1
+ end
+ return table.concat(pieces)
 end
 function UI.BindGold(label)
  local raw,last=label.Text,nil
  local function update()
   if label.Text~=last then raw=label.Text end
   local formatted=UI.GoldText(raw,label:GetAttribute("CoinShortage")==true)
-  if formatted~=raw then label.RichText=true end
+  if formatted~=raw or raw:find("<font",1,true) then label.RichText=true end
   last=formatted
   if label.Text~=formatted then label.Text=formatted end
  end
@@ -122,9 +136,9 @@ function UI.ClickRow(parent,height,callback)
 end
 function UI.Affordability(row,cost,affordable,required,level)
  UI.LevelGate(row,required,level)
- cost:SetAttribute("CoinShortage",not affordable)
+ cost:SetAttribute("CoinShortage",false)
  row.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(49,51,56)
- cost.TextColor3=affordable and UI.Colors.Text or Color3.fromRGB(244,111,105)
+ cost.TextColor3=UI.Colors.Text
 end
 function UI.Completed(row,cost,completed)
  local rim=row:FindFirstChild("CompletedRim")

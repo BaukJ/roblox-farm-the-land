@@ -1,3 +1,7 @@
+## 8 November 2026 - Individual purchase shortages and warehouse footer
+
+Shop/miner/upgrade/pedlar costs highlight each missing resource independently; shared gold binding preserves explicit shortage spans, including cash-only offers. Warehouse retains a fixed green44px Deposit all footer. Source synchronized into the existing EDIT Studio session; Rojo connection observed, mapping regenerated and main place rebuilt. RunCore and native isolated cosmetic requirement/cash-only/frame/ore and warehouse footer checks passed. Native380px-wide compact layout visually reviewed. No actual touch/live purchase/deposit transaction or full device-emulator run; no profiles/reset/publication/push. Cosmetic CoreGui review removed. Existing unrelated edits preserved and excluded from this source commit, including generated place/assets containing them.
+
 ## 8 November 2026 - Random ore order and first-room working faces
 
 Shared deposit accounting now chooses first/next stocked blocks randomly on the server, retaining a partly mined current block and all300-ore/five-minute rules. FirstRoom v8 gives the old coal site clay/Clay_2, the old copper site coal/Coal_1, the original ClayWall one Clay_1 spot, and the other two old clay sites copper without pads. Wall and saved pad IDs remain stable; Copper_1 remains in room2. Coal is1.5studs lower/3studs recessed, with a shallow continuous sloping pocket. Opened physical cliff/portal shoulders and cleared decorative skins expose every ore block. Tutorial fallback and residents follow their matching relocated faces.

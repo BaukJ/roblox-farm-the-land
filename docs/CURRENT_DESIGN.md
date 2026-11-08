@@ -1,3 +1,7 @@
+# Purchase requirements and warehouse action (8 November 2026)
+
+Only missing purchase requirements appear red. Affordable coins remain gold and available ores/frame credits retain normal text. Warehouse storage has a fixed green Deposit all button at the bottom, using the existing server-validated ore deposit action.
+
 ## First-room working faces (8 November 2026)
 
 The first room has two clay faces, two copper faces and one coal face. The former coal site is clay with one miner spot; the former copper site is coal with one miner spot. The original clay face keeps one miner spot, while the other two old clay sites become copper with no miner spots. Clay and coal have fully exposed ore faces and clear shoulders. The coal face sits1.5studs lower and3studs farther into the cliff, approached through a shallow sloping hollow. The tutorial points to the relocated clay face. Background miners work at matching clay/copper faces.

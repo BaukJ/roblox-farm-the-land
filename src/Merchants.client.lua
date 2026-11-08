@@ -94,10 +94,10 @@ show=function()
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
-  torchPrice.Text="<s>◉ "..Supplies.Torch.Price.." +"..Supplies.Torch.Coal.." Coal</s>\n◉ "..gold.." +"..coal.." Coal"
+  torchPrice.Text="<s>◉ "..Supplies.Torch.Price.." +"..Supplies.Torch.Coal.." Coal</s>\n"..UI.Requirement("◉ "..gold,player.leaderstats.Cash.Value<gold).." +"..UI.Requirement(coal.." Coal",player.Inventory.Coal.Value+player.Warehouse.Coal.Value<coal)
   local available=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
   UI.Affordability(torch,torchPrice,player.leaderstats.Cash.Value>=gold and available>=coal and Rules.BagUsed(player)-math.min(coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player))
-  breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  ◉ "..(Supplies.Bread.Price/2)
+  breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  "..UI.Requirement("◉ "..(Supplies.Bread.Price/2),player.leaderstats.Cash.Value<Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value>=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=priceFor(Config.Products.EnergyDrink)
   drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and "<s>\u{E002} "..compact(regular.PriceInRobux).."</s>  \u{E002} "..compact(info.PriceInRobux) or caption
