@@ -1,7 +1,10 @@
-local Entrance={Version=10}
+local Entrance={Version=11}
 function Entrance.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
  local existing=map:FindFirstChild('Seasonal event path');if existing and existing:GetAttribute('Version')==Entrance.Version then return existing end
+ -- Retain the shared gate and its seasonal visibility/collision state.
+ local gate=existing and existing:FindFirstChild('Halloween gate')
+ if gate then gate.Parent=nil end
  if existing then existing:Destroy() end
  local model=I.new('Model');model.Name='Seasonal event path';model:SetAttribute('Version',Entrance.Version);model.Parent=map
  local function part(name,size,position,color,material,solid)
@@ -30,16 +33,20 @@ function Entrance.Upgrade(map,api)
   local pos=p.CFrame.Position
   if pos.X< -43 and pos.X> -154 and math.abs(pos.Z-95)<13 and p.Size.Y<65 and (p.Name:lower():find('tree',1,true) or p.Name:lower():find('pine',1,true) or p.Name:lower():find('bush',1,true) or p.Name:lower():find('shrub',1,true)) then table.insert(remove,p) end
  end end;for _,p in remove do p:Destroy() end
- part('Event trail foundation',V.new(118,4,22),V.new(-97,-2,95),C.fromRGB(100,110,91),E.Material.Ground,true)
- part('Worn seasonal path',V.new(116,.06,14),V.new(-96,.16,95),C.fromRGB(132,121,101),E.Material.Ground,false)
+ -- End at the square's western edge. Keep the wider support below the meadow
+ -- so grass beside the edging never shares a surface with the foundation.
+ part('Event trail foundation',V.new(113.5,4,22),V.new(-99.25,-2.12,95),C.fromRGB(100,110,91),E.Material.Ground,true)
+ part('Worn seasonal path',V.new(111.5,.06,14),V.new(-98.25,.16,95),C.fromRGB(132,121,101),E.Material.Ground,false)
  for n=0,15 do for _,side in {-1,1} do
-  local p=part('Old trail edging',V.new(3.2,.35,1.1),V.new(-43-n*7,.22,95+side*8),C.fromRGB(113+n%3*6,115+n%3*5,104),E.Material.Rock,false);p.CFrame*=CF.Angles(0,(n%3-1)*.12,0)
+  local p=part('Old trail edging',V.new(3.2,.35,1.1),V.new(-45-n*7,.22,95+side*8),C.fromRGB(113+n%3*6,115+n%3*5,104),E.Material.Rock,false);p.CFrame*=CF.Angles(0,(n%3-1)*.12,0)
  end end
  for n=1,22 do local x=-42-n*4.9
   local p=part('Event path cobble',V.new(2.5+n%3,.06,3.5),V.new(x,.205,95+math.sin(n*2)*3.5),C.fromRGB(143+n%3*5,137+n%3*5,120),E.Material.Cobblestone,false);p.CFrame*=CF.Angles(0,n*.7,0)
  end
- local Gate=api.Gate or require(script.Parent.EventGate)
- Gate.Build(model,CF.lookAt(V.new(-146,0,95),V.new(-100,0,95)),false,api)
+ if gate then gate.Parent=model else
+  local Gate=api.Gate or require(script.Parent.EventGate)
+  Gate.Build(model,CF.lookAt(V.new(-146,0,95),V.new(-100,0,95)),false,api)
+ end
  return model
 end
 return Entrance

@@ -1,3 +1,7 @@
+## 8 November 2026 - Event path square boundary and grass verges
+
+EventEntrance v11 ends the worn surface and foundation at the square western edge X=-42.5. First edging stones move two studs toward the gate. Foundation top is lowered to -0.12 beneath meadow grass, removing coplanar ground/grass flicker beside the rocks. Source synchronized through the existing Rojo session and edit scene refreshed; canonical assets/place rebuilt from the current place. Native EDIT boundary/support checks and 378 floor/grass rays passed, with desktop visual review. Baked preservation checks cover the gate and every other map child. No new Play walking/cart or phone test; no gameplay changes, RunCore not rerun. No publication/push. Existing unrelated changes and generated artifacts containing them remain outside this source commit.
+
 ## 7 November 2026 - Inward-facing carved notice and safer barrier spacing
 
 EventEntranceStatus v3 rotates the complete board30degrees toward the path. Lighter timber carries dark recessed lettering with a pale bevel instead of white/gold print. Works, closed Halloween leaves, snow bank and their continuous32×64 collider move8studs toward the village, so ordinary bodies stop before the server return boundary at localZ−3. Recovery still protects players already beyond closed access; opening clears the wall as before.

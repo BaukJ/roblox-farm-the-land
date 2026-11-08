@@ -1,3 +1,7 @@
+## Seasonal entrance path (8 November 2026)
+
+The event path finishes at the village square boundary. Grass remains exposed beside the edging rocks; the wider supporting foundation sits below the meadow surface to prevent flickering.
+
 ## Recurring seasonal events (7 November 2026)
 
 Annual event schedules use midnight UTC, repeating automatically without fixed years. Halloween appears on 1 October, opens on 15 October, begins its closing countdown on 1 November, and closes/disappears at the start of 10 November. From 1–14 October the entrance shows “Starts in …”; from 1 November until closing it shows “Ends in …”. Counters display two adjacent units (days/hours, hours/minutes, minutes/seconds), updating each second from synchronized server time. No countdown during the open period before 1 November.

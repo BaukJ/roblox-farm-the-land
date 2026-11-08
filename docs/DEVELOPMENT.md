@@ -1,3 +1,7 @@
+## Event path geometry refresh (8 November 2026)
+
+Use `.tools/lune/lune.exe run tools/UpdateEventPath.luau <current-place>` then `./Build.ps1 -BakeFrom .tools/EventPathBake.rbxlx` to update only the entrance from the current map. Run `tests/BakedEventPath.luau <pre-change-current-place>` for unrelated-map/gate preservation and surface separation, plus BakedEventWorlds with the same baseline. `tests/StudioEventPath.lua` refreshes the synchronized EventEntrance module in EDIT and checks the boundary plus 378 native floor/grass rays. Run against a freshly synchronized module; Studio require caches can retain older versions. In this live-edit session, immediately destroying a fresh builder clone also removed its generated geometry and produced locked-parent errors; requiring the synchronized original restored the path and passed. No profile actions are involved.
+
 # Development workflow and lessons
 
 ## Repository and build
