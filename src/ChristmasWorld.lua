@@ -1,12 +1,12 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=8}
+local World={Version=9}
 function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
  if old then old:Destroy() end
  local world=I.new('Model');world.Name='Christmas valley';world.ModelStreamingMode=E.ModelStreamingMode.Persistent;world:SetAttribute('ChristmasVersion',World.Version);world:SetAttribute('EventId','Christmas');world.Parent=map
  local frame=CF.lookAt(V.new(-146,0,95),V.new(-145,0,95))
- world:SetAttribute('SeasonFrame',frame);world:SetAttribute('SeasonHalfWidth',180);world:SetAttribute('SeasonMinX',-75);world:SetAttribute('SeasonMaxX',180);world:SetAttribute('SeasonDepth',380)
+ world:SetAttribute('SeasonFrame',frame);world:SetAttribute('SeasonHalfWidth',180);world:SetAttribute('SeasonMinX',-95);world:SetAttribute('SeasonMaxX',180);world:SetAttribute('SeasonDepth',380)
  local white=C.fromRGB(236,246,255);local wood=C.fromRGB(101,54,35);local red=C.fromRGB(173,35,47);local green=C.fromRGB(26,92,63);local gold=C.fromRGB(255,207,87)
  local function part(name,size,at,color,material,solid,parent,class)
   local p=I.new(class or 'Part');p.Name=name;p.Size=size;p.CFrame=frame*at;p.Color=color;p.Material=material or E.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=solid==true;p.CanQuery=solid==true;p.CanTouch=false;p.Parent=parent or world;return p
@@ -18,7 +18,7 @@ function World.Upgrade(map,api)
   local gui=I.new('BillboardGui');gui.Name=name;gui.Size=U.fromOffset(width,height);gui.StudsOffsetWorldSpace=V.new(0,offset,0);gui.MaxDistance=110;gui.LightInfluence=0;gui.Parent=parent
   local textLabel=I.new('TextLabel');textLabel.Name='Title';textLabel.Size=U.fromScale(1,1);textLabel.BackgroundTransparency=1;textLabel.Text=text;textLabel.TextScaled=true;textLabel.Font=E.Font.GothamBold;textLabel.TextColor3=gold;textLabel.TextStrokeTransparency=.15;textLabel.Parent=gui;return gui
  end
- part('Winter ground',V.new(331,8,418),CF.new(52.5,-4,209),white,E.Material.Snow,true)
+ part('Winter ground',V.new(351,8,418),CF.new(42.5,-4,209),white,E.Material.Snow,true)
  part('Snowy welcome trail',V.new(18,.08,150),CF.new(0,.06,75),C.fromRGB(201,219,230),E.Material.Snow)
  local plaza=part('Christmas tree plaza',V.new(108,.12,108),CF.new(0,.07,185),C.fromRGB(212,229,237),E.Material.Snow);plaza.Shape=E.PartType.Cylinder;plaza.Size=V.new(.12,108,108);plaza.CFrame=frame*CF.new(0,.07,185)*CF.Angles(0,0,math.pi/2)
  for n=1,35 do local z=12+n*3.6;local x=math.sin(n*2.4)*3.5
@@ -122,7 +122,7 @@ function World.Upgrade(map,api)
    part('Lodge bench back',V.new(.6,3,14),base*CF.new(side*26,3.5,0),green,E.Material.WoodPlanks,true,model)
    for _,dz in {-4.5,0,4.5} do
     local seat=part('Lodge resting seat',V.new(3,.2,3.5),base*CF.new(side*24,2.6,dz)*CF.Angles(0,side*math.pi/2,0),green,nil,true,model,'Seat')
-    seat.Transparency=1;seat:SetAttribute('EnergyRestBench',true);seat:SetAttribute('EnergyRecoveryMultiplier',5);seat:SetAttribute('BenchShopAccess',false)
+    seat.Transparency=1;seat.CanTouch=true;seat.Disabled=false;seat:SetAttribute('EnergyRestBench',true);seat:SetAttribute('EnergyRecoveryMultiplier',5);seat:SetAttribute('BenchShopAccess',false)
    end
    for _,dz in {-5,5} do part('Bench leg',V.new(1,2,1),base*CF.new(side*24,1,dz),wood,E.Material.Wood,true,model) end
   end
@@ -156,17 +156,17 @@ function World.Upgrade(map,api)
  -- Full-size side/rear drifts have a snow-floor apron beneath them.
  -- Positive local X is the player's left when entering along local +Z.
  -- No front hills: that side meets the village square.
- for _,x in {-87,192} do
+ for _,x in {-107,192} do
   for z=24,354,30 do
    local hill=ball('Perimeter snow hill',1,CF.new(x,5,z),white);hill.Size=V.new(52,36+(z%4)*3,48);hill.Material=E.Material.Snow
   end
  end
- for x=-87,183,30 do
+ for x=-107,193,30 do
   local hill=ball('Perimeter snow hill',1,CF.new(x,5,392),white);hill.Size=V.new(48,38,52);hill.Material=E.Material.Snow
  end
  for n,point in {{-18,119},{18,119},{80,232},{-38,245},{-53,187},{53,187}} do elf(point[1],point[2],n) end
  -- Keep the complete perimeter contained, leaving the shared entrance clear.
- for _,edge in {{-60,183,2,366},{165,183,2,366},{52.5,365,227,2},{-38,0,44,2},{90.5,0,149,2}} do
+ for _,edge in {{-80,183,2,366},{165,183,2,366},{42.5,365,247,2},{-48,0,64,2},{90.5,0,149,2}} do
   local wall=part('Winter boundary',V.new(edge[3],100,edge[4]),CF.new(edge[1],45,edge[2]),white,nil,true);wall.Transparency=1;wall.CanQuery=false
  end
  local path=map:FindFirstChild('Seasonal event path');assert(path,'Missing seasonal entrance')

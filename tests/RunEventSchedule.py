@@ -73,7 +73,7 @@ local attrs={};local forest={SetAttribute=function()end};local gate={SetAttribut
 local Vector3={new=function(x,y,z)return {X=x,Y=y,Z=z}end,zero={X=0,Y=0,Z=0}}
 local CFrame={new=function(p)return {Position=p}end}
 local frame=setmetatable({PointToObjectSpace=function(_,p)return p end},{__mul=function(_,p)return p end})
-local winter={SetAttribute=function()end,GetAttribute=function(_,key)if key=="SeasonMinX" then return -75 elseif key=="SeasonMaxX" then return 180 elseif key=="SeasonFrame" then return frame end end};local winterGate={SetAttribute=function()end}
+local winter={SetAttribute=function()end,GetAttribute=function(_,key)if key=="SeasonMinX" then return -95 elseif key=="SeasonMaxX" then return 180 elseif key=="SeasonFrame" then return frame end end};local winterGate={SetAttribute=function()end}
 local path={FindFirstChild=function(_,name)return name=='Christmas gate' and winterGate or gate end}
 local root={Position={X=0,Y=3,Z=-10}};local winterEjections=0
 local character={FindFirstChild=function()return root end,FindFirstChildOfClass=function()return {Health=100}end,PivotTo=function(_,at)winterEjections+=1;root.Position=at.Position end}
