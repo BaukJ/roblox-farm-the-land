@@ -41,7 +41,7 @@ function Service.Claim(player,day,present,clock)
  if awarded then
   if reward.Pickaxe then require(script.Parent.ShopService).Give(player) end
   require(script.Parent.DrinkTools).Sync(player)
-  return 'Your present: '..reward.Text..'.'
+  return 'Your present: '..reward.Text..'.',{Day=day,Text=reward.Text,Kind=reward.Kind}
  end
  return message or 'Try opening this present again in a moment.'
 end
@@ -51,8 +51,8 @@ function Service.Bind(map)
   local prompt=day and present:FindFirstChildOfClass('ProximityPrompt')
   if prompt and not bound[prompt] then
    bound[prompt]=true;prompt.Enabled=true;prompt.Triggered:Connect(function(player)
-    local text=Service.Claim(player,day,present)
-    if text and player.Parent then game.ReplicatedStorage.Mining.Feedback:FireClient(player,text) end
+    local text,reward=Service.Claim(player,day,present)
+    if text and player.Parent then game.ReplicatedStorage.Mining.Feedback:FireClient(player,text,reward and 'AdventGift' or nil,reward) end
    end)
   end
  end

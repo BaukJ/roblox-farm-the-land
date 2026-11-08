@@ -4,6 +4,31 @@ local player=Players.LocalPlayer;local map=workspace:WaitForChild('MiningValley'
 local Advent=require(game.ReplicatedStorage.Mining:WaitForChild('AdventRules'))
 local Clock=require(game.ReplicatedStorage.Mining:WaitForChild('EventClock'))
 local Schedule=require(game.ReplicatedStorage.Mining:WaitForChild('EventSchedule'))
+local giftGui=Instance.new('ScreenGui');giftGui.Name='Christmas present reward';giftGui.ResetOnSpawn=false;giftGui.DisplayOrder=80;giftGui.Parent=player:WaitForChild('PlayerGui')
+local card=Instance.new('Frame');card.Name='Present';card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.48);card.Size=UDim2.new(1,-32,0,234);card.BackgroundColor3=Color3.fromRGB(26,68,49);card.Visible=false;card.Parent=giftGui
+local limit=Instance.new('UISizeConstraint');limit.MaxSize=Vector2.new(340,234);limit.Parent=card
+local corner=Instance.new('UICorner');corner.CornerRadius=UDim.new(0,16);corner.Parent=card
+local rim=Instance.new('UIStroke');rim.Color=Color3.fromRGB(255,209,110);rim.Thickness=3;rim.Parent=card
+local scale=Instance.new('UIScale');scale.Parent=card
+local function caption(name,text,y,height,size,color)
+ local label=Instance.new('TextLabel');label.Name=name;label.BackgroundTransparency=1;label.Position=UDim2.new(0,18,0,y);label.Size=UDim2.new(1,-36,0,height);label.Text=text;label.Font=Enum.Font.GothamBold;label.TextSize=size;label.TextColor3=color;label.TextWrapped=true;label.Parent=card;return label
+end
+local cream=Color3.fromRGB(255,245,218);local gold=Color3.fromRGB(255,209,110)
+local dateLabel=caption('Date','',14,26,17,gold)
+-- A small wrapped present, drawn with UI parts so it needs no external image.
+local icon=Instance.new('Frame');icon.Name='Gift box';icon.Position=UDim2.new(.5,-23,0,52);icon.Size=UDim2.fromOffset(46,38);icon.BackgroundColor3=Color3.fromRGB(190,49,62);icon.BorderSizePixel=0;icon.Parent=card
+for _,shape in {{20,-4,7,42},{-3,-4,52,8}} do local ribbon=Instance.new('Frame');ribbon.Position=UDim2.fromOffset(shape[1],shape[2]);ribbon.Size=UDim2.fromOffset(shape[3],shape[4]);ribbon.BackgroundColor3=gold;ribbon.BorderSizePixel=0;ribbon.Parent=icon end
+for _,side in {-1,1} do local bow=Instance.new('Frame');bow.Size=UDim2.fromOffset(18,10);bow.Position=UDim2.fromOffset(23+side*9-9,-13);bow.Rotation=side*25;bow.BackgroundColor3=gold;bow.BorderSizePixel=0;bow.Parent=icon;local round=Instance.new('UICorner');round.CornerRadius=UDim.new(1,0);round.Parent=bow end
+caption('Heading','A gift for you!',100,27,21,cream)
+local rewardLabel=caption('Reward','',131,45,19,gold)
+local close=Instance.new('TextButton');close.Name='Close';close.AnchorPoint=Vector2.new(.5,0);close.Position=UDim2.new(.5,0,0,182);close.Size=UDim2.fromOffset(150,40);close.BackgroundColor3=Color3.fromRGB(166,42,54);close.Text='Lovely!';close.Font=Enum.Font.GothamBold;close.TextSize=17;close.TextColor3=cream;close.Parent=card
+local buttonCorner=Instance.new('UICorner');buttonCorner.CornerRadius=UDim.new(0,9);buttonCorner.Parent=close
+close.Activated:Connect(function()card.Visible=false end)
+game.ReplicatedStorage.Mining.Feedback.OnClientEvent:Connect(function(_,cue,reward)
+ if cue~='AdventGift' or typeof(reward)~='table' then return end
+ dateLabel.Text=tostring(reward.Day)..' December';rewardLabel.Text=reward.Text;card.Visible=true;scale.Scale=.8
+ Tween:Create(scale,TweenInfo.new(.35,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+end)
 local snow=Instance.new('Part');snow.Name='Local Christmas snowfall';snow.Size=Vector3.new(90,.1,90);snow.Anchored=true;snow.CanCollide=false;snow.CanTouch=false;snow.CanQuery=false;snow.Transparency=1;snow.Parent=workspace
 local flakes=Instance.new('ParticleEmitter');flakes.Name='Falling snow';flakes.Texture='rbxasset://textures/particles/sparkles_main.dds';flakes.Color=ColorSequence.new(Color3.fromRGB(245,251,255));flakes.LightEmission=.4;flakes.Size=NumberSequence.new(.18);flakes.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.08,.12),NumberSequenceKeypoint.new(.85,.12),NumberSequenceKeypoint.new(1,1)});flakes.Lifetime=NumberRange.new(7,10);flakes.Rate=100;flakes.Speed=NumberRange.new(5,8);flakes.SpreadAngle=Vector2.new(12,12);flakes.EmissionDirection=Enum.NormalId.Bottom;flakes.Acceleration=Vector3.new(1,-.25,.3);flakes.Rotation=NumberRange.new(0,360);flakes.RotSpeed=NumberRange.new(-20,20);flakes.Enabled=false;flakes.Parent=snow
 local world;local gifts={};local elves={};local lastSecond;local addedConnection
@@ -48,11 +73,11 @@ map.ChildRemoved:Connect(function(v)if v==world then bind(nil);flakes.Enabled=fa
 Run.Heartbeat:Connect(function()
  local now=workspace:GetServerTimeNow();local root=player.Character and player.Character:FindFirstChild('HumanoidRootPart')
  local frame=world and world:GetAttribute('SeasonFrame');local at=root and frame and frame:PointToObjectSpace(root.Position)
- local inside=at~=nil and math.abs(at.X)<180 and at.Z>=0 and at.Z<380
+ local inside=at~=nil and at.X>(world:GetAttribute('SeasonMinX') or -180) and at.X<(world:GetAttribute('SeasonMaxX') or 180) and at.Z>=0 and at.Z<380
  player:SetAttribute('LocalChristmasValley',inside)
  local camera=workspace.CurrentCamera;local eye=camera and camera.CFrame.Position or root and root.Position
  local cameraAt=eye and frame and frame:PointToObjectSpace(eye)
- local snowy=cameraAt~=nil and math.abs(cameraAt.X)<180 and cameraAt.Z>=0 and cameraAt.Z<380
+ local snowy=cameraAt~=nil and cameraAt.X>(world:GetAttribute('SeasonMinX') or -180) and cameraAt.X<(world:GetAttribute('SeasonMaxX') or 180) and cameraAt.Z>=0 and cameraAt.Z<380
  if snowy then
   local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={world};params.RespectCanCollide=true
   snowy=workspace:Raycast(eye,Vector3.new(0,45,0),params)==nil

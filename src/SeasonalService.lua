@@ -26,7 +26,7 @@ function Service.Guard(player,force)
  local c=player.Character;local root=c and c:FindFirstChild('HumanoidRootPart');local h=c and c:FindFirstChildOfClass('Humanoid')
  if not root or not h or h.Health<=0 then return end
  local frame=record.Forest:GetAttribute('SeasonFrame');local at=frame:PointToObjectSpace(root.Position)
- if math.abs(at.X)>180 or at.Z< -9 or at.Z>380 then return end
+ if at.X<(record.Forest:GetAttribute('SeasonMinX') or -180) or at.X>(record.Forest:GetAttribute('SeasonMaxX') or 180) or at.Z< -9 or at.Z>380 then return end
  local now=os.clock()
  if not notices[player] or now-notices[player]>=3 then
   notices[player]=now;game.ReplicatedStorage.Mining.Feedback:FireClient(player,Service.Message('Christmas'))

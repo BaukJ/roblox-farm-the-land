@@ -30,7 +30,8 @@ local function run(Service)
  end end
  for day=1,25 do
   now=day;local p,box=fixture(30);local reward=Advent.Reward(30,day)
-  local message=Service.Claim(p,day,box,function()return now end)
+  local message,popup=Service.Claim(p,day,box,function()return now end)
+  assert(popup and popup.Day==day and popup.Text==reward.Text and popup.Kind==reward.Kind,"Confirmed reward popup payload")
   assert(message:find('Your present:',1,true),message)
   assert(Advent.Claimed(p:GetAttribute('AdventYear'),p:GetAttribute('AdventClaims'),2026,day))
   if reward.Pickaxe then assert(p.Given==reward.Pickaxe)elseif reward.Attribute then assert(p:GetAttribute(reward.Attribute)==reward.Amount)elseif reward.XP then assert(p:GetAttribute('XP')==Progression.XPForLevel(30)+reward.XP)else assert(p.leaderstats.Cash.Value==reward.Coins)end

@@ -21,14 +21,15 @@ for _,v in world:GetDescendants() do
 end
 for day=1,25 do assert(days[day]) end
 assert(elves==6 and boughs>1000)
-assert(world['Holly Lodge'] and world['Starfall Lodge'] and world['Grand Christmas tree'])
+assert(world['Holly Lodge'] and not world:FindFirstChild('Starfall Lodge') and world['Grand Christmas tree'])
 local seats,hills,hearths=0,0,0
 for _,v in world:GetDescendants() do
  if v:IsA('Seat') then seats+=1;assert(v:GetAttribute('EnergyRestBench')==true and v:GetAttribute('EnergyRecoveryMultiplier')==5 and v:GetAttribute('BenchShopAccess')==false) end
- if v.Name=='Perimeter snow hill' then hills+=1;assert(not v.CanCollide) end
+ if v.Name=='Perimeter snow hill' then hills+=1;assert(not v.CanCollide);local at=world:GetAttribute('SeasonFrame'):PointToObjectSpace(v.CFrame.Position);assert(at.Z-v.Size.Z/2>=0 and at.Z+v.Size.Z/2<=380 and at.X-v.Size.X/2>=-180 and at.X+v.Size.X/2<=75,'Snow hills must stay on the winter floor') end
  if v:IsA('Fire') then hearths+=1 end
 end
-assert(seats==12 and hills>30 and hearths==2,'Lodge seats, fireplaces and snowy perimeter')
+assert(seats==6 and hills>=30 and hearths==1,'Lodge seats, fireplaces and snowy perimeter')
+assert(world:GetAttribute('SeasonMinX')==-180 and world:GetAttribute('SeasonMaxX')==75)
 assert(world:GetAttribute('SeasonHalfWidth')==180 and world:GetAttribute('SeasonDepth')==380)
 assert(not world:FindFirstChildWhichIsA('SpawnLocation',true))
 assert(game:GetService('ReplicatedStorage').Mining.AdventRules and game:GetService('ServerScriptService').AdventService)

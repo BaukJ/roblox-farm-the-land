@@ -1,12 +1,12 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=6}
+local World={Version=7}
 function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
  if old then old:Destroy() end
  local world=I.new('Model');world.Name='Christmas valley';world.ModelStreamingMode=E.ModelStreamingMode.Persistent;world:SetAttribute('ChristmasVersion',World.Version);world:SetAttribute('EventId','Christmas');world.Parent=map
  local frame=CF.lookAt(V.new(-146,0,95),V.new(-145,0,95))
- world:SetAttribute('SeasonFrame',frame);world:SetAttribute('SeasonHalfWidth',180);world:SetAttribute('SeasonDepth',380)
+ world:SetAttribute('SeasonFrame',frame);world:SetAttribute('SeasonHalfWidth',180);world:SetAttribute('SeasonMinX',-180);world:SetAttribute('SeasonMaxX',75);world:SetAttribute('SeasonDepth',380)
  local white=C.fromRGB(236,246,255);local wood=C.fromRGB(101,54,35);local red=C.fromRGB(173,35,47);local green=C.fromRGB(26,92,63);local gold=C.fromRGB(255,207,87)
  local function part(name,size,at,color,material,solid,parent,class)
   local p=I.new(class or 'Part');p.Name=name;p.Size=size;p.CFrame=frame*at;p.Color=color;p.Material=material or E.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=solid==true;p.CanQuery=solid==true;p.CanTouch=false;p.Parent=parent or world;return p
@@ -18,7 +18,7 @@ function World.Upgrade(map,api)
   local gui=I.new('BillboardGui');gui.Name=name;gui.Size=U.fromOffset(width,height);gui.StudsOffsetWorldSpace=V.new(0,offset,0);gui.MaxDistance=110;gui.LightInfluence=0;gui.Parent=parent
   local textLabel=I.new('TextLabel');textLabel.Name='Title';textLabel.Size=U.fromScale(1,1);textLabel.BackgroundTransparency=1;textLabel.Text=text;textLabel.TextScaled=true;textLabel.Font=E.Font.GothamBold;textLabel.TextColor3=gold;textLabel.TextStrokeTransparency=.15;textLabel.Parent=gui;return gui
  end
- part('Winter ground',V.new(360,8,380),CF.new(0,-4,190),white,E.Material.Snow,true)
+ part('Winter ground',V.new(255,8,380),CF.new(-52.5,-4,190),white,E.Material.Snow,true)
  part('Snowy welcome trail',V.new(18,.08,150),CF.new(0,.06,75),C.fromRGB(201,219,230),E.Material.Snow)
  local plaza=part('Christmas tree plaza',V.new(108,.12,108),CF.new(0,.07,185),C.fromRGB(212,229,237),E.Material.Snow);plaza.Shape=E.PartType.Cylinder;plaza.Size=V.new(.12,108,108);plaza.CFrame=frame*CF.new(0,.07,185)*CF.Angles(0,0,math.pi/2)
  for n=1,35 do local z=12+n*3.6;local x=math.sin(n*2.4)*3.5
@@ -63,10 +63,10 @@ function World.Upgrade(map,api)
  local tree=I.new('Model');tree.Name='Grand Christmas tree';tree.Parent=world
  fir(0,185,70,34,tree,true)
  for n=1,52 do
-  local side=n%2==0 and -1 or 1;local x=side*(133+(n%4)*11);local z=18+math.floor((n-1)/2)*13.3
+  local side=n%2==0 and -1 or 1;local x=side<0 and -(133+(n%4)*7) or 48+(n%3)*3;local z=18+math.floor((n-1)/2)*13.3
   fir(x,z,16+n%5*2.5,7+n%3,nil,false)
  end
- for _,z in {345,365} do for x=-120,120,30 do fir(x,z,20+(x%3)*2,9,nil,false) end end
+ for _,z in {345,365} do for x=-150,45,30 do fir(x,z,20+(x%3)*2,9,nil,false) end end
  -- The clear ring gives every day its own reachable gift.
  local presents=I.new('Folder');presents.Name='Advent presents';presents.Parent=world
  for day=1,25 do
@@ -127,7 +127,7 @@ function World.Upgrade(map,api)
    for _,dz in {-5,5} do part('Bench leg',V.new(1,2,1),base*CF.new(side*24,1,dz),wood,E.Material.Wood,true,model) end
   end
  end
- lodge(-91,265,'Holly Lodge');lodge(91,265,'Starfall Lodge')
+ lodge(-91,265,'Holly Lodge')
  local function elf(x,z,n)
   local model=I.new('Model');model.Name='Christmas elf '..n;model:SetAttribute('ChristmasElf',true);model.Parent=world
   local at=CF.new(x,0,z)*CF.Angles(0,x>0 and .5 or -.5,0)
@@ -153,20 +153,19 @@ function World.Upgrade(map,api)
   part('Elf hat brim',V.new(2.1,.25,1.9),at*CF.new(0,5.18,0),white,E.Material.Fabric,false,model)
   local faceLight=I.new('PointLight');faceLight.Color=C.fromRGB(255,224,192);faceLight.Range=8;faceLight.Brightness=.35;faceLight.Parent=model.PrimaryPart
  end
- -- Rounded drifts begin beyond the invisible wall, framing the clearing without blocking its entrance.
- for _,side in {-1,1} do
-  for z=15,375,30 do
-   local hill=ball('Perimeter snow hill',1,CF.new(side*207,5,z),white);hill.Size=V.new(52,36+(z%4)*3,48);hill.Material=E.Material.Snow
+ -- Side and rear drifts sit on the floor beyond the inset collision boundary.
+ -- No front hills: that side meets the village square.
+ for _,x in {-173,68} do
+  for z=24,354,30 do
+   local hill=ball('Perimeter snow hill',1,CF.new(x,5,z),white);hill.Size=V.new(14,36+(z%4)*3,48);hill.Material=E.Material.Snow
   end
  end
- for x=-165,165,30 do
-  for _,z in { -27,407 } do
-   if z>0 or math.abs(x)>30 then local hill=ball('Perimeter snow hill',1,CF.new(x,5,z),white);hill.Size=V.new(48,38,52);hill.Material=E.Material.Snow end
-  end
+ for x=-159,51,30 do
+  local hill=ball('Perimeter snow hill',1,CF.new(x,5,373),white);hill.Size=V.new(42,38,14);hill.Material=E.Material.Snow
  end
- for n,point in {{-18,119},{18,119},{-80,232},{80,232},{-53,187},{53,187}} do elf(point[1],point[2],n) end
+ for n,point in {{-18,119},{18,119},{-80,232},{38,245},{-53,187},{53,187}} do elf(point[1],point[2],n) end
  -- Keep the complete perimeter contained, leaving the shared entrance clear.
- for _,edge in {{-180,190,2,380},{180,190,2,380},{0,380,360,2},{-98,0,164,2},{98,0,164,2}} do
+ for _,edge in {{-165,183,2,366},{60,183,2,366},{-52.5,365,227,2},{-90.5,0,149,2},{38,0,44,2}} do
   local wall=part('Winter boundary',V.new(edge[3],100,edge[4]),CF.new(edge[1],45,edge[2]),white,nil,true);wall.Transparency=1;wall.CanQuery=false
  end
  local path=map:FindFirstChild('Seasonal event path');assert(path,'Missing seasonal entrance')

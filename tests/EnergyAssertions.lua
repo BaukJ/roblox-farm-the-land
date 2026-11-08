@@ -151,7 +151,7 @@ print('PASS rough quarry bench double recovery and separate village tutorial')
 -- The winter clearing extends beyond the village bounds without disabling containment.
 h.SeatPart=nil;h.Sit=false;root.Position={X=-500,Y=4,Z=95};root.CFrame=nil
 local priorMapFind=map.FindFirstChild
-map.FindFirstChild=function(_,name)if name=="Christmas valley" then return {GetAttribute=function()return {PointToObjectSpace=function()return {X=0,Y=4,Z=200}end}end}end end
+map.FindFirstChild=function(_,name)if name=="Christmas valley" then return {GetAttribute=function(_,key)if key=="SeasonMinX" then return -180 elseif key=="SeasonMaxX" then return 75 elseif key=="SeasonFrame" then return {PointToObjectSpace=function()return {X=0,Y=4,Z=200}end} end end}end end
 Sprint.Step(p,0);assert(root.CFrame==nil,"Winter floor must not trigger village out-of-bounds recovery")
 map.FindFirstChild=priorMapFind
 local priorFrame=CFrame;CFrame={new=function(x,y,z)return {X=x,Y=y,Z=z}end};Vector3.zero={X=0,Y=0,Z=0}

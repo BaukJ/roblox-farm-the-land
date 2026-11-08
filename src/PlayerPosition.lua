@@ -11,7 +11,7 @@ function Positions.Valid(value)
  local seasonal=at and math.abs(at.X)<=120 and at.Z>=8 and at.Z<=280 and at.Y>=-5 and at.Y<=100
  local winter=map and map:FindFirstChild('Christmas valley');local winterFrame=winter and winter:GetAttribute('SeasonFrame')
  local w=winterFrame and winterFrame:PointToObjectSpace(Vector3.new(value.X,value.Y,value.Z))
- local christmas=w and math.abs(w.X)<=178 and w.Z>=8 and w.Z<=378 and w.Y>=-5 and w.Y<=100
+ local christmas=w and w.X>=(winter:GetAttribute('SeasonMinX') or -180)+2 and w.X<=(winter:GetAttribute('SeasonMaxX') or 180)-2 and w.Z>=8 and w.Z<=378 and w.Y>=-5 and w.Y<=100
  if not normal and not seasonal and not christmas then return end
  return {X=value.X,Y=value.Y,Z=value.Z,Yaw=finite(value.Yaw) and value.Yaw% (2*math.pi) or 0}
 end

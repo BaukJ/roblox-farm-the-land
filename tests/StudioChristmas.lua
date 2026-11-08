@@ -22,7 +22,7 @@ local function floor(x,z)
  samples+=1
 end
 for z=8,135,3 do for x=-5,5,5 do floor(x,z) end end
-for z=300,375,3 do floor(15,z) end
+for z=300,360,3 do floor(15,z) end
 local count=0;local days={}
 for _,box in world:GetDescendants() do if box:IsA('BasePart') and box:GetAttribute('AdventDay') then
  local day=box:GetAttribute('AdventDay');assert(not days[day]);days[day]=true;count+=1
@@ -33,12 +33,12 @@ for _,box in world:GetDescendants() do if box:IsA('BasePart') and box:GetAttribu
 end end
 assert(count==25)
 for a=0,359,3 do local r=math.rad(a);floor(math.sin(r)*50,185+math.cos(r)*50) end
-for _,x in {-91,91} do
+for _,x in {-91} do
  for n=0,30 do floor(x*n/30,235) end
  for z=235,277,2 do floor(x,z) end
 end
-for _,point in {{-174,15},{174,15},{-174,370},{174,370},{0,375}} do floor(point[1],point[2]) end
+for _,point in {{-160,15},{55,15},{-160,360},{55,360},{0,360}} do floor(point[1],point[2]) end
 camera.CFrame=frame*CFrame.lookAt(Vector3.new(0,97,70),Vector3.new(0,24,215));camera.Focus=CFrame.new(frame*Vector3.new(0,20,185))
 game:GetService('Selection'):Set({})
-print('PASS native Christmas geometry',samples,'floor/headroom checks; 25 numbered reachable gifts; 2 lodge door/interior routes; perimeter floor')
+print('PASS native Christmas geometry',samples,'floor/headroom checks; 25 numbered reachable gifts; 1 lodge door/interior route; perimeter floor')
 -- Cleanup: local s=_G.ChristmasReview;if s then if s.Halloween then s.Halloween.Parent=workspace.MiningValley end;if s.Gate then s.Gate.Parent=workspace.MiningValley['Seasonal event path'] end;workspace.CurrentCamera.CFrame=s.Camera;workspace.CurrentCamera.Focus=s.Focus;_G.ChristmasReview=nil end
