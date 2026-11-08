@@ -25,11 +25,12 @@ assert(world['Holly Lodge'] and not world:FindFirstChild('Starfall Lodge') and w
 local seats,hills,hearths=0,0,0
 for _,v in world:GetDescendants() do
  if v:IsA('Seat') then seats+=1;assert(v:GetAttribute('EnergyRestBench')==true and v:GetAttribute('EnergyRecoveryMultiplier')==5 and v:GetAttribute('BenchShopAccess')==false) end
- if v.Name=='Perimeter snow hill' then hills+=1;assert(not v.CanCollide);local at=world:GetAttribute('SeasonFrame'):PointToObjectSpace(v.CFrame.Position);assert(at.Z-v.Size.Z/2>=0 and at.Z+v.Size.Z/2<=380 and at.X-v.Size.X/2>=-180 and at.X+v.Size.X/2<=75,'Snow hills must stay on the winter floor') end
+ if v.Name=='Perimeter snow hill' then hills+=1;assert(not v.CanCollide);local at=world:GetAttribute('SeasonFrame'):PointToObjectSpace(v.CFrame.Position);assert(at.Z-v.Size.Z/2>=0 and at.Z+v.Size.Z/2<=418 and at.X-v.Size.X/2>=-113 and at.X+v.Size.X/2<=218,'Snow hills must stay on the winter floor') end
  if v:IsA('Fire') then hearths+=1 end
 end
+local lodgeAt=world:GetAttribute('SeasonFrame'):PointToObjectSpace(world['Holly Lodge']['Lodge floor'].CFrame.Position);assert(lodgeAt.X==91,'Lodge must be on the left while entering along +Z')
 assert(seats==6 and hills>=30 and hearths==1,'Lodge seats, fireplaces and snowy perimeter')
-assert(world:GetAttribute('SeasonMinX')==-180 and world:GetAttribute('SeasonMaxX')==75)
+assert(world:GetAttribute('SeasonMinX')==-75 and world:GetAttribute('SeasonMaxX')==180)
 assert(world:GetAttribute('SeasonHalfWidth')==180 and world:GetAttribute('SeasonDepth')==380)
 assert(not world:FindFirstChildWhichIsA('SpawnLocation',true))
 assert(game:GetService('ReplicatedStorage').Mining.AdventRules and game:GetService('ServerScriptService').AdventService)

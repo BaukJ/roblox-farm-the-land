@@ -73,7 +73,7 @@ local attrs={};local forest={SetAttribute=function()end};local gate={SetAttribut
 local Vector3={new=function(x,y,z)return {X=x,Y=y,Z=z}end,zero={X=0,Y=0,Z=0}}
 local CFrame={new=function(p)return {Position=p}end}
 local frame=setmetatable({PointToObjectSpace=function(_,p)return p end},{__mul=function(_,p)return p end})
-local winter={SetAttribute=function()end,GetAttribute=function(_,key)if key=="SeasonMinX" then return -180 elseif key=="SeasonMaxX" then return 75 elseif key=="SeasonFrame" then return frame end end};local winterGate={SetAttribute=function()end}
+local winter={SetAttribute=function()end,GetAttribute=function(_,key)if key=="SeasonMinX" then return -75 elseif key=="SeasonMaxX" then return 180 elseif key=="SeasonFrame" then return frame end end};local winterGate={SetAttribute=function()end}
 local path={FindFirstChild=function(_,name)return name=='Christmas gate' and winterGate or gate end}
 local root={Position={X=0,Y=3,Z=-10}};local winterEjections=0
 local character={FindFirstChild=function()return root end,FindFirstChildOfClass=function()return {Health=100}end,PivotTo=function(_,at)winterEjections+=1;root.Position=at.Position end}
@@ -123,7 +123,7 @@ assert(Seasons.SetDays(13) and mode=='Christmas' and not Seasons.Open('Christmas
 assert(Seasons.SetDays(30) and Clock.Days()==30 and Clock.Now()==clock+30*86400)
 assert(not attrs.HalloweenVisible and attrs.ChristmasOpen and winter.Parent==map,'Saving offset must refresh immediately and clear cached access')
 local advanced=Clock.Now();clock+=123;assert(Clock.Now()-advanced==123 and Clock.Days()==30,'Offset must preserve advancing time')
-root.Position={X=-150,Y=3,Z=350};local beforeClosing=winterEjections
+root.Position={X=150,Y=3,Z=350};local beforeClosing=winterEjections
 assert(Seasons.SetDays(-17) and attrs.HalloweenOpen and not attrs.ChristmasVisible,'Negative offsets must immediately restore Halloween')
 assert(winterEjections==beforeClosing+1 and root.Position.Z==-15,'Switching directly into open Halloween must still evacuate the larger closing Christmas area')
 for _,bad in {'23',1.5,0/0,math.huge,-math.huge,36526,-36526,false} do assert(not Seasons.SetDays(bad) and Clock.Days()==-17) end
