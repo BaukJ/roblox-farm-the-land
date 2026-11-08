@@ -1,5 +1,5 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=9}
+local World={Version=10}
 function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
@@ -63,7 +63,7 @@ function World.Upgrade(map,api)
  local tree=I.new('Model');tree.Name='Grand Christmas tree';tree.Parent=world
  fir(0,185,70,34,tree,true)
  for n=1,52 do
-  local side=n%2==0 and -1 or 1;local x=side>0 and 133+(n%4)*7 or -(48+(n%3)*3);local z=18+math.floor((n-1)/2)*13.3
+  local side=n%2==0 and -1 or 1;local x=side>0 and 133+(n%4)*7 or -(68+(n%3)*3);local z=18+math.floor((n-1)/2)*13.3
   fir(x,z,16+n%5*2.5,7+n%3,nil,false)
  end
  for _,z in {345,365} do for x=-45,150,30 do fir(x,z,20+(x%3)*2,9,nil,false) end end
@@ -149,8 +149,15 @@ function World.Upgrade(map,api)
    for stripe=0,2 do part('Stocking stripe',V.new(.52,.14,.62),at*CF.new(side*.48,.85+stripe*.3,0),red,E.Material.Fabric,false,model) end
   end
   part('Elf belt',V.new(1.9,.25,1.2),at*CF.new(0,2.1,0),gold,nil,false,model)
-  part('Pointed elf hat',V.new(2.1,2,1.8),at*CF.new(0,6,0)*CF.Angles(0,math.pi,0),green,E.Material.Fabric,false,model,'WedgePart');ball('Elf hat bell',.45,at*CF.new(0,7,.7),gold,model)
-  part('Elf hat brim',V.new(2.1,.25,1.9),at*CF.new(0,5.18,0),white,E.Material.Fabric,false,model)
+  -- Closely spaced circular slices give a round cone from every viewing angle.
+  local hatColor=n%2==0 and red or green
+  for slice=0,23 do
+   local t=slice/24;local diameter=2.1*(1-t)
+   local cone=part('Conical elf hat',V.new(2.1/24+.015,diameter,diameter),at*CF.new(0,5.25+(slice+.5)*2.1/24,0)*CF.Angles(0,0,math.pi/2),hatColor,E.Material.Fabric,false,model)
+   cone.Shape=E.PartType.Cylinder
+  end
+  ball('Elf hat bell',.35,at*CF.new(0,7.38,0),gold,model)
+  local brim=part('Elf hat brim',V.new(.25,2.2,2.2),at*CF.new(0,5.23,0)*CF.Angles(0,0,math.pi/2),white,E.Material.Fabric,false,model);brim.Shape=E.PartType.Cylinder
   local faceLight=I.new('PointLight');faceLight.Color=C.fromRGB(255,224,192);faceLight.Range=8;faceLight.Brightness=.35;faceLight.Parent=model.PrimaryPart
  end
  -- Full-size side/rear drifts have a snow-floor apron beneath them.

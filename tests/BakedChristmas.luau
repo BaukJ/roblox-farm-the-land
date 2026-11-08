@@ -22,12 +22,19 @@ end
 for day=1,25 do assert(days[day]) end
 assert(elves==6 and boughs>1000)
 assert(world['Holly Lodge'] and not world:FindFirstChild('Starfall Lodge') and world['Grand Christmas tree'])
-local seats,hills,hearths=0,0,0
+local seats,hills,hearths,hats,rightTrees=0,0,0,0,0
 for _,v in world:GetDescendants() do
  if v:IsA('Seat') then seats+=1;assert(v.CanTouch and not v.Disabled and v.CanCollide,'Seats must support native touch sitting');assert(v:GetAttribute('EnergyRestBench')==true and v:GetAttribute('EnergyRecoveryMultiplier')==5 and v:GetAttribute('BenchShopAccess')==false) end
  if v.Name=='Perimeter snow hill' then hills+=1;assert(not v.CanCollide);local at=world:GetAttribute('SeasonFrame'):PointToObjectSpace(v.CFrame.Position);assert(at.Z-v.Size.Z/2>=0 and at.Z+v.Size.Z/2<=418 and at.X-v.Size.X/2>=-133 and at.X+v.Size.X/2<=218,'Snow hills must stay on the winter floor') end
  if v:IsA('Fire') then hearths+=1 end
+ if v.Name=='Conical elf hat' then hats+=1;assert(v:IsA('Part') and v.Shape==r.Enum.PartType.Cylinder and not v.CanCollide) end
+ assert(v.Name~='Pointed elf hat','Retired wedge hats must not remain')
+ if v.Name=='Fir trunk' then
+  local at=world:GetAttribute('SeasonFrame'):PointToObjectSpace(v.CFrame.Position)
+  if at.X<0 and at.Z<345 then rightTrees+=1;assert(at.X<=-68 and at.X>=-74,'Right tree line must follow the widened edge') end
+ end
 end
+assert(hats==144 and rightTrees>=24,'Six round cone hats and widened right tree line')
 local lodgeAt=world:GetAttribute('SeasonFrame'):PointToObjectSpace(world['Holly Lodge']['Lodge floor'].CFrame.Position);assert(lodgeAt.X==91,'Lodge must be on the left while entering along +Z')
 assert(seats==6 and hills>=30 and hearths==1,'Lodge seats, fireplaces and snowy perimeter')
 assert(world:GetAttribute('SeasonMinX')==-95 and world:GetAttribute('SeasonMaxX')==180)
