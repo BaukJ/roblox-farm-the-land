@@ -1,3 +1,9 @@
+## 8 November 2026 - Fit notification ovals to text
+
+Ordinary and red warning notes measure their own text, retain12pixel side padding and centre independently. Long messages wrap within600pixels or the viewport minus24pixels. Font/viewport/message changes recalculate width; warning spacing follows ordinary note height.
+
+Client Luau compilation, main rebuild and diff checks passed. Cosmetic-only; RunCore not rerun. Rojo mapping regenerated; existing connection and native desktop/mobile appearance remain unverified because Windows is still locked. No publication/push. Unrelated edits preserved and excluded, including rebuilt main place.
+
 ## 8 November 2026 - Separate red warning notifications
 
 Shop has an independent opaque red warning banner for bag/warehouse full and purchase coin/ore shortages. Full transitions are observed client-side; server deposit results also report already-full/reaches-full warehouse attempts. Automatic drop-off limits repeated notices to entry or positive transfers. Ore notes continue accumulating independently.

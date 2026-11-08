@@ -42,13 +42,25 @@ local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(1400,1
 local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name="ShopHeading"
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
-local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
+local toast=UI.Text(gui,"",UDim2.fromOffset(24,38),UDim2.new(.5,0,0,50),16)
+toast.AnchorPoint=Vector2.new(.5,0)
 toast.AutomaticSize=Enum.AutomaticSize.Y;toast.Name="Toast";toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
 Instance.new("UICorner",toast).CornerRadius=UDim.new(0,10)
 local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12);toastPadding.PaddingTop=UDim.new(0,5);toastPadding.PaddingBottom=UDim.new(0,5)
 local warningToast=toast:Clone();warningToast.Name="WarningToast";warningToast.BackgroundColor3=Color3.fromRGB(185,35,40);warningToast.BackgroundTransparency=0;warningToast.TextColor3=Color3.new(1,1,1);warningToast.ZIndex=21;warningToast.Parent=gui
+local TextService=game:GetService("TextService")
+local function fitNotification(label)
+ local width=TextService:GetTextSize(label.Text,label.TextSize,label.Font,Vector2.new(100000,100000)).X
+ local maxWidth=math.max(24,math.min(600,gui.AbsoluteSize.X-24))
+ label.Size=UDim2.fromOffset(math.min(maxWidth,math.ceil(width)+24),toast.Size.Y.Offset)
+end
+for _,label in {toast,warningToast} do
+ label:GetPropertyChangedSignal("Text"):Connect(function() fitNotification(label) end)
+ label:GetPropertyChangedSignal("TextSize"):Connect(function() fitNotification(label) end)
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() fitNotification(toast);fitNotification(warningToast) end)
 local function positionWarning()
- warningToast.Size=toast.Size;warningToast.TextSize=toast.TextSize
+ warningToast.TextSize=toast.TextSize;fitNotification(warningToast)
  warningToast.Position=toast.Position+UDim2.fromOffset(0,toast.AbsoluteSize.Y+8)
 end
 toast:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionWarning)
@@ -83,8 +95,9 @@ UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 14 or 18
- toast.Size=UDim2.new(.72,0,0,small and 26 or 38)
- toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 12 or 16
+ toast.Size=UDim2.fromOffset(toast.Size.X.Offset,small and 26 or 38)
+ toast.Position=UDim2.new(.5,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 12 or 16
+ fitNotification(toast);positionWarning()
  if render then render() end
 end)
 local sellHeld=false
@@ -716,7 +729,7 @@ render=function()
  local padding=Instance.new("UIPadding");padding.Name="ShopContentMargin"
  padding.PaddingTop=UDim.new(0,10);padding.PaddingBottom=UDim.new(0,10)
  padding.PaddingLeft=UDim.new(0,10);padding.PaddingRight=UDim.new(0,10);padding.Parent=body
- toast.Position=UDim2.new(.14,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
+ toast.Position=UDim2.new(.5,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
  menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
  local locked=mode=="HalloweenLocked" and "Halloween" or mode=="Miners" and "Miners" or (mode=="Warehouse" or mode=="WarehouseUpgrades") and "Warehouse"

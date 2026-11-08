@@ -1,3 +1,7 @@
+## Notification widths (8 November 2026)
+
+Ordinary and red warning notifications are centred and fit their own text with12pixel side padding. Long text wraps at600pixels or the viewport width minus24pixels, whichever is smaller.
+
 ## Red warning notifications (8 November 2026)
 
 Warnings use an opaque red banner with white text, independent of accumulating ore notes. Bag and warehouse reaching capacity trigger warnings. Manual deposit attempts into a full warehouse warn again; automatic drop-off warns on entry or when filling storage, without repeating every heartbeat. Coin/ore purchase shortages say “Make sure you have enough money and ores in your bag or warehouse”. Minecart retains its specific bag-only payment rule.
