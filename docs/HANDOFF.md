@@ -1,3 +1,9 @@
+## 8 November 2026 - Slightly wider ore fragment bounce
+
+Ore fragments launch a little further out/up (outward5–8, upward6–9studs/second) and retain68% of tangential velocity with42% normal rebound after impact, instead of damping every direction to32%. This gives a short visible hop/spread during repeated mining. Counts, lifetime, two-impact settling and client-only/noncolliding scope are unchanged.
+
+Luau compilation, main build and diff checks passed; existing Rojo mapping retained. No new native visual/touch or physical-phone run for this tuning adjustment. No gameplay changes; RunCore not rerun. No publication/push. Existing unrelated work preserved and generated main place remains outside the source commit.
+
 ## 8 November 2026 - Owner-local mining impact effects
 
 Confirmed ore hits now tumble exactly one colored fragment per actual awarded ore (including nearly-full bags), with brief face/vein shake, dust, existing impact and one quiet randomized landing rattle. Local anchored animation/raycast bounces leave all real geometry/collisions, rewards, timing, wear, energy and saves unchanged. Existing private Hit receipt carries wall/count; no extra server simulation or messages. Effects fade after1.65seconds and the active-only Heartbeat disconnects. No camera shake/new popup.

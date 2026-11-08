@@ -43,7 +43,9 @@ local function step(dt)
     if hit then
      item.Position=hit.Position+hit.Normal*.34
      item.Bounces+=1
-     item.Velocity=(item.Velocity-2*item.Velocity:Dot(hit.Normal)*hit.Normal)*.32
+     -- Keep some sideways travel after impact, with a small upward rebound.
+     local normalVelocity=hit.Normal*item.Velocity:Dot(hit.Normal)
+     item.Velocity=(item.Velocity-normalVelocity)*.68-normalVelocity*.42
      if item.Bounces>=2 then item.Settled=true end
      if not item.Batch.Landed then
       item.Batch.Landed=true
@@ -114,7 +116,7 @@ function Effects.Hit(wall,amount)
   part.Color=ore.Color;part.Material=Enum.Material.Slate;cosmetic(part)
   local position=contact+wall.CFrame.RightVector*random:NextNumber(-.6,.6)+Vector3.new(0,random:NextNumber(-.2,.35),0)
   part.CFrame=CFrame.new(position);part.Parent=folder
-  table.insert(pieces,{Part=part,Position=position,Rotation=CFrame.Angles(random:NextNumber(0,3),random:NextNumber(0,3),random:NextNumber(0,3)),Spin=Vector3.new(random:NextNumber(-7,7),random:NextNumber(-7,7),random:NextNumber(-7,7)),Velocity=normal*random:NextNumber(3,6)+wall.CFrame.RightVector*random:NextNumber(-3,3)+Vector3.new(0,random:NextNumber(4,7),0),Start=os.clock(),Bounces=0,Params=params,Batch=batch})
+  table.insert(pieces,{Part=part,Position=position,Rotation=CFrame.Angles(random:NextNumber(0,3),random:NextNumber(0,3),random:NextNumber(0,3)),Spin=Vector3.new(random:NextNumber(-7,7),random:NextNumber(-7,7),random:NextNumber(-7,7)),Velocity=normal*random:NextNumber(5,8)+wall.CFrame.RightVector*random:NextNumber(-3.5,3.5)+Vector3.new(0,random:NextNumber(6,9),0),Start=os.clock(),Bounces=0,Params=params,Batch=batch})
  end
  local puff=Instance.new("Part");puff.Name="Impact dust";puff.Size=Vector3.one;puff.Transparency=1;cosmetic(puff);puff.Position=contact;puff.Parent=folder
  local dust=Instance.new("ParticleEmitter");dust.Texture="rbxasset://textures/particles/smoke_main.dds";dust.Rate=0;dust.Lifetime=NumberRange.new(.18,.35);dust.Speed=NumberRange.new(1,3);dust.SpreadAngle=Vector2.new(65,65);dust.Color=ColorSequence.new(wall.Color:Lerp(ore.Color,.25));dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.3),NumberSequenceKeypoint.new(1,1.2)});dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.65),NumberSequenceKeypoint.new(1,1)});dust.Parent=puff;dust:Emit(5)
