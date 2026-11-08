@@ -226,7 +226,9 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  elseif action=="Transfer" then
   if Shop.Near(player,"WarehouseShop") then message=Economy.Transfer(player,a,b) else message="Visit the warehouse." end
  elseif action=="DepositAll" then
-  if Shop.Near(player,"WarehouseShop") then message="Deposited "..Economy.DepositAll(player).." ores." else message="Visit the warehouse." end
+  if Shop.Near(player,"WarehouseShop") then
+   local count,warning=Economy.DepositAll(player);message=warning or "Deposited "..count.." ores."
+  else message="Visit the warehouse." end
  elseif action=="Place" then message=Miners.Swap(player,a,b)
  elseif action=="RepairMiner" then message=Miners.Repair(player,a) end
  if message then feedback:FireClient(player,message) end

@@ -87,7 +87,7 @@ function Service.RequestBread(player,pedlar)
  local definition=GameConfig.Bread
  if Progression.PlayerLevel(player)<definition.RequiredLevel then return "Bread requires level "..definition.RequiredLevel.."." end
  local price=pedlar and definition.Price/2 or definition.Price
- if player.leaderstats.Cash.Value<price then return "Not enough coins for bread." end
+ if player.leaderstats.Cash.Value<price then return "Make sure you have enough money and ores in your bag or warehouse" end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for bread." end
  player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+1)
  player.leaderstats.Cash.Value-=price

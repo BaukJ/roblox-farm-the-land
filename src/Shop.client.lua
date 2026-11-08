@@ -46,6 +46,15 @@ local toast=UI.Text(gui,"",UDim2.new(.72,0,0,38),UDim2.new(.14,0,0,50),16)
 toast.AutomaticSize=Enum.AutomaticSize.Y;toast.Name="Toast";toast.ZIndex=20;toast.Visible=false;toast.BackgroundColor3=UI.Colors.Panel;toast.BackgroundTransparency=.25
 Instance.new("UICorner",toast).CornerRadius=UDim.new(0,10)
 local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim.new(0,12);toastPadding.PaddingRight=UDim.new(0,12);toastPadding.PaddingTop=UDim.new(0,5);toastPadding.PaddingBottom=UDim.new(0,5)
+local warningToast=toast:Clone();warningToast.Name="WarningToast";warningToast.BackgroundColor3=Color3.fromRGB(185,35,40);warningToast.BackgroundTransparency=0;warningToast.TextColor3=Color3.new(1,1,1);warningToast.ZIndex=21;warningToast.Parent=gui
+local function positionWarning()
+ warningToast.Size=toast.Size;warningToast.TextSize=toast.TextSize
+ warningToast.Position=toast.Position+UDim2.fromOffset(0,toast.AbsoluteSize.Y+8)
+end
+toast:GetPropertyChangedSignal("AbsoluteSize"):Connect(positionWarning)
+toast:GetPropertyChangedSignal("Position"):Connect(positionWarning)
+toast:GetPropertyChangedSignal("TextSize"):Connect(positionWarning)
+positionWarning()
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker,benchMode,activeBin
 local dismissedShop,sellSource,transferSelection
@@ -787,6 +796,7 @@ VillageClick.Connect(player,function(key)
 end)
 local elapsed=0
 local bagWasFull=false
+local warehouseWasFull=false
 local binTutorialRetry=0
 RunService.Heartbeat:Connect(function(dt)
  elapsed+=dt; if elapsed<.1 then return end; elapsed=0
@@ -835,6 +845,11 @@ RunService.Heartbeat:Connect(function(dt)
   local full=Rules.BagUsed(player)>=Progression.Capacity(player)
   if full and not bagWasFull then showToast("Bag full") end
   bagWasFull=full
+  local storageFull=Rules.Count(warehouse)>=Progression.WarehouseCapacity(player)
+  if storageFull and not warehouseWasFull then showToast("Warehouse full") end
+  warehouseWasFull=storageFull
+ else
+  bagWasFull=false;warehouseWasFull=false
  end
  if mode=='SharedBin' and not player:GetAttribute('RubbishBinTipTriggered') and os.clock()-binTutorialRetry>.75 then
   binTutorialRetry=os.clock();remotes.GameRequest:FireServer('VisitTutorial','RubbishBin')
@@ -894,11 +909,22 @@ cash.Changed:Connect(refresh)
 local toastRevision=0
 local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0
-local bagNoticeUntil=0
+local warningRevision=0
+local warningTween
 showToast=function(message)
- -- Keep the final ore award from immediately replacing the capacity notice.
- if message:match("^%+%d+ ") and os.clock()<bagNoticeUntil then return end
- if message=="Bag full" then bagNoticeUntil=os.clock()+2.5 end
+ local warning=message=="Warehouse full" or message:match("^Bag full") or message=="Make sure you have enough money and ores in your bag or warehouse"
+ if warning then
+  if message:match("^Bag full") then message="Bag full" end
+  if warningTween then warningTween:Cancel() end
+  warningRevision+=1;local revision=warningRevision
+  warningToast.Text=message;warningToast.TextTransparency=0;warningToast.BackgroundTransparency=0;warningToast.Visible=true
+  task.delay(math.clamp(#message/22,2.5,6),function()
+   if warningRevision~=revision then return end
+   warningTween=game:GetService("TweenService"):Create(warningToast,TweenInfo.new(.25),{TextTransparency=1,BackgroundTransparency=1});warningTween:Play()
+   task.delay(.25,function() if warningRevision==revision then warningToast.Visible=false end end)
+  end)
+  return
+ end
  if message=="Miner upgraded." and mode=="Miners" then minerPage=nil;editingMiner=nil;picker=nil;render() end
  local amount,ore=message:match("^%+(%d+) ([%a]+)")
  if amount and Config.Ores[ore] then

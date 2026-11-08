@@ -16,7 +16,10 @@ function Delivery.Bind(zone)
     near=math.abs(p.X)<=half.X and math.abs(p.Y)<=half.Y and math.abs(p.Z)<=half.Z
    end
    if near then
-    local count=Economy.DepositAll(player)
+    local count,warning=Economy.DepositAll(player)
+    if warning and (count>0 or not inside[player]) then
+     game.ReplicatedStorage.Mining.Feedback:FireClient(player,warning)
+    end
     if count>0 then
      player:SetAttribute("DepositTipTriggered",true)
      game.ReplicatedStorage.Mining.Feedback:FireClient(player,"Stored "..count.." ore"..(count==1 and "" or "s").." in the warehouse.")

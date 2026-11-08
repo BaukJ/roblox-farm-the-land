@@ -16,6 +16,30 @@ function p:GetAttribute(id) return attrs[id] end
 function p:SetAttribute(id,v) attrs[id]=v end
 function p:FindFirstChild(id) return self[id] end
 for id in Config.Ores do value(p.Inventory,id,0);value(p.Warehouse,id,0) end
+do
+ local shortage="Make sure you have enough money and ores in your bag or warehouse"
+ local ok,reason=Economy.Afford(p,{Cash=1001,Ores={}})
+ assert(not ok and reason==shortage)
+ ok,reason=Economy.Afford(p,{Cash=0,Ores={Clay=1}})
+ assert(not ok and reason==shortage)
+ local capacity=Progression.WarehouseCapacity(p)
+ p.Warehouse.Clay.Value=capacity-2;p.Inventory.Clay.Value=5
+ local moved,warning=Economy.DepositAll(p)
+ assert(moved==2 and warning=="Warehouse full" and p.Inventory.Clay.Value==3)
+ moved,warning=Economy.DepositAll(p)
+ assert(moved==0 and warning=="Warehouse full" and p.Inventory.Clay.Value==3)
+ assert(Economy.Transfer(p,"Clay",1)=="Warehouse full")
+ assert(p.Inventory.Clay.Value==3 and p.Warehouse.Clay.Value==capacity)
+ Economy.Transfer(p,"Clay",-1)
+ assert(p.Inventory.Clay.Value==4 and p.Warehouse.Clay.Value==capacity-1)
+ moved,warning=Economy.DepositAll(p)
+ assert(moved==1 and warning=="Warehouse full")
+ p.Warehouse.Clay.Value=0;p.Inventory.Clay.Value=0
+ moved,warning=Economy.DepositAll(p)
+ assert(moved==0 and warning==nil)
+ attrs.QuestDeposited=nil
+ print("PASS purchase shortages, warehouse reaches/full/retry/withdrawal and ore conservation")
+end
 workspace={GetServerTimeNow=os.clock,FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
 Mining.Near=function() return true end
 assert(not Shop.Near(p,"WarehouseShop"),"Warehouse counter must reject level 1")

@@ -1,3 +1,7 @@
+## Red warning notifications (8 November 2026)
+
+Warnings use an opaque red banner with white text, independent of accumulating ore notes. Bag and warehouse reaching capacity trigger warnings. Manual deposit attempts into a full warehouse warn again; automatic drop-off warns on entry or when filling storage, without repeating every heartbeat. Coin/ore purchase shortages say “Make sure you have enough money and ores in your bag or warehouse”. Minecart retains its specific bag-only payment rule.
+
 ## First miner placement help (8 November 2026)
 
 After the first successful miner finishes building, a saved one-time popup says it is in the bag and explains walking to a miner slot on the floor, pressing F or tapping Miners, and selecting the miner. It points to the trial slots at the side of the shop. This message takes priority over pending workshop introductions and requires Got it to acknowledge.

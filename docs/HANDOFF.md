@@ -1,3 +1,9 @@
+## 8 November 2026 - Separate red warning notifications
+
+Shop has an independent opaque red warning banner for bag/warehouse full and purchase coin/ore shortages. Full transitions are observed client-side; server deposit results also report already-full/reaches-full warehouse attempts. Automatic drop-off limits repeated notices to entry or positive transfers. Ore notes continue accumulating independently.
+
+RunCore (including new actual Economy shortage/full/retry/withdrawal/conservation checks), main build and diff checks passed. Existing Rojo server is listening and mapping regenerated, but Windows is locked: plugin synchronization and desktop/mobile native visual/touch checks remain unverified. No publication/push/profile reset. Pre-existing unrelated edits preserved; generated main place includes them and stays outside source commit.
+
 ## 8 November 2026 - Steady deposit hit shake
 
 MiningEffects now uses a small slower in-plane translation with no rotation/depth movement. Shake copies preserve source CastShadow and SurfaceAppearance instead of removing/changing their lighting. Depletion still follows actual ore size/transparency; original colliders stay fixed. Client module synchronized into existing EDIT Studio and main place rebuilt.

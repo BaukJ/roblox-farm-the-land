@@ -8,6 +8,7 @@ function Economy.Transfer(player,ore,amount)
  if not Config.Ores[ore] or typeof(amount)~="number" or amount~=amount or math.abs(amount)>1e9 or amount%1~=0 then return "Invalid transfer." end
  local bag,warehouse=player.Inventory[ore],player.Warehouse[ore]
  if amount>0 then
+  if Rules.Count(player.Warehouse)>=Progression.WarehouseCapacity(player) then return "Warehouse full" end
   amount=math.min(amount,bag.Value,math.max(0,Progression.WarehouseCapacity(player)-Rules.Count(player.Warehouse)))
  else
   amount=-math.min(-amount,warehouse.Value,Economy.Free(player))
@@ -27,14 +28,14 @@ function Economy.DepositAll(player)
   free-=amount; total+=amount
  end
  if total>0 then player:SetAttribute("QuestDeposited",(player:GetAttribute("QuestDeposited") or 0)+total) end
- return total
+ return total,free==0 and "Warehouse full" or nil
 end
 function Economy.Afford(player,quote)
  if Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false,"Requires level "..quote.RequiredLevel.."." end
  if (player:GetAttribute("DoubleFrames") or 0)<(quote.DoubleFrames or 0) then return false,"Buy a double frame at the workshop first." end
- if player.leaderstats.Cash.Value<quote.Cash then return false,"Not enough gold coins." end
+ if player.leaderstats.Cash.Value<quote.Cash then return false,"Make sure you have enough money and ores in your bag or warehouse" end
  for ore,n in pairs(quote.Ores) do
-  if player.Inventory[ore].Value+player.Warehouse[ore].Value<n then return false,"Need more "..ore.." (bag + warehouse)." end
+  if player.Inventory[ore].Value+player.Warehouse[ore].Value<n then return false,"Make sure you have enough money and ores in your bag or warehouse" end
  end
  return true
 end
