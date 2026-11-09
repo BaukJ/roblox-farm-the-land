@@ -1,6 +1,5 @@
 local Config=require(script.Parent.Config)
 local Cart={}
-local mounts=setmetatable({},{__mode="k"})
 function Cart.Create(parent)
  local model=Instance.new("Model");model.Name="Minecart"
  local wood=Color3.fromRGB(116,78,43);local iron=Color3.fromRGB(67,72,72)
@@ -35,29 +34,8 @@ function Cart.Create(parent)
  model.PrimaryPart=model.Bed;model.Bed.PivotOffset=CFrame.new(0,-1.45,0)
  model.WorldPivot=CFrame.new();model.Parent=parent;return model
 end
--- Native character joints carry the visual at the same cadence as the avatar.
--- Never PivotTo a welded model: that would move the character assembly too.
-function Cart.Mount(model,root,offset)
- local old=mounts[model]
- if old and old.Root==root and old.Offset==offset then return end
- if not old and not root then return end
- if old then
-  for part,joint in old.Joints do part.Anchored=true;joint:Destroy() end
-  mounts[model]=nil
- end
- if not root then return end
- local binding={Root=root,Offset=offset,Joints={}};mounts[model]=binding
- local pivot=model:GetPivot()
- for _,part in model:GetDescendants() do if part:IsA("BasePart") then
-  local joint=Instance.new("Weld");joint.Name="CartMount";joint.Part0=root;joint.Part1=part
-  joint.C0=offset*pivot:ToObjectSpace(part.CFrame);joint.Parent=part
-  part.Massless=true;part.Anchored=false;binding.Joints[part]=joint
- end end
-end
 function Cart.Update(model,frame,count,ore,owner)
- -- Use the model pivot only after positioning cargo in model-local coordinates.
- local binding=mounts[model]
- local old=binding and binding.Root.CFrame*binding.Offset or model:GetPivot()
+ if model:GetPivot()~=frame then model:PivotTo(frame) end
  if model:GetAttribute("ShownCount")~=count or model:GetAttribute("ShownOre")~=ore then
  model:SetAttribute("ShownCount",count);model:SetAttribute("ShownOre",ore)
  for i,p in model.Cargo:GetChildren() do
@@ -65,12 +43,11 @@ function Cart.Update(model,frame,count,ore,owner)
   local ratio=math.clamp(count/100,0,1);p.Transparency=count>0 and i<=math.max(3,math.ceil(ratio*12)) and 0 or 1
   p.Size=Vector3.new(1.3,.45+ratio*.65,1.5)
   local at=CFrame.new((slot%2-.5)*2,1.65+ratio*.8+(layer-1)*.55,-1.8+math.floor(slot/2)*1.8)*CFrame.Angles(0,i*.7,i*.08)
-  if binding then binding.Joints[p].C0=binding.Offset*at else p.CFrame=old*at end
+  p.CFrame=frame*at
   p.Color=Config.Ores[ore or "Bauxite"].Color
  end
  end
  model.CartLoad.Load.Text=(owner or "Minecart").." · "..count.."/100"
- if not binding then model:PivotTo(frame) end
 end
 function Cart.Preview(parent)
  local view=Instance.new("ViewportFrame");view.Name="MinecartPreview";view.BackgroundTransparency=1

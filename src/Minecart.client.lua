@@ -41,16 +41,12 @@ Run.RenderStepped:Connect(function(dt)
    present[record]=true;local visual=models[record]
    if not visual then visual=Model.Create(workspace);visual.Name="Minecart_"..record.Name;visual:PivotTo(frame);models[record]=visual end
    local owner=game.Players:GetPlayerByUserId(record:GetAttribute("OwnerId") or 0)
-   local character=owner and owner.Character
-   local root=character and character:FindFirstChild("HumanoidRootPart")
-   local attached=record:GetAttribute("Mounted") and root
-   Model.Mount(visual,attached or nil,record:GetAttribute("MountOffset"))
    if owner==player and not visual.Bed:FindFirstChild("PushCart") then
     local prompt=Instance.new("ProximityPrompt");prompt.Name="PushCart";prompt.ActionText="Push cart";prompt.ObjectText="Minecart";prompt.KeyboardKeyCode=Enum.KeyCode.E;prompt.MaxActivationDistance=8;prompt.RequiresLineOfSight=false;prompt.Parent=visual.Bed
     prompt.Triggered:Connect(function()mining.GameRequest:FireServer("MountMinecart")end)
    end
    local prompt=visual.Bed:FindFirstChild("PushCart")
-   if prompt then prompt.Enabled=not attached and player:GetAttribute("MinecartPaused")~=true end
+   if prompt then prompt.Enabled=record:GetAttribute("Mounted")~=true and player:GetAttribute("MinecartPaused")~=true end
    Model.Update(visual,frame,record:GetAttribute("Count") or 0,record:GetAttribute("Ore"),record:GetAttribute("OwnerName"))
   end
  end end

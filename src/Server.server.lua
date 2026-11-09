@@ -72,7 +72,7 @@ local function setup(player)
   local container=folder(player,name)
   for id in pairs(Config.Ores) do local v=Instance.new("IntValue"); v.Name=id; v.Parent=container end
  end
- folder(player,"Miners"); folder(player,"Pickaxes"); folder(player,"Placements"); folder(player,"Shortcuts")
+ folder(player,"Miners"); folder(player,"Pickaxes"); folder(player,"Placements"); folder(player,"Shortcuts"); folder(player,"MinecartOres")
  local stats=folder(player,"leaderstats")
  local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=stats
  local primary=Instance.new("BoolValue");primary.Name="IsPrimary";primary.Value=true;primary.Parent=cash

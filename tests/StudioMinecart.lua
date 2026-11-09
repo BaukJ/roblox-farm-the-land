@@ -1,6 +1,8 @@
 -- SERVER disposable Play: separate cloned rig, wallet and cargo; never real player grants.
 assert(game:GetService("RunService"):IsStudio() and game:GetService("RunService"):IsRunning())
-local original=game.Players:GetPlayers()[1].Character;local flag=original.Archivable;original.Archivable=true;local rig=original:Clone();original.Archivable=flag
+local player=game.Players:GetPlayers()[1]
+assert(player:WaitForChild("MinecartOres",5),"Cargo folder must exist even in a fresh Studio preview")
+local original=player.Character;local flag=original.Archivable;original.Archivable=true;local rig=original:Clone();original.Archivable=flag
 rig.Name="MinecartAcceptanceRig"
 for _,v in rig:GetDescendants() do if v:IsA("LuaSourceContainer") or v:IsA("Tool") then v:Destroy() end end
 local fixture=Instance.new("Folder");fixture.Name="MinecartAcceptance";fixture.Parent=workspace
@@ -15,6 +17,7 @@ function p:GetAttribute(k)return attrs:GetAttribute(k)end
 function p:SetAttribute(k,v)attrs:SetAttribute(k,v)end
 function p:FindFirstChild(k)if k=="MinecartOres" then return cargo end end
 local g=workspace.MiningValley.ExplorationRooms["Copper Cart Hollow"]["Hollow expansion"];local spawn=g:GetAttribute("MinecartSpawnFrame")
+local collisionFixture
 local ok,err=xpcall(function()
  rig.Parent=fixture;rig:PivotTo(spawn*CFrame.new(0,3,5));local root=rig.HumanoidRootPart;root:SetNetworkOwner(nil);local h=rig.Humanoid
  task.wait(.5)
@@ -39,7 +42,24 @@ local ok,err=xpcall(function()
  h:ChangeState(Enum.HumanoidStateType.Jumping);task.wait(.1);Service.Step(p,.1);assert(not p:GetAttribute("PushingMinecart"),"Jump must let go")
  local snapshot=Cart.Capture(p);Service.Cleanup(p);cargo:ClearAllChildren();for k in cargo:GetAttributes() do cargo:SetAttribute(k,nil) end
  Cart.Restore(p,snapshot,cargo);Service.Ensure(p);assert(Cart.Count(cargo)==100 and p:GetAttribute("MinecartX")==snapshot.Position.X,"Rejoin cargo/position")
- local at=workspace.MiningValley.BauxiteWall.Position;assert(not Service.Resolve(at,0),"Cart cannot enter a wall")
+ collisionFixture=Instance.new("Folder");collisionFixture.Name="Cart collision test";collisionFixture.Parent=workspace.MiningValley
+ local function solid(size,frame)
+  local part=Instance.new("Part");part.Size=size;part.CFrame=frame;part.Anchored=true;part.Parent=collisionFixture
+  return part
+ end
+ local start=CFrame.new(spawn.Position+Vector3.new(0,100,0))
+ solid(Vector3.new(40,2,40),start*CFrame.new(0,-1,0))
+ local wall=solid(Vector3.new(.35,8,.2),start*CFrame.new(3.1,4,-5))
+ local finish=start*CFrame.new(0,0,-10)
+ local clearStart=Service.Resolve(start.Position,0)
+ assert(clearStart and Service.Resolve(finish.Position,0),"Both endpoints clear the fixture wall")
+ assert(not Service.Resolve(finish.Position,0,clearStart),"Sweep must catch a wall near the wheel outside the old centre rays")
+ wall.CFrame=start*CFrame.new(3.1,4,0)
+ assert(not Service.Resolve(start.Position,0),"A parked pose cannot overlap a wall")
+ wall.CFrame=start*CFrame.new(4.5,4,0)
+ assert(Service.Resolve(start.Position,math.pi/2),"Turn endpoint clears the wall")
+ assert(not Service.Resolve(start.Position,math.pi/2,clearStart),"Rotating corner must clear the wall throughout the turn")
+ collisionFixture:Destroy();collisionFixture=nil
  local zone=workspace.MiningValley.WarehouseDelivery;local ground=Service.Resolve(zone.Position,0);assert(ground,"Drop-off cart footprint")
  Service.Cleanup(p);Cart.Restore(p,{Owned=true,Position={X=ground.X,Y=ground.Y,Z=ground.Z,Yaw=0},Ores={Clay=100}},cargo)
  warehouse.Clay.Value=80;Service.Step(p,.1);assert(Cart.Count(cargo)==100 and warehouse.Clay.Value==80,"Unowned drop-off must retain cargo")
@@ -48,4 +68,6 @@ local ok,err=xpcall(function()
  assert(p:GetAttribute("QuestDeposited")==100,"Only deposited cargo counts")
  print("PASS native minecart: Dorin payment/repeat guard, walk-up loading/100 cap, running push/follow, jump release, rejoin position/cargo, wall rejection and drop-off overflow")
 end,debug.traceback)
-Service.Cleanup(p);Sprint.Cleanup(p);fixture:Destroy();assert(ok,err)
+Service.Cleanup(p);Sprint.Cleanup(p);fixture:Destroy()
+if collisionFixture then collisionFixture:Destroy() end
+assert(ok,err)
