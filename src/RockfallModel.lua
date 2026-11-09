@@ -46,12 +46,12 @@ function Rockfall.Populate(parent,frame,api)
   p:SetAttribute('ClearedRubble',true);p.Parent=parent
  end end
 end
--- Owner-local physics: collide with the floor, never characters or the overlapping pile.
+-- Released rocks stay solid until their fade ends.
 function Rockfall.Break(model)
  local frame=model:GetAttribute("RockfallFrame");if not frame then return end
  local Tween=game:GetService("TweenService")
  local effect=Instance.new("Model");effect.Name="Rockfall break effect";effect.Parent=workspace
- local stones={};local connections={}
+ local stones={}
  local function exclude(a,b)
   local c=Instance.new("NoCollisionConstraint");c.Part0=a;c.Part1=b;c.Parent=effect
  end
@@ -62,21 +62,6 @@ function Rockfall.Break(model)
   for _,other in stones do exclude(p,other) end
   table.insert(stones,p)
  end end
- local function character(char)
-  local function part(p)
-   if p:IsA("BasePart") then for _,stone in stones do exclude(stone,p) end end
-  end
-  for _,p in char:GetDescendants() do part(p) end
-  table.insert(connections,char.DescendantAdded:Connect(part))
- end
- local function player(p)
-  if p.Character then character(p.Character) end
-  table.insert(connections,p.CharacterAdded:Connect(character))
- end
- local Players=game:GetService("Players")
- for _,p in Players:GetPlayers() do player(p) end
- table.insert(connections,Players.PlayerAdded:Connect(player))
- effect.Destroying:Connect(function() for _,c in connections do c:Disconnect() end end)
  for n,p in stones do
   local at=frame:PointToObjectSpace(p.Position)
   local side=at.X==0 and (n%2==0 and 1 or -1) or math.sign(at.X)
@@ -87,7 +72,11 @@ function Rockfall.Break(model)
  task.delay(10,function()
   if not effect.Parent then return end
   for _,p in stones do
-   Tween:Create(p,TweenInfo.new(2,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Transparency=1}):Play()
+   local fade=Tween:Create(p,TweenInfo.new(2,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{Transparency=1})
+   fade.Completed:Once(function()
+    if p.Parent and p.Transparency==1 then p.CanCollide=false end
+   end)
+   fade:Play()
   end
  end)
  local puff=Instance.new("Part");puff.Name="Rock dust";puff.Size=Vector3.new(24,7,5);puff.CFrame=frame*CFrame.new(0,5,0)
