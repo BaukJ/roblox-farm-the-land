@@ -1,0 +1,1 @@
+require(assert(game:GetService("ServerScriptService"):FindFirstChild("StudioObjects"), "Connect Rojo and sync StudioObjects first"):Clone()).Refresh()

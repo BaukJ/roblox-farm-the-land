@@ -9313,6 +9313,40 @@ function Sprint.Start()
  game.ReplicatedStorage.Mining.SprintRequest.OnServerEvent:Connect(Sprint.Request)
 end
 return Sprint
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">StudioObjects</string><ProtectedString name="Source">local StudioObjects = {}
+
+local function freshModule(server, name)
+ local original = assert(server:FindFirstChild(name), &quot;Sync &quot; .. name .. &quot; through Rojo first.&quot;)
+ local copy = original:Clone()
+ copy.Parent = server
+ local ok, result = pcall(require, copy)
+ copy:Destroy()
+ assert(ok, result)
+ return result
+end
+
+function StudioObjects.Refresh()
+ local run = game:GetService(&quot;RunService&quot;)
+ assert(run:IsStudio() and not run:IsRunning(), &quot;Run SyncStudioObjects in Studio Edit mode.&quot;)
+ local map = assert(workspace:FindFirstChild(&quot;MiningValley&quot;), &quot;Open the Mining Valley place first.&quot;)
+ assert(map:FindFirstChild(&quot;LaneRoutes&quot;), &quot;Open the main valley place first.&quot;)
+
+ local server = game:GetService(&quot;ServerScriptService&quot;)
+ local firstRoom = freshModule(server, &quot;FirstRoom&quot;)
+ local floors = freshModule(server, &quot;PassageFloors&quot;)
+ local scenery = freshModule(server, &quot;RoomScenery&quot;)
+ assert(floors.TrimRoomMouths, &quot;Sync the current PassageFloors module through Rojo first.&quot;)
+
+ local history = game:GetService(&quot;ChangeHistoryService&quot;)
+ history:SetWaypoint(&quot;Before syncing valley objects&quot;)
+ firstRoom.Upgrade(map)
+ if floors.Upgrade(map) then scenery.ConnectPassage(map) end
+ floors.TrimRoomMouths(map)
+ history:SetWaypoint(&quot;Sync valley objects&quot;)
+ print(&quot;Mining Valley passage objects are up to date. Save the draft to keep the changes.&quot;)
+end
+
+return StudioObjects
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">TeleportCrystals</string><ProtectedString name="Source">-- Server owns crystal pickup, timing, consumption and the fixed village destination.
 local Players=game:GetService(&quot;Players&quot;)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
