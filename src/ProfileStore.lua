@@ -5,6 +5,7 @@ local Codec=require(script.Parent.ProfileCodec)
 local Profiles={}
 local sessions={}
 local savedListeners={}
+local closing=false
 function Profiles.OnSaved(callback) table.insert(savedListeners,callback) end
 local store
 local storeOk,storeResult=pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and "MiningValley_Studio_v1" or "MiningValley_v1") end)
@@ -20,13 +21,23 @@ local function update(key,callback)
  return false,last
 end
 function Profiles.Load(player,handoff)
+ if closing then return false end
  local token=HttpService:GenerateGUID(false)
- local state={Token=token,Key="Player_"..player.UserId,LastSave=os.clock(),Preview=false,Busy=false,Purchases={}}
+ local state={Token=token,Key="Player_"..player.UserId,Preview=false,Busy=true,Purchases={}}
  sessions[player]=state
+ local function ready(data)
+  local total=data and data.TotalPlayTime
+  state.SavedPlayTime=typeof(total)=="number" and total>=0 and total<math.huge and total or 0
+  state.StartedAt=os.clock()
+  state.LastSave=state.StartedAt
+  state.Busy=false
+  if closing then Profiles.Save(player,true);return false end
+  return true,data==nil
+ end
  if not store or (RunService:IsStudio() and game.GameId==0) then
   if not RunService:IsStudio() then sessions[player]=nil; return false end
   state.Preview=true; player:SetAttribute("SaveStatus","Studio preview: saving unavailable")
-  return true
+  return ready()
  end
  local locked=false
  local function attempt() return update(state.Key,function(current)
@@ -45,7 +56,7 @@ function Profiles.Load(player,handoff)
   if RunService:IsStudio() then
    state.Preview=true; player:SetAttribute("SaveStatus","Studio preview: saving unavailable")
    warn("Mining Valley: Studio saving unavailable; no cloud profile will be overwritten.")
-   return true
+   return ready()
   end
   sessions[player]=nil; return false
  end
@@ -55,10 +66,17 @@ function Profiles.Load(player,handoff)
   for id,granted in pairs(purchases) do if typeof(id)=="string" and #id<=128 and granted==true then state.Purchases[id]=true end end
  end
  player:SetAttribute("SaveStatus","Progress saving enabled")
- return true
+ return ready(result.Data)
+end
+function Profiles.GetTotalPlayTime(player)
+ local state=sessions[player]
+ if not state or not state.StartedAt then return nil end
+ -- All snapshots use the same loaded baseline, including retried writes.
+ return state.SavedPlayTime+math.max(0,(state.EndedAt or os.clock())-state.StartedAt)
 end
 local function persist(player,state,release)
  local snapshot=Codec.Capture(player)
+ snapshot.TotalPlayTime=Profiles.GetTotalPlayTime(player)
  snapshot.Purchases=table.clone(state.Purchases)
  local lost=false
  local ok,result=update(state.Key,function(current)
@@ -91,13 +109,15 @@ local function acquire(player)
  return state
 end
 function Profiles.Save(player,release)
+ local active=sessions[player]
+ if release and active then active.EndedAt=active.EndedAt or os.clock() end
  local state=acquire(player);if not state then return false end
  if state.Preview then state.Busy=false;if release then sessions[player]=nil end;return true end
  return persist(player,state,release)
 end
 function Profiles.IsDurable(player)
  local state=sessions[player]
- return state~=nil and not state.Preview and os.clock()-state.LastSave<120 and player:GetAttribute("ProfileReady")==true
+ return state~=nil and state.LastSave~=nil and not state.Preview and os.clock()-state.LastSave<120 and player:GetAttribute("ProfileReady")==true
 end
 function Profiles.CanPurchase(player)
  local state=sessions[player]
@@ -134,8 +154,12 @@ function Profiles.Start()
   end
  end)
  game:BindToClose(function()
+  closing=true
   local pending=0
+  local endedAt=os.clock()
   for player in pairs(sessions) do
+   local state=sessions[player]
+   state.EndedAt=state.EndedAt or endedAt
    player:SetAttribute("ProfileReady",false); pending+=1
    task.spawn(function() Profiles.Save(player,true); pending-=1 end)
   end

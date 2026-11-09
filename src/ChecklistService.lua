@@ -41,8 +41,7 @@ function Service.Record(player, event, amount)
   newXP = math.max(xp, math.min(xp + step.XP, Progression.XPForLevel(step.Ceiling) - 1))
  end
  if newXP > xp then
-  player:SetAttribute("XP", newXP)
-  player:SetAttribute("Level", Progression.PlayerLevel(player))
+  Progression.SetEarnedXP(player, newXP)
  end
  if step.Coins then player.leaderstats.Cash.Value += step.Coins end
  player:SetAttribute("ChecklistCompletedStep", index)

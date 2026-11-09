@@ -8,10 +8,23 @@ function Progression.PlayerLevel(player)
  while level<Config.MaxPlayerLevel and xp>=Progression.XPForLevel(level+1) do level+=1 end
  return level
 end
+local levelAdvanced
+function Progression.OnLevelAdvanced(callback)
+ levelAdvanced=callback
+end
+function Progression.SetEarnedXP(player,xp)
+ local previous=player:GetAttribute("Level") or Progression.PlayerLevel(player)
+ player:SetAttribute("XP",xp)
+ local level=Progression.PlayerLevel(player)
+ player:SetAttribute("Level",level)
+ if levelAdvanced and level>previous then
+  local ok,message=pcall(levelAdvanced,player,previous,level)
+  if not ok then warn("Level progression observer failed: "..tostring(message)) end
+ end
+end
 function Progression.AddMiningXP(player,ore)
  local d=Config.Ores[ore];if not d or ore=="Mud" then return end
- player:SetAttribute("XP",math.min(1e12,(player:GetAttribute("XP") or 0)+d.Strength*(player:GetAttribute("DoubleXPOwned")==true and 2 or 1)))
- player:SetAttribute("Level",Progression.PlayerLevel(player))
+ Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+d.Strength*(player:GetAttribute("DoubleXPOwned")==true and 2 or 1)))
 end
 function Progression.UpgradeRequiredLevel(player,id)
  local d=Config.Upgrades[id];local rank=math.min(d.MaxLevel,Progression.Level(player,id)+1)

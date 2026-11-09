@@ -23,9 +23,11 @@ local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
 local Quests=require(script.Parent.QuestService)
 local Onboarding=require(script.Parent.OnboardingAnalytics)
+local LevelAnalytics=require(script.Parent.LevelAnalytics)
 local Minecart=require(script.Parent.MinecartService)
 local SharedBin=require(script.Parent.SharedBinService)
 local feedback=ReplicatedStorage.Mining.Feedback
+Progression.OnLevelAdvanced(LevelAnalytics.Advance)
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
 -- still generate a world when they do not yet contain the baked map.
@@ -82,7 +84,7 @@ local function setup(player)
  local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)
  player:SetAttribute("EquippedPickaxe","Wooden")
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
- local ok=Profiles.Load(player,EventTravel.Handoff(player))
+ local ok,isNew=Profiles.Load(player,EventTravel.Handoff(player))
  if not ok then player:Kick("Your saved progress could not be loaded safely. Please rejoin shortly."); return end
  if not player.Parent then Profiles.Save(player,true); return end
  Sprint.Reset(player,player:GetAttribute("Energy"),player:GetAttribute("EnergyExhausted"))
@@ -91,6 +93,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
  end
  player:SetAttribute("ProfileReady",true)
+ LevelAnalytics.Bind(player,isNew)
  Onboarding.Bind(player)
  Daily.Step(player,0,os.time());Quests.Bind(player)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)

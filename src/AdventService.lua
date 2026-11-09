@@ -31,7 +31,7 @@ function Service.Claim(player,day,present,clock)
   local year;reward,message,year=eligible(player,day,present,now());if not reward then return false end
   if reward.Pickaxe then Items.Pickaxe(player,reward.Pickaxe);player.OwnedPickaxes:SetAttribute(reward.Pickaxe,true)
   elseif reward.Attribute then player:SetAttribute(reward.Attribute,(player:GetAttribute(reward.Attribute) or 0)+reward.Amount)
-  elseif reward.XP then player:SetAttribute('XP',math.min(1e12,(player:GetAttribute('XP') or 0)+reward.XP));player:SetAttribute('Level',Progression.PlayerLevel(player))
+  elseif reward.XP then Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+reward.XP))
   elseif reward.Coins then player:SetAttribute('GoldCredit',(player:GetAttribute('GoldCredit') or 0)+reward.Coins);require(script.Parent.CommerceService).RedeemGold(player) end
   local mask=Advent.Mark(player:GetAttribute('AdventYear'),player:GetAttribute('AdventClaims') or 0,year,day)
   player:SetAttribute('AdventYear',year);player:SetAttribute('AdventClaims',mask);awarded=true

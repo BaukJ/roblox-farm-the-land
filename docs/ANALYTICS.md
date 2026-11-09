@@ -22,7 +22,19 @@ Future messages using the established server attribute convention **FeatureTipTr
 
 Events require the updated game to be published and players to join an updated server. For conversion comparisons, use cohorts that entered after publication. Players who never rejoin from older cohorts only have their previously reported steps. A returning tracked player can report saved checklist milestones, without recovering their original completion dates. The cosmetic residents do not generate visits, progression or purchase events.
 
-Future optional additions:
+## Level progression and cumulative playtime
+
+The server records `TotalPlayTime` in seconds in the existing locked profile. It adds elapsed server time after a successful load to the total read at load. `ProfileStore.GetTotalPlayTime(player)` includes time since the last save. Autosaves, reward saves, departure and shutdown share the same calculation. Departure and shutdown stop the clock before waiting for the final write. Old profiles without the field start at zero. Time before deployment and time offline are excluded.
+
+**LevelProgression** is a one-time funnel with steps **Level 1** through **Level 20**. New profiles start at step 1. On first tracked join, an existing profile reports its loaded level, capped at 20, as its baseline. Roblox counts the earlier steps as complete. Break down the funnel by CustomField01 and select **New player** to measure conversion from the start of the game separately from **Existing player** baselines. The same one-time funnel continues across visits with a nil session ID.
+
+**PlayerLevelUp** records confirmed earned levels, including levels above 20. Its numeric value is the cumulative playtime in seconds when the award confirmed the level. CustomField01 is the level label, such as `Level_5`. When an award crosses several thresholds, each level gets an event with the same playtime. Profile loading and direct debug XP grants do not emit level-up events. The saved `LevelAnalyticsReached` marker prevents replay on normal rejoins and after a gameplay reset.
+
+After publishing, join a fresh live server with a new test account, reach Level 2, rejoin, and reach Level 3. In Creator Dashboard, select Mining Valley and use **Analytics → Funnel → View Events** to verify the three `LevelProgression` steps. Use **Analytics → Custom → View Events** to verify two `PlayerLevelUp` rows with `Level_2` and `Level_3` and increasing cumulative values. Filter by the test user and refresh the event list. In the Custom Explore chart, select **Average value** and break down by **CustomField01**. Roblox says charts typically take 24 hours to appear. [Event validation](https://create.roblox.com/docs/production/analytics/event-types#validate-your-event-tracking) · [Custom event aggregations](https://create.roblox.com/docs/production/analytics/custom-events#event-aggregations)
+
+Use a rollout that retires older servers, whose profile snapshots do not include the new fields. Analytics emission is disabled in Studio. Delivery is best effort and independent of saves. Roblox deduplicates funnel steps. A crash before a successful save can roll back both XP and the local analytics marker, so a custom event can repeat if the player earns the same level again after rollback. Analytics failures can also leave gaps. For time-to-level comparisons from a true zero baseline, use players who started after deployment, since existing players' earlier playtime is unavailable.
+
+## Future optional additions
 
 1. Economy events for actual coin sources/spending, with item identifiers. Roblox's Robux sales reports do not automatically record coin purchases of pickaxes, bread or upgrades. These are not included in tutorial tracking.
 2. A short optional feedback mechanism if useful later. Exit/disconnection data and last completed milestones describe circumstances, not a player's opinion.

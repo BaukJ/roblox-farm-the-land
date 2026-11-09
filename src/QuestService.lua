@@ -53,7 +53,7 @@ function Service.Claim(player,index,clock,expectedDay)
   if chest then
    if state.Chest or Rules.Claimed(state)~=10 then return false end
    state.Chest=true;reward=Daily.Reward(state.Level,5)
-   player:SetAttribute("XP",math.min(1e12,(player:GetAttribute("XP") or 0)+reward.XP));player:SetAttribute("Level",Progression.PlayerLevel(player))
+   Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+reward.XP))
    for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
   else
    local q=state.Rows[index]

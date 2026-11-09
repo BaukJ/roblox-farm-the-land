@@ -79,6 +79,10 @@ $xpProfile+="`nlocal Cart=(function()`n"+$cartSource+"`nend)()`n"
 $xpItems=(Get-Content -Raw (Join-Path $root 'src/BagItems.lua')) -replace 'local Config=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
 $xpCodec=(Get-Content -Raw (Join-Path $root 'src/ProfileCodec.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
 $xpProfile+="`nlocal Items=(function()`n"+$xpItems+"`nend)()`nlocal Codec=(function()`n"+$xpCodec+"`nend)()`nrun(Codec,Items)"
+$levelAnalytics=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/LevelAnalytics.lua')) -replace 'local Profiles=require\(script.Parent.ProfileStore\)',''
+$xpProfile+="`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'LevelAnalyticsHarness.lua'))
+$xpProfile+="`nlocal function newProfileStore()`n"+$storeSource+"`nend`nlocal function newLevelAnalytics(Profiles)`n"+$levelAnalytics+"`nend`n"
+$xpProfile+=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'LevelAnalyticsAssertions.lua')
 $xpTarget=Join-Path $root '.tools/XPProfileTests.lua'
 [IO.File]::WriteAllText($xpTarget,$xpProfile)
 & (Join-Path $root '.tools/luau/luau.exe') $xpTarget

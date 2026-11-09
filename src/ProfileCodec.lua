@@ -32,6 +32,7 @@ function Codec.Capture(player)
  data.ChecklistCount=player:GetAttribute("ChecklistCount") or 0
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
  data.OnboardingAnalyticsStep=player:GetAttribute("OnboardingAnalyticsStep") or -1
+ data.LevelAnalyticsReached=player:GetAttribute("LevelAnalyticsReached")
  data.TutorialSeenStep=player:GetAttribute("TutorialSeenStep") or -1
  data.EnergyChecklistStep=player:GetAttribute("EnergyChecklistStep") or 0
  data.EnergyTipTriggered=player:GetAttribute("EnergyTipTriggered")==true
@@ -81,6 +82,8 @@ function Codec.Apply(player,data)
  player:SetAttribute("OreDropOffOwned",data.OreDropOffOwned==true)
  local analyticsStep=data.OnboardingAnalyticsStep
  player:SetAttribute("OnboardingAnalyticsStep",Rules.Integer(analyticsStep,4) and analyticsStep or -1)
+ local reached=data.LevelAnalyticsReached
+ player:SetAttribute("LevelAnalyticsReached",Rules.Integer(reached,Config.MaxPlayerLevel) and reached>0 and reached or nil)
  player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")
  player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
  local quests=QuestRules.Decode(data.DailyQuests)
