@@ -53,7 +53,6 @@ function Quarry.Upgrade(map,api)
    if not doorway(p) then
     local f=CF.lookAt(p,last)*CF.Angles(0,-math.pi/2,0);local h=34+(n%3)*4
     part('Limestone cliff core',V.new(length/count+1,h,9),f*CF.new(0,h/2-2,0),pale,nil,true)
-    local seal=part('Quarry anti-climb',V.new(length/count+1,128,9),f*CF.new(0,62,0),pale,nil,true);seal.Transparency=1;seal.CanQuery=false;seal:SetAttribute('AntiClimb',true)
     for tier=0,3 do
      local rock=part('Layered limestone shelf',V.new(length/count+1.8,6.3+tier%2,10.5),f*CF.new((tier%2-.5)*.8,4+tier*8.5,-.6),RGB.fromRGB(178+tier*5+n%3*3,174+tier*4,153+tier*3),nil,false,'WedgePart');rock.CFrame*=CF.Angles(0,tier%2*math.pi,.04*(k%3-1))
      part('Limestone bedding seam',V.new(length/count+.4,.17,1),f*CF.new(0,7+tier*8.5,-5.35),RGB.fromRGB(133,131,115),E.Material.Slate)

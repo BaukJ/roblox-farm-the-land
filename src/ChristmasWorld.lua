@@ -172,10 +172,6 @@ function World.Upgrade(map,api)
   local hill=ball('Perimeter snow hill',1,CF.new(x,5,392),white);hill.Size=V.new(48,38,52);hill.Material=E.Material.Snow
  end
  for n,point in {{-18,119},{18,119},{80,232},{-38,245},{-53,187},{53,187}} do elf(point[1],point[2],n) end
- -- Keep the complete perimeter contained, leaving the shared entrance clear.
- for _,edge in {{-80,183,2,366},{165,183,2,366},{42.5,365,247,2},{-48,0,64,2},{90.5,0,149,2}} do
-  local wall=part('Winter boundary',V.new(edge[3],100,edge[4]),CF.new(edge[1],45,edge[2]),white,nil,true);wall.Transparency=1;wall.CanQuery=false
- end
  local path=map:FindFirstChild('Seasonal event path');assert(path,'Missing seasonal entrance')
  local prior=path:FindFirstChild('Christmas gate');if prior then prior:Destroy() end
  local gate=I.new('Model');gate.Name='Christmas gate';gate:SetAttribute('EventId','Christmas');gate.Parent=path

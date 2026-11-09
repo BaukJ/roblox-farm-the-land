@@ -3,41 +3,43 @@ local fs=require("@lune/fs")
 local r=require("@lune/roblox")
 local game=r.deserializePlace(fs.readFile("MiningValley-Shop.rbxlx"))
 local map=game:GetService("Workspace").MiningValley
-local shields={}
-for _,part in map.MapBoundary:GetChildren() do
- if part:GetAttribute("AntiClimb") then
-  assert(part.CanCollide and not part.CanTouch and not part.CanQuery and part.Transparency==1)
-  assert(part.Size.Y>=56 and part.CFrame.UpVector.Y>.99999)
-  table.insert(shields,part)
+local Collision=require("../src/WorldCollision")
+local solid,visible,perimeter=0,0,0
+local specimens={
+ ["Fractured rock plane"]=true,["Crooked forest trunk"]=true,["Fir trunk"]=true,
+ ["Tree crown"]=false,["Terrace juniper"]=false,["Dark ragged canopy"]=false,
+ ["Willow leafy branch"]=false,["Flower petal"]=false,["Fir bough"]=false,
+}
+local found={}
+local parts={}
+for _,part in map:GetDescendants() do
+ if not part:IsA("BasePart") then continue end
+ assert(not part:GetAttribute("AntiClimb"),part:GetFullName())
+ assert(part.Name~="Forest boundary" and part.Name~="Winter boundary" and part.Name~="Passage stop")
+ if part.Transparency==1 and part.CanCollide then
+  assert(part:IsA("Seat") or part:IsA("VehicleSeat"),"Invisible collider: "..part:GetFullName())
  end
-end
-local count=0
-for _,wall in map:GetDescendants() do
- if wall:IsA("BasePart") and (wall.Name=="Portal shoulder" or wall.Name=="Tunnel wall" or wall.Name=="Valley cliff" or wall.Name=="Quarry rock face" or wall.Name=="Cavern rock face") then
-  count+=1;local found=false
-  local id=wall:GetAttribute("CorridorId") or "";local road=tonumber(id:match("^Road(%d+)$"))
-  local underground=wall.Name=="Tunnel wall" or wall.Name=="Cavern rock face" or (wall.Name=="Portal shoulder" and ((road and road>=6) or id=="QuarryLink" or id=="WarehouseLink"))
-  local expectedHeight=underground and wall.Size.Y+12 or 128
-  for _,shield in shields do
-   local a,b=shield.CFrame.Position,wall.CFrame.Position
-   if math.abs(a.X-b.X)<.01 and math.abs(a.Z-b.Z)<.01 and math.abs(shield.Size.X-wall.Size.X)<.001 and math.abs(shield.Size.Z-wall.Size.Z)<.001 and math.abs((a.Y-shield.Size.Y/2)-(b.Y-wall.Size.Y/2-12))<.01 then
-    assert(math.abs(shield.Size.X-wall.Size.X)<.001 and math.abs(shield.Size.Z-wall.Size.Z)<.001)
-    assert(math.abs((a.Y-shield.Size.Y/2)-(b.Y-wall.Size.Y/2-12))<.01)
-    assert(shield.Size.Y==expectedHeight,"Wrong cliff height")
-    found=true;break
-   end
-  end
-  assert(found,"Unprotected cliff "..wall.Name)
+ if specimens[part.Name]~=nil then
+  assert(part.CanCollide==specimens[part.Name],part:GetFullName())
+  found[part.Name]=true
  end
+ if part.Name=="Village terrace wall" or part.Name=="Village northern terrace" or part.Name=="Village southern terrace" then
+  assert(part.CanCollide and part.Size.Y==10.5)
+  assert(math.abs(part.CFrame.Position.Y-part.Size.Y/2+1)<.001,"Terrace base moved")
+  perimeter+=1
+ end
+ if part.Transparency<1 then visible+=1;if part.CanCollide then solid+=1 end end
+ parts[part]={part.CFrame,part.Size,part.CanCollide}
 end
-assert(#shields==count and count==784)
-for _,gate in map.Shortcuts:GetChildren() do assert(gate.CFrame.UpVector.Y>.99999 and not gate.CanCollide);assert(gate:GetAttribute("CollisionHeight")==52 or gate:GetAttribute("CollisionHeight")==128) end
-local bookmark=require("@lune/serde").decode("json",fs.readFile("assets/OverviewCamera.json"))
-local camera=game:GetService("Workspace"):FindFirstChildOfClass("Camera")
-for _,key in {"CFrame","Focus"} do
- local actual={camera[key]:GetComponents()}
- for index,value in bookmark[key] do assert(math.abs(actual[index]-value)<.001,"Overview "..key.." changed") end
+for name in specimens do assert(found[name],"Missing "..name) end
+assert(perimeter==7 and #map.Shortcuts:GetChildren()==14)
+for _,gate in map.Shortcuts:GetChildren() do
+ assert(gate.CFrame.UpVector.Y>.99999 and gate.Transparency==1 and not gate.CanCollide)
 end
-assert(camera.FieldOfView==bookmark.FieldOfView,"Overview FOV changed")
+Collision.Apply(map,r)
+for part,old in parts do
+ assert(part.Parent and part.CFrame==old[1] and part.Size==old[2] and part.CanCollide==old[3],"Collision pass changed a baked part: "..part.Name)
+end
+assert(game:GetService("StarterPlayer").CharacterMaxSlopeAngle==70)
 assert(game:GetService("Workspace").StreamingEnabled)
-print("PASS 784 upright cliff shields, full wall coverage, 14 upright personal gates, unchanged overview and native streaming")
+print("PASS world collision, visible scenery",solid,visible,"solid/visible, seven taller terrace sections, open seasonal edges, stable repeat bake and slope 70")

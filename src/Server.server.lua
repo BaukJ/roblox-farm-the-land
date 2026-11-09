@@ -41,6 +41,8 @@ local EventTravel=require(script.Parent.EventTravel)
 if not eventWorld then require(script.Parent.WealthLeaderboard).Start() end
 if not eventWorld then require(script.Parent.EventForest).Integrate(workspace.MiningValley) end
 require(script.Parent.ChristmasWorld).Upgrade(workspace.MiningValley)
+require(script.Parent.EventEntranceStatus).Upgrade(workspace.MiningValley)
+require(script.Parent.WorldCollision).Apply(workspace.MiningValley)
 EventTravel.Start()
 require(script.Parent.ForestService).Start()
 require(script.Parent.AdventService).Bind(workspace.MiningValley['Christmas valley'])

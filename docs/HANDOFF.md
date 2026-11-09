@@ -1,3 +1,9 @@
+## 9 November 2026 - World collision
+
+Extended visible scenery collision from Willow Clay Quarry to the village, all eleven rooms and both seasonal areas. Removed 946 remaining invisible boundary and rock parts, including the forest edge. Visible seasonal and personal passage geometry now supplies the block. All seven village terrace sections rose from 7 to 10.5 studs with their bases and openings preserved. Flowers, foliage and cosmetic overlays remain pass-through. Native bench seats and interaction anchors are retained.
+
+RunCore, the seasonal schedule, baked cliff/entrance/rockfall checks, and an offline comparison against the previous place passed. The comparison preserved camera and part transforms except for the intended wall height change. Reopen MiningValley-Shop.rbxlx for Studio testing, which remains with BaukMaster.
+
 ## 9 November 2026 - Starter checklist funnel
 
 Onboarding keeps its first four step names and numbers and adds ten checkpoints based on the server-owned starter checklist. The final event requires mining and selling 50 Copper. The Clay and Copper pairs each count as one checkpoint because players can finish the mining and selling objectives in either order. Returning tracked players report completed objectives from their saved checklist. See docs/ANALYTICS.md for cohort and publication details.

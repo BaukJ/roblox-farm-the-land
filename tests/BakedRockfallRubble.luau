@@ -14,7 +14,8 @@ for _,clear in {false,true,true,false,true} do
     assert(math.abs(at.X)>=5.9999,'Settled rubble intrudes into twelve-stud opening')
    end end end
   else
-   assert(not p.CanCollide and not p.CanQuery)
+   local blocks=p.Name=="Fallen boulder" and not clear
+   assert(p.CanCollide==blocks and p.CanQuery==blocks)
    if clear then assert(p.Transparency==1) end
   end
  end

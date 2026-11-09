@@ -12,10 +12,11 @@ local function visible(model,shown)
 end
 function Entrance.Apply(root,mode,halloweenGate)
  for _,name in {'Works','Halloween','Christmas'} do visible(root[name],mode==name) end
- local stop=root['Passage stop'];stop.CanCollide=mode~='Open';stop.CanQuery=mode~='Open'
  if halloweenGate then for _,v in halloweenGate:GetDescendants() do if v:IsA('BasePart') and leaves[v.Name] then
   if v:GetAttribute('OpenLeafTransparency')==nil then v:SetAttribute('OpenLeafTransparency',v.Transparency) end
   v.Transparency=mode=='Halloween' and 1 or v:GetAttribute('OpenLeafTransparency')
+  v.CanCollide=v.Transparency<1
+  v.CanQuery=v.CanCollide
  end end end
  root:SetAttribute('StatusMode',mode)
 end
@@ -70,12 +71,10 @@ function Entrance.Upgrade(map,api)
  part(snow,'Packed snow bank',V.new(32,5,7),CF.new(0,2.5,.5),white,E.Material.Snow,true)
  for n=-3,3 do ball(snow,'Snow bank drift',V.new(8.5,5.2+(n%2)*1.3,9),CF.new(n*4.4,3.3+(n%2)*.45,-.6),white,E.Material.Snow,true) end
  for _,x in {-13,13} do part(snow,'Snowed-in candy marker',V.new(.45,8,.45),CF.new(x,4,-.1)*CF.Angles(0,0,x*.009),C.fromRGB(179,37,48),nil,false) end
- local stop=part(root,'Passage stop',V.new(32,64,2),CF.new(0,32,0),white,nil,true);stop.Transparency=1;stop:SetAttribute('ShownTransparency',1)
  -- Stop the body on the village side, well before the server recovery boundary.
  for _,group in {works,halloween,snow} do for _,p in group:GetDescendants() do
   if p:IsA('BasePart') then p.CFrame=frame*CF.new(0,0,-8)*frame:Inverse()*p.CFrame end
  end end
- stop.CFrame=frame*CF.new(0,32,-8)
  local board=model('Notice board')
  for _,x in {7.6,14.4} do part(board,'Notice board post',V.new(.65,6.6,.7),CF.new(x,3.3,-13),wood,E.Material.Wood,true) end
  local face=part(board,'Writing panel',V.new(8.2,4.3,.45),CF.new(11,4.7,-13),C.fromRGB(160,116,74),E.Material.Wood,true)

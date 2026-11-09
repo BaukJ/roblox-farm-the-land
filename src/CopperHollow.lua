@@ -121,10 +121,6 @@ function Hollow.Upgrade(map,api)
    if not doorway(at) then
     local f=CF.lookAt(at,last)*CF.Angles(0,-math.pi/2,0)
     local wall=part("Quarry rock face",V.new(length/count+1,44,10),f*CF.new(0,20,0),stone,E.Material.Rock,true)
-    local seal=part("Hollow cliff collision",V.new(length/count+1,128,10),f*CF.new(0,62,0),stone,E.Material.Rock,true)
-    seal.Transparency=1;seal.CanQuery=false;seal:SetAttribute("AntiClimb",true)
-    local physical=api.PhysicalProperties or PhysicalProperties
-    if physical then seal.CustomPhysicalProperties=physical.new(.7,0,0,100,100) end
     part("Hollow moss crown",V.new(length/count+2,1.2,11),f*CF.new(0,42.4,0),RGB.fromRGB(82,108,64),E.Material.Grass)
     wall:SetAttribute("HollowWall",true)
    end

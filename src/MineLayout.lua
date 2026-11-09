@@ -16,16 +16,6 @@ function Layout.Build(map,helpers)
  local lanes=folder("LaneRoutes")
  local laneList={}
  local function flat(v) return Vector3.new(v.X,0,v.Z).Unit end
- -- Smooth upright collision extends above reachable rock ledges without changing scenery.
- local function antiClimb(wall,underground)
-  local look=flat(wall.CFrame.LookVector)
-  local height=underground and wall.Size.Y+12 or 128
-  local seal=part("Cliff collision",Vector3.new(wall.Size.X,height,wall.Size.Z),wall.Position,stone,Enum.Material.Rock,boundaries)
-  seal.CFrame=CFrame.lookAt(wall.Position,wall.Position+look)*CFrame.new(0,height/2-12-wall.Size.Y/2,0)
-  seal.Transparency=1;seal.CanTouch=false;seal.CanQuery=false;seal:SetAttribute("AntiClimb",true)
-  seal.CustomPhysicalProperties=PhysicalProperties.new(.7,0,0,100,100)
-  seal:SetAttribute("CorridorId",wall:GetAttribute("CorridorId"))
- end
  local function portDistance(index) return index==1 and 61 or 45 end
  for i=1,#points do
   table.insert(openings[i],flat((i==1 and entrance or points[i-1])-points[i]))
@@ -50,11 +40,10 @@ function Layout.Build(map,helpers)
    crown.Shape=Enum.PartType.Ball; crown.CanCollide=false
   end
  end
- local function gate(id,frame,strength,kind,underground)
+ local function gate(id,frame,strength,kind)
   frame=CFrame.lookAt(frame.Position,frame.Position+flat(frame.LookVector))
   local barrier=part(id,Vector3.new(28,36,5),frame.Position,stone,Enum.Material.Rock,gates)
   barrier.CFrame=frame; barrier.Transparency=1; barrier.CanCollide=false; barrier.CanQuery=false
-  barrier:SetAttribute("CollisionHeight",underground and 52 or 128)
   barrier:SetAttribute("RequiredStrength",strength); barrier:SetAttribute("Kind",kind)
   barrier:SetAttribute("PickaxeName",Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
   sign("PassSign",frame:PointToWorldSpace(Vector3.new(0,kind=="MainRoad" and 4 or -9,4)),-frame.LookVector,"ROCKFALL\nMine with E • "..Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name.." pickaxe or better",23,4,barrier)
@@ -75,7 +64,7 @@ function Layout.Build(map,helpers)
    local portal=CFrame.lookAt(port[1],port[1]+port[2])
    for _,side in ipairs({-1,1}) do for x=18,42,8 do
     local wing=part("Portal shoulder",Vector3.new(8,cliffHeight,12),portal.Position,stone,Enum.Material.Rock,boundaries)
-    wing.CFrame=portal*CFrame.new(side*x,cliffHeight/2-2,0); wing:SetAttribute("CorridorId",laneId); wing:SetAttribute("PortalWing",true);antiClimb(wing,underground)
+    wing.CFrame=portal*CFrame.new(side*x,cliffHeight/2-2,0); wing:SetAttribute("CorridorId",laneId); wing:SetAttribute("PortalWing",true)
    end end
   end
   local floor=part("Sloping trail floor",Vector3.new(32,6,length+8),frame.Position,underground and dark or stone,Enum.Material.Rock)
@@ -93,7 +82,7 @@ function Layout.Build(map,helpers)
    for piece=1,pieces do
     local z=-length/2+(piece-.5)*length/pieces
     local wall=part(underground and "Tunnel wall" or "Valley cliff",Vector3.new(9,cliffHeight,length/pieces+1.5),frame.Position,stone,Enum.Material.Rock,boundaries)
-    wall.CFrame=frame*CFrame.new(side*18.5,cliffHeight/2-2,z); wall:SetAttribute("CorridorId",laneId);antiClimb(wall,underground)
+    wall.CFrame=frame*CFrame.new(side*18.5,cliffHeight/2-2,z); wall:SetAttribute("CorridorId",laneId)
    end
    if not underground then
     for z=-length/2+10,length/2-5,42 do rock(frame:PointToWorldSpace(Vector3.new(side*24,cliffHeight-2,z)),Vector3.new(18,9,35),laneId=="Entrance" and Color3.fromRGB(100,134,88) or stone,boundaries) end
@@ -110,10 +99,10 @@ function Layout.Build(map,helpers)
    end
   end
   for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
-  if id and kind~="Shortcut" then gate(id,frame*CFrame.new(0,18,0),strength,kind,underground) end
+  if id and kind~="Shortcut" then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
   if kind=="Shortcut" then
-   gate(id,frame*CFrame.new(0,18,length/2-3),strength,kind,underground)
-   gate(exitId,frame*CFrame.new(0,18,-length/2+3),strength,kind,underground)
+   gate(id,frame*CFrame.new(0,18,length/2-3),strength,kind)
+   gate(exitId,frame*CFrame.new(0,18,-length/2+3),strength,kind)
   end
  end
  local total=110; local previous=entrance
@@ -183,7 +172,7 @@ function Layout.Build(map,helpers)
    if not open then
     local height=i==1 and radial.Z>.25 and 22 or 44
     local block=part(i>=7 and "Cavern rock face" or "Quarry rock face",Vector3.new(i==1 and 20 or 15,height,10),center+radial*radius+Vector3.new(0,height/2-2,0),stone,Enum.Material.Rock,room)
-    block.CFrame=CFrame.lookAt(block.Position,block.Position-radial);antiClimb(block,i>=7)
+    block.CFrame=CFrame.lookAt(block.Position,block.Position-radial)
     if segment%2==0 then rock(center+radial*(radius+2)+Vector3.new(0,height-1,0),Vector3.new(20,9,20),height==22 and Color3.fromRGB(100,134,88) or stone,room) end
     table.insert(occupied,radial)
    end

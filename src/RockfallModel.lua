@@ -1,4 +1,4 @@
--- The full-height seal blocks uncleared gates; settled piles become solid after clearing.
+-- Visible boulders block uncleared gates; settled piles become solid after clearing.
 local Rockfall={}
 function Rockfall.Populate(parent,frame,api)
  api=api or {};local Instance=api.Instance or Instance;local Vector3=api.Vector3 or Vector3
@@ -104,7 +104,10 @@ function Rockfall.Update(model,hits,clear)
   local stage=p:GetAttribute("CrackStage")
   if p:GetAttribute('ClearedRubble') then
    p.Transparency=clear and 0 or 1;p.CanCollide=clear==true;p.CanQuery=clear==true
-  else p.Transparency=clear and 1 or stage and (hits>=stage and 0 or 1) or 0 end
+  else
+   p.Transparency=clear and 1 or stage and (hits>=stage and 0 or 1) or 0
+   if p.Name=="Fallen boulder" then p.CanCollide=not clear;p.CanQuery=not clear end
+  end
  end end
 end
 return Rockfall

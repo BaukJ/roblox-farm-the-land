@@ -1,33 +1,5 @@
 -- First-room working faces and a shallow coal hollow; saved IDs stay stable.
 local FirstRoom={Version=9}
-local function applyCollision(map,room)
- local center=room:GetAttribute('Center')
- local function update(part)
-  if not part:IsA('BasePart') or not part.Anchored then return end
-  if part.Transparency==1 then
-   if part.CanCollide then part:Destroy() end
-   return
-  end
-  -- Fading signs, animated foliage, ore overlays and the water surface are visual only.
-  local name=part.Name
-  if part:GetAttribute('FadeOnApproach') or name:sub(-5)==' vein'
-   or name=='Hanging willow leaf strand' or name=='Willow lance leaf'
-   or name=='Shallow winding stream' then return end
-  part.CanCollide=true
- end
- for _,part in room:GetDescendants() do update(part) end
- -- The baked cliff skin and adjoining passage pieces live outside the room model.
- for _,root in {map.MapBoundary,map.Scenery,map:FindFirstChild('Valley rock faces'),map:FindFirstChild('RoomFinish')} do
-  for _,part in root:GetDescendants() do
-   if part:IsA('BasePart') then
-    local offset=part.CFrame.Position-center
-    -- A tall shield's centre can be far above the face it covers.
-    local distance=part:GetAttribute('AntiClimb') and math.sqrt(offset.X^2+offset.Z^2) or offset.Magnitude
-    if distance<90 then update(part) end
-   end
-  end
- end
-end
 local function setSign(sign,ore,text)
  sign.Name=ore..'Sign';sign:SetAttribute('FrontText',text);sign:SetAttribute('BackText',text)
  for _,label in sign:GetDescendants() do if label:IsA('TextLabel') then label.Text=text end end
@@ -62,7 +34,6 @@ function FirstRoom.Upgrade(map,api)
  local function finish(model)
   convertWillowFace(map)
   room:SetAttribute('FirstRoomVersion',FirstRoom.Version)
-  applyCollision(map,room)
   return model
  end
  local function clearFaces()
@@ -132,10 +103,7 @@ function FirstRoom.Upgrade(map,api)
  for x=1,#xs-1 do for z=1,#zs-1 do surface(clip(clip(clip(clip(disk,1,xs[x],true),1,xs[x+1],false),2,zs[z],true),2,zs[z+1],false),true) end end
 
  end
- if version==FirstRoom.Version then
-  applyCollision(map,room)
-  return room['First room workings']
- end
+ if version==FirstRoom.Version then return room['First room workings'] end
  if version==8 then return finish(room['First room workings']) end
  if version and version>=5 then local model=room['First room workings'];clearFaces();exposeCores(model);return finish(model) end
  if version then

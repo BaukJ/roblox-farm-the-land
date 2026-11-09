@@ -94,6 +94,12 @@ Keep network requests narrow and server-validated. UI can show disabled/affordab
 
 ## Studio workflow
 
+### World collision
+
+`WorldCollision.Apply` runs after scenery generation and before the server starts seasonal visibility. It removes legacy invisible walls, updates visible scenery collision and raises the original seven-stud village perimeter sections to 10.5 studs while keeping their bases fixed. It preserves native bench seats, invisible interaction anchors and pass-through foliage, flowers and cosmetic overlays. Reapply it after refreshing scenery in Studio Edit before exporting a new bake.
+
+To update the tracked place from the current geometry, run `.tools/lune/lune.exe run tools/UpdateWorldCollision.luau <current-place>`, then `./Build.ps1 -BakeFrom .tools/WorldCollisionBake.rbxlx`. `BakedCliffs`, `BakedEntranceStatus` and `BakedRockfallRubble` check the baked collision flags and seasonal and rockfall transitions. Use the rebuilt main place for native walking, cart clearance and mining approach checks.
+
 ### Rojo script sync
 
 1. Install [Rokit](https://github.com/rojo-rbx/rokit) and run `rokit install` from the repository to install the Rojo version pinned in `rokit.toml`. You can also put the matching [Rojo CLI](https://rojo.space/docs/v7/getting-started/installation/) on PATH or extract it to the ignored folder .tools/rojo. Run `rojo plugin install` once and reopen Studio if needed.

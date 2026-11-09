@@ -46,14 +46,10 @@ function Forest.Build(world,lighting,api)
   part('Headstone cross upright',V.new(.18,1.3,.08),grave*CF.new(0,2.4,-.36),C.fromRGB(56,65,64),E.Material.Slate)
   part('Headstone cross bar',V.new(.9,.18,.08),grave*CF.new(0,2.55,-.36),C.fromRGB(56,65,64),E.Material.Slate)
  end
- for _,edge in {{-128,130,4,320},{128,130,4,320},{0,-28,260,4},{0,288,260,4}} do
-  if integrated and edge[2]==-28 then continue end
-  local p=part('Forest boundary',V.new(edge[3],100,edge[4]),CF.new(edge[1],45,edge[2]),bark,E.Material.Rock,true);p.Transparency=1;p.CanQuery=false
- end
  local Gate=api.Gate or require(script.Parent.EventGate);local gate=Gate.Build(map,CF.lookAt(V.zero,V.new(0,0,1)),true,api)
  local spawn=I.new('SpawnLocation');spawn.Name='CampSpawn';spawn.Size=V.new(6,.2,6);spawn.CFrame=CF.lookAt(V.new(0,.1,19),V.new(0,.1,60));spawn.Anchored=true;spawn.Neutral=true;spawn.Duration=0;spawn.Transparency=1;spawn.CanCollide=false;spawn.Parent=map
  -- A crooked, hooded leg trader waits in the safe entrance clearing.
- local man=part('ForestTrader',V.new(2.2,5,2),CF.new(-10.5,2.5,23),C.fromRGB(22,23,30),E.Material.Fabric,true);man.Parent=map;man.Transparency=1
+ local man=part('ForestTrader',V.new(2.2,5,2),CF.new(-10.5,2.5,23),C.fromRGB(22,23,30),E.Material.Fabric,false);man.CanQuery=true;man.Parent=map;man.Transparency=1
  -- Layered, hunched travelling collector, facing the entrance path.
  local origin=CF.new(-10.5,0,23)*CF.Angles(0,-.28,0)
  local cloth=C.fromRGB(35,39,43);local trim=C.fromRGB(74,69,58);local skin=C.fromRGB(163,166,139);local leather=C.fromRGB(64,43,31)

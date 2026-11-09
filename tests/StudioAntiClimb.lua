@@ -13,8 +13,11 @@ local function add(name,frame,floor,depth)
  table.insert(tests,{Name=name,Rig=rig,H=h,Root=root,Frame=frame,Start=start,Min=math.huge,MaxY=start.Y})
 end
 for _,gate in workspace.MiningValley.Shortcuts:GetChildren() do
- local seal=workspace.MyShortcutRocks:FindFirstChild(gate.Name.."Collision")
- if seal and seal.CanCollide then add(gate.Name,seal.CFrame,gate.Position.Y-18,seal.Size.Z/2) end
+ local block=workspace.MyShortcutRocks:FindFirstChild(gate.Name)
+ if block and block.CanCollide then
+  assert(block.Transparency<1,"Locked gate must be visible")
+  add(gate.Name,block.CFrame,gate.Position.Y-18,block.Size.Z/2)
+ end
 end
 local seen={}
 for _,wall in workspace.MiningValley:GetDescendants() do

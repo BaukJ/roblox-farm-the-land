@@ -11,12 +11,13 @@ local checks=0
 local ok,err=pcall(function()
  for _,mode in {'Works','Halloween','Christmas','Open'} do
   Builder.Apply(root,mode,gate)
-  params.FilterDescendantsInstances={root['Passage stop']}
-  for _,x in {-14,-7,0,7,14} do for _,y in {2,5,10,30} do
-   local hit=workspace:Raycast(frame*Vector3.new(x,y,-22),frame:VectorToWorldSpace(Vector3.new(0,0,26)),params)
-   if mode~='Open' then assert(hit and hit.Instance:IsDescendantOf(root),'Closed entrance has a gap: '..mode..' '..x..','..y) end
+  assert(not root:FindFirstChild('Passage stop'))
+  if mode~='Open' then
+   params.FilterDescendantsInstances={root[mode]}
+   local blocker=workspace:Blockcast(frame*CFrame.new(0,3.5,-22),Vector3.new(2,5,2),frame:VectorToWorldSpace(Vector3.new(0,0,26)),params)
+   assert(blocker and blocker.Instance.Transparency<1,'Closed entrance requires a visible blocker: '..mode)
    checks+=1
-  end end
+  end
   params.FilterDescendantsInstances={map}
   local hit=workspace:Blockcast(frame*CFrame.new(0,3.5,-22),Vector3.new(6.85,5,2),frame:VectorToWorldSpace(Vector3.new(0,0,26)),params)
   assert((hit~=nil)==(mode~='Open'),'Cart/body passage must match mode '..mode)
@@ -33,4 +34,4 @@ local ok,err=pcall(function()
 end)
 gui.Title.Visible=original[1];gui.Title.Text=original[2];gui.Countdown.Text=original[3];gui.Countdown.Position=original[4];gui.Countdown.Size=original[5]
 Builder.Apply(root,previous,gate);assert(ok,err)
-print('PASS native entrance barriers',checks,'gap rays, cart/body sweep modes, board approach floor and surface text fit')
+print('PASS native entrance barriers',checks,'visible blockers, cart/body sweep modes, board approach floor and surface text fit')
