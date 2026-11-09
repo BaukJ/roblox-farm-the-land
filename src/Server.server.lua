@@ -31,6 +31,7 @@ Commerce.Start(Merchants)
 -- still generate a world when they do not yet contain the baked map.
 if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
 require(script.Parent.FirstRoom).Upgrade(workspace.MiningValley)
+require(script.Parent.CopperHollow).Upgrade(workspace.MiningValley)
 require(script.Parent.DepositService).Start(workspace.MiningValley)
 local eventWorld=workspace.MiningValley:GetAttribute("EventWorld")==true
 if not eventWorld then require(script.Parent.SharedBinWorld).Upgrade(workspace.MiningValley);SharedBin.Start() end

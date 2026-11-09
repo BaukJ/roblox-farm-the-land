@@ -1,3 +1,9 @@
+## 9 November 2026 - Copper Cart Hollow deposits
+
+Copper and Limestone exchange the two outdoor sites. Copper_1 follows its existing deposit and drill contact. CopperOutcrop2_4 is a manual deposit to the left of Copper_1 as seen from the quarry floor. Tutorial streaming follows the moved Copper deposit.
+
+The main place was rebuilt from the pre-change current bake. Studio Edit confirmed the two copper signs and the slot placement, 78 room/cave floor rays, both passage lanes, 24 outdoor approach sweeps and all 45 outdoor veins visible. Baked checks confirmed the swap, stable pad IDs and unchanged cave/rail geometry. The rebuilt assets also contain unrelated in-progress work and stay outside the source commit. Local build and Studio Edit only.
+
 ## 9 November 2026 - Willow-side clay
 
 The manual copper face nearest the willow is clay, with matching veins and sign. FirstRoom v9 applies the conversion before deposit stock initializes, including in older place drafts. The first room has three clay faces, one copper face and one coal face.

@@ -1,10 +1,40 @@
 -- Room two's asymmetric quarry and walk-in rail adit. Stable ore/pad IDs survive.
-local Hollow={Version=7}
+local Hollow={Version=8}
+local function updateOutdoorDeposits(map,room,geometry,CF)
+ local copper,limestone=map.CopperOutcrop2_3,map.LimestoneWall
+ local copperSite,limestoneSite=copper.CFrame,limestone.CFrame
+ -- Viewed from the quarry, positive local X is left. Follow the adjacent cliff bend.
+ local extraSite=limestoneSite*CF.new(21.9,0,-6.95)*CF.Angles(0,math.rad(62),0)
+ local extra=copper:Clone()
+ extra.Name="CopperOutcrop2_4";extra.CFrame=extraSite;extra.Parent=map
+ for _,part in map.Scenery:GetDescendants() do
+  if not part:IsA("BasePart") then continue end
+  if (part.Name=="Copper vein" or part.Name=="CopperSign") and (part.CFrame.Position-copperSite.Position).Magnitude<10 then
+   local offset=copperSite:ToObjectSpace(part.CFrame)
+   local copy=part:Clone()
+   copy.CFrame=extraSite*offset;copy.Parent=part.Parent
+   part.CFrame=limestoneSite*offset
+  elseif (part.Name=="Limestone vein" or part.Name=="LimestoneSign") and (part.CFrame.Position-limestoneSite.Position).Magnitude<10 then
+   part.CFrame=copperSite*limestoneSite:ToObjectSpace(part.CFrame)
+  end
+ end
+ local pad=map.MinerSpots.Copper_1
+ pad.CFrame=limestoneSite*copperSite:ToObjectSpace(pad.CFrame)
+ local contact=pad:GetAttribute("WallContact")
+ pad:SetAttribute("WallContact",limestoneSite:PointToWorldSpace(copperSite:PointToObjectSpace(contact)))
+ copper.CFrame=limestoneSite;limestone.CFrame=copperSite
+ room:SetAttribute("HollowVersion",Hollow.Version)
+ return geometry
+end
+
 function Hollow.Upgrade(map,api)
  api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame
  local I=api.Instance or Instance;local E=api.Enum or Enum;local RGB=api.Color3 or Color3
  local room=map.ExplorationRooms:FindFirstChild("Copper Cart Hollow")
  assert(room,"Missing Copper Cart Hollow")
+ local version=room:GetAttribute("HollowVersion")
+ if version==Hollow.Version then return room["Hollow expansion"] end
+ if version==7 then return updateOutdoorDeposits(map,room,room["Hollow expansion"],CF) end
  local center=room:GetAttribute("Center");local landmark
  for _,v in room:GetChildren() do if v:GetAttribute("RoomLandmark") then landmark=v end end
  assert(landmark,"Missing cart landmark")
@@ -27,7 +57,6 @@ function Hollow.Upgrade(map,api)
  end end
  -- Dorin's spare cart replaces the old permanent loaded-wagon prop.
  for _,p in landmark:GetChildren() do if p:IsA("BasePart") and p.Name~="Rusty cart rail" and p.Name~="Railway sleeper" then p:Destroy() end end
- if room:GetAttribute("HollowVersion")==Hollow.Version then return room:FindFirstChild("Hollow expansion") end
  local previous=room:FindFirstChild("Hollow expansion");if previous then previous:Destroy() end
  local geometry=I.new("Model");geometry.Name="Hollow expansion";geometry.Parent=room
  local stone=RGB.fromRGB(117,119,109);local iron=RGB.fromRGB(100,86,68)
@@ -62,7 +91,7 @@ function Hollow.Upgrade(map,api)
  end end
  -- Two open-air bays; Bauxite now belongs to the rail cave.
  local outline={{50,18},{32,44},{12,75},{-20,75},{-43,51},{-78,43},{-90,12},{-70,-10},{-46,-28},{-20,-42},{4,-55},{24,-51},{48,-32}}
- room:SetAttribute("FloorShape","Asymmetric quarry");room:SetAttribute("HollowVersion",Hollow.Version)
+ room:SetAttribute("FloorShape","Asymmetric quarry")
  for n,p in outline do geometry:SetAttribute("Outline"..n,center+V.new(p[1],0,p[2])) end
  -- Flat scan-line slabs exactly fill the irregular outline, including its re-entrant bay.
  for z=-56,74,2 do
@@ -179,6 +208,6 @@ function Hollow.Upgrade(map,api)
  body("Dorin cap brim",V.new(2,.12,1.8),V.new(0,4.38,-.05),RGB.fromRGB(105,123,90))
  local gui=I.new("BillboardGui");gui.Name="DorinName";gui.Size=(api.UDim2 or UDim2).fromOffset(180,42);gui.StudsOffset=V.new(0,1.6,0);gui.MaxDistance=50;gui.Parent=head
  local label=I.new("TextLabel");label.Size=(api.UDim2 or UDim2).fromScale(1,1);label.BackgroundTransparency=1;label.Font=E.Font.GothamBold;label.TextSize=19;label.Text="Dorin";label.TextColor3=RGB.fromRGB(255,224,144);label.TextStrokeTransparency=.3;label.Parent=gui
- return geometry
+ return updateOutdoorDeposits(map,room,geometry,CF)
 end
 return Hollow
