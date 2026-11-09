@@ -176,7 +176,7 @@ Clicking the top-right coin balance opens both paid coin chests with full exact 
 - Exactly two current shortcuts: room 1 to 3 (~51% saved), behind warehouse to room 7 (~85% saved; steeper passage). Both have separately breakable concealed ends. A sealed future-return feature in final room is not a third usable shortcut.
 - Ten road rockfalls gate exploration by strength, after accessible ore groups. First room is larger with three Clay faces plus Copper and Coal before first blocker. Never require an inaccessible ore to buy the tool needed to reach it.
 - Each rock block takes FIVE completed hits with increasing cracks. Only first roadblock gets a tutorial sign; opened signs disappear. Too-weak attempts explain 'Requires [pickaxe name] pickaxe or better'. Undamaged concealed shortcut ends should not advertise the tunnel with signs/cracks.
-- Paths/floors must be continuous across full width and room joins, with slopes people can walk. Keep ore faces exposed and miner contact aligned. Players can fall from exposed edges, including the Forbidden Forest perimeter.
+- Paths/floors must be continuous across full width and room joins, with slopes people can walk. Keep ore faces exposed and miner contact aligned. Players can fall from exposed edges, including the Forbidden Forest perimeter. Falls below the map return players to the village.
 - Signs have larger legible text, fixed orientation. Directional signs are double-sided at actual entrances (e.g. Mining valley / Mining village) and fade fully as approached. Only path/directional signs fade; building/ore/shop signs remain visible.
 
 ## Multiplayer, saves, sound and admin

@@ -15,9 +15,10 @@ local cosmetic={
  ["Wildflowers"]=true,["Meadow wildflower"]=true,["Quarry wildflower petal"]=true,["Wildflower stem"]=true,
  ["Puddle lobe"]=true,["Well water"]=true,["WarehouseDeliverySign"]=true,["Spilled delivery ore"]=true,
 }
-local boundaries={
+local obsolete={
  ["Cliff collision"]=true,["Hollow cliff collision"]=true,["Quarry anti-climb"]=true,
  ["Forest boundary"]=true,["Winter boundary"]=true,["Passage stop"]=true,
+ ["Distant bedrock"]=true,
 }
 function Collision.Apply(map,api)
  local V=api and api.Vector3 or Vector3
@@ -25,7 +26,7 @@ function Collision.Apply(map,api)
  for _,part in map:GetDescendants() do
   if not part:IsA("BasePart") or not part.Anchored then continue end
   local name=part.Name
-  if boundaries[name] or part:GetAttribute("AntiClimb") or name=="Weathered rock" and part.Transparency==1 then
+  if obsolete[name] or part:GetAttribute("AntiClimb") or name=="Weathered rock" and part.Transparency==1 then
    part:Destroy()
    continue
   end

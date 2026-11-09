@@ -3,6 +3,7 @@ local fs=require("@lune/fs")
 local r=require("@lune/roblox")
 local game=r.deserializePlace(fs.readFile("MiningValley-Shop.rbxlx"))
 local map=game:GetService("Workspace").MiningValley
+assert(not map:FindFirstChild("Distant bedrock",true),"Landing platform under the world")
 local Collision=require("../src/WorldCollision")
 local solid,visible,perimeter=0,0,0
 local specimens={

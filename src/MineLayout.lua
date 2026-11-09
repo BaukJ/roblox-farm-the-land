@@ -247,8 +247,6 @@ function Layout.Build(map,helpers)
    if remove then piece:Destroy() end
   end
  end
- local bedrock=part("Distant bedrock",Vector3.new(1200,20,1200),Vector3.new(20,-190,-200),dark,Enum.Material.Rock)
- bedrock.CanCollide=false; bedrock.CanQuery=false
  -- This bridge also stops at the meadow edge; its old tail fought the grass surface.
  part("Village trail connection",Vector3.new(28,4,11),Vector3.new(0,-2,4.5),stone,Enum.Material.Rock)
  -- Meet the meadow at z=10 without coplanar grass/rock overlap.
