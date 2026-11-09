@@ -852,7 +852,16 @@ RunService.Heartbeat:Connect(function(dt)
  nearSpot=nextSpot
  if mode=="Spot" and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
  UI.TouchAction(Actions,"ManageMiner",144,134,nearSpot~=nil and nearShop==nil and mode==nil and not player:GetAttribute("LocalMerchantActive"))
- spotHint.Text=not Input.TouchEnabled and nearSpot and nearShop==nil and mode==nil and ("[F] Manage "..(nearSpot:GetAttribute("RepairOnly") and "repair bay" or nearSpot:GetAttribute("OreType").." miner")) or ""
+ local controlHint=""
+ if nearShop==nil and mode==nil then
+  if not Input.TouchEnabled and nearSpot then
+   controlHint="[F] Manage "..(nearSpot:GetAttribute("RepairOnly") and "repair bay" or nearSpot:GetAttribute("OreType").." miner")
+  end
+  if player:GetAttribute("LocalKeyboardMineHint") then
+   controlHint="Hold E to mine"..(controlHint~="" and "\n"..controlHint or "")
+  end
+ end
+ spotHint.Text=controlHint
  if not root or not humanoid or humanoid.Health<=0 then open(nil) end
  if player:GetAttribute("ProfileReady") then
   local full=Rules.BagUsed(player)>=Progression.Capacity(player)

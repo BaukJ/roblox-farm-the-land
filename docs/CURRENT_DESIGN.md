@@ -16,7 +16,7 @@ Only missing purchase requirements appear red. Affordable coins remain gold and 
 
 ## Keyboard mining cue
 
-With a pickaxe equipped and a manual mining target in reach, keyboard players see “Hold E to mine” above the toolbelt.
+With a pickaxe equipped and a manual mining target in reach, keyboard players see “Hold E to mine” in the miner prompt area. When both actions are available, the mining cue appears above the miner prompt.
 
 ## First-room working faces
 
