@@ -4,7 +4,7 @@ local player=game.Players.LocalPlayer
 local pg=player.PlayerGui
 local UI=require(game.ReplicatedStorage.Mining.UI)
 local map=workspace.MiningValley
-local temple=map.MiningTemple
+local temple=map.Temple
 local frame=temple:GetBoundingBox()
 local origin=frame.Position+Vector3.new(0,0,-100)
 assert(require(game.ReplicatedStorage.Mining.VillageClick).Target(map,Ray.new(origin,(frame.Position-origin).Unit))=="TempleShop","Temple click bounds")

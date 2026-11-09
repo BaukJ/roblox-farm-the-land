@@ -1,5 +1,21 @@
 -- Walk-in sanctuary beside the machinery workshop. Rear sanctum stays sealed.
 local Temple={}
+local dedicationText="TEMPLE"
+
+function Temple.RefreshBrand(map)
+ local temple=map:FindFirstChild("Temple") or map:FindFirstChild("MiningTemple")
+ if not temple then return end
+ temple.Name="Temple"
+ local sign=temple:FindFirstChild("Temple dedication")
+ if not sign then return end
+ sign:SetAttribute("FrontText",dedicationText)
+ sign:SetAttribute("BackText",dedicationText)
+ for _,surface in sign:GetChildren() do
+  local caption=surface:IsA("SurfaceGui") and surface:FindFirstChild("Caption")
+  if caption and caption:IsA("TextLabel") then caption.Text=dedicationText end
+ end
+end
+
 -- Also used to upgrade the existing editable sanctuary without rebuilding its altar or doors.
 function Temple.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
@@ -219,7 +235,7 @@ function Temple.Build(map,api)
   local shaft=piece("Facade crossed pick",Vector3.new(.45,7,.5),Vector3.new(side*.8,34,-22),gold,Enum.Material.Metal);shaft.CFrame*=CFrame.Angles(0,0,side*.65)
   local blade=piece("Facade pick blade",Vector3.new(4.5,.6,.7),Vector3.new(-side*1.3,36.7,-22),jade,Enum.Material.Metal);blade.CFrame*=CFrame.Angles(0,0,side*.65)
  end
- api.Sign("Temple dedication",frame:PointToWorldSpace(Vector3.new(0,24,-24)),Vector3.new(0,0,-1),"TEMPLE",29,3.6,folder)
+ api.Sign("Temple dedication",frame:PointToWorldSpace(Vector3.new(0,24,-24)),Vector3.new(0,0,-1),dedicationText,29,3.6,folder)
  for _,x in {-8,8} do
   local banner=piece("Sacred teal banner",Vector3.new(3.4,10,.2),Vector3.new(x,15,-23.2),jade,Enum.Material.Fabric);banner.CanCollide=false
  end

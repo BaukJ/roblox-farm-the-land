@@ -21,6 +21,7 @@ function StudioObjects.Refresh()
  local floors = freshModule(server, "PassageFloors")
  local scenery = freshModule(server, "RoomScenery")
  local collision = freshModule(server, "WorldCollision")
+ local temple = freshModule(server, "Temple")
  assert(floors.TrimRoomMouths, "Sync the current PassageFloors module through Rojo first.")
  assert(collision.TrimWarehouseShoulder, "Sync the current WorldCollision module through Rojo first.")
 
@@ -30,8 +31,9 @@ function StudioObjects.Refresh()
  if floors.Upgrade(map) then scenery.ConnectPassage(map) end
  floors.TrimRoomMouths(map)
  collision.TrimWarehouseShoulder(map)
+ temple.RefreshBrand(map)
  history:SetWaypoint("Sync valley objects")
- print("Mining Valley passage objects are up to date. Save the draft to keep the changes.")
+ print("Mining Valley objects are up to date. Save the draft to keep the changes.")
 end
 
 return StudioObjects

@@ -109,7 +109,9 @@ To update the tracked place from the current geometry, run `.tools/lune/lune.exe
 
 The Windows launcher uses RemoteSigned for its own PowerShell process. Saved execution policies stay as configured, and Group Policy still takes precedence. The generated project lives under `.tools/`. Run `./SyncStudio.cmd -ProjectOnly` to inspect it or pass it to `rojo sourcemap`. The project maps scripts and sets StarterPlayer.CharacterMaxSlopeAngle to 70°. Workspace, Lighting, remotes and templates stay in the existing place build. Keep edits to mapped scripts in `src/`, since a sync can overwrite Studio edits to those scripts.
 
-After Rojo sync, paste the command from `SyncStudioObjects.txt` into Studio's Edit-mode Command Bar to refresh the passage geometry. Save the draft to keep the changes. Keep the command stable and add future targeted object refreshes to `src/StudioObjects.lua`.
+After Rojo sync, paste the command from `SyncStudioObjects.txt` into Studio's Edit-mode Command Bar to refresh the passage geometry and Temple branding. Save the draft to keep the changes. Keep the command stable and add future targeted object refreshes to `src/StudioObjects.lua`.
+
+For a manual world sign rename, update the generator in `src/` and edit the existing sign in Studio. For the Temple, find `Workspace.MiningValley.Temple`, then select `Temple dedication`. Set its `FrontText` and `BackText` attributes and the `Text` property of the `Caption` under each of its two SurfaceGuis. The model's `Name` is a separate property that script lookups can depend on. With the current scripts synced, export the updated place and run `./Build.ps1 -BakeFrom <exported-place.rbxlx>` to refresh the tracked map, source hashes and built place.
 
 ### Editing and testing
 
