@@ -1,3 +1,9 @@
+## 9 November 2026 - Starter checklist funnel
+
+Onboarding keeps its first four step names and numbers and adds ten checkpoints based on the server-owned starter checklist. The final event requires mining and selling 50 Copper. The Clay and Copper pairs each count as one checkpoint because players can finish the mining and selling objectives in either order. Returning tracked players report completed objectives from their saved checklist. See docs/ANALYTICS.md for cohort and publication details.
+
+RunOnboarding, RunCore and the main build passed. The Rojo mapping was regenerated. Studio was in an existing Play test, so synchronization in Edit and live analytics ingestion remain unverified. The rebuilt place contains unrelated in-progress changes and stays outside the source commit.
+
 ## 9 November 2026 - Copper Cart Hollow deposits
 
 Copper and Limestone exchange the two outdoor sites. Copper_1 follows its existing deposit and drill contact. CopperOutcrop2_4 is a manual deposit to the left of Copper_1 as seen from the quarry floor. Tutorial streaming follows the moved Copper deposit.

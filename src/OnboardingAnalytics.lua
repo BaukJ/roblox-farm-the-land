@@ -1,12 +1,19 @@
--- New profiles enter the ordered funnel; all players' new contextual tips are
--- tracked independently so out-of-order feature discovery cannot complete it.
+-- New profiles enter the ordered funnel. Contextual tips are tracked separately.
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Profiles=require(script.Parent.ProfileStore)
 local Run=game:GetService("RunService")
 local Analytics=game:GetService("AnalyticsService")
 local Service={}
 local states={}
-local names={"Profile ready","First pickaxe purchased","First ore mined","First ore sold"}
+local names={
+ "Profile ready","First pickaxe purchased","First ore mined","First ore sold",
+ "Mined 10 Clay","Sold 10 Clay","Bought Continuous Mining","Mined 25 Clay",
+ "Bought Run","Sat on a bench","Sold 25 Clay","Mined and sold 50 Clay",
+ "Bought Copper pickaxe","Tutorial completed: mined and sold 50 Copper",
+}
+-- The active checklist index proves which earlier objectives were completed.
+-- Some indices are reserved for older versions of the checklist.
+local checklistMilestone={[3]=5,[4]=6,[5]=7,[6]=8,[7]=9,[8]=10,[9]=11,[15]=12,[16]=13,[22]=14}
 local function enqueue(player,state,step)
  table.insert(state.Queue,step)
  if state.Sending then return end
@@ -34,6 +41,14 @@ local function enqueue(player,state,step)
   state.Sending=false
  end)
 end
+local function trackChecklist(player,state)
+ if player:GetAttribute("OnboardingAnalyticsStep")~=4 then return end
+ local milestone=checklistMilestone[player:GetAttribute("ChecklistStep")]
+ if not milestone or milestone<=state.ChecklistMilestone then return end
+ local previous=state.ChecklistMilestone
+ state.ChecklistMilestone=milestone
+ for step=previous+1,milestone do enqueue(player,state,step) end
+end
 function Service.Advance(player,step)
  local state=states[player]
  if not state or not state.Tracked or not player:GetAttribute("ProfileReady") or player:GetAttribute("AdminEnabled") or player:GetAttribute("GameplayResetVersion") then return end
@@ -41,16 +56,18 @@ function Service.Advance(player,step)
  if step~=previous+1 or step<2 or step>4 then return end
  player:SetAttribute("OnboardingAnalyticsStep",step)
  enqueue(player,state,step)
+ if step==4 then trackChecklist(player,state) end
  task.spawn(Profiles.Save,player,false)
 end
 function Service.Bind(player)
- if states[player] or not player:GetAttribute("ProfileReady") or player:GetAttribute("AdminEnabled") then return end
+ if states[player] or not player:GetAttribute("ProfileReady") or player:GetAttribute("AdminEnabled") or player:GetAttribute("GameplayResetVersion") then return end
  local step=player:GetAttribute("OnboardingAnalyticsStep")
  local tracked=typeof(step)=="number" and step>=0 and step<=4 and step%1==0
- local state={Connections={},Queue={},Tracked=tracked,Messages={},Values=player:GetAttributes()};states[player]=state
+ local state={Connections={},Queue={},Tracked=tracked,Messages={},Values=player:GetAttributes(),ChecklistMilestone=4};states[player]=state
  table.insert(state.Connections,player.AttributeChanged:Connect(function(attribute)
   local value=player:GetAttribute(attribute);local before=state.Values[attribute];state.Values[attribute]=value
   if not player:GetAttribute("ProfileReady") or player:GetAttribute("AdminEnabled") or player:GetAttribute("GameplayResetVersion") then return end
+  if attribute=="ChecklistStep" and tracked then trackChecklist(player,state);return end
   local tip=attribute:match("^([%w_]+)TipTriggered$");local phase=tip and "Unlocked"
   if not tip then tip=attribute:match("^([%w_]+)TipSeen$");phase=tip and "Acknowledged" end
   if tip then
@@ -66,6 +83,7 @@ function Service.Bind(player)
  -- Replay only milestones this tracked cohort actually completed. Roblox deduplicates
  -- one-time funnel steps; this also retries a prior session's failed analytics calls.
  for index=1,step do enqueue(player,state,index) end
+ trackChecklist(player,state)
  local function watch(attribute,milestone)
   local previous=player:GetAttribute(attribute) or 0
   table.insert(state.Connections,player:GetAttributeChangedSignal(attribute):Connect(function()

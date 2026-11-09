@@ -65,6 +65,36 @@ local function run(Service)
  Service.Cleanup(tips);tips:SetAttribute('AfterCleanupTipTriggered',true);assert(#messages==8)
  studio=true;local localTips=fixture(-1);Service.Bind(localTips);localTips:SetAttribute('DepositTipTriggered',true);assert(#messages==8,'Studio tip emitted')
  for _,event in messages do assert(event.Event=='TutorialMessage' and event.Value==1 and event.Fields.CustomField03=='Existing player') end
+ studio=false
+ table.clear(sent)
+ local tutorial=fixture(3);tutorial:SetAttribute('ChecklistStep',2);Service.Bind(tutorial)
+ tutorial:SetAttribute('ChecklistStep',3);assert(#sent==3,'Checklist jumped ahead of first ore sale')
+ tutorial:SetAttribute('QuestSold',1)
+ assert(#sent==5 and sent[4].Name=='First ore sold' and sent[5].Name=='Mined 10 Clay')
+ -- A sale can complete the current objective and an already-owned upgrade
+ -- before the deferred listener reads the latest checklist index.
+ tutorial:SetAttribute('ChecklistStep',5)
+ assert(#sent==7 and sent[6].Name=='Sold 10 Clay' and sent[7].Name=='Bought Continuous Mining')
+ for _,index in {6,7,8,9,15,16} do tutorial:SetAttribute('ChecklistStep',index) end
+ assert(#sent==13 and sent[12].Name=='Mined and sold 50 Clay' and sent[13].Name=='Bought Copper pickaxe')
+ tutorial:SetAttribute('ChecklistCount',50);assert(#sent==13,'Mining alone completed the Copper pair')
+ tutorial:SetAttribute('ChecklistStep',22);assert(#sent==14 and sent[14].Name:match('^Tutorial completed'))
+ tutorial:SetAttribute('ChecklistStep',16);tutorial:SetAttribute('ChecklistStep',22);assert(#sent==14,'Checklist duplicated milestones')
+ for index,event in sent do assert(index==event.Step,'Checklist milestone order changed') end
+ table.clear(sent)
+ local returning=fixture(4);returning:SetAttribute('ChecklistStep',15);Service.Bind(returning)
+ assert(#sent==12 and sent[12].Name=='Mined and sold 50 Clay','Saved checklist was not recovered on rejoin')
+ returning:SetAttribute('GameplayResetVersion',1);returning:SetAttribute('ChecklistStep',22);assert(#sent==12,'Reset advanced checklist analytics')
+ for _,excluded in {legacy,admin,reset,preview} do excluded:SetAttribute('ChecklistStep',22);assert(#sent==12) end
+ local skipped=fixture(4);skipped:SetAttribute('ChecklistStep',0);Service.Bind(skipped)
+ assert(#sent==16 and sent[16].Name=='First ore sold','Inactive checklist fabricated completion')
+ local earlySale=fixture(4);earlySale:SetAttribute('ChecklistStep',2);Service.Bind(earlySale)
+ assert(#sent==20,'First sale alone completed the Clay objective')
+ earlySale:SetAttribute('ChecklistStep',3);assert(#sent==21 and sent[21].Step==5)
+ studio=true
+ local tutorialPreview=fixture(4);tutorialPreview:SetAttribute('ChecklistStep',16);Service.Bind(tutorialPreview)
+ tutorialPreview:SetAttribute('ChecklistStep',22);assert(#sent==21,'Studio emitted checklist analytics')
+ print('PASS starter checklist funnel: ordered milestones, early sale, coalesced objectives, rejoin, Copper completion and exclusion')
  print('PASS actual onboarding service: ordered real milestones, duplicates, readiness, legacy/admin/reset exclusion, rejoin/retry and Studio isolation')
  print('PASS automatic contextual tutorials: warehouse auto-dropoff, future names, energy, main-step acknowledgements, saved-history exclusion, deduplication and cleanup')
 end
