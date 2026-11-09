@@ -1,5 +1,7 @@
 ## 9 November 2026 - Valley passage floor joins
 
+Copper Cart to Limestone, the Willow to Limestone shortcut, and Limestone to Old Zinc received the same floor trim at both ends. PassageFloors clips just the room flooring within the mouths and keeps the existing stone landings and ramp grades. RunCore, BakedCliffs, repeat safety, non-floor preservation and 25,172 offline floor samples passed. The main place and Rojo project were rebuilt for BaukMaster's Studio walkthrough.
+
 Follow-up at the Willow exit to Copper Cart Hollow: the grassy floor now ends 1.5 studs inside the passage mouth, overlapping the stone landing on the room side. FirstRoom v10 clips only the Road1 mouth and rebuilds the existing ground wedges without reapplying the deposit or wall migration. The repeat bake, RunCore and 6,466 baked floor samples passed. The rebuilt local place is ready for BaukMaster's Studio walkthrough.
 
 All 13 passage approaches now meet the room floors on level landings and descend past the floor rims. The worn track is cosmetic. The Road5 side channel follows the new grade. Route markers, rockfalls and miner pad positions are retained.

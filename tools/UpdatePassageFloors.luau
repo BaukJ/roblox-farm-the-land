@@ -6,6 +6,7 @@ local Scenery=require("../src/RoomScenery")
 local place=r.deserializePlace(fs.readFile(args[1] or "MiningValley-Shop.rbxlx"))
 local map=place:GetService("Workspace").MiningValley
 if Floors.Upgrade(map,r) then Scenery.ConnectPassage(map,r) end
+Floors.TrimRoomMouths(map,r)
 
 local server=place:GetService("ServerScriptService")
 if not server:FindFirstChild("PassageFloors") then
