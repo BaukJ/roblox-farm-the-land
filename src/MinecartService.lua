@@ -6,8 +6,8 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Profiles=require(script.Parent.ProfileStore)
 local Service={}
 local states={};local records;local collisionProbe
-local bodyHeight=2.3
-local bodySize=Vector3.new(6.9,3.4,7.6)
+local bodyHeight=2.5
+local bodySize=Vector3.new(6.9,3,7.6)
 local validationSize=Vector3.new(5.7,1.8,6.4)
 local sweepSize=Vector3.new(3.6,1.5,4)
 local cartGroup="Minecarts"
@@ -93,17 +93,17 @@ local function createBody(record,frame)
  body.RootPriority=127
  body.PivotOffset=CFrame.new(0,-bodyHeight,0)
  local contactParts={body}
- -- Rounded axle contacts let the chassis ride over joins without catching its bottom corners.
- for _,z in {-2.25,2.25} do
-  local runner=collisionPart("AxleContact",Vector3.new(6.65,1.8,1.8),
-   frame*CFrame.new(0,.9,z),record)
-  runner.Shape=Enum.PartType.Cylinder
-  runner.Massless=true
+ -- Rounded contacts can climb edges from the side as well as head-on.
+ for _,x in {-2.15,2.15} do for _,z in {-2.25,2.25} do
+  local wheel=collisionPart("WheelContact",Vector3.new(2.6,2.6,2.6),
+   frame*CFrame.new(x,1.3,z),record)
+  wheel.Shape=Enum.PartType.Ball
+  wheel.Massless=true
   local weld=Instance.new("WeldConstraint")
-  weld.Part0=body;weld.Part1=runner;weld.Parent=runner
-  runner.Anchored=false
-  table.insert(contactParts,runner)
- end
+  weld.Part0=body;weld.Part1=wheel;weld.Parent=wheel
+  wheel.Anchored=false
+  table.insert(contactParts,wheel)
+ end end
  return body,contactParts
 end
 local function crossedPassage(player,map,from,to)
@@ -141,7 +141,7 @@ local function validate(player,s)
  local allowance=s.TravelBudget+(speed+1.5)*dt
  local yawDelta=yaw-yawOf(s.Sample)
  local turn=math.abs(math.atan2(math.sin(yawDelta),math.cos(yawDelta)))
- local turnAllowance=s.TurnBudget+2.5*dt
+ local turnAllowance=s.TurnBudget+3.25*dt
  if not map or not Cart.Position({X=position.X,Y=position.Y,Z=position.Z,Yaw=yaw})
   or not (frame.UpVector.Y>.65 and horizontal(velocity).Magnitude<=speed+10 and math.abs(velocity.Y)<100 and angularSpeed<8)
   or distance>allowance or turn>turnAllowance or math.abs(delta.Y)>3+distance*.8
@@ -262,8 +262,8 @@ function Service.Mount(player)
  drive.Parent=mount
  local tilt=Instance.new("AlignOrientation")
  tilt.Name="Tilt";tilt.Attachment0=center;tilt.Mode=Enum.OrientationAlignmentMode.OneAttachment
- tilt.CFrame=body.CFrame.Rotation;tilt.Responsiveness=13;tilt.MaxAngularVelocity=1.35
- tilt.MaxTorque=body.AssemblyMass*165;tilt.Parent=mount
+ tilt.CFrame=body.CFrame.Rotation;tilt.Responsiveness=16;tilt.MaxAngularVelocity=2.3
+ tilt.MaxTorque=body.AssemblyMass*230;tilt.Parent=mount
 
  local rootAttachment=Instance.new("Attachment");rootAttachment.Name="MinecartFacing";rootAttachment.Parent=root
  local facing=Instance.new("AlignOrientation")

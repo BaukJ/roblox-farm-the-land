@@ -118,7 +118,8 @@ for rank,values in {{1.5,1.5,1.5},{1.3,1.3,1.3},{1.1,1.1,1.1}} do
  Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-81*values[3])<1e-8)
  Sprint.Request(p,false);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-16*values[1])<1e-8)
  assert(math.abs(Progression.Recovery(p)-Config.Energy.Regen*values[1])<1e-8)
- attrs.PushingMinecart=true;Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-8*values[1])<1e-8)
+ attrs.PushingMinecart=true;Sprint.Step(p,0)
+ assert(math.abs(Progression.WalkSpeed(p)-8*values[1])<1e-8 and h.WalkSpeed==15,"The cart keeps half speed while the follower can keep up with the handle")
  Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-40.5*values[1])<1e-8);attrs.PushingMinecart=false
 end
 attrs.WealthCrown=1;Sprint.Reset(p);Sprint.SpendMining(p,1450)

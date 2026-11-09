@@ -43,6 +43,8 @@ local jumping=Enum.HumanoidStateType.Jumping
 local handleDistance=5.25
 local floorFilter=RaycastParams.new()
 floorFilter.FilterType=Enum.RaycastFilterType.Include;floorFilter.RespectCanCollide=true
+local wallFilter=RaycastParams.new()
+wallFilter.FilterType=Enum.RaycastFilterType.Exclude;wallFilter.RespectCanCollide=true
 local floorMap
 Input.WindowFocusReleased:Connect(function() focused=false end)
 Input.WindowFocused:Connect(function() focused=true end)
@@ -72,7 +74,7 @@ local function groundPitch(body,forward)
  if map~=floorMap then floorMap=map;floorFilter.FilterDescendantsInstances={map} end
  local origin=body.Position+Vector3.yAxis*2
  local axle=forward*2.25
- local down=Vector3.new(0,-6.5,0)
+ local down=Vector3.new(0,-6.7,0)
  local front=workspace:Raycast(origin+axle,down,floorFilter)
  local rear=workspace:Raycast(origin-axle,down,floorFilter)
  if front and rear and front.Normal.Y>.55 and rear.Normal.Y>.55 then
@@ -80,6 +82,38 @@ local function groundPitch(body,forward)
  end
  local contact=(front and front.Normal.Y>.55 and front) or (rear and rear.Normal.Y>.55 and rear)
  if contact then return math.clamp(math.asin(-contact.Normal:Dot(forward)),-.56,.56) end
+end
+
+local function lowStepAhead(heading,direction)
+ local axle=direction*2.25
+ for _,side in {-2.15,2.15} do
+  local wheel=heading.Position+axle+heading.RightVector*side
+  local floor=workspace:Raycast(wheel,Vector3.new(0,-4,0),floorFilter)
+  if not floor or floor.Normal.Y<.65 then continue end
+  local edge=workspace:Raycast(floor.Position+Vector3.yAxis*.1,direction*1.65,floorFilter)
+  if not edge or math.abs(edge.Normal.Y)>.5 then continue end
+  local across=edge.Position+direction*.1
+  local top=workspace:Raycast(Vector3.new(across.X,floor.Position.Y+.7,across.Z),Vector3.new(0,-.58,0),floorFilter)
+  if top and top.Normal.Y>.65 then return top.Position.Y-floor.Position.Y end
+ end
+end
+
+local function turningWall(heading,turnDirection)
+ local normal
+ local closest=math.huge
+ local axis=Vector3.yAxis*(-turnDirection)
+ -- Probe in the direction each corner travels when the cart yaws.
+ for _,x in {-2.8,2.8} do for _,z in {-3.05,3.05} do
+  local corner=heading:VectorToWorldSpace(Vector3.new(x,0,z))
+  local tangent=axis:Cross(corner).Unit
+  local origin=heading.Position+corner-Vector3.yAxis*.55
+  local hit=workspace:Spherecast(origin,.24,tangent*1.35,wallFilter)
+  if hit and math.abs(hit.Normal.Y)<.45 and tangent:Dot(hit.Normal)<-.25 and hit.Distance<closest then
+   normal=horizontal(hit.Normal).Unit
+   closest=hit.Distance
+  end
+ end end
+ return normal
 end
 
 -- The native controller supplies both the movement input and the avatar's ground locomotion.
@@ -99,6 +133,8 @@ Run:BindToRenderStep("MinecartDrive",Enum.RenderPriority.Input.Value+1,function(
  if not driveState or driveState.Drive~=drive or driveState.Humanoid~=h then
   stopDriving()
   driveState={Drive=drive,Humanoid=h,CanJump=h:GetStateEnabled(jumping),Pitch=math.asin(math.clamp(body.CFrame.LookVector.Y,-1,1))}
+  wallFilter.FilterDescendantsInstances={character,record}
+  wallFilter.CollisionGroup=body.CollisionGroup
   h.Jump=false;h:SetStateEnabled(jumping,false)
   Actions:BindActionAtPriority("ReleaseMinecart",function(_,state)
    if state==Enum.UserInputState.Begin and driveState and not driveState.Releasing and not Input:GetFocusedTextBox() then
@@ -130,7 +166,7 @@ Run:BindToRenderStep("MinecartDrive",Enum.RenderPriority.Input.Value+1,function(
  local offset=horizontal(handle-root.Position)
  local speed=player:GetAttribute("Sprinting") and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
  local pitch=groundPitch(body,forward)
- if pitch then s.Pitch+=(pitch-s.Pitch)*(1-math.exp(-dt*10)) end
+ local turnInput=steer
  local targetSpeed=pitch and throttle*speed*(1-.38*math.abs(steer)) or 0
  if targetSpeed<0 then targetSpeed*=.6 end
  if relative.Z<4.2 then targetSpeed*=.3 end
@@ -143,16 +179,54 @@ Run:BindToRenderStep("MinecartDrive",Enum.RenderPriority.Input.Value+1,function(
   if targetVelocity:Dot(offset)>0 then targetVelocity*=math.clamp((3-offset.Magnitude)/1.25,0,1) end
   if (-right*steer):Dot(offset)>0 then steer*=math.clamp((3-offset.Magnitude)/1.25,0,1) end
  end
+ local turnDirection=math.sign(turnInput)
+ if turnDirection~=s.TurnDirection or not pitch or offset.Magnitude>5 then
+  s.TurnStall=0;s.WallNormal=nil;s.WallTime=0;s.TurnDirection=turnDirection
+ end
+ if turnDirection~=0 and pitch and offset.Magnitude<=5 then
+  local turningSpeed=-body.AssemblyAngularVelocity.Y*turnDirection
+  if s.WallTime>0 then
+   s.WallTime=math.max(0,s.WallTime-dt)
+  elseif turningSpeed<math.min(.75,math.abs(turnInput)*1.2) then
+   s.TurnStall+=dt
+   if s.TurnStall>=.15 then
+    s.TurnStall=0
+    s.WallNormal=turningWall(heading,turnDirection)
+    if s.WallNormal then s.WallTime=.42 end
+   end
+  else
+   s.TurnStall=0
+  end
+ end
+ if s.WallTime>0 then
+  local away=s.WallNormal
+  targetVelocity+=away*(2.6-math.min(0,targetVelocity:Dot(away)))
+  targetVelocity*=math.min(1,speed/targetVelocity.Magnitude)
+ end
  if steer~=0 then
-  s.Heading=yaw-steer*.22
+  s.Heading=yaw-steer*.32
   s.Turning=true
  elseif s.Turning or not s.Heading then
   s.Heading=yaw
   s.Turning=false
  end
- tilt.CFrame=CFrame.Angles(0,s.Heading,0)*CFrame.Angles(s.Pitch,0,0)
  local braking=targetVelocity.Magnitude<.01
- drive.MaxForce=body.AssemblyMass*((braking and 250 or 58)+workspace.Gravity*math.abs(math.sin(s.Pitch)))
+ local acceleration=braking and 250 or 58
+ local forwardSpeed=targetVelocity:Dot(forward)
+ if pitch and math.abs(forwardSpeed)>1 then
+  local travelSign=math.sign(forwardSpeed)
+  local direction=forward*travelSign
+  if body.AssemblyLinearVelocity:Dot(direction)<math.min(math.abs(forwardSpeed)*.75,6) then
+   local rise=lowStepAhead(heading,direction)
+   if rise then
+    acceleration=200
+    pitch=math.clamp(pitch+math.atan2(rise,4.5)*travelSign,-.56,.56)
+   end
+  end
+ end
+ if pitch then s.Pitch+=(pitch-s.Pitch)*(1-math.exp(-dt*10)) end
+ tilt.CFrame=CFrame.Angles(0,s.Heading,0)*CFrame.Angles(s.Pitch,0,0)
+ drive.MaxForce=body.AssemblyMass*(acceleration+workspace.Gravity*math.abs(math.sin(s.Pitch)))
  drive.PlaneVelocity=Vector2.new(targetVelocity.X,targetVelocity.Z)
  facing.CFrame=heading.Rotation
 

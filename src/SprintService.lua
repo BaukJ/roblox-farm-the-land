@@ -84,7 +84,9 @@ function Sprint.Step(player,dt)
  elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and benchRecovery or 1)*((player:GetAttribute("BreadUntil") or 0)>os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
  if resting and seat.Occupant==h and previousEnergy<maximum and s.Energy>=maximum then player:SetAttribute("QuestBenchRecovered",(player:GetAttribute("QuestBenchRecovered") or 0)+1) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
- h.WalkSpeed=running and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
+ local speed=running and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
+ -- The cart still uses the progression speed. Its handle can swing faster on tight turns.
+ h.WalkSpeed=player:GetAttribute("PushingMinecart")==true and math.max(speed,15) or speed
  lowEnergy(player,s.Energy)
  player:SetAttribute("Sprinting",running); player:SetAttribute("Energy",math.floor(s.Energy*10+.5)/10)
 end
