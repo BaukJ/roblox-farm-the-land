@@ -6,15 +6,15 @@ for _,key in {'LocalTutorialActive','LocalDailyActive','LocalGiftActive','LocalM
 p:SetAttribute('WorkshopTipSeen',true)
 local root=p.Character.HumanoidRootPart;root.Anchored=true
 local map=workspace.MiningValley;local panel=p.PlayerGui.GameInterface.MainPanel;local lock=p.PlayerGui.GameInterface.LevelLock
-p:SetAttribute('XP',0);p:SetAttribute('TutorialStep',0);root.CFrame=CFrame.new(0,3.5,110)
+p:SetAttribute('XP',0);p:SetAttribute('ChecklistStep',1);root.CFrame=CFrame.new(0,3.5,110)
 local arrows=workspace:WaitForChild('Tutorial floor arrows')
 local function waitFor(fn,message)
  local deadline=os.clock()+12;repeat task.wait(.1) until fn() or os.clock()>deadline;assert(fn(),message)
 end
 waitFor(function()return arrows:GetAttribute('Destination')=='PickaxeShop' and #arrows:GetChildren()>0 end,'Initial pickaxe route missing')
-p:SetAttribute('TutorialStep',1)
-waitFor(function()return arrows:GetAttribute('Destination')=='ClayOutcrop1_2' and #arrows:GetChildren()>0 end,'Purchase did not switch to Clay route')
-p:SetAttribute('TutorialStep',2);task.wait(.7);assert(#arrows:GetChildren()==0,'First ore did not remove arrows')
+p:SetAttribute('ChecklistStep',2)
+waitFor(function()return arrows:GetAttribute('Destination')=='CopperWall' and #arrows:GetChildren()>0 end,'Purchase did not switch to the willow-side Clay route')
+p:SetAttribute('ChecklistStep',0);task.wait(.7);assert(#arrows:GetChildren()==0,'Arrows stayed after the checklist was cleared')
 p:RequestStreamAroundAsync(Vector3.new(-146,3,95))
 local frame=map['Halloween forest']:GetAttribute('ForestFrame');root.CFrame=frame*CFrame.new(0,3,-10)
 waitFor(function()return lock.Visible end,'Halloween lock not shown')
@@ -29,4 +29,4 @@ for _,label in lock.Card:GetChildren() do if label:IsA('TextLabel') then assert(
 p:SetAttribute('XP',P.XPForLevel(10));task.wait(.7)
 assert(not lock.Visible and panel.Visible and panel:FindFirstChild('NewMiner',true),'Workshop did not unlock at10')
 p:SetAttribute('XP',P.XPForLevel(9));task.wait(.3)
-print('PASS actual client pickaxe->Clay->finished arrows, event lock/release3, workshop popup/release10, text fit')
+print('PASS actual client pickaxe->willow-side Clay arrows and clearing, event lock/release3, workshop popup/release10, text fit')

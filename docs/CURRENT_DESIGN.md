@@ -16,7 +16,7 @@ Only missing purchase requirements appear red. Affordable coins remain gold and 
 
 ## First-room working faces
 
-The first room has three clay faces, one copper face and one coal face. The clay face nearest the willow and the copper face are for manual mining. The other two clay faces and the coal face each have one miner spot. Clay and coal have fully exposed ore faces and clear shoulders. The coal face sits1.5studs lower and3studs farther into the cliff, approached through a shallow sloping hollow. The tutorial points to the clay face at the former coal site. Background miners work at matching clay/copper faces.
+The first room has three clay faces, one copper face and one coal face. The clay face nearest the willow and the copper face are for manual mining. The other two clay faces and the coal face each have one miner spot. Clay and coal have fully exposed ore faces and clear shoulders. The coal face sits1.5studs lower and3studs farther into the cliff, approached through a shallow sloping hollow. The tutorial points to the clay face nearest the willow. Background miners work at matching clay/copper faces.
 
 ## Shared ore block order (8 November 2026)
 

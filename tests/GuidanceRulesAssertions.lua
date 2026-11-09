@@ -7,7 +7,7 @@ end
 assert(not Access.Allowed(100,'Unknown'))
 assert(Access.Message('Halloween')=='You need to be level 3 to access the Halloween event.')
 local destinations={
- Wooden='PickaxeShop',Copper='PickaxeShop',MineClay='ClayOutcrop1_2',MineCopper='CopperOutcrop2_3',
+ Wooden='PickaxeShop',Copper='PickaxeShop',MineClay='CopperWall',MineCopper='CopperOutcrop2_3',
  SellClay='SellShop',SellCopper='SellShop',ContinuousMining='TempleShop',Run='TempleShop',
  BuyBread='UpgradeShop',Bench='VillageBenchSeat',EatBreadOnBench='VillageBenchSeat',
 }

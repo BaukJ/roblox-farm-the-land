@@ -1,5 +1,5 @@
 -- Owner-local floor art and destinations for the starter checklist.
-local Trail={ClayName="ClayOutcrop1_2",HoverHeight=.7,Spacing=6,ArrowSeconds=.3,TrainBeats=8}
+local Trail={ClayName="CopperWall",HoverHeight=.7,Spacing=6,ArrowSeconds=.3,TrainBeats=8}
 local animations=setmetatable({},{__mode="k"})
 function Trail.Opacity(index,count,elapsed)
  -- Arrow5 finishes its fade at beat8; arrow1 starts the next train then.
