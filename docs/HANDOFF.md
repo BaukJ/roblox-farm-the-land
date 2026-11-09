@@ -1169,3 +1169,9 @@ Daily/quest regression harnesses cover an old orb plus a non-supply gift, fully 
 
 User explicitly requested publication. Existing Mining Valley Studio draft published successfully at09:14:00; Studio confirmed Place published and version255. Includes compact shop/bin interfaces and current-award-only daily/quest pickup notices. Rejoin a fresh server to receive the update; existing servers were not shut down.
 
+## 9 November 2026 - Willow Clay Quarry collision
+
+Room 1 and its immediate approaches now collide against the visible cliff surfaces and fixed scenery. Removed 75 hidden cliff shields and rock cores and made 1,070 visible parts solid. Fading signs, moving willow foliage, ore overlays and the water surface remain visual. The main place build and Rojo mapping both set StarterPlayer.CharacterMaxSlopeAngle to 70°.
+
+RunCore, the repeat bake and the before/after part comparison passed. Reopen MiningValley-Shop.rbxlx for the baked changes in Studio Edit. Walking, floor and passage checks are with BaukMaster before extending the change to other rooms.
+

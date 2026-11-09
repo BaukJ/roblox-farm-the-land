@@ -80,7 +80,7 @@ Admin gameplay reset restarts all tutorial messages and floor-arrow onboarding, 
 
 Gameplay reset reloads the character, restores full health/energy, and returns it to the village spawn with old position/seat/velocity cleared. Reset closes cached menus/level notices and clears all present or future TipTriggered/TipSeen flags. The welcome card, floor arrows and checklist restart on gameplay reset.
 
-The first-room willow's hanging branches sway gently with slow, slightly staggered wind motion. Trunk and canopy stay still; the effect is client-local decoration with no collision or gameplay changes.
+The first-room willow's hanging foliage sways gently with slow, slightly staggered wind motion and stays noncolliding. The trunk, roots and fixed branches are solid.
 
 Entrance rock flooring meets the meadow at its edge without coplanar overlap; village passage landings sit 0.12 studs beneath the grass to prevent surface flicker.
 
@@ -232,7 +232,7 @@ Icon art: energy drink is a generic slim blue/silver can with gold lightning, ro
 
 ## Passage boundaries and gold trader presentation
 
-Blocked passages and valley cliff/room boundaries use smooth upright collision barriers above reachable ledges. Angled decorative rocks cannot provide a route around a required passage. Underground barriers stop at the cave ceiling rather than extending into routes above. Personal passage unlocks clear only the owner’s gate collision. Keep road floors and ore faces accessible; retain native streaming.
+Willow Clay Quarry and its immediate approaches use their visible walls, cliff faces and fixed scenery for collision. Fading signs, moving willow foliage, ore overlays and the water surface remain visual. The character maximum slope angle is 70°. Farther valley cliffs and locked passages use upright collision barriers above reachable ledges. Underground barriers stop at the cave ceiling. Personal passage unlocks clear only the owner’s gate collision. Keep road floors and ore faces accessible with native streaming.
 
 Borin’s chest offer shows a chest icon and a prominent coin amount with “Sold to the first buyer”. Player-facing dialogue avoids implementation terms such as server visits, profiles and save sessions.
 

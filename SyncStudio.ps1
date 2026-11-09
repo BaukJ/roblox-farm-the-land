@@ -12,6 +12,7 @@ $tree.ReplicatedStorage = SyncNode 'ReplicatedStorage'
 $tree.ReplicatedStorage.Mining = SyncNode 'Folder'
 $tree.ServerScriptService = SyncNode 'ServerScriptService'
 $tree.StarterPlayer = SyncNode 'StarterPlayer'
+$tree.StarterPlayer['$properties'] = @{ CharacterMaxSlopeAngle = 70 }
 $tree.StarterPlayer.StarterPlayerScripts = SyncNode 'StarterPlayerScripts'
 $groups = @{
     Shared = $tree.ReplicatedStorage.Mining
