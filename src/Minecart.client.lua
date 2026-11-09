@@ -159,7 +159,7 @@ Run:BindToRenderStep("MinecartDrive",Enum.RenderPriority.Input.Value+1,function(
  local s=driveState
  local blocked=driveBlocked or s.Releasing or not focused or Input:GetFocusedTextBox()~=nil
  local move=not blocked and controls:GetMoveVector() or Vector3.zero
- local steer=math.clamp(move.X,-1,1)
+ local steer=math.clamp(-move.X,-1,1)
  local throttle=math.clamp(-move.Z,-1,1)
  if math.abs(steer)<.08 then steer=0 end
  if math.abs(throttle)<.08 then throttle=0 end
