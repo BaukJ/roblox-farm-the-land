@@ -8609,6 +8609,12 @@ require(script.Parent.FirstRoom).Upgrade(workspace.MiningValley)
 require(script.Parent.CopperHollow).Upgrade(workspace.MiningValley)
 require(script.Parent.DepositService).Start(workspace.MiningValley)
 local eventWorld=workspace.MiningValley:GetAttribute(&quot;EventWorld&quot;)==true
+if not eventWorld then
+ local map=workspace.MiningValley
+ local passageFloors=require(script.Parent.PassageFloors)
+ if passageFloors.Upgrade(map) then require(script.Parent.RoomScenery).ConnectPassage(map) end
+ passageFloors.TrimRoomMouths(map)
+end
 if not eventWorld then require(script.Parent.SharedBinWorld).Upgrade(workspace.MiningValley);SharedBin.Start() end
 local EventTravel=require(script.Parent.EventTravel)
 if not eventWorld then require(script.Parent.WealthLeaderboard).Start() end
