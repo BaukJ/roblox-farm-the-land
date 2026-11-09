@@ -20,6 +20,15 @@ hint.BackgroundColor3, hint.BackgroundTransparency = Color3.fromRGB(25,30,38), 0
 hint.Font, hint.TextSize = Enum.Font.GothamBold, 17
 hint.TextColor3, hint.TextWrapped = Color3.new(1,1,1), true
 hint.Visible, hint.Parent = false, gui
+local keyboardHint=UI.Text(gui,"Hold E to mine",UDim2.fromOffset(150,32),UDim2.new(.5,0,1,-94),16)
+keyboardHint.Name="KeyboardMineHint"
+keyboardHint.AnchorPoint=Vector2.new(.5,1)
+keyboardHint.BackgroundColor3=UI.Colors.Panel
+keyboardHint.BackgroundTransparency=.15
+keyboardHint.Visible=false
+local hintCorner=Instance.new("UICorner")
+hintCorner.CornerRadius=UDim.new(0,8)
+hintCorner.Parent=keyboardHint
 UI.Responsive(gui,function(small)
  hint.AnchorPoint=small and Vector2.new(.5,0) or Vector2.new()
  hint.Size=small and UDim2.fromOffset(230,42) or UDim2.fromOffset(285,70)
@@ -152,12 +161,14 @@ RunService.RenderStepped:Connect(function()
  if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
  UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil,true)
  UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not drinking and target~=nil and target:GetAttribute("OreType")=="Clay")
-	local debugEnabled=player:GetAttribute("LocalDebugEnabled")==true
- hint.Visible = debugEnabled and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
-	if target then
+ hint.Visible = player:GetAttribute("LocalDebugEnabled")==true and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
+ keyboardHint.Visible = not hint.Visible and target~=nil and tool~=nil and tool:GetAttribute("PickaxeId")~=nil
+  and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and focused and not Input:GetFocusedTextBox()
+  and player:GetAttribute("ProfileReady")==true and not player:GetAttribute("Teleporting") and not automatic
+	if hint.Visible then
 		local mode = Progression.Level(player,"ContinuousMining") > 0 and (Input.TouchEnabled and "Hold Mine to continue" or "Keep holding E to mine") or (Input.TouchEnabled and "Hold Mine for one hit" or "Hold E for one hit • Release, then repeat")
-  local detail=debugEnabled and (target:GetAttribute("RequiredStrength") and ((passages:GetAttribute(target.Name.."Hits") or 0).." / "..Config.PassageHits.." hits") or string.format("%.2fs per hit",Progression.Duration(player))) or ""
-		hint.Text = targetName(target) .. (detail~="" and " • "..detail or "") .. "\n" .. mode
+  local hits=passages:GetAttribute(target.Name.."Hits") or 0
+		hint.Text = targetName(target) .. " • " .. hits .. " / " .. Config.PassageHits .. " hits\n" .. mode
 	end
 end)
 -- Animate independently from target selection; automatic swings do not depend on input being held.
