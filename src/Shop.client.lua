@@ -104,7 +104,7 @@ local sellHeld=false
 local sellStarted=0
 local sellTotal=0
 local sellUnits=0
-local titles={SharedBin="RUBBISH BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="MINING TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",WarehouseUpgrades="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+local titles={SharedBin="RUBBISH BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",WarehouseUpgrades="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
 local refresh
 local function updateHeader()
  local inset=mode=='SharedBin' and gui.AbsoluteSize.X<600 and 144 or 12

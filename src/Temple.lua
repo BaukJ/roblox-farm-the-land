@@ -4,7 +4,7 @@ local Temple={}
 function Temple.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
  local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
- local sanctuary=assert(map:FindFirstChild("MiningTemple"))
+ local sanctuary=assert(map:FindFirstChild("Temple"))
  for _,p in sanctuary:GetChildren() do
   if p.Name=="Sanctuary roof" or p.Name=="Temple roof crossbeam" or p.Name=="Rear chamber roof" then p:Destroy() end
  end
@@ -182,7 +182,7 @@ function Temple.Upgrade(map,api)
  return folder
 end
 function Temple.Build(map,api)
- local folder=Instance.new("Model");folder.Name="MiningTemple";folder.Parent=map
+ local folder=Instance.new("Model");folder.Name="Temple";folder.Parent=map
  local frame=CFrame.new(0,4,165)
  local stone=Color3.fromRGB(207,199,170);local dark=Color3.fromRGB(64,78,87);local gold=Color3.fromRGB(218,174,74);local jade=Color3.fromRGB(74,142,130)
  local function piece(name,size,offset,color,material)
@@ -219,7 +219,7 @@ function Temple.Build(map,api)
   local shaft=piece("Facade crossed pick",Vector3.new(.45,7,.5),Vector3.new(side*.8,34,-22),gold,Enum.Material.Metal);shaft.CFrame*=CFrame.Angles(0,0,side*.65)
   local blade=piece("Facade pick blade",Vector3.new(4.5,.6,.7),Vector3.new(-side*1.3,36.7,-22),jade,Enum.Material.Metal);blade.CFrame*=CFrame.Angles(0,0,side*.65)
  end
- api.Sign("Temple dedication",frame:PointToWorldSpace(Vector3.new(0,24,-24)),Vector3.new(0,0,-1),"MINING TEMPLE",29,3.6,folder)
+ api.Sign("Temple dedication",frame:PointToWorldSpace(Vector3.new(0,24,-24)),Vector3.new(0,0,-1),"TEMPLE",29,3.6,folder)
  for _,x in {-8,8} do
   local banner=piece("Sacred teal banner",Vector3.new(3.4,10,.2),Vector3.new(x,15,-23.2),jade,Enum.Material.Fabric);banner.CanCollide=false
  end

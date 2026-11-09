@@ -24,7 +24,7 @@ function Click.Target(map,ray,character)
  until false
  local board=map:FindFirstChild("Village leaderboard")
  if board and hit.Instance:IsDescendantOf(board) then return "Leaderboard" end
- local temple=map:FindFirstChild("MiningTemple")
+ local temple=map:FindFirstChild("Temple")
  if temple and hit.Instance:IsDescendantOf(temple) then return "TempleShop" end
  if not hit.Instance:IsDescendantOf(map) then return end
  -- Shop scenery is stored as individual parts directly under the village.

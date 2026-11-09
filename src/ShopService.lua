@@ -105,7 +105,7 @@ end
 
 function Shop.BuyUpgrade(player, id)
 	local shopName=id=="WarehouseCapacity" and "WarehouseShop" or Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
-	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the mining temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end
+	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
  if Progression.PlayerLevel(player)<Progression.UpgradeRequiredLevel(player,id) then return "Requires level "..Progression.UpgradeRequiredLevel(player,id).."." end

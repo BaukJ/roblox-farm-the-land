@@ -58,7 +58,7 @@ function Service.RequestShelves(player)
  if not verified or not ok then return "Unable to open the purchase. Please try again." end
 end
 function Service.RequestDoubleXP(player)
- if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"TempleShop") then return "Visit the mining temple." end
+ if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"TempleShop") then return "Visit the temple." end
  if busy[player] then return end
  if player:GetAttribute("DoubleXPOwned")==true then return "Double XP is already yours." end
  local id=Config.Passes.DoubleXP.Id
