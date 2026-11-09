@@ -40,10 +40,11 @@ function Layout.Build(map,helpers)
    crown.Shape=Enum.PartType.Ball; crown.CanCollide=false
   end
  end
- local function gate(id,frame,strength,kind)
+ local function gate(id,frame,strength,kind,collisionHeight)
   frame=CFrame.lookAt(frame.Position,frame.Position+flat(frame.LookVector))
   local barrier=part(id,Vector3.new(28,36,5),frame.Position,stone,Enum.Material.Rock,gates)
   barrier.CFrame=frame; barrier.Transparency=1; barrier.CanCollide=false; barrier.CanQuery=false
+  barrier:SetAttribute("CollisionHeight",collisionHeight)
   barrier:SetAttribute("RequiredStrength",strength); barrier:SetAttribute("Kind",kind)
   barrier:SetAttribute("PickaxeName",Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name)
   sign("PassSign",frame:PointToWorldSpace(Vector3.new(0,kind=="MainRoad" and 4 or -9,4)),-frame.LookVector,"ROCKFALL\nMine with E • "..Config.Pickaxes[Config.PickaxeOrder[strength-1]].Name.." pickaxe or better",23,4,barrier)
@@ -99,7 +100,7 @@ function Layout.Build(map,helpers)
    end
   end
   for z=-length/2+14,length/2-8,60 do light(frame:PointToWorldSpace(Vector3.new(10,0,z)),underground) end
-  if id and kind~="Shortcut" then gate(id,frame*CFrame.new(0,18,0),strength,kind) end
+  if id and kind~="Shortcut" then gate(id,frame*CFrame.new(0,18,0),strength,kind,underground and 52 or 128) end
   if kind=="Shortcut" then
    gate(id,frame*CFrame.new(0,18,length/2-3),strength,kind)
    gate(exitId,frame*CFrame.new(0,18,-length/2+3),strength,kind)

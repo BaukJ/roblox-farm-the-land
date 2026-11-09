@@ -1,3 +1,7 @@
+## 9 November 2026 - Main-road rockfall appearance
+
+Main-road rockfalls show solid boulders with a hidden personal barrier behind them. Clearing a rockfall disables that barrier for the player. Shortcut walls and seasonal blockers use visible collision. RunCore, the rebuilt place, and offline passage clear and relock checks passed. Studio visual testing remains with BaukMaster.
+
 ## 9 November 2026 - World collision
 
 Extended visible scenery collision from Willow Clay Quarry to the village, all eleven rooms and both seasonal areas. Removed 946 remaining invisible boundary and rock parts, including the forest edge. Visible seasonal and personal passage geometry now supplies the block. All seven village terrace sections rose from 7 to 10.5 studs with their bases and openings preserved. Flowers, foliage and cosmetic overlays remain pass-through. Native bench seats and interaction anchors are retained.

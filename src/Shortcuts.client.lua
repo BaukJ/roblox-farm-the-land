@@ -10,13 +10,20 @@ local states={}
 local function add(barrier)
  if not barrier:IsA("BasePart") or states[barrier] then return end
  local block=barrier:Clone(); block:ClearAllChildren()
- block.Size=Vector3.new(32,barrier.Size.Y,barrier.Size.Z)
- block.CanTouch=false; block.Parent=folder
+ block.CanTouch=false
  local rubble
  if barrier:GetAttribute("Kind")=="MainRoad" then
+  local height=barrier:GetAttribute("CollisionHeight") or 128
+  block.Name=barrier.Name.."Collision"
+  block.Size=Vector3.new(32,height,7)
+  block.CFrame*=CFrame.new(0,height/2-26,0)
+  block.CustomPhysicalProperties=PhysicalProperties.new(.7,0,0,100,100)
   rubble=Instance.new("Model");rubble.Name=barrier.Name.."Rubble";rubble.Parent=folder
   Rockfall.Populate(rubble,barrier.CFrame*CFrame.new(0,-18,0))
+ else
+  block.Size=Vector3.new(32,barrier.Size.Y,barrier.Size.Z)
  end
+ block.Parent=folder
  local cracks={}
  for _,side in ipairs({-1,1}) do
   for i=1,(rubble and 0 or 30) do
@@ -31,9 +38,9 @@ local function add(barrier)
  local function update()
   local clear=opened:GetAttribute(barrier.Name)==true
   local hits=opened:GetAttribute(barrier.Name.."Hits") or 0
-  block.Transparency=clear and 1 or 0
+  block.Transparency=(rubble or clear) and 1 or 0
   block.CanCollide=not clear
-  block.CanQuery=not clear
+  if not rubble then block.CanQuery=not clear end
   if rubble then
    local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
    if clear and wasClear==false and root and (root.Position-barrier.Position).Magnitude<100 then Rockfall.Break(rubble) end

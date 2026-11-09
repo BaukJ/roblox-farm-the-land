@@ -17,7 +17,12 @@ end
 local ok,err=xpcall(function()
  task.wait(.2);assert(#effects()==0,'Already-open rockfalls must not animate on load')
  progress:SetAttribute(id,false);progress:SetAttribute(id..'Hits',4);task.wait(.1)
- local seal=workspace.MyShortcutRocks[id..'Collision'];assert(seal.CanCollide)
+ local rocks=workspace.MyShortcutRocks
+ local seal=rocks[id..'Collision'];assert(seal.CanCollide and seal.Transparency==1)
+ assert(not rocks:FindFirstChild(id),'Rockfall must show only boulders')
+ for _,v in rocks[id..'Rubble']:GetChildren() do
+  if v.Name=='Fallen boulder' then assert(v.CanCollide and v.Transparency==0) end
+ end
  progress:SetAttribute(id,true);task.wait(.05);assert(not seal.CanCollide,'Clear path immediately')
  local list=effects();assert(#list==1,'One breaking graphic per clear transition')
  local stones=0
@@ -36,7 +41,7 @@ local ok,err=xpcall(function()
  assert(protected,'Physics rubble must not push or obstruct the player')
  progress:SetAttribute(id..'Hits',5);task.wait(.05);assert(#effects()==1,'Hit refresh must not replay breaking graphic')
  local remains=map['Rockfall remnants'];assert(#remains:GetChildren()>0,'Nearby static rubble must stream in')
- for _,v in remains:GetChildren() do assert(v.Transparency==0 and not v.CanCollide) end
+ for _,v in remains:GetChildren() do assert(v.Transparency==0 and v.CanCollide) end
  task.wait(8.6);assert(#effects()==1,'Rocks must remain for ten seconds')
  for _,v in list[1]:GetChildren() do if v.Name=='Breaking boulder' then assert(v.Transparency==0) end end
  task.wait(1.8)

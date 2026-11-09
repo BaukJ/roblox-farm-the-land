@@ -36,6 +36,10 @@ for name in specimens do assert(found[name],"Missing "..name) end
 assert(perimeter==7 and #map.Shortcuts:GetChildren()==14)
 for _,gate in map.Shortcuts:GetChildren() do
  assert(gate.CFrame.UpVector.Y>.99999 and gate.Transparency==1 and not gate.CanCollide)
+ if gate:GetAttribute("Kind")=="MainRoad" then
+  local road=assert(tonumber(gate.Name:match("^Road(%d+)$")))
+  assert(gate:GetAttribute("CollisionHeight")==(road>=6 and 52 or 128),gate.Name)
+ end
 end
 Collision.Apply(map,r)
 for part,old in parts do

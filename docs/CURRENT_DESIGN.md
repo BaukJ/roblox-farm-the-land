@@ -232,7 +232,7 @@ Icon art: energy drink is a generic slim blue/silver can with gold lightning, ro
 
 ## Passage boundaries and gold trader presentation
 
-The village, all eleven valley rooms, and the seasonal areas use visible fixed scenery for collision. Flowers, foliage, fading signs, ore overlays, water surfaces and player-specific cosmetic art are pass-through. The character maximum slope angle is 70°. Visible rock blocks stop players at locked passages and disappear for each player after they clear the passage. Keep road floors and ore faces accessible with native streaming.
+The village, all eleven valley rooms, and the seasonal areas use visible fixed scenery for collision. Flowers, foliage, fading signs, ore overlays, water surfaces and player-specific cosmetic art are pass-through. The character maximum slope angle is 70°. Locked shortcut ends use visible rock walls. Only main-road rockfalls use hidden passage barriers. Keep road floors and ore faces accessible with native streaming.
 
 Borin’s chest offer shows a chest icon and a prominent coin amount with “Sold to the first buyer”. Player-facing dialogue avoids implementation terms such as server visits, profiles and save sessions.
 
@@ -292,7 +292,7 @@ Each positive repair consumes1 use per repair for both single and twin heads and
 
 Covered mining rooms and passageways have no permanent lanterns. Their ambient light dims beneath cave/tunnel roofs; open-air lighting remains unchanged. Crystal, glowcap and forge landmarks may emit dim local light. Item-shop ground torches cost1,000 gold coins and10 Coal each, using bag/warehouse coal. The travelling pedlar offers the same torch for500 gold and5 Coal during a valid nearby dialogue. Each uses one bag space. Equip and use to place on clear ground in front of the player. Torches light while equipped and burn for5 minutes, flickering during the last30 seconds. Putting one away pauses its wear. Ground placement preserves that exact remaining durability and burns five times more slowly:25 minutes fresh, including2.5 minutes of flicker. A half-used torch lasts12.5 minutes placed. Placed torches have exposed flames, illuminate the shared server world and cannot be picked up. They continue burning when the placer leaves; placed torches are temporary server scenery. Each carried torch retains its own wear through saves and partial lost-bag transfers; buying or collecting more never refills an existing torch. Bag and shortcuts display the active torch’s durability.
 
-A solid rock face and boulders block each uncleared main road. A solid rock wall blocks each uncleared shortcut end. Cleared rubble forms solid side piles around a central cart-width lane. Each player clears a passage in five hits with the required pickaxe.
+Solid boulders and a hidden barrier block each uncleared main road. Both clear for the player who breaks the rockfall. Cleared rubble forms solid side piles around a central cart-width lane. Each player clears a passage in five hits with the required pickaxe.
 
 Player-facing wording describes benefits and actions. Temple running says “Increase running speed”; mining and recovery improvements use plain descriptions instead of raw engine values or formulas. Retain actionable prices, ore/level requirements, inventory counts and percentages of condition. Workshop engine comparisons use speed relative to the starter engine, repairs show the resulting condition rather than raw durability points, and machine IDs are hidden.
 
