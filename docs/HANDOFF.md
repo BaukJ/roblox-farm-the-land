@@ -1,5 +1,7 @@
 ## 9 November 2026 - Minecart physics
 
+Step assist now detects rises up to 0.9 studs, with extra drive force for the taller steps and more clearance under the chassis. RunCore and the rebuilt place passed. The upper end of the step range still needs Studio testing.
+
 Steering now uses a higher yaw rate, with enough avatar follow speed to stay at the handle. Four rounded contacts and a short drive boost help the cart climb low steps. When a held turn stalls, corner probes find the wall and the planar drive briefly nudges away. RunCore and the rebuilt place passed. Studio checks remain with BaukMaster. Try a turn starting flush against a wall and cross track and slope joins from both directions.
 
 The owner simulates a server-created cart chassis while pushing. Native collisions stop the chassis, which turns around its centre and pitches with the slope. The upright avatar follows the rear handle using native walking. The server validates movement before using the pose for saving or cargo. Walls and slopes keep the player attached. Use the jump control or the touch Let go button to release.

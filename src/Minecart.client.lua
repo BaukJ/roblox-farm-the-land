@@ -41,6 +41,7 @@ local driveState
 local focused=true
 local jumping=Enum.HumanoidStateType.Jumping
 local handleDistance=5.25
+local maxStepHeight=.9
 local floorFilter=RaycastParams.new()
 floorFilter.FilterType=Enum.RaycastFilterType.Include;floorFilter.RespectCanCollide=true
 local wallFilter=RaycastParams.new()
@@ -74,7 +75,7 @@ local function groundPitch(body,forward)
  if map~=floorMap then floorMap=map;floorFilter.FilterDescendantsInstances={map} end
  local origin=body.Position+Vector3.yAxis*2
  local axle=forward*2.25
- local down=Vector3.new(0,-6.7,0)
+ local down=Vector3.new(0,-6.8,0)
  local front=workspace:Raycast(origin+axle,down,floorFilter)
  local rear=workspace:Raycast(origin-axle,down,floorFilter)
  if front and rear and front.Normal.Y>.55 and rear.Normal.Y>.55 then
@@ -93,8 +94,12 @@ local function lowStepAhead(heading,direction)
   local edge=workspace:Raycast(floor.Position+Vector3.yAxis*.1,direction*1.65,floorFilter)
   if not edge or math.abs(edge.Normal.Y)>.5 then continue end
   local across=edge.Position+direction*.1
-  local top=workspace:Raycast(Vector3.new(across.X,floor.Position.Y+.7,across.Z),Vector3.new(0,-.58,0),floorFilter)
-  if top and top.Normal.Y>.65 then return top.Position.Y-floor.Position.Y end
+  local aboveTop=Vector3.new(across.X,floor.Position.Y+maxStepHeight+.04,across.Z)
+  local top=workspace:Raycast(aboveTop,Vector3.new(0,.12-maxStepHeight-.04,0),floorFilter)
+  if top and top.Normal.Y>.65 then
+   local rise=top.Position.Y-floor.Position.Y
+   if rise<=maxStepHeight then return rise end
+  end
  end
 end
 
@@ -219,7 +224,8 @@ Run:BindToRenderStep("MinecartDrive",Enum.RenderPriority.Input.Value+1,function(
   if body.AssemblyLinearVelocity:Dot(direction)<math.min(math.abs(forwardSpeed)*.75,6) then
    local rise=lowStepAhead(heading,direction)
    if rise then
-    acceleration=200
+    -- Taller edges leave the round contact less leverage until it reaches the top.
+    acceleration=200+math.max(0,rise-.7)*700
     pitch=math.clamp(pitch+math.atan2(rise,4.5)*travelSign,-.56,.56)
    end
   end
