@@ -243,6 +243,7 @@ Players.PlayerAdded:Connect(setup)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
  Onboarding.Cleanup(player)
+ Minecart.Release(player)
  player:SetAttribute("ProfileReady",false)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil

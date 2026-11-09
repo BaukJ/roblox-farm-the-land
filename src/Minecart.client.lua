@@ -2,9 +2,12 @@ local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
 local Cart=require(mining.MinecartRules)
+local Progression=require(mining.Progression)
 local Model=require(mining.MinecartModel)
 local Run=game:GetService("RunService")
 local Input=game:GetService("UserInputService")
+local Actions=game:GetService("ContextActionService")
+local controls=require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
 local gui=Instance.new("ScreenGui");gui.Name="Dorin";gui.DisplayOrder=103;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild("PlayerGui")
 local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Size=UDim2.fromScale(1,1);shade.Text="";shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.4;shade.Visible=false;shade.Parent=gui
 local card=Instance.new("Frame");card.Name="DorinCard";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(540,380);card.BorderSizePixel=0;card.BackgroundTransparency=UI.ShopPanelTransparency;card.BackgroundColor3=Color3.fromRGB(38,53,48);card.Parent=shade
@@ -30,17 +33,159 @@ UI.Responsive(gui,function(_,viewport)
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,(viewport.Y-24)/380)
  text.TextSize=width<420 and 16 or 18;title.TextSize=width<420 and 18 or 21;buy.TextSize=width<420 and 14 or 17
 end)
-local hint=UI.Text(gui,"Pushing cart · jump to let go",UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name="PushHint";hint.TextStrokeTransparency=.25;hint.Visible=false
-Input.JumpRequest:Connect(function()if player:GetAttribute("PushingMinecart") then mining.GameRequest:FireServer("ReleaseMinecart") end end)
-local models={};local elapsed=0;local releasedForMenu=false;local spare
+local hintText=Input.TouchEnabled and "Pushing cart" or "Pushing cart · jump to let go"
+local hint=UI.Text(gui,hintText,UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name="PushHint";hint.TextStrokeTransparency=.25;hint.Visible=false
+local ownerRecord
+local driveBlocked=false
+local driveState
+local focused=true
+local jumping=Enum.HumanoidStateType.Jumping
+local handleDistance=5.25
+local floorFilter=RaycastParams.new()
+floorFilter.FilterType=Enum.RaycastFilterType.Include;floorFilter.RespectCanCollide=true
+local floorMap
+Input.WindowFocusReleased:Connect(function() focused=false end)
+Input.WindowFocused:Connect(function() focused=true end)
+
+local function horizontal(v)
+ return Vector3.new(v.X,0,v.Z)
+end
+local function stopDriving()
+ local s=driveState
+ if not s then return end
+ driveState=nil
+ Actions:UnbindAction("ReleaseMinecart")
+ if s.Drive.Parent then s.Drive.PlaneVelocity=Vector2.zero end
+ if s.Humanoid.Parent then
+  s.Humanoid:SetStateEnabled(jumping,s.CanJump)
+  s.Humanoid:Move(Vector3.zero)
+ end
+end
+player.CharacterRemoving:Connect(stopDriving)
+player:GetAttributeChangedSignal("PushingMinecart"):Connect(function()
+ if not player:GetAttribute("PushingMinecart") then stopDriving() end
+end)
+
+local function groundPitch(body,forward)
+ local map=workspace:FindFirstChild("MiningValley")
+ if not map then return end
+ if map~=floorMap then floorMap=map;floorFilter.FilterDescendantsInstances={map} end
+ local origin=body.Position+Vector3.yAxis*2
+ local axle=forward*2.25
+ local down=Vector3.new(0,-6.5,0)
+ local front=workspace:Raycast(origin+axle,down,floorFilter)
+ local rear=workspace:Raycast(origin-axle,down,floorFilter)
+ if front and rear and front.Normal.Y>.55 and rear.Normal.Y>.55 then
+  return math.clamp(math.atan2(front.Position.Y-rear.Position.Y,4.5),-.56,.56)
+ end
+ local contact=(front and front.Normal.Y>.55 and front) or (rear and rear.Normal.Y>.55 and rear)
+ if contact then return math.clamp(math.asin(-contact.Normal:Dot(forward)),-.56,.56) end
+end
+
+-- The native controller supplies both the movement input and the avatar's ground locomotion.
+-- Only the avatar's facing is constrained. Its motion applies no reaction force to the cart.
+Run:BindToRenderStep("MinecartDrive",Enum.RenderPriority.Input.Value+1,function(dt)
+ local record=ownerRecord
+ local body=record and record:FindFirstChild("Body")
+ local rig=record and record:FindFirstChild("PushRig")
+ local drive=rig and rig:FindFirstChild("Drive")
+ local tilt=rig and rig:FindFirstChild("Tilt")
+ local facing=rig and rig:FindFirstChild("Facing")
+ local character=player.Character
+ local h=character and character:FindFirstChildOfClass("Humanoid")
+ local root=character and character:FindFirstChild("HumanoidRootPart")
+ if not player:GetAttribute("PushingMinecart") or not body or not drive or not tilt or not facing
+  or not h or not root or h.Health<=0 or player:GetAttribute("StudioFlying") then stopDriving();return end
+ if not driveState or driveState.Drive~=drive or driveState.Humanoid~=h then
+  stopDriving()
+  driveState={Drive=drive,Humanoid=h,CanJump=h:GetStateEnabled(jumping),Pitch=math.asin(math.clamp(body.CFrame.LookVector.Y,-1,1))}
+  h.Jump=false;h:SetStateEnabled(jumping,false)
+  Actions:BindActionAtPriority("ReleaseMinecart",function(_,state)
+   if state==Enum.UserInputState.Begin and driveState and not driveState.Releasing and not Input:GetFocusedTextBox() then
+    local active=driveState
+    active.Releasing=true
+    mining.GameRequest:FireServer("ReleaseMinecart")
+    task.delay(.3,function()
+     if driveState~=active then return end
+     mining.GameRequest:FireServer("ReleaseMinecart")
+     task.delay(.3,function() active.Releasing=false end)
+    end)
+   end
+   return Enum.ContextActionResult.Sink
+  end,true,Enum.ContextActionPriority.High.Value,Enum.KeyCode.Space,Enum.KeyCode.ButtonA)
+  Actions:SetTitle("ReleaseMinecart","Let go")
+ end
+ local s=driveState
+ local blocked=driveBlocked or s.Releasing or not focused or Input:GetFocusedTextBox()~=nil
+ local move=not blocked and controls:GetMoveVector() or Vector3.zero
+ local steer=math.clamp(move.X,-1,1)
+ local throttle=math.clamp(-move.Z,-1,1)
+ if math.abs(steer)<.08 then steer=0 end
+ if math.abs(throttle)<.08 then throttle=0 end
+ local forward=horizontal(body.CFrame.LookVector).Unit
+ local yaw=math.atan2(-forward.X,-forward.Z)
+ local heading=CFrame.new(body.Position)*CFrame.Angles(0,yaw,0)
+ local relative=heading:PointToObjectSpace(root.Position)
+ local handle=body.Position-forward*handleDistance
+ local offset=horizontal(handle-root.Position)
+ local speed=player:GetAttribute("Sprinting") and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
+ local pitch=groundPitch(body,forward)
+ if pitch then s.Pitch+=(pitch-s.Pitch)*(1-math.exp(-dt*10)) end
+ local targetSpeed=pitch and throttle*speed*(1-.38*math.abs(steer)) or 0
+ if targetSpeed<0 then targetSpeed*=.6 end
+ if relative.Z<4.2 then targetSpeed*=.3 end
+ local targetVelocity=forward*targetSpeed
+
+ -- Let the cart turn or back toward the player if the avatar is pinned at the handle.
+ -- Away from the handle (including initial mount from the side), cap separation.
+ if offset.Magnitude>1.75 then
+  local right=heading.RightVector
+  if targetVelocity:Dot(offset)>0 then targetVelocity*=math.clamp((3-offset.Magnitude)/1.25,0,1) end
+  if (-right*steer):Dot(offset)>0 then steer*=math.clamp((3-offset.Magnitude)/1.25,0,1) end
+ end
+ if steer~=0 then
+  s.Heading=yaw-steer*.22
+  s.Turning=true
+ elseif s.Turning or not s.Heading then
+  s.Heading=yaw
+  s.Turning=false
+ end
+ tilt.CFrame=CFrame.Angles(0,s.Heading,0)*CFrame.Angles(s.Pitch,0,0)
+ local braking=targetVelocity.Magnitude<.01
+ drive.MaxForce=body.AssemblyMass*((braking and 250 or 58)+workspace.Gravity*math.abs(math.sin(s.Pitch)))
+ drive.PlaneVelocity=Vector2.new(targetVelocity.X,targetVelocity.Z)
+ facing.CFrame=heading.Rotation
+
+ local goal=handle
+ local handleVelocity=horizontal(body:GetVelocityAtPosition(handle))
+ if relative.Z<4.2 then
+  -- Go around the nearest side when the prompt was used from the front or side.
+  local side=relative.X<0 and -1 or 1
+  goal=heading:PointToWorldSpace(Vector3.new(side*4.3,0,relative.Z< -3.8 and relative.Z or 4.6))
+  if math.abs(relative.X)<3.9 and relative.Z<0 then
+   goal=heading:PointToWorldSpace(Vector3.new(side*4.3,0,relative.Z))
+  end
+  handleVelocity=Vector3.zero
+ end
+ local error=horizontal(goal-root.Position)
+ local follow=handleVelocity+(error.Magnitude>.12 and error*7 or Vector3.zero)
+ local walking=follow/math.max(h.WalkSpeed,1)
+ h.Jump=false
+ h:Move(not blocked and walking/math.max(walking.Magnitude,1) or Vector3.zero)
+end)
+
+local models={};local elapsed=0;local releasedForMenu=false;local nextMenuRequest=0;local spare
 Run.RenderStepped:Connect(function(dt)
  local records=workspace:FindFirstChild("Minecarts");local present={}
+ ownerRecord=nil
  if records then for _,record in records:GetChildren() do
-  local frame=record:GetAttribute("Frame")
-  if frame then
+  local body=record:FindFirstChild("Body")
+  if body then
+   local frame=body:GetPivot()
    present[record]=true;local visual=models[record]
    if not visual then visual=Model.Create(workspace);visual.Name="Minecart_"..record.Name;visual:PivotTo(frame);models[record]=visual end
    local owner=game.Players:GetPlayerByUserId(record:GetAttribute("OwnerId") or 0)
+   if owner==player then ownerRecord=record end
    if owner==player and not visual.Bed:FindFirstChild("PushCart") then
     local prompt=Instance.new("ProximityPrompt");prompt.Name="PushCart";prompt.ActionText="Push cart";prompt.ObjectText="Minecart";prompt.KeyboardKeyCode=Enum.KeyCode.E;prompt.MaxActivationDistance=8;prompt.RequiresLineOfSight=false;prompt.Parent=visual.Bed
     prompt.Triggered:Connect(function()mining.GameRequest:FireServer("MountMinecart")end)
@@ -55,7 +200,13 @@ Run.RenderStepped:Connect(function(dt)
  local pushing=player:GetAttribute("PushingMinecart")==true
  hint.Visible=pushing and not blocked and not opened
  local paused=(blocked or opened)==true
- if paused~=releasedForMenu then mining.GameRequest:FireServer("ReleaseMinecart",paused and "Menu" or "Resume");releasedForMenu=paused end
+ driveBlocked=paused
+ UI.TouchAction(Actions,"ReleaseMinecart",76,70,pushing and not paused,true)
+ local now=os.clock()
+ if paused~=releasedForMenu or (paused~=(player:GetAttribute("MinecartPaused")==true) and now>=nextMenuRequest) then
+  mining.GameRequest:FireServer("ReleaseMinecart",paused and "Menu" or "Resume")
+  releasedForMenu=paused;nextMenuRequest=now+.3
+ end
  elapsed+=dt;if elapsed<.1 then return end;elapsed=0
  local map=workspace:FindFirstChild("MiningValley");local room=map and map:FindFirstChild("ExplorationRooms");room=room and room:FindFirstChild("Copper Cart Hollow")
  local g=room and room:FindFirstChild("Hollow expansion");local dorin=g and g:FindFirstChild("Dorin");local head=dorin and dorin:FindFirstChild("Head")

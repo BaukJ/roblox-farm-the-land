@@ -1,8 +1,8 @@
-## 9 November 2026 - Minecart wall clearance and bag loading
+## 9 November 2026 - Minecart physics
 
-The server checks the cart body for overlap and sweeps it through translations and turns against solid map geometry. The client displays approved poses. A blocked push releases the cart at its last clear pose. Obstructed saved positions fall back to the track spawn with cargo intact. Player setup creates the cargo folder before profile load, including fresh profiles and Studio previews. Bag loading checks 3D range and clear reach to the near edge or centre.
+The owner simulates a server-created cart chassis while pushing. Native collisions stop the chassis, which turns around its centre and pitches with the slope. The upright avatar follows the rear handle using native walking. The server validates movement before using the pose for saving or cargo. Walls and slopes keep the player attached. Use the jump control or the touch Let go button to release.
 
-RunCore and the main build passed. Studio validation remains with BaukMaster. Check a push and turn into a quarry wall, remount from the open side, then walk up to the cart with mixed bag ores in a fresh preview.
+RunCore and the main build passed. Studio validation remains with BaukMaster. Check a push and turn into a quarry wall, reverse away while attached, stop on a slope in both directions and try the touch prompt and release. The server transaction fixture still covers walk-up loading in a fresh preview.
 
 ## 9 November 2026 - Main-road rockfall appearance
 

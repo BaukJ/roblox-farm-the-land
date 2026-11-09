@@ -4,7 +4,9 @@ local p=game.Players.LocalPlayer
 local g=workspace.MiningValley.ExplorationRooms["Copper Cart Hollow"]["Hollow expansion"];local frame=g.Dorin:GetAttribute("DorinFrame")
 local camera=workspace.CurrentCamera
 _G.CartUI={Mode="Locked"}
-local record=Instance.new("Folder");record.Name="MinecartUIFixture";record:SetAttribute("OwnerName","Your minecart");record:SetAttribute("Frame",g:GetAttribute("MinecartSpawnFrame"));record:SetAttribute("Count",0);record:SetAttribute("Ore","Bauxite");record.Parent=workspace.Minecarts
+local record=Instance.new("Folder");record.Name="MinecartUIFixture";record:SetAttribute("OwnerName","Your minecart");record:SetAttribute("Count",0);record:SetAttribute("Ore","Bauxite")
+local body=Instance.new("Part");body.Name="Body";body.Anchored=true;body.Transparency=1;body.CanCollide=false;body.CanQuery=false;body.CanTouch=false
+body.CFrame=g:GetAttribute("MinecartSpawnFrame");body.Parent=record;record.Parent=workspace.Minecarts
 _G.CartUI.Connection=game:GetService("RunService").RenderStepped:Connect(function()
  p:SetAttribute("TutorialSeenStep",3);p:SetAttribute("CrownTipSeen",true);p:SetAttribute("EnergyTipSeen",true);p:SetAttribute("DailyTipSeen",true)
  local owned=_G.CartUI.Mode=="Owned" or _G.CartUI.Mode=="Tutorial"

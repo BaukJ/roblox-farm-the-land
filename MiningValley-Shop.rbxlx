@@ -5703,14 +5703,19 @@ end
 return Service
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MinecartService</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local Run=game:GetService(&quot;RunService&quot;)
+local Physics=game:GetService(&quot;PhysicsService&quot;)
 local Cart=require(game.ReplicatedStorage.Mining.MinecartRules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Profiles=require(script.Parent.ProfileStore)
 local Service={}
 local states={};local records;local collisionProbe
--- Leave ground clearance for rails and sloping roads beneath the wheels.
-local cartSize=Vector3.new(6.9,3.6,7.6)
-local cartCenter=CFrame.new(0,2.4,.3)
+local bodyHeight=2.3
+local bodySize=Vector3.new(6.9,3.4,7.6)
+local validationSize=Vector3.new(5.7,1.8,6.4)
+local sweepSize=Vector3.new(3.6,1.5,4)
+local cartGroup=&quot;Minecarts&quot;
+local burstDistance=6
+local burstTurn=.65
 local cargoCenter=Vector3.new(0,2,0)
 local function geometry()
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local rooms=map and map:FindFirstChild(&quot;ExplorationRooms&quot;)
@@ -5728,18 +5733,28 @@ end
 local function params(map)
  local p=RaycastParams.new();p.FilterType=Enum.RaycastFilterType.Include;p.FilterDescendantsInstances={map};p.RespectCanCollide=true;return p
 end
-local function overlaps(frame,size,filter)
+local function overlaps(frame,size,map)
  if not collisionProbe then
   collisionProbe=Instance.new(&quot;Part&quot;)
   collisionProbe.Name=&quot;Minecart clearance probe&quot;;collisionProbe.Anchored=true
   collisionProbe.Transparency=1;collisionProbe.CanCollide=false;collisionProbe.CanTouch=false;collisionProbe.CanQuery=false
   collisionProbe.Parent=workspace
  end
+ local filter=OverlapParams.new()
+ filter.FilterType=Enum.RaycastFilterType.Include;filter.FilterDescendantsInstances={map}
+ filter.RespectCanCollide=true;filter.MaxParts=1
  collisionProbe.Size=size;collisionProbe.CFrame=frame
  return #workspace:GetPartsInPart(collisionProbe,filter)&gt;0
 end
--- The server samples the full cart footprint; no client sends a cart position.
-function Service.Resolve(point,yaw,previous)
+local function yawOf(frame)
+ local look=frame.LookVector
+ return math.atan2(-look.X,-look.Z)
+end
+local function horizontal(vector)
+ return Vector3.new(vector.X,0,vector.Z)
+end
+-- Placement checks apply to restored carts and Dorin&apos;s spawn.
+function Service.Resolve(point,yaw)
  local map=geometry();if not map then return end
  if not Cart.Position({X=point.X,Y=point.Y,Z=point.Z,Yaw=yaw}) then return end
  local filter=params(map)
@@ -5751,44 +5766,136 @@ function Service.Resolve(point,yaw,previous)
   local floor=workspace:Raycast(at+Vector3.new(0,4,0),Vector3.new(0,-9,0),filter)
   if not floor or floor.Normal.Y&lt;.6 or math.abs(floor.Position.Y-hit.Position.Y)&gt;2.5 then return end
  end end
- local overlap=OverlapParams.new()
- overlap.FilterType=Enum.RaycastFilterType.Include;overlap.FilterDescendantsInstances={map}
- overlap.RespectCanCollide=true;overlap.MaxParts=1
- if overlaps(frame*cartCenter,cartSize,overlap) then return end
- if previous then
-  local angle=math.acos(math.clamp(previous.LookVector:Dot(frame.LookVector),-1,1))
-  local steps=math.max(1,math.ceil(angle/math.rad(5)))
-  -- Enclose the rotating corners of each small step. Blockcast alone misses
-  -- initial overlaps and only translates the box, so check both along the path.
-  local padding=5.4*angle/steps
-  local sweepSize=cartSize+Vector3.new(padding,0,padding)
-  local from=previous
-  for i=1,steps do
-   local to=previous:Lerp(frame,i/steps)
-   local direction=from:Lerp(to,.5).Rotation
-   local start=CFrame.new(from.Position)*direction*cartCenter
-   local delta=to.Position-from.Position
-   if overlaps(start,sweepSize,overlap) or (delta.Magnitude&gt;0 and workspace:Blockcast(start,sweepSize,delta,filter)) then return end
-   from=to
-  end
- end
+ local pitch=math.asin(math.clamp(-hit.Normal:Dot(frame.LookVector),-.53,.53))
+ frame*=CFrame.Angles(pitch,0,0)
+ if overlaps(frame*CFrame.new(0,bodyHeight+.08,0),bodySize-Vector3.new(.08,.16,.08),map) then return end
  return frame
 end
-local function writeFrame(player,state)
- local frame=state.Frame
- local look=frame.LookVector
- state.Record:SetAttribute(&quot;Frame&quot;,frame)
+local function writePosition(player,frame)
  player:SetAttribute(&quot;MinecartX&quot;,frame.X);player:SetAttribute(&quot;MinecartY&quot;,frame.Y);player:SetAttribute(&quot;MinecartZ&quot;,frame.Z)
- player:SetAttribute(&quot;MinecartYaw&quot;,math.atan2(-look.X,-look.Z))
+ player:SetAttribute(&quot;MinecartYaw&quot;,yawOf(frame))
 end
 local function recordFolder()
  if not records or not records.Parent then
   records=workspace:FindFirstChild(&quot;Minecarts&quot;) or Instance.new(&quot;Folder&quot;);records.Name=&quot;Minecarts&quot;;records.Parent=workspace
+  if not Physics:IsCollisionGroupRegistered(cartGroup) then Physics:RegisterCollisionGroup(cartGroup) end
+  Physics:CollisionGroupSetCollidable(cartGroup,cartGroup,false)
  end
  return records
 end
-function Service.Release(player)
- local s=states[player];if s then s.Pushing=false;s.Record:SetAttribute(&quot;Mounted&quot;,false) end
+local function collisionPart(name,size,frame,parent)
+ local part=Instance.new(&quot;Part&quot;)
+ part.Name=name;part.Size=size;part.CFrame=frame;part.Transparency=1
+ part.Anchored=true;part.CanTouch=false;part.CollisionGroup=cartGroup
+ part.CustomPhysicalProperties=PhysicalProperties.new(.6,.05,0,80,100)
+ part.Parent=parent
+ return part
+end
+local function createBody(record,frame)
+ local body=collisionPart(&quot;Body&quot;,bodySize,frame*CFrame.new(0,bodyHeight,0),record)
+ body.RootPriority=127
+ body.PivotOffset=CFrame.new(0,-bodyHeight,0)
+ local contactParts={body}
+ -- Rounded axle contacts let the chassis ride over joins without catching its bottom corners.
+ for _,z in {-2.25,2.25} do
+  local runner=collisionPart(&quot;AxleContact&quot;,Vector3.new(6.65,1.8,1.8),
+   frame*CFrame.new(0,.9,z),record)
+  runner.Shape=Enum.PartType.Cylinder
+  runner.Massless=true
+  local weld=Instance.new(&quot;WeldConstraint&quot;)
+  weld.Part0=body;weld.Part1=runner;weld.Parent=runner
+  runner.Anchored=false
+  table.insert(contactParts,runner)
+ end
+ return body,contactParts
+end
+local function crossedPassage(player,map,from,to)
+ local barriers=map:FindFirstChild(&quot;Shortcuts&quot;)
+ local opened=player:FindFirstChild(&quot;Shortcuts&quot;)
+ if not barriers then return false end
+ for _,gate in barriers:GetChildren() do
+  if not gate:IsA(&quot;BasePart&quot;) or (opened and opened:GetAttribute(gate.Name)==true) then continue end
+  local a=gate.CFrame:PointToObjectSpace(from)
+  local b=gate.CFrame:PointToObjectSpace(to)
+  if a.Z*b.Z&lt;=0 and a.Z~=b.Z then
+   local crossing=a:Lerp(b,a.Z/(a.Z-b.Z))
+   local main=gate:GetAttribute(&quot;Kind&quot;)==&quot;MainRoad&quot;
+   local height=main and (gate:GetAttribute(&quot;CollisionHeight&quot;) or 128) or gate.Size.Y
+   local base=main and -26 or -height/2
+   if math.abs(crossing.X)&lt;16 and crossing.Y&gt;=base and crossing.Y&lt;=base+height then return true end
+  end
+ end
+ return false
+end
+local function validate(player,s)
+ local body=s.Body
+ local frame=body.CFrame
+ local groundFrame=body:GetPivot()
+ local position=groundFrame.Position
+ local yaw=yawOf(frame)
+ local velocity=body.AssemblyLinearVelocity
+ local angularSpeed=body.AssemblyAngularVelocity.Magnitude
+ local map=geometry()
+ local now=os.clock()
+ local dt=math.clamp(now-s.SampleTime,0,.5)
+ local speed=math.max(Progression.WalkSpeed(player),Progression.RunSpeed(player))
+ local delta=frame.Position-s.Sample.Position
+ local distance=horizontal(delta).Magnitude
+ local allowance=s.TravelBudget+(speed+1.5)*dt
+ local yawDelta=yaw-yawOf(s.Sample)
+ local turn=math.abs(math.atan2(math.sin(yawDelta),math.cos(yawDelta)))
+ local turnAllowance=s.TurnBudget+2.5*dt
+ if not map or not Cart.Position({X=position.X,Y=position.Y,Z=position.Z,Yaw=yaw})
+  or not (frame.UpVector.Y&gt;.65 and horizontal(velocity).Magnitude&lt;=speed+10 and math.abs(velocity.Y)&lt;100 and angularSpeed&lt;8)
+  or distance&gt;allowance or turn&gt;turnAllowance or math.abs(delta.Y)&gt;3+distance*.8
+  or crossedPassage(player,map,s.Sample.Position,frame.Position) then return false end
+
+ local filter=params(map)
+ -- Check the inner chassis. Leave room for surface contact, small solver overlaps and ramps.
+ local sweep=CFrame.new(s.Sample.Position)*s.Sample:Lerp(frame,.5).Rotation
+ local obstacle=delta.Magnitude&gt;.03 and workspace:Blockcast(sweep,sweepSize,delta,filter)
+ if overlaps(frame,validationSize,map) or (obstacle and obstacle.Normal.Y&lt;.55) then return false end
+ local floor=workspace:Raycast(frame.Position,Vector3.new(0,-6,0),filter)
+ local supported=floor and floor.Normal.Y&gt;.6 and math.abs(position.Y-floor.Position.Y)&lt;1.6
+ if supported then
+  s.Safe=frame
+  s.Frame=groundFrame
+  s.LastSupport=now
+  if now&gt;=s.NextPositionWrite then
+   writePosition(player,s.Frame)
+   s.NextPositionWrite=now+.25
+  end
+ elseif now-s.LastSupport&gt;1.25 and (position.Y&gt;s.Frame.Y+3 or (position-s.Frame.Position).Magnitude&gt;8) then
+  -- Give crests and obstructions time to settle while rejecting sustained unsupported travel.
+  return false
+ end
+ s.Sample=frame;s.SampleTime=now;s.TravelBudget=math.min(burstDistance,allowance-distance)
+ s.TurnBudget=math.min(burstTurn,turnAllowance-turn)
+ return true,supported
+end
+function Service.Release(player,rejected)
+ local s=states[player]
+ if not s or not s.Pushing then return end
+ local body=s.Body
+ if body:IsDescendantOf(workspace) then
+  local accepted,supported
+  if not rejected and s.Root.Parent and (s.Root.Position-body.Position).Magnitude&lt;=22 then
+   accepted,supported=validate(player,s)
+  end
+  if not body.Anchored then body:SetNetworkOwner(nil) end
+  body.Anchored=true
+  body.AssemblyLinearVelocity=Vector3.zero;body.AssemblyAngularVelocity=Vector3.zero
+  if not accepted or not supported then body.CFrame=s.Safe end
+ end
+ writePosition(player,s.Frame)
+ s.Pushing=false
+ s.Added:Disconnect();s.Mount:Destroy();s.RootAttachment:Destroy();s.Center:Destroy()
+ if s.Humanoid.Parent then
+  s.Humanoid.AutoRotate=s.AutoRotate
+  s.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,s.CanJump)
+ end
+ s.Humanoid=nil;s.Root=nil
+ s.Record:SetAttribute(&quot;Mounted&quot;,false)
  player:SetAttribute(&quot;PushingMinecart&quot;,false)
 end
 function Service.Pause(player,paused)
@@ -5797,7 +5904,7 @@ function Service.Pause(player,paused)
 end
 function Service.Cleanup(player)
  local s=states[player]
- if s then if s.Record then s.Record:Destroy() end;if s.Jump then s.Jump:Disconnect() end end
+ if s then Service.Release(player);s.Record:Destroy() end
  states[player]=nil;player:SetAttribute(&quot;PushingMinecart&quot;,false);player:SetAttribute(&quot;MinecartInRange&quot;,false)
 end
 function Service.Ensure(player)
@@ -5810,8 +5917,14 @@ function Service.Ensure(player)
   local look=spawn.LookVector;frame=Service.Resolve(spawn.Position,math.atan2(-look.X,-look.Z))
  end
  if not frame then return end
- local record=Instance.new(&quot;Folder&quot;);record.Name=tostring(player.UserId);record:SetAttribute(&quot;OwnerId&quot;,player.UserId);record:SetAttribute(&quot;OwnerName&quot;,player.Name);record.Parent=recordFolder()
- local s={Frame=frame,Record=record,Pushing=false};states[player]=s;writeFrame(player,s);return s
+ local parent=recordFolder()
+ local record=Instance.new(&quot;Model&quot;)
+ record.Name=tostring(player.UserId);record.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+ record:SetAttribute(&quot;OwnerId&quot;,player.UserId);record:SetAttribute(&quot;OwnerName&quot;,player.Name)
+ local body,contactParts=createBody(record,frame)
+ record.PrimaryPart=body;record.Parent=parent
+ local s={Frame=frame,Record=record,Body=body,ContactParts=contactParts,Pushing=false}
+ states[player]=s;writePosition(player,frame);return s
 end
 function Service.Buy(player)
  local ok,message=Cart.Buy(player,Service.NearDorin(player))
@@ -5834,49 +5947,78 @@ end
 -- Explicit mounting keeps walking near a parked cart free of movement side effects.
 function Service.Mount(player)
  local s=Service.Ensure(player);local h,root=alive(player)
- if not s or not h or h.Sit or h.FloorMaterial==Enum.Material.Air or player:GetAttribute(&quot;MinecartPaused&quot;) or player:GetAttribute(&quot;StudioFlying&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return end
+ if not s or s.Pushing or not h or h.Sit or h.FloorMaterial==Enum.Material.Air or player:GetAttribute(&quot;MinecartPaused&quot;) or player:GetAttribute(&quot;StudioFlying&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return end
  if not canReach(root,s.Frame) then return end
- local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
- local frame=Service.Resolve(root.Position+Vector3.new(look.X,0,look.Z).Unit*5,yaw,s.Frame)
- if not frame then return end
- s.Frame=frame;s.Pushing=true
+
+ local body=s.Body
+ body.Anchored=false
+ if not body:CanSetNetworkOwnership() then body.Anchored=true;return end
+ local mount=Instance.new(&quot;Folder&quot;);mount.Name=&quot;PushRig&quot;
+ local center=Instance.new(&quot;Attachment&quot;);center.Parent=body
+ center.Name=&quot;PushDrive&quot;
+ local drive=Instance.new(&quot;LinearVelocity&quot;)
+ drive.Name=&quot;Drive&quot;;drive.Attachment0=center;drive.RelativeTo=Enum.ActuatorRelativeTo.World
+ drive.VelocityConstraintMode=Enum.VelocityConstraintMode.Plane
+ drive.ForceLimitsEnabled=true
+ drive.PrimaryTangentAxis=Vector3.xAxis;drive.SecondaryTangentAxis=Vector3.zAxis
+ drive.MaxForce=body.AssemblyMass*100
+ drive.Parent=mount
+ local tilt=Instance.new(&quot;AlignOrientation&quot;)
+ tilt.Name=&quot;Tilt&quot;;tilt.Attachment0=center;tilt.Mode=Enum.OrientationAlignmentMode.OneAttachment
+ tilt.CFrame=body.CFrame.Rotation;tilt.Responsiveness=13;tilt.MaxAngularVelocity=1.35
+ tilt.MaxTorque=body.AssemblyMass*165;tilt.Parent=mount
+
+ local rootAttachment=Instance.new(&quot;Attachment&quot;);rootAttachment.Name=&quot;MinecartFacing&quot;;rootAttachment.Parent=root
+ local facing=Instance.new(&quot;AlignOrientation&quot;)
+ facing.Name=&quot;Facing&quot;;facing.Attachment0=rootAttachment;facing.Mode=Enum.OrientationAlignmentMode.OneAttachment
+ facing.CFrame=CFrame.Angles(0,yawOf(body.CFrame),0)
+ facing.MaxTorque=root.AssemblyMass*150;facing.Responsiveness=16;facing.MaxAngularVelocity=6
+ facing.Parent=mount
+ local function ignoreCharacter(part)
+  if not part:IsA(&quot;BasePart&quot;) then return end
+  for _,contact in s.ContactParts do
+   local pair=Instance.new(&quot;NoCollisionConstraint&quot;)
+   pair.Part0=contact;pair.Part1=part;pair.Parent=mount
+  end
+ end
+ for _,part in player.Character:GetDescendants() do ignoreCharacter(part) end
+ s.Added=player.Character.DescendantAdded:Connect(ignoreCharacter)
+ s.AutoRotate=h.AutoRotate;s.CanJump=h:GetStateEnabled(Enum.HumanoidStateType.Jumping)
+ h.AutoRotate=false;h.Jump=false;h:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
+ s.Humanoid=h;s.Root=root;s.Mount=mount;s.RootAttachment=rootAttachment;s.Center=center
+ s.Sample=body.CFrame;s.Safe=s.Sample
+ s.SampleTime=os.clock();s.LastSupport=s.SampleTime;s.TravelBudget=burstDistance
+ s.NextPositionWrite=s.SampleTime;s.TurnBudget=burstTurn
+ mount.Parent=s.Record
+ body:SetNetworkOwner(player)
+ s.Pushing=true
  s.Record:SetAttribute(&quot;Mounted&quot;,true)
- player:SetAttribute(&quot;PushingMinecart&quot;,true);writeFrame(player,s)
+ player:SetAttribute(&quot;PushingMinecart&quot;,true)
 end
-function Service.Step(player,dt)
+function Service.Step(player)
  if not player.Parent or not player:GetAttribute(&quot;ProfileReady&quot;) or not player:GetAttribute(&quot;MinecartOwned&quot;) then Service.Cleanup(player);return end
  local s=Service.Ensure(player);if not s then return end
+ if not s.Body:IsDescendantOf(workspace) then Service.Cleanup(player);return end
  local h,root=alive(player)
- if h~=s.Humanoid then
-  if s.Jump then s.Jump:Disconnect() end;s.Humanoid=h
-  if h then s.Jump=h.StateChanged:Connect(function(_,state)if state==Enum.HumanoidStateType.Jumping or state==Enum.HumanoidStateType.Dead then Service.Release(player) end end) end
- end
- if not h or h.Sit or player:GetAttribute(&quot;StudioFlying&quot;) or player:GetAttribute(&quot;Teleporting&quot;) or player:GetAttribute(&quot;MinecartPaused&quot;) then Service.Release(player)
- else
-  local distance=(root.Position-(s.Frame.Position+Vector3.new(0,2,0))).Magnitude
-  local grounded=h.FloorMaterial~=Enum.Material.Air and not h.Jump and h:GetState()~=Enum.HumanoidStateType.Freefall
-  if s.Pushing and (distance&gt;13 or not grounded) then Service.Release(player) end
-  if s.Pushing then
-   local look=root.CFrame.LookVector;local yaw=math.atan2(-look.X,-look.Z)
-   local target=root.Position+Vector3.new(look.X,0,look.Z).Unit*5
-   local movement=(target-s.Frame.Position);movement=Vector3.new(movement.X,0,movement.Z)
-   -- Reject teleports/large turns; leave the cart at its last valid position.
-   if movement.Magnitude&gt;math.max(10,Progression.RunSpeed(player)*dt*2+2) then Service.Release(player)
-   else
-    if movement.Magnitude&gt;.01 or look:Dot(s.Frame.LookVector)&lt;.99999 then
-     local nextFrame=Service.Resolve(target,yaw,s.Frame)
-     if nextFrame then s.Frame=nextFrame;writeFrame(player,s) else Service.Release(player) end
-    end
-   end
+ local supported=true
+ if s.Pushing then
+  if player:GetAttribute(&quot;Teleporting&quot;) or player:GetAttribute(&quot;StudioFlying&quot;) then
+   Service.Release(player,true)
+  elseif h~=s.Humanoid or root~=s.Root or h.Sit or player:GetAttribute(&quot;MinecartPaused&quot;) then
+   Service.Release(player)
+  else
+   local valid
+   if (root.Position-s.Body.Position).Magnitude&lt;=22 then valid,supported=validate(player,s) end
+   if not valid then Service.Release(player,true);return end
   end
  end
  -- Loading is independent of menus, mount state and transient FloorMaterial.
  -- Full 3D reach and an unobstructed ray still prevent loading through floors/walls.
- local inRange=h and canReach(root,s.Frame)
+ local inRange=supported and h and canReach(root,s.Frame)
  player:SetAttribute(&quot;MinecartInRange&quot;,inRange==true)
  if inRange then Cart.LoadBag(player) end
  local map=geometry();local zone=map and map:FindFirstChild(&quot;WarehouseDelivery&quot;)
- if zone and player:GetAttribute(&quot;OreDropOffOwned&quot;)==true then
+ if supported and zone and player:GetAttribute(&quot;OreDropOffOwned&quot;)==true then
   local at=zone.CFrame:PointToObjectSpace(s.Frame.Position+Vector3.new(0,2,0));local half=zone.Size/2
   if math.abs(at.X)&lt;=half.X+2 and math.abs(at.Y)&lt;=half.Y+2 and math.abs(at.Z)&lt;=half.Z+2 then
    Cart.Deposit(player,Progression.WarehouseCapacity(player))
@@ -5889,8 +6031,8 @@ end
 function Service.Start()
  recordFolder();local elapsed=0
  Run.Heartbeat:Connect(function(dt)
-  elapsed+=dt;if elapsed&lt;.05 then return end;local step=math.min(elapsed,.5);elapsed=0
-  for _,p in Players:GetPlayers() do Service.Step(p,step) end
+  elapsed+=dt;if elapsed&lt;.05 then return end;elapsed=0
+  for _,p in Players:GetPlayers() do Service.Step(p) end
  end)
 end
 return Service
@@ -8450,6 +8592,7 @@ Players.PlayerAdded:Connect(setup)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
  Onboarding.Cleanup(player)
+ Minecart.Release(player)
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
@@ -12095,9 +12238,12 @@ end
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
 local Cart=require(mining.MinecartRules)
+local Progression=require(mining.Progression)
 local Model=require(mining.MinecartModel)
 local Run=game:GetService(&quot;RunService&quot;)
 local Input=game:GetService(&quot;UserInputService&quot;)
+local Actions=game:GetService(&quot;ContextActionService&quot;)
+local controls=require(player:WaitForChild(&quot;PlayerScripts&quot;):WaitForChild(&quot;PlayerModule&quot;)):GetControls()
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;Dorin&quot;;gui.DisplayOrder=103;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local shade=Instance.new(&quot;TextButton&quot;);shade.Name=&quot;Backdrop&quot;;shade.Size=UDim2.fromScale(1,1);shade.Text=&quot;&quot;;shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.4;shade.Visible=false;shade.Parent=gui
 local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;DorinCard&quot;;card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(540,380);card.BorderSizePixel=0;card.BackgroundTransparency=UI.ShopPanelTransparency;card.BackgroundColor3=Color3.fromRGB(38,53,48);card.Parent=shade
@@ -12123,17 +12269,159 @@ UI.Responsive(gui,function(_,viewport)
  local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card);scale.Scale=math.min(1,(viewport.Y-24)/380)
  text.TextSize=width&lt;420 and 16 or 18;title.TextSize=width&lt;420 and 18 or 21;buy.TextSize=width&lt;420 and 14 or 17
 end)
-local hint=UI.Text(gui,&quot;Pushing cart · jump to let go&quot;,UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name=&quot;PushHint&quot;;hint.TextStrokeTransparency=.25;hint.Visible=false
-Input.JumpRequest:Connect(function()if player:GetAttribute(&quot;PushingMinecart&quot;) then mining.GameRequest:FireServer(&quot;ReleaseMinecart&quot;) end end)
-local models={};local elapsed=0;local releasedForMenu=false;local spare
+local hintText=Input.TouchEnabled and &quot;Pushing cart&quot; or &quot;Pushing cart · jump to let go&quot;
+local hint=UI.Text(gui,hintText,UDim2.fromOffset(300,30),UDim2.new(.5,-150,1,-145),15);hint.Name=&quot;PushHint&quot;;hint.TextStrokeTransparency=.25;hint.Visible=false
+local ownerRecord
+local driveBlocked=false
+local driveState
+local focused=true
+local jumping=Enum.HumanoidStateType.Jumping
+local handleDistance=5.25
+local floorFilter=RaycastParams.new()
+floorFilter.FilterType=Enum.RaycastFilterType.Include;floorFilter.RespectCanCollide=true
+local floorMap
+Input.WindowFocusReleased:Connect(function() focused=false end)
+Input.WindowFocused:Connect(function() focused=true end)
+
+local function horizontal(v)
+ return Vector3.new(v.X,0,v.Z)
+end
+local function stopDriving()
+ local s=driveState
+ if not s then return end
+ driveState=nil
+ Actions:UnbindAction(&quot;ReleaseMinecart&quot;)
+ if s.Drive.Parent then s.Drive.PlaneVelocity=Vector2.zero end
+ if s.Humanoid.Parent then
+  s.Humanoid:SetStateEnabled(jumping,s.CanJump)
+  s.Humanoid:Move(Vector3.zero)
+ end
+end
+player.CharacterRemoving:Connect(stopDriving)
+player:GetAttributeChangedSignal(&quot;PushingMinecart&quot;):Connect(function()
+ if not player:GetAttribute(&quot;PushingMinecart&quot;) then stopDriving() end
+end)
+
+local function groundPitch(body,forward)
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
+ if not map then return end
+ if map~=floorMap then floorMap=map;floorFilter.FilterDescendantsInstances={map} end
+ local origin=body.Position+Vector3.yAxis*2
+ local axle=forward*2.25
+ local down=Vector3.new(0,-6.5,0)
+ local front=workspace:Raycast(origin+axle,down,floorFilter)
+ local rear=workspace:Raycast(origin-axle,down,floorFilter)
+ if front and rear and front.Normal.Y&gt;.55 and rear.Normal.Y&gt;.55 then
+  return math.clamp(math.atan2(front.Position.Y-rear.Position.Y,4.5),-.56,.56)
+ end
+ local contact=(front and front.Normal.Y&gt;.55 and front) or (rear and rear.Normal.Y&gt;.55 and rear)
+ if contact then return math.clamp(math.asin(-contact.Normal:Dot(forward)),-.56,.56) end
+end
+
+-- The native controller supplies both the movement input and the avatar&apos;s ground locomotion.
+-- Only the avatar&apos;s facing is constrained. Its motion applies no reaction force to the cart.
+Run:BindToRenderStep(&quot;MinecartDrive&quot;,Enum.RenderPriority.Input.Value+1,function(dt)
+ local record=ownerRecord
+ local body=record and record:FindFirstChild(&quot;Body&quot;)
+ local rig=record and record:FindFirstChild(&quot;PushRig&quot;)
+ local drive=rig and rig:FindFirstChild(&quot;Drive&quot;)
+ local tilt=rig and rig:FindFirstChild(&quot;Tilt&quot;)
+ local facing=rig and rig:FindFirstChild(&quot;Facing&quot;)
+ local character=player.Character
+ local h=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+ local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+ if not player:GetAttribute(&quot;PushingMinecart&quot;) or not body or not drive or not tilt or not facing
+  or not h or not root or h.Health&lt;=0 or player:GetAttribute(&quot;StudioFlying&quot;) then stopDriving();return end
+ if not driveState or driveState.Drive~=drive or driveState.Humanoid~=h then
+  stopDriving()
+  driveState={Drive=drive,Humanoid=h,CanJump=h:GetStateEnabled(jumping),Pitch=math.asin(math.clamp(body.CFrame.LookVector.Y,-1,1))}
+  h.Jump=false;h:SetStateEnabled(jumping,false)
+  Actions:BindActionAtPriority(&quot;ReleaseMinecart&quot;,function(_,state)
+   if state==Enum.UserInputState.Begin and driveState and not driveState.Releasing and not Input:GetFocusedTextBox() then
+    local active=driveState
+    active.Releasing=true
+    mining.GameRequest:FireServer(&quot;ReleaseMinecart&quot;)
+    task.delay(.3,function()
+     if driveState~=active then return end
+     mining.GameRequest:FireServer(&quot;ReleaseMinecart&quot;)
+     task.delay(.3,function() active.Releasing=false end)
+    end)
+   end
+   return Enum.ContextActionResult.Sink
+  end,true,Enum.ContextActionPriority.High.Value,Enum.KeyCode.Space,Enum.KeyCode.ButtonA)
+  Actions:SetTitle(&quot;ReleaseMinecart&quot;,&quot;Let go&quot;)
+ end
+ local s=driveState
+ local blocked=driveBlocked or s.Releasing or not focused or Input:GetFocusedTextBox()~=nil
+ local move=not blocked and controls:GetMoveVector() or Vector3.zero
+ local steer=math.clamp(move.X,-1,1)
+ local throttle=math.clamp(-move.Z,-1,1)
+ if math.abs(steer)&lt;.08 then steer=0 end
+ if math.abs(throttle)&lt;.08 then throttle=0 end
+ local forward=horizontal(body.CFrame.LookVector).Unit
+ local yaw=math.atan2(-forward.X,-forward.Z)
+ local heading=CFrame.new(body.Position)*CFrame.Angles(0,yaw,0)
+ local relative=heading:PointToObjectSpace(root.Position)
+ local handle=body.Position-forward*handleDistance
+ local offset=horizontal(handle-root.Position)
+ local speed=player:GetAttribute(&quot;Sprinting&quot;) and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
+ local pitch=groundPitch(body,forward)
+ if pitch then s.Pitch+=(pitch-s.Pitch)*(1-math.exp(-dt*10)) end
+ local targetSpeed=pitch and throttle*speed*(1-.38*math.abs(steer)) or 0
+ if targetSpeed&lt;0 then targetSpeed*=.6 end
+ if relative.Z&lt;4.2 then targetSpeed*=.3 end
+ local targetVelocity=forward*targetSpeed
+
+ -- Let the cart turn or back toward the player if the avatar is pinned at the handle.
+ -- Away from the handle (including initial mount from the side), cap separation.
+ if offset.Magnitude&gt;1.75 then
+  local right=heading.RightVector
+  if targetVelocity:Dot(offset)&gt;0 then targetVelocity*=math.clamp((3-offset.Magnitude)/1.25,0,1) end
+  if (-right*steer):Dot(offset)&gt;0 then steer*=math.clamp((3-offset.Magnitude)/1.25,0,1) end
+ end
+ if steer~=0 then
+  s.Heading=yaw-steer*.22
+  s.Turning=true
+ elseif s.Turning or not s.Heading then
+  s.Heading=yaw
+  s.Turning=false
+ end
+ tilt.CFrame=CFrame.Angles(0,s.Heading,0)*CFrame.Angles(s.Pitch,0,0)
+ local braking=targetVelocity.Magnitude&lt;.01
+ drive.MaxForce=body.AssemblyMass*((braking and 250 or 58)+workspace.Gravity*math.abs(math.sin(s.Pitch)))
+ drive.PlaneVelocity=Vector2.new(targetVelocity.X,targetVelocity.Z)
+ facing.CFrame=heading.Rotation
+
+ local goal=handle
+ local handleVelocity=horizontal(body:GetVelocityAtPosition(handle))
+ if relative.Z&lt;4.2 then
+  -- Go around the nearest side when the prompt was used from the front or side.
+  local side=relative.X&lt;0 and -1 or 1
+  goal=heading:PointToWorldSpace(Vector3.new(side*4.3,0,relative.Z&lt; -3.8 and relative.Z or 4.6))
+  if math.abs(relative.X)&lt;3.9 and relative.Z&lt;0 then
+   goal=heading:PointToWorldSpace(Vector3.new(side*4.3,0,relative.Z))
+  end
+  handleVelocity=Vector3.zero
+ end
+ local error=horizontal(goal-root.Position)
+ local follow=handleVelocity+(error.Magnitude&gt;.12 and error*7 or Vector3.zero)
+ local walking=follow/math.max(h.WalkSpeed,1)
+ h.Jump=false
+ h:Move(not blocked and walking/math.max(walking.Magnitude,1) or Vector3.zero)
+end)
+
+local models={};local elapsed=0;local releasedForMenu=false;local nextMenuRequest=0;local spare
 Run.RenderStepped:Connect(function(dt)
  local records=workspace:FindFirstChild(&quot;Minecarts&quot;);local present={}
+ ownerRecord=nil
  if records then for _,record in records:GetChildren() do
-  local frame=record:GetAttribute(&quot;Frame&quot;)
-  if frame then
+  local body=record:FindFirstChild(&quot;Body&quot;)
+  if body then
+   local frame=body:GetPivot()
    present[record]=true;local visual=models[record]
    if not visual then visual=Model.Create(workspace);visual.Name=&quot;Minecart_&quot;..record.Name;visual:PivotTo(frame);models[record]=visual end
    local owner=game.Players:GetPlayerByUserId(record:GetAttribute(&quot;OwnerId&quot;) or 0)
+   if owner==player then ownerRecord=record end
    if owner==player and not visual.Bed:FindFirstChild(&quot;PushCart&quot;) then
     local prompt=Instance.new(&quot;ProximityPrompt&quot;);prompt.Name=&quot;PushCart&quot;;prompt.ActionText=&quot;Push cart&quot;;prompt.ObjectText=&quot;Minecart&quot;;prompt.KeyboardKeyCode=Enum.KeyCode.E;prompt.MaxActivationDistance=8;prompt.RequiresLineOfSight=false;prompt.Parent=visual.Bed
     prompt.Triggered:Connect(function()mining.GameRequest:FireServer(&quot;MountMinecart&quot;)end)
@@ -12148,7 +12436,13 @@ Run.RenderStepped:Connect(function(dt)
  local pushing=player:GetAttribute(&quot;PushingMinecart&quot;)==true
  hint.Visible=pushing and not blocked and not opened
  local paused=(blocked or opened)==true
- if paused~=releasedForMenu then mining.GameRequest:FireServer(&quot;ReleaseMinecart&quot;,paused and &quot;Menu&quot; or &quot;Resume&quot;);releasedForMenu=paused end
+ driveBlocked=paused
+ UI.TouchAction(Actions,&quot;ReleaseMinecart&quot;,76,70,pushing and not paused,true)
+ local now=os.clock()
+ if paused~=releasedForMenu or (paused~=(player:GetAttribute(&quot;MinecartPaused&quot;)==true) and now&gt;=nextMenuRequest) then
+  mining.GameRequest:FireServer(&quot;ReleaseMinecart&quot;,paused and &quot;Menu&quot; or &quot;Resume&quot;)
+  releasedForMenu=paused;nextMenuRequest=now+.3
+ end
  elapsed+=dt;if elapsed&lt;.1 then return end;elapsed=0
  local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local room=map and map:FindFirstChild(&quot;ExplorationRooms&quot;);room=room and room:FindFirstChild(&quot;Copper Cart Hollow&quot;)
  local g=room and room:FindFirstChild(&quot;Hollow expansion&quot;);local dorin=g and g:FindFirstChild(&quot;Dorin&quot;);local head=dorin and dorin:FindFirstChild(&quot;Head&quot;)
@@ -14687,7 +14981,7 @@ local sideTips={
  {&quot;MinerBuilt&quot;,&quot;YOUR FIRST MINER!&quot;,&quot;Your new miner is in your bag! To place it, walk up to a miner slot on the floor, then press F or tap Miners and select your miner. Try it out at the side of the shop.&quot;},
  {&quot;RubbishBin&quot;,&quot;RUBBISH BIN&quot;,&quot;Put items in the rubbish bin you no longer want, they will disappear eventually. Maybe someone else might want it too... One man&apos;s trash is another man&apos;s gold!&quot;},
  {&quot;BenchBrowse&quot;,&quot;BROWSE WHILE YOU REST&quot;,&quot;While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers.&quot;},
- {&quot;Minecart&quot;,&quot;YOUR NEW MINECART&quot;,&quot;Walk close and press E or tap Push cart to attach it. Jump to let go. Buy Ore drop-off from Warehouse Upgrades, then push your cart there to deposit its ores. To put ores in your minecart, simply walk next to it and any ores from your bag will be placed into the minecart.&quot;},
+ {&quot;Minecart&quot;,&quot;YOUR NEW MINECART&quot;,&quot;Press E or tap Push cart. Move forward to push, sideways to steer and back to reverse. Use Jump or tap Let go to release. Walk near your cart to load ores from your bag. Buy Ore drop-off from Warehouse Upgrades to unload your cart there.&quot;},
  {&quot;Leaderboard&quot;,&quot;CLIMB THE LEADERBOARD&quot;,&quot;Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy.&quot;},
  {&quot;Crown&quot;,&quot;YOU EARNED A CROWN!&quot;,&quot;You are in this server’s top three! Gold gives +50% speed, max energy and energy recovery. Silver gives +30% and bronze +10%. Keep your place to keep your perks.&quot;},
  {&quot;Pedlar&quot;,&quot;MEET THE TRAVELLING PEDLAR&quot;,&quot;Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way.&quot;},
