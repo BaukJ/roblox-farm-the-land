@@ -1,5 +1,5 @@
 -- First-room working faces and a shallow coal hollow; saved IDs stay stable.
-local FirstRoom={Version=9}
+local FirstRoom={Version=10}
 local function setSign(sign,ore,text)
  sign.Name=ore..'Sign';sign:SetAttribute('FrontText',text);sign:SetAttribute('BackText',text)
  for _,label in sign:GetDescendants() do if label:IsA('TextLabel') then label.Text=text end end
@@ -71,14 +71,23 @@ function FirstRoom.Upgrade(map,api)
  end
  local localCenter=ground:PointToObjectSpace(room:GetAttribute('Center'))
  local disk={};for i=0,95 do local a=i*math.pi/48;table.insert(disk,{localCenter.X+math.cos(a)*radius,localCenter.Z+math.sin(a)*radius}) end
- local function clip(poly,axis,edge,greater)
+ local function clipBy(poly,distance,greater)
   local out={}
-  for i,a in poly do local b=poly[i%#poly+1];local aa=a[axis]-edge;local bb=b[axis]-edge
+  for i,a in poly do local b=poly[i%#poly+1];local aa=distance(a);local bb=distance(b)
    if greater and aa>=0 or not greater and aa<=0 then table.insert(out,a) end
    if aa*bb<0 then local t=aa/(aa-bb);table.insert(out,{a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t}) end
   end;return out
  end
- local function depth(x,z)return -1.5*math.clamp((18-math.abs(x))/6,0,1)*math.clamp((z+24)/16,0,1)end
+ local function clip(poly,axis,edge,greater)
+  return clipBy(poly,function(p)return p[axis]-edge end,greater)
+ end
+ local road=map.LaneRoutes.Road1
+ local from,to=road:GetAttribute('From'),road:GetAttribute('To')
+ local roadFrame=CF.lookAt(from,V.new(to.X,from.Y,to.Z))
+ local floorToRoad=roadFrame:ToObjectSpace(ground)
+ local function atRoad(p)return floorToRoad:PointToWorldSpace(V.new(p[1],0,p[2])) end
+ -- Leave a short overlap with the stone landing on the room side of the mouth.
+ local function pastMouth(p)return 1.5-atRoad(p).Z end
  local function triangle(a,b,c)
   local centroid=(a+b+c)/3
   a+=(a-centroid).Unit*.14;b+=(b-centroid).Unit*.14;c+=(c-centroid).Unit*.14
@@ -92,10 +101,16 @@ function FirstRoom.Upgrade(map,api)
    if d[4]>.001 then part('Quarry ground',V.new(6,h+.04,d[4]+.04),CF.fromMatrix(d[1],d[2],up,d[3]),color,material,'WedgePart') end
   end
  end
- local function surface(poly,lower)
+ local function triangulate(poly,lower)
   if #poly<3 then return end
   local points={};for _,p in poly do table.insert(points,ground:PointToWorldSpace(V.new(p[1],lower and depth(p[1],p[2]) or 0,p[2]))) end
   for i=2,#points-1 do triangle(points[1],points[i],points[i+1]) end
+ end
+ local function surface(poly,lower)
+  triangulate(clipBy(poly,pastMouth,false),lower)
+  local outside=clipBy(poly,pastMouth,true)
+  triangulate(clipBy(outside,function(p)return atRoad(p).X+17.5 end,false),lower)
+  triangulate(clipBy(outside,function(p)return atRoad(p).X-17.5 end,true),lower)
  end
  surface(clip(disk,1,-18,false));surface(clip(disk,1,18,true))
  local middle=clip(clip(disk,1,-18,true),1,18,false);surface(clip(middle,2,-24,false))
@@ -104,13 +119,18 @@ function FirstRoom.Upgrade(map,api)
 
  end
  if version==FirstRoom.Version then return room['First room workings'] end
- if version==8 then return finish(room['First room workings']) end
- if version and version>=5 then local model=room['First room workings'];clearFaces();exposeCores(model);return finish(model) end
  if version then
   local model=room['First room workings'];local color,material
-  for _,p in model:GetChildren() do if p:IsA('WedgePart') then color=p.Color;material=p.Material;p:Destroy() end end
-  rebuildFloor(model,model:GetAttribute('CoalGroundFrame'),76,color,material)
-  clearFaces();exposeCores(model);return finish(model)
+  for _,p in model:GetChildren() do
+   if p.Name=='Quarry ground' or version<5 and p:IsA('WedgePart') then color=p.Color;material=p.Material;p:Destroy() end
+  end
+  rebuildFloor(model,model:GetAttribute('CoalGroundFrame'),room:GetAttribute('Radius')+7,color,material)
+  if version==9 then
+   room:SetAttribute('FirstRoomVersion',FirstRoom.Version)
+   return model
+  end
+  if version<8 then clearFaces();exposeCores(model) end
+  return finish(model)
  end
  local center=room:GetAttribute('Center')
  local ids={'ClayWall','ClayOutcrop1_2','ClayOutcrop1_3','CopperWall','CoalWall'}

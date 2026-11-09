@@ -234,7 +234,7 @@ Icon art: energy drink is a generic slim blue/silver can with gold lightning, ro
 
 The village, all eleven valley rooms, and the seasonal areas use visible fixed scenery for collision. Flowers, foliage, fading signs, ore overlays, water surfaces and player-specific cosmetic art are pass-through. The character maximum slope angle is 70°. Locked shortcut ends use visible rock walls. Only main-road rockfalls use hidden passage barriers. Keep road floors and ore faces accessible with native streaming.
 
-Valley passage landings meet the room floors at the same level and extend past their rims before the descent begins. The worn trail surface is pass-through.
+Valley passage landings meet the room floors at the same level. At Willow's exit to Copper Cart Hollow, the grass ends inside the mouth and the stone landing continues into the passage. The worn trail surface is pass-through.
 
 Borin’s chest offer shows a chest icon and a prominent coin amount with “Sold to the first buyer”. Player-facing dialogue avoids implementation terms such as server visits, profiles and save sessions.
 

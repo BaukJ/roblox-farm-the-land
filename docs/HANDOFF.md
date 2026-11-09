@@ -1,5 +1,7 @@
 ## 9 November 2026 - Valley passage floor joins
 
+Follow-up at the Willow exit to Copper Cart Hollow: the grassy floor now ends 1.5 studs inside the passage mouth, overlapping the stone landing on the room side. FirstRoom v10 clips only the Road1 mouth and rebuilds the existing ground wedges without reapplying the deposit or wall migration. The repeat bake, RunCore and 6,466 baked floor samples passed. The rebuilt local place is ready for BaukMaster's Studio walkthrough.
+
 All 13 passage approaches now meet the room floors on level landings and descend past the floor rims. The worn track is cosmetic. The Road5 side channel follows the new grade. Route markers, rockfalls and miner pad positions are retained.
 
 RunCore, BakedCliffs, and an offline floor sample across all 13 baked lanes passed. Willow to Copper Cart's largest sampled height change fell from 0.78 to 0.03 studs over a 0.2-stud interval. BakedRoomScenery still stops at its existing noncolliding-landmark assertion on both builds. The main place was rebuilt and the Rojo project regenerated. BaukMaster is doing the Studio visual, walking and cart checks in the rebuilt place.
