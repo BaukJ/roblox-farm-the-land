@@ -25,7 +25,7 @@ for _,p in channel:GetChildren() do
   for n=0,5 do
    local at=p:GetAttribute("From"):Lerp(p:GetAttribute("To"),n/5)
    local hit=workspace:Raycast(at+Vector3.new(0,1,0),Vector3.new(0,-4,0),params)
-   assert(hit and at.Y-hit.Position.Y>-.1 and at.Y-hit.Position.Y<(p:GetAttribute("SmallCascade") and 2 or .9),"River floating above or below floor")
+   assert(hit and at.Y-hit.Position.Y>-.1 and at.Y-hit.Position.Y<.9,"River floating above or below floor")
    samples+=1
   end
  end

@@ -1,3 +1,9 @@
+## 9 November 2026 - Valley passage floor joins
+
+All 13 passage approaches now meet the room floors on level landings and descend past the floor rims. The worn track is cosmetic. The Road5 side channel follows the new grade. Route markers, rockfalls and miner pad positions are retained.
+
+RunCore, BakedCliffs, and an offline floor sample across all 13 baked lanes passed. Willow to Copper Cart's largest sampled height change fell from 0.78 to 0.03 studs over a 0.2-stud interval. BakedRoomScenery still stops at its existing noncolliding-landmark assertion on both builds. The main place was rebuilt and the Rojo project regenerated. BaukMaster is doing the Studio visual, walking and cart checks in the rebuilt place.
+
 ## 9 November 2026 - Admin God and shop upgrades
 
 The gold God button is first. It combines the existing admin grants with max bag and warehouse upgrades, ten torches and minecart ownership. Existing carts keep their location and cargo fields. Max item upgrades also maxes an owned second bag. Max warehouse upgrades includes ore drop-off. Roblox still verifies paid passes.

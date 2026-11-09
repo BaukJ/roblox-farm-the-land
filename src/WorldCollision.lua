@@ -14,6 +14,7 @@ local foliage={
 local cosmetic={
  ["Wildflowers"]=true,["Meadow wildflower"]=true,["Quarry wildflower petal"]=true,["Wildflower stem"]=true,
  ["Puddle lobe"]=true,["Well water"]=true,["WarehouseDeliverySign"]=true,["Spilled delivery ore"]=true,
+ ["Winding road"]=true,["Passage stream gravel"]=true,["Passage stream bank"]=true,
 }
 local obsolete={
  ["Cliff collision"]=true,["Hollow cliff collision"]=true,["Quarry anti-climb"]=true,

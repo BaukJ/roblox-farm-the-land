@@ -234,6 +234,8 @@ Icon art: energy drink is a generic slim blue/silver can with gold lightning, ro
 
 The village, all eleven valley rooms, and the seasonal areas use visible fixed scenery for collision. Flowers, foliage, fading signs, ore overlays, water surfaces and player-specific cosmetic art are pass-through. The character maximum slope angle is 70°. Locked shortcut ends use visible rock walls. Only main-road rockfalls use hidden passage barriers. Keep road floors and ore faces accessible with native streaming.
 
+Valley passage landings meet the room floors at the same level and extend past their rims before the descent begins. The worn trail surface is pass-through.
+
 Borin’s chest offer shows a chest icon and a prominent coin amount with “Sold to the first buyer”. Player-facing dialogue avoids implementation terms such as server visits, profiles and save sessions.
 
 Ore deposits sit within the surrounding cliff rather than as freestanding panels. Keep their mining faces exposed, partly bury coloured chunks into the host rock, and move attached signs and miner pads together so drilling still contacts the face.
@@ -244,7 +246,7 @@ The coin-balance popup sells small/large coin chests for50/200 Robux, scaled to 
 
 All eleven valley room landmarks have detailed static scenery: hanging willow strands/lance leaves, loaded rail cart, segmented limestone arch, braced hoist/pulley/bucket, stepped mineral spring, forked ironwood, curved fossil ribcage, faceted crystal organ, spotted glowcaps, forge/anvil/tools and buried stone arch/crest. Shallow winding streams with gravel banks/reeds/current marks appear at Willow, Limestone Arch, Greenstone Springs, Ironwood and Glowcap. The banks and rocks are solid, and water and reeds are decorative over walkable floors.
 
-Every room stream now connects to two actual rock faces through dark openings with stone surrounds (the spring source feeds its raised basins). A continuous shallow side channel links Greenstone Springs and Ironwood Reach along Road5, eleven studs left of the passage centre. It drops over the overlapping room-floor rim as a short cascade. Walking/gates/mining remain unchanged.
+Every room stream connects to two actual rock faces through dark openings with stone surrounds (the spring source feeds its raised basins). A continuous shallow side channel links Greenstone Springs and Ironwood Reach along Road5, eleven studs left of the passage centre. It follows the level landings and the ramp.
 
 Stream surfaces are translucent muted blue-green with visible gravel, subtle reflection and darker wet banks. Two native scrolling Beam layers per water section add downstream ripples/foam; ordinary flow1.8 studs/s, drops6 studs/s. Spring basins drift toward their front spillways. No custom animation loops or client streaming system.
 

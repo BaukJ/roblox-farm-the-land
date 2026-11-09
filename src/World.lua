@@ -251,6 +251,8 @@ function World.Build()
  require(script.Parent.ChristmasWorld).Upgrade(map)
  require(script.Parent.EventEntranceStatus).Upgrade(map)
  require(script.Parent.FirstRoom).Upgrade(map)
+ require(script.Parent.PassageFloors).Upgrade(map)
+ require(script.Parent.RoomScenery).ConnectPassage(map)
  require(script.Parent.WorldCollision).Apply(map)
  return walls,sell
 end

@@ -316,7 +316,7 @@ function Scenery.ConnectPassage(map,api)
  local a,b=from-right*11+V.new(0,.25,0),to-right*11+V.new(0,.25,0)
  local start=features[5]:GetAttribute("SceneryFrame"):PointToWorldSpace(V.new(-10,.25,-7))
  local finish=features[6]:GetAttribute("SceneryFrame"):PointToWorldSpace(V.new(-9,.25,-9))
- local points={start};local roadSegments={};local cascades={}
+ local points={start};local roadSegments={}
  local function arc(room,first,last)
   local center=room:GetAttribute("Center");local firstAngle=math.atan2(first.Z-center.Z,first.X-center.X)
   local lastAngle=math.atan2(last.Z-center.Z,last.X-center.X)
@@ -328,15 +328,18 @@ function Scenery.ConnectPassage(map,api)
   table.insert(points,last)
  end
  arc(rooms[5],start,a)
- -- The room floor overlaps the start of the slope. Keep water on that rim,
- -- then drop over its edge as a short cascade rather than burying it.
- local center=rooms[5]:GetAttribute("Center");local radius=rooms[5]:GetAttribute("Radius")+7
- local d=b-a;local o=a-center;local square=d.X*d.X+d.Z*d.Z;local dot=o.X*d.X+o.Z*d.Z
- local exit=(-dot+math.sqrt(dot*dot-square*(o.X*o.X+o.Z*o.Z-radius*radius)))/square
- local rim=a:Lerp(b,exit);rim=V.new(rim.X,center.Y+.25,rim.Z)
- table.insert(points,rim);roadSegments[#points-1]=true
- local below=a:Lerp(b,exit+.0005);table.insert(points,below);roadSegments[#points-1]=true;cascades[#points-1]=true
- for n=1,6 do if n/6>exit+.0005 then table.insert(points,a:Lerp(b,n/6));roadSegments[#points-1]=true end end
+ -- Follow the passage's level landings and the grade between them.
+ local offset=-right*11+V.new(0,.25,0)
+ local gradeFrom=(lane:GetAttribute("GradeFrom") or from)+offset
+ local gradeTo=(lane:GetAttribute("GradeTo") or to)+offset
+ local function channel(point)
+  if (point-points[#points]).Magnitude>.05 then
+   table.insert(points,point);roadSegments[#points-1]=true
+  end
+ end
+ channel(gradeFrom)
+ for n=1,6 do channel(gradeFrom:Lerp(gradeTo,n/6)) end
+ channel(b)
  arc(rooms[6],b,finish)
  model:SetAttribute("StreamStart",start);model:SetAttribute("StreamEnd",finish)
  local function piece(name,size,frame,tint,material)
@@ -348,7 +351,7 @@ function Scenery.ConnectPassage(map,api)
   if delta.Magnitude>.05 then
    local frame=CF.lookAt((p+q)/2,q)
    local water=piece("Passage stream water",V.new(3.1,.12,delta.Magnitude+.3),frame,RGB.fromRGB(46,108,121),E.Material.SmoothPlastic)
-   Scenery.WaterSurface(water,p,q,3.1,api);water:SetAttribute("SceneryWater",true);water:SetAttribute("PassageSection",roadSegments[n]==true);water:SetAttribute("SmallCascade",cascades[n]==true)
+   Scenery.WaterSurface(water,p,q,3.1,api);water:SetAttribute("SceneryWater",true);water:SetAttribute("PassageSection",roadSegments[n]==true)
    water:SetAttribute("From",p);water:SetAttribute("To",q)
    piece("Passage stream gravel",V.new(4.2,.08,delta.Magnitude+.3),frame*CF.new(0,-.12,0),RGB.fromRGB(94,120,116),E.Material.Pebble)
    for _,side in {-1,1} do piece("Passage stream bank",V.new(.55,.18,delta.Magnitude+.3),frame*CF.new(side*1.8,0,0),RGB.fromRGB(73,96,84),E.Material.Pebble) end
