@@ -1,8 +1,41 @@
 -- First-room working faces and a shallow coal hollow; saved IDs stay stable.
-local FirstRoom={Version=8}
+local FirstRoom={Version=9}
+local function setSign(sign,ore,text)
+ sign.Name=ore..'Sign';sign:SetAttribute('FrontText',text);sign:SetAttribute('BackText',text)
+ for _,label in sign:GetDescendants() do if label:IsA('TextLabel') then label.Text=text end end
+end
+
+local function convertWillowFace(map)
+ -- CopperWall is the stable ID of the manual deposit beside the willow.
+ local wall=map.CopperWall
+ local clay=map.ClayWall
+ local clayColor,clayText
+ local veins,sign={}
+ for _,part in map.Scenery:GetDescendants() do
+  if not part:IsA('BasePart') then continue end
+  if (part.CFrame.Position-clay.CFrame.Position).Magnitude<10 then
+   if part.Name=='Clay vein' then clayColor=part.Color end
+   if part.Name=='ClaySign' then clayText=part:GetAttribute('FrontText') end
+  end
+  if (part.CFrame.Position-wall.CFrame.Position).Magnitude<10 then
+   if part.Name=='Copper vein' then table.insert(veins,part) end
+   if part.Name=='CopperSign' then sign=part end
+  end
+ end
+ for _,vein in veins do vein.Name='Clay vein';vein.Color=clayColor end
+ setSign(sign,'Clay',clayText)
+ wall:SetAttribute('OreType','Clay')
+end
+
 function FirstRoom.Upgrade(map,api)
  api=api or {};local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local I=api.Instance or Instance;local E=api.Enum or Enum
  local room=map.ExplorationRooms['Willow Clay Quarry']
+ local version=room:GetAttribute('FirstRoomVersion')
+ local function finish(model)
+  convertWillowFace(map)
+  room:SetAttribute('FirstRoomVersion',FirstRoom.Version)
+  return model
+ end
  local function clearFaces()
   local faces=map:FindFirstChild('Valley rock faces');local finish=map:FindFirstChild('RoomFinish')
   for _,wall in map:GetChildren() do if wall:IsA('BasePart') and wall:GetAttribute('OreType') and (wall.CFrame.Position-room:GetAttribute('Center')).Magnitude<90 then
@@ -70,13 +103,14 @@ function FirstRoom.Upgrade(map,api)
  for x=1,#xs-1 do for z=1,#zs-1 do surface(clip(clip(clip(clip(disk,1,xs[x],true),1,xs[x+1],false),2,zs[z],true),2,zs[z+1],false),true) end end
 
  end
- if room:GetAttribute('FirstRoomVersion')==FirstRoom.Version then return room['First room workings'] end
- if room:GetAttribute('FirstRoomVersion') and room:GetAttribute('FirstRoomVersion')>=5 then local model=room['First room workings'];clearFaces();exposeCores(model);room:SetAttribute('FirstRoomVersion',FirstRoom.Version);return model end
- if room:GetAttribute('FirstRoomVersion') then
+ if version==FirstRoom.Version then return room['First room workings'] end
+ if version==8 then return finish(room['First room workings']) end
+ if version and version>=5 then local model=room['First room workings'];clearFaces();exposeCores(model);return finish(model) end
+ if version then
   local model=room['First room workings'];local color,material
   for _,p in model:GetChildren() do if p:IsA('WedgePart') then color=p.Color;material=p.Material;p:Destroy() end end
   rebuildFloor(model,model:GetAttribute('CoalGroundFrame'),76,color,material)
-  clearFaces();exposeCores(model);room:SetAttribute('FirstRoomVersion',FirstRoom.Version);return model
+  clearFaces();exposeCores(model);return finish(model)
  end
  local center=room:GetAttribute('Center')
  local ids={'ClayWall','ClayOutcrop1_2','ClayOutcrop1_3','CopperWall','CoalWall'}
@@ -106,10 +140,7 @@ function FirstRoom.Upgrade(map,api)
    if p.Name=='Weathered rock' then local at=f.Position;f=CF.new(at.X<0 and -13 or 13,at.Y,at.Z)*f.Rotation end
    p.CFrame=destination[id]*f
    if p.Name==oldOre..' vein' then p.Name=ore..' vein';p.Color=styles[ore].Color end
-   if p.Name==oldOre..'Sign' then
-    p.Name=ore..'Sign';p:SetAttribute('FrontText',styles[ore].Text);p:SetAttribute('BackText',styles[ore].Text)
-    for _,label in p:GetDescendants() do if label:IsA('TextLabel') then label.Text=styles[ore].Text end end
-   end
+   if p.Name==oldOre..'Sign' then setSign(p,ore,styles[ore].Text) end
   end
   wall:SetAttribute('OreType',ore)
  end
@@ -132,7 +163,7 @@ function FirstRoom.Upgrade(map,api)
   local at=ground:PointToObjectSpace(p.CFrame.Position)
   if math.abs(at.X)<18 and at.Z> -24 and at.Z<0 and math.abs(p.CFrame.Position.Y-center.Y)<.5 then p.CFrame+=V.new(0,depth(at.X,at.Z),0) end
  end end end end
- clearFaces();exposeCores(model);room:SetAttribute('FirstRoomVersion',FirstRoom.Version);model:SetAttribute('CoalGroundFrame',ground)
- return model
+ clearFaces();exposeCores(model);model:SetAttribute('CoalGroundFrame',ground)
+ return finish(model)
 end
 return FirstRoom

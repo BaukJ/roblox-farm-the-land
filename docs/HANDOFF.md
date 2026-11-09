@@ -1,3 +1,9 @@
+## 9 November 2026 - Willow-side clay
+
+The manual copper face nearest the willow is clay, with matching veins and sign. FirstRoom v9 applies the conversion before deposit stock initializes, including in older place drafts. The first room has three clay faces, one copper face and one coal face.
+
+RunCore and the main bake passed. In Studio Edit, Rojo supplied FirstRoom v9, the conversion was applied, and 15 floor/approach samples passed. The deposit was visually reviewed on desktop. No live mining or publication. The rebuilt place and editable-world assets also contain unrelated in-progress work and stay outside the source commit.
+
 ## 8 November 2026 - Fit notification ovals to text
 
 Ordinary and red warning notes measure their own text, retain12pixel side padding and centre independently. Long messages wrap within600pixels or the viewport minus24pixels. Font/viewport/message changes recalculate width; warning spacing follows ordinary note height.

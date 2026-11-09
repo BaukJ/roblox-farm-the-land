@@ -14,9 +14,9 @@ After the first successful miner finishes building, a saved one-time popup says 
 
 Only missing purchase requirements appear red. Affordable coins remain gold and available ores/frame credits retain normal text. Warehouse storage has a fixed green Deposit all button at the bottom, using the existing server-validated ore deposit action.
 
-## First-room working faces (8 November 2026)
+## First-room working faces
 
-The first room has two clay faces, two copper faces and one coal face. The former coal site is clay with one miner spot; the former copper site is coal with one miner spot. The original clay face keeps one miner spot, while the other two old clay sites become copper with no miner spots. Clay and coal have fully exposed ore faces and clear shoulders. The coal face sits1.5studs lower and3studs farther into the cliff, approached through a shallow sloping hollow. The tutorial points to the relocated clay face. Background miners work at matching clay/copper faces.
+The first room has three clay faces, one copper face and one coal face. The clay face nearest the willow and the copper face are for manual mining. The other two clay faces and the coal face each have one miner spot. Clay and coal have fully exposed ore faces and clear shoulders. The coal face sits1.5studs lower and3studs farther into the cliff, approached through a shallow sloping hollow. The tutorial points to the clay face at the former coal site. Background miners work at matching clay/copper faces.
 
 ## Shared ore block order (8 November 2026)
 

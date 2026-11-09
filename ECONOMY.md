@@ -1,6 +1,6 @@
 ## First-room miner layout (8 November 2026)
 
-The same two Clay miner spots are split between the two first-room clay faces, one each. The existing Coal spot moves with the coal face to the former copper site. Both first-room copper faces have no miner pads; the saved Copper_1 spot remains in room2. All placement IDs, miner production, prices and unlocks are unchanged.
+Two of the three first-room Clay faces each have one miner spot. The Clay face nearest the willow and the first-room Copper face are for manual mining. The first-room Coal face has one miner spot, and Copper_1 remains in room2.
 
 ## Shared manual deposit stock (8 November 2026)
 

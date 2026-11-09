@@ -3,8 +3,22 @@ local place=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local map
 local before=r.deserializePlace(fs.readFile('.tools/BeforeFirstRoom.rbxlx')):GetService('Workspace').MiningValley
 local room=map.ExplorationRooms['Willow Clay Quarry'];local center=room:GetAttribute('Center')
 local model=room['First room workings'];assert(B.Upgrade(map,r)==model)
-local expected={ClayWall='Clay',ClayOutcrop1_2='Clay',ClayOutcrop1_3='Copper',CopperWall='Copper',CoalWall='Coal'}
+local expected={ClayWall='Clay',ClayOutcrop1_2='Clay',ClayOutcrop1_3='Copper',CopperWall='Clay',CoalWall='Coal'}
 for id,ore in expected do assert(map[id]:GetAttribute('OreType')==ore);assert(#Visuals.Veins(map[id])==15,id..' veins') end
+local clayColor=Visuals.Veins(map.ClayWall)[1].Color
+for _,vein in Visuals.Veins(map.CopperWall) do assert(vein.Color==clayColor) end
+local willowSign
+for _,part in map.Scenery:GetDescendants() do
+ if part:IsA('BasePart') and part.Name=='ClaySign' and (part.CFrame.Position-map.CopperWall.CFrame.Position).Magnitude<10 then
+  willowSign=part
+  break
+ end
+end
+assert(willowSign and willowSign:GetAttribute('FrontText')=='CLAY\n◉ 2 each')
+assert(willowSign:GetAttribute('BackText')==willowSign:GetAttribute('FrontText'))
+for _,label in willowSign:GetDescendants() do
+ if label:IsA('TextLabel') then assert(label.Text==willowSign:GetAttribute('FrontText')) end
+end
 assert((map.ClayOutcrop1_2.CFrame.Position-before.CoalWall.CFrame.Position).Magnitude<.001)
 assert((map.CopperWall.CFrame.Position-before.ClayOutcrop1_2.CFrame.Position).Magnitude<.001)
 assert((map.CoalWall.CFrame.Position-(before.CopperWall.CFrame*r.CFrame.new(0,-1.5,3)).Position).Magnitude<.001)
