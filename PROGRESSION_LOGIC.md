@@ -5,6 +5,7 @@
 These are design constraints, not fixed tuning values. Honour them whenever XP, prices, durability, resources or unlocks change. Add rules here as decisions are made; update the matching checks too.
 
 - Admin gameplay reset recreates the character at the village spawn, clears carried gameplay progress/tutorial flags and local dismissal/menu state, and restores full health/energy. Paid entitlements, unused frame credits, pending paid delivery and analytics cohort progress remain protected. If avatar reloading fails, return an existing live rig to spawn; report failure if no live rig can be restored.
+- Admin God grants use the existing additive energy, cash and warehouse ore actions and add ten fresh torches to the bag. Admin grants can leave storage over capacity. Orbs and drinks retain their pending shop delivery when the bag is full. Max shop actions grant gameplay ranks and ore drop-off. Second-bag ranks require existing ownership, and paid pass ownership remains server-verified by Roblox. God grants minecart ownership without writing its location or cargo.
 
 - Progression should be gradual but steady, with clear goals combining XP/levels, money and accessible ores. The first few levels should come slightly more easily than later levels.
 - The first level-up (level 1 to 2) requires 50 XP and unlocks Continuous mining for 60 coins: just over one starter trip of 29 Clay worth58 coins, allowing one bag space for the pickaxe. Later XP thresholds retain their previous pacing minus50 total XP.

@@ -15,7 +15,7 @@ local ok,err=pcall(function()
  assert(ore.LocalTransparencyModifier==0 and ore:FindFirstChildOfClass("SurfaceGui").Caption.TextTransparency==0,"Ore sign faded")
  local pass=map.Shortcuts.Road1.PassSign;p.Shortcuts:SetAttribute("Road1",true);root.CFrame=origin;task.wait(.5)
  assert(pass.LocalTransparencyModifier>.99 and not pass:FindFirstChildOfClass("SurfaceGui").Enabled,"Cleared passage sign reappeared")
- p:SetAttribute("LocalDebugEnabled",true);assert(p.PlayerGui.StudioDebug.Controls.Fly.Text=="Fly: OFF")
+ p:SetAttribute("LocalDebugEnabled",true);assert(p.PlayerGui.StudioDebug.Controls.Actions.Fly.Text=="Fly: OFF")
  print("PASS CLIENT Studio fly/no-clip cleanup, path-only fade, persistent shop/ore signs and cleared-passage sign hiding")
 end)
 p.Shortcuts:SetAttribute("Road1",savedRoad);root.CFrame=origin

@@ -9,10 +9,15 @@ local resetRequests={}
 function Debug.Allowed(player)
  return RunService:IsStudio() or Config.AdminUserIds[player.UserId]==true
 end
-function Debug.Execute(player,action,value)
- -- The server enforces this, even if a live client manually sends a debug request.
- if not Debug.Allowed(player) or not player:GetAttribute("ProfileReady") then return end
- if action=="EventDate" then
+local function execute(player,action,value)
+ if action=="God" then
+  for _,grant in {"CompleteTutorial","Level100","TempleUpgrades","ItemUpgrades","WarehouseUpgrades","Energy","Money","Ores","Pickaxe","Orb","EnergyDrink"} do
+   execute(player,grant)
+  end
+  player:SetAttribute("Torches",(player:GetAttribute("Torches") or 0)+10)
+  player:SetAttribute("MinecartOwned",true)
+  return "God grants applied."
+ elseif action=="EventDate" then
   local clock=require(game.ReplicatedStorage.Mining.EventClock)
   if not clock.ValidDays(value) then return "Enter a whole number of days between -36525 and 36525." end
   require(script.Parent.SeasonalService).SetDays(value)
@@ -55,6 +60,15 @@ function Debug.Execute(player,action,value)
  elseif action=="TempleUpgrades" then
   for id in pairs(Config.PersonalUpgrades) do player:SetAttribute(id,Config.Upgrades[id].MaxLevel) end
   return "All temple upgrades mastered."
+ elseif action=="ItemUpgrades" then
+  local maxRank=Config.Upgrades.BagCapacity.MaxLevel
+  player:SetAttribute("BagCapacity",maxRank)
+  if player:GetAttribute("SecondPouchOwned")==true then player:SetAttribute("SecondPouchRank",maxRank) end
+  return "Item shop upgrades maxed."
+ elseif action=="WarehouseUpgrades" then
+  player:SetAttribute("WarehouseCapacity",Config.Upgrades.WarehouseCapacity.MaxLevel)
+  player:SetAttribute("OreDropOffOwned",true)
+  return "Warehouse upgrades maxed."
  elseif action=="Orb" then
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+1)
   Drinks.Deliver(player,{TeleportCrystals=1})
@@ -76,6 +90,11 @@ function Debug.Execute(player,action,value)
   player:SetAttribute("EquippedPickaxeItem",item.Name); player:SetAttribute("EquippedPickaxe",id); Shop.Give(player)
   return "Best pickaxe equipped."
  end
+end
+function Debug.Execute(player,action,value)
+ -- The server enforces this, even if a live client manually sends a debug request.
+ if not Debug.Allowed(player) or not player:GetAttribute("ProfileReady") then return end
+ return execute(player,action,value)
 end
 function Debug.Cleanup(player) resetRequests[player]=nil end
 return Debug

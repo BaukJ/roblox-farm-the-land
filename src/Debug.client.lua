@@ -4,34 +4,41 @@ local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
 local Clock=require(mining:WaitForChild("EventClock"))
 local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Size=UDim2.fromOffset(700,278);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
+local panel=Instance.new("Frame");panel.Name="Controls";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-35);panel.BackgroundColor3=UI.Colors.Panel;panel.Parent=gui
 UI.Text(panel,"ADMIN",UDim2.new(1,-48,0,34),UDim2.fromOffset(8,0),18)
 UI.Button(panel,"X",UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),function() player:SetAttribute("LocalDebugEnabled",false) end)
-for i,entry in ipairs({{"Level up","LevelUp"},{"Level 100","Level100"},{"+10,000 energy","Energy"},{"+◉ 100 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"},{"+1 orb","Orb"},{"+1 energy drink","EnergyDrink"}}) do
- local button=UI.Button(panel,entry[1],UDim2.new(1/5,-10,0,52),UDim2.new(((i-1)%5)/5,12,0,40+math.floor((i-1)/5)*60),function()
-  if entry[2]=="Level100" or entry[2]=="LevelUp" then
+local actions=Instance.new("ScrollingFrame");actions.Name="Actions";actions.Position=UDim2.fromOffset(12,40);actions.Size=UDim2.new(1,-24,1,-88);actions.BackgroundTransparency=1;actions.BorderSizePixel=0;actions.CanvasSize=UDim2.new();actions.AutomaticCanvasSize=Enum.AutomaticSize.Y;actions.ScrollingDirection=Enum.ScrollingDirection.Y;actions.ScrollBarThickness=5;actions.Parent=panel
+local grid=Instance.new("UIGridLayout");grid.CellPadding=UDim2.fromOffset(8,8);grid.SortOrder=Enum.SortOrder.LayoutOrder;grid.Parent=actions
+local actionCount=0
+local function addAction(label,action,callback)
+ actionCount+=1
+ local button=UI.Button(actions,label,UDim2.new(),nil,callback or function()
+  if action=="God" or action=="Level100" or action=="LevelUp" then
    local hud=player.PlayerGui:FindFirstChild("MiningHUD")
    local skip=hud and hud:FindFirstChild("SkipLevelUpPopups")
-   if skip then skip:Fire(entry[2]=="Level100") end
+   if skip then skip:Fire(action~="LevelUp") end
   end
-  mining.GameRequest:FireServer("Debug",entry[2])
- end);button.Name=entry[2]
+  mining.GameRequest:FireServer("Debug",action)
+ end)
+ button.Name=action;button.LayoutOrder=actionCount
+ return button
 end
-local fly=UI.Button(panel,"Fly: OFF",UDim2.new(1/5,-10,0,52),UDim2.new(0,12,0,160),function() mining.GameRequest:FireServer("Debug","Fly") end);fly.Name="Fly"
-UI.Button(panel,"All temple upgrades",UDim2.new(1/5,-10,0,52),UDim2.new(2/5,12,0,160),function() mining.GameRequest:FireServer("Debug","TempleUpgrades") end).Name="TempleUpgrades"
+local god=addAction("God","God")
+god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42,29,12)
+for _,entry in {{"Level up","LevelUp"},{"Level 100","Level100"},{"+10,000 energy","Energy"},{"+◉ 100 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"+1 orb","Orb"},{"+1 energy drink","EnergyDrink"},{"All temple upgrades","TempleUpgrades"},{"Max item upgrades","ItemUpgrades"},{"Max warehouse upgrades","WarehouseUpgrades"},{"Complete tutorial","CompleteTutorial"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}} do
+ addAction(entry[1],entry[2])
+end
+local fly=addAction("Fly: OFF","Fly")
 local armedUntil=0;local reset
-UI.Button(panel,"Complete tutorial",UDim2.new(1/5,-10,0,52),UDim2.new(3/5,12,0,160),function()
- mining.GameRequest:FireServer("Debug","CompleteTutorial")
-end).Name="CompleteTutorial"
-reset=UI.Button(panel,"Reset progress",UDim2.new(1/5,-10,0,52),UDim2.new(1/5,12,0,160),function()
+reset=addAction("Reset progress","ResetProgress",function()
  if os.clock()<armedUntil then
   armedUntil=0;reset.Text="Reset progress";player:SetAttribute("LocalDebugEnabled",false);mining.GameRequest:FireServer("Debug","ResetConfirm")
  else
   armedUntil=os.clock()+8;reset.Text="Confirm reset • erases progress";mining.GameRequest:FireServer("Debug","ResetProgress")
   local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text="Reset progress" end end)
  end
-end);reset.Name="ResetProgress";reset.BackgroundColor3=Color3.fromRGB(130,60,56)
-UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases",UDim2.new(1,-24,0,42),UDim2.fromOffset(12,224),12)
+end);reset.BackgroundColor3=Color3.fromRGB(130,60,56)
+UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases",UDim2.new(1,-24,0,42),UDim2.new(0,12,1,-44),12)
 local dateOpen=false;local update
 local datePanel=Instance.new("Frame");datePanel.Name="EventDatePopup";datePanel.AnchorPoint=Vector2.new(.5,.5);datePanel.Position=UDim2.fromScale(.5,.5);datePanel.Size=UDim2.fromOffset(460,364);datePanel.BackgroundColor3=UI.Colors.Panel;datePanel.BorderSizePixel=0;datePanel.Visible=false;datePanel.Parent=gui
 Instance.new("UICorner",datePanel).CornerRadius=UDim.new(0,12)
@@ -72,10 +79,10 @@ saveDate=UI.Button(datePanel,"Save",UDim2.new(1,-32,0,38),UDim2.fromOffset(16,31
  mining.GameRequest:FireServer("Debug","EventDate",value);closeDate()
 end);saveDate.Name="SaveDate"
 days:GetPropertyChangedSignal("Text"):Connect(renderDate)
-UI.Button(panel,"Date override",UDim2.new(1/5,-10,0,52),UDim2.new(4/5,12,0,160),function()
+addAction("Date override","DateOverride",function()
  if player:GetAttribute("AdminEnabled")~=true then return end
  days.Text=tostring(Clock.Days());dateOpen=true;renderDate();update()
-end).Name="DateOverride"
+end)
 local dateElapsed=0;game:GetService("RunService").Heartbeat:Connect(function(dt)
  dateElapsed+=dt;if dateElapsed<.2 then return end;dateElapsed=0
  if datePanel.Visible then renderDate() end
@@ -92,11 +99,14 @@ for _,attribute in {"AdminEnabled","LocalDebugEnabled","StudioFlying"} do player
 Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
-UI.Responsive(gui,function(small,viewport)
- panel.Size=UDim2.fromOffset(700,278)
- local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
- if viewport.X<100 or viewport.Y<100 then return end
- scale.Scale=math.clamp(math.min(1,(viewport.Y-100)/278,(viewport.X-20)/700),.1,1)
+UI.Responsive(gui,function(_,viewport)
+ if viewport.X<100 or viewport.Y<200 then return end
+ local width=math.min(700,viewport.X-20)
+ local columns=math.clamp(math.floor(width/130),2,5)
+ local contentHeight=math.ceil(actionCount/columns)*60-8
+ panel.Size=UDim2.fromOffset(width,math.min(contentHeight+88,viewport.Y-100))
+ grid.FillDirectionMaxCells=columns
+ grid.CellSize=UDim2.fromOffset(math.floor((width-24-5-(columns-1)*8)/columns),52)
  local dateScale=datePanel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",datePanel)
  dateScale.Scale=math.clamp(math.min(1,(viewport.Y-32)/364,(viewport.X-24)/460),.1,1)
 end)

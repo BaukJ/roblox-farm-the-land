@@ -1,7 +1,7 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
+for _,action in ipairs({'God','ItemUpgrades','WarehouseUpgrades','EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
@@ -57,6 +57,47 @@ local old=admin.leaderstats.Cash.Value;debugTools.Execute(admin,"Money");assert(
 local pending=adminAttrs.PendingTeleportCrystals;debugTools.Execute(admin,"Orb");assert(adminAttrs.PendingTeleportCrystals==pending,"Unready profiles cannot receive orbs")
 adminAttrs.XP=37;debugTools.Execute(admin,"Level100");assert(adminAttrs.XP==37,'Unready profile cannot jump levels')
 print('PASS account-only live admin, profile guard and reset confirmation')
+
+adminAttrs={}
+for _,action in {"God","ItemUpgrades","WarehouseUpgrades"} do assert(debugTools.Execute(admin,action)==nil) end
+adminAttrs.ProfileReady=true
+assert(debugTools.Execute(admin,"ItemUpgrades"))
+assert(adminAttrs.BagCapacity==Config.Upgrades.BagCapacity.MaxLevel)
+assert(not adminAttrs.SecondPouchOwned and not adminAttrs.SecondPouchRank and not adminAttrs.WarehouseCapacity)
+adminAttrs.SecondPouchOwned=true;adminAttrs.SecondPouchRank=2
+assert(debugTools.Execute(admin,"ItemUpgrades"))
+assert(adminAttrs.SecondPouchRank==Config.Upgrades.BagCapacity.MaxLevel)
+assert(debugTools.Execute(admin,"WarehouseUpgrades"))
+assert(adminAttrs.WarehouseCapacity==Config.Upgrades.WarehouseCapacity.MaxLevel and adminAttrs.OreDropOffOwned)
+assert(not adminAttrs.DoubleShelvesOwned and not adminAttrs.Level)
+
+adminAttrs={ProfileReady=true,SecondPouchOwned=true,Energy=27,Torches=2,ChecklistStep=4}
+admin.leaderstats.Cash.Value=5
+admin.Warehouse={}
+for ore in pairs(Config.Ores) do admin.Warehouse[ore]={Value=7} end
+assert(debugTools.Execute(admin,"God"))
+assert(adminAttrs.Level==100 and adminAttrs.XP==Progression.XPForLevel(100))
+local best=Config.PickaxeOrder[#Config.PickaxeOrder]
+local pickaxe=admin.BestPickaxe
+assert(pickaxe.Kind==best and pickaxe.Durability==Config.Pickaxes[best].Durability and adminAttrs.EquippedPickaxeItem==pickaxe.Name)
+assert(adminAttrs.Energy==10027 and admin.leaderstats.Cash.Value==100000005 and adminAttrs.Torches==12)
+for _,value in pairs(admin.Warehouse) do assert(value.Value==1007) end
+for id in Config.PersonalUpgrades do assert(adminAttrs[id]==Config.Upgrades[id].MaxLevel) end
+assert(adminAttrs.TeleportCrystals==1 and adminAttrs.EnergyDrinks==1)
+assert(adminAttrs.ChecklistStep==0 and adminAttrs.EnergyChecklistStep==5 and adminAttrs.TutorialSeenStep==3)
+assert(adminAttrs.BagCapacity==Config.Upgrades.BagCapacity.MaxLevel and adminAttrs.SecondPouchRank==adminAttrs.BagCapacity)
+assert(adminAttrs.WarehouseCapacity==Config.Upgrades.WarehouseCapacity.MaxLevel and adminAttrs.OreDropOffOwned)
+assert(not adminAttrs.DoubleShelvesOwned and not adminAttrs.DoubleXPOwned)
+assert(adminAttrs.MinecartOwned and adminAttrs.MinecartX==nil,"New minecarts use the normal spawn")
+adminAttrs.MinecartX=42;adminAttrs.MinecartY=5;adminAttrs.MinecartZ=17;adminAttrs.MinecartYaw=1
+adminAttrs.TestFullBag=true;adminAttrs.XP+=123
+assert(debugTools.Execute(admin,"God"))
+assert(adminAttrs.MinecartX==42 and adminAttrs.MinecartY==5 and adminAttrs.MinecartZ==17 and adminAttrs.MinecartYaw==1)
+assert(admin.BestPickaxe==pickaxe and adminAttrs.XP==Progression.XPForLevel(100)+123)
+assert(adminAttrs.PendingTeleportCrystals==1 and adminAttrs.PendingEnergyDrinks==1 and adminAttrs.Torches==22)
+assert(adminAttrs.Energy==20027 and admin.leaderstats.Cash.Value==200000005)
+for _,value in pairs(admin.Warehouse) do assert(value.Value==2007) end
+print("PASS God bundle, repeat grants, cart position, capacity overflow and separate shop upgrades")
 
 RunService.IsStudio=function() return true end
 local attrs={ProfileReady=true};local studio={GetAttribute=function(_,key)return attrs[key] end,SetAttribute=function(_,key,value)attrs[key]=value end}

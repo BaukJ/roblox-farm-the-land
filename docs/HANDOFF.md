@@ -1,3 +1,9 @@
+## 9 November 2026 - Admin God and shop upgrades
+
+The gold God button is first. It combines the existing admin grants with max bag and warehouse upgrades, ten torches and minecart ownership. Existing carts keep their location and cargo fields. Max item upgrades also maxes an owned second bag. Max warehouse upgrades includes ore drop-off. Roblox still verifies paid passes.
+
+RunCore passed in PowerShell 7, and the tracked place was rebuilt. The Rojo mapping was regenerated. Studio was in an active minecart playtest, which was left open. Edit-mode synchronization and native desktop and touch layout checks remain pending.
+
 ## 9 November 2026 - Minecart physics
 
 Step assist now detects rises up to 0.9 studs, with extra drive force for the taller steps and more clearance under the chassis. RunCore and the rebuilt place passed. The upper end of the step range still needs Studio testing.
