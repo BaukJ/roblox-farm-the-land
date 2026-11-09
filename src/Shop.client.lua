@@ -195,7 +195,7 @@ local function drawPickaxes()
    UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
   end)
  end
- UI.Text(footer,"Tap a pickaxe to buy. Ores are trade-ins; each tool uses one bag space.",UDim2.fromScale(1,1))
+ UI.Text(footer,"Tap a pickaxe to buy. You can use ores from your bag or warehouse. Each tool uses one bag space.",UDim2.fromScale(1,1))
 end
 local function drawUpgrades()
  local warehousePage=mode=="WarehouseUpgrades"

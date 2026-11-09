@@ -783,7 +783,7 @@ gcLgc4RKxr21zq2UlJSM]]></BinaryString>
 			<bool name="CharacterBreakJointsOnDeath">true</bool>
 			<float name="CharacterJumpHeight">7.19999981</float>
 			<float name="CharacterJumpPower">50</float>
-			<float name="CharacterMaxSlopeAngle">89</float>
+			<float name="CharacterMaxSlopeAngle">70</float>
 			<bool name="CharacterUseJumpPower">true</bool>
 			<float name="CharacterWalkSpeed">16</float>
 			<bool name="ClassicDeath">true</bool>

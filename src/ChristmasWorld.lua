@@ -190,7 +190,7 @@ function World.Upgrade(map,api)
  local board=label(anchor,'EventTitle','CHRISTMAS EVENT',650,110,0);board.MaxDistance=400;board:SetAttribute('WorldTitleWidth',132);board:SetAttribute('WorldTitleHeight',22.275)
  local notice=part('Advent calendar notice',V.new(18,6,1),CF.new(30,4,100)*CF.Angles(0,-.3,0),green,E.Material.Wood,false)
  local surface=I.new('SurfaceGui');surface.Name='Calendar instructions';surface.Face=E.NormalId.Front;surface.CanvasSize=(api.Vector2 or Vector2).new(720,240);surface.LightInfluence=0;surface.Parent=notice
- local instructions=I.new('TextLabel');instructions.Size=U.fromScale(.92,.9);instructions.Position=U.fromScale(.04,.05);instructions.BackgroundTransparency=1;instructions.Font=E.Font.GothamBold;instructions.TextColor3=gold;instructions.TextScaled=true;instructions.Text='1–25 DECEMBER\nOpen today\'s numbered present.\nMissed days stay closed. Dates use UTC.';instructions.Parent=surface
+ local instructions=I.new('TextLabel');instructions.Size=U.fromScale(.92,.9);instructions.Position=U.fromScale(.04,.05);instructions.BackgroundTransparency=1;instructions.Font=E.Font.GothamBold;instructions.TextColor3=gold;instructions.TextScaled=true;instructions.Text='1–25 DECEMBER\nOpen today\'s numbered present.\nMissed days stay closed.';instructions.Parent=surface
  return world
 end
 return World

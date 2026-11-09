@@ -10,5 +10,5 @@ game:GetService('RunService').Heartbeat:Connect(function()
  title.Text=heading;title.Visible=heading~=''
  detail.Text=caption;detail.Visible=caption~=''
  if heading=='' then detail.Position=UDim2.fromScale(.05,.1);detail.Size=UDim2.fromScale(.9,.8)
- else detail.Position=UDim2.fromScale(.05,.57);detail.Size=UDim2.fromScale(.9,.26) end
+ else detail.Position=UDim2.fromScale(.05,.5);detail.Size=UDim2.fromScale(.9,.38) end
 end)

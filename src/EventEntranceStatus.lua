@@ -1,5 +1,5 @@
 -- Authored entrance dressing; the server owns which barriers collide.
-local Entrance={Version=3}
+local Entrance={Version=4}
 local leaves={['Open gate horizontal']=true,['Open iron gate bar']=true,['Iron spear finial']=true,['Gate scroll diamond']=true,['Scroll inset']=true}
 local function visible(model,shown)
  for _,v in model:GetDescendants() do
@@ -88,7 +88,7 @@ function Entrance.Upgrade(map,api)
   local constraint=I.new('UITextSizeConstraint');constraint.MinTextSize=12;constraint.MaxTextSize=limit;constraint.Parent=label;return label
  end
  local title=text('Title',U.fromScale(.05,.12),U.fromScale(.9,.34),64,true);title.Text='Special events';title.Visible=false
- local detail=text('Countdown',U.fromScale(.05,.1),U.fromScale(.9,.8),38,false);detail.Text='There is no special event on at the moment. Come back another day.'
+ local detail=text('Countdown',U.fromScale(.05,.1),U.fromScale(.9,.8),54,true);detail.TextColor3=C.fromRGB(255,238,197);detail.TextStrokeColor3=C.fromRGB(35,20,10);detail.TextStrokeTransparency=.15;detail.Text='There is no special event on at the moment. Come back another day.'
  local turn=frame*CF.new(11,0,-13)*CF.Angles(0,math.rad(30),0)*CF.new(-11,0,13)*frame:Inverse()
  for _,p in board:GetDescendants() do if p:IsA('BasePart') then p.CFrame=turn*p.CFrame end end
  visible(halloween,false);visible(snow,false);root:SetAttribute('StatusMode','Works')

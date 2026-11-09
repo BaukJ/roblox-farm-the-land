@@ -25,6 +25,7 @@ local wall=root['Passage stop'];assert(wall.Size.X>=32 and wall.Size.Y>=64 and w
 local frame=root:GetAttribute('EntranceFrame')
 assert(frame:PointToObjectSpace(wall.CFrame.Position).Z==-8,'Barrier must stop the body before the return boundary')
 assert(frame:VectorToObjectSpace(panel.CFrame.LookVector).X<-.4,'Board must face inward toward path')
-assert(gui.Countdown.TextColor3.R<.2 and gui.Countdown.TextStrokeTransparency<1,'Carved lettering needs dark recess and light bevel')
+assert(gui.Countdown.TextColor3.R>.95 and gui.Countdown.TextStrokeColor3.R<.2 and gui.Countdown.TextStrokeTransparency<=.2,'Small lettering needs strong cream/dark contrast')
+assert(gui.Countdown:FindFirstChildOfClass('UITextSizeConstraint').MaxTextSize>=54,'Small lettering must remain readable')
 assert(game:GetService('StarterPlayer').StarterPlayerScripts.EventNotice)
 print('PASS baked works/closed gates/snow bank/open transitions, server collision restoration, notice hierarchy, repeat safety and every existing world object preserved')

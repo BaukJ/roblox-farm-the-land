@@ -78,6 +78,52 @@ RunCore (including exact capacity-limited receipts), full source compilation, bu
 
 EventEntrance v11 ends the worn surface and foundation at the square western edge X=-42.5. First edging stones move two studs toward the gate. Foundation top is lowered to -0.12 beneath meadow grass, removing coplanar ground/grass flicker beside the rocks. Source synchronized through the existing Rojo session and edit scene refreshed; canonical assets/place rebuilt from the current place. Native EDIT boundary/support checks and 378 floor/grass rays passed, with desktop visual review. Baked preservation checks cover the gate and every other map child. No new Play walking/cart or phone test; no gameplay changes, RunCore not rerun. No publication/push. Existing unrelated changes and generated artifacts containing them remain outside this source commit.
 
+## 8 November 2026 - Explicit Christmas edit-mode refresh
+
+Added tools/RefreshChristmas.lua and documented script-only Rojo versus edit geometry. The helper refuses Play, uses a fresh builder clone to avoid cached requires, applies the authored version and creates undo waypoints. Existing open Studio scene still shows two lodges because only the Play copy runs the updated generator. Both node_repl and cua_repl failed to initialize with “failed to write kernel assets: The system cannot find the path specified”; live edit refresh could not be performed in this chat. User can execute the helper after sync or reopen the rebuilt canonical place in the same Studio window. No publication/push.
+
+## 8 November 2026 - Next-present countdown
+
+Christmas.client adds a live next-midnight UTC countdown beneath the festive reward, using EventClock including admin offsets. Hours/minutes switch to minutes/seconds below3600seconds; singular/plural units and fractional final seconds handled. An open card becomes today-ready at midnight; after day25 it says More presents next December. Card maximum340×274 with a40pixel close button. No reward/calendar/claim changes.
+
+Extracted actual formatter checks passed24hours,3661/3600/3599/61/fractional seconds, midnight/day25 readiness and post-advent state. Client compilation, main build and diff checks passed; Rojo mapping regenerated. Studio visual/mobile checks remain with the user. Existing unrelated source edits, including ChristmasWorld notice wording, preserved. No publication/push/profile changes.
+
+## 8 November 2026 - Right tree line and round elf hats
+
+ChristmasWorld v10 shifts the entering-right border firs20studs outward to X−68..−74, matching the preceding wall widening. All six elves now have round tapered red/green hats made from24 thin circular sections, round white brims and top gold bells, replacing WedgeParts. Source and baked geometry updated; unrelated work preserved.
+
+Main build, Luau compilation, baked repeat/preservation/right-tree-offset/144 round hat sections and existing gift/bench/fire/boundary checks passed. Rojo mapping regenerated. No gameplay changes; RunCore not rerun. Studio visual/collision checks remain with the user. No publication/push or profile changes.
+
+## 8 November 2026 - Slightly wider right side and usable lodge seats
+
+ChristmasWorld v9 widens the entering-right side20studs: authored minimum X−95, invisible wall−80, hill centre−107 and floor apron minimum−133. Left side/lodge unchanged. All six lodge Seat parts explicitly enable CanTouch and disable Disabled; the shared scenery helper had set CanTouch=false, preventing ordinary touch-based seating. Their5× recovery and village-shopping exclusion remain.
+
+RunCore, annual event regression, baked current-world preservation/repeat/seat touch/enabled/recovery and snow-floor checks, rebuild and diff checks passed. Rojo project regenerated. Studio/native sitting validation remains with the user. No publication/push or profile changes. Existing unrelated work preserved.
+
+## 8 November 2026 - Correct entering-left layout and restore full snow walls
+
+ChristmasWorld v8 corrects the previous side interpretation: positive local X is left when entering along +Z. Holly Lodge is at X91; the wide side is positive X, with authored bounds−75..180 and inset walls−60/165. Border trees and lodge elves follow the flipped layout. Restored original side hill52×48 and rear hill48×52 footprints; a snow apron beneath them reaches X−113..218/Z418. Front hills remain absent. Tree,25 presents and festive reward card retained.
+
+RunCore, annual seasonal regression, baked preservation/repeat/lodge-left/snow-floor extents checks, main build and diff checks passed. Rojo project regenerated. Native Studio checks remain delegated to the user. No publication/push or profile changes. Generated files include unrelated existing work and remain outside the source commit.
+
+## 8 November 2026 - Narrower Christmas clearing and festive gift card
+
+ChristmasWorld v7 removes front snow hills and Starfall Lodge, trims105studs from the right (floor local X−180..75) and retains the tree/gifts in place. Side/rear invisible walls move inward to X−165/60 and Z365. Snow hills sit just beyond those walls entirely over the snow floor, with no front protrusion into the village. Border firs and the displaced lodge elf move within the narrower clearing. Holly Lodge retains six5× recovery seats and its fireplace. Client snow/inside detection, saved positions and movement/seasonal guard follow asymmetric authored bounds with compatibility defaults.
+
+Successful advent claims send a server-authored AdventGift payload to a340×234maximum compact festive card with reward/date, UI gift art and a Lovely! close button. The generic success banner is suppressed only for AdventGift; failures retain normal feedback. No full-screen backdrop.
+
+RunCore (including confirmed reward payload checks), annual scheduling/service regression, baked preservation/repeat and hill extents/remaining lodge/seat/fire checks, compilation and diff checks passed. Main place rebuilt from the current map preserving unrelated work. Studio synchronization, visual/collision and mobile interaction checks intentionally left to the user; Rojo mapping regenerated. No publication/push/profile changes. Generated assets and main place still include prior unrelated work.
+
+## 7 November 2026 - Christmas scenery and lodge recovery
+
+ChristmasWorld v6 adds lit brick hearths in both lodges, twelve usable seats with5× recovery and no village shop/browsing access, larger detailed elf faces with raised hats, an unobstructed green advent notice and rounded snow hills immediately outside the retained invisible perimeter. Present lids, top ribbons and bows animate together on a new local claim, with gold sparkles and a warm opened glow. Initial loaded claims open without replaying the burst.
+
+RunCore, current-baseline BakedChristmas preservation/repeat/seat/fire/hill checks, main bake/build and diff checks passed. Rojo project regenerated; no Studio synchronization or native visual/collision/mobile checks performed, as requested. Open the rebuilt canonical MiningValley-Shop.rbxlx for geometry review. No publication/push/profile changes. Existing unrelated changes preserved; generated assets/main place include those changes and remain outside the source commit.
+
+## 7 November 2026 - Readable small notice text
+
+EventEntranceStatus v4 replaces the low-contrast small carving with bold cream lettering and a dark outline, increasing its font cap38→54. EventNotice gives the countdown38% of board height starting halfway down, allowing wrapping without crowding the heading. The angled timber board and physical barriers retain their positions. Rebuilt assets/main place and Rojo sources updated. Baked preservation/contrast/font checks and native EDIT collision/floor/text-fit suite passed. Desktop and iPhone portrait EDIT views reviewed; no new live-client/touch or physical-phone test, no publication/push or profile changes. Temporary review state restored. Existing unrelated work remains outside commit.
+
 ## 7 November 2026 - Inward-facing carved notice and safer barrier spacing
 
 EventEntranceStatus v3 rotates the complete board30degrees toward the path. Lighter timber carries dark recessed lettering with a pale bevel instead of white/gold print. Works, closed Halloween leaves, snow bank and their continuous32×64 collider move8studs toward the village, so ordinary bodies stop before the server return boundary at localZ−3. Recovery still protects players already beyond closed access; opening clears the wall as before.

@@ -26,7 +26,7 @@ local ok,err=pcall(function()
   local at=frame*Vector3.new(point[1],4,point[2]);local floor=workspace:Raycast(at,Vector3.new(0,-10,0),params)
   assert(floor and floor.Normal.Y>.6,'Notice board approach lacks floor')
  end
- gui.Title.Visible=true;gui.Title.Text='Halloween Event';gui.Countdown.Text='Ends in 3 hours 4 minutes';gui.Countdown.Position=UDim2.fromScale(.05,.57);gui.Countdown.Size=UDim2.fromScale(.9,.26)
+ gui.Title.Visible=true;gui.Title.Text='Halloween Event';gui.Countdown.Text='Ends in 3 hours 4 minutes';gui.Countdown.Position=UDim2.fromScale(.05,.5);gui.Countdown.Size=UDim2.fromScale(.9,.38)
  task.wait(.1);assert(gui.Title.TextFits and gui.Countdown.TextFits)
  gui.Title.Visible=false;gui.Countdown.Text='There is no special event on at the moment. Come back another day.';gui.Countdown.Position=UDim2.fromScale(.05,.1);gui.Countdown.Size=UDim2.fromScale(.9,.8)
  task.wait(.1);assert(gui.Countdown.TextFits)
