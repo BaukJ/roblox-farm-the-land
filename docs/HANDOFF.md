@@ -1,3 +1,7 @@
+## 9 November 2026 - Warehouse shortcut entrance cliff
+
+Trimmed 13 studs from the east end of the entrance shoulder cliff to clear the left side of the warehouse descent. The rebuilt place includes the trim, and older maps receive it on startup or through the existing `SyncStudioObjects.txt` command after Rojo sync. RunCore, BakedCliffs, and an offline before/after lane check passed. The rest of the baked workspace matched the previous build. Studio sync and walkthrough are with BaukMaster.
+
 ## 9 November 2026 - Valley passage floor joins
 
 The active cloud-draft playtest was still using the old baked slopes, even after the local place had been rebuilt. The server now applies the passage upgrades to older main-valley geometry at startup, after the existing room migrations. The current Studio server preview was refreshed in place without restarting the client. Native floor raycasts measured the largest adjacent height change over 0.2 studs dropping from 3.50 to 0.07 on the Willow to Limestone shortcut and from 2.54 to 0.07 on Limestone to Old Zinc, with continuous floor support on both routes. The connected Studio Edit scene was subsequently refreshed with the synced source modules and saved to the Roblox draft. Edit-mode native raycasts measured 3.50 to 0.07 studs on the shortcut and 2.54 to 0.05 on Limestone to Old Zinc, with zero gaps. Studio confirmed the draft save.

@@ -21,8 +21,20 @@ local obsolete={
  ["Forest boundary"]=true,["Winter boundary"]=true,["Passage stop"]=true,
  ["Distant bedrock"]=true,
 }
+function Collision.TrimWarehouseShoulder(map,api)
+ local boundary=map:FindFirstChild("MapBoundary")
+ local cliff=boundary and boundary:FindFirstChild("Entrance shoulder cliff")
+ if not cliff or cliff.Size.X~=70 then return end
+ local V=api and api.Vector3 or Vector3
+ -- Bring the east face from X=80 to X=67, beyond the descent's left wall.
+ local trim=V.new(13,0,0)
+ cliff.Size-=trim
+ cliff.CFrame-=trim/2
+end
+
 function Collision.Apply(map,api)
  local V=api and api.Vector3 or Vector3
+ Collision.TrimWarehouseShoulder(map,api)
  local flowers=map:FindFirstChild("Wildflower garden")
  for _,part in map:GetDescendants() do
   if not part:IsA("BasePart") or not part.Anchored then continue end
