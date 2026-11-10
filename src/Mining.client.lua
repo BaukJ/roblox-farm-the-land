@@ -113,7 +113,7 @@ local function autoEligible(wall,level,pick)
  local spider=wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0
  local wallStrength=wall:GetAttribute("RequiredStrength")
  local required=Rules.PassagePickaxe(wallStrength)
- local strength=spider and 1 or wallStrength or ore and ore.Strength
+ local strength=spider and 1 or required and required.Strength or ore and ore.Strength
  return item and (item:GetAttribute("Durability") or 0)>0 and strength and pick.Strength>=strength and (player:GetAttribute("Energy") or 0)>=(pick.EnergyCost or pick.Strength)
   and (not wallStrength or required and level>=required.RequiredLevel)
   and (not ore or level>=ore.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))

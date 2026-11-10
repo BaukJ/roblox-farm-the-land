@@ -30,7 +30,7 @@ function Progression.SetEarnedXP(player,xp)
 end
 function Progression.AddMiningXP(player,ore)
  local d=Config.Ores[ore];if not d or ore=="Mud" then return end
- Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+d.Strength*(player:GetAttribute("DoubleXPOwned")==true and 2 or 1)))
+ Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+d.XP*(player:GetAttribute("DoubleXPOwned")==true and 2 or 1)))
 end
 function Progression.UpgradeRequiredLevel(player,id)
  local d=Config.Upgrades[id];local rank=math.min(d.MaxLevel,Progression.Level(player,id)+1)

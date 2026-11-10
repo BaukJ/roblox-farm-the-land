@@ -45,7 +45,7 @@ function Service.Check(player, wall)
 	if not pick then return false, "Equip a pickaxe from your toolbelt." end
  local locked=Service.PickaxeLevelMessage(pick,level)
  if locked then return false,locked end
-	if not Items.CanHit(player,ore.Strength) then return false,"This pickaxe is too worn for this ore. Choose another tool from your bag." end
+	if not Items.CanHit(player,ore.WearCost) then return false,"This pickaxe is too worn for this ore. Choose another tool from your bag." end
 	if Rules.Yield(pick.Strength, oreName) < 1 then return false, "This deposit needs a stronger pickaxe." end
 	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to the ore shop." end
  if not Energy.CanMine(player,pick.EnergyCost or pick.Strength) then return false,"Not enough energy to mine." end

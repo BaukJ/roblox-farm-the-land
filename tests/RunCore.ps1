@@ -22,7 +22,8 @@ $storeTarget=Join-Path $root '.tools/SaveTests.lua'
 if($LASTEXITCODE -ne 0){throw 'Save tests failed'}
 $energySource=(Get-Content -Raw (Join-Path $root 'src/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression)','').Replace('return Sprint','').Replace('local ChecklistService = require(script.Parent.ChecklistService)','local ChecklistService={Record=function() end}')
 $progressionSource=(Get-Content -Raw (Join-Path $root 'src/Progression.lua')).Replace('local Config = require(script.Parent.Config)','')
-$energyBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nConfig.Energy.RegenDelay=0`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'tests/UpgradeAssertions.lua'))
+$energyRules=(Get-Content -Raw (Join-Path $root 'src/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
+$energyBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nConfig.Energy.RegenDelay=0`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+"local Rules=(function()`n"+$energyRules+"`nend)()`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'tests/UpgradeAssertions.lua'))
 $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
 [IO.File]::WriteAllText($energyTarget,$energyBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $energyTarget

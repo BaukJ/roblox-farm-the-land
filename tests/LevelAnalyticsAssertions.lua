@@ -24,7 +24,7 @@ flush()
 assert(#events==1 and events[1].Step==1 and events[1].Fields.CustomField01=="New player")
 profiles.Start()
 now=65
-Progression.SetEarnedXP(p,Progression.XPForLevel(2)-Config.Ores.Clay.Strength)
+Progression.SetEarnedXP(p,Progression.XPForLevel(2)-Config.Ores.Clay.XP)
 Progression.AddMiningXP(p,"Clay")
 assert(p:GetAttribute("Level")==2 and #events==1,"Level is confirmed before deferred analytics")
 now=66

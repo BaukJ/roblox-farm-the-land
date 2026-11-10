@@ -53,9 +53,9 @@ local resources={
 }
 for index,row in ipairs(resources) do
  local id=row[1]; table.insert(Config.OreOrder,id)
- Config.Ores[id]={Strength=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
+ Config.Ores[id]={Tier=index,Strength=index*5,WearCost=index+1,XP=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
 end
-Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description="Soft mud"}
+Config.Ores.Mud={Tier=1,Strength=5,WearCost=2,XP=2,Value=1,Color=Color3.fromRGB(113,91,62),Description="Soft mud"}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,"Mud")
 -- Name, unlock level, unboosted seconds per swing and pre-200 unlock level.
 local tools={
@@ -72,7 +72,7 @@ for index,entry in ipairs(tools) do
  local name,level,seconds,legacyLevel=table.unpack(entry)
  local id=name:gsub(" ","")
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=level,LegacyRequiredLevel=legacyLevel,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Tier=index,Strength=index*5,EnergyCost=index+1,Durability=200*(index+1),RequiredLevel=level,LegacyRequiredLevel=legacyLevel,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  -- The smith supplies the copper: the first upgrade has no ore toll.
  -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
@@ -82,17 +82,18 @@ for index,entry in ipairs(tools) do
  local deposit=Config.Ores[Config.OreOrder[math.min(index,#Config.OreOrder)]]
  local investment=Config.Pickaxes[id].Price
  for ore,n in pairs(costs) do investment+=Config.Ores[ore].Value*n end
- Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(4*investment/deposit.Value)*deposit.Strength)
- -- Even choosing a cheaper ore must recover the complete purchase investment.
+ Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(4*investment/deposit.Value)*deposit.WearCost)
+ -- Preserve existing maximum wear budgets so saved tools retain their exact wear.
+ -- This historical allowance is not the extraction yield; mining uses Rules.Yield.
  for _,ore in ipairs(Config.OreOrder) do
-  local d=Config.Ores[ore];local yield=math.floor((index+1)/d.Strength)
-  if yield>0 then Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(investment/(yield*d.Value))*d.Strength) end
+  local d=Config.Ores[ore];local yield=math.floor((index+1)/d.WearCost)
+  if yield>0 then Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(investment/(yield*d.Value))*d.WearCost) end
  end
  local head="H"..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name.." head",RequiredLevel=headLevels[index],Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
+ Config.Heads[head]={Name=name.." head",RequiredLevel=headLevels[index],Tier=index,Strength=index*5,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
  local repairOres=math.ceil((12+6*(index-1))/2)
- Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
+ Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.WearCost)
 end
 -- Ore access is a separate milestone after its first capable pickaxe.
 for index,id in ipairs(Config.OreOrder) do
@@ -101,9 +102,9 @@ for index,id in ipairs(Config.OreOrder) do
 end
 Config.Ores.Mud.RequiredLevel=Config.Pickaxes.Wooden.RequiredLevel
 Config.Pickaxes.Snow={
- Name="Snow", Strength=Config.Pickaxes.Iron.Strength, Durability=Config.Pickaxes.Iron.Durability,
+ Name="Snow", Tier=3, Strength=Config.Pickaxes.Iron.Strength, Durability=Config.Pickaxes.Iron.Durability,
  MiningDuration=Config.Pickaxes.Iron.MiningDuration,
- RequiredLevel=1, EnergyCost=Config.Pickaxes.Iron.Strength/2, Color=Color3.fromRGB(132,225,255),
+ RequiredLevel=1, EnergyCost=Config.Pickaxes.Iron.EnergyCost/2, Color=Color3.fromRGB(132,225,255),
 }
 Config.CarriedPickaxeOrder=table.clone(Config.PickaxeOrder)
 table.insert(Config.CarriedPickaxeOrder,"Snow")

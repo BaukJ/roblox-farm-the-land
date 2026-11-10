@@ -89,7 +89,7 @@ function Miners.Tick(player,dt)
     while progress>=interval and stored<capacity and durability>0 do
      progress-=interval
      stored=math.min(capacity,stored+Rules.Yield(Config.Heads[build.Head].Strength,ore)*Rules.HeadCount(build))
-     durability=math.max(0,durability-Config.Ores[ore].Strength)
+     durability=math.max(0,durability-Config.Ores[ore].WearCost)
     end
    end
    if stored>=capacity or durability==0 or spot:GetAttribute("RepairOnly") then progress=0 end

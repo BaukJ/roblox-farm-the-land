@@ -3,6 +3,7 @@ local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
 local Audio=require(script.Parent.Audio)
 local Config=require(script.Parent.Config)
+local Rules=require(script.Parent.Rules)
 local DepositVisuals=require(script.Parent.DepositVisuals)
 local Effects={}
 local random=Random.new()
@@ -96,7 +97,7 @@ function Effects.Hit(wall,amount)
  if not ore or type(amount)~="number" or amount~=amount or amount<=0 or amount%1~=0 then return end
  -- Defensive ceiling derived from the real catalogue, above every legal award.
  local maximum=0
- for _,pick in Config.Pickaxes do maximum=math.max(maximum,math.floor(pick.Strength/ore.Strength)) end
+ for _,pick in Config.Pickaxes do maximum=math.max(maximum,Rules.Yield(pick.Strength,oreName)) end
  if amount>maximum then return end
  local player=Players.LocalPlayer
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")

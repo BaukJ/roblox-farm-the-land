@@ -5,7 +5,7 @@ function Model.Populate(world,build,api,config)
  local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
  local Config=config or require(script.Parent.Config)
  local steel=C.fromRGB(149,170,180);local dark=C.fromRGB(31,42,48);local brass=C.fromRGB(217,162,65)
- local head=Config.Heads[build.Head];local tier=head.Strength-1
+ local head=Config.Heads[build.Head];local tier=head.Tier
  local paint=Config.Pickaxes[Config.PickaxeOrder[tier]].Color
  local engine=table.find(Config.EngineOrder,build.Engine) or 1
  local basket=table.find(Config.BasketOrder,build.Basket) or 1

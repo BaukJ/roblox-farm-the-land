@@ -1,3 +1,11 @@
+## 10 November 2026 - Tier strength, yields and equipment info
+
+The 21 ore tiers use strength5–105; all22 progression pickaxes and22 heads use5–110. Rules.Yield owns the requested deterministic diminishing-returns formula. Clay yields1/1/2 at tiers1/2/3 and14 at22. Snow remains an Iron equivalent; Mud remains a tier1 test ore. Passage IDs/requirements retain their existing encoding and resolve to the matching pickaxe. Explicit EnergyCost, WearCost and XP preserve their old values; maximum durability remains byte-for-byte numerically equal to the baseline for every tool/head, preserving stack and partial wear.
+
+Pickaxe info adds durability (current/max in Bag). Heads have info in the build preview and picker; fitted engine/frame determine active per-head mining interval. Bagged miners show a complete machine picture, fitted head name, strength, current/max durability, base/active speed, basket capacity and the same per-head yield table. Twin frames retain twice the output per engine cycle, represented as half the effective per-head interval.
+
+RunCore passed, including462 exact tier pairs, transactions, saves and miner production. A baseline catalogue comparison passed all maximum-wear/energy/ore-wear/XP values. StudioMiningStats passed native actual-source portrait380×680, landscape380×450 and desktop780×450 text fitting and complete miner-picture checks, with desktop/compact visual review. Cosmetic fixtures removed; no grants, reset, purchase, real profile writes, push or publication. Full fresh-server mining and physical touch/device interaction remain unverified. Existing Play was stopped; Rojo synchronized the current sources into that same Edit session. Main place rebuilt from the current bake; an offline source-only refresh verified every Workspace/Lighting object unchanged. No Roblox draft save performed.
+
 ## 9 November 2026 - Warehouse shortcut entrance cliff
 
 Trimmed 13 studs from the east end of the entrance shoulder cliff to clear the left side of the warehouse descent. The rebuilt place includes the trim, and older maps receive it on startup or through the existing `SyncStudioObjects.txt` command after Rojo sync. RunCore, BakedCliffs, and an offline before/after lane check passed. The rest of the baked workspace matched the previous build. Studio sync and walkthrough are with BaukMaster.

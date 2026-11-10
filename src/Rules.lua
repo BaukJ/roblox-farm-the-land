@@ -84,7 +84,13 @@ function Rules.PickaxeSpace(player,kind,durability)
 end
 function Rules.Yield(strength,ore)
  local definition=Config.Ores[ore]
- return definition and math.max(0,math.floor(strength/definition.Strength)) or 0
+ if not definition or strength<definition.Strength then return 0 end
+ local P,O=strength/5,definition.Tier
+ local D=P-O
+ local progress=math.max(0,P-3)/19
+ local threshold=1.2+1.3*progress
+ local multiplier=1.3+1.2*progress
+ return 1+math.floor(multiplier*math.max(0,D-threshold)^0.58)
 end
 function Rules.Count(folder)
  local total=0

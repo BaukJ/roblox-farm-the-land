@@ -1,11 +1,11 @@
 -- Included by RunCore.ps1 after the shared modules, with lightweight Roblox value stubs.
 assert(#Config.OreOrder>=20 and #Config.PickaxeOrder>=10)
 assert(#Config.HeadOrder>=10 and #Config.EngineOrder>=10 and #Config.BasketOrder>=10)
-for index,id in ipairs(Config.OreOrder) do assert(Config.Ores[id].Strength==index+1) end
-for index,id in ipairs(Config.PickaxeOrder) do assert(Config.Pickaxes[id].Strength==index+1) end
-assert(Rules.Yield(2,"Clay")==1 and Rules.Yield(3,"Clay")==1)
-assert(Rules.Yield(4,"Clay")==2 and Rules.Yield(6,"Clay")==3)
-assert(Rules.Yield(2,"Copper")==0 and Rules.Yield(3,"Copper")==1)
+for index,id in ipairs(Config.OreOrder) do assert(Config.Ores[id].Strength==index*5) end
+for index,id in ipairs(Config.PickaxeOrder) do assert(Config.Pickaxes[id].Strength==index*5) end
+assert(Rules.Yield(5,"Clay")==1 and Rules.Yield(10,"Clay")==1)
+assert(Rules.Yield(15,"Clay")==2 and Rules.Yield(110,"Clay")==14)
+assert(Rules.Yield(5,"Copper")==0 and Rules.Yield(10,"Copper")==1)
 for _,ore in ipairs(Config.OreOrder) do assert(Rules.Yield(Config.Pickaxes[Config.PickaxeOrder[#Config.PickaxeOrder]].Strength,ore)>=1) end
 assert(Rules.Build("H1|E1|B1") and not Rules.Build("H999|E1|B1"))
 assert(not Rules.Build("H1|E1|B1|H2"))
@@ -32,7 +32,7 @@ for room,ores in ipairs(Config.RoomOres) do
  local target=math.min(23,(room+1)*2+1)
  while strength<target do
   local pick=Config.Pickaxes[Config.PickaxeOrder[strength]]
-  for ore in pairs(pick.Costs) do assert(available[ore] and Config.Ores[ore].Strength<=strength,'Progression deadlock in room '..room..' needs '..ore) end
+  for ore in pairs(pick.Costs) do assert(available[ore] and Config.Ores[ore].Strength<=(strength-1)*5,'Progression deadlock in room '..room..' needs '..ore) end
   strength+=1
  end
 end
@@ -54,7 +54,7 @@ assert(Rules.Repair('H1',0,{Clay=1},2).Gain==0,'Matched pair repair may not unde
 local edit=Rules.EditQuote('H1|E1|B1|F1','H1|E2|B1|F1');assert(edit.Cash==Config.Engines.E2.Price and edit.Ores.Copper==Config.Engines.E2.Costs.Copper)
 local double=Rules.Quote('H1|E1|B1|F2');assert(double.DoubleFrames==1 and double.Cash==3375 and double.Ores.Clay==80)
 local upgrade=Rules.EditQuote('H1|E1|B1|F1','H1|E1|B1|F2');assert(upgrade.DoubleFrames==1 and upgrade.Cash==1750 and upgrade.Ores.Clay==24)
-assert(Config.Ores.Mud.Strength==2 and Config.Ores.Mud.Value==1)
+assert(Config.Ores.Mud.Strength==5 and Config.Ores.Mud.Value==1)
 print('PASS miner prices, matched-head/repair doubling, frame credit quote, full-price edits and one-coin mud')
 
 local firstRoom={};local delayed=0
@@ -111,3 +111,22 @@ do
  local w=Rules.DrinkWear(2,1,9,-1);assert(w[1]==1 and w[2]==1 and w[3]==0)
  print('PASS four-use drinks, mixed wear priority, legacy fresh cans and invalid wear normalization')
 end
+
+-- All 462 progression pairs: exact requested formula, eligibility and head parity.
+assert(#Config.OreOrder==21 and #Config.PickaxeOrder==22 and #Config.HeadOrder==22)
+for P,id in Config.PickaxeOrder do
+ local pick=Config.Pickaxes[id];local head=Config.Heads[Config.HeadOrder[P]]
+ assert(pick.Tier==P and head.Tier==P and head.Strength==P*5)
+ for O,ore in Config.OreOrder do
+  local expected=0
+  if P>=O then
+   local progress=math.max(0,P-3)/19
+   expected=1+math.floor((1.3+1.2*progress)*math.max(0,P-O-(1.2+1.3*progress))^0.58)
+  end
+  local actual=Rules.Yield(pick.Strength,ore)
+  assert(actual==expected and actual%1==0 and Rules.Yield(head.Strength,ore)==actual)
+  if O>1 then assert(actual<=Rules.Yield(pick.Strength,Config.OreOrder[O-1])) end
+ end
+end
+assert(Rules.Yield(110,"Diamond")==1 and Rules.Yield(105,"Diamond")==1)
+print("PASS all 462 tier pairs, exact diminishing returns, head parity and whole-number yields")

@@ -192,12 +192,12 @@ local function closePickaxeStats()
  pickaxeStats=nil
  panel.Interactable=true
 end
-local function showPickaxeStats(id)
+local function showPickaxeStats(id,spec,remaining,wholeMiner)
  if pickaxeStats then return end
- local pick=Config.Pickaxes[id]
+ local pick=spec and Config.Heads[spec.Head] or Config.Pickaxes[id]
  local shade=Instance.new("Frame")
  shade.Name="PickaxeStats";shade.Size=UDim2.fromScale(1,1);shade.Active=true
- shade.BackgroundColor3=Color3.new();shade.BackgroundTransparency=.35;shade.ZIndex=30;shade.Parent=gui
+ shade.BackgroundColor3=Color3.new();shade.BackgroundTransparency=.35;shade.ZIndex=50;shade.Parent=gui
  pickaxeStats=shade
  panel.Interactable=false
 
@@ -206,7 +206,7 @@ local function showPickaxeStats(id)
  local inBag=mode=="Inventory"
  card.Position=UDim2.new(.5,0,.5,inBag and -47 or 0)
  card.Size=UDim2.new(1,-24,1,inBag and -110 or -24)
- card.BackgroundColor3=UI.Colors.Panel;card.ZIndex=31
+ card.BackgroundColor3=UI.Colors.Panel;card.ZIndex=51
  local limits=Instance.new("UISizeConstraint",card);limits.MaxSize=Vector2.new(420,610)
  local closeStats=UI.Button(card,"×",UDim2.fromOffset(36,36),UDim2.new(1,-56,0,6),closePickaxeStats)
  closeStats.Name="CloseStats";closeStats.TextSize=23
@@ -215,18 +215,30 @@ local function showPickaxeStats(id)
  scroll.Name="StatsScroll";scroll.Active=true;scroll.ScrollingDirection=Enum.ScrollingDirection.Y
  local layout=scroll:FindFirstChildOfClass("UIListLayout")
  layout.Padding=UDim.new(0,4);layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
- local icon=UI.Preview(scroll,"Pickaxe",pick.Color,id)
+ local icon=spec and UI.Row(scroll,68) or UI.Preview(scroll,"Pickaxe",pick.Color,id)
+ if spec then
+  local component;if not wholeMiner then component="Head" end
+  MinerPreview.Thumbnail(icon,spec,component)
+ end
  icon.Name="PickaxeIcon";icon.Size=UDim2.fromOffset(78,68);icon.LayoutOrder=1
- local name=UI.Text(scroll,pick.Name.." pickaxe",UDim2.new(1,-12,0,36),nil,18)
+ local name=UI.Text(scroll,(wholeMiner and "Miner • "..pick.Name or pick.Name..(spec and "" or " pickaxe")),UDim2.new(1,-12,0,36),nil,18)
  name.Name="PickaxeName";name.LayoutOrder=2;name.Font=Enum.Font.GothamBold
  local strength=UI.Text(scroll,"Strength  "..pick.Strength,UDim2.new(1,-12,0,20),nil,14)
  strength.LayoutOrder=3
- local energy=UI.Text(scroll,"Energy per swing  "..(pick.EnergyCost or pick.Strength),UDim2.new(1,-12,0,20),nil,14)
+ local energy=UI.Text(scroll,"Durability  "..(remaining and (tostring(remaining).." / ") or "")..tostring(pick.Durability),UDim2.new(1,-12,0,20),nil,14)
+ if wholeMiner then
+  local storage=UI.Text(scroll,"Storage  "..compact(Config.Baskets[spec.Basket].Capacity).." ore",UDim2.new(1,-12,0,20),nil,14);storage.LayoutOrder=7
+ end
  energy.LayoutOrder=4
+ if not spec then
+  local cost=UI.Text(scroll,"Energy per swing  "..pick.EnergyCost,UDim2.new(1,-12,0,20),nil,14);cost.LayoutOrder=5
+ end
  local speed=UI.Text(scroll,"",UDim2.new(1,-12,0,42),nil,14)
- speed.Name="MiningSpeed";speed.LayoutOrder=5
+ speed.Name="MiningSpeed";speed.LayoutOrder=6
  local function updateSpeed()
-  speed.Text=string.format("Mining speed\nBase %.2f s   •   Active %.2f s",pick.MiningDuration,Progression.Duration(player,id))
+  local base=spec and Config.Engines.E1.Interval or pick.MiningDuration
+  local active=spec and Config.Engines[spec.Engine].Interval/Rules.HeadCount(spec) or Progression.Duration(player,id)
+  speed.Text=string.format("Mining speed\nBase %.2f s   •   Active %.2f s",base,active)
  end
  updateSpeed()
  local connection=player:GetAttributeChangedSignal("MiningSpeed"):Connect(updateSpeed)
@@ -243,17 +255,17 @@ local function showPickaxeStats(id)
    label.TextColor3=UI.Colors.Gold;quantity.TextColor3=UI.Colors.Gold
   end
  end
- oreRow("Ore","Amount",6,true)
+ oreRow("Ore","Amount per hit",8,true)
  for index=#Config.OreOrder,1,-1 do
   local ore=Config.OreOrder[index]
   local amount=Rules.Yield(pick.Strength,ore)
-  if amount>0 then oreRow(ore,tostring(amount),7+#Config.OreOrder-index) end
+  if amount>0 then oreRow(ore,tostring(amount),9+#Config.OreOrder-index) end
  end
- for _,object in card:GetDescendants() do if object:IsA("GuiObject") then object.ZIndex=32 end end
- closeStats.ZIndex=33
+ for _,object in card:GetDescendants() do if object:IsA("GuiObject") then object.ZIndex=52 end end
+ closeStats.ZIndex=53
 end
-local function pickaxeInfo(card,id)
- local button=UI.Button(card,"i",UDim2.fromOffset(30,30),UDim2.new(1,-34,0,4),function() showPickaxeStats(id) end)
+local function pickaxeInfo(card,id,spec,remaining,wholeMiner)
+ local button=UI.Button(card,"i",UDim2.fromOffset(30,30),UDim2.new(1,-34,0,4),function() showPickaxeStats(id,spec,remaining,wholeMiner) end)
  button.Name="PickaxeInfo";button.ZIndex=card.ZIndex+7;button.TextSize=18
  button.BackgroundColor3=Color3.fromRGB(53,82,104)
  button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(.5,0)
@@ -269,7 +281,7 @@ local function drawPickaxes()
   cost.Position=UDim2.fromOffset(54,76);cost.Size=UDim2.new(1,-58,0,22)
   watch(function()
    text.RichText=true
-   text.Text=d.Name.." pickaxe\n<font color=\"#9FC9DC\">Mines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)].."</font>"
+   text.Text=d.Name.." pickaxe\n<font color=\"#9FC9DC\">Mines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Tier)].."</font>"
    cost.Text=quoteText(quote)
    UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
   end)
@@ -635,6 +647,7 @@ local function drawInventory()
   local spec=Rules.Build(stack:GetAttribute("Build"))
   if spec and not stack:GetAttribute("Building") then
    local card=item(stack.Name,"Miner\n"..Config.Heads[spec.Head].Name,"Miner",nil,nil,nil,spec,1000+count)
+   pickaxeInfo(card,nil,spec,stack:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability,true)
    UI.Durability(card,(stack:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability)
   end
  end
@@ -644,14 +657,14 @@ local function drawInventory()
    local key="PickaxeStack:"..kind
    local card=item(key,d.Name.." pickaxe ×"..stack.Count,"Pickaxe",d.Color,key,function() request("EquipPickaxe",key) end,kind,100+d.Strength)
    UI.Durability(card,stack.Remaining/stack.Max)
-   pickaxeInfo(card,kind)
+   pickaxeInfo(card,kind,nil,stack.Remaining)
   end
  end
  if count==0 then grid:Destroy();labelRow("Your bag is empty. Mine ore or build a miner.",70) end
  UI.Text(footer,Input.TouchEnabled and "Hold an item or ore, then drag it to a shortcut. Drag shortcuts out to remove." or "Drag items and ores to the toolbelt. Drag shortcuts out to remove. B closes the bag.",UDim2.fromScale(1,1),nil,13)
 end
 local function componentColor(kind,id)
- if kind=="Head" then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Strength-1)]].Color end
+ if kind=="Head" then return Config.Ores[Config.OreOrder[math.min(#Config.OreOrder,Config.Heads[id].Tier)]].Color end
  return kind=="Engine" and Color3.fromRGB(76,127,157) or Color3.fromRGB(160,115,65)
 end
 local function drawConstruction()
@@ -710,6 +723,7 @@ local function drawMinerShop()
     local button=UI.Button(UI.Row(body,86),Config.Heads[spec.Head].Name.." • "..Config.Engines[spec.Engine].Name.."\n"..Config.Baskets[spec.Basket].Name.." • "..Config.Frames[spec.Frame].Name.."\nDrill "..math.floor(health/Config.Heads[spec.Head].Durability*100).."%",UDim2.fromScale(1,1),nil,function() editingMiner=item.Name;minerPage="Build";build={Head=spec.Head,Engine=spec.Engine,Basket=spec.Basket,Frame=spec.Frame};render() end)
     local caption=button.Text;button.Text="";local thumb=Instance.new("Frame");thumb.Size=UDim2.fromOffset(112,82);thumb.Position=UDim2.fromOffset(2,2);thumb.BackgroundTransparency=1;thumb.Parent=button;MinerPreview.Thumbnail(thumb,spec);UI.Text(button,caption,UDim2.new(1,-126,1,0),UDim2.fromOffset(120,0),13)
     button.Name="EditMiner_"..item.Name
+    pickaxeInfo(button,nil,spec,health,true)
    end
   end
   if count==0 then labelRow("No miners in your bag. Build one, or retrieve an installed miner to edit it.",66) end
@@ -727,6 +741,8 @@ local function drawMinerShop()
  local resize=body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() stage.Size=UDim2.new(1,-12,0,math.max(150,body.AbsoluteSize.Y-stageHeight)) end)
  stage.Destroying:Connect(function() resize:Disconnect() end)
  MinerPreview.Create(stage,build,function(category) if maps[category] then picker=category;render() end end)
+ local headSpec=table.clone(build)
+ pickaxeInfo(stage,nil,headSpec)
  local function key() return build.Head.."|"..build.Engine.."|"..build.Basket.."|"..build.Frame end
  local function quote()
   local item=editingMiner and miners:FindFirstChild(editingMiner)
@@ -756,9 +772,10 @@ local function drawMinerShop()
   for _,id in ipairs(orders[category]) do
    local definition=maps[category][id]
    local row=UI.ClickRow(options,gui.AbsoluteSize.X<550 and 190 or 132,function() if Progression.PlayerLevel(player)>=(definition.RequiredLevel or 1) then build[category]=id;picker=nil;render() end end);row.Name="Choose"..id
-   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Strength-1)]) or category=="Engine" and (id=="E1" and "Steady mining speed" or math.floor((Config.Engines.E1.Interval/definition.Interval-1)*100+.5).."% faster than the starter engine") or category=="Basket" and (compact(definition.Capacity).." ore capacity") or definition.Description
+   local detail=category=="Head" and ("Mines through "..Config.OreOrder[math.min(#Config.OreOrder,definition.Tier)]) or category=="Engine" and (id=="E1" and "Steady mining speed" or math.floor((Config.Engines.E1.Interval/definition.Interval-1)*100+.5).."% faster than the starter engine") or category=="Basket" and (compact(definition.Capacity).." ore capacity") or definition.Description
    local thumb=Instance.new("Frame");thumb.Name="PartPicture";thumb.Size=UDim2.new(.24,-4,1,-12);thumb.Position=UDim2.fromOffset(4,6);thumb.BackgroundTransparency=1;thumb.Parent=row
    local picture={Head=build.Head,Engine=build.Engine,Basket=build.Basket,Frame=build.Frame};picture[category]=id;MinerPreview.Thumbnail(thumb,picture,category)
+   if category=="Head" then pickaxeInfo(row,nil,picture) end
    UI.Text(row,definition.Name..(build[category]==id and " • Selected" or "").."\n"..detail,UDim2.new(.38,-8,1,0),UDim2.new(.24,4,0,0),13)
    local cost=UI.Text(row,"",UDim2.new(.38,-12,1,0),UDim2.new(.62,4,0,0),13);cost.Name="Cost"
    watch(function()
@@ -769,7 +786,7 @@ local function drawMinerShop()
     UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player))
    end)
   end
-  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=41 end end
+  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=v.Name=="PickaxeInfo" and 43 or 41 end end
  end
 end
 local function drawSpot()

@@ -214,7 +214,7 @@ assert(not canBreak and reason:find("energy"),"Passage mining allowed zero energ
 Energy.Reset(p)
 for _,id in Config.PickaxeOrder do
  local pick=Config.Pickaxes[id]
- strength=pick.Strength
+ strength=pick.Tier+1
  tool.GetAttribute=function() return id end
  if pick.RequiredLevel>1 then
   attrs.XP=Progression.XPForLevel(pick.RequiredLevel)-1

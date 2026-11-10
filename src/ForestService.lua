@@ -35,7 +35,7 @@ end
 function Service.Hit(player,target)
  local valid,message=Service.Check(player,target);if not valid then return message end
  local s=spiders[target];local pick=Config.Pickaxes[player.Character:FindFirstChildOfClass('Tool'):GetAttribute('PickaxeId')]
- local n,left,damage=Forest.Hit(s.Legs,s.Damage,pick.Strength,Progression.Capacity(player)-Rules.BagUsed(player))
+ local n,left,damage=Forest.Hit(s.Legs,s.Damage,pick.Tier+1,Progression.Capacity(player)-Rules.BagUsed(player))
  s.Legs=left;s.Damage=damage;target:SetAttribute('Legs',left)
  -- Keep a just-hit spider still briefly so a short swing can finish a leg.
  s.NextMove=os.clock()+1.3;s.Moving=false;target:SetAttribute('Moving',false)

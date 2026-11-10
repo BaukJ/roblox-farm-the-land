@@ -18,7 +18,7 @@ function Shortcuts.Check(player,barrier)
  if level<required.RequiredLevel then return false,"You need to be level "..required.RequiredLevel.." to break this wall." end
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
  local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
- if not pick or pick.Strength<strength then return false,"Requires "..required.Name.." pickaxe or better." end
+ if not pick or pick.Strength<required.Strength then return false,"Requires "..required.Name.." pickaxe or better." end
  local locked=Mining.PickaxeLevelMessage(pick,level)
  if locked then return false,locked end
  if not Items.CanHit(player,strength) then return false,"This pickaxe is too worn for this rock. Choose another tool from your bag." end
