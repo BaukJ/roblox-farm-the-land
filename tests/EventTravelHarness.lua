@@ -13,7 +13,7 @@ local gate={GetAttribute=function(_,k)return k=='GateFrame' and gateFrame or arr
 local map={FindFirstChild=function(_,name)if name=='Halloween forest' then return nil end;return gate end,GetAttribute=function()return forest end}
 local workspace={FindFirstChild=function()return map end,Raycast=function()return sightBlocked and {} or nil end}
 local Enum={RaycastFilterType={Include=1},Material={Air='Air'}};local RaycastParams={new=function()return {}end}
-local Config={Enabled=true,VillagePlaceId=100,ForestPlaceId=200,TriggerDistance=7,ArrivalGrace=6}
+local Config={Enabled=true,VillagePlaceId=100,ForestPlaceId=200,TriggerDistance=7,ArrivalGrace=6,MaxPlayerLevel=200}
 local Profiles={Save=function()saved+=1;return saveOK end};local Positions={Resolve=function()return arrival.Position,0 end,Capture=function()end};local Controller={Stop=function()end}
 local teleport={TeleportInitFailed=signal()};teleport.TeleportAsync=function(_,id,list,options)teleported+=1;teleport.Destination=id;assert(list[1]==player and options.Data.SeasonalGate);if not teleportOK then error('Unavailable') end end
 local players={PlayerRemoving=signal(),GetPlayers=function()return {player} end};local run={Heartbeat=signal(),IsStudio=function()return studio end}

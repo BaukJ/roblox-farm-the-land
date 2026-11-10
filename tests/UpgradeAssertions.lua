@@ -9,6 +9,7 @@ for _,id in {"Run","Endurance","Recovery","MiningSpeed","BagCapacity","Warehouse
   if level==maximum-1 then assert(quote.Ores.Diamond and quote.Cash>Config.Upgrades[id].Price*10000,"Final rank must require endgame ore and cash")
   elseif id~="WarehouseCapacity" then assert(not next(quote.Ores),"Personal upgrades require Diamond only at their final rank") end
   if level>0 then assert(Progression.UpgradeLevel(id,level+1)>Progression.UpgradeLevel(id,level),"Upgrade unlock ranks must increase") end
+  for ore in quote.Ores do assert(Config.Ores[ore].RequiredLevel<=quote.RequiredLevel,"Upgrade ore locked: "..id) end
   last=quote.Cash
  end
 end
@@ -28,32 +29,37 @@ attrs.EquippedPickaxe=nil
 for rank=1,10 do
  attrs.MiningSpeed=rank
  for _,id in Config.CarriedPickaxeOrder do
-  local expected=math.max(.5,Config.Pickaxes[id].MiningDuration/(1+.2*rank))
-  assert(math.abs(Progression.Duration(p,id)-expected)<1e-9,"Temple rank adjusts each pickaxe with a half-second floor")
+  local expected=math.max(.2,Config.Pickaxes[id].MiningDuration/(1+.4*rank))
+  assert(math.abs(Progression.Duration(p,id)-expected)<1e-9,"Temple rank adjusts each pickaxe with a 0.2-second floor")
  end
  assert(table.find(Progression.Unlocks(Progression.UpgradeLevel("MiningSpeed",rank)),"Mining speed rank "..rank))
 end
 attrs.MiningSpeed=100
-assert(Progression.Duration(p,"Wooden")==.5 and Progression.Duration(p,"Industrialdiamond")==20,"Speed capped at three times baseline and half a second")
+assert(Progression.Duration(p,"Wooden")==.2 and Progression.Duration(p,"Industrialdiamond")==12,"Speed capped at five times baseline and 0.2 seconds")
 attrs.MiningSpeed=0
 assert(Config.Pickaxes.Wooden.Price==5)
-assert(Progression.UpgradeLevel("Run",30)==98 and Progression.UpgradeLevel("Endurance",45)==99 and Progression.UpgradeLevel("Recovery",20)==100)
+assert(Progression.UpgradeLevel("Run",30)==198 and Progression.UpgradeLevel("Endurance",45)==199 and Progression.UpgradeLevel("Recovery",20)==200)
 for rank=0,45 do
  attrs.Endurance=rank
  assert(Progression.BaseEnergy(p)==100+20*rank,"Each Endurance rank must add 20 energy")
 end
 attrs.Endurance=44;assert(Progression.Price(p,"Endurance")==262144000,"Final endurance rank must be expensive")
-for level=2,100 do assert(#Progression.Unlocks(level)>0,"Empty level-up: "..level) end
-for _,ore in Config.OreOrder do
+for level=2,Config.MaxPlayerLevel do
+ assert(#Progression.Unlocks(level)>0,"Empty level-up: "..level)
+ assert(Progression.XPForLevel(level)>Progression.XPForLevel(level-1))
+ assert(Progression.XPForLevel(level)<math.floor(100*(level-1)^1.7)-50,"Level should be easier than before")
+end
+for index,ore in Config.OreOrder do
  local level=Config.Ores[ore].RequiredLevel
  assert(table.find(Progression.Unlocks(level),ore.." ore"),"Missing ore unlock: "..ore)
+ if index>1 then assert(level>Config.Pickaxes[Config.PickaxeOrder[index]].RequiredLevel,"Ore opens after the pickaxe") end
 end
 local ironUnlocks=Progression.Unlocks(8)
-assert(ironUnlocks[1]=="Iron pickaxe" and ironUnlocks[2]=="Coal ore")
-assert(not table.find(Progression.Unlocks(9),"Coal ore"),"Already unlocked ore was announced again")
+assert(ironUnlocks[1]=="Iron pickaxe" and not table.find(ironUnlocks,"Coal ore"))
+assert(table.find(Progression.Unlocks(12),"Coal ore"))
 print("PASS expanded temple ranks, exponential prices, final-rank Diamond gates, and an unlock at every player level")
 
-assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==50)
+assert(Config.MaxPlayerLevel==200 and Progression.XPForLevel(2)==22)
 assert(Progression.UpgradeLevel("Run",1)==3 and Progression.UpgradeLevel("Endurance",1)==6 and Progression.UpgradeLevel("Recovery",1)==20)
 for toolIndex,id in Config.PickaxeOrder do
  local d=Config.Pickaxes[id];local investment=d.Price
@@ -68,9 +74,8 @@ for toolIndex,id in Config.PickaxeOrder do
  local value=math.floor(d.Durability/intended.Strength)*math.floor(d.Strength/intended.Strength)*intended.Value
  assert(value>=investment*4,"Intended ore return below 4x: "..id)
 end
-for level=2,100 do assert(Progression.XPForLevel(level)>Progression.XPForLevel(level-1)) end
 assert(table.find(Progression.Unlocks(10),"Miners workshop and placement"))
-print("PASS 100-level pacing, milestone unlocks, and every pickaxe earns at least four times its full cost")
+print("PASS 200-level pacing, milestone unlocks, and every pickaxe earns at least four times its full cost")
 
 local starterRunXP=(Config.Capacity-1)*Config.Ores.Clay.Strength
 assert(Progression.XPForLevel(2)<=starterRunXP,"First level-up fits in the first starter run")
@@ -79,7 +84,7 @@ local tripValue=(Config.Capacity-1)*Config.Ores.Clay.Value
 assert(Config.Upgrades.ContinuousMining.Price>tripValue and Config.Upgrades.ContinuousMining.Price<=tripValue*1.1)
 assert(Config.MinersLevel==10)
 for index,id in Config.HeadOrder do
- assert(Config.Heads[id].RequiredLevel>=10 and Config.Heads[id].RequiredLevel<=100,"All heads must unlock within levels 10–100")
+ assert(Config.Heads[id].RequiredLevel>=10 and Config.Heads[id].RequiredLevel<=Config.MaxPlayerLevel,"All heads must unlock within the level range")
 end
 for _,id in Config.HeadOrder do
  local h=Config.Heads[id];local repairCount=0
@@ -88,7 +93,7 @@ for _,id in Config.HeadOrder do
  local output=math.floor(h.Durability/Config.Ores[ore].Strength)*math.floor(h.Strength/Config.Ores[ore].Strength)
  assert(output>=20*repairCount,"Head repair-output ratio below 20: "..id)
 end
-print("PASS documented progression invariants: 50-XP first level, one-trip continuous mining, delayed automation and 20x repair-ore head output")
+print("PASS first level, one-trip continuous mining, level-10 workshop and 20x repair-ore head output")
 
 for _,category in {Config.HeadOrder,Config.EngineOrder,Config.BasketOrder} do for _,id in category do local d=Config.Heads[id] or Config.Engines[id] or Config.Baskets[id];assert(table.find(Progression.Unlocks(d.RequiredLevel),"Mining machine - "..d.Name),"Machine unlock prefix") end end
 

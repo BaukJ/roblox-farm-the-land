@@ -20,7 +20,7 @@ local function fixture(level)
  return p,present,attrs,root,h
 end
 local function run(Service)
- for level=1,100 do now=2;local dated,dateBox=fixture();Service.Claim(dated,2,dateBox);assert(dated:GetAttribute('AdventClaims')==2,"Advent claims must use the offset clock by default")
+ for level=1,Config.MaxPlayerLevel do now=2;local dated,dateBox=fixture();Service.Claim(dated,2,dateBox);assert(dated:GetAttribute('AdventClaims')==2,"Advent claims must use the offset clock by default")
  for day=1,25 do
   local reward=Advent.Reward(level,day);assert(reward and reward.Text and reward.Spaces>=0)
   if reward.Pickaxe then
@@ -54,5 +54,5 @@ local function run(Service)
  assert(not Service.Claim(q,'3',gift,clock));assert(not Service.Claim(q,1.5,gift,clock));assert(not Service.Claim(q,26,gift,clock))
  now=1;local capped,capBox=fixture();capped:SetAttribute('GoldCredit',1e15);Service.Claim(capped,1,capBox,clock);assert(not capped:GetAttribute('AdventClaims') and capped:GetAttribute('GoldCredit')==1e15,'Preserve saved coin credit at its cap')
  assert(Advent.Mark(2026,0,2026,25)==16777216 and Advent.Mark(2026,33554431,2027,1)==1)
- print('PASS all 25 advent rewards at 100 levels, best unlocked pickaxe, range/sight/profile/life/date/bag guards, duplicate/save retry, midnight recheck and yearly renewal')
+ print('PASS all 25 advent rewards at 200 levels, best unlocked pickaxe, range/sight/profile/life/date/bag guards, duplicate/save retry, midnight recheck and yearly renewal')
 end

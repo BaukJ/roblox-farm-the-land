@@ -70,20 +70,20 @@ local function run(Service)
  local tutorial=fixture(3);tutorial:SetAttribute('ChecklistStep',2);Service.Bind(tutorial)
  tutorial:SetAttribute('ChecklistStep',3);assert(#sent==3,'Checklist jumped ahead of first ore sale')
  tutorial:SetAttribute('QuestSold',1)
- assert(#sent==5 and sent[4].Name=='First ore sold' and sent[5].Name=='Mined 10 Clay')
+ assert(#sent==5 and sent[4].Name=='First ore sold' and sent[5].Name=='Mined 6 Clay')
  -- A sale can complete the current objective and an already-owned upgrade
  -- before the deferred listener reads the latest checklist index.
  tutorial:SetAttribute('ChecklistStep',5)
- assert(#sent==7 and sent[6].Name=='Sold 10 Clay' and sent[7].Name=='Bought Continuous Mining')
+ assert(#sent==7 and sent[6].Name=='Sold 6 Clay' and sent[7].Name=='Bought Continuous Mining')
  for _,index in {6,7,8,9,15,16} do tutorial:SetAttribute('ChecklistStep',index) end
- assert(#sent==13 and sent[12].Name=='Mined and sold 50 Clay' and sent[13].Name=='Bought Copper pickaxe')
+ assert(#sent==13 and sent[12].Name=='Mined and sold 40 Clay' and sent[13].Name=='Bought Copper pickaxe')
  tutorial:SetAttribute('ChecklistCount',50);assert(#sent==13,'Mining alone completed the Copper pair')
  tutorial:SetAttribute('ChecklistStep',22);assert(#sent==14 and sent[14].Name:match('^Tutorial completed'))
  tutorial:SetAttribute('ChecklistStep',16);tutorial:SetAttribute('ChecklistStep',22);assert(#sent==14,'Checklist duplicated milestones')
  for index,event in sent do assert(index==event.Step,'Checklist milestone order changed') end
  table.clear(sent)
  local returning=fixture(4);returning:SetAttribute('ChecklistStep',15);Service.Bind(returning)
- assert(#sent==12 and sent[12].Name=='Mined and sold 50 Clay','Saved checklist was not recovered on rejoin')
+ assert(#sent==12 and sent[12].Name=='Mined and sold 40 Clay','Saved checklist was not recovered on rejoin')
  returning:SetAttribute('GameplayResetVersion',1);returning:SetAttribute('ChecklistStep',22);assert(#sent==12,'Reset advanced checklist analytics')
  for _,excluded in {legacy,admin,reset,preview} do excluded:SetAttribute('ChecklistStep',22);assert(#sent==12) end
  local skipped=fixture(4);skipped:SetAttribute('ChecklistStep',0);Service.Bind(skipped)

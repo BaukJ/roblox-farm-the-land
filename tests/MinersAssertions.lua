@@ -5,7 +5,7 @@ local function minerPlayer()
  for ore in Config.Ores do
   for _,f in {p.Inventory,p.Warehouse} do local v=node("IntValue");v.Name=ore;v.Value=f==p.Warehouse and 100000 or 0;v.Parent=f;f[ore]=v end
  end
- p:SetAttribute("XP",Progression.XPForLevel(100));p:SetAttribute("ProfileReady",true);return p
+ p:SetAttribute("XP",Progression.XPForLevel(Config.MaxPlayerLevel));p:SetAttribute("ProfileReady",true);return p
 end
 local pads=node("Folder");local map=node("Folder");map.Name="MiningValley";pads.Name="MinerSpots";pads.Parent=map
 for _,id in {"Clay_1","Clay_2"} do local pad=node("Part");pad.Name=id;pad:SetAttribute("OreType","Clay");pad.Parent=pads end
@@ -55,13 +55,13 @@ assert(editable:GetAttribute("HeadDurability")==19 and editable:GetAttribute("Pa
 assert(Rules.Resale(editable)==math.floor((875+Config.Engines.E2.Price+625+500)/10),"Fitted-part payment history")
 -- Every ore recipe is manually obtainable at the component's unlock level.
 for _,defs in {Config.Heads,Config.Engines,Config.Baskets,Config.Frames} do for _,d in defs do
- assert((d.RequiredLevel or 10)<=100)
+ assert((d.RequiredLevel or 10)<=Config.MaxPlayerLevel)
  local count=0
  for ore,n in d.Costs do
   count+=1;assert(n>0 and n%1==0)
   local available=false
   for _,pick in Config.Pickaxes do if pick.RequiredLevel<=(d.RequiredLevel or 10) and Rules.Yield(pick.Strength,ore)>0 then available=true end end
-  assert(available,"Unobtainable recipe: "..d.Name.." / "..ore)
+  assert(available and Config.Ores[ore].RequiredLevel<=(d.RequiredLevel or 10),"Unobtainable recipe: "..d.Name.." / "..ore)
  end
  if d.Interval or d.Capacity then assert(count>=2,"Engine/basket must need multiple ores") end
 end end

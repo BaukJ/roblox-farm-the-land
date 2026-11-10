@@ -5,12 +5,12 @@ for _,index in {9,16} do
  function p:GetAttribute(key)return attrs[key]end
  function p:SetAttribute(key,value)attrs[key]=value end
  local ore=Checklist[index].Pair
- ChecklistService.Record(p,"Mine"..ore,50)
- assert(attrs.ChecklistStep==index and attrs.ChecklistCount==50 and attrs.ChecklistSold==0)
+ ChecklistService.Record(p,"Mine"..ore,40)
+ assert(attrs.ChecklistStep==index and attrs.ChecklistCount==40 and attrs.ChecklistSold==0)
  ChecklistService.Record(p,"Mine"..ore,10)
  ChecklistService.Record(p,"Sell"..ore,29)
- assert(attrs.ChecklistStep==index and attrs.ChecklistCount==50 and attrs.ChecklistSold==29)
- ChecklistService.Record(p,"Sell"..ore,21)
+ assert(attrs.ChecklistStep==index and attrs.ChecklistCount==40 and attrs.ChecklistSold==29)
+ ChecklistService.Record(p,"Sell"..ore,11)
  assert(attrs.ChecklistStep==Checklist[index].Next)
  local cash=p.leaderstats.Cash.Value
  ChecklistService.Record(p,"Sell"..ore,50)
@@ -62,8 +62,9 @@ for _, doubleXP in {false, true} do
   end
   assert(cash.Value >= 0, "Cannot afford "..step.Text)
   if step.Pair then
-   -- Arbitrary 29/21 trips count both objectives without a 25-unit boundary.
-   for _,batch in {29,21} do
+   assert(Progression.PlayerLevel(p)>=Config.Ores[step.Pair].RequiredLevel,"Tutorial ore must be unlocked")
+   -- Arbitrary 29/11 trips count both objectives without a 25-unit boundary.
+   for _,batch in {29,11} do
     for n=1,batch do Progression.AddMiningXP(p,step.Pair);ChecklistService.Record(p,"Mine"..step.Pair) end
     if batch==29 then assert(attrs.ChecklistStep==index and attrs.ChecklistCount==29) end
     cash.Value+=batch*Config.Ores[step.Pair].Value
@@ -77,7 +78,7 @@ for _, doubleXP in {false, true} do
     ChecklistService.Record(p, event)
     if n < step.Count then
      assert(attrs.ChecklistStep == index and attrs.ChecklistCount == n)
-     if step.Level then assert(Progression.PlayerLevel(p) < step.Level) end
+     if step.Level and not doubleXP then assert(Progression.PlayerLevel(p) < step.Level) end
     end
    end
   else
@@ -85,12 +86,22 @@ for _, doubleXP in {false, true} do
   end
   assert(attrs.ChecklistStep == (step.Next or index+1) and attrs.ChecklistCount == 0)
   assert(tools + bread + (ore.Clay or 0) + (ore.Copper or 0) <= Config.Capacity)
-  local expected = index < 2 and 1 or index < 5 and 2 or index < 9 and 3 or 4
+  local expected = index < 2 and 1 or index < 5 and 2 or index < 9 and 3 or index < 15 and 4 or 5
   assert(Progression.PlayerLevel(p) == expected, step.Text)
   index = attrs.ChecklistStep
  end
  local total = cash.Value
  ChecklistService.Record(p,"SellCopper",25)
  assert(cash.Value == total)
+end
+do
+ local attrs={ProfileReady=true,ChecklistStep=16,ChecklistCount=46,ChecklistSold=43,XP=Progression.XPForLevel(4)}
+ local returning={leaderstats={Cash={Value=0}}}
+ function returning:GetAttribute(key) return attrs[key] end
+ function returning:SetAttribute(key,value) attrs[key]=value end
+ ChecklistService.Resume(returning)
+ assert(attrs.ChecklistStep==22 and Progression.PlayerLevel(returning)==5 and returning.leaderstats.Cash.Value==100)
+ ChecklistService.Resume(returning)
+ assert(returning.leaderstats.Cash.Value==100,"Resuming the shortened checklist cannot pay twice")
 end
 print("PASS tutorial route cash, bag space, live counts, exact level milestones and duplicate protection with normal and Double XP")

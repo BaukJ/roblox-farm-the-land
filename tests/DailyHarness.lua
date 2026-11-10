@@ -12,9 +12,10 @@ local function run(Service,Daily)
  Service.Step(p,299,now);assert(not p:GetAttribute("DailyReady") and not p:GetAttribute("DailyTipTriggered"))
  local before=calls;local _,earlyAward=Service.Claim(p,clock);assert(earlyAward==nil);assert(calls==before and p:GetAttribute("XP")==0,"Early claim granted reward")
  Service.Step(p,1,now);assert(p:GetAttribute("DailyReady") and p:GetAttribute("DailyTipTriggered"),"First five minutes")
- local claimMessage,award=Service.Claim(p,clock);assert(award and award.XP==5 and award.Coins==0 and award.Orbs==0,"Gift popup must use actual awarded contents")
- assert(p:GetAttribute("XP")==5 and p:GetAttribute("DailyClaimed"),"Day one XP")
- local _,repeatedAward=Service.Claim(p,clock);assert(p:GetAttribute("XP")==5 and repeatedAward==nil,"Repeated claim must not celebrate again")
+ local firstXP=Daily.Reward(1,1).XP
+ local claimMessage,award=Service.Claim(p,clock);assert(award and award.XP==firstXP and award.Coins==0 and award.Orbs==0,"Gift popup must use actual awarded contents")
+ assert(p:GetAttribute("XP")==firstXP and p:GetAttribute("DailyClaimed"),"Day one XP")
+ local _,repeatedAward=Service.Claim(p,clock);assert(p:GetAttribute("XP")==firstXP and repeatedAward==nil,"Repeated claim must not celebrate again")
  for day=2,10 do
   now+=86400;Service.Step(p,0,now)
   assert(p:GetAttribute("DailyStage")==day and p:GetAttribute("DailySeconds")==0 and not p:GetAttribute("DailyReady"),"Consecutive day or fresh timer")
@@ -41,7 +42,7 @@ local function run(Service,Daily)
  Profiles.GrantReward=function(player,grant) now+=86400;return grant() end
  Service.Claim(late,clock);assert(late:GetAttribute("XP")==0,"Claim crossing midnight bypassed today's five minutes")
  Profiles.GrantReward=originalGrant
- for level=1,100 do
+ for level=1,Config.MaxPlayerLevel do
   local small,big=Daily.Reward(level,5),Daily.Reward(level,10)
   assert(small.Orbs==1 and big.Orbs==3 and small.Drinks==1 and small.Bread==3 and big.Drinks==3 and big.Bread==5)
   assert(small.XP>0 and small.Coins>0 and big.XP>=small.XP and big.Coins>=small.Coins)

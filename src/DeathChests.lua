@@ -19,10 +19,6 @@ function Chests.Capture(player)
  return bag
 end
 function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 end
-function Chests.OreLevel(ore)
- for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)>0 then return Config.Pickaxes[id].RequiredLevel end end
- return Config.MaxPlayerLevel+1
-end
 -- Public loot descriptions contain quantities and appearance, never persistent item IDs.
 function Chests.Describe(bag)
  local rows={}
@@ -101,7 +97,7 @@ function Chests.Transfer(player,bag)
  if legs>0 then player:SetAttribute("SpiderLegs",(player:GetAttribute("SpiderLegs") or 0)+legs);bag.SpiderLegs-=legs;free-=legs;count+=legs end
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=bag.Ores[ore] or 0
-  if n>0 and free>0 and level>=Chests.OreLevel(ore) then
+  if n>0 and free>0 and level>=Config.Ores[ore].RequiredLevel then
    local moved=math.min(n,free);received.Ores[ore]=moved;player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
    bag.Ores[ore]=n>0 and n or nil
   end

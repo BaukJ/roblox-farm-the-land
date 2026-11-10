@@ -12,30 +12,30 @@ Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.
 
 Daily walking quests: new sets require400–1,600 steps after a second doubling from200–800 (originally100–400), while retaining the original generated coin reward (base + original steps ×0.05, rounded up). Saved sets remain unchanged until normal rollover. Other quest targets/rewards are unchanged.
 
-Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Daily gifts and seasonal advent XP presents additionally award10% of the current level's full XP span, or20% on day10. Level L begins at max(0, floor(100 × (L−1)^1.7) − 50) total XP. Level 2 requires 50 XP (25 Clay hits); level 3 requires 274 XP; level 4 requires 597 XP; level 100 requires about 247,000 XP. XP numbers in existing saves stay unchanged; their level is recalculated against this slower curve. Tutorial milestone rewards top up to the exact threshold after the mining XP is awarded. Smaller tutorial XP rewards are capped below the next milestone. The first 10-Clay sale pays the normal 20 coins plus a 50-coin tutorial bonus. Extra tutorial coins cover Run and help fund the 500-coin copper pickaxe. Death preserves XP.
+Total XP is permanent; manual hits award ore strength once, regardless of yield. Selling, miners, passageways and coins award none. Daily gifts and seasonal advent XP presents additionally award10% of the current level's full XP span, or20% on day10. Level L begins at max(0, floor(90 × (L−1)^1.7) − 68) total XP, up to level 200. Level 2 requires 22 XP, including 10 from the Wooden checklist purchase and 12 from 6 Clay hits. Existing earned XP stays unchanged and determines level on the new curve. Tutorial milestone rewards top up to the exact threshold after the mining XP is awarded. Smaller tutorial XP rewards are capped below the next milestone. The first 6-Clay sale pays the normal 12 coins plus a 58-coin tutorial bonus. The paired Clay and Copper targets are 40 each. The Copper purchase objective reaches level 5 to unlock Copper ore. Extra tutorial coins cover Run and help fund the 500-coin copper pickaxe. Death preserves XP.
 
-Mining speed has 10 temple ranks at levels5/13/23/34/45/55/65/75/87/100. Each adds20% of baseline speed, reaching3×, with a minimum swing time of0.5 seconds. Rank r costs round(150 ×3.5^(r−1)) gold coins. Rank10 also requires64 Diamond. Base swing times start at1, 1.1 and1.2 seconds for Wooden, Copper and Iron, then increase through Industrial diamond at60 seconds (20 seconds at rank10). Snow matches Iron. Per-hit energy, wear, ore yield and XP are unchanged.
+Mining speed has 10 temple ranks at levels5/25/44/65/88/105/129/150/174/197. Each adds40% of baseline speed, reaching5×, with a minimum swing time of0.2 seconds. Rank r costs round(150 ×3.5^(r−1)) gold coins. Rank10 also requires64 Diamond. Base swing times start at1, 1.1 and1.2 seconds for Wooden, Copper and Iron, then increase through Industrial diamond at60 seconds (12 seconds at rank10). Snow matches Iron. Per-hit energy, wear, ore yield and XP are unchanged.
 
 ## Early milestones
 
 | Level | Unlock for purchase |
 |---:|---|
-| 2 | Continuous mining, $60 (the tutorial sale adds 50 coins) |
+| 2 | Continuous mining, $60 (the tutorial sale adds 58 coins) |
 | 3 | Running rank 1, $100 |
 | 4 | Copper pickaxe, $500, no ore toll |
-| 5 | Bag rank 1, $150. Warehouse counter and Double shelves offer unlock. |
-| 6 | Warehouse rank 1, ◉300 + 12 Clay |
+| 5 | Copper ore, Bag rank 1, Mining speed rank 1, and the warehouse counter |
+| 6 | Warehouse rank 1, ◉300 + 12 Clay, and Endurance rank 1, ◉500 |
 | 7 | Automatic warehouse ore drop-off, ◉500. |
-| 30 | Auto-run, ◉500, requires Run. |
-| 14 | Auto-mine, ◉2,500 |
 | 8 | Iron pickaxe, $2,000 + 8 Copper |
-| 6 | Endurance rank 1, $500 |
-| 12 | Bronze pickaxe, $3,400 + 10 Coal |
-| 10 | Miners workshop, basic miner $3,000 + 84 Clay + 28 Copper + 16 Coal |
-| 16 | Steel pickaxe |
+| 10 | Miners workshop, basic miner ◉3,000 + 84 Clay + 44 Copper |
+| 12 | Coal ore |
+| 14 | Auto-mine, ◉2,500 |
+| 15 | Bronze pickaxe, ◉3,400 + 10 Coal |
 | 20 | Recovery rank 1, $1,000 |
+| 24 | Steel pickaxe |
+| 30 | Auto-run, ◉500, requires Run |
 
-Later pickaxes unlock at21,26,31, then every five levels through96; the final pickaxe requires100. Temple upgrades have30 Run,45 Endurance and20 Recovery ranks, staggered around other content so every level2–100 unlocks something. Their final ranks unlock at98,99 and100 respectively. Bag retains ten ranks; warehouse has twenty. All22 heads unlock between10 and100, with H3 at18; no part exceeds100. Engines/baskets unlock at10,20,30,40,50,60,70,80,90,100. Unlocks grant access to purchases, not free items. The shared unlock catalogue drives celebration text and matches shop gates.
+Later pickaxes and ores unlock at separate milestones, ending with Diamond ore at187 and the Industrial diamond pickaxe at194. Temple upgrades have30 Run,45 Endurance and20 Recovery ranks. Their final ranks unlock at198,199 and200 respectively. The ten bag ranks and twenty warehouse ranks are also staggered. Every level from2 to200 unlocks something. Starter miner parts unlock together at10 with Clay and Copper recipes. Later heads, engines and baskets unlock into the 190s. Unlocks grant access to purchases, not free items. The shared unlock catalogue drives celebration text and matches shop gates.
 
 The pickaxe shop shows every tool, with a translucent level-needed overlay on locked pickaxes. Level changes refresh this immediately. A popup, coloured confetti and a local chime celebrate earned levels; profile loading does not. Multiple earned levels queue their individual celebrations.
 
@@ -49,14 +49,14 @@ Durability is calculated against the entire investment: cash plus the sale value
 
 Personal/bag upgrades use coins and levels until the final64-Diamond rank. Warehouse upgrades use staged local ores. Run starts at100 coins and grows1.6×, Endurance at500 and grows by about 1.349×, Recovery at1,000 and grows1.75×. Last-rank prices are approximately83.1m,262.1m and41.5m; full Endurance costs 1,013,416,763 coins. Thirty running ranks reach81 speed, 45 Endurance ranks add 20 energy each and reach 1,000 energy, and twenty Recovery ranks preserve the former maximum of about3.65 energy/s. Existing recovery ranks double once on loading to preserve their effect. Bag prices retain3.25× growth; warehouse now grows1.75× across20 ranks, with doubled staged local ores and128 Diamond at the final rank. Basic miner parts total3,000 coins including the500-coin frame; head prices multiply by1.7, engines by2.2, baskets by2.1. Automation retains wear and repair costs, produces no XP, and requires manual progress to unlock. Two Clay pads, one Copper pad in room2 and one Coal pad keep early automation scarce.
 
-Existing ores, cash, upgrades and owned equipment remain in saves. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items and ores remain protected. A completed swing spends energy equal to the pickaxe's strength. Santa's Snow Pickaxe has Iron strength and durability and spends 2 energy per swing. Clay and Mud require level 1, Copper requires level 4, and Coal requires level 8. Each ore and breakable passage wall requires the level of its first capable shop pickaxe. Players also need the unlock level of the pickaxe they swing.
+Existing ores, cash, upgrades and owned equipment remain in saves. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items and ores remain protected. A completed swing spends energy equal to the pickaxe's strength. Santa's Snow Pickaxe has Iron strength and durability and spends 2 energy per swing. Clay and Mud require level 1, Copper ore requires level 5, and Coal requires level 12. Passages use the matching pickaxe’s level. The current gates apply to returning players as well.
 
 Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifetime values, server purchase checks, per-hit XP, save round trips, repair logic and all road-resource dependencies. Balance still needs playtesting, particularly late-game travel, storage and replacement-tool frequency.
 
 
 Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 50 Robux at the shop or 25 from the pedlar; each can has four full-energy refills.
 
-Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level100 120m/480m. Permanent Double XP costs500 Robux and doubles successful manual mining XP, retaining unchanged daily gifts/admin level targets. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
+Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level200 120m/480m. Permanent Double XP costs500 Robux and doubles successful manual mining XP, retaining unchanged daily gifts/admin level targets. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
 
 ## 2026-10-27 automation and warehouse revision
 
@@ -66,9 +66,9 @@ Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upw
 
 ## Miner workshop revision (28 October 2026)
 
-Basic complete recipe is3,000 coins +84 Clay +28 Copper +16 Coal. F1 alone is500 +16 Clay +8 Copper +4 Coal. Head ore requirements are12+6×(tier−1) of one ore; durability still meets20× full-repair output. Engines/baskets retain coin curves but require three ores, increasing to400 Topaz +320 Corundum +240 Diamond for E10 and420 Scheelite +340 Corundum +260 Diamond for B10. Every recipe is accessible to ordinary pickaxes at its unlock level; the largest twin build fits maximum ordinary bag/warehouse storage without a second storage purchase.
+The starter recipe is3,000 coins +84 Clay +44 Copper. F1 alone is500 +16 Clay +12 Copper. Head ore requirements are12+6×(tier−1) of one ore and durability meets20× full-repair output. Starter engines and baskets use Clay and Copper. Later tiers require three ores, increasing to400 Topaz +320 Corundum +240 Diamond for E10 and420 Scheelite +340 Corundum +260 Diamond for B10. Every recipe is accessible to ordinary pickaxes at its unlock level. The largest twin build fits maximum ordinary bag and warehouse storage.
 
-Spanners cost1,500 coins +16 Clay +8 Copper +4 Coal,10 repair uses. Single/twin repairs both use1 charge plus the rounded repair-ore bill, doubled for twins. F2 is100 Robux per frame, with two same-type heads charged twice and2× per-cycle production. No machine XP/offline production. A full twin repair costs twice the repair ores and the same single spanner charge. Miner resale is10% of recorded fitted-part coin payments; no ore or Robux reimbursement. Mud now sells for1 coin and still awards no XP.
+Spanners cost1,500 coins +16 Clay +12 Copper and have10 repair uses. Single and twin repairs both use1 charge plus the rounded repair-ore bill, doubled for twins. F2 is100 Robux per frame, with two same-type heads charged twice and2× per-cycle production. No machine XP or offline production. Miner resale is10% of recorded fitted-part coin payments. Mud sells for1 coin and awards no XP.
 
 Ground torches:1,000 gold coins +10 Coal each at the item shop, with coal taken from bag then warehouse. One bag space each;5 minutes burning while held, with final30-second smooth fade. Storage pauses wear. Placement preserves wear and consumes it five times more slowly:25 minutes fresh, final150-second smooth fade. Placed torches are shared and cannot be picked up. No XP or resale payout from placement.
 
@@ -87,7 +87,7 @@ Torch end-of-life presentation: during the existing final30 held /150 placed sec
 Village teleport orb prices (1Nov2026): one orb20 Robux, three orbs40 Robux. Each orb retains three teleport charges. Standard four-use energy drink50 Robux; pedlar25 at the existing half-price discount. Roblox catalog prices verified, managed pricing disabled.
 
 
-4 November 2026: Miner engine E1–E10 unlock levels are 10/22/30/40/50/62/70/80/90/99; basket B1–B10 levels are 10/17/27/38/48/58/68/77/88/97. Starter parts still unlock together at10 so a complete miner can be built. Later basket/engine levels are all distinct; heads, prices, ore recipes, output and capacity remain unchanged. All levels2–100 retain an unlock and every recipe is obtainable by its required level. Existing owned parts and builds are preserved.
+Historical schedule (4 November 2026): Miner engine E1–E10 unlock levels are 10/22/30/40/50/62/70/80/90/99; basket B1–B10 levels are 10/17/27/38/48/58/68/77/88/97. Starter parts still unlock together at10 so a complete miner can be built. Later basket/engine levels are all distinct; heads, prices, ore recipes, output and capacity remain unchanged. All levels2–100 retain an unlock and every recipe is obtainable by its required level. Existing owned parts and builds are preserved.
 
 ## Christmas advent calendar
 

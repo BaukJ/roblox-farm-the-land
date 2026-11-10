@@ -1,12 +1,18 @@
 local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return math.max(0,math.floor(100*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-50) end
+function Progression.XPForLevel(level) return math.max(0,math.floor(90*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-68) end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute("XP") or 0
- local level=1
- while level<Config.MaxPlayerLevel and xp>=Progression.XPForLevel(level+1) do level+=1 end
- return level
+ local low,high=1,Config.MaxPlayerLevel
+ while low<high do
+  local mid=math.ceil((low+high)/2)
+  if xp>=Progression.XPForLevel(mid) then low=mid else high=mid-1 end
+ end
+ return low
+end
+function Progression.LegacyXPForLevel(level)
+ return math.max(0,math.floor(100*(math.clamp(level,1,100)-1)^1.7)-50)
 end
 local levelAdvanced
 function Progression.OnLevelAdvanced(callback)
@@ -87,8 +93,9 @@ function Progression.WarehouseCapacity(player)
 end
 function Progression.Duration(player,id)
 	local pick = Config.Pickaxes[id or player:GetAttribute("EquippedPickaxe")] or Config.Pickaxes.Wooden
-	local rank = math.clamp(Progression.Level(player,"MiningSpeed"),0,Config.Upgrades.MiningSpeed.MaxLevel)
-	return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+.2*rank))
+	local upgrade = Config.Upgrades.MiningSpeed
+	local rank = math.clamp(Progression.Level(player,"MiningSpeed"),0,upgrade.MaxLevel)
+	return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+upgrade.SpeedPerRank*rank))
 end
 function Progression.Price(player, id)
 	local d=Config.Upgrades[id]

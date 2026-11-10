@@ -1,7 +1,7 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'God','ItemUpgrades','WarehouseUpgrades','EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','Level100','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
+for _,action in ipairs({'God','ItemUpgrades','WarehouseUpgrades','EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','MaxLevel','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
@@ -31,17 +31,17 @@ print("PASS admin tutorial closure, no rewards, repeat safety and readiness guar
 assert(debugTools.Execute(admin,"TempleUpgrades"))
 for id in Config.PersonalUpgrades do assert(adminAttrs[id]==Config.Upgrades[id].MaxLevel) end
 assert(not adminAttrs.BagCapacity and not adminAttrs.WarehouseCapacity and not adminAttrs.DoubleXPOwned and admin.leaderstats.Cash.Value==5,"Temple max must only grant coin temple upgrades")
-adminAttrs.XP=37
-assert(debugTools.Execute(admin,"LevelUp") and adminAttrs.XP==50 and adminAttrs.Level==2)
+adminAttrs.XP=Progression.XPForLevel(2)-1
+assert(debugTools.Execute(admin,"LevelUp") and adminAttrs.XP==Progression.XPForLevel(2) and adminAttrs.Level==2)
 adminAttrs.XP=Progression.XPForLevel(9)+123
 assert(debugTools.Execute(admin,"LevelUp") and adminAttrs.XP==Progression.XPForLevel(10) and adminAttrs.Level==10)
 adminAttrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel)
 local capped=adminAttrs.XP
 assert(debugTools.Execute(admin,"LevelUp"):find("maximum") and adminAttrs.XP==capped)
 print("PASS admin next-level exact XP remainder, repeated boundary and maximum-level guard")
-adminAttrs.XP=37;assert(debugTools.Execute(admin,"Level100") and adminAttrs.XP==Progression.XPForLevel(100) and adminAttrs.Level==100)
+adminAttrs.XP=37;assert(debugTools.Execute(admin,"MaxLevel") and adminAttrs.XP==Progression.XPForLevel(Config.MaxPlayerLevel) and adminAttrs.Level==Config.MaxPlayerLevel)
 adminAttrs.XP+=123;local maxXP=adminAttrs.XP
-assert(debugTools.Execute(admin,"Level100"):find("maximum") and adminAttrs.XP==maxXP,'Level 100 must preserve existing surplus XP')
+assert(debugTools.Execute(admin,"MaxLevel"):find("maximum") and adminAttrs.XP==maxXP,'Max level must preserve existing surplus XP')
 assert(debugTools.Execute(admin,"Money") and admin.leaderstats.Cash.Value==100000005)
 assert(debugTools.Execute(admin,"EnergyDrink") and adminAttrs.EnergyDrinks==1)
 adminAttrs.TestFullBag=true;assert(debugTools.Execute(admin,"EnergyDrink") and adminAttrs.EnergyDrinks==1 and adminAttrs.PendingEnergyDrinks==1);adminAttrs.TestFullBag=false
@@ -55,7 +55,7 @@ assert(debugTools.Execute(admin,"ResetConfirm"):find("expired"),'Cleanup must di
 adminAttrs.ProfileReady=false
 local old=admin.leaderstats.Cash.Value;debugTools.Execute(admin,"Money");assert(admin.leaderstats.Cash.Value==old)
 local pending=adminAttrs.PendingTeleportCrystals;debugTools.Execute(admin,"Orb");assert(adminAttrs.PendingTeleportCrystals==pending,"Unready profiles cannot receive orbs")
-adminAttrs.XP=37;debugTools.Execute(admin,"Level100");assert(adminAttrs.XP==37,'Unready profile cannot jump levels')
+adminAttrs.XP=37;debugTools.Execute(admin,"MaxLevel");assert(adminAttrs.XP==37,'Unready profile cannot jump levels')
 print('PASS account-only live admin, profile guard and reset confirmation')
 
 adminAttrs={}
@@ -76,7 +76,7 @@ admin.leaderstats.Cash.Value=5
 admin.Warehouse={}
 for ore in pairs(Config.Ores) do admin.Warehouse[ore]={Value=7} end
 assert(debugTools.Execute(admin,"God"))
-assert(adminAttrs.Level==100 and adminAttrs.XP==Progression.XPForLevel(100))
+assert(adminAttrs.Level==Config.MaxPlayerLevel and adminAttrs.XP==Progression.XPForLevel(Config.MaxPlayerLevel))
 local best=Config.PickaxeOrder[#Config.PickaxeOrder]
 local pickaxe=admin.BestPickaxe
 assert(pickaxe.Kind==best and pickaxe.Durability==Config.Pickaxes[best].Durability and adminAttrs.EquippedPickaxeItem==pickaxe.Name)
@@ -93,7 +93,7 @@ adminAttrs.MinecartX=42;adminAttrs.MinecartY=5;adminAttrs.MinecartZ=17;adminAttr
 adminAttrs.TestFullBag=true;adminAttrs.XP+=123
 assert(debugTools.Execute(admin,"God"))
 assert(adminAttrs.MinecartX==42 and adminAttrs.MinecartY==5 and adminAttrs.MinecartZ==17 and adminAttrs.MinecartYaw==1)
-assert(admin.BestPickaxe==pickaxe and adminAttrs.XP==Progression.XPForLevel(100)+123)
+assert(admin.BestPickaxe==pickaxe and adminAttrs.XP==Progression.XPForLevel(Config.MaxPlayerLevel)+123)
 assert(adminAttrs.PendingTeleportCrystals==1 and adminAttrs.PendingEnergyDrinks==1 and adminAttrs.Torches==22)
 assert(adminAttrs.Energy==20027 and admin.leaderstats.Cash.Value==200000005)
 for _,value in pairs(admin.Warehouse) do assert(value.Value==2007) end

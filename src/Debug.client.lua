@@ -1,6 +1,7 @@
 local player=game.Players.LocalPlayer
 local Input=game:GetService("UserInputService")
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
+local Config=require(mining.Config)
 local UI=require(mining.UI)
 local Clock=require(mining:WaitForChild("EventClock"))
 local gui=Instance.new("ScreenGui");gui.Name="StudioDebug";gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
@@ -13,7 +14,7 @@ local actionCount=0
 local function addAction(label,action,callback)
  actionCount+=1
  local button=UI.Button(actions,label,UDim2.new(),nil,callback or function()
-  if action=="God" or action=="Level100" or action=="LevelUp" then
+  if action=="God" or action=="MaxLevel" or action=="LevelUp" then
    local hud=player.PlayerGui:FindFirstChild("MiningHUD")
    local skip=hud and hud:FindFirstChild("SkipLevelUpPopups")
    if skip then skip:Fire(action~="LevelUp") end
@@ -25,7 +26,7 @@ local function addAction(label,action,callback)
 end
 local god=addAction("God","God")
 god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42,29,12)
-for _,entry in {{"Level up","LevelUp"},{"Level 100","Level100"},{"+10,000 energy","Energy"},{"+◉ 100 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"+1 orb","Orb"},{"+1 energy drink","EnergyDrink"},{"All temple upgrades","TempleUpgrades"},{"Max item upgrades","ItemUpgrades"},{"Max warehouse upgrades","WarehouseUpgrades"},{"Complete tutorial","CompleteTutorial"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}} do
+for _,entry in {{"Level up","LevelUp"},{"Level "..Config.MaxPlayerLevel,"MaxLevel"},{"+10,000 energy","Energy"},{"+◉ 100 million","Money"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"+1 orb","Orb"},{"+1 energy drink","EnergyDrink"},{"All temple upgrades","TempleUpgrades"},{"Max item upgrades","ItemUpgrades"},{"Max warehouse upgrades","WarehouseUpgrades"},{"Complete tutorial","CompleteTutorial"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}} do
  addAction(entry[1],entry[2])
 end
 local fly=addAction("Fly: OFF","Fly")

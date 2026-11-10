@@ -13,7 +13,15 @@ local function fixture(id,level)
 end
 local function run(Service)
  local seen={};local visitTargets={};local breadTargets={}
- for level=1,100 do for day=1000,1010 do
+ assert(not table.find(Rules.Ores(4),"Copper") and table.find(Rules.Ores(5),"Copper"))
+ assert(not table.find(Rules.Ores(10),"Coal") and table.find(Rules.Ores(12),"Coal"))
+ local legacy=Rules.Generate(123,1000,100)
+ legacy.Legacy=true
+ legacy.Rows[1]={Kind="Ore",Ore="Diamond",Target=12,Reward=345,Progress=7,Claimed=false}
+ local oldJournal=Rules.Encode(legacy)
+ local decoded=assert(Rules.Decode(oldJournal))
+ assert(decoded.Rows[1].Progress==7 and Rules.Encode(decoded)==oldJournal,"Existing daily objectives and progress survive the new schedule")
+ for level=1,Config.MaxPlayerLevel do for day=1000,1010 do
   local options={CanTemple=level>=2,TemplePrice=100,HasMiner=level>=10}
   local state=Rules.Generate(123,day,level,options);assert(#state.Rows==10)
   local allowed={};for _,ore in Rules.Ores(level) do allowed[ore]=true end
@@ -127,5 +135,5 @@ local function run(Service)
  Rules.Advance(journal,'Bread',nil,1);assert(journal.Rows[2].Progress==5 and Rules.Decode(Rules.Encode(journal)))
  assert(Rules.Description(journal.Rows[2])=='Eat 5 loaves of bread')
  journal.Rows[2].Target=6;assert(not Rules.Decode(Rules.Encode(journal)))
- print('PASS daily quests: 14 eligible types, 15/30/60-minute increasing prizes, 1–5 bread, synchronous pedlar progress, 100 levels, preserved sets and claim guards')
+ print('PASS daily quests: 14 eligible types, 15/30/60-minute increasing prizes, 1–5 bread, synchronous pedlar progress, 200 levels, preserved sets and claim guards')
 end

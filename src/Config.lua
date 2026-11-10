@@ -3,10 +3,10 @@ local Config = {
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={"Pass1","Pass2","Pass3","Pass4","Road1","Road2","Road3","Road4","Road5","Road6","Road7","Road8","Road9","Road10","Link1","Link2","Link3","Link4","Link1Exit","Link2Exit","Link3Exit","Link4Exit","QuarryLink","QuarryLinkExit","WarehouseLink","WarehouseLinkExit"},
  Energy={Max=100,Drain=1.25,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
- MaxPlayerLevel=100, MinersLevel=10, PassageHits=5,
+ MaxPlayerLevel=200, MinersLevel=10, PassageHits=5,
  Bread={Price=20,RequiredLevel=3,Duration=60,RecoveryMultiplier=2},
  MinerSlots={Clay=2,Copper=1,Coal=1},
- Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.5, MiningRange=13, ShopRange=7, SpotRange=8,
+ Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.2, MiningRange=13, ShopRange=7, SpotRange=8,
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
@@ -16,20 +16,20 @@ local Config = {
   ContinuousMining={Name="Continuous mining",Description="Keep mining by holding the Mine button.",MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name="Auto-mine",Description="Mine nearby deposits automatically. Enable in settings.",MaxLevel=1,Price=2500,RequiredLevel=14},
   AutoRun={Name="Auto-run",Description="Always run without holding a button. Enable in settings.",MaxLevel=1,Price=500,RequiredLevel=30,Requires="Run"},
-  MiningSpeed={Name="Mining speed",Description="Mine faster.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
-   UnlockLevels={5,13,23,34,45,55,65,75,87,100}},
+  MiningSpeed={Name="Mining speed",Description="Mine faster.",MaxLevel=10,SpeedPerRank=.4,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
+   UnlockLevels={5,25,44,65,88,105,129,150,174,197}},
   Run={Name="Run",Description="Increase running speed.",MaxLevel=30,Price=100,RequiredLevel=3,PriceGrowth=1.6,ProgressionCosts=true,
-   UnlockLevels={3,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98}},
+   UnlockLevels={3,7,16,22,29,35,42,48,55,61,68,74,81,87,94,100,107,113,120,126,133,139,145,152,159,165,172,178,185,198}},
   Endurance={Name="Endurance",Description="Mine and run for longer before resting.",MaxLevel=45,EnergyPerRank=20,Price=500,RequiredLevel=6,PriceGrowth=2^(19/44),ProgressionCosts=true,
-   UnlockLevels={6,11,13,15,17,19,21,22,24,26,27,29,31,32,34,36,38,40,41,43,45,46,48,50,52,54,57,60,62,64,67,69,72,74,76,78,80,82,85,88,91,93,95,97,99}},
+   UnlockLevels={6,9,11,19,23,28,32,37,41,45,50,54,59,64,69,72,77,82,85,89,95,99,104,108,112,117,121,125,130,134,138,142,147,151,155,160,164,168,172,177,181,186,190,193,199}},
   Recovery={Name="Recovery",Description="Recover energy faster.",MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
-   UnlockLevels={20,24,28,33,37,41,45,49,54,58,62,66,71,75,78,84,87,92,94,100}},
-  BagCapacity={Name="Bigger bag",Description="Carry more in your bag.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
-  WarehouseCapacity={Name="Warehouse space",Description="Add a storage box and 100 ore spaces.",MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,11,16,22,27,33,37,43,48,54,58,64,69,74,79,85,90,94,97,100}},
+   UnlockLevels={20,30,40,49,58,67,75,84,92,101,110,118,127,135,144,154,162,171,182,200}},
+  BagCapacity={Name="Bigger bag",Description="Carry more in your bag.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true,UnlockLevels={5,26,47,70,91,111,131,149,170,196}},
+  WarehouseCapacity={Name="Warehouse space",Description="Add a storage box and 100 ore spaces.",MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,13,21,31,39,51,57,62,71,78,90,97,106,119,128,137,148,158,169,195}},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
- Spanner={Price=1500,Costs={Clay=16,Copper=8,Coal=4},Uses=10,RequiredLevel=10},
- Frames={F1={Name="Crawler frame",Price=500,Costs={Clay=16,Copper=8,Coal=4},RequiredLevel=10,Heads=1,Description="A sturdy frame with one drill."},
+ Spanner={Price=1500,Costs={Clay=16,Copper=12},Uses=10,RequiredLevel=10},
+ Frames={F1={Name="Crawler frame",Price=500,Costs={Clay=16,Copper=12},RequiredLevel=10,Heads=1,Description="A sturdy frame with one drill."},
  F2={Name="Double frame",Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description="Two matching drills mine twice as fast. Requires twice the head ores to build and repair."}}, FrameOrder={"F1","F2"},
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType="Mud"}},
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
@@ -54,20 +54,22 @@ for index,row in ipairs(resources) do
 end
 Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description="Soft mud"}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,"Mud")
--- Name, unlock level and unboosted seconds per swing.
+-- Name, unlock level, unboosted seconds per swing and pre-200 unlock level.
 local tools={
- {"Wooden",1,1}, {"Copper",4,1.1}, {"Iron",8,1.2}, {"Bronze",12,1.4},
- {"Steel",16,1.7}, {"Hardened steel",21,2.1}, {"Nickel alloy",26,2.7}, {"Cobalt alloy",31,3.5},
- {"Titanium",36,4.5}, {"Manganese steel",41,5.8}, {"Chromium steel",46,7.4}, {"Vanadium steel",51,9.4},
- {"Tungsten steel",56,12}, {"Tungsten carbide",61,15}, {"Ceramic tip",66,18.5}, {"Silicon carbide",71,22.5},
- {"Boron carbide",76,27}, {"Diamond tip",81,32}, {"Polycrystalline diamond",86,38},
- {"Synthetic diamond",91,45}, {"Nanodiamond",96,52}, {"Industrial diamond",100,60},
+ {"Wooden",1,1,1}, {"Copper",4,1.1,4}, {"Iron",8,1.2,8}, {"Bronze",15,1.4,12},
+ {"Steel",24,1.7,16}, {"Hardened steel",33,2.1,21}, {"Nickel alloy",43,2.7,26}, {"Cobalt alloy",53,3.5,31},
+ {"Titanium",63,4.5,36}, {"Manganese steel",73,5.8,41}, {"Chromium steel",83,7.4,46}, {"Vanadium steel",93,9.4,51},
+ {"Tungsten steel",103,12,56}, {"Tungsten carbide",113,15,61}, {"Ceramic tip",123,18.5,66}, {"Silicon carbide",133,22.5,71},
+ {"Boron carbide",143,27,76}, {"Diamond tip",153,32,81}, {"Polycrystalline diamond",163,38,86},
+ {"Synthetic diamond",173,45,91}, {"Nanodiamond",183,52,96}, {"Industrial diamond",194,60,100},
 }
+local oreLevels={1,5,12,18,27,36,46,56,66,76,86,96,106,116,126,136,146,156,166,176,187}
+local headLevels={10,17,34,38,52,60,79,80,98,102,114,115,124,132,140,141,157,161,167,175,184,192}
 for index,entry in ipairs(tools) do
- local name,level,seconds=table.unpack(entry)
+ local name,level,seconds,legacyLevel=table.unpack(entry)
  local id=name:gsub(" ","")
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=level,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=level,LegacyRequiredLevel=legacyLevel,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  -- The smith supplies the copper: the first upgrade has no ore toll.
  -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
@@ -85,13 +87,14 @@ for index,entry in ipairs(tools) do
  end
  local head="H"..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name.." head",RequiredLevel=index==3 and 18 or math.floor(10+90*(level-1)/99+.5),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
+ Config.Heads[head]={Name=name.." head",RequiredLevel=headLevels[index],Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
  local repairOres=math.ceil((12+6*(index-1))/2)
  Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
--- The shop progression also sets the level needed to work each deposit.
+-- Ore access is a separate milestone after its first capable pickaxe.
 for index,id in ipairs(Config.OreOrder) do
- Config.Ores[id].RequiredLevel=Config.Pickaxes[Config.PickaxeOrder[index]].RequiredLevel
+ Config.Ores[id].RequiredLevel=oreLevels[index]
+ Config.Ores[id].LegacyRequiredLevel=Config.Pickaxes[Config.PickaxeOrder[index]].LegacyRequiredLevel
 end
 Config.Ores.Mud.RequiredLevel=Config.Pickaxes.Wooden.RequiredLevel
 Config.Pickaxes.Snow={
@@ -107,8 +110,8 @@ local capacities={10,20,35,55,80,120,180,260,380,550}
 for i=1,10 do
  local e,b="E"..i,"B"..i
  table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
- Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,22,30,40,50,62,70,80,90,99})[i],Price=math.floor(1000*2.2^(i-1)),Costs=({{Clay=24,Copper=12,Coal=8},{Copper=30,Coal=24,Bauxite=16},{Bauxite=45,Sphalerite=32,Galena=24},{Galena=64,Malachite=48,Chalcopyrite=32},{Chalcopyrite=90,Hematite=64,Magnetite=48},{Magnetite=120,Pyrite=96,Chromite=64},{Chromite=160,Cassiterite=128,Quartz=96},{Quartz=220,Wolframite=176,Scheelite=128},{Scheelite=300,Beryl=240,Topaz=160},{Topaz=400,Corundum=320,Diamond=240}})[i]}
- Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,17,27,38,48,58,68,77,88,97})[i],Price=math.floor(625*2.1^(i-1)),Costs=({{Clay=32,Copper=8,Coal=4},{Clay=48,Copper=32,Bauxite=16},{Bauxite=56,Sphalerite=36,Galena=20},{Galena=80,Malachite=56,Chalcopyrite=32},{Malachite=112,Hematite=80,Magnetite=48},{Hematite=160,Pyrite=112,Chromite=64},{Magnetite=224,Cassiterite=160,Quartz=96},{Chromite=300,Wolframite=224,Scheelite=144},{Quartz=400,Beryl=300,Topaz=192},{Scheelite=420,Corundum=340,Diamond=260}})[i]}
+ Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,32,61,77,101,122,137,157,179,189})[i],Price=math.floor(1000*2.2^(i-1)),Costs=({{Clay=24,Copper=20},{Copper=30,Coal=24,Bauxite=16},{Bauxite=45,Sphalerite=32,Galena=24},{Galena=64,Malachite=48,Chalcopyrite=32},{Chalcopyrite=90,Hematite=64,Magnetite=48},{Magnetite=120,Pyrite=96,Chromite=64},{Chromite=160,Cassiterite=128,Quartz=96},{Quartz=220,Wolframite=176,Scheelite=128},{Scheelite=300,Beryl=240,Topaz=160},{Topaz=400,Corundum=320,Diamond=240}})[i]}
+ Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,28,48,69,109,127,147,180,188,191})[i],Price=math.floor(625*2.1^(i-1)),Costs=({{Clay=32,Copper=12},{Clay=48,Copper=32,Bauxite=16},{Bauxite=56,Sphalerite=36,Galena=20},{Galena=80,Malachite=56,Chalcopyrite=32},{Malachite=112,Hematite=80,Magnetite=48},{Hematite=160,Pyrite=112,Chromite=64},{Magnetite=224,Cassiterite=160,Quartz=96},{Chromite=300,Wolframite=224,Scheelite=144},{Quartz=400,Beryl=300,Topaz=192},{Scheelite=420,Corundum=340,Diamond=260}})[i]}
 end
 -- Keep placement IDs stable; half of new ores reveal automation one room later.
 Config.OrePadRooms={}

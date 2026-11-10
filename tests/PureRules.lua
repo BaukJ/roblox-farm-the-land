@@ -10,7 +10,8 @@ for _,ore in ipairs(Config.OreOrder) do assert(Rules.Yield(Config.Pickaxes[Confi
 assert(Rules.Build("H1|E1|B1") and not Rules.Build("H999|E1|B1"))
 assert(not Rules.Build("H1|E1|B1|H2"))
 local quote=Rules.Quote("H1|E1|B1")
-assert(quote.Cash==3000 and quote.Ores.Clay==84 and quote.Ores.Copper==28 and quote.Ores.Coal==16)
+assert(quote.Cash==3000 and quote.Ores.Clay==84 and quote.Ores.Copper==44 and not quote.Ores.Coal and quote.RequiredLevel==10)
+for ore in quote.Ores do assert(Config.Ores[ore].RequiredLevel<=10,"Starter miner recipe must be obtainable at level 10") end
 assert(not Rules.Integer(0/0) and not Rules.Integer(math.huge) and not Rules.Integer(-1) and not Rules.Integer(.5))
 print("PASS catalog, strength/ore yield, complete progression, miner keys/quotes, integer validation")
 
@@ -22,7 +23,7 @@ for i,id in ipairs(Config.PickaxeOrder) do
  if i>2 then
   assert(next(pick.Costs),'Paid pickaxe needs ore costs')
   local previous=Config.Pickaxes[Config.PickaxeOrder[i-1]]
-  for ore,n in pairs(pick.Costs) do assert(n>0 and n%1==0 and Config.Ores[ore].Strength<=previous.Strength,'Uncraftable pickaxe '..id) end
+  for ore,n in pairs(pick.Costs) do assert(n>0 and n%1==0 and Config.Ores[ore].Strength<=previous.Strength and Config.Ores[ore].RequiredLevel<=pick.RequiredLevel,'Uncraftable pickaxe '..id) end
  end
 end
 local available={};local strength=2

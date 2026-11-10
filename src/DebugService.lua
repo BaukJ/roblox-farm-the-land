@@ -11,7 +11,7 @@ function Debug.Allowed(player)
 end
 local function execute(player,action,value)
  if action=="God" then
-  for _,grant in {"CompleteTutorial","Level100","TempleUpgrades","ItemUpgrades","WarehouseUpgrades","Energy","Money","Ores","Pickaxe","Orb","EnergyDrink"} do
+  for _,grant in {"CompleteTutorial","MaxLevel","TempleUpgrades","ItemUpgrades","WarehouseUpgrades","Energy","Money","Ores","Pickaxe","Orb","EnergyDrink"} do
    execute(player,grant)
   end
   player:SetAttribute("Torches",(player:GetAttribute("Torches") or 0)+10)
@@ -52,7 +52,7 @@ local function execute(player,action,value)
   local gained=target-(player:GetAttribute("XP") or 0)
   player:SetAttribute("XP",target);player:SetAttribute("Level",level+1)
   return "Added "..gained.." XP. Reached level "..(level+1).."."
- elseif action=="Level100" then
+ elseif action=="MaxLevel" then
   if Progression.PlayerLevel(player)>=Config.MaxPlayerLevel then return "You are already at the maximum level." end
   local target=Progression.XPForLevel(Config.MaxPlayerLevel)
   player:SetAttribute("XP",target);player:SetAttribute("Level",Config.MaxPlayerLevel)

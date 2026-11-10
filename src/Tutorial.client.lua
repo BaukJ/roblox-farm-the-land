@@ -40,7 +40,8 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
  end
  local stage=objective and Trail.ObjectiveStage(objective.Event)
  if objective and objective.Pair then
-  local sell=(player:GetAttribute("ChecklistSold") or 0)<50 and ((player:GetAttribute("ChecklistCount") or 0)>=50 or Rules.BagUsed(player)>=Progression.Capacity(player))
+  local sell=Rules.BagUsed(player)>=Progression.Capacity(player)
+   or (player:GetAttribute("ChecklistSold") or 0)<objective.Count and (player:GetAttribute("ChecklistCount") or 0)>=objective.Count
   stage=Trail.ObjectiveStage((sell and "Sell" or "Mine")..objective.Pair)
  end
  if objective and objective.NeedsBread then

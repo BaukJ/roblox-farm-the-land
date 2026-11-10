@@ -4,15 +4,22 @@ local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}
 local function integer(n,max) return typeof(n)=="number" and n==n and n>=0 and n<=max and n%1==0 end
-function Quests.Ores(level)
+local function requiredLevel(definition,legacy)
+ return legacy and definition.LegacyRequiredLevel or definition.RequiredLevel
+end
+function Quests.Ores(level,legacy)
  local strength=2
- for _,id in Config.PickaxeOrder do local pick=Config.Pickaxes[id];if pick.RequiredLevel<=level then strength=math.max(strength,pick.Strength) end end
- local out={};for _,id in Config.OreOrder do if Config.Ores[id].Strength<=strength then table.insert(out,id) end end
+ for _,id in Config.PickaxeOrder do local pick=Config.Pickaxes[id];if requiredLevel(pick,legacy)<=level then strength=math.max(strength,pick.Strength) end end
+ local out={}
+ for _,id in Config.OreOrder do
+  local ore=Config.Ores[id]
+  if ore.Strength<=strength and requiredLevel(ore,legacy)<=level then table.insert(out,id) end
+ end
  return out
 end
 function Quests.Generate(userId,day,level,options)
  options=options or {}
- level=math.clamp(math.floor(level),1,100)
+ level=math.clamp(math.floor(level),1,Config.MaxPlayerLevel)
  local seed=((userId%2147483646)+day*7919)%2147483646+1
  local function random(a,b) seed=seed*48271%2147483647;return a+seed%(b-a+1) end
  local ores=Quests.Ores(level);local best=Config.Ores[ores[#ores]].Value;local base=math.max(10,math.ceil(best*5))
@@ -53,20 +60,23 @@ end
 function Quests.Encode(state)
  local rows={}
  for _,q in state.Rows do table.insert(rows,table.concat({q.Kind,q.Ore,q.Target,q.Reward,q.Progress,q.Claimed and 1 or 0},",")) end
- return table.concat({state.Day,state.Level,state.Chest and 1 or 0,table.concat(rows,";")},"|")
+ local encoded=table.concat({state.Day,state.Level,state.Chest and 1 or 0,table.concat(rows,";")},"|")
+ return state.Legacy and encoded or encoded.."|2"
 end
 function Quests.Decode(encoded)
  if typeof(encoded)~="string" or #encoded>4096 then return end
- local fields=string.split(encoded,"|");if #fields~=4 then return end
+ local fields=string.split(encoded,"|")
+ local legacy=#fields==4
+ if not legacy and (#fields~=5 or fields[5]~="2") then return end
  local day,level=tonumber(fields[1]),tonumber(fields[2])
- if not integer(day,1e7) or not integer(level,100) or level<1 or (fields[3]~="0" and fields[3]~="1") then return end
- local allowed={};for _,ore in Quests.Ores(level) do allowed[ore]=true end
- local state={Day=day,Level=level,Chest=fields[3]=="1",Rows={}}
+ if not integer(day,1e7) or not integer(level,legacy and 100 or Config.MaxPlayerLevel) or level<1 or (fields[3]~="0" and fields[3]~="1") then return end
+ local allowed={};for _,ore in Quests.Ores(level,legacy) do allowed[ore]=true end
+ local state={Day=day,Level=level,Chest=fields[3]=="1",Rows={},Legacy=legacy}
  for _,row in string.split(fields[4],";") do
   local f=string.split(row,",");local target,reward,progress=tonumber(f[3]),tonumber(f[4]),tonumber(f[5])
   if #f~=6 or not kinds[f[1]] or not integer(target,10000) or target<1 or not integer(reward,1e12) or reward<1 or not integer(progress,target) or (f[6]~="0" and f[6]~="1") then return end
   if f[1]=="Ore" or f[1]=="Send" then if not allowed[f[2]] then return end
-  elseif f[1]=="Pickaxe" then local pick=Config.Pickaxes[f[2]];if not pick or pick.RequiredLevel>level then return end
+  elseif f[1]=="Pickaxe" then local pick=Config.Pickaxes[f[2]];if not pick or requiredLevel(pick,legacy)>level then return end
   elseif f[2]~="-" then return end
   if (f[1]=="Rest" or f[1]=="Temple" or f[1]=="Pickaxe" or f[1]=="Torch" or f[1]=="Pedlar") and target~=1 then return end
   if f[1]=="Bread" and target>5 then return end

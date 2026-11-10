@@ -8,10 +8,10 @@ task.spawn(function()
   welcome.Enabled=false;p:SetAttribute("LocalDebugEnabled",true);task.wait(.1)
   local panel=p.PlayerGui.StudioDebug.Controls
   local actions=panel.Actions
-  assert(panel.Visible and actions.Level100.Text=="Level 100" and actions.Money.Text:gsub("<.->",""):find("100 million"))
+  assert(panel.Visible and actions.MaxLevel.Text=="Level 200" and actions.Money.Text:gsub("<.->",""):find("100 million"))
   assert(actions.God.Text=="God" and actions.God.LayoutOrder==1 and actions.God.BackgroundColor3==Color3.fromRGB(238,187,66))
   assert(actions.ItemUpgrades.Text=="Max item upgrades" and actions.WarehouseUpgrades.Text=="Max warehouse upgrades")
-  assert(actions.Level100.LayoutOrder==actions.LevelUp.LayoutOrder+1)
+  assert(actions.MaxLevel.LayoutOrder==actions.LevelUp.LayoutOrder+1)
   local slots={};local count=0
   for _,button in actions:GetChildren() do if button:IsA("TextButton") then
    assert(button.AbsoluteSize.Y==52 and button.TextFits,"Admin action text or touch target: "..button.Name)

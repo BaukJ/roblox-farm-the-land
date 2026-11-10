@@ -24,10 +24,10 @@ function Service.Record(player, event, amount)
   if event ~= "Mine"..step.Pair and event ~= "Sell"..step.Pair then return end
   local key = event == "Mine"..step.Pair and "ChecklistCount" or "ChecklistSold"
   local value = player:GetAttribute(key)
-  player:SetAttribute(key, math.min(50, (value or 0) + (amount or 1)))
-  if (player:GetAttribute("ChecklistCount") or 0) < 50 or (player:GetAttribute("ChecklistSold") or 0) < 50 then return end
+  player:SetAttribute(key, math.min(step.Count, (value or 0) + (amount or 1)))
+  if (player:GetAttribute("ChecklistCount") or 0) < step.Count or (player:GetAttribute("ChecklistSold") or 0) < step.Count then return end
  elseif step.Event ~= event then return end
- local progress = step.Pair and 50 or (player:GetAttribute("ChecklistCount") or 0) + (amount or 1)
+ local progress = step.Pair and step.Count or (player:GetAttribute("ChecklistCount") or 0) + (amount or 1)
  if progress < (step.Count or 1) then
   player:SetAttribute("ChecklistCount", progress)
   return
@@ -56,6 +56,23 @@ function Service.Record(player, event, amount)
  if nextStep and nextStep.Upgrade and Progression.Level(player, nextStep.Event) > 0 then
   Service.Record(player, nextStep.Event)
  end
+end
+
+function Service.Resume(player)
+ local index=player:GetAttribute("ChecklistStep")
+ local step=Checklist[index]
+ if not step or not step.Count then return end
+ if index==16 then
+  -- This objective is reached only after the Copper purchase.
+  local xp=Progression.XPForLevel(Checklist[15].Level)
+  if (player:GetAttribute("XP") or 0)<xp then Progression.SetEarnedXP(player,xp) end
+ end
+ local mined=player:GetAttribute("ChecklistCount") or 0
+ if step.Pair then
+  local sold=player:GetAttribute("ChecklistSold") or 0
+  player:SetAttribute("ChecklistSold",math.min(step.Count,sold))
+ end
+ if mined>=step.Count then Service.Record(player,step.Event,0) end
 end
 
 function Service.OnBench(player)

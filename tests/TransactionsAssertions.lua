@@ -66,7 +66,7 @@ assert(Shop.BuyOreDropOff(p) and attrs.OreDropOffOwned and p.leaderstats.Cash.Va
 assert(not Shop.BuyOreDropOff(p) and p.leaderstats.Cash.Value==500,"Drop-off must charge only once")
 p.leaderstats.Cash.Value=1000
 local near="UpgradeShop"
-attrs.XP=Progression.XPForLevel(100)
+attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel)
 Shop.Near=function(_,name) return name==near end
 Shop.BuyUpgrade(p,"Run");assert(not attrs.Run,"Personal upgrade purchased at item shop")
 near="TempleShop"
@@ -85,7 +85,7 @@ attrs.Run=1;Shop.BuyUpgrade(p,"AutoRun");assert(attrs.AutoRun==1)
 p.leaderstats.Cash.Value=10000;attrs.XP=Progression.XPForLevel(13)
 Shop.BuyUpgrade(p,"AutoMine");assert(not attrs.AutoMine,"Auto-mine level gate")
 attrs.XP=Progression.XPForLevel(14);Shop.BuyUpgrade(p,"AutoMine");assert(attrs.AutoMine==1 and p.leaderstats.Cash.Value==7500)
-attrs.XP=Progression.XPForLevel(100)
+attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel)
 attrs.Run=29;p.leaderstats.Cash.Value=1e9
 Shop.BuyUpgrade(p,"Run");assert(attrs.Run==29 and p.leaderstats.Cash.Value==1e9,"Cash alone bypassed final ore")
 local quote=Progression.UpgradeQuote(p,"Run");p.Warehouse.Diamond.Value=quote.Ores.Diamond
@@ -101,7 +101,7 @@ Shop.BuyUpgrade(p,"MiningSpeed");assert(not attrs.MiningSpeed and p.leaderstats.
 p.leaderstats.Cash.Value=150;Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==1 and p.leaderstats.Cash.Value==0)
 attrs.XP=Progression.XPForLevel(12);p.leaderstats.Cash.Value=1e9
 Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==1 and p.leaderstats.Cash.Value==1e9,"Next speed rank gate")
-attrs.XP=Progression.XPForLevel(100);attrs.MiningSpeed=9
+attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel);attrs.MiningSpeed=9
 Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==9 and p.leaderstats.Cash.Value==1e9,"Final speed rank needs Diamond")
 local speedQuote=Progression.UpgradeQuote(p,"MiningSpeed");p.Warehouse.Diamond.Value=speedQuote.Ores.Diamond
 Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==10 and p.Warehouse.Diamond.Value==0 and p.leaderstats.Cash.Value==1e9-speedQuote.Cash)
@@ -185,16 +185,18 @@ local snow=Config.Pickaxes.Snow
 assert(snow.Strength==Config.Ores.Coal.Strength and snow.Durability==Config.Pickaxes.Iron.Durability)
 assert(Shop.BuyOrEquip(p,"Snow")=="Unknown pickaxe.","The Santa gift cannot be bought")
 local canMine,locked=actualCheck(p,coal)
-assert(not canMine and locked=="You need to be level 8 to mine Coal.")
+assert(not canMine and locked=="You need to be level 12 to mine Coal.")
 attrs.XP=Progression.XPForLevel(8)
+assert(not actualCheck(p,coal),"Unlocking Iron does not unlock Coal")
+attrs.XP=Progression.XPForLevel(Config.Ores.Coal.RequiredLevel)
 Energy.Reset(p);Energy.SpendMining(p,99)
 assert(not actualCheck(p,coal),"Snow cannot swing on one energy")
 Energy.AddEnergy(p,1)
-assert(actualCheck(p,coal),"Snow can mine coal at level 8 on exactly two energy")
+assert(actualCheck(p,coal),"Snow can mine coal at level 12 on exactly two energy")
 tool.GetAttribute=normalTool
 attrs.XP=0
 local used,toolLock=actualCheck(p,wall)
-assert(not used and toolLock=="You need to be level 36 to use the Titanium pickaxe.","A saved tool must obey its own level even on Clay")
+assert(not used and toolLock=="You need to be level 63 to use the Titanium pickaxe.","A saved tool must obey its own level even on Clay")
 attrs.XP=Progression.XPForLevel(Config.Pickaxes.Titanium.RequiredLevel)
 Energy.Reset(p);Energy.SpendMining(p,91)
 local allowed,reason=actualCheck(p,wall)

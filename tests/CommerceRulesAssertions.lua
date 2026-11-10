@@ -1,7 +1,7 @@
 local attrs={}
 local player={GetAttribute=function(_,k)return attrs[k]end}
 local previous=0
-for level=1,100 do
+for level=1,Config.MaxPlayerLevel do
  local reward=Offers.ChestGold(level)
  local small=Offers.ShopChestGold(level,"SmallCoinChest");local large=Offers.ShopChestGold(level,"LargeCoinChest")
  assert(small>=1250 and small%1==0 and large>=small*4,"Shop chest level scaling and minimum ratio")
@@ -33,5 +33,5 @@ local quote=Progression.SecondPouchQuote(player)
 assert(quote.Cash==math.floor(Config.Upgrades.BagCapacity.Price*Config.Upgrades.BagCapacity.PriceGrowth^3+.5) and next(quote.Ores)==nil,'Independent pouch uses matching cash prices without extra Robux/ore payments')
 attrs.BagCapacity=0;attrs.SecondBagLevel=7
 assert(Progression.SecondBagStage(player)==7,'Previously paid pouch stages are never reduced')
-print('PASS all 100 paid-gold rewards, independent coin pouch upgrades, legacy paid stages and doubled warehouse upgrades')
-print('Gold chest examples: level 1 $'..Offers.ChestGold(1)..'; level 25 $'..Offers.ChestGold(25)..'; level 50 $'..Offers.ChestGold(50)..'; level 100 $'..Offers.ChestGold(100))
+print('PASS all 200 paid-gold rewards, independent coin pouch upgrades, legacy paid stages and doubled warehouse upgrades')
+print("Gold chest examples",Offers.ChestGold(1),Offers.ChestGold(25),Offers.ChestGold(50),Offers.ChestGold(Config.MaxPlayerLevel))

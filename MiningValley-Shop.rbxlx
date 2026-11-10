@@ -252,16 +252,16 @@ end
 return Bin
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Checklist</string><ProtectedString name="Source">local Checklist = {
  {Text=&quot;Buy a wooden pickaxe&quot;, Event=&quot;Wooden&quot;, XP=10, Ceiling=2},
- {Text=&quot;Mine 10 Clay&quot;, Event=&quot;MineClay&quot;, Count=10, Level=2},
- {Text=&quot;Sell 10 Clay&quot;, Event=&quot;SellClay&quot;, Count=10, Coins=50},
+ {Text=&quot;Mine 6 Clay&quot;, Event=&quot;MineClay&quot;, Count=6, Level=2},
+ {Text=&quot;Sell 6 Clay&quot;, Event=&quot;SellClay&quot;, Count=6, Coins=58},
  {Text=&quot;Buy Continuous Mining&quot;, Event=&quot;ContinuousMining&quot;, Upgrade=true, XP=20, Ceiling=3},
  {Text=&quot;Mine 25 Clay&quot;, Event=&quot;MineClay&quot;, Count=25, Level=3, Coins=90},
  {Text=&quot;Buy the Run upgrade&quot;, Event=&quot;Run&quot;, Upgrade=true, Coins=390},
  {Text=&quot;Sit on a bench&quot;, Event=&quot;Bench&quot;, XP=20, Ceiling=4},
  {Text=&quot;Sell 25 Clay&quot;, Event=&quot;SellClay&quot;, Count=25},
- {Text=&quot;Mine 50 Clay&quot;, Event=&quot;MineClay&quot;, Count=50, Pair=&quot;Clay&quot;, Level=4, Next=15},
- [15]={Text=&quot;Buy a copper pickaxe&quot;, Event=&quot;Copper&quot;, XP=20, Ceiling=5},
- [16]={Text=&quot;Mine 50 Copper&quot;, Event=&quot;MineCopper&quot;, Count=50, Pair=&quot;Copper&quot;, Coins=100, Next=22},
+ {Text=&quot;Mine 40 Clay&quot;, Event=&quot;MineClay&quot;, Count=40, Pair=&quot;Clay&quot;, Level=4, Next=15},
+ [15]={Text=&quot;Buy a copper pickaxe&quot;, Event=&quot;Copper&quot;, Level=5},
+ [16]={Text=&quot;Mine 40 Copper&quot;, Event=&quot;MineCopper&quot;, Count=40, Pair=&quot;Copper&quot;, Coins=100, Next=22},
  Energy={
   {Text=&quot;Buy bread&quot;, Event=&quot;BuyBread&quot;},
   {Text=&quot;Sit on a bench and eat bread&quot;, Event=&quot;EatBreadOnBench&quot;, NeedsBread=true},
@@ -323,10 +323,10 @@ return Rules
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;,&quot;QuarryLink&quot;,&quot;QuarryLinkExit&quot;,&quot;WarehouseLink&quot;,&quot;WarehouseLinkExit&quot;},
  Energy={Max=100,Drain=1.25,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
- MaxPlayerLevel=100, MinersLevel=10, PassageHits=5,
+ MaxPlayerLevel=200, MinersLevel=10, PassageHits=5,
  Bread={Price=20,RequiredLevel=3,Duration=60,RecoveryMultiplier=2},
  MinerSlots={Clay=2,Copper=1,Coal=1},
- Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.5, MiningRange=13, ShopRange=7, SpotRange=8,
+ Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.2, MiningRange=13, ShopRange=7, SpotRange=8,
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
@@ -336,20 +336,20 @@ return Rules
   ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep mining by holding the Mine button.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name=&quot;Auto-mine&quot;,Description=&quot;Mine nearby deposits automatically. Enable in settings.&quot;,MaxLevel=1,Price=2500,RequiredLevel=14},
   AutoRun={Name=&quot;Auto-run&quot;,Description=&quot;Always run without holding a button. Enable in settings.&quot;,MaxLevel=1,Price=500,RequiredLevel=30,Requires=&quot;Run&quot;},
-  MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;Mine faster.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
-   UnlockLevels={5,13,23,34,45,55,65,75,87,100}},
+  MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;Mine faster.&quot;,MaxLevel=10,SpeedPerRank=.4,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
+   UnlockLevels={5,25,44,65,88,105,129,150,174,197}},
   Run={Name=&quot;Run&quot;,Description=&quot;Increase running speed.&quot;,MaxLevel=30,Price=100,RequiredLevel=3,PriceGrowth=1.6,ProgressionCosts=true,
-   UnlockLevels={3,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98}},
+   UnlockLevels={3,7,16,22,29,35,42,48,55,61,68,74,81,87,94,100,107,113,120,126,133,139,145,152,159,165,172,178,185,198}},
   Endurance={Name=&quot;Endurance&quot;,Description=&quot;Mine and run for longer before resting.&quot;,MaxLevel=45,EnergyPerRank=20,Price=500,RequiredLevel=6,PriceGrowth=2^(19/44),ProgressionCosts=true,
-   UnlockLevels={6,11,13,15,17,19,21,22,24,26,27,29,31,32,34,36,38,40,41,43,45,46,48,50,52,54,57,60,62,64,67,69,72,74,76,78,80,82,85,88,91,93,95,97,99}},
+   UnlockLevels={6,9,11,19,23,28,32,37,41,45,50,54,59,64,69,72,77,82,85,89,95,99,104,108,112,117,121,125,130,134,138,142,147,151,155,160,164,168,172,177,181,186,190,193,199}},
   Recovery={Name=&quot;Recovery&quot;,Description=&quot;Recover energy faster.&quot;,MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
-   UnlockLevels={20,24,28,33,37,41,45,49,54,58,62,66,71,75,78,84,87,92,94,100}},
-  BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;Carry more in your bag.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true},
-  WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;Add a storage box and 100 ore spaces.&quot;,MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,11,16,22,27,33,37,43,48,54,58,64,69,74,79,85,90,94,97,100}},
+   UnlockLevels={20,30,40,49,58,67,75,84,92,101,110,118,127,135,144,154,162,171,182,200}},
+  BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;Carry more in your bag.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true,UnlockLevels={5,26,47,70,91,111,131,149,170,196}},
+  WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;Add a storage box and 100 ore spaces.&quot;,MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,13,21,31,39,51,57,62,71,78,90,97,106,119,128,137,148,158,169,195}},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
- Spanner={Price=1500,Costs={Clay=16,Copper=8,Coal=4},Uses=10,RequiredLevel=10},
- Frames={F1={Name=&quot;Crawler frame&quot;,Price=500,Costs={Clay=16,Copper=8,Coal=4},RequiredLevel=10,Heads=1,Description=&quot;A sturdy frame with one drill.&quot;},
+ Spanner={Price=1500,Costs={Clay=16,Copper=12},Uses=10,RequiredLevel=10},
+ Frames={F1={Name=&quot;Crawler frame&quot;,Price=500,Costs={Clay=16,Copper=12},RequiredLevel=10,Heads=1,Description=&quot;A sturdy frame with one drill.&quot;},
  F2={Name=&quot;Double frame&quot;,Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description=&quot;Two matching drills mine twice as fast. Requires twice the head ores to build and repair.&quot;}}, FrameOrder={&quot;F1&quot;,&quot;F2&quot;},
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType=&quot;Mud&quot;}},
  RoomOres={{&quot;Clay&quot;,&quot;Copper&quot;,&quot;Coal&quot;},{&quot;Limestone&quot;,&quot;Bauxite&quot;},{&quot;Sphalerite&quot;,&quot;Galena&quot;},{&quot;Malachite&quot;,&quot;Chalcopyrite&quot;},{&quot;Hematite&quot;,&quot;Magnetite&quot;},{&quot;Pyrite&quot;,&quot;Chromite&quot;},{&quot;Cassiterite&quot;,&quot;Quartz&quot;},{&quot;Wolframite&quot;,&quot;Scheelite&quot;},{&quot;Beryl&quot;,&quot;Topaz&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;}},
@@ -374,20 +374,22 @@ for index,row in ipairs(resources) do
 end
 Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description=&quot;Soft mud&quot;}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,&quot;Mud&quot;)
--- Name, unlock level and unboosted seconds per swing.
+-- Name, unlock level, unboosted seconds per swing and pre-200 unlock level.
 local tools={
- {&quot;Wooden&quot;,1,1}, {&quot;Copper&quot;,4,1.1}, {&quot;Iron&quot;,8,1.2}, {&quot;Bronze&quot;,12,1.4},
- {&quot;Steel&quot;,16,1.7}, {&quot;Hardened steel&quot;,21,2.1}, {&quot;Nickel alloy&quot;,26,2.7}, {&quot;Cobalt alloy&quot;,31,3.5},
- {&quot;Titanium&quot;,36,4.5}, {&quot;Manganese steel&quot;,41,5.8}, {&quot;Chromium steel&quot;,46,7.4}, {&quot;Vanadium steel&quot;,51,9.4},
- {&quot;Tungsten steel&quot;,56,12}, {&quot;Tungsten carbide&quot;,61,15}, {&quot;Ceramic tip&quot;,66,18.5}, {&quot;Silicon carbide&quot;,71,22.5},
- {&quot;Boron carbide&quot;,76,27}, {&quot;Diamond tip&quot;,81,32}, {&quot;Polycrystalline diamond&quot;,86,38},
- {&quot;Synthetic diamond&quot;,91,45}, {&quot;Nanodiamond&quot;,96,52}, {&quot;Industrial diamond&quot;,100,60},
+ {&quot;Wooden&quot;,1,1,1}, {&quot;Copper&quot;,4,1.1,4}, {&quot;Iron&quot;,8,1.2,8}, {&quot;Bronze&quot;,15,1.4,12},
+ {&quot;Steel&quot;,24,1.7,16}, {&quot;Hardened steel&quot;,33,2.1,21}, {&quot;Nickel alloy&quot;,43,2.7,26}, {&quot;Cobalt alloy&quot;,53,3.5,31},
+ {&quot;Titanium&quot;,63,4.5,36}, {&quot;Manganese steel&quot;,73,5.8,41}, {&quot;Chromium steel&quot;,83,7.4,46}, {&quot;Vanadium steel&quot;,93,9.4,51},
+ {&quot;Tungsten steel&quot;,103,12,56}, {&quot;Tungsten carbide&quot;,113,15,61}, {&quot;Ceramic tip&quot;,123,18.5,66}, {&quot;Silicon carbide&quot;,133,22.5,71},
+ {&quot;Boron carbide&quot;,143,27,76}, {&quot;Diamond tip&quot;,153,32,81}, {&quot;Polycrystalline diamond&quot;,163,38,86},
+ {&quot;Synthetic diamond&quot;,173,45,91}, {&quot;Nanodiamond&quot;,183,52,96}, {&quot;Industrial diamond&quot;,194,60,100},
 }
+local oreLevels={1,5,12,18,27,36,46,56,66,76,86,96,106,116,126,136,146,156,166,176,187}
+local headLevels={10,17,34,38,52,60,79,80,98,102,114,115,124,132,140,141,157,161,167,175,184,192}
 for index,entry in ipairs(tools) do
- local name,level,seconds=table.unpack(entry)
+ local name,level,seconds,legacyLevel=table.unpack(entry)
  local id=name:gsub(&quot; &quot;,&quot;&quot;)
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=level,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=level,LegacyRequiredLevel=legacyLevel,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  -- The smith supplies the copper: the first upgrade has no ore toll.
  -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
@@ -405,13 +407,14 @@ for index,entry in ipairs(tools) do
  end
  local head=&quot;H&quot;..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=index==3 and 18 or math.floor(10+90*(level-1)/99+.5),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
+ Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=headLevels[index],Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
  local repairOres=math.ceil((12+6*(index-1))/2)
  Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
--- The shop progression also sets the level needed to work each deposit.
+-- Ore access is a separate milestone after its first capable pickaxe.
 for index,id in ipairs(Config.OreOrder) do
- Config.Ores[id].RequiredLevel=Config.Pickaxes[Config.PickaxeOrder[index]].RequiredLevel
+ Config.Ores[id].RequiredLevel=oreLevels[index]
+ Config.Ores[id].LegacyRequiredLevel=Config.Pickaxes[Config.PickaxeOrder[index]].LegacyRequiredLevel
 end
 Config.Ores.Mud.RequiredLevel=Config.Pickaxes.Wooden.RequiredLevel
 Config.Pickaxes.Snow={
@@ -427,8 +430,8 @@ local capacities={10,20,35,55,80,120,180,260,380,550}
 for i=1,10 do
  local e,b=&quot;E&quot;..i,&quot;B&quot;..i
  table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
- Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,22,30,40,50,62,70,80,90,99})[i],Price=math.floor(1000*2.2^(i-1)),Costs=({{Clay=24,Copper=12,Coal=8},{Copper=30,Coal=24,Bauxite=16},{Bauxite=45,Sphalerite=32,Galena=24},{Galena=64,Malachite=48,Chalcopyrite=32},{Chalcopyrite=90,Hematite=64,Magnetite=48},{Magnetite=120,Pyrite=96,Chromite=64},{Chromite=160,Cassiterite=128,Quartz=96},{Quartz=220,Wolframite=176,Scheelite=128},{Scheelite=300,Beryl=240,Topaz=160},{Topaz=400,Corundum=320,Diamond=240}})[i]}
- Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,17,27,38,48,58,68,77,88,97})[i],Price=math.floor(625*2.1^(i-1)),Costs=({{Clay=32,Copper=8,Coal=4},{Clay=48,Copper=32,Bauxite=16},{Bauxite=56,Sphalerite=36,Galena=20},{Galena=80,Malachite=56,Chalcopyrite=32},{Malachite=112,Hematite=80,Magnetite=48},{Hematite=160,Pyrite=112,Chromite=64},{Magnetite=224,Cassiterite=160,Quartz=96},{Chromite=300,Wolframite=224,Scheelite=144},{Quartz=400,Beryl=300,Topaz=192},{Scheelite=420,Corundum=340,Diamond=260}})[i]}
+ Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,32,61,77,101,122,137,157,179,189})[i],Price=math.floor(1000*2.2^(i-1)),Costs=({{Clay=24,Copper=20},{Copper=30,Coal=24,Bauxite=16},{Bauxite=45,Sphalerite=32,Galena=24},{Galena=64,Malachite=48,Chalcopyrite=32},{Chalcopyrite=90,Hematite=64,Magnetite=48},{Magnetite=120,Pyrite=96,Chromite=64},{Chromite=160,Cassiterite=128,Quartz=96},{Quartz=220,Wolframite=176,Scheelite=128},{Scheelite=300,Beryl=240,Topaz=160},{Topaz=400,Corundum=320,Diamond=240}})[i]}
+ Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,28,48,69,109,127,147,180,188,191})[i],Price=math.floor(625*2.1^(i-1)),Costs=({{Clay=32,Copper=12},{Clay=48,Copper=32,Bauxite=16},{Bauxite=56,Sphalerite=36,Galena=20},{Galena=80,Malachite=56,Chalcopyrite=32},{Malachite=112,Hematite=80,Magnetite=48},{Hematite=160,Pyrite=112,Chromite=64},{Magnetite=224,Cassiterite=160,Quartz=96},{Chromite=300,Wolframite=224,Scheelite=144},{Quartz=400,Beryl=300,Topaz=192},{Scheelite=420,Corundum=340,Diamond=260}})[i]}
 end
 -- Keep placement IDs stable; half of new ores reveal automation one room later.
 Config.OrePadRooms={}
@@ -1270,12 +1273,18 @@ return Model
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Progression</string><ProtectedString name="Source">local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return math.max(0,math.floor(100*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-50) end
+function Progression.XPForLevel(level) return math.max(0,math.floor(90*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-68) end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute(&quot;XP&quot;) or 0
- local level=1
- while level&lt;Config.MaxPlayerLevel and xp&gt;=Progression.XPForLevel(level+1) do level+=1 end
- return level
+ local low,high=1,Config.MaxPlayerLevel
+ while low&lt;high do
+  local mid=math.ceil((low+high)/2)
+  if xp&gt;=Progression.XPForLevel(mid) then low=mid else high=mid-1 end
+ end
+ return low
+end
+function Progression.LegacyXPForLevel(level)
+ return math.max(0,math.floor(100*(math.clamp(level,1,100)-1)^1.7)-50)
 end
 local levelAdvanced
 function Progression.OnLevelAdvanced(callback)
@@ -1356,8 +1365,9 @@ function Progression.WarehouseCapacity(player)
 end
 function Progression.Duration(player,id)
 	local pick = Config.Pickaxes[id or player:GetAttribute(&quot;EquippedPickaxe&quot;)] or Config.Pickaxes.Wooden
-	local rank = math.clamp(Progression.Level(player,&quot;MiningSpeed&quot;),0,Config.Upgrades.MiningSpeed.MaxLevel)
-	return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+.2*rank))
+	local upgrade = Config.Upgrades.MiningSpeed
+	local rank = math.clamp(Progression.Level(player,&quot;MiningSpeed&quot;),0,upgrade.MaxLevel)
+	return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+upgrade.SpeedPerRank*rank))
 end
 function Progression.Price(player, id)
 	local d=Config.Upgrades[id]
@@ -1406,15 +1416,22 @@ local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}
 local function integer(n,max) return typeof(n)==&quot;number&quot; and n==n and n&gt;=0 and n&lt;=max and n%1==0 end
-function Quests.Ores(level)
+local function requiredLevel(definition,legacy)
+ return legacy and definition.LegacyRequiredLevel or definition.RequiredLevel
+end
+function Quests.Ores(level,legacy)
  local strength=2
- for _,id in Config.PickaxeOrder do local pick=Config.Pickaxes[id];if pick.RequiredLevel&lt;=level then strength=math.max(strength,pick.Strength) end end
- local out={};for _,id in Config.OreOrder do if Config.Ores[id].Strength&lt;=strength then table.insert(out,id) end end
+ for _,id in Config.PickaxeOrder do local pick=Config.Pickaxes[id];if requiredLevel(pick,legacy)&lt;=level then strength=math.max(strength,pick.Strength) end end
+ local out={}
+ for _,id in Config.OreOrder do
+  local ore=Config.Ores[id]
+  if ore.Strength&lt;=strength and requiredLevel(ore,legacy)&lt;=level then table.insert(out,id) end
+ end
  return out
 end
 function Quests.Generate(userId,day,level,options)
  options=options or {}
- level=math.clamp(math.floor(level),1,100)
+ level=math.clamp(math.floor(level),1,Config.MaxPlayerLevel)
  local seed=((userId%2147483646)+day*7919)%2147483646+1
  local function random(a,b) seed=seed*48271%2147483647;return a+seed%(b-a+1) end
  local ores=Quests.Ores(level);local best=Config.Ores[ores[#ores]].Value;local base=math.max(10,math.ceil(best*5))
@@ -1455,20 +1472,23 @@ end
 function Quests.Encode(state)
  local rows={}
  for _,q in state.Rows do table.insert(rows,table.concat({q.Kind,q.Ore,q.Target,q.Reward,q.Progress,q.Claimed and 1 or 0},&quot;,&quot;)) end
- return table.concat({state.Day,state.Level,state.Chest and 1 or 0,table.concat(rows,&quot;;&quot;)},&quot;|&quot;)
+ local encoded=table.concat({state.Day,state.Level,state.Chest and 1 or 0,table.concat(rows,&quot;;&quot;)},&quot;|&quot;)
+ return state.Legacy and encoded or encoded..&quot;|2&quot;
 end
 function Quests.Decode(encoded)
  if typeof(encoded)~=&quot;string&quot; or #encoded&gt;4096 then return end
- local fields=string.split(encoded,&quot;|&quot;);if #fields~=4 then return end
+ local fields=string.split(encoded,&quot;|&quot;)
+ local legacy=#fields==4
+ if not legacy and (#fields~=5 or fields[5]~=&quot;2&quot;) then return end
  local day,level=tonumber(fields[1]),tonumber(fields[2])
- if not integer(day,1e7) or not integer(level,100) or level&lt;1 or (fields[3]~=&quot;0&quot; and fields[3]~=&quot;1&quot;) then return end
- local allowed={};for _,ore in Quests.Ores(level) do allowed[ore]=true end
- local state={Day=day,Level=level,Chest=fields[3]==&quot;1&quot;,Rows={}}
+ if not integer(day,1e7) or not integer(level,legacy and 100 or Config.MaxPlayerLevel) or level&lt;1 or (fields[3]~=&quot;0&quot; and fields[3]~=&quot;1&quot;) then return end
+ local allowed={};for _,ore in Quests.Ores(level,legacy) do allowed[ore]=true end
+ local state={Day=day,Level=level,Chest=fields[3]==&quot;1&quot;,Rows={},Legacy=legacy}
  for _,row in string.split(fields[4],&quot;;&quot;) do
   local f=string.split(row,&quot;,&quot;);local target,reward,progress=tonumber(f[3]),tonumber(f[4]),tonumber(f[5])
   if #f~=6 or not kinds[f[1]] or not integer(target,10000) or target&lt;1 or not integer(reward,1e12) or reward&lt;1 or not integer(progress,target) or (f[6]~=&quot;0&quot; and f[6]~=&quot;1&quot;) then return end
   if f[1]==&quot;Ore&quot; or f[1]==&quot;Send&quot; then if not allowed[f[2]] then return end
-  elseif f[1]==&quot;Pickaxe&quot; then local pick=Config.Pickaxes[f[2]];if not pick or pick.RequiredLevel&gt;level then return end
+  elseif f[1]==&quot;Pickaxe&quot; then local pick=Config.Pickaxes[f[2]];if not pick or requiredLevel(pick,legacy)&gt;level then return end
   elseif f[2]~=&quot;-&quot; then return end
   if (f[1]==&quot;Rest&quot; or f[1]==&quot;Temple&quot; or f[1]==&quot;Pickaxe&quot; or f[1]==&quot;Torch&quot; or f[1]==&quot;Pedlar&quot;) and target~=1 then return end
   if f[1]==&quot;Bread&quot; and target&gt;5 then return end
@@ -3059,10 +3079,10 @@ function Service.Record(player, event, amount)
   if event ~= &quot;Mine&quot;..step.Pair and event ~= &quot;Sell&quot;..step.Pair then return end
   local key = event == &quot;Mine&quot;..step.Pair and &quot;ChecklistCount&quot; or &quot;ChecklistSold&quot;
   local value = player:GetAttribute(key)
-  player:SetAttribute(key, math.min(50, (value or 0) + (amount or 1)))
-  if (player:GetAttribute(&quot;ChecklistCount&quot;) or 0) &lt; 50 or (player:GetAttribute(&quot;ChecklistSold&quot;) or 0) &lt; 50 then return end
+  player:SetAttribute(key, math.min(step.Count, (value or 0) + (amount or 1)))
+  if (player:GetAttribute(&quot;ChecklistCount&quot;) or 0) &lt; step.Count or (player:GetAttribute(&quot;ChecklistSold&quot;) or 0) &lt; step.Count then return end
  elseif step.Event ~= event then return end
- local progress = step.Pair and 50 or (player:GetAttribute(&quot;ChecklistCount&quot;) or 0) + (amount or 1)
+ local progress = step.Pair and step.Count or (player:GetAttribute(&quot;ChecklistCount&quot;) or 0) + (amount or 1)
  if progress &lt; (step.Count or 1) then
   player:SetAttribute(&quot;ChecklistCount&quot;, progress)
   return
@@ -3091,6 +3111,23 @@ function Service.Record(player, event, amount)
  if nextStep and nextStep.Upgrade and Progression.Level(player, nextStep.Event) &gt; 0 then
   Service.Record(player, nextStep.Event)
  end
+end
+
+function Service.Resume(player)
+ local index=player:GetAttribute(&quot;ChecklistStep&quot;)
+ local step=Checklist[index]
+ if not step or not step.Count then return end
+ if index==16 then
+  -- This objective is reached only after the Copper purchase.
+  local xp=Progression.XPForLevel(Checklist[15].Level)
+  if (player:GetAttribute(&quot;XP&quot;) or 0)&lt;xp then Progression.SetEarnedXP(player,xp) end
+ end
+ local mined=player:GetAttribute(&quot;ChecklistCount&quot;) or 0
+ if step.Pair then
+  local sold=player:GetAttribute(&quot;ChecklistSold&quot;) or 0
+  player:SetAttribute(&quot;ChecklistSold&quot;,math.min(step.Count,sold))
+ end
+ if mined&gt;=step.Count then Service.Record(player,step.Event,0) end
 end
 
 function Service.OnBench(player)
@@ -3921,10 +3958,6 @@ function Chests.Capture(player)
  return bag
 end
 function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 end
-function Chests.OreLevel(ore)
- for _,id in ipairs(Config.PickaxeOrder) do if Rules.Yield(Config.Pickaxes[id].Strength,ore)&gt;0 then return Config.Pickaxes[id].RequiredLevel end end
- return Config.MaxPlayerLevel+1
-end
 -- Public loot descriptions contain quantities and appearance, never persistent item IDs.
 function Chests.Describe(bag)
  local rows={}
@@ -4003,7 +4036,7 @@ function Chests.Transfer(player,bag)
  if legs&gt;0 then player:SetAttribute(&quot;SpiderLegs&quot;,(player:GetAttribute(&quot;SpiderLegs&quot;) or 0)+legs);bag.SpiderLegs-=legs;free-=legs;count+=legs end
  for _,ore in ipairs(Config.InventoryOreOrder) do
   local n=bag.Ores[ore] or 0
-  if n&gt;0 and free&gt;0 and level&gt;=Chests.OreLevel(ore) then
+  if n&gt;0 and free&gt;0 and level&gt;=Config.Ores[ore].RequiredLevel then
    local moved=math.min(n,free);received.Ores[ore]=moved;player.Inventory[ore].Value+=moved;n-=moved;free-=moved;count+=moved
    bag.Ores[ore]=n&gt;0 and n or nil
   end
@@ -4085,7 +4118,7 @@ function Debug.Allowed(player)
 end
 local function execute(player,action,value)
  if action==&quot;God&quot; then
-  for _,grant in {&quot;CompleteTutorial&quot;,&quot;Level100&quot;,&quot;TempleUpgrades&quot;,&quot;ItemUpgrades&quot;,&quot;WarehouseUpgrades&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Ores&quot;,&quot;Pickaxe&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;} do
+  for _,grant in {&quot;CompleteTutorial&quot;,&quot;MaxLevel&quot;,&quot;TempleUpgrades&quot;,&quot;ItemUpgrades&quot;,&quot;WarehouseUpgrades&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Ores&quot;,&quot;Pickaxe&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;} do
    execute(player,grant)
   end
   player:SetAttribute(&quot;Torches&quot;,(player:GetAttribute(&quot;Torches&quot;) or 0)+10)
@@ -4126,7 +4159,7 @@ local function execute(player,action,value)
   local gained=target-(player:GetAttribute(&quot;XP&quot;) or 0)
   player:SetAttribute(&quot;XP&quot;,target);player:SetAttribute(&quot;Level&quot;,level+1)
   return &quot;Added &quot;..gained..&quot; XP. Reached level &quot;..(level+1)..&quot;.&quot;
- elseif action==&quot;Level100&quot; then
+ elseif action==&quot;MaxLevel&quot; then
   if Progression.PlayerLevel(player)&gt;=Config.MaxPlayerLevel then return &quot;You are already at the maximum level.&quot; end
   local target=Progression.XPForLevel(Config.MaxPlayerLevel)
   player:SetAttribute(&quot;XP&quot;,target);player:SetAttribute(&quot;Level&quot;,Config.MaxPlayerLevel)
@@ -6782,9 +6815,9 @@ local Service={}
 local states={}
 local names={
  &quot;Profile ready&quot;,&quot;First pickaxe purchased&quot;,&quot;First ore mined&quot;,&quot;First ore sold&quot;,
- &quot;Mined 10 Clay&quot;,&quot;Sold 10 Clay&quot;,&quot;Bought Continuous Mining&quot;,&quot;Mined 25 Clay&quot;,
- &quot;Bought Run&quot;,&quot;Sat on a bench&quot;,&quot;Sold 25 Clay&quot;,&quot;Mined and sold 50 Clay&quot;,
- &quot;Bought Copper pickaxe&quot;,&quot;Tutorial completed: mined and sold 50 Copper&quot;,
+ &quot;Mined 6 Clay&quot;,&quot;Sold 6 Clay&quot;,&quot;Bought Continuous Mining&quot;,&quot;Mined 25 Clay&quot;,
+ &quot;Bought Run&quot;,&quot;Sat on a bench&quot;,&quot;Sold 25 Clay&quot;,&quot;Mined and sold 40 Clay&quot;,
+ &quot;Bought Copper pickaxe&quot;,&quot;Tutorial completed: mined and sold 40 Copper&quot;,
 }
 -- The active checklist index proves which earlier objectives were completed.
 -- Some indices are reserved for older versions of the checklist.
@@ -7278,6 +7311,16 @@ local Sprint=require(script.Parent.SprintService)
 local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Cart=require(game.ReplicatedStorage.Mining.MinecartRules)
 local Codec={}
+-- These gates reconstruct XP only for profiles saved before XP existed.
+local legacyUpgradeLevels={
+ MiningSpeed={5,13,23,34,45,55,65,75,87,100},
+ Run={3,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98},
+ Endurance={6,11,13,15,17,19,21,22,24,26,27,29,31,32,34,36,38,40,41,43,45,46,48,50,52,54,56,57,60,62,64,67,69,72,74,76,78,80,82,85,88,91,93,95,97,99},
+ Recovery={20,24,28,33,37,41,45,49,54,58,62,66,71,75,78,84,87,92,94,100},
+ WarehouseCapacity={6,11,16,22,27,33,37,43,48,54,58,64,69,74,79,85,90,94,97,100},
+}
+local legacyEngineLevels={10,22,30,40,50,62,70,80,90,99}
+local legacyBasketLevels={10,17,27,38,48,58,68,77,88,97}
 local function payments(record,build)
  local defaults=Rules.PartPayments(build);local saved=typeof(record.PaidParts)==&quot;table&quot; and record.PaidParts or {}
  for kind,price in defaults do defaults[kind]=Rules.Integer(saved[kind],1e12) and saved[kind] or (kind==&quot;Frame&quot; and 0 or price) end
@@ -7514,15 +7557,15 @@ function Codec.Apply(player,data)
  if data.XP==nil then
   -- Existing saves keep access to already-earned tools, parts and upgrades.
   local level=1
-  for i,id in ipairs(Config.PickaxeOrder) do
-   for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute(&quot;Kind&quot;)==id then level=math.max(level,Config.Pickaxes[id].RequiredLevel) end end
+  for _,item in player.Pickaxes:GetChildren() do
+   local pick=Config.Pickaxes[item:GetAttribute(&quot;Kind&quot;)]
+   if pick then level=math.max(level,pick.LegacyRequiredLevel or pick.RequiredLevel) end
   end
   for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do
-   local key=item:GetAttribute(&quot;Build&quot;);local build=Rules.Build(key)
-   level=math.max(level,Progression.BuildRequiredLevel(key))
-   -- XP-less legacy profiles keep their old head-derived level floor despite compressed new gates.
+   local build=Rules.Build(item:GetAttribute(&quot;Build&quot;))
    if build then local index=table.find(Config.HeadOrder,build.Head);local pick=Config.Pickaxes[Config.PickaxeOrder[index]]
-    level=math.max(level,math.min(Config.MaxPlayerLevel,index==1 and 10 or pick.RequiredLevel+10))
+    local headLevel=index==1 and 10 or math.min(100,(pick.LegacyRequiredLevel or pick.RequiredLevel)+10)
+    level=math.max(level,headLevel,legacyEngineLevels[table.find(Config.EngineOrder,build.Engine)] or 10,legacyBasketLevels[table.find(Config.BasketOrder,build.Basket)] or 10)
    end
   end end
   for id,d in pairs(Config.Upgrades) do
@@ -7532,10 +7575,12 @@ function Codec.Apply(player,data)
     local oldUnlocks={10,11,15,24,29,34,38,43,48,52,57,64,67,72,74,82,85,91,95,99}
     level=math.max(level,oldUnlocks[math.min(count(upgrades[id]),#oldUnlocks)] or 0)
    elseif rank&gt;0 and not d.Hidden and (id~=&quot;MiningSpeed&quot; or count(data.MiningSpeedVersion)&gt;=1) then
-    level=math.max(level,Progression.UpgradeLevel(id,rank))
+    local schedule=legacyUpgradeLevels[id]
+    local required=schedule and schedule[rank] or id==&quot;BagCapacity&quot; and math.floor(5+95*(rank-1)/9+.5) or d.RequiredLevel or 1
+    level=math.max(level,required)
    end
   end
-  player:SetAttribute(&quot;XP&quot;,Progression.XPForLevel(level));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
+  player:SetAttribute(&quot;XP&quot;,Progression.LegacyXPForLevel(level));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
  end
  local energy=data.Energy
  local valid=typeof(energy)==&quot;number&quot; and energy==energy and energy&gt;=0 and energy&lt;=1e9
@@ -8780,6 +8825,7 @@ local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
 local Quests=require(script.Parent.QuestService)
 local Onboarding=require(script.Parent.OnboardingAnalytics)
+local Checklist=require(script.Parent.ChecklistService)
 local LevelAnalytics=require(script.Parent.LevelAnalytics)
 local Minecart=require(script.Parent.MinecartService)
 local SharedBin=require(script.Parent.SharedBinService)
@@ -8862,6 +8908,7 @@ local function setup(player)
   player.leaderstats.Cash.Value+=5;player:SetAttribute(&quot;StarterGranted&quot;,true)
  end
  player:SetAttribute(&quot;ProfileReady&quot;,true)
+ Checklist.Resume(player)
  LevelAnalytics.Bind(player,isNew)
  Onboarding.Bind(player)
  Daily.Step(player,0,os.time());Quests.Bind(player)
@@ -11318,12 +11365,12 @@ update = function()
  if step and step.Pair then
   local mined = progress
   local sold = player:GetAttribute(&quot;ChecklistSold&quot;) or 0
-  previous.Text = string.format(&quot;%s  Mine 50 %s (%d/50)&quot;, mined == 50 and &quot;✓&quot; or &quot;□&quot;, step.Pair, mined)
-  current.Text = string.format(&quot;%s  Sell 50 %s (%d/50)&quot;, sold == 50 and &quot;✓&quot; or &quot;□&quot;, step.Pair, sold)
+  previous.Text = string.format(&quot;%s  Mine %d %s (%d/%d)&quot;, mined &gt;= count and &quot;✓&quot; or &quot;□&quot;, count, step.Pair, mined, count)
+  current.Text = string.format(&quot;%s  Sell %d %s (%d/%d)&quot;, sold &gt;= count and &quot;✓&quot; or &quot;□&quot;, count, step.Pair, sold, count)
   previous.Visible = true
   current.Position = UDim2.fromOffset(11, 27)
-  previous.TextTransparency = mined == 50 and .5 or 0
-  current.TextTransparency = sold == 50 and .5 or 0
+  previous.TextTransparency = mined &gt;= count and .5 or 0
+  current.TextTransparency = sold &gt;= count and .5 or 0
  end
  local recovery = steps.Energy[energyIndex]
  if energyIndex == 4 and seenEnergy == 3 then
@@ -11846,6 +11893,7 @@ update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local Input=game:GetService(&quot;UserInputService&quot;)
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local Config=require(mining.Config)
 local UI=require(mining.UI)
 local Clock=require(mining:WaitForChild(&quot;EventClock&quot;))
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;StudioDebug&quot;;gui.ResetOnSpawn=false;gui.DisplayOrder=120;gui.Enabled=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
@@ -11858,7 +11906,7 @@ local actionCount=0
 local function addAction(label,action,callback)
  actionCount+=1
  local button=UI.Button(actions,label,UDim2.new(),nil,callback or function()
-  if action==&quot;God&quot; or action==&quot;Level100&quot; or action==&quot;LevelUp&quot; then
+  if action==&quot;God&quot; or action==&quot;MaxLevel&quot; or action==&quot;LevelUp&quot; then
    local hud=player.PlayerGui:FindFirstChild(&quot;MiningHUD&quot;)
    local skip=hud and hud:FindFirstChild(&quot;SkipLevelUpPopups&quot;)
    if skip then skip:Fire(action~=&quot;LevelUp&quot;) end
@@ -11870,7 +11918,7 @@ local function addAction(label,action,callback)
 end
 local god=addAction(&quot;God&quot;,&quot;God&quot;)
 god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42,29,12)
-for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level 100&quot;,&quot;Level100&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{&quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
+for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{&quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
  addAction(entry[1],entry[2])
 end
 local fly=addAction(&quot;Fly: OFF&quot;,&quot;Fly&quot;)
@@ -15622,7 +15670,8 @@ game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
  end
  local stage=objective and Trail.ObjectiveStage(objective.Event)
  if objective and objective.Pair then
-  local sell=(player:GetAttribute(&quot;ChecklistSold&quot;) or 0)&lt;50 and ((player:GetAttribute(&quot;ChecklistCount&quot;) or 0)&gt;=50 or Rules.BagUsed(player)&gt;=Progression.Capacity(player))
+  local sell=Rules.BagUsed(player)&gt;=Progression.Capacity(player)
+   or (player:GetAttribute(&quot;ChecklistSold&quot;) or 0)&lt;objective.Count and (player:GetAttribute(&quot;ChecklistCount&quot;) or 0)&gt;=objective.Count
   stage=Trail.ObjectiveStage((sell and &quot;Sell&quot; or &quot;Mine&quot;)..objective.Pair)
  end
  if objective and objective.NeedsBread then

@@ -16,7 +16,7 @@ assert(Chests.Transfer(p,bag)==2 and Rules.BagUsed(p)==30)
 assert(Rules.PickaxeStack(p,"Wooden").Total==224 and #p.Pickaxes:GetChildren()==1)
 assert(#bag.Pickaxes==1 and bag.Ores.Clay==3 and bag.Ores.Copper==6 and #bag.Miners==1)
 assert(Chests.Transfer(p,bag)==0,"Full bag duplicated loot")
-local other=testPlayer(4);for _,v in other.Inventory:GetChildren() do other.Inventory[v.Name]=v end
+local other=testPlayer(Config.Ores.Copper.RequiredLevel);for _,v in other.Inventory:GetChildren() do other.Inventory[v.Name]=v end
 assert(Chests.Transfer(other,bag)==10 and #bag.Pickaxes==0 and #bag.Miners==1)
 assert(other.Pickaxes:FindFirstChild("copper"):GetAttribute("Durability")==512 and other.Inventory.Copper.Value==6)
 local veteran=testPlayer(Config.MinersLevel);for _,v in veteran.Inventory:GetChildren() do veteran.Inventory[v.Name]=v end

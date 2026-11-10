@@ -161,12 +161,12 @@ update = function()
  if step and step.Pair then
   local mined = progress
   local sold = player:GetAttribute("ChecklistSold") or 0
-  previous.Text = string.format("%s  Mine 50 %s (%d/50)", mined == 50 and "✓" or "□", step.Pair, mined)
-  current.Text = string.format("%s  Sell 50 %s (%d/50)", sold == 50 and "✓" or "□", step.Pair, sold)
+  previous.Text = string.format("%s  Mine %d %s (%d/%d)", mined >= count and "✓" or "□", count, step.Pair, mined, count)
+  current.Text = string.format("%s  Sell %d %s (%d/%d)", sold >= count and "✓" or "□", count, step.Pair, sold, count)
   previous.Visible = true
   current.Position = UDim2.fromOffset(11, 27)
-  previous.TextTransparency = mined == 50 and .5 or 0
-  current.TextTransparency = sold == 50 and .5 or 0
+  previous.TextTransparency = mined >= count and .5 or 0
+  current.TextTransparency = sold >= count and .5 or 0
  end
  local recovery = steps.Energy[energyIndex]
  if energyIndex == 4 and seenEnergy == 3 then

@@ -1,4 +1,4 @@
-for level=1,100 do
+for level=1,Config.MaxPlayerLevel do
  assert(Access.Allowed(level,'Halloween')==(level>=3))
  assert(Access.Allowed(level,'Miners')==(level>=10))
  assert(Access.Allowed(level,'Warehouse')==(level>=5))

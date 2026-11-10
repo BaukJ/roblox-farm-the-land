@@ -7,6 +7,16 @@ local Sprint=require(script.Parent.SprintService)
 local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Cart=require(game.ReplicatedStorage.Mining.MinecartRules)
 local Codec={}
+-- These gates reconstruct XP only for profiles saved before XP existed.
+local legacyUpgradeLevels={
+ MiningSpeed={5,13,23,34,45,55,65,75,87,100},
+ Run={3,7,9,13,17,19,23,25,29,32,35,39,42,44,49,53,55,59,63,65,70,73,77,80,83,88,90,93,97,98},
+ Endurance={6,11,13,15,17,19,21,22,24,26,27,29,31,32,34,36,38,40,41,43,45,46,48,50,52,54,56,57,60,62,64,67,69,72,74,76,78,80,82,85,88,91,93,95,97,99},
+ Recovery={20,24,28,33,37,41,45,49,54,58,62,66,71,75,78,84,87,92,94,100},
+ WarehouseCapacity={6,11,16,22,27,33,37,43,48,54,58,64,69,74,79,85,90,94,97,100},
+}
+local legacyEngineLevels={10,22,30,40,50,62,70,80,90,99}
+local legacyBasketLevels={10,17,27,38,48,58,68,77,88,97}
 local function payments(record,build)
  local defaults=Rules.PartPayments(build);local saved=typeof(record.PaidParts)=="table" and record.PaidParts or {}
  for kind,price in defaults do defaults[kind]=Rules.Integer(saved[kind],1e12) and saved[kind] or (kind=="Frame" and 0 or price) end
@@ -243,15 +253,15 @@ function Codec.Apply(player,data)
  if data.XP==nil then
   -- Existing saves keep access to already-earned tools, parts and upgrades.
   local level=1
-  for i,id in ipairs(Config.PickaxeOrder) do
-   for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute("Kind")==id then level=math.max(level,Config.Pickaxes[id].RequiredLevel) end end
+  for _,item in player.Pickaxes:GetChildren() do
+   local pick=Config.Pickaxes[item:GetAttribute("Kind")]
+   if pick then level=math.max(level,pick.LegacyRequiredLevel or pick.RequiredLevel) end
   end
   for _,folder in {player.Miners,player.Placements} do for _,item in folder:GetChildren() do
-   local key=item:GetAttribute("Build");local build=Rules.Build(key)
-   level=math.max(level,Progression.BuildRequiredLevel(key))
-   -- XP-less legacy profiles keep their old head-derived level floor despite compressed new gates.
+   local build=Rules.Build(item:GetAttribute("Build"))
    if build then local index=table.find(Config.HeadOrder,build.Head);local pick=Config.Pickaxes[Config.PickaxeOrder[index]]
-    level=math.max(level,math.min(Config.MaxPlayerLevel,index==1 and 10 or pick.RequiredLevel+10))
+    local headLevel=index==1 and 10 or math.min(100,(pick.LegacyRequiredLevel or pick.RequiredLevel)+10)
+    level=math.max(level,headLevel,legacyEngineLevels[table.find(Config.EngineOrder,build.Engine)] or 10,legacyBasketLevels[table.find(Config.BasketOrder,build.Basket)] or 10)
    end
   end end
   for id,d in pairs(Config.Upgrades) do
@@ -261,10 +271,12 @@ function Codec.Apply(player,data)
     local oldUnlocks={10,11,15,24,29,34,38,43,48,52,57,64,67,72,74,82,85,91,95,99}
     level=math.max(level,oldUnlocks[math.min(count(upgrades[id]),#oldUnlocks)] or 0)
    elseif rank>0 and not d.Hidden and (id~="MiningSpeed" or count(data.MiningSpeedVersion)>=1) then
-    level=math.max(level,Progression.UpgradeLevel(id,rank))
+    local schedule=legacyUpgradeLevels[id]
+    local required=schedule and schedule[rank] or id=="BagCapacity" and math.floor(5+95*(rank-1)/9+.5) or d.RequiredLevel or 1
+    level=math.max(level,required)
    end
   end
-  player:SetAttribute("XP",Progression.XPForLevel(level));player:SetAttribute("Level",Progression.PlayerLevel(player))
+  player:SetAttribute("XP",Progression.LegacyXPForLevel(level));player:SetAttribute("Level",Progression.PlayerLevel(player))
  end
  local energy=data.Energy
  local valid=typeof(energy)=="number" and energy==energy and energy>=0 and energy<=1e9
