@@ -160,6 +160,7 @@ local function finish(cancel)
 end
 local function beginDrag(input)
  if not gui.Enabled or not player:GetAttribute("LocalBagOpen") then return end
+ if interface:FindFirstChild("PickaxeStats") then return end
  if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch then return end
  local point=Vector2.new(input.Position.X,input.Position.Y)
  for _,hit in player.PlayerGui:GetGuiObjectsAtPosition(point.X,point.Y) do
@@ -167,6 +168,8 @@ local function beginDrag(input)
   while object and object~=player.PlayerGui do
    local key=object:GetAttribute("BeltKey")
    if key and key~="" then
+    local details=object:FindFirstChild("PickaxeInfo")
+    if details and at(point,details) then return end
     dragging={Key=key,Input=input,Start=point,Position=point,Time=os.clock(),Source=object}
     local parent=object.Parent
     while parent and parent~=player.PlayerGui do

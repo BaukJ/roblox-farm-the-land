@@ -6,7 +6,7 @@ local Config = {
  MaxPlayerLevel=100, MinersLevel=10, PassageHits=5,
  Bread={Price=20,RequiredLevel=3,Duration=60,RecoveryMultiplier=2},
  MinerSlots={Clay=2,Copper=1,Coal=1},
- Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
+ Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.5, MiningRange=13, ShopRange=7, SpotRange=8,
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
@@ -54,12 +54,20 @@ for index,row in ipairs(resources) do
 end
 Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description="Soft mud"}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,"Mud")
-local pickLevels={1,4,8,12,16,21,26,31,36,41,46,51,56,61,66,71,76,81,86,91,96,100}
-local tools={"Wooden","Copper","Iron","Bronze","Steel","Hardened steel","Nickel alloy","Cobalt alloy","Titanium","Manganese steel","Chromium steel","Vanadium steel","Tungsten steel","Tungsten carbide","Ceramic tip","Silicon carbide","Boron carbide","Diamond tip","Polycrystalline diamond","Synthetic diamond","Nanodiamond","Industrial diamond"}
-for index,name in ipairs(tools) do
+-- Name, unlock level and unboosted seconds per swing.
+local tools={
+ {"Wooden",1,1}, {"Copper",4,1.1}, {"Iron",8,1.2}, {"Bronze",12,1.4},
+ {"Steel",16,1.7}, {"Hardened steel",21,2.1}, {"Nickel alloy",26,2.7}, {"Cobalt alloy",31,3.5},
+ {"Titanium",36,4.5}, {"Manganese steel",41,5.8}, {"Chromium steel",46,7.4}, {"Vanadium steel",51,9.4},
+ {"Tungsten steel",56,12}, {"Tungsten carbide",61,15}, {"Ceramic tip",66,18.5}, {"Silicon carbide",71,22.5},
+ {"Boron carbide",76,27}, {"Diamond tip",81,32}, {"Polycrystalline diamond",86,38},
+ {"Synthetic diamond",91,45}, {"Nanodiamond",96,52}, {"Industrial diamond",100,60},
+}
+for index,entry in ipairs(tools) do
+ local name,level,seconds=table.unpack(entry)
  local id=name:gsub(" ","")
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=pickLevels[index],Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=level,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  -- The smith supplies the copper: the first upgrade has no ore toll.
  -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
@@ -77,7 +85,7 @@ for index,name in ipairs(tools) do
  end
  local head="H"..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name.." head",RequiredLevel=index==3 and 18 or math.floor(10+90*(pickLevels[index]-1)/99+.5),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
+ Config.Heads[head]={Name=name.." head",RequiredLevel=index==3 and 18 or math.floor(10+90*(level-1)/99+.5),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
  local repairOres=math.ceil((12+6*(index-1))/2)
  Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
@@ -88,6 +96,7 @@ end
 Config.Ores.Mud.RequiredLevel=Config.Pickaxes.Wooden.RequiredLevel
 Config.Pickaxes.Snow={
  Name="Snow", Strength=Config.Pickaxes.Iron.Strength, Durability=Config.Pickaxes.Iron.Durability,
+ MiningDuration=Config.Pickaxes.Iron.MiningDuration,
  RequiredLevel=1, EnergyCost=Config.Pickaxes.Iron.Strength/2, Color=Color3.fromRGB(132,225,255),
 }
 Config.CarriedPickaxeOrder=table.clone(Config.PickaxeOrder)

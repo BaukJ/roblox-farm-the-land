@@ -76,6 +76,7 @@ local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
 local componentPopup
 local minerPage,editingMiner,construction,confirmSell
 local showToast
+local pickaxeStats
 local refreshers={}
 local render,open
 local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
@@ -90,7 +91,10 @@ warehouseUpgrades.Name="WarehouseUpgrades";warehouseUpgrades.Visible=false;wareh
 local upgradeGlow=Instance.new("UIStroke",warehouseUpgrades)
 upgradeGlow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 upgradeGlow.Color=Color3.fromRGB(238,201,126);upgradeGlow.Thickness=2;upgradeGlow.Enabled=false
-UI.DismissOutside(panel,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
+UI.DismissOutside(panel,function()
+ if pickaxeStats then return end
+ benchMode=nil;dismissedShop=nearShop;open(nil)
+end)
 UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
  panel.Size=UDim2.new(.96,0,1,-16)
@@ -182,12 +186,87 @@ local function tileGrid(height)
  return grid
 end
 local function tile(...) return UI.ShopTile(...) end
+local function closePickaxeStats()
+ if not pickaxeStats then return end
+ pickaxeStats:Destroy()
+ pickaxeStats=nil
+ panel.Interactable=true
+end
+local function showPickaxeStats(id)
+ if pickaxeStats then return end
+ local pick=Config.Pickaxes[id]
+ local shade=Instance.new("Frame")
+ shade.Name="PickaxeStats";shade.Size=UDim2.fromScale(1,1);shade.Active=true
+ shade.BackgroundColor3=Color3.new();shade.BackgroundTransparency=.35;shade.ZIndex=30;shade.Parent=gui
+ pickaxeStats=shade
+ panel.Interactable=false
+
+ local card=UI.Row(shade,0)
+ card.Name="Card";card.Active=true;card.AnchorPoint=Vector2.new(.5,.5)
+ local inBag=mode=="Inventory"
+ card.Position=UDim2.new(.5,0,.5,inBag and -47 or 0)
+ card.Size=UDim2.new(1,-24,1,inBag and -110 or -24)
+ card.BackgroundColor3=UI.Colors.Panel;card.ZIndex=31
+ local limits=Instance.new("UISizeConstraint",card);limits.MaxSize=Vector2.new(420,610)
+ local closeStats=UI.Button(card,"×",UDim2.fromOffset(36,36),UDim2.new(1,-56,0,6),closePickaxeStats)
+ closeStats.Name="CloseStats";closeStats.TextSize=23
+
+ local scroll=UI.Scroll(card,UDim2.new(1,-24,1,-20),UDim2.fromOffset(12,12))
+ scroll.Name="StatsScroll";scroll.Active=true;scroll.ScrollingDirection=Enum.ScrollingDirection.Y
+ local layout=scroll:FindFirstChildOfClass("UIListLayout")
+ layout.Padding=UDim.new(0,4);layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
+ local icon=UI.Preview(scroll,"Pickaxe",pick.Color,id)
+ icon.Name="PickaxeIcon";icon.Size=UDim2.fromOffset(78,68);icon.LayoutOrder=1
+ local name=UI.Text(scroll,pick.Name.." pickaxe",UDim2.new(1,-12,0,36),nil,18)
+ name.Name="PickaxeName";name.LayoutOrder=2;name.Font=Enum.Font.GothamBold
+ local strength=UI.Text(scroll,"Strength  "..pick.Strength,UDim2.new(1,-12,0,20),nil,14)
+ strength.LayoutOrder=3
+ local energy=UI.Text(scroll,"Energy per swing  "..(pick.EnergyCost or pick.Strength),UDim2.new(1,-12,0,20),nil,14)
+ energy.LayoutOrder=4
+ local speed=UI.Text(scroll,"",UDim2.new(1,-12,0,42),nil,14)
+ speed.Name="MiningSpeed";speed.LayoutOrder=5
+ local function updateSpeed()
+  speed.Text=string.format("Mining speed\nBase %.2f s   •   Active %.2f s",pick.MiningDuration,Progression.Duration(player,id))
+ end
+ updateSpeed()
+ local connection=player:GetAttributeChangedSignal("MiningSpeed"):Connect(updateSpeed)
+ shade.Destroying:Once(function() connection:Disconnect() end)
+
+ local function oreRow(ore,amount,order,heading)
+  local row=UI.Row(scroll,28)
+  row.LayoutOrder=order
+  local label=UI.Text(row,ore,UDim2.new(.68,-10,1,0),UDim2.fromOffset(10,0),14)
+  label.TextXAlignment=Enum.TextXAlignment.Left
+  local quantity=UI.Text(row,amount,UDim2.fromScale(.32,1),UDim2.fromScale(.68,0),14)
+  if heading then
+   label.Font=Enum.Font.GothamBold;quantity.Font=Enum.Font.GothamBold
+   label.TextColor3=UI.Colors.Gold;quantity.TextColor3=UI.Colors.Gold
+  end
+ end
+ oreRow("Ore","Amount",6,true)
+ for index=#Config.OreOrder,1,-1 do
+  local ore=Config.OreOrder[index]
+  local amount=Rules.Yield(pick.Strength,ore)
+  if amount>0 then oreRow(ore,tostring(amount),7+#Config.OreOrder-index) end
+ end
+ for _,object in card:GetDescendants() do if object:IsA("GuiObject") then object.ZIndex=32 end end
+ closeStats.ZIndex=33
+end
+local function pickaxeInfo(card,id)
+ local button=UI.Button(card,"i",UDim2.fromOffset(30,30),UDim2.new(1,-34,0,4),function() showPickaxeStats(id) end)
+ button.Name="PickaxeInfo";button.ZIndex=card.ZIndex+7;button.TextSize=18
+ button.BackgroundColor3=Color3.fromRGB(53,82,104)
+ button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(.5,0)
+end
 local function drawPickaxes()
  local grid=tileGrid(100)
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() request("Pickaxes",id) end,id)
+  pickaxeInfo(row,id)
+  text.Position=UDim2.fromOffset(54,34);text.Size=UDim2.new(1,-58,0,42);text.TextSize=11
+  cost.Position=UDim2.fromOffset(54,76);cost.Size=UDim2.new(1,-58,0,22)
   watch(function()
    text.RichText=true
    text.Text=d.Name.." pickaxe\n<font color=\"#9FC9DC\">Mines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)].."</font>"
@@ -560,6 +639,7 @@ local function drawInventory()
    local key="PickaxeStack:"..kind
    local card=item(key,d.Name.." pickaxe ×"..stack.Count,"Pickaxe",d.Color,key,function() request("EquipPickaxe",key) end,kind,100+d.Strength)
    UI.Durability(card,stack.Remaining/stack.Max)
+   pickaxeInfo(card,kind)
   end
  end
  if count==0 then grid:Destroy();labelRow("Your bag is empty. Mine ore or build a miner.",70) end
@@ -753,6 +833,7 @@ end
 open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
+ closePickaxeStats()
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute("LocalMenuMode",mode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")

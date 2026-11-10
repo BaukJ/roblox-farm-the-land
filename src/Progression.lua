@@ -85,10 +85,10 @@ end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, "WarehouseCapacity"))*(player:GetAttribute("DoubleShelvesOwned")==true and 2 or 1)
 end
-function Progression.Duration(player)
-	local id = player:GetAttribute("EquippedPickaxe") or "Wooden"
-	local pick = Config.Pickaxes[id]
-	return Config.MiningDuration / ((pick and pick.Speed or 1) * (1+.2*math.clamp(Progression.Level(player,"MiningSpeed"),0,10)))
+function Progression.Duration(player,id)
+	local pick = Config.Pickaxes[id or player:GetAttribute("EquippedPickaxe")] or Config.Pickaxes.Wooden
+	local rank = math.clamp(Progression.Level(player,"MiningSpeed"),0,Config.Upgrades.MiningSpeed.MaxLevel)
+	return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+.2*rank))
 end
 function Progression.Price(player, id)
 	local d=Config.Upgrades[id]

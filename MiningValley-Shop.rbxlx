@@ -326,7 +326,7 @@ return Rules
  MaxPlayerLevel=100, MinersLevel=10, PassageHits=5,
  Bread={Price=20,RequiredLevel=3,Duration=60,RecoveryMultiplier=2},
  MinerSlots={Clay=2,Copper=1,Coal=1},
- Capacity=30, WarehouseCapacity=100, MiningDuration=0.7, MiningRange=13, ShopRange=7, SpotRange=8,
+ Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.5, MiningRange=13, ShopRange=7, SpotRange=8,
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
@@ -374,12 +374,20 @@ for index,row in ipairs(resources) do
 end
 Config.Ores.Mud={Strength=2,Value=1,Color=Color3.fromRGB(113,91,62),Description=&quot;Soft mud&quot;}
 Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,&quot;Mud&quot;)
-local pickLevels={1,4,8,12,16,21,26,31,36,41,46,51,56,61,66,71,76,81,86,91,96,100}
-local tools={&quot;Wooden&quot;,&quot;Copper&quot;,&quot;Iron&quot;,&quot;Bronze&quot;,&quot;Steel&quot;,&quot;Hardened steel&quot;,&quot;Nickel alloy&quot;,&quot;Cobalt alloy&quot;,&quot;Titanium&quot;,&quot;Manganese steel&quot;,&quot;Chromium steel&quot;,&quot;Vanadium steel&quot;,&quot;Tungsten steel&quot;,&quot;Tungsten carbide&quot;,&quot;Ceramic tip&quot;,&quot;Silicon carbide&quot;,&quot;Boron carbide&quot;,&quot;Diamond tip&quot;,&quot;Polycrystalline diamond&quot;,&quot;Synthetic diamond&quot;,&quot;Nanodiamond&quot;,&quot;Industrial diamond&quot;}
-for index,name in ipairs(tools) do
+-- Name, unlock level and unboosted seconds per swing.
+local tools={
+ {&quot;Wooden&quot;,1,1}, {&quot;Copper&quot;,4,1.1}, {&quot;Iron&quot;,8,1.2}, {&quot;Bronze&quot;,12,1.4},
+ {&quot;Steel&quot;,16,1.7}, {&quot;Hardened steel&quot;,21,2.1}, {&quot;Nickel alloy&quot;,26,2.7}, {&quot;Cobalt alloy&quot;,31,3.5},
+ {&quot;Titanium&quot;,36,4.5}, {&quot;Manganese steel&quot;,41,5.8}, {&quot;Chromium steel&quot;,46,7.4}, {&quot;Vanadium steel&quot;,51,9.4},
+ {&quot;Tungsten steel&quot;,56,12}, {&quot;Tungsten carbide&quot;,61,15}, {&quot;Ceramic tip&quot;,66,18.5}, {&quot;Silicon carbide&quot;,71,22.5},
+ {&quot;Boron carbide&quot;,76,27}, {&quot;Diamond tip&quot;,81,32}, {&quot;Polycrystalline diamond&quot;,86,38},
+ {&quot;Synthetic diamond&quot;,91,45}, {&quot;Nanodiamond&quot;,96,52}, {&quot;Industrial diamond&quot;,100,60},
+}
+for index,entry in ipairs(tools) do
+ local name,level,seconds=table.unpack(entry)
  local id=name:gsub(&quot; &quot;,&quot;&quot;)
  table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=pickLevels[index],Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
+ Config.Pickaxes[id]={Name=name,Strength=index+1,Durability=200*(index+1),RequiredLevel=level,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
  local costs={}
  -- The smith supplies the copper: the first upgrade has no ore toll.
  -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
@@ -397,7 +405,7 @@ for index,name in ipairs(tools) do
  end
  local head=&quot;H&quot;..index
  table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=index==3 and 18 or math.floor(10+90*(pickLevels[index]-1)/99+.5),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
+ Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=index==3 and 18 or math.floor(10+90*(level-1)/99+.5),Strength=index+1,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
  local repairOres=math.ceil((12+6*(index-1))/2)
  Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
@@ -408,6 +416,7 @@ end
 Config.Ores.Mud.RequiredLevel=Config.Pickaxes.Wooden.RequiredLevel
 Config.Pickaxes.Snow={
  Name=&quot;Snow&quot;, Strength=Config.Pickaxes.Iron.Strength, Durability=Config.Pickaxes.Iron.Durability,
+ MiningDuration=Config.Pickaxes.Iron.MiningDuration,
  RequiredLevel=1, EnergyCost=Config.Pickaxes.Iron.Strength/2, Color=Color3.fromRGB(132,225,255),
 }
 Config.CarriedPickaxeOrder=table.clone(Config.PickaxeOrder)
@@ -1345,10 +1354,10 @@ end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;))*(player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true and 2 or 1)
 end
-function Progression.Duration(player)
-	local id = player:GetAttribute(&quot;EquippedPickaxe&quot;) or &quot;Wooden&quot;
-	local pick = Config.Pickaxes[id]
-	return Config.MiningDuration / ((pick and pick.Speed or 1) * (1+.2*math.clamp(Progression.Level(player,&quot;MiningSpeed&quot;),0,10)))
+function Progression.Duration(player,id)
+	local pick = Config.Pickaxes[id or player:GetAttribute(&quot;EquippedPickaxe&quot;)] or Config.Pickaxes.Wooden
+	local rank = math.clamp(Progression.Level(player,&quot;MiningSpeed&quot;),0,Config.Upgrades.MiningSpeed.MaxLevel)
+	return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+.2*rank))
 end
 function Progression.Price(player, id)
 	local d=Config.Upgrades[id]
@@ -6583,7 +6592,7 @@ function Controller.Start(player, wall, automatic)
 	sessions[player] = state
 	task.spawn(function()
 		repeat
-			local duration = Progression.Duration(player)
+			local duration = Progression.Duration(player,state.Tool:GetAttribute(&quot;PickaxeId&quot;))
 			local deadline = workspace:GetServerTimeNow() + duration
 			cycle:FireClient(player, &quot;Start&quot;, deadline, duration, automatic==true)
 			repeat
@@ -6678,9 +6687,10 @@ function Service.Mine(player, wall)
 	if not valid then return reason end
 	local oreName = wall:GetAttribute(&quot;OreType&quot;)
 	local tool = player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
-	local pick = Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
+	local kind = tool:GetAttribute(&quot;PickaxeId&quot;)
+	local pick = Config.Pickaxes[kind]
 	local now = os.clock()
-	if now - (lastHit[player] or -math.huge) &lt; Progression.Duration(player) * 0.95 then return end
+	if now - (lastHit[player] or -math.huge) &lt; Progression.Duration(player,kind) * 0.95 then return end
 	lastHit[player] = now
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount &lt;= 0 then return &quot;Bag full! Return to the ore shop.&quot; end
@@ -14008,6 +14018,7 @@ local build={Head=&quot;H1&quot;,Engine=&quot;E1&quot;,Basket=&quot;B1&quot;,Fra
 local componentPopup
 local minerPage,editingMiner,construction,confirmSell
 local showToast
+local pickaxeStats
 local refreshers={}
 local render,open
 local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
@@ -14022,7 +14033,10 @@ warehouseUpgrades.Name=&quot;WarehouseUpgrades&quot;;warehouseUpgrades.Visible=f
 local upgradeGlow=Instance.new(&quot;UIStroke&quot;,warehouseUpgrades)
 upgradeGlow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 upgradeGlow.Color=Color3.fromRGB(238,201,126);upgradeGlow.Thickness=2;upgradeGlow.Enabled=false
-UI.DismissOutside(panel,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
+UI.DismissOutside(panel,function()
+ if pickaxeStats then return end
+ benchMode=nil;dismissedShop=nearShop;open(nil)
+end)
 UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
  panel.Size=UDim2.new(.96,0,1,-16)
@@ -14114,12 +14128,87 @@ local function tileGrid(height)
  return grid
 end
 local function tile(...) return UI.ShopTile(...) end
+local function closePickaxeStats()
+ if not pickaxeStats then return end
+ pickaxeStats:Destroy()
+ pickaxeStats=nil
+ panel.Interactable=true
+end
+local function showPickaxeStats(id)
+ if pickaxeStats then return end
+ local pick=Config.Pickaxes[id]
+ local shade=Instance.new(&quot;Frame&quot;)
+ shade.Name=&quot;PickaxeStats&quot;;shade.Size=UDim2.fromScale(1,1);shade.Active=true
+ shade.BackgroundColor3=Color3.new();shade.BackgroundTransparency=.35;shade.ZIndex=30;shade.Parent=gui
+ pickaxeStats=shade
+ panel.Interactable=false
+
+ local card=UI.Row(shade,0)
+ card.Name=&quot;Card&quot;;card.Active=true;card.AnchorPoint=Vector2.new(.5,.5)
+ local inBag=mode==&quot;Inventory&quot;
+ card.Position=UDim2.new(.5,0,.5,inBag and -47 or 0)
+ card.Size=UDim2.new(1,-24,1,inBag and -110 or -24)
+ card.BackgroundColor3=UI.Colors.Panel;card.ZIndex=31
+ local limits=Instance.new(&quot;UISizeConstraint&quot;,card);limits.MaxSize=Vector2.new(420,610)
+ local closeStats=UI.Button(card,&quot;×&quot;,UDim2.fromOffset(36,36),UDim2.new(1,-56,0,6),closePickaxeStats)
+ closeStats.Name=&quot;CloseStats&quot;;closeStats.TextSize=23
+
+ local scroll=UI.Scroll(card,UDim2.new(1,-24,1,-20),UDim2.fromOffset(12,12))
+ scroll.Name=&quot;StatsScroll&quot;;scroll.Active=true;scroll.ScrollingDirection=Enum.ScrollingDirection.Y
+ local layout=scroll:FindFirstChildOfClass(&quot;UIListLayout&quot;)
+ layout.Padding=UDim.new(0,4);layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
+ local icon=UI.Preview(scroll,&quot;Pickaxe&quot;,pick.Color,id)
+ icon.Name=&quot;PickaxeIcon&quot;;icon.Size=UDim2.fromOffset(78,68);icon.LayoutOrder=1
+ local name=UI.Text(scroll,pick.Name..&quot; pickaxe&quot;,UDim2.new(1,-12,0,36),nil,18)
+ name.Name=&quot;PickaxeName&quot;;name.LayoutOrder=2;name.Font=Enum.Font.GothamBold
+ local strength=UI.Text(scroll,&quot;Strength  &quot;..pick.Strength,UDim2.new(1,-12,0,20),nil,14)
+ strength.LayoutOrder=3
+ local energy=UI.Text(scroll,&quot;Energy per swing  &quot;..(pick.EnergyCost or pick.Strength),UDim2.new(1,-12,0,20),nil,14)
+ energy.LayoutOrder=4
+ local speed=UI.Text(scroll,&quot;&quot;,UDim2.new(1,-12,0,42),nil,14)
+ speed.Name=&quot;MiningSpeed&quot;;speed.LayoutOrder=5
+ local function updateSpeed()
+  speed.Text=string.format(&quot;Mining speed\nBase %.2f s   •   Active %.2f s&quot;,pick.MiningDuration,Progression.Duration(player,id))
+ end
+ updateSpeed()
+ local connection=player:GetAttributeChangedSignal(&quot;MiningSpeed&quot;):Connect(updateSpeed)
+ shade.Destroying:Once(function() connection:Disconnect() end)
+
+ local function oreRow(ore,amount,order,heading)
+  local row=UI.Row(scroll,28)
+  row.LayoutOrder=order
+  local label=UI.Text(row,ore,UDim2.new(.68,-10,1,0),UDim2.fromOffset(10,0),14)
+  label.TextXAlignment=Enum.TextXAlignment.Left
+  local quantity=UI.Text(row,amount,UDim2.fromScale(.32,1),UDim2.fromScale(.68,0),14)
+  if heading then
+   label.Font=Enum.Font.GothamBold;quantity.Font=Enum.Font.GothamBold
+   label.TextColor3=UI.Colors.Gold;quantity.TextColor3=UI.Colors.Gold
+  end
+ end
+ oreRow(&quot;Ore&quot;,&quot;Amount&quot;,6,true)
+ for index=#Config.OreOrder,1,-1 do
+  local ore=Config.OreOrder[index]
+  local amount=Rules.Yield(pick.Strength,ore)
+  if amount&gt;0 then oreRow(ore,tostring(amount),7+#Config.OreOrder-index) end
+ end
+ for _,object in card:GetDescendants() do if object:IsA(&quot;GuiObject&quot;) then object.ZIndex=32 end end
+ closeStats.ZIndex=33
+end
+local function pickaxeInfo(card,id)
+ local button=UI.Button(card,&quot;i&quot;,UDim2.fromOffset(30,30),UDim2.new(1,-34,0,4),function() showPickaxeStats(id) end)
+ button.Name=&quot;PickaxeInfo&quot;;button.ZIndex=card.ZIndex+7;button.TextSize=18
+ button.BackgroundColor3=Color3.fromRGB(53,82,104)
+ button:FindFirstChildOfClass(&quot;UICorner&quot;).CornerRadius=UDim.new(.5,0)
+end
 local function drawPickaxes()
  local grid=tileGrid(100)
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
   local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() request(&quot;Pickaxes&quot;,id) end,id)
+  pickaxeInfo(row,id)
+  text.Position=UDim2.fromOffset(54,34);text.Size=UDim2.new(1,-58,0,42);text.TextSize=11
+  cost.Position=UDim2.fromOffset(54,76);cost.Size=UDim2.new(1,-58,0,22)
   watch(function()
    text.RichText=true
    text.Text=d.Name..&quot; pickaxe\n&lt;font color=\&quot;#9FC9DC\&quot;&gt;Mines up to &quot;..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)]..&quot;&lt;/font&gt;&quot;
@@ -14492,6 +14581,7 @@ local function drawInventory()
    local key=&quot;PickaxeStack:&quot;..kind
    local card=item(key,d.Name..&quot; pickaxe ×&quot;..stack.Count,&quot;Pickaxe&quot;,d.Color,key,function() request(&quot;EquipPickaxe&quot;,key) end,kind,100+d.Strength)
    UI.Durability(card,stack.Remaining/stack.Max)
+   pickaxeInfo(card,kind)
   end
  end
  if count==0 then grid:Destroy();labelRow(&quot;Your bag is empty. Mine ore or build a miner.&quot;,70) end
@@ -14685,6 +14775,7 @@ end
 open=function(nextMode)
  if nextMode and (player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalSantaActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)) then return end
  if nextMode==mode then return end
+ closePickaxeStats()
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute(&quot;LocalMenuMode&quot;,mode)
  player:SetAttribute(&quot;LocalBagOpen&quot;,mode==&quot;Inventory&quot;)
@@ -15397,6 +15488,7 @@ local function finish(cancel)
 end
 local function beginDrag(input)
  if not gui.Enabled or not player:GetAttribute(&quot;LocalBagOpen&quot;) then return end
+ if interface:FindFirstChild(&quot;PickaxeStats&quot;) then return end
  if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch then return end
  local point=Vector2.new(input.Position.X,input.Position.Y)
  for _,hit in player.PlayerGui:GetGuiObjectsAtPosition(point.X,point.Y) do
@@ -15404,6 +15496,8 @@ local function beginDrag(input)
   while object and object~=player.PlayerGui do
    local key=object:GetAttribute(&quot;BeltKey&quot;)
    if key and key~=&quot;&quot; then
+    local details=object:FindFirstChild(&quot;PickaxeInfo&quot;)
+    if details and at(point,details) then return end
     dragging={Key=key,Input=input,Start=point,Position=point,Time=os.clock(),Source=object}
     local parent=object.Parent
     while parent and parent~=player.PlayerGui do

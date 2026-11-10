@@ -44,7 +44,7 @@ function Controller.Start(player, wall, automatic)
 	sessions[player] = state
 	task.spawn(function()
 		repeat
-			local duration = Progression.Duration(player)
+			local duration = Progression.Duration(player,state.Tool:GetAttribute("PickaxeId"))
 			local deadline = workspace:GetServerTimeNow() + duration
 			cycle:FireClient(player, "Start", deadline, duration, automatic==true)
 			repeat

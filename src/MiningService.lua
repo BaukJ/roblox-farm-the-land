@@ -58,9 +58,10 @@ function Service.Mine(player, wall)
 	if not valid then return reason end
 	local oreName = wall:GetAttribute("OreType")
 	local tool = player.Character:FindFirstChildOfClass("Tool")
-	local pick = Config.Pickaxes[tool:GetAttribute("PickaxeId")]
+	local kind = tool:GetAttribute("PickaxeId")
+	local pick = Config.Pickaxes[kind]
 	local now = os.clock()
-	if now - (lastHit[player] or -math.huge) < Progression.Duration(player) * 0.95 then return end
+	if now - (lastHit[player] or -math.huge) < Progression.Duration(player,kind) * 0.95 then return end
 	lastHit[player] = now
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the ore shop." end

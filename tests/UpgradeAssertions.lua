@@ -13,13 +13,28 @@ for _,id in {"Run","Endurance","Recovery","MiningSpeed","BagCapacity","Warehouse
  end
 end
 assert(not Config.Upgrades.MiningSpeed.Hidden and Config.PersonalUpgrades.MiningSpeed and table.find(Config.UpgradeOrder,"MiningSpeed"))
-attrs.MiningSpeed=0;local baseDuration=Progression.Duration(p)
+attrs.MiningSpeed=0
+assert(Progression.Duration(p)==1 and Progression.Duration(p,"Copper")==1.1 and Progression.Duration(p,"Iron")==1.2)
+local previous=0
+for _,id in Config.PickaxeOrder do
+ local seconds=Config.Pickaxes[id].MiningDuration
+ assert(seconds>previous and Progression.Duration(p,id)==seconds,"Base swing times increase with each pickaxe")
+ previous=seconds
+end
+assert(previous==60 and Progression.Duration(p,"Snow")==Progression.Duration(p,"Iron"))
+attrs.EquippedPickaxe="Iron"
+assert(Progression.Duration(p)==Progression.Duration(p,"Iron"),"Default duration follows the equipped pickaxe")
+attrs.EquippedPickaxe=nil
 for rank=1,10 do
  attrs.MiningSpeed=rank
- assert(math.abs(Progression.Duration(p)-baseDuration/(1+.2*rank))<1e-9,"Mining speed rank must change the authoritative cycle")
+ for _,id in Config.CarriedPickaxeOrder do
+  local expected=math.max(.5,Config.Pickaxes[id].MiningDuration/(1+.2*rank))
+  assert(math.abs(Progression.Duration(p,id)-expected)<1e-9,"Temple rank adjusts each pickaxe with a half-second floor")
+ end
  assert(table.find(Progression.Unlocks(Progression.UpgradeLevel("MiningSpeed",rank)),"Mining speed rank "..rank))
 end
-attrs.MiningSpeed=100;assert(math.abs(Progression.Duration(p)-baseDuration/3)<1e-9,"Speed capped at three times baseline")
+attrs.MiningSpeed=100
+assert(Progression.Duration(p,"Wooden")==.5 and Progression.Duration(p,"Industrialdiamond")==20,"Speed capped at three times baseline and half a second")
 attrs.MiningSpeed=0
 assert(Config.Pickaxes.Wooden.Price==5)
 assert(Progression.UpgradeLevel("Run",30)==98 and Progression.UpgradeLevel("Endurance",45)==99 and Progression.UpgradeLevel("Recovery",20)==100)
