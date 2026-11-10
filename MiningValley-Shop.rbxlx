@@ -1789,6 +1789,9 @@ end
 return Rockfall
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Rules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Rules={}
+function Rules.PassagePickaxe(strength)
+ return strength and Config.Pickaxes[Config.PickaxeOrder[strength-1]]
+end
 function Rules.Integer(n,max)
  return typeof(n)==&quot;number&quot; and n==n and n&gt;=0 and n%1==0 and n&lt;=(max or 1e12)
 end
@@ -5177,13 +5180,16 @@ local function alive(player)
 end
 function Service.Check(player,target)
  if not Seasons.Open(&apos;Halloween&apos;) then return false,&apos;The Halloween event is closed.&apos; end
- if not Access.Allowed(Progression.PlayerLevel(player),&apos;Halloween&apos;) then return false,Access.Message(&apos;Halloween&apos;) end
+ local level=Progression.PlayerLevel(player)
+ if not Access.Allowed(level,&apos;Halloween&apos;) then return false,Access.Message(&apos;Halloween&apos;) end
  local s=spiders[target];local root,h=alive(player)
  if not s or s.Red or s.Legs&lt;=0 or not target.Parent then return false,&apos;This spider has no legs left.&apos; end
  if player:GetAttribute(&apos;ProfileReady&apos;)~=true or player:GetAttribute(&apos;Teleporting&apos;) or not root or not h or h.Health&lt;=0 or h.Sit then return false end
  if not Mining.Near(player,target,Config.MiningRange) then return false,&apos;Move closer to the black spider.&apos; end
  local tool=player.Character:FindFirstChildOfClass(&apos;Tool&apos;);local pick=tool and Config.Pickaxes[tool:GetAttribute(&apos;PickaxeId&apos;)]
  if not pick then return false,&apos;Equip a pickaxe from your toolbelt.&apos; end
+ local locked=Mining.PickaxeLevelMessage(pick,level)
+ if locked then return false,locked end
  if not Items.CanHit(player,4) then return false,&apos;Choose another pickaxe from your bag.&apos; end
  if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return false,&apos;Your bag is full.&apos; end
  if not Energy.CanMine(player,pick.EnergyCost or pick.Strength) then return false,&apos;Not enough energy to mine.&apos; end
@@ -6629,17 +6635,26 @@ function Service.Near(player, part, range)
 	return (p - closest).Magnitude &lt;= range
 end
 
+function Service.PickaxeLevelMessage(pick,level)
+ if level&lt;pick.RequiredLevel then
+  return &quot;You need to be level &quot;..pick.RequiredLevel..&quot; to use the &quot;..pick.Name..&quot; pickaxe.&quot;
+ end
+end
+
 function Service.Check(player, wall)
 	local oreName = wall:GetAttribute(&quot;OreType&quot;)
 	local ore = Config.Ores[oreName]
 	if not ore or not Service.Near(player, wall, Config.MiningRange) then return false, &quot;Move closer to an ore wall.&quot; end
- if Progression.PlayerLevel(player)&lt;ore.RequiredLevel then
+ local level=Progression.PlayerLevel(player)
+ if level&lt;ore.RequiredLevel then
   return false,&quot;You need to be level &quot;..ore.RequiredLevel..&quot; to mine &quot;..oreName..&quot;.&quot;
  end
  if Deposits.Remaining(wall)&lt;=0 then return false,&quot;There are no ores left at this deposit. Come back later&quot; end
 	local tool = player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
 	local pick = tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
 	if not pick then return false, &quot;Equip a pickaxe from your toolbelt.&quot; end
+ local locked=Service.PickaxeLevelMessage(pick,level)
+ if locked then return false,locked end
 	if not Items.CanHit(player,ore.Strength) then return false,&quot;This pickaxe is too worn for this ore. Choose another tool from your bag.&quot; end
 	if Rules.Yield(pick.Strength, oreName) &lt; 1 then return false, &quot;This deposit needs a stronger pickaxe.&quot; end
 	if Service.Count(player) &gt;= Progression.Capacity(player) then return false, &quot;Bag full! Return to the ore shop.&quot; end
@@ -9307,6 +9322,8 @@ function Shop.Sell(player, selection, source)
 end
 return Shop
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShortcutsService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Mining=require(script.Parent.MiningService)
 local Items=require(script.Parent.BagItems)
 local Energy=require(script.Parent.SprintService)
@@ -9317,10 +9334,17 @@ function Shortcuts.Check(player,barrier)
  if not map or not map:FindFirstChild(&quot;Shortcuts&quot;) or barrier.Parent~=map.Shortcuts then return false end
  if player.Shortcuts:GetAttribute(barrier.Name)==true then return false end
  if not Mining.Near(player,barrier,Config.MiningRange) then return false,&quot;Move closer to the cracked passage.&quot; end
+ local strength=barrier:GetAttribute(&quot;RequiredStrength&quot;)
+ local required=Rules.PassagePickaxe(strength)
+ if not required then return false end
+ local level=Progression.PlayerLevel(player)
+ if level&lt;required.RequiredLevel then return false,&quot;You need to be level &quot;..required.RequiredLevel..&quot; to break this wall.&quot; end
  local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
  local pick=tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
- if not pick or pick.Strength&lt;barrier:GetAttribute(&quot;RequiredStrength&quot;) then return false,&quot;Requires &quot;..barrier:GetAttribute(&quot;PickaxeName&quot;)..&quot; pickaxe or better.&quot; end
- if not Items.CanHit(player,barrier:GetAttribute(&quot;RequiredStrength&quot;)) then return false,&quot;This pickaxe is too worn for this rock. Choose another tool from your bag.&quot; end
+ if not pick or pick.Strength&lt;strength then return false,&quot;Requires &quot;..required.Name..&quot; pickaxe or better.&quot; end
+ local locked=Mining.PickaxeLevelMessage(pick,level)
+ if locked then return false,locked end
+ if not Items.CanHit(player,strength) then return false,&quot;This pickaxe is too worn for this rock. Choose another tool from your bag.&quot; end
  if not Energy.CanMine(player,pick.EnergyCost or pick.Strength) then return false,&quot;Not enough energy to mine.&quot; end
  return true
 end
@@ -13199,16 +13223,18 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration, a
  if not animation or animation.Tool~=tool or not timing.Automatic then stopAnimation();animation={Tool=tool} end
  animation.Timing=timing
 end)
-local function autoEligible(wall,level)
- if wall:GetAttribute(&quot;OreRemaining&quot;)==0 then return false end
- local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
- local pick=tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
+local function autoEligible(wall,level,pick)
+ if not pick or level&lt;pick.RequiredLevel or wall:GetAttribute(&quot;OreRemaining&quot;)==0 then return false end
  local itemId=player:GetAttribute(&quot;EquippedPickaxeItem&quot;)
  local items=player:FindFirstChild(&quot;Pickaxes&quot;);local item=items and itemId and items:FindFirstChild(itemId)
  local ore=Config.Ores[wall:GetAttribute(&quot;OreType&quot;)]
  local spider=wall:GetAttribute(&quot;SpiderTarget&quot;) and (wall:GetAttribute(&quot;Legs&quot;) or 0)&gt;0
- local strength=spider and 1 or wall:GetAttribute(&quot;RequiredStrength&quot;) or ore and ore.Strength
- return pick and item and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 and strength and pick.Strength&gt;=strength and (player:GetAttribute(&quot;Energy&quot;) or 0)&gt;=(pick.EnergyCost or pick.Strength) and (not ore or level&gt;=ore.RequiredLevel and Rules.BagUsed(player)&lt;Progression.Capacity(player))
+ local wallStrength=wall:GetAttribute(&quot;RequiredStrength&quot;)
+ local required=Rules.PassagePickaxe(wallStrength)
+ local strength=spider and 1 or wallStrength or ore and ore.Strength
+ return item and (item:GetAttribute(&quot;Durability&quot;) or 0)&gt;0 and strength and pick.Strength&gt;=strength and (player:GetAttribute(&quot;Energy&quot;) or 0)&gt;=(pick.EnergyCost or pick.Strength)
+  and (not wallStrength or required and level&gt;=required.RequiredLevel)
+  and (not ore or level&gt;=ore.RequiredLevel and Rules.BagUsed(player)&lt;Progression.Capacity(player))
 end
 local drinkTitle=false
 RunService.RenderStepped:Connect(function()
@@ -13218,6 +13244,9 @@ RunService.RenderStepped:Connect(function()
 	local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
 	local automatic=focused and player:GetAttribute(&quot;ProfileReady&quot;)==true and Progression.Level(player,&quot;AutoMine&quot;)&gt;0 and player:GetAttribute(&quot;AutoMineEnabled&quot;)==true and not Input:GetFocusedTextBox() and not player:GetAttribute(&quot;Teleporting&quot;)
  local level=automatic and Progression.PlayerLevel(player)
+ local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
+ local pick=tool and Config.Pickaxes[tool:GetAttribute(&quot;PickaxeId&quot;)]
+ local pickLocked=automatic and pick and level&lt;pick.RequiredLevel
  local closest, best = nil, Config.MiningRange
  local locked, lockedDistance = nil, Config.MiningRange
 	if root and humanoid and humanoid.Health &gt; 0 and map and not drinkEquipped() and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSantaActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;) then
@@ -13225,10 +13254,10 @@ RunService.RenderStepped:Connect(function()
 		for _,wall in ipairs(targets) do
 			if wall:IsA(&quot;BasePart&quot;) and (wall:GetAttribute(&quot;OreType&quot;) or wall:GetAttribute(&quot;SpiderTarget&quot;) and (wall:GetAttribute(&quot;Legs&quot;) or 0)&gt;0) then
 				local d = distance(root,wall)
-				if d &lt;= best and (not automatic or autoEligible(wall,level)) then closest, best = wall, d end
+				if d &lt;= best and (not automatic or autoEligible(wall,level,pick)) then closest, best = wall, d end
     if automatic and d&lt;=lockedDistance then
      local ore=Config.Ores[wall:GetAttribute(&quot;OreType&quot;)]
-     if ore and level&lt;ore.RequiredLevel then locked,lockedDistance=wall,d end
+     if pickLocked or ore and level&lt;ore.RequiredLevel then locked,lockedDistance=wall,d end
     end
 			end
 		end
@@ -13236,7 +13265,11 @@ RunService.RenderStepped:Connect(function()
   if shortcuts then for _,wall in ipairs(shortcuts:GetChildren()) do
    if passages:GetAttribute(wall.Name)~=true then
     local d=distance(root,wall)
-    if d&lt;=best and (not automatic or autoEligible(wall,level)) then closest,best=wall,d end
+    if d&lt;=best and (not automatic or autoEligible(wall,level,pick)) then closest,best=wall,d end
+    if automatic and d&lt;=lockedDistance then
+     local required=Rules.PassagePickaxe(wall:GetAttribute(&quot;RequiredStrength&quot;))
+     if pickLocked or required and level&lt;required.RequiredLevel then locked,lockedDistance=wall,d end
+    end
    end
   end end
 	end
@@ -13248,7 +13281,6 @@ RunService.RenderStepped:Connect(function()
   autoTarget=closest;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer(&quot;AutoStart&quot;,closest)
  elseif autoTarget and not animation and os.clock()&gt;=nextAuto then autoTarget=nil end
  local drinking=canDrink()==true
- local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
  local actionTitle=drinking and (tool and tool:GetAttribute(&quot;SpannerTool&quot;) and &quot;Repair&quot; or tool and tool:GetAttribute(&quot;TorchTool&quot;) and &quot;Place torch&quot; or tool and tool:GetAttribute(&quot;TeleportCrystalTool&quot;) and &quot;Teleport&quot; or tool and tool:GetAttribute(&quot;BreadTool&quot;) and &quot;Eat&quot; or &quot;Drink&quot;) or &quot;Mine&quot;
  if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle(&quot;MineOre&quot;,actionTitle) end
  UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,drinking or target~=nil,true)

@@ -1,5 +1,8 @@
 local Config=require(script.Parent.Config)
 local Rules={}
+function Rules.PassagePickaxe(strength)
+ return strength and Config.Pickaxes[Config.PickaxeOrder[strength-1]]
+end
 function Rules.Integer(n,max)
  return typeof(n)=="number" and n==n and n>=0 and n%1==0 and n<=(max or 1e12)
 end

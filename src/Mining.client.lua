@@ -105,16 +105,18 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration, a
  if not animation or animation.Tool~=tool or not timing.Automatic then stopAnimation();animation={Tool=tool} end
  animation.Timing=timing
 end)
-local function autoEligible(wall,level)
- if wall:GetAttribute("OreRemaining")==0 then return false end
- local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
- local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
+local function autoEligible(wall,level,pick)
+ if not pick or level<pick.RequiredLevel or wall:GetAttribute("OreRemaining")==0 then return false end
  local itemId=player:GetAttribute("EquippedPickaxeItem")
  local items=player:FindFirstChild("Pickaxes");local item=items and itemId and items:FindFirstChild(itemId)
  local ore=Config.Ores[wall:GetAttribute("OreType")]
  local spider=wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0
- local strength=spider and 1 or wall:GetAttribute("RequiredStrength") or ore and ore.Strength
- return pick and item and (item:GetAttribute("Durability") or 0)>0 and strength and pick.Strength>=strength and (player:GetAttribute("Energy") or 0)>=(pick.EnergyCost or pick.Strength) and (not ore or level>=ore.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
+ local wallStrength=wall:GetAttribute("RequiredStrength")
+ local required=Rules.PassagePickaxe(wallStrength)
+ local strength=spider and 1 or wallStrength or ore and ore.Strength
+ return item and (item:GetAttribute("Durability") or 0)>0 and strength and pick.Strength>=strength and (player:GetAttribute("Energy") or 0)>=(pick.EnergyCost or pick.Strength)
+  and (not wallStrength or required and level>=required.RequiredLevel)
+  and (not ore or level>=ore.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
 end
 local drinkTitle=false
 RunService.RenderStepped:Connect(function()
@@ -124,6 +126,9 @@ RunService.RenderStepped:Connect(function()
 	local map = workspace:FindFirstChild("MiningValley")
 	local automatic=focused and player:GetAttribute("ProfileReady")==true and Progression.Level(player,"AutoMine")>0 and player:GetAttribute("AutoMineEnabled")==true and not Input:GetFocusedTextBox() and not player:GetAttribute("Teleporting")
  local level=automatic and Progression.PlayerLevel(player)
+ local tool=character and character:FindFirstChildOfClass("Tool")
+ local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
+ local pickLocked=automatic and pick and level<pick.RequiredLevel
  local closest, best = nil, Config.MiningRange
  local locked, lockedDistance = nil, Config.MiningRange
 	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
@@ -131,10 +136,10 @@ RunService.RenderStepped:Connect(function()
 		for _,wall in ipairs(targets) do
 			if wall:IsA("BasePart") and (wall:GetAttribute("OreType") or wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0) then
 				local d = distance(root,wall)
-				if d <= best and (not automatic or autoEligible(wall,level)) then closest, best = wall, d end
+				if d <= best and (not automatic or autoEligible(wall,level,pick)) then closest, best = wall, d end
     if automatic and d<=lockedDistance then
      local ore=Config.Ores[wall:GetAttribute("OreType")]
-     if ore and level<ore.RequiredLevel then locked,lockedDistance=wall,d end
+     if pickLocked or ore and level<ore.RequiredLevel then locked,lockedDistance=wall,d end
     end
 			end
 		end
@@ -142,7 +147,11 @@ RunService.RenderStepped:Connect(function()
   if shortcuts then for _,wall in ipairs(shortcuts:GetChildren()) do
    if passages:GetAttribute(wall.Name)~=true then
     local d=distance(root,wall)
-    if d<=best and (not automatic or autoEligible(wall,level)) then closest,best=wall,d end
+    if d<=best and (not automatic or autoEligible(wall,level,pick)) then closest,best=wall,d end
+    if automatic and d<=lockedDistance then
+     local required=Rules.PassagePickaxe(wall:GetAttribute("RequiredStrength"))
+     if pickLocked or required and level<required.RequiredLevel then locked,lockedDistance=wall,d end
+    end
    end
   end end
 	end
@@ -154,7 +163,6 @@ RunService.RenderStepped:Connect(function()
   autoTarget=closest;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer("AutoStart",closest)
  elseif autoTarget and not animation and os.clock()>=nextAuto then autoTarget=nil end
  local drinking=canDrink()==true
- local tool=character and character:FindFirstChildOfClass("Tool")
  local actionTitle=drinking and (tool and tool:GetAttribute("SpannerTool") and "Repair" or tool and tool:GetAttribute("TorchTool") and "Place torch" or tool and tool:GetAttribute("TeleportCrystalTool") and "Teleport" or tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
  if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
  UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil,true)

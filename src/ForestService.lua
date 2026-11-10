@@ -15,13 +15,16 @@ local function alive(player)
 end
 function Service.Check(player,target)
  if not Seasons.Open('Halloween') then return false,'The Halloween event is closed.' end
- if not Access.Allowed(Progression.PlayerLevel(player),'Halloween') then return false,Access.Message('Halloween') end
+ local level=Progression.PlayerLevel(player)
+ if not Access.Allowed(level,'Halloween') then return false,Access.Message('Halloween') end
  local s=spiders[target];local root,h=alive(player)
  if not s or s.Red or s.Legs<=0 or not target.Parent then return false,'This spider has no legs left.' end
  if player:GetAttribute('ProfileReady')~=true or player:GetAttribute('Teleporting') or not root or not h or h.Health<=0 or h.Sit then return false end
  if not Mining.Near(player,target,Config.MiningRange) then return false,'Move closer to the black spider.' end
  local tool=player.Character:FindFirstChildOfClass('Tool');local pick=tool and Config.Pickaxes[tool:GetAttribute('PickaxeId')]
  if not pick then return false,'Equip a pickaxe from your toolbelt.' end
+ local locked=Mining.PickaxeLevelMessage(pick,level)
+ if locked then return false,locked end
  if not Items.CanHit(player,4) then return false,'Choose another pickaxe from your bag.' end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return false,'Your bag is full.' end
  if not Energy.CanMine(player,pick.EnergyCost or pick.Strength) then return false,'Not enough energy to mine.' end

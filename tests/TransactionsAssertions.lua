@@ -177,6 +177,9 @@ Energy.AddEnergy(p,1)
 assert(actualCheck(p,coal),"Snow can mine coal at level 8 on exactly two energy")
 tool.GetAttribute=normalTool
 attrs.XP=0
+local used,toolLock=actualCheck(p,wall)
+assert(not used and toolLock=="You need to be level 36 to use the Titanium pickaxe.","A saved tool must obey its own level even on Clay")
+attrs.XP=Progression.XPForLevel(Config.Pickaxes.Titanium.RequiredLevel)
 Energy.Reset(p);Energy.SpendMining(p,91)
 local allowed,reason=actualCheck(p,wall)
 assert(not allowed and reason:find("energy"),"Ore mining allowed insufficient energy")
@@ -185,14 +188,40 @@ Energy.SpendMining(p,10);assert(not actualCheck(p,wall),"Ore mining allowed zero
 local gates={};local map={Shortcuts=gates,FindFirstChild=function(_,id) return id=="Shortcuts" and gates end}
 workspace.FindFirstChild=function() return map end
 local marks={};p.Shortcuts={GetAttribute=function(_,id) return marks[id] end,SetAttribute=function(_,id,v) marks[id]=v end}
-local gate={Name="Road1",Parent=gates,GetAttribute=function(_,id) return id=="RequiredStrength" and 3 or "Copper" end}
-assert(not Shortcuts.Check(p,gate),"Passage mining allowed zero energy")
+local strength=3
+local gate={Name="Road1",Parent=gates,GetAttribute=function(_,id) if id=="RequiredStrength" then return strength end end}
+local canBreak,reason=Shortcuts.Check(p,gate)
+assert(not canBreak and reason:find("energy"),"Passage mining allowed zero energy")
 Energy.Reset(p)
+for _,id in Config.PickaxeOrder do
+ local pick=Config.Pickaxes[id]
+ strength=pick.Strength
+ tool.GetAttribute=function() return id end
+ if pick.RequiredLevel>1 then
+  attrs.XP=Progression.XPForLevel(pick.RequiredLevel)-1
+  local message,success=Shortcuts.Hit(p,gate)
+  assert(not success and message=="You need to be level "..pick.RequiredLevel.." to break this wall." and not marks.Road1Hits)
+ end
+ attrs.XP=Progression.XPForLevel(pick.RequiredLevel)
+ assert(Shortcuts.Check(p,gate),"The matching shop pickaxe must work at the wall's level")
+end
+strength=3
+attrs.XP=Progression.XPForLevel(4)
+tool.GetAttribute=normalTool
+local _,lockedTool=Shortcuts.Check(p,gate)
+assert(lockedTool==toolLock,"A low-tier wall must still enforce the equipped pickaxe's level")
+tool.GetAttribute=function() return "Snow" end
+strength=4
+local _,snowLock=Shortcuts.Check(p,gate)
+assert(snowLock=="You need to be level 8 to break this wall.")
+attrs.XP=Progression.XPForLevel(8)
 for i=1,Config.PassageHits-1 do local _,ok=Shortcuts.Hit(p,gate);assert(ok and not marks.Road1 and marks.Road1Hits==i) end
 local _,cleared=Shortcuts.Hit(p,gate);assert(cleared and marks.Road1 and marks.Road1Hits==5)
 assert(not Shortcuts.Check(p,gate),"Opened passage accepted another hit")
 -- Exhaust the same real shared ledger used by the completed-hit method.
 local remaining=Deposits.Remaining(wall)
+tool.GetAttribute=normalTool
+attrs.XP=Progression.XPForLevel(Config.Pickaxes.Titanium.RequiredLevel)
 Deposits.Take(wall,remaining-2)
 Mining.Cleanup(p);Mining.Check=function() return true end
 p.Inventory.Clay.Value=0
