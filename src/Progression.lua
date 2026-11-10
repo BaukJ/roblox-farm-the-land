@@ -36,10 +36,11 @@ function Progression.UpgradeLevel(id,rank)
  if d.MaxLevel==1 then return first end
  return math.floor(first+(Config.MaxPlayerLevel-first)*(rank-1)/(d.MaxLevel-1)+.5)
 end
--- Shared by the celebration so the announced unlocks always match the shop gates.
+-- Shared by the celebration so announcements match shop and ore level gates.
 function Progression.Unlocks(level)
  local out={}
  for _,id in ipairs(Config.PickaxeOrder) do local d=Config.Pickaxes[id];if d.RequiredLevel==level then table.insert(out,d.Name.." pickaxe") end end
+ for _,id in ipairs(Config.OreOrder) do if Config.Ores[id].RequiredLevel==level then table.insert(out,id.." ore") end end
  for _,id in ipairs(Config.UpgradeOrder) do local d=Config.Upgrades[id]
   for rank=1,d.MaxLevel do if Progression.UpgradeLevel(id,rank)==level then table.insert(out,d.MaxLevel==1 and d.Name or d.Name.." rank "..rank) end end
  end

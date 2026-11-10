@@ -29,6 +29,13 @@ for rank=0,45 do
 end
 attrs.Endurance=44;assert(Progression.Price(p,"Endurance")==262144000,"Final endurance rank must be expensive")
 for level=2,100 do assert(#Progression.Unlocks(level)>0,"Empty level-up: "..level) end
+for _,ore in Config.OreOrder do
+ local level=Config.Ores[ore].RequiredLevel
+ assert(table.find(Progression.Unlocks(level),ore.." ore"),"Missing ore unlock: "..ore)
+end
+local ironUnlocks=Progression.Unlocks(8)
+assert(ironUnlocks[1]=="Iron pickaxe" and ironUnlocks[2]=="Coal ore")
+assert(not table.find(Progression.Unlocks(9),"Coal ore"),"Already unlocked ore was announced again")
 print("PASS expanded temple ranks, exponential prices, final-rank Diamond gates, and an unlock at every player level")
 
 assert(Config.MaxPlayerLevel==100 and Progression.XPForLevel(2)==50)

@@ -224,7 +224,7 @@ Energy drinks cost 50 Robux in the item shop and 25 from the pedlar. Each can ha
 All 11 rooms have named landmarks, beginning with Willow Clay Quarry and Copper Cart Hollow. Arrival signs omit To; departure signs and every road-gate sign are present. Ten of 21 ore types defer miner pads to the next room, with a matching later outcrop. Copper gets one pad in room2; Clay two and Coal one remain scarce. There are 43 total pads including three workshop bays. Stable station IDs are retained. Warehouse confirmation says Deposit ores or Withdraw ores according to direction.
 
 
-UI polish: level-up lists contain actual unlocks only; all machine-component unlock names begin “Mining machine - ”. Feedback messages use a rounded translucent dark bubble that fades with the text. Active bread icon is46×42. Item-shop and pickaxe tiles are120px high (previously250/230), with a small preview beside the description and price. Existing text sizes remain unchanged.
+UI polish: level-up lists contain actual unlocks only. Newly unlocked ores appear on separate lines below the pickaxe unlocks. Passage walls are omitted. All machine-component unlock names begin “Mining machine - ”. Feedback messages use a rounded translucent dark bubble that fades with the text. Active bread icon is46×42. Item-shop and pickaxe tiles are120px high (previously250/230), with a small preview beside the description and price. Existing text sizes remain unchanged.
 
 
 Pedlar dialogue uses the same UI.ShopTile cards as the item shop, a short “Bargains and special items” caption, crossed-out regular prices beside discounted offers, and reserves110px of vertical space for the custom toolbelt. Gold dwarf retains its separate chest description/purchase flow.
