@@ -65,7 +65,7 @@ end
 local function usable()
  if not player:GetAttribute("ProfileReady") then return false end
  if player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalBagOpen") then return false end
- for _,name in {"LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive","Teleporting","LocalDebugEnabled"} do if player:GetAttribute(name) then return false end end
+ for _,name in {"LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalSantaActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive","Teleporting","LocalDebugEnabled"} do if player:GetAttribute(name) then return false end end
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  return h and h.Health>0
 end

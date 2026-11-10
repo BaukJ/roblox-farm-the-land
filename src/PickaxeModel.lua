@@ -31,6 +31,9 @@ local designs={
  {"C4F7FF","1E2D43","FFD26C","Sovereign",4.65,3},
 }
 function Model.Style(kind)
+ if kind=="Snow" then
+  return {Index=5,Head=rgb("BBF0FF"),Shaft=rgb("214265"),Trim=rgb("DAF7FF"),Form="Snowflake",Span=3.35,Gems=0,Scale=1.04}
+ end
  local index=table.find(Config.PickaxeOrder,kind) or 1
  local d=designs[index]
  return {Index=index,Head=rgb(d[1]),Shaft=rgb(d[2]),Trim=rgb(d[3]),Form=d[4],Span=d[5],Gems=d[6],Scale=1+(index-1)*.008}
@@ -64,7 +67,22 @@ function Model.Create(kind)
  cylinder("Pommel",0,-length/2,0,.22,.18,trim)
  block("HeadSocket",0,y,0,.55,.66,.57,trim)
  local form=style.Form
- if form=="Timber" then
+ if form=="Snowflake" then
+  local ice=Enum.Material.Glass
+  local glow=rgb("75DFFF")
+  for _,side in {-1,1} do
+   block("Silver spine",side*.72,y+.06,0,1.25,.27,.4,trim,-side*.22)
+   blade("Glacier edge",side*(half-.35),y-.25,.96,1.04,-side*.32,head).Material=ice
+   blade("Frost spur",side*.7,y+.46,.5,.84,math.pi+side*.25,head).Material=ice
+   block("Frozen inlay",side*.74,y+.14,.22,.88,.06,.05,glow,-side*.22,Enum.Material.Neon)
+  end
+  for _,face in {-1,1} do
+   cylinder("Silver medallion",0,y,face*.32,.32,.12,trim,"Z")
+   for spoke=0,2 do
+    block("Snowflake",0,y,face*.397,.045,.5,.05,glow,spoke*math.pi/3,Enum.Material.Neon)
+   end
+  end
+ elseif form=="Timber" then
   block("RoughOakHead",0,y,0,1.5,.42,.43,head,.03,wood)
   for _,side in {-1,1} do local tip=blade("OakPickTip",side*.95,y-.12,.7,.5,-side*.2,head);tip.Material=wood end
   for _,x in {-.35,.35} do block("IronBinding",x,y,0,.12,.48,.5,trim) end

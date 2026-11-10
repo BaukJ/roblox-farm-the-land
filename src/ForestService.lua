@@ -24,7 +24,7 @@ function Service.Check(player,target)
  if not pick then return false,'Equip a pickaxe from your toolbelt.' end
  if not Items.CanHit(player,4) then return false,'Choose another pickaxe from your bag.' end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return false,'Your bag is full.' end
- if not Energy.CanMine(player,pick.Strength) then return false,'Not enough energy to mine.' end
+ if not Energy.CanMine(player,pick.EnergyCost or pick.Strength) then return false,'Not enough energy to mine.' end
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={workspace.MiningValley};params.RespectCanCollide=true
  if workspace:Raycast(root.Position,target.Position-root.Position,params) then return false,'Move around the tree to reach the spider.' end
  return true

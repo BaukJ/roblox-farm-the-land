@@ -81,6 +81,17 @@ for index,name in ipairs(tools) do
  local repairOres=math.ceil((12+6*(index-1))/2)
  Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.Strength)
 end
+-- The shop progression also sets the level needed to work each deposit.
+for index,id in ipairs(Config.OreOrder) do
+ Config.Ores[id].RequiredLevel=Config.Pickaxes[Config.PickaxeOrder[index]].RequiredLevel
+end
+Config.Ores.Mud.RequiredLevel=Config.Pickaxes.Wooden.RequiredLevel
+Config.Pickaxes.Snow={
+ Name="Snow", Strength=Config.Pickaxes.Iron.Strength, Durability=Config.Pickaxes.Iron.Durability,
+ RequiredLevel=1, EnergyCost=Config.Pickaxes.Iron.Strength/2, Color=Color3.fromRGB(132,225,255),
+}
+Config.CarriedPickaxeOrder=table.clone(Config.PickaxeOrder)
+table.insert(Config.CarriedPickaxeOrder,"Snow")
 local engineNames={"Hand-crank","Steam piston","Single-cylinder","Twin-cylinder","Diesel","Turbo diesel","Electric","High-torque","Precision drive","Industrial drive"}
 local basketNames={"Wicker","Wooden crate","Tin bin","Copper bin","Iron hopper","Steel hopper","Reinforced hopper","Alloy hopper","Bulk hopper","Industrial silo"}
 local capacities={10,20,35,55,80,120,180,260,380,550}

@@ -554,7 +554,7 @@ local function drawInventory()
    UI.Durability(card,(stack:GetAttribute("HeadDurability") or Config.Heads[spec.Head].Durability)/Config.Heads[spec.Head].Durability)
   end
  end
- for _,kind in Config.PickaxeOrder do
+ for _,kind in Config.CarriedPickaxeOrder do
   local d=Config.Pickaxes[kind];local stack=Rules.PickaxeStack(player,kind)
   if stack.Count>0 then
    local key="PickaxeStack:"..kind
@@ -730,7 +730,7 @@ render=function()
  padding.PaddingTop=UDim.new(0,10);padding.PaddingBottom=UDim.new(0,10)
  padding.PaddingLeft=UDim.new(0,10);padding.PaddingRight=UDim.new(0,10);padding.Parent=body
  toast.Position=UDim2.new(.5,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
- menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
+ menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
  local locked=mode=="HalloweenLocked" and "Halloween" or mode=="Miners" and "Miners" or (mode=="Warehouse" or mode=="WarehouseUpgrades") and "Warehouse"
  if locked and not Access.Allowed(Progression.PlayerLevel(player),locked) then
@@ -751,7 +751,7 @@ render=function()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
- if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
+ if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
  player:SetAttribute("LocalMenuMode",mode)
@@ -924,7 +924,7 @@ player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
-for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true) end) end
+for _,name in {"LocalDailyActive","LocalSantaActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true) end) end
 player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" then render() else refresh() end end)
 cash.Changed:Connect(refresh)
@@ -966,7 +966,7 @@ end
 local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue=="LevelLocked" and payload=="Halloween" then open("HalloweenLocked");return end
- if cue=="AdventGift" or cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
+ if cue=="SantaGift" or cue=="AdventGift" or cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  showToast(message)
 end)

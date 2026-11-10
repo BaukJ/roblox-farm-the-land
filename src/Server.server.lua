@@ -26,6 +26,7 @@ local Onboarding=require(script.Parent.OnboardingAnalytics)
 local LevelAnalytics=require(script.Parent.LevelAnalytics)
 local Minecart=require(script.Parent.MinecartService)
 local SharedBin=require(script.Parent.SharedBinService)
+local Santa=require(script.Parent.SantaService)
 local feedback=ReplicatedStorage.Mining.Feedback
 Progression.OnLevelAdvanced(LevelAnalytics.Advance)
 Commerce.Start(Merchants)
@@ -47,13 +48,15 @@ if not eventWorld then require(script.Parent.SharedBinWorld).Upgrade(workspace.M
 local EventTravel=require(script.Parent.EventTravel)
 if not eventWorld then require(script.Parent.WealthLeaderboard).Start() end
 if not eventWorld then require(script.Parent.EventForest).Integrate(workspace.MiningValley) end
-require(script.Parent.ChristmasWorld).Upgrade(workspace.MiningValley)
+local winter=require(script.Parent.ChristmasWorld).Upgrade(workspace.MiningValley)
+local santaScene=require(script.Parent.SantaWorld).Install(winter,game.ServerStorage:FindFirstChild("Santa and sleigh"))
 require(script.Parent.EventEntranceStatus).Upgrade(workspace.MiningValley)
 require(script.Parent.WorldCollision).Apply(workspace.MiningValley)
 EventTravel.Start()
 require(script.Parent.ForestService).Start()
 require(script.Parent.AdventService).Bind(workspace.MiningValley['Christmas valley'])
 require(script.Parent.SeasonalService).Start()
+Santa.Start(santaScene)
 Torches.Start();Chests.Start()
 if not eventWorld then Pickups.Start();require(script.Parent.TeleportCrystals).Start() end
 if not eventWorld then require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery) end
@@ -199,6 +202,9 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  if action=="Toolbelt" then
   if require(script.Parent.ToolbeltService).Edit(player,a) then task.spawn(Profiles.Save,player,false) end
  elseif action=="CollectSupply" then message=Commerce.CollectSupply(player,a)
+ elseif action=="ClaimSantaGift" then
+  local reason=Santa.Claim(player,a)
+  if reason and player.Parent then feedback:FireClient(player,reason,"SantaGift",{Phase="Error",Year=a}) end
  elseif action=="Setting" then
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)

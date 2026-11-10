@@ -27,7 +27,7 @@ end
 function Chests.Describe(bag)
  local rows={}
  if (bag.SpiderLegs or 0)>0 then table.insert(rows,{Name="Spider legs",Icon="SpiderLeg",Count=bag.SpiderLegs}) end
- for _,kind in Config.PickaxeOrder do
+ for _,kind in Config.CarriedPickaxeOrder do
   local total=0;local d=Config.Pickaxes[kind]
   for _,record in bag.Pickaxes do if record.Kind==kind then total+=record.Durability end end
   if total>0 then table.insert(rows,{Name=d.Name.." pickaxe",Icon="Pickaxe",Type=kind,Count=math.ceil(total/d.Durability)}) end

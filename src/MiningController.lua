@@ -63,7 +63,7 @@ function Controller.Start(player, wall, automatic)
    if spider then result,success=Forest.Hit(player,wall) elseif passage then result,success=Shortcuts.Hit(player,wall) else result,success,amount=Mining.Mine(player,wall) end
    if success and pick then
     cycle:FireClient(player,"Hit",wall,amount)
-    Energy.SpendMining(player,pick.Strength)
+    Energy.SpendMining(player,pick.EnergyCost or pick.Strength)
     local cost=spider and 4 or passage and wall:GetAttribute("RequiredStrength") or Config.Ores[wall:GetAttribute("OreType")].Strength
     if Items.Wear(player,cost) then result..=" • Pickaxe worn out!" end
    end

@@ -162,6 +162,21 @@ assert(not next(Config.Pickaxes.Copper.Costs) and Config.Pickaxes.Copper.Require
 print("PASS per-hit XP independent of yield, rejection guards, level boundaries and server purchase gates")
 
 Items.CanHit=function() return true end
+local coal={GetAttribute=function(_,key) if key=="OreType" then return "Coal" end end,SetAttribute=function() end}
+local normalTool=tool.GetAttribute
+tool.GetAttribute=function() return "Snow" end
+local snow=Config.Pickaxes.Snow
+assert(snow.Strength==Config.Ores.Coal.Strength and snow.Durability==Config.Pickaxes.Iron.Durability)
+assert(Shop.BuyOrEquip(p,"Snow")=="Unknown pickaxe.","The Santa gift cannot be bought")
+local canMine,locked=actualCheck(p,coal)
+assert(not canMine and locked=="You need to be level 8 to mine Coal.")
+attrs.XP=Progression.XPForLevel(8)
+Energy.Reset(p);Energy.SpendMining(p,99)
+assert(not actualCheck(p,coal),"Snow cannot swing on one energy")
+Energy.AddEnergy(p,1)
+assert(actualCheck(p,coal),"Snow can mine coal at level 8 on exactly two energy")
+tool.GetAttribute=normalTool
+attrs.XP=0
 Energy.Reset(p);Energy.SpendMining(p,91)
 local allowed,reason=actualCheck(p,wall)
 assert(not allowed and reason:find("energy"),"Ore mining allowed insufficient energy")

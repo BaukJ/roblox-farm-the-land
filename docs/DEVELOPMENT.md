@@ -281,4 +281,6 @@ RunEventSchedule.py covers schedule selection, notice text and immediate barrier
 
 ### Refreshing Christmas scenery in Studio edit mode
 
+Santa's authored scene is stored in `assets/SantaScene.rbxmx`. Rojo puts the template in ServerStorage. The edit refresh through `SyncStudioObjects.txt` installs it inside Christmas valley. The seasonal service moves it with that valley. The offline Christmas bake also embeds the scene in the tracked place. Keep imported scripts and Toolbox dialogue out of the asset.
+
 Rojo maps scripts only. An already-open Studio edit scene retains its old geometry until refreshed; Play runs the current builder in a disposable copy and does not update the edit scene. After Rojo sync, run tools/RefreshChristmas.lua in the EDIT Command Bar to apply the current ChristmasWorld version, using a fresh module clone to avoid require-cache staleness. It refuses Play mode and creates undo waypoints. The source remains authoritative; the tracked main place is rebuilt separately. Reopening the canonical rebuilt MiningValley-Shop.rbxlx in the same Studio window also loads current baked geometry.

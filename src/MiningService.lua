@@ -29,6 +29,9 @@ function Service.Check(player, wall)
 	local oreName = wall:GetAttribute("OreType")
 	local ore = Config.Ores[oreName]
 	if not ore or not Service.Near(player, wall, Config.MiningRange) then return false, "Move closer to an ore wall." end
+ if Progression.PlayerLevel(player)<ore.RequiredLevel then
+  return false,"You need to be level "..ore.RequiredLevel.." to mine "..oreName.."."
+ end
  if Deposits.Remaining(wall)<=0 then return false,"There are no ores left at this deposit. Come back later" end
 	local tool = player.Character:FindFirstChildOfClass("Tool")
 	local pick = tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
@@ -36,7 +39,7 @@ function Service.Check(player, wall)
 	if not Items.CanHit(player,ore.Strength) then return false,"This pickaxe is too worn for this ore. Choose another tool from your bag." end
 	if Rules.Yield(pick.Strength, oreName) < 1 then return false, "This deposit needs a stronger pickaxe." end
 	if Service.Count(player) >= Progression.Capacity(player) then return false, "Bag full! Return to the ore shop." end
- if not Energy.CanMine(player,pick.Strength) then return false,"Not enough energy to mine." end
+ if not Energy.CanMine(player,pick.EnergyCost or pick.Strength) then return false,"Not enough energy to mine." end
 	return true
 end
 

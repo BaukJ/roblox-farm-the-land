@@ -4,7 +4,7 @@ Two of the three first-room Clay faces each have one miner spot. The Clay face n
 
 ## Shared manual deposit stock (8 November 2026)
 
-Each manual deposit has300 ores (15 blocks ×20) shared within a server. A completely emptied block regenerates20 ores after five real minutes, independently of other blocks. Partly mined blocks do not regenerate until emptied. A hit can cross block boundaries; its actual award is capped by free bag space and all remaining deposit stock. Empty deposits grant no ore/XP and cost no energy/wear. Miners retain their existing unlimited deposit production path. Per-hit XP, prices, yield formulas, successful-hit wear/energy and inventory/save balances are unchanged.
+Each manual deposit has300 ores (15 blocks ×20) shared within a server. A completely emptied block regenerates20 ores after five real minutes, independently of other blocks. Partly mined blocks do not regenerate until emptied. A hit can cross block boundaries; its actual award is capped by free bag space and all remaining deposit stock. Empty deposits grant no ore/XP and cost no energy/wear. Miners draw from a separate unlimited supply.
 
 # 100-level progression and economy
 
@@ -49,7 +49,7 @@ Durability is calculated against the entire investment: cash plus the sale value
 
 Personal/bag upgrades use coins and levels until the final64-Diamond rank. Warehouse upgrades use staged local ores. Run starts at100 coins and grows1.6×, Endurance at500 and grows by about 1.349×, Recovery at1,000 and grows1.75×. Last-rank prices are approximately83.1m,262.1m and41.5m; full Endurance costs 1,013,416,763 coins. Thirty running ranks reach81 speed, 45 Endurance ranks add 20 energy each and reach 1,000 energy, and twenty Recovery ranks preserve the former maximum of about3.65 energy/s. Existing recovery ranks double once on loading to preserve their effect. Bag prices retain3.25× growth; warehouse now grows1.75× across20 ranks, with doubled staged local ores and128 Diamond at the final rank. Basic miner parts total3,000 coins including the500-coin frame; head prices multiply by1.7, engines by2.2, baskets by2.1. Automation retains wear and repair costs, produces no XP, and requires manual progress to unlock. Two Clay pads, one Copper pad in room2 and one Coal pad keep early automation scarce.
 
-Existing ores, cash, upgrades and owned equipment remain in saves; XP is not artificially inflated to preserve the old fast levels. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items/ores remain protected. Mining now requires enough energy for the equipped pickaxe strength, including passage hits. Recovery rates are unchanged; benches provide faster recovery.
+Existing ores, cash, upgrades and owned equipment remain in saves. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items and ores remain protected. A completed swing spends energy equal to the pickaxe's strength. Santa's Snow Pickaxe has Iron strength and durability and spends 2 energy per swing. Clay and Mud require level 1, Copper requires level 4, Coal requires level 8, and each later ore requires the level of its first capable shop pickaxe.
 
 Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifetime values, server purchase checks, per-hit XP, save round trips, repair logic and all road-resource dependencies. Balance still needs playtesting, particularly late-game travel, storage and replacement-tool frequency.
 

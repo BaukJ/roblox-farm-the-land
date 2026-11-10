@@ -25,7 +25,7 @@ function Shop.Give(player)
   end end
  end
  local selected=player.Pickaxes:FindFirstChild(player:GetAttribute("EquippedPickaxeItem") or "")
- for _,kind in Config.PickaxeOrder do
+ for _,kind in Config.CarriedPickaxeOrder do
   local ordered={}
   for _,item in player.Pickaxes:GetChildren() do if item:GetAttribute("Kind")==kind and (item:GetAttribute("Durability") or 0)>0 then table.insert(ordered,item) end end
   table.sort(ordered,function(a,b) return a.Name<b.Name end)
@@ -69,7 +69,7 @@ end
 
 function Shop.BuyOrEquip(player, id)
 	if not Shop.Near(player, "PickaxeShop") then return "Visit the pickaxe shop to buy or equip tools." end
-	if typeof(id) ~= "string" or not Config.Pickaxes[id] then return "Unknown pickaxe." end
+	if typeof(id) ~= "string" or not Config.Pickaxes[id] or not Config.Pickaxes[id].Costs then return "Unknown pickaxe." end
 	local stats = player:FindFirstChild("leaderstats")
 	if not stats then return "Shop is loading." end
 	local definition = Config.Pickaxes[id]

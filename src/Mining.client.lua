@@ -39,7 +39,7 @@ local function drinkEquipped()
 end
 local function canDrink()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
- return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive")
+ return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive")
 end
 local function useDrink()
  if not canDrink() or Input:GetFocusedTextBox() or os.clock()<nextDrink then return end
@@ -105,7 +105,7 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action, deadline, duration, a
  if not animation or animation.Tool~=tool or not timing.Automatic then stopAnimation();animation={Tool=tool} end
  animation.Timing=timing
 end)
-local function autoEligible(wall)
+local function autoEligible(wall,level)
  if wall:GetAttribute("OreRemaining")==0 then return false end
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
  local pick=tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
@@ -114,7 +114,7 @@ local function autoEligible(wall)
  local ore=Config.Ores[wall:GetAttribute("OreType")]
  local spider=wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0
  local strength=spider and 1 or wall:GetAttribute("RequiredStrength") or ore and ore.Strength
- return pick and item and (item:GetAttribute("Durability") or 0)>0 and strength and pick.Strength>=strength and (player:GetAttribute("Energy") or 0)>=pick.Strength and (not ore or Rules.BagUsed(player)<Progression.Capacity(player))
+ return pick and item and (item:GetAttribute("Durability") or 0)>0 and strength and pick.Strength>=strength and (player:GetAttribute("Energy") or 0)>=(pick.EnergyCost or pick.Strength) and (not ore or level>=ore.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
 end
 local drinkTitle=false
 RunService.RenderStepped:Connect(function()
@@ -123,28 +123,35 @@ RunService.RenderStepped:Connect(function()
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local map = workspace:FindFirstChild("MiningValley")
 	local automatic=focused and player:GetAttribute("ProfileReady")==true and Progression.Level(player,"AutoMine")>0 and player:GetAttribute("AutoMineEnabled")==true and not Input:GetFocusedTextBox() and not player:GetAttribute("Teleporting")
+ local level=automatic and Progression.PlayerLevel(player)
  local closest, best = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
+ local locked, lockedDistance = nil, Config.MiningRange
+	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
 		local targets=map:GetChildren();local forest=map:FindFirstChild("Halloween forest");if forest then for _,wall in forest:GetChildren() do table.insert(targets,wall) end end
 		for _,wall in ipairs(targets) do
 			if wall:IsA("BasePart") and (wall:GetAttribute("OreType") or wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0) then
 				local d = distance(root,wall)
-				if d <= best and (not automatic or autoEligible(wall)) then closest, best = wall, d end
+				if d <= best and (not automatic or autoEligible(wall,level)) then closest, best = wall, d end
+    if automatic and d<=lockedDistance then
+     local ore=Config.Ores[wall:GetAttribute("OreType")]
+     if ore and level<ore.RequiredLevel then locked,lockedDistance=wall,d end
+    end
 			end
 		end
 		local shortcuts=map:FindFirstChild("Shortcuts")
   if shortcuts then for _,wall in ipairs(shortcuts:GetChildren()) do
    if passages:GetAttribute(wall.Name)~=true then
     local d=distance(root,wall)
-    if d<=best and (not automatic or autoEligible(wall)) then closest,best=wall,d end
+    if d<=best and (not automatic or autoEligible(wall,level)) then closest,best=wall,d end
    end
   end end
 	end
-	if held and target ~= closest then stop() end
-	target = closest
- if autoTarget and (not automatic or autoTarget~=target) then stop() end
- if automatic and target and not held and not autoTarget and os.clock()>=nextAuto then
-  autoTarget=target;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer("AutoStart",target)
+ local manualTarget=closest or locked
+	if held and target ~= manualTarget then stop() end
+	target = manualTarget
+ if autoTarget and (not automatic or autoTarget~=closest) then stop() end
+ if automatic and closest and not held and not autoTarget and os.clock()>=nextAuto then
+  autoTarget=closest;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer("AutoStart",closest)
  elseif autoTarget and not animation and os.clock()>=nextAuto then autoTarget=nil end
  local drinking=canDrink()==true
  local tool=character and character:FindFirstChildOfClass("Tool")
@@ -155,7 +162,7 @@ RunService.RenderStepped:Connect(function()
  hint.Visible = player:GetAttribute("LocalDebugEnabled")==true and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
  local showKeyboardHint = not hint.Visible and target~=nil and tool~=nil and tool:GetAttribute("PickaxeId")~=nil
   and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and focused and not Input:GetFocusedTextBox()
-  and player:GetAttribute("ProfileReady")==true and not player:GetAttribute("Teleporting") and not automatic
+  and player:GetAttribute("ProfileReady")==true and not player:GetAttribute("Teleporting") and (not automatic or not closest)
  if player:GetAttribute("LocalKeyboardMineHint")~=showKeyboardHint then
   player:SetAttribute("LocalKeyboardMineHint",showKeyboardHint)
  end

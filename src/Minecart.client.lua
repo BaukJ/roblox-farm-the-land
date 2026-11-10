@@ -276,7 +276,7 @@ Run.RenderStepped:Connect(function(dt)
   end
  end end
  for record,visual in models do if not present[record] then visual:Destroy();models[record]=nil end end
- local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalMerchantActive") and (not opened or player:GetAttribute("LocalMerchantKind")~="Dorin")
+ local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalMerchantActive") and (not opened or player:GetAttribute("LocalMerchantKind")~="Dorin")
  local pushing=player:GetAttribute("PushingMinecart")==true
  hint.Visible=pushing and not blocked and not opened
  local paused=(blocked or opened)==true

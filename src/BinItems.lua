@@ -29,7 +29,7 @@ function Bin.Bag(player)
   if key=='Torches' then count=Rules.TorchRead(player) elseif key=='SpannerUses' then count=math.ceil(count/Config.Spanner.Uses) end
   if count>0 then table.insert(rows,{Key=key,Kind=key,Count=count}) end
  end
- for _,kind in Config.PickaxeOrder do
+ for _,kind in Config.CarriedPickaxeOrder do
   local stack=Rules.PickaxeStack(player,kind)
   if stack.Count>0 then table.insert(rows,{Key='Pickaxe:'..kind,Kind='Pickaxe',Type=kind,Count=stack.Count}) end
  end

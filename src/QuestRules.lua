@@ -6,7 +6,7 @@ local visitPrizes={[900]=12,[1800]=28,[3600]=64}
 local function integer(n,max) return typeof(n)=="number" and n==n and n>=0 and n<=max and n%1==0 end
 function Quests.Ores(level)
  local strength=2
- for _,pick in Config.Pickaxes do if pick.RequiredLevel<=level then strength=math.max(strength,pick.Strength) end end
+ for _,id in Config.PickaxeOrder do local pick=Config.Pickaxes[id];if pick.RequiredLevel<=level then strength=math.max(strength,pick.Strength) end end
  local out={};for _,id in Config.OreOrder do if Config.Ores[id].Strength<=strength then table.insert(out,id) end end
  return out
 end

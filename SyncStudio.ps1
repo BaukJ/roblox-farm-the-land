@@ -11,6 +11,8 @@ $tree = SyncNode 'DataModel'
 $tree.ReplicatedStorage = SyncNode 'ReplicatedStorage'
 $tree.ReplicatedStorage.Mining = SyncNode 'Folder'
 $tree.ServerScriptService = SyncNode 'ServerScriptService'
+$tree.ServerStorage = SyncNode 'ServerStorage'
+$tree.ServerStorage['Santa and sleigh'] = @{ '$path' = '../assets/SantaScene.rbxmx' }
 $tree.StarterPlayer = SyncNode 'StarterPlayer'
 $tree.StarterPlayer['$properties'] = @{ CharacterMaxSlopeAngle = 70 }
 $tree.StarterPlayer.StarterPlayerScripts = SyncNode 'StarterPlayerScripts'

@@ -32,6 +32,8 @@ function StudioObjects.Refresh()
  floors.TrimRoomMouths(map)
  collision.TrimWarehouseShoulder(map)
  temple.RefreshBrand(map)
+ local winter=freshModule(server,"ChristmasWorld").Upgrade(map)
+ freshModule(server,"SantaWorld").Install(winter,game.ServerStorage:FindFirstChild("Santa and sleigh"))
  history:SetWaypoint("Sync valley objects")
  print("Mining Valley objects are up to date. Save the draft to keep the changes.")
 end
