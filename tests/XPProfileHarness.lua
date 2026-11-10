@@ -115,11 +115,11 @@ local function run(Codec,Items)
  for oldRank=0,5 do
   local old=player();assert(Codec.Apply(old,{Version=2,XP=0,Cash=123,Upgrades={MiningSpeed=oldRank}}))
   local rank=old:GetAttribute("MiningSpeed")
-  assert(1+Config.Upgrades.MiningSpeed.SpeedPerRank*rank>=1.2^oldRank-1e-9 and old:GetAttribute("XP")==0,"Legacy mining speed reduced or XP changed")
+  assert(1+Progression.MiningSpeedBonus(rank)/100>=1.2^oldRank-1e-9 and old:GetAttribute("XP")==0,"Legacy mining speed reduced or XP changed")
   local saved=Codec.Capture(old);local again=player();assert(Codec.Apply(again,saved))
   assert(saved.MiningSpeedVersion==1 and again:GetAttribute("MiningSpeed")==rank and again.leaderstats.Cash.Value==123,"Speed migration repeated or altered cash")
  end
- for rank=0,10 do
+ for rank=0,Config.Upgrades.MiningSpeed.MaxLevel do
   local p=player();p:SetAttribute("MiningSpeed",rank)
   local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
   assert(again:GetAttribute("MiningSpeed")==rank,"New mining speed rank lost on rejoin")

@@ -99,13 +99,14 @@ Shop.BuyUpgrade(p,"MiningSpeed");assert(not attrs.MiningSpeed and p.leaderstats.
 attrs.XP=Progression.XPForLevel(5);p.leaderstats.Cash.Value=149
 Shop.BuyUpgrade(p,"MiningSpeed");assert(not attrs.MiningSpeed and p.leaderstats.Cash.Value==149,"Mining speed cash gate")
 p.leaderstats.Cash.Value=150;Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==1 and p.leaderstats.Cash.Value==0)
-attrs.XP=Progression.XPForLevel(12);p.leaderstats.Cash.Value=1e9
+attrs.XP=Progression.XPForLevel(Progression.UpgradeLevel("MiningSpeed",2))-1;p.leaderstats.Cash.Value=1e9
 Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==1 and p.leaderstats.Cash.Value==1e9,"Next speed rank gate")
-attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel);attrs.MiningSpeed=9
-Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==9 and p.leaderstats.Cash.Value==1e9,"Final speed rank needs Diamond")
+local maxSpeed=Config.Upgrades.MiningSpeed.MaxLevel
+attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel);attrs.MiningSpeed=maxSpeed-1
+Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==maxSpeed-1 and p.leaderstats.Cash.Value==1e9,"Final speed rank needs Diamond")
 local speedQuote=Progression.UpgradeQuote(p,"MiningSpeed");p.Warehouse.Diamond.Value=speedQuote.Ores.Diamond
-Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==10 and p.Warehouse.Diamond.Value==0 and p.leaderstats.Cash.Value==1e9-speedQuote.Cash)
-local afterSpeed=p.leaderstats.Cash.Value;Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==10 and p.leaderstats.Cash.Value==afterSpeed,"Mining speed cap")
+Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==maxSpeed and p.Warehouse.Diamond.Value==0 and p.leaderstats.Cash.Value==1e9-speedQuote.Cash)
+local afterSpeed=p.leaderstats.Cash.Value;Shop.BuyUpgrade(p,"MiningSpeed");assert(attrs.MiningSpeed==maxSpeed and p.leaderstats.Cash.Value==afterSpeed,"Mining speed cap")
 p.leaderstats.Cash.Value=cash
 p.Inventory.Copper.Value=7;p.Warehouse.Copper.Value=11
 attrs.TutorialStep=2;Mining.Sell(p,{}, {Copper=3},"Warehouse");assert(attrs.TutorialStep==3,"First successful sale advances introduction");assert(p.Inventory.Copper.Value==7 and p.Warehouse.Copper.Value==8 and p.leaderstats.Cash.Value==cash+18)

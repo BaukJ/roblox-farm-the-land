@@ -1,11 +1,12 @@
 for _,id in {"Run","Endurance","Recovery","MiningSpeed","BagCapacity","WarehouseCapacity"} do
- local maximum=({Run=30,Endurance=45,Recovery=20,MiningSpeed=10,BagCapacity=10,WarehouseCapacity=20})[id]
+ local maximum=({Run=30,Endurance=45,Recovery=20,MiningSpeed=70,BagCapacity=10,WarehouseCapacity=20})[id]
  assert(Config.Upgrades[id].MaxLevel==maximum)
  local last=0
  for level=0,maximum-1 do
   attrs[id]=level
   local quote=Progression.UpgradeQuote(p,id)
-  assert(quote.Cash>last and (level==0 or quote.Cash>last*(id=="Endurance" and 1.3 or 1.5)),"Prices must grow exponentially")
+  local growthFloor=({MiningSpeed=1.2,Endurance=1.3})[id] or 1.5
+  assert(quote.Cash>last and (level==0 or quote.Cash>last*growthFloor),"Prices must grow exponentially")
   if level==maximum-1 then assert(quote.Ores.Diamond and quote.Cash>Config.Upgrades[id].Price*10000,"Final rank must require endgame ore and cash")
   elseif id~="WarehouseCapacity" then assert(not next(quote.Ores),"Personal upgrades require Diamond only at their final rank") end
   if level>0 then assert(Progression.UpgradeLevel(id,level+1)>Progression.UpgradeLevel(id,level),"Upgrade unlock ranks must increase") end
@@ -26,16 +27,21 @@ assert(previous==60 and Progression.Duration(p,"Snow")==Progression.Duration(p,"
 attrs.EquippedPickaxe="Iron"
 assert(Progression.Duration(p)==Progression.Duration(p,"Iron"),"Default duration follows the equipped pickaxe")
 attrs.EquippedPickaxe=nil
-for rank=1,10 do
+for rank=1,Config.Upgrades.MiningSpeed.MaxLevel do
  attrs.MiningSpeed=rank
+ local ends={50,150,350,750,1550,3150,6350}
+ local band=math.ceil(rank/10)
+ local bonus=(ends[band-1] or 0)+(rank-(band-1)*10)*({5,10,20,40,80,160,320})[band]
+ assert(Progression.MiningSpeedBonus(rank)==bonus,"Each rank uses its band increment")
  for _,id in Config.CarriedPickaxeOrder do
-  local expected=math.max(.2,Config.Pickaxes[id].MiningDuration/(1+.4*rank))
+  local expected=math.max(.2,Config.Pickaxes[id].MiningDuration/(1+bonus/100))
   assert(math.abs(Progression.Duration(p,id)-expected)<1e-9,"Temple rank adjusts each pickaxe with a 0.2-second floor")
  end
  assert(table.find(Progression.Unlocks(Progression.UpgradeLevel("MiningSpeed",rank)),"Mining speed rank "..rank))
 end
 attrs.MiningSpeed=100
-assert(Progression.Duration(p,"Wooden")==.2 and Progression.Duration(p,"Industrialdiamond")==12,"Speed capped at five times baseline and 0.2 seconds")
+assert(Progression.MiningSpeedBonus(100)==6350 and Progression.Duration(p,"Wooden")==.2)
+assert(math.abs(Progression.Duration(p,"Industrialdiamond")-60/64.5)<1e-9)
 attrs.MiningSpeed=0
 assert(Config.Pickaxes.Wooden.Price==5)
 assert(Progression.UpgradeLevel("Run",30)==198 and Progression.UpgradeLevel("Endurance",45)==199 and Progression.UpgradeLevel("Recovery",20)==200)

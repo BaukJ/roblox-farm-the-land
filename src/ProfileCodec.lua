@@ -195,7 +195,11 @@ function Codec.Apply(player,data)
   -- Round up so existing players keep at least their old energy capacity.
   if id=="Endurance" and count(data.EnduranceVersion)<1 then rank=math.ceil(math.min(rank,20)*45/definition.EnergyPerRank) end
   -- Retain at least the old hidden upgrade's speed, then save the new rank once.
-  if id=="MiningSpeed" and count(data.MiningSpeedVersion)<1 then rank=math.ceil((1.2^math.min(rank,5)-1)/.2-1e-9) end
+  if id=="MiningSpeed" and count(data.MiningSpeedVersion)<1 then
+   local bonus=(1.2^math.min(rank,5)-1)*100
+   rank=0
+   while Progression.MiningSpeedBonus(rank)<bonus-1e-9 do rank+=1 end
+  end
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
  end
  for _,id in {"AutoMine","AutoRun"} do player:SetAttribute(id.."Enabled",data[id.."Enabled"]==true and (player:GetAttribute(id) or 0)>0 and (id~="AutoRun" or (player:GetAttribute("Run") or 0)>0)) end

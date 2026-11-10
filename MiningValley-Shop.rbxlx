@@ -336,8 +336,11 @@ return Rules
   ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep mining by holding the Mine button.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name=&quot;Auto-mine&quot;,Description=&quot;Mine nearby deposits automatically. Enable in settings.&quot;,MaxLevel=1,Price=2500,RequiredLevel=14},
   AutoRun={Name=&quot;Auto-run&quot;,Description=&quot;Always run without holding a button. Enable in settings.&quot;,MaxLevel=1,Price=500,RequiredLevel=30,Requires=&quot;Run&quot;},
-  MiningSpeed={Name=&quot;Mining speed&quot;,Description=&quot;Mine faster.&quot;,MaxLevel=10,SpeedPerRank=.4,Price=150,RequiredLevel=5,PriceGrowth=3.5,ProgressionCosts=true,
-   UnlockLevels={5,25,44,65,88,105,129,150,174,197}},
+  MiningSpeed={Name=&quot;Mining speed&quot;,MaxLevel=70,BonusBands={5,10,20,40,80,160,320},
+   Price=150,RequiredLevel=5,PriceGrowth=(252000000/150)^(1/69),ProgressionCosts=true,
+   UnlockLevels={5,8,10,12,15,18,20,22,25,28,30,31,35,38,40,41,44,48,50,51,55,58,60,61,
+    65,68,71,74,78,80,81,84,88,91,94,98,100,101,105,107,111,114,117,120,121,124,129,131,
+    134,137,140,141,144,147,150,154,157,160,164,167,170,174,177,180,183,187,190,193,197,200}},
   Run={Name=&quot;Run&quot;,Description=&quot;Increase running speed.&quot;,MaxLevel=30,Price=100,RequiredLevel=3,PriceGrowth=1.6,ProgressionCosts=true,
    UnlockLevels={3,7,16,22,29,35,42,48,55,61,68,74,81,87,94,100,107,113,120,126,133,139,145,152,159,165,172,178,185,198}},
   Endurance={Name=&quot;Endurance&quot;,Description=&quot;Mine and run for longer before resting.&quot;,MaxLevel=45,EnergyPerRank=20,Price=500,RequiredLevel=6,PriceGrowth=2^(19/44),ProgressionCosts=true,
@@ -1363,11 +1366,19 @@ end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;))*(player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true and 2 or 1)
 end
+function Progression.MiningSpeedBonus(rank)
+ local upgrade=Config.Upgrades.MiningSpeed
+ rank=math.clamp(rank,0,upgrade.MaxLevel)
+ local bonus=0
+ for band,increment in ipairs(upgrade.BonusBands) do
+  bonus+=math.clamp(rank-(band-1)*10,0,10)*increment
+ end
+ return bonus
+end
 function Progression.Duration(player,id)
-	local pick = Config.Pickaxes[id or player:GetAttribute(&quot;EquippedPickaxe&quot;)] or Config.Pickaxes.Wooden
-	local upgrade = Config.Upgrades.MiningSpeed
-	local rank = math.clamp(Progression.Level(player,&quot;MiningSpeed&quot;),0,upgrade.MaxLevel)
-	return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+upgrade.SpeedPerRank*rank))
+ local pick=Config.Pickaxes[id or player:GetAttribute(&quot;EquippedPickaxe&quot;)] or Config.Pickaxes.Wooden
+ local bonus=Progression.MiningSpeedBonus(Progression.Level(player,&quot;MiningSpeed&quot;))
+ return math.max(Config.MinMiningDuration,pick.MiningDuration/(1+bonus/100))
 end
 function Progression.Price(player, id)
 	local d=Config.Upgrades[id]
@@ -7499,7 +7510,11 @@ function Codec.Apply(player,data)
   -- Round up so existing players keep at least their old energy capacity.
   if id==&quot;Endurance&quot; and count(data.EnduranceVersion)&lt;1 then rank=math.ceil(math.min(rank,20)*45/definition.EnergyPerRank) end
   -- Retain at least the old hidden upgrade&apos;s speed, then save the new rank once.
-  if id==&quot;MiningSpeed&quot; and count(data.MiningSpeedVersion)&lt;1 then rank=math.ceil((1.2^math.min(rank,5)-1)/.2-1e-9) end
+  if id==&quot;MiningSpeed&quot; and count(data.MiningSpeedVersion)&lt;1 then
+   local bonus=(1.2^math.min(rank,5)-1)*100
+   rank=0
+   while Progression.MiningSpeedBonus(rank)&lt;bonus-1e-9 do rank+=1 end
+  end
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
  end
  for _,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do player:SetAttribute(id..&quot;Enabled&quot;,data[id..&quot;Enabled&quot;]==true and (player:GetAttribute(id) or 0)&gt;0 and (id~=&quot;AutoRun&quot; or (player:GetAttribute(&quot;Run&quot;) or 0)&gt;0)) end
@@ -14288,7 +14303,12 @@ local function drawUpgrades()
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level&gt;=d.MaxLevel
-   text.Text=d.Name..(d.MaxLevel&gt;1 and &quot; &quot;..level..&quot;/&quot;..d.MaxLevel or &quot;&quot;)..&quot;\n&quot;..d.Description..(d.Requires and Progression.Level(player,d.Requires)==0 and &quot;\nBuy &quot;..Config.Upgrades[d.Requires].Name..&quot; first.&quot; or &quot;&quot;)
+   local description=d.Description
+   if id==&quot;MiningSpeed&quot; then
+    local bonus=Progression.MiningSpeedBonus(level+1)
+    description=string.format(&quot;+%d%% speed&quot;,bonus)
+   end
+   text.Text=d.Name..(d.MaxLevel&gt;1 and &quot; &quot;..level..&quot;/&quot;..d.MaxLevel or &quot;&quot;)..&quot;\n&quot;..description..(d.Requires and Progression.Level(player,d.Requires)==0 and &quot;\nBuy &quot;..Config.Upgrades[d.Requires].Name..&quot; first.&quot; or &quot;&quot;)
    if isBag then
     text.Text=&quot;Right hip bag &quot;..level..&quot;/&quot;..d.MaxLevel..&quot;\n&quot;..compact(Progression.RightBagCapacity(player))..&quot; spaces&quot;
     local nextLevel=math.min(level+1,d.MaxLevel)

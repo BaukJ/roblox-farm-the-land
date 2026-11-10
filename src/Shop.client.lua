@@ -298,7 +298,12 @@ local function drawUpgrades()
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level>=d.MaxLevel
-   text.Text=d.Name..(d.MaxLevel>1 and " "..level.."/"..d.MaxLevel or "").."\n"..d.Description..(d.Requires and Progression.Level(player,d.Requires)==0 and "\nBuy "..Config.Upgrades[d.Requires].Name.." first." or "")
+   local description=d.Description
+   if id=="MiningSpeed" then
+    local bonus=Progression.MiningSpeedBonus(level+1)
+    description=string.format("+%d%% speed",bonus)
+   end
+   text.Text=d.Name..(d.MaxLevel>1 and " "..level.."/"..d.MaxLevel or "").."\n"..description..(d.Requires and Progression.Level(player,d.Requires)==0 and "\nBuy "..Config.Upgrades[d.Requires].Name.." first." or "")
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
     local nextLevel=math.min(level+1,d.MaxLevel)
