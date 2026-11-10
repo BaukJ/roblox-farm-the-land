@@ -4,7 +4,7 @@ Ordinary and red warning notifications are centred and fit their own text with12
 
 ## Red warning notifications (8 November 2026)
 
-Warnings use an opaque red banner with white text, independent of accumulating ore notes. Bag and warehouse reaching capacity trigger warnings. Manual deposit attempts into a full warehouse warn again; automatic drop-off warns on entry or when filling storage, without repeating every heartbeat. Coin/ore purchase shortages say “Make sure you have enough money and ores in your bag or warehouse”. Minecart retains its specific bag-only payment rule.
+Warnings use an opaque red banner with white text, independent of accumulating ore notes. Bag and warehouse reaching capacity trigger warnings. Manual deposit attempts into a full warehouse warn again; automatic drop-off warns on entry or when filling storage, without repeating every heartbeat. Clicking a shop offer with unmet coin or ore costs shows each missing requirement on its own line, such as “You need 8 Copper in your bag or warehouse” and “You need 2k coins”. The amount shown is the required total, with bag and warehouse ore counted together. Minecart retains its specific bag-only payment rule.
 
 ## First miner placement help (8 November 2026)
 

@@ -187,7 +187,7 @@ local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
-  local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request("Pickaxes",id) end end,id)
+  local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() request("Pickaxes",id) end,id)
   watch(function()
    text.RichText=true
    text.Text=d.Name.." pickaxe\n<font color=\"#9FC9DC\">Mines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)].."</font>"
@@ -215,7 +215,7 @@ local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
   if (id=="WarehouseCapacity")==warehousePage and (mode=="Temple")== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
-  local row,text,cost=tile(grid,"Upgrade_"..id,isBag and "Bag" or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)<d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request("Upgrades",id) end end)
+  local row,text,cost=tile(grid,"Upgrade_"..id,isBag and "Bag" or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)<d.MaxLevel then request("Upgrades",id) end end)
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level>=d.MaxLevel
@@ -328,7 +328,7 @@ local function drawUpgrades()
  if warehousePage then
   local quote={Cash=Access.OreDropOffPrice,Ores={},RequiredLevel=Access.Levels.OreDropOff}
   local row,text,cost=tile(grid,"OreDropOff","OreDropOff",Color3.fromRGB(115,214,155),function()
-   if not player:GetAttribute("OreDropOffOwned") and affordable(quote) then request("OreDropOff") end
+   if not player:GetAttribute("OreDropOffOwned") then request("OreDropOff") end
   end)
   text.Text="Ore drop-off\nAutomatically stores ore at the side entrance."
   watch(function()
@@ -648,7 +648,7 @@ local function drawMinerShop()
   if editingMiner then if item then return Rules.EditQuote(item:GetAttribute("Build"),key()) end else return Rules.Quote(key()),true end
  end
  local buy=UI.Button(footer,"",UDim2.fromScale(1,1),nil,function()
-  local q,changed=quote();if not q or not changed or not affordable(q) then return end
+  local q,changed=quote();if not q or not changed then return end
   if editingMiner then request("EditMiner",editingMiner,key()) else startConstruction(key()) end
  end);buy.Name="BuildMiner"
  local action=UI.Text(buy,"",UDim2.new(.3,-8,1,0),UDim2.fromOffset(6,0),16)
@@ -657,7 +657,7 @@ local function drawMinerShop()
   local q,changed=quote()
   action.Text=editingMiner and not changed and "No changes" or editingMiner and "Apply changes" or "Build miner"
   if not q then cost.Text="Miner no longer in your bag.";buy.Active=false;return end
-  cost.Text=minerCost(q);buy.Active=changed==true and affordable(q)
+  cost.Text=minerCost(q);buy.Active=changed==true
   UI.Affordability(buy,cost,affordable(q,true) and changed==true,q.RequiredLevel,Progression.PlayerLevel(player))
   if not changed then cost.TextColor3=UI.Colors.Text end
  end)
@@ -934,7 +934,7 @@ local oreNote,oreTotal,oreExpires=nil,0,0
 local warningRevision=0
 local warningTween
 showToast=function(message)
- local warning=message=="Warehouse full" or message:match("^Bag full") or message=="Make sure you have enough money and ores in your bag or warehouse"
+ local warning=message=="Warehouse full" or message:match("^Bag full") or message:match("^You need %d")
  if warning then
   if message:match("^Bag full") then message="Bag full" end
   if warningTween then warningTween:Cancel() end

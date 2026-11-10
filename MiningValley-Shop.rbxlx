@@ -3295,6 +3295,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
 local Shop=require(script.Parent.ShopService)
+local NumberFormat=require(game.ReplicatedStorage.Mining.NumberFormat)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Drinks=require(script.Parent.DrinkTools)
 local GameConfig=require(game.ReplicatedStorage.Mining.Config)
@@ -3374,7 +3375,7 @@ function Service.RequestBread(player,pedlar)
  local definition=GameConfig.Bread
  if Progression.PlayerLevel(player)&lt;definition.RequiredLevel then return &quot;Bread requires level &quot;..definition.RequiredLevel..&quot;.&quot; end
  local price=pedlar and definition.Price/2 or definition.Price
- if player.leaderstats.Cash.Value&lt;price then return &quot;Make sure you have enough money and ores in your bag or warehouse&quot; end
+ if player.leaderstats.Cash.Value&lt;price then return &quot;You need &quot;..NumberFormat.Compact(price)..&quot; coins&quot; end
  if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Free one bag space for bread.&quot; end
  player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+1)
  player.leaderstats.Cash.Value-=price
@@ -4356,6 +4357,7 @@ end)
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local NumberFormat=require(game.ReplicatedStorage.Mining.NumberFormat)
 local Items=require(script.Parent.BagItems)
 local Economy={}
 function Economy.Free(player) return math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) end
@@ -4388,10 +4390,17 @@ end
 function Economy.Afford(player,quote)
  if Progression.PlayerLevel(player)&lt;(quote.RequiredLevel or 1) then return false,&quot;Requires level &quot;..quote.RequiredLevel..&quot;.&quot; end
  if (player:GetAttribute(&quot;DoubleFrames&quot;) or 0)&lt;(quote.DoubleFrames or 0) then return false,&quot;Buy a double frame at the workshop first.&quot; end
- if player.leaderstats.Cash.Value&lt;quote.Cash then return false,&quot;Make sure you have enough money and ores in your bag or warehouse&quot; end
- for ore,n in pairs(quote.Ores) do
-  if player.Inventory[ore].Value+player.Warehouse[ore].Value&lt;n then return false,&quot;Make sure you have enough money and ores in your bag or warehouse&quot; end
+ local missing={}
+ for _,ore in ipairs(Config.InventoryOreOrder) do
+  local required=quote.Ores[ore]
+  if required and player.Inventory[ore].Value+player.Warehouse[ore].Value&lt;required then
+   table.insert(missing,&quot;You need &quot;..required..&quot; &quot;..ore..&quot; in your bag or warehouse&quot;)
+  end
  end
+ if player.leaderstats.Cash.Value&lt;quote.Cash then
+  table.insert(missing,&quot;You need &quot;..NumberFormat.Compact(quote.Cash)..&quot; coins&quot;)
+ end
+ if #missing&gt;0 then return false,table.concat(missing,&quot;\n&quot;) end
  return true
 end
 function Economy.PurchaseMiner(player,key)
@@ -9266,10 +9275,13 @@ function Shop.BuyOrEquip(player, id)
 	if not stats then return &quot;Shop is loading.&quot; end
 	local definition = Config.Pickaxes[id]
  if Progression.PlayerLevel(player)&lt;(definition.RequiredLevel or 1) then return &quot;Requires level &quot;..definition.RequiredLevel..&quot;.&quot; end
+ local quote={Cash=definition.Price,Ores=definition.Costs}
+ local affordable,reason=Economy.Afford(player,quote)
+ if not affordable then return reason end
  local spent=0; for ore,n in pairs(definition.Costs) do spent+=math.min(n,player.Inventory[ore].Value) end
  if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for this pickaxe.&quot; end
- local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
- if not paid then return reason end
+ local paid,paymentError=Economy.Spend(player,quote)
+ if not paid then return paymentError end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
  player:SetAttribute(&quot;QuestBought_&quot;..id,(player:GetAttribute(&quot;QuestBought_&quot;..id) or 0)+1)
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;1 then player:SetAttribute(&quot;TutorialStep&quot;,1) end
@@ -14107,7 +14119,7 @@ local function drawPickaxes()
  for _,id in ipairs(Config.PickaxeOrder) do
   local d=Config.Pickaxes[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
-  local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() if affordable(quote) then request(&quot;Pickaxes&quot;,id) end end,id)
+  local row,text,cost=tile(grid,&quot;Pickaxe_&quot;..id,&quot;Pickaxe&quot;,d.Color or Color3.fromRGB(172,189,197),function() request(&quot;Pickaxes&quot;,id) end,id)
   watch(function()
    text.RichText=true
    text.Text=d.Name..&quot; pickaxe\n&lt;font color=\&quot;#9FC9DC\&quot;&gt;Mines up to &quot;..Config.OreOrder[math.min(#Config.OreOrder,d.Strength-1)]..&quot;&lt;/font&gt;&quot;
@@ -14135,7 +14147,7 @@ local function drawUpgrades()
  for _,id in ipairs(Config.UpgradeOrder) do
   if (id==&quot;WarehouseCapacity&quot;)==warehousePage and (mode==&quot;Temple&quot;)== (Config.PersonalUpgrades[id]==true) then
   local d=Config.Upgrades[id];local isBag=id==&quot;BagCapacity&quot;
-  local row,text,cost=tile(grid,&quot;Upgrade_&quot;..id,isBag and &quot;Bag&quot; or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)&lt;d.MaxLevel and affordable(Progression.UpgradeQuote(player,id)) then request(&quot;Upgrades&quot;,id) end end)
+  local row,text,cost=tile(grid,&quot;Upgrade_&quot;..id,isBag and &quot;Bag&quot; or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)&lt;d.MaxLevel then request(&quot;Upgrades&quot;,id) end end)
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level&gt;=d.MaxLevel
@@ -14248,7 +14260,7 @@ local function drawUpgrades()
  if warehousePage then
   local quote={Cash=Access.OreDropOffPrice,Ores={},RequiredLevel=Access.Levels.OreDropOff}
   local row,text,cost=tile(grid,&quot;OreDropOff&quot;,&quot;OreDropOff&quot;,Color3.fromRGB(115,214,155),function()
-   if not player:GetAttribute(&quot;OreDropOffOwned&quot;) and affordable(quote) then request(&quot;OreDropOff&quot;) end
+   if not player:GetAttribute(&quot;OreDropOffOwned&quot;) then request(&quot;OreDropOff&quot;) end
   end)
   text.Text=&quot;Ore drop-off\nAutomatically stores ore at the side entrance.&quot;
   watch(function()
@@ -14568,7 +14580,7 @@ local function drawMinerShop()
   if editingMiner then if item then return Rules.EditQuote(item:GetAttribute(&quot;Build&quot;),key()) end else return Rules.Quote(key()),true end
  end
  local buy=UI.Button(footer,&quot;&quot;,UDim2.fromScale(1,1),nil,function()
-  local q,changed=quote();if not q or not changed or not affordable(q) then return end
+  local q,changed=quote();if not q or not changed then return end
   if editingMiner then request(&quot;EditMiner&quot;,editingMiner,key()) else startConstruction(key()) end
  end);buy.Name=&quot;BuildMiner&quot;
  local action=UI.Text(buy,&quot;&quot;,UDim2.new(.3,-8,1,0),UDim2.fromOffset(6,0),16)
@@ -14577,7 +14589,7 @@ local function drawMinerShop()
   local q,changed=quote()
   action.Text=editingMiner and not changed and &quot;No changes&quot; or editingMiner and &quot;Apply changes&quot; or &quot;Build miner&quot;
   if not q then cost.Text=&quot;Miner no longer in your bag.&quot;;buy.Active=false;return end
-  cost.Text=minerCost(q);buy.Active=changed==true and affordable(q)
+  cost.Text=minerCost(q);buy.Active=changed==true
   UI.Affordability(buy,cost,affordable(q,true) and changed==true,q.RequiredLevel,Progression.PlayerLevel(player))
   if not changed then cost.TextColor3=UI.Colors.Text end
  end)
@@ -14854,7 +14866,7 @@ local oreNote,oreTotal,oreExpires=nil,0,0
 local warningRevision=0
 local warningTween
 showToast=function(message)
- local warning=message==&quot;Warehouse full&quot; or message:match(&quot;^Bag full&quot;) or message==&quot;Make sure you have enough money and ores in your bag or warehouse&quot;
+ local warning=message==&quot;Warehouse full&quot; or message:match(&quot;^Bag full&quot;) or message:match(&quot;^You need %d&quot;)
  if warning then
   if message:match(&quot;^Bag full&quot;) then message=&quot;Bag full&quot; end
   if warningTween then warningTween:Cancel() end

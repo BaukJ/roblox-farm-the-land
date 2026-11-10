@@ -17,11 +17,19 @@ function p:SetAttribute(id,v) attrs[id]=v end
 function p:FindFirstChild(id) return self[id] end
 for id in Config.Ores do value(p.Inventory,id,0);value(p.Warehouse,id,0) end
 do
- local shortage="Make sure you have enough money and ores in your bag or warehouse"
- local ok,reason=Economy.Afford(p,{Cash=1001,Ores={}})
- assert(not ok and reason==shortage)
- ok,reason=Economy.Afford(p,{Cash=0,Ores={Clay=1}})
- assert(not ok and reason==shortage)
+ local coins="You need 2k coins"
+ local copper="You need 8 Copper in your bag or warehouse"
+ local ok,reason=Economy.Afford(p,{Cash=2000,Ores={}})
+ assert(not ok and reason==coins)
+ p.Inventory.Copper.Value=3;p.Warehouse.Copper.Value=4
+ ok,reason=Economy.Spend(p,{Cash=2000,Ores={Copper=8}})
+ assert(not ok and reason==copper.."\n"..coins)
+ assert(p.leaderstats.Cash.Value==1000 and p.Inventory.Copper.Value==3 and p.Warehouse.Copper.Value==4)
+ ok,reason=Economy.Afford(p,{Cash=1000,Ores={Copper=8}})
+ assert(not ok and reason==copper)
+ p.Warehouse.Copper.Value=5
+ assert(Economy.Afford(p,{Cash=1000,Ores={Copper=8}}))
+ p.Inventory.Copper.Value=0;p.Warehouse.Copper.Value=0
  local capacity=Progression.WarehouseCapacity(p)
  p.Warehouse.Clay.Value=capacity-2;p.Inventory.Clay.Value=5
  local moved,warning=Economy.DepositAll(p)
@@ -157,6 +165,14 @@ for level=1,Config.MaxPlayerLevel do
 end
 attrs.XP=0;local before=p.leaderstats.Cash.Value
 near="PickaxeShop";Shop.BuyOrEquip(p,"Copper");assert(p.leaderstats.Cash.Value==before,"Level gate bypassed")
+attrs.XP=Progression.XPForLevel(8)
+local storedCopper=p.Warehouse.Copper.Value
+p.Warehouse.Copper.Value=0
+p.leaderstats.Cash.Value=450
+p.Inventory.Clay.Value=Progression.Capacity(p)-Rules.BagUsed(p)
+assert(Shop.BuyOrEquip(p,"Iron")=="You need 8 Copper in your bag or warehouse\nYou need 2k coins")
+assert(p.leaderstats.Cash.Value==450 and not attrs.QuestBought_Iron,"A rejected pickaxe purchase cannot charge or advance a quest")
+p.Inventory.Clay.Value=0;p.Warehouse.Copper.Value=storedCopper;p.leaderstats.Cash.Value=before;attrs.XP=0
 assert(Economy.PurchaseMiner(p,"H1|E1|B1|F1"):find("Requires level"),"Miner level gate bypassed")
 assert(not next(Config.Pickaxes.Copper.Costs) and Config.Pickaxes.Copper.RequiredLevel==4)
 print("PASS per-hit XP independent of yield, rejection guards, level boundaries and server purchase gates")

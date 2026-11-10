@@ -14,6 +14,8 @@ foreach ($pair in @(@('Merchant','MerchantsService'),@('Commerce','CommerceServi
     $realRules=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
     $harness+="`nlocal RealRules=(function()`n"+$realRules+"`nend)()`nif Rules then for _,key in {'DrinkWear','DrinkRead','DrinkWrite','DrinkCharges','SpendDrink'} do Rules[key]=RealRules[key] end end`n"
     $harness+="`nlocal ChecklistService={Record=function() end, OnBench=function() return false end}`n"
+    $format=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/NumberFormat.lua')
+    $harness+="`nlocal NumberFormat=(function()`n"+$format+"`nend)()`n"
     $target=Join-Path $root ('.tools/'+$pair[0]+'Tests.lua')
     [IO.File]::WriteAllText($target,$harness+"`nlocal Service=(function()`n"+$source+"`nend)()`nrun(Service)")
     & (Join-Path $root '.tools/luau/luau.exe') $target

@@ -1,6 +1,7 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local NumberFormat=require(game.ReplicatedStorage.Mining.NumberFormat)
 local Items=require(script.Parent.BagItems)
 local Economy={}
 function Economy.Free(player) return math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) end
@@ -33,10 +34,17 @@ end
 function Economy.Afford(player,quote)
  if Progression.PlayerLevel(player)<(quote.RequiredLevel or 1) then return false,"Requires level "..quote.RequiredLevel.."." end
  if (player:GetAttribute("DoubleFrames") or 0)<(quote.DoubleFrames or 0) then return false,"Buy a double frame at the workshop first." end
- if player.leaderstats.Cash.Value<quote.Cash then return false,"Make sure you have enough money and ores in your bag or warehouse" end
- for ore,n in pairs(quote.Ores) do
-  if player.Inventory[ore].Value+player.Warehouse[ore].Value<n then return false,"Make sure you have enough money and ores in your bag or warehouse" end
+ local missing={}
+ for _,ore in ipairs(Config.InventoryOreOrder) do
+  local required=quote.Ores[ore]
+  if required and player.Inventory[ore].Value+player.Warehouse[ore].Value<required then
+   table.insert(missing,"You need "..required.." "..ore.." in your bag or warehouse")
+  end
  end
+ if player.leaderstats.Cash.Value<quote.Cash then
+  table.insert(missing,"You need "..NumberFormat.Compact(quote.Cash).." coins")
+ end
+ if #missing>0 then return false,table.concat(missing,"\n") end
  return true
 end
 function Economy.PurchaseMiner(player,key)

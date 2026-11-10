@@ -74,10 +74,13 @@ function Shop.BuyOrEquip(player, id)
 	if not stats then return "Shop is loading." end
 	local definition = Config.Pickaxes[id]
  if Progression.PlayerLevel(player)<(definition.RequiredLevel or 1) then return "Requires level "..definition.RequiredLevel.."." end
+ local quote={Cash=definition.Price,Ores=definition.Costs}
+ local affordable,reason=Economy.Afford(player,quote)
+ if not affordable then return reason end
  local spent=0; for ore,n in pairs(definition.Costs) do spent+=math.min(n,player.Inventory[ore].Value) end
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for this pickaxe." end
- local paid,reason=Economy.Spend(player,{Cash=definition.Price,Ores=definition.Costs})
- if not paid then return reason end
+ local paid,paymentError=Economy.Spend(player,quote)
+ if not paid then return paymentError end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
  player:SetAttribute("QuestBought_"..id,(player:GetAttribute("QuestBought_"..id) or 0)+1)
  if (player:GetAttribute("TutorialStep") or 0)<1 then player:SetAttribute("TutorialStep",1) end

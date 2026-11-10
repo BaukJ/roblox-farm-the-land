@@ -8,6 +8,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
 local Shop=require(script.Parent.ShopService)
+local NumberFormat=require(game.ReplicatedStorage.Mining.NumberFormat)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Drinks=require(script.Parent.DrinkTools)
 local GameConfig=require(game.ReplicatedStorage.Mining.Config)
@@ -87,7 +88,7 @@ function Service.RequestBread(player,pedlar)
  local definition=GameConfig.Bread
  if Progression.PlayerLevel(player)<definition.RequiredLevel then return "Bread requires level "..definition.RequiredLevel.."." end
  local price=pedlar and definition.Price/2 or definition.Price
- if player.leaderstats.Cash.Value<price then return "Make sure you have enough money and ores in your bag or warehouse" end
+ if player.leaderstats.Cash.Value<price then return "You need "..NumberFormat.Compact(price).." coins" end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for bread." end
  player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+1)
  player.leaderstats.Cash.Value-=price

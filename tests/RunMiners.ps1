@@ -1,14 +1,14 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $bundle='local typeof=type;local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end}'
-foreach($name in @('Config','Rules','Progression')) {
+foreach($name in @('Config','Rules','Progression','NumberFormat')) {
  $source=(Get-Content -Raw -Encoding UTF8 (Join-Path $root ('src/'+$name+'.lua'))) -replace 'local Config\s*=\s*require\([^\r\n]+\)\r?\n',''
  $bundle+="`nlocal $name=(function()`n"+$source+"`nend)()`n"
 }
 $harness=(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
 $bundle+=$harness+"`nlocal Mining={}`n"
 foreach($name in @('BagItems','Economy','MinersService')) {
- $source=(Get-Content -Raw -Encoding UTF8 (Join-Path $root ('src/'+$name+'.lua'))) -creplace 'local (Config|Rules|Progression|Mining|Economy|Items)\s*=\s*require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
+ $source=(Get-Content -Raw -Encoding UTF8 (Join-Path $root ('src/'+$name+'.lua'))) -creplace 'local (Config|Rules|Progression|Mining|Economy|Items|NumberFormat)\s*=\s*require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
  $variable=@{BagItems='Items';Economy='Economy';MinersService='Miners'}[$name]
  $bundle+="`nlocal $variable=(function()`n"+$source+"`nend)()`n"
 }
