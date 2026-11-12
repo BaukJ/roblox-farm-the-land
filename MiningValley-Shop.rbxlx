@@ -428,6 +428,12 @@ Config.Pickaxes.Snow={
 }
 Config.CarriedPickaxeOrder=table.clone(Config.PickaxeOrder)
 table.insert(Config.CarriedPickaxeOrder,&quot;Snow&quot;)
+Config.Pickaxes.Novice={
+ Name=&quot;Novice&quot;, Tier=Config.Ores.Coal.Tier, Strength=Config.Ores.Coal.Strength,
+ Durability=Config.Pickaxes.Iron.Durability, MiningDuration=0.9,
+ RequiredLevel=1, EnergyCost=2, Color=Color3.fromRGB(102,195,160),
+}
+table.insert(Config.CarriedPickaxeOrder,&quot;Novice&quot;)
 local engineNames={&quot;Hand-crank&quot;,&quot;Steam piston&quot;,&quot;Single-cylinder&quot;,&quot;Twin-cylinder&quot;,&quot;Diesel&quot;,&quot;Turbo diesel&quot;,&quot;Electric&quot;,&quot;High-torque&quot;,&quot;Precision drive&quot;,&quot;Industrial drive&quot;}
 local basketNames={&quot;Wicker&quot;,&quot;Wooden crate&quot;,&quot;Tin bin&quot;,&quot;Copper bin&quot;,&quot;Iron hopper&quot;,&quot;Steel hopper&quot;,&quot;Reinforced hopper&quot;,&quot;Alloy hopper&quot;,&quot;Bulk hopper&quot;,&quot;Industrial silo&quot;}
 local capacities={10,20,35,55,80,120,180,260,380,550}
@@ -1140,6 +1146,9 @@ local designs={
  {&quot;C4F7FF&quot;,&quot;1E2D43&quot;,&quot;FFD26C&quot;,&quot;Sovereign&quot;,4.65,3},
 }
 function Model.Style(kind)
+ if kind==&quot;Novice&quot; then
+  return {Index=3,Head=Config.Pickaxes.Novice.Color,Shaft=rgb(&quot;543A29&quot;),Trim=rgb(&quot;E8C56C&quot;),Form=&quot;Hook&quot;,Span=2.55,Gems=0,Scale=1}
+ end
  if kind==&quot;Snow&quot; then
   return {Index=5,Head=rgb(&quot;BBF0FF&quot;),Shaft=rgb(&quot;214265&quot;),Trim=rgb(&quot;DAF7FF&quot;),Form=&quot;Snowflake&quot;,Span=3.35,Gems=0,Scale=1.04}
  end
@@ -3075,8 +3084,18 @@ return Access
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ChecklistService</string><ProtectedString name="Source">local shared = game.ReplicatedStorage.Mining
 local Checklist = require(shared.Checklist)
 local Progression = require(shared.Progression)
+local Rules = require(shared.Rules)
+local Items = require(script.Parent.BagItems)
 
 local Service = {}
+
+function Service.DeliverNovice(player)
+ if not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;ChecklistStep&quot;) ~= 22
+  or player:GetAttribute(&quot;NovicePickaxeGranted&quot;) or Rules.BagUsed(player) &gt;= Progression.Capacity(player) then return false end
+ Items.Pickaxe(player, &quot;Novice&quot;)
+ player:SetAttribute(&quot;NovicePickaxeGranted&quot;, true)
+ return true
+end
 
 function Service.Record(player, event, amount)
  if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
@@ -7361,6 +7380,7 @@ function Codec.Capture(player)
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute(&quot;BenchVisits&quot;) or 0)
  data.ChecklistStep=player:GetAttribute(&quot;ChecklistStep&quot;) or 1
+ data.NovicePickaxeGranted=player:GetAttribute(&quot;NovicePickaxeGranted&quot;)==true
  data.ChecklistOrderVersion=2
  data.ChecklistSold=player:GetAttribute(&quot;ChecklistSold&quot;) or 0
  data.ChecklistCount=player:GetAttribute(&quot;ChecklistCount&quot;) or 0
@@ -7452,6 +7472,7 @@ function Codec.Apply(player,data)
   end
  end
  player:SetAttribute(&quot;ChecklistStep&quot;,checklistStep)
+ player:SetAttribute(&quot;NovicePickaxeGranted&quot;,data.NovicePickaxeGranted==true)
  player:SetAttribute(&quot;ChecklistCount&quot;,checklistCount)
  player:SetAttribute(&quot;ChecklistSold&quot;,checklistSold)
  player:SetAttribute(&quot;TutorialStep&quot;,math.min(count(data.TutorialStep),3))
@@ -7816,6 +7837,7 @@ function Reset.Execute(player)
  player:SetAttribute(&quot;ToolbeltSlots&quot;,&quot;&quot;);player:SetAttribute(&quot;ToolbeltSuppressed&quot;,&quot;&quot;)
  player:SetAttribute(&quot;AutoMineEnabled&quot;,false);player:SetAttribute(&quot;AutoRunEnabled&quot;,false)
  player:SetAttribute(&quot;ChecklistStep&quot;,1);player:SetAttribute(&quot;ChecklistCount&quot;,0);player:SetAttribute(&quot;ChecklistSold&quot;,0)
+ player:SetAttribute(&quot;NovicePickaxeGranted&quot;,false)
  player:SetAttribute(&quot;SpannerUses&quot;,0);player:SetAttribute(&quot;TutorialStep&quot;,0);player:SetAttribute(&quot;TutorialSeenStep&quot;,-1)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;,&quot;RubbishBin&quot;} do player:SetAttribute(tip..&quot;TipTriggered&quot;,false);player:SetAttribute(tip..&quot;TipSeen&quot;,false) end
  player:SetAttribute(&quot;DailyCalendarDay&quot;,-1);player:SetAttribute(&quot;DailyClaimDay&quot;,-1);player:SetAttribute(&quot;DailySeconds&quot;,0);player:SetAttribute(&quot;DailyStreak&quot;,0);player:SetAttribute(&quot;FirstPlaySeconds&quot;,0);player:SetAttribute(&quot;PendingBread&quot;,0)
@@ -8854,6 +8876,13 @@ local Minecart=require(script.Parent.MinecartService)
 local SharedBin=require(script.Parent.SharedBinService)
 local Santa=require(script.Parent.SantaService)
 local feedback=ReplicatedStorage.Mining.Feedback
+local function deliverTutorialPrize(player)
+ if Checklist.DeliverNovice(player) then
+  Shop.Give(player,true)
+  feedback:FireClient(player,&quot;Novice Pickaxe added to your bag!&quot;)
+  task.spawn(Profiles.Save,player,false)
+ end
+end
 Progression.OnLevelAdvanced(LevelAnalytics.Advance)
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
@@ -8932,6 +8961,9 @@ local function setup(player)
  end
  player:SetAttribute(&quot;ProfileReady&quot;,true)
  Checklist.Resume(player)
+ player:GetAttributeChangedSignal(&quot;ChecklistStep&quot;):Connect(function()
+  task.defer(deliverTutorialPrize,player)
+ end)
  LevelAnalytics.Bind(player,isNew)
  Onboarding.Bind(player)
  Daily.Step(player,0,os.time());Quests.Bind(player)
@@ -9096,6 +9128,12 @@ SecondBag.Start()
 if not eventWorld then Merchants.Start(Commerce) end
 Positions.Start()
 Daily.Start();Quests.Start();if not eventWorld then Minecart.Start() end
+-- Retry completed tutorials whose reward is waiting for a free bag slot.
+task.spawn(function()
+ while task.wait(1) do
+  for _,player in Players:GetPlayers() do deliverTutorialPrize(player) end
+ end
+end)
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SettingsService</string><ProtectedString name="Source">local Settings={}
 function Settings.Set(player,id,enabled)
  if player:GetAttribute(&quot;ProfileReady&quot;)~=true or (id~=&quot;AutoMine&quot; and id~=&quot;AutoRun&quot;) or typeof(enabled)~=&quot;boolean&quot; then return false end
@@ -9292,7 +9330,7 @@ local Shop = {}
 local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
 
 -- Persistent Tools remain real Roblox tools; custom shortcuts select a type stack.
-function Shop.Give(player)
+function Shop.Give(player, keepEquipped)
  local backpack=player:FindFirstChildOfClass(&quot;Backpack&quot;)
  if not backpack then return end
  local existing={}
@@ -9335,7 +9373,7 @@ function Shop.Give(player)
  end
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  local tool=selected and existing[selected.Name]
- if humanoid and humanoid.Health&gt;0 and tool then humanoid:EquipTool(tool) end
+ if not keepEquipped and humanoid and humanoid.Health&gt;0 and tool then humanoid:EquipTool(tool) end
 end
 
 function Shop.Equip(player,itemId)
@@ -11248,7 +11286,7 @@ local function celebrate()
  end
  text(&quot;★  WELL DONE!  ★&quot;,22,44,28,Color3.fromRGB(255,226,121))
  text(&quot;Your adventure starts here&quot;,70,30,19,Color3.new(1,1,1))
- text(&quot;Explore on your own to gain experience, level up, and buy bigger and better pickaxes to travel deeper into the valley!&quot;,110,86,17,Color3.fromRGB(228,247,255))
+ text(&quot;You earned a Novice Pickaxe! It&apos;ll be added to your bag as soon as there&apos;s room.&quot;,110,86,17,Color3.fromRGB(228,247,255))
  local close=Instance.new(&quot;TextButton&quot;);close.Size=UDim2.new(1,-60,0,48);close.Position=UDim2.fromOffset(30,212);close.BackgroundColor3=Color3.fromRGB(255,213,95);close.Text=&quot;Let&apos;s explore!&quot;;close.Font=Enum.Font.GothamBold;close.TextSize=20;close.TextColor3=Color3.fromRGB(42,45,74);close.Parent=card;Instance.new(&quot;UICorner&quot;,close).CornerRadius=UDim.new(0,12)
  local function dismiss() celebration:Destroy() end
  close.Activated:Connect(dismiss)
@@ -15829,7 +15867,7 @@ local stroke=Instance.new(&quot;UIStroke&quot;,card);stroke.Color=Color3.fromRGB
 local title=UI.Text(card,&quot;WELCOME TO MINING VALLEY&quot;,UDim2.new(1,-40,0,42),UDim2.fromOffset(20,18),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,216,139)
 local message=UI.Text(card,&quot;&quot;,UDim2.new(1,-48,0,80),UDim2.fromOffset(24,70),18)
 local warning=UI.Text(card,&quot;Try not to die — you&apos;ll lose everything in your bag.&quot;,UDim2.new(1,-48,0,48),UDim2.fromOffset(24,157),16);warning.TextColor3=Color3.fromRGB(255,185,147)
-local introduction={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Follow the tutorial&apos;s glowing arrows to get your first pickaxe. The checklist in the top left shows your next step.&quot;}
+local introduction={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Follow the tutorial&apos;s glowing arrows to get your first pickaxe. The checklist in the top left shows your next step.\nComplete the tutorial for a special prize&quot;}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing
@@ -15879,7 +15917,7 @@ local function update()
  gui.Enabled=player:GetAttribute(&quot;ProfileReady&quot;)==true and (main or energyShowing or sideShowing~=nil) and (not shop or (sideShowing~=nil and (menuTips[sideShowing[1]]==menu or sideShowing[1]==&quot;Pedlar&quot; and pedlar))) and (not player:GetAttribute(&quot;LocalDailyActive&quot;) or (sideShowing~=nil and sideShowing[1]==&quot;Daily&quot;)) and (not merchant or sideShowing~=nil and sideShowing[1]==&quot;Pedlar&quot; and pedlar) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;)
  player:SetAttribute(&quot;LocalTutorialActive&quot;,gui.Enabled)
  warning.Visible=main and step==0
- message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset&lt;250 and 70 or 80) or (card.Size.Y.Offset&lt;250 and 118 or 138))
+ message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset&lt;250 and 80 or 90) or (card.Size.Y.Offset&lt;250 and 118 or 138))
  message.TextSize=sideShowing and sideShowing[1]==&quot;Minecart&quot; and (card.Size.Y.Offset&lt;250 and 14 or 16) or (card.Size.Y.Offset&lt;250 and 16 or 18)
  if energyShowing then title.Text=&quot;RUNNING LOW ON ENERGY&quot;;message.Text=&quot;Mining and running use energy. It recovers over time — finding somewhere to sit in the village might help you recover quicker.&quot;
  elseif sideShowing then title.Text=sideShowing[2];message.Text=sideShowing[3]
@@ -15899,7 +15937,7 @@ UI.Responsive(gui,function(_,viewport)
  card.Size=UDim2.fromOffset(420,height);card.Position=UDim2.new(.5,0,.5,short and -38 or 0)
  title.TextSize=short and 18 or 20
  message.Position=UDim2.fromOffset(24,short and 55 or 70);message.Size=UDim2.new(1,-48,0,short and 70 or 80);message.TextSize=short and 16 or 18
- warning.Position=UDim2.fromOffset(24,short and 130 or 157);warning.Size=UDim2.new(1,-48,0,short and 36 or 48);warning.TextSize=short and 14 or 16
+ warning.Position=UDim2.fromOffset(24,short and 137 or 164);warning.Size=UDim2.new(1,-48,0,short and 36 or 48);warning.TextSize=short and 14 or 16
  button.Position=UDim2.fromOffset(24,short and 178 or 225);button.Size=UDim2.new(1,-48,0,short and 38 or 44)
  local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
  scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-(short and 100 or 24))/height)

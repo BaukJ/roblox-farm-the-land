@@ -122,6 +122,34 @@ assert(attrs.XP==permanentXP,"Death lost permanent XP")
 assert(Rules.Count(p.Inventory)==0 and #p.Pickaxes:GetChildren()==0 and #p.Miners:GetChildren()==0)
 assert(p.leaderstats.Cash.Value==cash and Rules.Count(p.Warehouse)==warehouseBefore and #p.Placements:GetChildren()==1,"Death damaged protected progress")
 Items.Pickaxe=function(player) local item={Name="wood"..#player.Pickaxes.children};table.insert(player.Pickaxes.children,item);return item end
+do
+ local novice=Config.Pickaxes.Novice
+ assert(novice.EnergyCost==2 and novice.MiningDuration==0.9)
+ assert(Rules.Yield(novice.Strength,"Coal")>0 and Rules.Yield(novice.Strength,"Limestone")==0)
+ assert(table.find(Config.CarriedPickaxeOrder,"Novice") and not table.find(Config.PickaxeOrder,"Novice"))
+ local grant,nearShop=Items.Pickaxe,Shop.Near
+ Shop.Near=function() return true end
+ assert(Shop.BuyOrEquip(p,"Novice")=="Unknown pickaxe.")
+ Shop.Near=nearShop
+ Items.Pickaxe=function(player,kind)
+  assert(player==p and kind=="Novice")
+  return grant(player)
+ end
+ attrs.ChecklistStep=0
+ assert(not ChecklistService.DeliverNovice(p))
+ attrs.ChecklistStep=22
+ local clay=p.Inventory.Clay
+ local previousClay=clay.Value
+ clay.Value+=Progression.Capacity(p)-Rules.BagUsed(p)
+ assert(not ChecklistService.DeliverNovice(p) and not attrs.NovicePickaxeGranted)
+ clay.Value-=1
+ assert(ChecklistService.DeliverNovice(p) and attrs.NovicePickaxeGranted)
+ table.remove(p.Pickaxes.children)
+ clay.Value=previousClay
+ assert(not ChecklistService.DeliverNovice(p),"Losing the prize must not grant another copy")
+ attrs.ChecklistStep=nil;attrs.NovicePickaxeGranted=nil
+ Items.Pickaxe=grant
+end
 Shop.Equip=function() end
 near="PickaxeShop"
 p.leaderstats.Cash.Value=10

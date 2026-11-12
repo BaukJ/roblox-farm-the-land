@@ -29,6 +29,13 @@ local Minecart=require(script.Parent.MinecartService)
 local SharedBin=require(script.Parent.SharedBinService)
 local Santa=require(script.Parent.SantaService)
 local feedback=ReplicatedStorage.Mining.Feedback
+local function deliverTutorialPrize(player)
+ if Checklist.DeliverNovice(player) then
+  Shop.Give(player,true)
+  feedback:FireClient(player,"Novice Pickaxe added to your bag!")
+  task.spawn(Profiles.Save,player,false)
+ end
+end
 Progression.OnLevelAdvanced(LevelAnalytics.Advance)
 Commerce.Start(Merchants)
 -- Use the editable world, including any changes made in Studio. Old places can
@@ -107,6 +114,9 @@ local function setup(player)
  end
  player:SetAttribute("ProfileReady",true)
  Checklist.Resume(player)
+ player:GetAttributeChangedSignal("ChecklistStep"):Connect(function()
+  task.defer(deliverTutorialPrize,player)
+ end)
  LevelAnalytics.Bind(player,isNew)
  Onboarding.Bind(player)
  Daily.Step(player,0,os.time());Quests.Bind(player)
@@ -271,3 +281,9 @@ SecondBag.Start()
 if not eventWorld then Merchants.Start(Commerce) end
 Positions.Start()
 Daily.Start();Quests.Start();if not eventWorld then Minecart.Start() end
+-- Retry completed tutorials whose reward is waiting for a free bag slot.
+task.spawn(function()
+ while task.wait(1) do
+  for _,player in Players:GetPlayers() do deliverTutorialPrize(player) end
+ end
+end)

@@ -31,6 +31,9 @@ local designs={
  {"C4F7FF","1E2D43","FFD26C","Sovereign",4.65,3},
 }
 function Model.Style(kind)
+ if kind=="Novice" then
+  return {Index=3,Head=Config.Pickaxes.Novice.Color,Shaft=rgb("543A29"),Trim=rgb("E8C56C"),Form="Hook",Span=2.55,Gems=0,Scale=1}
+ end
  if kind=="Snow" then
   return {Index=5,Head=rgb("BBF0FF"),Shaft=rgb("214265"),Trim=rgb("DAF7FF"),Form="Snowflake",Span=3.35,Gems=0,Scale=1.04}
  end

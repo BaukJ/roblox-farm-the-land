@@ -108,6 +108,12 @@ Config.Pickaxes.Snow={
 }
 Config.CarriedPickaxeOrder=table.clone(Config.PickaxeOrder)
 table.insert(Config.CarriedPickaxeOrder,"Snow")
+Config.Pickaxes.Novice={
+ Name="Novice", Tier=Config.Ores.Coal.Tier, Strength=Config.Ores.Coal.Strength,
+ Durability=Config.Pickaxes.Iron.Durability, MiningDuration=0.9,
+ RequiredLevel=1, EnergyCost=2, Color=Color3.fromRGB(102,195,160),
+}
+table.insert(Config.CarriedPickaxeOrder,"Novice")
 local engineNames={"Hand-crank","Steam piston","Single-cylinder","Twin-cylinder","Diesel","Turbo diesel","Electric","High-torque","Precision drive","Industrial drive"}
 local basketNames={"Wicker","Wooden crate","Tin bin","Copper bin","Iron hopper","Steel hopper","Reinforced hopper","Alloy hopper","Bulk hopper","Industrial silo"}
 local capacities={10,20,35,55,80,120,180,260,380,550}

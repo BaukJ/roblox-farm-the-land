@@ -216,7 +216,7 @@ The first level-up requires22 XP. Continuous mining unlocks at level2 for60 coin
 
 Active tutorial actions have an outer blue glow matching the floor-arrow rim: the requested Wooden/Copper pickaxe, Continuous Mining or Run temple upgrade, and bread when the recovery objective needs it. Selling highlights Sell from Bag, followed by Sell All on the bag ore grid. Shop scrolling content reserves a 10px inner margin so outer glows remain visible at its edges. The contextual Mine button glows only in Clay mining range during the first Mine 6 Clay checkbox; later mining objectives do not glow. Highlights follow current objectives and disappear after completion or tutorial closure.
 
-The welcome card explains the first pickaxe and warns that dying drops everything carried in the bag. The saved checklist then guides the player through mining, sales and early upgrades. Server transactions advance objectives and award rewards. Gameplay reset restarts the introduction while preserving paid entitlements and pending paid deliveries.
+The welcome card explains the first pickaxe, promises a special prize for completing the tutorial, and warns that dying drops everything carried in the bag. The saved checklist then guides the player through mining, sales and early upgrades. Mining and selling 40 Copper completes the tutorial and earns one Novice Pickaxe. If the bag is full, the prize is delivered automatically when one slot opens. Returning players with a completed checklist also receive it once. The Novice Pickaxe is exclusive to the tutorial reward as a source of new copies. Gameplay reset restarts the introduction while preserving paid entitlements and pending paid deliveries.
 
 
 ## October 25 tutorial, supplies and valley update

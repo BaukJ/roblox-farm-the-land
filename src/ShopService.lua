@@ -11,7 +11,7 @@ local Shop = {}
 local template = game.ServerStorage:WaitForChild("PickaxeTemplate")
 
 -- Persistent Tools remain real Roblox tools; custom shortcuts select a type stack.
-function Shop.Give(player)
+function Shop.Give(player, keepEquipped)
  local backpack=player:FindFirstChildOfClass("Backpack")
  if not backpack then return end
  local existing={}
@@ -54,7 +54,7 @@ function Shop.Give(player)
  end
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  local tool=selected and existing[selected.Name]
- if humanoid and humanoid.Health>0 and tool then humanoid:EquipTool(tool) end
+ if not keepEquipped and humanoid and humanoid.Health>0 and tool then humanoid:EquipTool(tool) end
 end
 
 function Shop.Equip(player,itemId)

@@ -52,6 +52,11 @@ local game={Players={LocalPlayer=player},ReplicatedStorage={WaitForChild=functio
 player:SetAttribute("ProfileReady",true);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
 local function run(gui)
  assert(gui.Enabled,'Fresh/reset players must see the welcome popup alongside arrows')
+ local prizeLine=false
+ for _,v in gui.Backdrop.WelcomeCard.Children do
+  if v.Text and v.Text:find("\nComplete the tutorial for a special prize",1,true) then prizeLine=true end
+ end
+ assert(prizeLine,"The welcome message must promise the tutorial prize on its own line")
  local button=gui.Backdrop.WelcomeCard.Children[#gui.Backdrop.WelcomeCard.Children]
  button.Activate();assert(not gui.Enabled and requests[#requests][1]=='TutorialSeen' and requests[#requests][2]==0)
  player:SetAttribute('TutorialSeenStep',0)

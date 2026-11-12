@@ -38,6 +38,7 @@ function Codec.Capture(player)
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
  data.ChecklistStep=player:GetAttribute("ChecklistStep") or 1
+ data.NovicePickaxeGranted=player:GetAttribute("NovicePickaxeGranted")==true
  data.ChecklistOrderVersion=2
  data.ChecklistSold=player:GetAttribute("ChecklistSold") or 0
  data.ChecklistCount=player:GetAttribute("ChecklistCount") or 0
@@ -129,6 +130,7 @@ function Codec.Apply(player,data)
   end
  end
  player:SetAttribute("ChecklistStep",checklistStep)
+ player:SetAttribute("NovicePickaxeGranted",data.NovicePickaxeGranted==true)
  player:SetAttribute("ChecklistCount",checklistCount)
  player:SetAttribute("ChecklistSold",checklistSold)
  player:SetAttribute("TutorialStep",math.min(count(data.TutorialStep),3))

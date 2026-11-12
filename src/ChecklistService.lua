@@ -1,8 +1,18 @@
 local shared = game.ReplicatedStorage.Mining
 local Checklist = require(shared.Checklist)
 local Progression = require(shared.Progression)
+local Rules = require(shared.Rules)
+local Items = require(script.Parent.BagItems)
 
 local Service = {}
+
+function Service.DeliverNovice(player)
+ if not player:GetAttribute("ProfileReady") or player:GetAttribute("ChecklistStep") ~= 22
+  or player:GetAttribute("NovicePickaxeGranted") or Rules.BagUsed(player) >= Progression.Capacity(player) then return false end
+ Items.Pickaxe(player, "Novice")
+ player:SetAttribute("NovicePickaxeGranted", true)
+ return true
+end
 
 function Service.Record(player, event, amount)
  if not player:GetAttribute("ProfileReady") then return end

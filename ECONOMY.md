@@ -51,6 +51,8 @@ Personal/bag upgrades use coins and levels until the final64-Diamond rank. Wareh
 
 Existing ores, cash, upgrades and owned equipment remain in saves. Legacy profiles with no XP retain the established migration based on their equipment. Removed station items and ores remain protected. A completed swing spends its configured EnergyCost (pickaxe tier+1). Santa's Snow Pickaxe has Iron strength and durability and spends 2 energy per swing. Clay and Mud require level 1, Copper ore requires level 5, and Coal requires level 12. Passages use the matching pickaxe’s level. The current gates apply to returning players as well.
 
+The tutorial's Novice Pickaxe has Iron durability and strength 15. It spends 2 energy per swing and has a base swing duration of 0.9 seconds. Its hardest supported ore is Coal, which requires level 12.
+
 Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifetime values, server purchase checks, per-hit XP, save round trips, repair logic and all road-resource dependencies. Balance still needs playtesting, particularly late-game travel, storage and replacement-tool frequency.
 
 

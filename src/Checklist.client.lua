@@ -21,7 +21,7 @@ local function celebrate()
  end
  text("★  WELL DONE!  ★",22,44,28,Color3.fromRGB(255,226,121))
  text("Your adventure starts here",70,30,19,Color3.new(1,1,1))
- text("Explore on your own to gain experience, level up, and buy bigger and better pickaxes to travel deeper into the valley!",110,86,17,Color3.fromRGB(228,247,255))
+ text("You earned a Novice Pickaxe! It'll be added to your bag as soon as there's room.",110,86,17,Color3.fromRGB(228,247,255))
  local close=Instance.new("TextButton");close.Size=UDim2.new(1,-60,0,48);close.Position=UDim2.fromOffset(30,212);close.BackgroundColor3=Color3.fromRGB(255,213,95);close.Text="Let's explore!";close.Font=Enum.Font.GothamBold;close.TextSize=20;close.TextColor3=Color3.fromRGB(42,45,74);close.Parent=card;Instance.new("UICorner",close).CornerRadius=UDim.new(0,12)
  local function dismiss() celebration:Destroy() end
  close.Activated:Connect(dismiss)

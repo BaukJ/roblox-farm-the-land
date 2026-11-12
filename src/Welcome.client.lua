@@ -10,7 +10,7 @@ local stroke=Instance.new("UIStroke",card);stroke.Color=Color3.fromRGB(238,201,1
 local title=UI.Text(card,"WELCOME TO MINING VALLEY",UDim2.new(1,-40,0,42),UDim2.fromOffset(20,18),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,216,139)
 local message=UI.Text(card,"",UDim2.new(1,-48,0,80),UDim2.fromOffset(24,70),18)
 local warning=UI.Text(card,"Try not to die — you'll lose everything in your bag.",UDim2.new(1,-48,0,48),UDim2.fromOffset(24,157),16);warning.TextColor3=Color3.fromRGB(255,185,147)
-local introduction={"WELCOME TO MINING VALLEY","Follow the tutorial's glowing arrows to get your first pickaxe. The checklist in the top left shows your next step."}
+local introduction={"WELCOME TO MINING VALLEY","Follow the tutorial's glowing arrows to get your first pickaxe. The checklist in the top left shows your next step.\nComplete the tutorial for a special prize"}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing
@@ -60,7 +60,7 @@ local function update()
  gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and (not shop or (sideShowing~=nil and (menuTips[sideShowing[1]]==menu or sideShowing[1]=="Pedlar" and pedlar))) and (not player:GetAttribute("LocalDailyActive") or (sideShowing~=nil and sideShowing[1]=="Daily")) and (not merchant or sideShowing~=nil and sideShowing[1]=="Pedlar" and pedlar) and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive")
  player:SetAttribute("LocalTutorialActive",gui.Enabled)
  warning.Visible=main and step==0
- message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset<250 and 70 or 80) or (card.Size.Y.Offset<250 and 118 or 138))
+ message.Size=UDim2.new(1,-48,0,warning.Visible and (card.Size.Y.Offset<250 and 80 or 90) or (card.Size.Y.Offset<250 and 118 or 138))
  message.TextSize=sideShowing and sideShowing[1]=="Minecart" and (card.Size.Y.Offset<250 and 14 or 16) or (card.Size.Y.Offset<250 and 16 or 18)
  if energyShowing then title.Text="RUNNING LOW ON ENERGY";message.Text="Mining and running use energy. It recovers over time — finding somewhere to sit in the village might help you recover quicker."
  elseif sideShowing then title.Text=sideShowing[2];message.Text=sideShowing[3]
@@ -80,7 +80,7 @@ UI.Responsive(gui,function(_,viewport)
  card.Size=UDim2.fromOffset(420,height);card.Position=UDim2.new(.5,0,.5,short and -38 or 0)
  title.TextSize=short and 18 or 20
  message.Position=UDim2.fromOffset(24,short and 55 or 70);message.Size=UDim2.new(1,-48,0,short and 70 or 80);message.TextSize=short and 16 or 18
- warning.Position=UDim2.fromOffset(24,short and 130 or 157);warning.Size=UDim2.new(1,-48,0,short and 36 or 48);warning.TextSize=short and 14 or 16
+ warning.Position=UDim2.fromOffset(24,short and 137 or 164);warning.Size=UDim2.new(1,-48,0,short and 36 or 48);warning.TextSize=short and 14 or 16
  button.Position=UDim2.fromOffset(24,short and 178 or 225);button.Size=UDim2.new(1,-48,0,short and 38 or 44)
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
  scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-(short and 100 or 24))/height)
