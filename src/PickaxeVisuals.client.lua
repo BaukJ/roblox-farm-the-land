@@ -2,6 +2,27 @@
 local Players=game:GetService("Players")
 local Model=require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("PickaxeModel"))
 local watching={}
+local function addSnowfall(socket)
+ local flakes=Instance.new("ParticleEmitter")
+ flakes.Name="Pickaxe snowfall"
+ flakes.Texture="rbxasset://textures/particles/sparkles_main.dds"
+ flakes.Color=ColorSequence.new(Color3.fromRGB(242,250,255))
+ flakes.LightEmission=.45
+ flakes.Rate=12
+ flakes.Lifetime=NumberRange.new(.85,1.35)
+ flakes.Speed=NumberRange.new(.3,.7)
+ flakes.SpreadAngle=Vector2.new(180,180)
+ flakes.Acceleration=Vector3.new(.45,-3.8,0)
+ flakes.Rotation=NumberRange.new(0,360)
+ flakes.RotSpeed=NumberRange.new(-45,45)
+ flakes.Size=NumberSequence.new(.17)
+ flakes.Transparency=NumberSequence.new({
+  NumberSequenceKeypoint.new(0,.2),
+  NumberSequenceKeypoint.new(.6,.25),
+  NumberSequenceKeypoint.new(1,1),
+ })
+ flakes.Parent=socket
+end
 local function toolAdded(character,tool)
  if not tool:IsA("Tool") or watching[tool] then return end
  watching[tool]=true
@@ -14,6 +35,7 @@ local function toolAdded(character,tool)
    p.CFrame=handle.CFrame*CFrame.Angles(0,math.pi/2,0)*p.CFrame;p.Anchored=false
    local weld=Instance.new("WeldConstraint");weld.Part0=handle;weld.Part1=p;weld.Parent=p
   end end
+  if kind=="Snow" then addSnowfall(visuals.HeadSocket) end
   visuals.Parent=tool
   local style=Model.Style(kind)
   if style.Gems>0 then
