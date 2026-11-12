@@ -32,7 +32,7 @@ local designs={
 }
 function Model.Style(kind)
  if kind=="Novice" then
-  return {Index=3,Head=Config.Pickaxes.Novice.Color,Shaft=rgb("543A29"),Trim=rgb("E8C56C"),Form="Hook",Span=2.55,Gems=0,Scale=1}
+  return {Index=3,Head=rgb("28474E"),Shaft=rgb("243032"),Trim=rgb("D9A650"),Form="NoviceCrescent",Span=3.35,Gems=0,Scale=1}
  end
  if kind=="Snow" then
   return {Index=5,Head=rgb("BBF0FF"),Shaft=rgb("214265"),Trim=rgb("DAF7FF"),Form="Snowflake",Span=3.35,Gems=0,Scale=1.04}
@@ -70,7 +70,23 @@ function Model.Create(kind)
  cylinder("Pommel",0,-length/2,0,.22,.18,trim)
  block("HeadSocket",0,y,0,.55,.66,.57,trim)
  local form=style.Form
- if form=="Snowflake" then
+ if form=="NoviceCrescent" then
+  local edge=rgb("9ABFC4")
+  local crystal=rgb("55E9C1")
+  for _,side in {-1,1} do
+   block("Forged shoulder",side*.55,y+.07,0,.83,.37,.48,head,-side*.13)
+   block("Swept steel",side*1.04,y-.08,0,.64,.32,.43,head,-side*.42)
+   blade("Honed crescent tip",side*(half-.27),y-.34,.76,.58,-side*.43,edge)
+   for _,face in {-1,1} do
+    block("Brass inlay",side*.63,y+.09,face*.25,.66,.065,.048,trim,-side*.13)
+   end
+  end
+  for _,face in {-1,1} do
+   block("Crystal setting",0,y,face*.31,.49,.49,.12,trim,math.pi/4)
+   block("Turquoise crystal",0,y,face*.39,.33,.33,.11,crystal,math.pi/4,Enum.Material.Neon)
+  end
+  cylinder("Brass grip collar",0,-.28,0,.19,.12,trim)
+ elseif form=="Snowflake" then
   local ice=Enum.Material.Glass
   local glow=rgb("75DFFF")
   for _,side in {-1,1} do
