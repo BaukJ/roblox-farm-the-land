@@ -7,9 +7,9 @@ return {
  },
  GemPackOrder={"GemPile","GemBag","GemChest"},
  Products={
-  GemPile={Id=0,Robux=10,Gems=10,Name="Pile of Gems"},
-  GemBag={Id=0,Robux=50,Gems=60,Name="Bag of Gems"},
-  GemChest={Id=0,Robux=100,Gems=135,Name="Chest of Gems"},
+  GemPile={Id=3730762143,Robux=10,Gems=10,Name="Pile of Gems"},
+  GemBag={Id=3730762271,Robux=50,Gems=60,Name="Bag of Gems"},
+  GemChest={Id=3730762378,Robux=100,Gems=135,Name="Chest of Gems"},
   Emberfang={Id=0,GemPrice=10,Pickaxe=true},
   Stormreaver={Id=0,GemPrice=20,Pickaxe=true},
   Venomspire={Id=0,GemPrice=35,Pickaxe=true},
