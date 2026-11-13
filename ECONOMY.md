@@ -41,7 +41,7 @@ The pickaxe shop shows every tool, with a translucent level-needed overlay on lo
 
 ## Costs and earning potential
 
-Gem extras: energy drink 500 Gems, one permanent second bag unlock 1,000, followed by independent coin upgrades, permanent doubled warehouse shelves 5,000, shared visiting dwarf's level-scaled cash chest 1,000. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
+Gem extras: energy drink 500 Gems, one permanent second bag unlock 1,000, followed by independent Gem upgrades using the main bag’s numeric price curve, permanent doubled warehouse shelves 5,000, shared visiting dwarf's level-scaled cash chest 1,000. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
 
 Ore sale values remain unchanged. Extraction strength is tier×5; yields use the diminishing-returns tier formula in PROGRESSION_LOGIC.md. Wooden costs $5, Copper $500, Iron $2,000; subsequent pickaxe cash prices multiply by 1.7. Later pickaxes also require a recently accessible ore trade-in, never an inaccessible crafting ingredient. Tests traverse every road gate and ensure its required trade-in is available before that gate.
 

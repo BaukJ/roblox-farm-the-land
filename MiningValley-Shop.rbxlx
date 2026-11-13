@@ -1464,7 +1464,7 @@ function Progression.SecondBagStage(player)
 end
 function Progression.SecondPouchQuote(player)
  local d=Config.Upgrades.BagCapacity;local rank=math.max(0,Progression.SecondBagStage(player))
- return {Cash=math.floor(d.Price*(d.PriceGrowth or 2)^rank+.5),Ores={},RequiredLevel=Progression.UpgradeLevel(&quot;BagCapacity&quot;,rank+1)}
+ return {GemPrice=math.floor(d.Price*(d.PriceGrowth or 2)^rank+.5),RequiredLevel=Progression.UpgradeLevel(&quot;BagCapacity&quot;,rank+1)}
 end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;))*(player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true and 2 or 1)
@@ -4381,6 +4381,9 @@ local function execute(player,action,value)
   Drinks.Deliver(player,{EnergyDrinks=1})
   return (player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 and &quot;Your energy drink is at the item shop for pickup.&quot; or &quot;Energy drink added to your bag.&quot;
  elseif action==&quot;Energy&quot; then Sprint.AddEnergy(player,10000); return &quot;Added 10,000 energy.&quot;
+ elseif action==&quot;Gems&quot; then
+  player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+10000)
+  return &quot;Added 10,000 Gems.&quot;
  elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=100000000; return &quot;Added ◉ 100,000,000.&quot;
  elseif action==&quot;Ores&quot; then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
@@ -8999,10 +9002,10 @@ function Service.Request(player)
   if rank&gt;=Config.Upgrades.BagCapacity.MaxLevel then return &quot;Second bag is fully upgraded.&quot; end
   local quote=Progression.SecondPouchQuote(player)
   if Progression.PlayerLevel(player)&lt;quote.RequiredLevel then return &quot;Requires level &quot;..quote.RequiredLevel..&quot;.&quot; end
-  local paid,reason=Economy.Spend(player,quote)
+  local paid,reason=Economy.SpendGems(player,quote.GemPrice)
   if not paid then return reason end
   player:SetAttribute(&quot;SecondPouchRank&quot;,rank+1)
-  return &quot;Second bag upgraded to rank &quot;..(rank+1)..&quot; with coins.&quot;
+  return &quot;Second bag upgraded to rank &quot;..(rank+1)..&quot;.&quot;
  end
  if not player:GetAttribute(&quot;SecondBagVerified&quot;) then
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
@@ -9255,7 +9258,9 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
- elseif action==&quot;Debug&quot; then message=Debug.Execute(player,a,b)
+ elseif action==&quot;Debug&quot; then
+  message=Debug.Execute(player,a,b)
+  if a==&quot;Gems&quot; and message then task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;TutorialSeen&quot; then
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
@@ -12166,7 +12171,7 @@ local function addAction(label,action,callback)
 end
 local god=addAction(&quot;God&quot;,&quot;God&quot;)
 god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42,29,12)
-for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{&quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
+for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;+10,000 Gems&quot;,&quot;Gems&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{&quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
  addAction(entry[1],entry[2])
 end
 local fly=addAction(&quot;Fly: OFF&quot;,&quot;Fly&quot;)
@@ -14673,10 +14678,10 @@ local function drawUpgrades()
     local level=math.min(10,rank+(owned and 1 or 0))
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=level end
    end
-   if owned then cost.Text=pouch and (rank&gt;=10 and &quot;Max rank&quot; or quoteText(Progression.SecondPouchQuote(player))) or &quot;Owned&quot;
+   if owned then cost.Text=pouch and (rank&gt;=10 and &quot;Max rank&quot; or gemPrice(Progression.SecondPouchQuote(player))) or &quot;Owned&quot;
    else cost.Text=gemPrice(definition) end
    row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
-   if pouch and owned and rank&lt;10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player)) end
+   if pouch and owned and rank&lt;10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,(player:GetAttribute(&quot;Gems&quot;) or 0)&gt;=q.GemPrice,q.RequiredLevel,Progression.PlayerLevel(player)) end
    UI.Completed(row,cost,owned and (not pouch or rank&gt;=10))
   end)
  end
@@ -14693,7 +14698,7 @@ local function drawUpgrades()
    UI.Completed(row,cost,owned)
   end)
  else
-  UI.Text(footer,&quot;Bag upgrades: gold coins. Permanent extras: gems.&quot;,UDim2.fromScale(1,1))
+  UI.Text(footer,&quot;Main bag upgrades cost coins. Second bag upgrades cost Gems.&quot;,UDim2.fromScale(1,1))
  end
 end
 local function drawSell()
@@ -15292,6 +15297,7 @@ for _,id in Config.ShopPickaxeOrder do
 end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; or mode==&quot;HalloweenLocked&quot; then render() else refresh() end end)
 cash.Changed:Connect(refresh)
+player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(refresh)
 local toastRevision=0
 local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0

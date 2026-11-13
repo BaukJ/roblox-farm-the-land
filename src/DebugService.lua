@@ -78,6 +78,9 @@ local function execute(player,action,value)
   Drinks.Deliver(player,{EnergyDrinks=1})
   return (player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your energy drink is at the item shop for pickup." or "Energy drink added to your bag."
  elseif action=="Energy" then Sprint.AddEnergy(player,10000); return "Added 10,000 energy."
+ elseif action=="Gems" then
+  player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+10000)
+  return "Added 10,000 Gems."
  elseif action=="Money" then player.leaderstats.Cash.Value+=100000000; return "Added ◉ 100,000,000."
  elseif action=="Ores" then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end

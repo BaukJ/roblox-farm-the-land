@@ -4,6 +4,8 @@ The current game sells three Gem packs for Robux. Pile grants 100 Gems for 10 Ro
 
 Mining Valley place v467 and all three Gem listings were published on 13 November 2026. Managed pricing is disabled.
 
+Second bag capacity ranks also cost Gems, using the main bag’s numeric price curve.
+
 ## Legacy release notes
 
 Implemented and synchronized into Studio 2026-10-24. All ten real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.

@@ -1,12 +1,17 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'God','ItemUpgrades','WarehouseUpgrades','EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','MaxLevel','Energy','Money','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
+for _,action in ipairs({'God','ItemUpgrades','WarehouseUpgrades','EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','MaxLevel','Energy','Money','Gems','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
 local admin={UserId=5868545923,leaderstats={Cash={Value=5}},GetAttribute=function(_,key)return adminAttrs[key] end,SetAttribute=function(_,key,value)adminAttrs[key]=value end}
 assert(debugTools.Allowed(admin))
+assert(debugTools.Execute(admin,"Gems",999) and adminAttrs.Gems==10000)
+assert(debugTools.Execute(admin,"Gems") and adminAttrs.Gems==20000)
+adminAttrs.ProfileReady=false
+assert(debugTools.Execute(admin,"Gems")==nil and adminAttrs.Gems==20000)
+adminAttrs.ProfileReady=true
 assert(debugTools.Allowed({UserId=11881557245}),"BaukMasterTest must have live admin access")
 assert(not debugTools.Allowed({UserId=11881557246,Name="BaukMasterTest"}),"Admin access must use permanent IDs, never names")
 assert(debugTools.Execute(admin,"EventDate",23) and dateCalls[1]==23)

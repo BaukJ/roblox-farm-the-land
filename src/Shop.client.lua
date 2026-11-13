@@ -382,10 +382,10 @@ local function drawUpgrades()
     local level=math.min(10,rank+(owned and 1 or 0))
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=level end
    end
-   if owned then cost.Text=pouch and (rank>=10 and "Max rank" or quoteText(Progression.SecondPouchQuote(player))) or "Owned"
+   if owned then cost.Text=pouch and (rank>=10 and "Max rank" or gemPrice(Progression.SecondPouchQuote(player))) or "Owned"
    else cost.Text=gemPrice(definition) end
    row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
-   if pouch and owned and rank<10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player)) end
+   if pouch and owned and rank<10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,(player:GetAttribute("Gems") or 0)>=q.GemPrice,q.RequiredLevel,Progression.PlayerLevel(player)) end
    UI.Completed(row,cost,owned and (not pouch or rank>=10))
   end)
  end
@@ -402,7 +402,7 @@ local function drawUpgrades()
    UI.Completed(row,cost,owned)
   end)
  else
-  UI.Text(footer,"Bag upgrades: gold coins. Permanent extras: gems.",UDim2.fromScale(1,1))
+  UI.Text(footer,"Main bag upgrades cost coins. Second bag upgrades cost Gems.",UDim2.fromScale(1,1))
  end
 end
 local function drawSell()
@@ -1001,6 +1001,7 @@ for _,id in Config.ShopPickaxeOrder do
 end
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" then render() else refresh() end end)
 cash.Changed:Connect(refresh)
+player:GetAttributeChangedSignal("Gems"):Connect(refresh)
 local toastRevision=0
 local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0

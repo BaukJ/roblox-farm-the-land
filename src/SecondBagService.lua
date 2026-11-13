@@ -33,10 +33,10 @@ function Service.Request(player)
   if rank>=Config.Upgrades.BagCapacity.MaxLevel then return "Second bag is fully upgraded." end
   local quote=Progression.SecondPouchQuote(player)
   if Progression.PlayerLevel(player)<quote.RequiredLevel then return "Requires level "..quote.RequiredLevel.."." end
-  local paid,reason=Economy.Spend(player,quote)
+  local paid,reason=Economy.SpendGems(player,quote.GemPrice)
   if not paid then return reason end
   player:SetAttribute("SecondPouchRank",rank+1)
-  return "Second bag upgraded to rank "..(rank+1).." with coins."
+  return "Second bag upgraded to rank "..(rank+1).."."
  end
  if not player:GetAttribute("SecondBagVerified") then
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
