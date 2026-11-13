@@ -273,29 +273,29 @@ return Checklist
 return {
  Passes={
   DoubleXP={Id=2053788192}, -- Legacy ownership check for existing buyers.
-  SecondPouch={Id=2053619209,GemPrice=100,Name=&quot;Second bag • unlock&quot;},
-  DoubleShelves={Id=2053547528,GemPrice=500,Name=&quot;Double warehouse shelves&quot;},
+  SecondPouch={Id=2053619209,GemPrice=1000,Name=&quot;Second bag • unlock&quot;},
+  DoubleShelves={Id=2053547528,GemPrice=5000,Name=&quot;Double warehouse shelves&quot;},
  },
  GemPackOrder={&quot;GemPile&quot;,&quot;GemBag&quot;,&quot;GemChest&quot;},
  Products={
-  GemPile={Id=3730762143,Robux=10,Gems=10,Name=&quot;Pile of Gems&quot;},
-  GemBag={Id=3730762271,Robux=50,Gems=60,Name=&quot;Bag of Gems&quot;},
-  GemChest={Id=3730762378,Robux=100,Gems=135,Name=&quot;Chest of Gems&quot;},
-  Emberfang={Id=0,GemPrice=10,Pickaxe=true},
-  Stormreaver={Id=0,GemPrice=20,Pickaxe=true},
-  Venomspire={Id=0,GemPrice=35,Pickaxe=true},
-  Voidcleaver={Id=0,GemPrice=50,Pickaxe=true},
-  Sunshard={Id=0,GemPrice=65,Pickaxe=true},
-  Bloodmoon={Id=0,GemPrice=80,Pickaxe=true},
-  AuroraCrown={Id=0,GemPrice=100,Pickaxe=true},
-  DoubleFrame={Id=3723402701,GemPrice=100,Name=&quot;Double miner frame&quot;},
-  TeleportCrystal={Id=3722507768,GemPrice=20,Name=&quot;Village teleport orb&quot;,Crystals=1},
-  TeleportCrystalPack={Id=3722508373,GemPrice=40,Name=&quot;Village teleport orbs ×3&quot;,Crystals=3},
-  SmallCoinChest={Id=3722366049,GemPrice=50,Name=&quot;Small chest of coins&quot;},
-  LargeCoinChest={Id=3722366319,GemPrice=200,Name=&quot;Large chest of coins&quot;},
-  EnergyDrink={Id=3721702032,GemPrice=50,Name=&quot;Energy drink&quot;},
-  PedlarEnergyDrink={Id=3722009960,GemPrice=25,Name=&quot;Pedlar energy drink&quot;},
-  GoldChest={Id=3721906223,GemPrice=100,Name=&quot;Dwarf&apos;s gold chest&quot;},
+  GemPile={Id=3730762143,Robux=10,Gems=100,Name=&quot;Pile of Gems&quot;},
+  GemBag={Id=3730762271,Robux=45,Gems=500,Name=&quot;Bag of Gems&quot;},
+  GemChest={Id=3730762378,Robux=200,Gems=2500,Name=&quot;Chest of Gems&quot;},
+  Emberfang={Id=0,GemPrice=100,Pickaxe=true},
+  Stormreaver={Id=0,GemPrice=200,Pickaxe=true},
+  Venomspire={Id=0,GemPrice=350,Pickaxe=true},
+  Voidcleaver={Id=0,GemPrice=500,Pickaxe=true},
+  Sunshard={Id=0,GemPrice=650,Pickaxe=true},
+  Bloodmoon={Id=0,GemPrice=800,Pickaxe=true},
+  AuroraCrown={Id=0,GemPrice=1000,Pickaxe=true},
+  DoubleFrame={Id=3723402701,GemPrice=1000,Name=&quot;Double miner frame&quot;},
+  TeleportCrystal={Id=3722507768,GemPrice=200,Name=&quot;Village teleport orb&quot;,Crystals=1},
+  TeleportCrystalPack={Id=3722508373,GemPrice=400,Name=&quot;Village teleport orbs ×3&quot;,Crystals=3},
+  SmallCoinChest={Id=3722366049,GemPrice=500,Name=&quot;Small chest of coins&quot;},
+  LargeCoinChest={Id=3722366319,GemPrice=2000,Name=&quot;Large chest of coins&quot;},
+  EnergyDrink={Id=3721702032,GemPrice=500,Name=&quot;Energy drink&quot;},
+  PedlarEnergyDrink={Id=3722009960,GemPrice=250,Name=&quot;Pedlar energy drink&quot;},
+  GoldChest={Id=3721906223,GemPrice=1000,Name=&quot;Dwarf&apos;s gold chest&quot;},
  },
  DrinkUses=4,
  Pedlar={Interval=1200,Duration=300},
@@ -1359,6 +1359,19 @@ function Model.Create(kind)
  if style.Index&gt;=10 then
   for _,side in {-1,1} do cylinder(&quot;SocketRivet&quot;,0,y-.15,side*.32,.1,.12,trim,&quot;Z&quot;) end
  end
+ -- Size the art around the existing grip origin. For specials, match the
+ -- preceding model&apos;s largest dimension before applying the 10% increase.
+ local scale=.8+.7*(style.Index-1)/(#designs-1)
+ if form==&quot;Runeblade&quot; then
+  local previous=Model.Create(Config.PickaxeOrder[style.Index])
+  local before,after=previous:GetExtentsSize(),model:GetExtentsSize()
+  scale=1.1*math.max(before.X,before.Y,before.Z)/math.max(after.X,after.Y,after.Z)
+  previous:Destroy()
+ elseif kind==&quot;Snow&quot; or kind==&quot;Novice&quot; then
+  scale=.8+.7*2/(#designs-1)
+ end
+ model.WorldPivot=CFrame.identity
+ model:ScaleTo(scale)
  return model
 end
 return Model
@@ -2491,6 +2504,10 @@ end
 -- Rich text colours only currency; shortages retain their red emphasis.
 function UI.Requirement(text,missing)
  return missing and &apos;&lt;font color=&quot;#F46F69&quot;&gt;&apos;..text..&apos;&lt;/font&gt;&apos; or text
+end
+UI.Colors.Gems=Color3.fromRGB(114,244,157)
+function UI.GemText(amount)
+ return &apos;&lt;font color=&quot;#72F49D&quot;&gt;&lt;font size=&quot;16&quot;&gt;❖&lt;/font&gt; &apos;..amount..&apos;&lt;/font&gt;&apos;
 end
 function UI.GoldText(text,shortage)
  local tint=shortage and &quot;#F46F69&quot; or &quot;#F4C65D&quot;
@@ -7562,6 +7579,7 @@ function Codec.Capture(player)
  data.DrinkWear=Rules.DrinkRead(player)
  data.SecondPouchRank=player:GetAttribute(&quot;SecondPouchRank&quot;) or 0
  data.PendingEnergyDrinks=player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0
+ data.GemDenomination=2
  data.Gems=player:GetAttribute(&quot;Gems&quot;) or 0
  data.GemShelvesOwned=player:GetAttribute(&quot;GemShelvesOwned&quot;)==true
  data.GemPouchOwned=player:GetAttribute(&quot;GemPouchOwned&quot;)==true
@@ -7661,7 +7679,8 @@ function Codec.Apply(player,data)
  Rules.DrinkWrite(player,Rules.DrinkWear(count(data.EnergyDrinks),dw[1],dw[2],dw[3]))
  player:SetAttribute(&quot;SecondPouchRank&quot;,math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute(&quot;PendingEnergyDrinks&quot;,count(data.PendingEnergyDrinks))
- player:SetAttribute(&quot;Gems&quot;,count(data.Gems,1e15))
+ local gems=count(data.Gems,1e15)
+ player:SetAttribute(&quot;Gems&quot;,data.GemDenomination==2 and gems or gems*10)
  player:SetAttribute(&quot;GemShelvesOwned&quot;,data.GemShelvesOwned==true)
  player:SetAttribute(&quot;GemPouchOwned&quot;,data.GemPouchOwned==true)
  player:SetAttribute(&quot;DoubleShelvesOwned&quot;,data.GemShelvesOwned==true)
@@ -12440,7 +12459,7 @@ local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MiningHUD&quot;;gui
 local label=Instance.new(&quot;TextButton&quot;);label.Name=&quot;Cash&quot;;label.AutoButtonColor=true;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
 UI.BindGold(label)
-local gemLabel=label:Clone();gemLabel.Name=&quot;Gems&quot;;gemLabel.TextColor3=Color3.fromRGB(114,244,157);gemLabel.Parent=gui
+local gemLabel=label:Clone();gemLabel.Name=&quot;Gems&quot;;gemLabel.TextColor3=UI.Colors.Gems;gemLabel.RichText=true;gemLabel.Parent=gui
 gemLabel.Activated:Connect(function()
  local interface=player.PlayerGui:FindFirstChild(&quot;GameInterface&quot;)
  local offers=interface and interface:FindFirstChild(&quot;OpenPurchaseOffers&quot;)
@@ -12502,7 +12521,7 @@ local function refresh()
  xpBar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
  label.Text=&quot;◉ &quot;..(balanceAnimation and numbers.Exact(math.floor(shownCash)) or compact(shownCash));label.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
  gemLabel.Visible=label.Visible
- gemLabel.Text=&quot;◆ &quot;..compact(player:GetAttribute(&quot;Gems&quot;) or 0)
+ gemLabel.Text=UI.GemText(compact(player:GetAttribute(&quot;Gems&quot;) or 0))
 end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(refresh);player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(refresh);refresh()
 local balanceEvent=Instance.new(&quot;BindableEvent&quot;);balanceEvent.Name=&quot;AnimateCoinBalance&quot;;balanceEvent.Parent=gui
@@ -12991,7 +13010,7 @@ show=function()
  title.Text=dwarf and &quot;BORIN • GOLD TRADER&quot; or &quot;PIP • TRAVELLING PEDLAR&quot;
  message.Text=&quot;◉ &quot;..compact(player.leaderstats.Cash.Value)..&quot;  •  Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
  current.CanBuy=not current.Reserved
- local caption=current.Reserved and &quot;Another miner is claiming this chest&quot; or &quot;Buy for ◆ &quot;..compact(definition.GemPrice)..&quot; gems&quot;
+ local caption=current.Reserved and &quot;Another miner is claiming this chest&quot; or &quot;Buy for &quot;..UI.GemText(compact(definition.GemPrice))
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
@@ -13001,7 +13020,7 @@ show=function()
   breadPrice.Text=&quot;&lt;s&gt;◉ &quot;..Supplies.Bread.Price..&quot;&lt;/s&gt;  &quot;..UI.Requirement(&quot;◉ &quot;..(Supplies.Bread.Price/2),player.leaderstats.Cash.Value&lt;Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value&gt;=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=Config.Products.EnergyDrink
-  drinkPrice.Text=&quot;&lt;s&gt;◆ &quot;..compact(regular.GemPrice)..&quot;&lt;/s&gt;  ◆ &quot;..compact(definition.GemPrice)..&quot; gems&quot;
+  drinkPrice.Text=&quot;&lt;s&gt;&quot;..UI.GemText(compact(regular.GemPrice))..&quot;&lt;/s&gt;  &quot;..UI.GemText(compact(definition.GemPrice))
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
  end
  layout()
@@ -13803,7 +13822,7 @@ local function refresh()
    local amount=math.max(player:GetAttribute(entry.Kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text=&quot;◉ &quot;..exact(amount)..&quot; gold coins&quot;
   elseif kind==&quot;Gems&quot; then
-   entry.Amount.Text=&quot;◆ &quot;..exact(definition.Gems)..&quot; gems&quot;
+   entry.Amount.Text=UI.GemText(exact(definition.Gems))..&quot; gems&quot;
   else entry.Amount.Text=&quot;&quot; end
   local info=prices[definition.Id]
   if info and info.IconImageAssetId and info.IconImageAssetId&gt;0 then
@@ -13813,7 +13832,7 @@ local function refresh()
    entry.Amount.TextColor3=green
    entry.Price.Text=info and info.IsForSale and info.PriceInRobux and &quot;Buy • \u{E002} &quot;..exact(info.PriceInRobux) or definition.Id==0 and &quot;Coming soon&quot; or info==false and &quot;Checking price…&quot; or &quot;Unavailable&quot;
   else
-   entry.Price.Text=&quot;Buy • ◆ &quot;..exact(definition.GemPrice)..&quot; gems&quot;
+   entry.Price.Text=&quot;Buy • &quot;..UI.GemText(exact(definition.GemPrice))
    entry.Price.TextColor3=green
   end
  end
@@ -13834,7 +13853,7 @@ local function open(selection)
  title.Text=kind==&quot;Gems&quot; and &quot;GEMS&quot; or kind==&quot;Coins&quot; and &quot;CHESTS OF GOLD&quot; or &quot;VILLAGE TELEPORT ORBS&quot;
  title.TextColor3=kind==&quot;Gems&quot; and green or UI.Colors.Gold
  border.Color=title.TextColor3
- subtitle.Text=&quot;◆ &quot;..exact(player:GetAttribute(&quot;Gems&quot;) or 0)..&quot; gems&quot;
+ subtitle.Text=UI.GemText(exact(player:GetAttribute(&quot;Gems&quot;) or 0))..&quot; gems&quot;
  subtitle.TextColor3=green
  foot.Text=kind==&quot;Gems&quot; and &quot;&quot; or kind==&quot;Coins&quot; and &quot;Gold goes straight into your coin balance.&quot; or &quot;Any orbs that won&apos;t fit await pickup at the item shop.&quot;
  rows.Size=UDim2.new(1,-32,1,kind==&quot;Gems&quot; and -86 or -118)
@@ -13876,7 +13895,7 @@ mining.Feedback.OnClientEvent:Connect(function(_,cue)
  if cue==&quot;OpenGemOffers&quot; then open(&quot;Gems&quot;) end
 end)
 player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(function()
- subtitle.Text=&quot;◆ &quot;..exact(player:GetAttribute(&quot;Gems&quot;) or 0)..&quot; gems&quot;
+ subtitle.Text=UI.GemText(exact(player:GetAttribute(&quot;Gems&quot;) or 0))..&quot; gems&quot;
 end)
 UI.Responsive(gui,function(_,viewport)
  panel.Size=UDim2.fromOffset(math.min(580,viewport.X-28),math.min(420,viewport.Y-24))
@@ -14422,7 +14441,7 @@ local function quoteText(quote,separator,shortFrame)
  return table.concat(costs,separator or &quot; • &quot;)
 end
 local function gemPrice(definition)
- return &quot;◆ &quot;..compact(definition.GemPrice)..&quot; gems&quot;
+ return UI.GemText(compact(definition.GemPrice))
 end
 local function doubleFramePrice()
  return gemPrice(CommerceConfig.Products.DoubleFrame)
@@ -14480,7 +14499,7 @@ local function showPickaxeStats(id,spec,remaining,wholeMiner)
  name.Name=&quot;PickaxeName&quot;;name.LayoutOrder=2;name.Font=Enum.Font.GothamBold
  local strength=UI.Text(scroll,&quot;Strength  &quot;..pick.Strength,UDim2.new(1,-12,0,20),nil,14)
  strength.LayoutOrder=3
- local energy=UI.Text(scroll,&quot;Durability  &quot;..(remaining and (tostring(remaining)..&quot; / &quot;) or &quot;&quot;)..tostring(pick.Durability),UDim2.new(1,-12,0,20),nil,14)
+ local energy=UI.Text(scroll,&quot;Durability  &quot;..(remaining and (compact(remaining)..&quot; / &quot;) or &quot;&quot;)..compact(pick.Durability),UDim2.new(1,-12,0,20),nil,14)
  if wholeMiner then
   local storage=UI.Text(scroll,&quot;Storage  &quot;..compact(Config.Baskets[spec.Basket].Capacity)..&quot; ore&quot;,UDim2.new(1,-12,0,20),nil,14);storage.LayoutOrder=7
  end
@@ -14544,8 +14563,6 @@ local function drawPickaxes()
   text.Position=UDim2.fromOffset(54,34);text.Size=UDim2.new(1,-58,0,42);text.TextSize=11
   cost.Position=UDim2.fromOffset(54,76);cost.Size=UDim2.new(1,-58,0,22)
   if product then
-   local gate=UI.Text(row,&quot;Level &quot;..d.RequiredLevel,UDim2.new(1,-91,0,26),UDim2.fromOffset(54,6),11)
-   gate.TextXAlignment=Enum.TextXAlignment.Left
    local rim=Instance.new(&quot;UIStroke&quot;);rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
    rim.Color=d.Color;rim.Transparency=.38;rim.Thickness=1.5;rim.Parent=row
   end
@@ -14556,6 +14573,7 @@ local function drawPickaxes()
    if product then
     local pending=player:GetAttribute(&quot;PendingPickaxe_&quot;..id) or 0
     cost.Text=pending&gt;0 and &quot;Collect (&quot;..pending..&quot;)&quot; or gemPrice(product)
+    UI.LevelGate(row,d.RequiredLevel,level)
     row.BackgroundColor3=Color3.fromRGB(28,34,49):Lerp(d.Color,.13)
     text.TextColor3=d.Color;cost.TextColor3=d.Color
    else

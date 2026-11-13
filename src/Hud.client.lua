@@ -9,7 +9,7 @@ local gui=Instance.new("ScreenGui");gui.Name="MiningHUD";gui.DisplayOrder=40;gui
 local label=Instance.new("TextButton");label.Name="Cash";label.AutoButtonColor=true;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
 UI.BindGold(label)
-local gemLabel=label:Clone();gemLabel.Name="Gems";gemLabel.TextColor3=Color3.fromRGB(114,244,157);gemLabel.Parent=gui
+local gemLabel=label:Clone();gemLabel.Name="Gems";gemLabel.TextColor3=UI.Colors.Gems;gemLabel.RichText=true;gemLabel.Parent=gui
 gemLabel.Activated:Connect(function()
  local interface=player.PlayerGui:FindFirstChild("GameInterface")
  local offers=interface and interface:FindFirstChild("OpenPurchaseOffers")
@@ -71,7 +71,7 @@ local function refresh()
  xpBar.Visible=not player:GetAttribute("LocalShopActive")
  label.Text="◉ "..(balanceAnimation and numbers.Exact(math.floor(shownCash)) or compact(shownCash));label.Visible=not player:GetAttribute("LocalShopActive")
  gemLabel.Visible=label.Visible
- gemLabel.Text="◆ "..compact(player:GetAttribute("Gems") or 0)
+ gemLabel.Text=UI.GemText(compact(player:GetAttribute("Gems") or 0))
 end
 player:GetAttributeChangedSignal("XP"):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal("Gems"):Connect(refresh);player:GetAttributeChangedSignal("LocalShopActive"):Connect(refresh);refresh()
 local balanceEvent=Instance.new("BindableEvent");balanceEvent.Name="AnimateCoinBalance";balanceEvent.Parent=gui

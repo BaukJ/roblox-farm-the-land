@@ -1,6 +1,8 @@
 # Gem purchases and travelling merchants
 
-The current game sells three Gem packs for Robux. Pile grants 10 Gems for 10 Robux, Bag grants 60 for 50, and Chest grants 135 for 100. Their 512px artwork is in `assets/gem-packs`. Gem pack receipts credit the saved wallet exactly once. The wallet and permanent Gem unlocks survive gameplay reset. All former in-game Robux offers now use the same numeric prices in Gems, and special pickaxes cost 10–100 Gems. The sections below record the legacy listings and receipt compatibility.
+The current game sells three Gem packs for Robux. Pile grants 100 Gems for 10 Robux, Bag grants 500 for 45, and Chest grants 2,500 for 200. Their 512px artwork is in `assets/gem-packs`. Gem pack receipts credit the saved wallet exactly once. The wallet and permanent Gem unlocks survive gameplay reset. All former in-game Robux offers now use the ten Gems per former Robux, and special pickaxes cost 100–1,000 Gems. The sections below record the legacy listings and receipt compatibility.
+
+Mining Valley place v467 and all three Gem listings were published on 13 November 2026. Managed pricing is disabled.
 
 ## Legacy release notes
 

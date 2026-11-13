@@ -203,6 +203,19 @@ function Model.Create(kind)
  if style.Index>=10 then
   for _,side in {-1,1} do cylinder("SocketRivet",0,y-.15,side*.32,.1,.12,trim,"Z") end
  end
+ -- Size the art around the existing grip origin. For specials, match the
+ -- preceding model's largest dimension before applying the 10% increase.
+ local scale=.8+.7*(style.Index-1)/(#designs-1)
+ if form=="Runeblade" then
+  local previous=Model.Create(Config.PickaxeOrder[style.Index])
+  local before,after=previous:GetExtentsSize(),model:GetExtentsSize()
+  scale=1.1*math.max(before.X,before.Y,before.Z)/math.max(after.X,after.Y,after.Z)
+  previous:Destroy()
+ elseif kind=="Snow" or kind=="Novice" then
+  scale=.8+.7*2/(#designs-1)
+ end
+ model.WorldPivot=CFrame.identity
+ model:ScaleTo(scale)
  return model
 end
 return Model

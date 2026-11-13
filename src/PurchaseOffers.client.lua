@@ -41,7 +41,7 @@ local function refresh()
    local amount=math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
   elseif kind=="Gems" then
-   entry.Amount.Text="◆ "..exact(definition.Gems).." gems"
+   entry.Amount.Text=UI.GemText(exact(definition.Gems)).." gems"
   else entry.Amount.Text="" end
   local info=prices[definition.Id]
   if info and info.IconImageAssetId and info.IconImageAssetId>0 then
@@ -51,7 +51,7 @@ local function refresh()
    entry.Amount.TextColor3=green
    entry.Price.Text=info and info.IsForSale and info.PriceInRobux and "Buy • \u{E002} "..exact(info.PriceInRobux) or definition.Id==0 and "Coming soon" or info==false and "Checking price…" or "Unavailable"
   else
-   entry.Price.Text="Buy • ◆ "..exact(definition.GemPrice).." gems"
+   entry.Price.Text="Buy • "..UI.GemText(exact(definition.GemPrice))
    entry.Price.TextColor3=green
   end
  end
@@ -72,7 +72,7 @@ local function open(selection)
  title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and "CHESTS OF GOLD" or "VILLAGE TELEPORT ORBS"
  title.TextColor3=kind=="Gems" and green or UI.Colors.Gold
  border.Color=title.TextColor3
- subtitle.Text="◆ "..exact(player:GetAttribute("Gems") or 0).." gems"
+ subtitle.Text=UI.GemText(exact(player:GetAttribute("Gems") or 0)).." gems"
  subtitle.TextColor3=green
  foot.Text=kind=="Gems" and "" or kind=="Coins" and "Gold goes straight into your coin balance." or "Any orbs that won't fit await pickup at the item shop."
  rows.Size=UDim2.new(1,-32,1,kind=="Gems" and -86 or -118)
@@ -114,7 +114,7 @@ mining.Feedback.OnClientEvent:Connect(function(_,cue)
  if cue=="OpenGemOffers" then open("Gems") end
 end)
 player:GetAttributeChangedSignal("Gems"):Connect(function()
- subtitle.Text="◆ "..exact(player:GetAttribute("Gems") or 0).." gems"
+ subtitle.Text=UI.GemText(exact(player:GetAttribute("Gems") or 0)).." gems"
 end)
 UI.Responsive(gui,function(_,viewport)
  panel.Size=UDim2.fromOffset(math.min(580,viewport.X-28),math.min(420,viewport.Y-24))

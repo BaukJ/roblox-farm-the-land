@@ -69,6 +69,7 @@ function Codec.Capture(player)
  data.DrinkWear=Rules.DrinkRead(player)
  data.SecondPouchRank=player:GetAttribute("SecondPouchRank") or 0
  data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
+ data.GemDenomination=2
  data.Gems=player:GetAttribute("Gems") or 0
  data.GemShelvesOwned=player:GetAttribute("GemShelvesOwned")==true
  data.GemPouchOwned=player:GetAttribute("GemPouchOwned")==true
@@ -168,7 +169,8 @@ function Codec.Apply(player,data)
  Rules.DrinkWrite(player,Rules.DrinkWear(count(data.EnergyDrinks),dw[1],dw[2],dw[3]))
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
- player:SetAttribute("Gems",count(data.Gems,1e15))
+ local gems=count(data.Gems,1e15)
+ player:SetAttribute("Gems",data.GemDenomination==2 and gems or gems*10)
  player:SetAttribute("GemShelvesOwned",data.GemShelvesOwned==true)
  player:SetAttribute("GemPouchOwned",data.GemPouchOwned==true)
  player:SetAttribute("DoubleShelvesOwned",data.GemShelvesOwned==true)

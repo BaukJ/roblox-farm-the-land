@@ -70,7 +70,7 @@ show=function()
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
  message.Text="◉ "..compact(player.leaderstats.Cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player)
  current.CanBuy=not current.Reserved
- local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for ◆ "..compact(definition.GemPrice).." gems"
+ local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for "..UI.GemText(compact(definition.GemPrice))
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
@@ -80,7 +80,7 @@ show=function()
   breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  "..UI.Requirement("◉ "..(Supplies.Bread.Price/2),player.leaderstats.Cash.Value<Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value>=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=Config.Products.EnergyDrink
-  drinkPrice.Text="<s>◆ "..compact(regular.GemPrice).."</s>  ◆ "..compact(definition.GemPrice).." gems"
+  drinkPrice.Text="<s>"..UI.GemText(compact(regular.GemPrice)).."</s>  "..UI.GemText(compact(definition.GemPrice))
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
  end
  layout()

@@ -150,7 +150,7 @@ local function quoteText(quote,separator,shortFrame)
  return table.concat(costs,separator or " • ")
 end
 local function gemPrice(definition)
- return "◆ "..compact(definition.GemPrice).." gems"
+ return UI.GemText(compact(definition.GemPrice))
 end
 local function doubleFramePrice()
  return gemPrice(CommerceConfig.Products.DoubleFrame)
@@ -208,7 +208,7 @@ local function showPickaxeStats(id,spec,remaining,wholeMiner)
  name.Name="PickaxeName";name.LayoutOrder=2;name.Font=Enum.Font.GothamBold
  local strength=UI.Text(scroll,"Strength  "..pick.Strength,UDim2.new(1,-12,0,20),nil,14)
  strength.LayoutOrder=3
- local energy=UI.Text(scroll,"Durability  "..(remaining and (tostring(remaining).." / ") or "")..tostring(pick.Durability),UDim2.new(1,-12,0,20),nil,14)
+ local energy=UI.Text(scroll,"Durability  "..(remaining and (compact(remaining).." / ") or "")..compact(pick.Durability),UDim2.new(1,-12,0,20),nil,14)
  if wholeMiner then
   local storage=UI.Text(scroll,"Storage  "..compact(Config.Baskets[spec.Basket].Capacity).." ore",UDim2.new(1,-12,0,20),nil,14);storage.LayoutOrder=7
  end
@@ -272,8 +272,6 @@ local function drawPickaxes()
   text.Position=UDim2.fromOffset(54,34);text.Size=UDim2.new(1,-58,0,42);text.TextSize=11
   cost.Position=UDim2.fromOffset(54,76);cost.Size=UDim2.new(1,-58,0,22)
   if product then
-   local gate=UI.Text(row,"Level "..d.RequiredLevel,UDim2.new(1,-91,0,26),UDim2.fromOffset(54,6),11)
-   gate.TextXAlignment=Enum.TextXAlignment.Left
    local rim=Instance.new("UIStroke");rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
    rim.Color=d.Color;rim.Transparency=.38;rim.Thickness=1.5;rim.Parent=row
   end
@@ -284,6 +282,7 @@ local function drawPickaxes()
    if product then
     local pending=player:GetAttribute("PendingPickaxe_"..id) or 0
     cost.Text=pending>0 and "Collect ("..pending..")" or gemPrice(product)
+    UI.LevelGate(row,d.RequiredLevel,level)
     row.BackgroundColor3=Color3.fromRGB(28,34,49):Lerp(d.Color,.13)
     text.TextColor3=d.Color;cost.TextColor3=d.Color
    else
