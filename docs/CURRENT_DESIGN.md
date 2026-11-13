@@ -243,7 +243,7 @@ Icon art: energy drink is a generic slim blue/silver can with gold lightning, ro
 
 ## Passage boundaries and gold trader presentation
 
-The village, all eleven valley rooms, and the seasonal areas use visible fixed scenery for collision. Flowers, foliage, fading signs, ore overlays, water surfaces and player-specific cosmetic art are pass-through. The character maximum slope angle is 70°. Locked shortcut ends use visible rock walls. Only main-road rockfalls use hidden passage barriers. Keep road floors and ore faces accessible with native streaming.
+The village, all eleven valley rooms, and the seasonal areas use visible fixed scenery for collision. The distant mountain backdrop, flowers, foliage, fading signs, ore overlays, water surfaces and player-specific cosmetic art are pass-through. The character maximum slope angle is 70°. Locked shortcut ends use visible rock walls. Only main-road rockfalls use hidden passage barriers. Keep road floors and ore faces accessible with native streaming.
 
 Valley passage landings meet the room floors at the same level. The room flooring ends inside the mouths of the Willow to Copper Cart, Copper Cart to Limestone, and Limestone to Old Zinc roads and the Willow to Limestone shortcut. Stone landings continue into these passages. The worn trail surface is pass-through.
 

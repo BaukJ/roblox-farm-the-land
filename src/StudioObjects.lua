@@ -31,6 +31,7 @@ function StudioObjects.Refresh()
  if floors.Upgrade(map) then scenery.ConnectPassage(map) end
  floors.TrimRoomMouths(map)
  collision.TrimWarehouseShoulder(map)
+ collision.DisableMountainCollision(map)
  temple.RefreshBrand(map)
  local winter=freshModule(server,"ChristmasWorld").Upgrade(map)
  freshModule(server,"SantaWorld").Install(winter,game.ServerStorage:FindFirstChild("Santa and sleigh"))

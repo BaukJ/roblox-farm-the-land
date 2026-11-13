@@ -32,10 +32,24 @@ function Collision.TrimWarehouseShoulder(map,api)
  cliff.CFrame-=trim/2
 end
 
+function Collision.DisableMountainCollision(map)
+ local mountains=map:FindFirstChild("VillageMountains")
+ if not mountains then return end
+ -- Decorative meshes and their bounding boxes extend into the walkable meadow.
+ for _,part in mountains:GetDescendants() do
+  if part:IsA("BasePart") then
+   part.CanCollide=false
+   part.CanTouch=false
+   part.CanQuery=false
+  end
+ end
+end
+
 function Collision.Apply(map,api)
  local V=api and api.Vector3 or Vector3
  Collision.TrimWarehouseShoulder(map,api)
  local flowers=map:FindFirstChild("Wildflower garden")
+ local mountains=map:FindFirstChild("VillageMountains")
  for _,part in map:GetDescendants() do
   if not part:IsA("BasePart") or not part.Anchored then continue end
   local name=part.Name
@@ -48,7 +62,7 @@ function Collision.Apply(map,api)
    part.Size+=rise
    part.CFrame+=rise/2
   end
-  if part:IsA("Seat") or part:IsA("VehicleSeat") then continue end
+  if part:IsA("Seat") or part:IsA("VehicleSeat") or mountains and part:IsDescendantOf(mountains) then continue end
   local solid=not (foliage[name] or cosmetic[name] or part:GetAttribute("SceneryWater")
    or part:GetAttribute("FadeOnApproach") or part:GetAttribute("SantaDecoration") or name:sub(-5)==" vein"
    or part:HasTag("DoubleWarehouseShelf") or flowers and part:IsDescendantOf(flowers))
@@ -59,5 +73,6 @@ function Collision.Apply(map,api)
   end
   part.CanCollide=solid and part.Transparency<1
  end
+ Collision.DisableMountainCollision(map)
 end
 return Collision
