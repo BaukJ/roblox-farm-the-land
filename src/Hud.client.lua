@@ -2,12 +2,19 @@ local player=game.Players.LocalPlayer
 local UI=require(game.ReplicatedStorage.Mining.UI)
 local compact=require(game.ReplicatedStorage.Mining.NumberFormat).Compact
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
+local numbers=require(game.ReplicatedStorage.Mining.NumberFormat)
 local shownCash=cash.Value
 local balanceAnimation=false
 local gui=Instance.new("ScreenGui");gui.Name="MiningHUD";gui.DisplayOrder=40;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.Parent=player:WaitForChild("PlayerGui")
 local label=Instance.new("TextButton");label.Name="Cash";label.AutoButtonColor=true;label.AnchorPoint=Vector2.new(1,0);label.Position=UDim2.new(1,-12,0,3);label.Size=UDim2.new(.27,-66,0,25)
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
 UI.BindGold(label)
+local gemLabel=label:Clone();gemLabel.Name="Gems";gemLabel.TextColor3=Color3.fromRGB(114,244,157);gemLabel.Parent=gui
+gemLabel.Activated:Connect(function()
+ local interface=player.PlayerGui:FindFirstChild("GameInterface")
+ local offers=interface and interface:FindFirstChild("OpenPurchaseOffers")
+ if offers then offers:Fire("Gems") end
+end)
 label.Activated:Connect(function()
  local interface=player.PlayerGui:FindFirstChild("GameInterface")
  local offers=interface and interface:FindFirstChild("OpenPurchaseOffers")
@@ -44,7 +51,15 @@ local levelText=Instance.new("TextLabel");levelText.Size=UDim2.fromScale(1,1);le
 UI.Responsive(gui,function(_,viewport)
  if viewport.X<100 or viewport.Y<100 then return end
  local layout=UI.HUDLayout(viewport)
- label.Position=layout.CashPosition;label.Size=layout.CashSize
+ local wallet=layout.CashSize
+ label.Position=layout.CashPosition;label.Size=UDim2.new(wallet.X.Scale/2,(wallet.X.Offset-4)/2,0,25)
+ gemLabel.Size=label.Size
+ gemLabel.Position=layout.CashPosition-UDim2.new(label.Size.X.Scale,label.Size.X.Offset+4,0,0)
+ for _,balance in {label,gemLabel} do
+  balance.TextScaled=true
+  local limit=balance:FindFirstChildOfClass("UITextSizeConstraint") or Instance.new("UITextSizeConstraint",balance)
+  limit.MinTextSize=8;limit.MaxTextSize=14
+ end
  storageBar.Position=layout.WarehousePosition;storageBar.Size=UDim2.new(layout.CashSize.X.Scale,layout.CashSize.X.Offset,0,18)
  xpBar.AnchorPoint=Vector2.zero;xpBar.Position=layout.XPPosition;xpBar.Size=layout.XPSize
 end)
@@ -54,8 +69,11 @@ local function refresh()
  fill.Size=UDim2.fromScale(level==Config.MaxPlayerLevel and 1 or math.clamp((xp-current)/math.max(1,nextXP-current),0,1),1)
  levelText.Text="LEVEL "..level..(level==Config.MaxPlayerLevel and " • MAX" or " • "..compact(xp-current).." / "..compact(nextXP-current).." XP")
  xpBar.Visible=not player:GetAttribute("LocalShopActive")
- label.Text="◉ "..(balanceAnimation and require(game.ReplicatedStorage.Mining.NumberFormat).Exact(math.floor(shownCash)) or compact(shownCash));label.Visible=not player:GetAttribute("LocalShopActive") end
-player:GetAttributeChangedSignal("XP"):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal("LocalShopActive"):Connect(refresh);refresh()
+ label.Text="◉ "..(balanceAnimation and numbers.Exact(math.floor(shownCash)) or compact(shownCash));label.Visible=not player:GetAttribute("LocalShopActive")
+ gemLabel.Visible=label.Visible
+ gemLabel.Text="◆ "..compact(player:GetAttribute("Gems") or 0)
+end
+player:GetAttributeChangedSignal("XP"):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal("Gems"):Connect(refresh);player:GetAttributeChangedSignal("LocalShopActive"):Connect(refresh);refresh()
 local balanceEvent=Instance.new("BindableEvent");balanceEvent.Name="AnimateCoinBalance";balanceEvent.Parent=gui
 local balanceGeneration=0
 balanceEvent.Event:Connect(function(before,delay,duration)

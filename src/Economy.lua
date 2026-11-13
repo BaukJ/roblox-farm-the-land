@@ -4,6 +4,16 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local NumberFormat=require(game.ReplicatedStorage.Mining.NumberFormat)
 local Items=require(script.Parent.BagItems)
 local Economy={}
+function Economy.SpendGems(player,price)
+ if not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
+ local balance=player:GetAttribute("Gems") or 0
+ if balance<price then
+  game.ReplicatedStorage.Mining.Feedback:FireClient(player,"You need "..price.." gems.","OpenGemOffers")
+  return false
+ end
+ player:SetAttribute("Gems",balance-price)
+ return true
+end
 function Economy.Free(player) return math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) end
 function Economy.Transfer(player,ore,amount)
  if not Config.Ores[ore] or typeof(amount)~="number" or amount~=amount or math.abs(amount)>1e9 or amount%1~=0 then return "Invalid transfer." end
@@ -109,6 +119,6 @@ function Economy.SellMiner(player,id)
  local value=Rules.Resale(item)
  if player.leaderstats.Cash.Value+value>1e12 then return "Spend some coins before selling this miner." end
  item:Destroy();player.leaderstats.Cash.Value+=value
- return "Miner sold for ◉ "..value..". No ores or Robux returned."
+ return "Miner sold for ◉ "..value..". No ores or gems returned."
 end
 return Economy

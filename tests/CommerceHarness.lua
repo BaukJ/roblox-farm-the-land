@@ -5,6 +5,9 @@ local function signal()
  return s
 end
 local Config={Products={DoubleFrame={Id=108},TeleportCrystal={Id=106,Crystals=1},TeleportCrystalPack={Id=107,Crystals=3},EnergyDrink={Id=101},PedlarEnergyDrink={Id=103},GoldChest={Id=102},SmallCoinChest={Id=104},LargeCoinChest={Id=105}},Passes={DoubleShelves={Id=201},DoubleXP={Id=202}},DrinkEnergy=100}
+Config.Products.GemPile={Id=110,Gems=10}
+for key,price in {EnergyDrink=50,PedlarEnergyDrink=25,DoubleFrame=100,SmallCoinChest=50,LargeCoinChest=200,GoldChest=100,TeleportCrystal=20,TeleportCrystalPack=40} do Config.Products[key].GemPrice=price end
+Config.Passes.DoubleShelves.GemPrice=500
 local p={UserId=42,Parent=true,Attributes={ProfileReady=true,EnergyDrinks=0,GoldCredit=0},leaderstats={Cash={Value=0}}}
 function p:GetAttribute(k)return self.Attributes[k]end
 function p:SetAttribute(k,v)self.Attributes[k]=v end
@@ -25,8 +28,13 @@ function Profiles.GrantPurchase(player,id,grant)
  if not Profiles.Receipts[id] then if not grant() then return false end;Profiles.Receipts[id]=true;Profiles.ReceiptQuestCounts[id]=player:GetAttribute('PedlarQuestPurchases') end
  return true
 end
+local Economy={SpendGems=function(player,amount)
+ local balance=player:GetAttribute("Gems") or 0
+ if balance<amount then return false,"Need gems" end
+ player:SetAttribute("Gems",balance-amount);return true
+end}
 local GameConfig={MinersLevel=10,Bread={Price=20,RequiredLevel=3},Pickaxes={Emberfang={RequiredLevel=2,Name="Emberfang"}}}
-Config.Products.Emberfang={Id=109,Pickaxe=true}
+Config.Products.Emberfang={Id=109,Pickaxe=true,GemPrice=10}
 local pickaxes=0
 local Items={Pickaxe=function(_,id)assert(id=="Emberfang");pickaxes+=1 end}
 p.OwnedPickaxes={SetAttribute=function(_,id,owned)assert(id=="Emberfang" and owned) end}
@@ -76,22 +84,22 @@ local function run(Service)
  Service.ProcessReceipt({ProductId=102,PlayerId=42,PurchaseId='overflow'})
  assert(p.leaderstats.Cash.Value==1e12 and p:GetAttribute('GoldCredit')==9000,'Paid cash overflow is saved credit, never lost')
  p.leaderstats.Cash.Value-=100;Service.RedeemGold(p);assert(p:GetAttribute('GoldCredit')==8900)
- near=false;Service.RequestShelves(p);assert(prompts==0)
- near=true;Service.RequestShelves(p);assert(prompts==1 and not p:GetAttribute('DoubleShelvesOwned'),'Pass prompt grants nothing')
- owned=true;Service.Sync(p);assert(p:GetAttribute('DoubleShelvesOwned'))
- ownershipFail=true;assert(not Service.Sync(p) and p:GetAttribute('DoubleShelvesOwned'),'Ownership failure preserves known entitlement')
- durable=false;local ok=Service.PromptProduct(p,'EnergyDrink',0,'visit');assert(not ok and prompts==1)
- durable=true;ok=Service.PromptProduct(p,'GoldChest',11000,'visit');assert(ok and p:GetAttribute('GoldOfferFloor')==11000 and Profiles.Saved>0)
- Marketplace.PromptProductPurchaseFinished:Fire(42,102,false)
- assert(cancelled==1 and not p:GetAttribute('PendingGoldProduct'),'Cancellation clears quote without rewarding')
- Config.Products.EnergyDrink.Id=0;local before=p:GetAttribute('EnergyDrinks')
- ok=Service.PromptProduct(p,'EnergyDrink',0,'visit');assert(not ok and p:GetAttribute('EnergyDrinks')==before,'Unconfigured live products do not grant')
- studio=true;local preview;ok,_,preview=Service.PromptProduct(p,'EnergyDrink',0,'visit')
- assert(ok and preview and p:GetAttribute('EnergyDrinks')==before+1,'Explicit Studio preview is isolated from real receipts')
+ p:SetAttribute("Gems",1000)
+ near=false;Service.RequestShelves(p);assert(prompts==0 and p:GetAttribute("Gems")==1000)
+ near=true;Service.RequestShelves(p);assert(prompts==0 and p:GetAttribute("GemShelvesOwned") and p:GetAttribute("Gems")==500)
+ Service.Sync(p);assert(p:GetAttribute("DoubleShelvesOwned"),"Legacy sync retains gem entitlement")
+ durable=false;assert(Service.RequestGemPack(p,"GemPile") and prompts==0)
+ durable=true;Service.RequestGemPack(p,"GemPile");assert(prompts==1 and p:GetAttribute("Gems")==500)
+ Marketplace.PromptProductPurchaseFinished:Fire(42,110,false)
+ local gemReceipt={ProductId=110,PlayerId=42,PurchaseId="gem-pack"}
+ assert(Service.ProcessReceipt(gemReceipt)=="granted" and Service.ProcessReceipt(gemReceipt)=="granted")
+ assert(p:GetAttribute("Gems")==510,"Gem receipt credits the pack once")
+ assert(Service.RequestGemPack(p,"EnergyDrink")==nil and prompts==1)
+ p:SetAttribute("EnergyDrinks",1)
  Config.Products.EnergyDrink.Id=101;studio=false;p:SetAttribute('ProfileReady',false)
  assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='early-join'})=='granted' and loadWaits==1,'Join receipts wait for profile loading instead of becoming stranded')
  capacity=Rules.BagUsed(p)
- ok=Service.PromptProduct(p,'EnergyDrink',0,'visit');assert(not ok,'Full bags cannot open a drink purchase')
+ local ok=Service.BuyWithGems(p,'EnergyDrink');assert(not ok,'Full bags cannot open a drink purchase')
  local carried=Rules.BagUsed(p)
  assert(Service.ProcessReceipt({ProductId=101,PlayerId=42,PurchaseId='filled-after-prompt'})=='granted')
  assert(Rules.BagUsed(p)==carried and p:GetAttribute('PendingEnergyDrinks')==1,'Paid receipt keeps undelivered drink without overfilling bag')
@@ -126,7 +134,7 @@ local function run(Service)
  p:SetAttribute('SmallCoinChestOfferFloor',900);before=p.leaderstats.Cash.Value
  Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='delayed-small'})
  assert(p.leaderstats.Cash.Value==before+900,'Delayed chest honours its quoted floor')
- local promptBefore=prompts;near=false;Service.RequestCoinChest(p,'SmallCoinChest');assert(prompts==promptBefore+1,'HUD chest purchase works away from item shop')
+ local promptBefore=prompts;near=false;Service.RequestCoinChest(p,'SmallCoinChest');assert(prompts==promptBefore,'HUD chest spends gems without prompting')
  Marketplace.PromptProductPurchaseFinished:Fire(42,104,false);promptBefore=prompts
  near=true;ownershipFail=false;owned=false;p:SetAttribute('DoubleXPOwned',false)
 
@@ -138,16 +146,16 @@ local function run(Service)
  near=true;assert(prompts==beforePickaxePrompt)
  Marketplace.PromptProductPurchaseFinished:Fire(42,104,false)
  Service.RequestPickaxe(p,"Emberfang")
- assert(prompts==beforePickaxePrompt+1 and pickaxes==0)
+ assert(prompts==beforePickaxePrompt and pickaxes==1)
  capacity=Rules.BagUsed(p)
  local receipt={ProductId=109,PlayerId=42,PurchaseId="special-full"}
  assert(Service.ProcessReceipt(receipt)=="granted" and Service.ProcessReceipt(receipt)=="granted")
- assert(pickaxes==0 and p:GetAttribute("PendingPickaxe_Emberfang")==1)
+ assert(pickaxes==1 and p:GetAttribute("PendingPickaxe_Emberfang")==1)
  assert(Service.RequestPickaxe(p,"Emberfang"):find("bag space"))
  capacity=100;Service.RequestPickaxe(p,"Emberfang")
- assert(pickaxes==1 and p:GetAttribute("PendingPickaxe_Emberfang")==0 and prompts==beforePickaxePrompt+1)
+ assert(pickaxes==2 and p:GetAttribute("PendingPickaxe_Emberfang")==0 and prompts==beforePickaxePrompt)
  receipt.PurchaseId="special-direct"
- assert(Service.ProcessReceipt(receipt)=="granted" and pickaxes==2)
+ assert(Service.ProcessReceipt(receipt)=="granted" and pickaxes==3)
  print("PASS special pickaxe prompt gates, paid overflow, collection and receipt replay")
  capacity=100;p:SetAttribute('TeleportCrystals',0);p:SetAttribute('PendingTeleportCrystals',0)
  local gold=p.leaderstats.Cash.Value;local visits=removed
@@ -162,11 +170,10 @@ local function run(Service)
  assert(p.leaderstats.Cash.Value==gold and removed==visits,'Crystal purchases never award coins or consume dwarf offer')
  local oldPrompts=prompts;Service.RequestOrb(p,'TeleportCrystal');assert(prompts==oldPrompts,'Full bag cannot open shortcut orb purchase')
  capacity=100;local oldOrbs=p:GetAttribute('TeleportCrystals')
- soundBefore=p:GetAttribute('PurchaseSoundSequence')
- Service.RequestOrb(p,'TeleportCrystal');assert(prompts==oldPrompts+1 and p:GetAttribute('TeleportCrystals')==oldOrbs,'Orb prompt awards nothing')
- assert(p:GetAttribute('PurchaseSoundSequence')==soundBefore,'Opening a purchase prompt must not play a success chime')
- Marketplace.PromptProductPurchaseFinished:Fire(42,106,false)
- Service.RequestOrb(p,'TeleportCrystalPack');assert(prompts==oldPrompts+2)
+ local gemsBefore=p:GetAttribute("Gems")
+ Service.RequestOrb(p,'TeleportCrystal')
+ assert(prompts==oldPrompts and p:GetAttribute('TeleportCrystals')==oldOrbs+1 and p:GetAttribute("Gems")==gemsBefore-20)
+ oldOrbs+=1
  capacity=Rules.BagUsed(p)+1;local pendingBefore=p:GetAttribute('PendingTeleportCrystals')
  assert(Service.ProcessReceipt({ProductId=107,PlayerId=42,PurchaseId='shortcut-pack'})=='granted')
  assert(p:GetAttribute('TeleportCrystals')==oldOrbs+1 and p:GetAttribute('PendingTeleportCrystals')==pendingBefore+2,'Pack immediately fills available space and saves the remainder')
@@ -182,12 +189,11 @@ local function run(Service)
  local framePrompts=prompts;testLevel=9;near=true
  Service.RequestDoubleFrame(p);assert(prompts==framePrompts,'Double frame level gate')
  testLevel=10;near=false;Service.RequestDoubleFrame(p);assert(prompts==framePrompts,'Double frame shop gate')
- near=true;Service.RequestDoubleFrame(p);assert(prompts==framePrompts+1 and not p:GetAttribute('DoubleFrames'),'Prompt cannot grant a frame')
- Marketplace.PromptProductPurchaseFinished:Fire(42,108,false);assert(not p:GetAttribute('DoubleFrames'),'Cancellation cannot grant a frame')
+ near=true;Service.RequestDoubleFrame(p);assert(prompts==framePrompts and p:GetAttribute('DoubleFrames')==1,'Gem purchase awards one frame')
  local cashBefore=p.leaderstats.Cash.Value;capacity=Rules.BagUsed(p)
  assert(Service.ProcessReceipt({ProductId=108,PlayerId=42,PurchaseId='double-frame'})=='granted')
- assert(p:GetAttribute('DoubleFrames')==1 and p.leaderstats.Cash.Value==cashBefore,'Frame receipt must save a frame, even with full bag, without gold')
- Service.ProcessReceipt({ProductId=108,PlayerId=42,PurchaseId='double-frame'});assert(p:GetAttribute('DoubleFrames')==1,'Duplicate frame receipt')
+ assert(p:GetAttribute('DoubleFrames')==2 and p.leaderstats.Cash.Value==cashBefore,'Frame receipt must save a frame, even with full bag, without gold')
+ Service.ProcessReceipt({ProductId=108,PlayerId=42,PurchaseId='double-frame'});assert(p:GetAttribute('DoubleFrames')==2,'Duplicate frame receipt')
  print('PASS paid frame shop/level gate, prompt/cancel silence, receipt-only credit, full-bag delivery and deduplication')
  print('PASS shop pickup range, identity, full-bag/profile guards and one-item collection')
  print('PASS public crystal receipts, count, retry, capacity-safe pending delivery and shop isolation')

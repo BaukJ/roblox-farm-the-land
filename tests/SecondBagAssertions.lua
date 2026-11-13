@@ -1,16 +1,16 @@
 end
 local service=factory()
 service.Request(p);assert(p:GetAttribute('SecondBagLevel')==-1 and prompts==0,'Unconfigured live purchases must not grant or prompt')
-studio=true;near=false;service.Request(p);assert(p:GetAttribute('SecondBagLevel')==-1,'Workshop range required')
-near=true;service.Request(p);assert(p:GetAttribute('SecondPouchOwned')==true,'One preview unlocks matching second pouch')
+gems=100;near=false;service.Request(p);assert(p:GetAttribute('SecondBagLevel')==-1,'Workshop range required')
+near=true;service.Request(p);assert(p:GetAttribute('SecondPouchOwned')==true and gems==0,'Gem spend unlocks matching second pouch')
 service.Request(p);assert(prompts==0 and coins==850 and p:GetAttribute('SecondPouchRank')==1,'Owned pouch upgrades separately with coins')
 coins=0;service.Request(p);assert(p:GetAttribute('SecondPouchRank')==1,'Insufficient coins never grant a rank')
-studio=false;Config.SecondBagPassIds={101,102,103};Commerce.Passes.SecondPouch.Id=104;owns[102]=true
+p:SetAttribute("GemPouchOwned",false);Config.SecondBagPassIds={101,102,103};Commerce.Passes.SecondPouch.Id=104;owns[102]=true
 assert(service.Sync(p) and p:GetAttribute('SecondBagLevel')==1,'Pass ownership restores stage on joining')
 fail=true;assert(not service.Sync(p) and p:GetAttribute('SecondBagLevel')==1 and not p:GetAttribute('SecondBagVerified'),'Ownership failure must not erase verified tier')
 service.Request(p);assert(prompts==0,'Do not prompt while ownership is unknown')
 fail=false;assert(service.Sync(p));service.Request(p);assert(prompts==0,'Legacy paid tiers are grandfathered into the full pouch')
 owns={};service.Sync(p);assert(not p:GetAttribute('SecondPouchOwned'))
-service.Request(p);assert(prompts==1 and not p:GetAttribute('SecondPouchOwned'),'Prompt alone cannot grant paid pouch')
+service.Request(p);assert(prompts==0 and not p:GetAttribute('SecondPouchOwned'),'Zero gems cannot grant a pouch')
 owns[104]=true;service.Sync(p);assert(p:GetAttribute('SecondPouchOwned'),'Verified new pass grants the permanent pouch')
 print('PASS paid pouch: one unlock, legacy ownership, range checks, failed verification and no grant from prompting')

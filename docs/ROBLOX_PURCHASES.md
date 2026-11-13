@@ -1,4 +1,8 @@
-# Robux purchases and travelling merchants
+# Gem purchases and travelling merchants
+
+The current game sells three Gem packs for Robux. Pile grants 10 Gems for 10 Robux, Bag grants 60 for 50, and Chest grants 135 for 100. Their 512px artwork is in `assets/gem-packs`. Gem pack receipts credit the saved wallet exactly once. The wallet and permanent Gem unlocks survive gameplay reset. All former in-game Robux offers now use the same numeric prices in Gems, and special pickaxes cost 10–100 Gems. The sections below record the legacy listings and receipt compatibility.
+
+## Legacy release notes
 
 Implemented and synchronized into Studio 2026-10-24. All ten real listing IDs are configured in CommerceConfig. Studio preview checks passed; no real Robux purchase or publish occurred.
 

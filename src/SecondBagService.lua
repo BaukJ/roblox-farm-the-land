@@ -1,5 +1,4 @@
 local Marketplace=game:GetService("MarketplaceService")
-local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Commerce=require(game.ReplicatedStorage.Mining.CommerceConfig)
 local Shop=require(script.Parent.ShopService)
@@ -20,7 +19,7 @@ function Service.Sync(player)
  end end
  if not player.Parent then return false end
  if complete then
-  player:SetAttribute("SecondPouchOwned",ownedNew or level>=0)
+  player:SetAttribute("SecondPouchOwned",player:GetAttribute("GemPouchOwned")==true or ownedNew or level>=0)
   player:SetAttribute("SecondBagLevel",level)
  end
  player:SetAttribute("SecondBagVerified",complete)
@@ -39,21 +38,18 @@ function Service.Request(player)
   player:SetAttribute("SecondPouchRank",rank+1)
   return "Second bag upgraded to rank "..(rank+1).." with coins."
  end
- local id=Commerce.Passes.SecondPouch.Id
- if id==0 then
-  -- Preview only: no purchase prompt or currency deduction in Studio.
-  if RunService:IsStudio() then player:SetAttribute("SecondPouchOwned",true); return "Studio preview: second bag. No Robux charged." end
-  return "The Robux bag is not available yet."
- end
  if not player:GetAttribute("SecondBagVerified") then
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
   if not ok then return "Unable to check bag ownership. Please try again." end
   if player:GetAttribute("SecondPouchOwned")==true then return "Second bag ownership restored." end
+  if not Shop.Near(player,"UpgradeShop") then return "Visit the Item Shop." end
  end
- busy[player]=true
- local ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id)
- busy[player]=nil
- if not ok then return "The Robux purchase could not be opened. Please try again." end
+ local paid,message=Economy.SpendGems(player,Commerce.Passes.SecondPouch.GemPrice)
+ if not paid then return message end
+ player:SetAttribute("GemPouchOwned",true)
+ player:SetAttribute("SecondPouchOwned",true)
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ return "Second bag unlocked."
 end
 function Service.Start()
  Marketplace.PromptGamePassPurchaseFinished:Connect(function(player,id,purchased)

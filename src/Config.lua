@@ -33,7 +33,7 @@ local Config = {
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
  Spanner={Price=1500,Costs={Clay=16,Copper=12},Uses=10,RequiredLevel=10},
  Frames={F1={Name="Crawler frame",Price=500,Costs={Clay=16,Copper=12},RequiredLevel=10,Heads=1,Description="A sturdy frame with one drill."},
- F2={Name="Double frame",Price=0,Costs={},RequiredLevel=10,Heads=2,Robux=100,Description="Two matching drills mine twice as fast. Requires twice the head ores to build and repair."}}, FrameOrder={"F1","F2"},
+ F2={Name="Double frame",Price=0,Costs={},RequiredLevel=10,Heads=2,Description="Two matching drills mine twice as fast. Requires twice the head ores to build and repair."}}, FrameOrder={"F1","F2"},
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType="Mud"}},
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }

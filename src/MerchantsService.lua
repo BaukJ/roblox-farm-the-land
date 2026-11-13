@@ -75,10 +75,10 @@ function Service.Request(player,action,encounter)
   actor.Reserved=player
   for viewer in pairs(actor.Holders) do send(actor,viewer,"Update") end
  end
- local ok,message,preview=commerce.PromptProduct(player,actor.Kind=="Dwarf" and "GoldChest" or "PedlarEnergyDrink",talk.Amount,actor.Id)
+ local ok,message=commerce.BuyWithGems(player,actor.Kind=="Dwarf" and "GoldChest" or "PedlarEnergyDrink",talk.Amount)
  if message and player.Parent then remotes.Feedback:FireClient(player,message) end
  if actor.Kind=="Dwarf" then
-  if preview then Service.Sold(player,actor.Id)
+  if ok then Service.Sold(player,actor.Id)
   elseif not ok then Service.CancelPurchase(player,actor.Id)
   elseif not player.Parent and actors.Dwarf==actor then remove(actor) end
  end

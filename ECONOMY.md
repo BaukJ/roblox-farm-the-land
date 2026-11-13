@@ -41,7 +41,7 @@ The pickaxe shop shows every tool, with a translucent level-needed overlay on lo
 
 ## Costs and earning potential
 
-Robux extras (implemented, listings configured, draft saved; unpublished): energy drink 50 Robux, one permanent second bag unlock 100, followed by independent coin upgrades, permanent doubled warehouse shelves 500, shared visiting dwarf's level-scaled cash chest 100. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
+Gem extras: energy drink 50 Gems, one permanent second bag unlock 100, followed by independent coin upgrades, permanent doubled warehouse shelves 500, shared visiting dwarf's level-scaled cash chest 100. Standard bag/warehouse upgrades retain their cash/ore prices. The chest grants at least $5,000 or ten times the full investment of the best level-unlocked pickaxe; see `docs/ROBLOX_PURCHASES.md` for examples and delivery rules. Cash purchases grant no XP and do not remove level/strength gates. This is generous initial tuning that needs live playtesting.
 
 Ore sale values remain unchanged. Extraction strength is tier×5; yields use the diminishing-returns tier formula in PROGRESSION_LOGIC.md. Wooden costs $5, Copper $500, Iron $2,000; subsequent pickaxe cash prices multiply by 1.7. Later pickaxes also require a recently accessible ore trade-in, never an inaccessible crafting ingredient. Tests traverse every road gate and ensure its required trade-in is available before that gate.
 
@@ -56,21 +56,21 @@ The tutorial's Novice Pickaxe has Iron durability and strength 15. It spends 2 e
 Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifetime values, server purchase checks, per-hit XP, save round trips, repair logic and all road-resource dependencies. Balance still needs playtesting, particularly late-game travel, storage and replacement-tool frequency.
 
 
-Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 50 Robux at the shop or 25 from the pedlar; each can has four full-energy refills.
+Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 50 Gems at the shop or 25 from the pedlar; each can has four full-energy refills.
 
-Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level200 120m/480m. Special pickaxes grant twice the manual ore XP. The retired Double XP pass remains valid for existing owners. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
+Shop coin chests:50 Gems small,200 Gems large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level200 120m/480m. Special pickaxes grant twice the manual ore XP. The retired Double XP pass remains valid for existing owners. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
 
 ## 2026-10-27 automation and warehouse revision
 
 - Auto-run: level30,500 coins, requires purchased Run; Auto-mine: level14,2,500 coins. Each unlocks one saved, initially disabled settings toggle.
 - Warehouse ranks1–19 now require2×ceil(6×1.15^(rank−1)) of their existing stage ore; rank20 requires128 Diamond. This doubles materials only, preserving coin prices and capacity progression.
-- The paid secondary storage unlock is displayed as Second bag; compatible internal SecondPouch keys and its100-Robux price remain.
+- The paid secondary storage unlock is displayed as Second bag; compatible internal SecondPouch keys and its100-Gem price remain.
 
 ## Miner workshop revision (28 October 2026)
 
 The starter recipe is3,000 coins +84 Clay +44 Copper. F1 alone is500 +16 Clay +12 Copper. Head ore requirements are12+6×(tier−1) of one ore and durability meets20× full-repair output. Starter engines and baskets use Clay and Copper. Later tiers require three ores, increasing to400 Topaz +320 Corundum +240 Diamond for E10 and420 Scheelite +340 Corundum +260 Diamond for B10. Every recipe is accessible to ordinary pickaxes at its unlock level. The largest twin build fits maximum ordinary bag and warehouse storage.
 
-Spanners cost1,500 coins +16 Clay +12 Copper and have10 repair uses. Single and twin repairs both use1 charge plus the rounded repair-ore bill, doubled for twins. F2 is100 Robux per frame, with two same-type heads charged twice and2× per-cycle production. No machine XP or offline production. Miner resale is10% of recorded fitted-part coin payments. Mud sells for1 coin and awards no XP.
+Spanners cost1,500 coins +16 Clay +12 Copper and have10 repair uses. Single and twin repairs both use1 charge plus the rounded repair-ore bill, doubled for twins. F2 is100 Gems per frame, with two same-type heads charged twice and2× per-cycle production. No machine XP or offline production. Miner resale is10% of recorded fitted-part coin payments. Mud sells for1 coin and awards no XP.
 
 Ground torches:1,000 gold coins +10 Coal each at the item shop, with coal taken from bag then warehouse. One bag space each;5 minutes burning while held, with final30-second smooth fade. Storage pauses wear. Placement preserves wear and consumes it five times more slowly:25 minutes fresh, final150-second smooth fade. Placed torches are shared and cannot be picked up. No XP or resale payout from placement.
 
@@ -86,7 +86,7 @@ Dorin offers one permanent personal minecart for5,000 coins and20 Bauxite held i
 
 Torch end-of-life presentation: during the existing final30 held /150 placed seconds, flame size, brightness and light range smoothly decrease from100% to20%, then extinguish at expiry. Forest torch sight bonus and reach shrink with the light range. Burn duration, storage pause and placement wear stay unchanged. Legacy FlickerSeconds configuration names now specify this fade window.
 
-Village teleport orb prices (1Nov2026): one orb20 Robux, three orbs40 Robux. Each orb retains three teleport charges. Standard four-use energy drink50 Robux; pedlar25 at the existing half-price discount. Roblox catalog prices verified, managed pricing disabled.
+Village teleport orb prices (1Nov2026): one orb20 Gems, three orbs40 Gems. Each orb retains three teleport charges. Standard four-use energy drink50 Gems; pedlar25 at the existing half-price discount.
 
 
 Historical schedule (4 November 2026): Miner engine E1–E10 unlock levels are 10/22/30/40/50/62/70/80/90/99; basket B1–B10 levels are 10/17/27/38/48/58/68/77/88/97. Starter parts still unlock together at10 so a complete miner can be built. Later basket/engine levels are all distinct; heads, prices, ore recipes, output and capacity remain unchanged. All levels2–100 retain an unlock and every recipe is obtainable by its required level. Existing owned parts and builds are preserved.
@@ -100,7 +100,7 @@ Personal, once per matching UTC date1–25December, repeating each year without 
 
 ### Special pickaxes
 
-| After | Pickaxe | Level | Target Robux | Ore cap |
+| After | Pickaxe | Level | Gems | Ore cap |
 | --- | --- | ---: | ---: | --- |
 | Iron | Emberfang | 2 | 10 | Coal |
 | Hardened steel | Stormreaver | 10 | 20 | Sphalerite |
@@ -110,4 +110,8 @@ Personal, once per matching UTC date1–25December, repeating each year without 
 | Diamond tip | Bloodmoon | 134 | 80 | Beryl |
 | Nanodiamond | Aurora Crown | 164 | 100 | Diamond |
 
-Specials use twice the preceding pickaxe's durability, the midpoint strength of the adjacent tools, the first tool's swing energy, and the midpoint swing time of the first two tools in each group. Ore and passage level gates still apply. Specials are consumable tools sold as repeatable developer products. Uncollected paid copies wait at the pickaxe shop until the player meets the level and bag requirements.
+Specials use twice the preceding pickaxe's durability, the midpoint strength of the adjacent tools, the first tool's swing energy, and the midpoint swing time of the first two tools in each group. Ore and passage level gates still apply. Specials are consumable tools bought with Gems. Uncollected paid copies wait at the pickaxe shop until the player meets the level and bag requirements.
+
+### Gem packs
+
+The HUD shows Gems to the left of coins. Clicking Gems or attempting an unaffordable Gem purchase opens the pack shop. The Pile grants 10 Gems for 10 Robux, the Bag 60 for 50, and the Chest 135 for 100. The larger packs grant 20% and 35% more Gems per Robux than the Pile. Gems and permanent Gem unlocks survive a gameplay reset.

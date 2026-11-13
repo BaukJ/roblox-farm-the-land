@@ -39,7 +39,7 @@ local function execute(player,action,value)
   local deadline=resetRequests[player];resetRequests[player]=nil
   if not deadline or os.clock()>deadline then return "Reset expired. Tap Reset progress again." end
   local characterReady=require(script.Parent.ProgressReset).Execute(player)
-  return characterReady==false and "Progress reset. Character reload was unavailable; please rejoin to respawn. Robux purchases are retained." or "Progress reset. You have ◉ 5 for a wooden pickaxe. Robux purchases are retained."
+  return characterReady==false and "Progress reset. Character reload was unavailable; please rejoin to respawn. Gems and permanent unlocks are retained." or "Progress reset. You have ◉ 5 for a wooden pickaxe. Gems and permanent unlocks are retained."
  elseif action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
  elseif action=="SummonPedlar" or action=="SummonDwarf" then
   local kind=action=="SummonPedlar" and "Pedlar" or "Dwarf"

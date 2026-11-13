@@ -1,6 +1,4 @@
 local Players=game:GetService("Players")
-local Marketplace=game:GetService("MarketplaceService")
-local RunService=game:GetService("RunService")
 local player=Players.LocalPlayer
 local remotes=game.ReplicatedStorage.Mining
 local Config=require(remotes.CommerceConfig)
@@ -18,7 +16,7 @@ local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,12);corner.
 local chestIcon=UI.Preview(treasure,"GoldChest");chestIcon.Size=UDim2.fromOffset(132,124);chestIcon.Position=UDim2.fromOffset(0,4)
 local amount=UI.Text(treasure,"",UDim2.new(1,-148,0,54),UDim2.fromOffset(140,24),28);amount.Font=Enum.Font.GothamBold;amount.TextColor3=Color3.fromRGB(255,211,111)
 local promise=UI.Text(treasure,"Sold to the first buyer",UDim2.new(1,-148,0,38),UDim2.fromOffset(140,76),15)
-local current;local prices={};local show
+local current;local show
 local function close()
  if current then remotes.MerchantRequest:FireServer("Close",current.Encounter) end
  current=nil;panel.Visible=false;player:SetAttribute("LocalMerchantActive",false);player:SetAttribute("LocalMerchantKind",nil)
@@ -65,32 +63,14 @@ local function layout()
  local scale=panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",panel)
  scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-110)/height)
 end
-local function priceFor(definition)
- local info=prices[definition.Id]
- if definition.Id>0 and info==nil then
-  prices[definition.Id]=false
-  task.spawn(function()
-   local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
-   prices[definition.Id]=ok and result or {};if current then show() end
-  end)
- end
- return info
-end
 show=function()
  if not current then return end
  local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
  cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
  message.Text="◉ "..compact(player.leaderstats.Cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player)
- local info=priceFor(definition)
- local preview=definition.Id==0 and RunService:IsStudio()
- current.CanBuy=(preview or info and info.IsForSale~=false and typeof(info.PriceInRobux)=="number") and not current.Reserved
- local caption
- if current.Reserved then caption=current.Buyer and "Finish your purchase to claim the chest" or "Another miner is claiming this chest"
- elseif preview then caption="Studio preview • no Robux charged"
- elseif definition.Id==0 then caption="Coming soon • \u{E002} "..definition.Price
- elseif info then caption=info.IsForSale~=false and info.PriceInRobux and "Buy for \u{E002} "..compact(info.PriceInRobux) or "Currently unavailable"
- else caption="Checking Roblox price…" end
+ current.CanBuy=not current.Reserved
+ local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for ◆ "..compact(definition.GemPrice).." gems"
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
@@ -99,8 +79,8 @@ show=function()
   UI.Affordability(torch,torchPrice,player.leaderstats.Cash.Value>=gold and available>=coal and Rules.BagUsed(player)-math.min(coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player))
   breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  "..UI.Requirement("◉ "..(Supplies.Bread.Price/2),player.leaderstats.Cash.Value<Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value>=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
-  local regular=priceFor(Config.Products.EnergyDrink)
-  drinkPrice.Text=info and info.PriceInRobux and regular and regular.PriceInRobux and "<s>\u{E002} "..compact(regular.PriceInRobux).."</s>  \u{E002} "..compact(info.PriceInRobux) or caption
+  local regular=Config.Products.EnergyDrink
+  drinkPrice.Text="<s>◆ "..compact(regular.GemPrice).."</s>  ◆ "..compact(definition.GemPrice).." gems"
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
  end
  layout()

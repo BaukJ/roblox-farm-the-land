@@ -42,13 +42,14 @@ end
 local function run(Service)
  local a,b=player(1),player(50);list={a,b}
  local calls=0;local success=true;local compete=false
- local commerce={PromptProduct=function(_,kind,amount,encounter)
+ local actor
+ local commerce={BuyWithGems=function(_,kind,amount)
   calls+=1;assert(kind=='GoldChest' and amount==5000,'Server owns displayed offer')
-  if compete then Service.Request(b,'Buy',encounter) end
+  if compete then Service.Request(b,'Buy',actor.Id) end
   return success,not success and 'declined' or nil,false
  end}
  Service.Start(commerce)
- local actor=Service.Spawn('Dwarf',10000)
+ actor=Service.Spawn('Dwarf',10000)
  Service.Step(0,10000);assert(actor.Holders[a] and actor.Holders[b],'Nearby players receive dialogue')
  assert(actor.Model.Remaining==300,"Countdown starts at remaining visit duration")
  Service.Step(0,10061);assert(actor.Model.Remaining==239,"Countdown advances without restarting the visit")
@@ -61,11 +62,7 @@ local function run(Service)
  -- Use a new player to avoid the intentional request cooldown.
  local c=player(1);list={a,b,c};Service.Step(0,10000)
  success=true;compete=true;Service.Request(c,'Buy',actor.Id)
- assert(calls==2 and actor.Reserved==c,'Concurrent second buyer cannot open a prompt')
- Service.CancelPurchase(c,actor.Id);assert(not actor.Reserved,'Cancellation releases chest')
- actor.Reserved=c;Service.Sold(a,actor.Id);assert(not actor.Model.Destroyed,'Wrong buyer cannot remove chest')
- Service.Sold(c,'wrong-encounter');assert(not actor.Model.Destroyed,'Wrong encounter cannot remove chest')
- Service.Sold(c,actor.Id);assert(actor.Model.Destroyed,'Successful buyer removes shared encounter')
+ assert(calls==2 and actor.Model.Destroyed,'Gem purchase sells the shared chest once')
  local nextActor=Service.Spawn('Dwarf',10000);list={a};Service.Step(0,10000)
  Service.Request(a,'Close',nextActor.Id);Service.Step(0,nextActor.Expires+1)
  assert(nextActor.Model.Destroyed,'Last dialogue closed permits expiry')
@@ -79,7 +76,7 @@ local function run(Service)
  Service.Step(0,10000)
  local breadCalls,drinkCalls=0,0
  commerce.RequestBread=function(p,discount)assert(p==buyer and discount==true);breadCalls+=1;return 'Bread' end
- commerce.PromptProduct=function(p,kind)assert(p==drinkBuyer and kind=='PedlarEnergyDrink');drinkCalls+=1;return true end
+ commerce.BuyWithGems=function(p,kind)assert(p==drinkBuyer and kind=='PedlarEnergyDrink');drinkCalls+=1;return true end
  Service.Request(buyer,'BuyBread',pedlar.Id);Service.Request(drinkBuyer,'Buy',pedlar.Id)
  assert(breadCalls==1 and drinkCalls==1,'Pedlar offers route to discounted server purchases');assert(buyer:GetAttribute('PedlarTipTriggered')==true,'Opening pedlar must trigger introduction')
  local torchBuyer=player(3);local distant=player(3);local unready=player(3)

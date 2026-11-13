@@ -39,7 +39,7 @@ reset=addAction("Reset progress","ResetProgress",function()
   local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text="Reset progress" end end)
  end
 end);reset.BackgroundColor3=Color3.fromRGB(130,60,56)
-UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Robux purchases",UDim2.new(1,-24,0,42),UDim2.new(0,12,1,-44),12)
+UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Gems and permanent unlocks",UDim2.new(1,-24,0,42),UDim2.new(0,12,1,-44),12)
 local dateOpen=false;local update
 local datePanel=Instance.new("Frame");datePanel.Name="EventDatePopup";datePanel.AnchorPoint=Vector2.new(.5,.5);datePanel.Position=UDim2.fromScale(.5,.5);datePanel.Size=UDim2.fromOffset(460,364);datePanel.BackgroundColor3=UI.Colors.Panel;datePanel.BorderSizePixel=0;datePanel.Visible=false;datePanel.Parent=gui
 Instance.new("UICorner",datePanel).CornerRadius=UDim.new(0,12)

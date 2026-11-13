@@ -14,8 +14,6 @@ local UI=require(remotes.UI)
 local compact=require(remotes.NumberFormat).Compact
 local BagModel=require(remotes.BagModel)
 local MinerPreview=require(remotes.MinerPreview)
-local Marketplace=game:GetService("MarketplaceService")
-local passInfo={}
 local StarterGui=game:GetService("StarterGui")
 local hiddenCore={}
 local function menuCore(active)
@@ -119,18 +117,7 @@ local function updateHeader()
   local level=Progression.PlayerLevel(player)
   local spaceReady=Progression.Level(player,"WarehouseCapacity")<Config.Upgrades.WarehouseCapacity.MaxLevel
    and level>=Progression.UpgradeRequiredLevel(player,"WarehouseCapacity")
-  local pass=CommerceConfig.Passes.DoubleShelves
-  if pass.Id>0 and not player:GetAttribute("DoubleShelvesOwned") and passInfo[pass.Id]==nil then
-   passInfo[pass.Id]=false
-   task.spawn(function()
-    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,pass.Id,Enum.InfoType.GamePass)
-    passInfo[pass.Id]=ok and result or {}
-    refresh()
-   end)
-  end
-  local info=passInfo[pass.Id]
   local shelvesReady=not player:GetAttribute("DoubleShelvesOwned")
-   and (pass.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux~=nil)
   local pulse=.5+.5*math.sin(os.clock()*4)
   local dropOffReady=Access.Allowed(level,"OreDropOff") and not player:GetAttribute("OreDropOffOwned")
   local glowing=mode=="Warehouse" and (spaceReady or shelvesReady or dropOffReady)
@@ -162,15 +149,11 @@ local function quoteText(quote,separator,shortFrame)
  end
  return table.concat(costs,separator or " • ")
 end
+local function gemPrice(definition)
+ return "◆ "..compact(definition.GemPrice).." gems"
+end
 local function doubleFramePrice()
- local d=CommerceConfig.Products.DoubleFrame;local info=passInfo[d.Id]
- if info==nil and d.Id>0 then
-  passInfo[d.Id]=false;task.spawn(function()
-   local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,d.Id,Enum.InfoType.Product)
-   passInfo[d.Id]=ok and result or {};refresh()
-  end)
- end
- return info and info.IsForSale and info.PriceInRobux and (utf8.char(0xE002).." "..compact(info.PriceInRobux)) or "Checking price…"
+ return gemPrice(CommerceConfig.Products.DoubleFrame)
 end
 local function minerCost(q) return quoteText(q," + ",true) end
 local function affordable(quote,ignoreLevel)
@@ -300,19 +283,7 @@ local function drawPickaxes()
    local level=Progression.PlayerLevel(player)
    if product then
     local pending=player:GetAttribute("PendingPickaxe_"..id) or 0
-    local info=passInfo[product.Id]
-    if pending>0 then cost.Text="Collect ("..pending..")"
-    elseif product.Id==0 then cost.Text="Coming soon"
-    elseif info==nil or info==false then cost.Text="Checking price…"
-    elseif info.IsForSale and info.PriceInRobux then cost.Text="\u{E002} "..compact(info.PriceInRobux)
-    else cost.Text="Unavailable" end
-    if product.Id>0 and info==nil then
-     passInfo[product.Id]=false
-     task.spawn(function()
-      local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,product.Id,Enum.InfoType.Product)
-      passInfo[product.Id]=ok and result or {};refresh()
-     end)
-    end
+    cost.Text=pending>0 and "Collect ("..pending..")" or gemPrice(product)
     row.BackgroundColor3=Color3.fromRGB(28,34,49):Lerp(d.Color,.13)
     text.TextColor3=d.Color;cost.TextColor3=d.Color
    else
@@ -373,12 +344,7 @@ local function drawUpgrades()
   local row,text,cost=tile(grid,"Buy"..kind,kind,Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
    text.Text=definition.Name
-   local info=passInfo[definition.Id]
-   cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
-   if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()
-    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
-    passInfo[definition.Id]=ok and result or {};refresh()
-   end) end
+   cost.Text=gemPrice(definition)
   end)
  end
  do
@@ -399,21 +365,14 @@ local function drawUpgrades()
   caption.Text="Energy drink (4 full energy refills)"
   local definition=CommerceConfig.Products.EnergyDrink
   watch(function()
-   local info=passInfo[definition.Id]
-   price.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
-   if info==nil then passInfo[definition.Id]=false;task.spawn(function()
-    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)
-    passInfo[definition.Id]=ok and result or {};refresh()
-   end) end
+   price.Text=gemPrice(definition)
   end)
  end
  end
  for _,kind in ipairs(warehousePage and {"DoubleShelves"} or {"SecondPouch"}) do
   local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
   local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "DoubleShelves",Color3.fromRGB(213,178,90),function()
-   local info=passInfo[definition.Id]
-   if pouch and player:GetAttribute("SecondPouchOwned") then request("SecondBag");return end
-   if definition.Id==0 and RunService:IsStudio() or info and info.IsForSale and info.PriceInRobux then request(pouch and "SecondBag" or "DoubleShelves") end
+   request(pouch and "SecondBag" or "DoubleShelves")
   end)
   local preview,shownLevel
   watch(function()
@@ -425,18 +384,7 @@ local function drawUpgrades()
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=level end
    end
    if owned then cost.Text=pouch and (rank>=10 and "Max rank" or quoteText(Progression.SecondPouchQuote(player))) or "Owned"
-   elseif definition.Id==0 then cost.Text=RunService:IsStudio() and "Studio preview • no Robux charged" or "Coming soon • \u{E002} "..definition.Price
-   else
-    local info=passInfo[definition.Id]
-    cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or info and "Currently unavailable" or "Checking price…"
-    if info==nil then
-     passInfo[definition.Id]=false
-     task.spawn(function()
-      local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.GamePass)
-      passInfo[definition.Id]=ok and result or {};refresh()
-     end)
-    end
-   end
+   else cost.Text=gemPrice(definition) end
    row.BackgroundColor3=owned and Color3.fromRGB(49,51,56) or UI.Colors.Row
    if pouch and owned and rank<10 then local q=Progression.SecondPouchQuote(player);UI.Affordability(row,cost,affordable(q,true),q.RequiredLevel,Progression.PlayerLevel(player)) end
    UI.Completed(row,cost,owned and (not pouch or rank>=10))
@@ -455,7 +403,7 @@ local function drawUpgrades()
    UI.Completed(row,cost,owned)
   end)
  else
-  UI.Text(footer,"Bag upgrades: gold coins. Permanent extras: Robux.",UDim2.fromScale(1,1))
+  UI.Text(footer,"Bag upgrades: gold coins. Permanent extras: gems.",UDim2.fromScale(1,1))
  end
 end
 local function drawSell()
@@ -755,7 +703,7 @@ local function drawMinerShop()
  UI.Button(UI.Row(body,38),editingMiner and "← Miner menu • EDIT MINER" or "← Miner menu • NEW MINER",UDim2.fromScale(1,1),nil,function() minerPage=nil;editingMiner=nil;picker=nil;render() end)
  if editingMiner then
   local item=miners:FindFirstChild(editingMiner)
-  local sell=UI.Button(UI.Row(body,42),(confirmSell==editingMiner and "CONFIRM SALE" or "SELL MINER").." • ◉ "..compact(item and Rules.Resale(item) or 0).." • no ore / Robux refund",UDim2.fromScale(1,1),nil,function() if confirmSell~=editingMiner then confirmSell=editingMiner;render();return end;request("SellMiner",editingMiner);confirmSell=nil;minerPage=nil;editingMiner=nil;picker=nil;render() end);sell.Name="SellMiner"
+  local sell=UI.Button(UI.Row(body,42),(confirmSell==editingMiner and "CONFIRM SALE" or "SELL MINER").." • ◉ "..compact(item and Rules.Resale(item) or 0).." • no ore or gem refund",UDim2.fromScale(1,1),nil,function() if confirmSell~=editingMiner then confirmSell=editingMiner;render();return end;request("SellMiner",editingMiner);confirmSell=nil;minerPage=nil;editingMiner=nil;picker=nil;render() end);sell.Name="SellMiner"
  end
  local stageHeight=editingMiner and 94 or 46
  local stage=UI.Row(body,math.max(150,body.AbsoluteSize.Y-stageHeight)); stage.Name="MinerBuildStage"

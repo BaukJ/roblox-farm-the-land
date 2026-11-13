@@ -9,6 +9,7 @@ local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
 local Shop=require(script.Parent.ShopService)
 local Items=require(script.Parent.BagItems)
+local Economy=require(script.Parent.Economy)
 local NumberFormat=require(game.ReplicatedStorage.Mining.NumberFormat)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Drinks=require(script.Parent.DrinkTools)
@@ -36,7 +37,7 @@ function Service.Sync(player)
    local ok,owned=true,false
    if d.Id>0 then ok,owned=pcall(Marketplace.UserOwnsGamePassAsync,Marketplace,player.UserId,d.Id) end
    if not player.Parent then return false end
-   if ok and d.Id>0 then player:SetAttribute(kind.."Owned",owned) end
+   if ok and d.Id>0 then player:SetAttribute(kind.."Owned",owned or (kind=="DoubleShelves" and player:GetAttribute("GemShelvesOwned")==true)) end
    player:SetAttribute(kind.."Verified",ok);all=all and ok
   end
  end
@@ -44,20 +45,21 @@ function Service.Sync(player)
 end
 function Service.RequestShelves(player)
  if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"WarehouseShop") then return "Visit the warehouse." end
- if busy[player] then return end
  if player:GetAttribute("DoubleShelvesOwned")==true then return "Double shelves are already owned." end
- local id=Config.Passes.DoubleShelves.Id
- if id==0 then
-  if RunService:IsStudio() then player:SetAttribute("DoubleShelvesOwned",true);return "Studio preview: double shelves. No Robux charged." end
-  return "Double shelves are not on sale yet."
+ if busy[player] then return end
+ if not player:GetAttribute("DoubleShelvesVerified") then
+  busy[player]=true;Service.Sync(player);busy[player]=nil
+  if not player:GetAttribute("DoubleShelvesVerified") then return "Unable to check shelf ownership. Please try again." end
+  if player:GetAttribute("DoubleShelvesOwned") then return "Double shelves are already owned." end
+  if not Shop.Near(player,"WarehouseShop") then return "Visit the warehouse." end
  end
- busy[player]=true
- Service.Sync(player)
- local verified=player:GetAttribute("DoubleShelvesVerified")==true
- local ok=true
- if verified and not player:GetAttribute("DoubleShelvesOwned") then ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id) end
- busy[player]=nil
- if not verified or not ok then return "Unable to open the purchase. Please try again." end
+ local paid,message=Economy.SpendGems(player,Config.Passes.DoubleShelves.GemPrice)
+ if not paid then return message end
+ player:SetAttribute("GemShelvesOwned",true)
+ player:SetAttribute("DoubleShelvesOwned",true)
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ return "Double shelves unlocked."
 end
 local function canCollectPickaxe(player,id)
  local pick=GameConfig.Pickaxes[id]
@@ -83,18 +85,23 @@ function Service.RequestPickaxe(player,id)
   task.spawn(Profiles.Save,player,false)
   return GameConfig.Pickaxes[id].Name.." added to your bag."
  end
- local _,message=Service.PromptProduct(player,id)
- return message
+ local paid,message=Economy.SpendGems(player,product.GemPrice)
+ if not paid then return message end
+ deliverPickaxe(player,id)
+ Shop.Give(player,true)
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ return GameConfig.Pickaxes[id].Name.." added to your bag."
 end
 function Service.RequestCoinChest(player,kind)
  if kind~="SmallCoinChest" and kind~="LargeCoinChest" then return end
- local _,message=Service.PromptProduct(player,kind)
+ local _,message=Service.BuyWithGems(player,kind)
  return message
 end
 function Service.RequestOrb(player,kind)
  if kind~="TeleportCrystal" and kind~="TeleportCrystalPack" then return end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Your bag is full. Make room for a village teleport orb." end
- local _,message=Service.PromptProduct(player,kind)
+ local _,message=Service.BuyWithGems(player,kind)
  return message
 end
 function Service.RequestBread(player,pedlar)
@@ -128,12 +135,11 @@ end
 function Service.RequestDoubleFrame(player)
  if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"MinersShop") then return "Visit the miners workshop." end
  if Progression.PlayerLevel(player)<GameConfig.MinersLevel then return "The miners workshop unlocks at level 10." end
- if Config.Products.DoubleFrame.Id==0 then return "Double frames are not on sale yet." end
- local _,message=Service.PromptProduct(player,"DoubleFrame");return message
+ local _,message=Service.BuyWithGems(player,"DoubleFrame");return message
 end
 function Service.RequestDrink(player)
  if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
- local _,message=Service.PromptProduct(player,"EnergyDrink")
+ local _,message=Service.BuyWithGems(player,"EnergyDrink")
  return message
 end
 function Service.CollectSupply(player,kind)
@@ -157,47 +163,47 @@ function Service.UseDrink(player)
  task.spawn(Profiles.Save,player,false)
  return "Energy fully restored."
 end
--- Called only after the merchant has validated distance, dialogue and reservation.
-function Service.PromptProduct(player,kind,amount,encounter)
+-- Merchant callers validate the encounter and supply the server-authored quote.
+function Service.BuyWithGems(player,kind,amount)
  local definition=Config.Products[kind]
+ if not definition or not definition.GemPrice then return false end
  local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
- if not definition or not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
- if busy[player] or prompting[player] then return false,"A purchase is already open." end
- if definition.Pickaxe and definition.Id==0 then return false,"This pickaxe is not on sale yet." end
  if drink and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
- if kind=="DoubleFrame" and definition.Id==0 then return false,"Double frames are not on sale yet." end
- if definition.Id==0 then
-  if not RunService:IsStudio() then return false,"This item is not on sale yet." end
-  if definition.Crystals then player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+definition.Crystals);Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
-  elseif drink then player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
-  else player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+(amount or Offers.ShopChestGold(Progression.PlayerLevel(player),kind)));Service.RedeemGold(player) end
+ local paid,message=Economy.SpendGems(player,definition.GemPrice)
+ if not paid then return false,message end
+ local result
+ if kind=="DoubleFrame" then
+  player:SetAttribute("DoubleFrames",(player:GetAttribute("DoubleFrames") or 0)+1)
+  result="Double frame added."
+ elseif definition.Crystals then
+  player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+definition.Crystals)
+  Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
+  result=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Remaining orbs are waiting at the item shop." or "Village teleport orbs added to your bag."
+ elseif drink then
+  player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1)
+  Drinks.Deliver(player,{EnergyDrinks=1});Drinks.Sync(player)
   if kind=="PedlarEnergyDrink" then QuestRules.PedlarPurchase(player) end
-  task.spawn(Profiles.Save,player,false)
-  return true,"Studio preview only. No Robux charged.",true
+  result="Energy drink added to your bag."
+ else
+  amount=amount or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
+  local before=player.leaderstats.Cash.Value
+  player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
+  Service.RedeemGold(player)
+  feedback:FireClient(player,"Gold chest purchased.","CoinPurchase",{Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value})
  end
- if not Profiles.CanPurchase(player) then return false,"Purchases are unavailable right now. Please rejoin and try again." end
- busy[player]=true
- if kind=="SmallCoinChest" or kind=="LargeCoinChest" then
-  local floor=kind.."OfferFloor"
-  player:SetAttribute(floor,math.max(player:GetAttribute(floor) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind)))
-  if not Profiles.Save(player,false) then busy[player]=nil;return false,"The offer could not be prepared. Please try again." end
- end
- if kind=="GoldChest" then
-  -- Save the exact offer before prompting, so a disconnect/retry honours it.
-  player:SetAttribute("GoldOfferFloor",math.max(amount,player:GetAttribute("GoldOfferFloor") or 0))
-  player:SetAttribute("PendingGoldAmount",amount);player:SetAttribute("PendingGoldEncounter",encounter);player:SetAttribute("PendingGoldProduct",definition.Id)
-  if not Profiles.Save(player,false) then Service.ClearQuote(player);busy[player]=nil;return false,"The offer could not be prepared. Please try again." end
- end
- if not player.Parent or not Profiles.CanPurchase(player) then busy[player]=nil;return false,"Purchase interrupted. Please rejoin." end
- prompting[player]={Kind=kind,Encounter=encounter}
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ return true,result
+end
+function Service.RequestGemPack(player,kind)
+ local definition=typeof(kind)=="string" and Config.Products[kind]
+ if not definition or not definition.Gems or not player:GetAttribute("ProfileReady") then return end
+ if busy[player] or prompting[player] then return "A purchase is already open." end
+ if definition.Id==0 then return "Gem packs are coming soon." end
+ if not Profiles.CanPurchase(player) then return "Purchases are unavailable right now. Please rejoin and try again." end
+ prompting[player]={Kind=kind}
  local ok=pcall(Marketplace.PromptProductPurchase,Marketplace,player,definition.Id)
- busy[player]=nil
- if not ok then
-  prompting[player]=nil
-  if kind=="GoldChest" then Service.ClearQuote(player);task.spawn(Profiles.Save,player,false) end
-  return false,"The Roblox purchase could not be opened."
- end
- return true
+ if not ok then prompting[player]=nil;return "The Roblox purchase could not be opened." end
 end
 function Service.ProcessReceipt(receipt)
  local kind
@@ -217,7 +223,9 @@ function Service.ProcessReceipt(receipt)
  local pickaxeDelivered=false
  local encounter=player:GetAttribute("PendingGoldEncounter")
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
-  if pickaxe then
+  if Config.Products[kind].Gems then
+   player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+Config.Products[kind].Gems)
+  elseif pickaxe then
    if canCollectPickaxe(player,kind) then
     local key="PendingPickaxe_"..kind
     player:SetAttribute(key,(player:GetAttribute(key) or 0)+1)
@@ -246,10 +254,12 @@ function Service.ProcessReceipt(receipt)
  if awarded then
   player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
   Drinks.Sync(player)
-  prompting[player]=nil
+  if prompting[player] and prompting[player].Kind==kind then prompting[player]=nil end
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
   local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag.") or "Your chest of gold coins is yours!"
-  if pickaxe then
+  if Config.Products[kind].Gems then
+   message=Config.Products[kind].Gems.." gems added."
+  elseif pickaxe then
    if pickaxeDelivered then Shop.Give(player,true) end
    local name=GameConfig.Pickaxes[kind].Name
    message=pickaxeDelivered and name.." added to your bag." or name.." is waiting for you at the pickaxe shop."
