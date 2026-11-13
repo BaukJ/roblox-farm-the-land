@@ -37,7 +37,8 @@ local gui=Instance.new("ScreenGui"); gui.Name="GameInterface"; gui.IgnoreGuiInse
 local panel=Instance.new("Frame"); panel.Name="MainPanel"; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
 panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundTransparency=UI.ShopPanelTransparency;panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new("UISizeConstraint"); limits.MaxSize=Vector2.new(1400,1100); limits.Parent=panel
-local title=UI.Text(panel,"",UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name="ShopHeading"
+local title=UI.Text(panel,"",UDim2.new(1,-76,0,24),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name="ShopHeading"
+local balances=UI.Text(panel,"",UDim2.new(1,-76,0,18),UDim2.fromOffset(12,28),12);balances.Name="ShopBalances"
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new("Frame"); footer.Name="Footer"; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,"",UDim2.fromOffset(24,38),UDim2.new(.5,0,0,50),16)
@@ -125,10 +126,12 @@ local function updateHeader()
   upgradeGlow.Transparency=.1+.5*pulse
   warehouseUpgrades.BackgroundColor3=glowing and upgradeBase:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or upgradeBase
  end
- title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,42)
+ title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,24)
+ balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
   local wallet=UI.WalletText(compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
-  title.Text=(titles[mode] or mode).."\n<font size=\"12\">"..UI.GoldText(wallet).."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player)).."</font>"
+  title.Text=titles[mode] or mode
+  balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
 end
 refresh=function() updateHeader();for _,fn in ipairs(refreshers) do fn() end end

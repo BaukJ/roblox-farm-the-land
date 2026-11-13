@@ -2507,9 +2507,41 @@ function UI.Requirement(text,missing)
  return missing and &apos;&lt;font color=&quot;#F46F69&quot;&gt;&apos;..text..&apos;&lt;/font&gt;&apos; or text
 end
 UI.Colors.Gems=Color3.fromRGB(114,244,157)
+local gemMarker=&quot;■&quot;
 function UI.GemText(amount,shortage)
- local icon=&apos;&lt;font color=&quot;#72F49D&quot;&gt;&lt;font size=&quot;16&quot;&gt;❖&lt;/font&gt;&lt;/font&gt;&apos;
- return icon..&apos; &lt;font color=&quot;&apos;..(shortage and &quot;#F46F69&quot; or &quot;#72F49D&quot;)..&apos;&quot;&gt;&apos;..amount..&apos;&lt;/font&gt;&apos;
+ local icon=&apos;&lt;font transparency=&quot;1&quot;&gt;&apos;..gemMarker..&apos;&lt;/font&gt;&apos;
+ return icon..&apos; &lt;font color=&quot;&apos;..(shortage and &quot;#F46F69&quot; or &quot;#72F49D&quot;)..&apos;&quot;&gt;&apos;..amount..&apos;&lt;/font&gt;&apos;
+end
+-- Native GUI facets keep the currency icon available without a hosted image.
+local gemFacets={
+ {&quot;184836&quot;,{{3,11},{9,5},{23,5},{29,11},{16,28}}},
+ {&quot;248A54&quot;,{{3,11},{12,11},{16,28}}},
+ {&quot;35C87B&quot;,{{12,11},{20,11},{16,28}}},
+ {&quot;248A54&quot;,{{20,11},{29,11},{16,28}}},
+ {&quot;72EDAB&quot;,{{9,5},{23,5},{20,11},{12,11}}},
+ {&quot;BCFFD7&quot;,{{3,11},{9,5},{12,11}}},
+ {&quot;F0FFF5&quot;,{{11,4},{12,7},{15,8},{12,9},{11,12},{10,9},{7,8},{10,7}}},
+}
+local function brilliant(parent)
+ local icon=Instance.new(&quot;Frame&quot;);icon.Name=&quot;BrilliantGem&quot;;icon.BackgroundTransparency=1;icon.AnchorPoint=Vector2.new(.5,.5);icon.Parent=parent
+ for _,facet in gemFacets do
+  local color,points=Color3.fromHex(facet[1]),facet[2]
+  for y=4,27 do
+   local edges={}
+   for i,a in points do
+    local b=points[i%#points+1]
+    if (a[2]&gt;y+.5)~=(b[2]&gt;y+.5) then
+     table.insert(edges,a[1]+(b[1]-a[1])*(y+.5-a[2])/(b[2]-a[2]))
+    end
+   end
+   if #edges==2 then
+    local left,right=math.min(edges[1],edges[2]),math.max(edges[1],edges[2])
+    local strip=Instance.new(&quot;Frame&quot;);strip.BorderSizePixel=0;strip.BackgroundColor3=color
+    strip.Position=UDim2.fromScale(left/32,y/32);strip.Size=UDim2.fromScale((right-left)/32,1/32);strip.Parent=icon
+   end
+  end
+ end
+ return icon
 end
 function UI.WalletText(coins,gems)
  return &quot;◉ &quot;..coins..&quot;  •  &quot;..UI.GemText(gems)
@@ -2533,12 +2565,81 @@ function UI.GoldText(text,shortage)
 end
 function UI.BindGold(label)
  local raw,last=label.Text,nil
+ local icons={}
+ local watchesLayout=false
+ local layoutQueued=false
+ local function layoutGems()
+  layoutQueued=false
+  if #icons==0 or not label.Parent then return end
+  local size=label.TextSize
+  local bounds=label.AbsoluteSize
+  local textService=game:GetService(&quot;TextService&quot;)
+  local function width(value)
+   return textService:GetTextSize(value,size,label.Font,Vector2.new(100000,100000)).X
+  end
+  if label.TextScaled then
+   local constraint=label:FindFirstChildOfClass(&quot;UITextSizeConstraint&quot;)
+   local minimum=constraint and constraint.MinTextSize or 1
+   size=constraint and constraint.MaxTextSize or 100
+   local content=label.ContentText
+   while size&gt;minimum and (width(content)&gt;bounds.X or size&gt;bounds.Y) do size-=1 end
+  end
+  local lines={}
+  for paragraph in (label.ContentText..&quot;\n&quot;):gmatch(&quot;(.-)\n&quot;) do
+   local line=&quot;&quot;
+   for word,space in paragraph:gmatch(&quot;(%S+)(%s*)&quot;) do
+    if label.TextWrapped and line~=&quot;&quot; and width(line..word)&gt;bounds.X then
+     table.insert(lines,line:match(&quot;^(.-)%s*$&quot;));line=&quot;&quot;
+    end
+    line..=word..space
+   end
+   table.insert(lines,line:match(&quot;^(.-)%s*$&quot;))
+  end
+  local lineHeight=math.max(size,label.TextBounds.Y/math.max(1,#lines))
+  local height=lineHeight*#lines
+  local y=label.TextYAlignment==Enum.TextYAlignment.Top and 0
+   or label.TextYAlignment==Enum.TextYAlignment.Bottom and bounds.Y-height or (bounds.Y-height)/2
+  local index=0
+  for _,line in lines do
+   local free=bounds.X-width(line)
+   local x=label.TextXAlignment==Enum.TextXAlignment.Left and 0
+    or label.TextXAlignment==Enum.TextXAlignment.Right and free or free/2
+   local cursor=1
+   while true do
+    local first,finish=line:find(gemMarker,cursor,true)
+    if not first then break end
+    index+=1
+    local icon=icons[index]
+    local iconSize=math.round(size*1.15)
+    if icon then
+     icon.Position=UDim2.fromOffset(x+width(line:sub(1,first-1))+width(gemMarker)/2,y+lineHeight/2)
+     icon.Size=UDim2.fromOffset(iconSize,iconSize)
+     icon.Visible=y&gt;=-1 and y+lineHeight&lt;=bounds.Y+1
+    end
+    cursor=finish+1
+   end
+   y+=lineHeight
+  end
+ end
+ local function queueLayout()
+  if #icons&gt;0 and not layoutQueued then layoutQueued=true;task.defer(layoutGems) end
+ end
  local function update()
   if label.Text~=last then raw=label.Text end
   local formatted=UI.GoldText(raw,label:GetAttribute(&quot;CoinShortage&quot;)==true)
   if formatted~=raw or raw:find(&quot;&lt;font&quot;,1,true) then label.RichText=true end
   last=formatted
   if label.Text~=formatted then label.Text=formatted end
+  local _,count=formatted:gsub(gemMarker,&quot;&quot;)
+  while #icons&gt;count do table.remove(icons):Destroy() end
+  while #icons&lt;count do table.insert(icons,brilliant(label)) end
+  if count&gt;0 and not watchesLayout then
+   watchesLayout=true
+   for _,property in {&quot;AbsoluteSize&quot;,&quot;TextBounds&quot;,&quot;TextSize&quot;,&quot;TextXAlignment&quot;,&quot;TextYAlignment&quot;,&quot;Font&quot;,&quot;TextScaled&quot;,&quot;TextWrapped&quot;,&quot;ZIndex&quot;} do
+    label:GetPropertyChangedSignal(property):Connect(queueLayout)
+   end
+  end
+  queueLayout()
  end
  label:GetPropertyChangedSignal(&quot;Text&quot;):Connect(update)
  label:GetAttributeChangedSignal(&quot;CoinShortage&quot;):Connect(update)
@@ -14441,7 +14542,8 @@ local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;GameInterface&quot
 local panel=Instance.new(&quot;Frame&quot;); panel.Name=&quot;MainPanel&quot;; panel.AnchorPoint=Vector2.new(.5,.5); panel.Position=UDim2.fromScale(.5,.43)
 panel.Size=UDim2.fromScale(.92,.72); panel.BackgroundTransparency=UI.ShopPanelTransparency;panel.BackgroundColor3=UI.Colors.Panel; panel.Visible=false; panel.Parent=gui
 local limits=Instance.new(&quot;UISizeConstraint&quot;); limits.MaxSize=Vector2.new(1400,1100); limits.Parent=panel
-local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,42),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name=&quot;ShopHeading&quot;
+local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,24),UDim2.fromOffset(12,4),20); title.Font=Enum.Font.GothamBold;title.Name=&quot;ShopHeading&quot;
+local balances=UI.Text(panel,&quot;&quot;,UDim2.new(1,-76,0,18),UDim2.fromOffset(12,28),12);balances.Name=&quot;ShopBalances&quot;
 local body=UI.Scroll(panel,UDim2.new(1,-24,1,-134),UDim2.fromOffset(12,50))
 local footer=Instance.new(&quot;Frame&quot;); footer.Name=&quot;Footer&quot;; footer.Size=UDim2.new(1,-24,0,72); footer.Position=UDim2.new(0,12,1,-80); footer.BackgroundTransparency=1; footer.Parent=panel
 local toast=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(24,38),UDim2.new(.5,0,0,50),16)
@@ -14529,10 +14631,12 @@ local function updateHeader()
   upgradeGlow.Transparency=.1+.5*pulse
   warehouseUpgrades.BackgroundColor3=glowing and upgradeBase:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or upgradeBase
  end
- title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,42)
+ title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,24)
+ balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
   local wallet=UI.WalletText(compact(cash.Value),compact(player:GetAttribute(&quot;Gems&quot;) or 0))
-  title.Text=(titles[mode] or mode)..&quot;\n&lt;font size=\&quot;12\&quot;&gt;&quot;..UI.GoldText(wallet)..&quot;  •  Bag &quot;..compact(Rules.BagUsed(player))..&quot;/&quot;..compact(Progression.Capacity(player))..&quot;&lt;/font&gt;&quot;
+  title.Text=titles[mode] or mode
+  balances.Text=wallet..&quot;  •  Bag &quot;..compact(Rules.BagUsed(player))..&quot;/&quot;..compact(Progression.Capacity(player))
  end
 end
 refresh=function() updateHeader();for _,fn in ipairs(refreshers) do fn() end end

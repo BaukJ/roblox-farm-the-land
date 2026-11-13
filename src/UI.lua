@@ -72,9 +72,41 @@ function UI.Requirement(text,missing)
  return missing and '<font color="#F46F69">'..text..'</font>' or text
 end
 UI.Colors.Gems=Color3.fromRGB(114,244,157)
+local gemMarker="■"
 function UI.GemText(amount,shortage)
- local icon='<font color="#72F49D"><font size="16">❖</font></font>'
- return icon..' <font color="'..(shortage and "#F46F69" or "#72F49D")..'">'..amount..'</font>'
+ local icon='<font transparency="1">'..gemMarker..'</font>'
+ return icon..' <font color="'..(shortage and "#F46F69" or "#72F49D")..'">'..amount..'</font>'
+end
+-- Native GUI facets keep the currency icon available without a hosted image.
+local gemFacets={
+ {"184836",{{3,11},{9,5},{23,5},{29,11},{16,28}}},
+ {"248A54",{{3,11},{12,11},{16,28}}},
+ {"35C87B",{{12,11},{20,11},{16,28}}},
+ {"248A54",{{20,11},{29,11},{16,28}}},
+ {"72EDAB",{{9,5},{23,5},{20,11},{12,11}}},
+ {"BCFFD7",{{3,11},{9,5},{12,11}}},
+ {"F0FFF5",{{11,4},{12,7},{15,8},{12,9},{11,12},{10,9},{7,8},{10,7}}},
+}
+local function brilliant(parent)
+ local icon=Instance.new("Frame");icon.Name="BrilliantGem";icon.BackgroundTransparency=1;icon.AnchorPoint=Vector2.new(.5,.5);icon.Parent=parent
+ for _,facet in gemFacets do
+  local color,points=Color3.fromHex(facet[1]),facet[2]
+  for y=4,27 do
+   local edges={}
+   for i,a in points do
+    local b=points[i%#points+1]
+    if (a[2]>y+.5)~=(b[2]>y+.5) then
+     table.insert(edges,a[1]+(b[1]-a[1])*(y+.5-a[2])/(b[2]-a[2]))
+    end
+   end
+   if #edges==2 then
+    local left,right=math.min(edges[1],edges[2]),math.max(edges[1],edges[2])
+    local strip=Instance.new("Frame");strip.BorderSizePixel=0;strip.BackgroundColor3=color
+    strip.Position=UDim2.fromScale(left/32,y/32);strip.Size=UDim2.fromScale((right-left)/32,1/32);strip.Parent=icon
+   end
+  end
+ end
+ return icon
 end
 function UI.WalletText(coins,gems)
  return "◉ "..coins.."  •  "..UI.GemText(gems)
@@ -98,12 +130,81 @@ function UI.GoldText(text,shortage)
 end
 function UI.BindGold(label)
  local raw,last=label.Text,nil
+ local icons={}
+ local watchesLayout=false
+ local layoutQueued=false
+ local function layoutGems()
+  layoutQueued=false
+  if #icons==0 or not label.Parent then return end
+  local size=label.TextSize
+  local bounds=label.AbsoluteSize
+  local textService=game:GetService("TextService")
+  local function width(value)
+   return textService:GetTextSize(value,size,label.Font,Vector2.new(100000,100000)).X
+  end
+  if label.TextScaled then
+   local constraint=label:FindFirstChildOfClass("UITextSizeConstraint")
+   local minimum=constraint and constraint.MinTextSize or 1
+   size=constraint and constraint.MaxTextSize or 100
+   local content=label.ContentText
+   while size>minimum and (width(content)>bounds.X or size>bounds.Y) do size-=1 end
+  end
+  local lines={}
+  for paragraph in (label.ContentText.."\n"):gmatch("(.-)\n") do
+   local line=""
+   for word,space in paragraph:gmatch("(%S+)(%s*)") do
+    if label.TextWrapped and line~="" and width(line..word)>bounds.X then
+     table.insert(lines,line:match("^(.-)%s*$"));line=""
+    end
+    line..=word..space
+   end
+   table.insert(lines,line:match("^(.-)%s*$"))
+  end
+  local lineHeight=math.max(size,label.TextBounds.Y/math.max(1,#lines))
+  local height=lineHeight*#lines
+  local y=label.TextYAlignment==Enum.TextYAlignment.Top and 0
+   or label.TextYAlignment==Enum.TextYAlignment.Bottom and bounds.Y-height or (bounds.Y-height)/2
+  local index=0
+  for _,line in lines do
+   local free=bounds.X-width(line)
+   local x=label.TextXAlignment==Enum.TextXAlignment.Left and 0
+    or label.TextXAlignment==Enum.TextXAlignment.Right and free or free/2
+   local cursor=1
+   while true do
+    local first,finish=line:find(gemMarker,cursor,true)
+    if not first then break end
+    index+=1
+    local icon=icons[index]
+    local iconSize=math.round(size*1.15)
+    if icon then
+     icon.Position=UDim2.fromOffset(x+width(line:sub(1,first-1))+width(gemMarker)/2,y+lineHeight/2)
+     icon.Size=UDim2.fromOffset(iconSize,iconSize)
+     icon.Visible=y>=-1 and y+lineHeight<=bounds.Y+1
+    end
+    cursor=finish+1
+   end
+   y+=lineHeight
+  end
+ end
+ local function queueLayout()
+  if #icons>0 and not layoutQueued then layoutQueued=true;task.defer(layoutGems) end
+ end
  local function update()
   if label.Text~=last then raw=label.Text end
   local formatted=UI.GoldText(raw,label:GetAttribute("CoinShortage")==true)
   if formatted~=raw or raw:find("<font",1,true) then label.RichText=true end
   last=formatted
   if label.Text~=formatted then label.Text=formatted end
+  local _,count=formatted:gsub(gemMarker,"")
+  while #icons>count do table.remove(icons):Destroy() end
+  while #icons<count do table.insert(icons,brilliant(label)) end
+  if count>0 and not watchesLayout then
+   watchesLayout=true
+   for _,property in {"AbsoluteSize","TextBounds","TextSize","TextXAlignment","TextYAlignment","Font","TextScaled","TextWrapped","ZIndex"} do
+    label:GetPropertyChangedSignal(property):Connect(queueLayout)
+   end
+  end
+  queueLayout()
  end
  label:GetPropertyChangedSignal("Text"):Connect(update)
  label:GetAttributeChangedSignal("CoinShortage"):Connect(update)
