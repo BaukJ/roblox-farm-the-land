@@ -92,6 +92,67 @@ balanceEvent.Event:Connect(function(before,delay,duration)
 end)
 cash.Changed:Connect(function() if not balanceAnimation then shownCash=cash.Value;refresh() end end)
 
+-- Compass bearing follows the camera's heading, even when looking down a shaft.
+local compass=UI.Row(gui,44)
+compass.Name="VillageCompass";compass.AnchorPoint=Vector2.new(.5,1)
+compass.Size=UDim2.fromOffset(154,44);compass.Position=UDim2.new(.5,0,1,-102)
+compass.BackgroundColor3=Color3.fromRGB(24,40,43);compass.Visible=false
+local rim=Instance.new("UIStroke",compass);rim.Color=UI.Colors.Gold;rim.Transparency=.4
+local dial=Instance.new("Frame")
+dial.Size=UDim2.fromOffset(32,32);dial.Position=UDim2.fromOffset(7,6)
+dial.BackgroundColor3=Color3.fromRGB(42,65,65);dial.BorderSizePixel=0;dial.Parent=compass
+Instance.new("UICorner",dial).CornerRadius=UDim.new(1,0)
+local needle=UI.Text(dial,"▲",UDim2.fromScale(1,1),nil,20)
+needle.Name="Needle";needle.TextColor3=UI.Colors.Gold
+local destination=UI.Text(compass,"Village",UDim2.fromOffset(104,17),UDim2.fromOffset(45,5),13)
+destination.Font=Enum.Font.GothamBold;destination.TextXAlignment=Enum.TextXAlignment.Left
+local distance=UI.Text(compass,"",UDim2.fromOffset(104,16),UDim2.fromOffset(45,22),11)
+distance.Name="Distance";distance.TextXAlignment=Enum.TextXAlignment.Left
+distance.TextColor3=Color3.fromRGB(187,209,207)
+local compassMenus={"LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive",
+ "LocalSantaActive","LocalLevelActive","LocalTutorialActive","LocalSettingsActive","Teleporting"}
+local compassUpdate
+local function showCompass()
+ local target=game.ReplicatedStorage.Mining:GetAttribute("VillageCompassTarget")
+ local enabled=typeof(target)=="Vector3" and player:GetAttribute("ProfileReady")
+  and Progression.Level(player,"SurveyorCompass")>0 and player:GetAttribute("LocalSurveyorCompass")
+ for _,name in compassMenus do enabled=enabled and not player:GetAttribute(name) end
+ if compassUpdate then compassUpdate:Disconnect();compassUpdate=nil end
+ compass.Visible=false
+ if not enabled then return end
+ compassUpdate=game:GetService("RunService").RenderStepped:Connect(function(dt)
+  local character=player.Character
+  local root=character and character:FindFirstChild("HumanoidRootPart")
+  local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+  local camera=workspace.CurrentCamera
+  compass.Visible=root~=nil and humanoid~=nil and humanoid.Health>0 and camera~=nil
+  if not compass.Visible then return end
+  local delta=target-root.Position
+  local studs=math.floor(delta.Magnitude+.5)
+  local horizontal=Vector3.new(delta.X,0,delta.Z)
+  local arrived=studs<=12
+  local vertical=horizontal.Magnitude<2
+  local symbol=arrived and "◆" or vertical and (delta.Y>0 and "↑" or "↓") or "▲"
+  local caption=arrived and "You’re here" or studs.." studs"
+  if needle.Text~=symbol then needle.Text=symbol end
+  if distance.Text~=caption then distance.Text=caption end
+  if arrived or vertical then needle.Rotation=0;return end
+  local right=camera.CFrame.RightVector
+  right=Vector3.new(right.X,0,right.Z)
+  if right.Magnitude<.001 then return end
+  local forward=Vector3.new(right.Z,0,-right.X)
+  local angle=math.deg(math.atan2(horizontal:Dot(right),horizontal:Dot(forward)))
+  local turn=(angle-needle.Rotation+180)%360-180
+  needle.Rotation=(needle.Rotation+turn*(1-math.exp(-18*dt))+180)%360-180
+ end)
+end
+for _,name in compassMenus do player:GetAttributeChangedSignal(name):Connect(showCompass) end
+for _,name in {"LocalSurveyorCompass","SurveyorCompass","ProfileReady"} do
+ player:GetAttributeChangedSignal(name):Connect(showCompass)
+end
+game.ReplicatedStorage.Mining:GetAttributeChangedSignal("VillageCompassTarget"):Connect(showCompass)
+showCompass()
+
 -- Local celebration, driven by replicated permanent XP. Profile loading never triggers it.
 local Tween=game:GetService("TweenService")
 local seenLevel=Progression.PlayerLevel(player)

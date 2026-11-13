@@ -107,6 +107,7 @@ function Shop.BuyOreDropOff(player)
 end
 
 function Shop.BuyUpgrade(player, id)
+	if not player:GetAttribute("ProfileReady") then return "Your progress is still loading." end
 	local shopName=id=="WarehouseCapacity" and "WarehouseShop" or Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
 	if not Shop.Near(player, shopName) then return "Visit "..(shopName=="TempleShop" and "the temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
@@ -115,7 +116,10 @@ function Shop.BuyUpgrade(player, id)
  if definition.Requires and Progression.Level(player,definition.Requires)==0 then return "Buy "..Config.Upgrades[definition.Requires].Name.." at the temple first." end
  if definition.Hidden then return "This upgrade is not currently for sale." end
 	local level = Progression.Level(player, id)
-	if level >= definition.MaxLevel then return definition.Name .. " is fully upgraded." end
+ if level >= definition.MaxLevel then
+  if id=="SurveyorCompass" then return "Your compass is already in your bag." end
+  return definition.Name .. " is fully upgraded."
+ end
 	local cash = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
 	if not cash then return "Shop is loading." end
  local paid,reason=Economy.Spend(player,Progression.UpgradeQuote(player,id))
@@ -123,6 +127,7 @@ function Shop.BuyUpgrade(player, id)
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute("QuestTemple",(player:GetAttribute("QuestTemple") or 0)+1) end
  ChecklistService.Record(player,id)
+ if id=="SurveyorCompass" then return "Compass purchased! Open your bag to show it.",true end
 	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
 end
 

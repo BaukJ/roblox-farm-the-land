@@ -47,6 +47,10 @@ require(script.Parent.DepositService).Start(workspace.MiningValley)
 local eventWorld=workspace.MiningValley:GetAttribute("EventWorld")==true
 if not eventWorld then
  local map=workspace.MiningValley
+ local villageSpawn=map:FindFirstChild("CampSpawn")
+ if villageSpawn and villageSpawn:IsA("BasePart") then
+  ReplicatedStorage.Mining:SetAttribute("VillageCompassTarget",villageSpawn.Position)
+ end
  require(script.Parent.Temple).RefreshBrand(map)
  local passageFloors=require(script.Parent.PassageFloors)
  if passageFloors.Upgrade(map) then require(script.Parent.RoomScenery).ConnectPassage(map) end
@@ -174,7 +178,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  if category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
  elseif category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
  elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
- elseif category=="Upgrades" then message=Shop.BuyUpgrade(player,id)
+ elseif category=="Upgrades" then
+  local saveNow
+  message,saveNow=Shop.BuyUpgrade(player,id)
+  if saveNow then task.spawn(Profiles.Save,player,false) end
  elseif category=="SecondBag" then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category=="GemPack" then message=Commerce.RequestGemPack(player,id)
  elseif category=="SpecialPickaxe" then message=Commerce.RequestPickaxe(player,id)

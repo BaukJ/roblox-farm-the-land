@@ -341,7 +341,7 @@ return Rules
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  PersonalUpgrades={ContinuousMining=true,MiningSpeed=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
- UpgradeOrder={&quot;ContinuousMining&quot;,&quot;MiningSpeed&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
+ UpgradeOrder={&quot;ContinuousMining&quot;,&quot;MiningSpeed&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;SurveyorCompass&quot;,&quot;WarehouseCapacity&quot;},
  Upgrades={
   ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep mining by holding the Mine button.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name=&quot;Auto-mine&quot;,Description=&quot;Mine nearby deposits automatically. Enable in settings.&quot;,MaxLevel=1,Price=2500,RequiredLevel=14},
@@ -358,6 +358,7 @@ return Rules
   Recovery={Name=&quot;Recovery&quot;,Description=&quot;Recover energy faster.&quot;,MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
    UnlockLevels={20,30,40,49,58,67,75,84,92,101,110,118,127,135,144,154,162,171,182,200}},
   BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;Carry more in your bag.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true,UnlockLevels={5,26,47,70,91,111,131,149,170,196}},
+  SurveyorCompass={Name=&quot;Surveyor’s compass&quot;,Description=&quot;Points to the village&quot;,MaxLevel=1,Price=300,RequiredLevel=5},
   WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;Add a storage box and 100 ore spaces.&quot;,MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,13,21,31,39,51,57,62,71,78,90,97,106,119,128,137,148,158,169,195}},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
@@ -2763,6 +2764,30 @@ function UI.Preview(parent,kind,color,variant)
   end
   viewport:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(fit)
   camera:GetPropertyChangedSignal(&quot;FieldOfView&quot;):Connect(fit);fit()
+ elseif kind==&quot;SurveyorCompass&quot; then
+  local brass=Color3.fromRGB(197,142,62)
+  local ivory=Color3.fromRGB(244,226,178)
+  disc(1.18,.42,.7,brass)
+  disc(1.13,.07,.46,wood)
+  disc(1.11,.07,.94,gold)
+  disc(1.02,.08,.97,Color3.fromRGB(28,58,58))
+  for i=0,15 do
+   local angle=i*math.pi/8
+   local major=i%4==0
+   local mark=piece(Vector3.new(major and .075 or .035,.025,major and .23 or .12),
+    Vector3.new(math.sin(angle)*.86,1.024,math.cos(angle)*.86),ivory)
+   mark.CFrame*=CFrame.Angles(0,angle,0)
+  end
+  for _,side in {-1,1} do
+   local needle=Instance.new(&quot;WedgePart&quot;)
+   needle.Size=Vector3.new(.24,.12,.72)
+   needle.CFrame=CFrame.new(side*.22,1.055,-side*.28)*CFrame.Angles(0,side*2.48,0)
+   needle.Color=side==1 and Color3.fromRGB(233,110,77) or ivory
+   needle.Anchored=true;needle.CanCollide=false;needle.CanQuery=false;needle.Parent=viewport
+  end
+  disc(.13,.08,1.15,gold)
+  piece(Vector3.new(.38,.23,.27),Vector3.new(0,.7,-1.23),brass)
+  camera.CFrame=CFrame.lookAt(Vector3.new(1,4.9,4.5),Vector3.new(0,.78,0))
  elseif kind==&quot;Torch&quot; then
   require(game.ReplicatedStorage.Mining.TorchModel).Add(viewport,CFrame.new(0,-.3,0),false)
   camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,1.5,0));camera.FieldOfView=32
@@ -4366,6 +4391,7 @@ local function execute(player,action,value)
  elseif action==&quot;ItemUpgrades&quot; then
   local maxRank=Config.Upgrades.BagCapacity.MaxLevel
   player:SetAttribute(&quot;BagCapacity&quot;,maxRank)
+  player:SetAttribute(&quot;SurveyorCompass&quot;,1)
   if player:GetAttribute(&quot;SecondPouchOwned&quot;)==true then player:SetAttribute(&quot;SecondPouchRank&quot;,maxRank) end
   return &quot;Item shop upgrades maxed.&quot;
  elseif action==&quot;WarehouseUpgrades&quot; then
@@ -9083,6 +9109,10 @@ require(script.Parent.DepositService).Start(workspace.MiningValley)
 local eventWorld=workspace.MiningValley:GetAttribute(&quot;EventWorld&quot;)==true
 if not eventWorld then
  local map=workspace.MiningValley
+ local villageSpawn=map:FindFirstChild(&quot;CampSpawn&quot;)
+ if villageSpawn and villageSpawn:IsA(&quot;BasePart&quot;) then
+  ReplicatedStorage.Mining:SetAttribute(&quot;VillageCompassTarget&quot;,villageSpawn.Position)
+ end
  require(script.Parent.Temple).RefreshBrand(map)
  local passageFloors=require(script.Parent.PassageFloors)
  if passageFloors.Upgrade(map) then require(script.Parent.RoomScenery).ConnectPassage(map) end
@@ -9210,7 +9240,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  if category==&quot;ForestTrade&quot; then message=require(script.Parent.ForestService).Trade(player,id)
  elseif category==&quot;Pickaxes&quot; then message=Shop.BuyOrEquip(player,id)
  elseif category==&quot;EquipPickaxe&quot; then message=Shop.Equip(player,id)
- elseif category==&quot;Upgrades&quot; then message=Shop.BuyUpgrade(player,id)
+ elseif category==&quot;Upgrades&quot; then
+  local saveNow
+  message,saveNow=Shop.BuyUpgrade(player,id)
+  if saveNow then task.spawn(Profiles.Save,player,false) end
  elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category==&quot;GemPack&quot; then message=Commerce.RequestGemPack(player,id)
  elseif category==&quot;SpecialPickaxe&quot; then message=Commerce.RequestPickaxe(player,id)
@@ -9618,6 +9651,7 @@ function Shop.BuyOreDropOff(player)
 end
 
 function Shop.BuyUpgrade(player, id)
+	if not player:GetAttribute(&quot;ProfileReady&quot;) then return &quot;Your progress is still loading.&quot; end
 	local shopName=id==&quot;WarehouseCapacity&quot; and &quot;WarehouseShop&quot; or Config.PersonalUpgrades[id] and &quot;TempleShop&quot; or &quot;UpgradeShop&quot;
 	if not Shop.Near(player, shopName) then return &quot;Visit &quot;..(shopName==&quot;TempleShop&quot; and &quot;the temple priest.&quot; or shopName==&quot;WarehouseShop&quot; and &quot;the warehouse.&quot; or &quot;the item shop.&quot;) end
 	if typeof(id) ~= &quot;string&quot; or not Config.Upgrades[id] then return &quot;Unknown upgrade.&quot; end
@@ -9626,7 +9660,10 @@ function Shop.BuyUpgrade(player, id)
  if definition.Requires and Progression.Level(player,definition.Requires)==0 then return &quot;Buy &quot;..Config.Upgrades[definition.Requires].Name..&quot; at the temple first.&quot; end
  if definition.Hidden then return &quot;This upgrade is not currently for sale.&quot; end
 	local level = Progression.Level(player, id)
-	if level &gt;= definition.MaxLevel then return definition.Name .. &quot; is fully upgraded.&quot; end
+ if level &gt;= definition.MaxLevel then
+  if id==&quot;SurveyorCompass&quot; then return &quot;Your compass is already in your bag.&quot; end
+  return definition.Name .. &quot; is fully upgraded.&quot;
+ end
 	local cash = player:FindFirstChild(&quot;leaderstats&quot;) and player.leaderstats:FindFirstChild(&quot;Cash&quot;)
 	if not cash then return &quot;Shop is loading.&quot; end
  local paid,reason=Economy.Spend(player,Progression.UpgradeQuote(player,id))
@@ -9634,6 +9671,7 @@ function Shop.BuyUpgrade(player, id)
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute(&quot;QuestTemple&quot;,(player:GetAttribute(&quot;QuestTemple&quot;) or 0)+1) end
  ChecklistService.Record(player,id)
+ if id==&quot;SurveyorCompass&quot; then return &quot;Compass purchased! Open your bag to show it.&quot;,true end
 	return definition.Name .. &quot; upgraded to level &quot; .. (level + 1) .. &quot;!&quot;
 end
 
@@ -12547,6 +12585,67 @@ balanceEvent.Event:Connect(function(before,delay,duration)
 end)
 cash.Changed:Connect(function() if not balanceAnimation then shownCash=cash.Value;refresh() end end)
 
+-- Compass bearing follows the camera&apos;s heading, even when looking down a shaft.
+local compass=UI.Row(gui,44)
+compass.Name=&quot;VillageCompass&quot;;compass.AnchorPoint=Vector2.new(.5,1)
+compass.Size=UDim2.fromOffset(154,44);compass.Position=UDim2.new(.5,0,1,-102)
+compass.BackgroundColor3=Color3.fromRGB(24,40,43);compass.Visible=false
+local rim=Instance.new(&quot;UIStroke&quot;,compass);rim.Color=UI.Colors.Gold;rim.Transparency=.4
+local dial=Instance.new(&quot;Frame&quot;)
+dial.Size=UDim2.fromOffset(32,32);dial.Position=UDim2.fromOffset(7,6)
+dial.BackgroundColor3=Color3.fromRGB(42,65,65);dial.BorderSizePixel=0;dial.Parent=compass
+Instance.new(&quot;UICorner&quot;,dial).CornerRadius=UDim.new(1,0)
+local needle=UI.Text(dial,&quot;▲&quot;,UDim2.fromScale(1,1),nil,20)
+needle.Name=&quot;Needle&quot;;needle.TextColor3=UI.Colors.Gold
+local destination=UI.Text(compass,&quot;Village&quot;,UDim2.fromOffset(104,17),UDim2.fromOffset(45,5),13)
+destination.Font=Enum.Font.GothamBold;destination.TextXAlignment=Enum.TextXAlignment.Left
+local distance=UI.Text(compass,&quot;&quot;,UDim2.fromOffset(104,16),UDim2.fromOffset(45,22),11)
+distance.Name=&quot;Distance&quot;;distance.TextXAlignment=Enum.TextXAlignment.Left
+distance.TextColor3=Color3.fromRGB(187,209,207)
+local compassMenus={&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,
+ &quot;LocalSantaActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;,&quot;Teleporting&quot;}
+local compassUpdate
+local function showCompass()
+ local target=game.ReplicatedStorage.Mining:GetAttribute(&quot;VillageCompassTarget&quot;)
+ local enabled=typeof(target)==&quot;Vector3&quot; and player:GetAttribute(&quot;ProfileReady&quot;)
+  and Progression.Level(player,&quot;SurveyorCompass&quot;)&gt;0 and player:GetAttribute(&quot;LocalSurveyorCompass&quot;)
+ for _,name in compassMenus do enabled=enabled and not player:GetAttribute(name) end
+ if compassUpdate then compassUpdate:Disconnect();compassUpdate=nil end
+ compass.Visible=false
+ if not enabled then return end
+ compassUpdate=game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function(dt)
+  local character=player.Character
+  local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+  local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+  local camera=workspace.CurrentCamera
+  compass.Visible=root~=nil and humanoid~=nil and humanoid.Health&gt;0 and camera~=nil
+  if not compass.Visible then return end
+  local delta=target-root.Position
+  local studs=math.floor(delta.Magnitude+.5)
+  local horizontal=Vector3.new(delta.X,0,delta.Z)
+  local arrived=studs&lt;=12
+  local vertical=horizontal.Magnitude&lt;2
+  local symbol=arrived and &quot;◆&quot; or vertical and (delta.Y&gt;0 and &quot;↑&quot; or &quot;↓&quot;) or &quot;▲&quot;
+  local caption=arrived and &quot;You’re here&quot; or studs..&quot; studs&quot;
+  if needle.Text~=symbol then needle.Text=symbol end
+  if distance.Text~=caption then distance.Text=caption end
+  if arrived or vertical then needle.Rotation=0;return end
+  local right=camera.CFrame.RightVector
+  right=Vector3.new(right.X,0,right.Z)
+  if right.Magnitude&lt;.001 then return end
+  local forward=Vector3.new(right.Z,0,-right.X)
+  local angle=math.deg(math.atan2(horizontal:Dot(right),horizontal:Dot(forward)))
+  local turn=(angle-needle.Rotation+180)%360-180
+  needle.Rotation=(needle.Rotation+turn*(1-math.exp(-18*dt))+180)%360-180
+ end)
+end
+for _,name in compassMenus do player:GetAttributeChangedSignal(name):Connect(showCompass) end
+for _,name in {&quot;LocalSurveyorCompass&quot;,&quot;SurveyorCompass&quot;,&quot;ProfileReady&quot;} do
+ player:GetAttributeChangedSignal(name):Connect(showCompass)
+end
+game.ReplicatedStorage.Mining:GetAttributeChangedSignal(&quot;VillageCompassTarget&quot;):Connect(showCompass)
+showCompass()
+
 -- Local celebration, driven by replicated permanent XP. Profile loading never triggers it.
 local Tween=game:GetService(&quot;TweenService&quot;)
 local seenLevel=Progression.PlayerLevel(player)
@@ -14623,7 +14722,7 @@ local function drawUpgrades()
     if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=nextLevel end
    end
    if id==&quot;WarehouseCapacity&quot; then text.Text=&quot;Warehouse box (+100 warehouse space)&quot; end
-   cost.Text=max and (d.MaxLevel==1 and &quot;Owned&quot; or &quot;Max level&quot;) or quoteText(Progression.UpgradeQuote(player,id))
+   cost.Text=max and (id==&quot;SurveyorCompass&quot; and &quot;Owned • In your bag&quot; or d.MaxLevel==1 and &quot;Owned&quot; or &quot;Max level&quot;) or quoteText(Progression.UpgradeQuote(player,id))
    local q=Progression.UpgradeQuote(player,id)
    UI.Affordability(row,cost,not max and affordable(q,true),not max and q.RequiredLevel or 1,Progression.PlayerLevel(player))
    UI.Completed(row,cost,max)
@@ -14896,6 +14995,14 @@ local function drawInventory()
    if key==&quot;EnergyDrinks&quot; then UI.Durability(card,Rules.DrinkCharges(player)/4) end
    if key==&quot;TeleportCrystals&quot; then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
+ end
+ if Progression.Level(player,&quot;SurveyorCompass&quot;)&gt;0 then
+  local active=player:GetAttribute(&quot;LocalSurveyorCompass&quot;)==true
+  item(&quot;SurveyorCompass&quot;,Config.Upgrades.SurveyorCompass.Name..&quot;\n&quot;..(active and &quot;Hide compass&quot; or &quot;Show compass&quot;),&quot;SurveyorCompass&quot;,nil,nil,function()
+   player:SetAttribute(&quot;LocalSurveyorCompass&quot;,not player:GetAttribute(&quot;LocalSurveyorCompass&quot;))
+   benchMode=nil;dismissedShop=nearShop
+   open(nil)
+  end,nil,-5)
  end
  local legs=player:GetAttribute(&quot;SpiderLegs&quot;) or 0
  if legs&gt;0 then item(&quot;SpiderLegs&quot;,&quot;Spider legs ×&quot;..legs,&quot;SpiderLeg&quot;) end
@@ -15283,6 +15390,10 @@ player:GetAttributeChangedSignal(&quot;PendingTeleportCrystals&quot;):Connect(fu
 player:GetAttributeChangedSignal(&quot;SpiderLegs&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;SpannerUses&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;Torches&quot;):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal(&quot;SurveyorCompass&quot;):Connect(function()
+ if Progression.Level(player,&quot;SurveyorCompass&quot;)==0 then player:SetAttribute(&quot;LocalSurveyorCompass&quot;,false) end
+ changed(true)
+end)
 player:GetAttributeChangedSignal(&quot;Bread&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;EnergyDrinks&quot;):Connect(function() changed(true) end)
 for _,key in {&quot;DrinkOneUse&quot;,&quot;DrinkTwoUses&quot;,&quot;DrinkThreeUses&quot;} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end

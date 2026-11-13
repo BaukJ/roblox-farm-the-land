@@ -327,7 +327,7 @@ local function drawUpgrades()
     if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=nextLevel end
    end
    if id=="WarehouseCapacity" then text.Text="Warehouse box (+100 warehouse space)" end
-   cost.Text=max and (d.MaxLevel==1 and "Owned" or "Max level") or quoteText(Progression.UpgradeQuote(player,id))
+   cost.Text=max and (id=="SurveyorCompass" and "Owned • In your bag" or d.MaxLevel==1 and "Owned" or "Max level") or quoteText(Progression.UpgradeQuote(player,id))
    local q=Progression.UpgradeQuote(player,id)
    UI.Affordability(row,cost,not max and affordable(q,true),not max and q.RequiredLevel or 1,Progression.PlayerLevel(player))
    UI.Completed(row,cost,max)
@@ -600,6 +600,14 @@ local function drawInventory()
    if key=="EnergyDrinks" then UI.Durability(card,Rules.DrinkCharges(player)/4) end
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
+ end
+ if Progression.Level(player,"SurveyorCompass")>0 then
+  local active=player:GetAttribute("LocalSurveyorCompass")==true
+  item("SurveyorCompass",Config.Upgrades.SurveyorCompass.Name.."\n"..(active and "Hide compass" or "Show compass"),"SurveyorCompass",nil,nil,function()
+   player:SetAttribute("LocalSurveyorCompass",not player:GetAttribute("LocalSurveyorCompass"))
+   benchMode=nil;dismissedShop=nearShop
+   open(nil)
+  end,nil,-5)
  end
  local legs=player:GetAttribute("SpiderLegs") or 0
  if legs>0 then item("SpiderLegs","Spider legs ×"..legs,"SpiderLeg") end
@@ -987,6 +995,10 @@ player:GetAttributeChangedSignal("PendingTeleportCrystals"):Connect(function() c
 player:GetAttributeChangedSignal("SpiderLegs"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("SpannerUses"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Torches"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("SurveyorCompass"):Connect(function()
+ if Progression.Level(player,"SurveyorCompass")==0 then player:SetAttribute("LocalSurveyorCompass",false) end
+ changed(true)
+end)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 for _,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end

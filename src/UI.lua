@@ -329,6 +329,30 @@ function UI.Preview(parent,kind,color,variant)
   end
   viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
   camera:GetPropertyChangedSignal("FieldOfView"):Connect(fit);fit()
+ elseif kind=="SurveyorCompass" then
+  local brass=Color3.fromRGB(197,142,62)
+  local ivory=Color3.fromRGB(244,226,178)
+  disc(1.18,.42,.7,brass)
+  disc(1.13,.07,.46,wood)
+  disc(1.11,.07,.94,gold)
+  disc(1.02,.08,.97,Color3.fromRGB(28,58,58))
+  for i=0,15 do
+   local angle=i*math.pi/8
+   local major=i%4==0
+   local mark=piece(Vector3.new(major and .075 or .035,.025,major and .23 or .12),
+    Vector3.new(math.sin(angle)*.86,1.024,math.cos(angle)*.86),ivory)
+   mark.CFrame*=CFrame.Angles(0,angle,0)
+  end
+  for _,side in {-1,1} do
+   local needle=Instance.new("WedgePart")
+   needle.Size=Vector3.new(.24,.12,.72)
+   needle.CFrame=CFrame.new(side*.22,1.055,-side*.28)*CFrame.Angles(0,side*2.48,0)
+   needle.Color=side==1 and Color3.fromRGB(233,110,77) or ivory
+   needle.Anchored=true;needle.CanCollide=false;needle.CanQuery=false;needle.Parent=viewport
+  end
+  disc(.13,.08,1.15,gold)
+  piece(Vector3.new(.38,.23,.27),Vector3.new(0,.7,-1.23),brass)
+  camera.CFrame=CFrame.lookAt(Vector3.new(1,4.9,4.5),Vector3.new(0,.78,0))
  elseif kind=="Torch" then
   require(game.ReplicatedStorage.Mining.TorchModel).Add(viewport,CFrame.new(0,-.3,0),false)
   camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,1.5,0));camera.FieldOfView=32
