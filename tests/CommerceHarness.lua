@@ -25,10 +25,14 @@ function Profiles.GrantPurchase(player,id,grant)
  if not Profiles.Receipts[id] then if not grant() then return false end;Profiles.Receipts[id]=true;Profiles.ReceiptQuestCounts[id]=player:GetAttribute('PedlarQuestPurchases') end
  return true
 end
-local GameConfig={MinersLevel=10,Bread={Price=20,RequiredLevel=3}}
+local GameConfig={MinersLevel=10,Bread={Price=20,RequiredLevel=3},Pickaxes={Emberfang={RequiredLevel=2,Name="Emberfang"}}}
+Config.Products.Emberfang={Id=109,Pickaxe=true}
+local pickaxes=0
+local Items={Pickaxe=function(_,id)assert(id=="Emberfang");pickaxes+=1 end}
+p.OwnedPickaxes={SetAttribute=function(_,id,owned)assert(id=="Emberfang" and owned) end}
 local breadAccept=true
 local Sprint={Drink=function()return false end,EatBread=function()return breadAccept end}
-local Shop={Near=function()return near end}
+local Shop={Near=function()return near end,Give=function() end}
 local Offers={ChestGold=function()return 5000 end,ShopChestGold=function(level,kind)return level*(kind=="SmallCoinChest" and 100 or 400)end}
 local testLevel=1
 local Progression={PlayerLevel=function()return testLevel end,MaxEnergy=function()return 1000 end}
@@ -122,12 +126,29 @@ local function run(Service)
  p:SetAttribute('SmallCoinChestOfferFloor',900);before=p.leaderstats.Cash.Value
  Service.ProcessReceipt({ProductId=104,PlayerId=42,PurchaseId='delayed-small'})
  assert(p.leaderstats.Cash.Value==before+900,'Delayed chest honours its quoted floor')
- local promptBefore=prompts;near=false;Service.RequestCoinChest(p,'SmallCoinChest');Service.RequestDoubleXP(p);assert(prompts==promptBefore+1,'HUD chest purchase works away from item shop')
+ local promptBefore=prompts;near=false;Service.RequestCoinChest(p,'SmallCoinChest');assert(prompts==promptBefore+1,'HUD chest purchase works away from item shop')
  Marketplace.PromptProductPurchaseFinished:Fire(42,104,false);promptBefore=prompts
  near=true;ownershipFail=false;owned=false;p:SetAttribute('DoubleXPOwned',false)
- Service.RequestDoubleXP(p);assert(prompts==promptBefore+1 and not p:GetAttribute('DoubleXPOwned'),'XP prompt cannot grant ownership')
+
  owned=true;Service.Sync(p);assert(p:GetAttribute('DoubleXPOwned'),'Roblox ownership verifies XP pass')
  ownershipFail=true;Service.Sync(p);assert(p:GetAttribute('DoubleXPOwned'),'Failed ownership lookup preserves XP pass')
+ local beforePickaxePrompt=prompts
+ testLevel=1;assert(Service.RequestPickaxe(p,"Emberfang"):find("level 2"))
+ testLevel=2;near=false;assert(Service.RequestPickaxe(p,"Emberfang"):find("Visit"))
+ near=true;assert(prompts==beforePickaxePrompt)
+ Marketplace.PromptProductPurchaseFinished:Fire(42,104,false)
+ Service.RequestPickaxe(p,"Emberfang")
+ assert(prompts==beforePickaxePrompt+1 and pickaxes==0)
+ capacity=Rules.BagUsed(p)
+ local receipt={ProductId=109,PlayerId=42,PurchaseId="special-full"}
+ assert(Service.ProcessReceipt(receipt)=="granted" and Service.ProcessReceipt(receipt)=="granted")
+ assert(pickaxes==0 and p:GetAttribute("PendingPickaxe_Emberfang")==1)
+ assert(Service.RequestPickaxe(p,"Emberfang"):find("bag space"))
+ capacity=100;Service.RequestPickaxe(p,"Emberfang")
+ assert(pickaxes==1 and p:GetAttribute("PendingPickaxe_Emberfang")==0 and prompts==beforePickaxePrompt+1)
+ receipt.PurchaseId="special-direct"
+ assert(Service.ProcessReceipt(receipt)=="granted" and pickaxes==2)
+ print("PASS special pickaxe prompt gates, paid overflow, collection and receipt replay")
  capacity=100;p:SetAttribute('TeleportCrystals',0);p:SetAttribute('PendingTeleportCrystals',0)
  local gold=p.leaderstats.Cash.Value;local visits=removed
  assert(Service.ProcessReceipt({ProductId=106,PlayerId=42,PurchaseId='crystal-single'})=='granted')

@@ -8,6 +8,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Profiles=require(script.Parent.ProfileStore)
 local Sprint=require(script.Parent.SprintService)
 local Shop=require(script.Parent.ShopService)
+local Items=require(script.Parent.BagItems)
 local NumberFormat=require(game.ReplicatedStorage.Mining.NumberFormat)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Drinks=require(script.Parent.DrinkTools)
@@ -58,18 +59,32 @@ function Service.RequestShelves(player)
  busy[player]=nil
  if not verified or not ok then return "Unable to open the purchase. Please try again." end
 end
-function Service.RequestDoubleXP(player)
- if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"TempleShop") then return "Visit the temple." end
- if busy[player] then return end
- if player:GetAttribute("DoubleXPOwned")==true then return "Double XP is already yours." end
- local id=Config.Passes.DoubleXP.Id
- if id==0 then return "Double XP is not on sale yet." end
- busy[player]=true
- Service.Sync(player)
- local ok=player:GetAttribute("DoubleXPVerified")==true
- if ok and not player:GetAttribute("DoubleXPOwned") then ok=pcall(Marketplace.PromptGamePassPurchase,Marketplace,player,id) end
- busy[player]=nil
- if not ok then return "Unable to open the purchase. Please try again." end
+local function canCollectPickaxe(player,id)
+ local pick=GameConfig.Pickaxes[id]
+ if Progression.PlayerLevel(player)<pick.RequiredLevel then return "Requires level "..pick.RequiredLevel.."." end
+ if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for this pickaxe." end
+end
+local function deliverPickaxe(player,id)
+ Items.Pickaxe(player,id)
+ player.OwnedPickaxes:SetAttribute(id,true)
+end
+function Service.RequestPickaxe(player,id)
+ local product=typeof(id)=="string" and Config.Products[id]
+ if not product or not product.Pickaxe then return "Unknown pickaxe." end
+ if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"PickaxeShop") then return "Visit the pickaxe shop." end
+ local blocked=canCollectPickaxe(player,id)
+ if blocked then return blocked end
+ local key="PendingPickaxe_"..id
+ local pending=player:GetAttribute(key) or 0
+ if pending>0 then
+  deliverPickaxe(player,id)
+  player:SetAttribute(key,pending-1)
+  Shop.Give(player,true)
+  task.spawn(Profiles.Save,player,false)
+  return GameConfig.Pickaxes[id].Name.." added to your bag."
+ end
+ local _,message=Service.PromptProduct(player,id)
+ return message
 end
 function Service.RequestCoinChest(player,kind)
  if kind~="SmallCoinChest" and kind~="LargeCoinChest" then return end
@@ -148,6 +163,7 @@ function Service.PromptProduct(player,kind,amount,encounter)
  local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
  if not definition or not player:GetAttribute("ProfileReady") then return false,"Your progress is still loading." end
  if busy[player] or prompting[player] then return false,"A purchase is already open." end
+ if definition.Pickaxe and definition.Id==0 then return false,"This pickaxe is not on sale yet." end
  if drink and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
  if kind=="DoubleFrame" and definition.Id==0 then return false,"Double frames are not on sale yet." end
  if definition.Id==0 then
@@ -197,9 +213,19 @@ function Service.ProcessReceipt(receipt)
  if not player.Parent then return Enum.ProductPurchaseDecision.NotProcessedYet end
  local awarded=false
  local celebration
+ local pickaxe=Config.Products[kind].Pickaxe
+ local pickaxeDelivered=false
  local encounter=player:GetAttribute("PendingGoldEncounter")
  local ok=Profiles.GrantPurchase(player,receipt.PurchaseId,function()
-  if kind=="DoubleFrame" then
+  if pickaxe then
+   if canCollectPickaxe(player,kind) then
+    local key="PendingPickaxe_"..kind
+    player:SetAttribute(key,(player:GetAttribute(key) or 0)+1)
+   else
+    deliverPickaxe(player,kind)
+    pickaxeDelivered=true
+   end
+  elseif kind=="DoubleFrame" then
    player:SetAttribute("DoubleFrames",(player:GetAttribute("DoubleFrames") or 0)+1)
   elseif Config.Products[kind].Crystals then
    player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+Config.Products[kind].Crystals);Drinks.Deliver(player,{TeleportCrystals=Config.Products[kind].Crystals})
@@ -223,7 +249,11 @@ function Service.ProcessReceipt(receipt)
   prompting[player]=nil
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
   local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag.") or "Your chest of gold coins is yours!"
-  if kind=="DoubleFrame" then message="Double frame saved at the workshop. Select it when building or editing one miner."
+  if pickaxe then
+   if pickaxeDelivered then Shop.Give(player,true) end
+   local name=GameConfig.Pickaxes[kind].Name
+   message=pickaxeDelivered and name.." added to your bag." or name.." is waiting for you at the pickaxe shop."
+  elseif kind=="DoubleFrame" then message="Double frame saved at the workshop. Select it when building or editing one miner."
   elseif Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your remaining village teleport orbs are at the item shop for pickup." or "Village teleport orbs added to your bag."
   elseif kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
   feedback:FireClient(player,message,celebration and "CoinPurchase" or nil,celebration)

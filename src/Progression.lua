@@ -28,9 +28,10 @@ function Progression.SetEarnedXP(player,xp)
   if not ok then warn("Level progression observer failed: "..tostring(message)) end
  end
 end
-function Progression.AddMiningXP(player,ore)
+function Progression.AddMiningXP(player,ore,pick)
  local d=Config.Ores[ore];if not d or ore=="Mud" then return end
- Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+d.XP*(player:GetAttribute("DoubleXPOwned")==true and 2 or 1)))
+ local multiplier=math.max(pick and pick.MiningXPMultiplier or 1,player:GetAttribute("DoubleXPOwned")==true and 2 or 1)
+ Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+d.XP*multiplier))
 end
 function Progression.UpgradeRequiredLevel(player,id)
  local d=Config.Upgrades[id];local rank=math.min(d.MaxLevel,Progression.Level(player,id)+1)

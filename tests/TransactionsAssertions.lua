@@ -188,6 +188,15 @@ end
 Mining.Cleanup(p);local _,full,count=Mining.Mine(p,wall);assert(not full and count==nil,"Full bag must not create a cosmetic award")
 attrs.XP=5;p.Inventory.Clay.Value=0
 attrs.DoubleXPOwned=true;local oldXP=attrs.XP;Progression.AddMiningXP(p,"Copper");assert(attrs.XP==oldXP+6,"Verified pass doubles per-hit XP");Progression.AddMiningXP(p,"Mud");assert(attrs.XP==oldXP+6,"Mud cannot grant doubled XP");attrs.DoubleXPOwned=false
+tool.GetAttribute=function() return "Emberfang" end
+for _,legacy in {false,true} do
+ attrs.DoubleXPOwned=legacy;oldXP=attrs.XP
+ Mining.Cleanup(p)
+ local _,success=Mining.Mine(p,wall)
+ assert(success and attrs.XP==oldXP+4,"Special pickaxe doubles ore XP without stacking")
+end
+attrs.DoubleXPOwned=false
+tool.GetAttribute=function() return "Titanium" end
 for level=1,Config.MaxPlayerLevel do
  attrs.XP=Progression.XPForLevel(level);assert(Progression.PlayerLevel(p)==level)
  if level>1 then attrs.XP-=1;assert(Progression.PlayerLevel(p)==level-1) end

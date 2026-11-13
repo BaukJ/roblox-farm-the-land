@@ -71,7 +71,7 @@ function Service.Mine(player, wall)
  player:SetAttribute("QuestMined_"..oreName,(player:GetAttribute("QuestMined_"..oreName) or 0)+amount)
  if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end
  local level=Progression.PlayerLevel(player)
- Progression.AddMiningXP(player,oreName)
+ Progression.AddMiningXP(player,oreName,pick)
  ChecklistService.Record(player,"Mine"..oreName,amount)
 	return "+" .. amount .. " " .. oreName..(Progression.PlayerLevel(player)>level and " • Level "..Progression.PlayerLevel(player).."!" or ""),true,amount
 end

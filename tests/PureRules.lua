@@ -130,3 +130,20 @@ for P,id in Config.PickaxeOrder do
 end
 assert(Rules.Yield(110,"Diamond")==1 and Rules.Yield(105,"Diamond")==1)
 print("PASS all 462 tier pairs, exact diminishing returns, head parity and whole-number yields")
+local specialLevels={2,10,40,74,104,134,164}
+for group,level in ipairs(specialLevels) do
+ local tier=group*3
+ local pick=Config.Pickaxes[Config.ShopPickaxeOrder[tier+group]]
+ local first=Config.Pickaxes[Config.PickaxeOrder[tier-2]]
+ local second=Config.Pickaxes[Config.PickaxeOrder[tier-1]]
+ local previous=Config.Pickaxes[Config.PickaxeOrder[tier]]
+ local following=Config.Pickaxes[Config.PickaxeOrder[tier+1]]
+ assert(pick.RequiredLevel==level and pick.MiningXPMultiplier==2)
+ assert(pick.Strength==(previous.Strength+following.Strength)/2)
+ assert(pick.Durability==2*previous.Durability and pick.EnergyCost==first.EnergyCost)
+ assert(pick.MiningDuration==(first.MiningDuration+second.MiningDuration)/2)
+ assert(Rules.Yield(pick.Strength,Config.OreOrder[tier])>0)
+ if Config.OreOrder[tier+1] then assert(Rules.Yield(pick.Strength,Config.OreOrder[tier+1])==0) end
+end
+assert(#Config.ShopPickaxeOrder==29 and Config.ShopPickaxeOrder[29]==Config.PickaxeOrder[22])
+print("PASS special pickaxe placement, stats and ore caps")

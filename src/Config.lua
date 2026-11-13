@@ -106,7 +106,38 @@ Config.Pickaxes.Snow={
  MiningDuration=Config.Pickaxes.Iron.MiningDuration,
  RequiredLevel=1, EnergyCost=Config.Pickaxes.Iron.EnergyCost/2, Color=Color3.fromRGB(132,225,255),
 }
-Config.CarriedPickaxeOrder=table.clone(Config.PickaxeOrder)
+-- The shop inserts these between normal tiers. The progression order stays
+-- indexed by tier for ore, drill head and passage lookups.
+local specials={
+ {"Emberfang",2,255,131,52},
+ {"Stormreaver",10,94,196,255},
+ {"Venomspire",40,160,249,77},
+ {"Voidcleaver",74,200,118,255},
+ {"Sunshard",104,255,218,92},
+ {"Bloodmoon",134,255,81,133},
+ {"AuroraCrown",164,98,255,207},
+}
+Config.ShopPickaxeOrder={}
+for tier,id in ipairs(Config.PickaxeOrder) do
+ table.insert(Config.ShopPickaxeOrder,id)
+ local special=tier%3==0 and specials[tier/3]
+ local nextId=Config.PickaxeOrder[tier+1]
+ if special and nextId then
+  local key,level,r,g,b=table.unpack(special)
+  local first=Config.Pickaxes[Config.PickaxeOrder[tier-2]]
+  local second=Config.Pickaxes[Config.PickaxeOrder[tier-1]]
+  local previous=Config.Pickaxes[id]
+  Config.Pickaxes[key]={
+   Name=key=="AuroraCrown" and "Aurora Crown" or key,
+   Tier=tier,Strength=(previous.Strength+Config.Pickaxes[nextId].Strength)/2,
+   Durability=2*previous.Durability,RequiredLevel=level,EnergyCost=first.EnergyCost,
+   MiningDuration=(first.MiningDuration+second.MiningDuration)/2,
+   Color=Color3.fromRGB(r,g,b),MiningXPMultiplier=2,
+  }
+  table.insert(Config.ShopPickaxeOrder,key)
+ end
+end
+Config.CarriedPickaxeOrder=table.clone(Config.ShopPickaxeOrder)
 table.insert(Config.CarriedPickaxeOrder,"Snow")
 Config.Pickaxes.Novice={
  Name="Novice", Tier=Config.Ores.Coal.Tier, Strength=Config.Ores.Coal.Strength,

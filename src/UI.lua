@@ -245,7 +245,14 @@ function UI.Preview(parent,kind,color,variant)
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
  if kind=="Pickaxe" then
-  local model=require(script.Parent.PickaxeModel).Create(variant or "Wooden");model.Parent=viewport
+  local models=require(script.Parent.PickaxeModel)
+  local model=models.Create(variant or "Wooden");model.Parent=viewport
+  local style=models.Style(variant)
+  if style.Form=="Runeblade" then
+   local badge=UI.Text(viewport,"2× XP",UDim2.fromOffset(35,13),UDim2.fromOffset(0,0),10)
+   badge.Name="MiningXPBadge";badge.Font=Enum.Font.GothamBold;badge.TextColor3=style.Trim
+   badge.BackgroundColor3=UI.Colors.Panel;badge.BackgroundTransparency=0;badge.ZIndex=2
+  end
   camera.CFrame=CFrame.lookAt(Vector3.new(5,4,7),Vector3.new(0,.55,0));camera.FieldOfView=32
   local bounds,size=model:GetBoundingBox();local focus=Vector3.new(0,.55,0)
   local direction=Vector3.new(5,3.45,7).Unit;local rotation=CFrame.lookAt(focus+direction,focus).Rotation

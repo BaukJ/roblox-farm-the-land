@@ -70,6 +70,12 @@ function Codec.Capture(player)
  data.SecondPouchRank=player:GetAttribute("SecondPouchRank") or 0
  data.PendingEnergyDrinks=player:GetAttribute("PendingEnergyDrinks") or 0
  data.PendingBread=player:GetAttribute("PendingBread") or 0
+ data.PaidPickaxes={}
+ for _,id in Config.ShopPickaxeOrder do
+  if Config.Pickaxes[id].MiningXPMultiplier then
+   data.PaidPickaxes[id]=player:GetAttribute("PendingPickaxe_"..id) or 0
+  end
+ end
  for _,key in {"DailyCalendarDay","DailySeconds","DailyClaimDay","DailyStreak","FirstPlaySeconds"} do data[key]=player:GetAttribute(key) end
  data.Position=Positions.Capture(player)
  data.GoldCredit=player:GetAttribute("GoldCredit") or 0
@@ -160,6 +166,12 @@ function Codec.Apply(player,data)
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
  player:SetAttribute("PendingBread",count(data.PendingBread))
+ local paidPickaxes=typeof(data.PaidPickaxes)=="table" and data.PaidPickaxes or {}
+ for _,id in Config.ShopPickaxeOrder do
+  if Config.Pickaxes[id].MiningXPMultiplier then
+   player:SetAttribute("PendingPickaxe_"..id,count(paidPickaxes[id]))
+  end
+ end
  for _,key in {"DailyCalendarDay","DailyClaimDay"} do player:SetAttribute(key,Rules.Integer(data[key],1e7) and data[key] or -1) end
  player:SetAttribute("DailySeconds",math.min(300,count(data.DailySeconds)))
  player:SetAttribute("FirstPlaySeconds",math.min(300,count(data.FirstPlaySeconds)))

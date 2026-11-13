@@ -2,11 +2,18 @@
 -- Prices here describe the intended listings; clients show Roblox's actual price.
 return {
  Passes={
-  DoubleXP={Id=2053788192,Price=500,Name="Double XP"},
+  DoubleXP={Id=2053788192}, -- Legacy ownership check for existing buyers.
   SecondPouch={Id=2053619209,Price=100,Name="Second bag • unlock"},
   DoubleShelves={Id=2053547528,Price=500,Name="Double warehouse shelves"},
  },
  Products={
+  Emberfang={Id=0,Price=10,Pickaxe=true},
+  Stormreaver={Id=0,Price=20,Pickaxe=true},
+  Venomspire={Id=0,Price=35,Pickaxe=true},
+  Voidcleaver={Id=0,Price=50,Pickaxe=true},
+  Sunshard={Id=0,Price=65,Pickaxe=true},
+  Bloodmoon={Id=0,Price=80,Pickaxe=true},
+  AuroraCrown={Id=0,Price=100,Pickaxe=true},
   DoubleFrame={Id=3723402701,Price=100,Name="Double miner frame"},
   TeleportCrystal={Id=3722507768,Price=20,Name="Village teleport orb",Crystals=1},
   TeleportCrystalPack={Id=3722508373,Price=40,Name="Village teleport orbs ×3",Crystals=3},

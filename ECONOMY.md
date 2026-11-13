@@ -58,7 +58,7 @@ Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifet
 
 Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 50 Robux at the shop or 25 from the pedlar; each can has four full-energy refills.
 
-Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level200 120m/480m. Permanent Double XP costs500 Robux and doubles successful manual mining XP, retaining unchanged daily gifts/admin level targets. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
+Shop coin chests:50 Robux small,200 large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level200 120m/480m. Special pickaxes grant twice the manual ore XP. The retired Double XP pass remains valid for existing owners. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
 
 ## 2026-10-27 automation and warehouse revision
 
@@ -97,3 +97,17 @@ Personal, once per matching UTC date1–25December, repeating each year without 
 
 
 10 November 2026: For P=tool tier, O=ore tier and D=P−O, yield is zero when P<O; otherwise use progress=max(0,P−3)/19 and return 1+floor((1.3+1.2×progress)×max(0,D−(1.2+1.3×progress))^0.58). Rules.Yield is the shared authority for manual tools, heads and info tables. Strength is tier×5: ores5–105 and tools/heads5–110, retaining the existing order. Clay yields1/1/2 for tiers1/2/3 and14 for tier22. No random bonus yields. Maximum equipment durability, ore wear, swing energy, XP, prices and all purchased upgrades retain their prior values. The historical durability allowance remains fixed to preserve existing stacks and partial wear; it does not calculate extraction yields.
+
+### Special pickaxes
+
+| After | Pickaxe | Level | Target Robux | Ore cap |
+| --- | --- | ---: | ---: | --- |
+| Iron | Emberfang | 2 | 10 | Coal |
+| Hardened steel | Stormreaver | 10 | 20 | Sphalerite |
+| Titanium | Venomspire | 40 | 35 | Chalcopyrite |
+| Vanadium steel | Voidcleaver | 74 | 50 | Pyrite |
+| Ceramic tip | Sunshard | 104 | 65 | Quartz |
+| Diamond tip | Bloodmoon | 134 | 80 | Beryl |
+| Nanodiamond | Aurora Crown | 164 | 100 | Diamond |
+
+Specials use twice the preceding pickaxe's durability, the midpoint strength of the adjacent tools, the first tool's swing energy, and the midpoint swing time of the first two tools in each group. Ore and passage level gates still apply. Specials are consumable tools sold as repeatable developer products. Uncollected paid copies wait at the pickaxe shop until the player meets the level and bag requirements.

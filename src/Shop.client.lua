@@ -232,6 +232,10 @@ local function showPickaxeStats(id,spec,remaining,wholeMiner)
  energy.LayoutOrder=4
  if not spec then
   local cost=UI.Text(scroll,"Energy per swing  "..pick.EnergyCost,UDim2.new(1,-12,0,20),nil,14);cost.LayoutOrder=5
+  if pick.MiningXPMultiplier then
+   local bonus=UI.Text(scroll,"2× XP from mining",UDim2.new(1,-12,0,20),nil,14)
+   bonus.LayoutOrder=7;bonus.Font=Enum.Font.GothamBold;bonus.TextColor3=pick.Color
+  end
  end
  local speed=UI.Text(scroll,"",UDim2.new(1,-12,0,42),nil,14)
  speed.Name="MiningSpeed";speed.LayoutOrder=6
@@ -259,7 +263,10 @@ local function showPickaxeStats(id,spec,remaining,wholeMiner)
  for index=#Config.OreOrder,1,-1 do
   local ore=Config.OreOrder[index]
   local amount=Rules.Yield(pick.Strength,ore)
-  if amount>0 then oreRow(ore,tostring(amount),9+#Config.OreOrder-index) end
+  if amount>0 then
+   local label=pick.MiningXPMultiplier and ore.." · Lv "..Config.Ores[ore].RequiredLevel or ore
+   oreRow(label,tostring(amount),9+#Config.OreOrder-index)
+  end
  end
  for _,object in card:GetDescendants() do if object:IsA("GuiObject") then object.ZIndex=52 end end
  closeStats.ZIndex=53
@@ -272,18 +279,46 @@ local function pickaxeInfo(card,id,spec,remaining,wholeMiner)
 end
 local function drawPickaxes()
  local grid=tileGrid(100)
- for _,id in ipairs(Config.PickaxeOrder) do
+ for index,id in ipairs(Config.ShopPickaxeOrder) do
   local d=Config.Pickaxes[id]
+  local product=d.MiningXPMultiplier and CommerceConfig.Products[id]
   local quote={Cash=d.Price,Ores=d.Costs,RequiredLevel=d.RequiredLevel}
-  local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color or Color3.fromRGB(172,189,197),function() request("Pickaxes",id) end,id)
+  local row,text,cost=tile(grid,"Pickaxe_"..id,"Pickaxe",d.Color,function() request(product and "SpecialPickaxe" or "Pickaxes",id) end,id)
+  row.LayoutOrder=index
   pickaxeInfo(row,id)
   text.Position=UDim2.fromOffset(54,34);text.Size=UDim2.new(1,-58,0,42);text.TextSize=11
   cost.Position=UDim2.fromOffset(54,76);cost.Size=UDim2.new(1,-58,0,22)
+  if product then
+   local gate=UI.Text(row,"Level "..d.RequiredLevel,UDim2.new(1,-91,0,26),UDim2.fromOffset(54,6),11)
+   gate.TextXAlignment=Enum.TextXAlignment.Left
+   local rim=Instance.new("UIStroke");rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+   rim.Color=d.Color;rim.Transparency=.38;rim.Thickness=1.5;rim.Parent=row
+  end
   watch(function()
    text.RichText=true
    text.Text=d.Name.." pickaxe\n<font color=\"#9FC9DC\">Mines up to "..Config.OreOrder[math.min(#Config.OreOrder,d.Tier)].."</font>"
-   cost.Text=quoteText(quote)
-   UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,Progression.PlayerLevel(player))
+   local level=Progression.PlayerLevel(player)
+   if product then
+    local pending=player:GetAttribute("PendingPickaxe_"..id) or 0
+    local info=passInfo[product.Id]
+    if pending>0 then cost.Text="Collect ("..pending..")"
+    elseif product.Id==0 then cost.Text="Coming soon"
+    elseif info==nil or info==false then cost.Text="Checking price…"
+    elseif info.IsForSale and info.PriceInRobux then cost.Text="\u{E002} "..compact(info.PriceInRobux)
+    else cost.Text="Unavailable" end
+    if product.Id>0 and info==nil then
+     passInfo[product.Id]=false
+     task.spawn(function()
+      local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,product.Id,Enum.InfoType.Product)
+      passInfo[product.Id]=ok and result or {};refresh()
+     end)
+    end
+    row.BackgroundColor3=Color3.fromRGB(28,34,49):Lerp(d.Color,.13)
+    text.TextColor3=d.Color;cost.TextColor3=d.Color
+   else
+    cost.Text=quoteText(quote)
+    UI.Affordability(row,cost,affordable(quote,true),quote.RequiredLevel,level)
+   end
   end)
  end
  UI.Text(footer,"Tap a pickaxe to buy. You can use ores from your bag or warehouse. Each tool uses one bag space.",UDim2.fromScale(1,1))
@@ -330,20 +365,6 @@ local function drawUpgrades()
  end
  end
  if mode=="Temple" then
-  local definition=CommerceConfig.Passes.DoubleXP
-  local row,text,cost=tile(grid,"DoubleXPPurchase","DoubleXP",Color3.fromRGB(174,121,239),function() request("DoubleXP") end)
-  text.Text="Double XP\nPermanently earn twice the XP from mining."
-  watch(function()
-   local owned=player:GetAttribute("DoubleXPOwned")==true
-   UI.Completed(row,cost,owned)
-   if owned then cost.Text="Owned";return end
-   local info=passInfo[definition.Id]
-   cost.Text=info and info.IsForSale and info.PriceInRobux and "\u{E002} "..compact(info.PriceInRobux) or "Checking price…"
-   if info==nil and definition.Id>0 then passInfo[definition.Id]=false;task.spawn(function()
-    local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.GamePass)
-    passInfo[definition.Id]=ok and result or {};refresh()
-   end) end
-  end)
   UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return
  end
  if not warehousePage then
@@ -1028,7 +1049,9 @@ player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()
  if player:GetAttribute("LocalMerchantActive") then dismissedShop=nearShop;open(nil) end
 end)
 for _,name in {"LocalDailyActive","LocalSantaActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true) end) end
-player:GetAttributeChangedSignal("DoubleXPOwned"):Connect(refresh)
+for _,id in Config.ShopPickaxeOrder do
+ if Config.Pickaxes[id].MiningXPMultiplier then player:GetAttributeChangedSignal("PendingPickaxe_"..id):Connect(refresh) end
+end
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" then render() else refresh() end end)
 cash.Changed:Connect(refresh)
 local toastRevision=0

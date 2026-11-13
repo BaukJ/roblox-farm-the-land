@@ -31,6 +31,10 @@ local designs={
  {"C4F7FF","1E2D43","FFD26C","Sovereign",4.65,3},
 }
 function Model.Style(kind)
+ local pick=Config.Pickaxes[kind]
+ if pick and pick.MiningXPMultiplier then
+  return {Index=pick.Tier,Head=rgb("263042"),Shaft=rgb("18202D"),Trim=pick.Color,Form="Runeblade",Span=designs[pick.Tier][5]*1.18,Gems=0,Scale=1.12+pick.Tier*.008}
+ end
  if kind=="Novice" then
   return {Index=3,Head=rgb("28474E"),Shaft=rgb("243032"),Trim=rgb("D9A650"),Form="NoviceCrescent",Span=3.35,Gems=0,Scale=1}
  end
@@ -70,7 +74,24 @@ function Model.Create(kind)
  cylinder("Pommel",0,-length/2,0,.22,.18,trim)
  block("HeadSocket",0,y,0,.55,.66,.57,trim)
  local form=style.Form
- if form=="NoviceCrescent" then
+ if form=="Runeblade" then
+  for _,side in {-1,1} do
+   local width=half-.23
+   block("Forged wing",side*width*.53,y+.06,0,width,.44,.54,head,-side*.23)
+   blade("Bright cutting edge",side*(half-.22),y-.2,.83,.9,-side*.5,trim)
+   blade("Raised crest",side*half*.43,y+.49,.5,.87,math.pi+side*.26,head)
+   for _,face in {-1,1} do
+    for mark=1,3 do
+     block("Runic inlay",side*width*(.24+mark*.19),y+.18-mark*.07,face*.286,.08,.24,.035,trim,side*(.28+style.Index*.035),Enum.Material.Neon)
+    end
+   end
+  end
+  for _,face in {-1,1} do
+   cylinder("Core setting",0,y,face*.31,.36,.14,head,"Z")
+   block("Rune core",0,y,face*.42,.37,.37,.18,trim,math.pi/4,Enum.Material.Neon)
+  end
+  block("Shaft inlay",0,.35,.15,.07,.75,.04,trim,0,Enum.Material.Neon)
+ elseif form=="NoviceCrescent" then
   local edge=rgb("9ABFC4")
   local crystal=rgb("55E9C1")
   for _,side in {-1,1} do

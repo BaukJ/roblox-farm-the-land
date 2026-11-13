@@ -38,7 +38,10 @@ local function toolAdded(character,tool)
   if kind=="Snow" then addSnowfall(visuals.HeadSocket) end
   visuals.Parent=tool
   local style=Model.Style(kind)
-  if style.Gems>0 then
+  if style.Form=="Runeblade" then
+   local glow=Instance.new("PointLight")
+   glow.Name="Rune glow";glow.Color=style.Trim;glow.Range=8;glow.Brightness=.55;glow.Parent=visuals.HeadSocket
+  elseif style.Gems>0 then
    local gem=visuals:FindFirstChild("SideGem")
    if gem then
     local best=style.Index==22
