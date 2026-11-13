@@ -1,3 +1,7 @@
+## Woodland children
+
+WoodlandRun holds the authored chase route and shared-clock sampling for Rowan and Pip. WoodlandChild builds and poses their articulated rigs. WoodlandChildren renders them near the eastern grove and checks streamed ground and clearance before showing them. After changes to the grove, sample both complete loops in Studio with floor rays, body overlaps and swept boxes. The feature uses the existing baked village and does not need a scenery bake.
+
 ## Stable deposit shake (8 November 2026)
 
 MiningEffects uses a42radian/second damped translation (at most0.065stud horizontal/0.02vertical) in the face plane over0.28seconds, with no rotational/depth component. Shake clones retain the original CastShadow and SurfaceAppearance; fragment/dust pieces keep cosmetic shadow suppression. Preserve source size/transparency following for depletion. StudioMiningEffects now asserts unchanged wall rotation/material/color/transparency/shadows, small in-plane movement and fixed real collider over successive native frames. An isolated EDIT test using actual baked Clay artwork and test-only exports from a fresh module passed four-hit appearance/restoration checks; this is not Client Play transaction validation.

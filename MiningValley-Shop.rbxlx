@@ -3169,6 +3169,217 @@ function Rules.Visible(rows,userId,self)
  return out
 end
 return Rules
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WoodlandChild</string><ProtectedString name="Source">-- Small articulated rigs with hand-built village clothes and faces.
+local Child={}
+function Child.Create(def,parent)
+ local model=Instance.new(&quot;Model&quot;);model.Name=def.Name
+ model:SetAttribute(&quot;VillageChild&quot;,true)
+ local groups={}
+ local function rgb(r,g,b) return Color3.fromRGB(r,g,b) end
+ local skin=rgb(table.unpack(def.Skin))
+ local hair=rgb(table.unpack(def.Hair))
+ local coat=rgb(table.unpack(def.Coat))
+ local trim=rgb(table.unpack(def.Trim))
+ local linen=rgb(242,223,185)
+ local trousers=coat:Lerp(rgb(29,32,45),.7)
+ local leather=rgb(83,54,42)
+ local dark=rgb(39,32,37)
+ local function part(group,name,size,offset,color,shape,angle)
+  local p=Instance.new(&quot;Part&quot;)
+  p.Name=name;p.Size=size*def.Scale;p.Color=color
+  p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
+  p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth
+  if shape then p.Shape=shape end
+  local localFrame=CFrame.new(offset*def.Scale)*(angle or CFrame.identity)
+  groups[group]=groups[group] or {}
+  table.insert(groups[group],{Part=p,Frame=localFrame})
+  p.Parent=model
+  return p
+ end
+ local ball=Enum.PartType.Ball
+ local function block(g,n,x,y,z,w,h,d,c)
+  return part(g,n,Vector3.new(w,h,d),Vector3.new(x,y,z),c)
+ end
+ local function round(g,n,x,y,z,w,h,d,c,angle)
+  return part(g,n,Vector3.new(w,h,d),Vector3.new(x,y,z),c,ball,angle)
+ end
+ round(&quot;Body&quot;,&quot;Tailored jacket&quot;,0,.48,0,1.30,1.39,.76,coat)
+ block(&quot;Body&quot;,&quot;Jacket hem&quot;,0,.01,0,1.01,.18,.67,coat:Lerp(dark,.18))
+ block(&quot;Body&quot;,&quot;Jacket seam&quot;,0,.46,-.379,.045,.71,.028,coat:Lerp(dark,.26))
+ round(&quot;Body&quot;,&quot;Scarf collar&quot;,0,1.12,0,.80,.28,.70,trim)
+ round(&quot;Body&quot;,&quot;Scarf knot&quot;,-.23,1.04,-.31,.34,.29,.24,trim)
+ block(&quot;Scarf&quot;,&quot;Scarf tail&quot;,0,0,.29,.27,.075,.62,trim)
+ block(&quot;Scarf&quot;,&quot;Woven scarf edge&quot;,0,0,.56,.28,.077,.08,linen)
+ for _,y in {.31,.55,.79} do round(&quot;Body&quot;,&quot;Wooden button&quot;,.12,y,-.385,.09,.09,.05,linen) end
+ if def.Scale==1 then
+  round(&quot;Body&quot;,&quot;Trail satchel&quot;,.48,.34,.28,.57,.61,.46,leather)
+  round(&quot;Body&quot;,&quot;Satchel flap&quot;,.49,.51,.40,.54,.23,.34,trim:Lerp(leather,.6))
+  part(&quot;Body&quot;,&quot;Satchel strap&quot;,Vector3.new(.12,1.07,.075),Vector3.new(0,.63,-.382),leather,nil,CFrame.Angles(0,0,.58))
+ else
+  for _,x in {-.38,.38} do
+   block(&quot;Body&quot;,&quot;Overall strap&quot;,x,.66,-.33,.13,.79,.09,trousers)
+   round(&quot;Body&quot;,&quot;Strap clasp&quot;,x,.44,-.39,.13,.13,.06,linen)
+  end
+  round(&quot;Body&quot;,&quot;Patch pocket&quot;,0,.2,-.31,.60,.37,.20,trousers)
+ end
+
+ round(&quot;Head&quot;,&quot;Face&quot;,0,0,0,1.28,1.20,1.06,skin)
+ round(&quot;Head&quot;,&quot;Hair crown&quot;,0,.29,.12,1.35,.83,1.12,hair)
+ round(&quot;Head&quot;,&quot;Nose&quot;,0,-.05,-.51,.17,.18,.16,skin:Lerp(trim,.09))
+ for _,side in {-1,1} do
+  round(&quot;Head&quot;,&quot;Ear&quot;,side*.615,-.04,.015,.23,.32,.29,skin)
+  round(&quot;Head&quot;,&quot;Cheek&quot;,side*.35,-.16,-.453,.22,.12,.064,skin:Lerp(rgb(219,112,96),.34))
+  round(&quot;Head&quot;,&quot;Eye&quot;,side*.236,.084,-.488,.21,.19,.098,linen)
+  round(&quot;Head&quot;,&quot;Iris&quot;,side*.23,.082,-.532,.12,.145,.052,dark)
+  round(&quot;Head&quot;,&quot;Catchlight&quot;,side*.23-.023,.117,-.556,.045,.045,.022,Color3.new(1,1,1))
+  round(&quot;Head&quot;,&quot;Brow&quot;,side*.234,.228,-.477,.22,.047,.068,hair,CFrame.Angles(0,0,side*-.1))
+  for i=1,3 do round(&quot;Head&quot;,&quot;Freckle&quot;,side*(.26+i*.043),-.095+(i%2)*.03,-.50+i*.009,.024,.024,.025,leather) end
+ end
+ round(&quot;Head&quot;,&quot;Smile&quot;,0,-.255,-.488,.28,.125,.08,leather)
+ round(&quot;Head&quot;,&quot;Smile highlight&quot;,0,-.237,-.526,.18,.038,.024,linen)
+ if def.Scale==1 then
+  for i=1,5 do
+   round(&quot;Head&quot;,&quot;Swept lock&quot;,(i-3)*.204,.40+math.sin(i)*.09,-.29,.40,.39,.51,hair:Lerp(trim,i*.019),CFrame.Angles(0,0,.43))
+  end
+  round(&quot;Head&quot;,&quot;Headband&quot;,0,.36,.04,1.37,.12,1.16,trim)
+ else
+  for i=1,5 do
+   round(&quot;Head&quot;,&quot;Copper curl&quot;,(i-3)*.22,.43+math.sin(i)*.08,-.31,.34,.37,.41,hair:Lerp(trim,i*.043))
+  end
+  for _,side in {-1,1} do
+   round(&quot;Head&quot;,&quot;Hair tie&quot;,side*.55,.0,.30,.33,.28,.32,trim)
+   round(&quot;Head&quot;,&quot;Pigtail&quot;,side*.67,-.24,.35,.42,.66,.45,hair,CFrame.Angles(0,0,side*.28))
+  end
+ end
+ for _,side in {&quot;L&quot;,&quot;R&quot;} do
+  round(side..&quot;Arm&quot;,&quot;Sleeve&quot;,0,-.25,0,.44,.65,.47,coat)
+  round(side..&quot;Forearm&quot;,&quot;Cuff&quot;,0,-.02,0,.38,.21,.40,linen)
+  round(side..&quot;Forearm&quot;,&quot;Forearm&quot;,0,-.20,0,.31,.44,.34,skin)
+  round(side..&quot;Forearm&quot;,&quot;Mitten&quot;,0,-.42,-.018,.33,.29,.36,skin)
+  round(side..&quot;Thigh&quot;,&quot;Trouser leg&quot;,0,-.40,0,.48,1.12,.52,trousers)
+  round(side..&quot;Shin&quot;,&quot;Knee&quot;,0,0,0,.41,.40,.46,trousers)
+  round(side..&quot;Shin&quot;,&quot;Trouser cuff&quot;,0,-.37,0,.40,.89,.45,trousers)
+  block(side..&quot;Shin&quot;,&quot;Knee patch&quot;,0,-.08,-.23,.29,.25,.055,coat)
+  round(side..&quot;Foot&quot;,&quot;Ankle boot&quot;,0,.07,-.075,.45,.45,.66,leather)
+  round(side..&quot;Foot&quot;,&quot;Toe cap&quot;,0,-.06,-.275,.46,.24,.40,dark)
+  round(side..&quot;Foot&quot;,&quot;Boot sole&quot;,0,-.14,-.13,.48,.14,.73,dark)
+  for _,z in {-.11,-.19} do block(side..&quot;Foot&quot;,&quot;Boot lace&quot;,0,.15,z,.26,.045,.034,linen) end
+ end
+ model.Parent=parent
+ return {Model=model,Groups=groups,Scale=def.Scale}
+end
+
+function Child.Pose(rig,frame,pace,distance,time,look,bank)
+ local scale=rig.Scale
+ local function offset(x,y,z) return CFrame.new(x*scale,y*scale,z*scale) end
+ local stride=distance/(4.65*scale)*math.pi*2
+ local bounce=(math.abs(math.sin(stride))*.11-.04)*pace
+ local hip=frame*offset(0,1.91+bounce,0)
+ local sway=math.sin(stride)*pace
+ local body=hip*CFrame.Angles(-.16*pace,sway*.10,bank+sway*.047)
+ local transforms={
+  Body=body,
+  Head=body*offset(0,1.63,0)*CFrame.Angles(.14*pace,look,-sway*.06),
+  Scarf=body*offset(0,1.10,.25)*CFrame.Angles(.42*(1-pace)+.18*math.sin(time*12)*pace,sway*.2,0),
+ }
+ for side,sign in {L=-1,R=1} do
+  local phase=stride+(sign==1 and math.pi or 0)
+  local swing=math.sin(phase)
+  local lift=math.max(0,math.cos(phase))
+  local thigh=.73*swing*pace
+  local knee=-1.21*lift*pace
+  local arm=body*offset(sign*.68,.96,0)*CFrame.Angles(-swing*.72*pace+.10,0,sign*.16)
+  transforms[side..&quot;Arm&quot;]=arm
+  transforms[side..&quot;Forearm&quot;]=arm*offset(0,-.52,0)*CFrame.Angles(.14+.97*pace,0,0)
+  local upper=hip*offset(sign*.29,0,0)*CFrame.Angles(thigh,0,0)
+  local lower=upper*offset(0,-.85,0)*CFrame.Angles(knee,0,0)
+  transforms[side..&quot;Thigh&quot;]=upper
+  transforms[side..&quot;Shin&quot;]=lower
+  transforms[side..&quot;Foot&quot;]=lower*offset(0,-.85,0)*CFrame.Angles(-thigh-knee-.25*lift*pace,0,0)
+ end
+ for group,parts in rig.Groups do
+  local transform=transforms[group]
+  for _,piece in parts do piece.Part.CFrame=transform*piece.Frame end
+ end
+end
+return Child
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WoodlandRun</string><ProtectedString name="Source">-- A closed route through the eastern village trees, in world coordinates.
+local Run={}
+Run.Children={
+ {Name=&quot;Rowan&quot;,Scale=1,Delay=0,Lane=-1.45,Skin={181,123,87},Hair={54,35,27},Coat={50,125,112},Trim={239,182,74}},
+ {Name=&quot;Pip&quot;,Scale=.88,Delay=.92,Lane=1.45,Skin={237,185,144},Hair={129,65,38},Coat={100,89,158},Trim={240,123,91}},
+}
+local waypoints={
+ {103,190},{117,189},{117,201},{106,212},{108,232},{107,246},
+ {100,245},{94,232},{96,215},{94,202},
+}
+local segments={}
+local length=0
+local function spline(a,b,c,d,t)
+ return .5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)
+end
+local previousX,previousZ=table.unpack(waypoints[1])
+for i,b in waypoints do
+ local a=waypoints[(i-2)%#waypoints+1]
+ local c=waypoints[i%#waypoints+1]
+ local d=waypoints[(i+1)%#waypoints+1]
+ for step=1,16 do
+  local t=step/16
+  local x=spline(a[1],b[1],c[1],d[1],t)
+  local z=spline(a[2],b[2],c[2],d[2],t)
+  local dx,dz=x-previousX,z-previousZ
+  local span=math.sqrt(dx*dx+dz*dz)
+  table.insert(segments,{Start=length,Span=span,X=previousX,Z=previousZ,DX=dx,DZ=dz})
+  length+=span
+  previousX,previousZ=x,z
+ end
+end
+
+local speed=10.5
+local ramp=.85
+local travel=length/speed+ramp
+local rest=3.8
+Run.Period=travel+rest
+local function heading(index)
+ local before=segments[(index-3)%#segments+1]
+ local after=segments[(index+1)%#segments+1]
+ local dx,dz=after.X+after.DX-before.X,after.Z+after.DZ-before.Z
+ local span=math.sqrt(dx*dx+dz*dz)
+ return dx/span,dz/span
+end
+for i,segment in segments do
+ segment.DXHeading,segment.DZHeading=heading(i)
+end
+function Run.Sample(child,now)
+ local t=(now-child.Delay)%Run.Period
+ local distance,pace
+ if t&lt;ramp then
+  distance=speed*t*t/(2*ramp);pace=t/ramp
+ elseif t&lt;travel-ramp then
+  distance=speed*(t-ramp/2);pace=1
+ elseif t&lt;travel then
+  local remaining=travel-t
+  distance=length-speed*remaining*remaining/(2*ramp);pace=remaining/ramp
+ else
+  distance=length;pace=0
+ end
+ local low,high=1,#segments
+ while low&lt;high do
+  local mid=math.floor((low+high+1)/2)
+  if segments[mid].Start&lt;=distance then low=mid else high=mid-1 end
+ end
+ local segment=segments[low]
+ local fraction=math.clamp((distance-segment.Start)/segment.Span,0,1)
+ -- A longer chord softens steering and keeps the two lanes parallel at corners.
+ local nextSegment=segments[low%#segments+1]
+ local dx=segment.DXHeading+(nextSegment.DXHeading-segment.DXHeading)*fraction
+ local dz=segment.DZHeading+(nextSegment.DZHeading-segment.DZHeading)*fraction
+ local span=math.sqrt(dx*dx+dz*dz)
+ dx,dz=dx/span,dz/span
+ return segment.X+segment.DX*fraction-dz*child.Lane,segment.Z+segment.DZ*fraction+dx*child.Lane,
+  dx,dz,pace,distance,t
+end
+return Run
 </ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantDialogue</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">AdventService</string><ProtectedString name="Source">local Advent=require(game.ReplicatedStorage.Mining.AdventRules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
@@ -16471,6 +16682,72 @@ RunService.Heartbeat:Connect(function(dt)
   end
  end
 end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">WoodlandChildren</string><ProtectedString name="Source">local runService=game:GetService(&quot;RunService&quot;)
+local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local route=require(shared:WaitForChild(&quot;WoodlandRun&quot;))
+local art=require(shared:WaitForChild(&quot;WoodlandChild&quot;))
+local grove=Vector3.new(112,0,218)
+local folder=Instance.new(&quot;Folder&quot;);folder.Name=&quot;LocalWoodlandChildren&quot;;folder.Parent=workspace
+local runners={}
+local activeMap
+local ray=RaycastParams.new()
+ray.FilterType=Enum.RaycastFilterType.Include;ray.RespectCanCollide=true
+local overlap=OverlapParams.new()
+overlap.FilterType=Enum.RaycastFilterType.Include;overlap.RespectCanCollide=true
+local function clear()
+ for _,runner in runners do runner.Rig.Model:Destroy() end
+ table.clear(runners)
+ activeMap=nil
+end
+
+local elapsed=0
+local connection=runService.RenderStepped:Connect(function(dt)
+ elapsed+=dt
+ if elapsed&lt;1/35 then return end
+ dt=elapsed;elapsed=0
+ local camera=workspace.CurrentCamera
+ local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
+ if not map or map:GetAttribute(&quot;EventWorld&quot;) or not camera or (camera.CFrame.Position-grove).Magnitude&gt;170 then
+  if activeMap then clear() end
+  return
+ end
+ if map~=activeMap then
+  clear()
+  activeMap=map;ray.FilterDescendantsInstances={map};overlap.FilterDescendantsInstances={map}
+  for _,def in route.Children do
+   table.insert(runners,{Definition=def,Rig=art.Create(def,nil)})
+  end
+ end
+ local now=workspace:GetServerTimeNow()
+ for index,runner in runners do
+  local x,z,dx,dz,pace,distance,time=route.Sample(runner.Definition,now)
+  local ground=workspace:Raycast(Vector3.new(x,3,z),Vector3.new(0,-5,0),ray)
+  local position=ground and ground.Position
+  local direction=Vector3.new(dx,0,dz)
+  local target=CFrame.lookAlong(Vector3.zero,direction)
+  local clearBody=position and ground.Normal.Y&gt;.8 and math.abs(position.Y)&lt;.75
+   and #workspace:GetPartBoundsInBox(CFrame.new(position+Vector3.new(0,2.25,0))*target,Vector3.new(1.65,4.05,1.35),overlap)==0
+  if clearBody then
+   runner.Facing=runner.Facing and runner.Facing:Lerp(target,1-math.exp(-12*dt)) or target
+   local _,_,nextX,nextZ=route.Sample(runner.Definition,now+.22)
+   local bank=math.clamp((dx*nextZ-dz*nextX)*.40,-.18,.18)*pace
+   local look=math.sin(time*.95+index)*.13
+   if pace&lt;.2 then
+    local otherX,otherZ=route.Sample(runners[3-index].Definition,now)
+    local relative=runner.Facing:VectorToObjectSpace(Vector3.new(otherX-x,0,otherZ-z))
+    local yaw=math.atan2(-relative.X,-relative.Z)
+    look=math.clamp(yaw,-.82,.82)*(1-pace/.2)
+   elseif index==1 then
+    look+=.61*math.max(0,math.sin(time*1.2))^8
+   end
+   art.Pose(runner.Rig,CFrame.new(position)*runner.Facing,pace,distance,time,look,bank)
+   if runner.Rig.Model.Parent~=folder then runner.Rig.Model.Parent=folder end
+  else
+   runner.Rig.Model.Parent=nil;runner.Facing=nil
+  end
+ end
+end)
+script.Destroying:Connect(function() connection:Disconnect();clear();folder:Destroy() end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Workers</string><ProtectedString name="Source">-- Small, quiet idle motion makes the staffed counters feel inhabited.
 local RunService=game:GetService(&quot;RunService&quot;)
 local folder=workspace:WaitForChild(&quot;MiningValley&quot;):WaitForChild(&quot;ShopWorkers&quot;)

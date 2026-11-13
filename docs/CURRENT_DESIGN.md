@@ -80,6 +80,8 @@ All contextual tutorial messages, including first warehouse auto-dropoff (Deposi
 
 Two named cosmetic residents, Tomas (Clay miner) and Mira (Copper prospector), populate only the first valley room. They wear distinct work clothes/caps, carry the existing pickaxe art, and alternate mining, short walks, resting and bag inspection, with occasional nearby-player waves. Quiet local impacts/dust accompany swings. They stay clear of the tutorial Clay outcrop, cannot block or trigger gameplay, and do not consume deposits, earn resources, occupy player slots or enter rankings. Routines are client-local presentation with a shared world clock; there are no profile/save changes.
 
+Rowan and Pip play chase through the trees east of the village workshop. Rowan wears a green jacket, yellow scarf and satchel. Pip wears violet overalls, a coral scarf and copper pigtails. They round corners, glance at each other and pause briefly before running again. They are cosmetic village NPCs with no collision or gameplay interaction.
+
 Daily walking quests require400–1,600 steps following the second doubling on2November2026 (previously200–800; originally100–400), with the same original coin reward for the same generated quest. Existing saved daily sets retain their targets, progress and rewards until the next daily rollover.
 
 Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as the primary ranking statistic. Server XP determines Level. The village wealth boards and crown perks retain their existing rules. Native player-list visibility follows existing modal hiding/restoration; the custom bag/toolbelt remains in use.
