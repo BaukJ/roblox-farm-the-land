@@ -126,7 +126,10 @@ local function updateHeader()
   warehouseUpgrades.BackgroundColor3=glowing and upgradeBase:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or upgradeBase
  end
  title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,42)
- if mode then title.Text=(titles[mode] or mode).."\n◉ "..compact(cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player) end
+ if mode then
+  local wallet=UI.WalletText(compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
+  title.Text=(titles[mode] or mode).."\n<font size=\"12\">"..UI.GoldText(wallet).."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player)).."</font>"
+ end
 end
 refresh=function() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
 local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
@@ -150,7 +153,7 @@ local function quoteText(quote,separator,shortFrame)
  return table.concat(costs,separator or " • ")
 end
 local function gemPrice(definition)
- return UI.GemText(compact(definition.GemPrice))
+ return UI.GemText(compact(definition.GemPrice),(player:GetAttribute("Gems") or 0)<definition.GemPrice)
 end
 local function doubleFramePrice()
  return gemPrice(CommerceConfig.Products.DoubleFrame)

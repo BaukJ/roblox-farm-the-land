@@ -11,7 +11,7 @@ local gui=Instance.new("ScreenGui");gui.Name="MerchantDialogue";gui.ResetOnSpawn
 local panel=Instance.new("Frame");panel.Name="Dialogue";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundTransparency=UI.ShopPanelTransparency;panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
 local title=UI.Text(panel,"",UDim2.new(1,-64,0,44),UDim2.fromOffset(12,6),20);title.Font=Enum.Font.GothamBold
 local message=UI.Text(panel,"",UDim2.new(1,-24,0,30),UDim2.fromOffset(12,50),14)
-local treasure=Instance.new("Frame");treasure.Name="ChestOffer";treasure.Size=UDim2.new(1,-24,0,132);treasure.Position=UDim2.fromOffset(12,60);treasure.BackgroundColor3=UI.Colors.Row;treasure.Parent=panel
+local treasure=Instance.new("Frame");treasure.Name="ChestOffer";treasure.Size=UDim2.new(1,-24,0,132);treasure.Position=UDim2.fromOffset(12,88);treasure.BackgroundColor3=UI.Colors.Row;treasure.Parent=panel
 local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,12);corner.Parent=treasure
 local chestIcon=UI.Preview(treasure,"GoldChest");chestIcon.Size=UDim2.fromOffset(132,124);chestIcon.Position=UDim2.fromOffset(0,4)
 local amount=UI.Text(treasure,"",UDim2.new(1,-148,0,54),UDim2.fromOffset(140,24),28);amount.Font=Enum.Font.GothamBold;amount.TextColor3=Color3.fromRGB(255,211,111)
@@ -53,7 +53,7 @@ local function layout()
  local columns=width>=560 and 3 or 1
  local rows=math.ceil(3/columns)
  local cardHeight=rows*120+(rows-1)*10
- local height=dwarf and 290 or 88+cardHeight+18
+ local height=dwarf and 310 or 88+cardHeight+18
  panel.Size=UDim2.fromOffset(width,height)
  panel.Position=UDim2.new(.5,0,.5,dwarf and -45 or 0)
  panel.CloseMerchant.Position=dwarf and UDim2.new(1,-46,0,6) or UDim2.fromOffset(6,6)
@@ -66,11 +66,13 @@ end
 show=function()
  if not current then return end
  local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
- cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
+ cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
- message.Text="◉ "..compact(player.leaderstats.Cash.Value).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player)
+ local gems=player:GetAttribute("Gems") or 0
+ local short=gems<definition.GemPrice
+ message.Text=UI.WalletText(compact(player.leaderstats.Cash.Value),compact(gems)).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player)
  current.CanBuy=not current.Reserved
- local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for "..UI.GemText(compact(definition.GemPrice))
+ local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for "..UI.GemText(compact(definition.GemPrice),short)
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
@@ -80,7 +82,7 @@ show=function()
   breadPrice.Text="<s>◉ "..Supplies.Bread.Price.."</s>  "..UI.Requirement("◉ "..(Supplies.Bread.Price/2),player.leaderstats.Cash.Value<Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value>=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=Config.Products.EnergyDrink
-  drinkPrice.Text="<s>"..UI.GemText(compact(regular.GemPrice)).."</s>  "..UI.GemText(compact(definition.GemPrice))
+  drinkPrice.Text="<s>"..UI.GemText(compact(regular.GemPrice)).."</s>  "..UI.GemText(compact(definition.GemPrice),short)
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
  end
  layout()
@@ -96,6 +98,7 @@ end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)
 local bagAttributes={Torches=true,EnergyDrinks=true,Bread=true,TeleportCrystals=true,SpannerUses=true,BagCapacity=true,SecondPouchOwned=true,SecondBagLevel=true,SecondPouchRank=true}
+player:GetAttributeChangedSignal("Gems"):Connect(function() if current then show() end end)
 player.AttributeChanged:Connect(function(name) if current and bagAttributes[name] then show() end end)
 for _,folder in {player:WaitForChild("Inventory"),player:WaitForChild("Miners"),player:WaitForChild("Pickaxes")} do
  local function added(value)

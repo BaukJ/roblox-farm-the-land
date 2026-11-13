@@ -72,8 +72,12 @@ function UI.Requirement(text,missing)
  return missing and '<font color="#F46F69">'..text..'</font>' or text
 end
 UI.Colors.Gems=Color3.fromRGB(114,244,157)
-function UI.GemText(amount)
- return '<font color="#72F49D"><font size="16">❖</font> '..amount..'</font>'
+function UI.GemText(amount,shortage)
+ local icon='<font color="#72F49D"><font size="16">❖</font></font>'
+ return icon..' <font color="'..(shortage and "#F46F69" or "#72F49D")..'">'..amount..'</font>'
+end
+function UI.WalletText(coins,gems)
+ return "◉ "..coins.."  •  "..UI.GemText(gems)
 end
 function UI.GoldText(text,shortage)
  local tint=shortage and "#F46F69" or "#F4C65D"

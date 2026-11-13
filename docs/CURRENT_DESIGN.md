@@ -147,7 +147,7 @@ Below the top-right gold counter, show a warehouse fill bar labelled “Warehous
 
 - Bag capacity uses the existing top feedback bubble: show “Bag full” once on reaching capacity, rearm after usage falls below capacity, and keep the final ore award from immediately replacing the notice. Retain the custom toolbelt counter.
 
-- Game currency is gold coins: use a small gold coin symbol and gold amount text across HUD, shops, sales, feedback and ore signs. Resource shortages remain red. Gems use a green diamond and green amount text. Only Gem packs use Robux. Internal Cash save/replication fields stay compatible.
+- Game currency is gold coins: use a small gold coin symbol and gold amount text across HUD, shops, sales, feedback and ore signs. Resource shortages remain red. Purchase headers show both wallet balances. Gem prices keep the icon green and show the amount in red when the player is short. Only Gem packs use Robux. Internal Cash save/replication fields stay compatible.
 - Purchases above the player’s level show a translucent whole-card “Level N needed” overlay that blocks buying while retaining the icon, description and costs underneath. Once unlocked, remove the overlay and omit the unlock requirement from the normal description/price. Apply to pickaxes, personal/storage/second-bag upgrades, bread/pedlar bread and miner components.
 
 - Physical shops open automatically when close (currently 7 studs from counter), close on leaving, and have visible workers. Avoid walk-over purchase pads.

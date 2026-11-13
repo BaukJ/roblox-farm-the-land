@@ -9,6 +9,8 @@ local Offers=require(mining.CommerceRules)
 local Progression=require(mining.Progression)
 local Rules=require(mining.Rules)
 local exact=require(mining.NumberFormat).Exact
+local compact=require(mining.NumberFormat).Compact
+local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
 local interface=player:WaitForChild("PlayerGui"):WaitForChild("GameInterface")
 local event=Instance.new("BindableEvent");event.Name="OpenPurchaseOffers";event.Parent=interface
 local gui=Instance.new("ScreenGui");gui.Name="PurchaseOffers";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=105;gui.Enabled=false;gui.Parent=player.PlayerGui
@@ -35,6 +37,8 @@ local function toast(message)
 end
 local function refresh()
  if not gui.Enabled then return end
+ local gems=player:GetAttribute("Gems") or 0
+ subtitle.Text=UI.WalletText(compact(cash.Value),compact(gems))
  for _,entry in cards do
   local definition=Config.Products[entry.Kind]
   if kind=="Coins" then
@@ -51,7 +55,7 @@ local function refresh()
    entry.Amount.TextColor3=green
    entry.Price.Text=info and info.IsForSale and info.PriceInRobux and "Buy • \u{E002} "..exact(info.PriceInRobux) or definition.Id==0 and "Coming soon" or info==false and "Checking price…" or "Unavailable"
   else
-   entry.Price.Text="Buy • "..UI.GemText(exact(definition.GemPrice))
+   entry.Price.Text="Buy • "..UI.GemText(exact(definition.GemPrice),gems<definition.GemPrice)
    entry.Price.TextColor3=green
   end
  end
@@ -72,7 +76,6 @@ local function open(selection)
  title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and "CHESTS OF GOLD" or "VILLAGE TELEPORT ORBS"
  title.TextColor3=kind=="Gems" and green or UI.Colors.Gold
  border.Color=title.TextColor3
- subtitle.Text=UI.GemText(exact(player:GetAttribute("Gems") or 0)).." gems"
  subtitle.TextColor3=green
  foot.Text=kind=="Gems" and "" or kind=="Coins" and "Gold goes straight into your coin balance." or "Any orbs that won't fit await pickup at the item shop."
  rows.Size=UDim2.new(1,-32,1,kind=="Gems" and -86 or -118)
@@ -113,9 +116,8 @@ event.Event:Connect(open)
 mining.Feedback.OnClientEvent:Connect(function(_,cue)
  if cue=="OpenGemOffers" then open("Gems") end
 end)
-player:GetAttributeChangedSignal("Gems"):Connect(function()
- subtitle.Text=UI.GemText(exact(player:GetAttribute("Gems") or 0)).." gems"
-end)
+player:GetAttributeChangedSignal("Gems"):Connect(refresh)
+cash.Changed:Connect(refresh)
 UI.Responsive(gui,function(_,viewport)
  panel.Size=UDim2.fromOffset(math.min(580,viewport.X-28),math.min(420,viewport.Y-24))
  title.TextSize=viewport.X<400 and 16 or 20

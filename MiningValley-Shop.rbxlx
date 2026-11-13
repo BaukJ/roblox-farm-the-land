@@ -2507,8 +2507,12 @@ function UI.Requirement(text,missing)
  return missing and &apos;&lt;font color=&quot;#F46F69&quot;&gt;&apos;..text..&apos;&lt;/font&gt;&apos; or text
 end
 UI.Colors.Gems=Color3.fromRGB(114,244,157)
-function UI.GemText(amount)
- return &apos;&lt;font color=&quot;#72F49D&quot;&gt;&lt;font size=&quot;16&quot;&gt;❖&lt;/font&gt; &apos;..amount..&apos;&lt;/font&gt;&apos;
+function UI.GemText(amount,shortage)
+ local icon=&apos;&lt;font color=&quot;#72F49D&quot;&gt;&lt;font size=&quot;16&quot;&gt;❖&lt;/font&gt;&lt;/font&gt;&apos;
+ return icon..&apos; &lt;font color=&quot;&apos;..(shortage and &quot;#F46F69&quot; or &quot;#72F49D&quot;)..&apos;&quot;&gt;&apos;..amount..&apos;&lt;/font&gt;&apos;
+end
+function UI.WalletText(coins,gems)
+ return &quot;◉ &quot;..coins..&quot;  •  &quot;..UI.GemText(gems)
 end
 function UI.GoldText(text,shortage)
  local tint=shortage and &quot;#F46F69&quot; or &quot;#F4C65D&quot;
@@ -13055,7 +13059,7 @@ local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;MerchantDialogue&qu
 local panel=Instance.new(&quot;Frame&quot;);panel.Name=&quot;Dialogue&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.new(.5,0,.5,-45);panel.BackgroundTransparency=UI.ShopPanelTransparency;panel.BackgroundColor3=UI.Colors.Panel;panel.Visible=false;panel.Parent=gui
 local title=UI.Text(panel,&quot;&quot;,UDim2.new(1,-64,0,44),UDim2.fromOffset(12,6),20);title.Font=Enum.Font.GothamBold
 local message=UI.Text(panel,&quot;&quot;,UDim2.new(1,-24,0,30),UDim2.fromOffset(12,50),14)
-local treasure=Instance.new(&quot;Frame&quot;);treasure.Name=&quot;ChestOffer&quot;;treasure.Size=UDim2.new(1,-24,0,132);treasure.Position=UDim2.fromOffset(12,60);treasure.BackgroundColor3=UI.Colors.Row;treasure.Parent=panel
+local treasure=Instance.new(&quot;Frame&quot;);treasure.Name=&quot;ChestOffer&quot;;treasure.Size=UDim2.new(1,-24,0,132);treasure.Position=UDim2.fromOffset(12,88);treasure.BackgroundColor3=UI.Colors.Row;treasure.Parent=panel
 local corner=Instance.new(&quot;UICorner&quot;);corner.CornerRadius=UDim.new(0,12);corner.Parent=treasure
 local chestIcon=UI.Preview(treasure,&quot;GoldChest&quot;);chestIcon.Size=UDim2.fromOffset(132,124);chestIcon.Position=UDim2.fromOffset(0,4)
 local amount=UI.Text(treasure,&quot;&quot;,UDim2.new(1,-148,0,54),UDim2.fromOffset(140,24),28);amount.Font=Enum.Font.GothamBold;amount.TextColor3=Color3.fromRGB(255,211,111)
@@ -13097,7 +13101,7 @@ local function layout()
  local columns=width&gt;=560 and 3 or 1
  local rows=math.ceil(3/columns)
  local cardHeight=rows*120+(rows-1)*10
- local height=dwarf and 290 or 88+cardHeight+18
+ local height=dwarf and 310 or 88+cardHeight+18
  panel.Size=UDim2.fromOffset(width,height)
  panel.Position=UDim2.new(.5,0,.5,dwarf and -45 or 0)
  panel.CloseMerchant.Position=dwarf and UDim2.new(1,-46,0,6) or UDim2.fromOffset(6,6)
@@ -13110,11 +13114,13 @@ end
 show=function()
  if not current then return end
  local dwarf=current.Kind==&quot;Dwarf&quot;;local definition=Config.Products[dwarf and &quot;GoldChest&quot; or &quot;PedlarEnergyDrink&quot;]
- cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;message.Visible=not dwarf;amount.Text=&quot;◉ &quot;..compact(current.Amount or 0)..&quot; gold coins&quot;
+ cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;amount.Text=&quot;◉ &quot;..compact(current.Amount or 0)..&quot; gold coins&quot;
  title.Text=dwarf and &quot;BORIN • GOLD TRADER&quot; or &quot;PIP • TRAVELLING PEDLAR&quot;
- message.Text=&quot;◉ &quot;..compact(player.leaderstats.Cash.Value)..&quot;  •  Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
+ local gems=player:GetAttribute(&quot;Gems&quot;) or 0
+ local short=gems&lt;definition.GemPrice
+ message.Text=UI.WalletText(compact(player.leaderstats.Cash.Value),compact(gems))..&quot;  •  Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player)
  current.CanBuy=not current.Reserved
- local caption=current.Reserved and &quot;Another miner is claiming this chest&quot; or &quot;Buy for &quot;..UI.GemText(compact(definition.GemPrice))
+ local caption=current.Reserved and &quot;Another miner is claiming this chest&quot; or &quot;Buy for &quot;..UI.GemText(compact(definition.GemPrice),short)
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
  if not dwarf then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
@@ -13124,7 +13130,7 @@ show=function()
   breadPrice.Text=&quot;&lt;s&gt;◉ &quot;..Supplies.Bread.Price..&quot;&lt;/s&gt;  &quot;..UI.Requirement(&quot;◉ &quot;..(Supplies.Bread.Price/2),player.leaderstats.Cash.Value&lt;Supplies.Bread.Price/2)
   UI.Affordability(bread,breadPrice,player.leaderstats.Cash.Value&gt;=Supplies.Bread.Price/2,Supplies.Bread.RequiredLevel,Progression.PlayerLevel(player))
   local regular=Config.Products.EnergyDrink
-  drinkPrice.Text=&quot;&lt;s&gt;&quot;..UI.GemText(compact(regular.GemPrice))..&quot;&lt;/s&gt;  &quot;..UI.GemText(compact(definition.GemPrice))
+  drinkPrice.Text=&quot;&lt;s&gt;&quot;..UI.GemText(compact(regular.GemPrice))..&quot;&lt;/s&gt;  &quot;..UI.GemText(compact(definition.GemPrice),short)
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
  end
  layout()
@@ -13140,6 +13146,7 @@ end)
 remotes.Feedback.OnClientEvent:Connect(function() if current then show() end end)
 player.CharacterRemoving:Connect(close)
 local bagAttributes={Torches=true,EnergyDrinks=true,Bread=true,TeleportCrystals=true,SpannerUses=true,BagCapacity=true,SecondPouchOwned=true,SecondBagLevel=true,SecondPouchRank=true}
+player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(function() if current then show() end end)
 player.AttributeChanged:Connect(function(name) if current and bagAttributes[name] then show() end end)
 for _,folder in {player:WaitForChild(&quot;Inventory&quot;),player:WaitForChild(&quot;Miners&quot;),player:WaitForChild(&quot;Pickaxes&quot;)} do
  local function added(value)
@@ -13894,6 +13901,8 @@ local Offers=require(mining.CommerceRules)
 local Progression=require(mining.Progression)
 local Rules=require(mining.Rules)
 local exact=require(mining.NumberFormat).Exact
+local compact=require(mining.NumberFormat).Compact
+local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
 local interface=player:WaitForChild(&quot;PlayerGui&quot;):WaitForChild(&quot;GameInterface&quot;)
 local event=Instance.new(&quot;BindableEvent&quot;);event.Name=&quot;OpenPurchaseOffers&quot;;event.Parent=interface
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;PurchaseOffers&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=105;gui.Enabled=false;gui.Parent=player.PlayerGui
@@ -13920,6 +13929,8 @@ local function toast(message)
 end
 local function refresh()
  if not gui.Enabled then return end
+ local gems=player:GetAttribute(&quot;Gems&quot;) or 0
+ subtitle.Text=UI.WalletText(compact(cash.Value),compact(gems))
  for _,entry in cards do
   local definition=Config.Products[entry.Kind]
   if kind==&quot;Coins&quot; then
@@ -13936,7 +13947,7 @@ local function refresh()
    entry.Amount.TextColor3=green
    entry.Price.Text=info and info.IsForSale and info.PriceInRobux and &quot;Buy • \u{E002} &quot;..exact(info.PriceInRobux) or definition.Id==0 and &quot;Coming soon&quot; or info==false and &quot;Checking price…&quot; or &quot;Unavailable&quot;
   else
-   entry.Price.Text=&quot;Buy • &quot;..UI.GemText(exact(definition.GemPrice))
+   entry.Price.Text=&quot;Buy • &quot;..UI.GemText(exact(definition.GemPrice),gems&lt;definition.GemPrice)
    entry.Price.TextColor3=green
   end
  end
@@ -13957,7 +13968,6 @@ local function open(selection)
  title.Text=kind==&quot;Gems&quot; and &quot;GEMS&quot; or kind==&quot;Coins&quot; and &quot;CHESTS OF GOLD&quot; or &quot;VILLAGE TELEPORT ORBS&quot;
  title.TextColor3=kind==&quot;Gems&quot; and green or UI.Colors.Gold
  border.Color=title.TextColor3
- subtitle.Text=UI.GemText(exact(player:GetAttribute(&quot;Gems&quot;) or 0))..&quot; gems&quot;
  subtitle.TextColor3=green
  foot.Text=kind==&quot;Gems&quot; and &quot;&quot; or kind==&quot;Coins&quot; and &quot;Gold goes straight into your coin balance.&quot; or &quot;Any orbs that won&apos;t fit await pickup at the item shop.&quot;
  rows.Size=UDim2.new(1,-32,1,kind==&quot;Gems&quot; and -86 or -118)
@@ -13998,9 +14008,8 @@ event.Event:Connect(open)
 mining.Feedback.OnClientEvent:Connect(function(_,cue)
  if cue==&quot;OpenGemOffers&quot; then open(&quot;Gems&quot;) end
 end)
-player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(function()
- subtitle.Text=UI.GemText(exact(player:GetAttribute(&quot;Gems&quot;) or 0))..&quot; gems&quot;
-end)
+player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(refresh)
+cash.Changed:Connect(refresh)
 UI.Responsive(gui,function(_,viewport)
  panel.Size=UDim2.fromOffset(math.min(580,viewport.X-28),math.min(420,viewport.Y-24))
  title.TextSize=viewport.X&lt;400 and 16 or 20
@@ -14521,7 +14530,10 @@ local function updateHeader()
   warehouseUpgrades.BackgroundColor3=glowing and upgradeBase:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or upgradeBase
  end
  title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,42)
- if mode then title.Text=(titles[mode] or mode)..&quot;\n◉ &quot;..compact(cash.Value)..&quot;  •  Bag &quot;..Rules.BagUsed(player)..&quot;/&quot;..Progression.Capacity(player) end
+ if mode then
+  local wallet=UI.WalletText(compact(cash.Value),compact(player:GetAttribute(&quot;Gems&quot;) or 0))
+  title.Text=(titles[mode] or mode)..&quot;\n&lt;font size=\&quot;12\&quot;&gt;&quot;..UI.GoldText(wallet)..&quot;  •  Bag &quot;..compact(Rules.BagUsed(player))..&quot;/&quot;..compact(Progression.Capacity(player))..&quot;&lt;/font&gt;&quot;
+ end
 end
 refresh=function() updateHeader();for _,fn in ipairs(refreshers) do fn() end end
 local function request(category,id,key) remotes.ShopRequest:FireServer(category,id,key) end
@@ -14545,7 +14557,7 @@ local function quoteText(quote,separator,shortFrame)
  return table.concat(costs,separator or &quot; • &quot;)
 end
 local function gemPrice(definition)
- return UI.GemText(compact(definition.GemPrice))
+ return UI.GemText(compact(definition.GemPrice),(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;definition.GemPrice)
 end
 local function doubleFramePrice()
  return gemPrice(CommerceConfig.Products.DoubleFrame)
