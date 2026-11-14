@@ -33,14 +33,14 @@ for i,q in state.Rows do
  if q.Kind=='Send' then sendIndex=i end
 end
 local send=state.Rows[sendIndex];p.Warehouse[send.Ore].Value=send.Target
-service.Claim(p,sendIndex);assert(p.Warehouse[send.Ore].Value==0 and p.leaderstats.Cash.Value==send.Reward)
-service.Claim(p,sendIndex);assert(p.leaderstats.Cash.Value==send.Reward)
+service.Claim(p,sendIndex);assert(p.Warehouse[send.Ore].Value==0 and p:GetAttribute("Gems")==rules.RewardGems(send) and p.leaderstats.Cash.Value==0)
+service.Claim(p,sendIndex);assert(p:GetAttribute("Gems")==rules.RewardGems(send) and p.leaderstats.Cash.Value==0)
 local _,early=service.Claim(p,'Chest');assert(not early)
 state=rules.Decode(p:GetAttribute('DailyQuests'))
 for _,q in state.Rows do q.Progress=q.Target;if q.Kind=='Send' then p.Warehouse[q.Ore].Value=q.Target end end
 p:SetAttribute('DailyQuests',rules.Encode(state))
 for i=1,10 do service.Claim(p,i) end
-local _,reward=service.Claim(p,'Chest');assert(reward and reward.Kind=='SmallChest' and reward.Orbs==1)
+local _,reward=service.Claim(p,'Chest');assert(reward and reward.Gems==100 and reward.Kind=='SmallChest' and reward.Orbs==1)
 local _,twice=service.Claim(p,'Chest');assert(not twice)
 service.Cleanup(p);root:Destroy();module:Destroy()
 print('PASS native quest progress signals, ten claims, exact warehouse spend, replay guards and small chest; synthetic data only')

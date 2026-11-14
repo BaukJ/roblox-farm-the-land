@@ -1,5 +1,5 @@
 local Config=require(script.Parent.Config)
-local Quests={ChestGems=20}
+local Quests={ChestGems=100}
 local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}
@@ -86,6 +86,10 @@ function Quests.Decode(encoded)
  if #state.Rows~=10 then return end
  if state.Chest and Quests.Claimed(state)~=10 then return end
  return state
+end
+function Quests.RewardGems(quest)
+ -- Stored reward scores also cover journals generated before gem payouts.
+ return math.clamp(1+math.floor(2*math.log(quest.Reward/10,2)),1,25)
 end
 function Quests.Claimed(state)
  local n=0;for _,q in state.Rows do if q.Claimed then n+=1 end end;return n

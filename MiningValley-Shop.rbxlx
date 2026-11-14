@@ -532,7 +532,7 @@ return Crown
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DailyRewards</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Progression=require(script.Parent.Progression)
 local CommerceRules=require(script.Parent.CommerceRules)
-local Daily={Seconds=300,Days=10,Gems=10}
+local Daily={Seconds=300,Days=10,Gems=20}
 Daily.Track={&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;SmallChest&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;Chest&quot;}
 function Daily.Day(now) return math.floor(now/86400) end
 function Daily.Stage(lastDay,streak,today)
@@ -1526,7 +1526,7 @@ function Progression.RunSpeed(player)
 end
 return Progression
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
-local Quests={ChestGems=20}
+local Quests={ChestGems=100}
 local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}
@@ -1613,6 +1613,10 @@ function Quests.Decode(encoded)
  if #state.Rows~=10 then return end
  if state.Chest and Quests.Claimed(state)~=10 then return end
  return state
+end
+function Quests.RewardGems(quest)
+ -- Stored reward scores also cover journals generated before gem payouts.
+ return math.clamp(1+math.floor(2*math.log(quest.Reward/10,2)),1,25)
 end
 function Quests.Claimed(state)
  local n=0;for _,q in state.Rows do if q.Claimed then n+=1 end end;return n
@@ -8465,18 +8469,18 @@ function Service.Claim(player,index,clock,expectedDay)
    if state.Chest or Rules.Claimed(state)~=10 then return false end
    state.Chest=true;reward=Daily.Reward(state.Level,5)
    reward.Gems=Rules.ChestGems
-   player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+reward.Gems)
    Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP))
    for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
   else
    local q=state.Rows[index]
    if q.Claimed or Rules.Progress(q,player:FindFirstChild(&quot;Warehouse&quot;))&lt;q.Target then return false end
    if q.Kind==&quot;Send&quot; then player.Warehouse[q.Ore].Value-=q.Target end
-   q.Claimed=true;reward={Coins=q.Reward}
+   q.Claimed=true;reward={Gems=Rules.RewardGems(q)}
   end
   write(player,state)
-  player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+reward.Coins));Commerce.RedeemGold(player)
+  player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+reward.Gems)
   if chest then
+   player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+reward.Coins));Commerce.RedeemGold(player)
    local delivered=Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs})
    reward.Pending=delivered&lt;reward.Drinks+reward.Bread+reward.Orbs
   end
@@ -8484,7 +8488,7 @@ function Service.Claim(player,index,clock,expectedDay)
  end)
  busy[player]=nil
  if not awarded then return chest and &quot;Claim all ten quest rewards to unlock the chest.&quot; or &quot;This quest is not ready, or its reward is already yours.&quot; end
- return ok and (chest and &quot;Your quest chest is yours!&quot; or &quot;Quest reward collected: ◉ &quot;..reward.Coins) or &quot;Reward collected. Your journal is still saving.&quot;,chest and reward or nil
+ return ok and (chest and &quot;Your quest chest is yours!&quot; or &quot;Quest reward collected: &quot;..reward.Gems..(reward.Gems==1 and &quot; gem&quot; or &quot; gems&quot;)) or &quot;Reward collected. Your journal is still saving.&quot;,chest and reward or nil
 end
 function Service.Bind(player)
  if connections[player] then return end
@@ -14355,7 +14359,6 @@ player.CharacterRemoving:Connect(close)
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
 local Rules=require(mining.QuestRules)
-local compact=require(mining.NumberFormat).Compact
 local Run=game:GetService(&quot;RunService&quot;)
 local Tween=game:GetService(&quot;TweenService&quot;)
 local gold=Color3.fromRGB(238,201,126)
@@ -14437,7 +14440,8 @@ local function update()
   c.Progress.Text=q.Kind==&quot;Play&quot; and (math.floor(shown/60)..&quot;/&quot;..math.floor(q.Target/60)..&quot; min&quot;) or shown..&quot;/&quot;..q.Target
   c.Hint.Text=q.Claimed and &quot;Claimed ✓&quot; or q.Kind==&quot;Send&quot; and &quot;Ores are sent when claimed&quot; or q.Kind==&quot;Rest&quot; and (complete and &quot;Energy restored ✓&quot; or &quot;Rest on a bench to restore your energy&quot;) or &quot;&quot;
   c.Row.BackgroundColor3=q.Claimed and Color3.fromRGB(37,75,62) or complete and Color3.fromRGB(99,79,39) or Color3.fromRGB(39,56,60)
-  c.Button.Text=q.Claimed and &quot;Claimed ✓&quot; or (complete and &quot;Collect\n&quot; or &quot;Reward\n&quot;)..&quot;◉ &quot;..compact(q.Reward)
+  local gems=Rules.RewardGems(q)
+  c.Button.Text=q.Claimed and &quot;Claimed ✓&quot; or (complete and &quot;Collect\n&quot; or &quot;Reward\n&quot;)..gems..(gems==1 and &quot; gem&quot; or &quot; gems&quot;)
   c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4
  end
  local chestReady=claimed==10 and not state.Chest

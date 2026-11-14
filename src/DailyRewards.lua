@@ -1,7 +1,7 @@
 local Config=require(script.Parent.Config)
 local Progression=require(script.Parent.Progression)
 local CommerceRules=require(script.Parent.CommerceRules)
-local Daily={Seconds=300,Days=10,Gems=10}
+local Daily={Seconds=300,Days=10,Gems=20}
 Daily.Track={"XP","Coins","XP","Coins","SmallChest","XP","Coins","XP","Coins","Chest"}
 function Daily.Day(now) return math.floor(now/86400) end
 function Daily.Stage(lastDay,streak,today)

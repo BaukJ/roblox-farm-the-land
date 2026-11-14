@@ -54,18 +54,18 @@ function Service.Claim(player,index,clock,expectedDay)
    if state.Chest or Rules.Claimed(state)~=10 then return false end
    state.Chest=true;reward=Daily.Reward(state.Level,5)
    reward.Gems=Rules.ChestGems
-   player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+reward.Gems)
    Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+reward.XP))
    for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
   else
    local q=state.Rows[index]
    if q.Claimed or Rules.Progress(q,player:FindFirstChild("Warehouse"))<q.Target then return false end
    if q.Kind=="Send" then player.Warehouse[q.Ore].Value-=q.Target end
-   q.Claimed=true;reward={Coins=q.Reward}
+   q.Claimed=true;reward={Gems=Rules.RewardGems(q)}
   end
   write(player,state)
-  player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+reward.Coins));Commerce.RedeemGold(player)
+  player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+reward.Gems)
   if chest then
+   player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+reward.Coins));Commerce.RedeemGold(player)
    local delivered=Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs})
    reward.Pending=delivered<reward.Drinks+reward.Bread+reward.Orbs
   end
@@ -73,7 +73,7 @@ function Service.Claim(player,index,clock,expectedDay)
  end)
  busy[player]=nil
  if not awarded then return chest and "Claim all ten quest rewards to unlock the chest." or "This quest is not ready, or its reward is already yours." end
- return ok and (chest and "Your quest chest is yours!" or "Quest reward collected: ◉ "..reward.Coins) or "Reward collected. Your journal is still saving.",chest and reward or nil
+ return ok and (chest and "Your quest chest is yours!" or "Quest reward collected: "..reward.Gems..(reward.Gems==1 and " gem" or " gems")) or "Reward collected. Your journal is still saving.",chest and reward or nil
 end
 function Service.Bind(player)
  if connections[player] then return end

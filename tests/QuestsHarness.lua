@@ -12,6 +12,7 @@ local function fixture(id,level)
  return p
 end
 local function run(Service)
+ assert(Rules.RewardGems({Reward=1})==1 and Rules.RewardGems({Reward=1e12})==25)
  local seen={};local visitTargets={};local breadTargets={}
  assert(not table.find(Rules.Ores(4),"Copper") and table.find(Rules.Ores(5),"Copper"))
  assert(not table.find(Rules.Ores(10),"Coal") and table.find(Rules.Ores(12),"Coal"))
@@ -27,7 +28,7 @@ local function run(Service)
   local allowed={};for _,ore in Rules.Ores(level) do allowed[ore]=true end
   local kinds={}
   for _,q in state.Rows do
-   kinds[q.Kind]=true;seen[q.Kind]=true;assert(q.Target>0 and q.Reward>0)
+   kinds[q.Kind]=true;seen[q.Kind]=true;assert(q.Target>0 and Rules.RewardGems(q)>=1 and Rules.RewardGems(q)<=25)
    if q.Kind=='Ore' or q.Kind=='Send' then assert(allowed[q.Ore],level..' requested a locked ore') end
    if q.Kind=='Pickaxe' then assert(Config.Pickaxes[q.Ore].RequiredLevel<=level) end
    if q.Kind=='Temple' then assert(level>=2) end
@@ -37,12 +38,12 @@ local function run(Service)
     visitTargets[q.Target]=true;local multiplier=({[900]=12,[1800]=28,[3600]=64})[q.Target]
     assert(multiplier,'Invalid new visit duration')
     local ores=Rules.Ores(level);local base=math.max(10,math.ceil(Config.Ores[ores[#ores]].Value*5))
-    assert(q.Reward==base*multiplier,'Longer visit prize')
+    assert(q.Reward==base*multiplier,'Visit difficulty score')
    end
    if q.Kind=='Walk' then
     assert(q.Target>=400 and q.Target<=1600 and q.Target%4==0,'Walking distance doubled again')
     local ores=Rules.Ores(level);local base=math.max(10,math.ceil(Config.Ores[ores[#ores]].Value*5))
-    assert(q.Reward==math.ceil(base+q.Target*.0125),'Walking reward stays unchanged')
+    assert(q.Reward==math.ceil(base+q.Target*.0125),'Walking difficulty uses the original step count')
    end
    if q.Kind=='Torch' then assert(allowed.Coal) end
    if q.Kind=='Collect' then assert(level>=10) end
@@ -61,16 +62,16 @@ local function run(Service)
  Service.Claim(p,1,clock,999);assert(p.leaderstats.Cash.Value==0,"Stale journal day rejected")
  local earlyCash=p.leaderstats.Cash.Value;Service.Claim(p,'Chest',clock);assert(p.leaderstats.Cash.Value==earlyCash)
  for _,bad in {0,11,1.5,0/0,'1',{},true} do Service.Claim(p,bad,clock) end
- assert(p.leaderstats.Cash.Value==0)
+ assert(p.leaderstats.Cash.Value==0 and not p:GetAttribute("Gems"))
  local sendIndex
  for i,q in state.Rows do if q.Kind=='Send' then sendIndex=i;break end end
  local send=state.Rows[sendIndex];p.Warehouse[send.Ore].Value=send.Target-1
- Service.Claim(p,sendIndex,clock);assert(p.leaderstats.Cash.Value==0,'Short warehouse cannot claim')
+ Service.Claim(p,sendIndex,clock);assert(not p:GetAttribute('Gems'),'Short warehouse cannot claim')
  p.Warehouse[send.Ore].Value=send.Target
  fail=true;Service.Claim(p,sendIndex,clock);fail=false
- assert(p.Warehouse[send.Ore].Value==0 and p.leaderstats.Cash.Value==send.Reward,'Send removes exactly once and awards')
- local earned=p.leaderstats.Cash.Value;p.Warehouse[send.Ore].Value=send.Target
- Service.Claim(p,sendIndex,clock);assert(p.leaderstats.Cash.Value==earned and p.Warehouse[send.Ore].Value==send.Target,'Failed-save retry cannot pay/remove twice')
+ assert(p.Warehouse[send.Ore].Value==0 and p:GetAttribute('Gems')==Rules.RewardGems(send) and p.leaderstats.Cash.Value==0,'Send removes exactly once and awards')
+ local earned=p:GetAttribute('Gems');p.Warehouse[send.Ore].Value=send.Target
+ Service.Claim(p,sendIndex,clock);assert(p:GetAttribute('Gems')==earned and p.Warehouse[send.Ore].Value==send.Target,'Failed-save retry cannot pay/remove twice')
  -- Reconnect with the actual encoded state: no reset or second reward.
  local rejoin=fixture();rejoin:SetAttribute('DailyQuests',p:GetAttribute('DailyQuests'));Service.Ensure(rejoin,now)
  assert(Rules.Decode(rejoin:GetAttribute('DailyQuests')).Rows[sendIndex].Claimed)
@@ -82,11 +83,13 @@ local function run(Service)
   Service.Claim(p,i,clock)
  end
  assert(Rules.Claimed(Rules.Decode(p:GetAttribute('DailyQuests')))==10)
- assert(not p:GetAttribute('Gems'),'Individual quests do not grant gems')
+ local questGems=0
+ for _,q in state.Rows do questGems+=Rules.RewardGems(q) end
+ assert(p:GetAttribute('Gems')==questGems and p.leaderstats.Cash.Value==0,'Individual quests pay only gems')
  fail=true;local _,reward=Service.Claim(p,'Chest',clock);fail=false
- assert(reward and reward.Gems==20 and p:GetAttribute('Gems')==20 and reward.Kind=='SmallChest' and reward.Orbs==1 and reward.Drinks==1 and reward.Bread==3)
+ assert(reward and reward.Gems==100 and p:GetAttribute('Gems')==questGems+100 and reward.Kind=='SmallChest' and reward.Orbs==1 and reward.Drinks==1 and reward.Bread==3)
  local final=p.leaderstats.Cash.Value;local xp=p:GetAttribute('XP');local _,twice=Service.Claim(p,'Chest',clock)
- assert(twice==nil and p:GetAttribute('Gems')==20 and p.leaderstats.Cash.Value==final and p:GetAttribute('XP')==xp)
+ assert(twice==nil and p:GetAttribute('Gems')==questGems+100 and p.leaderstats.Cash.Value==final and p:GetAttribute('XP')==xp)
  assert(p:GetAttribute('PendingTeleportCrystals')==1 and p:GetAttribute('PendingBread')==3,'Full-bag supplies preserved')
  local deliver=Drinks.Deliver
  for _,moved in {5,4,0} do
@@ -124,6 +127,11 @@ local function run(Service)
  end
  local legacyEncoded=Rules.Encode(legacy);p:SetAttribute('DailyQuests',legacyEncoded);Service.Ensure(p,1000*86400+10)
  assert(p:GetAttribute('DailyQuests')==legacyEncoded,'Existing published daily sets stay intact')
+ local gemsBeforeLegacyClaim=p:GetAttribute('Gems')
+ clock=function() return 1000*86400+10 end
+ Service.Record(p,'Mine','Clay',20,clock())
+ Service.Claim(p,1,clock)
+ assert(p:GetAttribute('Gems')==gemsBeforeLegacyClaim+Rules.RewardGems(legacy.Rows[1]) and p.leaderstats.Cash.Value==final,'Saved coin-era quests now pay gems')
  local customer=fixture(99,3);local journal=Rules.Generate(99,1000,3)
  journal.Rows[1]={Kind='Pedlar',Ore='-',Target=1,Reward=50,Progress=0,Claimed=false}
  customer:SetAttribute('DailyQuests',Rules.Encode(journal));Rules.PedlarPurchase(customer,1001*86400)
