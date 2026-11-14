@@ -10,12 +10,12 @@ local function run(Service,Daily)
  local now=1000*86400+100;local clock=function()return now end
  local p=fixture()
  Service.Step(p,299,now);assert(not p:GetAttribute("DailyReady") and not p:GetAttribute("DailyTipTriggered"))
- local before=calls;local _,earlyAward=Service.Claim(p,clock);assert(earlyAward==nil);assert(calls==before and p:GetAttribute("XP")==0,"Early claim granted reward")
+ local before=calls;local _,earlyAward=Service.Claim(p,clock);assert(earlyAward==nil);assert(calls==before and p:GetAttribute("XP")==0 and not p:GetAttribute("Gems"),"Early claim granted reward")
  Service.Step(p,1,now);assert(p:GetAttribute("DailyReady") and p:GetAttribute("DailyTipTriggered"),"First five minutes")
  local firstXP=Daily.Reward(1,1).XP
- local claimMessage,award=Service.Claim(p,clock);assert(award and award.XP==firstXP and award.Coins==0 and award.Orbs==0,"Gift popup must use actual awarded contents")
+ local claimMessage,award=Service.Claim(p,clock);assert(award and award.Gems==10 and award.XP==firstXP and award.Coins==0 and award.Orbs==0,"Gift popup must use actual awarded contents")
  assert(p:GetAttribute("XP")==firstXP and p:GetAttribute("DailyClaimed"),"Day one XP")
- local _,repeatedAward=Service.Claim(p,clock);assert(p:GetAttribute("XP")==firstXP and repeatedAward==nil,"Repeated claim must not celebrate again")
+ local _,repeatedAward=Service.Claim(p,clock);assert(p:GetAttribute("XP")==firstXP and p:GetAttribute("Gems")==10 and repeatedAward==nil,"Repeated claim must not celebrate again")
  for day=2,10 do
   now+=86400;Service.Step(p,0,now)
   assert(p:GetAttribute("DailyStage")==day and p:GetAttribute("DailySeconds")==0 and not p:GetAttribute("DailyReady"),"Consecutive day or fresh timer")
@@ -23,8 +23,9 @@ local function run(Service,Daily)
   local reward=Daily.Reward(Progression.PlayerLevel(p),day)
   local xp=p:GetAttribute("XP");local coins=p.leaderstats.Cash.Value
   local _,actual=Service.Claim(p,clock)
-  for _,key in {"XP","Coins","Orbs","Drinks","Bread"} do assert(actual[key]==reward[key],"Celebration differs from award: "..key) end
+  for _,key in {"XP","Coins","Gems","Orbs","Drinks","Bread"} do assert(actual[key]==reward[key],"Celebration differs from award: "..key) end
   assert(p:GetAttribute("XP")==xp+reward.XP and p.leaderstats.Cash.Value==coins+reward.Coins,"Level-at-collection reward")
+  assert(p:GetAttribute("Gems")==day*10,"Each claimed gift adds 10 gems")
   assert(p:GetAttribute("DailyStreak")==day and p:GetAttribute("DailyClaimed"),"Stage not claimed")
  end
  assert(p:GetAttribute("PendingTeleportCrystals")==4,"Daily chests must queue exactly four orbs in a full bag")

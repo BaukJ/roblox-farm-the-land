@@ -34,6 +34,7 @@ function Service.Claim(player,clock)
   if claimed or player:GetAttribute("DailyCalendarDay")~=today or (player:GetAttribute("DailySeconds") or 0)<300 then return false end
   local reward=Daily.Reward(Progression.PlayerLevel(player),stage)
   player:SetAttribute("DailyClaimDay",today);player:SetAttribute("DailyStreak",stage)
+  player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+reward.Gems)
   Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+reward.XP))
   player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+reward.Coins));Commerce.RedeemGold(player)
   player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+reward.Drinks)

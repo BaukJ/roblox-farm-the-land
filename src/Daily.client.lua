@@ -46,7 +46,7 @@ local rewardTitle=UI.Text(rewardCard,"YOUR GIFT IS HERE!",UDim2.new(1,-32,0,32),
 local rewardIcon=UI.Preview(rewardCard,"GoldChest");rewardIcon.Name="RewardIcon";rewardIcon.Size=UDim2.fromOffset(100,86);rewardIcon.Position=UDim2.new(.5,-50,0,49);rewardIcon.ZIndex=12
 local rewardCoin=UI.Preview(rewardCard,"Coin");rewardCoin.Name="CoinRewardIcon";rewardCoin.Size=rewardIcon.Size;rewardCoin.Position=rewardIcon.Position;rewardCoin.ZIndex=12;rewardCoin.Visible=false
 local rewardXP=UI.Text(rewardCard,"XP",rewardIcon.Size,rewardIcon.Position,40);rewardXP.Name="XPRewardIcon";rewardXP.Font=Enum.Font.GothamBold;rewardXP.TextColor3=Color3.fromRGB(133,192,240);rewardXP.ZIndex=12;rewardXP.Visible=false
-local rewardText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,112),UDim2.fromOffset(24,139),17);rewardText.Name="AwardedItems";rewardText.TextColor3=gold;rewardText.ZIndex=12
+local rewardText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,120),UDim2.fromOffset(24,132),17);rewardText.Name="AwardedItems";rewardText.TextColor3=gold;rewardText.ZIndex=12
 local pendingText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,36),UDim2.fromOffset(24,252),12);pendingText.Name="PendingSupplies";pendingText.ZIndex=12
 local rewardClose=UI.Button(rewardCard,"Wonderful!",UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
  rewardShade.Visible=false;player:SetAttribute("LocalGiftActive",false)
@@ -60,6 +60,7 @@ local function showGift(reward,quest)
  local lines={}
  if reward.XP>0 then table.insert(lines,"+"..compact(reward.XP).." XP") end
  if reward.Coins>0 then table.insert(lines,"◉ +"..compact(reward.Coins).." gold coins") end
+ if (reward.Gems or 0)>0 then table.insert(lines,"+"..compact(reward.Gems).." gems") end
  if reward.Orbs>0 then table.insert(lines,reward.Orbs.." village teleport orb"..(reward.Orbs==1 and "" or "s")) end
  if reward.Drinks>0 then table.insert(lines,reward.Drinks.." energy drink"..(reward.Drinks==1 and "" or "s")) end
  if reward.Bread>0 then table.insert(lines,reward.Bread.." bread") end
@@ -77,9 +78,10 @@ end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue=="DailyGift" or cue=="QuestGift") and typeof(reward)=="table" then showGift(reward,cue=="QuestGift") end end)
 local function describe(day)
  local kind=Daily.Track[day]
- if kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins" end
- if kind=="Chest" then return "Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins" end
- return kind=="XP" and "XP" or "Gold coins"
+ local gems=" + "..Daily.Gems.." gems"
+ if kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins"..gems end
+ if kind=="Chest" then return "Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins"..gems end
+ return (kind=="XP" and "XP" or "Gold coins")..gems
 end
 for day,kind in Daily.Track do
  local cell=UI.Button(grid,"",UDim2.new(),nil,function() selected=day;detail.Text=describe(day) end);cell.Name="Day"..day;cell.LayoutOrder=day;cell.AutoButtonColor=false

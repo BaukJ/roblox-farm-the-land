@@ -532,7 +532,7 @@ return Crown
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DailyRewards</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Progression=require(script.Parent.Progression)
 local CommerceRules=require(script.Parent.CommerceRules)
-local Daily={Seconds=300,Days=10}
+local Daily={Seconds=300,Days=10,Gems=10}
 Daily.Track={&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;SmallChest&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;Chest&quot;}
 function Daily.Day(now) return math.floor(now/86400) end
 function Daily.Stage(lastDay,streak,today)
@@ -545,7 +545,7 @@ function Daily.Reward(level,stage)
  local fraction=stage==10 and .2 or .1
  local span=Progression.XPForLevel(math.min(Config.MaxPlayerLevel,level+1))-Progression.XPForLevel(level)
  if level==Config.MaxPlayerLevel then span=Progression.XPForLevel(level)-Progression.XPForLevel(level-1) end
- return {Kind=kind,XP=kind~=&quot;Coins&quot; and math.max(1,math.ceil(span*fraction)) or 0,
+ return {Kind=kind,Gems=Daily.Gems,XP=kind~=&quot;Coins&quot; and math.max(1,math.ceil(span*fraction)) or 0,
   Coins=kind~=&quot;XP&quot; and math.max(1,math.ceil(CommerceRules.ChestGold(level)*fraction)) or 0,
   Orbs=stage==10 and 3 or stage==5 and 1 or 0,Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
 end
@@ -1526,7 +1526,7 @@ function Progression.RunSpeed(player)
 end
 return Progression
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
-local Quests={}
+local Quests={ChestGems=20}
 local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}
@@ -4446,6 +4446,7 @@ function Service.Claim(player,clock)
   if claimed or player:GetAttribute(&quot;DailyCalendarDay&quot;)~=today or (player:GetAttribute(&quot;DailySeconds&quot;) or 0)&lt;300 then return false end
   local reward=Daily.Reward(Progression.PlayerLevel(player),stage)
   player:SetAttribute(&quot;DailyClaimDay&quot;,today);player:SetAttribute(&quot;DailyStreak&quot;,stage)
+  player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+reward.Gems)
   Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP))
   player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+reward.Coins));Commerce.RedeemGold(player)
   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+reward.Drinks)
@@ -8463,6 +8464,8 @@ function Service.Claim(player,index,clock,expectedDay)
   if chest then
    if state.Chest or Rules.Claimed(state)~=10 then return false end
    state.Chest=true;reward=Daily.Reward(state.Level,5)
+   reward.Gems=Rules.ChestGems
+   player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+reward.Gems)
    Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP))
    for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
   else
@@ -12403,7 +12406,7 @@ local rewardTitle=UI.Text(rewardCard,&quot;YOUR GIFT IS HERE!&quot;,UDim2.new(1,
 local rewardIcon=UI.Preview(rewardCard,&quot;GoldChest&quot;);rewardIcon.Name=&quot;RewardIcon&quot;;rewardIcon.Size=UDim2.fromOffset(100,86);rewardIcon.Position=UDim2.new(.5,-50,0,49);rewardIcon.ZIndex=12
 local rewardCoin=UI.Preview(rewardCard,&quot;Coin&quot;);rewardCoin.Name=&quot;CoinRewardIcon&quot;;rewardCoin.Size=rewardIcon.Size;rewardCoin.Position=rewardIcon.Position;rewardCoin.ZIndex=12;rewardCoin.Visible=false
 local rewardXP=UI.Text(rewardCard,&quot;XP&quot;,rewardIcon.Size,rewardIcon.Position,40);rewardXP.Name=&quot;XPRewardIcon&quot;;rewardXP.Font=Enum.Font.GothamBold;rewardXP.TextColor3=Color3.fromRGB(133,192,240);rewardXP.ZIndex=12;rewardXP.Visible=false
-local rewardText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,112),UDim2.fromOffset(24,139),17);rewardText.Name=&quot;AwardedItems&quot;;rewardText.TextColor3=gold;rewardText.ZIndex=12
+local rewardText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,120),UDim2.fromOffset(24,132),17);rewardText.Name=&quot;AwardedItems&quot;;rewardText.TextColor3=gold;rewardText.ZIndex=12
 local pendingText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,36),UDim2.fromOffset(24,252),12);pendingText.Name=&quot;PendingSupplies&quot;;pendingText.ZIndex=12
 local rewardClose=UI.Button(rewardCard,&quot;Wonderful!&quot;,UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
  rewardShade.Visible=false;player:SetAttribute(&quot;LocalGiftActive&quot;,false)
@@ -12417,6 +12420,7 @@ local function showGift(reward,quest)
  local lines={}
  if reward.XP&gt;0 then table.insert(lines,&quot;+&quot;..compact(reward.XP)..&quot; XP&quot;) end
  if reward.Coins&gt;0 then table.insert(lines,&quot;◉ +&quot;..compact(reward.Coins)..&quot; gold coins&quot;) end
+ if (reward.Gems or 0)&gt;0 then table.insert(lines,&quot;+&quot;..compact(reward.Gems)..&quot; gems&quot;) end
  if reward.Orbs&gt;0 then table.insert(lines,reward.Orbs..&quot; village teleport orb&quot;..(reward.Orbs==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Drinks&gt;0 then table.insert(lines,reward.Drinks..&quot; energy drink&quot;..(reward.Drinks==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Bread&gt;0 then table.insert(lines,reward.Bread..&quot; bread&quot;) end
@@ -12434,9 +12438,10 @@ end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot;) and typeof(reward)==&quot;table&quot; then showGift(reward,cue==&quot;QuestGift&quot;) end end)
 local function describe(day)
  local kind=Daily.Track[day]
- if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins&quot; end
- if kind==&quot;Chest&quot; then return &quot;Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins&quot; end
- return kind==&quot;XP&quot; and &quot;XP&quot; or &quot;Gold coins&quot;
+ local gems=&quot; + &quot;..Daily.Gems..&quot; gems&quot;
+ if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins&quot;..gems end
+ if kind==&quot;Chest&quot; then return &quot;Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins&quot;..gems end
+ return (kind==&quot;XP&quot; and &quot;XP&quot; or &quot;Gold coins&quot;)..gems
 end
 for day,kind in Daily.Track do
  local cell=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() selected=day;detail.Text=describe(day) end);cell.Name=&quot;Day&quot;..day;cell.LayoutOrder=day;cell.AutoButtonColor=false
@@ -14449,7 +14454,7 @@ local function update()
  entry.BackgroundColor3=(ready&gt;0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
  caption.Text=state.Chest and &quot;DONE ✓&quot; or &quot;QUESTS&quot;
  chestText.Text=state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or (claimed..&quot;/10 rewards claimed\nClaim all ten to unlock the chest&quot;)
- chest.Text=state.Chest and &quot;Collected ✓&quot; or chestReady and &quot;Open chest&quot; or &quot;Chest locked&quot;
+ chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and &quot;Open chest&quot; or &quot;Chest locked&quot;)..&quot;\n+&quot;..Rules.ChestGems..&quot; gems&quot;
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format(&quot;New quests in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
 end

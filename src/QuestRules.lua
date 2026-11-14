@@ -1,5 +1,5 @@
 local Config=require(script.Parent.Config)
-local Quests={}
+local Quests={ChestGems=20}
 local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}

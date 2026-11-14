@@ -101,7 +101,7 @@ local function update()
  entry.BackgroundColor3=(ready>0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
  caption.Text=state.Chest and "DONE ✓" or "QUESTS"
  chestText.Text=state.Chest and "Chest collected. Well done!" or chestReady and "Your small chest is unlocked!" or (claimed.."/10 rewards claimed\nClaim all ten to unlock the chest")
- chest.Text=state.Chest and "Collected ✓" or chestReady and "Open chest" or "Chest locked"
+ chest.Text=state.Chest and "Collected ✓" or (chestReady and "Open chest" or "Chest locked").."\n+"..Rules.ChestGems.." gems"
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format("New quests in %dh %02dm",math.floor(remaining/3600),math.floor(remaining%3600/60))
 end

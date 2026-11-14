@@ -82,10 +82,11 @@ local function run(Service)
   Service.Claim(p,i,clock)
  end
  assert(Rules.Claimed(Rules.Decode(p:GetAttribute('DailyQuests')))==10)
+ assert(not p:GetAttribute('Gems'),'Individual quests do not grant gems')
  fail=true;local _,reward=Service.Claim(p,'Chest',clock);fail=false
- assert(reward and reward.Kind=='SmallChest' and reward.Orbs==1 and reward.Drinks==1 and reward.Bread==3)
+ assert(reward and reward.Gems==20 and p:GetAttribute('Gems')==20 and reward.Kind=='SmallChest' and reward.Orbs==1 and reward.Drinks==1 and reward.Bread==3)
  local final=p.leaderstats.Cash.Value;local xp=p:GetAttribute('XP');local _,twice=Service.Claim(p,'Chest',clock)
- assert(twice==nil and p.leaderstats.Cash.Value==final and p:GetAttribute('XP')==xp)
+ assert(twice==nil and p:GetAttribute('Gems')==20 and p.leaderstats.Cash.Value==final and p:GetAttribute('XP')==xp)
  assert(p:GetAttribute('PendingTeleportCrystals')==1 and p:GetAttribute('PendingBread')==3,'Full-bag supplies preserved')
  local deliver=Drinks.Deliver
  for _,moved in {5,4,0} do
