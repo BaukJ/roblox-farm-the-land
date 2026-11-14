@@ -14,9 +14,11 @@ function Advent.Mark(year,mask,wantedYear,day)
 end
 function Advent.Reward(level,day)
  local kind=Advent.Track[day];if not kind then return end
- local daily=Daily.Reward(level,1);local coins=Daily.Reward(level,2).Coins
- if kind=='Coins' then return {Kind=kind,Coins=coins,Spaces=0,Text='◉ '..coins} end
- if kind=='XP' then return {Kind=kind,XP=daily.XP,Spaces=0,Text='+'..daily.XP..' XP'} end
+ if kind=='Coins' or kind=='XP' then
+  local xp,coins=Daily.ScaledAmounts(level,.1)
+  if kind=='Coins' then return {Kind=kind,Coins=coins,Spaces=0,Text='◉ '..coins} end
+  return {Kind=kind,XP=xp,Spaces=0,Text='+'..xp..' XP'}
+ end
  if kind=='Pickaxe' then
   local best='Wooden'
   for _,id in Config.PickaxeOrder do if Config.Pickaxes[id].RequiredLevel<=level then best=id end end

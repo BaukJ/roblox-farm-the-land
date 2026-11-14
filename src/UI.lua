@@ -139,7 +139,15 @@ function UI.BindGold(label)
   layoutQueued=false
   if #icons==0 or not label.Parent then return end
   local size=label.TextSize
-  local bounds=label.AbsoluteSize
+  local scale=1
+  local ancestor=label
+  while ancestor and ancestor:IsA("GuiObject") do
+   local modifier=ancestor:FindFirstChildOfClass("UIScale")
+   if modifier then scale*=modifier.Scale end
+   ancestor=ancestor.Parent
+  end
+  if scale<=0 then return end
+  local bounds=label.AbsoluteSize/scale
   local padding=label:FindFirstChildOfClass("UIPadding")
   local left,top=0,0
   if padding then
@@ -171,7 +179,7 @@ function UI.BindGold(label)
    end
    table.insert(lines,line:match("^(.-)%s*$"))
   end
-  local lineHeight=math.max(size,label.TextBounds.Y/math.max(1,#lines))
+  local lineHeight=math.max(size,label.TextBounds.Y/(scale*math.max(1,#lines)))
   local height=lineHeight*#lines
   local y=label.TextYAlignment==Enum.TextYAlignment.Top and 0
    or label.TextYAlignment==Enum.TextYAlignment.Bottom and bounds.Y-height or (bounds.Y-height)/2

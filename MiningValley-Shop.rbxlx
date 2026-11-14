@@ -131,9 +131,11 @@ function Advent.Mark(year,mask,wantedYear,day)
 end
 function Advent.Reward(level,day)
  local kind=Advent.Track[day];if not kind then return end
- local daily=Daily.Reward(level,1);local coins=Daily.Reward(level,2).Coins
- if kind==&apos;Coins&apos; then return {Kind=kind,Coins=coins,Spaces=0,Text=&apos;◉ &apos;..coins} end
- if kind==&apos;XP&apos; then return {Kind=kind,XP=daily.XP,Spaces=0,Text=&apos;+&apos;..daily.XP..&apos; XP&apos;} end
+ if kind==&apos;Coins&apos; or kind==&apos;XP&apos; then
+  local xp,coins=Daily.ScaledAmounts(level,.1)
+  if kind==&apos;Coins&apos; then return {Kind=kind,Coins=coins,Spaces=0,Text=&apos;◉ &apos;..coins} end
+  return {Kind=kind,XP=xp,Spaces=0,Text=&apos;+&apos;..xp..&apos; XP&apos;}
+ end
  if kind==&apos;Pickaxe&apos; then
   local best=&apos;Wooden&apos;
   for _,id in Config.PickaxeOrder do if Config.Pickaxes[id].RequiredLevel&lt;=level then best=id end end
@@ -532,21 +534,28 @@ return Crown
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DailyRewards</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
 local Progression=require(script.Parent.Progression)
 local CommerceRules=require(script.Parent.CommerceRules)
-local Daily={Seconds=300,Days=10,Gems=20}
-Daily.Track={&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;SmallChest&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;XP&quot;,&quot;Coins&quot;,&quot;Chest&quot;}
+local Daily={Seconds=300,Days=10}
+Daily.Track={
+ {Kind=&quot;Gems&quot;,Gems=5},{Kind=&quot;XP&quot;,Gems=0},{Kind=&quot;Gems&quot;,Gems=10},{Kind=&quot;XP&quot;,Gems=0},{Kind=&quot;SmallChest&quot;,Gems=20},
+ {Kind=&quot;Gems&quot;,Gems=5},{Kind=&quot;XP&quot;,Gems=0},{Kind=&quot;Gems&quot;,Gems=10},{Kind=&quot;XP&quot;,Gems=0},{Kind=&quot;Chest&quot;,Gems=20},
+}
 function Daily.Day(now) return math.floor(now/86400) end
 function Daily.Stage(lastDay,streak,today)
  if lastDay==today then return math.clamp(streak,1,10),true end
  return lastDay==today-1 and streak%10+1 or 1,false
 end
-function Daily.Reward(level,stage)
+function Daily.ScaledAmounts(level,fraction)
  level=math.clamp(level,1,Config.MaxPlayerLevel)
- local kind=Daily.Track[stage];if not kind then return end
- local fraction=stage==10 and .2 or .1
  local span=Progression.XPForLevel(math.min(Config.MaxPlayerLevel,level+1))-Progression.XPForLevel(level)
  if level==Config.MaxPlayerLevel then span=Progression.XPForLevel(level)-Progression.XPForLevel(level-1) end
- return {Kind=kind,Gems=Daily.Gems,XP=kind~=&quot;Coins&quot; and math.max(1,math.ceil(span*fraction)) or 0,
-  Coins=kind~=&quot;XP&quot; and math.max(1,math.ceil(CommerceRules.ChestGold(level)*fraction)) or 0,
+ return math.max(1,math.ceil(span*fraction)),math.max(1,math.ceil(CommerceRules.ChestGold(level)*fraction))
+end
+function Daily.Reward(level,stage)
+ local day=Daily.Track[stage];if not day then return end
+ local kind=day.Kind
+ local chest=kind==&quot;SmallChest&quot; or kind==&quot;Chest&quot;
+ local xp,coins=Daily.ScaledAmounts(level,stage==10 and .2 or .1)
+ return {Kind=kind,Gems=day.Gems,XP=kind~=&quot;Gems&quot; and xp or 0,Coins=chest and coins or 0,
   Orbs=stage==10 and 3 or stage==5 and 1 or 0,Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
 end
 return Daily
@@ -2578,7 +2587,15 @@ function UI.BindGold(label)
   layoutQueued=false
   if #icons==0 or not label.Parent then return end
   local size=label.TextSize
-  local bounds=label.AbsoluteSize
+  local scale=1
+  local ancestor=label
+  while ancestor and ancestor:IsA(&quot;GuiObject&quot;) do
+   local modifier=ancestor:FindFirstChildOfClass(&quot;UIScale&quot;)
+   if modifier then scale*=modifier.Scale end
+   ancestor=ancestor.Parent
+  end
+  if scale&lt;=0 then return end
+  local bounds=label.AbsoluteSize/scale
   local padding=label:FindFirstChildOfClass(&quot;UIPadding&quot;)
   local left,top=0,0
   if padding then
@@ -2610,7 +2627,7 @@ function UI.BindGold(label)
    end
    table.insert(lines,line:match(&quot;^(.-)%s*$&quot;))
   end
-  local lineHeight=math.max(size,label.TextBounds.Y/math.max(1,#lines))
+  local lineHeight=math.max(size,label.TextBounds.Y/(scale*math.max(1,#lines)))
   local height=lineHeight*#lines
   local y=label.TextYAlignment==Enum.TextYAlignment.Top and 0
    or label.TextYAlignment==Enum.TextYAlignment.Bottom and bounds.Y-height or (bounds.Y-height)/2
@@ -12427,8 +12444,8 @@ Instance.new(&quot;UICorner&quot;,rewardCard).CornerRadius=UDim.new(0,18)
 local rewardStroke=Instance.new(&quot;UIStroke&quot;,rewardCard);rewardStroke.Color=gold;rewardStroke.Transparency=.3
 local rewardTitle=UI.Text(rewardCard,&quot;YOUR GIFT IS HERE!&quot;,UDim2.new(1,-32,0,32),UDim2.fromOffset(16,14),22);rewardTitle.Font=Enum.Font.GothamBold;rewardTitle.TextColor3=gold;rewardTitle.ZIndex=12
 local rewardIcon=UI.Preview(rewardCard,&quot;GoldChest&quot;);rewardIcon.Name=&quot;RewardIcon&quot;;rewardIcon.Size=UDim2.fromOffset(100,86);rewardIcon.Position=UDim2.new(.5,-50,0,49);rewardIcon.ZIndex=12
-local rewardCoin=UI.Preview(rewardCard,&quot;Coin&quot;);rewardCoin.Name=&quot;CoinRewardIcon&quot;;rewardCoin.Size=rewardIcon.Size;rewardCoin.Position=rewardIcon.Position;rewardCoin.ZIndex=12;rewardCoin.Visible=false
 local rewardXP=UI.Text(rewardCard,&quot;XP&quot;,rewardIcon.Size,rewardIcon.Position,40);rewardXP.Name=&quot;XPRewardIcon&quot;;rewardXP.Font=Enum.Font.GothamBold;rewardXP.TextColor3=Color3.fromRGB(133,192,240);rewardXP.ZIndex=12;rewardXP.Visible=false
+local rewardGems=UI.Text(rewardCard,&quot;&quot;,rewardIcon.Size,rewardIcon.Position,32);rewardGems.Name=&quot;GemReward&quot;;rewardGems.Font=Enum.Font.GothamBold;rewardGems.ZIndex=12;rewardGems.Visible=false
 local rewardText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,120),UDim2.fromOffset(24,132),17);rewardText.Name=&quot;AwardedItems&quot;;rewardText.TextColor3=gold;rewardText.ZIndex=12
 local pendingText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,36),UDim2.fromOffset(24,252),12);pendingText.Name=&quot;PendingSupplies&quot;;pendingText.ZIndex=12
 local rewardClose=UI.Button(rewardCard,&quot;Wonderful!&quot;,UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
@@ -12439,11 +12456,13 @@ local function showGift(reward,quest)
  if not quest then autoDay=player:GetAttribute(&quot;DailyCalendarDay&quot;) end
  rewardTitle.Text=quest and &quot;YOUR QUEST CHEST!&quot; or &quot;YOUR GIFT IS HERE!&quot;
  rewardIcon.Visible=reward.Kind==&quot;SmallChest&quot; or reward.Kind==&quot;Chest&quot;
- rewardCoin.Visible=reward.Kind==&quot;Coins&quot;;rewardXP.Visible=reward.Kind==&quot;XP&quot;
+ rewardXP.Visible=reward.Kind==&quot;XP&quot;
+ rewardGems.Visible=reward.Kind==&quot;Gems&quot;
+ rewardGems.Text=rewardGems.Visible and UI.GemText(compact(reward.Gems),false,true) or &quot;&quot;
  local lines={}
  if reward.XP&gt;0 then table.insert(lines,&quot;+&quot;..compact(reward.XP)..&quot; XP&quot;) end
  if reward.Coins&gt;0 then table.insert(lines,&quot;◉ +&quot;..compact(reward.Coins)..&quot; gold coins&quot;) end
- if (reward.Gems or 0)&gt;0 then table.insert(lines,UI.GemText(compact(reward.Gems),false,true)) end
+ if reward.Kind~=&quot;Gems&quot; and (reward.Gems or 0)&gt;0 then table.insert(lines,UI.GemText(compact(reward.Gems),false,true)) end
  if reward.Orbs&gt;0 then table.insert(lines,reward.Orbs..&quot; village teleport orb&quot;..(reward.Orbs==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Drinks&gt;0 then table.insert(lines,reward.Drinks..&quot; energy drink&quot;..(reward.Drinks==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Bread&gt;0 then table.insert(lines,reward.Bread..&quot; bread&quot;) end
@@ -12460,20 +12479,22 @@ local function showGift(reward,quest)
 end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot;) and typeof(reward)==&quot;table&quot; then showGift(reward,cue==&quot;QuestGift&quot;) end end)
 local function describe(day)
- local kind=Daily.Track[day]
- local gems=&quot; + &quot;..UI.GemText(Daily.Gems,false,true)
- if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins&quot;..gems end
- if kind==&quot;Chest&quot; then return &quot;Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins&quot;..gems end
- return (kind==&quot;XP&quot; and &quot;XP&quot; or &quot;Gold coins&quot;)..gems
+ local reward=Daily.Track[day]
+ if reward.Kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins&quot; end
+ if reward.Kind==&quot;Chest&quot; then return &quot;Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins&quot; end
+ return reward.Kind==&quot;XP&quot; and &quot;XP&quot; or UI.GemText(reward.Gems,false,true)
 end
-for day,kind in Daily.Track do
+for day,reward in Daily.Track do
+ local kind=reward.Kind
  local cell=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() selected=day;detail.Text=describe(day) end);cell.Name=&quot;Day&quot;..day;cell.LayoutOrder=day;cell.AutoButtonColor=false
  local heading=UI.Text(cell,&quot;DAY &quot;..day,UDim2.new(1,0,0,20),UDim2.new(),12);heading.Font=Enum.Font.GothamBold
  local caption=UI.Text(cell,&quot;&quot;,UDim2.new(1,0,0,21),UDim2.new(0,0,1,-23),11);caption.Name=&quot;State&quot;
  local icon
  if kind==&quot;XP&quot; then icon=UI.Text(cell,&quot;XP&quot;,UDim2.fromOffset(100,54),UDim2.fromOffset(18,23),30);icon.Font=Enum.Font.GothamBold;icon.TextColor3=Color3.fromRGB(133,192,240)
+ elseif kind==&quot;Gems&quot; then
+  icon=UI.Text(cell,UI.GemText(reward.Gems,false,true),UDim2.fromOffset(100,54),UDim2.fromOffset(18,23),24);icon.Font=Enum.Font.GothamBold
  else
-  icon=UI.Preview(cell,kind==&quot;Coins&quot; and &quot;Coin&quot; or &quot;GoldChest&quot;)
+  icon=UI.Preview(cell,&quot;GoldChest&quot;)
   local small=kind==&quot;SmallChest&quot;;icon.Size=UDim2.fromOffset(small and 64 or 94,small and 50 or 65);icon.Position=UDim2.fromOffset(small and 36 or 21,small and 28 or 18)
  end
  local veil=Instance.new(&quot;Frame&quot;);veil.Name=&quot;FutureShade&quot;;veil.Size=UDim2.fromScale(1,1);veil.BackgroundColor3=Color3.fromRGB(31,37,44);veil.BackgroundTransparency=.35;veil.BorderSizePixel=0;veil.ZIndex=4;veil.Active=false;veil.Parent=cell;Instance.new(&quot;UICorner&quot;,veil).CornerRadius=UDim.new(0,8)
@@ -12514,24 +12535,27 @@ UI.Responsive(gui,function(_,viewport)
  entry.Position=UI.HUDLayout(viewport).GiftPosition
  local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
  local narrow=viewport.X&lt;600
- local width,height=narrow and 364 or 760,narrow and 608 or 402
+ local width,height=narrow and 364 or 760,narrow and 412 or 402
  card.Size=UDim2.fromOffset(width,height)
  scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
  title.Text=narrow and &quot;DAILY TREASURES&quot; or &quot;FIVE MINUTES, A LITTLE TREASURE&quot;
  title.TextSize=narrow and 18 or 20
  subtitle.Size=UDim2.new(1,-48,0,narrow and 44 or 26)
  grid.Position=UDim2.fromOffset(24,narrow and 100 or 82)
- grid.Size=UDim2.fromOffset(narrow and 316 or 712,narrow and 390 or 220)
- layout.CellSize=UDim2.fromOffset(narrow and 100 or 136,narrow and 90 or 104)
- detail.Position=UDim2.fromOffset(24,narrow and 500 or 307);detail.Size=UDim2.new(1,-48,0,narrow and 44 or 28)
- status.Position=UDim2.fromOffset(24,narrow and 550 or 349)
- claim.Position=UDim2.new(.55,4,0,narrow and 550 or 347)
+ grid.Size=UDim2.fromOffset(narrow and 316 or 712,narrow and 190 or 220)
+ layout.CellSize=UDim2.fromOffset(narrow and 60 or 136,narrow and 90 or 104)
+ layout.CellPadding=UDim2.fromOffset(narrow and 4 or 8,10)
+ detail.Position=UDim2.fromOffset(24,narrow and 297 or 307);detail.Size=UDim2.new(1,-48,0,narrow and 44 or 28)
+ status.Position=UDim2.fromOffset(24,narrow and 356 or 349)
+ claim.Position=UDim2.new(.55,4,0,narrow and 354 or 347)
  for _,cell in cells do
   local small=cell.Kind==&quot;SmallChest&quot;
-  local w=narrow and (small and 48 or cell.Kind==&quot;Chest&quot; and 68 or 54) or (cell.Kind==&quot;XP&quot; and 100 or small and 64 or 94)
+  local w=narrow and (small and 42 or cell.Kind==&quot;Chest&quot; and 58 or 54) or (cell.Kind==&quot;XP&quot; and 100 or small and 64 or 94)
   local h=narrow and (small and 40 or cell.Kind==&quot;Chest&quot; and 52 or 48) or (cell.Kind==&quot;XP&quot; and 54 or small and 50 or 65)
   cell.Icon.AnchorPoint=Vector2.new(.5,0);cell.Icon.Size=UDim2.fromOffset(w,h)
   cell.Icon.Position=UDim2.new(.5,0,0,narrow and (small and 25 or 20) or (small and 28 or cell.Kind==&quot;XP&quot; and 23 or 18))
+  cell.Caption.TextSize=narrow and 9 or 11
+  if cell.Kind==&quot;Gems&quot; then cell.Icon.TextSize=narrow and 18 or 24 end
  end
  local rewardScale=rewardCard:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)

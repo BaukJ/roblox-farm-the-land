@@ -44,8 +44,8 @@ Instance.new("UICorner",rewardCard).CornerRadius=UDim.new(0,18)
 local rewardStroke=Instance.new("UIStroke",rewardCard);rewardStroke.Color=gold;rewardStroke.Transparency=.3
 local rewardTitle=UI.Text(rewardCard,"YOUR GIFT IS HERE!",UDim2.new(1,-32,0,32),UDim2.fromOffset(16,14),22);rewardTitle.Font=Enum.Font.GothamBold;rewardTitle.TextColor3=gold;rewardTitle.ZIndex=12
 local rewardIcon=UI.Preview(rewardCard,"GoldChest");rewardIcon.Name="RewardIcon";rewardIcon.Size=UDim2.fromOffset(100,86);rewardIcon.Position=UDim2.new(.5,-50,0,49);rewardIcon.ZIndex=12
-local rewardCoin=UI.Preview(rewardCard,"Coin");rewardCoin.Name="CoinRewardIcon";rewardCoin.Size=rewardIcon.Size;rewardCoin.Position=rewardIcon.Position;rewardCoin.ZIndex=12;rewardCoin.Visible=false
 local rewardXP=UI.Text(rewardCard,"XP",rewardIcon.Size,rewardIcon.Position,40);rewardXP.Name="XPRewardIcon";rewardXP.Font=Enum.Font.GothamBold;rewardXP.TextColor3=Color3.fromRGB(133,192,240);rewardXP.ZIndex=12;rewardXP.Visible=false
+local rewardGems=UI.Text(rewardCard,"",rewardIcon.Size,rewardIcon.Position,32);rewardGems.Name="GemReward";rewardGems.Font=Enum.Font.GothamBold;rewardGems.ZIndex=12;rewardGems.Visible=false
 local rewardText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,120),UDim2.fromOffset(24,132),17);rewardText.Name="AwardedItems";rewardText.TextColor3=gold;rewardText.ZIndex=12
 local pendingText=UI.Text(rewardCard,"",UDim2.new(1,-48,0,36),UDim2.fromOffset(24,252),12);pendingText.Name="PendingSupplies";pendingText.ZIndex=12
 local rewardClose=UI.Button(rewardCard,"Wonderful!",UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
@@ -56,11 +56,13 @@ local function showGift(reward,quest)
  if not quest then autoDay=player:GetAttribute("DailyCalendarDay") end
  rewardTitle.Text=quest and "YOUR QUEST CHEST!" or "YOUR GIFT IS HERE!"
  rewardIcon.Visible=reward.Kind=="SmallChest" or reward.Kind=="Chest"
- rewardCoin.Visible=reward.Kind=="Coins";rewardXP.Visible=reward.Kind=="XP"
+ rewardXP.Visible=reward.Kind=="XP"
+ rewardGems.Visible=reward.Kind=="Gems"
+ rewardGems.Text=rewardGems.Visible and UI.GemText(compact(reward.Gems),false,true) or ""
  local lines={}
  if reward.XP>0 then table.insert(lines,"+"..compact(reward.XP).." XP") end
  if reward.Coins>0 then table.insert(lines,"◉ +"..compact(reward.Coins).." gold coins") end
- if (reward.Gems or 0)>0 then table.insert(lines,UI.GemText(compact(reward.Gems),false,true)) end
+ if reward.Kind~="Gems" and (reward.Gems or 0)>0 then table.insert(lines,UI.GemText(compact(reward.Gems),false,true)) end
  if reward.Orbs>0 then table.insert(lines,reward.Orbs.." village teleport orb"..(reward.Orbs==1 and "" or "s")) end
  if reward.Drinks>0 then table.insert(lines,reward.Drinks.." energy drink"..(reward.Drinks==1 and "" or "s")) end
  if reward.Bread>0 then table.insert(lines,reward.Bread.." bread") end
@@ -77,20 +79,22 @@ local function showGift(reward,quest)
 end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue=="DailyGift" or cue=="QuestGift") and typeof(reward)=="table" then showGift(reward,cue=="QuestGift") end end)
 local function describe(day)
- local kind=Daily.Track[day]
- local gems=" + "..UI.GemText(Daily.Gems,false,true)
- if kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins"..gems end
- if kind=="Chest" then return "Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins"..gems end
- return (kind=="XP" and "XP" or "Gold coins")..gems
+ local reward=Daily.Track[day]
+ if reward.Kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins" end
+ if reward.Kind=="Chest" then return "Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins" end
+ return reward.Kind=="XP" and "XP" or UI.GemText(reward.Gems,false,true)
 end
-for day,kind in Daily.Track do
+for day,reward in Daily.Track do
+ local kind=reward.Kind
  local cell=UI.Button(grid,"",UDim2.new(),nil,function() selected=day;detail.Text=describe(day) end);cell.Name="Day"..day;cell.LayoutOrder=day;cell.AutoButtonColor=false
  local heading=UI.Text(cell,"DAY "..day,UDim2.new(1,0,0,20),UDim2.new(),12);heading.Font=Enum.Font.GothamBold
  local caption=UI.Text(cell,"",UDim2.new(1,0,0,21),UDim2.new(0,0,1,-23),11);caption.Name="State"
  local icon
  if kind=="XP" then icon=UI.Text(cell,"XP",UDim2.fromOffset(100,54),UDim2.fromOffset(18,23),30);icon.Font=Enum.Font.GothamBold;icon.TextColor3=Color3.fromRGB(133,192,240)
+ elseif kind=="Gems" then
+  icon=UI.Text(cell,UI.GemText(reward.Gems,false,true),UDim2.fromOffset(100,54),UDim2.fromOffset(18,23),24);icon.Font=Enum.Font.GothamBold
  else
-  icon=UI.Preview(cell,kind=="Coins" and "Coin" or "GoldChest")
+  icon=UI.Preview(cell,"GoldChest")
   local small=kind=="SmallChest";icon.Size=UDim2.fromOffset(small and 64 or 94,small and 50 or 65);icon.Position=UDim2.fromOffset(small and 36 or 21,small and 28 or 18)
  end
  local veil=Instance.new("Frame");veil.Name="FutureShade";veil.Size=UDim2.fromScale(1,1);veil.BackgroundColor3=Color3.fromRGB(31,37,44);veil.BackgroundTransparency=.35;veil.BorderSizePixel=0;veil.ZIndex=4;veil.Active=false;veil.Parent=cell;Instance.new("UICorner",veil).CornerRadius=UDim.new(0,8)
@@ -131,24 +135,27 @@ UI.Responsive(gui,function(_,viewport)
  entry.Position=UI.HUDLayout(viewport).GiftPosition
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
  local narrow=viewport.X<600
- local width,height=narrow and 364 or 760,narrow and 608 or 402
+ local width,height=narrow and 364 or 760,narrow and 412 or 402
  card.Size=UDim2.fromOffset(width,height)
  scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
  title.Text=narrow and "DAILY TREASURES" or "FIVE MINUTES, A LITTLE TREASURE"
  title.TextSize=narrow and 18 or 20
  subtitle.Size=UDim2.new(1,-48,0,narrow and 44 or 26)
  grid.Position=UDim2.fromOffset(24,narrow and 100 or 82)
- grid.Size=UDim2.fromOffset(narrow and 316 or 712,narrow and 390 or 220)
- layout.CellSize=UDim2.fromOffset(narrow and 100 or 136,narrow and 90 or 104)
- detail.Position=UDim2.fromOffset(24,narrow and 500 or 307);detail.Size=UDim2.new(1,-48,0,narrow and 44 or 28)
- status.Position=UDim2.fromOffset(24,narrow and 550 or 349)
- claim.Position=UDim2.new(.55,4,0,narrow and 550 or 347)
+ grid.Size=UDim2.fromOffset(narrow and 316 or 712,narrow and 190 or 220)
+ layout.CellSize=UDim2.fromOffset(narrow and 60 or 136,narrow and 90 or 104)
+ layout.CellPadding=UDim2.fromOffset(narrow and 4 or 8,10)
+ detail.Position=UDim2.fromOffset(24,narrow and 297 or 307);detail.Size=UDim2.new(1,-48,0,narrow and 44 or 28)
+ status.Position=UDim2.fromOffset(24,narrow and 356 or 349)
+ claim.Position=UDim2.new(.55,4,0,narrow and 354 or 347)
  for _,cell in cells do
   local small=cell.Kind=="SmallChest"
-  local w=narrow and (small and 48 or cell.Kind=="Chest" and 68 or 54) or (cell.Kind=="XP" and 100 or small and 64 or 94)
+  local w=narrow and (small and 42 or cell.Kind=="Chest" and 58 or 54) or (cell.Kind=="XP" and 100 or small and 64 or 94)
   local h=narrow and (small and 40 or cell.Kind=="Chest" and 52 or 48) or (cell.Kind=="XP" and 54 or small and 50 or 65)
   cell.Icon.AnchorPoint=Vector2.new(.5,0);cell.Icon.Size=UDim2.fromOffset(w,h)
   cell.Icon.Position=UDim2.new(.5,0,0,narrow and (small and 25 or 20) or (small and 28 or cell.Kind=="XP" and 23 or 18))
+  cell.Caption.TextSize=narrow and 9 or 11
+  if cell.Kind=="Gems" then cell.Icon.TextSize=narrow and 18 or 24 end
  end
  local rewardScale=rewardCard:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",rewardCard)
  rewardScale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-30)/354)
