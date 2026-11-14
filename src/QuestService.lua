@@ -73,7 +73,8 @@ function Service.Claim(player,index,clock,expectedDay)
  end)
  busy[player]=nil
  if not awarded then return chest and "Claim all ten quest rewards to unlock the chest." or "This quest is not ready, or its reward is already yours." end
- return ok and (chest and "Your quest chest is yours!" or "Quest reward collected: "..reward.Gems..(reward.Gems==1 and " gem" or " gems")) or "Reward collected. Your journal is still saving.",chest and reward or nil
+ local message=ok and (chest and "Your quest chest is yours!" or "Quest reward collected") or "Reward collected. Your journal is still saving."
+ return message,chest and reward or nil,ok and not chest and reward.Gems or nil
 end
 function Service.Bind(player)
  if connections[player] then return end

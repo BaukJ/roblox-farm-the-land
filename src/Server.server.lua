@@ -255,9 +255,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  elseif action=="ReleaseMinecart" then
   if a=="Menu" then Minecart.Pause(player,true) elseif a=="Resume" then Minecart.Pause(player,false) else Minecart.Release(player) end
  elseif action=="ClaimQuest" then
-  local reward
-  if typeof(b)=="number" then message,reward=Quests.Claim(player,a,nil,b) else message="Open your quest journal again." end
+  local reward,gems
+  if typeof(b)=="number" then message,reward,gems=Quests.Claim(player,a,nil,b) else message="Open your quest journal again." end
   if reward then feedback:FireClient(player,message,"QuestGift",reward);return end
+  if gems then feedback:FireClient(player,message,"GemsAwarded",gems);return end
  elseif action=="ClaimDaily" then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,"DailyGift",reward);return end

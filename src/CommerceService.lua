@@ -257,8 +257,9 @@ function Service.ProcessReceipt(receipt)
   if prompting[player] and prompting[player].Kind==kind then prompting[player]=nil end
   if kind=="GoldChest" and merchants then merchants.Sold(player,encounter) end
   local message=kind=="EnergyDrink" and ((player:GetAttribute("PendingEnergyDrinks") or 0)>0 and "Your bag is full. Your paid energy drink is at the item shop for pickup." or "Energy drink added to your bag.") or "Your chest of gold coins is yours!"
-  if Config.Products[kind].Gems then
-   message=Config.Products[kind].Gems.." gems added."
+  local gems=Config.Products[kind].Gems
+  if gems then
+   message="Purchase complete"
   elseif pickaxe then
    if pickaxeDelivered then Shop.Give(player,true) end
    local name=GameConfig.Pickaxes[kind].Name
@@ -266,7 +267,7 @@ function Service.ProcessReceipt(receipt)
   elseif kind=="DoubleFrame" then message="Double frame saved at the workshop. Select it when building or editing one miner."
   elseif Config.Products[kind].Crystals then message=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Your bag is full. Your remaining village teleport orbs are at the item shop for pickup." or "Village teleport orbs added to your bag."
   elseif kind~="EnergyDrink" and (player:GetAttribute("GoldCredit") or 0)>0 then message="Your gold is safe. Gold above the wallet limit is saved and released as you spend." end
-  feedback:FireClient(player,message,celebration and "CoinPurchase" or nil,celebration)
+  feedback:FireClient(player,message,gems and "GemsAwarded" or celebration and "CoinPurchase" or nil,gems or celebration)
  end
  return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet
 end

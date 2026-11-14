@@ -60,7 +60,7 @@ local function showGift(reward,quest)
  local lines={}
  if reward.XP>0 then table.insert(lines,"+"..compact(reward.XP).." XP") end
  if reward.Coins>0 then table.insert(lines,"◉ +"..compact(reward.Coins).." gold coins") end
- if (reward.Gems or 0)>0 then table.insert(lines,"+"..compact(reward.Gems).." gems") end
+ if (reward.Gems or 0)>0 then table.insert(lines,UI.GemText(compact(reward.Gems),false,true)) end
  if reward.Orbs>0 then table.insert(lines,reward.Orbs.." village teleport orb"..(reward.Orbs==1 and "" or "s")) end
  if reward.Drinks>0 then table.insert(lines,reward.Drinks.." energy drink"..(reward.Drinks==1 and "" or "s")) end
  if reward.Bread>0 then table.insert(lines,reward.Bread.." bread") end
@@ -78,7 +78,7 @@ end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue=="DailyGift" or cue=="QuestGift") and typeof(reward)=="table" then showGift(reward,cue=="QuestGift") end end)
 local function describe(day)
  local kind=Daily.Track[day]
- local gems=" + "..Daily.Gems.." gems"
+ local gems=" + "..UI.GemText(Daily.Gems,false,true)
  if kind=="SmallChest" then return "Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins"..gems end
  if kind=="Chest" then return "Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins"..gems end
  return (kind=="XP" and "XP" or "Gold coins")..gems

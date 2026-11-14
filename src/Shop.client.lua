@@ -49,12 +49,12 @@ local toastPadding=Instance.new("UIPadding",toast);toastPadding.PaddingLeft=UDim
 local warningToast=toast:Clone();warningToast.Name="WarningToast";warningToast.BackgroundColor3=Color3.fromRGB(185,35,40);warningToast.BackgroundTransparency=0;warningToast.TextColor3=Color3.new(1,1,1);warningToast.ZIndex=21;warningToast.Parent=gui
 local TextService=game:GetService("TextService")
 local function fitNotification(label)
- local width=TextService:GetTextSize(label.Text,label.TextSize,label.Font,Vector2.new(100000,100000)).X
+ local width=TextService:GetTextSize(label.ContentText,label.TextSize,label.Font,Vector2.new(100000,100000)).X
  local maxWidth=math.max(24,math.min(600,gui.AbsoluteSize.X-24))
  label.Size=UDim2.fromOffset(math.min(maxWidth,math.ceil(width)+24),toast.Size.Y.Offset)
 end
 for _,label in {toast,warningToast} do
- label:GetPropertyChangedSignal("Text"):Connect(function() fitNotification(label) end)
+ label:GetPropertyChangedSignal("ContentText"):Connect(function() fitNotification(label) end)
  label:GetPropertyChangedSignal("TextSize"):Connect(function() fitNotification(label) end)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() fitNotification(toast);fitNotification(warningToast) end)
@@ -1060,6 +1060,7 @@ remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue=="LevelLocked" and payload=="Halloween" then open("HalloweenLocked");return end
  if cue=="SantaGift" or cue=="AdventGift" or cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
+ if cue=="GemsAwarded" then message=message.."  •  "..UI.GemText(compact(payload),false,true) end
  showToast(message)
 end)
 remotes:WaitForChild("MinerBuildStatus").OnClientEvent:Connect(function(phase,id,key,deadline)

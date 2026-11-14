@@ -2512,9 +2512,11 @@ function UI.Requirement(text,missing)
 end
 UI.Colors.Gems=Color3.fromRGB(114,244,157)
 local gemMarker=&quot;■&quot;
-function UI.GemText(amount,shortage)
+function UI.GemText(amount,shortage,iconAfter)
  local icon=&apos;&lt;font transparency=&quot;1&quot;&gt;&apos;..gemMarker..&apos;&lt;/font&gt;&apos;
- return icon..&apos; &lt;font color=&quot;&apos;..(shortage and &quot;#F46F69&quot; or &quot;#72F49D&quot;)..&apos;&quot;&gt;&apos;..amount..&apos;&lt;/font&gt;&apos;
+ local value=&apos;&lt;font color=&quot;&apos;..(shortage and &quot;#F46F69&quot; or &quot;#72F49D&quot;)..&apos;&quot;&gt;&apos;..amount..&apos;&lt;/font&gt;&apos;
+ if iconAfter then return value..&apos; &apos;..icon end
+ return icon..&apos; &apos;..value
 end
 -- Native GUI facets keep the currency icon available without a hosted image.
 local gemFacets={
@@ -2577,6 +2579,15 @@ function UI.BindGold(label)
   if #icons==0 or not label.Parent then return end
   local size=label.TextSize
   local bounds=label.AbsoluteSize
+  local padding=label:FindFirstChildOfClass(&quot;UIPadding&quot;)
+  local left,top=0,0
+  if padding then
+   left=padding.PaddingLeft.Scale*bounds.X+padding.PaddingLeft.Offset
+   top=padding.PaddingTop.Scale*bounds.Y+padding.PaddingTop.Offset
+   local right=padding.PaddingRight.Scale*bounds.X+padding.PaddingRight.Offset
+   local bottom=padding.PaddingBottom.Scale*bounds.Y+padding.PaddingBottom.Offset
+   bounds-=Vector2.new(left+right,top+bottom)
+  end
   local textService=game:GetService(&quot;TextService&quot;)
   local function width(value)
    return textService:GetTextSize(value,size,label.Font,Vector2.new(100000,100000)).X
@@ -2616,9 +2627,14 @@ function UI.BindGold(label)
     local icon=icons[index]
     local iconSize=math.round(size*1.15)
     if icon then
-     icon.Position=UDim2.fromOffset(x+width(line:sub(1,first-1))+width(gemMarker)/2,y+lineHeight/2)
+     icon.Position=UDim2.fromOffset(left+x+width(line:sub(1,first-1))+width(gemMarker)/2,top+y+lineHeight/2)
      icon.Size=UDim2.fromOffset(iconSize,iconSize)
      icon.Visible=y&gt;=-1 and y+lineHeight&lt;=bounds.Y+1
+     icon.ZIndex=label.ZIndex
+     for _,strip in icon:GetChildren() do
+      strip.ZIndex=label.ZIndex
+      strip.BackgroundTransparency=label.TextTransparency
+     end
     end
     cursor=finish+1
    end
@@ -2639,7 +2655,7 @@ function UI.BindGold(label)
   while #icons&lt;count do table.insert(icons,brilliant(label)) end
   if count&gt;0 and not watchesLayout then
    watchesLayout=true
-   for _,property in {&quot;AbsoluteSize&quot;,&quot;TextBounds&quot;,&quot;TextSize&quot;,&quot;TextXAlignment&quot;,&quot;TextYAlignment&quot;,&quot;Font&quot;,&quot;TextScaled&quot;,&quot;TextWrapped&quot;,&quot;ZIndex&quot;} do
+   for _,property in {&quot;AbsoluteSize&quot;,&quot;TextBounds&quot;,&quot;TextSize&quot;,&quot;TextXAlignment&quot;,&quot;TextYAlignment&quot;,&quot;Font&quot;,&quot;TextScaled&quot;,&quot;TextWrapped&quot;,&quot;TextTransparency&quot;,&quot;ZIndex&quot;} do
     label:GetPropertyChangedSignal(property):Connect(queueLayout)
    end
   end
@@ -4091,8 +4107,9 @@ function Service.ProcessReceipt(receipt)
   if prompting[player] and prompting[player].Kind==kind then prompting[player]=nil end
   if kind==&quot;GoldChest&quot; and merchants then merchants.Sold(player,encounter) end
   local message=kind==&quot;EnergyDrink&quot; and ((player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 and &quot;Your bag is full. Your paid energy drink is at the item shop for pickup.&quot; or &quot;Energy drink added to your bag.&quot;) or &quot;Your chest of gold coins is yours!&quot;
-  if Config.Products[kind].Gems then
-   message=Config.Products[kind].Gems..&quot; gems added.&quot;
+  local gems=Config.Products[kind].Gems
+  if gems then
+   message=&quot;Purchase complete&quot;
   elseif pickaxe then
    if pickaxeDelivered then Shop.Give(player,true) end
    local name=GameConfig.Pickaxes[kind].Name
@@ -4100,7 +4117,7 @@ function Service.ProcessReceipt(receipt)
   elseif kind==&quot;DoubleFrame&quot; then message=&quot;Double frame saved at the workshop. Select it when building or editing one miner.&quot;
   elseif Config.Products[kind].Crystals then message=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0 and &quot;Your bag is full. Your remaining village teleport orbs are at the item shop for pickup.&quot; or &quot;Village teleport orbs added to your bag.&quot;
   elseif kind~=&quot;EnergyDrink&quot; and (player:GetAttribute(&quot;GoldCredit&quot;) or 0)&gt;0 then message=&quot;Your gold is safe. Gold above the wallet limit is saved and released as you spend.&quot; end
-  feedback:FireClient(player,message,celebration and &quot;CoinPurchase&quot; or nil,celebration)
+  feedback:FireClient(player,message,gems and &quot;GemsAwarded&quot; or celebration and &quot;CoinPurchase&quot; or nil,gems or celebration)
  end
  return ok and Enum.ProductPurchaseDecision.PurchaseGranted or Enum.ProductPurchaseDecision.NotProcessedYet
 end
@@ -8488,7 +8505,8 @@ function Service.Claim(player,index,clock,expectedDay)
  end)
  busy[player]=nil
  if not awarded then return chest and &quot;Claim all ten quest rewards to unlock the chest.&quot; or &quot;This quest is not ready, or its reward is already yours.&quot; end
- return ok and (chest and &quot;Your quest chest is yours!&quot; or &quot;Quest reward collected: &quot;..reward.Gems..(reward.Gems==1 and &quot; gem&quot; or &quot; gems&quot;)) or &quot;Reward collected. Your journal is still saving.&quot;,chest and reward or nil
+ local message=ok and (chest and &quot;Your quest chest is yours!&quot; or &quot;Quest reward collected&quot;) or &quot;Reward collected. Your journal is still saving.&quot;
+ return message,chest and reward or nil,ok and not chest and reward.Gems or nil
 end
 function Service.Bind(player)
  if connections[player] then return end
@@ -9640,9 +9658,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  elseif action==&quot;ReleaseMinecart&quot; then
   if a==&quot;Menu&quot; then Minecart.Pause(player,true) elseif a==&quot;Resume&quot; then Minecart.Pause(player,false) else Minecart.Release(player) end
  elseif action==&quot;ClaimQuest&quot; then
-  local reward
-  if typeof(b)==&quot;number&quot; then message,reward=Quests.Claim(player,a,nil,b) else message=&quot;Open your quest journal again.&quot; end
+  local reward,gems
+  if typeof(b)==&quot;number&quot; then message,reward,gems=Quests.Claim(player,a,nil,b) else message=&quot;Open your quest journal again.&quot; end
   if reward then feedback:FireClient(player,message,&quot;QuestGift&quot;,reward);return end
+  if gems then feedback:FireClient(player,message,&quot;GemsAwarded&quot;,gems);return end
  elseif action==&quot;ClaimDaily&quot; then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,&quot;DailyGift&quot;,reward);return end
@@ -12424,7 +12443,7 @@ local function showGift(reward,quest)
  local lines={}
  if reward.XP&gt;0 then table.insert(lines,&quot;+&quot;..compact(reward.XP)..&quot; XP&quot;) end
  if reward.Coins&gt;0 then table.insert(lines,&quot;◉ +&quot;..compact(reward.Coins)..&quot; gold coins&quot;) end
- if (reward.Gems or 0)&gt;0 then table.insert(lines,&quot;+&quot;..compact(reward.Gems)..&quot; gems&quot;) end
+ if (reward.Gems or 0)&gt;0 then table.insert(lines,UI.GemText(compact(reward.Gems),false,true)) end
  if reward.Orbs&gt;0 then table.insert(lines,reward.Orbs..&quot; village teleport orb&quot;..(reward.Orbs==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Drinks&gt;0 then table.insert(lines,reward.Drinks..&quot; energy drink&quot;..(reward.Drinks==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Bread&gt;0 then table.insert(lines,reward.Bread..&quot; bread&quot;) end
@@ -12442,7 +12461,7 @@ end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,reward) if (cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot;) and typeof(reward)==&quot;table&quot; then showGift(reward,cue==&quot;QuestGift&quot;) end end)
 local function describe(day)
  local kind=Daily.Track[day]
- local gems=&quot; + &quot;..Daily.Gems..&quot; gems&quot;
+ local gems=&quot; + &quot;..UI.GemText(Daily.Gems,false,true)
  if kind==&quot;SmallChest&quot; then return &quot;Small chest: 1 teleport orb, 1 energy drink, 3 bread, XP and gold coins&quot;..gems end
  if kind==&quot;Chest&quot; then return &quot;Grand chest: 3 teleport orbs, 3 energy drinks, 5 bread, XP and gold coins&quot;..gems end
  return (kind==&quot;XP&quot; and &quot;XP&quot; or &quot;Gold coins&quot;)..gems
@@ -14274,7 +14293,7 @@ local function refresh()
    local amount=math.max(player:GetAttribute(entry.Kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text=&quot;◉ &quot;..exact(amount)..&quot; gold coins&quot;
   elseif kind==&quot;Gems&quot; then
-   entry.Amount.Text=UI.GemText(exact(definition.Gems))..&quot; gems&quot;
+   entry.Amount.Text=UI.GemText(exact(definition.Gems),false,true)
   else entry.Amount.Text=&quot;&quot; end
   local info=prices[definition.Id]
   if info and info.IconImageAssetId and info.IconImageAssetId&gt;0 then
@@ -14441,7 +14460,7 @@ local function update()
   c.Hint.Text=q.Claimed and &quot;Claimed ✓&quot; or q.Kind==&quot;Send&quot; and &quot;Ores are sent when claimed&quot; or q.Kind==&quot;Rest&quot; and (complete and &quot;Energy restored ✓&quot; or &quot;Rest on a bench to restore your energy&quot;) or &quot;&quot;
   c.Row.BackgroundColor3=q.Claimed and Color3.fromRGB(37,75,62) or complete and Color3.fromRGB(99,79,39) or Color3.fromRGB(39,56,60)
   local gems=Rules.RewardGems(q)
-  c.Button.Text=q.Claimed and &quot;Claimed ✓&quot; or (complete and &quot;Collect\n&quot; or &quot;Reward\n&quot;)..gems..(gems==1 and &quot; gem&quot; or &quot; gems&quot;)
+  c.Button.Text=q.Claimed and &quot;Claimed ✓&quot; or (complete and &quot;Collect\n&quot; or &quot;Reward\n&quot;)..UI.GemText(gems,false,true)
   c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4
  end
  local chestReady=claimed==10 and not state.Chest
@@ -14458,7 +14477,7 @@ local function update()
  entry.BackgroundColor3=(ready&gt;0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
  caption.Text=state.Chest and &quot;DONE ✓&quot; or &quot;QUESTS&quot;
  chestText.Text=state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or (claimed..&quot;/10 rewards claimed\nClaim all ten to unlock the chest&quot;)
- chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and &quot;Open chest&quot; or &quot;Chest locked&quot;)..&quot;\n+&quot;..Rules.ChestGems..&quot; gems&quot;
+ chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and &quot;Open chest&quot; or &quot;Chest locked&quot;)..&quot;\n&quot;..UI.GemText(Rules.ChestGems,false,true)
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format(&quot;New quests in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
 end
@@ -14790,12 +14809,12 @@ local toastPadding=Instance.new(&quot;UIPadding&quot;,toast);toastPadding.Paddin
 local warningToast=toast:Clone();warningToast.Name=&quot;WarningToast&quot;;warningToast.BackgroundColor3=Color3.fromRGB(185,35,40);warningToast.BackgroundTransparency=0;warningToast.TextColor3=Color3.new(1,1,1);warningToast.ZIndex=21;warningToast.Parent=gui
 local TextService=game:GetService(&quot;TextService&quot;)
 local function fitNotification(label)
- local width=TextService:GetTextSize(label.Text,label.TextSize,label.Font,Vector2.new(100000,100000)).X
+ local width=TextService:GetTextSize(label.ContentText,label.TextSize,label.Font,Vector2.new(100000,100000)).X
  local maxWidth=math.max(24,math.min(600,gui.AbsoluteSize.X-24))
  label.Size=UDim2.fromOffset(math.min(maxWidth,math.ceil(width)+24),toast.Size.Y.Offset)
 end
 for _,label in {toast,warningToast} do
- label:GetPropertyChangedSignal(&quot;Text&quot;):Connect(function() fitNotification(label) end)
+ label:GetPropertyChangedSignal(&quot;ContentText&quot;):Connect(function() fitNotification(label) end)
  label:GetPropertyChangedSignal(&quot;TextSize&quot;):Connect(function() fitNotification(label) end)
 end
 gui:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(function() fitNotification(toast);fitNotification(warningToast) end)
@@ -15801,6 +15820,7 @@ remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue==&quot;LevelLocked&quot; and payload==&quot;Halloween&quot; then open(&quot;HalloweenLocked&quot;);return end
  if cue==&quot;SantaGift&quot; or cue==&quot;AdventGift&quot; or cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
+ if cue==&quot;GemsAwarded&quot; then message=message..&quot;  •  &quot;..UI.GemText(compact(payload),false,true) end
  showToast(message)
 end)
 remotes:WaitForChild(&quot;MinerBuildStatus&quot;).OnClientEvent:Connect(function(phase,id,key,deadline)

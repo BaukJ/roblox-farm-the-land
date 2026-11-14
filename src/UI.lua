@@ -73,9 +73,11 @@ function UI.Requirement(text,missing)
 end
 UI.Colors.Gems=Color3.fromRGB(114,244,157)
 local gemMarker="■"
-function UI.GemText(amount,shortage)
+function UI.GemText(amount,shortage,iconAfter)
  local icon='<font transparency="1">'..gemMarker..'</font>'
- return icon..' <font color="'..(shortage and "#F46F69" or "#72F49D")..'">'..amount..'</font>'
+ local value='<font color="'..(shortage and "#F46F69" or "#72F49D")..'">'..amount..'</font>'
+ if iconAfter then return value..' '..icon end
+ return icon..' '..value
 end
 -- Native GUI facets keep the currency icon available without a hosted image.
 local gemFacets={
@@ -138,6 +140,15 @@ function UI.BindGold(label)
   if #icons==0 or not label.Parent then return end
   local size=label.TextSize
   local bounds=label.AbsoluteSize
+  local padding=label:FindFirstChildOfClass("UIPadding")
+  local left,top=0,0
+  if padding then
+   left=padding.PaddingLeft.Scale*bounds.X+padding.PaddingLeft.Offset
+   top=padding.PaddingTop.Scale*bounds.Y+padding.PaddingTop.Offset
+   local right=padding.PaddingRight.Scale*bounds.X+padding.PaddingRight.Offset
+   local bottom=padding.PaddingBottom.Scale*bounds.Y+padding.PaddingBottom.Offset
+   bounds-=Vector2.new(left+right,top+bottom)
+  end
   local textService=game:GetService("TextService")
   local function width(value)
    return textService:GetTextSize(value,size,label.Font,Vector2.new(100000,100000)).X
@@ -177,9 +188,14 @@ function UI.BindGold(label)
     local icon=icons[index]
     local iconSize=math.round(size*1.15)
     if icon then
-     icon.Position=UDim2.fromOffset(x+width(line:sub(1,first-1))+width(gemMarker)/2,y+lineHeight/2)
+     icon.Position=UDim2.fromOffset(left+x+width(line:sub(1,first-1))+width(gemMarker)/2,top+y+lineHeight/2)
      icon.Size=UDim2.fromOffset(iconSize,iconSize)
      icon.Visible=y>=-1 and y+lineHeight<=bounds.Y+1
+     icon.ZIndex=label.ZIndex
+     for _,strip in icon:GetChildren() do
+      strip.ZIndex=label.ZIndex
+      strip.BackgroundTransparency=label.TextTransparency
+     end
     end
     cursor=finish+1
    end
@@ -200,7 +216,7 @@ function UI.BindGold(label)
   while #icons<count do table.insert(icons,brilliant(label)) end
   if count>0 and not watchesLayout then
    watchesLayout=true
-   for _,property in {"AbsoluteSize","TextBounds","TextSize","TextXAlignment","TextYAlignment","Font","TextScaled","TextWrapped","ZIndex"} do
+   for _,property in {"AbsoluteSize","TextBounds","TextSize","TextXAlignment","TextYAlignment","Font","TextScaled","TextWrapped","TextTransparency","ZIndex"} do
     label:GetPropertyChangedSignal(property):Connect(queueLayout)
    end
   end

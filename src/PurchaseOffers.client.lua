@@ -45,7 +45,7 @@ local function refresh()
    local amount=math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
   elseif kind=="Gems" then
-   entry.Amount.Text=UI.GemText(exact(definition.Gems)).." gems"
+   entry.Amount.Text=UI.GemText(exact(definition.Gems),false,true)
   else entry.Amount.Text="" end
   local info=prices[definition.Id]
   if info and info.IconImageAssetId and info.IconImageAssetId>0 then
