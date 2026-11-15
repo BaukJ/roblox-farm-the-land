@@ -7,9 +7,32 @@ local Snowballs={}
 local lastThrow=setmetatable({},{__mode='k'})
 local Speed,Range=42,600
 
+local function hopElf(elf,direction)
+ if not elf.PrimaryPart or elf:GetAttribute('SnowballHopping') or not elf:IsDescendantOf(workspace) then return end
+ local home=elf:GetPivot()
+ local setback=direction*2.3
+ local elapsed=0
+ elf:SetAttribute('SnowballHopping',true)
+ cycle:FireAllClients('ElfStartle',home.Position)
+ local hop
+ hop=RunService.Heartbeat:Connect(function(dt)
+  elapsed+=dt
+  if elapsed>=.95 or not elf:IsDescendantOf(workspace) then
+   hop:Disconnect()
+   if elf.Parent then elf:PivotTo(home);elf:SetAttribute('SnowballHopping',nil) end
+   return
+  end
+  local air=math.min(elapsed/.48,1)
+  local retreat=math.clamp((elapsed-.57)/.38,0,1)
+  local travel=(1-(1-air)^2)*(1-retreat^2*(3-2*retreat))
+  elf:PivotTo(home+setback*travel+Vector3.yAxis*(6*air*(1-air)))
+ end)
+end
+
 local function impact(hit,thrower,direction)
  cycle:FireAllClients('SnowballSplat',hit.Position,hit.Normal)
  local rig=hit.Instance:FindFirstAncestorOfClass('Model')
+ if rig and rig:GetAttribute('ChristmasElf')==true then hopElf(rig,direction);return end
  local target=rig and Players:GetPlayerFromCharacter(rig)
  local humanoid=target and rig:FindFirstChildOfClass('Humanoid')
  local root=target and rig:FindFirstChild('HumanoidRootPart')

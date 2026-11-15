@@ -9,6 +9,7 @@ shared.MiningCycle.OnClientEvent:Connect(function(action,target,value)
  if action=="Hit" then Effects.Hit(target,value);return end
  if action=="SnowballRelease" then Effects.SnowballRelease(target);return end
  if action=="SnowballSplat" then Effects.SnowballSplat(target,value);return end
+ if action=="ElfStartle" then Effects.ElfStartle(target);return end
  if action~="SnowballThrow" or not target then return end
  local torso=target:FindFirstChild("UpperTorso") or target:FindFirstChild("Torso")
  local arm=target:FindFirstChild("RightUpperArm") or target:FindFirstChild("Right Arm")

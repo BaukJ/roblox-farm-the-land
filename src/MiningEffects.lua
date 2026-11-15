@@ -94,6 +94,10 @@ function Effects.SnowballRelease(position)
  if nearby(position,45) then snowballSound("SnowballThrow",position) end
 end
 
+function Effects.ElfStartle(position)
+ if nearby(position,45) then snowballSound("ElfStartle",position) end
+end
+
 function Effects.SnowballSplat(position,normal)
  if not nearby(position,90) then return end
  if nearby(position,45) then snowballSound("SnowballSplat",position) end

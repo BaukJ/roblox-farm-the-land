@@ -100,7 +100,7 @@ Run.Heartbeat:Connect(function()
  flakes.Enabled=snowy
  if snowy then snow.CFrame=CFrame.new(eye+Vector3.new(0,28,0)) end
  for elf,origin in elves do
-  if elf.Parent and eye and (eye-origin.Position).Magnitude<220 then elf:PivotTo(origin*CFrame.new(0,math.sin(now*1.7+origin.Position.X)*.08,0)*CFrame.Angles(0,math.sin(now*.7+origin.Position.X)*.06,0)) end
+  if elf.Parent and not elf:GetAttribute('SnowballHopping') and eye and (eye-origin.Position).Magnitude<220 then elf:PivotTo(origin*CFrame.new(0,math.sin(now*1.7+origin.Position.X)*.08,0)*CFrame.Angles(0,math.sin(now*.7+origin.Position.X)*.06,0)) end
  end
  local date=Clock.Now();local second=math.floor(date);if second==lastSecond then return end;lastSecond=second
  if card.Visible then nextLabel.Text=nextPresentText(date) end

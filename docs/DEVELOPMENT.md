@@ -265,6 +265,8 @@ ChristmasWorld v11 groups the existing perimeter hills under Snow mounds and mar
 
 SnowballService sends release and impact positions through MiningCycle. Nearby clients play separate spatial throw and splat sounds. Impact scatters 24 cosmetic snow fragments using the existing mining effects scheduler for gravity, ground bounces and cleanup.
 
+Snowball hits move an elf's server model in a short hop and return it to its authored position. The Christmas client pauses its idle pose during the hop, and nearby clients play the startle cue. SantaWorld applies collision to the sleigh team on install and refresh, so older scene copies pick up the same collision as the bake.
+
 RunCore now includes RunAdvent.ps1. Run `python -X utf8 tests/RunEventSchedule.py` for annual/New Year boundaries and seasonal closure/reopening/eviction/isolation. Run `.tools/lune/lune.exe run tools/UpdateChristmas.luau <current-main-place>` then `./Build.ps1 -BakeFrom .tools/ChristmasBake.rbxlx` to regenerate scenery while preserving later edits; never use an old whole-map baseline. BakedChristmas.luau compares against ignored .tools/BeforeChristmas.rbxlx. StudioChristmas.lua is EDIT-only, checks586 floor/headroom samples and both lodges, with a temporary camera/Halloween-hide gallery and explicit cleanup. StudioChristmasClient.lua is a disposable LocalScript using an EDIT-only ReplicatedStorage.ChristmasPreviewBuilder clone. It builds cosmetic scenery and overrides only client calendar/claim display, walks the camera past all25 labels and checks actual snow/elf/prompt/opened-gift presentation. It never grants items/XP/cash or changes server profiles; stop Play, remove the preview builder/script, and restore any EDIT gallery before finishing.
 
 ## Admin calendar offset

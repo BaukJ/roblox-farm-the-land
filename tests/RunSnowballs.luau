@@ -42,6 +42,7 @@ local function player(count,energy)
  local root={Position=V.new(4,3,2),CFrame=r.CFrame.lookAt(V.zero,V.new(1,.4,0)),AssemblyMass=3,ApplyImpulse=function(_,force)impulse=force end}
  local held={GetAttribute=function(_,name)return name=='SnowballTool' end}
  local rig={Head={Position=V.new(4,4,2)},HumanoidRootPart=root,Humanoid={Health=100},Tool=held}
+ function rig:GetAttribute()return nil end
  function rig:FindFirstChild(name)return self[name] end
  rig.FindFirstChildOfClass=rig.FindFirstChild
  return {Character=rig,GetAttribute=function(_,name)return attrs[name] end,SetAttribute=function(_,name,value)attrs[name]=value end}
@@ -102,12 +103,21 @@ assert(wearCost==copper.WearCost and deposits.Remaining(mound)==300-amount)
 print('PASS real snow mining checks, Copper tuning, XP, shared stock and bag capacity')
 
 local throwModel={Add=function()return {} end,ThrowDuration=model.ThrowDuration,ReleaseDelay=model.ReleaseDelay}
-local winds=0
+local winds,startles=0,0
+local home=r.CFrame.new(10,2.5,4)
+local elf={Parent=true,PrimaryPart=true,Pose=home}
+function elf:GetAttribute(name)return name=='ChristmasElf' or self[name] end
+function elf:SetAttribute(name,value)self[name]=value end
+function elf:GetPivot()return self.Pose end
+function elf:PivotTo(pose)self.Pose=pose end
+function elf:IsDescendantOf()return true end
 local cycle={FireAllClients=function(_,action,character,start)
  if action=='SnowballThrow' then
   assert(character==source.Character and start==time);winds+=1
  elseif action=='SnowballRelease' then
   table.insert(releases,character)
+ elseif action=='ElfStartle' then
+  assert(character==home.Position);startles+=1
  else
   assert(action=='SnowballSplat' and character==currentHit.Position and start==currentHit.Normal)
   table.insert(splats,character)
@@ -154,4 +164,14 @@ snowballs.Throw(source);finishWindup();heartbeat(15)
 assert(lastCast.Delta==V.new(600,0,0) and not heartbeat and #releases==3 and #splats==2,'A missed throw must expire without a splat')
 time+=1
 assert(snowballs.Throw(source)=='You need 1 energy to throw a snowball.' and source:GetAttribute('Snowballs')==1 and not heartbeat)
-print('PASS snowball wind-up, cancelled release, body-facing horizontal flight, visible trail, impact and energy costs')
+time+=1;source:SetAttribute('Energy',10);snowballs.Throw(source);finishWindup()
+currentHit={Instance={FindFirstAncestorOfClass=function()return elf end},Position=home.Position,Normal=V.new(-1,0,0)}
+heartbeat(.1)
+assert(startles==1 and #splats==3 and elf.SnowballHopping and target:GetAttribute('Energy')==3)
+heartbeat(.24)
+assert(elf.Pose.Position.X>home.Position.X+1 and elf.Pose.Position.Y>home.Position.Y+1,'Elf must move back and rise')
+heartbeat(.25)
+assert(math.abs(elf.Pose.Position.Y-home.Position.Y)<.001 and elf.Pose.Position.X>home.Position.X+2,'Elf lands behind its starting point')
+heartbeat(.5)
+assert(elf.Pose==home and not elf.SnowballHopping and not heartbeat,'Elf must return to its authored position')
+print('PASS snowball wind-up, flight, splash events, energy costs, elf hop and return')

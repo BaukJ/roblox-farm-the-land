@@ -45,4 +45,22 @@ assert(world:GetAttribute('SeasonMinX')==-95 and world:GetAttribute('SeasonMaxX'
 assert(world:GetAttribute('SeasonHalfWidth')==180 and world:GetAttribute('SeasonDepth')==380)
 assert(not world:FindFirstChildWhichIsA('SpawnLocation',true))
 assert(game:GetService('ReplicatedStorage').Mining.AdventRules and game:GetService('ServerScriptService').AdventService)
+local scene=world['Santa and sleigh']
+local Santa=require('../src/SantaWorld')
+local team=scene['Sleigh team']
+local models=0
+for _,model in team:GetChildren() do
+ if model:IsA('Model') then
+  models+=1
+  local solid=0
+  for _,part in model:GetDescendants() do
+   if part:IsA('BasePart') and part.Transparency<1 then
+    assert(part.Anchored and part.CanCollide and part.CanQuery and not part:GetAttribute('SantaDecoration'))
+    solid+=1
+   end
+  end
+  assert(solid>0)
+ end
+end
+assert(models>=3 and Santa.Install(world)==scene,'The sleigh team must remain solid on repeat install')
 print('PASS baked Christmas repeat, 25 gifts, six elves, fir artwork, lodges, region, no extra spawn and every pre-existing world object preserved')
