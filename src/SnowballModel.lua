@@ -1,5 +1,19 @@
-local Snowball={}
+local Snowball={ReleaseDelay=.22,ThrowDuration=.54}
 local shades={Color3.fromRGB(234,247,255),Color3.fromRGB(211,229,242),Color3.fromRGB(248,253,255)}
+
+function Snowball.ThrowPitch(elapsed)
+ local windup=.13
+ if elapsed<windup then
+  local progress=math.clamp(elapsed/windup,0,1)
+  return -.8*math.sin(progress*math.pi/2)
+ end
+ if elapsed<Snowball.ReleaseDelay then
+  local progress=(elapsed-windup)/(Snowball.ReleaseDelay-windup)
+  return -.8+2.55*progress^2
+ end
+ local recovery=math.clamp((elapsed-Snowball.ReleaseDelay)/(Snowball.ThrowDuration-Snowball.ReleaseDelay),0,1)
+ return 1.75*(1-recovery)^2
+end
 
 function Snowball.Add(parent,frame,size,anchored)
  local function piece(name,offset,scale,color)

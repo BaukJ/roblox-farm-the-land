@@ -62,8 +62,7 @@ local function useEquippedAction()
  if not action or Input:GetFocusedTextBox() or os.clock()<nextToolUse then return end
  nextToolUse=os.clock()+.35
  if action==toolActions.SnowballTool then
-  local camera=workspace.CurrentCamera
-  if camera then remotes.MiningRequest:FireServer("ThrowSnowball",camera.CFrame.LookVector) end
+  remotes.MiningRequest:FireServer("ThrowSnowball")
   return
  end
  if action==toolActions.SpannerTool then

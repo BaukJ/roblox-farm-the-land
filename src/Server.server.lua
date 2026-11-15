@@ -161,7 +161,7 @@ end
 ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,action,wall)
  if not player:GetAttribute("ProfileReady") then return end
  if action=="ThrowSnowball" then
-  local message=Snowballs.Throw(player,wall)
+  local message=Snowballs.Throw(player)
   if message then feedback:FireClient(player,message) end
   return
  end
