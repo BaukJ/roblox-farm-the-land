@@ -2524,8 +2524,9 @@ local gemMarker=&quot;■&quot;
 function UI.GemText(amount,shortage,iconAfter)
  local icon=&apos;&lt;font transparency=&quot;1&quot;&gt;&apos;..gemMarker..&apos;&lt;/font&gt;&apos;
  local value=&apos;&lt;font color=&quot;&apos;..(shortage and &quot;#F46F69&quot; or &quot;#72F49D&quot;)..&apos;&quot;&gt;&apos;..amount..&apos;&lt;/font&gt;&apos;
- if iconAfter then return value..&apos; &apos;..icon end
- return icon..&apos; &apos;..value
+ local padding=utf8.char(0xA0,0xA0)
+ icon=padding..icon..padding
+ return iconAfter and value..icon or icon..value
 end
 -- Native GUI facets keep the currency icon available without a hosted image.
 local gemFacets={

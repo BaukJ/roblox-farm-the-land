@@ -76,8 +76,9 @@ local gemMarker="■"
 function UI.GemText(amount,shortage,iconAfter)
  local icon='<font transparency="1">'..gemMarker..'</font>'
  local value='<font color="'..(shortage and "#F46F69" or "#72F49D")..'">'..amount..'</font>'
- if iconAfter then return value..' '..icon end
- return icon..' '..value
+ local padding=utf8.char(0xA0,0xA0)
+ icon=padding..icon..padding
+ return iconAfter and value..icon or icon..value
 end
 -- Native GUI facets keep the currency icon available without a hosted image.
 local gemFacets={
