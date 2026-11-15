@@ -10,6 +10,7 @@ local label=Instance.new("TextButton");label.Name="Cash";label.AutoButtonColor=t
 label.BackgroundColor3=Color3.fromRGB(23,30,39);label.BackgroundTransparency=.12;label.TextColor3=Color3.fromRGB(255,216,117);label.Font=Enum.Font.GothamBold;label.TextSize=14;label.Parent=gui
 UI.BindGold(label)
 local gemLabel=label:Clone();gemLabel.Name="Gems";gemLabel.TextColor3=UI.Colors.Gems;gemLabel.RichText=true;gemLabel.Parent=gui
+UI.BindGold(gemLabel)
 gemLabel.Activated:Connect(function()
  local interface=player.PlayerGui:FindFirstChild("GameInterface")
  local offers=interface and interface:FindFirstChild("OpenPurchaseOffers")
