@@ -1,5 +1,5 @@
 -- Authored entrance dressing; the server owns which barriers collide.
-local Entrance={Version=4}
+local Entrance={Version=5}
 local leaves={['Open gate horizontal']=true,['Open iron gate bar']=true,['Iron spear finial']=true,['Gate scroll diamond']=true,['Scroll inset']=true}
 local function visible(model,shown)
  for _,v in model:GetDescendants() do
@@ -76,10 +76,10 @@ function Entrance.Upgrade(map,api)
   if p:IsA('BasePart') then p.CFrame=frame*CF.new(0,0,-8)*frame:Inverse()*p.CFrame end
  end end
  local board=model('Notice board')
- for _,x in {7.6,14.4} do part(board,'Notice board post',V.new(.65,6.6,.7),CF.new(x,3.3,-13),wood,E.Material.Wood,true) end
+ for _,x in {7.6,14.4} do part(board,'Notice board post',V.new(.65,6.6,.7),CF.new(x,3.3,-12.6),wood,E.Material.Wood,true) end
  local face=part(board,'Writing panel',V.new(8.2,4.3,.45),CF.new(11,4.7,-13),C.fromRGB(160,116,74),E.Material.Wood,true)
  for n=-2,2 do part(board,'Notice board plank',V.new(8.5,.82,.2),CF.new(11,4.7+n*.82,-12.65),wood,E.Material.WoodPlanks,false) end
- for _,x in {6.8,15.2} do part(board,'Notice board side trim',V.new(.35,4.6,.6),CF.new(x,4.7,-13.05),pale,E.Material.Wood,false) end
+ for _,x in {6.8,15.2} do part(board,'Notice board side trim',V.new(.35,4.6,.6),CF.new(x,4.7,-12.9),pale,E.Material.Wood,false) end
  part(board,'Notice board top cap',V.new(9.2,.4,1.15),CF.new(11,7.05,-13),wood,E.Material.Wood,true)
  local gui=I.new('SurfaceGui');gui.Name='EventNotice';gui.Face=E.NormalId.Front;gui.CanvasSize=(api.Vector2 or Vector2).new(720,360);gui.LightInfluence=0;gui.Parent=face
  local function text(name,at,size,limit,bold)
