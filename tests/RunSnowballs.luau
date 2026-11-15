@@ -85,7 +85,7 @@ local mound=mounds:GetChildren()[1]
 local at=frame:PointToObjectSpace(mound.CFrame.Position)
 miner.Character.HumanoidRootPart.Position=frame*V.new(-79,3,at.Z)
 local copper=config.Ores.Copper
-assert(select(2,mining.Check(miner,mound))=='Mine snow from 1 December.')
+assert(select(2,mining.Check(miner,mound))=='Mine snow from 15 December.')
 inSeason=true
 assert(select(2,mining.Check(miner,mound)):find('level '..copper.RequiredLevel,1,true))
 local startingXP=progression.XPForLevel(copper.RequiredLevel)

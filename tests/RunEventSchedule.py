@@ -20,7 +20,7 @@ end
 function DateTime.fromUnixTimestamp(n)
  local date
  for _,r in rows do if r[4]<=n and (not date or r[4]>date[4]) then date=r end end
- return {ToUniversalTime=function()return {Year=date[1],Month=date[2]}end}
+ return {ToUniversalTime=function()return {Year=date[1],Month=date[2],Day=date[3]+math.floor((n-date[4])/86400)}end}
 end
 local Schedule=(function()
 SOURCE
@@ -39,8 +39,9 @@ for year=2026,2037 do
  assert(christmasTitle=='Christmas Event' and christmasCountdown=='')
  assert(Schedule.State('Christmas',winter(12,1)-1).Open)
  assert(Schedule.State('Christmas',winter(12,1)).Open)
- assert(not Schedule.SnowMiningOpen(winter(11,25)) and not Schedule.SnowMiningOpen(winter(12,1)-1))
- assert(Schedule.SnowMiningOpen(winter(12,1)) and Schedule.SnowMiningOpen(winter(2,2,year+1)-1))
+ assert(not Schedule.SnowMiningOpen(winter(11,25)) and not Schedule.SnowMiningOpen(winter(12,1)))
+ assert(not Schedule.SnowMiningOpen(winter(12,15)-1))
+ assert(Schedule.SnowMiningOpen(winter(12,15)) and Schedule.SnowMiningOpen(winter(2,2,year+1)-1))
  assert(not Schedule.SnowMiningOpen(winter(2,2,year+1)))
  assert(Schedule.Caption('Christmas',winter(1,20,year+1)-1)=='')
  assert(Schedule.Caption('Christmas',winter(1,20,year+1))=='Ends in 13 days 0 hours')

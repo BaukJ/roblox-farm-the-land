@@ -678,7 +678,9 @@ function Schedule.Caption(id,now)
  return state.Countdown and state.Countdown..Schedule.Duration(state.Deadline-now) or &apos;&apos;,state
 end
 function Schedule.SnowMiningOpen(now)
- return Schedule.State(&apos;Christmas&apos;,now).Open and DateTime.fromUnixTimestamp(now):ToUniversalTime().Month~=11
+ local date=DateTime.fromUnixTimestamp(now):ToUniversalTime()
+ if date.Month==11 or date.Month==12 and date.Day&lt;15 then return false end
+ return Schedule.State(&apos;Christmas&apos;,now).Open
 end
 function Schedule.EntryMessage(id,now)
  local state=Schedule.State(id,now)
@@ -7373,7 +7375,7 @@ function Service.Check(player, wall)
   if not winter or wall.Parent~=winter:FindFirstChild(&quot;Snow mounds&quot;) then return false end
   local shared=game.ReplicatedStorage.Mining
   local now=require(shared.EventClock).Now()
-  if not require(shared.EventSchedule).SnowMiningOpen(now) then return false,&quot;Mine snow from 1 December.&quot; end
+  if not require(shared.EventSchedule).SnowMiningOpen(now) then return false,&quot;Mine snow from 15 December.&quot; end
   local position=player.Character.HumanoidRootPart.Position
   if (position-require(shared.SnowballModel).Surface(wall,position)).Magnitude&gt;Config.MiningRange then return false,&quot;Move closer to the snow mound.&quot; end
  end
