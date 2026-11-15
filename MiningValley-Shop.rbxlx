@@ -679,11 +679,6 @@ function Schedule.Caption(id,now)
  local state=Schedule.State(id,now)
  return state.Countdown and state.Countdown..Schedule.Duration(state.Deadline-now) or &apos;&apos;,state
 end
-function Schedule.SnowMiningOpen(now)
- local date=DateTime.fromUnixTimestamp(now):ToUniversalTime()
- if date.Month==11 or date.Month==12 and date.Day&lt;15 then return false end
- return Schedule.State(&apos;Christmas&apos;,now).Open
-end
 function Schedule.EntryMessage(id,now)
  local state=Schedule.State(id,now)
  if state.Visible and not state.Open then
@@ -7436,8 +7431,7 @@ function Service.Check(player, wall)
   local winter=map and map:FindFirstChild(&quot;Christmas valley&quot;)
   if not winter or wall.Parent~=winter:FindFirstChild(&quot;Snow mounds&quot;) then return false end
   local shared=game.ReplicatedStorage.Mining
-  local now=require(shared.EventClock).Now()
-  if not require(shared.EventSchedule).SnowMiningOpen(now) then return false,&quot;Mine snow from 15 December.&quot; end
+  if not require(script.Parent.SeasonalService).Open(&quot;Christmas&quot;) then return false,&quot;Christmas Valley is closed.&quot; end
   local position=player.Character.HumanoidRootPart.Position
   if (position-require(shared.SnowballModel).Surface(wall,position)).Magnitude&gt;Config.MiningRange then return false,&quot;Move closer to the snow mound.&quot; end
  end
@@ -14194,8 +14188,6 @@ local UI=require(remotes.UI)
 local Rules=require(remotes.Rules)
 local SwingTiming=require(remotes.SwingTiming)
 local Snowball=require(remotes.SnowballModel)
-local Schedule=require(remotes.EventSchedule)
-local EventClock=require(remotes.EventClock)
 local focused=true
 local autoTarget,nextAuto=nil,0
 local gui = Instance.new(&quot;ScreenGui&quot;)
@@ -14343,7 +14335,7 @@ RunService.RenderStepped:Connect(function()
   local winter=map:FindFirstChild(&quot;Christmas valley&quot;)
   local mounds=winter and winter:FindFirstChild(&quot;Snow mounds&quot;)
   local aimedSnow
-  if mounds and Schedule.SnowMiningOpen(EventClock.Now()) then
+  if mounds and map:GetAttribute(&quot;ChristmasOpen&quot;)==true then
    local nearby=false
    for _,mound in mounds:GetChildren() do
     if distance(root,mound)&lt;=Config.MiningRange then table.insert(targets,mound);nearby=true end

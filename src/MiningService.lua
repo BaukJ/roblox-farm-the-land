@@ -41,8 +41,7 @@ function Service.Check(player, wall)
   local winter=map and map:FindFirstChild("Christmas valley")
   if not winter or wall.Parent~=winter:FindFirstChild("Snow mounds") then return false end
   local shared=game.ReplicatedStorage.Mining
-  local now=require(shared.EventClock).Now()
-  if not require(shared.EventSchedule).SnowMiningOpen(now) then return false,"Mine snow from 15 December." end
+  if not require(script.Parent.SeasonalService).Open("Christmas") then return false,"Christmas Valley is closed." end
   local position=player.Character.HumanoidRootPart.Position
   if (position-require(shared.SnowballModel).Surface(wall,position)).Magnitude>Config.MiningRange then return false,"Move closer to the snow mound." end
  end

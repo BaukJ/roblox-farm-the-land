@@ -1,7 +1,7 @@
 # Progression rules
 
 - Shared deposit block selection is random on the server, both initially and when an empty block needs a replacement. Keep a partly mined current block until it empties; all players share it. Random order cannot change yield, stock conservation or independent five-minute regeneration.
-- Christmas perimeter mounds become mineable on 15 December UTC and follow Copper's manual mining rules and shared stock. Snowballs occupy one bag space each, save as supplies and follow normal bag death-drop rules. A validated throw spends one snowball and one energy. The first impact stops the throw, and a player hit loses up to two remaining energy and receives a small push.
+- Christmas perimeter mounds are mineable whenever Christmas Valley is open and follow Copper's manual mining rules and shared stock. Snowballs occupy one bag space each, save as supplies and follow normal bag death-drop rules. A validated throw spends one snowball and one energy. The first impact stops the throw, and a player hit loses up to two remaining energy and receives a small push.
 
 These are design constraints, not fixed tuning values. Honour them whenever XP, prices, durability, resources or unlocks change. Add rules here as decisions are made; update the matching checks too.
 

@@ -70,10 +70,10 @@ local deposits=loadModule('DepositService',{
 })
 local inSeason,wearCost=false,0
 local mining=loadModule('MiningService',{
- game={ReplicatedStorage={Mining={Config=config,Rules=rules,Progression=progression,SnowballModel=model,
-  EventSchedule={SnowMiningOpen=function()return inSeason end},EventClock={Now=function()return time end}}}},
+ game={ReplicatedStorage={Mining={Config=config,Rules=rules,Progression=progression,SnowballModel=model}}},
  script={Parent={ChecklistService={Record=function()error('Snow credited Copper progress')end},
-  BagItems={CanHit=function(_,cost)wearCost=cost;return true end},SprintService=energy,BenchAccess={},DepositService=deposits}},
+  BagItems={CanHit=function(_,cost)wearCost=cost;return true end},SprintService=energy,BenchAccess={},DepositService=deposits,
+  SeasonalService={Open=function(event)assert(event=="Christmas");return inSeason end}}},
  require=rulesEnv.require,Vector3=V,workspace={FindFirstChild=function()return map end},
 })
 local miner=player(0,100)
@@ -84,7 +84,7 @@ local mound=mounds:GetChildren()[1]
 local at=frame:PointToObjectSpace(mound.CFrame.Position)
 miner.Character.HumanoidRootPart.Position=frame*V.new(-79,3,at.Z)
 local copper=config.Ores.Copper
-assert(select(2,mining.Check(miner,mound))=='Mine snow from 15 December.')
+assert(select(2,mining.Check(miner,mound))=='Christmas Valley is closed.')
 inSeason=true
 assert(select(2,mining.Check(miner,mound)):find('level '..copper.RequiredLevel,1,true))
 local startingXP=progression.XPForLevel(copper.RequiredLevel)

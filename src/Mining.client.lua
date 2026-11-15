@@ -10,8 +10,6 @@ local UI=require(remotes.UI)
 local Rules=require(remotes.Rules)
 local SwingTiming=require(remotes.SwingTiming)
 local Snowball=require(remotes.SnowballModel)
-local Schedule=require(remotes.EventSchedule)
-local EventClock=require(remotes.EventClock)
 local focused=true
 local autoTarget,nextAuto=nil,0
 local gui = Instance.new("ScreenGui")
@@ -159,7 +157,7 @@ RunService.RenderStepped:Connect(function()
   local winter=map:FindFirstChild("Christmas valley")
   local mounds=winter and winter:FindFirstChild("Snow mounds")
   local aimedSnow
-  if mounds and Schedule.SnowMiningOpen(EventClock.Now()) then
+  if mounds and map:GetAttribute("ChristmasOpen")==true then
    local nearby=false
    for _,mound in mounds:GetChildren() do
     if distance(root,mound)<=Config.MiningRange then table.insert(targets,mound);nearby=true end
