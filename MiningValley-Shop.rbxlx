@@ -158,6 +158,8 @@ local samples={
  ChestPickup={&quot;rbxasset://sounds/volume_slider.ogg&quot;,.35,1.3},
  MiningHit={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.5,.65},
  OreScatter={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.18,1.65},
+ SnowballThrow={&quot;rbxasset://sounds/action_falling.ogg&quot;,.42,1.7},
+ SnowballSplat={&quot;rbxasset://sounds/impact_water.mp3&quot;,.5,1.45},
 }
 function Audio.Play(cue,parent)
  local d=samples[cue];if not d then return end
@@ -966,7 +968,7 @@ function Preview.Reveal(view,fraction)
  for _,p in view.Miner.Geometry:GetChildren() do if p:IsA(&quot;BasePart&quot;) then p.Transparency=1-math.clamp((height-(p.Position.Y-p.Size.Y/2))/p.Size.Y,0,1) end end
 end
 return Preview
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MiningEffects</string><ProtectedString name="Source">-- Owner-local art. Never move a real deposit or give cosmetic pieces collisions.
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">MiningEffects</string><ProtectedString name="Source">-- Client-side art. Never move a real deposit or give cosmetic pieces collisions.
 local Players=game:GetService(&quot;Players&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local Audio=require(script.Parent.Audio)
@@ -1015,7 +1017,7 @@ local function step(dt)
     local delta=item.Velocity*dt
     local hit=delta.Magnitude&gt;0 and workspace:Raycast(item.Position,delta,item.Params)
     if hit then
-     item.Position=hit.Position+hit.Normal*.34
+     item.Position=hit.Position+hit.Normal*(item.Radius or .34)
      item.Bounces+=1
      -- Keep some sideways travel after impact, with a small upward rebound.
      local normalVelocity=hit.Normal*item.Velocity:Dot(hit.Normal)
@@ -1038,6 +1040,55 @@ end
 local function ensure()
  if not folder then folder=Instance.new(&quot;Folder&quot;);folder.Name=&quot;LocalMiningEffects&quot;;folder.Parent=workspace end
  if not connection then connection=RunService.Heartbeat:Connect(step) end
+end
+local function collisionParams()
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
+ local exclude={folder}
+ for _,other in Players:GetPlayers() do if other.Character then table.insert(exclude,other.Character) end end
+ params.FilterDescendantsInstances=exclude;params.RespectCanCollide=true
+ return params
+end
+
+local function snowballSound(cue,position)
+ local anchor=Instance.new(&quot;Part&quot;);anchor.Name=cue;anchor.Size=Vector3.one;anchor.Transparency=1
+ cosmetic(anchor);anchor.Position=position;anchor.Parent=workspace
+ Audio.Play(cue,anchor);game:GetService(&quot;Debris&quot;):AddItem(anchor,4)
+end
+
+local function nearby(position,range)
+ local camera=workspace.CurrentCamera
+ return camera and (camera.CFrame.Position-position).Magnitude&lt;=range
+end
+
+function Effects.SnowballRelease(position)
+ if nearby(position,45) then snowballSound(&quot;SnowballThrow&quot;,position) end
+end
+
+function Effects.SnowballSplat(position,normal)
+ if not nearby(position,90) then return end
+ if nearby(position,45) then snowballSound(&quot;SnowballSplat&quot;,position) end
+ ensure()
+ local params=collisionParams()
+ local side=normal:Cross(math.abs(normal.Y)&lt;.95 and Vector3.yAxis or Vector3.xAxis).Unit
+ local up=side:Cross(normal)
+ local center=position+normal*.22
+ local start=os.clock()
+ for i=1,24 do
+  local size=i&lt;=6 and random:NextNumber(.24,.37) or random:NextNumber(.12,.24)
+  local angle=i*2.4
+  local spread=side*math.cos(angle)+up*math.sin(angle)
+  local origin=center+spread*random:NextNumber(.03,.14)
+  local part=Instance.new(&quot;Part&quot;);part.Name=&quot;Snowball splash fragment&quot;;part.Shape=Enum.PartType.Ball
+  part.Size=Vector3.new(size,size*.85,size*1.15);part.Material=Enum.Material.Snow
+  part.Color=Color3.fromRGB(181,213,236):Lerp(Color3.fromRGB(249,253,255),random:NextNumber(.3,1))
+  cosmetic(part);part.Position=origin;part.Parent=folder
+  table.insert(pieces,{
+   Part=part,Position=origin,Rotation=CFrame.Angles(angle,angle*.5,0),
+   Spin=Vector3.new(4*math.sin(angle),6,4*math.cos(angle)),
+   Velocity=normal*random:NextNumber(4,11)+spread*random:NextNumber(4,13)+Vector3.yAxis*random:NextNumber(5,11),
+   Start=start,Bounces=0,Params=params,Radius=size*.55,
+  })
+ end
 end
 local function shake(wall,oreName)
  local previous=shakes[wall]
@@ -1082,10 +1133,7 @@ function Effects.Hit(wall,amount)
   normal=(root.Position-contact).Unit
   contact+=normal*.35
  end
- local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
- local exclude={folder}
- for _,other in Players:GetPlayers() do if other.Character then table.insert(exclude,other.Character) end end
- params.FilterDescendantsInstances=exclude;params.RespectCanCollide=true
+ local params=collisionParams()
  local batch=not snow and {Landed=false}
  for _=1,amount do
   local part=Instance.new(&quot;Part&quot;);part.Name=oreName..&quot; fragment&quot;;part.Size=Vector3.new(random:NextNumber(.4,.65),random:NextNumber(.35,.55),random:NextNumber(.4,.65))
@@ -10196,8 +10244,7 @@ function Shortcuts.Hit(player,barrier)
  return &quot;The passage cracks further.&quot;,true
 end
 return Shortcuts
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SnowballService</string><ProtectedString name="Source">local Debris=game:GetService(&apos;Debris&apos;)
-local RunService=game:GetService(&apos;RunService&apos;)
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SnowballService</string><ProtectedString name="Source">local RunService=game:GetService(&apos;RunService&apos;)
 local Players=game:GetService(&apos;Players&apos;)
 local Model=require(game.ReplicatedStorage.Mining.SnowballModel)
 local Energy=require(script.Parent.SprintService)
@@ -10206,21 +10253,8 @@ local Snowballs={}
 local lastThrow=setmetatable({},{__mode=&apos;k&apos;})
 local Speed,Range=42,600
 
-local function splat(hit)
- local patch=Instance.new(&apos;Part&apos;);patch.Name=&apos;Snowball splat&apos;;patch.Shape=Enum.PartType.Ball
- patch.Size=Vector3.new(1.45,1.12,.08);patch.CFrame=CFrame.lookAt(hit.Position+hit.Normal*.045,hit.Position+hit.Normal)
- patch.Color=Color3.fromRGB(232,245,255);patch.Material=Enum.Material.Snow
- patch.Anchored=true;patch.CanCollide=false;patch.CanTouch=false;patch.CanQuery=false;patch.CastShadow=false;patch.Parent=workspace
- local spray=Instance.new(&apos;ParticleEmitter&apos;);spray.Texture=&apos;rbxasset://textures/particles/smoke_main.dds&apos;;spray.Rate=0
- spray.Lifetime=NumberRange.new(.2,.42);spray.Speed=NumberRange.new(5,13);spray.Drag=4
- spray.SpreadAngle=Vector2.new(65,65);spray.EmissionDirection=Enum.NormalId.Front
- spray.Color=ColorSequence.new(patch.Color);spray.Size=NumberSequence.new(.2,.55)
- spray.Transparency=NumberSequence.new(.1,1);spray.Parent=patch;spray:Emit(14)
- Debris:AddItem(patch,.65)
-end
-
 local function impact(hit,thrower,direction)
- splat(hit)
+ cycle:FireAllClients(&apos;SnowballSplat&apos;,hit.Position,hit.Normal)
  local rig=hit.Instance:FindFirstAncestorOfClass(&apos;Model&apos;)
  local target=rig and Players:GetPlayerFromCharacter(rig)
  local humanoid=target and rig:FindFirstChildOfClass(&apos;Humanoid&apos;)
@@ -10255,6 +10289,7 @@ local function launch(player,character,root,head)
  local offset=right*1.05+direction*1.2
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={character}
  local obstruction=workspace:Raycast(origin,offset,params)
+ cycle:FireAllClients(&apos;SnowballRelease&apos;,obstruction and origin or origin+offset)
  if obstruction then impact(obstruction,player,direction);return end
  local position=origin+offset
  local projectile=Instance.new(&apos;Model&apos;);projectile.Name=&apos;Thrown snowball&apos;
@@ -14420,6 +14455,8 @@ local throws={}
 
 shared.MiningCycle.OnClientEvent:Connect(function(action,target,value)
  if action==&quot;Hit&quot; then Effects.Hit(target,value);return end
+ if action==&quot;SnowballRelease&quot; then Effects.SnowballRelease(target);return end
+ if action==&quot;SnowballSplat&quot; then Effects.SnowballSplat(target,value);return end
  if action~=&quot;SnowballThrow&quot; or not target then return end
  local torso=target:FindFirstChild(&quot;UpperTorso&quot;) or target:FindFirstChild(&quot;Torso&quot;)
  local arm=target:FindFirstChild(&quot;RightUpperArm&quot;) or target:FindFirstChild(&quot;Right Arm&quot;)

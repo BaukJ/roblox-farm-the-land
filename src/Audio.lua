@@ -10,6 +10,8 @@ local samples={
  ChestPickup={"rbxasset://sounds/volume_slider.ogg",.35,1.3},
  MiningHit={"rbxasset://sounds/action_jump_land.mp3",.5,.65},
  OreScatter={"rbxasset://sounds/action_jump_land.mp3",.18,1.65},
+ SnowballThrow={"rbxasset://sounds/action_falling.ogg",.42,1.7},
+ SnowballSplat={"rbxasset://sounds/impact_water.mp3",.5,1.45},
 }
 function Audio.Play(cue,parent)
  local d=samples[cue];if not d then return end

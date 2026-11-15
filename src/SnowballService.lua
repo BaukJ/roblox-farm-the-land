@@ -1,4 +1,3 @@
-local Debris=game:GetService('Debris')
 local RunService=game:GetService('RunService')
 local Players=game:GetService('Players')
 local Model=require(game.ReplicatedStorage.Mining.SnowballModel)
@@ -8,21 +7,8 @@ local Snowballs={}
 local lastThrow=setmetatable({},{__mode='k'})
 local Speed,Range=42,600
 
-local function splat(hit)
- local patch=Instance.new('Part');patch.Name='Snowball splat';patch.Shape=Enum.PartType.Ball
- patch.Size=Vector3.new(1.45,1.12,.08);patch.CFrame=CFrame.lookAt(hit.Position+hit.Normal*.045,hit.Position+hit.Normal)
- patch.Color=Color3.fromRGB(232,245,255);patch.Material=Enum.Material.Snow
- patch.Anchored=true;patch.CanCollide=false;patch.CanTouch=false;patch.CanQuery=false;patch.CastShadow=false;patch.Parent=workspace
- local spray=Instance.new('ParticleEmitter');spray.Texture='rbxasset://textures/particles/smoke_main.dds';spray.Rate=0
- spray.Lifetime=NumberRange.new(.2,.42);spray.Speed=NumberRange.new(5,13);spray.Drag=4
- spray.SpreadAngle=Vector2.new(65,65);spray.EmissionDirection=Enum.NormalId.Front
- spray.Color=ColorSequence.new(patch.Color);spray.Size=NumberSequence.new(.2,.55)
- spray.Transparency=NumberSequence.new(.1,1);spray.Parent=patch;spray:Emit(14)
- Debris:AddItem(patch,.65)
-end
-
 local function impact(hit,thrower,direction)
- splat(hit)
+ cycle:FireAllClients('SnowballSplat',hit.Position,hit.Normal)
  local rig=hit.Instance:FindFirstAncestorOfClass('Model')
  local target=rig and Players:GetPlayerFromCharacter(rig)
  local humanoid=target and rig:FindFirstChildOfClass('Humanoid')
@@ -57,6 +43,7 @@ local function launch(player,character,root,head)
  local offset=right*1.05+direction*1.2
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.FilterDescendantsInstances={character}
  local obstruction=workspace:Raycast(origin,offset,params)
+ cycle:FireAllClients('SnowballRelease',obstruction and origin or origin+offset)
  if obstruction then impact(obstruction,player,direction);return end
  local position=origin+offset
  local projectile=Instance.new('Model');projectile.Name='Thrown snowball'

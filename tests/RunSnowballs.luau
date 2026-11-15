@@ -35,8 +35,8 @@ end
 print('PASS all 35 baked snow mounds in range and textured snowball tool construction')
 
 local time,heartbeat=0,nil
-local currentHit,lastCast,lastDebris,release,trail
-local splats,impulse=0,nil
+local currentHit,lastCast,release,trail,impulse
+local splats,releases={},{}
 local function player(count,energy)
  local attrs={ProfileReady=true,Snowballs=count,Energy=energy}
  local root={Position=V.new(4,3,2),CFrame=r.CFrame.lookAt(V.zero,V.new(1,.4,0)),AssemblyMass=3,ApplyImpulse=function(_,force)impulse=force end}
@@ -52,7 +52,6 @@ local parts={GetServerTimeNow=function()return time end,Raycast=function(_,from,
  return currentHit
 end}
 local services={
- Debris={AddItem=function(_,part)splats+=1;lastDebris=part end},
  RunService={Heartbeat={Connect=function(_,step)heartbeat=step;return {Disconnect=function()heartbeat=nil end}end}},
  Players={GetPlayerFromCharacter=function(_,rig)if rig==target.Character then return target end end},
 }
@@ -105,8 +104,14 @@ print('PASS real snow mining checks, Copper tuning, XP, shared stock and bag cap
 local throwModel={Add=function()return {} end,ThrowDuration=model.ThrowDuration,ReleaseDelay=model.ReleaseDelay}
 local winds=0
 local cycle={FireAllClients=function(_,action,character,start)
- assert(action=='SnowballThrow' and character==source.Character and start==time)
- winds+=1
+ if action=='SnowballThrow' then
+  assert(character==source.Character and start==time);winds+=1
+ elseif action=='SnowballRelease' then
+  table.insert(releases,character)
+ else
+  assert(action=='SnowballSplat' and character==currentHit.Position and start==currentHit.Normal)
+  table.insert(splats,character)
+ end
 end}
 local snowballs=loadModule('SnowballService',{
  game={GetService=function(_,kind)return services[kind] end,ReplicatedStorage={Mining={SnowballModel=throwModel,MiningCycle=cycle}}},
@@ -126,7 +131,7 @@ assert(model.ThrowPitch(model.ReleaseDelay)>1.5 and model.ThrowPitch(model.Throw
 local function finishWindup()local callback=release;release=nil;callback()end
 local held=source.Character.Tool
 snowballs.Throw(source);source.Character.Tool=nil;finishWindup();source.Character.Tool=held
-assert(source:GetAttribute('Snowballs')==4 and source:GetAttribute('Energy')==3 and not heartbeat,'Unequipping during wind-up cancels the throw')
+assert(source:GetAttribute('Snowballs')==4 and source:GetAttribute('Energy')==3 and not heartbeat and #releases==0,'Unequipping during wind-up cancels the throw and release sound')
 time+=1
 snowballs.Throw(source,V.new(0,1,0))
 assert(release and winds==2 and not heartbeat and source:GetAttribute('Snowballs')==4,'Wind-up keeps the snowball in hand')
@@ -134,18 +139,19 @@ snowballs.Throw(source);assert(winds==2,'Throw cooldown must reject duplicates')
 finishWindup()
 assert(heartbeat and trail and trail.Attachment0 and trail.Attachment1 and source:GetAttribute('Snowballs')==3 and source:GetAttribute('Energy')==2)
 local mouth=V.new(5.2,3.65,3.05)
+assert(#releases==1 and (releases[1]-mouth).Magnitude<.001 and #splats==0)
 heartbeat(.05);assert((lastCast.From-mouth).Magnitude<.001 and (lastCast.Delta-V.new(2.1,0,0)).Magnitude<.001 and lastCast.Exclude[1]==source.Character)
 currentHit={Instance={FindFirstAncestorOfClass=function()return target.Character end},Position=V.new(10,4,2),Normal=V.new(-1,0,0)}
 heartbeat(.05)
-assert((lastCast.From-(mouth+V.new(2.1,0,0))).Magnitude<.001 and not heartbeat and splats==1 and lastDebris.Name=='Snowball splat')
+assert((lastCast.From-(mouth+V.new(2.1,0,0))).Magnitude<.001 and not heartbeat and #splats==1)
 assert(target:GetAttribute('Energy')==3 and impulse==V.new(27,6,0),'Player strike must drain two energy and push once')
 time+=1;impulse=nil
 currentHit.Instance={FindFirstAncestorOfClass=function()return nil end}
 snowballs.Throw(source);finishWindup()
-assert(splats==2 and not heartbeat and not impulse and target:GetAttribute('Energy')==3,'Terrain stops the throw')
+assert(#releases==2 and #splats==2 and not heartbeat and not impulse and target:GetAttribute('Energy')==3,'Terrain stops the throw')
 time+=1;currentHit=nil
 snowballs.Throw(source);finishWindup();heartbeat(15)
-assert(lastCast.Delta==V.new(600,0,0) and not heartbeat and splats==2,'A missed throw must expire without a splat')
+assert(lastCast.Delta==V.new(600,0,0) and not heartbeat and #releases==3 and #splats==2,'A missed throw must expire without a splat')
 time+=1
 assert(snowballs.Throw(source)=='You need 1 energy to throw a snowball.' and source:GetAttribute('Snowballs')==1 and not heartbeat)
 print('PASS snowball wind-up, cancelled release, body-facing horizontal flight, visible trail, impact and energy costs')

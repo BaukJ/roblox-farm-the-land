@@ -1,4 +1,4 @@
--- Owner-local art. Never move a real deposit or give cosmetic pieces collisions.
+-- Client-side art. Never move a real deposit or give cosmetic pieces collisions.
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
 local Audio=require(script.Parent.Audio)
@@ -47,7 +47,7 @@ local function step(dt)
     local delta=item.Velocity*dt
     local hit=delta.Magnitude>0 and workspace:Raycast(item.Position,delta,item.Params)
     if hit then
-     item.Position=hit.Position+hit.Normal*.34
+     item.Position=hit.Position+hit.Normal*(item.Radius or .34)
      item.Bounces+=1
      -- Keep some sideways travel after impact, with a small upward rebound.
      local normalVelocity=hit.Normal*item.Velocity:Dot(hit.Normal)
@@ -70,6 +70,55 @@ end
 local function ensure()
  if not folder then folder=Instance.new("Folder");folder.Name="LocalMiningEffects";folder.Parent=workspace end
  if not connection then connection=RunService.Heartbeat:Connect(step) end
+end
+local function collisionParams()
+ local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
+ local exclude={folder}
+ for _,other in Players:GetPlayers() do if other.Character then table.insert(exclude,other.Character) end end
+ params.FilterDescendantsInstances=exclude;params.RespectCanCollide=true
+ return params
+end
+
+local function snowballSound(cue,position)
+ local anchor=Instance.new("Part");anchor.Name=cue;anchor.Size=Vector3.one;anchor.Transparency=1
+ cosmetic(anchor);anchor.Position=position;anchor.Parent=workspace
+ Audio.Play(cue,anchor);game:GetService("Debris"):AddItem(anchor,4)
+end
+
+local function nearby(position,range)
+ local camera=workspace.CurrentCamera
+ return camera and (camera.CFrame.Position-position).Magnitude<=range
+end
+
+function Effects.SnowballRelease(position)
+ if nearby(position,45) then snowballSound("SnowballThrow",position) end
+end
+
+function Effects.SnowballSplat(position,normal)
+ if not nearby(position,90) then return end
+ if nearby(position,45) then snowballSound("SnowballSplat",position) end
+ ensure()
+ local params=collisionParams()
+ local side=normal:Cross(math.abs(normal.Y)<.95 and Vector3.yAxis or Vector3.xAxis).Unit
+ local up=side:Cross(normal)
+ local center=position+normal*.22
+ local start=os.clock()
+ for i=1,24 do
+  local size=i<=6 and random:NextNumber(.24,.37) or random:NextNumber(.12,.24)
+  local angle=i*2.4
+  local spread=side*math.cos(angle)+up*math.sin(angle)
+  local origin=center+spread*random:NextNumber(.03,.14)
+  local part=Instance.new("Part");part.Name="Snowball splash fragment";part.Shape=Enum.PartType.Ball
+  part.Size=Vector3.new(size,size*.85,size*1.15);part.Material=Enum.Material.Snow
+  part.Color=Color3.fromRGB(181,213,236):Lerp(Color3.fromRGB(249,253,255),random:NextNumber(.3,1))
+  cosmetic(part);part.Position=origin;part.Parent=folder
+  table.insert(pieces,{
+   Part=part,Position=origin,Rotation=CFrame.Angles(angle,angle*.5,0),
+   Spin=Vector3.new(4*math.sin(angle),6,4*math.cos(angle)),
+   Velocity=normal*random:NextNumber(4,11)+spread*random:NextNumber(4,13)+Vector3.yAxis*random:NextNumber(5,11),
+   Start=start,Bounces=0,Params=params,Radius=size*.55,
+  })
+ end
 end
 local function shake(wall,oreName)
  local previous=shakes[wall]
@@ -114,10 +163,7 @@ function Effects.Hit(wall,amount)
   normal=(root.Position-contact).Unit
   contact+=normal*.35
  end
- local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
- local exclude={folder}
- for _,other in Players:GetPlayers() do if other.Character then table.insert(exclude,other.Character) end end
- params.FilterDescendantsInstances=exclude;params.RespectCanCollide=true
+ local params=collisionParams()
  local batch=not snow and {Landed=false}
  for _=1,amount do
   local part=Instance.new("Part");part.Name=oreName.." fragment";part.Size=Vector3.new(random:NextNumber(.4,.65),random:NextNumber(.35,.55),random:NextNumber(.4,.65))
