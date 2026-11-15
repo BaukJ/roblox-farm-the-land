@@ -117,7 +117,6 @@ function Shop.BuyUpgrade(player, id)
  if definition.Hidden then return "This upgrade is not currently for sale." end
 	local level = Progression.Level(player, id)
  if level >= definition.MaxLevel then
-  if id=="SurveyorCompass" then return "Your compass is already in your bag." end
   return definition.Name .. " is fully upgraded."
  end
 	local cash = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
@@ -127,7 +126,6 @@ function Shop.BuyUpgrade(player, id)
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute("QuestTemple",(player:GetAttribute("QuestTemple") or 0)+1) end
  ChecklistService.Record(player,id)
- if id=="SurveyorCompass" then return "Compass purchased! Open your bag to show it.",true end
 	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
 end
 

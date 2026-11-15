@@ -63,7 +63,6 @@ local function execute(player,action,value)
  elseif action=="ItemUpgrades" then
   local maxRank=Config.Upgrades.BagCapacity.MaxLevel
   player:SetAttribute("BagCapacity",maxRank)
-  player:SetAttribute("SurveyorCompass",1)
   if player:GetAttribute("SecondPouchOwned")==true then player:SetAttribute("SecondPouchRank",maxRank) end
   return "Item shop upgrades maxed."
  elseif action=="WarehouseUpgrades" then

@@ -11,7 +11,7 @@ local Config = {
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
  PersonalUpgrades={ContinuousMining=true,MiningSpeed=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
- UpgradeOrder={"ContinuousMining","MiningSpeed","AutoMine","AutoRun","Run","Endurance","Recovery","BagCapacity","SurveyorCompass","WarehouseCapacity"},
+ UpgradeOrder={"ContinuousMining","MiningSpeed","AutoMine","AutoRun","Run","Endurance","Recovery","BagCapacity","WarehouseCapacity"},
  Upgrades={
   ContinuousMining={Name="Continuous mining",Description="Keep mining by holding the Mine button.",MaxLevel=1,Price=60,RequiredLevel=2},
   AutoMine={Name="Auto-mine",Description="Mine nearby deposits automatically. Enable in settings.",MaxLevel=1,Price=2500,RequiredLevel=14},
@@ -28,7 +28,6 @@ local Config = {
   Recovery={Name="Recovery",Description="Recover energy faster.",MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
    UnlockLevels={20,30,40,49,58,67,75,84,92,101,110,118,127,135,144,154,162,171,182,200}},
   BagCapacity={Name="Bigger bag",Description="Carry more in your bag.",MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true,UnlockLevels={5,26,47,70,91,111,131,149,170,196}},
-  SurveyorCompass={Name="Surveyor’s compass",Description="Points to the village",MaxLevel=1,Price=300,RequiredLevel=5},
   WarehouseCapacity={Name="Warehouse space",Description="Add a storage box and 100 ore spaces.",MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,13,21,31,39,51,57,62,71,78,90,97,106,119,128,137,148,158,169,195}},
  },
  Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},

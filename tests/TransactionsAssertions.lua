@@ -68,29 +68,9 @@ p.leaderstats.Cash.Value=1000
 local near="UpgradeShop"
 attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel)
 Shop.Near=function(_,name) return name==near end
-do
- local cash=p.leaderstats.Cash
- local price=Config.Upgrades.SurveyorCompass.Price
- local function rejected()
-  local before=cash.Value
-  local _,saved=Shop.BuyUpgrade(p,"SurveyorCompass")
-  assert(not saved and cash.Value==before and not attrs.SurveyorCompass)
- end
- attrs.ProfileReady=false;rejected();attrs.ProfileReady=true
- near="TempleShop";rejected();near="UpgradeShop"
- attrs.XP=Progression.XPForLevel(4);rejected()
- attrs.XP=Progression.XPForLevel(5)
- cash.Value=price-1;rejected();cash.Value=1000
- p.Inventory.Clay.Value=Progression.Capacity(p)
- local used=Rules.BagUsed(p)
- local _,saved=Shop.BuyUpgrade(p,"SurveyorCompass")
- assert(saved and attrs.SurveyorCompass==1 and cash.Value==1000-price and Rules.BagUsed(p)==used)
- _,saved=Shop.BuyUpgrade(p,"SurveyorCompass")
- assert(not saved and cash.Value==1000-price)
- p.Inventory.Clay.Value=0;cash.Value=1000
- attrs.SurveyorCompass=nil;attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel)
- print("PASS compass level, shop, affordability, full bag and duplicate purchase")
-end
+local cashBefore=p.leaderstats.Cash.Value
+assert(Shop.BuyUpgrade(p,"SurveyorCompass")=="Unknown upgrade.")
+assert(p.leaderstats.Cash.Value==cashBefore and not attrs.SurveyorCompass)
 Shop.BuyUpgrade(p,"Run");assert(not attrs.Run,"Personal upgrade purchased at item shop")
 near="TempleShop"
 Shop.BuyUpgrade(p,"BagCapacity");assert(not attrs.BagCapacity,"Item upgrade purchased at temple")

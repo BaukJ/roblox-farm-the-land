@@ -48,10 +48,6 @@ require(script.Parent.DepositService).Start(workspace.MiningValley)
 local eventWorld=workspace.MiningValley:GetAttribute("EventWorld")==true
 if not eventWorld then
  local map=workspace.MiningValley
- local villageSpawn=map:FindFirstChild("CampSpawn")
- if villageSpawn and villageSpawn:IsA("BasePart") then
-  ReplicatedStorage.Mining:SetAttribute("VillageCompassTarget",villageSpawn.Position)
- end
  require(script.Parent.Temple).RefreshBrand(map)
  local passageFloors=require(script.Parent.PassageFloors)
  if passageFloors.Upgrade(map) then require(script.Parent.RoomScenery).ConnectPassage(map) end

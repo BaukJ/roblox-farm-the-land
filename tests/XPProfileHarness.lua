@@ -72,6 +72,14 @@ local function run(Codec,Items)
  do local p=player();p:SetAttribute("RubbishBinTipTriggered",true);p:SetAttribute("RubbishBinTipSeen",true);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("RubbishBinTipTriggered") and again:GetAttribute("RubbishBinTipSeen"),"Bin tutorial state lost on rejoin") end
  do local p=player();p:SetAttribute("SpiderLegs",47);local again=player();assert(Codec.Apply(again,Codec.Capture(p)));assert(again:GetAttribute("SpiderLegs")==47,"Spider legs survive actual codec");assert(Codec.Apply(again,{Version=2,SpiderLegs=-1}));assert(again:GetAttribute("SpiderLegs")==0) end
  do
+  local p=player()
+  assert(Codec.Apply(p,{Version=2,Upgrades={SurveyorCompass=1}}))
+  local saved=Codec.Capture(p)
+  assert(saved.Upgrades.SurveyorCompass==1,"Retired compass ownership must survive saves")
+  assert(Codec.Apply(p,{Version=2}))
+  assert(Codec.Capture(p).Upgrades.SurveyorCompass==nil,"Unowned compass must stay unowned")
+ end
+ do
   local p=player();p:SetAttribute("Snowballs",47);p:SetAttribute("ToolbeltSlots","Snowballs,,,,,,,,,")
   local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
   assert(again:GetAttribute("Snowballs")==47 and again:GetAttribute("ToolbeltSlots")==p:GetAttribute("ToolbeltSlots"))

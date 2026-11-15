@@ -48,6 +48,7 @@ function Reset.Execute(player)
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end
  player:SetAttribute("OreDropOffOwned",false)
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
+ player:SetAttribute("SurveyorCompass",0)
  player:SetAttribute("SecondPouchRank",0)
  for id in pairs(player.OwnedPickaxes:GetAttributes()) do player.OwnedPickaxes:SetAttribute(id,nil) end
  player.OwnedPickaxes:SetAttribute("Wooden",true)

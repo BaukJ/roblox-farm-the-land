@@ -88,6 +88,8 @@ function Codec.Capture(player)
  data.PendingGold={Amount=player:GetAttribute("PendingGoldAmount"),Encounter=player:GetAttribute("PendingGoldEncounter"),Product=player:GetAttribute("PendingGoldProduct")}
  for id in pairs(Config.Pickaxes) do if player.OwnedPickaxes:GetAttribute(id) then data.Owned[id]=true end end
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
+ -- Preserve retired compass ownership so the upgrade can be restored later.
+ if player:GetAttribute("SurveyorCompass")==1 then data.Upgrades.SurveyorCompass=1 end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
  for _,v in ipairs(player.Pickaxes:GetChildren()) do data.Pickaxes[v.Name]={Kind=v:GetAttribute("Kind"),Durability=v:GetAttribute("Durability")} end
  for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute("Build"),PaidParts=Rules.Payments(v,true),HeadDurability=v:GetAttribute("HeadDurability")} end
@@ -214,6 +216,7 @@ function Codec.Apply(player,data)
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id=="Wooden" or owned[id]==true) end
  player:SetAttribute("EquippedPickaxe",Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or "Wooden")
  local upgrades=typeof(data.Upgrades)=="table" and data.Upgrades or {}
+ player:SetAttribute("SurveyorCompass",count(upgrades.SurveyorCompass)>0 and 1 or 0)
  for id,definition in pairs(Config.Upgrades) do
   local rank=count(upgrades[id])
   -- Split each old recovery rank into two so existing recovery rates survive.

@@ -58,8 +58,6 @@ Validation covers all 100 XP boundaries, milestone gates, complete pickaxe lifet
 
 Bread unlocks at level 3: 20 game coins in the item shop, 10 from the pedlar. Each carried loaf uses one bag space; eating doubles recovery for 60 seconds, without stacking or refreshing an active effect. Energy drinks cost 500 Gems at the shop or 250 from the pedlar; each can has four full-energy refills.
 
-The Surveyor’s compass costs 300 coins once at the Item Shop and unlocks at level 5. It uses no bag space.
-
 Shop coin chests:500 Gems small,200 Gems large. Dwarf and shop chest awards round upward to three significant figures. Small pays one quarter of the rounded dwarf value, rounded up again; large pays four times small, rounded up again. Minimum1,250/5,000 coins; level200 120m/480m. Special pickaxes grant twice the manual ore XP. The retired Double XP pass remains valid for existing owners. Warehouse ranks add100 ore spaces and one visible box each across20 ranks; base100, maximum2,100 (4,200 with double shelves). Existing owned ranks retain their capacity.
 
 ## 2026-10-27 automation and warehouse revision
