@@ -50,7 +50,15 @@ local function run(Service)
  failSave=true;Service.Claim(p,3,box,clock);assert(attrs.Bread==3 and attrs.AdventClaims);failSave=false
  Service.Claim(p,3,box,clock);assert(attrs.Bread==3,'Save retry duplicated reward')
  now=1003;Service.Claim(p,3,box,clock);assert(attrs.Bread==6 and attrs.AdventYear==2027,'New year must reopen each gift')
- month=11;local q,gift=fixture();Service.Claim(q,3,gift,clock);assert(not q:GetAttribute('AdventClaims'));month=12
+ month=11;local q,gift=fixture()
+ for day=25,30 do
+  now=day
+  local message,popup=Service.Claim(q,1,gift,clock)
+  assert(message=='Open this present on 1 December.' and not popup and not q:GetAttribute('AdventClaims'))
+ end
+ month=12;now=1
+ local _,firstGift=Service.Claim(q,1,gift,clock)
+ assert(firstGift and firstGift.Day==1 and q:GetAttribute('AdventClaims')==1)
  assert(not Service.Claim(q,'3',gift,clock));assert(not Service.Claim(q,1.5,gift,clock));assert(not Service.Claim(q,26,gift,clock))
  now=1;local capped,capBox=fixture();capped:SetAttribute('GoldCredit',1e15);Service.Claim(capped,1,capBox,clock);assert(not capped:GetAttribute('AdventClaims') and capped:GetAttribute('GoldCredit')==1e15,'Preserve saved coin credit at its cap')
  assert(Advent.Mark(2026,0,2026,25)==16777216 and Advent.Mark(2026,33554431,2027,1)==1)

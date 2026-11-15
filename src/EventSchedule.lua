@@ -1,6 +1,6 @@
 -- Annual UTC dates. End dates are exclusive; later milestones may cross New Year.
 local Schedule={Events={
- Christmas={Title='CHRISTMAS EVENT',World='Christmas valley',Path='Seasonal event path',Gate='Christmas gate',Visible={11,14},Opens={12,1},Closing={1,20},Ends={2,2}},
+ Christmas={Title='CHRISTMAS EVENT',World='Christmas valley',Path='Seasonal event path',Gate='Christmas gate',Visible={11,14},Opens={11,25},Closing={1,20},Ends={2,2}},
  Halloween={Title='HALLOWEEN EVENT',World='Halloween forest',Path='Seasonal event path',Gate='Halloween gate',Visible={10,1},Opens={10,15},Closing={11,1},Ends={11,10}},
 }}
 local function stamp(year,date)
