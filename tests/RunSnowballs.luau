@@ -1,0 +1,134 @@
+local fs=require('@lune/fs')
+local r=require('@lune/roblox')
+local V=r.Vector3
+local function loadModule(name,env)
+ local chunk=assert(loadstring(fs.readFile('src/'..name..'.lua'),'='..name))
+ setfenv(chunk,setmetatable(env,{__index=getfenv()}))
+ return chunk()
+end
+
+local model=loadModule('SnowballModel',table.clone(r))
+local place=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'))
+local map=place:GetService('Workspace').MiningValley
+local winter=map['Christmas valley']
+local mounds=winter['Snow mounds']
+local frame=winter:GetAttribute('SeasonFrame')
+assert(#mounds:GetChildren()==35)
+for _,mound in mounds:GetChildren() do
+ assert(mound.CanCollide and mound.CanQuery and mound:GetAttribute('SnowMound')==true)
+ local at=frame:PointToObjectSpace(mound.CFrame.Position)
+ local rear=at.Z>380
+ local approach=frame*V.new(math.clamp(at.X,rear and -83 or -79,rear and 168 or 164),3,math.min(at.Z,365))
+ for _,obstacle in mounds:GetChildren() do
+  local localPoint=obstacle.CFrame:PointToObjectSpace(approach)
+  assert((localPoint/(obstacle.Size/2)).Magnitude>1,'Approach is inside a mound')
+ end
+ assert((model.Surface(mound,approach)-approach).Magnitude<=13,'Mound cannot be reached from inside the perimeter')
+end
+local tool=r.Instance.new('Tool')
+local handle=model.Add(tool,r.CFrame.new(),1.05,false)
+assert(handle.Name=='Handle' and not handle.Anchored and #tool:GetChildren()==10)
+for _,part in tool:GetChildren() do
+ assert(part.Material==r.Enum.Material.Snow and not part.CanCollide and not part.CanQuery)
+ if part~=handle then assert(part:FindFirstChildOfClass('WeldConstraint').Part0==handle) end
+end
+print('PASS all 35 baked snow mounds in range and textured snowball tool construction')
+
+local time,heartbeat=0,nil
+local currentHit,lastCast,lastDebris
+local splats,impulse=0,nil
+local function player(count,energy)
+ local attrs={ProfileReady=true,Snowballs=count,Energy=energy}
+ local root={Position=V.new(4,3,2),AssemblyMass=3,ApplyImpulse=function(_,force)impulse=force end}
+ local held={GetAttribute=function(_,name)return name=='SnowballTool' end}
+ local rig={Head={Position=V.new(4,4,2)},HumanoidRootPart=root,Humanoid={Health=100},Tool=held}
+ function rig:FindFirstChild(name)return self[name] end
+ rig.FindFirstChildOfClass=rig.FindFirstChild
+ return {Character=rig,GetAttribute=function(_,name)return attrs[name] end,SetAttribute=function(_,name,value)attrs[name]=value end}
+end
+local source,target=player(4,3),player(0,5)
+local parts={Raycast=function(_,from,delta,params)
+ lastCast={From=from,Delta=delta,Exclude=params.FilterDescendantsInstances}
+ return currentHit
+end}
+local services={
+ Debris={AddItem=function(_,part)splats+=1;lastDebris=part end},
+ RunService={Heartbeat={Connect=function(_,step)heartbeat=step;return {Disconnect=function()heartbeat=nil end}end}},
+ Players={GetPlayerFromCharacter=function(_,rig)if rig==target.Character then return target end end},
+}
+local energy={
+ CanMine=function(p,n)return p:GetAttribute('Energy')>=n end,
+ SpendMining=function(p,n)p:SetAttribute('Energy',math.max(0,p:GetAttribute('Energy')-n)) end,
+}
+local config=loadModule('Config',{Color3=r.Color3})
+local rulesEnv={script={Parent={Config=config}},require=function(module)return module end}
+local progression=loadModule('Progression',table.clone(rulesEnv))
+local rules=loadModule('Rules',table.clone(rulesEnv))
+local stockClock={GetServerTimeNow=function()return time end}
+local deposits=loadModule('DepositService',{
+ game={ReplicatedStorage={Mining={Config=config,DepositRules=require('../src/DepositRules')}}},
+ require=rulesEnv.require,workspace=stockClock,
+})
+local inSeason,wearCost=false,0
+local mining=loadModule('MiningService',{
+ game={ReplicatedStorage={Mining={Config=config,Rules=rules,Progression=progression,SnowballModel=model,
+  EventSchedule={SnowMiningOpen=function()return inSeason end},EventClock={Now=function()return time end}}}},
+ script={Parent={ChecklistService={Record=function()error('Snow credited Copper progress')end},
+  BagItems={CanHit=function(_,cost)wearCost=cost;return true end},SprintService=energy,BenchAccess={},DepositService=deposits}},
+ require=rulesEnv.require,Vector3=V,workspace={FindFirstChild=function()return map end},
+})
+local miner=player(0,100)
+function miner:FindFirstChild()return nil end
+local pickaxe='Wooden'
+miner.Character.Tool.GetAttribute=function(_,key)if key=='PickaxeId' then return pickaxe end end
+local mound=mounds:GetChildren()[1]
+local at=frame:PointToObjectSpace(mound.CFrame.Position)
+miner.Character.HumanoidRootPart.Position=frame*V.new(-79,3,at.Z)
+local copper=config.Ores.Copper
+assert(select(2,mining.Check(miner,mound))=='Mine snow from 1 December.')
+inSeason=true
+assert(select(2,mining.Check(miner,mound)):find('level '..copper.RequiredLevel,1,true))
+local startingXP=progression.XPForLevel(copper.RequiredLevel)
+miner:SetAttribute('XP',startingXP)
+assert(select(2,mining.Check(miner,mound))=='This deposit needs a stronger pickaxe.')
+pickaxe='Copper';miner:SetAttribute('Energy',0)
+assert(select(2,mining.Check(miner,mound))=='Not enough energy to mine.')
+miner:SetAttribute('Energy',100);miner:SetAttribute('Snowballs',progression.Capacity(miner))
+assert(not mining.Check(miner,mound),'A full bag accepted more snow')
+miner:SetAttribute('Snowballs',0)
+local note,success,amount=mining.Mine(miner,mound)
+assert(success and amount==rules.Yield(config.Pickaxes.Copper.Strength,'Copper') and note=='+1 Snowball')
+assert(miner:GetAttribute('Snowballs')==amount and miner:GetAttribute('XP')==startingXP+copper.XP)
+assert(wearCost==copper.WearCost and deposits.Remaining(mound)==300-amount)
+print('PASS real snow mining checks, Copper tuning, XP, shared stock and bag capacity')
+
+local snowballs=loadModule('SnowballService',{
+ game={GetService=function(_,kind)return services[kind] end,ReplicatedStorage={Mining={SnowballModel={Add=function()return {} end}}}},
+ script={Parent={SprintService=energy}},require=function(module)return module end,
+ workspace=parts,Vector3=V,CFrame=r.CFrame,Color3=r.Color3,Vector2=r.Vector2,
+ NumberRange=r.NumberRange,NumberSequence=r.NumberSequence,ColorSequence=r.ColorSequence,Enum=r.Enum,
+ RaycastParams={new=function()return {} end},os={clock=function()return time end},
+ Instance={new=function(kind)
+  return {Destroy=function()end,PivotTo=function()end,Emit=function(_,count)assert(count>0)end,ClassName=kind}
+ end},
+})
+snowballs.Throw(source,'bogus');snowballs.Throw(source,V.new(2,0,0));snowballs.Throw(source,V.new(0,0,0))
+assert(source:GetAttribute('Snowballs')==4 and not heartbeat)
+local aim=V.new(1,0,0)
+snowballs.Throw(source,aim);assert(heartbeat and source:GetAttribute('Snowballs')==3 and source:GetAttribute('Energy')==2)
+snowballs.Throw(source,aim);assert(source:GetAttribute('Snowballs')==3,'Throw cooldown must reject duplicates')
+heartbeat(.05);assert(lastCast.From==source.Character.Head.Position and lastCast.Delta==V.new(5,0,0) and lastCast.Exclude[1]==source.Character)
+currentHit={Instance={FindFirstAncestorOfClass=function()return target.Character end},Position=V.new(10,4,2),Normal=V.new(-1,0,0)}
+heartbeat(.05)
+assert(lastCast.From==V.new(9,4,2) and not heartbeat and splats==1 and lastDebris.Name=='Snowball splat')
+assert(target:GetAttribute('Energy')==3 and impulse==V.new(27,6,0),'Player strike must drain two energy and push once')
+time+=1;impulse=nil
+currentHit.Instance={FindFirstAncestorOfClass=function()return nil end}
+snowballs.Throw(source,aim);heartbeat(.1)
+assert(splats==2 and not heartbeat and not impulse and target:GetAttribute('Energy')==3,'Terrain stops the throw')
+time+=1;currentHit=nil
+snowballs.Throw(source,aim);heartbeat(7)
+assert(lastCast.Delta==V.new(600,0,0) and not heartbeat and splats==2,'A missed throw must expire without a splat')
+time+=1
+assert(snowballs.Throw(source,aim)=='You need 1 energy to throw a snowball.' and source:GetAttribute('Snowballs')==1 and not heartbeat)
+print('PASS server snowball trajectory, collision, impact cost, knockback, rate limit and dry fire')

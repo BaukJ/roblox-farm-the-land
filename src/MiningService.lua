@@ -32,14 +32,25 @@ function Service.PickaxeLevelMessage(pick,level)
 end
 
 function Service.Check(player, wall)
-	local oreName = wall:GetAttribute("OreType")
+	local snow=wall:GetAttribute("SnowMound")==true
+	local oreName = snow and "Copper" or wall:GetAttribute("OreType")
 	local ore = Config.Ores[oreName]
 	if not ore or not Service.Near(player, wall, Config.MiningRange) then return false, "Move closer to an ore wall." end
+ if snow then
+  local map=workspace:FindFirstChild("MiningValley")
+  local winter=map and map:FindFirstChild("Christmas valley")
+  if not winter or wall.Parent~=winter:FindFirstChild("Snow mounds") then return false end
+  local shared=game.ReplicatedStorage.Mining
+  local now=require(shared.EventClock).Now()
+  if not require(shared.EventSchedule).SnowMiningOpen(now) then return false,"Mine snow from 1 December." end
+  local position=player.Character.HumanoidRootPart.Position
+  if (position-require(shared.SnowballModel).Surface(wall,position)).Magnitude>Config.MiningRange then return false,"Move closer to the snow mound." end
+ end
  local level=Progression.PlayerLevel(player)
  if level<ore.RequiredLevel then
-  return false,"You need to be level "..ore.RequiredLevel.." to mine "..oreName.."."
+  return false,"You need to be level "..ore.RequiredLevel.." to mine "..(snow and "snow" or oreName).."."
  end
- if Deposits.Remaining(wall)<=0 then return false,"There are no ores left at this deposit. Come back later" end
+ if Deposits.Remaining(wall)<=0 then return false,snow and "This mound is out of snowballs. Come back later." or "There are no ores left at this deposit. Come back later" end
 	local tool = player.Character:FindFirstChildOfClass("Tool")
 	local pick = tool and Config.Pickaxes[tool:GetAttribute("PickaxeId")]
 	if not pick then return false, "Equip a pickaxe from your toolbelt." end
@@ -56,7 +67,8 @@ end
 function Service.Mine(player, wall)
 	local valid, reason = Service.Check(player, wall)
 	if not valid then return reason end
-	local oreName = wall:GetAttribute("OreType")
+	local snow=wall:GetAttribute("SnowMound")==true
+	local oreName = snow and "Copper" or wall:GetAttribute("OreType")
 	local tool = player.Character:FindFirstChildOfClass("Tool")
 	local kind = tool:GetAttribute("PickaxeId")
 	local pick = Config.Pickaxes[kind]
@@ -66,14 +78,18 @@ function Service.Mine(player, wall)
 	local amount = math.min(Rules.Yield(pick.Strength, oreName), Progression.Capacity(player) - Service.Count(player))
 	if amount <= 0 then return "Bag full! Return to the ore shop." end
  amount=Deposits.Take(wall,amount)
- if amount<=0 then return "There are no ores left at this deposit. Come back later" end
-	player.Inventory[oreName].Value += amount
- player:SetAttribute("QuestMined_"..oreName,(player:GetAttribute("QuestMined_"..oreName) or 0)+amount)
- if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end
+ if amount<=0 then return snow and "This mound is out of snowballs. Come back later." or "There are no ores left at this deposit. Come back later" end
+ if snow then
+  player:SetAttribute("Snowballs",(player:GetAttribute("Snowballs") or 0)+amount)
+ else
+  player.Inventory[oreName].Value += amount
+  player:SetAttribute("QuestMined_"..oreName,(player:GetAttribute("QuestMined_"..oreName) or 0)+amount)
+  if (player:GetAttribute("TutorialStep") or 0)<2 then player:SetAttribute("TutorialStep",2) end
+ end
  local level=Progression.PlayerLevel(player)
  Progression.AddMiningXP(player,oreName,pick)
- ChecklistService.Record(player,"Mine"..oreName,amount)
-	return "+" .. amount .. " " .. oreName..(Progression.PlayerLevel(player)>level and " • Level "..Progression.PlayerLevel(player).."!" or ""),true,amount
+ if not snow then ChecklistService.Record(player,"Mine"..oreName,amount) end
+	return "+" .. amount .. " " .. (snow and "Snowball" or oreName)..(Progression.PlayerLevel(player)>level and " • Level "..Progression.PlayerLevel(player).."!" or ""),true,amount
 end
 
 function Service.Sell(player, counter, selection, source)

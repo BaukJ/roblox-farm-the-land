@@ -95,6 +95,8 @@ Historical schedule (4 November 2026): Miner engine E1–E10 unlock levels are 1
 
 ## Christmas advent calendar
 
+Perimeter snow mounds use Copper's manual mining level, strength, yield, XP, wear and stock. Snowballs take one bag space each and are used as throwable supplies. A throw costs one energy, and a player hit loses two energy down to zero.
+
 Personal, once per matching UTC date1–25December, repeating each year without catch-up. Six coin gifts (1/6/10/15/20/24) each use10% of current level-equivalent chest gold; five XP gifts (2/8/13/17/23) each use10% of that level's XP span, rounded up, matching the daily small chest's scaling. Pickaxe days5/12/19/25 each give one full best level-unlocked pickaxe. Bread days3/9/16/22 each give3; orb days4/11/18 each give1 three-charge village orb; drink days7/14/21 each give1 fresh four-use energy drink. Current level at collection determines scalable rewards. Full bags reject item collection without consuming the day's claim. Claim records survive gameplay reset; ordinary reward possessions follow existing inventory/reset rules. No Robux products or entitlements are granted.
 
 

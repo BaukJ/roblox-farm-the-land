@@ -1,8 +1,18 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=10}
+local World={Version=11}
+local function enableSnowMining(world,I)
+ local mounds=I.new('Folder');mounds.Name='Snow mounds';mounds.Parent=world
+ for _,hill in world:GetChildren() do
+  if hill:IsA('BasePart') and hill.Name=='Perimeter snow hill' then
+   hill.CanCollide=true;hill.CanQuery=true;hill:SetAttribute('SnowMound',true);hill.Parent=mounds
+  end
+ end
+ world:SetAttribute('ChristmasVersion',World.Version)
+end
 function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
+ if old and old:GetAttribute('ChristmasVersion')==10 then enableSnowMining(old,I);return old end
  if old then old:Destroy() end
  local world=I.new('Model');world.Name='Christmas valley';world.ModelStreamingMode=E.ModelStreamingMode.Persistent;world:SetAttribute('ChristmasVersion',World.Version);world:SetAttribute('EventId','Christmas');world.Parent=map
  local frame=CF.lookAt(V.new(-146,0,95),V.new(-145,0,95))
@@ -163,13 +173,17 @@ function World.Upgrade(map,api)
  -- Full-size side/rear drifts have a snow-floor apron beneath them.
  -- Positive local X is the player's left when entering along local +Z.
  -- No front hills: that side meets the village square.
+ local function mound(x,z,size)
+  local hill=part('Perimeter snow hill',size,CF.new(x,5,z),white,E.Material.Snow,true)
+  hill.Shape=E.PartType.Ball
+ end
  for _,x in {-107,192} do
   for z=24,354,30 do
-   local hill=ball('Perimeter snow hill',1,CF.new(x,5,z),white);hill.Size=V.new(52,36+(z%4)*3,48);hill.Material=E.Material.Snow
+   mound(x,z,V.new(52,36+(z%4)*3,48))
   end
  end
  for x=-107,193,30 do
-  local hill=ball('Perimeter snow hill',1,CF.new(x,5,392),white);hill.Size=V.new(48,38,52);hill.Material=E.Material.Snow
+  mound(x,392,V.new(48,38,52))
  end
  for n,point in {{-18,119},{18,119},{80,232},{-38,245},{-53,187},{53,187}} do elf(point[1],point[2],n) end
  local path=map:FindFirstChild('Seasonal event path');assert(path,'Missing seasonal entrance')
@@ -187,6 +201,7 @@ function World.Upgrade(map,api)
  local notice=part('Advent calendar notice',V.new(18,6,1),CF.new(30,4,100)*CF.Angles(0,-.3,0),green,E.Material.Wood,false)
  local surface=I.new('SurfaceGui');surface.Name='Calendar instructions';surface.Face=E.NormalId.Front;surface.CanvasSize=(api.Vector2 or Vector2).new(720,240);surface.LightInfluence=0;surface.Parent=notice
  local instructions=I.new('TextLabel');instructions.Size=U.fromScale(.92,.9);instructions.Position=U.fromScale(.04,.05);instructions.BackgroundTransparency=1;instructions.Font=E.Font.GothamBold;instructions.TextColor3=gold;instructions.TextScaled=true;instructions.Text='1–25 DECEMBER\nOpen today\'s numbered present.\nMissed days stay closed.';instructions.Parent=surface
+ enableSnowMining(world,I)
  return world
 end
 return World

@@ -35,6 +35,9 @@ function Schedule.Caption(id,now)
  local state=Schedule.State(id,now)
  return state.Countdown and state.Countdown..Schedule.Duration(state.Deadline-now) or '',state
 end
+function Schedule.SnowMiningOpen(now)
+ return Schedule.State('Christmas',now).Open and DateTime.fromUnixTimestamp(now):ToUniversalTime().Month~=11
+end
 function Schedule.EntryMessage(id,now)
  local state=Schedule.State(id,now)
  if state.Visible and not state.Open then

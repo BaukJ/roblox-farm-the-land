@@ -77,7 +77,7 @@ function Service.RemoveOne(player,key)
   local wear=Rules.DrinkRead(player);if charges<4 then wear[charges]-=1 end
   Rules.DrinkWrite(player,wear);player:SetAttribute(key,player:GetAttribute(key)-1)
   return {Kind=key,Charges=charges}
- elseif key=='Bread' or key=='SpiderLegs' then
+ elseif key=='Bread' or key=='SpiderLegs' or key=='Snowballs' then
   local count=player:GetAttribute(key) or 0;if count<1 then return end
   player:SetAttribute(key,count-1);return {Kind=key}
  end

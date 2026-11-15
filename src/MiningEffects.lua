@@ -53,7 +53,7 @@ local function step(dt)
      local normalVelocity=hit.Normal*item.Velocity:Dot(hit.Normal)
      item.Velocity=(item.Velocity-normalVelocity)*.68-normalVelocity*.42
      if item.Bounces>=2 then item.Settled=true end
-     if not item.Batch.Landed then
+     if item.Batch and not item.Batch.Landed then
       item.Batch.Landed=true
       local sound=Audio.Play("OreScatter",item.Part)
       if sound then sound.PlaybackSpeed=random:NextNumber(1.4,1.85) end
@@ -93,7 +93,8 @@ local function shake(wall,oreName)
 end
 function Effects.Hit(wall,amount)
  if not RunService:IsClient() or typeof(wall)~="Instance" or not wall:IsA("BasePart") or not wall:IsDescendantOf(workspace) then return end
- local oreName=wall:GetAttribute("OreType");local ore=Config.Ores[oreName]
+ local snow=wall:GetAttribute("SnowMound")==true
+ local oreName=snow and "Copper" or wall:GetAttribute("OreType");local ore=Config.Ores[oreName]
  if not ore or type(amount)~="number" or amount~=amount or amount<=0 or amount%1~=0 then return end
  -- Defensive ceiling derived from the real catalogue, above every legal award.
  local maximum=0
@@ -102,23 +103,34 @@ function Effects.Hit(wall,amount)
  local player=Players.LocalPlayer
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
  if not root or (root.Position-wall.Position).Magnitude>50 then return end
- ensure();shake(wall,oreName)
+ ensure()
+ if not snow then shake(wall,oreName) end
  -- Face toward the miner, at hand height, using the authored front surface.
  local localRoot=wall.CFrame:PointToObjectSpace(root.Position)
  local contact=wall.CFrame:PointToWorldSpace(Vector3.new(math.clamp(localRoot.X,-wall.Size.X/2+.8,wall.Size.X/2-.8),math.clamp(localRoot.Y+1,-wall.Size.Y/2+.8,wall.Size.Y/2-.8),-wall.Size.Z/2-.45))
  local normal=wall.CFrame.LookVector
+ if snow then
+  contact=require(script.Parent.SnowballModel).Surface(wall,root.Position+Vector3.new(0,.8,0))
+  normal=(root.Position-contact).Unit
+  contact+=normal*.35
+ end
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
  local exclude={folder}
  for _,other in Players:GetPlayers() do if other.Character then table.insert(exclude,other.Character) end end
  params.FilterDescendantsInstances=exclude;params.RespectCanCollide=true
- local batch={Landed=false}
+ local batch=not snow and {Landed=false}
  for _=1,amount do
   local part=Instance.new("Part");part.Name=oreName.." fragment";part.Size=Vector3.new(random:NextNumber(.4,.65),random:NextNumber(.35,.55),random:NextNumber(.4,.65))
   part.Color=ore.Color;part.Material=Enum.Material.Slate;cosmetic(part)
+  if snow then
+   part.Name="Falling snowball";part.Shape=Enum.PartType.Ball;part.Material=Enum.Material.Snow
+   part.Color=Color3.fromRGB(228,240,249):Lerp(Color3.new(1,1,1),random:NextNumber())
+  end
   local position=contact+wall.CFrame.RightVector*random:NextNumber(-.6,.6)+Vector3.new(0,random:NextNumber(-.2,.35),0)
   part.CFrame=CFrame.new(position);part.Parent=folder
   table.insert(pieces,{Part=part,Position=position,Rotation=CFrame.Angles(random:NextNumber(0,3),random:NextNumber(0,3),random:NextNumber(0,3)),Spin=Vector3.new(random:NextNumber(-7,7),random:NextNumber(-7,7),random:NextNumber(-7,7)),Velocity=normal*random:NextNumber(5,8)+wall.CFrame.RightVector*random:NextNumber(-3.5,3.5)+Vector3.new(0,random:NextNumber(6,9),0),Start=os.clock(),Bounces=0,Params=params,Batch=batch})
  end
+ if snow then return end
  local puff=Instance.new("Part");puff.Name="Impact dust";puff.Size=Vector3.one;puff.Transparency=1;cosmetic(puff);puff.Position=contact;puff.Parent=folder
  local dust=Instance.new("ParticleEmitter");dust.Texture="rbxasset://textures/particles/smoke_main.dds";dust.Rate=0;dust.Lifetime=NumberRange.new(.18,.35);dust.Speed=NumberRange.new(1,3);dust.SpreadAngle=Vector2.new(65,65);dust.Color=ColorSequence.new(wall.Color:Lerp(ore.Color,.25));dust.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.3),NumberSequenceKeypoint.new(1,1.2)});dust.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.65),NumberSequenceKeypoint.new(1,1)});dust.Parent=puff;dust:Emit(5)
  game:GetService("Debris"):AddItem(puff,.5)

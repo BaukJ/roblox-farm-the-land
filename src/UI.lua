@@ -486,6 +486,9 @@ function UI.Preview(parent,kind,color,variant)
  elseif kind=="Torch" then
   require(game.ReplicatedStorage.Mining.TorchModel).Add(viewport,CFrame.new(0,-.3,0),false)
   camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,1.5,0));camera.FieldOfView=32
+ elseif kind=="Snowball" then
+  require(game.ReplicatedStorage.Mining.SnowballModel).Add(viewport,CFrame.new(0,1.4,0),2.6,true)
+  camera.CFrame=CFrame.lookAt(Vector3.new(3,2.6,6),Vector3.new(0,1.4,0))
  elseif kind=="Bread" then
   piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61),Enum.PartType.Ball)
   for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.CFrame*=CFrame.Angles(0,.35,0) end

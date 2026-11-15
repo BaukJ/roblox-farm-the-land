@@ -7,7 +7,7 @@ def stamp(y, m, d):
     return int(datetime(y, m, d, tzinfo=timezone.utc).timestamp())
 fixtures = []
 for year in range(2024, 2041):
-    for month, day in [(1,1),(1,10),(1,20),(2,2),(11,14),(11,25),(10,1),(10,15),(11,1),(12,1),(11,10),(12,15)]:
+    for month, day in [(1,1),(1,10),(1,20),(2,1),(2,2),(11,14),(11,25),(10,1),(10,15),(11,1),(12,1),(11,10),(12,15)]:
         fixtures.append((year, month, day, stamp(year, month, day)))
 rows = ','.join('{%d,%d,%d,%d}' % row for row in fixtures)
 bundle = """
@@ -18,9 +18,9 @@ function DateTime.fromUniversalTime(y,m,d)
  error('Missing date fixture')
 end
 function DateTime.fromUnixTimestamp(n)
- local year
- for _,r in rows do if r[2]==1 and r[3]==1 and r[4]<=n then year=math.max(year or 0,r[1]) end end
- return {ToUniversalTime=function()return {Year=year}end}
+ local date
+ for _,r in rows do if r[4]<=n and (not date or r[4]>date[4]) then date=r end end
+ return {ToUniversalTime=function()return {Year=date[1],Month=date[2]}end}
 end
 local Schedule=(function()
 SOURCE
@@ -39,6 +39,9 @@ for year=2026,2037 do
  assert(christmasTitle=='Christmas Event' and christmasCountdown=='')
  assert(Schedule.State('Christmas',winter(12,1)-1).Open)
  assert(Schedule.State('Christmas',winter(12,1)).Open)
+ assert(not Schedule.SnowMiningOpen(winter(11,25)) and not Schedule.SnowMiningOpen(winter(12,1)-1))
+ assert(Schedule.SnowMiningOpen(winter(12,1)) and Schedule.SnowMiningOpen(winter(2,2,year+1)-1))
+ assert(not Schedule.SnowMiningOpen(winter(2,2,year+1)))
  assert(Schedule.Caption('Christmas',winter(1,20,year+1)-1)=='')
  assert(Schedule.Caption('Christmas',winter(1,20,year+1))=='Ends in 13 days 0 hours')
  assert(Schedule.State('Christmas',winter(2,2,year+1)-1).Open)

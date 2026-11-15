@@ -39,7 +39,8 @@ function DepositService.Start(map)
   elapsed+=dt;if elapsed<1 then return end;elapsed=0
   local now=workspace:GetServerTimeNow()
   for wall,state in records do
-   if not wall:IsDescendantOf(map) then records[wall]=nil
+   local storedSnow=wall:GetAttribute("SnowMound")==true and wall:IsDescendantOf(game:GetService("ServerStorage"))
+   if not wall:IsDescendantOf(map) and not storedSnow then records[wall]=nil
    elseif DepositRules.Refresh(state,now) then publish(wall,state) end
   end
  end)

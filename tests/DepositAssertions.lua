@@ -39,7 +39,8 @@ local function wall()
 end
 local first,second=wall(),wall()
 local map={GetChildren=function()return {first,second}end,ChildAdded={Connect=function(_,fn)added=fn end}}
-local game={GetService=function()return {Heartbeat={Connect=function(_,fn)tick=fn end}} end}
+local storage={}
+local game={GetService=function(_,kind)if kind=="ServerStorage" then return storage end;return {Heartbeat={Connect=function(_,fn)tick=fn end}} end}
 local service=serviceFactory(workspace,game,{Ores={Clay=true}})
 service.Start(map);service.Start(map)
 assert(first:GetAttribute("OreRemaining")==300 and second:GetAttribute("OreRemaining")==300)
@@ -52,4 +53,10 @@ clock=300;tick(1);assert(first:GetAttribute("OreRemaining")==300 and first:GetAt
 local late=wall();added(late);assert(late:GetAttribute("OreRemaining")==300)
 service.Take(late,20);late.Parent=nil;clock=600;tick(1)
 assert(late:GetAttribute("OreRemaining")==280,"Removed deposits must release their records without regeneration writes")
+local snow=wall();snow:SetAttribute("SnowMound",true);snow.Parent=map
+function snow:IsDescendantOf(parent)return self.Parent==parent end
+assert(service.Take(snow,20)==20)
+snow.Parent=storage;clock=700;tick(1)
+assert(service.Remaining(snow)==280,"Hiding Christmas must preserve mound stock")
+clock=900;tick(1);assert(snow:GetAttribute("OreRemaining")==300,"Hidden mounds regenerate on real time")
 print("PASS shared deposit cross-block awards, exact/independent five-minute respawns, active block continuity, stock conservation, last-ore contention, separate walls, replication, late addition and removal")

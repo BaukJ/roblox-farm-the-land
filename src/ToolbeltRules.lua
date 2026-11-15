@@ -1,8 +1,8 @@
 -- Saved shortcuts reference possessions; they never create inventory or tools.
 local Rules=require(script.Parent.Rules)
 local Config=require(script.Parent.Config)
-local Belt={Limit=10,Supplies={"Torches","Bread","EnergyDrinks","TeleportCrystals","SpannerUses"}}
-function Belt.IsSupply(key) return key=="Torches" or key=="Bread" or key=="EnergyDrinks" or key=="TeleportCrystals" or key=="SpannerUses" end
+local Belt={Limit=10,Supplies={"Torches","Bread","EnergyDrinks","TeleportCrystals","SpannerUses","Snowballs"}}
+function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
 function Belt.IsOre(key)
  return typeof(key)=="string" and key:match("^Ore:(.+)$")~=nil and Config.Ores[key:sub(5)]~=nil
 end

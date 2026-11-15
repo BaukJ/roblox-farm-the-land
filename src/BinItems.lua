@@ -5,6 +5,7 @@ local Progression=require(script.Parent.Progression)
 local Bin={Lifetime=1800,MaxEntries=1000}
 local supplies={
  Bread={Name='Bread',Icon='Bread',Level=Config.Bread.RequiredLevel},
+ Snowballs={Name='Snowball',Icon='Snowball',Level=1},
  EnergyDrinks={Name='Energy drink',Icon='EnergyDrink',Level=1},
  Torches={Name='Torch',Icon='Torch',Level=1},
  TeleportCrystals={Name='Village teleport orb',Icon='TeleportCrystal',Level=1},
@@ -24,7 +25,7 @@ function Bin.Describe(record)
 end
 function Bin.Bag(player)
  local rows={}
- for _,key in {'Bread','EnergyDrinks','Torches','TeleportCrystals','SpiderLegs','SpannerUses'} do
+ for _,key in {'Bread','EnergyDrinks','Torches','TeleportCrystals','SpiderLegs','SpannerUses','Snowballs'} do
   local count=player:GetAttribute(key) or 0
   if key=='Torches' then count=Rules.TorchRead(player) elseif key=='SpannerUses' then count=math.ceil(count/Config.Spanner.Uses) end
   if count>0 then table.insert(rows,{Key=key,Kind=key,Count=count}) end

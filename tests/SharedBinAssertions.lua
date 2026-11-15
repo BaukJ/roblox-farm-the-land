@@ -2,7 +2,7 @@ local function donor(level)
  local p=player();p:SetAttribute('XP',Progression.XPForLevel(level));p:SetAttribute('ProfileReady',true)
  return p
 end
-local p=donor(100);local low=donor(1)
+local p=donor(Config.MaxPlayerLevel);local low=donor(1)
 assert(Service.RemoveOne(p,'Industrialdiamond')==nil and Service.RemoveOne(p,'PendingBread')==nil)
 p:SetAttribute('Bread',2);local bread=Service.RemoveOne(p,'Bread');assert(p:GetAttribute('Bread')==1)
 assert(not Service.GiveOne(low,bread) and not low:GetAttribute('Bread'),'Bread level bypass')
@@ -25,6 +25,9 @@ assert(low:GetAttribute('TeleportCrystals')==3 and low:GetAttribute('TeleportOrb
 p:SetAttribute('SpannerUses',17);local wrench=Service.RemoveOne(p,'SpannerUses');assert(wrench.Uses==7 and p:GetAttribute('SpannerUses')==10)
 assert(not Service.GiveOne(low,wrench),'Wrench level bypass')
 p:SetAttribute('SpiderLegs',2);assert(Service.GiveOne(low,Service.RemoveOne(p,'SpiderLegs')) and low:GetAttribute('SpiderLegs')==1)
+p:SetAttribute('Snowballs',2)
+local snowball=Service.RemoveOne(p,'Snowballs');assert(snowball and p:GetAttribute('Snowballs')==1)
+assert(Service.GiveOne(low,snowball) and low:GetAttribute('Snowballs')==1)
 -- Use actual service records, with only physical proximity substituted.
 local near=true;local currentBin='BinLeft';Service.Near=function()return near and currentBin end
 local _,moved=Service.Transfer(p,'Deposit','Bread',1,100);assert(moved and p:GetAttribute('Bread')==1)
@@ -40,6 +43,7 @@ for _,amount in {0,-1,.5,math.huge,0/0,1001,'1'} do assert(not select(2,Service.
 assert(Service.RemoveOne(p,'OwnedPickaxes')==nil)
 local full=donor(100);full:SetAttribute('Bread',30)
 assert(not Service.GiveOne(full,{Kind='Torches',Seconds=17}),'Full bag overfilled')
+assert(not Service.GiveOne(full,{Kind='Snowballs'}) and not full:GetAttribute('Snowballs'),'Full bag accepted a snowball')
 full:SetAttribute('Bread',29);full:SetAttribute('SpannerUses',9)
 local uses={Kind='SpannerUses',Uses=7,ExpiresAt=900}
 local taken,_,partial=Service.GiveOne(full,uses)

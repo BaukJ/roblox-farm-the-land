@@ -18,6 +18,7 @@ local SecondBag=require(script.Parent.SecondBagService)
 local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
 local Drinks=require(script.Parent.DrinkTools)
+local Snowballs=require(script.Parent.SnowballService)
 local Torches=require(script.Parent.TorchesService)
 local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
@@ -87,7 +88,7 @@ local function setup(player)
  player:SetAttribute("SecondPouchRank",0)
  player:SetAttribute("OreDropOffOwned",false)
  player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
- player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
+ player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("Snowballs",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
@@ -159,6 +160,11 @@ local function setup(player)
 end
 ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,action,wall)
  if not player:GetAttribute("ProfileReady") then return end
+ if action=="ThrowSnowball" then
+  local message=Snowballs.Throw(player,wall)
+  if message then feedback:FireClient(player,message) end
+  return
+ end
  if action=="Stop" then Controller.Stop(player) elseif action=="Start" then Controller.Start(player,wall) elseif action=="AutoStart" then Controller.Start(player,wall,true) end
 end)
 local cooldown={}
@@ -201,6 +207,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
  elseif category=="UseBread" then message=Commerce.UseBread(player)
  elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
+ elseif category=="EquipSnowball" then message=Drinks.Equip(player,"SnowballTool")
  elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
  elseif category=="EquipEnergyDrink" then message=Drinks.Equip(player)
  elseif category=="Sell" then message=Shop.Sell(player,id,key)

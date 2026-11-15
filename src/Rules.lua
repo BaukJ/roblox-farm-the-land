@@ -99,7 +99,7 @@ function Rules.Count(folder)
 end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
- return (player:GetAttribute("SpiderLegs") or 0)+Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("Torches") or 0)+(player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("TeleportCrystals") or 0)+math.ceil((player:GetAttribute("SpannerUses") or 0)/Config.Spanner.Uses)
+ return (player:GetAttribute("SpiderLegs") or 0)+Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("Torches") or 0)+(player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("Snowballs") or 0)+(player:GetAttribute("TeleportCrystals") or 0)+math.ceil((player:GetAttribute("SpannerUses") or 0)/Config.Spanner.Uses)
 end
 function Rules.Build(key)
  if typeof(key)~="string" or #key>40 then return end

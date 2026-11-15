@@ -46,6 +46,7 @@ local function info(key)
  if key=="SpannerUses" then local n=player:GetAttribute(key) or 0;return "Wrench ×"..math.ceil(n/Config.Spanner.Uses),"Spanner",nil,n>0 and ((n-1)%Config.Spanner.Uses+1)/Config.Spanner.Uses or 0 end
  if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch",nil,Rules.TorchFraction(player) end
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
+ if key=="Snowballs" then return "Snowball ×"..(player:GetAttribute(key) or 0),"Snowball" end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink",nil,Rules.DrinkCharges(player)/4 end
  if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
  local kind=key:match("^PickaxeStack:(.+)$");local d=kind and Config.Pickaxes[kind]
@@ -59,6 +60,7 @@ local function toolKey(tool)
  if tool:GetAttribute("SpannerTool") then return "SpannerUses" end
  if tool:GetAttribute("TorchTool") then return "Torches" end
  if tool:GetAttribute("BreadTool") then return "Bread" end
+ if tool:GetAttribute("SnowballTool") then return "Snowballs" end
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
  if tool:GetAttribute("TeleportCrystalTool") then return "TeleportCrystals" end
 end

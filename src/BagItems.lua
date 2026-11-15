@@ -7,6 +7,7 @@ function Items.LoseCarried(player)
  for _,ore in player.Inventory:GetChildren() do ore.Value=0 end
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
  player:SetAttribute("TorchBurnUntil",nil);player:SetAttribute("TorchWear","");player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("Bread",0)
+ player:SetAttribute("Snowballs",0)
  player:SetAttribute("EquippedPickaxeItem",nil);player:SetAttribute("EquippedPickaxe",nil);player:SetAttribute("SpannerUses",0)
 end
 -- Retain stable IDs where possible, including the equipped tool. Merge wear without repairing it.

@@ -36,7 +36,9 @@ function Controller.Start(player, wall, automatic)
 	if typeof(wall) ~= "Instance" or not wall:IsA("BasePart") or not map then return end
  local passage=wall.Parent==map:FindFirstChild("Shortcuts") and wall:GetAttribute("RequiredStrength")
  local spider=(wall.Parent==map or wall.Parent==map:FindFirstChild("Halloween forest")) and wall:GetAttribute("SpiderTarget")==true
- if not passage and not spider and (wall.Parent~=map or not wall:GetAttribute("OreType")) then return end
+ local winter=wall:GetAttribute("SnowMound")==true and map:FindFirstChild("Christmas valley")
+ local snow=winter and wall.Parent==winter:FindFirstChild("Snow mounds")
+ if not passage and not spider and not snow and (wall.Parent~=map or not wall:GetAttribute("OreType")) then return end
 	if not player:FindFirstChild("Inventory") then return end
 	local valid, message = check(player, wall)
 	if not valid then if not automatic then feedback:FireClient(player, message) end; return end
@@ -64,7 +66,7 @@ function Controller.Start(player, wall, automatic)
    if success and pick then
     cycle:FireClient(player,"Hit",wall,amount)
     Energy.SpendMining(player,pick.EnergyCost or pick.Strength)
-    local cost=spider and 4 or passage and wall:GetAttribute("RequiredStrength") or Config.Ores[wall:GetAttribute("OreType")].WearCost
+    local cost=spider and 4 or passage and wall:GetAttribute("RequiredStrength") or Config.Ores[snow and "Copper" or wall:GetAttribute("OreType")].WearCost
     if Items.Wear(player,cost) then result..=" • Pickaxe worn out!" end
    end
 			if result then feedback:FireClient(player, result) end

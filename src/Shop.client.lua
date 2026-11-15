@@ -594,7 +594,7 @@ local function drawInventory()
   if key then card:SetAttribute("BeltKey",key) end
   return card
  end
- for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"}} do
+ for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
@@ -859,6 +859,7 @@ equipBelt.Event:Connect(function(key)
  elseif key=="SpannerUses" then request("EquipSpanner")
  elseif key=="Torches" then request("EquipTorch")
  elseif key=="Bread" then request("EquipBread")
+ elseif key=="Snowballs" then request("EquipSnowball")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
  elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
 end)
@@ -1006,6 +1007,7 @@ player:GetAttributeChangedSignal("SurveyorCompass"):Connect(function()
  changed(true)
 end)
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
+player:GetAttributeChangedSignal("Snowballs"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 for _,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
@@ -1041,7 +1043,7 @@ showToast=function(message)
  end
  if message=="Miner upgraded." and mode=="Miners" then minerPage=nil;editingMiner=nil;picker=nil;render() end
  local amount,ore=message:match("^%+(%d+) ([%a]+)")
- if amount and Config.Ores[ore] then
+ if amount and (Config.Ores[ore] or ore=="Snowball") then
   oreTotal=(oreNote==ore and os.clock()<oreExpires and oreTotal or 0)+tonumber(amount)
   oreNote=ore;oreExpires=os.clock()+1.1
   message="+"..oreTotal.." "..ore

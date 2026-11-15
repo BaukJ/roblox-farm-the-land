@@ -9,6 +9,9 @@ local Progression = require(remotes.Progression)
 local UI=require(remotes.UI)
 local Rules=require(remotes.Rules)
 local SwingTiming=require(remotes.SwingTiming)
+local Snowball=require(remotes.SnowballModel)
+local Schedule=require(remotes.EventSchedule)
+local EventClock=require(remotes.EventClock)
 local focused=true
 local autoTarget,nextAuto=nil,0
 local gui = Instance.new("ScreenGui")
@@ -32,20 +35,38 @@ local function targetName(wall)
  return wall:GetAttribute("SpiderTarget") and "Black spider" or wall:GetAttribute("OreType") or "Cracked passage"
 end
 local held = false
-local nextDrink=0
-local function drinkEquipped()
- local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
- return tool and ((tool:GetAttribute("SpannerTool")==true and (player:GetAttribute("SpannerUses") or 0)>0) or (tool:GetAttribute("TorchTool")==true and (player:GetAttribute("Torches") or 0)>0) or (tool:GetAttribute("EnergyDrinkTool")==true and (player:GetAttribute("EnergyDrinks") or 0)>0) or (tool:GetAttribute("TeleportCrystalTool")==true and (player:GetAttribute("TeleportCrystals") or 0)>0) or (tool:GetAttribute("BreadTool")==true and (player:GetAttribute("Bread") or 0)>0))
+local nextToolUse=0
+local toolActions={
+ SnowballTool={Stack="Snowballs",Title="Throw"},
+ SpannerTool={Stack="SpannerUses",Title="Repair"},
+ TorchTool={Stack="Torches",Title="Place torch",Request="UseTorch"},
+ EnergyDrinkTool={Stack="EnergyDrinks",Title="Drink",Request="UseEnergyDrink"},
+ TeleportCrystalTool={Stack="TeleportCrystals",Title="Teleport",Request="UseTeleportCrystal"},
+ BreadTool={Stack="Bread",Title="Eat",Request="UseBread"},
+}
+local function actionFor(tool)
+ if not tool then return end
+ for attribute,action in toolActions do if tool:GetAttribute(attribute)==true then return action end end
 end
-local function canDrink()
+local function equippedAction()
+ local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+ local action=actionFor(tool)
+ if action and (player:GetAttribute(action.Stack) or 0)>0 then return action end
+end
+local function availableAction()
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
- return drinkEquipped() and humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive")
+ if humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then return equippedAction() end
 end
-local function useDrink()
- if not canDrink() or Input:GetFocusedTextBox() or os.clock()<nextDrink then return end
- nextDrink=os.clock()+.35
- local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
- if tool and tool:GetAttribute("SpannerTool") then
+local function useEquippedAction()
+ local action=availableAction()
+ if not action or Input:GetFocusedTextBox() or os.clock()<nextToolUse then return end
+ nextToolUse=os.clock()+.35
+ if action==toolActions.SnowballTool then
+  local camera=workspace.CurrentCamera
+  if camera then remotes.MiningRequest:FireServer("ThrowSnowball",camera.CFrame.LookVector) end
+  return
+ end
+ if action==toolActions.SpannerTool then
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local map=workspace:FindFirstChild("MiningValley");local pads=map and map:FindFirstChild("MinerSpots")
   local nearest,range=nil,Config.SpotRange
@@ -62,12 +83,12 @@ local function useDrink()
   end
   return
  end
- remotes.ShopRequest:FireServer(tool and tool:GetAttribute("TorchTool") and "UseTorch" or tool and tool:GetAttribute("TeleportCrystalTool") and "UseTeleportCrystal" or tool and tool:GetAttribute("BreadTool") and "UseBread" or "UseEnergyDrink")
+ remotes.ShopRequest:FireServer(action.Request)
 end
 local activations={}
 local function trackTool(tool)
- if not tool:IsA("Tool") or not (tool:GetAttribute("SpannerTool") or tool:GetAttribute("TorchTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("BreadTool") or tool:GetAttribute("TeleportCrystalTool")) or activations[tool] then return end
- activations[tool]=tool.Activated:Connect(useDrink)
+ if not tool:IsA("Tool") or not actionFor(tool) or activations[tool] then return end
+ activations[tool]=tool.Activated:Connect(useEquippedAction)
  tool.Destroying:Connect(function() activations[tool]:Disconnect();activations[tool]=nil end)
 end
 local function trackCharacter(character)
@@ -87,6 +108,7 @@ local function stop()
 	stopAnimation()
 end
 local function distance(root, wall)
+ if wall:GetAttribute("SnowMound") then return (root.Position-Snowball.Surface(wall,root.Position)).Magnitude end
 	local p = wall.CFrame:PointToObjectSpace(root.Position)
 	local half = wall.Size/2
 	return (p-Vector3.new(math.clamp(p.X,-half.X,half.X),math.clamp(p.Y,-half.Y,half.Y),math.clamp(p.Z,-half.Z,half.Z))).Magnitude
@@ -109,7 +131,7 @@ local function autoEligible(wall,level,pick)
  if not pick or level<pick.RequiredLevel or wall:GetAttribute("OreRemaining")==0 then return false end
  local itemId=player:GetAttribute("EquippedPickaxeItem")
  local items=player:FindFirstChild("Pickaxes");local item=items and itemId and items:FindFirstChild(itemId)
- local ore=Config.Ores[wall:GetAttribute("OreType")]
+ local ore=Config.Ores[wall:GetAttribute("SnowMound") and "Copper" or wall:GetAttribute("OreType")]
  local spider=wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0
  local wallStrength=wall:GetAttribute("RequiredStrength")
  local required=Rules.PassagePickaxe(wallStrength)
@@ -118,7 +140,9 @@ local function autoEligible(wall,level,pick)
   and (not wallStrength or required and level>=required.RequiredLevel)
   and (not ore or level>=ore.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
 end
-local drinkTitle=false
+local currentActionTitle="Mine"
+local snowAim=RaycastParams.new()
+snowAim.FilterType=Enum.RaycastFilterType.Include
 RunService.RenderStepped:Connect(function()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -131,14 +155,30 @@ RunService.RenderStepped:Connect(function()
  local pickLocked=automatic and pick and level<pick.RequiredLevel
  local closest, best = nil, Config.MiningRange
  local locked, lockedDistance = nil, Config.MiningRange
-	if root and humanoid and humanoid.Health > 0 and map and not drinkEquipped() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
+	if root and humanoid and humanoid.Health > 0 and map and not equippedAction() and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") then
 		local targets=map:GetChildren();local forest=map:FindFirstChild("Halloween forest");if forest then for _,wall in forest:GetChildren() do table.insert(targets,wall) end end
+  local winter=map:FindFirstChild("Christmas valley")
+  local mounds=winter and winter:FindFirstChild("Snow mounds")
+  local aimedSnow
+  if mounds and Schedule.SnowMiningOpen(EventClock.Now()) then
+   local nearby=false
+   for _,mound in mounds:GetChildren() do
+    if distance(root,mound)<=Config.MiningRange then table.insert(targets,mound);nearby=true end
+   end
+   local camera=workspace.CurrentCamera
+   if nearby and camera then
+    snowAim.FilterDescendantsInstances={mounds}
+    local hit=workspace:Raycast(camera.CFrame.Position,camera.CFrame.LookVector*((camera.CFrame.Position-root.Position).Magnitude+Config.MiningRange),snowAim)
+    local mound=hit and hit.Instance
+    if mound and distance(root,mound)<=Config.MiningRange and (not automatic or autoEligible(mound,level,pick)) then aimedSnow=mound end
+   end
+  end
 		for _,wall in ipairs(targets) do
-			if wall:IsA("BasePart") and (wall:GetAttribute("OreType") or wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0) then
+			if wall:IsA("BasePart") and (wall:GetAttribute("SnowMound") or wall:GetAttribute("OreType") or wall:GetAttribute("SpiderTarget") and (wall:GetAttribute("Legs") or 0)>0) then
 				local d = distance(root,wall)
 				if d <= best and (not automatic or autoEligible(wall,level,pick)) then closest, best = wall, d end
     if automatic and d<=lockedDistance then
-     local ore=Config.Ores[wall:GetAttribute("OreType")]
+     local ore=Config.Ores[wall:GetAttribute("SnowMound") and "Copper" or wall:GetAttribute("OreType")]
      if pickLocked or ore and level<ore.RequiredLevel then locked,lockedDistance=wall,d end
     end
 			end
@@ -154,6 +194,7 @@ RunService.RenderStepped:Connect(function()
     end
    end
   end end
+		closest=aimedSnow or closest
 	end
  local manualTarget=closest or locked
 	if held and target ~= manualTarget then stop() end
@@ -162,11 +203,11 @@ RunService.RenderStepped:Connect(function()
  if automatic and closest and not held and not autoTarget and os.clock()>=nextAuto then
   autoTarget=closest;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer("AutoStart",closest)
  elseif autoTarget and not animation and os.clock()>=nextAuto then autoTarget=nil end
- local drinking=canDrink()==true
- local actionTitle=drinking and (tool and tool:GetAttribute("SpannerTool") and "Repair" or tool and tool:GetAttribute("TorchTool") and "Place torch" or tool and tool:GetAttribute("TeleportCrystalTool") and "Teleport" or tool and tool:GetAttribute("BreadTool") and "Eat" or "Drink") or "Mine"
- if actionTitle~=drinkTitle then drinkTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
- UI.TouchAction(ContextActionService,"MineOre",78,134,drinking or target~=nil,true)
- UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not drinking and target~=nil and target:GetAttribute("OreType")=="Clay")
+ local toolAction=availableAction()
+ local actionTitle=toolAction and toolAction.Title or "Mine"
+ if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
+ UI.TouchAction(ContextActionService,"MineOre",78,134,toolAction~=nil or target~=nil,true)
+ UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not toolAction and target~=nil and target:GetAttribute("OreType")=="Clay")
  hint.Visible = player:GetAttribute("LocalDebugEnabled")==true and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
  local showKeyboardHint = not hint.Visible and target~=nil and tool~=nil and tool:GetAttribute("PickaxeId")~=nil
   and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and focused and not Input:GetFocusedTextBox()
@@ -207,7 +248,7 @@ end)
 local function action(_, state)
 	if state == Enum.UserInputState.Begin then
   if Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
-  if canDrink() then useDrink();return Enum.ContextActionResult.Sink end
+  if availableAction() then useEquippedAction();return Enum.ContextActionResult.Sink end
 		if Input:GetFocusedTextBox() or not target then return Enum.ContextActionResult.Pass end
 		if not held then held = true; remotes.MiningRequest:FireServer("Start",target) end
 		return Enum.ContextActionResult.Sink
