@@ -1,4 +1,4 @@
--- A shared eight-note valley theme, re-arranged in every room and crossfaded at boundaries.
+-- A shared valley theme, arranged by area and crossfaded at boundaries.
 local Players=game:GetService("Players")
 local SoundService=game:GetService("SoundService")
 local RunService=game:GetService("RunService")
@@ -24,6 +24,13 @@ local layers={};local current;local candidate;local stable=0;local step=0;local 
 local function area()
  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart");if not root then return "Village",0,false end
  local map=workspace:FindFirstChild("MiningValley");local rooms=map and map:FindFirstChild("ExplorationRooms")
+ local winter=map and map:FindFirstChild("Christmas valley")
+ local winterFrame=winter and winter:GetAttribute("SeasonFrame")
+ local w=winterFrame and winterFrame:PointToObjectSpace(root.Position)
+ if w and w.X>=(winter:GetAttribute("SeasonMinX") or -180) and w.X<=(winter:GetAttribute("SeasonMaxX") or 180)
+  and w.Z>=0 and w.Z<=(winter:GetAttribute("SeasonDepth") or 380) and w.Y>=-5 and w.Y<=100 then
+  return "Christmas",0,false
+ end
  local forest=map and map:FindFirstChild('Halloween forest')
  local frame=forest and forest:GetAttribute('ForestFrame')
  local at=frame and frame:PointToObjectSpace(root.Position)
@@ -44,26 +51,31 @@ local function change(name,index,underground)
  if current and current.Name==name then return end
  for _,layer in ipairs(layers) do
   if not layer.Fading then
-   layer.Fading=true;Tween:Create(layer.Group,TweenInfo.new(3),{Volume=0}):Play()
-   task.delay(3.1,function() layer.Active=false;layer.Group:Destroy() end)
+   layer.Fading=true;Tween:Create(layer.Group,TweenInfo.new(Score.Fade),{Volume=0}):Play()
+   task.delay(Score.Fade+.1,function() layer.Active=false;layer.Group:Destroy() end)
   end
  end
  local group=Instance.new("SoundGroup");group.Name="ValleyMusic_"..name;group.Volume=0;group.Parent=musicBus
  local reverb=Instance.new("ReverbSoundEffect");reverb.DecayTime=underground and 3 or 1.5;reverb.WetLevel=underground and -10 or -17;reverb.DryLevel=0;reverb.Parent=group
- local profile=Score.Profile(name=='Graveyard' and 'Graveyard' or (name=='Village' or name=='Temple') and 'Village' or 'Mine',index)
+ local kind=(name=='Village' or name=='Temple') and 'Village' or name
+ if kind~='Village' and kind~='Graveyard' and kind~='Christmas' then kind='Mine' end
+ local profile=Score.Profile(kind,index)
  reverb.DecayTime=1.3+profile.Darkness*2.7;reverb.WetLevel=-20+profile.Darkness*9
- local eq=Instance.new("EqualizerSoundEffect");eq.HighGain=-3-profile.Darkness*9;eq.Parent=group
+ local eq=Instance.new("EqualizerSoundEffect");eq.HighGain=kind=='Christmas' and 0 or -3-profile.Darkness*9;eq.Parent=group
  current={Name=name,Index=index,Profile=profile,Underground=underground,Group=group,Active=true};table.insert(layers,current)
- Tween:Create(group,TweenInfo.new(3),{Volume=1}):Play()
+ Tween:Create(group,TweenInfo.new(Score.Fade),{Volume=1}):Play()
  player:SetAttribute("LocalMusicArea",name)
 end
 local function note(layer,event)
  local sound=Instance.new("Sound");sound.Name="ValleyTheme"..event.Voice;sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.PlaybackSpeed=.65*2^(event.Pitch/12);sound.Volume=0;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
  sound.Looped=true;sound:Play()
- local attack=event.Voice=='Harmony' and .18 or .025
+ local attack=event.Voice=='Harmony' and .18 or event.Voice=='Bell' and .008 or .025
  Tween:Create(sound,TweenInfo.new(attack),{Volume=event.Gain}):Play()
  task.delay(attack,function()
-  if sound.Parent then Tween:Create(sound,TweenInfo.new(event.Length,Enum.EasingStyle.Sine),{Volume=0}):Play() end
+  if sound.Parent then
+   local easing=event.Voice=='Harmony' and layer.Profile.Kind~='Graveyard' and Enum.EasingDirection.InOut or Enum.EasingDirection.Out
+   Tween:Create(sound,TweenInfo.new(event.Length,Enum.EasingStyle.Sine,easing),{Volume=0}):Play()
+  end
  end)
  game:GetService("Debris"):AddItem(sound,event.Length+attack+.1)
 end
