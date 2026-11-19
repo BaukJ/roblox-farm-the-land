@@ -1,5 +1,5 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=12}
+local World={Version=13}
 local function addMrsClaus(world,I,V,CF,C,E,U)
  local lodge=world:FindFirstChild('Holly Lodge')
  local floor=lodge and lodge:FindFirstChild('Lodge floor')
@@ -88,6 +88,39 @@ local function addMrsClaus(world,I,V,CF,C,E,U)
  end
 end
 
+local function configureElves(world,I,V,CF)
+ -- Compact loops keep the trail, gifts and lodge doorway open.
+ local loops={
+  {{-27,80},{-35,103},{-28,124},{-9,116}},
+  {{22,114},{43,118},{47,141},{57,119}},
+  {{72,212},{109,210},{113,230},{72,230}},
+  {{-47,237},{-37,256},{-17,246},{-30,232}},
+  {{-54,160},{-59,185},{-55,211},{-48,185}},
+  {{50,167},{57,179},{55,201},{48,190}},
+  {{12,240},{25,261},{43,254},{32,229}},
+ }
+ local frame=world:GetAttribute('SeasonFrame')
+ local seventh=world['Christmas elf 5']:Clone()
+ seventh.Name='Christmas elf 7';seventh.Parent=world
+ for index,loop in loops do
+  local elf=world['Christmas elf '..index]
+  for leg,point in loop do elf:SetAttribute('ElfRoute'..leg,V.new(point[1],.13,point[2])) end
+  elf:SetAttribute('ElfSpeed',3.3+(index%3)*.25)
+  elf:SetAttribute('ElfPhase',index*5.7)
+  local first=frame*elf:GetAttribute('ElfRoute1')
+  local second=frame*elf:GetAttribute('ElfRoute2')
+  local torso=CF.lookAt(first,second)*CF.new(0,2.5,0)
+  local offset=torso*elf.PrimaryPart.CFrame:Inverse()
+  for _,part in elf:GetChildren() do if part:IsA('BasePart') then
+   part.CFrame=offset*part.CFrame
+   part.CanCollide=false;part.CanQuery=false;part.CanTouch=false
+  end end
+  local target=I.new('Part');target.Name='Snowball target';target.Size=V.new(2.7,6.7,2)
+  target.CFrame=torso*CF.new(0,.85,0);target.Transparency=1;target.Anchored=true
+  target.CanCollide=false;target.CanTouch=false;target.CanQuery=true;target.Parent=elf
+ end
+end
+
 local function enableSnowMining(world,I)
  local mounds=I.new('Folder');mounds.Name='Snow mounds';mounds.Parent=world
  for _,hill in world:GetChildren() do
@@ -99,9 +132,11 @@ end
 function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
- if old and (old:GetAttribute('ChristmasVersion')==10 or old:GetAttribute('ChristmasVersion')==11) then
-  if old:GetAttribute('ChristmasVersion')==10 then enableSnowMining(old,I) end
-  addMrsClaus(old,I,V,CF,C,E,U)
+ local version=old and old:GetAttribute('ChristmasVersion')
+ if version==10 or version==11 or version==12 then
+  if version==10 then enableSnowMining(old,I) end
+  if version<12 then addMrsClaus(old,I,V,CF,C,E,U) end
+  configureElves(old,I,V,CF)
   old:SetAttribute('ChristmasVersion',World.Version)
   return old
  end
@@ -279,6 +314,7 @@ function World.Upgrade(map,api)
   mound(x,392,V.new(48,38,52))
  end
  for n,point in {{-18,119},{18,119},{80,232},{-38,245},{-53,187},{53,187}} do elf(point[1],point[2],n) end
+ configureElves(world,I,V,CF)
  local path=map:FindFirstChild('Seasonal event path');assert(path,'Missing seasonal entrance')
  local prior=path:FindFirstChild('Christmas gate');if prior then prior:Destroy() end
  local gate=I.new('Model');gate.Name='Christmas gate';gate:SetAttribute('EventId','Christmas');gate.Parent=path

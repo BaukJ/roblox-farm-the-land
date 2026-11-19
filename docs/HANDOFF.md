@@ -1,3 +1,9 @@
+## 19 November 2026 - Seven walking Christmas elves
+
+ChristmasWorld v13 adds a seventh elf and gives all seven separate loops along the trail, around the tree and in front of Holly Lodge. The client animates turns and strides using synchronized time, and the server moves each elf's snowball target on the same route. A hit still causes a startled hop before the elf continues walking.
+
+RunCore, BakedChristmas, RunSnowballs and source compilation passed. The place was rebuilt and the existing Studio scene refreshed. Native Edit checks passed 28 body sweeps, 588 floor samples and an animated elf preview. The preview cleared. A full multi-client Play session and physical-phone performance remain unverified. No publication or push.
+
 ## 10 November 2026 - Tier strength, yields and equipment info
 
 ## 19 November 2026 - Mrs. Claus and hot chocolate

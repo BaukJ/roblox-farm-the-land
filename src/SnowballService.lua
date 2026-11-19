@@ -4,11 +4,21 @@ local Model=require(game.ReplicatedStorage.Mining.SnowballModel)
 local Energy=require(script.Parent.SprintService)
 local cycle=game.ReplicatedStorage.Mining.MiningCycle
 local Snowballs={}
+local roaming={}
 local lastThrow=setmetatable({},{__mode='k'})
 local Speed,Range=42,600
 
 local function hopElf(elf,direction)
  if not elf.PrimaryPart or elf:GetAttribute('SnowballHopping') or not elf:IsDescendantOf(workspace) then return end
+ local patrol=roaming[elf]
+ if patrol then
+  local now=workspace:GetServerTimeNow()
+  if now-(elf:GetAttribute('ElfHopAt') or -math.huge)<patrol.Walk.HopTime then return end
+  elf:SetAttribute('ElfHopDirection',direction)
+  elf:SetAttribute('ElfHopAt',now)
+  cycle:FireAllClients('ElfStartle',patrol.Target.Position)
+  return
+ end
  local home=elf:GetPivot()
  local setback=direction*2.3
  local elapsed=0
@@ -105,6 +115,30 @@ function Snowballs.Throw(player)
   if current~=character or equipped~=tool or not Energy.CanMine(player,1) then return end
   Energy.SpendMining(player,1);player:SetAttribute('Snowballs',count-1)
   launch(player,current,root,head)
+ end)
+end
+
+function Snowballs.WalkElves(world)
+ local Walk=require(game.ReplicatedStorage.Mining.ChristmasElfWalk)
+ local frame=world:GetAttribute('SeasonFrame')
+ for _,elf in world:GetChildren() do
+  if elf:GetAttribute('ChristmasElf') then
+   local route=Walk.Route(elf,frame)
+   local target=elf:FindFirstChild('Snowball target')
+   if route and target then roaming[elf]={Route=route,Target=target,Walk=Walk} end
+  end
+ end
+ local elapsed=0
+ RunService.Heartbeat:Connect(function(dt)
+  if not world:IsDescendantOf(workspace) then return end
+  elapsed+=dt
+  if elapsed<1/20 then return end
+  elapsed%=1/20
+  local now=workspace:GetServerTimeNow()
+  for elf,record in roaming do
+   local pose=Walk.Pose(record.Route,now,elf:GetAttribute('ElfHopAt'),elf:GetAttribute('ElfHopDirection'))
+   record.Target.CFrame=pose*CFrame.new(0,3.35,0)
+  end
  end)
 end
 

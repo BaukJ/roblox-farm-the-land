@@ -8,6 +8,7 @@ local function loadModule(name,env)
 end
 
 local model=loadModule('SnowballModel',table.clone(r))
+local walk=loadModule('ChristmasElfWalk',table.clone(r))
 local place=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'))
 local map=place:GetService('Workspace').MiningValley
 local winter=map['Christmas valley']
@@ -104,6 +105,7 @@ print('PASS real snow mining checks, Copper tuning, XP, shared stock and bag cap
 
 local throwModel={Add=function()return {} end,ThrowDuration=model.ThrowDuration,ReleaseDelay=model.ReleaseDelay}
 local winds,startles=0,0
+local startlePosition
 local home=r.CFrame.new(10,2.5,4)
 local elf={Parent=true,PrimaryPart=true,Pose=home}
 function elf:GetAttribute(name)return name=='ChristmasElf' or self[name] end
@@ -117,14 +119,14 @@ local cycle={FireAllClients=function(_,action,character,start)
  elseif action=='SnowballRelease' then
   table.insert(releases,character)
  elseif action=='ElfStartle' then
-  assert(character==home.Position);startles+=1
+  startlePosition=character;startles+=1
  else
   assert(action=='SnowballSplat' and character==currentHit.Position and start==currentHit.Normal)
   table.insert(splats,character)
  end
 end}
 local snowballs=loadModule('SnowballService',{
- game={GetService=function(_,kind)return services[kind] end,ReplicatedStorage={Mining={SnowballModel=throwModel,MiningCycle=cycle}}},
+ game={GetService=function(_,kind)return services[kind] end,ReplicatedStorage={Mining={SnowballModel=throwModel,ChristmasElfWalk=walk,MiningCycle=cycle}}},
  script={Parent={SprintService=energy}},require=function(module)return module end,
  workspace=parts,Vector3=V,CFrame=r.CFrame,Color3=r.Color3,Vector2=r.Vector2,
  NumberRange=r.NumberRange,NumberSequence=r.NumberSequence,ColorSequence=r.ColorSequence,Enum=r.Enum,
@@ -167,7 +169,7 @@ assert(snowballs.Throw(source)=='You need 1 energy to throw a snowball.' and sou
 time+=1;source:SetAttribute('Energy',10);snowballs.Throw(source);finishWindup()
 currentHit={Instance={FindFirstAncestorOfClass=function()return elf end},Position=home.Position,Normal=V.new(-1,0,0)}
 heartbeat(.1)
-assert(startles==1 and #splats==3 and elf.SnowballHopping and target:GetAttribute('Energy')==3)
+assert(startles==1 and startlePosition==home.Position and #splats==3 and elf.SnowballHopping and target:GetAttribute('Energy')==3)
 heartbeat(.24)
 assert(elf.Pose.Position.X>home.Position.X+1 and elf.Pose.Position.Y>home.Position.Y+1,'Elf must move back and rise')
 heartbeat(.25)
@@ -175,3 +177,49 @@ assert(math.abs(elf.Pose.Position.Y-home.Position.Y)<.001 and elf.Pose.Position.
 heartbeat(.5)
 assert(elf.Pose==home and not elf.SnowballHopping and not heartbeat,'Elf must return to its authored position')
 print('PASS snowball wind-up, flight, splash events, energy costs, elf hop and return')
+
+local elves=0
+for _,actor in winter:GetChildren() do
+ if not actor:GetAttribute('ChristmasElf') then continue end
+ elves+=1
+ local route=assert(walk.Route(actor,frame))
+ local t=-route.Phase+.6
+ local pose,stride=walk.Pose(route,t)
+ assert(math.abs(stride)>.1 and (pose.Position-route.Legs[1].Start).Magnitude>1)
+ assert((walk.Pose(route,t+route.Duration).Position-pose.Position).Magnitude<.001)
+ for _,part in actor:GetChildren() do if part:IsA('BasePart') then
+  assert(not part.CanCollide and part.CanQuery==(part.Name=='Snowball target'))
+ end end
+end
+assert(elves==7)
+
+local baked=winter['Christmas elf 1']
+local hitbox=setmetatable({},{__index=function(self,key) if key=='Position' then return self.CFrame.Position end end})
+local route=walk.Route(baked,frame)
+function elf:FindFirstChild() return hitbox end
+function elf:GetAttribute(name)
+ if name=='ChristmasElf' then return true end
+ return self[name] or baked:GetAttribute(name)
+end
+local visible=true
+local world={
+ GetAttribute=function()return frame end,GetChildren=function()return {elf} end,
+ IsDescendantOf=function()return visible end,
+}
+snowballs.WalkElves(world)
+local update=heartbeat
+time+=1;update(.1)
+local normal=walk.Pose(route,time)
+assert(hitbox.CFrame==normal*r.CFrame.new(0,3.35,0))
+currentHit.Position=hitbox.CFrame.Position
+source:SetAttribute('Snowballs',1)
+snowballs.Throw(source);finishWindup()
+assert(startles==2 and startlePosition==currentHit.Position and elf.ElfHopAt==time)
+time+=.24;update(.1)
+normal=walk.Pose(route,time)
+assert(hitbox.CFrame.Position.Y>normal.Position.Y+1.4)
+time+=1;update(.1)
+assert(hitbox.CFrame==walk.Pose(route,time)*r.CFrame.new(0,3.35,0))
+visible=false;local last=hitbox.CFrame;time+=1;update(.1)
+assert(hitbox.CFrame==last)
+print('PASS seven loops, noncolliding elf art, moving server snowball target, hop and route resume')

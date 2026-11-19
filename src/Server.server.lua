@@ -66,6 +66,7 @@ require(script.Parent.ForestService).Start()
 require(script.Parent.AdventService).Bind(workspace.MiningValley['Christmas valley'])
 require(script.Parent.SeasonalService).Start()
 Santa.Start(santaScene,winter)
+Snowballs.WalkElves(winter)
 Torches.Start();Chests.Start()
 if not eventWorld then Pickups.Start();require(script.Parent.TeleportCrystals).Start() end
 if not eventWorld then require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery) end

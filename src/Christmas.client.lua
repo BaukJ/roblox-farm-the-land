@@ -4,6 +4,7 @@ local player=Players.LocalPlayer;local map=workspace:WaitForChild('MiningValley'
 local Advent=require(game.ReplicatedStorage.Mining:WaitForChild('AdventRules'))
 local Clock=require(game.ReplicatedStorage.Mining:WaitForChild('EventClock'))
 local Schedule=require(game.ReplicatedStorage.Mining:WaitForChild('EventSchedule'))
+local Walk=require(game.ReplicatedStorage.Mining:WaitForChild('ChristmasElfWalk'))
 local giftGui=Instance.new('ScreenGui');giftGui.Name='Christmas present reward';giftGui.ResetOnSpawn=false;giftGui.DisplayOrder=80;giftGui.Parent=player:WaitForChild('PlayerGui')
 local card=Instance.new('Frame');card.Name='Present';card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.48);card.Size=UDim2.new(1,-32,0,274);card.BackgroundColor3=Color3.fromRGB(26,68,49);card.Visible=false;card.Parent=giftGui
 local limit=Instance.new('UISizeConstraint');limit.MaxSize=Vector2.new(340,274);limit.Parent=card
@@ -68,10 +69,14 @@ local function added(v)
   local glow=Instance.new('PointLight');glow.Name='Opened present glow';glow.Color=Color3.fromRGB(255,210,102);glow.Range=9;glow.Brightness=1.5;glow.Enabled=false;glow.Parent=v
   gifts[v]={Day=v:GetAttribute('AdventDay'),Prompt=v:FindFirstChildOfClass('ProximityPrompt'),Lid=lid,Closed=lid and lid.CFrame,Bows=bows,Glow=glow}
   lastSecond=nil
- elseif v:IsA('Model') and v:GetAttribute('ChristmasElf') and v.PrimaryPart then elves[v]=v:GetPivot() end
+ elseif v:IsA('Model') and v:GetAttribute('ChristmasElf') and v.PrimaryPart then
+  elves[v]=Walk.Bind(v,world:GetAttribute('SeasonFrame'))
+ end
 end
 local function bind(model)
- for elf,origin in elves do if elf.Parent then elf:PivotTo(origin) end end
+ for elf,record in elves do
+  if elf.Parent then Walk.Draw(record,record.Origin,0) end
+ end
  for box,record in gifts do showOpened(box,record,false,false);if record.Glow then record.Glow:Destroy() end end
  if addedConnection then addedConnection:Disconnect();addedConnection=nil end
  world=model;gifts={};elves={};lastSecond=nil
@@ -99,8 +104,11 @@ Run.Heartbeat:Connect(function()
  if not snowy and flakes.Enabled then flakes:Clear() end
  flakes.Enabled=snowy
  if snowy then snow.CFrame=CFrame.new(eye+Vector3.new(0,28,0)) end
- for elf,origin in elves do
-  if elf.Parent and not elf:GetAttribute('SnowballHopping') and eye and (eye-origin.Position).Magnitude<220 then elf:PivotTo(origin*CFrame.new(0,math.sin(now*1.7+origin.Position.X)*.08,0)*CFrame.Angles(0,math.sin(now*.7+origin.Position.X)*.06,0)) end
+ for elf,record in elves do
+  if elf.Parent and eye and (eye-record.Origin.Position).Magnitude<270 then
+   local pose,stride=Walk.Pose(record.Route,now,elf:GetAttribute('ElfHopAt'),elf:GetAttribute('ElfHopDirection'))
+   Walk.Draw(record,pose*CFrame.new(0,2.5,0),stride)
+  end
  end
  local date=Clock.Now();local second=math.floor(date);if second==lastSecond then return end;lastSecond=second
  if card.Visible then nextLabel.Text=nextPresentText(date) end

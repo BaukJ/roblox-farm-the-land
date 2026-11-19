@@ -63,7 +63,7 @@ function Collision.Apply(map,api)
    part.CFrame+=rise/2
   end
   if part:IsA("Seat") or part:IsA("VehicleSeat") or mountains and part:IsDescendantOf(mountains) then continue end
-  local solid=not (foliage[name] or cosmetic[name] or part:GetAttribute("SceneryWater")
+  local solid=not (part.Parent:GetAttribute("ChristmasElf") or foliage[name] or cosmetic[name] or part:GetAttribute("SceneryWater")
    or part:GetAttribute("FadeOnApproach") or part:GetAttribute("SantaDecoration") or name:sub(-5)==" vein"
    or part:HasTag("DoubleWarehouseShelf") or flowers and part:IsDescendantOf(flowers))
   local shown=part:GetAttribute("ShownTransparency")
