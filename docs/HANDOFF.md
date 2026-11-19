@@ -1,3 +1,7 @@
+## 19 November 2026 - Larger Advent sign lettering
+
+ChristmasWorld v15 gives the green sign by the tree a large date heading and three larger instruction lines on a fixed canvas. The place was rebuilt, Rojo synchronized the source, and the existing Studio Edit scene was refreshed. Both labels fit in the desktop preview, and BakedChristmas and Luau compilation passed. Phone readability remains unverified. No publication or push.
+
 ## 19 November 2026 - Santa gift date gate
 
 Santa uses the active Christmas season's year and the server's effective calendar to unlock the Snow Pickaxe at midnight UTC on 25 December. The November opening and a date override back into the waiting period both keep the gift locked. January retains the December claim year.

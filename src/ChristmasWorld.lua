@@ -1,5 +1,25 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=14}
+local World={Version=15}
+local function enlargeCalendarNotice(surface,E,U,V2)
+ if not surface then return end
+ local instructions=surface:FindFirstChild('Instructions') or surface:FindFirstChild('TextLabel')
+ if not instructions then return end
+ surface.SizingMode=E.SurfaceGuiSizingMode.FixedSize
+ surface.CanvasSize=V2.new(720,240)
+ instructions.Name='Instructions'
+ instructions.Position=U.fromScale(.04,.32)
+ instructions.Size=U.fromScale(.92,.65)
+ instructions.TextScaled=false
+ instructions.TextSize=45
+ instructions.Text="Open today's\nnumbered present.\nMissed days stay closed."
+ local heading=surface:FindFirstChild('Heading') or instructions:Clone()
+ heading.Name='Heading'
+ heading.Position=U.fromScale(.04,.03)
+ heading.Size=U.fromScale(.92,.28)
+ heading.TextSize=62
+ heading.Text='1–25 DECEMBER'
+ heading.Parent=surface
+end
 local function addMrsClaus(world,I,V,CF,C,E,U)
  local lodge=world:FindFirstChild('Holly Lodge')
  local floor=lodge and lodge:FindFirstChild('Lodge floor')
@@ -140,6 +160,8 @@ function World.Upgrade(map,api)
   local lodge=old:FindFirstChild('Holly Lodge')
   local sign=lodge and lodge:FindFirstChild('Lodge welcome board')
   if sign then sign:Destroy() end
+  local notice=old:FindFirstChild('Advent calendar notice')
+  enlargeCalendarNotice(notice and notice:FindFirstChild('Calendar instructions'),E,U,api.Vector2 or Vector2)
   old:SetAttribute('ChristmasVersion',World.Version)
   return old
  end
@@ -331,7 +353,8 @@ function World.Upgrade(map,api)
  local board=label(anchor,'EventTitle','CHRISTMAS EVENT',650,110,0);board.MaxDistance=400;board:SetAttribute('WorldTitleWidth',132);board:SetAttribute('WorldTitleHeight',22.275)
  local notice=part('Advent calendar notice',V.new(18,6,1),CF.new(30,4,100)*CF.Angles(0,-.3,0),green,E.Material.Wood,false)
  local surface=I.new('SurfaceGui');surface.Name='Calendar instructions';surface.Face=E.NormalId.Front;surface.CanvasSize=(api.Vector2 or Vector2).new(720,240);surface.LightInfluence=0;surface.Parent=notice
- local instructions=I.new('TextLabel');instructions.Size=U.fromScale(.92,.9);instructions.Position=U.fromScale(.04,.05);instructions.BackgroundTransparency=1;instructions.Font=E.Font.GothamBold;instructions.TextColor3=gold;instructions.TextScaled=true;instructions.Text='1–25 DECEMBER\nOpen today\'s numbered present.\nMissed days stay closed.';instructions.Parent=surface
+ local instructions=I.new('TextLabel');instructions.BackgroundTransparency=1;instructions.Font=E.Font.GothamBold;instructions.TextColor3=gold;instructions.Parent=surface
+ enlargeCalendarNotice(surface,E,U,api.Vector2 or Vector2)
  enableSnowMining(world,I)
  return world
 end
