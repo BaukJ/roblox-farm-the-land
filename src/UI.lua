@@ -462,6 +462,9 @@ function UI.Preview(parent,kind,color,variant)
  elseif kind=="Torch" then
   require(game.ReplicatedStorage.Mining.TorchModel).Add(viewport,CFrame.new(0,-.3,0),false)
   camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,1.5,0));camera.FieldOfView=32
+ elseif kind=="HotChocolate" then
+  require(game.ReplicatedStorage.Mining.HotChocolateModel).Add(viewport,CFrame.new(0,1.4,0),2.5,true)
+  camera.CFrame=CFrame.lookAt(Vector3.new(3,3.5,6),Vector3.new(.25,1.4,0));camera.FieldOfView=30
  elseif kind=="Snowball" then
   require(game.ReplicatedStorage.Mining.SnowballModel).Add(viewport,CFrame.new(0,1.4,0),2.6,true)
   camera.CFrame=CFrame.lookAt(Vector3.new(3,2.6,6),Vector3.new(0,1.4,0))

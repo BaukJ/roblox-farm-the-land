@@ -47,6 +47,7 @@ local function info(key)
  if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch",nil,Rules.TorchFraction(player) end
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
  if key=="Snowballs" then return "Snowball ×"..(player:GetAttribute(key) or 0),"Snowball" end
+ if key=="HotChocolates" then return "Cocoa ×"..(player:GetAttribute(key) or 0),"HotChocolate",nil,Rules.CocoaSips(player)/2 end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink",nil,Rules.DrinkCharges(player)/4 end
  if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
  local kind=key:match("^PickaxeStack:(.+)$");local d=kind and Config.Pickaxes[kind]
@@ -61,6 +62,7 @@ local function toolKey(tool)
  if tool:GetAttribute("TorchTool") then return "Torches" end
  if tool:GetAttribute("BreadTool") then return "Bread" end
  if tool:GetAttribute("SnowballTool") then return "Snowballs" end
+ if tool:GetAttribute("HotChocolateTool") then return "HotChocolates" end
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
  if tool:GetAttribute("TeleportCrystalTool") then return "TeleportCrystals" end
 end

@@ -60,6 +60,8 @@ function Codec.Capture(player)
  local encoded={};for _,n in torchWear do table.insert(encoded,tostring(n)) end;data.TorchWear=table.concat(encoded,",")
  data.SpiderLegs=player:GetAttribute("SpiderLegs") or 0
  data.Bread=player:GetAttribute("Bread") or 0
+ data.HotChocolates=player:GetAttribute("HotChocolates") or 0
+ data.CocoaOneSip=player:GetAttribute("CocoaOneSip") or 0
  data.Snowballs=player:GetAttribute("Snowballs") or 0
  data.TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0
  data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
@@ -162,6 +164,8 @@ function Codec.Apply(player,data)
  player:SetAttribute("SpiderLegs",count(data.SpiderLegs))
  player:SetAttribute("Bread",count(data.Bread))
  player:SetAttribute("Snowballs",count(data.Snowballs))
+ player:SetAttribute("HotChocolates",count(data.HotChocolates))
+ player:SetAttribute("CocoaOneSip",math.min(count(data.CocoaOneSip),count(data.HotChocolates)))
  player:SetAttribute("TeleportCrystals",count(data.TeleportCrystals))
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
  player:SetAttribute("TeleportOrbOneCharge",orbOne);player:SetAttribute("TeleportOrbTwoCharges",orbTwo)

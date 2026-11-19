@@ -65,7 +65,7 @@ EventTravel.Start()
 require(script.Parent.ForestService).Start()
 require(script.Parent.AdventService).Bind(workspace.MiningValley['Christmas valley'])
 require(script.Parent.SeasonalService).Start()
-Santa.Start(santaScene)
+Santa.Start(santaScene,winter)
 Torches.Start();Chests.Start()
 if not eventWorld then Pickups.Start();require(script.Parent.TeleportCrystals).Start() end
 if not eventWorld then require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery) end
@@ -203,6 +203,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
  elseif category=="UseBread" then message=Commerce.UseBread(player)
  elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
+ elseif category=="EquipHotChocolate" then message=Drinks.Equip(player,"HotChocolateTool")
+ elseif category=="UseHotChocolate" then message=Commerce.UseHotChocolate(player)
  elseif category=="EquipSnowball" then message=Drinks.Equip(player,"SnowballTool")
  elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
  elseif category=="EquipEnergyDrink" then message=Drinks.Equip(player)
@@ -225,6 +227,9 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
  if action=="Toolbelt" then
   if require(script.Parent.ToolbeltService).Edit(player,a) then task.spawn(Profiles.Save,player,false) end
  elseif action=="CollectSupply" then message=Commerce.CollectSupply(player,a)
+ elseif action=="AcceptHotChocolate" then
+  local reason=Santa.Exchange(player,a)
+  if reason and player.Parent then feedback:FireClient(player,reason,"MrsClaus",{Phase="Error",Year=a}) end
  elseif action=="ClaimSantaGift" then
   local reason=Santa.Claim(player,a)
   if reason and player.Parent then feedback:FireClient(player,reason,"SantaGift",{Phase="Error",Year=a}) end

@@ -38,6 +38,7 @@ local toolActions={
  SnowballTool={Stack="Snowballs",Title="Throw"},
  SpannerTool={Stack="SpannerUses",Title="Repair"},
  TorchTool={Stack="Torches",Title="Place torch",Request="UseTorch"},
+ HotChocolateTool={Stack="HotChocolates",Title="Drink",Request="UseHotChocolate"},
  EnergyDrinkTool={Stack="EnergyDrinks",Title="Drink",Request="UseEnergyDrink"},
  TeleportCrystalTool={Stack="TeleportCrystals",Title="Teleport",Request="UseTeleportCrystal"},
  BreadTool={Stack="Bread",Title="Eat",Request="UseBread"},

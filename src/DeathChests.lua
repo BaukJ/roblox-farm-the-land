@@ -11,6 +11,8 @@ local fullNotices={}
 function Chests.Capture(player)
  local bag={SpiderLegs=player:GetAttribute("SpiderLegs") or 0,Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
  bag.DrinkWear=Rules.DrinkRead(player)
+ bag.HotChocolates=player:GetAttribute("HotChocolates") or 0
+ bag.CocoaOneSip=player:GetAttribute("CocoaOneSip") or 0
  bag.Snowballs=player:GetAttribute("Snowballs") or 0
  local wear;bag.Torches,wear=Rules.TorchRead(player);local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end;bag.TorchWear=table.concat(encoded,",")
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
@@ -19,7 +21,7 @@ function Chests.Capture(player)
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute("Build"),PaidParts=Rules.Payments(item,true),HeadDurability=item:GetAttribute("HeadDurability"),Id=item.Name}) end
  return bag
 end
-function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 and (bag.Snowballs or 0)==0 end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 and (bag.Snowballs or 0)==0 and (bag.HotChocolates or 0)==0 end
 -- Public loot descriptions contain quantities and appearance, never persistent item IDs.
 function Chests.Describe(bag)
  local rows={}
@@ -33,7 +35,7 @@ function Chests.Describe(bag)
   if build then table.insert(rows,{Name="Mining machine • "..Config.Heads[build.Head].Name,Icon="Miner",Build=record.Build,Count=1}) end
  end
  if (bag.SpannerUses or 0)>0 then table.insert(rows,{Name="Wrench • "..bag.SpannerUses.." repair uses",Icon="Spanner",Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
- for _,entry in {{"Torches","Torch","Torch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"},{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"Snowballs","Snowball","Snowball"}} do
+ for _,entry in {{"Torches","Torch","Torch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"},{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"Snowballs","Snowball","Snowball"},{"HotChocolates","Hot chocolate","HotChocolate"}} do
   if (bag[entry[1]] or 0)>0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
  end
  for _,ore in Config.InventoryOreOrder do if (bag.Ores[ore] or 0)>0 then table.insert(rows,{Name=ore,Icon="Ore",Type=ore,Count=bag.Ores[ore]}) end end
@@ -88,6 +90,14 @@ function Chests.Transfer(player,bag)
  if bread>0 then player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
  local snowballs=math.min(bag.Snowballs or 0,free);received.Snowballs=snowballs
  if snowballs>0 then player:SetAttribute("Snowballs",(player:GetAttribute("Snowballs") or 0)+snowballs);bag.Snowballs-=snowballs;free-=snowballs;count+=snowballs end
+ local cocoa=math.min(bag.HotChocolates or 0,free);received.HotChocolates=cocoa
+ if cocoa>0 then
+  local partial=math.min(cocoa,bag.CocoaOneSip or 0)
+  player:SetAttribute("HotChocolates",(player:GetAttribute("HotChocolates") or 0)+cocoa)
+  player:SetAttribute("CocoaOneSip",(player:GetAttribute("CocoaOneSip") or 0)+partial)
+  bag.HotChocolates-=cocoa;bag.CocoaOneSip=(bag.CocoaOneSip or 0)-partial
+  free-=cocoa;count+=cocoa
+ end
  local drinks=math.min(bag.EnergyDrinks or 0,free);received.EnergyDrinks=drinks
  if drinks>0 then
   local dw=bag.DrinkWear or {};local wear=Rules.DrinkWear(bag.EnergyDrinks,dw[1],dw[2],dw[3]);local own=Rules.DrinkRead(player);local left=drinks

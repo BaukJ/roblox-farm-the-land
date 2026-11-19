@@ -163,6 +163,20 @@ function Service.UseDrink(player)
  task.spawn(Profiles.Save,player,false)
  return "Energy fully restored."
 end
+function Service.UseHotChocolate(player)
+ local sips=Rules.CocoaSips(player)
+ if sips==0 or not Drinks.Equipped(player,"HotChocolateTool") then return "Equip hot chocolate from your toolbelt first." end
+ if not Sprint.Drink(player,50) then return "Your energy is already full." end
+ if sips==2 then
+  player:SetAttribute("CocoaOneSip",1)
+ else
+  player:SetAttribute("HotChocolates",player:GetAttribute("HotChocolates")-1)
+  player:SetAttribute("CocoaOneSip",player:GetAttribute("CocoaOneSip")-1)
+ end
+ player:SetAttribute("ConsumedKind","HotChocolate")
+ player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+end
 -- Merchant callers validate the encounter and supply the server-authored quote.
 function Service.BuyWithGems(player,kind,amount)
  local definition=Config.Products[kind]

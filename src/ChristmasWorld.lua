@@ -1,5 +1,93 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=11}
+local World={Version=12}
+local function addMrsClaus(world,I,V,CF,C,E,U)
+ local lodge=world:FindFirstChild('Holly Lodge')
+ local floor=lodge and lodge:FindFirstChild('Lodge floor')
+ if not floor then return end
+ local model=I.new('Model');model.Name='Mrs. Claus';model.Parent=lodge
+ local base=floor.CFrame*CF.new(-9,.25,5)*CF.Angles(0,-.24,0)
+ local red=C.fromRGB(161,28,45)
+ local crimson=C.fromRGB(114,19,37)
+ local cream=C.fromRGB(251,238,218)
+ local gold=C.fromRGB(221,175,81)
+ local skin=C.fromRGB(237,179,141)
+ local hair=C.fromRGB(221,217,216)
+ local dark=C.fromRGB(42,27,32)
+ local function piece(name,size,x,y,z,color,shape,rotation,solid)
+  local p=I.new('Part')
+  p.Name=name;p.Size=size;p.CFrame=base*CF.new(x,y,z)*(rotation or CF.new())
+  p.Color=color;p.Shape=shape or E.PartType.Block;p.Material=E.Material.SmoothPlastic
+  p.Anchored=true;p.CanCollide=solid==true;p.CanTouch=false;p.CanQuery=solid==true;p.Parent=model
+  return p
+ end
+ local function soft(name,x,y,z,sx,sy,sz,color,rotation)
+  return piece(name,V.new(sx,sy,sz),x,y,z,color,E.PartType.Ball,rotation)
+ end
+ local function round(name,y,height,width,depth,color)
+  return piece(name,V.new(height,width,depth),0,y,0,color,E.PartType.Cylinder,CF.Angles(0,0,math.pi/2))
+ end
+ for layer=0,15 do
+  local t=layer/15
+  round('Velvet skirt',.5+layer*.135,.14,3.5-1.37*t,2.35-.85*t,t<.09 and cream or crimson)
+ end
+ model.PrimaryPart=soft('Coat',0,3.18,0,2.6,2.35,1.77,red)
+ round('Waist sash',2.57,.23,2.27,1.7,crimson)
+ soft('Apron',0,1.72,-.87,1.96,2.22,.7,cream,CF.Angles(.23,0,0))
+ soft('Apron bib',0,3.04,-.84,1.12,1.27,.38,cream)
+ soft('Fur collar',0,4.04,-.08,2.25,.57,1.66,cream)
+ for _,side in {-1,1} do
+  soft('Boot',side*.71,.27,-.3,.93,.55,1.66,dark)
+  soft('Sleeve',side*1.25,3.35,-.09,.79,1.64,.8,red,CF.Angles(.22,0,side*.36))
+  soft('Fur cuff',side*1.46,2.72,-.29,.74,.44,.71,cream)
+  soft('Mitten',side*1.46,2.47,-.37,.59,.62,.63,red)
+ end
+ soft('Silver hair',0,5.13,.19,2.37,2.28,2.12,hair)
+ soft('Face',0,4.99,-.24,1.94,1.96,1.69,skin)
+ soft('Hair bun',0,5.91,.93,1.27,1.21,1.07,hair)
+ for _,side in {-1,1} do
+  soft('Silver curl',side*.83,5.44,-.52,.5,1.04,.7,hair,CF.Angles(0,0,side*.53))
+  soft('Cheek',side*.6,4.71,-.845,.39,.26,.15,C.fromRGB(224,116,112))
+  soft('Eye',side*.39,5.06,-1.023,.17,.2,.08,dark)
+  soft('Catchlight',side*.39-.025,5.095,-1.063,.055,.056,.027,cream)
+  soft('Brow',side*.39,5.43,-.991,.38,.09,.095,hair,CF.Angles(0,0,side*.14))
+  for i=0,11 do
+   local angle=i*math.pi/6
+   piece('Spectacle frame',V.new(.145,.048,.058),side*.39+.29*math.cos(angle),5.06+.25*math.sin(angle),-1.09,gold,nil,CF.Angles(0,0,angle+math.pi/2))
+  end
+  soft('Earring',side*.97,4.57,-.38,.17,.21,.16,gold)
+ end
+ piece('Spectacle bridge',V.new(.22,.05,.05),0,5.07,-1.1,gold)
+ soft('Nose',0,4.9,-1.076,.3,.33,.31,skin)
+ for i=-3,3 do soft('Smile',i*.088,4.52+i*i*.011,-1.0,.115,.081,.076,crimson) end
+ soft('Teeth',0,4.56,-1.04,.25,.058,.047,cream)
+ soft('Bonnet',0,5.99,.16,2.45,.87,2.13,red,CF.Angles(-.21,0,.12))
+ soft('Bonnet trim',0,5.77,-.12,2.47,.31,2.01,cream,CF.Angles(-.21,0,.12))
+ for _,side in {-1,1} do
+  soft('Holly leaf',.68+side*.2,5.99,-.98,.39,.15,.1,C.fromRGB(35,94,55),CF.Angles(0,0,side*.55))
+ end
+ for i=-1,1 do soft('Holly berry',.68+i*.11,5.99+math.abs(i)*.07,-1.04,.13,.13,.13,crimson) end
+ local tag=I.new('BillboardGui')
+ tag.Name='Mrs. Claus name';tag.Size=U.fromOffset(134,25)
+ tag.StudsOffsetWorldSpace=V.new(0,3.65,0);tag.MaxDistance=31;tag.LightInfluence=0;tag.Parent=model.PrimaryPart
+ local title=I.new('TextLabel');title.Size=U.fromScale(1,1)
+ title.BackgroundTransparency=1;title.Text='Mrs. Claus';title.Font=E.Font.GothamBold
+ title.TextScaled=true;title.TextColor3=cream;title.TextStrokeTransparency=.3;title.Parent=tag
+ local wood=C.fromRGB(92,48,32)
+ piece('Cocoa counter',V.new(6.6,2.7,2),0,1.35,-2.6,wood,nil,nil,true).Material=E.Material.WoodPlanks
+ piece('Counter top',V.new(7,.27,2.35),0,2.77,-2.6,C.fromRGB(146,78,49),nil,nil,true).Material=E.Material.Wood
+ piece('Counter runner',V.new(2.4,.03,2.38),0,2.92,-2.6,red).Material=E.Material.Fabric
+ for _,x in {-2.35,2.35} do
+  piece('Serving tray',V.new(1.45,.1,.85),x,2.95,-2.58,gold)
+  for _,dx in {-.34,.34} do
+   local cylinder=E.PartType.Cylinder
+   local upright=CF.Angles(0,0,math.pi/2)
+   piece('Cocoa cup',V.new(.54,.51,.51),x+dx,3.25,-2.58,red,cylinder,upright)
+   piece('Cocoa surface',V.new(.025,.42,.42),x+dx,3.53,-2.58,wood,cylinder,upright)
+   piece('Marshmallow',V.new(.09,.06,.09),x+dx,3.56,-2.58,cream)
+  end
+ end
+end
+
 local function enableSnowMining(world,I)
  local mounds=I.new('Folder');mounds.Name='Snow mounds';mounds.Parent=world
  for _,hill in world:GetChildren() do
@@ -7,12 +95,16 @@ local function enableSnowMining(world,I)
    hill.CanCollide=true;hill.CanQuery=true;hill:SetAttribute('SnowMound',true);hill.Parent=mounds
   end
  end
- world:SetAttribute('ChristmasVersion',World.Version)
 end
 function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
- if old and old:GetAttribute('ChristmasVersion')==10 then enableSnowMining(old,I);return old end
+ if old and (old:GetAttribute('ChristmasVersion')==10 or old:GetAttribute('ChristmasVersion')==11) then
+  if old:GetAttribute('ChristmasVersion')==10 then enableSnowMining(old,I) end
+  addMrsClaus(old,I,V,CF,C,E,U)
+  old:SetAttribute('ChristmasVersion',World.Version)
+  return old
+ end
  if old then old:Destroy() end
  local world=I.new('Model');world.Name='Christmas valley';world.ModelStreamingMode=E.ModelStreamingMode.Persistent;world:SetAttribute('ChristmasVersion',World.Version);world:SetAttribute('EventId','Christmas');world.Parent=map
  local frame=CF.lookAt(V.new(-146,0,95),V.new(-145,0,95))
@@ -138,6 +230,7 @@ function World.Upgrade(map,api)
   end
  end
  lodge(91,265,'Holly Lodge')
+ addMrsClaus(world,I,V,CF,C,E,U)
  local function elf(x,z,n)
   local model=I.new('Model');model.Name='Christmas elf '..n;model:SetAttribute('ChristmasElf',true);model.Parent=world
   local at=CF.new(x,0,z)*CF.Angles(0,x>0 and .5 or -.5,0)

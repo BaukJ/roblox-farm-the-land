@@ -11,6 +11,10 @@ local Shop=require(script.Parent.ShopService)
 local Service={}
 local range=12
 local anchor
+local cocoaAnchor
+local cocoaVisits=setmetatable({},{__mode="k"})
+local offerId=0
+local cocoaCost=5
 local visits=setmetatable({},{__mode="k"})
 local busy=setmetatable({},{__mode="k"})
 
@@ -23,7 +27,7 @@ function Service.Offer(now,claimedYear)
  return "Ready",year
 end
 
-local function nearby(player)
+local function nearby(player,anchor)
  if not anchor or not anchor:IsDescendantOf(workspace) or not player.Parent
   or player:GetAttribute("ProfileReady")~=true or player:GetAttribute("Teleporting") then return false end
  local character=player.Character
@@ -50,7 +54,7 @@ function Service.Claim(player,offeredYear)
  local message
  local function eligible()
   local phase,year=Service.Offer(Clock.Now(),player:GetAttribute("SantaGiftYear"))
-  if phase~="Ready" or year~=offeredYear or not nearby(player) then return false end
+  if phase~="Ready" or year~=offeredYear or not nearby(player,anchor) then return false end
   if Rules.BagUsed(player)>=Progression.Capacity(player) then
    message="Make room in your bag for the Snow Pickaxe."
    return false
@@ -76,17 +80,64 @@ function Service.Claim(player,offeredYear)
  return message or "Try claiming your present again in a moment."
 end
 
-function Service.Start(scene)
- if anchor or not scene then return end
- local santa=scene:FindFirstChild("Santa Claus")
+local function cocoaPhase(player)
+ return (player:GetAttribute("Snowballs") or 0)>=cocoaCost and "CocoaOffer" or "CocoaGreeting"
+end
+
+local function sendCocoa(player,phase,id)
+ remotes.Feedback:FireClient(player,"","MrsClaus",{Phase=phase,Year=id})
+end
+
+function Service.Exchange(player,id)
+ local visit=cocoaVisits[player]
+ if not visit or visit.Id~=id or visit.Phase~="CocoaOffer" or visit.Busy then return end
+ local function eligible()
+  return cocoaVisits[player]==visit and nearby(player,cocoaAnchor)
+   and Schedule.State("Christmas",Clock.Now()).Open and cocoaPhase(player)=="CocoaOffer"
+ end
+ if not eligible() then return end
+ visit.Busy=true
+ local exchanged=false
+ Profiles.GrantReward(player,function()
+  if not eligible() then return false end
+  player:SetAttribute("Snowballs",player:GetAttribute("Snowballs")-cocoaCost)
+  player:SetAttribute("HotChocolates",(player:GetAttribute("HotChocolates") or 0)+1)
+  exchanged=true
+  visit.Phase="Exchanged"
+  if player.Parent then sendCocoa(player,"Close",id) end
+  return true
+ end)
+ visit.Busy=false
+ if not exchanged and eligible() then return "Try again in a moment." end
+end
+
+function Service.Start(scene,winter)
+ if anchor or cocoaAnchor then return end
+ local santa=scene and scene:FindFirstChild("Santa Claus")
  anchor=santa and santa:FindFirstChild("Torso")
- if not anchor then return end
+ local lodge=winter and winter:FindFirstChild("Holly Lodge")
+ local mrs=lodge and lodge:FindFirstChild("Mrs. Claus")
+ cocoaAnchor=mrs and mrs:FindFirstChild("Face")
+ if not anchor and not cocoaAnchor then return end
  task.spawn(function()
   while task.wait(.3) do
    local now=Clock.Now()
+   local christmasOpen=Schedule.State("Christmas",now).Open
    for _,player in Players:GetPlayers() do
+    local cocoa=cocoaVisits[player]
+    if christmasOpen and nearby(player,cocoaAnchor) then
+     local phase=cocoaPhase(player)
+     if not cocoa or (cocoa.Phase~=phase and cocoa.Phase~="Exchanged" and not cocoa.Busy) then
+      offerId+=1
+      cocoaVisits[player]={Phase=phase,Id=offerId}
+      sendCocoa(player,phase,offerId)
+     end
+    elseif cocoa then
+     cocoaVisits[player]=nil
+     sendCocoa(player,"Close",cocoa.Id)
+    end
     local phase,year
-    if nearby(player) then phase,year=Service.Offer(now,player:GetAttribute("SantaGiftYear")) end
+    if nearby(player,anchor) then phase,year=Service.Offer(now,player:GetAttribute("SantaGiftYear")) end
     local old=visits[player]
     if phase and (not old or old.Phase~=phase or old.Year~=year) then
      visits[player]={Phase=phase,Year=year}

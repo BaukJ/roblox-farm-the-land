@@ -72,6 +72,11 @@ function Service.RemoveOne(player,key)
   local uses=player:GetAttribute(key) or 0;if uses<1 then return end
   local moved=(uses-1)%Config.Spanner.Uses+1;player:SetAttribute(key,uses-moved)
   return {Kind=key,Uses=moved}
+ elseif key=='HotChocolates' then
+  local sips=Rules.CocoaSips(player);if sips==0 then return end
+  player:SetAttribute(key,player:GetAttribute(key)-1)
+  if sips==1 then player:SetAttribute('CocoaOneSip',player:GetAttribute('CocoaOneSip')-1) end
+  return {Kind=key,Charges=sips}
  elseif key=='EnergyDrinks' then
   local charges=Rules.DrinkCharges(player);if charges==0 then return end
   local wear=Rules.DrinkRead(player);if charges<4 then wear[charges]-=1 end
@@ -90,6 +95,8 @@ function Service.GiveOne(player,record)
  if record.Kind=='Pickaxe' then bag.Pickaxes={{Kind=record.Type,Durability=record.Durability,Id=id}}
  elseif record.Kind=='Miner' then bag.Miners={{Build=record.Build,HeadDurability=record.HeadDurability,PaidParts=record.PaidParts,Id=id}}
  elseif record.Kind=='Torches' then bag.Torches=1;bag.TorchWear=tostring(record.Seconds)
+ elseif record.Kind=='HotChocolates' then
+  bag.HotChocolates=1;bag.CocoaOneSip=record.Charges==1 and 1 or 0
  elseif record.Kind=='EnergyDrinks' then
   bag.EnergyDrinks=1;bag.DrinkWear={0,0,0};local charges=record.Charges or 4
   if charges<4 then bag.DrinkWear[charges]=1 end

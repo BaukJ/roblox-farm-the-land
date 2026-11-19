@@ -594,7 +594,7 @@ local function drawInventory()
   if key then card:SetAttribute("BeltKey",key) end
   return card
  end
- for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"}} do
+ for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
@@ -603,6 +603,7 @@ local function drawInventory()
     local connection=RunService.Heartbeat:Connect(function() if card.Parent then UI.Durability(card,Rules.TorchFraction(player)) end end)
     card.Destroying:Connect(function() connection:Disconnect() end)
    end
+   if key=="HotChocolates" then UI.Durability(card,Rules.CocoaSips(player)/2) end
    if key=="EnergyDrinks" then UI.Durability(card,Rules.DrinkCharges(player)/4) end
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
@@ -851,6 +852,7 @@ equipBelt.Event:Connect(function(key)
  elseif key=="SpannerUses" then request("EquipSpanner")
  elseif key=="Torches" then request("EquipTorch")
  elseif key=="Bread" then request("EquipBread")
+ elseif key=="HotChocolates" then request("EquipHotChocolate")
  elseif key=="Snowballs" then request("EquipSnowball")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
  elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
@@ -997,7 +999,7 @@ player:GetAttributeChangedSignal("Torches"):Connect(function() changed(true) end
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Snowballs"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
-for _,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
+for _,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses","HotChocolates","CocoaOneSip"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function()

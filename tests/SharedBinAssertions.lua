@@ -71,3 +71,16 @@ p:SetAttribute('EnergyDrinks',4);Rules.DrinkWrite(p,{1,1,1})
 for expected=1,4 do local drink=Service.RemoveOne(p,'EnergyDrinks');assert(drink.Charges==expected);assert(Service.GiveOne(low,drink)) end
 assert(low:GetAttribute('EnergyDrinks')==4 and low:GetAttribute('DrinkOneUse')==1 and low:GetAttribute('DrinkTwoUses')==1 and low:GetAttribute('DrinkThreeUses')==1,'Bin transfers preserve each can wear')
 print('PASS bin transfers conserve every remaining drink use')
+
+local cocoaDonor=donor(3)
+local cocoaReceiver=donor(3)
+cocoaDonor:SetAttribute('HotChocolates',2)
+cocoaDonor:SetAttribute('CocoaOneSip',1)
+assert(Rules.BagUsed(cocoaDonor)==2)
+for expected=1,2 do
+ local cup=Service.RemoveOne(cocoaDonor,'HotChocolates')
+ assert(cup.Charges==expected and Service.GiveOne(cocoaReceiver,cup))
+end
+assert(Rules.CocoaSips(cocoaDonor)==0 and Rules.BagUsed(cocoaDonor)==0)
+assert(cocoaReceiver:GetAttribute('HotChocolates')==2 and Rules.CocoaSips(cocoaReceiver)==1)
+print('PASS bin transfers preserve full and half-finished cups and Bag space')

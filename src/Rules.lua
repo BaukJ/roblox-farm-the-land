@@ -21,6 +21,10 @@ end
 function Rules.DrinkWrite(player,wear)
  for i,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses"} do player:SetAttribute(key,wear[i]) end
 end
+function Rules.CocoaSips(player)
+ if (player:GetAttribute("HotChocolates") or 0)<1 then return 0 end
+ return (player:GetAttribute("CocoaOneSip") or 0)>0 and 1 or 2
+end
 function Rules.DrinkCharges(player)
  if (player:GetAttribute("EnergyDrinks") or 0)<1 then return 0 end
  for i,n in Rules.DrinkRead(player) do if n>0 then return i end end
@@ -99,7 +103,7 @@ function Rules.Count(folder)
 end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
- return (player:GetAttribute("SpiderLegs") or 0)+Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("Torches") or 0)+(player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("Snowballs") or 0)+(player:GetAttribute("TeleportCrystals") or 0)+math.ceil((player:GetAttribute("SpannerUses") or 0)/Config.Spanner.Uses)
+ return (player:GetAttribute("SpiderLegs") or 0)+Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("Torches") or 0)+(player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("Snowballs") or 0)+(player:GetAttribute("HotChocolates") or 0)+(player:GetAttribute("TeleportCrystals") or 0)+math.ceil((player:GetAttribute("SpannerUses") or 0)/Config.Spanner.Uses)
 end
 function Rules.Build(key)
  if typeof(key)~="string" or #key>40 then return end

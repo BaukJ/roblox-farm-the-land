@@ -5,7 +5,7 @@ local cached={}
 local current
 local function capture(tool)
  if not tool:IsA("Tool") then return end
- local kind=tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink"
+ local kind=tool:GetAttribute("HotChocolateTool") and "HotChocolate" or tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink"
  local handle=tool:FindFirstChild("Handle")
  if not kind or not handle then return end
  -- Use authored can offsets: ChildAdded may run before equipped physics settles.
@@ -38,7 +38,7 @@ local function play(kind)
  local head=character and character:FindFirstChild("Head")
  local hand=character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
  if not humanoid or humanoid.Health<=0 or not head or not hand or not cached[kind] then return end
- local model=Instance.new("Model");model.Name=kind=="Bread" and "Eating bread" or "Drinking energy drink";model.Parent=workspace
+ local model=Instance.new("Model");model.Name=kind=="Bread" and "Eating bread" or kind=="HotChocolate" and "Drinking hot chocolate" or "Drinking energy drink";model.Parent=workspace
  local parts={}
  for _,entry in cached[kind] do local p=entry.Part:Clone();p.Parent=model;table.insert(parts,{Part=p,Offset=entry.Offset}) end
  local joints={}
@@ -47,7 +47,7 @@ local function play(kind)
  end end
  local hidden={}
  local tool=character:FindFirstChildOfClass("Tool")
- if tool and (tool:GetAttribute("BreadTool") or tool:GetAttribute("EnergyDrinkTool")) then
+ if tool and (tool:GetAttribute("BreadTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("HotChocolateTool")) then
   for _,p in tool:GetDescendants() do if p:IsA("BasePart") then p.LocalTransparencyModifier=1;table.insert(hidden,p) end end
  end
  current={Model=model,Parts=parts,Joints=joints,Hidden=hidden,Start=os.clock(),Head=head,Hand=hand,Humanoid=humanoid,Kind=kind}
@@ -67,6 +67,12 @@ RunService.RenderStepped:Connect(function()
  end
  local rest=c.Hand.CFrame*CFrame.new(0,-.35,0)
  local mouth=c.Head.CFrame*CFrame.new(.32,-.35,-.65)
+ if c.Kind=="HotChocolate" then
+  local rim=c.Head.CFrame*CFrame.new(.05,-.32,-.59)*CFrame.Angles(.82,0,0)
+  local cup=rest:Lerp(rim*CFrame.new(0,-.39,0),lift)*CFrame.Angles(0,0,math.pi/2)
+  for _,entry in c.Parts do entry.Part.CFrame=cup*entry.Offset end
+  return
+ end
  local pose=rest:Lerp(mouth,lift)
  local bob=math.sin(elapsed*18)*.04*lift
  pose=pose*CFrame.new(0,bob,0)*(c.Kind=="EnergyDrink" and CFrame.Angles(0,0,math.rad(90))*CFrame.Angles(0,0,-.5*lift) or CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0))

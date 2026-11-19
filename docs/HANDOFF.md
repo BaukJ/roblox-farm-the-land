@@ -1,5 +1,12 @@
 ## 10 November 2026 - Tier strength, yields and equipment info
 
+## 19 November 2026 - Mrs. Claus and hot chocolate
+
+Holly Lodge has a cocoa counter and Mrs. Claus. Her walk-up dialogue offers one cup for five carried snowballs. The server checks season, sight, range, stock and the offer again under the profile lock. Cups take one Bag space and preserve partial sips in saves, lost bags and shared bins. Each cup has two sips of up to 50 energy and uses the equipped Drink action with a custom ceramic mug and sip pose.
+
+RunCore, RunSharedBin, RunSnowballs and RunHotChocolate passed. The canonical place was rebuilt and existing Studio received the Rojo sources and version 12 lodge refresh. Studio Edit verified 264 floor and headroom samples, sight from the counter approach, the character and compact 380-pixel offer, native mug welds and isolated 50-energy sips. The camera was restored and the review overlay removed. Live avatar drinking, an end-to-end player trade and physical touch remain unverified. No publication or push.
+
+
 The 21 ore tiers use strength5–105; all22 progression pickaxes and22 heads use5–110. Rules.Yield owns the requested deterministic diminishing-returns formula. Clay yields1/1/2 at tiers1/2/3 and14 at22. Snow remains an Iron equivalent; Mud remains a tier1 test ore. Passage IDs/requirements retain their existing encoding and resolve to the matching pickaxe. Explicit EnergyCost, WearCost and XP preserve their old values; maximum durability remains byte-for-byte numerically equal to the baseline for every tool/head, preserving stack and partial wear.
 
 Pickaxe info adds durability (current/max in Bag). Heads have info in the build preview and picker; fitted engine/frame determine active per-head mining interval. Bagged miners show a complete machine picture, fitted head name, strength, current/max durability, base/active speed, basket capacity and the same per-head yield table. Twin frames retain twice the output per engine cycle, represented as half the effective per-head interval.
