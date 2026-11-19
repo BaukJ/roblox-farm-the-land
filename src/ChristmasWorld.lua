@@ -1,5 +1,5 @@
 -- Repeat-safe seasonal scenery; the shared entrance is reused in different months.
-local World={Version=13}
+local World={Version=14}
 local function addMrsClaus(world,I,V,CF,C,E,U)
  local lodge=world:FindFirstChild('Holly Lodge')
  local floor=lodge and lodge:FindFirstChild('Lodge floor')
@@ -133,10 +133,13 @@ function World.Upgrade(map,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3;local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild('Christmas valley');if old and old:GetAttribute('ChristmasVersion')==World.Version then return old end
  local version=old and old:GetAttribute('ChristmasVersion')
- if version==10 or version==11 or version==12 then
+ if version and version>=10 and version<World.Version then
   if version==10 then enableSnowMining(old,I) end
   if version<12 then addMrsClaus(old,I,V,CF,C,E,U) end
-  configureElves(old,I,V,CF)
+  if version<13 then configureElves(old,I,V,CF) end
+  local lodge=old:FindFirstChild('Holly Lodge')
+  local sign=lodge and lodge:FindFirstChild('Lodge welcome board')
+  if sign then sign:Destroy() end
   old:SetAttribute('ChristmasVersion',World.Version)
   return old
  end
@@ -240,7 +243,6 @@ function World.Upgrade(map,api)
   end
   part('Door lintel',V.new(14,3,1),base*CF.new(0,14.5,-24),wood,E.Material.WoodPlanks,true,model)
   part('Red lodge runner',V.new(10,.05,32),base*CF.new(0,.53,-6),red,E.Material.Fabric,false,model)
-  local sign=part('Lodge welcome board',V.new(15,2,.4),base*CF.new(0,12,-24.7),green,nil,false,model);label(sign,'Lodge name',name,170,25,2)
   for n=-5,5 do local bulb=ball('Lodge fairy light',.6,base*CF.new(n*5.5,15.6,-25),n%2==0 and red or gold,model);bulb.Material=E.Material.Neon end
   local lamp=part('Lodge ceiling lamp',V.new(2,1,2),base*CF.new(0,13,0),gold,E.Material.Neon,false,model)
   local light=I.new('PointLight');light.Color=gold;light.Range=45;light.Brightness=1.5;light.Parent=lamp

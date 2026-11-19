@@ -1,6 +1,7 @@
 -- Cosmetic only: the server confirms consumption before any eating/drinking motion.
 local player=game.Players.LocalPlayer
 local RunService=game:GetService("RunService")
+local Audio=require(game.ReplicatedStorage.Mining.Audio)
 local cached={}
 local current
 local function capture(tool)
@@ -53,7 +54,25 @@ local function play(kind)
  current={Model=model,Parts=parts,Joints=joints,Hidden=hidden,Start=os.clock(),Head=head,Hand=hand,Humanoid=humanoid,Kind=kind}
 end
 player:GetAttributeChangedSignal("ConsumedSequence"):Connect(function()
- task.defer(function() play(player:GetAttribute("ConsumedKind")) end)
+ task.defer(function()
+  local kind=player:GetAttribute("ConsumedKind")
+  if kind~="Bread" and kind~="HotChocolate" and kind~="EnergyDrink" then return end
+  local character=player.Character
+  local head=character and character:FindFirstChild("Head")
+  local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+  play(kind)
+  if not head or not humanoid then return end
+  local function cue(name,delay)
+   task.delay(delay,function()
+    if player.Character==character and head.Parent and humanoid.Health>0 then Audio.Play(name,head) end
+   end)
+  end
+  if kind=="Bread" then
+   cue("Bite",.32);cue("Chew",.57)
+  else
+   cue("Sip",.31);cue("Swallow",.49)
+  end
+ end)
 end)
 RunService.RenderStepped:Connect(function()
  local c=current;if not c then return end

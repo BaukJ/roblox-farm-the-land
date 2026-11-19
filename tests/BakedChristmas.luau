@@ -39,6 +39,7 @@ for _,v in world:GetDescendants() do
  end
 end
 assert(hats==168 and rightTrees>=24,'Seven round cone hats and widened right tree line')
+assert(not world['Holly Lodge']:FindFirstChild('Lodge welcome board'))
 local lodgeAt=world:GetAttribute('SeasonFrame'):PointToObjectSpace(world['Holly Lodge']['Lodge floor'].CFrame.Position);assert(lodgeAt.X==91,'Lodge must be on the left while entering along +Z')
 assert(seats==6 and hills==35 and hearths==1,'Lodge seats, fireplaces and all 35 perimeter mounds')
 assert(world:GetAttribute('SeasonMinX')==-95 and world:GetAttribute('SeasonMaxX')==180)

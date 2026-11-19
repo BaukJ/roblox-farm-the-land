@@ -21,7 +21,10 @@ local function show(player)
  for n=1,28 do local p=part(model,"Swirling orb spark",Vector3.one*(n%3==0 and .16 or .09),n%2==0 and cyan or violet);p.Shape=Enum.PartType.Ball;table.insert(motes,p) end
  local core=part(model,"Portal glow",Vector3.new(.035,4.5,4.5),cyan);core.Shape=Enum.PartType.Cylinder;core.Transparency=.85
  core.CFrame=CFrame.new(origin-Vector3.new(0,2.7,0))*CFrame.Angles(0,0,math.pi/2)
- Audio.Play("Teleport",core)
+ Audio.Play(arriving and "TeleportArrive" or "Teleport",core)
+ task.delay(arriving and .05 or .22,function()
+  if core.Parent then Audio.Play("PortalChime",core) end
+ end)
  table.insert(effects,{Model=model,Origin=origin,Rings=rings,Motes=motes,Core=core,Start=os.clock(),Duration=arriving and 1.25 or 2.1,Arriving=arriving})
 end
 local connections={}

@@ -1,3 +1,9 @@
+## 19 November 2026 - Lodge sign and item sounds
+
+ChristmasWorld v14 removes the sign above Holly Lodge's entrance, including in older Studio drafts. Confirmed drink and food uses play timed sip/swallow or bite/chew cues. Village teleport orb effects play a whoosh and chime at departure and arrival. The cues use bundled Roblox samples.
+
+RunCore, RunMusic, BakedChristmas and Luau compilation passed. The place was rebuilt and the open Studio scene refreshed. Studio Edit verified the sign was gone and all seven sound layers loaded and played. End-to-end in-game sound timing and mix remain unverified. No publication or push.
+
 ## 19 November 2026 - Fuller theme and Christmas music
 
 The existing melody keeps its tempo and phrasing. Longer bass and harmony notes and a quiet inner voice carry the arrangement between phrases. Christmas Valley brings in bright offbeat bells through the existing synchronized crossfade. The graveyard retains a sparser backing.
