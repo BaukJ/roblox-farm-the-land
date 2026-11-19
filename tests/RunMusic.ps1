@@ -22,7 +22,7 @@ assert(grave.Darkness==1 and grave.Minor and grave.Register==-12)
 assert(village[1].Pitch%12==deep[1].Pitch%12,'Shared opening motif lost')
 assert(Score.Events(Score.Profile('Mine',4),2)[1].Pitch==16)
 assert(Score.Events(Score.Profile('Mine',10),2)[1].Pitch==3,'Deep minor third missing')
-assert(#Score.Events(grave,13)<#Score.Events(Score.Profile('Village'),13),'Graveyard needs breathing space')
+assert(#Score.Events(grave,14)<#Score.Events(Score.Profile('Village'),14),'Graveyard needs breathing space')
 local villageProfile=Score.Profile('Village')
 local christmas=Score.Profile('Christmas')
 for step=0,127 do
@@ -32,19 +32,23 @@ for step=0,127 do
  if normal[1] and normal[1].Voice=='Melody' then
   assert(festive[1].Voice=='Melody' and festive[1].Pitch==normal[1].Pitch,'Christmas melody changed')
  end
- local bellCount=0
- for _,event in festive do
-  if event.Voice=='Bell' then
-   assert(event.Pitch>=12 and event.Pitch<=33 and event.Gain<=.05)
-   bellCount+=1
+ for _,events in {normal,festive,Score.Events(grave,step),Score.Events(Score.Profile('Mine',10),step)} do
+  for _,event in events do
+   if event.Voice~='Melody' then
+    assert(step%8==0,'Backing should enter with each bar')
+    assert(event.Voice=='Bass' or event.Voice=='Harmony')
+    assert(event.Pitch<7 and event.Length>=1.9,'Backing must stay low and sustained')
+   end
   end
  end
- assert(bellCount==step%2,'Christmas bells should play on the offbeats')
 end
-assert(village[2].Length>=4*Score.Tick,'Bass should bridge half-bar changes')
+assert(village[1].Length==.42 and village[1].Gain==.14,'Original lead envelope changed')
+assert(village[2].Length>=8*Score.Tick,'Bass should bridge bar changes')
 assert(village[3].Length>=8*Score.Tick,'Harmony should bridge bar changes')
+local festiveOpening=Score.Events(christmas,0)
+assert(#festiveOpening==4 and festiveOpening[4].Pitch==-5 and festiveOpening[4].Length>=8*Score.Tick)
 assert(Score.Events(grave,0)[3].Length<8*Score.Tick,'Graveyard harmony should stay sparse')
-print('PASS music: shared melody, sustained backing, Christmas bells, mine depth, sparse graveyard and voice bounds')
+print('PASS music: original lead, sustained low backing, Christmas harmony, mine depth and sparse graveyard')
 '@
 $target=Join-Path $root '.tools/MusicTests.lua'
 [IO.File]::WriteAllText($target,"local Score=(function()`n"+$source+"`nend)()`n"+$checks)

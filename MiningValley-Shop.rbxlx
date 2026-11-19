@@ -1326,8 +1326,6 @@ local melody={
  {12,0,16,19,0,14,11,0},{12,0,0,0,0,0,0,0},
 }
 local roots={0,0,5,7,9,7,5,0,0,9,5,7,9,5,7,0}
-local arpeggio={0,7,12,4}
-local bells={12,19,16,24}
 function Score.Profile(kind,index)
  local depth=kind==&apos;Mine&apos; and math.clamp(index or 1,1,10) or 0
  local darkness=kind==&apos;Graveyard&apos; and 1 or math.max(0,depth-4)/6
@@ -1351,32 +1349,18 @@ function Score.Events(p,step)
  -- Melody keeps its rhythm and opening rising figure in every arrangement.
  local m=melody[bar][pulse]
  if m~=0 and not (graveyard and bar%2==0 and pulse&gt;4) then
-  add(m,.14-p.Darkness*.025,.60+p.Darkness*.24,&apos;Melody&apos;)
+  add(m,.14-p.Darkness*.025,.42+p.Darkness*.42,&apos;Melody&apos;)
  end
- if pulse==1 or pulse==5 then
-  add(root-24+(pulse==5 and 7 or 0),.10,graveyard and .95 or 1.30,&apos;Bass&apos;)
- end
+ -- Voice the backing low and let each chord ring into the next bar.
  if pulse==1 then
-  local length=graveyard and 1.9 or 2.55
-  add(root-12,.038,length,&apos;Harmony&apos;)
-  add(root-8,.032,length,&apos;Harmony&apos;)
-  add(root-5,.03,length,&apos;Harmony&apos;)
+  local length=graveyard and 1.9 or 2.8
+  add(root-24,.085,length,&apos;Bass&apos;)
+  local third=root==9 and 3 or 4
+  add(root+third-12,.034,length,&apos;Harmony&apos;)
+  if p.Kind==&apos;Christmas&apos; then
+   add(root-5,.022,length,&apos;Harmony&apos;)
+  end
  end
- -- Offbeat upper chord tones give Christmas a bell rhythm around the melody.
- if p.Kind==&apos;Christmas&apos; and pulse%2==0 then
-  add(root+bells[pulse/2],pulse%4==0 and .050 or .035,.43,&apos;Bell&apos;)
- elseif p.Darkness==0 and pulse%2==0 then
-  add(root+arpeggio[pulse/2],p.Kind==&apos;Village&apos; and .055 or .045,.39,&apos;Arpeggio&apos;)
- elseif p.Darkness&gt;0 and pulse==7 then
-  add(root+7,.035,.8,&apos;Echo&apos;)
- end
- -- A low inner voice carries the chord through the second half of each bar.
- if not graveyard and pulse==5 then
-  add(root-5,.024,1.35,&apos;Harmony&apos;)
- end
- -- Suspended seconds begin after room4; deepest rooms add a quiet tritone.
- if p.Darkness&gt;0 and pulse==3 then add(root+2,.025*p.Darkness,1.2,&apos;Suspension&apos;) end
- if p.Darkness&gt;=.8 and bar%4==0 and pulse==7 then add(root+6,.025,1.5,&apos;Unease&apos;) end
  return events
 end
 return Score
@@ -12430,11 +12414,12 @@ end
 local function note(layer,event)
  local sound=Instance.new(&quot;Sound&quot;);sound.Name=&quot;ValleyTheme&quot;..event.Voice;sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.PlaybackSpeed=.65*2^(event.Pitch/12);sound.Volume=0;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
  sound.Looped=true;sound:Play()
- local attack=event.Voice==&apos;Harmony&apos; and .18 or event.Voice==&apos;Bell&apos; and .008 or .025
+ local backing=event.Voice~=&apos;Melody&apos;
+ local attack=backing and .24 or .025
  Tween:Create(sound,TweenInfo.new(attack),{Volume=event.Gain}):Play()
  task.delay(attack,function()
   if sound.Parent then
-   local easing=event.Voice==&apos;Harmony&apos; and layer.Profile.Kind~=&apos;Graveyard&apos; and Enum.EasingDirection.InOut or Enum.EasingDirection.Out
+   local easing=backing and layer.Profile.Kind~=&apos;Graveyard&apos; and Enum.EasingDirection.InOut or Enum.EasingDirection.Out
    Tween:Create(sound,TweenInfo.new(event.Length,Enum.EasingStyle.Sine,easing),{Volume=0}):Play()
   end
  end)

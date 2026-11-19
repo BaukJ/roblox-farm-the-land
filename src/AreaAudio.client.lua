@@ -69,11 +69,12 @@ end
 local function note(layer,event)
  local sound=Instance.new("Sound");sound.Name="ValleyTheme"..event.Voice;sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.PlaybackSpeed=.65*2^(event.Pitch/12);sound.Volume=0;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
  sound.Looped=true;sound:Play()
- local attack=event.Voice=='Harmony' and .18 or event.Voice=='Bell' and .008 or .025
+ local backing=event.Voice~='Melody'
+ local attack=backing and .24 or .025
  Tween:Create(sound,TweenInfo.new(attack),{Volume=event.Gain}):Play()
  task.delay(attack,function()
   if sound.Parent then
-   local easing=event.Voice=='Harmony' and layer.Profile.Kind~='Graveyard' and Enum.EasingDirection.InOut or Enum.EasingDirection.Out
+   local easing=backing and layer.Profile.Kind~='Graveyard' and Enum.EasingDirection.InOut or Enum.EasingDirection.Out
    Tween:Create(sound,TweenInfo.new(event.Length,Enum.EasingStyle.Sine,easing),{Volume=0}):Play()
   end
  end)
