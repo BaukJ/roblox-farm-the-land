@@ -7,7 +7,7 @@ def stamp(y, m, d):
     return int(datetime(y, m, d, tzinfo=timezone.utc).timestamp())
 fixtures = []
 for year in range(2024, 2041):
-    for month, day in [(1,1),(1,10),(1,20),(2,1),(2,2),(11,14),(11,25),(10,1),(10,15),(11,1),(12,1),(11,10),(12,15)]:
+    for month, day in [(1,1),(1,10),(1,20),(2,1),(2,2),(11,14),(11,25),(10,1),(10,15),(11,1),(12,1),(11,10),(12,15),(12,25)]:
         fixtures.append((year, month, day, stamp(year, month, day)))
 rows = ','.join('{%d,%d,%d,%d}' % row for row in fixtures)
 bundle = """
@@ -138,6 +138,34 @@ assert(not attrs.ChristmasVisible,'Scheduled boundary after override must use ne
 print('PASS positive/negative/zero date offsets, live seconds, invalid input, instant access/visibility refresh and rescheduled boundary')
 print('PASS actual seasonal service startup, hide/show, access, retained models and reopening after 11 years')
 """.replace('SERVICE', service).replace('CLOCKSOURCE', (root / 'src/EventClock.lua').read_text(encoding='utf-8'))
+santa = (root / 'src/SantaService.lua').read_text(encoding='utf-8')
+bundle += """
+local Santa=(function()
+ local script={Parent={}}
+ local function require() return Schedule end
+SANTA_SOURCE
+end)()
+clock=DateTime.fromUniversalTime(2026,11,1).UnixTimestamp
+assert(Seasons.SetDays(24))
+local phase,year=Santa.Offer(Clock.Now())
+assert(phase=='Waiting' and year==2026,'November opening must not unlock Santa')
+clock=DateTime.fromUniversalTime(2026,12,25).UnixTimestamp-1
+assert(Seasons.SetDays(0))
+assert(Santa.Offer(Clock.Now())=='Waiting','Gift must wait until midnight UTC')
+clock+=1
+assert(Santa.Offer(Clock.Now(),2025)=='Ready','Previous season claim must not block this season')
+assert(Santa.Offer(Clock.Now(),2026)=='Claimed')
+assert(Seasons.SetDays(-1))
+assert(Santa.Offer(Clock.Now())=='Waiting','Rewinding the override must relock the gift')
+clock=DateTime.fromUniversalTime(2027,1,1).UnixTimestamp
+assert(Seasons.SetDays(0))
+phase,year=Santa.Offer(Clock.Now())
+assert(phase=='Ready' and year==2026,'January must retain the December claim year')
+assert(Santa.Offer(Clock.Now(),2026)=='Claimed')
+clock=DateTime.fromUniversalTime(2027,2,2).UnixTimestamp
+assert(Santa.Offer(Clock.Now())==nil,'Santa must close with the valley')
+print('PASS Santa gift unlock, override rewind, UTC midnight and New Year claim continuity')
+""".replace('SANTA_SOURCE', santa)
 target = root / '.tools/EventScheduleTests.lua'
 target.write_text(bundle, encoding='utf-8')
 subprocess.run([str(root / '.tools/luau/luau.exe'), str(target)], check=True)

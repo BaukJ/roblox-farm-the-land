@@ -17,7 +17,7 @@ function Schedule.State(id,now)
    dates[key]=date;previous=date
   end
   if now>=dates.Visible and now<dates.Ends then
-   return {Visible=true,Open=now>=dates.Opens,Countdown=now<dates.Opens and 'Starts in ' or now>=dates.Closing and 'Ends in ' or nil,
+   return {Visible=true,Open=now>=dates.Opens,SeasonYear=first,Countdown=now<dates.Opens and 'Starts in ' or now>=dates.Closing and 'Ends in ' or nil,
     Deadline=now<dates.Opens and dates.Opens or dates.Ends,NextChange=now<dates.Opens and dates.Opens or now<dates.Closing and dates.Closing or dates.Ends}
   end
   if dates.Visible>now and (not upcoming or dates.Visible<upcoming) then upcoming=dates.Visible end

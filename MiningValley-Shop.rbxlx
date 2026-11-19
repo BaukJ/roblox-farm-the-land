@@ -766,7 +766,7 @@ function Schedule.State(id,now)
    dates[key]=date;previous=date
   end
   if now&gt;=dates.Visible and now&lt;dates.Ends then
-   return {Visible=true,Open=now&gt;=dates.Opens,Countdown=now&lt;dates.Opens and &apos;Starts in &apos; or now&gt;=dates.Closing and &apos;Ends in &apos; or nil,
+   return {Visible=true,Open=now&gt;=dates.Opens,SeasonYear=first,Countdown=now&lt;dates.Opens and &apos;Starts in &apos; or now&gt;=dates.Closing and &apos;Ends in &apos; or nil,
     Deadline=now&lt;dates.Opens and dates.Opens or dates.Ends,NextChange=now&lt;dates.Opens and dates.Opens or now&lt;dates.Closing and dates.Closing or dates.Ends}
   end
   if dates.Visible&gt;now and (not upcoming or dates.Visible&lt;upcoming) then upcoming=dates.Visible end
@@ -9634,11 +9634,12 @@ local visits=setmetatable({},{__mode=&quot;k&quot;})
 local busy=setmetatable({},{__mode=&quot;k&quot;})
 
 function Service.Offer(now,claimedYear)
- if not Schedule.State(&quot;Christmas&quot;,now).Open then return end
- local date=DateTime.fromUnixTimestamp(now):ToUniversalTime()
- local year=date.Month==12 and date.Year or date.Year-1
+ local season=Schedule.State(&quot;Christmas&quot;,now)
+ if not season.Open then return end
+ local year=season.SeasonYear
+ local giftOpens=DateTime.fromUniversalTime(year,12,25,0,0,0).UnixTimestamp
+ if now&lt;giftOpens then return &quot;Waiting&quot;,year end
  if (claimedYear or 0)&gt;=year then return &quot;Claimed&quot;,year end
- if date.Month==12 and date.Day&lt;25 then return &quot;Waiting&quot;,year end
  return &quot;Ready&quot;,year
 end
 

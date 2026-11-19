@@ -1,3 +1,9 @@
+## 19 November 2026 - Santa gift date gate
+
+Santa uses the active Christmas season's year and the server's effective calendar to unlock the Snow Pickaxe at midnight UTC on 25 December. The November opening and a date override back into the waiting period both keep the gift locked. January retains the December claim year.
+
+RunCore, RunEventSchedule and RunHotChocolate passed. The place was rebuilt and the Rojo mapping regenerated. Studio was in an existing Play session, so Edit synchronization and a native claim were left unverified. No profile changes, publication or push.
+
 ## 19 November 2026 - Simpler backing for the valley theme
 
 Restored the original lead envelope and replaced the short accompaniment figures with low bass and harmony that start once per bar. Christmas Valley adds a quiet held fifth and keeps its brighter filtering.

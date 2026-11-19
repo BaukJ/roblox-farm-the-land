@@ -19,11 +19,12 @@ local visits=setmetatable({},{__mode="k"})
 local busy=setmetatable({},{__mode="k"})
 
 function Service.Offer(now,claimedYear)
- if not Schedule.State("Christmas",now).Open then return end
- local date=DateTime.fromUnixTimestamp(now):ToUniversalTime()
- local year=date.Month==12 and date.Year or date.Year-1
+ local season=Schedule.State("Christmas",now)
+ if not season.Open then return end
+ local year=season.SeasonYear
+ local giftOpens=DateTime.fromUniversalTime(year,12,25,0,0,0).UnixTimestamp
+ if now<giftOpens then return "Waiting",year end
  if (claimedYear or 0)>=year then return "Claimed",year end
- if date.Month==12 and date.Day<25 then return "Waiting",year end
  return "Ready",year
 end
 
