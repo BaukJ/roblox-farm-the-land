@@ -1,7 +1,7 @@
 local fs=require("@lune/fs")
 local r=require("@lune/roblox")
 local S=require("../src/RoomScenery")
-local game=r.deserializePlace(fs.readFile("MiningValley-Shop.rbxlx"))
+local game=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx"))
 local map=game:GetService("Workspace").MiningValley
 local streams,total,willow=0,0,nil
 local frames={}

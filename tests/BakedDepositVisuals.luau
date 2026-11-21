@@ -1,7 +1,7 @@
 -- Exercise the actual shipped geometry rather than a simplified sibling fixture.
 local fs=require('@lune/fs');local r=require('@lune/roblox')
 local Visuals=require('../src/DepositVisuals')
-local map=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx')):GetService('Workspace').MiningValley
+local map=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx')):GetService('Workspace').MiningValley
 local deposits,veins=0,{}
 for _,wall in map:GetChildren() do if wall:IsA('BasePart') and wall:GetAttribute('OreType') then
  local found=Visuals.Veins(wall)

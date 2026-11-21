@@ -1,6 +1,6 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
-local input=require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'
+local input=require('@lune/process').args[1] or 'FarmTheLand.rbxlx'
 local game=r.deserializePlace(fs.readFile(input));local map=game:GetService('Workspace').MiningValley
 local builder=require('../src/EventEntrance');local api=table.clone(r);api.Gate=require('../src/EventGate')
 local path=builder.Upgrade(map,api);assert(builder.Upgrade(map,api)==path,'Path must be repeat-safe')

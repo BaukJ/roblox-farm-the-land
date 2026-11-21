@@ -1,6 +1,6 @@
 local fs=require("@lune/fs");local r=require("@lune/roblox")
 local S=require("../src/MountainScenery")
-local place=r.deserializePlace(fs.readFile("MiningValley-Shop.rbxlx"));local workspace=place:GetService("Workspace");local map=workspace.MiningValley
+local place=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx"));local workspace=place:GetService("Workspace");local map=workspace.MiningValley
 local templates=place:GetService("ServerStorage").AlpineMountainTemplates
 assert(#templates:GetChildren()==2)
 for _,v in templates:GetDescendants() do assert(v:IsA("MeshPart") or v:IsA("SurfaceAppearance"),"Unexpected imported behaviour") end

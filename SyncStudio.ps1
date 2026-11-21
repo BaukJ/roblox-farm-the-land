@@ -29,15 +29,15 @@ foreach ($entry in Get-MiningValleyScripts) {
 }
 
 $project = [ordered]@{
-    name = 'Mining Valley scripts'
+    name = 'Farm the Land scripts'
     serveAddress = '127.0.0.1'
-    servePlaceIds = @(0, 77987254689440L)
+    servePlaceIds = @(0)
     emitLegacyScripts = $true
     tree = $tree
 }
 $toolsDir = Join-Path $PSScriptRoot '.tools'
 [void][IO.Directory]::CreateDirectory($toolsDir)
-$projectPath = Join-Path $toolsDir 'mining-valley.project.json'
+$projectPath = Join-Path $toolsDir 'farm-the-land.project.json'
 [IO.File]::WriteAllText($projectPath, ($project | ConvertTo-Json -Depth 10))
 if ($ProjectOnly) {
     Write-Output $projectPath

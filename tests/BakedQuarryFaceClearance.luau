@@ -1,5 +1,5 @@
 -- Supplemental conservative box samples; native floor/raycast and visual checks remain required.
-local fs=require('@lune/fs');local r=require('@lune/roblox');local m=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx')):GetService('Workspace').MiningValley
+local fs=require('@lune/fs');local r=require('@lune/roblox');local m=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx')):GetService('Workspace').MiningValley
 for _,name in {'LimestoneQuarryWest','LimestoneQuarryNorth'} do
  local wall=m[name];local blockers={}
  for _,x in {-7,0,7} do for _,z in {-9,-14,-20} do for _,y in {-3.5,.5} do

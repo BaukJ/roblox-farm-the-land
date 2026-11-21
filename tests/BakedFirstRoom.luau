@@ -1,5 +1,5 @@
 local fs=require('@lune/fs');local r=require('@lune/roblox');local B=require('../src/FirstRoom');local Visuals=require('../src/DepositVisuals')
-local place=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local map=place:GetService('Workspace').MiningValley
+local place=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local map=place:GetService('Workspace').MiningValley
 local before=r.deserializePlace(fs.readFile('.tools/BeforeFirstRoom.rbxlx')):GetService('Workspace').MiningValley
 local room=map.ExplorationRooms['Willow Clay Quarry'];local center=room:GetAttribute('Center')
 local model=room['First room workings'];assert(B.Upgrade(map,r)==model)

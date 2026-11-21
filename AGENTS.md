@@ -2,7 +2,7 @@
 
 ## Start here
 
-This is Mining Valley, a Roblox idle mining game developed collaboratively with BaukMaster. Read these before changing relevant systems:
+This is Farm the Land, a Roblox farming game being built from Mining Valley's working game. Read the Farm README and the inherited docs before changing relevant systems. The inherited mining design describes the starting baseline and supplies shared-system context.
 
 1. `docs/HANDOFF.md` for the last verified state, pending work and rollback points.
 2. `docs/CURRENT_DESIGN.md` for accepted product behaviour.
@@ -14,16 +14,17 @@ Current explicit user requests take precedence over these documents. When a new 
 
 ## Workspace and collaboration
 
-- The canonical repository is `D:\work\roblox\mining-valley`, not the former OneDrive/Documents/ChatGPT/Roblox folder. Work in the canonical repo. Do not create another project copy or another Studio window by accident.
+- The canonical repository is `D:\work\roblox\farm-the-land`. The local `upstream` remote points to Mining Valley. Work in the canonical repo. Do not create another project copy or another Studio window by accident.
 - Inspect Git status before edits; preserve unrelated user work. Commit completed changes in coherent parts, especially layout and economy revisions, so the user can roll back. Do not automatically push or publish.
 - Use the existing Git author configuration. Never invent an identity or overwrite global Git settings.
 - Be autonomous on authorized implementation, reversible edits and relevant checks. Avoid repeated permission questions. Ask only for missing decisions/access that actually blocks work.
 - Explain changes in plain language. The user prefers concise progress updates and a completed result, not implementation jargon or a plan without execution.
 - Do not create subagents unless the user or an applicable instruction explicitly requests delegation.
+- Record useful shared fixes in TO-BE-BACKPORTED.txt. Apply them upstream only when requested.
 
 ## Implementation rules
 
-- `src/` is the source of truth. Update the source files, synchronize Studio when available using `./SyncStudio.cmd` and the Rojo plugin, and rebuild the tracked `MiningValley-Shop.rbxlx`. See the [Rojo setup](docs/DEVELOPMENT.md#rojo-script-sync). Never fix only the loaded Studio copy.
+- `src/` is the source of truth. Update the source files, synchronize Studio when available using `./SyncStudio.cmd` and the Rojo plugin, and rebuild the tracked `FarmTheLand.rbxlx`. See the [Rojo setup](docs/DEVELOPMENT.md#rojo-script-sync). Never fix only the loaded Studio copy.
 - Keep configuration, pure progression/rules, server transactions, persistence, client UI and visuals separate. Follow the existing modules; do not consolidate everything into one script.
 - The server owns permissions, money, XP, inventory, durability, mining completion, recipes, range checks, timing and capacity checks. Clients request actions and display results. Never trust client amounts, prices, admin flags or item IDs without validation.
 - Keep save and placement IDs stable. Preserve possessions/wear/ore overflow during migrations. Never wipe a profile or fabricate progression just to accommodate a refactor or balance change.

@@ -1,0 +1,22 @@
+local Catalog = require("../src/FarmCatalog")
+local Plots = require("../src/FarmPlots")
+
+local wheat = Catalog.Crops.Wheat
+assert(Catalog.StartingCoins == 1 and wheat.Price == 1 and wheat.UnitPrice * wheat.Yield == 2)
+for _, category in {"Grains", "Saplings"} do
+	local previous = 0
+	for _, crop in Catalog.Order[category] do
+		assert(crop.Price > previous and crop.Yield >= 2 and crop.Yield <= 10)
+		if category == "Grains" then assert(crop.UnitPrice == crop.Price / 2 and crop.Harvests == 1) end
+		previous = crop.Price
+	end
+end
+
+assert(Plots.Start == 10 and Plots.Cost(10) < Plots.Cost(11))
+assert(Plots.Tiles[Plots.Index["5:0"]].Height == 0)
+assert(Plots.Tiles[Plots.Index["6:0"]].Height == .8)
+assert(Plots.Tiles[Plots.Index["11:0"]].Height == 1.6)
+assert(Plots.Index["22:8"] and not Plots.Index["1:8"])
+assert(not Plots.Footprint(Plots.Index["1:0"], true))
+assert(#Plots.Footprint(Plots.Index["13:0"], true) == 81)
+print("PASS: $1 wheat start, exponential catalogue, wider terraces and 9×9 tree footprint")

@@ -404,18 +404,18 @@ function Walk.Draw(record,torso,stride)
 end
 
 return Walk
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CommerceConfig</string><ProtectedString name="Source">-- Gem packs are the only Robux prompts. Legacy IDs still accept earlier receipts.
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CommerceConfig</string><ProtectedString name="Source">-- Add Farm the Land product and pass IDs when the new experience is ready.
 return {
  Passes={
-  DoubleXP={Id=2053788192}, -- Legacy ownership check for existing buyers.
-  SecondPouch={Id=2053619209,GemPrice=1000,Name=&quot;Second bag • unlock&quot;},
-  DoubleShelves={Id=2053547528,GemPrice=5000,Name=&quot;Double warehouse shelves&quot;},
+  DoubleXP={Id=0}, -- Legacy ownership check for existing buyers.
+  SecondPouch={Id=0,GemPrice=1000,Name=&quot;Second bag • unlock&quot;},
+  DoubleShelves={Id=0,GemPrice=5000,Name=&quot;Double warehouse shelves&quot;},
  },
  GemPackOrder={&quot;GemPile&quot;,&quot;GemBag&quot;,&quot;GemChest&quot;},
  Products={
-  GemPile={Id=3730762143,Robux=10,Gems=100,Name=&quot;Pile of Gems&quot;},
-  GemBag={Id=3730762271,Robux=45,Gems=500,Name=&quot;Bag of Gems&quot;},
-  GemChest={Id=3730762378,Robux=200,Gems=2500,Name=&quot;Chest of Gems&quot;},
+  GemPile={Id=0,Robux=10,Gems=100,Name=&quot;Pile of Gems&quot;},
+  GemBag={Id=0,Robux=45,Gems=500,Name=&quot;Bag of Gems&quot;},
+  GemChest={Id=0,Robux=200,Gems=2500,Name=&quot;Chest of Gems&quot;},
   Emberfang={Id=0,GemPrice=100,Pickaxe=true},
   Stormreaver={Id=0,GemPrice=200,Pickaxe=true},
   Venomspire={Id=0,GemPrice=350,Pickaxe=true},
@@ -423,14 +423,14 @@ return {
   Sunshard={Id=0,GemPrice=650,Pickaxe=true},
   Bloodmoon={Id=0,GemPrice=800,Pickaxe=true},
   AuroraCrown={Id=0,GemPrice=1000,Pickaxe=true},
-  DoubleFrame={Id=3723402701,GemPrice=1000,Name=&quot;Double miner frame&quot;},
-  TeleportCrystal={Id=3722507768,GemPrice=200,Name=&quot;Village teleport orb&quot;,Crystals=1},
-  TeleportCrystalPack={Id=3722508373,GemPrice=400,Name=&quot;Village teleport orbs ×3&quot;,Crystals=3},
-  SmallCoinChest={Id=3722366049,GemPrice=500,Name=&quot;Small chest of coins&quot;},
-  LargeCoinChest={Id=3722366319,GemPrice=2000,Name=&quot;Large chest of coins&quot;},
-  EnergyDrink={Id=3721702032,GemPrice=500,Name=&quot;Energy drink&quot;},
-  PedlarEnergyDrink={Id=3722009960,GemPrice=250,Name=&quot;Pedlar energy drink&quot;},
-  GoldChest={Id=3721906223,GemPrice=1000,Name=&quot;Dwarf&apos;s gold chest&quot;},
+  DoubleFrame={Id=0,GemPrice=1000,Name=&quot;Double miner frame&quot;},
+  TeleportCrystal={Id=0,GemPrice=200,Name=&quot;Village teleport orb&quot;,Crystals=1},
+  TeleportCrystalPack={Id=0,GemPrice=400,Name=&quot;Village teleport orbs ×3&quot;,Crystals=3},
+  SmallCoinChest={Id=0,GemPrice=500,Name=&quot;Small chest of coins&quot;},
+  LargeCoinChest={Id=0,GemPrice=2000,Name=&quot;Large chest of coins&quot;},
+  EnergyDrink={Id=0,GemPrice=500,Name=&quot;Energy drink&quot;},
+  PedlarEnergyDrink={Id=0,GemPrice=250,Name=&quot;Pedlar energy drink&quot;},
+  GoldChest={Id=0,GemPrice=1000,Name=&quot;Dwarf&apos;s gold chest&quot;},
  },
  DrinkUses=4,
  Pedlar={Interval=1200,Duration=300},
@@ -468,7 +468,7 @@ return Rules
  CoinFloor=&quot;Village square&quot;, CoinScatter={X=35,Z=32},
  OrbFloor=&quot;Meadow&quot;, OrbHome=&quot;CampSpawn&quot;,
  BinNames={&quot;BinLeft&quot;,&quot;BinRight&quot;},
- ProfileDataStore=&quot;MiningValley_v1&quot;, StudioProfileDataStore=&quot;MiningValley_Studio_v1&quot;, WealthDataStore=&quot;MiningValley_Wealth_v1&quot;,
+ ProfileDataStore=&quot;FarmTheLand_v1&quot;, StudioProfileDataStore=&quot;FarmTheLand_Studio_v1&quot;, WealthDataStore=&quot;FarmTheLand_Wealth_v1&quot;,
  AdminUserIds={[5868545923]=true,[11881557245]=true}, -- BaukMaster, BaukMasterTest; authorize by permanent ID, never display name.
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;,&quot;QuarryLink&quot;,&quot;QuarryLinkExit&quot;,&quot;WarehouseLink&quot;,&quot;WarehouseLinkExit&quot;},
@@ -835,6 +835,80 @@ function Schedule.Notice(now)
  return id..&apos; Event&apos;,Schedule.Caption(id,now)
 end
 return Schedule
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmCatalog</string><ProtectedString name="Source">local Catalog = { StartingCoins = 1, Crops = {}, Order = {Grains = {}, Saplings = {}} }
+
+local function add(category, id, name, produce, price, grow, ripen, yield, harvests, divisor, color)
+	local crop = {
+		Id = id, Category = category, Name = name, Produce = produce, Price = price,
+		Grow = grow, Ripen = ripen, Yield = yield, Harvests = harvests,
+		UnitPrice = price / divisor, Color = color,
+	}
+	Catalog.Crops[id] = crop
+	table.insert(Catalog.Order[category], crop)
+end
+
+add(&quot;Grains&quot;, &quot;Wheat&quot;, &quot;Wheat seed&quot;, &quot;Wheat&quot;, 1, 12, 5, 4, 1, 2, &quot;ECD17A&quot;)
+add(&quot;Grains&quot;, &quot;Barley&quot;, &quot;Barley seed&quot;, &quot;Barley&quot;, 5, 23, 8, 5, 1, 2, &quot;C8BA69&quot;)
+add(&quot;Grains&quot;, &quot;Oats&quot;, &quot;Oat seed&quot;, &quot;Oats&quot;, 25, 39, 11, 5, 1, 2, &quot;E8CCA4&quot;)
+add(&quot;Grains&quot;, &quot;Rye&quot;, &quot;Rye seed&quot;, &quot;Rye&quot;, 125, 57, 14, 6, 1, 2, &quot;A9B16F&quot;)
+add(&quot;Grains&quot;, &quot;Rice&quot;, &quot;Rice seed&quot;, &quot;Rice&quot;, 625, 75, 18, 6, 1, 2, &quot;D7E2B3&quot;)
+add(&quot;Grains&quot;, &quot;Millet&quot;, &quot;Millet seed&quot;, &quot;Millet&quot;, 3125, 95, 21, 7, 1, 2, &quot;F1BD53&quot;)
+add(&quot;Grains&quot;, &quot;Corn&quot;, &quot;Corn seed&quot;, &quot;Corn&quot;, 15625, 115, 24, 7, 1, 2, &quot;FFBB43&quot;)
+add(&quot;Grains&quot;, &quot;Sorghum&quot;, &quot;Sorghum seed&quot;, &quot;Sorghum&quot;, 78125, 140, 30, 8, 1, 2, &quot;C95E4C&quot;)
+add(&quot;Grains&quot;, &quot;Teff&quot;, &quot;Teff seed&quot;, &quot;Teff&quot;, 390625, 165, 33, 8, 1, 2, &quot;BB805C&quot;)
+add(&quot;Grains&quot;, &quot;Quinoa&quot;, &quot;Quinoa seed&quot;, &quot;Quinoa&quot;, 1953125, 185, 37, 9, 1, 2, &quot;EE9784&quot;)
+add(&quot;Grains&quot;, &quot;Amaranth&quot;, &quot;Amaranth seed&quot;, &quot;Amaranth&quot;, 9765625, 205, 42, 9, 1, 2, &quot;B45B8D&quot;)
+add(&quot;Grains&quot;, &quot;GoldenCorn&quot;, &quot;Golden corn seed&quot;, &quot;Golden corn&quot;, 48828125, 224, 46, 10, 1, 2, &quot;FFD966&quot;)
+add(&quot;Grains&quot;, &quot;SunRice&quot;, &quot;Sun rice seed&quot;, &quot;Sun rice&quot;, 244140625, 242, 50, 10, 1, 2, &quot;FFF1BD&quot;)
+add(&quot;Grains&quot;, &quot;MoonMillet&quot;, &quot;Moon millet seed&quot;, &quot;Moon millet&quot;, 1220703125, 260, 56, 10, 1, 2, &quot;AEC8F7&quot;)
+
+add(&quot;Saplings&quot;, &quot;Apple&quot;, &quot;Apple sapling&quot;, &quot;Apple&quot;, 1000, 260, 28, 4, 12, 12, &quot;E95A54&quot;)
+add(&quot;Saplings&quot;, &quot;Pear&quot;, &quot;Pear sapling&quot;, &quot;Pear&quot;, 10000, 350, 32, 5, 18, 18, &quot;D1CD68&quot;)
+add(&quot;Saplings&quot;, &quot;Orange&quot;, &quot;Orange sapling&quot;, &quot;Orange&quot;, 100000, 450, 38, 6, 24, 26, &quot;FF9B45&quot;)
+add(&quot;Saplings&quot;, &quot;Peach&quot;, &quot;Peach sapling&quot;, &quot;Peach&quot;, 1000000, 565, 47, 7, 32, 36, &quot;FFB18E&quot;)
+add(&quot;Saplings&quot;, &quot;Plum&quot;, &quot;Plum sapling&quot;, &quot;Plum&quot;, 10000000, 680, 55, 8, 44, 50, &quot;AA6CC2&quot;)
+add(&quot;Saplings&quot;, &quot;Cherry&quot;, &quot;Cherry sapling&quot;, &quot;Cherry&quot;, 100000000, 810, 64, 8, 60, 65, &quot;C83D59&quot;)
+add(&quot;Saplings&quot;, &quot;Mango&quot;, &quot;Mango sapling&quot;, &quot;Mango&quot;, 1000000000, 950, 72, 9, 80, 72, &quot;F4A95A&quot;)
+add(&quot;Saplings&quot;, &quot;Starfruit&quot;, &quot;Starfruit sapling&quot;, &quot;Starfruit&quot;, 10000000000, 1100, 82, 10, 100, 90, &quot;FFE477&quot;)
+
+return Catalog
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmPlots</string><ProtectedString name="Source">local Plots = {Start = 10, Size = 5, Depth = 25, Radius = 33, Step = .8, Tiles = {}, Index = {}}
+
+local function add(x, row)
+	local id = #Plots.Tiles + 1
+	Plots.Tiles[id] = {X = x, Row = row, Height = math.floor((row - 1) / 5) * Plots.Step}
+	Plots.Index[row .. &quot;:&quot; .. x] = id
+end
+
+for row = 1, Plots.Depth do
+	local halfWidth = math.min(9, 1 + math.max(0, math.floor((row - 3) / 2)))
+	add(0, row)
+	for x = 1, halfWidth do
+		add(-x, row)
+		add(x, row)
+	end
+end
+
+function Plots.Cost(owned)
+	return math.floor(2 * 1.065 ^ (owned - Plots.Start) * 100 + .5) / 100
+end
+
+function Plots.Footprint(id, tree)
+	local tile = Plots.Tiles[id]
+	if not tile then return end
+	if not tree then return {id} end
+	local cells = {}
+	for row = tile.Row - 4, tile.Row + 4 do
+		for x = tile.X - 4, tile.X + 4 do
+			local cell = Plots.Index[row .. &quot;:&quot; .. x]
+			if not cell then return end
+			table.insert(cells, cell)
+		end
+	end
+	return cells
+end
+
+return Plots
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ForestRules</string><ProtectedString name="Source">-- Pure shared event rules. Spider legs are bag items, never ores or mining XP.
 local Rules={LegStrength=4,LegValue=5,OrbCost=30,TorchCost=10,CorpseSeconds=300}
 function Rules.Hit(legs,damage,strength,free)

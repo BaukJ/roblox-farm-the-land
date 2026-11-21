@@ -5,6 +5,15 @@ $root = $PSScriptRoot
 $worldSources = @('WorldCollision','FirstRoom','EventEntranceStatus','ChristmasWorld','SantaWorld','SharedBinWorld','World','EventEntrance','EventGate','EventForest','MineLayout','PassageFloors','RoomScenery','RoomFinish','CopperHollow','LimestoneQuarry','RockfallRemnants','FlowerScenery','ValleyWalls','CrownIcon','LeaderboardBoard','RoutePlan','VillageDetails','Temple','Config','MountainScenery','VillageArchitecture','MinerModel','WorkshopScenery')
 $assetPath = Join-Path $root 'assets/EditableWorld.xml'
 $manifestPath = Join-Path $root 'assets/EditableWorld.sources.json'
+function Get-SourceHash([string]$path, [string]$newline) {
+    $source = [IO.File]::ReadAllText($path).Replace("`r`n", "`n").Replace("`n", $newline)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($source))).Replace('-', '')
+    } finally {
+        $sha.Dispose()
+    }
+}
 if ($BakeFrom -and $RuntimeWorld) { throw 'Choose a baked editable world or an explicit runtime-only build.' }
 if ($BakeFrom) {
     # Export a local XML place from Studio after running tools/BakeWorld.lua.
@@ -29,7 +38,7 @@ if ($BakeFrom) {
     [void][IO.Directory]::CreateDirectory((Join-Path $root 'assets'))
     [IO.File]::WriteAllText($assetPath, '<roblox version="4">' + $world.OuterXml + $lighting.OuterXml + $snapshot.roblox.SharedStrings.OuterXml + '</roblox>')
     $hashes = [ordered]@{}
-    foreach ($name in $worldSources) { $hashes[$name] = (Get-FileHash (Get-GameSourcePath "$name.lua") -Algorithm SHA256).Hash }
+    foreach ($name in $worldSources) { $hashes[$name] = (Get-SourceHash (Get-GameSourcePath "$name.lua") "`n") }
     [IO.File]::WriteAllText($manifestPath, ($hashes | ConvertTo-Json))
 }
 if ($RuntimeWorld) {
@@ -39,7 +48,13 @@ if ($RuntimeWorld) {
 if (-not (Test-Path $assetPath)) { throw 'Editable world missing. Run tools/BakeWorld.lua in Studio edit mode, save an XML place, then Build.ps1 -BakeFrom that-file.rbxlx. Use -RuntimeWorld only for a deliberate runtime-only build while the bake is pending.' }
 $hashes = Get-Content -Raw $manifestPath | ConvertFrom-Json
 foreach ($name in $worldSources) {
-    if ($hashes.$name -ne (Get-FileHash (Get-GameSourcePath "$name.lua") -Algorithm SHA256).Hash) { throw "Editable world is stale after changing $name. Rebake in Studio before building." }
+    $path = Get-GameSourcePath "$name.lua"
+    $expected = $hashes.$name
+    if ($expected -ne (Get-SourceHash $path "`n") -and
+        $expected -ne (Get-SourceHash $path "`r`n") -and
+        $expected -ne (Get-FileHash $path -Algorithm SHA256).Hash) {
+        throw "Editable world is stale after changing $name. Rebake in Studio before building."
+    }
 }
 [xml]$editable = Get-Content -Raw -Encoding UTF8 $assetPath
 $worldXml = (($editable.roblox.Item | ForEach-Object { $_.OuterXml }) -join '') + $editable.roblox.SharedStrings.OuterXml
@@ -93,5 +108,5 @@ foreach($entry in $mountainAsset.SelectNodes('/roblox/SharedStrings/SharedString
 $worldXml=($mergedWorld.roblox.ChildNodes | ForEach-Object {$_.OuterXml}) -join ''
 $mountainTemplate=$mountainAsset.SelectSingleNode('/roblox/Item').OuterXml
 $xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '<float name="CharacterMaxSlopeAngle">70</float>' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
-[System.IO.File]::WriteAllText((Join-Path $root 'MiningValley-Shop.rbxlx'), $xml)
-Write-Output 'Built MiningValley-Shop.rbxlx'
+[System.IO.File]::WriteAllText((Join-Path $root 'FarmTheLand.rbxlx'), $xml)
+Write-Output 'Built FarmTheLand.rbxlx'

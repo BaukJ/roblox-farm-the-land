@@ -2,7 +2,7 @@ local SourcePath=require('./SourcePath')
 -- Refresh only static room dressing, retaining the editable map and camera.
 local fs=require('@lune/fs');local r=require('@lune/roblox')
 local F=require('../src/RoomFinish')
-local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'))
+local game=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'))
 local server=game:GetService('ServerScriptService')
 local module=server:FindFirstChild('RoomFinish') or r.Instance.new('ModuleScript');module.Name='RoomFinish';module.Parent=server
 local map=game:GetService('Workspace').MiningValley

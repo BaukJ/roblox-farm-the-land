@@ -1,0 +1,37 @@
+local Catalog = { StartingCoins = 1, Crops = {}, Order = {Grains = {}, Saplings = {}} }
+
+local function add(category, id, name, produce, price, grow, ripen, yield, harvests, divisor, color)
+	local crop = {
+		Id = id, Category = category, Name = name, Produce = produce, Price = price,
+		Grow = grow, Ripen = ripen, Yield = yield, Harvests = harvests,
+		UnitPrice = price / divisor, Color = color,
+	}
+	Catalog.Crops[id] = crop
+	table.insert(Catalog.Order[category], crop)
+end
+
+add("Grains", "Wheat", "Wheat seed", "Wheat", 1, 12, 5, 4, 1, 2, "ECD17A")
+add("Grains", "Barley", "Barley seed", "Barley", 5, 23, 8, 5, 1, 2, "C8BA69")
+add("Grains", "Oats", "Oat seed", "Oats", 25, 39, 11, 5, 1, 2, "E8CCA4")
+add("Grains", "Rye", "Rye seed", "Rye", 125, 57, 14, 6, 1, 2, "A9B16F")
+add("Grains", "Rice", "Rice seed", "Rice", 625, 75, 18, 6, 1, 2, "D7E2B3")
+add("Grains", "Millet", "Millet seed", "Millet", 3125, 95, 21, 7, 1, 2, "F1BD53")
+add("Grains", "Corn", "Corn seed", "Corn", 15625, 115, 24, 7, 1, 2, "FFBB43")
+add("Grains", "Sorghum", "Sorghum seed", "Sorghum", 78125, 140, 30, 8, 1, 2, "C95E4C")
+add("Grains", "Teff", "Teff seed", "Teff", 390625, 165, 33, 8, 1, 2, "BB805C")
+add("Grains", "Quinoa", "Quinoa seed", "Quinoa", 1953125, 185, 37, 9, 1, 2, "EE9784")
+add("Grains", "Amaranth", "Amaranth seed", "Amaranth", 9765625, 205, 42, 9, 1, 2, "B45B8D")
+add("Grains", "GoldenCorn", "Golden corn seed", "Golden corn", 48828125, 224, 46, 10, 1, 2, "FFD966")
+add("Grains", "SunRice", "Sun rice seed", "Sun rice", 244140625, 242, 50, 10, 1, 2, "FFF1BD")
+add("Grains", "MoonMillet", "Moon millet seed", "Moon millet", 1220703125, 260, 56, 10, 1, 2, "AEC8F7")
+
+add("Saplings", "Apple", "Apple sapling", "Apple", 1000, 260, 28, 4, 12, 12, "E95A54")
+add("Saplings", "Pear", "Pear sapling", "Pear", 10000, 350, 32, 5, 18, 18, "D1CD68")
+add("Saplings", "Orange", "Orange sapling", "Orange", 100000, 450, 38, 6, 24, 26, "FF9B45")
+add("Saplings", "Peach", "Peach sapling", "Peach", 1000000, 565, 47, 7, 32, 36, "FFB18E")
+add("Saplings", "Plum", "Plum sapling", "Plum", 10000000, 680, 55, 8, 44, 50, "AA6CC2")
+add("Saplings", "Cherry", "Cherry sapling", "Cherry", 100000000, 810, 64, 8, 60, 65, "C83D59")
+add("Saplings", "Mango", "Mango sapling", "Mango", 1000000000, 950, 72, 9, 80, 72, "F4A95A")
+add("Saplings", "Starfruit", "Starfruit sapling", "Starfruit", 10000000000, 1100, 82, 10, 100, 90, "FFE477")
+
+return Catalog

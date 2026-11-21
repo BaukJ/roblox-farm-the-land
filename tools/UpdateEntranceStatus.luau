@@ -1,6 +1,6 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
-local input=require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'
+local input=require('@lune/process').args[1] or 'FarmTheLand.rbxlx'
 local game=r.deserializePlace(fs.readFile(input));local server=game:GetService('ServerScriptService')
 local builder=require('../src/EventEntranceStatus');local map=game:GetService('Workspace').MiningValley
 local root=builder.Upgrade(map,r);assert(builder.Upgrade(map,r)==root,'Entrance status must be repeat-safe')

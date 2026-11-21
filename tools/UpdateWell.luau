@@ -1,6 +1,6 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
-local input=require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'
+local input=require('@lune/process').args[1] or 'FarmTheLand.rbxlx'
 local game=r.deserializePlace(fs.readFile(input));local map=game:GetService('Workspace').MiningValley
 local a=require('../src/VillageArchitecture')
 a.Upgrade(map,r)

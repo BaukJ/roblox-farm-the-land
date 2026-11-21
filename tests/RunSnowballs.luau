@@ -10,7 +10,7 @@ end
 
 local model=loadModule('SnowballModel',table.clone(r))
 local walk=loadModule('ChristmasElfWalk',table.clone(r))
-local place=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'))
+local place=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'))
 local map=place:GetService('Workspace').MiningValley
 local winter=map['Christmas valley']
 local mounds=winter['Snow mounds']

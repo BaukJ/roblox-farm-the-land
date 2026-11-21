@@ -2,7 +2,7 @@ local fs=require('@lune/fs');local r=require('@lune/roblox')
 local args=require('@lune/process').args
 assert(args[1],'Supply the pre-change current place for preservation checks')
 local function map(file)return r.deserializePlace(fs.readFile(file)):GetService('Workspace').MiningValley end
-local before=map(args[1]);local after=map('MiningValley-Shop.rbxlx')
+local before=map(args[1]);local after=map('FarmTheLand.rbxlx')
 local function signature(root)
  local rows={};for _,p in root:GetDescendants() do if p:IsA('BasePart') then
   table.insert(rows,p:GetFullName()..'|'..tostring(p.CFrame)..'|'..tostring(p.Size)..'|'..tostring(p.Color)..'|'..tostring(p.Material)..'|'..tostring(p.Transparency)..'|'..tostring(p.CanCollide)..'|'..tostring(p.CanQuery))

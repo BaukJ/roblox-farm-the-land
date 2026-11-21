@@ -1,0 +1,3 @@
+Changes to bring back to Mining Valley
+
+- Make editable-world source hashing independent of LF/CRLF in Build.ps1. A clean checkout rejected the inherited bake even though the Lua sources matched the bake byte-for-byte after line-ending conversion. New manifests use LF; existing LF and CRLF hashes still validate.

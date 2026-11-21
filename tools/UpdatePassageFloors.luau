@@ -4,7 +4,7 @@ local r=require("@lune/roblox")
 local args=require("@lune/process").args
 local Floors=require("../src/PassageFloors")
 local Scenery=require("../src/RoomScenery")
-local place=r.deserializePlace(fs.readFile(args[1] or "MiningValley-Shop.rbxlx"))
+local place=r.deserializePlace(fs.readFile(args[1] or "FarmTheLand.rbxlx"))
 local map=place:GetService("Workspace").MiningValley
 if Floors.Upgrade(map,r) then Scenery.ConnectPassage(map,r) end
 Floors.TrimRoomMouths(map,r)

@@ -1,7 +1,7 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
 local Flowers=require('../src/core/FlowerScenery')
-local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'))
+local game=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'))
 local server=game:GetService('ServerScriptService')
 local module=server:FindFirstChild('FlowerScenery') or r.Instance.new('ModuleScript');module.Name='FlowerScenery';module.Parent=server
 local map=game:GetService('Workspace').MiningValley

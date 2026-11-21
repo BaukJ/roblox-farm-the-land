@@ -1,6 +1,6 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
-local input=require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'
+local input=require('@lune/process').args[1] or 'FarmTheLand.rbxlx'
 local game=r.deserializePlace(fs.readFile(input));local server=game:GetService('ServerScriptService')
 local world=require('../src/core/SharedBinWorld');local model=world.Upgrade(game:GetService('Workspace').MiningValley,r)
 assert(world.Upgrade(game:GetService('Workspace').MiningValley,r)==model,'Bin geometry not repeat-safe')

@@ -2,7 +2,7 @@ local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
 local H=require('../src/CopperHollow');local F=require('../src/RoomFinish')
 local Remnants=require('../src/RockfallRemnants')
-local input=require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'
+local input=require('@lune/process').args[1] or 'FarmTheLand.rbxlx'
 local game=r.deserializePlace(fs.readFile(input))
 local server=game:GetService('ServerScriptService')
 local module=server:FindFirstChild('CopperHollow') or r.Instance.new('ModuleScript');module.Name='CopperHollow';module.Parent=server

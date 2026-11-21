@@ -1,5 +1,5 @@
 local fs=require('@lune/fs');local r=require('@lune/roblox');local Builder=require('../src/ChristmasWorld')
-local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local map=game:GetService('Workspace').MiningValley
+local game=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local map=game:GetService('Workspace').MiningValley
 local world=map['Christmas valley'];assert(Builder.Upgrade(map,r)==world)
 local baseline=r.deserializePlace(fs.readFile(require('@lune/process').args[1] or '.tools/BeforeChristmas.rbxlx')):GetService('Workspace').MiningValley
 local function signature(root)

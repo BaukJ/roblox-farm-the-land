@@ -6,7 +6,7 @@ end
 local Config=load(fs.readFile('src/Config.lua'),{Color3=r.Color3})
 local Pickaxe=load(fs.readFile('src/PickaxeModel.lua'):gsub('local Config=require%(script.Parent.Config%)',''),{Config=Config,Color3=r.Color3,CFrame=r.CFrame,Vector3=r.Vector3,Instance=r.Instance,Enum=r.Enum})
 local api=setmetatable({Pickaxe=Pickaxe},{__index=r})
-local place=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local map=place:GetService('Workspace').MiningValley
+local place=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local map=place:GetService('Workspace').MiningValley
 local room=map.ExplorationRooms['Willow Clay Quarry'];local center=room:GetAttribute('Center')
 local folder=r.Instance.new('Folder');folder.Name='ResidentAcceptance'
 local colliders={}

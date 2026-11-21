@@ -1,5 +1,5 @@
 local fs=require('@lune/fs');local r=require('@lune/roblox');local Q=require('../src/LimestoneQuarry')
-local map=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx')):GetService('Workspace').MiningValley
+local map=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx')):GetService('Workspace').MiningValley
 local input=require('@lune/process').args[1] or '.tools/BeforeLimestoneQuarry.rbxlx'
 local old=r.deserializePlace(fs.readFile(input)):GetService('Workspace').MiningValley
 local room=map.ExplorationRooms['Limestone Arch Garden'];local model=room['Limestone quarry']

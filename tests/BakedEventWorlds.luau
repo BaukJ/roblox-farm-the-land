@@ -1,5 +1,5 @@
 local fs=require('@lune/fs');local r=require('@lune/roblox')
-local village=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx')):GetService('Workspace').MiningValley
+local village=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx')):GetService('Workspace').MiningValley
 local baseline=require('@lune/process').args[1] or '.tools/BeforeEventGate.rbxlx'
 local before=r.deserializePlace(fs.readFile(baseline)):GetService('Workspace').MiningValley
 local function signature(root)local out={};for _,p in root:GetDescendants() do if p:IsA('BasePart') then table.insert(out,p.Name..'|'..tostring(p.CFrame)..'|'..tostring(p.Size)..'|'..tostring(p.CanCollide)) end end;table.sort(out);return table.concat(out,'\n')end

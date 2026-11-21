@@ -1,6 +1,6 @@
 local fs=require('@lune/fs');local r=require('@lune/roblox');local H=require('../src/CopperHollow')
 local Visuals=require('../src/DepositVisuals')
-local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local map=game:GetService('Workspace').MiningValley
+local game=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local map=game:GetService('Workspace').MiningValley
 local room=map.ExplorationRooms['Copper Cart Hollow'];local geometry=room['Hollow expansion'];local area=0
 assert(room:GetAttribute('FloorShape')=='Asymmetric quarry' and room:GetAttribute('HollowVersion')==H.Version)
 local function parts(model)

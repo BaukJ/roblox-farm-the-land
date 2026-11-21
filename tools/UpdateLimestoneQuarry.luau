@@ -1,6 +1,6 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox');local Q=require('../src/LimestoneQuarry');local F=require('../src/RoomFinish')
-local input=require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'
+local input=require('@lune/process').args[1] or 'FarmTheLand.rbxlx'
 local game=r.deserializePlace(fs.readFile(input));local server=game:GetService('ServerScriptService')
 local module=server:FindFirstChild('LimestoneQuarry') or r.Instance.new('ModuleScript');module.Name='LimestoneQuarry';module.Parent=server
 local map=game:GetService('Workspace').MiningValley;local geometry=Q.Upgrade(map,r);local count=#geometry:GetDescendants();assert(Q.Upgrade(map,r)==geometry and #geometry:GetDescendants()==count)

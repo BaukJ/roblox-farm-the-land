@@ -1,7 +1,7 @@
 local fs=require('@lune/fs');local r=require('@lune/roblox')
 local function load(path) return r.deserializePlace(fs.readFile(path)):GetService('Workspace').MiningValley end
 local old=load(require('@lune/process').args[1] or '.tools/BeforeWell.rbxlx')
-local map=load('MiningValley-Shop.rbxlx')
+local map=load('FarmTheLand.rbxlx')
 local function rounded(value) return (tostring(value):gsub('%-?%d+%.%d+',function(n) return string.format('%.3f',tonumber(n)) end)) end
 local function signature(root)
  local result={};local list=root:GetDescendants();table.insert(list,root)

@@ -1,6 +1,6 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox');local W=require('../src/ValleyWalls')
-local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local server=game:GetService('ServerScriptService')
+local game=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local server=game:GetService('ServerScriptService')
 local module=server:FindFirstChild('ValleyWalls') or r.Instance.new('ModuleScript');module.Name='ValleyWalls';module.Parent=server
 local map=game:GetService('Workspace').MiningValley
 local before={};for _,p in map:GetDescendants() do if p:IsA('BasePart') and p.CanCollide then before[p]={p.CFrame,p.Size,p.CanQuery} end end

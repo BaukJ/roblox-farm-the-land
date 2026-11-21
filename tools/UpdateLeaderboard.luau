@@ -1,7 +1,7 @@
 local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox');local B=require('../src/LeaderboardBoard')
 local api=setmetatable({Crown=require('../src/core/CrownIcon')},{__index=r})
-local game=r.deserializePlace(fs.readFile(require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'));local server=game:GetService('ServerScriptService')
+local game=r.deserializePlace(fs.readFile(require('@lune/process').args[1] or 'FarmTheLand.rbxlx'));local server=game:GetService('ServerScriptService')
 for _,name in {'LeaderboardBoard','WealthLeaderboard','WealthRules'} do
  local module=server:FindFirstChild(name) or r.Instance.new('ModuleScript');module.Name=name;module.Parent=server
 end
