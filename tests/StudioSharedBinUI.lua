@@ -22,11 +22,29 @@ local panel=p.PlayerGui.GameInterface.MainPanel
 local gui=p.PlayerGui.GameInterface;local relative=panel.AbsolutePosition-gui.AbsolutePosition
 assert(relative.X>=0 and relative.Y>=0 and relative.X+panel.AbsoluteSize.X<=gui.AbsoluteSize.X+1 and relative.Y+panel.AbsoluteSize.Y<=gui.AbsoluteSize.Y+1,'Bin panel outside safe viewport')
 assert(p:GetAttribute('LocalMenuMode')=='SharedBin' and panel.Visible,'Bin menu did not open')
-local stage=panel:FindFirstChild('SharedBinStorage',true);assert(stage)
-assert(#stage.Shared.ItemGrid:GetChildren()>=5 and #stage.Bag.ItemGrid:GetChildren()>=2)
-assert(stage.Shared.ItemGrid['900001'].LevelGate.Visible,'High level pickaxe must be locked')
+local function waitFor(name)
+ local deadline=os.clock()+60
+ repeat
+  local control=panel:FindFirstChild(name,true)
+  if control then return control end
+  task.wait()
+ until os.clock()>=deadline
+ error('Missing bin control: '..name)
+end
+local stage=waitFor('SharedBinStorage')
+local count=0
+for _,record in contents:GetChildren() do if record:GetAttribute('Bin')=='BinLeft' then count+=1 end end
+assert(stage.BinCount.Text==count..' items currently in bin' and stage.BinCount.TextFits)
+assert(stage.PlaceItems.TextFits and stage.TakeItems.TextFits and not stage:FindFirstChild('ItemGrid'))
 assert(panel.ShopHeading.TextFits,'Bin heading clipped')
-for _,text in panel:GetDescendants() do if text:IsA('TextLabel') and text.Visible and text.Text~='' then
- if text.Name=='Caption' then assert(text.TextFits,'Bin caption clipped: '..text.Text) end
-end end
-print('PASS native bin UI: shared/bag grids, worn item details, expiry labels, level overlay, caption fit; local cosmetic records only',panel.AbsoluteSize)
+print('Select Take items out of bin')
+local grid=waitFor('ItemGrid')
+assert(grid['900001'].LevelGate.Visible,'High level pickaxe must be locked')
+for _,text in grid:GetDescendants() do
+ if text:IsA('TextLabel') and text.Visible and text.Name=='Caption' then assert(text.TextFits,'Bin caption clipped: '..text.Text) end
+end
+print('Select Back, then Place items in bin')
+waitFor('PlaceItems')
+grid=waitFor('ItemGrid')
+assert(grid:FindFirstChild('Bread') and not grid:FindFirstChild('900001'),'Expected only Bag items')
+print('PASS native bin UI: landing count, separate lists, back, level overlay and caption fit',panel.AbsoluteSize)

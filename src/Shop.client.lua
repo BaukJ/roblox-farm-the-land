@@ -68,7 +68,7 @@ toast:GetPropertyChangedSignal("TextSize"):Connect(positionWarning)
 positionWarning()
 local spotHint=UI.Text(gui,"",UDim2.fromOffset(260,50),UDim2.new(1,-275,.7,0),16)
 local mode,nearShop,nearSpot,selectedSpot,picker,benchMode,activeBin
-local dismissedShop,sellSource,transferSelection
+local dismissedShop,sellSource,transferSelection,binPage
 local selection={}
 for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=0 end
 local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
@@ -532,38 +532,52 @@ local function drawWarehouse()
  for _,v in ipairs(componentPopup:GetDescendants()) do if v:IsA("GuiObject") then v.ZIndex=6 end end
 end
 local function drawSharedBin()
- local stage=UI.Row(body,math.max(220,body.AbsoluteSize.Y));stage.Name='SharedBinStorage';stage.BackgroundTransparency=1
+ local stage=UI.Row(body,156);stage.Name='SharedBinStorage';stage.BackgroundTransparency=1
  local contents=remotes:FindFirstChild('SharedBinContents')
- local function section(name,rows,y)
-  local frame=Instance.new('Frame');frame.Name=name;frame.Size=UDim2.new(1,0,.5,-5);frame.Position=UDim2.fromScale(0,y);frame.BackgroundColor3=UI.Colors.Row;frame.Parent=stage
-  UI.Text(frame,name=='Shared' and 'Items in this rubbish bin' or 'Your bag • non-ore items',UDim2.new(1,0,0,28),nil,13)
-  local grid=Instance.new('ScrollingFrame');grid.Name='ItemGrid';grid.Size=UDim2.new(1,-8,1,-32);grid.Position=UDim2.fromOffset(4,30);grid.BackgroundTransparency=1;grid.BorderSizePixel=0;grid.ScrollBarThickness=5;grid.CanvasSize=UDim2.new();grid.AutomaticCanvasSize=Enum.AutomaticSize.Y;grid.Parent=frame
-  local layout=Instance.new('UIGridLayout');local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/110));layout.CellSize=UDim2.new(1/columns,-6,0,110);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
-  if #rows==0 then UI.Text(frame,name=='Shared' and 'Nothing here yet.' or 'No non-ore items in your bag.',UDim2.new(1,-16,0,40),UDim2.fromOffset(8,40),13) end
-  for index,record in rows do
-   local d=BinItems.Describe(record)
-   if d then
-    local shared=name=='Shared'
-    local caption=d.Name..(record.Count and ' ×'..record.Count or '\n'..BinItems.Condition(record))
-    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
-     if shared and Progression.PlayerLevel(player)<d.Level then return end
-     transferSelection={Key=record.Key,Source=shared and 'Shared' or 'Bag',Maximum=record.Count or 1,Name=d.Name};render()
-    end,d.Spec)
-    card.LayoutOrder=index
-    if shared then
-     card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
-     UI.LevelGate(card,d.Level,Progression.PlayerLevel(player))
-     local expiry=UI.Text(card,'',UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
-     watch(function() local seconds=math.max(0,math.ceil(record.ExpiresAt-workspace:GetServerTimeNow()));expiry.Text=string.format('%d:%02d left',math.floor(seconds/60),seconds%60) end)
-    end
+ local rows={}
+ if contents then for _,entry in contents:GetChildren() do local row=entry:GetAttributes();row.Key=entry.Name;if row.Bin==activeBin then table.insert(rows,row) end end end
+ if not binPage then
+  UI.Button(stage,'Place items in bin',UDim2.new(1,0,0,48),nil,function()
+   binPage='Bag';body.CanvasPosition=Vector2.zero;render()
+  end).Name='PlaceItems'
+  UI.Button(stage,'Take items out of bin',UDim2.new(1,0,0,48),UDim2.fromOffset(0,56),function()
+   binPage='Shared';body.CanvasPosition=Vector2.zero;render()
+  end).Name='TakeItems'
+  local count=#rows
+  UI.Text(stage,count..(count==1 and ' item currently in bin' or ' items currently in bin'),UDim2.new(1,0,0,36),UDim2.fromOffset(0,112),15).Name='BinCount'
+  return
+ end
+ local shared=binPage=='Shared'
+ if shared then
+  table.sort(rows,function(a,b)return a.ExpiresAt<b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)<tonumber(b.Key) end)
+ else
+  rows=BinItems.Bag(player)
+ end
+ UI.Text(stage,shared and 'Items in this bin' or 'Your bag',UDim2.new(1,0,0,28),nil,15)
+ local grid=Instance.new('Frame');grid.Name='ItemGrid';grid.Size=UDim2.new(1,0,1,-32);grid.Position=UDim2.fromOffset(0,32);grid.BackgroundTransparency=1;grid.Parent=stage
+ local layout=Instance.new('UIGridLayout');local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/110));layout.CellSize=UDim2.new(1/columns,-5,0,110);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+ stage.Size=UDim2.new(1,-12,0,32+math.max(40,math.ceil(#rows/columns)*115-5))
+ if #rows==0 then UI.Text(stage,shared and 'The bin is empty.' or 'No non-ore items in your bag.',UDim2.new(1,0,0,40),UDim2.fromOffset(0,32),14) end
+ for index,record in rows do
+  local d=BinItems.Describe(record)
+  if d then
+   local caption=d.Name..(record.Count and ' ×'..record.Count or '\n'..BinItems.Condition(record))
+   local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
+    if shared and Progression.PlayerLevel(player)<d.Level then return end
+    transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
+   end,d.Spec)
+   card.LayoutOrder=index
+   if shared then
+    card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
+    UI.LevelGate(card,d.Level,Progression.PlayerLevel(player))
+    local expiry=UI.Text(card,'',UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
+    watch(function() local seconds=math.max(0,math.ceil(record.ExpiresAt-workspace:GetServerTimeNow()));expiry.Text=string.format('%d:%02d left',math.floor(seconds/60),seconds%60) end)
    end
   end
  end
- local rows={}
- if contents then for _,entry in contents:GetChildren() do local row=entry:GetAttributes();row.Key=entry.Name;if row.Bin==activeBin then table.insert(rows,row) end end end
- table.sort(rows,function(a,b)return a.ExpiresAt<b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)<tonumber(b.Key) end)
- section('Shared',rows,0);section('Bag',BinItems.Bag(player),.5)
- UI.Text(footer,'Leave unwanted items for other miners, or take something you need. Items disappear after 30 minutes. No ores.',UDim2.fromScale(1,1),nil,13)
+ UI.Button(footer,'Back',UDim2.fromScale(1,1),nil,function()
+  binPage=nil;transferSelection=nil;body.CanvasPosition=Vector2.zero;render()
+ end).Name='BinBack'
  if not transferSelection then return end
  local choice=transferSelection;local depositing=choice.Source=='Bag';local amount=1
  componentPopup=Instance.new('Frame');componentPopup.Name='BinTransferPopup';componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundTransparency=UI.ShopPanelTransparency;componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
@@ -818,11 +832,11 @@ render=function()
  panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
  local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
- footer.Visible=not minerMenu
- local footerHeight=mode=="Warehouse" and 44 or 72
+ footer.Visible=not minerMenu and (mode~="SharedBin" or binPage~=nil)
+ local footerHeight=(mode=="Warehouse" or mode=="SharedBin") and 44 or 72
  footer.Size=UDim2.new(1,-24,0,footerHeight)
  footer.Position=UDim2.new(0,12,1,-footerHeight-8)
- body.Size=UDim2.new(1,-24,1,minerMenu and -54 or -footerHeight-62)
+ body.Size=UDim2.new(1,-24,1,footer.Visible and -footerHeight-62 or -54)
  updateHeader()
  if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
@@ -831,7 +845,8 @@ open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
  closePickaxeStats()
- mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil
+ mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
+ if mode=='SharedBin' then body.CanvasPosition=Vector2.zero end
  player:SetAttribute("LocalMenuMode",mode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
@@ -920,8 +935,8 @@ RunService.Heartbeat:Connect(function(dt)
   end
  end
  if nextBin~=activeBin then
-  activeBin=nextBin;transferSelection=nil
-  if mode=='SharedBin' and nextShop=='SharedBin' then render() end
+  activeBin=nextBin;transferSelection=nil;binPage=nil
+  if mode=='SharedBin' and nextShop=='SharedBin' then body.CanvasPosition=Vector2.zero;render() end
  end
  if nextShop~=nearShop then
   if nextShop~=dismissedShop then dismissedShop=nil end
