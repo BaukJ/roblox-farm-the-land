@@ -37,16 +37,15 @@ local scroll=Instance.new("ScrollingFrame");scroll.Name="QuestList";scroll.Size=
 local layout=Instance.new("UIListLayout",scroll);layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
 local cells={}
 for i=1,10 do
- local row=Instance.new("Frame");row.Name="Quest"..i;row.Size=UDim2.new(1,-8,0,78);row.BackgroundColor3=Color3.fromRGB(39,56,60);row.BorderSizePixel=0;row.LayoutOrder=i;row.Parent=scroll;Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
- local text=UI.Text(row,"",UDim2.new(1,-158,0,36),UDim2.fromOffset(12,7),15);text.Name="Description";text.TextWrapped=true;text.TextXAlignment=Enum.TextXAlignment.Left
- local bar=Instance.new("Frame");bar.Name="ProgressBar";bar.Size=UDim2.new(1,-158,0,22);bar.Position=UDim2.fromOffset(12,44);bar.BackgroundColor3=Color3.fromRGB(18,30,34);bar.BorderSizePixel=0;bar.ClipsDescendants=true;bar.Parent=row
+ local row=Instance.new("Frame");row.Name="Quest"..i;row.Size=UDim2.new(1,-8,0,92);row.BackgroundColor3=Color3.fromRGB(39,56,60);row.BorderSizePixel=0;row.LayoutOrder=i;row.Parent=scroll;Instance.new("UICorner",row).CornerRadius=UDim.new(0,8)
+ local text=UI.Text(row,"",UDim2.new(1,-158,0,48),UDim2.fromOffset(12,7),20);text.Name="Description";text.TextWrapped=true;text.TextXAlignment=Enum.TextXAlignment.Left
+ local bar=Instance.new("Frame");bar.Name="ProgressBar";bar.Size=UDim2.new(1,-158,0,24);bar.Position=UDim2.fromOffset(12,56);bar.BackgroundColor3=Color3.fromRGB(18,30,34);bar.BorderSizePixel=0;bar.ClipsDescendants=true;bar.Parent=row
  Instance.new("UICorner",bar).CornerRadius=UDim.new(0,5)
  local fill=Instance.new("Frame");fill.Name="Fill";fill.Size=UDim2.fromScale(0,1);fill.BackgroundColor3=gold;fill.BorderSizePixel=0;fill.Parent=bar
  Instance.new("UICorner",fill).CornerRadius=UDim.new(0,5)
- local progress=UI.Text(bar,"",UDim2.fromScale(1,1),UDim2.new(),12);progress.Name="Progress";progress.Font=Enum.Font.GothamBold;progress.TextColor3=Color3.fromRGB(255,248,229);progress.TextStrokeColor3=Color3.fromRGB(39,29,14);progress.TextStrokeTransparency=.15;progress.ZIndex=2
- local hint=UI.Text(row,"",UDim2.new(1,-158,0,14),UDim2.fromOffset(12,68),10);hint.Name="ProgressHint";hint.TextXAlignment=Enum.TextXAlignment.Left;hint.TextColor3=Color3.fromRGB(191,210,207);hint.TextWrapped=true
+ local progress=UI.Text(bar,"",UDim2.fromScale(1,1),UDim2.new(),15);progress.Name="Progress";progress.Font=Enum.Font.GothamBold;progress.TextColor3=Color3.fromRGB(255,248,229);progress.TextStrokeColor3=Color3.fromRGB(39,29,14);progress.TextStrokeTransparency=.15;progress.ZIndex=2
  local reward=UI.Button(row,"",UDim2.fromOffset(126,52),UDim2.new(1,-138,.5,-26),function() mining.GameRequest:FireServer("ClaimQuest",i,displayedDay) end);reward.Name="Claim";reward.TextSize=14
- cells[i]={Row=row,Text=text,Progress=progress,Bar=bar,Fill=fill,Hint=hint,Button=reward}
+ cells[i]={Row=row,Text=text,Progress=progress,Bar=bar,Fill=fill,Button=reward}
 end
 local chestIcon=UI.Preview(card,"GoldChest");chestIcon.Name="QuestChest";chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
 local chestText=UI.Text(card,"",UDim2.new(1,-246,0,48),UDim2.new(0,86,1,-102),14);chestText.Name="ChestStatus";chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
@@ -81,7 +80,6 @@ local function update()
   local shown=q.Claimed and q.Target or progress
   local fraction=math.clamp(shown/q.Target,0,1);c.Fill.Size=UDim2.fromScale(fraction,1);c.Fill.Visible=fraction>0
   c.Progress.Text=q.Kind=="Play" and (math.floor(shown/60).."/"..math.floor(q.Target/60).." min") or shown.."/"..q.Target
-  c.Hint.Text=q.Claimed and "Claimed ✓" or q.Kind=="Send" and "Ores are sent when claimed" or q.Kind=="Rest" and (complete and "Energy restored ✓" or "Rest on a bench to restore your energy") or ""
   c.Row.BackgroundColor3=q.Claimed and Color3.fromRGB(37,75,62) or complete and Color3.fromRGB(99,79,39) or Color3.fromRGB(39,56,60)
   local gems=Rules.RewardGems(q)
   c.Button.Text=q.Claimed and "Claimed ✓" or (complete and "Collect\n" or "Reward\n")..UI.GemText(gems,false,true)
@@ -112,10 +110,9 @@ UI.Responsive(gui,function(_,viewport)
  card.Size=UDim2.fromOffset(width,height)
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
  for _,c in cells do
-  c.Row.Size=UDim2.new(1,-8,0,narrow and 122 or 86)
-  c.Text.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 58 or 36);c.Text.TextSize=narrow and 13 or 15
-  c.Bar.Position=UDim2.fromOffset(12,narrow and 68 or 44);c.Bar.Size=UDim2.new(1,-(narrow and 116 or 158),0,22);c.Progress.TextSize=narrow and 11 or 12
-  c.Hint.Position=UDim2.fromOffset(12,narrow and 93 or 68);c.Hint.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 25 or 16)
+  c.Row.Size=UDim2.new(1,-8,0,narrow and 108 or 92)
+  c.Text.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 64 or 48);c.Text.TextSize=narrow and 18 or 20
+  c.Bar.Position=UDim2.fromOffset(12,narrow and 72 or 56);c.Bar.Size=UDim2.new(1,-(narrow and 116 or 158),0,24)
   c.Button.Size=UDim2.fromOffset(narrow and 94 or 126,52);c.Button.Position=UDim2.new(1,-(narrow and 104 or 138),.5,-26)
  end
  chestIcon.Size=UDim2.fromOffset(narrow and 44 or 65,55)
