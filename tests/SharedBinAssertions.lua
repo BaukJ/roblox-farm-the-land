@@ -84,3 +84,23 @@ end
 assert(Rules.CocoaSips(cocoaDonor)==0 and Rules.BagUsed(cocoaDonor)==0)
 assert(cocoaReceiver:GetAttribute('HotChocolates')==2 and Rules.CocoaSips(cocoaReceiver)==1)
 print('PASS bin transfers preserve full and half-finished cups and Bag space')
+
+local torchDonor=donor(100);local torchReceiver=donor(100)
+torchDonor:SetAttribute('Torches',11);torchDonor:SetAttribute('TorchWear','71.25')
+assert(select(2,Service.Transfer(torchDonor,'Deposit','Torches',10,6000)))
+assert(select(2,Service.Transfer(torchDonor,'Deposit','Torches',1,6000.5)))
+local expiry=6000+Bin.Lifetime
+local torchRows={{Key='7',Bin=currentBin,ExpiresAt=expiry,Kind='Torches',Seconds=71.25}}
+for i=8,16 do table.insert(torchRows,{Key=tostring(i),Bin=currentBin,ExpiresAt=expiry,Kind='Torches',Seconds=Config.Torch.Seconds}) end
+table.insert(torchRows,{Key='17',Bin=currentBin,ExpiresAt=expiry+.5,Kind='Torches',Seconds=Config.Torch.Seconds})
+local stacks=Bin.Stacks(torchRows)
+assert(#stacks==3 and stacks[1].Count==1 and stacks[2].Count==9 and stacks[3].Count==1)
+assert(select(2,Service.Transfer(torchReceiver,'Take','8',3,6001)))
+assert(not select(2,Service.Transfer(torchReceiver,'Take','8',3,6001)),'Duplicate pile claim')
+assert(select(2,Service.Transfer(torchReceiver,'Take','11',10,6001)))
+assert(torchReceiver:GetAttribute('Torches')==9,'Bulk withdrawal crossed wear or expiry')
+assert(select(2,Service.Transfer(torchReceiver,'Take','7',1,6001)))
+local torchCount,torchWear=Rules.TorchRead(torchReceiver)
+assert(torchCount==10 and torchWear[1]==71.25,'Worn torch changed condition')
+assert(select(2,Service.Transfer(torchReceiver,'Take','17',1,expiry)))
+print('PASS bin piles: identical torches grouped, wear and separate expiry preserved, bulk and replay guarded')

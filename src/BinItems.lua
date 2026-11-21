@@ -24,6 +24,30 @@ function Bin.Describe(record)
   if build then return {Name='Miner • '..Config.Heads[build.Head].Name,Icon='Miner',Level=Progression.BuildRequiredLevel(record.Build),Spec=build} end
  end
 end
+function Bin.StackKey(record)
+ return table.concat({
+  record.Bin, string.format('%.17g',record.ExpiresAt), record.Kind,
+  record.Type or record.Build or '',
+  string.format('%.17g',record.Durability or record.HeadDurability or record.Seconds or record.Charges or record.Uses or 0),
+ },'|')
+end
+function Bin.Stacks(rows)
+ table.sort(rows,function(a,b)
+  return a.ExpiresAt<b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)<tonumber(b.Key)
+ end)
+ local stacks,byKey={},{}
+ for _,row in rows do
+  local key=Bin.StackKey(row)
+  local stack=byKey[key]
+  if stack then
+   stack.Count+=1
+  else
+   stack=table.clone(row);stack.Count=1
+   byKey[key]=stack;table.insert(stacks,stack)
+  end
+ end
+ return stacks
+end
 function Bin.Bag(player)
  local rows={}
  for _,key in {'Bread','EnergyDrinks','Torches','TeleportCrystals','SpiderLegs','SpannerUses','Snowballs','HotChocolates'} do

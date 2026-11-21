@@ -127,10 +127,31 @@ function Service.Transfer(player,direction,key,amount,now)
   changed=moved>0
  else
   local record=records[key]
-  if not record or record.Bin~=bin then message='That item is not in this bin, or has expired.' else
-   local taken,why,moved=Service.GiveOne(player,record);changed=moved==true
-   if taken then records[key]=nil end
-   message=taken and 'Item moved into your bag.' or why
+  if not record or record.Bin~=bin then
+   message='That item is not in this bin, or has expired.'
+  else
+   local keys={key}
+   if amount>1 then
+    local stack=Bin.StackKey(record)
+    local matches={}
+    for id,other in records do
+     if id~=key and Bin.StackKey(other)==stack then table.insert(matches,id) end
+    end
+    table.sort(matches,function(a,b)return tonumber(a)<tonumber(b) end)
+    for _,id in matches do table.insert(keys,id) end
+   end
+   local count=0
+   for i=1,math.min(amount,#keys) do
+    local id=keys[i]
+    local taken,why,moved=Service.GiveOne(player,records[id])
+    if moved then changed=true end
+    if not taken then message=why;break end
+    records[id]=nil;count+=1
+   end
+   if count>0 then
+    local receipt=count==1 and 'Item moved into your bag.' or count..' items moved into your bag.'
+    message=message and receipt..' '..message or receipt
+   end
   end
  end
  publish();return message,changed

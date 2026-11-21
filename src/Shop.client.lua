@@ -549,7 +549,7 @@ local function drawSharedBin()
  end
  local shared=binPage=='Shared'
  if shared then
-  table.sort(rows,function(a,b)return a.ExpiresAt<b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)<tonumber(b.Key) end)
+  rows=BinItems.Stacks(rows)
  else
   rows=BinItems.Bag(player)
  end
@@ -561,7 +561,10 @@ local function drawSharedBin()
  for index,record in rows do
   local d=BinItems.Describe(record)
   if d then
-   local caption=d.Name..(record.Count and ' ×'..record.Count or '\n'..BinItems.Condition(record))
+   local caption=d.Name
+   if not shared or record.Count>1 then caption..=' ×'..record.Count end
+   local condition=shared and BinItems.Condition(record) or ''
+   if condition~='' then caption..='\n'..condition end
    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
     if shared and Progression.PlayerLevel(player)<d.Level then return end
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
@@ -584,9 +587,9 @@ local function drawSharedBin()
  UI.Text(componentPopup,(depositing and 'Put in bin: ' or 'Take: ')..choice.Name,UDim2.new(1,-16,0,40),UDim2.fromOffset(8,0),16)
  local controls=Instance.new('Frame');controls.Size=UDim2.new(1,0,0,96);controls.Position=UDim2.fromOffset(0,40);controls.BackgroundTransparency=1;controls.Parent=componentPopup
  local label=UI.Text(controls,'1 item',UDim2.new(1,0,0,28))
- local update=UI.Slider(controls,function()return 1,choice.Maximum,amount end,function(n)amount=n;label.Text=n..' items' end,function(n)amount=n end);watch(update)
+ local update=UI.Slider(controls,function()return 1,choice.Maximum,amount end,function(n)amount=n;label.Text=n..(n==1 and ' item' or ' items') end,function(n)amount=n end);watch(update)
  UI.Button(componentPopup,'Cancel',UDim2.new(.5,-12,0,44),UDim2.fromOffset(8,148),function()transferSelection=nil;render()end)
- UI.Button(componentPopup,depositing and 'Put in rubbish bin' or 'Take item',UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+ UI.Button(componentPopup,depositing and 'Put in rubbish bin' or (choice.Maximum>1 and 'Take items' or 'Take item'),UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
   remotes.GameRequest:FireServer('SharedBin',depositing and 'Deposit' or 'Take',choice.Key,amount);transferSelection=nil;render()
  end).Name='ConfirmBinTransfer'
  for _,v in componentPopup:GetDescendants() do if v:IsA('GuiObject') then v.ZIndex=6 end end

@@ -253,6 +253,30 @@ function Bin.Describe(record)
   if build then return {Name=&apos;Miner • &apos;..Config.Heads[build.Head].Name,Icon=&apos;Miner&apos;,Level=Progression.BuildRequiredLevel(record.Build),Spec=build} end
  end
 end
+function Bin.StackKey(record)
+ return table.concat({
+  record.Bin, string.format(&apos;%.17g&apos;,record.ExpiresAt), record.Kind,
+  record.Type or record.Build or &apos;&apos;,
+  string.format(&apos;%.17g&apos;,record.Durability or record.HeadDurability or record.Seconds or record.Charges or record.Uses or 0),
+ },&apos;|&apos;)
+end
+function Bin.Stacks(rows)
+ table.sort(rows,function(a,b)
+  return a.ExpiresAt&lt;b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)&lt;tonumber(b.Key)
+ end)
+ local stacks,byKey={},{}
+ for _,row in rows do
+  local key=Bin.StackKey(row)
+  local stack=byKey[key]
+  if stack then
+   stack.Count+=1
+  else
+   stack=table.clone(row);stack.Count=1
+   byKey[key]=stack;table.insert(stacks,stack)
+  end
+ end
+ return stacks
+end
 function Bin.Bag(player)
  local rows={}
  for _,key in {&apos;Bread&apos;,&apos;EnergyDrinks&apos;,&apos;Torches&apos;,&apos;TeleportCrystals&apos;,&apos;SpiderLegs&apos;,&apos;SpannerUses&apos;,&apos;Snowballs&apos;,&apos;HotChocolates&apos;} do
@@ -10416,10 +10440,31 @@ function Service.Transfer(player,direction,key,amount,now)
   changed=moved&gt;0
  else
   local record=records[key]
-  if not record or record.Bin~=bin then message=&apos;That item is not in this bin, or has expired.&apos; else
-   local taken,why,moved=Service.GiveOne(player,record);changed=moved==true
-   if taken then records[key]=nil end
-   message=taken and &apos;Item moved into your bag.&apos; or why
+  if not record or record.Bin~=bin then
+   message=&apos;That item is not in this bin, or has expired.&apos;
+  else
+   local keys={key}
+   if amount&gt;1 then
+    local stack=Bin.StackKey(record)
+    local matches={}
+    for id,other in records do
+     if id~=key and Bin.StackKey(other)==stack then table.insert(matches,id) end
+    end
+    table.sort(matches,function(a,b)return tonumber(a)&lt;tonumber(b) end)
+    for _,id in matches do table.insert(keys,id) end
+   end
+   local count=0
+   for i=1,math.min(amount,#keys) do
+    local id=keys[i]
+    local taken,why,moved=Service.GiveOne(player,records[id])
+    if moved then changed=true end
+    if not taken then message=why;break end
+    records[id]=nil;count+=1
+   end
+   if count&gt;0 then
+    local receipt=count==1 and &apos;Item moved into your bag.&apos; or count..&apos; items moved into your bag.&apos;
+    message=message and receipt..&apos; &apos;..message or receipt
+   end
   end
  end
  publish();return message,changed
@@ -16117,7 +16162,7 @@ local function drawSharedBin()
  end
  local shared=binPage==&apos;Shared&apos;
  if shared then
-  table.sort(rows,function(a,b)return a.ExpiresAt&lt;b.ExpiresAt or a.ExpiresAt==b.ExpiresAt and tonumber(a.Key)&lt;tonumber(b.Key) end)
+  rows=BinItems.Stacks(rows)
  else
   rows=BinItems.Bag(player)
  end
@@ -16129,7 +16174,10 @@ local function drawSharedBin()
  for index,record in rows do
   local d=BinItems.Describe(record)
   if d then
-   local caption=d.Name..(record.Count and &apos; ×&apos;..record.Count or &apos;\n&apos;..BinItems.Condition(record))
+   local caption=d.Name
+   if not shared or record.Count&gt;1 then caption..=&apos; ×&apos;..record.Count end
+   local condition=shared and BinItems.Condition(record) or &apos;&apos;
+   if condition~=&apos;&apos; then caption..=&apos;\n&apos;..condition end
    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
     if shared and Progression.PlayerLevel(player)&lt;d.Level then return end
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
@@ -16152,9 +16200,9 @@ local function drawSharedBin()
  UI.Text(componentPopup,(depositing and &apos;Put in bin: &apos; or &apos;Take: &apos;)..choice.Name,UDim2.new(1,-16,0,40),UDim2.fromOffset(8,0),16)
  local controls=Instance.new(&apos;Frame&apos;);controls.Size=UDim2.new(1,0,0,96);controls.Position=UDim2.fromOffset(0,40);controls.BackgroundTransparency=1;controls.Parent=componentPopup
  local label=UI.Text(controls,&apos;1 item&apos;,UDim2.new(1,0,0,28))
- local update=UI.Slider(controls,function()return 1,choice.Maximum,amount end,function(n)amount=n;label.Text=n..&apos; items&apos; end,function(n)amount=n end);watch(update)
+ local update=UI.Slider(controls,function()return 1,choice.Maximum,amount end,function(n)amount=n;label.Text=n..(n==1 and &apos; item&apos; or &apos; items&apos;) end,function(n)amount=n end);watch(update)
  UI.Button(componentPopup,&apos;Cancel&apos;,UDim2.new(.5,-12,0,44),UDim2.fromOffset(8,148),function()transferSelection=nil;render()end)
- UI.Button(componentPopup,depositing and &apos;Put in rubbish bin&apos; or &apos;Take item&apos;,UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+ UI.Button(componentPopup,depositing and &apos;Put in rubbish bin&apos; or (choice.Maximum&gt;1 and &apos;Take items&apos; or &apos;Take item&apos;),UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
   remotes.GameRequest:FireServer(&apos;SharedBin&apos;,depositing and &apos;Deposit&apos; or &apos;Take&apos;,choice.Key,amount);transferSelection=nil;render()
  end).Name=&apos;ConfirmBinTransfer&apos;
  for _,v in componentPopup:GetDescendants() do if v:IsA(&apos;GuiObject&apos;) then v.ZIndex=6 end end
