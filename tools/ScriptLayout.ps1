@@ -5,7 +5,7 @@ function Get-GameSourcePath([string]$fileName) {
 }
 
 function Get-MiningValleyScripts {
-    $sharedNames = @('EventClock','AdventRules','EventSchedule','ResidentRules','ResidentModel','AccessRules','TutorialTrail','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
+    $sharedNames = @('EventClock','AdventRules','EventSchedule','ResidentRules','ResidentModel','AccessRules','TutorialTrail','TutorialRoute','TutorialCard','HudOptions','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
     $sharedNames += @('MiningEffects','DepositRules','DepositVisuals','SnowballModel','HotChocolateModel','ChristmasElfWalk')
     $sharedNames += @('WoodlandRun','WoodlandChild')
     $source = Join-Path $PSScriptRoot '../src'

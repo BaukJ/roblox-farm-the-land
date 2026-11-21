@@ -1,5 +1,6 @@
 local Input=game:GetService("UserInputService")
 local UI={}
+local hudOptions=require(game:GetService("ReplicatedStorage"):WaitForChild("Mining"):WaitForChild("HudOptions"))
 UI.ShopPanelTransparency=.1
 UI.TutorialBlue=Color3.fromRGB(39,211,235)
 -- Separate decoration leaves purchase/completion styling and input untouched.
@@ -21,10 +22,10 @@ function UI.TutorialGlow(button,enabled)
  if glow then glow.Visible=enabled==true end
 end
 UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Color3.fromRGB(237,242,247),Gold=Color3.fromRGB(244,198,93),Accent=Color3.fromRGB(63,142,112)}
--- Shared HUD positions keep gifts, gold and storage readable on narrow screens.
+-- Shared HUD positions for built-in controls and game-specific actions.
 function UI.HUDLayout(viewport)
  local narrow=viewport.X<600
- return {
+ local layout={
   EnergyPosition=narrow and UDim2.fromOffset(148,56) or UDim2.new(.33,0,0,3),
   EnergySize=narrow and UDim2.new(1,-160,0,25) or UDim2.new(.38,0,0,25),
   CashPosition=UDim2.new(1,-12,0,narrow and 86 or 3),
@@ -34,11 +35,14 @@ function UI.HUDLayout(viewport)
   XPSize=narrow and UDim2.new(.48,-24,0,18) or UDim2.new(.38,0,0,14),
   QuestPosition=narrow and UDim2.fromOffset(141,56) or UDim2.new(.33,-8,0,3),
   QuestSize=UDim2.fromOffset(narrow and 46 or 60,narrow and 46 or 46),
-  GiftPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
+  ActionSize=UDim2.fromOffset(60,46),
+  ActionPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
   BreadPosition=narrow and UDim2.fromOffset(-142,-8) or UDim2.fromOffset(-130,48),
   BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),
   ToastY=narrow and 142 or 50,
  }
+ if hudOptions.Layout then hudOptions.Layout(layout,viewport) end
+ return layout
 end
 function UI.Compact(gui) return Input.TouchEnabled or gui.AbsoluteSize.X<700 or gui.AbsoluteSize.Y<450 end
 function UI.Responsive(gui,callback)

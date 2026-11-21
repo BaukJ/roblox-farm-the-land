@@ -1,5 +1,6 @@
 local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
+if not require(mining:WaitForChild("HudOptions")).FiveMinuteGift then return end
 local UI=require(mining.UI)
 local Daily=require(mining.DailyRewards)
 local compact=require(mining.NumberFormat).Compact
@@ -132,7 +133,7 @@ local function update()
 end
 UI.Responsive(gui,function(_,viewport)
  if viewport.X<100 or viewport.Y<100 then return end
- entry.Position=UI.HUDLayout(viewport).GiftPosition
+ local hud=UI.HUDLayout(viewport);entry.Position=hud.ActionPosition;entry.Size=hud.ActionSize
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
  local narrow=viewport.X<600
  local width,height=narrow and 364 or 760,narrow and 412 or 402

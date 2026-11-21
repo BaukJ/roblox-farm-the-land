@@ -11,8 +11,8 @@ local destinations={
  SellClay='SellShop',SellCopper='SellShop',ContinuousMining='TempleShop',Run='TempleShop',
  BuyBread='UpgradeShop',Bench='VillageBenchSeat',EatBreadOnBench='VillageBenchSeat',
 }
-for event,destination in destinations do assert(Trail.ObjectiveStage(event)==destination,event) end
-assert(Trail.ObjectiveStage('EatBread')==nil)
+for event,destination in destinations do assert(Route.ObjectiveStage(event)==destination,event) end
+assert(Route.ObjectiveStage('EatBread')==nil)
 local find=map.FindFirstChild
 gateFrame.LookVector=Vector3.new(0,0,-1);gateFrame.PointToWorldSpace=function(_,p)return p end
 local integrated={GetAttribute=function(_,key)if key=='ForestFrame' then return gateFrame else return true end end}

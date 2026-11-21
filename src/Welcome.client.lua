@@ -1,15 +1,10 @@
 local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
-local UI=require(mining.UI)
-local gui=Instance.new("ScreenGui");gui.Name="Welcome";gui.DisplayOrder=110;gui.ResetOnSpawn=false;gui.Enabled=false;gui.Parent=player:WaitForChild("PlayerGui")
-local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Text="";shade.AutoButtonColor=false;shade.Modal=true;shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.4;shade.Parent=gui
-local card=Instance.new("Frame");card.Name="WelcomeCard";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(420,292);card.BackgroundColor3=Color3.new(1,1,1);card.BorderSizePixel=0;card.Parent=shade
-Instance.new("UICorner",card).CornerRadius=UDim.new(0,18)
-local gradient=Instance.new("UIGradient",card);gradient.Color=ColorSequence.new(Color3.fromRGB(43,66,69),Color3.fromRGB(18,28,38));gradient.Rotation=75
-local stroke=Instance.new("UIStroke",card);stroke.Color=Color3.fromRGB(238,201,126);stroke.Transparency=.35
-local title=UI.Text(card,"WELCOME TO MINING VALLEY",UDim2.new(1,-40,0,42),UDim2.fromOffset(20,18),20);title.Font=Enum.Font.GothamBold;title.TextColor3=Color3.fromRGB(255,216,139)
-local message=UI.Text(card,"",UDim2.new(1,-48,0,80),UDim2.fromOffset(24,70),18)
-local warning=UI.Text(card,"Try not to die — you'll lose everything in your bag.",UDim2.new(1,-48,0,48),UDim2.fromOffset(24,157),16);warning.TextColor3=Color3.fromRGB(255,185,147)
+local TutorialCard=require(mining.TutorialCard)
+local dailyEnabled=require(mining:WaitForChild("HudOptions")).FiveMinuteGift
+local dismiss
+local view=TutorialCard.Create(player:WaitForChild("PlayerGui"),"Welcome",function()dismiss()end,"Try not to die — you'll lose everything in your bag.")
+local gui,card,title,message,warning=view.Gui,view.Card,view.Title,view.Message,view.Warning
 local introduction={"WELCOME TO MINING VALLEY","Follow the tutorial's glowing arrows to get your first pickaxe. The checklist in the top left shows your next step.\nComplete the tutorial for a special prize"}
 local energyDismissed=false
 local energyShowing=false
@@ -48,13 +43,13 @@ local function update()
  local merchant=player:GetAttribute("LocalMerchantActive")==true
  local pedlar=merchant and player:GetAttribute("LocalMerchantKind")=="Pedlar"
  local main=not merchant and not shop and entry~=nil and (player:GetAttribute("TutorialSeenStep") or -1)<step and dismissed~=step
- if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then main=false end
+ if dailyEnabled and player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then main=false end
  energyShowing=not merchant and not shop and not main and (player:GetAttribute("EnergyChecklistStep") or 0)==0 and player:GetAttribute("EnergyTipTriggered")==true and player:GetAttribute("EnergyTipSeen")~=true and not energyDismissed
- if player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then energyShowing=false end
+ if dailyEnabled and player:GetAttribute("DailyTipTriggered")==true and player:GetAttribute("DailyTipSeen")~=true and not sideDismissed.Daily then energyShowing=false end
  sideShowing=nil
  if not main and not energyShowing then
   for _,tip in sideTips do
-   if player:GetAttribute(tip[1].."TipTriggered")==true and player:GetAttribute(tip[1].."TipSeen")~=true and not sideDismissed[tip[1]] and (not player:GetAttribute("LocalDailyActive") or tip[1]=="Daily") and (not merchant or tip[1]=="Pedlar") and (tip[1]~="Pedlar" or pedlar) and (not shop or menuTips[tip[1]]==menu or tip[1]=="Pedlar" and pedlar) and (tip[1]~="Bread" or os.clock()>=breadTipAfter) then sideShowing=tip;break end
+   if (tip[1]~="Daily" or dailyEnabled) and player:GetAttribute(tip[1].."TipTriggered")==true and player:GetAttribute(tip[1].."TipSeen")~=true and not sideDismissed[tip[1]] and (not player:GetAttribute("LocalDailyActive") or tip[1]=="Daily") and (not merchant or tip[1]=="Pedlar") and (tip[1]~="Pedlar" or pedlar) and (not shop or menuTips[tip[1]]==menu or tip[1]=="Pedlar" and pedlar) and (tip[1]~="Bread" or os.clock()>=breadTipAfter) then sideShowing=tip;break end
   end
  end
  gui.Enabled=player:GetAttribute("ProfileReady")==true and (main or energyShowing or sideShowing~=nil) and (not shop or (sideShowing~=nil and (menuTips[sideShowing[1]]==menu or sideShowing[1]=="Pedlar" and pedlar))) and (not player:GetAttribute("LocalDailyActive") or (sideShowing~=nil and sideShowing[1]=="Daily")) and (not merchant or sideShowing~=nil and sideShowing[1]=="Pedlar" and pedlar) and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive")
@@ -66,26 +61,13 @@ local function update()
  elseif sideShowing then title.Text=sideShowing[2];message.Text=sideShowing[3]
  elseif entry then displayed=step;title.Text=entry[1];message.Text=entry[2] end
 end
-local function dismiss()
+dismiss=function()
  if energyShowing then energyDismissed=true;mining.GameRequest:FireServer("EnergyTipSeen")
  elseif sideShowing then sideDismissed[sideShowing[1]]=true;mining.GameRequest:FireServer("SideTipSeen",sideShowing[1])
  else dismissed=displayed;mining.GameRequest:FireServer("TutorialSeen",displayed) end
  gui.Enabled=false;task.defer(update)
 end
-local button=UI.Button(card,"Got it",UDim2.new(1,-48,0,44),UDim2.fromOffset(24,225),dismiss);button.Name="Continue";button.BackgroundColor3=Color3.fromRGB(202,163,83);button.TextColor3=Color3.fromRGB(24,31,37)
-UI.Responsive(gui,function(_,viewport)
- if viewport.X<100 or viewport.Y<100 then return end
- local short=viewport.Y<450
- local height=short and 230 or 292
- card.Size=UDim2.fromOffset(420,height);card.Position=UDim2.new(.5,0,.5,short and -38 or 0)
- title.TextSize=short and 18 or 20
- message.Position=UDim2.fromOffset(24,short and 55 or 70);message.Size=UDim2.new(1,-48,0,short and 70 or 80);message.TextSize=short and 16 or 18
- warning.Position=UDim2.fromOffset(24,short and 137 or 164);warning.Size=UDim2.new(1,-48,0,short and 36 or 48);warning.TextSize=short and 14 or 16
- button.Position=UDim2.fromOffset(24,short and 178 or 225);button.Size=UDim2.new(1,-48,0,short and 38 or 44)
- local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
- scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-(short and 100 or 24))/height)
- update()
-end)
+view.BindLayout(update)
 for _,tip in sideTips do for _,suffix in {"TipTriggered","TipSeen"} do player:GetAttributeChangedSignal(tip[1]..suffix):Connect(function()
  if tip[1]=="Bread" and suffix=="TipTriggered" and player:GetAttribute("BreadTipTriggered") then breadTipAfter=os.clock()+1.5;task.delay(1.5,update) end
  update()

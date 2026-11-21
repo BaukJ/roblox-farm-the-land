@@ -1,3 +1,4 @@
+local Route=require(game.ReplicatedStorage.Mining.TutorialRoute)
 -- EDIT only. Disposable paths, arrow art, synthetic rig and level-lock UI.
 assert(game:GetService('RunService'):IsStudio() and not game:GetService('RunService'):IsRunning())
 local mining=game.ReplicatedStorage.Mining;local P=require(mining.Progression);local Access=require(mining.AccessRules);local Trail=require(mining.TutorialTrail)
@@ -24,7 +25,7 @@ attrs.XP=P.XPForLevel(3);rig:PivotTo(frame*CFrame.new(0,3,1));local before=root.
 rig:Destroy();module:Destroy()
 local paths={};local origin=Vector3.new(0,3,110)
 for step,event in {"Wooden","MineClay","SellClay","ContinuousMining","Bench","BuyBread","MineCopper","SellCopper","EatBreadOnBench"} do
- local target=assert(Trail.ObjectiveTarget(map,Trail.ObjectiveStage(event),origin),'Missing tutorial destination')
+ local target=assert(Route.ObjectiveTarget(map,Route.ObjectiveStage(event),origin),'Missing tutorial destination')
  local path=game:GetService('PathfindingService'):CreatePath({AgentRadius=2,AgentHeight=5,AgentCanJump=false,WaypointSpacing=5})
  path:ComputeAsync(origin,target+Vector3.new(0,3,0));assert(path.Status==Enum.PathStatus.Success,'No native tutorial path for step '..step)
  local points={origin};for _,v in path:GetWaypoints() do table.insert(points,v.Position) end
@@ -33,7 +34,7 @@ for step,event in {"Wooden","MineClay","SellClay","ContinuousMining","Bench","Bu
  for _,part in art:GetChildren() do assert(part.Anchored and not part.CanCollide and not part.CanTouch and not part.CanQuery,'Arrow affects gameplay') end
  paths[step]=points;origin=target+Vector3.new(0,3,0);path:Destroy()
 end
-assert(Trail.ObjectiveStage("EatBread")==nil)
+assert(Route.ObjectiveStage("EatBread")==nil)
 local gui=Instance.new('ScreenGui');gui.Name='GuidancePopupPreview';gui.IgnoreGuiInset=true;gui.Parent=game.CoreGui
 local shade,title,message=UI.LevelLock(gui,function()end);shade.Visible=true
 for _,width in {360,780} do for _,kind in {'Halloween','Miners'} do

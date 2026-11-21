@@ -8,11 +8,15 @@ $source=$source.Replace('require(game.ReplicatedStorage.Mining.Rules)','OrbRules
 $source=$source.Replace('require(script.Parent.MiningController).Stop(player)','Controller.Stop(player)')
 $source=$source.Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression);local Access=require(game.ReplicatedStorage.Mining.AccessRules)','')
 $access=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/AccessRules.lua')).Replace('local Config=require(script.Parent.Config)','local Config={MinersLevel=10}')
-$trail=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/TutorialTrail.lua')
+$route=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/TutorialRoute.lua')
+$trail=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/TutorialTrail.lua')
 $bundle=(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'EventTravelHarness.lua'))+"
 local Progression={PlayerLevel=function(p)return p:GetAttribute('TestLevel') or 3 end}
 local Access=(function()
 "+$access+"
+end)()
+local Route=(function()
+"+$route+"
 end)()
 local Trail=(function()
 "+$trail+"

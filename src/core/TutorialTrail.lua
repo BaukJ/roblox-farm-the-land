@@ -1,5 +1,5 @@
--- Owner-local floor art and destinations for the starter checklist.
-local Trail={ClayName="CopperWall",HoverHeight=.7,Spacing=6,ArrowSeconds=.3,TrainBeats=8}
+-- Owner-local floor arrows for a path supplied by the game.
+local Trail={HoverHeight=.7,Spacing=6,ArrowSeconds=.3,TrainBeats=8}
 local animations=setmetatable({},{__mode="k"})
 function Trail.Opacity(index,count,elapsed)
  -- Arrow5 finishes its fade at beat8; arrow1 starts the next train then.
@@ -9,38 +9,6 @@ function Trail.Opacity(index,count,elapsed)
  local fade=age<1 and age or age<3 and 1 or 4-age
  return fade*fade*(3-2*fade)
 end
-local destinations={
- Wooden="PickaxeShop", Copper="PickaxeShop",
- MineClay=Trail.ClayName, MineCopper="CopperOutcrop2_3",
- SellClay="SellShop", SellCopper="SellShop",
- ContinuousMining="TempleShop", Run="TempleShop",
- Bench="VillageBenchSeat", EatBreadOnBench="VillageBenchSeat",
- BuyBread="UpgradeShop",
-}
-function Trail.ObjectiveStage(event)
- return destinations[event]
-end
-
-function Trail.ObjectiveTarget(map,stage,origin)
- if stage=="VillageBenchSeat" then
-  local nearest,distance
-  local scenery=map:FindFirstChild("Scenery")
-  if not scenery then return end
-  for _,seat in scenery:GetChildren() do
-   if seat.Name==stage and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench") and not seat.Occupant then
-    local delta=(seat.Position-origin).Magnitude
-    if not distance or delta<distance then nearest,distance=seat,delta end
-   end
-  end
-  if nearest then return nearest.Position+nearest.CFrame.LookVector*5 end
-  return
- end
- local part=map:FindFirstChild(stage)
- if not part or not part:IsA("BasePart") then return end
- local approach=part:GetAttribute("OreType") and 8 or 5
- return part.Position+part.CFrame.LookVector*approach-Vector3.new(0,part.Size.Y/2,0)
-end
-
 function Trail.Render(folder,map,points)
  local previous=animations[folder]
  if previous then previous:Disconnect();animations[folder]=nil end

@@ -22,6 +22,7 @@ local Snowballs=require(script.Parent.SnowballService)
 local Torches=require(script.Parent.TorchesService)
 local Positions=require(script.Parent.PlayerPosition)
 local Daily=require(script.Parent.DailyService)
+local dailyEnabled=require(ReplicatedStorage.Mining.HudOptions).FiveMinuteGift
 local Quests=require(script.Parent.QuestService)
 local Onboarding=require(script.Parent.OnboardingAnalytics)
 local Checklist=require(script.Parent.ChecklistService)
@@ -121,7 +122,8 @@ local function setup(player)
  end)
  LevelAnalytics.Bind(player,isNew)
  Onboarding.Bind(player)
- Daily.Step(player,0,os.time());Quests.Bind(player)
+ if dailyEnabled then Daily.Step(player,0,os.time()) end
+ Quests.Bind(player)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
  Drinks.Bind(player);require(script.Parent.ToolbeltService).Bind(player)
  local firstCharacter=true
@@ -268,7 +270,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(b)=="number" then message,reward,gems=Quests.Claim(player,a,nil,b) else message="Open your quest journal again." end
   if reward then feedback:FireClient(player,message,"QuestGift",reward);return end
   if gems then feedback:FireClient(player,message,"GemsAwarded",gems);return end
- elseif action=="ClaimDaily" then
+ elseif action=="ClaimDaily" and dailyEnabled then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,"DailyGift",reward);return end
  elseif action=="SharedBin" then
@@ -300,7 +302,8 @@ if not eventWorld then Miners.Start() end
 SecondBag.Start()
 if not eventWorld then Merchants.Start(Commerce) end
 Positions.Start()
-Daily.Start();Quests.Start();if not eventWorld then Minecart.Start() end
+if dailyEnabled then Daily.Start() end
+Quests.Start();if not eventWorld then Minecart.Start() end
 -- Retry completed tutorials whose reward is waiting for a free bag slot.
 task.spawn(function()
  while task.wait(1) do

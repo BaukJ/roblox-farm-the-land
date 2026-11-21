@@ -1,5 +1,6 @@
 local player=game.Players.LocalPlayer
 local Trail=require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("TutorialTrail"))
+local Route=require(game.ReplicatedStorage.Mining.TutorialRoute)
 local Checklist=require(game.ReplicatedStorage.Mining.Checklist)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
@@ -18,7 +19,7 @@ for _,button in playerGui:GetDescendants() do trackButton(button) end
 local streamCenters={
  PickaxeShop=Vector3.new(-54,2,70), SellShop=Vector3.new(57,2,87),
  UpgradeShop=Vector3.new(-54,2,120), TempleShop=Vector3.new(8,7,171),
- VillageBenchSeat=Vector3.new(0,2,111), [Trail.ClayName]=Vector3.new(-25,1.5,-102),
+ VillageBenchSeat=Vector3.new(0,2,111), [Route.ClayName]=Vector3.new(-25,1.5,-102),
  CopperOutcrop2_3=Vector3.new(-375.3,-10.5,-124.8),
 }
 local Pathfinding=game:GetService("PathfindingService")
@@ -38,11 +39,11 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
  if recovery and recovery.Event and (index==0 or index>=13) and Progression.PlayerLevel(player)>=3 then
   objective=recovery
  end
- local stage=objective and Trail.ObjectiveStage(objective.Event)
+ local stage=objective and Route.ObjectiveStage(objective.Event)
  if objective and objective.Pair then
   local sell=Rules.BagUsed(player)>=Progression.Capacity(player)
    or (player:GetAttribute("ChecklistSold") or 0)<objective.Count and (player:GetAttribute("ChecklistCount") or 0)>=objective.Count
-  stage=Trail.ObjectiveStage((sell and "Sell" or "Mine")..objective.Pair)
+  stage=Route.ObjectiveStage((sell and "Sell" or "Mine")..objective.Pair)
  end
  if objective and objective.NeedsBread then
   if (player:GetAttribute("Bread") or 0)==0 then stage="UpgradeShop"
@@ -62,7 +63,7 @@ game:GetService("RunService").Heartbeat:Connect(function(dt)
  local blocked=not stage or not map or not root or not h or h.Health<=0 or not player:GetAttribute("ProfileReady") or map:GetAttribute("EventWorld") or player:GetAttribute("LocalHalloweenForest")
  for _,key in {"LocalShopActive","LocalTutorialActive","LocalDailyActive","LocalGiftActive","LocalSettingsActive","LocalLevelActive","LocalMerchantActive"} do blocked=blocked or player:GetAttribute(key) end
  if blocked then if computing or lastStage or #folder:GetChildren()>0 then clear() end;return end
- local target=Trail.ObjectiveTarget(map,stage,root.Position)
+ local target=Route.ObjectiveTarget(map,stage,root.Position)
  if not target then
   clear()
   if os.clock()>=streamAt then streamAt=os.clock()+5;task.spawn(function()pcall(player.RequestStreamAroundAsync,player,streamCenters[stage],3)end) end
