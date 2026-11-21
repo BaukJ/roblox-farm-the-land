@@ -92,6 +92,15 @@ function Codec.Capture(player)
  for id in pairs(Config.Upgrades) do data.Upgrades[id]=player:GetAttribute(id) or 0 end
  -- Preserve retired compass ownership so the upgrade can be restored later.
  if player:GetAttribute("SurveyorCompass")==1 then data.Upgrades.SurveyorCompass=1 end
+ local farmBag=player:FindFirstChild("FarmBag")
+ if farmBag then
+  data.FarmBag={}
+  for _,stock in farmBag:GetChildren() do if stock.Value>0 then data.FarmBag[stock.Name]=stock.Value end end
+  data.FarmSave=player.FarmSave.Value
+  data.Rebirths=player:GetAttribute("Rebirths") or 0
+  data.FarmPaidCoins=player:GetAttribute("FarmPaidCoins") or 0
+  data.FarmPaidGoldCredit=player:GetAttribute("FarmPaidGoldCredit") or 0
+ end
  for id in pairs(Config.Ores) do data.Inventory[id]=player.Inventory[id].Value; data.Warehouse[id]=player.Warehouse[id].Value end
  for _,v in ipairs(player.Pickaxes:GetChildren()) do data.Pickaxes[v.Name]={Kind=v:GetAttribute("Kind"),Durability=v:GetAttribute("Durability")} end
  for _,v in ipairs(player.Miners:GetChildren()) do data.Miners[v.Name]={Build=v:GetAttribute("Build"),PaidParts=Rules.Payments(v,true),HeadDurability=v:GetAttribute("HeadDurability")} end
@@ -214,6 +223,16 @@ function Codec.Apply(player,data)
  -- Older sessions could exceed the wallet cap through sales/admin grants.
  -- Keep that gold as saved credit rather than treating the entire balance as invalid.
  local savedCash=count(data.Cash,1e15)
+ if Config.FarmMode and typeof(data.Cash)=="number" and data.Cash>=0 and data.Cash<=1e15 then savedCash=math.round(data.Cash*100)/100 end
+ local farmBag=player:FindFirstChild("FarmBag")
+ if farmBag then
+  local bag=typeof(data.FarmBag)=="table" and data.FarmBag or {}
+  for _,stock in farmBag:GetChildren() do stock.Value=count(bag[stock.Name]) end
+  player.FarmSave.Value=typeof(data.FarmSave)=="string" and #data.FarmSave<=200000 and data.FarmSave or ""
+  player:SetAttribute("FarmPaidGoldCredit",count(data.FarmPaidGoldCredit,1e15))
+  local paid=data.FarmPaidCoins
+  player:SetAttribute("FarmPaidCoins",typeof(paid)=="number" and paid>=0 and paid<=savedCash and paid or 0)
+ end
  player.leaderstats.Cash.Value=math.min(savedCash,1e12)
  player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+math.max(0,savedCash-1e12)))
  local owned=typeof(data.Owned)=="table" and data.Owned or {}

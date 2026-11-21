@@ -92,7 +92,7 @@ local function persist(player,state,release)
   player:SetAttribute("SaveStatus","Saved")
   if release then sessions[player]=nil end
   for _,callback in savedListeners do
-   local notified,message=pcall(callback,player.UserId,snapshot.Cash,release==true,snapshot.XP)
+   local notified,message=pcall(callback,player.UserId,snapshot.Cash,release==true,snapshot.XP,snapshot.Rebirths)
    if not notified then warn("Saved-profile listener failed: "..tostring(message)) end
   end
   return true

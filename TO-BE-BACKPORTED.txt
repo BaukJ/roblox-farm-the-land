@@ -1,3 +1,7 @@
 Changes to bring back to Mining Valley
 
+- Let SharedBinWorld.Build take a Scale per placement (src/core/SharedBinWorld.lua). The default retains the existing bin size.
+- Allow a placed PedlarSpot to override the default Pip position (src/core/MerchantsService.lua) so the same encounter works in other maps.
+- Let the shared leaderboard builder accept an optional frame and scale (src/LeaderboardBoard.lua) for different market layouts.
+
 - Make editable-world source hashing independent of LF/CRLF in Build.ps1. A clean checkout rejected the inherited bake even though the Lua sources matched the bake byte-for-byte after line-ending conversion. New manifests use LF; existing LF and CRLF hashes still validate.

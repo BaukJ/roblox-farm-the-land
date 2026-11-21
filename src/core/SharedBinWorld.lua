@@ -9,25 +9,30 @@ function Bins.Build(parent,placements,api)
  end
  for _,placement in placements do
   local frame=CF.new(placement.Position)
+  local scale=placement.Scale or 1
+  local function scaled(name,size,transform,color,material,solid)
+   local offset=frame:ToObjectSpace(transform)
+   return part(name,size*scale,frame*CF.new(offset.Position*scale)*offset.Rotation,color,material,solid)
+  end
   local body=C.fromRGB(65,87,78);local iron=C.fromRGB(123,133,124)
-  local base=part(placement.Name,V.new(.4,4.4,4.4),frame*CF.new(0,.2,0)*CF.Angles(0,0,math.pi/2),body,E.Material.Metal,true)
+  local base=scaled(placement.Name,V.new(.4,4.4,4.4),frame*CF.new(0,.2,0)*CF.Angles(0,0,math.pi/2),body,E.Material.Metal,true)
   base.Shape=E.PartType.Cylinder
   -- A tapered, fluted metal dustbin: open mouth, rolled rim and side handles.
   for n=0,15 do
    local angle=n*math.pi/8;local radial=V.new(math.cos(angle),0,math.sin(angle))
    local center=frame.Position+radial*2.4+V.new(0,2.5,0)
    local panel=CF.lookAt(center,frame.Position+V.new(0,2.5,0))*CF.Angles(math.atan(.6/4.4),0,0)
-   part('Fluted bin wall',V.new(1.12,4.45,.24),panel,n%2==0 and body or C.fromRGB(73,96,86),E.Material.Metal,true)
+   scaled('Fluted bin wall',V.new(1.12,4.45,.24),panel,n%2==0 and body or C.fromRGB(73,96,86),E.Material.Metal,true)
    for _,ring in {{.55,2.12},{4.8,2.72}} do
     local at=frame.Position+radial*ring[2]+V.new(0,ring[1],0)
-    part(ring[1]>4 and 'Rolled open rim' or 'Bin foot ring',V.new(1.17,.28,.38),CF.lookAt(at,frame.Position+V.new(0,ring[1],0)),iron,E.Material.Metal,false)
+    scaled(ring[1]>4 and 'Rolled open rim' or 'Bin foot ring',V.new(1.17,.28,.38),CF.lookAt(at,frame.Position+V.new(0,ring[1],0)),iron,E.Material.Metal,false)
    end
   end
-  local inside=part('Dark bin interior',V.new(.15,3.9,3.9),frame*CF.new(0,.55,0)*CF.Angles(0,0,math.pi/2),C.fromRGB(29,35,30),E.Material.Metal,false)
+  local inside=scaled('Dark bin interior',V.new(.15,3.9,3.9),frame*CF.new(0,.55,0)*CF.Angles(0,0,math.pi/2),C.fromRGB(29,35,30),E.Material.Metal,false)
   inside.Shape=E.PartType.Cylinder
   for _,x in {-1,1} do
-   for _,z in {-.75,.75} do part('Bin handle bracket',V.new(.65,.22,.22),frame*CF.new(x*2.9,3.6,z),iron,E.Material.Metal,false) end
-   part('Bin carry handle',V.new(.25,.25,1.7),frame*CF.new(x*3.18,3.6,0),iron,E.Material.Metal,false)
+   for _,z in {-.75,.75} do scaled('Bin handle bracket',V.new(.65,.22,.22),frame*CF.new(x*2.9,3.6,z),iron,E.Material.Metal,false) end
+   scaled('Bin carry handle',V.new(.25,.25,1.7),frame*CF.new(x*3.18,3.6,0),iron,E.Material.Metal,false)
   end
   base:SetAttribute('SharedBin',true)
  end

@@ -1,9 +1,10 @@
 local Config = {
+ FarmMode=true,
  WorldName="MiningValley",
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
  OrbFloor="Meadow", OrbHome="CampSpawn",
  BinNames={"BinLeft","BinRight"},
- ProfileDataStore="FarmTheLand_v1", StudioProfileDataStore="FarmTheLand_Studio_v1", WealthDataStore="FarmTheLand_Wealth_v1",
+ ProfileDataStore="FarmTheLand_v1", StudioProfileDataStore="FarmTheLand_Studio_v1", WealthDataStore="FarmTheLand_WealthCents_v1",
  AdminUserIds={[5868545923]=true,[11881557245]=true}, -- BaukMaster, BaukMasterTest; authorize by permanent ID, never display name.
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={"Pass1","Pass2","Pass3","Pass4","Road1","Road2","Road3","Road4","Road5","Road6","Road7","Road8","Road9","Road10","Link1","Link2","Link3","Link4","Link1Exit","Link2Exit","Link3Exit","Link4Exit","QuarryLink","QuarryLinkExit","WarehouseLink","WarehouseLinkExit"},
@@ -42,6 +43,18 @@ local Config = {
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType="Mud"}},
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }
+-- Farm offers use the existing upgrade and consumable contracts.
+Config.UpgradeOrder={"BagCapacity","Run","Endurance","Recovery"}
+for _,id in Config.UpgradeOrder do
+ local d=Config.Upgrades[id]
+ d.RequiredLevel=1;d.UnlockLevels=nil;d.ProgressionCosts=false
+end
+Config.Upgrades.BagCapacity.Price=12
+Config.Upgrades.Run.Price=15
+Config.Upgrades.Endurance.Price=25
+Config.Upgrades.Recovery.Price=25
+Config.Upgrades.Endurance.Description="Farm and run for longer."
+Config.Bread.Price=8;Config.Bread.RequiredLevel=1
 -- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
 local resources={
  {"Clay",2,178,104,72,"Soft sediment"}, {"Copper",6,204,133,65,"Native copper deposit"},

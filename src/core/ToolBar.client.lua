@@ -41,7 +41,16 @@ nextButton=UI.Button(root,"›",UDim2.fromOffset(22,28),nil,function() strip.Can
 previous.Name="ScrollLeft";nextButton.Name="ScrollRight";previous.ZIndex=6;nextButton.ZIndex=6
 local slots=Belt.Decode(player:GetAttribute("ToolbeltSlots"))
 local buttons={};local dragging;local signature="";local cardWidth,cardHeight=76,72
+local Farm=Config.FarmMode and require(remotes.FarmCatalog)
 local function info(key)
+ if Farm then
+  local crop,kind=Farm.Item(key)
+  if crop then
+   local bag=player:FindFirstChild("FarmBag")
+   local count=bag and bag:FindFirstChild(key)
+   return (kind=="Seed" and crop.Name or crop.Produce).." ×"..(count and count.Value or 0),"Farm"..kind,Color3.fromHex(crop.Color),nil,crop.Category
+  end
+ end
  if Belt.IsOre(key) then local id=key:sub(5);local bag=player:FindFirstChild("Inventory");local ore=bag and bag:FindFirstChild(id);return id.." ×"..(ore and ore.Value or 0),"Ore",Config.Ores[id].Color end
  if key=="SpannerUses" then local n=player:GetAttribute(key) or 0;return "Wrench ×"..math.ceil(n/Config.Spanner.Uses),"Spanner",nil,n>0 and ((n-1)%Config.Spanner.Uses+1)/Config.Spanner.Uses or 0 end
  if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch",nil,Rules.TorchFraction(player) end
@@ -236,7 +245,7 @@ Run.Heartbeat:Connect(function(dt)
  local nextSignature=(player:GetAttribute("ToolbeltSlots") or "")..tostring(open)
 
  if nextSignature~=signature and not dragging then signature=nextSignature;redraw() end
- local selected=toolKey(player.Character and player.Character:FindFirstChildOfClass("Tool"))
+ local selected=toolKey(player.Character and player.Character:FindFirstChildOfClass("Tool")) or player:GetAttribute("LocalFarmSeed")
  for i,button in buttons do
   button.SelectionBorder.Enabled=slots[i]~="" and slots[i]==selected
   local label=button:FindFirstChild("Caption");local view=button:FindFirstChildOfClass("ViewportFrame")

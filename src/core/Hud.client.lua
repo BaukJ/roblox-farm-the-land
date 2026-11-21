@@ -24,6 +24,7 @@ end)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Farm=Config.FarmMode and require(game.ReplicatedStorage.Mining.FarmCatalog)
 local warehouse=player:WaitForChild("Warehouse")
 local storageBar=Instance.new("Frame");storageBar.Name="WarehouseBar";storageBar.AnchorPoint=label.AnchorPoint;storageBar.Position=UDim2.new(1,-12,0,31);storageBar.Size=UDim2.new(.27,-66,0,18);storageBar.BackgroundColor3=Color3.fromRGB(23,30,39);storageBar.BorderSizePixel=0;storageBar.ClipsDescendants=true;storageBar.Parent=gui
 Instance.new("UICorner",storageBar).CornerRadius=UDim.new(0,4)
@@ -36,7 +37,7 @@ local function refreshStorage()
  storageFill.Size=UDim2.fromScale(math.clamp(ratio,0,1),1)
  storageFill.BackgroundColor3=ratio>=1 and Color3.fromRGB(202,74,69) or ratio>.8 and Color3.fromRGB(222,147,55) or Color3.fromRGB(76,157,103)
  storageText.Text="Warehouse "..used.."/"..capacity
- storageBar.Visible=not player:GetAttribute("LocalShopActive")
+ storageBar.Visible=not Farm and not player:GetAttribute("LocalShopActive")
 end
 local function watchStorage(value)
  if value:IsA("IntValue") then value.Changed:Connect(refreshStorage) end
@@ -69,8 +70,8 @@ local function refresh()
  local current=Progression.XPForLevel(level);local nextXP=Progression.XPForLevel(math.min(Config.MaxPlayerLevel,level+1))
  fill.Size=UDim2.fromScale(level==Config.MaxPlayerLevel and 1 or math.clamp((xp-current)/math.max(1,nextXP-current),0,1),1)
  levelText.Text="LEVEL "..level..(level==Config.MaxPlayerLevel and " • MAX" or " • "..compact(xp-current).." / "..compact(nextXP-current).." XP")
- xpBar.Visible=not player:GetAttribute("LocalShopActive")
- label.Text="◉ "..(balanceAnimation and numbers.Exact(math.floor(shownCash)) or compact(shownCash));label.Visible=not player:GetAttribute("LocalShopActive")
+ xpBar.Visible=not Farm and not player:GetAttribute("LocalShopActive")
+ label.Text="◉ "..(balanceAnimation and numbers.Exact(math.floor(shownCash)) or (Farm and Farm.FormatCoins(shownCash) or compact(shownCash)));label.Visible=not player:GetAttribute("LocalShopActive")
  gemLabel.Visible=label.Visible
  gemLabel.Text=UI.GemText(compact(player:GetAttribute("Gems") or 0))
 end

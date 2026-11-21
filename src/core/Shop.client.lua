@@ -13,6 +13,11 @@ local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
 local compact=require(remotes.NumberFormat).Compact
 local BagModel=require(remotes.BagModel)
+local farmMode=Config.FarmMode==true
+local FarmCatalog=farmMode and require(remotes.FarmCatalog)
+local FarmView=farmMode and require(remotes.FarmShopView)
+local farmBag=farmMode and player:WaitForChild("FarmBag")
+local shopPage,shopCrop,saleCrop
 local MinerPreview=require(remotes.MinerPreview)
 local StarterGui=game:GetService("StarterGui")
 local hiddenCore={}
@@ -129,8 +134,8 @@ local function updateHeader()
  title.Position=UDim2.fromOffset(inset,4);title.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,24)
  balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
-  local wallet=UI.WalletText(compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
-  title.Text=titles[mode] or mode
+  local wallet=UI.WalletText(farmMode and FarmCatalog.FormatCoins(cash.Value) or compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
+  title.Text=farmMode and (mode=="Pickaxes" and "SHOP" or mode=="Temple" and "UPGRADES" or mode=="Sell" and "SELL") or titles[mode] or mode
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
 end
@@ -299,10 +304,11 @@ local function drawPickaxes()
  end
  UI.Text(footer,"Tap a pickaxe to buy. You can use ores from your bag or warehouse. Each tool uses one bag space.",UDim2.fromScale(1,1))
 end
-local function drawUpgrades()
+local function drawUpgrades(page)
+ local mode=page or mode
  local warehousePage=mode=="WarehouseUpgrades"
  local grid=tileGrid(mode=="Temple" and 120 or 100)
- if mode=="Upgrades" then
+ if mode=="Upgrades" or mode=="Items" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
    local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute("Pending"..kind) or 0
     local row,text,cost=tile(grid,"Collect_"..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer("CollectSupply",kind) end)
@@ -315,7 +321,7 @@ local function drawUpgrades()
   end
  end
  for _,id in ipairs(Config.UpgradeOrder) do
-  if (id=="WarehouseCapacity")==warehousePage and (mode=="Temple")== (Config.PersonalUpgrades[id]==true) then
+  if mode~="Items" and (id=="WarehouseCapacity")==warehousePage and (farmMode or (mode=="Temple")== (Config.PersonalUpgrades[id]==true)) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
   local row,text,cost=tile(grid,"Upgrade_"..id,isBag and "Bag" or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)<d.MaxLevel then request("Upgrades",id) end end)
   local preview,shownLevel
@@ -340,19 +346,20 @@ local function drawUpgrades()
   end)
  end
  end
- if mode=="Temple" then
+ if mode=="Temple" and not farmMode then
   UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return
  end
- if not warehousePage then
+ if not warehousePage and (not farmMode or mode=="Items") then
  for _,kind in {"TeleportCrystal","TeleportCrystalPack"} do
   local definition=CommerceConfig.Products[kind]
   local row,text,cost=tile(grid,"Buy"..kind,kind,Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
-   text.Text=definition.Name
+   text.Text=farmMode and (kind=="TeleportCrystal" and "Teleport orb" or "Teleport orbs ×3") or definition.Name
    cost.Text=gemPrice(definition)
   end)
  end
  do
+  if not farmMode then
   local torch,desc,price=tile(grid,"BuyTorch","Torch",Color3.fromRGB(237,162,69),function() request("Torch") end)
   desc.Text="Torch"
   watch(function()
@@ -360,6 +367,7 @@ local function drawUpgrades()
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
    UI.Affordability(torch,price,cash.Value>=Config.Torch.Price and coal>=Config.Torch.Coal and Rules.BagUsed(player)-math.min(Config.Torch.Coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player),1,Progression.PlayerLevel(player))
   end)
+  end
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
   text.Text="Bread (faster energy recovery)"
   watch(function()
@@ -374,6 +382,7 @@ local function drawUpgrades()
   end)
  end
  end
+ if mode=="Items" then return end
  for _,kind in ipairs(warehousePage and {"DoubleShelves"} or {"SecondPouch"}) do
   local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
   local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "DoubleShelves",Color3.fromRGB(213,178,90),function()
@@ -617,6 +626,7 @@ local function drawInventory()
  end
  for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
+  if farmMode and key=="TeleportCrystals" then label="Teleport orb" end
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
    if key=="Torches" then
@@ -628,6 +638,24 @@ local function drawInventory()
    if key=="EnergyDrinks" then UI.Durability(card,Rules.DrinkCharges(player)/4) end
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
+ end
+ if farmMode then
+  for _,category in {"Grains","Saplings"} do
+   for _,crop in FarmCatalog.Order[category] do
+    for _,kind in {"Seed","Produce"} do
+     local key=kind..":"..crop.Id
+     local n=farmBag[key].Value
+     if n>0 then
+      item(key,(kind=="Seed" and crop.Name or crop.Produce).." ×"..n,"Farm"..kind,Color3.fromHex(crop.Color),key,kind=="Seed" and function()
+       player:SetAttribute("LocalFarmSeed",key);dismissedShop=nearShop;open(nil)
+      end or nil,crop.Category)
+     end
+    end
+   end
+  end
+  if count==0 then grid:Destroy();labelRow("Your Bag is empty.",70) end
+  UI.Text(footer,Input.TouchEnabled and "Hold an item, then drag it to a shortcut." or "Drag items to the toolbelt. B closes the Bag.",UDim2.fromScale(1,1),nil,13)
+  return
  end
  local legs=player:GetAttribute("SpiderLegs") or 0
  if legs>0 then item("SpiderLegs","Spider legs ×"..legs,"SpiderLeg") end
@@ -845,20 +873,31 @@ render=function()
  footer.Position=UDim2.new(0,12,1,-footerHeight-8)
  body.Size=UDim2.new(1,-24,1,footer.Visible and -footerHeight-62 or -54)
  updateHeader()
- if mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
+ if farmMode and mode=="Pickaxes" then
+  local function navigate(page,id) shopPage=page;shopCrop=id;body.CanvasPosition=Vector2.zero;render() end
+  if shopPage=="Items" then
+   UI.Button(UI.Row(body,48),"‹ Shop",UDim2.fromScale(1,1),nil,function() navigate(nil) end)
+   drawUpgrades("Items")
+  else FarmView.Shop({Body=body,Footer=footer,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate},shopPage,shopCrop) end
+ elseif farmMode and mode=="Sell" then
+  FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.TouchEnabled,
+   Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
+   SellStarted=function() return sellHeld and sellStarted end,StopHold=function() sellHeld=false end},saleCrop)
+ elseif mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
  closePickaxeStats()
+ shopPage,shopCrop,saleCrop=nil,nil,nil
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
  if mode=='SharedBin' then body.CanvasPosition=Vector2.zero end
  player:SetAttribute("LocalMenuMode",mode)
  player:SetAttribute("LocalBagOpen",mode=="Inventory")
  player:SetAttribute("LocalShopActive",mode~=nil)
  local tip=({SharedBin="RubbishBin",Miners="Workshop",Warehouse="Warehouse",Temple="Temple",Inventory="Bag"})[mode]
- if tip and (not Access.Levels[mode] or Access.Allowed(Progression.PlayerLevel(player),mode)) and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
+ if tip and (not farmMode or mode=="SharedBin") and (not Access.Levels[mode] or Access.Allowed(Progression.PlayerLevel(player),mode)) and not player:GetAttribute(tip.."TipTriggered") then remotes.GameRequest:FireServer("VisitTutorial",tip) end
  if mode=="Sell" then for _,id in ipairs(Config.InventoryOreOrder) do selection[id]=bag[id].Value end end
  render()
 end
@@ -869,6 +908,16 @@ toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equipBelt.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
+ if farmMode then
+  local crop,kind=FarmCatalog.Item(key)
+  if crop then
+   if kind=="Seed" and farmBag[key].Value>0 then
+    if player:GetAttribute("LocalFarmSeed")==key then player:SetAttribute("LocalFarmSeed",nil) else player:SetAttribute("LocalFarmSeed",key) end
+    if mode=="Inventory" then dismissedShop=nearShop;open(nil) end
+   end
+   return
+  end
+ end
  local id=key:match("^PickaxeStack:(.+)$")
  if id then request("EquipPickaxe",key)
  elseif key=="SpannerUses" then request("EquipSpanner")
@@ -884,7 +933,7 @@ Actions:BindActionAtPriority("OpenInventory",function(_,state)
  return Enum.ContextActionResult.Pass
 end,false,3000,Enum.KeyCode.B)
 Actions:BindActionAtPriority("HoldToSell",function(_,state)
- if mode~="Sell" or not sellSource or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+ if mode~="Sell" or (not farmMode and not sellSource) or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
  if state==Enum.UserInputState.Begin then sellHeld=true; sellStarted=os.clock()
  elseif state==Enum.UserInputState.End or state==Enum.UserInputState.Cancel then sellHeld=false end
  return Enum.ContextActionResult.Sink
@@ -1002,7 +1051,7 @@ local function changed(structural)
   task.defer(function() queued=false; render() end)
  else refresh() end
 end
-for _,folder in ipairs({bag,warehouse,miners}) do
+for _,folder in ipairs({bag,warehouse,miners,farmBag}) do
  for _,v in ipairs(folder:GetChildren()) do if v:IsA("IntValue") then v.Changed:Connect(function() changed(true) end) else v.AttributeChanged:Connect(function() changed(true) end) end end
  folder.ChildAdded:Connect(function(v) if v:IsA("IntValue") then v.Changed:Connect(function() changed(true) end) else v.AttributeChanged:Connect(function() changed(true) end) end; changed(true) end)
  folder.ChildRemoved:Connect(function() changed(true) end)

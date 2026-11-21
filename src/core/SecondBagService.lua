@@ -26,7 +26,7 @@ function Service.Sync(player)
  return complete
 end
 function Service.Request(player)
- if not Shop.Near(player,"UpgradeShop") then return "Visit the Item Shop." end
+ if not Shop.Near(player,Config.FarmMode and "TempleShop" or "UpgradeShop") then return "Visit the Item Shop." end
  if busy[player] then return end
  if player:GetAttribute("SecondPouchOwned")==true then
   local rank=Progression.SecondBagStage(player)
@@ -42,7 +42,7 @@ function Service.Request(player)
   busy[player]=true; local ok=Service.Sync(player); busy[player]=nil
   if not ok then return "Unable to check bag ownership. Please try again." end
   if player:GetAttribute("SecondPouchOwned")==true then return "Second bag ownership restored." end
-  if not Shop.Near(player,"UpgradeShop") then return "Visit the Item Shop." end
+  if not Shop.Near(player,Config.FarmMode and "TempleShop" or "UpgradeShop") then return "Visit the Item Shop." end
  end
  local paid,message=Economy.SpendGems(player,Commerce.Passes.SecondPouch.GemPrice)
  if not paid then return message end

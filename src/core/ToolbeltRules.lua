@@ -1,12 +1,21 @@
 -- Saved shortcuts reference possessions; they never create inventory or tools.
 local Rules=require(script.Parent.Rules)
 local Config=require(script.Parent.Config)
+local Farm=Config.FarmMode and require(script.Parent.FarmCatalog)
 local Belt={Limit=10,Supplies={"Torches","Bread","EnergyDrinks","TeleportCrystals","SpannerUses","Snowballs","HotChocolates"}}
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
 function Belt.IsOre(key)
  return typeof(key)=="string" and key:match("^Ore:(.+)$")~=nil and Config.Ores[key:sub(5)]~=nil
 end
+function Belt.IsFarmItem(key)
+ return Farm and Farm.Item(key)~=nil
+end
 function Belt.Has(player,key)
+ if Belt.IsFarmItem(key) then
+  local inventory=player:FindFirstChild("FarmBag")
+  local stock=inventory and inventory:FindFirstChild(key)
+  return stock~=nil and stock.Value>0
+ end
  if Belt.IsOre(key) then local bag=player:FindFirstChild("Inventory");local ore=bag and bag:FindFirstChild(key:sub(5));return ore~=nil and ore.Value>0 end
  if Belt.IsSupply(key) then return (player:GetAttribute(key) or 0)>0 end
  if typeof(key)~="string" then return false end
@@ -53,7 +62,7 @@ function Belt.Reconcile(player,slots,suppressed)
  local used={}
  for i=1,10 do
   local key=Rules.PickaxeKey(player,slots[i] or "")
-  if key~="" and not used[key] and (Belt.IsSupply(key) or Belt.IsOre(key) or Belt.Has(player,key)) then used[key]=true else key="" end
+  if key~="" and not used[key] and (Belt.IsSupply(key) or Belt.IsOre(key) or Belt.IsFarmItem(key) or Belt.Has(player,key)) then used[key]=true else key="" end
   slots[i]=key
  end
  for key in suppressed do if not Belt.Has(player,key) or used[key] then suppressed[key]=nil end end
@@ -72,7 +81,7 @@ function Belt.Edit(player,old,suppressed,requested)
   local key=requested[i]
   if typeof(key)~="string" then return end
   if key~="" then
-   if seen[key] or not Belt.Has(player,key) and not ((Belt.IsSupply(key) or Belt.IsOre(key)) and table.find(old,key)) then return end
+   if seen[key] or not Belt.Has(player,key) and not ((Belt.IsSupply(key) or Belt.IsOre(key) or Belt.IsFarmItem(key)) and table.find(old,key)) then return end
    seen[key]=true
   end
   nextSlots[i]=key

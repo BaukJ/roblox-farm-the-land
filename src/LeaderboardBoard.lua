@@ -5,7 +5,7 @@ function Board.Upgrade(map,api)
  local C=api.CFrame or CFrame;local RGB=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild("Village leaderboard");if old then old:Destroy() end
  local model=I.new("Model");model.Name="Village leaderboard";model.Parent=map
- local frame=C.lookAt(V.new(-25,-2,42),V.new(-25,-2,43));model:SetAttribute("BoardFrame",frame)
+ local frame=api.Frame or C.lookAt(V.new(-25,-2,42),V.new(-25,-2,43));model:SetAttribute("BoardFrame",frame)
  local wood=RGB.fromRGB(104,67,39);local edge=RGB.fromRGB(157,111,62);local ink=RGB.fromRGB(66,45,29)
  local function part(name,size,offset,color,material,solid)
   local p=I.new("Part");p.Name=name;p.Size=size;p.CFrame=frame*C.new(offset);p.Color=color;p.Material=material or E.Material.WoodPlanks
@@ -39,7 +39,7 @@ function Board.Upgrade(map,api)
   local paper=I.new("Frame");paper.Name="Parchment";paper.Size=U.fromScale(1,1);paper.BorderSizePixel=0;paper.BackgroundColor3=RGB.fromRGB(240,224,187);paper.Parent=gui
   local heading=text(gui,"Heading",definition[2],U.new(1,0,0,60),U.new(),38);heading.Font=E.Font.GothamBold
   local line=I.new("Frame");line.Name="Rule";line.BorderSizePixel=0;line.BackgroundColor3=RGB.fromRGB(152,116,70);line.Position=U.fromOffset(28,62);line.Size=U.new(1,-56,0,3);line.Parent=gui
-  text(gui,"LevelHeading","LEVEL",U.new(.14,0,0,20),U.new(.65,0,0,66),19)
+  text(gui,"LevelHeading",api.Farm and "REBIRTHS" or "LEVEL",U.new(.14,0,0,20),U.new(.65,0,0,66),19)
   for row=1,6 do
    local cell=I.new("Frame");cell.Name="Row"..row;cell.Size=U.new(1,-36,0,72);cell.Position=U.fromOffset(18,92+(row-1)*78);cell.BorderSizePixel=0
    cell.BackgroundColor3=RGB.fromRGB(172,137,87);cell.BackgroundTransparency=row%2==0 and .92 or 1;cell.Parent=gui
@@ -57,6 +57,7 @@ function Board.Upgrade(map,api)
    local nail=part("Parchment tack",V.new(.15,.15,.1),V.new(definition[3]+x,16.1,-.61),RGB.fromRGB(78,71,52),E.Material.Metal);nail.Shape=E.PartType.Ball
   end
  end
+ if api.Scale then model.WorldPivot=frame;model:ScaleTo(api.Scale) end
  return model
 end
 return Board

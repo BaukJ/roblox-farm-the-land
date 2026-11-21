@@ -382,7 +382,33 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind=="Pickaxe" then
+ if kind=="FarmSeed" or kind=="FarmProduce" then
+  if variant=="Saplings" then
+   if kind=="FarmSeed" then
+    rod(Vector3.new(0,.12,0),Vector3.new(.12,2.35,0),.17,wood)
+    for i=1,3 do
+     local side=i%2==0 and 1 or -1
+     local stem=Vector3.new(.65*side,.7+i*.48,0)
+     rod(Vector3.new(.05,stem.Y-.38,0),stem,.09,wood)
+     piece(Vector3.new(.65,.25,.5),stem,Color3.fromHex("83AB59"),Enum.PartType.Ball)
+    end
+   else
+    piece(Vector3.new(1.65,1.6,1.62),Vector3.new(0,1,0),color,Enum.PartType.Ball)
+    rod(Vector3.new(0,1.65,0),Vector3.new(.1,2.12,0),.13,wood)
+    piece(Vector3.new(.57,.15,.3),Vector3.new(.28,2,0),Color3.fromHex("78A357"),Enum.PartType.Ball)
+   end
+  elseif kind=="FarmSeed" then
+   for i,x in {-.6,.2,.7} do
+    local seed=piece(Vector3.new(.52,.93,.48),Vector3.new(x,.7+i*.2,0),color,Enum.PartType.Ball)
+    seed.CFrame*=CFrame.Angles(0,0,i%2==0 and -.5 or .45)
+   end
+  else
+   for _,x in {-.5,0,.5} do
+    rod(Vector3.new(0,.1,0),Vector3.new(x,1.8,0),.13,wood)
+    for tier=1,3 do piece(Vector3.new(.29,.28,.4),Vector3.new(x,1.16+tier*.23,0),color,Enum.PartType.Ball) end
+   end
+  end
+ elseif kind=="Pickaxe" then
   local models=require(script.Parent.PickaxeModel)
   local model=models.Create(variant or "Wooden");model.Parent=viewport
   local style=models.Style(variant)

@@ -4,6 +4,8 @@ local Config=require(ReplicatedStorage.Mining.Config)
 local Rules=require(ReplicatedStorage.Mining.Rules)
 local Progression=require(ReplicatedStorage.Mining.Progression)
 local Shop=require(script.Parent.ShopService)
+local Farm=require(script.Parent.FarmService)
+local FarmCatalog=require(ReplicatedStorage.Mining.FarmCatalog)
 local Mining=require(script.Parent.MiningService)
 local Controller=require(script.Parent.MiningController)
 local Pickups=require(script.Parent.Pickups)
@@ -70,13 +72,14 @@ local function assignFarm(player)
    assigned[player]=farm
    farm:SetAttribute("Owner",player.UserId)
    setFarmName(farm,player.Name .. "'s Farm")
-   return
+   return true
   end
  end
 end
 Players.PlayerRemoving:Connect(function(player)
  local farm=assigned[player]
  if not farm then return end
+ Farm.Release(player)
  assigned[player]=nil
  farm:SetAttribute("Owner",nil)
  setFarmName(farm,"Available Farm")
@@ -84,7 +87,8 @@ end)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
- assignFarm(player)
+ if not assignFarm(player) then player:Kick("All eight farms are occupied. Try another server.");return end
+ Farm.Init(player)
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("ChecklistStep",1);player:SetAttribute("ChecklistCount",0)
@@ -106,14 +110,13 @@ local function setup(player)
  end
  folder(player,"Miners"); folder(player,"Pickaxes"); folder(player,"Placements"); folder(player,"Shortcuts"); folder(player,"MinecartOres")
  local stats=folder(player,"leaderstats")
- local cash=Instance.new("IntValue"); cash.Name="Cash"; cash.Parent=stats
+ local cash=Instance.new("NumberValue"); cash.Name="Cash"; cash.Parent=stats
  local primary=Instance.new("BoolValue");primary.Name="IsPrimary";primary.Value=true;primary.Parent=cash
- local boardLevel=Instance.new("IntValue");boardLevel.Name="Level";boardLevel.Parent=stats
- local boardXP=Instance.new("IntValue");boardXP.Name="XP";boardXP.Parent=stats
+ local boardLevel=Instance.new("IntValue");boardLevel.Name="Rebirths";boardLevel.Parent=stats
  local function updateLeaderboard()
-  boardLevel.Value=Progression.PlayerLevel(player);boardXP.Value=player:GetAttribute("XP") or 0
+  boardLevel.Value=player:GetAttribute("Rebirths") or 0
  end
- player:GetAttributeChangedSignal("XP"):Connect(updateLeaderboard)
+ player:GetAttributeChangedSignal("Rebirths"):Connect(updateLeaderboard)
  updateLeaderboard()
  local owned=folder(player,"OwnedPickaxes"); owned:SetAttribute("Wooden",true)
  player:SetAttribute("EquippedPickaxe","Wooden")
@@ -124,15 +127,14 @@ local function setup(player)
  Sprint.Reset(player,player:GetAttribute("Energy"),player:GetAttribute("EnergyExhausted"))
  -- New players can afford their first wooden tool; empty saved bags stay empty.
  if not player:GetAttribute("StarterGranted") then
-  player.leaderstats.Cash.Value+=5;player:SetAttribute("StarterGranted",true)
+  player.leaderstats.Cash.Value+=FarmCatalog.StartingCoins;player:SetAttribute("StarterGranted",true)
  end
- player:SetAttribute("ProfileReady",true)
- Checklist.Resume(player)
- player:GetAttributeChangedSignal("ChecklistStep"):Connect(function()
-  task.defer(deliverTutorialPrize,player)
+ Farm.Bind(player,assigned[player],map)
+ cash.Changed:Connect(function()
+  local paid=player:GetAttribute("FarmPaidCoins") or 0
+  if paid>cash.Value then player:SetAttribute("FarmPaidCoins",math.max(0,cash.Value)) end
  end)
- LevelAnalytics.Bind(player,isNew)
- Onboarding.Bind(player)
+ player:SetAttribute("ProfileReady",true)
  if dailyEnabled then Daily.Step(player,0,os.time()) end
  Quests.Bind(player)
  HipBags.Bind(player); task.spawn(SecondBag.Sync,player);task.spawn(Commerce.Sync,player)
@@ -152,9 +154,7 @@ local function setup(player)
     if handled or character~=player.Character then return end;handled=true;firstCharacter=false
     Positions.Forget(player)
     Controller.Stop(player);player:SetAttribute("StudioFlying",false);require(script.Parent.MinerConstruction).Cancel(player)
-    local dropped=Chests.Drop(player,root.Position)
-    require(script.Parent.BagItems).LoseCarried(player)
-    feedback:FireClient(player,dropped and "Your lost bag will stay in a chest for five minutes. Gold coins, warehouse and placed miners are safe." or "Your bag was empty. Gold coins, warehouse and placed miners are safe.")
+
    end
    humanoid.Died:Once(died)
    if humanoid.Health<=0 then died();return end
@@ -162,7 +162,7 @@ local function setup(player)
    if firstCharacter then EventTravel.Arrive(player,character,humanoid,root) end
    if character~=player.Character or humanoid.Health<=0 then return end
    if firstCharacter then Sprint.Reset(player,Sprint.Balance(player));firstCharacter=false else Sprint.Reset(player) end
-   task.defer(Shop.Give,player);HipBags.Update(player)
+   HipBags.Update(player)
   end
  end
  player.CharacterAdded:Connect(characterAdded)
@@ -191,9 +191,17 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  end
  Controller.Stop(player)
  local message
- if category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
- elseif category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
- elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
+ if category=="FarmSeed" then message=Farm.Buy(player,id)
+ elseif category=="FarmSell" then message=Farm.Sell(player,id,key)
+ elseif category=="FarmPlot" then message=Farm.Plot(player,id,key)
+ elseif category=="FarmDrop" then message=Farm.Take(player,id)
+ elseif category=="FarmBonus" then message=Farm.Bonus(player,id)
+ elseif category=="FarmRebirth" then
+  message=Farm.Rebirth(player)
+  if message and message:sub(1,7)=="Rebirth" then task.spawn(Profiles.Save,player,false) end
+ elseif category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
+ elseif category=="Pickaxes" then return
+ elseif category=="EquipPickaxe" then return
  elseif category=="Upgrades" then
   local saveNow
   message,saveNow=Shop.BuyUpgrade(player,id)
@@ -252,6 +260,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="Debug" then
+  if not table.find({"Fly","Energy","Money","Gems","Orb","EnergyDrink","SummonPedlar"},a) then return end
   message=Debug.Execute(player,a,b)
   if a=="Gems" and message then task.spawn(Profiles.Save,player,false) end
  elseif action=="TutorialSeen" then
@@ -309,12 +318,12 @@ Players.PlayerRemoving:Connect(function(player)
  Daily.Cleanup(player);Quests.Cleanup(player);Minecart.Cleanup(player)
 end)
 Profiles.Start(); Sprint.Start()
-if not eventWorld then Miners.Start() end
+
 SecondBag.Start()
 
 Positions.Start()
 if dailyEnabled then Daily.Start() end
-Quests.Start();if not eventWorld then Minecart.Start() end
+Quests.Start();Merchants.Start(Commerce)
 -- Retry completed tutorials whose reward is waiting for a free bag slot.
 task.spawn(function()
  while task.wait(1) do

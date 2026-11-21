@@ -34,4 +34,27 @@ add("Saplings", "Cherry", "Cherry sapling", "Cherry", 100000000, 810, 64, 8, 60,
 add("Saplings", "Mango", "Mango sapling", "Mango", 1000000000, 950, 72, 9, 80, 72, "F4A95A")
 add("Saplings", "Starfruit", "Starfruit sapling", "Starfruit", 10000000000, 1100, 82, 10, 100, 90, "FFE477")
 
+Catalog.RebirthMinimum=1000000
+function Catalog.RebirthTokens(earnedCoins)
+	if earnedCoins<Catalog.RebirthMinimum then return 0 end
+	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
+end
+function Catalog.BonusCost(rank)
+	return math.ceil(2*1.65^rank)
+end
+function Catalog.Round(value)
+	return math.round(value*100)/100
+end
+function Catalog.UnitPrice(crop,rank)
+	return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
+end
+function Catalog.FormatCoins(value)
+	if value<1000 then return (string.format("%.2f",value):gsub("%.?(0+)$","")) end
+	return require(script.Parent.NumberFormat).Compact(value)
+end
+function Catalog.Item(key)
+	if typeof(key)~="string" then return end
+	local kind,id=key:match("^(%a+):(%w+)$")
+	if kind=="Seed" or kind=="Produce" then return Catalog.Crops[id],kind end
+end
 return Catalog

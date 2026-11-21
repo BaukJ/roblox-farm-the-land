@@ -100,6 +100,16 @@ for _,attribute in {"AdminEnabled","LocalDebugEnabled","StudioFlying"} do player
 Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
+if Config.FarmMode then
+ local allowed={Fly=true,Energy=true,Money=true,Gems=true,Orb=true,EnergyDrink=true,SummonPedlar=true}
+ actionCount=0
+ for _,entry in actions:GetChildren() do
+  if entry:IsA("GuiButton") then
+   entry.Visible=allowed[entry.Name]==true
+   if entry.Visible then actionCount+=1 end
+  end
+ end
+end
 UI.Responsive(gui,function(_,viewport)
  if viewport.X<100 or viewport.Y<200 then return end
  local width=math.min(700,viewport.X-20)

@@ -36,6 +36,7 @@ function Market.Build(map, plots, bins, api)
 	end
 	map:SetAttribute("FarmMarket",true)
 	local market = make(map,"Folder","Octagonal Market",{})
+	make(map,"Folder","Crops",{})
 	local inner = 36
 	local straight = inner*math.tan(math.pi/8)
 	slab(map,"Village square",inner*2,straight*2,0,floorY,0,colors.Stone,E.Material.Pavement)
@@ -110,11 +111,11 @@ function Market.Build(map, plots, bins, api)
 		trigger.Transparency = 1
 		trigger.CanQuery = true
 	end
-	shop("PickaxeShop","Seeds & Saplings",1,-10,false,"789363")
+	shop("PickaxeShop","Shop",1,-10,false,"789363")
 	shop("SellShop","Sell",1,10,false,"C18A56")
-	shop("UpgradeShop","Upgrades",5,-10,false,"75928D")
-	shop("ItemsShop","Items",7,-13,true,"BA7666")
-	shop("TempleShop","Temple",3,13,true,"9887A2")
+	shop("TempleShop","Upgrades",3,13,true,"9887A2")
+	local pip=part(map,"PedlarSpot",V.one*.2,CF.new(-11,floorY,-23),"FFFFFF",E.Material.SmoothPlastic,false)
+	pip.Transparency=1
 	for _,x in {-17,17} do
 		local frame=CF.new(x,floorY,0)
 		make(map,"Seat","Rest Bench",{
@@ -127,8 +128,8 @@ function Market.Build(map, plots, bins, api)
 		part(market,"Bench back",V.new(6,1.2,.4),frame*CF.new(0,2,1.05),colors.Wood,E.Material.WoodPlanks)
 	end
 	bins.Build(map,{
-		{Name="BinLeft",Position=V.new(-27,floorY,12)},
-		{Name="BinRight",Position=V.new(27,floorY,-12)},
+		{Name="BinLeft",Position=V.new(-26,floorY,-6),Scale=.66},
+		{Name="BinRight",Position=V.new(26,floorY,6),Scale=.66},
 	},api)
 
 	local farms=make(map,"Folder","Farms",{})
@@ -148,11 +149,9 @@ function Market.Build(map, plots, bins, api)
 				f*CF.new(tile.X*plots.Size,tile.Height-height/2,1.8+(tile.Row-.5)*plots.Size),
 				tilled and colors.Soil or colors.Grass,tilled and E.Material.Ground or E.Material.Grass)
 			cell:SetAttribute("PlotId",id)
-			if tilled then
-				for _,x in {-1.4,0,1.4} do
-					part(farm,"Furrow",V.new(.23,.045,4.55),cell.CFrame*CF.new(x,height/2+.025,0),"694733",E.Material.Ground,false)
-				end
-			end
+			if tilled then for _,x in {-1.4,0,1.4} do
+				part(cell,"Furrow",V.new(.23,.045,4.55),cell.CFrame*CF.new(x,height/2+.025,0),"694733",E.Material.Ground,false)
+				end end
 		end
 	end
 end

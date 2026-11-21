@@ -13,6 +13,10 @@ local actors={};local windows={};local throttle={}
 local commerce
 local path={Vector3.new(0,0,0)}
 for _,p in Plan.Rooms do table.insert(path,Vector3.new(table.unpack(p))) end
+local function spotIsFarm()
+ local map=workspace:FindFirstChild("MiningValley")
+ return map and map:GetAttribute("FarmMarket")==true
+end
 local function root(player)
  local character=player.Character;local humanoid=character and character:FindFirstChildOfClass("Humanoid")
  return player:GetAttribute("ProfileReady") and humanoid and humanoid.Health>0 and character:FindFirstChild("HumanoidRootPart") or nil
@@ -30,7 +34,10 @@ function Service.Spawn(kind,now)
  if kind~="Pedlar" and kind~="Dwarf" then return end
  if actors[kind] then return end
  now=now or os.time()
- local position=kind=="Dwarf" and path[2] or Vector3.new(22,0,94)
+ local map=workspace:FindFirstChild("MiningValley")
+ local spot=map and map:FindFirstChild("PedlarSpot")
+ if spot and kind=="Dwarf" then return end
+ local position=kind=="Dwarf" and path[2] or spot and spot.Position or Vector3.new(22,0,94)
  local frame=CFrame.lookAt(position,position+Vector3.new(0,0,1))
  local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
  actor.Model=Models.Create(kind,frame,workspace)
@@ -61,7 +68,7 @@ function Service.Request(player,action,encounter)
  local r=root(player)
  if not r or (r.Position-actor.Position).Magnitude>Config.LeaveRange then return end
  if action=="BuyTorch" then
-  if actor.Kind=="Pedlar" then local message=Torches.Buy(player,true);if message then remotes.Feedback:FireClient(player,message) end end
+  if actor.Kind=="Pedlar" and not spotIsFarm() then local message=Torches.Buy(player,true);if message then remotes.Feedback:FireClient(player,message) end end
   return
  end
  if action=="BuyBread" then

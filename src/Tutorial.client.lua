@@ -1,4 +1,5 @@
 local player=game.Players.LocalPlayer
+if require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("Config")).FarmMode then return end
 local Trail=require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("TutorialTrail"))
 local Route=require(game.ReplicatedStorage.Mining.TutorialRoute)
 local Checklist=require(game.ReplicatedStorage.Mining.Checklist)

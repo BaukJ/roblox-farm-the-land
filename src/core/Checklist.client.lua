@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local shared = game.ReplicatedStorage:WaitForChild("Mining")
+if require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("Config")).FarmMode then return end
 local steps = require(shared.Checklist)
 local UI = require(shared.UI)
 local Audio = require(shared.Audio)

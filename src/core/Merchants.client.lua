@@ -44,6 +44,7 @@ local torch,torchText,torchPrice=UI.ShopTile(cards,"BuyPedlarTorch","Torch",Colo
  if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyTorch",current.Encounter) end
 end)
 torch.LayoutOrder=3;torchPrice.RichText=true
+if Supplies.FarmMode then torch.Visible=false end
 torchText.Text="Torch\n5 min in hand\nUp to 25 min placed"
 local buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name="BuyMerchantOffer"
 local function layout()

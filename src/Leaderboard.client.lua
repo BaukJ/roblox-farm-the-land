@@ -4,6 +4,8 @@ local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local Rules=require(mining.WealthRules)
 local Format=require(mining.NumberFormat)
 local Progression=require(mining.Progression)
+local Farm=require(mining.Config).FarmMode and require(mining.FarmCatalog)
+local coins=Farm and Farm.FormatCoins or Format.Compact
 local UI=require(mining.UI)
 local Crown=require(mining.CrownIcon)
 local popupLists={}
@@ -14,7 +16,7 @@ local function drawBoard(board,kind)
  for _,row in rows do if row.UserId==player.UserId then self=row;break end end
  if not self and (kind=="Server" or board:GetAttribute("AllTimeAvailable")) and player:GetAttribute("ProfileReady") then
   local stats=player:FindFirstChild("leaderstats");local cash=stats and stats:FindFirstChild("Cash")
-  if cash then self={UserId=player.UserId,Name=player.Name,Cash=cash.Value,Level=Progression.PlayerLevel(player)} end
+  if cash then self={UserId=player.UserId,Name=player.Name,Cash=cash.Value,Level=Farm and (player:GetAttribute("Rebirths") or 0) or Progression.PlayerLevel(player)} end
  end
  local visible=Rules.Visible(rows,player.UserId,self)
  local divider=gui:FindFirstChild("PersonalDivider")
@@ -33,7 +35,7 @@ local function drawBoard(board,kind)
     cell.Rank.Text=(kind=="Server" and i<=3) and "" or (row and row.Rank and tostring(row.Rank) or "—")
    end
    cell.PlayerName.Text=row and row.Name or ""
-   cell.Money.Text=row and Format.Compact(row.Cash) or ""
+   cell.Money.Text=row and coins(row.Cash) or ""
    cell.Level.Text=row and (row.Level and tostring(row.Level) or "—") or ""
    cell.BackgroundTransparency=row and row.UserId==player.UserId and .7 or (i%2==0 and .92 or 1)
   end
@@ -86,7 +88,7 @@ end
 local function columns(parent,height,y)
  local rank=UI.Text(parent,"#",UDim2.new(.13,0,0,height),UDim2.fromOffset(0,y),13)
  local name=UI.Text(parent,"PLAYER",UDim2.new(.48,-8,0,height),UDim2.new(.13,4,0,y),14)
- local level=UI.Text(parent,"LEVEL",UDim2.new(.15,0,0,height),UDim2.new(.61,0,0,y),13)
+ local level=UI.Text(parent,Farm and "REBIRTHS" or "LEVEL",UDim2.new(.15,0,0,height),UDim2.new(.61,0,0,y),13)
  local money=UI.Text(parent,"COINS",UDim2.new(.24,-4,0,height),UDim2.new(.76,0,0,y),14)
  name.TextXAlignment=Enum.TextXAlignment.Left
  for _,label in {rank,name,level,money} do label.TextColor3=ink end

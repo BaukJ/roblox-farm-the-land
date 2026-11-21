@@ -27,7 +27,15 @@ end
 function Service.RedeemGold(player)
  local credit=player:GetAttribute("GoldCredit") or 0
  local amount=math.min(credit,math.max(0,CASH_MAX-player.leaderstats.Cash.Value))
- if amount>0 then player.leaderstats.Cash.Value+=amount;player:SetAttribute("GoldCredit",credit-amount) end
+ if amount>0 then
+  player.leaderstats.Cash.Value+=amount
+  player:SetAttribute("GoldCredit",credit-amount)
+  if GameConfig.FarmMode then
+   local paid=math.min(amount,player:GetAttribute("FarmPaidGoldCredit") or 0)
+   player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)-paid)
+   player:SetAttribute("FarmPaidCoins",(player:GetAttribute("FarmPaidCoins") or 0)+paid)
+  end
+ end
 end
 function Service.Sync(player)
  local all=true
@@ -202,6 +210,7 @@ function Service.BuyWithGems(player,kind,amount)
   amount=amount or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
   local before=player.leaderstats.Cash.Value
   player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
+  if GameConfig.FarmMode then player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)+amount) end
   Service.RedeemGold(player)
   feedback:FireClient(player,"Gold chest purchased.","CoinPurchase",{Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value})
  end
@@ -211,9 +220,9 @@ function Service.BuyWithGems(player,kind,amount)
 end
 function Service.RequestGemPack(player,kind)
  local definition=typeof(kind)=="string" and Config.Products[kind]
- if not definition or not definition.Gems or not player:GetAttribute("ProfileReady") then return end
+ if not definition or not (definition.Gems or GameConfig.FarmMode and definition.Coins) or not player:GetAttribute("ProfileReady") then return end
  if busy[player] or prompting[player] then return "A purchase is already open." end
- if definition.Id==0 then return "Gem packs are coming soon." end
+ if definition.Id==0 then return "That pack is unavailable." end
  if not Profiles.CanPurchase(player) then return "Purchases are unavailable right now. Please rejoin and try again." end
  prompting[player]={Kind=kind}
  local ok=pcall(Marketplace.PromptProductPurchase,Marketplace,player,definition.Id)
@@ -255,9 +264,10 @@ function Service.ProcessReceipt(receipt)
    -- Honour a paid receipt even if the bag filled after the prompt opened.
    player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1);Drinks.Deliver(player,{EnergyDrinks=1})
   else
-   local amount=kind=="GoldChest" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute("PendingGoldProduct")==receipt.ProductId and (player:GetAttribute("PendingGoldAmount") or 0) or 0) or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
+   local amount=Config.Products[kind].Coins or kind=="GoldChest" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute("PendingGoldProduct")==receipt.ProductId and (player:GetAttribute("PendingGoldAmount") or 0) or 0) or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
    local before=player.leaderstats.Cash.Value
    player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
+   if GameConfig.FarmMode then player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)+amount) end
    Service.RedeemGold(player);if kind=="GoldChest" then Service.ClearQuote(player) end
    celebration={Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value}
   end

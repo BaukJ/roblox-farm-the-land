@@ -1,6 +1,6 @@
 local Config=require(script.Parent.Config)
 local Quests={ChestGems=100}
-local kinds={Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
+local kinds={Plant=true,Harvest=true,BuySeed=true,Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}
 local function integer(n,max) return typeof(n)=="number" and n==n and n>=0 and n<=max and n%1==0 end
@@ -22,6 +22,17 @@ function Quests.Generate(userId,day,level,options)
  level=math.clamp(math.floor(level),1,Config.MaxPlayerLevel)
  local seed=((userId%2147483646)+day*7919)%2147483646+1
  local function random(a,b) seed=seed*48271%2147483647;return a+seed%(b-a+1) end
+ if Config.FarmMode then
+  local state={Day=day,Level=1,Chest=false,Rows={},Farm=true}
+  for _,item in {
+   {"Plant",random(6,10)},{"Plant",random(20,32)},{"Harvest",random(6,10)},
+   {"Harvest",random(16,24)},{"Sell",random(12,24)},{"Sell",random(40,70)},
+   {"BuySeed",random(5,10)},{"Walk",random(400,900)},{"Rest",1},{"Play",900},
+  } do
+   table.insert(state.Rows,{Kind=item[1],Ore="-",Target=item[2],Reward=math.max(15,item[1]=="Play" and 175 or item[2]*2),Progress=0,Claimed=false})
+  end
+  return state
+ end
  local ores=Quests.Ores(level);local best=Config.Ores[ores[#ores]].Value;local base=math.max(10,math.ceil(best*5))
  local state={Day=day,Level=level,Chest=false,Rows={}};local candidates={}
  local function add(kind,target,ore)
@@ -61,17 +72,19 @@ function Quests.Encode(state)
  local rows={}
  for _,q in state.Rows do table.insert(rows,table.concat({q.Kind,q.Ore,q.Target,q.Reward,q.Progress,q.Claimed and 1 or 0},",")) end
  local encoded=table.concat({state.Day,state.Level,state.Chest and 1 or 0,table.concat(rows,";")},"|")
- return state.Legacy and encoded or encoded.."|2"
+ return state.Legacy and encoded or encoded..(state.Farm and "|Farm" or "|2")
 end
 function Quests.Decode(encoded)
  if typeof(encoded)~="string" or #encoded>4096 then return end
  local fields=string.split(encoded,"|")
  local legacy=#fields==4
- if not legacy and (#fields~=5 or fields[5]~="2") then return end
+ local farm=fields[5]=="Farm"
+ if farm~=(Config.FarmMode==true) then return end
+ if not legacy and (#fields~=5 or fields[5]~="2" and not farm) then return end
  local day,level=tonumber(fields[1]),tonumber(fields[2])
  if not integer(day,1e7) or not integer(level,legacy and 100 or Config.MaxPlayerLevel) or level<1 or (fields[3]~="0" and fields[3]~="1") then return end
  local allowed={};for _,ore in Quests.Ores(level,legacy) do allowed[ore]=true end
- local state={Day=day,Level=level,Chest=fields[3]=="1",Rows={},Legacy=legacy}
+ local state={Day=day,Level=level,Chest=fields[3]=="1",Rows={},Legacy=legacy,Farm=farm}
  for _,row in string.split(fields[4],";") do
   local f=string.split(row,",");local target,reward,progress=tonumber(f[3]),tonumber(f[4]),tonumber(f[5])
   if #f~=6 or not kinds[f[1]] or not integer(target,10000) or target<1 or not integer(reward,1e12) or reward<1 or not integer(progress,target) or (f[6]~="0" and f[6]~="1") then return end
@@ -117,6 +130,11 @@ function Quests.PedlarPurchase(player,now)
  end
 end
 function Quests.Description(q)
+ if q.Kind=="Plant" then return "Plant "..q.Target.." crops" end
+ if q.Kind=="Harvest" then return "Harvest "..q.Target.." times" end
+ if q.Kind=="BuySeed" then return "Buy "..q.Target.." seeds or saplings" end
+ if Config.FarmMode and q.Kind=="Sell" then return "Sell "..q.Target.." crops" end
+ if Config.FarmMode and q.Kind=="Play" then return "Spend "..math.floor(q.Target/60).." minutes on the farm" end
  if q.Kind=="Walk" then return "Walk "..q.Target.." steps" end
  if q.Kind=="Temple" then return "Buy an upgrade at the temple" end
  if q.Kind=="Pickaxe" then return "Buy a new "..Config.Pickaxes[q.Ore].Name.." pickaxe" end

@@ -5,6 +5,7 @@ local Input=game:GetService("UserInputService")
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
 local Config=require(mining.CommerceConfig)
+local gameConfig=require(mining.Config)
 local Offers=require(mining.CommerceRules)
 local Progression=require(mining.Progression)
 local Rules=require(mining.Rules)
@@ -42,7 +43,7 @@ local function refresh()
  for _,entry in cards do
   local definition=Config.Products[entry.Kind]
   if kind=="Coins" then
-   local amount=math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
+   local amount=definition.Coins or math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
   elseif kind=="Gems" then
    entry.Amount.Text=UI.GemText(exact(definition.Gems),false,true)
@@ -51,8 +52,8 @@ local function refresh()
   if info and info.IconImageAssetId and info.IconImageAssetId>0 then
    entry.Art.Image="rbxassetid://"..info.IconImageAssetId;entry.Art.Visible=true;entry.View.Visible=false
   end
-  if kind=="Gems" then
-   entry.Amount.TextColor3=green
+  if kind=="Gems" or definition.Coins then
+   if kind=="Gems" then entry.Amount.TextColor3=green end
    entry.Price.Text=info and info.IsForSale and info.PriceInRobux and "Buy • \u{E002} "..exact(info.PriceInRobux) or definition.Id==0 and "Coming soon" or info==false and "Checking price…" or "Unavailable"
   else
    entry.Price.Text="Buy • "..UI.GemText(exact(definition.GemPrice),gems<definition.GemPrice)
@@ -73,18 +74,18 @@ local function open(selection)
  if selection=="Orbs" and Rules.BagUsed(player)>=Progression.Capacity(player) then toast("Your bag is full. Make room for a village teleport orb.");return end
  kind=selection;cards={}
  for _,child in rows:GetChildren() do if child~=layout then child:Destroy() end end
- title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and "CHESTS OF GOLD" or "VILLAGE TELEPORT ORBS"
+ title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and "CHESTS OF GOLD" or (gameConfig.FarmMode and "TELEPORT ORBS" or "VILLAGE TELEPORT ORBS")
  title.TextColor3=kind=="Gems" and green or UI.Colors.Gold
  border.Color=title.TextColor3
  subtitle.TextColor3=green
  foot.Text=kind=="Gems" and "" or kind=="Coins" and "Gold goes straight into your coin balance." or "Any orbs that won't fit await pickup at the item shop."
  rows.Size=UDim2.new(1,-32,1,kind=="Gems" and -86 or -118)
- local ids=kind=="Gems" and Config.GemPackOrder or kind=="Coins" and {"SmallCoinChest","LargeCoinChest"} or {"TeleportCrystal","TeleportCrystalPack"}
+ local ids=kind=="Gems" and Config.GemPackOrder or kind=="Coins" and (gameConfig.FarmMode and Config.CoinPackOrder or {"SmallCoinChest","LargeCoinChest"}) or {"TeleportCrystal","TeleportCrystalPack"}
  for i,id in ipairs(ids) do
   local definition=Config.Products[id]
   local row=UI.Button(rows,"",UDim2.new(1,0,1/#ids,-10+10/#ids),nil,function()
    if kind=="Orbs" and Rules.BagUsed(player)>=Progression.Capacity(player) then toast("Your bag is full. Make room for a village teleport orb.");return end
-   if kind=="Gems" then
+   if kind=="Gems" or definition.Coins then
     local info=prices[definition.Id]
     if not info or not info.IsForSale or not info.PriceInRobux then return end
     mining.ShopRequest:FireServer("GemPack",id)

@@ -1,5 +1,6 @@
 local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
+if require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("Config")).FarmMode then return end
 local TutorialCard=require(mining.TutorialCard)
 local dailyEnabled=require(mining:WaitForChild("HudOptions")).FiveMinuteGift
 local dismiss
