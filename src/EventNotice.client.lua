@@ -1,6 +1,8 @@
 local mining=game.ReplicatedStorage:WaitForChild('Mining')
 local Schedule=require(mining:WaitForChild('EventSchedule'));local Clock=require(mining:WaitForChild('EventClock'))
-local entrance=workspace:WaitForChild('MiningValley'):WaitForChild('Event entrance status')
+local map=workspace:WaitForChild('MiningValley')
+if map:GetAttribute('FarmMarket') then return end
+local entrance=map:WaitForChild('Event entrance status')
 local gui=entrance:WaitForChild('Notice board'):WaitForChild('Writing panel'):WaitForChild('EventNotice')
 local title=gui:WaitForChild('Title');local detail=gui:WaitForChild('Countdown')
 local lastSecond

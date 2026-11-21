@@ -1,10 +1,10 @@
 # Farm the Land
 
-Farm the Land starts from Mining Valley's working place and shared interface. The checked-in place currently runs that baseline. The first Farm rules are in `src/FarmCatalog.lua` and `src/FarmPlots.lua`. They define the $1 wheat start, widening five-row terraces and tree footprints. They will be wired into the existing world and shop interfaces as those systems are converted.
+Farm the Land starts from Mining Valley's working place and shared interface. The checked-in place uses a sunken octagonal market with eight terraced farms. The shared shop panels still use the inherited catalogue while crop transactions are being wired in. The first Farm rules are in `src/FarmCatalog.lua` and `src/FarmPlots.lua`. They define the $1 wheat start, widening five-row terraces and tree footprints. They will be wired into the existing world and shop interfaces as those systems are converted.
 
 **For Codex: read [AGENTS.md](AGENTS.md) first.** The canonical repository is `D:\work\roblox\farm-the-land`. The earlier standalone prototype is on the local `prototype` branch. Record shared fixes in [TO-BE-BACKPORTED.txt](TO-BE-BACKPORTED.txt).
 
-The fork uses its own profile and wealth stores. Rojo accepts local places only until a Farm the Land place ID is configured. Add Farm Roblox commerce IDs before enabling Robux purchases.
+The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 and accepts local places only until a Farm the Land place ID is configured. Add Farm Roblox commerce IDs before enabling Robux purchases.
 
 ## Run and build
 

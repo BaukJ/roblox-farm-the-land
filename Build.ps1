@@ -44,6 +44,17 @@ if ($BakeFrom) {
 if ($RuntimeWorld) {
     # Explicit temporary build while the Studio scenery bake is pending.
     $worldXml = '<Item class="Workspace"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><token name="ModelStreamingBehavior">1</token><int name="StreamingMinRadius">64</int><int name="StreamingTargetRadius">512</int><token name="StreamingIntegrityMode">3</token></Properties></Item>'
+} elseif (-not $BakeFrom) {
+$lune = (Get-Command lune -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $lune) { $lune = Join-Path $root '.tools/lune/lune.exe' }
+Push-Location $root
+try {
+    [void][IO.Directory]::CreateDirectory((Join-Path $root '.tools'))
+    & $lune run tools/BakeFarmMarket.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm market bake failed.' }
+} finally { Pop-Location }
+[xml]$editable = Get-Content -Raw -Encoding UTF8 (Join-Path $root '.tools/FarmMarketWorld.xml')
+$worldXml = (($editable.roblox.Item | ForEach-Object { $_.OuterXml }) -join '') + $editable.roblox.SharedStrings.OuterXml
 } else {
 if (-not (Test-Path $assetPath)) { throw 'Editable world missing. Run tools/BakeWorld.lua in Studio edit mode, save an XML place, then Build.ps1 -BakeFrom that-file.rbxlx. Use -RuntimeWorld only for a deliberate runtime-only build while the bake is pending.' }
 $hashes = Get-Content -Raw $manifestPath | ConvertFrom-Json

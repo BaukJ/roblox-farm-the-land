@@ -4,6 +4,7 @@ local Rockfall=require(game.ReplicatedStorage.Mining.RockfallModel)
 local player=game.Players.LocalPlayer
 local opened=player:WaitForChild("Shortcuts")
 local map=workspace:WaitForChild("MiningValley")
+if map:GetAttribute("FarmMarket") then return end
 local folder=Instance.new("Folder"); folder.Name="MyShortcutRocks"; folder.Parent=workspace
 local barriers=map:WaitForChild("Shortcuts")
 local states={}

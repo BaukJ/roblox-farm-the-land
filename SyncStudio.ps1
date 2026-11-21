@@ -31,6 +31,7 @@ foreach ($entry in Get-MiningValleyScripts) {
 $project = [ordered]@{
     name = 'Farm the Land scripts'
     serveAddress = '127.0.0.1'
+    servePort = 34873
     servePlaceIds = @(0)
     emitLegacyScripts = $true
     tree = $tree

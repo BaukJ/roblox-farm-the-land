@@ -40,40 +40,51 @@ local function deliverTutorialPrize(player)
 end
 Progression.OnLevelAdvanced(LevelAnalytics.Advance)
 Commerce.Start(Merchants)
--- Use the editable world, including any changes made in Studio. Old places can
--- still generate a world when they do not yet contain the baked map.
-if not workspace:FindFirstChild("MiningValley") then require(script.Parent.World).Build() end
-require(script.Parent.FirstRoom).Upgrade(workspace.MiningValley)
-require(script.Parent.CopperHollow).Upgrade(workspace.MiningValley)
-require(script.Parent.DepositService).Start(workspace.MiningValley)
-local eventWorld=workspace.MiningValley:GetAttribute("EventWorld")==true
-if not eventWorld then
- local map=workspace.MiningValley
- require(script.Parent.Temple).RefreshBrand(map)
- local passageFloors=require(script.Parent.PassageFloors)
- if passageFloors.Upgrade(map) then require(script.Parent.RoomScenery).ConnectPassage(map) end
- passageFloors.TrimRoomMouths(map)
+-- The Farm world keeps the shop, spawn and seat contracts used by the shared UI.
+local map=workspace:FindFirstChild(Config.WorldName)
+if not map then
+ map=Instance.new("Model")
+ map.Name=Config.WorldName
+ require(script.Parent.FarmMarket).Build(map,require(ReplicatedStorage.Mining.FarmPlots),require(script.Parent.SharedBinWorld),{
+  Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum,UDim2=UDim2,Vector2=Vector2,
+ })
+ map.Parent=workspace
 end
-if not eventWorld then require(script.Parent.SharedBinWorld).Upgrade(workspace.MiningValley);SharedBin.Start() end
+local eventWorld=false
 local EventTravel=require(script.Parent.EventTravel)
-if not eventWorld then require(script.Parent.WealthLeaderboard).Start() end
-if not eventWorld then require(script.Parent.EventForest).Integrate(workspace.MiningValley) end
-local winter=require(script.Parent.ChristmasWorld).Upgrade(workspace.MiningValley)
-local santaScene=require(script.Parent.SantaWorld).Install(winter,game.ServerStorage:FindFirstChild("Santa and sleigh"))
-require(script.Parent.EventEntranceStatus).Upgrade(workspace.MiningValley)
-require(script.Parent.WorldCollision).Apply(workspace.MiningValley)
-EventTravel.Start()
-require(script.Parent.ForestService).Start()
-require(script.Parent.AdventService).Bind(workspace.MiningValley['Christmas valley'])
-require(script.Parent.SeasonalService).Start()
-Santa.Start(santaScene,winter)
-Snowballs.WalkElves(winter)
-Torches.Start();Chests.Start()
-if not eventWorld then Pickups.Start();require(script.Parent.TeleportCrystals).Start() end
-if not eventWorld then require(script.Parent.WarehouseDelivery).Bind(workspace.MiningValley.WarehouseDelivery) end
+require(script.Parent.DepositService).Start(map)
+SharedBin.Start()
+task.spawn(require(script.Parent.WealthLeaderboard).Start)
+Torches.Start()
+Chests.Start()
+Pickups.Start()
+require(script.Parent.TeleportCrystals).Start()
+
+local assigned={}
+local function setFarmName(farm, text)
+ for _,gui in farm["Entrance sign"]:GetChildren() do gui.Caption.Text=text end
+end
+local function assignFarm(player)
+ for _,farm in map.Farms:GetChildren() do
+  if not farm:GetAttribute("Owner") then
+   assigned[player]=farm
+   farm:SetAttribute("Owner",player.UserId)
+   setFarmName(farm,player.Name .. "'s Farm")
+   return
+  end
+ end
+end
+Players.PlayerRemoving:Connect(function(player)
+ local farm=assigned[player]
+ if not farm then return end
+ assigned[player]=nil
+ farm:SetAttribute("Owner",nil)
+ setFarmName(farm,"Available Farm")
+end)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
+ assignFarm(player)
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
  player:SetAttribute("ProfileReady",false)
  player:SetAttribute("ChecklistStep",1);player:SetAttribute("ChecklistCount",0)
@@ -300,7 +311,7 @@ end)
 Profiles.Start(); Sprint.Start()
 if not eventWorld then Miners.Start() end
 SecondBag.Start()
-if not eventWorld then Merchants.Start(Commerce) end
+
 Positions.Start()
 if dailyEnabled then Daily.Start() end
 Quests.Start();if not eventWorld then Minecart.Start() end

@@ -1,6 +1,8 @@
 -- Small, quiet idle motion makes the staffed counters feel inhabited.
 local RunService=game:GetService("RunService")
-local folder=workspace:WaitForChild("MiningValley"):WaitForChild("ShopWorkers")
+local map=workspace:WaitForChild("MiningValley")
+if map:GetAttribute("FarmMarket") then return end
+local folder=map:WaitForChild("ShopWorkers")
 local arms={}
 local function add(arm)
  if arm:IsA("BasePart") and arm.Name=="Right Arm" and not arms[arm] then
