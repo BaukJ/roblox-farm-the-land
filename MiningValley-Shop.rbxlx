@@ -16195,16 +16195,20 @@ local function drawSharedBin()
   binPage=nil;transferSelection=nil;body.CanvasPosition=Vector2.zero;render()
  end).Name=&apos;BinBack&apos;
  if not transferSelection then return end
- local choice=transferSelection;local depositing=choice.Source==&apos;Bag&apos;;local amount=1
+ local choice=transferSelection;local depositing=choice.Source==&apos;Bag&apos;;local amount=choice.Maximum
  componentPopup=Instance.new(&apos;Frame&apos;);componentPopup.Name=&apos;BinTransferPopup&apos;;componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundTransparency=UI.ShopPanelTransparency;componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
  UI.Text(componentPopup,(depositing and &apos;Put in bin: &apos; or &apos;Take: &apos;)..choice.Name,UDim2.new(1,-16,0,40),UDim2.fromOffset(8,0),16)
  local controls=Instance.new(&apos;Frame&apos;);controls.Size=UDim2.new(1,0,0,96);controls.Position=UDim2.fromOffset(0,40);controls.BackgroundTransparency=1;controls.Parent=componentPopup
- local label=UI.Text(controls,&apos;1 item&apos;,UDim2.new(1,0,0,28))
- local update=UI.Slider(controls,function()return 1,choice.Maximum,amount end,function(n)amount=n;label.Text=n..(n==1 and &apos; item&apos; or &apos; items&apos;) end,function(n)amount=n end);watch(update)
+ local label=UI.Text(controls,&apos;&apos;,UDim2.new(1,0,0,28))
  UI.Button(componentPopup,&apos;Cancel&apos;,UDim2.new(.5,-12,0,44),UDim2.fromOffset(8,148),function()transferSelection=nil;render()end)
- UI.Button(componentPopup,depositing and &apos;Put in rubbish bin&apos; or (choice.Maximum&gt;1 and &apos;Take items&apos; or &apos;Take item&apos;),UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+ local confirm=UI.Button(componentPopup,depositing and &apos;Put in rubbish bin&apos; or (choice.Maximum&gt;1 and &apos;Take items&apos; or &apos;Take item&apos;),UDim2.new(.5,-12,0,44),UDim2.new(.5,4,0,148),function()
+  if amount==0 then return end
   remotes.GameRequest:FireServer(&apos;SharedBin&apos;,depositing and &apos;Deposit&apos; or &apos;Take&apos;,choice.Key,amount);transferSelection=nil;render()
- end).Name=&apos;ConfirmBinTransfer&apos;
+ end);confirm.Name=&apos;ConfirmBinTransfer&apos;
+ local update=UI.Slider(controls,function()return 0,choice.Maximum,amount end,function(n)
+  amount=n;label.Text=n..(n==1 and &apos; item&apos; or &apos; items&apos;)
+  confirm.Interactable=n&gt;0;confirm.BackgroundTransparency=n&gt;0 and 0 or .5
+ end,function(n)amount=n end);watch(update)
  for _,v in componentPopup:GetDescendants() do if v:IsA(&apos;GuiObject&apos;) then v.ZIndex=6 end end
 end
 local function drawInventory()
