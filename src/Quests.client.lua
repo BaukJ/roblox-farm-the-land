@@ -32,8 +32,7 @@ local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Size=UDim2.fr
 local card=Instance.new("Frame");card.Name="QuestCard";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(680,600);card.BackgroundColor3=Color3.fromRGB(26,43,48);card.BorderSizePixel=0;card.Parent=shade
 Instance.new("UICorner",card).CornerRadius=UDim.new(0,18)
 local title=UI.Text(card,"DAILY QUESTS",UDim2.new(1,-80,0,30),UDim2.fromOffset(20,14),22);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
-local subtitle=UI.Text(card,"Ten little adventures. Claim them all to unlock your chest!",UDim2.new(1,-40,0,40),UDim2.fromOffset(20,47),14);subtitle.TextWrapped=true
-local scroll=Instance.new("ScrollingFrame");scroll.Name="QuestList";scroll.Size=UDim2.new(1,-32,1,-208);scroll.Position=UDim2.fromOffset(16,94);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=5;scroll.ScrollingDirection=Enum.ScrollingDirection.Y;scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.CanvasSize=UDim2.new();scroll.Parent=card
+local scroll=Instance.new("ScrollingFrame");scroll.Name="QuestList";scroll.Size=UDim2.new(1,-32,1,-172);scroll.Position=UDim2.fromOffset(16,58);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=5;scroll.ScrollingDirection=Enum.ScrollingDirection.Y;scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.CanvasSize=UDim2.new();scroll.Parent=card
 local layout=Instance.new("UIListLayout",scroll);layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
 local cells={}
 for i=1,10 do
@@ -44,13 +43,13 @@ for i=1,10 do
  local fill=Instance.new("Frame");fill.Name="Fill";fill.Size=UDim2.fromScale(0,1);fill.BackgroundColor3=gold;fill.BorderSizePixel=0;fill.Parent=bar
  Instance.new("UICorner",fill).CornerRadius=UDim.new(0,5)
  local progress=UI.Text(bar,"",UDim2.fromScale(1,1),UDim2.new(),15);progress.Name="Progress";progress.Font=Enum.Font.GothamBold;progress.TextColor3=Color3.fromRGB(255,248,229);progress.TextStrokeColor3=Color3.fromRGB(39,29,14);progress.TextStrokeTransparency=.15;progress.ZIndex=2
- local reward=UI.Button(row,"",UDim2.fromOffset(126,52),UDim2.new(1,-138,.5,-26),function() mining.GameRequest:FireServer("ClaimQuest",i,displayedDay) end);reward.Name="Claim";reward.TextSize=14
+ local reward=UI.Button(row,"",UDim2.fromOffset(126,52),UDim2.new(1,-138,.5,-26),function() mining.GameRequest:FireServer("ClaimQuest",i,displayedDay) end);reward.Name="Claim";reward.TextSize=21
  cells[i]={Row=row,Text=text,Progress=progress,Bar=bar,Fill=fill,Button=reward}
 end
 local chestIcon=UI.Preview(card,"GoldChest");chestIcon.Name="QuestChest";chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
-local chestText=UI.Text(card,"",UDim2.new(1,-246,0,48),UDim2.new(0,86,1,-102),14);chestText.Name="ChestStatus";chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
+local chestText=UI.Text(card,"",UDim2.new(1,-246,0,58),UDim2.new(0,86,1,-102),20);chestText.Name="ChestStatus";chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
 local chest=UI.Button(card,"",UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function() mining.GameRequest:FireServer("ClaimQuest","Chest",displayedDay) end);chest.Name="ClaimChest";chest.TextSize=14
-local reset=UI.Text(card,"",UDim2.new(1,-32,0,24),UDim2.new(0,16,1,-35),12);reset.Name="NewQuestsIn";reset.TextColor3=Color3.fromRGB(191,210,207)
+local reset=UI.Text(card,"",UDim2.new(1,-32,0,28),UDim2.new(0,16,1,-38),20);reset.Name="NewQuestsIn";reset.TextColor3=Color3.fromRGB(191,210,207)
 local toast=UI.Text(gui,"",UDim2.fromOffset(340,38),UDim2.new(.5,0,0,55),15);toast.Name="QuestComplete";toast.AnchorPoint=Vector2.new(.5,0);toast.BackgroundColor3=Color3.fromRGB(92,72,35);toast.BackgroundTransparency=.05;toast.TextColor3=gold;toast.Font=Enum.Font.GothamBold;toast.Visible=false;Instance.new("UICorner",toast).CornerRadius=UDim.new(0,8)
 local function setOpen(value)
  if value==opened then return end
@@ -82,7 +81,7 @@ local function update()
   c.Progress.Text=q.Kind=="Play" and (math.floor(shown/60).."/"..math.floor(q.Target/60).." min") or shown.."/"..q.Target
   c.Row.BackgroundColor3=q.Claimed and Color3.fromRGB(37,75,62) or complete and Color3.fromRGB(99,79,39) or Color3.fromRGB(39,56,60)
   local gems=Rules.RewardGems(q)
-  c.Button.Text=q.Claimed and "Claimed ✓" or (complete and "Collect\n" or "Reward\n")..UI.GemText(gems,false,true)
+  c.Button.Text=q.Claimed and "Claimed ✓" or UI.GemText(gems,false,true)
   c.Button.Active=complete;c.Button.AutoButtonColor=complete;c.Button.BackgroundColor3=complete and Color3.fromRGB(180,136,58) or green;c.Button.BackgroundTransparency=complete and 0 or .4
  end
  local chestReady=claimed==10 and not state.Chest
@@ -98,7 +97,7 @@ local function update()
  stroke.Enabled=ready>0 or chestReady;stroke.Transparency=.1+.5*pulse
  entry.BackgroundColor3=(ready>0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
  caption.Text=state.Chest and "DONE ✓" or "QUESTS"
- chestText.Text=state.Chest and "Chest collected. Well done!" or chestReady and "Your small chest is unlocked!" or (claimed.."/10 rewards claimed\nClaim all ten to unlock the chest")
+ chestText.Text=state.Chest and "Chest collected. Well done!" or chestReady and "Your small chest is unlocked!" or "Claim all 10 to unlock the chest"
  chest.Text=state.Chest and "Collected ✓" or (chestReady and "Open chest" or "Chest locked").."\n"..UI.GemText(Rules.ChestGems,false,true)
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format("New quests in %dh %02dm",math.floor(remaining/3600),math.floor(remaining%3600/60))
@@ -113,10 +112,11 @@ UI.Responsive(gui,function(_,viewport)
   c.Row.Size=UDim2.new(1,-8,0,narrow and 108 or 92)
   c.Text.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 64 or 48);c.Text.TextSize=narrow and 18 or 20
   c.Bar.Position=UDim2.fromOffset(12,narrow and 72 or 56);c.Bar.Size=UDim2.new(1,-(narrow and 116 or 158),0,24)
-  c.Button.Size=UDim2.fromOffset(narrow and 94 or 126,52);c.Button.Position=UDim2.new(1,-(narrow and 104 or 138),.5,-26)
+  c.Button.Size=UDim2.fromOffset(narrow and 94 or 126,52);c.Button.Position=UDim2.new(1,-(narrow and 104 or 138),.5,-26);c.Button.TextSize=narrow and 18 or 21
  end
  chestIcon.Size=UDim2.fromOffset(narrow and 44 or 65,55)
- chestText.Position=UDim2.new(0,narrow and 64 or 86,1,-102);chestText.Size=UDim2.new(1,-(narrow and 186 or 246),0,58);chestText.TextSize=narrow and 12 or 14
+ chestText.Position=UDim2.new(0,narrow and 64 or 86,1,-102);chestText.Size=UDim2.new(1,-(narrow and 186 or 246),0,58);chestText.TextSize=narrow and 17 or 20
+ reset.TextSize=narrow and 17 or 20
  chest.Size=UDim2.fromOffset(narrow and 102 or 146,46);chest.Position=UDim2.new(1,-(narrow and 118 or 162),1,-100);chest.TextSize=narrow and 12 or 14
  toast.Size=UDim2.fromOffset(math.min(340,viewport.X-24),38);toast.Position=UDim2.new(.5,0,0,hud.ToastY)
 end)
