@@ -1,18 +1,16 @@
 local Bins={Version=4}
-function Bins.Upgrade(map,api)
+function Bins.Build(parent,placements,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
  local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
- local old=map:FindFirstChild('SharedBins');if old and old:GetAttribute('Version')==Bins.Version then return old end
- if old then old:Destroy() end
- local model=I.new('Model');model.Name='SharedBins';model:SetAttribute('Version',Bins.Version);model.Parent=map
+ local model=I.new('Model');model.Name='SharedBins';model:SetAttribute('Version',Bins.Version);model.Parent=parent
  local function part(name,size,frame,color,material,solid)
   local p=I.new('Part');p.Name=name;p.Size=size;p.CFrame=frame;p.Color=color;p.Material=material
   p.Anchored=true;p.CanCollide=solid==true;p.CanQuery=true;p.CanTouch=false;p.Parent=model;return p
  end
- for _,side in {-1,1} do
-  local frame=CF.new(side*31,0,149)
+ for _,placement in placements do
+  local frame=CF.new(placement.Position)
   local body=C.fromRGB(65,87,78);local iron=C.fromRGB(123,133,124)
-  local base=part(side<0 and 'BinLeft' or 'BinRight',V.new(.4,4.4,4.4),frame*CF.new(0,.2,0)*CF.Angles(0,0,math.pi/2),body,E.Material.Metal,true)
+  local base=part(placement.Name,V.new(.4,4.4,4.4),frame*CF.new(0,.2,0)*CF.Angles(0,0,math.pi/2),body,E.Material.Metal,true)
   base.Shape=E.PartType.Cylinder
   -- A tapered, fluted metal dustbin: open mouth, rolled rim and side handles.
   for n=0,15 do
@@ -34,5 +32,14 @@ function Bins.Upgrade(map,api)
   base:SetAttribute('SharedBin',true)
  end
  return model
+end
+function Bins.Upgrade(map,api)
+ local old=map:FindFirstChild('SharedBins');if old and old:GetAttribute('Version')==Bins.Version then return old end
+ if old then old:Destroy() end
+ local V=api and api.Vector3 or Vector3
+ return Bins.Build(map,{
+  {Name='BinLeft',Position=V.new(-31,0,149)},
+  {Name='BinRight',Position=V.new(31,0,149)},
+ },api)
 end
 return Bins

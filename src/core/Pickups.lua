@@ -1,3 +1,4 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local Players = game:GetService("Players")
 local Mining = require(script.Parent.MiningService)
 local feedback = game.ReplicatedStorage.Mining.Feedback
@@ -48,15 +49,15 @@ function Pickups.Bind(pile,collect)
 	pile.Destroying:Connect(function() connection:Disconnect() end)
 end
 function Pickups.SpawnVillageCoin()
- local map=workspace:FindFirstChild("MiningValley")
- local floor=map and map:FindFirstChild("Village square",true)
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local floor=map and map:FindFirstChild(Config.CoinFloor,true)
  if not floor then return end
  local random=Random.new()
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
  params.FilterDescendantsInstances={}
  params.RespectCanCollide=true
  for attempt=1,40 do
-  local point=floor.Position+Vector3.new(random:NextNumber(-35,35),0,random:NextNumber(-32,32))
+  local point=floor.Position+Vector3.new(random:NextNumber(-Config.CoinScatter.X,Config.CoinScatter.X),0,random:NextNumber(-Config.CoinScatter.Z,Config.CoinScatter.Z))
   local hit=workspace:Raycast(point+Vector3.new(0,30,0),Vector3.new(0,-40,0),params)
   if hit and hit.Instance==floor then
    local coin=Instance.new("Part");coin.Name="VillageCoin";coin.Size=Vector3.new(3,1,3)

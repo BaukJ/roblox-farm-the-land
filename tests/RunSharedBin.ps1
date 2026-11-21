@@ -1,7 +1,8 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
+. (Join-Path $root 'tools/ScriptLayout.ps1')
 function Source($name) {
- $s=Get-Content -Raw -Encoding UTF8 (Join-Path $root "src/$name.lua")
+ $s=Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath "$name.lua")
  $s=$s.Replace('require(game.ReplicatedStorage.Mining.Rules)','Rules')
  return ($s -replace 'local (Config|Rules|Progression|Bin|Items|Mining|Chests|Shop)\s*=\s*require\([^\r\n]+\)\r?\n','')
 }

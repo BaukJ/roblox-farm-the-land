@@ -1,28 +1,29 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
+. (Join-Path $root 'tools/ScriptLayout.ps1')
 $prefix='local Color3={fromRGB=function(...) return {...} end,fromHSV=function(...) return {...} end}'
 $config=Get-Content -Raw (Join-Path $root 'src/Config.lua')
-$rules=(Get-Content -Raw (Join-Path $root 'src/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
+$rules=(Get-Content -Raw (Join-Path $root 'src/core/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $test=Get-Content -Raw (Join-Path $root 'tests/PureRules.lua')
 $bundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`n"+$test
 $target=Join-Path $root '.tools/CoreTests.lua'
 [IO.File]::WriteAllText($target,$bundle)
 & (Join-Path $root '.tools/luau/luau.exe') $target
 if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
-foreach($file in Get-ChildItem (Join-Path $root 'src') -Filter '*.lua') {
+foreach($file in Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.lua') {
  & (Join-Path $root '.tools/luau/luau-compile.exe') --null $file.FullName
  if($LASTEXITCODE -ne 0){throw "Luau compile failed: $($file.Name)"}
 }
 'PASS: all Luau source compiles'
-$storeSource=(Get-Content -Raw (Join-Path $root 'src/ProfileStore.lua')) -replace 'local Codec=require\(script.Parent.ProfileCodec\)',''
-$storeBundle=(Get-Content -Raw (Join-Path $root 'tests/ProfileStoreHarness.lua'))+"`nlocal function factory()`n"+$storeSource+"`nend`n"+(Get-Content -Raw (Join-Path $root 'tests/ProfileStoreAssertions.lua'))
+$storeSource=(Get-Content -Raw (Join-Path $root 'src/core/ProfileStore.lua')) -replace 'local (Config|Codec)=require\([^\r\n]+\)\r?\n',''
+$storeBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/ProfileStoreHarness.lua'))+"`nlocal function factory()`n"+$storeSource+"`nend`n"+(Get-Content -Raw (Join-Path $root 'tests/ProfileStoreAssertions.lua'))
 $storeTarget=Join-Path $root '.tools/SaveTests.lua'
 [IO.File]::WriteAllText($storeTarget,$storeBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $storeTarget
 if($LASTEXITCODE -ne 0){throw 'Save tests failed'}
-$energySource=(Get-Content -Raw (Join-Path $root 'src/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression)','').Replace('return Sprint','').Replace('local ChecklistService = require(script.Parent.ChecklistService)','local ChecklistService={Record=function() end}')
-$progressionSource=(Get-Content -Raw (Join-Path $root 'src/Progression.lua')).Replace('local Config = require(script.Parent.Config)','')
-$energyRules=(Get-Content -Raw (Join-Path $root 'src/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
+$energySource=(Get-Content -Raw (Join-Path $root 'src/core/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression)','').Replace('return Sprint','').Replace('local ChecklistService = require(script.Parent.ChecklistService)','local ChecklistService={Record=function() end}')
+$progressionSource=(Get-Content -Raw (Join-Path $root 'src/core/Progression.lua')).Replace('local Config = require(script.Parent.Config)','')
+$energyRules=(Get-Content -Raw (Join-Path $root 'src/core/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
 $energyBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nConfig.Energy.RegenDelay=0`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+"local Rules=(function()`n"+$energyRules+"`nend)()`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'tests/UpgradeAssertions.lua'))
 $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
 [IO.File]::WriteAllText($energyTarget,$energyBundle)
@@ -36,13 +37,13 @@ $debugTarget=Join-Path $root '.tools/DebugLiveTests.lua'
 [IO.File]::WriteAllText($debugTarget,$debugBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $debugTarget
 if($LASTEXITCODE -ne 0){throw 'Live debug guard tests failed'}
-$bagSource=(Get-Content -Raw (Join-Path $root 'src/SecondBagService.lua')) -replace 'local (Marketplace|RunService)=game:GetService\([^\r\n]+\)','' -replace 'local (Config|Commerce|Shop|Progression|Economy)=require\([^\r\n]+\)',''
+$bagSource=(Get-Content -Raw (Join-Path $root 'src/core/SecondBagService.lua')) -replace 'local (Marketplace|RunService)=game:GetService\([^\r\n]+\)','' -replace 'local (Config|Commerce|Shop|Progression|Economy)=require\([^\r\n]+\)',''
 $bagBundle=(Get-Content -Raw (Join-Path $root 'tests/SecondBagHarness.lua'))+"`n"+$bagSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/SecondBagAssertions.lua'))
 $bagTarget=Join-Path $root '.tools/SecondBagTests.lua'
 [IO.File]::WriteAllText($bagTarget,$bagBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $bagTarget
 if($LASTEXITCODE -ne 0){throw 'Paid bag tests failed'}
-$numberSource=(Get-Content -Raw (Join-Path $root 'src/NumberFormat.lua')).Replace('return Format','')
+$numberSource=(Get-Content -Raw (Join-Path $root 'src/core/NumberFormat.lua')).Replace('return Format','')
 $numberTarget=Join-Path $root '.tools/NumberTests.lua'
 [IO.File]::WriteAllText($numberTarget,$numberSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/NumberFormatAssertions.lua')))
 & (Join-Path $root '.tools/luau/luau.exe') $numberTarget
@@ -50,7 +51,7 @@ if($LASTEXITCODE -ne 0){throw 'Compact cost tests failed'}
 $transactionModules=@('Progression','Rules','BagItems','Checklist','ChecklistService','SprintService','NumberFormat','Economy','BenchAccess','AccessRules','DepositRules','DepositService','MiningService','ShortcutsService','ShopService')
 $transactionBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`n"
 foreach($name in $transactionModules) {
- $source=Get-Content -Raw (Join-Path $root ('src/'+$name+'.lua'))
+ $source=Get-Content -Raw (Get-GameSourcePath ($name+'.lua'))
  $source=$source -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','local Http={}' -replace 'local template = game.ServerStorage:WaitForChild\("PickaxeTemplate"\)','local template={}'
  $source=$source -replace 'local shared = game.ReplicatedStorage.Mining\r?\n',''
  $variable=@{DepositService='Deposits';AccessRules='Access';BagItems='Items';SprintService='Energy';MiningService='Mining';ShortcutsService='Shortcuts';ShopService='Shop'}[$name]
@@ -62,25 +63,25 @@ $transactionTarget=Join-Path $root '.tools/TransactionTests.lua'
 [IO.File]::WriteAllText($transactionTarget,$transactionBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $transactionTarget
 if($LASTEXITCODE -ne 0){throw 'Shop transaction tests failed'}
-$coinSource=(Get-Content -Raw (Join-Path $root 'src/Pickups.lua')) -replace 'local Players = game:GetService\("Players"\)','' -replace 'local Mining = require\(script.Parent.MiningService\)','' -replace 'local feedback = game.ReplicatedStorage.Mining.Feedback',''
+$coinSource=(Get-Content -Raw (Join-Path $root 'src/core/Pickups.lua')) -replace 'local Config=require\([^\r\n]+\)\r?\n','' -replace 'local Players = game:GetService\("Players"\)','' -replace 'local Mining = require\(script.Parent.MiningService\)','' -replace 'local feedback = game.ReplicatedStorage.Mining.Feedback',''
 $coinTarget=Join-Path $root '.tools/CoinTests.lua'
-[IO.File]::WriteAllText($coinTarget,((Get-Content -Raw (Join-Path $root 'tests/CoinAssertions.lua'))+"`nlocal Pickups=(function()`n"+$coinSource+"`nend)()`nrun(Pickups)"))
+[IO.File]::WriteAllText($coinTarget,($prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/CoinAssertions.lua'))+"`nlocal Pickups=(function()`n"+$coinSource+"`nend)()`nrun(Pickups)"))
 & (Join-Path $root '.tools/luau/luau.exe') $coinTarget
 if($LASTEXITCODE -ne 0){throw 'Shared coin tests failed'}
 
 $dropTarget=Join-Path $root '.tools/DropLifetimeTests.lua'
-[IO.File]::WriteAllText($dropTarget,((Get-Content -Raw (Join-Path $root 'tests/DropLifetimeHarness.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'src/DroppedItems.server.lua'))+"`nassertions()"))
+[IO.File]::WriteAllText($dropTarget,((Get-Content -Raw (Join-Path $root 'tests/DropLifetimeHarness.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'src/core/DroppedItems.server.lua'))+"`nassertions()"))
 & (Join-Path $root '.tools/luau/luau.exe') $dropTarget
 if($LASTEXITCODE -ne 0){throw 'Dropped item lifetime tests failed'}
 
-$questSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/QuestRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
+$questSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/QuestRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $xpProfile=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`nlocal QuestRules=(function()`n"+$questSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua'))
 $cartSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/MinecartRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $xpProfile+="`nlocal Cart=(function()`n"+$cartSource+"`nend)()`n"
-$xpItems=(Get-Content -Raw (Join-Path $root 'src/BagItems.lua')) -replace 'local Config=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
-$xpCodec=(Get-Content -Raw (Join-Path $root 'src/ProfileCodec.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
+$xpItems=(Get-Content -Raw (Join-Path $root 'src/core/BagItems.lua')) -replace 'local Config=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
+$xpCodec=(Get-Content -Raw (Join-Path $root 'src/core/ProfileCodec.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
 $xpProfile+="`nlocal Items=(function()`n"+$xpItems+"`nend)()`nlocal Codec=(function()`n"+$xpCodec+"`nend)()`nrun(Codec,Items)"
-$levelAnalytics=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/LevelAnalytics.lua')) -replace 'local Profiles=require\(script.Parent.ProfileStore\)',''
+$levelAnalytics=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/LevelAnalytics.lua')) -replace 'local Profiles=require\(script.Parent.ProfileStore\)',''
 $xpProfile+="`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'LevelAnalyticsHarness.lua'))
 $xpProfile+="`nlocal function newProfileStore()`n"+$storeSource+"`nend`nlocal function newLevelAnalytics(Profiles)`n"+$levelAnalytics+"`nend`n"
 $xpProfile+=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'LevelAnalyticsAssertions.lua')
@@ -90,7 +91,7 @@ $xpTarget=Join-Path $root '.tools/XPProfileTests.lua'
 if($LASTEXITCODE -ne 0){throw 'XP profile migration tests failed'}
 
 $chestHarness=(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
-$chestSource=(Get-Content -Raw (Join-Path $root 'src/DeathChests.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
+$chestSource=(Get-Content -Raw (Join-Path $root 'src/core/DeathChests.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
 $chestBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+$chestHarness
 $chestSource=$chestSource.Replace('local contents={}','local contents=chestContents')
 $chestBundle+="`nlocal chestContents={}

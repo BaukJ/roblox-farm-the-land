@@ -26,8 +26,8 @@ end
 function Service.Near(player)
  local human=player.Character and player.Character:FindFirstChildOfClass('Humanoid')
  if not player:GetAttribute('ProfileReady') or not human or human.Health<=0 or player:GetAttribute('Teleporting') then return false end
- local map=workspace:FindFirstChild('MiningValley');local bins=map and map:FindFirstChild('SharedBins')
- if bins then for _,name in {'BinLeft','BinRight'} do
+ local map=workspace:FindFirstChild(Config.WorldName);local bins=map and map:FindFirstChild('SharedBins')
+ if bins then for _,name in Config.BinNames do
   local part=bins:FindFirstChild(name)
   if part and Mining.Near(player,part,Config.ShopRange) then
    local root=player.Character:FindFirstChild('HumanoidRootPart')
@@ -113,7 +113,7 @@ function Service.Transfer(player,direction,key,amount,now)
  now=now or workspace:GetServerTimeNow();if Service.Prune(now) then publish() end
  if direction~='Deposit' and direction~='Take' or type(key)~='string' or #key>160 or not Rules.Integer(amount,1000) or amount<1 then return 'Choose a valid item and amount.' end
  local bin=Service.Near(player)
- if bin~='BinLeft' and bin~='BinRight' then return 'Visit a rubbish bin beside the temple.' end
+ if not table.find(Config.BinNames,bin) then return 'Visit a rubbish bin beside the temple.' end
  local message;local changed=false
  if direction=='Deposit' then
   local count=0;for _,record in records do if record.Bin==bin then count+=1 end end

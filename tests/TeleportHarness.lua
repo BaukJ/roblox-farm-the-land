@@ -8,8 +8,9 @@ function player.Character:FindFirstChild(name)return name=='HumanoidRootPart' an
 function player.Character:FindFirstChildOfClass()return h end
 function player.Character:PivotTo(frame)root.Position=frame end
 local spawn={Position={X=0,Y=.3,Z=110}}
-local map={FindFirstChild=function(_,name)return name=='CampSpawn' and spawn end}
-local workspace={StreamingEnabled=true,FindFirstChild=function()return map end}
+local Config={WorldName='NewGame',OrbHome='HomeSpawn'}
+local map={FindFirstChild=function(_,name)return name==Config.OrbHome and spawn end}
+local workspace={StreamingEnabled=true,FindFirstChild=function(_,name)return name==Config.WorldName and map end}
 local Players={GetPlayers=function()return present and {player} or {} end,PlayerRemoving=signal()}
 local feedback={FireClient=function()end}
 local game={ReplicatedStorage={Mining={Feedback=feedback}},GetService=function(_,name)return name=='Players' and Players or {Heartbeat=heartbeat}end}

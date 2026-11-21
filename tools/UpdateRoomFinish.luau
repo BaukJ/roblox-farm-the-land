@@ -1,3 +1,4 @@
+local SourcePath=require('./SourcePath')
 -- Refresh only static room dressing, retaining the editable map and camera.
 local fs=require('@lune/fs');local r=require('@lune/roblox')
 local F=require('../src/RoomFinish')
@@ -16,7 +17,7 @@ for _,gate in map.Shortcuts:GetChildren() do if gate:GetAttribute('Kind')=='Main
 end end
 for _,obj in game:GetDescendants() do if obj:IsA('LuaSourceContainer') then
  local name=obj.Name..(obj.ClassName=='LocalScript' and '.client' or obj.ClassName=='Script' and '.server' or '')..'.lua'
- if fs.isFile('src/'..name) then obj.Source=fs.readFile('src/'..name) end
+ local source=SourcePath.Find(name);if source then obj.Source=fs.readFile(source) end
 end end
 fs.writeFile('.tools/RoomFinishBake.rbxlx',r.serializePlace(game,true))
 print('PASS room dressing: static flags, unchanged collision geometry, idempotence',count)

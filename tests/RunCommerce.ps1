@@ -1,8 +1,9 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
+. (Join-Path $root 'tools/ScriptLayout.ps1')
 $config=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Config.lua')
-$progression=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Progression.lua')) -replace 'local Config = require\(script.Parent.Config\)',''
-$offers=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/CommerceRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
+$progression=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/Progression.lua')) -replace 'local Config = require\(script.Parent.Config\)',''
+$offers=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/CommerceRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $bundle='local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end};local typeof=type'+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Progression=(function()`n"+$progression+"`nend)()`nlocal Offers=(function()`n"+$offers+"`nend)()`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'CommerceRulesAssertions.lua'))
 $target=Join-Path $root '.tools/CommerceRulesTests.lua'
 [IO.File]::WriteAllText($target,$bundle)
@@ -10,11 +11,11 @@ $target=Join-Path $root '.tools/CommerceRulesTests.lua'
 if($LASTEXITCODE -ne 0){throw 'Commerce progression tests failed'}
 foreach ($pair in @(@('Merchant','MerchantsService'),@('Commerce','CommerceService'))) {
     $harness=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot ($pair[0]+'Harness.lua'))
-    $source=(Get-Content -Raw -Encoding UTF8 (Join-Path $root ('src/'+$pair[1]+'.lua'))) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
-    $realRules=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
+    $source=(Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath ($pair[1]+'.lua'))) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
+    $realRules=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
     $harness+="`nlocal RealRules=(function()`n"+$realRules+"`nend)()`nif Rules then for _,key in {'DrinkWear','DrinkRead','DrinkWrite','DrinkCharges','SpendDrink'} do Rules[key]=RealRules[key] end end`n"
     $harness+="`nlocal ChecklistService={Record=function() end, OnBench=function() return false end}`n"
-    $format=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/NumberFormat.lua')
+    $format=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/NumberFormat.lua')
     $harness+="`nlocal NumberFormat=(function()`n"+$format+"`nend)()`n"
     $target=Join-Path $root ('.tools/'+$pair[0]+'Tests.lua')
     [IO.File]::WriteAllText($target,$harness+"`nlocal Service=(function()`n"+$source+"`nend)()`nrun(Service)")

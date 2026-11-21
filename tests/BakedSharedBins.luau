@@ -1,4 +1,4 @@
-local fs=require('@lune/fs');local r=require('@lune/roblox');local World=require('../src/SharedBinWorld')
+local fs=require('@lune/fs');local r=require('@lune/roblox');local World=require('../src/core/SharedBinWorld')
 local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local map=game:GetService('Workspace').MiningValley
 local bins=map.SharedBins;assert(World.Upgrade(map,r)==bins)
 assert(bins.BinLeft.CFrame.Position.X==-31 and bins.BinRight.CFrame.Position.X==31)

@@ -1,6 +1,7 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-function Source($name) { (Get-Content -Raw -Encoding UTF8 (Join-Path $root "src/$name.lua")) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n','' }
+. (Join-Path $root 'tools/ScriptLayout.ps1')
+function Source($name) { (Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath "$name.lua")) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n','' }
 $bundle='local typeof=type;local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end}'
 foreach($entry in @(@('Config','Config'),@('Progression','Progression'),@('CommerceRules','CommerceRules'),@('Daily','DailyRewards'),@('Advent','AdventRules'))) {
  $bundle+="`nlocal $($entry[0])=(function()`n"+(Source $entry[1])+"`nend)()`n"

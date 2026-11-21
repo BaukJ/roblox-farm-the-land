@@ -1,4 +1,4 @@
-local Access=require('../src/BenchAccess')
+local Access=require('../src/core/BenchAccess')
 local map={};local ready=true
 local human={Health=100};local tagged=true;local inside=true;local isSeat=true
 local seat={Occupant=human,IsA=function()return isSeat end,GetAttribute=function()return tagged end,IsDescendantOf=function(_,target)return inside and target==map end}

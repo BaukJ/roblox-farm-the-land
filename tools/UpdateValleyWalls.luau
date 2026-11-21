@@ -1,3 +1,4 @@
+local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox');local W=require('../src/ValleyWalls')
 local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'));local server=game:GetService('ServerScriptService')
 local module=server:FindFirstChild('ValleyWalls') or r.Instance.new('ModuleScript');module.Name='ValleyWalls';module.Parent=server
@@ -9,7 +10,7 @@ for p,v in before do assert(p.Parent and p.CFrame==v[1] and p.Size==v[2] and p.C
 art=W.Upgrade(map,r);assert(#art:GetChildren()==count,'Repeated upgrade duplicated geometry')
 for _,obj in game:GetDescendants() do if obj:IsA('LuaSourceContainer') then
  local name=obj.Name..(obj.ClassName=='LocalScript' and '.client' or obj.ClassName=='Script' and '.server' or '')..'.lua'
- if fs.isFile('src/'..name) then obj.Source=fs.readFile('src/'..name) end
+ local source=SourcePath.Find(name);if source then obj.Source=fs.readFile(source) end
 end end
 fs.writeFile('.tools/ValleyWallsBake.rbxlx',r.serializePlace(game,true))
 print('PASS joined cliff surfaces, static flags, idempotence and unchanged collision',art:GetAttribute('WallCount'),art:GetAttribute('ReplacedCrowns'),count)

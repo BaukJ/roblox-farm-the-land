@@ -24,7 +24,7 @@ function Torches.Place(player)
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
  if not player:GetAttribute("ProfileReady") or not root or not humanoid or humanoid.Health<=0 or player:GetAttribute("Teleporting") or (player:GetAttribute("Torches") or 0)<1 or not tool or not tool:GetAttribute("TorchTool") then return "Equip a torch from your bag first." end
- local map=workspace:FindFirstChild("MiningValley");folder=workspace:FindFirstChild("SharedTorches")
+ local map=workspace:FindFirstChild(Config.WorldName);folder=workspace:FindFirstChild("SharedTorches")
  if not map or not folder then return "Try placing the torch again." end
  local forward=Vector3.new(root.CFrame.LookVector.X,0,root.CFrame.LookVector.Z)
  if forward.Magnitude<.1 then return "Stand on the ground to place a torch." end

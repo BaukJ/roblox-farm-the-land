@@ -4,7 +4,7 @@ $source=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Server.server.lua'
 $start=$source.IndexOf(' local stats=folder(player,"leaderstats")')
 $end=$source.IndexOf(' local owned=folder(player,"OwnedPickaxes")',$start)
 if($start -lt 0 -or $end -le $start){throw 'Leaderboard setup block not found'}
-$bundle='local Config={MaxPlayerLevel=100};local Progression=(function()'+"`n"+((Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Progression.lua')) -replace 'local Config = require\(script.Parent.Config\)','')+"`nend)()`n"
+$bundle='local Config={MaxPlayerLevel=100};local Progression=(function()'+"`n"+((Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/Progression.lua')) -replace 'local Config = require\(script.Parent.Config\)','')+"`nend)()`n"
 $bundle+=@'
 local Instance={new=function(class)return {ClassName=class}end}
 local function folder(p,name)local f={};p[name]=f;return f end

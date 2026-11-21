@@ -1,3 +1,4 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
 -- Server owns crystal pickup, timing, consumption and the fixed village destination.
 local Players=game:GetService("Players")
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
@@ -22,7 +23,7 @@ function Service.Collect(player,pile)
  task.spawn(Profiles.Save,player,false);return true
 end
 function Service.Spawn()
- local map=workspace:FindFirstChild("MiningValley");local meadow=map and map:FindFirstChild("Meadow",true)
+ local map=workspace:FindFirstChild(Config.WorldName);local meadow=map and map:FindFirstChild(Config.OrbFloor,true)
  if not meadow then return end
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
  local random=Random.new()
@@ -46,7 +47,7 @@ function Service.Use(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("TeleportCrystals") or 0)<1 then return "You have no village teleport orbs." end
  if not Drinks.Equipped(player,"TeleportCrystalTool") then return "Equip a village teleport orb first." end
  local character=player.Character;local root=character and character:FindFirstChild("HumanoidRootPart");local humanoid=character and character:FindFirstChildOfClass("Humanoid")
- local map=workspace:FindFirstChild("MiningValley");local spawn=map and map:FindFirstChild("CampSpawn")
+ local map=workspace:FindFirstChild(Config.WorldName);local spawn=map and map:FindFirstChild(Config.OrbHome)
  if not root or not humanoid or humanoid.Health<=0 or not spawn or root.Anchored then return "The orb cannot open a portal just now." end
  local destination=Positions.Resolve(player,{X=spawn.Position.X,Y=spawn.Position.Y+3,Z=spawn.Position.Z,Yaw=0},humanoid,root)
  if not destination then return "The way home is blocked. Try again shortly." end

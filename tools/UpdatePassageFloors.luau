@@ -1,3 +1,4 @@
+local SourcePath=require('./SourcePath')
 local fs=require("@lune/fs")
 local r=require("@lune/roblox")
 local args=require("@lune/process").args
@@ -17,8 +18,8 @@ end
 for _,obj in place:GetDescendants() do
  if obj:IsA("LuaSourceContainer") then
   local suffix=obj:IsA("LocalScript") and ".client" or obj:IsA("Script") and ".server" or ""
-  local path="src/"..obj.Name..suffix..".lua"
-  if fs.isFile(path) then obj.Source=fs.readFile(path) end
+  local path=SourcePath.Find(obj.Name..suffix..'.lua')
+  if path then obj.Source=fs.readFile(path) end
  end
 end
 fs.writeFile(".tools/PassageFloorsBake.rbxlx",r.serializePlace(place,true))

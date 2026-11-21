@@ -917,14 +917,14 @@ RunService.Heartbeat:Connect(function(dt)
  elapsed+=dt; if elapsed<.1 then return end; elapsed=0
  local character=player.Character; local root=character and character:FindFirstChild("HumanoidRootPart")
  local humanoid=character and character:FindFirstChildOfClass("Humanoid")
- local map=workspace:FindFirstChild("MiningValley")
+ local map=workspace:FindFirstChild(Config.WorldName)
  local nextShop,nextSpot,nextBin
  local resting=map and player:GetAttribute("ProfileReady") and restingAtBench(humanoid,map)
  if not resting then benchMode=nil end
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
   if resting then nextShop=benchMode else
   local bins=map:FindFirstChild('SharedBins')
-  if bins then for _,name in {'BinLeft','BinRight'} do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';nextBin=name;break end end end
+  if bins then for _,name in Config.BinNames do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';nextBin=name;break end end end
   if not nextShop then
   for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
@@ -937,8 +937,9 @@ RunService.Heartbeat:Connect(function(dt)
   end
   end
   local best=Config.SpotRange
-  if Progression.PlayerLevel(player)>=Config.MinersLevel then
-  for _,spot in ipairs(map.MinerSpots:GetChildren()) do local d=distance(root,spot); if d<=best then best=d; nextSpot=spot end end
+  local spots=map:FindFirstChild("MinerSpots")
+  if spots and Progression.PlayerLevel(player)>=Config.MinersLevel then
+  for _,spot in ipairs(spots:GetChildren()) do local d=distance(root,spot); if d<=best then best=d; nextSpot=spot end end
   end
  end
  if nextBin~=activeBin then

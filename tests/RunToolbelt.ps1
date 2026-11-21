@@ -1,11 +1,11 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $config=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Config.lua')
-$rules=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
-$source=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/ToolbeltRules.lua')
+$rules=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
+$source=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/ToolbeltRules.lua')
 $source=$source.Replace('local Rules=require(script.Parent.Rules)','').Replace('local Config=require(script.Parent.Config)','')
 $bundle='local Color3={fromRGB=function(...) return {...} end,fromHSV=function(...) return {...} end}'+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Belt=(function()`n"+$source+"`nend)()`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ToolbeltAssertions.lua'))
-$service=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/ToolbeltService.lua')).Replace('local Rules=require(game.ReplicatedStorage.Mining.ToolbeltRules)','local Rules=Belt')
+$service=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/ToolbeltService.lua')).Replace('local Rules=require(game.ReplicatedStorage.Mining.ToolbeltRules)','local Rules=Belt')
 $bundle+="`nlocal Service=(function()`n"+$service+"`nend)()`n"+@'
 attrs.ProfileReady=false
 p.SetAttribute=function(_,key,value) attrs[key]=value end

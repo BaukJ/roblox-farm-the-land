@@ -90,7 +90,7 @@ end
 
 function Shop.Near(player, name)
  if name=="WarehouseShop" and not Access.Allowed(Progression.PlayerLevel(player),"Warehouse") then return false end
-	local map = workspace:FindFirstChild("MiningValley")
+	local map = workspace:FindFirstChild(Config.WorldName)
 	local counter = map and map:FindFirstChild(name)
 	if counter and BenchAccess.Allows(player,map,name) then return true end
 	return counter and Mining.Near(player, counter, Config.ShopRange) or false
@@ -130,7 +130,7 @@ function Shop.BuyUpgrade(player, id)
 end
 
 function Shop.Sell(player, selection, source)
-	local map = workspace:FindFirstChild("MiningValley")
+	local map = workspace:FindFirstChild(Config.WorldName)
 	local counter = map and map:FindFirstChild("SellShop")
 	if not counter then return "Sell shop is loading." end
 	return Mining.Sell(player, counter, selection, source)

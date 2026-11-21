@@ -1,3 +1,4 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local Players=game:GetService("Players")
 local Stores=game:GetService("DataStoreService")
 local Run=game:GetService("RunService")
@@ -86,7 +87,7 @@ function Service.AssignCrowns(rows,board)
  end
 end
 function Service.Render()
- local map=workspace:FindFirstChild("MiningValley");local board=map and map:FindFirstChild("Village leaderboard")
+ local map=workspace:FindFirstChild(Config.WorldName);local board=map and map:FindFirstChild("Village leaderboard")
  if not board then return end
  local server=Rules.Top({},Service.ServerRows(),1000)
  local all=available and Rules.Top(global,server,50+#server) or {}
@@ -102,14 +103,14 @@ function Service.Render()
 end
 function Service.Start()
  if started then return end;started=true
- local map=workspace:WaitForChild("MiningValley")
+ local map=workspace:WaitForChild(Config.WorldName)
  if not map:FindFirstChild("Village leaderboard") then Board.Upgrade(map) end
  Profiles.OnSaved(Service.Saved)
  if Run:IsStudio() then status="All-time list unavailable"
  else
-  local ok,result=pcall(Stores.GetOrderedDataStore,Stores,"MiningValley_Wealth_v1")
+  local ok,result=pcall(Stores.GetOrderedDataStore,Stores,Config.WealthDataStore)
   if ok then store=result else status="All-time list unavailable" end
-  local readable,reader=pcall(Stores.GetDataStore,Stores,"MiningValley_v1")
+  local readable,reader=pcall(Stores.GetDataStore,Stores,Config.ProfileDataStore)
   if readable then profileReader=reader end
  end
  task.spawn(function() while true do Service.Render();task.wait(2) end end)

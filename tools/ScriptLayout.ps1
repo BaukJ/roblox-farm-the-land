@@ -1,9 +1,16 @@
+function Get-GameSourcePath([string]$fileName) {
+    $corePath = Join-Path $PSScriptRoot "../src/core/$fileName"
+    if (Test-Path -LiteralPath $corePath -PathType Leaf) { return $corePath }
+    Join-Path $PSScriptRoot "../src/$fileName"
+}
+
 function Get-MiningValleyScripts {
     $sharedNames = @('EventClock','AdventRules','EventSchedule','ResidentRules','ResidentModel','AccessRules','TutorialTrail','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
     $sharedNames += @('MiningEffects','DepositRules','DepositVisuals','SnowballModel','HotChocolateModel','ChristmasElfWalk')
     $sharedNames += @('WoodlandRun','WoodlandChild')
     $source = Join-Path $PSScriptRoot '../src'
-    foreach ($file in Get-ChildItem -LiteralPath $source -File -Filter '*.lua' | Sort-Object Name) {
+    $seen = @{}
+    foreach ($file in Get-ChildItem -LiteralPath @($source, (Join-Path $source 'core')) -File -Filter '*.lua' | Sort-Object Name) {
         $name = $file.BaseName
         $class = 'ModuleScript'
         $group = 'Server'
@@ -17,6 +24,10 @@ function Get-MiningValleyScripts {
             $name = $name -replace '\.server$',''
             $class = 'Script'
         }
-        [pscustomobject]@{ Name = $name; Class = $class; Group = $group; Path = 'src/' + $file.Name }
+        $key = "$group/$name"
+        if ($seen.ContainsKey($key)) { throw "Duplicate Roblox script: $key" }
+        $seen[$key] = $true
+        $directory = if ($file.Directory.Name -eq 'core') { 'src/core/' } else { 'src/' }
+        [pscustomobject]@{ Name = $name; Class = $class; Group = $group; Path = $directory + $file.Name }
     }
 }

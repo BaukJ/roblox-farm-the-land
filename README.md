@@ -44,3 +44,5 @@ Admins can open their controls from Settings → Admin or press L on desktop. Th
 Progress saves during play; miners have no offline production. Studio and live profiles use separate stores. If API access is unavailable, Studio runs a disposable preview and reports that saving is unavailable. Never enable services or overwrite live data as a workaround without understanding the target experience.
 
 The two permanent passes (second pouch, double shelves) and two repeat-purchase products (energy drink, dwarf's gold chest) still need real listing IDs/prices in Creator Dashboard. Live purchases remain unavailable until configured. Saving the Studio draft does not publish changes to phone clients. Real-device usability, live cloud save/rejoin and paid purchases require separate verification.
+
+To build another game from this base, see [Forking and sharing the core](docs/PORTING.md).

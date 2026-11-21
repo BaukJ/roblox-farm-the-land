@@ -45,7 +45,7 @@ function Sprint.Step(player,dt)
  if not h or not root or h.Health<=0 then s.Wanted=false;s.BenchSeat=nil; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
- local winter=workspace:FindFirstChild("MiningValley");winter=winter and winter:FindFirstChild("Christmas valley")
+ local winter=workspace:FindFirstChild(Config.WorldName);winter=winter and winter:FindFirstChild("Christmas valley")
  local winterFrame=winter and winter:GetAttribute("SeasonFrame");local w=winterFrame and winterFrame:PointToObjectSpace(root.Position)
  local inWinter=w and w.X>=(winter:GetAttribute('SeasonMinX') or -180) and w.X<=(winter:GetAttribute('SeasonMaxX') or 180) and w.Z>=0 and w.Z<=380 and w.Y>=-5 and w.Y<=100
  if not inWinter and not (player:GetAttribute("StudioFlying")==true and (game:GetService("RunService"):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y<bounds.MinY or root.Position.X<bounds.MinX or root.Position.X>bounds.MaxX or root.Position.Z<bounds.MinZ or root.Position.Z>bounds.MaxZ) then
@@ -56,7 +56,7 @@ function Sprint.Step(player,dt)
   s.Wanted=false;player:SetAttribute("Sprinting",false);player:SetAttribute("Resting",false);return
  end
  local seat=h.SeatPart
- local map=workspace:FindFirstChild("MiningValley")
+ local map=workspace:FindFirstChild(Config.WorldName)
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
  local occupied=resting and seat.Occupant==h and player:GetAttribute("ProfileReady")==true

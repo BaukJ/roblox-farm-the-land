@@ -1,3 +1,4 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local DataStoreService=game:GetService("DataStoreService")
 local RunService=game:GetService("RunService")
 local HttpService=game:GetService("HttpService")
@@ -8,7 +9,7 @@ local savedListeners={}
 local closing=false
 function Profiles.OnSaved(callback) table.insert(savedListeners,callback) end
 local store
-local storeOk,storeResult=pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and "MiningValley_Studio_v1" or "MiningValley_v1") end)
+local storeOk,storeResult=pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and Config.StudioProfileDataStore or Config.ProfileDataStore) end)
 if storeOk then store=storeResult end
 local function update(key,callback)
  local last

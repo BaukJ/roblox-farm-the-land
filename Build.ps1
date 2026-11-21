@@ -1,6 +1,7 @@
 param([string]$BakeFrom,[switch]$RuntimeWorld)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
+. (Join-Path $root 'tools/ScriptLayout.ps1')
 $worldSources = @('WorldCollision','FirstRoom','EventEntranceStatus','ChristmasWorld','SantaWorld','SharedBinWorld','World','EventEntrance','EventGate','EventForest','MineLayout','PassageFloors','RoomScenery','RoomFinish','CopperHollow','LimestoneQuarry','RockfallRemnants','FlowerScenery','ValleyWalls','CrownIcon','LeaderboardBoard','RoutePlan','VillageDetails','Temple','Config','MountainScenery','VillageArchitecture','MinerModel','WorkshopScenery')
 $assetPath = Join-Path $root 'assets/EditableWorld.xml'
 $manifestPath = Join-Path $root 'assets/EditableWorld.sources.json'
@@ -11,9 +12,9 @@ if ($BakeFrom) {
     [xml]$snapshot = Get-Content -Raw -Encoding UTF8 -LiteralPath $BakeFrom
     foreach ($name in $worldSources) {
         $module = $snapshot.SelectSingleNode("//Item[@class='ModuleScript'][Properties/string[@name='Name']='$name']")
-        $source = [IO.File]::ReadAllText((Join-Path $root "src/$name.lua"))
+        $source = [IO.File]::ReadAllText((Get-GameSourcePath "$name.lua"))
         if (-not $module -or $module.SelectSingleNode("Properties/*[@name='Source']").InnerText.Replace("`r`n","`n") -cne $source.Replace("`r`n","`n")) {
-            throw "Studio $name source differs from src/$name.lua. Synchronize before baking."
+            throw "Studio $name source differs from repository source for $name. Synchronize before baking."
         }
     }
     $world = $snapshot.SelectSingleNode("/roblox/Item[@class='Workspace']")
@@ -28,7 +29,7 @@ if ($BakeFrom) {
     [void][IO.Directory]::CreateDirectory((Join-Path $root 'assets'))
     [IO.File]::WriteAllText($assetPath, '<roblox version="4">' + $world.OuterXml + $lighting.OuterXml + $snapshot.roblox.SharedStrings.OuterXml + '</roblox>')
     $hashes = [ordered]@{}
-    foreach ($name in $worldSources) { $hashes[$name] = (Get-FileHash (Join-Path $root "src/$name.lua") -Algorithm SHA256).Hash }
+    foreach ($name in $worldSources) { $hashes[$name] = (Get-FileHash (Get-GameSourcePath "$name.lua") -Algorithm SHA256).Hash }
     [IO.File]::WriteAllText($manifestPath, ($hashes | ConvertTo-Json))
 }
 if ($RuntimeWorld) {
@@ -38,7 +39,7 @@ if ($RuntimeWorld) {
 if (-not (Test-Path $assetPath)) { throw 'Editable world missing. Run tools/BakeWorld.lua in Studio edit mode, save an XML place, then Build.ps1 -BakeFrom that-file.rbxlx. Use -RuntimeWorld only for a deliberate runtime-only build while the bake is pending.' }
 $hashes = Get-Content -Raw $manifestPath | ConvertFrom-Json
 foreach ($name in $worldSources) {
-    if ($hashes.$name -ne (Get-FileHash (Join-Path $root "src/$name.lua") -Algorithm SHA256).Hash) { throw "Editable world is stale after changing $name. Rebake in Studio before building." }
+    if ($hashes.$name -ne (Get-FileHash (Get-GameSourcePath "$name.lua") -Algorithm SHA256).Hash) { throw "Editable world is stale after changing $name. Rebake in Studio before building." }
 }
 [xml]$editable = Get-Content -Raw -Encoding UTF8 $assetPath
 $worldXml = (($editable.roblox.Item | ForEach-Object { $_.OuterXml }) -join '') + $editable.roblox.SharedStrings.OuterXml

@@ -1,5 +1,6 @@
+local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox');local B=require('../src/LeaderboardBoard')
-local api=setmetatable({Crown=require('../src/CrownIcon')},{__index=r})
+local api=setmetatable({Crown=require('../src/core/CrownIcon')},{__index=r})
 local game=r.deserializePlace(fs.readFile(require('@lune/process').args[1] or 'MiningValley-Shop.rbxlx'));local server=game:GetService('ServerScriptService')
 for _,name in {'LeaderboardBoard','WealthLeaderboard','WealthRules'} do
  local module=server:FindFirstChild(name) or r.Instance.new('ModuleScript');module.Name=name;module.Parent=server
@@ -16,7 +17,7 @@ assert(board.AllTime.Notice.Row6.Money and board.Server.Notice.Row6.PlayerName)
 for p,v in before do assert(p.Parent and p.CFrame==v[1] and p.Size==v[2] and p.CanCollide) end
 for _,obj in game:GetDescendants() do if obj:IsA('LuaSourceContainer') then
  local name=obj.Name..(obj.ClassName=='LocalScript' and '.client' or obj.ClassName=='Script' and '.server' or '')..'.lua'
- if fs.isFile('src/'..name) then obj.Source=fs.readFile('src/'..name) end
+ local source=SourcePath.Find(name);if source then obj.Source=fs.readFile(source) end
 end end
 fs.writeFile('.tools/LeaderboardBake.rbxlx',r.serializePlace(game,true))
 print('PASS two-list wooden board, idempotence and unchanged village collision',count)

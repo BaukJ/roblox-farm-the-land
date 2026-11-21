@@ -1,5 +1,6 @@
+local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
-local Flowers=require('../src/FlowerScenery')
+local Flowers=require('../src/core/FlowerScenery')
 local game=r.deserializePlace(fs.readFile('MiningValley-Shop.rbxlx'))
 local server=game:GetService('ServerScriptService')
 local module=server:FindFirstChild('FlowerScenery') or r.Instance.new('ModuleScript');module.Name='FlowerScenery';module.Parent=server
@@ -14,7 +15,7 @@ end
 for p,values in before do assert(p.Parent and p.CFrame==values[1] and p.Size==values[2] and p.CanCollide,'Changed existing collision') end
 for _,obj in game:GetDescendants() do if obj:IsA('LuaSourceContainer') then
  local name=obj.Name..(obj.ClassName=='LocalScript' and '.client' or obj.ClassName=='Script' and '.server' or '')..'.lua'
- if fs.isFile('src/'..name) then obj.Source=fs.readFile('src/'..name) end
+ local source=SourcePath.Find(name);if source then obj.Source=fs.readFile(source) end
 end end
 fs.writeFile('.tools/FlowersBake.rbxlx',r.serializePlace(game,true))
 print('PASS104 static rooted flowers, idempotence and unchanged surrounding collision',count)

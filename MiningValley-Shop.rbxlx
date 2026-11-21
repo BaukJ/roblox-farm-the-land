@@ -464,6 +464,11 @@ function Rules.ShopChestGold(level,kind)
 end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
+ WorldName=&quot;MiningValley&quot;,
+ CoinFloor=&quot;Village square&quot;, CoinScatter={X=35,Z=32},
+ OrbFloor=&quot;Meadow&quot;, OrbHome=&quot;CampSpawn&quot;,
+ BinNames={&quot;BinLeft&quot;,&quot;BinRight&quot;},
+ ProfileDataStore=&quot;MiningValley_v1&quot;, StudioProfileDataStore=&quot;MiningValley_Studio_v1&quot;, WealthDataStore=&quot;MiningValley_Wealth_v1&quot;,
  AdminUserIds={[5868545923]=true,[11881557245]=true}, -- BaukMaster, BaukMasterTest; authorize by permanent ID, never display name.
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
  PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;,&quot;QuarryLink&quot;,&quot;QuarryLinkExit&quot;,&quot;WarehouseLink&quot;,&quot;WarehouseLinkExit&quot;},
@@ -3856,7 +3861,8 @@ function Access.Allows(player,map,name)
   and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and seat:GetAttribute(&quot;BenchShopAccess&quot;)~=false and seat:IsDescendantOf(map) and seat.Occupant==humanoid
 end
 return Access
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ChecklistService</string><ProtectedString name="Source">local shared = game.ReplicatedStorage.Mining
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ChecklistService</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local shared = game.ReplicatedStorage.Mining
 local Checklist = require(shared.Checklist)
 local Progression = require(shared.Progression)
 local Rules = require(shared.Rules)
@@ -3946,7 +3952,7 @@ end
 function Service.OnBench(player)
  local humanoid = player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  local seat = humanoid and humanoid.SeatPart
- local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
+ local map = workspace:FindFirstChild(Config.WorldName)
  return seat and map and seat:IsA(&quot;Seat&quot;) and seat.Occupant == humanoid
   and seat:GetAttribute(&quot;EnergyRestBench&quot;) == true and seat:IsDescendantOf(map)
 end
@@ -6240,9 +6246,36 @@ end
 return FirstRoom
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FlowerScenery</string><ProtectedString name="Source">-- Static rooted wildflowers; also upgrades the original round blossom markers.
 local Flowers={}
-function Flowers.Upgrade(map,api)
+function Flowers.Plant(parent,frame,color,height,scale,name,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
  local C=api.CFrame or CFrame;local RGB=api.Color3 or Color3;local E=api.Enum or Enum
+ height=height or 1;scale=scale or 1
+ local plant=I.new(&quot;Model&quot;);plant.Name=name or &quot;Wildflower&quot;;plant.Parent=parent
+ local function piece(name,size,offset,color,class)
+  local p=I.new(class or &quot;Part&quot;);p.Name=name;p.Size=size*scale;p.CFrame=frame*C.new(offset*scale)
+  p.Color=color;p.Material=E.Material.SmoothPlastic;p.Anchored=true
+  p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false;p.Parent=plant;return p
+ end
+ local green=RGB.fromRGB(65,112,52)
+ piece(&quot;Slender stem&quot;,V.new(.09,height,.09),V.new(0,height/2,0),green)
+ for _,side in {-1,1} do
+  local leaf=piece(&quot;Pointed leaf&quot;,V.new(.2,.1,.6),V.new(side*.16,height*(side==1 and .35 or .6),0),RGB.fromRGB(77,132,59),&quot;WedgePart&quot;)
+  leaf.CFrame*=C.Angles(0,side*math.pi/2,side*.4)
+ end
+ -- A low, open five-petal silhouette with a contrasting pollen disc.
+ for petal=1,5 do
+  local angle=petal*math.pi*2/5
+  local p=piece(&quot;Flower petal&quot;,V.new(.42,.1,.7),V.new(math.sin(angle)*.25,height,math.cos(angle)*.25),color)
+  local mesh=I.new(&quot;SpecialMesh&quot;);mesh.MeshType=E.MeshType.Sphere;mesh.Parent=p
+  p.CFrame*=C.Angles(.12,angle,0)
+ end
+ local center=piece(&quot;Pollen disc&quot;,V.new(.09,.23,.23),V.new(0,height+.055,0),RGB.fromRGB(174,112,37))
+ center.Shape=E.PartType.Cylinder;center.CFrame*=C.Angles(0,0,math.pi/2)
+ return plant
+end
+function Flowers.Upgrade(map,api)
+ api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
+ local C=api.CFrame or CFrame;local E=api.Enum or Enum
  local garden=map:FindFirstChild(&quot;Wildflower garden&quot;)
  if not garden then garden=I.new(&quot;Folder&quot;);garden.Name=&quot;Wildflower garden&quot;;garden.Parent=map end
  local originals={}
@@ -6254,27 +6287,7 @@ function Flowers.Upgrade(map,api)
   local base=V.new(at.X,bed and 1 or .15,at.Z)
   local height=.85+(index%4)*.13;local scale=bed and 1.05 or .85
   local frame=C.new(base)*C.Angles(0,index*2.399,0)
-  local plant=I.new(&quot;Model&quot;);plant.Name=bed and &quot;Garden daisy&quot; or &quot;Meadow wildflower plant&quot;;plant.Parent=garden
-  local function piece(name,size,offset,color,class)
-   local p=I.new(class or &quot;Part&quot;);p.Name=name;p.Size=size*scale;p.CFrame=frame*C.new(offset*scale)
-   p.Color=color;p.Material=E.Material.SmoothPlastic;p.Anchored=true
-   p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false;p.Parent=plant;return p
-  end
-  local green=RGB.fromRGB(65,112,52)
-  piece(&quot;Slender stem&quot;,V.new(.09,height,.09),V.new(0,height/2,0),green)
-  for _,side in {-1,1} do
-   local leaf=piece(&quot;Pointed leaf&quot;,V.new(.2,.1,.6),V.new(side*.16,height*(side==1 and .35 or .6),0),RGB.fromRGB(77,132,59),&quot;WedgePart&quot;)
-   leaf.CFrame*=C.Angles(0,side*math.pi/2,side*.4)
-  end
-  -- A low, open five-petal silhouette with a contrasting pollen disc.
-  for petal=1,5 do
-   local angle=petal*math.pi*2/5
-   local p=piece(&quot;Flower petal&quot;,V.new(.42,.1,.7),V.new(math.sin(angle)*.25,height,math.cos(angle)*.25),old.Color)
-   local mesh=I.new(&quot;SpecialMesh&quot;);mesh.MeshType=E.MeshType.Sphere;mesh.Parent=p
-   p.CFrame*=C.Angles(.12,angle,0)
-  end
-  local center=piece(&quot;Pollen disc&quot;,V.new(.09,.23,.23),V.new(0,height+.055,0),RGB.fromRGB(174,112,37))
-  center.Shape=E.PartType.Cylinder;center.CFrame*=C.Angles(0,0,math.pi/2)
+  Flowers.Plant(garden,frame,old.Color,height,scale,bed and &quot;Garden daisy&quot; or &quot;Meadow wildflower plant&quot;,api)
   old:Destroy()
  end
  for _,plant in garden:GetChildren() do
@@ -8183,7 +8196,8 @@ function PassageFloors.TrimRoomMouths(map,api)
 end
 
 return PassageFloors
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Pickups</string><ProtectedString name="Source">local Players = game:GetService(&quot;Players&quot;)
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Pickups</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Players = game:GetService(&quot;Players&quot;)
 local Mining = require(script.Parent.MiningService)
 local feedback = game.ReplicatedStorage.Mining.Feedback
 local Pickups = {}
@@ -8233,15 +8247,15 @@ function Pickups.Bind(pile,collect)
 	pile.Destroying:Connect(function() connection:Disconnect() end)
 end
 function Pickups.SpawnVillageCoin()
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
- local floor=map and map:FindFirstChild(&quot;Village square&quot;,true)
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local floor=map and map:FindFirstChild(Config.CoinFloor,true)
  if not floor then return end
  local random=Random.new()
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
  params.FilterDescendantsInstances={}
  params.RespectCanCollide=true
  for attempt=1,40 do
-  local point=floor.Position+Vector3.new(random:NextNumber(-35,35),0,random:NextNumber(-32,32))
+  local point=floor.Position+Vector3.new(random:NextNumber(-Config.CoinScatter.X,Config.CoinScatter.X),0,random:NextNumber(-Config.CoinScatter.Z,Config.CoinScatter.Z))
   local hit=workspace:Raycast(point+Vector3.new(0,30,0),Vector3.new(0,-40,0),params)
   if hit and hit.Instance==floor then
    local coin=Instance.new(&quot;Part&quot;);coin.Name=&quot;VillageCoin&quot;;coin.Size=Vector3.new(3,1,3)
@@ -8717,7 +8731,8 @@ function Codec.Apply(player,data)
  return true
 end
 return Codec
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ProfileStore</string><ProtectedString name="Source">local DataStoreService=game:GetService(&quot;DataStoreService&quot;)
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ProfileStore</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local DataStoreService=game:GetService(&quot;DataStoreService&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local HttpService=game:GetService(&quot;HttpService&quot;)
 local Codec=require(script.Parent.ProfileCodec)
@@ -8727,7 +8742,7 @@ local savedListeners={}
 local closing=false
 function Profiles.OnSaved(callback) table.insert(savedListeners,callback) end
 local store
-local storeOk,storeResult=pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and &quot;MiningValley_Studio_v1&quot; or &quot;MiningValley_v1&quot;) end)
+local storeOk,storeResult=pcall(function() return DataStoreService:GetDataStore(RunService:IsStudio() and Config.StudioProfileDataStore or Config.ProfileDataStore) end)
 if storeOk then store=storeResult end
 local function update(key,callback)
  local last
@@ -10339,8 +10354,8 @@ end
 function Service.Near(player)
  local human=player.Character and player.Character:FindFirstChildOfClass(&apos;Humanoid&apos;)
  if not player:GetAttribute(&apos;ProfileReady&apos;) or not human or human.Health&lt;=0 or player:GetAttribute(&apos;Teleporting&apos;) then return false end
- local map=workspace:FindFirstChild(&apos;MiningValley&apos;);local bins=map and map:FindFirstChild(&apos;SharedBins&apos;)
- if bins then for _,name in {&apos;BinLeft&apos;,&apos;BinRight&apos;} do
+ local map=workspace:FindFirstChild(Config.WorldName);local bins=map and map:FindFirstChild(&apos;SharedBins&apos;)
+ if bins then for _,name in Config.BinNames do
   local part=bins:FindFirstChild(name)
   if part and Mining.Near(player,part,Config.ShopRange) then
    local root=player.Character:FindFirstChild(&apos;HumanoidRootPart&apos;)
@@ -10426,7 +10441,7 @@ function Service.Transfer(player,direction,key,amount,now)
  now=now or workspace:GetServerTimeNow();if Service.Prune(now) then publish() end
  if direction~=&apos;Deposit&apos; and direction~=&apos;Take&apos; or type(key)~=&apos;string&apos; or #key&gt;160 or not Rules.Integer(amount,1000) or amount&lt;1 then return &apos;Choose a valid item and amount.&apos; end
  local bin=Service.Near(player)
- if bin~=&apos;BinLeft&apos; and bin~=&apos;BinRight&apos; then return &apos;Visit a rubbish bin beside the temple.&apos; end
+ if not table.find(Config.BinNames,bin) then return &apos;Visit a rubbish bin beside the temple.&apos; end
  local message;local changed=false
  if direction==&apos;Deposit&apos; then
   local count=0;for _,record in records do if record.Bin==bin then count+=1 end end
@@ -10476,20 +10491,18 @@ function Service.Start()
 end
 return Service
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SharedBinWorld</string><ProtectedString name="Source">local Bins={Version=4}
-function Bins.Upgrade(map,api)
+function Bins.Build(parent,placements,api)
  api=api or {};local I=api.Instance or Instance;local V=api.Vector3 or Vector3
  local CF=api.CFrame or CFrame;local C=api.Color3 or Color3;local E=api.Enum or Enum
- local old=map:FindFirstChild(&apos;SharedBins&apos;);if old and old:GetAttribute(&apos;Version&apos;)==Bins.Version then return old end
- if old then old:Destroy() end
- local model=I.new(&apos;Model&apos;);model.Name=&apos;SharedBins&apos;;model:SetAttribute(&apos;Version&apos;,Bins.Version);model.Parent=map
+ local model=I.new(&apos;Model&apos;);model.Name=&apos;SharedBins&apos;;model:SetAttribute(&apos;Version&apos;,Bins.Version);model.Parent=parent
  local function part(name,size,frame,color,material,solid)
   local p=I.new(&apos;Part&apos;);p.Name=name;p.Size=size;p.CFrame=frame;p.Color=color;p.Material=material
   p.Anchored=true;p.CanCollide=solid==true;p.CanQuery=true;p.CanTouch=false;p.Parent=model;return p
  end
- for _,side in {-1,1} do
-  local frame=CF.new(side*31,0,149)
+ for _,placement in placements do
+  local frame=CF.new(placement.Position)
   local body=C.fromRGB(65,87,78);local iron=C.fromRGB(123,133,124)
-  local base=part(side&lt;0 and &apos;BinLeft&apos; or &apos;BinRight&apos;,V.new(.4,4.4,4.4),frame*CF.new(0,.2,0)*CF.Angles(0,0,math.pi/2),body,E.Material.Metal,true)
+  local base=part(placement.Name,V.new(.4,4.4,4.4),frame*CF.new(0,.2,0)*CF.Angles(0,0,math.pi/2),body,E.Material.Metal,true)
   base.Shape=E.PartType.Cylinder
   -- A tapered, fluted metal dustbin: open mouth, rolled rim and side handles.
   for n=0,15 do
@@ -10511,6 +10524,15 @@ function Bins.Upgrade(map,api)
   base:SetAttribute(&apos;SharedBin&apos;,true)
  end
  return model
+end
+function Bins.Upgrade(map,api)
+ local old=map:FindFirstChild(&apos;SharedBins&apos;);if old and old:GetAttribute(&apos;Version&apos;)==Bins.Version then return old end
+ if old then old:Destroy() end
+ local V=api and api.Vector3 or Vector3
+ return Bins.Build(map,{
+  {Name=&apos;BinLeft&apos;,Position=V.new(-31,0,149)},
+  {Name=&apos;BinRight&apos;,Position=V.new(31,0,149)},
+ },api)
 end
 return Bins
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ShopService</string><ProtectedString name="Source">local ChecklistService = require(script.Parent.ChecklistService)
@@ -10605,7 +10627,7 @@ end
 
 function Shop.Near(player, name)
  if name==&quot;WarehouseShop&quot; and not Access.Allowed(Progression.PlayerLevel(player),&quot;Warehouse&quot;) then return false end
-	local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
+	local map = workspace:FindFirstChild(Config.WorldName)
 	local counter = map and map:FindFirstChild(name)
 	if counter and BenchAccess.Allows(player,map,name) then return true end
 	return counter and Mining.Near(player, counter, Config.ShopRange) or false
@@ -10645,7 +10667,7 @@ function Shop.BuyUpgrade(player, id)
 end
 
 function Shop.Sell(player, selection, source)
-	local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
+	local map = workspace:FindFirstChild(Config.WorldName)
 	local counter = map and map:FindFirstChild(&quot;SellShop&quot;)
 	if not counter then return &quot;Sell shop is loading.&quot; end
 	return Mining.Sell(player, counter, selection, source)
@@ -10878,7 +10900,7 @@ function Sprint.Step(player,dt)
  if not h or not root or h.Health&lt;=0 then s.Wanted=false;s.BenchSeat=nil; return end
  -- Continuous mountain barriers are primary containment; this also recovers a physics fall.
  local bounds=Config.MapBounds
- local winter=workspace:FindFirstChild(&quot;MiningValley&quot;);winter=winter and winter:FindFirstChild(&quot;Christmas valley&quot;)
+ local winter=workspace:FindFirstChild(Config.WorldName);winter=winter and winter:FindFirstChild(&quot;Christmas valley&quot;)
  local winterFrame=winter and winter:GetAttribute(&quot;SeasonFrame&quot;);local w=winterFrame and winterFrame:PointToObjectSpace(root.Position)
  local inWinter=w and w.X&gt;=(winter:GetAttribute(&apos;SeasonMinX&apos;) or -180) and w.X&lt;=(winter:GetAttribute(&apos;SeasonMaxX&apos;) or 180) and w.Z&gt;=0 and w.Z&lt;=380 and w.Y&gt;=-5 and w.Y&lt;=100
  if not inWinter and not (player:GetAttribute(&quot;StudioFlying&quot;)==true and (game:GetService(&quot;RunService&quot;):IsStudio() or Config.AdminUserIds[player.UserId]==true)) and (root.Position.Y&lt;bounds.MinY or root.Position.X&lt;bounds.MinX or root.Position.X&gt;bounds.MaxX or root.Position.Z&lt;bounds.MinZ or root.Position.Z&gt;bounds.MaxZ) then
@@ -10889,7 +10911,7 @@ function Sprint.Step(player,dt)
   s.Wanted=false;player:SetAttribute(&quot;Sprinting&quot;,false);player:SetAttribute(&quot;Resting&quot;,false);return
  end
  local seat=h.SeatPart
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
+ local map=workspace:FindFirstChild(Config.WorldName)
  local resting=seat~=nil and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute(&quot;Resting&quot;,resting)
  local occupied=resting and seat.Occupant==h and player:GetAttribute(&quot;ProfileReady&quot;)==true
@@ -11010,7 +11032,8 @@ function StudioObjects.Refresh()
 end
 
 return StudioObjects
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">TeleportCrystals</string><ProtectedString name="Source">-- Server owns crystal pickup, timing, consumption and the fixed village destination.
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">TeleportCrystals</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+-- Server owns crystal pickup, timing, consumption and the fixed village destination.
 local Players=game:GetService(&quot;Players&quot;)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
@@ -11034,7 +11057,7 @@ function Service.Collect(player,pile)
  task.spawn(Profiles.Save,player,false);return true
 end
 function Service.Spawn()
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local meadow=map and map:FindFirstChild(&quot;Meadow&quot;,true)
+ local map=workspace:FindFirstChild(Config.WorldName);local meadow=map and map:FindFirstChild(Config.OrbFloor,true)
  if not meadow then return end
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={map};params.RespectCanCollide=true
  local random=Random.new()
@@ -11058,7 +11081,7 @@ function Service.Use(player)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;TeleportCrystals&quot;) or 0)&lt;1 then return &quot;You have no village teleport orbs.&quot; end
  if not Drinks.Equipped(player,&quot;TeleportCrystalTool&quot;) then return &quot;Equip a village teleport orb first.&quot; end
  local character=player.Character;local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;);local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local spawn=map and map:FindFirstChild(&quot;CampSpawn&quot;)
+ local map=workspace:FindFirstChild(Config.WorldName);local spawn=map and map:FindFirstChild(Config.OrbHome)
  if not root or not humanoid or humanoid.Health&lt;=0 or not spawn or root.Anchored then return &quot;The orb cannot open a portal just now.&quot; end
  local destination=Positions.Resolve(player,{X=spawn.Position.X,Y=spawn.Position.Y+3,Z=spawn.Position.Z,Yaw=0},humanoid,root)
  if not destination then return &quot;The way home is blocked. Try again shortly.&quot; end
@@ -11419,7 +11442,7 @@ function Torches.Place(player)
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not root or not humanoid or humanoid.Health&lt;=0 or player:GetAttribute(&quot;Teleporting&quot;) or (player:GetAttribute(&quot;Torches&quot;) or 0)&lt;1 or not tool or not tool:GetAttribute(&quot;TorchTool&quot;) then return &quot;Equip a torch from your bag first.&quot; end
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;);folder=workspace:FindFirstChild(&quot;SharedTorches&quot;)
+ local map=workspace:FindFirstChild(Config.WorldName);folder=workspace:FindFirstChild(&quot;SharedTorches&quot;)
  if not map or not folder then return &quot;Try placing the torch again.&quot; end
  local forward=Vector3.new(root.CFrame.LookVector.X,0,root.CFrame.LookVector.Z)
  if forward.Magnitude&lt;.1 then return &quot;Stand on the ground to place a torch.&quot; end
@@ -11886,7 +11909,8 @@ function Delivery.Bind(zone)
  zone.Destroying:Connect(function() connection:Disconnect() end)
 end
 return Delivery
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WealthLeaderboard</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WealthLeaderboard</string><ProtectedString name="Source">local Config=require(game.ReplicatedStorage.Mining.Config)
+local Players=game:GetService(&quot;Players&quot;)
 local Stores=game:GetService(&quot;DataStoreService&quot;)
 local Run=game:GetService(&quot;RunService&quot;)
 local Profiles=require(script.Parent.ProfileStore)
@@ -11974,7 +11998,7 @@ function Service.AssignCrowns(rows,board)
  end
 end
 function Service.Render()
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;);local board=map and map:FindFirstChild(&quot;Village leaderboard&quot;)
+ local map=workspace:FindFirstChild(Config.WorldName);local board=map and map:FindFirstChild(&quot;Village leaderboard&quot;)
  if not board then return end
  local server=Rules.Top({},Service.ServerRows(),1000)
  local all=available and Rules.Top(global,server,50+#server) or {}
@@ -11990,14 +12014,14 @@ function Service.Render()
 end
 function Service.Start()
  if started then return end;started=true
- local map=workspace:WaitForChild(&quot;MiningValley&quot;)
+ local map=workspace:WaitForChild(Config.WorldName)
  if not map:FindFirstChild(&quot;Village leaderboard&quot;) then Board.Upgrade(map) end
  Profiles.OnSaved(Service.Saved)
  if Run:IsStudio() then status=&quot;All-time list unavailable&quot;
  else
-  local ok,result=pcall(Stores.GetOrderedDataStore,Stores,&quot;MiningValley_Wealth_v1&quot;)
+  local ok,result=pcall(Stores.GetOrderedDataStore,Stores,Config.WealthDataStore)
   if ok then store=result else status=&quot;All-time list unavailable&quot; end
-  local readable,reader=pcall(Stores.GetDataStore,Stores,&quot;MiningValley_v1&quot;)
+  local readable,reader=pcall(Stores.GetDataStore,Stores,Config.ProfileDataStore)
   if readable then profileReader=reader end
  end
  task.spawn(function() while true do Service.Render();task.wait(2) end end)
@@ -16530,14 +16554,14 @@ RunService.Heartbeat:Connect(function(dt)
  elapsed+=dt; if elapsed&lt;.1 then return end; elapsed=0
  local character=player.Character; local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
  local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
- local map=workspace:FindFirstChild(&quot;MiningValley&quot;)
+ local map=workspace:FindFirstChild(Config.WorldName)
  local nextShop,nextSpot,nextBin
  local resting=map and player:GetAttribute(&quot;ProfileReady&quot;) and restingAtBench(humanoid,map)
  if not resting then benchMode=nil end
  if root and humanoid and humanoid.Health&gt;0 and map and player:GetAttribute(&quot;ProfileReady&quot;) then
   if resting then nextShop=benchMode else
   local bins=map:FindFirstChild(&apos;SharedBins&apos;)
-  if bins then for _,name in {&apos;BinLeft&apos;,&apos;BinRight&apos;} do local p=bins:FindFirstChild(name);if p and distance(root,p)&lt;=Config.ShopRange then nextShop=&apos;SharedBin&apos;;nextBin=name;break end end end
+  if bins then for _,name in Config.BinNames do local p=bins:FindFirstChild(name);if p and distance(root,p)&lt;=Config.ShopRange then nextShop=&apos;SharedBin&apos;;nextBin=name;break end end end
   if not nextShop then
   for _,entry in ipairs({{&quot;PickaxeShop&quot;,&quot;Pickaxes&quot;},{&quot;UpgradeShop&quot;,&quot;Upgrades&quot;},{&quot;TempleShop&quot;,&quot;Temple&quot;},{&quot;SellShop&quot;,&quot;Sell&quot;},{&quot;WarehouseShop&quot;,&quot;Warehouse&quot;},{&quot;MinersShop&quot;,&quot;Miners&quot;}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)&lt;=Config.ShopRange then nextShop=entry[2]; break end
@@ -16550,8 +16574,9 @@ RunService.Heartbeat:Connect(function(dt)
   end
   end
   local best=Config.SpotRange
-  if Progression.PlayerLevel(player)&gt;=Config.MinersLevel then
-  for _,spot in ipairs(map.MinerSpots:GetChildren()) do local d=distance(root,spot); if d&lt;=best then best=d; nextSpot=spot end end
+  local spots=map:FindFirstChild(&quot;MinerSpots&quot;)
+  if spots and Progression.PlayerLevel(player)&gt;=Config.MinersLevel then
+  for _,spot in ipairs(spots:GetChildren()) do local d=distance(root,spot); if d&lt;=best then best=d; nextSpot=spot end end
   end
  end
  if nextBin~=activeBin then

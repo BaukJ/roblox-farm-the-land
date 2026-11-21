@@ -1,3 +1,4 @@
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local shared = game.ReplicatedStorage.Mining
 local Checklist = require(shared.Checklist)
 local Progression = require(shared.Progression)
@@ -88,7 +89,7 @@ end
 function Service.OnBench(player)
  local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  local seat = humanoid and humanoid.SeatPart
- local map = workspace:FindFirstChild("MiningValley")
+ local map = workspace:FindFirstChild(Config.WorldName)
  return seat and map and seat:IsA("Seat") and seat.Occupant == humanoid
   and seat:GetAttribute("EnergyRestBench") == true and seat:IsDescendantOf(map)
 end
