@@ -1,4 +1,4 @@
-local Plots = {Start = 81, LayoutVersion = 3, Size = 5.5, Step = .8, Tiles = {}, Index = {}, UnlockOrder = {}}
+local Plots = {Start = 81, LayoutVersion = 3, Size = 6.6, Step = .8, Tiles = {}, Index = {}, UnlockOrder = {}}
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
 Plots.Depth = #widths*3
 
