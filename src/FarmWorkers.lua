@@ -122,17 +122,25 @@ local function walk(runtime,worker,dt)
 	return true
 end
 
-local function roster(data)
-	-- A worker already carrying produce finishes the sale before a faster hire takes over.
-	local chosen={}
+local function roster(runtime)
+	-- Finish every claimed harvest or pending sale before switching to a faster hire.
+	local data=runtime.Data
 	local rank=data.FarmerRank
-	for _,definition in Catalog.Order do
-		if data.FarmerSales[definition.Id] and #chosen<1+rank then table.insert(chosen,definition) end
+	local chosen={}
+	for i=#Catalog.Order,1,-1 do
+		local definition=Catalog.Order[i]
+		local id=definition.Id
+		local worker=runtime.Workers[id]
+		if data.FarmerSales[id] or worker and worker.Target then
+			table.insert(chosen,definition)
+			if #chosen>=1+rank then break end
+		end
 	end
 	for _,definition in Catalog.Active(data.Farmers,rank) do
 		if #chosen>=1+rank then break end
 		if not table.find(chosen,definition) then table.insert(chosen,definition) end
 	end
+	table.sort(chosen,function(a,b) return a.Speed>b.Speed end)
 	return chosen
 end
 
@@ -145,7 +153,20 @@ function Workers.Step(runtime,dt,now,find,harvest,sell)
 		ray.RespectCanCollide=true
 		runtime.WorkerRay=ray
 	end
-	local selected=roster(runtime.Data)
+	for id,worker in runtime.Workers do
+		if worker.Route and walk(runtime,worker,dt) then
+			if worker.Stop=="Plot" then
+				harvest(runtime,id,worker.Target,now)
+				worker.Target=nil
+			elseif worker.Stop=="Sell" then
+				sell(runtime,id)
+			else
+				hide(worker)
+			end
+		end
+	end
+	-- Resolve arrivals before handing out new claims in speed order.
+	local selected=roster(runtime)
 	for id,worker in runtime.Workers do
 		if not table.find(selected,worker.Definition) then hide(worker);runtime.Workers[id]=nil end
 	end
@@ -156,17 +177,7 @@ function Workers.Step(runtime,dt,now,find,harvest,sell)
 			worker={Definition=definition,Stop="Home"}
 			runtime.Workers[id]=worker
 		end
-		if worker.Route then
-			if not walk(runtime,worker,dt) then continue end
-			if worker.Stop=="Plot" then
-				harvest(runtime,id,worker.Target,now)
-				worker.Target=nil
-			elseif worker.Stop=="Sell" then
-				sell(runtime,id)
-			else
-				hide(worker)
-			end
-		end
+		if worker.Route then continue end
 		if runtime.Data.FarmerSales[id] then
 			startRoute(runtime,worker,"Sell")
 		else
