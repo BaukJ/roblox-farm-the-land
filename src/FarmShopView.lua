@@ -1,7 +1,6 @@
 local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
-local BagModel=require(Shared.BagModel)
 local View={}
 local categoryNames={Grains="Bags of Grain seeds",Saplings="Saplings"}
 
@@ -26,23 +25,25 @@ local function cropTile(grid,crop,kind,size,callback)
 end
 
 function View.Shop(context,page,id)
-	local function jump(label,dest)
-		local row=UI.Row(context.Body,56)
+	local function jump(label,dest,height)
+		local row=UI.Row(context.Body,height or 56)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
 	end
 	if not page then
-		local function categoryButton(category,preview)
-			local button=jump("",category)
+		local function categoryButton(category,iconKind)
+			local button=jump("",category,74)
 			button.Name=category
-			local art=preview(button)
-			art.Size=UDim2.fromOffset(52,52)
-			art.Position=UDim2.new(.5,-127,0,2)
-			UI.Text(button,categoryNames[category],UDim2.fromOffset(200,56),UDim2.new(.5,-75,0,0),16)
+			local art=UI.Preview(button,iconKind)
+			art.Name=iconKind
+			art.Size=UDim2.fromOffset(68,68)
+			art.Position=UDim2.fromOffset(8,3)
+			local label=UI.Text(button,categoryNames[category],UDim2.new(1,-90,1,0),UDim2.fromOffset(84,0),16)
+			label.TextXAlignment=Enum.TextXAlignment.Left
 			return button
 		end
-		local grains=categoryButton("Grains",function(button) return BagModel.Preview(button,0) end)
+		local grains=categoryButton("Grains","FarmSeedSack")
 		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==1)
-		categoryButton("Saplings",function(button) return UI.Preview(button,"FarmTree") end)
+		categoryButton("Saplings","FarmTree")
 		jump("Items","Items")
 		return
 	end

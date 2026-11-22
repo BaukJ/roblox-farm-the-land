@@ -895,7 +895,6 @@ return Plots
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmShopView</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
-local BagModel=require(Shared.BagModel)
 local View={}
 local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Saplings=&quot;Saplings&quot;}
 
@@ -920,23 +919,25 @@ local function cropTile(grid,crop,kind,size,callback)
 end
 
 function View.Shop(context,page,id)
-	local function jump(label,dest)
-		local row=UI.Row(context.Body,56)
+	local function jump(label,dest,height)
+		local row=UI.Row(context.Body,height or 56)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
 	end
 	if not page then
-		local function categoryButton(category,preview)
-			local button=jump(&quot;&quot;,category)
+		local function categoryButton(category,iconKind)
+			local button=jump(&quot;&quot;,category,74)
 			button.Name=category
-			local art=preview(button)
-			art.Size=UDim2.fromOffset(52,52)
-			art.Position=UDim2.new(.5,-127,0,2)
-			UI.Text(button,categoryNames[category],UDim2.fromOffset(200,56),UDim2.new(.5,-75,0,0),16)
+			local art=UI.Preview(button,iconKind)
+			art.Name=iconKind
+			art.Size=UDim2.fromOffset(68,68)
+			art.Position=UDim2.fromOffset(8,3)
+			local label=UI.Text(button,categoryNames[category],UDim2.new(1,-90,1,0),UDim2.fromOffset(84,0),16)
+			label.TextXAlignment=Enum.TextXAlignment.Left
 			return button
 		end
-		local grains=categoryButton(&quot;Grains&quot;,function(button) return BagModel.Preview(button,0) end)
+		local grains=categoryButton(&quot;Grains&quot;,&quot;FarmSeedSack&quot;)
 		UI.TutorialGlow(grains,context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
-		categoryButton(&quot;Saplings&quot;,function(button) return UI.Preview(button,&quot;FarmTree&quot;) end)
+		categoryButton(&quot;Saplings&quot;,&quot;FarmTree&quot;)
 		jump(&quot;Items&quot;,&quot;Items&quot;)
 		return
 	end
@@ -3449,7 +3450,23 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind==&quot;FarmTree&quot; then
+ if kind==&quot;FarmSeedSack&quot; then
+  camera.CFrame=CFrame.lookAt(Vector3.new(3.2,3.3,6.8),Vector3.new(0,1.15,.25))
+  camera.FieldOfView=26
+  local burlap=Color3.fromHex(&quot;B9905F&quot;)
+  piece(Vector3.new(1.72,1.8,1.26),Vector3.new(-.12,.94,0),burlap,Enum.PartType.Ball,Enum.Material.Fabric)
+  piece(Vector3.new(.81,.65,.7),Vector3.new(-.12,1.88,0),Color3.fromHex(&quot;CBA577&quot;),Enum.PartType.Ball,Enum.Material.Fabric)
+  piece(Vector3.new(.68,.15,.61),Vector3.new(-.12,1.69,0),wood,Enum.PartType.Ball)
+  for _,x in {-.49,-.17,.15} do
+   local stitch=piece(Vector3.new(.085,.18,.08),Vector3.new(x,.42,.55),Color3.fromHex(&quot;8F6039&quot;),Enum.PartType.Ball)
+   stitch.CFrame*=CFrame.Angles(0,0,.75)
+  end
+  for i,position in {Vector3.new(.62,.15,.72),Vector3.new(.99,.14,.61),Vector3.new(.91,.11,1),Vector3.new(.48,.11,1.05)} do
+   local seed=piece(Vector3.new(.33,.16,.22),position,i%2==0 and gold or Color3.fromHex(&quot;DCAC56&quot;),Enum.PartType.Ball)
+   seed.CFrame*=CFrame.Angles(0,i*.7,0)
+  end
+ elseif kind==&quot;FarmTree&quot; then
+  camera.FieldOfView=23
   rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)
   piece(Vector3.new(1.55,1.7,1.45),Vector3.new(0,1.8,0),Color3.fromHex(&quot;659A4C&quot;),Enum.PartType.Ball)
   piece(Vector3.new(1.25,1.2,1.2),Vector3.new(-.52,1.48,0),Color3.fromHex(&quot;548443&quot;),Enum.PartType.Ball)

@@ -394,7 +394,23 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind=="FarmTree" then
+ if kind=="FarmSeedSack" then
+  camera.CFrame=CFrame.lookAt(Vector3.new(3.2,3.3,6.8),Vector3.new(0,1.15,.25))
+  camera.FieldOfView=26
+  local burlap=Color3.fromHex("B9905F")
+  piece(Vector3.new(1.72,1.8,1.26),Vector3.new(-.12,.94,0),burlap,Enum.PartType.Ball,Enum.Material.Fabric)
+  piece(Vector3.new(.81,.65,.7),Vector3.new(-.12,1.88,0),Color3.fromHex("CBA577"),Enum.PartType.Ball,Enum.Material.Fabric)
+  piece(Vector3.new(.68,.15,.61),Vector3.new(-.12,1.69,0),wood,Enum.PartType.Ball)
+  for _,x in {-.49,-.17,.15} do
+   local stitch=piece(Vector3.new(.085,.18,.08),Vector3.new(x,.42,.55),Color3.fromHex("8F6039"),Enum.PartType.Ball)
+   stitch.CFrame*=CFrame.Angles(0,0,.75)
+  end
+  for i,position in {Vector3.new(.62,.15,.72),Vector3.new(.99,.14,.61),Vector3.new(.91,.11,1),Vector3.new(.48,.11,1.05)} do
+   local seed=piece(Vector3.new(.33,.16,.22),position,i%2==0 and gold or Color3.fromHex("DCAC56"),Enum.PartType.Ball)
+   seed.CFrame*=CFrame.Angles(0,i*.7,0)
+  end
+ elseif kind=="FarmTree" then
+  camera.FieldOfView=23
   rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)
   piece(Vector3.new(1.55,1.7,1.45),Vector3.new(0,1.8,0),Color3.fromHex("659A4C"),Enum.PartType.Ball)
   piece(Vector3.new(1.25,1.2,1.2),Vector3.new(-.52,1.48,0),Color3.fromHex("548443"),Enum.PartType.Ball)
