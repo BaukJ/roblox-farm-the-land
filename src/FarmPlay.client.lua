@@ -98,7 +98,8 @@ while task.wait(.4) do
 	local activeTip=step and copy[step]
 	local own=farm()
 	local owned=player:GetAttribute("FarmPlotsOwned") or Plots.Start
-	marker.Adornee=own and own:FindFirstChild("Plot "..(owned+1))
+	local nextPlot=Plots.UnlockOrder[owned+1]
+	marker.Adornee=own and nextPlot and own:FindFirstChild("Plot "..nextPlot)
 	marker.Enabled=marker.Adornee~=nil
 	price.Text="Buy plot\n◉ "..Catalog.FormatCoins(Plots.Cost(owned))
 	text.Text=activeTip or ""

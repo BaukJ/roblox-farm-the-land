@@ -9,7 +9,7 @@ for _,farm in map.Farms:GetChildren() do
 		local part=farm["Plot "..id]
 		assert(part:GetAttribute("PlotId")==id)
 		assert(math.abs(part.CFrame.Position.Y+part.Size.Y/2-tile.Height)<.001)
-		assert((part:FindFirstChild("Furrow")~=nil) == (id<=plots.Start))
+		assert((part:FindFirstChild("Furrow")~=nil) == (tile.UnlockRank<=plots.Start))
 	end
 end
 for _,id in {"BinLeft","BinRight"} do

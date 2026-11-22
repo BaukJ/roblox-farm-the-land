@@ -141,12 +141,12 @@ function Market.Build(map, plots, bins, api)
 		for _,x in {-6.05,6.05} do
 			part(farm,"Entrance post",V.new(.7,7,.7),f*CF.new(x,3.4,0),colors.Dark,E.Material.Wood)
 		end
-		part(farm,"Entry landing",V.new(11.4,.8,3.6),f*CF.new(0,-.4,.9),colors.Stone,E.Material.Pavement)
+		part(farm,"Entry landing",V.new(11.4,.8,13.8),f*CF.new(0,-.4,5.1),colors.Stone,E.Material.Pavement)
 		for id, tile in plots.Tiles do
-			local tilled=id<=plots.Start
+			local tilled=tile.UnlockRank<=plots.Start
 			local height=tile.Height+.4
 			local cell=part(farm,"Plot "..id,V.new(plots.Size,height,plots.Size),
-				f*CF.new(tile.X*plots.Size,tile.Height-height/2,1.8+(tile.Row-.5)*plots.Size),
+				f*CF.new(tile.X*plots.Size,tile.Height-height/2,12+(tile.Row-.5)*plots.Size),
 				tilled and colors.Soil or colors.Grass,tilled and E.Material.Ground or E.Material.Grass)
 			cell:SetAttribute("PlotId",id)
 			if tilled then for _,x in {-1.4,0,1.4} do

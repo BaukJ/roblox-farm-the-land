@@ -12,7 +12,21 @@ for _, category in {"Grains", "Saplings"} do
 	end
 end
 
-assert(Plots.Start == 10 and Plots.Cost(10) < Plots.Cost(11))
+assert(Plots.Start==81 and Plots.Cost(81)==20 and Plots.Cost(81)<Plots.Cost(82))
+assert(#Plots.UnlockOrder==#Plots.Tiles)
+for rank,id in Plots.UnlockOrder do
+	local tile=Plots.Tiles[id]
+	assert(tile.UnlockRank==rank)
+	assert((rank<=Plots.Start)==(tile.Row<=9 and math.abs(tile.X)<=4))
+end
+assert(Plots.LoadOwned(10,nil)==81 and Plots.LoadOwned(11,nil)==82)
+assert(Plots.LoadOwned(82,Plots.LayoutVersion)==82)
+for oldId=1,100 do
+	assert(Plots.Tiles[oldId].UnlockRank<=Plots.LoadOwned(oldId,nil))
+end
+local starterTree=Plots.Footprint(Plots.Index["5:0"],true)
+assert(#starterTree==81)
+for _,id in starterTree do assert(Plots.Tiles[id].UnlockRank<=Plots.Start) end
 for row=1,Plots.Depth do
 	assert(Plots.Tiles[Plots.Index[row..":0"]].Height==math.floor((row-1)/3)*Plots.Step)
 end

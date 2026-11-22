@@ -20,7 +20,7 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={}}
+	return {Owned=Plots.Start,LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={}}
 end
 
 local function setState(p, runtime)
@@ -51,7 +51,8 @@ local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
 	if not ok or type(data) ~= "table" then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
-	data.Owned = math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
+	data.Owned = Plots.LoadOwned(math.floor(tonumber(data.Owned) or 0),data.LayoutVersion)
+	data.LayoutVersion = Plots.LayoutVersion
 	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
@@ -133,18 +134,18 @@ function Farms.Bind(p,folder,map)
 	end)
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Root=map.Crops}
 	active[p]=runtime
-	for id=1,data.Owned do paint(runtime,id,true) end
+	for rank=1,data.Owned do paint(runtime,Plots.UnlockOrder[rank],true) end
 	local savedCrops=data.Crops
 	data.Crops={}
 	for key,entry in savedCrops do
 		local id=tonumber(key)
 		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
-		if not id or id>data.Owned or not crop or type(entry.ReadyAt)~="number" or type(entry.GrowAt)~="number"
+		if not id or not Plots.Tiles[id] or Plots.Tiles[id].UnlockRank>data.Owned or not crop or type(entry.ReadyAt)~="number" or type(entry.GrowAt)~="number"
 			or type(entry.Started)~="number" or not Rules.Integer(entry.Left,crop.Harvests) or entry.Left==0 then continue end
 		local footprint=Plots.Footprint(id,crop.Category=="Saplings")
 		if not footprint then continue end
 		local free=true
-		for _,occupied in footprint do if occupied>data.Owned or runtime.Occupied[occupied] then free=false break end end
+		for _,occupied in footprint do if Plots.Tiles[occupied].UnlockRank>data.Owned or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
 		data.Crops[tostring(id)]=entry
 		for _,occupied in footprint do runtime.Occupied[occupied]=id end
@@ -162,7 +163,7 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
-	for id=Plots.Start+1,runtime.Data.Owned do paint(runtime,id,false) end
+	for rank=Plots.Start+1,runtime.Data.Owned do paint(runtime,Plots.UnlockOrder[rank],false) end
 	clear(runtime)
 	active[p]=nil
 end
@@ -187,12 +188,13 @@ function Farms.Plot(p,id,selected)
 	local data=runtime.Data
 	local tile=cell(runtime,id)
 	if not visit(p,tile,14) then return "Move closer to your plot." end
-	if id>data.Owned then
-		if id~=data.Owned+1 then return "Buy the marked plot first." end
+	local rank=Plots.Tiles[id].UnlockRank
+	if rank>data.Owned then
+		if rank~=data.Owned+1 then return "Buy the marked plot first." end
 		local price=Plots.Cost(data.Owned)
 		if p.leaderstats.Cash.Value<price then return "You need more coins." end
 		p.leaderstats.Cash.Value=Catalog.Round(p.leaderstats.Cash.Value-price)
-		data.Owned=id
+		data.Owned=rank
 		paint(runtime,id,true)
 	elseif runtime.Occupied[id] then
 		if runtime.Occupied[id]~=id then return "Harvest at the trunk." end
@@ -229,7 +231,7 @@ function Farms.Plot(p,id,selected)
 		local footprint=Plots.Footprint(id,crop.Category=="Saplings")
 		if not footprint then return "A tree needs an empty 9 × 9 block of owned plots." end
 		for _,index in footprint do
-			if index>data.Owned or runtime.Occupied[index] then return "A tree needs an empty 9 × 9 block of owned plots." end
+			if Plots.Tiles[index].UnlockRank>data.Owned or runtime.Occupied[index] then return "A tree needs an empty 9 × 9 block of owned plots." end
 		end
 		if not Sprint.CanMine(p,4) then return "You need more energy." end
 		Sprint.SpendMining(p,4)
@@ -307,7 +309,7 @@ end
 
 local function resetFields(p,runtime)
 	for _,stock in p.FarmBag:GetChildren() do stock.Value=0 end
-	for id=Plots.Start+1,runtime.Data.Owned do paint(runtime,id,false) end
+	for rank=Plots.Start+1,runtime.Data.Owned do paint(runtime,Plots.UnlockOrder[rank],false) end
 	clear(runtime)
 end
 
