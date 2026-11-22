@@ -773,6 +773,17 @@ add(&quot;Grains&quot;, &quot;GoldenCorn&quot;, &quot;Golden corn seed&quot;, &q
 add(&quot;Grains&quot;, &quot;SunRice&quot;, &quot;Sun rice seed&quot;, &quot;Sun rice&quot;, 244140625, 242, 50, 10, 1, 2, &quot;FFF1BD&quot;)
 add(&quot;Grains&quot;, &quot;MoonMillet&quot;, &quot;Moon millet seed&quot;, &quot;Moon millet&quot;, 1220703125, 260, 56, 10, 1, 2, &quot;AEC8F7&quot;)
 
+-- Base coins from selling one harvest, as a percentage of the seed bag price.
+-- Later grains pay off by replanting a portion of the harvest.
+local grainRecovery={
+	Oats=120, Rye=95, Rice=80, Millet=69, Corn=59, Sorghum=51,
+	Teff=44, Quinoa=38, Amaranth=33, GoldenCorn=28, SunRice=24, MoonMillet=20,
+}
+for id,percent in grainRecovery do
+	local grain=Catalog.Crops[id]
+	grain.UnitPrice=grain.Price*percent/(100*grain.Yield)
+end
+
 add(&quot;Saplings&quot;, &quot;Apple&quot;, &quot;Apple sapling&quot;, &quot;Apple&quot;, 1000, 260, 28, 4, 12, 12, &quot;E95A54&quot;)
 add(&quot;Saplings&quot;, &quot;Pear&quot;, &quot;Pear sapling&quot;, &quot;Pear&quot;, 10000, 350, 32, 5, 18, 18, &quot;D1CD68&quot;)
 add(&quot;Saplings&quot;, &quot;Orange&quot;, &quot;Orange sapling&quot;, &quot;Orange&quot;, 100000, 450, 38, 6, 24, 26, &quot;FF9B45&quot;)

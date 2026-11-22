@@ -7,9 +7,27 @@ for _, category in {"Grains", "Saplings"} do
 	local previous = 0
 	for _, crop in Catalog.Order[category] do
 		assert(crop.Price > previous and crop.Yield >= 2 and crop.Yield <= 10)
-		if category == "Grains" then assert(crop.UnitPrice == crop.Price / 2 and crop.Harvests == 1) end
+		if category == "Grains" then assert(crop.Harvests == 1) end
 		previous = crop.Price
 	end
+end
+
+local barley=Catalog.Crops.Barley
+assert(Catalog.UnitPrice(wheat)==5 and barley.Price==50 and Catalog.UnitPrice(barley)==25)
+local previousRecovery=Catalog.UnitPrice(barley)*barley.Yield/barley.Price
+for rank=3,#Catalog.Order.Grains do
+	local crop=Catalog.Order.Grains[rank]
+	local unitPrice=Catalog.UnitPrice(crop)
+	local recovery=unitPrice*crop.Yield/crop.Price
+	assert(unitPrice==math.floor(unitPrice) and recovery<previousRecovery)
+	assert((recovery<1)==(rank>=4))
+	assert(crop.Yield*recovery>1)
+	previousRecovery=recovery
+end
+for index,divisor in {12,18,26,36,50,65,72,90} do
+	local crop=Catalog.Order.Saplings[index]
+	assert(crop.Price==10000*10^(index-1))
+	assert(Catalog.UnitPrice(crop)==math.round(crop.Price/divisor))
 end
 
 assert(Plots.Start==81 and Plots.Cost(81)==20 and Plots.Cost(81)<Plots.Cost(82))

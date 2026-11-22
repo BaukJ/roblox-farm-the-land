@@ -26,6 +26,17 @@ add("Grains", "GoldenCorn", "Golden corn seed", "Golden corn", 48828125, 224, 46
 add("Grains", "SunRice", "Sun rice seed", "Sun rice", 244140625, 242, 50, 10, 1, 2, "FFF1BD")
 add("Grains", "MoonMillet", "Moon millet seed", "Moon millet", 1220703125, 260, 56, 10, 1, 2, "AEC8F7")
 
+-- Base coins from selling one harvest, as a percentage of the seed bag price.
+-- Later grains pay off by replanting a portion of the harvest.
+local grainRecovery={
+	Oats=120, Rye=95, Rice=80, Millet=69, Corn=59, Sorghum=51,
+	Teff=44, Quinoa=38, Amaranth=33, GoldenCorn=28, SunRice=24, MoonMillet=20,
+}
+for id,percent in grainRecovery do
+	local grain=Catalog.Crops[id]
+	grain.UnitPrice=grain.Price*percent/(100*grain.Yield)
+end
+
 add("Saplings", "Apple", "Apple sapling", "Apple", 1000, 260, 28, 4, 12, 12, "E95A54")
 add("Saplings", "Pear", "Pear sapling", "Pear", 10000, 350, 32, 5, 18, 18, "D1CD68")
 add("Saplings", "Orange", "Orange sapling", "Orange", 100000, 450, 38, 6, 24, 26, "FF9B45")
