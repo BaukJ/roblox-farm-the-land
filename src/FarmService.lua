@@ -19,11 +19,15 @@ end
 local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
+local function newData()
+	return {Owned=Plots.Start,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={}}
+end
+
 local function setState(p, runtime)
 	local data = runtime.Data
 	p.FarmSave.Value = Http:JSONEncode(data)
 	p:SetAttribute("FarmPlotsOwned",data.Owned)
-	p:SetAttribute("FarmTutorial",data.Tutorial)
+	p:SetAttribute("FarmTutorial",data.TutorialSkipped and 5 or data.Tutorial)
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	p:SetAttribute("Rebirths",data.Rebirths)
 end
@@ -33,7 +37,7 @@ local function bunch(p,kind,id)
 end
 
 local function tutorial(p, data, step, id)
-	if id ~= "Wheat" or data.Tutorial ~= step then return end
+	if data.TutorialSkipped or id ~= "Wheat" or data.Tutorial ~= step then return end
 	data.Tutorial += 1
 	local milestone = data.Tutorial
 	task.defer(function()
@@ -45,9 +49,8 @@ end
 
 local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
-	if not ok or type(data) ~= "table" then
-		return {Owned=Plots.Start,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={}}
-	end
+	if not ok or type(data) ~= "table" then return newData() end
+	data.TutorialSkipped = data.TutorialSkipped == true
 	data.Owned = math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
 	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
@@ -293,6 +296,34 @@ function Farms.Bonus(p,id)
 	setState(p,runtime)
 end
 
+function Farms.SkipTutorial(p)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	runtime.Data.TutorialSkipped=true
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return "Tutorial skipped."
+end
+
+local function resetFields(p,runtime)
+	for _,stock in p.FarmBag:GetChildren() do stock.Value=0 end
+	for id=Plots.Start+1,runtime.Data.Owned do paint(runtime,id,false) end
+	clear(runtime)
+end
+
+function Farms.Reset(p)
+	local runtime=active[p]
+	if not runtime then return false end
+	resetFields(p,runtime)
+	for id in runtime.Data.Bonuses do p:SetAttribute("SellBonus_"..id,nil) end
+	runtime.Data=newData()
+	p.leaderstats.Cash.Value=(p:GetAttribute("FarmPaidCoins") or 0)+Catalog.StartingCoins
+	p:SetAttribute("GoldCredit",p:GetAttribute("FarmPaidGoldCredit") or 0)
+	p:SetAttribute("Bread",0)
+	setState(p,runtime)
+	return true
+end
+
 function Farms.Rebirth(p)
 	local runtime=active[p]
 	if not runtime then return end
@@ -308,13 +339,11 @@ function Farms.Rebirth(p)
 	p:SetAttribute("Bread",0)
 	p:SetAttribute("PendingBread",0)
 	p:SetAttribute("BreadUntil",0)
-	for _,stock in p.FarmBag:GetChildren() do stock.Value=0 end
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
-	for id=Plots.Start+1,data.Owned do paint(runtime,id,false) end
+	resetFields(p,runtime)
 	data.Owned=Plots.Start
 	table.clear(data.Crops)
 	table.clear(data.Drops)
-	clear(runtime)
 	Sprint.Reset(p)
 	setState(p,runtime)
 	return "Rebirth complete. +"..Catalog.FormatCoins(tokens).." Rebirth Tokens."

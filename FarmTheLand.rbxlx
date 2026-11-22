@@ -5447,6 +5447,7 @@ local function execute(player,action,value)
   require(script.Parent.SeasonalService).SetDays(value)
   return value==0 and &quot;Date reset.&quot; or (&quot;Date offset saved: &quot;..(value&gt;0 and &quot;+&quot; or &quot;&quot;)..value..(math.abs(value)==1 and &quot; day.&quot; or &quot; days.&quot;))
  elseif action==&quot;CompleteTutorial&quot; then
+  if Config.FarmMode then return require(script.Parent.FarmService).SkipTutorial(player) end
   -- Energy step 5 skips the recovery tutorial without playing its completion effect.
   player:SetAttribute(&quot;EnergyChecklistStep&quot;,5)
   player:SetAttribute(&quot;ChecklistStep&quot;,0)
@@ -5463,6 +5464,11 @@ local function execute(player,action,value)
   local deadline=resetRequests[player];resetRequests[player]=nil
   if not deadline or os.clock()&gt;deadline then return &quot;Reset expired. Tap Reset progress again.&quot; end
   local characterReady=require(script.Parent.ProgressReset).Execute(player)
+  if Config.FarmMode then
+   if characterReady==nil then return &quot;No farm to reset.&quot; end
+   if characterReady==false then return &quot;Progress reset. Rejoin to respawn.&quot; end
+   return &quot;Progress reset. Your starter plots are ready.&quot;
+  end
   return characterReady==false and &quot;Progress reset. Character reload was unavailable; please rejoin to respawn. Gems and permanent unlocks are retained.&quot; or &quot;Progress reset. You have ◉ 5 for a wooden pickaxe. Gems and permanent unlocks are retained.&quot;
  elseif action==&quot;Fly&quot; then player:SetAttribute(&quot;StudioFlying&quot;,player:GetAttribute(&quot;StudioFlying&quot;)~=true);return player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly on: WASD, Space/Ctrl, Shift for boost.&quot; or &quot;Fly off.&quot;
  elseif action==&quot;SummonPedlar&quot; or action==&quot;SummonDwarf&quot; then
@@ -6495,11 +6501,15 @@ end
 local active = {}
 local TutorialSteps = {&quot;Joined Farm the Land&quot;,&quot;Bought wheat seed&quot;,&quot;Planted wheat&quot;,&quot;Harvested wheat&quot;,&quot;Sold wheat&quot;}
 
+local function newData()
+	return {Owned=Plots.Start,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={}}
+end
+
 local function setState(p, runtime)
 	local data = runtime.Data
 	p.FarmSave.Value = Http:JSONEncode(data)
 	p:SetAttribute(&quot;FarmPlotsOwned&quot;,data.Owned)
-	p:SetAttribute(&quot;FarmTutorial&quot;,data.Tutorial)
+	p:SetAttribute(&quot;FarmTutorial&quot;,data.TutorialSkipped and 5 or data.Tutorial)
 	p:SetAttribute(&quot;RebirthTokens&quot;,data.Tokens)
 	p:SetAttribute(&quot;Rebirths&quot;,data.Rebirths)
 end
@@ -6509,7 +6519,7 @@ local function bunch(p,kind,id)
 end
 
 local function tutorial(p, data, step, id)
-	if id ~= &quot;Wheat&quot; or data.Tutorial ~= step then return end
+	if data.TutorialSkipped or id ~= &quot;Wheat&quot; or data.Tutorial ~= step then return end
 	data.Tutorial += 1
 	local milestone = data.Tutorial
 	task.defer(function()
@@ -6521,9 +6531,8 @@ end
 
 local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
-	if not ok or type(data) ~= &quot;table&quot; then
-		return {Owned=Plots.Start,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={}}
-	end
+	if not ok or type(data) ~= &quot;table&quot; then return newData() end
+	data.TutorialSkipped = data.TutorialSkipped == true
 	data.Owned = math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
 	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
@@ -6769,6 +6778,34 @@ function Farms.Bonus(p,id)
 	setState(p,runtime)
 end
 
+function Farms.SkipTutorial(p)
+	local runtime=active[p]
+	if not runtime then return &quot;No farm is available.&quot; end
+	runtime.Data.TutorialSkipped=true
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return &quot;Tutorial skipped.&quot;
+end
+
+local function resetFields(p,runtime)
+	for _,stock in p.FarmBag:GetChildren() do stock.Value=0 end
+	for id=Plots.Start+1,runtime.Data.Owned do paint(runtime,id,false) end
+	clear(runtime)
+end
+
+function Farms.Reset(p)
+	local runtime=active[p]
+	if not runtime then return false end
+	resetFields(p,runtime)
+	for id in runtime.Data.Bonuses do p:SetAttribute(&quot;SellBonus_&quot;..id,nil) end
+	runtime.Data=newData()
+	p.leaderstats.Cash.Value=(p:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)+Catalog.StartingCoins
+	p:SetAttribute(&quot;GoldCredit&quot;,p:GetAttribute(&quot;FarmPaidGoldCredit&quot;) or 0)
+	p:SetAttribute(&quot;Bread&quot;,0)
+	setState(p,runtime)
+	return true
+end
+
 function Farms.Rebirth(p)
 	local runtime=active[p]
 	if not runtime then return end
@@ -6784,13 +6821,11 @@ function Farms.Rebirth(p)
 	p:SetAttribute(&quot;Bread&quot;,0)
 	p:SetAttribute(&quot;PendingBread&quot;,0)
 	p:SetAttribute(&quot;BreadUntil&quot;,0)
-	for _,stock in p.FarmBag:GetChildren() do stock.Value=0 end
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
-	for id=Plots.Start+1,data.Owned do paint(runtime,id,false) end
+	resetFields(p,runtime)
 	data.Owned=Plots.Start
 	table.clear(data.Crops)
 	table.clear(data.Drops)
-	clear(runtime)
 	Sprint.Reset(p)
 	setState(p,runtime)
 	return &quot;Rebirth complete. +&quot;..Catalog.FormatCoins(tokens)..&quot; Rebirth Tokens.&quot;
@@ -9889,12 +9924,15 @@ function Reset.Respawn(player)
  humanoid.Sit=false;humanoid.PlatformStand=false
  -- A failed avatar reload still returns an existing live rig, including seated rigs.
  if not ok then task.wait(.1) end
- root.Anchored=false;root.CFrame=CFrame.new(0,4,110)
+ local world=Config.FarmMode and workspace:FindFirstChild(Config.WorldName)
+ local spawn=world and world:FindFirstChild(Config.OrbHome)
+ root.Anchored=false;root.CFrame=spawn and (spawn.CFrame+Vector3.new(0,4,0)) or CFrame.new(0,4,110)
  root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
  humanoid.Health=humanoid.MaxHealth
  return true
 end
 function Reset.Execute(player)
+ if Config.FarmMode and not require(script.Parent.FarmService).Reset(player) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
  require(script.Parent.QuestService).Cleanup(player)
  require(script.Parent.MinecartService).Cleanup(player)
@@ -9921,18 +9959,19 @@ function Reset.Execute(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute(&quot;StudioFlying&quot;,false)
  require(script.Parent.PlayerPosition).Forget(player)
- require(script.Parent.BagItems).LoseCarried(player)
+ if not Config.FarmMode then require(script.Parent.BagItems).LoseCarried(player) end
  player.Placements:ClearAllChildren()
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end
  player:SetAttribute(&quot;OreDropOffOwned&quot;,false)
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
  player:SetAttribute(&quot;SurveyorCompass&quot;,0)
- player:SetAttribute(&quot;SecondPouchRank&quot;,0)
+ if not Config.FarmMode then player:SetAttribute(&quot;SecondPouchRank&quot;,0) end
  for id in pairs(player.OwnedPickaxes:GetAttributes()) do player.OwnedPickaxes:SetAttribute(id,nil) end
  player.OwnedPickaxes:SetAttribute(&quot;Wooden&quot;,true)
  for id in pairs(player.Shortcuts:GetAttributes()) do player.Shortcuts:SetAttribute(id,nil) end
  player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
- player:SetAttribute(&quot;StarterGranted&quot;,true);player.leaderstats.Cash.Value=5
+ player:SetAttribute(&quot;StarterGranted&quot;,true)
+ if not Config.FarmMode then player.leaderstats.Cash.Value=5 end
  require(script.Parent.MiningService).Cleanup(player)
  local characterReady=Reset.Respawn(player)
  require(script.Parent.PlayerPosition).Forget(player)
@@ -11244,7 +11283,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;Debug&quot; then
-  if not table.find({&quot;Fly&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;,&quot;SummonPedlar&quot;},a) then return end
+  if not table.find({&quot;Fly&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;,&quot;SummonPedlar&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;},a) then return end
   message=Debug.Execute(player,a,b)
   if a==&quot;Gems&quot; and message then task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;TutorialSeen&quot; then
@@ -14445,7 +14484,7 @@ local function addAction(label,action,callback)
 end
 local god=addAction(&quot;God&quot;,&quot;God&quot;)
 god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42,29,12)
-for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{Config.FarmMode and &quot;+◉ 1 billion&quot; or &quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;+10,000 Gems&quot;,&quot;Gems&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{&quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
+for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{Config.FarmMode and &quot;+◉ 1 billion&quot; or &quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;+10,000 Gems&quot;,&quot;Gems&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{Config.FarmMode and &quot;Skip tutorial&quot; or &quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
  addAction(entry[1],entry[2])
 end
 local fly=addAction(&quot;Fly: OFF&quot;,&quot;Fly&quot;)
@@ -14520,7 +14559,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={Fly=true,Energy=true,Money=true,Gems=true,Orb=true,EnergyDrink=true,SummonPedlar=true}
+ local allowed={ResetProgress=true,CompleteTutorial=true,Fly=true,Energy=true,Money=true,Gems=true,Orb=true,EnergyDrink=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then

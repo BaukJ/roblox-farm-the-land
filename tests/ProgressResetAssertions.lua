@@ -1,3 +1,5 @@
+local farmMode=Config.FarmMode
+Config.FarmMode=false
 local p=player()
 for _,name in {"Inventory","Warehouse"} do
  for id in Config.Ores do local v=Instance.new("IntValue");v.Name=id;v.Value=8;v.Parent=p[name];p[name][id]=v end
@@ -46,3 +48,25 @@ assert(Reset.Respawn(p) and calls.Waited,"Live-rig fallback must unseat/return t
 p.Character:FindFirstChild("Humanoid").Health=0;assert(not Reset.Respawn(p),"Dead-rig failure must not report successful respawn")
 p.LoadCharacterAsync=load
 print("PASS actual gameplay reset: carried items/drink wear, every tutorial flag, quest counters, cart cleanup, paid balances and repeat reset")
+
+Config.FarmMode=farmMode
+if farmMode then
+ local farmPlayer=player()
+ local resetFarm=false
+ modules.FarmService={Reset=function(target)
+  assert(target==farmPlayer)
+  if not resetFarm then return false end
+  target.leaderstats.Cash.Value=10
+  return true
+ end}
+ farmPlayer.LoadCharacterAsync=p.LoadCharacterAsync
+ farmPlayer:SetAttribute("Gems",120)
+ farmPlayer:SetAttribute("EnergyDrinks",3)
+ farmPlayer:SetAttribute("SecondPouchRank",2)
+ assert(Reset.Execute(farmPlayer)==nil and farmPlayer.Character==nil)
+ resetFarm=true
+ assert(Reset.Execute(farmPlayer) and farmPlayer.leaderstats.Cash.Value==10)
+ assert(farmPlayer:GetAttribute("Gems")==120 and farmPlayer:GetAttribute("EnergyDrinks")==3)
+ assert(farmPlayer:GetAttribute("SecondPouchRank")==2 and farmPlayer:GetAttribute("ProfileReady"))
+ print("PASS farm reset dispatch and retained gem purchases")
+end

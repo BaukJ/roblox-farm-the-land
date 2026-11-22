@@ -11,12 +11,15 @@ function Reset.Respawn(player)
  humanoid.Sit=false;humanoid.PlatformStand=false
  -- A failed avatar reload still returns an existing live rig, including seated rigs.
  if not ok then task.wait(.1) end
- root.Anchored=false;root.CFrame=CFrame.new(0,4,110)
+ local world=Config.FarmMode and workspace:FindFirstChild(Config.WorldName)
+ local spawn=world and world:FindFirstChild(Config.OrbHome)
+ root.Anchored=false;root.CFrame=spawn and (spawn.CFrame+Vector3.new(0,4,0)) or CFrame.new(0,4,110)
  root.AssemblyLinearVelocity=Vector3.zero;root.AssemblyAngularVelocity=Vector3.zero
  humanoid.Health=humanoid.MaxHealth
  return true
 end
 function Reset.Execute(player)
+ if Config.FarmMode and not require(script.Parent.FarmService).Reset(player) then return end
  player:SetAttribute("ProfileReady",false)
  require(script.Parent.QuestService).Cleanup(player)
  require(script.Parent.MinecartService).Cleanup(player)
@@ -43,18 +46,19 @@ function Reset.Execute(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute("StudioFlying",false)
  require(script.Parent.PlayerPosition).Forget(player)
- require(script.Parent.BagItems).LoseCarried(player)
+ if not Config.FarmMode then require(script.Parent.BagItems).LoseCarried(player) end
  player.Placements:ClearAllChildren()
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end
  player:SetAttribute("OreDropOffOwned",false)
  for id in pairs(Config.Upgrades) do player:SetAttribute(id,0) end
  player:SetAttribute("SurveyorCompass",0)
- player:SetAttribute("SecondPouchRank",0)
+ if not Config.FarmMode then player:SetAttribute("SecondPouchRank",0) end
  for id in pairs(player.OwnedPickaxes:GetAttributes()) do player.OwnedPickaxes:SetAttribute(id,nil) end
  player.OwnedPickaxes:SetAttribute("Wooden",true)
  for id in pairs(player.Shortcuts:GetAttributes()) do player.Shortcuts:SetAttribute(id,nil) end
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
- player:SetAttribute("StarterGranted",true);player.leaderstats.Cash.Value=5
+ player:SetAttribute("StarterGranted",true)
+ if not Config.FarmMode then player.leaderstats.Cash.Value=5 end
  require(script.Parent.MiningService).Cleanup(player)
  local characterReady=Reset.Respawn(player)
  require(script.Parent.PlayerPosition).Forget(player)

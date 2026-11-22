@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 . (Join-Path $root 'tools/ScriptLayout.ps1')
 function Source($name) { Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath "$name.lua") }
-$bundle='local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end};local typeof=type;local CFrame={new=function(x,y,z)return {X=x,Y=y,Z=z}end};local Vector3={zero={X=0,Y=0,Z=0}};local warn=function()end'
+$bundle='local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end};local typeof=type;local CFrame={new=function(x,y,z)return {X=x,Y=y,Z=z}end};local Vector3={zero={X=0,Y=0,Z=0}};local warn=function()end;local workspace={FindFirstChild=function() return nil end}'
 $bundle+="`nlocal Config=(function()`n"+(Source 'Config')+"`nend)()`n"
 $bundle+="local Rules=(function()`n"+((Source 'Rules') -replace 'local Config=require\(script.Parent.Config\)','')+"`nend)()`n"
 $bundle+=(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]

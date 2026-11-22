@@ -23,6 +23,7 @@ local function execute(player,action,value)
   require(script.Parent.SeasonalService).SetDays(value)
   return value==0 and "Date reset." or ("Date offset saved: "..(value>0 and "+" or "")..value..(math.abs(value)==1 and " day." or " days."))
  elseif action=="CompleteTutorial" then
+  if Config.FarmMode then return require(script.Parent.FarmService).SkipTutorial(player) end
   -- Energy step 5 skips the recovery tutorial without playing its completion effect.
   player:SetAttribute("EnergyChecklistStep",5)
   player:SetAttribute("ChecklistStep",0)
@@ -39,6 +40,11 @@ local function execute(player,action,value)
   local deadline=resetRequests[player];resetRequests[player]=nil
   if not deadline or os.clock()>deadline then return "Reset expired. Tap Reset progress again." end
   local characterReady=require(script.Parent.ProgressReset).Execute(player)
+  if Config.FarmMode then
+   if characterReady==nil then return "No farm to reset." end
+   if characterReady==false then return "Progress reset. Rejoin to respawn." end
+   return "Progress reset. Your starter plots are ready."
+  end
   return characterReady==false and "Progress reset. Character reload was unavailable; please rejoin to respawn. Gems and permanent unlocks are retained." or "Progress reset. You have ◉ 5 for a wooden pickaxe. Gems and permanent unlocks are retained."
  elseif action=="Fly" then player:SetAttribute("StudioFlying",player:GetAttribute("StudioFlying")~=true);return player:GetAttribute("StudioFlying") and "Fly on: WASD, Space/Ctrl, Shift for boost." or "Fly off."
  elseif action=="SummonPedlar" or action=="SummonDwarf" then
