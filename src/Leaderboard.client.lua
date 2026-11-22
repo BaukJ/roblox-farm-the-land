@@ -144,7 +144,7 @@ local function drawPopup(board,kind,list)
  end
  scroll.CanvasPosition=position
 end
-local note=UI.Text(card,"Server crown perks  ·  Gold +50%   Silver +30%   Bronze +10%\nSpeed, max energy and energy recovery",UDim2.new(1,-32,0,50),UDim2.fromOffset(16,421),14);note.TextColor3=gold
+local note=UI.Text(card,"Server crown perks  ·  Gold +50%   Silver +30%   Bronze +10%\n"..(Farm and "Movement speed" or "Speed, max energy and energy recovery"),UDim2.new(1,-32,0,50),UDim2.fromOffset(16,421),14);note.TextColor3=gold
 UI.Responsive(gui,function(_,viewport)
  local width=math.min(620,viewport.X-24)
  card.Size=UDim2.fromOffset(width,480)

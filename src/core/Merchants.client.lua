@@ -37,22 +37,23 @@ local function purchase()
   current.CanBuy=false;remotes.MerchantRequest:FireServer("Buy",current.Encounter)
  end
 end
-drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarDrink","EnergyDrink",Color3.fromRGB(58,165,136),purchase)
+drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarOffer",Supplies.FarmMode and "TeleportCrystal" or "EnergyDrink",Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
-drinkText.Text="Energy drink\n4 uses. Full energy recovery."
+drinkText.Text=Supplies.FarmMode and "Teleport orb\n3 trips back to the market." or "Energy drink\n4 uses. Full energy recovery."
 local torch,torchText,torchPrice=UI.ShopTile(cards,"BuyPedlarTorch","Torch",Color3.fromRGB(237,162,69),function()
  if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyTorch",current.Encounter) end
 end)
 torch.LayoutOrder=3;torchPrice.RichText=true
-if Supplies.FarmMode then torch.Visible=false end
+if Supplies.FarmMode then torch.Visible=false;bread.Visible=false end
 torchText.Text="Torch\n5 min in hand\nUp to 25 min placed"
 local buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name="BuyMerchantOffer"
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X<100 or viewport.Y<100 then return end
  local dwarf=current and current.Kind=="Dwarf"
  local width=dwarf and 550 or math.min(800,viewport.X-24)
- local columns=width>=560 and 3 or 1
- local rows=math.ceil(3/columns)
+ local offers=Supplies.FarmMode and 1 or 3
+ local columns=width>=560 and offers or 1
+ local rows=math.ceil(offers/columns)
  local cardHeight=rows*120+(rows-1)*10
  local height=dwarf and 310 or 88+cardHeight+18
  panel.Size=UDim2.fromOffset(width,height)
@@ -66,7 +67,7 @@ local function layout()
 end
 show=function()
  if not current then return end
- local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or "PedlarEnergyDrink"]
+ local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or Supplies.FarmMode and "PedlarTeleportCrystal" or "PedlarEnergyDrink"]
  cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
  local gems=player:GetAttribute("Gems") or 0
@@ -75,7 +76,7 @@ show=function()
  current.CanBuy=not current.Reserved
  local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for "..UI.GemText(compact(definition.GemPrice),short)
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
- if not dwarf then
+ if not dwarf and not Supplies.FarmMode then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
   torchPrice.Text="<s>◉ "..Supplies.Torch.Price.." +"..Supplies.Torch.Coal.." Coal</s>\n"..UI.Requirement("◉ "..gold,player.leaderstats.Cash.Value<gold).." +"..UI.Requirement(coal.." Coal",player.Inventory.Coal.Value+player.Warehouse.Coal.Value<coal)
   local available=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
@@ -85,6 +86,9 @@ show=function()
   local regular=Config.Products.EnergyDrink
   drinkPrice.Text="<s>"..UI.GemText(compact(regular.GemPrice)).."</s>  "..UI.GemText(compact(definition.GemPrice),short)
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
+ elseif not dwarf then
+  drinkPrice.Text="<s>"..UI.GemText(compact(Config.Products.TeleportCrystal.GemPrice)).."</s>  "..UI.GemText(compact(definition.GemPrice),short)
+  UI.Affordability(drink,drinkPrice,not short)
  end
  layout()
 end

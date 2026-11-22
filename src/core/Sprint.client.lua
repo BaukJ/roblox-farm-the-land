@@ -38,6 +38,17 @@ player:GetAttributeChangedSignal("SprintResetSequence"):Connect(function() wante
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(function() if player:GetAttribute("LocalShopActive") then set(false) end end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function() if player:GetAttribute("LocalMerchantActive") then set(false) end end)
 for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
+if Config.FarmMode then
+ local wasAutomatic=false
+ RunService.RenderStepped:Connect(function()
+  local auto=automatic()
+  local available=not blocked()
+  if auto then set(available) elseif wasAutomatic then set(false) end
+  wasAutomatic=auto
+  UI.TouchAction(Actions,"Sprint",144,66,not auto and Progression.Level(player,"Run")>0 and available)
+ end)
+ return
+end
 local gui=Instance.new("ScreenGui"); gui.Name="EnergyHUD"; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild("PlayerGui")
 local bar=Instance.new("Frame"); bar.Name="EnergyBar"; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new("UICorner"); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar

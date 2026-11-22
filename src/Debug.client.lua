@@ -102,7 +102,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
 if Config.FarmMode then
- local allowed={Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Energy=true,Money=true,Gems=true,Orb=true,EnergyDrink=true,SummonPedlar=true}
+ local allowed={Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA("GuiButton") then

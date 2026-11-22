@@ -137,12 +137,12 @@ function View.Sell(context,id)
 	local hint=UI.Text(context.Footer,"",UDim2.new(1,0,0,22),nil,13)
 	local amount,total=0,0
 	local function refreshHint()
-		hint.Text=amount>0 and (context.Touch and coins(total) or "Hold E to sell  •  "..coins(total)) or ""
+		hint.Text=amount>0 and coins(total) or ""
 	end
 	local function commit()
-		if amount<1 then return end
+		if id and amount<1 then return end
 		context.Send("FarmSell",id or "All",id and amount or nil)
-		if id then context.Navigate(nil) end
+		if id then context.Navigate(nil) else context.Close() end
 	end
 	if id then
 		local crop=Catalog.Crops[id]
@@ -188,20 +188,13 @@ function View.Sell(context,id)
 		if amount==0 then
 			UI.Text(UI.Row(context.Body,52),"No crops in your Bag to sell.",UDim2.fromScale(1,1),nil,14)
 		end
-		local button=UI.Button(context.Footer,"Sell All",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
+		local button=UI.Button(context.Footer,context.Touch and "Sell All" or "Sell All [E]",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
 		button.Name="SellButton"
 		button.BackgroundColor3=amount>0 and UI.Colors.Accent or UI.Colors.Row
 		UI.TutorialGlow(button,amount>0 and context.Player:GetAttribute("FarmTutorial")==4)
 	end
 	refreshHint()
-	local frame=game:GetService("RunService").RenderStepped:Connect(function()
-		local started=context.SellStarted()
-		if not started then return end
-		local elapsed=os.clock()-started
-		hint.Text="Selling… "..math.min(100,math.floor(elapsed/.7*100)).."%"
-		if elapsed>=.7 then context.StopHold();commit();refreshHint() end
-	end)
-	hint.Destroying:Once(function() frame:Disconnect() end)
+	return commit
 end
 
 return View

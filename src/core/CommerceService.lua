@@ -113,6 +113,7 @@ function Service.RequestOrb(player,kind)
  return message
 end
 function Service.RequestBread(player,pedlar)
+ if GameConfig.FarmMode then return end
  if not player:GetAttribute("ProfileReady") then return "Your progress is still loading." end
  if not pedlar and not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
  local definition=GameConfig.Bread
@@ -129,6 +130,7 @@ function Service.RequestBread(player,pedlar)
  return GameConfig.FarmMode and "Bought 1 bread." or "Bread added to your bag."
 end
 function Service.UseBread(player)
+ if GameConfig.FarmMode then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Bread") or 0)<1 then return "You have no bread." end
  if not Drinks.Equipped(player,"BreadTool") then return "Equip bread from your toolbelt first." end
  if not Sprint.EatBread(player) then return "Bread is already helping you recover. Save this loaf for later." end
@@ -152,7 +154,7 @@ function Service.RequestDrink(player)
 end
 function Service.CollectSupply(player,kind)
  local names={Bread="Bread",EnergyDrinks="Energy drink",TeleportCrystals="Village teleport orb"}
- if not names[kind] then return end
+ if not names[kind] or GameConfig.FarmMode and kind~="TeleportCrystals" then return end
  if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"UpgradeShop") then return "Visit the item shop to collect your supplies." end
  if (player:GetAttribute("Pending"..kind) or 0)<1 then return "Those supplies have already been collected." end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Your bag is full. Make room, then collect your supplies here." end
@@ -162,6 +164,7 @@ function Service.CollectSupply(player,kind)
  return names[kind].." collected from the item shop."
 end
 function Service.UseDrink(player)
+ if GameConfig.FarmMode then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("EnergyDrinks") or 0)<1 then return "You have no energy drinks." end
  if not Drinks.Equipped(player) then return "Equip an energy drink from your toolbelt first." end
  if not Sprint.Drink(player,Progression.MaxEnergy(player)) then return "You do not need an energy drink right now." end
@@ -172,6 +175,7 @@ function Service.UseDrink(player)
  return "Energy fully restored."
 end
 function Service.UseHotChocolate(player)
+ if GameConfig.FarmMode then return end
  local sips=Rules.CocoaSips(player)
  if sips==0 or not Drinks.Equipped(player,"HotChocolateTool") then return "Equip hot chocolate from your toolbelt first." end
  if not Sprint.Drink(player,50) then return "Your energy is already full." end
@@ -190,6 +194,8 @@ function Service.BuyWithGems(player,kind,amount)
  local definition=Config.Products[kind]
  if not definition or not definition.GemPrice then return false end
  local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
+ if GameConfig.FarmMode and drink then return false end
+ if kind=="PedlarTeleportCrystal" and Rules.BagUsed(player)>=Progression.Capacity(player) then return false,"Free one bag space for a teleport orb." end
  if drink and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
  local paid,message=Economy.SpendGems(player,definition.GemPrice)
  if not paid then return false,message end
@@ -200,6 +206,7 @@ function Service.BuyWithGems(player,kind,amount)
  elseif definition.Crystals then
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+definition.Crystals)
   Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
+  if kind=="PedlarTeleportCrystal" then QuestRules.PedlarPurchase(player) end
   local pending=(player:GetAttribute("PendingTeleportCrystals") or 0)>0
   if GameConfig.FarmMode then
    result="Bought "..definition.Crystals.." teleport orb"..(definition.Crystals==1 and "." or "s.")

@@ -44,7 +44,7 @@ local Config = {
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }
 -- Farm offers use the existing upgrade and consumable contracts.
-Config.UpgradeOrder={"BagCapacity","Run","Endurance","Recovery"}
+Config.UpgradeOrder={"BagCapacity","Run"}
 for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.ProgressionCosts=false

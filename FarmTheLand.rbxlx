@@ -325,6 +325,7 @@ return {
   SmallCoinChest={Id=0,GemPrice=500,Name=&quot;Small chest of coins&quot;},
   LargeCoinChest={Id=0,GemPrice=2000,Name=&quot;Large chest of coins&quot;},
   EnergyDrink={Id=0,GemPrice=500,Name=&quot;Energy drink&quot;},
+  PedlarTeleportCrystal={Id=0,GemPrice=100,Name=&quot;Teleport orb&quot;,Crystals=1},
   PedlarEnergyDrink={Id=0,GemPrice=250,Name=&quot;Pedlar energy drink&quot;},
   GoldChest={Id=0,GemPrice=1000,Name=&quot;Dwarf&apos;s gold chest&quot;},
  },
@@ -405,7 +406,7 @@ return Rules
  RoomOres={{&quot;Clay&quot;,&quot;Copper&quot;,&quot;Coal&quot;},{&quot;Limestone&quot;,&quot;Bauxite&quot;},{&quot;Sphalerite&quot;,&quot;Galena&quot;},{&quot;Malachite&quot;,&quot;Chalcopyrite&quot;},{&quot;Hematite&quot;,&quot;Magnetite&quot;},{&quot;Pyrite&quot;,&quot;Chromite&quot;},{&quot;Cassiterite&quot;,&quot;Quartz&quot;},{&quot;Wolframite&quot;,&quot;Scheelite&quot;},{&quot;Beryl&quot;,&quot;Topaz&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;}},
 }
 -- Farm offers use the existing upgrade and consumable contracts.
-Config.UpgradeOrder={&quot;BagCapacity&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;}
+Config.UpgradeOrder={&quot;BagCapacity&quot;,&quot;Run&quot;}
 for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.ProgressionCosts=false
@@ -1070,12 +1071,12 @@ function View.Sell(context,id)
 	local hint=UI.Text(context.Footer,&quot;&quot;,UDim2.new(1,0,0,22),nil,13)
 	local amount,total=0,0
 	local function refreshHint()
-		hint.Text=amount&gt;0 and (context.Touch and coins(total) or &quot;Hold E to sell  •  &quot;..coins(total)) or &quot;&quot;
+		hint.Text=amount&gt;0 and coins(total) or &quot;&quot;
 	end
 	local function commit()
-		if amount&lt;1 then return end
+		if id and amount&lt;1 then return end
 		context.Send(&quot;FarmSell&quot;,id or &quot;All&quot;,id and amount or nil)
-		if id then context.Navigate(nil) end
+		if id then context.Navigate(nil) else context.Close() end
 	end
 	if id then
 		local crop=Catalog.Crops[id]
@@ -1121,20 +1122,13 @@ function View.Sell(context,id)
 		if amount==0 then
 			UI.Text(UI.Row(context.Body,52),&quot;No crops in your Bag to sell.&quot;,UDim2.fromScale(1,1),nil,14)
 		end
-		local button=UI.Button(context.Footer,&quot;Sell All&quot;,UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
+		local button=UI.Button(context.Footer,context.Touch and &quot;Sell All&quot; or &quot;Sell All [E]&quot;,UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
 		button.Name=&quot;SellButton&quot;
 		button.BackgroundColor3=amount&gt;0 and UI.Colors.Accent or UI.Colors.Row
 		UI.TutorialGlow(button,amount&gt;0 and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==4)
 	end
 	refreshHint()
-	local frame=game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function()
-		local started=context.SellStarted()
-		if not started then return end
-		local elapsed=os.clock()-started
-		hint.Text=&quot;Selling… &quot;..math.min(100,math.floor(elapsed/.7*100))..&quot;%&quot;
-		if elapsed&gt;=.7 then context.StopHold();commit();refreshHint() end
-	end)
-	hint.Destroying:Once(function() frame:Disconnect() end)
+	return commit
 end
 
 return View
@@ -2424,7 +2418,7 @@ function Quests.Description(q)
  if q.Kind==&quot;Pedlar&quot; then return &quot;Buy anything from the pedlar&quot; end
  if q.Kind==&quot;Torch&quot; then return &quot;Place a torch&quot; end
  if q.Kind==&quot;Collect&quot; then return &quot;Collect &quot;..q.Target..&quot; ores from your miners&quot; end
- if q.Kind==&quot;Rest&quot; then return &quot;Rest on a bench until your energy is full&quot; end
+ if q.Kind==&quot;Rest&quot; then return Config.FarmMode and &quot;Sit on a bench&quot; or &quot;Rest on a bench until your energy is full&quot; end
  if q.Kind==&quot;Play&quot; then return q.Target==3600 and &quot;Spend 1 hour in the valley&quot; or &quot;Spend &quot;..math.floor(q.Target/60)..&quot; minutes in the valley&quot; end
  if q.Kind==&quot;Send&quot; then return &quot;Send &quot;..q.Target..&quot; &quot;..q.Ore..&quot; from your warehouse&quot; end
  if q.Kind==&quot;Ore&quot; then return &quot;Mine &quot;..q.Target..&quot; &quot;..q.Ore end
@@ -2814,7 +2808,8 @@ function Rules.Count(folder)
 end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild(&quot;Pickaxes&quot;); local miners=player:FindFirstChild(&quot;Miners&quot;)
- return (player:GetAttribute(&quot;SpiderLegs&quot;) or 0)+Rules.Count(player:FindFirstChild(&quot;FarmBag&quot;))+Rules.Count(player:FindFirstChild(&quot;Inventory&quot;))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute(&quot;Torches&quot;) or 0)+(player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+(player:GetAttribute(&quot;Bread&quot;) or 0)+(player:GetAttribute(&quot;Snowballs&quot;) or 0)+(player:GetAttribute(&quot;HotChocolates&quot;) or 0)+(player:GetAttribute(&quot;TeleportCrystals&quot;) or 0)+math.ceil((player:GetAttribute(&quot;SpannerUses&quot;) or 0)/Config.Spanner.Uses)
+ local recoverySupplies=Config.FarmMode and 0 or (player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+(player:GetAttribute(&quot;Bread&quot;) or 0)+(player:GetAttribute(&quot;HotChocolates&quot;) or 0)
+ return (player:GetAttribute(&quot;SpiderLegs&quot;) or 0)+Rules.Count(player:FindFirstChild(&quot;FarmBag&quot;))+Rules.Count(player:FindFirstChild(&quot;Inventory&quot;))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute(&quot;Torches&quot;) or 0)+recoverySupplies+(player:GetAttribute(&quot;Snowballs&quot;) or 0)+(player:GetAttribute(&quot;TeleportCrystals&quot;) or 0)+math.ceil((player:GetAttribute(&quot;SpannerUses&quot;) or 0)/Config.Spanner.Uses)
 end
 function Rules.Build(key)
  if typeof(key)~=&quot;string&quot; or #key&gt;40 then return end
@@ -3032,6 +3027,7 @@ local Rules=require(script.Parent.Rules)
 local Config=require(script.Parent.Config)
 local Farm=Config.FarmMode and require(script.Parent.FarmCatalog)
 local Belt={Limit=10,Supplies={&quot;Torches&quot;,&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;TeleportCrystals&quot;,&quot;SpannerUses&quot;,&quot;Snowballs&quot;,&quot;HotChocolates&quot;}}
+if Farm then Belt.Supplies={&quot;TeleportCrystals&quot;} end
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
 function Belt.IsOre(key)
  return typeof(key)==&quot;string&quot; and key:match(&quot;^Ore:(.+)$&quot;)~=nil and Config.Ores[key:sub(5)]~=nil
@@ -5088,6 +5084,7 @@ function Service.RequestOrb(player,kind)
  return message
 end
 function Service.RequestBread(player,pedlar)
+ if GameConfig.FarmMode then return end
  if not player:GetAttribute(&quot;ProfileReady&quot;) then return &quot;Your progress is still loading.&quot; end
  if not pedlar and not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop.&quot; end
  local definition=GameConfig.Bread
@@ -5104,6 +5101,7 @@ function Service.RequestBread(player,pedlar)
  return GameConfig.FarmMode and &quot;Bought 1 bread.&quot; or &quot;Bread added to your bag.&quot;
 end
 function Service.UseBread(player)
+ if GameConfig.FarmMode then return end
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;Bread&quot;) or 0)&lt;1 then return &quot;You have no bread.&quot; end
  if not Drinks.Equipped(player,&quot;BreadTool&quot;) then return &quot;Equip bread from your toolbelt first.&quot; end
  if not Sprint.EatBread(player) then return &quot;Bread is already helping you recover. Save this loaf for later.&quot; end
@@ -5127,7 +5125,7 @@ function Service.RequestDrink(player)
 end
 function Service.CollectSupply(player,kind)
  local names={Bread=&quot;Bread&quot;,EnergyDrinks=&quot;Energy drink&quot;,TeleportCrystals=&quot;Village teleport orb&quot;}
- if not names[kind] then return end
+ if not names[kind] or GameConfig.FarmMode and kind~=&quot;TeleportCrystals&quot; then return end
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop to collect your supplies.&quot; end
  if (player:GetAttribute(&quot;Pending&quot;..kind) or 0)&lt;1 then return &quot;Those supplies have already been collected.&quot; end
  if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Your bag is full. Make room, then collect your supplies here.&quot; end
@@ -5137,6 +5135,7 @@ function Service.CollectSupply(player,kind)
  return names[kind]..&quot; collected from the item shop.&quot;
 end
 function Service.UseDrink(player)
+ if GameConfig.FarmMode then return end
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)&lt;1 then return &quot;You have no energy drinks.&quot; end
  if not Drinks.Equipped(player) then return &quot;Equip an energy drink from your toolbelt first.&quot; end
  if not Sprint.Drink(player,Progression.MaxEnergy(player)) then return &quot;You do not need an energy drink right now.&quot; end
@@ -5147,6 +5146,7 @@ function Service.UseDrink(player)
  return &quot;Energy fully restored.&quot;
 end
 function Service.UseHotChocolate(player)
+ if GameConfig.FarmMode then return end
  local sips=Rules.CocoaSips(player)
  if sips==0 or not Drinks.Equipped(player,&quot;HotChocolateTool&quot;) then return &quot;Equip hot chocolate from your toolbelt first.&quot; end
  if not Sprint.Drink(player,50) then return &quot;Your energy is already full.&quot; end
@@ -5165,6 +5165,8 @@ function Service.BuyWithGems(player,kind,amount)
  local definition=Config.Products[kind]
  if not definition or not definition.GemPrice then return false end
  local drink=kind==&quot;EnergyDrink&quot; or kind==&quot;PedlarEnergyDrink&quot;
+ if GameConfig.FarmMode and drink then return false end
+ if kind==&quot;PedlarTeleportCrystal&quot; and Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return false,&quot;Free one bag space for a teleport orb.&quot; end
  if drink and (Rules.BagUsed(player)&gt;=Progression.Capacity(player) or (player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0) then return false,&quot;Free one bag space for an energy drink.&quot; end
  local paid,message=Economy.SpendGems(player,definition.GemPrice)
  if not paid then return false,message end
@@ -5175,6 +5177,7 @@ function Service.BuyWithGems(player,kind,amount)
  elseif definition.Crystals then
   player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+definition.Crystals)
   Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
+  if kind==&quot;PedlarTeleportCrystal&quot; then QuestRules.PedlarPurchase(player) end
   local pending=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0
   if GameConfig.FarmMode then
    result=&quot;Bought &quot;..definition.Crystals..&quot; teleport orb&quot;..(definition.Crystals==1 and &quot;.&quot; or &quot;s.&quot;)
@@ -5992,6 +5995,7 @@ function DepositService.Start(map)
 end
 return DepositService
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">DrinkTools</string><ProtectedString name="Source">local Rules=require(game.ReplicatedStorage.Mining.Rules)
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Crystal=require(script.Parent.CrystalModel)
 local Drinks={}
@@ -6005,13 +6009,13 @@ end
 function Drinks.Deliver(player,limits)
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not humanoid or humanoid.Health&lt;=0 then return 0 end
- local pending=player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0
+ local pending=not Config.FarmMode and (player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0) or 0
  local moved=math.min(pending,limits and (limits.EnergyDrinks or 0) or pending,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if moved&gt;0 then
   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,pending-moved)
   player:SetAttribute(&quot;EnergyDrinks&quot;,(player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+moved)
  end
- local bread=math.min(player:GetAttribute(&quot;PendingBread&quot;) or 0,limits and (limits.Bread or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local bread=math.min(not Config.FarmMode and (player:GetAttribute(&quot;PendingBread&quot;) or 0) or 0,limits and (limits.Bread or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if bread&gt;0 then player:SetAttribute(&quot;PendingBread&quot;,player:GetAttribute(&quot;PendingBread&quot;)-bread);player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+bread) end
  local crystals=math.min(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0,limits and (limits.TeleportCrystals or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if crystals&gt;0 then player:SetAttribute(&quot;PendingTeleportCrystals&quot;,player:GetAttribute(&quot;PendingTeleportCrystals&quot;)-crystals);player:SetAttribute(&quot;TeleportCrystals&quot;,(player:GetAttribute(&quot;TeleportCrystals&quot;) or 0)+crystals) end
@@ -6024,7 +6028,8 @@ function Drinks.Sync(player)
  local crystal=kind==&quot;TeleportCrystalTool&quot;
  local bread=kind==&quot;BreadTool&quot;
  local snowball=kind==&quot;SnowballTool&quot;
- local count=player:GetAttribute(attribute) or 0
+ local retired=Config.FarmMode and (bread or kind==&quot;EnergyDrinkTool&quot; or kind==&quot;HotChocolateTool&quot;)
+ local count=not retired and (player:GetAttribute(attribute) or 0) or 0
  local backpack=player:FindFirstChildOfClass(&quot;Backpack&quot;)
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  local alive=humanoid and humanoid.Health&gt;0
@@ -6085,7 +6090,7 @@ end
 function Drinks.Equip(player,kind)
  kind=kind or &quot;EnergyDrinkTool&quot;
  local attribute=attributes[kind]
- if not attribute then return end
+ if not attribute or Config.FarmMode and (kind==&quot;BreadTool&quot; or kind==&quot;EnergyDrinkTool&quot; or kind==&quot;HotChocolateTool&quot;) then return end
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(attribute) or 0)&lt;1 then return &quot;There are none left in your bag.&quot; end
  Drinks.Sync(player)
  local backpack=player:FindFirstChildOfClass(&quot;Backpack&quot;)
@@ -7466,8 +7471,6 @@ function Farms.Plant(p)
 	for _,index in footprint do
 		if not Plots.Owns(data,index) or runtime.Occupied[index] then return &quot;Not enough space&quot; end
 	end
-	if not Sprint.CanMine(p,4) then return &quot;You need more energy.&quot; end
-	Sprint.SpendMining(p,4)
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
 	local entry=newCrop(crop,now)
@@ -7512,8 +7515,6 @@ function Farms.Harvest(p)
 	if not entry or now&lt;entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
 	if space(p)&lt;crop.Yield then return &quot;Not enough space in bag&quot; end
-	if not Sprint.CanMine(p,4) then return &quot;You need more energy.&quot; end
-	Sprint.SpendMining(p,4)
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	bunch(p,&quot;Produce&quot;,crop.Id).Value+=crop.Yield
@@ -8995,7 +8996,7 @@ function Service.Request(player,action,encounter)
   actor.Reserved=player
   for viewer in pairs(actor.Holders) do send(actor,viewer,&quot;Update&quot;) end
  end
- local ok,message=commerce.BuyWithGems(player,actor.Kind==&quot;Dwarf&quot; and &quot;GoldChest&quot; or &quot;PedlarEnergyDrink&quot;,talk.Amount)
+ local ok,message=commerce.BuyWithGems(player,actor.Kind==&quot;Dwarf&quot; and &quot;GoldChest&quot; or actor.Prompt and &quot;PedlarTeleportCrystal&quot; or &quot;PedlarEnergyDrink&quot;,talk.Amount)
  if message and player.Parent then remotes.Feedback:FireClient(player,message) end
  if actor.Kind==&quot;Dwarf&quot; then
   if ok then Service.Sold(player,actor.Id)
@@ -12472,7 +12473,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;Debug&quot; then
-  if not table.find({&quot;Fly&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;},a) then return end
+  if not table.find({&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;},a) then return end
   message=Debug.Execute(player,a,b)
   if a==&quot;Gems&quot; and message then task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;TutorialSeen&quot; then
@@ -13101,6 +13102,7 @@ local function lowEnergy(player,energy)
  end
 end
 function Sprint.EatBread(player)
+ if Config.FarmMode then return false end
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not h or h.Health&lt;=0 or (player:GetAttribute(&quot;BreadUntil&quot;) or 0)&gt;os.time() then return false end
  player:SetAttribute(&quot;BreadUntil&quot;,os.time()+Config.Bread.Duration)
@@ -13111,6 +13113,16 @@ function Sprint.Balance(player)
  return s and s.Energy or player:GetAttribute(&quot;Energy&quot;) or Progression.MaxEnergy(player),s and s.Exhausted or false
 end
 function Sprint.Reset(player,energy,exhausted)
+ if Config.FarmMode then
+  states[player]={Wanted=false}
+  player:SetAttribute(&quot;SprintResetSequence&quot;,(player:GetAttribute(&quot;SprintResetSequence&quot;) or 0)+1)
+  for _,name in {&quot;Energy&quot;,&quot;MaxEnergy&quot;,&quot;EnergyExhausted&quot;,&quot;RestRecoveryMultiplier&quot;} do player:SetAttribute(name,nil) end
+  player:SetAttribute(&quot;Resting&quot;,false)
+  player:SetAttribute(&quot;Sprinting&quot;,false)
+  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+  if h then h.WalkSpeed=Progression.WalkSpeed(player) end
+  return
+ end
  local maximum=Progression.MaxEnergy(player)
  energy=typeof(energy)==&quot;number&quot; and energy==energy and energy&gt;=0 and energy&lt;=1e9 and energy or maximum
  states[player]={Energy=energy,Wanted=false,Exhausted=energy==0 or exhausted==true and energy&lt;20,LastDrain=-math.huge,Maximum=maximum}
@@ -13146,6 +13158,16 @@ function Sprint.Step(player,dt)
  local resting=seat~=nil and seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;)==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute(&quot;Resting&quot;,resting)
  local occupied=resting and seat.Occupant==h and player:GetAttribute(&quot;ProfileReady&quot;)==true
+ if Config.FarmMode then
+  if occupied and s.BenchSeat~=seat then
+   player:SetAttribute(&quot;QuestBenchRecovered&quot;,(player:GetAttribute(&quot;QuestBenchRecovered&quot;) or 0)+1)
+  end
+  s.BenchSeat=occupied and seat or nil
+  local running=Progression.Level(player,&quot;Run&quot;)&gt;0 and not h.Sit and s.Wanted and player:GetAttribute(&quot;ProfileReady&quot;)==true
+  h.WalkSpeed=running and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
+  player:SetAttribute(&quot;Sprinting&quot;,running)
+  return
+ end
  if occupied and seat:GetAttribute(&quot;BenchShopAccess&quot;)~=false and s.BenchSeat~=seat then
   local visits=math.min(3,(player:GetAttribute(&quot;BenchVisits&quot;) or 0)+1);player:SetAttribute(&quot;BenchVisits&quot;,visits)
   if visits&gt;=3 then player:SetAttribute(&quot;BenchBrowseTipTriggered&quot;,true) end
@@ -13178,11 +13200,13 @@ function Sprint.Step(player,dt)
 end
 -- Exact server balance, not the rounded HUD attribute, decides whether a hit can start/finish.
 function Sprint.CanMine(player,strength)
+ if Config.FarmMode then return false end
  local s=states[player];if not s then Sprint.Reset(player);s=states[player] end
  return typeof(strength)==&quot;number&quot; and strength&gt;0 and s.Energy&gt;=strength
 end
 -- Only completed, server-validated swings spend energy. Interrupted swings are free.
 function Sprint.SpendMining(player,strength)
+ if Config.FarmMode then return end
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
  s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock();lowEnergy(player,s.Energy)
  if s.Energy==0 then
@@ -13195,6 +13219,7 @@ function Sprint.SpendMining(player,strength)
 end
 function Sprint.Cleanup(player) states[player]=nil end
 function Sprint.Drink(player,amount)
+ if Config.FarmMode then return false end
  local humanoid=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
  local s=states[player]
  if not s or not humanoid or humanoid.Health&lt;=0 or not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
@@ -13206,6 +13231,7 @@ function Sprint.Drink(player,amount)
  return true
 end
 function Sprint.AddEnergy(player,amount)
+ if Config.FarmMode then return end
  local s=states[player]
  if not s then Sprint.Reset(player); s=states[player] end
  s.Energy+=amount; s.Exhausted=false
@@ -15753,7 +15779,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Energy=true,Money=true,Gems=true,Orb=true,EnergyDrink=true,SummonPedlar=true}
+ local allowed={Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then
@@ -15911,13 +15937,39 @@ game:GetService(&apos;RunService&apos;).Heartbeat:Connect(function()
  if heading==&apos;&apos; then detail.Position=UDim2.fromScale(.05,.1);detail.Size=UDim2.fromScale(.9,.8)
  else detail.Position=UDim2.fromScale(.05,.5);detail.Size=UDim2.fromScale(.9,.38) end
 end)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmGrowth</string><ProtectedString name="Source">local player = game:GetService(&quot;Players&quot;).LocalPlayer
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmGrowth</string><ProtectedString name="Source">local TweenService = game:GetService(&quot;TweenService&quot;)
+local player = game:GetService(&quot;Players&quot;).LocalPlayer
 local crops = workspace:WaitForChild(&quot;MiningValley&quot;):WaitForChild(&quot;Crops&quot;)
 local visuals = {}
 local gold = Color3.fromHex(&quot;FFCC60&quot;)
 local green = Color3.fromHex(&quot;6BC665&quot;)
 local goldTrack = Color3.fromHex(&quot;6B5020&quot;)
 local greenTrack = Color3.fromHex(&quot;315933&quot;)
+
+local pulseInfo = TweenInfo.new(.65, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local function stopPulse(view)
+	if not view.Pulse then return end
+	for _, tween in view.Pulse do tween:Cancel(); tween:Destroy() end
+	view.Pulse = nil
+end
+
+local function updatePulse(view, ready)
+	if not ready then
+		stopPulse(view)
+		view.ReadyGlow.Enabled = false
+		return
+	end
+	if view.Pulse then return end
+	view.ReadyGlow.Enabled = true
+	view.ReadyGlow.Transparency = .64
+	view.ReadyGlow.Thickness = 1.5
+	view.Fill.BackgroundColor3 = gold
+	view.Pulse = {
+		TweenService:Create(view.ReadyGlow, pulseInfo, {Transparency = .12, Thickness = 3.5}),
+		TweenService:Create(view.Fill, pulseInfo, {BackgroundColor3 = Color3.fromHex(&quot;FFEE9C&quot;)}),
+	}
+	for _, tween in view.Pulse do tween:Play() end
+end
 
 local function update(model, view, now)
 	local start, grow, ready = model:GetAttribute(&quot;Started&quot;), model:GetAttribute(&quot;GrowAt&quot;), model:GetAttribute(&quot;ReadyAt&quot;)
@@ -15932,11 +15984,11 @@ local function update(model, view, now)
 	end
 	view.Bar.Enabled = model:GetAttribute(&quot;Owner&quot;) == player.UserId
 	view.Fill.Size = UDim2.new(math.max(progress, 2 / 53), 0, 1, 0)
+	updatePulse(view, stage == 2 and view.Bar.Enabled)
 	if stage ~= view.Stage then
 		view.Stage = stage
 		view.Track.BackgroundColor3 = stage == 0 and greenTrack or goldTrack
 		view.Fill.BackgroundColor3 = stage == 0 and green or gold
-		view.ReadyGlow.Enabled = stage == 2
 	end
 	local transparency = stage == 0 and 1 or (stage == 1 and 1 - progress * .65 or 0)
 	for _, fruit in view.Fruit do fruit.LocalTransparencyModifier = transparency end
@@ -15984,7 +16036,11 @@ local function add(model)
 end
 
 crops.ChildAdded:Connect(add)
-crops.ChildRemoved:Connect(function(model) visuals[model] = nil end)
+crops.ChildRemoved:Connect(function(model)
+	local view = visuals[model]
+	if view then stopPulse(view) end
+	visuals[model] = nil
+end)
 for _, model in crops:GetChildren() do task.spawn(add, model) end
 
 while task.wait(.12) do
@@ -16751,7 +16807,7 @@ local function drawPopup(board,kind,list)
  end
  scroll.CanvasPosition=position
 end
-local note=UI.Text(card,&quot;Server crown perks  ·  Gold +50%   Silver +30%   Bronze +10%\nSpeed, max energy and energy recovery&quot;,UDim2.new(1,-32,0,50),UDim2.fromOffset(16,421),14);note.TextColor3=gold
+local note=UI.Text(card,&quot;Server crown perks  ·  Gold +50%   Silver +30%   Bronze +10%\n&quot;..(Farm and &quot;Movement speed&quot; or &quot;Speed, max energy and energy recovery&quot;),UDim2.new(1,-32,0,50),UDim2.fromOffset(16,421),14);note.TextColor3=gold
 UI.Responsive(gui,function(_,viewport)
  local width=math.min(620,viewport.X-24)
  card.Size=UDim2.fromOffset(width,480)
@@ -16938,22 +16994,23 @@ local function purchase()
   current.CanBuy=false;remotes.MerchantRequest:FireServer(&quot;Buy&quot;,current.Encounter)
  end
 end
-drink,drinkText,drinkPrice=UI.ShopTile(cards,&quot;BuyPedlarDrink&quot;,&quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),purchase)
+drink,drinkText,drinkPrice=UI.ShopTile(cards,&quot;BuyPedlarOffer&quot;,Supplies.FarmMode and &quot;TeleportCrystal&quot; or &quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
-drinkText.Text=&quot;Energy drink\n4 uses. Full energy recovery.&quot;
+drinkText.Text=Supplies.FarmMode and &quot;Teleport orb\n3 trips back to the market.&quot; or &quot;Energy drink\n4 uses. Full energy recovery.&quot;
 local torch,torchText,torchPrice=UI.ShopTile(cards,&quot;BuyPedlarTorch&quot;,&quot;Torch&quot;,Color3.fromRGB(237,162,69),function()
  if current and current.Kind==&quot;Pedlar&quot; then remotes.MerchantRequest:FireServer(&quot;BuyTorch&quot;,current.Encounter) end
 end)
 torch.LayoutOrder=3;torchPrice.RichText=true
-if Supplies.FarmMode then torch.Visible=false end
+if Supplies.FarmMode then torch.Visible=false;bread.Visible=false end
 torchText.Text=&quot;Torch\n5 min in hand\nUp to 25 min placed&quot;
 local buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name=&quot;BuyMerchantOffer&quot;
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X&lt;100 or viewport.Y&lt;100 then return end
  local dwarf=current and current.Kind==&quot;Dwarf&quot;
  local width=dwarf and 550 or math.min(800,viewport.X-24)
- local columns=width&gt;=560 and 3 or 1
- local rows=math.ceil(3/columns)
+ local offers=Supplies.FarmMode and 1 or 3
+ local columns=width&gt;=560 and offers or 1
+ local rows=math.ceil(offers/columns)
  local cardHeight=rows*120+(rows-1)*10
  local height=dwarf and 310 or 88+cardHeight+18
  panel.Size=UDim2.fromOffset(width,height)
@@ -16967,7 +17024,7 @@ local function layout()
 end
 show=function()
  if not current then return end
- local dwarf=current.Kind==&quot;Dwarf&quot;;local definition=Config.Products[dwarf and &quot;GoldChest&quot; or &quot;PedlarEnergyDrink&quot;]
+ local dwarf=current.Kind==&quot;Dwarf&quot;;local definition=Config.Products[dwarf and &quot;GoldChest&quot; or Supplies.FarmMode and &quot;PedlarTeleportCrystal&quot; or &quot;PedlarEnergyDrink&quot;]
  cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;amount.Text=&quot;◉ &quot;..compact(current.Amount or 0)..&quot; gold coins&quot;
  title.Text=dwarf and &quot;BORIN • GOLD TRADER&quot; or &quot;PIP • TRAVELLING PEDLAR&quot;
  local gems=player:GetAttribute(&quot;Gems&quot;) or 0
@@ -16976,7 +17033,7 @@ show=function()
  current.CanBuy=not current.Reserved
  local caption=current.Reserved and &quot;Another miner is claiming this chest&quot; or &quot;Buy for &quot;..UI.GemText(compact(definition.GemPrice),short)
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
- if not dwarf then
+ if not dwarf and not Supplies.FarmMode then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
   torchPrice.Text=&quot;&lt;s&gt;◉ &quot;..Supplies.Torch.Price..&quot; +&quot;..Supplies.Torch.Coal..&quot; Coal&lt;/s&gt;\n&quot;..UI.Requirement(&quot;◉ &quot;..gold,player.leaderstats.Cash.Value&lt;gold)..&quot; +&quot;..UI.Requirement(coal..&quot; Coal&quot;,player.Inventory.Coal.Value+player.Warehouse.Coal.Value&lt;coal)
   local available=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
@@ -16986,6 +17043,9 @@ show=function()
   local regular=Config.Products.EnergyDrink
   drinkPrice.Text=&quot;&lt;s&gt;&quot;..UI.GemText(compact(regular.GemPrice))..&quot;&lt;/s&gt;  &quot;..UI.GemText(compact(definition.GemPrice),short)
   UI.Affordability(drink,drinkPrice,current.CanBuy==true)
+ elseif not dwarf then
+  drinkPrice.Text=&quot;&lt;s&gt;&quot;..UI.GemText(compact(Config.Products.TeleportCrystal.GemPrice))..&quot;&lt;/s&gt;  &quot;..UI.GemText(compact(definition.GemPrice),short)
+  UI.Affordability(drink,drinkPrice,not short)
  end
  layout()
 end
@@ -18612,6 +18672,7 @@ UI.Responsive(gui,function(small)
  fitNotification(toast);positionWarning()
  if render then render() end
 end)
+local farmSellAction,activeFarmPrompt
 local sellHeld=false
 local sellStarted=0
 local sellTotal=0
@@ -18811,7 +18872,8 @@ local function drawUpgrades(page)
  local grid=tileGrid(mode==&quot;Temple&quot; and 120 or 100)
  if mode==&quot;Upgrades&quot; or mode==&quot;Items&quot; then
   for index,entry in {{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;}} do
-   local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute(&quot;Pending&quot;..kind) or 0
+   local kind,label,icon=entry[1],entry[2],entry[3]
+   if farmMode and kind~=&quot;TeleportCrystals&quot; then continue end
     local row,text,cost=tile(grid,&quot;Collect_&quot;..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer(&quot;CollectSupply&quot;,kind) end)
     row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
     watch(function()
@@ -18868,7 +18930,6 @@ local function drawUpgrades(page)
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
    UI.Affordability(torch,price,cash.Value&gt;=Config.Torch.Price and coal&gt;=Config.Torch.Coal and Rules.BagUsed(player)-math.min(Config.Torch.Coal,player.Inventory.Coal.Value)+1&lt;=Progression.Capacity(player),1,Progression.PlayerLevel(player))
   end)
-  end
   local row,text,cost=tile(grid,&quot;BuyBread&quot;,&quot;Bread&quot;,Color3.fromRGB(194,133,61),function() request(&quot;Bread&quot;) end)
   text.Text=&quot;Bread (faster energy recovery)&quot;
   watch(function()
@@ -18881,6 +18942,7 @@ local function drawUpgrades(page)
   watch(function()
    price.Text=gemPrice(definition)
   end)
+  end
  end
  end
  if mode==&quot;Items&quot; then return end
@@ -19109,7 +19171,8 @@ local function drawSharedBin()
  for _,v in componentPopup:GetDescendants() do if v:IsA(&apos;GuiObject&apos;) then v.ZIndex=6 end end
 end
 local function drawInventory()
- local pending=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)
+ local pending=player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0
+ if not farmMode then pending+=(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0) end
  if pending&gt;0 then labelRow(pending..&quot; supplies are at the item shop for pickup. Your bag was full.&quot;,44) end
  local grid=Instance.new(&quot;Frame&quot;);grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
  local layout=Instance.new(&quot;UIGridLayout&quot;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129))
@@ -19126,7 +19189,8 @@ local function drawInventory()
   return card
  end
  for index,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;,&quot;EquipTorch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;,&quot;EquipTeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;,&quot;EquipBread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;,&quot;EquipEnergyDrink&quot;},{&quot;Snowballs&quot;,&quot;Snowball&quot;,&quot;Snowball&quot;,&quot;EquipSnowball&quot;},{&quot;HotChocolates&quot;,&quot;Hot chocolate&quot;,&quot;HotChocolate&quot;,&quot;EquipHotChocolate&quot;}} do
-  local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
+  local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
+  if farmMode and key~=&quot;TeleportCrystals&quot; then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key==&quot;TeleportCrystals&quot; then label=&quot;Teleport orb&quot; end
   if n&gt;0 then
    local card=item(action,label..&quot; ×&quot;..n..&quot;\nClick to equip&quot;,icon,nil,key,function() request(action) end,nil,-4+index)
@@ -19351,7 +19415,7 @@ local function drawSpot()
 end
 render=function()
  levelLock.Visible=false
- refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
+ farmSellAction=nil; refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  -- Keep outer card glows inside the scrolling viewport, including its first row.
  local padding=Instance.new(&quot;UIPadding&quot;);padding.Name=&quot;ShopContentMargin&quot;
  padding.PaddingTop=UDim.new(0,10);padding.PaddingBottom=UDim.new(0,10)
@@ -19383,15 +19447,22 @@ render=function()
  elseif farmMode and mode==&quot;Farmers&quot; then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode==&quot;Sell&quot; then
-  FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.TouchEnabled,
+  farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,
    Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
-   SellStarted=function() return sellHeld and sellStarted end,StopHold=function() sellHeld=false end},saleCrop)
+   Close=function() dismissedShop=nearShop;open(nil) end},saleCrop)
  elseif mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; or mode==&quot;Temple&quot; or mode==&quot;WarehouseUpgrades&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
  elseif mode==&quot;SharedBin&quot; then drawSharedBin() elseif mode==&quot;Warehouse&quot; then drawWarehouse() elseif mode==&quot;Miners&quot; then drawMinerShop() elseif mode==&quot;Inventory&quot; then drawInventory() elseif mode==&quot;Spot&quot; then drawSpot() end
 end
 open=function(nextMode)
  if nextMode and (player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalSantaActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)) then return end
  if nextMode==mode then return end
+ if activeFarmPrompt then
+  local previous=activeFarmPrompt
+  activeFarmPrompt=nil
+  task.delay(.15,function()
+   if previous.Parent and activeFarmPrompt~=previous then previous.Enabled=true end
+  end)
+ end
  closePickaxeStats()
  shopPage,shopCrop,saleCrop=nil,nil,nil
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
@@ -19436,7 +19507,12 @@ Actions:BindActionAtPriority(&quot;OpenInventory&quot;,function(_,state)
  return Enum.ContextActionResult.Pass
 end,false,3000,Enum.KeyCode.B)
 Actions:BindActionAtPriority(&quot;HoldToSell&quot;,function(_,state)
- if mode~=&quot;Sell&quot; or (not farmMode and not sellSource) or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+ if mode~=&quot;Sell&quot; or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+ if farmMode then
+  if state==Enum.UserInputState.Begin and farmSellAction and not saleCrop then farmSellAction() end
+  return Enum.ContextActionResult.Sink
+ end
+ if not sellSource then return Enum.ContextActionResult.Pass end
  if state==Enum.UserInputState.Begin then sellHeld=true; sellStarted=os.clock()
  elseif state==Enum.UserInputState.End or state==Enum.UserInputState.Cancel then sellHeld=false end
  return Enum.ContextActionResult.Sink
@@ -19480,6 +19556,8 @@ if farmMode then
   dismissedShop=nil
   open(nextMode)
   if mode==nextMode then
+   activeFarmPrompt=prompt
+   prompt.Enabled=false
    farmInteraction=target
    nearShop=nextMode
   else
@@ -19797,6 +19875,17 @@ player:GetAttributeChangedSignal(&quot;SprintResetSequence&quot;):Connect(functi
 player:GetAttributeChangedSignal(&quot;LocalShopActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalShopActive&quot;) then set(false) end end)
 player:GetAttributeChangedSignal(&quot;LocalMerchantActive&quot;):Connect(function() if player:GetAttribute(&quot;LocalMerchantActive&quot;) then set(false) end end)
 for _,name in {&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
+if Config.FarmMode then
+ local wasAutomatic=false
+ RunService.RenderStepped:Connect(function()
+  local auto=automatic()
+  local available=not blocked()
+  if auto then set(available) elseif wasAutomatic then set(false) end
+  wasAutomatic=auto
+  UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,not auto and Progression.Level(player,&quot;Run&quot;)&gt;0 and available)
+ end)
+ return
+end
 local gui=Instance.new(&quot;ScreenGui&quot;); gui.Name=&quot;EnergyHUD&quot;; gui.IgnoreGuiInset=true; gui.ResetOnSpawn=false; gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local bar=Instance.new(&quot;Frame&quot;); bar.Name=&quot;EnergyBar&quot;; bar.Size=UDim2.fromOffset(260,27); bar.Position=UDim2.new(0,12,1,-219); bar.BackgroundColor3=Color3.fromRGB(30,45,43); bar.BorderSizePixel=0; bar.Parent=gui
 local corner=Instance.new(&quot;UICorner&quot;); corner.CornerRadius=UDim.new(0,6); corner.Parent=bar

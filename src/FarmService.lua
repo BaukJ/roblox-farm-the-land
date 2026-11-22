@@ -282,8 +282,6 @@ function Farms.Plant(p)
 	for _,index in footprint do
 		if not Plots.Owns(data,index) or runtime.Occupied[index] then return "Not enough space" end
 	end
-	if not Sprint.CanMine(p,4) then return "You need more energy." end
-	Sprint.SpendMining(p,4)
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
 	local entry=newCrop(crop,now)
@@ -328,8 +326,6 @@ function Farms.Harvest(p)
 	if not entry or now<entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
 	if space(p)<crop.Yield then return "Not enough space in bag" end
-	if not Sprint.CanMine(p,4) then return "You need more energy." end
-	Sprint.SpendMining(p,4)
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	bunch(p,"Produce",crop.Id).Value+=crop.Yield

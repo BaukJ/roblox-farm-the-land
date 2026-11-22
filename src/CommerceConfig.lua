@@ -26,6 +26,7 @@ return {
   SmallCoinChest={Id=0,GemPrice=500,Name="Small chest of coins"},
   LargeCoinChest={Id=0,GemPrice=2000,Name="Large chest of coins"},
   EnergyDrink={Id=0,GemPrice=500,Name="Energy drink"},
+  PedlarTeleportCrystal={Id=0,GemPrice=100,Name="Teleport orb",Crystals=1},
   PedlarEnergyDrink={Id=0,GemPrice=250,Name="Pedlar energy drink"},
   GoldChest={Id=0,GemPrice=1000,Name="Dwarf's gold chest"},
  },

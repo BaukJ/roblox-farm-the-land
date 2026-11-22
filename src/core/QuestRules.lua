@@ -142,7 +142,7 @@ function Quests.Description(q)
  if q.Kind=="Pedlar" then return "Buy anything from the pedlar" end
  if q.Kind=="Torch" then return "Place a torch" end
  if q.Kind=="Collect" then return "Collect "..q.Target.." ores from your miners" end
- if q.Kind=="Rest" then return "Rest on a bench until your energy is full" end
+ if q.Kind=="Rest" then return Config.FarmMode and "Sit on a bench" or "Rest on a bench until your energy is full" end
  if q.Kind=="Play" then return q.Target==3600 and "Spend 1 hour in the valley" or "Spend "..math.floor(q.Target/60).." minutes in the valley" end
  if q.Kind=="Send" then return "Send "..q.Target.." "..q.Ore.." from your warehouse" end
  if q.Kind=="Ore" then return "Mine "..q.Target.." "..q.Ore end

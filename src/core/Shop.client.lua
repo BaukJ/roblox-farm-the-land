@@ -108,6 +108,7 @@ UI.Responsive(gui,function(small)
  fitNotification(toast);positionWarning()
  if render then render() end
 end)
+local farmSellAction,activeFarmPrompt
 local sellHeld=false
 local sellStarted=0
 local sellTotal=0
@@ -307,7 +308,8 @@ local function drawUpgrades(page)
  local grid=tileGrid(mode=="Temple" and 120 or 100)
  if mode=="Upgrades" or mode=="Items" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
-   local kind,label,icon=entry[1],entry[2],entry[3];local n=player:GetAttribute("Pending"..kind) or 0
+   local kind,label,icon=entry[1],entry[2],entry[3]
+   if farmMode and kind~="TeleportCrystals" then continue end
     local row,text,cost=tile(grid,"Collect_"..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer("CollectSupply",kind) end)
     row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
     watch(function()
@@ -364,7 +366,6 @@ local function drawUpgrades(page)
    local coal=player.Inventory.Coal.Value+player.Warehouse.Coal.Value
    UI.Affordability(torch,price,cash.Value>=Config.Torch.Price and coal>=Config.Torch.Coal and Rules.BagUsed(player)-math.min(Config.Torch.Coal,player.Inventory.Coal.Value)+1<=Progression.Capacity(player),1,Progression.PlayerLevel(player))
   end)
-  end
   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
   text.Text="Bread (faster energy recovery)"
   watch(function()
@@ -377,6 +378,7 @@ local function drawUpgrades(page)
   watch(function()
    price.Text=gemPrice(definition)
   end)
+  end
  end
  end
  if mode=="Items" then return end
@@ -605,7 +607,8 @@ local function drawSharedBin()
  for _,v in componentPopup:GetDescendants() do if v:IsA('GuiObject') then v.ZIndex=6 end end
 end
 local function drawInventory()
- local pending=(player:GetAttribute("PendingTeleportCrystals") or 0)+(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)
+ local pending=player:GetAttribute("PendingTeleportCrystals") or 0
+ if not farmMode then pending+=(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0) end
  if pending>0 then labelRow(pending.." supplies are at the item shop for pickup. Your bag was full.",44) end
  local grid=Instance.new("Frame");grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
  local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129))
@@ -622,7 +625,8 @@ local function drawInventory()
   return card
  end
  for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"}} do
-  local key,label,icon,action=entry[1],entry[2],entry[3],entry[4];local n=player:GetAttribute(key) or 0
+  local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
+  if farmMode and key~="TeleportCrystals" then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key=="TeleportCrystals" then label="Teleport orb" end
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
@@ -847,7 +851,7 @@ local function drawSpot()
 end
 render=function()
  levelLock.Visible=false
- refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
+ farmSellAction=nil; refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  -- Keep outer card glows inside the scrolling viewport, including its first row.
  local padding=Instance.new("UIPadding");padding.Name="ShopContentMargin"
  padding.PaddingTop=UDim.new(0,10);padding.PaddingBottom=UDim.new(0,10)
@@ -879,15 +883,22 @@ render=function()
  elseif farmMode and mode=="Farmers" then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode=="Sell" then
-  FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.TouchEnabled,
+  farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,
    Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
-   SellStarted=function() return sellHeld and sellStarted end,StopHold=function() sellHeld=false end},saleCrop)
+   Close=function() dismissedShop=nearShop;open(nil) end},saleCrop)
  elseif mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
+ if activeFarmPrompt then
+  local previous=activeFarmPrompt
+  activeFarmPrompt=nil
+  task.delay(.15,function()
+   if previous.Parent and activeFarmPrompt~=previous then previous.Enabled=true end
+  end)
+ end
  closePickaxeStats()
  shopPage,shopCrop,saleCrop=nil,nil,nil
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
@@ -932,7 +943,12 @@ Actions:BindActionAtPriority("OpenInventory",function(_,state)
  return Enum.ContextActionResult.Pass
 end,false,3000,Enum.KeyCode.B)
 Actions:BindActionAtPriority("HoldToSell",function(_,state)
- if mode~="Sell" or (not farmMode and not sellSource) or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+ if mode~="Sell" or Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
+ if farmMode then
+  if state==Enum.UserInputState.Begin and farmSellAction and not saleCrop then farmSellAction() end
+  return Enum.ContextActionResult.Sink
+ end
+ if not sellSource then return Enum.ContextActionResult.Pass end
  if state==Enum.UserInputState.Begin then sellHeld=true; sellStarted=os.clock()
  elseif state==Enum.UserInputState.End or state==Enum.UserInputState.Cancel then sellHeld=false end
  return Enum.ContextActionResult.Sink
@@ -976,6 +992,8 @@ if farmMode then
   dismissedShop=nil
   open(nextMode)
   if mode==nextMode then
+   activeFarmPrompt=prompt
+   prompt.Enabled=false
    farmInteraction=target
    nearShop=nextMode
   else

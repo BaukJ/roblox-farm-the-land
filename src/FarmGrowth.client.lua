@@ -1,3 +1,4 @@
+local TweenService = game:GetService("TweenService")
 local player = game:GetService("Players").LocalPlayer
 local crops = workspace:WaitForChild("MiningValley"):WaitForChild("Crops")
 local visuals = {}
@@ -5,6 +6,31 @@ local gold = Color3.fromHex("FFCC60")
 local green = Color3.fromHex("6BC665")
 local goldTrack = Color3.fromHex("6B5020")
 local greenTrack = Color3.fromHex("315933")
+
+local pulseInfo = TweenInfo.new(.65, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local function stopPulse(view)
+	if not view.Pulse then return end
+	for _, tween in view.Pulse do tween:Cancel(); tween:Destroy() end
+	view.Pulse = nil
+end
+
+local function updatePulse(view, ready)
+	if not ready then
+		stopPulse(view)
+		view.ReadyGlow.Enabled = false
+		return
+	end
+	if view.Pulse then return end
+	view.ReadyGlow.Enabled = true
+	view.ReadyGlow.Transparency = .64
+	view.ReadyGlow.Thickness = 1.5
+	view.Fill.BackgroundColor3 = gold
+	view.Pulse = {
+		TweenService:Create(view.ReadyGlow, pulseInfo, {Transparency = .12, Thickness = 3.5}),
+		TweenService:Create(view.Fill, pulseInfo, {BackgroundColor3 = Color3.fromHex("FFEE9C")}),
+	}
+	for _, tween in view.Pulse do tween:Play() end
+end
 
 local function update(model, view, now)
 	local start, grow, ready = model:GetAttribute("Started"), model:GetAttribute("GrowAt"), model:GetAttribute("ReadyAt")
@@ -19,11 +45,11 @@ local function update(model, view, now)
 	end
 	view.Bar.Enabled = model:GetAttribute("Owner") == player.UserId
 	view.Fill.Size = UDim2.new(math.max(progress, 2 / 53), 0, 1, 0)
+	updatePulse(view, stage == 2 and view.Bar.Enabled)
 	if stage ~= view.Stage then
 		view.Stage = stage
 		view.Track.BackgroundColor3 = stage == 0 and greenTrack or goldTrack
 		view.Fill.BackgroundColor3 = stage == 0 and green or gold
-		view.ReadyGlow.Enabled = stage == 2
 	end
 	local transparency = stage == 0 and 1 or (stage == 1 and 1 - progress * .65 or 0)
 	for _, fruit in view.Fruit do fruit.LocalTransparencyModifier = transparency end
@@ -71,7 +97,11 @@ local function add(model)
 end
 
 crops.ChildAdded:Connect(add)
-crops.ChildRemoved:Connect(function(model) visuals[model] = nil end)
+crops.ChildRemoved:Connect(function(model)
+	local view = visuals[model]
+	if view then stopPulse(view) end
+	visuals[model] = nil
+end)
 for _, model in crops:GetChildren() do task.spawn(add, model) end
 
 while task.wait(.12) do
