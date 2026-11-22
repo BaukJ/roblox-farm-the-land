@@ -41,27 +41,58 @@ for index,divisor in {12,18,26,36,50,65,72,90} do
 	assert(Catalog.UnitPrice(crop)==math.round(crop.Price/divisor))
 end
 
-assert(Plots.Start==81 and Plots.Cost(81)==20 and Plots.Cost(81)<Plots.Cost(82))
+assert(Plots.Size==5.5 and Plots.Start==81 and Plots.Cost(81)==20 and Plots.Cost(81)<Plots.Cost(82))
 assert(#Plots.UnlockOrder==#Plots.Tiles)
+local widths={}
 for rank,id in Plots.UnlockOrder do
 	local tile=Plots.Tiles[id]
 	assert(tile.UnlockRank==rank)
-	assert((rank<=Plots.Start)==(tile.Row<=9 and math.abs(tile.X)<=4))
+	assert(tile.Height==math.floor((tile.Row-1)/3)*Plots.Step)
+	widths[tile.Row]=(widths[tile.Row] or 0)+1
+	assert((math.abs(tile.X)+.5)*Plots.Size<(56+(tile.Row-1)*Plots.Size)*math.tan(math.pi/8))
 end
-assert(Plots.LoadOwned(10,nil)==81 and Plots.LoadOwned(11,nil)==82)
-assert(Plots.LoadOwned(82,Plots.LayoutVersion)==82)
-for oldId=1,100 do
-	assert(Plots.Tiles[oldId].UnlockRank<=Plots.LoadOwned(oldId,nil))
+assert(widths[1]==5 and widths[4]==7 and widths[7]==9)
+for row=1,Plots.Depth,3 do
+	assert(widths[row]==widths[row+1] and widths[row]==widths[row+2])
+	if row>1 then assert(widths[row]>=widths[row-1]) end
 end
-local starterTree=Plots.Footprint(Plots.Index["5:0"],true)
-assert(#starterTree==81)
-for _,id in starterTree do assert(Plots.Tiles[id].UnlockRank<=Plots.Start) end
-for row=1,Plots.Depth do
-	assert(Plots.Tiles[Plots.Index[row..":0"]].Height==math.floor((row-1)/3)*Plots.Step)
+assert(not Plots.Footprint(Plots.Index["5:0"],true))
+assert(#Plots.Footprint(Plots.Index["11:0"],true)==81)
+assert(#Plots.Tiles>=335)
+local LayoutMigration=require("../src/FarmLayoutMigration")
+local apple={Kind="Apple",Started=12,GrowAt=20,ReadyAt=40,Left=7}
+local wheatPlant={Kind="Wheat",Started=24,GrowAt=36,ReadyAt=41,Left=1}
+local legacy={LayoutVersion=2,Owned=81,Crops={["13"]=apple,["310"]=wheatPlant},FarmerPlots={["310"]=true},Drops={old={Plot=310,Count=4}}}
+LayoutMigration.Apply(legacy,Plots,Catalog)
+assert(legacy.LayoutVersion==3 and legacy.Owned>=81)
+local dropsPlot=legacy.Drops.old.Plot
+assert(legacy.Crops[tostring(dropsPlot)]==wheatPlant and legacy.FarmerPlots[tostring(dropsPlot)])
+assert(legacy.Drops.old.Count==4)
+local tree=Plots.Index["11:0"]
+assert(legacy.Crops[tostring(tree)]==apple)
+for _,id in Plots.Footprint(tree,true) do assert(Plots.Tiles[id].UnlockRank<=legacy.Owned) end
+local oldOwned=legacy.Owned
+LayoutMigration.Apply(legacy,Plots,Catalog)
+assert(legacy.Owned==oldOwned and legacy.Crops[tostring(tree)]==apple)
+local second={LayoutVersion=2,Owned=230,Crops={["13"]=apple,["90"]=apple},FarmerPlots={},Drops={}}
+LayoutMigration.Apply(second,Plots,Catalog)
+local used={}
+local treeCount=0
+for id,entry in second.Crops do
+	assert(entry==apple)
+	treeCount+=1
+	for _,cell in Plots.Footprint(tonumber(id),true) do
+		assert(not used[cell] and Plots.Tiles[cell].UnlockRank<=second.Owned)
+		used[cell]=true
+	end
 end
-assert(Plots.Index["22:8"] and not Plots.Index["1:8"])
-assert(not Plots.Footprint(Plots.Index["1:0"], true))
-assert(#Plots.Footprint(Plots.Index["13:0"], true) == 81)
+assert(treeCount==2 and second.Owned>=230)
+local full={LayoutVersion=2,Owned=335,Crops={},FarmerPlots={},Drops={}}
+for id=1,335 do full.Crops[tostring(id)]=wheatPlant end
+LayoutMigration.Apply(full,Plots,Catalog)
+local plants=0
+for _,entry in full.Crops do assert(entry==wheatPlant);plants+=1 end
+assert(plants==335 and full.Owned==335)
 assert(Catalog.UnitPrice(wheat,1)==6)
 assert(Catalog.FormatCoins(.5)=="1")
 assert(Catalog.FormatCoins(100)=="100")

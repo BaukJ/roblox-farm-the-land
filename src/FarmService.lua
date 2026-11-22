@@ -1,6 +1,7 @@
 local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
 local Plots = require(Shared.FarmPlots)
+local LayoutMigration = require(script.Parent.FarmLayoutMigration)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
@@ -64,12 +65,11 @@ local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
 	if not ok or type(data) ~= "table" then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
-	data.Owned = Plots.LoadOwned(math.floor(tonumber(data.Owned) or 0),data.LayoutVersion)
-	data.LayoutVersion = Plots.LayoutVersion
 	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {"Crops","Drops","Bonuses","Farmers","FarmerPlots","FarmerSales"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	LayoutMigration.Apply(data,Plots,Catalog)
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	for id,owned in data.Farmers do
 		if not FarmerCatalog.ById[id] or owned~=true or data.Rebirths==0 then data.Farmers[id]=nil end

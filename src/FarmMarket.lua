@@ -21,10 +21,11 @@ function Market.PaintPlot(tile,tilled,api)
 			if stripe.Name=="Furrow" then stripe:Destroy() end
 		end
 	elseif not tile:FindFirstChild("Furrow") then
-		for _,x in {-1.4,0,1.4} do
+		local spacing=tile.Size.X*.28
+		for _,x in {-spacing,0,spacing} do
 			local stripe=I.new("Part")
 			stripe.Name="Furrow"
-			stripe.Size=V.new(.23,.045,4.4)
+			stripe.Size=V.new(.23,.045,surface.Size.Z-.26)
 			stripe.CFrame=surface.CFrame*CF.new(x,surface.Size.Y/2+.025,0)
 			stripe.Color=C.fromHex("694733")
 			stripe.Material=E.Material.Ground
@@ -141,7 +142,7 @@ function Market.Build(map, plots, bins, api)
 		end
 	end
 
-	local extent = 185
+	local extent = math.max(185,entryRadius+12+plots.Depth*plots.Size+4)
 	local pastureWidth = extent-entryRadius
 	local offset = (extent+entryRadius)/2
 	for _,ground in {

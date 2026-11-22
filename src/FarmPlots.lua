@@ -1,45 +1,21 @@
-local Plots = {Start = 81, LayoutVersion = 2, Size = 5, Depth = 25, Radius = 33, Step = .8, Tiles = {}, Index = {}}
+local Plots = {Start = 81, LayoutVersion = 3, Size = 5.5, Step = .8, Tiles = {}, Index = {}, UnlockOrder = {}}
+local widths = {5,7,9,9,11,11,13,13,15,15,15}
+Plots.Depth = #widths*3
 
-local function add(x, row)
-	local id = #Plots.Tiles + 1
-	Plots.Tiles[id] = {X = x, Row = row, Height = math.floor((row - 1) / 3) * Plots.Step}
-	Plots.Index[row .. ":" .. x] = id
+local function add(x, row, terrace)
+	local id = #Plots.Tiles+1
+	Plots.Tiles[id] = {X=x, Row=row, Height=(terrace-1)*Plots.Step, UnlockRank=id}
+	Plots.Index[row..":"..x] = id
+	Plots.UnlockOrder[id] = id
 end
 
-for row = 1, Plots.Depth do
-	local halfWidth = math.min(9, 1 + math.max(0, math.floor((row - 3) / 2)))
-	add(0, row)
-	for x = 1, halfWidth do
-		add(-x, row)
-		add(x, row)
+for row=1,Plots.Depth do
+	local terrace=math.ceil(row/3)
+	add(0,row,terrace)
+	for x=1,(widths[terrace]-1)/2 do
+		add(-x,row,terrace)
+		add(x,row,terrace)
 	end
-end
-
--- Keep existing plot IDs stable for planted crops and harvest drops.
-local legacyPlotCount = #Plots.Tiles
-Plots.UnlockOrder = {}
-local function unlock(id)
-	table.insert(Plots.UnlockOrder,id)
-	Plots.Tiles[id].UnlockRank=#Plots.UnlockOrder
-end
-for row = 1, 9 do
-	for _, x in {0,-1,1,-2,2,-3,3,-4,4} do
-		local key=row..":"..x
-		if not Plots.Index[key] then add(x,row) end
-		unlock(Plots.Index[key])
-	end
-end
-for id = 1, legacyPlotCount do
-	if not Plots.Tiles[id].UnlockRank then unlock(id) end
-end
-
-function Plots.LoadOwned(owned,layoutVersion)
-	if layoutVersion == Plots.LayoutVersion then
-		return math.clamp(owned,Plots.Start,#Plots.Tiles)
-	end
-	local legacyStart = 10
-	local purchased = math.clamp(owned,legacyStart,legacyPlotCount) - legacyStart
-	return math.min(Plots.Start+purchased,#Plots.Tiles)
 end
 
 function Plots.Cost(owned)
