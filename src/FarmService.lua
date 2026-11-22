@@ -8,6 +8,8 @@ local Sprint = require(script.Parent.SprintService)
 local Shop = require(script.Parent.ShopService)
 local Quests = require(script.Parent.QuestService)
 local Visual = require(script.Parent.FarmVisuals)
+local Market = require(script.Parent.FarmMarket)
+local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
 local Farms = {}
@@ -75,31 +77,21 @@ local function cell(runtime, id)
 	return runtime.Folder:FindFirstChild("Plot "..id)
 end
 
-local function paint(runtime, id, tilled)
-	local tile = cell(runtime,id)
-	tile.Color = Color3.fromHex(tilled and "865737" or "87A268")
-	tile.Material = tilled and Enum.Material.Ground or Enum.Material.Grass
-	local hasFurrows=tile:FindFirstChild("Furrow")
-	if not tilled then
-		for _,stripe in tile:GetChildren() do if stripe.Name == "Furrow" then stripe:Destroy() end end
-	elseif not hasFurrows then
-		for _,x in {-1.4,0,1.4} do
-			local furrow=Instance.new("Part")
-			furrow.Name="Furrow"
-			furrow.Size=Vector3.new(.23,.045,4.55)
-			furrow.CFrame=tile.CFrame*CFrame.new(x,tile.Size.Y/2+.025,0)
-			furrow.Color=Color3.fromHex("694733")
-			furrow.Material=Enum.Material.Ground
-			furrow.Anchored=true
-			furrow.CanCollide=false
-			furrow.CanTouch=false
-			furrow.CanQuery=false
-			furrow.Parent=tile
-		end
+local function paint(runtime,id,tilled)
+	Market.PaintPlot(cell(runtime,id),tilled,plotApi)
+end
+
+local function occupy(runtime,id,footprint,isTree)
+	for _,index in footprint do
+		runtime.Occupied[index]=id
+		if isTree then paint(runtime,index,false) end
 	end
 end
 
 local function clear(runtime)
+	for id in runtime.Occupied do
+		if Plots.Tiles[id].UnlockRank<=Plots.Start then paint(runtime,id,true) end
+	end
 	for _,model in runtime.Models do model:Destroy() end
 	for _,drop in runtime.Drops do drop:Destroy() end
 	table.clear(runtime.Models)
@@ -148,7 +140,7 @@ function Farms.Bind(p,folder,map)
 		for _,occupied in footprint do if Plots.Tiles[occupied].UnlockRank>data.Owned or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
 		data.Crops[tostring(id)]=entry
-		for _,occupied in footprint do runtime.Occupied[occupied]=id end
+		occupy(runtime,id,footprint,crop.Category=="Saplings")
 		Visual.Crop(runtime,id,entry)
 	end
 	for key,drop in data.Drops do
@@ -225,14 +217,16 @@ function Farms.Plant(p)
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,ray)
 	local tile=hit and hit.Instance
+	if tile and tile.Name=="PlotSurface" then tile=tile.Parent end
 	local id=tile and tile.Parent==runtime.Folder and tile:GetAttribute("PlotId")
 	local data=runtime.Data
 	if not id or not Plots.Tiles[id] or Plots.Tiles[id].UnlockRank>data.Owned then return "Stand on a tilled plot on your farm." end
-	if runtime.Occupied[id] then return "This plot is occupied." end
-	local footprint=Plots.Footprint(id,crop.Category=="Saplings")
-	if not footprint then return "A tree needs an empty 9 × 9 block of owned plots." end
+	local isTree=crop.Category=="Saplings"
+	if not isTree and runtime.Occupied[id] then return "This plot is occupied." end
+	local footprint=Plots.Footprint(id,isTree)
+	if not footprint then return "Not enough space" end
 	for _,index in footprint do
-		if Plots.Tiles[index].UnlockRank>data.Owned or runtime.Occupied[index] then return "A tree needs an empty 9 × 9 block of owned plots." end
+		if Plots.Tiles[index].UnlockRank>data.Owned or runtime.Occupied[index] then return "Not enough space" end
 	end
 	if not Sprint.CanMine(p,4) then return "You need more energy." end
 	Sprint.SpendMining(p,4)
@@ -240,7 +234,7 @@ function Farms.Plant(p)
 	local now=workspace:GetServerTimeNow()
 	local entry={Kind=crop.Id,Started=now,GrowAt=now+crop.Grow,ReadyAt=now+crop.Grow+crop.Ripen,Left=crop.Harvests}
 	data.Crops[tostring(id)]=entry
-	for _,index in footprint do runtime.Occupied[index]=id end
+	occupy(runtime,id,footprint,isTree)
 	Visual.Crop(runtime,id,entry)
 	Quests.Record(p,"Plant",nil,1)
 	tutorial(p,data,2,crop.Id)
@@ -282,7 +276,11 @@ function Farms.Plot(p,id)
 		end
 		entry.Left-=1
 		if entry.Left==0 then
-			for _,index in Plots.Footprint(id,crop.Category=="Saplings") do runtime.Occupied[index]=nil end
+			local isTree=crop.Category=="Saplings"
+			for _,index in Plots.Footprint(id,isTree) do
+				runtime.Occupied[index]=nil
+				if isTree then paint(runtime,index,true) end
+			end
 			data.Crops[key]=nil
 		else
 			entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen

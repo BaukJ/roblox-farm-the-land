@@ -1087,7 +1087,7 @@ local oreNote,oreTotal,oreExpires=nil,0,0
 local warningRevision=0
 local warningTween
 showToast=function(message)
- local warning=message=="Warehouse full" or message:match("^Bag full") or message:match("^You need %d")
+ local warning=message=="Not enough space" or message=="Warehouse full" or message:match("^Bag full") or message:match("^You need %d")
  if warning then
   if message:match("^Bag full") then message="Bag full" end
   if warningTween then warningTween:Cancel() end

@@ -6,6 +6,37 @@ local colors = {
 	Wood = "795235", Dark = "523C2D", Trim = "E3CC99", Plaster = "D6B792",
 }
 
+function Market.PaintPlot(tile,tilled,api)
+	local I,V,CF,C,E=api.Instance,api.Vector3,api.CFrame,api.Color3,api.Enum
+	local surface=tile:FindFirstChild("PlotSurface") or tile
+	local material=tilled and E.Material.Ground or E.Material.Grass
+	surface.Color=C.fromHex(tilled and colors.Soil or colors.Grass)
+	surface.Material=material
+	if surface~=tile then
+		tile.Color=C.fromHex(tilled and "735033" or "748D58")
+		tile.Material=material
+	end
+	if not tilled then
+		for _,stripe in tile:GetChildren() do
+			if stripe.Name=="Furrow" then stripe:Destroy() end
+		end
+	elseif not tile:FindFirstChild("Furrow") then
+		for _,x in {-1.4,0,1.4} do
+			local stripe=I.new("Part")
+			stripe.Name="Furrow"
+			stripe.Size=V.new(.23,.045,4.4)
+			stripe.CFrame=surface.CFrame*CF.new(x,surface.Size.Y/2+.025,0)
+			stripe.Color=C.fromHex("694733")
+			stripe.Material=E.Material.Ground
+			stripe.Anchored=true
+			stripe.CanCollide=false
+			stripe.CanTouch=false
+			stripe.CanQuery=false
+			stripe.Parent=tile
+		end
+	end
+end
+
 function Market.Build(map, plots, bins, api)
 	local I, V, CF, C, E, D, V2 = api.Instance, api.Vector3, api.CFrame, api.Color3, api.Enum, api.UDim2, api.Vector2
 	local function make(parent, class, name, props)
@@ -144,14 +175,17 @@ function Market.Build(map, plots, bins, api)
 		part(farm,"Entry landing",V.new(11.4,.8,13.8),f*CF.new(0,-.4,5.1),colors.Stone,E.Material.Pavement)
 		for id, tile in plots.Tiles do
 			local tilled=tile.UnlockRank<=plots.Start
-			local height=tile.Height+.4
+			local edgeDepth,edgeWidth=.16,.17
+			local height=tile.Height+.4-edgeDepth
+			local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
 			local cell=part(farm,"Plot "..id,V.new(plots.Size,height,plots.Size),
-				f*CF.new(tile.X*plots.Size,tile.Height-height/2,12+(tile.Row-.5)*plots.Size),
-				tilled and colors.Soil or colors.Grass,tilled and E.Material.Ground or E.Material.Grass)
+				top*CF.new(0,-edgeDepth-height/2,0),colors.Grass,E.Material.Grass)
 			cell:SetAttribute("PlotId",id)
-			if tilled then for _,x in {-1.4,0,1.4} do
-				part(cell,"Furrow",V.new(.23,.045,4.55),cell.CFrame*CF.new(x,height/2+.025,0),"694733",E.Material.Ground,false)
-				end end
+			local surfaceSize=plots.Size-edgeWidth*2
+			local surface=part(cell,"PlotSurface",V.new(surfaceSize,edgeDepth,surfaceSize),
+				top*CF.new(0,-edgeDepth/2,0),colors.Grass,E.Material.Grass)
+			surface:SetAttribute("PlotId",id)
+			Market.PaintPlot(cell,tilled,api)
 		end
 	end
 end

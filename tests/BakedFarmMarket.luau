@@ -8,7 +8,11 @@ for _,farm in map.Farms:GetChildren() do
 	for id,tile in plots.Tiles do
 		local part=farm["Plot "..id]
 		assert(part:GetAttribute("PlotId")==id)
-		assert(math.abs(part.CFrame.Position.Y+part.Size.Y/2-tile.Height)<.001)
+		local surface=part.PlotSurface
+		assert(surface:GetAttribute("PlotId")==id and surface.CanCollide and part.CanCollide)
+		assert(math.abs(surface.CFrame.Position.Y+surface.Size.Y/2-tile.Height)<.001)
+		assert(surface.Size.X<part.Size.X and surface.Size.Z<part.Size.Z)
+		assert(math.abs(part.CFrame.Position.Y+part.Size.Y/2-(tile.Height-.16))<.001)
 		assert((part:FindFirstChild("Furrow")~=nil) == (tile.UnlockRank<=plots.Start))
 	end
 end

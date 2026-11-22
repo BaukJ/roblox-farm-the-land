@@ -3,7 +3,8 @@ local World = {}
 local wood = Color3.fromHex("87593B")
 function World.Position(farm,id)
  local cell = farm.Folder["Plot "..id]
- return cell.Position + Vector3.yAxis * (cell.Size.Y/2)
+ local surface = cell:FindFirstChild("PlotSurface") or cell
+ return surface.Position + Vector3.yAxis * (surface.Size.Y/2)
 end
 
 local function part(parent, name, size, cf, color, collide, material)
