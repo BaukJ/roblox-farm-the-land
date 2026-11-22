@@ -960,7 +960,128 @@ local function cropTile(grid,crop,kind,size,callback)
 	return tile
 end
 
-function View.Shop(context,page,id)
+function View.InfoButton(tile,open)
+	local info=UI.Button(tile,&quot;ⓘ&quot;,UDim2.fromOffset(32,30),UDim2.new(1,-36,0,4),open)
+	info.Name=&quot;CropInfo&quot;
+	info.ZIndex=8
+	return info
+end
+
+local function duration(seconds)
+	if seconds&lt;60 then return seconds..&quot;s&quot; end
+	local minutes,remainder=math.floor(seconds/60),seconds%60
+	return minutes..&quot;m&quot;..(remainder&gt;0 and &quot; &quot;..remainder..&quot;s&quot; or &quot;&quot;)
+end
+
+function View.Details(parent,player,crop,buy,close)
+	local shade=Instance.new(&quot;TextButton&quot;)
+	shade.Name=&quot;CropDetails&quot;
+	shade.Text=&quot;&quot;
+	shade.Modal=true
+	shade.AutoButtonColor=false
+	shade.Size=UDim2.fromScale(1,1)
+	shade.BackgroundColor3=Color3.fromHex(&quot;111B1C&quot;)
+	shade.BackgroundTransparency=.32
+	shade.ZIndex=40
+	shade.Parent=parent
+	local card=Instance.new(&quot;Frame&quot;,shade)
+	card.Name=&quot;Card&quot;
+	card.AnchorPoint=Vector2.new(.5,.5)
+	card.Position=UDim2.fromScale(.5,.5)
+	card.Active=true
+	card.BackgroundColor3=Color3.fromHex(&quot;223638&quot;)
+	Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,16)
+	local border=Instance.new(&quot;UIStroke&quot;,card)
+	border.Color=Color3.fromHex(&quot;C7A06C&quot;)
+	border.Transparency=.35
+
+	local tree=crop.Category==&quot;Saplings&quot;
+	local hero=Instance.new(&quot;Frame&quot;,card)
+	hero.Size=UDim2.fromOffset(78,68)
+	hero.Position=UDim2.fromOffset(16,14)
+	hero.BackgroundColor3=Color3.fromHex(&quot;334D48&quot;)
+	Instance.new(&quot;UICorner&quot;,hero).CornerRadius=UDim.new(0,10)
+	icon(hero,crop,&quot;FarmSeed&quot;,60)
+	local name=UI.Text(card,crop.Produce,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	name.Font=Enum.Font.GothamBold
+	name.TextXAlignment=Enum.TextXAlignment.Left
+	local subtitle=UI.Text(card,tree and &quot;Sapling&quot; or &quot;Grain&quot;,UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	subtitle.TextXAlignment=Enum.TextXAlignment.Left
+	subtitle.TextColor3=Color3.fromHex(&quot;D7BE96&quot;)
+	UI.Button(card,&quot;×&quot;,UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name=&quot;CloseCropDetails&quot;
+
+	local stats=Instance.new(&quot;Frame&quot;,card)
+	stats.Name=&quot;Stats&quot;
+	stats.BackgroundTransparency=1
+	stats.Size=UDim2.new(1,-32,0,200)
+	stats.Position=UDim2.fromOffset(16,94)
+	local grid=Instance.new(&quot;UIGridLayout&quot;,stats)
+	grid.CellSize=UDim2.new(.5,-4,0,58)
+	grid.CellPadding=UDim2.fromOffset(8,8)
+	grid.SortOrder=Enum.SortOrder.LayoutOrder
+	local sellValue
+	for index,stat in {
+		{&quot;⌛&quot;,&quot;Grow time&quot;,duration(crop.Grow),&quot;83BD8E&quot;},
+		{&quot;◷&quot;,&quot;Ripen time&quot;,duration(crop.Ripen),&quot;E8BA68&quot;},
+		{&quot;✦&quot;,&quot;Yield&quot;,tostring(crop.Yield),&quot;96C8A5&quot;},
+		{&quot;↻&quot;,&quot;Harvests&quot;,tostring(crop.Harvests),&quot;B7CBDD&quot;},
+		{&quot;◉&quot;,&quot;Sell each&quot;,coins(rate(player,crop)),&quot;EDC576&quot;},
+		{&quot;▦&quot;,&quot;Plots needed&quot;,tree and &quot;3 × 3&quot; or &quot;1&quot;,&quot;D3B89A&quot;},
+	} do
+		local tile=UI.Row(stats,58)
+		tile.Name=stat[2]
+		tile.LayoutOrder=index
+		tile.BackgroundColor3=Color3.fromHex(&quot;304749&quot;)
+		local badge=UI.Text(tile,stat[1],UDim2.fromOffset(34,34),UDim2.fromOffset(8,12),20)
+		badge.Name=&quot;StatIcon&quot;
+		badge.BackgroundColor3=Color3.fromHex(&quot;223638&quot;)
+		badge.BackgroundTransparency=0
+		badge.TextColor3=Color3.fromHex(stat[4])
+		Instance.new(&quot;UICorner&quot;,badge).CornerRadius=UDim.new(0,8)
+		local label=UI.Text(tile,stat[2],UDim2.new(1,-52,0,17),UDim2.fromOffset(48,8),12)
+		label.TextXAlignment=Enum.TextXAlignment.Left
+		label.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+		local value=UI.Text(tile,stat[3],UDim2.new(1,-52,0,24),UDim2.fromOffset(48,24),16)
+		value.Name=&quot;Value&quot;
+		value.Font=Enum.Font.GothamBold
+		value.TextXAlignment=Enum.TextXAlignment.Left
+		if index==5 then sellValue=value end
+	end
+	local note=UI.Text(card,tree and &quot;Needs an empty block of owned dirt.&quot; or &quot;Harvested grain can be sold or replanted.&quot;,
+		UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
+	note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+	if buy then
+		local button=UI.Button(card,&quot;Buy  •  &quot;..coins(crop.Price),UDim2.new(1,-32,0,40),UDim2.fromOffset(16,325),buy)
+		button.Name=&quot;BuyCrop&quot;
+		button.BackgroundColor3=UI.Colors.Accent
+	end
+	local scale=Instance.new(&quot;UIScale&quot;,card)
+	local height=buy and 381 or 326
+	local function resize()
+		local viewport=shade.AbsoluteSize
+		if viewport.X&lt;1 or viewport.Y&lt;1 then return end
+		card.Size=UDim2.fromOffset(math.clamp(viewport.X-32,282,500),height)
+		scale.Scale=math.min(1,(viewport.X-20)/282,(viewport.Y-24)/height)
+	end
+	local resized=shade:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(resize)
+	local bonusChanged=player:GetAttributeChangedSignal(&quot;SellBonus_&quot;..crop.Id):Connect(function()
+		sellValue.Text=coins(rate(player,crop))
+	end)
+	shade.Destroying:Once(function() resized:Disconnect();bonusChanged:Disconnect() end)
+	card.ZIndex=41
+	for _,object in card:GetDescendants() do
+		if object:IsA(&quot;GuiObject&quot;) then
+			local depth,ancestor=1,object.Parent
+			while ancestor~=card do depth+=1;ancestor=ancestor.Parent end
+			object.ZIndex=41+depth
+		end
+	end
+	UI.DismissOutside(card,close)
+	resize()
+	return shade
+end
+
+function View.Shop(context,page)
 	local function jump(label,dest,height)
 		local row=UI.Row(context.Body,height or 56)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
@@ -983,27 +1104,13 @@ function View.Shop(context,page,id)
 		jump(&quot;Items&quot;,&quot;Items&quot;)
 		return
 	end
-	if page==&quot;Info&quot; then
-		local crop=Catalog.Crops[id]
-		jump(&quot;‹ &quot;..categoryNames[crop.Category],crop.Category)
-		local row=UI.Row(context.Body,240)
-		icon(row,crop,&quot;FarmSeed&quot;,90)
-		UI.Text(row,crop.Name..&quot;\nGrow time  &quot;..crop.Grow..&quot;s  •  Harvest time  &quot;..crop.Ripen..&quot;s\nYield  &quot;..crop.Yield..&quot;  •  Harvest count  &quot;..crop.Harvests..&quot;\nSell price each  &quot;..coins(rate(context.Player,crop))..(crop.Category==&quot;Grains&quot; and &quot;\nHarvested grain can be sold or replanted.&quot; or &quot;&quot;),
-			UDim2.new(1,-16,0,100),UDim2.fromOffset(8,94),16)
-		if crop.Category==&quot;Saplings&quot; then
-			UI.Text(row,&quot;Needs an empty 3 × 3 block of owned dirt plots.&quot;,UDim2.new(1,-16,0,34),UDim2.fromOffset(8,196),14)
-		end
-		UI.Button(context.Footer,&quot;Buy &quot;..crop.Name..&quot;  •  &quot;..coins(crop.Price),UDim2.new(1,0,0,44),UDim2.fromOffset(0,22),function() context.Send(&quot;FarmSeed&quot;,id) end)
-		return
-	end
 	jump(&quot;‹ Shop&quot;,nil)
 	local grid=context.Grid(144)
 	for _,crop in Catalog.Order[page] do
 		local row=cropTile(grid,crop,&quot;FarmSeed&quot;,70,function() context.Send(&quot;FarmSeed&quot;,crop.Id) end)
 		row.Name=&quot;Seed_&quot;..crop.Id
 		UI.Text(row,crop.Produce..&quot;\n&quot;..coins(crop.Price),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
-		local info=UI.Button(row,&quot;ⓘ&quot;,UDim2.fromOffset(30,28),UDim2.new(1,-34,0,4),function() context.Navigate(&quot;Info&quot;,crop.Id) end)
-		info.ZIndex=4
+		View.InfoButton(row,function() context.Info(crop) end)
 		UI.TutorialGlow(row,crop.Id==&quot;Wheat&quot; and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
 		context.Watch(function()
 			row.BackgroundColor3=context.Player.leaderstats.Cash.Value&gt;=crop.Price and UI.Colors.Row or Color3.fromRGB(56,61,68)
@@ -18581,7 +18688,7 @@ local farmMode=Config.FarmMode==true
 local FarmCatalog=farmMode and require(remotes.FarmCatalog)
 local FarmView=farmMode and require(remotes.FarmShopView)
 local farmBag=farmMode and player:WaitForChild(&quot;FarmBag&quot;)
-local shopPage,shopCrop,saleCrop
+local shopPage,saleCrop
 local MinerPreview=require(remotes.MinerPreview)
 local StarterGui=game:GetService(&quot;StarterGui&quot;)
 local hiddenCore={}
@@ -18644,7 +18751,7 @@ local build={Head=&quot;H1&quot;,Engine=&quot;E1&quot;,Basket=&quot;B1&quot;,Fra
 local componentPopup
 local minerPage,editingMiner,construction,confirmSell
 local showToast
-local pickaxeStats
+local pickaxeStats,cropDetails
 local refreshers={}
 local render,open
 local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
@@ -18660,7 +18767,7 @@ local upgradeGlow=Instance.new(&quot;UIStroke&quot;,warehouseUpgrades)
 upgradeGlow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 upgradeGlow.Color=Color3.fromRGB(238,201,126);upgradeGlow.Thickness=2;upgradeGlow.Enabled=false
 UI.DismissOutside(panel,function()
- if pickaxeStats then return end
+ if pickaxeStats or cropDetails then return end
  benchMode=nil;dismissedShop=nearShop;open(nil)
 end)
 UI.Responsive(gui,function(small)
@@ -18742,6 +18849,18 @@ local function tileGrid(height)
  return UI.ShopGrid(body,height)
 end
 local function tile(...) return UI.ShopTile(...) end
+local function closeCropDetails()
+ if not cropDetails then return end
+ cropDetails:Destroy()
+ cropDetails=nil
+ panel.Interactable=true
+end
+local function showCropDetails(crop,fromShop)
+ if cropDetails then return end
+ panel.Interactable=false
+ local buy=fromShop and function() request(&quot;FarmSeed&quot;,crop.Id) end or nil
+ cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails)
+end
 local function closePickaxeStats()
  if not pickaxeStats then return end
  pickaxeStats:Destroy()
@@ -19211,9 +19330,10 @@ local function drawInventory()
      local key=kind..&quot;:&quot;..crop.Id
      local n=farmBag[key].Value
      if n&gt;0 then
-      item(key,(kind==&quot;Seed&quot; and crop.Name or crop.Produce)..&quot; ×&quot;..n,&quot;Farm&quot;..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
+      local card=item(key,(kind==&quot;Seed&quot; and crop.Name or crop.Produce)..&quot; ×&quot;..n,&quot;Farm&quot;..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
        request(&quot;FarmEquip&quot;,key,&quot;Select&quot;);dismissedShop=nearShop;open(nil)
       end or nil,crop.Category)
+      FarmView.InfoButton(card,function() showCropDetails(crop,false) end)
      end
     end
    end
@@ -19439,11 +19559,12 @@ render=function()
  body.Size=UDim2.new(1,-24,1,footer.Visible and -footerHeight-62 or -54)
  updateHeader()
  if farmMode and mode==&quot;Pickaxes&quot; then
-  local function navigate(page,id) shopPage=page;shopCrop=id;body.CanvasPosition=Vector2.zero;render() end
+  local function navigate(page) shopPage=page;body.CanvasPosition=Vector2.zero;render() end
   if shopPage==&quot;Items&quot; then
    UI.Button(UI.Row(body,48),&quot;‹ Shop&quot;,UDim2.fromScale(1,1),nil,function() navigate(nil) end)
    drawUpgrades(&quot;Items&quot;)
-  else FarmView.Shop({Body=body,Footer=footer,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate},shopPage,shopCrop) end
+  else FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
+   Info=function(crop) showCropDetails(crop,true) end},shopPage) end
  elseif farmMode and mode==&quot;Farmers&quot; then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode==&quot;Sell&quot; then
@@ -19464,7 +19585,8 @@ open=function(nextMode)
   end)
  end
  closePickaxeStats()
- shopPage,shopCrop,saleCrop=nil,nil,nil
+ closeCropDetails()
+ shopPage,saleCrop=nil,nil
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
  if mode==&apos;SharedBin&apos; then body.CanvasPosition=Vector2.zero end
  player:SetAttribute(&quot;LocalMenuMode&quot;,mode)
@@ -20276,7 +20398,7 @@ local function finish(cancel)
 end
 local function beginDrag(input)
  if not gui.Enabled or not player:GetAttribute(&quot;LocalBagOpen&quot;) then return end
- if interface:FindFirstChild(&quot;PickaxeStats&quot;) then return end
+ if interface:FindFirstChild(&quot;PickaxeStats&quot;) or interface:FindFirstChild(&quot;CropDetails&quot;) then return end
  if input.UserInputType~=Enum.UserInputType.MouseButton1 and input.UserInputType~=Enum.UserInputType.Touch then return end
  local point=Vector2.new(input.Position.X,input.Position.Y)
  for _,hit in player.PlayerGui:GetGuiObjectsAtPosition(point.X,point.Y) do
@@ -20284,7 +20406,7 @@ local function beginDrag(input)
   while object and object~=player.PlayerGui do
    local key=object:GetAttribute(&quot;BeltKey&quot;)
    if key and key~=&quot;&quot; then
-    local details=object:FindFirstChild(&quot;PickaxeInfo&quot;)
+    local details=object:FindFirstChild(&quot;PickaxeInfo&quot;) or object:FindFirstChild(&quot;CropInfo&quot;)
     if details and at(point,details) then return end
     dragging={Key=key,Input=input,Start=point,Position=point,Time=os.clock(),Source=object}
     local parent=object.Parent

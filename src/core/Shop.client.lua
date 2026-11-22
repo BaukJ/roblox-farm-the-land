@@ -17,7 +17,7 @@ local farmMode=Config.FarmMode==true
 local FarmCatalog=farmMode and require(remotes.FarmCatalog)
 local FarmView=farmMode and require(remotes.FarmShopView)
 local farmBag=farmMode and player:WaitForChild("FarmBag")
-local shopPage,shopCrop,saleCrop
+local shopPage,saleCrop
 local MinerPreview=require(remotes.MinerPreview)
 local StarterGui=game:GetService("StarterGui")
 local hiddenCore={}
@@ -80,7 +80,7 @@ local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
 local componentPopup
 local minerPage,editingMiner,construction,confirmSell
 local showToast
-local pickaxeStats
+local pickaxeStats,cropDetails
 local refreshers={}
 local render,open
 local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
@@ -96,7 +96,7 @@ local upgradeGlow=Instance.new("UIStroke",warehouseUpgrades)
 upgradeGlow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 upgradeGlow.Color=Color3.fromRGB(238,201,126);upgradeGlow.Thickness=2;upgradeGlow.Enabled=false
 UI.DismissOutside(panel,function()
- if pickaxeStats then return end
+ if pickaxeStats or cropDetails then return end
  benchMode=nil;dismissedShop=nearShop;open(nil)
 end)
 UI.Responsive(gui,function(small)
@@ -178,6 +178,18 @@ local function tileGrid(height)
  return UI.ShopGrid(body,height)
 end
 local function tile(...) return UI.ShopTile(...) end
+local function closeCropDetails()
+ if not cropDetails then return end
+ cropDetails:Destroy()
+ cropDetails=nil
+ panel.Interactable=true
+end
+local function showCropDetails(crop,fromShop)
+ if cropDetails then return end
+ panel.Interactable=false
+ local buy=fromShop and function() request("FarmSeed",crop.Id) end or nil
+ cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails)
+end
 local function closePickaxeStats()
  if not pickaxeStats then return end
  pickaxeStats:Destroy()
@@ -647,9 +659,10 @@ local function drawInventory()
      local key=kind..":"..crop.Id
      local n=farmBag[key].Value
      if n>0 then
-      item(key,(kind=="Seed" and crop.Name or crop.Produce).." ×"..n,"Farm"..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
+      local card=item(key,(kind=="Seed" and crop.Name or crop.Produce).." ×"..n,"Farm"..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
        request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
       end or nil,crop.Category)
+      FarmView.InfoButton(card,function() showCropDetails(crop,false) end)
      end
     end
    end
@@ -875,11 +888,12 @@ render=function()
  body.Size=UDim2.new(1,-24,1,footer.Visible and -footerHeight-62 or -54)
  updateHeader()
  if farmMode and mode=="Pickaxes" then
-  local function navigate(page,id) shopPage=page;shopCrop=id;body.CanvasPosition=Vector2.zero;render() end
+  local function navigate(page) shopPage=page;body.CanvasPosition=Vector2.zero;render() end
   if shopPage=="Items" then
    UI.Button(UI.Row(body,48),"‹ Shop",UDim2.fromScale(1,1),nil,function() navigate(nil) end)
    drawUpgrades("Items")
-  else FarmView.Shop({Body=body,Footer=footer,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate},shopPage,shopCrop) end
+  else FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
+   Info=function(crop) showCropDetails(crop,true) end},shopPage) end
  elseif farmMode and mode=="Farmers" then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode=="Sell" then
@@ -900,7 +914,8 @@ open=function(nextMode)
   end)
  end
  closePickaxeStats()
- shopPage,shopCrop,saleCrop=nil,nil,nil
+ closeCropDetails()
+ shopPage,saleCrop=nil,nil
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
  if mode=='SharedBin' then body.CanvasPosition=Vector2.zero end
  player:SetAttribute("LocalMenuMode",mode)
