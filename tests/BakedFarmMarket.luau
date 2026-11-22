@@ -29,7 +29,16 @@ for _,descendant in map:GetDescendants() do
 end
 assert(signs.Shop and signs.Upgrades and signs.Sell and signs.Farmers and not signs.Items and not signs.Temple)
 assert(map.CampSpawn and map.PickaxeShop and map.TempleShop and map.SellShop and map.PedlarSpot)
-assert(map.FarmersShop and not map.FarmersShop.CanCollide and map.FarmerHome and map.FarmerExit)
-local door=map["Octagonal Market"].Farmers.Doorway
-assert(door.CanCollide and door.Size.Y>=5)
+assert(map.FarmersShop.BookFarmers:IsA("ProximityPrompt") and not map.FarmersShop.CanCollide)
+assert(map.FarmerHome and map.FarmerExit and map.FarmerStairs and map.FarmerHub)
+local farmers=map["Octagonal Market"].Farmers
+local door=farmers.Doorway
+assert(door.CanCollide and door.Size.X<4)
+assert(farmers["Booking Farmer"].Head and farmers["Booking counter"])
+local floor=map["Village square"]
+local floorY=floor.CFrame.Position.Y+floor.Size.Y/2
+for step=1,4 do
+	local stair=farmers["Farmers stair "..step]
+	assert(stair.CanCollide and math.abs(stair.CFrame.Position.Y+stair.Size.Y/2-(floorY-step*.6))<.001)
+end
 print("PASS: eight baked farms, unlocked furrows, smaller bins and Farmers doorway")

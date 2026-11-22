@@ -70,7 +70,18 @@ function Market.Build(map, plots, bins, api)
 	make(map,"Folder","Crops",{})
 	local inner = 36
 	local straight = inner*math.tan(math.pi/8)
-	slab(map,"Village square",inner*2,straight*2,0,floorY,0,colors.Stone,E.Material.Pavement)
+	local pitLeft,pitRight,pitBack,pitFront=-8,8,-5,7.6
+	local function aroundPit(parent,name,halfX,halfZ,y,tint,material)
+		local function area(label,left,right,back,front)
+			local section=slab(parent,label,right-left,front-back,(left+right)/2,y,(back+front)/2,tint,material)
+			if name=="Village square" then section:SetAttribute("FarmCoinFloor",true) end
+		end
+		area(name,-halfX,halfX,pitFront,halfZ)
+		area(name.." north",-halfX,halfX,-halfZ,pitBack)
+		area(name.." west",-halfX,pitLeft,pitBack,pitFront)
+		area(name.." east",pitRight,halfX,pitBack,pitFront)
+	end
+	aroundPit(map,"Village square",inner,straight,floorY,colors.Stone,E.Material.Pavement)
 	local slices = 32
 	local span = (inner-straight)/slices
 	for side=-1,1,2 do
@@ -111,10 +122,10 @@ function Market.Build(map, plots, bins, api)
 	} do
 		slab(map,ground[5],ground[3],ground[4],ground[1],-.12,ground[2],colors.Grass,E.Material.Grass)
 	end
-	slab(map,"Market foundation",2*extent,2*extent,0,floorY-.25,0,colors.Grass,E.Material.Grass)
+	aroundPit(map,"Market foundation",extent,extent,floorY-.25,colors.Grass,E.Material.Grass)
 
 	make(map,"SpawnLocation","CampSpawn",{
-		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,7),Anchored=true,CanCollide=false,
+		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,11.7),Anchored=true,CanCollide=false,
 		CanQuery=false,Neutral=true,Transparency=1,Duration=0,
 	})
 	local function shop(id, title, side, shift, recess, tint)
@@ -145,25 +156,61 @@ function Market.Build(map, plots, bins, api)
 	shop("PickaxeShop","Shop",1,-10,false,"789363")
 	shop("SellShop","Sell",1,10,false,"C18A56")
 	shop("TempleShop","Upgrades",3,13,true,"9887A2")
-	local farmerFrame=CF.Angles(0,math.pi,0)*CF.new(-13,floorY,35)
+	local below=floorY-2.4
 	local farmers=make(market,"Model","Farmers",{})
-	local function facade(name,size,x,y,z,tint,material)
-		return part(farmers,name,size,farmerFrame*CF.new(x,y,z),tint,material)
+	slab(farmers,"Lower landing",16,8,0,below,-1,colors.Stone,E.Material.Pavement)
+	for step=1,4 do
+		local depth=1.15
+		local z=pitFront-(step-.5)*depth
+		slab(farmers,"Farmers stair "..step,16,depth,0,floorY-step*.6,z,colors.Riser,E.Material.Slate)
 	end
 	for _,side in {-1,1} do
-		facade("Stone wall",V.new(3.1,6.3,3.5),side*4.4,3.15,1.3,colors.Riser,E.Material.Brick)
-		facade("Door jamb",V.new(.68,5.4,.7),side*2.95,2.7,-.45,colors.Dark,E.Material.Wood)
+		part(farmers,"Retaining wall",V.new(.48,2.4,12.6),CF.new(side*7.76,below+1.2,1.3),colors.Riser,E.Material.Brick)
+		part(farmers,"Stone rim",V.new(.56,.28,12.6),CF.new(side*7.75,floorY+.14,1.3),colors.Stone,E.Material.Slate)
 	end
-	facade("Stone lintel",V.new(11.8,1.2,3.8),0,5.85,1.18,colors.Stone,E.Material.Slate)
-	facade("Doorway",V.new(5.3,5.3,.28),0,2.65,.12,"242D2B",E.Material.SmoothPlastic)
-	letters(facade("Shop sign",V.new(7.8,1.12,.35),0,5.97,-.92,colors.Dark,E.Material.WoodPlanks),"Farmers",E.NormalId.Front)
+	local frame=CF.Angles(0,math.pi,0)
+	local function facade(name,size,x,y,z,tint,material,solid)
+		return part(farmers,name,size,CF.new(x,below+y,z)*frame,tint,material,solid)
+	end
+	facade("Stone back",V.new(15.5,5.4,.5),0,2.7,-4.63,colors.Riser,E.Material.Brick)
+	facade("Roof",V.new(15.5,.35,2.35),0,5.35,-3.73,colors.Dark,E.Material.WoodPlanks)
+	for _,x in {-7.3,-1.5,.9,7.3} do
+		facade("Timber post",V.new(.56,5.05,.6),x,2.525,-2.9,colors.Dark,E.Material.Wood)
+	end
+	facade("Stone panel",V.new(2.4,5,.55),-.3,2.5,-2.95,colors.Riser,E.Material.Brick)
+	facade("Stone jamb",V.new(1.55,5,.55),-6.55,2.5,-2.95,colors.Riser,E.Material.Brick)
+	facade("Doorway",V.new(3.65,4.45,.24),-3.94,2.225,-3.2,"252C29",E.Material.Wood)
+	facade("Booking counter",V.new(6.15,2.05,.86),4.15,1.025,-2.77,colors.Wood,E.Material.WoodPlanks)
+	facade("Windowsill",V.new(6.5,.29,1.12),4.15,2.1,-2.67,colors.Dark,E.Material.WoodPlanks)
+	local barrier=facade("Window barrier",V.new(6,2.9,.25),4.15,3.57,-2.9,"FFFFFF",E.Material.SmoothPlastic)
+	barrier.Transparency=1
+	letters(facade("Shop sign",V.new(7.6,.88,.32),0,5.05,-2.65,colors.Dark,E.Material.WoodPlanks),"Farmers",E.NormalId.Front)
+	local farmer=make(farmers,"Model","Booking Farmer",{})
+	local function figure(name,size,x,y,z,tint)
+		return part(farmer,name,size,CF.new(4.16+x,below+y,z-3.63),tint,E.Material.SmoothPlastic,false)
+	end
+	figure("Shirt",V.new(1.45,1.42,.75),0,2.27,0,"57795A")
+	figure("Apron",V.new(1.03,1.06,.13),0,2.20,.4,"CFBD92")
+	figure("Head",V.new(.81,.81,.72),0,3.38,0,"D4A477")
+	figure("Hat brim",V.new(1.36,.15,1.1),0,3.84,0,"D8BA70")
+	figure("Hat crown",V.new(.82,.33,.72),0,4,0,"D8BA70")
+	for _,x in {-.81,.81} do figure("Arm",V.new(.33,.94,.39),x,2.38,.28,"D4A477") end
+	for _,x in {-.17,.17} do figure("Eye",V.new(.08,.09,.025),x,3.43,.37,"47362E") end
+	figure("Smile",V.new(.19,.04,.025),0,3.22,.37,"795444")
 	for _,marker in {
-		{"FarmersShop",V.new(6,4,2),0,2,-3.5},
-		{"FarmerHome",V.new(.25,.25,.25),0,0,.8},
-		{"FarmerExit",V.new(.25,.25,.25),0,0,-2.8},
+		{"FarmersShop",V.new(6,3.5,1.4),V.new(4.15,below+2,-1.55)},
+		{"FarmerHome",V.one*.25,V.new(-3.94,below,-3.9)},
+		{"FarmerExit",V.one*.25,V.new(-3.94,below,-1.9)},
+		{"FarmerStairs",V.one*.25,V.new(-3.94,floorY,8.35)},
+		{"FarmerHub",V.one*.25,V.new(0,floorY,10.5)},
 	} do
-		local trigger=part(map,marker[1],marker[2],farmerFrame*CF.new(marker[3],marker[4],marker[5]),"FFFFFF",E.Material.SmoothPlastic,false)
+		local trigger=part(map,marker[1],marker[2],CF.new(marker[3]),"FFFFFF",E.Material.SmoothPlastic,false)
 		trigger.Transparency=1
+		if marker[1]=="FarmersShop" then
+			make(trigger,"ProximityPrompt","BookFarmers",{
+				ActionText="Talk",ObjectText="Farmer",MaxActivationDistance=6,RequiresLineOfSight=false,
+			})
+		end
 	end
 
 	local pip=part(map,"PedlarSpot",V.one*.2,CF.new(-11,floorY,-23),"FFFFFF",E.Material.SmoothPlastic,false)

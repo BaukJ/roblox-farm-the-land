@@ -59,7 +59,11 @@ local function startRoute(runtime,worker,stop,target)
 	-- The two side entrances share an axis with the rest benches.
 	local benchOffset=math.abs(landing.LookVector.X)>.99 and 6 or 0
 	local approach=landing:PointToWorldSpace(Vector3.new(benchOffset,1,-24))
-	local hub=Vector3.new(0,-3.2,0)
+	local hub=map.FarmerHub.Position
+	local stairs=map.FarmerStairs.Position
+	local side=approach.X<0 and -1 or 1
+	local sideFront=Vector3.new(hub.X+side*10.5,hub.Y,hub.Z)
+	local sideBack=Vector3.new(sideFront.X,hub.Y,hub.Z-17.7)
 	local route={}
 	if worker.Stop=="Home" then
 		if not worker.Model then
@@ -69,12 +73,17 @@ local function startRoute(runtime,worker,stop,target)
 			worker.Model.Parent=map
 		end
 		table.insert(route,exit)
+		table.insert(route,stairs)
 	elseif worker.Stop=="Plot" then
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
 		table.insert(route,approach)
+		if approach.Z<sideBack.Z then table.insert(route,sideBack) end
+		if approach.Z<hub.Z then table.insert(route,sideFront) end
 	end
 	table.insert(route,hub)
 	if stop=="Plot" then
+		if approach.Z<hub.Z then table.insert(route,sideFront) end
+		if approach.Z<sideBack.Z then table.insert(route,sideBack) end
 		table.insert(route,approach)
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
 		local tile=Visual.Position(runtime,target)
@@ -84,6 +93,7 @@ local function startRoute(runtime,worker,stop,target)
 	elseif stop=="Sell" then
 		table.insert(route,Vector3.new(sell.X,hub.Y,sell.Z-1.5))
 	else
+		table.insert(route,stairs)
 		table.insert(route,exit)
 		table.insert(route,home)
 	end
@@ -145,7 +155,7 @@ local function roster(runtime)
 end
 
 function Workers.Step(runtime,dt,now,find,harvest,sell)
-	if not runtime.Map:FindFirstChild("FarmerHome") then return end
+	if not runtime.Map:FindFirstChild("FarmerHub") then return end
 	if not runtime.WorkerRay then
 		local ray=RaycastParams.new()
 		ray.FilterType=Enum.RaycastFilterType.Include

@@ -957,6 +957,15 @@ VillageClick.Connect(player,function(key)
  local modes={TempleShop="Temple",PickaxeShop="Pickaxes",UpgradeShop="Upgrades",SellShop="Sell",WarehouseShop="Warehouse"}
  if modes[key] then benchMode=modes[key];dismissedShop=nil;open(benchMode) end
 end)
+if farmMode then
+ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
+  local map=workspace:FindFirstChild(Config.WorldName)
+  if who~=player or prompt.Name~="BookFarmers" or not map or prompt.Parent~=map:FindFirstChild("FarmersShop") then return end
+  dismissedShop=nil
+  open("Farmers")
+  if mode=="Farmers" then nearShop="Farmers" end
+ end)
+end
 local elapsed=0
 local bagWasFull=false
 local warehouseWasFull=false
@@ -970,11 +979,13 @@ RunService.Heartbeat:Connect(function(dt)
  local resting=map and player:GetAttribute("ProfileReady") and restingAtBench(humanoid,map)
  if not resting then benchMode=nil end
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
-  if resting then nextShop=benchMode else
+  local farmers=farmMode and mode=="Farmers" and map:FindFirstChild("FarmersShop")
+  if farmers and distance(root,farmers)<=Config.ShopRange then nextShop="Farmers"
+  elseif resting then nextShop=benchMode else
   local bins=map:FindFirstChild('SharedBins')
   if bins then for _,name in Config.BinNames do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';nextBin=name;break end end end
   if not nextShop then
-  for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"FarmersShop","Farmers"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
+  for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
   end
   local forest=map:FindFirstChild("Halloween forest");local frame=forest and forest:GetAttribute("ForestFrame")

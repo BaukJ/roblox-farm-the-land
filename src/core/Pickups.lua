@@ -56,10 +56,12 @@ function Pickups.SpawnVillageCoin()
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude
  params.FilterDescendantsInstances={}
  params.RespectCanCollide=true
+ local farm=map:GetAttribute("FarmMarket")
+ local center=farm and Vector3.new(0,floor.Position.Y,0) or floor.Position
  for attempt=1,40 do
-  local point=floor.Position+Vector3.new(random:NextNumber(-Config.CoinScatter.X,Config.CoinScatter.X),0,random:NextNumber(-Config.CoinScatter.Z,Config.CoinScatter.Z))
+  local point=center+Vector3.new(random:NextNumber(-Config.CoinScatter.X,Config.CoinScatter.X),0,random:NextNumber(-Config.CoinScatter.Z,Config.CoinScatter.Z))
   local hit=workspace:Raycast(point+Vector3.new(0,30,0),Vector3.new(0,-40,0),params)
-  if hit and hit.Instance==floor then
+  if hit and (hit.Instance==floor or farm and hit.Instance:GetAttribute("FarmCoinFloor")) then
    local coin=Instance.new("Part");coin.Name="VillageCoin";coin.Size=Vector3.new(3,1,3)
    coin.CFrame=CFrame.new(hit.Position+Vector3.new(0,.3,0));coin.Transparency=1;coin.Anchored=true;coin.CanCollide=false
    local visual=Instance.new("Part");visual.Name="Coin";visual.Shape=Enum.PartType.Cylinder;visual.Size=Vector3.new(.25,1.4,1.4)

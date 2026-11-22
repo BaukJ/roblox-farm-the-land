@@ -8,7 +8,7 @@ The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 an
 
 ## Farmers
 
-After your first rebirth, hire farmers at the Farmers doorway. Stand on planted grain to assign or unassign it. Your active farmers pick ripe assigned grain, replant one and take the rest to Sell. The fastest hires fill your available slots. Farmer slots bought with Rebirth Tokens carry over between rebirths.
+After your first rebirth, talk to the booking farmer between the benches to hire workers. Stand on planted grain to assign or unassign it. Your active farmers pick ripe assigned grain, replant one and take the rest to Sell. The fastest hires fill your available slots. Farmer slots bought with Rebirth Tokens carry over between rebirths.
 
 ## Run and build
 
