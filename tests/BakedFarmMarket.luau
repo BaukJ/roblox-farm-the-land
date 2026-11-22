@@ -29,6 +29,10 @@ for _,descendant in map:GetDescendants() do
 end
 assert(signs.Shop and signs.Upgrades and signs.Sell and signs.Farmers and not signs.Items and not signs.Temple)
 assert(map.CampSpawn and map.PickaxeShop and map.TempleShop and map.SellShop and map.PedlarSpot)
+for _,stall in {map.PickaxeShop,map.SellShop,map.TempleShop,map.SharedBins.BinLeft,map.SharedBins.BinRight} do
+	local prompt=stall.InteractHere.OpenFarmStall
+	assert(prompt:IsA("ProximityPrompt") and prompt.ActionText=="Open" and prompt.MaxActivationDistance==6)
+end
 assert(map.FarmersShop.BookFarmers:IsA("ProximityPrompt") and not map.FarmersShop.CanCollide)
 assert(map.FarmerHome and map.FarmerExit and map.FarmerStairs and map.FarmerHub)
 local farmers=map["Octagonal Market"].Farmers

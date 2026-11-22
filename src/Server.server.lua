@@ -43,14 +43,17 @@ end
 Progression.OnLevelAdvanced(LevelAnalytics.Advance)
 Commerce.Start(Merchants)
 -- The Farm world keeps the shop, spawn and seat contracts used by the shared UI.
+local market=require(script.Parent.FarmMarket)
 local map=workspace:FindFirstChild(Config.WorldName)
 if not map then
  map=Instance.new("Model")
  map.Name=Config.WorldName
- require(script.Parent.FarmMarket).Build(map,require(ReplicatedStorage.Mining.FarmPlots),require(script.Parent.SharedBinWorld),{
+ market.Build(map,require(ReplicatedStorage.Mining.FarmPlots),require(script.Parent.SharedBinWorld),{
   Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum,UDim2=UDim2,Vector2=Vector2,
  })
  map.Parent=workspace
+else
+ market.AddPrompts(map,{Instance=Instance,Vector3=Vector3})
 end
 Farm.StartWorkers()
 local eventWorld=false

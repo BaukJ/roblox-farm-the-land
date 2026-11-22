@@ -37,6 +37,34 @@ function Market.PaintPlot(tile,tilled,api)
 	end
 end
 
+function Market.AddPrompts(map,api)
+	local function attach(part,objectText,offset)
+		if not part or part:FindFirstChild("InteractHere") then return end
+		local anchor=api.Instance.new("Attachment")
+		anchor.Name="InteractHere"
+		anchor.Position=offset
+		local prompt=api.Instance.new("ProximityPrompt")
+		prompt.Name="OpenFarmStall"
+		prompt.ActionText="Open"
+		prompt.ObjectText=objectText
+		prompt.MaxActivationDistance=6
+		prompt.RequiresLineOfSight=false
+		prompt.Parent=anchor
+		anchor.Parent=part
+	end
+	for _,shop in {{"PickaxeShop","Shop"},{"SellShop","Sell"},{"TempleShop","Upgrades"}} do
+		attach(map:FindFirstChild(shop[1]),shop[2],api.Vector3.zero)
+	end
+	local bins=map:FindFirstChild("SharedBins")
+	if bins then
+		for _,name in {"BinLeft","BinRight"} do
+			-- Bin bases are rotated cylinders, so convert the world-up offset.
+			local bin=bins:FindFirstChild(name)
+			if bin then attach(bin,"Rubbish Bin",bin.CFrame:VectorToObjectSpace(api.Vector3.new(0,2,0))) end
+		end
+	end
+end
+
 function Market.Build(map, plots, bins, api)
 	local I, V, CF, C, E, D, V2 = api.Instance, api.Vector3, api.CFrame, api.Color3, api.Enum, api.UDim2, api.Vector2
 	local function make(parent, class, name, props)
@@ -239,6 +267,7 @@ function Market.Build(map, plots, bins, api)
 		{Name="BinLeft",Position=V.new(-26,floorY,-6),Scale=.66},
 		{Name="BinRight",Position=V.new(26,floorY,6),Scale=.66},
 	},api)
+	Market.AddPrompts(map,api)
 
 	local farms=make(map,"Folder","Farms",{})
 	for slot=1,8 do

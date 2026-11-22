@@ -953,19 +953,42 @@ local function distance(root,part)
 end
 local VillageClick=require(remotes.VillageClick)
 local restingAtBench=function(humanoid,map)return VillageClick.Resting(player,map)end
-VillageClick.Connect(player,function(key)
- local modes={TempleShop="Temple",PickaxeShop="Pickaxes",UpgradeShop="Upgrades",SellShop="Sell",WarehouseShop="Warehouse"}
- if modes[key] then benchMode=modes[key];dismissedShop=nil;open(benchMode) end
-end)
+local farmInteraction
 if farmMode then
+ local modes={PickaxeShop="Pickaxes",SellShop="Sell",TempleShop="Temple",FarmersShop="Farmers"}
  game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
+  if who~=player or mode or not player:GetAttribute("ProfileReady") then return end
   local map=workspace:FindFirstChild(Config.WorldName)
-  if who~=player or prompt.Name~="BookFarmers" or not map or prompt.Parent~=map:FindFirstChild("FarmersShop") then return end
+  if not map then return end
+  local target=prompt.Parent
+  if not target then return end
+  if target:IsA("Attachment") then target=target.Parent end
+  if not target then return end
+  local nextMode
+  local bin
+  if target.Parent==map and (prompt.Name=="OpenFarmStall" or target.Name=="FarmersShop" and prompt.Name=="BookFarmers") then
+   nextMode=modes[target.Name]
+  elseif prompt.Name=="OpenFarmStall" and target.Parent==map:FindFirstChild("SharedBins") and target:GetAttribute("SharedBin") then
+   nextMode="SharedBin";bin=target.Name
+  end
+  if not nextMode then return end
+  activeBin=bin
   dismissedShop=nil
-  open("Farmers")
-  if mode=="Farmers" then nearShop="Farmers" end
+  open(nextMode)
+  if mode==nextMode then
+   farmInteraction=target
+   nearShop=nextMode
+  else
+   activeBin=nil
+  end
+ end)
+else
+ VillageClick.Connect(player,function(key)
+  local modes={TempleShop="Temple",PickaxeShop="Pickaxes",UpgradeShop="Upgrades",SellShop="Sell",WarehouseShop="Warehouse"}
+  if modes[key] then benchMode=modes[key];dismissedShop=nil;open(benchMode) end
  end)
 end
+
 local elapsed=0
 local bagWasFull=false
 local warehouseWasFull=false
@@ -979,8 +1002,13 @@ RunService.Heartbeat:Connect(function(dt)
  local resting=map and player:GetAttribute("ProfileReady") and restingAtBench(humanoid,map)
  if not resting then benchMode=nil end
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
-  local farmers=farmMode and mode=="Farmers" and map:FindFirstChild("FarmersShop")
-  if farmers and distance(root,farmers)<=Config.ShopRange then nextShop="Farmers"
+  if farmMode then
+   if mode and farmInteraction and farmInteraction:IsDescendantOf(map) and distance(root,farmInteraction)<=Config.ShopRange then
+    nextShop=nearShop
+    if mode=="SharedBin" then nextBin=farmInteraction.Name end
+   else
+    farmInteraction=nil
+   end
   elseif resting then nextShop=benchMode else
   local bins=map:FindFirstChild('SharedBins')
   if bins then for _,name in Config.BinNames do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';nextBin=name;break end end end
@@ -1010,7 +1038,7 @@ RunService.Heartbeat:Connect(function(dt)
   nearShop=nextShop
   if nextShop and nextShop~=dismissedShop then open(nextShop) elseif mode~="Inventory" and mode~="Spot" then open(nil) end
  end
- if nextShop and nextShop~=dismissedShop and mode==nil then open(nextShop) end
+ if not farmMode and nextShop and nextShop~=dismissedShop and mode==nil then open(nextShop) end
  nearSpot=nextSpot
  if mode=="Spot" and (not nearSpot or nearSpot.Name~=selectedSpot) then open(nil) end
  UI.TouchAction(Actions,"ManageMiner",144,134,nearSpot~=nil and nearShop==nil and mode==nil and not player:GetAttribute("LocalMerchantActive"))
