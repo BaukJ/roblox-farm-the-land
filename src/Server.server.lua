@@ -194,8 +194,11 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   return
  end
  Controller.Stop(player)
- local message
- if category=="FarmSeed" then message=Farm.Buy(player,id)
+ local message,cue
+ if category=="FarmSeed" then
+  local tutorialPurchase
+  message,tutorialPurchase=Farm.Buy(player,id)
+  if tutorialPurchase then cue="FarmTutorialSeedBought" end
  elseif category=="FarmSell" then message=Farm.Sell(player,id,key)
  elseif category=="FarmPlot" then message=Farm.Plot(player,id)
  elseif category=="FarmEquip" then Farm.Equip(player,id,key=="Select")
@@ -253,7 +256,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EditMiner" then
   if Shop.Near(player,"MinersShop") then message=Economy.EditMiner(player,id,key) else message="Visit the miners shop." end
  end
- if message then feedback:FireClient(player,message) end
+ if message then feedback:FireClient(player,message,cue) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08) then return end

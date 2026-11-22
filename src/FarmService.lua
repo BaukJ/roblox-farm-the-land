@@ -57,6 +57,7 @@ local function tutorial(p, data, step, id)
 			pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,milestone,TutorialSteps[milestone])
 		end
 	end)
+	return true
 end
 
 local function read(p)
@@ -207,8 +208,10 @@ function Farms.Buy(p,id)
 	bunch(p,"Seed",id).Value+=1
 	Quests.Record(p,"BuySeed",nil,1)
 	local runtime=active[p]
-	tutorial(p,runtime.Data,1,id)
+	local tutorialPurchase=tutorial(p,runtime.Data,1,id)
 	setState(p,runtime)
+	local item=crop.Category=="Grains" and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
+	return "Bought 1 "..item..".",tutorialPurchase
 end
 
 function Farms.Equip(p,key,keepSelected)

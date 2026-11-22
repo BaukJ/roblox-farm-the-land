@@ -27,9 +27,14 @@ end}
 local Offers={ChestGold=function(level)return level*5000 end}
 local Progression={PlayerLevel=function(p)return p.Level end}
 local Plan={Rooms={{-80,-4,-70},{-300,-16,-145}}}
-local Models={Create=function()return {Destroy=function(self)self.Destroyed=true end,PivotTo=function(self,frame)self.Frame=frame end}end}
+local Models={Create=function(_,frame)return {Body={Position=frame.Position},Destroy=function(self)self.Destroyed=true end,PivotTo=function(self,frame)self.Frame=frame end}end}
 function Models.Countdown(model,remaining) model.Remaining=remaining end
-local workspace={}
+local farmMap
+local workspace={FindFirstChild=function() return farmMap end}
+local Instance={new=function(kind)
+ assert(kind=="ProximityPrompt")
+ return {Triggered=signal()}
+end}
 local typeof=type
 local Torches={}
 local function player(level)
@@ -93,6 +98,26 @@ local function run(Service)
  assert(torchCalls==1,'Pedlar torch discount routes once and respects cooldown')
  local wrong=Service.Spawn('Dwarf',10000);local wrongBuyer=player(3);wrongBuyer.Root.Position=wrong.Position;list={wrongBuyer};Service.Step(0,10000)
  Service.Request(wrongBuyer,'BuyTorch',wrong.Id);assert(torchCalls==1,'Dwarf must never sell discounted torches')
+ for _,p in {buyer,drinkBuyer,torchBuyer,distant,unready,wrongBuyer} do Players.PlayerRemoving:Fire(p) end
+ list={};Service.Step(0,10400)
+ local spot={Position=Vector3.new(0,0,0)}
+ farmMap={GetAttribute=function(_,name)return name=="FarmMarket" end,FindFirstChild=function(_,name)return name=="PedlarSpot" and spot or nil end}
+ local pip=Service.Spawn("Pedlar",10800)
+ local guest=player(1);guest.Root.Position=spot.Position;list={guest}
+ Service.Step(0,10800)
+ assert(pip.Prompt and pip.Prompt.ActionText=="Talk" and not pip.Holders[guest])
+ guest.Root.Position=Vector3.new(50,0,0)
+ pip.Prompt.Triggered:Fire(guest)
+ assert(not pip.Holders[guest])
+ guest.Root.Position=spot.Position
+ pip.Prompt.Triggered:Fire(guest)
+ assert(pip.Holders[guest])
+ Service.Request(guest,"Close",pip.Id)
+ Service.Step(0,10800)
+ assert(not pip.Holders[guest])
+ pip.Prompt.Triggered:Fire(guest)
+ assert(pip.Holders[guest])
+ print('PASS farm Pip requires a nearby Talk prompt and can be reopened')
  print('PASS pedlar torch encounter, holder, distance, profile, cooldown and merchant-kind guards')
  print('PASS pedlar discount routing and duplicate-summon guard')
  print('PASS shared merchant dialogue, stopped movement, expiry holds, purchase reservation races, cancellation and disconnect')

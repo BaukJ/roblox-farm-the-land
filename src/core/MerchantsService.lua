@@ -26,6 +26,11 @@ local function send(actor,player,action)
  if action=="Open" and actor.Kind=="Pedlar" then player:SetAttribute("PedlarTipTriggered",true) end
  remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player})
 end
+local function openDialogue(actor,player)
+ for _,other in pairs(actors) do if other.Holders[player] then return end end
+ actor.Holders[player]={Amount=actor.Kind=="Dwarf" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
+ send(actor,player,"Open")
+end
 local function remove(actor)
  for player in pairs(actor.Holders) do if player.Parent then send(actor,player,"Close") end end
  actor.Model:Destroy();actors[actor.Kind]=nil
@@ -42,6 +47,21 @@ function Service.Spawn(kind,now)
  local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
  actor.Model=Models.Create(kind,frame,workspace)
  actors[kind]=actor
+ if kind=="Pedlar" and spotIsFarm() then
+  local prompt=Instance.new("ProximityPrompt")
+  prompt.Name="TalkToPip"
+  prompt.ActionText="Talk"
+  prompt.ObjectText="Pip"
+  prompt.MaxActivationDistance=6
+  prompt.RequiresLineOfSight=false
+  prompt.Parent=actor.Model.Body
+  actor.Prompt=prompt
+  prompt.Triggered:Connect(function(player)
+   local r=root(player)
+   if actors.Pedlar~=actor or not r or (r.Position-prompt.Parent.Position).Magnitude>prompt.MaxActivationDistance+1 then return end
+   openDialogue(actor,player)
+  end)
+ end
  return actor
 end
 function Service.Sold(player,encounter)
@@ -97,7 +117,8 @@ function Service.Step(dt,now)
    local schedule=Config[kind];local window=math.floor(now/schedule.Interval)
    if now%schedule.Interval<schedule.Duration and windows[kind]~=window and not actors[kind] then
     windows[kind]=window
-    local actor=Service.Spawn(kind,now);actor.Expires=(window*schedule.Interval)+schedule.Duration
+    local actor=Service.Spawn(kind,now)
+    if actor then actor.Expires=(window*schedule.Interval)+schedule.Duration end
    end
   end
  end
@@ -107,14 +128,8 @@ function Service.Step(dt,now)
    if distance>Config.LeaveRange then
     actor.Dismissed[player]=nil
     if actor.Holders[player] then send(actor,player,"Close");actor.Holders[player]=nil end
-   elseif distance<=Config.TalkRange and not actor.Holders[player] and not actor.Dismissed[player] then
-    -- Never replace a dialogue with a different merchant while it is open.
-    local already=false
-    for _,other in pairs(actors) do if other~=actor and other.Holders[player] then already=true end end
-    if not already then
-     actor.Holders[player]={Amount=actor.Kind=="Dwarf" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
-     send(actor,player,"Open")
-    end
+   elseif not actor.Prompt and distance<=Config.TalkRange and not actor.Dismissed[player] then
+    openDialogue(actor,player)
    end
   end
   local remaining=math.max(0,math.ceil(actor.Expires-now))

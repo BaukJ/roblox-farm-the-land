@@ -5104,7 +5104,7 @@ function Service.RequestBread(player,pedlar)
  if pedlar then QuestRules.PedlarPurchase(player) end
  player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
  task.spawn(Profiles.Save,player,false)
- return &quot;Bread added to your bag.&quot;
+ return GameConfig.FarmMode and &quot;Bought 1 bread.&quot; or &quot;Bread added to your bag.&quot;
 end
 function Service.UseBread(player)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or (player:GetAttribute(&quot;Bread&quot;) or 0)&lt;1 then return &quot;You have no bread.&quot; end
@@ -5178,12 +5178,18 @@ function Service.BuyWithGems(player,kind,amount)
  elseif definition.Crystals then
   player:SetAttribute(&quot;PendingTeleportCrystals&quot;,(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)+definition.Crystals)
   Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
-  result=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0 and &quot;Remaining orbs are waiting at the item shop.&quot; or &quot;Village teleport orbs added to your bag.&quot;
+  local pending=(player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0)&gt;0
+  if GameConfig.FarmMode then
+   result=&quot;Bought &quot;..definition.Crystals..&quot; teleport orb&quot;..(definition.Crystals==1 and &quot;.&quot; or &quot;s.&quot;)
+   if pending then result..=&quot; Collect the remaining orbs at the item shop.&quot; end
+  else
+   result=pending and &quot;Remaining orbs are waiting at the item shop.&quot; or &quot;Village teleport orbs added to your bag.&quot;
+  end
  elseif drink then
   player:SetAttribute(&quot;PendingEnergyDrinks&quot;,(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1)
   Drinks.Deliver(player,{EnergyDrinks=1});Drinks.Sync(player)
   if kind==&quot;PedlarEnergyDrink&quot; then QuestRules.PedlarPurchase(player) end
-  result=&quot;Energy drink added to your bag.&quot;
+  result=GameConfig.FarmMode and &quot;Bought 1 energy drink.&quot; or &quot;Energy drink added to your bag.&quot;
  else
   amount=amount or math.max(player:GetAttribute(kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
   local before=player.leaderstats.Cash.Value
@@ -7086,6 +7092,7 @@ local function tutorial(p, data, step, id)
 			pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,milestone,TutorialSteps[milestone])
 		end
 	end)
+	return true
 end
 
 local function read(p)
@@ -7236,8 +7243,10 @@ function Farms.Buy(p,id)
 	bunch(p,&quot;Seed&quot;,id).Value+=1
 	Quests.Record(p,&quot;BuySeed&quot;,nil,1)
 	local runtime=active[p]
-	tutorial(p,runtime.Data,1,id)
+	local tutorialPurchase=tutorial(p,runtime.Data,1,id)
 	setState(p,runtime)
+	local item=crop.Category==&quot;Grains&quot; and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
+	return &quot;Bought 1 &quot;..item..&quot;.&quot;,tutorialPurchase
 end
 
 function Farms.Equip(p,key,keepSelected)
@@ -8707,6 +8716,11 @@ local function send(actor,player,action)
  if action==&quot;Open&quot; and actor.Kind==&quot;Pedlar&quot; then player:SetAttribute(&quot;PedlarTipTriggered&quot;,true) end
  remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player})
 end
+local function openDialogue(actor,player)
+ for _,other in pairs(actors) do if other.Holders[player] then return end end
+ actor.Holders[player]={Amount=actor.Kind==&quot;Dwarf&quot; and math.max(player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
+ send(actor,player,&quot;Open&quot;)
+end
 local function remove(actor)
  for player in pairs(actor.Holders) do if player.Parent then send(actor,player,&quot;Close&quot;) end end
  actor.Model:Destroy();actors[actor.Kind]=nil
@@ -8723,6 +8737,21 @@ function Service.Spawn(kind,now)
  local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
  actor.Model=Models.Create(kind,frame,workspace)
  actors[kind]=actor
+ if kind==&quot;Pedlar&quot; and spotIsFarm() then
+  local prompt=Instance.new(&quot;ProximityPrompt&quot;)
+  prompt.Name=&quot;TalkToPip&quot;
+  prompt.ActionText=&quot;Talk&quot;
+  prompt.ObjectText=&quot;Pip&quot;
+  prompt.MaxActivationDistance=6
+  prompt.RequiresLineOfSight=false
+  prompt.Parent=actor.Model.Body
+  actor.Prompt=prompt
+  prompt.Triggered:Connect(function(player)
+   local r=root(player)
+   if actors.Pedlar~=actor or not r or (r.Position-prompt.Parent.Position).Magnitude&gt;prompt.MaxActivationDistance+1 then return end
+   openDialogue(actor,player)
+  end)
+ end
  return actor
 end
 function Service.Sold(player,encounter)
@@ -8778,7 +8807,8 @@ function Service.Step(dt,now)
    local schedule=Config[kind];local window=math.floor(now/schedule.Interval)
    if now%schedule.Interval&lt;schedule.Duration and windows[kind]~=window and not actors[kind] then
     windows[kind]=window
-    local actor=Service.Spawn(kind,now);actor.Expires=(window*schedule.Interval)+schedule.Duration
+    local actor=Service.Spawn(kind,now)
+    if actor then actor.Expires=(window*schedule.Interval)+schedule.Duration end
    end
   end
  end
@@ -8788,14 +8818,8 @@ function Service.Step(dt,now)
    if distance&gt;Config.LeaveRange then
     actor.Dismissed[player]=nil
     if actor.Holders[player] then send(actor,player,&quot;Close&quot;);actor.Holders[player]=nil end
-   elseif distance&lt;=Config.TalkRange and not actor.Holders[player] and not actor.Dismissed[player] then
-    -- Never replace a dialogue with a different merchant while it is open.
-    local already=false
-    for _,other in pairs(actors) do if other~=actor and other.Holders[player] then already=true end end
-    if not already then
-     actor.Holders[player]={Amount=actor.Kind==&quot;Dwarf&quot; and math.max(player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
-     send(actor,player,&quot;Open&quot;)
-    end
+   elseif not actor.Prompt and distance&lt;=Config.TalkRange and not actor.Dismissed[player] then
+    openDialogue(actor,player)
    end
   end
   local remaining=math.max(0,math.ceil(actor.Expires-now))
@@ -12164,8 +12188,11 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   return
  end
  Controller.Stop(player)
- local message
- if category==&quot;FarmSeed&quot; then message=Farm.Buy(player,id)
+ local message,cue
+ if category==&quot;FarmSeed&quot; then
+  local tutorialPurchase
+  message,tutorialPurchase=Farm.Buy(player,id)
+  if tutorialPurchase then cue=&quot;FarmTutorialSeedBought&quot; end
  elseif category==&quot;FarmSell&quot; then message=Farm.Sell(player,id,key)
  elseif category==&quot;FarmPlot&quot; then message=Farm.Plot(player,id)
  elseif category==&quot;FarmEquip&quot; then Farm.Equip(player,id,key==&quot;Select&quot;)
@@ -12223,7 +12250,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;EditMiner&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.EditMiner(player,id,key) else message=&quot;Visit the miners shop.&quot; end
  end
- if message then feedback:FireClient(player,message) end
+ if message then feedback:FireClient(player,message,cue) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08) then return end
@@ -19321,6 +19348,7 @@ showToast=function(message)
 end
 local localToast=Instance.new(&quot;BindableEvent&quot;);localToast.Name=&quot;LocalToast&quot;;localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
+ if cue==&quot;FarmTutorialSeedBought&quot; and mode==&quot;Pickaxes&quot; then open(nil) end
  if cue==&quot;LevelLocked&quot; and payload==&quot;Halloween&quot; then open(&quot;HalloweenLocked&quot;);return end
  if cue==&quot;SantaGift&quot; or cue==&quot;AdventGift&quot; or cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end

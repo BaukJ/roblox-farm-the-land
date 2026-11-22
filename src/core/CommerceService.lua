@@ -126,7 +126,7 @@ function Service.RequestBread(player,pedlar)
  if pedlar then QuestRules.PedlarPurchase(player) end
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
- return "Bread added to your bag."
+ return GameConfig.FarmMode and "Bought 1 bread." or "Bread added to your bag."
 end
 function Service.UseBread(player)
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Bread") or 0)<1 then return "You have no bread." end
@@ -200,12 +200,18 @@ function Service.BuyWithGems(player,kind,amount)
  elseif definition.Crystals then
   player:SetAttribute("PendingTeleportCrystals",(player:GetAttribute("PendingTeleportCrystals") or 0)+definition.Crystals)
   Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
-  result=(player:GetAttribute("PendingTeleportCrystals") or 0)>0 and "Remaining orbs are waiting at the item shop." or "Village teleport orbs added to your bag."
+  local pending=(player:GetAttribute("PendingTeleportCrystals") or 0)>0
+  if GameConfig.FarmMode then
+   result="Bought "..definition.Crystals.." teleport orb"..(definition.Crystals==1 and "." or "s.")
+   if pending then result..=" Collect the remaining orbs at the item shop." end
+  else
+   result=pending and "Remaining orbs are waiting at the item shop." or "Village teleport orbs added to your bag."
+  end
  elseif drink then
   player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1)
   Drinks.Deliver(player,{EnergyDrinks=1});Drinks.Sync(player)
   if kind=="PedlarEnergyDrink" then QuestRules.PedlarPurchase(player) end
-  result="Energy drink added to your bag."
+  result=GameConfig.FarmMode and "Bought 1 energy drink." or "Energy drink added to your bag."
  else
   amount=amount or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
   local before=player.leaderstats.Cash.Value
