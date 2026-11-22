@@ -31,8 +31,10 @@ function Codec.Capture(player)
  data.OreDropOffOwned=player:GetAttribute("OreDropOffOwned")==true
  data.Minecart=Cart.Capture(player)
  data.DailyQuests=player:GetAttribute("DailyQuests") or ""
- data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
- data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
+ if not Config.FarmMode then
+  data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
+  data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
+ end
  data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
  data.AutoRunEnabled=player:GetAttribute("AutoRunEnabled")==true
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
@@ -121,8 +123,10 @@ function Codec.Apply(player,data)
  player:SetAttribute("OnboardingAnalyticsStep",Rules.Integer(analyticsStep,4) and analyticsStep or -1)
  local reached=data.LevelAnalyticsReached
  player:SetAttribute("LevelAnalyticsReached",Rules.Integer(reached,Config.MaxPlayerLevel) and reached>0 and reached or nil)
- player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")
- player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
+ if not Config.FarmMode then
+  player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")
+  player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
+ end
  local quests=QuestRules.Decode(data.DailyQuests)
  player:SetAttribute("DailyQuests",quests and QuestRules.Encode(quests) or "")
  local cart=player:FindFirstChild("MinecartOres")

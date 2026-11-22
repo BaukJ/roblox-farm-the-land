@@ -11,6 +11,11 @@ local Visual = require(script.Parent.FarmVisuals)
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
 local Farms = {}
+if not Shared:FindFirstChild("FarmHarvestFX") then
+	local remote=Instance.new("RemoteEvent")
+	remote.Name="FarmHarvestFX"
+	remote.Parent=Shared
+end
 local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
@@ -195,6 +200,7 @@ function Farms.Plot(p,id,selected)
 		if not Sprint.CanMine(p,4) then return "You need more energy." end
 		Sprint.SpendMining(p,4)
 		local crop=Catalog.Crops[entry.Kind]
+		Visual.Harvest(runtime,id)
 		local count=math.min(space(p),crop.Yield)
 		bunch(p,"Produce",entry.Kind).Value+=count
 		if count<crop.Yield then
@@ -215,8 +221,8 @@ function Farms.Plot(p,id,selected)
 		Quests.Record(p,"Harvest",nil,1)
 		tutorial(p,data,3,crop.Id)
 	else
-		local crop,kind=Catalog.Item(selected)
-		if not crop or kind~="Seed" or bunch(p,kind,crop.Id).Value==0 then return "Select a seed or sapling from your Bag." end
+		local crop,kind=Catalog.Plantable(selected)
+		if not crop or bunch(p,kind,crop.Id).Value==0 then return "Select seeds, grain or a sapling from your Bag." end
 		local footprint=Plots.Footprint(id,crop.Category=="Saplings")
 		if not footprint then return "A tree needs an empty 9 × 9 block of owned plots." end
 		for _,index in footprint do

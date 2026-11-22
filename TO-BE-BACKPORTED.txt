@@ -1,5 +1,7 @@
 Changes to bring back to Mining Valley
 
+- Optional session-only toolbelt reconciliation and immediate refill for stock-based items (src/core/ToolbeltRules.lua, src/core/ToolbeltService.lua). Mining Valley can retain its existing saved shortcuts.
+
 - Let SharedBinWorld.Build take a Scale per placement (src/core/SharedBinWorld.lua). The default retains the existing bin size.
 - Allow a placed PedlarSpot to override the default Pip position (src/core/MerchantsService.lua) so the same encounter works in other maps.
 - Let the shared leaderboard builder accept an optional frame and scale (src/LeaderboardBoard.lua) for different market layouts.

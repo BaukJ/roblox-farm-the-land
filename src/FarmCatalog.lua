@@ -6,6 +6,7 @@ local function add(category, id, name, produce, price, grow, ripen, yield, harve
 		Grow = grow, Ripen = ripen, Yield = yield, Harvests = harvests,
 		UnitPrice = price / divisor, Color = color,
 	}
+	if category=="Grains" then crop.Name="Bag of "..produce:lower().." seeds" end
 	Catalog.Crops[id] = crop
 	table.insert(Catalog.Order[category], crop)
 end
@@ -46,7 +47,11 @@ function Catalog.Round(value)
 	return math.round(value*100)/100
 end
 function Catalog.UnitPrice(crop,rank)
-	return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
+	function Catalog.Plantable(key)
+	local crop,kind=Catalog.Item(key)
+	if crop and (kind=="Seed" or crop.Category=="Grains" and kind=="Produce") then return crop,kind end
+end
+return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
 end
 function Catalog.FormatCoins(value)
 	if value<1000 then return (string.format("%.2f",value):gsub("%.?(0+)$","")) end
@@ -55,6 +60,14 @@ end
 function Catalog.Item(key)
 	if typeof(key)~="string" then return end
 	local kind,id=key:match("^(%a+):(%w+)$")
-	if kind=="Seed" or kind=="Produce" then return Catalog.Crops[id],kind end
+	if kind=="Seed" or kind=="Produce" then function Catalog.Plantable(key)
+	local crop,kind=Catalog.Item(key)
+	if crop and (kind=="Seed" or crop.Category=="Grains" and kind=="Produce") then return crop,kind end
+end
+return Catalog.Crops[id],kind end
+end
+function Catalog.Plantable(key)
+	local crop,kind=Catalog.Item(key)
+	if crop and (kind=="Seed" or crop.Category=="Grains" and kind=="Produce") then return crop,kind end
 end
 return Catalog

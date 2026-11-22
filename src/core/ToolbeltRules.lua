@@ -24,7 +24,20 @@ function Belt.Has(player,key)
  return stack~=nil and stack.Count>0
 end
 function Belt.Owned(player)
- local result={};local picks=player:FindFirstChild("Pickaxes")
+ local result={}
+ if Farm then
+  for _,kind in {"Seed","Produce"} do
+   for _,category in {"Grains","Saplings"} do
+    for _,crop in Farm.Order[category] do
+     local key=kind..":"..crop.Id
+     if Farm.Plantable(key) and Belt.Has(player,key) then table.insert(result,key) end
+    end
+   end
+  end
+  for _,key in Belt.Supplies do if Belt.Has(player,key) then table.insert(result,key) end end
+  return result
+ end
+ local picks=player:FindFirstChild("Pickaxes")
  if picks then
   local items=picks:GetChildren()
   table.sort(items,function(a,b) return a.Name<b.Name end)
@@ -59,10 +72,11 @@ function Belt.EncodeSuppressed(suppressed)
  local result={};for key in suppressed do table.insert(result,key) end;table.sort(result);return table.concat(result,",")
 end
 function Belt.Reconcile(player,slots,suppressed)
+ if Farm then suppressed={} end
  local used={}
  for i=1,10 do
   local key=Rules.PickaxeKey(player,slots[i] or "")
-  if key~="" and not used[key] and (Belt.IsSupply(key) or Belt.IsOre(key) or Belt.IsFarmItem(key) or Belt.Has(player,key)) then used[key]=true else key="" end
+  if key~="" and not used[key] and (Belt.Has(player,key) or not Farm and (Belt.IsSupply(key) or Belt.IsOre(key))) then used[key]=true else key="" end
   slots[i]=key
  end
  for key in suppressed do if not Belt.Has(player,key) or used[key] then suppressed[key]=nil end end
@@ -81,7 +95,7 @@ function Belt.Edit(player,old,suppressed,requested)
   local key=requested[i]
   if typeof(key)~="string" then return end
   if key~="" then
-   if seen[key] or not Belt.Has(player,key) and not ((Belt.IsSupply(key) or Belt.IsOre(key) or Belt.IsFarmItem(key)) and table.find(old,key)) then return end
+   if seen[key] or not Belt.Has(player,key) and (Farm or not ((Belt.IsSupply(key) or Belt.IsOre(key)) and table.find(old,key))) then return end
    seen[key]=true
   end
   nextSlots[i]=key

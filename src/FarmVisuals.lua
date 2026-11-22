@@ -51,6 +51,76 @@ local function leaf(parent, name, size, position, color)
 	return item
 end
 
+local grainArt = {
+	Wheat={7,1.6,.6,"spike","769650"}, Barley={7,1.8,.57,"awn","91A660"},
+	Oats={6,1.6,.68,"droop","85A45E"}, Rye={5,2.35,.48,"spike","576E4B"},
+	Rice={8,1.42,.55,"droop","62A65D"}, Millet={5,1.45,.56,"cluster","80A155"},
+	Corn={3,2.55,.82,"ear","527B40"}, Sorghum={4,2.1,.67,"cluster","657D4C"},
+	Teff={9,1.3,.59,"spray","9AA667"}, Quinoa={5,1.85,.7,"spray","728951"},
+	Amaranth={4,2.05,.65,"droop","754D55"}, GoldenCorn={3,2.8,.82,"ear","8D9D48"},
+	SunRice={7,1.75,.7,"droop","A9AB57"}, MoonMillet={5,1.62,.66,"cluster","557D78"},
+}
+
+local function grain(model,crop,pos,fruit)
+	local count,tall,spread,style,greenHex=table.unpack(grainArt[crop.Id])
+	local green=Color3.fromHex(greenHex)
+	local function piece(name,size,center,tint,lean,angle)
+		local p=leaf(model,name,size,center,tint)
+		p.CFrame*=CFrame.Angles(0,angle or 0,lean or 0)
+		return p
+	end
+	for i=1,count do
+		local angle=i*2.4
+		local distance=(.35+(i%3)*.55)*spread
+		local direction=Vector3.new(math.cos(angle),0,math.sin(angle))
+		local base=pos+direction*distance
+		local height=tall*(.82+(i%4)*.07)
+		local width=style=="ear" and .17 or .09
+		local stem=part(model,"Growth",Vector3.new(width,height,width),base+Vector3.yAxis*height/2,green)
+		stem.CanQuery=false
+		piece("Growth",style=="ear" and Vector3.new(1.05,.2,.48) or Vector3.new(.66,.12,.25),
+			base+direction*.27+Vector3.yAxis*(height*.45),green,.33,angle)
+		local tip=base+Vector3.yAxis*height
+		if style=="ear" then
+			piece("Growth",Vector3.new(.82,.2,.37),base-direction*.2+Vector3.yAxis*(height*.64),green,-.44,angle)
+			piece("Fruit",Vector3.new(.36,.72,.37),base+direction*.19+Vector3.yAxis*(height*.72),fruit,-.3,angle)
+			piece("Fruit",Vector3.new(.16,.36,.16),tip,fruit,.15,angle)
+		elseif style=="droop" then
+			piece("Growth",Vector3.new(.47,.08,.12),tip+direction*.21,green,-.45,angle)
+			for j=1,3 do
+				piece("Fruit",Vector3.new(.14,.31,.16),tip+direction*(.12+j*.13)-Vector3.yAxis*(j*.085),fruit,-.42,angle)
+			end
+		elseif style=="cluster" or style=="spray" then
+			local size=style=="cluster" and Vector3.new(.36,.45,.32) or Vector3.new(.14,.27,.16)
+			for j=-1,1 do
+				piece("Fruit",size,tip+direction*(j*.17)+Vector3.yAxis*(.18-math.abs(j)*.1),fruit,j*.36,angle)
+			end
+		else
+			local head=style=="awn" and Vector3.new(.22,.86,.22) or Vector3.new(.29,.59,.27)
+			piece("Fruit",head,tip,fruit,i%2==0 and -.12 or .12,angle)
+			if style=="awn" then
+				piece("Fruit",Vector3.new(.065,.53,.065),tip+direction*.1+Vector3.yAxis*.4,fruit,.18,angle)
+			end
+		end
+	end
+end
+
+function World.Harvest(farm,id)
+	local model=farm.Models[id]
+	if not model then return end
+	local pieces={}
+	for _,node in model:GetChildren() do
+		if node.Name=="Fruit" then table.insert(pieces,{node.CFrame,node.Size,node.Color}) end
+	end
+	local center=World.Position(farm,id)
+	for _,viewer in game.Players:GetPlayers() do
+		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position-center).Magnitude<65 then
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,model:GetAttribute("Tree"))
+		end
+	end
+end
+
 function World.Crop(farm, id, entry)
 	local previous = farm.Models[id]
 	if previous and entry then
@@ -93,15 +163,7 @@ function World.Crop(farm, id, entry)
 		end
 		leaf(model, "Growth", Vector3.one * 4.6, pos + Vector3.yAxis * 8, green)
 	else
-		for i = 1, 7 do
-			local angle = i * 2.4
-			local base = pos + Vector3.new(math.cos(angle) * (i % 3) * .56, 0, math.sin(angle) * (i % 3) * .56)
-			local height = 1.25 + i % 3 * .4
-			local stem = part(model, "Growth", Vector3.new(.11, height, .11), base + Vector3.yAxis * height / 2, green)
-			stem.CanQuery = false
-			leaf(model, "Growth", Vector3.new(.62, .16, .22), base + Vector3.new(.23, height * .52, 0), green)
-			leaf(model, "Fruit", Vector3.new(.35, .62, .35), base + Vector3.yAxis * height, fruit)
-		end
+		grain(model,crop,pos,fruit)
 	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = farm.Root

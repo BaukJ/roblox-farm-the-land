@@ -63,7 +63,7 @@ while task.wait(.12) do
 			for _, fruit in view.Fruit do
 				fruit.LocalTransparencyModifier = stage < 2 and 1 or 0
 				fruit.Material = stage == 2 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-				fruit.Color = stage == 2 and model:GetAttribute("Tint"):Lerp(gold, .55) or model:GetAttribute("Tint")
+				fruit.Color = stage == 2 and model:GetAttribute("Tint"):Lerp(gold, .22) or model:GetAttribute("Tint")
 			end
 		end
 	end

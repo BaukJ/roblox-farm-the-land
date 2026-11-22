@@ -58,6 +58,8 @@ local samples={
  ChestPickup={&quot;rbxasset://sounds/volume_slider.ogg&quot;,.35,1.3},
  MiningHit={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.5,.65},
  OreScatter={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.18,1.65},
+ FarmCut={&quot;rbxasset://sounds/action_footsteps_plastic.mp3&quot;,.24,1.7,.22,{0,2,-6}},
+ FarmFruitFall={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.28,1.25,.25,{2,-2,-5}},
  SnowballThrow={&quot;rbxasset://sounds/action_falling.ogg&quot;,.42,1.7},
  SnowballSplat={&quot;rbxasset://sounds/impact_water.mp3&quot;,.5,1.45},
  ElfStartle={&quot;rbxasset://sounds/ouch.ogg&quot;,.45,1.65},
@@ -750,6 +752,7 @@ local function add(category, id, name, produce, price, grow, ripen, yield, harve
 		Grow = grow, Ripen = ripen, Yield = yield, Harvests = harvests,
 		UnitPrice = price / divisor, Color = color,
 	}
+	if category==&quot;Grains&quot; then crop.Name=&quot;Bag of &quot;..produce:lower()..&quot; seeds&quot; end
 	Catalog.Crops[id] = crop
 	table.insert(Catalog.Order[category], crop)
 end
@@ -790,7 +793,11 @@ function Catalog.Round(value)
 	return math.round(value*100)/100
 end
 function Catalog.UnitPrice(crop,rank)
-	return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
+	function Catalog.Plantable(key)
+	local crop,kind=Catalog.Item(key)
+	if crop and (kind==&quot;Seed&quot; or crop.Category==&quot;Grains&quot; and kind==&quot;Produce&quot;) then return crop,kind end
+end
+return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
 end
 function Catalog.FormatCoins(value)
 	if value&lt;1000 then return (string.format(&quot;%.2f&quot;,value):gsub(&quot;%.?(0+)$&quot;,&quot;&quot;)) end
@@ -799,7 +806,15 @@ end
 function Catalog.Item(key)
 	if typeof(key)~=&quot;string&quot; then return end
 	local kind,id=key:match(&quot;^(%a+):(%w+)$&quot;)
-	if kind==&quot;Seed&quot; or kind==&quot;Produce&quot; then return Catalog.Crops[id],kind end
+	if kind==&quot;Seed&quot; or kind==&quot;Produce&quot; then function Catalog.Plantable(key)
+	local crop,kind=Catalog.Item(key)
+	if crop and (kind==&quot;Seed&quot; or crop.Category==&quot;Grains&quot; and kind==&quot;Produce&quot;) then return crop,kind end
+end
+return Catalog.Crops[id],kind end
+end
+function Catalog.Plantable(key)
+	local crop,kind=Catalog.Item(key)
+	if crop and (kind==&quot;Seed&quot; or crop.Category==&quot;Grains&quot; and kind==&quot;Produce&quot;) then return crop,kind end
 end
 return Catalog
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmPlots</string><ProtectedString name="Source">local Plots = {Start = 10, Size = 5, Depth = 25, Radius = 33, Step = .8, Tiles = {}, Index = {}}
@@ -874,7 +889,7 @@ function View.Shop(context,page,id)
 		jump(&quot;‹ &quot;..crop.Category,crop.Category)
 		local row=UI.Row(context.Body,240)
 		icon(row,crop,&quot;FarmSeed&quot;,90)
-		UI.Text(row,crop.Name..&quot;\nGrow time  &quot;..crop.Grow..&quot;s  •  Harvest time  &quot;..crop.Ripen..&quot;s\nYield  &quot;..crop.Yield..&quot;  •  Harvest count  &quot;..crop.Harvests..&quot;\nSell price each  &quot;..coins(rate(context.Player,crop)),
+		UI.Text(row,crop.Name..&quot;\nGrow time  &quot;..crop.Grow..&quot;s  •  Harvest time  &quot;..crop.Ripen..&quot;s\nYield  &quot;..crop.Yield..&quot;  •  Harvest count  &quot;..crop.Harvests..&quot;\nSell price each  &quot;..coins(rate(context.Player,crop))..(crop.Category==&quot;Grains&quot; and &quot;\nHarvested grain can be sold or replanted.&quot; or &quot;&quot;),
 			UDim2.new(1,-16,0,100),UDim2.fromOffset(8,94),16)
 		if crop.Category==&quot;Saplings&quot; then
 			UI.Text(row,&quot;Needs an empty 9 × 9 block of owned plots.&quot;,UDim2.new(1,-16,0,34),UDim2.fromOffset(8,196),14)
@@ -2694,7 +2709,20 @@ function Belt.Has(player,key)
  return stack~=nil and stack.Count&gt;0
 end
 function Belt.Owned(player)
- local result={};local picks=player:FindFirstChild(&quot;Pickaxes&quot;)
+ local result={}
+ if Farm then
+  for _,kind in {&quot;Seed&quot;,&quot;Produce&quot;} do
+   for _,category in {&quot;Grains&quot;,&quot;Saplings&quot;} do
+    for _,crop in Farm.Order[category] do
+     local key=kind..&quot;:&quot;..crop.Id
+     if Farm.Plantable(key) and Belt.Has(player,key) then table.insert(result,key) end
+    end
+   end
+  end
+  for _,key in Belt.Supplies do if Belt.Has(player,key) then table.insert(result,key) end end
+  return result
+ end
+ local picks=player:FindFirstChild(&quot;Pickaxes&quot;)
  if picks then
   local items=picks:GetChildren()
   table.sort(items,function(a,b) return a.Name&lt;b.Name end)
@@ -2729,10 +2757,11 @@ function Belt.EncodeSuppressed(suppressed)
  local result={};for key in suppressed do table.insert(result,key) end;table.sort(result);return table.concat(result,&quot;,&quot;)
 end
 function Belt.Reconcile(player,slots,suppressed)
+ if Farm then suppressed={} end
  local used={}
  for i=1,10 do
   local key=Rules.PickaxeKey(player,slots[i] or &quot;&quot;)
-  if key~=&quot;&quot; and not used[key] and (Belt.IsSupply(key) or Belt.IsOre(key) or Belt.IsFarmItem(key) or Belt.Has(player,key)) then used[key]=true else key=&quot;&quot; end
+  if key~=&quot;&quot; and not used[key] and (Belt.Has(player,key) or not Farm and (Belt.IsSupply(key) or Belt.IsOre(key))) then used[key]=true else key=&quot;&quot; end
   slots[i]=key
  end
  for key in suppressed do if not Belt.Has(player,key) or used[key] then suppressed[key]=nil end end
@@ -2751,7 +2780,7 @@ function Belt.Edit(player,old,suppressed,requested)
   local key=requested[i]
   if typeof(key)~=&quot;string&quot; then return end
   if key~=&quot;&quot; then
-   if seen[key] or not Belt.Has(player,key) and not ((Belt.IsSupply(key) or Belt.IsOre(key) or Belt.IsFarmItem(key)) and table.find(old,key)) then return end
+   if seen[key] or not Belt.Has(player,key) and (Farm or not ((Belt.IsSupply(key) or Belt.IsOre(key)) and table.find(old,key))) then return end
    seen[key]=true
   end
   nextSlots[i]=key
@@ -6465,6 +6494,11 @@ local Visual = require(script.Parent.FarmVisuals)
 local Http = game:GetService(&quot;HttpService&quot;)
 local Analytics = game:GetService(&quot;AnalyticsService&quot;)
 local Farms = {}
+if not Shared:FindFirstChild(&quot;FarmHarvestFX&quot;) then
+	local remote=Instance.new(&quot;RemoteEvent&quot;)
+	remote.Name=&quot;FarmHarvestFX&quot;
+	remote.Parent=Shared
+end
 local active = {}
 local TutorialSteps = {&quot;Joined Farm the Land&quot;,&quot;Bought wheat seed&quot;,&quot;Planted wheat&quot;,&quot;Harvested wheat&quot;,&quot;Sold wheat&quot;}
 
@@ -6649,6 +6683,7 @@ function Farms.Plot(p,id,selected)
 		if not Sprint.CanMine(p,4) then return &quot;You need more energy.&quot; end
 		Sprint.SpendMining(p,4)
 		local crop=Catalog.Crops[entry.Kind]
+		Visual.Harvest(runtime,id)
 		local count=math.min(space(p),crop.Yield)
 		bunch(p,&quot;Produce&quot;,entry.Kind).Value+=count
 		if count&lt;crop.Yield then
@@ -6669,8 +6704,8 @@ function Farms.Plot(p,id,selected)
 		Quests.Record(p,&quot;Harvest&quot;,nil,1)
 		tutorial(p,data,3,crop.Id)
 	else
-		local crop,kind=Catalog.Item(selected)
-		if not crop or kind~=&quot;Seed&quot; or bunch(p,kind,crop.Id).Value==0 then return &quot;Select a seed or sapling from your Bag.&quot; end
+		local crop,kind=Catalog.Plantable(selected)
+		if not crop or bunch(p,kind,crop.Id).Value==0 then return &quot;Select seeds, grain or a sapling from your Bag.&quot; end
 		local footprint=Plots.Footprint(id,crop.Category==&quot;Saplings&quot;)
 		if not footprint then return &quot;A tree needs an empty 9 × 9 block of owned plots.&quot; end
 		for _,index in footprint do
@@ -6822,6 +6857,76 @@ local function leaf(parent, name, size, position, color)
 	return item
 end
 
+local grainArt = {
+	Wheat={7,1.6,.6,&quot;spike&quot;,&quot;769650&quot;}, Barley={7,1.8,.57,&quot;awn&quot;,&quot;91A660&quot;},
+	Oats={6,1.6,.68,&quot;droop&quot;,&quot;85A45E&quot;}, Rye={5,2.35,.48,&quot;spike&quot;,&quot;576E4B&quot;},
+	Rice={8,1.42,.55,&quot;droop&quot;,&quot;62A65D&quot;}, Millet={5,1.45,.56,&quot;cluster&quot;,&quot;80A155&quot;},
+	Corn={3,2.55,.82,&quot;ear&quot;,&quot;527B40&quot;}, Sorghum={4,2.1,.67,&quot;cluster&quot;,&quot;657D4C&quot;},
+	Teff={9,1.3,.59,&quot;spray&quot;,&quot;9AA667&quot;}, Quinoa={5,1.85,.7,&quot;spray&quot;,&quot;728951&quot;},
+	Amaranth={4,2.05,.65,&quot;droop&quot;,&quot;754D55&quot;}, GoldenCorn={3,2.8,.82,&quot;ear&quot;,&quot;8D9D48&quot;},
+	SunRice={7,1.75,.7,&quot;droop&quot;,&quot;A9AB57&quot;}, MoonMillet={5,1.62,.66,&quot;cluster&quot;,&quot;557D78&quot;},
+}
+
+local function grain(model,crop,pos,fruit)
+	local count,tall,spread,style,greenHex=table.unpack(grainArt[crop.Id])
+	local green=Color3.fromHex(greenHex)
+	local function piece(name,size,center,tint,lean,angle)
+		local p=leaf(model,name,size,center,tint)
+		p.CFrame*=CFrame.Angles(0,angle or 0,lean or 0)
+		return p
+	end
+	for i=1,count do
+		local angle=i*2.4
+		local distance=(.35+(i%3)*.55)*spread
+		local direction=Vector3.new(math.cos(angle),0,math.sin(angle))
+		local base=pos+direction*distance
+		local height=tall*(.82+(i%4)*.07)
+		local width=style==&quot;ear&quot; and .17 or .09
+		local stem=part(model,&quot;Growth&quot;,Vector3.new(width,height,width),base+Vector3.yAxis*height/2,green)
+		stem.CanQuery=false
+		piece(&quot;Growth&quot;,style==&quot;ear&quot; and Vector3.new(1.05,.2,.48) or Vector3.new(.66,.12,.25),
+			base+direction*.27+Vector3.yAxis*(height*.45),green,.33,angle)
+		local tip=base+Vector3.yAxis*height
+		if style==&quot;ear&quot; then
+			piece(&quot;Growth&quot;,Vector3.new(.82,.2,.37),base-direction*.2+Vector3.yAxis*(height*.64),green,-.44,angle)
+			piece(&quot;Fruit&quot;,Vector3.new(.36,.72,.37),base+direction*.19+Vector3.yAxis*(height*.72),fruit,-.3,angle)
+			piece(&quot;Fruit&quot;,Vector3.new(.16,.36,.16),tip,fruit,.15,angle)
+		elseif style==&quot;droop&quot; then
+			piece(&quot;Growth&quot;,Vector3.new(.47,.08,.12),tip+direction*.21,green,-.45,angle)
+			for j=1,3 do
+				piece(&quot;Fruit&quot;,Vector3.new(.14,.31,.16),tip+direction*(.12+j*.13)-Vector3.yAxis*(j*.085),fruit,-.42,angle)
+			end
+		elseif style==&quot;cluster&quot; or style==&quot;spray&quot; then
+			local size=style==&quot;cluster&quot; and Vector3.new(.36,.45,.32) or Vector3.new(.14,.27,.16)
+			for j=-1,1 do
+				piece(&quot;Fruit&quot;,size,tip+direction*(j*.17)+Vector3.yAxis*(.18-math.abs(j)*.1),fruit,j*.36,angle)
+			end
+		else
+			local head=style==&quot;awn&quot; and Vector3.new(.22,.86,.22) or Vector3.new(.29,.59,.27)
+			piece(&quot;Fruit&quot;,head,tip,fruit,i%2==0 and -.12 or .12,angle)
+			if style==&quot;awn&quot; then
+				piece(&quot;Fruit&quot;,Vector3.new(.065,.53,.065),tip+direction*.1+Vector3.yAxis*.4,fruit,.18,angle)
+			end
+		end
+	end
+end
+
+function World.Harvest(farm,id)
+	local model=farm.Models[id]
+	if not model then return end
+	local pieces={}
+	for _,node in model:GetChildren() do
+		if node.Name==&quot;Fruit&quot; then table.insert(pieces,{node.CFrame,node.Size,node.Color}) end
+	end
+	local center=World.Position(farm,id)
+	for _,viewer in game.Players:GetPlayers() do
+		local root=viewer.Character and viewer.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+		if root and (root.Position-center).Magnitude&lt;65 then
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,model:GetAttribute(&quot;Tree&quot;))
+		end
+	end
+end
+
 function World.Crop(farm, id, entry)
 	local previous = farm.Models[id]
 	if previous and entry then
@@ -6864,15 +6969,7 @@ function World.Crop(farm, id, entry)
 		end
 		leaf(model, &quot;Growth&quot;, Vector3.one * 4.6, pos + Vector3.yAxis * 8, green)
 	else
-		for i = 1, 7 do
-			local angle = i * 2.4
-			local base = pos + Vector3.new(math.cos(angle) * (i % 3) * .56, 0, math.sin(angle) * (i % 3) * .56)
-			local height = 1.25 + i % 3 * .4
-			local stem = part(model, &quot;Growth&quot;, Vector3.new(.11, height, .11), base + Vector3.yAxis * height / 2, green)
-			stem.CanQuery = false
-			leaf(model, &quot;Growth&quot;, Vector3.new(.62, .16, .22), base + Vector3.new(.23, height * .52, 0), green)
-			leaf(model, &quot;Fruit&quot;, Vector3.new(.35, .62, .35), base + Vector3.yAxis * height, fruit)
-		end
+		grain(model,crop,pos,fruit)
 	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = farm.Root
@@ -9293,8 +9390,10 @@ function Codec.Capture(player)
  data.OreDropOffOwned=player:GetAttribute(&quot;OreDropOffOwned&quot;)==true
  data.Minecart=Cart.Capture(player)
  data.DailyQuests=player:GetAttribute(&quot;DailyQuests&quot;) or &quot;&quot;
- data.ToolbeltSlots=player:GetAttribute(&quot;ToolbeltSlots&quot;) or &quot;&quot;
- data.ToolbeltSuppressed=player:GetAttribute(&quot;ToolbeltSuppressed&quot;) or &quot;&quot;
+ if not Config.FarmMode then
+  data.ToolbeltSlots=player:GetAttribute(&quot;ToolbeltSlots&quot;) or &quot;&quot;
+  data.ToolbeltSuppressed=player:GetAttribute(&quot;ToolbeltSuppressed&quot;) or &quot;&quot;
+ end
  data.AutoMineEnabled=player:GetAttribute(&quot;AutoMineEnabled&quot;)==true
  data.AutoRunEnabled=player:GetAttribute(&quot;AutoRunEnabled&quot;)==true
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
@@ -9383,8 +9482,10 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;OnboardingAnalyticsStep&quot;,Rules.Integer(analyticsStep,4) and analyticsStep or -1)
  local reached=data.LevelAnalyticsReached
  player:SetAttribute(&quot;LevelAnalyticsReached&quot;,Rules.Integer(reached,Config.MaxPlayerLevel) and reached&gt;0 and reached or nil)
- player:SetAttribute(&quot;ToolbeltSlots&quot;,typeof(data.ToolbeltSlots)==&quot;string&quot; and #data.ToolbeltSlots&lt;=2048 and data.ToolbeltSlots or &quot;&quot;)
- player:SetAttribute(&quot;ToolbeltSuppressed&quot;,typeof(data.ToolbeltSuppressed)==&quot;string&quot; and #data.ToolbeltSuppressed&lt;=32768 and data.ToolbeltSuppressed or &quot;&quot;)
+ if not Config.FarmMode then
+  player:SetAttribute(&quot;ToolbeltSlots&quot;,typeof(data.ToolbeltSlots)==&quot;string&quot; and #data.ToolbeltSlots&lt;=2048 and data.ToolbeltSlots or &quot;&quot;)
+  player:SetAttribute(&quot;ToolbeltSuppressed&quot;,typeof(data.ToolbeltSuppressed)==&quot;string&quot; and #data.ToolbeltSuppressed&lt;=32768 and data.ToolbeltSuppressed or &quot;&quot;)
+ end
  local quests=QuestRules.Decode(data.DailyQuests)
  player:SetAttribute(&quot;DailyQuests&quot;,quests and QuestRules.Encode(quests) or &quot;&quot;)
  local cart=player:FindFirstChild(&quot;MinecartOres&quot;)
@@ -12311,6 +12412,19 @@ function Belt.Bind(player)
  local function update() Belt.Update(player) end
  for _,key in Rules.Supplies do player:GetAttributeChangedSignal(key):Connect(update) end
  player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(update)
+ local farmBag=player:FindFirstChild(&quot;FarmBag&quot;)
+ if farmBag then
+  local queued=false
+  local function stockChanged()
+   if queued then return end
+   queued=true
+   task.defer(function()
+    queued=false
+    if player.Parent then update() end
+   end)
+  end
+  for _,stock in farmBag:GetChildren() do stock.Changed:Connect(stockChanged) end
+ end
  local function itemAdded(item) item:GetAttributeChangedSignal(&quot;Durability&quot;):Connect(update);update() end
  player.Pickaxes.ChildAdded:Connect(itemAdded);player.Pickaxes.ChildRemoved:Connect(update)
  for _,item in player.Pickaxes:GetChildren() do itemAdded(item) end
@@ -14628,11 +14742,106 @@ while task.wait(.12) do
 			for _, fruit in view.Fruit do
 				fruit.LocalTransparencyModifier = stage &lt; 2 and 1 or 0
 				fruit.Material = stage == 2 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-				fruit.Color = stage == 2 and model:GetAttribute(&quot;Tint&quot;):Lerp(gold, .55) or model:GetAttribute(&quot;Tint&quot;)
+				fruit.Color = stage == 2 and model:GetAttribute(&quot;Tint&quot;):Lerp(gold, .22) or model:GetAttribute(&quot;Tint&quot;)
 			end
 		end
 	end
 end
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmHarvest</string><ProtectedString name="Source">local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local Audio=require(shared.Audio)
+local Run=game:GetService(&quot;RunService&quot;)
+local Debris=game:GetService(&quot;Debris&quot;)
+local world=workspace:WaitForChild(&quot;MiningValley&quot;)
+local effects={}
+local rng=Random.new()
+local ground=RaycastParams.new()
+ground.FilterType=Enum.RaycastFilterType.Include
+ground.FilterDescendantsInstances={world}
+ground.RespectCanCollide=true
+
+local function soundAt(center,cue)
+	local anchor=Instance.new(&quot;Part&quot;)
+	anchor.Name=&quot;Harvest audio&quot;
+	anchor.Size=Vector3.one*.2
+	anchor.Position=center
+	anchor.Anchored=true
+	anchor.Transparency=1
+	anchor.CanCollide=false
+	anchor.CanTouch=false
+	anchor.CanQuery=false
+	anchor.Parent=workspace
+	Audio.Play(cue,anchor)
+	Debris:AddItem(anchor,2)
+end
+
+shared:WaitForChild(&quot;FarmHarvestFX&quot;).OnClientEvent:Connect(function(center,parts,tree)
+	if not tree then soundAt(center,&quot;FarmCut&quot;) end
+	local landed=false
+	for _,spec in parts do
+		local frame,size,color=table.unpack(spec)
+		if #effects&gt;=180 then break end
+		local part=Instance.new(&quot;Part&quot;)
+		part.Name=tree and &quot;Falling fruit&quot; or &quot;Falling grain&quot;
+		part.Shape=Enum.PartType.Ball
+		part.Size=size
+		part.Color=color
+		part.CFrame=frame
+		part.Anchored=true
+		part.CanCollide=false
+		part.CanTouch=false
+		part.CanQuery=false
+		part.CastShadow=false
+		part.Parent=workspace
+		local direction=Vector3.new(frame.X-center.X,0,frame.Z-center.Z)
+		local sideways=direction.Magnitude&gt;.01 and direction.Unit or Vector3.xAxis
+		table.insert(effects,{
+			Part=part,Position=frame.Position,Rotation=frame.Rotation,
+			Velocity=sideways*rng:NextNumber(1.3,3.3)+Vector3.yAxis*rng:NextNumber(.2,1.8),
+			Spin=Vector3.new(rng:NextNumber(-5,5),rng:NextNumber(-4,4),rng:NextNumber(-6,6)),
+			Radius=math.min(size.X,size.Y,size.Z)*.5,Age=0,
+			Land=function()
+				if landed then return end
+				landed=true
+				soundAt(center,tree and &quot;FarmFruitFall&quot; or &quot;OreScatter&quot;)
+			end,
+		})
+	end
+end)
+
+Run.RenderStepped:Connect(function(dt)
+	dt=math.min(dt,.05)
+	for i=#effects,1,-1 do
+		local effect=effects[i]
+		effect.Age+=dt
+		if effect.Age&gt;=1.65 then
+			effect.Part:Destroy()
+			table.remove(effects,i)
+			continue
+		end
+		if not effect.Resting then
+			effect.Velocity-=Vector3.yAxis*(32*dt)
+			local move=effect.Velocity*dt
+			local position=effect.Position+move
+			local hit=workspace:Raycast(effect.Position,move-Vector3.yAxis*effect.Radius,ground)
+			if hit and effect.Velocity.Y&lt;0 then
+				position=hit.Position+hit.Normal*effect.Radius
+				effect.Land()
+				if effect.Bounced then
+					effect.Resting=true
+					effect.Rotation*=CFrame.Angles(0,0,.7)
+				else
+					effect.Bounced=true
+					local flat=Vector3.new(effect.Velocity.X,0,effect.Velocity.Z)
+					effect.Velocity=flat*.45+Vector3.yAxis*math.max(1,-effect.Velocity.Y*.25)
+				end
+			end
+			effect.Position=position
+			effect.Rotation*=CFrame.Angles(effect.Spin.X*dt,effect.Spin.Y*dt,effect.Spin.Z*dt)
+			effect.Part.CFrame=CFrame.new(position)*effect.Rotation
+		end
+		effect.Part.Transparency=math.clamp((effect.Age-1.05)/.6,0,1)
+	end
+end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmPlay</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local Input=game:GetService(&quot;UserInputService&quot;)
 local Pathfinding=game:GetService(&quot;PathfindingService&quot;)
@@ -14665,8 +14874,8 @@ local price=UI.Text(marker,&quot;&quot;,UDim2.fromScale(1,1),nil,14)
 price.TextColor3=UI.Colors.Gold
 price.TextStrokeTransparency=.25
 local copy={
-	&quot;Buy a wheat seed for ◉ 1 at the Shop.&quot;,
-	&quot;Select wheat seed in your Bag, then tap or click a plot on your farm.&quot;,
+	&quot;Buy a bag of wheat seeds for ◉ 1 at the Shop.&quot;,
+	&quot;Select your wheat seeds, then tap or click a plot on your farm.&quot;,
 	&quot;Wait for the gold bar to fill, then harvest your wheat.&quot;,
 	&quot;Sell your wheat at the Sell stall.&quot;,
 }
@@ -17512,7 +17721,7 @@ local function drawInventory()
      local key=kind..&quot;:&quot;..crop.Id
      local n=farmBag[key].Value
      if n&gt;0 then
-      item(key,(kind==&quot;Seed&quot; and crop.Name or crop.Produce)..&quot; ×&quot;..n,&quot;Farm&quot;..kind,Color3.fromHex(crop.Color),key,kind==&quot;Seed&quot; and function()
+      item(key,(kind==&quot;Seed&quot; and crop.Name or crop.Produce)..&quot; ×&quot;..n,&quot;Farm&quot;..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
        player:SetAttribute(&quot;LocalFarmSeed&quot;,key);dismissedShop=nearShop;open(nil)
       end or nil,crop.Category)
      end
@@ -17775,9 +17984,9 @@ local equipBelt=Instance.new(&quot;BindableEvent&quot;);equipBelt.Name=&quot;Equ
 equipBelt.Event:Connect(function(key)
  if typeof(key)~=&quot;string&quot; then return end
  if farmMode then
-  local crop,kind=FarmCatalog.Item(key)
+  local crop=FarmCatalog.Item(key)
   if crop then
-   if kind==&quot;Seed&quot; and farmBag[key].Value&gt;0 then
+   if FarmCatalog.Plantable(key) and farmBag[key].Value&gt;0 then
     if player:GetAttribute(&quot;LocalFarmSeed&quot;)==key then player:SetAttribute(&quot;LocalFarmSeed&quot;,nil) else player:SetAttribute(&quot;LocalFarmSeed&quot;,key) end
     if mode==&quot;Inventory&quot; then dismissedShop=nearShop;open(nil) end
    end
