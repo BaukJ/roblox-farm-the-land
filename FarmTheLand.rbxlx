@@ -15911,13 +15911,36 @@ game:GetService(&apos;RunService&apos;).Heartbeat:Connect(function()
  if heading==&apos;&apos; then detail.Position=UDim2.fromScale(.05,.1);detail.Size=UDim2.fromScale(.9,.8)
  else detail.Position=UDim2.fromScale(.05,.5);detail.Size=UDim2.fromScale(.9,.38) end
 end)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmGrowth</string><ProtectedString name="Source">local Shared = game:GetService(&quot;ReplicatedStorage&quot;):WaitForChild(&quot;Mining&quot;)
-local UI = require(Shared.UI)
-local player = game:GetService(&quot;Players&quot;).LocalPlayer
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmGrowth</string><ProtectedString name="Source">local player = game:GetService(&quot;Players&quot;).LocalPlayer
 local crops = workspace:WaitForChild(&quot;MiningValley&quot;):WaitForChild(&quot;Crops&quot;)
 local visuals = {}
 local gold = Color3.fromHex(&quot;FFCC60&quot;)
 local green = Color3.fromHex(&quot;6BC665&quot;)
+local goldTrack = Color3.fromHex(&quot;6B5020&quot;)
+local greenTrack = Color3.fromHex(&quot;315933&quot;)
+
+local function update(model, view, now)
+	local start, grow, ready = model:GetAttribute(&quot;Started&quot;), model:GetAttribute(&quot;GrowAt&quot;), model:GetAttribute(&quot;ReadyAt&quot;)
+	if not start or not grow or not ready then return end
+	local stage = now &lt; grow and 0 or (now &lt; ready and 1 or 2)
+	local from, untilTime = stage == 0 and start or grow, stage == 0 and grow or ready
+	local progress = math.clamp((now - from) / math.max(.01, untilTime - from), 0, 1)
+	local scale = stage == 0 and math.floor((.18 + .82 * progress) * 12) / 12 or 1
+	if view.Scale ~= scale then
+		view.Scale = scale
+		model:ScaleTo(scale)
+	end
+	view.Bar.Enabled = model:GetAttribute(&quot;Owner&quot;) == player.UserId
+	view.Fill.Size = UDim2.new(math.max(progress, 2 / 53), 0, 1, 0)
+	if stage ~= view.Stage then
+		view.Stage = stage
+		view.Track.BackgroundColor3 = stage == 0 and greenTrack or goldTrack
+		view.Fill.BackgroundColor3 = stage == 0 and green or gold
+		view.ReadyGlow.Enabled = stage == 2
+	end
+	local transparency = stage == 0 and 1 or (stage == 1 and 1 - progress * .65 or 0)
+	for _, fruit in view.Fruit do fruit.LocalTransparencyModifier = transparency end
+end
 
 local function add(model)
 	local anchor = model:WaitForChild(&quot;Anchor&quot;, 5)
@@ -15929,23 +15952,35 @@ local function add(model)
 	bar.Size = UDim2.fromOffset(53, 7)
 	bar.MaxDistance = 39
 	bar.AlwaysOnTop = true
+	bar.LightInfluence = 0
+	bar.Enabled = false
 	bar.Parent = anchor
 	local track = Instance.new(&quot;Frame&quot;)
+	track.Name = &quot;Track&quot;
 	track.Size = UDim2.fromScale(1, 1)
-	track.BackgroundColor3 = UI.Colors.Panel
 	track.BorderSizePixel = 0
 	track.Parent = bar
 	Instance.new(&quot;UICorner&quot;, track).CornerRadius = UDim.new(1, 0)
+	local readyGlow = Instance.new(&quot;UIStroke&quot;)
+	readyGlow.Name = &quot;ReadyGlow&quot;
+	readyGlow.Thickness = 3
+	readyGlow.Color = gold
+	readyGlow.Transparency = .32
+	readyGlow.Enabled = false
+	readyGlow.Parent = track
 	local fill = Instance.new(&quot;Frame&quot;)
+	fill.Name = &quot;Fill&quot;
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BorderSizePixel = 0
 	fill.Parent = track
 	Instance.new(&quot;UICorner&quot;, fill).CornerRadius = UDim.new(1, 0)
 	local fruits = {}
 	for _, child in model:GetChildren() do
-		if child.Name == &quot;Fruit&quot; then fruits[child] = child.Color end
+		if child.Name == &quot;Fruit&quot; then table.insert(fruits, child) end
 	end
-	visuals[model] = {Bar = bar, Fill = fill, Fruit = fruits, Stage = -1, Scale = -1}
+	local view = {Bar = bar, Track = track, Fill = fill, ReadyGlow = readyGlow, Fruit = fruits, Stage = -1, Scale = -1}
+	visuals[model] = view
+	update(model, view, workspace:GetServerTimeNow())
 end
 
 crops.ChildAdded:Connect(add)
@@ -15954,32 +15989,7 @@ for _, model in crops:GetChildren() do task.spawn(add, model) end
 
 while task.wait(.12) do
 	local now = workspace:GetServerTimeNow()
-	for model, view in visuals do
-		local start, grow, ready = model:GetAttribute(&quot;Started&quot;), model:GetAttribute(&quot;GrowAt&quot;), model:GetAttribute(&quot;ReadyAt&quot;)
-		if not start or not grow or not ready then continue end
-		local stage = now &lt; grow and 0 or (now &lt; ready and 1 or 2)
-		local from, untilTime = stage == 0 and start or grow, stage == 0 and grow or ready
-		local progress = math.clamp((now - from) / math.max(.01, untilTime - from), 0, 1)
-		local scale = stage == 0 and math.floor((.18 + .82 * progress) * 12) / 12 or 1
-		if view.Scale ~= scale then
-			view.Scale = scale
-			model:ScaleTo(scale)
-		end
-		view.Bar.Enabled = model:GetAttribute(&quot;Owner&quot;) == player.UserId
-		view.Fill.Size = UDim2.fromScale(progress, 1)
-		view.Fill.BackgroundColor3 = stage == 0 and green or gold
-		if stage == 1 then
-			for fruit in view.Fruit do fruit.LocalTransparencyModifier = 1 - progress * .65 end
-		end
-		if stage ~= view.Stage then
-			view.Stage = stage
-			for fruit, color in view.Fruit do
-				fruit.LocalTransparencyModifier = stage &lt; 2 and 1 or 0
-				fruit.Material = stage == 2 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-				fruit.Color = stage == 2 and color:Lerp(gold, .22) or color
-			end
-		end
-	end
+	for model, view in visuals do update(model, view, now) end
 end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmHarvest</string><ProtectedString name="Source">local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local Audio=require(shared.Audio)
