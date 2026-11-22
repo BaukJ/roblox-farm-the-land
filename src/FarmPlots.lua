@@ -2,7 +2,7 @@ local Plots = {Start = 10, Size = 5, Depth = 25, Radius = 33, Step = .8, Tiles =
 
 local function add(x, row)
 	local id = #Plots.Tiles + 1
-	Plots.Tiles[id] = {X = x, Row = row, Height = math.floor((row - 1) / 5) * Plots.Step}
+	Plots.Tiles[id] = {X = x, Row = row, Height = math.floor((row - 1) / 3) * Plots.Step}
 	Plots.Index[row .. ":" .. x] = id
 end
 

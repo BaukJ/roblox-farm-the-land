@@ -13,9 +13,9 @@ for _, category in {"Grains", "Saplings"} do
 end
 
 assert(Plots.Start == 10 and Plots.Cost(10) < Plots.Cost(11))
-assert(Plots.Tiles[Plots.Index["5:0"]].Height == 0)
-assert(Plots.Tiles[Plots.Index["6:0"]].Height == .8)
-assert(Plots.Tiles[Plots.Index["11:0"]].Height == 1.6)
+for row=1,Plots.Depth do
+	assert(Plots.Tiles[Plots.Index[row..":0"]].Height==math.floor((row-1)/3)*Plots.Step)
+end
 assert(Plots.Index["22:8"] and not Plots.Index["1:8"])
 assert(not Plots.Footprint(Plots.Index["1:0"], true))
 assert(#Plots.Footprint(Plots.Index["13:0"], true) == 81)

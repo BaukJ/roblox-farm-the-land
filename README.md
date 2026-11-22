@@ -1,6 +1,6 @@
 # Farm the Land
 
-Farm the Land starts from Mining Valley's working place and shared interface. The checked-in place uses a sunken octagonal market with eight terraced farms. The market's Shop, Sell and Upgrades panels use the fork’s shared interface. Grow crops on your own farm, sell produce from the Bag, and spend Rebirth Tokens on permanent sell bonuses. The first Farm rules are in `src/FarmCatalog.lua` and `src/FarmPlots.lua`. They define the $1 wheat start, widening five-row terraces and tree footprints. The server owns planting, growth deadlines, harvest overflow, wallet transactions and saved plots.
+Farm the Land starts from Mining Valley's working place and shared interface. The checked-in place uses a sunken octagonal market with eight terraced farms. The market's Shop, Sell and Upgrades panels use the fork’s shared interface. Grow crops on your own farm, sell produce from the Bag, and spend Rebirth Tokens on permanent sell bonuses. The first Farm rules are in `src/FarmCatalog.lua` and `src/FarmPlots.lua`. They define the $1 wheat start, widening three-row terraces and tree footprints. The server owns planting, growth deadlines, harvest overflow, wallet transactions and saved plots.
 
 **For Codex: read [AGENTS.md](AGENTS.md) first.** The canonical repository is `D:\work\roblox\farm-the-land`. The earlier standalone prototype is on the local `prototype` branch. Record shared fixes in [TO-BE-BACKPORTED.txt](TO-BE-BACKPORTED.txt).
 
