@@ -108,10 +108,14 @@ end
 function Service.Start()
  if started then return end;started=true
  local map=workspace:WaitForChild(Config.WorldName)
- if not map:FindFirstChild("Village leaderboard") then
-  if Config.FarmMode then
-   Board.Upgrade(map,{Frame=CFrame.lookAt(Vector3.new(-20,-4.3,-29),Vector3.new(-10,-4.3,-17)),Scale=.58,Farm=true})
-  else Board.Upgrade(map) end
+ local board=map:FindFirstChild("Village leaderboard")
+ if Config.FarmMode then
+  local frame,scale=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
+  if not board or board:GetAttribute("BoardFrame")~=frame then
+   Board.Upgrade(map,{Frame=frame,Scale=scale,Farm=true})
+  end
+ elseif not board then
+  Board.Upgrade(map)
  end
  Profiles.OnSaved(Service.Saved)
  if Run:IsStudio() then status="All-time list unavailable"

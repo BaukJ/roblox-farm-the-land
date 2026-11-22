@@ -2,6 +2,8 @@ local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmerCatalog)
 local Visual=require(script.Parent.FarmVisuals)
 local Workers={}
+local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
+local leaderboardZ=boardFrame.Position.Z
 
 local function workerModel(runtime,definition)
 	local model=Instance.new("Model")
@@ -64,6 +66,8 @@ local function startRoute(runtime,worker,stop,target)
 	local side=approach.X<0 and -1 or 1
 	local sideFront=Vector3.new(hub.X+side*10.5,hub.Y,hub.Z)
 	local sideBack=Vector3.new(sideFront.X,hub.Y,hub.Z-24)
+	local boardBypass=Vector3.new(sideFront.X,hub.Y,leaderboardZ-2.5)
+	local bypass=approach.Z<leaderboardZ and math.abs(approach.X)<math.abs(boardBypass.X)
 	local route={}
 	if worker.Stop=="Home" then
 		if not worker.Model then
@@ -77,6 +81,7 @@ local function startRoute(runtime,worker,stop,target)
 	elseif worker.Stop=="Plot" then
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
 		table.insert(route,approach)
+		if bypass then table.insert(route,boardBypass) end
 		if approach.Z<sideBack.Z then table.insert(route,sideBack) end
 		if approach.Z<hub.Z then table.insert(route,sideFront) end
 	end
@@ -84,6 +89,7 @@ local function startRoute(runtime,worker,stop,target)
 	if stop=="Plot" then
 		if approach.Z<hub.Z then table.insert(route,sideFront) end
 		if approach.Z<sideBack.Z then table.insert(route,sideBack) end
+		if bypass then table.insert(route,boardBypass) end
 		table.insert(route,approach)
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
 		local tile=Visual.Position(runtime,target)

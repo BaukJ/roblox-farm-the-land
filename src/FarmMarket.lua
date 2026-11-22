@@ -1,10 +1,18 @@
 local Market = {}
 local floorY = -3.2
 local entryRadius = 44
+local leaderboardZ = -22.5
+local leaderboardScale = .58
 local colors = {
 	Stone = "C2AB8B", Riser = "AA9275", Grass = "87A268", Soil = "865737",
 	Wood = "795235", Dark = "523C2D", Trim = "E3CC99", Plaster = "D6B792",
 }
+
+function Market.LeaderboardPlacement(api)
+	local V,C=api.Vector3,api.CFrame
+	local origin=V.new(0,floorY-2*leaderboardScale,leaderboardZ)
+	return C.lookAt(origin,origin+V.new(0,0,1)),leaderboardScale
+end
 
 function Market.PaintPlot(tile,tilled,api)
 	local I,V,CF,C,E=api.Instance,api.Vector3,api.CFrame,api.Color3,api.Enum
@@ -254,7 +262,8 @@ function Market.Build(map, plots, bins, api)
 	local pip=part(map,"PedlarSpot",V.one*.2,CF.new(-11,floorY,-23),"FFFFFF",E.Material.SmoothPlastic,false)
 	pip.Transparency=1
 	for _,x in {-17,17} do
-		local frame=CF.new(x,floorY,0)
+		local seatPosition=V.new(x,floorY,0)
+		local frame=CF.lookAt(seatPosition,V.new(0,floorY,leaderboardZ))
 		make(map,"Seat","Rest Bench",{
 			Size=V.new(6,.5,2.4),CFrame=frame*CF.new(0,1.35,0),Color=C.fromHex(colors.Wood),
 			Material=E.Material.WoodPlanks,Anchored=true,
