@@ -7,3 +7,5 @@ Changes to bring back to Mining Valley
 - Let the shared leaderboard builder accept an optional frame and scale (src/LeaderboardBoard.lua) for different market layouts.
 
 - Make editable-world source hashing independent of LF/CRLF in Build.ps1. A clean checkout rejected the inherited bake even though the Lua sources matched the bake byte-for-byte after line-ending conversion. New manifests use LF; existing LF and CRLF hashes still validate.
+
+- Share the responsive shop grid in UI.ShopGrid (src/core/UI.lua) so other shop screens can reuse the same tile layout.

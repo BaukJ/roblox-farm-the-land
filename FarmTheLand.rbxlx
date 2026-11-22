@@ -850,7 +850,9 @@ return Plots
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmShopView</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local BagModel=require(Shared.BagModel)
 local View={}
+local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Saplings=&quot;Saplings&quot;}
 
 local function icon(row,crop,kind,size)
 	local image=UI.Preview(row,kind,Color3.fromHex(crop.Color),crop.Category)
@@ -865,21 +867,37 @@ local function rate(player,crop)
 	return Catalog.UnitPrice(crop,player:GetAttribute(&quot;SellBonus_&quot;..crop.Id))
 end
 
+local function cropTile(grid,crop,kind,size,callback)
+	local tile=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,callback)
+	tile.LayoutOrder=#grid:GetChildren()
+	icon(tile,crop,kind,size)
+	return tile
+end
+
 function View.Shop(context,page,id)
 	local function jump(label,dest)
 		local row=UI.Row(context.Body,56)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
 	end
 	if not page then
-		local grains=jump(&quot;Grains&quot;,&quot;Grains&quot;)
+		local function categoryButton(category,preview)
+			local button=jump(&quot;&quot;,category)
+			button.Name=category
+			local art=preview(button)
+			art.Size=UDim2.fromOffset(52,52)
+			art.Position=UDim2.new(.5,-127,0,2)
+			UI.Text(button,categoryNames[category],UDim2.fromOffset(200,56),UDim2.new(.5,-75,0,0),16)
+			return button
+		end
+		local grains=categoryButton(&quot;Grains&quot;,function(button) return BagModel.Preview(button,0) end)
 		UI.TutorialGlow(grains,context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
-		jump(&quot;Saplings&quot;,&quot;Saplings&quot;)
+		categoryButton(&quot;Saplings&quot;,function(button) return UI.Preview(button,&quot;FarmTree&quot;) end)
 		jump(&quot;Items&quot;,&quot;Items&quot;)
 		return
 	end
 	if page==&quot;Info&quot; then
 		local crop=Catalog.Crops[id]
-		jump(&quot;‹ &quot;..crop.Category,crop.Category)
+		jump(&quot;‹ &quot;..categoryNames[crop.Category],crop.Category)
 		local row=UI.Row(context.Body,240)
 		icon(row,crop,&quot;FarmSeed&quot;,90)
 		UI.Text(row,crop.Name..&quot;\nGrow time  &quot;..crop.Grow..&quot;s  •  Harvest time  &quot;..crop.Ripen..&quot;s\nYield  &quot;..crop.Yield..&quot;  •  Harvest count  &quot;..crop.Harvests..&quot;\nSell price each  &quot;..coins(rate(context.Player,crop))..(crop.Category==&quot;Grains&quot; and &quot;\nHarvested grain can be sold or replanted.&quot; or &quot;&quot;),
@@ -893,17 +911,42 @@ function View.Shop(context,page,id)
 	jump(&quot;‹ Shop&quot;,nil)
 	local grid=context.Grid(144)
 	for _,crop in Catalog.Order[page] do
-		local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() context.Send(&quot;FarmSeed&quot;,crop.Id) end)
+		local row=cropTile(grid,crop,&quot;FarmSeed&quot;,70,function() context.Send(&quot;FarmSeed&quot;,crop.Id) end)
 		row.Name=&quot;Seed_&quot;..crop.Id
-		row.LayoutOrder=#grid:GetChildren()
-		icon(row,crop,&quot;FarmSeed&quot;,70)
-		UI.Text(row,crop.Name..&quot;\n&quot;..coins(crop.Price),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
+		UI.Text(row,crop.Produce..&quot;\n&quot;..coins(crop.Price),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		local info=UI.Button(row,&quot;ⓘ&quot;,UDim2.fromOffset(30,28),UDim2.new(1,-34,0,4),function() context.Navigate(&quot;Info&quot;,crop.Id) end)
 		info.ZIndex=4
 		UI.TutorialGlow(row,crop.Id==&quot;Wheat&quot; and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
 		context.Watch(function()
 			row.BackgroundColor3=context.Player.leaderstats.Cash.Value&gt;=crop.Price and UI.Colors.Row or Color3.fromRGB(56,61,68)
 		end)
+	end
+end
+
+function View.SellBonuses(body,player,category,buy)
+	local grid=UI.ShopGrid(body,144)
+	grid.LayoutOrder=#body:GetChildren()
+	for _,crop in Catalog.Order[category] do
+		local tile=cropTile(grid,crop,&quot;FarmProduce&quot;,64,function() buy(crop.Id) end)
+		tile.Name=&quot;Bonus_&quot;..crop.Id
+		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,22),UDim2.fromOffset(4,68),14)
+		local bonus=UI.Text(tile,&quot;&quot;,UDim2.new(1,-8,0,25),UDim2.fromOffset(4,90),14)
+		bonus.Name=&quot;Bonus&quot;
+		bonus.TextColor3=UI.Colors.Gold
+		local price=UI.Text(tile,&quot;&quot;,UDim2.new(1,-8,0,22),UDim2.fromOffset(4,115),13)
+		price.Name=&quot;Price&quot;
+		local attribute=&quot;SellBonus_&quot;..crop.Id
+		local function update()
+			local rank=player:GetAttribute(attribute) or 0
+			local maxed=rank&gt;=60
+			bonus.Text=maxed and string.format(&quot;+%d%%&quot;,rank*10) or string.format(&quot;+%d%% → +%d%%&quot;,rank*10,(rank+1)*10)
+			price.Text=maxed and &quot;Maximum&quot; or (Catalog.FormatCoins(Catalog.BonusCost(rank))..&quot; tokens&quot;)
+			tile.Interactable=not maxed
+			tile.AutoButtonColor=not maxed
+		end
+		local connection=player:GetAttributeChangedSignal(attribute):Connect(update)
+		tile.Destroying:Once(function() connection:Disconnect() end)
+		update()
 	end
 end
 
@@ -3266,6 +3309,18 @@ function UI.Scroll(parent,size,position)
  local layout=Instance.new(&quot;UIListLayout&quot;); layout.Padding=UDim.new(0,8); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=scroll
  return scroll
 end
+function UI.ShopGrid(body,height)
+ local grid=Instance.new(&quot;Frame&quot;);grid.Name=&quot;ShopGrid&quot;;grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
+ local layout=Instance.new(&quot;UIGridLayout&quot;);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+ local function resize()
+  local columns=math.max(2,math.floor((body.AbsoluteSize.X-32)/170))
+  layout.CellSize=UDim2.new(1/columns,-10,0,height)
+ end
+ local connection=body:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(resize)
+ grid.Destroying:Once(function() connection:Disconnect() end)
+ resize()
+ return grid
+end
 function UI.Clear(scroll)
  for _,child in ipairs(scroll:GetChildren()) do if not child:IsA(&quot;UIListLayout&quot;) then child:Destroy() end end
 end
@@ -3349,7 +3404,12 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind==&quot;FarmSeed&quot; or kind==&quot;FarmProduce&quot; then
+ if kind==&quot;FarmTree&quot; then
+  rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)
+  piece(Vector3.new(1.55,1.7,1.45),Vector3.new(0,1.8,0),Color3.fromHex(&quot;659A4C&quot;),Enum.PartType.Ball)
+  piece(Vector3.new(1.25,1.2,1.2),Vector3.new(-.52,1.48,0),Color3.fromHex(&quot;548443&quot;),Enum.PartType.Ball)
+  piece(Vector3.new(1.22,1.22,1.18),Vector3.new(.58,1.56,.1),Color3.fromHex(&quot;7AAE54&quot;),Enum.PartType.Ball)
+ elseif kind==&quot;FarmSeed&quot; or kind==&quot;FarmProduce&quot; then
   if variant==&quot;Saplings&quot; then
    if kind==&quot;FarmSeed&quot; then
     rod(Vector3.new(0,.12,0),Vector3.new(.12,2.35,0),.17,wood)
@@ -16738,6 +16798,7 @@ update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Rebirth</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local FarmShop=require(Shared.FarmShopView)
 local player=game.Players.LocalPlayer
 local cash=player:WaitForChild(&quot;leaderstats&quot;):WaitForChild(&quot;Cash&quot;)
 local gold=Color3.fromRGB(238,201,126)
@@ -16776,6 +16837,7 @@ local title=UI.Text(card,&quot;&quot;,UDim2.new(1,-68,0,38),UDim2.fromOffset(16,
 title.Font=Enum.Font.GothamBold
 title.TextColor3=gold
 local page
+local tokenLabel
 local function close()
 	page=nil
 	backdrop.Visible=false
@@ -16799,10 +16861,9 @@ end
 render=function()
 	if not page then return end
 	UI.Clear(list)
-	local tokens=player:GetAttribute(&quot;RebirthTokens&quot;) or 0
 	local award=Catalog.RebirthTokens(math.max(0,cash.Value-(player:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)))
 	title.Text=page:upper()
-	row(Catalog.FormatCoins(tokens)..&quot; Rebirth Tokens&quot;)
+	tokenLabel=row(Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;)
 	if page==&quot;Rebirth&quot; then
 		if award&gt;0 then row(&quot;Rebirth for &quot;..Catalog.FormatCoins(award)..&quot; tokens&quot;,function() open(&quot;Confirm Rebirth&quot;) end)
 		else row(&quot;Reach ◉ 10m in earned coins to rebirth.&quot;) end
@@ -16820,13 +16881,9 @@ render=function()
 		row(&quot;Fruit Sell Price&quot;,function() open(&quot;Fruit Sell Price&quot;) end)
 	else
 		row(&quot;‹ Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
-		for _,crop in Catalog.Order[page==&quot;Grain Sell Price&quot; and &quot;Grains&quot; or &quot;Saplings&quot;] do
-			local rank=player:GetAttribute(&quot;SellBonus_&quot;..crop.Id) or 0
-			local cost=Catalog.BonusCost(rank)
-			row(rank&gt;=60 and (crop.Produce..&quot;  +&quot;..(rank*10)..&quot;%  •  Maximum&quot;)
-				or (crop.Produce..&quot;  +&quot;..(rank*10)..&quot;%  →  +&quot;..((rank+1)*10)..&quot;%  •  &quot;..Catalog.FormatCoins(cost)..&quot; tokens&quot;),
-				rank&lt;60 and function() Shared.ShopRequest:FireServer(&quot;FarmBonus&quot;,crop.Id) end or nil)
-		end
+		FarmShop.SellBonuses(list,player,page==&quot;Grain Sell Price&quot; and &quot;Grains&quot; or &quot;Saplings&quot;,function(id)
+			Shared.ShopRequest:FireServer(&quot;FarmBonus&quot;,id)
+		end)
 	end
 end
 entry.Activated:Connect(function()
@@ -16841,7 +16898,11 @@ UI.Responsive(gui,function(_,viewport)
 	entry.Position,entry.Size=layout.ActionPosition,layout.ActionSize
 	card.Size=UDim2.fromOffset(math.min(620,viewport.X-24),math.min(480,viewport.Y-35))
 end)
-player:GetAttributeChangedSignal(&quot;RebirthTokens&quot;):Connect(render)
+player:GetAttributeChangedSignal(&quot;RebirthTokens&quot;):Connect(function()
+	if page and tokenLabel then
+		tokenLabel.Text=Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;
+	end
+end)
 cash.Changed:Connect(function() if page==&quot;Rebirth&quot; or page==&quot;Confirm Rebirth&quot; then render() end end)
 player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Residents</string><ProtectedString name="Source">-- Two cosmetic residents, confined to the first quarry. Never touch the economy.
@@ -17289,10 +17350,7 @@ local function affordable(quote,ignoreLevel)
  return true
 end
 local function tileGrid(height)
- local grid=Instance.new(&quot;Frame&quot;);grid.Name=&quot;ShopGrid&quot;;grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
- local columns=math.max(2,math.floor((body.AbsoluteSize.X-32)/170))
- local layout=Instance.new(&quot;UIGridLayout&quot;);layout.CellSize=UDim2.new(1/columns,-10,0,height);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
- return grid
+ return UI.ShopGrid(body,height)
 end
 local function tile(...) return UI.ShopTile(...) end
 local function closePickaxeStats()

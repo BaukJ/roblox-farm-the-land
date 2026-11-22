@@ -299,6 +299,18 @@ function UI.Scroll(parent,size,position)
  local layout=Instance.new("UIListLayout"); layout.Padding=UDim.new(0,8); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=scroll
  return scroll
 end
+function UI.ShopGrid(body,height)
+ local grid=Instance.new("Frame");grid.Name="ShopGrid";grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
+ local layout=Instance.new("UIGridLayout");layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+ local function resize()
+  local columns=math.max(2,math.floor((body.AbsoluteSize.X-32)/170))
+  layout.CellSize=UDim2.new(1/columns,-10,0,height)
+ end
+ local connection=body:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+ grid.Destroying:Once(function() connection:Disconnect() end)
+ resize()
+ return grid
+end
 function UI.Clear(scroll)
  for _,child in ipairs(scroll:GetChildren()) do if not child:IsA("UIListLayout") then child:Destroy() end end
 end
@@ -382,7 +394,12 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind=="FarmSeed" or kind=="FarmProduce" then
+ if kind=="FarmTree" then
+  rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)
+  piece(Vector3.new(1.55,1.7,1.45),Vector3.new(0,1.8,0),Color3.fromHex("659A4C"),Enum.PartType.Ball)
+  piece(Vector3.new(1.25,1.2,1.2),Vector3.new(-.52,1.48,0),Color3.fromHex("548443"),Enum.PartType.Ball)
+  piece(Vector3.new(1.22,1.22,1.18),Vector3.new(.58,1.56,.1),Color3.fromHex("7AAE54"),Enum.PartType.Ball)
+ elseif kind=="FarmSeed" or kind=="FarmProduce" then
   if variant=="Saplings" then
    if kind=="FarmSeed" then
     rod(Vector3.new(0,.12,0),Vector3.new(.12,2.35,0),.17,wood)

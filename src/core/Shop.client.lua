@@ -174,10 +174,7 @@ local function affordable(quote,ignoreLevel)
  return true
 end
 local function tileGrid(height)
- local grid=Instance.new("Frame");grid.Name="ShopGrid";grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
- local columns=math.max(2,math.floor((body.AbsoluteSize.X-32)/170))
- local layout=Instance.new("UIGridLayout");layout.CellSize=UDim2.new(1/columns,-10,0,height);layout.CellPadding=UDim2.fromOffset(10,10);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
- return grid
+ return UI.ShopGrid(body,height)
 end
 local function tile(...) return UI.ShopTile(...) end
 local function closePickaxeStats()

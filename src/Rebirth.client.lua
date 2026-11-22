@@ -1,6 +1,7 @@
 local Shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local FarmShop=require(Shared.FarmShopView)
 local player=game.Players.LocalPlayer
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
 local gold=Color3.fromRGB(238,201,126)
@@ -39,6 +40,7 @@ local title=UI.Text(card,"",UDim2.new(1,-68,0,38),UDim2.fromOffset(16,9),21)
 title.Font=Enum.Font.GothamBold
 title.TextColor3=gold
 local page
+local tokenLabel
 local function close()
 	page=nil
 	backdrop.Visible=false
@@ -62,10 +64,9 @@ end
 render=function()
 	if not page then return end
 	UI.Clear(list)
-	local tokens=player:GetAttribute("RebirthTokens") or 0
 	local award=Catalog.RebirthTokens(math.max(0,cash.Value-(player:GetAttribute("FarmPaidCoins") or 0)))
 	title.Text=page:upper()
-	row(Catalog.FormatCoins(tokens).." Rebirth Tokens")
+	tokenLabel=row(Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens")
 	if page=="Rebirth" then
 		if award>0 then row("Rebirth for "..Catalog.FormatCoins(award).." tokens",function() open("Confirm Rebirth") end)
 		else row("Reach ◉ 10m in earned coins to rebirth.") end
@@ -83,13 +84,9 @@ render=function()
 		row("Fruit Sell Price",function() open("Fruit Sell Price") end)
 	else
 		row("‹ Rebirth Shop",function() open("Rebirth Shop") end)
-		for _,crop in Catalog.Order[page=="Grain Sell Price" and "Grains" or "Saplings"] do
-			local rank=player:GetAttribute("SellBonus_"..crop.Id) or 0
-			local cost=Catalog.BonusCost(rank)
-			row(rank>=60 and (crop.Produce.."  +"..(rank*10).."%  •  Maximum")
-				or (crop.Produce.."  +"..(rank*10).."%  →  +"..((rank+1)*10).."%  •  "..Catalog.FormatCoins(cost).." tokens"),
-				rank<60 and function() Shared.ShopRequest:FireServer("FarmBonus",crop.Id) end or nil)
-		end
+		FarmShop.SellBonuses(list,player,page=="Grain Sell Price" and "Grains" or "Saplings",function(id)
+			Shared.ShopRequest:FireServer("FarmBonus",id)
+		end)
 	end
 end
 entry.Activated:Connect(function()
@@ -104,6 +101,10 @@ UI.Responsive(gui,function(_,viewport)
 	entry.Position,entry.Size=layout.ActionPosition,layout.ActionSize
 	card.Size=UDim2.fromOffset(math.min(620,viewport.X-24),math.min(480,viewport.Y-35))
 end)
-player:GetAttributeChangedSignal("RebirthTokens"):Connect(render)
+player:GetAttributeChangedSignal("RebirthTokens"):Connect(function()
+	if page and tokenLabel then
+		tokenLabel.Text=Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens"
+	end
+end)
 cash.Changed:Connect(function() if page=="Rebirth" or page=="Confirm Rebirth" then render() end end)
 player.CharacterRemoving:Connect(close)
