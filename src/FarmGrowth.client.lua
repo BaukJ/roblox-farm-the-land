@@ -30,7 +30,7 @@ local function add(model)
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 	local fruits = {}
 	for _, child in model:GetChildren() do
-		if child.Name == "Fruit" then table.insert(fruits, child) end
+		if child.Name == "Fruit" then fruits[child] = child.Color end
 	end
 	visuals[model] = {Bar = bar, Fill = fill, Fruit = fruits, Stage = -1, Scale = -1}
 end
@@ -56,14 +56,14 @@ while task.wait(.12) do
 		view.Fill.Size = UDim2.fromScale(progress, 1)
 		view.Fill.BackgroundColor3 = stage == 0 and green or gold
 		if stage == 1 then
-			for _, fruit in view.Fruit do fruit.LocalTransparencyModifier = 1 - progress * .65 end
+			for fruit in view.Fruit do fruit.LocalTransparencyModifier = 1 - progress * .65 end
 		end
 		if stage ~= view.Stage then
 			view.Stage = stage
-			for _, fruit in view.Fruit do
+			for fruit, color in view.Fruit do
 				fruit.LocalTransparencyModifier = stage < 2 and 1 or 0
 				fruit.Material = stage == 2 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-				fruit.Color = stage == 2 and model:GetAttribute("Tint"):Lerp(gold, .22) or model:GetAttribute("Tint")
+				fruit.Color = stage == 2 and color:Lerp(gold, .22) or color
 			end
 		end
 	end

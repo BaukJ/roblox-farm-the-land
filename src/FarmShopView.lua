@@ -5,7 +5,8 @@ local View={}
 local categoryNames={Grains="Bags of Grain seeds",Saplings="Saplings"}
 
 local function icon(row,crop,kind,size)
-	local image=UI.Preview(row,kind,Color3.fromHex(crop.Color),crop.Category)
+	local isGrain=crop.Category=="Grains"
+	local image=UI.Preview(row,isGrain and "FarmGrainHead" or kind,Color3.fromHex(crop.Color),isGrain and crop.Id or crop.Category)
 	image.Size=UDim2.fromOffset(size,size)
 	image.Position=UDim2.new(.5,-size/2,0,4)
 	return image

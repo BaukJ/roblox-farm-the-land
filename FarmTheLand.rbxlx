@@ -910,7 +910,8 @@ local View={}
 local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Saplings=&quot;Saplings&quot;}
 
 local function icon(row,crop,kind,size)
-	local image=UI.Preview(row,kind,Color3.fromHex(crop.Color),crop.Category)
+	local isGrain=crop.Category==&quot;Grains&quot;
+	local image=UI.Preview(row,isGrain and &quot;FarmGrainHead&quot; or kind,Color3.fromHex(crop.Color),isGrain and crop.Id or crop.Category)
 	image.Size=UDim2.fromOffset(size,size)
 	image.Position=UDim2.new(.5,-size/2,0,4)
 	return image
@@ -1096,6 +1097,199 @@ function Rules.Trade(action,legs)
  return 0,0,0
 end
 return Rules
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">GrainModel</string><ProtectedString name="Source">local Grain={}
+
+-- Each head is drawn in its own local plane so the field and the shop share a silhouette.
+local heads={
+	Wheat={3,1.35,&quot;7F9F54&quot;,function(g,stem)
+		stem(0,0,0,1.38)
+		for row=1,6 do g(0,.12+row*.19,.31,.25,row%2) end
+	end},
+	Barley={3,1.55,&quot;92A64E&quot;,function(g,stem)
+		stem(0,0,-.22,1.48)
+		for row=1,5 do
+			local y=.12+row*.21
+			local x=-row*.035
+			g(x,y,.26,.27,row%2,-.18)
+			stem(x,y,x+.55,y+.46,.035,true)
+		end
+	end},
+	Oats={3,1.4,&quot;759F5C&quot;,function(g,stem,leaf)
+		stem(0,0,.04,1.48)
+		for row=1,3 do
+			local y=.34+row*.32
+			local x=(row%2==0 and -1 or 1)*(.73-row*.08)
+			stem(0,y,x,y+.13)
+			g(x,y-.08,.22,.42,row%2,.22)
+		end
+		leaf(-.3,.12,.88,.18,.5)
+	end},
+	Rye={3,1.85,&quot;516E4B&quot;,function(g,stem)
+		stem(0,0,.08,1.62)
+		for row=0,5 do
+			g(-.14,.28+row*.22,.22,.33,0,-.38)
+			g(.17,.36+row*.22,.22,.33,1,.38)
+		end
+	end},
+	Rice={3,1.45,&quot;498F50&quot;,function(g,stem,leaf)
+		stem(-.26,0,-.19,.94)
+		stem(-.19,.94,.24,1.24)
+		stem(.24,1.24,.76,.98)
+		for row=0,4 do
+			local x=-.03+row*.18
+			local y=1.03-math.abs(row-1)*.08
+			g(x,y-.12,.18,.35,row%2,-.55)
+		end
+		leaf(-.51,.40,1.02,.17,-.93)
+	end},
+	Millet={3,1.2,&quot;789346&quot;,function(g,stem,leaf)
+		stem(0,0,0,1.3)
+		g(0,.92,.6,1.05,0)
+		for row=0,3 do
+			local y=.59+row*.22
+			g(-.21,y,.19,.20,row%2)
+			g(.21,y+.06,.19,.20,1)
+		end
+		leaf(.45,.25,.88,.19,-.6)
+	end},
+	Corn={2,2.0,&quot;4F773D&quot;,function(g,stem,leaf)
+		stem(0,0,0,1.4,.12)
+		g(-.03,.91,.72,1.35,0,-.2)
+		for row=0,4 do
+			g(-.27,.52+row*.21,.22,.18,1,-.2)
+			g(.05,.59+row*.21,.22,.18,1,-.2)
+		end
+		leaf(-.36,.51,1.15,.29,-.87)
+		leaf(.41,.58,1.29,.33,.62)
+	end},
+	Sorghum={3,1.65,&quot;658147&quot;,function(g,stem)
+		for branch=-1,1 do
+			local x=branch*.47
+			local top=1.52-math.abs(branch)*.34
+			stem(0,0,x,top)
+			g(x,top-.32,.37,.70,branch==0 and 0 or 1,-branch*.19)
+			g(x,top+.06,.22,.28,0)
+		end
+	end},
+	Teff={3,1.25,&quot;A9A362&quot;,function(g,stem)
+		for branch=-2,2 do
+			local x=branch*.42
+			local y=1.23-math.abs(branch)*.19
+			stem(0,0,x,y,.038)
+			g(x,y+.16,.14,.32,branch%2,-branch*.30)
+		end
+	end},
+	Quinoa={3,1.5,&quot;729265&quot;,function(g,stem,leaf)
+		stem(0,0,0,1.5)
+		for row=0,3 do
+			local width=.89-row*.17
+			g(-.12,.38+row*.28,width,.34,row%2,.2)
+			g(.16,.5+row*.28,width*.67,.32,1-row%2,-.1)
+		end
+		leaf(-.5,.22,.83,.37,-.9)
+		leaf(.53,.2,.73,.33,.8)
+	end},
+	Amaranth={2,1.65,&quot;714D55&quot;,function(g,stem,leaf)
+		stem(-.13,0,-.18,1.25)
+		stem(-.18,1.25,.54,1.35)
+		for row=1,3 do
+			local x=row*.24-.04
+			local length=.45+row*.17
+			g(x,1.35-length*.47,.24,length,row%2,-.20)
+		end
+		leaf(-.52,.58,1.06,.36,-.83)
+	end},
+	GoldenCorn={2,2.1,&quot;87793F&quot;,function(g,stem,leaf)
+		stem(0,0,0,1.1,.13)
+		for side=-1,1,2 do
+			g(side*.43,.91,.53,1.16,0,-side*.42)
+			for row=0,3 do g(side*(.30+row*.08),.61+row*.20,.22,.19,1,-side*.4) end
+			leaf(side*.68,.46,1,.26,side*.61)
+		end
+		stem(0,.86,-.24,1.62,.055,true)
+		stem(0,.86,.24,1.62,.055,true)
+	end},
+	SunRice={3,1.5,&quot;AA8E38&quot;,function(g,stem,leaf)
+		for branch=-2,2 do
+			local x=branch*.37
+			local y=1.27-math.abs(branch)*.15
+			stem(0,0,x,y,.05)
+			g(x,y+.17,.22,.49,branch%2,-branch*.42)
+			g(x*.85,y-.13,.15,.29,1,-branch*.42)
+		end
+		leaf(-.36,.27,.85,.14,-.93)
+	end},
+	MoonMillet={2,1.45,&quot;547F77&quot;,function(g,stem,leaf)
+		stem(0,0,.31,.54,.07)
+		for index=0,7 do
+			local angle=math.rad(-88+index*29)
+			local x=math.cos(angle)*.59
+			local y=.99+math.sin(angle)*.64
+			local size=.36-math.abs(index-3.5)*.047
+			g(x,y,size,size,index%2)
+		end
+		leaf(-.45,.27,.95,.16,-.78)
+	end},
+}
+
+function Grain.Add(parent,crop,origin,scale)
+	local style=heads[crop.Id]
+	local green=Color3.fromHex(style[3])
+	local primary=Color3.fromHex(crop.Color)
+	local accent=primary:Lerp(crop.Id==&quot;MoonMillet&quot; and Color3.fromHex(&quot;6962B5&quot;) or Color3.fromHex(&quot;754C33&quot;),.33)
+
+	local function piece(name,x,y,z,width,height,depth,tint,angle,rounded)
+		local part=Instance.new(&quot;Part&quot;)
+		part.Name=name
+		part.Anchored=true
+		part.CanCollide=false
+		part.CanQuery=false
+		part.CanTouch=false
+		part.CastShadow=false
+		part.Shape=rounded and Enum.PartType.Ball or Enum.PartType.Block
+		part.Color=tint
+		part.Size=Vector3.new(width,height,depth)*scale
+		part.CFrame=origin*CFrame.new(x*scale,y*scale,z*scale)*CFrame.Angles(0,0,angle or 0)
+		part.Parent=parent
+	end
+	local function seed(x,y,width,height,tone,angle)
+		piece(&quot;Fruit&quot;,x,y,.055,width,height,math.min(width,.29),tone==1 and accent or primary,angle,true)
+	end
+	local function stem(x,y,endX,endY,width,awn)
+		local dx,dy=endX-x,endY-y
+		width=width or .06
+		piece(&quot;Growth&quot;,(x+endX)/2,(y+endY)/2,0,width,math.sqrt(dx*dx+dy*dy),width,
+			awn and accent or green,math.atan2(-dx,dy))
+	end
+	local function leaf(x,y,length,width,angle)
+		piece(&quot;Growth&quot;,x,y,-.02,width,length,.12,green,angle,true)
+	end
+	style[4](seed,stem,leaf)
+end
+
+function Grain.Field(parent,crop,position)
+	local count,height,green=table.unpack(heads[crop.Id],1,3)
+	for index=1,count do
+		local angle=index*2.4
+		local radius=count==2 and .65 or .78
+		local base=position+Vector3.new(math.cos(angle)*radius,0,math.sin(angle)*radius)
+		local tall=height*(.82+index*.07)
+		local stalk=Instance.new(&quot;Part&quot;)
+		stalk.Name=&quot;Growth&quot;
+		stalk.Size=Vector3.new(.08,tall,.08)
+		stalk.CFrame=CFrame.new(base+Vector3.yAxis*tall/2)
+		stalk.Anchored=true
+		stalk.CanCollide=false
+		stalk.CanTouch=false
+		stalk.CanQuery=false
+		stalk.CastShadow=false
+		stalk.Color=Color3.fromHex(green)
+		stalk.Parent=parent
+		Grain.Add(parent,crop,CFrame.new(base+Vector3.yAxis*tall)*CFrame.Angles(0,angle,0),.72)
+	end
+end
+
+return Grain
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">HotChocolateModel</string><ProtectedString name="Source">local Mug={}
 
 function Mug.Add(parent,frame,scale,anchored)
@@ -3461,7 +3655,27 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind==&quot;FarmSeedSack&quot; then
+ if kind==&quot;FarmGrainHead&quot; then
+  local crop=require(script.Parent.FarmCatalog).Crops[variant]
+  local model=Instance.new(&quot;Model&quot;,viewport)
+  require(script.Parent.GrainModel).Add(model,crop,CFrame.new(),1)
+  local bounds=model:GetBoundingBox()
+  local focus=bounds.Position
+  local direction=Vector3.new(.12,.04,1).Unit
+  local rotation=CFrame.lookAt(focus+direction,focus).Rotation
+  camera.FieldOfView=38
+  local tangent=math.tan(math.rad(camera.FieldOfView/2))
+  local distance=0
+  for _,part in model:GetChildren() do
+   local extent=part.Size/2
+   for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do
+    local corner=part.CFrame:PointToWorldSpace(extent*Vector3.new(x,y,z))
+    local offset=rotation:PointToObjectSpace(corner-focus)
+    distance=math.max(distance,offset.Z+math.max(math.abs(offset.X),math.abs(offset.Y))/tangent)
+   end end end
+  end
+  camera.CFrame=CFrame.lookAt(focus+direction*distance*1.12,focus)
+ elseif kind==&quot;FarmSeedSack&quot; then
   camera.CFrame=CFrame.lookAt(Vector3.new(3.2,3.3,6.8),Vector3.new(0,1.15,.25))
   camera.FieldOfView=26
   local burlap=Color3.fromHex(&quot;B9905F&quot;)
@@ -7039,6 +7253,7 @@ end
 
 return Farms
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmVisuals</string><ProtectedString name="Source">local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
+local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
 local World = {}
 local wood = Color3.fromHex(&quot;87593B&quot;)
 function World.Position(farm,id)
@@ -7127,60 +7342,6 @@ local function leaf(parent, name, size, position, color)
 	return item
 end
 
-local grainArt = {
-	Wheat={7,1.6,.6,&quot;spike&quot;,&quot;769650&quot;}, Barley={7,1.8,.57,&quot;awn&quot;,&quot;91A660&quot;},
-	Oats={6,1.6,.68,&quot;droop&quot;,&quot;85A45E&quot;}, Rye={5,2.35,.48,&quot;spike&quot;,&quot;576E4B&quot;},
-	Rice={8,1.42,.55,&quot;droop&quot;,&quot;62A65D&quot;}, Millet={5,1.45,.56,&quot;cluster&quot;,&quot;80A155&quot;},
-	Corn={3,2.55,.82,&quot;ear&quot;,&quot;527B40&quot;}, Sorghum={4,2.1,.67,&quot;cluster&quot;,&quot;657D4C&quot;},
-	Teff={9,1.3,.59,&quot;spray&quot;,&quot;9AA667&quot;}, Quinoa={5,1.85,.7,&quot;spray&quot;,&quot;728951&quot;},
-	Amaranth={4,2.05,.65,&quot;droop&quot;,&quot;754D55&quot;}, GoldenCorn={3,2.8,.82,&quot;ear&quot;,&quot;8D9D48&quot;},
-	SunRice={7,1.75,.7,&quot;droop&quot;,&quot;A9AB57&quot;}, MoonMillet={5,1.62,.66,&quot;cluster&quot;,&quot;557D78&quot;},
-}
-
-local function grain(model,crop,pos,fruit)
-	local count,tall,spread,style,greenHex=table.unpack(grainArt[crop.Id])
-	local green=Color3.fromHex(greenHex)
-	local function piece(name,size,center,tint,lean,angle)
-		local p=leaf(model,name,size,center,tint)
-		p.CFrame*=CFrame.Angles(0,angle or 0,lean or 0)
-		return p
-	end
-	for i=1,count do
-		local angle=i*2.4
-		local distance=(.35+(i%3)*.55)*spread
-		local direction=Vector3.new(math.cos(angle),0,math.sin(angle))
-		local base=pos+direction*distance
-		local height=tall*(.82+(i%4)*.07)
-		local width=style==&quot;ear&quot; and .17 or .09
-		local stem=part(model,&quot;Growth&quot;,Vector3.new(width,height,width),base+Vector3.yAxis*height/2,green)
-		stem.CanQuery=false
-		piece(&quot;Growth&quot;,style==&quot;ear&quot; and Vector3.new(1.05,.2,.48) or Vector3.new(.66,.12,.25),
-			base+direction*.27+Vector3.yAxis*(height*.45),green,.33,angle)
-		local tip=base+Vector3.yAxis*height
-		if style==&quot;ear&quot; then
-			piece(&quot;Growth&quot;,Vector3.new(.82,.2,.37),base-direction*.2+Vector3.yAxis*(height*.64),green,-.44,angle)
-			piece(&quot;Fruit&quot;,Vector3.new(.36,.72,.37),base+direction*.19+Vector3.yAxis*(height*.72),fruit,-.3,angle)
-			piece(&quot;Fruit&quot;,Vector3.new(.16,.36,.16),tip,fruit,.15,angle)
-		elseif style==&quot;droop&quot; then
-			piece(&quot;Growth&quot;,Vector3.new(.47,.08,.12),tip+direction*.21,green,-.45,angle)
-			for j=1,3 do
-				piece(&quot;Fruit&quot;,Vector3.new(.14,.31,.16),tip+direction*(.12+j*.13)-Vector3.yAxis*(j*.085),fruit,-.42,angle)
-			end
-		elseif style==&quot;cluster&quot; or style==&quot;spray&quot; then
-			local size=style==&quot;cluster&quot; and Vector3.new(.36,.45,.32) or Vector3.new(.14,.27,.16)
-			for j=-1,1 do
-				piece(&quot;Fruit&quot;,size,tip+direction*(j*.17)+Vector3.yAxis*(.18-math.abs(j)*.1),fruit,j*.36,angle)
-			end
-		else
-			local head=style==&quot;awn&quot; and Vector3.new(.22,.86,.22) or Vector3.new(.29,.59,.27)
-			piece(&quot;Fruit&quot;,head,tip,fruit,i%2==0 and -.12 or .12,angle)
-			if style==&quot;awn&quot; then
-				piece(&quot;Fruit&quot;,Vector3.new(.065,.53,.065),tip+direction*.1+Vector3.yAxis*.4,fruit,.18,angle)
-			end
-		end
-	end
-end
-
 function World.Harvest(farm,id)
 	local model=farm.Models[id]
 	if not model then return end
@@ -7240,7 +7401,7 @@ function World.Crop(farm, id, entry)
 		end
 		leaf(model, &quot;Growth&quot;, Vector3.one * 4.6, pos + Vector3.yAxis * 8, green)
 	else
-		grain(model,crop,pos,fruit)
+		Grain.Field(model,crop,pos)
 	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = farm.Root
@@ -14995,7 +15156,7 @@ local function add(model)
 	Instance.new(&quot;UICorner&quot;, fill).CornerRadius = UDim.new(1, 0)
 	local fruits = {}
 	for _, child in model:GetChildren() do
-		if child.Name == &quot;Fruit&quot; then table.insert(fruits, child) end
+		if child.Name == &quot;Fruit&quot; then fruits[child] = child.Color end
 	end
 	visuals[model] = {Bar = bar, Fill = fill, Fruit = fruits, Stage = -1, Scale = -1}
 end
@@ -15021,14 +15182,14 @@ while task.wait(.12) do
 		view.Fill.Size = UDim2.fromScale(progress, 1)
 		view.Fill.BackgroundColor3 = stage == 0 and green or gold
 		if stage == 1 then
-			for _, fruit in view.Fruit do fruit.LocalTransparencyModifier = 1 - progress * .65 end
+			for fruit in view.Fruit do fruit.LocalTransparencyModifier = 1 - progress * .65 end
 		end
 		if stage ~= view.Stage then
 			view.Stage = stage
-			for _, fruit in view.Fruit do
+			for fruit, color in view.Fruit do
 				fruit.LocalTransparencyModifier = stage &lt; 2 and 1 or 0
 				fruit.Material = stage == 2 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-				fruit.Color = stage == 2 and model:GetAttribute(&quot;Tint&quot;):Lerp(gold, .22) or model:GetAttribute(&quot;Tint&quot;)
+				fruit.Color = stage == 2 and color:Lerp(gold, .22) or color
 			end
 		end
 	end

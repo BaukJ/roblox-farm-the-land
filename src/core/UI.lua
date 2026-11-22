@@ -394,7 +394,27 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind=="FarmSeedSack" then
+ if kind=="FarmGrainHead" then
+  local crop=require(script.Parent.FarmCatalog).Crops[variant]
+  local model=Instance.new("Model",viewport)
+  require(script.Parent.GrainModel).Add(model,crop,CFrame.new(),1)
+  local bounds=model:GetBoundingBox()
+  local focus=bounds.Position
+  local direction=Vector3.new(.12,.04,1).Unit
+  local rotation=CFrame.lookAt(focus+direction,focus).Rotation
+  camera.FieldOfView=38
+  local tangent=math.tan(math.rad(camera.FieldOfView/2))
+  local distance=0
+  for _,part in model:GetChildren() do
+   local extent=part.Size/2
+   for _,x in {-1,1} do for _,y in {-1,1} do for _,z in {-1,1} do
+    local corner=part.CFrame:PointToWorldSpace(extent*Vector3.new(x,y,z))
+    local offset=rotation:PointToObjectSpace(corner-focus)
+    distance=math.max(distance,offset.Z+math.max(math.abs(offset.X),math.abs(offset.Y))/tangent)
+   end end end
+  end
+  camera.CFrame=CFrame.lookAt(focus+direction*distance*1.12,focus)
+ elseif kind=="FarmSeedSack" then
   camera.CFrame=CFrame.lookAt(Vector3.new(3.2,3.3,6.8),Vector3.new(0,1.15,.25))
   camera.FieldOfView=26
   local burlap=Color3.fromHex("B9905F")
