@@ -881,8 +881,8 @@ function Plots.Footprint(id, tree)
 	if not tile then return end
 	if not tree then return {id} end
 	local cells = {}
-	for row = tile.Row - 4, tile.Row + 4 do
-		for x = tile.X - 4, tile.X + 4 do
+	for row = tile.Row - 1, tile.Row + 1 do
+		for x = tile.X - 1, tile.X + 1 do
 			local cell = Plots.Index[row .. &quot;:&quot; .. x]
 			if not cell then return end
 			table.insert(cells, cell)
@@ -969,7 +969,7 @@ function View.Shop(context,page,id)
 		UI.Text(row,crop.Name..&quot;\nGrow time  &quot;..crop.Grow..&quot;s  •  Harvest time  &quot;..crop.Ripen..&quot;s\nYield  &quot;..crop.Yield..&quot;  •  Harvest count  &quot;..crop.Harvests..&quot;\nSell price each  &quot;..coins(rate(context.Player,crop))..(crop.Category==&quot;Grains&quot; and &quot;\nHarvested grain can be sold or replanted.&quot; or &quot;&quot;),
 			UDim2.new(1,-16,0,100),UDim2.fromOffset(8,94),16)
 		if crop.Category==&quot;Saplings&quot; then
-			UI.Text(row,&quot;Needs an empty 9 × 9 block of owned plots.&quot;,UDim2.new(1,-16,0,34),UDim2.fromOffset(8,196),14)
+			UI.Text(row,&quot;Needs an empty 3 × 3 block of owned plots.&quot;,UDim2.new(1,-16,0,34),UDim2.fromOffset(8,196),14)
 		end
 		UI.Button(context.Footer,&quot;Buy &quot;..crop.Name..&quot;  •  &quot;..coins(crop.Price),UDim2.new(1,0,0,44),UDim2.fromOffset(0,22),function() context.Send(&quot;FarmSeed&quot;,id) end)
 		return
@@ -7238,6 +7238,7 @@ end
 local function occupy(runtime,id,footprint,isTree)
 	for _,index in footprint do
 		runtime.Occupied[index]=id
+		cell(runtime,index):SetAttribute(&quot;PlantOccupied&quot;,true)
 		if isTree then paint(runtime,index,false) end
 	end
 end
@@ -7254,6 +7255,7 @@ local function clear(runtime)
 		if id and Plots.Tiles[id] then Visual.Assignment(cell(runtime,id),false) end
 	end
 	for id in runtime.Occupied do
+		cell(runtime,id):SetAttribute(&quot;PlantOccupied&quot;,nil)
 		if Plots.Tiles[id].UnlockRank&lt;=Plots.Start then paint(runtime,id,true) end
 	end
 	for id in runtime.Models do Visual.Crop(runtime,id,nil) end
@@ -7452,6 +7454,7 @@ function Farms.Harvest(p)
 		local isTree=crop.Category==&quot;Saplings&quot;
 		for _,index in Plots.Footprint(id,isTree) do
 			runtime.Occupied[index]=nil
+			cell(runtime,index):SetAttribute(&quot;PlantOccupied&quot;,nil)
 			if isTree then paint(runtime,index,true) end
 		end
 		data.Crops[key]=nil
@@ -16029,14 +16032,18 @@ local function blocked()
 		or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalSantaActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)
 end
 
-local function farmerTile()
-	if blocked() or not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;Teleporting&quot;) or (player:GetAttribute(&quot;FarmersHired&quot;) or 0)==0 then return end
-	local tile=Plots.StandingTile(player.Character,farm())
+local function standingTile(own)
+	if blocked() or not player:GetAttribute(&quot;ProfileReady&quot;) or player:GetAttribute(&quot;Teleporting&quot;) then return end
+	return Plots.StandingTile(player.Character,own)
+end
+
+local function farmerTile(tile)
+	if (player:GetAttribute(&quot;FarmersHired&quot;) or 0)==0 then return end
 	if tile and tile:GetAttribute(&quot;GrainPlanted&quot;) then return tile end
 end
 
 local function toggleFarmer()
-	if Input:GetFocusedTextBox() or not farmerTile() then return false end
+	if Input:GetFocusedTextBox() or not farmerTile(standingTile(farm())) then return false end
 	Shared.ShopRequest:FireServer(&quot;FarmFarmerAssign&quot;)
 	return true
 end
@@ -16049,12 +16056,88 @@ Actions:BindAction(&quot;AssignFarmer&quot;,function(_,state)
 	if state==Enum.UserInputState.Begin and toggleFarmer() then return Enum.ContextActionResult.Sink end
 	return Enum.ContextActionResult.Pass
 end,false,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
+local outline=Instance.new(&quot;Folder&quot;,workspace)
+outline.Name=&quot;PlantingOutline&quot;
+local outlineEdges={}
+local function outlineEdge(index,frame,size)
+	local edge=outlineEdges[index]
+	if not edge then
+		edge=Instance.new(&quot;Part&quot;)
+		edge.Name=&quot;Planting edge&quot;
+		edge.Color=Color3.fromRGB(88,255,124)
+		edge.Material=Enum.Material.Neon
+		edge.Anchored=true
+		edge.CanCollide=false
+		edge.CanTouch=false
+		edge.CanQuery=false
+		edge.CastShadow=false
+		edge.Parent=outline
+		outlineEdges[index]=edge
+	end
+	edge.Size=size
+	edge.CFrame=frame
+	edge.Transparency=0
+end
+
+local function updatePlantingOutline(own,standing)
+	local tool=standing and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
+	local crop=Catalog.Plantable(tool and tool:GetAttribute(&quot;FarmPlantable&quot;))
+	local id=standing and standing:GetAttribute(&quot;PlotId&quot;)
+	local tree=crop and crop.Category==&quot;Saplings&quot;
+	local footprint=crop and id and Plots.Footprint(id,tree)
+	local surfaces={}
+	if footprint then
+		local owned=player:GetAttribute(&quot;FarmPlotsOwned&quot;) or Plots.Start
+		for _,plotId in footprint do
+			local tile=own:FindFirstChild(&quot;Plot &quot;..plotId)
+			if not tile or Plots.Tiles[plotId].UnlockRank&gt;owned or tile:GetAttribute(&quot;PlantOccupied&quot;) then
+				footprint=nil
+				break
+			end
+			surfaces[plotId]=tile:FindFirstChild(&quot;PlotSurface&quot;) or tile
+		end
+	end
+	local visible=0
+	if footprint then
+		local center=Plots.Tiles[id]
+		local radius=tree and 1 or 0
+		local width=.09
+		local half=Plots.Size/2-.04
+		for _,plotId in footprint do
+			local plot=Plots.Tiles[plotId]
+			local surface=surfaces[plotId]
+			local top=surface.CFrame*CFrame.new(0,surface.Size.Y/2+.065,0)
+			for _,sign in {-1,1} do
+				if plot.X==center.X+sign*radius then
+					visible+=1
+					outlineEdge(visible,top*CFrame.new(sign*half,0,0),Vector3.new(width,.055,2*half))
+					local nextPlot=Plots.Index[(plot.Row+1)..&quot;:&quot;..plot.X]
+					local nextSurface=surfaces[nextPlot]
+					if nextSurface and Plots.Tiles[nextPlot].Height~=plot.Height then
+						visible+=1
+						local rise=Plots.Tiles[nextPlot].Height-plot.Height
+						outlineEdge(visible,top*CFrame.new(sign*half,rise/2,half),Vector3.new(width,math.abs(rise),width))
+					end
+				end
+				if plot.Row==center.Row+sign*radius then
+					visible+=1
+					outlineEdge(visible,top*CFrame.new(0,0,sign*half),Vector3.new(2*half,.055,width))
+				end
+			end
+		end
+	end
+	for index=visible+1,#outlineEdges do outlineEdges[index].Transparency=1 end
+end
+
 local buttonElapsed=0
 Run.Heartbeat:Connect(function(dt)
 	buttonElapsed+=dt
 	if buttonElapsed&lt;.08 then return end
 	buttonElapsed=0
-	local tile=farmerTile()
+	local own=farm()
+	local standing=standingTile(own)
+	updatePlantingOutline(own,standing)
+	local tile=farmerTile(standing)
 	farmerButton.Visible=tile~=nil
 	if tile then
 		local label=tile:GetAttribute(&quot;FarmerAssigned&quot;) and &quot;Unassign farmers&quot; or &quot;Assign farmer&quot;
@@ -20375,6 +20458,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">WoodlandChildren</string><ProtectedString name="Source">local runService=game:GetService(&quot;RunService&quot;)
 local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+if require(shared:WaitForChild(&quot;Config&quot;)).FarmMode then return end
 local route=require(shared:WaitForChild(&quot;WoodlandRun&quot;))
 local art=require(shared:WaitForChild(&quot;WoodlandChild&quot;))
 local grove=Vector3.new(112,0,218)

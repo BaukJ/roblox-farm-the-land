@@ -56,8 +56,8 @@ for row=1,Plots.Depth,3 do
 	assert(widths[row]==widths[row+1] and widths[row]==widths[row+2])
 	if row>1 then assert(widths[row]>=widths[row-1]) end
 end
-assert(not Plots.Footprint(Plots.Index["5:0"],true))
-assert(#Plots.Footprint(Plots.Index["11:0"],true)==81)
+assert(not Plots.Footprint(Plots.Index["1:0"],true))
+assert(#Plots.Footprint(Plots.Index["2:0"],true)==9)
 assert(#Plots.Tiles>=335)
 local LayoutMigration=require("../src/FarmLayoutMigration")
 local apple={Kind="Apple",Started=12,GrowAt=20,ReadyAt=40,Left=7}
@@ -68,7 +68,7 @@ assert(legacy.LayoutVersion==3 and legacy.Owned>=81)
 local dropsPlot=legacy.Drops.old.Plot
 assert(legacy.Crops[tostring(dropsPlot)]==wheatPlant and legacy.FarmerPlots[tostring(dropsPlot)])
 assert(legacy.Drops.old.Count==4)
-local tree=Plots.Index["11:0"]
+local tree=Plots.Index["2:0"]
 assert(legacy.Crops[tostring(tree)]==apple)
 for _,id in Plots.Footprint(tree,true) do assert(Plots.Tiles[id].UnlockRank<=legacy.Owned) end
 local oldOwned=legacy.Owned
@@ -102,4 +102,4 @@ assert(Catalog.Item("Seed:Wheat")==wheat and not Catalog.Item("Ore:Wheat") and n
 assert(wheat.Name=="Bag of wheat seeds")
 assert(Catalog.Plantable("Seed:Wheat")==wheat and Catalog.Plantable("Produce:Wheat")==wheat)
 assert(Catalog.Plantable("Seed:Apple")==Catalog.Crops.Apple and not Catalog.Plantable("Produce:Apple"))
-print("PASS: 10-coin wheat start, exponential crop catalogue, terraces, 9×9 tree footprint and rebirth pricing")
+print("PASS: 10-coin wheat start, exponential crop catalogue, terraces, 3×3 tree footprint and rebirth pricing")

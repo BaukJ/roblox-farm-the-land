@@ -103,6 +103,7 @@ end
 local function occupy(runtime,id,footprint,isTree)
 	for _,index in footprint do
 		runtime.Occupied[index]=id
+		cell(runtime,index):SetAttribute("PlantOccupied",true)
 		if isTree then paint(runtime,index,false) end
 	end
 end
@@ -119,6 +120,7 @@ local function clear(runtime)
 		if id and Plots.Tiles[id] then Visual.Assignment(cell(runtime,id),false) end
 	end
 	for id in runtime.Occupied do
+		cell(runtime,id):SetAttribute("PlantOccupied",nil)
 		if Plots.Tiles[id].UnlockRank<=Plots.Start then paint(runtime,id,true) end
 	end
 	for id in runtime.Models do Visual.Crop(runtime,id,nil) end
@@ -317,6 +319,7 @@ function Farms.Harvest(p)
 		local isTree=crop.Category=="Saplings"
 		for _,index in Plots.Footprint(id,isTree) do
 			runtime.Occupied[index]=nil
+			cell(runtime,index):SetAttribute("PlantOccupied",nil)
 			if isTree then paint(runtime,index,true) end
 		end
 		data.Crops[key]=nil

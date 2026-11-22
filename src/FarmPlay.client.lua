@@ -49,14 +49,18 @@ local function blocked()
 		or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalTutorialActive")
 end
 
-local function farmerTile()
-	if blocked() or not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting") or (player:GetAttribute("FarmersHired") or 0)==0 then return end
-	local tile=Plots.StandingTile(player.Character,farm())
+local function standingTile(own)
+	if blocked() or not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting") then return end
+	return Plots.StandingTile(player.Character,own)
+end
+
+local function farmerTile(tile)
+	if (player:GetAttribute("FarmersHired") or 0)==0 then return end
 	if tile and tile:GetAttribute("GrainPlanted") then return tile end
 end
 
 local function toggleFarmer()
-	if Input:GetFocusedTextBox() or not farmerTile() then return false end
+	if Input:GetFocusedTextBox() or not farmerTile(standingTile(farm())) then return false end
 	Shared.ShopRequest:FireServer("FarmFarmerAssign")
 	return true
 end
@@ -69,12 +73,88 @@ Actions:BindAction("AssignFarmer",function(_,state)
 	if state==Enum.UserInputState.Begin and toggleFarmer() then return Enum.ContextActionResult.Sink end
 	return Enum.ContextActionResult.Pass
 end,false,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
+local outline=Instance.new("Folder",workspace)
+outline.Name="PlantingOutline"
+local outlineEdges={}
+local function outlineEdge(index,frame,size)
+	local edge=outlineEdges[index]
+	if not edge then
+		edge=Instance.new("Part")
+		edge.Name="Planting edge"
+		edge.Color=Color3.fromRGB(88,255,124)
+		edge.Material=Enum.Material.Neon
+		edge.Anchored=true
+		edge.CanCollide=false
+		edge.CanTouch=false
+		edge.CanQuery=false
+		edge.CastShadow=false
+		edge.Parent=outline
+		outlineEdges[index]=edge
+	end
+	edge.Size=size
+	edge.CFrame=frame
+	edge.Transparency=0
+end
+
+local function updatePlantingOutline(own,standing)
+	local tool=standing and player.Character:FindFirstChildOfClass("Tool")
+	local crop=Catalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
+	local id=standing and standing:GetAttribute("PlotId")
+	local tree=crop and crop.Category=="Saplings"
+	local footprint=crop and id and Plots.Footprint(id,tree)
+	local surfaces={}
+	if footprint then
+		local owned=player:GetAttribute("FarmPlotsOwned") or Plots.Start
+		for _,plotId in footprint do
+			local tile=own:FindFirstChild("Plot "..plotId)
+			if not tile or Plots.Tiles[plotId].UnlockRank>owned or tile:GetAttribute("PlantOccupied") then
+				footprint=nil
+				break
+			end
+			surfaces[plotId]=tile:FindFirstChild("PlotSurface") or tile
+		end
+	end
+	local visible=0
+	if footprint then
+		local center=Plots.Tiles[id]
+		local radius=tree and 1 or 0
+		local width=.09
+		local half=Plots.Size/2-.04
+		for _,plotId in footprint do
+			local plot=Plots.Tiles[plotId]
+			local surface=surfaces[plotId]
+			local top=surface.CFrame*CFrame.new(0,surface.Size.Y/2+.065,0)
+			for _,sign in {-1,1} do
+				if plot.X==center.X+sign*radius then
+					visible+=1
+					outlineEdge(visible,top*CFrame.new(sign*half,0,0),Vector3.new(width,.055,2*half))
+					local nextPlot=Plots.Index[(plot.Row+1)..":"..plot.X]
+					local nextSurface=surfaces[nextPlot]
+					if nextSurface and Plots.Tiles[nextPlot].Height~=plot.Height then
+						visible+=1
+						local rise=Plots.Tiles[nextPlot].Height-plot.Height
+						outlineEdge(visible,top*CFrame.new(sign*half,rise/2,half),Vector3.new(width,math.abs(rise),width))
+					end
+				end
+				if plot.Row==center.Row+sign*radius then
+					visible+=1
+					outlineEdge(visible,top*CFrame.new(0,0,sign*half),Vector3.new(2*half,.055,width))
+				end
+			end
+		end
+	end
+	for index=visible+1,#outlineEdges do outlineEdges[index].Transparency=1 end
+end
+
 local buttonElapsed=0
 Run.Heartbeat:Connect(function(dt)
 	buttonElapsed+=dt
 	if buttonElapsed<.08 then return end
 	buttonElapsed=0
-	local tile=farmerTile()
+	local own=farm()
+	local standing=standingTile(own)
+	updatePlantingOutline(own,standing)
+	local tile=farmerTile(standing)
 	farmerButton.Visible=tile~=nil
 	if tile then
 		local label=tile:GetAttribute("FarmerAssigned") and "Unassign farmers" or "Assign farmer"

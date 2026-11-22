@@ -1,5 +1,6 @@
 local runService=game:GetService("RunService")
 local shared=game.ReplicatedStorage:WaitForChild("Mining")
+if require(shared:WaitForChild("Config")).FarmMode then return end
 local route=require(shared:WaitForChild("WoodlandRun"))
 local art=require(shared:WaitForChild("WoodlandChild"))
 local grove=Vector3.new(112,0,218)

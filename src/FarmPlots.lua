@@ -27,8 +27,8 @@ function Plots.Footprint(id, tree)
 	if not tile then return end
 	if not tree then return {id} end
 	local cells = {}
-	for row = tile.Row - 4, tile.Row + 4 do
-		for x = tile.X - 4, tile.X + 4 do
+	for row = tile.Row - 1, tile.Row + 1 do
+		for x = tile.X - 1, tile.X + 1 do
 			local cell = Plots.Index[row .. ":" .. x]
 			if not cell then return end
 			table.insert(cells, cell)
