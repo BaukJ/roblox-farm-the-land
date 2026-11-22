@@ -644,7 +644,7 @@ local function drawInventory()
      local n=farmBag[key].Value
      if n>0 then
       item(key,(kind=="Seed" and crop.Name or crop.Produce).." ×"..n,"Farm"..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
-       player:SetAttribute("LocalFarmSeed",key);dismissedShop=nearShop;open(nil)
+       request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
       end or nil,crop.Category)
      end
     end
@@ -909,7 +909,7 @@ equipBelt.Event:Connect(function(key)
   local crop=FarmCatalog.Item(key)
   if crop then
    if FarmCatalog.Plantable(key) and farmBag[key].Value>0 then
-    if player:GetAttribute("LocalFarmSeed")==key then player:SetAttribute("LocalFarmSeed",nil) else player:SetAttribute("LocalFarmSeed",key) end
+    request("FarmEquip",key)
     if mode=="Inventory" then dismissedShop=nearShop;open(nil) end
    end
    return

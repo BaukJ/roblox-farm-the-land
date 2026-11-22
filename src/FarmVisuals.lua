@@ -20,6 +20,41 @@ local function part(parent, name, size, cf, color, collide, material)
 	return item
 end
 
+function World.PlantingTool(crop,kind)
+	local tool=Instance.new("Tool")
+	tool.Name=kind=="Seed" and crop.Name or crop.Produce
+	tool.ManualActivationOnly=true
+	tool.CanBeDropped=false
+	local tint=Color3.fromHex(crop.Color)
+	local sapling=crop.Category=="Saplings"
+	local sack=part(tool,"Handle",sapling and Vector3.new(.16,1.1,.16) or Vector3.new(.68,.78,.46),CFrame.new(),sapling and wood or Color3.fromHex("B58B59"),false,Enum.Material.Fabric)
+	if not sapling then sack.Shape=Enum.PartType.Ball end
+	local function detail(name,size,offset,color,shape)
+		local piece=part(tool,name,size,sack.CFrame*offset,color,false)
+		piece.Shape=shape or Enum.PartType.Block
+		local weld=Instance.new("WeldConstraint")
+		weld.Part0=sack
+		weld.Part1=piece
+		weld.Parent=piece
+		return piece
+	end
+	if sapling then
+		for _,side in {-1,1} do
+			detail("Leaf",Vector3.new(.46,.14,.28),CFrame.new(side*.22,.38+side*.15,0)*CFrame.Angles(0,0,side*.45),Color3.fromHex("81AE55"),Enum.PartType.Ball)
+		end
+		detail("Leaf",Vector3.new(.35,.18,.25),CFrame.new(0,.68,0),Color3.fromHex("9ABD67"),Enum.PartType.Ball)
+	else
+		detail("Tied top",Vector3.new(.28,.22,.24),CFrame.new(0,.37,0),Color3.fromHex("CBA16F"))
+		detail("Seed patch",Vector3.new(.33,.39,.08),CFrame.new(0,0,-.23),tint,Enum.PartType.Ball)
+	end
+	for _,piece in tool:GetChildren() do
+		piece.Massless=true
+		piece.CanQuery=false
+		piece.Anchored=false
+	end
+	return tool
+end
+
 local function label(parent, size, offset, text, surface, face)
 	local gui = Instance.new(surface and "SurfaceGui" or "BillboardGui")
 	if surface then

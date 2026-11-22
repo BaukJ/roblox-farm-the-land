@@ -31,7 +31,7 @@ price.TextColor3=UI.Colors.Gold
 price.TextStrokeTransparency=.25
 local copy={
 	"Buy a bag of wheat seeds for ◉ 10 at the Shop.",
-	"Select your wheat seeds, then tap or click a plot on your farm.",
+	"Select your wheat seeds, stand on tilled dirt and press Plant.",
 	"Wait for the gold bar to fill, then harvest your wheat.",
 	"Sell your wheat at the Sell stall.",
 }
@@ -63,7 +63,7 @@ local function interact(point)
 	if drop and target:IsDescendantOf(own) then
 		Shared.ShopRequest:FireServer("FarmDrop",drop)
 	elseif plot and (target:IsDescendantOf(own) or target:GetAttribute("FarmSlot")==own.Name) then
-		Shared.ShopRequest:FireServer("FarmPlot",plot,player:GetAttribute("LocalFarmSeed"))
+		Shared.ShopRequest:FireServer("FarmPlot",plot)
 	end
 end
 

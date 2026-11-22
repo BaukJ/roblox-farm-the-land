@@ -182,7 +182,72 @@ function Farms.Buy(p,id)
 	setState(p,runtime)
 end
 
-function Farms.Plot(p,id,selected)
+function Farms.Equip(p,key,keepSelected)
+	if not active[p] then return end
+	local crop,kind=Catalog.Plantable(key)
+	if not crop then return end
+	local stock=bunch(p,kind,crop.Id)
+	local character=p.Character
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	local backpack=p:FindFirstChildOfClass("Backpack")
+	if stock.Value<=0 or not humanoid or humanoid.Health<=0 or not backpack then return end
+	local current=character:FindFirstChildOfClass("Tool")
+	if current and current:GetAttribute("FarmPlantable")==key then
+		if not keepSelected then current:Destroy() end
+		return
+	end
+	local tool=Visual.PlantingTool(crop,kind)
+	tool:SetAttribute("FarmPlantable",key)
+	local stockChanged=stock.Changed:Connect(function(value)
+		if value<=0 then tool:Destroy() end
+	end)
+	tool.Destroying:Once(function() stockChanged:Disconnect() end)
+	tool.Unequipped:Once(function() tool:Destroy() end)
+	tool.Parent=backpack
+	humanoid:EquipTool(tool)
+	if tool.Parent~=character then tool:Destroy() end
+end
+
+function Farms.Plant(p)
+	local runtime=active[p]
+	local character=p.Character
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	if not runtime or not root or not humanoid or humanoid.Health<=0 or humanoid.Sit or p:GetAttribute("Teleporting") then return end
+	local tool=character:FindFirstChildOfClass("Tool")
+	local crop,kind=Catalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
+	if not crop then return end
+	local stock=bunch(p,kind,crop.Id)
+	if stock.Value<=0 then return end
+	local ray=RaycastParams.new()
+	ray.FilterDescendantsInstances={character}
+	ray.RespectCanCollide=true
+	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
+	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,ray)
+	local tile=hit and hit.Instance
+	local id=tile and tile.Parent==runtime.Folder and tile:GetAttribute("PlotId")
+	local data=runtime.Data
+	if not id or not Plots.Tiles[id] or Plots.Tiles[id].UnlockRank>data.Owned then return "Stand on a tilled plot on your farm." end
+	if runtime.Occupied[id] then return "This plot is occupied." end
+	local footprint=Plots.Footprint(id,crop.Category=="Saplings")
+	if not footprint then return "A tree needs an empty 9 × 9 block of owned plots." end
+	for _,index in footprint do
+		if Plots.Tiles[index].UnlockRank>data.Owned or runtime.Occupied[index] then return "A tree needs an empty 9 × 9 block of owned plots." end
+	end
+	if not Sprint.CanMine(p,4) then return "You need more energy." end
+	Sprint.SpendMining(p,4)
+	stock.Value-=1
+	local now=workspace:GetServerTimeNow()
+	local entry={Kind=crop.Id,Started=now,GrowAt=now+crop.Grow,ReadyAt=now+crop.Grow+crop.Ripen,Left=crop.Harvests}
+	data.Crops[tostring(id)]=entry
+	for _,index in footprint do runtime.Occupied[index]=id end
+	Visual.Crop(runtime,id,entry)
+	Quests.Record(p,"Plant",nil,1)
+	tutorial(p,data,2,crop.Id)
+	setState(p,runtime)
+end
+
+function Farms.Plot(p,id)
 	local runtime=active[p]
 	if not runtime or typeof(id)~="number" or not Plots.Tiles[id] then return end
 	local data=runtime.Data
@@ -226,23 +291,7 @@ function Farms.Plot(p,id,selected)
 		Quests.Record(p,"Harvest",nil,1)
 		tutorial(p,data,3,crop.Id)
 	else
-		local crop,kind=Catalog.Plantable(selected)
-		if not crop or bunch(p,kind,crop.Id).Value==0 then return "Select seeds, grain or a sapling from your Bag." end
-		local footprint=Plots.Footprint(id,crop.Category=="Saplings")
-		if not footprint then return "A tree needs an empty 9 × 9 block of owned plots." end
-		for _,index in footprint do
-			if Plots.Tiles[index].UnlockRank>data.Owned or runtime.Occupied[index] then return "A tree needs an empty 9 × 9 block of owned plots." end
-		end
-		if not Sprint.CanMine(p,4) then return "You need more energy." end
-		Sprint.SpendMining(p,4)
-		bunch(p,kind,crop.Id).Value-=1
-		local now=workspace:GetServerTimeNow()
-		local entry={Kind=crop.Id,Started=now,GrowAt=now+crop.Grow,ReadyAt=now+crop.Grow+crop.Ripen,Left=crop.Harvests}
-		data.Crops[tostring(id)]=entry
-		for _,index in footprint do runtime.Occupied[index]=id end
-		Visual.Crop(runtime,id,entry)
-		Quests.Record(p,"Plant",nil,1)
-		tutorial(p,data,2,crop.Id)
+		return
 	end
 	setState(p,runtime)
 end

@@ -66,6 +66,8 @@ local function info(key)
 end
 local function toolKey(tool)
  if not tool then return end
+ local plantable=Farm and tool:GetAttribute("FarmPlantable")
+ if plantable then return plantable end
  if tool:GetAttribute("PickaxeId") then return "PickaxeStack:"..tool:GetAttribute("PickaxeId") end
  if tool:GetAttribute("SpannerTool") then return "SpannerUses" end
  if tool:GetAttribute("TorchTool") then return "Torches" end
@@ -245,7 +247,7 @@ Run.Heartbeat:Connect(function(dt)
  local nextSignature=(player:GetAttribute("ToolbeltSlots") or "")..tostring(open)
 
  if nextSignature~=signature and not dragging then signature=nextSignature;redraw() end
- local selected=toolKey(player.Character and player.Character:FindFirstChildOfClass("Tool")) or player:GetAttribute("LocalFarmSeed")
+ local selected=toolKey(player.Character and player.Character:FindFirstChildOfClass("Tool"))
  for i,button in buttons do
   button.SelectionBorder.Enabled=slots[i]~="" and slots[i]==selected
   local label=button:FindFirstChild("Caption");local view=button:FindFirstChildOfClass("ViewportFrame")
