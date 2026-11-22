@@ -1,5 +1,7 @@
 local Players=game:GetService("Players")
 local Input=game:GetService("UserInputService")
+local Actions=game:GetService("ContextActionService")
+local Run=game:GetService("RunService")
 local Pathfinding=game:GetService("PathfindingService")
 local Shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(Shared.UI)
@@ -44,7 +46,42 @@ end
 local function blocked()
 	return player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalDailyActive")
 		or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDebugEnabled")
+		or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalTutorialActive")
 end
+
+local function farmerTile()
+	if blocked() or not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting") or (player:GetAttribute("FarmersHired") or 0)==0 then return end
+	local tile=Plots.StandingTile(player.Character,farm())
+	if tile and tile:GetAttribute("GrainPlanted") then return tile end
+end
+
+local function toggleFarmer()
+	if Input:GetFocusedTextBox() or not farmerTile() then return false end
+	Shared.ShopRequest:FireServer("FarmFarmerAssign")
+	return true
+end
+
+local farmerButton=UI.Button(gui,"",UDim2.fromOffset(146,44),UDim2.new(1,-144,1,-220),toggleFarmer)
+farmerButton.Name="AssignFarmer"
+farmerButton.AnchorPoint=Vector2.new(1,.5)
+farmerButton.Visible=false
+Actions:BindAction("AssignFarmer",function(_,state)
+	if state==Enum.UserInputState.Begin and toggleFarmer() then return Enum.ContextActionResult.Sink end
+	return Enum.ContextActionResult.Pass
+end,false,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
+local buttonElapsed=0
+Run.Heartbeat:Connect(function(dt)
+	buttonElapsed+=dt
+	if buttonElapsed<.08 then return end
+	buttonElapsed=0
+	local tile=farmerTile()
+	farmerButton.Visible=tile~=nil
+	if tile then
+		local label=tile:GetAttribute("FarmerAssigned") and "Unassign farmers" or "Assign farmer"
+		local input=Input.PreferredInput
+		farmerButton.Text=label..(input==Enum.PreferredInput.KeyboardAndMouse and " [F]" or input==Enum.PreferredInput.Gamepad and " [Y]" or "")
+	end
+end)
 
 local function interact(point)
 	if blocked() or os.clock()<(player:GetAttribute("LocalBeltSuppressClickUntil") or 0) then return end

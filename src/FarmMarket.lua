@@ -145,6 +145,27 @@ function Market.Build(map, plots, bins, api)
 	shop("PickaxeShop","Shop",1,-10,false,"789363")
 	shop("SellShop","Sell",1,10,false,"C18A56")
 	shop("TempleShop","Upgrades",3,13,true,"9887A2")
+	local farmerFrame=CF.Angles(0,math.pi,0)*CF.new(-13,floorY,35)
+	local farmers=make(market,"Model","Farmers",{})
+	local function facade(name,size,x,y,z,tint,material)
+		return part(farmers,name,size,farmerFrame*CF.new(x,y,z),tint,material)
+	end
+	for _,side in {-1,1} do
+		facade("Stone wall",V.new(3.1,6.3,3.5),side*4.4,3.15,1.3,colors.Riser,E.Material.Brick)
+		facade("Door jamb",V.new(.68,5.4,.7),side*2.95,2.7,-.45,colors.Dark,E.Material.Wood)
+	end
+	facade("Stone lintel",V.new(11.8,1.2,3.8),0,5.85,1.18,colors.Stone,E.Material.Slate)
+	facade("Doorway",V.new(5.3,5.3,.28),0,2.65,.12,"242D2B",E.Material.SmoothPlastic)
+	letters(facade("Shop sign",V.new(7.8,1.12,.35),0,5.97,-.92,colors.Dark,E.Material.WoodPlanks),"Farmers",E.NormalId.Front)
+	for _,marker in {
+		{"FarmersShop",V.new(6,4,2),0,2,-3.5},
+		{"FarmerHome",V.new(.25,.25,.25),0,0,.8},
+		{"FarmerExit",V.new(.25,.25,.25),0,0,-2.8},
+	} do
+		local trigger=part(map,marker[1],marker[2],farmerFrame*CF.new(marker[3],marker[4],marker[5]),"FFFFFF",E.Material.SmoothPlastic,false)
+		trigger.Transparency=1
+	end
+
 	local pip=part(map,"PedlarSpot",V.one*.2,CF.new(-11,floorY,-23),"FFFFFF",E.Material.SmoothPlastic,false)
 	pip.Transparency=1
 	for _,x in {-17,17} do

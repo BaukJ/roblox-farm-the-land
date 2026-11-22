@@ -104,8 +104,35 @@ function World.Harvest(farm,id)
 	end
 end
 
+function World.Assignment(tile,assigned)
+	tile:SetAttribute("FarmerAssigned",assigned or nil)
+	local old=tile:FindFirstChild("FarmerOutline")
+	if old then old:Destroy() end
+	if not assigned then return end
+	local edges=Instance.new("Folder")
+	edges.Name="FarmerOutline"
+	local surface=tile:FindFirstChild("PlotSurface") or tile
+	local height=surface.Size.Y/2+.018
+	local half=surface.Size.X/2-.06
+	local tint=Color3.fromHex("55BBFF")
+	for _,sign in {-1,1} do
+		for _,line in {
+			{Vector3.new(half*2,.037,.07),CFrame.new(0,height,sign*half)},
+			{Vector3.new(.07,.037,half*2),CFrame.new(sign*half,height,0)},
+		} do
+			local edge=part(edges,"Blue edge",line[1],surface.CFrame*line[2],tint,false,Enum.Material.Neon)
+			edge.CanQuery=false
+			edge.CastShadow=false
+		end
+	end
+	edges.Parent=tile
+end
+
 function World.Crop(farm, id, entry)
-	farm.Folder["Plot "..id]:SetAttribute("HarvestReadyAt",entry and entry.ReadyAt)
+	local tile=farm.Folder["Plot "..id]
+	tile:SetAttribute("HarvestReadyAt",entry and entry.ReadyAt)
+	local planted=entry and Catalog.Crops[entry.Kind]
+	tile:SetAttribute("GrainPlanted",planted and planted.Category=="Grains" or nil)
 	local previous = farm.Models[id]
 	if previous and entry then
 		previous:SetAttribute("Started", entry.Started)

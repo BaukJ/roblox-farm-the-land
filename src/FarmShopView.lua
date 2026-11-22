@@ -1,6 +1,7 @@
 local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local Farmers=require(Shared.FarmerCatalog)
 local View={}
 local categoryNames={Grains="Bags of Grain seeds",Saplings="Saplings"}
 
@@ -72,6 +73,34 @@ function View.Shop(context,page,id)
 		UI.TutorialGlow(row,crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==1)
 		context.Watch(function()
 			row.BackgroundColor3=context.Player.leaderstats.Cash.Value>=crop.Price and UI.Colors.Row or Color3.fromRGB(56,61,68)
+		end)
+	end
+end
+
+function View.Farmers(body,player,send,watch)
+	local function caption(text,height)
+		local row=UI.Row(body,height)
+		UI.Text(row,text,UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
+	end
+	if (player:GetAttribute("Rebirths") or 0)<1 then
+		caption("Rebirth once to unlock Farmers.",64)
+		return
+	end
+	local rank=player:GetAttribute("FarmerRank") or 0
+	caption((rank+1).." active farmer limit • Your fastest hires work first.",50)
+	for _,offer in Farmers.Order do
+		local row=UI.Row(body,60)
+		UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.56,-10,1,0),UDim2.fromOffset(8,0),15)
+		local button=UI.Button(row,"",UDim2.new(.43,-8,1,-12),UDim2.new(.57,0,0,6),function()
+			send("FarmFarmerBuy",offer.Id)
+		end)
+		button.Name="Hire_"..offer.Id
+		watch(function()
+			local hired=player:GetAttribute("FarmerOwned_"..offer.Id)
+			button.Text=hired and "Hired" or coins(offer.Price)
+			button.Interactable=not hired
+			button.AutoButtonColor=not hired
+			button.BackgroundColor3=not hired and player.leaderstats.Cash.Value>=offer.Price and UI.Colors.Accent or UI.Colors.Panel
 		end)
 	end
 end

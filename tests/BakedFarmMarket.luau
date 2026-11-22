@@ -27,6 +27,9 @@ local signs={}
 for _,descendant in map:GetDescendants() do
 	if descendant:IsA("TextLabel") and descendant.Name=="Caption" then signs[descendant.Text]=true end
 end
-assert(signs.Shop and signs.Upgrades and signs.Sell and not signs.Items and not signs.Temple)
+assert(signs.Shop and signs.Upgrades and signs.Sell and signs.Farmers and not signs.Items and not signs.Temple)
 assert(map.CampSpawn and map.PickaxeShop and map.TempleShop and map.SellShop and map.PedlarSpot)
-print("PASS: eight baked farms, unlocked furrows, smaller bins and new shop signs")
+assert(map.FarmersShop and not map.FarmersShop.CanCollide and map.FarmerHome and map.FarmerExit)
+local door=map["Octagonal Market"].Farmers.Doorway
+assert(door.CanCollide and door.Size.Y>=5)
+print("PASS: eight baked farms, unlocked furrows, smaller bins and Farmers doorway")

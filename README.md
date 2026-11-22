@@ -6,6 +6,10 @@ Farm the Land starts from Mining Valley's working place and shared interface. Th
 
 The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 and accepts local places only until a Farm the Land place ID is configured. Add Farm Roblox commerce IDs before enabling Robux purchases.
 
+## Farmers
+
+After your first rebirth, hire farmers at the Farmers doorway. Stand on planted grain to assign or unassign it. Your active farmers pick ripe assigned grain, replant one and take the rest to Sell. The fastest hires fill your available slots. Farmer slots bought with Rebirth Tokens carry over between rebirths.
+
 ## Run and build
 
 Open **FarmTheLand.rbxlx** in Roblox Studio and press F5. Keep one Studio window open.

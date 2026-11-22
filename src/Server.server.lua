@@ -52,6 +52,7 @@ if not map then
  })
  map.Parent=workspace
 end
+Farm.StartWorkers()
 local eventWorld=false
 local EventTravel=require(script.Parent.EventTravel)
 require(script.Parent.DepositService).Start(map)
@@ -197,6 +198,11 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmEquip" then Farm.Equip(player,id,key=="Select")
  elseif category=="FarmPlant" then message=Farm.Plant(player)
  elseif category=="FarmHarvest" then message=Farm.Harvest(player)
+ elseif category=="FarmFarmerBuy" then message=Farm.BuyFarmer(player,id)
+ elseif category=="FarmFarmerSlot" then
+  message=Farm.BuyFarmerSlot(player)
+  if message and message:match("^You can now") then task.spawn(Profiles.Save,player,false) end
+ elseif category=="FarmFarmerAssign" then message=Farm.AssignFarmer(player)
  elseif category=="FarmDrop" then message=Farm.Take(player,id)
  elseif category=="FarmBonus" then message=Farm.Bonus(player,id)
  elseif category=="FarmRebirth" then

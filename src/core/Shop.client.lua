@@ -112,7 +112,7 @@ local sellHeld=false
 local sellStarted=0
 local sellTotal=0
 local sellUnits=0
-local titles={SharedBin="RUBBISH BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",WarehouseUpgrades="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
+local titles={Farmers="FARMERS",SharedBin="RUBBISH BIN",Pickaxes="PICKAXE SHOP",Upgrades="ITEM SHOP",Temple="TEMPLE",Sell="SELL ORE",Warehouse="WAREHOUSE",WarehouseUpgrades="WAREHOUSE",Miners="MINERS WORKSHOP",Inventory="BAG",Spot="MINER SPOT"}
 local refresh
 local function updateHeader()
  local inset=mode=='SharedBin' and gui.AbsoluteSize.X<600 and 144 or 12
@@ -864,7 +864,7 @@ render=function()
  panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
  local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
- footer.Visible=not minerMenu and (mode~="SharedBin" or binPage~=nil)
+ footer.Visible=mode~="Farmers" and not minerMenu and (mode~="SharedBin" or binPage~=nil)
  local footerHeight=(mode=="Warehouse" or mode=="SharedBin") and 44 or 72
  footer.Size=UDim2.new(1,-24,0,footerHeight)
  footer.Position=UDim2.new(0,12,1,-footerHeight-8)
@@ -876,6 +876,8 @@ render=function()
    UI.Button(UI.Row(body,48),"‹ Shop",UDim2.fromScale(1,1),nil,function() navigate(nil) end)
    drawUpgrades("Items")
   else FarmView.Shop({Body=body,Footer=footer,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate},shopPage,shopCrop) end
+ elseif farmMode and mode=="Farmers" then
+  FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode=="Sell" then
   FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.TouchEnabled,
    Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
@@ -972,7 +974,7 @@ RunService.Heartbeat:Connect(function(dt)
   local bins=map:FindFirstChild('SharedBins')
   if bins then for _,name in Config.BinNames do local p=bins:FindFirstChild(name);if p and distance(root,p)<=Config.ShopRange then nextShop='SharedBin';nextBin=name;break end end end
   if not nextShop then
-  for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
+  for _,entry in ipairs({{"PickaxeShop","Pickaxes"},{"UpgradeShop","Upgrades"},{"TempleShop","Temple"},{"FarmersShop","Farmers"},{"SellShop","Sell"},{"WarehouseShop","Warehouse"},{"MinersShop","Miners"}}) do
    local part=map:FindFirstChild(entry[1]); if part and distance(root,part)<=Config.ShopRange then nextShop=entry[2]; break end
   end
   local forest=map:FindFirstChild("Halloween forest");local frame=forest and forest:GetAttribute("ForestFrame")
@@ -1077,6 +1079,9 @@ end)
 for _,name in {"LocalDailyActive","LocalSantaActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive"} do player:GetAttributeChangedSignal(name):Connect(function() menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true) end) end
 for _,id in Config.ShopPickaxeOrder do
  if Config.Pickaxes[id].MiningXPMultiplier then player:GetAttributeChangedSignal("PendingPickaxe_"..id):Connect(refresh) end
+end
+for _,attribute in {"Rebirths","FarmerRank"} do
+ player:GetAttributeChangedSignal(attribute):Connect(function() if farmMode and mode=="Farmers" then render() end end)
 end
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" then render() else refresh() end end)
 cash.Changed:Connect(refresh)

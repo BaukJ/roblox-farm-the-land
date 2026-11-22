@@ -1,5 +1,16 @@
 local Catalog = require("../src/FarmCatalog")
 local Plots = require("../src/FarmPlots")
+local Farmers = require("../src/FarmerCatalog")
+
+local crew={Hand=true,Foreman=true,Master=true}
+assert(#Farmers.Active(crew,0)==1 and Farmers.Active(crew,0)[1].Id=="Master")
+assert(#Farmers.Active(crew,1)==2 and Farmers.Active(crew,1)[2].Id=="Foreman")
+assert(#Farmers.Active({},0)==0 and Farmers.SlotCost(0)==3)
+for i=2,#Farmers.Order do
+	local current,previous=Farmers.Order[i],Farmers.Order[i-1]
+	assert(current.Speed>previous.Speed and current.Price==previous.Price*8)
+	assert(Farmers.SlotCost(i-1)>Farmers.SlotCost(i-2))
+end
 
 local wheat = Catalog.Crops.Wheat
 assert(Catalog.StartingCoins == 10 and wheat.Price == 10 and Catalog.UnitPrice(wheat) * wheat.Yield == 20)

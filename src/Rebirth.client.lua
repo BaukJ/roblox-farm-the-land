@@ -2,6 +2,7 @@ local Shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local FarmShop=require(Shared.FarmShopView)
+local Farmers=require(Shared.FarmerCatalog)
 local player=game.Players.LocalPlayer
 local cash=player:WaitForChild("leaderstats"):WaitForChild("Cash")
 local gold=Color3.fromRGB(238,201,126)
@@ -72,7 +73,7 @@ render=function()
 		else row("Reach ◉ 10m in earned coins to rebirth.") end
 		row("Rebirth Shop",function() open("Rebirth Shop") end)
 	elseif page=="Confirm Rebirth" then
-		row("Start your farm over. Keep Gems, gem purchases, paid coins and sell bonuses.",nil,65)
+		row("Start your farm over. Keep Gems, gem purchases, paid coins, sell bonuses and farmer slots.",nil,65)
 		if award>0 then row("Confirm Rebirth  •  "..Catalog.FormatCoins(award).." tokens",function()
 			Shared.ShopRequest:FireServer("FarmRebirth")
 			open("Rebirth")
@@ -82,6 +83,20 @@ render=function()
 		row("‹ Rebirth",function() open("Rebirth") end)
 		row("Grain Sell Price",function() open("Grain Sell Price") end)
 		row("Fruit Sell Price",function() open("Fruit Sell Price") end)
+		row("Farmer Slots",function() open("Farmer Slots") end)
+	elseif page=="Farmer Slots" then
+		row("‹ Rebirth Shop",function() open("Rebirth Shop") end)
+		local rank=player:GetAttribute("FarmerRank") or 0
+		row((rank+1).." active farmer slots")
+		if (player:GetAttribute("Rebirths") or 0)<1 then
+			row("Rebirth once to unlock Farmers.")
+		elseif rank>=Farmers.MaxRank then
+			row("Maximum active farmer slots")
+		else
+			row("Add a farmer slot  •  "..Catalog.FormatCoins(Farmers.SlotCost(rank)).." tokens",function()
+				Shared.ShopRequest:FireServer("FarmFarmerSlot")
+			end)
+		end
 	else
 		row("‹ Rebirth Shop",function() open("Rebirth Shop") end)
 		FarmShop.SellBonuses(list,player,page=="Grain Sell Price" and "Grains" or "Saplings",function(id)
@@ -106,5 +121,6 @@ player:GetAttributeChangedSignal("RebirthTokens"):Connect(function()
 		tokenLabel.Text=Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens"
 	end
 end)
+player:GetAttributeChangedSignal("FarmerRank"):Connect(function() if page=="Farmer Slots" then render() end end)
 cash.Changed:Connect(function() if page=="Rebirth" or page=="Confirm Rebirth" then render() end end)
 player.CharacterRemoving:Connect(close)
