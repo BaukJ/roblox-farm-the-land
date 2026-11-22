@@ -61,4 +61,22 @@ function Plots.Footprint(id, tree)
 	return cells
 end
 
+local groundRay
+function Plots.StandingTile(character,farm)
+	if not character or not farm then return end
+	local root=character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health<=0 or humanoid.Sit then return end
+	if not groundRay then
+		groundRay=RaycastParams.new()
+		groundRay.RespectCanCollide=true
+	end
+	groundRay.FilterDescendantsInstances={character}
+	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
+	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
+	local tile=hit and hit.Instance
+	if tile and tile.Name=="PlotSurface" then tile=tile.Parent end
+	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute("PlotId")] then return tile end
+end
+
 return Plots

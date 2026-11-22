@@ -92,7 +92,7 @@ local function clear(runtime)
 	for id in runtime.Occupied do
 		if Plots.Tiles[id].UnlockRank<=Plots.Start then paint(runtime,id,true) end
 	end
-	for _,model in runtime.Models do model:Destroy() end
+	for id in runtime.Models do Visual.Crop(runtime,id,nil) end
 	for _,drop in runtime.Drops do drop:Destroy() end
 	table.clear(runtime.Models)
 	table.clear(runtime.Drops)
@@ -203,24 +203,16 @@ end
 function Farms.Plant(p)
 	local runtime=active[p]
 	local character=p.Character
-	local root=character and character:FindFirstChild("HumanoidRootPart")
-	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
-	if not runtime or not root or not humanoid or humanoid.Health<=0 or humanoid.Sit or p:GetAttribute("Teleporting") then return end
+	if not runtime or not character or p:GetAttribute("Teleporting") then return end
 	local tool=character:FindFirstChildOfClass("Tool")
 	local crop,kind=Catalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
 	if not crop then return end
 	local stock=bunch(p,kind,crop.Id)
 	if stock.Value<=0 then return end
-	local ray=RaycastParams.new()
-	ray.FilterDescendantsInstances={character}
-	ray.RespectCanCollide=true
-	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
-	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,ray)
-	local tile=hit and hit.Instance
-	if tile and tile.Name=="PlotSurface" then tile=tile.Parent end
-	local id=tile and tile.Parent==runtime.Folder and tile:GetAttribute("PlotId")
+	local tile=Plots.StandingTile(character,runtime.Folder)
+	local id=tile and tile:GetAttribute("PlotId")
 	local data=runtime.Data
-	if not id or not Plots.Tiles[id] or Plots.Tiles[id].UnlockRank>data.Owned then return "Stand on a tilled plot on your farm." end
+	if not id or Plots.Tiles[id].UnlockRank>data.Owned then return "Stand on a tilled plot on your farm." end
 	local isTree=crop.Category=="Saplings"
 	if not isTree and runtime.Occupied[id] then return "This plot is occupied." end
 	local footprint=Plots.Footprint(id,isTree)
@@ -248,49 +240,47 @@ function Farms.Plot(p,id)
 	local tile=cell(runtime,id)
 	if not visit(p,tile,14) then return "Move closer to your plot." end
 	local rank=Plots.Tiles[id].UnlockRank
-	if rank>data.Owned then
-		if rank~=data.Owned+1 then return "Buy the marked plot first." end
-		local price=Plots.Cost(data.Owned)
-		if p.leaderstats.Cash.Value<price then return "You need more coins." end
-		p.leaderstats.Cash.Value=Catalog.Round(p.leaderstats.Cash.Value-price)
-		data.Owned=rank
-		paint(runtime,id,true)
-	elseif runtime.Occupied[id] then
-		if runtime.Occupied[id]~=id then return "Harvest at the trunk." end
-		local key=tostring(id)
-		local entry=data.Crops[key]
-		local now=workspace:GetServerTimeNow()
-		if now<entry.ReadyAt then return "This crop is still growing." end
-		if not Sprint.CanMine(p,4) then return "You need more energy." end
-		Sprint.SpendMining(p,4)
-		local crop=Catalog.Crops[entry.Kind]
-		Visual.Harvest(runtime,id)
-		local count=math.min(space(p),crop.Yield)
-		bunch(p,"Produce",entry.Kind).Value+=count
-		if count<crop.Yield then
-			local dropId=key..":"..entry.Kind
-			local drop=data.Drops[dropId] or {Key="Produce:"..entry.Kind,Count=0,Plot=id}
-			drop.Count+=crop.Yield-count
-			data.Drops[dropId]=drop
-			Visual.Drop(runtime,dropId,drop)
+	if rank<=data.Owned then return end
+	if rank~=data.Owned+1 then return "Buy the marked plot first." end
+	local price=Plots.Cost(data.Owned)
+	if p.leaderstats.Cash.Value<price then return "You need more coins." end
+	p.leaderstats.Cash.Value=Catalog.Round(p.leaderstats.Cash.Value-price)
+	data.Owned=rank
+	paint(runtime,id,true)
+	setState(p,runtime)
+end
+
+function Farms.Harvest(p)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute("Teleporting") then return end
+	local tile=Plots.StandingTile(p.Character,runtime.Folder)
+	if not tile then return end
+	local id=tile:GetAttribute("PlotId")
+	local key=tostring(id)
+	local data=runtime.Data
+	local entry=data.Crops[key]
+	local now=workspace:GetServerTimeNow()
+	if not entry or now<entry.ReadyAt then return end
+	local crop=Catalog.Crops[entry.Kind]
+	if space(p)<crop.Yield then return "Not enough space in bag" end
+	if not Sprint.CanMine(p,4) then return "You need more energy." end
+	Sprint.SpendMining(p,4)
+	Visual.Harvest(runtime,id)
+	bunch(p,"Produce",crop.Id).Value+=crop.Yield
+	entry.Left-=1
+	if entry.Left==0 then
+		local isTree=crop.Category=="Saplings"
+		for _,index in Plots.Footprint(id,isTree) do
+			runtime.Occupied[index]=nil
+			if isTree then paint(runtime,index,true) end
 		end
-		entry.Left-=1
-		if entry.Left==0 then
-			local isTree=crop.Category=="Saplings"
-			for _,index in Plots.Footprint(id,isTree) do
-				runtime.Occupied[index]=nil
-				if isTree then paint(runtime,index,true) end
-			end
-			data.Crops[key]=nil
-		else
-			entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
-		end
-		Visual.Crop(runtime,id,data.Crops[key])
-		Quests.Record(p,"Harvest",nil,1)
-		tutorial(p,data,3,crop.Id)
+		data.Crops[key]=nil
 	else
-		return
+		entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
 	end
+	Visual.Crop(runtime,id,data.Crops[key])
+	Quests.Record(p,"Harvest",nil,1)
+	tutorial(p,data,3,crop.Id)
 	setState(p,runtime)
 end
 

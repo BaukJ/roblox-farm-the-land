@@ -47,10 +47,24 @@ local function actionFor(tool)
  if not tool then return end
  for attribute,action in toolActions do if tool:GetAttribute(attribute)==true then return action end end
 end
+local FarmPlots=Config.FarmMode and require(remotes.FarmPlots)
 local plantAction={Title="Plant",Request="FarmPlant"}
+local harvestAction={Title="Harvest",Request="FarmHarvest"}
+local function farmAction(character,tool)
+ local slot=player:GetAttribute("FarmSlot")
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local farms=map and map:FindFirstChild("Farms")
+ local farm=slot and farms and farms:FindFirstChild(slot)
+ local tile=FarmPlots.StandingTile(character,farm)
+ local readyAt=tile and tile:GetAttribute("HarvestReadyAt")
+ if readyAt and workspace:GetServerTimeNow()>=readyAt then return harvestAction end
+ if tool and tool:GetAttribute("FarmPlantable") then return plantAction end
+end
 local function equippedAction()
- local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
- if Config.FarmMode and tool and tool:GetAttribute("FarmPlantable") then return plantAction end
+ local character=player.Character
+ local tool=character and character:FindFirstChildOfClass("Tool")
+ local farming=FarmPlots and farmAction(character,tool)
+ if farming then return farming end
  local action=actionFor(tool)
  if action and (player:GetAttribute(action.Stack) or 0)>0 then return action end
 end
@@ -88,7 +102,9 @@ end
 local activations={}
 local function trackTool(tool)
  if not tool:IsA("Tool") or not actionFor(tool) or activations[tool] then return end
- activations[tool]=tool.Activated:Connect(useEquippedAction)
+ activations[tool]=tool.Activated:Connect(function()
+  if availableAction()==actionFor(tool) then useEquippedAction() end
+ end)
  tool.Destroying:Connect(function() activations[tool]:Disconnect();activations[tool]=nil end)
 end
 local function trackCharacter(character)
@@ -140,12 +156,12 @@ local function autoEligible(wall,level,pick)
   and (not wallStrength or required and level>=required.RequiredLevel)
   and (not ore or level>=ore.RequiredLevel and Rules.BagUsed(player)<Progression.Capacity(player))
 end
-local plantButton
+local farmButton
 if Config.FarmMode then
- plantButton=UI.Button(gui,"Plant [E]",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-220),useEquippedAction)
- plantButton.Name="PlantButton"
- plantButton.AnchorPoint=Vector2.new(1,.5)
- plantButton.Visible=false
+ farmButton=UI.Button(gui,"",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-220),useEquippedAction)
+ farmButton.Name="FarmActionButton"
+ farmButton.AnchorPoint=Vector2.new(1,.5)
+ farmButton.Visible=false
 end
 local currentActionTitle="Mine"
 local snowAim=RaycastParams.new()
@@ -213,9 +229,11 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or "Mine"
  if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
- UI.TouchAction(ContextActionService,"MineOre",78,134,toolAction~=nil or target~=nil,true)
- if plantButton then
-  plantButton.Visible=toolAction==plantAction and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ UI.TouchAction(ContextActionService,"MineOre",78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
+ if farmButton then
+  farmButton.Visible=desktopFarm==true
+  if desktopFarm then farmButton.Text=actionTitle.." [E]" end
  end
  UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not toolAction and target~=nil and target:GetAttribute("OreType")=="Clay")
  hint.Visible = player:GetAttribute("LocalDebugEnabled")==true and target ~= nil and target:GetAttribute("RequiredStrength")~=nil

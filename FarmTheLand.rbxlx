@@ -873,6 +873,24 @@ function Plots.Footprint(id, tree)
 	return cells
 end
 
+local groundRay
+function Plots.StandingTile(character,farm)
+	if not character or not farm then return end
+	local root=character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+	local humanoid=character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+	if not root or not humanoid or humanoid.Health&lt;=0 or humanoid.Sit then return end
+	if not groundRay then
+		groundRay=RaycastParams.new()
+		groundRay.RespectCanCollide=true
+	end
+	groundRay.FilterDescendantsInstances={character}
+	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
+	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
+	local tile=hit and hit.Instance
+	if tile and tile.Name==&quot;PlotSurface&quot; then tile=tile.Parent end
+	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute(&quot;PlotId&quot;)] then return tile end
+end
+
 return Plots
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmShopView</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
@@ -6695,7 +6713,7 @@ local function clear(runtime)
 	for id in runtime.Occupied do
 		if Plots.Tiles[id].UnlockRank&lt;=Plots.Start then paint(runtime,id,true) end
 	end
-	for _,model in runtime.Models do model:Destroy() end
+	for id in runtime.Models do Visual.Crop(runtime,id,nil) end
 	for _,drop in runtime.Drops do drop:Destroy() end
 	table.clear(runtime.Models)
 	table.clear(runtime.Drops)
@@ -6806,24 +6824,16 @@ end
 function Farms.Plant(p)
 	local runtime=active[p]
 	local character=p.Character
-	local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-	if not runtime or not root or not humanoid or humanoid.Health&lt;=0 or humanoid.Sit or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	if not runtime or not character or p:GetAttribute(&quot;Teleporting&quot;) then return end
 	local tool=character:FindFirstChildOfClass(&quot;Tool&quot;)
 	local crop,kind=Catalog.Plantable(tool and tool:GetAttribute(&quot;FarmPlantable&quot;))
 	if not crop then return end
 	local stock=bunch(p,kind,crop.Id)
 	if stock.Value&lt;=0 then return end
-	local ray=RaycastParams.new()
-	ray.FilterDescendantsInstances={character}
-	ray.RespectCanCollide=true
-	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
-	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,ray)
-	local tile=hit and hit.Instance
-	if tile and tile.Name==&quot;PlotSurface&quot; then tile=tile.Parent end
-	local id=tile and tile.Parent==runtime.Folder and tile:GetAttribute(&quot;PlotId&quot;)
+	local tile=Plots.StandingTile(character,runtime.Folder)
+	local id=tile and tile:GetAttribute(&quot;PlotId&quot;)
 	local data=runtime.Data
-	if not id or not Plots.Tiles[id] or Plots.Tiles[id].UnlockRank&gt;data.Owned then return &quot;Stand on a tilled plot on your farm.&quot; end
+	if not id or Plots.Tiles[id].UnlockRank&gt;data.Owned then return &quot;Stand on a tilled plot on your farm.&quot; end
 	local isTree=crop.Category==&quot;Saplings&quot;
 	if not isTree and runtime.Occupied[id] then return &quot;This plot is occupied.&quot; end
 	local footprint=Plots.Footprint(id,isTree)
@@ -6851,49 +6861,47 @@ function Farms.Plot(p,id)
 	local tile=cell(runtime,id)
 	if not visit(p,tile,14) then return &quot;Move closer to your plot.&quot; end
 	local rank=Plots.Tiles[id].UnlockRank
-	if rank&gt;data.Owned then
-		if rank~=data.Owned+1 then return &quot;Buy the marked plot first.&quot; end
-		local price=Plots.Cost(data.Owned)
-		if p.leaderstats.Cash.Value&lt;price then return &quot;You need more coins.&quot; end
-		p.leaderstats.Cash.Value=Catalog.Round(p.leaderstats.Cash.Value-price)
-		data.Owned=rank
-		paint(runtime,id,true)
-	elseif runtime.Occupied[id] then
-		if runtime.Occupied[id]~=id then return &quot;Harvest at the trunk.&quot; end
-		local key=tostring(id)
-		local entry=data.Crops[key]
-		local now=workspace:GetServerTimeNow()
-		if now&lt;entry.ReadyAt then return &quot;This crop is still growing.&quot; end
-		if not Sprint.CanMine(p,4) then return &quot;You need more energy.&quot; end
-		Sprint.SpendMining(p,4)
-		local crop=Catalog.Crops[entry.Kind]
-		Visual.Harvest(runtime,id)
-		local count=math.min(space(p),crop.Yield)
-		bunch(p,&quot;Produce&quot;,entry.Kind).Value+=count
-		if count&lt;crop.Yield then
-			local dropId=key..&quot;:&quot;..entry.Kind
-			local drop=data.Drops[dropId] or {Key=&quot;Produce:&quot;..entry.Kind,Count=0,Plot=id}
-			drop.Count+=crop.Yield-count
-			data.Drops[dropId]=drop
-			Visual.Drop(runtime,dropId,drop)
+	if rank&lt;=data.Owned then return end
+	if rank~=data.Owned+1 then return &quot;Buy the marked plot first.&quot; end
+	local price=Plots.Cost(data.Owned)
+	if p.leaderstats.Cash.Value&lt;price then return &quot;You need more coins.&quot; end
+	p.leaderstats.Cash.Value=Catalog.Round(p.leaderstats.Cash.Value-price)
+	data.Owned=rank
+	paint(runtime,id,true)
+	setState(p,runtime)
+end
+
+function Farms.Harvest(p)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	local tile=Plots.StandingTile(p.Character,runtime.Folder)
+	if not tile then return end
+	local id=tile:GetAttribute(&quot;PlotId&quot;)
+	local key=tostring(id)
+	local data=runtime.Data
+	local entry=data.Crops[key]
+	local now=workspace:GetServerTimeNow()
+	if not entry or now&lt;entry.ReadyAt then return end
+	local crop=Catalog.Crops[entry.Kind]
+	if space(p)&lt;crop.Yield then return &quot;Not enough space in bag&quot; end
+	if not Sprint.CanMine(p,4) then return &quot;You need more energy.&quot; end
+	Sprint.SpendMining(p,4)
+	Visual.Harvest(runtime,id)
+	bunch(p,&quot;Produce&quot;,crop.Id).Value+=crop.Yield
+	entry.Left-=1
+	if entry.Left==0 then
+		local isTree=crop.Category==&quot;Saplings&quot;
+		for _,index in Plots.Footprint(id,isTree) do
+			runtime.Occupied[index]=nil
+			if isTree then paint(runtime,index,true) end
 		end
-		entry.Left-=1
-		if entry.Left==0 then
-			local isTree=crop.Category==&quot;Saplings&quot;
-			for _,index in Plots.Footprint(id,isTree) do
-				runtime.Occupied[index]=nil
-				if isTree then paint(runtime,index,true) end
-			end
-			data.Crops[key]=nil
-		else
-			entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
-		end
-		Visual.Crop(runtime,id,data.Crops[key])
-		Quests.Record(p,&quot;Harvest&quot;,nil,1)
-		tutorial(p,data,3,crop.Id)
+		data.Crops[key]=nil
 	else
-		return
+		entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
 	end
+	Visual.Crop(runtime,id,data.Crops[key])
+	Quests.Record(p,&quot;Harvest&quot;,nil,1)
+	tutorial(p,data,3,crop.Id)
 	setState(p,runtime)
 end
 
@@ -7162,6 +7170,7 @@ function World.Harvest(farm,id)
 end
 
 function World.Crop(farm, id, entry)
+	farm.Folder[&quot;Plot &quot;..id]:SetAttribute(&quot;HarvestReadyAt&quot;,entry and entry.ReadyAt)
 	local previous = farm.Models[id]
 	if previous and entry then
 		previous:SetAttribute(&quot;Started&quot;, entry.Started)
@@ -11425,6 +11434,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;FarmPlot&quot; then message=Farm.Plot(player,id)
  elseif category==&quot;FarmEquip&quot; then Farm.Equip(player,id,key==&quot;Select&quot;)
  elseif category==&quot;FarmPlant&quot; then message=Farm.Plant(player)
+ elseif category==&quot;FarmHarvest&quot; then message=Farm.Harvest(player)
  elseif category==&quot;FarmDrop&quot; then message=Farm.Take(player,id)
  elseif category==&quot;FarmBonus&quot; then message=Farm.Bonus(player,id)
  elseif category==&quot;FarmRebirth&quot; then
@@ -15124,7 +15134,7 @@ price.TextStrokeTransparency=.25
 local copy={
 	&quot;Buy a bag of wheat seeds for ◉ 10 at the Shop.&quot;,
 	&quot;Select your wheat seeds, stand on tilled dirt and press Plant.&quot;,
-	&quot;Wait for the gold bar to fill, then harvest your wheat.&quot;,
+	&quot;When the gold bar fills, stand over your wheat and press Harvest.&quot;,
 	&quot;Sell your wheat at the Sell stall.&quot;,
 }
 
@@ -15151,10 +15161,10 @@ local function interact(point)
 	local target=hit and hit.Instance
 	if not target then return end
 	local drop=target:GetAttribute(&quot;Drop&quot;)
-	local plot=target:GetAttribute(&quot;PlotId&quot;) or target:GetAttribute(&quot;Plot&quot;)
+	local plot=target:GetAttribute(&quot;PlotId&quot;)
 	if drop and target:IsDescendantOf(own) then
 		Shared.ShopRequest:FireServer(&quot;FarmDrop&quot;,drop)
-	elseif plot and (target:IsDescendantOf(own) or target:GetAttribute(&quot;FarmSlot&quot;)==own.Name) then
+	elseif plot and target:IsDescendantOf(own) and Plots.UnlockOrder[(player:GetAttribute(&quot;FarmPlotsOwned&quot;) or Plots.Start)+1]==plot then
 		Shared.ShopRequest:FireServer(&quot;FarmPlot&quot;,plot)
 	end
 end
@@ -16316,10 +16326,24 @@ local function actionFor(tool)
  if not tool then return end
  for attribute,action in toolActions do if tool:GetAttribute(attribute)==true then return action end end
 end
+local FarmPlots=Config.FarmMode and require(remotes.FarmPlots)
 local plantAction={Title=&quot;Plant&quot;,Request=&quot;FarmPlant&quot;}
+local harvestAction={Title=&quot;Harvest&quot;,Request=&quot;FarmHarvest&quot;}
+local function farmAction(character,tool)
+ local slot=player:GetAttribute(&quot;FarmSlot&quot;)
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local farms=map and map:FindFirstChild(&quot;Farms&quot;)
+ local farm=slot and farms and farms:FindFirstChild(slot)
+ local tile=FarmPlots.StandingTile(character,farm)
+ local readyAt=tile and tile:GetAttribute(&quot;HarvestReadyAt&quot;)
+ if readyAt and workspace:GetServerTimeNow()&gt;=readyAt then return harvestAction end
+ if tool and tool:GetAttribute(&quot;FarmPlantable&quot;) then return plantAction end
+end
 local function equippedAction()
- local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
- if Config.FarmMode and tool and tool:GetAttribute(&quot;FarmPlantable&quot;) then return plantAction end
+ local character=player.Character
+ local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
+ local farming=FarmPlots and farmAction(character,tool)
+ if farming then return farming end
  local action=actionFor(tool)
  if action and (player:GetAttribute(action.Stack) or 0)&gt;0 then return action end
 end
@@ -16357,7 +16381,9 @@ end
 local activations={}
 local function trackTool(tool)
  if not tool:IsA(&quot;Tool&quot;) or not actionFor(tool) or activations[tool] then return end
- activations[tool]=tool.Activated:Connect(useEquippedAction)
+ activations[tool]=tool.Activated:Connect(function()
+  if availableAction()==actionFor(tool) then useEquippedAction() end
+ end)
  tool.Destroying:Connect(function() activations[tool]:Disconnect();activations[tool]=nil end)
 end
 local function trackCharacter(character)
@@ -16409,12 +16435,12 @@ local function autoEligible(wall,level,pick)
   and (not wallStrength or required and level&gt;=required.RequiredLevel)
   and (not ore or level&gt;=ore.RequiredLevel and Rules.BagUsed(player)&lt;Progression.Capacity(player))
 end
-local plantButton
+local farmButton
 if Config.FarmMode then
- plantButton=UI.Button(gui,&quot;Plant [E]&quot;,UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-220),useEquippedAction)
- plantButton.Name=&quot;PlantButton&quot;
- plantButton.AnchorPoint=Vector2.new(1,.5)
- plantButton.Visible=false
+ farmButton=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-220),useEquippedAction)
+ farmButton.Name=&quot;FarmActionButton&quot;
+ farmButton.AnchorPoint=Vector2.new(1,.5)
+ farmButton.Visible=false
 end
 local currentActionTitle=&quot;Mine&quot;
 local snowAim=RaycastParams.new()
@@ -16482,9 +16508,11 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or &quot;Mine&quot;
  if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle(&quot;MineOre&quot;,actionTitle) end
- UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,toolAction~=nil or target~=nil,true)
- if plantButton then
-  plantButton.Visible=toolAction==plantAction and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
+ if farmButton then
+  farmButton.Visible=desktopFarm==true
+  if desktopFarm then farmButton.Text=actionTitle..&quot; [E]&quot; end
  end
  UI.TutorialGlow(ContextActionService:GetButton(&quot;MineOre&quot;),player:GetAttribute(&quot;ProfileReady&quot;)==true and player:GetAttribute(&quot;ChecklistStep&quot;)==2 and not toolAction and target~=nil and target:GetAttribute(&quot;OreType&quot;)==&quot;Clay&quot;)
  hint.Visible = player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true and target ~= nil and target:GetAttribute(&quot;RequiredStrength&quot;)~=nil
@@ -18424,7 +18452,7 @@ local oreNote,oreTotal,oreExpires=nil,0,0
 local warningRevision=0
 local warningTween
 showToast=function(message)
- local warning=message==&quot;Not enough space&quot; or message==&quot;Warehouse full&quot; or message:match(&quot;^Bag full&quot;) or message:match(&quot;^You need %d&quot;)
+ local warning=message==&quot;Not enough space in bag&quot; or message==&quot;Not enough space&quot; or message==&quot;Warehouse full&quot; or message:match(&quot;^Bag full&quot;) or message:match(&quot;^You need %d&quot;)
  if warning then
   if message:match(&quot;^Bag full&quot;) then message=&quot;Bag full&quot; end
   if warningTween then warningTween:Cancel() end

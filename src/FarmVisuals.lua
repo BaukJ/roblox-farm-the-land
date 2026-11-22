@@ -158,6 +158,7 @@ function World.Harvest(farm,id)
 end
 
 function World.Crop(farm, id, entry)
+	farm.Folder["Plot "..id]:SetAttribute("HarvestReadyAt",entry and entry.ReadyAt)
 	local previous = farm.Models[id]
 	if previous and entry then
 		previous:SetAttribute("Started", entry.Started)

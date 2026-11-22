@@ -32,7 +32,7 @@ price.TextStrokeTransparency=.25
 local copy={
 	"Buy a bag of wheat seeds for ◉ 10 at the Shop.",
 	"Select your wheat seeds, stand on tilled dirt and press Plant.",
-	"Wait for the gold bar to fill, then harvest your wheat.",
+	"When the gold bar fills, stand over your wheat and press Harvest.",
 	"Sell your wheat at the Sell stall.",
 }
 
@@ -59,10 +59,10 @@ local function interact(point)
 	local target=hit and hit.Instance
 	if not target then return end
 	local drop=target:GetAttribute("Drop")
-	local plot=target:GetAttribute("PlotId") or target:GetAttribute("Plot")
+	local plot=target:GetAttribute("PlotId")
 	if drop and target:IsDescendantOf(own) then
 		Shared.ShopRequest:FireServer("FarmDrop",drop)
-	elseif plot and (target:IsDescendantOf(own) or target:GetAttribute("FarmSlot")==own.Name) then
+	elseif plot and target:IsDescendantOf(own) and Plots.UnlockOrder[(player:GetAttribute("FarmPlotsOwned") or Plots.Start)+1]==plot then
 		Shared.ShopRequest:FireServer("FarmPlot",plot)
 	end
 end
