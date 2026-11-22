@@ -275,7 +275,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="Debug" then
-  if not table.find({"Fly","Energy","Money","Gems","Orb","EnergyDrink","SummonPedlar","CompleteTutorial","ResetProgress","ResetConfirm"},a) then return end
+  if not table.find({"Fly","Energy","Money","Gems","Orb","EnergyDrink","SummonPedlar","Warp","CompleteTutorial","ResetProgress","ResetConfirm"},a) then return end
   message=Debug.Execute(player,a,b)
   if a=="Gems" and message then task.spawn(Profiles.Save,player,false) end
  elseif action=="TutorialSeen" then

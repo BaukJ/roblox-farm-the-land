@@ -5856,6 +5856,8 @@ local function execute(player,action,value)
   if not clock.ValidDays(value) then return &quot;Enter a whole number of days between -36525 and 36525.&quot; end
   require(script.Parent.SeasonalService).SetDays(value)
   return value==0 and &quot;Date reset.&quot; or (&quot;Date offset saved: &quot;..(value&gt;0 and &quot;+&quot; or &quot;&quot;)..value..(math.abs(value)==1 and &quot; day.&quot; or &quot; days.&quot;))
+ elseif action==&quot;Warp&quot; and Config.FarmMode then
+  return require(script.Parent.FarmService).Warp(player)
  elseif action==&quot;CompleteTutorial&quot; then
   if Config.FarmMode then return require(script.Parent.FarmService).SkipTutorial(player) end
   -- Energy step 5 skips the recovery tutorial without playing its completion effect.
@@ -7684,6 +7686,28 @@ function Farms.StartWorkers()
 			end
 		end
 	end)
+end
+
+function Farms.Warp(p)
+	local runtime=active[p]
+	if not runtime then return &quot;No farm is available.&quot; end
+	local now=workspace:GetServerTimeNow()
+	local advanced=0
+	for key,entry in runtime.Data.Crops do
+		if now&lt;entry.GrowAt then
+			local crop=Catalog.Crops[entry.Kind]
+			entry.Started,entry.GrowAt,entry.ReadyAt=now-crop.Grow,now,now+crop.Ripen
+		elseif now&lt;entry.ReadyAt then
+			entry.ReadyAt=now
+		else
+			continue
+		end
+		Visual.Crop(runtime,tonumber(key),entry)
+		advanced+=1
+	end
+	if advanced==0 then return &quot;No crops to warp.&quot; end
+	setState(p,runtime)
+	return &quot;Warped &quot;..advanced..(advanced==1 and &quot; crop.&quot; or &quot; crops.&quot;)
 end
 
 function Farms.SkipTutorial(p)
@@ -12448,7 +12472,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;Debug&quot; then
-  if not table.find({&quot;Fly&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;,&quot;SummonPedlar&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;},a) then return end
+  if not table.find({&quot;Fly&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;},a) then return end
   message=Debug.Execute(player,a,b)
   if a==&quot;Gems&quot; and message then task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;TutorialSeen&quot; then
@@ -15656,6 +15680,7 @@ god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42
 for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{Config.FarmMode and &quot;+◉ 1 billion&quot; or &quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;+10,000 Gems&quot;,&quot;Gems&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{Config.FarmMode and &quot;Skip tutorial&quot; or &quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
  addAction(entry[1],entry[2])
 end
+if Config.FarmMode then addAction(&quot;Warp&quot;,&quot;Warp&quot;) end
 local fly=addAction(&quot;Fly: OFF&quot;,&quot;Fly&quot;)
 local armedUntil=0;local reset
 reset=addAction(&quot;Reset progress&quot;,&quot;ResetProgress&quot;,function()
@@ -15728,7 +15753,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={ResetProgress=true,CompleteTutorial=true,Fly=true,Energy=true,Money=true,Gems=true,Orb=true,EnergyDrink=true,SummonPedlar=true}
+ local allowed={Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Energy=true,Money=true,Gems=true,Orb=true,EnergyDrink=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then

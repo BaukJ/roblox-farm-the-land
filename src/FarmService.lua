@@ -504,6 +504,28 @@ function Farms.StartWorkers()
 	end)
 end
 
+function Farms.Warp(p)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	local now=workspace:GetServerTimeNow()
+	local advanced=0
+	for key,entry in runtime.Data.Crops do
+		if now<entry.GrowAt then
+			local crop=Catalog.Crops[entry.Kind]
+			entry.Started,entry.GrowAt,entry.ReadyAt=now-crop.Grow,now,now+crop.Ripen
+		elseif now<entry.ReadyAt then
+			entry.ReadyAt=now
+		else
+			continue
+		end
+		Visual.Crop(runtime,tonumber(key),entry)
+		advanced+=1
+	end
+	if advanced==0 then return "No crops to warp." end
+	setState(p,runtime)
+	return "Warped "..advanced..(advanced==1 and " crop." or " crops.")
+end
+
 function Farms.SkipTutorial(p)
 	local runtime=active[p]
 	if not runtime then return "No farm is available." end
