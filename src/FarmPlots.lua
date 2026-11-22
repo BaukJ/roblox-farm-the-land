@@ -16,7 +16,7 @@ for row = 1, Plots.Depth do
 end
 
 function Plots.Cost(owned)
-	return math.floor(2 * 1.065 ^ (owned - Plots.Start) * 100 + .5) / 100
+	return math.round(20 * 1.065 ^ (owned - Plots.Start))
 end
 
 function Plots.Footprint(id, tree)

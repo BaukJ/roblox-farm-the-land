@@ -300,7 +300,7 @@ function Farms.Rebirth(p)
 	local cash=p.leaderstats.Cash
 	local paid=math.min(cash.Value,p:GetAttribute("FarmPaidCoins") or 0)
 	local tokens=Catalog.RebirthTokens(cash.Value-paid)
-	if tokens<=0 then return "Reach ◉ 1m in earned coins to rebirth." end
+	if tokens<=0 then return "Reach ◉ 10m in earned coins to rebirth." end
 	data.Rebirths+=1
 	data.Tokens+=tokens
 	cash.Value=paid+Catalog.StartingCoins

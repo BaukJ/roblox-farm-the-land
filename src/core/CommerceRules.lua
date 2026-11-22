@@ -17,7 +17,7 @@ function Rules.ChestGold(level)
    investment=math.max(investment,value)
   end
  end
- return roundGold(math.max(5000,math.ceil(investment*10)))
+ return roundGold(math.max(5000,math.ceil(investment*10))) * (Config.FarmCoinScale or 1)
 end
 function Rules.ShopChestGold(level,kind)
  local small=roundGold(math.ceil(Rules.ChestGold(level)*.25))

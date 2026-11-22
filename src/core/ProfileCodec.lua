@@ -99,6 +99,7 @@ function Codec.Capture(player)
   data.FarmBag={}
   for _,stock in farmBag:GetChildren() do if stock.Value>0 then data.FarmBag[stock.Name]=stock.Value end end
   data.FarmSave=player.FarmSave.Value
+  data.FarmCoinVersion=Config.FarmCoinVersion
   data.Rebirths=player:GetAttribute("Rebirths") or 0
   data.FarmPaidCoins=player:GetAttribute("FarmPaidCoins") or 0
   data.FarmPaidGoldCredit=player:GetAttribute("FarmPaidGoldCredit") or 0
@@ -183,8 +184,14 @@ function Codec.Apply(player,data)
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
  player:SetAttribute("TeleportOrbOneCharge",orbOne);player:SetAttribute("TeleportOrbTwoCharges",orbTwo)
  player:SetAttribute("PendingTeleportCrystals",count(data.PendingTeleportCrystals))
- player:SetAttribute("SmallCoinChestOfferFloor",count(data.SmallCoinChestOfferFloor,1e12))
- player:SetAttribute("LargeCoinChestOfferFloor",count(data.LargeCoinChestOfferFloor,1e12))
+ local scale=Config.FarmMode and data.FarmCoinVersion~=Config.FarmCoinVersion and Config.FarmCoinScale or 1
+ local function coins(value,max)
+  if not Config.FarmMode then return count(value,max) end
+  if typeof(value)~="number" or value~=value or value<0 or value==math.huge then return 0 end
+  return math.min(max,math.round(value*scale))
+ end
+ player:SetAttribute("SmallCoinChestOfferFloor",coins(data.SmallCoinChestOfferFloor,1e12))
+ player:SetAttribute("LargeCoinChestOfferFloor",coins(data.LargeCoinChestOfferFloor,1e12))
  player:SetAttribute("EnergyDrinks",count(data.EnergyDrinks))
  local dw=type(data.DrinkWear)=="table" and data.DrinkWear or {}
  Rules.DrinkWrite(player,Rules.DrinkWear(count(data.EnergyDrinks),dw[1],dw[2],dw[3]))
@@ -209,11 +216,11 @@ function Codec.Apply(player,data)
  player:SetAttribute("DailyStreak",math.min(10,count(data.DailyStreak)))
  Positions.Load(player,data.Position)
  player:SetAttribute("PendingGoldAmount",nil);player:SetAttribute("PendingGoldEncounter",nil);player:SetAttribute("PendingGoldProduct",nil)
- player:SetAttribute("GoldCredit",count(data.GoldCredit,1e15))
- player:SetAttribute("GoldOfferFloor",count(data.GoldOfferFloor,1e12))
+ player:SetAttribute("GoldCredit",coins(data.GoldCredit,1e15))
+ player:SetAttribute("GoldOfferFloor",coins(data.GoldOfferFloor,1e12))
  local pending=typeof(data.PendingGold)=="table" and data.PendingGold or {}
- if count(pending.Amount,1e12)>0 and typeof(pending.Encounter)=="string" and #pending.Encounter<=128 and count(pending.Product,1e15)>0 then
-  player:SetAttribute("PendingGoldAmount",pending.Amount);player:SetAttribute("PendingGoldEncounter",pending.Encounter);player:SetAttribute("PendingGoldProduct",pending.Product)
+ if coins(pending.Amount,1e12)>0 and typeof(pending.Encounter)=="string" and #pending.Encounter<=128 and count(pending.Product,1e15)>0 then
+  player:SetAttribute("PendingGoldAmount",coins(pending.Amount,1e12));player:SetAttribute("PendingGoldEncounter",pending.Encounter);player:SetAttribute("PendingGoldProduct",pending.Product)
  end
  player:SetAttribute("XP",count(data.XP,1e12));player:SetAttribute("Level",Progression.PlayerLevel(player))
  local shortcuts=player:FindFirstChild("Shortcuts")
@@ -227,15 +234,16 @@ function Codec.Apply(player,data)
  -- Older sessions could exceed the wallet cap through sales/admin grants.
  -- Keep that gold as saved credit rather than treating the entire balance as invalid.
  local savedCash=count(data.Cash,1e15)
- if Config.FarmMode and typeof(data.Cash)=="number" and data.Cash>=0 and data.Cash<=1e15 then savedCash=math.round(data.Cash*100)/100 end
+ if Config.FarmMode then savedCash=coins(data.Cash,1e15) end
  local farmBag=player:FindFirstChild("FarmBag")
  if farmBag then
   local bag=typeof(data.FarmBag)=="table" and data.FarmBag or {}
   for _,stock in farmBag:GetChildren() do stock.Value=count(bag[stock.Name]) end
   player.FarmSave.Value=typeof(data.FarmSave)=="string" and #data.FarmSave<=200000 and data.FarmSave or ""
-  player:SetAttribute("FarmPaidGoldCredit",count(data.FarmPaidGoldCredit,1e15))
-  local paid=data.FarmPaidCoins
-  player:SetAttribute("FarmPaidCoins",typeof(paid)=="number" and paid>=0 and paid<=savedCash and paid or 0)
+  local paid=math.min(savedCash,coins(data.FarmPaidCoins,1e15))
+  local paidOverflow=math.max(0,paid-math.min(savedCash,1e12))
+  player:SetAttribute("FarmPaidGoldCredit",math.min(1e15,coins(data.FarmPaidGoldCredit,1e15)+paidOverflow))
+  player:SetAttribute("FarmPaidCoins",paid-paidOverflow)
  end
  player.leaderstats.Cash.Value=math.min(savedCash,1e12)
  player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+math.max(0,savedCash-1e12)))

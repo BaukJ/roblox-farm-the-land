@@ -30,7 +30,7 @@ local price=UI.Text(marker,"",UDim2.fromScale(1,1),nil,14)
 price.TextColor3=UI.Colors.Gold
 price.TextStrokeTransparency=.25
 local copy={
-	"Buy a bag of wheat seeds for ◉ 1 at the Shop.",
+	"Buy a bag of wheat seeds for ◉ 10 at the Shop.",
 	"Select your wheat seeds, then tap or click a plot on your farm.",
 	"Wait for the gold bar to fill, then harvest your wheat.",
 	"Sell your wheat at the Sell stall.",

@@ -1,5 +1,5 @@
 local Config = {
- FarmMode=true,
+ FarmMode=true, FarmCoinScale=10, FarmCoinVersion=2,
  WorldName="MiningValley",
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
  OrbFloor="Meadow", OrbHome="CampSpawn",
@@ -49,12 +49,13 @@ for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.ProgressionCosts=false
 end
-Config.Upgrades.BagCapacity.Price=12
-Config.Upgrades.Run.Price=15
-Config.Upgrades.Endurance.Price=25
-Config.Upgrades.Recovery.Price=25
+Config.Upgrades.BagCapacity.Price=120
+Config.Upgrades.BagCapacity.GemRankBasePrice=12
+Config.Upgrades.Run.Price=150
+Config.Upgrades.Endurance.Price=250
+Config.Upgrades.Recovery.Price=250
 Config.Upgrades.Endurance.Description="Farm and run for longer."
-Config.Bread.Price=8;Config.Bread.RequiredLevel=1
+Config.Bread.Price=80;Config.Bread.RequiredLevel=1
 -- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
 local resources={
  {"Clay",2,178,104,72,"Soft sediment"}, {"Copper",6,204,133,65,"Native copper deposit"},

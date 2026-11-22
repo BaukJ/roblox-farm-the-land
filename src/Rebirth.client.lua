@@ -68,7 +68,7 @@ render=function()
 	row(Catalog.FormatCoins(tokens).." Rebirth Tokens")
 	if page=="Rebirth" then
 		if award>0 then row("Rebirth for "..Catalog.FormatCoins(award).." tokens",function() open("Confirm Rebirth") end)
-		else row("Reach ◉ 1m in earned coins to rebirth.") end
+		else row("Reach ◉ 10m in earned coins to rebirth.") end
 		row("Rebirth Shop",function() open("Rebirth Shop") end)
 	elseif page=="Confirm Rebirth" then
 		row("Start your farm over. Keep Gems, gem purchases, paid coins and sell bonuses.",nil,65)

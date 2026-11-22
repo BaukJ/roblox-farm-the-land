@@ -65,7 +65,7 @@ function Pickups.SpawnVillageCoin()
    local visual=Instance.new("Part");visual.Name="Coin";visual.Shape=Enum.PartType.Cylinder;visual.Size=Vector3.new(.25,1.4,1.4)
    visual.CFrame=coin.CFrame*CFrame.Angles(0,0,math.pi/2);visual.Anchored=true;visual.CanCollide=false
    visual.Color=Color3.fromRGB(255,201,55);visual.Material=Enum.Material.Metal;visual.Parent=coin
-   coin:SetAttribute("CoinValue",1);coin.Parent=map;Pickups.Bind(coin);return coin
+   coin:SetAttribute("CoinValue",Config.FarmCoinScale or 1);coin.Parent=map;Pickups.Bind(coin);return coin
   end
  end
 end

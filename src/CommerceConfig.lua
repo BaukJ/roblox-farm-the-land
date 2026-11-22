@@ -8,8 +8,8 @@ return {
  GemPackOrder={"GemPile","GemBag","GemChest"},
  CoinPackOrder={"FarmCoinPouch","FarmCoinCrate"},
  Products={
-  FarmCoinPouch={Id=0,Coins=500,Name="Coin pouch"},
-  FarmCoinCrate={Id=0,Coins=100000,Name="Coin crate"},
+  FarmCoinPouch={Id=0,Coins=5000,Name="Coin pouch"},
+  FarmCoinCrate={Id=0,Coins=1000000,Name="Coin crate"},
   GemPile={Id=0,Robux=10,Gems=100,Name="Pile of Gems"},
   GemBag={Id=0,Robux=45,Gems=500,Name="Bag of Gems"},
   GemChest={Id=0,Robux=200,Gems=2500,Name="Chest of Gems"},

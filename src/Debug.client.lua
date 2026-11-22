@@ -26,7 +26,7 @@ local function addAction(label,action,callback)
 end
 local god=addAction("God","God")
 god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42,29,12)
-for _,entry in {{"Level up","LevelUp"},{"Level "..Config.MaxPlayerLevel,"MaxLevel"},{"+10,000 energy","Energy"},{"+◉ 100 million","Money"},{"+10,000 Gems","Gems"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"+1 orb","Orb"},{"+1 energy drink","EnergyDrink"},{"All temple upgrades","TempleUpgrades"},{"Max item upgrades","ItemUpgrades"},{"Max warehouse upgrades","WarehouseUpgrades"},{"Complete tutorial","CompleteTutorial"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}} do
+for _,entry in {{"Level up","LevelUp"},{"Level "..Config.MaxPlayerLevel,"MaxLevel"},{"+10,000 energy","Energy"},{Config.FarmMode and "+◉ 1 billion" or "+◉ 100 million","Money"},{"+10,000 Gems","Gems"},{"Best pickaxe","Pickaxe"},{"Ores +1,000 each","Ores"},{"+1 orb","Orb"},{"+1 energy drink","EnergyDrink"},{"All temple upgrades","TempleUpgrades"},{"Max item upgrades","ItemUpgrades"},{"Max warehouse upgrades","WarehouseUpgrades"},{"Complete tutorial","CompleteTutorial"},{"Summon pedlar","SummonPedlar"},{"Summon gold dwarf","SummonDwarf"}} do
  addAction(entry[1],entry[2])
 end
 local fly=addAction("Fly: OFF","Fly")

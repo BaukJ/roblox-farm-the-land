@@ -307,8 +307,8 @@ return {
  GemPackOrder={&quot;GemPile&quot;,&quot;GemBag&quot;,&quot;GemChest&quot;},
  CoinPackOrder={&quot;FarmCoinPouch&quot;,&quot;FarmCoinCrate&quot;},
  Products={
-  FarmCoinPouch={Id=0,Coins=500,Name=&quot;Coin pouch&quot;},
-  FarmCoinCrate={Id=0,Coins=100000,Name=&quot;Coin crate&quot;},
+  FarmCoinPouch={Id=0,Coins=5000,Name=&quot;Coin pouch&quot;},
+  FarmCoinCrate={Id=0,Coins=1000000,Name=&quot;Coin crate&quot;},
   GemPile={Id=0,Robux=10,Gems=100,Name=&quot;Pile of Gems&quot;},
   GemBag={Id=0,Robux=45,Gems=500,Name=&quot;Bag of Gems&quot;},
   GemChest={Id=0,Robux=200,Gems=2500,Name=&quot;Chest of Gems&quot;},
@@ -352,7 +352,7 @@ function Rules.ChestGold(level)
    investment=math.max(investment,value)
   end
  end
- return roundGold(math.max(5000,math.ceil(investment*10)))
+ return roundGold(math.max(5000,math.ceil(investment*10))) * (Config.FarmCoinScale or 1)
 end
 function Rules.ShopChestGold(level,kind)
  local small=roundGold(math.ceil(Rules.ChestGold(level)*.25))
@@ -360,7 +360,7 @@ function Rules.ShopChestGold(level,kind)
 end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
- FarmMode=true,
+ FarmMode=true, FarmCoinScale=10, FarmCoinVersion=2,
  WorldName=&quot;MiningValley&quot;,
  CoinFloor=&quot;Village square&quot;, CoinScatter={X=35,Z=32},
  OrbFloor=&quot;Meadow&quot;, OrbHome=&quot;CampSpawn&quot;,
@@ -410,12 +410,13 @@ for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.ProgressionCosts=false
 end
-Config.Upgrades.BagCapacity.Price=12
-Config.Upgrades.Run.Price=15
-Config.Upgrades.Endurance.Price=25
-Config.Upgrades.Recovery.Price=25
+Config.Upgrades.BagCapacity.Price=120
+Config.Upgrades.BagCapacity.GemRankBasePrice=12
+Config.Upgrades.Run.Price=150
+Config.Upgrades.Endurance.Price=250
+Config.Upgrades.Recovery.Price=250
 Config.Upgrades.Endurance.Description=&quot;Farm and run for longer.&quot;
-Config.Bread.Price=8;Config.Bread.RequiredLevel=1
+Config.Bread.Price=80;Config.Bread.RequiredLevel=1
 -- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
 local resources={
  {&quot;Clay&quot;,2,178,104,72,&quot;Soft sediment&quot;}, {&quot;Copper&quot;,6,204,133,65,&quot;Native copper deposit&quot;},
@@ -744,13 +745,13 @@ function Schedule.Notice(now)
  return id..&apos; Event&apos;,Schedule.Caption(id,now)
 end
 return Schedule
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmCatalog</string><ProtectedString name="Source">local Catalog = { StartingCoins = 1, Crops = {}, Order = {Grains = {}, Saplings = {}} }
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmCatalog</string><ProtectedString name="Source">local Catalog = { StartingCoins = 10, Crops = {}, Order = {Grains = {}, Saplings = {}} }
 
 local function add(category, id, name, produce, price, grow, ripen, yield, harvests, divisor, color)
 	local crop = {
-		Id = id, Category = category, Name = name, Produce = produce, Price = price,
+		Id = id, Category = category, Name = name, Produce = produce, Price = price * 10,
 		Grow = grow, Ripen = ripen, Yield = yield, Harvests = harvests,
-		UnitPrice = price / divisor, Color = color,
+		UnitPrice = price * 10 / divisor, Color = color,
 	}
 	if category==&quot;Grains&quot; then crop.Name=&quot;Bag of &quot;..produce:lower()..&quot; seeds&quot; end
 	Catalog.Crops[id] = crop
@@ -781,7 +782,7 @@ add(&quot;Saplings&quot;, &quot;Cherry&quot;, &quot;Cherry sapling&quot;, &quot;
 add(&quot;Saplings&quot;, &quot;Mango&quot;, &quot;Mango sapling&quot;, &quot;Mango&quot;, 1000000000, 950, 72, 9, 80, 72, &quot;F4A95A&quot;)
 add(&quot;Saplings&quot;, &quot;Starfruit&quot;, &quot;Starfruit sapling&quot;, &quot;Starfruit&quot;, 10000000000, 1100, 82, 10, 100, 90, &quot;FFE477&quot;)
 
-Catalog.RebirthMinimum=1000000
+Catalog.RebirthMinimum=10000000
 function Catalog.RebirthTokens(earnedCoins)
 	if earnedCoins&lt;Catalog.RebirthMinimum then return 0 end
 	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
@@ -790,27 +791,19 @@ function Catalog.BonusCost(rank)
 	return math.ceil(2*1.65^rank)
 end
 function Catalog.Round(value)
-	return math.round(value*100)/100
+	return math.round(value)
 end
 function Catalog.UnitPrice(crop,rank)
-	function Catalog.Plantable(key)
-	local crop,kind=Catalog.Item(key)
-	if crop and (kind==&quot;Seed&quot; or crop.Category==&quot;Grains&quot; and kind==&quot;Produce&quot;) then return crop,kind end
-end
-return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
+	return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
 end
 function Catalog.FormatCoins(value)
-	if value&lt;1000 then return (string.format(&quot;%.2f&quot;,value):gsub(&quot;%.?(0+)$&quot;,&quot;&quot;)) end
+	if value&lt;1000 then return tostring(Catalog.Round(value)) end
 	return require(script.Parent.NumberFormat).Compact(value)
 end
 function Catalog.Item(key)
 	if typeof(key)~=&quot;string&quot; then return end
 	local kind,id=key:match(&quot;^(%a+):(%w+)$&quot;)
-	if kind==&quot;Seed&quot; or kind==&quot;Produce&quot; then function Catalog.Plantable(key)
-	local crop,kind=Catalog.Item(key)
-	if crop and (kind==&quot;Seed&quot; or crop.Category==&quot;Grains&quot; and kind==&quot;Produce&quot;) then return crop,kind end
-end
-return Catalog.Crops[id],kind end
+	if kind==&quot;Seed&quot; or kind==&quot;Produce&quot; then return Catalog.Crops[id],kind end
 end
 function Catalog.Plantable(key)
 	local crop,kind=Catalog.Item(key)
@@ -835,7 +828,7 @@ for row = 1, Plots.Depth do
 end
 
 function Plots.Cost(owned)
-	return math.floor(2 * 1.065 ^ (owned - Plots.Start) * 100 + .5) / 100
+	return math.round(20 * 1.065 ^ (owned - Plots.Start))
 end
 
 function Plots.Footprint(id, tree)
@@ -1876,7 +1869,7 @@ function Progression.SecondBagStage(player)
 end
 function Progression.SecondPouchQuote(player)
  local d=Config.Upgrades.BagCapacity;local rank=math.max(0,Progression.SecondBagStage(player))
- return {GemPrice=math.floor(d.Price*(d.PriceGrowth or 2)^rank+.5),RequiredLevel=Progression.UpgradeLevel(&quot;BagCapacity&quot;,rank+1)}
+ return {GemPrice=math.floor((d.GemRankBasePrice or d.Price)*(d.PriceGrowth or 2)^rank+.5),RequiredLevel=Progression.UpgradeLevel(&quot;BagCapacity&quot;,rank+1)}
 end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;))*(player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true and 2 or 1)
@@ -5512,7 +5505,7 @@ local function execute(player,action,value)
  elseif action==&quot;Gems&quot; then
   player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+10000)
   return &quot;Added 10,000 Gems.&quot;
- elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=100000000; return &quot;Added ◉ 100,000,000.&quot;
+ elseif action==&quot;Money&quot; then player.leaderstats.Cash.Value+=100000000*(Config.FarmCoinScale or 1); return Config.FarmMode and &quot;Added ◉ 1 billion.&quot; or &quot;Added ◉ 100,000,000.&quot;
  elseif action==&quot;Ores&quot; then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
   return &quot;Added 1,000 of every ore to the warehouse.&quot;
@@ -6783,7 +6776,7 @@ function Farms.Rebirth(p)
 	local cash=p.leaderstats.Cash
 	local paid=math.min(cash.Value,p:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)
 	local tokens=Catalog.RebirthTokens(cash.Value-paid)
-	if tokens&lt;=0 then return &quot;Reach ◉ 1m in earned coins to rebirth.&quot; end
+	if tokens&lt;=0 then return &quot;Reach ◉ 10m in earned coins to rebirth.&quot; end
 	data.Rebirths+=1
 	data.Tokens+=tokens
 	cash.Value=paid+Catalog.StartingCoins
@@ -9213,7 +9206,7 @@ function Pickups.SpawnVillageCoin()
    local visual=Instance.new(&quot;Part&quot;);visual.Name=&quot;Coin&quot;;visual.Shape=Enum.PartType.Cylinder;visual.Size=Vector3.new(.25,1.4,1.4)
    visual.CFrame=coin.CFrame*CFrame.Angles(0,0,math.pi/2);visual.Anchored=true;visual.CanCollide=false
    visual.Color=Color3.fromRGB(255,201,55);visual.Material=Enum.Material.Metal;visual.Parent=coin
-   coin:SetAttribute(&quot;CoinValue&quot;,1);coin.Parent=map;Pickups.Bind(coin);return coin
+   coin:SetAttribute(&quot;CoinValue&quot;,Config.FarmCoinScale or 1);coin.Parent=map;Pickups.Bind(coin);return coin
   end
  end
 end
@@ -9458,6 +9451,7 @@ function Codec.Capture(player)
   data.FarmBag={}
   for _,stock in farmBag:GetChildren() do if stock.Value&gt;0 then data.FarmBag[stock.Name]=stock.Value end end
   data.FarmSave=player.FarmSave.Value
+  data.FarmCoinVersion=Config.FarmCoinVersion
   data.Rebirths=player:GetAttribute(&quot;Rebirths&quot;) or 0
   data.FarmPaidCoins=player:GetAttribute(&quot;FarmPaidCoins&quot;) or 0
   data.FarmPaidGoldCredit=player:GetAttribute(&quot;FarmPaidGoldCredit&quot;) or 0
@@ -9542,8 +9536,14 @@ function Codec.Apply(player,data)
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
  player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,orbOne);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,orbTwo)
  player:SetAttribute(&quot;PendingTeleportCrystals&quot;,count(data.PendingTeleportCrystals))
- player:SetAttribute(&quot;SmallCoinChestOfferFloor&quot;,count(data.SmallCoinChestOfferFloor,1e12))
- player:SetAttribute(&quot;LargeCoinChestOfferFloor&quot;,count(data.LargeCoinChestOfferFloor,1e12))
+ local scale=Config.FarmMode and data.FarmCoinVersion~=Config.FarmCoinVersion and Config.FarmCoinScale or 1
+ local function coins(value,max)
+  if not Config.FarmMode then return count(value,max) end
+  if typeof(value)~=&quot;number&quot; or value~=value or value&lt;0 or value==math.huge then return 0 end
+  return math.min(max,math.round(value*scale))
+ end
+ player:SetAttribute(&quot;SmallCoinChestOfferFloor&quot;,coins(data.SmallCoinChestOfferFloor,1e12))
+ player:SetAttribute(&quot;LargeCoinChestOfferFloor&quot;,coins(data.LargeCoinChestOfferFloor,1e12))
  player:SetAttribute(&quot;EnergyDrinks&quot;,count(data.EnergyDrinks))
  local dw=type(data.DrinkWear)==&quot;table&quot; and data.DrinkWear or {}
  Rules.DrinkWrite(player,Rules.DrinkWear(count(data.EnergyDrinks),dw[1],dw[2],dw[3]))
@@ -9568,11 +9568,11 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;DailyStreak&quot;,math.min(10,count(data.DailyStreak)))
  Positions.Load(player,data.Position)
  player:SetAttribute(&quot;PendingGoldAmount&quot;,nil);player:SetAttribute(&quot;PendingGoldEncounter&quot;,nil);player:SetAttribute(&quot;PendingGoldProduct&quot;,nil)
- player:SetAttribute(&quot;GoldCredit&quot;,count(data.GoldCredit,1e15))
- player:SetAttribute(&quot;GoldOfferFloor&quot;,count(data.GoldOfferFloor,1e12))
+ player:SetAttribute(&quot;GoldCredit&quot;,coins(data.GoldCredit,1e15))
+ player:SetAttribute(&quot;GoldOfferFloor&quot;,coins(data.GoldOfferFloor,1e12))
  local pending=typeof(data.PendingGold)==&quot;table&quot; and data.PendingGold or {}
- if count(pending.Amount,1e12)&gt;0 and typeof(pending.Encounter)==&quot;string&quot; and #pending.Encounter&lt;=128 and count(pending.Product,1e15)&gt;0 then
-  player:SetAttribute(&quot;PendingGoldAmount&quot;,pending.Amount);player:SetAttribute(&quot;PendingGoldEncounter&quot;,pending.Encounter);player:SetAttribute(&quot;PendingGoldProduct&quot;,pending.Product)
+ if coins(pending.Amount,1e12)&gt;0 and typeof(pending.Encounter)==&quot;string&quot; and #pending.Encounter&lt;=128 and count(pending.Product,1e15)&gt;0 then
+  player:SetAttribute(&quot;PendingGoldAmount&quot;,coins(pending.Amount,1e12));player:SetAttribute(&quot;PendingGoldEncounter&quot;,pending.Encounter);player:SetAttribute(&quot;PendingGoldProduct&quot;,pending.Product)
  end
  player:SetAttribute(&quot;XP&quot;,count(data.XP,1e12));player:SetAttribute(&quot;Level&quot;,Progression.PlayerLevel(player))
  local shortcuts=player:FindFirstChild(&quot;Shortcuts&quot;)
@@ -9586,15 +9586,16 @@ function Codec.Apply(player,data)
  -- Older sessions could exceed the wallet cap through sales/admin grants.
  -- Keep that gold as saved credit rather than treating the entire balance as invalid.
  local savedCash=count(data.Cash,1e15)
- if Config.FarmMode and typeof(data.Cash)==&quot;number&quot; and data.Cash&gt;=0 and data.Cash&lt;=1e15 then savedCash=math.round(data.Cash*100)/100 end
+ if Config.FarmMode then savedCash=coins(data.Cash,1e15) end
  local farmBag=player:FindFirstChild(&quot;FarmBag&quot;)
  if farmBag then
   local bag=typeof(data.FarmBag)==&quot;table&quot; and data.FarmBag or {}
   for _,stock in farmBag:GetChildren() do stock.Value=count(bag[stock.Name]) end
   player.FarmSave.Value=typeof(data.FarmSave)==&quot;string&quot; and #data.FarmSave&lt;=200000 and data.FarmSave or &quot;&quot;
-  player:SetAttribute(&quot;FarmPaidGoldCredit&quot;,count(data.FarmPaidGoldCredit,1e15))
-  local paid=data.FarmPaidCoins
-  player:SetAttribute(&quot;FarmPaidCoins&quot;,typeof(paid)==&quot;number&quot; and paid&gt;=0 and paid&lt;=savedCash and paid or 0)
+  local paid=math.min(savedCash,coins(data.FarmPaidCoins,1e15))
+  local paidOverflow=math.max(0,paid-math.min(savedCash,1e12))
+  player:SetAttribute(&quot;FarmPaidGoldCredit&quot;,math.min(1e15,coins(data.FarmPaidGoldCredit,1e15)+paidOverflow))
+  player:SetAttribute(&quot;FarmPaidCoins&quot;,paid-paidOverflow)
  end
  player.leaderstats.Cash.Value=math.min(savedCash,1e12)
  player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+math.max(0,savedCash-1e12)))
@@ -10002,7 +10003,7 @@ function Service.Claim(player,index,clock,expectedDay)
    if state.Chest or Rules.Claimed(state)~=10 then return false end
    state.Chest=true;reward=Daily.Reward(state.Level,5)
    reward.Gems=Rules.ChestGems
-   if Config.FarmMode then reward.XP=0 else Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP)) end
+   if Config.FarmMode then reward.XP=0;reward.Coins*=Config.FarmCoinScale else Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP)) end
    for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
   else
    local q=state.Rows[index]
@@ -14444,7 +14445,7 @@ local function addAction(label,action,callback)
 end
 local god=addAction(&quot;God&quot;,&quot;God&quot;)
 god.BackgroundColor3=Color3.fromRGB(238,187,66);god.TextColor3=Color3.fromRGB(42,29,12)
-for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{&quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;+10,000 Gems&quot;,&quot;Gems&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{&quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
+for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..Config.MaxPlayerLevel,&quot;MaxLevel&quot;},{&quot;+10,000 energy&quot;,&quot;Energy&quot;},{Config.FarmMode and &quot;+◉ 1 billion&quot; or &quot;+◉ 100 million&quot;,&quot;Money&quot;},{&quot;+10,000 Gems&quot;,&quot;Gems&quot;},{&quot;Best pickaxe&quot;,&quot;Pickaxe&quot;},{&quot;Ores +1,000 each&quot;,&quot;Ores&quot;},{&quot;+1 orb&quot;,&quot;Orb&quot;},{&quot;+1 energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;All temple upgrades&quot;,&quot;TempleUpgrades&quot;},{&quot;Max item upgrades&quot;,&quot;ItemUpgrades&quot;},{&quot;Max warehouse upgrades&quot;,&quot;WarehouseUpgrades&quot;},{&quot;Complete tutorial&quot;,&quot;CompleteTutorial&quot;},{&quot;Summon pedlar&quot;,&quot;SummonPedlar&quot;},{&quot;Summon gold dwarf&quot;,&quot;SummonDwarf&quot;}} do
  addAction(entry[1],entry[2])
 end
 local fly=addAction(&quot;Fly: OFF&quot;,&quot;Fly&quot;)
@@ -14874,7 +14875,7 @@ local price=UI.Text(marker,&quot;&quot;,UDim2.fromScale(1,1),nil,14)
 price.TextColor3=UI.Colors.Gold
 price.TextStrokeTransparency=.25
 local copy={
-	&quot;Buy a bag of wheat seeds for ◉ 1 at the Shop.&quot;,
+	&quot;Buy a bag of wheat seeds for ◉ 10 at the Shop.&quot;,
 	&quot;Select your wheat seeds, then tap or click a plot on your farm.&quot;,
 	&quot;Wait for the gold bar to fill, then harvest your wheat.&quot;,
 	&quot;Sell your wheat at the Sell stall.&quot;,
@@ -16765,7 +16766,7 @@ render=function()
 	row(Catalog.FormatCoins(tokens)..&quot; Rebirth Tokens&quot;)
 	if page==&quot;Rebirth&quot; then
 		if award&gt;0 then row(&quot;Rebirth for &quot;..Catalog.FormatCoins(award)..&quot; tokens&quot;,function() open(&quot;Confirm Rebirth&quot;) end)
-		else row(&quot;Reach ◉ 1m in earned coins to rebirth.&quot;) end
+		else row(&quot;Reach ◉ 10m in earned coins to rebirth.&quot;) end
 		row(&quot;Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
 	elseif page==&quot;Confirm Rebirth&quot; then
 		row(&quot;Start your farm over. Keep Gems, gem purchases, paid coins and sell bonuses.&quot;,nil,65)

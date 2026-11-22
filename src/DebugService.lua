@@ -81,7 +81,7 @@ local function execute(player,action,value)
  elseif action=="Gems" then
   player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+10000)
   return "Added 10,000 Gems."
- elseif action=="Money" then player.leaderstats.Cash.Value+=100000000; return "Added ◉ 100,000,000."
+ elseif action=="Money" then player.leaderstats.Cash.Value+=100000000*(Config.FarmCoinScale or 1); return Config.FarmMode and "Added ◉ 1 billion." or "Added ◉ 100,000,000."
  elseif action=="Ores" then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
   return "Added 1,000 of every ore to the warehouse."
