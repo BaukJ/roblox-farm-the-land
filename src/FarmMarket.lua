@@ -70,7 +70,7 @@ function Market.Build(map, plots, bins, api)
 	make(map,"Folder","Crops",{})
 	local inner = 36
 	local straight = inner*math.tan(math.pi/8)
-	local pitLeft,pitRight,pitBack,pitFront=-8,8,-5,7.6
+	local pitLeft,pitRight,pitBack,pitFront=-8,8,-9.35,10.4
 	local function aroundPit(parent,name,halfX,halfZ,y,tint,material)
 		local function area(label,left,right,back,front)
 			local section=slab(parent,label,right-left,front-back,(left+right)/2,y,(back+front)/2,tint,material)
@@ -125,7 +125,7 @@ function Market.Build(map, plots, bins, api)
 	aroundPit(map,"Market foundation",extent,extent,floorY-.25,colors.Grass,E.Material.Grass)
 
 	make(map,"SpawnLocation","CampSpawn",{
-		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,11.7),Anchored=true,CanCollide=false,
+		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,13),Anchored=true,CanCollide=false,
 		CanQuery=false,Neutral=true,Transparency=1,Duration=0,
 	})
 	local function shop(id, title, side, shift, recess, tint)
@@ -156,24 +156,33 @@ function Market.Build(map, plots, bins, api)
 	shop("PickaxeShop","Shop",1,-10,false,"789363")
 	shop("SellShop","Sell",1,10,false,"C18A56")
 	shop("TempleShop","Upgrades",3,13,true,"9887A2")
-	local below=floorY-2.4
+	local boothHeight=5.525
+	local below=floorY-boothHeight
 	local farmers=make(market,"Model","Farmers",{})
-	slab(farmers,"Lower landing",16,8,0,below,-1,colors.Stone,E.Material.Pavement)
-	for step=1,4 do
-		local depth=1.15
-		local z=pitFront-(step-.5)*depth
-		slab(farmers,"Farmers stair "..step,16,depth,0,floorY-step*.6,z,colors.Riser,E.Material.Slate)
+	local stepCount,tread=8,.92
+	local landingFront=pitFront-stepCount*tread
+	slab(farmers,"Lower landing",16,landingFront-pitBack,0,below,(landingFront+pitBack)/2,colors.Stone,E.Material.Pavement)
+	for step=1,stepCount do
+		local z=pitFront-(step-.5)*tread
+		slab(farmers,"Farmers stair "..step,16,tread,0,floorY-step*boothHeight/stepCount,z,colors.Riser,E.Material.Slate)
 	end
+	local pitDepth=pitFront-pitBack
 	for _,side in {-1,1} do
-		part(farmers,"Retaining wall",V.new(.48,2.4,12.6),CF.new(side*7.76,below+1.2,1.3),colors.Riser,E.Material.Brick)
-		part(farmers,"Stone rim",V.new(.56,.28,12.6),CF.new(side*7.75,floorY+.14,1.3),colors.Stone,E.Material.Slate)
+		part(farmers,"Retaining wall",V.new(.48,boothHeight,pitDepth),CF.new(side*7.76,below+boothHeight/2,(pitFront+pitBack)/2),colors.Riser,E.Material.Brick)
+		part(farmers,"Stone rim",V.new(.56,.28,pitDepth),CF.new(side*7.75,floorY+.14,(pitFront+pitBack)/2),colors.Stone,E.Material.Slate)
 	end
 	local frame=CF.Angles(0,math.pi,0)
 	local function facade(name,size,x,y,z,tint,material,solid)
 		return part(farmers,name,size,CF.new(x,below+y,z)*frame,tint,material,solid)
 	end
-	facade("Stone back",V.new(15.5,5.4,.5),0,2.7,-4.63,colors.Riser,E.Material.Brick)
-	facade("Roof",V.new(15.5,.35,2.35),0,5.35,-3.73,colors.Dark,E.Material.WoodPlanks)
+	facade("Roof",V.new(15.5,.35,6.8),0,5.35,-5.95,colors.Dark,E.Material.WoodPlanks)
+	local room=make(farmers,"Model","Booking room",{})
+	local function roomWall(name,size,x,z)
+		part(room,name,size,CF.new(x,below+2.59,z),colors.Riser,E.Material.Brick)
+	end
+	roomWall("Back wall",V.new(6.3,5.18,.34),4.15,-9.1)
+	for _,x in {.99,7.31} do roomWall("Side wall",V.new(.34,5.18,6.3),x,-6.1) end
+	roomWall("Doorway back wall",V.new(8.65,5.18,.34),-3.35,-9.1)
 	for _,x in {-7.3,-1.5,.9,7.3} do
 		facade("Timber post",V.new(.56,5.05,.6),x,2.525,-2.9,colors.Dark,E.Material.Wood)
 	end
@@ -201,14 +210,14 @@ function Market.Build(map, plots, bins, api)
 		{"FarmersShop",V.new(6,3.5,1.4),V.new(4.15,below+2,-1.55)},
 		{"FarmerHome",V.one*.25,V.new(-3.94,below,-3.9)},
 		{"FarmerExit",V.one*.25,V.new(-3.94,below,-1.9)},
-		{"FarmerStairs",V.one*.25,V.new(-3.94,floorY,8.35)},
-		{"FarmerHub",V.one*.25,V.new(0,floorY,10.5)},
+		{"FarmerStairs",V.one*.25,V.new(-3.94,floorY,11.15)},
+		{"FarmerHub",V.one*.25,V.new(0,floorY,12.65)},
 	} do
 		local trigger=part(map,marker[1],marker[2],CF.new(marker[3]),"FFFFFF",E.Material.SmoothPlastic,false)
 		trigger.Transparency=1
 		if marker[1]=="FarmersShop" then
 			make(trigger,"ProximityPrompt","BookFarmers",{
-				ActionText="Talk",ObjectText="Farmer",MaxActivationDistance=6,RequiresLineOfSight=false,
+				ActionText="Talk",ObjectText="Farmer",MaxActivationDistance=6,RequiresLineOfSight=true,
 			})
 		end
 	end

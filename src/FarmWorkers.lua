@@ -63,7 +63,7 @@ local function startRoute(runtime,worker,stop,target)
 	local stairs=map.FarmerStairs.Position
 	local side=approach.X<0 and -1 or 1
 	local sideFront=Vector3.new(hub.X+side*10.5,hub.Y,hub.Z)
-	local sideBack=Vector3.new(sideFront.X,hub.Y,hub.Z-17.7)
+	local sideBack=Vector3.new(sideFront.X,hub.Y,hub.Z-24)
 	local route={}
 	if worker.Stop=="Home" then
 		if not worker.Model then

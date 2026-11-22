@@ -37,8 +37,11 @@ assert(door.CanCollide and door.Size.X<4)
 assert(farmers["Booking Farmer"].Head and farmers["Booking counter"])
 local floor=map["Village square"]
 local floorY=floor.CFrame.Position.Y+floor.Size.Y/2
-for step=1,4 do
+assert(math.abs(farmers.Roof.CFrame.Position.Y+farmers.Roof.Size.Y/2-floorY)<.001)
+local room=farmers["Booking room"]
+assert(room["Back wall"].CFrame.Position.Z<farmers["Booking Farmer"].Head.CFrame.Position.Z-4)
+for step=1,8 do
 	local stair=farmers["Farmers stair "..step]
-	assert(stair.CanCollide and math.abs(stair.CFrame.Position.Y+stair.Size.Y/2-(floorY-step*.6))<.001)
+	assert(stair.CanCollide and math.abs(stair.CFrame.Position.Y+stair.Size.Y/2-(floorY-step*5.525/8))<.001)
 end
 print("PASS: eight baked farms, unlocked furrows, smaller bins and Farmers doorway")
