@@ -1,4 +1,5 @@
 local Migration={}
+local legacyStarter=81
 
 -- Layouts 1 and 2 assigned the same IDs to the original tapered rows.
 local oldTiles,oldIndex={},{}
@@ -39,13 +40,28 @@ function Migration.Apply(data,Plots,Catalog)
 	local owned=math.floor(tonumber(data.Owned) or 0)
 	if version==Plots.LayoutVersion then
 		data.Owned=math.clamp(owned,Plots.Start,#Plots.Tiles)
+		local extras={}
+		for key,value in data.ExtraPlots do
+			local id=tonumber(key)
+			if value==true and Plots.Tiles[id] and id>data.Owned then extras[tostring(id)]=true end
+		end
+		data.ExtraPlots=extras
+		data.PlotPurchases=math.clamp(math.floor(tonumber(data.PlotPurchases) or 0),0,#Plots.Tiles-Plots.Start)
+		return
+	end
+	data.ExtraPlots={}
+	if version==3 then
+		data.Owned=math.clamp(owned,legacyStarter,#Plots.Tiles)
+		data.PlotPurchases=data.Owned-legacyStarter
+		data.LayoutVersion=Plots.LayoutVersion
 		return
 	end
 	if version==2 then
-		data.Owned=math.clamp(owned,Plots.Start,#oldTiles)
+		data.Owned=math.clamp(owned,legacyStarter,#oldTiles)
 	else
-		data.Owned=Plots.Start+math.clamp(owned,10,oldPlotCount)-10
+		data.Owned=legacyStarter+math.clamp(owned,10,oldPlotCount)-10
 	end
+	data.PlotPurchases=data.Owned-legacyStarter
 	local crops,assignments,occupied,relocated={},{},{},{}
 	local deferred={}
 	local keys={}

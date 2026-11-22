@@ -25,13 +25,13 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},PlotPurchases=0,LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
 	local data = runtime.Data
 	p.FarmSave.Value = Http:JSONEncode(data)
-	p:SetAttribute("FarmPlotsOwned",data.Owned)
+	p:SetAttribute("FarmPlotPrice",Plots.Cost(data.PlotPurchases))
 	p:SetAttribute("FarmTutorial",data.TutorialSkipped and 5 or data.Tutorial)
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	p:SetAttribute("Rebirths",data.Rebirths)
@@ -68,7 +68,7 @@ local function read(p)
 	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
-	for _,field in {"Crops","Drops","Bonuses","Farmers","FarmerPlots","FarmerSales"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	for _,field in {"Crops","Drops","Bonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	LayoutMigration.Apply(data,Plots,Catalog)
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	for id,owned in data.Farmers do
@@ -96,15 +96,15 @@ local function cell(runtime, id)
 	return runtime.Folder:FindFirstChild("Plot "..id)
 end
 
-local function paint(runtime,id,tilled)
-	Market.PaintPlot(cell(runtime,id),tilled,plotApi)
+local function paint(runtime,id,state)
+	Market.PaintPlot(cell(runtime,id),state,plotApi)
 end
 
 local function occupy(runtime,id,footprint,isTree)
 	for _,index in footprint do
 		runtime.Occupied[index]=id
 		cell(runtime,index):SetAttribute("PlantOccupied",true)
-		if isTree then paint(runtime,index,false) end
+		paint(runtime,index,isTree and "Tree" or "Grain")
 	end
 end
 
@@ -121,13 +121,26 @@ local function clear(runtime)
 	end
 	for id in runtime.Occupied do
 		cell(runtime,id):SetAttribute("PlantOccupied",nil)
-		if Plots.Tiles[id].UnlockRank<=Plots.Start then paint(runtime,id,true) end
 	end
 	for id in runtime.Models do Visual.Crop(runtime,id,nil) end
 	for _,drop in runtime.Drops do drop:Destroy() end
 	table.clear(runtime.Models)
 	table.clear(runtime.Drops)
 	table.clear(runtime.Occupied)
+end
+
+local function plotFrontier(runtime,id)
+	cell(runtime,id):SetAttribute("FarmBuyable",Plots.CanBuy(runtime.Data,id) or nil)
+end
+
+local function resetPlotAppearance(runtime)
+	for id in Plots.Tiles do
+		local tile=cell(runtime,id)
+		tile:SetAttribute("FarmBuyable",nil)
+		if Plots.Owns(runtime.Data,id) then
+			paint(runtime,id,id<=Plots.Start and "Dirt" or "Grass")
+		end
+	end
 end
 
 function Farms.Init(p)
@@ -157,18 +170,21 @@ function Farms.Bind(p,folder,map)
 	end)
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops}
 	active[p]=runtime
-	for rank=1,data.Owned do paint(runtime,Plots.UnlockOrder[rank],true) end
+	for id in Plots.Tiles do
+		if Plots.Owns(data,id) then paint(runtime,id,"Dirt") end
+		plotFrontier(runtime,id)
+	end
 	local savedCrops=data.Crops
 	data.Crops={}
 	for key,entry in savedCrops do
 		local id=tonumber(key)
 		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
-		if not id or not Plots.Tiles[id] or Plots.Tiles[id].UnlockRank>data.Owned or not crop or type(entry.ReadyAt)~="number" or type(entry.GrowAt)~="number"
+		if not id or not Plots.Tiles[id] or not Plots.Owns(data,id) or not crop or type(entry.ReadyAt)~="number" or type(entry.GrowAt)~="number"
 			or type(entry.Started)~="number" or not Rules.Integer(entry.Left,crop.Harvests) or entry.Left==0 then continue end
 		local footprint=Plots.Footprint(id,crop.Category=="Saplings")
 		if not footprint then continue end
 		local free=true
-		for _,occupied in footprint do if Plots.Tiles[occupied].UnlockRank>data.Owned or runtime.Occupied[occupied] then free=false break end end
+		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
 		data.Crops[tostring(id)]=entry
 		occupy(runtime,id,footprint,crop.Category=="Saplings")
@@ -195,7 +211,7 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
-	for rank=Plots.Start+1,runtime.Data.Owned do paint(runtime,Plots.UnlockOrder[rank],false) end
+	resetPlotAppearance(runtime)
 	clear(runtime)
 	active[p]=nil
 end
@@ -258,13 +274,13 @@ function Farms.Plant(p)
 	local tile=Plots.StandingTile(character,runtime.Folder)
 	local id=tile and tile:GetAttribute("PlotId")
 	local data=runtime.Data
-	if not id or Plots.Tiles[id].UnlockRank>data.Owned then return "Stand on a tilled plot on your farm." end
+	if not id or not Plots.Owns(data,id) then return "Stand on an owned plot on your farm." end
 	local isTree=crop.Category=="Saplings"
 	if not isTree and runtime.Occupied[id] then return "This plot is occupied." end
 	local footprint=Plots.Footprint(id,isTree)
 	if not footprint then return "Not enough space" end
 	for _,index in footprint do
-		if Plots.Tiles[index].UnlockRank>data.Owned or runtime.Occupied[index] then return "Not enough space" end
+		if not Plots.Owns(data,index) or runtime.Occupied[index] then return "Not enough space" end
 	end
 	if not Sprint.CanMine(p,4) then return "You need more energy." end
 	Sprint.SpendMining(p,4)
@@ -279,20 +295,23 @@ function Farms.Plant(p)
 	setState(p,runtime)
 end
 
-function Farms.Plot(p,id)
+function Farms.Plot(p)
 	local runtime=active[p]
-	if not runtime or typeof(id)~="number" or not Plots.Tiles[id] then return end
+	if not runtime or p:GetAttribute("Teleporting") then return end
+	local tile=Plots.StandingTile(p.Character,runtime.Folder)
+	if not tile then return end
+	local id=tile:GetAttribute("PlotId")
 	local data=runtime.Data
-	local tile=cell(runtime,id)
-	if not visit(p,tile,14) then return "Move closer to your plot." end
-	local rank=Plots.Tiles[id].UnlockRank
-	if rank<=data.Owned then return end
-	if rank~=data.Owned+1 then return "Buy the marked plot first." end
-	local price=Plots.Cost(data.Owned)
-	if p.leaderstats.Cash.Value<price then return "You need more coins." end
-	p.leaderstats.Cash.Value=Catalog.Round(p.leaderstats.Cash.Value-price)
-	data.Owned=rank
-	paint(runtime,id,true)
+	if not Plots.CanBuy(data,id) then return end
+	local price=Plots.Cost(data.PlotPurchases)
+	local cash=p.leaderstats.Cash
+	if cash.Value<price then return "You need more coins." end
+	cash.Value-=price
+	data.ExtraPlots[tostring(id)]=true
+	data.PlotPurchases+=1
+	paint(runtime,id,"Dirt")
+	plotFrontier(runtime,id)
+	for _,neighbor in Plots.Tiles[id].Neighbors do plotFrontier(runtime,neighbor) end
 	setState(p,runtime)
 end
 
@@ -320,7 +339,7 @@ function Farms.Harvest(p)
 		for _,index in Plots.Footprint(id,isTree) do
 			runtime.Occupied[index]=nil
 			cell(runtime,index):SetAttribute("PlantOccupied",nil)
-			if isTree then paint(runtime,index,true) end
+			paint(runtime,index,"Dirt")
 		end
 		data.Crops[key]=nil
 	else
@@ -496,7 +515,7 @@ end
 
 local function resetFields(p,runtime)
 	for _,stock in p.FarmBag:GetChildren() do stock.Value=0 end
-	for rank=Plots.Start+1,runtime.Data.Owned do paint(runtime,Plots.UnlockOrder[rank],false) end
+	resetPlotAppearance(runtime)
 	clear(runtime)
 end
 
@@ -506,6 +525,7 @@ function Farms.Reset(p)
 	resetFields(p,runtime)
 	for id in runtime.Data.Bonuses do p:SetAttribute("SellBonus_"..id,nil) end
 	runtime.Data=newData()
+	for id in Plots.Tiles do plotFrontier(runtime,id) end
 	p.leaderstats.Cash.Value=(p:GetAttribute("FarmPaidCoins") or 0)+Catalog.StartingCoins
 	p:SetAttribute("GoldCredit",p:GetAttribute("FarmPaidGoldCredit") or 0)
 	p:SetAttribute("Bread",0)
@@ -531,6 +551,9 @@ function Farms.Rebirth(p)
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
 	resetFields(p,runtime)
 	data.Owned=Plots.Start
+	data.PlotPurchases=0
+	table.clear(data.ExtraPlots)
+	for id in Plots.Tiles do plotFrontier(runtime,id) end
 	table.clear(data.Crops)
 	table.clear(data.Drops)
 	table.clear(data.Farmers)

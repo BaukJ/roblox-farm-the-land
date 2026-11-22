@@ -41,7 +41,7 @@ for index,divisor in {12,18,26,36,50,65,72,90} do
 	assert(Catalog.UnitPrice(crop)==math.round(crop.Price/divisor))
 end
 
-assert(Plots.Size==7.7 and Plots.Start==81 and Plots.Cost(81)==20 and Plots.Cost(81)<Plots.Cost(82))
+assert(Plots.Size==7.7 and Plots.Start==15 and Plots.Cost(0)==20 and Plots.Cost(0)<Plots.Cost(1))
 assert(#Plots.UnlockOrder==#Plots.Tiles)
 local widths={}
 for rank,id in Plots.UnlockOrder do
@@ -59,12 +59,21 @@ end
 assert(not Plots.Footprint(Plots.Index["1:0"],true))
 assert(#Plots.Footprint(Plots.Index["2:0"],true)==9)
 assert(#Plots.Tiles>=335)
+local fresh={Owned=Plots.Start,ExtraPlots={}}
+local edge=Plots.Index["4:2"]
+local diagonal=Plots.Index["4:3"]
+assert(Plots.CanBuy(fresh,edge) and not Plots.CanBuy(fresh,diagonal))
+fresh.ExtraPlots[tostring(edge)]=true
+assert(Plots.CanBuy(fresh,diagonal) and not Plots.CanBuy(fresh,edge))
 local LayoutMigration=require("../src/FarmLayoutMigration")
+local lastLayout={LayoutVersion=3,Owned=93,ExtraPlots={}}
+LayoutMigration.Apply(lastLayout,Plots,Catalog)
+assert(lastLayout.Owned==93 and lastLayout.PlotPurchases==12 and Plots.Owns(lastLayout,93))
 local apple={Kind="Apple",Started=12,GrowAt=20,ReadyAt=40,Left=7}
 local wheatPlant={Kind="Wheat",Started=24,GrowAt=36,ReadyAt=41,Left=1}
 local legacy={LayoutVersion=2,Owned=81,Crops={["13"]=apple,["310"]=wheatPlant},FarmerPlots={["310"]=true},Drops={old={Plot=310,Count=4}}}
 LayoutMigration.Apply(legacy,Plots,Catalog)
-assert(legacy.LayoutVersion==3 and legacy.Owned>=81)
+assert(legacy.LayoutVersion==4 and legacy.Owned>=81 and legacy.PlotPurchases==0)
 local dropsPlot=legacy.Drops.old.Plot
 assert(legacy.Crops[tostring(dropsPlot)]==wheatPlant and legacy.FarmerPlots[tostring(dropsPlot)])
 assert(legacy.Drops.old.Count==4)
@@ -86,7 +95,7 @@ for id,entry in second.Crops do
 		used[cell]=true
 	end
 end
-assert(treeCount==2 and second.Owned>=230)
+assert(treeCount==2 and second.Owned>=230 and second.PlotPurchases==149)
 local full={LayoutVersion=2,Owned=335,Crops={},FarmerPlots={},Drops={}}
 for id=1,335 do full.Crops[tostring(id)]=wheatPlant end
 LayoutMigration.Apply(full,Plots,Catalog)

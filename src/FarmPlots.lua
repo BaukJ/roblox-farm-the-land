@@ -1,4 +1,4 @@
-local Plots = {Start = 81, LayoutVersion = 3, Size = 7.7, Step = .8, Tiles = {}, Index = {}, UnlockOrder = {}}
+local Plots = {Start = 15, LayoutVersion = 4, Size = 7.7, Step = .8, Tiles = {}, Index = {}, UnlockOrder = {}}
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
 Plots.Depth = #widths*3
 
@@ -18,8 +18,29 @@ for row=1,Plots.Depth do
 	end
 end
 
-function Plots.Cost(owned)
-	return math.round(20 * 1.065 ^ (owned - Plots.Start))
+for _,tile in Plots.Tiles do
+	local x,row=tile.X,tile.Row
+	tile.Neighbors={}
+	for _,key in {row..":"..(x-1),row..":"..(x+1),(row-1)..":"..x,(row+1)..":"..x} do
+		local neighbor=Plots.Index[key]
+		if neighbor then table.insert(tile.Neighbors,neighbor) end
+	end
+end
+
+function Plots.Owns(data,id)
+	return id<=data.Owned or data.ExtraPlots[tostring(id)]==true
+end
+
+function Plots.CanBuy(data,id)
+	if Plots.Owns(data,id) then return false end
+	for _,neighbor in Plots.Tiles[id].Neighbors do
+		if Plots.Owns(data,neighbor) then return true end
+	end
+	return false
+end
+
+function Plots.Cost(purchases)
+	return math.round(20 * 1.065 ^ purchases)
 end
 
 function Plots.Footprint(id, tree)

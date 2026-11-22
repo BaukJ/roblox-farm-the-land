@@ -14,28 +14,38 @@ function Market.LeaderboardPlacement(api)
 	return C.lookAt(origin,origin+V.new(0,0,1)),leaderboardScale
 end
 
-function Market.PaintPlot(tile,tilled,api)
+local plotColors={
+	Grass={"87A268","748D58"},
+	Dirt={"A4774F","8C613D"},
+	Grain={"865737","735033","644126"},
+	Tree={"755038","63442F","513621"},
+}
+
+function Market.PaintPlot(tile,state,api)
 	local I,V,CF,C,E=api.Instance,api.Vector3,api.CFrame,api.Color3,api.Enum
 	local surface=tile:FindFirstChild("PlotSurface") or tile
-	local material=tilled and E.Material.Ground or E.Material.Grass
-	surface.Color=C.fromHex(tilled and colors.Soil or colors.Grass)
+	local palette=plotColors[state]
+	local material=state=="Grass" and E.Material.Grass or E.Material.Ground
+	surface.Color=C.fromHex(palette[1])
 	surface.Material=material
+	tile:SetAttribute("FarmOwned",state~="Grass")
+	tile:SetAttribute("FarmSurface",state)
 	if surface~=tile then
-		tile.Color=C.fromHex(tilled and "735033" or "748D58")
+		tile.Color=C.fromHex(palette[2])
 		tile.Material=material
 	end
-	if not tilled then
-		for _,stripe in tile:GetChildren() do
-			if stripe.Name=="Furrow" then stripe:Destroy() end
-		end
-	elseif not tile:FindFirstChild("Furrow") then
+	for _,stripe in tile:GetChildren() do
+		if stripe.Name=="Furrow" then stripe:Destroy() end
+	end
+	if palette[3] then
 		local spacing=tile.Size.X*.28
+		local direction=state=="Tree" and CF.Angles(0,math.pi/2,0) or CF.new()
 		for _,x in {-spacing,0,spacing} do
 			local stripe=I.new("Part")
 			stripe.Name="Furrow"
 			stripe.Size=V.new(.23,.045,surface.Size.Z-.26)
-			stripe.CFrame=surface.CFrame*CF.new(x,surface.Size.Y/2+.025,0)
-			stripe.Color=C.fromHex("694733")
+			stripe.CFrame=surface.CFrame*CF.new(0,surface.Size.Y/2+.025,0)*direction*CF.new(x,0,0)
+			stripe.Color=C.fromHex(palette[3])
 			stripe.Material=E.Material.Ground
 			stripe.Anchored=true
 			stripe.CanCollide=false
@@ -291,7 +301,7 @@ function Market.Build(map, plots, bins, api)
 		end
 		part(farm,"Entry landing",V.new(11.4*gateScale,.8,13.8),f*CF.new(0,-.4,5.1),colors.Stone,E.Material.Pavement)
 		for id, tile in plots.Tiles do
-			local tilled=tile.UnlockRank<=plots.Start
+			local owned=tile.UnlockRank<=plots.Start
 			local edgeDepth,edgeWidth=.16,.17
 			local height=tile.Height+.4-edgeDepth
 			local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
@@ -302,7 +312,7 @@ function Market.Build(map, plots, bins, api)
 			local surface=part(cell,"PlotSurface",V.new(surfaceSize,edgeDepth,surfaceSize),
 				top*CF.new(0,-edgeDepth/2,0),colors.Grass,E.Material.Grass)
 			surface:SetAttribute("PlotId",id)
-			Market.PaintPlot(cell,tilled,api)
+			Market.PaintPlot(cell,owned and "Dirt" or "Grass",api)
 		end
 	end
 end

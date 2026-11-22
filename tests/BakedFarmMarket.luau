@@ -22,7 +22,10 @@ for _,farm in map.Farms:GetChildren() do
 		assert(math.abs(surface.CFrame.Position.Y+surface.Size.Y/2-tile.Height)<.001)
 		assert(surface.Size.X<part.Size.X and surface.Size.Z<part.Size.Z)
 		assert(math.abs(part.CFrame.Position.Y+part.Size.Y/2-(tile.Height-.16))<.001)
-		assert((part:FindFirstChild("Furrow")~=nil) == (tile.UnlockRank<=plots.Start))
+		local owned=tile.UnlockRank<=plots.Start
+		assert(part:GetAttribute("FarmOwned")==owned and part:GetAttribute("FarmSurface")== (owned and "Dirt" or "Grass"))
+		assert(not part:FindFirstChild("Furrow"))
+		assert(surface.Material==(owned and r.Enum.Material.Ground or r.Enum.Material.Grass))
 	end
 end
 for _,id in {"BinLeft","BinRight"} do

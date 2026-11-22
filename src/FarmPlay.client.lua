@@ -23,17 +23,41 @@ local text=UI.Text(gui,"",UDim2.fromOffset(350,48),UDim2.fromOffset(12,104),14)
 text.BackgroundTransparency=.2
 text.BackgroundColor3=UI.Colors.Panel
 Instance.new("UICorner",text).CornerRadius=UDim.new(0,8)
-local marker=Instance.new("BillboardGui",gui)
-marker.Size=UDim2.fromOffset(105,36)
-marker.StudsOffsetWorldSpace=Vector3.yAxis*1.35
-marker.AlwaysOnTop=true
-marker.MaxDistance=33
-local price=UI.Text(marker,"",UDim2.fromScale(1,1),nil,14)
-price.TextColor3=UI.Colors.Gold
-price.TextStrokeTransparency=.25
+local priceLabels={}
+local function showPlotPrices(own)
+	local cost=player:GetAttribute("FarmPlotPrice")
+	local caption=cost and (Catalog.FormatCoins(cost).." ◉")
+	for tile,marker in priceLabels do
+		if not caption or tile.Parent~=own or not tile:GetAttribute("FarmBuyable") then
+			marker:Destroy()
+			priceLabels[tile]=nil
+		end
+	end
+	if not own or not caption then return end
+	for _,tile in own:GetChildren() do
+		if not tile:GetAttribute("FarmBuyable") then continue end
+		local marker=priceLabels[tile]
+		if not marker then
+			marker=Instance.new("BillboardGui")
+			marker.Name="PlotPrice"
+			marker.Adornee=tile:FindFirstChild("PlotSurface") or tile
+			marker.Size=UDim2.fromOffset(86,30)
+			marker.StudsOffsetWorldSpace=Vector3.yAxis*1.22
+			marker.MaxDistance=42
+			marker.AlwaysOnTop=true
+			local label=UI.Text(marker,"",UDim2.fromScale(1,1),nil,14)
+			label.Name="Price"
+			label.TextColor3=UI.Colors.Gold
+			label.TextStrokeTransparency=.18
+			marker.Parent=gui
+			priceLabels[tile]=marker
+		end
+		marker.Price.Text=caption
+	end
+end
 local copy={
 	"Buy a bag of wheat seeds for ◉ 10 at the Shop.",
-	"Select your wheat seeds, stand on tilled dirt and press Plant.",
+	"Select your wheat seeds, stand on your dirt and press Plant.",
 	"When the gold bar fills, stand over your wheat and press Harvest.",
 	"Sell your wheat at the Sell stall.",
 }
@@ -42,6 +66,8 @@ local function farm()
 	local slot=player:GetAttribute("FarmSlot")
 	return slot and farms:FindFirstChild(slot)
 end
+
+player:GetAttributeChangedSignal("FarmPlotPrice"):Connect(function() showPlotPrices(farm()) end)
 
 local function blocked()
 	return player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalDailyActive")
@@ -104,10 +130,9 @@ local function updatePlantingOutline(own,standing)
 	local footprint=crop and id and Plots.Footprint(id,tree)
 	local surfaces={}
 	if footprint then
-		local owned=player:GetAttribute("FarmPlotsOwned") or Plots.Start
 		for _,plotId in footprint do
 			local tile=own:FindFirstChild("Plot "..plotId)
-			if not tile or Plots.Tiles[plotId].UnlockRank>owned or tile:GetAttribute("PlantOccupied") then
+			if not tile or not tile:GetAttribute("FarmOwned") or tile:GetAttribute("PlantOccupied") then
 				footprint=nil
 				break
 			end
@@ -176,11 +201,8 @@ local function interact(point)
 	local target=hit and hit.Instance
 	if not target then return end
 	local drop=target:GetAttribute("Drop")
-	local plot=target:GetAttribute("PlotId")
 	if drop and target:IsDescendantOf(own) then
 		Shared.ShopRequest:FireServer("FarmDrop",drop)
-	elseif plot and target:IsDescendantOf(own) and Plots.UnlockOrder[(player:GetAttribute("FarmPlotsOwned") or Plots.Start)+1]==plot then
-		Shared.ShopRequest:FireServer("FarmPlot",plot)
 	end
 end
 
@@ -214,11 +236,7 @@ while task.wait(.4) do
 	local step=player:GetAttribute("FarmTutorial")
 	local activeTip=step and copy[step]
 	local own=farm()
-	local owned=player:GetAttribute("FarmPlotsOwned") or Plots.Start
-	local nextPlot=Plots.UnlockOrder[owned+1]
-	marker.Adornee=own and nextPlot and own:FindFirstChild("Plot "..nextPlot)
-	marker.Enabled=marker.Adornee~=nil
-	price.Text="Buy plot\n◉ "..Catalog.FormatCoins(Plots.Cost(owned))
+	showPlotPrices(own)
 	text.Text=activeTip or ""
 	text.Visible=activeTip~=nil and not blocked()
 	local goal=activeTip and not blocked() and (step==1 and world:FindFirstChild("PickaxeShop")

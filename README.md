@@ -1,10 +1,12 @@
 # Farm the Land
 
-Farm the Land starts from Mining Valley's working place and shared interface. The checked-in place uses a sunken octagonal market with eight terraced farms. The market's Shop, Sell and Upgrades panels use the fork’s shared interface. Equip seeds or saplings, stand on a tilled plot, then tap Plant or press E. Use Harvest over a ripe crop when the Bag has room for its full yield. Replant part of each grain harvest to grow your stock. From Rye onward, one harvest sells for less than the seed bag costs at base prices. Sell produce from the Bag, and spend Rebirth Tokens on permanent sell bonuses. The first Farm rules are in `src/FarmCatalog.lua` and `src/FarmPlots.lua`. They define the 10-coin wheat start, 81 starter plots, three-row terraces that start five plots wide, and 3-by-3 tree footprints. The server owns planting, growth deadlines, harvest overflow, wallet transactions and saved plots.
+Farm the Land starts from Mining Valley's working place and shared interface. The checked-in place uses a sunken octagonal market with eight terraced farms. The market's Shop, Sell and Upgrades panels use the fork’s shared interface. Equip seeds or saplings, stand on an owned dirt plot, then tap Plant or press E. Use Harvest over a ripe crop when the Bag has room for its full yield. Replant part of each grain harvest to grow your stock. From Rye onward, one harvest sells for less than the seed bag costs at base prices. Sell produce from the Bag, and spend Rebirth Tokens on permanent sell bonuses. The first Farm rules are in `src/FarmCatalog.lua` and `src/FarmPlots.lua`. They define the 10-coin wheat start, 15 starter plots, three-row terraces that start five plots wide, and 3-by-3 tree footprints. The server owns planting, growth deadlines, harvest overflow, wallet transactions and saved plots.
 
 **For Codex: read [AGENTS.md](AGENTS.md) first.** The canonical repository is `D:\work\roblox\farm-the-land`. The earlier standalone prototype is on the local `prototype` branch. Record shared fixes in [TO-BE-BACKPORTED.txt](TO-BE-BACKPORTED.txt).
 
 The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 and accepts local places only until a Farm the Land place ID is configured. Add Farm Roblox commerce IDs before enabling Robux purchases.
+
+Stand on grass sharing an edge with an owned plot to buy it. Each purchase raises the price of every available plot.
 
 ## Farmers
 

@@ -57,7 +57,7 @@ function View.Shop(context,page,id)
 		UI.Text(row,crop.Name.."\nGrow time  "..crop.Grow.."s  •  Harvest time  "..crop.Ripen.."s\nYield  "..crop.Yield.."  •  Harvest count  "..crop.Harvests.."\nSell price each  "..coins(rate(context.Player,crop))..(crop.Category=="Grains" and "\nHarvested grain can be sold or replanted." or ""),
 			UDim2.new(1,-16,0,100),UDim2.fromOffset(8,94),16)
 		if crop.Category=="Saplings" then
-			UI.Text(row,"Needs an empty 3 × 3 block of owned plots.",UDim2.new(1,-16,0,34),UDim2.fromOffset(8,196),14)
+			UI.Text(row,"Needs an empty 3 × 3 block of owned dirt plots.",UDim2.new(1,-16,0,34),UDim2.fromOffset(8,196),14)
 		end
 		UI.Button(context.Footer,"Buy "..crop.Name.."  •  "..coins(crop.Price),UDim2.new(1,0,0,44),UDim2.fromOffset(0,22),function() context.Send("FarmSeed",id) end)
 		return
