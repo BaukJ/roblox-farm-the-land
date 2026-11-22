@@ -271,15 +271,16 @@ function Market.Build(map, plots, bins, api)
 	Market.AddPrompts(map,api)
 
 	local farms=make(map,"Folder","Farms",{})
+	local gateScale=1.5
 	for slot=1,8 do
 		local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 		local farm=make(farms,"Folder","Farm "..slot,{})
-		local board=part(farm,"Entrance sign",V.new(13.4,1.75,.66),f*CF.new(0,6.3,0),colors.Dark,E.Material.WoodPlanks)
+		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,6.3*gateScale,0),colors.Dark,E.Material.WoodPlanks)
 		for _,face in {E.NormalId.Front,E.NormalId.Back} do letters(board,"Available Farm",face) end
 		for _,x in {-6.05,6.05} do
-			part(farm,"Entrance post",V.new(.7,7,.7),f*CF.new(x,3.4,0),colors.Dark,E.Material.Wood)
+			part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.4*gateScale,0),colors.Dark,E.Material.Wood)
 		end
-		part(farm,"Entry landing",V.new(11.4,.8,13.8),f*CF.new(0,-.4,5.1),colors.Stone,E.Material.Pavement)
+		part(farm,"Entry landing",V.new(11.4*gateScale,.8,13.8),f*CF.new(0,-.4,5.1),colors.Stone,E.Material.Pavement)
 		for id, tile in plots.Tiles do
 			local tilled=tile.UnlockRank<=plots.Start
 			local edgeDepth,edgeWidth=.16,.17

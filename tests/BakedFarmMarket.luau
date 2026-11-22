@@ -5,6 +5,15 @@ local plots=require("../src/FarmPlots")
 assert(map:GetAttribute("FarmMarket") and not map:FindFirstChild("ExplorationRooms"))
 assert(#map.Farms:GetChildren()==8 and map:FindFirstChild("Crops"))
 for _,farm in map.Farms:GetChildren() do
+	local sign=farm["Entrance sign"]
+	assert(math.abs(sign.Size.X-20.1)<.001 and math.abs(sign.Size.Y-2.625)<.001)
+	local posts={}
+	for _,part in farm:GetChildren() do
+		if part.Name=="Entrance post" then table.insert(posts,part) end
+	end
+	assert(#posts==2 and math.abs(posts[1].Size.Y-10.5)<.001)
+	assert(math.abs((posts[1].CFrame.Position-posts[2].CFrame.Position).Magnitude-18.15)<.001)
+	assert(math.abs(farm["Entry landing"].Size.X-17.1)<.001)
 	for id,tile in plots.Tiles do
 		local part=farm["Plot "..id]
 		assert(part:GetAttribute("PlotId")==id)
