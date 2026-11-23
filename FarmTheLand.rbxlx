@@ -748,31 +748,38 @@ end
 return Schedule
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmCatalog</string><ProtectedString name="Source">local Catalog = { StartingCoins = 10, Crops = {}, Categories = {&quot;Grains&quot;, &quot;Bushes&quot;, &quot;Saplings&quot;}, Order = {Grains = {}, Bushes = {}, Saplings = {}} }
 
-local function add(category, id, name, produce, price, grow, ripen, yield, harvests, divisor, color)
+local harvestCounts={Grains=2,Bushes=3,Saplings=4}
+
+local function add(category, id, name, produce, price, grow, ripen, yield, divisor, color)
+	local harvests=harvestCounts[category]
 	local crop = {
 		Id = id, Category = category, Name = name, Produce = produce, Price = price * 10,
 		Grow = grow, Ripen = ripen, Yield = yield, Harvests = harvests,
 		UnitPrice = price * 10 / divisor, Color = color,
 	}
-	if category==&quot;Grains&quot; then crop.Name=&quot;Bag of &quot;..produce:lower()..&quot; seeds&quot; end
+	if category==&quot;Grains&quot; then
+		crop.Name=&quot;Bag of &quot;..produce:lower()..&quot; seeds&quot;
+	else
+		crop.UnitPrice=math.max(crop.UnitPrice,math.ceil(crop.Price*1.25/(yield*harvests)))
+	end
 	Catalog.Crops[id] = crop
 	table.insert(Catalog.Order[category], crop)
 end
 
-add(&quot;Grains&quot;, &quot;Wheat&quot;, &quot;Wheat seed&quot;, &quot;Wheat&quot;, 1, 12, 5, 4, 1, 2, &quot;ECD17A&quot;)
-add(&quot;Grains&quot;, &quot;Barley&quot;, &quot;Barley seed&quot;, &quot;Barley&quot;, 5, 23, 8, 5, 1, 2, &quot;C8BA69&quot;)
-add(&quot;Grains&quot;, &quot;Oats&quot;, &quot;Oat seed&quot;, &quot;Oats&quot;, 25, 39, 11, 5, 1, 2, &quot;E8CCA4&quot;)
-add(&quot;Grains&quot;, &quot;Rye&quot;, &quot;Rye seed&quot;, &quot;Rye&quot;, 125, 57, 14, 6, 1, 2, &quot;A9B16F&quot;)
-add(&quot;Grains&quot;, &quot;Rice&quot;, &quot;Rice seed&quot;, &quot;Rice&quot;, 625, 75, 18, 6, 1, 2, &quot;D7E2B3&quot;)
-add(&quot;Grains&quot;, &quot;Millet&quot;, &quot;Millet seed&quot;, &quot;Millet&quot;, 3125, 95, 21, 7, 1, 2, &quot;F1BD53&quot;)
-add(&quot;Grains&quot;, &quot;Corn&quot;, &quot;Corn seed&quot;, &quot;Corn&quot;, 15625, 115, 24, 7, 1, 2, &quot;FFBB43&quot;)
-add(&quot;Grains&quot;, &quot;Sorghum&quot;, &quot;Sorghum seed&quot;, &quot;Sorghum&quot;, 78125, 140, 30, 8, 1, 2, &quot;C95E4C&quot;)
-add(&quot;Grains&quot;, &quot;Teff&quot;, &quot;Teff seed&quot;, &quot;Teff&quot;, 390625, 165, 33, 8, 1, 2, &quot;BB805C&quot;)
-add(&quot;Grains&quot;, &quot;Quinoa&quot;, &quot;Quinoa seed&quot;, &quot;Quinoa&quot;, 1953125, 185, 37, 9, 1, 2, &quot;EE9784&quot;)
-add(&quot;Grains&quot;, &quot;Amaranth&quot;, &quot;Amaranth seed&quot;, &quot;Amaranth&quot;, 9765625, 205, 42, 9, 1, 2, &quot;B45B8D&quot;)
-add(&quot;Grains&quot;, &quot;GoldenCorn&quot;, &quot;Golden corn seed&quot;, &quot;Golden corn&quot;, 48828125, 224, 46, 10, 1, 2, &quot;FFD966&quot;)
-add(&quot;Grains&quot;, &quot;SunRice&quot;, &quot;Sun rice seed&quot;, &quot;Sun rice&quot;, 244140625, 242, 50, 10, 1, 2, &quot;FFF1BD&quot;)
-add(&quot;Grains&quot;, &quot;MoonMillet&quot;, &quot;Moon millet seed&quot;, &quot;Moon millet&quot;, 1220703125, 260, 56, 10, 1, 2, &quot;AEC8F7&quot;)
+add(&quot;Grains&quot;, &quot;Wheat&quot;, &quot;Wheat seed&quot;, &quot;Wheat&quot;, 1, 12, 5, 4, 2, &quot;ECD17A&quot;)
+add(&quot;Grains&quot;, &quot;Barley&quot;, &quot;Barley seed&quot;, &quot;Barley&quot;, 5, 23, 8, 5, 2, &quot;C8BA69&quot;)
+add(&quot;Grains&quot;, &quot;Oats&quot;, &quot;Oat seed&quot;, &quot;Oats&quot;, 25, 39, 11, 5, 2, &quot;E8CCA4&quot;)
+add(&quot;Grains&quot;, &quot;Rye&quot;, &quot;Rye seed&quot;, &quot;Rye&quot;, 125, 57, 14, 6, 2, &quot;A9B16F&quot;)
+add(&quot;Grains&quot;, &quot;Rice&quot;, &quot;Rice seed&quot;, &quot;Rice&quot;, 625, 75, 18, 6, 2, &quot;D7E2B3&quot;)
+add(&quot;Grains&quot;, &quot;Millet&quot;, &quot;Millet seed&quot;, &quot;Millet&quot;, 3125, 95, 21, 7, 2, &quot;F1BD53&quot;)
+add(&quot;Grains&quot;, &quot;Corn&quot;, &quot;Corn seed&quot;, &quot;Corn&quot;, 15625, 115, 24, 7, 2, &quot;FFBB43&quot;)
+add(&quot;Grains&quot;, &quot;Sorghum&quot;, &quot;Sorghum seed&quot;, &quot;Sorghum&quot;, 78125, 140, 30, 8, 2, &quot;C95E4C&quot;)
+add(&quot;Grains&quot;, &quot;Teff&quot;, &quot;Teff seed&quot;, &quot;Teff&quot;, 390625, 165, 33, 8, 2, &quot;BB805C&quot;)
+add(&quot;Grains&quot;, &quot;Quinoa&quot;, &quot;Quinoa seed&quot;, &quot;Quinoa&quot;, 1953125, 185, 37, 9, 2, &quot;EE9784&quot;)
+add(&quot;Grains&quot;, &quot;Amaranth&quot;, &quot;Amaranth seed&quot;, &quot;Amaranth&quot;, 9765625, 205, 42, 9, 2, &quot;B45B8D&quot;)
+add(&quot;Grains&quot;, &quot;GoldenCorn&quot;, &quot;Golden corn seed&quot;, &quot;Golden corn&quot;, 48828125, 224, 46, 10, 2, &quot;FFD966&quot;)
+add(&quot;Grains&quot;, &quot;SunRice&quot;, &quot;Sun rice seed&quot;, &quot;Sun rice&quot;, 244140625, 242, 50, 10, 2, &quot;FFF1BD&quot;)
+add(&quot;Grains&quot;, &quot;MoonMillet&quot;, &quot;Moon millet seed&quot;, &quot;Moon millet&quot;, 1220703125, 260, 56, 10, 2, &quot;AEC8F7&quot;)
 
 -- Base coins from selling one harvest, as a percentage of the seed bag price.
 -- Later grains pay off by replanting a portion of the harvest.
@@ -785,31 +792,36 @@ for id,percent in grainRecovery do
 	grain.UnitPrice=grain.Price*percent/(100*grain.Yield)
 end
 
-add(&quot;Bushes&quot;, &quot;Blueberry&quot;, &quot;Blueberry bush&quot;, &quot;Blueberry&quot;, 40, 55, 12, 4, 3, 7, &quot;667AD0&quot;)
-add(&quot;Bushes&quot;, &quot;Raspberry&quot;, &quot;Raspberry bush&quot;, &quot;Raspberry&quot;, 200, 75, 17, 4, 4, 9, &quot;D44871&quot;)
-add(&quot;Bushes&quot;, &quot;Blackberry&quot;, &quot;Blackberry bush&quot;, &quot;Blackberry&quot;, 1000, 100, 21, 5, 5, 13, &quot;734B83&quot;)
-add(&quot;Bushes&quot;, &quot;Gooseberry&quot;, &quot;Gooseberry bush&quot;, &quot;Gooseberry&quot;, 5000, 135, 25, 5, 6, 15, &quot;B4CC67&quot;)
-add(&quot;Bushes&quot;, &quot;Redcurrant&quot;, &quot;Redcurrant bush&quot;, &quot;Redcurrant&quot;, 25000, 180, 31, 6, 7, 20, &quot;EB5C54&quot;)
-add(&quot;Bushes&quot;, &quot;Elderberry&quot;, &quot;Elderberry bush&quot;, &quot;Elderberry&quot;, 125000, 235, 37, 6, 8, 24, &quot;585080&quot;)
-add(&quot;Bushes&quot;, &quot;GoldenCurrant&quot;, &quot;Golden currant bush&quot;, &quot;Golden currant&quot;, 625000, 305, 44, 7, 9, 31, &quot;F2B54C&quot;)
-add(&quot;Bushes&quot;, &quot;Honeyberry&quot;, &quot;Honeyberry bush&quot;, &quot;Honeyberry&quot;, 3125000, 395, 52, 8, 10, 38, &quot;6885B4&quot;)
+add(&quot;Bushes&quot;, &quot;Blueberry&quot;, &quot;Blueberry bush&quot;, &quot;Blueberry&quot;, 40, 55, 12, 4, 7, &quot;667AD0&quot;)
+add(&quot;Bushes&quot;, &quot;Raspberry&quot;, &quot;Raspberry bush&quot;, &quot;Raspberry&quot;, 200, 75, 17, 4, 9, &quot;D44871&quot;)
+add(&quot;Bushes&quot;, &quot;Blackberry&quot;, &quot;Blackberry bush&quot;, &quot;Blackberry&quot;, 1000, 100, 21, 5, 13, &quot;734B83&quot;)
+add(&quot;Bushes&quot;, &quot;Gooseberry&quot;, &quot;Gooseberry bush&quot;, &quot;Gooseberry&quot;, 5000, 135, 25, 5, 15, &quot;B4CC67&quot;)
+add(&quot;Bushes&quot;, &quot;Redcurrant&quot;, &quot;Redcurrant bush&quot;, &quot;Redcurrant&quot;, 25000, 180, 31, 6, 20, &quot;EB5C54&quot;)
+add(&quot;Bushes&quot;, &quot;Elderberry&quot;, &quot;Elderberry bush&quot;, &quot;Elderberry&quot;, 125000, 235, 37, 6, 24, &quot;585080&quot;)
+add(&quot;Bushes&quot;, &quot;GoldenCurrant&quot;, &quot;Golden currant bush&quot;, &quot;Golden currant&quot;, 625000, 305, 44, 7, 31, &quot;F2B54C&quot;)
+add(&quot;Bushes&quot;, &quot;Honeyberry&quot;, &quot;Honeyberry bush&quot;, &quot;Honeyberry&quot;, 3125000, 395, 52, 8, 38, &quot;6885B4&quot;)
 
-add(&quot;Saplings&quot;, &quot;Apple&quot;, &quot;Apple sapling&quot;, &quot;Apple&quot;, 1000, 260, 28, 4, 12, 12, &quot;E95A54&quot;)
-add(&quot;Saplings&quot;, &quot;Pear&quot;, &quot;Pear sapling&quot;, &quot;Pear&quot;, 10000, 350, 32, 5, 18, 18, &quot;D1CD68&quot;)
-add(&quot;Saplings&quot;, &quot;Orange&quot;, &quot;Orange sapling&quot;, &quot;Orange&quot;, 100000, 450, 38, 6, 24, 26, &quot;FF9B45&quot;)
-add(&quot;Saplings&quot;, &quot;Peach&quot;, &quot;Peach sapling&quot;, &quot;Peach&quot;, 1000000, 565, 47, 7, 32, 36, &quot;FFB18E&quot;)
-add(&quot;Saplings&quot;, &quot;Plum&quot;, &quot;Plum sapling&quot;, &quot;Plum&quot;, 10000000, 680, 55, 8, 44, 50, &quot;AA6CC2&quot;)
-add(&quot;Saplings&quot;, &quot;Cherry&quot;, &quot;Cherry sapling&quot;, &quot;Cherry&quot;, 100000000, 810, 64, 8, 60, 65, &quot;C83D59&quot;)
-add(&quot;Saplings&quot;, &quot;Mango&quot;, &quot;Mango sapling&quot;, &quot;Mango&quot;, 1000000000, 950, 72, 9, 80, 72, &quot;F4A95A&quot;)
-add(&quot;Saplings&quot;, &quot;Starfruit&quot;, &quot;Starfruit sapling&quot;, &quot;Starfruit&quot;, 10000000000, 1100, 82, 10, 100, 90, &quot;FFE477&quot;)
+add(&quot;Saplings&quot;, &quot;Apple&quot;, &quot;Apple sapling&quot;, &quot;Apple&quot;, 1000, 260, 28, 4, 12, &quot;E95A54&quot;)
+add(&quot;Saplings&quot;, &quot;Pear&quot;, &quot;Pear sapling&quot;, &quot;Pear&quot;, 10000, 350, 32, 5, 18, &quot;D1CD68&quot;)
+add(&quot;Saplings&quot;, &quot;Orange&quot;, &quot;Orange sapling&quot;, &quot;Orange&quot;, 100000, 450, 38, 6, 26, &quot;FF9B45&quot;)
+add(&quot;Saplings&quot;, &quot;Peach&quot;, &quot;Peach sapling&quot;, &quot;Peach&quot;, 1000000, 565, 47, 7, 36, &quot;FFB18E&quot;)
+add(&quot;Saplings&quot;, &quot;Plum&quot;, &quot;Plum sapling&quot;, &quot;Plum&quot;, 10000000, 680, 55, 8, 50, &quot;AA6CC2&quot;)
+add(&quot;Saplings&quot;, &quot;Cherry&quot;, &quot;Cherry sapling&quot;, &quot;Cherry&quot;, 100000000, 810, 64, 8, 65, &quot;C83D59&quot;)
+add(&quot;Saplings&quot;, &quot;Mango&quot;, &quot;Mango sapling&quot;, &quot;Mango&quot;, 1000000000, 950, 72, 9, 72, &quot;F4A95A&quot;)
+add(&quot;Saplings&quot;, &quot;Starfruit&quot;, &quot;Starfruit sapling&quot;, &quot;Starfruit&quot;, 10000000000, 1100, 82, 10, 90, &quot;FFE477&quot;)
 
 Catalog.RebirthMinimum=10000000
+Catalog.BonusMaxRank=60
+Catalog.BonusAttributes={Price=&quot;SellBonus_&quot;,Yield=&quot;YieldBonus_&quot;}
+function Catalog.Yield(crop,rank)
+	return crop.Yield+(rank or 0)
+end
 function Catalog.RebirthTokens(earnedCoins)
 	if earnedCoins&lt;Catalog.RebirthMinimum then return 0 end
 	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
 end
-function Catalog.BonusCost(rank)
-	return math.ceil(2*1.65^rank)
+function Catalog.BonusCost(rank,kind)
+	return math.ceil((kind==&quot;Yield&quot; and 3 or 2)*1.65^rank)
 end
 function Catalog.Round(value)
 	return math.round(value)
@@ -1028,6 +1040,7 @@ local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local Farmers=require(Shared.FarmerCatalog)
 local View={}
+View.CategoryIcons={Grains=&quot;FarmSeedSack&quot;,Bushes=&quot;FarmBush&quot;,Saplings=&quot;FarmTree&quot;,Farmers=&quot;FarmFarmer&quot;}
 local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Bushes=&quot;Bushes&quot;,Saplings=&quot;Saplings&quot;}
 
 local function icon(row,crop,kind,size)
@@ -1111,11 +1124,11 @@ function View.Details(parent,player,crop,buy,close)
 	grid.CellSize=UDim2.new(.5,-4,0,58)
 	grid.CellPadding=UDim2.fromOffset(8,8)
 	grid.SortOrder=Enum.SortOrder.LayoutOrder
-	local sellValue
+	local sellValue,yieldValue
 	for index,stat in {
 		{&quot;⌛&quot;,&quot;Grow time&quot;,duration(crop.Grow),&quot;83BD8E&quot;},
 		{&quot;◷&quot;,&quot;Ripen time&quot;,duration(crop.Ripen),&quot;E8BA68&quot;},
-		{&quot;✦&quot;,&quot;Yield&quot;,tostring(crop.Yield),&quot;96C8A5&quot;},
+		{&quot;✦&quot;,&quot;Yield&quot;,tostring(Catalog.Yield(crop,player:GetAttribute(&quot;YieldBonus_&quot;..crop.Id))),&quot;96C8A5&quot;},
 		{&quot;↻&quot;,&quot;Harvests&quot;,tostring(crop.Harvests),&quot;B7CBDD&quot;},
 		{&quot;◉&quot;,&quot;Sell each&quot;,coins(rate(player,crop)),&quot;EDC576&quot;},
 		{&quot;▦&quot;,&quot;Plots needed&quot;,tree and &quot;3 × 3&quot; or bush and &quot;2 × 2&quot; or &quot;1&quot;,&quot;D3B89A&quot;},
@@ -1137,6 +1150,7 @@ function View.Details(parent,player,crop,buy,close)
 		value.Name=&quot;Value&quot;
 		value.Font=Enum.Font.GothamBold
 		value.TextXAlignment=Enum.TextXAlignment.Left
+		if index==3 then yieldValue=value end
 		if index==5 then sellValue=value end
 	end
 	local note=UI.Text(card,bush and &quot;Needs four empty plots on the same level.&quot; or tree and &quot;Needs an empty block of owned dirt.&quot; or &quot;Harvested grain can be sold or replanted.&quot;,
@@ -1159,7 +1173,10 @@ function View.Details(parent,player,crop,buy,close)
 	local bonusChanged=player:GetAttributeChangedSignal(&quot;SellBonus_&quot;..crop.Id):Connect(function()
 		sellValue.Text=coins(rate(player,crop))
 	end)
-	shade.Destroying:Once(function() resized:Disconnect();bonusChanged:Disconnect() end)
+	local yieldChanged=player:GetAttributeChangedSignal(&quot;YieldBonus_&quot;..crop.Id):Connect(function()
+		yieldValue.Text=tostring(Catalog.Yield(crop,player:GetAttribute(&quot;YieldBonus_&quot;..crop.Id)))
+	end)
+	shade.Destroying:Once(function() resized:Disconnect();bonusChanged:Disconnect();yieldChanged:Disconnect() end)
 	card.ZIndex=41
 	for _,object in card:GetDescendants() do
 		if object:IsA(&quot;GuiObject&quot;) then
@@ -1179,7 +1196,8 @@ function View.Shop(context,page)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
 	end
 	if not page then
-		local function categoryButton(category,iconKind)
+		local function categoryButton(category)
+			local iconKind=View.CategoryIcons[category]
 			local button=jump(&quot;&quot;,category,74)
 			button.Name=category
 			local art=UI.Preview(button,iconKind)
@@ -1190,10 +1208,10 @@ function View.Shop(context,page)
 			label.TextXAlignment=Enum.TextXAlignment.Left
 			return button
 		end
-		local grains=categoryButton(&quot;Grains&quot;,&quot;FarmSeedSack&quot;)
+		local grains=categoryButton(&quot;Grains&quot;)
 		UI.TutorialGlow(grains,context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
-		categoryButton(&quot;Bushes&quot;,&quot;FarmBush&quot;)
-		categoryButton(&quot;Saplings&quot;,&quot;FarmTree&quot;)
+		categoryButton(&quot;Bushes&quot;)
+		categoryButton(&quot;Saplings&quot;)
 		jump(&quot;Items&quot;,&quot;Items&quot;)
 		return
 	end
@@ -1239,30 +1257,53 @@ function View.Farmers(body,player,send,watch)
 	end
 end
 
-function View.SellBonuses(body,player,category,buy)
-	local grid=UI.ShopGrid(body,144)
+function View.HighlightUpgrade(button,affordable)
+	button.BackgroundColor3=affordable and Color3.fromHex(&quot;416B49&quot;) or Color3.fromHex(&quot;303B3D&quot;)
+	button.TextColor3=affordable and Color3.fromHex(&quot;FFF2B1&quot;) or Color3.fromHex(&quot;CBD1CE&quot;)
+	local rim=button:FindFirstChild(&quot;AffordableRim&quot;)
+	if not rim then
+		rim=Instance.new(&quot;UIStroke&quot;)
+		rim.Name=&quot;AffordableRim&quot;
+		rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+		rim.Color=Color3.fromHex(&quot;E8C969&quot;)
+		rim.Thickness=2
+		rim.Parent=button
+	end
+	rim.Enabled=affordable
+end
+
+function View.CropBonuses(body,player,category,buy)
+	local grid=UI.ShopGrid(body,176)
 	grid.LayoutOrder=#body:GetChildren()
 	for _,crop in Catalog.Order[category] do
-		local tile=cropTile(grid,crop,&quot;FarmProduce&quot;,64,function() buy(crop.Id) end)
+		local tile=UI.Row(grid,176)
 		tile.Name=&quot;Bonus_&quot;..crop.Id
-		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,22),UDim2.fromOffset(4,68),14)
-		local bonus=UI.Text(tile,&quot;&quot;,UDim2.new(1,-8,0,25),UDim2.fromOffset(4,90),14)
-		bonus.Name=&quot;Bonus&quot;
-		bonus.TextColor3=UI.Colors.Gold
-		local price=UI.Text(tile,&quot;&quot;,UDim2.new(1,-8,0,22),UDim2.fromOffset(4,115),13)
-		price.Name=&quot;Price&quot;
-		local attribute=&quot;SellBonus_&quot;..crop.Id
-		local function update()
-			local rank=player:GetAttribute(attribute) or 0
-			local maxed=rank&gt;=60
-			bonus.Text=maxed and string.format(&quot;+%d%%&quot;,rank*10) or string.format(&quot;+%d%% → +%d%%&quot;,rank*10,(rank+1)*10)
-			price.Text=maxed and &quot;Maximum&quot; or (Catalog.FormatCoins(Catalog.BonusCost(rank))..&quot; tokens&quot;)
-			tile.Interactable=not maxed
-			tile.AutoButtonColor=not maxed
+		tile.LayoutOrder=#grid:GetChildren()
+		icon(tile,crop,&quot;FarmProduce&quot;,64)
+		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,26),UDim2.fromOffset(4,70),14)
+		for i,kind in {&quot;Price&quot;,&quot;Yield&quot;} do
+			local button=UI.Button(tile,&quot;&quot;,UDim2.new(.5,-7,0,65),UDim2.new((i-1)*.5, i==1 and 5 or 2,0,103),function()
+				buy(crop.Id,kind)
+			end)
+			button.Name=kind
+			button.TextSize=12
+			local attribute=Catalog.BonusAttributes[kind]..crop.Id
+			local function update()
+				local rank=player:GetAttribute(attribute) or 0
+				local cost=Catalog.BonusCost(rank,kind)
+				local maxed=rank&gt;=Catalog.BonusMaxRank
+				local affordable=not maxed and (player:GetAttribute(&quot;RebirthTokens&quot;) or 0)&gt;=cost
+				local current=kind==&quot;Price&quot; and (rank*10).. &quot;%&quot; or (rank==0 and &quot;0&quot; or &quot;+&quot;..rank)
+				button.Text=kind..&quot;\n&quot;..current..&quot;\n&quot;..(maxed and &quot;Max&quot; or Catalog.FormatCoins(cost)..&quot; tokens&quot;)
+				View.HighlightUpgrade(button,affordable)
+				button.Interactable=affordable
+				button.AutoButtonColor=affordable
+			end
+			local rankConnection=player:GetAttributeChangedSignal(attribute):Connect(update)
+			local tokenConnection=player:GetAttributeChangedSignal(&quot;RebirthTokens&quot;):Connect(update)
+			button.Destroying:Once(function() rankConnection:Disconnect();tokenConnection:Disconnect() end)
+			update()
 		end
-		local connection=player:GetAttributeChangedSignal(attribute):Connect(update)
-		tile.Destroying:Once(function() connection:Disconnect() end)
-		update()
 	end
 end
 
@@ -3958,6 +3999,17 @@ function UI.Preview(parent,kind,color,variant)
     if kind==&quot;FarmBush&quot; then piece(Vector3.one*.29,offset+Vector3.new(.15,.29,.48),berry,Enum.PartType.Ball) end
    end
   end
+ elseif kind==&quot;FarmFarmer&quot; then
+  camera.FieldOfView=26
+  local shirt=Color3.fromHex(&quot;70935F&quot;)
+  local denim=Color3.fromHex(&quot;4C667C&quot;)
+  local skin=Color3.fromHex(&quot;CEA279&quot;)
+  local straw=Color3.fromHex(&quot;D8AD62&quot;)
+  piece(Vector3.new(1.22,.95,.62),Vector3.new(0,.66,0),shirt)
+  piece(Vector3.new(.63,.68,.12),Vector3.new(0,.64,.34),denim)
+  piece(Vector3.new(.77,.76,.73),Vector3.new(0,1.47,0),skin,Enum.PartType.Ball)
+  piece(Vector3.new(1.55,.16,1.38),Vector3.new(0,1.85,0),straw,Enum.PartType.Ball)
+  piece(Vector3.new(.94,.55,.87),Vector3.new(0,2.03,0),straw,Enum.PartType.Ball)
  elseif kind==&quot;FarmTree&quot; then
   camera.FieldOfView=23
   rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)
@@ -7351,7 +7403,7 @@ local active = {}
 local TutorialSteps = {&quot;Joined Farm the Land&quot;,&quot;Bought wheat seed&quot;,&quot;Planted wheat&quot;,&quot;Harvested wheat&quot;,&quot;Sold wheat&quot;}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
@@ -7394,7 +7446,7 @@ local function read(p)
 	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
-	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
+	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
 	local extras={}
 	for key,value in data.ExtraPlots do
@@ -7407,9 +7459,17 @@ local function read(p)
 	for id,owned in data.Farmers do
 		if not FarmerCatalog.ById[id] or owned~=true or data.Rebirths==0 then data.Farmers[id]=nil end
 	end
-	for id,cropId in data.FarmerSales do
-		local crop=Catalog.Crops[cropId]
-		if not data.Farmers[id] or not crop or crop.Category~=&quot;Grains&quot; then data.FarmerSales[id]=nil end
+	for id,sale in data.FarmerSales do
+		if type(sale)==&quot;string&quot; then
+			local crop=Catalog.Crops[sale]
+			sale=crop and {Crop=sale,Count=crop.Yield-1}
+		end
+		local crop=type(sale)==&quot;table&quot; and Catalog.Crops[sale.Crop]
+		if data.Farmers[id] and crop and crop.Category==&quot;Grains&quot; and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count&gt;0 then
+			data.FarmerSales[id]=sale
+		else
+			data.FarmerSales[id]=nil
+		end
 	end
 	return data
 end
@@ -7507,9 +7567,12 @@ end
 function Farms.Bind(p,folder,map)
 	if not folder then return end
 	local data=read(p)
-	for id,rank in data.Bonuses do
-		if Catalog.Crops[id] and Rules.Integer(rank,60) then p:SetAttribute(&quot;SellBonus_&quot;..id,rank)
-		else data.Bonuses[id]=nil end
+	for kind,prefix in Catalog.BonusAttributes do
+		local bonuses=kind==&quot;Price&quot; and data.Bonuses or data.YieldBonuses
+		for id,rank in bonuses do
+			if Catalog.Crops[id] and Rules.Integer(rank,Catalog.BonusMaxRank) then p:SetAttribute(prefix..id,rank)
+			else bonuses[id]=nil end
+		end
 	end
 	task.defer(function()
 		if not game:GetService(&quot;RunService&quot;):IsStudio() then
@@ -7528,12 +7591,13 @@ function Farms.Bind(p,folder,map)
 		local id=tonumber(key)
 		local crop=type(entry)==&quot;table&quot; and Catalog.Crops[entry.Kind]
 		if not id or not Plots.Tiles[id] or not Plots.Owns(data,id) or not crop or type(entry.ReadyAt)~=&quot;number&quot; or type(entry.GrowAt)~=&quot;number&quot;
-			or type(entry.Started)~=&quot;number&quot; or not Rules.Integer(entry.Left,crop.Harvests) or entry.Left==0 then continue end
+			or type(entry.Started)~=&quot;number&quot; or not Rules.Integer(entry.Left,1e9) or entry.Left==0 then continue end
 		local footprint=Plots.Footprint(id,crop.Category)
 		if not footprint then continue end
 		local free=true
 		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
+		entry.Left=math.min(entry.Left,crop.Harvests)
 		data.Crops[tostring(id)]=entry
 		occupy(runtime,id,footprint)
 		Visual.Crop(runtime,id,entry)
@@ -7671,10 +7735,11 @@ function Farms.Harvest(p)
 	local now=workspace:GetServerTimeNow()
 	if not entry or now&lt;entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
-	if space(p)&lt;crop.Yield then return &quot;Not enough space in bag&quot; end
+	local yield=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
+	if space(p)&lt;yield then return &quot;Not enough space in bag&quot; end
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
-	bunch(p,&quot;Produce&quot;,crop.Id).Value+=crop.Yield
+	bunch(p,&quot;Produce&quot;,crop.Id).Value+=yield
 	entry.Left-=1
 	if entry.Left==0 then
 		for _,index in Plots.Footprint(id,crop.Category) do
@@ -7729,17 +7794,20 @@ function Farms.Sell(p,id,quantity)
 	return &quot;Sold &quot;..count..&quot; crops for ◉ &quot;..Catalog.FormatCoins(total)..&quot;.&quot;
 end
 
-function Farms.Bonus(p,id)
+function Farms.Bonus(p,id,kind)
 	local runtime=active[p]
-	if not runtime or not Catalog.Crops[id] then return end
+	kind=kind==nil and &quot;Price&quot; or kind
+	local prefix=Catalog.BonusAttributes[kind]
+	if not runtime or not Catalog.Crops[id] or not prefix then return end
 	local data=runtime.Data
-	local rank=data.Bonuses[id] or 0
-	if rank&gt;=60 then return &quot;Maximum sell bonus.&quot; end
-	local price=Catalog.BonusCost(rank)
+	local bonuses=kind==&quot;Price&quot; and data.Bonuses or data.YieldBonuses
+	local rank=bonuses[id] or 0
+	if rank&gt;=Catalog.BonusMaxRank then return &quot;Maximum &quot;..kind:lower()..&quot; bonus.&quot; end
+	local price=Catalog.BonusCost(rank,kind)
 	if data.Tokens&lt;price then return &quot;You need more Rebirth Tokens.&quot; end
 	data.Tokens-=price
-	data.Bonuses[id]=rank+1
-	p:SetAttribute(&quot;SellBonus_&quot;..id,rank+1)
+	bonuses[id]=rank+1
+	p:SetAttribute(prefix..id,rank+1)
 	setState(p,runtime)
 end
 
@@ -7811,18 +7879,26 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local crop=entry and Catalog.Crops[entry.Kind]
 	if not data.FarmerPlots[key] or not crop or crop.Category~=&quot;Grains&quot; or entry.ReadyAt&gt;now or data.FarmerSales[farmerId] then return end
 	Visual.Harvest(runtime,id)
-	data.Crops[key]=newCrop(crop,now)
-	data.FarmerSales[farmerId]=crop.Id
+	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
+	entry.Left-=1
+	if entry.Left==0 then
+		data.Crops[key]=newCrop(crop,now)
+		count-=1
+	else
+		entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
+	end
+	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
 	Visual.Crop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
 end
 
 local function farmerSell(runtime,farmerId)
 	local data=runtime.Data
-	local crop=Catalog.Crops[data.FarmerSales[farmerId]]
+	local sale=data.FarmerSales[farmerId]
+	local crop=sale and Catalog.Crops[sale.Crop]
 	if not crop then return end
 	local p=runtime.Owner
-	local count=crop.Yield-1
+	local count=sale.Count
 	p.leaderstats.Cash.Value+=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	data.FarmerSales[farmerId]=nil
 	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
@@ -7907,6 +7983,7 @@ function Farms.Reset(p)
 	if not runtime then return false end
 	resetFields(p,runtime)
 	for id in runtime.Data.Bonuses do p:SetAttribute(&quot;SellBonus_&quot;..id,nil) end
+	for id in runtime.Data.YieldBonuses do p:SetAttribute(&quot;YieldBonus_&quot;..id,nil) end
 	runtime.Data=newData()
 	refreshFrontier(runtime)
 	p.leaderstats.Cash.Value=(p:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)+Catalog.StartingCoins
@@ -12635,7 +12712,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if message and message:match(&quot;^You can now&quot;) then task.spawn(Profiles.Save,player,false) end
  elseif category==&quot;FarmFarmerAssign&quot; then message=Farm.AssignFarmer(player)
  elseif category==&quot;FarmDrop&quot; then message=Farm.Take(player,id)
- elseif category==&quot;FarmBonus&quot; then message=Farm.Bonus(player,id)
+ elseif category==&quot;FarmBonus&quot; then message=Farm.Bonus(player,id,key)
  elseif category==&quot;FarmRebirth&quot; then
   message=Farm.Rebirth(player)
   if message and message:sub(1,7)==&quot;Rebirth&quot; then task.spawn(Profiles.Save,player,false) end
@@ -18472,7 +18549,13 @@ gui.DisplayOrder=105
 gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local entry=UI.Button(gui,&quot;Rebirth&quot;,UDim2.fromOffset(60,46),nil,nil)
+local hud=Instance.new(&quot;ScreenGui&quot;)
+hud.Name=&quot;RebirthShortcut&quot;
+hud.DisplayOrder=19
+hud.IgnoreGuiInset=true
+hud.ResetOnSpawn=false
+hud.Parent=gui.Parent
+local entry=UI.Button(hud,&quot;Rebirth&quot;,UDim2.fromOffset(60,46),nil,nil)
 entry.Name=&quot;OpenRebirth&quot;
 entry.AnchorPoint=Vector2.new(1,0)
 entry.BackgroundColor3=Color3.fromRGB(49,69,66)
@@ -18496,16 +18579,31 @@ Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
 local outline=Instance.new(&quot;UIStroke&quot;,card)
 outline.Color=gold
 outline.Transparency=.4
-local list=UI.Scroll(card,UDim2.new(1,-32,1,-68),UDim2.fromOffset(16,55))
+local list=UI.Scroll(card,UDim2.new(1,-32,1,-115),UDim2.fromOffset(16,102))
 local title=UI.Text(card,&quot;&quot;,UDim2.new(1,-68,0,38),UDim2.fromOffset(16,9),21)
 title.Font=Enum.Font.GothamBold
 title.TextColor3=gold
 local page
-local tokenLabel
+local tokens=UI.Text(card,&quot;&quot;,UDim2.new(.6,-16,0,36),UDim2.new(.4,0,0,55),15)
+tokens.Name=&quot;Tokens&quot;
+tokens.TextXAlignment=Enum.TextXAlignment.Right
+tokens.TextColor3=gold
+local back
+local modalAttributes={&quot;LocalTutorialActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSantaActive&quot;,&quot;LocalDebugEnabled&quot;}
+local function blocked()
+	for _,attribute in modalAttributes do
+		if player:GetAttribute(attribute) then return true end
+	end
+	return false
+end
+local function updateEntry()
+	entry.Visible=page==nil and not blocked()
+end
 local function close()
 	page=nil
 	backdrop.Visible=false
 	player:SetAttribute(&quot;LocalGiftActive&quot;,false)
+	updateEntry()
 end
 UI.Button(card,&quot;×&quot;,UDim2.fromOffset(42,42),UDim2.new(1,-51,0,7),close).TextSize=28
 local render
@@ -18516,73 +18614,117 @@ local function open(nextPage)
 	list.CanvasPosition=Vector2.zero
 	render()
 end
+back=UI.Button(card,&quot;‹ Back&quot;,UDim2.new(.36,0,0,36),UDim2.fromOffset(16,55),function()
+	open((page==&quot;Rebirth Shop&quot; or page==&quot;Confirm Rebirth&quot;) and &quot;Rebirth&quot; or &quot;Rebirth Shop&quot;)
+end)
+back.Name=&quot;Back&quot;
 local function row(caption,callback,height)
 	local frame=UI.Row(list,height or 48)
 	frame.LayoutOrder=#list:GetChildren()
 	if callback then return UI.Button(frame,caption,UDim2.fromScale(1,1),nil,callback) end
 	return UI.Text(frame,caption,UDim2.new(1,-16,1,0),UDim2.fromOffset(8,0),15)
 end
+local function farmerAvailable(rank)
+	return (player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1 and rank&lt;Farmers.MaxRank
+end
+local function categoryAvailable(category,balance)
+	if category==&quot;Farmers&quot; then
+		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
+		return farmerAvailable(rank) and balance&gt;=Farmers.SlotCost(rank)
+	end
+	for _,crop in Catalog.Order[category] do
+		for kind,prefix in Catalog.BonusAttributes do
+			local rank=player:GetAttribute(prefix..crop.Id) or 0
+			if rank&lt;Catalog.BonusMaxRank and balance&gt;=Catalog.BonusCost(rank,kind) then return true end
+		end
+	end
+	return false
+end
 render=function()
 	if not page then return end
 	UI.Clear(list)
 	local award=Catalog.RebirthTokens(math.max(0,cash.Value-(player:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)))
 	title.Text=page:upper()
-	tokenLabel=row(Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;)
+	local balance=player:GetAttribute(&quot;RebirthTokens&quot;) or 0
+	tokens.Text=Catalog.FormatCoins(balance)..&quot; Rebirth Tokens&quot;
+	back.Visible=page~=&quot;Rebirth&quot;
 	if page==&quot;Rebirth&quot; then
 		if award&gt;0 then row(&quot;Rebirth for &quot;..Catalog.FormatCoins(award)..&quot; tokens&quot;,function() open(&quot;Confirm Rebirth&quot;) end)
 		else row(&quot;Reach ◉ 10m in earned coins to rebirth.&quot;) end
 		row(&quot;Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
 	elseif page==&quot;Confirm Rebirth&quot; then
-		row(&quot;Start your farm over. Keep Gems, gem purchases, paid coins, sell bonuses and farmer slots.&quot;,nil,65)
+		row(&quot;Start your farm over. Keep Gems, gem purchases, paid coins, crop bonuses and farmer slots.&quot;,nil,65)
 		if award&gt;0 then row(&quot;Confirm Rebirth  •  &quot;..Catalog.FormatCoins(award)..&quot; tokens&quot;,function()
 			Shared.ShopRequest:FireServer(&quot;FarmRebirth&quot;)
 			open(&quot;Rebirth&quot;)
 		end) end
-		row(&quot;Cancel&quot;,function() open(&quot;Rebirth&quot;) end)
 	elseif page==&quot;Rebirth Shop&quot; then
-		row(&quot;‹ Rebirth&quot;,function() open(&quot;Rebirth&quot;) end)
-		row(&quot;Grain Sell Price&quot;,function() open(&quot;Grain Sell Price&quot;) end)
-		row(&quot;Berry Sell Price&quot;,function() open(&quot;Berry Sell Price&quot;) end)
-		row(&quot;Fruit Sell Price&quot;,function() open(&quot;Fruit Sell Price&quot;) end)
-		row(&quot;Farmer Slots&quot;,function() open(&quot;Farmer Slots&quot;) end)
-	elseif page==&quot;Farmer Slots&quot; then
-		row(&quot;‹ Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
+		local grid=Instance.new(&quot;Frame&quot;)
+		grid.Name=&quot;UpgradeCategories&quot;
+		grid.Size=UDim2.new(1,-12,0,0)
+		grid.AutomaticSize=Enum.AutomaticSize.Y
+		grid.BackgroundTransparency=1
+		grid.Parent=list
+		local layout=Instance.new(&quot;UIGridLayout&quot;,grid)
+		layout.CellSize=UDim2.new(.5,-5,0,130)
+		layout.CellPadding=UDim2.fromOffset(10,10)
+		layout.SortOrder=Enum.SortOrder.LayoutOrder
+		for index,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;,&quot;Farmers&quot;} do
+			local button=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() open(category) end)
+			button.Name=category
+			button.LayoutOrder=index
+			local picture=UI.Preview(button,FarmShop.CategoryIcons[category])
+			picture.Size=UDim2.fromOffset(76,76)
+			picture.Position=UDim2.new(.5,-38,0,5)
+			local affordable=categoryAvailable(category,balance)
+			FarmShop.HighlightUpgrade(button,affordable)
+			UI.Text(button,category,UDim2.new(1,0,0,22),UDim2.fromOffset(0,82),16)
+			if affordable then
+				local status=UI.Text(button,&quot;Upgrade available&quot;,UDim2.new(1,-4,0,19),UDim2.fromOffset(2,106),12)
+				status.TextColor3=gold
+			end
+		end
+	elseif page==&quot;Farmers&quot; then
 		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
 		row((rank+1)..&quot; active farmer slots&quot;)
 		if (player:GetAttribute(&quot;Rebirths&quot;) or 0)&lt;1 then
 			row(&quot;Rebirth once to unlock Farmers.&quot;)
 		elseif rank&gt;=Farmers.MaxRank then
-			row(&quot;Maximum active farmer slots&quot;)
+			row(&quot;Maximum active farmer slots.&quot;)
 		else
-			row(&quot;Add a farmer slot  •  &quot;..Catalog.FormatCoins(Farmers.SlotCost(rank))..&quot; tokens&quot;,function()
+			local cost=Farmers.SlotCost(rank)
+			local button=row(&quot;Add a farmer slot  •  &quot;..Catalog.FormatCoins(cost)..&quot; tokens&quot;,function()
 				Shared.ShopRequest:FireServer(&quot;FarmFarmerSlot&quot;)
 			end)
+			FarmShop.HighlightUpgrade(button,balance&gt;=cost)
+			button.Interactable=balance&gt;=cost
 		end
 	else
-		row(&quot;‹ Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
-		FarmShop.SellBonuses(list,player,page==&quot;Grain Sell Price&quot; and &quot;Grains&quot; or page==&quot;Berry Sell Price&quot; and &quot;Bushes&quot; or &quot;Saplings&quot;,function(id)
-			Shared.ShopRequest:FireServer(&quot;FarmBonus&quot;,id)
+		FarmShop.CropBonuses(list,player,page,function(id,kind)
+			Shared.ShopRequest:FireServer(&quot;FarmBonus&quot;,id,kind)
 		end)
 	end
 end
 entry.Activated:Connect(function()
-	if page then close() return end
-	for _,attr in {&quot;LocalTutorialActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalDailyActive&quot;} do
-		if player:GetAttribute(attr) then return end
-	end
-	open(&quot;Rebirth&quot;)
+	if not page and not blocked() then open(&quot;Rebirth&quot;) end
 end)
-UI.Responsive(gui,function(_,viewport)
+for _,attribute in modalAttributes do
+	player:GetAttributeChangedSignal(attribute):Connect(updateEntry)
+end
+updateEntry()
+UI.Responsive(hud,function(_,viewport)
 	local layout=UI.HUDLayout(viewport)
 	entry.Position,entry.Size=layout.ActionPosition,layout.ActionSize
 	card.Size=UDim2.fromOffset(math.min(620,viewport.X-24),math.min(480,viewport.Y-35))
 end)
 player:GetAttributeChangedSignal(&quot;RebirthTokens&quot;):Connect(function()
-	if page and tokenLabel then
-		tokenLabel.Text=Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;
-	end
+	if not page then return end
+	tokens.Text=Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;
+	if page==&quot;Rebirth Shop&quot; or page==&quot;Farmers&quot; then render() end
 end)
-player:GetAttributeChangedSignal(&quot;FarmerRank&quot;):Connect(function() if page==&quot;Farmer Slots&quot; then render() end end)
+player:GetAttributeChangedSignal(&quot;FarmerRank&quot;):Connect(function()
+	if page==&quot;Farmers&quot; or page==&quot;Rebirth Shop&quot; then render() end
+end)
 cash.Changed:Connect(function() if page==&quot;Rebirth&quot; or page==&quot;Confirm Rebirth&quot; then render() end end)
 player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Residents</string><ProtectedString name="Source">-- Two cosmetic residents, confined to the first quarry. Never touch the economy.

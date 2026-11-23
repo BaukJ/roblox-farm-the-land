@@ -442,6 +442,17 @@ function UI.Preview(parent,kind,color,variant)
     if kind=="FarmBush" then piece(Vector3.one*.29,offset+Vector3.new(.15,.29,.48),berry,Enum.PartType.Ball) end
    end
   end
+ elseif kind=="FarmFarmer" then
+  camera.FieldOfView=26
+  local shirt=Color3.fromHex("70935F")
+  local denim=Color3.fromHex("4C667C")
+  local skin=Color3.fromHex("CEA279")
+  local straw=Color3.fromHex("D8AD62")
+  piece(Vector3.new(1.22,.95,.62),Vector3.new(0,.66,0),shirt)
+  piece(Vector3.new(.63,.68,.12),Vector3.new(0,.64,.34),denim)
+  piece(Vector3.new(.77,.76,.73),Vector3.new(0,1.47,0),skin,Enum.PartType.Ball)
+  piece(Vector3.new(1.55,.16,1.38),Vector3.new(0,1.85,0),straw,Enum.PartType.Ball)
+  piece(Vector3.new(.94,.55,.87),Vector3.new(0,2.03,0),straw,Enum.PartType.Ball)
  elseif kind=="FarmTree" then
   camera.FieldOfView=23
   rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)

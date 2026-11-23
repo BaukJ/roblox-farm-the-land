@@ -3,6 +3,7 @@ local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local Farmers=require(Shared.FarmerCatalog)
 local View={}
+View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer"}
 local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings"}
 
 local function icon(row,crop,kind,size)
@@ -86,11 +87,11 @@ function View.Details(parent,player,crop,buy,close)
 	grid.CellSize=UDim2.new(.5,-4,0,58)
 	grid.CellPadding=UDim2.fromOffset(8,8)
 	grid.SortOrder=Enum.SortOrder.LayoutOrder
-	local sellValue
+	local sellValue,yieldValue
 	for index,stat in {
 		{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
 		{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
-		{"✦","Yield",tostring(crop.Yield),"96C8A5"},
+		{"✦","Yield",tostring(Catalog.Yield(crop,player:GetAttribute("YieldBonus_"..crop.Id))),"96C8A5"},
 		{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
 		{"◉","Sell each",coins(rate(player,crop)),"EDC576"},
 		{"▦","Plots needed",tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
@@ -112,6 +113,7 @@ function View.Details(parent,player,crop,buy,close)
 		value.Name="Value"
 		value.Font=Enum.Font.GothamBold
 		value.TextXAlignment=Enum.TextXAlignment.Left
+		if index==3 then yieldValue=value end
 		if index==5 then sellValue=value end
 	end
 	local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
@@ -134,7 +136,10 @@ function View.Details(parent,player,crop,buy,close)
 	local bonusChanged=player:GetAttributeChangedSignal("SellBonus_"..crop.Id):Connect(function()
 		sellValue.Text=coins(rate(player,crop))
 	end)
-	shade.Destroying:Once(function() resized:Disconnect();bonusChanged:Disconnect() end)
+	local yieldChanged=player:GetAttributeChangedSignal("YieldBonus_"..crop.Id):Connect(function()
+		yieldValue.Text=tostring(Catalog.Yield(crop,player:GetAttribute("YieldBonus_"..crop.Id)))
+	end)
+	shade.Destroying:Once(function() resized:Disconnect();bonusChanged:Disconnect();yieldChanged:Disconnect() end)
 	card.ZIndex=41
 	for _,object in card:GetDescendants() do
 		if object:IsA("GuiObject") then
@@ -154,7 +159,8 @@ function View.Shop(context,page)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
 	end
 	if not page then
-		local function categoryButton(category,iconKind)
+		local function categoryButton(category)
+			local iconKind=View.CategoryIcons[category]
 			local button=jump("",category,74)
 			button.Name=category
 			local art=UI.Preview(button,iconKind)
@@ -165,10 +171,10 @@ function View.Shop(context,page)
 			label.TextXAlignment=Enum.TextXAlignment.Left
 			return button
 		end
-		local grains=categoryButton("Grains","FarmSeedSack")
+		local grains=categoryButton("Grains")
 		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==1)
-		categoryButton("Bushes","FarmBush")
-		categoryButton("Saplings","FarmTree")
+		categoryButton("Bushes")
+		categoryButton("Saplings")
 		jump("Items","Items")
 		return
 	end
@@ -214,30 +220,53 @@ function View.Farmers(body,player,send,watch)
 	end
 end
 
-function View.SellBonuses(body,player,category,buy)
-	local grid=UI.ShopGrid(body,144)
+function View.HighlightUpgrade(button,affordable)
+	button.BackgroundColor3=affordable and Color3.fromHex("416B49") or Color3.fromHex("303B3D")
+	button.TextColor3=affordable and Color3.fromHex("FFF2B1") or Color3.fromHex("CBD1CE")
+	local rim=button:FindFirstChild("AffordableRim")
+	if not rim then
+		rim=Instance.new("UIStroke")
+		rim.Name="AffordableRim"
+		rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+		rim.Color=Color3.fromHex("E8C969")
+		rim.Thickness=2
+		rim.Parent=button
+	end
+	rim.Enabled=affordable
+end
+
+function View.CropBonuses(body,player,category,buy)
+	local grid=UI.ShopGrid(body,176)
 	grid.LayoutOrder=#body:GetChildren()
 	for _,crop in Catalog.Order[category] do
-		local tile=cropTile(grid,crop,"FarmProduce",64,function() buy(crop.Id) end)
+		local tile=UI.Row(grid,176)
 		tile.Name="Bonus_"..crop.Id
-		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,22),UDim2.fromOffset(4,68),14)
-		local bonus=UI.Text(tile,"",UDim2.new(1,-8,0,25),UDim2.fromOffset(4,90),14)
-		bonus.Name="Bonus"
-		bonus.TextColor3=UI.Colors.Gold
-		local price=UI.Text(tile,"",UDim2.new(1,-8,0,22),UDim2.fromOffset(4,115),13)
-		price.Name="Price"
-		local attribute="SellBonus_"..crop.Id
-		local function update()
-			local rank=player:GetAttribute(attribute) or 0
-			local maxed=rank>=60
-			bonus.Text=maxed and string.format("+%d%%",rank*10) or string.format("+%d%% → +%d%%",rank*10,(rank+1)*10)
-			price.Text=maxed and "Maximum" or (Catalog.FormatCoins(Catalog.BonusCost(rank)).." tokens")
-			tile.Interactable=not maxed
-			tile.AutoButtonColor=not maxed
+		tile.LayoutOrder=#grid:GetChildren()
+		icon(tile,crop,"FarmProduce",64)
+		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,26),UDim2.fromOffset(4,70),14)
+		for i,kind in {"Price","Yield"} do
+			local button=UI.Button(tile,"",UDim2.new(.5,-7,0,65),UDim2.new((i-1)*.5, i==1 and 5 or 2,0,103),function()
+				buy(crop.Id,kind)
+			end)
+			button.Name=kind
+			button.TextSize=12
+			local attribute=Catalog.BonusAttributes[kind]..crop.Id
+			local function update()
+				local rank=player:GetAttribute(attribute) or 0
+				local cost=Catalog.BonusCost(rank,kind)
+				local maxed=rank>=Catalog.BonusMaxRank
+				local affordable=not maxed and (player:GetAttribute("RebirthTokens") or 0)>=cost
+				local current=kind=="Price" and (rank*10).. "%" or (rank==0 and "0" or "+"..rank)
+				button.Text=kind.."\n"..current.."\n"..(maxed and "Max" or Catalog.FormatCoins(cost).." tokens")
+				View.HighlightUpgrade(button,affordable)
+				button.Interactable=affordable
+				button.AutoButtonColor=affordable
+			end
+			local rankConnection=player:GetAttributeChangedSignal(attribute):Connect(update)
+			local tokenConnection=player:GetAttributeChangedSignal("RebirthTokens"):Connect(update)
+			button.Destroying:Once(function() rankConnection:Disconnect();tokenConnection:Disconnect() end)
+			update()
 		end
-		local connection=player:GetAttributeChangedSignal(attribute):Connect(update)
-		tile.Destroying:Once(function() connection:Disconnect() end)
-		update()
 	end
 end
 

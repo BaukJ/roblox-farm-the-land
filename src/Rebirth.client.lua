@@ -12,7 +12,13 @@ gui.DisplayOrder=105
 gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
-local entry=UI.Button(gui,"Rebirth",UDim2.fromOffset(60,46),nil,nil)
+local hud=Instance.new("ScreenGui")
+hud.Name="RebirthShortcut"
+hud.DisplayOrder=19
+hud.IgnoreGuiInset=true
+hud.ResetOnSpawn=false
+hud.Parent=gui.Parent
+local entry=UI.Button(hud,"Rebirth",UDim2.fromOffset(60,46),nil,nil)
 entry.Name="OpenRebirth"
 entry.AnchorPoint=Vector2.new(1,0)
 entry.BackgroundColor3=Color3.fromRGB(49,69,66)
@@ -36,16 +42,31 @@ Instance.new("UICorner",card).CornerRadius=UDim.new(0,18)
 local outline=Instance.new("UIStroke",card)
 outline.Color=gold
 outline.Transparency=.4
-local list=UI.Scroll(card,UDim2.new(1,-32,1,-68),UDim2.fromOffset(16,55))
+local list=UI.Scroll(card,UDim2.new(1,-32,1,-115),UDim2.fromOffset(16,102))
 local title=UI.Text(card,"",UDim2.new(1,-68,0,38),UDim2.fromOffset(16,9),21)
 title.Font=Enum.Font.GothamBold
 title.TextColor3=gold
 local page
-local tokenLabel
+local tokens=UI.Text(card,"",UDim2.new(.6,-16,0,36),UDim2.new(.4,0,0,55),15)
+tokens.Name="Tokens"
+tokens.TextXAlignment=Enum.TextXAlignment.Right
+tokens.TextColor3=gold
+local back
+local modalAttributes={"LocalTutorialActive","LocalShopActive","LocalMerchantActive","LocalSettingsActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSantaActive","LocalDebugEnabled"}
+local function blocked()
+	for _,attribute in modalAttributes do
+		if player:GetAttribute(attribute) then return true end
+	end
+	return false
+end
+local function updateEntry()
+	entry.Visible=page==nil and not blocked()
+end
 local function close()
 	page=nil
 	backdrop.Visible=false
 	player:SetAttribute("LocalGiftActive",false)
+	updateEntry()
 end
 UI.Button(card,"×",UDim2.fromOffset(42,42),UDim2.new(1,-51,0,7),close).TextSize=28
 local render
@@ -56,72 +77,116 @@ local function open(nextPage)
 	list.CanvasPosition=Vector2.zero
 	render()
 end
+back=UI.Button(card,"‹ Back",UDim2.new(.36,0,0,36),UDim2.fromOffset(16,55),function()
+	open((page=="Rebirth Shop" or page=="Confirm Rebirth") and "Rebirth" or "Rebirth Shop")
+end)
+back.Name="Back"
 local function row(caption,callback,height)
 	local frame=UI.Row(list,height or 48)
 	frame.LayoutOrder=#list:GetChildren()
 	if callback then return UI.Button(frame,caption,UDim2.fromScale(1,1),nil,callback) end
 	return UI.Text(frame,caption,UDim2.new(1,-16,1,0),UDim2.fromOffset(8,0),15)
 end
+local function farmerAvailable(rank)
+	return (player:GetAttribute("Rebirths") or 0)>=1 and rank<Farmers.MaxRank
+end
+local function categoryAvailable(category,balance)
+	if category=="Farmers" then
+		local rank=player:GetAttribute("FarmerRank") or 0
+		return farmerAvailable(rank) and balance>=Farmers.SlotCost(rank)
+	end
+	for _,crop in Catalog.Order[category] do
+		for kind,prefix in Catalog.BonusAttributes do
+			local rank=player:GetAttribute(prefix..crop.Id) or 0
+			if rank<Catalog.BonusMaxRank and balance>=Catalog.BonusCost(rank,kind) then return true end
+		end
+	end
+	return false
+end
 render=function()
 	if not page then return end
 	UI.Clear(list)
 	local award=Catalog.RebirthTokens(math.max(0,cash.Value-(player:GetAttribute("FarmPaidCoins") or 0)))
 	title.Text=page:upper()
-	tokenLabel=row(Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens")
+	local balance=player:GetAttribute("RebirthTokens") or 0
+	tokens.Text=Catalog.FormatCoins(balance).." Rebirth Tokens"
+	back.Visible=page~="Rebirth"
 	if page=="Rebirth" then
 		if award>0 then row("Rebirth for "..Catalog.FormatCoins(award).." tokens",function() open("Confirm Rebirth") end)
 		else row("Reach ◉ 10m in earned coins to rebirth.") end
 		row("Rebirth Shop",function() open("Rebirth Shop") end)
 	elseif page=="Confirm Rebirth" then
-		row("Start your farm over. Keep Gems, gem purchases, paid coins, sell bonuses and farmer slots.",nil,65)
+		row("Start your farm over. Keep Gems, gem purchases, paid coins, crop bonuses and farmer slots.",nil,65)
 		if award>0 then row("Confirm Rebirth  •  "..Catalog.FormatCoins(award).." tokens",function()
 			Shared.ShopRequest:FireServer("FarmRebirth")
 			open("Rebirth")
 		end) end
-		row("Cancel",function() open("Rebirth") end)
 	elseif page=="Rebirth Shop" then
-		row("‹ Rebirth",function() open("Rebirth") end)
-		row("Grain Sell Price",function() open("Grain Sell Price") end)
-		row("Berry Sell Price",function() open("Berry Sell Price") end)
-		row("Fruit Sell Price",function() open("Fruit Sell Price") end)
-		row("Farmer Slots",function() open("Farmer Slots") end)
-	elseif page=="Farmer Slots" then
-		row("‹ Rebirth Shop",function() open("Rebirth Shop") end)
+		local grid=Instance.new("Frame")
+		grid.Name="UpgradeCategories"
+		grid.Size=UDim2.new(1,-12,0,0)
+		grid.AutomaticSize=Enum.AutomaticSize.Y
+		grid.BackgroundTransparency=1
+		grid.Parent=list
+		local layout=Instance.new("UIGridLayout",grid)
+		layout.CellSize=UDim2.new(.5,-5,0,130)
+		layout.CellPadding=UDim2.fromOffset(10,10)
+		layout.SortOrder=Enum.SortOrder.LayoutOrder
+		for index,category in {"Grains","Bushes","Saplings","Farmers"} do
+			local button=UI.Button(grid,"",UDim2.new(),nil,function() open(category) end)
+			button.Name=category
+			button.LayoutOrder=index
+			local picture=UI.Preview(button,FarmShop.CategoryIcons[category])
+			picture.Size=UDim2.fromOffset(76,76)
+			picture.Position=UDim2.new(.5,-38,0,5)
+			local affordable=categoryAvailable(category,balance)
+			FarmShop.HighlightUpgrade(button,affordable)
+			UI.Text(button,category,UDim2.new(1,0,0,22),UDim2.fromOffset(0,82),16)
+			if affordable then
+				local status=UI.Text(button,"Upgrade available",UDim2.new(1,-4,0,19),UDim2.fromOffset(2,106),12)
+				status.TextColor3=gold
+			end
+		end
+	elseif page=="Farmers" then
 		local rank=player:GetAttribute("FarmerRank") or 0
 		row((rank+1).." active farmer slots")
 		if (player:GetAttribute("Rebirths") or 0)<1 then
 			row("Rebirth once to unlock Farmers.")
 		elseif rank>=Farmers.MaxRank then
-			row("Maximum active farmer slots")
+			row("Maximum active farmer slots.")
 		else
-			row("Add a farmer slot  •  "..Catalog.FormatCoins(Farmers.SlotCost(rank)).." tokens",function()
+			local cost=Farmers.SlotCost(rank)
+			local button=row("Add a farmer slot  •  "..Catalog.FormatCoins(cost).." tokens",function()
 				Shared.ShopRequest:FireServer("FarmFarmerSlot")
 			end)
+			FarmShop.HighlightUpgrade(button,balance>=cost)
+			button.Interactable=balance>=cost
 		end
 	else
-		row("‹ Rebirth Shop",function() open("Rebirth Shop") end)
-		FarmShop.SellBonuses(list,player,page=="Grain Sell Price" and "Grains" or page=="Berry Sell Price" and "Bushes" or "Saplings",function(id)
-			Shared.ShopRequest:FireServer("FarmBonus",id)
+		FarmShop.CropBonuses(list,player,page,function(id,kind)
+			Shared.ShopRequest:FireServer("FarmBonus",id,kind)
 		end)
 	end
 end
 entry.Activated:Connect(function()
-	if page then close() return end
-	for _,attr in {"LocalTutorialActive","LocalShopActive","LocalMerchantActive","LocalSettingsActive","LocalDailyActive"} do
-		if player:GetAttribute(attr) then return end
-	end
-	open("Rebirth")
+	if not page and not blocked() then open("Rebirth") end
 end)
-UI.Responsive(gui,function(_,viewport)
+for _,attribute in modalAttributes do
+	player:GetAttributeChangedSignal(attribute):Connect(updateEntry)
+end
+updateEntry()
+UI.Responsive(hud,function(_,viewport)
 	local layout=UI.HUDLayout(viewport)
 	entry.Position,entry.Size=layout.ActionPosition,layout.ActionSize
 	card.Size=UDim2.fromOffset(math.min(620,viewport.X-24),math.min(480,viewport.Y-35))
 end)
 player:GetAttributeChangedSignal("RebirthTokens"):Connect(function()
-	if page and tokenLabel then
-		tokenLabel.Text=Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens"
-	end
+	if not page then return end
+	tokens.Text=Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens"
+	if page=="Rebirth Shop" or page=="Farmers" then render() end
 end)
-player:GetAttributeChangedSignal("FarmerRank"):Connect(function() if page=="Farmer Slots" then render() end end)
+player:GetAttributeChangedSignal("FarmerRank"):Connect(function()
+	if page=="Farmers" or page=="Rebirth Shop" then render() end
+end)
 cash.Changed:Connect(function() if page=="Rebirth" or page=="Confirm Rebirth" then render() end end)
 player.CharacterRemoving:Connect(close)

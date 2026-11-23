@@ -18,7 +18,7 @@ for _, category in Catalog.Categories do
 	local previous = 0
 	for _, crop in Catalog.Order[category] do
 		assert(crop.Price > previous and crop.Yield >= 2 and crop.Yield <= 10)
-		if category == "Grains" then assert(crop.Harvests == 1) end
+		assert(crop.Harvests == ({Grains=2,Bushes=3,Saplings=4})[category])
 		previous = crop.Price
 	end
 end
@@ -38,7 +38,7 @@ end
 for index,divisor in {12,18,26,36,50,65,72,90} do
 	local crop=Catalog.Order.Saplings[index]
 	assert(crop.Price==10000*10^(index-1))
-	assert(Catalog.UnitPrice(crop)==math.round(crop.Price/divisor))
+	assert(Catalog.UnitPrice(crop)==math.max(math.round(crop.Price/divisor),math.ceil(crop.Price*1.25/(crop.Yield*4))))
 end
 
 assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.SecondRise==1.4 and Plots.UpperRise==3 and Plots.Start==5)
@@ -85,8 +85,8 @@ assert(not Plots.Footprint(Plots.Index["3:0"],"Bushes"))
 assert(not Plots.Footprint(Plots.Index["15:1"],"Bushes"))
 local left,right,near,far=Plots.FootprintEdges(bushBed,anchor)
 assert(not left and right and not near and far)
-for index,crop in Catalog.Order.Bushes do
-	assert(crop.Harvests==index+2 and Catalog.UnitPrice(crop)*crop.Yield*crop.Harvests>crop.Price)
+for _,crop in Catalog.Order.Bushes do
+	assert(Catalog.UnitPrice(crop)*crop.Yield*crop.Harvests>crop.Price)
 	assert(Catalog.Plantable("Seed:"..crop.Id)==crop and not Catalog.Plantable("Produce:"..crop.Id))
 end
 assert(#Plots.Tiles>=335)
@@ -112,6 +112,9 @@ level,count=Plots.ActiveTerrace(fresh)
 assert(level==3 and count==0 and Plots.CanBuy(fresh,later,level))
 assert(Plots.Cost(#Plots.Terraces,#Plots.Terraces[#Plots.Terraces]-1)<=1e12)
 assert(Catalog.UnitPrice(wheat,1)==6)
+assert(Catalog.Yield(wheat,0)==wheat.Yield and Catalog.Yield(wheat,2)==wheat.Yield+2)
+assert(Catalog.BonusCost(0,"Price")==2 and Catalog.BonusCost(0,"Yield")==3)
+assert(Catalog.BonusCost(1,"Yield")>Catalog.BonusCost(0,"Yield"))
 assert(Catalog.FormatCoins(.5)=="1")
 assert(Catalog.FormatCoins(100)=="100")
 assert(Catalog.RebirthTokens(9999999)==0 and Catalog.RebirthTokens(10000000)==5)

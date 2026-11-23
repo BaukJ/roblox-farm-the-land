@@ -217,7 +217,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if message and message:match("^You can now") then task.spawn(Profiles.Save,player,false) end
  elseif category=="FarmFarmerAssign" then message=Farm.AssignFarmer(player)
  elseif category=="FarmDrop" then message=Farm.Take(player,id)
- elseif category=="FarmBonus" then message=Farm.Bonus(player,id)
+ elseif category=="FarmBonus" then message=Farm.Bonus(player,id,key)
  elseif category=="FarmRebirth" then
   message=Farm.Rebirth(player)
   if message and message:sub(1,7)=="Rebirth" then task.spawn(Profiles.Save,player,false) end
