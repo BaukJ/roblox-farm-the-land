@@ -1,5 +1,6 @@
 local TweenService = game:GetService("TweenService")
 local player = game:GetService("Players").LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
 local crops = workspace:WaitForChild("MiningValley"):WaitForChild("Crops")
 local visuals = {}
 local gold = Color3.fromHex("FFCC60")
@@ -67,7 +68,8 @@ local function add(model)
 	bar.AlwaysOnTop = true
 	bar.LightInfluence = 0
 	bar.Enabled = false
-	bar.Parent = anchor
+	-- Keep the bar at full size when the crop model scales down to a seedling.
+	bar.Parent = playerGui
 	local track = Instance.new("Frame")
 	track.Name = "Track"
 	track.Size = UDim2.fromScale(1, 1)
@@ -99,7 +101,10 @@ end
 crops.ChildAdded:Connect(add)
 crops.ChildRemoved:Connect(function(model)
 	local view = visuals[model]
-	if view then stopPulse(view) end
+	if view then
+		stopPulse(view)
+		view.Bar:Destroy()
+	end
 	visuals[model] = nil
 end)
 for _, model in crops:GetChildren() do task.spawn(add, model) end
