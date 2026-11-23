@@ -49,7 +49,7 @@ for rank,id in Plots.UnlockOrder do
 	assert(tile.UnlockRank==rank)
 	local expectedHeight=0
 	local expectedTerrace=math.ceil(tile.Row/3)
-	if (expectedTerrace==5 or expectedTerrace==6) and math.abs(tile.X)<=1 then expectedTerrace=4 end
+	if (tile.Row>=13 and tile.Row<=19) and math.abs(tile.X)<=1 then expectedTerrace=4 end
 	assert(tile.Terrace==expectedTerrace)
 	for terrace=2,expectedTerrace do expectedHeight+=Plots.Rise(terrace) end
 	assert(math.abs(tile.Height-expectedHeight)<.0001)
@@ -66,7 +66,7 @@ for row=1,Plots.Depth,3 do
 end
 local thirdDistance,thirdRise=Plots.JumpAhead(Plots.Index["9:0"],0,3,0,1)
 assert(thirdDistance==1 and math.abs(thirdRise-2)<.0001)
-local lane=Plots.Index["18:0"]
+local lane=Plots.Index["19:0"]
 local shoulder=Plots.Index["14:1"]
 assert(Plots.JumpAhead(lane,0,3,0,1)==nil)
 local distance,rise=Plots.JumpAhead(shoulder,3,0,1,0)
@@ -74,7 +74,7 @@ assert(distance==1 and math.abs(rise-2.5)<.0001)
 assert(Plots.JumpAhead(Plots.Index["17:1"],3,0,1,0)==nil)
 local sideDistance,sideRise=Plots.JumpAhead(Plots.Index["15:2"],0,3,0,1)
 assert(sideDistance==1 and math.abs(sideRise-3)<.0001)
-assert(#Plots.Terraces[4]==51 and #Plots.Terraces[5]==30 and #Plots.Terraces[6]==36)
+assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==30 and #Plots.Terraces[6]==36 and #Plots.Terraces[7]==48)
 assert(not Plots.Footprint(Plots.Index["1:0"],true))
 assert(#Plots.Footprint(Plots.Index["2:0"],true)==9)
 assert(#Plots.Tiles>=335)

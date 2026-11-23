@@ -1,6 +1,6 @@
 local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2.5, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 Plots.CenterFirstRow = 13
-Plots.CenterLastRow = 18
+Plots.CenterLastRow = 19
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
 Plots.Depth = #originalWidths*3
@@ -26,7 +26,7 @@ for index in originalWidths do Plots.Terraces[index]={} end
 local heights={0}
 for terrace=2,#originalWidths do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
 local function addColumn(x,row,terrace)
-	-- Keep the center at fourth-terrace height between both sets of raised wings.
+	-- Keep the center at fourth-terrace height through the first row of the seventh ledge.
 	local inCenter=row>=Plots.CenterFirstRow and row<=Plots.CenterLastRow and math.abs(x)<=1
 	local level=inCenter and 4 or terrace
 	add(x,row,level,heights[level])
