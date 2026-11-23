@@ -15,11 +15,14 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
 local Farms = {}
-if not Shared:FindFirstChild("FarmHarvestFX") then
-	local remote=Instance.new("RemoteEvent")
-	remote.Name="FarmHarvestFX"
-	remote.Parent=Shared
+for _,name in {"FarmHarvestFX","FarmFarmerSale"} do
+	if not Shared:FindFirstChild(name) then
+		local remote=Instance.new("RemoteEvent")
+		remote.Name=name
+		remote.Parent=Shared
+	end
 end
+local farmerSale=Shared.FarmFarmerSale
 local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
@@ -527,10 +530,12 @@ local function farmerSell(runtime,farmerId)
 	if not crop then return end
 	local p=runtime.Owner
 	local count=sale.Count
-	p.leaderstats.Cash.Value+=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
+	local coins=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
+	p.leaderstats.Cash.Value+=coins
 	data.FarmerSales[farmerId]=nil
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	setState(p,runtime)
+	farmerSale:FireClient(p,crop.Id,count,coins)
 end
 
 function Farms.StartWorkers()
