@@ -50,6 +50,17 @@ for row=1,Plots.Depth do
 	end
 end
 
+-- Add another column per side relative to the ledge immediately below.
+for row=1,Plots.Depth do
+	local terrace=math.ceil(row/3)
+	local previousEdge=(originalWidths[terrace]-1)/2+extraPerSide[terrace]
+	local edge=(Plots.Start-1)/2+terrace-1
+	for x=previousEdge+1,edge do
+		addColumn(-x,row,terrace)
+		addColumn(x,row,terrace)
+	end
+end
+
 for _,tile in Plots.Tiles do
 	local x,row=tile.X,tile.Row
 	tile.Neighbors={}
