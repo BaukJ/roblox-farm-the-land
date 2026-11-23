@@ -153,16 +153,46 @@ UI.Responsive(gui,function(_,viewport)
  note.TextSize=width<450 and 12 or 14
 end)
 require(mining.VillageClick).Connect(player,function(key)if key=="Leaderboard" then setOpen(true) end end)
+local promptAnchor,prompt
+local function updatePrompt(board,enabled)
+ local sheet=board and board:FindFirstChild("Server")
+ local frame=board and board:GetAttribute("BoardFrame")
+ if promptAnchor and promptAnchor.Parent~=sheet then
+  promptAnchor:Destroy()
+  promptAnchor,prompt=nil,nil
+ end
+ if not sheet or not frame then return end
+ if not prompt then
+  promptAnchor=Instance.new("Attachment")
+  promptAnchor.Name="LeaderboardInteraction"
+  promptAnchor.Position=sheet.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(0,4,-1)))
+  prompt=Instance.new("ProximityPrompt")
+  prompt.Name="OpenLeaderboard"
+  prompt.ActionText="Open"
+  prompt.ObjectText="Leaderboard"
+  prompt.KeyboardKeyCode=Enum.KeyCode.E
+  prompt.MaxActivationDistance=6
+  prompt.RequiresLineOfSight=false
+  prompt.Triggered:Connect(function()
+   if prompt.Enabled then setOpen(true);prompt.Enabled=false end
+  end)
+  prompt.Parent=promptAnchor
+  promptAnchor.Parent=sheet
+ end
+ prompt.Enabled=enabled
+end
 while true do
  local map=workspace:FindFirstChild("MiningValley");local board=map and map:FindFirstChild("Village leaderboard")
+ local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDailyActive") and not opened
+ local available=not blocked and h and h.Health>0 and player:GetAttribute("ProfileReady")==true
+ if Farm then updatePrompt(board,available and not opened or false) end
+ if opened and not available then setOpen(false) end
  if board then
   -- The parchment is display-only; let world clicks reach bench browsing.
   for _,v in board:GetDescendants() do if v:IsA("SurfaceGui") then v.Active=false end end
   drawBoard(board,"Server");drawBoard(board,"AllTime")
   if opened then drawPopup(board,selected,popupLists[selected]) end
-  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-  local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDailyActive") and not opened
-  if opened and (blocked or not h or h.Health<=0 or not player:GetAttribute("ProfileReady")) then setOpen(false) end
  end
  task.wait(.25)
 end
