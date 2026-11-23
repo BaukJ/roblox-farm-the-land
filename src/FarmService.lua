@@ -137,7 +137,10 @@ end
 
 local function refreshFrontier(runtime)
 	local data=runtime.Data
-	local terrace,purchased=Plots.ActiveTerrace(data)
+	local terrace,purchased
+	if data.Tutorial>=5 or data.TutorialSkipped then
+		terrace,purchased=Plots.ActiveTerrace(data)
+	end
 	runtime.Terrace=terrace
 	runtime.PlotPrice=terrace and Plots.Cost(terrace,purchased)
 	for id in Plots.Tiles do
@@ -312,7 +315,7 @@ function Farms.Plot(p)
 	if not tile then return end
 	local id=tile:GetAttribute("PlotId")
 	local data=runtime.Data
-	if not Plots.CanBuy(data,id,runtime.Terrace) then return end
+	if not runtime.Terrace or not Plots.CanBuy(data,id,runtime.Terrace) then return end
 	local price=runtime.PlotPrice
 	local cash=p.leaderstats.Cash
 	if cash.Value<price then return "You need more coins." end
@@ -384,7 +387,7 @@ function Farms.Sell(p,id,quantity)
 		stock.Value-=amount
 		count+=amount
 		total+=Catalog.UnitPrice(crop,runtime.Data.Bonuses[cropId])*amount
-		tutorial(p,runtime.Data,4,cropId)
+		if tutorial(p,runtime.Data,4,cropId) then refreshFrontier(runtime) end
 	end
 	if count==0 then return "Your Bag has no crops to sell." end
 	local cash=p.leaderstats.Cash
@@ -536,6 +539,7 @@ function Farms.SkipTutorial(p)
 	local runtime=active[p]
 	if not runtime then return "No farm is available." end
 	runtime.Data.TutorialSkipped=true
+	refreshFrontier(runtime)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return "Tutorial skipped."
