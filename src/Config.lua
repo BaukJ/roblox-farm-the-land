@@ -1,5 +1,5 @@
 local Config = {
- FarmMode=true, FarmCoinScale=10, FarmCoinVersion=2,
+ FarmMode=true, FarmCoinScale=10,
  WorldName="MiningValley",
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
  OrbFloor="Meadow", OrbHome="CampSpawn",

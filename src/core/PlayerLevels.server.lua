@@ -1,4 +1,5 @@
 local Players=game:GetService("Players")
+local Config=require(game.ReplicatedStorage.Mining.Config)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Crown=require(script.Parent.CrownModel)
 local function watch(player)
@@ -7,7 +8,12 @@ local function watch(player)
   local board=head and head:FindFirstChild("PlayerLevel")
   if board then
    board.Enabled=player:GetAttribute("ProfileReady")==true
-   board.Level.Text="Level "..Progression.PlayerLevel(player)
+   if Config.FarmMode then
+    local rebirths=player:GetAttribute("Rebirths") or 0
+    board.Level.Text=rebirths..(rebirths==1 and " Rebirth" or " Rebirths")
+   else
+    board.Level.Text="Level "..Progression.PlayerLevel(player)
+   end
    local rank=player:GetAttribute("ProfileReady")==true and (player:GetAttribute("WealthCrown") or 0) or 0
    local old=head:FindFirstChild("WealthCrown3D")
    if old and old:GetAttribute("Rank")~=rank then old:Destroy();old=nil end
@@ -29,7 +35,7 @@ local function watch(player)
   attach(character:FindFirstChild("Head"))
  end
  player.CharacterAdded:Connect(characterAdded)
- player:GetAttributeChangedSignal("XP"):Connect(update)
+ player:GetAttributeChangedSignal(Config.FarmMode and "Rebirths" or "XP"):Connect(update)
  player:GetAttributeChangedSignal("WealthCrown"):Connect(update)
  player:GetAttributeChangedSignal("ProfileReady"):Connect(update)
  if player.Character then task.spawn(characterAdded,player.Character) end

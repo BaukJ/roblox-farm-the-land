@@ -6,7 +6,7 @@ Farm the Land starts from Mining Valley's working place and shared interface. Th
 
 The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 and accepts local places only until a Farm the Land place ID is configured. Add Farm Roblox commerce IDs before enabling Robux purchases.
 
-Stand on grass sharing an edge with an owned plot to buy it. Each purchase raises the price of every available plot.
+Stand on grass sharing an edge with an owned plot to buy it. Finish buying one terrace to unlock the next. The first expansion plots start at 40 coins, the price rises within each terrace, and each new terrace starts at ten times the prior terrace’s base price.
 
 ## Farmers
 

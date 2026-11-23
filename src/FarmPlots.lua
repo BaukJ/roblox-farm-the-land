@@ -1,14 +1,16 @@
-local Plots = {Start = 15, LayoutVersion = 4, Size = 7.7, Step = .8, Tiles = {}, Index = {}, UnlockOrder = {}}
+local Plots = {Start = 15, LayoutVersion = 4, Size = 8, Step = 1.05, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
 Plots.Depth = #widths*3
 
 local function add(x, row, terrace)
 	local id = #Plots.Tiles+1
-	Plots.Tiles[id] = {X=x, Row=row, Height=(terrace-1)*Plots.Step, UnlockRank=id}
+	Plots.Tiles[id] = {X=x, Row=row, Height=(terrace-1)*Plots.Step, Terrace=terrace, UnlockRank=id}
 	Plots.Index[row..":"..x] = id
 	Plots.UnlockOrder[id] = id
+	table.insert(Plots.Terraces[terrace],id)
 end
 
+for index in widths do Plots.Terraces[index]={} end
 for row=1,Plots.Depth do
 	local terrace=math.ceil(row/3)
 	add(0,row,terrace)
@@ -31,16 +33,24 @@ function Plots.Owns(data,id)
 	return id<=data.Owned or data.ExtraPlots[tostring(id)]==true
 end
 
-function Plots.CanBuy(data,id)
-	if Plots.Owns(data,id) then return false end
+function Plots.ActiveTerrace(data)
+	for terrace,ids in Plots.Terraces do
+		local owned=0
+		for _,id in ids do if Plots.Owns(data,id) then owned+=1 end end
+		if owned<#ids then return terrace,owned end
+	end
+end
+
+function Plots.CanBuy(data,id,terrace)
+	if Plots.Tiles[id].Terrace~=terrace or Plots.Owns(data,id) then return false end
 	for _,neighbor in Plots.Tiles[id].Neighbors do
 		if Plots.Owns(data,neighbor) then return true end
 	end
 	return false
 end
 
-function Plots.Cost(purchases)
-	return math.round(20 * 1.065 ^ purchases)
+function Plots.Cost(terrace,purchasedOnTerrace)
+	return math.round(40 * 10 ^ math.max(0,terrace-2) * 1.065 ^ purchasedOnTerrace)
 end
 
 function Plots.Footprint(id, tree)
@@ -72,7 +82,7 @@ function Plots.StandingTile(character,farm)
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
 	local tile=hit and hit.Instance
-	if tile and tile.Name=="PlotSurface" then tile=tile.Parent end
+	if tile and (tile:GetAttribute("PlotTop") or tile.Name=="PlotSurface") then tile=tile.Parent end
 	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute("PlotId")] then return tile end
 end
 

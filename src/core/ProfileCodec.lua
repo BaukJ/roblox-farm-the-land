@@ -99,7 +99,6 @@ function Codec.Capture(player)
   data.FarmBag={}
   for _,stock in farmBag:GetChildren() do if stock.Value>0 then data.FarmBag[stock.Name]=stock.Value end end
   data.FarmSave=player.FarmSave.Value
-  data.FarmCoinVersion=Config.FarmCoinVersion
   data.Rebirths=player:GetAttribute("Rebirths") or 0
   data.FarmPaidCoins=player:GetAttribute("FarmPaidCoins") or 0
   data.FarmPaidGoldCredit=player:GetAttribute("FarmPaidGoldCredit") or 0
@@ -184,11 +183,10 @@ function Codec.Apply(player,data)
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
  player:SetAttribute("TeleportOrbOneCharge",orbOne);player:SetAttribute("TeleportOrbTwoCharges",orbTwo)
  player:SetAttribute("PendingTeleportCrystals",count(data.PendingTeleportCrystals))
- local scale=Config.FarmMode and data.FarmCoinVersion~=Config.FarmCoinVersion and Config.FarmCoinScale or 1
  local function coins(value,max)
   if not Config.FarmMode then return count(value,max) end
   if typeof(value)~="number" or value~=value or value<0 or value==math.huge then return 0 end
-  return math.min(max,math.round(value*scale))
+  return math.min(max,math.round(value))
  end
  player:SetAttribute("SmallCoinChestOfferFloor",coins(data.SmallCoinChestOfferFloor,1e12))
  player:SetAttribute("LargeCoinChestOfferFloor",coins(data.LargeCoinChestOfferFloor,1e12))
@@ -198,7 +196,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
  local gems=count(data.Gems,1e15)
- player:SetAttribute("Gems",data.GemDenomination==2 and gems or gems*10)
+ player:SetAttribute("Gems",(Config.FarmMode or data.GemDenomination==2) and gems or gems*10)
  player:SetAttribute("GemShelvesOwned",data.GemShelvesOwned==true)
  player:SetAttribute("GemPouchOwned",data.GemPouchOwned==true)
  player:SetAttribute("DoubleShelvesOwned",data.GemShelvesOwned==true)

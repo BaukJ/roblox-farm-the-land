@@ -41,7 +41,7 @@ for index,divisor in {12,18,26,36,50,65,72,90} do
 	assert(Catalog.UnitPrice(crop)==math.round(crop.Price/divisor))
 end
 
-assert(Plots.Size==7.7 and Plots.Start==15 and Plots.Cost(0)==20 and Plots.Cost(0)<Plots.Cost(1))
+assert(Plots.Size==8 and Plots.Step==1.05 and Plots.Start==15)
 assert(#Plots.UnlockOrder==#Plots.Tiles)
 local widths={}
 for rank,id in Plots.UnlockOrder do
@@ -60,48 +60,21 @@ assert(not Plots.Footprint(Plots.Index["1:0"],true))
 assert(#Plots.Footprint(Plots.Index["2:0"],true)==9)
 assert(#Plots.Tiles>=335)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
+local level,count=Plots.ActiveTerrace(fresh)
+assert(level==2 and count==0 and Plots.Cost(level,count)==40)
+assert(Plots.Cost(2,1)>40 and Plots.Cost(3,0)==400)
 local edge=Plots.Index["4:2"]
 local diagonal=Plots.Index["4:3"]
-assert(Plots.CanBuy(fresh,edge) and not Plots.CanBuy(fresh,diagonal))
+assert(Plots.CanBuy(fresh,edge,level) and not Plots.CanBuy(fresh,diagonal,level))
 fresh.ExtraPlots[tostring(edge)]=true
-assert(Plots.CanBuy(fresh,diagonal) and not Plots.CanBuy(fresh,edge))
-local LayoutMigration=require("../src/FarmLayoutMigration")
-local lastLayout={LayoutVersion=3,Owned=93,ExtraPlots={}}
-LayoutMigration.Apply(lastLayout,Plots,Catalog)
-assert(lastLayout.Owned==93 and lastLayout.PlotPurchases==12 and Plots.Owns(lastLayout,93))
-local apple={Kind="Apple",Started=12,GrowAt=20,ReadyAt=40,Left=7}
-local wheatPlant={Kind="Wheat",Started=24,GrowAt=36,ReadyAt=41,Left=1}
-local legacy={LayoutVersion=2,Owned=81,Crops={["13"]=apple,["310"]=wheatPlant},FarmerPlots={["310"]=true},Drops={old={Plot=310,Count=4}}}
-LayoutMigration.Apply(legacy,Plots,Catalog)
-assert(legacy.LayoutVersion==4 and legacy.Owned>=81 and legacy.PlotPurchases==0)
-local dropsPlot=legacy.Drops.old.Plot
-assert(legacy.Crops[tostring(dropsPlot)]==wheatPlant and legacy.FarmerPlots[tostring(dropsPlot)])
-assert(legacy.Drops.old.Count==4)
-local tree=Plots.Index["2:0"]
-assert(legacy.Crops[tostring(tree)]==apple)
-for _,id in Plots.Footprint(tree,true) do assert(Plots.Tiles[id].UnlockRank<=legacy.Owned) end
-local oldOwned=legacy.Owned
-LayoutMigration.Apply(legacy,Plots,Catalog)
-assert(legacy.Owned==oldOwned and legacy.Crops[tostring(tree)]==apple)
-local second={LayoutVersion=2,Owned=230,Crops={["13"]=apple,["90"]=apple},FarmerPlots={},Drops={}}
-LayoutMigration.Apply(second,Plots,Catalog)
-local used={}
-local treeCount=0
-for id,entry in second.Crops do
-	assert(entry==apple)
-	treeCount+=1
-	for _,cell in Plots.Footprint(tonumber(id),true) do
-		assert(not used[cell] and Plots.Tiles[cell].UnlockRank<=second.Owned)
-		used[cell]=true
-	end
-end
-assert(treeCount==2 and second.Owned>=230 and second.PlotPurchases==149)
-local full={LayoutVersion=2,Owned=335,Crops={},FarmerPlots={},Drops={}}
-for id=1,335 do full.Crops[tostring(id)]=wheatPlant end
-LayoutMigration.Apply(full,Plots,Catalog)
-local plants=0
-for _,entry in full.Crops do assert(entry==wheatPlant);plants+=1 end
-assert(plants==335 and full.Owned==335)
+assert(Plots.CanBuy(fresh,diagonal,level) and not Plots.CanBuy(fresh,edge,level))
+local later=Plots.Index["7:0"]
+fresh.ExtraPlots[tostring(Plots.Index["6:0"])]=true
+assert(not Plots.CanBuy(fresh,later,level))
+for _,id in Plots.Terraces[2] do fresh.ExtraPlots[tostring(id)]=true end
+level,count=Plots.ActiveTerrace(fresh)
+assert(level==3 and count==0 and Plots.CanBuy(fresh,later,level))
+assert(Plots.Cost(#Plots.Terraces,#Plots.Terraces[#Plots.Terraces]-1)<=1e12)
 assert(Catalog.UnitPrice(wheat,1)==6)
 assert(Catalog.FormatCoins(.5)=="1")
 assert(Catalog.FormatCoins(100)=="100")

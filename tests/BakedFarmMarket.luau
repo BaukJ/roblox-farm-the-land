@@ -21,10 +21,18 @@ for _,farm in map.Farms:GetChildren() do
 		assert(surface:GetAttribute("PlotId")==id and surface.CanCollide and part.CanCollide)
 		assert(math.abs(surface.CFrame.Position.Y+surface.Size.Y/2-tile.Height)<.001)
 		assert(surface.Size.X<part.Size.X and surface.Size.Z<part.Size.Z)
-		assert(math.abs(part.CFrame.Position.Y+part.Size.Y/2-(tile.Height-.16))<.001)
+		assert(math.abs(part.CFrame.Position.Y+part.Size.Y/2-(tile.Height-.18))<.001)
 		local owned=tile.UnlockRank<=plots.Start
 		assert(part:GetAttribute("FarmOwned")==owned and part:GetAttribute("FarmSurface")== (owned and "Dirt" or "Grass"))
-		assert(not part:FindFirstChild("Furrow"))
+		assert(not part:FindFirstChild("Furrow") and part.Material==r.Enum.Material.Grass)
+		local corners=0
+		for _,top in part:GetChildren() do
+			if top.Name=="Rounded corner" then
+				corners+=1
+				assert(top.Shape==r.Enum.PartType.Cylinder and top:GetAttribute("PlotTop") and top.Color==surface.Color)
+			end
+		end
+		assert(corners==4)
 		assert(surface.Material==(owned and r.Enum.Material.Ground or r.Enum.Material.Grass))
 	end
 end

@@ -1,7 +1,6 @@
 local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
 local Plots = require(Shared.FarmPlots)
-local LayoutMigration = require(script.Parent.FarmLayoutMigration)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
@@ -25,13 +24,13 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},PlotPurchases=0,LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
 	local data = runtime.Data
 	p.FarmSave.Value = Http:JSONEncode(data)
-	p:SetAttribute("FarmPlotPrice",Plots.Cost(data.PlotPurchases))
+	p:SetAttribute("FarmPlotPrice",runtime.PlotPrice)
 	p:SetAttribute("FarmTutorial",data.TutorialSkipped and 5 or data.Tutorial)
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	p:SetAttribute("Rebirths",data.Rebirths)
@@ -63,13 +62,20 @@ end
 
 local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
-	if not ok or type(data) ~= "table" then return newData() end
+	if not ok or type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {"Crops","Drops","Bonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
-	LayoutMigration.Apply(data,Plots,Catalog)
+	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
+	local extras={}
+	for key,value in data.ExtraPlots do
+		local id=tonumber(key)
+		if value==true and Plots.Tiles[id] and id>data.Owned then extras[tostring(id)]=true end
+	end
+	data.ExtraPlots=extras
+	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	for id,owned in data.Farmers do
 		if not FarmerCatalog.ById[id] or owned~=true or data.Rebirths==0 then data.Farmers[id]=nil end
@@ -129,8 +135,14 @@ local function clear(runtime)
 	table.clear(runtime.Occupied)
 end
 
-local function plotFrontier(runtime,id)
-	cell(runtime,id):SetAttribute("FarmBuyable",Plots.CanBuy(runtime.Data,id) or nil)
+local function refreshFrontier(runtime)
+	local data=runtime.Data
+	local terrace,purchased=Plots.ActiveTerrace(data)
+	runtime.Terrace=terrace
+	runtime.PlotPrice=terrace and Plots.Cost(terrace,purchased)
+	for id in Plots.Tiles do
+		cell(runtime,id):SetAttribute("FarmBuyable",Plots.CanBuy(data,id,terrace) or nil)
+	end
 end
 
 local function resetPlotAppearance(runtime)
@@ -172,8 +184,8 @@ function Farms.Bind(p,folder,map)
 	active[p]=runtime
 	for id in Plots.Tiles do
 		if Plots.Owns(data,id) then paint(runtime,id,"Dirt") end
-		plotFrontier(runtime,id)
 	end
+	refreshFrontier(runtime)
 	local savedCrops=data.Crops
 	data.Crops={}
 	for key,entry in savedCrops do
@@ -300,16 +312,14 @@ function Farms.Plot(p)
 	if not tile then return end
 	local id=tile:GetAttribute("PlotId")
 	local data=runtime.Data
-	if not Plots.CanBuy(data,id) then return end
-	local price=Plots.Cost(data.PlotPurchases)
+	if not Plots.CanBuy(data,id,runtime.Terrace) then return end
+	local price=runtime.PlotPrice
 	local cash=p.leaderstats.Cash
 	if cash.Value<price then return "You need more coins." end
 	cash.Value-=price
 	data.ExtraPlots[tostring(id)]=true
-	data.PlotPurchases+=1
 	paint(runtime,id,"Dirt")
-	plotFrontier(runtime,id)
-	for _,neighbor in Plots.Tiles[id].Neighbors do plotFrontier(runtime,neighbor) end
+	refreshFrontier(runtime)
 	setState(p,runtime)
 end
 
@@ -543,7 +553,7 @@ function Farms.Reset(p)
 	resetFields(p,runtime)
 	for id in runtime.Data.Bonuses do p:SetAttribute("SellBonus_"..id,nil) end
 	runtime.Data=newData()
-	for id in Plots.Tiles do plotFrontier(runtime,id) end
+	refreshFrontier(runtime)
 	p.leaderstats.Cash.Value=(p:GetAttribute("FarmPaidCoins") or 0)+Catalog.StartingCoins
 	p:SetAttribute("GoldCredit",p:GetAttribute("FarmPaidGoldCredit") or 0)
 	p:SetAttribute("Bread",0)
@@ -569,9 +579,8 @@ function Farms.Rebirth(p)
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
 	resetFields(p,runtime)
 	data.Owned=Plots.Start
-	data.PlotPurchases=0
 	table.clear(data.ExtraPlots)
-	for id in Plots.Tiles do plotFrontier(runtime,id) end
+	refreshFrontier(runtime)
 	table.clear(data.Crops)
 	table.clear(data.Drops)
 	table.clear(data.Farmers)
