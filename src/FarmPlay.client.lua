@@ -80,6 +80,41 @@ local function standingTile(own)
 	return Plots.StandingTile(player.Character,own)
 end
 
+-- Farm terraces use the same automatic jump on keyboard, controller and touch.
+local nextTerraceJump=0
+Run.PreSimulation:Connect(function()
+	if os.clock()<nextTerraceJump then return end
+	local character=player.Character
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.FloorMaterial==Enum.Material.Air or not humanoid:GetStateEnabled(Enum.HumanoidStateType.Jumping) then return end
+	local direction=humanoid.MoveDirection
+	if direction.Magnitude<.1 then return end
+	local own=farm()
+	local tile=standingTile(own)
+	if not tile then return end
+	local current=Plots.Tiles[tile:GetAttribute("PlotId")]
+	if current.Row<9 or current.Row%3~=0 then return end
+	local localDirection=tile.CFrame:VectorToObjectSpace(direction)
+	if localDirection.Z<.3 then return end
+	local root=character.HumanoidRootPart
+	local point=tile.CFrame:PointToObjectSpace(root.Position)
+	local distance=tile.Size.Z/2-point.Z
+	if distance<0 then return end
+	local crossingX=current.X+(point.X+distance*localDirection.X/localDirection.Z)/Plots.Size
+	if not Plots.Index[(current.Row+1)..":"..math.round(crossingX)] then return end
+
+	local gravity=workspace.Gravity
+	local jumpVelocity=humanoid.UseJumpPower and humanoid.JumpPower or math.sqrt(2*gravity*humanoid.JumpHeight)
+	local rise=Plots.Rise(current.Terrace+1)
+	local remaining=jumpVelocity^2-2*gravity*rise
+	if remaining<=0 then return end
+	local timeToRise=(jumpVelocity-math.sqrt(remaining))/gravity
+	local speed=math.max(0,tile.CFrame:VectorToObjectSpace(root.AssemblyLinearVelocity).Z)
+	if distance>math.clamp(speed*timeToRise+.95,1.15,Plots.Size-.2) then return end
+	nextTerraceJump=os.clock()+.45
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+end)
+
 local function farmerTile(tile)
 	if (player:GetAttribute("FarmersHired") or 0)==0 then return end
 	if tile and tile:GetAttribute("GrainPlanted") then return tile end

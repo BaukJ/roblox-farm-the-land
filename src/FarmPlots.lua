@@ -1,11 +1,11 @@
-local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, RiseIncrease = .15, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
 Plots.Depth = #widths*3
 
 function Plots.Rise(terrace)
 	if terrace<=1 then return 0 end
 	if terrace==2 then return Plots.FirstRise end
-	return Plots.SecondRise+(terrace-3)*Plots.RiseIncrease
+	return terrace==3 and Plots.SecondRise or Plots.UpperRise
 end
 
 local function add(x, row, terrace, height)
