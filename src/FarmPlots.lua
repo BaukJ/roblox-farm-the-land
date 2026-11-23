@@ -1,8 +1,9 @@
 local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2.5, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 Plots.CenterFirstRow = 13
 Plots.CenterLastRow = 18
-local widths = {5,7,9,9,11,11,13,13,15,15,15}
-Plots.Depth = #widths*3
+local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
+local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
+Plots.Depth = #originalWidths*3
 
 function Plots.Rise(terrace)
 	if terrace<=1 then return 0 end
@@ -21,9 +22,9 @@ local function add(x, row, terrace, height)
 	table.insert(Plots.Terraces[terrace],id)
 end
 
-for index in widths do Plots.Terraces[index]={} end
+for index in originalWidths do Plots.Terraces[index]={} end
 local heights={0}
-for terrace=2,#widths do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
+for terrace=2,#originalWidths do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
 local function addColumn(x,row,terrace)
 	-- Keep the center at fourth-terrace height between both sets of raised wings.
 	local inCenter=row>=Plots.CenterFirstRow and row<=Plots.CenterLastRow and math.abs(x)<=1
@@ -33,9 +34,19 @@ end
 for row=1,Plots.Depth do
 	local terrace=math.ceil(row/3)
 	addColumn(0,row,terrace)
-	for x=1,(widths[terrace]-1)/2 do
+	for x=1,(originalWidths[terrace]-1)/2 do
 		addColumn(-x,row,terrace)
 		addColumn(x,row,terrace)
+	end
+end
+
+-- Append the new edge tiles so existing crops and ownership keep their plot IDs.
+for row=1,Plots.Depth do
+	local terrace=math.ceil(row/3)
+	local originalEdge=(originalWidths[terrace]-1)/2
+	for offset=1,extraPerSide[terrace] do
+		addColumn(-originalEdge-offset,row,terrace)
+		addColumn(originalEdge+offset,row,terrace)
 	end
 end
 
@@ -70,7 +81,7 @@ end
 
 function Plots.Cost(terrace,purchasedOnTerrace)
 	local base=4*10^(terrace-1)
-	return math.max(base+purchasedOnTerrace,math.round(base*1.065^purchasedOnTerrace))
+	return math.min(1e12,math.max(base+purchasedOnTerrace,math.round(base*1.065^purchasedOnTerrace)))
 end
 
 function Plots.Footprint(id, tree)

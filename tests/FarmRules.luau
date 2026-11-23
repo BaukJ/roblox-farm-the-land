@@ -59,7 +59,7 @@ for rank,id in Plots.UnlockOrder do
 end
 assert(Plots.Rise(4)==2 and Plots.Rise(5)==2.5)
 for terrace=6,#Plots.Terraces do assert(Plots.Rise(terrace)==Plots.UpperRise) end
-assert(widths[1]==5 and widths[4]==7 and widths[7]==9)
+for terrace,width in {5,7,9,11,13,13,15,17,19,19,21} do assert(widths[terrace*3-2]==width) end
 for row=1,Plots.Depth,3 do
 	assert(widths[row]==widths[row+1] and widths[row]==widths[row+2])
 	if row>1 then assert(widths[row]>=widths[row-1]) end
@@ -74,7 +74,7 @@ assert(distance==1 and math.abs(rise-2.5)<.0001)
 assert(Plots.JumpAhead(Plots.Index["17:1"],3,0,1,0)==nil)
 local sideDistance,sideRise=Plots.JumpAhead(Plots.Index["15:2"],0,3,0,1)
 assert(sideDistance==1 and math.abs(sideRise-3)<.0001)
-assert(#Plots.Terraces[4]==45 and #Plots.Terraces[5]==24 and #Plots.Terraces[6]==24)
+assert(#Plots.Terraces[4]==51 and #Plots.Terraces[5]==30 and #Plots.Terraces[6]==30)
 assert(not Plots.Footprint(Plots.Index["1:0"],true))
 assert(#Plots.Footprint(Plots.Index["2:0"],true)==9)
 assert(#Plots.Tiles>=335)
