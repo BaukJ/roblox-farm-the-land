@@ -82,6 +82,7 @@ render=function()
 	elseif page=="Rebirth Shop" then
 		row("‹ Rebirth",function() open("Rebirth") end)
 		row("Grain Sell Price",function() open("Grain Sell Price") end)
+		row("Berry Sell Price",function() open("Berry Sell Price") end)
 		row("Fruit Sell Price",function() open("Fruit Sell Price") end)
 		row("Farmer Slots",function() open("Farmer Slots") end)
 	elseif page=="Farmer Slots" then
@@ -99,7 +100,7 @@ render=function()
 		end
 	else
 		row("‹ Rebirth Shop",function() open("Rebirth Shop") end)
-		FarmShop.SellBonuses(list,player,page=="Grain Sell Price" and "Grains" or "Saplings",function(id)
+		FarmShop.SellBonuses(list,player,page=="Grain Sell Price" and "Grains" or page=="Berry Sell Price" and "Bushes" or "Saplings",function(id)
 			Shared.ShopRequest:FireServer("FarmBonus",id)
 		end)
 	end

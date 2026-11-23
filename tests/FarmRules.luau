@@ -14,7 +14,7 @@ end
 
 local wheat = Catalog.Crops.Wheat
 assert(Catalog.StartingCoins == 10 and wheat.Price == 10 and Catalog.UnitPrice(wheat) * wheat.Yield == 20)
-for _, category in {"Grains", "Saplings"} do
+for _, category in Catalog.Categories do
 	local previous = 0
 	for _, crop in Catalog.Order[category] do
 		assert(crop.Price > previous and crop.Yield >= 2 and crop.Yield <= 10)
@@ -75,8 +75,20 @@ assert(Plots.JumpAhead(Plots.Index["17:1"],3,0,1,0)==nil)
 local sideDistance,sideRise=Plots.JumpAhead(Plots.Index["15:2"],0,3,0,1)
 assert(sideDistance==1 and math.abs(sideRise-3)<.0001)
 assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==30 and #Plots.Terraces[6]==36 and #Plots.Terraces[7]==48)
-assert(not Plots.Footprint(Plots.Index["1:0"],true))
-assert(#Plots.Footprint(Plots.Index["2:0"],true)==9)
+assert(not Plots.Footprint(Plots.Index["1:0"],"Saplings"))
+assert(#Plots.Footprint(Plots.Index["2:0"],"Saplings")==9)
+local anchor=Plots.Index["1:0"]
+local bushBed=Plots.Footprint(anchor,"Bushes")
+assert(#bushBed==4 and bushBed[1]==anchor and bushBed[2]==Plots.Index["1:1"]
+	and bushBed[3]==Plots.Index["2:0"] and bushBed[4]==Plots.Index["2:1"])
+assert(not Plots.Footprint(Plots.Index["3:0"],"Bushes"))
+assert(not Plots.Footprint(Plots.Index["15:1"],"Bushes"))
+local left,right,near,far=Plots.FootprintEdges(bushBed,anchor)
+assert(not left and right and not near and far)
+for index,crop in Catalog.Order.Bushes do
+	assert(crop.Harvests==index+2 and Catalog.UnitPrice(crop)*crop.Yield*crop.Harvests>crop.Price)
+	assert(Catalog.Plantable("Seed:"..crop.Id)==crop and not Catalog.Plantable("Produce:"..crop.Id))
+end
 assert(#Plots.Tiles>=335)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)

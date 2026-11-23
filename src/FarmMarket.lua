@@ -18,7 +18,7 @@ local plotColors={
 	Grass={Top="91AA69"},
 	Dirt={Top="B38961"},
 	Grain={Top="956343",Furrow="68462E"},
-	Tree={Top="81553C",Furrow="583C2C"},
+	Bed={Top="81553C"},
 }
 
 function Market.PaintPlot(tile,state,api)
@@ -28,7 +28,14 @@ function Market.PaintPlot(tile,state,api)
 	local material=state=="Grass" and E.Material.Grass or E.Material.Ground
 	local tint=C.fromHex(palette.Top)
 	local variation=((tile:GetAttribute("PlotId") or 0)*17%7)/90
-	tint=tint:Lerp(C.fromHex("454C33"),variation)
+	if state~="Bed" then tint=tint:Lerp(C.fromHex("454C33"),variation) end
+	local originalSize=surface:GetAttribute("BedOriginalSize")
+	if originalSize then
+		surface.Size=originalSize
+		surface.CFrame=surface:GetAttribute("BedOriginalFrame")
+		surface:SetAttribute("BedOriginalSize",nil)
+		surface:SetAttribute("BedOriginalFrame",nil)
+	end
 	surface.Color=tint
 	surface.Material=material
 	tile:SetAttribute("FarmOwned",state~="Grass")
@@ -43,16 +50,16 @@ function Market.PaintPlot(tile,state,api)
 		elseif stripe:GetAttribute("PlotTop") then
 			stripe.Color=tint
 			stripe.Material=material
+			stripe.Transparency=state=="Bed" and stripe~=surface and 1 or 0
 		end
 	end
 	if palette.Furrow then
 		local spacing=tile.Size.X*.28
-		local direction=state=="Tree" and CF.Angles(0,math.pi/2,0) or CF.new()
 		for _,x in {-spacing,0,spacing} do
 			local stripe=I.new("Part")
 			stripe.Name="Furrow"
-			stripe.Size=V.new(state=="Tree" and .28 or .22,.055,surface.Size.Z-.48)
-			stripe.CFrame=surface.CFrame*CF.new(0,surface.Size.Y/2+.025,0)*direction*CF.new(x,0,0)
+			stripe.Size=V.new(.22,.055,surface.Size.Z-.48)
+			stripe.CFrame=surface.CFrame*CF.new(0,surface.Size.Y/2+.025,0)*CF.new(x,0,0)
 			stripe.Color=C.fromHex(palette.Furrow)
 			stripe.Material=E.Material.Ground
 			stripe.Anchored=true
@@ -62,6 +69,19 @@ function Market.PaintPlot(tile,state,api)
 			stripe.Parent=tile
 		end
 	end
+end
+
+function Market.JoinBed(tile,left,right,near,far)
+	local surface=tile.PlotSurface
+	local outerInset=(tile.Size.Z-surface.Size.Z)/2
+	local minX=left and 0 or outerInset
+	local maxX=right and 0 or outerInset
+	local minZ=near and 0 or outerInset
+	local maxZ=far and 0 or outerInset
+	surface:SetAttribute("BedOriginalSize",surface.Size)
+	surface:SetAttribute("BedOriginalFrame",surface.CFrame)
+	surface.Size=Vector3.new(tile.Size.X-minX-maxX,surface.Size.Y,tile.Size.Z-minZ-maxZ)
+	surface.CFrame*=CFrame.new((minX-maxX)/2,0,(minZ-maxZ)/2)
 end
 
 function Market.AddPrompts(map,api)

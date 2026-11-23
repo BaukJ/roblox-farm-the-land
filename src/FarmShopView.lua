@@ -3,7 +3,7 @@ local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local Farmers=require(Shared.FarmerCatalog)
 local View={}
-local categoryNames={Grains="Bags of Grain seeds",Saplings="Saplings"}
+local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings"}
 
 local function icon(row,crop,kind,size)
 	local isGrain=crop.Category=="Grains"
@@ -62,6 +62,7 @@ function View.Details(parent,player,crop,buy,close)
 	border.Transparency=.35
 
 	local tree=crop.Category=="Saplings"
+	local bush=crop.Category=="Bushes"
 	local hero=Instance.new("Frame",card)
 	hero.Size=UDim2.fromOffset(78,68)
 	hero.Position=UDim2.fromOffset(16,14)
@@ -71,7 +72,7 @@ function View.Details(parent,player,crop,buy,close)
 	local name=UI.Text(card,crop.Produce,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,tree and "Sapling" or "Grain",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,tree and "Sapling" or bush and "Bush" or "Grain",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
@@ -92,7 +93,7 @@ function View.Details(parent,player,crop,buy,close)
 		{"✦","Yield",tostring(crop.Yield),"96C8A5"},
 		{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
 		{"◉","Sell each",coins(rate(player,crop)),"EDC576"},
-		{"▦","Plots needed",tree and "3 × 3" or "1","D3B89A"},
+		{"▦","Plots needed",tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
 	} do
 		local tile=UI.Row(stats,58)
 		tile.Name=stat[2]
@@ -113,7 +114,7 @@ function View.Details(parent,player,crop,buy,close)
 		value.TextXAlignment=Enum.TextXAlignment.Left
 		if index==5 then sellValue=value end
 	end
-	local note=UI.Text(card,tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
+	local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
 		UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
 	note.TextColor3=Color3.fromHex("C9D8CF")
 	if buy then
@@ -166,6 +167,7 @@ function View.Shop(context,page)
 		end
 		local grains=categoryButton("Grains","FarmSeedSack")
 		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==1)
+		categoryButton("Bushes","FarmBush")
 		categoryButton("Saplings","FarmTree")
 		jump("Items","Items")
 		return
@@ -278,7 +280,7 @@ function View.Sell(context,id)
 		end,function() end)
 	else
 		local grid=context.Grid(156)
-		for _,category in {"Grains","Saplings"} do
+		for _,category in Catalog.Categories do
 			for _,crop in Catalog.Order[category] do
 				local n=bag["Produce:"..crop.Id].Value
 				if n<1 then continue end

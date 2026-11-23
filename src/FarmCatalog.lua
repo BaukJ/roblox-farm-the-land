@@ -1,4 +1,4 @@
-local Catalog = { StartingCoins = 10, Crops = {}, Order = {Grains = {}, Saplings = {}} }
+local Catalog = { StartingCoins = 10, Crops = {}, Categories = {"Grains", "Bushes", "Saplings"}, Order = {Grains = {}, Bushes = {}, Saplings = {}} }
 
 local function add(category, id, name, produce, price, grow, ripen, yield, harvests, divisor, color)
 	local crop = {
@@ -36,6 +36,15 @@ for id,percent in grainRecovery do
 	local grain=Catalog.Crops[id]
 	grain.UnitPrice=grain.Price*percent/(100*grain.Yield)
 end
+
+add("Bushes", "Blueberry", "Blueberry bush", "Blueberry", 40, 55, 12, 4, 3, 7, "667AD0")
+add("Bushes", "Raspberry", "Raspberry bush", "Raspberry", 200, 75, 17, 4, 4, 9, "D44871")
+add("Bushes", "Blackberry", "Blackberry bush", "Blackberry", 1000, 100, 21, 5, 5, 13, "734B83")
+add("Bushes", "Gooseberry", "Gooseberry bush", "Gooseberry", 5000, 135, 25, 5, 6, 15, "B4CC67")
+add("Bushes", "Redcurrant", "Redcurrant bush", "Redcurrant", 25000, 180, 31, 6, 7, 20, "EB5C54")
+add("Bushes", "Elderberry", "Elderberry bush", "Elderberry", 125000, 235, 37, 6, 8, 24, "585080")
+add("Bushes", "GoldenCurrant", "Golden currant bush", "Golden currant", 625000, 305, 44, 7, 9, 31, "F2B54C")
+add("Bushes", "Honeyberry", "Honeyberry bush", "Honeyberry", 3125000, 395, 52, 8, 10, 38, "6885B4")
 
 add("Saplings", "Apple", "Apple sapling", "Apple", 1000, 260, 28, 4, 12, 12, "E95A54")
 add("Saplings", "Pear", "Pear sapling", "Pear", 10000, 350, 32, 5, 18, 18, "D1CD68")

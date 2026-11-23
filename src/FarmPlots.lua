@@ -95,19 +95,31 @@ function Plots.Cost(terrace,purchasedOnTerrace)
 	return math.min(1e12,math.max(base+purchasedOnTerrace,math.round(base*1.065^purchasedOnTerrace)))
 end
 
-function Plots.Footprint(id, tree)
-	local tile = Plots.Tiles[id]
+function Plots.Footprint(id,category)
+	local tile=Plots.Tiles[id]
 	if not tile then return end
-	if not tree then return {id} end
-	local cells = {}
-	for row = tile.Row - 1, tile.Row + 1 do
-		for x = tile.X - 1, tile.X + 1 do
-			local cell = Plots.Index[row .. ":" .. x]
-			if not cell then return end
-			table.insert(cells, cell)
+	if category~="Saplings" and category~="Bushes" then return {id} end
+	local bush=category=="Bushes"
+	-- Facing uphill (+Z), the tile to the player's left is +X.
+	local near=bush and 0 or -1
+	local cells={}
+	for row=tile.Row+near,tile.Row+1 do
+		for x=tile.X+near,tile.X+1 do
+			local cell=Plots.Index[row..":"..x]
+			if not cell or (bush and Plots.Tiles[cell].Height~=tile.Height) then return end
+			table.insert(cells,cell)
 		end
 	end
 	return cells
+end
+
+function Plots.FootprintEdges(footprint,id)
+	local plot=Plots.Tiles[id]
+	local function contains(row,x)
+		return table.find(footprint,Plots.Index[row..":"..x])~=nil
+	end
+	return contains(plot.Row,plot.X-1),contains(plot.Row,plot.X+1),
+		contains(plot.Row-1,plot.X),contains(plot.Row+1,plot.X)
 end
 
 function Plots.JumpAhead(id,x,z,dx,dz)

@@ -155,8 +155,7 @@ local function updatePlantingOutline(own,standing)
 	local tool=standing and player.Character:FindFirstChildOfClass("Tool")
 	local crop=Catalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
 	local id=standing and standing:GetAttribute("PlotId")
-	local tree=crop and crop.Category=="Saplings"
-	local footprint=crop and id and Plots.Footprint(id,tree)
+	local footprint=crop and id and Plots.Footprint(id,crop.Category)
 	local surfaces={}
 	if footprint then
 		for _,plotId in footprint do
@@ -170,8 +169,6 @@ local function updatePlantingOutline(own,standing)
 	end
 	local visible=0
 	if footprint then
-		local center=Plots.Tiles[id]
-		local radius=tree and 1 or 0
 		local width=.09
 		local half=Plots.Size/2-.04
 		for _,plotId in footprint do
@@ -179,7 +176,7 @@ local function updatePlantingOutline(own,standing)
 			local surface=surfaces[plotId]
 			local top=surface.CFrame*CFrame.new(0,surface.Size.Y/2+.065,0)
 			for _,sign in {-1,1} do
-				if plot.X==center.X+sign*radius then
+				if not surfaces[Plots.Index[plot.Row..":"..(plot.X+sign)]] then
 					visible+=1
 					outlineEdge(visible,top*CFrame.new(sign*half,0,0),Vector3.new(width,.055,2*half))
 					local nextPlot=Plots.Index[(plot.Row+1)..":"..plot.X]
@@ -190,7 +187,7 @@ local function updatePlantingOutline(own,standing)
 						outlineEdge(visible,top*CFrame.new(sign*half,rise/2,half),Vector3.new(width,math.abs(rise),width))
 					end
 				end
-				if plot.Row==center.Row+sign*radius then
+				if not surfaces[Plots.Index[(plot.Row+sign)..":"..plot.X]] then
 					visible+=1
 					outlineEdge(visible,top*CFrame.new(0,0,sign*half),Vector3.new(2*half,.055,width))
 				end

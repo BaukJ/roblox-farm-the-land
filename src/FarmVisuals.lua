@@ -5,7 +5,7 @@ local wood = Color3.fromHex("87593B")
 function World.Position(farm,id)
  local cell = farm.Folder["Plot "..id]
  local surface = cell:FindFirstChild("PlotSurface") or cell
- return surface.Position + Vector3.yAxis * (surface.Size.Y/2)
+ return Vector3.new(cell.Position.X,surface.Position.Y+surface.Size.Y/2,cell.Position.Z)
 end
 
 local function part(parent, name, size, cf, color, collide, material)
@@ -29,7 +29,8 @@ function World.PlantingTool(crop,kind)
 	tool.CanBeDropped=false
 	local tint=Color3.fromHex(crop.Color)
 	local sapling=crop.Category=="Saplings"
-	local sack=part(tool,"Handle",sapling and Vector3.new(.16,1.1,.16) or Vector3.new(.68,.78,.46),CFrame.new(),sapling and wood or Color3.fromHex("B58B59"),false,Enum.Material.Fabric)
+	local bush=crop.Category=="Bushes"
+	local sack=part(tool,"Handle",sapling and Vector3.new(.16,1.1,.16) or Vector3.new(.68,.78,.46),CFrame.new(),bush and Color3.fromHex("568543") or sapling and wood or Color3.fromHex("B58B59"),false,Enum.Material.Fabric)
 	if not sapling then sack.Shape=Enum.PartType.Ball end
 	local function detail(name,size,offset,color,shape)
 		local piece=part(tool,name,size,sack.CFrame*offset,color,false)
@@ -40,7 +41,11 @@ function World.PlantingTool(crop,kind)
 		weld.Parent=piece
 		return piece
 	end
-	if sapling then
+	if bush then
+		for i,offset in {Vector3.new(-.28,.14,0),Vector3.new(.26,.09,0),Vector3.new(0,.32,.12)} do
+			detail("Leaf cluster",Vector3.new(.55,.43,.48),CFrame.new(offset),Color3.fromHex(i==2 and "6D9E4E" or "83AE58"),Enum.PartType.Ball)
+		end
+	elseif sapling then
 		for _,side in {-1,1} do
 			detail("Leaf",Vector3.new(.46,.14,.28),CFrame.new(side*.22,.38+side*.15,0)*CFrame.Angles(0,0,side*.45),Color3.fromHex("81AE55"),Enum.PartType.Ball)
 		end
@@ -95,7 +100,7 @@ function World.Harvest(farm,id)
 	for _,node in model:GetChildren() do
 		if node.Name=="Fruit" then table.insert(pieces,{node.CFrame,node.Size,node.Color}) end
 	end
-	local center=World.Position(farm,id)
+	local center=model.PrimaryPart.Position
 	for _,viewer in game.Players:GetPlayers() do
 		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
 		if root and (root.Position-center).Magnitude<65 then
@@ -152,10 +157,14 @@ function World.Crop(farm, id, entry)
 	model:SetAttribute("ReadyAt", entry.ReadyAt)
 	model:SetAttribute("Started", entry.Started)
 	model:SetAttribute("Tint", Color3.fromHex(crop.Color))
-	model:SetAttribute("Tree", crop.Category == "Saplings")
+	model:SetAttribute("Tree", crop.Category ~= "Grains")
 	model:SetAttribute("Owner", farm.Owner.UserId)
 	model:SetAttribute("HarvestsLeft", entry.Left)
-	local pos = World.Position(farm, id)
+	local pos = World.Position(farm,id)
+	if crop.Category=="Bushes" then
+		local half=tile.Size.X/2
+		pos+=tile.CFrame:VectorToWorldSpace(Vector3.new(half,0,half))
+	end
 	local green = Color3.fromHex("68984D")
 	local anchor = part(model, "Anchor", Vector3.new(.2,.2,.2), pos + Vector3.yAxis * .2, green)
 	anchor.Transparency = 1
@@ -173,6 +182,17 @@ function World.Crop(farm, id, entry)
 			leaf(model, "Fruit", Vector3.one * .7, pos + spread + Vector3.yAxis * (5 + index % 2), fruit)
 		end
 		leaf(model, "Growth", Vector3.one * 4.6, pos + Vector3.yAxis * 8, green)
+	elseif crop.Category=="Bushes" then
+		local base=leaf(model,"Growth",Vector3.new(5.4,3.35,5.4),pos+Vector3.yAxis*1.55,Color3.fromHex("4D7841"))
+		base.CastShadow=true
+		for i=0,7 do
+			local angle=i*math.pi/4
+			local direction=Vector3.new(math.cos(angle),0,math.sin(angle))
+			local height=1.65+(i%3)*.38
+			leaf(model,"Growth",Vector3.new(2.55,2.15,2.55),pos+direction*1.85+Vector3.yAxis*height,green:Lerp(Color3.fromHex("B0C66A"),(i%3)*.18))
+			leaf(model,"Fruit",Vector3.one*.65,pos+direction*2.55+Vector3.yAxis*(height+.72),fruit)
+			leaf(model,"Fruit",Vector3.one*.43,pos+direction*2.68+Vector3.yAxis*(height+.24),fruit)
+		end
 	else
 		Grain.Field(model,crop,pos)
 	end

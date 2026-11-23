@@ -134,7 +134,7 @@ function Quests.Description(q)
  if q.Kind=="Plant" then return "Plant "..q.Target.." crops" end
  if q.Kind=="Harvest" then return "Harvest "..q.Target.." times" end
  if q.Kind=="BuyPlot" then return "Purchase "..q.Target..(q.Target==1 and " tile" or " tiles") end
- if q.Kind=="BuySeed" then return "Buy "..q.Target.." seeds or saplings" end
+ if q.Kind=="BuySeed" then return "Buy "..q.Target.." seeds, bushes or saplings" end
  if Config.FarmMode and q.Kind=="Sell" then return "Sell "..q.Target.." crops" end
  if Config.FarmMode and q.Kind=="Play" then return "Spend "..math.floor(q.Target/60).." minutes on the farm" end
  if q.Kind=="Walk" then return "Walk "..q.Target.." steps" end

@@ -653,7 +653,7 @@ local function drawInventory()
   end
  end
  if farmMode then
-  for _,category in {"Grains","Saplings"} do
+  for _,category in FarmCatalog.Categories do
    for _,crop in FarmCatalog.Order[category] do
     for _,kind in {"Seed","Produce"} do
      local key=kind..":"..crop.Id

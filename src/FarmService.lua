@@ -106,11 +106,17 @@ local function paint(runtime,id,state)
 	Market.PaintPlot(cell(runtime,id),state,plotApi)
 end
 
-local function occupy(runtime,id,footprint,isTree)
+local function occupy(runtime,id,footprint)
 	for _,index in footprint do
 		runtime.Occupied[index]=id
-		cell(runtime,index):SetAttribute("PlantOccupied",true)
-		paint(runtime,index,isTree and "Tree" or "Grain")
+		local tile=cell(runtime,index)
+		tile:SetAttribute("PlantOccupied",true)
+		if #footprint==1 then
+			paint(runtime,index,"Grain")
+		else
+			paint(runtime,index,"Bed")
+			Market.JoinBed(tile,Plots.FootprintEdges(footprint,index))
+		end
 	end
 end
 
@@ -196,13 +202,13 @@ function Farms.Bind(p,folder,map)
 		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
 		if not id or not Plots.Tiles[id] or not Plots.Owns(data,id) or not crop or type(entry.ReadyAt)~="number" or type(entry.GrowAt)~="number"
 			or type(entry.Started)~="number" or not Rules.Integer(entry.Left,crop.Harvests) or entry.Left==0 then continue end
-		local footprint=Plots.Footprint(id,crop.Category=="Saplings")
+		local footprint=Plots.Footprint(id,crop.Category)
 		if not footprint then continue end
 		local free=true
 		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
 		data.Crops[tostring(id)]=entry
-		occupy(runtime,id,footprint,crop.Category=="Saplings")
+		occupy(runtime,id,footprint)
 		Visual.Crop(runtime,id,entry)
 	end
 	for key,drop in data.Drops do
@@ -290,9 +296,8 @@ function Farms.Plant(p)
 	local id=tile and tile:GetAttribute("PlotId")
 	local data=runtime.Data
 	if not id or not Plots.Owns(data,id) then return "Stand on an owned plot on your farm." end
-	local isTree=crop.Category=="Saplings"
-	if not isTree and runtime.Occupied[id] then return "This plot is occupied." end
-	local footprint=Plots.Footprint(id,isTree)
+	if crop.Category=="Grains" and runtime.Occupied[id] then return "This plot is occupied." end
+	local footprint=Plots.Footprint(id,crop.Category)
 	if not footprint then return "Not enough space" end
 	for _,index in footprint do
 		if not Plots.Owns(data,index) or runtime.Occupied[index] then return "Not enough space" end
@@ -301,7 +306,7 @@ function Farms.Plant(p)
 	local now=workspace:GetServerTimeNow()
 	local entry=newCrop(crop,now)
 	data.Crops[tostring(id)]=entry
-	occupy(runtime,id,footprint,isTree)
+	occupy(runtime,id,footprint)
 	Visual.Crop(runtime,id,entry)
 	Quests.Record(p,"Plant",nil,1)
 	tutorial(p,data,2,crop.Id)
@@ -345,8 +350,7 @@ function Farms.Harvest(p)
 	bunch(p,"Produce",crop.Id).Value+=crop.Yield
 	entry.Left-=1
 	if entry.Left==0 then
-		local isTree=crop.Category=="Saplings"
-		for _,index in Plots.Footprint(id,isTree) do
+		for _,index in Plots.Footprint(id,crop.Category) do
 			runtime.Occupied[index]=nil
 			cell(runtime,index):SetAttribute("PlantOccupied",nil)
 			paint(runtime,index,"Dirt")

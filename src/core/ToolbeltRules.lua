@@ -28,7 +28,7 @@ function Belt.Owned(player)
  local result={}
  if Farm then
   for _,kind in {"Seed","Produce"} do
-   for _,category in {"Grains","Saplings"} do
+   for _,category in Farm.Categories do
     for _,crop in Farm.Order[category] do
      local key=kind..":"..crop.Id
      if Farm.Plantable(key) and Belt.Has(player,key) then table.insert(result,key) end

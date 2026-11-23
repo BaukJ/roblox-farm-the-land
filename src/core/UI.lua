@@ -429,6 +429,19 @@ function UI.Preview(parent,kind,color,variant)
    local seed=piece(Vector3.new(.33,.16,.22),position,i%2==0 and gold or Color3.fromHex("DCAC56"),Enum.PartType.Ball)
    seed.CFrame*=CFrame.Angles(0,i*.7,0)
   end
+ elseif kind=="FarmBush" or (variant=="Bushes" and (kind=="FarmSeed" or kind=="FarmProduce")) then
+  local berry=kind=="FarmBush" and Color3.fromHex("8872CE") or color
+  if kind=="FarmProduce" then
+   for _,offset in {Vector3.new(-.52,.68,.24),Vector3.new(.53,.72,.38),Vector3.new(.05,1.27,-.28)} do
+    piece(Vector3.one*.93,offset,berry,Enum.PartType.Ball)
+    piece(Vector3.new(.21,.09,.23),offset+Vector3.yAxis*.43,berry:Lerp(wood,.32),Enum.PartType.Ball)
+   end
+  else
+   for i,offset in {Vector3.new(-.6,.97,0),Vector3.new(.65,.85,0),Vector3.new(0,1.23,-.3),Vector3.new(.05,.68,.41)} do
+    piece(Vector3.new(1.35,1.25,1.18),offset,Color3.fromHex(i%2==0 and "588842" or "79A751"),Enum.PartType.Ball)
+    if kind=="FarmBush" then piece(Vector3.one*.29,offset+Vector3.new(.15,.29,.48),berry,Enum.PartType.Ball) end
+   end
+  end
  elseif kind=="FarmTree" then
   camera.FieldOfView=23
   rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)
