@@ -303,13 +303,17 @@ function Market.Build(map, plots, bins, api)
 		local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 		local farm=make(farms,"Folder","Farm "..slot,{})
 		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,6.3*gateScale,0),colors.Dark,E.Material.WoodPlanks)
-		for _,face in {E.NormalId.Front,E.NormalId.Back} do letters(board,"Available Farm",face) end
+		for _,face in {E.NormalId.Front,E.NormalId.Back} do letters(board,"",face) end
 		for _,x in {-6.05,6.05} do
 			part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.4*gateScale,0),colors.Dark,E.Material.Wood)
 		end
 		part(farm,"Entry landing",V.new(11.4*gateScale,.8,13.8),f*CF.new(0,-.4,5.1),colors.Stone,E.Material.Pavement)
+		local waiting=make(farm,"Model","Awaiting farmer",{})
+		local waitingFrame=f*CF.new(0,0,12+plots.Size/2)
+		part(waiting,"Stake",V.new(.28,2.5,.28),waitingFrame*CF.new(0,1.25,0),colors.Dark,E.Material.Wood,false)
+		local waitingBoard=part(waiting,"Sign",V.new(4.75,1.25,.26),waitingFrame*CF.new(0,2.25,-.16),colors.Dark,E.Material.WoodPlanks,false)
+		letters(waitingBoard,"Awaiting farmer",E.NormalId.Front)
 		for id, tile in plots.Tiles do
-			local owned=tile.UnlockRank<=plots.Start
 			local edgeDepth,edgeWidth,radius=.18,.14,.4
 			local height=tile.Height+.4-edgeDepth
 			local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
@@ -335,7 +339,7 @@ function Market.Build(map, plots, bins, api)
 						CF.new(x,-.012,z)*CF.Angles(0,0,math.pi/2),E.PartType.Cylinder)
 				end
 			end
-			Market.PaintPlot(cell,owned and "Dirt" or "Grass",api)
+			Market.PaintPlot(cell,"Grass",api)
 		end
 	end
 end

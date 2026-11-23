@@ -41,18 +41,21 @@ for index,divisor in {12,18,26,36,50,65,72,90} do
 	assert(Catalog.UnitPrice(crop)==math.round(crop.Price/divisor))
 end
 
-assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.LaterRise==1.4 and Plots.Start==5)
+assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.SecondRise==1.4 and Plots.RiseIncrease==.15 and Plots.Start==5)
 assert(#Plots.UnlockOrder==#Plots.Tiles)
 local widths={}
 for rank,id in Plots.UnlockOrder do
 	local tile=Plots.Tiles[id]
 	assert(tile.UnlockRank==rank)
-	local expectedHeight=tile.Row<=3 and 0 or 1.05+math.floor((tile.Row-4)/3)*1.4
+	local expectedHeight=0
+	for terrace=2,math.ceil(tile.Row/3) do expectedHeight+=Plots.Rise(terrace) end
 	assert(math.abs(tile.Height-expectedHeight)<.0001)
 	assert((rank<=Plots.Start)==(tile.Row==1))
 	widths[tile.Row]=(widths[tile.Row] or 0)+1
 	assert((math.abs(tile.X)+.5)*Plots.Size<(56+(tile.Row-1)*Plots.Size)*math.tan(math.pi/8))
 end
+for terrace=4,#Plots.Terraces do assert(Plots.Rise(terrace)>Plots.Rise(terrace-1)) end
+assert(math.abs(Plots.Rise(#Plots.Terraces)-2.6)<.0001)
 assert(widths[1]==5 and widths[4]==7 and widths[7]==9)
 for row=1,Plots.Depth,3 do
 	assert(widths[row]==widths[row+1] and widths[row]==widths[row+2])

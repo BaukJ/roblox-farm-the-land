@@ -1,22 +1,30 @@
-local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, LaterRise = 1.4, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, RiseIncrease = .15, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
 Plots.Depth = #widths*3
 
-local function add(x, row, terrace)
+function Plots.Rise(terrace)
+	if terrace<=1 then return 0 end
+	if terrace==2 then return Plots.FirstRise end
+	return Plots.SecondRise+(terrace-3)*Plots.RiseIncrease
+end
+
+local function add(x, row, terrace, height)
 	local id = #Plots.Tiles+1
-	Plots.Tiles[id] = {X=x, Row=row, Height=terrace==1 and 0 or Plots.FirstRise+(terrace-2)*Plots.LaterRise, Terrace=terrace, UnlockRank=id}
+	Plots.Tiles[id] = {X=x, Row=row, Height=height, Terrace=terrace, UnlockRank=id}
 	Plots.Index[row..":"..x] = id
 	Plots.UnlockOrder[id] = id
 	table.insert(Plots.Terraces[terrace],id)
 end
 
 for index in widths do Plots.Terraces[index]={} end
+local height=0
 for row=1,Plots.Depth do
 	local terrace=math.ceil(row/3)
-	add(0,row,terrace)
+	if row%3==1 then height+=Plots.Rise(terrace) end
+	add(0,row,terrace,height)
 	for x=1,(widths[terrace]-1)/2 do
-		add(-x,row,terrace)
-		add(x,row,terrace)
+		add(-x,row,terrace,height)
+		add(x,row,terrace,height)
 	end
 end
 

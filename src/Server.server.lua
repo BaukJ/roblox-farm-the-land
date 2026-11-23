@@ -69,6 +69,13 @@ require(script.Parent.TeleportCrystals).Start()
 local assigned={}
 local function setFarmName(farm, text)
  for _,gui in farm["Entrance sign"]:GetChildren() do gui.Caption.Text=text end
+ local waiting=farm:FindFirstChild("Awaiting farmer")
+ if waiting then
+  for _,item in waiting:GetDescendants() do
+   if item:IsA("BasePart") then item.Transparency=text=="" and 0 or 1
+   elseif item:IsA("SurfaceGui") then item.Enabled=text=="" end
+  end
+ end
 end
 local function assignFarm(player)
  for _,farm in map.Farms:GetChildren() do
@@ -86,7 +93,7 @@ Players.PlayerRemoving:Connect(function(player)
  Farm.Release(player)
  assigned[player]=nil
  farm:SetAttribute("Owner",nil)
- setFarmName(farm,"Available Farm")
+ setFarmName(farm,"")
 end)
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)

@@ -145,12 +145,12 @@ local function refreshFrontier(runtime)
 	end
 end
 
-local function resetPlotAppearance(runtime)
+local function resetPlotAppearance(runtime,vacant)
 	for id in Plots.Tiles do
 		local tile=cell(runtime,id)
 		tile:SetAttribute("FarmBuyable",nil)
 		if Plots.Owns(runtime.Data,id) then
-			paint(runtime,id,id<=Plots.Start and "Dirt" or "Grass")
+			paint(runtime,id,not vacant and id<=Plots.Start and "Dirt" or "Grass")
 		end
 	end
 end
@@ -223,7 +223,7 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
-	resetPlotAppearance(runtime)
+	resetPlotAppearance(runtime,true)
 	clear(runtime)
 	active[p]=nil
 end

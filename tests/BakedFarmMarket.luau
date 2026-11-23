@@ -6,6 +6,12 @@ assert(map:GetAttribute("FarmMarket") and not map:FindFirstChild("ExplorationRoo
 assert(#map.Farms:GetChildren()==8 and map:FindFirstChild("Crops"))
 for _,farm in map.Farms:GetChildren() do
 	local sign=farm["Entrance sign"]
+	for _,face in sign:GetChildren() do assert(face.Caption.Text=="") end
+	local waiting=farm["Awaiting farmer"]
+	assert(waiting.Sign.Sign.Caption.Text=="Awaiting farmer" and #waiting:GetChildren()==2)
+	local center=farm["Plot "..plots.Index["1:0"]].PlotSurface.CFrame.Position
+	local stake=waiting.Stake.CFrame.Position
+	assert(math.abs(center.X-stake.X)<.001 and math.abs(center.Z-stake.Z)<.001)
 	assert(math.abs(sign.Size.X-20.1)<.001 and math.abs(sign.Size.Y-2.625)<.001)
 	local posts={}
 	for _,part in farm:GetChildren() do
@@ -22,8 +28,7 @@ for _,farm in map.Farms:GetChildren() do
 		assert(math.abs(surface.CFrame.Position.Y+surface.Size.Y/2-tile.Height)<.001)
 		assert(surface.Size.X<part.Size.X and surface.Size.Z<part.Size.Z)
 		assert(math.abs(part.CFrame.Position.Y+part.Size.Y/2-(tile.Height-.18))<.001)
-		local owned=tile.UnlockRank<=plots.Start
-		assert(part:GetAttribute("FarmOwned")==owned and part:GetAttribute("FarmSurface")== (owned and "Dirt" or "Grass"))
+		assert(part:GetAttribute("FarmOwned")==false and part:GetAttribute("FarmSurface")=="Grass")
 		assert(not part:FindFirstChild("Furrow") and part.Material==r.Enum.Material.Grass)
 		local corners=0
 		for _,top in part:GetChildren() do
@@ -33,7 +38,7 @@ for _,farm in map.Farms:GetChildren() do
 			end
 		end
 		assert(corners==4)
-		assert(surface.Material==(owned and r.Enum.Material.Ground or r.Enum.Material.Grass))
+		assert(surface.Material==r.Enum.Material.Grass)
 	end
 end
 for _,id in {"BinLeft","BinRight"} do
@@ -79,4 +84,4 @@ for step=1,8 do
 	local stair=farmers["Farmers stair "..step]
 	assert(stair.CanCollide and math.abs(stair.CFrame.Position.Y+stair.Size.Y/2-(floorY-step*5.525/8))<.001)
 end
-print("PASS: eight baked farms, unlocked furrows, smaller bins and Farmers doorway")
+print("PASS: eight green vacant farms, awaiting signs, smaller bins and Farmers doorway")

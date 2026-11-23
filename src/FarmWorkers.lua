@@ -1,5 +1,7 @@
 local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmerCatalog)
+local Plots=require(Shared.FarmPlots)
+local groundProbe=math.max(2,Plots.Rise(#Plots.Terraces)+.2)
 local Visual=require(script.Parent.FarmVisuals)
 local Workers={}
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
@@ -119,7 +121,7 @@ local function walk(runtime,worker,dt)
 		local travel=math.min(budget,delta.Magnitude)
 		if travel>.001 then
 			local flat=current+delta.Unit*travel
-			local hit=workspace:Raycast(flat+Vector3.yAxis*2,-Vector3.yAxis*9,runtime.WorkerRay)
+			local hit=workspace:Raycast(flat+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,runtime.WorkerRay)
 			local y=hit and hit.Position.Y or current.Y
 			worker.Position=Vector3.new(flat.X,y,flat.Z)
 			local frame=CFrame.lookAt(worker.Position,worker.Position+delta.Unit)
