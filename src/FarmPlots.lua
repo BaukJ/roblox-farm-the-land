@@ -17,14 +17,19 @@ local function add(x, row, terrace, height)
 end
 
 for index in widths do Plots.Terraces[index]={} end
-local height=0
+local heights={0}
+for terrace=2,#widths do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
+local function addColumn(x,row,terrace)
+	-- The middle of the fifth terrace continues the fourth terrace underneath its raised wings.
+	local level=terrace==5 and math.abs(x)<=1 and 4 or terrace
+	add(x,row,level,heights[level])
+end
 for row=1,Plots.Depth do
 	local terrace=math.ceil(row/3)
-	if row%3==1 then height+=Plots.Rise(terrace) end
-	add(0,row,terrace,height)
+	addColumn(0,row,terrace)
 	for x=1,(widths[terrace]-1)/2 do
-		add(-x,row,terrace,height)
-		add(x,row,terrace,height)
+		addColumn(-x,row,terrace)
+		addColumn(x,row,terrace)
 	end
 end
 
@@ -75,6 +80,24 @@ function Plots.Footprint(id, tree)
 		end
 	end
 	return cells
+end
+
+function Plots.JumpAhead(id,x,z,dx,dz)
+	local tile=Plots.Tiles[id]
+	local half=Plots.Size/2
+	local xStep=dx<0 and -1 or 1
+	local zStep=dz<0 and -1 or 1
+	local toX=math.abs(dx)>.01 and (xStep*half-x)/dx or math.huge
+	local toZ=math.abs(dz)>.01 and (zStep*half-z)/dz or math.huge
+	local nextX,nextRow=tile.X,tile.Row
+	local distance
+	if toX<toZ then nextX+=xStep;distance=toX else nextRow+=zStep;distance=toZ end
+	if distance<0 or distance==math.huge then return end
+	local nextTile=Plots.Tiles[Plots.Index[nextRow..":"..nextX]]
+	if not nextTile then return end
+	local rise=nextTile.Height-tile.Height
+	if math.abs(rise-Plots.UpperRise)>.001 then return end
+	return distance,rise
 end
 
 local groundRay

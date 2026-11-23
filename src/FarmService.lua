@@ -513,6 +513,25 @@ function Farms.StartWorkers()
 	end)
 end
 
+function Farms.BuyLedge(p)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	local data=runtime.Data
+	local terrace=Plots.ActiveTerrace(data)
+	if not terrace then return "You already own every ledge." end
+	local bought=0
+	for _,id in Plots.Terraces[terrace] do
+		if not Plots.Owns(data,id) then
+			data.ExtraPlots[tostring(id)]=true
+			paint(runtime,id,"Dirt")
+			bought+=1
+		end
+	end
+	refreshFrontier(runtime)
+	setState(p,runtime)
+	return "Bought ledge "..terrace.." ("..bought..(bought==1 and " tile)." or " tiles).")
+end
+
 function Farms.Warp(p)
 	local runtime=active[p]
 	if not runtime then return "No farm is available." end

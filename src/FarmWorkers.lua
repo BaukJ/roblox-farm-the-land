@@ -54,6 +54,25 @@ function Workers.Clear(runtime)
 	table.clear(runtime.Workers)
 end
 
+local function farmPath(runtime,id)
+	local tile=Plots.Tiles[id]
+	local position=Visual.Position(runtime,id)
+	local path={}
+	local function via(row,x)
+		table.insert(path,Visual.Position(runtime,Plots.Index[row..":"..x]))
+	end
+	if tile.Row>=16 then
+		local side=tile.X<0 and -2 or 2
+		via(12,0)
+		via(12,side)
+		via(16,side)
+		via(16,0)
+	end
+	via(tile.Row,0)
+	table.insert(path,position)
+	return path
+end
+
 local function startRoute(runtime,worker,stop,target)
 	local map=runtime.Map
 	local home=map.FarmerHome.Position
@@ -81,6 +100,8 @@ local function startRoute(runtime,worker,stop,target)
 		table.insert(route,exit)
 		table.insert(route,stairs)
 	elseif worker.Stop=="Plot" then
+		local path=farmPath(runtime,worker.LastPlot)
+		for i=#path-1,1,-1 do table.insert(route,path[i]) end
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
 		table.insert(route,approach)
 		if bypass then table.insert(route,boardBypass) end
@@ -94,10 +115,7 @@ local function startRoute(runtime,worker,stop,target)
 		if bypass then table.insert(route,boardBypass) end
 		table.insert(route,approach)
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
-		local tile=Visual.Position(runtime,target)
-		local localTile=landing:PointToObjectSpace(tile)
-		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,localTile.Y,localTile.Z)))
-		table.insert(route,tile)
+		for _,point in farmPath(runtime,target) do table.insert(route,point) end
 	elseif stop=="Sell" then
 		table.insert(route,Vector3.new(sell.X,hub.Y,sell.Z-1.5))
 	else
@@ -136,6 +154,7 @@ local function walk(runtime,worker,dt)
 		budget-=travel
 	end
 	worker.Stop=worker.Destination
+	if worker.Stop=="Plot" then worker.LastPlot=worker.Target end
 	worker.Route=nil
 	return true
 end
