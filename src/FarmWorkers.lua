@@ -61,14 +61,14 @@ local function farmPath(runtime,id)
 	local function via(row,x)
 		table.insert(path,Visual.Position(runtime,Plots.Index[row..":"..x]))
 	end
-	if tile.Row>=16 then
-		local side=tile.X<0 and -2 or 2
-		via(12,0)
-		via(12,side)
-		via(16,side)
-		via(16,0)
+	local column=0
+	if tile.Row>Plots.CenterLastRow or (tile.Row>=Plots.CenterFirstRow and math.abs(tile.X)>1) then
+		column=tile.X<0 and -2 or 2
+		local approachRow=Plots.CenterFirstRow-1
+		via(approachRow,0)
+		via(approachRow,column)
 	end
-	via(tile.Row,0)
+	via(tile.Row,column)
 	table.insert(path,position)
 	return path
 end

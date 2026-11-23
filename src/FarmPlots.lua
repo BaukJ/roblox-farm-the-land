@@ -1,11 +1,15 @@
-local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2.2, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+Plots.CenterFirstRow = 13
+Plots.CenterLastRow = 18
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
 Plots.Depth = #widths*3
 
 function Plots.Rise(terrace)
 	if terrace<=1 then return 0 end
 	if terrace==2 then return Plots.FirstRise end
-	return terrace==3 and Plots.SecondRise or Plots.UpperRise
+	if terrace==3 then return Plots.SecondRise end
+	if terrace==4 then return Plots.ThirdRise end
+	return Plots.UpperRise
 end
 
 local function add(x, row, terrace, height)
@@ -20,8 +24,9 @@ for index in widths do Plots.Terraces[index]={} end
 local heights={0}
 for terrace=2,#widths do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
 local function addColumn(x,row,terrace)
-	-- The middle of the fifth terrace continues the fourth terrace underneath its raised wings.
-	local level=terrace==5 and math.abs(x)<=1 and 4 or terrace
+	-- Keep the center at fourth-terrace height between both sets of raised wings.
+	local inCenter=row>=Plots.CenterFirstRow and row<=Plots.CenterLastRow and math.abs(x)<=1
+	local level=inCenter and 4 or terrace
 	add(x,row,level,heights[level])
 end
 for row=1,Plots.Depth do
@@ -96,7 +101,7 @@ function Plots.JumpAhead(id,x,z,dx,dz)
 	local nextTile=Plots.Tiles[Plots.Index[nextRow..":"..nextX]]
 	if not nextTile then return end
 	local rise=nextTile.Height-tile.Height
-	if math.abs(rise-Plots.UpperRise)>.001 then return end
+	if rise<=Plots.SecondRise+.001 or rise>Plots.UpperRise+.001 then return end
 	return distance,rise
 end
 
