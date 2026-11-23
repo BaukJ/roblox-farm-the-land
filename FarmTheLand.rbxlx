@@ -1212,7 +1212,6 @@ function View.Shop(context,page)
 		UI.TutorialGlow(grains,context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
 		categoryButton(&quot;Bushes&quot;)
 		categoryButton(&quot;Saplings&quot;)
-		jump(&quot;Items&quot;,&quot;Items&quot;)
 		return
 	end
 	jump(&quot;‹ Shop&quot;,nil)
@@ -5345,6 +5344,7 @@ function Service.RequestCoinChest(player,kind)
  return message
 end
 function Service.RequestOrb(player,kind)
+ if GameConfig.FarmMode then return end
  if kind~=&quot;TeleportCrystal&quot; and kind~=&quot;TeleportCrystalPack&quot; then return end
  if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Your bag is full. Make room for a village teleport orb.&quot; end
  local _,message=Service.BuyWithGems(player,kind)
@@ -19364,12 +19364,12 @@ local function drawUpgrades(page)
  if mode==&quot;Temple&quot; and not farmMode then
   UI.Text(footer,&quot;Offer coins and ores to deepen your mining gifts.&quot;,UDim2.fromScale(1,1));return
  end
- if not warehousePage and (not farmMode or mode==&quot;Items&quot;) then
+ if not warehousePage and not farmMode then
  for _,kind in {&quot;TeleportCrystal&quot;,&quot;TeleportCrystalPack&quot;} do
   local definition=CommerceConfig.Products[kind]
   local row,text,cost=tile(grid,&quot;Buy&quot;..kind,kind,Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
-   text.Text=farmMode and (kind==&quot;TeleportCrystal&quot; and &quot;Teleport orb&quot; or &quot;Teleport orbs ×3&quot;) or definition.Name
+   text.Text=definition.Name
    cost.Text=gemPrice(definition)
   end)
  end
@@ -19893,11 +19893,8 @@ render=function()
  updateHeader()
  if farmMode and mode==&quot;Pickaxes&quot; then
   local function navigate(page) shopPage=page;body.CanvasPosition=Vector2.zero;render() end
-  if shopPage==&quot;Items&quot; then
-   UI.Button(UI.Row(body,48),&quot;‹ Shop&quot;,UDim2.fromScale(1,1),nil,function() navigate(nil) end)
-   drawUpgrades(&quot;Items&quot;)
-  else FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
-   Info=function(crop) showCropDetails(crop,true) end},shopPage) end
+  FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
+   Info=function(crop) showCropDetails(crop,true) end},shopPage)
  elseif farmMode and mode==&quot;Farmers&quot; then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode==&quot;Sell&quot; then

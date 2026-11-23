@@ -175,7 +175,6 @@ function View.Shop(context,page)
 		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==1)
 		categoryButton("Bushes")
 		categoryButton("Saplings")
-		jump("Items","Items")
 		return
 	end
 	jump("‹ Shop",nil)

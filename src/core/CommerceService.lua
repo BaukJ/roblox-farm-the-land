@@ -107,6 +107,7 @@ function Service.RequestCoinChest(player,kind)
  return message
 end
 function Service.RequestOrb(player,kind)
+ if GameConfig.FarmMode then return end
  if kind~="TeleportCrystal" and kind~="TeleportCrystalPack" then return end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Your bag is full. Make room for a village teleport orb." end
  local _,message=Service.BuyWithGems(player,kind)

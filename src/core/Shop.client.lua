@@ -360,12 +360,12 @@ local function drawUpgrades(page)
  if mode=="Temple" and not farmMode then
   UI.Text(footer,"Offer coins and ores to deepen your mining gifts.",UDim2.fromScale(1,1));return
  end
- if not warehousePage and (not farmMode or mode=="Items") then
+ if not warehousePage and not farmMode then
  for _,kind in {"TeleportCrystal","TeleportCrystalPack"} do
   local definition=CommerceConfig.Products[kind]
   local row,text,cost=tile(grid,"Buy"..kind,kind,Color3.fromRGB(133,123,230),function() request(kind) end)
   watch(function()
-   text.Text=farmMode and (kind=="TeleportCrystal" and "Teleport orb" or "Teleport orbs ×3") or definition.Name
+   text.Text=definition.Name
    cost.Text=gemPrice(definition)
   end)
  end
@@ -889,11 +889,8 @@ render=function()
  updateHeader()
  if farmMode and mode=="Pickaxes" then
   local function navigate(page) shopPage=page;body.CanvasPosition=Vector2.zero;render() end
-  if shopPage=="Items" then
-   UI.Button(UI.Row(body,48),"‹ Shop",UDim2.fromScale(1,1),nil,function() navigate(nil) end)
-   drawUpgrades("Items")
-  else FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
-   Info=function(crop) showCropDetails(crop,true) end},shopPage) end
+  FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
+   Info=function(crop) showCropDetails(crop,true) end},shopPage)
  elseif farmMode and mode=="Farmers" then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode=="Sell" then
