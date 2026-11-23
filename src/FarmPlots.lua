@@ -1,4 +1,4 @@
-local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2.2, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2.5, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 Plots.CenterFirstRow = 13
 Plots.CenterLastRow = 18
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
@@ -9,6 +9,7 @@ function Plots.Rise(terrace)
 	if terrace==2 then return Plots.FirstRise end
 	if terrace==3 then return Plots.SecondRise end
 	if terrace==4 then return Plots.ThirdRise end
+	if terrace==5 then return Plots.FourthRise end
 	return Plots.UpperRise
 end
 
