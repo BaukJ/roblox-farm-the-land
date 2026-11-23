@@ -41,13 +41,15 @@ for index,divisor in {12,18,26,36,50,65,72,90} do
 	assert(Catalog.UnitPrice(crop)==math.round(crop.Price/divisor))
 end
 
-assert(Plots.Size==8 and Plots.Step==1.05 and Plots.Start==15)
+assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.LaterRise==1.4 and Plots.Start==5)
 assert(#Plots.UnlockOrder==#Plots.Tiles)
 local widths={}
 for rank,id in Plots.UnlockOrder do
 	local tile=Plots.Tiles[id]
 	assert(tile.UnlockRank==rank)
-	assert(tile.Height==math.floor((tile.Row-1)/3)*Plots.Step)
+	local expectedHeight=tile.Row<=3 and 0 or 1.05+math.floor((tile.Row-4)/3)*1.4
+	assert(math.abs(tile.Height-expectedHeight)<.0001)
+	assert((rank<=Plots.Start)==(tile.Row==1))
 	widths[tile.Row]=(widths[tile.Row] or 0)+1
 	assert((math.abs(tile.X)+.5)*Plots.Size<(56+(tile.Row-1)*Plots.Size)*math.tan(math.pi/8))
 end
@@ -61,6 +63,11 @@ assert(#Plots.Footprint(Plots.Index["2:0"],true)==9)
 assert(#Plots.Tiles>=335)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
+assert(level==1 and count==0 and Plots.Cost(level,count)==4)
+assert(Plots.CanBuy(fresh,Plots.Index["2:0"],level) and not Plots.CanBuy(fresh,Plots.Index["4:0"],level))
+for purchased=0,8 do assert(Plots.Cost(1,purchased+1)>Plots.Cost(1,purchased)) end
+for _,id in Plots.Terraces[1] do if id>Plots.Start then fresh.ExtraPlots[tostring(id)]=true end end
+level,count=Plots.ActiveTerrace(fresh)
 assert(level==2 and count==0 and Plots.Cost(level,count)==40)
 assert(Plots.Cost(2,1)>40 and Plots.Cost(3,0)==400)
 local edge=Plots.Index["4:2"]

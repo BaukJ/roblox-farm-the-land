@@ -1,10 +1,10 @@
-local Plots = {Start = 15, LayoutVersion = 4, Size = 8, Step = 1.05, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, LaterRise = 1.4, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 local widths = {5,7,9,9,11,11,13,13,15,15,15}
 Plots.Depth = #widths*3
 
 local function add(x, row, terrace)
 	local id = #Plots.Tiles+1
-	Plots.Tiles[id] = {X=x, Row=row, Height=(terrace-1)*Plots.Step, Terrace=terrace, UnlockRank=id}
+	Plots.Tiles[id] = {X=x, Row=row, Height=terrace==1 and 0 or Plots.FirstRise+(terrace-2)*Plots.LaterRise, Terrace=terrace, UnlockRank=id}
 	Plots.Index[row..":"..x] = id
 	Plots.UnlockOrder[id] = id
 	table.insert(Plots.Terraces[terrace],id)
@@ -37,7 +37,7 @@ function Plots.ActiveTerrace(data)
 	for terrace,ids in Plots.Terraces do
 		local owned=0
 		for _,id in ids do if Plots.Owns(data,id) then owned+=1 end end
-		if owned<#ids then return terrace,owned end
+		if owned<#ids then return terrace,owned-(terrace==1 and Plots.Start or 0) end
 	end
 end
 
@@ -50,7 +50,8 @@ function Plots.CanBuy(data,id,terrace)
 end
 
 function Plots.Cost(terrace,purchasedOnTerrace)
-	return math.round(40 * 10 ^ math.max(0,terrace-2) * 1.065 ^ purchasedOnTerrace)
+	local base=4*10^(terrace-1)
+	return math.max(base+purchasedOnTerrace,math.round(base*1.065^purchasedOnTerrace))
 end
 
 function Plots.Footprint(id, tree)
