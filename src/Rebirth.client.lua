@@ -128,8 +128,14 @@ render=function()
 		grid.AutomaticSize=Enum.AutomaticSize.Y
 		grid.BackgroundTransparency=1
 		grid.Parent=list
+		local padding=Instance.new("UIPadding",grid)
+		padding.PaddingLeft=UDim.new(0,6)
+		padding.PaddingRight=UDim.new(0,6)
+		padding.PaddingTop=UDim.new(0,6)
+		padding.PaddingBottom=UDim.new(0,6)
 		local layout=Instance.new("UIGridLayout",grid)
-		layout.CellSize=UDim2.new(.5,-5,0,130)
+		layout.FillDirectionMaxCells=2
+		layout.CellSize=UDim2.new(.5,-6,0,130)
 		layout.CellPadding=UDim2.fromOffset(10,10)
 		layout.SortOrder=Enum.SortOrder.LayoutOrder
 		for index,category in {"Grains","Bushes","Saplings","Farmers"} do
