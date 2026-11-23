@@ -6138,7 +6138,23 @@ function Debug.Allowed(player)
  return RunService:IsStudio() or Config.AdminUserIds[player.UserId]==true
 end
 local function execute(player,action,value)
- if action==&quot;God&quot; then
+ if action==&quot;God&quot; and Config.FarmMode then
+  local farm=require(script.Parent.FarmService)
+  if not farm.GrantRebirth(player,10,0) then return &quot;No farm is available.&quot; end
+  for _,grant in {&quot;RebirthTokens&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;Money&quot;,&quot;CompleteTutorial&quot;} do
+   execute(player,grant)
+  end
+  for _=1,4 do execute(player,&quot;BuyLedge&quot;) end
+  return &quot;God grants applied.&quot;
+ elseif action==&quot;RebirthPlusOne&quot; and Config.FarmMode then
+  local granted=require(script.Parent.FarmService).GrantRebirth(player,1,0)
+  return granted and &quot;Added 1 rebirth.&quot; or &quot;No farm is available.&quot;
+ elseif action==&quot;CompleteQuests&quot; and Config.FarmMode then
+  return require(script.Parent.QuestService).CompleteAll(player)
+ elseif action==&quot;RebirthTokens&quot; and Config.FarmMode then
+  local granted=require(script.Parent.FarmService).GrantRebirth(player,0,1000)
+  return granted and &quot;Added 1,000 Rebirth Tokens.&quot; or &quot;No farm is available.&quot;
+ elseif action==&quot;God&quot; then
   for _,grant in {&quot;CompleteTutorial&quot;,&quot;MaxLevel&quot;,&quot;TempleUpgrades&quot;,&quot;ItemUpgrades&quot;,&quot;WarehouseUpgrades&quot;,&quot;Energy&quot;,&quot;Money&quot;,&quot;Ores&quot;,&quot;Pickaxe&quot;,&quot;Orb&quot;,&quot;EnergyDrink&quot;} do
    execute(player,grant)
   end
@@ -7955,6 +7971,16 @@ function Farms.StartWorkers()
 			end
 		end
 	end)
+end
+
+function Farms.GrantRebirth(p,rebirths,tokens)
+	local runtime=active[p]
+	if not runtime then return false end
+	local data=runtime.Data
+	data.Rebirths=math.min(1e9,data.Rebirths+rebirths)
+	data.Tokens=math.min(1e12,data.Tokens+tokens)
+	setState(p,runtime)
+	return true
 end
 
 function Farms.BuyLedge(p)
@@ -11553,6 +11579,14 @@ function Service.Record(player,kind,ore,amount,now)
  local state=Service.Ensure(player,now);if not state then return end
  if Rules.Advance(state,kind,ore,amount) then write(player,state) end
 end
+function Service.CompleteAll(player)
+ if not Config.FarmMode then return end
+ local state=Service.Ensure(player)
+ if not state then return end
+ for _,quest in state.Rows do quest.Progress=quest.Target end
+ write(player,state)
+ return &quot;All daily quests are ready to claim.&quot;
+end
 function Service.Claim(player,index,clock,expectedDay)
  if busy[player] or not player:GetAttribute(&quot;ProfileReady&quot;) then return &quot;Your quest journal is busy. Try again in a moment.&quot; end
  if index~=&quot;Chest&quot; and (typeof(index)~=&quot;number&quot; or index%1~=0 or index&lt;1 or index&gt;10) then return &quot;Choose a quest reward.&quot; end
@@ -12834,9 +12868,9 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;Debug&quot; then
-  if not table.find({&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;BuyLedge&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;},a) then return end
+  if not table.find({&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;BuyLedge&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;,&quot;God&quot;,&quot;RebirthPlusOne&quot;,&quot;RebirthTokens&quot;,&quot;CompleteQuests&quot;},a) then return end
   message=Debug.Execute(player,a,b)
-  if a==&quot;Gems&quot; and message then task.spawn(Profiles.Save,player,false) end
+  if message and (a==&quot;Gems&quot; or a==&quot;God&quot; or a==&quot;RebirthPlusOne&quot; or a==&quot;RebirthTokens&quot; or a==&quot;CompleteQuests&quot;) then task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;TutorialSeen&quot; then
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
@@ -16058,6 +16092,7 @@ local function addAction(label,action,callback)
    if skip then skip:Fire(action~=&quot;LevelUp&quot;) end
   end
   mining.GameRequest:FireServer(&quot;Debug&quot;,action)
+  if Config.FarmMode and action==&quot;God&quot; then player:SetAttribute(&quot;LocalDebugEnabled&quot;,false) end
  end)
  button.Name=action;button.LayoutOrder=actionCount
  return button
@@ -16070,6 +16105,9 @@ end
 if Config.FarmMode then
  addAction(&quot;Warp&quot;,&quot;Warp&quot;)
  addAction(&quot;Buy ledge&quot;,&quot;BuyLedge&quot;)
+ addAction(&quot;Rebirth +1&quot;,&quot;RebirthPlusOne&quot;)
+ addAction(&quot;Rebirth tokens\n+1000&quot;,&quot;RebirthTokens&quot;)
+ addAction(&quot;Complete all quests&quot;,&quot;CompleteQuests&quot;)
 end
 local fly=addAction(&quot;Fly: OFF&quot;,&quot;Fly&quot;)
 local armedUntil=0;local reset
@@ -16143,7 +16181,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={BuyLedge=true,Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,Orb=true,SummonPedlar=true}
+ local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then

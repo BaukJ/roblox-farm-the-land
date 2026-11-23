@@ -554,6 +554,16 @@ function Farms.StartWorkers()
 	end)
 end
 
+function Farms.GrantRebirth(p,rebirths,tokens)
+	local runtime=active[p]
+	if not runtime then return false end
+	local data=runtime.Data
+	data.Rebirths=math.min(1e9,data.Rebirths+rebirths)
+	data.Tokens=math.min(1e12,data.Tokens+tokens)
+	setState(p,runtime)
+	return true
+end
+
 function Farms.BuyLedge(p)
 	local runtime=active[p]
 	if not runtime then return "No farm is available." end

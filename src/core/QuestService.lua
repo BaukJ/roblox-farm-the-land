@@ -39,6 +39,14 @@ function Service.Record(player,kind,ore,amount,now)
  local state=Service.Ensure(player,now);if not state then return end
  if Rules.Advance(state,kind,ore,amount) then write(player,state) end
 end
+function Service.CompleteAll(player)
+ if not Config.FarmMode then return end
+ local state=Service.Ensure(player)
+ if not state then return end
+ for _,quest in state.Rows do quest.Progress=quest.Target end
+ write(player,state)
+ return "All daily quests are ready to claim."
+end
 function Service.Claim(player,index,clock,expectedDay)
  if busy[player] or not player:GetAttribute("ProfileReady") then return "Your quest journal is busy. Try again in a moment." end
  if index~="Chest" and (typeof(index)~="number" or index%1~=0 or index<1 or index>10) then return "Choose a quest reward." end

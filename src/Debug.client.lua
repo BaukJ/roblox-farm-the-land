@@ -20,6 +20,7 @@ local function addAction(label,action,callback)
    if skip then skip:Fire(action~="LevelUp") end
   end
   mining.GameRequest:FireServer("Debug",action)
+  if Config.FarmMode and action=="God" then player:SetAttribute("LocalDebugEnabled",false) end
  end)
  button.Name=action;button.LayoutOrder=actionCount
  return button
@@ -32,6 +33,9 @@ end
 if Config.FarmMode then
  addAction("Warp","Warp")
  addAction("Buy ledge","BuyLedge")
+ addAction("Rebirth +1","RebirthPlusOne")
+ addAction("Rebirth tokens\n+1000","RebirthTokens")
+ addAction("Complete all quests","CompleteQuests")
 end
 local fly=addAction("Fly: OFF","Fly")
 local armedUntil=0;local reset
@@ -105,7 +109,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
 if Config.FarmMode then
- local allowed={BuyLedge=true,Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,Orb=true,SummonPedlar=true}
+ local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA("GuiButton") then

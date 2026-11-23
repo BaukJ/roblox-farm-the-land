@@ -10,7 +10,23 @@ function Debug.Allowed(player)
  return RunService:IsStudio() or Config.AdminUserIds[player.UserId]==true
 end
 local function execute(player,action,value)
- if action=="God" then
+ if action=="God" and Config.FarmMode then
+  local farm=require(script.Parent.FarmService)
+  if not farm.GrantRebirth(player,10,0) then return "No farm is available." end
+  for _,grant in {"RebirthTokens","Gems","Orb","Money","CompleteTutorial"} do
+   execute(player,grant)
+  end
+  for _=1,4 do execute(player,"BuyLedge") end
+  return "God grants applied."
+ elseif action=="RebirthPlusOne" and Config.FarmMode then
+  local granted=require(script.Parent.FarmService).GrantRebirth(player,1,0)
+  return granted and "Added 1 rebirth." or "No farm is available."
+ elseif action=="CompleteQuests" and Config.FarmMode then
+  return require(script.Parent.QuestService).CompleteAll(player)
+ elseif action=="RebirthTokens" and Config.FarmMode then
+  local granted=require(script.Parent.FarmService).GrantRebirth(player,0,1000)
+  return granted and "Added 1,000 Rebirth Tokens." or "No farm is available."
+ elseif action=="God" then
   for _,grant in {"CompleteTutorial","MaxLevel","TempleUpgrades","ItemUpgrades","WarehouseUpgrades","Energy","Money","Ores","Pickaxe","Orb","EnergyDrink"} do
    execute(player,grant)
   end
