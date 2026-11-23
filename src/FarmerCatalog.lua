@@ -16,6 +16,14 @@ function Farmers.SlotCost(rank)
 	return 3*3^rank
 end
 
+function Farmers.Count(owned)
+	local count=0
+	for _,definition in Farmers.Order do
+		if owned[definition.Id] then count+=1 end
+	end
+	return count
+end
+
 function Farmers.Active(owned,rank)
 	local active={}
 	for i=#Farmers.Order,1,-1 do

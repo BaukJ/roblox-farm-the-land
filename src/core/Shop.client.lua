@@ -1153,6 +1153,7 @@ for _,attribute in {"Rebirths","FarmerRank"} do
  player:GetAttributeChangedSignal(attribute):Connect(function() if farmMode and mode=="Farmers" then render() end end)
 end
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" then render() else refresh() end end)
+player:GetAttributeChangedSignal("FarmersHired"):Connect(function() if farmMode and mode=="Farmers" then refresh() end end)
 cash.Changed:Connect(refresh)
 player:GetAttributeChangedSignal("Gems"):Connect(refresh)
 local toastRevision=0

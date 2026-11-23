@@ -212,6 +212,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmPlant" then message=Farm.Plant(player)
  elseif category=="FarmHarvest" then message=Farm.Harvest(player)
  elseif category=="FarmFarmerBuy" then message=Farm.BuyFarmer(player,id)
+ elseif category=="FarmFarmerFire" then message=Farm.FireFarmer(player,id)
  elseif category=="FarmFarmerSlot" then
   message=Farm.BuyFarmerSlot(player)
   if message and message:match("^You can now") then task.spawn(Profiles.Save,player,false) end
@@ -220,7 +221,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmBonus" then message=Farm.Bonus(player,id,key)
  elseif category=="FarmRebirth" then
   message=Farm.Rebirth(player)
-  if message and message:sub(1,7)=="Rebirth" then task.spawn(Profiles.Save,player,false) end
+  if message and message:sub(1,7)=="Rebirth" then
+   Positions.Forget(player);Positions.Capture(player);task.spawn(Profiles.Save,player,false)
+  end
  elseif category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
  elseif category=="Pickaxes" then return
  elseif category=="EquipPickaxe" then return

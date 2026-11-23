@@ -202,19 +202,34 @@ function View.Farmers(body,player,send,watch)
 	end
 	local rank=player:GetAttribute("FarmerRank") or 0
 	caption((rank+1).." active farmer limit • Your fastest hires work first.",50)
+	local green=Color3.fromHex("416B49")
+	local red=Color3.fromHex("824643")
+	local grey=Color3.fromHex("4C5152")
 	for _,offer in Farmers.Order do
-		local row=UI.Row(body,60)
-		UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.56,-10,1,0),UDim2.fromOffset(8,0),15)
-		local button=UI.Button(row,"",UDim2.new(.43,-8,1,-12),UDim2.new(.57,0,0,6),function()
+		local row=UI.Row(body,68)
+		UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.40,-10,1,0),UDim2.fromOffset(8,0),14)
+		local hire=UI.Button(row,"",UDim2.new(.34,-6,1,-12),UDim2.new(.40,0,0,6),function()
 			send("FarmFarmerBuy",offer.Id)
 		end)
-		button.Name="Hire_"..offer.Id
+		hire.Name="Hire_"..offer.Id
+		hire.TextSize=13
+		local fire=UI.Button(row,"Fire",UDim2.new(.26,-8,1,-12),UDim2.new(.74,0,0,6),function()
+			send("FarmFarmerFire",offer.Id)
+		end)
+		fire.Name="Fire_"..offer.Id
 		watch(function()
-			local hired=player:GetAttribute("FarmerOwned_"..offer.Id)
-			button.Text=hired and "Hired" or coins(offer.Price)
-			button.Interactable=not hired
-			button.AutoButtonColor=not hired
-			button.BackgroundColor3=not hired and player.leaderstats.Cash.Value>=offer.Price and UI.Colors.Accent or UI.Colors.Panel
+			local hired=player:GetAttribute("FarmerOwned_"..offer.Id)==true
+			local count=player:GetAttribute("FarmersHired") or 0
+			local hasSlot=count<1+rank
+			local canHire=not hired and hasSlot and player.leaderstats.Cash.Value>=offer.Price
+			local canFire=hired and count>1
+			hire.Text=hired and "Hired" or "Hire\n"..coins(offer.Price)
+			hire.Interactable=canHire
+			hire.AutoButtonColor=canHire
+			hire.BackgroundColor3=hired and grey or canHire and green or red
+			fire.Interactable=canFire
+			fire.AutoButtonColor=canFire
+			fire.BackgroundColor3=canFire and red or grey
 		end)
 	end
 end

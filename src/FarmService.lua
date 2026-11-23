@@ -35,13 +35,11 @@ local function setState(p, runtime)
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	p:SetAttribute("Rebirths",data.Rebirths)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
-	local hired=0
 	for _,worker in FarmerCatalog.Order do
 		local owned=data.Farmers[worker.Id]==true
 		p:SetAttribute("FarmerOwned_"..worker.Id,owned)
-		if owned then hired+=1 end
 	end
-	p:SetAttribute("FarmersHired",hired)
+	p:SetAttribute("FarmersHired",FarmerCatalog.Count(data.Farmers))
 end
 
 local function bunch(p,kind,id)
@@ -439,12 +437,27 @@ function Farms.BuyFarmer(p,id)
 	local data=runtime.Data
 	if data.Rebirths<1 then return "Rebirth once to unlock Farmers." end
 	if data.Farmers[id] then return "You already hired this farmer." end
+	if FarmerCatalog.Count(data.Farmers)>=1+data.FarmerRank then return "You need an open farmer slot." end
 	local cash=p.leaderstats.Cash
 	if cash.Value<offer.Price then return "You need more coins." end
 	cash.Value-=offer.Price
 	data.Farmers[id]=true
 	setState(p,runtime)
 	return offer.Name.." hired."
+end
+
+function Farms.FireFarmer(p,id)
+	local runtime=active[p]
+	local offer=FarmerCatalog.ById[id]
+	if not runtime or not offer or not Shop.Near(p,"FarmersShop") then return end
+	local data=runtime.Data
+	if not data.Farmers[id] then return end
+	if FarmerCatalog.Count(data.Farmers)<=1 then return "Keep at least one farmer." end
+	data.Farmers[id]=nil
+	data.FarmerSales[id]=nil
+	Workers.Remove(runtime,id)
+	setState(p,runtime)
+	return offer.Name.." fired."
 end
 
 function Farms.BuyFarmerSlot(p)
@@ -500,14 +513,8 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local crop=entry and Catalog.Crops[entry.Kind]
 	if not data.FarmerPlots[key] or not crop or crop.Category~="Grains" or entry.ReadyAt>now or data.FarmerSales[farmerId] then return end
 	Visual.Harvest(runtime,id)
-	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
-	entry.Left-=1
-	if entry.Left==0 then
-		data.Crops[key]=newCrop(crop,now)
-		count-=1
-	else
-		entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
-	end
+	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])-1
+	data.Crops[key]=newCrop(crop,now)
 	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
 	Visual.Crop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
@@ -640,6 +647,17 @@ function Farms.Rebirth(p)
 	table.clear(data.FarmerPlots)
 	table.clear(data.FarmerSales)
 	Sprint.Reset(p)
+	local character=p.Character
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	local spawn=runtime.Map:FindFirstChild("CampSpawn")
+	if root and humanoid and spawn then
+		humanoid.Sit=false
+		local groundOffset=spawn.Size.Y/2+math.max(3,humanoid.HipHeight+root.Size.Y/2)
+		root.CFrame=spawn.CFrame*CFrame.new(0,groundOffset,0)
+		root.AssemblyLinearVelocity=Vector3.zero
+		root.AssemblyAngularVelocity=Vector3.zero
+	end
 	setState(p,runtime)
 	return "Rebirth complete. +"..Catalog.FormatCoins(tokens).." Rebirth Tokens."
 end

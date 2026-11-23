@@ -49,6 +49,13 @@ local function hide(worker)
 	worker.Stop="Home"
 end
 
+function Workers.Remove(runtime,id)
+	local worker=runtime.Workers[id]
+	if not worker then return end
+	hide(worker)
+	runtime.Workers[id]=nil
+end
+
 function Workers.Clear(runtime)
 	for _,worker in runtime.Workers do hide(worker) end
 	table.clear(runtime.Workers)
