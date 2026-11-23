@@ -50,15 +50,20 @@ for _,id in {"BinLeft","BinRight"} do
 end
 local frame,scale=require("../src/FarmMarket").LeaderboardPlacement(r)
 assert(frame.Position.X==0 and math.abs(frame.Position.Z+22.5)<.001 and scale==.58)
-local restBenches=0
+local benchSeats={{},{}}
 for _,seat in map:GetChildren() do
 	if seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench") then
-		restBenches+=1
-		local toward=frame.Position-seat.CFrame.Position
+		assert(seat.CanTouch and not seat.Disabled)
+		table.insert(benchSeats[seat.CFrame.Position.X<0 and 1 or 2],seat)
+	end
+end
+for _,seats in benchSeats do
+	assert(#seats==2 and math.abs((seats[1].CFrame.Position-seats[2].CFrame.Position).Magnitude-4.5)<.001)
+	local toward=frame.Position-(seats[1].CFrame.Position+seats[2].CFrame.Position)/2
+	for _,seat in seats do
 		assert(seat.CFrame.LookVector:Dot(r.Vector3.new(toward.X,0,toward.Z).Unit)>.999)
 	end
 end
-assert(restBenches==2)
 local signs={}
 for _,descendant in map:GetDescendants() do
 	if descendant:IsA("TextLabel") and descendant.Name=="Caption" then signs[descendant.Text]=true end

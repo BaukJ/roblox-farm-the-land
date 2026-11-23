@@ -1,6 +1,6 @@
 local Config=require(script.Parent.Config)
 local Quests={ChestGems=100}
-local kinds={Plant=true,Harvest=true,BuySeed=true,Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
+local kinds={Plant=true,Harvest=true,BuySeed=true,BuyPlot=true,Mine=true,Ore=true,Send=true,Rest=true,Sell=true,Deposit=true,Play=true,Walk=true,Temple=true,Pickaxe=true,Bread=true,Torch=true,Collect=true,Pedlar=true}
 local visitTimes={900,1800,3600}
 local visitPrizes={[900]=12,[1800]=28,[3600]=64}
 local function integer(n,max) return typeof(n)=="number" and n==n and n>=0 and n<=max and n%1==0 end
@@ -26,7 +26,7 @@ function Quests.Generate(userId,day,level,options)
   local state={Day=day,Level=1,Chest=false,Rows={},Farm=true}
   for _,item in {
    {"Plant",random(6,10)},{"Plant",random(20,32)},{"Harvest",random(6,10)},
-   {"Harvest",random(16,24)},{"Sell",random(12,24)},{"Sell",random(40,70)},
+   {"Harvest",random(16,24)},{"Sell",random(12,24)},{"BuyPlot",random(2,4)},
    {"BuySeed",random(5,10)},{"Walk",random(400,900)},{"Rest",1},{"Play",900},
   } do
    table.insert(state.Rows,{Kind=item[1],Ore="-",Target=item[2],Reward=math.max(15,item[1]=="Play" and 175 or item[2]*2),Progress=0,Claimed=false})
@@ -92,6 +92,7 @@ function Quests.Decode(encoded)
   elseif f[1]=="Pickaxe" then local pick=Config.Pickaxes[f[2]];if not pick or requiredLevel(pick,legacy)>level then return end
   elseif f[2]~="-" then return end
   if (f[1]=="Rest" or f[1]=="Temple" or f[1]=="Pickaxe" or f[1]=="Torch" or f[1]=="Pedlar") and target~=1 then return end
+  if f[1]=="BuyPlot" and not farm then return end
   if f[1]=="Bread" and target>5 then return end
   if (f[1]=="Bread" or f[1]=="Pedlar") and level<Config.Bread.RequiredLevel or f[1]=="Torch" and not allowed.Coal or f[1]=="Collect" and level<Config.MinersLevel or f[1]=="Temple" and level<2 then return end
   table.insert(state.Rows,{Kind=f[1],Ore=f[2],Target=target,Reward=reward,Progress=progress,Claimed=f[6]=="1"})
@@ -132,6 +133,7 @@ end
 function Quests.Description(q)
  if q.Kind=="Plant" then return "Plant "..q.Target.." crops" end
  if q.Kind=="Harvest" then return "Harvest "..q.Target.." times" end
+ if q.Kind=="BuyPlot" then return "Purchase "..q.Target..(q.Target==1 and " tile" or " tiles") end
  if q.Kind=="BuySeed" then return "Buy "..q.Target.." seeds or saplings" end
  if Config.FarmMode and q.Kind=="Sell" then return "Sell "..q.Target.." crops" end
  if Config.FarmMode and q.Kind=="Play" then return "Spend "..math.floor(q.Target/60).." minutes on the farm" end

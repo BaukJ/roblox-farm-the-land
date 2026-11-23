@@ -282,14 +282,17 @@ function Market.Build(map, plots, bins, api)
 	for _,x in {-17,17} do
 		local seatPosition=V.new(x,floorY,0)
 		local frame=CF.lookAt(seatPosition,V.new(0,floorY,leaderboardZ))
-		make(map,"Seat","Rest Bench",{
-			Size=V.new(6,.5,2.4),CFrame=frame*CF.new(0,1.35,0),Color=C.fromHex(colors.Wood),
-			Material=E.Material.WoodPlanks,Anchored=true,
-		}):SetAttribute("EnergyRestBench",true)
-		for _,leg in {-2.25,2.25} do
+		local benchWidth=9
+		for _,side in {-1,1} do
+			make(map,"Seat","Rest Bench",{
+				Size=V.new(benchWidth/2-.06,.5,2.4),CFrame=frame*CF.new(side*benchWidth/4,1.35,0),
+				Color=C.fromHex(colors.Wood),Material=E.Material.WoodPlanks,Anchored=true,CanTouch=true,
+			}):SetAttribute("EnergyRestBench",true)
+		end
+		for _,leg in {-3.75,3.75} do
 			part(market,"Bench foot",V.new(.55,1.25,2),frame*CF.new(leg,.625,0),colors.Dark,E.Material.Wood)
 		end
-		part(market,"Bench back",V.new(6,1.2,.4),frame*CF.new(0,2,1.05),colors.Wood,E.Material.WoodPlanks)
+		part(market,"Bench back",V.new(benchWidth,1.2,.4),frame*CF.new(0,2,1.05),colors.Wood,E.Material.WoodPlanks)
 	end
 	bins.Build(map,{
 		{Name="BinLeft",Position=V.new(-26,floorY,-6),Scale=.66},

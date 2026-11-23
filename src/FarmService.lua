@@ -324,6 +324,7 @@ function Farms.Plot(p)
 	paint(runtime,id,"Dirt")
 	refreshFrontier(runtime)
 	setState(p,runtime)
+	Quests.Record(p,"BuyPlot",nil,1)
 end
 
 function Farms.Harvest(p)
