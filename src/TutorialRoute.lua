@@ -11,7 +11,16 @@ function Route.ObjectiveStage(event)
  return destinations[event]
 end
 
+function Route.ShopPad(map,stage)
+ local pad=map:FindFirstChild(stage.."Pad")
+ if pad and pad:IsA("BasePart") then return pad end
+end
+
 function Route.ObjectiveTarget(map,stage,origin)
+ if map:GetAttribute("FarmMarket") and (stage=="PickaxeShop" or stage=="SellShop") then
+  local pad=Route.ShopPad(map,stage)
+  return pad and pad.CFrame.Position
+ end
  if stage=="VillageBenchSeat" then
   local nearest,distance
   local scenery=map:FindFirstChild("Scenery")

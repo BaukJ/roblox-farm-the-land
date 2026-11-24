@@ -6,6 +6,7 @@ local Pathfinding=game:GetService("PathfindingService")
 local Shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(Shared.UI)
 local Trail=require(Shared.TutorialTrail)
+local Route=require(Shared.TutorialRoute)
 local Plots=require(Shared.FarmPlots)
 local Catalog=require(Shared.FarmCatalog)
 local player=Players.LocalPlayer
@@ -269,8 +270,15 @@ while task.wait(.4) do
 	showPlotPrices(own)
 	text.Text=activeTip or ""
 	text.Visible=activeTip~=nil and not blocked()
-	local goal=activeTip and not blocked() and (step==1 and world:FindFirstChild("PickaxeShop")
-		or step==4 and world:FindFirstChild("SellShop") or (own and own:FindFirstChild("Plot 1")))
+	local shop=step==1 and "PickaxeShop" or step==4 and "SellShop"
+	local goal
+	if text.Visible then
+		if shop then
+			goal=Route.ShopPad(world,shop)
+		else
+			goal=own and own:FindFirstChild("Plot 1")
+		end
+	end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not goal or not root then
 		if lastGoal then Trail.Render(folder,world,{});lastGoal=nil end
@@ -281,8 +289,12 @@ while task.wait(.4) do
 		local points={root.Position}
 		if ok and path.Status==Enum.PathStatus.Success then
 			for _,point in path:GetWaypoints() do table.insert(points,point.Position) end
-		else table.insert(points,goal.Position) end
+		elseif not shop then
+			table.insert(points,goal.Position)
+		else
+			lastGoal=nil
+		end
 		path:Destroy()
-		if #points>1 then Trail.Render(folder,world,points) end
+		Trail.Render(folder,world,points)
 	end
 end

@@ -2,6 +2,7 @@ local r=require("@lune/roblox")
 local fs=require("@lune/fs")
 local map=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
 local plots=require("../src/FarmPlots")
+local route=require("../src/TutorialRoute")
 assert(map:GetAttribute("FarmMarket") and not map:FindFirstChild("ExplorationRooms"))
 assert(#map.Farms:GetChildren()==8 and map:FindFirstChild("Crops"))
 for _,farm in map.Farms:GetChildren() do
@@ -85,6 +86,8 @@ local floorY=floor.CFrame.Position.Y+floor.Size.Y/2
 for _,style in {{"PickaxeShop","66F57D","Buy"},{"SellShop","C18A56","Sell"}} do
 	local stall=map[style[1]]
 	local pad=map[style[1].."Pad"]
+	assert(route.ShopPad(map,style[1])==pad)
+	assert(route.ObjectiveTarget(map,style[1])==pad.CFrame.Position)
 	assert(not stall:FindFirstChildWhichIsA("ProximityPrompt",true))
 	assert(pad.Size.X==map["Octagonal Market"][style[3]].Counter.Size.X and pad.Size.Z==4.5 and math.abs(pad.Transparency-.87)<.002 and not pad.CanCollide and pad.Material==r.Enum.Material.Neon)
 	assert(pad.Color==r.Color3.fromHex(style[2]))

@@ -3763,7 +3763,16 @@ function Route.ObjectiveStage(event)
  return destinations[event]
 end
 
+function Route.ShopPad(map,stage)
+ local pad=map:FindFirstChild(stage..&quot;Pad&quot;)
+ if pad and pad:IsA(&quot;BasePart&quot;) then return pad end
+end
+
 function Route.ObjectiveTarget(map,stage,origin)
+ if map:GetAttribute(&quot;FarmMarket&quot;) and (stage==&quot;PickaxeShop&quot; or stage==&quot;SellShop&quot;) then
+  local pad=Route.ShopPad(map,stage)
+  return pad and pad.CFrame.Position
+ end
  if stage==&quot;VillageBenchSeat&quot; then
   local nearest,distance
   local scenery=map:FindFirstChild(&quot;Scenery&quot;)
@@ -8957,7 +8966,7 @@ local function startRoute(runtime,worker,stop,target)
 	local map=runtime.Map
 	local home=map.FarmerHome.Position
 	local exit=map.FarmerExit.Position
-	local sell=map.SellShop.Position
+	local sell=map.SellShopPad.Position
 	local landing=runtime.Folder[&quot;Entry landing&quot;].CFrame
 	-- The two side entrances share an axis with the rest benches.
 	local benchOffset=math.abs(landing.LookVector.X)&gt;.99 and 6 or 0
@@ -8966,7 +8975,7 @@ local function startRoute(runtime,worker,stop,target)
 	local stairs=map.FarmerStairs.Position
 	local servingMarket=worker.Stop==&quot;Sell&quot; or stop==&quot;Sell&quot;
 	local side=approach.X&lt;0 and -1 or 1
-	local sellFront=Vector3.new(sell.X,hub.Y,sell.Z-1.5)
+	local sellFront=Vector3.new(sell.X,hub.Y,sell.Z)
 	-- A north entrance can take the east rim straight to Sell.
 	if servingMarket and approach.Z&lt;leaderboardZ then side=1 end
 	local sideFront=Vector3.new(hub.X+side*10.5,hub.Y,hub.Z)
@@ -17383,6 +17392,7 @@ local Pathfinding=game:GetService(&quot;PathfindingService&quot;)
 local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(Shared.UI)
 local Trail=require(Shared.TutorialTrail)
+local Route=require(Shared.TutorialRoute)
 local Plots=require(Shared.FarmPlots)
 local Catalog=require(Shared.FarmCatalog)
 local player=Players.LocalPlayer
@@ -17646,8 +17656,15 @@ while task.wait(.4) do
 	showPlotPrices(own)
 	text.Text=activeTip or &quot;&quot;
 	text.Visible=activeTip~=nil and not blocked()
-	local goal=activeTip and not blocked() and (step==1 and world:FindFirstChild(&quot;PickaxeShop&quot;)
-		or step==4 and world:FindFirstChild(&quot;SellShop&quot;) or (own and own:FindFirstChild(&quot;Plot 1&quot;)))
+	local shop=step==1 and &quot;PickaxeShop&quot; or step==4 and &quot;SellShop&quot;
+	local goal
+	if text.Visible then
+		if shop then
+			goal=Route.ShopPad(world,shop)
+		else
+			goal=own and own:FindFirstChild(&quot;Plot 1&quot;)
+		end
+	end
 	local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
 	if not goal or not root then
 		if lastGoal then Trail.Render(folder,world,{});lastGoal=nil end
@@ -17658,9 +17675,13 @@ while task.wait(.4) do
 		local points={root.Position}
 		if ok and path.Status==Enum.PathStatus.Success then
 			for _,point in path:GetWaypoints() do table.insert(points,point.Position) end
-		else table.insert(points,goal.Position) end
+		elseif not shop then
+			table.insert(points,goal.Position)
+		else
+			lastGoal=nil
+		end
 		path:Destroy()
-		if #points&gt;1 then Trail.Render(folder,world,points) end
+		Trail.Render(folder,world,points)
 	end
 end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Forest</string><ProtectedString name="Source">local player=game.Players.LocalPlayer;local Run=game:GetService(&apos;RunService&apos;);local remotes=game.ReplicatedStorage:WaitForChild(&apos;Mining&apos;)

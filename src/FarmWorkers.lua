@@ -67,7 +67,7 @@ local function startRoute(runtime,worker,stop,target)
 	local map=runtime.Map
 	local home=map.FarmerHome.Position
 	local exit=map.FarmerExit.Position
-	local sell=map.SellShop.Position
+	local sell=map.SellShopPad.Position
 	local landing=runtime.Folder["Entry landing"].CFrame
 	-- The two side entrances share an axis with the rest benches.
 	local benchOffset=math.abs(landing.LookVector.X)>.99 and 6 or 0
@@ -76,7 +76,7 @@ local function startRoute(runtime,worker,stop,target)
 	local stairs=map.FarmerStairs.Position
 	local servingMarket=worker.Stop=="Sell" or stop=="Sell"
 	local side=approach.X<0 and -1 or 1
-	local sellFront=Vector3.new(sell.X,hub.Y,sell.Z-1.5)
+	local sellFront=Vector3.new(sell.X,hub.Y,sell.Z)
 	-- A north entrance can take the east rim straight to Sell.
 	if servingMarket and approach.Z<leaderboardZ then side=1 end
 	local sideFront=Vector3.new(hub.X+side*10.5,hub.Y,hub.Z)

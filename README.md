@@ -8,6 +8,8 @@ The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 an
 
 After completing the tutorial, stand on grass sharing an edge with an owned plot to buy it. Finish buying one terrace to unlock the next. Ground-level expansion starts at 4 coins and the first raised terrace starts at 40 coins, the price rises within each terrace, and each new terrace starts at ten times the prior terrace’s base price.
 
+The tutorial arrows lead to the coloured Buy and Sell pads in front of the counters.
+
 ## Farmers
 
 After your first rebirth, talk to the booking farmer between the benches to hire workers. Stand on planted grain to assign or unassign it. Your active farmers pick ripe assigned grain, replant one and take the rest to Sell. The fastest hires fill your available slots. Farmer slots bought with Rebirth Tokens carry over between rebirths.
