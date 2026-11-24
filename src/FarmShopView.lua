@@ -277,32 +277,38 @@ function View.Farmers(body,player,send,watch)
 		return
 	end
 	local rank=player:GetAttribute("FarmerRank") or 0
-	caption((rank+1).." active farmer limit • Your fastest hires work first.",50)
+	caption((rank+1).." active farmer slots. Stand on planted grain and select Assign farmer.",56)
 	local green=Color3.fromHex("416B49")
 	local red=Color3.fromHex("824643")
 	local grey=Color3.fromHex("4C5152")
 	for _,offer in Farmers.Order do
 		local row=UI.Row(body,68)
-		UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.40,-10,1,0),UDim2.fromOffset(8,0),14)
-		local hire=UI.Button(row,"",UDim2.new(.34,-6,1,-12),UDim2.new(.40,0,0,6),function()
+		UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.34,-12,1,0),UDim2.fromOffset(8,0),14)
+		local fire=UI.Button(row,"Fire",UDim2.new(.17,-5,1,-12),UDim2.new(.34,0,0,6),function()
+			send("FarmFarmerFire",offer.Id)
+		end)
+		fire.Name="Fire_"..offer.Id
+		fire.TextSize=13
+		local owned=UI.Text(row,"",UDim2.new(.17,-5,1,-12),UDim2.new(.51,0,0,6),12)
+		owned.Name="Owned_"..offer.Id
+		owned.BackgroundColor3=UI.Colors.Panel
+		owned.BackgroundTransparency=0
+		Instance.new("UICorner",owned).CornerRadius=UDim.new(0,7)
+		local hire=UI.Button(row,"Hire\n"..coins(offer.Price),UDim2.new(.32,-8,1,-12),UDim2.new(.68,0,0,6),function()
 			send("FarmFarmerBuy",offer.Id)
 		end)
 		hire.Name="Hire_"..offer.Id
 		hire.TextSize=13
-		local fire=UI.Button(row,"Fire",UDim2.new(.26,-8,1,-12),UDim2.new(.74,0,0,6),function()
-			send("FarmFarmerFire",offer.Id)
-		end)
-		fire.Name="Fire_"..offer.Id
 		watch(function()
 			local hired=player:GetAttribute("FarmerOwned_"..offer.Id)==true
 			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count<1+rank
 			local canHire=not hired and hasSlot and player.leaderstats.Cash.Value>=offer.Price
 			local canFire=hired and count>1
-			hire.Text=hired and "Hired" or "Hire\n"..coins(offer.Price)
+			owned.Text=hired and "Hired\n1" or "Hired\n0"
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
-			hire.BackgroundColor3=hired and grey or canHire and green or red
+			hire.BackgroundColor3=canHire and green or grey
 			fire.Interactable=canFire
 			fire.AutoButtonColor=canFire
 			fire.BackgroundColor3=canFire and red or grey
