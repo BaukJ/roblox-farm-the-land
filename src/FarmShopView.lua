@@ -1,6 +1,7 @@
 local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local Can=require(Shared.Config).FarmWateringCan
 local Farmers=require(Shared.FarmerCatalog)
 local View={}
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer"}
@@ -86,18 +87,24 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 	border.Color=Color3.fromHex("C7A06C")
 	border.Transparency=.35
 
-	local tree=crop.Category=="Saplings"
-	local bush=crop.Category=="Bushes"
+	local tree=crop and crop.Category=="Saplings"
+	local bush=crop and crop.Category=="Bushes"
 	local hero=Instance.new("Frame",card)
 	hero.Size=UDim2.fromOffset(78,68)
 	hero.Position=UDim2.fromOffset(16,14)
 	hero.BackgroundColor3=Color3.fromHex("334D48")
 	Instance.new("UICorner",hero).CornerRadius=UDim.new(0,10)
-	icon(hero,crop,"FarmSeed",60)
-	local name=UI.Text(card,crop.Produce,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	if crop then
+		icon(hero,crop,"FarmSeed",60)
+	else
+		local can=UI.Preview(hero,"WateringCan")
+		can.Size=UDim2.fromOffset(60,60)
+		can.Position=UDim2.fromOffset(9,4)
+	end
+	local name=UI.Text(card,crop and crop.Produce or "Watering Can",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,tree and "Sapling" or bush and "Bush" or "Grain",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,tree and "Sapling" or bush and "Bush" or crop and "Grain" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
@@ -136,14 +143,19 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 		grid.CellPadding=UDim2.fromOffset(8,8)
 		grid.SortOrder=Enum.SortOrder.LayoutOrder
 		local sellValue,yieldValue
-		for index,stat in {
+		local definitions=crop and {
 			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
 			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
 			{"✦","Yield",tostring(crop.Yield),"96C8A5"},
 			{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
 			{"◉","Sell each",coins(Catalog.UnitPrice(crop)),"EDC576"},
 			{"▦","Plots needed",tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
-		} do
+		} or {
+			{"◈","Durability",Can.Uses.." uses","B7CBDD"},
+			{"×","Speed boost","×"..Catalog.WaterMultiplier,"96C8A5"},
+			{"s","Duration",duration(Catalog.WaterDuration),"E8BA68"},
+		}
+		for index,stat in definitions do
 			local tile=UI.Row(stats,58)
 			tile.Name=stat[2]
 			tile.LayoutOrder=index
@@ -164,30 +176,33 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 			if index==3 then yieldValue=value end
 			if index==5 then sellValue=value end
 		end
-		local function statValue(label,original,current)
-			label.RichText=true
-			label.Text=original==current and original or '<font color="#829495"><s>'..original..'</s></font>  '..current
+		if crop then
+			local function statValue(label,original,current)
+				label.RichText=true
+				label.Text=original==current and original or '<font color="#829495"><s>'..original..'</s></font>  '..current
+			end
+			for _,value in {sellValue,yieldValue} do
+				value.TextScaled=true
+				local limit=Instance.new("UITextSizeConstraint",value)
+				limit.MaxTextSize=16
+			end
+			watchBonuses(shade,player,crop,function()
+				statValue(sellValue,coins(Catalog.UnitPrice(crop)),coins(rate(player,crop)))
+				statValue(yieldValue,tostring(crop.Yield),tostring(Catalog.Yield(crop,bonusRank(player,crop,"Yield"))))
+			end)
+			local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
+				UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
 		end
-		for _,value in {sellValue,yieldValue} do
-			value.TextScaled=true
-			local limit=Instance.new("UITextSizeConstraint",value)
-			limit.MaxTextSize=16
-		end
-		watchBonuses(shade,player,crop,function()
-			statValue(sellValue,coins(Catalog.UnitPrice(crop)),coins(rate(player,crop)))
-			statValue(yieldValue,tostring(crop.Yield),tostring(Catalog.Yield(crop,bonusRank(player,crop,"Yield"))))
-		end)
-		local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
-			UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
-		note.TextColor3=Color3.fromHex("C9D8CF")
 		if buy then
-			local button=UI.Button(card,"Buy  •  "..coins(crop.Price),UDim2.new(1,-32,0,40),UDim2.fromOffset(16,325),buy)
+			local price=crop and coins(crop.Price) or UI.GemText(tostring(Can.Gems))
+			local button=UI.Button(card,"Buy  •  "..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name="BuyCrop"
 			button.BackgroundColor3=UI.Colors.Accent
 		end
 	end
 	local scale=Instance.new("UIScale",card)
-	local height=upgrade and 204 or buy and 381 or 326
+	local height=upgrade and 204 or not crop and (buy and 290 or 234) or buy and 381 or 326
 	local function resize()
 		local viewport=shade.AbsoluteSize
 		if viewport.X<1 or viewport.Y<1 then return end
@@ -233,7 +248,7 @@ function View.Shop(context,page)
 		categoryButton("Saplings")
 		return
 	end
-	jump("‹ Shop",nil)
+	jump("‹ Buy",nil)
 	local grid=context.Grid(144)
 	for _,crop in Catalog.Order[page] do
 		local row=cropTile(grid,crop,"FarmSeed",70,function() context.Send("FarmSeed",crop.Id) end)

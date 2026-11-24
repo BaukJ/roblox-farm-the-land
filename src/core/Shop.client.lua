@@ -136,7 +136,7 @@ local function updateHeader()
  balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
   local wallet=UI.WalletText(farmMode and FarmCatalog.FormatCoins(cash.Value) or compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
-  title.Text=farmMode and (mode=="Pickaxes" and "SHOP" or mode=="Temple" and "UPGRADES" or mode=="Sell" and "SELL") or titles[mode] or mode
+  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "SHOP" or mode=="Sell" and "SELL") or titles[mode] or mode
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
 end
@@ -187,7 +187,9 @@ end
 local function showCropDetails(crop,fromShop)
  if cropDetails then return end
  panel.Interactable=false
- local buy=fromShop and function() request("FarmSeed",crop.Id) end or nil
+ local buy=fromShop and function()
+  if crop then request("FarmSeed",crop.Id) else request("BuyWateringCan") end
+ end or nil
  cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails)
 end
 local function closePickaxeStats()
@@ -318,6 +320,18 @@ local function drawUpgrades(page)
  local mode=page or mode
  local warehousePage=mode=="WarehouseUpgrades"
  local grid=tileGrid(mode=="Temple" and 120 or 100)
+ if farmMode and mode=="Temple" then
+  local row,label,cost=tile(grid,"BuyWateringCan","WateringCan",nil,function() request("BuyWateringCan") end)
+  label.Text="Watering Can"
+  row.LayoutOrder=-200
+  FarmView.InfoButton(row,function() showCropDetails(nil,true) end)
+  watch(function()
+   local price=Config.FarmWateringCan.Gems
+   local short=(player:GetAttribute("Gems") or 0)<price
+   cost.Text=UI.GemText(tostring(price),short)
+   row.BackgroundColor3=short and UI.Colors.Panel or UI.Colors.Accent
+  end)
+ end
  if mode=="Upgrades" or mode=="Items" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
    local kind,label,icon=entry[1],entry[2],entry[3]
@@ -653,6 +667,16 @@ local function drawInventory()
   end
  end
  if farmMode then
+  local uses=player:GetAttribute("WateringCanUses") or 0
+  if uses>0 then
+   local maximum=Config.FarmWateringCan.Uses
+   local remaining=(uses-1)%maximum+1
+   local card=item("WateringCan","Watering Can ×"..math.ceil(uses/maximum).."\n"..remaining.."/"..maximum.." uses","WateringCan",nil,"WateringCanUses",function()
+    request("FarmEquip","WateringCanUses","Select");dismissedShop=nearShop;open(nil)
+   end)
+   UI.Durability(card,remaining/maximum)
+   FarmView.InfoButton(card,function() showCropDetails(nil,false) end)
+  end
   for _,category in FarmCatalog.Categories do
    for _,crop in FarmCatalog.Order[category] do
     for _,kind in {"Seed","Produce"} do
@@ -930,6 +954,11 @@ toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equipBelt.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
+ if farmMode and key=="WateringCanUses" then
+  request("FarmEquip",key)
+  if mode=="Inventory" then dismissedShop=nearShop;open(nil) end
+  return
+ end
  if farmMode then
   local crop=FarmCatalog.Item(key)
   if crop then
@@ -1129,6 +1158,7 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
+player:GetAttributeChangedSignal("WateringCanUses"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportCrystals"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportOrbOneCharge"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportOrbTwoCharges"):Connect(function() changed(true) end)

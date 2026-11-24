@@ -50,6 +50,7 @@ end
 local FarmPlots=Config.FarmMode and require(remotes.FarmPlots)
 local plantAction={Title="Plant",Request="FarmPlant"}
 local harvestAction={Title="Harvest",Request="FarmHarvest"}
+local waterAction={Title="Water",Request="FarmWater"}
 local buyPlotAction={Title="Buy plot",Request="FarmPlot"}
 local function farmAction(character,tool)
  local slot=player:GetAttribute("FarmSlot")
@@ -58,6 +59,7 @@ local function farmAction(character,tool)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
+ if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,workspace:GetServerTimeNow()) then return waterAction end
  local readyAt=tile and tile:GetAttribute("HarvestReadyAt")
  if readyAt and workspace:GetServerTimeNow()>=readyAt then return harvestAction end
  if tile and tile:GetAttribute("FarmOwned") and tool and tool:GetAttribute("FarmPlantable") then return plantAction end
@@ -231,7 +233,7 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or "Mine"
  if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
- local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==buyPlotAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  UI.TouchAction(ContextActionService,"MineOre",78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
  if farmButton then
   farmButton.Visible=desktopFarm==true

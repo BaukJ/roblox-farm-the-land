@@ -12,6 +12,17 @@ for i=2,#Farmers.Order do
 	assert(Farmers.SlotCost(i-1)>Farmers.SlotCost(i-2))
 end
 
+local watered={Started=100,GrowAt=125,ReadyAt=150}
+assert(Catalog.Water(watered,115))
+assert(Catalog.CropTime(120,watered.WetAt)==125)
+assert(Catalog.RealCropTime(125,watered.WetAt)==120)
+assert(Catalog.RealCropTime(150,watered.WetAt)==132.5)
+assert(not Catalog.Water(watered,116))
+assert(Catalog.CropTime(180,watered.WetAt)==240)
+assert(Catalog.RealCropTime(245,watered.WetAt)==185)
+local longCrop={Started=100,GrowAt=500,ReadyAt=650,WetAt=115}
+assert(Catalog.Water(longCrop,175) and longCrop.GrowAt==440)
+assert(Catalog.CropTime(175,longCrop.WetAt)==175 and longCrop.ReadyAt==590)
 local wheat = Catalog.Crops.Wheat
 assert(#Catalog.Order.Bushes==12 and #Catalog.Order.Saplings==12)
 local timings={Grains={8,600,3,120},Bushes={55,1800,12,300},Saplings={260,3600,28,900}}

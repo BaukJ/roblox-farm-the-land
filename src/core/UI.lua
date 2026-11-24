@@ -394,7 +394,11 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind=="FarmGrainHead" then
+ if kind=="WateringCan" then
+  require(script.Parent.WateringCanModel).Build(viewport,1,true)
+  camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.75,4.5),Vector3.new(.12,.06,0))
+  camera.FieldOfView=32
+ elseif kind=="FarmGrainHead" then
   local crop=require(script.Parent.FarmCatalog).Crops[variant]
   local model=Instance.new("Model",viewport)
   require(script.Parent.GrainModel).Add(model,crop,CFrame.new(),1)

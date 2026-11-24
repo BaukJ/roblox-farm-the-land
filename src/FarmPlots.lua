@@ -140,6 +140,15 @@ function Plots.JumpAhead(id,x,z,dx,dz)
 	return distance,rise
 end
 
+function Plots.WaterTarget(tile,farm,now)
+	if not tile then return end
+	local id=tile:GetAttribute("CropAnchor")
+	if not id or (tile:GetAttribute("FarmWetUntil") or 0)>now then return end
+	local anchor=farm:FindFirstChild("Plot "..id)
+	local ready=anchor and anchor:GetAttribute("HarvestReadyAt")
+	if ready and now<ready then return id,anchor:GetAttribute("FarmCropCategory") end
+end
+
 local groundRay
 function Plots.StandingTile(character,farm)
 	if not character or not farm then return end

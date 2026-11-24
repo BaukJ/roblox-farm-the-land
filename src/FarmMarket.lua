@@ -48,6 +48,7 @@ function Market.PaintPlot(tile,state,api)
 		if stripe.Name=="Furrow" then
 			stripe:Destroy()
 		elseif stripe:GetAttribute("PlotTop") then
+			stripe:SetAttribute("DryTint",nil)
 			stripe.Color=tint
 			stripe.Material=material
 			stripe.Transparency=state=="Bed" and stripe~=surface and 1 or 0
@@ -67,6 +68,22 @@ function Market.PaintPlot(tile,state,api)
 			stripe.CanTouch=false
 			stripe.CanQuery=false
 			stripe.Parent=tile
+		end
+	end
+end
+
+function Market.WetPlot(tile,wetUntil)
+	tile:SetAttribute("FarmWetUntil",wetUntil)
+	for _,piece in tile:GetChildren() do
+		if piece:GetAttribute("PlotTop") or piece.Name=="Furrow" then
+			local original=piece:GetAttribute("DryTint")
+			if wetUntil and not original then
+				piece:SetAttribute("DryTint",piece.Color)
+				piece.Color=piece.Color:Lerp(Color3.fromHex("32281F"),.23)
+			elseif not wetUntil and original then
+				piece.Color=original
+				piece:SetAttribute("DryTint",nil)
+			end
 		end
 	end
 end
@@ -99,7 +116,7 @@ function Market.AddPrompts(map,api)
 		prompt.Parent=anchor
 		anchor.Parent=part
 	end
-	for _,shop in {{"PickaxeShop","Shop"},{"SellShop","Sell"},{"TempleShop","Upgrades"}} do
+	for _,shop in {{"PickaxeShop","Buy"},{"SellShop","Sell"},{"TempleShop","Shop"}} do
 		attach(map:FindFirstChild(shop[1]),shop[2],api.Vector3.zero)
 	end
 	local bins=map:FindFirstChild("SharedBins")
@@ -228,9 +245,9 @@ function Market.Build(map, plots, bins, api)
 		trigger.Transparency = 1
 		trigger.CanQuery = true
 	end
-	shop("PickaxeShop","Shop",1,-10,false,"789363")
+	shop("PickaxeShop","Buy",1,-10,false,"789363")
 	shop("SellShop","Sell",1,10,false,"C18A56")
-	shop("TempleShop","Upgrades",3,13,true,"9887A2")
+	shop("TempleShop","Shop",3,13,true,"9887A2")
 	local boothHeight=5.525
 	local below=floorY-boothHeight
 	local farmers=make(market,"Model","Farmers",{})

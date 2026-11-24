@@ -68,7 +68,7 @@ local signs={}
 for _,descendant in map:GetDescendants() do
 	if descendant:IsA("TextLabel") and descendant.Name=="Caption" then signs[descendant.Text]=true end
 end
-assert(signs.Shop and signs.Upgrades and signs.Sell and signs.Farmers and not signs.Items and not signs.Temple)
+assert(signs.Buy and signs.Shop and not signs.Upgrades and signs.Sell and signs.Farmers and not signs.Items and not signs.Temple)
 assert(map.CampSpawn and map.PickaxeShop and map.TempleShop and map.SellShop and map.PedlarSpot)
 for _,stall in {map.PickaxeShop,map.SellShop,map.TempleShop,map.SharedBins.BinLeft,map.SharedBins.BinRight} do
 	local prompt=stall.InteractHere.OpenFarmStall

@@ -135,11 +135,13 @@ end
 
 function World.Crop(farm, id, entry)
 	local tile=farm.Folder["Plot "..id]
-	tile:SetAttribute("HarvestReadyAt",entry and entry.ReadyAt)
+	tile:SetAttribute("HarvestReadyAt",entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt))
+	tile:SetAttribute("FarmCropCategory",entry and Catalog.Crops[entry.Kind].Category)
 	local planted=entry and Catalog.Crops[entry.Kind]
 	tile:SetAttribute("GrainPlanted",planted and planted.Category=="Grains" or nil)
 	local previous = farm.Models[id]
 	if previous and entry then
+		previous:SetAttribute("WetAt",entry.WetAt)
 		previous:SetAttribute("Started", entry.Started)
 		previous:SetAttribute("GrowAt", entry.GrowAt)
 		previous:SetAttribute("ReadyAt", entry.ReadyAt)
@@ -153,6 +155,7 @@ function World.Crop(farm, id, entry)
 	model.Name = crop.Produce
 	model:SetAttribute("Plot", id)
 	model:SetAttribute("FarmSlot", farm.Slot)
+	model:SetAttribute("WetAt",entry.WetAt)
 	model:SetAttribute("GrowAt", entry.GrowAt)
 	model:SetAttribute("ReadyAt", entry.ReadyAt)
 	model:SetAttribute("Started", entry.Started)

@@ -86,6 +86,30 @@ for category,range in timingRanges do
 	end
 end
 
+Catalog.WaterDuration=60
+Catalog.WaterMultiplier=2
+
+function Catalog.CropTime(now,wetAt)
+	return wetAt and now+math.clamp(now-wetAt,0,Catalog.WaterDuration)*(Catalog.WaterMultiplier-1) or now
+end
+
+function Catalog.RealCropTime(target,wetAt)
+	if not wetAt or target<=wetAt then return target end
+	local accelerated=math.min(Catalog.WaterDuration,(target-wetAt)/Catalog.WaterMultiplier)
+	return target-accelerated*(Catalog.WaterMultiplier-1)
+end
+
+function Catalog.Water(entry,now)
+	if entry.WetAt and now<entry.WetAt+Catalog.WaterDuration then return false end
+	local elapsed=Catalog.CropTime(now,entry.WetAt)-now
+	if now+elapsed>=entry.ReadyAt then return false end
+	entry.Started-=elapsed
+	entry.GrowAt-=elapsed
+	entry.ReadyAt-=elapsed
+	entry.WetAt=now
+	return true
+end
+
 Catalog.RebirthMinimum=10000000
 Catalog.BonusMaxRank=60
 Catalog.BonusAttributes={Price="SellBonus_",Yield="YieldBonus_"}

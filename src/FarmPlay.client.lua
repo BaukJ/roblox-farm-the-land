@@ -56,7 +56,7 @@ local function showPlotPrices(own)
 	end
 end
 local copy={
-	"Buy a bag of wheat seeds for ◉ 10 at the Shop.",
+	"Buy a bag of wheat seeds for ◉ 10 at the Buy stall.",
 	"Select your wheat seeds, stand on your dirt and press Plant.",
 	"When the gold bar fills, stand over your wheat and press Harvest.",
 	"Sell your wheat at the Sell stall.",
@@ -155,16 +155,19 @@ local function updatePlantingOutline(own,standing)
 	local tool=standing and player.Character:FindFirstChildOfClass("Tool")
 	local crop=Catalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
 	local id=standing and standing:GetAttribute("PlotId")
-	local footprint=crop and id and Plots.Footprint(id,crop.Category)
+	local watering=tool and tool:GetAttribute("WateringCanTool")
+	local category=crop and crop.Category
+	if watering then id,category=Plots.WaterTarget(standing,own,workspace:GetServerTimeNow()) end
+	local footprint=category and id and Plots.Footprint(id,category)
 	local surfaces={}
 	if footprint then
 		for _,plotId in footprint do
 			local tile=own:FindFirstChild("Plot "..plotId)
-			if not tile or not tile:GetAttribute("FarmOwned") or tile:GetAttribute("PlantOccupied") then
+			if not tile or not tile:GetAttribute("FarmOwned") or not watering and tile:GetAttribute("PlantOccupied") then
 				footprint=nil
 				break
 			end
-			surfaces[plotId]=tile:FindFirstChild("PlotSurface") or tile
+			surfaces[plotId]=tile
 		end
 	end
 	local visible=0
@@ -173,8 +176,9 @@ local function updatePlantingOutline(own,standing)
 		local half=Plots.Size/2-.04
 		for _,plotId in footprint do
 			local plot=Plots.Tiles[plotId]
-			local surface=surfaces[plotId]
-			local top=surface.CFrame*CFrame.new(0,surface.Size.Y/2+.065,0)
+			local tile=surfaces[plotId]
+			local surface=tile:FindFirstChild("PlotSurface") or tile
+			local top=tile.CFrame+Vector3.yAxis*(surface.Position.Y+surface.Size.Y/2+.065-tile.Position.Y)
 			for _,sign in {-1,1} do
 				if not surfaces[Plots.Index[plot.Row..":"..(plot.X+sign)]] then
 					visible+=1

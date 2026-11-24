@@ -93,3 +93,69 @@ Run.RenderStepped:Connect(function(dt)
 		effect.Part.Transparency=math.clamp((effect.Age-1.05)/.6,0,1)
 	end
 end)
+shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,target,tool)
+	local camera=workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position-target).Magnitude>90 then return end
+	local effect=Instance.new("Folder",workspace)
+	effect.Name="Watering"
+	local function drop(size,color)
+		local part=Instance.new("Part",effect)
+		part.Size=Vector3.one*size
+		part.Shape=Enum.PartType.Ball
+		part.Color=color
+		part.Material=Enum.Material.Glass
+		part.Anchored=true
+		part.CanCollide=false
+		part.CanQuery=false
+		part.CanTouch=false
+		part.CastShadow=false
+		return part
+	end
+	local hidden=drop(.1,Color3.new())
+	hidden.Transparency=1
+	local start=Instance.new("Attachment",hidden)
+	local finish=Instance.new("Attachment",hidden)
+	start.WorldPosition=origin
+	finish.WorldPosition=target
+	local tint=Color3.fromHex("8CD8F0")
+	local beam=Instance.new("Beam",hidden)
+	beam.Attachment0=start
+	beam.Attachment1=finish
+	beam.FaceCamera=true
+	beam.Width0=.13
+	beam.Width1=.20
+	beam.LightEmission=.28
+	beam.Color=ColorSequence.new(tint,Color3.fromHex("458DC2"))
+	beam.Transparency=NumberSequence.new(.25,.73)
+	local drops={}
+	for index=1,20 do
+		local splash=index>13
+		local droplet=drop(splash and .075 or .105,tint)
+		droplet.Transparency=1
+		drops[index]={Part=droplet,Phase=(index-1)*.043,Splash=splash,
+			Spread=Vector3.new(rng:NextNumber(-.7,.7),0,rng:NextNumber(-.7,.7))}
+	end
+	local nozzle=tool and tool:FindFirstChild("Nozzle",true)
+	local elapsed=0
+	local connection
+	connection=Run.RenderStepped:Connect(function(dt)
+		elapsed+=dt
+		if elapsed>=1.12 then
+			connection:Disconnect();effect:Destroy();return
+		end
+		if nozzle and nozzle:IsDescendantOf(workspace) and elapsed<.75 then origin=nozzle.WorldPosition end
+		start.WorldPosition=origin
+		beam.Transparency=NumberSequence.new(math.clamp(.2+math.max(0,elapsed-.6)*4,0,1),math.clamp(.6+math.max(0,elapsed-.6)*4,0,1))
+		for _,entry in drops do
+			local time=(elapsed-entry.Phase)/.37
+			local visible=time>=0 and time<=1
+			entry.Part.Transparency=visible and (.18+.72*time) or 1
+			if not visible then continue end
+			if entry.Splash then
+				entry.Part.Position=target+entry.Spread*time+Vector3.yAxis*(.5*math.sin(time*math.pi))
+			else
+				entry.Part.Position=origin:Lerp(target+entry.Spread,time)+Vector3.yAxis*(.65*math.sin(time*math.pi))
+			end
+		end
+	end)
+end)

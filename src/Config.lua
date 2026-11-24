@@ -1,5 +1,6 @@
 local Config = {
  FarmMode=true, FarmCoinScale=10,
+ FarmWateringCan={Gems=100,Uses=20},
  WorldName="MiningValley",
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
  OrbFloor="Meadow", OrbHome="CampSpawn",
