@@ -162,8 +162,9 @@ function Market.AddShopPads(map,api)
 			pad.Color=api.Color3.fromHex(style[2])
 		end
 		pad.Transparency=.82
-		pad.Size=V.new(stallBaseWidth,.08,3)
-		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,-.95)
+		local depth=4.5
+		pad.Size=V.new(stallBaseWidth,.08,depth)
+		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,.55-depth/2)
 		pad.Parent=map
 	end
 end
