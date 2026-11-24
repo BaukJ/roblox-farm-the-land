@@ -158,9 +158,9 @@ function Market.AddShopPads(map,api)
 			pad.CanTouch=false
 			pad.CanQuery=false
 			pad.Material=api.Enum.Material.Neon
-			pad.Transparency=.24
 			pad.Color=api.Color3.fromHex(style[2])
 		end
+		pad.Transparency=.62
 		pad.Size=V.new(6,.08,6)
 		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,-3.35)
 		pad.Parent=map
