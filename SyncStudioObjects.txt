@@ -1,1 +1,1 @@
-require(assert(game:GetService("ServerScriptService"):FindFirstChild("StudioObjects"), "Connect Rojo and sync StudioObjects first"):Clone()).Refresh()
+local objects = require(assert(game:GetService("ServerScriptService"):FindFirstChild("StudioObjects"), "Connect Farm the Land Rojo first"):Clone()); assert(objects.RefreshFarmMarket, "Sync the current Farm the Land StudioObjects module through Rojo first")()

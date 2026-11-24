@@ -14165,43 +14165,66 @@ end
 return Sprint
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">StudioObjects</string><ProtectedString name="Source">local StudioObjects = {}
 
-local function freshModule(server, name)
- local original = assert(server:FindFirstChild(name), &quot;Sync &quot; .. name .. &quot; through Rojo first.&quot;)
+local function freshModule(parent, name)
+ local original = assert(parent:FindFirstChild(name), &quot;Sync &quot; .. name .. &quot; through Rojo first.&quot;)
  local copy = original:Clone()
- copy.Parent = server
+ copy.Parent = parent
  local ok, result = pcall(require, copy)
  copy:Destroy()
  assert(ok, result)
  return result
 end
 
-function StudioObjects.Refresh()
+function StudioObjects.RefreshFarmMarket()
  local run = game:GetService(&quot;RunService&quot;)
- assert(run:IsStudio() and not run:IsRunning(), &quot;Run SyncStudioObjects in Studio Edit mode.&quot;)
- local map = assert(workspace:FindFirstChild(&quot;MiningValley&quot;), &quot;Open the Mining Valley place first.&quot;)
- assert(map:FindFirstChild(&quot;LaneRoutes&quot;), &quot;Open the main valley place first.&quot;)
+ assert(run:IsStudio() and run:IsEdit(), &quot;Run SyncStudioObjects in Studio Edit mode.&quot;)
+ local map = workspace:FindFirstChild(&quot;MiningValley&quot;)
+ assert(map and map:GetAttribute(&quot;FarmMarket&quot;), &quot;Open Farm the Land first.&quot;)
 
  local server = game:GetService(&quot;ServerScriptService&quot;)
- local firstRoom = freshModule(server, &quot;FirstRoom&quot;)
- local floors = freshModule(server, &quot;PassageFloors&quot;)
- local scenery = freshModule(server, &quot;RoomScenery&quot;)
- local collision = freshModule(server, &quot;WorldCollision&quot;)
- local temple = freshModule(server, &quot;Temple&quot;)
- assert(floors.TrimRoomMouths, &quot;Sync the current PassageFloors module through Rojo first.&quot;)
- assert(collision.TrimWarehouseShoulder, &quot;Sync the current WorldCollision module through Rojo first.&quot;)
+ local shared = game:GetService(&quot;ReplicatedStorage&quot;).Mining
+ local market = freshModule(server, &quot;FarmMarket&quot;)
+ local reference = Instance.new(&quot;Model&quot;)
+ market.Build(reference, freshModule(shared, &quot;FarmPlots&quot;), freshModule(server, &quot;SharedBinWorld&quot;), {
+  Instance=Instance, Vector3=Vector3, CFrame=CFrame, Color3=Color3, Enum=Enum, UDim2=UDim2, Vector2=Vector2,
+ })
+
+ local parts, models = {}, {}
+ local function matchPart(currentParent, referenceParent, name)
+  local current = currentParent:FindFirstChild(name)
+  local expected = referenceParent:FindFirstChild(name)
+  assert(current and current:IsA(&quot;BasePart&quot;) and expected and expected:IsA(&quot;BasePart&quot;), &quot;Missing market part: &quot; .. name)
+  table.insert(parts, {current, expected.CFrame, expected.Size})
+ end
+ for _, prefix in {&quot;Village square&quot;, &quot;Market foundation&quot;} do
+  for _, suffix in {&quot;&quot;, &quot; north&quot;, &quot; west&quot;, &quot; east&quot;} do
+   matchPart(map, reference, prefix .. suffix)
+  end
+ end
+ for _, name in {&quot;PickaxeShop&quot;, &quot;SellShop&quot;, &quot;FarmersShop&quot;, &quot;FarmerHome&quot;, &quot;FarmerExit&quot;, &quot;FarmerStairs&quot;, &quot;FarmerHub&quot;} do
+  matchPart(map, reference, name)
+ end
+ local liveMarket = map[&quot;Octagonal Market&quot;]
+ local bakedMarket = reference[&quot;Octagonal Market&quot;]
+ for _, row in {{&quot;Farmers&quot;,&quot;Doorway&quot;}, {&quot;Buy&quot;,&quot;Counter&quot;}, {&quot;Sell&quot;,&quot;Counter&quot;}} do
+  local name, anchor = table.unpack(row)
+  local current, expected = liveMarket[name], bakedMarket[name]
+  local offset = expected[anchor].Position - current[anchor].Position
+  if offset.Magnitude &gt; .001 then
+   table.insert(models, {current, current:GetPivot() + offset})
+  end
+ end
+ reference:Destroy()
 
  local history = game:GetService(&quot;ChangeHistoryService&quot;)
- history:SetWaypoint(&quot;Before syncing valley objects&quot;)
- firstRoom.Upgrade(map)
- if floors.Upgrade(map) then scenery.ConnectPassage(map) end
- floors.TrimRoomMouths(map)
- collision.TrimWarehouseShoulder(map)
- collision.DisableMountainCollision(map)
- temple.RefreshBrand(map)
- local winter=freshModule(server,&quot;ChristmasWorld&quot;).Upgrade(map)
- freshModule(server,&quot;SantaWorld&quot;).Install(winter,game.ServerStorage:FindFirstChild(&quot;Santa and sleigh&quot;))
- history:SetWaypoint(&quot;Sync valley objects&quot;)
- print(&quot;Mining Valley objects are up to date. Save the draft to keep the changes.&quot;)
+ history:SetWaypoint(&quot;Before syncing Farm the Land market&quot;)
+ for _, row in models do row[1]:PivotTo(row[2]) end
+ for _, row in parts do
+  row[1].Size = row[3]
+  row[1].CFrame = row[2]
+ end
+ history:SetWaypoint(&quot;Synced Farm the Land market&quot;)
+ print(&quot;Farm the Land market is up to date.&quot;)
 end
 
 return StudioObjects
