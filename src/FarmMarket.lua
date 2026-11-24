@@ -143,6 +143,30 @@ function Market.JoinBed(tile,left,right,near,far)
 	surface.CFrame*=CFrame.new((minX-maxX)/2,0,(minZ-maxZ)/2)
 end
 
+function Market.AddShopPads(map,api)
+	local V=api.Vector3
+	for _,style in {{"PickaxeShop","66F57D"},{"SellShop","FFD84F"}} do
+		local stall=map:FindFirstChild(style[1])
+		if not stall then continue end
+		local name=style[1].."Pad"
+		local pad=map:FindFirstChild(name)
+		if not pad then
+			pad=api.Instance.new("Part")
+			pad.Name=name
+			pad.Anchored=true
+			pad.CanCollide=false
+			pad.CanTouch=false
+			pad.CanQuery=false
+			pad.Material=api.Enum.Material.Neon
+			pad.Transparency=.24
+			pad.Color=api.Color3.fromHex(style[2])
+		end
+		pad.Size=V.new(6,.08,6)
+		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,-3.35)
+		pad.Parent=map
+	end
+end
+
 function Market.AddPrompts(map,api)
 	local function attach(part,objectText,offset)
 		if not part or part:FindFirstChild("InteractHere") then return end
@@ -398,6 +422,7 @@ function Market.Build(map, plots, bins, api)
 		{Name="BinRight",Position=V.new(26,floorY,6),Scale=.66},
 	},api)
 	Market.AddPrompts(map,api)
+	Market.AddShopPads(map,api)
 
 	local farms=make(map,"Folder","Farms",{})
 	local gateScale=1.5

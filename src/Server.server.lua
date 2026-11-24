@@ -54,6 +54,7 @@ if not map then
  map.Parent=workspace
 else
  market.AddPrompts(map,{Instance=Instance,Vector3=Vector3})
+ market.AddShopPads(map,{Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum})
 end
 Farm.StartWorkers()
 local eventWorld=false

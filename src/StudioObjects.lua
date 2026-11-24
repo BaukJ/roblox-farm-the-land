@@ -81,6 +81,7 @@ function StudioObjects.RefreshFarmMarket()
   row[1].Size = row[3]
   row[1].CFrame = row[2]
  end
+ market.AddShopPads(map, {Instance=Instance, Vector3=Vector3, CFrame=CFrame, Color3=Color3, Enum=Enum})
  local existingBoard = map:FindFirstChild("Village leaderboard")
  if not existingBoard or existingBoard:GetAttribute("BoardFrame") ~= frame then
   board.Upgrade(map, {Frame=frame, Scale=scale, Farm=true})

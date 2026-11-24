@@ -1017,9 +1017,10 @@ local function distance(root,part)
 end
 local VillageClick=require(remotes.VillageClick)
 local restingAtBench=function(humanoid,map)return VillageClick.Resting(player,map)end
-local farmInteraction
+local farmInteraction,farmInteractionPad,farmPadInside
+local farmShopModes={PickaxeShop="Pickaxes",SellShop="Sell",TempleShop="Temple",FarmersShop="Farmers"}
+local farmPadStalls={"PickaxeShop","SellShop"}
 if farmMode then
- local modes={PickaxeShop="Pickaxes",SellShop="Sell",TempleShop="Temple",FarmersShop="Farmers"}
  game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
   if who~=player or mode or not player:GetAttribute("ProfileReady") then return end
   local map=workspace:FindFirstChild(Config.WorldName)
@@ -1031,7 +1032,7 @@ if farmMode then
   local nextMode
   local bin
   if target.Parent==map and (prompt.Name=="OpenFarmStall" or target.Name=="FarmersShop" and prompt.Name=="BookFarmers") then
-   nextMode=modes[target.Name]
+   nextMode=farmShopModes[target.Name]
   elseif prompt.Name=="OpenFarmStall" and target.Parent==map:FindFirstChild("SharedBins") and target:GetAttribute("SharedBin") then
    nextMode="SharedBin";bin=target.Name
   end
@@ -1043,6 +1044,7 @@ if farmMode then
    activeFarmPrompt=prompt
    prompt.Enabled=false
    farmInteraction=target
+   farmInteractionPad=farmPadInside==map:FindFirstChild(target.Name.."Pad") and farmPadInside or nil
    nearShop=nextMode
   else
    activeBin=nil
@@ -1069,11 +1071,38 @@ RunService.Heartbeat:Connect(function(dt)
  if not resting then benchMode=nil end
  if root and humanoid and humanoid.Health>0 and map and player:GetAttribute("ProfileReady") then
   if farmMode then
+   local pad,stall
+   for _,id in farmPadStalls do
+    local candidate=map:FindFirstChild(id.."Pad")
+    if candidate then
+     local position=candidate.CFrame:PointToObjectSpace(root.Position)
+     if math.abs(position.X)<=candidate.Size.X/2 and math.abs(position.Z)<=candidate.Size.Z/2 and math.abs(position.Y)<5 then
+      pad,stall=candidate,map:FindFirstChild(id)
+      break
+     end
+    end
+   end
+   if farmInteractionPad and farmInteractionPad~=pad then
+    if mode==nearShop then open(nil) end
+    farmInteraction,farmInteractionPad=nil,nil
+   end
+   if pad~=farmPadInside then
+    farmPadInside=pad
+    if stall and not mode and distance(root,stall)<=Config.ShopRange then
+     local nextMode=farmShopModes[stall.Name]
+     open(nextMode)
+     if mode==nextMode then
+      farmInteraction,farmInteractionPad=stall,pad
+      nearShop=nextMode
+      dismissedShop=nil
+     end
+    end
+   end
    if mode and farmInteraction and farmInteraction:IsDescendantOf(map) and distance(root,farmInteraction)<=Config.ShopRange then
     nextShop=nearShop
     if mode=="SharedBin" then nextBin=farmInteraction.Name end
    else
-    farmInteraction=nil
+    farmInteraction,farmInteractionPad=nil,nil
    end
   elseif resting then nextShop=benchMode else
   local bins=map:FindFirstChild('SharedBins')
