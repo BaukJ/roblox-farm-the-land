@@ -1031,7 +1031,7 @@ if farmMode then
   if not target then return end
   local nextMode
   local bin
-  if target.Parent==map and (prompt.Name=="OpenFarmStall" or target.Name=="FarmersShop" and prompt.Name=="BookFarmers") then
+  if target.Parent==map and (target.Name=="TempleShop" and prompt.Name=="OpenFarmStall" or target.Name=="FarmersShop" and prompt.Name=="BookFarmers") then
    nextMode=farmShopModes[target.Name]
   elseif prompt.Name=="OpenFarmStall" and target.Parent==map:FindFirstChild("SharedBins") and target:GetAttribute("SharedBin") then
    nextMode="SharedBin";bin=target.Name
@@ -1044,7 +1044,7 @@ if farmMode then
    activeFarmPrompt=prompt
    prompt.Enabled=false
    farmInteraction=target
-   farmInteractionPad=farmPadInside==map:FindFirstChild(target.Name.."Pad") and farmPadInside or nil
+   farmInteractionPad=nil
    nearShop=nextMode
   else
    activeBin=nil

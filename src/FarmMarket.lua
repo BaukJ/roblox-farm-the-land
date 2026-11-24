@@ -150,6 +150,9 @@ function Market.AddShopPads(map,api)
 	for _,style in {{"PickaxeShop","66F57D"},{"SellShop",sellCanopyTint}} do
 		local stall=map:FindFirstChild(style[1])
 		if not stall then continue end
+		local anchor=stall:FindFirstChild("InteractHere")
+		local oldPrompt=anchor and anchor:FindFirstChild("OpenFarmStall")
+		if oldPrompt and oldPrompt:IsA("ProximityPrompt") then oldPrompt:Destroy() end
 		local name=style[1].."Pad"
 		local pad=map:FindFirstChild(name)
 		if not pad then
@@ -185,9 +188,7 @@ function Market.AddPrompts(map,api)
 		prompt.Parent=anchor
 		anchor.Parent=part
 	end
-	for _,shop in {{"PickaxeShop","Buy"},{"SellShop","Sell"},{"TempleShop","Shop"}} do
-		attach(map:FindFirstChild(shop[1]),shop[2],api.Vector3.zero)
-	end
+	attach(map:FindFirstChild("TempleShop"),"Shop",api.Vector3.zero)
 	local bins=map:FindFirstChild("SharedBins")
 	if bins then
 		for _,name in {"BinLeft","BinRight"} do
