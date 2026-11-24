@@ -204,24 +204,26 @@ function Market.Build(map, plots, bins, api)
 	make(map,"Folder","Crops",{})
 	local inner = 36
 	local straight = inner*math.tan(math.pi/8)
-	local farmersZ=-5.5
+	local farmersZ=-7.5
 	local pitLeft,pitRight,pitBack,pitFront=-8,8,-9.35+farmersZ,10.4+farmersZ
-	local function aroundPit(parent,name,halfX,halfZ,y,tint,material)
+	local function aroundPit(parent,name,halfX,northZ,southZ,y,tint,material)
 		local function area(label,left,right,back,front)
 			local section=slab(parent,label,right-left,front-back,(left+right)/2,y,(back+front)/2,tint,material)
 			if name=="Village square" then section:SetAttribute("FarmCoinFloor",true) end
 		end
-		area(name,-halfX,halfX,pitFront,halfZ)
-		area(name.." north",-halfX,halfX,-halfZ,pitBack)
+		area(name,-halfX,halfX,pitFront,southZ)
+		area(name.." north",-halfX,halfX,-northZ,pitBack)
 		area(name.." west",-halfX,pitLeft,pitBack,pitFront)
 		area(name.." east",pitRight,halfX,pitBack,pitFront)
 	end
-	aroundPit(map,"Village square",inner,straight,floorY,colors.Stone,E.Material.Pavement)
+	local northPaving=math.max(straight,-pitBack+.5)
+	aroundPit(map,"Village square",inner,northPaving,straight,floorY,colors.Stone,E.Material.Pavement)
 	local slices = 32
-	local span = (inner-straight)/slices
 	for side=-1,1,2 do
+		local start=side<0 and northPaving or straight
+		local span=(inner-start)/slices
 		for i=1,slices do
-			local z=straight+(i-.5)*span
+			local z=start+(i-.5)*span
 			slab(market,"Octagonal paving",2*halfWidth(inner,z),span,0,floorY,side*z,colors.Stone,E.Material.Pavement)
 		end
 	end
@@ -248,6 +250,23 @@ function Market.Build(map, plots, bins, api)
 		end
 	end
 
+	-- Fill the space between the outer octagonal step and the square pasture.
+	local corners=make(market,"Folder","Grass corners",{})
+	local divisions=math.ceil(entryRadius/.5)
+	local strip=entryRadius/divisions
+	for i=1,divisions do
+		local z=(i-.5)*strip
+		local edge=halfWidth(entryRadius,z)
+		if edge<entryRadius then
+			local innerEdge=edge-.03
+			for _,sx in {-1,1} do
+				for _,sz in {-1,1} do
+					slab(corners,"Corner turf",entryRadius-innerEdge,strip,sx*(innerEdge+entryRadius)/2,-.12,sz*z,colors.Grass,E.Material.Grass)
+				end
+			end
+		end
+	end
+
 	local extent = math.max(185,entryRadius+12+plots.Depth*plots.Size+4)
 	local pastureWidth = extent-entryRadius
 	local offset = (extent+entryRadius)/2
@@ -257,7 +276,7 @@ function Market.Build(map, plots, bins, api)
 	} do
 		slab(map,ground[5],ground[3],ground[4],ground[1],-.12,ground[2],colors.Grass,E.Material.Grass)
 	end
-	aroundPit(map,"Market foundation",extent,extent,floorY-.25,colors.Grass,E.Material.Grass)
+	aroundPit(map,"Market foundation",extent,extent,extent,floorY-.25,colors.Grass,E.Material.Grass)
 
 	make(map,"SpawnLocation","CampSpawn",{
 		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,13),Anchored=true,CanCollide=false,
@@ -265,7 +284,7 @@ function Market.Build(map, plots, bins, api)
 	})
 	local function shop(id, title, side, shift, recess, tint)
 		local angle = (side-1)*math.pi/4
-		local radius = recess and 37 or 28
+		local radius = recess and 37 or 31
 		local f=CF.Angles(0,angle,0)*CF.new(shift,floorY,radius)
 		local stall=make(market,"Model",title,{})
 		local function block(name, size, x,y,z,color, material, solid)

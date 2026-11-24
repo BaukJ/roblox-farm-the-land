@@ -43,24 +43,25 @@ function StudioObjects.RefreshFarmMarket()
  end
  local liveMarket = map["Octagonal Market"]
  local bakedMarket = reference["Octagonal Market"]
- local function matchBenches(currentParent, referenceParent, name)
+ local function matchOrderedParts(currentParent, referenceParent, name, axis)
   local function ordered(parent)
    local found = {}
    for _, child in parent:GetChildren() do
     if child.Name == name and child:IsA("BasePart") then table.insert(found, child) end
    end
-   table.sort(found, function(a,b) return a.Position.X < b.Position.X end)
+   table.sort(found, function(a,b) return a.Position[axis] < b.Position[axis] end)
    return found
   end
   local current, expected = ordered(currentParent), ordered(referenceParent)
-  assert(#current == #expected, "Unexpected bench layout: " .. name)
+  assert(#current == #expected, "Unexpected market parts: " .. name)
   for i, part in current do
    table.insert(parts, {part, expected[i].CFrame, expected[i].Size})
   end
  end
- matchBenches(map, reference, "Rest Bench")
- matchBenches(liveMarket, bakedMarket, "Bench foot")
- matchBenches(liveMarket, bakedMarket, "Bench back")
+ matchOrderedParts(map, reference, "Rest Bench", "X")
+ matchOrderedParts(liveMarket, bakedMarket, "Bench foot", "X")
+ matchOrderedParts(liveMarket, bakedMarket, "Bench back", "X")
+ matchOrderedParts(liveMarket, bakedMarket, "Octagonal paving", "Z")
  for _, row in {{"Farmers","Doorway"}, {"Buy","Counter"}, {"Sell","Counter"}} do
   local name, anchor = table.unpack(row)
   local current, expected = liveMarket[name], bakedMarket[name]
@@ -69,10 +70,12 @@ function StudioObjects.RefreshFarmMarket()
    table.insert(models, {current, current:GetPivot() + offset})
   end
  end
+ local corners = not liveMarket:FindFirstChild("Grass corners") and bakedMarket["Grass corners"]:Clone()
  reference:Destroy()
 
  local history = game:GetService("ChangeHistoryService")
  history:SetWaypoint("Before syncing Farm the Land market")
+ if corners then corners.Parent = liveMarket end
  for _, row in models do row[1]:PivotTo(row[2]) end
  for _, row in parts do
   row[1].Size = row[3]

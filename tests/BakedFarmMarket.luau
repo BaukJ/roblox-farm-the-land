@@ -82,9 +82,34 @@ assert(door.CanCollide and door.Size.X<4)
 assert(farmers["Booking Farmer"].Head and farmers["Booking counter"])
 local floor=map["Village square"]
 local floorY=floor.CFrame.Position.Y+floor.Size.Y/2
+local northFloor=map["Village square north"]
+local rim=farmers["Retaining wall"]
+local northEdge=northFloor.CFrame.Position.Z-northFloor.Size.Z/2
+assert(math.abs(northFloor.CFrame.Position.Z+northFloor.Size.Z/2-(rim.CFrame.Position.Z-rim.Size.Z/2))<.002)
+assert(math.abs(floor.CFrame.Position.Z-floor.Size.Z/2-(rim.CFrame.Position.Z+rim.Size.Z/2))<.002)
+for _,part in map["Octagonal Market"]:GetChildren() do
+	if part.Name=="Octagonal paving" and part.CFrame.Position.Z<0 then
+		assert(part.CFrame.Position.Z+part.Size.Z/2<=northEdge+.002,"Paving covers the Farmers pit")
+	end
+end
+assert(math.abs(map.PickaxeShop.CFrame.Position.Z-26.9)<.002 and math.abs(map.SellShop.CFrame.Position.Z-26.9)<.002)
 assert(math.abs(farmers.Roof.CFrame.Position.Y+farmers.Roof.Size.Y/2-floorY)<.001)
 local room=farmers["Booking room"]
 assert(room["Back wall"].CFrame.Position.Z<farmers["Booking Farmer"].Head.CFrame.Position.Z-4)
+local corners=map["Octagonal Market"]["Grass corners"]
+for _,x in {-43,43} do
+	for _,z in {-43,43} do
+		local covered=false
+		for _,turf in corners:GetChildren() do
+			local center=turf.CFrame.Position
+			if turf.CanCollide and math.abs(x-center.X)<=turf.Size.X/2 and math.abs(z-center.Z)<=turf.Size.Z/2 then
+				covered=math.abs(center.Y+turf.Size.Y/2+.12)<.002
+				break
+			end
+		end
+		assert(covered,"Missing grass at an octagon corner")
+	end
+end
 for step=1,8 do
 	local stair=farmers["Farmers stair "..step]
 	assert(stair.CanCollide and math.abs(stair.CFrame.Position.Y+stair.Size.Y/2-(floorY-step*5.525/8))<.001)
