@@ -19,6 +19,8 @@ function StudioObjects.RefreshFarmMarket()
  local server = game:GetService("ServerScriptService")
  local shared = game:GetService("ReplicatedStorage").Mining
  local market = freshModule(server, "FarmMarket")
+ local board = freshModule(server, "LeaderboardBoard")
+ local frame, scale = market.LeaderboardPlacement({CFrame=CFrame, Vector3=Vector3})
  local reference = Instance.new("Model")
  market.Build(reference, freshModule(shared, "FarmPlots"), freshModule(server, "SharedBinWorld"), {
   Instance=Instance, Vector3=Vector3, CFrame=CFrame, Color3=Color3, Enum=Enum, UDim2=UDim2, Vector2=Vector2,
@@ -41,6 +43,24 @@ function StudioObjects.RefreshFarmMarket()
  end
  local liveMarket = map["Octagonal Market"]
  local bakedMarket = reference["Octagonal Market"]
+ local function matchBenches(currentParent, referenceParent, name)
+  local function ordered(parent)
+   local found = {}
+   for _, child in parent:GetChildren() do
+    if child.Name == name and child:IsA("BasePart") then table.insert(found, child) end
+   end
+   table.sort(found, function(a,b) return a.Position.X < b.Position.X end)
+   return found
+  end
+  local current, expected = ordered(currentParent), ordered(referenceParent)
+  assert(#current == #expected, "Unexpected bench layout: " .. name)
+  for i, part in current do
+   table.insert(parts, {part, expected[i].CFrame, expected[i].Size})
+  end
+ end
+ matchBenches(map, reference, "Rest Bench")
+ matchBenches(liveMarket, bakedMarket, "Bench foot")
+ matchBenches(liveMarket, bakedMarket, "Bench back")
  for _, row in {{"Farmers","Doorway"}, {"Buy","Counter"}, {"Sell","Counter"}} do
   local name, anchor = table.unpack(row)
   local current, expected = liveMarket[name], bakedMarket[name]
@@ -57,6 +77,10 @@ function StudioObjects.RefreshFarmMarket()
  for _, row in parts do
   row[1].Size = row[3]
   row[1].CFrame = row[2]
+ end
+ local existingBoard = map:FindFirstChild("Village leaderboard")
+ if not existingBoard or existingBoard:GetAttribute("BoardFrame") ~= frame then
+  board.Upgrade(map, {Frame=frame, Scale=scale, Farm=true})
  end
  history:SetWaypoint("Synced Farm the Land market")
  print("Farm the Land market is up to date.")

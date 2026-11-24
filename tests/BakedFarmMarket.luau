@@ -49,7 +49,7 @@ for _,id in {"BinLeft","BinRight"} do
 	end
 end
 local frame,scale=require("../src/FarmMarket").LeaderboardPlacement(r)
-assert(frame.Position.X==0 and math.abs(frame.Position.Z+22.5)<.001 and scale==.58)
+assert(frame.Position.X==0 and math.abs(frame.Position.Z+24.5)<.001 and scale==.58)
 local benchSeats={{},{}}
 for _,seat in map:GetChildren() do
 	if seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench") then

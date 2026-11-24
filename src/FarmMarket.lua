@@ -1,7 +1,7 @@
 local Market = {}
 local floorY = -3.2
 local entryRadius = 44
-local leaderboardZ = -22.5
+local leaderboardZ = -24.5
 local leaderboardScale = .58
 local colors = {
 	Stone = "C2AB8B", Riser = "AA9275", Grass = "87A268", Soil = "865737",
@@ -204,7 +204,7 @@ function Market.Build(map, plots, bins, api)
 	make(map,"Folder","Crops",{})
 	local inner = 36
 	local straight = inner*math.tan(math.pi/8)
-	local farmersZ=-4
+	local farmersZ=-5.5
 	local pitLeft,pitRight,pitBack,pitFront=-8,8,-9.35+farmersZ,10.4+farmersZ
 	local function aroundPit(parent,name,halfX,halfZ,y,tint,material)
 		local function area(label,left,right,back,front)
@@ -265,7 +265,7 @@ function Market.Build(map, plots, bins, api)
 	})
 	local function shop(id, title, side, shift, recess, tint)
 		local angle = (side-1)*math.pi/4
-		local radius = recess and 37 or 24
+		local radius = recess and 37 or 28
 		local f=CF.Angles(0,angle,0)*CF.new(shift,floorY,radius)
 		local stall=make(market,"Model",title,{})
 		local function block(name, size, x,y,z,color, material, solid)
