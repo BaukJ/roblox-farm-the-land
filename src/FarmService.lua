@@ -4,6 +4,7 @@ local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
+local cans=Config.FarmWateringCans
 local Rules = require(Shared.Rules)
 local CanModel=require(Shared.WateringCanModel)
 local Economy=require(script.Parent.Economy)
@@ -132,19 +133,20 @@ local function occupy(runtime,id,footprint)
 	end
 end
 
-local function setWet(runtime,id,category,wetUntil)
-	for _,plotId in Plots.Footprint(id,category) do Market.WetPlot(cell(runtime,plotId),wetUntil) end
+local function setWet(runtime,id,category,wetUntil,key)
+	for _,plotId in Plots.Footprint(id,category) do Market.WetPlot(cell(runtime,plotId),wetUntil,key,cans[key]) end
 end
 
 local function showWet(p,runtime,id,crop,entry)
 	if not entry.WetAt then return end
-	local ends=entry.WetAt+Catalog.WaterDuration
+	local key,wetAt=entry.WetSource,entry.WetAt
+	local ends=wetAt+cans[key].Duration
 	local duration=ends-workspace:GetServerTimeNow()
 	if duration<=0 then return end
-	setWet(runtime,id,crop.Category,ends)
+	setWet(runtime,id,crop.Category,ends,key)
 	task.delay(duration,function()
 		local current=runtime.Data.Crops[tostring(id)]
-		if active[p]==runtime and current and current.WetAt==entry.WetAt and cell(runtime,id):GetAttribute("FarmWetUntil")==ends then
+		if active[p]==runtime and current and current.WetAt==wetAt and current.WetSource==key and cell(runtime,id):GetAttribute("FarmWetUntil")==ends then
 			setWet(runtime,id,crop.Category,nil)
 		end
 	end)
@@ -244,7 +246,11 @@ function Farms.Bind(p,folder,map)
 		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
 		entry.Left=math.min(entry.Left,crop.Harvests)
-		if type(entry.WetAt)~="number" or entry.WetAt<0 or entry.WetAt>workspace:GetServerTimeNow() then entry.WetAt=nil end
+		if type(entry.WetAt)=="number" and entry.WetAt>=0 and entry.WetAt<=workspace:GetServerTimeNow() then
+			entry.WetSource=cans[entry.WetSource] and entry.WetSource or "WateringCanUses"
+		else
+			entry.WetAt,entry.WetSource=nil,nil
+		end
 		data.Crops[tostring(id)]=entry
 		occupy(runtime,id,footprint)
 		showWet(p,runtime,id,crop,entry)
@@ -292,53 +298,59 @@ function Farms.Buy(p,id)
 	return "Bought 1 "..item..".",tutorialPurchase
 end
 
-function Farms.BuyWateringCan(p)
+function Farms.BuyWateringCan(p,key)
+	local can=cans[key]
+	if not can then return end
 	if not active[p] or not Shop.Near(p,"TempleShop") then return "Visit the Shop." end
 	if space(p)<1 then return "Your Bag is full." end
-	local paid,message=Economy.SpendGems(p,Config.FarmWateringCan.Gems)
+	local paid,message=Economy.SpendGems(p,can.Gems)
 	if not paid then return message end
-	p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+Config.FarmWateringCan.Uses)
+	p:SetAttribute(key,(p:GetAttribute(key) or 0)+can.Uses)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return "Bought 1 Watering Can."
+	return "Bought 1 "..can.Name.."."
 end
 
 function Farms.Equip(p,key,keepSelected)
 	if not active[p] then return end
-	local watering=key=="WateringCanUses"
+	local watering=cans[key]
 	local crop,kind=Catalog.Plantable(key)
 	if not watering and not crop then return end
 	local stock=crop and bunch(p,kind,crop.Id)
 	local function remaining()
-		return watering and (p:GetAttribute("WateringCanUses") or 0) or stock.Value
+		return watering and (p:GetAttribute(key) or 0) or stock.Value
 	end
 	local character=p.Character
 	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
 	local backpack=p:FindFirstChildOfClass("Backpack")
 	if remaining()<=0 or not humanoid or humanoid.Health<=0 or not backpack then return end
 	local current=character:FindFirstChildOfClass("Tool")
-	if current and (current:GetAttribute("FarmPlantable")==key or watering and current:GetAttribute("WateringCanTool")) then
+	if current and (current:GetAttribute("FarmPlantable")==key or current:GetAttribute("WateringCanTool")==key) then
 		if not keepSelected then current:Destroy() end
 		return
 	end
 	local tool
 	if watering then
 		tool=Instance.new("Tool")
-		tool.Name="Watering Can"
+		tool.Name=watering.Name
 		tool.CanBeDropped=false
 		tool.ManualActivationOnly=true
-		tool:SetAttribute("WateringCanTool",true)
-		CanModel.Build(tool,.72,false)
+		tool:SetAttribute("WateringCanTool",key)
+		CanModel.Build(tool,watering.Scale,false,watering)
 		tool.Grip=CFrame.new(-.25,.12,0)*CFrame.Angles(0,math.pi/2,0)
 	else
 		tool=Visual.PlantingTool(crop,kind)
 		tool:SetAttribute("FarmPlantable",key)
 	end
-	local signal=watering and p:GetAttributeChangedSignal("WateringCanUses") or stock.Changed
+	local signal=watering and p:GetAttributeChangedSignal(key) or stock.Changed
 	local stockChanged=signal:Connect(function()
 		if remaining()<=0 then tool:Destroy() end
 	end)
 	tool.Destroying:Once(function() stockChanged:Disconnect() end)
-	tool.Unequipped:Once(function() tool:Destroy() end)
+	tool.Unequipped:Connect(function()
+		task.defer(function()
+			if tool.Parent~=character then tool:Destroy() end
+		end)
+	end)
 	tool.Parent=backpack
 	humanoid:EquipTool(tool)
 	if tool.Parent~=character then tool:Destroy() end
@@ -349,13 +361,15 @@ function Farms.Water(p)
 	if not runtime or p:GetAttribute("Teleporting") then return end
 	local character=p.Character
 	local tool=character and character:FindFirstChildOfClass("Tool")
-	local uses=p:GetAttribute("WateringCanUses") or 0
-	if uses<=0 or not tool or not tool:GetAttribute("WateringCanTool") then return end
+	local key=tool and tool:GetAttribute("WateringCanTool")
+	if not cans[key] then return end
+	local uses=p:GetAttribute(key) or 0
+	if uses<=0 then return end
 	local tile=Plots.StandingTile(character,runtime.Folder)
 	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	local entry=id and runtime.Data.Crops[tostring(id)]
 	local now=workspace:GetServerTimeNow()
-	if not entry or (tool:GetAttribute("PourUntil") or 0)>now or not Catalog.Water(entry,now) then return end
+	if not entry or (tool:GetAttribute("PourUntil") or 0)>now or not Catalog.Water(entry,now,key,cans) then return end
 	tool:SetAttribute("PourUntil",now+.75)
 	local crop=Catalog.Crops[entry.Kind]
 	showWet(p,runtime,id,crop,entry)
@@ -365,10 +379,10 @@ function Farms.Water(p)
 	if nozzle and model and model.PrimaryPart then
 		local grip=tool.Grip
 		tool.Grip=grip*CFrame.Angles(0,0,-.64)
-		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,model.PrimaryPart.Position,tool)
+		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,model.PrimaryPart.Position,tool,key)
 		task.delay(.75,function() if tool.Parent then tool.Grip=grip end end)
 	end
-	p:SetAttribute("WateringCanUses",uses-1)
+	p:SetAttribute(key,uses-1)
 	setState(p,runtime)
 end
 
@@ -436,7 +450,7 @@ function Farms.Harvest(p)
 	local entry=data.Crops[key]
 	local now=workspace:GetServerTimeNow()
 	if not entry then return end
-	now=Catalog.CropTime(now,entry.WetAt)
+	now=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
 	if now<entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
 	local yield=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
@@ -582,7 +596,7 @@ local function nextFarmerPlot(runtime,now)
 	for key in runtime.Data.FarmerPlots do
 		local id=tonumber(key)
 		local entry=runtime.Data.Crops[key]
-		local readyAt=entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt)
+		local readyAt=entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource])
 		if readyAt and readyAt<=now and (not earliest or readyAt<earliest or readyAt==earliest and id<chosen) then
 			local reserved=false
 			for _,worker in runtime.Workers do
@@ -599,11 +613,12 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	if not data.FarmerPlots[key] or not crop or crop.Category~="Grains" or entry.ReadyAt>Catalog.CropTime(now,entry.WetAt) or data.FarmerSales[farmerId] then return end
+	if not data.FarmerPlots[key] or not crop or crop.Category~="Grains" or entry.ReadyAt>Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]) or data.FarmerSales[farmerId] then return end
 	Visual.Harvest(runtime,id)
 	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])-1
-	data.Crops[key]=newCrop(crop,Catalog.CropTime(now,entry.WetAt))
+	data.Crops[key]=newCrop(crop,Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]))
 	data.Crops[key].WetAt=entry.WetAt
+	data.Crops[key].WetSource=entry.WetSource
 	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
 	Visual.Crop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
@@ -675,7 +690,7 @@ function Farms.Warp(p)
 	local now=workspace:GetServerTimeNow()
 	local advanced=0
 	for key,entry in runtime.Data.Crops do
-		local cropNow=Catalog.CropTime(now,entry.WetAt)
+		local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
 		if cropNow<entry.GrowAt then
 			local crop=Catalog.Crops[entry.Kind]
 			entry.Started,entry.GrowAt,entry.ReadyAt=cropNow-crop.Grow,cropNow,cropNow+crop.Ripen

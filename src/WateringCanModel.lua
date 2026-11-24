@@ -1,7 +1,7 @@
 local Model={}
-function Model.Build(parent,scale,anchored)
-	local teal=Color3.fromHex("3A9A8D")
-	local enamel=Color3.fromHex("53BAA2")
+function Model.Build(parent,scale,anchored,can)
+	local teal=Color3.fromHex(can.Body)
+	local enamel=Color3.fromHex(can.Trim)
 	local brass=Color3.fromHex("CFAB61")
 	local function piece(name,size,position,color,shape,angle)
 		local part=Instance.new("Part")

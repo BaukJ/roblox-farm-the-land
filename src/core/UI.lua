@@ -395,7 +395,8 @@ function UI.Preview(parent,kind,color,variant)
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
  if kind=="WateringCan" then
-  require(script.Parent.WateringCanModel).Build(viewport,1,true)
+  local can=require(script.Parent.Config).FarmWateringCans[variant or "WateringCanUses"]
+  require(script.Parent.WateringCanModel).Build(viewport,can.PreviewScale,true,can)
   camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.75,4.5),Vector3.new(.12,.06,0))
   camera.FieldOfView=32
  elseif kind=="FarmGrainHead" then

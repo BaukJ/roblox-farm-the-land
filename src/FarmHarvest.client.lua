@@ -1,5 +1,6 @@
 local shared=game.ReplicatedStorage:WaitForChild("Mining")
 local Audio=require(shared.Audio)
+local cans=require(shared.Config).FarmWateringCans
 local Run=game:GetService("RunService")
 local Debris=game:GetService("Debris")
 local world=workspace:WaitForChild("MiningValley")
@@ -93,7 +94,9 @@ Run.RenderStepped:Connect(function(dt)
 		effect.Part.Transparency=math.clamp((effect.Age-1.05)/.6,0,1)
 	end
 end)
-shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,target,tool)
+shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,target,tool,key)
+	local can=cans[key]
+	if not can then return end
 	local camera=workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position-target).Magnitude>90 then return end
 	local effect=Instance.new("Folder",workspace)
@@ -117,13 +120,13 @@ shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,target,
 	local finish=Instance.new("Attachment",hidden)
 	start.WorldPosition=origin
 	finish.WorldPosition=target
-	local tint=Color3.fromHex("8CD8F0")
+	local tint=Color3.fromHex(can.Water)
 	local beam=Instance.new("Beam",hidden)
 	beam.Attachment0=start
 	beam.Attachment1=finish
 	beam.FaceCamera=true
-	beam.Width0=.13
-	beam.Width1=.20
+	beam.Width0=.18*can.Scale
+	beam.Width1=.29*can.Scale
 	beam.LightEmission=.28
 	beam.Color=ColorSequence.new(tint,Color3.fromHex("458DC2"))
 	beam.Transparency=NumberSequence.new(.25,.73)

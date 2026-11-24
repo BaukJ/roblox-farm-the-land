@@ -1,6 +1,10 @@
 local Config = {
  FarmMode=true, FarmCoinScale=10,
- FarmWateringCan={Gems=100,Uses=20},
+ FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},
+ FarmWateringCans={
+  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.60,PreviewScale=.90,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0"},
+  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.89,PreviewScale=1.12,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Puddles"},
+ },
  WorldName="MiningValley",
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
  OrbFloor="Meadow", OrbHome="CampSpawn",

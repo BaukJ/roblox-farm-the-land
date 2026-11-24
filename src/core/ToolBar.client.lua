@@ -58,11 +58,12 @@ local function info(key)
  if key=="Snowballs" then return "Snowball ×"..(player:GetAttribute(key) or 0),"Snowball" end
  if key=="HotChocolates" then return "Cocoa ×"..(player:GetAttribute(key) or 0),"HotChocolate",nil,Rules.CocoaSips(player)/2 end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink",nil,Rules.DrinkCharges(player)/4 end
- if key=="WateringCanUses" then
+ local can=Config.FarmMode and Config.FarmWateringCans[key]
+ if can then
   local uses=player:GetAttribute(key) or 0
-  local maximum=Config.FarmWateringCan.Uses
+  local maximum=can.Uses
   local remaining=uses>0 and (uses-1)%maximum+1 or 0
-  return "Watering Can","WateringCan",nil,remaining/maximum
+  return can.Name,"WateringCan",nil,remaining/maximum,key
  end
  if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
  local kind=key:match("^PickaxeStack:(.+)$");local d=kind and Config.Pickaxes[kind]
@@ -81,7 +82,8 @@ local function toolKey(tool)
  if tool:GetAttribute("SnowballTool") then return "Snowballs" end
  if tool:GetAttribute("HotChocolateTool") then return "HotChocolates" end
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
- if tool:GetAttribute("WateringCanTool") then return "WateringCanUses" end
+ local can=tool:GetAttribute("WateringCanTool")
+ if can then return can end
  if tool:GetAttribute("TeleportCrystalTool") then return "TeleportCrystals" end
 end
 local function usable()

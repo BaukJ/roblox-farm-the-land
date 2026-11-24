@@ -184,13 +184,13 @@ local function closeCropDetails()
  cropDetails=nil
  panel.Interactable=true
 end
-local function showCropDetails(crop,fromShop)
+local function showCropDetails(crop,fromShop,equipmentKey)
  if cropDetails then return end
  panel.Interactable=false
  local buy=fromShop and function()
-  if crop then request("FarmSeed",crop.Id) else request("BuyWateringCan") end
+  if crop then request("FarmSeed",crop.Id) else request("BuyWateringCan",equipmentKey) end
  end or nil
- cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails)
+ cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails,nil,equipmentKey)
 end
 local function closePickaxeStats()
  if not pickaxeStats then return end
@@ -321,16 +321,20 @@ local function drawUpgrades(page)
  local warehousePage=mode=="WarehouseUpgrades"
  local grid=tileGrid(mode=="Temple" and 120 or 100)
  if farmMode and mode=="Temple" then
-  local row,label,cost=tile(grid,"BuyWateringCan","WateringCan",nil,function() request("BuyWateringCan") end)
-  label.Text="Watering Can"
-  row.LayoutOrder=-200
-  FarmView.InfoButton(row,function() showCropDetails(nil,true) end)
-  watch(function()
-   local price=Config.FarmWateringCan.Gems
-   local short=(player:GetAttribute("Gems") or 0)<price
-   cost.Text=UI.GemText(tostring(price),short)
-   row.BackgroundColor3=short and UI.Colors.Panel or UI.Colors.Accent
-  end)
+  for index,key in Config.FarmWateringOrder do
+   local can=Config.FarmWateringCans[key]
+   local row,label,cost=tile(grid,"Buy"..key,"WateringCan",nil,function() request("BuyWateringCan",key) end,key)
+   label.Text=can.Name
+   label.Position=UDim2.fromOffset(53,29)
+   label.Size=UDim2.new(1,-57,0,40)
+   row.LayoutOrder=-201+index
+   FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
+   watch(function()
+    local short=(player:GetAttribute("Gems") or 0)<can.Gems
+    cost.Text=UI.GemText(tostring(can.Gems),short)
+    row.BackgroundColor3=short and UI.Colors.Panel or UI.Colors.Accent
+   end)
+  end
  end
  if mode=="Upgrades" or mode=="Items" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
@@ -667,15 +671,18 @@ local function drawInventory()
   end
  end
  if farmMode then
-  local uses=player:GetAttribute("WateringCanUses") or 0
-  if uses>0 then
-   local maximum=Config.FarmWateringCan.Uses
-   local remaining=(uses-1)%maximum+1
-   local card=item("WateringCan","Watering Can ×"..math.ceil(uses/maximum).."\n"..remaining.."/"..maximum.." uses","WateringCan",nil,"WateringCanUses",function()
-    request("FarmEquip","WateringCanUses","Select");dismissedShop=nearShop;open(nil)
-   end)
-   UI.Durability(card,remaining/maximum)
-   FarmView.InfoButton(card,function() showCropDetails(nil,false) end)
+  for _,key in Config.FarmWateringOrder do
+   local can=Config.FarmWateringCans[key]
+   local uses=player:GetAttribute(key) or 0
+   if uses>0 then
+    local remaining=(uses-1)%can.Uses+1
+    local caption=can.Name.." ×"..math.ceil(uses/can.Uses).."\n"..remaining.."/"..can.Uses.." uses"
+    local card=item(key,caption,"WateringCan",nil,key,function()
+     request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
+    end,key)
+    UI.Durability(card,remaining/can.Uses)
+    FarmView.InfoButton(card,function() showCropDetails(nil,false,key) end)
+   end
   end
   for _,category in FarmCatalog.Categories do
    for _,crop in FarmCatalog.Order[category] do
@@ -954,7 +961,7 @@ toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equipBelt.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
- if farmMode and key=="WateringCanUses" then
+ if farmMode and Config.FarmWateringCans[key] then
   request("FarmEquip",key)
   if mode=="Inventory" then dismissedShop=nearShop;open(nil) end
   return
@@ -1158,7 +1165,11 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
-player:GetAttributeChangedSignal("WateringCanUses"):Connect(function() changed(true) end)
+if farmMode then
+ for _,key in Config.FarmWateringOrder do
+  player:GetAttributeChangedSignal(key):Connect(function() changed(true) end)
+ end
+end
 player:GetAttributeChangedSignal("TeleportCrystals"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportOrbOneCharge"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportOrbTwoCharges"):Connect(function() changed(true) end)

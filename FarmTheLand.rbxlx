@@ -362,7 +362,11 @@ end
 return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local Config = {
  FarmMode=true, FarmCoinScale=10,
- FarmWateringCan={Gems=100,Uses=20},
+ FarmWateringOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;},
+ FarmWateringCans={
+  WateringCanUses={Name=&quot;Watering Can&quot;,Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.60,PreviewScale=.90,Body=&quot;3A9A8D&quot;,Trim=&quot;53BAA2&quot;,Water=&quot;8CD8F0&quot;},
+  LargeWateringCanUses={Name=&quot;Large Watering Can&quot;,Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.89,PreviewScale=1.12,Body=&quot;376E98&quot;,Trim=&quot;59A8C5&quot;,Water=&quot;75CAF5&quot;,GroundEffect=&quot;Puddles&quot;},
+ },
  WorldName=&quot;MiningValley&quot;,
  CoinFloor=&quot;Village square&quot;, CoinScatter={X=35,Z=32},
  OrbFloor=&quot;Meadow&quot;, OrbHome=&quot;CampSpawn&quot;,
@@ -835,27 +839,26 @@ for category,range in timingRanges do
 	end
 end
 
-Catalog.WaterDuration=60
-Catalog.WaterMultiplier=2
-
-function Catalog.CropTime(now,wetAt)
-	return wetAt and now+math.clamp(now-wetAt,0,Catalog.WaterDuration)*(Catalog.WaterMultiplier-1) or now
+function Catalog.CropTime(now,wetAt,source)
+	return wetAt and now+math.clamp(now-wetAt,0,source.Duration)*(source.Multiplier-1) or now
 end
 
-function Catalog.RealCropTime(target,wetAt)
+function Catalog.RealCropTime(target,wetAt,source)
 	if not wetAt or target&lt;=wetAt then return target end
-	local accelerated=math.min(Catalog.WaterDuration,(target-wetAt)/Catalog.WaterMultiplier)
-	return target-accelerated*(Catalog.WaterMultiplier-1)
+	local accelerated=math.min(source.Duration,(target-wetAt)/source.Multiplier)
+	return target-accelerated*(source.Multiplier-1)
 end
 
-function Catalog.Water(entry,now)
-	if entry.WetAt and now&lt;entry.WetAt+Catalog.WaterDuration then return false end
-	local elapsed=Catalog.CropTime(now,entry.WetAt)-now
+function Catalog.Water(entry,now,key,sources)
+	local previous=sources[entry.WetSource]
+	if entry.WetAt and now&lt;entry.WetAt+previous.Duration then return false end
+	local elapsed=Catalog.CropTime(now,entry.WetAt,previous)-now
 	if now+elapsed&gt;=entry.ReadyAt then return false end
 	entry.Started-=elapsed
 	entry.GrowAt-=elapsed
 	entry.ReadyAt-=elapsed
 	entry.WetAt=now
+	entry.WetSource=key
 	return true
 end
 
@@ -1104,7 +1107,7 @@ return Plots
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmShopView</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
-local Can=require(Shared.Config).FarmWateringCan
+local cans=require(Shared.Config).FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
 local View={}
 View.CategoryIcons={Grains=&quot;FarmSeedSack&quot;,Bushes=&quot;FarmBush&quot;,Saplings=&quot;FarmTree&quot;,Farmers=&quot;FarmFarmer&quot;}
@@ -1168,7 +1171,8 @@ local function watchBonuses(object,player,crop,update)
 	update()
 end
 
-function View.Details(parent,player,crop,buy,close,upgrade)
+function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
+	local can=cans[equipmentKey]
 	local shade=Instance.new(&quot;TextButton&quot;)
 	shade.Name=upgrade and &quot;CropUpgrades&quot; or &quot;CropDetails&quot;
 	shade.Text=&quot;&quot;
@@ -1200,12 +1204,16 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 	if crop then
 		icon(hero,crop,&quot;FarmSeed&quot;,60)
 	else
-		local can=UI.Preview(hero,&quot;WateringCan&quot;)
+		local can=UI.Preview(hero,&quot;WateringCan&quot;,nil,equipmentKey)
 		can.Size=UDim2.fromOffset(60,60)
 		can.Position=UDim2.fromOffset(9,4)
 	end
-	local name=UI.Text(card,crop and crop.Produce or &quot;Watering Can&quot;,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	local name=UI.Text(card,crop and crop.Produce or can.Name,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
+	name.TextScaled=true
+	name.TextWrapped=false
+	local titleLimit=Instance.new(&quot;UITextSizeConstraint&quot;,name)
+	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
 	local subtitle=UI.Text(card,tree and &quot;Sapling&quot; or bush and &quot;Bush&quot; or crop and &quot;Grain&quot; or &quot;Tool&quot;,UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
@@ -1254,9 +1262,9 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 			{&quot;◉&quot;,&quot;Sell each&quot;,coins(Catalog.UnitPrice(crop)),&quot;EDC576&quot;},
 			{&quot;▦&quot;,&quot;Plots needed&quot;,tree and &quot;3 × 3&quot; or bush and &quot;2 × 2&quot; or &quot;1&quot;,&quot;D3B89A&quot;},
 		} or {
-			{&quot;◈&quot;,&quot;Durability&quot;,Can.Uses..&quot; uses&quot;,&quot;B7CBDD&quot;},
-			{&quot;×&quot;,&quot;Speed boost&quot;,&quot;×&quot;..Catalog.WaterMultiplier,&quot;96C8A5&quot;},
-			{&quot;s&quot;,&quot;Duration&quot;,duration(Catalog.WaterDuration),&quot;E8BA68&quot;},
+			{&quot;◈&quot;,&quot;Durability&quot;,can.Uses..&quot; uses&quot;,&quot;B7CBDD&quot;},
+			{&quot;×&quot;,&quot;Speed boost&quot;,&quot;×&quot;..can.Multiplier,&quot;96C8A5&quot;},
+			{&quot;s&quot;,&quot;Duration&quot;,duration(can.Duration),&quot;E8BA68&quot;},
 		}
 		for index,stat in definitions do
 			local tile=UI.Row(stats,58)
@@ -1298,7 +1306,7 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
 		end
 		if buy then
-			local price=crop and coins(crop.Price) or UI.GemText(tostring(Can.Gems))
+			local price=crop and coins(crop.Price) or UI.GemText(tostring(can.Gems))
 			local button=UI.Button(card,&quot;Buy  •  &quot;..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name=&quot;BuyCrop&quot;
 			button.BackgroundColor3=UI.Colors.Accent
@@ -3186,7 +3194,10 @@ end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild(&quot;Pickaxes&quot;); local miners=player:FindFirstChild(&quot;Miners&quot;)
  local recoverySupplies=Config.FarmMode and 0 or (player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+(player:GetAttribute(&quot;Bread&quot;) or 0)+(player:GetAttribute(&quot;HotChocolates&quot;) or 0)
- local cans=Config.FarmMode and math.ceil((player:GetAttribute(&quot;WateringCanUses&quot;) or 0)/Config.FarmWateringCan.Uses) or 0
+ local cans=0
+ if Config.FarmMode then
+  for key,can in Config.FarmWateringCans do cans+=math.ceil((player:GetAttribute(key) or 0)/can.Uses) end
+ end
  return cans+(player:GetAttribute(&quot;SpiderLegs&quot;) or 0)+Rules.Count(player:FindFirstChild(&quot;FarmBag&quot;))+Rules.Count(player:FindFirstChild(&quot;Inventory&quot;))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute(&quot;Torches&quot;) or 0)+recoverySupplies+(player:GetAttribute(&quot;Snowballs&quot;) or 0)+(player:GetAttribute(&quot;TeleportCrystals&quot;) or 0)+math.ceil((player:GetAttribute(&quot;SpannerUses&quot;) or 0)/Config.Spanner.Uses)
 end
 function Rules.Build(key)
@@ -3405,7 +3416,10 @@ local Rules=require(script.Parent.Rules)
 local Config=require(script.Parent.Config)
 local Farm=Config.FarmMode and require(script.Parent.FarmCatalog)
 local Belt={Limit=10,Supplies={&quot;Torches&quot;,&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;TeleportCrystals&quot;,&quot;SpannerUses&quot;,&quot;Snowballs&quot;,&quot;HotChocolates&quot;}}
-if Farm then Belt.Supplies={&quot;TeleportCrystals&quot;,&quot;WateringCanUses&quot;} end
+if Farm then
+ Belt.Supplies={&quot;TeleportCrystals&quot;}
+ for _,key in Config.FarmWateringOrder do table.insert(Belt.Supplies,key) end
+end
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
 function Belt.IsOre(key)
  return typeof(key)==&quot;string&quot; and key:match(&quot;^Ore:(.+)$&quot;)~=nil and Config.Ores[key:sub(5)]~=nil
@@ -4087,7 +4101,8 @@ function UI.Preview(parent,kind,color,variant)
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
  if kind==&quot;WateringCan&quot; then
-  require(script.Parent.WateringCanModel).Build(viewport,1,true)
+  local can=require(script.Parent.Config).FarmWateringCans[variant or &quot;WateringCanUses&quot;]
+  require(script.Parent.WateringCanModel).Build(viewport,can.PreviewScale,true,can)
   camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.75,4.5),Vector3.new(.12,.06,0))
   camera.FieldOfView=32
  elseif kind==&quot;FarmGrainHead&quot; then
@@ -4513,9 +4528,9 @@ function Click.Connect(player,callback)
 end
 return Click
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WateringCanModel</string><ProtectedString name="Source">local Model={}
-function Model.Build(parent,scale,anchored)
-	local teal=Color3.fromHex(&quot;3A9A8D&quot;)
-	local enamel=Color3.fromHex(&quot;53BAA2&quot;)
+function Model.Build(parent,scale,anchored,can)
+	local teal=Color3.fromHex(can.Body)
+	local enamel=Color3.fromHex(can.Trim)
 	local brass=Color3.fromHex(&quot;CFAB61&quot;)
 	local function piece(name,size,position,color,shape,angle)
 		local part=Instance.new(&quot;Part&quot;)
@@ -7286,8 +7301,43 @@ function Market.PaintPlot(tile,state,api)
 	end
 end
 
-function Market.WetPlot(tile,wetUntil)
+local groundEffects={}
+function groundEffects.Puddles(tile,folder)
+	local surface=tile.PlotSurface
+	local top=tile.CFrame+Vector3.yAxis*(surface.Position.Y+surface.Size.Y/2-tile.Position.Y)
+	local random=Random.new((tile:GetAttribute(&quot;PlotId&quot;) or 0)*397+61)
+	local function pool(name,size,frame,color,transparency,material)
+		local part=Instance.new(&quot;Part&quot;)
+		part.Name=name
+		part.Shape=Enum.PartType.Cylinder
+		part.Size=size
+		part.CFrame=frame*CFrame.Angles(0,0,math.pi/2)
+		part.Color=color
+		part.Transparency=transparency
+		part.Material=material
+		part.Anchored=true
+		part.CanCollide=false
+		part.CanTouch=false
+		part.CanQuery=false
+		part.CastShadow=false
+		part.Parent=folder
+	end
+	for _,side in {-1,1} do
+		local height=random:NextNumber(.65,1.15)
+		local length=random:NextNumber(1.20,2.15)
+		local frame=top*CFrame.new(side*random:NextNumber(1.2,2.7),.016,random:NextNumber(-2.65,2.65))
+			*CFrame.Angles(0,random:NextNumber(0,math.pi),0)
+		pool(&quot;Water pool&quot;,Vector3.new(.022,height,length),frame,Color3.fromHex(&quot;68B5DB&quot;),.30,Enum.Material.Glass)
+		pool(&quot;Water reflection&quot;,Vector3.new(.012,height*.17,length*.50),frame*CFrame.new(height*.16,.02,-length*.10),
+			Color3.fromHex(&quot;B9E7F4&quot;),.48,Enum.Material.SmoothPlastic)
+	end
+end
+
+function Market.WetPlot(tile,wetUntil,key,source)
 	tile:SetAttribute(&quot;FarmWetUntil&quot;,wetUntil)
+	tile:SetAttribute(&quot;FarmWetSource&quot;,key)
+	local effects=tile:FindFirstChild(&quot;WetGroundEffect&quot;)
+	if effects then effects:Destroy() end
 	for _,piece in tile:GetChildren() do
 		if piece:GetAttribute(&quot;PlotTop&quot;) or piece.Name==&quot;Furrow&quot; then
 			local original=piece:GetAttribute(&quot;DryTint&quot;)
@@ -7299,6 +7349,13 @@ function Market.WetPlot(tile,wetUntil)
 				piece:SetAttribute(&quot;DryTint&quot;,nil)
 			end
 		end
+	end
+	local render=source and groundEffects[source.GroundEffect]
+	if wetUntil and render then
+		local folder=Instance.new(&quot;Folder&quot;)
+		folder.Name=&quot;WetGroundEffect&quot;
+		render(tile,folder)
+		folder.Parent=tile
 	end
 end
 
@@ -7605,6 +7662,7 @@ local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
+local cans=Config.FarmWateringCans
 local Rules = require(Shared.Rules)
 local CanModel=require(Shared.WateringCanModel)
 local Economy=require(script.Parent.Economy)
@@ -7733,19 +7791,20 @@ local function occupy(runtime,id,footprint)
 	end
 end
 
-local function setWet(runtime,id,category,wetUntil)
-	for _,plotId in Plots.Footprint(id,category) do Market.WetPlot(cell(runtime,plotId),wetUntil) end
+local function setWet(runtime,id,category,wetUntil,key)
+	for _,plotId in Plots.Footprint(id,category) do Market.WetPlot(cell(runtime,plotId),wetUntil,key,cans[key]) end
 end
 
 local function showWet(p,runtime,id,crop,entry)
 	if not entry.WetAt then return end
-	local ends=entry.WetAt+Catalog.WaterDuration
+	local key,wetAt=entry.WetSource,entry.WetAt
+	local ends=wetAt+cans[key].Duration
 	local duration=ends-workspace:GetServerTimeNow()
 	if duration&lt;=0 then return end
-	setWet(runtime,id,crop.Category,ends)
+	setWet(runtime,id,crop.Category,ends,key)
 	task.delay(duration,function()
 		local current=runtime.Data.Crops[tostring(id)]
-		if active[p]==runtime and current and current.WetAt==entry.WetAt and cell(runtime,id):GetAttribute(&quot;FarmWetUntil&quot;)==ends then
+		if active[p]==runtime and current and current.WetAt==wetAt and current.WetSource==key and cell(runtime,id):GetAttribute(&quot;FarmWetUntil&quot;)==ends then
 			setWet(runtime,id,crop.Category,nil)
 		end
 	end)
@@ -7845,7 +7904,11 @@ function Farms.Bind(p,folder,map)
 		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
 		entry.Left=math.min(entry.Left,crop.Harvests)
-		if type(entry.WetAt)~=&quot;number&quot; or entry.WetAt&lt;0 or entry.WetAt&gt;workspace:GetServerTimeNow() then entry.WetAt=nil end
+		if type(entry.WetAt)==&quot;number&quot; and entry.WetAt&gt;=0 and entry.WetAt&lt;=workspace:GetServerTimeNow() then
+			entry.WetSource=cans[entry.WetSource] and entry.WetSource or &quot;WateringCanUses&quot;
+		else
+			entry.WetAt,entry.WetSource=nil,nil
+		end
 		data.Crops[tostring(id)]=entry
 		occupy(runtime,id,footprint)
 		showWet(p,runtime,id,crop,entry)
@@ -7893,53 +7956,59 @@ function Farms.Buy(p,id)
 	return &quot;Bought 1 &quot;..item..&quot;.&quot;,tutorialPurchase
 end
 
-function Farms.BuyWateringCan(p)
+function Farms.BuyWateringCan(p,key)
+	local can=cans[key]
+	if not can then return end
 	if not active[p] or not Shop.Near(p,&quot;TempleShop&quot;) then return &quot;Visit the Shop.&quot; end
 	if space(p)&lt;1 then return &quot;Your Bag is full.&quot; end
-	local paid,message=Economy.SpendGems(p,Config.FarmWateringCan.Gems)
+	local paid,message=Economy.SpendGems(p,can.Gems)
 	if not paid then return message end
-	p:SetAttribute(&quot;WateringCanUses&quot;,(p:GetAttribute(&quot;WateringCanUses&quot;) or 0)+Config.FarmWateringCan.Uses)
+	p:SetAttribute(key,(p:GetAttribute(key) or 0)+can.Uses)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return &quot;Bought 1 Watering Can.&quot;
+	return &quot;Bought 1 &quot;..can.Name..&quot;.&quot;
 end
 
 function Farms.Equip(p,key,keepSelected)
 	if not active[p] then return end
-	local watering=key==&quot;WateringCanUses&quot;
+	local watering=cans[key]
 	local crop,kind=Catalog.Plantable(key)
 	if not watering and not crop then return end
 	local stock=crop and bunch(p,kind,crop.Id)
 	local function remaining()
-		return watering and (p:GetAttribute(&quot;WateringCanUses&quot;) or 0) or stock.Value
+		return watering and (p:GetAttribute(key) or 0) or stock.Value
 	end
 	local character=p.Character
 	local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
 	local backpack=p:FindFirstChildOfClass(&quot;Backpack&quot;)
 	if remaining()&lt;=0 or not humanoid or humanoid.Health&lt;=0 or not backpack then return end
 	local current=character:FindFirstChildOfClass(&quot;Tool&quot;)
-	if current and (current:GetAttribute(&quot;FarmPlantable&quot;)==key or watering and current:GetAttribute(&quot;WateringCanTool&quot;)) then
+	if current and (current:GetAttribute(&quot;FarmPlantable&quot;)==key or current:GetAttribute(&quot;WateringCanTool&quot;)==key) then
 		if not keepSelected then current:Destroy() end
 		return
 	end
 	local tool
 	if watering then
 		tool=Instance.new(&quot;Tool&quot;)
-		tool.Name=&quot;Watering Can&quot;
+		tool.Name=watering.Name
 		tool.CanBeDropped=false
 		tool.ManualActivationOnly=true
-		tool:SetAttribute(&quot;WateringCanTool&quot;,true)
-		CanModel.Build(tool,.72,false)
+		tool:SetAttribute(&quot;WateringCanTool&quot;,key)
+		CanModel.Build(tool,watering.Scale,false,watering)
 		tool.Grip=CFrame.new(-.25,.12,0)*CFrame.Angles(0,math.pi/2,0)
 	else
 		tool=Visual.PlantingTool(crop,kind)
 		tool:SetAttribute(&quot;FarmPlantable&quot;,key)
 	end
-	local signal=watering and p:GetAttributeChangedSignal(&quot;WateringCanUses&quot;) or stock.Changed
+	local signal=watering and p:GetAttributeChangedSignal(key) or stock.Changed
 	local stockChanged=signal:Connect(function()
 		if remaining()&lt;=0 then tool:Destroy() end
 	end)
 	tool.Destroying:Once(function() stockChanged:Disconnect() end)
-	tool.Unequipped:Once(function() tool:Destroy() end)
+	tool.Unequipped:Connect(function()
+		task.defer(function()
+			if tool.Parent~=character then tool:Destroy() end
+		end)
+	end)
 	tool.Parent=backpack
 	humanoid:EquipTool(tool)
 	if tool.Parent~=character then tool:Destroy() end
@@ -7950,13 +8019,15 @@ function Farms.Water(p)
 	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
 	local character=p.Character
 	local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-	local uses=p:GetAttribute(&quot;WateringCanUses&quot;) or 0
-	if uses&lt;=0 or not tool or not tool:GetAttribute(&quot;WateringCanTool&quot;) then return end
+	local key=tool and tool:GetAttribute(&quot;WateringCanTool&quot;)
+	if not cans[key] then return end
+	local uses=p:GetAttribute(key) or 0
+	if uses&lt;=0 then return end
 	local tile=Plots.StandingTile(character,runtime.Folder)
 	local id=tile and runtime.Occupied[tile:GetAttribute(&quot;PlotId&quot;)]
 	local entry=id and runtime.Data.Crops[tostring(id)]
 	local now=workspace:GetServerTimeNow()
-	if not entry or (tool:GetAttribute(&quot;PourUntil&quot;) or 0)&gt;now or not Catalog.Water(entry,now) then return end
+	if not entry or (tool:GetAttribute(&quot;PourUntil&quot;) or 0)&gt;now or not Catalog.Water(entry,now,key,cans) then return end
 	tool:SetAttribute(&quot;PourUntil&quot;,now+.75)
 	local crop=Catalog.Crops[entry.Kind]
 	showWet(p,runtime,id,crop,entry)
@@ -7966,10 +8037,10 @@ function Farms.Water(p)
 	if nozzle and model and model.PrimaryPart then
 		local grip=tool.Grip
 		tool.Grip=grip*CFrame.Angles(0,0,-.64)
-		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,model.PrimaryPart.Position,tool)
+		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,model.PrimaryPart.Position,tool,key)
 		task.delay(.75,function() if tool.Parent then tool.Grip=grip end end)
 	end
-	p:SetAttribute(&quot;WateringCanUses&quot;,uses-1)
+	p:SetAttribute(key,uses-1)
 	setState(p,runtime)
 end
 
@@ -8037,7 +8108,7 @@ function Farms.Harvest(p)
 	local entry=data.Crops[key]
 	local now=workspace:GetServerTimeNow()
 	if not entry then return end
-	now=Catalog.CropTime(now,entry.WetAt)
+	now=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
 	if now&lt;entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
 	local yield=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
@@ -8183,7 +8254,7 @@ local function nextFarmerPlot(runtime,now)
 	for key in runtime.Data.FarmerPlots do
 		local id=tonumber(key)
 		local entry=runtime.Data.Crops[key]
-		local readyAt=entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt)
+		local readyAt=entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource])
 		if readyAt and readyAt&lt;=now and (not earliest or readyAt&lt;earliest or readyAt==earliest and id&lt;chosen) then
 			local reserved=false
 			for _,worker in runtime.Workers do
@@ -8200,11 +8271,12 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	if not data.FarmerPlots[key] or not crop or crop.Category~=&quot;Grains&quot; or entry.ReadyAt&gt;Catalog.CropTime(now,entry.WetAt) or data.FarmerSales[farmerId] then return end
+	if not data.FarmerPlots[key] or not crop or crop.Category~=&quot;Grains&quot; or entry.ReadyAt&gt;Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]) or data.FarmerSales[farmerId] then return end
 	Visual.Harvest(runtime,id)
 	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])-1
-	data.Crops[key]=newCrop(crop,Catalog.CropTime(now,entry.WetAt))
+	data.Crops[key]=newCrop(crop,Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]))
 	data.Crops[key].WetAt=entry.WetAt
+	data.Crops[key].WetSource=entry.WetSource
 	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
 	Visual.Crop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
@@ -8276,7 +8348,7 @@ function Farms.Warp(p)
 	local now=workspace:GetServerTimeNow()
 	local advanced=0
 	for key,entry in runtime.Data.Crops do
-		local cropNow=Catalog.CropTime(now,entry.WetAt)
+		local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
 		if cropNow&lt;entry.GrowAt then
 			local crop=Catalog.Crops[entry.Kind]
 			entry.Started,entry.GrowAt,entry.ReadyAt=cropNow-crop.Grow,cropNow,cropNow+crop.Ripen
@@ -8367,6 +8439,7 @@ end
 
 return Farms
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmVisuals</string><ProtectedString name="Source">local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
+local cans=require(game.ReplicatedStorage.Mining.Config).FarmWateringCans
 local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
 local World = {}
 local wood = Color3.fromHex(&quot;87593B&quot;)
@@ -8503,12 +8576,13 @@ end
 
 function World.Crop(farm, id, entry)
 	local tile=farm.Folder[&quot;Plot &quot;..id]
-	tile:SetAttribute(&quot;HarvestReadyAt&quot;,entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt))
+	tile:SetAttribute(&quot;HarvestReadyAt&quot;,entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource]))
 	tile:SetAttribute(&quot;FarmCropCategory&quot;,entry and Catalog.Crops[entry.Kind].Category)
 	local planted=entry and Catalog.Crops[entry.Kind]
 	tile:SetAttribute(&quot;GrainPlanted&quot;,planted and planted.Category==&quot;Grains&quot; or nil)
 	local previous = farm.Models[id]
 	if previous and entry then
+		previous:SetAttribute(&quot;WetSource&quot;,entry.WetSource)
 		previous:SetAttribute(&quot;WetAt&quot;,entry.WetAt)
 		previous:SetAttribute(&quot;Started&quot;, entry.Started)
 		previous:SetAttribute(&quot;GrowAt&quot;, entry.GrowAt)
@@ -8523,6 +8597,7 @@ function World.Crop(farm, id, entry)
 	model.Name = crop.Produce
 	model:SetAttribute(&quot;Plot&quot;, id)
 	model:SetAttribute(&quot;FarmSlot&quot;, farm.Slot)
+	model:SetAttribute(&quot;WetSource&quot;,entry.WetSource)
 	model:SetAttribute(&quot;WetAt&quot;,entry.WetAt)
 	model:SetAttribute(&quot;GrowAt&quot;, entry.GrowAt)
 	model:SetAttribute(&quot;ReadyAt&quot;, entry.ReadyAt)
@@ -11278,7 +11353,9 @@ function Codec.Capture(player)
  data.HotChocolates=player:GetAttribute(&quot;HotChocolates&quot;) or 0
  data.CocoaOneSip=player:GetAttribute(&quot;CocoaOneSip&quot;) or 0
  data.Snowballs=player:GetAttribute(&quot;Snowballs&quot;) or 0
- if Config.FarmMode then data.WateringCanUses=player:GetAttribute(&quot;WateringCanUses&quot;) or 0 end
+ if Config.FarmMode then
+  for key in Config.FarmWateringCans do data[key]=player:GetAttribute(key) or 0 end
+ end
  data.TeleportCrystals=player:GetAttribute(&quot;TeleportCrystals&quot;) or 0
  data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
  data.PendingTeleportCrystals=player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0
@@ -11393,7 +11470,9 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;Snowballs&quot;,count(data.Snowballs))
  player:SetAttribute(&quot;HotChocolates&quot;,count(data.HotChocolates))
  player:SetAttribute(&quot;CocoaOneSip&quot;,math.min(count(data.CocoaOneSip),count(data.HotChocolates)))
- if Config.FarmMode then player:SetAttribute(&quot;WateringCanUses&quot;,count(data.WateringCanUses)) end
+ if Config.FarmMode then
+  for key in Config.FarmWateringCans do player:SetAttribute(key,count(data[key])) end
+ end
  player:SetAttribute(&quot;TeleportCrystals&quot;,count(data.TeleportCrystals))
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)
  player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,orbOne);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,orbTwo)
@@ -13066,7 +13145,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;FarmSell&quot; then message=Farm.Sell(player,id,key)
  elseif category==&quot;FarmPlot&quot; then message=Farm.Plot(player)
  elseif category==&quot;FarmEquip&quot; then Farm.Equip(player,id,key==&quot;Select&quot;)
- elseif category==&quot;BuyWateringCan&quot; then message=Farm.BuyWateringCan(player)
+ elseif category==&quot;BuyWateringCan&quot; then message=Farm.BuyWateringCan(player,id)
  elseif category==&quot;FarmWater&quot; then message=Farm.Water(player)
  elseif category==&quot;FarmPlant&quot; then message=Farm.Plant(player)
  elseif category==&quot;FarmHarvest&quot; then message=Farm.Harvest(player)
@@ -16694,7 +16773,9 @@ end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmGrowth</string><ProtectedString name="Source">local TweenService = game:GetService(&quot;TweenService&quot;)
 local player = game:GetService(&quot;Players&quot;).LocalPlayer
 local playerGui = player:WaitForChild(&quot;PlayerGui&quot;)
-local Catalog = require(game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;):WaitForChild(&quot;FarmCatalog&quot;))
+local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local Catalog=require(shared.FarmCatalog)
+local cans=require(shared.Config).FarmWateringCans
 local crops = workspace:WaitForChild(&quot;MiningValley&quot;):WaitForChild(&quot;Crops&quot;)
 local visuals = {}
 local gold = Color3.fromHex(&quot;FFCC60&quot;)
@@ -16730,7 +16811,7 @@ end
 local function update(model, view, now)
 	local start, grow, ready = model:GetAttribute(&quot;Started&quot;), model:GetAttribute(&quot;GrowAt&quot;), model:GetAttribute(&quot;ReadyAt&quot;)
 	if not start or not grow or not ready then return end
-	now=Catalog.CropTime(now,model:GetAttribute(&quot;WetAt&quot;))
+	now=Catalog.CropTime(now,model:GetAttribute(&quot;WetAt&quot;),cans[model:GetAttribute(&quot;WetSource&quot;) or &quot;WateringCanUses&quot;])
 	local stage = now &lt; grow and 0 or (now &lt; ready and 1 or 2)
 	local from, untilTime = stage == 0 and start or grow, stage == 0 and grow or ready
 	local progress = math.clamp((now - from) / math.max(.01, untilTime - from), 0, 1)
@@ -16810,6 +16891,7 @@ while task.wait(.12) do
 end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmHarvest</string><ProtectedString name="Source">local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local Audio=require(shared.Audio)
+local cans=require(shared.Config).FarmWateringCans
 local Run=game:GetService(&quot;RunService&quot;)
 local Debris=game:GetService(&quot;Debris&quot;)
 local world=workspace:WaitForChild(&quot;MiningValley&quot;)
@@ -16903,7 +16985,9 @@ Run.RenderStepped:Connect(function(dt)
 		effect.Part.Transparency=math.clamp((effect.Age-1.05)/.6,0,1)
 	end
 end)
-shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(origin,target,tool)
+shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(origin,target,tool,key)
+	local can=cans[key]
+	if not can then return end
 	local camera=workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position-target).Magnitude&gt;90 then return end
 	local effect=Instance.new(&quot;Folder&quot;,workspace)
@@ -16927,13 +17011,13 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 	local finish=Instance.new(&quot;Attachment&quot;,hidden)
 	start.WorldPosition=origin
 	finish.WorldPosition=target
-	local tint=Color3.fromHex(&quot;8CD8F0&quot;)
+	local tint=Color3.fromHex(can.Water)
 	local beam=Instance.new(&quot;Beam&quot;,hidden)
 	beam.Attachment0=start
 	beam.Attachment1=finish
 	beam.FaceCamera=true
-	beam.Width0=.13
-	beam.Width1=.20
+	beam.Width0=.18*can.Scale
+	beam.Width1=.29*can.Scale
 	beam.LightEmission=.28
 	beam.Color=ColorSequence.new(tint,Color3.fromHex(&quot;458DC2&quot;))
 	beam.Transparency=NumberSequence.new(.25,.73)
@@ -19718,13 +19802,13 @@ local function closeCropDetails()
  cropDetails=nil
  panel.Interactable=true
 end
-local function showCropDetails(crop,fromShop)
+local function showCropDetails(crop,fromShop,equipmentKey)
  if cropDetails then return end
  panel.Interactable=false
  local buy=fromShop and function()
-  if crop then request(&quot;FarmSeed&quot;,crop.Id) else request(&quot;BuyWateringCan&quot;) end
+  if crop then request(&quot;FarmSeed&quot;,crop.Id) else request(&quot;BuyWateringCan&quot;,equipmentKey) end
  end or nil
- cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails)
+ cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails,nil,equipmentKey)
 end
 local function closePickaxeStats()
  if not pickaxeStats then return end
@@ -19855,16 +19939,20 @@ local function drawUpgrades(page)
  local warehousePage=mode==&quot;WarehouseUpgrades&quot;
  local grid=tileGrid(mode==&quot;Temple&quot; and 120 or 100)
  if farmMode and mode==&quot;Temple&quot; then
-  local row,label,cost=tile(grid,&quot;BuyWateringCan&quot;,&quot;WateringCan&quot;,nil,function() request(&quot;BuyWateringCan&quot;) end)
-  label.Text=&quot;Watering Can&quot;
-  row.LayoutOrder=-200
-  FarmView.InfoButton(row,function() showCropDetails(nil,true) end)
-  watch(function()
-   local price=Config.FarmWateringCan.Gems
-   local short=(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;price
-   cost.Text=UI.GemText(tostring(price),short)
-   row.BackgroundColor3=short and UI.Colors.Panel or UI.Colors.Accent
-  end)
+  for index,key in Config.FarmWateringOrder do
+   local can=Config.FarmWateringCans[key]
+   local row,label,cost=tile(grid,&quot;Buy&quot;..key,&quot;WateringCan&quot;,nil,function() request(&quot;BuyWateringCan&quot;,key) end,key)
+   label.Text=can.Name
+   label.Position=UDim2.fromOffset(53,29)
+   label.Size=UDim2.new(1,-57,0,40)
+   row.LayoutOrder=-201+index
+   FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
+   watch(function()
+    local short=(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;can.Gems
+    cost.Text=UI.GemText(tostring(can.Gems),short)
+    row.BackgroundColor3=short and UI.Colors.Panel or UI.Colors.Accent
+   end)
+  end
  end
  if mode==&quot;Upgrades&quot; or mode==&quot;Items&quot; then
   for index,entry in {{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;}} do
@@ -20201,15 +20289,18 @@ local function drawInventory()
   end
  end
  if farmMode then
-  local uses=player:GetAttribute(&quot;WateringCanUses&quot;) or 0
-  if uses&gt;0 then
-   local maximum=Config.FarmWateringCan.Uses
-   local remaining=(uses-1)%maximum+1
-   local card=item(&quot;WateringCan&quot;,&quot;Watering Can ×&quot;..math.ceil(uses/maximum)..&quot;\n&quot;..remaining..&quot;/&quot;..maximum..&quot; uses&quot;,&quot;WateringCan&quot;,nil,&quot;WateringCanUses&quot;,function()
-    request(&quot;FarmEquip&quot;,&quot;WateringCanUses&quot;,&quot;Select&quot;);dismissedShop=nearShop;open(nil)
-   end)
-   UI.Durability(card,remaining/maximum)
-   FarmView.InfoButton(card,function() showCropDetails(nil,false) end)
+  for _,key in Config.FarmWateringOrder do
+   local can=Config.FarmWateringCans[key]
+   local uses=player:GetAttribute(key) or 0
+   if uses&gt;0 then
+    local remaining=(uses-1)%can.Uses+1
+    local caption=can.Name..&quot; ×&quot;..math.ceil(uses/can.Uses)..&quot;\n&quot;..remaining..&quot;/&quot;..can.Uses..&quot; uses&quot;
+    local card=item(key,caption,&quot;WateringCan&quot;,nil,key,function()
+     request(&quot;FarmEquip&quot;,key,&quot;Select&quot;);dismissedShop=nearShop;open(nil)
+    end,key)
+    UI.Durability(card,remaining/can.Uses)
+    FarmView.InfoButton(card,function() showCropDetails(nil,false,key) end)
+   end
   end
   for _,category in FarmCatalog.Categories do
    for _,crop in FarmCatalog.Order[category] do
@@ -20488,7 +20579,7 @@ toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new(&quot;BindableEvent&quot;);equipBelt.Name=&quot;EquipBeltItem&quot;;equipBelt.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~=&quot;string&quot; then return end
- if farmMode and key==&quot;WateringCanUses&quot; then
+ if farmMode and Config.FarmWateringCans[key] then
   request(&quot;FarmEquip&quot;,key)
   if mode==&quot;Inventory&quot; then dismissedShop=nearShop;open(nil) end
   return
@@ -20692,7 +20783,11 @@ picks.ChildAdded:Connect(function() changed(true) end); picks.ChildRemoved:Conne
 for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(function() changed(true) end) end
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
-player:GetAttributeChangedSignal(&quot;WateringCanUses&quot;):Connect(function() changed(true) end)
+if farmMode then
+ for _,key in Config.FarmWateringOrder do
+  player:GetAttributeChangedSignal(key):Connect(function() changed(true) end)
+ end
+end
 player:GetAttributeChangedSignal(&quot;TeleportCrystals&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;TeleportOrbOneCharge&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;TeleportOrbTwoCharges&quot;):Connect(function() changed(true) end)
@@ -21172,11 +21267,12 @@ local function info(key)
  if key==&quot;Snowballs&quot; then return &quot;Snowball ×&quot;..(player:GetAttribute(key) or 0),&quot;Snowball&quot; end
  if key==&quot;HotChocolates&quot; then return &quot;Cocoa ×&quot;..(player:GetAttribute(key) or 0),&quot;HotChocolate&quot;,nil,Rules.CocoaSips(player)/2 end
  if key==&quot;EnergyDrinks&quot; then return &quot;Drink ×&quot;..(player:GetAttribute(key) or 0),&quot;EnergyDrink&quot;,nil,Rules.DrinkCharges(player)/4 end
- if key==&quot;WateringCanUses&quot; then
+ local can=Config.FarmMode and Config.FarmWateringCans[key]
+ if can then
   local uses=player:GetAttribute(key) or 0
-  local maximum=Config.FarmWateringCan.Uses
+  local maximum=can.Uses
   local remaining=uses&gt;0 and (uses-1)%maximum+1 or 0
-  return &quot;Watering Can&quot;,&quot;WateringCan&quot;,nil,remaining/maximum
+  return can.Name,&quot;WateringCan&quot;,nil,remaining/maximum,key
  end
  if key==&quot;TeleportCrystals&quot; then return &quot;Orb ×&quot;..(player:GetAttribute(key) or 0),&quot;TeleportCrystal&quot;,nil,Rules.OrbCharges(player)/3 end
  local kind=key:match(&quot;^PickaxeStack:(.+)$&quot;);local d=kind and Config.Pickaxes[kind]
@@ -21195,7 +21291,8 @@ local function toolKey(tool)
  if tool:GetAttribute(&quot;SnowballTool&quot;) then return &quot;Snowballs&quot; end
  if tool:GetAttribute(&quot;HotChocolateTool&quot;) then return &quot;HotChocolates&quot; end
  if tool:GetAttribute(&quot;EnergyDrinkTool&quot;) then return &quot;EnergyDrinks&quot; end
- if tool:GetAttribute(&quot;WateringCanTool&quot;) then return &quot;WateringCanUses&quot; end
+ local can=tool:GetAttribute(&quot;WateringCanTool&quot;)
+ if can then return can end
  if tool:GetAttribute(&quot;TeleportCrystalTool&quot;) then return &quot;TeleportCrystals&quot; end
 end
 local function usable()

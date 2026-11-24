@@ -104,7 +104,10 @@ end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
  local recoverySupplies=Config.FarmMode and 0 or (player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("HotChocolates") or 0)
- local cans=Config.FarmMode and math.ceil((player:GetAttribute("WateringCanUses") or 0)/Config.FarmWateringCan.Uses) or 0
+ local cans=0
+ if Config.FarmMode then
+  for key,can in Config.FarmWateringCans do cans+=math.ceil((player:GetAttribute(key) or 0)/can.Uses) end
+ end
  return cans+(player:GetAttribute("SpiderLegs") or 0)+Rules.Count(player:FindFirstChild("FarmBag"))+Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("Torches") or 0)+recoverySupplies+(player:GetAttribute("Snowballs") or 0)+(player:GetAttribute("TeleportCrystals") or 0)+math.ceil((player:GetAttribute("SpannerUses") or 0)/Config.Spanner.Uses)
 end
 function Rules.Build(key)

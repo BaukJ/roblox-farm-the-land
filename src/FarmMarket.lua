@@ -72,8 +72,43 @@ function Market.PaintPlot(tile,state,api)
 	end
 end
 
-function Market.WetPlot(tile,wetUntil)
+local groundEffects={}
+function groundEffects.Puddles(tile,folder)
+	local surface=tile.PlotSurface
+	local top=tile.CFrame+Vector3.yAxis*(surface.Position.Y+surface.Size.Y/2-tile.Position.Y)
+	local random=Random.new((tile:GetAttribute("PlotId") or 0)*397+61)
+	local function pool(name,size,frame,color,transparency,material)
+		local part=Instance.new("Part")
+		part.Name=name
+		part.Shape=Enum.PartType.Cylinder
+		part.Size=size
+		part.CFrame=frame*CFrame.Angles(0,0,math.pi/2)
+		part.Color=color
+		part.Transparency=transparency
+		part.Material=material
+		part.Anchored=true
+		part.CanCollide=false
+		part.CanTouch=false
+		part.CanQuery=false
+		part.CastShadow=false
+		part.Parent=folder
+	end
+	for _,side in {-1,1} do
+		local height=random:NextNumber(.65,1.15)
+		local length=random:NextNumber(1.20,2.15)
+		local frame=top*CFrame.new(side*random:NextNumber(1.2,2.7),.016,random:NextNumber(-2.65,2.65))
+			*CFrame.Angles(0,random:NextNumber(0,math.pi),0)
+		pool("Water pool",Vector3.new(.022,height,length),frame,Color3.fromHex("68B5DB"),.30,Enum.Material.Glass)
+		pool("Water reflection",Vector3.new(.012,height*.17,length*.50),frame*CFrame.new(height*.16,.02,-length*.10),
+			Color3.fromHex("B9E7F4"),.48,Enum.Material.SmoothPlastic)
+	end
+end
+
+function Market.WetPlot(tile,wetUntil,key,source)
 	tile:SetAttribute("FarmWetUntil",wetUntil)
+	tile:SetAttribute("FarmWetSource",key)
+	local effects=tile:FindFirstChild("WetGroundEffect")
+	if effects then effects:Destroy() end
 	for _,piece in tile:GetChildren() do
 		if piece:GetAttribute("PlotTop") or piece.Name=="Furrow" then
 			local original=piece:GetAttribute("DryTint")
@@ -85,6 +120,13 @@ function Market.WetPlot(tile,wetUntil)
 				piece:SetAttribute("DryTint",nil)
 			end
 		end
+	end
+	local render=source and groundEffects[source.GroundEffect]
+	if wetUntil and render then
+		local folder=Instance.new("Folder")
+		folder.Name="WetGroundEffect"
+		render(tile,folder)
+		folder.Parent=tile
 	end
 end
 

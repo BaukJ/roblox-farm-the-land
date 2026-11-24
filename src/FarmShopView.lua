@@ -1,7 +1,7 @@
 local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
-local Can=require(Shared.Config).FarmWateringCan
+local cans=require(Shared.Config).FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
 local View={}
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer"}
@@ -65,7 +65,8 @@ local function watchBonuses(object,player,crop,update)
 	update()
 end
 
-function View.Details(parent,player,crop,buy,close,upgrade)
+function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
+	local can=cans[equipmentKey]
 	local shade=Instance.new("TextButton")
 	shade.Name=upgrade and "CropUpgrades" or "CropDetails"
 	shade.Text=""
@@ -97,12 +98,16 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 	if crop then
 		icon(hero,crop,"FarmSeed",60)
 	else
-		local can=UI.Preview(hero,"WateringCan")
+		local can=UI.Preview(hero,"WateringCan",nil,equipmentKey)
 		can.Size=UDim2.fromOffset(60,60)
 		can.Position=UDim2.fromOffset(9,4)
 	end
-	local name=UI.Text(card,crop and crop.Produce or "Watering Can",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	local name=UI.Text(card,crop and crop.Produce or can.Name,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
+	name.TextScaled=true
+	name.TextWrapped=false
+	local titleLimit=Instance.new("UITextSizeConstraint",name)
+	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
 	local subtitle=UI.Text(card,tree and "Sapling" or bush and "Bush" or crop and "Grain" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
@@ -151,9 +156,9 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 			{"◉","Sell each",coins(Catalog.UnitPrice(crop)),"EDC576"},
 			{"▦","Plots needed",tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
 		} or {
-			{"◈","Durability",Can.Uses.." uses","B7CBDD"},
-			{"×","Speed boost","×"..Catalog.WaterMultiplier,"96C8A5"},
-			{"s","Duration",duration(Catalog.WaterDuration),"E8BA68"},
+			{"◈","Durability",can.Uses.." uses","B7CBDD"},
+			{"×","Speed boost","×"..can.Multiplier,"96C8A5"},
+			{"s","Duration",duration(can.Duration),"E8BA68"},
 		}
 		for index,stat in definitions do
 			local tile=UI.Row(stats,58)
@@ -195,7 +200,7 @@ function View.Details(parent,player,crop,buy,close,upgrade)
 			note.TextColor3=Color3.fromHex("C9D8CF")
 		end
 		if buy then
-			local price=crop and coins(crop.Price) or UI.GemText(tostring(Can.Gems))
+			local price=crop and coins(crop.Price) or UI.GemText(tostring(can.Gems))
 			local button=UI.Button(card,"Buy  •  "..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name="BuyCrop"
 			button.BackgroundColor3=UI.Colors.Accent
