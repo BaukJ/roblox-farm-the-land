@@ -82,6 +82,10 @@ assert(door.CanCollide and door.Size.X<4)
 assert(farmers["Booking Farmer"].Head and farmers["Booking counter"])
 local floor=map["Village square"]
 local floorY=floor.CFrame.Position.Y+floor.Size.Y/2
+local spawn=map.CampSpawn
+local stairLip=floor.CFrame.Position.Z-floor.Size.Z/2
+assert(spawn.CFrame.Position.X==0 and math.abs(spawn.CFrame.Position.Z-stairLip-4)<.002)
+assert(spawn.CFrame.Position.Z-spawn.Size.Z/2>stairLip and spawn.CFrame.LookVector.Z<-.99)
 local northFloor=map["Village square north"]
 local rim=farmers["Retaining wall"]
 local northEdge=northFloor.CFrame.Position.Z-northFloor.Size.Z/2

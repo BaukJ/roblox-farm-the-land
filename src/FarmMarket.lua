@@ -279,7 +279,7 @@ function Market.Build(map, plots, bins, api)
 	aroundPit(map,"Market foundation",extent,extent,extent,floorY-.25,colors.Grass,E.Material.Grass)
 
 	make(map,"SpawnLocation","CampSpawn",{
-		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,13),Anchored=true,CanCollide=false,
+		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,pitFront+4),Anchored=true,CanCollide=false,
 		CanQuery=false,Neutral=true,Transparency=1,Duration=0,
 	})
 	local function shop(id, title, side, shift, recess, tint)
