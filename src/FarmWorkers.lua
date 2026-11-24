@@ -91,12 +91,26 @@ local function startRoute(runtime,worker,stop,target)
 	local approach=landing:PointToWorldSpace(Vector3.new(benchOffset,1,-24))
 	local hub=map.FarmerHub.Position
 	local stairs=map.FarmerStairs.Position
+	local servingMarket=worker.Stop=="Sell" or stop=="Sell"
 	local side=approach.X<0 and -1 or 1
+	local sellFront=Vector3.new(sell.X,hub.Y,sell.Z-1.5)
+	-- A north entrance can take the east rim straight to Sell.
+	if servingMarket and approach.Z<leaderboardZ then side=1 end
 	local sideFront=Vector3.new(hub.X+side*10.5,hub.Y,hub.Z)
 	local sideBack=Vector3.new(sideFront.X,hub.Y,hub.Z-24)
 	local boardBypass=Vector3.new(sideFront.X,hub.Y,leaderboardZ-2.5)
 	local bypass=approach.Z<leaderboardZ and math.abs(approach.X)<math.abs(boardBypass.X)
 	local route={}
+	-- Only trips to the Farmers doorway need the center stair landing.
+	local function marketPath()
+		local path={approach}
+		if bypass then table.insert(path,boardBypass) end
+		if approach.Z<sideBack.Z then table.insert(path,sideBack) end
+		if approach.Z<hub.Z and (not servingMarket or side<0 or approach.Z>=sideBack.Z) then
+			table.insert(path,sideFront)
+		end
+		return path
+	end
 	if worker.Stop=="Home" then
 		if not worker.Model then
 			worker.Model=workerModel(runtime,worker.Definition)
@@ -110,21 +124,16 @@ local function startRoute(runtime,worker,stop,target)
 		local path=farmPath(runtime,worker.LastPlot)
 		for i=#path-1,1,-1 do table.insert(route,path[i]) end
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
-		table.insert(route,approach)
-		if bypass then table.insert(route,boardBypass) end
-		if approach.Z<sideBack.Z then table.insert(route,sideBack) end
-		if approach.Z<hub.Z then table.insert(route,sideFront) end
+		for _,point in marketPath() do table.insert(route,point) end
 	end
-	table.insert(route,hub)
+	if worker.Stop=="Home" or stop=="Home" then table.insert(route,hub) end
 	if stop=="Plot" then
-		if approach.Z<hub.Z then table.insert(route,sideFront) end
-		if approach.Z<sideBack.Z then table.insert(route,sideBack) end
-		if bypass then table.insert(route,boardBypass) end
-		table.insert(route,approach)
+		local path=marketPath()
+		for i=#path,1,-1 do table.insert(route,path[i]) end
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
 		for _,point in farmPath(runtime,target) do table.insert(route,point) end
 	elseif stop=="Sell" then
-		table.insert(route,Vector3.new(sell.X,hub.Y,sell.Z-1.5))
+		table.insert(route,sellFront)
 	else
 		table.insert(route,stairs)
 		table.insert(route,exit)
@@ -138,7 +147,9 @@ local function startRoute(runtime,worker,stop,target)
 end
 
 local function walk(runtime,worker,dt)
-	local budget=worker.Definition.Speed*dt
+	local speed=worker.Definition.Speed
+	if worker.Destination=="Sell" then speed*=.5 end
+	local budget=speed*dt
 	while worker.Index<=#worker.Route do
 		local point=worker.Route[worker.Index]
 		local current=worker.Position
