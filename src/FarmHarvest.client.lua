@@ -26,6 +26,13 @@ local function soundAt(center,cue)
 	Debris:AddItem(anchor,2)
 end
 
+shared:WaitForChild("FarmPlantFX").OnClientEvent:Connect(function(position)
+	local camera=workspace.CurrentCamera
+	if camera and (camera.CFrame.Position-position).Magnitude<50 then
+		soundAt(position,"FarmPlant")
+	end
+end)
+
 shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts,tree)
 	if not tree then soundAt(center,"FarmCut") end
 	local landed=false
@@ -94,70 +101,71 @@ Run.RenderStepped:Connect(function(dt)
 		effect.Part.Transparency=math.clamp((effect.Age-1.05)/.6,0,1)
 	end
 end)
-shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,target,tool,key)
+shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,tool,key)
 	local can=cans[key]
-	if not can then return end
 	local camera=workspace.CurrentCamera
-	if not camera or (camera.CFrame.Position-target).Magnitude>90 then return end
-	local effect=Instance.new("Folder",workspace)
+	if not can or not camera or (camera.CFrame.Position-origin).Magnitude>90 then return end
+	soundAt(origin,"FarmPour")
+	local effect=Instance.new("Folder")
 	effect.Name="Watering"
-	local function drop(size,color)
-		local part=Instance.new("Part",effect)
-		part.Size=Vector3.one*size
+	effect.Parent=workspace
+	local palette=type(can.Water)=="table" and can.Water or {can.Water}
+	local colors={}
+	for _,hex in palette do table.insert(colors,Color3.fromHex(hex)) end
+	local droplets={}
+	local nozzle=tool and tool:FindFirstChild("Nozzle",true)
+	local gravity=Vector3.new(0,-74,0)
+	local elapsed,credit=0,0
+	local flow=.65
+	local function emit()
+		local offset=Vector3.new(rng:NextNumber(-.055,.055),rng:NextNumber(-.04,.04),rng:NextNumber(-.055,.055))
+		local position=origin+offset
+		local hit=workspace:Raycast(position,-Vector3.yAxis*12,ground)
+		local height=hit and hit.Position.Y or position.Y-6
+		local part=Instance.new("Part")
+		part.Name="Water droplet"
+		part.Size=Vector3.one*rng:NextNumber(.038,.081)
 		part.Shape=Enum.PartType.Ball
-		part.Color=color
+		part.Color=colors[rng:NextInteger(1,#colors)]
 		part.Material=Enum.Material.Glass
+		part.Transparency=.10
+		part.Position=position
 		part.Anchored=true
 		part.CanCollide=false
 		part.CanQuery=false
 		part.CanTouch=false
 		part.CastShadow=false
-		return part
+		part.Parent=effect
+		table.insert(droplets,{
+			Part=part,Position=position,Floor=height,
+			Velocity=Vector3.new(rng:NextNumber(-.65,.65),-rng:NextNumber(.7,2.1),rng:NextNumber(-.65,.65)),
+		})
 	end
-	local hidden=drop(.1,Color3.new())
-	hidden.Transparency=1
-	local start=Instance.new("Attachment",hidden)
-	local finish=Instance.new("Attachment",hidden)
-	start.WorldPosition=origin
-	finish.WorldPosition=target
-	local tint=Color3.fromHex(can.Water)
-	local beam=Instance.new("Beam",hidden)
-	beam.Attachment0=start
-	beam.Attachment1=finish
-	beam.FaceCamera=true
-	beam.Width0=.18*can.Scale
-	beam.Width1=.29*can.Scale
-	beam.LightEmission=.28
-	beam.Color=ColorSequence.new(tint,Color3.fromHex("458DC2"))
-	beam.Transparency=NumberSequence.new(.25,.73)
-	local drops={}
-	for index=1,20 do
-		local splash=index>13
-		local droplet=drop(splash and .075 or .105,tint)
-		droplet.Transparency=1
-		drops[index]={Part=droplet,Phase=(index-1)*.043,Splash=splash,
-			Spread=Vector3.new(rng:NextNumber(-.7,.7),0,rng:NextNumber(-.7,.7))}
-	end
-	local nozzle=tool and tool:FindFirstChild("Nozzle",true)
-	local elapsed=0
 	local connection
 	connection=Run.RenderStepped:Connect(function(dt)
 		elapsed+=dt
-		if elapsed>=1.12 then
-			connection:Disconnect();effect:Destroy();return
+		if elapsed>=1.25 then
+			connection:Disconnect()
+			effect:Destroy()
+			return
 		end
-		if nozzle and nozzle:IsDescendantOf(workspace) and elapsed<.75 then origin=nozzle.WorldPosition end
-		start.WorldPosition=origin
-		beam.Transparency=NumberSequence.new(math.clamp(.2+math.max(0,elapsed-.6)*4,0,1),math.clamp(.6+math.max(0,elapsed-.6)*4,0,1))
-		for _,entry in drops do
-			local time=(elapsed-entry.Phase)/.37
-			local visible=time>=0 and time<=1
-			entry.Part.Transparency=visible and (.18+.72*time) or 1
-			if not visible then continue end
-			if entry.Splash then
-				entry.Part.Position=target+entry.Spread*time+Vector3.yAxis*(.5*math.sin(time*math.pi))
+		if nozzle and nozzle:IsDescendantOf(workspace) then origin=nozzle.WorldPosition end
+		for index=#droplets,1,-1 do
+			local droplet=droplets[index]
+			droplet.Position+=droplet.Velocity*dt+gravity*(.5*dt*dt)
+			droplet.Velocity+=gravity*dt
+			if droplet.Position.Y<=droplet.Floor then
+				droplet.Part:Destroy()
+				table.remove(droplets,index)
 			else
-				entry.Part.Position=origin:Lerp(target+entry.Spread,time)+Vector3.yAxis*(.65*math.sin(time*math.pi))
+				droplet.Part.Position=droplet.Position
+			end
+		end
+		if elapsed<flow then
+			credit+=math.min(dt,.045)*(145+can.Scale*45)
+			while credit>=1 do
+				credit-=1
+				emit()
 			end
 		end
 	end)

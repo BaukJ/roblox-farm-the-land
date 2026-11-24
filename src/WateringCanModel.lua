@@ -1,4 +1,12 @@
 local Model={}
+local gripCenter=Vector3.new(-.96,.04,0)
+
+function Model.Grip(scale,pouring)
+	return CFrame.new(gripCenter*scale)
+		*CFrame.Angles(0,0,pouring and .65 or 0)
+		*CFrame.Angles(0,-math.pi/2,0)
+end
+
 function Model.Build(parent,scale,anchored,can)
 	local teal=Color3.fromHex(can.Body)
 	local enamel=Color3.fromHex(can.Trim)

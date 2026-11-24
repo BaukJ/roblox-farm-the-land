@@ -18,7 +18,7 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
 local Farms = {}
-for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX"} do
+for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX","FarmPlantFX"} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new("RemoteEvent")
 		remote.Name=name
@@ -336,7 +336,7 @@ function Farms.Equip(p,key,keepSelected)
 		tool.ManualActivationOnly=true
 		tool:SetAttribute("WateringCanTool",key)
 		CanModel.Build(tool,watering.Scale,false,watering)
-		tool.Grip=CFrame.new(-.25,.12,0)*CFrame.Angles(0,math.pi/2,0)
+		tool.Grip=CanModel.Grip(watering.Scale,false)
 	else
 		tool=Visual.PlantingTool(crop,kind)
 		tool:SetAttribute("FarmPlantable",key)
@@ -378,8 +378,8 @@ function Farms.Water(p)
 	local nozzle=tool:FindFirstChild("Nozzle",true)
 	if nozzle and model and model.PrimaryPart then
 		local grip=tool.Grip
-		tool.Grip=grip*CFrame.Angles(0,0,-.64)
-		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,model.PrimaryPart.Position,tool,key)
+		tool.Grip=CanModel.Grip(cans[key].Scale,true)
+		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,tool,key)
 		task.delay(.75,function() if tool.Parent then tool.Grip=grip end end)
 	end
 	p:SetAttribute(key,uses-1)
@@ -415,6 +415,7 @@ function Farms.Plant(p)
 	data.Crops[tostring(id)]=entry
 	occupy(runtime,id,footprint)
 	Visual.Crop(runtime,id,entry)
+	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
 	Quests.Record(p,"Plant",nil,1)
 	tutorial(p,data,2,crop.Id)
 	setState(p,runtime)

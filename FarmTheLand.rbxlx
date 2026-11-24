@@ -58,6 +58,8 @@ local samples={
  ChestPickup={&quot;rbxasset://sounds/volume_slider.ogg&quot;,.35,1.3},
  MiningHit={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.5,.65},
  OreScatter={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.18,1.65},
+ FarmPlant={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.28,.93,.24,{2,-2,-9}},
+ FarmPour={&quot;rbxasset://sounds/action_swim.mp3&quot;,.36,1.55,.66,{-4,1,3}},
  FarmCut={&quot;rbxasset://sounds/action_footsteps_plastic.mp3&quot;,.24,1.7,.22,{0,2,-6}},
  FarmFruitFall={&quot;rbxasset://sounds/action_jump_land.mp3&quot;,.28,1.25,.25,{2,-2,-5}},
  SnowballThrow={&quot;rbxasset://sounds/action_falling.ogg&quot;,.42,1.7},
@@ -364,8 +366,8 @@ return Rules
  FarmMode=true, FarmCoinScale=10,
  FarmWateringOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;},
  FarmWateringCans={
-  WateringCanUses={Name=&quot;Watering Can&quot;,Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.60,PreviewScale=.90,Body=&quot;3A9A8D&quot;,Trim=&quot;53BAA2&quot;,Water=&quot;8CD8F0&quot;},
-  LargeWateringCanUses={Name=&quot;Large Watering Can&quot;,Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.89,PreviewScale=1.12,Body=&quot;376E98&quot;,Trim=&quot;59A8C5&quot;,Water=&quot;75CAF5&quot;,GroundEffect=&quot;Puddles&quot;},
+  WateringCanUses={Name=&quot;Watering Can&quot;,Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.67,PreviewScale=.96,Body=&quot;3A9A8D&quot;,Trim=&quot;53BAA2&quot;,Water=&quot;8CD8F0&quot;},
+  LargeWateringCanUses={Name=&quot;Large Watering Can&quot;,Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.99,PreviewScale=1.18,Body=&quot;376E98&quot;,Trim=&quot;59A8C5&quot;,Water=&quot;75CAF5&quot;,GroundEffect=&quot;Puddles&quot;},
  },
  WorldName=&quot;MiningValley&quot;,
  CoinFloor=&quot;Village square&quot;, CoinScatter={X=35,Z=32},
@@ -4528,6 +4530,14 @@ function Click.Connect(player,callback)
 end
 return Click
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">WateringCanModel</string><ProtectedString name="Source">local Model={}
+local gripCenter=Vector3.new(-.96,.04,0)
+
+function Model.Grip(scale,pouring)
+	return CFrame.new(gripCenter*scale)
+		*CFrame.Angles(0,0,pouring and .65 or 0)
+		*CFrame.Angles(0,-math.pi/2,0)
+end
+
 function Model.Build(parent,scale,anchored,can)
 	local teal=Color3.fromHex(can.Body)
 	local enamel=Color3.fromHex(can.Trim)
@@ -7676,7 +7686,7 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService(&quot;HttpService&quot;)
 local Analytics = game:GetService(&quot;AnalyticsService&quot;)
 local Farms = {}
-for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmWaterFX&quot;} do
+for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmWaterFX&quot;,&quot;FarmPlantFX&quot;} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new(&quot;RemoteEvent&quot;)
 		remote.Name=name
@@ -7994,7 +8004,7 @@ function Farms.Equip(p,key,keepSelected)
 		tool.ManualActivationOnly=true
 		tool:SetAttribute(&quot;WateringCanTool&quot;,key)
 		CanModel.Build(tool,watering.Scale,false,watering)
-		tool.Grip=CFrame.new(-.25,.12,0)*CFrame.Angles(0,math.pi/2,0)
+		tool.Grip=CanModel.Grip(watering.Scale,false)
 	else
 		tool=Visual.PlantingTool(crop,kind)
 		tool:SetAttribute(&quot;FarmPlantable&quot;,key)
@@ -8036,8 +8046,8 @@ function Farms.Water(p)
 	local nozzle=tool:FindFirstChild(&quot;Nozzle&quot;,true)
 	if nozzle and model and model.PrimaryPart then
 		local grip=tool.Grip
-		tool.Grip=grip*CFrame.Angles(0,0,-.64)
-		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,model.PrimaryPart.Position,tool,key)
+		tool.Grip=CanModel.Grip(cans[key].Scale,true)
+		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,tool,key)
 		task.delay(.75,function() if tool.Parent then tool.Grip=grip end end)
 	end
 	p:SetAttribute(key,uses-1)
@@ -8073,6 +8083,7 @@ function Farms.Plant(p)
 	data.Crops[tostring(id)]=entry
 	occupy(runtime,id,footprint)
 	Visual.Crop(runtime,id,entry)
+	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
 	Quests.Record(p,&quot;Plant&quot;,nil,1)
 	tutorial(p,data,2,crop.Id)
 	setState(p,runtime)
@@ -16917,6 +16928,13 @@ local function soundAt(center,cue)
 	Debris:AddItem(anchor,2)
 end
 
+shared:WaitForChild(&quot;FarmPlantFX&quot;).OnClientEvent:Connect(function(position)
+	local camera=workspace.CurrentCamera
+	if camera and (camera.CFrame.Position-position).Magnitude&lt;50 then
+		soundAt(position,&quot;FarmPlant&quot;)
+	end
+end)
+
 shared:WaitForChild(&quot;FarmHarvestFX&quot;).OnClientEvent:Connect(function(center,parts,tree)
 	if not tree then soundAt(center,&quot;FarmCut&quot;) end
 	local landed=false
@@ -16985,70 +17003,71 @@ Run.RenderStepped:Connect(function(dt)
 		effect.Part.Transparency=math.clamp((effect.Age-1.05)/.6,0,1)
 	end
 end)
-shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(origin,target,tool,key)
+shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(origin,tool,key)
 	local can=cans[key]
-	if not can then return end
 	local camera=workspace.CurrentCamera
-	if not camera or (camera.CFrame.Position-target).Magnitude&gt;90 then return end
-	local effect=Instance.new(&quot;Folder&quot;,workspace)
+	if not can or not camera or (camera.CFrame.Position-origin).Magnitude&gt;90 then return end
+	soundAt(origin,&quot;FarmPour&quot;)
+	local effect=Instance.new(&quot;Folder&quot;)
 	effect.Name=&quot;Watering&quot;
-	local function drop(size,color)
-		local part=Instance.new(&quot;Part&quot;,effect)
-		part.Size=Vector3.one*size
+	effect.Parent=workspace
+	local palette=type(can.Water)==&quot;table&quot; and can.Water or {can.Water}
+	local colors={}
+	for _,hex in palette do table.insert(colors,Color3.fromHex(hex)) end
+	local droplets={}
+	local nozzle=tool and tool:FindFirstChild(&quot;Nozzle&quot;,true)
+	local gravity=Vector3.new(0,-74,0)
+	local elapsed,credit=0,0
+	local flow=.65
+	local function emit()
+		local offset=Vector3.new(rng:NextNumber(-.055,.055),rng:NextNumber(-.04,.04),rng:NextNumber(-.055,.055))
+		local position=origin+offset
+		local hit=workspace:Raycast(position,-Vector3.yAxis*12,ground)
+		local height=hit and hit.Position.Y or position.Y-6
+		local part=Instance.new(&quot;Part&quot;)
+		part.Name=&quot;Water droplet&quot;
+		part.Size=Vector3.one*rng:NextNumber(.038,.081)
 		part.Shape=Enum.PartType.Ball
-		part.Color=color
+		part.Color=colors[rng:NextInteger(1,#colors)]
 		part.Material=Enum.Material.Glass
+		part.Transparency=.10
+		part.Position=position
 		part.Anchored=true
 		part.CanCollide=false
 		part.CanQuery=false
 		part.CanTouch=false
 		part.CastShadow=false
-		return part
+		part.Parent=effect
+		table.insert(droplets,{
+			Part=part,Position=position,Floor=height,
+			Velocity=Vector3.new(rng:NextNumber(-.65,.65),-rng:NextNumber(.7,2.1),rng:NextNumber(-.65,.65)),
+		})
 	end
-	local hidden=drop(.1,Color3.new())
-	hidden.Transparency=1
-	local start=Instance.new(&quot;Attachment&quot;,hidden)
-	local finish=Instance.new(&quot;Attachment&quot;,hidden)
-	start.WorldPosition=origin
-	finish.WorldPosition=target
-	local tint=Color3.fromHex(can.Water)
-	local beam=Instance.new(&quot;Beam&quot;,hidden)
-	beam.Attachment0=start
-	beam.Attachment1=finish
-	beam.FaceCamera=true
-	beam.Width0=.18*can.Scale
-	beam.Width1=.29*can.Scale
-	beam.LightEmission=.28
-	beam.Color=ColorSequence.new(tint,Color3.fromHex(&quot;458DC2&quot;))
-	beam.Transparency=NumberSequence.new(.25,.73)
-	local drops={}
-	for index=1,20 do
-		local splash=index&gt;13
-		local droplet=drop(splash and .075 or .105,tint)
-		droplet.Transparency=1
-		drops[index]={Part=droplet,Phase=(index-1)*.043,Splash=splash,
-			Spread=Vector3.new(rng:NextNumber(-.7,.7),0,rng:NextNumber(-.7,.7))}
-	end
-	local nozzle=tool and tool:FindFirstChild(&quot;Nozzle&quot;,true)
-	local elapsed=0
 	local connection
 	connection=Run.RenderStepped:Connect(function(dt)
 		elapsed+=dt
-		if elapsed&gt;=1.12 then
-			connection:Disconnect();effect:Destroy();return
+		if elapsed&gt;=1.25 then
+			connection:Disconnect()
+			effect:Destroy()
+			return
 		end
-		if nozzle and nozzle:IsDescendantOf(workspace) and elapsed&lt;.75 then origin=nozzle.WorldPosition end
-		start.WorldPosition=origin
-		beam.Transparency=NumberSequence.new(math.clamp(.2+math.max(0,elapsed-.6)*4,0,1),math.clamp(.6+math.max(0,elapsed-.6)*4,0,1))
-		for _,entry in drops do
-			local time=(elapsed-entry.Phase)/.37
-			local visible=time&gt;=0 and time&lt;=1
-			entry.Part.Transparency=visible and (.18+.72*time) or 1
-			if not visible then continue end
-			if entry.Splash then
-				entry.Part.Position=target+entry.Spread*time+Vector3.yAxis*(.5*math.sin(time*math.pi))
+		if nozzle and nozzle:IsDescendantOf(workspace) then origin=nozzle.WorldPosition end
+		for index=#droplets,1,-1 do
+			local droplet=droplets[index]
+			droplet.Position+=droplet.Velocity*dt+gravity*(.5*dt*dt)
+			droplet.Velocity+=gravity*dt
+			if droplet.Position.Y&lt;=droplet.Floor then
+				droplet.Part:Destroy()
+				table.remove(droplets,index)
 			else
-				entry.Part.Position=origin:Lerp(target+entry.Spread,time)+Vector3.yAxis*(.65*math.sin(time*math.pi))
+				droplet.Part.Position=droplet.Position
+			end
+		end
+		if elapsed&lt;flow then
+			credit+=math.min(dt,.045)*(145+can.Scale*45)
+			while credit&gt;=1 do
+				credit-=1
+				emit()
 			end
 		end
 	end)
