@@ -204,7 +204,8 @@ function Market.Build(map, plots, bins, api)
 	make(map,"Folder","Crops",{})
 	local inner = 36
 	local straight = inner*math.tan(math.pi/8)
-	local pitLeft,pitRight,pitBack,pitFront=-8,8,-9.35,10.4
+	local farmersZ=-4
+	local pitLeft,pitRight,pitBack,pitFront=-8,8,-9.35+farmersZ,10.4+farmersZ
 	local function aroundPit(parent,name,halfX,halfZ,y,tint,material)
 		local function area(label,left,right,back,front)
 			local section=slab(parent,label,right-left,front-back,(left+right)/2,y,(back+front)/2,tint,material)
@@ -264,7 +265,7 @@ function Market.Build(map, plots, bins, api)
 	})
 	local function shop(id, title, side, shift, recess, tint)
 		local angle = (side-1)*math.pi/4
-		local radius = recess and 37 or 22
+		local radius = recess and 37 or 24
 		local f=CF.Angles(0,angle,0)*CF.new(shift,floorY,radius)
 		local stall=make(market,"Model",title,{})
 		local function block(name, size, x,y,z,color, material, solid)
@@ -307,12 +308,12 @@ function Market.Build(map, plots, bins, api)
 	end
 	local frame=CF.Angles(0,math.pi,0)
 	local function facade(name,size,x,y,z,tint,material,solid)
-		return part(farmers,name,size,CF.new(x,below+y,z)*frame,tint,material,solid)
+		return part(farmers,name,size,CF.new(x,below+y,z+farmersZ)*frame,tint,material,solid)
 	end
 	facade("Roof",V.new(15.5,.35,6.8),0,5.35,-5.95,colors.Dark,E.Material.WoodPlanks)
 	local room=make(farmers,"Model","Booking room",{})
 	local function roomWall(name,size,x,z)
-		part(room,name,size,CF.new(x,below+2.59,z),colors.Riser,E.Material.Brick)
+		part(room,name,size,CF.new(x,below+2.59,z+farmersZ),colors.Riser,E.Material.Brick)
 	end
 	roomWall("Back wall",V.new(6.3,5.18,.34),4.15,-9.1)
 	for _,x in {.99,7.31} do roomWall("Side wall",V.new(.34,5.18,6.3),x,-6.1) end
@@ -330,7 +331,7 @@ function Market.Build(map, plots, bins, api)
 	letters(facade("Shop sign",V.new(7.6,.88,.32),0,5.05,-2.65,colors.Dark,E.Material.WoodPlanks),"Farmers",E.NormalId.Front)
 	local farmer=make(farmers,"Model","Booking Farmer",{})
 	local function figure(name,size,x,y,z,tint)
-		return part(farmer,name,size,CF.new(4.16+x,below+y,z-3.63),tint,E.Material.SmoothPlastic,false)
+		return part(farmer,name,size,CF.new(4.16+x,below+y,z-3.63+farmersZ),tint,E.Material.SmoothPlastic,false)
 	end
 	figure("Shirt",V.new(1.45,1.42,.75),0,2.27,0,"57795A")
 	figure("Apron",V.new(1.03,1.06,.13),0,2.20,.4,"CFBD92")
@@ -347,7 +348,7 @@ function Market.Build(map, plots, bins, api)
 		{"FarmerStairs",V.one*.25,V.new(-3.94,floorY,11.15)},
 		{"FarmerHub",V.one*.25,V.new(0,floorY,12.65)},
 	} do
-		local trigger=part(map,marker[1],marker[2],CF.new(marker[3]),"FFFFFF",E.Material.SmoothPlastic,false)
+		local trigger=part(map,marker[1],marker[2],CF.new(marker[3]+V.new(0,0,farmersZ)),"FFFFFF",E.Material.SmoothPlastic,false)
 		trigger.Transparency=1
 		if marker[1]=="FarmersShop" then
 			make(trigger,"ProximityPrompt","BookFarmers",{
