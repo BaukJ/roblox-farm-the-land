@@ -167,25 +167,31 @@ local function walk(runtime,worker,dt)
 end
 
 local function roster(runtime)
-	-- Finish every claimed harvest or pending sale before switching to a faster hire.
+	-- Finish claimed harvests and pending sales before replacing a worker.
 	local data=runtime.Data
-	local rank=data.FarmerRank
-	local chosen={}
-	for i=#Catalog.Order,1,-1 do
-		local definition=Catalog.Order[i]
-		local id=definition.Id
-		local worker=runtime.Workers[id]
-		if data.FarmerSales[id] or worker and worker.Target then
-			table.insert(chosen,definition)
-			if #chosen>=1+rank then break end
+	local available=Catalog.Active(data.Farmers)
+	local active,selected={},{}
+	local limit=1+data.FarmerRank
+	for _,hire in available do
+		local worker=runtime.Workers[hire.Key]
+		if data.FarmerSales[hire.Key] or worker and worker.Target then
+			table.insert(active,hire)
+			selected[hire.Key]=true
+			if #active>=limit then break end
 		end
 	end
-	for _,definition in Catalog.Active(data.Farmers,rank) do
-		if #chosen>=1+rank then break end
-		if not table.find(chosen,definition) then table.insert(chosen,definition) end
+	for _,hire in available do
+		if #active>=limit then break end
+		if not selected[hire.Key] then
+			table.insert(active,hire)
+			selected[hire.Key]=true
+		end
 	end
-	table.sort(chosen,function(a,b) return a.Speed>b.Speed end)
-	return chosen
+	table.sort(active,function(a,b)
+		if a.Definition.Speed==b.Definition.Speed then return a.Key<b.Key end
+		return a.Definition.Speed>b.Definition.Speed
+	end)
+	return active,selected
 end
 
 function Workers.Step(runtime,dt,now,find,harvest,sell)
@@ -210,12 +216,13 @@ function Workers.Step(runtime,dt,now,find,harvest,sell)
 		end
 	end
 	-- Resolve arrivals before handing out new claims in speed order.
-	local selected=roster(runtime)
-	for id,worker in runtime.Workers do
-		if not table.find(selected,worker.Definition) then hide(worker);runtime.Workers[id]=nil end
+	local active,selected=roster(runtime)
+	for id in runtime.Workers do
+		if not selected[id] then Workers.Remove(runtime,id) end
 	end
-	for _,definition in selected do
-		local id=definition.Id
+	for _,hire in active do
+		local id=hire.Key
+		local definition=hire.Definition
 		local worker=runtime.Workers[id]
 		if not worker then
 			worker={Definition=definition,Stop="Home"}

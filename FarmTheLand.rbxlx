@@ -915,21 +915,37 @@ function Farmers.SlotCost(rank)
 	return 3*3^rank
 end
 
+function Farmers.HireCost(offer,hired)
+	return offer.Price*(hired+1)
+end
+
 function Farmers.Count(owned)
 	local count=0
 	for _,definition in Farmers.Order do
-		if owned[definition.Id] then count+=1 end
+		count+=owned[definition.Id] or 0
 	end
 	return count
+end
+
+function Farmers.WorkerKey(id,index)
+	return index==1 and id or id..&quot;:&quot;..index
+end
+
+function Farmers.OwnsWorker(owned,key)
+	if type(key)~=&quot;string&quot; then return false end
+	local id,index=key:match(&quot;^(%w+):(%d+)$&quot;)
+	if not id then return (owned[key] or 0)&gt;0 end
+	index=tonumber(index)
+	return index&gt;=2 and index&lt;=(owned[id] or 0) and key==Farmers.WorkerKey(id,index)
 end
 
 function Farmers.Active(owned,rank)
 	local active={}
 	for i=#Farmers.Order,1,-1 do
-		local worker=Farmers.Order[i]
-		if owned[worker.Id]==true then
-			table.insert(active,worker)
-			if #active&gt;=1+rank then break end
+		local definition=Farmers.Order[i]
+		for index=1,owned[definition.Id] or 0 do
+			table.insert(active,{Key=Farmers.WorkerKey(definition.Id,index),Definition=definition})
+			if rank and #active&gt;=1+rank then return active end
 		end
 	end
 	return active
@@ -1408,12 +1424,14 @@ function View.Farmers(body,player,send,watch)
 		hire.Name=&quot;Hire_&quot;..offer.Id
 		hire.TextSize=13
 		watch(function()
-			local hired=player:GetAttribute(&quot;FarmerOwned_&quot;..offer.Id)==true
+			local hired=player:GetAttribute(&quot;FarmerOwned_&quot;..offer.Id) or 0
+			local price=Farmers.HireCost(offer,hired)
 			local count=player:GetAttribute(&quot;FarmersHired&quot;) or 0
 			local hasSlot=count&lt;1+rank
-			local canHire=not hired and hasSlot and player.leaderstats.Cash.Value&gt;=offer.Price
-			local canFire=hired and count&gt;1
-			owned.Text=hired and &quot;Hired\n1&quot; or &quot;Hired\n0&quot;
+			local canHire=hasSlot and player.leaderstats.Cash.Value&gt;=price
+			local canFire=hired&gt;0
+			owned.Text=&quot;Hired\n&quot;..hired
+			hire.Text=&quot;Hire\n&quot;..coins(price)
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
 			hire.BackgroundColor3=canHire and green or grey
@@ -7716,8 +7734,7 @@ local function setState(p, runtime)
 	p:SetAttribute(&quot;Rebirths&quot;,data.Rebirths)
 	p:SetAttribute(&quot;FarmerRank&quot;,data.FarmerRank)
 	for _,worker in FarmerCatalog.Order do
-		local owned=data.Farmers[worker.Id]==true
-		p:SetAttribute(&quot;FarmerOwned_&quot;..worker.Id,owned)
+		p:SetAttribute(&quot;FarmerOwned_&quot;..worker.Id,data.Farmers[worker.Id] or 0)
 	end
 	p:SetAttribute(&quot;FarmersHired&quot;,FarmerCatalog.Count(data.Farmers))
 end
@@ -7756,7 +7773,12 @@ local function read(p)
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	for id,owned in data.Farmers do
-		if not FarmerCatalog.ById[id] or owned~=true or data.Rebirths==0 then data.Farmers[id]=nil end
+		local count=owned==true and 1 or owned
+		if FarmerCatalog.ById[id] and data.Rebirths&gt;0 and Rules.Integer(count,1+FarmerCatalog.MaxRank) and count&gt;0 then
+			data.Farmers[id]=count
+		else
+			data.Farmers[id]=nil
+		end
 	end
 	for id,sale in data.FarmerSales do
 		if type(sale)==&quot;string&quot; then
@@ -7764,7 +7786,7 @@ local function read(p)
 			sale=crop and {Crop=sale,Count=crop.Yield-1}
 		end
 		local crop=type(sale)==&quot;table&quot; and Catalog.Crops[sale.Crop]
-		if data.Farmers[id] and crop and crop.Category==&quot;Grains&quot; and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count&gt;0 then
+		if FarmerCatalog.OwnsWorker(data.Farmers,id) and crop and crop.Category==&quot;Grains&quot; and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count&gt;0 then
 			data.FarmerSales[id]=sale
 		else
 			data.FarmerSales[id]=nil
@@ -7938,7 +7960,7 @@ function Farms.Bind(p,folder,map)
 	for key,assigned in data.FarmerPlots do
 		local entry=data.Crops[key]
 		local crop=entry and Catalog.Crops[entry.Kind]
-		if assigned==true and data.Rebirths&gt;0 and next(data.Farmers) and crop and crop.Category==&quot;Grains&quot; then
+		if assigned==true and data.Rebirths&gt;0 and crop and crop.Category==&quot;Grains&quot; then
 			Visual.Assignment(cell(runtime,tonumber(key)),true)
 		else
 			data.FarmerPlots[key]=nil
@@ -8212,12 +8234,13 @@ function Farms.BuyFarmer(p,id)
 	if not runtime or not offer or not Shop.Near(p,&quot;FarmersShop&quot;) then return end
 	local data=runtime.Data
 	if data.Rebirths&lt;1 then return &quot;Rebirth once to unlock Farmers.&quot; end
-	if data.Farmers[id] then return &quot;You already hired this farmer.&quot; end
 	if FarmerCatalog.Count(data.Farmers)&gt;=1+data.FarmerRank then return &quot;You need an open farmer slot.&quot; end
+	local hired=data.Farmers[id] or 0
+	local price=FarmerCatalog.HireCost(offer,hired)
 	local cash=p.leaderstats.Cash
-	if cash.Value&lt;offer.Price then return &quot;You need more coins.&quot; end
-	cash.Value-=offer.Price
-	data.Farmers[id]=true
+	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
+	cash.Value-=price
+	data.Farmers[id]=hired+1
 	setState(p,runtime)
 	return offer.Name..&quot; hired.&quot;
 end
@@ -8227,11 +8250,12 @@ function Farms.FireFarmer(p,id)
 	local offer=FarmerCatalog.ById[id]
 	if not runtime or not offer or not Shop.Near(p,&quot;FarmersShop&quot;) then return end
 	local data=runtime.Data
-	if not data.Farmers[id] then return end
-	if FarmerCatalog.Count(data.Farmers)&lt;=1 then return &quot;Keep at least one farmer.&quot; end
-	data.Farmers[id]=nil
-	data.FarmerSales[id]=nil
-	Workers.Remove(runtime,id)
+	local hired=data.Farmers[id]
+	if not hired then return end
+	local worker=FarmerCatalog.WorkerKey(id,hired)
+	data.Farmers[id]=hired&gt;1 and hired-1 or nil
+	data.FarmerSales[worker]=nil
+	Workers.Remove(runtime,worker)
 	setState(p,runtime)
 	return offer.Name..&quot; fired.&quot;
 end
@@ -8854,25 +8878,31 @@ local function walk(runtime,worker,dt)
 end
 
 local function roster(runtime)
-	-- Finish every claimed harvest or pending sale before switching to a faster hire.
+	-- Finish claimed harvests and pending sales before replacing a worker.
 	local data=runtime.Data
-	local rank=data.FarmerRank
-	local chosen={}
-	for i=#Catalog.Order,1,-1 do
-		local definition=Catalog.Order[i]
-		local id=definition.Id
-		local worker=runtime.Workers[id]
-		if data.FarmerSales[id] or worker and worker.Target then
-			table.insert(chosen,definition)
-			if #chosen&gt;=1+rank then break end
+	local available=Catalog.Active(data.Farmers)
+	local active,selected={},{}
+	local limit=1+data.FarmerRank
+	for _,hire in available do
+		local worker=runtime.Workers[hire.Key]
+		if data.FarmerSales[hire.Key] or worker and worker.Target then
+			table.insert(active,hire)
+			selected[hire.Key]=true
+			if #active&gt;=limit then break end
 		end
 	end
-	for _,definition in Catalog.Active(data.Farmers,rank) do
-		if #chosen&gt;=1+rank then break end
-		if not table.find(chosen,definition) then table.insert(chosen,definition) end
+	for _,hire in available do
+		if #active&gt;=limit then break end
+		if not selected[hire.Key] then
+			table.insert(active,hire)
+			selected[hire.Key]=true
+		end
 	end
-	table.sort(chosen,function(a,b) return a.Speed&gt;b.Speed end)
-	return chosen
+	table.sort(active,function(a,b)
+		if a.Definition.Speed==b.Definition.Speed then return a.Key&lt;b.Key end
+		return a.Definition.Speed&gt;b.Definition.Speed
+	end)
+	return active,selected
 end
 
 function Workers.Step(runtime,dt,now,find,harvest,sell)
@@ -8897,12 +8927,13 @@ function Workers.Step(runtime,dt,now,find,harvest,sell)
 		end
 	end
 	-- Resolve arrivals before handing out new claims in speed order.
-	local selected=roster(runtime)
-	for id,worker in runtime.Workers do
-		if not table.find(selected,worker.Definition) then hide(worker);runtime.Workers[id]=nil end
+	local active,selected=roster(runtime)
+	for id in runtime.Workers do
+		if not selected[id] then Workers.Remove(runtime,id) end
 	end
-	for _,definition in selected do
-		local id=definition.Id
+	for _,hire in active do
+		local id=hire.Key
+		local definition=hire.Definition
 		local worker=runtime.Workers[id]
 		if not worker then
 			worker={Definition=definition,Stop=&quot;Home&quot;}

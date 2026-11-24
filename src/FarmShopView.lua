@@ -300,12 +300,14 @@ function View.Farmers(body,player,send,watch)
 		hire.Name="Hire_"..offer.Id
 		hire.TextSize=13
 		watch(function()
-			local hired=player:GetAttribute("FarmerOwned_"..offer.Id)==true
+			local hired=player:GetAttribute("FarmerOwned_"..offer.Id) or 0
+			local price=Farmers.HireCost(offer,hired)
 			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count<1+rank
-			local canHire=not hired and hasSlot and player.leaderstats.Cash.Value>=offer.Price
-			local canFire=hired and count>1
-			owned.Text=hired and "Hired\n1" or "Hired\n0"
+			local canHire=hasSlot and player.leaderstats.Cash.Value>=price
+			local canFire=hired>0
+			owned.Text="Hired\n"..hired
+			hire.Text="Hire\n"..coins(price)
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
 			hire.BackgroundColor3=canHire and green or grey

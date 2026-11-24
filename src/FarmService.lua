@@ -42,8 +42,7 @@ local function setState(p, runtime)
 	p:SetAttribute("Rebirths",data.Rebirths)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
 	for _,worker in FarmerCatalog.Order do
-		local owned=data.Farmers[worker.Id]==true
-		p:SetAttribute("FarmerOwned_"..worker.Id,owned)
+		p:SetAttribute("FarmerOwned_"..worker.Id,data.Farmers[worker.Id] or 0)
 	end
 	p:SetAttribute("FarmersHired",FarmerCatalog.Count(data.Farmers))
 end
@@ -82,7 +81,12 @@ local function read(p)
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	for id,owned in data.Farmers do
-		if not FarmerCatalog.ById[id] or owned~=true or data.Rebirths==0 then data.Farmers[id]=nil end
+		local count=owned==true and 1 or owned
+		if FarmerCatalog.ById[id] and data.Rebirths>0 and Rules.Integer(count,1+FarmerCatalog.MaxRank) and count>0 then
+			data.Farmers[id]=count
+		else
+			data.Farmers[id]=nil
+		end
 	end
 	for id,sale in data.FarmerSales do
 		if type(sale)=="string" then
@@ -90,7 +94,7 @@ local function read(p)
 			sale=crop and {Crop=sale,Count=crop.Yield-1}
 		end
 		local crop=type(sale)=="table" and Catalog.Crops[sale.Crop]
-		if data.Farmers[id] and crop and crop.Category=="Grains" and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count>0 then
+		if FarmerCatalog.OwnsWorker(data.Farmers,id) and crop and crop.Category=="Grains" and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count>0 then
 			data.FarmerSales[id]=sale
 		else
 			data.FarmerSales[id]=nil
@@ -264,7 +268,7 @@ function Farms.Bind(p,folder,map)
 	for key,assigned in data.FarmerPlots do
 		local entry=data.Crops[key]
 		local crop=entry and Catalog.Crops[entry.Kind]
-		if assigned==true and data.Rebirths>0 and next(data.Farmers) and crop and crop.Category=="Grains" then
+		if assigned==true and data.Rebirths>0 and crop and crop.Category=="Grains" then
 			Visual.Assignment(cell(runtime,tonumber(key)),true)
 		else
 			data.FarmerPlots[key]=nil
@@ -538,12 +542,13 @@ function Farms.BuyFarmer(p,id)
 	if not runtime or not offer or not Shop.Near(p,"FarmersShop") then return end
 	local data=runtime.Data
 	if data.Rebirths<1 then return "Rebirth once to unlock Farmers." end
-	if data.Farmers[id] then return "You already hired this farmer." end
 	if FarmerCatalog.Count(data.Farmers)>=1+data.FarmerRank then return "You need an open farmer slot." end
+	local hired=data.Farmers[id] or 0
+	local price=FarmerCatalog.HireCost(offer,hired)
 	local cash=p.leaderstats.Cash
-	if cash.Value<offer.Price then return "You need more coins." end
-	cash.Value-=offer.Price
-	data.Farmers[id]=true
+	if cash.Value<price then return "You need more coins." end
+	cash.Value-=price
+	data.Farmers[id]=hired+1
 	setState(p,runtime)
 	return offer.Name.." hired."
 end
@@ -553,11 +558,12 @@ function Farms.FireFarmer(p,id)
 	local offer=FarmerCatalog.ById[id]
 	if not runtime or not offer or not Shop.Near(p,"FarmersShop") then return end
 	local data=runtime.Data
-	if not data.Farmers[id] then return end
-	if FarmerCatalog.Count(data.Farmers)<=1 then return "Keep at least one farmer." end
-	data.Farmers[id]=nil
-	data.FarmerSales[id]=nil
-	Workers.Remove(runtime,id)
+	local hired=data.Farmers[id]
+	if not hired then return end
+	local worker=FarmerCatalog.WorkerKey(id,hired)
+	data.Farmers[id]=hired>1 and hired-1 or nil
+	data.FarmerSales[worker]=nil
+	Workers.Remove(runtime,worker)
 	setState(p,runtime)
 	return offer.Name.." fired."
 end

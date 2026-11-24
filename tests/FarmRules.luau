@@ -2,10 +2,14 @@ local Catalog = require("../src/FarmCatalog")
 local Plots = require("../src/FarmPlots")
 local Farmers = require("../src/FarmerCatalog")
 
-local crew={Hand=true,Foreman=true,Master=true}
-assert(#Farmers.Active(crew,0)==1 and Farmers.Active(crew,0)[1].Id=="Master")
-assert(#Farmers.Active(crew,1)==2 and Farmers.Active(crew,1)[2].Id=="Foreman")
-assert(#Farmers.Active({},0)==0 and Farmers.SlotCost(0)==3 and Farmers.Count(crew)==3)
+local crew={Hand=2,Foreman=1,Master=1}
+assert(#Farmers.Active(crew,0)==1 and Farmers.Active(crew,0)[1].Key=="Master")
+assert(#Farmers.Active(crew,1)==2 and Farmers.Active(crew,1)[2].Key=="Foreman")
+assert(#Farmers.Active({},0)==0 and Farmers.SlotCost(0)==3 and Farmers.Count(crew)==4)
+local all=Farmers.Active(crew)
+assert(all[3].Key=="Hand" and all[4].Key=="Hand:2" and all[4].Definition==Farmers.ById.Hand)
+assert(Farmers.OwnsWorker(crew,"Hand") and Farmers.OwnsWorker(crew,"Hand:2") and not Farmers.OwnsWorker(crew,"Hand:3"))
+for hired=0,3 do assert(Farmers.HireCost(Farmers.ById.Hand,hired)==50000*(hired+1)) end
 for i=2,#Farmers.Order do
 	local current,previous=Farmers.Order[i],Farmers.Order[i-1]
 	assert(current.Speed>previous.Speed and current.Price==previous.Price*8)

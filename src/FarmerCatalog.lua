@@ -16,21 +16,37 @@ function Farmers.SlotCost(rank)
 	return 3*3^rank
 end
 
+function Farmers.HireCost(offer,hired)
+	return offer.Price*(hired+1)
+end
+
 function Farmers.Count(owned)
 	local count=0
 	for _,definition in Farmers.Order do
-		if owned[definition.Id] then count+=1 end
+		count+=owned[definition.Id] or 0
 	end
 	return count
+end
+
+function Farmers.WorkerKey(id,index)
+	return index==1 and id or id..":"..index
+end
+
+function Farmers.OwnsWorker(owned,key)
+	if type(key)~="string" then return false end
+	local id,index=key:match("^(%w+):(%d+)$")
+	if not id then return (owned[key] or 0)>0 end
+	index=tonumber(index)
+	return index>=2 and index<=(owned[id] or 0) and key==Farmers.WorkerKey(id,index)
 end
 
 function Farmers.Active(owned,rank)
 	local active={}
 	for i=#Farmers.Order,1,-1 do
-		local worker=Farmers.Order[i]
-		if owned[worker.Id]==true then
-			table.insert(active,worker)
-			if #active>=1+rank then break end
+		local definition=Farmers.Order[i]
+		for index=1,owned[definition.Id] or 0 do
+			table.insert(active,{Key=Farmers.WorkerKey(definition.Id,index),Definition=definition})
+			if rank and #active>=1+rank then return active end
 		end
 	end
 	return active
