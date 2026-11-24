@@ -89,7 +89,7 @@ for _,style in {{"PickaxeShop","66F57D"},{"SellShop","FFD84F"}} do
 	assert(pad.Size.X==map["Octagonal Market"][stall.InteractHere.OpenFarmStall.ObjectText].Counter.Size.X and pad.Size.Z==3 and math.abs(pad.Transparency-.82)<.002 and not pad.CanCollide and pad.Material==r.Enum.Material.Neon)
 	assert(pad.Color==r.Color3.fromHex(style[2]))
 	local offset=stall.CFrame:PointToObjectSpace(pad.CFrame.Position)
-	assert(math.abs(offset.Z+3.35)<.002 and math.abs(pad.CFrame.Position.Y-floorY-.05)<.002)
+	assert(math.abs(offset.Z+.95)<.002 and math.abs(pad.CFrame.Position.Y-floorY-.05)<.002)
 end
 local spawn=map.CampSpawn
 local stairLip=floor.CFrame.Position.Z-floor.Size.Z/2
