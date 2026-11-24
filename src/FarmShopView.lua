@@ -35,14 +35,38 @@ function View.InfoButton(tile,open)
 end
 
 local function duration(seconds)
-	if seconds<60 then return seconds.."s" end
-	local minutes,remainder=math.floor(seconds/60),seconds%60
-	return minutes.."m"..(remainder>0 and " "..remainder.."s" or "")
+	local units={}
+	for _,unit in {{3600,"h"},{60,"m"},{1,"s"}} do
+		local count=math.floor(seconds/unit[1])
+		if count>0 then table.insert(units,count..unit[2]) end
+		seconds%=unit[1]
+	end
+	return table.concat(units," ")
 end
 
-function View.Details(parent,player,crop,buy,close)
+local bonusKinds={"Price","Yield"}
+local function bonusRank(player,crop,kind)
+	return player:GetAttribute(Catalog.BonusAttributes[kind]..crop.Id) or 0
+end
+
+local function bonusAvailable(player,rank,kind)
+	return rank<Catalog.BonusMaxRank and (player:GetAttribute("RebirthTokens") or 0)>=Catalog.BonusCost(rank,kind)
+end
+
+local function watchBonuses(object,player,crop,update)
+	local connections={}
+	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"RebirthTokens"} do
+		table.insert(connections,player:GetAttributeChangedSignal(attribute):Connect(update))
+	end
+	object.Destroying:Once(function()
+		for _,connection in connections do connection:Disconnect() end
+	end)
+	update()
+end
+
+function View.Details(parent,player,crop,buy,close,upgrade)
 	local shade=Instance.new("TextButton")
-	shade.Name="CropDetails"
+	shade.Name=upgrade and "CropUpgrades" or "CropDetails"
 	shade.Text=""
 	shade.Modal=true
 	shade.AutoButtonColor=false
@@ -78,54 +102,92 @@ function View.Details(parent,player,crop,buy,close)
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
 
-	local stats=Instance.new("Frame",card)
-	stats.Name="Stats"
-	stats.BackgroundTransparency=1
-	stats.Size=UDim2.new(1,-32,0,200)
-	stats.Position=UDim2.fromOffset(16,94)
-	local grid=Instance.new("UIGridLayout",stats)
-	grid.CellSize=UDim2.new(.5,-4,0,58)
-	grid.CellPadding=UDim2.fromOffset(8,8)
-	grid.SortOrder=Enum.SortOrder.LayoutOrder
-	local sellValue,yieldValue
-	for index,stat in {
-		{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
-		{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
-		{"✦","Yield",tostring(Catalog.Yield(crop,player:GetAttribute("YieldBonus_"..crop.Id))),"96C8A5"},
-		{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
-		{"◉","Sell each",coins(rate(player,crop)),"EDC576"},
-		{"▦","Plots needed",tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
-	} do
-		local tile=UI.Row(stats,58)
-		tile.Name=stat[2]
-		tile.LayoutOrder=index
-		tile.BackgroundColor3=Color3.fromHex("304749")
-		local badge=UI.Text(tile,stat[1],UDim2.fromOffset(34,34),UDim2.fromOffset(8,12),20)
-		badge.Name="StatIcon"
-		badge.BackgroundColor3=Color3.fromHex("223638")
-		badge.BackgroundTransparency=0
-		badge.TextColor3=Color3.fromHex(stat[4])
-		Instance.new("UICorner",badge).CornerRadius=UDim.new(0,8)
-		local label=UI.Text(tile,stat[2],UDim2.new(1,-52,0,17),UDim2.fromOffset(48,8),12)
-		label.TextXAlignment=Enum.TextXAlignment.Left
-		label.TextColor3=Color3.fromHex("C9D8CF")
-		local value=UI.Text(tile,stat[3],UDim2.new(1,-52,0,24),UDim2.fromOffset(48,24),16)
-		value.Name="Value"
-		value.Font=Enum.Font.GothamBold
-		value.TextXAlignment=Enum.TextXAlignment.Left
-		if index==3 then yieldValue=value end
-		if index==5 then sellValue=value end
-	end
-	local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
-		UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
-	note.TextColor3=Color3.fromHex("C9D8CF")
-	if buy then
-		local button=UI.Button(card,"Buy  •  "..coins(crop.Price),UDim2.new(1,-32,0,40),UDim2.fromOffset(16,325),buy)
-		button.Name="BuyCrop"
-		button.BackgroundColor3=UI.Colors.Accent
+	if upgrade then
+		for index,kind in bonusKinds do
+			local button=UI.Button(card,"",UDim2.new(.5,-22,0,94),UDim2.new((index-1)*.5,index==1 and 16 or 6,0,94),function()
+				upgrade(crop.Id,kind)
+			end)
+			button.Name=kind
+			button.TextSize=14
+			watchBonuses(button,player,crop,function()
+				local rank=bonusRank(player,crop,kind)
+				local available=bonusAvailable(player,rank,kind)
+				local maxed=rank>=Catalog.BonusMaxRank
+				local function describe(value)
+					return kind=="Price" and (value*10).."%" or (value==0 and "0" or "+"..value)
+				end
+				local progress=describe(rank)
+				if not maxed then progress..=" → "..describe(rank+1) end
+				local cost=maxed and "Max" or Catalog.FormatCoins(Catalog.BonusCost(rank,kind)).." tokens"
+				button.Text=kind.."\n"..progress.."\n"..cost
+				View.HighlightUpgrade(button,available)
+				button.Interactable=available
+				button.AutoButtonColor=available
+			end)
+		end
+	else
+		local stats=Instance.new("Frame",card)
+		stats.Name="Stats"
+		stats.BackgroundTransparency=1
+		stats.Size=UDim2.new(1,-32,0,200)
+		stats.Position=UDim2.fromOffset(16,94)
+		local grid=Instance.new("UIGridLayout",stats)
+		grid.CellSize=UDim2.new(.5,-4,0,58)
+		grid.CellPadding=UDim2.fromOffset(8,8)
+		grid.SortOrder=Enum.SortOrder.LayoutOrder
+		local sellValue,yieldValue
+		for index,stat in {
+			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
+			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
+			{"✦","Yield",tostring(crop.Yield),"96C8A5"},
+			{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
+			{"◉","Sell each",coins(Catalog.UnitPrice(crop)),"EDC576"},
+			{"▦","Plots needed",tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
+		} do
+			local tile=UI.Row(stats,58)
+			tile.Name=stat[2]
+			tile.LayoutOrder=index
+			tile.BackgroundColor3=Color3.fromHex("304749")
+			local badge=UI.Text(tile,stat[1],UDim2.fromOffset(34,34),UDim2.fromOffset(8,12),20)
+			badge.Name="StatIcon"
+			badge.BackgroundColor3=Color3.fromHex("223638")
+			badge.BackgroundTransparency=0
+			badge.TextColor3=Color3.fromHex(stat[4])
+			Instance.new("UICorner",badge).CornerRadius=UDim.new(0,8)
+			local label=UI.Text(tile,stat[2],UDim2.new(1,-52,0,17),UDim2.fromOffset(48,8),12)
+			label.TextXAlignment=Enum.TextXAlignment.Left
+			label.TextColor3=Color3.fromHex("C9D8CF")
+			local value=UI.Text(tile,stat[3],UDim2.new(1,-52,0,24),UDim2.fromOffset(48,24),16)
+			value.Name="Value"
+			value.Font=Enum.Font.GothamBold
+			value.TextXAlignment=Enum.TextXAlignment.Left
+			if index==3 then yieldValue=value end
+			if index==5 then sellValue=value end
+		end
+		local function statValue(label,original,current)
+			label.RichText=true
+			label.Text=original==current and original or '<font color="#829495"><s>'..original..'</s></font>  '..current
+		end
+		for _,value in {sellValue,yieldValue} do
+			value.TextScaled=true
+			local limit=Instance.new("UITextSizeConstraint",value)
+			limit.MaxTextSize=16
+		end
+		watchBonuses(shade,player,crop,function()
+			statValue(sellValue,coins(Catalog.UnitPrice(crop)),coins(rate(player,crop)))
+			statValue(yieldValue,tostring(crop.Yield),tostring(Catalog.Yield(crop,bonusRank(player,crop,"Yield"))))
+		end)
+		local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
+			UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
+		note.TextColor3=Color3.fromHex("C9D8CF")
+		if buy then
+			local button=UI.Button(card,"Buy  •  "..coins(crop.Price),UDim2.new(1,-32,0,40),UDim2.fromOffset(16,325),buy)
+			button.Name="BuyCrop"
+			button.BackgroundColor3=UI.Colors.Accent
+		end
 	end
 	local scale=Instance.new("UIScale",card)
-	local height=buy and 381 or 326
+	local height=upgrade and 204 or buy and 381 or 326
 	local function resize()
 		local viewport=shade.AbsoluteSize
 		if viewport.X<1 or viewport.Y<1 then return end
@@ -133,13 +195,7 @@ function View.Details(parent,player,crop,buy,close)
 		scale.Scale=math.min(1,(viewport.X-20)/282,(viewport.Y-24)/height)
 	end
 	local resized=shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-	local bonusChanged=player:GetAttributeChangedSignal("SellBonus_"..crop.Id):Connect(function()
-		sellValue.Text=coins(rate(player,crop))
-	end)
-	local yieldChanged=player:GetAttributeChangedSignal("YieldBonus_"..crop.Id):Connect(function()
-		yieldValue.Text=tostring(Catalog.Yield(crop,player:GetAttribute("YieldBonus_"..crop.Id)))
-	end)
-	shade.Destroying:Once(function() resized:Disconnect();bonusChanged:Disconnect();yieldChanged:Disconnect() end)
+	shade.Destroying:Once(function() resized:Disconnect() end)
 	card.ZIndex=41
 	for _,object in card:GetDescendants() do
 		if object:IsA("GuiObject") then
@@ -249,38 +305,21 @@ function View.HighlightUpgrade(button,affordable)
 	rim.Enabled=affordable
 end
 
-function View.CropBonuses(body,player,category,buy)
-	local grid=UI.ShopGrid(body,176)
+function View.CropBonuses(body,player,category,open)
+	local grid=UI.ShopGrid(body,130)
 	grid.LayoutOrder=#body:GetChildren()
 	for _,crop in Catalog.Order[category] do
-		local tile=UI.Row(grid,176)
+		local tile=cropTile(grid,crop,"FarmProduce",64,function() open(crop) end)
 		tile.Name="Bonus_"..crop.Id
-		tile.LayoutOrder=#grid:GetChildren()
-		icon(tile,crop,"FarmProduce",64)
 		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,26),UDim2.fromOffset(4,70),14)
-		for i,kind in {"Price","Yield"} do
-			local button=UI.Button(tile,"",UDim2.new(.5,-7,0,65),UDim2.new((i-1)*.5, i==1 and 5 or 2,0,103),function()
-				buy(crop.Id,kind)
-			end)
-			button.Name=kind
-			button.TextSize=12
-			local attribute=Catalog.BonusAttributes[kind]..crop.Id
-			local function update()
-				local rank=player:GetAttribute(attribute) or 0
-				local cost=Catalog.BonusCost(rank,kind)
-				local maxed=rank>=Catalog.BonusMaxRank
-				local affordable=not maxed and (player:GetAttribute("RebirthTokens") or 0)>=cost
-				local current=kind=="Price" and (rank*10).. "%" or (rank==0 and "0" or "+"..rank)
-				button.Text=kind.."\n"..current.."\n"..(maxed and "Max" or Catalog.FormatCoins(cost).." tokens")
-				View.HighlightUpgrade(button,affordable)
-				button.Interactable=affordable
-				button.AutoButtonColor=affordable
-			end
-			local rankConnection=player:GetAttributeChangedSignal(attribute):Connect(update)
-			local tokenConnection=player:GetAttributeChangedSignal("RebirthTokens"):Connect(update)
-			button.Destroying:Once(function() rankConnection:Disconnect();tokenConnection:Disconnect() end)
-			update()
-		end
+		local summary=UI.Text(tile,"",UDim2.new(1,-8,0,25),UDim2.fromOffset(4,99),12)
+		summary.Name="Boosts"
+		watchBonuses(tile,player,crop,function()
+			local price=bonusRank(player,crop,"Price")
+			local yield=bonusRank(player,crop,"Yield")
+			summary.Text="Price "..(price*10).."%  •  Yield "..(yield==0 and "0" or "+"..yield)
+			View.HighlightUpgrade(tile,bonusAvailable(player,price,"Price") or bonusAvailable(player,yield,"Yield"))
+		end)
 	end
 end
 

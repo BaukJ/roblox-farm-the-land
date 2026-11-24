@@ -47,6 +47,10 @@ local title=UI.Text(card,"",UDim2.new(1,-68,0,38),UDim2.fromOffset(16,9),21)
 title.Font=Enum.Font.GothamBold
 title.TextColor3=gold
 local page
+local cropPopup
+local function closeCropPopup()
+	if cropPopup then cropPopup:Destroy();cropPopup=nil end
+end
 local tokens=UI.Text(card,"",UDim2.new(.6,-16,0,36),UDim2.new(.4,0,0,55),15)
 tokens.Name="Tokens"
 tokens.TextXAlignment=Enum.TextXAlignment.Right
@@ -63,6 +67,7 @@ local function updateEntry()
 	entry.Visible=page==nil and not blocked()
 end
 local function close()
+	closeCropPopup()
 	page=nil
 	backdrop.Visible=false
 	player:SetAttribute("LocalGiftActive",false)
@@ -71,6 +76,7 @@ end
 UI.Button(card,"×",UDim2.fromOffset(42,42),UDim2.new(1,-51,0,7),close).TextSize=28
 local render
 local function open(nextPage)
+	closeCropPopup()
 	page=nextPage
 	backdrop.Visible=true
 	player:SetAttribute("LocalGiftActive",true)
@@ -169,8 +175,11 @@ render=function()
 			button.Interactable=balance>=cost
 		end
 	else
-		FarmShop.CropBonuses(list,player,page,function(id,kind)
-			Shared.ShopRequest:FireServer("FarmBonus",id,kind)
+		FarmShop.CropBonuses(list,player,page,function(crop)
+			closeCropPopup()
+			cropPopup=FarmShop.Details(gui,player,crop,nil,closeCropPopup,function(id,kind)
+				Shared.ShopRequest:FireServer("FarmBonus",id,kind)
+			end)
 		end)
 	end
 end

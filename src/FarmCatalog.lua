@@ -2,11 +2,11 @@ local Catalog = { StartingCoins = 10, Crops = {}, Categories = {"Grains", "Bushe
 
 local baseYields={Grains=2,Bushes=3,Saplings=4}
 
-local function add(category, id, name, produce, price, grow, ripen, harvests, color)
+local function add(category, id, name, produce, price, harvests, color)
 	local yield=baseYields[category]
 	local crop = {
 		Id = id, Category = category, Name = name, Produce = produce, Price = price * 10,
-		Grow = grow, Ripen = ripen, Yield = yield, Harvests = harvests,
+		Yield = yield, Harvests = harvests,
 		UnitPrice = price * 10 / 2, Color = color,
 	}
 	if category=="Grains" then
@@ -19,20 +19,20 @@ local function add(category, id, name, produce, price, grow, ripen, harvests, co
 	table.insert(Catalog.Order[category], crop)
 end
 
-add("Grains", "Wheat", "Wheat seed", "Wheat", 1, 12, 5, 1, "ECD17A")
-add("Grains", "Barley", "Barley seed", "Barley", 5, 23, 8, 1, "C8BA69")
-add("Grains", "Oats", "Oat seed", "Oats", 25, 39, 11, 1, "E8CCA4")
-add("Grains", "Rye", "Rye seed", "Rye", 125, 57, 14, 1, "A9B16F")
-add("Grains", "Rice", "Rice seed", "Rice", 625, 75, 18, 1, "D7E2B3")
-add("Grains", "Millet", "Millet seed", "Millet", 3125, 95, 21, 1, "F1BD53")
-add("Grains", "Corn", "Corn seed", "Corn", 15625, 115, 24, 1, "FFBB43")
-add("Grains", "Sorghum", "Sorghum seed", "Sorghum", 78125, 140, 30, 1, "C95E4C")
-add("Grains", "Teff", "Teff seed", "Teff", 390625, 165, 33, 1, "BB805C")
-add("Grains", "Quinoa", "Quinoa seed", "Quinoa", 1953125, 185, 37, 1, "EE9784")
-add("Grains", "Amaranth", "Amaranth seed", "Amaranth", 9765625, 205, 42, 1, "B45B8D")
-add("Grains", "GoldenCorn", "Golden corn seed", "Golden corn", 48828125, 224, 46, 1, "FFD966")
-add("Grains", "SunRice", "Sun rice seed", "Sun rice", 244140625, 242, 50, 1, "FFF1BD")
-add("Grains", "MoonMillet", "Moon millet seed", "Moon millet", 1220703125, 260, 56, 1, "AEC8F7")
+add("Grains", "Wheat", "Wheat seed", "Wheat", 1, 1, "ECD17A")
+add("Grains", "Barley", "Barley seed", "Barley", 5, 1, "C8BA69")
+add("Grains", "Oats", "Oat seed", "Oats", 25, 1, "E8CCA4")
+add("Grains", "Rye", "Rye seed", "Rye", 125, 1, "A9B16F")
+add("Grains", "Rice", "Rice seed", "Rice", 625, 1, "D7E2B3")
+add("Grains", "Millet", "Millet seed", "Millet", 3125, 1, "F1BD53")
+add("Grains", "Corn", "Corn seed", "Corn", 15625, 1, "FFBB43")
+add("Grains", "Sorghum", "Sorghum seed", "Sorghum", 78125, 1, "C95E4C")
+add("Grains", "Teff", "Teff seed", "Teff", 390625, 1, "BB805C")
+add("Grains", "Quinoa", "Quinoa seed", "Quinoa", 1953125, 1, "EE9784")
+add("Grains", "Amaranth", "Amaranth seed", "Amaranth", 9765625, 1, "B45B8D")
+add("Grains", "GoldenCorn", "Golden corn seed", "Golden corn", 48828125, 1, "FFD966")
+add("Grains", "SunRice", "Sun rice seed", "Sun rice", 244140625, 1, "FFF1BD")
+add("Grains", "MoonMillet", "Moon millet seed", "Moon millet", 1220703125, 1, "AEC8F7")
 
 -- Base coins from selling one harvest, as a percentage of the seed bag price.
 -- Later grains can multiply through replanting.
@@ -45,23 +45,46 @@ for id,percent in grainRecovery do
 	grain.UnitPrice=grain.Price*percent/(100*grain.Yield)
 end
 
-add("Bushes", "Blueberry", "Blueberry bush", "Blueberry", 40, 55, 12, 3, "667AD0")
-add("Bushes", "Raspberry", "Raspberry bush", "Raspberry", 200, 75, 17, 6, "D44871")
-add("Bushes", "Blackberry", "Blackberry bush", "Blackberry", 1000, 100, 21, 4, "734B83")
-add("Bushes", "Gooseberry", "Gooseberry bush", "Gooseberry", 5000, 135, 25, 8, "B4CC67")
-add("Bushes", "Redcurrant", "Redcurrant bush", "Redcurrant", 25000, 180, 31, 5, "EB5C54")
-add("Bushes", "Elderberry", "Elderberry bush", "Elderberry", 125000, 235, 37, 10, "585080")
-add("Bushes", "GoldenCurrant", "Golden currant bush", "Golden currant", 625000, 305, 44, 7, "F2B54C")
-add("Bushes", "Honeyberry", "Honeyberry bush", "Honeyberry", 3125000, 395, 52, 9, "6885B4")
+add("Bushes", "Blueberry", "Blueberry bush", "Blueberry", 40, 3, "667AD0")
+add("Bushes", "Raspberry", "Raspberry bush", "Raspberry", 200, 6, "D44871")
+add("Bushes", "Boysenberry", "Boysenberry bush", "Boysenberry", 480, 7, "A25D7C")
+add("Bushes", "Blackberry", "Blackberry bush", "Blackberry", 1000, 4, "734B83")
+add("Bushes", "Gooseberry", "Gooseberry bush", "Gooseberry", 5000, 8, "B4CC67")
+add("Bushes", "Blackcurrant", "Blackcurrant bush", "Blackcurrant", 11500, 4, "625492")
+add("Bushes", "Redcurrant", "Redcurrant bush", "Redcurrant", 25000, 5, "EB5C54")
+add("Bushes", "Salmonberry", "Salmonberry bush", "Salmonberry", 56000, 8, "F29068")
+add("Bushes", "Elderberry", "Elderberry bush", "Elderberry", 125000, 10, "585080")
+add("Bushes", "GoldenCurrant", "Golden currant bush", "Golden currant", 625000, 7, "F2B54C")
+add("Bushes", "Huckleberry", "Huckleberry bush", "Huckleberry", 1450000, 6, "595FA5")
+add("Bushes", "Honeyberry", "Honeyberry bush", "Honeyberry", 3125000, 9, "6885B4")
 
-add("Saplings", "Apple", "Apple sapling", "Apple", 1000, 260, 28, 10, "E95A54")
-add("Saplings", "Pear", "Pear sapling", "Pear", 10000, 350, 32, 15, "D1CD68")
-add("Saplings", "Orange", "Orange sapling", "Orange", 100000, 450, 38, 12, "FF9B45")
-add("Saplings", "Peach", "Peach sapling", "Peach", 1000000, 565, 47, 18, "FFB18E")
-add("Saplings", "Plum", "Plum sapling", "Plum", 10000000, 680, 55, 14, "AA6CC2")
-add("Saplings", "Cherry", "Cherry sapling", "Cherry", 100000000, 810, 64, 20, "C83D59")
-add("Saplings", "Mango", "Mango sapling", "Mango", 1000000000, 950, 72, 16, "F4A95A")
-add("Saplings", "Starfruit", "Starfruit sapling", "Starfruit", 10000000000, 1100, 82, 19, "FFE477")
+add("Saplings", "Apple", "Apple sapling", "Apple", 1000, 10, "E95A54")
+add("Saplings", "Pear", "Pear sapling", "Pear", 10000, 15, "D1CD68")
+add("Saplings", "Apricot", "Apricot sapling", "Apricot", 32000, 11, "FFB767")
+add("Saplings", "Orange", "Orange sapling", "Orange", 100000, 12, "FF9B45")
+add("Saplings", "Lychee", "Lychee sapling", "Lychee", 320000, 17, "DA7486")
+add("Saplings", "Peach", "Peach sapling", "Peach", 1000000, 18, "FFB18E")
+add("Saplings", "Plum", "Plum sapling", "Plum", 10000000, 14, "AA6CC2")
+add("Saplings", "Pomegranate", "Pomegranate sapling", "Pomegranate", 32000000, 13, "B84858")
+add("Saplings", "Cherry", "Cherry sapling", "Cherry", 100000000, 20, "C83D59")
+add("Saplings", "Mango", "Mango sapling", "Mango", 1000000000, 16, "F4A95A")
+add("Saplings", "Guava", "Guava sapling", "Guava", 3200000000, 18, "82B560")
+add("Saplings", "Starfruit", "Starfruit sapling", "Starfruit", 10000000000, 19, "FFE477")
+
+local timingRanges={
+	Grains={8,600,3,120},
+	Bushes={55,1800,12,300},
+	Saplings={260,3600,28,900},
+}
+for category,range in timingRanges do
+	local crops=Catalog.Order[category]
+	local growStart,growEnd,ripenStart,ripenEnd=table.unpack(range)
+	for index,crop in crops do
+		local progress=(index-1)/(#crops-1)
+		crop.Grow=math.round(growStart*(growEnd/growStart)^progress)
+		crop.Ripen=math.round(ripenStart*(ripenEnd/ripenStart)^progress)
+	end
+end
 
 Catalog.RebirthMinimum=10000000
 Catalog.BonusMaxRank=60
