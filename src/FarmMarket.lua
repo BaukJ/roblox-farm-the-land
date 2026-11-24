@@ -3,6 +3,7 @@ local floorY = -3.2
 local entryRadius = 44
 local leaderboardZ = -24.5
 local leaderboardScale = .58
+local stallBaseWidth = 11
 local colors = {
 	Stone = "C2AB8B", Riser = "AA9275", Grass = "87A268", Soil = "865737",
 	Wood = "795235", Dark = "523C2D", Trim = "E3CC99", Plaster = "D6B792",
@@ -160,8 +161,8 @@ function Market.AddShopPads(map,api)
 			pad.Material=api.Enum.Material.Neon
 			pad.Color=api.Color3.fromHex(style[2])
 		end
-		pad.Transparency=.62
-		pad.Size=V.new(6,.08,6)
+		pad.Transparency=.82
+		pad.Size=V.new(stallBaseWidth,.08,3)
 		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,-3.35)
 		pad.Parent=map
 	end
@@ -321,7 +322,7 @@ function Market.Build(map, plots, bins, api)
 			block("Timber post",V.new(.65,6.1,.65),x,3,-1.9,colors.Dark,E.Material.Wood)
 			if recess then block("Stone jamb",V.new(.9,5.7,5),x,2.85,.35,colors.Riser,E.Material.Brick) end
 		end
-		block("Counter",V.new(11,2.8,2),0,1.4,-2.3,colors.Wood,E.Material.WoodPlanks)
+		block("Counter",V.new(stallBaseWidth,2.8,2),0,1.4,-2.3,colors.Wood,E.Material.WoodPlanks)
 		block("Countertop",V.new(11.5,.28,2.3),0,2.82,-2.3,colors.Dark,E.Material.Wood)
 		for i=-5,5 do
 			block("Awning",V.new(1.12,.24,4.3),i*1.12,6.2,-.9,i%2==0 and tint or colors.Trim,E.Material.SmoothPlastic)
