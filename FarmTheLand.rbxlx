@@ -952,6 +952,131 @@ function Farmers.Active(owned,rank)
 end
 
 return Farmers
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmerModel</string><ProtectedString name="Source">local Farmers={Tag=&quot;FarmWorker&quot;}
+local outfits={
+	Hand={Skin=&quot;B98158&quot;,Pants=&quot;594D39&quot;,Hat=&quot;DBC17D&quot;,Style=&quot;Straw&quot;,Trim=&quot;EEE0A3&quot;},
+	Grower={Skin=&quot;865532&quot;,Pants=&quot;495838&quot;,Hat=&quot;668250&quot;,Style=&quot;Hood&quot;,Trim=&quot;C5C66C&quot;},
+	Harvester={Skin=&quot;E2A97F&quot;,Pants=&quot;334A68&quot;,Hat=&quot;375979&quot;,Style=&quot;Cap&quot;,Trim=&quot;E4B669&quot;},
+	Foreman={Skin=&quot;AE754E&quot;,Pants=&quot;513F3B&quot;,Hat=&quot;653E30&quot;,Style=&quot;Wide&quot;,Trim=&quot;E79B72&quot;},
+	Steward={Skin=&quot;784B39&quot;,Pants=&quot;3D304E&quot;,Hat=&quot;5A4074&quot;,Style=&quot;Beret&quot;,Trim=&quot;D2AFE7&quot;},
+	Master={Skin=&quot;D2976D&quot;,Pants=&quot;3C3930&quot;,Hat=&quot;35362D&quot;,Style=&quot;Tall&quot;,Trim=&quot;F2CF73&quot;},
+}
+
+function Farmers.Create(offer)
+	local outfit=outfits[offer.Id]
+	local model=Instance.new(&quot;Model&quot;)
+	model.Name=offer.Name
+	local rig={Model=model,Limbs={}}
+	local function part(name,size,x,y,z,color)
+		local p=Instance.new(&quot;Part&quot;)
+		p.Name=name
+		p.Size=Vector3.new(table.unpack(size))
+		p.CFrame=CFrame.new(x,y,z)
+		p.Color=Color3.fromHex(color)
+		p.Anchored=true
+		p.CanCollide=false
+		p.CanQuery=false
+		p.CanTouch=false
+		p.Parent=model
+		return p
+	end
+	local root=part(&quot;Root&quot;,{.2,.2,.2},0,0,0,&quot;FFFFFF&quot;)
+	root.Transparency=1
+	model.PrimaryPart=root
+	part(&quot;Coat&quot;,{1.12,.94,.65},0,1.49,0,offer.Color)
+	part(&quot;Belt&quot;,{1.14,.16,.67},0,1.09,0,outfit.Pants)
+	part(&quot;Buckle&quot;,{.24,.15,.06},0,1.09,-.35,outfit.Trim)
+	part(&quot;Head&quot;,{.69,.65,.63},0,2.27,0,outfit.Skin)
+	part(&quot;Hair&quot;,{.71,.42,.17},0,2.33,.25,outfit.Pants)
+	for _,x in {-.15,.15} do
+		part(&quot;Eye&quot;,{.065,.077,.025},x,2.31,-.32,&quot;302820&quot;)
+	end
+	part(&quot;Smile&quot;,{.13,.026,.022},0,2.16,-.32,&quot;633C2B&quot;)
+	if outfit.Style==&quot;Straw&quot; or outfit.Style==&quot;Wide&quot; or outfit.Style==&quot;Tall&quot; then
+		local width=outfit.Style==&quot;Wide&quot; and 1.39 or 1.12
+		local height=outfit.Style==&quot;Tall&quot; and .5 or .26
+		part(&quot;Brim&quot;,{width,.1,.92},0,2.61,0,outfit.Hat)
+		part(&quot;Crown&quot;,{.72,height,.64},0,2.66+height/2,0,outfit.Hat)
+		part(&quot;Hat band&quot;,{.74,.09,.66},0,2.71,0,outfit.Trim)
+	elseif outfit.Style==&quot;Cap&quot; then
+		part(&quot;Cap&quot;,{.78,.24,.71},0,2.67,0,outfit.Hat)
+		part(&quot;Visor&quot;,{.73,.085,.39},0,2.58,-.4,outfit.Trim)
+	elseif outfit.Style==&quot;Hood&quot; then
+		part(&quot;Hood&quot;,{.8,.23,.73},0,2.66,0,outfit.Hat)
+		for _,x in {-.36,.36} do part(&quot;Hood side&quot;,{.13,.42,.65},x,2.42,.04,outfit.Hat) end
+	else
+		part(&quot;Beret&quot;,{.9,.19,.74},.09,2.65,.01,outfit.Hat).CFrame*=CFrame.Angles(0,0,-.16)
+		part(&quot;Beret pin&quot;,{.12,.1,.06},.22,2.65,-.36,outfit.Trim)
+	end
+	if outfit.Style==&quot;Straw&quot; or outfit.Style==&quot;Cap&quot; then
+		for _,x in {-.31,.31} do part(&quot;Overall strap&quot;,{.13,.82,.07},x,1.57,-.34,outfit.Trim) end
+		part(&quot;Bib&quot;,{.58,.38,.08},0,1.43,-.35,outfit.Pants)
+	else
+		part(&quot;Neckerchief&quot;,{.75,.15,.68},0,1.94,0,outfit.Trim)
+		part(&quot;Scarf knot&quot;,{.18,.25,.075},.16,1.82,-.36,outfit.Trim).CFrame*=CFrame.Angles(0,0,-.2)
+	end
+	local function limb(name,x,y,first,second)
+		local joint=CFrame.new(x,y,0)
+		table.insert(rig.Limbs,{
+			Joint=joint,
+			Parts={{Part=first,Offset=joint:ToObjectSpace(first.CFrame)},
+				{Part=second,Offset=joint:ToObjectSpace(second.CFrame)}},
+			Side=math.sign(x),
+			Arm=name==&quot;Arm&quot;,
+		})
+	end
+	for _,side in {-1,1} do
+		local x=side*.29
+		limb(&quot;Leg&quot;,x,1.02,
+			part(&quot;Trouser&quot;,{.43,.74,.44},x,.64,0,outfit.Pants),
+			part(&quot;Boot&quot;,{.47,.27,.64},x,.14,-.08,&quot;45382C&quot;))
+		x=side*.69
+		limb(&quot;Arm&quot;,x,1.87,
+			part(&quot;Sleeve&quot;,{.28,.53,.41},x,1.6,0,offer.Color),
+			part(&quot;Hand&quot;,{.24,.35,.32},x,1.19,0,outfit.Skin))
+	end
+	rig.Sack=part(&quot;Produce sack&quot;,{.76,.82,.59},0,1.49,.49,&quot;B99860&quot;)
+	rig.Tie=part(&quot;Sack tie&quot;,{.32,.14,.32},0,1.95,.5,&quot;DDC78D&quot;)
+	Farmers.Carry(rig,false)
+	return rig
+end
+
+function Farmers.Carry(rig,carrying)
+	rig.Sack.Transparency=carrying and 0 or 1
+	rig.Tie.Transparency=rig.Sack.Transparency
+end
+
+function Farmers.Pose(rig,frame,phase,gait,carrying)
+	rig.Model:PivotTo(frame*CFrame.new(0,(1-math.cos(2*phase))*.035*gait,0))
+	local root=rig.Model:GetPivot()
+	for _,limb in rig.Limbs do
+		local swing=math.sin(phase)*gait*limb.Side
+		local angle=limb.Arm and -swing*(carrying and .18 or .48) or swing*.62
+		local joint=root*limb.Joint*CFrame.Angles(angle,0,0)
+		for _,piece in limb.Parts do piece.Part.CFrame=joint*piece.Offset end
+	end
+end
+
+function Farmers.Portrait(parent,offer)
+	local view=Instance.new(&quot;ViewportFrame&quot;)
+	view.Name=&quot;Portrait_&quot;..offer.Id
+	view.BackgroundColor3=Color3.fromHex(offer.Color):Lerp(Color3.fromHex(&quot;1D2524&quot;),.68)
+	view.Ambient=Color3.fromHex(&quot;D8D8D0&quot;)
+	view.LightColor=Color3.fromHex(&quot;FFF0D5&quot;)
+	view.LightDirection=Vector3.new(-1,-2,3)
+	Instance.new(&quot;UICorner&quot;,view).CornerRadius=UDim.new(0,7)
+	local rig=Farmers.Create(offer)
+	rig.Model.Parent=view
+	local camera=Instance.new(&quot;Camera&quot;)
+	camera.FieldOfView=33
+	camera.CFrame=CFrame.lookAt(Vector3.new(1.35,2.55,-3.45),Vector3.new(0,2.15,0))
+	camera.Parent=view
+	view.CurrentCamera=camera
+	view.Parent=parent
+	return view
+end
+
+return Farmers
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmPlots</string><ProtectedString name="Source">local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2.5, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 Plots.CenterFirstRow = 13
 Plots.CenterLastRow = 19
@@ -1127,6 +1252,7 @@ local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local cans=require(Shared.Config).FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
+local FarmerModel=require(Shared.FarmerModel)
 local View={}
 View.CategoryIcons={Grains=&quot;FarmSeedSack&quot;,Bushes=&quot;FarmBush&quot;,Saplings=&quot;FarmTree&quot;,Farmers=&quot;FarmFarmer&quot;}
 local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Bushes=&quot;Bushes&quot;,Saplings=&quot;Saplings&quot;}
@@ -1407,7 +1533,11 @@ function View.Farmers(body,player,send,watch)
 	local grey=Color3.fromHex(&quot;4C5152&quot;)
 	for _,offer in Farmers.Order do
 		local row=UI.Row(body,68)
-		UI.Text(row,offer.Name..&quot;\nSpeed &quot;..offer.Speed,UDim2.new(.34,-12,1,0),UDim2.fromOffset(8,0),14)
+		local portrait=FarmerModel.Portrait(row,offer)
+		portrait.Size=UDim2.new(.14,-4,0,54)
+		portrait.Position=UDim2.fromOffset(4,7)
+		local name=UI.Text(row,offer.Name..&quot;\nSpeed &quot;..offer.Speed,UDim2.new(.20,-4,1,0),UDim2.new(.14,2,0,0),13)
+		name.TextXAlignment=Enum.TextXAlignment.Left
 		local fire=UI.Button(row,&quot;Fire&quot;,UDim2.new(.17,-5,1,-12),UDim2.new(.34,0,0,6),function()
 			send(&quot;FarmFarmerFire&quot;,offer.Id)
 		end)
@@ -8718,42 +8848,25 @@ local Workers={}
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
 local leaderboardZ=boardFrame.Position.Z
 
-local function workerModel(runtime,definition)
-	local model=Instance.new(&quot;Model&quot;)
-	model.Name=definition.Name
-	model:SetAttribute(&quot;FarmOwner&quot;,runtime.Owner.UserId)
-	local tint=Color3.fromHex(definition.Color)
-	local skin=Color3.fromHex(&quot;D4A477&quot;)
-	local boot=Color3.fromHex(&quot;58473B&quot;)
-	local straw=Color3.fromHex(&quot;D8BA70&quot;)
-	local function block(name,size,x,y,z,color)
-		local part=Instance.new(&quot;Part&quot;)
-		part.Name=name
-		part.Size=size
-		part.CFrame=CFrame.new(x,y,z)
-		part.Color=color
-		part.Anchored=true
-		part.CanCollide=false
-		part.CanQuery=false
-		part.CanTouch=false
-		part.Parent=model
-		return part
-	end
-	model.PrimaryPart=block(&quot;Root&quot;,Vector3.one*.2,0,0,0,boot)
-	model.PrimaryPart.Transparency=1
-	block(&quot;Shirt&quot;,Vector3.new(1.1,1.05,.63),0,1.52,0,tint)
-	block(&quot;Head&quot;,Vector3.new(.65,.65,.61),0,2.33,0,skin)
-	block(&quot;Hat brim&quot;,Vector3.new(1.05,.12,.89),0,2.64,0,straw)
-	block(&quot;Hat crown&quot;,Vector3.new(.68,.26,.6),0,2.8,0,straw)
-	for _,x in {-.67,.67} do block(&quot;Arm&quot;,Vector3.new(.28,.87,.32),x,1.48,0,skin) end
-	for _,x in {-.29,.29} do block(x&lt;0 and &quot;LeftLeg&quot; or &quot;RightLeg&quot;,Vector3.new(.43,.98,.49),x,.5,0,boot) end
-	block(&quot;Produce sack&quot;,Vector3.new(.61,.63,.43),.42,1.29,.47,straw).Transparency=1
-	model.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
-	return model
+local function workerMarker(runtime,definition,home)
+	local marker=Instance.new(&quot;Part&quot;)
+	marker.Name=definition.Name
+	marker.Size=Vector3.one*.2
+	marker.Anchored=true
+	marker.CanCollide=false
+	marker.CanQuery=false
+	marker.CanTouch=false
+	marker.Transparency=1
+	marker.CFrame=CFrame.new(home)
+	marker:SetAttribute(&quot;FarmOwner&quot;,runtime.Owner.UserId)
+	marker:SetAttribute(&quot;FarmerType&quot;,definition.Id)
+	marker:AddTag(&quot;FarmWorker&quot;)
+	marker.Parent=runtime.Map
+	return marker
 end
 
 local function hide(worker)
-	if worker.Model then worker.Model:Destroy();worker.Model=nil end
+	if worker.Marker then worker.Marker:Destroy();worker.Marker=nil end
 	worker.Position=nil
 	worker.Route=nil
 	worker.Target=nil
@@ -8823,11 +8936,9 @@ local function startRoute(runtime,worker,stop,target)
 		return path
 	end
 	if worker.Stop==&quot;Home&quot; then
-		if not worker.Model then
-			worker.Model=workerModel(runtime,worker.Definition)
+		if not worker.Marker then
+			worker.Marker=workerMarker(runtime,worker.Definition,home)
 			worker.Position=home
-			worker.Model:PivotTo(CFrame.new(home))
-			worker.Model.Parent=map
 		end
 		table.insert(route,exit)
 		table.insert(route,stairs)
@@ -8854,7 +8965,7 @@ local function startRoute(runtime,worker,stop,target)
 	worker.Index=1
 	worker.Destination=stop
 	worker.Target=target
-	worker.Model[&quot;Produce sack&quot;].Transparency=stop==&quot;Sell&quot; and 0 or 1
+	worker.Marker:SetAttribute(&quot;Carrying&quot;,stop==&quot;Sell&quot;)
 end
 
 local function walk(runtime,worker,dt)
@@ -8871,12 +8982,7 @@ local function walk(runtime,worker,dt)
 			local hit=workspace:Raycast(flat+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,runtime.WorkerRay)
 			local y=hit and hit.Position.Y or current.Y
 			worker.Position=Vector3.new(flat.X,y,flat.Z)
-			local frame=CFrame.lookAt(worker.Position,worker.Position+delta.Unit)
-			worker.Model:PivotTo(frame)
-			worker.Stride=(worker.Stride or 0)+travel*3
-			local stride=math.sin(worker.Stride)*.46
-			worker.Model.LeftLeg.CFrame=frame*CFrame.new(-.29,.5,0)*CFrame.Angles(stride,0,0)
-			worker.Model.RightLeg.CFrame=frame*CFrame.new(.29,.5,0)*CFrame.Angles(-stride,0,0)
+			worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+delta.Unit)
 		end
 		if travel+.001&lt;delta.Magnitude then return false end
 		worker.Index+=1
@@ -16770,8 +16876,7 @@ local feed=Instance.new(&quot;Frame&quot;)
 feed.Name=&quot;Sales&quot;
 feed.BackgroundTransparency=1
 feed.Visible=false
-feed.AnchorPoint=Vector2.new(0,.5)
-feed.Position=UDim2.new(0,12,.5,0)
+feed.Position=UDim2.fromOffset(12,8)
 feed.Parent=gui
 local layout=Instance.new(&quot;UIListLayout&quot;,feed)
 layout.SortOrder=Enum.SortOrder.LayoutOrder
@@ -16828,6 +16933,55 @@ sale.OnClientEvent:Connect(function(id,count,coins)
 		end)
 		tween:Play()
 	end)
+end)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmerWalk</string><ProtectedString name="Source">local CollectionService=game:GetService(&quot;CollectionService&quot;)
+local RunService=game:GetService(&quot;RunService&quot;)
+local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local Model=require(Shared.FarmerModel)
+local Catalog=require(Shared.FarmerCatalog)
+local farmers={}
+
+local function add(marker)
+	if farmers[marker] or not marker:IsA(&quot;BasePart&quot;) then return end
+	local offer=Catalog.ById[marker:GetAttribute(&quot;FarmerType&quot;)]
+	if not offer then return end
+	local rig=Model.Create(offer)
+	local frame=marker.CFrame
+	rig.Model:PivotTo(frame)
+	rig.Model.Parent=workspace
+	farmers[marker]={Rig=rig,Frame=frame,Goal=frame,Phase=0,Gait=0,Speed=offer.Speed,Idle=0}
+end
+
+local function remove(marker)
+	local farmer=farmers[marker]
+	if not farmer then return end
+	farmer.Rig.Model:Destroy()
+	farmers[marker]=nil
+end
+
+CollectionService:GetInstanceAddedSignal(Model.Tag):Connect(add)
+CollectionService:GetInstanceRemovedSignal(Model.Tag):Connect(remove)
+for _,marker in CollectionService:GetTagged(Model.Tag) do add(marker) end
+
+RunService.PreRender:Connect(function(dt)
+	for marker,farmer in farmers do
+		local goal=marker.CFrame
+		if (goal.Position-farmer.Goal.Position).Magnitude&gt;.001 then
+			farmer.Idle=0
+		else
+			farmer.Idle+=dt
+		end
+		farmer.Goal=goal
+		local frame=farmer.Frame:Lerp(goal,1-math.exp(-18*dt))
+		farmer.Frame=frame
+		local carrying=marker:GetAttribute(&quot;Carrying&quot;)==true
+		local speed=farmer.Speed*(carrying and .5 or 1)
+		local moving=farmer.Idle&lt;.15 and (frame.Position-goal.Position).Magnitude&gt;.018
+		farmer.Gait+=((moving and 1 or 0)-farmer.Gait)*(1-math.exp(-14*dt))
+		farmer.Phase=(farmer.Phase+math.pi*2*math.clamp(1.05+speed*.052,1.2,2.35)*dt)%(2*math.pi)
+		Model.Carry(farmer.Rig,carrying)
+		Model.Pose(farmer.Rig,frame,farmer.Phase,farmer.Gait,carrying)
+	end
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmGrowth</string><ProtectedString name="Source">local TweenService = game:GetService(&quot;TweenService&quot;)
 local player = game:GetService(&quot;Players&quot;).LocalPlayer

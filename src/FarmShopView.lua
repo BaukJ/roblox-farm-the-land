@@ -3,6 +3,7 @@ local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local cans=require(Shared.Config).FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
+local FarmerModel=require(Shared.FarmerModel)
 local View={}
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer"}
 local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings"}
@@ -283,7 +284,11 @@ function View.Farmers(body,player,send,watch)
 	local grey=Color3.fromHex("4C5152")
 	for _,offer in Farmers.Order do
 		local row=UI.Row(body,68)
-		UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.34,-12,1,0),UDim2.fromOffset(8,0),14)
+		local portrait=FarmerModel.Portrait(row,offer)
+		portrait.Size=UDim2.new(.14,-4,0,54)
+		portrait.Position=UDim2.fromOffset(4,7)
+		local name=UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.20,-4,1,0),UDim2.new(.14,2,0,0),13)
+		name.TextXAlignment=Enum.TextXAlignment.Left
 		local fire=UI.Button(row,"Fire",UDim2.new(.17,-5,1,-12),UDim2.new(.34,0,0,6),function()
 			send("FarmFarmerFire",offer.Id)
 		end)

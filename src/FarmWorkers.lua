@@ -7,42 +7,25 @@ local Workers={}
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
 local leaderboardZ=boardFrame.Position.Z
 
-local function workerModel(runtime,definition)
-	local model=Instance.new("Model")
-	model.Name=definition.Name
-	model:SetAttribute("FarmOwner",runtime.Owner.UserId)
-	local tint=Color3.fromHex(definition.Color)
-	local skin=Color3.fromHex("D4A477")
-	local boot=Color3.fromHex("58473B")
-	local straw=Color3.fromHex("D8BA70")
-	local function block(name,size,x,y,z,color)
-		local part=Instance.new("Part")
-		part.Name=name
-		part.Size=size
-		part.CFrame=CFrame.new(x,y,z)
-		part.Color=color
-		part.Anchored=true
-		part.CanCollide=false
-		part.CanQuery=false
-		part.CanTouch=false
-		part.Parent=model
-		return part
-	end
-	model.PrimaryPart=block("Root",Vector3.one*.2,0,0,0,boot)
-	model.PrimaryPart.Transparency=1
-	block("Shirt",Vector3.new(1.1,1.05,.63),0,1.52,0,tint)
-	block("Head",Vector3.new(.65,.65,.61),0,2.33,0,skin)
-	block("Hat brim",Vector3.new(1.05,.12,.89),0,2.64,0,straw)
-	block("Hat crown",Vector3.new(.68,.26,.6),0,2.8,0,straw)
-	for _,x in {-.67,.67} do block("Arm",Vector3.new(.28,.87,.32),x,1.48,0,skin) end
-	for _,x in {-.29,.29} do block(x<0 and "LeftLeg" or "RightLeg",Vector3.new(.43,.98,.49),x,.5,0,boot) end
-	block("Produce sack",Vector3.new(.61,.63,.43),.42,1.29,.47,straw).Transparency=1
-	model.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
-	return model
+local function workerMarker(runtime,definition,home)
+	local marker=Instance.new("Part")
+	marker.Name=definition.Name
+	marker.Size=Vector3.one*.2
+	marker.Anchored=true
+	marker.CanCollide=false
+	marker.CanQuery=false
+	marker.CanTouch=false
+	marker.Transparency=1
+	marker.CFrame=CFrame.new(home)
+	marker:SetAttribute("FarmOwner",runtime.Owner.UserId)
+	marker:SetAttribute("FarmerType",definition.Id)
+	marker:AddTag("FarmWorker")
+	marker.Parent=runtime.Map
+	return marker
 end
 
 local function hide(worker)
-	if worker.Model then worker.Model:Destroy();worker.Model=nil end
+	if worker.Marker then worker.Marker:Destroy();worker.Marker=nil end
 	worker.Position=nil
 	worker.Route=nil
 	worker.Target=nil
@@ -112,11 +95,9 @@ local function startRoute(runtime,worker,stop,target)
 		return path
 	end
 	if worker.Stop=="Home" then
-		if not worker.Model then
-			worker.Model=workerModel(runtime,worker.Definition)
+		if not worker.Marker then
+			worker.Marker=workerMarker(runtime,worker.Definition,home)
 			worker.Position=home
-			worker.Model:PivotTo(CFrame.new(home))
-			worker.Model.Parent=map
 		end
 		table.insert(route,exit)
 		table.insert(route,stairs)
@@ -143,7 +124,7 @@ local function startRoute(runtime,worker,stop,target)
 	worker.Index=1
 	worker.Destination=stop
 	worker.Target=target
-	worker.Model["Produce sack"].Transparency=stop=="Sell" and 0 or 1
+	worker.Marker:SetAttribute("Carrying",stop=="Sell")
 end
 
 local function walk(runtime,worker,dt)
@@ -160,12 +141,7 @@ local function walk(runtime,worker,dt)
 			local hit=workspace:Raycast(flat+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,runtime.WorkerRay)
 			local y=hit and hit.Position.Y or current.Y
 			worker.Position=Vector3.new(flat.X,y,flat.Z)
-			local frame=CFrame.lookAt(worker.Position,worker.Position+delta.Unit)
-			worker.Model:PivotTo(frame)
-			worker.Stride=(worker.Stride or 0)+travel*3
-			local stride=math.sin(worker.Stride)*.46
-			worker.Model.LeftLeg.CFrame=frame*CFrame.new(-.29,.5,0)*CFrame.Angles(stride,0,0)
-			worker.Model.RightLeg.CFrame=frame*CFrame.new(.29,.5,0)*CFrame.Angles(-stride,0,0)
+			worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+delta.Unit)
 		end
 		if travel+.001<delta.Magnitude then return false end
 		worker.Index+=1
