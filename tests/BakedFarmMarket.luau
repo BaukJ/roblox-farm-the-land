@@ -82,11 +82,11 @@ assert(door.CanCollide and door.Size.X<4)
 assert(farmers["Booking Farmer"].Head and farmers["Booking counter"])
 local floor=map["Village square"]
 local floorY=floor.CFrame.Position.Y+floor.Size.Y/2
-for _,style in {{"PickaxeShop","66F57D"},{"SellShop","FFD84F"}} do
+for _,style in {{"PickaxeShop","66F57D"},{"SellShop","C18A56"}} do
 	local stall=map[style[1]]
 	local pad=map[style[1].."Pad"]
 	assert(stall.InteractHere.OpenFarmStall:IsA("ProximityPrompt"))
-	assert(pad.Size.X==map["Octagonal Market"][stall.InteractHere.OpenFarmStall.ObjectText].Counter.Size.X and pad.Size.Z==4.5 and math.abs(pad.Transparency-.82)<.002 and not pad.CanCollide and pad.Material==r.Enum.Material.Neon)
+	assert(pad.Size.X==map["Octagonal Market"][stall.InteractHere.OpenFarmStall.ObjectText].Counter.Size.X and pad.Size.Z==4.5 and math.abs(pad.Transparency-.87)<.002 and not pad.CanCollide and pad.Material==r.Enum.Material.Neon)
 	assert(pad.Color==r.Color3.fromHex(style[2]))
 	local offset=stall.CFrame:PointToObjectSpace(pad.CFrame.Position)
 	assert(math.abs(offset.Z+pad.Size.Z/2-.55)<.002 and math.abs(pad.CFrame.Position.Y-floorY-.05)<.002)

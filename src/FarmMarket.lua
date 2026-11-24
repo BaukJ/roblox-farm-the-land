@@ -4,6 +4,7 @@ local entryRadius = 44
 local leaderboardZ = -24.5
 local leaderboardScale = .58
 local stallBaseWidth = 11
+local sellCanopyTint = "C18A56"
 local colors = {
 	Stone = "C2AB8B", Riser = "AA9275", Grass = "87A268", Soil = "865737",
 	Wood = "795235", Dark = "523C2D", Trim = "E3CC99", Plaster = "D6B792",
@@ -146,7 +147,7 @@ end
 
 function Market.AddShopPads(map,api)
 	local V=api.Vector3
-	for _,style in {{"PickaxeShop","66F57D"},{"SellShop","FFD84F"}} do
+	for _,style in {{"PickaxeShop","66F57D"},{"SellShop",sellCanopyTint}} do
 		local stall=map:FindFirstChild(style[1])
 		if not stall then continue end
 		local name=style[1].."Pad"
@@ -159,9 +160,9 @@ function Market.AddShopPads(map,api)
 			pad.CanTouch=false
 			pad.CanQuery=false
 			pad.Material=api.Enum.Material.Neon
-			pad.Color=api.Color3.fromHex(style[2])
 		end
-		pad.Transparency=.82
+		pad.Color=api.Color3.fromHex(style[2])
+		pad.Transparency=.87
 		local depth=4.5
 		pad.Size=V.new(stallBaseWidth,.08,depth)
 		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,.55-depth/2)
@@ -334,7 +335,7 @@ function Market.Build(map, plots, bins, api)
 		trigger.CanQuery = true
 	end
 	shop("PickaxeShop","Buy",1,-10,false,"789363")
-	shop("SellShop","Sell",1,10,false,"C18A56")
+	shop("SellShop","Sell",1,10,false,sellCanopyTint)
 	shop("TempleShop","Shop",3,13,true,"9887A2")
 	local boothHeight=5.525
 	local below=floorY-boothHeight
