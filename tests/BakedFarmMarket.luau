@@ -131,3 +131,33 @@ for step=1,8 do
 	assert(stair.CanCollide and math.abs(stair.CFrame.Position.Y+stair.Size.Y/2-(floorY-step*5.525/8))<.001)
 end
 print("PASS: eight green vacant farms, awaiting signs, smaller bins and Farmers doorway")
+
+local landmarks=map["Farm Landmarks"]
+assert(#landmarks:GetChildren()==6)
+local rotation=r.CFrame.Angles(0,math.pi,0)
+for _,name in {"Windmill","Corn Silo 1","Corn Silo 2"} do
+	local original,opposite=landmarks[name],landmarks[name.." Opposite"]
+	local first,second=original:GetDescendants(),opposite:GetDescendants()
+	assert(#first==#second)
+	for index,item in first do
+		local peer=second[index]
+		assert(item.Name==peer.Name and item.ClassName==peer.ClassName)
+		assert(not item:IsA("LuaSourceContainer") and not item:IsA("Sound") and not item:IsA("JointInstance"))
+		if item:IsA("BasePart") then
+			local expected=rotation*item.CFrame
+			assert((peer.CFrame.Position-expected.Position).Magnitude<.002)
+			assert((peer.CFrame.XVector-expected.XVector).Magnitude<.002 and (peer.CFrame.YVector-expected.YVector).Magnitude<.002)
+			assert(item.Anchored and peer.Anchored and not item.CanTouch and not peer.CanTouch)
+		end
+	end
+end
+for _,name in {"Windmill","Windmill Opposite"} do
+	local rotor=landmarks[name].Fan.Rotor
+	assert(rotor:HasTag("FarmWindmillRotor") and rotor.PrimaryPart==rotor.Spinner)
+	assert(rotor.ModelStreamingMode==r.Enum.ModelStreamingMode.Atomic and #rotor:GetChildren()==5)
+	assert((rotor:GetAttribute("RestPivot").Position-rotor.Spinner.CFrame.Position).Magnitude<.01)
+	for _,part in rotor:GetDescendants() do
+		if part:IsA("BasePart") then assert(not part.CanCollide and not part.CanQuery) end
+	end
+end
+print("PASS: two mirrored windmills and four silos with clean, noncolliding rotors")

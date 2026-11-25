@@ -8,6 +8,8 @@ local map = r.Instance.new("Model")
 map.Name = "MiningValley"
 map.Parent = workspace
 require("../src/FarmMarket").Build(map,require("../src/FarmPlots"),require("../src/core/SharedBinWorld"),r)
+local landmarks = r.deserializeModel(fs.readFile("assets/FarmLandmarks.rbxm"))[1]
+landmarks.Parent = map
 local lighting = r.Instance.new("Lighting")
 lighting.ClockTime = 14
 lighting.Brightness = 2

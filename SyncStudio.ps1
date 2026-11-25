@@ -11,6 +11,9 @@ $tree = SyncNode 'DataModel'
 $tree.ReplicatedStorage = SyncNode 'ReplicatedStorage'
 $tree.ReplicatedStorage.Mining = SyncNode 'Folder'
 $tree.ServerScriptService = SyncNode 'ServerScriptService'
+$tree.Workspace = SyncNode 'Workspace'
+$tree.Workspace.MiningValley = SyncNode 'Model'
+$tree.Workspace.MiningValley['Farm Landmarks'] = @{ '$path' = '../assets/FarmLandmarks.rbxm' }
 $tree.ServerStorage = SyncNode 'ServerStorage'
 $tree.ServerStorage['Santa and sleigh'] = @{ '$path' = '../assets/SantaScene.rbxmx' }
 $tree.StarterPlayer = SyncNode 'StarterPlayer'

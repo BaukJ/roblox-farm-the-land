@@ -1,3 +1,9 @@
+## 25 November 2026 - Farm landmarks
+
+Farm the Land now has two opposing windmills and two opposing pairs of corn silos, sourced from the three Studio models. The baked landmarks contain no Toolbox scripts, sounds or welds. FarmWindmills turns the anchored, noncolliding rotors on each client.
+
+RunFarm, the main build and Rojo sourcemap passed. The open Farm the Land Edit scene received the same layout and animation source. Studio checked 54 foundation rays, no plot or market overlap, and both rotors turning about fixed axles. The review camera and rotor poses were restored. The original Studio models are backed up in ServerStorage with their script disabled. Studio saved the pre-change Roblox draft when downloading the source copy. No publication or fresh Play test.
+
 ## 19 November 2026 - Larger Advent sign lettering
 
 ChristmasWorld v15 gives the green sign by the tree a large date heading and three larger instruction lines on a fixed canvas. The place was rebuilt, Rojo synchronized the source, and the existing Studio Edit scene was refreshed. Both labels fit in the desktop preview, and BakedChristmas and Luau compilation passed. Phone readability remains unverified. No publication or push.
