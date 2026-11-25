@@ -4,6 +4,7 @@ local Catalog=require(Shared.FarmCatalog)
 local cans=require(Shared.Config).FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
+local Tutorial=require(Shared.FarmTutorial)
 local View={}
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer"}
 local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings"}
@@ -415,7 +416,7 @@ function View.Sell(context,id)
 		local button=UI.Button(context.Footer,context.Touch and "Sell All" or "Sell All [E]",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
 		button.Name="SellButton"
 		button.BackgroundColor3=amount>0 and UI.Colors.Accent or UI.Colors.Row
-		UI.TutorialGlow(button,amount>0 and context.Player:GetAttribute("FarmTutorial")==4)
+		UI.TutorialGlow(button,amount>0 and context.Player:GetAttribute("FarmTutorial")==Tutorial.Sell)
 	end
 	refreshHint()
 	return commit

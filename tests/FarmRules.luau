@@ -1,6 +1,59 @@
 local Catalog = require("../src/FarmCatalog")
 local Plots = require("../src/FarmPlots")
 local Farmers = require("../src/FarmerCatalog")
+local Tutorial = require("../src/FarmTutorial")
+
+local data={Crops={}}
+Tutorial.Restore(data,0,0)
+assert(Tutorial.Step(data)==Tutorial.Buy and not Tutorial.RewardReady(data))
+assert(not Tutorial.Bought(data,"Barley") and Tutorial.Bought(data,"Wheat"))
+local first={Kind="Wheat"}
+Tutorial.Planted(data,"Seed",first)
+assert(Tutorial.Step(data)==Tutorial.Harvest and not Tutorial.CanPlant(data,"Seed"))
+Tutorial.Harvested(data,first)
+assert(Tutorial.Step(data)==Tutorial.PlantTwo and not Tutorial.Sold(data,"Wheat",0))
+assert(Tutorial.CanPlant(data,"Produce") and not Tutorial.CanPlant(data,"Seed"))
+local two={{Kind="Wheat"},{Kind="Wheat"}}
+Tutorial.Planted(data,"Produce",two[1])
+Tutorial.Harvested(data,two[1])
+assert(Tutorial.Step(data)==Tutorial.PlantTwo)
+Tutorial.Restore(data,0,3)
+assert(data.TutorialPlanted==1 and data.TutorialHarvested==1)
+Tutorial.Planted(data,"Produce",two[2])
+assert(Tutorial.Step(data)==Tutorial.HarvestTwo)
+Tutorial.Harvested(data,two[2])
+assert(Tutorial.Step(data)==Tutorial.PlantFour)
+local four={}
+for index=1,4 do
+	local crop={Kind="Wheat"}
+	Tutorial.Planted(data,"Produce",crop)
+	table.insert(four,crop)
+	assert(Tutorial.Step(data)==(index<4 and Tutorial.PlantFour or Tutorial.HarvestFour))
+end
+Tutorial.Harvested(data,{Kind="Barley",TutorialRound=Tutorial.PlantFour})
+Tutorial.Harvested(data,{Kind="Wheat",TutorialRound=Tutorial.PlantTwo})
+for index,crop in four do
+	Tutorial.Harvested(data,crop)
+	assert(Tutorial.Step(data)==(index<4 and Tutorial.HarvestFour or Tutorial.Sell))
+end
+assert(not Tutorial.Sold(data,"Barley",0) and not Tutorial.Sold(data,"Wheat",7))
+assert(Tutorial.Sold(data,"Wheat",0) and Tutorial.RewardReady(data))
+assert(Tutorial.AnalyticsStep(data)==5 and not Tutorial.Sold(data,"Wheat",0))
+data.TutorialRewardClaimed=true
+assert(not Tutorial.RewardReady(data))
+local legacyComplete={Tutorial=5,Crops={}}
+Tutorial.Restore(legacyComplete,0,0)
+assert(Tutorial.Step(legacyComplete)==Tutorial.Complete and not Tutorial.RewardReady(legacyComplete))
+local legacySale={Tutorial=4,Crops={}}
+Tutorial.Restore(legacySale,0,2)
+assert(Tutorial.Step(legacySale)==Tutorial.PlantTwo)
+local legacyReplanted={Tutorial=4,Crops={{Kind="Wheat"}}}
+Tutorial.Restore(legacyReplanted,0,1)
+assert(Tutorial.Step(legacyReplanted)==Tutorial.Harvest)
+local skipped={Tutorial=1,TutorialSkipped=true,Crops={}}
+Tutorial.Restore(skipped,0,0)
+assert(Tutorial.Step(skipped)==Tutorial.Complete and not Tutorial.RewardReady(skipped))
+print("PASS: wheat tutorial batches, early harvest, partial sales, saved progress and legacy migration")
 
 local crew={Hand=2,Foreman=1,Master=1}
 assert(#Farmers.Active(crew,0)==1 and Farmers.Active(crew,0)[1].Key=="Master")

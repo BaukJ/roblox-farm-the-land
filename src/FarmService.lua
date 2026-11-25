@@ -1,5 +1,6 @@
 local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
+local Tutorial = require(Shared.FarmTutorial)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local Workers = require(script.Parent.FarmWorkers)
@@ -30,14 +31,15 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
 	local data = runtime.Data
 	p.FarmSave.Value = Http:JSONEncode(data)
 	p:SetAttribute("FarmPlotPrice",runtime.PlotPrice)
-	p:SetAttribute("FarmTutorial",data.TutorialSkipped and 5 or data.Tutorial)
+	p:SetAttribute("FarmTutorial",Tutorial.Step(data))
+	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	p:SetAttribute("Rebirths",data.Rebirths)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
@@ -51,27 +53,25 @@ local function bunch(p,kind,id)
 	return p.FarmBag:FindFirstChild(kind..":"..id)
 end
 
-local function tutorial(p, data, step, id)
-	if data.TutorialSkipped or id ~= "Wheat" or data.Tutorial ~= step then return end
-	data.Tutorial += 1
-	local milestone = data.Tutorial
+local function logTutorial(p, data, before)
+	local milestone=Tutorial.AnalyticsStep(data)
+	if milestone==before then return end
 	task.defer(function()
 		if not game:GetService("RunService"):IsStudio() then
 			pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,milestone,TutorialSteps[milestone])
 		end
 	end)
-	return true
 end
 
 local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
 	if not ok or type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
-	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
+	Tutorial.Restore(data,bunch(p,"Seed","Wheat").Value,bunch(p,"Produce","Wheat").Value)
 	local extras={}
 	for key,value in data.ExtraPlots do
 		local id=tonumber(key)
@@ -183,7 +183,7 @@ end
 local function refreshFrontier(runtime)
 	local data=runtime.Data
 	local terrace,purchased
-	if data.Tutorial>=5 or data.TutorialSkipped then
+	if Tutorial.Step(data)==Tutorial.Complete then
 		terrace,purchased=Plots.ActiveTerrace(data)
 	end
 	runtime.Terrace=terrace
@@ -228,7 +228,7 @@ function Farms.Bind(p,folder,map)
 	end
 	task.defer(function()
 		if not game:GetService("RunService"):IsStudio() then
-			for step=1,data.Tutorial do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
+			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
 		end
 	end)
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops}
@@ -296,7 +296,9 @@ function Farms.Buy(p,id)
 	bunch(p,"Seed",id).Value+=1
 	Quests.Record(p,"BuySeed",nil,1)
 	local runtime=active[p]
-	local tutorialPurchase=tutorial(p,runtime.Data,1,id)
+	local before=Tutorial.AnalyticsStep(runtime.Data)
+	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
+	logTutorial(p,runtime.Data,before)
 	setState(p,runtime)
 	local item=crop.Category=="Grains" and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
 	return "Bought 1 "..item..".",tutorialPurchase
@@ -407,6 +409,9 @@ function Farms.Plant(p)
 	local id=tile and tile:GetAttribute("PlotId")
 	local data=runtime.Data
 	if not id or not Plots.Owns(data,id) then return "Stand on an owned plot on your farm." end
+	if crop.Id=="Wheat" and not Tutorial.CanPlant(data,kind) then
+		return "Follow the wheat steps at the top of the screen."
+	end
 	if crop.Category=="Grains" and runtime.Occupied[id] then return "This plot is occupied." end
 	local footprint=Plots.Footprint(id,crop.Category)
 	if not footprint then return "Not enough space" end
@@ -421,7 +426,9 @@ function Farms.Plant(p)
 	Visual.Crop(runtime,id,entry)
 	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
 	Quests.Record(p,"Plant",nil,1)
-	tutorial(p,data,2,crop.Id)
+	local before=Tutorial.AnalyticsStep(data)
+	Tutorial.Planted(data,kind,entry)
+	logTutorial(p,data,before)
 	setState(p,runtime)
 end
 
@@ -478,7 +485,9 @@ function Farms.Harvest(p)
 	end
 	Visual.Crop(runtime,id,data.Crops[key])
 	Quests.Record(p,"Harvest",nil,1)
-	tutorial(p,data,3,crop.Id)
+	local before=Tutorial.AnalyticsStep(data)
+	Tutorial.Harvested(data,entry)
+	logTutorial(p,data,before)
 	setState(p,runtime)
 end
 
@@ -500,8 +509,13 @@ function Farms.Sell(p,id,quantity)
 	local runtime=active[p]
 	if not runtime or not Shop.Near(p,"SellShop") then return "Visit the Sell stall." end
 	if id~="All" and (not Catalog.Crops[id] or not Rules.Integer(quantity,1e9) or quantity<1) then return end
+	local data=runtime.Data
+	local protectWheat=Tutorial.Step(data)<Tutorial.Sell
+	local wheatHeld=bunch(p,"Produce","Wheat").Value
 	local total,count=0,0
+	local completed=false
 	for cropId,crop in Catalog.Crops do
+		if cropId=="Wheat" and protectWheat then continue end
 		if id~="All" and id~=cropId then continue end
 		local stock=bunch(p,"Produce",cropId)
 		local amount=id=="All" and stock.Value or math.min(stock.Value,quantity)
@@ -509,13 +523,21 @@ function Farms.Sell(p,id,quantity)
 		stock.Value-=amount
 		count+=amount
 		total+=Catalog.UnitPrice(crop,runtime.Data.Bonuses[cropId])*amount
-		if tutorial(p,runtime.Data,4,cropId) then refreshFrontier(runtime) end
+		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
-	if count==0 then return "Your Bag has no crops to sell." end
+	if count==0 then
+		if protectWheat and wheatHeld>0 then return "Keep your wheat for the tutorial." end
+		return "Your Bag has no crops to sell."
+	end
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
+	if completed then
+		logTutorial(p,data,4)
+		refreshFrontier(runtime)
+	end
 	setState(p,runtime)
+	if completed then task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end) end
 	return "Sold "..count.." crops for ◉ "..Catalog.FormatCoins(total).."."
 end
 
@@ -714,10 +736,26 @@ function Farms.Warp(p)
 	return "Warped "..advanced..(advanced==1 and " crop." or " crops.")
 end
 
+function Farms.ClaimTutorial(p)
+	local runtime=active[p]
+	if not runtime or not Tutorial.RewardReady(runtime.Data) then return end
+	if space(p)<1 then return "Free one Bag space for your watering can." end
+	local claimed=false
+	require(script.Parent.ProfileStore).GrantReward(p,function()
+		if active[p]~=runtime or not Tutorial.RewardReady(runtime.Data) or space(p)<1 then return false end
+		p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+cans.WateringCanUses.Uses)
+		runtime.Data.TutorialRewardClaimed=true
+		setState(p,runtime)
+		claimed=true
+		return true
+	end)
+	if claimed then return "Watering Can added to your Bag." end
+end
+
 function Farms.SkipTutorial(p)
 	local runtime=active[p]
 	if not runtime then return "No farm is available." end
-	runtime.Data.TutorialSkipped=true
+	if runtime.Data.Tutorial~=Tutorial.Complete then runtime.Data.TutorialSkipped=true end
 	refreshFrontier(runtime)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
@@ -766,6 +804,11 @@ function Farms.Rebirth(p)
 	data.Owned=Plots.Start
 	table.clear(data.ExtraPlots)
 	refreshFrontier(runtime)
+	if Tutorial.Step(data)<Tutorial.Complete then
+		data.Tutorial=Tutorial.Buy
+		data.TutorialPlanted=0
+		data.TutorialHarvested=0
+	end
 	table.clear(data.Crops)
 	table.clear(data.Drops)
 	table.clear(data.Farmers)

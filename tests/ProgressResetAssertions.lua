@@ -57,10 +57,17 @@ if farmMode then
  local active={}
  local catalog={StartingCoins=10,RebirthTokens=function(coins) return coins>=10000000 and 5 or 0 end,FormatCoins=tostring}
  local function newData()
-  return {Bonuses={},YieldBonuses={},Owned=5,ExtraPlots={},Crops={},Drops={},Farmers={},FarmerPlots={},FarmerSales={},Tokens=0,Rebirths=0}
+  return {Tutorial=Tutorial.Complete,Bonuses={},YieldBonuses={},Owned=5,ExtraPlots={},Crops={},Drops={},Farmers={},FarmerPlots={},FarmerSales={},Tokens=0,Rebirths=0}
+ end
+ local free=0
+ local grants=0
+ modules.ProfileStore.GrantReward=function(target,grant)
+  assert(target==farmPlayer and grant())
+  grants+=1
+  return false -- A save can fail after the item and claim flag were applied.
  end
  local farm=farmFactory({},active,catalog,{Start=5},called("PlotAppearance"),called("FarmClear"),
-  newData,called("FarmFrontier"),called("FarmState"),{Reset=called("FarmEnergy")})
+  newData,called("FarmFrontier"),called("FarmState"),{Reset=called("FarmEnergy")},function() return free end,require,script)
  modules.FarmService=farm
  modules.DrinkTools={Sync=called("DrinkTools")}
  modules.SecondBagService={Sync=called("SecondBag")}
@@ -82,6 +89,12 @@ if farmMode then
  data.Owned=8;data.Bonuses.Wheat=2;data.Tokens=5;data.Rebirths=1
  local runtime={Data=data,Map={FindFirstChild=function() return nil end}}
  active[farmPlayer]=runtime
+ assert(farm.ClaimTutorial(farmPlayer):find("Free one Bag space") and grants==0)
+ free=1
+ assert(farm.ClaimTutorial(farmPlayer):find("Watering Can added") and grants==1)
+ assert(data.TutorialRewardClaimed and farmPlayer:GetAttribute("WateringCanUses")==12+Config.FarmWateringCans.WateringCanUses.Uses)
+ assert(not farm.ClaimTutorial(farmPlayer) and grants==1)
+ cleared.WateringCanUses=farmPlayer:GetAttribute("WateringCanUses")
  farmPlayer.leaderstats.Cash.Value=10000250
  assert(farm.Rebirth(farmPlayer):find("Rebirth complete"))
  assert(runtime.Data==data and data.Tokens==10 and data.Rebirths==2 and data.Bonuses.Wheat==2)

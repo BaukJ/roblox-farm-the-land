@@ -9,9 +9,12 @@ $bundle+=(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'XPProfileHar
 $items=(Source 'BagItems') -replace 'local (Config|Rules)=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)',''
 $bundle+="`nlocal Items=(function()`n"+$items+"`nend)()`n"
 $bundle+="local function resetFactory(script,require,task)`n"+((Source 'ProgressReset') -replace 'local Config=require\([^\r\n]+\)\r?\n','')+"`nend`n"
+$bundle+="local Tutorial=(function()`n"+(Source 'FarmTutorial')+"`nend)()`n"
 $farmSource=Source 'FarmService'
 $farmReset=$farmSource.Substring($farmSource.IndexOf('local function resetFields'))
-$bundle+="local function farmFactory(Farms,active,Catalog,Plots,resetPlotAppearance,clear,newData,refreshFrontier,setState,Sprint)`n"+$farmReset+"`nend`n"
+$claimStart=$farmSource.IndexOf('function Farms.ClaimTutorial')
+$farmClaim=$farmSource.Substring($claimStart,$farmSource.IndexOf('function Farms.SkipTutorial')-$claimStart)
+$bundle+="local function farmFactory(Farms,active,Catalog,Plots,resetPlotAppearance,clear,newData,refreshFrontier,setState,Sprint,space,require,script)`nlocal cans=Config.FarmWateringCans`n"+$farmClaim+$farmReset+"`nend`n"
 $bundle+=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ProgressResetAssertions.lua')
 $target=Join-Path $root '.tools/ProgressResetTests.lua'
 [IO.File]::WriteAllText($target,$bundle)

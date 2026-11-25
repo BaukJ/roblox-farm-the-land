@@ -1253,6 +1253,7 @@ local Catalog=require(Shared.FarmCatalog)
 local cans=require(Shared.Config).FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
+local Tutorial=require(Shared.FarmTutorial)
 local View={}
 View.CategoryIcons={Grains=&quot;FarmSeedSack&quot;,Bushes=&quot;FarmBush&quot;,Saplings=&quot;FarmTree&quot;,Farmers=&quot;FarmFarmer&quot;}
 local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Bushes=&quot;Bushes&quot;,Saplings=&quot;Saplings&quot;}
@@ -1664,13 +1665,102 @@ function View.Sell(context,id)
 		local button=UI.Button(context.Footer,context.Touch and &quot;Sell All&quot; or &quot;Sell All [E]&quot;,UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
 		button.Name=&quot;SellButton&quot;
 		button.BackgroundColor3=amount&gt;0 and UI.Colors.Accent or UI.Colors.Row
-		UI.TutorialGlow(button,amount&gt;0 and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==4)
+		UI.TutorialGlow(button,amount&gt;0 and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==Tutorial.Sell)
 	end
 	refreshHint()
 	return commit
 end
 
 return View
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmTutorial</string><ProtectedString name="Source">local Tutorial={Buy=1,Plant=2,Harvest=3,PlantTwo=4,HarvestTwo=5,PlantFour=6,HarvestFour=7,Sell=8,Complete=9}
+local batches={[Tutorial.PlantTwo]=2,[Tutorial.PlantFour]=4}
+
+function Tutorial.Restore(data,seeds,wheat)
+	if data.TutorialVersion==2 then
+		data.Tutorial=math.clamp(math.floor(tonumber(data.Tutorial) or 1),Tutorial.Buy,Tutorial.Complete)
+		for _,key in {&quot;TutorialPlanted&quot;,&quot;TutorialHarvested&quot;} do
+			data[key]=math.clamp(math.floor(tonumber(data[key]) or 0),0,4)
+		end
+	else
+		local old=math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
+		data.Tutorial=old
+		if old==5 then
+			data.Tutorial=Tutorial.Complete
+			data.TutorialRewardClaimed=true
+		elseif old==4 and wheat&lt;2 then
+			data.Tutorial=seeds&gt;0 and Tutorial.Plant or Tutorial.Buy
+			for _,crop in data.Crops do
+				if type(crop)==&quot;table&quot; and crop.Kind==&quot;Wheat&quot; then data.Tutorial=Tutorial.Harvest;break end
+			end
+		end
+		data.TutorialVersion=2
+		data.TutorialPlanted=0
+		data.TutorialHarvested=0
+	end
+	data.TutorialRewardClaimed=data.TutorialRewardClaimed==true
+end
+
+function Tutorial.Step(data)
+	return data.TutorialSkipped and Tutorial.Complete or data.Tutorial
+end
+
+function Tutorial.AnalyticsStep(data)
+	local step=data.Tutorial
+	return step==Tutorial.Complete and 5 or math.min(step,4)
+end
+
+function Tutorial.Bought(data,id)
+	if id~=&quot;Wheat&quot; or Tutorial.Step(data)~=Tutorial.Buy then return false end
+	data.Tutorial=Tutorial.Plant
+	return true
+end
+
+function Tutorial.CanPlant(data,kind)
+	local step=Tutorial.Step(data)
+	return step&lt;=Tutorial.Plant or step==Tutorial.Complete or batches[step]~=nil and kind==&quot;Produce&quot;
+end
+
+function Tutorial.Planted(data,kind,entry)
+	if entry.Kind~=&quot;Wheat&quot; then return end
+	local step=Tutorial.Step(data)
+	if step==Tutorial.Plant then
+		data.Tutorial=Tutorial.Harvest
+	elseif batches[step] and kind==&quot;Produce&quot; then
+		entry.TutorialRound=step
+		data.TutorialPlanted+=1
+		if data.TutorialPlanted==batches[step] then data.Tutorial=step+1 end
+	end
+end
+
+function Tutorial.Harvested(data,entry)
+	if entry.Kind~=&quot;Wheat&quot; then return end
+	local step=Tutorial.Step(data)
+	if step==Tutorial.Harvest then
+		data.Tutorial=Tutorial.PlantTwo
+		return
+	end
+	local round=entry.TutorialRound
+	local target=batches[round]
+	if not target or (step~=round and step~=round+1) then return end
+	data.TutorialHarvested+=1
+	if data.TutorialHarvested==target then
+		data.Tutorial=round+2
+		data.TutorialPlanted=0
+		data.TutorialHarvested=0
+	end
+end
+
+function Tutorial.Sold(data,id,remaining)
+	if id~=&quot;Wheat&quot; or remaining~=0 or Tutorial.Step(data)~=Tutorial.Sell then return false end
+	data.Tutorial=Tutorial.Complete
+	return true
+end
+
+function Tutorial.RewardReady(data)
+	return data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
+end
+
+return Tutorial
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ForestRules</string><ProtectedString name="Source">-- Pure shared event rules. Spider legs are bag items, never ores or mining XP.
 local Rules={LegStrength=4,LegValue=5,OrbCost=30,TorchCost=10,CorpseSeconds=300}
 function Rules.Hit(legs,damage,strength,free)
@@ -7881,6 +7971,7 @@ end
 return Market
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmService</string><ProtectedString name="Source">local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
+local Tutorial = require(Shared.FarmTutorial)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local Workers = require(script.Parent.FarmWorkers)
@@ -7911,14 +8002,15 @@ local active = {}
 local TutorialSteps = {&quot;Joined Farm the Land&quot;,&quot;Bought wheat seed&quot;,&quot;Planted wheat&quot;,&quot;Harvested wheat&quot;,&quot;Sold wheat&quot;}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=1,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
 	local data = runtime.Data
 	p.FarmSave.Value = Http:JSONEncode(data)
 	p:SetAttribute(&quot;FarmPlotPrice&quot;,runtime.PlotPrice)
-	p:SetAttribute(&quot;FarmTutorial&quot;,data.TutorialSkipped and 5 or data.Tutorial)
+	p:SetAttribute(&quot;FarmTutorial&quot;,Tutorial.Step(data))
+	p:SetAttribute(&quot;FarmTutorialReward&quot;,Tutorial.RewardReady(data))
 	p:SetAttribute(&quot;RebirthTokens&quot;,data.Tokens)
 	p:SetAttribute(&quot;Rebirths&quot;,data.Rebirths)
 	p:SetAttribute(&quot;FarmerRank&quot;,data.FarmerRank)
@@ -7932,27 +8024,25 @@ local function bunch(p,kind,id)
 	return p.FarmBag:FindFirstChild(kind..&quot;:&quot;..id)
 end
 
-local function tutorial(p, data, step, id)
-	if data.TutorialSkipped or id ~= &quot;Wheat&quot; or data.Tutorial ~= step then return end
-	data.Tutorial += 1
-	local milestone = data.Tutorial
+local function logTutorial(p, data, before)
+	local milestone=Tutorial.AnalyticsStep(data)
+	if milestone==before then return end
 	task.defer(function()
 		if not game:GetService(&quot;RunService&quot;):IsStudio() then
 			pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,milestone,TutorialSteps[milestone])
 		end
 	end)
-	return true
 end
 
 local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
 	if not ok or type(data) ~= &quot;table&quot; or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
-	data.Tutorial = math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
+	Tutorial.Restore(data,bunch(p,&quot;Seed&quot;,&quot;Wheat&quot;).Value,bunch(p,&quot;Produce&quot;,&quot;Wheat&quot;).Value)
 	local extras={}
 	for key,value in data.ExtraPlots do
 		local id=tonumber(key)
@@ -8064,7 +8154,7 @@ end
 local function refreshFrontier(runtime)
 	local data=runtime.Data
 	local terrace,purchased
-	if data.Tutorial&gt;=5 or data.TutorialSkipped then
+	if Tutorial.Step(data)==Tutorial.Complete then
 		terrace,purchased=Plots.ActiveTerrace(data)
 	end
 	runtime.Terrace=terrace
@@ -8109,7 +8199,7 @@ function Farms.Bind(p,folder,map)
 	end
 	task.defer(function()
 		if not game:GetService(&quot;RunService&quot;):IsStudio() then
-			for step=1,data.Tutorial do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
+			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
 		end
 	end)
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops}
@@ -8177,7 +8267,9 @@ function Farms.Buy(p,id)
 	bunch(p,&quot;Seed&quot;,id).Value+=1
 	Quests.Record(p,&quot;BuySeed&quot;,nil,1)
 	local runtime=active[p]
-	local tutorialPurchase=tutorial(p,runtime.Data,1,id)
+	local before=Tutorial.AnalyticsStep(runtime.Data)
+	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
+	logTutorial(p,runtime.Data,before)
 	setState(p,runtime)
 	local item=crop.Category==&quot;Grains&quot; and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
 	return &quot;Bought 1 &quot;..item..&quot;.&quot;,tutorialPurchase
@@ -8288,6 +8380,9 @@ function Farms.Plant(p)
 	local id=tile and tile:GetAttribute(&quot;PlotId&quot;)
 	local data=runtime.Data
 	if not id or not Plots.Owns(data,id) then return &quot;Stand on an owned plot on your farm.&quot; end
+	if crop.Id==&quot;Wheat&quot; and not Tutorial.CanPlant(data,kind) then
+		return &quot;Follow the wheat steps at the top of the screen.&quot;
+	end
 	if crop.Category==&quot;Grains&quot; and runtime.Occupied[id] then return &quot;This plot is occupied.&quot; end
 	local footprint=Plots.Footprint(id,crop.Category)
 	if not footprint then return &quot;Not enough space&quot; end
@@ -8302,7 +8397,9 @@ function Farms.Plant(p)
 	Visual.Crop(runtime,id,entry)
 	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
 	Quests.Record(p,&quot;Plant&quot;,nil,1)
-	tutorial(p,data,2,crop.Id)
+	local before=Tutorial.AnalyticsStep(data)
+	Tutorial.Planted(data,kind,entry)
+	logTutorial(p,data,before)
 	setState(p,runtime)
 end
 
@@ -8359,7 +8456,9 @@ function Farms.Harvest(p)
 	end
 	Visual.Crop(runtime,id,data.Crops[key])
 	Quests.Record(p,&quot;Harvest&quot;,nil,1)
-	tutorial(p,data,3,crop.Id)
+	local before=Tutorial.AnalyticsStep(data)
+	Tutorial.Harvested(data,entry)
+	logTutorial(p,data,before)
 	setState(p,runtime)
 end
 
@@ -8381,8 +8480,13 @@ function Farms.Sell(p,id,quantity)
 	local runtime=active[p]
 	if not runtime or not Shop.Near(p,&quot;SellShop&quot;) then return &quot;Visit the Sell stall.&quot; end
 	if id~=&quot;All&quot; and (not Catalog.Crops[id] or not Rules.Integer(quantity,1e9) or quantity&lt;1) then return end
+	local data=runtime.Data
+	local protectWheat=Tutorial.Step(data)&lt;Tutorial.Sell
+	local wheatHeld=bunch(p,&quot;Produce&quot;,&quot;Wheat&quot;).Value
 	local total,count=0,0
+	local completed=false
 	for cropId,crop in Catalog.Crops do
+		if cropId==&quot;Wheat&quot; and protectWheat then continue end
 		if id~=&quot;All&quot; and id~=cropId then continue end
 		local stock=bunch(p,&quot;Produce&quot;,cropId)
 		local amount=id==&quot;All&quot; and stock.Value or math.min(stock.Value,quantity)
@@ -8390,13 +8494,21 @@ function Farms.Sell(p,id,quantity)
 		stock.Value-=amount
 		count+=amount
 		total+=Catalog.UnitPrice(crop,runtime.Data.Bonuses[cropId])*amount
-		if tutorial(p,runtime.Data,4,cropId) then refreshFrontier(runtime) end
+		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
-	if count==0 then return &quot;Your Bag has no crops to sell.&quot; end
+	if count==0 then
+		if protectWheat and wheatHeld&gt;0 then return &quot;Keep your wheat for the tutorial.&quot; end
+		return &quot;Your Bag has no crops to sell.&quot;
+	end
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
 	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
+	if completed then
+		logTutorial(p,data,4)
+		refreshFrontier(runtime)
+	end
 	setState(p,runtime)
+	if completed then task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end) end
 	return &quot;Sold &quot;..count..&quot; crops for ◉ &quot;..Catalog.FormatCoins(total)..&quot;.&quot;
 end
 
@@ -8595,10 +8707,26 @@ function Farms.Warp(p)
 	return &quot;Warped &quot;..advanced..(advanced==1 and &quot; crop.&quot; or &quot; crops.&quot;)
 end
 
+function Farms.ClaimTutorial(p)
+	local runtime=active[p]
+	if not runtime or not Tutorial.RewardReady(runtime.Data) then return end
+	if space(p)&lt;1 then return &quot;Free one Bag space for your watering can.&quot; end
+	local claimed=false
+	require(script.Parent.ProfileStore).GrantReward(p,function()
+		if active[p]~=runtime or not Tutorial.RewardReady(runtime.Data) or space(p)&lt;1 then return false end
+		p:SetAttribute(&quot;WateringCanUses&quot;,(p:GetAttribute(&quot;WateringCanUses&quot;) or 0)+cans.WateringCanUses.Uses)
+		runtime.Data.TutorialRewardClaimed=true
+		setState(p,runtime)
+		claimed=true
+		return true
+	end)
+	if claimed then return &quot;Watering Can added to your Bag.&quot; end
+end
+
 function Farms.SkipTutorial(p)
 	local runtime=active[p]
 	if not runtime then return &quot;No farm is available.&quot; end
-	runtime.Data.TutorialSkipped=true
+	if runtime.Data.Tutorial~=Tutorial.Complete then runtime.Data.TutorialSkipped=true end
 	refreshFrontier(runtime)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
@@ -8647,6 +8775,11 @@ function Farms.Rebirth(p)
 	data.Owned=Plots.Start
 	table.clear(data.ExtraPlots)
 	refreshFrontier(runtime)
+	if Tutorial.Step(data)&lt;Tutorial.Complete then
+		data.Tutorial=Tutorial.Buy
+		data.TutorialPlanted=0
+		data.TutorialHarvested=0
+	end
 	table.clear(data.Crops)
 	table.clear(data.Drops)
 	table.clear(data.Farmers)
@@ -13391,6 +13524,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   message,tutorialPurchase=Farm.Buy(player,id)
   if tutorialPurchase then cue=&quot;FarmTutorialSeedBought&quot; end
  elseif category==&quot;FarmSell&quot; then message=Farm.Sell(player,id,key)
+ elseif category==&quot;FarmTutorialClaim&quot; then message=Farm.ClaimTutorial(player)
  elseif category==&quot;FarmPlot&quot; then message=Farm.Plot(player)
  elseif category==&quot;FarmEquip&quot; then Farm.Equip(player,id,key==&quot;Select&quot;)
  elseif category==&quot;BuyWateringCan&quot; then message=Farm.BuyWateringCan(player,id)
@@ -17412,6 +17546,7 @@ end)
 local Input=game:GetService(&quot;UserInputService&quot;)
 local Actions=game:GetService(&quot;ContextActionService&quot;)
 local Run=game:GetService(&quot;RunService&quot;)
+local Tween=game:GetService(&quot;TweenService&quot;)
 local Pathfinding=game:GetService(&quot;PathfindingService&quot;)
 local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(Shared.UI)
@@ -17419,6 +17554,11 @@ local Trail=require(Shared.TutorialTrail)
 local Route=require(Shared.TutorialRoute)
 local Plots=require(Shared.FarmPlots)
 local Catalog=require(Shared.FarmCatalog)
+local Tutorial=require(Shared.FarmTutorial)
+local TutorialCard=require(Shared.TutorialCard)
+local Audio=require(Shared.Audio)
+local Progression=require(Shared.Progression)
+local Rules=require(Shared.Rules)
 local player=Players.LocalPlayer
 local world=workspace:WaitForChild(&quot;MiningValley&quot;)
 local farms=world:WaitForChild(&quot;Farms&quot;)
@@ -17467,10 +17607,14 @@ local function showPlotPrices(own)
 	end
 end
 local copy={
-	&quot;Buy a bag of wheat seeds for ◉ 10 at the Buy stall.&quot;,
-	&quot;Select your wheat seeds, stand on your dirt and press Plant.&quot;,
-	&quot;When the gold bar fills, stand over your wheat and press Harvest.&quot;,
-	&quot;Sell your wheat at the Sell stall.&quot;,
+	[Tutorial.Buy]=&quot;Buy a bag of wheat seeds for ◉ 10 at the Buy stall.&quot;,
+	[Tutorial.Plant]=&quot;Select your wheat seeds, stand on your dirt and press Plant.&quot;,
+	[Tutorial.Harvest]=&quot;When the gold bar fills, stand over your wheat and press Harvest.&quot;,
+	[Tutorial.PlantTwo]=&quot;Select your harvested wheat in the Bag and plant both seeds.&quot;,
+	[Tutorial.HarvestTwo]=&quot;Harvest both wheat plants to get four seeds.&quot;,
+	[Tutorial.PlantFour]=&quot;Plant all four wheat seeds on your farm.&quot;,
+	[Tutorial.HarvestFour]=&quot;Harvest all four wheat plants.&quot;,
+	[Tutorial.Sell]=&quot;Take your wheat to the Sell stall and choose Sell All.&quot;,
 }
 
 local function farm()
@@ -17480,8 +17624,8 @@ end
 
 player:GetAttributeChangedSignal(&quot;FarmPlotPrice&quot;):Connect(function() showPlotPrices(farm()) end)
 
-local function blocked()
-	return player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;)
+local function blocked(allowShop)
+	return (not allowShop and player:GetAttribute(&quot;LocalShopActive&quot;)) or player:GetAttribute(&quot;LocalDailyActive&quot;)
 		or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalDebugEnabled&quot;)
 		or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalSantaActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;)
 end
@@ -17672,15 +17816,84 @@ UI.Responsive(gui,function(_,viewport)
 	text.Position=UDim2.new(.5,0,0,viewport.X&lt;600 and 117 or 57)
 	text.AnchorPoint=Vector2.new(.5,0)
 end)
+local showCelebration, makeRoom, celebrated=false,false,false
+local claimAfter=0
+local function bagFull()
+	return Rules.BagUsed(player)&gt;=Progression.Capacity(player)
+end
+local function setCelebration(enabled)
+	showCelebration=enabled
+	player:SetAttribute(&quot;LocalTutorialActive&quot;,enabled)
+end
+local completion=TutorialCard.Create(player.PlayerGui,&quot;FarmTutorialComplete&quot;,function()
+	if bagFull() then
+		makeRoom=true
+		setCelebration(false)
+	elseif os.clock()&gt;=claimAfter then
+		claimAfter=os.clock()+1
+		Shared.ShopRequest:FireServer(&quot;FarmTutorialClaim&quot;)
+	end
+end,nil,&quot;Claim Watering Can&quot;)
+completion.Title.Text=&quot;★  Tutorial complete!  ★&quot;
+local lesson=&quot;You can replant harvested grains. Bushes and trees need new seeds or saplings.&quot;
+completion.Message.Text=lesson
+completion.BindLayout()
+local claimButton=completion.Card.Continue
+
+local function fanfare()
+	for i=1,64 do
+		local piece=Instance.new(&quot;Frame&quot;)
+		piece.BorderSizePixel=0
+		piece.Size=UDim2.fromOffset(7+i%5,5+i%3)
+		piece.BackgroundColor3=Color3.fromHSV((i*.137)%1,.65,1)
+		piece.Position=UDim2.fromScale(i%2==0 and .2 or .8,.15)
+		piece.Rotation=i*29
+		piece.ZIndex=10
+		piece.Parent=completion.Gui
+		local tween=Tween:Create(piece,TweenInfo.new(1.8+i%7*.16,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{
+			Position=UDim2.fromScale(((i*37)%100)/100,1.1),
+			Rotation=piece.Rotation+420,BackgroundTransparency=1,
+		})
+		tween.Completed:Once(function() piece:Destroy();tween:Destroy() end)
+		tween:Play()
+	end
+	for index,pitch in {1,1.25,1.5,2} do
+		task.delay((index-1)*.14,function()
+			if not showCelebration then return end
+			local sound=Audio.Play(&quot;ChecklistComplete&quot;)
+			if sound then sound.PlaybackSpeed=pitch;sound.Volume=.65 end
+		end)
+	end
+end
+
+local function updateCompletion()
+	local pending=player:GetAttribute(&quot;ProfileReady&quot;) and player:GetAttribute(&quot;FarmTutorialReward&quot;)
+	if not pending then
+		makeRoom,celebrated=false,false
+		if showCelebration then setCelebration(false) end
+	elseif not showCelebration and not blocked(true) and (not makeRoom or not bagFull()) then
+		setCelebration(true)
+		if not celebrated then celebrated=true;fanfare() end
+	end
+	if showCelebration then
+		local full=bagFull()
+		completion.Message.Text=full and lesson..&quot;\n\nFree one Bag space for your prize.&quot; or lesson
+		claimButton.Text=full and &quot;Make room&quot; or &quot;Claim Watering Can&quot;
+	end
+	completion.Gui.Enabled=showCelebration
+end
+player:GetAttributeChangedSignal(&quot;FarmTutorialReward&quot;):Connect(updateCompletion)
+
 local lastGoal,lastPosition
 while task.wait(.4) do
+	updateCompletion()
 	local step=player:GetAttribute(&quot;FarmTutorial&quot;)
 	local activeTip=step and copy[step]
 	local own=farm()
 	showPlotPrices(own)
 	text.Text=activeTip or &quot;&quot;
 	text.Visible=activeTip~=nil and not blocked()
-	local shop=step==1 and &quot;PickaxeShop&quot; or step==4 and &quot;SellShop&quot;
+	local shop=step==Tutorial.Buy and &quot;PickaxeShop&quot; or step==Tutorial.Sell and &quot;SellShop&quot;
 	local goal
 	if text.Visible then
 		if shop then

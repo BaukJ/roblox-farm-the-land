@@ -2,6 +2,7 @@ local Players=game:GetService("Players")
 local Input=game:GetService("UserInputService")
 local Actions=game:GetService("ContextActionService")
 local Run=game:GetService("RunService")
+local Tween=game:GetService("TweenService")
 local Pathfinding=game:GetService("PathfindingService")
 local Shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(Shared.UI)
@@ -9,6 +10,11 @@ local Trail=require(Shared.TutorialTrail)
 local Route=require(Shared.TutorialRoute)
 local Plots=require(Shared.FarmPlots)
 local Catalog=require(Shared.FarmCatalog)
+local Tutorial=require(Shared.FarmTutorial)
+local TutorialCard=require(Shared.TutorialCard)
+local Audio=require(Shared.Audio)
+local Progression=require(Shared.Progression)
+local Rules=require(Shared.Rules)
 local player=Players.LocalPlayer
 local world=workspace:WaitForChild("MiningValley")
 local farms=world:WaitForChild("Farms")
@@ -57,10 +63,14 @@ local function showPlotPrices(own)
 	end
 end
 local copy={
-	"Buy a bag of wheat seeds for ◉ 10 at the Buy stall.",
-	"Select your wheat seeds, stand on your dirt and press Plant.",
-	"When the gold bar fills, stand over your wheat and press Harvest.",
-	"Sell your wheat at the Sell stall.",
+	[Tutorial.Buy]="Buy a bag of wheat seeds for ◉ 10 at the Buy stall.",
+	[Tutorial.Plant]="Select your wheat seeds, stand on your dirt and press Plant.",
+	[Tutorial.Harvest]="When the gold bar fills, stand over your wheat and press Harvest.",
+	[Tutorial.PlantTwo]="Select your harvested wheat in the Bag and plant both seeds.",
+	[Tutorial.HarvestTwo]="Harvest both wheat plants to get four seeds.",
+	[Tutorial.PlantFour]="Plant all four wheat seeds on your farm.",
+	[Tutorial.HarvestFour]="Harvest all four wheat plants.",
+	[Tutorial.Sell]="Take your wheat to the Sell stall and choose Sell All.",
 }
 
 local function farm()
@@ -70,8 +80,8 @@ end
 
 player:GetAttributeChangedSignal("FarmPlotPrice"):Connect(function() showPlotPrices(farm()) end)
 
-local function blocked()
-	return player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalDailyActive")
+local function blocked(allowShop)
+	return (not allowShop and player:GetAttribute("LocalShopActive")) or player:GetAttribute("LocalDailyActive")
 		or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDebugEnabled")
 		or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalTutorialActive")
 end
@@ -262,15 +272,84 @@ UI.Responsive(gui,function(_,viewport)
 	text.Position=UDim2.new(.5,0,0,viewport.X<600 and 117 or 57)
 	text.AnchorPoint=Vector2.new(.5,0)
 end)
+local showCelebration, makeRoom, celebrated=false,false,false
+local claimAfter=0
+local function bagFull()
+	return Rules.BagUsed(player)>=Progression.Capacity(player)
+end
+local function setCelebration(enabled)
+	showCelebration=enabled
+	player:SetAttribute("LocalTutorialActive",enabled)
+end
+local completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",function()
+	if bagFull() then
+		makeRoom=true
+		setCelebration(false)
+	elseif os.clock()>=claimAfter then
+		claimAfter=os.clock()+1
+		Shared.ShopRequest:FireServer("FarmTutorialClaim")
+	end
+end,nil,"Claim Watering Can")
+completion.Title.Text="★  Tutorial complete!  ★"
+local lesson="You can replant harvested grains. Bushes and trees need new seeds or saplings."
+completion.Message.Text=lesson
+completion.BindLayout()
+local claimButton=completion.Card.Continue
+
+local function fanfare()
+	for i=1,64 do
+		local piece=Instance.new("Frame")
+		piece.BorderSizePixel=0
+		piece.Size=UDim2.fromOffset(7+i%5,5+i%3)
+		piece.BackgroundColor3=Color3.fromHSV((i*.137)%1,.65,1)
+		piece.Position=UDim2.fromScale(i%2==0 and .2 or .8,.15)
+		piece.Rotation=i*29
+		piece.ZIndex=10
+		piece.Parent=completion.Gui
+		local tween=Tween:Create(piece,TweenInfo.new(1.8+i%7*.16,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{
+			Position=UDim2.fromScale(((i*37)%100)/100,1.1),
+			Rotation=piece.Rotation+420,BackgroundTransparency=1,
+		})
+		tween.Completed:Once(function() piece:Destroy();tween:Destroy() end)
+		tween:Play()
+	end
+	for index,pitch in {1,1.25,1.5,2} do
+		task.delay((index-1)*.14,function()
+			if not showCelebration then return end
+			local sound=Audio.Play("ChecklistComplete")
+			if sound then sound.PlaybackSpeed=pitch;sound.Volume=.65 end
+		end)
+	end
+end
+
+local function updateCompletion()
+	local pending=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialReward")
+	if not pending then
+		makeRoom,celebrated=false,false
+		if showCelebration then setCelebration(false) end
+	elseif not showCelebration and not blocked(true) and (not makeRoom or not bagFull()) then
+		setCelebration(true)
+		if not celebrated then celebrated=true;fanfare() end
+	end
+	if showCelebration then
+		local full=bagFull()
+		completion.Message.Text=full and lesson.."\n\nFree one Bag space for your prize." or lesson
+		claimButton.Text=full and "Make room" or "Claim Watering Can"
+	end
+	completion.Gui.Enabled=showCelebration
+end
+player:GetAttributeChangedSignal("FarmTutorialReward"):Connect(updateCompletion)
+
 local lastGoal,lastPosition
 while task.wait(.4) do
+	updateCompletion()
 	local step=player:GetAttribute("FarmTutorial")
 	local activeTip=step and copy[step]
 	local own=farm()
 	showPlotPrices(own)
 	text.Text=activeTip or ""
 	text.Visible=activeTip~=nil and not blocked()
-	local shop=step==1 and "PickaxeShop" or step==4 and "SellShop"
+	local shop=step==Tutorial.Buy and "PickaxeShop" or step==Tutorial.Sell and "SellShop"
 	local goal
 	if text.Visible then
 		if shop then
