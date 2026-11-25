@@ -52,21 +52,49 @@ print("PASS actual gameplay reset: carried items/drink wear, every tutorial flag
 Config.FarmMode=farmMode
 if farmMode then
  local farmPlayer=player()
- local resetFarm=false
- modules.FarmService={Reset=function(target)
-  assert(target==farmPlayer)
-  if not resetFarm then return false end
-  target.leaderstats.Cash.Value=10
-  return true
- end}
+ local stock=Instance.new("IntValue");stock.Value=10
+ farmPlayer.FarmBag={GetChildren=function() return {stock} end}
+ local active={}
+ local catalog={StartingCoins=10,RebirthTokens=function(coins) return coins>=10000000 and 5 or 0 end,FormatCoins=tostring}
+ local function newData()
+  return {Bonuses={},YieldBonuses={},Owned=5,ExtraPlots={},Crops={},Drops={},Farmers={},FarmerPlots={},FarmerSales={},Tokens=0,Rebirths=0}
+ end
+ local farm=farmFactory({},active,catalog,{Start=5},called("PlotAppearance"),called("FarmClear"),
+  newData,called("FarmFrontier"),called("FarmState"),{Reset=called("FarmEnergy")})
+ modules.FarmService=farm
+ modules.DrinkTools={Sync=called("DrinkTools")}
+ modules.SecondBagService={Sync=called("SecondBag")}
+ modules.CommerceService={Sync=called("Commerce")}
  farmPlayer.LoadCharacterAsync=p.LoadCharacterAsync
- farmPlayer:SetAttribute("Gems",120)
- farmPlayer:SetAttribute("EnergyDrinks",3)
- farmPlayer:SetAttribute("SecondPouchRank",2)
- assert(Reset.Execute(farmPlayer)==nil and farmPlayer.Character==nil)
- resetFarm=true
+ local cleared={Gems=120,EnergyDrinks=3,DrinkOneUse=1,SecondPouchRank=2,PendingEnergyDrinks=2,
+  TeleportCrystals=2,TeleportOrbOneCharge=1,PendingTeleportCrystals=3,DoubleFrames=2,PendingPickaxe_Emberfang=1}
+ for key in Config.FarmWateringCans do cleared[key]=12 end
+ local unlocks={"GemPouchOwned","GemShelvesOwned","SecondPouchOwned","DoubleShelvesOwned"}
+ for key,value in cleared do farmPlayer:SetAttribute(key,value) end
+ for _,key in unlocks do farmPlayer:SetAttribute(key,true) end
+ farmPlayer:SetAttribute("FarmPaidCoins",250)
+ farmPlayer:SetAttribute("FarmPaidGoldCredit",10)
+ farmPlayer:SetAttribute("GoldCredit",10)
+ farmPlayer:SetAttribute("DoubleXPOwned",true)
+ farmPlayer:SetAttribute("AdventClaims",31)
+ assert(Reset.Execute(farmPlayer)==nil and farmPlayer.Character==nil and farmPlayer:GetAttribute("Gems")==120)
+ local data=newData()
+ data.Owned=8;data.Bonuses.Wheat=2;data.Tokens=5;data.Rebirths=1
+ local runtime={Data=data,Map={FindFirstChild=function() return nil end}}
+ active[farmPlayer]=runtime
+ farmPlayer.leaderstats.Cash.Value=10000250
+ assert(farm.Rebirth(farmPlayer):find("Rebirth complete"))
+ assert(runtime.Data==data and data.Tokens==10 and data.Rebirths==2 and data.Bonuses.Wheat==2)
+ assert(farmPlayer.leaderstats.Cash.Value==260 and farmPlayer:GetAttribute("GoldCredit")==10)
+ for key,value in cleared do assert(farmPlayer:GetAttribute(key)==value,"Rebirth changed "..key) end
+ for _,key in unlocks do assert(farmPlayer:GetAttribute(key)==true,key) end
+ assert(Reset.Execute(farmPlayer) and farmPlayer.leaderstats.Cash.Value==10 and stock.Value==0)
+ assert(runtime.Data~=data and runtime.Data.Tokens==0 and runtime.Data.Rebirths==0 and next(runtime.Data.Bonuses)==nil)
+ for key in cleared do assert(farmPlayer:GetAttribute(key)==0,"Reset retained "..key) end
+ for _,key in unlocks do assert(farmPlayer:GetAttribute(key)==false,key) end
+ for _,key in {"FarmPaidCoins","FarmPaidGoldCredit","GoldCredit"} do assert(farmPlayer:GetAttribute(key)==0,key) end
+ assert(farmPlayer:GetAttribute("DoubleXPOwned") and farmPlayer:GetAttribute("AdventClaims")==31 and farmPlayer:GetAttribute("ProfileReady"))
+ assert(calls.DrinkTools and calls.SecondBag and calls.Commerce)
  assert(Reset.Execute(farmPlayer) and farmPlayer.leaderstats.Cash.Value==10)
- assert(farmPlayer:GetAttribute("Gems")==120 and farmPlayer:GetAttribute("EnergyDrinks")==3)
- assert(farmPlayer:GetAttribute("SecondPouchRank")==2 and farmPlayer:GetAttribute("ProfileReady"))
- print("PASS farm reset dispatch and retained gem purchases")
+ print("PASS Farm admin reset clears Gem purchases and coin balances while rebirth retains them")
 end

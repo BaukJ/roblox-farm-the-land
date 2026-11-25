@@ -116,4 +116,4 @@ Specials use twice the preceding pickaxe's durability, the midpoint strength of 
 
 ### Gem packs
 
-The HUD shows Gems to the left of coins. Clicking Gems or attempting an unaffordable Gem purchase opens the pack shop. The Pile grants 100 Gems for 10 Robux, the Bag 500 for 45, and the Chest 2,500 for 200. The larger packs cost 10% and 20% less per Gem than the Pile. Gems and permanent Gem unlocks survive gameplay reset. Existing Gem balances convert once at ten times their previous denomination.
+The HUD shows Gems to the left of coins. Clicking Gems or attempting an unaffordable Gem purchase opens the pack shop. The Pile grants 100 Gems for 10 Robux, the Bag 500 for 45, and the Chest 2,500 for 200. The larger packs cost 10% and 20% less per Gem than the Pile. Gems and permanent Gem unlocks survive gameplay reset in the inherited mining mode. Farm the Land clears them on admin reset and retains them on rebirth. Existing Gem balances convert once at ten times their previous denomination.

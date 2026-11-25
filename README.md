@@ -47,7 +47,7 @@ WASD moves; hold Shift to run after buying Run. Hold E for one mining cycle; Con
 
 Energy drinks take one bag space each. Equip the drink stack from the native toolbelt or bag, then press Drink / E / click to consume one. Rejoining restores your last safe location and facing; death still respawns you in the village.
 
-Admins can open their controls from Settings → Admin or press L on desktop. The server checks permission for each admin action. Reset progress requires a second confirmation and retains Robux ownership.
+Admins can open their controls from Settings → Admin or press L on desktop. The server checks permission for each admin action. Reset progress requires a second confirmation. It clears farm progress, coins, Gems and Gem purchases, including watering cans. Roblox game pass ownership and receipt history are retained.
 
 ## Persistence and release
 

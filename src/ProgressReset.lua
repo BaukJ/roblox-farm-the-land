@@ -18,6 +18,21 @@ function Reset.Respawn(player)
  humanoid.Health=humanoid.MaxHealth
  return true
 end
+local function clearFarmPurchases(player)
+ for key in Config.FarmWateringCans do player:SetAttribute(key,0) end
+ for _,key in {"Gems","SecondPouchRank","DoubleFrames","PendingEnergyDrinks","PendingTeleportCrystals",
+  "GoldOfferFloor","SmallCoinChestOfferFloor","LargeCoinChestOfferFloor"} do
+  player:SetAttribute(key,0)
+ end
+ for key in player:GetAttributes() do
+  if key:match("^PendingPickaxe_") then player:SetAttribute(key,0) end
+ end
+ if player:GetAttribute("GemPouchOwned") then player:SetAttribute("SecondPouchOwned",false) end
+ if player:GetAttribute("GemShelvesOwned") then player:SetAttribute("DoubleShelvesOwned",false) end
+ player:SetAttribute("GemPouchOwned",false)
+ player:SetAttribute("GemShelvesOwned",false)
+end
+
 function Reset.Execute(player)
  if Config.FarmMode and not require(script.Parent.FarmService).Reset(player) then return end
  player:SetAttribute("ProfileReady",false)
@@ -46,7 +61,8 @@ function Reset.Execute(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute("StudioFlying",false)
  require(script.Parent.PlayerPosition).Forget(player)
- if not Config.FarmMode then require(script.Parent.BagItems).LoseCarried(player) end
+ require(script.Parent.BagItems).LoseCarried(player)
+ if Config.FarmMode then clearFarmPurchases(player) end
  player.Placements:ClearAllChildren()
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end
  player:SetAttribute("OreDropOffOwned",false)
@@ -64,11 +80,17 @@ function Reset.Execute(player)
  require(script.Parent.PlayerPosition).Forget(player)
  require(script.Parent.SprintService).Reset(player)
  require(script.Parent.ShopService).Give(player)
+ if Config.FarmMode then require(script.Parent.DrinkTools).Sync(player) end
  require(script.Parent.HipBags).Update(player)
  -- Notify after every flag/character change; false→true ProfileReady can coalesce.
  player:SetAttribute("GameplayResetVersion",(player:GetAttribute("GameplayResetVersion") or 0)+1)
  player:SetAttribute("ProfileReady",true)
  require(script.Parent.QuestService).Bind(player)
+ if Config.FarmMode then
+  -- Recompute effective ownership from Roblox after removing Gem unlocks.
+  task.spawn(require(script.Parent.SecondBagService).Sync,player)
+  task.spawn(require(script.Parent.CommerceService).Sync,player)
+ end
  task.spawn(function() require(script.Parent.ProfileStore).Save(player,false) end)
  return characterReady
 end

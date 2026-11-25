@@ -90,7 +90,9 @@ Daily walking quests require400–1,600 steps following the second doubling on2N
 
 Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as the primary ranking statistic. Server XP determines Level. The village wealth boards and crown perks retain their existing rules. Native player-list visibility follows existing modal hiding/restoration; the custom bag/toolbelt remains in use.
 
-Admin gameplay reset restarts all tutorial messages and floor-arrow onboarding, including client dismissal memory. It clears quest counters and movement samples, active minecart records and paused state along with saved cart ownership/cargo. Paid entitlements, receipt history, unused frame credits and pending paid drink/orb/coin delivery remain protected.
+In Farm the Land, admin reset clears coins, Gems and Gem purchases, including watering cans and permanent Gem unlocks. Rebirth keeps those Gem assets.
+
+In the inherited mining mode, admin gameplay reset restarts all tutorial messages and floor-arrow onboarding, including client dismissal memory. It clears quest counters and movement samples, active minecart records and paused state along with saved cart ownership/cargo. Paid entitlements, receipt history, unused frame credits and pending paid drink/orb/coin delivery remain protected.
 
 Gameplay reset reloads the character, restores full health/energy, and returns it to the village spawn with old position/seat/velocity cleared. Reset closes cached menus/level notices and clears all present or future TipTriggered/TipSeen flags. The welcome card, floor arrows and checklist restart on gameplay reset.
 

@@ -6536,6 +6536,7 @@ local function execute(player,action,value)
   return &quot;Tutorial closed.&quot;
  elseif action==&quot;ResetProgress&quot; then
   resetRequests[player]=os.clock()+8
+  if Config.FarmMode then return &quot;Tap Confirm reset within 8 seconds to erase farm progress, coins, Gems and Gem purchases.&quot; end
   return &quot;Tap Confirm reset within 8 seconds to erase your gameplay progress.&quot;
  elseif action==&quot;ResetConfirm&quot; then
   local deadline=resetRequests[player];resetRequests[player]=nil
@@ -8618,9 +8619,10 @@ function Farms.Reset(p)
 	for id in runtime.Data.YieldBonuses do p:SetAttribute(&quot;YieldBonus_&quot;..id,nil) end
 	runtime.Data=newData()
 	refreshFrontier(runtime)
-	p.leaderstats.Cash.Value=(p:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)+Catalog.StartingCoins
-	p:SetAttribute(&quot;GoldCredit&quot;,p:GetAttribute(&quot;FarmPaidGoldCredit&quot;) or 0)
-	p:SetAttribute(&quot;Bread&quot;,0)
+	p:SetAttribute(&quot;FarmPaidCoins&quot;,0)
+	p:SetAttribute(&quot;FarmPaidGoldCredit&quot;,0)
+	p:SetAttribute(&quot;GoldCredit&quot;,0)
+	p.leaderstats.Cash.Value=Catalog.StartingCoins
 	setState(p,runtime)
 	return true
 end
@@ -12059,6 +12061,21 @@ function Reset.Respawn(player)
  humanoid.Health=humanoid.MaxHealth
  return true
 end
+local function clearFarmPurchases(player)
+ for key in Config.FarmWateringCans do player:SetAttribute(key,0) end
+ for _,key in {&quot;Gems&quot;,&quot;SecondPouchRank&quot;,&quot;DoubleFrames&quot;,&quot;PendingEnergyDrinks&quot;,&quot;PendingTeleportCrystals&quot;,
+  &quot;GoldOfferFloor&quot;,&quot;SmallCoinChestOfferFloor&quot;,&quot;LargeCoinChestOfferFloor&quot;} do
+  player:SetAttribute(key,0)
+ end
+ for key in player:GetAttributes() do
+  if key:match(&quot;^PendingPickaxe_&quot;) then player:SetAttribute(key,0) end
+ end
+ if player:GetAttribute(&quot;GemPouchOwned&quot;) then player:SetAttribute(&quot;SecondPouchOwned&quot;,false) end
+ if player:GetAttribute(&quot;GemShelvesOwned&quot;) then player:SetAttribute(&quot;DoubleShelvesOwned&quot;,false) end
+ player:SetAttribute(&quot;GemPouchOwned&quot;,false)
+ player:SetAttribute(&quot;GemShelvesOwned&quot;,false)
+end
+
 function Reset.Execute(player)
  if Config.FarmMode and not require(script.Parent.FarmService).Reset(player) then return end
  player:SetAttribute(&quot;ProfileReady&quot;,false)
@@ -12087,7 +12104,8 @@ function Reset.Execute(player)
  require(script.Parent.MinerConstruction).Cancel(player)
  player:SetAttribute(&quot;StudioFlying&quot;,false)
  require(script.Parent.PlayerPosition).Forget(player)
- if not Config.FarmMode then require(script.Parent.BagItems).LoseCarried(player) end
+ require(script.Parent.BagItems).LoseCarried(player)
+ if Config.FarmMode then clearFarmPurchases(player) end
  player.Placements:ClearAllChildren()
  for _,v in player.Warehouse:GetChildren() do v.Value=0 end
  player:SetAttribute(&quot;OreDropOffOwned&quot;,false)
@@ -12105,11 +12123,17 @@ function Reset.Execute(player)
  require(script.Parent.PlayerPosition).Forget(player)
  require(script.Parent.SprintService).Reset(player)
  require(script.Parent.ShopService).Give(player)
+ if Config.FarmMode then require(script.Parent.DrinkTools).Sync(player) end
  require(script.Parent.HipBags).Update(player)
  -- Notify after every flag/character change; false→true ProfileReady can coalesce.
  player:SetAttribute(&quot;GameplayResetVersion&quot;,(player:GetAttribute(&quot;GameplayResetVersion&quot;) or 0)+1)
  player:SetAttribute(&quot;ProfileReady&quot;,true)
  require(script.Parent.QuestService).Bind(player)
+ if Config.FarmMode then
+  -- Recompute effective ownership from Roblox after removing Gem unlocks.
+  task.spawn(require(script.Parent.SecondBagService).Sync,player)
+  task.spawn(require(script.Parent.CommerceService).Sync,player)
+ end
  task.spawn(function() require(script.Parent.ProfileStore).Save(player,false) end)
  return characterReady
 end

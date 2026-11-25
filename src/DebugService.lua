@@ -55,6 +55,7 @@ local function execute(player,action,value)
   return "Tutorial closed."
  elseif action=="ResetProgress" then
   resetRequests[player]=os.clock()+8
+  if Config.FarmMode then return "Tap Confirm reset within 8 seconds to erase farm progress, coins, Gems and Gem purchases." end
   return "Tap Confirm reset within 8 seconds to erase your gameplay progress."
  elseif action=="ResetConfirm" then
   local deadline=resetRequests[player];resetRequests[player]=nil

@@ -738,9 +738,10 @@ function Farms.Reset(p)
 	for id in runtime.Data.YieldBonuses do p:SetAttribute("YieldBonus_"..id,nil) end
 	runtime.Data=newData()
 	refreshFrontier(runtime)
-	p.leaderstats.Cash.Value=(p:GetAttribute("FarmPaidCoins") or 0)+Catalog.StartingCoins
-	p:SetAttribute("GoldCredit",p:GetAttribute("FarmPaidGoldCredit") or 0)
-	p:SetAttribute("Bread",0)
+	p:SetAttribute("FarmPaidCoins",0)
+	p:SetAttribute("FarmPaidGoldCredit",0)
+	p:SetAttribute("GoldCredit",0)
+	p.leaderstats.Cash.Value=Catalog.StartingCoins
 	setState(p,runtime)
 	return true
 end
