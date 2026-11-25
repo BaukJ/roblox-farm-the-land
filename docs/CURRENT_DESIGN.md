@@ -145,6 +145,8 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 
 Single-purchase upgrades omit rank counters and show “Owned” after purchase. Completed upgrades and owned permanent extras retain the normal card background, have a gold rim, and cannot be clicked or selected. Ranked upgrades retain their final rank and maximum-level label.
 
+In Farm the Land, God grants the maximum Run upgrade rank.
+
 God is the first admin action and has a gold button. It reaches level 200, equips the best pickaxe, adds 10,000 energy, 100 million gold coins, 1,000 of each ore to the warehouse, one village teleport orb, one energy drink and ten torches. It maxes temple, item shop and warehouse upgrades, completes the tutorial and unlocks the personal minecart at its existing location or normal spawn. The separate Max item upgrades button maxes the right bag and any owned second bag. Max warehouse upgrades maxes capacity and unlocks ore drop-off. Robux passes still require Roblox-verified ownership. The admin grid keeps full-height buttons and scrolls on compact screens. Orb and drink grants use shop pickup when the bag is full. All grants require server authorization and a loaded profile.
 The Level 200 shortcut clears queued level-up celebrations and skips celebrations for its jump. Ordinary earned levels and the single Level up admin button still celebrate.
 

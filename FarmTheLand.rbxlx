@@ -6584,6 +6584,7 @@ local function execute(player,action,value)
  if action==&quot;God&quot; and Config.FarmMode then
   local farm=require(script.Parent.FarmService)
   if not farm.GrantRebirth(player,10,0) then return &quot;No farm is available.&quot; end
+  player:SetAttribute(&quot;Run&quot;,Config.Upgrades.Run.MaxLevel)
   for _,grant in {&quot;RebirthTokens&quot;,&quot;Gems&quot;,&quot;Orb&quot;,&quot;Money&quot;,&quot;CompleteTutorial&quot;} do
    execute(player,grant)
   end
