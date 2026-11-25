@@ -52,7 +52,7 @@ local Config = {
 Config.UpgradeOrder={"BagCapacity","Run"}
 for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
- d.RequiredLevel=1;d.UnlockLevels=nil;d.ProgressionCosts=false
+ d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
 end
 Config.Upgrades.BagCapacity.Price=120
 Config.Upgrades.BagCapacity.GemRankBasePrice=12

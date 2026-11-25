@@ -38,7 +38,9 @@ function Progression.UpgradeRequiredLevel(player,id)
  return Progression.UpgradeLevel(id,rank)
 end
 function Progression.UpgradeLevel(id,rank)
- local d=Config.Upgrades[id];local first=d.RequiredLevel or 1
+ local d=Config.Upgrades[id]
+ if d.LevelGated==false then return 1 end
+ local first=d.RequiredLevel or 1
  if d.UnlockLevels then return d.UnlockLevels[math.clamp(rank,1,d.MaxLevel)] end
  if d.MaxLevel==1 then return first end
  return math.floor(first+(Config.MaxPlayerLevel-first)*(rank-1)/(d.MaxLevel-1)+.5)
