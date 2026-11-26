@@ -95,7 +95,11 @@ local function add(model)
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 	local fruits = {}
 	for _, child in model:GetChildren() do
-		if child.Name == "Fruit" then table.insert(fruits, child) end
+		if child.Name == "Fruit" then
+			child.LocalTransparencyModifier=1
+			child.Transparency=0
+			table.insert(fruits,child)
+		end
 	end
 	local view = {Bar = bar, Track = track, Fill = fill, ReadyGlow = readyGlow, Fruit = fruits, Stage = -1, Scale = -1}
 	visuals[model] = view

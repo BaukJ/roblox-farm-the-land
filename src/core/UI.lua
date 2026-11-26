@@ -394,18 +394,9 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do local tip=piece(Vector3.new(.9,.24,.36),Vector3.new(x*1.12,2.4,0),tint,nil,Enum.Material.Metal);tip.CFrame*=CFrame.Angles(0,0,-x*.45) end
   piece(Vector3.new(.5,.62,.6),Vector3.new(0,2.6,0),dark,nil,Enum.Material.Metal)
  end
- if kind=="WateringCan" then
-  local can=require(script.Parent.Config).FarmWateringCans[variant or "WateringCanUses"]
-  require(script.Parent.WateringCanModel).Build(viewport,can.PreviewScale,true,can)
-  camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.75,4.5),Vector3.new(.12,.06,0))
-  camera.FieldOfView=32
- elseif kind=="FarmGrainHead" then
-  local crop=require(script.Parent.FarmCatalog).Crops[variant]
-  local model=Instance.new("Model",viewport)
-  require(script.Parent.GrainModel).Add(model,crop,CFrame.new(),1)
+ local function fitPreview(model,direction)
   local bounds=model:GetBoundingBox()
   local focus=bounds.Position
-  local direction=Vector3.new(.12,.04,1).Unit
   local rotation=CFrame.lookAt(focus+direction,focus).Rotation
   camera.FieldOfView=38
   local tangent=math.tan(math.rad(camera.FieldOfView/2))
@@ -419,6 +410,29 @@ function UI.Preview(parent,kind,color,variant)
    end end end
   end
   camera.CFrame=CFrame.lookAt(focus+direction*distance*1.12,focus)
+ end
+ local woodyCrop
+ if kind=="FarmSeed" or kind=="FarmProduce" then
+  local crop=variant and require(script.Parent.FarmCatalog).Crops[variant]
+  if crop and crop.Category~="Grains" then woodyCrop=crop end
+ end
+ if kind=="WateringCan" then
+  local can=require(script.Parent.Config).FarmWateringCans[variant or "WateringCanUses"]
+  require(script.Parent.WateringCanModel).Build(viewport,can.PreviewScale,true,can)
+  camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.75,4.5),Vector3.new(.12,.06,0))
+  camera.FieldOfView=32
+ elseif kind=="FarmGrainHead" then
+  local crop=require(script.Parent.FarmCatalog).Crops[variant]
+  local model=Instance.new("Model",viewport)
+  require(script.Parent.GrainModel).Add(model,crop,CFrame.new(),1)
+  fitPreview(model,Vector3.new(.12,.04,1).Unit)
+ elseif woodyCrop or kind=="FarmBush" or kind=="FarmTree" then
+  local crop=woodyCrop or require(script.Parent.FarmCatalog).Crops[kind=="FarmBush" and "Blueberry" or "Apple"]
+  local art=require(script.Parent.WoodyCropModel)
+  local model=Instance.new("Model",viewport)
+  if kind=="FarmProduce" then art.Produce(model,crop) else art.Plant(model,crop,CFrame.new(),true) end
+  local direction=Vector3.new(.24,kind=="FarmProduce" and .31 or .16,1).Unit
+  fitPreview(model,direction)
  elseif kind=="FarmSeedSack" then
   camera.CFrame=CFrame.lookAt(Vector3.new(3.2,3.3,6.8),Vector3.new(0,1.15,.25))
   camera.FieldOfView=26
@@ -434,19 +448,6 @@ function UI.Preview(parent,kind,color,variant)
    local seed=piece(Vector3.new(.33,.16,.22),position,i%2==0 and gold or Color3.fromHex("DCAC56"),Enum.PartType.Ball)
    seed.CFrame*=CFrame.Angles(0,i*.7,0)
   end
- elseif kind=="FarmBush" or (variant=="Bushes" and (kind=="FarmSeed" or kind=="FarmProduce")) then
-  local berry=kind=="FarmBush" and Color3.fromHex("8872CE") or color
-  if kind=="FarmProduce" then
-   for _,offset in {Vector3.new(-.52,.68,.24),Vector3.new(.53,.72,.38),Vector3.new(.05,1.27,-.28)} do
-    piece(Vector3.one*.93,offset,berry,Enum.PartType.Ball)
-    piece(Vector3.new(.21,.09,.23),offset+Vector3.yAxis*.43,berry:Lerp(wood,.32),Enum.PartType.Ball)
-   end
-  else
-   for i,offset in {Vector3.new(-.6,.97,0),Vector3.new(.65,.85,0),Vector3.new(0,1.23,-.3),Vector3.new(.05,.68,.41)} do
-    piece(Vector3.new(1.35,1.25,1.18),offset,Color3.fromHex(i%2==0 and "588842" or "79A751"),Enum.PartType.Ball)
-    if kind=="FarmBush" then piece(Vector3.one*.29,offset+Vector3.new(.15,.29,.48),berry,Enum.PartType.Ball) end
-   end
-  end
  elseif kind=="FarmFarmer" then
   camera.FieldOfView=26
   local shirt=Color3.fromHex("70935F")
@@ -458,28 +459,8 @@ function UI.Preview(parent,kind,color,variant)
   piece(Vector3.new(.77,.76,.73),Vector3.new(0,1.47,0),skin,Enum.PartType.Ball)
   piece(Vector3.new(1.55,.16,1.38),Vector3.new(0,1.85,0),straw,Enum.PartType.Ball)
   piece(Vector3.new(.94,.55,.87),Vector3.new(0,2.03,0),straw,Enum.PartType.Ball)
- elseif kind=="FarmTree" then
-  camera.FieldOfView=23
-  rod(Vector3.new(0,.05,0),Vector3.new(0,1.95,0),.35,wood)
-  piece(Vector3.new(1.55,1.7,1.45),Vector3.new(0,1.8,0),Color3.fromHex("659A4C"),Enum.PartType.Ball)
-  piece(Vector3.new(1.25,1.2,1.2),Vector3.new(-.52,1.48,0),Color3.fromHex("548443"),Enum.PartType.Ball)
-  piece(Vector3.new(1.22,1.22,1.18),Vector3.new(.58,1.56,.1),Color3.fromHex("7AAE54"),Enum.PartType.Ball)
  elseif kind=="FarmSeed" or kind=="FarmProduce" then
-  if variant=="Saplings" then
-   if kind=="FarmSeed" then
-    rod(Vector3.new(0,.12,0),Vector3.new(.12,2.35,0),.17,wood)
-    for i=1,3 do
-     local side=i%2==0 and 1 or -1
-     local stem=Vector3.new(.65*side,.7+i*.48,0)
-     rod(Vector3.new(.05,stem.Y-.38,0),stem,.09,wood)
-     piece(Vector3.new(.65,.25,.5),stem,Color3.fromHex("83AB59"),Enum.PartType.Ball)
-    end
-   else
-    piece(Vector3.new(1.65,1.6,1.62),Vector3.new(0,1,0),color,Enum.PartType.Ball)
-    rod(Vector3.new(0,1.65,0),Vector3.new(.1,2.12,0),.13,wood)
-    piece(Vector3.new(.57,.15,.3),Vector3.new(.28,2,0),Color3.fromHex("78A357"),Enum.PartType.Ball)
-   end
-  elseif kind=="FarmSeed" then
+  if kind=="FarmSeed" then
    for i,x in {-.6,.2,.7} do
     local seed=piece(Vector3.new(.52,.93,.48),Vector3.new(x,.7+i*.2,0),color,Enum.PartType.Ball)
     seed.CFrame*=CFrame.Angles(0,0,i%2==0 and -.5 or .45)

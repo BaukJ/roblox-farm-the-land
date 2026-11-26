@@ -48,7 +48,7 @@ local function info(key)
   if crop then
    local bag=player:FindFirstChild("FarmBag")
    local count=bag and bag:FindFirstChild(key)
-   return (kind=="Seed" and crop.Name or crop.Produce).." ×"..(count and count.Value or 0),"Farm"..kind,Color3.fromHex(crop.Color),nil,crop.Category
+   return (kind=="Seed" and crop.Name or crop.Produce).." ×"..(count and count.Value or 0),"Farm"..kind,Color3.fromHex(crop.Color),nil,crop.Category=="Grains" and crop.Category or crop.Id
   end
  end
  if Belt.IsOre(key) then local id=key:sub(5);local bag=player:FindFirstChild("Inventory");local ore=bag and bag:FindFirstChild(id);return id.." ×"..(ore and ore.Value or 0),"Ore",Config.Ores[id].Color end

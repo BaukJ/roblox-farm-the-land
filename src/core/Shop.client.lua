@@ -692,7 +692,7 @@ local function drawInventory()
      if n>0 then
       local card=item(key,(kind=="Seed" and crop.Name or crop.Produce).." ×"..n,"Farm"..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
        request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
-      end or nil,crop.Category)
+      end or nil,crop.Category=="Grains" and crop.Category or crop.Id)
       FarmView.InfoButton(card,function() showCropDetails(crop,false) end)
      end
     end

@@ -1,5 +1,6 @@
 local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
 local cans=require(game.ReplicatedStorage.Mining.Config).FarmWateringCans
+local Woody = require(game.ReplicatedStorage.Mining.WoodyCropModel)
 local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
 local World = {}
 local wood = Color3.fromHex("87593B")
@@ -87,19 +88,12 @@ local function label(parent, size, offset, text, surface, face)
 	return title
 end
 
-local function leaf(parent, name, size, position, color)
-	local item = part(parent, name, size, position, color)
-	item.Shape = Enum.PartType.Ball
-	item.CanQuery = false
-	return item
-end
-
 function World.Harvest(farm,id)
 	local model=farm.Models[id]
 	if not model then return end
 	local pieces={}
 	for _,node in model:GetChildren() do
-		if node.Name=="Fruit" then table.insert(pieces,{node.CFrame,node.Size,node.Color}) end
+		if node.Name=="Fruit" and not node:GetAttribute("FruitDetail") then table.insert(pieces,{node.CFrame,node.Size,node.Color}) end
 	end
 	local center=model.PrimaryPart.Position
 	for _,viewer in game.Players:GetPlayers() do
@@ -176,31 +170,15 @@ function World.Crop(farm, id, entry)
 	anchor.Transparency = 1
 	anchor.CanQuery = false
 	model.PrimaryPart = anchor
-	local fruit = Color3.fromHex(crop.Color)
-	if crop.Category == "Saplings" then
-		local trunk = part(model, "Growth", Vector3.new(.85, 6, .85), pos + Vector3.yAxis * 3, wood, false, Enum.Material.Wood)
-		trunk:SetAttribute("Plot", id)
-		trunk:SetAttribute("FarmSlot", farm.Slot)
-		for index = 0, 5 do
-			local angle = index * math.pi / 3
-			local spread = Vector3.new(math.cos(angle) * 2.6, 0, math.sin(angle) * 2.6)
-			leaf(model, "Growth", Vector3.new(4, 4, 4), pos + spread * .65 + Vector3.yAxis * (5.8 + index % 2), green:Lerp(fruit, .12 * (index % 3)))
-			leaf(model, "Fruit", Vector3.one * .7, pos + spread + Vector3.yAxis * (5 + index % 2), fruit)
-		end
-		leaf(model, "Growth", Vector3.one * 4.6, pos + Vector3.yAxis * 8, green)
-	elseif crop.Category=="Bushes" then
-		local base=leaf(model,"Growth",Vector3.new(5.4,3.35,5.4),pos+Vector3.yAxis*1.55,Color3.fromHex("4D7841"))
-		base.CastShadow=true
-		for i=0,7 do
-			local angle=i*math.pi/4
-			local direction=Vector3.new(math.cos(angle),0,math.sin(angle))
-			local height=1.65+(i%3)*.38
-			leaf(model,"Growth",Vector3.new(2.55,2.15,2.55),pos+direction*1.85+Vector3.yAxis*height,green:Lerp(Color3.fromHex("B0C66A"),(i%3)*.18))
-			leaf(model,"Fruit",Vector3.one*.65,pos+direction*2.55+Vector3.yAxis*(height+.72),fruit)
-			leaf(model,"Fruit",Vector3.one*.43,pos+direction*2.68+Vector3.yAxis*(height+.24),fruit)
-		end
-	else
+	if crop.Category=="Grains" then
 		Grain.Field(model,crop,pos)
+	else
+		local trunk=Woody.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation,false)
+		if trunk then
+			trunk.CanQuery=true
+			trunk:SetAttribute("Plot",id)
+			trunk:SetAttribute("FarmSlot",farm.Slot)
+		end
 	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = farm.Root
