@@ -71,6 +71,10 @@ function StudioObjects.RefreshFarmMarket()
   end
  end
  local corners = not liveMarket:FindFirstChild("Grass corners") and bakedMarket["Grass corners"]:Clone()
+ local sideStalls = {}
+ for _, name in {"Upgrades", "Items"} do table.insert(sideStalls, assert(bakedMarket:FindFirstChild(name)):Clone()) end
+ local sideTriggers = {}
+ for _, name in {"TempleShop", "FarmItemsShop"} do table.insert(sideTriggers, assert(reference:FindFirstChild(name)):Clone()) end
  reference:Destroy()
 
  local history = game:GetService("ChangeHistoryService")
@@ -80,6 +84,16 @@ function StudioObjects.RefreshFarmMarket()
  for _, row in parts do
   row[1].Size = row[3]
   row[1].CFrame = row[2]
+ end
+ for _, name in {"Shop", "Upgrades", "Items"} do
+  local old = liveMarket:FindFirstChild(name)
+  if old then old:Destroy() end
+ end
+ for _, stall in sideStalls do stall.Parent = liveMarket end
+ for _, trigger in sideTriggers do
+  local old = map:FindFirstChild(trigger.Name)
+  if old then old:Destroy() end
+  trigger.Parent = map
  end
  market.AddShopPads(map, {Instance=Instance, Vector3=Vector3, CFrame=CFrame, Color3=Color3, Enum=Enum})
  local existingBoard = map:FindFirstChild("Village leaderboard")

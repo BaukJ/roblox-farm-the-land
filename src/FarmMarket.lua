@@ -4,6 +4,9 @@ local entryRadius = 44
 local leaderboardZ = -24.5
 local leaderboardScale = .58
 local stallBaseWidth = 11
+local sideStallWidth = 9.5
+local upgradesTint = "AA79CF"
+local itemsTint = "56B1BE"
 local sellCanopyTint = "C18A56"
 local colors = {
 	Stone = "C2AB8B", Riser = "AA9275", Grass = "87A268", Soil = "865737",
@@ -147,7 +150,8 @@ end
 
 function Market.AddShopPads(map,api)
 	local V=api.Vector3
-	for _,style in {{"PickaxeShop","66F57D"},{"SellShop",sellCanopyTint}} do
+	for _,style in {{"PickaxeShop","66F57D",stallBaseWidth},{"SellShop",sellCanopyTint,stallBaseWidth},
+		{"TempleShop",upgradesTint,sideStallWidth},{"FarmItemsShop",itemsTint,sideStallWidth}} do
 		local stall=map:FindFirstChild(style[1])
 		if not stall then continue end
 		local anchor=stall:FindFirstChild("InteractHere")
@@ -167,7 +171,7 @@ function Market.AddShopPads(map,api)
 		pad.Color=api.Color3.fromHex(style[2])
 		pad.Transparency=.87
 		local depth=4.5
-		pad.Size=V.new(stallBaseWidth,.08,depth)
+		pad.Size=V.new(style[3],.08,depth)
 		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,.55-depth/2)
 		pad.Parent=map
 	end
@@ -188,7 +192,6 @@ function Market.AddPrompts(map,api)
 		prompt.Parent=anchor
 		anchor.Parent=part
 	end
-	attach(map:FindFirstChild("TempleShop"),"Shop",api.Vector3.zero)
 	local bins=map:FindFirstChild("SharedBins")
 	if bins then
 		for _,name in {"BinLeft","BinRight"} do
@@ -311,6 +314,7 @@ function Market.Build(map, plots, bins, api)
 		CanQuery=false,Neutral=true,Transparency=1,Duration=0,
 	})
 	local function shop(id, title, side, shift, recess, tint)
+		local width = recess and sideStallWidth or stallBaseWidth
 		local angle = (side-1)*math.pi/4
 		local radius = recess and 37 or 31
 		local f=CF.Angles(0,angle,0)*CF.new(shift,floorY,radius)
@@ -319,25 +323,26 @@ function Market.Build(map, plots, bins, api)
 			return part(stall,name,size,f*CF.new(x,y,z),color,material,solid)
 		end
 		if recess then
-			block("Stone back",V.new(13,6,1),0,3,2.8,colors.Plaster,E.Material.Brick)
+			block("Stone back",V.new(width+2,6,1),0,3,2.8,colors.Plaster,E.Material.Brick)
 		end
-		for _,x in {-5.8,5.8} do
+		for _,x in {-(width/2+.3),width/2+.3} do
 			block("Timber post",V.new(.65,6.1,.65),x,3,-1.9,colors.Dark,E.Material.Wood)
 			if recess then block("Stone jamb",V.new(.9,5.7,5),x,2.85,.35,colors.Riser,E.Material.Brick) end
 		end
-		block("Counter",V.new(stallBaseWidth,2.8,2),0,1.4,-2.3,colors.Wood,E.Material.WoodPlanks)
-		block("Countertop",V.new(11.5,.28,2.3),0,2.82,-2.3,colors.Dark,E.Material.Wood)
+		block("Counter",V.new(width,2.8,2),0,1.4,-2.3,colors.Wood,E.Material.WoodPlanks)
+		block("Countertop",V.new(width+.5,.28,2.3),0,2.82,-2.3,colors.Dark,E.Material.Wood)
 		for i=-5,5 do
-			block("Awning",V.new(1.12,.24,4.3),i*1.12,6.2,-.9,i%2==0 and tint or colors.Trim,E.Material.SmoothPlastic)
+			block("Awning",V.new((width+1.32)/11,.24,4.3),i*(width+1.32)/11,6.2,-.9,i%2==0 and tint or colors.Trim,E.Material.SmoothPlastic)
 		end
-		letters(block("Shop sign",V.new(10.5,1.45,.38),0,5.15,-2.15,colors.Dark,E.Material.Wood,false),title,E.NormalId.Front)
-		local trigger = part(map,id,V.new(10,4,2),f*CF.new(0,2,-4.1),tint,E.Material.SmoothPlastic,false)
+		letters(block("Shop sign",V.new(width-.5,1.45,.38),0,5.15,-2.15,colors.Dark,E.Material.Wood,false),title,E.NormalId.Front)
+		local trigger = part(map,id,V.new(width-1,4,2),f*CF.new(0,2,-4.1),tint,E.Material.SmoothPlastic,false)
 		trigger.Transparency = 1
 		trigger.CanQuery = true
 	end
 	shop("PickaxeShop","Buy",1,-10,false,"789363")
 	shop("SellShop","Sell",1,10,false,sellCanopyTint)
-	shop("TempleShop","Shop",3,13,true,"9887A2")
+	shop("TempleShop","Upgrades",3,12,true,upgradesTint)
+	shop("FarmItemsShop","Items",7,12,true,itemsTint)
 	local boothHeight=5.525
 	local below=floorY-boothHeight
 	local farmers=make(market,"Model","Farmers",{})

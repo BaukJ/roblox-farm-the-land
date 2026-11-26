@@ -136,7 +136,7 @@ local function updateHeader()
  balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
   local wallet=UI.WalletText(farmMode and FarmCatalog.FormatCoins(cash.Value) or compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
-  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "SHOP" or mode=="Sell" and "SELL") or titles[mode] or mode
+  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and "ITEMS" or mode=="Sell" and "SELL") or titles[mode] or mode
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
 end
@@ -320,7 +320,7 @@ local function drawUpgrades(page)
  local mode=page or mode
  local warehousePage=mode=="WarehouseUpgrades"
  local grid=tileGrid(mode=="Temple" and 120 or 100)
- if farmMode and mode=="Temple" then
+ if farmMode and mode=="Items" then
   for index,key in Config.FarmWateringOrder do
    local can=Config.FarmWateringCans[key]
    local row,label,cost=tile(grid,"Buy"..key,"WateringCan",nil,function() request("BuyWateringCan",key) end,key)
@@ -336,7 +336,7 @@ local function drawUpgrades(page)
    end)
   end
  end
- if mode=="Upgrades" or mode=="Items" then
+ if mode=="Upgrades" or mode=="Items" and not farmMode then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
    local kind,label,icon=entry[1],entry[2],entry[3]
    if farmMode and kind~="TeleportCrystals" then continue end
@@ -928,7 +928,7 @@ render=function()
   farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,
    Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
    Close=function() dismissedShop=nearShop;open(nil) end},saleCrop)
- elseif mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" then drawUpgrades() elseif mode=="Sell" then drawSell()
+ elseif mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" or mode=="Items" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
 open=function(nextMode)
@@ -1018,8 +1018,8 @@ end
 local VillageClick=require(remotes.VillageClick)
 local restingAtBench=function(humanoid,map)return VillageClick.Resting(player,map)end
 local farmInteraction,farmInteractionPad,farmPadInside
-local farmShopModes={PickaxeShop="Pickaxes",SellShop="Sell",TempleShop="Temple",FarmersShop="Farmers"}
-local farmPadStalls={"PickaxeShop","SellShop"}
+local farmShopModes={PickaxeShop="Pickaxes",SellShop="Sell",TempleShop="Temple",FarmItemsShop="Items",FarmersShop="Farmers"}
+local farmPadStalls={"PickaxeShop","SellShop","TempleShop","FarmItemsShop"}
 if farmMode then
  game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
   if who~=player or mode or not player:GetAttribute("ProfileReady") then return end
@@ -1031,7 +1031,7 @@ if farmMode then
   if not target then return end
   local nextMode
   local bin
-  if target.Parent==map and (target.Name=="TempleShop" and prompt.Name=="OpenFarmStall" or target.Name=="FarmersShop" and prompt.Name=="BookFarmers") then
+  if target.Parent==map and target.Name=="FarmersShop" and prompt.Name=="BookFarmers" then
    nextMode=farmShopModes[target.Name]
   elseif prompt.Name=="OpenFarmStall" and target.Parent==map:FindFirstChild("SharedBins") and target:GetAttribute("SharedBin") then
    nextMode="SharedBin";bin=target.Name

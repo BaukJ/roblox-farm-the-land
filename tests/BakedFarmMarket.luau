@@ -45,7 +45,7 @@ end
 for _,id in {"BinLeft","BinRight"} do
 	local bin=map.SharedBins[id]
 	assert(math.abs(bin.Size.Y-2.904)<.002)
-	for _,counter in {"PickaxeShop","TempleShop","SellShop"} do
+	for _,counter in {"PickaxeShop","TempleShop","SellShop","FarmItemsShop"} do
 		assert((bin.CFrame.Position-map[counter].CFrame.Position).Magnitude>17)
 	end
 end
@@ -69,9 +69,9 @@ local signs={}
 for _,descendant in map:GetDescendants() do
 	if descendant:IsA("TextLabel") and descendant.Name=="Caption" then signs[descendant.Text]=true end
 end
-assert(signs.Buy and signs.Shop and not signs.Upgrades and signs.Sell and signs.Farmers and not signs.Items and not signs.Temple)
-assert(map.CampSpawn and map.PickaxeShop and map.TempleShop and map.SellShop and map.PedlarSpot)
-for _,stall in {map.TempleShop,map.SharedBins.BinLeft,map.SharedBins.BinRight} do
+assert(signs.Buy and not signs.Shop and signs.Upgrades and signs.Sell and signs.Farmers and signs.Items and not signs.Temple)
+assert(map.CampSpawn and map.PickaxeShop and map.TempleShop and map.FarmItemsShop and map.SellShop and map.PedlarSpot)
+for _,stall in {map.SharedBins.BinLeft,map.SharedBins.BinRight} do
 	local prompt=stall.InteractHere.OpenFarmStall
 	assert(prompt:IsA("ProximityPrompt") and prompt.ActionText=="Open" and prompt.MaxActivationDistance==6)
 end
@@ -83,7 +83,8 @@ assert(door.CanCollide and door.Size.X<4)
 assert(farmers["Booking Farmer"].Head and farmers["Booking counter"])
 local floor=map["Village square"]
 local floorY=floor.CFrame.Position.Y+floor.Size.Y/2
-for _,style in {{"PickaxeShop","66F57D","Buy"},{"SellShop","C18A56","Sell"}} do
+for _,style in {{"PickaxeShop","66F57D","Buy"},{"SellShop","C18A56","Sell"},
+	{"TempleShop","AA79CF","Upgrades"},{"FarmItemsShop","56B1BE","Items"}} do
 	local stall=map[style[1]]
 	local pad=map[style[1].."Pad"]
 	assert(route.ShopPad(map,style[1])==pad)
@@ -94,6 +95,26 @@ for _,style in {{"PickaxeShop","66F57D","Buy"},{"SellShop","C18A56","Sell"}} do
 	local offset=stall.CFrame:PointToObjectSpace(pad.CFrame.Position)
 	assert(math.abs(offset.Z+pad.Size.Z/2-.55)<.002 and math.abs(pad.CFrame.Position.Y-floorY-.05)<.002)
 end
+local stalls=map["Octagonal Market"]
+local rotation=r.CFrame.Angles(0,math.pi,0)
+assert(stalls.Upgrades.Counter.Size.X==9.5 and stalls.Items.Counter.Size.X==9.5 and stalls.Buy.Counter.Size.X==11)
+for _,label in {"Counter","Countertop","Shop sign","Stone back"} do
+	assert((rotation:PointToWorldSpace(stalls.Upgrades[label].CFrame.Position)-stalls.Items[label].CFrame.Position).Magnitude<.002)
+	assert(stalls.Upgrades[label].Size==stalls.Items[label].Size)
+end
+for _,entry in {{"Upgrades",map.TempleShopPad},{"Items",map.FarmItemsShopPad}} do
+	local model,pad=stalls[entry[1]],entry[2]
+	local shades={}
+	for _,part in model:GetChildren() do
+		if part.Name=="Awning" then shades[tostring(part.Color)]=true end
+	end
+	assert(shades[tostring(pad.Color)])
+	for _,x in {-1,1} do for _,z in {-1,1} do
+		local corner=pad.CFrame:PointToWorldSpace(pad.Size/2*r.Vector3.new(x,0,z))
+		assert(math.abs(corner.X)<36 and math.abs(corner.X)+math.abs(corner.Z)<50.65 and math.abs(corner.X)>8)
+	end end
+end
+assert((rotation:PointToWorldSpace(map.TempleShopPad.CFrame.Position)-map.FarmItemsShopPad.CFrame.Position).Magnitude<.002)
 local spawn=map.CampSpawn
 local stairLip=floor.CFrame.Position.Z-floor.Size.Z/2
 assert(spawn.CFrame.Position.X==0 and math.abs(spawn.CFrame.Position.Z-stairLip-4)<.002)

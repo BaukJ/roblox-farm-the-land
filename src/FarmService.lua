@@ -307,7 +307,7 @@ end
 function Farms.BuyWateringCan(p,key)
 	local can=cans[key]
 	if not can then return end
-	if not active[p] or not Shop.Near(p,"TempleShop") then return "Visit the Shop." end
+	if not active[p] or not Shop.Near(p,"FarmItemsShop") then return "Visit the Items stall." end
 	if space(p)<1 then return "Your Bag is full." end
 	local paid,message=Economy.SpendGems(p,can.Gems)
 	if not paid then return message end
