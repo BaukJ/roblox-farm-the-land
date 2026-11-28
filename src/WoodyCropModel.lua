@@ -157,13 +157,29 @@ function Woody.Plant(model,crop,frame,ripe)
   local lip=center+outward*(edge-center:Dot(outward)+size*.14)
   local drop=best[2].Y*(tree and (.52+index%3*.19) or (.04+index%3*.21))
   local position=lip-V.yAxis*drop
-  local pieces={}
-  fruit(model,crop,form,frame*CF.lookAt(position,position-outward),size,pieces,not ripe)
-  if tree then
-   local stalk=branch(model,frame,center:Lerp(lip,.78),position+V.yAxis*size*.25,.075,"Fruit")
-   stalk:SetAttribute("FruitDetail",true)
-   table.insert(pieces,stalk)
+  local attachment
+  if not tree then
+   -- Place berries on the actual surface at their height, where the lobe narrows.
+   local radius=best[2]
+   local horizontal=V.new(radius.X*outward.X,0,radius.Z*outward.Z).Magnitude
+   local slice=math.sqrt(1-(drop/radius.Y)^2)
+   local surface=center+V.new(radius.X^2*outward.X,0,radius.Z^2*outward.Z)*(slice/horizontal)-V.yAxis*drop
+   attachment=surface:Lerp(center,.13)
+   position=surface+outward*size*.23
   end
+  local pieces={}
+  local hang=frame*CF.lookAt(position,position-outward)
+  fruit(model,crop,form,hang,size,pieces,not ripe)
+  local top=attachment or center:Lerp(lip,.78)
+  if attachment then
+   for _,part in pieces do part:SetAttribute("FruitPivot",frame*top) end
+  end
+  local tip=tree and position+V.yAxis*size*.25 or position
+  local stalk=branch(model,frame,top,tip,tree and .075 or .055,"Fruit")
+  stalk.Color=tree and bark or tint:Lerp(bark,.46)
+  stalk:SetAttribute("FruitDetail",true)
+  if attachment then stalk:SetAttribute("FruitPivot",frame*top) end
+  table.insert(pieces,stalk)
   if not ripe then
    for _,part in pieces do part.Transparency=1 end
   end

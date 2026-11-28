@@ -55,6 +55,18 @@ Tutorial.Restore(skipped,0,0)
 assert(Tutorial.Step(skipped)==Tutorial.Complete and not Tutorial.RewardReady(skipped))
 print("PASS: wheat tutorial batches, early harvest, partial sales, saved progress and legacy migration")
 
+local function fakeTile(attrs)
+	return {GetAttribute=function(_,key) return attrs[key] end}
+end
+local anchorTile=fakeTile({PlotId=1,CropAnchor=1,HarvestReadyAt=100})
+local adjoiningTile=fakeTile({PlotId=2,CropAnchor=1})
+local unrelatedTile=fakeTile({PlotId=3})
+local farm={FindFirstChild=function(_,name) if name=="Plot 1" then return anchorTile end end}
+assert(Plots.HarvestReady(anchorTile,farm,100) and Plots.HarvestReady(adjoiningTile,farm,100))
+assert(not Plots.HarvestReady(adjoiningTile,farm,99) and not Plots.HarvestReady(unrelatedTile,farm,100))
+assert(not Plots.HarvestReady(nil,nil,100) and not Plots.HarvestReady(fakeTile({CropAnchor=5}),farm,100))
+assert(Plots.WaterTarget(adjoiningTile,farm,99)==1 and not Plots.WaterTarget(adjoiningTile,farm,100))
+
 local crew={Hand=2,Foreman=1,Master=1}
 assert(#Farmers.Active(crew,0)==1 and Farmers.Active(crew,0)[1].Key=="Master")
 assert(#Farmers.Active(crew,1)==2 and Farmers.Active(crew,1)[2].Key=="Foreman")

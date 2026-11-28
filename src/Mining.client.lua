@@ -59,9 +59,9 @@ local function farmAction(character,tool)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
- if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,workspace:GetServerTimeNow()) then return waterAction end
- local readyAt=tile and tile:GetAttribute("HarvestReadyAt")
- if readyAt and workspace:GetServerTimeNow()>=readyAt then return harvestAction end
+ local now=workspace:GetServerTimeNow()
+ if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
+ if FarmPlots.HarvestReady(tile,farm,now) then return harvestAction end
  if tile and tile:GetAttribute("FarmOwned") and tool and tool:GetAttribute("FarmPlantable") then return plantAction end
 end
 local function equippedAction()

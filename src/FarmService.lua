@@ -455,8 +455,8 @@ function Farms.Harvest(p)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
 	local tile=Plots.StandingTile(p.Character,runtime.Folder)
-	if not tile then return end
-	local id=tile:GetAttribute("PlotId")
+	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
+	if not id then return end
 	local key=tostring(id)
 	local data=runtime.Data
 	local entry=data.Crops[key]

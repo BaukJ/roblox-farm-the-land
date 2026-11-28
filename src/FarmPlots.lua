@@ -140,11 +140,20 @@ function Plots.JumpAhead(id,x,z,dx,dz)
 	return distance,rise
 end
 
+function Plots.CropAnchor(tile,farm)
+	local id=tile and tile:GetAttribute("CropAnchor")
+	return id and farm:FindFirstChild("Plot "..id),id
+end
+
+function Plots.HarvestReady(tile,farm,now)
+	local anchor=Plots.CropAnchor(tile,farm)
+	local ready=anchor and anchor:GetAttribute("HarvestReadyAt")
+	return ready~=nil and ready<=now
+end
+
 function Plots.WaterTarget(tile,farm,now)
-	if not tile then return end
-	local id=tile:GetAttribute("CropAnchor")
-	if not id or (tile:GetAttribute("FarmWetUntil") or 0)>now then return end
-	local anchor=farm:FindFirstChild("Plot "..id)
+	if not tile or (tile:GetAttribute("FarmWetUntil") or 0)>now then return end
+	local anchor,id=Plots.CropAnchor(tile,farm)
 	local ready=anchor and anchor:GetAttribute("HarvestReadyAt")
 	if ready and now<ready then return id,anchor:GetAttribute("FarmCropCategory") end
 end
