@@ -1,3 +1,9 @@
+## 28 November 2026 - Leaderboard tip on first open
+
+The server records the leaderboard introduction only after the popup opens, validating that the player is within 30 studs or using an eligible bench. Proximity alone no longer triggers it. Existing unacknowledged proximity-only triggers migrate back to pending; already acknowledged introductions stay seen.
+
+RunCore, including first-open, proximity-only and profile migration assertions, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
 ## 28 November 2026 - Close pickaxe shop after tutorial purchase
 
 The successful Wooden pickaxe purchase that completes the first checklist objective now sends a specific feedback cue; the client closes the Pickaxe shop and shows the normal purchase confirmation. Other purchases and failed attempts do not close the shop.

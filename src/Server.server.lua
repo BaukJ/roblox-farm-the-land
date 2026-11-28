@@ -247,6 +247,13 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
   end
+ elseif action=="OpenLeaderboard" then
+  local map=workspace:FindFirstChild(Config.WorldName)
+  local board=map and map:FindFirstChild("Village leaderboard")
+  local heading=board and board:FindFirstChild("Leaderboard heading")
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+  local nearby=root and heading and (root.Position-heading.Position).Magnitude<30
+  if nearby or Checklist.OnBench(player) then require(script.Parent.WealthLeaderboard).Opened(player) end
  elseif action=="VisitTutorial" then
   local shops={Workshop="MinersShop",Warehouse="WarehouseShop",Temple="TempleShop"}
   local valid=typeof(a)=="string" and ((shops[a] and Shop.Near(player,shops[a])) or a=="Bag" or a=="RubbishBin" and SharedBin.Near(player))

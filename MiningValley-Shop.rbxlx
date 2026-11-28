@@ -8601,8 +8601,11 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;EnergyChecklistStep&quot;,energyStep==5 and checklistStep==0 and 5 or math.min(energyStep,4))
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;,&quot;RubbishBin&quot;} do
-  player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
-  player:SetAttribute(tip..&quot;TipSeen&quot;,data[tip..&quot;TipSeen&quot;]==true)
+  local seen=data[tip..&quot;TipSeen&quot;]==true
+  local triggered=data[tip..&quot;TipTriggered&quot;]==true
+  if tip==&quot;Leaderboard&quot; and not seen then triggered=false end
+  player:SetAttribute(tip..&quot;TipTriggered&quot;,triggered)
+  player:SetAttribute(tip..&quot;TipSeen&quot;,seen)
  end
  player:SetAttribute(&quot;BreadUntil&quot;,math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute(&quot;SpannerUses&quot;,count(data.SpannerUses));player:SetAttribute(&quot;DoubleFrames&quot;,count(data.DoubleFrames))
@@ -10295,6 +10298,13 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
   end
+ elseif action==&quot;OpenLeaderboard&quot; then
+  local map=workspace:FindFirstChild(Config.WorldName)
+  local board=map and map:FindFirstChild(&quot;Village leaderboard&quot;)
+  local heading=board and board:FindFirstChild(&quot;Leaderboard heading&quot;)
+  local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+  local nearby=root and heading and (root.Position-heading.Position).Magnitude&lt;30
+  if nearby or Checklist.OnBench(player) then require(script.Parent.WealthLeaderboard).Opened(player) end
  elseif action==&quot;VisitTutorial&quot; then
   local shops={Workshop=&quot;MinersShop&quot;,Warehouse=&quot;WarehouseShop&quot;,Temple=&quot;TempleShop&quot;}
   local valid=typeof(a)==&quot;string&quot; and ((shops[a] and Shop.Near(player,shops[a])) or a==&quot;Bag&quot; or a==&quot;RubbishBin&quot; and SharedBin.Near(player))
@@ -12024,6 +12034,12 @@ function Service.ServerRows()
  end
  return rows
 end
+function Service.Opened(player)
+ if player:GetAttribute(&quot;ProfileReady&quot;)~=true or player:GetAttribute(&quot;LeaderboardTipTriggered&quot;)==true then return false end
+ player:SetAttribute(&quot;LeaderboardTipTriggered&quot;,true)
+ task.spawn(Profiles.Save,player,false)
+ return true
+end
 function Service.AssignCrowns(rows,board)
  local ranks={};for i=1,math.min(3,#rows) do ranks[rows[i].UserId]=i end
  for _,p in Players:GetPlayers() do
@@ -12032,7 +12048,6 @@ function Service.AssignCrowns(rows,board)
   local rank=ready and (ranks[p.UserId] or 0) or 0
   p:SetAttribute(&quot;WealthCrown&quot;,rank)
   if ready then
-   local changed=false
    if rank~=oldRank then
     local feedback=game:GetService(&quot;ReplicatedStorage&quot;).Mining.Feedback
     local perks={[1]=50,[2]=30,[3]=10}
@@ -12045,10 +12060,6 @@ function Service.AssignCrowns(rows,board)
      feedback:FireClient(p,&quot;You dropped out of the top three. Crown perks lost.&quot;)
     end
    end
-   local root=p.Character and p.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-   local frame=board:GetAttribute(&quot;BoardFrame&quot;)
-   if root and frame and (root.Position-frame.Position).Magnitude&lt;30 and not p:GetAttribute(&quot;LeaderboardTipTriggered&quot;) then p:SetAttribute(&quot;LeaderboardTipTriggered&quot;,true);changed=true end
-   if changed then task.spawn(Profiles.Save,p,false) end
   end
  end
 end
@@ -14026,6 +14037,7 @@ local title=UI.Text(card,&quot;VILLAGE LEADERBOARD&quot;,UDim2.new(1,-76,0,44),U
 local function setOpen(value)
  if value==opened then return end
  opened=value;shade.Visible=value;player:SetAttribute(&quot;LocalLeaderboardActive&quot;,value);player:SetAttribute(&quot;LocalDailyActive&quot;,value)
+ if value then mining.GameRequest:FireServer(&quot;OpenLeaderboard&quot;) end
 end
 UI.DismissOutside(card,function()setOpen(false)end)
 player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(function()setOpen(false)end)

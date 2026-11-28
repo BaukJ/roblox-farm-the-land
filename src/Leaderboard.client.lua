@@ -68,6 +68,7 @@ local title=UI.Text(card,"VILLAGE LEADERBOARD",UDim2.new(1,-76,0,44),UDim2.fromO
 local function setOpen(value)
  if value==opened then return end
  opened=value;shade.Visible=value;player:SetAttribute("LocalLeaderboardActive",value);player:SetAttribute("LocalDailyActive",value)
+ if value then mining.GameRequest:FireServer("OpenLeaderboard") end
 end
 UI.DismissOutside(card,function()setOpen(false)end)
 player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function()setOpen(false)end)

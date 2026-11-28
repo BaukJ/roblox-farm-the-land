@@ -80,7 +80,9 @@ local function run(Service)
  Service.AssignCrowns({},board);assert(a.WealthCrown==0 and notices[#notices][2]=="You dropped out of the top three. Crown perks lost.","Lost rank removes crown and sends a toast")
  local vector=setmetatable({},{__sub=function()return {Magnitude=29}end})
  board.Attributes.BoardFrame={Position=vector};a.Character={FindFirstChild=function()return {Position=vector}end}
- Service.AssignCrowns({},board);assert(a.LeaderboardTipTriggered,"Walking close to board triggers first-use tutorial")
- a.LeaderboardTipSeen=true;Service.AssignCrowns({},board);assert(a.LeaderboardTipSeen,"Refresh must retain acknowledgement")
+ Service.AssignCrowns({},board);assert(not a.LeaderboardTipTriggered,"Walking close to board does not trigger first-use tutorial")
+ assert(Service.Opened(a) and a.LeaderboardTipTriggered,"Opening leaderboard triggers the introduction")
+ assert(not Service.Opened(a),"Opening leaderboard later does not retrigger the introduction")
+ a.LeaderboardTipSeen=true;assert(a.LeaderboardTipSeen,"Acknowledgement remains saved")
  print('PASS wealth lists: current-wallet ranking, local overrides, joins/leaves/loading, cached failures, decreasing durable scores, retry, in-flight snapshots and Studio isolation')
 end

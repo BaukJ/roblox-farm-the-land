@@ -71,6 +71,12 @@ function Service.ServerRows()
  end
  return rows
 end
+function Service.Opened(player)
+ if player:GetAttribute("ProfileReady")~=true or player:GetAttribute("LeaderboardTipTriggered")==true then return false end
+ player:SetAttribute("LeaderboardTipTriggered",true)
+ task.spawn(Profiles.Save,player,false)
+ return true
+end
 function Service.AssignCrowns(rows,board)
  local ranks={};for i=1,math.min(3,#rows) do ranks[rows[i].UserId]=i end
  for _,p in Players:GetPlayers() do
@@ -79,7 +85,6 @@ function Service.AssignCrowns(rows,board)
   local rank=ready and (ranks[p.UserId] or 0) or 0
   p:SetAttribute("WealthCrown",rank)
   if ready then
-   local changed=false
    if rank~=oldRank then
     local feedback=game:GetService("ReplicatedStorage").Mining.Feedback
     local perks={[1]=50,[2]=30,[3]=10}
@@ -92,10 +97,6 @@ function Service.AssignCrowns(rows,board)
      feedback:FireClient(p,"You dropped out of the top three. Crown perks lost.")
     end
    end
-   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-   local frame=board:GetAttribute("BoardFrame")
-   if root and frame and (root.Position-frame.Position).Magnitude<30 and not p:GetAttribute("LeaderboardTipTriggered") then p:SetAttribute("LeaderboardTipTriggered",true);changed=true end
-   if changed then task.spawn(Profiles.Save,p,false) end
   end
  end
 end

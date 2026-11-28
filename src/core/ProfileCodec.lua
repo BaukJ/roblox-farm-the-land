@@ -154,8 +154,11 @@ function Codec.Apply(player,data)
  player:SetAttribute("EnergyChecklistStep",energyStep==5 and checklistStep==0 and 5 or math.min(energyStep,4))
  player:SetAttribute("EnergyTipTriggered",data.EnergyTipTriggered==true);player:SetAttribute("EnergyTipSeen",data.EnergyTipSeen==true)
  for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse","RubbishBin"} do
-  player:SetAttribute(tip.."TipTriggered",data[tip.."TipTriggered"]==true)
-  player:SetAttribute(tip.."TipSeen",data[tip.."TipSeen"]==true)
+  local seen=data[tip.."TipSeen"]==true
+  local triggered=data[tip.."TipTriggered"]==true
+  if tip=="Leaderboard" and not seen then triggered=false end
+  player:SetAttribute(tip.."TipTriggered",triggered)
+  player:SetAttribute(tip.."TipSeen",seen)
  end
  player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute("SpannerUses",count(data.SpannerUses));player:SetAttribute("DoubleFrames",count(data.DoubleFrames))
