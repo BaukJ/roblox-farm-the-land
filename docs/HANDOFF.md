@@ -1,3 +1,9 @@
+## 28 November 2026 - Auto-equip purchased pickaxes
+
+Successful pickaxe purchases equip the bought tier immediately when another tier is active; buying a tier already in use preserves the current equipment. Added transaction assertions for both cases.
+
+RunCore, including assertions that a new tier equips and an already-equipped matching tier stays active, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
 ## 28 November 2026 - Sell 25 Clay before Run
 
 The starter route now orders Mine25 Clay, Sell25 Clay, Buy Run, and sit on a bench. A successful Run purchase during its checklist objective closes the Temple screen. Checklist save order version3 migrates old active steps6–8 back to Sell25 and auto-skips Run/bench already completed. Funnel event labels follow the new order.

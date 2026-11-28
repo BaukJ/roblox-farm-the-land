@@ -81,7 +81,10 @@ function Shop.BuyOrEquip(player, id)
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for this pickaxe." end
  local paid,paymentError=Economy.Spend(player,quote)
  if not paid then return paymentError end
- local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ local currentlyEquipped=Items.Equipped(player)
+ local alreadyEquipped=currentlyEquipped and currentlyEquipped:GetAttribute("Kind")==id
+ local item=Items.Pickaxe(player,id)
+ if not alreadyEquipped then Shop.Equip(player,item.Name) end
  player:SetAttribute("QuestBought_"..id,(player:GetAttribute("QuestBought_"..id) or 0)+1)
  local tutorialPickaxePurchase=id=="Wooden" and player:GetAttribute("ChecklistStep")==1
  if (player:GetAttribute("TutorialStep") or 0)<1 then player:SetAttribute("TutorialStep",1) end

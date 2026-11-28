@@ -165,16 +165,29 @@ do
  attrs.ChecklistStep=nil;attrs.NovicePickaxeGranted=nil
  Items.Pickaxe=grant
 end
-Shop.Equip=function() end
+local equippedKind,nextEquippedKind=nil,"Wooden"
+local equipCalls={}
+Items.Equipped=function()
+ return equippedKind and {GetAttribute=function(_,key) return key=="Kind" and equippedKind or nil end} or nil
+end
+Shop.Equip=function(_,itemId)
+ table.insert(equipCalls,itemId)
+ equippedKind=nextEquippedKind
+end
 near="PickaxeShop"
 p.leaderstats.Cash.Value=10
 attrs.ChecklistStep=1;attrs.TutorialStep=0
 local tutorialPickaxeMessage,tutorialPickaxe=Shop.BuyOrEquip(p,"Wooden")
 assert(tutorialPickaxe and tutorialPickaxeMessage=="Wooden pickaxe bought and equipped!" and attrs.ChecklistStep==2,"Successful tutorial pickaxe purchase is identified and advances the checklist")
-assert(attrs.TutorialStep==1,"Paid pickaxe purchase advances introduction")
+assert(attrs.TutorialStep==1 and #equipCalls==1,"A newly bought pickaxe auto-equips")
+nextEquippedKind="Wooden"
 local _,ordinaryPickaxe=Shop.BuyOrEquip(p,"Wooden");assert(not ordinaryPickaxe,"Later purchases do not trigger tutorial shop closure")
+assert(#equipCalls==1 and equippedKind=="Wooden","Buying the already-equipped pickaxe tier leaves it equipped")
 assert(p.leaderstats.Cash.Value==0 and #p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Wooden tools must always cost five and count only paid purchases")
 Shop.BuyOrEquip(p,"Wooden");assert(#p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Failed purchase cannot count for a quest")
+attrs.XP=Progression.XPForLevel(4);p.leaderstats.Cash.Value=500;nextEquippedKind="Copper"
+Shop.BuyOrEquip(p,"Copper")
+assert(#equipCalls==2 and equippedKind=="Copper","Buying a different pickaxe tier equips that tier")
 print("PASS upgrade resource/cash/cap checks, bag-first payments, warehouse sales isolation, death losses and paid wooden tools")
 
 -- XP is awarded by the real completed-hit method, never multiplied by yield.
