@@ -2,8 +2,8 @@ local Config = {
  FarmMode=true, FarmCoinScale=10,
  FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},
  FarmWateringCans={
-  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0"},
-  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Puddles"},
+  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",Form="Classic"},
+  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Puddles",Aura="75CAF2",Form="Reservoir"},
  },
  WorldName="MiningValley",
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
@@ -48,6 +48,27 @@ local Config = {
  WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType="Mud"}},
  RoomOres={{"Clay","Copper","Coal"},{"Limestone","Bauxite"},{"Sphalerite","Galena"},{"Malachite","Chalcopyrite"},{"Hematite","Magnetite"},{"Pyrite","Chromite"},{"Cassiterite","Quartz"},{"Wolframite","Scheelite"},{"Beryl","Topaz"},{"Corundum","Diamond"},{"Corundum","Diamond"}},
 }
+-- Regular cans are available at Items and travel with Pip. Seasonal stock stays separate.
+local canStyles={
+ {"CopperBloom","Copper Bloom",420,24,2.6,180,"B3613A","F5CC72","FFAF65","Bloom",.93},
+ {"Frostglass","Frostglass",600,28,2.7,195,"4584A4","C5F5F4","8DE9FF","Crystal",.91},
+ {"JadeLotus","Jade Lotus",800,32,2.8,210,"29836A","C2E183","6CF5AA","Lotus",.96},
+ {"Emberforge","Emberforge",1050,28,3,210,"663644","EF8150","FF7949","Forge",.98},
+ {"LavenderMist","Lavender Mist",1350,36,3,240,"765BAA","E9B6F2","CF97FF","Mist",.95},
+ {"Sunspire","Sunspire",1700,32,3.2,240,"D28C39","FFED8D","FFDD6E","Sun",1},
+ {"Stormcoil","Stormcoil",2100,38,3.4,255,"38455E","8BEDFE","6E98FF","Coil",1},
+ {"Aurora","Aurora",2600,42,3.6,270,"443672","68E8D3","EF8BFF","Aurora",1.02},
+}
+for _,style in canStyles do
+ local id,name,gems,uses,multiplier,duration,body,trim,aura,form,scale=table.unpack(style)
+ local key=id.."WateringCanUses"
+ Config.FarmWateringCans[key]={Name=name.." Can",Gems=gems,Uses=uses,Multiplier=multiplier,Duration=duration,
+  Body=body,Trim=trim,Water={aura,trim},Aura=aura,Form=form,Scale=scale,PreviewScale=scale*1.12}
+ table.insert(Config.FarmWateringOrder,key)
+ if Config.FarmWateringBagOrder then
+  table.insert(Config.FarmWateringBagOrder,#Config.FarmWateringOrder,key)
+ end
+end
 -- Farm offers use the existing upgrade and consumable contracts.
 Config.UpgradeOrder={"BagCapacity","Run"}
 for _,id in Config.UpgradeOrder do

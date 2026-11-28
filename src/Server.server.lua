@@ -352,7 +352,7 @@ SecondBag.Start()
 
 Positions.Start()
 if dailyEnabled then Daily.Start() end
-Quests.Start();Merchants.Start(Commerce)
+Quests.Start();Merchants.Start(Commerce,Farm)
 -- Retry completed tutorials whose reward is waiting for a free bag slot.
 task.spawn(function()
  while task.wait(1) do

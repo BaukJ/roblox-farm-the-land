@@ -8,9 +8,11 @@ local Plan=require(script.Parent.RoutePlan)
 local Models=require(script.Parent.MerchantModel)
 local Torches=require(script.Parent.TorchesService)
 local remotes=game.ReplicatedStorage.Mining
+local GameConfig=require(remotes.Config)
+local FarmCatalog=require(remotes.FarmCatalog)
 local Service={}
 local actors={};local windows={};local throttle={}
-local commerce
+local commerce,farm
 local path={Vector3.new(0,0,0)}
 for _,p in Plan.Rooms do table.insert(path,Vector3.new(table.unpack(p))) end
 local function spotIsFarm()
@@ -24,10 +26,17 @@ end
 local function send(actor,player,action)
  local talk=actor.Holders[player]
  if action=="Open" and actor.Kind=="Pedlar" then player:SetAttribute("PedlarTipTriggered",true) end
- remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player})
+ local trade=actor.Trades and actor.Trades[player.UserId]
+ remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,
+  Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player,Farm=actor.Trades~=nil,Trade=trade})
 end
 local function openDialogue(actor,player)
  for _,other in pairs(actors) do if other.Holders[player] then return end end
+ if actor.Trades and not actor.Trades[player.UserId] then
+  local price=GameConfig.FarmWateringCans[actor.SpecialCan].Gems
+  local crop,count=FarmCatalog.PedlarTrade(player.leaderstats.Cash.Value,Progression.PlayerLevel(player),price,math.random)
+  actor.Trades[player.UserId]={Can=actor.SpecialCan,Crop=crop,Count=count}
+ end
  actor.Holders[player]={Amount=actor.Kind=="Dwarf" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
  send(actor,player,"Open")
 end
@@ -45,9 +54,15 @@ function Service.Spawn(kind,now)
  local position=kind=="Dwarf" and path[2] or spot and spot.Position or Vector3.new(22,0,94)
  local frame=CFrame.lookAt(position,position+Vector3.new(0,0,1))
  local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
- actor.Model=Models.Create(kind,frame,workspace)
+ local farmPedlar=kind=="Pedlar" and spotIsFarm()
+ if farmPedlar then
+  local cans=GameConfig.FarmWateringOrder
+  actor.SpecialCan=cans[math.random(#cans)]
+  actor.Trades={}
+ end
+ actor.Model=Models.Create(kind,frame,workspace,farmPedlar)
  actors[kind]=actor
- if kind=="Pedlar" and spotIsFarm() then
+ if farmPedlar then
   local prompt=Instance.new("ProximityPrompt")
   prompt.Name="TalkToPip"
   prompt.ActionText="Talk"
@@ -75,7 +90,7 @@ function Service.CancelPurchase(player,encounter)
   for viewer in pairs(actor.Holders) do send(actor,viewer,"Update") end
  end
 end
-function Service.Request(player,action,encounter)
+function Service.Request(player,action,encounter,key)
  if typeof(action)~="string" or typeof(encounter)~="string" then return end
  local actor
  for _,candidate in pairs(actors) do if candidate.Id==encounter then actor=candidate;break end end
@@ -83,10 +98,24 @@ function Service.Request(player,action,encounter)
  if action=="Close" then
   actor.Holders[player]=nil;actor.Dismissed[player]=true;return
  end
- if (action~="Buy" and action~="BuyBread" and action~="BuyTorch") or (throttle[player] or 0)>os.clock() then return end
+ if (action~="Buy" and action~="BuyBread" and action~="BuyTorch" and action~="BuyCan" and action~="TradeCan") or (throttle[player] or 0)>os.clock() then return end
  throttle[player]=os.clock()+1
  local r=root(player)
  if not r or (r.Position-actor.Position).Magnitude>Config.LeaveRange then return end
+ if actor.Trades then
+  if os.time()>=actor.Expires or (r.Position-actor.Position).Magnitude>Config.TalkRange then return end
+  local trade=actor.Trades[player.UserId]
+  local ok,message
+  if action=="BuyCan" and typeof(key)=="string" then
+   ok,message=farm.BuyPedlarCan(player,key)
+  elseif action=="TradeCan" and trade and not trade.Claimed then
+   ok,message=farm.BuyPedlarCan(player,trade.Can,trade)
+   if ok then trade.Claimed=true;send(actor,player,"Update") end
+  end
+  if message then remotes.Feedback:FireClient(player,message) end
+  return
+ end
+ if action=="BuyCan" or action=="TradeCan" then return end
  if action=="BuyTorch" then
   if actor.Kind=="Pedlar" and not spotIsFarm() then local message=Torches.Buy(player,true);if message then remotes.Feedback:FireClient(player,message) end end
   return
@@ -136,7 +165,9 @@ function Service.Step(dt,now)
   if actor.DisplayedRemaining~=remaining then
    actor.DisplayedRemaining=remaining;Models.Countdown(actor.Model,remaining)
   end
-  if not next(actor.Holders) and not actor.Reserved then
+  if actor.Trades and now>=actor.Expires then
+   remove(actor)
+  elseif not next(actor.Holders) and not actor.Reserved then
    if now>=actor.Expires then remove(actor)
    elseif actor.Kind=="Dwarf" then
     local target=path[actor.Target];local delta=target-actor.Position
@@ -155,8 +186,8 @@ function Service.Step(dt,now)
   end
  end
 end
-function Service.Start(purchases)
- commerce=purchases
+function Service.Start(purchases,farmService)
+ commerce=purchases;farm=farmService
  remotes.MerchantRequest.OnServerEvent:Connect(Service.Request)
  Players.PlayerRemoving:Connect(function(player)
   throttle[player]=nil

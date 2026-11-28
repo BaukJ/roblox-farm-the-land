@@ -14,6 +14,10 @@ foreach ($pair in @(@('Merchant','MerchantsService'),@('Commerce','CommerceServi
     $source=(Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath ($pair[1]+'.lua'))) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
     $realRules=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
     $harness+="`nlocal RealRules=(function()`n"+$realRules+"`nend)()`nif Rules then for _,key in {'DrinkWear','DrinkRead','DrinkWrite','DrinkCharges','SpendDrink'} do Rules[key]=RealRules[key] end end`n"
+    if ($pair[0] -eq 'Merchant') {
+        $farmCatalog=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/FarmCatalog.lua')
+        $harness=$bundle.Substring(0,$bundle.IndexOf("`nlocal Config="))+"`nlocal GameConfig=(function()`n"+$config+"`nend)()`nlocal FarmCatalog=(function()`n"+$farmCatalog+"`nend)()`n"+$harness
+    }
     $harness+="`nlocal ChecklistService={Record=function() end, OnBench=function() return false end}`n"
     $format=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/NumberFormat.lua')
     $harness+="`nlocal NumberFormat=(function()`n"+$format+"`nend)()`n"

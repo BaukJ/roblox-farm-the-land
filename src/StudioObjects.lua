@@ -38,7 +38,7 @@ function StudioObjects.RefreshFarmMarket()
    matchPart(map, reference, prefix .. suffix)
   end
  end
- for _, name in {"CampSpawn", "PickaxeShop", "SellShop", "FarmersShop", "FarmerHome", "FarmerExit", "FarmerStairs", "FarmerHub"} do
+ for _, name in {"CampSpawn", "PickaxeShop", "SellShop", "FarmersShop", "FarmerHome", "FarmerExit", "FarmerStairs", "FarmerHub", "PedlarSpot"} do
   matchPart(map, reference, name)
  end
  local liveMarket = map["Octagonal Market"]

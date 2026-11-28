@@ -304,16 +304,33 @@ function Farms.Buy(p,id)
 	return "Bought 1 "..item..".",tutorialPurchase
 end
 
-function Farms.BuyWateringCan(p,key)
+local function buyCan(p,key,discount,trade)
 	local can=cans[key]
-	if not can then return end
-	if not active[p] or not Shop.Near(p,"FarmItemsShop") then return "Visit the Items stall." end
-	if space(p)<1 then return "Your Bag is full." end
-	local paid,message=Economy.SpendGems(p,can.Gems)
-	if not paid then return message end
+	if not active[p] or not can or not can.Gems then return false end
+	if trade then
+		local stock=bunch(p,"Produce",trade.Crop)
+		if not stock or stock.Value<trade.Count then return false,"You need more "..Catalog.Crops[trade.Crop].Produce.."." end
+		if Rules.BagUsed(p)-trade.Count+1>Progression.Capacity(p) then return false,"Your Bag is full." end
+		stock.Value-=trade.Count
+	else
+		if space(p)<1 then return false,"Your Bag is full." end
+		local paid,message=Economy.SpendGems(p,discount and math.ceil(can.Gems/2) or can.Gems)
+		if not paid then return false,message end
+	end
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+can.Uses)
-	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return "Bought 1 "..can.Name.."."
+	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return true,"Bought 1 "..can.Name.."."
+end
+
+function Farms.BuyWateringCan(p,key)
+	if not Shop.Near(p,"FarmItemsShop") then return "Visit the Items stall." end
+	local _,message=buyCan(p,key,false)
+	return message
+end
+
+-- MerchantService owns the encounter, range and one-time crop quote.
+function Farms.BuyPedlarCan(p,key,trade)
+	return buyCan(p,key,true,trade)
 end
 
 function Farms.Equip(p,key,keepSelected)

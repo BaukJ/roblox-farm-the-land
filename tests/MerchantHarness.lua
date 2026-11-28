@@ -37,8 +37,10 @@ local Instance={new=function(kind)
 end}
 local typeof=type
 local Torches={}
+local playerId=0
 local function player(level)
- local p={Parent=true,Level=level,Attributes={ProfileReady=true},Root={Position=Vector3.new(-80,-4,-70)}}
+ playerId+=1
+ local p={Parent=true,UserId=playerId,leaderstats={Cash={Value=10}},Level=level,Attributes={ProfileReady=true},Root={Position=Vector3.new(-80,-4,-70)}}
  p.Character={FindFirstChildOfClass=function()return {Health=100}end,FindFirstChild=function()return p.Root end}
  function p:GetAttribute(k)return self.Attributes[k]end
  function p:SetAttribute(k,v)self.Attributes[k]=v end
@@ -53,7 +55,12 @@ local function run(Service)
   if compete then Service.Request(b,'Buy',actor.Id) end
   return success,not success and 'declined' or nil,false
  end}
- Service.Start(commerce)
+ local purchases={}
+ local farms={BuyPedlarCan=function(p,key,trade)
+  table.insert(purchases,{Player=p,Key=key,Trade=trade})
+  return true,"Bought"
+ end}
+ Service.Start(commerce,farms)
  actor=Service.Spawn('Dwarf',10000)
  Service.Step(0,10000);assert(actor.Holders[a] and actor.Holders[b],'Nearby players receive dialogue')
  assert(actor.Model.Remaining==300,"Countdown starts at remaining visit duration")
@@ -102,7 +109,8 @@ local function run(Service)
  list={};Service.Step(0,10400)
  local spot={Position=Vector3.new(0,0,0)}
  farmMap={GetAttribute=function(_,name)return name=="FarmMarket" end,FindFirstChild=function(_,name)return name=="PedlarSpot" and spot or nil end}
- local pip=Service.Spawn("Pedlar",10800)
+ local visit=os.time()
+ local pip=Service.Spawn("Pedlar",visit)
  local guest=player(1);guest.Root.Position=spot.Position;list={guest}
  Service.Step(0,10800)
  assert(pip.Prompt and pip.Prompt.ActionText=="Talk" and not pip.Holders[guest])
@@ -117,6 +125,19 @@ local function run(Service)
  assert(not pip.Holders[guest])
  pip.Prompt.Triggered:Fire(guest)
  assert(pip.Holders[guest])
+ local quote=pip.Trades[guest.UserId]
+ assert(quote.Can==pip.SpecialCan and FarmCatalog.Crops[quote.Crop] and quote.Count>=3)
+ Service.Request(guest,"TradeCan",pip.Id,"forged can")
+ assert(#purchases==1 and purchases[1].Key==quote.Can and purchases[1].Trade==quote and quote.Claimed)
+ Service.Request(guest,"Close",pip.Id)
+ local returning=player(1);returning.UserId=guest.UserId;returning.Root.Position=spot.Position
+ pip.Prompt.Triggered:Fire(returning)
+ Service.Request(returning,"TradeCan",pip.Id)
+ assert(#purchases==1 and pip.Trades[guest.UserId]==quote)
+ local customer=player(1);customer.Root.Position=spot.Position
+ pip.Prompt.Triggered:Fire(customer)
+ Service.Request(customer,"BuyCan",pip.Id,"WateringCanUses")
+ assert(#purchases==2 and not purchases[2].Trade and purchases[2].Key=="WateringCanUses")
  print('PASS farm Pip requires a nearby Talk prompt and can be reopened')
  print('PASS pedlar torch encounter, holder, distance, profile, cooldown and merchant-kind guards')
  print('PASS pedlar discount routing and duplicate-summon guard')

@@ -109,6 +109,52 @@ function groundEffects.Puddles(tile,folder)
 	end
 end
 
+local function waterAura(tile,folder,source)
+	local surface=tile.PlotSurface
+	local color=Color3.fromHex(source.Aura)
+	local offsetY=surface.Position.Y+surface.Size.Y/2-tile.Position.Y+.08
+	local anchor=Instance.new("Part")
+	anchor.Name="Water aura"
+	anchor.Size=Vector3.new(5.1,.05,5.1)
+	anchor.CFrame=tile.CFrame*CFrame.new(0,offsetY,0)
+	anchor.Transparency=1
+	anchor.Anchored=true
+	anchor.CanCollide=false
+	anchor.CanQuery=false
+	anchor.CanTouch=false
+	anchor.Parent=folder
+	local emitter=Instance.new("ParticleEmitter")
+	emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Color=ColorSequence.new(color,color:Lerp(Color3.new(1,1,1),.75))
+	emitter.LightEmission=.8
+	emitter.EmissionDirection=Enum.NormalId.Top
+	emitter.Rate=4
+	emitter.Speed=NumberRange.new(.4,1.15)
+	emitter.Lifetime=NumberRange.new(1.1,1.8)
+	emitter.SpreadAngle=Vector2.new(32,32)
+	emitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.12),NumberSequenceKeypoint.new(.35,.34),NumberSequenceKeypoint.new(1,0)})
+	emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.3),NumberSequenceKeypoint.new(.6,.45),NumberSequenceKeypoint.new(1,1)})
+	emitter.Parent=anchor
+	for _,side in {-1,1} do
+		for axis=1,2 do
+			local stripe=Instance.new("Part")
+			stripe.Name="Wet glow"
+			stripe.Size=axis==1 and Vector3.new(.08,.022,5.8) or Vector3.new(5.8,.022,.08)
+			local offset=axis==1 and Vector3.new(side*2.9,0,0) or Vector3.new(0,0,side*2.9)
+			stripe.CFrame=tile.CFrame*CFrame.new(offset+Vector3.yAxis*(offsetY-.055))
+			stripe.Material=Enum.Material.Neon
+			stripe.Color=color
+			stripe.Transparency=.52
+			stripe.Anchored=true
+			stripe.CanCollide=false
+			stripe.CanQuery=false
+			stripe.CanTouch=false
+			stripe.CastShadow=false
+			stripe.Parent=folder
+		end
+	end
+end
+
 function Market.WetPlot(tile,wetUntil,key,source)
 	tile:SetAttribute("FarmWetUntil",wetUntil)
 	tile:SetAttribute("FarmWetSource",key)
@@ -127,10 +173,11 @@ function Market.WetPlot(tile,wetUntil,key,source)
 		end
 	end
 	local render=source and groundEffects[source.GroundEffect]
-	if wetUntil and render then
+	if wetUntil and (render or source and source.Aura) then
 		local folder=Instance.new("Folder")
 		folder.Name="WetGroundEffect"
-		render(tile,folder)
+		if render then render(tile,folder) end
+		if source.Aura then waterAura(tile,folder,source) end
 		folder.Parent=tile
 	end
 end
@@ -409,7 +456,7 @@ function Market.Build(map, plots, bins, api)
 		end
 	end
 
-	local pip=part(map,"PedlarSpot",V.one*.2,CF.new(-11,floorY,-23),"FFFFFF",E.Material.SmoothPlastic,false)
+	local pip=part(map,"PedlarSpot",V.one*.2,CF.new(14,-.12,-48),"FFFFFF",E.Material.SmoothPlastic,false)
 	pip.Transparency=1
 	for _,x in {-17,17} do
 		local seatPosition=V.new(x,floorY,0)

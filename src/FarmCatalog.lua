@@ -86,6 +86,22 @@ for category,range in timingRanges do
 	end
 end
 
+function Catalog.PedlarTrade(coins,level,gems,choose)
+	local budget=math.max(60,math.max(0,coins)*.22+math.max(0,level-1)*100)
+	local candidates={}
+	for _,category in {"Grains","Bushes","Saplings"} do
+		for _,crop in Catalog.Order[category] do
+			local unit=Catalog.UnitPrice(crop)
+			if crop.Price<=budget and unit*3<=budget then table.insert(candidates,crop) end
+		end
+	end
+	table.sort(candidates,function(a,b) return a.Price==b.Price and a.Id<b.Id or a.Price<b.Price end)
+	local first=math.max(1,#candidates-3)
+	local crop=candidates[choose(first,#candidates)]
+	local count=math.clamp(math.ceil(budget*.35*math.sqrt(gems/100)/Catalog.UnitPrice(crop)),3,24)
+	return crop.Id,count
+end
+
 function Catalog.CropTime(now,wetAt,source)
 	return wetAt and now+math.clamp(now-wetAt,0,source.Duration)*(source.Multiplier-1) or now
 end

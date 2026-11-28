@@ -46,10 +46,69 @@ end)
 torch.LayoutOrder=3;torchPrice.RichText=true
 if Supplies.FarmMode then torch.Visible=false;bread.Visible=false end
 torchText.Text="Torch\n5 min in hand\nUp to 25 min placed"
+local farmCards=Instance.new("ScrollingFrame")
+farmCards.Name="WateringCans";farmCards.BackgroundTransparency=1;farmCards.BorderSizePixel=0
+farmCards.Position=UDim2.fromOffset(12,88);farmCards.Size=UDim2.new(1,-24,1,-100)
+farmCards.CanvasSize=UDim2.new();farmCards.AutomaticCanvasSize=Enum.AutomaticSize.Y
+farmCards.ScrollBarThickness=5;farmCards.Visible=false;farmCards.Parent=panel
+local farmGrid=Instance.new("UIGridLayout",farmCards)
+farmGrid.CellPadding=UDim2.fromOffset(8,8);farmGrid.SortOrder=Enum.SortOrder.LayoutOrder
+local farmRows={}
+local farmEncounter
+local farmCatalog=Supplies.FarmMode and require(remotes.FarmCatalog)
+local farmBag=Supplies.FarmMode and player:WaitForChild("FarmBag")
+local function farmOffers(gems)
+ local trade=current.Trade
+ if farmEncounter~=current.Encounter then
+  farmEncounter=current.Encounter
+  for _,entry in farmRows do entry.Row:Destroy() end
+  table.clear(farmRows)
+  local function add(key,isTrade,order)
+   local can=Supplies.FarmWateringCans[key]
+   local row,text,cost=UI.ShopTile(farmCards,isTrade and "CropTrade" or key,"WateringCan",nil,function()
+    if current and current.Farm then remotes.MerchantRequest:FireServer(isTrade and "TradeCan" or "BuyCan",current.Encounter,key) end
+   end,key)
+   row.LayoutOrder=order
+   text.Text=isTrade and "Crop trade\n"..can.Name or can.Name.."\n"..can.Uses.." uses"
+   cost.RichText=true
+   table.insert(farmRows,{Row=row,Cost=cost,Can=can,Trade=isTrade})
+  end
+  if trade then add(trade.Can,true,0) end
+  for i,key in Supplies.FarmWateringOrder do add(key,false,i) end
+  farmCards.CanvasPosition=Vector2.zero
+ end
+ local free=Progression.Capacity(player)-Rules.BagUsed(player)
+ for _,entry in farmRows do
+  local available
+  if entry.Trade then
+   local stock=farmBag:FindFirstChild("Produce:"..trade.Crop)
+   local amount=stock and stock.Value or 0
+   available=not trade.Claimed and amount>=trade.Count and free+trade.Count>=1
+   entry.Cost.Text=trade.Claimed and "Traded this visit" or UI.Requirement(trade.Count.." "..farmCatalog.Crops[trade.Crop].Produce,amount<trade.Count)
+  else
+   local price=math.ceil(entry.Can.Gems/2)
+   available=gems>=price and free>=1
+   entry.Cost.Text=UI.GemText(tostring(price),gems<price).."  •  Half price"
+  end
+  entry.Row.BackgroundColor3=available and UI.Colors.Accent or UI.Colors.Row
+ end
+end
 local buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name="BuyMerchantOffer"
 local function layout()
  local viewport=gui.AbsoluteSize;if viewport.X<100 or viewport.Y<100 then return end
  local dwarf=current and current.Kind=="Dwarf"
+ if current and current.Farm then
+  local width=math.min(640,viewport.X-24)
+  local height=math.min(520,viewport.Y-52)
+  local columns=width>=500 and 2 or 1
+  panel.Size=UDim2.fromOffset(width,height);panel.Position=UDim2.fromScale(.5,.5)
+  panel.CloseMerchant.Position=UDim2.new(1,-46,0,6)
+  farmGrid.CellSize=UDim2.fromOffset(math.floor((width-30-(columns-1)*8)/columns),80)
+  farmGrid.FillDirectionMaxCells=columns
+  local scale=panel:FindFirstChildOfClass("UIScale")
+  if scale then scale.Scale=1 end
+  return
+ end
  local width=dwarf and 550 or math.min(800,viewport.X-24)
  local offers=Supplies.FarmMode and 1 or 3
  local columns=width>=560 and offers or 1
@@ -68,11 +127,13 @@ end
 show=function()
  if not current then return end
  local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or Supplies.FarmMode and "PedlarTeleportCrystal" or "PedlarEnergyDrink"]
- cards.Visible=not dwarf;buy.Visible=dwarf;treasure.Visible=dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
+ cards.Visible=not dwarf and not current.Farm;farmCards.Visible=current.Farm==true
+ buy.Visible=dwarf;treasure.Visible=dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
  local gems=player:GetAttribute("Gems") or 0
  local short=gems<definition.GemPrice
  message.Text=UI.WalletText(compact(player.leaderstats.Cash.Value),compact(gems)).."  •  Bag "..Rules.BagUsed(player).."/"..Progression.Capacity(player)
+ if current.Farm then farmOffers(gems);layout();return end
  current.CanBuy=not current.Reserved
  local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for "..UI.GemText(compact(definition.GemPrice),short)
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
@@ -112,6 +173,12 @@ for _,folder in {player:WaitForChild("Inventory"),player:WaitForChild("Miners"),
  end
  for _,value in folder:GetChildren() do added(value) end
  folder.ChildAdded:Connect(added);folder.ChildRemoved:Connect(function() if current then show() end end)
+end
+if farmBag then
+ for _,stock in farmBag:GetChildren() do stock.Changed:Connect(function() if current and current.Farm then show() end end) end
+ for _,key in Supplies.FarmWateringOrder do
+  player:GetAttributeChangedSignal(key):Connect(function() if current and current.Farm then show() end end)
+ end
 end
 for _,value in {player:WaitForChild("Warehouse"):WaitForChild("Coal"),player:WaitForChild("leaderstats"):WaitForChild("Cash")} do
  value.Changed:Connect(function() if current then show() end end)
