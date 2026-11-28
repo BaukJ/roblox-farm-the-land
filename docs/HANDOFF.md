@@ -1,3 +1,9 @@
+## 28 November 2026 - Close pickaxe shop after tutorial purchase
+
+The successful Wooden pickaxe purchase that completes the first checklist objective now sends a specific feedback cue; the client closes the Pickaxe shop and shows the normal purchase confirmation. Other purchases and failed attempts do not close the shop.
+
+RunCore, including the purchase transaction assertion, and Luau compilation passed. The tracked place was rebuilt. The connected Studio sessions were for other projects, so no Studio sync or visual review was performed. No draft save, publication or push.
+
 ## 28 November 2026 - Welcome and crown feedback
 
 The welcome card body is now only “Complete the tutorial for a special prize”; its title and death warning remain. Crown rank changes use the existing top-of-screen feedback notification, with the new rank's speed/energy bonus or a top-three loss message. The first-crown full-screen tutorial was removed. Updated the accepted design and source harness expectations.

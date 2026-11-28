@@ -10227,9 +10227,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   return
  end
  Controller.Stop(player)
- local message
+ local message;local tutorialPickaxePurchase=false
  if category==&quot;ForestTrade&quot; then message=require(script.Parent.ForestService).Trade(player,id)
- elseif category==&quot;Pickaxes&quot; then message=Shop.BuyOrEquip(player,id)
+ elseif category==&quot;Pickaxes&quot; then message,tutorialPickaxePurchase=Shop.BuyOrEquip(player,id)
  elseif category==&quot;EquipPickaxe&quot; then message=Shop.Equip(player,id)
  elseif category==&quot;Upgrades&quot; then
   local saveNow
@@ -10270,7 +10270,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;EditMiner&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.EditMiner(player,id,key) else message=&quot;Visit the miners shop.&quot; end
  end
- if message then feedback:FireClient(player,message) end
+ if message then feedback:FireClient(player,message,tutorialPickaxePurchase and &quot;TutorialPickaxeBought&quot; or nil) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08) then return end
@@ -10661,9 +10661,10 @@ function Shop.BuyOrEquip(player, id)
  if not paid then return paymentError end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
  player:SetAttribute(&quot;QuestBought_&quot;..id,(player:GetAttribute(&quot;QuestBought_&quot;..id) or 0)+1)
+ local tutorialPickaxePurchase=id==&quot;Wooden&quot; and player:GetAttribute(&quot;ChecklistStep&quot;)==1
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;1 then player:SetAttribute(&quot;TutorialStep&quot;,1) end
  ChecklistService.Record(player,id)
- return definition.Name..&quot; pickaxe bought and equipped!&quot;
+ return definition.Name..&quot; pickaxe bought and equipped!&quot;,tutorialPickaxePurchase
 end
 
 function Shop.Near(player, name)
@@ -16766,6 +16767,7 @@ local localToast=Instance.new(&quot;BindableEvent&quot;);localToast.Name=&quot;L
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue==&quot;LevelLocked&quot; and payload==&quot;Halloween&quot; then open(&quot;HalloweenLocked&quot;);return end
  if cue==&quot;SantaGift&quot; or cue==&quot;AdventGift&quot; or cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
+ if cue==&quot;TutorialPickaxeBought&quot; and mode==&quot;Pickaxes&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
  if cue==&quot;GemsAwarded&quot; then message=message..&quot;  •  &quot;..UI.GemText(compact(payload),false,true) end
  showToast(message)

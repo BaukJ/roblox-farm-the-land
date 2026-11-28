@@ -83,9 +83,10 @@ function Shop.BuyOrEquip(player, id)
  if not paid then return paymentError end
  local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
  player:SetAttribute("QuestBought_"..id,(player:GetAttribute("QuestBought_"..id) or 0)+1)
+ local tutorialPickaxePurchase=id=="Wooden" and player:GetAttribute("ChecklistStep")==1
  if (player:GetAttribute("TutorialStep") or 0)<1 then player:SetAttribute("TutorialStep",1) end
  ChecklistService.Record(player,id)
- return definition.Name.." pickaxe bought and equipped!"
+ return definition.Name.." pickaxe bought and equipped!",tutorialPickaxePurchase
 end
 
 function Shop.Near(player, name)

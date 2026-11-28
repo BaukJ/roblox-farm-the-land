@@ -179,9 +179,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   return
  end
  Controller.Stop(player)
- local message
+ local message;local tutorialPickaxePurchase=false
  if category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
- elseif category=="Pickaxes" then message=Shop.BuyOrEquip(player,id)
+ elseif category=="Pickaxes" then message,tutorialPickaxePurchase=Shop.BuyOrEquip(player,id)
  elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
  elseif category=="Upgrades" then
   local saveNow
@@ -222,7 +222,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EditMiner" then
   if Shop.Near(player,"MinersShop") then message=Economy.EditMiner(player,id,key) else message="Visit the miners shop." end
  end
- if message then feedback:FireClient(player,message) end
+ if message then feedback:FireClient(player,message,tutorialPickaxePurchase and "TutorialPickaxeBought" or nil) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08) then return end

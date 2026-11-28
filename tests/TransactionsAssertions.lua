@@ -156,7 +156,11 @@ end
 Shop.Equip=function() end
 near="PickaxeShop"
 p.leaderstats.Cash.Value=10
-attrs.TutorialStep=0;Shop.BuyOrEquip(p,"Wooden");assert(attrs.TutorialStep==1,"Paid pickaxe purchase advances introduction");Shop.BuyOrEquip(p,"Wooden")
+attrs.ChecklistStep=1;attrs.TutorialStep=0
+local tutorialPickaxeMessage,tutorialPickaxe=Shop.BuyOrEquip(p,"Wooden")
+assert(tutorialPickaxe and tutorialPickaxeMessage=="Wooden pickaxe bought and equipped!" and attrs.ChecklistStep==2,"Successful tutorial pickaxe purchase is identified and advances the checklist")
+assert(attrs.TutorialStep==1,"Paid pickaxe purchase advances introduction")
+local _,ordinaryPickaxe=Shop.BuyOrEquip(p,"Wooden");assert(not ordinaryPickaxe,"Later purchases do not trigger tutorial shop closure")
 assert(p.leaderstats.Cash.Value==0 and #p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Wooden tools must always cost five and count only paid purchases")
 Shop.BuyOrEquip(p,"Wooden");assert(#p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Failed purchase cannot count for a quest")
 print("PASS upgrade resource/cash/cap checks, bag-first payments, warehouse sales isolation, death losses and paid wooden tools")
