@@ -53,6 +53,10 @@ Wheat starts at 10 coins. Grain seed prices grow 6× in the early tiers, 7× fro
 
 Blueberry costs 5,000 coins, between Rye at 2,160 and Rice at 12,960. Apple costs 1,000,000, between Blackberry at 625,000 and Gooseberry at 3,125,000. Lifetime gross sales are about 1.9× the seed price for bushes and 2.4× for trees. Their longer lives mean fewer planting actions per harvest, and their larger footprints limit the number that can produce at once. The highest seed prices fit under the 1 trillion coin wallet cap.
 
+Harvest upgrades add one picking per rank to a crop, with caps of two for grains, five for bushes and ten for trees. The first rank costs 25 Rebirth Tokens and prices multiply by 2.6 per rank before rounding. Plants ripen again between pickings without needing another seed.
+
+Global sale upgrades add 0.5 percentage points per rank to the Sell stall payout, up to +100%. The first rank costs 20 Rebirth Tokens and prices multiply by 1.065 per rank before rounding. The stall compares the per-crop sale price with the boosted price and rounds each crop subtotal to whole coins. Farmers use their own sale payouts.
+
 First rebirth requires 10 million earned coins. Its five tokens can fund one yield rank and one sale-price rank on a chosen crop. With one grain retained for replanting, this produces about 2.2× the coins per plot on that crop. As a late-game example, ten established Sun Rice plots need twelve full harvests to fund Moon Millet from zero cash. One price rank and one yield rank on Sun Rice cut that to six. This estimate excludes trips to Sell and time to establish the field.
 
 Farm daily chests pay 30 or 60 coins, and the ten-quest chest pays 120. Gem items, plot expansion, Run, bag upgrades, and farmer prices were reviewed at their current values. Farmers already need rebirth, and capacity and speed purchases compete with seed investment. Coin pack amounts require configured product IDs.

@@ -160,6 +160,21 @@ for i=13,#trees do
 end
 assert(Catalog.RebirthTokens(Catalog.RebirthMinimum)==5)
 assert(Catalog.BonusCost(0,"Price")+Catalog.BonusCost(0,"Yield")==5)
+for category,cap in {Grains=2,Bushes=5,Saplings=10} do
+	for _,crop in Catalog.Order[category] do
+		assert(Catalog.BonusCap(crop,"Harvest")==cap)
+		assert(Catalog.Harvests(crop)==crop.Harvests)
+		assert(Catalog.Harvests(crop,1)==crop.Harvests+1)
+		assert(Catalog.Harvests(crop,cap+1)==crop.Harvests+cap)
+	end
+end
+assert(Catalog.BonusCost(0,"Harvest")>=8*Catalog.BonusCost(0,"Yield"))
+assert(Catalog.BonusCost(2,"Harvest")>2*Catalog.BonusCost(1,"Harvest"))
+assert(Catalog.GlobalSaleMaxRank==200 and Catalog.GlobalSalePercent(1)==.5)
+assert(Catalog.GlobalSalePercent(201)==100 and Catalog.GlobalSalePercent()==0)
+assert(Catalog.GlobalSaleCost(100)>10*Catalog.GlobalSaleCost(50))
+assert(Catalog.SaleAmount(5,100,0)==500 and Catalog.SaleAmount(5,100,1)==503)
+assert(Catalog.SaleAmount(5,100,200)==1000)
 assert(grainRate(Catalog.Crops.Sorghum,1,1)>2.19*grainRate(Catalog.Crops.Sorghum,0,0))
 assert(Catalog.Order.Bushes[1].Harvests==3)
 for category,range in {Bushes={3,10},Saplings={10,20}} do

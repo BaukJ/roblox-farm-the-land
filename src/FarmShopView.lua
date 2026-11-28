@@ -47,18 +47,18 @@ local function duration(seconds)
 	return table.concat(units," ")
 end
 
-local bonusKinds={"Price","Yield"}
+local bonusKinds={"Price","Yield","Harvest"}
 local function bonusRank(player,crop,kind)
 	return player:GetAttribute(Catalog.BonusAttributes[kind]..crop.Id) or 0
 end
 
-local function bonusAvailable(player,rank,kind)
-	return rank<Catalog.BonusMaxRank and (player:GetAttribute("RebirthTokens") or 0)>=Catalog.BonusCost(rank,kind)
+local function bonusAvailable(player,crop,rank,kind)
+	return rank<Catalog.BonusCap(crop,kind) and (player:GetAttribute("RebirthTokens") or 0)>=Catalog.BonusCost(rank,kind)
 end
 
 local function watchBonuses(object,player,crop,update)
 	local connections={}
-	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"RebirthTokens"} do
+	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"RebirthTokens"} do
 		table.insert(connections,player:GetAttributeChangedSignal(attribute):Connect(update))
 	end
 	object.Destroying:Once(function()
@@ -118,22 +118,25 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 
 	if upgrade then
 		for index,kind in bonusKinds do
-			local button=UI.Button(card,"",UDim2.new(.5,-22,0,94),UDim2.new((index-1)*.5,index==1 and 16 or 6,0,94),function()
+			local harvest=kind=="Harvest"
+			local size=harvest and UDim2.new(1,-32,0,78) or UDim2.new(.5,-22,0,94)
+			local position=harvest and UDim2.fromOffset(16,198) or UDim2.new((index-1)*.5,index==1 and 16 or 6,0,94)
+			local button=UI.Button(card,"",size,position,function()
 				upgrade(crop.Id,kind)
 			end)
 			button.Name=kind
 			button.TextSize=14
 			watchBonuses(button,player,crop,function()
 				local rank=bonusRank(player,crop,kind)
-				local available=bonusAvailable(player,rank,kind)
-				local maxed=rank>=Catalog.BonusMaxRank
+				local available=bonusAvailable(player,crop,rank,kind)
+				local maxed=rank>=Catalog.BonusCap(crop,kind)
 				local function describe(value)
 					return kind=="Price" and (value*10).."%" or (value==0 and "0" or "+"..value)
 				end
 				local progress=describe(rank)
 				if not maxed then progress..=" → "..describe(rank+1) end
 				local cost=maxed and "Max" or Catalog.FormatCoins(Catalog.BonusCost(rank,kind)).." tokens"
-				button.Text=kind.."\n"..progress.."\n"..cost
+				button.Text=(harvest and "Extra harvests" or kind).."\n"..progress.."\n"..cost
 				View.HighlightUpgrade(button,available)
 				button.Interactable=available
 				button.AutoButtonColor=available
@@ -149,7 +152,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		grid.CellSize=UDim2.new(.5,-4,0,58)
 		grid.CellPadding=UDim2.fromOffset(8,8)
 		grid.SortOrder=Enum.SortOrder.LayoutOrder
-		local sellValue,yieldValue
+		local sellValue,yieldValue,harvestValue
 		local definitions=crop and {
 			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
 			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
@@ -181,6 +184,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			value.Font=Enum.Font.GothamBold
 			value.TextXAlignment=Enum.TextXAlignment.Left
 			if index==3 then yieldValue=value end
+			if index==4 then harvestValue=value end
 			if index==5 then sellValue=value end
 		end
 		if crop then
@@ -188,7 +192,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				label.RichText=true
 				label.Text=original==current and original or '<font color="#829495"><s>'..original..'</s></font>  '..current
 			end
-			for _,value in {sellValue,yieldValue} do
+			for _,value in {sellValue,yieldValue,harvestValue} do
 				value.TextScaled=true
 				local limit=Instance.new("UITextSizeConstraint",value)
 				limit.MaxTextSize=16
@@ -196,6 +200,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			watchBonuses(shade,player,crop,function()
 				statValue(sellValue,coins(Catalog.UnitPrice(crop)),coins(rate(player,crop)))
 				statValue(yieldValue,tostring(crop.Yield),tostring(Catalog.Yield(crop,bonusRank(player,crop,"Yield"))))
+				statValue(harvestValue,tostring(crop.Harvests),tostring(Catalog.Harvests(crop,bonusRank(player,crop,"Harvest"))))
 			end)
 			local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
 				UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
@@ -209,7 +214,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		end
 	end
 	local scale=Instance.new("UIScale",card)
-	local height=upgrade and 204 or not crop and (buy and 290 or 234) or buy and 381 or 326
+	local height=upgrade and 292 or not crop and (buy and 290 or 234) or buy and 381 or 326
 	local function resize()
 		local viewport=shade.AbsoluteSize
 		if viewport.X<1 or viewport.Y<1 then return end
@@ -340,25 +345,42 @@ function View.HighlightUpgrade(button,affordable)
 end
 
 function View.CropBonuses(body,player,category,open)
-	local grid=UI.ShopGrid(body,130)
+	local grid=UI.ShopGrid(body,146)
 	grid.LayoutOrder=#body:GetChildren()
 	for _,crop in Catalog.Order[category] do
 		local tile=cropTile(grid,crop,"FarmProduce",64,function() open(crop) end)
 		tile.Name="Bonus_"..crop.Id
 		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,26),UDim2.fromOffset(4,70),14)
-		local summary=UI.Text(tile,"",UDim2.new(1,-8,0,25),UDim2.fromOffset(4,99),12)
+		local summary=UI.Text(tile,"",UDim2.new(1,-8,0,42),UDim2.fromOffset(4,96),12)
 		summary.Name="Boosts"
 		watchBonuses(tile,player,crop,function()
 			local price=bonusRank(player,crop,"Price")
 			local yield=bonusRank(player,crop,"Yield")
-			summary.Text="Price "..(price*10).."%  •  Yield "..(yield==0 and "0" or "+"..yield)
-			View.HighlightUpgrade(tile,bonusAvailable(player,price,"Price") or bonusAvailable(player,yield,"Yield"))
+			local harvest=bonusRank(player,crop,"Harvest")
+			summary.Text="Price +"..(price*10).."%  •  Yield +"..yield.."\nHarvests +"..harvest
+			View.HighlightUpgrade(tile,bonusAvailable(player,crop,price,"Price") or bonusAvailable(player,crop,yield,"Yield") or bonusAvailable(player,crop,harvest,"Harvest"))
 		end)
 	end
 end
 
 function View.Sell(context,id)
-	local bag=context.Player.FarmBag
+	local player=context.Player
+	local bag=player.FarmBag
+	local globalRank=player:GetAttribute(Catalog.GlobalSaleAttribute) or 0
+	local function quote(crop,count)
+		local base=rate(player,crop)
+		local price=coins(base)
+		if globalRank>0 then
+			local boosted=base*(1+Catalog.GlobalSalePercent(globalRank)/100)
+			local compact=require(Shared.NumberFormat).Compact
+			local function unitLabel(value)
+				if value>=1000 then return "◉ "..compact(value,5) end
+				return "◉ "..(string.format("%.3f",value):gsub("0+$",""):gsub("%.$",""))
+			end
+			price=unitLabel(base).." → "..unitLabel(boosted)
+		end
+		return price,Catalog.SaleAmount(base,count,globalRank)
+	end
 	local hint=UI.Text(context.Footer,"",UDim2.new(1,0,0,22),nil,13)
 	local amount,total=0,0
 	local function refreshHint()
@@ -387,9 +409,9 @@ function View.Sell(context,id)
 		UI.Button(context.Footer,"Close",UDim2.new(.32,-6,0,44),UDim2.fromOffset(0,26),function() context.Navigate(nil) end)
 		UI.Slider(controls,function() return 0,stock.Value,amount end,function(n)
 			amount=n
-			local each=rate(context.Player,crop)
-			total=n*each
-			label.Text=n.." / "..stock.Value.."  •  "..coins(each).." each"
+			local each
+			each,total=quote(crop,n)
+			label.Text=n.." / "..stock.Value.."  •  "..each.." each"
 			button.Text="Sell "..n.."  •  "..coins(total)
 			button.BackgroundColor3=n>0 and UI.Colors.Accent or UI.Colors.Row
 			refreshHint()
@@ -400,14 +422,14 @@ function View.Sell(context,id)
 			for _,crop in Catalog.Order[category] do
 				local n=bag["Produce:"..crop.Id].Value
 				if n<1 then continue end
-				local each=rate(context.Player,crop)
+				local each,subtotal=quote(crop,n)
 				amount+=n
-				total+=n*each
+				total+=subtotal
 				local row=UI.Button(grid,"",UDim2.new(),nil,function() context.Navigate(crop.Id) end)
 				row.Name="SellCrop_"..crop.Id
 				row.LayoutOrder=#grid:GetChildren()
 				icon(row,crop,"FarmProduce",78)
-				UI.Text(row,crop.Produce.."  •  "..coins(each).." each\n"..n.."  •  "..coins(each*n),UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),13)
+				UI.Text(row,crop.Produce.."\n"..each.." each\n"..n.."  •  "..coins(subtotal),UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),13)
 			end
 		end
 		if amount==0 then

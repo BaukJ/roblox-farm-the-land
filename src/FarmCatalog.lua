@@ -158,7 +158,28 @@ end
 
 Catalog.RebirthMinimum=10000000
 Catalog.BonusMaxRank=60
-Catalog.BonusAttributes={Price="SellBonus_",Yield="YieldBonus_"}
+Catalog.BonusAttributes={Price="SellBonus_",Yield="YieldBonus_",Harvest="HarvestBonus_"}
+Catalog.BonusFields={Price="Bonuses",Yield="YieldBonuses",Harvest="HarvestBonuses"}
+local harvestCaps={Grains=2,Bushes=5,Saplings=10}
+Catalog.GlobalSaleMaxRank=200
+Catalog.GlobalSaleAttribute="GlobalSaleRank"
+
+function Catalog.BonusCap(crop,kind)
+	return kind=="Harvest" and (crop.Candy and 0 or harvestCaps[crop.Category]) or Catalog.BonusMaxRank
+end
+function Catalog.Harvests(crop,rank)
+	return crop.Harvests+math.clamp(rank or 0,0,Catalog.BonusCap(crop,"Harvest"))
+end
+function Catalog.GlobalSaleCost(rank)
+	return math.ceil(20*1.065^rank)
+end
+function Catalog.GlobalSalePercent(rank)
+	return math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)/2
+end
+function Catalog.SaleAmount(basePrice,quantity,globalRank)
+	local rank=math.clamp(globalRank or 0,0,Catalog.GlobalSaleMaxRank)
+	return math.round(basePrice*quantity*(200+rank)/200)
+end
 function Catalog.Yield(crop,rank)
 	return crop.Yield+(rank or 0)
 end
@@ -167,6 +188,7 @@ function Catalog.RebirthTokens(earnedCoins)
 	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
 end
 function Catalog.BonusCost(rank,kind)
+	if kind=="Harvest" then return math.ceil(25*2.6^rank) end
 	return math.ceil((kind=="Yield" and 3 or 2)*1.65^rank)
 end
 function Catalog.Round(value)

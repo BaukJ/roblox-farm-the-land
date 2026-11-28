@@ -31,7 +31,7 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
@@ -41,6 +41,7 @@ local function setState(p, runtime)
 	p:SetAttribute("FarmTutorial",Tutorial.Step(data))
 	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
 	p:SetAttribute("RebirthTokens",data.Tokens)
+	p:SetAttribute(Catalog.GlobalSaleAttribute,data.GlobalSaleRank)
 	p:SetAttribute("Rebirths",data.Rebirths)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
 	for _,worker in FarmerCatalog.Order do
@@ -69,7 +70,8 @@ local function read(p)
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
-	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
 	Tutorial.Restore(data,bunch(p,"Seed","Wheat").Value,bunch(p,"Produce","Wheat").Value)
 	local extras={}
@@ -220,9 +222,10 @@ function Farms.Bind(p,folder,map)
 	if not folder then return end
 	local data=read(p)
 	for kind,prefix in Catalog.BonusAttributes do
-		local bonuses=kind=="Price" and data.Bonuses or data.YieldBonuses
+		local bonuses=data[Catalog.BonusFields[kind]]
 		for id,rank in bonuses do
-			if Catalog.Crops[id] and Rules.Integer(rank,Catalog.BonusMaxRank) then p:SetAttribute(prefix..id,rank)
+			local crop=Catalog.Crops[id]
+			if crop and not crop.Candy and Rules.Integer(rank,Catalog.BonusCap(crop,kind)) then p:SetAttribute(prefix..id,rank)
 			else bonuses[id]=nil end
 		end
 	end
@@ -249,7 +252,7 @@ function Farms.Bind(p,folder,map)
 		local free=true
 		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
-		entry.Left=math.min(entry.Left,crop.Harvests)
+		entry.Left=math.min(entry.Left,Catalog.Harvests(crop,data.HarvestBonuses[crop.Id]))
 		if type(entry.WetAt)=="number" and entry.WetAt>=0 and entry.WetAt<=workspace:GetServerTimeNow() then
 			entry.WetSource=cans[entry.WetSource] and entry.WetSource or "WateringCanUses"
 		else
@@ -409,8 +412,15 @@ function Farms.Water(p)
 	setState(p,runtime)
 end
 
-local function newCrop(crop,now)
-	return {Kind=crop.Id,Started=now,GrowAt=now+crop.Grow,ReadyAt=now+crop.Grow+crop.Ripen,Left=crop.Harvests}
+local function newCrop(data,crop,now)
+	local rank=data.HarvestBonuses[crop.Id]
+	if crop.Id=="Wheat" and Tutorial.Step(data)<Tutorial.Complete then rank=0 end
+	return {Kind=crop.Id,Started=now,GrowAt=now+crop.Grow,ReadyAt=now+crop.Grow+crop.Ripen,Left=Catalog.Harvests(crop,rank)}
+end
+
+local function regrow(entry,crop,now)
+	entry.Left-=1
+	entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
 end
 
 function Farms.Plant(p)
@@ -437,7 +447,7 @@ function Farms.Plant(p)
 	end
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
-	local entry=newCrop(crop,now)
+	local entry=newCrop(data,crop,now)
 	data.Crops[tostring(id)]=entry
 	occupy(runtime,id,footprint)
 	Visual.Crop(runtime,id,entry)
@@ -487,8 +497,7 @@ function Farms.Harvest(p)
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	bunch(p,"Produce",crop.Id).Value+=yield
-	entry.Left-=1
-	if entry.Left==0 then
+	if entry.Left==1 then
 		for _,index in Plots.Footprint(id,crop.Category) do
 			runtime.Occupied[index]=nil
 			cell(runtime,index):SetAttribute("PlantOccupied",nil)
@@ -498,7 +507,7 @@ function Farms.Harvest(p)
 		end
 		data.Crops[key]=nil
 	else
-		entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
+		regrow(entry,crop,now)
 	end
 	Visual.Crop(runtime,id,data.Crops[key])
 	Quests.Record(p,"Harvest",nil,1)
@@ -539,7 +548,7 @@ function Farms.Sell(p,id,quantity)
 		if amount<=0 then continue end
 		stock.Value-=amount
 		count+=amount
-		total+=Catalog.UnitPrice(crop,runtime.Data.Bonuses[cropId])*amount
+		total+=Catalog.SaleAmount(Catalog.UnitPrice(crop,data.Bonuses[cropId]),amount,data.GlobalSaleRank)
 		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
 	if count==0 then
@@ -562,16 +571,38 @@ function Farms.Bonus(p,id,kind)
 	local runtime=active[p]
 	kind=kind==nil and "Price" or kind
 	local prefix=Catalog.BonusAttributes[kind]
-	if not runtime or not Catalog.Crops[id] or not prefix then return end
+	local crop=Catalog.Crops[id]
+	if not runtime or not crop or crop.Candy or not prefix then return end
 	local data=runtime.Data
-	local bonuses=kind=="Price" and data.Bonuses or data.YieldBonuses
+	local bonuses=data[Catalog.BonusFields[kind]]
 	local rank=bonuses[id] or 0
-	if rank>=Catalog.BonusMaxRank then return "Maximum "..kind:lower().." bonus." end
+	if rank>=Catalog.BonusCap(crop,kind) then return "Maximum "..kind:lower().." bonus." end
 	local price=Catalog.BonusCost(rank,kind)
 	if data.Tokens<price then return "You need more Rebirth Tokens." end
 	data.Tokens-=price
 	bonuses[id]=rank+1
+	if kind=="Harvest" and (id~="Wheat" or Tutorial.Step(data)>=Tutorial.Complete) then
+		for key,entry in data.Crops do
+			if entry.Kind==id then
+				entry.Left+=1
+				Visual.Crop(runtime,tonumber(key),entry)
+			end
+		end
+	end
 	p:SetAttribute(prefix..id,rank+1)
+	setState(p,runtime)
+end
+
+function Farms.BuyGlobalSale(p)
+	local runtime=active[p]
+	if not runtime then return end
+	local data=runtime.Data
+	local rank=data.GlobalSaleRank
+	if rank>=Catalog.GlobalSaleMaxRank then return "Maximum sale price bonus." end
+	local cost=Catalog.GlobalSaleCost(rank)
+	if data.Tokens<cost then return "You need more Rebirth Tokens." end
+	data.Tokens-=cost
+	data.GlobalSaleRank+=1
 	setState(p,runtime)
 end
 
@@ -661,10 +692,17 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local crop=entry and Catalog.Crops[entry.Kind]
 	if not data.FarmerPlots[key] or not crop or crop.Category~="Grains" or entry.ReadyAt>Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]) or data.FarmerSales[farmerId] then return end
 	Visual.Harvest(runtime,id)
-	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])-1
-	data.Crops[key]=newCrop(crop,Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]))
-	data.Crops[key].WetAt=entry.WetAt
-	data.Crops[key].WetSource=entry.WetSource
+	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
+	local cropTime=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+	if entry.Left>1 then
+		regrow(entry,crop,cropTime)
+	else
+		-- Reserve one grain for the next planting only after the last harvest.
+		count-=1
+		local nextCrop=newCrop(data,crop,cropTime)
+		nextCrop.WetAt,nextCrop.WetSource=entry.WetAt,entry.WetSource
+		data.Crops[key]=nextCrop
+	end
 	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
 	Visual.Crop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
@@ -789,8 +827,9 @@ function Farms.Reset(p)
 	local runtime=active[p]
 	if not runtime then return false end
 	resetFields(p,runtime)
-	for id in runtime.Data.Bonuses do p:SetAttribute("SellBonus_"..id,nil) end
-	for id in runtime.Data.YieldBonuses do p:SetAttribute("YieldBonus_"..id,nil) end
+	for kind,prefix in Catalog.BonusAttributes do
+		for id in runtime.Data[Catalog.BonusFields[kind]] do p:SetAttribute(prefix..id,nil) end
+	end
 	runtime.Data=newData()
 	refreshFrontier(runtime)
 	p:SetAttribute("FarmPaidCoins",0)

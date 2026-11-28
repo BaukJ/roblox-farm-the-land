@@ -70,4 +70,16 @@ for _,id in {"CrimsonSpelt","OpalSorghum","DragonAmaranth"} do
 	assert(seeds>=13 and colorCount==3,id)
 	assert(#field:GetChildren()>2*#preview:GetChildren(),id)
 end
-print("PASS: 15 bush and 3 late tree fruit attachments, plus late grain field models and previews")
+for _,crop in catalog.Order.Grains do
+	local field=roblox.Instance.new("Model")
+	grain.Field(field,crop,frame.Position)
+	local stems,harvestable=0,{}
+	for _,part in field:GetChildren() do
+		if part.Name=="Fruit" then table.insert(harvestable,part) end
+		if part.Name=="Growth" then stems+=1 end
+	end
+	assert(#harvestable>0 and stems>0,crop.Id)
+	for _,part in harvestable do part:Destroy() end
+	assert(#field:GetChildren()==stems,crop.Id.." must keep its stems after harvesting")
+end
+print("PASS: attached fruit, late crop previews, and separate grain stems on all field models")
