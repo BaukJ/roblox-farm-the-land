@@ -1076,6 +1076,7 @@ remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue=="SantaGift" or cue=="AdventGift" or cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
  if cue=="TutorialPickaxeBought" and mode=="Pickaxes" then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if cue=="TutorialSaleCompleted" and mode=="Sell" then benchMode=nil;dismissedShop=nearShop;open(nil) end
+ if cue=="TutorialContinuousMiningBought" and mode=="Temple" then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  if cue=="GemsAwarded" then message=message.."  •  "..UI.GemText(compact(payload),false,true) end
  showToast(message)

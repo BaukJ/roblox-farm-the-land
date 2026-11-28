@@ -1,3 +1,9 @@
+## 28 November 2026 - Close Temple after tutorial upgrade
+
+Successful purchase of Continuous Mining during checklist step4 now returns a tutorial completion cue. The client closes the Temple screen and keeps the ordinary purchase confirmation; unsuccessful or later purchases do not trigger it.
+
+RunCore, including the active Continuous Mining purchase assertion, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
 ## 28 November 2026 - Tutorial level and sale flow
 
 Level2 now requires32 total XP; levels3+ retain their existing thresholds. With the Wooden checklist reward and Double XP, five Clay hits reach at most30 XP, so the first level-up waits until the sixth hit completes Mine6 Clay. The Sell All tutorial completion now returns a server cue that closes the entire Sell screen after the sale succeeds.

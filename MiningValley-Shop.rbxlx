@@ -10247,9 +10247,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if tutorialPickaxePurchase then tutorialCue=&quot;TutorialPickaxeBought&quot; end
  elseif category==&quot;EquipPickaxe&quot; then message=Shop.Equip(player,id)
  elseif category==&quot;Upgrades&quot; then
-  local saveNow
-  message,saveNow=Shop.BuyUpgrade(player,id)
+  local saveNow,tutorialUpgrade
+  message,saveNow,tutorialUpgrade=Shop.BuyUpgrade(player,id)
   if saveNow then task.spawn(Profiles.Save,player,false) end
+  if tutorialUpgrade then tutorialCue=&quot;TutorialContinuousMiningBought&quot; end
  elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category==&quot;GemPack&quot; then message=Commerce.RequestGemPack(player,id)
  elseif category==&quot;SpecialPickaxe&quot; then message=Commerce.RequestPickaxe(player,id)
@@ -10729,8 +10730,10 @@ function Shop.BuyUpgrade(player, id)
  if not paid then return reason end
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute(&quot;QuestTemple&quot;,(player:GetAttribute(&quot;QuestTemple&quot;) or 0)+1) end
+ local checklistStep=player:GetAttribute(&quot;ChecklistStep&quot;)
  ChecklistService.Record(player,id)
-	return definition.Name .. &quot; upgraded to level &quot; .. (level + 1) .. &quot;!&quot;
+	local tutorialUpgrade= id==&quot;ContinuousMining&quot; and checklistStep==4 and player:GetAttribute(&quot;ChecklistStep&quot;)~=checklistStep
+	return definition.Name .. &quot; upgraded to level &quot; .. (level + 1) .. &quot;!&quot;,nil,tutorialUpgrade
 end
 
 function Shop.Sell(player, selection, source)
@@ -16796,6 +16799,7 @@ remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue==&quot;SantaGift&quot; or cue==&quot;AdventGift&quot; or cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
  if cue==&quot;TutorialPickaxeBought&quot; and mode==&quot;Pickaxes&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if cue==&quot;TutorialSaleCompleted&quot; and mode==&quot;Sell&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
+ if cue==&quot;TutorialContinuousMiningBought&quot; and mode==&quot;Temple&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
  if cue==&quot;GemsAwarded&quot; then message=message..&quot;  •  &quot;..UI.GemText(compact(payload),false,true) end
  showToast(message)

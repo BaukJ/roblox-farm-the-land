@@ -121,6 +121,10 @@ attrs.ChecklistStep=3;p.Inventory.Clay.Value=6
 local tutorialSaleMessage,tutorialSale=Mining.Sell(p,{}, {Clay=6},"Bag")
 assert(tutorialSale and tutorialSaleMessage=="Sold ore for ◉ 12" and attrs.ChecklistStep==4,"Completing the tutorial Clay sale is identified for closing the whole Sell screen")
 local _,ordinarySale=Mining.Sell(p,{}, {Copper=1},"Bag");assert(not ordinarySale,"Later sales do not trigger tutorial screen closure")
+near="TempleShop";attrs.ChecklistStep=4;attrs.XP=Progression.XPForLevel(2);p.leaderstats.Cash.Value=1000
+local continuousMessage,continuousSave,continuousTutorial=Shop.BuyUpgrade(p,"ContinuousMining")
+assert(continuousMessage=="Continuous mining upgraded to level 1!" and not continuousSave and continuousTutorial and attrs.ChecklistStep==5,"Tutorial Continuous Mining purchase completes its step and signals screen closure")
+local _,_,ordinaryContinuous=Shop.BuyUpgrade(p,"ContinuousMining");assert(not ordinaryContinuous,"Later temple purchases do not trigger tutorial closure")
 local warehouseBefore=Rules.Count(p.Warehouse);cash=p.leaderstats.Cash.Value
 p.Pickaxes.children={{Name="pick"}};p.Miners.children={{Name="miner"}};p.Placements.children={{Name="installed"}}
 local permanentXP=attrs.XP

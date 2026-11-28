@@ -126,8 +126,10 @@ function Shop.BuyUpgrade(player, id)
  if not paid then return reason end
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute("QuestTemple",(player:GetAttribute("QuestTemple") or 0)+1) end
+ local checklistStep=player:GetAttribute("ChecklistStep")
  ChecklistService.Record(player,id)
-	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
+	local tutorialUpgrade= id=="ContinuousMining" and checklistStep==4 and player:GetAttribute("ChecklistStep")~=checklistStep
+	return definition.Name .. " upgraded to level " .. (level + 1) .. "!",nil,tutorialUpgrade
 end
 
 function Shop.Sell(player, selection, source)
