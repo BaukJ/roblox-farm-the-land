@@ -17,6 +17,9 @@ local profiles={
  GoldenCurrant={6.45,3.8,"9D9C42","currant",{{-.29,.62,-.05,.64,.71,.56},{.2,.41,.13,.75,.67,.61},{.33,.66,-.17,.49,.53,.47}}},
  Huckleberry={5.65,3.45,"426E60","blue",{{0,.46,0,.9,.81,.88},{-.27,.52,-.19,.59,.67,.53},{.27,.64,.13,.58,.59,.58}}},
  Honeyberry={5.05,4.85,"6D8F66","honey",{{-.24,.57,.13,.53,.82,.58},{.24,.53,.1,.54,.75,.54},{0,.72,-.24,.57,.55,.55}}},
+ Lingonberry={6.25,2.45,"385B44","blue",{{-.34,.46,.08,.62,.69,.68},{.28,.5,-.07,.69,.69,.75},{0,.67,-.09,.58,.56,.58}}},
+ Cloudberry={6.85,3.05,"7D913F","aggregate",{{0,.51,0,.95,.66,.73},{-.33,.55,-.14,.52,.8,.52},{.34,.58,.13,.54,.78,.48}}},
+ SeaBuckthorn={6.4,5.05,"688C79","spray",{{-.33,.55,.07,.51,.61,.5},{.22,.64,-.03,.53,.73,.53},{0,.78,-.13,.55,.46,.52},{.32,.36,.17,.42,.45,.51}}},
  Apple={8.7,10.1,"628E43","apple",{{-.26,.64,0,.64,.42,.66},{.27,.64,.05,.62,.44,.67},{0,.8,-.07,.68,.4,.69}}},
  Pear={6.4,11.8,"719653","pear",{{0,.64,0,.91,.35,.77},{-.12,.79,.02,.7,.33,.63},{.08,.91,-.07,.45,.23,.48}}},
  Apricot={8.6,8.8,"879A52","stone",{{-.28,.63,-.08,.61,.4,.59},{.27,.67,.09,.58,.38,.61},{-.07,.81,.17,.52,.37,.55},{.4,.8,-.2,.37,.32,.43}}},
@@ -75,11 +78,21 @@ local function fruit(parent,crop,form,frame,scale,detail,compact)
   add(0,.35*stretch,0,.29,.3,.29,tint)
  elseif form=="currant" or form=="spray" then
   local spray=form=="spray"
+  local points={}
   for i=0,4 do
-   local x=(i%2==0 and -1 or 1)*(spray and (.48-i*.075) or (.22-i*.022))
-   add(x,.46-i*.19,i%2==0 and .08 or -.07,spray and .31 or .43,spray and .31 or .43,.36,i%2==0 and tint or light)
+   local point=V.new((i%2==0 and -1 or 1)*(spray and (.48-i*.075) or (.22-i*.022)),.46-i*.19,i%2==0 and .08 or -.07)
+   add(point.X,point.Y,point.Z,spray and .31 or .43,spray and .31 or .43,.36,i%2==0 and tint or light)
+   table.insert(points,point)
   end
-  add(0,.31,0,.085,.68,.085,hex("947C46"),.2,Enum.PartType.Block)
+  local function stemBetween(a,b)
+   local stemPart=branch(parent,frame,a*scale,b*scale,.065*scale,"Fruit")
+   stemPart:SetAttribute("FruitDetail",true)
+   table.insert(detail,stemPart)
+  end
+  stemBetween(V.new(0,points[1].Y,0),V.new(0,points[#points].Y,0))
+  for _,point in points do
+   stemBetween(V.new(0,point.Y,0),point)
+  end
  elseif form=="cherry" then
   add(-.26,-.13,.07,.57,.55,.56,tint)
   add(.27,.04,-.04,.55,.56,.55,dark)
@@ -123,6 +136,46 @@ end
 
 local lean={Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
 
+local function bushBerry(model,crop,frame,form,leaves,tint,index,outward)
+ local edge,attachment=-math.huge,nil
+ for _,lobe in leaves do
+  local center,radius=lobe[1],lobe[2]
+  local drop=radius.Y*(.08+index%3*.25)
+  local span=V.new(radius.X*outward.X,0,radius.Z*outward.Z).Magnitude
+  local slice=math.sqrt(1-(drop/radius.Y)^2)
+  local surface=center+V.new(radius.X^2*outward.X,0,radius.Z^2*outward.Z)*(slice/span)-V.yAxis*drop
+  local support=surface:Dot(outward)
+  if support>edge then
+   edge=support
+   attachment=surface:Lerp(center,.095)
+  end
+ end
+
+ local right=V.new(-outward.Z,0,outward.X)
+ for _,side in {-1,1} do
+  local leafRoot=attachment+V.yAxis*.08
+  local tip=leafRoot+outward*.37+right*(side*.5)+V.yAxis*(side==1 and .23 or .08)
+  local length=(tip-leafRoot).Magnitude
+  local leafFrame=CF.lookAt((leafRoot+tip)/2,tip,V.yAxis)
+  piece(model,"Growth",frame*leafFrame,V.new(.29,.105,length),tint:Lerp(hex("C4D995"),side==1 and .32 or .14))
+ end
+
+ local position=attachment+outward*.32-V.yAxis*.11
+ local pieces={}
+ fruit(model,crop,form,frame*CF.lookAt(position,position-outward),.69,pieces,false)
+ -- The stem runs from inside the canopy to the first berry, including on sprays.
+ local firstBerry=frame:PointToObjectSpace(pieces[1].CFrame.Position)
+ local stalk=branch(model,frame,attachment,firstBerry,.075,"Fruit")
+ stalk.Color=tint:Lerp(bark,.42)
+ stalk:SetAttribute("FruitDetail",true)
+ table.insert(pieces,stalk)
+ for _,part in pieces do
+  part:SetAttribute("FruitGroup",index+1)
+  part:SetAttribute("FruitPivot",frame*attachment)
+ end
+ return pieces
+end
+
 function Woody.Plant(model,crop,frame,ripe)
  local width,height,green,form,lobes=table.unpack(profiles[crop.Id])
  local tree=crop.Category=="Saplings"
@@ -146,39 +199,27 @@ function Woody.Plant(model,crop,frame,ripe)
  for index=0,count-1 do
   local angle=2*math.pi*index/count+math.pi/13
   local outward=V.new(math.cos(angle),0,math.sin(angle))
+  if not tree then
+   local berries=bushBerry(model,crop,frame,form,leaves,tint,index,outward)
+   if not ripe then for _,part in berries do part.Transparency=1 end end
+   continue
+  end
   local edge,best=-math.huge,nil
   for _,lobe in leaves do
    local center,radius=lobe[1],lobe[2]
    local support=center:Dot(outward)+V.new(radius.X*outward.X,0,radius.Z*outward.Z).Magnitude
    if support>edge then edge,best=support,lobe end
   end
-  local size=tree and .78 or .59
+  local size=.78
   local center=best[1]
   local lip=center+outward*(edge-center:Dot(outward)+size*.14)
-  local drop=best[2].Y*(tree and (.52+index%3*.19) or (.04+index%3*.21))
-  local position=lip-V.yAxis*drop
-  local attachment
-  if not tree then
-   -- Place berries on the actual surface at their height, where the lobe narrows.
-   local radius=best[2]
-   local horizontal=V.new(radius.X*outward.X,0,radius.Z*outward.Z).Magnitude
-   local slice=math.sqrt(1-(drop/radius.Y)^2)
-   local surface=center+V.new(radius.X^2*outward.X,0,radius.Z^2*outward.Z)*(slice/horizontal)-V.yAxis*drop
-   attachment=surface:Lerp(center,.13)
-   position=surface+outward*size*.23
-  end
+  local position=lip-V.yAxis*(best[2].Y*(.52+index%3*.19))
   local pieces={}
   local hang=frame*CF.lookAt(position,position-outward)
   fruit(model,crop,form,hang,size,pieces,not ripe)
-  local top=attachment or center:Lerp(lip,.78)
-  if attachment then
-   for _,part in pieces do part:SetAttribute("FruitPivot",frame*top) end
-  end
-  local tip=tree and position+V.yAxis*size*.25 or position
-  local stalk=branch(model,frame,top,tip,tree and .075 or .055,"Fruit")
-  stalk.Color=tree and bark or tint:Lerp(bark,.46)
+  local top=center:Lerp(lip,.78)
+  local stalk=branch(model,frame,top,position+V.yAxis*size*.25,.075,"Fruit")
   stalk:SetAttribute("FruitDetail",true)
-  if attachment then stalk:SetAttribute("FruitPivot",frame*top) end
   table.insert(pieces,stalk)
   if not ripe then
    for _,part in pieces do part.Transparency=1 end

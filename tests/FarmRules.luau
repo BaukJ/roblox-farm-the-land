@@ -102,18 +102,19 @@ assert(Catalog.RealCropTime(625,longCrop.WetAt,large)==355)
 assert(Catalog.RealCropTime(650,longCrop.WetAt,large)==380)
 assert(not Catalog.Water(longCrop,354,"WateringCanUses",sources))
 local wheat = Catalog.Crops.Wheat
-assert(#Catalog.Order.Bushes==12 and #Catalog.Order.Saplings==12)
+assert(#Catalog.Order.Bushes==15 and #Catalog.Order.Saplings==12)
 local timings={Grains={8,600,3,120},Bushes={55,1800,12,300},Saplings={260,3600,28,900}}
 for category,range in timings do
 	local crops=Catalog.Order[category]
-	local first,last=crops[1],crops[#crops]
+	local originalCount=category=="Bushes" and 12 or #crops
+	local first,last=crops[1],crops[originalCount]
 	assert(first.Grow==range[1] and last.Grow==range[2])
 	assert(first.Ripen==range[3] and last.Ripen==range[4])
-	for index=2,#crops do
+	for index=2,originalCount do
 		local crop,previous=crops[index],crops[index-1]
 		assert(crop.Grow>previous.Grow and crop.Ripen>previous.Ripen)
-		assert(math.abs(crop.Grow-previous.Grow*(range[2]/range[1])^(1/(#crops-1)))<1.3)
-		assert(math.abs(crop.Ripen-previous.Ripen*(range[4]/range[3])^(1/(#crops-1)))<1.3)
+		assert(math.abs(crop.Grow-previous.Grow*(range[2]/range[1])^(1/(originalCount-1)))<1.3)
+		assert(math.abs(crop.Ripen-previous.Ripen*(range[4]/range[3])^(1/(originalCount-1)))<1.3)
 	end
 end
 assert(Catalog.StartingCoins == 10 and wheat.Price == 10 and Catalog.UnitPrice(wheat) * wheat.Yield == 10)

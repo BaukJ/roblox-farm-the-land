@@ -86,6 +86,14 @@ for category,range in timingRanges do
 	end
 end
 
+-- Later bushes keep their own timings so the earlier crops retain their pacing.
+add("Bushes", "Lingonberry", "Lingonberry bush", "Lingonberry", 390625000000, 7, "DF394C")
+add("Bushes", "Cloudberry", "Cloudberry bush", "Cloudberry", 625000000000, 9, "FFAD3C")
+add("Bushes", "SeaBuckthorn", "Sea buckthorn bush", "Sea buckthorn", 975000000000, 10, "EF792B")
+Catalog.Crops.Lingonberry.Grow, Catalog.Crops.Lingonberry.Ripen = 1950, 325
+Catalog.Crops.Cloudberry.Grow, Catalog.Crops.Cloudberry.Ripen = 2120, 350
+Catalog.Crops.SeaBuckthorn.Grow, Catalog.Crops.SeaBuckthorn.Ripen = 2300, 380
+
 function Catalog.PedlarTrade(coins,level,gems,choose)
 	local budget=math.max(60,math.max(0,coins)*.22+math.max(0,level-1)*100)
 	local candidates={}

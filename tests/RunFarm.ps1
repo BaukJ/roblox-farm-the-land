@@ -8,6 +8,8 @@ try {
         & .tools/luau/luau-compile.exe --null $file.FullName | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Luau compile failed for $($file.FullName)" }
     }
+    & .tools/lune/lune.exe run tests/BushModels.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Bush model checks failed' }
     & .tools/lune/lune.exe run tests/BakedFarmMarket.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm bake checks failed' }
 } finally {
