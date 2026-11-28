@@ -135,7 +135,15 @@ local function redraw()
   if kind and not Belt.Has(player,key) then button.BackgroundColor3=Color3.fromRGB(56,61,68);view.ImageTransparency=.65;label.TextColor3=Color3.fromRGB(159,164,171) end
   local hotkey=UI.Text(button,i==10 and "0" or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
   hotkey.Name="Hotkey";hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
-  local stroke=Instance.new("UIStroke");stroke.Name="SelectionBorder";stroke.Thickness=2;stroke.Color=UI.Colors.Gold;stroke.Enabled=false;stroke.Parent=button
+  local marker=Instance.new("Frame")
+  marker.Name="SelectionBorder";marker.BackgroundTransparency=1;marker.BorderSizePixel=0
+  marker.Position=UDim2.fromOffset(2,2);marker.Size=UDim2.new(1,-4,1,-4)
+  marker.ZIndex=button.ZIndex+2;marker.Visible=false;marker.Active=false;marker.Parent=button
+  local markerCorner=Instance.new("UICorner")
+  markerCorner.CornerRadius=UDim.new(0,5);markerCorner.Parent=marker
+  local stroke=Instance.new("UIStroke")
+  stroke.Name="GoldStroke";stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+  stroke.Thickness=1.5;stroke.Color=UI.Colors.Gold;stroke.Parent=marker
   if fraction then UI.Durability(button,fraction) end
   buttons[i]=button
  end
@@ -238,7 +246,7 @@ Run.Heartbeat:Connect(function(dt)
  if nextSignature~=signature and not dragging then signature=nextSignature;redraw() end
  local selected=toolKey(player.Character and player.Character:FindFirstChildOfClass("Tool"))
  for i,button in buttons do
-  button.SelectionBorder.Enabled=slots[i]~="" and slots[i]==selected
+  button.SelectionBorder.Visible=slots[i]~="" and slots[i]==selected
   local label=button:FindFirstChild("Caption");local view=button:FindFirstChildOfClass("ViewportFrame")
   if label and view then
    local caption,_,_,fraction=info(slots[i]);label.Text=caption

@@ -1,3 +1,7 @@
+## 28 November 2026 - Clipped equipped-item outline
+
+Replaced the shortcut tile's outer UIStroke with a thin gold stroke on a 2-pixel inset frame. This keeps the top edge and the first/last scrolling-tile sides visible. The tracked place build passed. `tests/RunCore.ps1` passed its progression, save, energy, shop and source-compilation sections, then stopped at the existing death-chest harness failure (`.tools/DeathChestTests.lua:551`, nil `ReplicatedStorage`). Studio visual review covered Farm the Land's first and last slots; Mining Valley's matching source is backported, but a Mining Valley Studio session was not open for its own visual review. No save or publication.
+
 ## 28 November 2026 - Auto-equip purchased pickaxes
 
 Successful pickaxe purchases equip the bought tier immediately when another tier is active; buying a tier already in use preserves the current equipment. Added transaction assertions for both cases.
@@ -1307,4 +1311,5 @@ User explicitly requested publication. Existing Mining Valley Studio draft publi
 Room 1 and its immediate approaches now collide against the visible cliff surfaces and fixed scenery. Removed 75 hidden cliff shields and rock cores and made 1,070 visible parts solid. Fading signs, moving willow foliage, ore overlays and the water surface remain visual. The main place build and Rojo mapping both set StarterPlayer.CharacterMaxSlopeAngle to 70°.
 
 RunCore, the repeat bake and the before/after part comparison passed. Reopen MiningValley-Shop.rbxlx for the baked changes in Studio Edit. Walking, floor and passage checks are with BaukMaster before extending the change to other rooms.
+
 
