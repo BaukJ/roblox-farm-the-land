@@ -65,7 +65,7 @@ assert(ironUnlocks[1]=="Iron pickaxe" and not table.find(ironUnlocks,"Coal ore")
 assert(table.find(Progression.Unlocks(12),"Coal ore"))
 print("PASS expanded temple ranks, exponential prices, final-rank Diamond gates, and an unlock at every player level")
 
-assert(Config.MaxPlayerLevel==200 and Progression.XPForLevel(2)==22)
+assert(Config.MaxPlayerLevel==200 and Progression.XPForLevel(2)==32 and Progression.XPForLevel(3)==224)
 assert(Progression.UpgradeLevel("Run",1)==3 and Progression.UpgradeLevel("Endurance",1)==6 and Progression.UpgradeLevel("Recovery",1)==20)
 for toolIndex,id in Config.PickaxeOrder do
  local d=Config.Pickaxes[id];local investment=d.Price
@@ -83,7 +83,7 @@ end
 assert(table.find(Progression.Unlocks(10),"Miners workshop and placement"))
 print("PASS 200-level pacing, milestone unlocks, and every pickaxe earns at least four times its full cost")
 
-local starterRunXP=(Config.Capacity-1)*Config.Ores.Clay.XP
+local starterRunXP=10+(Config.Capacity-1)*Config.Ores.Clay.XP
 assert(Progression.XPForLevel(2)<=starterRunXP,"First level-up fits in the first starter run")
 assert(Config.Upgrades.ContinuousMining.RequiredLevel==2)
 local tripValue=(Config.Capacity-1)*Config.Ores.Clay.Value

@@ -179,9 +179,12 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   return
  end
  Controller.Stop(player)
- local message;local tutorialPickaxePurchase=false
+ local message;local tutorialCue
  if category=="ForestTrade" then message=require(script.Parent.ForestService).Trade(player,id)
- elseif category=="Pickaxes" then message,tutorialPickaxePurchase=Shop.BuyOrEquip(player,id)
+ elseif category=="Pickaxes" then
+  local tutorialPickaxePurchase
+  message,tutorialPickaxePurchase=Shop.BuyOrEquip(player,id)
+  if tutorialPickaxePurchase then tutorialCue="TutorialPickaxeBought" end
  elseif category=="EquipPickaxe" then message=Shop.Equip(player,id)
  elseif category=="Upgrades" then
   local saveNow
@@ -211,7 +214,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipSnowball" then message=Drinks.Equip(player,"SnowballTool")
  elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
  elseif category=="EquipEnergyDrink" then message=Drinks.Equip(player)
- elseif category=="Sell" then message=Shop.Sell(player,id,key)
+ elseif category=="Sell" then
+  local tutorialSaleCompleted
+  message,tutorialSaleCompleted=Shop.Sell(player,id,key)
+  if tutorialSaleCompleted then tutorialCue="TutorialSaleCompleted" end
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
  elseif category=="Spanner" then
@@ -222,7 +228,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EditMiner" then
   if Shop.Near(player,"MinersShop") then message=Economy.EditMiner(player,id,key) else message="Visit the miners shop." end
  end
- if message then feedback:FireClient(player,message,tutorialPickaxePurchase and "TutorialPickaxeBought" or nil) end
+ if message then feedback:FireClient(player,message,tutorialCue) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08) then return end

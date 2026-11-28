@@ -1,3 +1,9 @@
+## 28 November 2026 - Tutorial level and sale flow
+
+Level2 now requires32 total XP; levels3+ retain their existing thresholds. With the Wooden checklist reward and Double XP, five Clay hits reach at most30 XP, so the first level-up waits until the sixth hit completes Mine6 Clay. The Sell All tutorial completion now returns a server cue that closes the entire Sell screen after the sale succeeds.
+
+RunCore, including the normal and Double XP tutorial route plus the successful-sale cue, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
 ## 28 November 2026 - Leaderboard tip on first open
 
 The server records the leaderboard introduction only after the popup opens, validating that the player is within 30 studs or using an eligible bench. Proximity alone no longer triggers it. Existing unacknowledged proximity-only triggers migrate back to pending; already acknowledged introductions stay seen.

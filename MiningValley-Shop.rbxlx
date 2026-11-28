@@ -1638,7 +1638,11 @@ return Model
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Progression</string><ProtectedString name="Source">local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return math.max(0,math.floor(90*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-68) end
+function Progression.XPForLevel(level)
+ level=math.clamp(level,1,Config.MaxPlayerLevel)
+ if level==2 then return 32 end
+ return math.max(0,math.floor(90*(level-1)^1.7)-68)
+end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute(&quot;XP&quot;) or 0
  local low,high=1,Config.MaxPlayerLevel
@@ -7904,10 +7908,15 @@ function Service.Sell(player, counter, selection, source)
 	player.leaderstats.Cash.Value += total
  player:SetAttribute(&quot;QuestSold&quot;,(player:GetAttribute(&quot;QuestSold&quot;) or 0)+units)
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;3 then player:SetAttribute(&quot;TutorialStep&quot;,3) end
+ local tutorialSaleCompleted=false
  for name, amount in pairs(selection) do
-  if amount &gt; 0 then ChecklistService.Record(player,&quot;Sell&quot;..name,amount) end
+  if amount &gt; 0 then
+   local checklistStep=player:GetAttribute(&quot;ChecklistStep&quot;)
+   ChecklistService.Record(player,&quot;Sell&quot;..name,amount)
+   if checklistStep==3 and player:GetAttribute(&quot;ChecklistStep&quot;)~=checklistStep then tutorialSaleCompleted=true end
+  end
  end
-	return &quot;Sold ore for ◉ &quot; .. total
+	return &quot;Sold ore for ◉ &quot; .. total,tutorialSaleCompleted
 end
 
 function Service.Cleanup(player) lastHit[player] = nil end
@@ -10230,9 +10239,12 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   return
  end
  Controller.Stop(player)
- local message;local tutorialPickaxePurchase=false
+ local message;local tutorialCue
  if category==&quot;ForestTrade&quot; then message=require(script.Parent.ForestService).Trade(player,id)
- elseif category==&quot;Pickaxes&quot; then message,tutorialPickaxePurchase=Shop.BuyOrEquip(player,id)
+ elseif category==&quot;Pickaxes&quot; then
+  local tutorialPickaxePurchase
+  message,tutorialPickaxePurchase=Shop.BuyOrEquip(player,id)
+  if tutorialPickaxePurchase then tutorialCue=&quot;TutorialPickaxeBought&quot; end
  elseif category==&quot;EquipPickaxe&quot; then message=Shop.Equip(player,id)
  elseif category==&quot;Upgrades&quot; then
   local saveNow
@@ -10262,7 +10274,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;EquipSnowball&quot; then message=Drinks.Equip(player,&quot;SnowballTool&quot;)
  elseif category==&quot;UseEnergyDrink&quot; then message=Commerce.UseDrink(player)
  elseif category==&quot;EquipEnergyDrink&quot; then message=Drinks.Equip(player)
- elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id,key)
+ elseif category==&quot;Sell&quot; then
+  local tutorialSaleCompleted
+  message,tutorialSaleCompleted=Shop.Sell(player,id,key)
+  if tutorialSaleCompleted then tutorialCue=&quot;TutorialSaleCompleted&quot; end
  elseif category==&quot;Miners&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;);message=&quot;Visit the miners shop.&quot; end
  elseif category==&quot;Spanner&quot; then
@@ -10273,7 +10288,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;EditMiner&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=Economy.EditMiner(player,id,key) else message=&quot;Visit the miners shop.&quot; end
  end
- if message then feedback:FireClient(player,message,tutorialPickaxePurchase and &quot;TutorialPickaxeBought&quot; or nil) end
+ if message then feedback:FireClient(player,message,tutorialCue) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08) then return end
@@ -16780,6 +16795,7 @@ remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue==&quot;LevelLocked&quot; and payload==&quot;Halloween&quot; then open(&quot;HalloweenLocked&quot;);return end
  if cue==&quot;SantaGift&quot; or cue==&quot;AdventGift&quot; or cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
  if cue==&quot;TutorialPickaxeBought&quot; and mode==&quot;Pickaxes&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
+ if cue==&quot;TutorialSaleCompleted&quot; and mode==&quot;Sell&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
  if cue==&quot;GemsAwarded&quot; then message=message..&quot;  •  &quot;..UI.GemText(compact(payload),false,true) end
  showToast(message)

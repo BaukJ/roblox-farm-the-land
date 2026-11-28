@@ -117,6 +117,10 @@ cash=p.leaderstats.Cash.Value
 Mining.Sell(p,{}, {Copper=9},"Warehouse");assert(p.Warehouse.Copper.Value==8 and p.leaderstats.Cash.Value==cash)
 Mining.Sell(p,{}, {Copper=1},"Fake");assert(p.leaderstats.Cash.Value==cash)
 Mining.Sell(p,{}, {Copper=2},"Bag");assert(p.Inventory.Copper.Value==5 and p.Warehouse.Copper.Value==8)
+attrs.ChecklistStep=3;p.Inventory.Clay.Value=6
+local tutorialSaleMessage,tutorialSale=Mining.Sell(p,{}, {Clay=6},"Bag")
+assert(tutorialSale and tutorialSaleMessage=="Sold ore for ◉ 12" and attrs.ChecklistStep==4,"Completing the tutorial Clay sale is identified for closing the whole Sell screen")
+local _,ordinarySale=Mining.Sell(p,{}, {Copper=1},"Bag");assert(not ordinarySale,"Later sales do not trigger tutorial screen closure")
 local warehouseBefore=Rules.Count(p.Warehouse);cash=p.leaderstats.Cash.Value
 p.Pickaxes.children={{Name="pick"}};p.Miners.children={{Name="miner"}};p.Placements.children={{Name="installed"}}
 local permanentXP=attrs.XP

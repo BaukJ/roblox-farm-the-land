@@ -1,7 +1,11 @@
 local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return math.max(0,math.floor(90*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-68) end
+function Progression.XPForLevel(level)
+ level=math.clamp(level,1,Config.MaxPlayerLevel)
+ if level==2 then return 32 end
+ return math.max(0,math.floor(90*(level-1)^1.7)-68)
+end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute("XP") or 0
  local low,high=1,Config.MaxPlayerLevel

@@ -115,10 +115,15 @@ function Service.Sell(player, counter, selection, source)
 	player.leaderstats.Cash.Value += total
  player:SetAttribute("QuestSold",(player:GetAttribute("QuestSold") or 0)+units)
  if (player:GetAttribute("TutorialStep") or 0)<3 then player:SetAttribute("TutorialStep",3) end
+ local tutorialSaleCompleted=false
  for name, amount in pairs(selection) do
-  if amount > 0 then ChecklistService.Record(player,"Sell"..name,amount) end
+  if amount > 0 then
+   local checklistStep=player:GetAttribute("ChecklistStep")
+   ChecklistService.Record(player,"Sell"..name,amount)
+   if checklistStep==3 and player:GetAttribute("ChecklistStep")~=checklistStep then tutorialSaleCompleted=true end
+  end
  end
-	return "Sold ore for ◉ " .. total
+	return "Sold ore for ◉ " .. total,tutorialSaleCompleted
 end
 
 function Service.Cleanup(player) lastHit[player] = nil end

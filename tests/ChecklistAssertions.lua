@@ -78,7 +78,7 @@ for _, doubleXP in {false, true} do
     ChecklistService.Record(p, event)
     if n < step.Count then
      assert(attrs.ChecklistStep == index and attrs.ChecklistCount == n)
-     if step.Level and not doubleXP then assert(Progression.PlayerLevel(p) < step.Level) end
+     if step.Level then assert(Progression.PlayerLevel(p) < step.Level) end
     end
    end
   else
