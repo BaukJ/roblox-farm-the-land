@@ -94,6 +94,29 @@ Catalog.Crops.Lingonberry.Grow, Catalog.Crops.Lingonberry.Ripen = 1950, 325
 Catalog.Crops.Cloudberry.Grow, Catalog.Crops.Cloudberry.Ripen = 2120, 350
 Catalog.Crops.SeaBuckthorn.Grow, Catalog.Crops.SeaBuckthorn.Ripen = 2300, 380
 
+-- Add endgame crops above the core tiers without retiming existing plants.
+for _,entry in {
+	{"CrimsonSpelt","Crimson Spelt",820000000000,635,127,.114,"E17875"},
+	{"OpalSorghum","Opal Sorghum",900000000000,680,136,.117,"BAE5DA"},
+	{"DragonAmaranth","Dragon Amaranth",975000000000,725,145,.12,"D570BD"},
+} do
+	local id,name,price,grow,ripen,recovery,color=table.unpack(entry)
+	add("Grains",id,name,name,price,1,color)
+	local crop=Catalog.Crops[id]
+	crop.Grow,crop.Ripen,crop.UnitPrice=grow,ripen,price*recovery/crop.Yield
+end
+
+for _,entry in {
+	{"BloodOrange","Blood Orange",875000000000,3820,925,18,"F48248"},
+	{"BlackSapote","Black Sapote",925000000000,4050,950,19,"9C9F50"},
+	{"IceCreamBean","Ice Cream Bean",990000000000,4280,975,20,"BDCF70"},
+} do
+	local id,name,price,grow,ripen,harvests,color=table.unpack(entry)
+	add("Saplings",id,name.." sapling",name,price,harvests,color)
+	local crop=Catalog.Crops[id]
+	crop.Grow,crop.Ripen=grow,ripen
+end
+
 function Catalog.PedlarTrade(coins,level,gems,choose)
 	local budget=math.max(60,math.max(0,coins)*.22+math.max(0,level-1)*100)
 	local candidates={}

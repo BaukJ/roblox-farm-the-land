@@ -1,8 +1,12 @@
 local roblox=require("@lune/roblox")
 local fs=require("@lune/fs")
 local catalog=require("../src/FarmCatalog")
-local loadModel=assert(loadstring(fs.readFile("src/WoodyCropModel.lua")))
-local woody=setfenv(loadModel,setmetatable(table.clone(roblox),{__index=getfenv()}))()
+local function loadModel(name)
+	local chunk=assert(loadstring(fs.readFile("src/"..name..".lua")))
+	return setfenv(chunk,setmetatable(table.clone(roblox),{__index=getfenv()}))()
+end
+local woody=loadModel("WoodyCropModel")
+local grain=loadModel("GrainModel")
 local frame=roblox.CFrame.new(17,4,31)*roblox.CFrame.Angles(0,math.pi/5,0)
 
 local function inside(part,point)
@@ -16,7 +20,7 @@ local function inFoliage(foliage,point)
 	return false
 end
 
-for _,crop in catalog.Order.Bushes do
+local function checkFruit(crop)
 	local plant=roblox.Instance.new("Model")
 	woody.Plant(plant,crop,frame,true)
 	local foliage,groups={},{}
@@ -44,4 +48,26 @@ for _,crop in catalog.Order.Bushes do
 	woody.Produce(produce,crop)
 	assert(#produce:GetChildren()>1,crop.Id)
 end
-print("PASS: all 15 bush models have six attached fruit clusters and produce previews")
+for _,crop in catalog.Order.Bushes do checkFruit(crop) end
+for _,id in {"BloodOrange","BlackSapote","IceCreamBean"} do checkFruit(catalog.Crops[id]) end
+
+for _,id in {"CrimsonSpelt","OpalSorghum","DragonAmaranth"} do
+	local crop=catalog.Crops[id]
+	local preview=roblox.Instance.new("Model")
+	local field=roblox.Instance.new("Model")
+	grain.Add(preview,crop,frame,1)
+	grain.Field(field,crop,frame.Position)
+	local colors={}
+	local seeds=0
+	for _,part in preview:GetChildren() do
+		if part.Name=="Fruit" then
+			colors[part.Color:ToHex()]=true
+			seeds+=1
+		end
+	end
+	local colorCount=0
+	for _ in colors do colorCount+=1 end
+	assert(seeds>=13 and colorCount==3,id)
+	assert(#field:GetChildren()>2*#preview:GetChildren(),id)
+end
+print("PASS: 15 bush and 3 late tree fruit attachments, plus late grain field models and previews")

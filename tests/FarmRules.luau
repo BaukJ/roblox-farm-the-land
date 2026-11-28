@@ -102,11 +102,11 @@ assert(Catalog.RealCropTime(625,longCrop.WetAt,large)==355)
 assert(Catalog.RealCropTime(650,longCrop.WetAt,large)==380)
 assert(not Catalog.Water(longCrop,354,"WateringCanUses",sources))
 local wheat = Catalog.Crops.Wheat
-assert(#Catalog.Order.Bushes==15 and #Catalog.Order.Saplings==12)
+assert(#Catalog.Order.Bushes==15 and #Catalog.Order.Saplings==15 and #Catalog.Order.Grains==17)
 local timings={Grains={8,600,3,120},Bushes={55,1800,12,300},Saplings={260,3600,28,900}}
 for category,range in timings do
 	local crops=Catalog.Order[category]
-	local originalCount=category=="Bushes" and 12 or #crops
+	local originalCount=category=="Grains" and 14 or 12
 	local first,last=crops[1],crops[originalCount]
 	assert(first.Grow==range[1] and last.Grow==range[2])
 	assert(first.Ripen==range[3] and last.Ripen==range[4])
@@ -130,7 +130,7 @@ end
 local barley=Catalog.Crops.Barley
 assert(Catalog.UnitPrice(wheat)==5 and barley.Price==60 and Catalog.UnitPrice(barley)==30)
 local previousRecovery=Catalog.UnitPrice(barley)*barley.Yield/barley.Price
-for rank=3,#Catalog.Order.Grains do
+for rank=3,14 do
 	local crop=Catalog.Order.Grains[rank]
 	local unitPrice=Catalog.UnitPrice(crop)
 	local recovery=unitPrice*crop.Yield/crop.Price
@@ -145,11 +145,18 @@ for _,category in {grains,bushes,trees} do assert(category[#category].Price<1e12
 local function grainRate(crop,priceRank,yieldRank)
 	return Catalog.UnitPrice(crop,priceRank)*(Catalog.Yield(crop,yieldRank)-1)/(crop.Grow+crop.Ripen)
 end
-for i=1,#grains-2 do
+for i=1,12 do
 	local current,nextCrop,skip=grains[i],grains[i+1],grains[i+2]
 	local bypass=(skip.Price-nextCrop.Price)/grainRate(current,0,0)
 	local upgrade=skip.Price/grainRate(nextCrop,0,0)
 	assert(bypass/upgrade>3,"Skipping should be slower at "..current.Id)
+end
+for i=15,#grains do
+	assert(grainRate(grains[i],0,0)>grainRate(grains[i-1],0,0))
+	assert(grains[i].Grow>grains[i-1].Grow and grains[i].Ripen>grains[i-1].Ripen)
+end
+for i=13,#trees do
+	assert(trees[i].Grow>trees[i-1].Grow and trees[i].Ripen>trees[i-1].Ripen)
 end
 assert(Catalog.RebirthTokens(Catalog.RebirthMinimum)==5)
 assert(Catalog.BonusCost(0,"Price")+Catalog.BonusCost(0,"Yield")==5)

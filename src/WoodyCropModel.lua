@@ -32,6 +32,9 @@ local profiles={
  Mango={10.1,11.4,"42754B","mango",{{-.28,.75,.04,.66,.44,.67},{.28,.73,.06,.67,.43,.65},{0,.83,-.16,.79,.38,.7},{.45,.72,.02,.44,.39,.53},{-.46,.72,.16,.37,.36,.51}}},
  Guava={8.9,9.05,"91A765","guava",{{-.3,.7,-.06,.62,.42,.61},{.29,.75,.13,.61,.44,.59},{-.04,.57,.22,.6,.37,.58},{.38,.57,-.18,.39,.32,.41}}},
  Starfruit={7.7,11,"6D975B","star",{{-.31,.61,.05,.55,.4,.57},{.27,.7,.08,.63,.41,.65},{0,.86,-.13,.59,.38,.56}}},
+ BloodOrange={8.6,9.9,"34595A","bloodOrange",{{-.34,.65,.04,.61,.49,.6},{.24,.71,-.15,.65,.54,.59},{-.04,.81,.19,.7,.34,.56},{.42,.54,.14,.39,.33,.45}}},
+ BlackSapote={10.4,8.45,"3D734E","sapote",{{-.36,.62,-.09,.61,.48,.67},{.31,.64,.03,.65,.53,.66},{0,.78,-.17,.73,.4,.65},{-.12,.55,.24,.67,.37,.54}}},
+ IceCreamBean={8.65,12.2,"60854A","bean",{{-.37,.72,.04,.53,.32,.57},{.36,.82,-.03,.58,.31,.56},{0,.86,.16,.64,.33,.59},{-.09,.62,-.18,.49,.3,.51}}},
 }
 
 local function piece(parent,name,frame,size,color,shape)
@@ -93,6 +96,27 @@ local function fruit(parent,crop,form,frame,scale,detail,compact)
   for _,point in points do
    stemBetween(V.new(0,point.Y,0),point)
   end
+ elseif form=="bloodOrange" then
+  add(0,0,0,1.1,1.02,1.06,tint)
+  add(-.22,-.12,.35,.52,.58,.31,hex("BA394E"),-.27)
+  add(.18,.2,.42,.28,.21,.16,light,.2)
+  stem(.49)
+ elseif form=="sapote" then
+  add(0,0,0,1.17,.81,1.14,tint)
+  add(0,.29,0,.8,.23,.75,hex("566841"))
+  for i=0,3 do
+   local angle=i*math.pi/2
+   add(math.cos(angle)*.3,.36,math.sin(angle)*.3,.29,.13,.25,hex("405435"))
+  end
+  stem(.43)
+ elseif form=="bean" then
+  add(0,-.13,0,.45,1.49,.52,tint,-.21)
+  for i=0,4 do
+   local y=.49-i*.295
+   add(y*.21,y-.16,.14,.48,.4,.5,i%2==0 and tint or dark,-.21)
+  end
+  add(-.09,-.78,.11,.15,.24,.16,dark,-.41)
+  stem(.63)
  elseif form=="cherry" then
   add(-.26,-.13,.07,.57,.55,.56,tint)
   add(.27,.04,-.04,.55,.56,.55,dark)
@@ -134,9 +158,10 @@ function Woody.Produce(model,crop)
  fruit(model,crop,profile[4],CF.new(),1,{})
 end
 
-local lean={Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
+local surfaceTrees={BloodOrange=true,BlackSapote=true,IceCreamBean=true}
+local lean={BloodOrange=.14,BlackSapote=-.09,IceCreamBean=.18,Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
 
-local function bushBerry(model,crop,frame,form,leaves,tint,index,outward)
+local function surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,scale)
  local edge,attachment=-math.huge,nil
  for _,lobe in leaves do
   local center,radius=lobe[1],lobe[2]
@@ -160,9 +185,9 @@ local function bushBerry(model,crop,frame,form,leaves,tint,index,outward)
   piece(model,"Growth",frame*leafFrame,V.new(.29,.105,length),tint:Lerp(hex("C4D995"),side==1 and .32 or .14))
  end
 
- local position=attachment+outward*.32-V.yAxis*.11
+ local position=attachment+(outward*.46-V.yAxis*.16)*scale
  local pieces={}
- fruit(model,crop,form,frame*CF.lookAt(position,position-outward),.69,pieces,false)
+ fruit(model,crop,form,frame*CF.lookAt(position,position-outward),scale,pieces,false)
  -- The stem runs from inside the canopy to the first berry, including on sprays.
  local firstBerry=frame:PointToObjectSpace(pieces[1].CFrame.Position)
  local stalk=branch(model,frame,attachment,firstBerry,.075,"Fruit")
@@ -199,8 +224,8 @@ function Woody.Plant(model,crop,frame,ripe)
  for index=0,count-1 do
   local angle=2*math.pi*index/count+math.pi/13
   local outward=V.new(math.cos(angle),0,math.sin(angle))
-  if not tree then
-   local berries=bushBerry(model,crop,frame,form,leaves,tint,index,outward)
+  if not tree or surfaceTrees[crop.Id] then
+   local berries=surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,tree and 1.05 or .69)
    if not ripe then for _,part in berries do part.Transparency=1 end end
    continue
   end

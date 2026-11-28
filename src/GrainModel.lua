@@ -131,12 +131,55 @@ local heads={
 		end
 		leaf(-.45,.27,.95,.16,-.78)
 	end},
+	CrimsonSpelt={3,1.95,"70804B",function(g,stem,leaf)
+		stem(0,0,.08,1.85,.075)
+		for row=0,5 do
+			local y=.56+row*.21
+			local x=.3-row*.033
+			for _,side in {-1,1} do
+				g(x*side,y,.23,.38,row%2,-side*.56)
+				stem(x*side,y,x*side*1.5,y+.47,.033,true)
+			end
+		end
+		g(.06,1.77,.18,.31,2)
+		leaf(-.43,.28,1.0,.17,-.78)
+	end},
+	OpalSorghum={2,1.6,"5D8B8B",function(g,stem,leaf)
+		stem(0,0,0,1.67,.11)
+		for _,side in {-1,1} do
+			for row=0,3 do
+				local y=.88+row*.21
+				local x=side*(.58-row*.112)
+				stem(0,y-.27,x,y,.052)
+				g(x,y,.28,.25,row%2,side*.24)
+				g(x*.86,y+.13,.17,.19,2)
+			end
+			leaf(side*.45,.33,.99,.23,side*.66)
+		end
+		g(0,1.75,.23,.31,2)
+	end},
+	DragonAmaranth={2,2.18,"795369",function(g,stem,leaf)
+		stem(0,0,-.23,1.57,.11)
+		stem(-.23,1.57,.45,1.73,.084)
+		stem(.45,1.73,.83,1.39,.066)
+		for row=0,6 do
+			local x=.07+row*.128
+			local y=x<.45 and 1.57+(x+.23)*.16/.68 or 1.73-(x-.45)*.34/.38
+			local length=.54-row*.046
+			stem(x,y,x+.065,y-.27,.049,true)
+			g(x+.075,y-length*.43,.27,length,row%2,.29)
+			g(x,y-.18,.16,.19,2)
+		end
+		leaf(-.53,.48,1.1,.36,-.89)
+		leaf(.41,.42,1.0,.3,.88)
+	end},
 }
 
 function Grain.Add(parent,crop,origin,scale)
 	local style=heads[crop.Id]
 	local green=Color3.fromHex(style[3])
 	local primary=Color3.fromHex(crop.Color)
+	local highlight=primary:Lerp(Color3.fromHex("FFF8E4"),.57)
 	local accent=primary:Lerp(crop.Id=="MoonMillet" and Color3.fromHex("6962B5") or Color3.fromHex("754C33"),.33)
 
 	local function piece(name,x,y,z,width,height,depth,tint,angle,rounded)
@@ -154,7 +197,7 @@ function Grain.Add(parent,crop,origin,scale)
 		part.Parent=parent
 	end
 	local function seed(x,y,width,height,tone,angle)
-		piece("Fruit",x,y,.055,width,height,math.min(width,.29),tone==1 and accent or primary,angle,true)
+		piece("Fruit",x,y,.055,width,height,math.min(width,.29),tone==2 and highlight or tone==1 and accent or primary,angle,true)
 	end
 	local function stem(x,y,endX,endY,width,awn)
 		local dx,dy=endX-x,endY-y
