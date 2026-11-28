@@ -54,7 +54,7 @@ local function run(gui)
  assert(gui.Enabled,'Fresh/reset players must see the welcome popup alongside arrows')
  local prizeLine=false
  for _,v in gui.Backdrop.WelcomeCard.Children do
-  if v.Text and v.Text:find("\nComplete the tutorial for a special prize",1,true) then prizeLine=true end
+  if v.Text=="Complete the tutorial for a special prize" then prizeLine=true end
  end
  assert(prizeLine,"The welcome message must promise the tutorial prize on its own line")
  local button=gui.Backdrop.WelcomeCard.Children[#gui.Backdrop.WelcomeCard.Children]
@@ -93,9 +93,8 @@ local function run(gui)
  set({SpannerTipTriggered=false});set({SpannerTipTriggered=true});assert(not gui.Enabled,"Later wrench purchases must not repeat tutorial")
  set({LocalShopActive=false,LeaderboardTipTriggered=true});assert(gui.Enabled and gui.Backdrop.WelcomeCard.Children[4]~=nil)
  button.Activate();assert(requests[#requests][2]=="Leaderboard")
- set({LeaderboardTipSeen=true,CrownTipTriggered=true});assert(gui.Enabled)
- button.Activate();assert(requests[#requests][2]=="Crown")
- set({CrownTipSeen=true,CrownTipTriggered=false});set({CrownTipTriggered=true});assert(not gui.Enabled,"First-crown tip must not repeat")
+ set({LeaderboardTipSeen=true,CrownTipTriggered=true});assert(not gui.Enabled,"Crown status must not open a tutorial card")
+ set({CrownTipSeen=true,CrownTipTriggered=false});set({CrownTipTriggered=true});assert(not gui.Enabled,"Crown status must not open a tutorial card")
  set({LocalShopActive=true,LocalMenuMode="SharedBin",RubbishBinTipTriggered=true})
  assert(gui.Enabled,"First bin introduction must appear over its menu")
  local found=false

@@ -12027,10 +12027,23 @@ function Service.AssignCrowns(rows,board)
  local ranks={};for i=1,math.min(3,#rows) do ranks[rows[i].UserId]=i end
  for _,p in Players:GetPlayers() do
   local ready=p:GetAttribute(&quot;ProfileReady&quot;)==true
-  p:SetAttribute(&quot;WealthCrown&quot;,ready and (ranks[p.UserId] or 0) or 0)
+  local oldRank=p:GetAttribute(&quot;WealthCrown&quot;) or 0
+  local rank=ready and (ranks[p.UserId] or 0) or 0
+  p:SetAttribute(&quot;WealthCrown&quot;,rank)
   if ready then
    local changed=false
-   if ranks[p.UserId] and not p:GetAttribute(&quot;CrownTipTriggered&quot;) then p:SetAttribute(&quot;CrownTipTriggered&quot;,true);changed=true end
+   if rank~=oldRank then
+    local feedback=game:GetService(&quot;ReplicatedStorage&quot;).Mining.Feedback
+    local perks={[1]=50,[2]=30,[3]=10}
+    local ordinals={[1]=&quot;first&quot;,[2]=&quot;second&quot;,[3]=&quot;third&quot;}
+    if rank&gt;0 then
+     local direction=(oldRank==0 or rank&lt;oldRank) and &quot;moved up to &quot; or &quot;dropped to &quot;
+     local bonus=(direction==&quot;dropped to &quot; and &quot;, only +&quot; or &quot;! +&quot;)..perks[rank]..&quot;% speed and energy!&quot;
+     feedback:FireClient(p,&quot;You &quot;..direction..ordinals[rank]..&quot; place&quot;..bonus)
+    elseif oldRank&gt;0 then
+     feedback:FireClient(p,&quot;You dropped out of the top three. Crown perks lost.&quot;)
+    end
+   end
    local root=p.Character and p.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
    local frame=board:GetAttribute(&quot;BoardFrame&quot;)
    if root and frame and (root.Position-frame.Position).Magnitude&lt;30 and not p:GetAttribute(&quot;LeaderboardTipTriggered&quot;) then p:SetAttribute(&quot;LeaderboardTipTriggered&quot;,true);changed=true end
@@ -17503,7 +17516,7 @@ local dailyEnabled=require(mining:WaitForChild(&quot;HudOptions&quot;)).FiveMinu
 local dismiss
 local view=TutorialCard.Create(player:WaitForChild(&quot;PlayerGui&quot;),&quot;Welcome&quot;,function()dismiss()end,&quot;Try not to die — you&apos;ll lose everything in your bag.&quot;)
 local gui,card,title,message,warning=view.Gui,view.Card,view.Title,view.Message,view.Warning
-local introduction={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Follow the tutorial&apos;s glowing arrows to get your first pickaxe. The checklist in the top left shows your next step.\nComplete the tutorial for a special prize&quot;}
+local introduction={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Complete the tutorial for a special prize&quot;}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing
@@ -17516,7 +17529,6 @@ local sideTips={
  {&quot;BenchBrowse&quot;,&quot;BROWSE WHILE YOU REST&quot;,&quot;While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers.&quot;},
  {&quot;Minecart&quot;,&quot;YOUR NEW MINECART&quot;,&quot;Press E or tap Push cart. Move forward to push, sideways to steer and back to reverse. Use Jump or tap Let go to release. Walk near your cart to load ores from your bag. Buy Ore drop-off from Warehouse Upgrades to unload your cart there.&quot;},
  {&quot;Leaderboard&quot;,&quot;CLIMB THE LEADERBOARD&quot;,&quot;Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy.&quot;},
- {&quot;Crown&quot;,&quot;YOU EARNED A CROWN!&quot;,&quot;You are in this server’s top three! Gold gives +50% speed, max energy and energy recovery. Silver gives +30% and bronze +10%. Keep your place to keep your perks.&quot;},
  {&quot;Pedlar&quot;,&quot;MEET THE TRAVELLING PEDLAR&quot;,&quot;Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way.&quot;},
  {&quot;Spanner&quot;,&quot;REPAIRING YOUR MINERS&quot;,&quot;Your wrench has 10 uses. Equip it from your toolbelt, then click or press E near your miner (tap Repair on phones). Repair needs one wrench use and ores from your bag or warehouse. You can also repair from the pad menu.&quot;},
  {&quot;Workshop&quot;,&quot;BUILD YOUR FIRST MINER&quot;,&quot;Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. Better heads mine harder ores, engines mine faster, and baskets hold more ore. Check the full cost before building.&quot;},

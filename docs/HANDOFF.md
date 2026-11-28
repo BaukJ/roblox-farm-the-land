@@ -1,3 +1,9 @@
+## 28 November 2026 - Welcome and crown feedback
+
+The welcome card body is now only “Complete the tutorial for a special prize”; its title and death warning remain. Crown rank changes use the existing top-of-screen feedback notification, with the new rank's speed/energy bonus or a top-three loss message. The first-crown full-screen tutorial was removed. Updated the accepted design and source harness expectations.
+
+RunCore, including the welcome/wealth harnesses and Luau compilation, passed. The tracked place was rebuilt. The connected Studio sessions were FarmTheLand Play and Paint War Edit, so no Studio sync or visual review was performed. No draft save, publication or push.
+
 ## 19 November 2026 - Larger Advent sign lettering
 
 ChristmasWorld v15 gives the green sign by the tree a large date heading and three larger instruction lines on a fixed canvas. The place was rebuilt, Rojo synchronized the source, and the existing Studio Edit scene was refreshed. Both labels fit in the desktop preview, and BakedChristmas and Luau compilation passed. Phone readability remains unverified. No publication or push.

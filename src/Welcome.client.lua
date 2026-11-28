@@ -5,7 +5,7 @@ local dailyEnabled=require(mining:WaitForChild("HudOptions")).FiveMinuteGift
 local dismiss
 local view=TutorialCard.Create(player:WaitForChild("PlayerGui"),"Welcome",function()dismiss()end,"Try not to die — you'll lose everything in your bag.")
 local gui,card,title,message,warning=view.Gui,view.Card,view.Title,view.Message,view.Warning
-local introduction={"WELCOME TO MINING VALLEY","Follow the tutorial's glowing arrows to get your first pickaxe. The checklist in the top left shows your next step.\nComplete the tutorial for a special prize"}
+local introduction={"WELCOME TO MINING VALLEY","Complete the tutorial for a special prize"}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing
@@ -18,7 +18,6 @@ local sideTips={
  {"BenchBrowse","BROWSE WHILE YOU REST","While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers."},
  {"Minecart","YOUR NEW MINECART","Press E or tap Push cart. Move forward to push, sideways to steer and back to reverse. Use Jump or tap Let go to release. Walk near your cart to load ores from your bag. Buy Ore drop-off from Warehouse Upgrades to unload your cart there."},
  {"Leaderboard","CLIMB THE LEADERBOARD","Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy."},
- {"Crown","YOU EARNED A CROWN!","You are in this server’s top three! Gold gives +50% speed, max energy and energy recovery. Silver gives +30% and bronze +10%. Keep your place to keep your perks."},
  {"Pedlar","MEET THE TRAVELLING PEDLAR","Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way."},
  {"Spanner","REPAIRING YOUR MINERS","Your wrench has 10 uses. Equip it from your toolbelt, then click or press E near your miner (tap Repair on phones). Repair needs one wrench use and ores from your bag or warehouse. You can also repair from the pad menu."},
  {"Workshop","BUILD YOUR FIRST MINER","Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. Better heads mine harder ores, engines mine faster, and baskets hold more ore. Check the full cost before building."},
