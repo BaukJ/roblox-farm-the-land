@@ -125,6 +125,10 @@ near="TempleShop";attrs.ChecklistStep=4;attrs.XP=Progression.XPForLevel(2);p.lea
 local continuousMessage,continuousSave,continuousTutorial=Shop.BuyUpgrade(p,"ContinuousMining")
 assert(continuousMessage=="Continuous mining upgraded to level 1!" and not continuousSave and continuousTutorial and attrs.ChecklistStep==5,"Tutorial Continuous Mining purchase completes its step and signals screen closure")
 local _,_,ordinaryContinuous=Shop.BuyUpgrade(p,"ContinuousMining");assert(not ordinaryContinuous,"Later temple purchases do not trigger tutorial closure")
+attrs.ChecklistStep=7;attrs.XP=Progression.XPForLevel(3);attrs.Run=0;p.leaderstats.Cash.Value=1000
+local runMessage,runSave,runTutorial=Shop.BuyUpgrade(p,"Run")
+assert(runMessage=="Run upgraded to level 1!" and not runSave and runTutorial and attrs.ChecklistStep==8,"Tutorial Run purchase advances its step and signals screen closure")
+local _,_,ordinaryRun=Shop.BuyUpgrade(p,"Run");assert(not ordinaryRun,"Later running upgrades do not trigger tutorial closure")
 local warehouseBefore=Rules.Count(p.Warehouse);cash=p.leaderstats.Cash.Value
 p.Pickaxes.children={{Name="pick"}};p.Miners.children={{Name="miner"}};p.Placements.children={{Name="installed"}}
 local permanentXP=attrs.XP

@@ -190,7 +190,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   local saveNow,tutorialUpgrade
   message,saveNow,tutorialUpgrade=Shop.BuyUpgrade(player,id)
   if saveNow then task.spawn(Profiles.Save,player,false) end
-  if tutorialUpgrade then tutorialCue="TutorialContinuousMiningBought" end
+  if tutorialUpgrade then tutorialCue=id=="Run" and "TutorialRunBought" or "TutorialContinuousMiningBought" end
  elseif category=="SecondBag" then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category=="GemPack" then message=Commerce.RequestGemPack(player,id)
  elseif category=="SpecialPickaxe" then message=Commerce.RequestPickaxe(player,id)

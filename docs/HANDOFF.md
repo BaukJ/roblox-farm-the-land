@@ -1,3 +1,9 @@
+## 28 November 2026 - Sell 25 Clay before Run
+
+The starter route now orders Mine25 Clay, Sell25 Clay, Buy Run, and sit on a bench. A successful Run purchase during its checklist objective closes the Temple screen. Checklist save order version3 migrates old active steps6–8 back to Sell25 and auto-skips Run/bench already completed. Funnel event labels follow the new order.
+
+RunCore, including tutorial ordering, Run close, analytics and checklist migration assertions, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
 ## 28 November 2026 - Close Temple after tutorial upgrade
 
 Successful purchase of Continuous Mining during checklist step4 now returns a tutorial completion cue. The client closes the Temple screen and keeps the ordinary purchase confirmation; unsuccessful or later purchases do not trigger it.

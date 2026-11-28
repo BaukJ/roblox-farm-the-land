@@ -39,7 +39,7 @@ function Codec.Capture(player)
  data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
  data.ChecklistStep=player:GetAttribute("ChecklistStep") or 1
  data.NovicePickaxeGranted=player:GetAttribute("NovicePickaxeGranted")==true
- data.ChecklistOrderVersion=2
+ data.ChecklistOrderVersion=3
  data.ChecklistSold=player:GetAttribute("ChecklistSold") or 0
  data.ChecklistCount=player:GetAttribute("ChecklistCount") or 0
  data.TutorialStep=player:GetAttribute("TutorialStep") or 0
@@ -132,7 +132,7 @@ function Codec.Apply(player,data)
  end
  if checklistStep==19 or checklistStep==20 then checklistStep=21;checklistCount=0 end
  local checklistSold=math.min(count(data.ChecklistSold),50)
- if data.ChecklistOrderVersion~=2 then
+ if data.ChecklistOrderVersion~=2 and data.ChecklistOrderVersion~=3 then
   local oldStep,oldCount=checklistStep,checklistCount
   if oldStep>=9 and oldStep<=14 then
    checklistStep=9
@@ -143,6 +143,11 @@ function Codec.Apply(player,data)
    checklistCount=oldStep==16 and oldCount or oldStep==17 and 25 or oldStep==18 and 25+oldCount or 50
    checklistSold=oldStep==16 and 0 or oldStep==17 and oldCount or oldStep==18 and 25 or 25+oldCount
   end
+ end
+ if data.ChecklistOrderVersion~=3 and checklistStep>=6 and checklistStep<=8 then
+  -- The old route placed Run, bench, and the 25-Clay sale after Mining25.
+  -- Revisit the sale step, then auto-skip already-owned Run/visited benches.
+  checklistStep=6;checklistCount=0;checklistSold=0
  end
  player:SetAttribute("ChecklistStep",checklistStep)
  player:SetAttribute("NovicePickaxeGranted",data.NovicePickaxeGranted==true)

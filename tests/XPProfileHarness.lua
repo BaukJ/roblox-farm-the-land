@@ -52,6 +52,11 @@ local function run(Codec,Items)
   local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
   assert(again:GetAttribute("ChecklistStep")==case[3] and again:GetAttribute("ChecklistCount")==case[4] and again:GetAttribute("ChecklistSold")==case[5])
  end
+ for _,oldStep in {6,7,8} do
+  local old=player();assert(Codec.Apply(old,{Version=2,ChecklistOrderVersion=2,ChecklistStep=oldStep,ChecklistCount=3,ChecklistSold=2}))
+  assert(old:GetAttribute("ChecklistStep")==6 and old:GetAttribute("ChecklistCount")==0 and old:GetAttribute("ChecklistSold")==0,"Old early step "..oldStep.." resumes at Sell25 in the reordered route (step="..tostring(old:GetAttribute("ChecklistStep"))..", count="..tostring(old:GetAttribute("ChecklistCount"))..", sold="..tostring(old:GetAttribute("ChecklistSold"))..")")
+  assert(Codec.Capture(old).ChecklistOrderVersion==3,"New saves identify the reordered checklist")
+ end
  for _, case in {{10,0},{11,0},{12,7}} do
   local p=player()
   assert(Codec.Apply(p,{Version=2,ChecklistStep=case[1],ChecklistCount=case[2]}))

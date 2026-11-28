@@ -128,7 +128,8 @@ function Shop.BuyUpgrade(player, id)
  if Config.PersonalUpgrades[id] then player:SetAttribute("QuestTemple",(player:GetAttribute("QuestTemple") or 0)+1) end
  local checklistStep=player:GetAttribute("ChecklistStep")
  ChecklistService.Record(player,id)
-	local tutorialUpgrade= id=="ContinuousMining" and checklistStep==4 and player:GetAttribute("ChecklistStep")~=checklistStep
+ local tutorialUpgrade=(id=="ContinuousMining" and checklistStep==4 or id=="Run" and checklistStep==7)
+  and player:GetAttribute("ChecklistStep")~=checklistStep
 	return definition.Name .. " upgraded to level " .. (level + 1) .. "!",nil,tutorialUpgrade
 end
 
