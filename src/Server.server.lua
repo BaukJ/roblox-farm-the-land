@@ -56,6 +56,7 @@ else
  market.AddPrompts(map,{Instance=Instance,Vector3=Vector3})
  market.AddShopPads(map,{Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum})
 end
+market.AddBoundary(map,{Instance=Instance,Vector3=Vector3,CFrame=CFrame})
 Farm.StartWorkers()
 local eventWorld=false
 local EventTravel=require(script.Parent.EventTravel)

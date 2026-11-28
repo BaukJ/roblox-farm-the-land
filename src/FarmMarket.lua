@@ -249,6 +249,34 @@ function Market.AddPrompts(map,api)
 	end
 end
 
+function Market.AddBoundary(map, api)
+	local meadow=map:FindFirstChild("Meadow")
+	if not meadow or map:FindFirstChild("WorldBoundary") then return end
+
+	local extent=meadow.Size.X/2
+	local top=meadow.CFrame.Position.Y+meadow.Size.Y/2
+	local thickness,height=2,80
+	local boundary=api.Instance.new("Folder")
+	boundary.Name="WorldBoundary"
+	for _,side in {-1,1} do
+		for _,alongX in {true,false} do
+			local wall=api.Instance.new("Part")
+			wall.Name=alongX and (side==1 and "East" or "West") or (side==1 and "South" or "North")
+			wall.Anchored=true
+			wall.Transparency=1
+			wall.CastShadow=false
+			wall.CanCollide=true
+			wall.CanTouch=false
+			local length=2*(extent+thickness)
+			local edge=side*(extent+thickness/2)
+			wall.Size=alongX and api.Vector3.new(thickness,height,length) or api.Vector3.new(length,height,thickness)
+			wall.CFrame=api.CFrame.new(alongX and edge or 0,top+height/2-thickness,alongX and 0 or edge)
+			wall.Parent=boundary
+		end
+	end
+	boundary.Parent=map
+end
+
 function Market.Build(map, plots, bins, api)
 	local I, V, CF, C, E, D, V2 = api.Instance, api.Vector3, api.CFrame, api.Color3, api.Enum, api.UDim2, api.Vector2
 	local function make(parent, class, name, props)
@@ -355,6 +383,7 @@ function Market.Build(map, plots, bins, api)
 		slab(map,ground[5],ground[3],ground[4],ground[1],-.12,ground[2],colors.Grass,E.Material.Grass)
 	end
 	aroundPit(map,"Market foundation",extent,extent,extent,floorY-.25,colors.Grass,E.Material.Grass)
+	Market.AddBoundary(map,api)
 
 	make(map,"SpawnLocation","CampSpawn",{
 		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,pitFront+4),Anchored=true,CanCollide=false,

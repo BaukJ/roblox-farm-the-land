@@ -1,6 +1,20 @@
 local r=require("@lune/roblox")
 local fs=require("@lune/fs")
 local map=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
+local extent=map.Meadow.Size.X/2
+local groundTop=map.Meadow.CFrame.Position.Y+map.Meadow.Size.Y/2
+assert(#map.WorldBoundary:GetChildren()==4)
+for _,name in {"North","South","East","West"} do
+	local wall=map.WorldBoundary[name]
+	local horizontal=name=="North" or name=="South"
+	local position=wall.CFrame.Position
+	local normal=horizontal and position.Z or position.X
+	local thickness=horizontal and wall.Size.Z or wall.Size.X
+	local length=horizontal and wall.Size.X or wall.Size.Z
+	assert(wall.Anchored and wall.CanCollide and not wall.CanTouch and wall.Transparency==1 and not wall.CastShadow)
+	assert(math.abs(normal)-thickness/2==extent and length>=2*(extent+thickness))
+	assert(position.Y-wall.Size.Y/2<groundTop and position.Y+wall.Size.Y/2>groundTop+40)
+end
 local plots=require("../src/FarmPlots")
 local route=require("../src/TutorialRoute")
 assert(map:GetAttribute("FarmMarket") and not map:FindFirstChild("ExplorationRooms"))
