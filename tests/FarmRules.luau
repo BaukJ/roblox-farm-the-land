@@ -115,7 +115,7 @@ for _, category in Catalog.Categories do
 end
 
 local barley=Catalog.Crops.Barley
-assert(Catalog.UnitPrice(wheat)==5 and barley.Price==50 and Catalog.UnitPrice(barley)==25)
+assert(Catalog.UnitPrice(wheat)==5 and barley.Price==60 and Catalog.UnitPrice(barley)==30)
 local previousRecovery=Catalog.UnitPrice(barley)*barley.Yield/barley.Price
 for rank=3,#Catalog.Order.Grains do
 	local crop=Catalog.Order.Grains[rank]
@@ -125,13 +125,29 @@ for rank=3,#Catalog.Order.Grains do
 	assert(recovery<1)
 	previousRecovery=recovery
 end
+local grains,bushes,trees=Catalog.Order.Grains,Catalog.Order.Bushes,Catalog.Order.Saplings
+assert(bushes[1].Price>grains[4].Price and bushes[1].Price<grains[5].Price)
+assert(trees[1].Price>bushes[4].Price and trees[1].Price<bushes[5].Price)
+for _,category in {grains,bushes,trees} do assert(category[#category].Price<1e12) end
+local function grainRate(crop,priceRank,yieldRank)
+	return Catalog.UnitPrice(crop,priceRank)*(Catalog.Yield(crop,yieldRank)-1)/(crop.Grow+crop.Ripen)
+end
+for i=1,#grains-2 do
+	local current,nextCrop,skip=grains[i],grains[i+1],grains[i+2]
+	local bypass=(skip.Price-nextCrop.Price)/grainRate(current,0,0)
+	local upgrade=skip.Price/grainRate(nextCrop,0,0)
+	assert(bypass/upgrade>3,"Skipping should be slower at "..current.Id)
+end
+assert(Catalog.RebirthTokens(Catalog.RebirthMinimum)==5)
+assert(Catalog.BonusCost(0,"Price")+Catalog.BonusCost(0,"Yield")==5)
+assert(grainRate(Catalog.Crops.Sorghum,1,1)>2.19*grainRate(Catalog.Crops.Sorghum,0,0))
 assert(Catalog.Order.Bushes[1].Harvests==3)
 for category,range in {Bushes={3,10},Saplings={10,20}} do
 	local wentDown=false
 	local previous
 	for _,crop in Catalog.Order[category] do
 		assert(crop.Harvests>=range[1] and crop.Harvests<=range[2])
-		assert(Catalog.UnitPrice(crop)==math.round(crop.Price*1.6/(crop.Yield*crop.Harvests)))
+		assert(Catalog.UnitPrice(crop)==math.round(crop.Price*(category=="Bushes" and 1.9 or 2.4)/(crop.Yield*crop.Harvests)))
 		if previous and crop.Harvests<previous.Harvests then
 			wentDown=true
 			assert(crop.UnitPrice/crop.Price>previous.UnitPrice/previous.Price)

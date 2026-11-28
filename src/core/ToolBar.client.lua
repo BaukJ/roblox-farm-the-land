@@ -155,7 +155,12 @@ local function redraw()
   if kind and not Belt.Has(player,key) then button.BackgroundColor3=Color3.fromRGB(56,61,68);view.ImageTransparency=.65;label.TextColor3=Color3.fromRGB(159,164,171) end
   local hotkey=UI.Text(button,i==10 and "0" or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
   hotkey.Name="Hotkey";hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
-  local stroke=Instance.new("UIStroke");stroke.Name="SelectionBorder";stroke.Thickness=2;stroke.Color=UI.Colors.Gold;stroke.Enabled=false;stroke.Parent=button
+  local marker=Instance.new("Frame")
+  marker.Name="EquippedMarker";marker.AnchorPoint=Vector2.new(1,0)
+  marker.Position=UDim2.new(1,-5,0,5);marker.Size=UDim2.fromOffset(16,3)
+  marker.BackgroundColor3=UI.Colors.Gold;marker.BorderSizePixel=0;marker.ZIndex=6
+  marker.Visible=false;marker.Parent=button
+  Instance.new("UICorner",marker).CornerRadius=UDim.new(1,0)
   if fraction then UI.Durability(button,fraction) end
   buttons[i]=button
  end
@@ -258,14 +263,16 @@ Run.Heartbeat:Connect(function(dt)
  if nextSignature~=signature and not dragging then signature=nextSignature;redraw() end
  local selected=toolKey(player.Character and player.Character:FindFirstChildOfClass("Tool"))
  for i,button in buttons do
-  button.SelectionBorder.Enabled=slots[i]~="" and slots[i]==selected
+  local available=slots[i]~="" and Belt.Has(player,slots[i])
+  local equipped=available and slots[i]==selected
+  button.EquippedMarker.Visible=equipped
   local label=button:FindFirstChild("Caption");local view=button:FindFirstChildOfClass("ViewportFrame")
   if label and view then
    local caption,_,_,fraction=info(slots[i]);label.Text=caption
    if fraction then UI.Durability(button,fraction) end
-   local empty=not Belt.Has(player,slots[i])
+   local empty=not available
    view.ImageTransparency=empty and .65 or 0;label.TextColor3=empty and Color3.fromRGB(159,164,171) or UI.Colors.Text
-   button.BackgroundColor3=empty and Color3.fromRGB(56,61,68) or UI.Colors.Row
+   button.BackgroundColor3=equipped and UI.Colors.Row:Lerp(UI.Colors.Gold,.13) or empty and Color3.fromRGB(56,61,68) or UI.Colors.Row
   end
  end
  if dragging and dragging.Active then
