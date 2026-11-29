@@ -1,8 +1,8 @@
 local roblox=require("@lune/roblox")
 local fs=require("@lune/fs")
-local catalog=require("../src/FarmCatalog")
+local catalog=require("../src/core/FarmCatalog")
 local function loadModel(name)
-	local chunk=assert(loadstring(fs.readFile("src/"..name..".lua")))
+	local chunk=assert(loadstring(fs.readFile((fs.isFile("src/core/"..name..".lua") and "src/core/" or "src/")..name..".lua")))
 	return setfenv(chunk,setmetatable(table.clone(roblox),{__index=getfenv()}))()
 end
 local woody=loadModel("WoodyCropModel")

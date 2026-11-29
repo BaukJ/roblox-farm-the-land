@@ -332,9 +332,9 @@ return Candy
  {Text=&quot;Sell 6 Clay&quot;, Event=&quot;SellClay&quot;, Count=6, Coins=58},
  {Text=&quot;Buy Continuous Mining&quot;, Event=&quot;ContinuousMining&quot;, Upgrade=true, XP=20, Ceiling=3},
  {Text=&quot;Mine 25 Clay&quot;, Event=&quot;MineClay&quot;, Count=25, Level=3, Coins=90},
+ {Text=&quot;Sell 25 Clay&quot;, Event=&quot;SellClay&quot;, Count=25},
  {Text=&quot;Buy the Run upgrade&quot;, Event=&quot;Run&quot;, Upgrade=true, Coins=390},
  {Text=&quot;Sit on a bench&quot;, Event=&quot;Bench&quot;, XP=20, Ceiling=4},
- {Text=&quot;Sell 25 Clay&quot;, Event=&quot;SellClay&quot;, Count=25},
  {Text=&quot;Mine 40 Clay&quot;, Event=&quot;MineClay&quot;, Count=40, Pair=&quot;Clay&quot;, Level=4, Next=15},
  [15]={Text=&quot;Buy a copper pickaxe&quot;, Event=&quot;Copper&quot;, Level=5},
  [16]={Text=&quot;Mine 40 Copper&quot;, Event=&quot;MineCopper&quot;, Count=40, Pair=&quot;Copper&quot;, Coins=100, Next=22},
@@ -3243,7 +3243,11 @@ return Model
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Progression</string><ProtectedString name="Source">local Config = require(script.Parent.Config)
 local Progression = {}
 -- Total XP is permanent. Levels are derived so corrupt/stale level fields cannot grant access.
-function Progression.XPForLevel(level) return math.max(0,math.floor(90*(math.clamp(level,1,Config.MaxPlayerLevel)-1)^1.7)-68) end
+function Progression.XPForLevel(level)
+ level=math.clamp(level,1,Config.MaxPlayerLevel)
+ if level==2 then return 32 end
+ return math.max(0,math.floor(90*(level-1)^1.7)-68)
+end
 function Progression.PlayerLevel(player)
  local xp=player:GetAttribute(&quot;XP&quot;) or 0
  local low,high=1,Config.MaxPlayerLevel
@@ -6103,7 +6107,8 @@ function Service.Record(player, event, amount)
 
  -- One-time upgrades may have been bought before the checklist asked for them.
  local nextStep = Checklist[nextIndex]
- if nextStep and nextStep.Upgrade and Progression.Level(player, nextStep.Event) &gt; 0 then
+ if nextStep and (nextStep.Upgrade and Progression.Level(player, nextStep.Event) &gt; 0
+  or nextStep.Event==&quot;Bench&quot; and (player:GetAttribute(&quot;BenchVisits&quot;) or 0)&gt;0) then
   Service.Record(player, nextStep.Event)
  end
 end
@@ -12726,10 +12731,15 @@ function Service.Sell(player, counter, selection, source)
 	player.leaderstats.Cash.Value += total
  player:SetAttribute(&quot;QuestSold&quot;,(player:GetAttribute(&quot;QuestSold&quot;) or 0)+units)
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;3 then player:SetAttribute(&quot;TutorialStep&quot;,3) end
+ local tutorialSaleCompleted=false
  for name, amount in pairs(selection) do
-  if amount &gt; 0 then ChecklistService.Record(player,&quot;Sell&quot;..name,amount) end
+  if amount &gt; 0 then
+   local checklistStep=player:GetAttribute(&quot;ChecklistStep&quot;)
+   ChecklistService.Record(player,&quot;Sell&quot;..name,amount)
+   if checklistStep==3 and player:GetAttribute(&quot;ChecklistStep&quot;)~=checklistStep then tutorialSaleCompleted=true end
+  end
  end
-	return &quot;Sold ore for ◉ &quot; .. total
+	return &quot;Sold ore for ◉ &quot; .. total,tutorialSaleCompleted
 end
 
 function Service.Cleanup(player) lastHit[player] = nil end
@@ -12780,7 +12790,7 @@ local states={}
 local names={
  &quot;Profile ready&quot;,&quot;First pickaxe purchased&quot;,&quot;First ore mined&quot;,&quot;First ore sold&quot;,
  &quot;Mined 6 Clay&quot;,&quot;Sold 6 Clay&quot;,&quot;Bought Continuous Mining&quot;,&quot;Mined 25 Clay&quot;,
- &quot;Bought Run&quot;,&quot;Sat on a bench&quot;,&quot;Sold 25 Clay&quot;,&quot;Mined and sold 40 Clay&quot;,
+ &quot;Sold 25 Clay&quot;,&quot;Bought Run&quot;,&quot;Sat on a bench&quot;,&quot;Mined and sold 40 Clay&quot;,
  &quot;Bought Copper pickaxe&quot;,&quot;Tutorial completed: mined and sold 40 Copper&quot;,
 }
 -- The active checklist index proves which earlier objectives were completed.
@@ -13318,7 +13328,7 @@ function Codec.Capture(player)
  data.BenchVisits=math.min(3,player:GetAttribute(&quot;BenchVisits&quot;) or 0)
  data.ChecklistStep=player:GetAttribute(&quot;ChecklistStep&quot;) or 1
  data.NovicePickaxeGranted=player:GetAttribute(&quot;NovicePickaxeGranted&quot;)==true
- data.ChecklistOrderVersion=2
+ data.ChecklistOrderVersion=3
  data.ChecklistSold=player:GetAttribute(&quot;ChecklistSold&quot;) or 0
  data.ChecklistCount=player:GetAttribute(&quot;ChecklistCount&quot;) or 0
  data.TutorialStep=player:GetAttribute(&quot;TutorialStep&quot;) or 0
@@ -13428,7 +13438,7 @@ function Codec.Apply(player,data)
  end
  if checklistStep==19 or checklistStep==20 then checklistStep=21;checklistCount=0 end
  local checklistSold=math.min(count(data.ChecklistSold),50)
- if data.ChecklistOrderVersion~=2 then
+ if data.ChecklistOrderVersion~=2 and data.ChecklistOrderVersion~=3 then
   local oldStep,oldCount=checklistStep,checklistCount
   if oldStep&gt;=9 and oldStep&lt;=14 then
    checklistStep=9
@@ -13440,6 +13450,11 @@ function Codec.Apply(player,data)
    checklistSold=oldStep==16 and 0 or oldStep==17 and oldCount or oldStep==18 and 25 or 25+oldCount
   end
  end
+ if data.ChecklistOrderVersion~=3 and checklistStep&gt;=6 and checklistStep&lt;=8 then
+  -- The old route placed Run, bench, and the 25-Clay sale after Mining25.
+  -- Revisit the sale step, then auto-skip already-owned Run/visited benches.
+  checklistStep=6;checklistCount=0;checklistSold=0
+ end
  player:SetAttribute(&quot;ChecklistStep&quot;,checklistStep)
  player:SetAttribute(&quot;NovicePickaxeGranted&quot;,data.NovicePickaxeGranted==true)
  player:SetAttribute(&quot;ChecklistCount&quot;,checklistCount)
@@ -13450,8 +13465,11 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;EnergyChecklistStep&quot;,energyStep==5 and checklistStep==0 and 5 or math.min(energyStep,4))
  player:SetAttribute(&quot;EnergyTipTriggered&quot;,data.EnergyTipTriggered==true);player:SetAttribute(&quot;EnergyTipSeen&quot;,data.EnergyTipSeen==true)
  for _,tip in {&quot;Bread&quot;,&quot;Deposit&quot;,&quot;Break&quot;,&quot;Daily&quot;,&quot;Workshop&quot;,&quot;MinerBuilt&quot;,&quot;MinerPlaced&quot;,&quot;MinerCare&quot;,&quot;Spanner&quot;,&quot;Pedlar&quot;,&quot;Warehouse&quot;,&quot;Temple&quot;,&quot;Bag&quot;,&quot;Leaderboard&quot;,&quot;Crown&quot;,&quot;Minecart&quot;,&quot;BenchBrowse&quot;,&quot;RubbishBin&quot;} do
-  player:SetAttribute(tip..&quot;TipTriggered&quot;,data[tip..&quot;TipTriggered&quot;]==true)
-  player:SetAttribute(tip..&quot;TipSeen&quot;,data[tip..&quot;TipSeen&quot;]==true)
+  local seen=data[tip..&quot;TipSeen&quot;]==true
+  local triggered=data[tip..&quot;TipTriggered&quot;]==true
+  if tip==&quot;Leaderboard&quot; and not seen then triggered=false end
+  player:SetAttribute(tip..&quot;TipTriggered&quot;,triggered)
+  player:SetAttribute(tip..&quot;TipSeen&quot;,seen)
  end
  player:SetAttribute(&quot;BreadUntil&quot;,math.min(count(data.BreadUntil,1e12),os.time()+60))
  player:SetAttribute(&quot;SpannerUses&quot;,count(data.SpannerUses));player:SetAttribute(&quot;DoubleFrames&quot;,count(data.DoubleFrames))
@@ -15197,9 +15215,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;Pickaxes&quot; then return
  elseif category==&quot;EquipPickaxe&quot; then return
  elseif category==&quot;Upgrades&quot; then
-  local saveNow
-  message,saveNow=Shop.BuyUpgrade(player,id)
+  local saveNow,tutorialUpgrade
+  message,saveNow,tutorialUpgrade=Shop.BuyUpgrade(player,id)
   if saveNow then task.spawn(Profiles.Save,player,false) end
+  if tutorialUpgrade then tutorialCue=id==&quot;Run&quot; and &quot;TutorialRunBought&quot; or &quot;TutorialContinuousMiningBought&quot; end
  elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category==&quot;GemPack&quot; then message=Commerce.RequestGemPack(player,id)
  elseif category==&quot;SpecialPickaxe&quot; then message=Commerce.RequestPickaxe(player,id)
@@ -15224,7 +15243,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;EquipSnowball&quot; then message=Drinks.Equip(player,&quot;SnowballTool&quot;)
  elseif category==&quot;UseEnergyDrink&quot; then message=Commerce.UseDrink(player)
  elseif category==&quot;EquipEnergyDrink&quot; then message=Drinks.Equip(player)
- elseif category==&quot;Sell&quot; then message=Shop.Sell(player,id,key)
+ elseif category==&quot;Sell&quot; then
+  local tutorialSaleCompleted
+  message,tutorialSaleCompleted=Shop.Sell(player,id,key)
+  if tutorialSaleCompleted then tutorialCue=&quot;TutorialSaleCompleted&quot; end
  elseif category==&quot;Miners&quot; then
   if Shop.Near(player,&quot;MinersShop&quot;) then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;);message=&quot;Visit the miners shop.&quot; end
  elseif category==&quot;Spanner&quot; then
@@ -15261,6 +15283,13 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
   end
+ elseif action==&quot;OpenLeaderboard&quot; then
+  local map=workspace:FindFirstChild(Config.WorldName)
+  local board=map and map:FindFirstChild(&quot;Village leaderboard&quot;)
+  local heading=board and board:FindFirstChild(&quot;Leaderboard heading&quot;)
+  local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+  local nearby=root and heading and (root.Position-heading.Position).Magnitude&lt;30
+  if nearby or Checklist.OnBench(player) then require(script.Parent.WealthLeaderboard).Opened(player) end
  elseif action==&quot;VisitTutorial&quot; then
   local shops={Workshop=&quot;MinersShop&quot;,Warehouse=&quot;WarehouseShop&quot;,Temple=&quot;TempleShop&quot;}
   local valid=typeof(a)==&quot;string&quot; and ((shops[a] and Shop.Near(player,shops[a])) or a==&quot;Bag&quot; or a==&quot;RubbishBin&quot; and SharedBin.Near(player))
@@ -15630,11 +15659,15 @@ function Shop.BuyOrEquip(player, id)
  if Rules.BagUsed(player)-spent+1&gt;Progression.Capacity(player) then return &quot;Free one bag space for this pickaxe.&quot; end
  local paid,paymentError=Economy.Spend(player,quote)
  if not paid then return paymentError end
- local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ local currentlyEquipped=Items.Equipped(player)
+ local alreadyEquipped=currentlyEquipped and currentlyEquipped:GetAttribute(&quot;Kind&quot;)==id
+ local item=Items.Pickaxe(player,id)
+ if not alreadyEquipped then Shop.Equip(player,item.Name) end
  player:SetAttribute(&quot;QuestBought_&quot;..id,(player:GetAttribute(&quot;QuestBought_&quot;..id) or 0)+1)
+ local tutorialPickaxePurchase=id==&quot;Wooden&quot; and player:GetAttribute(&quot;ChecklistStep&quot;)==1
  if (player:GetAttribute(&quot;TutorialStep&quot;) or 0)&lt;1 then player:SetAttribute(&quot;TutorialStep&quot;,1) end
  ChecklistService.Record(player,id)
- return definition.Name..&quot; pickaxe bought and equipped!&quot;
+ return definition.Name..&quot; pickaxe bought and equipped!&quot;,tutorialPickaxePurchase
 end
 
 function Shop.Near(player, name)
@@ -15675,8 +15708,11 @@ function Shop.BuyUpgrade(player, id)
  if not paid then return reason end
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute(&quot;QuestTemple&quot;,(player:GetAttribute(&quot;QuestTemple&quot;) or 0)+1) end
+ local checklistStep=player:GetAttribute(&quot;ChecklistStep&quot;)
  ChecklistService.Record(player,id)
-	return definition.Name .. &quot; upgraded to level &quot; .. (level + 1) .. &quot;!&quot;
+ local tutorialUpgrade=(id==&quot;ContinuousMining&quot; and checklistStep==4 or id==&quot;Run&quot; and checklistStep==7)
+  and player:GetAttribute(&quot;ChecklistStep&quot;)~=checklistStep
+	return definition.Name .. &quot; upgraded to level &quot; .. (level + 1) .. &quot;!&quot;,nil,tutorialUpgrade
 end
 
 function Shop.Sell(player, selection, source)
@@ -17248,18 +17284,32 @@ function Service.ServerRows()
  end
  return rows
 end
+function Service.Opened(player)
+ if player:GetAttribute(&quot;ProfileReady&quot;)~=true or player:GetAttribute(&quot;LeaderboardTipTriggered&quot;)==true then return false end
+ player:SetAttribute(&quot;LeaderboardTipTriggered&quot;,true)
+ task.spawn(Profiles.Save,player,false)
+ return true
+end
 function Service.AssignCrowns(rows,board)
  local ranks={};for i=1,math.min(3,#rows) do ranks[rows[i].UserId]=i end
  for _,p in Players:GetPlayers() do
   local ready=p:GetAttribute(&quot;ProfileReady&quot;)==true
-  p:SetAttribute(&quot;WealthCrown&quot;,ready and (ranks[p.UserId] or 0) or 0)
+  local oldRank=p:GetAttribute(&quot;WealthCrown&quot;) or 0
+  local rank=ready and (ranks[p.UserId] or 0) or 0
+  p:SetAttribute(&quot;WealthCrown&quot;,rank)
   if ready then
-   local changed=false
-   if ranks[p.UserId] and not p:GetAttribute(&quot;CrownTipTriggered&quot;) then p:SetAttribute(&quot;CrownTipTriggered&quot;,true);changed=true end
-   local root=p.Character and p.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-   local frame=board:GetAttribute(&quot;BoardFrame&quot;)
-   if root and frame and (root.Position-frame.Position).Magnitude&lt;30 and not p:GetAttribute(&quot;LeaderboardTipTriggered&quot;) then p:SetAttribute(&quot;LeaderboardTipTriggered&quot;,true);changed=true end
-   if changed then task.spawn(Profiles.Save,p,false) end
+   if rank~=oldRank then
+    local feedback=game:GetService(&quot;ReplicatedStorage&quot;).Mining.Feedback
+    local perks={[1]=50,[2]=30,[3]=10}
+    local ordinals={[1]=&quot;first&quot;,[2]=&quot;second&quot;,[3]=&quot;third&quot;}
+    if rank&gt;0 then
+     local direction=(oldRank==0 or rank&lt;oldRank) and &quot;moved up to &quot; or &quot;dropped to &quot;
+     local bonus=(direction==&quot;dropped to &quot; and &quot;, only +&quot; or &quot;! +&quot;)..perks[rank]..&quot;% speed and energy!&quot;
+     feedback:FireClient(p,&quot;You &quot;..direction..ordinals[rank]..&quot; place&quot;..bonus)
+    elseif oldRank&gt;0 then
+     feedback:FireClient(p,&quot;You dropped out of the top three. Crown perks lost.&quot;)
+    end
+   end
   end
  end
 end
@@ -20391,6 +20441,7 @@ local title=UI.Text(card,&quot;VILLAGE LEADERBOARD&quot;,UDim2.new(1,-76,0,44),U
 local function setOpen(value)
  if value==opened then return end
  opened=value;shade.Visible=value;player:SetAttribute(&quot;LocalLeaderboardActive&quot;,value);player:SetAttribute(&quot;LocalDailyActive&quot;,value)
+ if value then mining.GameRequest:FireServer(&quot;OpenLeaderboard&quot;) end
 end
 UI.DismissOutside(card,function()setOpen(false)end)
 player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(function()setOpen(false)end)
@@ -23718,6 +23769,9 @@ remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue==&quot;FarmTutorialSeedBought&quot; and mode==&quot;Pickaxes&quot; then open(nil) end
  if cue==&quot;LevelLocked&quot; and payload==&quot;Halloween&quot; then open(&quot;HalloweenLocked&quot;);return end
  if cue==&quot;Jingles&quot; or cue==&quot;SantaGift&quot; or cue==&quot;AdventGift&quot; or cue==&quot;DailyGift&quot; or cue==&quot;QuestGift&quot; or cue==&quot;CoinPurchase&quot; or cue==&quot;ChestPickup&quot; and typeof(payload)==&quot;table&quot; and payload.Kind==&quot;LostBag&quot; then return end
+ if cue==&quot;TutorialPickaxeBought&quot; and mode==&quot;Pickaxes&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
+ if cue==&quot;TutorialSaleCompleted&quot; and mode==&quot;Sell&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
+ if (cue==&quot;TutorialContinuousMiningBought&quot; or cue==&quot;TutorialRunBought&quot;) and mode==&quot;Temple&quot; then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if construction and not construction.Deadline then construction=nil;if mode==&quot;Miners&quot; then render() end end
  if cue==&quot;GemsAwarded&quot; then message=message..&quot;  •  &quot;..UI.GemText(compact(payload),false,true) end
  showToast(message)
@@ -24706,7 +24760,7 @@ local dailyEnabled=require(mining:WaitForChild(&quot;HudOptions&quot;)).FiveMinu
 local dismiss
 local view=TutorialCard.Create(player:WaitForChild(&quot;PlayerGui&quot;),&quot;Welcome&quot;,function()dismiss()end,&quot;Try not to die — you&apos;ll lose everything in your bag.&quot;)
 local gui,card,title,message,warning=view.Gui,view.Card,view.Title,view.Message,view.Warning
-local introduction={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Follow the tutorial&apos;s glowing arrows to get your first pickaxe. The checklist in the top left shows your next step.\nComplete the tutorial for a special prize&quot;}
+local introduction={&quot;WELCOME TO MINING VALLEY&quot;,&quot;Complete the tutorial for a special prize&quot;}
 local energyDismissed=false
 local energyShowing=false
 local sideShowing
@@ -24719,7 +24773,6 @@ local sideTips={
  {&quot;BenchBrowse&quot;,&quot;BROWSE WHILE YOU REST&quot;,&quot;While sitting on a bench, click or tap the shops around the main square or the leaderboard to use them without getting up. You can buy pickaxes and items, sell ores, use the warehouse and check the leaderboard while your energy recovers.&quot;},
  {&quot;Minecart&quot;,&quot;YOUR NEW MINECART&quot;,&quot;Press E or tap Push cart. Move forward to push, sideways to steer and back to reverse. Use Jump or tap Let go to release. Walk near your cart to load ores from your bag. Buy Ore drop-off from Warehouse Upgrades to unload your cart there.&quot;},
  {&quot;Leaderboard&quot;,&quot;CLIMB THE LEADERBOARD&quot;,&quot;Mine ores, sell them and save your coins to climb the leaderboard! The three richest miners on this server earn crowns, faster walking and running, and more energy.&quot;},
- {&quot;Crown&quot;,&quot;YOU EARNED A CROWN!&quot;,&quot;You are in this server’s top three! Gold gives +50% speed, max energy and energy recovery. Silver gives +30% and bronze +10%. Keep your place to keep your perks.&quot;},
  {&quot;Pedlar&quot;,&quot;MEET THE TRAVELLING PEDLAR&quot;,&quot;Pip visits the village from time to time with cheaper supplies. Browse his offers while he is here. Bread helps you recover energy, drinks restore it, and torches light your way.&quot;},
  {&quot;Spanner&quot;,&quot;REPAIRING YOUR MINERS&quot;,&quot;Your wrench has 10 uses. Equip it from your toolbelt, then click or press E near your miner (tap Repair on phones). Repair needs one wrench use and ores from your bag or warehouse. You can also repair from the pad menu.&quot;},
  {&quot;Workshop&quot;,&quot;BUILD YOUR FIRST MINER&quot;,&quot;Miners unlock at level 10. Choose New miner, then click its parts to select a head, engine and basket. Better heads mine harder ores, engines mine faster, and baskets hold more ore. Check the full cost before building.&quot;},

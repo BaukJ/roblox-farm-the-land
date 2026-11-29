@@ -1,0 +1,39 @@
+# roblox-core
+
+Shared gameplay library for the BaukJ Roblox games (Mining Valley, Farm the Land, ...).
+Each game contains an identical copy at `src/core` (a git subtree of
+`git@github.com:BaukJ/roblox-core.git`). Never fork it inside a game: change it here,
+push it, and pull it into the other games.
+
+## Working with it
+
+Run these from a game repo root with `tools/Core.ps1`:
+
+- `./tools/Core.ps1 Check` fails if `src/core` differs from the last fetched core `main`.
+- `./tools/Core.ps1 Pull` brings new core commits into the game.
+- `./tools/Core.ps1 Push` sends core edits made in the game to the core repo.
+
+Commit core edits on their own, without game files, so they push cleanly. Run `Pull` before `Push`.
+
+## Rules
+
+- Core files must work in every game. Behaviour that differs per game comes from that
+  game's `src/Config.lua` (for example `Config.FarmMode`, `Config.FarmCoinScale`), never from a copy of the file.
+- New optional features are fine in core even if only one game uses them (torches, minecart,
+  crowns, drinks, watering cans). Keep them inert unless the game's Config turns them on.
+- `core.manifest.json` lists the core modules that belong in the Shared (ReplicatedStorage)
+  group. Everything named `*.client.lua` is a LocalScript, `*.server.lua` a Script, and any
+  other module is server-only unless listed. `tools/ScriptLayout.ps1` reads it.
+- Do not require a game module that only one game has unless the require is behind the
+  Config flag that game sets.
+
+## Modules a game must provide
+
+Core still expects these from the game: `Config`, `CommerceConfig`, `HudOptions`, `MiningService`,
+`MinerPreview`, `MinecartModel`, `MinecartRules`, `PickaxeModel`, `VillageClick`, `LeaderboardBoard`,
+`RoutePlan`, `PlayerPosition`, and, only when `Config.FarmMode` is set, `FarmShopView`, `FarmMarket`.
+Moving these behind hooks, so a new game needs none of them, is the main remaining cleanup.
+
+## Tests
+
+Game test scripts in `tests/` still exercise core. Core's own tests move here as they are made to pass.

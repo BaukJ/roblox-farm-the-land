@@ -5,9 +5,11 @@ function Get-GameSourcePath([string]$fileName) {
 }
 
 function Get-MiningValleyScripts {
-    $sharedNames = @('EventClock','AdventRules','EventSchedule','ResidentRules','ResidentModel','AccessRules','TutorialTrail','TutorialRoute','TutorialCard','HudOptions','Checklist','BinItems','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','CommerceRules','Progression','Rules','UI','BagModel','MinerPreview','MinerModel','NumberFormat','WealthRules','MinecartRules','MinecartModel','VillageClick','CrownIcon','Audio','DailyRewards','QuestRules','ToolbeltRules','SwingTiming','PickaxeModel','TorchModel','RockfallModel')
-    $sharedNames += @('MiningEffects','DepositRules','DepositVisuals','SnowballModel','HotChocolateModel','ChristmasElfWalk','SnowSeason','CandyCaneModel')
-    $sharedNames += @('WoodlandRun','WoodlandChild','FarmCatalog','FarmTutorial','WateringCanModel','FarmPlots','FarmShopView','GrainModel','WoodyCropModel','ChristmasGemTree','FarmerCatalog','FarmerModel')
+    $sharedNames = @('EventClock','AdventRules','EventSchedule','ResidentRules','ResidentModel','TutorialRoute','HudOptions','MusicScore','ForestRules','SpiderModel','Config','CommerceConfig','MinerPreview','MinerModel','MinecartRules','MinecartModel','VillageClick','SwingTiming','PickaxeModel','RockfallModel')
+    $sharedNames += @('MiningEffects','DepositRules','DepositVisuals','ChristmasElfWalk','SnowSeason')
+    $sharedNames += @('WoodlandRun','WoodlandChild','FarmTutorial','FarmPlots','FarmShopView','ChristmasGemTree','FarmerCatalog','FarmerModel')
+    # The core library declares which of its own modules are Shared.
+    $sharedNames += (Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot '../src/core/core.manifest.json') | ConvertFrom-Json).shared
     $source = Join-Path $PSScriptRoot '../src'
     $seen = @{}
     foreach ($file in Get-ChildItem -LiteralPath @($source, (Join-Path $source 'core')) -File -Filter '*.lua' | Sort-Object Name) {

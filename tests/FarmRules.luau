@@ -1,4 +1,4 @@
-local Catalog = require("../src/FarmCatalog")
+local Catalog = require("../src/core/FarmCatalog")
 local Plots = require("../src/FarmPlots")
 local Farmers = require("../src/FarmerCatalog")
 local Tutorial = require("../src/FarmTutorial")

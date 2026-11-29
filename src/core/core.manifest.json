@@ -1,0 +1,30 @@
+{
+ "version": 1,
+ "shared": [
+  "AccessRules",
+  "Audio",
+  "BagModel",
+  "BinItems",
+  "CandyCaneModel",
+  "Checklist",
+  "CommerceRules",
+  "CrownIcon",
+  "DailyRewards",
+  "FarmCatalog",
+  "GrainModel",
+  "HotChocolateModel",
+  "NumberFormat",
+  "Progression",
+  "QuestRules",
+  "Rules",
+  "SnowballModel",
+  "ToolbeltRules",
+  "TorchModel",
+  "TutorialCard",
+  "TutorialTrail",
+  "UI",
+  "WateringCanModel",
+  "WealthRules",
+  "WoodyCropModel"
+ ]
+}
