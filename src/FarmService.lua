@@ -68,7 +68,7 @@ local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
 	if not ok or type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
-	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
+	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
@@ -609,7 +609,7 @@ function Farms.Bonus(p,id,kind)
 	local bonuses=data[Catalog.BonusFields[kind]]
 	local rank=bonuses[id] or 0
 	if rank>=Catalog.BonusCap(crop,kind) then return "Maximum "..kind:lower().." bonus." end
-	local price=Catalog.BonusCost(rank,kind)
+	local price=Catalog.BonusCost(rank,kind,crop)
 	if data.Tokens<price then return "You need more Rebirth Tokens." end
 	data.Tokens-=price
 	bonuses[id]=rank+1
@@ -776,7 +776,7 @@ function Farms.GrantRebirth(p,rebirths,tokens)
 	if not runtime then return false end
 	local data=runtime.Data
 	data.Rebirths=math.min(1e9,data.Rebirths+rebirths)
-	data.Tokens=math.min(1e12,data.Tokens+tokens)
+	data.Tokens=math.min(1e15,data.Tokens+tokens)
 	setState(p,runtime)
 	return true
 end

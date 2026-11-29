@@ -50,7 +50,27 @@ local function checkFruit(crop)
 	assert(#produce:GetChildren()>1,crop.Id)
 end
 for _,crop in catalog.Order.Bushes do checkFruit(crop) end
-for _,id in {"BloodOrange","BlackSapote","IceCreamBean"} do checkFruit(catalog.Crops[id]) end
+for _,id in {"BloodOrange","BlackSapote","IceCreamBean","CrystalPear","DragonFruit"} do checkFruit(catalog.Crops[id]) end
+
+-- The last bushes and trees glow and sparkle like the last grains stand out.
+for _,id in {"Moonberry","Emberberry","CrystalPear","DragonFruit"} do
+	local plant=roblox.Instance.new("Model")
+	woody.Plant(plant,catalog.Crops[id],frame,true)
+	local glowFruit,flecks,distinct=0,0,{}
+	for _,part in plant:GetChildren() do
+		if part.Material==roblox.Enum.Material.Neon then
+			if part.Name=="Fruit" then glowFruit+=1 else flecks+=1 end
+		end
+		if part.Name=="Fruit" then distinct[part.Color:ToHex()]=true end
+	end
+	local colors=0
+	for _ in distinct do colors+=1 end
+	assert(flecks>=12 and colors>=3,id.." needs sparkles and a multi-coloured fruit")
+	assert(id=="DragonFruit" or glowFruit>=6,id.." fruit should glow")
+	local produce=roblox.Instance.new("Model")
+	woody.Produce(produce,catalog.Crops[id])
+	assert(#produce:GetChildren()>=5,id.." produce preview needs its detailed form")
+end
 
 local gemTreeModel=roblox.Instance.new("Model")
 christmasTree.Plant(gemTreeModel,catalog.Crops.ChristmasGemTree,frame)

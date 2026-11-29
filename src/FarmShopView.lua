@@ -55,7 +55,7 @@ local function bonusRank(player,crop,kind)
 end
 
 local function bonusAvailable(player,crop,rank,kind)
-	return rank<Catalog.BonusCap(crop,kind) and (player:GetAttribute("RebirthTokens") or 0)>=Catalog.BonusCost(rank,kind)
+	return rank<Catalog.BonusCap(crop,kind) and (player:GetAttribute("RebirthTokens") or 0)>=Catalog.BonusCost(rank,kind,crop)
 end
 
 local function watchBonuses(object,player,crop,update)
@@ -139,7 +139,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				end
 				local progress=describe(rank)
 				if not maxed then progress..=" → "..describe(rank+1) end
-				local cost=maxed and "Max" or Catalog.FormatCoins(Catalog.BonusCost(rank,kind)).." tokens"
+				local cost=maxed and "Max" or Catalog.FormatCoins(Catalog.BonusCost(rank,kind,crop)).." tokens"
 				button.Text=(harvest and "Extra harvests" or kind).."\n"..progress.."\n"..cost
 				View.HighlightUpgrade(button,available)
 				button.Interactable=available

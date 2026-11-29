@@ -20,6 +20,8 @@ local profiles={
  Lingonberry={6.25,2.45,"385B44","blue",{{-.34,.46,.08,.62,.69,.68},{.28,.5,-.07,.69,.69,.75},{0,.67,-.09,.58,.56,.58}}},
  Cloudberry={6.85,3.05,"7D913F","aggregate",{{0,.51,0,.95,.66,.73},{-.33,.55,-.14,.52,.8,.52},{.34,.58,.13,.54,.78,.48}}},
  SeaBuckthorn={6.4,5.05,"688C79","spray",{{-.33,.55,.07,.51,.61,.5},{.22,.64,-.03,.53,.73,.53},{0,.78,-.13,.55,.46,.52},{.32,.36,.17,.42,.45,.51}}},
+ Moonberry={7.3,5.1,"6F93AE","moon",{{-.3,.55,.1,.58,.7,.55},{.27,.6,-.06,.6,.74,.58},{0,.8,-.18,.55,.5,.5},{.03,.4,.22,.5,.46,.5}}},
+ Emberberry={6.8,4.5,"5E4B3E","ember",{{-.32,.52,.08,.55,.64,.55},{.3,.58,-.08,.58,.7,.56},{.02,.78,-.16,.56,.5,.52},{.06,.36,.2,.48,.44,.5}}},
  Apple={8.7,10.1,"628E43","apple",{{-.26,.64,0,.64,.42,.66},{.27,.64,.05,.62,.44,.67},{0,.8,-.07,.68,.4,.69}}},
  Pear={6.4,11.8,"719653","pear",{{0,.64,0,.91,.35,.77},{-.12,.79,.02,.7,.33,.63},{.08,.91,-.07,.45,.23,.48}}},
  Apricot={8.6,8.8,"879A52","stone",{{-.28,.63,-.08,.61,.4,.59},{.27,.67,.09,.58,.38,.61},{-.07,.81,.17,.52,.37,.55},{.4,.8,-.2,.37,.32,.43}}},
@@ -35,6 +37,8 @@ local profiles={
  BloodOrange={8.6,9.9,"34595A","bloodOrange",{{-.34,.65,.04,.61,.49,.6},{.24,.71,-.15,.65,.54,.59},{-.04,.81,.19,.7,.34,.56},{.42,.54,.14,.39,.33,.45}}},
  BlackSapote={10.4,8.45,"3D734E","sapote",{{-.36,.62,-.09,.61,.48,.67},{.31,.64,.03,.65,.53,.66},{0,.78,-.17,.73,.4,.65},{-.12,.55,.24,.67,.37,.54}}},
  IceCreamBean={8.65,12.2,"60854A","bean",{{-.37,.72,.04,.53,.32,.57},{.36,.82,-.03,.58,.31,.56},{0,.86,.16,.64,.33,.59},{-.09,.62,-.18,.49,.3,.51}}},
+ CrystalPear={8.2,12.8,"6DB3C8","crystal",{{-.34,.7,.05,.58,.34,.58},{.33,.78,-.04,.6,.33,.57},{0,.88,.16,.62,.32,.58},{-.04,.64,-.2,.5,.3,.5}}},
+ DragonFruit={9.4,10.2,"3E8957","dragon",{{-.35,.66,0,.62,.36,.62},{.34,.7,.06,.6,.38,.6},{.02,.82,-.2,.6,.34,.58},{-.04,.62,.22,.55,.34,.55}}},
 }
 
 local function piece(parent,name,frame,size,color,shape)
@@ -59,9 +63,10 @@ end
 
 local function fruit(parent,crop,form,frame,scale,detail,compact)
  local tint=hex(crop.Color)
- local function add(x,y,z,w,h,d,color,angle,shape)
+ local function add(x,y,z,w,h,d,color,angle,shape,material,turn)
   if compact and #detail>=6 then return end
-  local part=piece(parent,"Fruit",frame*CF.new(V.new(x,y,z)*scale)*CF.Angles(0,0,angle or 0),V.new(w,h,d)*scale,color or tint,shape)
+  local part=piece(parent,"Fruit",frame*CF.new(V.new(x,y,z)*scale)*(turn or CF.Angles(0,0,angle or 0)),V.new(w,h,d)*scale,color or tint,shape)
+  if material then part.Material=material end
   if #detail>0 then part:SetAttribute("FruitDetail",true) end
   table.insert(detail,part)
  end
@@ -96,6 +101,42 @@ local function fruit(parent,crop,form,frame,scale,detail,compact)
   for _,point in points do
    stemBetween(V.new(0,point.Y,0),point)
   end
+ elseif form=="moon" then
+  -- A pale glowing orb with a crescent of shadow and two small moons beside it.
+  add(0,0,0,.92,.92,.92,tint,0,nil,Enum.Material.Neon)
+  add(.2,-.1,.32,.74,.74,.3,tint:Lerp(hex("2C3F78"),.62))
+  add(.4,.34,.06,.34,.34,.34,light,0,nil,Enum.Material.Neon)
+  add(-.36,.38,.02,.24,.24,.24,light,0,nil,Enum.Material.Neon)
+  add(.05,-.56,0,.2,.2,.2,hex("FFFFFF"),0,nil,Enum.Material.Neon)
+ elseif form=="ember" then
+  -- A charred husk split open to show glowing coals and a small flame.
+  local husk=hex("34262A")
+  add(0,0,0,.94,.84,.9,husk)
+  add(0,.04,.44,.5,.1,.08,tint,0,Enum.PartType.Block,Enum.Material.Neon)
+  add(-.2,-.2,.4,.3,.09,.08,tint,.5,Enum.PartType.Block,Enum.Material.Neon)
+  add(.24,.2,.38,.28,.09,.08,tint,-.6,Enum.PartType.Block,Enum.Material.Neon)
+  add(0,.52,0,.3,.5,.3,tint,0,nil,Enum.Material.Neon)
+  add(.02,.6,.02,.17,.34,.17,hex("FFD45A"),.2,nil,Enum.Material.Neon)
+ elseif form=="crystal" then
+  -- A faceted pear: two cut gems stacked on a glowing core, with shards on the side.
+  local facets=CF.Angles(.62,.785,.62)
+  add(0,-.12,0,.82,.82,.82,tint,0,Enum.PartType.Block,Enum.Material.Ice,facets)
+  add(0,-.08,0,.5,.5,.5,hex("FFFFFF"),0,Enum.PartType.Block,Enum.Material.Neon,CF.Angles(.9,.3,.5))
+  add(0,.5,0,.5,.5,.5,light,0,Enum.PartType.Block,Enum.Material.Ice,facets)
+  add(.42,-.2,.08,.2,.58,.2,light,0,Enum.PartType.Block,Enum.Material.Neon,CF.Angles(.3,.4,-.5))
+  add(-.4,-.3,.1,.17,.46,.17,tint,0,Enum.PartType.Block,Enum.Material.Neon,CF.Angles(-.2,.3,.55))
+  stem(.82)
+ elseif form=="dragon" then
+  -- A hot pink fruit wrapped in green scales that flare away from the skin.
+  add(0,0,0,1.02,1.26,1.02,tint)
+  for i=0,7 do
+   local angle=i*math.pi/4
+   local lower=i%2==0
+   local turn=CF.Angles(0,-angle,0)*CF.Angles(0,0,lower and .62 or .98)
+   add(math.cos(angle)*.44,lower and -.22 or .26,math.sin(angle)*.44,.5,.09,.22,lower and hex("6DBF4A") or hex("A6DF5C"),0,Enum.PartType.Block,nil,turn)
+  end
+  add(0,.68,0,.26,.26,.26,hex("6DBF4A"),0,nil)
+  stem(.74)
  elseif form=="bloodOrange" then
   add(0,0,0,1.1,1.02,1.06,tint)
   add(-.22,-.12,.35,.52,.58,.31,hex("BA394E"),-.27)
@@ -158,8 +199,8 @@ function Woody.Produce(model,crop)
  fruit(model,crop,profile[4],CF.new(),1,{})
 end
 
-local surfaceTrees={BloodOrange=true,BlackSapote=true,IceCreamBean=true}
-local lean={BloodOrange=.14,BlackSapote=-.09,IceCreamBean=.18,Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
+local surfaceTrees={BloodOrange=true,BlackSapote=true,IceCreamBean=true,CrystalPear=true,DragonFruit=true}
+local lean={BloodOrange=.14,BlackSapote=-.09,IceCreamBean=.18,CrystalPear=-.1,DragonFruit=.16,Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
 
 local function surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,scale)
  local edge,attachment=-math.huge,nil
@@ -201,6 +242,34 @@ local function surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,scal
  return pieces
 end
 
+-- Light flecks that make the last bushes and trees stand out; they stay on the plant all year.
+local sparkle={
+ Moonberry={"E8F3FF",.22},
+ Emberberry={"FF8A2B",.22},
+ CrystalPear={"CFF3FF",.34},
+ DragonFruit={"FF5FA8",.4},
+}
+local function sparkles(model,frame,crop,leaves)
+ local spec=sparkle[crop.Id]
+ if not spec then return end
+ local tint=hex(spec[1])
+ local count=0
+ for _,leaf in leaves do
+  local center,radius=leaf[1],leaf[2]
+  for _=1,4 do
+   count+=1
+   local around=count*2.399
+   local rise=.3+(count*37%10)/15
+   local ring=math.sqrt(math.max(0,1-rise*rise))
+   local direction=V.new(math.cos(around)*ring,rise,math.sin(around)*ring)
+   local position=center+V.new(direction.X*radius.X,direction.Y*radius.Y,direction.Z*radius.Z)*1.02
+   local fleck=piece(model,"Growth",frame*CF.new(position)*CF.Angles(around,around*.7,around*1.3),V.new(spec[2],spec[2],spec[2]),tint,Enum.PartType.Block)
+   fleck.Material=Enum.Material.Neon
+   fleck.CastShadow=false
+  end
+ end
+end
+
 function Woody.Plant(model,crop,frame,ripe)
  local width,height,green,form,lobes=table.unpack(profiles[crop.Id])
  local tree=crop.Category=="Saplings"
@@ -220,6 +289,7 @@ function Woody.Plant(model,crop,frame,ripe)
   piece(model,"Growth",frame*CF.new(center),size,shade)
   table.insert(leaves,{center,size/2})
  end
+ sparkles(model,frame,crop,leaves)
  local count=6
  for index=0,count-1 do
   local angle=2*math.pi*index/count+math.pi/13

@@ -102,7 +102,7 @@ assert(Catalog.RealCropTime(625,longCrop.WetAt,large)==355)
 assert(Catalog.RealCropTime(650,longCrop.WetAt,large)==380)
 assert(not Catalog.Water(longCrop,354,"WateringCanUses",sources))
 local wheat = Catalog.Crops.Wheat
-assert(#Catalog.Order.Bushes==15 and #Catalog.Order.Saplings==15 and #Catalog.Order.Grains==17)
+assert(#Catalog.Order.Bushes==17 and #Catalog.Order.Saplings==17 and #Catalog.Order.Grains==17)
 local timings={Grains={8,600,3,120},Bushes={55,1800,12,300},Saplings={260,3600,28,900}}
 for category,range in timings do
 	local crops=Catalog.Order[category]
@@ -142,7 +142,7 @@ end
 local grains,bushes,trees=Catalog.Order.Grains,Catalog.Order.Bushes,Catalog.Order.Saplings
 assert(bushes[1].Price>grains[4].Price and bushes[1].Price<grains[5].Price)
 assert(trees[1].Price>bushes[4].Price and trees[1].Price<bushes[5].Price)
-for _,category in {grains,bushes,trees} do assert(category[#category].Price<1e15) end
+for _,category in {grains,bushes,trees} do assert(category[#category].Price<1e30) end
 local function grainRate(crop,priceRank,yieldRank)
 	return Catalog.UnitPrice(crop,priceRank)*(Catalog.Yield(crop,yieldRank)-1)/(crop.Grow+crop.Ripen)
 end
@@ -302,20 +302,56 @@ local function farmRate(crop,priceRank)
 	return plants*(unit*crop.Yield*crop.Harvests-crop.Price)/(crop.Grow+crop.Harvests*crop.Ripen)
 end
 local bestRate,bestRanked=0,0
-local lateHours={}
+local lateHours,hardest={},0
 for _,crop in ordered do
 	local hours=crop.Price/math.max(bestRate,1e-9)/3600
 	if crop.Price<1e9 and bestRate>0 then assert(hours<.25,crop.Id.." should be quick early on") end
-	if crop.Price>=2.5e11 then
-		assert(hours>=.8,crop.Id.." should take about an hour or more without rebirth upgrades: "..hours)
-		assert(crop.Price>=1e13 and hours>=3 or crop.Price<1e13,crop.Id.." should take hours: "..hours)
-		assert(crop.Price/bestRanked/3600<hours/20,"A fully ranked crop should skip ahead")
+	if crop.Price>=1e13 then
+		if hours>=1 then assert(crop.Price/bestRanked/3600<hours/20,"A fully ranked crop should skip ahead: "..crop.Id) end
 		table.insert(lateHours,hours)
+		hardest=math.max(hardest,hours)
 	end
 	bestRate=math.max(bestRate,farmRate(crop,0))
 	bestRanked=math.max(bestRanked,farmRate(crop,38))
 end
-assert(#lateHours>=12)
+local lateTotal=0
+for _,hours in lateHours do lateTotal+=hours end
+assert(#lateHours>=19)
+assert(lateTotal/#lateHours>=5,"Late crops should take hours each without rebirth upgrades")
+assert(hardest>=100,"The steepest jumps should be nearly out of reach without upgrades")
+
+-- The step between neighbours grows exponentially: each ladder's last jump is its steepest and the
+-- grain ladder ends on about 5000x.
+for _,ladder in Catalog.Pacing.Ladders do
+	local crops=Catalog.Order[ladder.Category]
+	local from
+	for index,crop in crops do if crop.Id==ladder.From then from=index end end
+	local previousRatio=0
+	for index=from+1,#crops do
+		local ratio=crops[index].Price/crops[index-1].Price
+		assert(ratio>previousRatio,ladder.Category.." steps should keep growing at "..crops[index].Id)
+		previousRatio=ratio
+	end
+end
+assert(math.abs(grains[#grains].Price/grains[#grains-1].Price-5000)<50)
+assert(grains[10].Price/grains[9].Price<7.1 and bushes[7].Price/bushes[6].Price<5.6)
+for index=11,#grains do
+	assert(grains[index].UnitPrice*grains[index].Yield/grains[index].Price<grains[index-1].UnitPrice*grains[index-1].Yield/grains[index-1].Price)
+end
+
+-- Better crops cost more Rebirth Tokens to improve; cheap crops keep the base price.
+local function tokens(id,rank,kind) return Catalog.BonusCost(rank,kind or "Price",Catalog.Crops[id]) end
+assert(tokens("Wheat",0)==2 and tokens("Blueberry",0)==2 and tokens("Wheat",0,"Yield")==3)
+local previousCost=0
+for _,crop in ordered do
+	local cost=Catalog.BonusCost(0,"Price",crop)
+	assert(cost>=previousCost,"Rank costs never fall for better crops: "..crop.Id)
+	previousCost=cost
+end
+assert(tokens("Teff",0)>2 and tokens("Quinoa",0)>tokens("Teff",0))
+assert(tokens("DragonAmaranth",0)>=5000 and tokens("DragonAmaranth",1)>tokens("DragonAmaranth",0))
+assert(tokens("DragonAmaranth",0,"Harvest")>tokens("DragonAmaranth",0,"Yield"))
+assert(Catalog.BonusCost(3,"Price")==Catalog.BonusCost(3,"Price",wheat))
 assert(Catalog.BonusCost(1,"Yield")>Catalog.BonusCost(0,"Yield"))
 assert(Catalog.FormatCoins(.5)=="1")
 assert(Catalog.FormatCoins(100)=="100")

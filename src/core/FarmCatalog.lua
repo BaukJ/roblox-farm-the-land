@@ -93,44 +93,57 @@ add("Bushes", "SeaBuckthorn", "Sea buckthorn bush", "Sea buckthorn", 97500000000
 Catalog.Crops.Lingonberry.Grow, Catalog.Crops.Lingonberry.Ripen = 1950, 325
 Catalog.Crops.Cloudberry.Grow, Catalog.Crops.Cloudberry.Ripen = 2120, 350
 Catalog.Crops.SeaBuckthorn.Grow, Catalog.Crops.SeaBuckthorn.Ripen = 2300, 380
+for _,entry in {
+	{"Moonberry","Moonberry bush","Moonberry",2480,410,8,"BFD9FF"},
+	{"Emberberry","Emberberry bush","Emberberry",2660,440,10,"FF6A21"},
+} do
+	local id,name,produce,grow,ripen,harvests,color=table.unpack(entry)
+	add("Bushes",id,name,produce,1,harvests,color)
+	Catalog.Crops[id].Grow,Catalog.Crops[id].Ripen=grow,ripen
+end
 
 -- Add endgame crops above the core tiers without retiming existing plants.
+-- Their prices and returns come from Catalog.Pacing below.
 for _,entry in {
-	{"CrimsonSpelt","Crimson Spelt",820000000000,635,127,.114,"E17875"},
-	{"OpalSorghum","Opal Sorghum",900000000000,680,136,.117,"BAE5DA"},
-	{"DragonAmaranth","Dragon Amaranth",975000000000,725,145,.12,"D570BD"},
+	{"CrimsonSpelt","Crimson Spelt",635,127,"E17875"},
+	{"OpalSorghum","Opal Sorghum",680,136,"BAE5DA"},
+	{"DragonAmaranth","Dragon Amaranth",725,145,"D570BD"},
 } do
-	local id,name,price,grow,ripen,recovery,color=table.unpack(entry)
-	add("Grains",id,name,name,price,1,color)
-	local crop=Catalog.Crops[id]
-	crop.Grow,crop.Ripen,crop.UnitPrice=grow,ripen,price*recovery/crop.Yield
+	local id,name,grow,ripen,color=table.unpack(entry)
+	add("Grains",id,name,name,1,1,color)
+	Catalog.Crops[id].Grow,Catalog.Crops[id].Ripen=grow,ripen
 end
 
 for _,entry in {
-	{"BloodOrange","Blood Orange",875000000000,3820,925,18,"F48248"},
-	{"BlackSapote","Black Sapote",925000000000,4050,950,19,"9C9F50"},
-	{"IceCreamBean","Ice Cream Bean",990000000000,4280,975,20,"BDCF70"},
+	{"BloodOrange","Blood Orange",3820,925,18,"F48248"},
+	{"BlackSapote","Black Sapote",4050,950,19,"9C9F50"},
+	{"IceCreamBean","Ice Cream Bean",4280,975,20,"BDCF70"},
+	{"CrystalPear","Crystal Pear",4500,1000,18,"9FE3FF"},
+	{"DragonFruit","Dragon Fruit",4720,1025,20,"E2358C"},
 } do
-	local id,name,price,grow,ripen,harvests,color=table.unpack(entry)
-	add("Saplings",id,name.." sapling",name,price,harvests,color)
+	local id,name,grow,ripen,harvests,color=table.unpack(entry)
+	add("Saplings",id,name.." sapling",name,1,harvests,color)
 	local crop=Catalog.Crops[id]
 	crop.Grow,crop.Ripen=grow,ripen
 end
 
 -- Pacing beyond the ~10M tier. Items at and below Apricot, Blackcurrant and Teff keep their prices and
 -- returns. Above them each category climbs its own price ladder, offset so that the next bush or tree
--- is often affordable before the next grain. Sales also repay less of a crop's price the higher it sits,
--- so without rebirth upgrades each step up takes hours. A crop at full price rank sells for ~100x.
+-- is often affordable before the next grain. The step between neighbours grows exponentially: it starts
+-- at Ratio and grows by a constant factor, ending either at EndRatio or at the chosen EndPrice, so the
+-- final jump is the steepest.
+-- Sales also repay less of a crop's price the higher it sits, so without rebirth upgrades each step up
+-- takes hours. A crop at full price rank sells for ~100x.
 Catalog.Pacing={
 	CurveStart=1e7, Falloff=.35, Floor=.02,
-	GrainRecoveryDecay=.5, GrainRecoveryFloor=.004,
+	GrainRecoveryDecay=.75, GrainRecoveryFloor=.002,
 	Ladders={
-		{Category="Grains",From="Teff",Ratio=7},
-		{Category="Bushes",From="Blackcurrant",Ratio=5.5},
-		{Category="Saplings",From="Apricot",Ratio=3.5},
+		{Category="Grains",From="Teff",Ratio=7,EndRatio=5000},
+		{Category="Bushes",From="Blackcurrant",Ratio=5.5,EndPrice=6e24},
+		{Category="Saplings",From="Apricot",Ratio=3.5,EndPrice=2.5e24},
 	},
 }
-do
+function Catalog.Reprice()
 	local pacing=Catalog.Pacing
 	local function threeFigures(value)
 		local scale=10^(math.floor(math.log10(value))-2)
@@ -144,10 +157,18 @@ do
 		local crops=Catalog.Order[ladder.Category]
 		local from
 		for index,crop in crops do if crop.Id==ladder.From then from=index end end
+		local steps=#crops-from
 		local price,recovery=crops[from].Price,ladder.Category=="Grains" and crops[from].UnitPrice*crops[from].Yield/crops[from].Price
+		-- Each step multiplies the previous ratio by the same factor.
+		local logGrowth
+		if ladder.EndRatio then
+			logGrowth=math.log(ladder.EndRatio/ladder.Ratio)/(steps-1)
+		else
+			logGrowth=(math.log(ladder.EndPrice/price)-steps*math.log(ladder.Ratio))*2/(steps*(steps-1))
+		end
 		for index=from+1,#crops do
 			local crop=crops[index]
-			price*=ladder.Ratio
+			price*=ladder.Ratio*math.exp(logGrowth*(index-from-1))
 			crop.Price=threeFigures(price)
 			if ladder.Category=="Grains" then
 				recovery=math.max(pacing.GrainRecoveryFloor,recovery*pacing.GrainRecoveryDecay)
@@ -159,6 +180,7 @@ do
 		end
 	end
 end
+Catalog.Reprice()
 
 -- Jingles' candy crops. Their harvest is paid in candy canes, which never enter the Bag.
 -- Category picks the footprint and art rules; they live in their own Candy list, away from the stalls.
@@ -263,9 +285,17 @@ function Catalog.RebirthTokens(earnedCoins)
 	if earnedCoins<Catalog.RebirthMinimum then return 0 end
 	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
 end
-function Catalog.BonusCost(rank,kind)
-	if kind=="Harvest" then return math.ceil(25*2.6^rank) end
-	return math.ceil((kind=="Yield" and 3 or 2)*1.65^rank)
+-- Better crops cost more Rebirth Tokens to improve: every rank price is multiplied by the crop's
+-- seed price above TierCostStart, raised to TierCostPower.
+Catalog.TierCostStart=1e5
+Catalog.TierCostPower=.2
+function Catalog.TierCost(crop)
+	if not crop or crop.Price<=Catalog.TierCostStart then return 1 end
+	return (crop.Price/Catalog.TierCostStart)^Catalog.TierCostPower
+end
+function Catalog.BonusCost(rank,kind,crop)
+	local base=kind=="Harvest" and 25*2.6^rank or (kind=="Yield" and 3 or 2)*1.65^rank
+	return math.ceil(base*Catalog.TierCost(crop))
 end
 function Catalog.Round(value)
 	return math.round(value)

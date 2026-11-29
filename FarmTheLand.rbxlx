@@ -124,6 +124,8 @@ end
 return BagModel
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">BaseConfig</string><ProtectedString name="Source">local Config = {
  WorldName=&quot;MiningValley&quot;,
+ -- Largest wallet balance, and largest saved-gold balance held above it.
+ CashMax=1e12, CreditMax=1e15,
  CoinFloor=&quot;Village square&quot;, CoinScatter={X=35,Z=32},
  OrbFloor=&quot;Meadow&quot;, OrbHome=&quot;CampSpawn&quot;,
  BinNames={&quot;BinLeft&quot;,&quot;BinRight&quot;},
@@ -755,6 +757,8 @@ return Rules
 local Config=require(script.Parent.BaseConfig)
 local farm={
  FarmMode=true, FarmCoinScale=10,
+ -- Late crops cost far more than the Mining wallet limit.
+ CashMax=1e33, CreditMax=1e33,
  FarmWateringOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;},
  -- Every can a player can carry, including ones sold outside the Items stall.
  FarmWateringBagOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;,&quot;ChristmasWateringCanUses&quot;},
@@ -1115,44 +1119,57 @@ add(&quot;Bushes&quot;, &quot;SeaBuckthorn&quot;, &quot;Sea buckthorn bush&quot;
 Catalog.Crops.Lingonberry.Grow, Catalog.Crops.Lingonberry.Ripen = 1950, 325
 Catalog.Crops.Cloudberry.Grow, Catalog.Crops.Cloudberry.Ripen = 2120, 350
 Catalog.Crops.SeaBuckthorn.Grow, Catalog.Crops.SeaBuckthorn.Ripen = 2300, 380
+for _,entry in {
+	{&quot;Moonberry&quot;,&quot;Moonberry bush&quot;,&quot;Moonberry&quot;,2480,410,8,&quot;BFD9FF&quot;},
+	{&quot;Emberberry&quot;,&quot;Emberberry bush&quot;,&quot;Emberberry&quot;,2660,440,10,&quot;FF6A21&quot;},
+} do
+	local id,name,produce,grow,ripen,harvests,color=table.unpack(entry)
+	add(&quot;Bushes&quot;,id,name,produce,1,harvests,color)
+	Catalog.Crops[id].Grow,Catalog.Crops[id].Ripen=grow,ripen
+end
 
 -- Add endgame crops above the core tiers without retiming existing plants.
+-- Their prices and returns come from Catalog.Pacing below.
 for _,entry in {
-	{&quot;CrimsonSpelt&quot;,&quot;Crimson Spelt&quot;,820000000000,635,127,.114,&quot;E17875&quot;},
-	{&quot;OpalSorghum&quot;,&quot;Opal Sorghum&quot;,900000000000,680,136,.117,&quot;BAE5DA&quot;},
-	{&quot;DragonAmaranth&quot;,&quot;Dragon Amaranth&quot;,975000000000,725,145,.12,&quot;D570BD&quot;},
+	{&quot;CrimsonSpelt&quot;,&quot;Crimson Spelt&quot;,635,127,&quot;E17875&quot;},
+	{&quot;OpalSorghum&quot;,&quot;Opal Sorghum&quot;,680,136,&quot;BAE5DA&quot;},
+	{&quot;DragonAmaranth&quot;,&quot;Dragon Amaranth&quot;,725,145,&quot;D570BD&quot;},
 } do
-	local id,name,price,grow,ripen,recovery,color=table.unpack(entry)
-	add(&quot;Grains&quot;,id,name,name,price,1,color)
-	local crop=Catalog.Crops[id]
-	crop.Grow,crop.Ripen,crop.UnitPrice=grow,ripen,price*recovery/crop.Yield
+	local id,name,grow,ripen,color=table.unpack(entry)
+	add(&quot;Grains&quot;,id,name,name,1,1,color)
+	Catalog.Crops[id].Grow,Catalog.Crops[id].Ripen=grow,ripen
 end
 
 for _,entry in {
-	{&quot;BloodOrange&quot;,&quot;Blood Orange&quot;,875000000000,3820,925,18,&quot;F48248&quot;},
-	{&quot;BlackSapote&quot;,&quot;Black Sapote&quot;,925000000000,4050,950,19,&quot;9C9F50&quot;},
-	{&quot;IceCreamBean&quot;,&quot;Ice Cream Bean&quot;,990000000000,4280,975,20,&quot;BDCF70&quot;},
+	{&quot;BloodOrange&quot;,&quot;Blood Orange&quot;,3820,925,18,&quot;F48248&quot;},
+	{&quot;BlackSapote&quot;,&quot;Black Sapote&quot;,4050,950,19,&quot;9C9F50&quot;},
+	{&quot;IceCreamBean&quot;,&quot;Ice Cream Bean&quot;,4280,975,20,&quot;BDCF70&quot;},
+	{&quot;CrystalPear&quot;,&quot;Crystal Pear&quot;,4500,1000,18,&quot;9FE3FF&quot;},
+	{&quot;DragonFruit&quot;,&quot;Dragon Fruit&quot;,4720,1025,20,&quot;E2358C&quot;},
 } do
-	local id,name,price,grow,ripen,harvests,color=table.unpack(entry)
-	add(&quot;Saplings&quot;,id,name..&quot; sapling&quot;,name,price,harvests,color)
+	local id,name,grow,ripen,harvests,color=table.unpack(entry)
+	add(&quot;Saplings&quot;,id,name..&quot; sapling&quot;,name,1,harvests,color)
 	local crop=Catalog.Crops[id]
 	crop.Grow,crop.Ripen=grow,ripen
 end
 
 -- Pacing beyond the ~10M tier. Items at and below Apricot, Blackcurrant and Teff keep their prices and
 -- returns. Above them each category climbs its own price ladder, offset so that the next bush or tree
--- is often affordable before the next grain. Sales also repay less of a crop&apos;s price the higher it sits,
--- so without rebirth upgrades each step up takes hours. A crop at full price rank sells for ~100x.
+-- is often affordable before the next grain. The step between neighbours grows exponentially: it starts
+-- at Ratio and grows by a constant factor, ending either at EndRatio or at the chosen EndPrice, so the
+-- final jump is the steepest.
+-- Sales also repay less of a crop&apos;s price the higher it sits, so without rebirth upgrades each step up
+-- takes hours. A crop at full price rank sells for ~100x.
 Catalog.Pacing={
 	CurveStart=1e7, Falloff=.35, Floor=.02,
-	GrainRecoveryDecay=.5, GrainRecoveryFloor=.004,
+	GrainRecoveryDecay=.75, GrainRecoveryFloor=.002,
 	Ladders={
-		{Category=&quot;Grains&quot;,From=&quot;Teff&quot;,Ratio=7},
-		{Category=&quot;Bushes&quot;,From=&quot;Blackcurrant&quot;,Ratio=5.5},
-		{Category=&quot;Saplings&quot;,From=&quot;Apricot&quot;,Ratio=3.5},
+		{Category=&quot;Grains&quot;,From=&quot;Teff&quot;,Ratio=7,EndRatio=5000},
+		{Category=&quot;Bushes&quot;,From=&quot;Blackcurrant&quot;,Ratio=5.5,EndPrice=6e24},
+		{Category=&quot;Saplings&quot;,From=&quot;Apricot&quot;,Ratio=3.5,EndPrice=2.5e24},
 	},
 }
-do
+function Catalog.Reprice()
 	local pacing=Catalog.Pacing
 	local function threeFigures(value)
 		local scale=10^(math.floor(math.log10(value))-2)
@@ -1166,10 +1183,18 @@ do
 		local crops=Catalog.Order[ladder.Category]
 		local from
 		for index,crop in crops do if crop.Id==ladder.From then from=index end end
+		local steps=#crops-from
 		local price,recovery=crops[from].Price,ladder.Category==&quot;Grains&quot; and crops[from].UnitPrice*crops[from].Yield/crops[from].Price
+		-- Each step multiplies the previous ratio by the same factor.
+		local logGrowth
+		if ladder.EndRatio then
+			logGrowth=math.log(ladder.EndRatio/ladder.Ratio)/(steps-1)
+		else
+			logGrowth=(math.log(ladder.EndPrice/price)-steps*math.log(ladder.Ratio))*2/(steps*(steps-1))
+		end
 		for index=from+1,#crops do
 			local crop=crops[index]
-			price*=ladder.Ratio
+			price*=ladder.Ratio*math.exp(logGrowth*(index-from-1))
 			crop.Price=threeFigures(price)
 			if ladder.Category==&quot;Grains&quot; then
 				recovery=math.max(pacing.GrainRecoveryFloor,recovery*pacing.GrainRecoveryDecay)
@@ -1181,6 +1206,7 @@ do
 		end
 	end
 end
+Catalog.Reprice()
 
 -- Jingles&apos; candy crops. Their harvest is paid in candy canes, which never enter the Bag.
 -- Category picks the footprint and art rules; they live in their own Candy list, away from the stalls.
@@ -1285,9 +1311,17 @@ function Catalog.RebirthTokens(earnedCoins)
 	if earnedCoins&lt;Catalog.RebirthMinimum then return 0 end
 	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
 end
-function Catalog.BonusCost(rank,kind)
-	if kind==&quot;Harvest&quot; then return math.ceil(25*2.6^rank) end
-	return math.ceil((kind==&quot;Yield&quot; and 3 or 2)*1.65^rank)
+-- Better crops cost more Rebirth Tokens to improve: every rank price is multiplied by the crop&apos;s
+-- seed price above TierCostStart, raised to TierCostPower.
+Catalog.TierCostStart=1e5
+Catalog.TierCostPower=.2
+function Catalog.TierCost(crop)
+	if not crop or crop.Price&lt;=Catalog.TierCostStart then return 1 end
+	return (crop.Price/Catalog.TierCostStart)^Catalog.TierCostPower
+end
+function Catalog.BonusCost(rank,kind,crop)
+	local base=kind==&quot;Harvest&quot; and 25*2.6^rank or (kind==&quot;Yield&quot; and 3 or 2)*1.65^rank
+	return math.ceil(base*Catalog.TierCost(crop))
 end
 function Catalog.Round(value)
 	return math.round(value)
@@ -1726,7 +1760,7 @@ local function bonusRank(player,crop,kind)
 end
 
 local function bonusAvailable(player,crop,rank,kind)
-	return rank&lt;Catalog.BonusCap(crop,kind) and (player:GetAttribute(&quot;RebirthTokens&quot;) or 0)&gt;=Catalog.BonusCost(rank,kind)
+	return rank&lt;Catalog.BonusCap(crop,kind) and (player:GetAttribute(&quot;RebirthTokens&quot;) or 0)&gt;=Catalog.BonusCost(rank,kind,crop)
 end
 
 local function watchBonuses(object,player,crop,update)
@@ -1810,7 +1844,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				end
 				local progress=describe(rank)
 				if not maxed then progress..=&quot; → &quot;..describe(rank+1) end
-				local cost=maxed and &quot;Max&quot; or Catalog.FormatCoins(Catalog.BonusCost(rank,kind))..&quot; tokens&quot;
+				local cost=maxed and &quot;Max&quot; or Catalog.FormatCoins(Catalog.BonusCost(rank,kind,crop))..&quot; tokens&quot;
 				button.Text=(harvest and &quot;Extra harvests&quot; or kind)..&quot;\n&quot;..progress..&quot;\n&quot;..cost
 				View.HighlightUpgrade(button,available)
 				button.Interactable=available
@@ -3066,7 +3100,10 @@ function Score.Events(p,step)
 end
 return Score
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">NumberFormat</string><ProtectedString name="Source">local Format={}
+local suffixes={&quot;&quot;,&quot;k&quot;,&quot;m&quot;,&quot;b&quot;,&quot;t&quot;,&quot;q&quot;,&quot;qi&quot;,&quot;sx&quot;,&quot;sp&quot;,&quot;oc&quot;,&quot;no&quot;,&quot;dc&quot;}
 function Format.Exact(number)
+ -- Past 15 digits a double no longer holds every digit, so show a compact figure instead.
+ if math.abs(number)&gt;=1e15 then return Format.Compact(number) end
  local text=tostring(math.floor(number+.5))
  local sign,digits=text:match(&quot;^(%-?)(%d+)$&quot;)
  if not digits then return text end
@@ -3074,7 +3111,7 @@ function Format.Exact(number)
 end
 function Format.Compact(number,significantDigits)
  local sign=number&lt;0 and &quot;-&quot; or &quot;&quot;;local value=math.abs(number)
- local suffixes={&quot;&quot;,&quot;k&quot;,&quot;m&quot;,&quot;b&quot;,&quot;t&quot;,&quot;q&quot;};local index=1
+ local index=1
  while value&gt;=1000 and index&lt;#suffixes do value/=1000;index+=1 end
  if index==1 then return sign..tostring(math.floor(value+.5)) end
  local places=math.max(0,(significantDigits or 3)-1-math.floor(math.log10(math.max(value,1))))
@@ -5709,6 +5746,8 @@ local profiles={
  Lingonberry={6.25,2.45,&quot;385B44&quot;,&quot;blue&quot;,{{-.34,.46,.08,.62,.69,.68},{.28,.5,-.07,.69,.69,.75},{0,.67,-.09,.58,.56,.58}}},
  Cloudberry={6.85,3.05,&quot;7D913F&quot;,&quot;aggregate&quot;,{{0,.51,0,.95,.66,.73},{-.33,.55,-.14,.52,.8,.52},{.34,.58,.13,.54,.78,.48}}},
  SeaBuckthorn={6.4,5.05,&quot;688C79&quot;,&quot;spray&quot;,{{-.33,.55,.07,.51,.61,.5},{.22,.64,-.03,.53,.73,.53},{0,.78,-.13,.55,.46,.52},{.32,.36,.17,.42,.45,.51}}},
+ Moonberry={7.3,5.1,&quot;6F93AE&quot;,&quot;moon&quot;,{{-.3,.55,.1,.58,.7,.55},{.27,.6,-.06,.6,.74,.58},{0,.8,-.18,.55,.5,.5},{.03,.4,.22,.5,.46,.5}}},
+ Emberberry={6.8,4.5,&quot;5E4B3E&quot;,&quot;ember&quot;,{{-.32,.52,.08,.55,.64,.55},{.3,.58,-.08,.58,.7,.56},{.02,.78,-.16,.56,.5,.52},{.06,.36,.2,.48,.44,.5}}},
  Apple={8.7,10.1,&quot;628E43&quot;,&quot;apple&quot;,{{-.26,.64,0,.64,.42,.66},{.27,.64,.05,.62,.44,.67},{0,.8,-.07,.68,.4,.69}}},
  Pear={6.4,11.8,&quot;719653&quot;,&quot;pear&quot;,{{0,.64,0,.91,.35,.77},{-.12,.79,.02,.7,.33,.63},{.08,.91,-.07,.45,.23,.48}}},
  Apricot={8.6,8.8,&quot;879A52&quot;,&quot;stone&quot;,{{-.28,.63,-.08,.61,.4,.59},{.27,.67,.09,.58,.38,.61},{-.07,.81,.17,.52,.37,.55},{.4,.8,-.2,.37,.32,.43}}},
@@ -5724,6 +5763,8 @@ local profiles={
  BloodOrange={8.6,9.9,&quot;34595A&quot;,&quot;bloodOrange&quot;,{{-.34,.65,.04,.61,.49,.6},{.24,.71,-.15,.65,.54,.59},{-.04,.81,.19,.7,.34,.56},{.42,.54,.14,.39,.33,.45}}},
  BlackSapote={10.4,8.45,&quot;3D734E&quot;,&quot;sapote&quot;,{{-.36,.62,-.09,.61,.48,.67},{.31,.64,.03,.65,.53,.66},{0,.78,-.17,.73,.4,.65},{-.12,.55,.24,.67,.37,.54}}},
  IceCreamBean={8.65,12.2,&quot;60854A&quot;,&quot;bean&quot;,{{-.37,.72,.04,.53,.32,.57},{.36,.82,-.03,.58,.31,.56},{0,.86,.16,.64,.33,.59},{-.09,.62,-.18,.49,.3,.51}}},
+ CrystalPear={8.2,12.8,&quot;6DB3C8&quot;,&quot;crystal&quot;,{{-.34,.7,.05,.58,.34,.58},{.33,.78,-.04,.6,.33,.57},{0,.88,.16,.62,.32,.58},{-.04,.64,-.2,.5,.3,.5}}},
+ DragonFruit={9.4,10.2,&quot;3E8957&quot;,&quot;dragon&quot;,{{-.35,.66,0,.62,.36,.62},{.34,.7,.06,.6,.38,.6},{.02,.82,-.2,.6,.34,.58},{-.04,.62,.22,.55,.34,.55}}},
 }
 
 local function piece(parent,name,frame,size,color,shape)
@@ -5748,9 +5789,10 @@ end
 
 local function fruit(parent,crop,form,frame,scale,detail,compact)
  local tint=hex(crop.Color)
- local function add(x,y,z,w,h,d,color,angle,shape)
+ local function add(x,y,z,w,h,d,color,angle,shape,material,turn)
   if compact and #detail&gt;=6 then return end
-  local part=piece(parent,&quot;Fruit&quot;,frame*CF.new(V.new(x,y,z)*scale)*CF.Angles(0,0,angle or 0),V.new(w,h,d)*scale,color or tint,shape)
+  local part=piece(parent,&quot;Fruit&quot;,frame*CF.new(V.new(x,y,z)*scale)*(turn or CF.Angles(0,0,angle or 0)),V.new(w,h,d)*scale,color or tint,shape)
+  if material then part.Material=material end
   if #detail&gt;0 then part:SetAttribute(&quot;FruitDetail&quot;,true) end
   table.insert(detail,part)
  end
@@ -5785,6 +5827,42 @@ local function fruit(parent,crop,form,frame,scale,detail,compact)
   for _,point in points do
    stemBetween(V.new(0,point.Y,0),point)
   end
+ elseif form==&quot;moon&quot; then
+  -- A pale glowing orb with a crescent of shadow and two small moons beside it.
+  add(0,0,0,.92,.92,.92,tint,0,nil,Enum.Material.Neon)
+  add(.2,-.1,.32,.74,.74,.3,tint:Lerp(hex(&quot;2C3F78&quot;),.62))
+  add(.4,.34,.06,.34,.34,.34,light,0,nil,Enum.Material.Neon)
+  add(-.36,.38,.02,.24,.24,.24,light,0,nil,Enum.Material.Neon)
+  add(.05,-.56,0,.2,.2,.2,hex(&quot;FFFFFF&quot;),0,nil,Enum.Material.Neon)
+ elseif form==&quot;ember&quot; then
+  -- A charred husk split open to show glowing coals and a small flame.
+  local husk=hex(&quot;34262A&quot;)
+  add(0,0,0,.94,.84,.9,husk)
+  add(0,.04,.44,.5,.1,.08,tint,0,Enum.PartType.Block,Enum.Material.Neon)
+  add(-.2,-.2,.4,.3,.09,.08,tint,.5,Enum.PartType.Block,Enum.Material.Neon)
+  add(.24,.2,.38,.28,.09,.08,tint,-.6,Enum.PartType.Block,Enum.Material.Neon)
+  add(0,.52,0,.3,.5,.3,tint,0,nil,Enum.Material.Neon)
+  add(.02,.6,.02,.17,.34,.17,hex(&quot;FFD45A&quot;),.2,nil,Enum.Material.Neon)
+ elseif form==&quot;crystal&quot; then
+  -- A faceted pear: two cut gems stacked on a glowing core, with shards on the side.
+  local facets=CF.Angles(.62,.785,.62)
+  add(0,-.12,0,.82,.82,.82,tint,0,Enum.PartType.Block,Enum.Material.Ice,facets)
+  add(0,-.08,0,.5,.5,.5,hex(&quot;FFFFFF&quot;),0,Enum.PartType.Block,Enum.Material.Neon,CF.Angles(.9,.3,.5))
+  add(0,.5,0,.5,.5,.5,light,0,Enum.PartType.Block,Enum.Material.Ice,facets)
+  add(.42,-.2,.08,.2,.58,.2,light,0,Enum.PartType.Block,Enum.Material.Neon,CF.Angles(.3,.4,-.5))
+  add(-.4,-.3,.1,.17,.46,.17,tint,0,Enum.PartType.Block,Enum.Material.Neon,CF.Angles(-.2,.3,.55))
+  stem(.82)
+ elseif form==&quot;dragon&quot; then
+  -- A hot pink fruit wrapped in green scales that flare away from the skin.
+  add(0,0,0,1.02,1.26,1.02,tint)
+  for i=0,7 do
+   local angle=i*math.pi/4
+   local lower=i%2==0
+   local turn=CF.Angles(0,-angle,0)*CF.Angles(0,0,lower and .62 or .98)
+   add(math.cos(angle)*.44,lower and -.22 or .26,math.sin(angle)*.44,.5,.09,.22,lower and hex(&quot;6DBF4A&quot;) or hex(&quot;A6DF5C&quot;),0,Enum.PartType.Block,nil,turn)
+  end
+  add(0,.68,0,.26,.26,.26,hex(&quot;6DBF4A&quot;),0,nil)
+  stem(.74)
  elseif form==&quot;bloodOrange&quot; then
   add(0,0,0,1.1,1.02,1.06,tint)
   add(-.22,-.12,.35,.52,.58,.31,hex(&quot;BA394E&quot;),-.27)
@@ -5847,8 +5925,8 @@ function Woody.Produce(model,crop)
  fruit(model,crop,profile[4],CF.new(),1,{})
 end
 
-local surfaceTrees={BloodOrange=true,BlackSapote=true,IceCreamBean=true}
-local lean={BloodOrange=.14,BlackSapote=-.09,IceCreamBean=.18,Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
+local surfaceTrees={BloodOrange=true,BlackSapote=true,IceCreamBean=true,CrystalPear=true,DragonFruit=true}
+local lean={BloodOrange=.14,BlackSapote=-.09,IceCreamBean=.18,CrystalPear=-.1,DragonFruit=.16,Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
 
 local function surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,scale)
  local edge,attachment=-math.huge,nil
@@ -5890,6 +5968,34 @@ local function surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,scal
  return pieces
 end
 
+-- Light flecks that make the last bushes and trees stand out; they stay on the plant all year.
+local sparkle={
+ Moonberry={&quot;E8F3FF&quot;,.22},
+ Emberberry={&quot;FF8A2B&quot;,.22},
+ CrystalPear={&quot;CFF3FF&quot;,.34},
+ DragonFruit={&quot;FF5FA8&quot;,.4},
+}
+local function sparkles(model,frame,crop,leaves)
+ local spec=sparkle[crop.Id]
+ if not spec then return end
+ local tint=hex(spec[1])
+ local count=0
+ for _,leaf in leaves do
+  local center,radius=leaf[1],leaf[2]
+  for _=1,4 do
+   count+=1
+   local around=count*2.399
+   local rise=.3+(count*37%10)/15
+   local ring=math.sqrt(math.max(0,1-rise*rise))
+   local direction=V.new(math.cos(around)*ring,rise,math.sin(around)*ring)
+   local position=center+V.new(direction.X*radius.X,direction.Y*radius.Y,direction.Z*radius.Z)*1.02
+   local fleck=piece(model,&quot;Growth&quot;,frame*CF.new(position)*CF.Angles(around,around*.7,around*1.3),V.new(spec[2],spec[2],spec[2]),tint,Enum.PartType.Block)
+   fleck.Material=Enum.Material.Neon
+   fleck.CastShadow=false
+  end
+ end
+end
+
 function Woody.Plant(model,crop,frame,ripe)
  local width,height,green,form,lobes=table.unpack(profiles[crop.Id])
  local tree=crop.Category==&quot;Saplings&quot;
@@ -5909,6 +6015,7 @@ function Woody.Plant(model,crop,frame,ripe)
   piece(model,&quot;Growth&quot;,frame*CF.new(center),size,shade)
   table.insert(leaves,{center,size/2})
  end
+ sparkles(model,frame,crop,leaves)
  local count=6
  for index=0,count-1 do
   local angle=2*math.pi*index/count+math.pi/13
@@ -6588,7 +6695,7 @@ local merchants
 local busy={}
 local prompting={}
 local feedback=game.ReplicatedStorage.Mining.Feedback
-local CASH_MAX=1e12
+local CASH_MAX=GameConfig.CashMax
 function Service.ClearQuote(player)
  player:SetAttribute(&quot;PendingGoldAmount&quot;,nil);player:SetAttribute(&quot;PendingGoldEncounter&quot;,nil);player:SetAttribute(&quot;PendingGoldProduct&quot;,nil)
 end
@@ -7900,7 +8007,7 @@ function Economy.SellMiner(player,id)
  local item=player.Miners:FindFirstChild(id)
  if not item or item:GetAttribute(&quot;Building&quot;) then return &quot;That miner is unavailable.&quot; end
  local value=Rules.Resale(item)
- if player.leaderstats.Cash.Value+value&gt;1e12 then return &quot;Spend some coins before selling this miner.&quot; end
+ if player.leaderstats.Cash.Value+value&gt;Config.CashMax then return &quot;Spend some coins before selling this miner.&quot; end
  item:Destroy();player.leaderstats.Cash.Value+=value
  return &quot;Miner sold for ◉ &quot;..value..&quot;. No ores or gems returned.&quot;
 end
@@ -8935,7 +9042,7 @@ local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
 	if not ok or type(data) ~= &quot;table&quot; or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
-	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e12)
+	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
@@ -9476,7 +9583,7 @@ function Farms.Bonus(p,id,kind)
 	local bonuses=data[Catalog.BonusFields[kind]]
 	local rank=bonuses[id] or 0
 	if rank&gt;=Catalog.BonusCap(crop,kind) then return &quot;Maximum &quot;..kind:lower()..&quot; bonus.&quot; end
-	local price=Catalog.BonusCost(rank,kind)
+	local price=Catalog.BonusCost(rank,kind,crop)
 	if data.Tokens&lt;price then return &quot;You need more Rebirth Tokens.&quot; end
 	data.Tokens-=price
 	bonuses[id]=rank+1
@@ -9643,7 +9750,7 @@ function Farms.GrantRebirth(p,rebirths,tokens)
 	if not runtime then return false end
 	local data=runtime.Data
 	data.Rebirths=math.min(1e9,data.Rebirths+rebirths)
-	data.Tokens=math.min(1e12,data.Tokens+tokens)
+	data.Tokens=math.min(1e15,data.Tokens+tokens)
 	setState(p,runtime)
 	return true
 end
@@ -13591,7 +13698,7 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;DailyStreak&quot;,math.min(10,count(data.DailyStreak)))
  Positions.Load(player,data.Position)
  player:SetAttribute(&quot;PendingGoldAmount&quot;,nil);player:SetAttribute(&quot;PendingGoldEncounter&quot;,nil);player:SetAttribute(&quot;PendingGoldProduct&quot;,nil)
- player:SetAttribute(&quot;GoldCredit&quot;,coins(data.GoldCredit,1e15))
+ player:SetAttribute(&quot;GoldCredit&quot;,coins(data.GoldCredit,Config.CreditMax))
  player:SetAttribute(&quot;GoldOfferFloor&quot;,coins(data.GoldOfferFloor,1e12))
  local pending=typeof(data.PendingGold)==&quot;table&quot; and data.PendingGold or {}
  if coins(pending.Amount,1e12)&gt;0 and typeof(pending.Encounter)==&quot;string&quot; and #pending.Encounter&lt;=128 and count(pending.Product,1e15)&gt;0 then
@@ -13608,20 +13715,20 @@ function Codec.Apply(player,data)
  end
  -- Older sessions could exceed the wallet cap through sales/admin grants.
  -- Keep that gold as saved credit rather than treating the entire balance as invalid.
- local savedCash=count(data.Cash,1e15)
- if Config.FarmMode then savedCash=coins(data.Cash,1e15) end
+ local savedCash=count(data.Cash,Config.CreditMax)
+ if Config.FarmMode then savedCash=coins(data.Cash,Config.CreditMax) end
  local farmBag=player:FindFirstChild(&quot;FarmBag&quot;)
  if farmBag then
   local bag=typeof(data.FarmBag)==&quot;table&quot; and data.FarmBag or {}
   for _,stock in farmBag:GetChildren() do stock.Value=count(bag[stock.Name]) end
   player.FarmSave.Value=typeof(data.FarmSave)==&quot;string&quot; and #data.FarmSave&lt;=200000 and data.FarmSave or &quot;&quot;
-  local paid=math.min(savedCash,coins(data.FarmPaidCoins,1e15))
-  local paidOverflow=math.max(0,paid-math.min(savedCash,1e12))
-  player:SetAttribute(&quot;FarmPaidGoldCredit&quot;,math.min(1e15,coins(data.FarmPaidGoldCredit,1e15)+paidOverflow))
+  local paid=math.min(savedCash,coins(data.FarmPaidCoins,Config.CreditMax))
+  local paidOverflow=math.max(0,paid-math.min(savedCash,Config.CashMax))
+  player:SetAttribute(&quot;FarmPaidGoldCredit&quot;,math.min(Config.CreditMax,coins(data.FarmPaidGoldCredit,Config.CreditMax)+paidOverflow))
   player:SetAttribute(&quot;FarmPaidCoins&quot;,paid-paidOverflow)
  end
- player.leaderstats.Cash.Value=math.min(savedCash,1e12)
- player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+math.max(0,savedCash-1e12)))
+ player.leaderstats.Cash.Value=math.min(savedCash,Config.CashMax)
+ player:SetAttribute(&quot;GoldCredit&quot;,math.min(Config.CreditMax,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+math.max(0,savedCash-Config.CashMax)))
  local owned=typeof(data.Owned)==&quot;table&quot; and data.Owned or {}
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id==&quot;Wooden&quot; or owned[id]==true) end
  player:SetAttribute(&quot;EquippedPickaxe&quot;,Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or &quot;Wooden&quot;)
@@ -17297,7 +17404,8 @@ local flushing=false;local lastWrite={}
 local status=&quot;Loading…&quot;
 -- Called only after a successful durable profile save. Cash changes can lower a rank.
 local function rankCoins(cash)
- return Config.FarmMode and math.round(cash*100) or cash
+ -- The ordered store holds whole numbers up to 1e15 in the ranking unit.
+ return Config.FarmMode and math.min(1e15,math.round(cash*100)) or cash
 end
 function Service.Saved(id,cash,release,xp,rebirths)
  cash=rankCoins(cash)
@@ -22165,7 +22273,7 @@ local function categoryAvailable(category,balance)
 	for _,crop in Catalog.Order[category] do
 		for kind,prefix in Catalog.BonusAttributes do
 			local rank=player:GetAttribute(prefix..crop.Id) or 0
-			if rank&lt;Catalog.BonusCap(crop,kind) and balance&gt;=Catalog.BonusCost(rank,kind) then return true end
+			if rank&lt;Catalog.BonusCap(crop,kind) and balance&gt;=Catalog.BonusCost(rank,kind,crop) then return true end
 		end
 	end
 	return false

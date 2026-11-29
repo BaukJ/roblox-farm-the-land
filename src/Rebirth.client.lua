@@ -108,7 +108,7 @@ local function categoryAvailable(category,balance)
 	for _,crop in Catalog.Order[category] do
 		for kind,prefix in Catalog.BonusAttributes do
 			local rank=player:GetAttribute(prefix..crop.Id) or 0
-			if rank<Catalog.BonusCap(crop,kind) and balance>=Catalog.BonusCost(rank,kind) then return true end
+			if rank<Catalog.BonusCap(crop,kind) and balance>=Catalog.BonusCost(rank,kind,crop) then return true end
 		end
 	end
 	return false

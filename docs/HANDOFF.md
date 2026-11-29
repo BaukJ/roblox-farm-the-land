@@ -1,3 +1,11 @@
+## 28 November 2026 - Exponential late ladders, four new crops, tiered rebirth costs
+
+- Four new endgame crops: Moonberry and Emberberry bushes, Crystal Pear and Dragon Fruit trees (`Catalog`, `WoodyCropModel` profiles with glowing fruit forms `moon`, `ember`, `crystal`, `dragon` and Neon sparkle flecks). The art is untested in Studio; check them next to Opal Sorghum and Dragon Amaranth.
+- `Catalog.Pacing` ladders now grow exponentially (`Ratio` rising to `EndRatio` or `EndPrice`): grains ×7 to ×5,000, bushes ×5.5 to ×286, trees ×3.5 to ×85; the bush and tree ends are solved so the last crops interleave with the last grain. The old Crimson Spelt/Opal Sorghum/Dragon Amaranth hand-set prices are gone; every price above Teff, Blackcurrant and Apricot comes from the ladders. Top price is 4e25.
+- Rebirth shop costs scale with the crop: `Catalog.BonusCost(rank,kind,crop)` multiplies by `Catalog.TierCost(crop)` = (price/1e5)^0.2 above 100,000. Callers in `FarmService`, `FarmShopView` and `Rebirth.client` pass the crop.
+- Wallet limit: new `Config.CashMax`/`CreditMax` (BaseConfig 1e12/1e15, Farm 1e33) replace hard-coded 1e12/1e15 in `CommerceService`, `ProfileCodec`, `Economy`. Before this a Farm player holding over 1 trillion was cut to 1 trillion on rejoin, so late crops could not be bought. Tokens cap 1e15; the wealth leaderboard clamps to 1e15. `NumberFormat` gained qi/sx/sp/oc/no/dc.
+- Not verified here: Studio visuals of the four new plants, mobile layout of the longer cost strings, and a live balance playtest. The hours table in ECONOMY.md is a model (60 tiles, best earlier crop funds the next), not a playtest.
+
 ## 28 November 2026 - Crop pacing and price ranks
 
 `Catalog.Pacing` (src/core/FarmCatalog.lua) reprices everything above Apricot, Blackcurrant and Teff: separate ×7/×5.5/×3.5 ladders for grains, bushes and trees so they leapfrog, falling sale returns, and top prices of about 154T. Sale price ranks are now +50% to rank 20 and +500% to rank 38 (`Catalog.PricePercent`, `PriceMaxRank`), 101× in total; saved ranks above 38 are clamped in Farms.Bind. FarmRules now asserts the staggering, the early/late time-to-afford bounds and the rank maths. Balance is from a model (60 tiles, best earlier crop pays for the next), not playtesting. FarmCatalog sits in core, so push the change with `./tools/Core.ps1 Push`.
