@@ -46,6 +46,8 @@ local function execute(player,action,value)
   return value==0 and "Date reset." or ("Date offset saved: "..(value>0 and "+" or "")..value..(math.abs(value)==1 and " day." or " days."))
  elseif action=="BuyLedge" and Config.FarmMode then
   return require(script.Parent.FarmService).BuyLedge(player)
+ elseif action=="FarmView" and Config.FarmMode then
+  return require(script.Parent.FarmView).Go(player)
  elseif action=="Warp" and Config.FarmMode then
   return require(script.Parent.FarmService).Warp(player)
  elseif action=="CompleteTutorial" then

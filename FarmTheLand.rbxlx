@@ -7699,6 +7699,8 @@ local function execute(player,action,value)
   return value==0 and &quot;Date reset.&quot; or (&quot;Date offset saved: &quot;..(value&gt;0 and &quot;+&quot; or &quot;&quot;)..value..(math.abs(value)==1 and &quot; day.&quot; or &quot; days.&quot;))
  elseif action==&quot;BuyLedge&quot; and Config.FarmMode then
   return require(script.Parent.FarmService).BuyLedge(player)
+ elseif action==&quot;FarmView&quot; and Config.FarmMode then
+  return require(script.Parent.FarmView).Go(player)
  elseif action==&quot;Warp&quot; and Config.FarmMode then
   return require(script.Parent.FarmService).Warp(player)
  elseif action==&quot;CompleteTutorial&quot; then
@@ -10020,6 +10022,150 @@ function Farms.Rebirth(p)
 end
 
 return Farms
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmView</string><ProtectedString name="Source">-- Admin tool: a field of every crop, fully grown, in catalogue order, north of the farms.
+local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
+local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
+local Woody = require(game.ReplicatedStorage.Mining.WoodyCropModel)
+local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
+local Layout = require(script.Parent.FarmViewLayout)
+local View = {}
+
+-- South edge of the view. The farms stay well inside this distance of the market.
+local ORIGIN = Vector3.new(0, 0, -560)
+local FLOOR_MARGIN = 40
+local built
+
+local function part(parent, name, size, frame, color, material)
+	local item = Instance.new(&quot;Part&quot;)
+	item.Name = name
+	item.Size = size
+	item.CFrame = frame
+	item.Color = color
+	item.Material = material or Enum.Material.SmoothPlastic
+	item.Anchored = true
+	item.TopSurface = Enum.SurfaceType.Smooth
+	item.BottomSurface = Enum.SurfaceType.Smooth
+	item.Parent = parent
+	return item
+end
+
+local function sign(parent, position, title, subtitle, width)
+	local post = part(parent, &quot;Sign post&quot;, Vector3.new(.5, 4, .5), CFrame.new(position + Vector3.new(0, 2, 0)), Color3.fromHex(&quot;87593B&quot;), Enum.Material.Wood)
+	post.CanCollide = false
+	local gui = Instance.new(&quot;BillboardGui&quot;)
+	gui.Size = UDim2.fromOffset(width or 190, subtitle and 46 or 30)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 3, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 220
+	gui.Parent = post
+	local label = Instance.new(&quot;TextLabel&quot;)
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = Color3.fromHex(&quot;FFF2CF&quot;)
+	label.TextStrokeTransparency = .3
+	label.TextScaled = true
+	label.Text = subtitle and (title .. &quot;\n&quot; .. subtitle) or title
+	label.Parent = gui
+end
+
+local function build()
+	local layout = Layout.Build(Catalog, Plots.Size)
+	local tile = Plots.Size
+	local root = Instance.new(&quot;Folder&quot;)
+	root.Name = &quot;FarmView&quot;
+	local floorWidth, floorDepth = layout.Width + FLOOR_MARGIN * 2, layout.Depth + FLOOR_MARGIN * 2 + 20
+	-- The slab&apos;s top is the ground the beds sit on; its centre is half the view north of the south edge.
+	local floor = part(root, &quot;Farm view ground&quot;, Vector3.new(floorWidth, 2, floorDepth),
+		CFrame.new(ORIGIN.X, ORIGIN.Y - 1, ORIGIN.Z - layout.Depth / 2 + 10), Color3.fromHex(&quot;5E8F45&quot;), Enum.Material.Grass)
+	floor.Name = &quot;Farm view ground&quot;
+	local ground = ORIGIN.Y
+	for _, row in layout.Rows do
+		sign(root, Vector3.new(ORIGIN.X - row.Width / 2 - 8, ground, ORIGIN.Z - row.South - tile / 2), row.Name:upper(), nil, 200)
+		for _, bed in row.Beds do
+			local crop = bed.Crop
+			local center = Vector3.new(ORIGIN.X + bed.X, ground, ORIGIN.Z - bed.North)
+			local folder = Instance.new(&quot;Folder&quot;)
+			folder.Name = crop.Id
+			folder.Parent = root
+			for column = 0, bed.Tiles - 1 do
+				for line = 0, bed.Tiles - 1 do
+					local offset = Vector3.new((column - (bed.Tiles - 1) / 2) * tile, 0, (line - (bed.Tiles - 1) / 2) * tile)
+					part(folder, &quot;Farmland&quot;, Vector3.new(tile - .3, .4, tile - .3), CFrame.new(center + offset + Vector3.new(0, .2, 0)),
+						Color3.fromHex(&quot;6B4630&quot;), Enum.Material.Ground)
+				end
+			end
+			local model = Instance.new(&quot;Model&quot;)
+			model.Name = crop.Produce
+			local top = center + Vector3.new(0, .4, 0)
+			if crop.Category == &quot;Grains&quot; then
+				Grain.Field(model, crop, top)
+			else
+				Woody.Plant(model, crop, CFrame.new(top), true)
+			end
+			model.Parent = folder
+			-- The sign stands in the gap just in front (south) of the bed.
+			local front = center + Vector3.new(0, 0, bed.Tiles * tile / 2 + tile * .5)
+			sign(folder, front, crop.Produce, &quot;◉ &quot; .. Catalog.FormatCoins(crop.Price))
+		end
+	end
+	root.Parent = workspace
+	return root, layout
+end
+
+-- Builds the field once, then moves the admin to its south edge, facing north.
+function View.Go(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+	if not root then return &quot;Spawn in first.&quot; end
+	if not built or not built.Parent then built = build() end
+	local target = Vector3.new(ORIGIN.X, ORIGIN.Y + 4, ORIGIN.Z + 24)
+	-- Make sure the new area is loaded before arriving.
+	pcall(player.RequestStreamAroundAsync, player, target)
+	if not player.Character or player.Character ~= character then return end
+	character:PivotTo(CFrame.lookAt(target, target + Vector3.new(0, 0, -1)))
+	root.AssemblyLinearVelocity = Vector3.zero
+	return &quot;Farm view: every crop, in order.&quot;
+end
+
+return View
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmViewLayout</string><ProtectedString name="Source">-- Pure layout for the admin &quot;Farm view&quot;: one bed per crop, a row per category, in catalogue order.
+-- Distances are in studs. X runs east; North is the distance north of the south edge of the view.
+local Layout = {}
+
+-- Tiles across (and deep) for each category&apos;s beds. Larger crops widen their own bed and their row.
+Layout.Rows = {
+	{Category = &quot;Grains&quot;, Name = &quot;Grains&quot;, Tiles = 1},
+	{Category = &quot;Bushes&quot;, Name = &quot;Bushes&quot;, Tiles = 3},
+	{Category = &quot;Saplings&quot;, Name = &quot;Trees&quot;, Tiles = 4},
+}
+Layout.GapTiles = 1
+
+function Layout.Build(catalog, tile)
+	local gap = Layout.GapTiles * tile
+	local rows, widest, north = {}, 0, 0
+	for _, definition in Layout.Rows do
+		local crops = catalog.Order[definition.Category]
+		local tiles = definition.Tiles
+		for _, crop in crops do tiles = math.max(tiles, crop.Footprint or 0) end
+		local depth = tiles * tile
+		local width = -gap
+		for _, crop in crops do width += math.max(definition.Tiles, crop.Footprint or 0) * tile + gap end
+		local row = {Name = definition.Name, Category = definition.Category, Depth = depth, Width = width, South = north, Beds = {}}
+		local x = -width / 2
+		for _, crop in crops do
+			local size = math.max(definition.Tiles, crop.Footprint or 0)
+			table.insert(row.Beds, {Crop = crop, Tiles = size, X = x + size * tile / 2, North = north + depth / 2})
+			x += size * tile + gap
+		end
+		table.insert(rows, row)
+		widest = math.max(widest, width)
+		north += depth + gap
+	end
+	return {Rows = rows, Width = widest, Depth = north - gap}
+end
+
+return Layout
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmVisuals</string><ProtectedString name="Source">local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
 local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
 local cans=require(game.ReplicatedStorage.Mining.Config).FarmWateringCans
@@ -15581,7 +15727,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;Debug&quot; then
-  if not table.find({&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;CandyCanes&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;BuyLedge&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;,&quot;God&quot;,&quot;RebirthPlusOne&quot;,&quot;RebirthTokens&quot;,&quot;CompleteQuests&quot;},a) then return end
+  if not table.find({&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;CandyCanes&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;FarmView&quot;,&quot;BuyLedge&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;,&quot;God&quot;,&quot;RebirthPlusOne&quot;,&quot;RebirthTokens&quot;,&quot;CompleteQuests&quot;},a) then return end
   message=Debug.Execute(player,a,b)
   if message and (a==&quot;Gems&quot; or a==&quot;CandyCanes&quot; or a==&quot;God&quot; or a==&quot;RebirthPlusOne&quot; or a==&quot;RebirthTokens&quot; or a==&quot;CompleteQuests&quot;) then task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;TutorialSeen&quot; then
@@ -19046,6 +19192,7 @@ for _,entry in {{&quot;Level up&quot;,&quot;LevelUp&quot;},{&quot;Level &quot;..
 end
 if Config.FarmMode then
  addAction(&quot;Warp&quot;,&quot;Warp&quot;)
+ addAction(&quot;Farm view&quot;,&quot;FarmView&quot;)
  addAction(&quot;Buy ledge&quot;,&quot;BuyLedge&quot;)
  addAction(&quot;Rebirth +1&quot;,&quot;RebirthPlusOne&quot;)
  addAction(&quot;Rebirth tokens\n+1000&quot;,&quot;RebirthTokens&quot;)
@@ -19124,7 +19271,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
+ local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then

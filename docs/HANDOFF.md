@@ -1,3 +1,8 @@
+## 28 November 2026 - Farm view admin button
+
+- Admin panel button "Farm view" (`FarmView` Debug action, Farm only) builds once, then teleports the admin to a field north of the farms (z -560 to -640, floor to -680, inside the old map bounds): a row of grains, a row of bushes (3 tiles deep) and a row of trees (4 tiles deep), every crop fully grown on its own farmland with a sign showing name and buy price, each in catalogue order. Source: `src/FarmView.lua` (builds and teleports) and `src/FarmViewLayout.lua` (pure layout, tested in `tests/FarmRules.luau`). New crops appear automatically because the rows read `Catalog.Order`; a crop with a `Footprint` larger than its row's tile count widens its own bed and the row.
+- Candy crops are not included (they are not in the stalls). Not seen in Studio: check the signs, the 790-stud width and that the floor sits clear of the farm slabs.
+
 ## 28 November 2026 - Chests, candy bundles, rebirth shop tiers and Shops page
 
 - Removed the Farm coin pouch and coin crate. Small and large coin chests now use `Catalog.ChestCoins` (10× / 1000× wallet plus `Catalog.HoldingsValue`, minimums 5,000 / 500,000). Server (`CommerceService`) and card display (`PurchaseOffers.client`) share the formula; the holdings read the replicated FarmBag and FarmSave. Interpretation to confirm: the multiplier applies to the wallet only, and crop value is added once. Gem prices (500 / 2000) are unchanged.

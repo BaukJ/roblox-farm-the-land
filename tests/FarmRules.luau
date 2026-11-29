@@ -413,4 +413,26 @@ assert(gemTree and gemTree.Candy and gemTree.Gem and gemTree.Footprint==4 and ge
 assert(gemTree.Grow==3600 and gemTree.Ripen==300 and gemTree.Harvests==50 and gemTree.GemYield==20)
 assert(Catalog.Item("Seed:ChristmasGemTree")==gemTree and Catalog.Plantable("Seed:ChristmasGemTree")==gemTree)
 assert(#Plots.Footprint(Plots.Index["2:0"],gemTree.Category,gemTree.Footprint)==16)
+-- Admin Farm view: one bed per crop, grains then bushes then trees, in catalogue order, no overlaps.
+do
+	local Layout=require("../src/FarmViewLayout")
+	local view=Layout.Build(Catalog,Plots.Size)
+	assert(#view.Rows==3 and view.Rows[1].Category=="Grains" and view.Rows[2].Category=="Bushes" and view.Rows[3].Category=="Saplings")
+	assert(view.Rows[1].Depth==Plots.Size and view.Rows[2].Depth==3*Plots.Size and view.Rows[3].Depth==4*Plots.Size)
+	for _,row in view.Rows do
+		local crops=Catalog.Order[row.Category]
+		assert(#row.Beds==#crops)
+		local previousEdge=-math.huge
+		for index,bed in row.Beds do
+			assert(bed.Crop==crops[index],"beds follow catalogue order")
+			local left=bed.X-bed.Tiles*Plots.Size/2
+			assert(left>previousEdge,"beds in a row never overlap")
+			previousEdge=bed.X+bed.Tiles*Plots.Size/2
+			assert(bed.Tiles*Plots.Size<=row.Depth)
+		end
+		assert(math.abs(row.Beds[1].X-row.Beds[1].Tiles*Plots.Size/2+row.Width/2)<.001)
+	end
+	assert(view.Rows[3].South>=view.Rows[2].South+view.Rows[2].Depth and view.Rows[2].South>=view.Rows[1].South+view.Rows[1].Depth)
+	assert(view.Rows[3].Beds[#view.Rows[3].Beds].Crop==Catalog.Crops.EclipseTree)
+end
 print("PASS: 10-coin wheat start, exponential crop catalogue, candy crops, terraces, 3×3 and 4×4 tree footprints, and rebirth pricing")
