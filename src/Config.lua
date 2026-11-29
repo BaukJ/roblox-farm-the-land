@@ -20,9 +20,9 @@ local farm={
   {Id="SuperBoosts",Price=200},{Id="ChristmasWateringCanUses",Price=5000},
  },
  FarmCandyGemOffers={
-  {Id="CandyCanes1K",Amount=1000,GemPrice=10,Name="Candy cane bundle"},
-  {Id="CandyCanes10K",Amount=10000,GemPrice=100,Name="Candy cane crate"},
-  {Id="CandyCanes100K",Amount=100000,GemPrice=1000,Name="Candy cane chest"},
+  {Id="CandyCanes1K",Amount=100,GemPrice=10,Name="Candy cane bundle"},
+  {Id="CandyCanes10K",Amount=1000,GemPrice=100,Name="Candy cane crate"},
+  {Id="CandyCanes100K",Amount=10000,GemPrice=1000,Name="Candy cane chest"},
  },
 }
 for key,value in farm do Config[key]=value end

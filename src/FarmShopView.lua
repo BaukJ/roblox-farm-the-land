@@ -17,6 +17,10 @@ local function icon(row,crop,kind,size)
 	image.Position=UDim2.new(.5,-size/2,0,4)
 	return image
 end
+local function buyPrice(player,crop)
+	return Catalog.BuyStallPrice(crop.Price,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
+end
+
 local function coins(amount)
 	return "◉ "..Catalog.FormatCoins(amount)
 end
@@ -227,7 +231,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			note.TextColor3=Color3.fromHex("C9D8CF")
 		end
 		if buy then
-			local price=crop and coins(crop.Price) or UI.GemText(tostring(can.Gems))
+			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(can.Gems))
 			local button=UI.Button(card,"Buy  •  "..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name="BuyCrop"
 			button.BackgroundColor3=UI.Colors.Accent
@@ -285,11 +289,11 @@ function View.Shop(context,page)
 	for _,crop in Catalog.Order[page] do
 		local row=cropTile(grid,crop,"FarmSeed",70,function() context.Send("FarmSeed",crop.Id) end)
 		row.Name="Seed_"..crop.Id
-		UI.Text(row,crop.Produce.."\n"..coins(crop.Price),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
+		UI.Text(row,crop.Produce.."\n"..coins(buyPrice(context.Player,crop)),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		View.InfoButton(row,function() context.Info(crop) end)
 		UI.TutorialGlow(row,crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==1)
 		context.Watch(function()
-			row.BackgroundColor3=context.Player.leaderstats.Cash.Value>=crop.Price and UI.Colors.Row or Color3.fromRGB(56,61,68)
+			row.BackgroundColor3=context.Player.leaderstats.Cash.Value>=buyPrice(context.Player,crop) and UI.Colors.Row or Color3.fromRGB(56,61,68)
 		end)
 	end
 end

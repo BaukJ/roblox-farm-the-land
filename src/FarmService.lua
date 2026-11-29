@@ -31,7 +31,7 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
@@ -42,6 +42,7 @@ local function setState(p, runtime)
 	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	p:SetAttribute(Catalog.GlobalSaleAttribute,data.GlobalSaleRank)
+	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
 	p:SetAttribute("Rebirths",data.Rebirths)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
 	for _,worker in FarmerCatalog.Order do
@@ -72,6 +73,7 @@ local function read(p)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
+	data.BuyStallRank=Rules.Integer(data.BuyStallRank,Catalog.GlobalSaleMaxRank) and data.BuyStallRank or 0
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
 	Tutorial.Restore(data,bunch(p,"Seed","Wheat").Value,bunch(p,"Produce","Wheat").Value)
 	local extras={}
@@ -297,9 +299,10 @@ function Farms.Buy(p,id)
 	local crop=Catalog.Crops[id]
 	if not crop or crop.Candy or not active[p] or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
 	local cash=p.leaderstats.Cash
-	if cash.Value<crop.Price then return "You need more coins." end
+	local price=Catalog.BuyStallPrice(crop.Price,active[p].Data.BuyStallRank)
+	if cash.Value<price then return "You need more coins." end
 	if space(p)<1 then return "Your Bag is full." end
-	cash.Value=Catalog.Round(cash.Value-crop.Price)
+	cash.Value=Catalog.Round(cash.Value-price)
 	bunch(p,"Seed",id).Value+=1
 	Quests.Record(p,"BuySeed",nil,1)
 	local runtime=active[p]
@@ -635,6 +638,19 @@ function Farms.BuyGlobalSale(p)
 	if data.Tokens<cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.GlobalSaleRank+=1
+	setState(p,runtime)
+end
+
+function Farms.BuyBuyStall(p)
+	local runtime=active[p]
+	if not runtime then return end
+	local data=runtime.Data
+	local rank=data.BuyStallRank
+	if rank>=Catalog.GlobalSaleMaxRank then return "Maximum buy bonus." end
+	local cost=Catalog.GlobalSaleCost(rank)
+	if data.Tokens<cost then return "You need more Rebirth Tokens." end
+	data.Tokens-=cost
+	data.BuyStallRank+=1
 	setState(p,runtime)
 end
 

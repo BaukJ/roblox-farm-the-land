@@ -360,19 +360,34 @@ for _,list in {grains,bushes,trees} do
 	end
 end
 
--- Better crops cost more Rebirth Tokens to improve; cheap crops keep the base price.
+-- Better crops cost more Rebirth Tokens: each crop in a list costs double the one before it, from the first.
 local function tokens(id,rank,kind) return Catalog.BonusCost(rank,kind or "Price",Catalog.Crops[id]) end
-assert(tokens("Wheat",0)==2 and tokens("Blueberry",0)==2 and tokens("Wheat",0,"Yield")==3)
-local previousCost=0
-for _,crop in ordered do
-	local cost=Catalog.BonusCost(0,"Price",crop)
-	assert(cost>=previousCost,"Rank costs never fall for better crops: "..crop.Id)
-	previousCost=cost
+for _,list in {grains,bushes,trees} do
+	for index,crop in list do
+		assert(Catalog.TierCost(crop)==2^(index-1),crop.Id)
+		for _,kind in {"Price","Yield","Harvest"} do
+			if index>1 then assert(Catalog.BonusCost(0,kind,crop)==Catalog.BonusCost(0,kind,list[index-1])*2,crop.Id.." "..kind) end
+		end
+	end
 end
-assert(tokens("Teff",0)>2 and tokens("Quinoa",0)>tokens("Teff",0))
-assert(tokens("DragonAmaranth",0)>=5000 and tokens("DragonAmaranth",1)>tokens("DragonAmaranth",0))
+assert(tokens("Wheat",0)==2 and tokens("Barley",0)==4 and tokens("Oats",0)==8 and tokens("Wheat",0,"Yield")==3)
+assert(tokens("Blueberry",0)==2 and tokens("Raspberry",0)==4 and tokens("Apple",0)==2 and tokens("Pear",0)==4)
+assert(tokens("DragonAmaranth",0)==2*2^16 and tokens("EclipseTree",0)==2*2^17)
+assert(tokens("DragonAmaranth",1)>tokens("DragonAmaranth",0))
 assert(tokens("DragonAmaranth",0,"Harvest")>tokens("DragonAmaranth",0,"Yield"))
 assert(Catalog.BonusCost(3,"Price")==Catalog.BonusCost(3,"Price",wheat))
+
+-- Buy stall bonus: up to +100% buying power, so seeds cost half at the maximum rank.
+assert(Catalog.BuyStallPrice(60,0)==60 and Catalog.BuyStallPrice(60,200)==30 and Catalog.BuyStallPrice(60,999)==30)
+assert(Catalog.BuyStallPrice(10,100)==7 and Catalog.BuyStallPrice(1,200)==1)
+assert(Catalog.BuyStallAttribute~=Catalog.GlobalSaleAttribute)
+
+-- Coin chests: 10x or 1000x the wallet plus the buy price of held crops, never below the minimum.
+assert(Catalog.ChestCoins("SmallCoinChest",1e6,2500)==10002500)
+assert(Catalog.ChestCoins("LargeCoinChest",1e6,2500)==1000002500)
+assert(Catalog.ChestCoins("SmallCoinChest",0,0)==5000 and Catalog.ChestCoins("LargeCoinChest",0,0)==500000)
+assert(Catalog.ChestCoins("GoldChest",1e6,0)==0)
+
 assert(Catalog.BonusCost(1,"Yield")>Catalog.BonusCost(0,"Yield"))
 assert(Catalog.FormatCoins(.5)=="1")
 assert(Catalog.FormatCoins(100)=="100")

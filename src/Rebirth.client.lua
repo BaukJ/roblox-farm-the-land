@@ -97,9 +97,12 @@ local function farmerAvailable(rank)
 	return (player:GetAttribute("Rebirths") or 0)>=1 and rank<Farmers.MaxRank
 end
 local function categoryAvailable(category,balance)
-	if category=="Global" then
-		local rank=player:GetAttribute(Catalog.GlobalSaleAttribute) or 0
-		return rank<Catalog.GlobalSaleMaxRank and balance>=Catalog.GlobalSaleCost(rank)
+	if category=="Shops" then
+		for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
+			local rank=player:GetAttribute(attribute) or 0
+			if rank<Catalog.GlobalSaleMaxRank and balance>=Catalog.GlobalSaleCost(rank) then return true end
+		end
+		return false
 	end
 	if category=="Farmers" then
 		local rank=player:GetAttribute("FarmerRank") or 0
@@ -148,11 +151,11 @@ render=function()
 		layout.CellSize=UDim2.new(.5,-6,0,130)
 		layout.CellPadding=UDim2.fromOffset(10,10)
 		layout.SortOrder=Enum.SortOrder.LayoutOrder
-		for index,category in {"Grains","Bushes","Saplings","Farmers","Global"} do
+		for index,category in {"Grains","Bushes","Saplings","Farmers","Shops"} do
 			local button=UI.Button(grid,"",UDim2.new(),nil,function() open(category) end)
 			button.Name=category
 			button.LayoutOrder=index
-			if category=="Global" then
+			if category=="Shops" then
 				local picture=UI.Text(button,"◉",UDim2.new(1,0,0,76),UDim2.fromOffset(0,5),48)
 				picture.TextColor3=gold
 			else
@@ -168,19 +171,23 @@ render=function()
 				status.TextColor3=gold
 			end
 		end
-	elseif page=="Global" then
-		local rank=player:GetAttribute(Catalog.GlobalSaleAttribute) or 0
-		local percent=Catalog.GlobalSalePercent(rank)
-		row("Sell stall bonus: +"..percent.."%")
-		if rank<Catalog.GlobalSaleMaxRank then
-			local cost=Catalog.GlobalSaleCost(rank)
-			local button=row("+0.5% sale price  •  "..Catalog.FormatCoins(cost).." tokens",function()
-				Shared.ShopRequest:FireServer("FarmGlobalSale")
-			end)
-			FarmShop.HighlightUpgrade(button,balance>=cost)
-			button.Interactable=balance>=cost
-		else
-			row("Maximum sale bonus")
+	elseif page=="Shops" then
+		for _,entry in {
+			{"Sell stall bonus",Catalog.GlobalSaleAttribute,"+0.5% sale price","FarmGlobalSale","Maximum sell bonus"},
+			{"Buy stall bonus",Catalog.BuyStallAttribute,"+0.5% buying power","FarmBuyStall","Maximum buy bonus"},
+		} do
+			local rank=player:GetAttribute(entry[2]) or 0
+			row(entry[1]..": +"..Catalog.GlobalSalePercent(rank).."%")
+			if rank<Catalog.GlobalSaleMaxRank then
+				local cost=Catalog.GlobalSaleCost(rank)
+				local button=row(entry[3].."  •  "..Catalog.FormatCoins(cost).." tokens",function()
+					Shared.ShopRequest:FireServer(entry[4])
+				end)
+				FarmShop.HighlightUpgrade(button,balance>=cost)
+				button.Interactable=balance>=cost
+			else
+				row(entry[5])
+			end
 		end
 	elseif page=="Farmers" then
 		local rank=player:GetAttribute("FarmerRank") or 0
@@ -221,13 +228,15 @@ end)
 player:GetAttributeChangedSignal("RebirthTokens"):Connect(function()
 	if not page then return end
 	tokens.Text=Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens"
-	if page=="Rebirth Shop" or page=="Farmers" or page=="Global" then render() end
+	if page=="Rebirth Shop" or page=="Farmers" or page=="Shops" then render() end
 end)
 player:GetAttributeChangedSignal("FarmerRank"):Connect(function()
 	if page=="Farmers" or page=="Rebirth Shop" then render() end
 end)
-player:GetAttributeChangedSignal(Catalog.GlobalSaleAttribute):Connect(function()
-	if page=="Global" or page=="Rebirth Shop" then render() end
-end)
+for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		if page=="Shops" or page=="Rebirth Shop" then render() end
+	end)
+end
 cash.Changed:Connect(function() if page=="Rebirth" or page=="Confirm Rebirth" then render() end end)
 player.CharacterRemoving:Connect(close)

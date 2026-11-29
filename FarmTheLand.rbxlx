@@ -698,10 +698,7 @@ return {
   DoubleShelves={Id=0,GemPrice=5000,Name=&quot;Double warehouse shelves&quot;},
  },
  GemPackOrder={&quot;GemPile&quot;,&quot;GemBag&quot;,&quot;GemChest&quot;},
- CoinPackOrder={&quot;FarmCoinPouch&quot;,&quot;FarmCoinCrate&quot;},
  Products={
-  FarmCoinPouch={Id=0,Coins=5000,Name=&quot;Coin pouch&quot;},
-  FarmCoinCrate={Id=0,Coins=1000000,Name=&quot;Coin crate&quot;},
   GemPile={Id=3737214562,Robux=10,Gems=100,Name=&quot;Pile of Gems&quot;},
   GemBag={Id=3737214607,Robux=45,Gems=500,Name=&quot;Bag of Gems&quot;},
   GemChest={Id=3737214627,Robux=200,Gems=2500,Name=&quot;Chest of Gems&quot;},
@@ -775,9 +772,9 @@ local farm={
   {Id=&quot;SuperBoosts&quot;,Price=200},{Id=&quot;ChristmasWateringCanUses&quot;,Price=5000},
  },
  FarmCandyGemOffers={
-  {Id=&quot;CandyCanes1K&quot;,Amount=1000,GemPrice=10,Name=&quot;Candy cane bundle&quot;},
-  {Id=&quot;CandyCanes10K&quot;,Amount=10000,GemPrice=100,Name=&quot;Candy cane crate&quot;},
-  {Id=&quot;CandyCanes100K&quot;,Amount=100000,GemPrice=1000,Name=&quot;Candy cane chest&quot;},
+  {Id=&quot;CandyCanes1K&quot;,Amount=100,GemPrice=10,Name=&quot;Candy cane bundle&quot;},
+  {Id=&quot;CandyCanes10K&quot;,Amount=1000,GemPrice=100,Name=&quot;Candy cane crate&quot;},
+  {Id=&quot;CandyCanes100K&quot;,Amount=10000,GemPrice=1000,Name=&quot;Candy cane chest&quot;},
  },
 }
 for key,value in farm do Config[key]=value end
@@ -1227,6 +1224,10 @@ function Catalog.Reprice()
 end
 Catalog.Reprice()
 
+for _,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;} do
+	for index,crop in Catalog.Order[category] do crop.Tier=index end
+end
+
 -- Jingles&apos; candy crops. Their harvest is paid in candy canes, which never enter the Bag.
 -- Category picks the footprint and art rules; they live in their own Candy list, away from the stalls.
 local function candy(category,id,name,price,grow,ripen,yield,harvests)
@@ -1319,6 +1320,43 @@ end
 function Catalog.GlobalSalePercent(rank)
 	return math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)/2
 end
+-- The Buy stall bonus mirrors the Sell stall one: each rank adds 0.5% buying power, up to +100%, so
+-- seeds and saplings cost 200/(200+rank) of their price.
+Catalog.BuyStallAttribute=&quot;BuyStallRank&quot;
+function Catalog.BuyStallPrice(price,rank)
+	local clamped=math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)
+	return math.max(1,math.round(price*200/(200+clamped)))
+end
+-- What the player holds of the stalls&apos; crops, at their buy prices: plantable bag items and planted crops.
+function Catalog.HoldingsValue(player)
+	local total=0
+	local bag=player:FindFirstChild(&quot;FarmBag&quot;)
+	if bag then
+		for _,stock in bag:GetChildren() do
+			local crop=Catalog.Plantable(stock.Name)
+			if crop and stock.Value&gt;0 then total+=stock.Value*crop.Price end
+		end
+	end
+	local save=player:FindFirstChild(&quot;FarmSave&quot;)
+	if save and save.Value~=&quot;&quot; then
+		local ok,data=pcall(game:GetService(&quot;HttpService&quot;).JSONDecode,game:GetService(&quot;HttpService&quot;),save.Value)
+		if ok and type(data)==&quot;table&quot; and type(data.Crops)==&quot;table&quot; then
+			for _,entry in data.Crops do
+				local crop=type(entry)==&quot;table&quot; and Catalog.Crops[entry.Kind]
+				if crop then total+=crop.Price end
+			end
+		end
+	end
+	return total
+end
+-- Coin chests: small is 10x the wallet and large 1000x, each plus the buy price of the player&apos;s crops.
+Catalog.ChestMultiplier={SmallCoinChest=10,LargeCoinChest=1000}
+Catalog.ChestMinimum={SmallCoinChest=5000,LargeCoinChest=500000}
+function Catalog.ChestCoins(kind,cash,holdings)
+	local multiplier=Catalog.ChestMultiplier[kind]
+	if not multiplier then return 0 end
+	return math.max(Catalog.ChestMinimum[kind],math.ceil(multiplier*math.max(0,cash)+math.max(0,holdings)))
+end
 function Catalog.SaleAmount(basePrice,quantity,globalRank)
 	local rank=math.clamp(globalRank or 0,0,Catalog.GlobalSaleMaxRank)
 	return math.round(basePrice*quantity*(200+rank)/200)
@@ -1330,13 +1368,10 @@ function Catalog.RebirthTokens(earnedCoins)
 	if earnedCoins&lt;Catalog.RebirthMinimum then return 0 end
 	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
 end
--- Better crops cost more Rebirth Tokens to improve: every rank price is multiplied by the crop&apos;s
--- seed price above TierCostStart, raised to TierCostPower.
-Catalog.TierCostStart=1e5
-Catalog.TierCostPower=.2
+-- Better crops cost more Rebirth Tokens to improve: each crop in a list costs double the one before it,
+-- starting from the first crop. Candy crops have no ranks.
 function Catalog.TierCost(crop)
-	if not crop or crop.Price&lt;=Catalog.TierCostStart then return 1 end
-	return (crop.Price/Catalog.TierCostStart)^Catalog.TierCostPower
+	return crop and crop.Tier and 2^(crop.Tier-1) or 1
 end
 function Catalog.BonusCost(rank,kind,crop)
 	local base=kind==&quot;Harvest&quot; and 25*2.6^rank or (kind==&quot;Yield&quot; and 3 or 2)*1.65^rank
@@ -1747,6 +1782,10 @@ local function icon(row,crop,kind,size)
 	image.Position=UDim2.new(.5,-size/2,0,4)
 	return image
 end
+local function buyPrice(player,crop)
+	return Catalog.BuyStallPrice(crop.Price,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
+end
+
 local function coins(amount)
 	return &quot;◉ &quot;..Catalog.FormatCoins(amount)
 end
@@ -1957,7 +1996,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
 		end
 		if buy then
-			local price=crop and coins(crop.Price) or UI.GemText(tostring(can.Gems))
+			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(can.Gems))
 			local button=UI.Button(card,&quot;Buy  •  &quot;..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name=&quot;BuyCrop&quot;
 			button.BackgroundColor3=UI.Colors.Accent
@@ -2015,11 +2054,11 @@ function View.Shop(context,page)
 	for _,crop in Catalog.Order[page] do
 		local row=cropTile(grid,crop,&quot;FarmSeed&quot;,70,function() context.Send(&quot;FarmSeed&quot;,crop.Id) end)
 		row.Name=&quot;Seed_&quot;..crop.Id
-		UI.Text(row,crop.Produce..&quot;\n&quot;..coins(crop.Price),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
+		UI.Text(row,crop.Produce..&quot;\n&quot;..coins(buyPrice(context.Player,crop)),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		View.InfoButton(row,function() context.Info(crop) end)
 		UI.TutorialGlow(row,crop.Id==&quot;Wheat&quot; and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
 		context.Watch(function()
-			row.BackgroundColor3=context.Player.leaderstats.Cash.Value&gt;=crop.Price and UI.Colors.Row or Color3.fromRGB(56,61,68)
+			row.BackgroundColor3=context.Player.leaderstats.Cash.Value&gt;=buyPrice(context.Player,crop) and UI.Colors.Row or Color3.fromRGB(56,61,68)
 		end)
 	end
 end
@@ -6967,7 +7006,8 @@ function Service.BuyWithGems(player,kind,amount)
   if kind==&quot;PedlarEnergyDrink&quot; then QuestRules.PedlarPurchase(player) end
   result=GameConfig.FarmMode and &quot;Bought 1 energy drink.&quot; or &quot;Energy drink added to your bag.&quot;
  else
-  amount=amount or math.max(player:GetAttribute(kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
+  amount=amount or (GameConfig.FarmMode and require(game.ReplicatedStorage.Mining.FarmCatalog).ChestCoins(kind,player.leaderstats.Cash.Value+(player:GetAttribute(&quot;GoldCredit&quot;) or 0),require(game.ReplicatedStorage.Mining.FarmCatalog).HoldingsValue(player))
+   or math.max(player:GetAttribute(kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind)))
   local before=player.leaderstats.Cash.Value
   player:SetAttribute(&quot;GoldCredit&quot;,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+amount)
   if GameConfig.FarmMode then player:SetAttribute(&quot;FarmPaidGoldCredit&quot;,(player:GetAttribute(&quot;FarmPaidGoldCredit&quot;) or 0)+amount) end
@@ -9076,7 +9116,7 @@ local active = {}
 local TutorialSteps = {&quot;Joined Farm the Land&quot;,&quot;Bought wheat seed&quot;,&quot;Planted wheat&quot;,&quot;Harvested wheat&quot;,&quot;Sold wheat&quot;}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
@@ -9087,6 +9127,7 @@ local function setState(p, runtime)
 	p:SetAttribute(&quot;FarmTutorialReward&quot;,Tutorial.RewardReady(data))
 	p:SetAttribute(&quot;RebirthTokens&quot;,data.Tokens)
 	p:SetAttribute(Catalog.GlobalSaleAttribute,data.GlobalSaleRank)
+	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
 	p:SetAttribute(&quot;Rebirths&quot;,data.Rebirths)
 	p:SetAttribute(&quot;FarmerRank&quot;,data.FarmerRank)
 	for _,worker in FarmerCatalog.Order do
@@ -9117,6 +9158,7 @@ local function read(p)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
+	data.BuyStallRank=Rules.Integer(data.BuyStallRank,Catalog.GlobalSaleMaxRank) and data.BuyStallRank or 0
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
 	Tutorial.Restore(data,bunch(p,&quot;Seed&quot;,&quot;Wheat&quot;).Value,bunch(p,&quot;Produce&quot;,&quot;Wheat&quot;).Value)
 	local extras={}
@@ -9342,9 +9384,10 @@ function Farms.Buy(p,id)
 	local crop=Catalog.Crops[id]
 	if not crop or crop.Candy or not active[p] or not Shop.Near(p,&quot;PickaxeShop&quot;) then return &quot;Visit the Buy stall.&quot; end
 	local cash=p.leaderstats.Cash
-	if cash.Value&lt;crop.Price then return &quot;You need more coins.&quot; end
+	local price=Catalog.BuyStallPrice(crop.Price,active[p].Data.BuyStallRank)
+	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
 	if space(p)&lt;1 then return &quot;Your Bag is full.&quot; end
-	cash.Value=Catalog.Round(cash.Value-crop.Price)
+	cash.Value=Catalog.Round(cash.Value-price)
 	bunch(p,&quot;Seed&quot;,id).Value+=1
 	Quests.Record(p,&quot;BuySeed&quot;,nil,1)
 	local runtime=active[p]
@@ -9680,6 +9723,19 @@ function Farms.BuyGlobalSale(p)
 	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
 	data.Tokens-=cost
 	data.GlobalSaleRank+=1
+	setState(p,runtime)
+end
+
+function Farms.BuyBuyStall(p)
+	local runtime=active[p]
+	if not runtime then return end
+	local data=runtime.Data
+	local rank=data.BuyStallRank
+	if rank&gt;=Catalog.GlobalSaleMaxRank then return &quot;Maximum buy bonus.&quot; end
+	local cost=Catalog.GlobalSaleCost(rank)
+	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
+	data.Tokens-=cost
+	data.BuyStallRank+=1
 	setState(p,runtime)
 end
 
@@ -15454,6 +15510,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;FarmDrop&quot; then message=Farm.Take(player,id)
  elseif category==&quot;FarmBonus&quot; then message=Farm.Bonus(player,id,key)
  elseif category==&quot;FarmGlobalSale&quot; then message=Farm.BuyGlobalSale(player)
+ elseif category==&quot;FarmBuyStall&quot; then message=Farm.BuyBuyStall(player)
  elseif category==&quot;FarmRebirth&quot; then
   message=Farm.Rebirth(player)
   if message and message:sub(1,7)==&quot;Rebirth&quot; then
@@ -22017,7 +22074,8 @@ local function refresh()
  for _,entry in cards do
 	local definition=entry.Definition or Config.Products[entry.Kind]
   if kind==&quot;Coins&quot; then
-   local amount=definition.Coins or math.max(player:GetAttribute(entry.Kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
+   local farmCatalog=gameConfig.FarmMode and require(mining.FarmCatalog)
+   local amount=definition.Coins or farmCatalog and farmCatalog.ChestCoins(entry.Kind,cash.Value+(player:GetAttribute(&quot;GoldCredit&quot;) or 0),farmCatalog.HoldingsValue(player)) or math.max(player:GetAttribute(entry.Kind..&quot;OfferFloor&quot;) or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text=&quot;◉ &quot;..exact(amount)..&quot; gold coins&quot;
   elseif kind==&quot;Gems&quot; then
    entry.Amount.Text=UI.GemText(exact(definition.Gems),false,true)
@@ -22060,7 +22118,7 @@ local function open(selection)
  subtitle.TextColor3=green
 	foot.Text=kind==&quot;Gems&quot; and &quot;&quot; or kind==&quot;Coins&quot; and &quot;Gold goes straight into your coin balance.&quot; or kind==&quot;CandyCanes&quot; and &quot;Trade Gems for candy canes.&quot; or &quot;Any orbs that won&apos;t fit await pickup at the item shop.&quot;
 	rows.Size=UDim2.new(1,-32,1,(kind==&quot;Gems&quot; or kind==&quot;CandyCanes&quot;) and -86 or -118)
-	local ids=kind==&quot;Gems&quot; and Config.GemPackOrder or kind==&quot;Coins&quot; and (gameConfig.FarmMode and {&quot;SmallCoinChest&quot;,&quot;LargeCoinChest&quot;,&quot;FarmCoinPouch&quot;,&quot;FarmCoinCrate&quot;} or {&quot;SmallCoinChest&quot;,&quot;LargeCoinChest&quot;}) or kind==&quot;CandyCanes&quot; and gameConfig.FarmCandyGemOffers or {&quot;TeleportCrystal&quot;,&quot;TeleportCrystalPack&quot;}
+	local ids=kind==&quot;Gems&quot; and Config.GemPackOrder or kind==&quot;Coins&quot; and {&quot;SmallCoinChest&quot;,&quot;LargeCoinChest&quot;} or kind==&quot;CandyCanes&quot; and gameConfig.FarmCandyGemOffers or {&quot;TeleportCrystal&quot;,&quot;TeleportCrystalPack&quot;}
  for i,id in ipairs(ids) do
 		local definition=kind==&quot;CandyCanes&quot; and id or Config.Products[id]
 		if kind==&quot;CandyCanes&quot; then id=definition.Id end
@@ -22333,9 +22391,12 @@ local function farmerAvailable(rank)
 	return (player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1 and rank&lt;Farmers.MaxRank
 end
 local function categoryAvailable(category,balance)
-	if category==&quot;Global&quot; then
-		local rank=player:GetAttribute(Catalog.GlobalSaleAttribute) or 0
-		return rank&lt;Catalog.GlobalSaleMaxRank and balance&gt;=Catalog.GlobalSaleCost(rank)
+	if category==&quot;Shops&quot; then
+		for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
+			local rank=player:GetAttribute(attribute) or 0
+			if rank&lt;Catalog.GlobalSaleMaxRank and balance&gt;=Catalog.GlobalSaleCost(rank) then return true end
+		end
+		return false
 	end
 	if category==&quot;Farmers&quot; then
 		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
@@ -22384,11 +22445,11 @@ render=function()
 		layout.CellSize=UDim2.new(.5,-6,0,130)
 		layout.CellPadding=UDim2.fromOffset(10,10)
 		layout.SortOrder=Enum.SortOrder.LayoutOrder
-		for index,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;,&quot;Farmers&quot;,&quot;Global&quot;} do
+		for index,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;,&quot;Farmers&quot;,&quot;Shops&quot;} do
 			local button=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() open(category) end)
 			button.Name=category
 			button.LayoutOrder=index
-			if category==&quot;Global&quot; then
+			if category==&quot;Shops&quot; then
 				local picture=UI.Text(button,&quot;◉&quot;,UDim2.new(1,0,0,76),UDim2.fromOffset(0,5),48)
 				picture.TextColor3=gold
 			else
@@ -22404,19 +22465,23 @@ render=function()
 				status.TextColor3=gold
 			end
 		end
-	elseif page==&quot;Global&quot; then
-		local rank=player:GetAttribute(Catalog.GlobalSaleAttribute) or 0
-		local percent=Catalog.GlobalSalePercent(rank)
-		row(&quot;Sell stall bonus: +&quot;..percent..&quot;%&quot;)
-		if rank&lt;Catalog.GlobalSaleMaxRank then
-			local cost=Catalog.GlobalSaleCost(rank)
-			local button=row(&quot;+0.5% sale price  •  &quot;..Catalog.FormatCoins(cost)..&quot; tokens&quot;,function()
-				Shared.ShopRequest:FireServer(&quot;FarmGlobalSale&quot;)
-			end)
-			FarmShop.HighlightUpgrade(button,balance&gt;=cost)
-			button.Interactable=balance&gt;=cost
-		else
-			row(&quot;Maximum sale bonus&quot;)
+	elseif page==&quot;Shops&quot; then
+		for _,entry in {
+			{&quot;Sell stall bonus&quot;,Catalog.GlobalSaleAttribute,&quot;+0.5% sale price&quot;,&quot;FarmGlobalSale&quot;,&quot;Maximum sell bonus&quot;},
+			{&quot;Buy stall bonus&quot;,Catalog.BuyStallAttribute,&quot;+0.5% buying power&quot;,&quot;FarmBuyStall&quot;,&quot;Maximum buy bonus&quot;},
+		} do
+			local rank=player:GetAttribute(entry[2]) or 0
+			row(entry[1]..&quot;: +&quot;..Catalog.GlobalSalePercent(rank)..&quot;%&quot;)
+			if rank&lt;Catalog.GlobalSaleMaxRank then
+				local cost=Catalog.GlobalSaleCost(rank)
+				local button=row(entry[3]..&quot;  •  &quot;..Catalog.FormatCoins(cost)..&quot; tokens&quot;,function()
+					Shared.ShopRequest:FireServer(entry[4])
+				end)
+				FarmShop.HighlightUpgrade(button,balance&gt;=cost)
+				button.Interactable=balance&gt;=cost
+			else
+				row(entry[5])
+			end
 		end
 	elseif page==&quot;Farmers&quot; then
 		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
@@ -22457,14 +22522,16 @@ end)
 player:GetAttributeChangedSignal(&quot;RebirthTokens&quot;):Connect(function()
 	if not page then return end
 	tokens.Text=Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;
-	if page==&quot;Rebirth Shop&quot; or page==&quot;Farmers&quot; or page==&quot;Global&quot; then render() end
+	if page==&quot;Rebirth Shop&quot; or page==&quot;Farmers&quot; or page==&quot;Shops&quot; then render() end
 end)
 player:GetAttributeChangedSignal(&quot;FarmerRank&quot;):Connect(function()
 	if page==&quot;Farmers&quot; or page==&quot;Rebirth Shop&quot; then render() end
 end)
-player:GetAttributeChangedSignal(Catalog.GlobalSaleAttribute):Connect(function()
-	if page==&quot;Global&quot; or page==&quot;Rebirth Shop&quot; then render() end
-end)
+for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
+	player:GetAttributeChangedSignal(attribute):Connect(function()
+		if page==&quot;Shops&quot; or page==&quot;Rebirth Shop&quot; then render() end
+	end)
+end
 cash.Changed:Connect(function() if page==&quot;Rebirth&quot; or page==&quot;Confirm Rebirth&quot; then render() end end)
 player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Residents</string><ProtectedString name="Source">-- Two cosmetic residents, confined to the first quarry. Never touch the economy.

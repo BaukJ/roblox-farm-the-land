@@ -201,6 +201,10 @@ function Catalog.Reprice()
 end
 Catalog.Reprice()
 
+for _,category in {"Grains","Bushes","Saplings"} do
+	for index,crop in Catalog.Order[category] do crop.Tier=index end
+end
+
 -- Jingles' candy crops. Their harvest is paid in candy canes, which never enter the Bag.
 -- Category picks the footprint and art rules; they live in their own Candy list, away from the stalls.
 local function candy(category,id,name,price,grow,ripen,yield,harvests)
@@ -293,6 +297,43 @@ end
 function Catalog.GlobalSalePercent(rank)
 	return math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)/2
 end
+-- The Buy stall bonus mirrors the Sell stall one: each rank adds 0.5% buying power, up to +100%, so
+-- seeds and saplings cost 200/(200+rank) of their price.
+Catalog.BuyStallAttribute="BuyStallRank"
+function Catalog.BuyStallPrice(price,rank)
+	local clamped=math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)
+	return math.max(1,math.round(price*200/(200+clamped)))
+end
+-- What the player holds of the stalls' crops, at their buy prices: plantable bag items and planted crops.
+function Catalog.HoldingsValue(player)
+	local total=0
+	local bag=player:FindFirstChild("FarmBag")
+	if bag then
+		for _,stock in bag:GetChildren() do
+			local crop=Catalog.Plantable(stock.Name)
+			if crop and stock.Value>0 then total+=stock.Value*crop.Price end
+		end
+	end
+	local save=player:FindFirstChild("FarmSave")
+	if save and save.Value~="" then
+		local ok,data=pcall(game:GetService("HttpService").JSONDecode,game:GetService("HttpService"),save.Value)
+		if ok and type(data)=="table" and type(data.Crops)=="table" then
+			for _,entry in data.Crops do
+				local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
+				if crop then total+=crop.Price end
+			end
+		end
+	end
+	return total
+end
+-- Coin chests: small is 10x the wallet and large 1000x, each plus the buy price of the player's crops.
+Catalog.ChestMultiplier={SmallCoinChest=10,LargeCoinChest=1000}
+Catalog.ChestMinimum={SmallCoinChest=5000,LargeCoinChest=500000}
+function Catalog.ChestCoins(kind,cash,holdings)
+	local multiplier=Catalog.ChestMultiplier[kind]
+	if not multiplier then return 0 end
+	return math.max(Catalog.ChestMinimum[kind],math.ceil(multiplier*math.max(0,cash)+math.max(0,holdings)))
+end
 function Catalog.SaleAmount(basePrice,quantity,globalRank)
 	local rank=math.clamp(globalRank or 0,0,Catalog.GlobalSaleMaxRank)
 	return math.round(basePrice*quantity*(200+rank)/200)
@@ -304,13 +345,10 @@ function Catalog.RebirthTokens(earnedCoins)
 	if earnedCoins<Catalog.RebirthMinimum then return 0 end
 	return math.floor(5*(earnedCoins/Catalog.RebirthMinimum)^.55)
 end
--- Better crops cost more Rebirth Tokens to improve: every rank price is multiplied by the crop's
--- seed price above TierCostStart, raised to TierCostPower.
-Catalog.TierCostStart=1e5
-Catalog.TierCostPower=.2
+-- Better crops cost more Rebirth Tokens to improve: each crop in a list costs double the one before it,
+-- starting from the first crop. Candy crops have no ranks.
 function Catalog.TierCost(crop)
-	if not crop or crop.Price<=Catalog.TierCostStart then return 1 end
-	return (crop.Price/Catalog.TierCostStart)^Catalog.TierCostPower
+	return crop and crop.Tier and 2^(crop.Tier-1) or 1
 end
 function Catalog.BonusCost(rank,kind,crop)
 	local base=kind=="Harvest" and 25*2.6^rank or (kind=="Yield" and 3 or 2)*1.65^rank

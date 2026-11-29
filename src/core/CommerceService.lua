@@ -221,7 +221,8 @@ function Service.BuyWithGems(player,kind,amount)
   if kind=="PedlarEnergyDrink" then QuestRules.PedlarPurchase(player) end
   result=GameConfig.FarmMode and "Bought 1 energy drink." or "Energy drink added to your bag."
  else
-  amount=amount or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
+  amount=amount or (GameConfig.FarmMode and require(game.ReplicatedStorage.Mining.FarmCatalog).ChestCoins(kind,player.leaderstats.Cash.Value+(player:GetAttribute("GoldCredit") or 0),require(game.ReplicatedStorage.Mining.FarmCatalog).HoldingsValue(player))
+   or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind)))
   local before=player.leaderstats.Cash.Value
   player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
   if GameConfig.FarmMode then player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)+amount) end

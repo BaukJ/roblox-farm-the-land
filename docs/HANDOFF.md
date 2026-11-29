@@ -1,3 +1,10 @@
+## 28 November 2026 - Chests, candy bundles, rebirth shop tiers and Shops page
+
+- Removed the Farm coin pouch and coin crate. Small and large coin chests now use `Catalog.ChestCoins` (10× / 1000× wallet plus `Catalog.HoldingsValue`, minimums 5,000 / 500,000). Server (`CommerceService`) and card display (`PurchaseOffers.client`) share the formula; the holdings read the replicated FarmBag and FarmSave. Interpretation to confirm: the multiplier applies to the wallet only, and crop value is added once. Gem prices (500 / 2000) are unchanged.
+- Candy cane Gem bundles now give 100 / 1,000 / 10,000 canes at the old Gem prices (10 / 100 / 1000), so canes cost 10× more Gems each. Change `Config.FarmCandyGemOffers` prices if that was not intended.
+- Rebirth shop rank costs double per crop within each category from the first crop (`Catalog.TierCost`, replacing the price^0.2 curve).
+- Rebirth shop "Global" is now "Shops": Sell stall bonus (existing `GlobalSaleRank`) and new Buy stall bonus (`BuyStallRank`, `Farm.BuyBuyStall`, `FarmBuyStall` request). Both +0.5% per rank up to +100%. Buy bonus is buying power, so seeds cost 200/(200+rank): half price at the maximum, because a literal 100% discount would make seeds free.
+
 ## 28 November 2026 - Eclipse Tree
 
 - New apex crop `EclipseTree` (src/core/FarmCatalog.lua, `Apex` flag): a 4×4 sapling at the end of the tree list, priced 5,000× Dragon Amaranth (2e29, below the 1e33 Farm wallet limit), 8 fruit × 25 harvests, lifetime sales 3× price, grow 5400 s, ripen 1150 s. It is skipped by the tree ladder and priced from `Catalog.Pacing.Apex`.

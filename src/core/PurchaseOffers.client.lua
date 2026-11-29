@@ -43,7 +43,8 @@ local function refresh()
  for _,entry in cards do
 	local definition=entry.Definition or Config.Products[entry.Kind]
   if kind=="Coins" then
-   local amount=definition.Coins or math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
+   local farmCatalog=gameConfig.FarmMode and require(mining.FarmCatalog)
+   local amount=definition.Coins or farmCatalog and farmCatalog.ChestCoins(entry.Kind,cash.Value+(player:GetAttribute("GoldCredit") or 0),farmCatalog.HoldingsValue(player)) or math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
   elseif kind=="Gems" then
    entry.Amount.Text=UI.GemText(exact(definition.Gems),false,true)
@@ -86,7 +87,7 @@ local function open(selection)
  subtitle.TextColor3=green
 	foot.Text=kind=="Gems" and "" or kind=="Coins" and "Gold goes straight into your coin balance." or kind=="CandyCanes" and "Trade Gems for candy canes." or "Any orbs that won't fit await pickup at the item shop."
 	rows.Size=UDim2.new(1,-32,1,(kind=="Gems" or kind=="CandyCanes") and -86 or -118)
-	local ids=kind=="Gems" and Config.GemPackOrder or kind=="Coins" and (gameConfig.FarmMode and {"SmallCoinChest","LargeCoinChest","FarmCoinPouch","FarmCoinCrate"} or {"SmallCoinChest","LargeCoinChest"}) or kind=="CandyCanes" and gameConfig.FarmCandyGemOffers or {"TeleportCrystal","TeleportCrystalPack"}
+	local ids=kind=="Gems" and Config.GemPackOrder or kind=="Coins" and {"SmallCoinChest","LargeCoinChest"} or kind=="CandyCanes" and gameConfig.FarmCandyGemOffers or {"TeleportCrystal","TeleportCrystalPack"}
  for i,id in ipairs(ids) do
 		local definition=kind=="CandyCanes" and id or Config.Products[id]
 		if kind=="CandyCanes" then id=definition.Id end
