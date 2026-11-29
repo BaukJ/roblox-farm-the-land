@@ -89,7 +89,11 @@ for _,stall in {map.SharedBins.BinLeft,map.SharedBins.BinRight} do
 	local prompt=stall.InteractHere.OpenFarmStall
 	assert(prompt:IsA("ProximityPrompt") and prompt.ActionText=="Open" and prompt.MaxActivationDistance==6)
 end
-assert(map.FarmersShop.BookFarmers:IsA("ProximityPrompt") and not map.FarmersShop.CanCollide)
+assert(not map.FarmersShop:FindFirstChildWhichIsA("ProximityPrompt",true) and not map.FarmersShop.CanCollide)
+local farmersPad=map.FarmersShopPad
+assert(farmersPad.Color==r.Color3.fromHex("8B5A2B") and farmersPad.Size.X==6)
+assert(math.abs(farmersPad.CFrame.X-map.FarmersShop.CFrame.X)<.01)
+assert(farmersPad.CFrame.X>map.FarmerExit.CFrame.X+3)
 assert(map.FarmerHome and map.FarmerExit and map.FarmerStairs and map.FarmerHub)
 local farmers=map["Octagonal Market"].Farmers
 local door=farmers.Doorway

@@ -1,3 +1,4 @@
+local Config={FarmMode=false}
 local function signal()return {Connect=function()return {Disconnect=function()end}end}end
 local function node(kind)
  local values={Class=kind,Children={},Attributes={},CFrame=setmetatable({},{__mul=function(a)return a end})}

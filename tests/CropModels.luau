@@ -7,6 +7,7 @@ local function loadModel(name)
 end
 local woody=loadModel("WoodyCropModel")
 local grain=loadModel("GrainModel")
+local christmasTree=loadModel("ChristmasGemTree")
 local frame=roblox.CFrame.new(17,4,31)*roblox.CFrame.Angles(0,math.pi/5,0)
 
 local function inside(part,point)
@@ -51,6 +52,31 @@ end
 for _,crop in catalog.Order.Bushes do checkFruit(crop) end
 for _,id in {"BloodOrange","BlackSapote","IceCreamBean"} do checkFruit(catalog.Crops[id]) end
 
+local gemTreeModel=roblox.Instance.new("Model")
+christmasTree.Plant(gemTreeModel,catalog.Crops.ChristmasGemTree,frame)
+local fruit,snow=0,0
+local lowest,highest=math.huge,-math.huge
+local minX,maxX,minZ,maxZ=math.huge,-math.huge,math.huge,-math.huge
+for _,part in gemTreeModel:GetChildren() do
+	if part.Name=="Fruit" then
+		fruit+=1
+		assert(typeof(part:GetAttribute("FruitPivot"))=="Vector3" and part:GetAttribute("FruitGroup"))
+	end
+	if part.Material==roblox.Enum.Material.Snow then snow+=1 end
+	local cf,size=part.CFrame,part.Size
+	local half=roblox.Vector3.new(
+		math.abs(cf.RightVector.X)*size.X+math.abs(cf.UpVector.X)*size.Y+math.abs(cf.LookVector.X)*size.Z,
+		math.abs(cf.RightVector.Y)*size.X+math.abs(cf.UpVector.Y)*size.Y+math.abs(cf.LookVector.Y)*size.Z,
+		math.abs(cf.RightVector.Z)*size.X+math.abs(cf.UpVector.Z)*size.Y+math.abs(cf.LookVector.Z)*size.Z)/2
+	local pos=cf.Position
+	lowest=math.min(lowest,pos.Y-half.Y);highest=math.max(highest,pos.Y+half.Y)
+	minX=math.min(minX,pos.X-half.X);maxX=math.max(maxX,pos.X+half.X)
+	minZ=math.min(minZ,pos.Z-half.Z);maxZ=math.max(maxZ,pos.Z+half.Z)
+	assert(not part.CanCollide and not part.CanTouch and not part.CanQuery)
+end
+assert(fruit>=50 and snow>=15 and highest-lowest>24.4 and math.min(maxX-minX,maxZ-minZ)>16,
+	"Christmas Gem Tree needs visible gems, snow, width and twice the height")
+
 for _,id in {"CrimsonSpelt","OpalSorghum","DragonAmaranth"} do
 	local crop=catalog.Crops[id]
 	local preview=roblox.Instance.new("Model")
@@ -82,4 +108,4 @@ for _,crop in catalog.Order.Grains do
 	for _,part in harvestable do part:Destroy() end
 	assert(#field:GetChildren()==stems,crop.Id.." must keep its stems after harvesting")
 end
-print("PASS: attached fruit, late crop previews, and separate grain stems on all field models")
+print("PASS: attached fruit, giant snowy gem tree, late crop previews, and separate grain stems on all field models")

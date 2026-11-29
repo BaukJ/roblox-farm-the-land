@@ -67,6 +67,9 @@ function Codec.Capture(player)
  data.Snowballs=player:GetAttribute("Snowballs") or 0
  if Config.FarmMode then
   for key in Config.FarmWateringCans do data[key]=player:GetAttribute(key) or 0 end
+  data.CandyCanes=player:GetAttribute("CandyCanes") or 0
+  data.SuperBoosts=player:GetAttribute("SuperBoosts") or 0
+  data.JinglesMet=player:GetAttribute("JinglesMet")==true
  end
  data.TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0
  data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges=Rules.OrbWear(data.TeleportCrystals,player:GetAttribute("TeleportOrbOneCharge"),player:GetAttribute("TeleportOrbTwoCharges"))
@@ -184,6 +187,9 @@ function Codec.Apply(player,data)
  player:SetAttribute("CocoaOneSip",math.min(count(data.CocoaOneSip),count(data.HotChocolates)))
  if Config.FarmMode then
   for key in Config.FarmWateringCans do player:SetAttribute(key,count(data[key])) end
+  player:SetAttribute("CandyCanes",count(data.CandyCanes,1e15))
+  player:SetAttribute("SuperBoosts",count(data.SuperBoosts))
+  player:SetAttribute("JinglesMet",data.JinglesMet==true)
  end
  player:SetAttribute("TeleportCrystals",count(data.TeleportCrystals))
  local orbOne,orbTwo=Rules.OrbWear(count(data.TeleportCrystals),data.TeleportOrbOneCharge,data.TeleportOrbTwoCharges)

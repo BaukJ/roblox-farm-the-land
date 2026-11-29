@@ -35,7 +35,7 @@ $project = [ordered]@{
     name = 'Farm the Land scripts'
     serveAddress = '127.0.0.1'
     servePort = 34873
-    servePlaceIds = @(0)
+    servePlaceIds = @(0, 120676807868782)
     emitLegacyScripts = $true
     tree = $tree
 }

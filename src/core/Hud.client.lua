@@ -47,6 +47,30 @@ warehouse.ChildAdded:Connect(function(value) watchStorage(value);refreshStorage(
 warehouse.ChildRemoved:Connect(refreshStorage)
 for _,name in {"WarehouseCapacity","DoubleShelvesOwned","LocalShopActive","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(refreshStorage) end
 refreshStorage()
+-- Candy canes sit under the coin balance and open a Gem exchange when tapped.
+local candyLabel=Instance.new("TextButton");candyLabel.Name="CandyCanes";candyLabel.AutoButtonColor=true;candyLabel.AnchorPoint=Vector2.new(1,0);candyLabel.BackgroundColor3=Color3.fromRGB(23,30,39);candyLabel.BackgroundTransparency=.12
+candyLabel.TextColor3=Color3.fromRGB(255,206,214);candyLabel.Font=Enum.Font.GothamBold;candyLabel.TextScaled=true;candyLabel.TextXAlignment=Enum.TextXAlignment.Right;candyLabel.Visible=false;candyLabel.Parent=gui
+Instance.new("UICorner",candyLabel).CornerRadius=UDim.new(0,4)
+do local limit=Instance.new("UITextSizeConstraint",candyLabel);limit.MinTextSize=8;limit.MaxTextSize=14 end
+local candyPadding=Instance.new("UIPadding",candyLabel);candyPadding.PaddingLeft=UDim.new(0,26);candyPadding.PaddingRight=UDim.new(0,8)
+local candyIcon=UI.Preview(candyLabel,"CandyCane");candyIcon.Name="CandyCaneIcon";candyIcon.Size=UDim2.fromOffset(22,22);candyIcon.Position=UDim2.new(0,-24,.5,-11)
+local boostLabel=candyLabel:Clone();boostLabel.Name="SuperBoostTimer";boostLabel.TextColor3=Color3.fromRGB(255,226,150);boostLabel.Parent=gui
+boostLabel.CandyCaneIcon:Destroy();boostLabel.UIPadding.PaddingLeft=UDim.new(0,8)
+candyLabel.Activated:Connect(function()
+ local interface=player.PlayerGui:FindFirstChild("GameInterface")
+ local offers=interface and interface:FindFirstChild("OpenPurchaseOffers")
+ if offers then offers:Fire("CandyCanes") end
+end)
+local function refreshCandy()
+ local canes=player:GetAttribute("CandyCanes") or 0
+ candyLabel.Text=compact(canes)
+	 candyLabel.Visible=Farm~=nil and not player:GetAttribute("LocalShopActive")
+ local left=(player:GetAttribute("SuperBoostUntil") or 0)-workspace:GetServerTimeNow()
+ boostLabel.Visible=Farm~=nil and left>0 and not player:GetAttribute("LocalShopActive")
+ if left>0 then boostLabel.Text=string.format("Super-boost %d:%02d",math.floor(left/60),math.floor(left%60)) end
+end
+for _,name in {"CandyCanes","SuperBoostUntil","LocalShopActive"} do player:GetAttributeChangedSignal(name):Connect(refreshCandy) end
+task.spawn(function() while true do task.wait(.5);refreshCandy() end end)
 local xpBar=Instance.new("Frame");xpBar.Name="XPBar";xpBar.AnchorPoint=Vector2.new(.5,0);xpBar.Position=UDim2.new(.52,0,0,31);xpBar.Size=UDim2.new(.38,0,0,14);xpBar.BackgroundColor3=Color3.fromRGB(31,39,53);xpBar.BorderSizePixel=0;xpBar.Parent=gui
 local fill=Instance.new("Frame");fill.Name="Fill";fill.BackgroundColor3=Color3.fromRGB(94,147,203);fill.BorderSizePixel=0;fill.Parent=xpBar
 local levelText=Instance.new("TextLabel");levelText.Size=UDim2.fromScale(1,1);levelText.BackgroundTransparency=1;levelText.TextColor3=Color3.new(1,1,1);levelText.Font=Enum.Font.GothamBold;levelText.TextSize=10;levelText.Parent=xpBar
@@ -63,6 +87,8 @@ UI.Responsive(gui,function(_,viewport)
   limit.MinTextSize=8;limit.MaxTextSize=14
  end
  storageBar.Position=layout.WarehousePosition;storageBar.Size=UDim2.new(layout.CashSize.X.Scale,layout.CashSize.X.Offset,0,18)
+ candyLabel.Position=layout.WarehousePosition;candyLabel.Size=UDim2.new(label.Size.X.Scale,label.Size.X.Offset,0,25)
+ boostLabel.Position=layout.WarehousePosition+UDim2.fromOffset(0,29);boostLabel.Size=UDim2.new(label.Size.X.Scale*2,label.Size.X.Offset*2+4,0,22)
  xpBar.AnchorPoint=Vector2.zero;xpBar.Position=layout.XPPosition;xpBar.Size=layout.XPSize
 end)
 local function refresh()

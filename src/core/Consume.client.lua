@@ -6,7 +6,7 @@ local cached={}
 local current
 local function capture(tool)
  if not tool:IsA("Tool") then return end
- local kind=tool:GetAttribute("HotChocolateTool") and "HotChocolate" or tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink"
+ local kind=tool:GetAttribute("HotChocolateTool") and "HotChocolate" or tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink" or tool:GetAttribute("SuperBoostTool") and "SuperBoost"
  local handle=tool:FindFirstChild("Handle")
  if not kind or not handle then return end
  -- Use authored can offsets: ChildAdded may run before equipped physics settles.
@@ -39,7 +39,7 @@ local function play(kind)
  local head=character and character:FindFirstChild("Head")
  local hand=character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
  if not humanoid or humanoid.Health<=0 or not head or not hand or not cached[kind] then return end
- local model=Instance.new("Model");model.Name=kind=="Bread" and "Eating bread" or kind=="HotChocolate" and "Drinking hot chocolate" or "Drinking energy drink";model.Parent=workspace
+ local model=Instance.new("Model");model.Name=kind=="Bread" and "Eating bread" or kind=="SuperBoost" and "Eating super-boost" or kind=="HotChocolate" and "Drinking hot chocolate" or "Drinking energy drink";model.Parent=workspace
  local parts={}
  for _,entry in cached[kind] do local p=entry.Part:Clone();p.Parent=model;table.insert(parts,{Part=p,Offset=entry.Offset}) end
  local joints={}
@@ -48,7 +48,7 @@ local function play(kind)
  end end
  local hidden={}
  local tool=character:FindFirstChildOfClass("Tool")
- if tool and (tool:GetAttribute("BreadTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("HotChocolateTool")) then
+ if tool and (tool:GetAttribute("BreadTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("HotChocolateTool") or tool:GetAttribute("SuperBoostTool")) then
   for _,p in tool:GetDescendants() do if p:IsA("BasePart") then p.LocalTransparencyModifier=1;table.insert(hidden,p) end end
  end
  current={Model=model,Parts=parts,Joints=joints,Hidden=hidden,Start=os.clock(),Head=head,Hand=hand,Humanoid=humanoid,Kind=kind}
@@ -56,7 +56,7 @@ end
 player:GetAttributeChangedSignal("ConsumedSequence"):Connect(function()
  task.defer(function()
   local kind=player:GetAttribute("ConsumedKind")
-  if kind~="Bread" and kind~="HotChocolate" and kind~="EnergyDrink" then return end
+  if kind~="Bread" and kind~="HotChocolate" and kind~="EnergyDrink" and kind~="SuperBoost" then return end
   local character=player.Character
   local head=character and character:FindFirstChild("Head")
   local humanoid=character and character:FindFirstChildOfClass("Humanoid")
@@ -67,7 +67,7 @@ player:GetAttributeChangedSignal("ConsumedSequence"):Connect(function()
     if player.Character==character and head.Parent and humanoid.Health>0 then Audio.Play(name,head) end
    end)
   end
-  if kind=="Bread" then
+  if kind=="Bread" or kind=="SuperBoost" then
    cue("Bite",.32);cue("Chew",.57)
   else
    cue("Sip",.31);cue("Swallow",.49)
@@ -99,7 +99,7 @@ RunService.RenderStepped:Connect(function()
  -- Tiny golden crumbs / blue bubbles make the mouthful visible even on a small screen.
  if elapsed>.4 and elapsed<1.05 and math.floor(elapsed*16)~=(c.Puff or -1) then
   c.Puff=math.floor(elapsed*16)
-  local p=Instance.new("Part");p.Name=c.Kind=="Bread" and "Bread crumb" or "Drink bubble";p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind=="Bread" and Color3.fromRGB(232,178,99) or Color3.fromRGB(139,211,255);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
+  local p=Instance.new("Part");p.Name=c.Kind=="Bread" and "Bread crumb" or c.Kind=="SuperBoost" and "Sugar sparkle" or "Drink bubble";p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind=="Bread" and Color3.fromRGB(232,178,99) or c.Kind=="SuperBoost" and Color3.fromRGB(255,214,220) or Color3.fromRGB(139,211,255);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
   game:GetService("TweenService"):Create(p,TweenInfo.new(.3),{Transparency=1,Position=p.Position+Vector3.new(.1,-.3,0)}):Play()
   game:GetService("Debris"):AddItem(p,.35)
  end

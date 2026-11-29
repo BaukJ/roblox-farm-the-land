@@ -41,18 +41,23 @@ local function refresh()
  local gems=player:GetAttribute("Gems") or 0
  subtitle.Text=UI.WalletText(compact(cash.Value),compact(gems))
  for _,entry in cards do
-  local definition=Config.Products[entry.Kind]
+	local definition=entry.Definition or Config.Products[entry.Kind]
   if kind=="Coins" then
    local amount=definition.Coins or math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
   elseif kind=="Gems" then
    entry.Amount.Text=UI.GemText(exact(definition.Gems),false,true)
+  elseif kind=="CandyCanes" then
+   entry.Amount.Text=require(mining.NumberFormat).Compact(definition.Amount).." candy canes"
   else entry.Amount.Text="" end
   local info=prices[definition.Id]
   if info and info.IconImageAssetId and info.IconImageAssetId>0 then
    entry.Art.Image="rbxassetid://"..info.IconImageAssetId;entry.Art.Visible=true;entry.View.Visible=false
   end
-  if kind=="Gems" or definition.Coins then
+  if kind=="CandyCanes" then
+   entry.Price.Text="Buy • "..UI.GemText(exact(definition.GemPrice),gems<definition.GemPrice)
+   entry.Price.TextColor3=green
+  elseif kind=="Gems" or definition.Coins then
    if kind=="Gems" then entry.Amount.TextColor3=green end
    entry.Price.Text=info and info.IsForSale and info.PriceInRobux and "Buy • \u{E002} "..exact(info.PriceInRobux) or definition.Id==0 and "Coming soon" or info==false and "Checking price…" or "Unavailable"
   else
@@ -62,9 +67,10 @@ local function refresh()
  end
 end
 local function open(selection)
- if selection~="Coins" and selection~="Orbs" and selection~="Gems" or not player:GetAttribute("ProfileReady") then return end
+	if selection~="Coins" and selection~="Orbs" and selection~="Gems" and selection~="CandyCanes" or not player:GetAttribute("ProfileReady") then return end
+	if selection=="CandyCanes" and not gameConfig.FarmMode then return end
  if gui.Enabled then
-  if selection~="Gems" or kind=="Gems" then return end
+	if selection==kind then return end
   close()
  end
  if player:GetAttribute("LocalBagOpen") then interface.ToggleBag:Fire();task.defer(open,selection);return end
@@ -74,18 +80,21 @@ local function open(selection)
  if selection=="Orbs" and Rules.BagUsed(player)>=Progression.Capacity(player) then toast("Your bag is full. Make room for a village teleport orb.");return end
  kind=selection;cards={}
  for _,child in rows:GetChildren() do if child~=layout then child:Destroy() end end
- title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and "CHESTS OF GOLD" or (gameConfig.FarmMode and "TELEPORT ORBS" or "VILLAGE TELEPORT ORBS")
- title.TextColor3=kind=="Gems" and green or UI.Colors.Gold
+	title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and (gameConfig.FarmMode and "COINS & GOLD CHESTS" or "CHESTS OF GOLD") or kind=="CandyCanes" and "CANDY CANES" or (gameConfig.FarmMode and "TELEPORT ORBS" or "VILLAGE TELEPORT ORBS")
+	title.TextColor3=(kind=="Gems" or kind=="CandyCanes") and green or UI.Colors.Gold
  border.Color=title.TextColor3
  subtitle.TextColor3=green
- foot.Text=kind=="Gems" and "" or kind=="Coins" and "Gold goes straight into your coin balance." or "Any orbs that won't fit await pickup at the item shop."
- rows.Size=UDim2.new(1,-32,1,kind=="Gems" and -86 or -118)
- local ids=kind=="Gems" and Config.GemPackOrder or kind=="Coins" and (gameConfig.FarmMode and Config.CoinPackOrder or {"SmallCoinChest","LargeCoinChest"}) or {"TeleportCrystal","TeleportCrystalPack"}
+	foot.Text=kind=="Gems" and "" or kind=="Coins" and "Gold goes straight into your coin balance." or kind=="CandyCanes" and "Trade Gems for candy canes." or "Any orbs that won't fit await pickup at the item shop."
+	rows.Size=UDim2.new(1,-32,1,(kind=="Gems" or kind=="CandyCanes") and -86 or -118)
+	local ids=kind=="Gems" and Config.GemPackOrder or kind=="Coins" and (gameConfig.FarmMode and {"SmallCoinChest","LargeCoinChest","FarmCoinPouch","FarmCoinCrate"} or {"SmallCoinChest","LargeCoinChest"}) or kind=="CandyCanes" and gameConfig.FarmCandyGemOffers or {"TeleportCrystal","TeleportCrystalPack"}
  for i,id in ipairs(ids) do
-  local definition=Config.Products[id]
+		local definition=kind=="CandyCanes" and id or Config.Products[id]
+		if kind=="CandyCanes" then id=definition.Id end
   local row=UI.Button(rows,"",UDim2.new(1,0,1/#ids,-10+10/#ids),nil,function()
    if kind=="Orbs" and Rules.BagUsed(player)>=Progression.Capacity(player) then toast("Your bag is full. Make room for a village teleport orb.");return end
-   if kind=="Gems" or definition.Coins then
+			if kind=="CandyCanes" then
+				close();mining.ShopRequest:FireServer("FarmCandyGemPurchase",id)
+			elseif kind=="Gems" or definition.Coins then
     local info=prices[definition.Id]
     if not info or not info.IsForSale or not info.PriceInRobux then return end
     mining.ShopRequest:FireServer("GemPack",id)
@@ -94,7 +103,7 @@ local function open(selection)
    end
   end)
   row.Name=id;row.LayoutOrder=i;row.BackgroundColor3=Color3.fromRGB(43,64,68)
-  local view=UI.Preview(row,kind=="Coins" and "GoldChest" or id,kind=="Gems" and green or Color3.fromRGB(227,183,75));view.Size=UDim2.new(0,76,1,-12);view.Position=UDim2.fromOffset(5,6);view.Active=false
+		local view=UI.Preview(row,kind=="Coins" and "GoldChest" or kind=="CandyCanes" and "CandyCane" or id,kind=="Gems" and green or Color3.fromRGB(227,183,75));view.Size=UDim2.new(0,76,1,-12);view.Position=UDim2.fromOffset(5,6);view.Active=false
   if kind=="Orbs" then view.CurrentCamera.FieldOfView=28 end
   local art=Instance.new("ImageLabel");art.Name="ProductArtwork";art.BackgroundTransparency=1;art.Size=view.Size;art.Position=view.Position;art.ScaleType=Enum.ScaleType.Fit;art.Visible=false;art.Parent=row
   local name=UI.Text(row,definition.Name,UDim2.new(1,-103,0,kind=="Orbs" and 44 or 20),UDim2.fromOffset(92,3),14);name.TextXAlignment=Enum.TextXAlignment.Left
@@ -102,8 +111,8 @@ local function open(selection)
   amount.TextWrapped=false;amount.TextScaled=true
   local textLimit=Instance.new("UITextSizeConstraint");textLimit.MinTextSize=12;textLimit.MaxTextSize=17;textLimit.Parent=amount
   local price=UI.Text(row,"",UDim2.new(1,-103,0,19),UDim2.new(0,92,1,-22),14);price.TextXAlignment=Enum.TextXAlignment.Left
-  table.insert(cards,{Kind=id,Amount=amount,Price=price,Art=art,View=view})
-  if definition.Id>0 and prices[definition.Id]==nil then
+		table.insert(cards,{Kind=id,Definition=kind=="CandyCanes" and definition or nil,Amount=amount,Price=price,Art=art,View=view})
+  if (kind=="Gems" or kind=="Coins" and definition.Coins) and definition.Id>0 and prices[definition.Id]==nil then
    prices[definition.Id]=false
    task.spawn(function()
     local ok,result=pcall(Marketplace.GetProductInfoAsync,Marketplace,definition.Id,Enum.InfoType.Product)

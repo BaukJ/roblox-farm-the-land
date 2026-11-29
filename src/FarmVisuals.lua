@@ -1,7 +1,10 @@
 local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
+local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
 local cans=require(game.ReplicatedStorage.Mining.Config).FarmWateringCans
 local Woody = require(game.ReplicatedStorage.Mining.WoodyCropModel)
+local GemTree = require(game.ReplicatedStorage.Mining.ChristmasGemTree)
 local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
+local Candy = require(game.ReplicatedStorage.Mining.CandyCaneModel)
 local World = {}
 local wood = Color3.fromHex("87593B")
 function World.Position(farm,id)
@@ -92,14 +95,17 @@ function World.Harvest(farm,id)
 	local model=farm.Models[id]
 	if not model then return end
 	local pieces={}
+	local candy=model:GetAttribute("Candy")==true
 	for _,node in model:GetChildren() do
-		if node.Name=="Fruit" and not node:GetAttribute("FruitDetail") then table.insert(pieces,{node.CFrame,node.Size,node.Color}) end
+		if node.Name=="Fruit" and (candy or not node:GetAttribute("FruitDetail")) then
+			table.insert(pieces,{node.CFrame,node.Size,node.Color,candy and node.Shape.Name or nil,node:GetAttribute("FruitGroup"),node:GetAttribute("FruitPivot")})
+		end
 	end
 	local center=model.PrimaryPart.Position
 	for _,viewer in game.Players:GetPlayers() do
 		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
 		if root and (root.Position-center).Magnitude<65 then
-			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,model:GetAttribute("Tree"))
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,candy and "Candy" or model:GetAttribute("Tree"))
 		end
 	end
 end
@@ -133,7 +139,8 @@ function World.Crop(farm, id, entry)
 	tile:SetAttribute("HarvestReadyAt",entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource]))
 	tile:SetAttribute("FarmCropCategory",entry and Catalog.Crops[entry.Kind].Category)
 	local planted=entry and Catalog.Crops[entry.Kind]
-	tile:SetAttribute("GrainPlanted",planted and planted.Category=="Grains" or nil)
+	tile:SetAttribute("FarmFootprint",planted and planted.Footprint or nil)
+	tile:SetAttribute("GrainPlanted",planted and planted.Category=="Grains" and not planted.Candy or nil)
 	local previous = farm.Models[id]
 	if previous and entry then
 		previous:SetAttribute("WetSource",entry.WetSource)
@@ -158,10 +165,14 @@ function World.Crop(farm, id, entry)
 	model:SetAttribute("Started", entry.Started)
 	model:SetAttribute("Tint", Color3.fromHex(crop.Color))
 	model:SetAttribute("Tree", crop.Category ~= "Grains")
+	model:SetAttribute("Candy", crop.Candy and not crop.Gem or nil)
+	model:SetAttribute("GemTree",crop.Gem or nil)
 	model:SetAttribute("Owner", farm.Owner.UserId)
 	model:SetAttribute("HarvestsLeft", entry.Left)
 	local pos = World.Position(farm,id)
-	if crop.Category=="Bushes" then
+	if crop.Footprint then
+		pos+=tile.CFrame:VectorToWorldSpace(Vector3.new(Plots.Size/2,0,Plots.Size/2))
+	elseif crop.Category=="Bushes" then
 		local half=tile.Size.X/2
 		pos+=tile.CFrame:VectorToWorldSpace(Vector3.new(half,0,half))
 	end
@@ -170,11 +181,21 @@ function World.Crop(farm, id, entry)
 	anchor.Transparency = 1
 	anchor.CanQuery = false
 	model.PrimaryPart = anchor
-	if crop.Category=="Grains" then
+	if crop.Id=="ChristmasGemTree" then
+		GemTree.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation)
+	elseif crop.Candy then
+		Candy.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation)
+		-- Canes start hidden; each client grows them in from their feet.
+		for _,piece in model:GetChildren() do
+			if piece.Name=="Fruit" then piece.Transparency=1 end
+		end
+	elseif crop.Category=="Grains" then
 		Grain.Field(model,crop,pos)
 	else
 		local trunk=Woody.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation,false)
 		if trunk then
+			-- Tree trunks are solid; bush stems have no trunk.
+			trunk.CanCollide=true
 			trunk.CanQuery=true
 			trunk:SetAttribute("Plot",id)
 			trunk:SetAttribute("FarmSlot",farm.Slot)
@@ -183,6 +204,7 @@ function World.Crop(farm, id, entry)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = farm.Root
 	farm.Models[id] = model
+	tile:SetAttribute("FarmFootprint",crop.Footprint or nil)
 end
 
 function World.Drop(farm, id, record)

@@ -42,6 +42,7 @@ local toolActions={
  EnergyDrinkTool={Stack="EnergyDrinks",Title="Drink",Request="UseEnergyDrink"},
  TeleportCrystalTool={Stack="TeleportCrystals",Title="Teleport",Request="UseTeleportCrystal"},
  BreadTool={Stack="Bread",Title="Eat",Request="UseBread"},
+ SuperBoostTool={Stack="SuperBoosts",Title="Eat",Request="UseSuperBoost"},
 }
 local function actionFor(tool)
  if not tool then return end

@@ -11,6 +11,25 @@ local green = Color3.fromHex("6BC665")
 local goldTrack = Color3.fromHex("6B5020")
 local greenTrack = Color3.fromHex("315933")
 
+-- Fruit is always opaque: it starts too small to see and grows to full size while ripening.
+local FRUIT_START = .03
+local function placeFruit(view, fruitScale, modelScale)
+	local anchor = view.Anchor
+	if not anchor.Parent then return end
+	local origin = anchor.CFrame
+	local parts, frames = {}, {}
+	for _, record in view.Fruit do
+		local part = record.Part
+		if part.Parent then
+			local offset = record.Pivot + (record.Offset.Position - record.Pivot) * fruitScale
+			part.Size = record.Size * math.max(fruitScale * modelScale, .001)
+			table.insert(parts, part)
+			table.insert(frames, origin * CFrame.new(offset * modelScale) * record.Offset.Rotation)
+		end
+	end
+	if #parts > 0 then workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
 local pulseInfo = TweenInfo.new(.65, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local function stopPulse(view)
 	if not view.Pulse then return end
@@ -44,9 +63,15 @@ local function update(model, view, now)
 	local from, untilTime = stage == 0 and start or grow, stage == 0 and grow or ready
 	local progress = math.clamp((now - from) / math.max(.01, untilTime - from), 0, 1)
 	local scale = stage == 0 and math.floor((.18 + .82 * progress) * 12) / 12 or 1
+	local fruitScale = stage == 0 and FRUIT_START or stage == 1 and FRUIT_START + (1 - FRUIT_START) * math.floor(progress * 40) / 40 or 1
 	if view.Scale ~= scale then
 		view.Scale = scale
 		model:ScaleTo(scale)
+		view.FruitScale = nil
+	end
+	if view.FruitScale ~= fruitScale then
+		view.FruitScale = fruitScale
+		placeFruit(view, fruitScale, scale)
 	end
 	view.Bar.Enabled = model:GetAttribute("Owner") == player.UserId
 	view.Fill.Size = UDim2.new(math.max(progress, 2 / 53), 0, 1, 0)
@@ -56,8 +81,6 @@ local function update(model, view, now)
 		view.Track.BackgroundColor3 = stage == 0 and greenTrack or goldTrack
 		view.Fill.BackgroundColor3 = stage == 0 and green or gold
 	end
-	local transparency = stage == 0 and 1 or (stage == 1 and 1 - progress * .65 or 0)
-	for _, fruit in view.Fruit do fruit.LocalTransparencyModifier = transparency end
 end
 
 local function add(model)
@@ -93,17 +116,22 @@ local function add(model)
 	fill.BorderSizePixel = 0
 	fill.Parent = track
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+	-- Record each fruit at full size, relative to the anchor, before any local scaling.
+	local origin = anchor.CFrame
 	local fruits = {}
 	for _, child in model:GetChildren() do
-		if child.Name == "Fruit" then
-			child.LocalTransparencyModifier=1
-			child.Transparency=0
-			table.insert(fruits,child)
+		if child.Name == "Fruit" and child:IsA("BasePart") then
+			local pivot = child:GetAttribute("FruitPivot")
+			table.insert(fruits, {
+				Part = child, Size = child.Size, Offset = origin:ToObjectSpace(child.CFrame),
+				Pivot = origin:PointToObjectSpace(typeof(pivot) == "Vector3" and pivot or child.Position),
+			})
 		end
 	end
-	local view = {Bar = bar, Track = track, Fill = fill, ReadyGlow = readyGlow, Fruit = fruits, Stage = -1, Scale = -1}
+	local view = {Bar = bar, Track = track, Fill = fill, ReadyGlow = readyGlow, Fruit = fruits, Anchor = anchor, Stage = -1, Scale = -1}
 	visuals[model] = view
 	update(model, view, workspace:GetServerTimeNow())
+	for _, record in fruits do record.Part.Transparency = 0 end
 end
 
 crops.ChildAdded:Connect(add)

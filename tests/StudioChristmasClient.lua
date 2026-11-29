@@ -42,10 +42,9 @@ for _,box in boxes do
 end
 camera.CFrame=overview;task.wait(1)
 local retired=workspace:FindFirstChild('Forest spider graphics');assert(not retired or #retired:GetChildren()==0,'Retired Halloween spiders must disappear')
-local snow=workspace:WaitForChild('Local Christmas snowfall'):FindFirstChildOfClass('ParticleEmitter')
-assert(snow and snow.Enabled and snow.Rate>0,'Actual snowfall is not enabled')
-local old=snow.Parent.CFrame;camera.CFrame+=Vector3.new(5,0,0);task.wait(1)
-assert((old.Position-snow.Parent.Position).Magnitude>=4,'Snow must follow the camera')
+local snowfall=workspace:WaitForChild('Local snowfall');task.wait(2)
+local flakes=snowfall:GetChildren();assert(#flakes>10,'Actual snowfall is not producing flakes')
+for _,flake in flakes do assert(flake.Shape==Enum.PartType.Ball and flake.Transparency>=.25 and not flake.CanCollide and not flake.CanQuery,'Snowflake must be a small translucent noncolliding ball') end
 for elf in elves do elves[elf]=elf:GetPivot() end;task.wait(.4)
 local animated=false;for elf,prior in elves do if (elf:GetPivot().Position-prior.Position).Magnitude>.001 then animated=true end end
 assert(animated,'Elves must idle')

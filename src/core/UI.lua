@@ -414,9 +414,23 @@ function UI.Preview(parent,kind,color,variant)
  local woodyCrop
  if kind=="FarmSeed" or kind=="FarmProduce" then
   local crop=variant and require(script.Parent.FarmCatalog).Crops[variant]
-  if crop and crop.Category~="Grains" then woodyCrop=crop end
+  if crop and crop.Candy then kind="CandyCrop"
+  elseif crop and crop.Category~="Grains" then woodyCrop=crop end
  end
- if kind=="WateringCan" then
+ if kind=="CandyCrop" then
+  local crop=require(script.Parent.FarmCatalog).Crops[variant]
+  local model=Instance.new("Model",viewport)
+  require(script.Parent.CandyCaneModel).Plant(model,crop,CFrame.new())
+  fitPreview(model,Vector3.new(.32,.3,1).Unit)
+ elseif kind=="CandyCane" then
+  local model=Instance.new("Model",viewport)
+  require(script.Parent.CandyCaneModel).Icon(model)
+  fitPreview(model,Vector3.new(.15,.08,1).Unit)
+ elseif kind=="SuperBoost" then
+  local model=Instance.new("Model",viewport)
+  require(script.Parent.CandyCaneModel).Sweet(model,CFrame.Angles(0,0,.35),2.4)
+  fitPreview(model,Vector3.new(.2,.35,1).Unit)
+ elseif kind=="WateringCan" then
   local can=require(script.Parent.Config).FarmWateringCans[variant or "WateringCanUses"]
   require(script.Parent.WateringCanModel).Build(viewport,can.PreviewScale,true,can)
   camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.75,4.5),Vector3.new(.12,.06,0))

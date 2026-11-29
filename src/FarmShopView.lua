@@ -1,7 +1,8 @@
 local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
-local cans=require(Shared.Config).FarmWateringCans
+local Config=require(Shared.Config)
+local cans=Config.FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
 local Tutorial=require(Shared.FarmTutorial)
@@ -11,7 +12,7 @@ local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Sapl
 
 local function icon(row,crop,kind,size)
 	local isGrain=crop.Category=="Grains"
-	local image=UI.Preview(row,isGrain and "FarmGrainHead" or kind,Color3.fromHex(crop.Color),crop.Id)
+	local image=UI.Preview(row,crop.Candy and "CandyCrop" or isGrain and "FarmGrainHead" or kind,Color3.fromHex(crop.Color),crop.Id)
 	image.Size=UDim2.fromOffset(size,size)
 	image.Position=UDim2.new(.5,-size/2,0,4)
 	return image
@@ -38,6 +39,7 @@ function View.InfoButton(tile,open)
 end
 
 local function duration(seconds)
+	if seconds<=0 then return "Instant" end
 	local units={}
 	for _,unit in {{3600,"h"},{60,"m"},{1,"s"}} do
 		local count=math.floor(seconds/unit[1])
@@ -69,6 +71,7 @@ end
 
 function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	local can=cans[equipmentKey]
+	local sweet=equipmentKey=="SuperBoosts" and Config.SuperBoost
 	local shade=Instance.new("TextButton")
 	shade.Name=upgrade and "CropUpgrades" or "CropDetails"
 	shade.Text=""
@@ -100,18 +103,19 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	if crop then
 		icon(hero,crop,"FarmSeed",60)
 	else
-		local can=UI.Preview(hero,"WateringCan",nil,equipmentKey)
+		local can=UI.Preview(hero,sweet and "SuperBoost" or "WateringCan",nil,equipmentKey)
 		can.Size=UDim2.fromOffset(60,60)
 		can.Position=UDim2.fromOffset(9,4)
 	end
-	local name=UI.Text(card,crop and crop.Produce or can.Name,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	local candy=crop and crop.Candy
+	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or sweet and "Super-boost" or can.Name,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
 	name.TextScaled=true
 	name.TextWrapped=false
 	local titleLimit=Instance.new("UITextSizeConstraint",name)
 	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,tree and "Sapling" or bush and "Bush" or crop and "Grain" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or sweet and "Sweet" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
@@ -153,13 +157,23 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		grid.CellPadding=UDim2.fromOffset(8,8)
 		grid.SortOrder=Enum.SortOrder.LayoutOrder
 		local sellValue,yieldValue,harvestValue
-		local definitions=crop and {
+		local definitions=candy and {
+			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
+			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
+			{crop.Gem and "◈" or "✦",crop.Gem and "Gems each" or "Candy canes each",require(Shared.NumberFormat).Compact(crop.GemYield or crop.Yield),"96C8A5"},
+			{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
+			{"❄","Total",require(Shared.NumberFormat).Compact((crop.GemYield or crop.Yield)*crop.Harvests),"EDC576"},
+			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
+		} or crop and {
 			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
 			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
 			{"✦","Yield",tostring(crop.Yield),"96C8A5"},
 			{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
 			{"◉","Sell each",coins(Catalog.UnitPrice(crop)),"EDC576"},
-			{"▦","Plots needed",tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
+			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
+		} or sweet and {
+			{"×","Walk and run","×"..sweet.SpeedMultiplier,"96C8A5"},
+			{"s","Duration",duration(sweet.Duration),"E8BA68"},
 		} or {
 			{"◈","Durability",can.Uses.." uses","B7CBDD"},
 			{"×","Speed boost","×"..can.Multiplier,"96C8A5"},
@@ -187,7 +201,13 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			if index==4 then harvestValue=value end
 			if index==5 then sellValue=value end
 		end
-		if crop then
+		if sweet then
+			local note=UI.Text(card,"Equip from your Bag, then use it to eat the sweet.",UDim2.new(1,-32,0,40),UDim2.fromOffset(16,164),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
+		elseif candy then
+			local note=UI.Text(card,crop.Gem and "Harvests add Gems to your balance." or "Harvests add candy canes to your balance.",UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
+		elseif crop then
 			local function statValue(label,original,current)
 				label.RichText=true
 				label.Text=original==current and original or '<font color="#829495"><s>'..original..'</s></font>  '..current
@@ -270,6 +290,51 @@ function View.Shop(context,page)
 		UI.TutorialGlow(row,crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==1)
 		context.Watch(function()
 			row.BackgroundColor3=context.Player.leaderstats.Cash.Value>=crop.Price and UI.Colors.Row or Color3.fromRGB(56,61,68)
+		end)
+	end
+end
+
+-- Jingles the Elf's shop: the same tiles as the stalls, priced in candy canes.
+local compactNumber=require(Shared.NumberFormat).Compact
+local function canes(amount)
+	return compactNumber(amount)..(amount==1 and " candy cane" or " candy canes")
+end
+View.CandyCanes=canes
+function View.Jingles(context)
+	local player=context.Player
+	local header=UI.Row(context.Body,66)
+	header.Name="CandyBalance"
+	header.BackgroundColor3=Color3.fromHex("5A2130")
+	local art=UI.Preview(header,"CandyCane")
+	art.Size=UDim2.fromOffset(56,56)
+	art.Position=UDim2.fromOffset(8,5)
+	local balance=UI.Text(header,"",UDim2.new(1,-84,1,0),UDim2.fromOffset(72,0),20)
+	balance.Name="Balance"
+	balance.Font=Enum.Font.GothamBold
+	balance.TextXAlignment=Enum.TextXAlignment.Left
+	balance.TextColor3=Color3.fromHex("FFE3E6")
+	context.Watch(function() balance.Text=canes(player:GetAttribute("CandyCanes") or 0) end)
+	local grid=context.Grid(156)
+	for index,offer in Config.JinglesOffers do
+		local crop=Catalog.Item(offer.Id)
+		local can=cans[offer.Id]
+		local name=crop and crop.Name or can and can.Name or "Super-boost"
+		local tile=UI.Button(grid,"",UDim2.new(),nil,function() context.Send("JinglesBuy",offer.Id) end)
+		tile.Name="Jingles_"..offer.Id:gsub(":","_")
+		tile.LayoutOrder=index
+		local image=crop and UI.Preview(tile,"CandyCrop",nil,crop.Id) or can and UI.Preview(tile,"WateringCan",nil,offer.Id) or UI.Preview(tile,"SuperBoost")
+		image.Size=UDim2.fromOffset(70,70)
+		image.Position=UDim2.new(.5,-35,0,4)
+		local label=UI.Text(tile,name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
+		label.Name="Offer"
+		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
+		price.Name="Price"
+		price.Font=Enum.Font.GothamBold
+		View.InfoButton(tile,function() context.Info(crop,offer.Id) end)
+		context.Watch(function()
+			local affordable=(player:GetAttribute("CandyCanes") or 0)>=offer.Price
+			tile.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(56,61,68)
+			price.TextColor3=affordable and Color3.fromHex("FFC7CE") or Color3.fromHex("F46F69")
 		end)
 	end
 end

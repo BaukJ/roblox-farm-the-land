@@ -15,6 +15,17 @@ local expected=fraction>=1 and Color3.fromRGB(218,70,68) or fraction>.8 and Colo
 assert(bag.CapacityFill.BackgroundColor3==expected)
 assert(math.abs(bag.CapacityFill.Size.Y.Scale-math.clamp(fraction,0,1))<.001)
 for i=1,10 do local found;for _,button in bar.Items:GetChildren() do if button:GetAttribute("BeltSlot")==i then found=button end end;assert(found and found.Hotkey.Text==(i==10 and "0" or tostring(i))) end
+for _,button in bar.Items:GetChildren() do
+ if button:GetAttribute("BeltSlot") then
+  local marker=button:FindFirstChild("EquippedMarker")
+  assert(marker and marker:IsA("Frame"),"Equipped item has an inset perimeter")
+  assert(marker.BackgroundTransparency==1 and marker.BorderSizePixel==0)
+  assert(marker.Position==UDim2.fromOffset(2,2) and marker.Size==UDim2.new(1,-4,1,-4),"Perimeter stays inside the clipped scrolling tile")
+  local stroke=marker:FindFirstChild("GoldStroke")
+  assert(stroke and stroke:IsA("UIStroke") and stroke.ApplyStrokeMode==Enum.ApplyStrokeMode.Border)
+  assert(stroke.Color==require(game.ReplicatedStorage.Mining.UI).Colors.Gold and stroke.Thickness==1.5,"Perimeter uses the thin gold outline")
+ end
+end
 for _,entry in {{"Bread","EquipBread"},{"EnergyDrinks","EquipEnergyDrink"},{"TeleportCrystals","EquipTeleportCrystal"}} do
  if (p:GetAttribute(entry[1]) or 0)==0 then assert(not panel:FindFirstChild(entry[2],true),"Empty supply appears in bag") end
 end

@@ -169,7 +169,12 @@ local function updatePlantingOutline(own,standing)
 	local watering=tool and tool:GetAttribute("WateringCanTool")
 	local category=crop and crop.Category
 	if watering then id,category=Plots.WaterTarget(standing,own,workspace:GetServerTimeNow()) end
-	local footprint=category and id and Plots.Footprint(id,category)
+	local footprintSize=crop and crop.Footprint
+	if watering and id then
+		local anchorTile=own:FindFirstChild("Plot "..id)
+		footprintSize=anchorTile and anchorTile:GetAttribute("FarmFootprint")
+	end
+	local footprint=category and id and Plots.Footprint(id,category,footprintSize)
 	local surfaces={}
 	if footprint then
 		for _,plotId in footprint do

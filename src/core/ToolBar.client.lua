@@ -48,7 +48,7 @@ local function info(key)
   if crop then
    local bag=player:FindFirstChild("FarmBag")
    local count=bag and bag:FindFirstChild(key)
-   return (kind=="Seed" and crop.Name or crop.Produce).." ×"..(count and count.Value or 0),"Farm"..kind,Color3.fromHex(crop.Color),nil,crop.Category=="Grains" and crop.Category or crop.Id
+   return (kind=="Seed" and crop.Name or crop.Produce).." ×"..(count and count.Value or 0),"Farm"..kind,Color3.fromHex(crop.Color),nil,crop.Category=="Grains" and not crop.Candy and crop.Category or crop.Id
   end
  end
  if Belt.IsOre(key) then local id=key:sub(5);local bag=player:FindFirstChild("Inventory");local ore=bag and bag:FindFirstChild(id);return id.." ×"..(ore and ore.Value or 0),"Ore",Config.Ores[id].Color end
@@ -56,6 +56,7 @@ local function info(key)
  if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch",nil,Rules.TorchFraction(player) end
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
  if key=="Snowballs" then return "Snowball ×"..(player:GetAttribute(key) or 0),"Snowball" end
+ if key=="SuperBoosts" then return "Super-boost ×"..(player:GetAttribute(key) or 0),"SuperBoost" end
  if key=="HotChocolates" then return "Cocoa ×"..(player:GetAttribute(key) or 0),"HotChocolate",nil,Rules.CocoaSips(player)/2 end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink",nil,Rules.DrinkCharges(player)/4 end
  local can=Config.FarmMode and Config.FarmWateringCans[key]
@@ -80,6 +81,7 @@ local function toolKey(tool)
  if tool:GetAttribute("TorchTool") then return "Torches" end
  if tool:GetAttribute("BreadTool") then return "Bread" end
  if tool:GetAttribute("SnowballTool") then return "Snowballs" end
+ if tool:GetAttribute("SuperBoostTool") then return "SuperBoosts" end
  if tool:GetAttribute("HotChocolateTool") then return "HotChocolates" end
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
  local can=tool:GetAttribute("WateringCanTool")
@@ -156,11 +158,14 @@ local function redraw()
   local hotkey=UI.Text(button,i==10 and "0" or tostring(i),UDim2.fromOffset(18,18),UDim2.fromOffset(3,1),12)
   hotkey.Name="Hotkey";hotkey.ZIndex=4;hotkey.BackgroundColor3=UI.Colors.Panel;hotkey.BackgroundTransparency=.25
   local marker=Instance.new("Frame")
-  marker.Name="EquippedMarker";marker.AnchorPoint=Vector2.new(1,0)
-  marker.Position=UDim2.new(1,-5,0,5);marker.Size=UDim2.fromOffset(16,3)
-  marker.BackgroundColor3=UI.Colors.Gold;marker.BorderSizePixel=0;marker.ZIndex=6
-  marker.Visible=false;marker.Parent=button
-  Instance.new("UICorner",marker).CornerRadius=UDim.new(1,0)
+  marker.Name="EquippedMarker";marker.BackgroundTransparency=1;marker.BorderSizePixel=0
+  marker.Position=UDim2.fromOffset(2,2);marker.Size=UDim2.new(1,-4,1,-4)
+  marker.ZIndex=button.ZIndex+2;marker.Visible=false;marker.Active=false;marker.Parent=button
+  local markerCorner=Instance.new("UICorner")
+  markerCorner.CornerRadius=UDim.new(0,5);markerCorner.Parent=marker
+  local markerStroke=Instance.new("UIStroke")
+  markerStroke.Name="GoldStroke";markerStroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
+  markerStroke.Color=UI.Colors.Gold;markerStroke.Thickness=1.5;markerStroke.Parent=marker
   if fraction then UI.Durability(button,fraction) end
   buttons[i]=button
  end

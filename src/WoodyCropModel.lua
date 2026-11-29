@@ -242,9 +242,11 @@ function Woody.Plant(model,crop,frame,ripe)
   local pieces={}
   local hang=frame*CF.lookAt(position,position-outward)
   fruit(model,crop,form,hang,size,pieces,not ripe)
+  for _,part in pieces do part:SetAttribute("FruitGroup",index+1);part:SetAttribute("FruitPivot",hang.Position) end
   local top=center:Lerp(lip,.78)
   local stalk=branch(model,frame,top,position+V.yAxis*size*.25,.075,"Fruit")
   stalk:SetAttribute("FruitDetail",true)
+  stalk:SetAttribute("FruitGroup",index+1);stalk:SetAttribute("FruitPivot",frame*top)
   table.insert(pieces,stalk)
   if not ripe then
    for _,part in pieces do part.Transparency=1 end

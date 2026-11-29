@@ -95,16 +95,17 @@ function Plots.Cost(terrace,purchasedOnTerrace)
 	return math.min(1e12,math.max(base+purchasedOnTerrace,math.round(base*1.065^purchasedOnTerrace)))
 end
 
-function Plots.Footprint(id,category)
+function Plots.Footprint(id,category,footprintSize)
 	local tile=Plots.Tiles[id]
 	if not tile then return end
 	if category~="Saplings" and category~="Bushes" then return {id} end
 	local bush=category=="Bushes"
 	-- Facing uphill (+Z), the tile to the player's left is +X.
-	local near=bush and 0 or -1
+	local size=footprintSize or (bush and 2 or 3)
+	local near=-math.floor((size-1)/2)
 	local cells={}
-	for row=tile.Row+near,tile.Row+1 do
-		for x=tile.X+near,tile.X+1 do
+	for row=tile.Row+near,tile.Row+near+size-1 do
+		for x=tile.X+near,tile.X+near+size-1 do
 			local cell=Plots.Index[row..":"..x]
 			if not cell or (bush and Plots.Tiles[cell].Height~=tile.Height) then return end
 			table.insert(cells,cell)

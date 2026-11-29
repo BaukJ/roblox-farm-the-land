@@ -119,6 +119,7 @@ for category,range in timings do
 end
 assert(Catalog.StartingCoins == 10 and wheat.Price == 10 and Catalog.UnitPrice(wheat) * wheat.Yield == 10)
 for _, category in Catalog.Categories do
+	if category == "Candy" then continue end
 	local previous = 0
 	for _, crop in Catalog.Order[category] do
 		assert(crop.Price > previous and crop.Yield == ({Grains=2,Bushes=3,Saplings=4})[category])
@@ -274,4 +275,20 @@ assert(Catalog.Item("Seed:Wheat")==wheat and not Catalog.Item("Ore:Wheat") and n
 assert(wheat.Name=="Bag of wheat seeds")
 assert(Catalog.Plantable("Seed:Wheat")==wheat and Catalog.Plantable("Produce:Wheat")==wheat)
 assert(Catalog.Plantable("Seed:Apple")==Catalog.Crops.Apple and not Catalog.Plantable("Produce:Apple"))
-print("PASS: 10-coin wheat start, exponential crop catalogue, terraces, 3×3 tree footprint and rebirth pricing")
+-- Jingles' candy crops: paid in candy canes, never sold at the stalls.
+local candySpec={CandyCane={"Grains",1,0,180,3,1},CandyBush={"Bushes",100,600,120,10,25},CandyForest={"Saplings",10000,0,1200,15000,1}}
+assert(#Catalog.Order.Candy==4)
+for id,spec in candySpec do
+	local crop=Catalog.Crops[id]
+	assert(crop and crop.Candy and crop.Category==spec[1] and crop.CandyPrice==spec[2])
+	assert(crop.Grow==spec[3] and crop.Ripen==spec[4] and crop.Yield==spec[5] and crop.Harvests==spec[6])
+	assert(crop.Price==0 and Catalog.UnitPrice(crop)==0 and Catalog.Plantable("Seed:"..id)==crop)
+	for _,category in {"Grains","Bushes","Saplings"} do assert(not table.find(Catalog.Order[category],crop)) end
+end
+assert(#Plots.Footprint(Plots.Index["2:0"],Catalog.Crops.CandyForest.Category)==9)
+local gemTree=Catalog.Crops.ChristmasGemTree
+assert(gemTree and gemTree.Candy and gemTree.Gem and gemTree.Footprint==4 and gemTree.CandyPrice==100000)
+assert(gemTree.Grow==3600 and gemTree.Ripen==300 and gemTree.Harvests==50 and gemTree.GemYield==20)
+assert(Catalog.Item("Seed:ChristmasGemTree")==gemTree and Catalog.Plantable("Seed:ChristmasGemTree")==gemTree)
+assert(#Plots.Footprint(Plots.Index["2:0"],gemTree.Category,gemTree.Footprint)==16)
+print("PASS: 10-coin wheat start, exponential crop catalogue, candy crops, terraces, 3×3 and 4×4 tree footprints, and rebirth pricing")

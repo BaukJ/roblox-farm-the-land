@@ -1,4 +1,4 @@
-local Catalog = { StartingCoins = 10, Crops = {}, Categories = {"Grains", "Bushes", "Saplings"}, Order = {Grains = {}, Bushes = {}, Saplings = {}} }
+local Catalog = { StartingCoins = 10, Crops = {}, Categories = {"Grains", "Bushes", "Saplings", "Candy"}, Order = {Grains = {}, Bushes = {}, Saplings = {}, Candy = {}} }
 
 local baseYields={Grains=2,Bushes=3,Saplings=4}
 
@@ -116,6 +116,25 @@ for _,entry in {
 	local crop=Catalog.Crops[id]
 	crop.Grow,crop.Ripen=grow,ripen
 end
+
+-- Jingles' candy crops. Their harvest is paid in candy canes, which never enter the Bag.
+-- Category picks the footprint and art rules; they live in their own Candy list, away from the stalls.
+local function candy(category,id,name,price,grow,ripen,yield,harvests)
+	local crop={Id=id,Category=category,Name=name,Produce="Candy cane",Price=0,CandyPrice=price,Candy=true,
+		Yield=yield,Harvests=harvests,UnitPrice=0,Color="D8283A",Grow=grow,Ripen=ripen}
+	Catalog.Crops[id]=crop
+	table.insert(Catalog.Order.Candy,crop)
+end
+candy("Grains","CandyCane","Candy-cane seed",1,0,180,3,1)
+candy("Bushes","CandyBush","Candy-cane bush",100,600,120,10,25)
+candy("Saplings","CandyForest","Candy-cane forest",10000,0,1200,15000,1)
+
+-- Jingles' giant winter tree is bought with candy canes and pays Gems directly.
+local christmasGemTree={Id="ChristmasGemTree",Category="Saplings",Name="Christmas Gem Tree",Produce="Christmas Gem Tree",
+	Price=0,CandyPrice=100000,Candy=true,Gem=true,Footprint=4,Yield=20,GemYield=20,Harvests=50,UnitPrice=0,
+	Color="2F7451",Grow=3600,Ripen=300}
+Catalog.Crops.ChristmasGemTree=christmasGemTree
+table.insert(Catalog.Order.Candy,christmasGemTree)
 
 function Catalog.PedlarTrade(coins,level,gems,choose)
 	local budget=math.max(60,math.max(0,coins)*.22+math.max(0,level-1)*100)

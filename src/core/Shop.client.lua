@@ -136,7 +136,8 @@ local function updateHeader()
  balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
   local wallet=UI.WalletText(farmMode and FarmCatalog.FormatCoins(cash.Value) or compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
-  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and "ITEMS" or mode=="Sell" and "SELL") or titles[mode] or mode
+  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and "ITEMS" or mode=="Sell" and "SELL" or mode=="Jingles" and "JINGLES' SHOP") or titles[mode] or mode
+  if farmMode and mode=="Jingles" then wallet=FarmView.CandyCanes(player:GetAttribute("CandyCanes") or 0) end
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
 end
@@ -654,9 +655,9 @@ local function drawInventory()
   if key then card:SetAttribute("BeltKey",key) end
   return card
  end
- for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"}} do
+ for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"},{"SuperBoosts","Super-boost","SuperBoost","EquipSuperBoost"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
-  if farmMode and key~="TeleportCrystals" then continue end;local n=player:GetAttribute(key) or 0
+  if farmMode and key~="TeleportCrystals" and key~="SuperBoosts" or not farmMode and key=="SuperBoosts" then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key=="TeleportCrystals" then label="Teleport orb" end
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
@@ -671,7 +672,7 @@ local function drawInventory()
   end
  end
  if farmMode then
-  for _,key in Config.FarmWateringOrder do
+  for _,key in Config.FarmWateringBagOrder do
    local can=Config.FarmWateringCans[key]
    local uses=player:GetAttribute(key) or 0
    if uses>0 then
@@ -692,7 +693,7 @@ local function drawInventory()
      if n>0 then
       local card=item(key,(kind=="Seed" and crop.Name or crop.Produce).." ×"..n,"Farm"..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
        request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
-      end or nil,crop.Category=="Grains" and crop.Category or crop.Id)
+      end or nil,crop.Category=="Grains" and not crop.Candy and crop.Category or crop.Id)
       FarmView.InfoButton(card,function() showCropDetails(crop,false) end)
      end
     end
@@ -924,6 +925,10 @@ render=function()
    Info=function(crop) showCropDetails(crop,true) end},shopPage)
  elseif farmMode and mode=="Farmers" then
   FarmView.Farmers(body,player,request,watch)
+ elseif farmMode and mode=="Jingles" then
+  FarmView.Jingles({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,
+   Info=function(crop,key) showCropDetails(crop,false,not crop and key or nil) end})
+  UI.Text(footer,"Tap an item to buy it with candy canes.",UDim2.fromScale(1,1),nil,14)
  elseif farmMode and mode=="Sell" then
   farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,
    Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
@@ -959,6 +964,7 @@ player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function() open
 local toggleBag=Instance.new("BindableEvent");toggleBag.Name="ToggleBag";toggleBag.Parent=gui
 toggleBag.Event:Connect(toggleInventory)
 local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equipBelt.Parent=gui
+local openJingles=Instance.new("BindableEvent");openJingles.Name="OpenJinglesShop";openJingles.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
  if farmMode and Config.FarmWateringCans[key] then
@@ -983,6 +989,7 @@ equipBelt.Event:Connect(function(key)
  elseif key=="Bread" then request("EquipBread")
  elseif key=="HotChocolates" then request("EquipHotChocolate")
  elseif key=="Snowballs" then request("EquipSnowball")
+ elseif key=="SuperBoosts" then request("EquipSuperBoost")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
  elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
 end)
@@ -1019,7 +1026,14 @@ local VillageClick=require(remotes.VillageClick)
 local restingAtBench=function(humanoid,map)return VillageClick.Resting(player,map)end
 local farmInteraction,farmInteractionPad,farmPadInside
 local farmShopModes={PickaxeShop="Pickaxes",SellShop="Sell",TempleShop="Temple",FarmItemsShop="Items",FarmersShop="Farmers"}
-local farmPadStalls={"PickaxeShop","SellShop","TempleShop","FarmItemsShop"}
+local farmPadStalls={"PickaxeShop","SellShop","TempleShop","FarmItemsShop","FarmersShop"}
+-- Jingles' dialogue opens his shop; it stays open while the player is within reach of him.
+openJingles.Event:Connect(function(anchor)
+ if not farmMode or typeof(anchor)~="Instance" or not anchor:IsA("BasePart") or mode then return end
+ dismissedShop=nil
+ open("Jingles")
+ if mode=="Jingles" then farmInteraction,farmInteractionPad,nearShop=anchor,nil,"Jingles" end
+end)
 if farmMode then
  game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt,who)
   if who~=player or mode or not player:GetAttribute("ProfileReady") then return end
@@ -1031,9 +1045,7 @@ if farmMode then
   if not target then return end
   local nextMode
   local bin
-  if target.Parent==map and target.Name=="FarmersShop" and prompt.Name=="BookFarmers" then
-   nextMode=farmShopModes[target.Name]
-  elseif prompt.Name=="OpenFarmStall" and target.Parent==map:FindFirstChild("SharedBins") and target:GetAttribute("SharedBin") then
+  if prompt.Name=="OpenFarmStall" and target.Parent==map:FindFirstChild("SharedBins") and target:GetAttribute("SharedBin") then
    nextMode="SharedBin";bin=target.Name
   end
   if not nextMode then return end
@@ -1098,7 +1110,8 @@ RunService.Heartbeat:Connect(function(dt)
      end
     end
    end
-   if mode and farmInteraction and farmInteraction:IsDescendantOf(map) and distance(root,farmInteraction)<=Config.ShopRange then
+   local jingles=mode=="Jingles"
+   if mode and farmInteraction and farmInteraction:IsDescendantOf(jingles and workspace or map) and distance(root,farmInteraction)<=(jingles and Config.JinglesRange or Config.ShopRange) then
     nextShop=nearShop
     if mode=="SharedBin" then nextBin=farmInteraction.Name end
    else
@@ -1195,9 +1208,10 @@ for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(funct
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
 if farmMode then
- for _,key in Config.FarmWateringOrder do
+ for _,key in Config.FarmWateringBagOrder do
   player:GetAttributeChangedSignal(key):Connect(function() changed(true) end)
  end
+ player:GetAttributeChangedSignal("SuperBoosts"):Connect(function() changed(true) end)
 end
 player:GetAttributeChangedSignal("TeleportCrystals"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("TeleportOrbOneCharge"):Connect(function() changed(true) end)
@@ -1265,7 +1279,7 @@ local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";loca
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue=="FarmTutorialSeedBought" and mode=="Pickaxes" then open(nil) end
  if cue=="LevelLocked" and payload=="Halloween" then open("HalloweenLocked");return end
- if cue=="SantaGift" or cue=="AdventGift" or cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
+ if cue=="Jingles" or cue=="SantaGift" or cue=="AdventGift" or cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  if cue=="GemsAwarded" then message=message.."  •  "..UI.GemText(compact(payload),false,true) end
  showToast(message)

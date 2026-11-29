@@ -1,5 +1,7 @@
 Changes to bring back to Mining Valley
 
+- Inset the gold equipped-item outline so the top and scrolling-frame edge sides stay visible (`src/core/ToolBar.client.lua`). Backported 28 November 2026.
+
 - Optional session-only toolbelt reconciliation and immediate refill for stock-based items (src/core/ToolbeltRules.lua, src/core/ToolbeltService.lua). Mining Valley can retain its existing saved shortcuts.
 
 - Let SharedBinWorld.Build take a Scale per placement (src/core/SharedBinWorld.lua). The default retains the existing bin size.

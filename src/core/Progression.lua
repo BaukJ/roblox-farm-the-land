@@ -136,7 +136,11 @@ function Progression.BaseEnergy(player)
 	local endurance=Config.Upgrades.Endurance
 	return Config.Energy.Max+endurance.EnergyPerRank*math.clamp(Progression.Level(player,"Endurance"),0,endurance.MaxLevel)
 end
-function Progression.TravelMultiplier(player) return player:GetAttribute("PushingMinecart")==true and .5 or 1 end
+function Progression.TravelMultiplier(player)
+ local boosted=player:GetAttribute("SuperBoostUntil")
+ local boost=typeof(boosted)=="number" and boosted>workspace:GetServerTimeNow() and Config.SuperBoost.SpeedMultiplier or 1
+ return (player:GetAttribute("PushingMinecart")==true and .5 or 1)*boost
+end
 function Progression.WalkSpeed(player) return Config.Energy.WalkSpeed*Progression.CrownSpeed(player)*Progression.TravelMultiplier(player) end
 function Progression.MaxEnergy(player)
  local rank=player:GetAttribute("WealthCrown")

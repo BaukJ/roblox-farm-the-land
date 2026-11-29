@@ -4,8 +4,8 @@ local Config=require(script.Parent.Config)
 local Farm=Config.FarmMode and require(script.Parent.FarmCatalog)
 local Belt={Limit=10,Supplies={"Torches","Bread","EnergyDrinks","TeleportCrystals","SpannerUses","Snowballs","HotChocolates"}}
 if Farm then
- Belt.Supplies={"TeleportCrystals"}
- for _,key in Config.FarmWateringOrder do table.insert(Belt.Supplies,key) end
+ Belt.Supplies={"TeleportCrystals","SuperBoosts"}
+ for _,key in Config.FarmWateringBagOrder do table.insert(Belt.Supplies,key) end
 end
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
 function Belt.IsOre(key)
