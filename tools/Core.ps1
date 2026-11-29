@@ -9,13 +9,13 @@ $prefix = 'src/core'
 $root = Split-Path $PSScriptRoot -Parent
 Push-Location $root
 try {
-    function Git { & git @args; if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed" } }
+    function Invoke-Git { & git.exe @args; if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed" } }
     if ($Command -ne 'Check' -and (& git status --porcelain --untracked-files=no)) {
         throw 'Commit or stash changes first; subtree needs a clean working tree.'
     }
     switch ($Command) {
         'Check' {
-            Git fetch --quiet $remote main
+            Invoke-Git fetch --quiet $remote main
             $local = (& git rev-parse "HEAD:$prefix").Trim()
             $core = (& git rev-parse 'FETCH_HEAD^{tree}').Trim()
             $manifest = Get-Content -Raw -Encoding UTF8 (Join-Path $root "$prefix/core.manifest.json") | ConvertFrom-Json
@@ -25,8 +25,8 @@ try {
             if ($local -ne $core) { throw "src/core differs from roblox-core main. Run Pull, or Push your core edits." }
             'PASS: src/core matches roblox-core main'
         }
-        'Pull' { Git subtree pull --prefix=$prefix $remote main -m 'Pull roblox-core' }
-        'Push' { Git subtree push --prefix=$prefix $remote main }
+        'Pull' { Invoke-Git subtree pull --prefix=$prefix $remote main -m 'Pull roblox-core' }
+        'Push' { Invoke-Git subtree push --prefix=$prefix $remote main }
     }
 } finally {
     Pop-Location

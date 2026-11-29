@@ -24,6 +24,7 @@ Current explicit user requests take precedence over these documents. When a new 
 
 ## Implementation rules
 
+- `src/core` is a git subtree of the shared `roblox-core` repo (git@github.com:BaukJ/roblox-core.git) and must stay identical in every game. Game differences go in `src/Config.lua`, not in a forked core file. Make core edits as their own commit, then `./tools/Core.ps1 Pull` and `./tools/Core.ps1 Push` (`Check` verifies it); the other games pull the change. Read `src/core/README.md` before changing core.
 - `src/` is the source of truth. Update the source files, synchronize Studio when available using `./SyncStudio.cmd` and the Rojo plugin, and rebuild the tracked `FarmTheLand.rbxlx`. See the [Rojo setup](docs/DEVELOPMENT.md#rojo-script-sync). Never fix only the loaded Studio copy.
 - Keep configuration, pure progression/rules, server transactions, persistence, client UI and visuals separate. Follow the existing modules; do not consolidate everything into one script.
 - The server owns permissions, money, XP, inventory, durability, mining completion, recipes, range checks, timing and capacity checks. Clients request actions and display results. Never trust client amounts, prices, admin flags or item IDs without validation.
