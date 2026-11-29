@@ -1,7 +1,7 @@
 ## 28 November 2026 - Eclipse Tree
 
 - New apex crop `EclipseTree` (src/core/FarmCatalog.lua, `Apex` flag): a 4×4 sapling at the end of the tree list, priced 5,000× Dragon Amaranth (2e29, below the 1e33 Farm wallet limit), 8 fruit × 25 harvests, lifetime sales 3× price, grow 5400 s, ripen 1150 s. It is skipped by the tree ladder and priced from `Catalog.Pacing.Apex`.
-- Art in `WoodyCropModel`: about 26 studs tall, reaching 15 studs from the trunk, seven-lobed violet-teal crown, buttress roots, two tilted rings of 28 glowing beads, ten drifting diamonds, gold sparkles and ten "black sun" fruit (dark orb, gold corona, flares). No lights are used, to keep many plots cheap on mobile. Not seen in Studio yet; check the crown against the 32-stud plot and the farm terraces.
+- Art in `WoodyCropModel`: about 26 studs tall, reaching 15 studs from the trunk, seven-lobed violet-teal crown, buttress roots, two tilted rings of 28 glowing beads, ten drifting diamonds, gold sparkles and ten golden glowing fruit (Neon gold orb, pale corona, amber band, flares, white sparks). No lights are used, to keep many plots cheap on mobile. Not seen in Studio yet; check the crown against the 32-stud plot and the farm terraces.
 - Tests: `tests/CropModels.luau` (size, fruit attachment, glow) and `tests/FarmRules.luau` (price, best per-plot earner, hours model).
 
 ## 28 November 2026 - Exponential late ladders, four new crops, tiered rebirth costs

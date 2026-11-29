@@ -139,16 +139,18 @@ local function fruit(parent,crop,form,frame,scale,detail,compact)
   add(0,.68,0,.26,.26,.26,hex("6DBF4A"),0,nil)
   stem(.74)
  elseif form=="eclipse" then
-  -- A black sun: a dark orb ringed by a gold corona with four flares and bright sparks.
-  local corona=hex("FFC93C")
-  add(0,0,0,.98,.98,.98,hex("17112B"))
-  add(0,0,-.12,1.5,1.5,.3,corona,0,nil,Enum.Material.Neon)
+  -- A golden sun: a glowing gold orb in a brighter corona, with amber bands, four flares and white sparks.
+  local gold=hex("FFC93C")
+  local pale=hex("FFEFA8")
+  add(0,0,0,1.1,1.1,1.1,gold,0,nil,Enum.Material.Neon)
+  add(0,0,-.14,1.65,1.65,.32,pale,0,nil,Enum.Material.Neon)
+  add(0,0,.02,1.18,.2,1.18,hex("FF9F1C"),0,nil,Enum.Material.Neon)
   for i=0,3 do
    local angle=i*math.pi/2+math.pi/4
-   add(math.cos(angle)*.82,math.sin(angle)*.82,-.1,.12,.7,.12,light,angle-math.pi/2,Enum.PartType.Block,Enum.Material.Neon)
+   add(math.cos(angle)*.92,math.sin(angle)*.92,-.12,.14,.8,.14,pale,angle-math.pi/2,Enum.PartType.Block,Enum.Material.Neon)
   end
-  add(-.2,.22,.46,.16,.16,.16,hex("FFFFFF"),0,nil,Enum.Material.Neon)
-  add(.26,-.12,.44,.1,.1,.1,corona,0,nil,Enum.Material.Neon)
+  add(-.22,.26,.5,.18,.18,.18,hex("FFFFFF"),0,nil,Enum.Material.Neon)
+  add(.28,-.14,.48,.11,.11,.11,hex("FFFFFF"),0,nil,Enum.Material.Neon)
  elseif form=="bloodOrange" then
   add(0,0,0,1.1,1.02,1.06,tint)
   add(-.22,-.12,.35,.52,.58,.31,hex("BA394E"),-.27)
