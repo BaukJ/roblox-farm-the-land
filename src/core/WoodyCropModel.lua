@@ -38,6 +38,7 @@ local profiles={
  BlackSapote={10.4,8.45,"3D734E","sapote",{{-.36,.62,-.09,.61,.48,.67},{.31,.64,.03,.65,.53,.66},{0,.78,-.17,.73,.4,.65},{-.12,.55,.24,.67,.37,.54}}},
  IceCreamBean={8.65,12.2,"60854A","bean",{{-.37,.72,.04,.53,.32,.57},{.36,.82,-.03,.58,.31,.56},{0,.86,.16,.64,.33,.59},{-.09,.62,-.18,.49,.3,.51}}},
  CrystalPear={8.2,12.8,"6DB3C8","crystal",{{-.34,.7,.05,.58,.34,.58},{.33,.78,-.04,.6,.33,.57},{0,.88,.16,.62,.32,.58},{-.04,.64,-.2,.5,.3,.5}}},
+ EclipseTree={21,25,"2F5870","eclipse",{{-.3,.55,.1,.5,.2,.5},{.3,.58,-.08,.5,.2,.5},{.02,.6,.3,.46,.18,.44},{.05,.62,-.3,.46,.18,.44},{-.2,.76,-.14,.44,.18,.42},{.22,.78,.14,.44,.18,.42},{0,.92,0,.5,.17,.48}}},
  DragonFruit={9.4,10.2,"3E8957","dragon",{{-.35,.66,0,.62,.36,.62},{.34,.7,.06,.6,.38,.6},{.02,.82,-.2,.6,.34,.58},{-.04,.62,.22,.55,.34,.55}}},
 }
 
@@ -137,6 +138,17 @@ local function fruit(parent,crop,form,frame,scale,detail,compact)
   end
   add(0,.68,0,.26,.26,.26,hex("6DBF4A"),0,nil)
   stem(.74)
+ elseif form=="eclipse" then
+  -- A black sun: a dark orb ringed by a gold corona with four flares and bright sparks.
+  local corona=hex("FFC93C")
+  add(0,0,0,.98,.98,.98,hex("17112B"))
+  add(0,0,-.12,1.5,1.5,.3,corona,0,nil,Enum.Material.Neon)
+  for i=0,3 do
+   local angle=i*math.pi/2+math.pi/4
+   add(math.cos(angle)*.82,math.sin(angle)*.82,-.1,.12,.7,.12,light,angle-math.pi/2,Enum.PartType.Block,Enum.Material.Neon)
+  end
+  add(-.2,.22,.46,.16,.16,.16,hex("FFFFFF"),0,nil,Enum.Material.Neon)
+  add(.26,-.12,.44,.1,.1,.1,corona,0,nil,Enum.Material.Neon)
  elseif form=="bloodOrange" then
   add(0,0,0,1.1,1.02,1.06,tint)
   add(-.22,-.12,.35,.52,.58,.31,hex("BA394E"),-.27)
@@ -199,7 +211,7 @@ function Woody.Produce(model,crop)
  fruit(model,crop,profile[4],CF.new(),1,{})
 end
 
-local surfaceTrees={BloodOrange=true,BlackSapote=true,IceCreamBean=true,CrystalPear=true,DragonFruit=true}
+local surfaceTrees={BloodOrange=true,BlackSapote=true,IceCreamBean=true,CrystalPear=true,DragonFruit=true,EclipseTree=true}
 local lean={BloodOrange=.14,BlackSapote=-.09,IceCreamBean=.18,CrystalPear=-.1,DragonFruit=.16,Apricot=-.11,Peach=.1,Pomegranate=-.14,Guava=.14,Starfruit=-.08}
 
 local function surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,scale)
@@ -248,6 +260,7 @@ local sparkle={
  Emberberry={"FF8A2B",.22},
  CrystalPear={"CFF3FF",.34},
  DragonFruit={"FF5FA8",.4},
+ EclipseTree={"FFD86B",.8},
 }
 local function sparkles(model,frame,crop,leaves)
  local spec=sparkle[crop.Id]
@@ -267,6 +280,36 @@ local function sparkles(model,frame,crop,leaves)
    fleck.Material=Enum.Material.Neon
    fleck.CastShadow=false
   end
+ end
+end
+
+-- The Eclipse Tree's crown: buttress roots, two tilted rings of light and drifting diamonds.
+local function crown(model,frame,width,height)
+ local gold,violet=hex("FFC93C"),hex("9D7CFF")
+ for index=0,6 do
+  local angle=index*2*math.pi/7+.3
+  local outward=V.new(math.cos(angle),0,math.sin(angle))
+  local root=branch(model,frame,outward*width*.04+V.yAxis*height*.12,outward*width*.19-V.yAxis*.3,width*.05)
+  root.Color=bark:Lerp(hex("2B2038"),.4)
+ end
+ for ring=1,2 do
+  local radius=width*(ring==1 and .58 or .46)
+  local tilt=CF.Angles(ring==1 and .22 or -.3,ring*1.1,ring==1 and -.12 or .2)
+  local centre=V.new(0,height*(ring==1 and .66 or .84),0)
+  for index=0,27 do
+   local angle=index*2*math.pi/28
+   local bead=piece(model,"Growth",frame*CF.new(centre)*tilt*CF.new(math.cos(angle)*radius,0,math.sin(angle)*radius)*CF.Angles(0,-angle,0),V.new(.5,.3,1.3),ring==1 and gold or violet,Enum.PartType.Block)
+   bead.Material=Enum.Material.Neon
+   bead.CastShadow=false
+  end
+ end
+ for index=0,9 do
+  local angle=index*2.4+.4
+  local radius=width*(.62+(index%3)*.05)
+  local position=V.new(math.cos(angle)*radius,height*(.5+(index*37%10)/16),math.sin(angle)*radius)
+  local diamond=piece(model,"Growth",frame*CF.new(position)*CF.Angles(.7,angle,.7),V.new(.85,.85,.85),index%2==0 and gold or violet,Enum.PartType.Block)
+  diamond.Material=Enum.Material.Neon
+  diamond.CastShadow=false
  end
 end
 
@@ -290,12 +333,13 @@ function Woody.Plant(model,crop,frame,ripe)
   table.insert(leaves,{center,size/2})
  end
  sparkles(model,frame,crop,leaves)
- local count=6
+ if crop.Id=="EclipseTree" then crown(model,frame,width,height) end
+ local count=crop.Id=="EclipseTree" and 10 or 6
  for index=0,count-1 do
   local angle=2*math.pi*index/count+math.pi/13
   local outward=V.new(math.cos(angle),0,math.sin(angle))
   if not tree or surfaceTrees[crop.Id] then
-   local berries=surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,tree and 1.05 or .69)
+   local berries=surfaceFruit(model,crop,frame,form,leaves,tint,index,outward,tree and (crop.Id=="EclipseTree" and 2.1 or 1.05) or .69)
    if not ripe then for _,part in berries do part.Transparency=1 end end
    continue
   end

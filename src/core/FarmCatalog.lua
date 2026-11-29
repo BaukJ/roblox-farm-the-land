@@ -127,6 +127,14 @@ for _,entry in {
 	crop.Grow,crop.Ripen=grow,ripen
 end
 
+-- The apex tree: a 4x4 giant that costs more than anything else and pays accordingly. Its price comes
+-- from Catalog.Pacing.Apex, and it stays out of the tree ladder.
+add("Saplings","EclipseTree","Eclipse Tree sapling","Eclipse fruit",1,25,"FFC93C")
+do
+	local apex=Catalog.Crops.EclipseTree
+	apex.Grow,apex.Ripen,apex.Footprint,apex.Yield,apex.Apex=5400,1150,4,8,true
+end
+
 -- Pacing beyond the ~10M tier. Items at and below Apricot, Blackcurrant and Teff keep their prices and
 -- returns. Above them each category climbs its own price ladder, offset so that the next bush or tree
 -- is often affordable before the next grain. The step between neighbours grows exponentially: it starts
@@ -142,6 +150,8 @@ Catalog.Pacing={
 		{Category="Bushes",From="Blackcurrant",Ratio=5.5,EndPrice=6e24},
 		{Category="Saplings",From="Apricot",Ratio=3.5,EndPrice=2.5e24},
 	},
+	-- The Eclipse Tree costs this many times the last grain; its lifetime sales are Multiple times its price.
+	Apex={Id="EclipseTree",Over="DragonAmaranth",Ratio=5000,Multiple=3},
 }
 function Catalog.Reprice()
 	local pacing=Catalog.Pacing
@@ -154,7 +164,10 @@ function Catalog.Reprice()
 	end
 	local lifetimeSales={Bushes=1.9,Saplings=2.4}
 	for _,ladder in pacing.Ladders do
-		local crops=Catalog.Order[ladder.Category]
+		local crops={}
+		for _,crop in Catalog.Order[ladder.Category] do
+			if not crop.Apex then table.insert(crops,crop) end
+		end
 		local from
 		for index,crop in crops do if crop.Id==ladder.From then from=index end end
 		local steps=#crops-from
@@ -178,6 +191,12 @@ function Catalog.Reprice()
 				crop.UnitPrice=crop.Price*multiple/(crop.Yield*crop.Harvests)
 			end
 		end
+	end
+	local apex=pacing.Apex
+	if apex then
+		local crop=Catalog.Crops[apex.Id]
+		crop.Price=threeFigures(Catalog.Crops[apex.Over].Price*apex.Ratio)
+		crop.UnitPrice=crop.Price*apex.Multiple/(crop.Yield*crop.Harvests)
 	end
 end
 Catalog.Reprice()

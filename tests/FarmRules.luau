@@ -102,7 +102,7 @@ assert(Catalog.RealCropTime(625,longCrop.WetAt,large)==355)
 assert(Catalog.RealCropTime(650,longCrop.WetAt,large)==380)
 assert(not Catalog.Water(longCrop,354,"WateringCanUses",sources))
 local wheat = Catalog.Crops.Wheat
-assert(#Catalog.Order.Bushes==17 and #Catalog.Order.Saplings==17 and #Catalog.Order.Grains==17)
+assert(#Catalog.Order.Bushes==17 and #Catalog.Order.Saplings==18 and #Catalog.Order.Grains==17)
 local timings={Grains={8,600,3,120},Bushes={55,1800,12,300},Saplings={260,3600,28,900}}
 for category,range in timings do
 	local crops=Catalog.Order[category]
@@ -122,7 +122,7 @@ for _, category in Catalog.Categories do
 	if category == "Candy" then continue end
 	local previous = 0
 	for _, crop in Catalog.Order[category] do
-		assert(crop.Price > previous and crop.Yield == ({Grains=2,Bushes=3,Saplings=4})[category])
+		assert(crop.Price > previous and crop.Yield == (crop.Apex and 8 or ({Grains=2,Bushes=3,Saplings=4})[category]))
 		if category=="Grains" then assert(crop.Harvests==1) end
 		previous = crop.Price
 	end
@@ -178,7 +178,7 @@ assert(Catalog.SaleAmount(5,100,0)==500 and Catalog.SaleAmount(5,100,1)==503)
 assert(Catalog.SaleAmount(5,100,200)==1000)
 assert(grainRate(Catalog.Crops.Sorghum,1,1)>2.19*grainRate(Catalog.Crops.Sorghum,0,0))
 assert(Catalog.Order.Bushes[1].Harvests==3)
-for category,range in {Bushes={3,10},Saplings={10,20}} do
+for category,range in {Bushes={3,10},Saplings={10,25}} do
 	local wentDown=false
 	local previous
 	for _,crop in Catalog.Order[category] do
@@ -295,7 +295,7 @@ end
 -- takes to pay for the next one. Early tiers are quick, late tiers take hours without rank upgrades.
 local FARM_TILES=60
 local function farmRate(crop,priceRank)
-	local tiles=crop.Category=="Grains" and 1 or (crop.Category=="Bushes" and 4 or 9)
+	local tiles=crop.Category=="Grains" and 1 or (crop.Category=="Bushes" and 4 or (crop.Footprint or 3)^2)
 	local plants=math.floor(FARM_TILES/tiles)
 	local unit=Catalog.UnitPrice(crop,priceRank)
 	if crop.Category=="Grains" then return plants*unit*(crop.Yield-1)/(crop.Grow+crop.Ripen) end
@@ -337,6 +337,27 @@ assert(math.abs(grains[#grains].Price/grains[#grains-1].Price-5000)<50)
 assert(grains[10].Price/grains[9].Price<7.1 and bushes[7].Price/bushes[6].Price<5.6)
 for index=11,#grains do
 	assert(grains[index].UnitPrice*grains[index].Yield/grains[index].Price<grains[index-1].UnitPrice*grains[index-1].Yield/grains[index-1].Price)
+end
+
+-- The Eclipse Tree: a 4x4 apex tree that costs 5000x the best grain and is the best earner per plot.
+local eclipse=Catalog.Crops.EclipseTree
+assert(eclipse.Apex and eclipse.Footprint==4 and eclipse==trees[#trees])
+for _,list in {grains,bushes,trees} do
+	for _,crop in list do assert(crop==eclipse or crop.Price<eclipse.Price) end
+end
+assert(math.abs(eclipse.Price/grains[#grains].Price-5000)<50)
+assert(eclipse.Price<1e30,"Farm wallet limit is 1e33")
+assert(eclipse.Harvests>=trees[#trees-1].Harvests and eclipse.Yield>trees[#trees-1].Yield)
+assert(eclipse.UnitPrice*eclipse.Yield*eclipse.Harvests>=2.9*eclipse.Price)
+for _,list in {grains,bushes,trees} do
+	for _,crop in list do
+		if crop~=eclipse then
+			local plots=crop.Category=="Grains" and 1 or crop.Category=="Bushes" and 4 or 9
+			assert(Catalog.UnitPrice(eclipse)*eclipse.Yield*eclipse.Harvests/16/(eclipse.Grow+eclipse.Harvests*eclipse.Ripen)
+				>=Catalog.UnitPrice(crop)*crop.Yield*crop.Harvests/plots/(crop.Grow+crop.Harvests*crop.Ripen)*(crop.Price>1e9 and 1 or 0),
+				"Per plot, the Eclipse Tree out-earns "..crop.Id)
+		end
+	end
 end
 
 -- Better crops cost more Rebirth Tokens to improve; cheap crops keep the base price.

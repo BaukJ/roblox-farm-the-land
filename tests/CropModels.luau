@@ -34,7 +34,7 @@ local function checkFruit(crop)
 			table.insert(groups[id],part)
 		end
 	end
-	assert(#groups==6,crop.Id)
+	assert(#groups==(crop.Id=="EclipseTree" and 10 or 6),crop.Id)
 	for _,pieces in groups do
 		local pivot=pieces[1]:GetAttribute("FruitPivot")
 		local stalk=pieces[#pieces]
@@ -50,10 +50,10 @@ local function checkFruit(crop)
 	assert(#produce:GetChildren()>1,crop.Id)
 end
 for _,crop in catalog.Order.Bushes do checkFruit(crop) end
-for _,id in {"BloodOrange","BlackSapote","IceCreamBean","CrystalPear","DragonFruit"} do checkFruit(catalog.Crops[id]) end
+for _,id in {"BloodOrange","BlackSapote","IceCreamBean","CrystalPear","DragonFruit","EclipseTree"} do checkFruit(catalog.Crops[id]) end
 
 -- The last bushes and trees glow and sparkle like the last grains stand out.
-for _,id in {"Moonberry","Emberberry","CrystalPear","DragonFruit"} do
+for _,id in {"Moonberry","Emberberry","CrystalPear","DragonFruit","EclipseTree"} do
 	local plant=roblox.Instance.new("Model")
 	woody.Plant(plant,catalog.Crops[id],frame,true)
 	local glowFruit,flecks,distinct=0,0,{}
@@ -70,6 +70,28 @@ for _,id in {"Moonberry","Emberberry","CrystalPear","DragonFruit"} do
 	local produce=roblox.Instance.new("Model")
 	woody.Produce(produce,catalog.Crops[id])
 	assert(#produce:GetChildren()>=5,id.." produce preview needs its detailed form")
+end
+
+-- The Eclipse Tree is the biggest plant on a farm and fits inside its 4x4 plots (32 studs).
+do
+	local plant=roblox.Instance.new("Model")
+	woody.Plant(plant,catalog.Crops.EclipseTree,roblox.CFrame.new(),true)
+	local low,high,reach=math.huge,-math.huge,0
+	for _,part in plant:GetChildren() do
+		local position=part.CFrame.Position
+		low=math.min(low,position.Y-part.Size.Y/2);high=math.max(high,position.Y+part.Size.Y/2)
+		reach=math.max(reach,math.abs(position.X)+part.Size.X/2,math.abs(position.Z)+part.Size.Z/2)
+	end
+	assert(high-low>=24 and reach>=11 and reach<=16,"Eclipse Tree should tower over every other tree: "..(high-low).." tall, reach "..reach)
+	for _,crop in catalog.Order.Saplings do
+		if crop.Id~="EclipseTree" then
+			local other=roblox.Instance.new("Model")
+			woody.Plant(other,crop,roblox.CFrame.new(),true)
+			local top=-math.huge
+			for _,part in other:GetChildren() do top=math.max(top,part.CFrame.Position.Y+part.Size.Y/2) end
+			assert(top<high*.6,crop.Id.." should be far shorter than the Eclipse Tree")
+		end
+	end
 end
 
 local gemTreeModel=roblox.Instance.new("Model")
