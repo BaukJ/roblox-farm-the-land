@@ -29,10 +29,12 @@ Commit core edits on their own, without game files, so they push cleanly. Run `P
 
 ## Modules a game must provide
 
-Core still expects these from the game: `Config`, `CommerceConfig`, `HudOptions`, `MiningService`,
-`MinerPreview`, `MinecartModel`, `MinecartRules`, `PickaxeModel`, `VillageClick`, `LeaderboardBoard`,
-`RoutePlan`, `PlayerPosition`, and, only when `Config.FarmMode` is set, `FarmShopView`, `FarmMarket`.
-Moving these behind hooks, so a new game needs none of them, is the main remaining cleanup.
+Only per-game data: `Config`, `CommerceConfig` (Roblox product IDs), `HudOptions`, `LeaderboardBoard`
+(its placement), and, only when `Config.FarmMode` is set, `FarmShopView` and `FarmMarket`.
+Everything else core needs (mining, deposits, forest events, minecart, pickaxes, miner models,
+player position, route planning, swing timing and so on) lives in core itself.
+The next cleanup is a core `BaseConfig` with the shared defaults, so a new game's `Config`
+is only its overrides.
 
 ## Tests
 

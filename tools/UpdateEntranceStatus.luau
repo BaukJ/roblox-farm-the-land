@@ -2,7 +2,7 @@ local SourcePath=require('./SourcePath')
 local fs=require('@lune/fs');local r=require('@lune/roblox')
 local input=require('@lune/process').args[1] or 'FarmTheLand.rbxlx'
 local game=r.deserializePlace(fs.readFile(input));local server=game:GetService('ServerScriptService')
-local builder=require('../src/EventEntranceStatus');local map=game:GetService('Workspace').MiningValley
+local builder=require('../src/core/EventEntranceStatus');local map=game:GetService('Workspace').MiningValley
 local root=builder.Upgrade(map,r);assert(builder.Upgrade(map,r)==root,'Entrance status must be repeat-safe')
 local module=server:FindFirstChild('EventEntranceStatus') or r.Instance.new('ModuleScript');module.Name='EventEntranceStatus';module.Parent=server
 for _,obj in game:GetDescendants() do if obj:IsA('LuaSourceContainer') then

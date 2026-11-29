@@ -31,7 +31,7 @@ $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
 if($LASTEXITCODE -ne 0){throw 'Energy tests failed'}
 $debugSource=(Get-Content -Raw (Join-Path $root 'src/DebugService.lua')) -replace 'local RunService=game:GetService\("RunService"\)','' -replace 'local (Config|Shop|Sprint|Progression|Drinks)=require\([^\r\n]+\)',''
 $debugSource=$debugSource.Replace('require(game.ReplicatedStorage.Mining.EventClock)','EventClock').Replace('require(script.Parent.SeasonalService)','SeasonalService').Replace('require(script.Parent.BagItems)','BagItems')
-$debugClock=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/EventClock.lua')
+$debugClock=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/EventClock.lua')
 $debugBundle=$prefix+"`nlocal EventClock=(function()`n"+$debugClock+"`nend)()`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveHarness.lua'))+"`n"+$debugSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveAssertions.lua'))
 $debugTarget=Join-Path $root '.tools/DebugLiveTests.lua'
 [IO.File]::WriteAllText($debugTarget,$debugBundle)
@@ -76,7 +76,7 @@ if($LASTEXITCODE -ne 0){throw 'Dropped item lifetime tests failed'}
 
 $questSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/QuestRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $xpProfile=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`nlocal QuestRules=(function()`n"+$questSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua'))
-$cartSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/MinecartRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
+$cartSource=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/MinecartRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $xpProfile+="`nlocal Cart=(function()`n"+$cartSource+"`nend)()`n"
 $xpItems=(Get-Content -Raw (Join-Path $root 'src/core/BagItems.lua')) -replace 'local Config=require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'
 $xpCodec=(Get-Content -Raw (Join-Path $root 'src/core/ProfileCodec.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
@@ -105,7 +105,7 @@ $chestTarget=Join-Path $root '.tools/DeathChestTests.lua'
 & (Join-Path $root '.tools/luau/luau.exe') $chestTarget
 if($LASTEXITCODE -ne 0){throw 'Death chest transfer tests failed'}
 
-$routeBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Plan=(function()`n"+(Get-Content -Raw (Join-Path $root 'src/RoutePlan.lua'))+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/RouteAssertions.lua'))
+$routeBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Plan=(function()`n"+(Get-Content -Raw (Join-Path $root 'src/core/RoutePlan.lua'))+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/RouteAssertions.lua'))
 $routeTarget=Join-Path $root '.tools/RouteTests.lua'
 [IO.File]::WriteAllText($routeTarget,$routeBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $routeTarget

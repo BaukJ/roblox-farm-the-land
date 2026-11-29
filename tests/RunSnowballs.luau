@@ -68,7 +68,7 @@ local progression=loadModule('Progression',table.clone(rulesEnv))
 local rules=loadModule('Rules',table.clone(rulesEnv))
 local stockClock={GetServerTimeNow=function()return time end}
 local deposits=loadModule('DepositService',{
- game={ReplicatedStorage={Mining={Config=config,DepositRules=require('../src/DepositRules')}}},
+ game={ReplicatedStorage={Mining={Config=config,DepositRules=require('../src/core/DepositRules')}}},
  require=rulesEnv.require,workspace=stockClock,
 })
 local inSeason,wearCost=false,0

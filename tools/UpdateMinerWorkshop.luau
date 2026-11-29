@@ -1,7 +1,7 @@
 local SourcePath=require('./SourcePath')
 -- Refresh only display machines, preserving the editable world and camera.
 local fs=require('@lune/fs');local r=require('@lune/roblox')
-local M=require('../src/MinerModel');local W=require('../src/WorkshopScenery')
+local M=require('../src/core/MinerModel');local W=require('../src/WorkshopScenery')
 local load=assert(loadstring(fs.readFile('src/Config.lua')));setfenv(load,setmetatable({Color3=r.Color3},{__index=getfenv()}));local config=load()
 local game=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'))
 local map=game:GetService('Workspace').MiningValley

@@ -1,4 +1,4 @@
-local fs=require('@lune/fs');local r=require('@lune/roblox');local Builder=require('../src/EventEntranceStatus')
+local fs=require('@lune/fs');local r=require('@lune/roblox');local Builder=require('../src/core/EventEntranceStatus')
 local game=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local map=game:GetService('Workspace').MiningValley
 local root=map['Event entrance status'];assert(Builder.Upgrade(map,r)==root)
 local gate=map['Seasonal event path']['Halloween gate']

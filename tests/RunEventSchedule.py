@@ -67,8 +67,8 @@ assert(Schedule.State('Christmas',jan).Open)
 assert(not Schedule.State('Halloween',jan).Visible)
 assert(not Schedule.State('Christmas',DateTime.fromUniversalTime(2037,2,2).UnixTimestamp).Visible)
 print('PASS 12 annual cycles, exact UTC boundaries, next-year recurrence, countdown units and overlapping New Year event')
-""".replace('ROWS', rows).replace('SOURCE', (root / 'src/EventSchedule.lua').read_text(encoding='utf-8'))
-service = (root / 'src/SeasonalService.lua').read_text(encoding='utf-8').replace('require(game.ReplicatedStorage.Mining.EventSchedule)', 'Schedule').replace('require(game.ReplicatedStorage.Mining.EventClock)', 'Clock').replace('require(script.Parent.EventEntranceStatus)', 'Entrance')
+""".replace('ROWS', rows).replace('SOURCE', (root / 'src/core/EventSchedule.lua').read_text(encoding='utf-8'))
+service = (root / 'src/core/SeasonalService.lua').read_text(encoding='utf-8').replace('require(game.ReplicatedStorage.Mining.EventSchedule)', 'Schedule').replace('require(game.ReplicatedStorage.Mining.EventClock)', 'Clock').replace('require(script.Parent.EventEntranceStatus)', 'Entrance')
 bundle += """
 local clock=DateTime.fromUniversalTime(2026,10,1).UnixTimestamp-1
 local attrs={};local forest={SetAttribute=function()end};local gate={SetAttribute=function()end}
@@ -137,7 +137,7 @@ assert(Seasons.SetDays(30));clock=DateTime.fromUniversalTime(2027,2,2).UnixTimes
 assert(not attrs.ChristmasVisible,'Scheduled boundary after override must use new calendar')
 print('PASS positive/negative/zero date offsets, live seconds, invalid input, instant access/visibility refresh and rescheduled boundary')
 print('PASS actual seasonal service startup, hide/show, access, retained models and reopening after 11 years')
-""".replace('SERVICE', service).replace('CLOCKSOURCE', (root / 'src/EventClock.lua').read_text(encoding='utf-8'))
+""".replace('SERVICE', service).replace('CLOCKSOURCE', (root / 'src/core/EventClock.lua').read_text(encoding='utf-8'))
 santa = (root / 'src/SantaService.lua').read_text(encoding='utf-8')
 bundle += """
 local Santa=(function()

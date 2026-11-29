@@ -1,4 +1,4 @@
-local F=require('../src/ForestRules')
+local F=require('../src/core/ForestRules')
 local n,left,work=F.Hit(8,0,2,30);assert(n==0 and left==8 and work==2)
 n,left,work=F.Hit(left,work,2,30);assert(n==1 and left==7 and work==0)
 n,left,work=F.Hit(8,0,8,30);assert(n==2 and left==6 and work==0)
