@@ -1,5 +1,7 @@
 local Config = {
  WorldName="MiningValley",
+ -- Largest wallet balance, and largest saved-gold balance held above it.
+ CashMax=1e12, CreditMax=1e15,
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
  OrbFloor="Meadow", OrbHome="CampSpawn",
  BinNames={"BinLeft","BinRight"},

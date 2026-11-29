@@ -2,6 +2,8 @@
 local Config=require(script.Parent.BaseConfig)
 local farm={
  FarmMode=true, FarmCoinScale=10,
+ -- Late crops cost far more than the Mining wallet limit.
+ CashMax=1e33, CreditMax=1e33,
  FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},
  -- Every can a player can carry, including ones sold outside the Items stall.
  FarmWateringBagOrder={"WateringCanUses","LargeWateringCanUses","ChristmasWateringCanUses"},

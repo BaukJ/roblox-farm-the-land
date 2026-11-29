@@ -18,7 +18,8 @@ local flushing=false;local lastWrite={}
 local status="Loading…"
 -- Called only after a successful durable profile save. Cash changes can lower a rank.
 local function rankCoins(cash)
- return Config.FarmMode and math.round(cash*100) or cash
+ -- The ordered store holds whole numbers up to 1e15 in the ranking unit.
+ return Config.FarmMode and math.min(1e15,math.round(cash*100)) or cash
 end
 function Service.Saved(id,cash,release,xp,rebirths)
  cash=rankCoins(cash)

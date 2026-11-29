@@ -234,7 +234,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("DailyStreak",math.min(10,count(data.DailyStreak)))
  Positions.Load(player,data.Position)
  player:SetAttribute("PendingGoldAmount",nil);player:SetAttribute("PendingGoldEncounter",nil);player:SetAttribute("PendingGoldProduct",nil)
- player:SetAttribute("GoldCredit",coins(data.GoldCredit,1e15))
+ player:SetAttribute("GoldCredit",coins(data.GoldCredit,Config.CreditMax))
  player:SetAttribute("GoldOfferFloor",coins(data.GoldOfferFloor,1e12))
  local pending=typeof(data.PendingGold)=="table" and data.PendingGold or {}
  if coins(pending.Amount,1e12)>0 and typeof(pending.Encounter)=="string" and #pending.Encounter<=128 and count(pending.Product,1e15)>0 then
@@ -251,20 +251,20 @@ function Codec.Apply(player,data)
  end
  -- Older sessions could exceed the wallet cap through sales/admin grants.
  -- Keep that gold as saved credit rather than treating the entire balance as invalid.
- local savedCash=count(data.Cash,1e15)
- if Config.FarmMode then savedCash=coins(data.Cash,1e15) end
+ local savedCash=count(data.Cash,Config.CreditMax)
+ if Config.FarmMode then savedCash=coins(data.Cash,Config.CreditMax) end
  local farmBag=player:FindFirstChild("FarmBag")
  if farmBag then
   local bag=typeof(data.FarmBag)=="table" and data.FarmBag or {}
   for _,stock in farmBag:GetChildren() do stock.Value=count(bag[stock.Name]) end
   player.FarmSave.Value=typeof(data.FarmSave)=="string" and #data.FarmSave<=200000 and data.FarmSave or ""
-  local paid=math.min(savedCash,coins(data.FarmPaidCoins,1e15))
-  local paidOverflow=math.max(0,paid-math.min(savedCash,1e12))
-  player:SetAttribute("FarmPaidGoldCredit",math.min(1e15,coins(data.FarmPaidGoldCredit,1e15)+paidOverflow))
+  local paid=math.min(savedCash,coins(data.FarmPaidCoins,Config.CreditMax))
+  local paidOverflow=math.max(0,paid-math.min(savedCash,Config.CashMax))
+  player:SetAttribute("FarmPaidGoldCredit",math.min(Config.CreditMax,coins(data.FarmPaidGoldCredit,Config.CreditMax)+paidOverflow))
   player:SetAttribute("FarmPaidCoins",paid-paidOverflow)
  end
- player.leaderstats.Cash.Value=math.min(savedCash,1e12)
- player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+math.max(0,savedCash-1e12)))
+ player.leaderstats.Cash.Value=math.min(savedCash,Config.CashMax)
+ player:SetAttribute("GoldCredit",math.min(Config.CreditMax,(player:GetAttribute("GoldCredit") or 0)+math.max(0,savedCash-Config.CashMax)))
  local owned=typeof(data.Owned)=="table" and data.Owned or {}
  for id in pairs(Config.Pickaxes) do player.OwnedPickaxes:SetAttribute(id,id=="Wooden" or owned[id]==true) end
  player:SetAttribute("EquippedPickaxe",Config.Pickaxes[data.Equipped] and player.OwnedPickaxes:GetAttribute(data.Equipped) and data.Equipped or "Wooden")

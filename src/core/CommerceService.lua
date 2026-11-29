@@ -20,7 +20,7 @@ local merchants
 local busy={}
 local prompting={}
 local feedback=game.ReplicatedStorage.Mining.Feedback
-local CASH_MAX=1e12
+local CASH_MAX=GameConfig.CashMax
 function Service.ClearQuote(player)
  player:SetAttribute("PendingGoldAmount",nil);player:SetAttribute("PendingGoldEncounter",nil);player:SetAttribute("PendingGoldProduct",nil)
 end

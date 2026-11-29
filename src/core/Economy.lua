@@ -117,7 +117,7 @@ function Economy.SellMiner(player,id)
  local item=player.Miners:FindFirstChild(id)
  if not item or item:GetAttribute("Building") then return "That miner is unavailable." end
  local value=Rules.Resale(item)
- if player.leaderstats.Cash.Value+value>1e12 then return "Spend some coins before selling this miner." end
+ if player.leaderstats.Cash.Value+value>Config.CashMax then return "Spend some coins before selling this miner." end
  item:Destroy();player.leaderstats.Cash.Value+=value
  return "Miner sold for ◉ "..value..". No ores or gems returned."
 end

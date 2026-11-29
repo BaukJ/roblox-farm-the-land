@@ -1,5 +1,8 @@
 local Format={}
+local suffixes={"","k","m","b","t","q","qi","sx","sp","oc","no","dc"}
 function Format.Exact(number)
+ -- Past 15 digits a double no longer holds every digit, so show a compact figure instead.
+ if math.abs(number)>=1e15 then return Format.Compact(number) end
  local text=tostring(math.floor(number+.5))
  local sign,digits=text:match("^(%-?)(%d+)$")
  if not digits then return text end
@@ -7,7 +10,7 @@ function Format.Exact(number)
 end
 function Format.Compact(number,significantDigits)
  local sign=number<0 and "-" or "";local value=math.abs(number)
- local suffixes={"","k","m","b","t","q"};local index=1
+ local index=1
  while value>=1000 and index<#suffixes do value/=1000;index+=1 end
  if index==1 then return sign..tostring(math.floor(value+.5)) end
  local places=math.max(0,(significantDigits or 3)-1-math.floor(math.log10(math.max(value,1))))
