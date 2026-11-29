@@ -19,7 +19,7 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
 local Farms = {}
-for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX","FarmPlantFX"} do
+for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX","FarmPlantFX","FarmCandyHarvest"} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new("RemoteEvent")
 		remote.Name=name
@@ -139,8 +139,8 @@ local function occupy(runtime,id,footprint)
 	end
 end
 
-local function setWet(runtime,id,category,wetUntil,key)
-	for _,plotId in Plots.Footprint(id,category) do Market.WetPlot(cell(runtime,plotId),wetUntil,key,cans[key]) end
+local function setWet(runtime,id,category,wetUntil,key,footprintSize)
+	for _,plotId in Plots.Footprint(id,category,footprintSize) do Market.WetPlot(cell(runtime,plotId),wetUntil,key,cans[key]) end
 end
 
 local function showWet(p,runtime,id,crop,entry)
@@ -149,11 +149,11 @@ local function showWet(p,runtime,id,crop,entry)
 	local ends=wetAt+cans[key].Duration
 	local duration=ends-workspace:GetServerTimeNow()
 	if duration<=0 then return end
-	setWet(runtime,id,crop.Category,ends,key)
+	setWet(runtime,id,crop.Category,ends,key,crop.Footprint)
 	task.delay(duration,function()
 		local current=runtime.Data.Crops[tostring(id)]
 		if active[p]==runtime and current and current.WetAt==wetAt and current.WetSource==key and cell(runtime,id):GetAttribute("FarmWetUntil")==ends then
-			setWet(runtime,id,crop.Category,nil)
+			setWet(runtime,id,crop.Category,nil,nil,crop.Footprint)
 		end
 	end)
 end
@@ -247,7 +247,7 @@ function Farms.Bind(p,folder,map)
 		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
 		if not id or not Plots.Tiles[id] or not Plots.Owns(data,id) or not crop or type(entry.ReadyAt)~="number" or type(entry.GrowAt)~="number"
 			or type(entry.Started)~="number" or not Rules.Integer(entry.Left,1e9) or entry.Left==0 then continue end
-		local footprint=Plots.Footprint(id,crop.Category)
+		local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
 		if not footprint then continue end
 		local free=true
 		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
@@ -271,7 +271,7 @@ function Farms.Bind(p,folder,map)
 	for key,assigned in data.FarmerPlots do
 		local entry=data.Crops[key]
 		local crop=entry and Catalog.Crops[entry.Kind]
-		if assigned==true and data.Rebirths>0 and crop and crop.Category=="Grains" then
+		if assigned==true and data.Rebirths>0 and crop and crop.Category=="Grains" and not crop.Candy then
 			Visual.Assignment(cell(runtime,tonumber(key)),true)
 		else
 			data.FarmerPlots[key]=nil
@@ -291,7 +291,7 @@ end
 
 function Farms.Buy(p,id)
 	local crop=Catalog.Crops[id]
-	if not crop or not active[p] or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
+	if not crop or crop.Candy or not active[p] or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
 	local cash=p.leaderstats.Cash
 	if cash.Value<crop.Price then return "You need more coins." end
 	if space(p)<1 then return "Your Bag is full." end
@@ -362,7 +362,7 @@ function Farms.Equip(p,key,keepSelected)
 		tool.ManualActivationOnly=true
 		tool:SetAttribute("WateringCanTool",key)
 		CanModel.Build(tool,watering.Scale,false,watering)
-		tool.Grip=CanModel.Grip(watering.Scale,false)
+		tool.Grip=CanModel.Grip(watering.Scale,0)
 	else
 		tool=Visual.PlantingTool(crop,kind)
 		tool:SetAttribute("FarmPlantable",key)
@@ -382,6 +382,25 @@ function Farms.Equip(p,key,keepSelected)
 	if tool.Parent~=character then tool:Destroy() end
 end
 
+-- The can dips its spout, holds, then straightens again.
+local pourTilt,pourIn,pourHold,pourOut=.95,.22,.65,.3
+local function smooth(amount) return amount*amount*(3-2*amount) end
+
+local function animatePour(tool,character,scale)
+	local started=os.clock()
+	local total=pourIn+pourHold+pourOut
+	while tool.Parent==character do
+		local elapsed=os.clock()-started
+		if elapsed>=total then break end
+		local amount=1
+		if elapsed<pourIn then amount=smooth(elapsed/pourIn)
+		elseif elapsed>pourIn+pourHold then amount=smooth(1-(elapsed-pourIn-pourHold)/pourOut) end
+		tool.Grip=CanModel.Grip(scale,pourTilt*amount)
+		task.wait()
+	end
+	if tool.Parent==character then tool.Grip=CanModel.Grip(scale,0) end
+end
+
 function Farms.Water(p)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
@@ -396,17 +415,14 @@ function Farms.Water(p)
 	local entry=id and runtime.Data.Crops[tostring(id)]
 	local now=workspace:GetServerTimeNow()
 	if not entry or (tool:GetAttribute("PourUntil") or 0)>now or not Catalog.Water(entry,now,key,cans) then return end
-	tool:SetAttribute("PourUntil",now+.75)
+	tool:SetAttribute("PourUntil",now+pourIn+pourHold+pourOut)
 	local crop=Catalog.Crops[entry.Kind]
 	showWet(p,runtime,id,crop,entry)
 	Visual.Crop(runtime,id,entry)
-	local model=runtime.Models[id]
 	local nozzle=tool:FindFirstChild("Nozzle",true)
-	if nozzle and model and model.PrimaryPart then
-		local grip=tool.Grip
-		tool.Grip=CanModel.Grip(cans[key].Scale,true)
+	if nozzle then
 		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,tool,key)
-		task.delay(.75,function() if tool.Parent then tool.Grip=grip end end)
+		task.spawn(animatePour,tool,character,cans[key].Scale)
 	end
 	p:SetAttribute(key,uses-1)
 	setState(p,runtime)
@@ -440,7 +456,7 @@ function Farms.Plant(p)
 		return "Follow the wheat steps at the top of the screen."
 	end
 	if crop.Category=="Grains" and runtime.Occupied[id] then return "This plot is occupied." end
-	local footprint=Plots.Footprint(id,crop.Category)
+	local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
 	if not footprint then return "Not enough space" end
 	for _,index in footprint do
 		if not Plots.Owns(data,index) or runtime.Occupied[index] then return "Not enough space" end
@@ -492,13 +508,25 @@ function Farms.Harvest(p)
 	now=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
 	if now<entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
-	local yield=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
-	if space(p)<yield then return "Not enough space in bag" end
+	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
+	-- Candy canes are a balance, not Bag items.
+	if not crop.Candy and space(p)<yield then return "Not enough space in bag" end
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
-	bunch(p,"Produce",crop.Id).Value+=yield
+	if crop.Gem then
+		local gems=crop.GemYield or yield
+		p:SetAttribute("Gems",(p:GetAttribute("Gems") or 0)+gems)
+		Shared.Feedback:FireClient(p,"Gem harvest","GemsAwarded",gems)
+		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	elseif crop.Candy then
+		p:SetAttribute("CandyCanes",(p:GetAttribute("CandyCanes") or 0)+yield)
+		Shared.FarmCandyHarvest:FireClient(p,Visual.Position(runtime,id),yield)
+		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	else
+		bunch(p,"Produce",crop.Id).Value+=yield
+	end
 	if entry.Left==1 then
-		for _,index in Plots.Footprint(id,crop.Category) do
+		for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
 			runtime.Occupied[index]=nil
 			cell(runtime,index):SetAttribute("PlantOccupied",nil)
 			cell(runtime,index):SetAttribute("CropAnchor",nil)
@@ -663,7 +691,7 @@ function Farms.AssignFarmer(p)
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	if not crop or crop.Category~="Grains" then return end
+	if not crop or crop.Category~="Grains" or crop.Candy then return end
 	assign(runtime,id,not data.FarmerPlots[key])
 	setState(p,runtime)
 end

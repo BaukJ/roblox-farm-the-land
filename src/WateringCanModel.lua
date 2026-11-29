@@ -4,12 +4,18 @@ local shapes={
  Lotus={1.12,.91,7}, Forge={1.05,1.08,6}, Mist={.98,1.16,4},
  Sun={1,1.14,8}, Coil={1.08,1.03,5}, Aurora={1.13,1.08,6},
 }
-local gripCenter=Vector3.new(-.96,.04,0)
+-- The middle of the carrying handle, in the can's own upright frame (spout towards +X).
+local gripPoint=Vector3.new(-.96,.04,0)
 
-function Model.Grip(scale,pouring)
-	return CFrame.new(gripCenter*scale)
-		*CFrame.Angles(0,0,pouring and .65 or -math.pi/2)
-		*CFrame.Angles(0,-math.pi/2,0)
+-- The Handle part is the body cylinder turned a quarter turn about Z, so a grip point
+-- given in can space has to be moved into Handle space before it is used.
+local handleTurn=CFrame.Angles(0,0,math.pi/2)
+
+-- Grip that puts the handle bar in the hand with the spout pointing forward.
+-- tilt (radians) dips the spout, turning the can about the hand to pour.
+function Model.Grip(scale,tilt)
+	local carry=CFrame.Angles(0,math.pi/2,0)*CFrame.Angles(0,0,-(tilt or 0))
+	return handleTurn:Inverse()*CFrame.new(gripPoint*scale)*carry:Inverse()
 end
 
 function Model.Build(parent,scale,anchored,can)
@@ -50,6 +56,7 @@ function Model.Build(parent,scale,anchored,can)
 				Vector3.new(x,y,z),i%2==0 and enamel or aura,band and Enum.PartType.Block or Enum.PartType.Ball)
 			trim.CFrame*=CFrame.Angles(0,-angle,band and .22 or 0)
 			if band then trim.Material=Enum.Material.Glass end
+			if can.Form=="Aurora" then trim.Color=Color3.fromHSV((i-1)/shape[3],.6,1) end
 		end
 		if can.Form=="Reservoir" or can.Form=="Forge" or can.Form=="Coil" then
 			for _,y in {-.23,.23} do

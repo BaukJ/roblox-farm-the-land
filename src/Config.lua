@@ -1,9 +1,24 @@
 local Config = {
  FarmMode=true, FarmCoinScale=10,
  FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},
+ -- Every can a player can carry, including ones sold outside the Items stall.
+ FarmWateringBagOrder={"WateringCanUses","LargeWateringCanUses","ChristmasWateringCanUses"},
  FarmWateringCans={
-  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",Form="Classic"},
-  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Puddles",Aura="75CAF2",Form="Reservoir"},
+  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
+  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Droplets",Aura="75CAF2",Form="Reservoir"},
+  ChristmasWateringCanUses={Name="Christmas Watering Can",CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body="F2F5F8",Trim="C9283A",Water={"FFFFFF","EEF6FF","DCEAF7"},GroundEffect="Snow",Snow=true},
+ },
+ -- Jingles the Elf's seasonal shop, paid in candy canes.
+ SuperBoost={CandyCanes=200,Duration=120,SpeedMultiplier=2},
+ JinglesRange=14,
+ JinglesOffers={
+  {Id="Seed:CandyCane",Price=1},{Id="Seed:CandyBush",Price=100},{Id="Seed:CandyForest",Price=10000},{Id="Seed:ChristmasGemTree",Price=100000},
+  {Id="SuperBoosts",Price=200},{Id="ChristmasWateringCanUses",Price=5000},
+ },
+ FarmCandyGemOffers={
+  {Id="CandyCanes1K",Amount=1000,GemPrice=10,Name="Candy cane bundle"},
+  {Id="CandyCanes10K",Amount=10000,GemPrice=100,Name="Candy cane crate"},
+  {Id="CandyCanes100K",Amount=100000,GemPrice=1000,Name="Candy cane chest"},
  },
  WorldName="MiningValley",
  CoinFloor="Village square", CoinScatter={X=35,Z=32},
@@ -62,8 +77,10 @@ local canStyles={
 for _,style in canStyles do
  local id,name,gems,uses,multiplier,duration,body,trim,aura,form,scale=table.unpack(style)
  local key=id.."WateringCanUses"
+ local water={aura,trim}
+ if form=="Aurora" then water={"FF4B4B","FF9A3C","FFE14D","5FE06F","3FC4FF","6B6DFF","C46BFF"} end
  Config.FarmWateringCans[key]={Name=name.." Can",Gems=gems,Uses=uses,Multiplier=multiplier,Duration=duration,
-  Body=body,Trim=trim,Water={aura,trim},Aura=aura,Form=form,Scale=scale,PreviewScale=scale*1.12}
+  Body=body,Trim=trim,Water=water,Aura=aura,GroundEffect=form,Form=form,Scale=scale,PreviewScale=scale*1.12}
  table.insert(Config.FarmWateringOrder,key)
  if Config.FarmWateringBagOrder then
   table.insert(Config.FarmWateringBagOrder,#Config.FarmWateringOrder,key)

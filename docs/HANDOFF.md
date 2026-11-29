@@ -1,3 +1,43 @@
+## 28 November 2026 - Watering can grip, pour and field effects
+
+WateringCanModel.Grip(scale,tilt) now converts the handle-bar point from can space into the Handle part's frame (the Handle is turned a quarter turn about Z), so the bar sits in the palm instead of floating about a stud away. tilt is in radians and dips the spout about the hand; the old boolean pouring pose turned the can about 127° too far. Verified by a Lune check: the grip point maps to the hand origin and the spout points forward (-Z), dipping 54° at tilt .95. Not yet checked in Studio: whether the hand's grip axes match that convention.
+
+FarmService.Water eases the tilt in, holds and eases out (0.22 s, 0.65 s, 0.3 s); PourUntil now lasts that whole 1.17 s. The client water effect in FarmHarvest.client.lua fires droplets along the rose's own direction under gravity, ripples where they land, and gives every can except the first two a shimmer at the spout. Neon droplets for Emberforge, Sunspire, Stormcoil and Aurora; Aurora droplets run through the rainbow.
+
+FarmMarket.WetPlot no longer draws the blue neon square. Field effects live in the new server module FarmWaterGround, chosen by each can's GroundEffect: Damp (Watering Can, just darker patches), Droplets (Large, pools and beads), Snow, Bloom, Crystal, Lotus, Forge, Mist, Sun, Coil and Aurora (rainbow arches). Particles, lights and beams render on each client, with 7-28 parts per tile. There is no separate rainbow can; Aurora is the rainbow one.
+
+Checked: all sources compile, tests/FarmRules.luau and BakedFarmMarket pass, and a Lune run built every effect with valid properties. The effects have not been looked at in Studio, and FarmTheLand.rbxlx has not been rebuilt.
+
+## 28 November 2026 - Gold equipped-item border
+
+The active shortcut in the custom toolbelt is now identified by a thin gold border instead of the short top bar. `tests/RunFarm.ps1` passed and the place was rebuilt. Studio source sync verified the `EquippedMarker` gold `UIStroke`; Play preview showed the full inset perimeter on the first and last slots. The cosmetic preview stock was local to Studio and discarded on Stop.
+
+## 28 November 2026 - Christmas Gem Tree and Gem currency shops
+
+Jingles' offers include the 100,000-candy-cane Christmas Gem Tree (10× the Candy Cane Forest). It occupies a 4×4 plot footprint, grows for one hour, then produces 20 Gems every five minutes for 50 harvests. The custom evergreen is about 25 studs tall, broad, tiered, snow-capped and gem-decorated. Gems and candy-cane harvest balances save immediately. The candy balance opens the Gem exchange year-round (1k/10 Gems, 10k/100, 100k/1k); the coin balance opens the 500/2,000 Gem chest offers.
+
+JinglesService now creates a small elf beside the Items stall if the authored model is absent, so a rebuilt place still has a seasonal seller. Authored Jingles models take precedence. `tests/RunFarm.ps1` passed, including crop/footprint/catalog checks and the new giant tree geometry smoke check. `Build.ps1` rebuilt the place. The Studio Rojo project was regenerated with the new tree and seasonal modules, then the stale Farm server was restarted and reconnected to the correct Farm the Land place (`120676807868782`); port `34872` is Mining Valley and Farm uses `34873`. Studio Edit confirmed the tree, snow, candy-cane and Jingles modules plus the toolbar source. A fresh Play session now opens without the previous missing-module startup errors. The large tree's in-game appearance and shop interactions still need a visual check. No save or publication was made.
+
+## 26 November 2026 - Jingles the Elf, candy crops and growing fruit
+
+JinglesService finds the hand-placed elf at server start. It takes a Workspace Model named Jingles, or tagged with a Jingles attribute, and otherwise falls back to a model whose name contains the word "elf". It anchors him and adds a Chat prompt. Off-season he moves to ServerStorage; he follows the ReplicatedStorage.Mining.SnowSeason attribute. The first chat grants one candy cane and sets the saved JinglesMet flag. Buy opens the Shop client's Jingles mode, which stays open within Config.JinglesRange (14 studs). Offers live in Config.JinglesOffers and are bought through ShopRequest "JinglesBuy". The server checks the season, range, candy-cane balance and a free Bag space.
+
+Candy crops are in FarmCatalog.Order.Candy and have Candy=true and Price 0. Farms.Buy, Farms.Bonus and farmer assignment all reject them. Their harvest adds to the saved CandyCanes attribute (shown in the HUD under the coins) instead of Bag produce, and forest-sized harvests save at once. CandyCaneModel builds the canes, the snowy bush, the seven-cane forest (solid canes), the sweet and the icons. Candy harvests topple their canes on the client. The Christmas Watering Can (3× for 300 s, 30 uses) is listed in FarmWateringBagOrder but not FarmWateringOrder, so it never appears at the Items stall. It pours snowballs and leaves a Snow ground effect. Super-boosts are a SuperBoosts Bag supply (SuperBoostTool). Eating one sets SuperBoostUntil, and Progression.TravelMultiplier doubles walk and run speed until then.
+
+FarmGrowth no longer fades fruit in. It records every Fruit part at full size and scales it about its FruitPivot attribute (fruit centre, stalk top or cane foot) from 3% to 100% over the ripen time. Tree trunks are now collidable. Ground snow cells that find no streamed ground retry with a backoff, and the ground snow waits for the character. That fixes the empty spawn area on first join.
+
+RunFarm passed (farm rules including the new candy checks, compilation of all source, farm bake). RunCore still fails only in inherited mining-mode suites: energy precision, live debug CompleteTutorial, temple item upgrade, XP toolbelt save, the death-chest harness and the Gems pouch price. None of them reach the changed code. The place was rebuilt and the Rojo project regenerated. Not checked in Studio: the elf discovery on the real model, dialogue and shop layout on desktop and phone, candy art, topple and fruit growth visuals, the snowy can effect and the boost speed. The tracked place does not contain the elf, so export it to assets before relying on rebuilt places. No publication or push.
+
+## 26 November 2026 - Winter snow
+
+Snowfall.client speckles open ground near each player's camera with static snow balls. 8-stud cells within 100 studs hold 10 balls each at fixed, seeded positions, about 4,900 balls at once, reused as the player moves. They settle only on fixed, anchored, collidable, near-level surfaces, and skip crops and players. Light snowfall (20 flakes a second within 90 studs) rests 10 seconds, then fades over 3 seconds, with a 2,000-flake cap. It stops under cover. SnowCover (server) lays thin Snow-material slabs on the open upward faces of block parts in MiningValley, plus small drifts on meshes, unions and wedges. It skips ground, farmland, crops, characters and windmill rotors. Both follow SnowSeason, 25 November to 2 February UTC, using the admin date offset; the server publishes ReplicatedStorage.Mining.SnowSeason. Christmas.client no longer owns snow.
+
+The SnowSeason date rule passed a Lune check. A stubbed Luau harness checked ground-ball counts, reuse while walking 400 studs and back, and season-off clearing. All new scripts compile, the place was rebuilt and the Rojo project regenerated. RunCore stops at an energy precision assertion in files these changes do not touch. Not yet checked in Studio: cover placement, the box-collision fallback for meshes, ground-ball look or phone performance. No publication or push.
+
+## 26 November 2026 - Farmers pad
+
+The Farmers booking window now opens its shop from a brown ground pad directly in front of the window, like the other stalls; the Talk prompt is gone and the doorway has no pad. FarmMarket.AddShopPads creates the pad (and removes the old prompt from baked maps), and Shop.client treats FarmersShopPad like the other pads. The place was rebuilt and RunFarm passed. Not checked in Studio or on a phone; no publication or push.
+
 ## 25 November 2026 - Farm landmarks
 
 Farm the Land now has two opposing windmills and two opposing pairs of corn silos, sourced from the three Studio models. The baked landmarks contain no Toolbox scripts, sounds or welds. FarmWindmills turns the anchored, noncolliding rotors on each client.
