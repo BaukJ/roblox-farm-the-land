@@ -2,7 +2,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 . (Join-Path $root 'tools/ScriptLayout.ps1')
 $prefix='local Color3={fromRGB=function(...) return {...} end,fromHSV=function(...) return {...} end}'
-$config=Get-Content -Raw (Join-Path $root 'src/Config.lua')
+$config=Get-Content -Raw (Get-GameSourcePath 'Config.lua')
 $rules=(Get-Content -Raw (Join-Path $root 'src/core/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $test=Get-Content -Raw (Join-Path $root 'tests/PureRules.lua')
 $bundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`n"+$test

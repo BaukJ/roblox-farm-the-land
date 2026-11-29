@@ -1,4 +1,21 @@
+# A game's Config.lua only holds its overrides of core/BaseConfig.lua. Tests bundle plain source
+# files, so this writes the two together (BaseConfig first) and returns that file.
+function Get-FlatConfigPath {
+    $root = Join-Path $PSScriptRoot '..'
+    $basePath = Join-Path $root 'src/core/BaseConfig.lua'
+    $gamePath = Join-Path $root 'src/Config.lua'
+    if (-not (Test-Path -LiteralPath $basePath -PathType Leaf)) { return $gamePath }
+    $base = Get-Content -Raw -Encoding UTF8 $basePath
+    $game = (Get-Content -Raw -Encoding UTF8 $gamePath).Replace('require(script.Parent.BaseConfig)', 'BaseConfig')
+    $directory = Join-Path $root '.tools'
+    [void][IO.Directory]::CreateDirectory($directory)
+    $target = Join-Path $directory 'Config.flat.lua'
+    [IO.File]::WriteAllText($target, "local BaseConfig=(function()`n$base`nend)()`n$game", (New-Object Text.UTF8Encoding($false)))
+    $target
+}
+
 function Get-GameSourcePath([string]$fileName) {
+    if ($fileName -eq 'Config.lua') { return Get-FlatConfigPath }
     $corePath = Join-Path $PSScriptRoot "../src/core/$fileName"
     if (Test-Path -LiteralPath $corePath -PathType Leaf) { return $corePath }
     Join-Path $PSScriptRoot "../src/$fileName"

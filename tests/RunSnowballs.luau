@@ -3,7 +3,7 @@ local fs=require('@lune/fs')
 local r=require('@lune/roblox')
 local V=r.Vector3
 local function loadModule(name,env)
- local chunk=assert(loadstring(fs.readFile(assert(SourcePath.Find(name..'.lua'),name)),'='..name))
+ local chunk=assert(loadstring(name=='Config' and SourcePath.ConfigText() or fs.readFile(assert(SourcePath.Find(name..'.lua'),name)),'='..name))
  setfenv(chunk,setmetatable(env,{__index=getfenv()}))
  return chunk()
 end

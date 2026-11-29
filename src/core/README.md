@@ -33,8 +33,23 @@ Only per-game data: `Config`, `CommerceConfig` (Roblox product IDs), `HudOptions
 (its placement), and, only when `Config.FarmMode` is set, `FarmShopView` and `FarmMarket`.
 Everything else core needs (mining, deposits, forest events, minecart, pickaxes, miner models,
 player position, route planning, swing timing and so on) lives in core itself.
-The next cleanup is a core `BaseConfig` with the shared defaults, so a new game's `Config`
-is only its overrides.
+
+## Configuration
+
+`BaseConfig.lua` holds the shared defaults (upgrades, energy, bag, gems, quests, ores, pickaxes ...).
+A game's `src/Config.lua` is only its overrides:
+
+```lua
+local Config=require(script.Parent.BaseConfig)
+Config.ProfileDataStore="MyGame_v1"
+Config.StudioProfileDataStore="MyGame_Studio_v1"
+Config.WealthDataStore="MyGame_Wealth_v1"
+return Config
+```
+
+Always `require` the game's `Config`, never `BaseConfig` directly. Test scripts get the combined
+text from `Get-GameSourcePath 'Config.lua'` (PowerShell) or `SourcePath.ConfigText()` (Lune).
+Defaults that every game would change belong in `BaseConfig`, so improve them there once.
 
 ## Tests
 

@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 . (Join-Path $root 'tools/ScriptLayout.ps1')
-$config=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Config.lua')
+$config=Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath 'Config.lua')
 $progression=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/Progression.lua')) -replace 'local Config = require\(script.Parent.Config\)',''
 $offers=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/CommerceRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $bundle='local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end};local typeof=type'+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Progression=(function()`n"+$progression+"`nend)()`nlocal Offers=(function()`n"+$offers+"`nend)()`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'CommerceRulesAssertions.lua'))

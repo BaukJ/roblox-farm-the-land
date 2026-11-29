@@ -1,6 +1,7 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-$config=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Config.lua')
+. (Join-Path $root 'tools/ScriptLayout.ps1')
+$config=Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath 'Config.lua')
 $rules=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
 $source=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/ToolbeltRules.lua')
 $source=$source.Replace('local Rules=require(script.Parent.Rules)','').Replace('local Config=require(script.Parent.Config)','')

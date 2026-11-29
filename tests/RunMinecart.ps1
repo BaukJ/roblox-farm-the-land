@@ -1,6 +1,7 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-$config=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Config.lua')
+. (Join-Path $root 'tools/ScriptLayout.ps1')
+$config=Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath 'Config.lua')
 $cart=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/MinecartRules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
 $test=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'tests/MinecartAssertions.lua')
 $bundle="local typeof=type;local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end}`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Cart=(function()`n"+$cart+"`nend)()`n"+$test

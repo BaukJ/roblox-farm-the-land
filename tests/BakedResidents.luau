@@ -3,7 +3,7 @@ local Rules=require('../src/ResidentRules');local Art=require('../src/ResidentMo
 local function load(source,extra)
  local f=assert(loadstring(source));setfenv(f,setmetatable(extra or {},{__index=getfenv()}));return f()
 end
-local Config=load(fs.readFile('src/Config.lua'),{Color3=r.Color3})
+local Config=load(require('../tools/SourcePath').ConfigText(),{Color3=r.Color3})
 local Pickaxe=load(fs.readFile('src/core/PickaxeModel.lua'):gsub('local Config=require%(script.Parent.Config%)',''),{Config=Config,Color3=r.Color3,CFrame=r.CFrame,Vector3=r.Vector3,Instance=r.Instance,Enum=r.Enum})
 local api=setmetatable({Pickaxe=Pickaxe},{__index=r})
 local place=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local map=place:GetService('Workspace').MiningValley
