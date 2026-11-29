@@ -135,7 +135,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				local available=bonusAvailable(player,crop,rank,kind)
 				local maxed=rank>=Catalog.BonusCap(crop,kind)
 				local function describe(value)
-					return kind=="Price" and (value*10).."%" or (value==0 and "0" or "+"..value)
+					return kind=="Price" and Catalog.PricePercent(value).."%" or (value==0 and "0" or "+"..value)
 				end
 				local progress=describe(rank)
 				if not maxed then progress..=" → "..describe(rank+1) end
@@ -422,7 +422,7 @@ function View.CropBonuses(body,player,category,open)
 			local price=bonusRank(player,crop,"Price")
 			local yield=bonusRank(player,crop,"Yield")
 			local harvest=bonusRank(player,crop,"Harvest")
-			summary.Text="Price +"..(price*10).."%  •  Yield +"..yield.."\nHarvests +"..harvest
+			summary.Text="Price +"..Catalog.PricePercent(price).."%  •  Yield +"..yield.."\nHarvests +"..harvest
 			View.HighlightUpgrade(tile,bonusAvailable(player,crop,price,"Price") or bonusAvailable(player,crop,yield,"Yield") or bonusAvailable(player,crop,harvest,"Harvest"))
 		end)
 	end

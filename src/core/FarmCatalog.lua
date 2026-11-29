@@ -117,6 +117,49 @@ for _,entry in {
 	crop.Grow,crop.Ripen=grow,ripen
 end
 
+-- Pacing beyond the ~10M tier. Items at and below Apricot, Blackcurrant and Teff keep their prices and
+-- returns. Above them each category climbs its own price ladder, offset so that the next bush or tree
+-- is often affordable before the next grain. Sales also repay less of a crop's price the higher it sits,
+-- so without rebirth upgrades each step up takes hours. A crop at full price rank sells for ~100x.
+Catalog.Pacing={
+	CurveStart=1e7, Falloff=.35, Floor=.02,
+	GrainRecoveryDecay=.5, GrainRecoveryFloor=.004,
+	Ladders={
+		{Category="Grains",From="Teff",Ratio=7},
+		{Category="Bushes",From="Blackcurrant",Ratio=5.5},
+		{Category="Saplings",From="Apricot",Ratio=3.5},
+	},
+}
+do
+	local pacing=Catalog.Pacing
+	local function threeFigures(value)
+		local scale=10^(math.floor(math.log10(value))-2)
+		return math.floor(value/scale+.5)*scale
+	end
+	local function share(price)
+		return math.max(pacing.Floor,math.min(1,(pacing.CurveStart/price)^pacing.Falloff))
+	end
+	local lifetimeSales={Bushes=1.9,Saplings=2.4}
+	for _,ladder in pacing.Ladders do
+		local crops=Catalog.Order[ladder.Category]
+		local from
+		for index,crop in crops do if crop.Id==ladder.From then from=index end end
+		local price,recovery=crops[from].Price,ladder.Category=="Grains" and crops[from].UnitPrice*crops[from].Yield/crops[from].Price
+		for index=from+1,#crops do
+			local crop=crops[index]
+			price*=ladder.Ratio
+			crop.Price=threeFigures(price)
+			if ladder.Category=="Grains" then
+				recovery=math.max(pacing.GrainRecoveryFloor,recovery*pacing.GrainRecoveryDecay)
+				crop.UnitPrice=crop.Price*recovery/crop.Yield
+			else
+				local multiple=1+(lifetimeSales[ladder.Category]-1)*share(crop.Price)
+				crop.UnitPrice=crop.Price*multiple/(crop.Yield*crop.Harvests)
+			end
+		end
+	end
+end
+
 -- Jingles' candy crops. Their harvest is paid in candy canes, which never enter the Bag.
 -- Category picks the footprint and art rules; they live in their own Candy list, away from the stalls.
 local function candy(category,id,name,price,grow,ripen,yield,harvests)
@@ -177,6 +220,9 @@ end
 
 Catalog.RebirthMinimum=10000000
 Catalog.BonusMaxRank=60
+-- Sale price ranks: +50% each up to +1,000% (rank 20), then +500% each up to +10,000% (rank 38).
+Catalog.PriceRankSteps={{Ranks=20,Percent=50},{Ranks=18,Percent=500}}
+Catalog.PriceMaxRank=38
 Catalog.BonusAttributes={Price="SellBonus_",Yield="YieldBonus_",Harvest="HarvestBonus_"}
 Catalog.BonusFields={Price="Bonuses",Yield="YieldBonuses",Harvest="HarvestBonuses"}
 local harvestCaps={Grains=2,Bushes=5,Saplings=10}
@@ -184,7 +230,18 @@ Catalog.GlobalSaleMaxRank=200
 Catalog.GlobalSaleAttribute="GlobalSaleRank"
 
 function Catalog.BonusCap(crop,kind)
-	return kind=="Harvest" and (crop.Candy and 0 or harvestCaps[crop.Category]) or Catalog.BonusMaxRank
+	if kind=="Harvest" then return crop.Candy and 0 or harvestCaps[crop.Category] end
+	return kind=="Price" and Catalog.PriceMaxRank or Catalog.BonusMaxRank
+end
+-- Total sale price increase, in percent, at a price rank.
+function Catalog.PricePercent(rank)
+	local percent,remaining=0,math.clamp(math.floor(rank or 0),0,Catalog.PriceMaxRank)
+	for _,step in Catalog.PriceRankSteps do
+		local used=math.min(remaining,step.Ranks)
+		percent+=used*step.Percent
+		remaining-=used
+	end
+	return percent
 end
 function Catalog.Harvests(crop,rank)
 	return crop.Harvests+math.clamp(rank or 0,0,Catalog.BonusCap(crop,"Harvest"))
@@ -214,7 +271,7 @@ function Catalog.Round(value)
 	return math.round(value)
 end
 function Catalog.UnitPrice(crop,rank)
-	return Catalog.Round(crop.UnitPrice*(1+.1*(rank or 0)))
+	return Catalog.Round(crop.UnitPrice*(1+Catalog.PricePercent(rank)/100))
 end
 function Catalog.FormatCoins(value)
 	if value<1000 then return tostring(Catalog.Round(value)) end

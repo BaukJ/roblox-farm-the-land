@@ -225,7 +225,11 @@ function Farms.Bind(p,folder,map)
 		local bonuses=data[Catalog.BonusFields[kind]]
 		for id,rank in bonuses do
 			local crop=Catalog.Crops[id]
-			if crop and not crop.Candy and Rules.Integer(rank,Catalog.BonusCap(crop,kind)) then p:SetAttribute(prefix..id,rank)
+			if crop and not crop.Candy and Rules.Integer(rank,1e9) then
+				-- Ranks saved under an older, higher cap are kept at the new maximum.
+				rank=math.min(rank,Catalog.BonusCap(crop,kind))
+				bonuses[id]=rank
+				p:SetAttribute(prefix..id,rank)
 			else bonuses[id]=nil end
 		end
 	end

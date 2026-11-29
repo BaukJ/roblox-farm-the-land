@@ -142,11 +142,11 @@ end
 local grains,bushes,trees=Catalog.Order.Grains,Catalog.Order.Bushes,Catalog.Order.Saplings
 assert(bushes[1].Price>grains[4].Price and bushes[1].Price<grains[5].Price)
 assert(trees[1].Price>bushes[4].Price and trees[1].Price<bushes[5].Price)
-for _,category in {grains,bushes,trees} do assert(category[#category].Price<1e12) end
+for _,category in {grains,bushes,trees} do assert(category[#category].Price<1e15) end
 local function grainRate(crop,priceRank,yieldRank)
 	return Catalog.UnitPrice(crop,priceRank)*(Catalog.Yield(crop,yieldRank)-1)/(crop.Grow+crop.Ripen)
 end
-for i=1,12 do
+for i=1,8 do
 	local current,nextCrop,skip=grains[i],grains[i+1],grains[i+2]
 	local bypass=(skip.Price-nextCrop.Price)/grainRate(current,0,0)
 	local upgrade=skip.Price/grainRate(nextCrop,0,0)
@@ -183,7 +183,7 @@ for category,range in {Bushes={3,10},Saplings={10,20}} do
 	local previous
 	for _,crop in Catalog.Order[category] do
 		assert(crop.Harvests>=range[1] and crop.Harvests<=range[2])
-		assert(Catalog.UnitPrice(crop)==math.round(crop.Price*(category=="Bushes" and 1.9 or 2.4)/(crop.Yield*crop.Harvests)))
+		if crop.Price<=16000000 then assert(Catalog.UnitPrice(crop)==math.round(crop.Price*(category=="Bushes" and 1.9 or 2.4)/(crop.Yield*crop.Harvests))) end
 		if previous and crop.Harvests<previous.Harvests then
 			wentDown=true
 			assert(crop.UnitPrice/crop.Price>previous.UnitPrice/previous.Price)
@@ -263,9 +263,59 @@ for _,id in Plots.Terraces[2] do fresh.ExtraPlots[tostring(id)]=true end
 level,count=Plots.ActiveTerrace(fresh)
 assert(level==3 and count==0 and Plots.CanBuy(fresh,later,level))
 assert(Plots.Cost(#Plots.Terraces,#Plots.Terraces[#Plots.Terraces]-1)<=1e12)
-assert(Catalog.UnitPrice(wheat,1)==6)
+assert(Catalog.UnitPrice(wheat,1)==8 and Catalog.UnitPrice(wheat,2)==10)
 assert(Catalog.Yield(wheat,0)==wheat.Yield and Catalog.Yield(wheat,2)==wheat.Yield+2)
 assert(Catalog.BonusCost(0,"Price")==2 and Catalog.BonusCost(0,"Yield")==3)
+
+-- Price ranks: +50% each to +1,000%, then +500% each to +10,000%, about 100x in total.
+assert(Catalog.PriceMaxRank==38 and Catalog.BonusCap(wheat,"Price")==38 and Catalog.BonusCap(wheat,"Yield")==Catalog.BonusMaxRank)
+assert(Catalog.PricePercent(0)==0 and Catalog.PricePercent(1)==50 and Catalog.PricePercent(20)==1000)
+assert(Catalog.PricePercent(21)==1500 and Catalog.PricePercent(38)==10000 and Catalog.PricePercent(60)==10000)
+assert(Catalog.UnitPrice(wheat,38)==Catalog.UnitPrice(wheat)*101)
+assert(Catalog.SaleAmount(Catalog.UnitPrice(wheat,38),1,0)==505)
+
+-- Staggering: past the ~10M tier no category runs away from the others.
+local ordered={}
+for _,category in {grains,bushes,trees} do for _,crop in category do table.insert(ordered,crop) end end
+table.sort(ordered,function(a,b) return a.Price<b.Price end)
+local run,longest,lastCategory=0,0,nil
+for _,crop in ordered do
+	if crop.Price>1e7 then
+		run=crop.Category==lastCategory and run+1 or 1
+		longest=math.max(longest,run)
+		lastCategory=crop.Category
+	end
+end
+assert(longest<=2,"Grains, bushes and trees should leapfrog each other")
+for _,category in {grains,bushes,trees} do
+	for i=2,#category do assert(category[i].Price>category[i-1].Price*1.5) end
+end
+
+-- Pacing: coins per second from a 60 tile farm of one crop, and how long the best earlier crop
+-- takes to pay for the next one. Early tiers are quick, late tiers take hours without rank upgrades.
+local FARM_TILES=60
+local function farmRate(crop,priceRank)
+	local tiles=crop.Category=="Grains" and 1 or (crop.Category=="Bushes" and 4 or 9)
+	local plants=math.floor(FARM_TILES/tiles)
+	local unit=Catalog.UnitPrice(crop,priceRank)
+	if crop.Category=="Grains" then return plants*unit*(crop.Yield-1)/(crop.Grow+crop.Ripen) end
+	return plants*(unit*crop.Yield*crop.Harvests-crop.Price)/(crop.Grow+crop.Harvests*crop.Ripen)
+end
+local bestRate,bestRanked=0,0
+local lateHours={}
+for _,crop in ordered do
+	local hours=crop.Price/math.max(bestRate,1e-9)/3600
+	if crop.Price<1e9 and bestRate>0 then assert(hours<.25,crop.Id.." should be quick early on") end
+	if crop.Price>=2.5e11 then
+		assert(hours>=.8,crop.Id.." should take about an hour or more without rebirth upgrades: "..hours)
+		assert(crop.Price>=1e13 and hours>=3 or crop.Price<1e13,crop.Id.." should take hours: "..hours)
+		assert(crop.Price/bestRanked/3600<hours/20,"A fully ranked crop should skip ahead")
+		table.insert(lateHours,hours)
+	end
+	bestRate=math.max(bestRate,farmRate(crop,0))
+	bestRanked=math.max(bestRanked,farmRate(crop,38))
+end
+assert(#lateHours>=12)
 assert(Catalog.BonusCost(1,"Yield")>Catalog.BonusCost(0,"Yield"))
 assert(Catalog.FormatCoins(.5)=="1")
 assert(Catalog.FormatCoins(100)=="100")
