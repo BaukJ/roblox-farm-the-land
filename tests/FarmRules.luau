@@ -32,10 +32,27 @@ for index=1,4 do
 end
 Tutorial.Harvested(data,{Kind="Barley",TutorialRound=Tutorial.PlantFour})
 Tutorial.Harvested(data,{Kind="Wheat",TutorialRound=Tutorial.PlantTwo})
+assert(Tutorial.Progress(data)==0)
 for index,crop in four do
 	Tutorial.Harvested(data,crop)
-	assert(Tutorial.Step(data)==(index<4 and Tutorial.HarvestFour or Tutorial.Sell))
+	assert(Tutorial.Step(data)==(index<4 and Tutorial.HarvestFour or Tutorial.Replant))
+	if index<4 then assert(Tutorial.Progress(data)==index) end
 end
+-- Plant four of the eight harvested wheat again, then sell the four left over.
+assert(not Tutorial.Sold(data,"Wheat",0) and Tutorial.CanPlant(data,"Produce") and not Tutorial.CanPlant(data,"Seed"))
+assert(Tutorial.Progress(data)==0)
+local again={}
+for index=1,4 do
+	local crop={Kind="Wheat"}
+	Tutorial.Planted(data,"Produce",crop)
+	assert(crop.TutorialRound==nil,"replanted wheat is not a harvest round")
+	table.insert(again,crop)
+	assert(Tutorial.Step(data)==(index<4 and Tutorial.Replant or Tutorial.Sell))
+	if index<4 then assert(Tutorial.Progress(data)==index) end
+end
+for _,crop in again do Tutorial.Harvested(data,crop) end
+assert(Tutorial.Step(data)==Tutorial.Sell,"harvesting the replanted wheat does not skip the sale")
+assert(not Tutorial.CanPlant(data,"Produce"))
 assert(not Tutorial.Sold(data,"Barley",0) and not Tutorial.Sold(data,"Wheat",7))
 assert(Tutorial.Sold(data,"Wheat",0) and Tutorial.RewardReady(data))
 assert(Tutorial.AnalyticsStep(data)==5 and not Tutorial.Sold(data,"Wheat",0))
@@ -50,6 +67,13 @@ assert(Tutorial.Step(legacySale)==Tutorial.PlantTwo)
 local legacyReplanted={Tutorial=4,Crops={{Kind="Wheat"}}}
 Tutorial.Restore(legacyReplanted,0,1)
 assert(Tutorial.Step(legacyReplanted)==Tutorial.Harvest)
+-- Profiles from before the replanting step: Sell and Complete moved up by one.
+for old,expected in {[1]=1,[7]=7,[8]=Tutorial.Sell,[9]=Tutorial.Complete} do
+	local saved={Tutorial=old,TutorialVersion=2,TutorialPlanted=1,TutorialHarvested=0,Crops={},TutorialRewardClaimed=old==9}
+	Tutorial.Restore(saved,0,0)
+	assert(saved.Tutorial==expected and saved.TutorialVersion==3,"version 2 step "..old)
+end
+assert(Tutorial.Replant==8 and Tutorial.Sell==9 and Tutorial.Complete==10)
 local skipped={Tutorial=1,TutorialSkipped=true,Crops={}}
 Tutorial.Restore(skipped,0,0)
 assert(Tutorial.Step(skipped)==Tutorial.Complete and not Tutorial.RewardReady(skipped))

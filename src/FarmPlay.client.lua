@@ -27,10 +27,6 @@ gui.DisplayOrder=41
 gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
-local text=UI.Text(gui,"",UDim2.fromOffset(350,48),UDim2.fromOffset(12,104),14)
-text.BackgroundTransparency=.2
-text.BackgroundColor3=UI.Colors.Panel
-Instance.new("UICorner",text).CornerRadius=UDim.new(0,8)
 local priceLabels={}
 local function showPlotPrices(own)
 	local cost=player:GetAttribute("FarmPlotPrice")
@@ -63,16 +59,11 @@ local function showPlotPrices(own)
 		marker.Price.Text=caption
 	end
 end
-local copy={
-	[Tutorial.Buy]="Buy a bag of wheat seeds for ◉ 10 at the Buy stall.",
-	[Tutorial.Plant]="Select your wheat seeds, stand on your dirt and press Plant.",
-	[Tutorial.Harvest]="When the gold bar fills, stand over your wheat and press Harvest.",
-	[Tutorial.PlantTwo]="Select your harvested wheat in the Bag and plant both seeds.",
-	[Tutorial.HarvestTwo]="Harvest both wheat plants to get four seeds.",
-	[Tutorial.PlantFour]="Plant all four wheat seeds on your farm.",
-	[Tutorial.HarvestFour]="Harvest all four wheat plants.",
-	[Tutorial.Sell]="Take your wheat to the Sell stall and choose Sell All.",
-}
+-- The checklist at the top left says what to do; the trail on the ground shows where.
+local guided={}
+for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tutorial.HarvestTwo,Tutorial.PlantFour,Tutorial.HarvestFour,Tutorial.Replant,Tutorial.Sell} do
+	guided[step]=true
+end
 
 local function farm()
 	local slot=player:GetAttribute("FarmSlot")
@@ -273,11 +264,6 @@ Input.TouchEnded:Connect(function(input,processed)
 	touches[input]=nil
 	if start and not processed and (input.Position-start).Magnitude<10 then interact(input.Position) end
 end)
-UI.Responsive(gui,function(_,viewport)
-	text.Size=UDim2.fromOffset(math.min(350,viewport.X-30),51)
-	text.Position=UDim2.new(.5,0,0,viewport.X<600 and 117 or 57)
-	text.AnchorPoint=Vector2.new(.5,0)
-end)
 local showCelebration, makeRoom, celebrated=false,false,false
 local claimAfter=0
 local function bagFull()
@@ -297,9 +283,27 @@ local completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",fun
 	end
 end,nil,"Claim Watering Can")
 completion.Title.Text="★  Tutorial complete!  ★"
-local lesson="You can replant harvested grains. Bushes and trees need new seeds or saplings."
+local lesson="Keep going to grow your farming empire!\n\nGrains can be re-planted, but fruit from trees and bushes cannot be planted.\n\nAlso, you can use watering cans on crops to make them grow faster.\n\nGood luck!"
 completion.Message.Text=lesson
-completion.BindLayout()
+-- The message is longer than the shared card's default, so this card grows to fit it.
+local function fitCompletion()
+	local viewport=completion.Gui.AbsoluteSize
+	if viewport.X<100 or viewport.Y<100 then return end
+	local short=viewport.Y<520
+	local height=short and 400 or 440
+	local card=completion.Card
+	card.Size=UDim2.fromOffset(420,height)
+	card.Position=UDim2.fromScale(.5,.5)
+	completion.Message.TextSize=short and 14 or 16
+	completion.Message.Position=UDim2.fromOffset(24,short and 55 or 70)
+	completion.Message.Size=UDim2.new(1,-48,0,height-(short and 117 or 144))
+	local button=card.Continue
+	button.Size=UDim2.new(1,-48,0,short and 38 or 44)
+	button.Position=UDim2.new(0,24,1,-(short and 52 or 60))
+	local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
+	scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-24)/height)
+end
+completion.BindLayout(fitCompletion)
 local claimButton=completion.Card.Continue
 
 local function fanfare()
@@ -350,14 +354,12 @@ local lastGoal,lastPosition
 while task.wait(.4) do
 	updateCompletion()
 	local step=player:GetAttribute("FarmTutorial")
-	local activeTip=step and copy[step]
+	local guiding=step~=nil and guided[step]==true and not blocked()
 	local own=farm()
 	showPlotPrices(own)
-	text.Text=activeTip or ""
-	text.Visible=activeTip~=nil and not blocked()
 	local shop=step==Tutorial.Buy and "PickaxeShop" or step==Tutorial.Sell and "SellShop"
 	local goal
-	if text.Visible then
+	if guiding then
 		if shop then
 			goal=Route.ShopPad(world,shop)
 		else

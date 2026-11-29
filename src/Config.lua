@@ -2,6 +2,18 @@
 local Config=require(script.Parent.BaseConfig)
 local farm={
  FarmMode=true, FarmCoinScale=10,
+ -- The tutorial checklist at the top left, in the order of FarmTutorial's steps.
+ ChecklistSteps={
+  {Text="Buy wheat seeds at the Buy stall"},
+  {Text="Plant a wheat seed"},
+  {Text="Harvest your wheat"},
+  {Text="Plant 2 wheat",Count=2},
+  {Text="Harvest 2 wheat",Count=2},
+  {Text="Plant 4 wheat",Count=4},
+  {Text="Harvest 4 wheat",Count=4},
+  {Text="Plant 4 wheat again",Count=4},
+  {Text="Sell your leftover wheat"},
+ },
  -- Late crops cost far more than the Mining wallet limit.
  CashMax=1e33, CreditMax=1e33,
  FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},

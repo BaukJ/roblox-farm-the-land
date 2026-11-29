@@ -214,6 +214,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if tutorialPurchase then cue="FarmTutorialSeedBought" end
  elseif category=="FarmSell" then message=Farm.Sell(player,id,key)
  elseif category=="FarmTutorialClaim" then message=Farm.ClaimTutorial(player)
+ elseif category=="FarmWelcomeSeen" then Farm.WelcomeSeen(player)
  elseif category=="FarmPlot" then message=Farm.Plot(player)
  elseif category=="FarmEquip" then Farm.Equip(player,id,key=="Select")
  elseif category=="BuyWateringCan" then message=Farm.BuyWateringCan(player,id)

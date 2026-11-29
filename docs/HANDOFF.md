@@ -1,3 +1,10 @@
+## 28 November 2026 - Farm tutorial checklist and welcome card
+
+- The Farm tutorial now uses Mining Valley's top-left checklist. The shared client (`src/core/Checklist.client.lua`) reads `Config.ChecklistSteps` when a game defines them (Farm's are in `src/Config.lua`, in the order of `FarmTutorial`'s steps) and otherwise Mining's list; the old centre-top tip text in `FarmPlay.client.lua` is gone, the trail on the ground stays. `FarmService.setState` publishes `ChecklistStep`, `ChecklistCount` and `ChecklistCompletedStep` (set before the step so the client shows the finished step).
+- New step: after harvesting four wheat the player plants four of the eight again (`Tutorial.Replant`), then sells the four left over. Replanted wheat is not a harvest round, so harvesting it does not skip the sale. Steps are now Buy 1 … HarvestFour 7, Replant 8, Sell 9, Complete 10, with `TutorialVersion` 3; version 2 saves move Sell and Complete up by one in `Tutorial.Restore`.
+- First-join welcome card: `src/FarmWelcome.client.lua` shows "WELCOME TO FARM THE LAND / Complete the tutorial to get started." once (`data.WelcomeSeen`, request `FarmWelcomeSeen`), only while the tutorial is at its first step.
+- The finish card shows the new message (keep growing, grains replant but tree and bush fruit cannot, watering cans speed crops, good luck) on a taller card. Not seen in Studio: check the checklist position on phone beside the Farm HUD, and the finish card text fit.
+
 ## 28 November 2026 - Farm view admin button
 
 - Admin panel button "Farm view" (`FarmView` Debug action, Farm only) calls `Farms.FarmView` in `FarmService`. It builds real plots for every crop north of the farms (z -560 to -640, ground to -680, inside the old map bounds) and plants each crop fresh (just planted: full grow and ripen timers) in its own bed, then teleports the admin there facing north. Planting, watering, harvesting and replanting use the normal farm code. Pressing the button again clears the view's crops and plants everything fresh again.

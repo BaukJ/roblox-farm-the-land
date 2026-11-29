@@ -8,7 +8,7 @@ The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 an
 
 After completing the tutorial, stand on grass sharing an edge with an owned plot to buy it. Finish buying one terrace to unlock the next. Ground-level expansion starts at 4 coins and the first raised terrace starts at 40 coins, the price rises within each terrace, and each new terrace starts at ten times the prior terrace’s base price.
 
-The tutorial guides players through replanting the first two and then four wheat seeds before selling the harvest. The Buy and Sell arrows lead to the coloured pads in front of the counters. Selling the tutorial harvest unlocks a claimable Watering Can.
+A welcome card greets a new player once. The tutorial is a checklist at the top left, as in Mining Valley: buy wheat seeds, plant and harvest one, plant and harvest two, plant and harvest four, plant four again, then sell the four left over. The Buy and Sell arrows lead to the coloured pads in front of the counters. Finishing it unlocks a claimable Watering Can.
 
 ## Farmers
 

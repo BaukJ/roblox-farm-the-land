@@ -33,14 +33,22 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=2,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
 	local data = runtime.Data
 	p.FarmSave.Value = Http:JSONEncode(data)
 	p:SetAttribute("FarmPlotPrice",runtime.PlotPrice)
-	p:SetAttribute("FarmTutorial",Tutorial.Step(data))
+	local step=Tutorial.Step(data)
+	-- The checklist at the top left reads these. The step that just finished is published first.
+	local shown=runtime.ShownStep
+	runtime.ShownStep=step
+	p:SetAttribute("ChecklistCompletedStep",shown and step==shown+1 and shown or nil)
+	p:SetAttribute("ChecklistCount",Tutorial.Progress(data))
+	p:SetAttribute("ChecklistStep",step)
+	p:SetAttribute("FarmTutorial",step)
+	p:SetAttribute("FarmWelcomeSeen",data.WelcomeSeen==true)
 	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	p:SetAttribute(Catalog.GlobalSaleAttribute,data.GlobalSaleRank)
@@ -71,6 +79,7 @@ local function read(p)
 	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
 	if not ok or type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
+	data.WelcomeSeen = data.WelcomeSeen == true
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
@@ -902,6 +911,13 @@ function Farms.ClaimTutorial(p)
 		return true
 	end)
 	if claimed then return "Watering Can added to your Bag." end
+end
+
+function Farms.WelcomeSeen(p)
+	local runtime=active[p]
+	if not runtime or runtime.Data.WelcomeSeen then return end
+	runtime.Data.WelcomeSeen=true
+	setState(p,runtime)
 end
 
 function Farms.SkipTutorial(p)

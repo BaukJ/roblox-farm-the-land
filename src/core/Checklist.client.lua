@@ -2,8 +2,9 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local shared = game.ReplicatedStorage:WaitForChild("Mining")
-if require(game.ReplicatedStorage:WaitForChild("Mining"):WaitForChild("Config")).FarmMode then return end
-local steps = require(shared.Checklist)
+-- A game may supply its own steps as Config.ChecklistSteps; otherwise Mining Valley's list is used.
+local steps = require(shared:WaitForChild("Config")).ChecklistSteps or require(shared.Checklist)
+local energySteps = steps.Energy or {}
 local UI = require(shared.UI)
 local Audio = require(shared.Audio)
 
@@ -169,7 +170,7 @@ update = function()
   previous.TextTransparency = mined >= count and .5 or 0
   current.TextTransparency = sold >= count and .5 or 0
  end
- local recovery = steps.Energy[energyIndex]
+ local recovery = energySteps[energyIndex]
  if energyIndex == 4 and seenEnergy == 3 then
   energyFinished = true
   Audio.Play("ChecklistComplete")
