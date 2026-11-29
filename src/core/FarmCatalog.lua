@@ -316,6 +316,12 @@ function Catalog.BonusCost(rank,kind,crop)
 	local base=kind=="Harvest" and 25*2.6^rank or (kind=="Yield" and 3 or 2)*1.65^rank
 	return math.ceil(base*Catalog.TierCost(crop))
 end
+-- Admin coin grant: five of the most expensive crop, rounded up to a power of ten.
+function Catalog.AdminCoins()
+	local top=0
+	for _,crop in Catalog.Crops do top=math.max(top,crop.Price) end
+	return 10^math.ceil(math.log10(top*5)-1e-9)
+end
 function Catalog.Round(value)
 	return math.round(value)
 end
