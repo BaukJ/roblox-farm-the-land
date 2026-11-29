@@ -8,7 +8,7 @@ local states={}
 local names={
  "Profile ready","First pickaxe purchased","First ore mined","First ore sold",
  "Mined 6 Clay","Sold 6 Clay","Bought Continuous Mining","Mined 25 Clay",
- "Bought Run","Sat on a bench","Sold 25 Clay","Mined and sold 40 Clay",
+ "Sold 25 Clay","Bought Run","Sat on a bench","Mined and sold 40 Clay",
  "Bought Copper pickaxe","Tutorial completed: mined and sold 40 Copper",
 }
 -- The active checklist index proves which earlier objectives were completed.

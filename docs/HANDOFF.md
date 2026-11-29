@@ -44,6 +44,52 @@ Farm the Land now has two opposing windmills and two opposing pairs of corn silo
 
 RunFarm, the main build and Rojo sourcemap passed. The open Farm the Land Edit scene received the same layout and animation source. Studio checked 54 foundation rays, no plot or market overlap, and both rotors turning about fixed axles. The review camera and rotor poses were restored. The original Studio models are backed up in ServerStorage with their script disabled. Studio saved the pre-change Roblox draft when downloading the source copy. No publication or fresh Play test.
 
+## 28 November 2026 - Clipped equipped-item outline
+
+Replaced the shortcut tile's outer UIStroke with a thin gold stroke on a 2-pixel inset frame. This keeps the top edge and the first/last scrolling-tile sides visible. The tracked place build passed. `tests/RunCore.ps1` passed its progression, save, energy, shop and source-compilation sections, then stopped at the existing death-chest harness failure (`.tools/DeathChestTests.lua:551`, nil `ReplicatedStorage`). Studio visual review covered Farm the Land's first and last slots; Mining Valley's matching source is backported, but a Mining Valley Studio session was not open for its own visual review. No save or publication.
+
+## 28 November 2026 - Auto-equip purchased pickaxes
+
+Successful pickaxe purchases equip the bought tier immediately when another tier is active; buying a tier already in use preserves the current equipment. Added transaction assertions for both cases.
+
+RunCore, including assertions that a new tier equips and an already-equipped matching tier stays active, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
+## 28 November 2026 - Sell 25 Clay before Run
+
+The starter route now orders Mine25 Clay, Sell25 Clay, Buy Run, and sit on a bench. A successful Run purchase during its checklist objective closes the Temple screen. Checklist save order version3 migrates old active steps6–8 back to Sell25 and auto-skips Run/bench already completed. Funnel event labels follow the new order.
+
+RunCore, including tutorial ordering, Run close, analytics and checklist migration assertions, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
+## 28 November 2026 - Close Temple after tutorial upgrade
+
+Successful purchase of Continuous Mining during checklist step4 now returns a tutorial completion cue. The client closes the Temple screen and keeps the ordinary purchase confirmation; unsuccessful or later purchases do not trigger it.
+
+RunCore, including the active Continuous Mining purchase assertion, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
+## 28 November 2026 - Tutorial level and sale flow
+
+Level2 now requires32 total XP; levels3+ retain their existing thresholds. With the Wooden checklist reward and Double XP, five Clay hits reach at most30 XP, so the first level-up waits until the sixth hit completes Mine6 Clay. The Sell All tutorial completion now returns a server cue that closes the entire Sell screen after the sale succeeds.
+
+RunCore, including the normal and Double XP tutorial route plus the successful-sale cue, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
+## 28 November 2026 - Leaderboard tip on first open
+
+The server records the leaderboard introduction only after the popup opens, validating that the player is within 30 studs or using an eligible bench. Proximity alone no longer triggers it. Existing unacknowledged proximity-only triggers migrate back to pending; already acknowledged introductions stay seen.
+
+RunCore, including first-open, proximity-only and profile migration assertions, and Luau compilation passed. The tracked place was rebuilt. Studio visual review was not performed. No Studio sync, draft save, publication or push.
+
+## 28 November 2026 - Close pickaxe shop after tutorial purchase
+
+The successful Wooden pickaxe purchase that completes the first checklist objective now sends a specific feedback cue; the client closes the Pickaxe shop and shows the normal purchase confirmation. Other purchases and failed attempts do not close the shop.
+
+RunCore, including the purchase transaction assertion, and Luau compilation passed. The tracked place was rebuilt. The connected Studio sessions were for other projects, so no Studio sync or visual review was performed. No draft save, publication or push.
+
+## 28 November 2026 - Welcome and crown feedback
+
+The welcome card body is now only “Complete the tutorial for a special prize”; its title and death warning remain. Crown rank changes use the existing top-of-screen feedback notification, with the new rank's speed/energy bonus or a top-three loss message. The first-crown full-screen tutorial was removed. Updated the accepted design and source harness expectations.
+
+RunCore, including the welcome/wealth harnesses and Luau compilation, passed. The tracked place was rebuilt. The connected Studio sessions were FarmTheLand Play and Paint War Edit, so no Studio sync or visual review was performed. No draft save, publication or push.
+
 ## 19 November 2026 - Larger Advent sign lettering
 
 ChristmasWorld v15 gives the green sign by the tree a large date heading and three larger instruction lines on a fixed canvas. The place was rebuilt, Rojo synchronized the source, and the existing Studio Edit scene was refreshed. Both labels fit in the desktop preview, and BakedChristmas and Luau compilation passed. Phone readability remains unverified. No publication or push.
@@ -1311,4 +1357,5 @@ User explicitly requested publication. Existing Mining Valley Studio draft publi
 Room 1 and its immediate approaches now collide against the visible cliff surfaces and fixed scenery. Removed 75 hidden cliff shields and rock cores and made 1,070 visible parts solid. Fading signs, moving willow foliage, ore overlays and the water surface remain visual. The main place build and Rojo mapping both set StarterPlayer.CharacterMaxSlopeAngle to 70°.
 
 RunCore, the repeat bake and the before/after part comparison passed. Reopen MiningValley-Shop.rbxlx for the baked changes in Studio Edit. Walking, floor and passage checks are with BaukMaster before extending the change to other rooms.
+
 

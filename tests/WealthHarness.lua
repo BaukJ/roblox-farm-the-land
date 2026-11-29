@@ -10,7 +10,7 @@ function store:GetSortedAsync(ascending,size,min)
  if readFail then error('read unavailable') end
  return {GetCurrentPage=function()return rows end}
 end
-local list={};local Players={GetPlayers=function()return list end,GetNameFromUserIdAsync=function(_,id)return 'Miner'..id end}
+local list={};local notices={};local Players={GetPlayers=function()return list end,GetNameFromUserIdAsync=function(_,id)return 'Miner'..id end}
 local Profiles={OnSaved=function(fn)ProfilesCallback=fn end}
 local function sheet()
  local s={Status={}}
@@ -27,6 +27,7 @@ local Run={IsStudio=function()return studio end}
 local Http={JSONEncode=function(_,rows)return rows end}
 local game={GetService=function(_,name)
  if name=='HttpService' then return Http elseif name=='Players' then return Players elseif name=='RunService' then return Run
+ elseif name=='ReplicatedStorage' then return {Mining={Feedback={FireClient=function(_,p,message)table.insert(notices,{p.UserId,message})end}}}
  elseif name=='DataStoreService' then return {GetDataStore=function()return {GetAsync=function()if profileFail then error("profile unavailable") end;return {Data={XP=100000}}end}end,GetOrderedDataStore=function(_,name)assert(name=='MiningValley_Wealth_v1');return store end} end
 end}
 local task={spawn=function()end,wait=function()end}
@@ -40,6 +41,8 @@ end
 local function run(Service)
  local a,b=player(1,123456),player(2,900000);local loading=player(3,1e9,false);list={a,b,loading}
  a.XP=100000;Service.Start();Service.Render()
+ local firstNotice=false;for _,notice in notices do if notice[1]==b.UserId and notice[2]=="You moved up to first place! +50% speed and energy!" then firstNotice=true end end
+ assert(firstNotice,"Initial crown placement should use the normal notification")
  assert(board.Attributes.ServerRows[1].Name=='Miner2' and board.Attributes.ServerRows[1].Cash==900000)
  assert(board.AllTime.Notice.Status.Visible,'Global must not pretend an unqueried list succeeded')
  rows={{key='9',value=1000000},{key='1',value=1e9},{key='bad',value=5000}};assert(Service.Refresh());Service.Render()
@@ -62,7 +65,7 @@ local function run(Service)
  local ties=Rules.Top({{UserId=5,Cash=100},{UserId=4,Cash=100}},{{UserId=5,Cash=0}},10)
  assert(ties[1].UserId==4 and ties[2].Cash==0,'Stable ties and authoritative decreases')
  local many={};for i=1,20 do table.insert(many,{UserId=i,Cash=i,Level=100-i}) end;local ten=Rules.Top(many,{},10);assert(#ten==10 and ten[1].UserId==20 and ten[10].UserId==11 and ten[1].Level==80,'Only ten, ranked by balance rather than level')
- assert(a.WealthCrown==1 and loading.WealthCrown==0 and a.CrownTipTriggered,"Only loaded server ranks earn crowns")
+ assert(a.WealthCrown==1 and loading.WealthCrown==0 and not a.CrownTipTriggered,"Only loaded server ranks earn crowns")
  local many={};for i=1,10 do many[i]={UserId=i,Cash=100-i} end
  local own={UserId=99,Cash=0}
  local visible=Rules.Visible(many,99,own);assert(#visible==6 and visible[1].UserId==1 and visible[5].UserId==5 and visible[6].UserId==own.UserId and visible[6].Rank==nil)
@@ -73,11 +76,13 @@ local function run(Service)
  many[7].RankKnown=false;assert(Rules.Visible(many,7,many[7])[6].Rank==nil,"Truncated global data must not invent a rank");many[7].RankKnown=nil
  assert(many[7].Rank==nil,"Presentation must not mutate the snapshot")
  assert(#Rules.Visible({},99,nil)==0 and #Rules.Visible({},99,own)==1)
- Service.AssignCrowns({{UserId=2},{UserId=1}},board);assert(a.WealthCrown==2)
- Service.AssignCrowns({},board);assert(a.WealthCrown==0,"Lost rank removes crown")
+ Service.AssignCrowns({{UserId=2},{UserId=1}},board);assert(a.WealthCrown==2 and notices[#notices][2]=="You dropped to second place, only +30% speed and energy!")
+ Service.AssignCrowns({},board);assert(a.WealthCrown==0 and notices[#notices][2]=="You dropped out of the top three. Crown perks lost.","Lost rank removes crown and sends a toast")
  local vector=setmetatable({},{__sub=function()return {Magnitude=29}end})
  board.Attributes.BoardFrame={Position=vector};a.Character={FindFirstChild=function()return {Position=vector}end}
- Service.AssignCrowns({},board);assert(a.LeaderboardTipTriggered,"Walking close to board triggers first-use tutorial")
- a.LeaderboardTipSeen=true;Service.AssignCrowns({},board);assert(a.LeaderboardTipSeen,"Refresh must retain acknowledgement")
+ Service.AssignCrowns({},board);assert(not a.LeaderboardTipTriggered,"Walking close to board does not trigger first-use tutorial")
+ assert(Service.Opened(a) and a.LeaderboardTipTriggered,"Opening leaderboard triggers the introduction")
+ assert(not Service.Opened(a),"Opening leaderboard later does not retrigger the introduction")
+ a.LeaderboardTipSeen=true;assert(a.LeaderboardTipSeen,"Acknowledgement remains saved")
  print('PASS wealth lists: current-wallet ranking, local overrides, joins/leaves/loading, cached failures, decreasing durable scores, retry, in-flight snapshots and Studio isolation')
 end

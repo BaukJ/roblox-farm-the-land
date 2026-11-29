@@ -64,7 +64,8 @@ function Service.Record(player, event, amount)
 
  -- One-time upgrades may have been bought before the checklist asked for them.
  local nextStep = Checklist[nextIndex]
- if nextStep and nextStep.Upgrade and Progression.Level(player, nextStep.Event) > 0 then
+ if nextStep and (nextStep.Upgrade and Progression.Level(player, nextStep.Event) > 0
+  or nextStep.Event=="Bench" and (player:GetAttribute("BenchVisits") or 0)>0) then
   Service.Record(player, nextStep.Event)
  end
 end

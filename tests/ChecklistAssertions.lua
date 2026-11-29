@@ -1,4 +1,6 @@
 assert(Checklist[9].Pair=="Clay" and Checklist[16].Pair=="Copper")
+assert(Checklist[5].Text=="Mine 25 Clay" and Checklist[6].Text=="Sell 25 Clay" and Checklist[6].Count==25
+ and Checklist[7].Event=="Run" and Checklist[8].Event=="Bench","Starter objectives are ordered mine, sell, Run, bench")
 for _,index in {9,16} do
  local attrs={ProfileReady=true,ChecklistStep=index,ChecklistCount=0,ChecklistSold=0,XP=0}
  local p={leaderstats={Cash={Value=0}}}
@@ -15,6 +17,14 @@ for _,index in {9,16} do
  local cash=p.leaderstats.Cash.Value
  ChecklistService.Record(p,"Sell"..ore,50)
  assert(p.leaderstats.Cash.Value==cash)
+end
+do
+ local attrs={ProfileReady=true,ChecklistStep=6,ChecklistCount=0,ChecklistSold=0,XP=Progression.XPForLevel(3),Run=1,BenchVisits=1}
+ local p={leaderstats={Cash={Value=0}}}
+ function p:GetAttribute(key)return attrs[key]end
+ function p:SetAttribute(key,value)attrs[key]=value end
+ ChecklistService.Record(p,"SellClay",25)
+ assert(attrs.ChecklistStep==9 and p.leaderstats.Cash.Value==390,"Already-owned Run and a completed bench are skipped after the 25-Clay sale")
 end
 local recoveryAttrs={ProfileReady=true,ChecklistStep=0,EnergyChecklistStep=0}
 local recovering={}
@@ -78,7 +88,7 @@ for _, doubleXP in {false, true} do
     ChecklistService.Record(p, event)
     if n < step.Count then
      assert(attrs.ChecklistStep == index and attrs.ChecklistCount == n)
-     if step.Level and not doubleXP then assert(Progression.PlayerLevel(p) < step.Level) end
+     if step.Level then assert(Progression.PlayerLevel(p) < step.Level) end
     end
    end
   else

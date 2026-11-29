@@ -117,6 +117,18 @@ cash=p.leaderstats.Cash.Value
 Mining.Sell(p,{}, {Copper=9},"Warehouse");assert(p.Warehouse.Copper.Value==8 and p.leaderstats.Cash.Value==cash)
 Mining.Sell(p,{}, {Copper=1},"Fake");assert(p.leaderstats.Cash.Value==cash)
 Mining.Sell(p,{}, {Copper=2},"Bag");assert(p.Inventory.Copper.Value==5 and p.Warehouse.Copper.Value==8)
+attrs.ChecklistStep=3;p.Inventory.Clay.Value=6
+local tutorialSaleMessage,tutorialSale=Mining.Sell(p,{}, {Clay=6},"Bag")
+assert(tutorialSale and tutorialSaleMessage=="Sold ore for ◉ 12" and attrs.ChecklistStep==4,"Completing the tutorial Clay sale is identified for closing the whole Sell screen")
+local _,ordinarySale=Mining.Sell(p,{}, {Copper=1},"Bag");assert(not ordinarySale,"Later sales do not trigger tutorial screen closure")
+near="TempleShop";attrs.ChecklistStep=4;attrs.XP=Progression.XPForLevel(2);p.leaderstats.Cash.Value=1000
+local continuousMessage,continuousSave,continuousTutorial=Shop.BuyUpgrade(p,"ContinuousMining")
+assert(continuousMessage=="Continuous mining upgraded to level 1!" and not continuousSave and continuousTutorial and attrs.ChecklistStep==5,"Tutorial Continuous Mining purchase completes its step and signals screen closure")
+local _,_,ordinaryContinuous=Shop.BuyUpgrade(p,"ContinuousMining");assert(not ordinaryContinuous,"Later temple purchases do not trigger tutorial closure")
+attrs.ChecklistStep=7;attrs.XP=Progression.XPForLevel(3);attrs.Run=0;p.leaderstats.Cash.Value=1000
+local runMessage,runSave,runTutorial=Shop.BuyUpgrade(p,"Run")
+assert(runMessage=="Run upgraded to level 1!" and not runSave and runTutorial and attrs.ChecklistStep==8,"Tutorial Run purchase advances its step and signals screen closure")
+local _,_,ordinaryRun=Shop.BuyUpgrade(p,"Run");assert(not ordinaryRun,"Later running upgrades do not trigger tutorial closure")
 local warehouseBefore=Rules.Count(p.Warehouse);cash=p.leaderstats.Cash.Value
 p.Pickaxes.children={{Name="pick"}};p.Miners.children={{Name="miner"}};p.Placements.children={{Name="installed"}}
 local permanentXP=attrs.XP
@@ -153,12 +165,29 @@ do
  attrs.ChecklistStep=nil;attrs.NovicePickaxeGranted=nil
  Items.Pickaxe=grant
 end
-Shop.Equip=function() end
+local equippedKind,nextEquippedKind=nil,"Wooden"
+local equipCalls={}
+Items.Equipped=function()
+ return equippedKind and {GetAttribute=function(_,key) return key=="Kind" and equippedKind or nil end} or nil
+end
+Shop.Equip=function(_,itemId)
+ table.insert(equipCalls,itemId)
+ equippedKind=nextEquippedKind
+end
 near="PickaxeShop"
 p.leaderstats.Cash.Value=10
-attrs.TutorialStep=0;Shop.BuyOrEquip(p,"Wooden");assert(attrs.TutorialStep==1,"Paid pickaxe purchase advances introduction");Shop.BuyOrEquip(p,"Wooden")
+attrs.ChecklistStep=1;attrs.TutorialStep=0
+local tutorialPickaxeMessage,tutorialPickaxe=Shop.BuyOrEquip(p,"Wooden")
+assert(tutorialPickaxe and tutorialPickaxeMessage=="Wooden pickaxe bought and equipped!" and attrs.ChecklistStep==2,"Successful tutorial pickaxe purchase is identified and advances the checklist")
+assert(attrs.TutorialStep==1 and #equipCalls==1,"A newly bought pickaxe auto-equips")
+nextEquippedKind="Wooden"
+local _,ordinaryPickaxe=Shop.BuyOrEquip(p,"Wooden");assert(not ordinaryPickaxe,"Later purchases do not trigger tutorial shop closure")
+assert(#equipCalls==1 and equippedKind=="Wooden","Buying the already-equipped pickaxe tier leaves it equipped")
 assert(p.leaderstats.Cash.Value==0 and #p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Wooden tools must always cost five and count only paid purchases")
 Shop.BuyOrEquip(p,"Wooden");assert(#p.Pickaxes:GetChildren()==2 and attrs.QuestBought_Wooden==2,"Failed purchase cannot count for a quest")
+attrs.XP=Progression.XPForLevel(4);p.leaderstats.Cash.Value=500;nextEquippedKind="Copper"
+Shop.BuyOrEquip(p,"Copper")
+assert(#equipCalls==2 and equippedKind=="Copper","Buying a different pickaxe tier equips that tier")
 print("PASS upgrade resource/cash/cap checks, bag-first payments, warehouse sales isolation, death losses and paid wooden tools")
 
 -- XP is awarded by the real completed-hit method, never multiplied by yield.

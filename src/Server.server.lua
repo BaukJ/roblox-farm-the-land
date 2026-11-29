@@ -242,9 +242,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="Pickaxes" then return
  elseif category=="EquipPickaxe" then return
  elseif category=="Upgrades" then
-  local saveNow
-  message,saveNow=Shop.BuyUpgrade(player,id)
+  local saveNow,tutorialUpgrade
+  message,saveNow,tutorialUpgrade=Shop.BuyUpgrade(player,id)
   if saveNow then task.spawn(Profiles.Save,player,false) end
+  if tutorialUpgrade then tutorialCue=id=="Run" and "TutorialRunBought" or "TutorialContinuousMiningBought" end
  elseif category=="SecondBag" then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category=="GemPack" then message=Commerce.RequestGemPack(player,id)
  elseif category=="SpecialPickaxe" then message=Commerce.RequestPickaxe(player,id)
@@ -269,7 +270,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipSnowball" then message=Drinks.Equip(player,"SnowballTool")
  elseif category=="UseEnergyDrink" then message=Commerce.UseDrink(player)
  elseif category=="EquipEnergyDrink" then message=Drinks.Equip(player)
- elseif category=="Sell" then message=Shop.Sell(player,id,key)
+ elseif category=="Sell" then
+  local tutorialSaleCompleted
+  message,tutorialSaleCompleted=Shop.Sell(player,id,key)
+  if tutorialSaleCompleted then tutorialCue="TutorialSaleCompleted" end
  elseif category=="Miners" then
   if Shop.Near(player,"MinersShop") then message=require(script.Parent.MinerConstruction).Start(player,id) else ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected");message="Visit the miners shop." end
  elseif category=="Spanner" then
@@ -306,6 +310,13 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(a)=="number" and a==(player:GetAttribute("TutorialStep") or 0) and a>(player:GetAttribute("TutorialSeenStep") or -1) then
    player:SetAttribute("TutorialSeenStep",a);task.spawn(Profiles.Save,player,false)
   end
+ elseif action=="OpenLeaderboard" then
+  local map=workspace:FindFirstChild(Config.WorldName)
+  local board=map and map:FindFirstChild("Village leaderboard")
+  local heading=board and board:FindFirstChild("Leaderboard heading")
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+  local nearby=root and heading and (root.Position-heading.Position).Magnitude<30
+  if nearby or Checklist.OnBench(player) then require(script.Parent.WealthLeaderboard).Opened(player) end
  elseif action=="VisitTutorial" then
   local shops={Workshop="MinersShop",Warehouse="WarehouseShop",Temple="TempleShop"}
   local valid=typeof(a)=="string" and ((shops[a] and Shop.Near(player,shops[a])) or a=="Bag" or a=="RubbishBin" and SharedBin.Near(player))

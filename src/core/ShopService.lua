@@ -81,11 +81,15 @@ function Shop.BuyOrEquip(player, id)
  if Rules.BagUsed(player)-spent+1>Progression.Capacity(player) then return "Free one bag space for this pickaxe." end
  local paid,paymentError=Economy.Spend(player,quote)
  if not paid then return paymentError end
- local item=Items.Pickaxe(player,id); Shop.Equip(player,item.Name)
+ local currentlyEquipped=Items.Equipped(player)
+ local alreadyEquipped=currentlyEquipped and currentlyEquipped:GetAttribute("Kind")==id
+ local item=Items.Pickaxe(player,id)
+ if not alreadyEquipped then Shop.Equip(player,item.Name) end
  player:SetAttribute("QuestBought_"..id,(player:GetAttribute("QuestBought_"..id) or 0)+1)
+ local tutorialPickaxePurchase=id=="Wooden" and player:GetAttribute("ChecklistStep")==1
  if (player:GetAttribute("TutorialStep") or 0)<1 then player:SetAttribute("TutorialStep",1) end
  ChecklistService.Record(player,id)
- return definition.Name.." pickaxe bought and equipped!"
+ return definition.Name.." pickaxe bought and equipped!",tutorialPickaxePurchase
 end
 
 function Shop.Near(player, name)
@@ -126,8 +130,11 @@ function Shop.BuyUpgrade(player, id)
  if not paid then return reason end
 	player:SetAttribute(id, level + 1)
  if Config.PersonalUpgrades[id] then player:SetAttribute("QuestTemple",(player:GetAttribute("QuestTemple") or 0)+1) end
+ local checklistStep=player:GetAttribute("ChecklistStep")
  ChecklistService.Record(player,id)
-	return definition.Name .. " upgraded to level " .. (level + 1) .. "!"
+ local tutorialUpgrade=(id=="ContinuousMining" and checklistStep==4 or id=="Run" and checklistStep==7)
+  and player:GetAttribute("ChecklistStep")~=checklistStep
+	return definition.Name .. " upgraded to level " .. (level + 1) .. "!",nil,tutorialUpgrade
 end
 
 function Shop.Sell(player, selection, source)

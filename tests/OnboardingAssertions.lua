@@ -77,6 +77,7 @@ local function run(Service)
  assert(#sent==7 and sent[6].Name=='Sold 6 Clay' and sent[7].Name=='Bought Continuous Mining')
  for _,index in {6,7,8,9,15,16} do tutorial:SetAttribute('ChecklistStep',index) end
  assert(#sent==13 and sent[12].Name=='Mined and sold 40 Clay' and sent[13].Name=='Bought Copper pickaxe')
+ assert(sent[8].Name=='Mined 25 Clay' and sent[9].Name=='Sold 25 Clay' and sent[10].Name=='Bought Run' and sent[11].Name=='Sat on a bench','Funnel analytics match the reordered tutorial route')
  tutorial:SetAttribute('ChecklistCount',50);assert(#sent==13,'Mining alone completed the Copper pair')
  tutorial:SetAttribute('ChecklistStep',22);assert(#sent==14 and sent[14].Name:match('^Tutorial completed'))
  tutorial:SetAttribute('ChecklistStep',16);tutorial:SetAttribute('ChecklistStep',22);assert(#sent==14,'Checklist duplicated milestones')

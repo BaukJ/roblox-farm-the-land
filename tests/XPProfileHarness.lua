@@ -52,6 +52,11 @@ local function run(Codec,Items)
   local again=player();assert(Codec.Apply(again,Codec.Capture(p)))
   assert(again:GetAttribute("ChecklistStep")==case[3] and again:GetAttribute("ChecklistCount")==case[4] and again:GetAttribute("ChecklistSold")==case[5])
  end
+ for _,oldStep in {6,7,8} do
+  local old=player();assert(Codec.Apply(old,{Version=2,ChecklistOrderVersion=2,ChecklistStep=oldStep,ChecklistCount=3,ChecklistSold=2}))
+  assert(old:GetAttribute("ChecklistStep")==6 and old:GetAttribute("ChecklistCount")==0 and old:GetAttribute("ChecklistSold")==0,"Old early step "..oldStep.." resumes at Sell25 in the reordered route (step="..tostring(old:GetAttribute("ChecklistStep"))..", count="..tostring(old:GetAttribute("ChecklistCount"))..", sold="..tostring(old:GetAttribute("ChecklistSold"))..")")
+  assert(Codec.Capture(old).ChecklistOrderVersion==3,"New saves identify the reordered checklist")
+ end
  for _, case in {{10,0},{11,0},{12,7}} do
   local p=player()
   assert(Codec.Apply(p,{Version=2,ChecklistStep=case[1],ChecklistCount=case[2]}))
@@ -207,6 +212,10 @@ local function run(Codec,Items)
  assert(nextPlayer:GetAttribute("PendingGoldProduct")==12345678901 and nextPlayer:GetAttribute("PendingGoldAmount")==50000 and nextPlayer:GetAttribute("PendingGoldEncounter")=="encounter-a",'Paid supplies and gold quote survive rejoin')
  assert(nextPlayer:GetAttribute("EnergyTipSeen") and nextPlayer:GetAttribute("EnergyTipTriggered") and nextPlayer:GetAttribute("BreadUntil")==p:GetAttribute("BreadUntil"),"Energy tutorial and bread expiry survive rejoin")
  for _,tip in {"Bread","Deposit","Break","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse"} do assert(nextPlayer:GetAttribute(tip.."TipTriggered")==true and nextPlayer:GetAttribute(tip.."TipSeen")== (tip~="Deposit"),"Seen and pending side tips survive rejoin") end
+ local oldLeaderboardTip=player();assert(Codec.Apply(oldLeaderboardTip,{Version=2,LeaderboardTipTriggered=true,LeaderboardTipSeen=false}))
+ assert(oldLeaderboardTip:GetAttribute("LeaderboardTipTriggered")==false,"Old proximity-only leaderboard triggers wait for an actual open")
+ local seenLeaderboardTip=player();assert(Codec.Apply(seenLeaderboardTip,{Version=2,LeaderboardTipTriggered=true,LeaderboardTipSeen=true}))
+ assert(seenLeaderboardTip:GetAttribute("LeaderboardTipTriggered") and seenLeaderboardTip:GetAttribute("LeaderboardTipSeen"),"Acknowledged leaderboard introductions stay acknowledged")
  p:SetAttribute("BenchVisits",2);local benchSaved=player();assert(Codec.Apply(benchSaved,Codec.Capture(p)));assert(benchSaved:GetAttribute("BenchVisits")==2,"Bench visits survive rejoin")
  local fresh=player();assert(Codec.Apply(fresh,{Version=2,XP=0,Cash=5,Shortcuts={Road1Hits=4,Link1Hits=8,Pass1=true}}));assert(fresh:GetAttribute("Level")==1 and fresh:GetAttribute("XP")==0)
  assert(fresh.Shortcuts:GetAttribute("Road1Hits")==4 and fresh.Shortcuts:GetAttribute("Road1")==false)

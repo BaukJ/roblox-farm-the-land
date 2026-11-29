@@ -75,18 +75,32 @@ function Service.ServerRows()
  end
  return rows
 end
+function Service.Opened(player)
+ if player:GetAttribute("ProfileReady")~=true or player:GetAttribute("LeaderboardTipTriggered")==true then return false end
+ player:SetAttribute("LeaderboardTipTriggered",true)
+ task.spawn(Profiles.Save,player,false)
+ return true
+end
 function Service.AssignCrowns(rows,board)
  local ranks={};for i=1,math.min(3,#rows) do ranks[rows[i].UserId]=i end
  for _,p in Players:GetPlayers() do
   local ready=p:GetAttribute("ProfileReady")==true
-  p:SetAttribute("WealthCrown",ready and (ranks[p.UserId] or 0) or 0)
+  local oldRank=p:GetAttribute("WealthCrown") or 0
+  local rank=ready and (ranks[p.UserId] or 0) or 0
+  p:SetAttribute("WealthCrown",rank)
   if ready then
-   local changed=false
-   if ranks[p.UserId] and not p:GetAttribute("CrownTipTriggered") then p:SetAttribute("CrownTipTriggered",true);changed=true end
-   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-   local frame=board:GetAttribute("BoardFrame")
-   if root and frame and (root.Position-frame.Position).Magnitude<30 and not p:GetAttribute("LeaderboardTipTriggered") then p:SetAttribute("LeaderboardTipTriggered",true);changed=true end
-   if changed then task.spawn(Profiles.Save,p,false) end
+   if rank~=oldRank then
+    local feedback=game:GetService("ReplicatedStorage").Mining.Feedback
+    local perks={[1]=50,[2]=30,[3]=10}
+    local ordinals={[1]="first",[2]="second",[3]="third"}
+    if rank>0 then
+     local direction=(oldRank==0 or rank<oldRank) and "moved up to " or "dropped to "
+     local bonus=(direction=="dropped to " and ", only +" or "! +")..perks[rank].."% speed and energy!"
+     feedback:FireClient(p,"You "..direction..ordinals[rank].." place"..bonus)
+    elseif oldRank>0 then
+     feedback:FireClient(p,"You dropped out of the top three. Crown perks lost.")
+    end
+   end
   end
  end
 end
