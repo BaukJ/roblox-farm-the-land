@@ -70,7 +70,24 @@ for _,tile in Plots.Tiles do
 	end
 end
 
+-- Plots of the admin Farm view. They live apart from the farms' tiles, which keep their IDs and count,
+-- but answer to Plots.Tiles[id]. A profile owns them only while data.AdminFarm is set for the session.
+Plots.AdminStart = 100001
+Plots.AdminTiles = {}
+setmetatable(Plots.Tiles,{__index=Plots.AdminTiles})
+local adminCount = 0
+function Plots.AddAdminTile(x,row)
+	local key=row..":"..x
+	if Plots.Index[key] then return Plots.Index[key] end
+	adminCount+=1
+	local id=Plots.AdminStart+adminCount-1
+	Plots.AdminTiles[id]={X=x,Row=row,Height=0,Terrace=0,UnlockRank=0,Neighbors={},Admin=true}
+	Plots.Index[key]=id
+	return id
+end
+
 function Plots.Owns(data,id)
+	if Plots.AdminTiles[id] then return data.AdminFarm==true end
 	return id<=data.Owned or data.ExtraPlots[tostring(id)]==true
 end
 

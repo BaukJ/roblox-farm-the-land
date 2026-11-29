@@ -15,6 +15,8 @@ local Shop = require(script.Parent.ShopService)
 local Quests = require(script.Parent.QuestService)
 local Visual = require(script.Parent.FarmVisuals)
 local Market = require(script.Parent.FarmMarket)
+local FarmView = require(script.Parent.FarmView)
+FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
@@ -72,6 +74,8 @@ local function read(p)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
+	data.AdminFarm=nil
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
 	data.BuyStallRank=Rules.Integer(data.BuyStallRank,Catalog.GlobalSaleMaxRank) and data.BuyStallRank or 0
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
@@ -79,7 +83,7 @@ local function read(p)
 	local extras={}
 	for key,value in data.ExtraPlots do
 		local id=tonumber(key)
-		if value==true and Plots.Tiles[id] and id>data.Owned then extras[tostring(id)]=true end
+		if value==true and Plots.Tiles[id] and not Plots.AdminTiles[id] and id>data.Owned then extras[tostring(id)]=true end
 	end
 	data.ExtraPlots=extras
 	data.PlotPurchases=nil
@@ -271,7 +275,7 @@ function Farms.Bind(p,folder,map)
 	end
 	for key,drop in data.Drops do
 		if type(key)~="string" or type(drop)~="table" or not Catalog.Item(drop.Key) or not Rules.Integer(drop.Count,1e9)
-			or drop.Count <1 or not Plots.Tiles[drop.Plot] then data.Drops[key]=nil
+			or drop.Count <1 or not Plots.Tiles[drop.Plot] or Plots.AdminTiles[drop.Plot] then data.Drops[key]=nil
 		else Visual.Drop(runtime,key,drop) end
 	end
 	for key,assigned in data.FarmerPlots do
@@ -292,6 +296,7 @@ function Farms.Release(p)
 	if not runtime then return end
 	resetPlotAppearance(runtime,true)
 	clear(runtime)
+	FarmView.Release(p,runtime.Folder)
 	active[p]=nil
 end
 
@@ -480,6 +485,50 @@ function Farms.Plant(p)
 	Tutorial.Planted(data,kind,entry)
 	logTutorial(p,data,before)
 	setState(p,runtime)
+end
+
+-- Admin Farm view: every crop planted fresh in its own bed, ready to water, harvest and replant.
+function Farms.FarmView(p)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	if not FarmView.Prepare(p,runtime.Folder) then return "Farm view is in use by another admin." end
+	local data=runtime.Data
+	data.AdminFarm=true
+	-- Clear whatever is left of an earlier visit, then plant every bed.
+	for key in data.Crops do
+		local id=tonumber(key)
+		local entry=data.Crops[key]
+		local crop=id and Plots.AdminTiles[id] and Catalog.Crops[entry.Kind]
+		if crop then
+			for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) or {id} do
+				runtime.Occupied[index]=nil
+				local tile=cell(runtime,index)
+				tile:SetAttribute("PlantOccupied",nil)
+				tile:SetAttribute("CropAnchor",nil)
+				Market.WetPlot(tile,nil)
+				paint(runtime,index,"Dirt")
+			end
+			if data.FarmerPlots[key] then assign(runtime,id,false) end
+			data.Crops[key]=nil
+			Visual.Crop(runtime,id,nil)
+		end
+	end
+	local now=workspace:GetServerTimeNow()
+	for _,row in FarmView.Layout().Rows do
+		for _,bed in row.Beds do
+			local crop,id=bed.Crop,bed.AnchorId
+			local footprint=id and Plots.Footprint(id,crop.Category,crop.Footprint)
+			if footprint then
+				local entry=newCrop(data,crop,now)
+				data.Crops[tostring(id)]=entry
+				occupy(runtime,id,footprint)
+				Visual.Crop(runtime,id,entry)
+			end
+		end
+	end
+	setState(p,runtime)
+	FarmView.Teleport(p)
+	return "Farm view: every crop is freshly planted."
 end
 
 function Farms.Plot(p)

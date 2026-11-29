@@ -1,15 +1,17 @@
--- Admin tool: a field of every crop, fully grown, in catalogue order, north of the farms.
+-- Admin Farm view: real, fresh-planted plots for every crop, north of the farms (see FarmViewLayout).
+-- The plots live in the admin's own farm folder, so planting, watering and harvesting work as usual.
 local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
 local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
-local Woody = require(game.ReplicatedStorage.Mining.WoodyCropModel)
-local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
-local Layout = require(script.Parent.FarmViewLayout)
+local Layout = require(game.ReplicatedStorage.Mining.FarmViewLayout)
+local Market = require(script.Parent.FarmMarket)
 local View = {}
 
--- South edge of the view. The farms stay well inside this distance of the market.
-local ORIGIN = Vector3.new(0, 0, -560)
+local plotApi = {Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum}
+-- South edge of the view, centred east to west. The farms stay well inside this distance of the market.
+local ORIGIN = CFrame.new(0, 0, -560) * CFrame.Angles(0, math.pi, 0)
 local FLOOR_MARGIN = 40
-local built
+local world
+local user
 
 local function part(parent, name, size, frame, color, material)
 	local item = Instance.new("Part")
@@ -45,63 +47,105 @@ local function sign(parent, position, title, subtitle, width)
 	label.Parent = gui
 end
 
-local function build()
-	local layout = Layout.Build(Catalog, Plots.Size)
-	local tile = Plots.Size
+-- Where a plot's top surface sits: X counts westward and Row northward from the origin.
+local function topFrame(tile)
+	return ORIGIN * CFrame.new(tile.X * Plots.Size, 0, (tile.Row - Layout.FirstRow + .5) * Plots.Size)
+end
+
+-- The same plot the market bakes for each farm, at the tile's place in the view.
+local function buildPlot(folder, id)
+	local tile = Plots.Tiles[id]
+	local size = Plots.Size
+	local edgeDepth, edgeWidth, radius = .18, .14, .4
+	local height = tile.Height + .4 - edgeDepth
+	local top = topFrame(tile)
+	local cell = part(folder, "Plot " .. id, Vector3.new(size, height, size), top * CFrame.new(0, -edgeDepth - height / 2, 0),
+		Color3.fromHex("87A268"), Enum.Material.Grass)
+	cell:SetAttribute("PlotId", id)
+	local surfaceSize = size - edgeWidth * 2
+	local cap = top * CFrame.new(0, -edgeDepth / 2, 0)
+	local function topPiece(name, pieceSize, frame, shape)
+		local piece = part(cell, name, pieceSize, cap * frame, Color3.fromHex("87A268"), Enum.Material.Grass)
+		if shape then piece.Shape = shape end
+		piece.CastShadow = name == "PlotSurface"
+		piece:SetAttribute("PlotId", id)
+		piece:SetAttribute("PlotTop", true)
+	end
+	topPiece("PlotSurface", Vector3.new(surfaceSize - 2 * radius, edgeDepth, surfaceSize), CFrame.new())
+	for _, side in {-1, 1} do
+		local x = side * (surfaceSize / 2 - radius)
+		topPiece("Rounded edge", Vector3.new(radius, edgeDepth, surfaceSize - 2 * radius), CFrame.new(x + side * radius / 2, 0, 0))
+		for _, endSign in {-1, 1} do
+			local z = endSign * (surfaceSize / 2 - radius)
+			topPiece("Rounded corner", Vector3.new(edgeDepth, radius * 2, radius * 2), CFrame.new(x, -.012, z) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+		end
+	end
+	Market.PaintPlot(cell, "Dirt", plotApi)
+	return cell
+end
+
+-- The ground and signs are shared and built once.
+local function buildWorld(view)
 	local root = Instance.new("Folder")
 	root.Name = "FarmView"
-	local floorWidth, floorDepth = layout.Width + FLOOR_MARGIN * 2, layout.Depth + FLOOR_MARGIN * 2 + 20
-	-- The slab's top is the ground the beds sit on; its centre is half the view north of the south edge.
-	local floor = part(root, "Farm view ground", Vector3.new(floorWidth, 2, floorDepth),
-		CFrame.new(ORIGIN.X, ORIGIN.Y - 1, ORIGIN.Z - layout.Depth / 2 + 10), Color3.fromHex("5E8F45"), Enum.Material.Grass)
-	floor.Name = "Farm view ground"
-	local ground = ORIGIN.Y
-	for _, row in layout.Rows do
-		sign(root, Vector3.new(ORIGIN.X - row.Width / 2 - 8, ground, ORIGIN.Z - row.South - tile / 2), row.Name:upper(), nil, 200)
+	local size = Plots.Size
+	local floorWidth, floorDepth = (view.Width + 2) * size + FLOOR_MARGIN * 2, (view.Depth + 2) * size + FLOOR_MARGIN * 2
+	-- The slab's top sits just under the plots' bottoms; its middle is halfway up the view.
+	part(root, "Farm view ground", Vector3.new(floorWidth, 2, floorDepth),
+		ORIGIN * CFrame.new(0, -1.5, (view.Depth * size) / 2 - 10), Color3.fromHex("5E8F45"), Enum.Material.Grass)
+	local function point(column, line)
+		return (ORIGIN * CFrame.new(-column * size, 0, line * size)).Position
+	end
+	for _, row in view.Rows do
+		sign(root, point(-math.floor(row.Width / 2) - 1.5, row.Line + row.Depth / 2), row.Name:upper(), nil, 200)
 		for _, bed in row.Beds do
-			local crop = bed.Crop
-			local center = Vector3.new(ORIGIN.X + bed.X, ground, ORIGIN.Z - bed.North)
-			local folder = Instance.new("Folder")
-			folder.Name = crop.Id
-			folder.Parent = root
-			for column = 0, bed.Tiles - 1 do
-				for line = 0, bed.Tiles - 1 do
-					local offset = Vector3.new((column - (bed.Tiles - 1) / 2) * tile, 0, (line - (bed.Tiles - 1) / 2) * tile)
-					part(folder, "Farmland", Vector3.new(tile - .3, .4, tile - .3), CFrame.new(center + offset + Vector3.new(0, .2, 0)),
-						Color3.fromHex("6B4630"), Enum.Material.Ground)
-				end
-			end
-			local model = Instance.new("Model")
-			model.Name = crop.Produce
-			local top = center + Vector3.new(0, .4, 0)
-			if crop.Category == "Grains" then
-				Grain.Field(model, crop, top)
-			else
-				Woody.Plant(model, crop, CFrame.new(top), true)
-			end
-			model.Parent = folder
-			-- The sign stands in the gap just in front (south) of the bed.
-			local front = center + Vector3.new(0, 0, bed.Tiles * tile / 2 + tile * .5)
-			sign(folder, front, crop.Produce, "◉ " .. Catalog.FormatCoins(crop.Price))
+			sign(root, point(bed.Column + (bed.Tiles - 1) / 2, bed.Line - .5), bed.Crop.Produce, "◉ " .. Catalog.FormatCoins(bed.Crop.Price))
 		end
 	end
 	root.Parent = workspace
-	return root, layout
+	return root
 end
 
--- Builds the field once, then moves the admin to its south edge, facing north.
-function View.Go(player)
+function View.Layout()
+	return Layout.Register(Plots, Catalog)
+end
+
+-- Builds (or reuses) the plots in this farm folder. Returns false if another admin is using the view.
+function View.Prepare(player, folder)
+	if user and user ~= player and user.Parent then return false end
+	user = player
+	local view = View.Layout()
+	if not world or not world.Parent then world = buildWorld(view) end
+	for _, row in view.Rows do
+		for _, bed in row.Beds do
+			for _, id in bed.Ids do
+				if not folder:FindFirstChild("Plot " .. id) then buildPlot(folder, id) end
+			end
+		end
+	end
+	return true
+end
+
+-- Removes the plots when their owner's farm is released, so the next player of the folder starts clean.
+function View.Release(player, folder)
+	if user == player then user = nil end
+	for _, child in folder:GetChildren() do
+		local id = tonumber(child.Name:match("^Plot (%d+)$"))
+		if id and Plots.AdminTiles[id] then child:Destroy() end
+	end
+end
+
+-- Moves the admin to the south edge of the view, facing north.
+function View.Teleport(player)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root then return "Spawn in first." end
-	if not built or not built.Parent then built = build() end
-	local target = Vector3.new(ORIGIN.X, ORIGIN.Y + 4, ORIGIN.Z + 24)
+	if not root then return end
+	local target = (ORIGIN * CFrame.new(0, 4, -20)).Position
 	-- Make sure the new area is loaded before arriving.
 	pcall(player.RequestStreamAroundAsync, player, target)
-	if not player.Character or player.Character ~= character then return end
+	if player.Character ~= character then return end
 	character:PivotTo(CFrame.lookAt(target, target + Vector3.new(0, 0, -1)))
 	root.AssemblyLinearVelocity = Vector3.zero
-	return "Farm view: every crop, in order."
 end
 
 return View

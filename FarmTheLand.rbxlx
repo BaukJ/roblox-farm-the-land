@@ -1655,7 +1655,24 @@ for _,tile in Plots.Tiles do
 	end
 end
 
+-- Plots of the admin Farm view. They live apart from the farms&apos; tiles, which keep their IDs and count,
+-- but answer to Plots.Tiles[id]. A profile owns them only while data.AdminFarm is set for the session.
+Plots.AdminStart = 100001
+Plots.AdminTiles = {}
+setmetatable(Plots.Tiles,{__index=Plots.AdminTiles})
+local adminCount = 0
+function Plots.AddAdminTile(x,row)
+	local key=row..&quot;:&quot;..x
+	if Plots.Index[key] then return Plots.Index[key] end
+	adminCount+=1
+	local id=Plots.AdminStart+adminCount-1
+	Plots.AdminTiles[id]={X=x,Row=row,Height=0,Terrace=0,UnlockRank=0,Neighbors={},Admin=true}
+	Plots.Index[key]=id
+	return id
+end
+
 function Plots.Owns(data,id)
+	if Plots.AdminTiles[id] then return data.AdminFarm==true end
 	return id&lt;=data.Owned or data.ExtraPlots[tostring(id)]==true
 end
 
@@ -2368,6 +2385,79 @@ function Tutorial.RewardReady(data)
 end
 
 return Tutorial
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmViewLayout</string><ProtectedString name="Source">-- Layout of the admin &quot;Farm view&quot;: a bed for every crop, a row per category, in catalogue order.
+-- Everything is counted in tiles. Column is the tile&apos;s distance east of the middle, Line its distance
+-- north of the south edge. The beds become real plots (see Layout.Register), so crops can be watered,
+-- harvested and replanted there like on any farm.
+local Layout = {}
+
+-- Tiles across (and deep) for each category&apos;s beds. Larger crops widen their own bed and their row.
+Layout.Rows = {
+	{Category = &quot;Grains&quot;, Name = &quot;Grains&quot;, Tiles = 1},
+	{Category = &quot;Bushes&quot;, Name = &quot;Bushes&quot;, Tiles = 3},
+	{Category = &quot;Saplings&quot;, Name = &quot;Trees&quot;, Tiles = 4},
+}
+Layout.GapTiles = 1
+-- The default square a crop covers when planted, matching Plots.Footprint.
+local function footprintSize(crop)
+	if crop.Footprint then return crop.Footprint end
+	return crop.Category == &quot;Saplings&quot; and 3 or crop.Category == &quot;Bushes&quot; and 2 or 1
+end
+-- Plot rows used by the view start here; the farms use rows 1 to 33.
+Layout.FirstRow = 101
+
+function Layout.Build(catalog)
+	local rows, widest, line = {}, 0, 0
+	for _, definition in Layout.Rows do
+		local crops = catalog.Order[definition.Category]
+		local depth = definition.Tiles
+		for _, crop in crops do depth = math.max(depth, footprintSize(crop), crop.Footprint or 0) end
+		local width = -Layout.GapTiles
+		for _, crop in crops do width += math.max(definition.Tiles, crop.Footprint or 0) + Layout.GapTiles end
+		local row = {Name = definition.Name, Category = definition.Category, Depth = depth, Width = width, Line = line, Beds = {}}
+		local column = -math.floor(width / 2)
+		for _, crop in crops do
+			local tiles = math.max(definition.Tiles, crop.Footprint or 0)
+			local size = footprintSize(crop)
+			table.insert(row.Beds, {
+				Crop = crop, Tiles = tiles, Size = size, Column = column,
+				-- Beds are centred on their row&apos;s depth.
+				Line = line + math.floor((depth - tiles) / 2),
+			})
+			column += tiles + Layout.GapTiles
+		end
+		table.insert(rows, row)
+		widest = math.max(widest, width)
+		line += depth + Layout.GapTiles
+	end
+	return {Rows = rows, Width = widest, Depth = line - Layout.GapTiles}
+end
+
+-- Adds the view&apos;s tiles to Plots (once) and records each bed&apos;s tile ids and planting anchor.
+-- Plot X grows westward and Row northward, because the view faces north.
+function Layout.Register(Plots, catalog)
+	if Plots.AdminLayout then return Plots.AdminLayout end
+	local view = Layout.Build(catalog)
+	for _, row in view.Rows do
+		for _, bed in row.Beds do
+			bed.Ids = {}
+			for across = 0, bed.Tiles - 1 do
+				for deep = 0, bed.Tiles - 1 do
+					table.insert(bed.Ids, Plots.AddAdminTile(0 - (bed.Column + across), Layout.FirstRow + bed.Line + deep))
+				end
+			end
+			-- The anchor is the tile Plots.Footprint measures from, so the plant sits in the bed&apos;s middle.
+			local near = -math.floor((bed.Size - 1) / 2)
+			local inset = math.floor((bed.Tiles - bed.Size) / 2)
+			local minX = 0 - (bed.Column + bed.Tiles - 1)
+			bed.AnchorId = Plots.Index[(Layout.FirstRow + bed.Line + inset - near) .. &quot;:&quot; .. (minX + inset - near)]
+		end
+	end
+	Plots.AdminLayout = view
+	return view
+end
+
+return Layout
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ForestRules</string><ProtectedString name="Source">-- Pure shared event rules. Spider legs are bag items, never ores or mining XP.
 local Rules={LegStrength=4,LegValue=5,OrbCost=30,TorchCost=10,CorpseSeconds=300}
 function Rules.Hit(legs,damage,strength,free)
@@ -7700,7 +7790,7 @@ local function execute(player,action,value)
  elseif action==&quot;BuyLedge&quot; and Config.FarmMode then
   return require(script.Parent.FarmService).BuyLedge(player)
  elseif action==&quot;FarmView&quot; and Config.FarmMode then
-  return require(script.Parent.FarmView).Go(player)
+  return require(script.Parent.FarmService).FarmView(player)
  elseif action==&quot;Warp&quot; and Config.FarmMode then
   return require(script.Parent.FarmService).Warp(player)
  elseif action==&quot;CompleteTutorial&quot; then
@@ -9102,6 +9192,8 @@ local Shop = require(script.Parent.ShopService)
 local Quests = require(script.Parent.QuestService)
 local Visual = require(script.Parent.FarmVisuals)
 local Market = require(script.Parent.FarmMarket)
+local FarmView = require(script.Parent.FarmView)
+FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService(&quot;HttpService&quot;)
 local Analytics = game:GetService(&quot;AnalyticsService&quot;)
@@ -9159,6 +9251,8 @@ local function read(p)
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
+	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
+	data.AdminFarm=nil
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
 	data.BuyStallRank=Rules.Integer(data.BuyStallRank,Catalog.GlobalSaleMaxRank) and data.BuyStallRank or 0
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
@@ -9166,7 +9260,7 @@ local function read(p)
 	local extras={}
 	for key,value in data.ExtraPlots do
 		local id=tonumber(key)
-		if value==true and Plots.Tiles[id] and id&gt;data.Owned then extras[tostring(id)]=true end
+		if value==true and Plots.Tiles[id] and not Plots.AdminTiles[id] and id&gt;data.Owned then extras[tostring(id)]=true end
 	end
 	data.ExtraPlots=extras
 	data.PlotPurchases=nil
@@ -9358,7 +9452,7 @@ function Farms.Bind(p,folder,map)
 	end
 	for key,drop in data.Drops do
 		if type(key)~=&quot;string&quot; or type(drop)~=&quot;table&quot; or not Catalog.Item(drop.Key) or not Rules.Integer(drop.Count,1e9)
-			or drop.Count &lt;1 or not Plots.Tiles[drop.Plot] then data.Drops[key]=nil
+			or drop.Count &lt;1 or not Plots.Tiles[drop.Plot] or Plots.AdminTiles[drop.Plot] then data.Drops[key]=nil
 		else Visual.Drop(runtime,key,drop) end
 	end
 	for key,assigned in data.FarmerPlots do
@@ -9379,6 +9473,7 @@ function Farms.Release(p)
 	if not runtime then return end
 	resetPlotAppearance(runtime,true)
 	clear(runtime)
+	FarmView.Release(p,runtime.Folder)
 	active[p]=nil
 end
 
@@ -9567,6 +9662,50 @@ function Farms.Plant(p)
 	Tutorial.Planted(data,kind,entry)
 	logTutorial(p,data,before)
 	setState(p,runtime)
+end
+
+-- Admin Farm view: every crop planted fresh in its own bed, ready to water, harvest and replant.
+function Farms.FarmView(p)
+	local runtime=active[p]
+	if not runtime then return &quot;No farm is available.&quot; end
+	if not FarmView.Prepare(p,runtime.Folder) then return &quot;Farm view is in use by another admin.&quot; end
+	local data=runtime.Data
+	data.AdminFarm=true
+	-- Clear whatever is left of an earlier visit, then plant every bed.
+	for key in data.Crops do
+		local id=tonumber(key)
+		local entry=data.Crops[key]
+		local crop=id and Plots.AdminTiles[id] and Catalog.Crops[entry.Kind]
+		if crop then
+			for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) or {id} do
+				runtime.Occupied[index]=nil
+				local tile=cell(runtime,index)
+				tile:SetAttribute(&quot;PlantOccupied&quot;,nil)
+				tile:SetAttribute(&quot;CropAnchor&quot;,nil)
+				Market.WetPlot(tile,nil)
+				paint(runtime,index,&quot;Dirt&quot;)
+			end
+			if data.FarmerPlots[key] then assign(runtime,id,false) end
+			data.Crops[key]=nil
+			Visual.Crop(runtime,id,nil)
+		end
+	end
+	local now=workspace:GetServerTimeNow()
+	for _,row in FarmView.Layout().Rows do
+		for _,bed in row.Beds do
+			local crop,id=bed.Crop,bed.AnchorId
+			local footprint=id and Plots.Footprint(id,crop.Category,crop.Footprint)
+			if footprint then
+				local entry=newCrop(data,crop,now)
+				data.Crops[tostring(id)]=entry
+				occupy(runtime,id,footprint)
+				Visual.Crop(runtime,id,entry)
+			end
+		end
+	end
+	setState(p,runtime)
+	FarmView.Teleport(p)
+	return &quot;Farm view: every crop is freshly planted.&quot;
 end
 
 function Farms.Plot(p)
@@ -10022,18 +10161,20 @@ function Farms.Rebirth(p)
 end
 
 return Farms
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmView</string><ProtectedString name="Source">-- Admin tool: a field of every crop, fully grown, in catalogue order, north of the farms.
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmView</string><ProtectedString name="Source">-- Admin Farm view: real, fresh-planted plots for every crop, north of the farms (see FarmViewLayout).
+-- The plots live in the admin&apos;s own farm folder, so planting, watering and harvesting work as usual.
 local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
 local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
-local Woody = require(game.ReplicatedStorage.Mining.WoodyCropModel)
-local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
-local Layout = require(script.Parent.FarmViewLayout)
+local Layout = require(game.ReplicatedStorage.Mining.FarmViewLayout)
+local Market = require(script.Parent.FarmMarket)
 local View = {}
 
--- South edge of the view. The farms stay well inside this distance of the market.
-local ORIGIN = Vector3.new(0, 0, -560)
+local plotApi = {Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum}
+-- South edge of the view, centred east to west. The farms stay well inside this distance of the market.
+local ORIGIN = CFrame.new(0, 0, -560) * CFrame.Angles(0, math.pi, 0)
 local FLOOR_MARGIN = 40
-local built
+local world
+local user
 
 local function part(parent, name, size, frame, color, material)
 	local item = Instance.new(&quot;Part&quot;)
@@ -10069,103 +10210,108 @@ local function sign(parent, position, title, subtitle, width)
 	label.Parent = gui
 end
 
-local function build()
-	local layout = Layout.Build(Catalog, Plots.Size)
-	local tile = Plots.Size
+-- Where a plot&apos;s top surface sits: X counts westward and Row northward from the origin.
+local function topFrame(tile)
+	return ORIGIN * CFrame.new(tile.X * Plots.Size, 0, (tile.Row - Layout.FirstRow + .5) * Plots.Size)
+end
+
+-- The same plot the market bakes for each farm, at the tile&apos;s place in the view.
+local function buildPlot(folder, id)
+	local tile = Plots.Tiles[id]
+	local size = Plots.Size
+	local edgeDepth, edgeWidth, radius = .18, .14, .4
+	local height = tile.Height + .4 - edgeDepth
+	local top = topFrame(tile)
+	local cell = part(folder, &quot;Plot &quot; .. id, Vector3.new(size, height, size), top * CFrame.new(0, -edgeDepth - height / 2, 0),
+		Color3.fromHex(&quot;87A268&quot;), Enum.Material.Grass)
+	cell:SetAttribute(&quot;PlotId&quot;, id)
+	local surfaceSize = size - edgeWidth * 2
+	local cap = top * CFrame.new(0, -edgeDepth / 2, 0)
+	local function topPiece(name, pieceSize, frame, shape)
+		local piece = part(cell, name, pieceSize, cap * frame, Color3.fromHex(&quot;87A268&quot;), Enum.Material.Grass)
+		if shape then piece.Shape = shape end
+		piece.CastShadow = name == &quot;PlotSurface&quot;
+		piece:SetAttribute(&quot;PlotId&quot;, id)
+		piece:SetAttribute(&quot;PlotTop&quot;, true)
+	end
+	topPiece(&quot;PlotSurface&quot;, Vector3.new(surfaceSize - 2 * radius, edgeDepth, surfaceSize), CFrame.new())
+	for _, side in {-1, 1} do
+		local x = side * (surfaceSize / 2 - radius)
+		topPiece(&quot;Rounded edge&quot;, Vector3.new(radius, edgeDepth, surfaceSize - 2 * radius), CFrame.new(x + side * radius / 2, 0, 0))
+		for _, endSign in {-1, 1} do
+			local z = endSign * (surfaceSize / 2 - radius)
+			topPiece(&quot;Rounded corner&quot;, Vector3.new(edgeDepth, radius * 2, radius * 2), CFrame.new(x, -.012, z) * CFrame.Angles(0, 0, math.pi / 2), Enum.PartType.Cylinder)
+		end
+	end
+	Market.PaintPlot(cell, &quot;Dirt&quot;, plotApi)
+	return cell
+end
+
+-- The ground and signs are shared and built once.
+local function buildWorld(view)
 	local root = Instance.new(&quot;Folder&quot;)
 	root.Name = &quot;FarmView&quot;
-	local floorWidth, floorDepth = layout.Width + FLOOR_MARGIN * 2, layout.Depth + FLOOR_MARGIN * 2 + 20
-	-- The slab&apos;s top is the ground the beds sit on; its centre is half the view north of the south edge.
-	local floor = part(root, &quot;Farm view ground&quot;, Vector3.new(floorWidth, 2, floorDepth),
-		CFrame.new(ORIGIN.X, ORIGIN.Y - 1, ORIGIN.Z - layout.Depth / 2 + 10), Color3.fromHex(&quot;5E8F45&quot;), Enum.Material.Grass)
-	floor.Name = &quot;Farm view ground&quot;
-	local ground = ORIGIN.Y
-	for _, row in layout.Rows do
-		sign(root, Vector3.new(ORIGIN.X - row.Width / 2 - 8, ground, ORIGIN.Z - row.South - tile / 2), row.Name:upper(), nil, 200)
+	local size = Plots.Size
+	local floorWidth, floorDepth = (view.Width + 2) * size + FLOOR_MARGIN * 2, (view.Depth + 2) * size + FLOOR_MARGIN * 2
+	-- The slab&apos;s top sits just under the plots&apos; bottoms; its middle is halfway up the view.
+	part(root, &quot;Farm view ground&quot;, Vector3.new(floorWidth, 2, floorDepth),
+		ORIGIN * CFrame.new(0, -1.5, (view.Depth * size) / 2 - 10), Color3.fromHex(&quot;5E8F45&quot;), Enum.Material.Grass)
+	local function point(column, line)
+		return (ORIGIN * CFrame.new(-column * size, 0, line * size)).Position
+	end
+	for _, row in view.Rows do
+		sign(root, point(-math.floor(row.Width / 2) - 1.5, row.Line + row.Depth / 2), row.Name:upper(), nil, 200)
 		for _, bed in row.Beds do
-			local crop = bed.Crop
-			local center = Vector3.new(ORIGIN.X + bed.X, ground, ORIGIN.Z - bed.North)
-			local folder = Instance.new(&quot;Folder&quot;)
-			folder.Name = crop.Id
-			folder.Parent = root
-			for column = 0, bed.Tiles - 1 do
-				for line = 0, bed.Tiles - 1 do
-					local offset = Vector3.new((column - (bed.Tiles - 1) / 2) * tile, 0, (line - (bed.Tiles - 1) / 2) * tile)
-					part(folder, &quot;Farmland&quot;, Vector3.new(tile - .3, .4, tile - .3), CFrame.new(center + offset + Vector3.new(0, .2, 0)),
-						Color3.fromHex(&quot;6B4630&quot;), Enum.Material.Ground)
-				end
-			end
-			local model = Instance.new(&quot;Model&quot;)
-			model.Name = crop.Produce
-			local top = center + Vector3.new(0, .4, 0)
-			if crop.Category == &quot;Grains&quot; then
-				Grain.Field(model, crop, top)
-			else
-				Woody.Plant(model, crop, CFrame.new(top), true)
-			end
-			model.Parent = folder
-			-- The sign stands in the gap just in front (south) of the bed.
-			local front = center + Vector3.new(0, 0, bed.Tiles * tile / 2 + tile * .5)
-			sign(folder, front, crop.Produce, &quot;◉ &quot; .. Catalog.FormatCoins(crop.Price))
+			sign(root, point(bed.Column + (bed.Tiles - 1) / 2, bed.Line - .5), bed.Crop.Produce, &quot;◉ &quot; .. Catalog.FormatCoins(bed.Crop.Price))
 		end
 	end
 	root.Parent = workspace
-	return root, layout
+	return root
 end
 
--- Builds the field once, then moves the admin to its south edge, facing north.
-function View.Go(player)
+function View.Layout()
+	return Layout.Register(Plots, Catalog)
+end
+
+-- Builds (or reuses) the plots in this farm folder. Returns false if another admin is using the view.
+function View.Prepare(player, folder)
+	if user and user ~= player and user.Parent then return false end
+	user = player
+	local view = View.Layout()
+	if not world or not world.Parent then world = buildWorld(view) end
+	for _, row in view.Rows do
+		for _, bed in row.Beds do
+			for _, id in bed.Ids do
+				if not folder:FindFirstChild(&quot;Plot &quot; .. id) then buildPlot(folder, id) end
+			end
+		end
+	end
+	return true
+end
+
+-- Removes the plots when their owner&apos;s farm is released, so the next player of the folder starts clean.
+function View.Release(player, folder)
+	if user == player then user = nil end
+	for _, child in folder:GetChildren() do
+		local id = tonumber(child.Name:match(&quot;^Plot (%d+)$&quot;))
+		if id and Plots.AdminTiles[id] then child:Destroy() end
+	end
+end
+
+-- Moves the admin to the south edge of the view, facing north.
+function View.Teleport(player)
 	local character = player.Character
 	local root = character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	if not root then return &quot;Spawn in first.&quot; end
-	if not built or not built.Parent then built = build() end
-	local target = Vector3.new(ORIGIN.X, ORIGIN.Y + 4, ORIGIN.Z + 24)
+	if not root then return end
+	local target = (ORIGIN * CFrame.new(0, 4, -20)).Position
 	-- Make sure the new area is loaded before arriving.
 	pcall(player.RequestStreamAroundAsync, player, target)
-	if not player.Character or player.Character ~= character then return end
+	if player.Character ~= character then return end
 	character:PivotTo(CFrame.lookAt(target, target + Vector3.new(0, 0, -1)))
 	root.AssemblyLinearVelocity = Vector3.zero
-	return &quot;Farm view: every crop, in order.&quot;
 end
 
 return View
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmViewLayout</string><ProtectedString name="Source">-- Pure layout for the admin &quot;Farm view&quot;: one bed per crop, a row per category, in catalogue order.
--- Distances are in studs. X runs east; North is the distance north of the south edge of the view.
-local Layout = {}
-
--- Tiles across (and deep) for each category&apos;s beds. Larger crops widen their own bed and their row.
-Layout.Rows = {
-	{Category = &quot;Grains&quot;, Name = &quot;Grains&quot;, Tiles = 1},
-	{Category = &quot;Bushes&quot;, Name = &quot;Bushes&quot;, Tiles = 3},
-	{Category = &quot;Saplings&quot;, Name = &quot;Trees&quot;, Tiles = 4},
-}
-Layout.GapTiles = 1
-
-function Layout.Build(catalog, tile)
-	local gap = Layout.GapTiles * tile
-	local rows, widest, north = {}, 0, 0
-	for _, definition in Layout.Rows do
-		local crops = catalog.Order[definition.Category]
-		local tiles = definition.Tiles
-		for _, crop in crops do tiles = math.max(tiles, crop.Footprint or 0) end
-		local depth = tiles * tile
-		local width = -gap
-		for _, crop in crops do width += math.max(definition.Tiles, crop.Footprint or 0) * tile + gap end
-		local row = {Name = definition.Name, Category = definition.Category, Depth = depth, Width = width, South = north, Beds = {}}
-		local x = -width / 2
-		for _, crop in crops do
-			local size = math.max(definition.Tiles, crop.Footprint or 0)
-			table.insert(row.Beds, {Crop = crop, Tiles = size, X = x + size * tile / 2, North = north + depth / 2})
-			x += size * tile + gap
-		end
-		table.insert(rows, row)
-		widest = math.max(widest, width)
-		north += depth + gap
-	end
-	return {Rows = rows, Width = widest, Depth = north - gap}
-end
-
-return Layout
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmVisuals</string><ProtectedString name="Source">local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
 local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
 local cans=require(game.ReplicatedStorage.Mining.Config).FarmWateringCans
@@ -20076,6 +20222,7 @@ local Trail=require(Shared.TutorialTrail)
 local Route=require(Shared.TutorialRoute)
 local Plots=require(Shared.FarmPlots)
 local Catalog=require(Shared.FarmCatalog)
+require(Shared.FarmViewLayout).Register(Plots,Catalog)
 local Tutorial=require(Shared.FarmTutorial)
 local TutorialCard=require(Shared.TutorialCard)
 local Audio=require(Shared.Audio)

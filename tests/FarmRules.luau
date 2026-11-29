@@ -413,26 +413,42 @@ assert(gemTree and gemTree.Candy and gemTree.Gem and gemTree.Footprint==4 and ge
 assert(gemTree.Grow==3600 and gemTree.Ripen==300 and gemTree.Harvests==50 and gemTree.GemYield==20)
 assert(Catalog.Item("Seed:ChristmasGemTree")==gemTree and Catalog.Plantable("Seed:ChristmasGemTree")==gemTree)
 assert(#Plots.Footprint(Plots.Index["2:0"],gemTree.Category,gemTree.Footprint)==16)
--- Admin Farm view: one bed per crop, grains then bushes then trees, in catalogue order, no overlaps.
+-- Admin Farm view: real plots for every crop, grains then bushes then trees, in catalogue order.
 do
 	local Layout=require("../src/FarmViewLayout")
-	local view=Layout.Build(Catalog,Plots.Size)
+	local baseCount,baseIndex=#Plots.Tiles,0
+	for _ in Plots.Index do baseIndex+=1 end
+	local view=Layout.Register(Plots,Catalog)
+	assert(Layout.Register(Plots,Catalog)==view,"registering twice changes nothing")
+	assert(#Plots.Tiles==baseCount and #Plots.UnlockOrder==baseCount,"the farms' own tiles keep their IDs and count")
 	assert(#view.Rows==3 and view.Rows[1].Category=="Grains" and view.Rows[2].Category=="Bushes" and view.Rows[3].Category=="Saplings")
-	assert(view.Rows[1].Depth==Plots.Size and view.Rows[2].Depth==3*Plots.Size and view.Rows[3].Depth==4*Plots.Size)
+	assert(view.Rows[1].Depth==1 and view.Rows[2].Depth==3 and view.Rows[3].Depth==4)
+	local claimed={}
 	for _,row in view.Rows do
 		local crops=Catalog.Order[row.Category]
 		assert(#row.Beds==#crops)
 		local previousEdge=-math.huge
 		for index,bed in row.Beds do
 			assert(bed.Crop==crops[index],"beds follow catalogue order")
-			local left=bed.X-bed.Tiles*Plots.Size/2
-			assert(left>previousEdge,"beds in a row never overlap")
-			previousEdge=bed.X+bed.Tiles*Plots.Size/2
-			assert(bed.Tiles*Plots.Size<=row.Depth)
+			assert(bed.Column>previousEdge,"beds in a row never overlap")
+			previousEdge=bed.Column+bed.Tiles-1
+			assert(#bed.Ids==bed.Tiles*bed.Tiles)
+			for _,id in bed.Ids do
+				assert(not claimed[id] and id>=Plots.AdminStart and Plots.Tiles[id].Admin)
+				claimed[id]=true
+			end
+			-- Planting where the bed's anchor says must fit the crop's footprint inside its own bed.
+			local footprint=Plots.Footprint(bed.AnchorId,bed.Crop.Category,bed.Crop.Footprint)
+			assert(footprint,bed.Crop.Id.." fits its bed")
+			for _,id in footprint do assert(table.find(bed.Ids,id),bed.Crop.Id.." stays inside its bed") end
+			assert(#footprint==bed.Size*bed.Size or bed.Crop.Category=="Grains")
 		end
-		assert(math.abs(row.Beds[1].X-row.Beds[1].Tiles*Plots.Size/2+row.Width/2)<.001)
 	end
-	assert(view.Rows[3].South>=view.Rows[2].South+view.Rows[2].Depth and view.Rows[2].South>=view.Rows[1].South+view.Rows[1].Depth)
+	assert(view.Rows[2].Line>=view.Rows[1].Line+view.Rows[1].Depth and view.Rows[3].Line>=view.Rows[2].Line+view.Rows[2].Depth)
 	assert(view.Rows[3].Beds[#view.Rows[3].Beds].Crop==Catalog.Crops.EclipseTree)
+	-- Admin plots belong to a profile only while the session sets AdminFarm.
+	local adminTile=view.Rows[1].Beds[1].AnchorId
+	assert(not Plots.Owns({Owned=Plots.Start,ExtraPlots={}},adminTile) and Plots.Owns({Owned=Plots.Start,ExtraPlots={},AdminFarm=true},adminTile))
+	assert(Plots.Owns({Owned=Plots.Start,ExtraPlots={},AdminFarm=true},1) and not Plots.Owns({Owned=1,ExtraPlots={},AdminFarm=true},2))
 end
 print("PASS: 10-coin wheat start, exponential crop catalogue, candy crops, terraces, 3×3 and 4×4 tree footprints, and rebirth pricing")

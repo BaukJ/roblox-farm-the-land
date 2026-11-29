@@ -47,7 +47,7 @@ local function execute(player,action,value)
  elseif action=="BuyLedge" and Config.FarmMode then
   return require(script.Parent.FarmService).BuyLedge(player)
  elseif action=="FarmView" and Config.FarmMode then
-  return require(script.Parent.FarmView).Go(player)
+  return require(script.Parent.FarmService).FarmView(player)
  elseif action=="Warp" and Config.FarmMode then
   return require(script.Parent.FarmService).Warp(player)
  elseif action=="CompleteTutorial" then
