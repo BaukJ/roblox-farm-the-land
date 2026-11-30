@@ -1,6 +1,6 @@
 ## 30 November 2026 - Warehouse gem artwork
 
-- `assets/gem-packs/Warehouse.png` (512px) is a polished 3D gem-vault illustration matching the Pile, Bag and Chest artwork. The Creator Dashboard form is staged with this image, the 30,000 Gem description and 2,000 Robux price. Create the product and set its ID in `CommerceConfig.Products.GemWarehouse.Id` to finish the Roblox wiring.
+- `assets/gem-packs/Warehouse.png` (512px) is a polished 3D gem-vault illustration matching the Pile, Bag and Chest artwork. Farm's Roblox developer product `3737866047` is Warehouse of Gems: 30,000 Gems for 2,000 Robux, on sale with managed pricing disabled. The uploaded icon is In Review; Roblox may not show it until moderation completes. `CommerceConfig.Products.GemWarehouse.Id` is wired to the new ID. The Farm script sync reached Studio and the cloud draft was saved as place version 148; the tracked place was rebuilt too.
 
 ## 28 November 2026 - Warehouse art, can card colours, Emberforge
 
@@ -12,7 +12,7 @@
 - Pip (`MerchantsService`, `Merchants.client`) now sells two watering cans, the same for every player and every server: `Catalog.PedlarOffer(hour,order)` seeds from the hour. One is traded for a stack of one crop or fruit (any crop, so it may be one the player cannot grow yet) and is always one of the first five cans (counts 5, 8, 10, 12, 15 by can); the other is any of the ten cans at half the Gem price. Pip visits for 30 minutes at the start of every hour (`CommerceConfig.Pedlar`). The server only accepts the offered half-price can.
 - Can ladder (`Config.lua`): 1.5×/10 uses/1 min, 1.6×/25/2 min, then up to 10×/50/10 min on the Aurora can; multipliers never fall, nothing above 50 uses or 10 minutes, and total effect (uses × (multiplier − 1) × duration) rises every can. `tests/CanStats.luau` checks it. The seasonal Christmas can (30 uses, 3×, 5 min) was left alone.
 - Coin colours: `UI.GoldText` only knew k/m/b/t, so amounts like 1no lost their suffix colour. It now covers q, qi, sx, sp, oc, no and dc.
-- Gem warehouse: `GemWarehouse` (30,000 Gems, 2,000 Robux) is in `CommerceConfig` and listed last in the Gems view, with its own building artwork in `UI.Preview`. The card says "Coming soon" until the Roblox product ID is set. Still to do: create the developer product, put its ID in `CommerceConfig.Products.GemWarehouse.Id`, upload product artwork if wanted, and check the four-card Gems list on a phone.
+- Gem warehouse: `GemWarehouse` (30,000 Gems, 2,000 Robux) is in `CommerceConfig` and listed last in the Gems view, with its own building artwork in `UI.Preview`. At this point the card said "Coming soon" until the Roblox product existed. Product `3737866047` was created on 30 November 2026; its icon moderation is pending.
 - Floor coins are worth 1 (`FarmCoinScale=1`; it was 10).
 
 ## 28 November 2026 - Farm tutorial checklist and welcome card

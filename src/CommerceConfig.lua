@@ -10,8 +10,7 @@ return {
   GemPile={Id=3737214562,Robux=10,Gems=100,Name="Pile of Gems"},
   GemBag={Id=3737214607,Robux=45,Gems=500,Name="Bag of Gems"},
   GemChest={Id=3737214627,Robux=200,Gems=2500,Name="Chest of Gems"},
-  -- Create the 2000 Robux developer product, then put its ID here.
-  GemWarehouse={Id=0,Robux=2000,Gems=30000,Name="Warehouse of Gems"},
+  GemWarehouse={Id=3737866047,Robux=2000,Gems=30000,Name="Warehouse of Gems"},
   Emberfang={Id=0,GemPrice=100,Pickaxe=true},
   Stormreaver={Id=0,GemPrice=200,Pickaxe=true},
   Venomspire={Id=0,GemPrice=350,Pickaxe=true},
