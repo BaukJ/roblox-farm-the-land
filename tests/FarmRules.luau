@@ -475,4 +475,30 @@ do
 	assert(not Plots.Owns({Owned=Plots.Start,ExtraPlots={}},adminTile) and Plots.Owns({Owned=Plots.Start,ExtraPlots={},AdminFarm=true},adminTile))
 	assert(Plots.Owns({Owned=Plots.Start,ExtraPlots={},AdminFarm=true},1) and not Plots.Owns({Owned=1,ExtraPlots={},AdminFarm=true},2))
 end
+-- Pip's offers: the same for everyone, the traded can is one of the first five, the half-price can is any.
+do
+	local order={}
+	for index=1,10 do table.insert(order,"Can"..index) end
+	local first=Catalog.PedlarOffer(481234,order)
+	local again=Catalog.PedlarOffer(481234,order)
+	assert(first.TradeCan==again.TradeCan and first.Crop==again.Crop and first.Count==again.Count and first.HalfCan==again.HalfCan)
+	local trades,halves,crops,categories,changed={},{},{},{},false
+	for seed=1,5000 do
+		local offer=Catalog.PedlarOffer(seed,order)
+		local index=table.find(order,offer.TradeCan)
+		assert(index and index<=5,"traded can is one of the first five")
+		assert(offer.Count==Catalog.PedlarTradeCounts[index])
+		assert(Catalog.Crops[offer.Crop] and not Catalog.Crops[offer.Crop].Candy)
+		assert(table.find(order,offer.HalfCan))
+		trades[offer.TradeCan]=true;halves[offer.HalfCan]=true;crops[offer.Crop]=true
+		categories[Catalog.Crops[offer.Crop].Category]=true
+		if seed>1 and offer.TradeCan~=Catalog.PedlarOffer(seed-1,order).TradeCan then changed=true end
+	end
+	local function size(set) local n=0;for _ in set do n+=1 end;return n end
+	assert(size(trades)==5 and size(halves)==10,"every first-five can can be traded and every can can be half price")
+	assert(size(crops)>=50 and size(categories)==3 and changed,"any crop or fruit can be asked for, and each hour differs")
+	local both=false
+	for seed=1,5000 do local offer=Catalog.PedlarOffer(seed,order);if offer.TradeCan==offer.HalfCan then both=true;break end end
+	assert(both,"the half-price can may be the traded one")
+end
 print("PASS: 10-coin wheat start, exponential crop catalogue, candy crops, terraces, 3×3 and 4×4 tree footprints, and rebirth pricing")

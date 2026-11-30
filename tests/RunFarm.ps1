@@ -8,6 +8,8 @@ try {
         & .tools/luau/luau-compile.exe --null $file.FullName | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Luau compile failed for $($file.FullName)" }
     }
+    & .tools/lune/lune.exe run tests/CanStats.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Watering can checks failed' }
     & .tools/lune/lune.exe run tests/CropModels.luau
     if ($LASTEXITCODE -ne 0) { throw 'Crop model checks failed' }
     & .tools/lune/lune.exe run tests/BakedFarmMarket.luau

@@ -69,12 +69,14 @@ local function farmOffers(gems)
     if current and current.Farm then remotes.MerchantRequest:FireServer(isTrade and "TradeCan" or "BuyCan",current.Encounter,key) end
    end,key)
    row.LayoutOrder=order
-   text.Text=isTrade and "Crop trade\n"..can.Name or can.Name.."\n"..can.Uses.." uses"
+   local seconds=can.Duration
+   local details=can.Uses.." uses • "..can.Multiplier.."× for "..(seconds%60==0 and seconds/60 .."m" or seconds.."s")
+   text.Text=(isTrade and "Crop trade: " or "")..can.Name.."\n"..details
    cost.RichText=true
    table.insert(farmRows,{Row=row,Cost=cost,Can=can,Trade=isTrade})
   end
   if trade then add(trade.Can,true,0) end
-  for i,key in Supplies.FarmWateringOrder do add(key,false,i) end
+  if current.HalfCan then add(current.HalfCan,false,1) end
   farmCards.CanvasPosition=Vector2.zero
  end
  local free=Progression.Capacity(player)-Rules.BagUsed(player)

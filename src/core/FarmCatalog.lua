@@ -224,20 +224,28 @@ local christmasGemTree={Id="ChristmasGemTree",Category="Saplings",Name="Christma
 Catalog.Crops.ChristmasGemTree=christmasGemTree
 table.insert(Catalog.Order.Candy,christmasGemTree)
 
-function Catalog.PedlarTrade(coins,level,gems,choose)
-	local budget=math.max(60,math.max(0,coins)*.22+math.max(0,level-1)*100)
-	local candidates={}
-	for _,category in {"Grains","Bushes","Saplings"} do
-		for _,crop in Catalog.Order[category] do
-			local unit=Catalog.UnitPrice(crop)
-			if crop.Price<=budget and unit*3<=budget then table.insert(candidates,crop) end
-		end
+-- Pip's two watering can offers. They depend only on the seed (the hour), so every player on every
+-- server sees the same two. The first can is traded for a stack of one crop and is always one of the
+-- first TradeCans cans, so the rest of the cans need Gems. The second is any can at half price.
+Catalog.PedlarTradeCans=5
+Catalog.PedlarTradeCounts={5,8,10,12,15}
+function Catalog.PedlarOffer(seed,canOrder)
+	local state=(math.floor(seed)*7919+13)%2147483646+1
+	local function roll(limit)
+		state=state*48271%2147483647
+		return 1+state%limit
 	end
-	table.sort(candidates,function(a,b) return a.Price==b.Price and a.Id<b.Id or a.Price<b.Price end)
-	local first=math.max(1,#candidates-3)
-	local crop=candidates[choose(first,#candidates)]
-	local count=math.clamp(math.ceil(budget*.35*math.sqrt(gems/100)/Catalog.UnitPrice(crop)),3,24)
-	return crop.Id,count
+	roll(1000)
+	local crops={}
+	for _,category in {"Grains","Bushes","Saplings"} do
+		for _,crop in Catalog.Order[category] do table.insert(crops,crop) end
+	end
+	local tradeIndex=roll(math.min(Catalog.PedlarTradeCans,#canOrder))
+	local crop=crops[roll(#crops)]
+	return {
+		TradeCan=canOrder[tradeIndex],Crop=crop.Id,Count=Catalog.PedlarTradeCounts[tradeIndex],
+		HalfCan=canOrder[roll(#canOrder)],
+	}
 end
 
 function Catalog.CropTime(now,wetAt,source)

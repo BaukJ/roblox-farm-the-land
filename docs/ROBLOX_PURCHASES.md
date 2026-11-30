@@ -1,5 +1,7 @@
 # Gem purchases and travelling merchants
 
+Farm the Land also lists a fourth pack, the Warehouse of Gems: 30,000 Gems for 2,000 Robux. Its code is complete (`CommerceConfig.Products.GemWarehouse`, shown last in the Gems view, credited by the same receipt path as the other packs). It needs a developer product created in the Roblox creator dashboard with a 2,000 Robux price; paste that product ID into `GemWarehouse.Id` and the "Coming soon" label becomes the live price. Artwork for the store listing is not in `assets/gem-packs` yet.
+
 The current game sells three Gem packs for Robux. Pile grants 100 Gems for 10 Robux, Bag grants 500 for 45, and Chest grants 2,500 for 200. Their 512px artwork is in `assets/gem-packs`. Gem pack receipts credit the saved wallet exactly once. The wallet and permanent Gem unlocks survive gameplay reset. All former in-game Robux offers now use the ten Gems per former Robux, and special pickaxes cost 100–1,000 Gems. The sections below record the legacy listings and receipt compatibility.
 
 Mining Valley place v467 and all three Gem listings were published on 13 November 2026. Managed pricing is disabled.

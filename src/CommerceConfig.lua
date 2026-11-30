@@ -5,11 +5,13 @@ return {
   SecondPouch={Id=0,GemPrice=1000,Name="Second bag • unlock"},
   DoubleShelves={Id=0,GemPrice=5000,Name="Double warehouse shelves"},
  },
- GemPackOrder={"GemPile","GemBag","GemChest"},
+ GemPackOrder={"GemPile","GemBag","GemChest","GemWarehouse"},
  Products={
   GemPile={Id=3737214562,Robux=10,Gems=100,Name="Pile of Gems"},
   GemBag={Id=3737214607,Robux=45,Gems=500,Name="Bag of Gems"},
   GemChest={Id=3737214627,Robux=200,Gems=2500,Name="Chest of Gems"},
+  -- Create the 2000 Robux developer product, then put its ID here.
+  GemWarehouse={Id=0,Robux=2000,Gems=30000,Name="Warehouse of Gems"},
   Emberfang={Id=0,GemPrice=100,Pickaxe=true},
   Stormreaver={Id=0,GemPrice=200,Pickaxe=true},
   Venomspire={Id=0,GemPrice=350,Pickaxe=true},
@@ -28,7 +30,8 @@ return {
   GoldChest={Id=0,GemPrice=1000,Name="Dwarf's gold chest"},
  },
  DrinkUses=4,
- Pedlar={Interval=1200,Duration=300},
+ -- Pip visits for the first half of every hour, on the hour.
+ Pedlar={Interval=3600,Duration=1800},
  Dwarf={Interval=3600,Duration=300,Speed=6},
  TalkRange=11,LeaveRange=18,
 }

@@ -697,11 +697,13 @@ return {
   SecondPouch={Id=0,GemPrice=1000,Name=&quot;Second bag • unlock&quot;},
   DoubleShelves={Id=0,GemPrice=5000,Name=&quot;Double warehouse shelves&quot;},
  },
- GemPackOrder={&quot;GemPile&quot;,&quot;GemBag&quot;,&quot;GemChest&quot;},
+ GemPackOrder={&quot;GemPile&quot;,&quot;GemBag&quot;,&quot;GemChest&quot;,&quot;GemWarehouse&quot;},
  Products={
   GemPile={Id=3737214562,Robux=10,Gems=100,Name=&quot;Pile of Gems&quot;},
   GemBag={Id=3737214607,Robux=45,Gems=500,Name=&quot;Bag of Gems&quot;},
   GemChest={Id=3737214627,Robux=200,Gems=2500,Name=&quot;Chest of Gems&quot;},
+  -- Create the 2000 Robux developer product, then put its ID here.
+  GemWarehouse={Id=0,Robux=2000,Gems=30000,Name=&quot;Warehouse of Gems&quot;},
   Emberfang={Id=0,GemPrice=100,Pickaxe=true},
   Stormreaver={Id=0,GemPrice=200,Pickaxe=true},
   Venomspire={Id=0,GemPrice=350,Pickaxe=true},
@@ -720,7 +722,8 @@ return {
   GoldChest={Id=0,GemPrice=1000,Name=&quot;Dwarf&apos;s gold chest&quot;},
  },
  DrinkUses=4,
- Pedlar={Interval=1200,Duration=300},
+ -- Pip visits for the first half of every hour, on the hour.
+ Pedlar={Interval=3600,Duration=1800},
  Dwarf={Interval=3600,Duration=300,Speed=6},
  TalkRange=11,LeaveRange=18,
 }
@@ -753,7 +756,9 @@ return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">-- Farm the Land: the shared base configuration plus Farm&apos;s own settings.
 local Config=require(script.Parent.BaseConfig)
 local farm={
- FarmMode=true, FarmCoinScale=10,
+ FarmMode=true,
+ -- Coins on the village floor are worth this many coins each.
+ FarmCoinScale=1,
  -- The tutorial checklist at the top left, in the order of FarmTutorial&apos;s steps.
  ChecklistSteps={
   {Text=&quot;Buy wheat seeds at the Buy stall&quot;},
@@ -772,8 +777,8 @@ local farm={
  -- Every can a player can carry, including ones sold outside the Items stall.
  FarmWateringBagOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;,&quot;ChristmasWateringCanUses&quot;},
  FarmWateringCans={
-  WateringCanUses={Name=&quot;Watering Can&quot;,Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.67,PreviewScale=.96,Body=&quot;3A9A8D&quot;,Trim=&quot;53BAA2&quot;,Water=&quot;8CD8F0&quot;,Aura=&quot;8CD8F0&quot;,GroundEffect=&quot;Damp&quot;,Form=&quot;Classic&quot;},
-  LargeWateringCanUses={Name=&quot;Large Watering Can&quot;,Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.99,PreviewScale=1.18,Body=&quot;376E98&quot;,Trim=&quot;59A8C5&quot;,Water=&quot;75CAF5&quot;,GroundEffect=&quot;Droplets&quot;,Aura=&quot;75CAF2&quot;,Form=&quot;Reservoir&quot;},
+  WateringCanUses={Name=&quot;Watering Can&quot;,Gems=100,Uses=10,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body=&quot;3A9A8D&quot;,Trim=&quot;53BAA2&quot;,Water=&quot;8CD8F0&quot;,Aura=&quot;8CD8F0&quot;,GroundEffect=&quot;Damp&quot;,Form=&quot;Classic&quot;},
+  LargeWateringCanUses={Name=&quot;Large Watering Can&quot;,Gems=250,Uses=25,Multiplier=1.6,Duration=120,Scale=.99,PreviewScale=1.18,Body=&quot;376E98&quot;,Trim=&quot;59A8C5&quot;,Water=&quot;75CAF5&quot;,GroundEffect=&quot;Droplets&quot;,Aura=&quot;75CAF2&quot;,Form=&quot;Reservoir&quot;},
   ChristmasWateringCanUses={Name=&quot;Christmas Watering Can&quot;,CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body=&quot;F2F5F8&quot;,Trim=&quot;C9283A&quot;,Water={&quot;FFFFFF&quot;,&quot;EEF6FF&quot;,&quot;DCEAF7&quot;},GroundEffect=&quot;Snow&quot;,Snow=true},
  },
  -- Jingles the Elf&apos;s seasonal shop, paid in candy canes.
@@ -795,14 +800,14 @@ Config.StudioProfileDataStore=&quot;FarmTheLand_Studio_v1&quot;
 Config.WealthDataStore=&quot;FarmTheLand_WealthCents_v1&quot;
 -- Regular cans are available at Items and travel with Pip. Seasonal stock stays separate.
 local canStyles={
- {&quot;CopperBloom&quot;,&quot;Copper Bloom&quot;,420,24,2.6,180,&quot;B3613A&quot;,&quot;F5CC72&quot;,&quot;FFAF65&quot;,&quot;Bloom&quot;,.93},
- {&quot;Frostglass&quot;,&quot;Frostglass&quot;,600,28,2.7,195,&quot;4584A4&quot;,&quot;C5F5F4&quot;,&quot;8DE9FF&quot;,&quot;Crystal&quot;,.91},
- {&quot;JadeLotus&quot;,&quot;Jade Lotus&quot;,800,32,2.8,210,&quot;29836A&quot;,&quot;C2E183&quot;,&quot;6CF5AA&quot;,&quot;Lotus&quot;,.96},
- {&quot;Emberforge&quot;,&quot;Emberforge&quot;,1050,28,3,210,&quot;663644&quot;,&quot;EF8150&quot;,&quot;FF7949&quot;,&quot;Forge&quot;,.98},
- {&quot;LavenderMist&quot;,&quot;Lavender Mist&quot;,1350,36,3,240,&quot;765BAA&quot;,&quot;E9B6F2&quot;,&quot;CF97FF&quot;,&quot;Mist&quot;,.95},
- {&quot;Sunspire&quot;,&quot;Sunspire&quot;,1700,32,3.2,240,&quot;D28C39&quot;,&quot;FFED8D&quot;,&quot;FFDD6E&quot;,&quot;Sun&quot;,1},
- {&quot;Stormcoil&quot;,&quot;Stormcoil&quot;,2100,38,3.4,255,&quot;38455E&quot;,&quot;8BEDFE&quot;,&quot;6E98FF&quot;,&quot;Coil&quot;,1},
- {&quot;Aurora&quot;,&quot;Aurora&quot;,2600,42,3.6,270,&quot;443672&quot;,&quot;68E8D3&quot;,&quot;EF8BFF&quot;,&quot;Aurora&quot;,1.02},
+ {&quot;CopperBloom&quot;,&quot;Copper Bloom&quot;,420,40,1.6,240,&quot;B3613A&quot;,&quot;F5CC72&quot;,&quot;FFAF65&quot;,&quot;Bloom&quot;,.93},
+ {&quot;Frostglass&quot;,&quot;Frostglass&quot;,600,35,2,240,&quot;4584A4&quot;,&quot;C5F5F4&quot;,&quot;8DE9FF&quot;,&quot;Crystal&quot;,.91},
+ {&quot;JadeLotus&quot;,&quot;Jade Lotus&quot;,800,45,2,300,&quot;29836A&quot;,&quot;C2E183&quot;,&quot;6CF5AA&quot;,&quot;Lotus&quot;,.96},
+ {&quot;Emberforge&quot;,&quot;Emberforge&quot;,1050,32,3,240,&quot;663644&quot;,&quot;EF8150&quot;,&quot;FF7949&quot;,&quot;Forge&quot;,.98},
+ {&quot;LavenderMist&quot;,&quot;Lavender Mist&quot;,1350,50,3,420,&quot;765BAA&quot;,&quot;E9B6F2&quot;,&quot;CF97FF&quot;,&quot;Mist&quot;,.95},
+ {&quot;Sunspire&quot;,&quot;Sunspire&quot;,1700,40,4.5,360,&quot;D28C39&quot;,&quot;FFED8D&quot;,&quot;FFDD6E&quot;,&quot;Sun&quot;,1},
+ {&quot;Stormcoil&quot;,&quot;Stormcoil&quot;,2100,42,6,420,&quot;38455E&quot;,&quot;8BEDFE&quot;,&quot;6E98FF&quot;,&quot;Coil&quot;,1},
+ {&quot;Aurora&quot;,&quot;Aurora&quot;,2600,50,10,600,&quot;443672&quot;,&quot;68E8D3&quot;,&quot;EF8BFF&quot;,&quot;Aurora&quot;,1.02},
 }
 for _,style in canStyles do
  local id,name,gems,uses,multiplier,duration,body,trim,aura,form,scale=table.unpack(style)
@@ -1259,20 +1264,28 @@ local christmasGemTree={Id=&quot;ChristmasGemTree&quot;,Category=&quot;Saplings&
 Catalog.Crops.ChristmasGemTree=christmasGemTree
 table.insert(Catalog.Order.Candy,christmasGemTree)
 
-function Catalog.PedlarTrade(coins,level,gems,choose)
-	local budget=math.max(60,math.max(0,coins)*.22+math.max(0,level-1)*100)
-	local candidates={}
-	for _,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;} do
-		for _,crop in Catalog.Order[category] do
-			local unit=Catalog.UnitPrice(crop)
-			if crop.Price&lt;=budget and unit*3&lt;=budget then table.insert(candidates,crop) end
-		end
+-- Pip&apos;s two watering can offers. They depend only on the seed (the hour), so every player on every
+-- server sees the same two. The first can is traded for a stack of one crop and is always one of the
+-- first TradeCans cans, so the rest of the cans need Gems. The second is any can at half price.
+Catalog.PedlarTradeCans=5
+Catalog.PedlarTradeCounts={5,8,10,12,15}
+function Catalog.PedlarOffer(seed,canOrder)
+	local state=(math.floor(seed)*7919+13)%2147483646+1
+	local function roll(limit)
+		state=state*48271%2147483647
+		return 1+state%limit
 	end
-	table.sort(candidates,function(a,b) return a.Price==b.Price and a.Id&lt;b.Id or a.Price&lt;b.Price end)
-	local first=math.max(1,#candidates-3)
-	local crop=candidates[choose(first,#candidates)]
-	local count=math.clamp(math.ceil(budget*.35*math.sqrt(gems/100)/Catalog.UnitPrice(crop)),3,24)
-	return crop.Id,count
+	roll(1000)
+	local crops={}
+	for _,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;} do
+		for _,crop in Catalog.Order[category] do table.insert(crops,crop) end
+	end
+	local tradeIndex=roll(math.min(Catalog.PedlarTradeCans,#canOrder))
+	local crop=crops[roll(#crops)]
+	return {
+		TradeCan=canOrder[tradeIndex],Crop=crop.Id,Count=Catalog.PedlarTradeCounts[tradeIndex],
+		HalfCan=canOrder[roll(#canOrder)],
+	}
 end
 
 function Catalog.CropTime(now,wetAt,source)
@@ -4877,11 +4890,17 @@ end
 function UI.WalletText(coins,gems)
  return &quot;◉ &quot;..coins..&quot;  •  &quot;..UI.GemText(gems)
 end
+-- Number suffixes NumberFormat.Compact can add after a coin amount, longest first.
+local coinSuffixes={&quot;qi&quot;,&quot;sx&quot;,&quot;sp&quot;,&quot;oc&quot;,&quot;no&quot;,&quot;dc&quot;,&quot;k&quot;,&quot;m&quot;,&quot;b&quot;,&quot;t&quot;,&quot;q&quot;}
 function UI.GoldText(text,shortage)
  local tint=shortage and &quot;#F46F69&quot; or &quot;#F4C65D&quot;
  local function currency(part)
-  return (part:gsub(&quot;◉%s*([%d][%d,%.]*[kmbt]?)&quot;,function(value)
-   return &apos;&lt;font color=&quot;&apos;..tint..&apos;&quot;&gt;◉ &apos;..value..&apos;&lt;/font&gt;&apos;
+  return (part:gsub(&quot;◉%s*([%d][%d,%.]*)(%a*)&quot;,function(value,letters)
+   local suffix=&quot;&quot;
+   for _,candidate in coinSuffixes do
+    if letters:sub(1,#candidate)==candidate then suffix=candidate;break end
+   end
+   return &apos;&lt;font color=&quot;&apos;..tint..&apos;&quot;&gt;◉ &apos;..value..suffix..&apos;&lt;/font&gt;&apos;..letters:sub(#suffix+1)
   end))
  end
  -- Explicit requirement spans already own their colour.
@@ -5367,10 +5386,24 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do piece(Vector3.new(1.5,1.5,.8),Vector3.new(x*.55,1.9,0),Color3.fromRGB(85,188,131),Enum.PartType.Ball) end
   local tip=piece(Vector3.new(1.55,1.55,.7),Vector3.new(0,1.3,0),Color3.fromRGB(85,188,131));tip.CFrame*=CFrame.Angles(0,0,math.pi/4)
   piece(Vector3.new(1.3,.22,.12),Vector3.new(0,1.85,.65),gold)
- elseif kind==&quot;GemPile&quot; or kind==&quot;GemBag&quot; or kind==&quot;GemChest&quot; then
+ elseif kind==&quot;GemPile&quot; or kind==&quot;GemBag&quot; or kind==&quot;GemChest&quot; or kind==&quot;GemWarehouse&quot; then
   local gem=Color3.fromRGB(63,226,110)
   local base=kind==&quot;GemPile&quot; and .25 or kind==&quot;GemBag&quot; and 1.42 or 1.18
-  if kind==&quot;GemBag&quot; then
+  if kind==&quot;GemWarehouse&quot; then
+   -- A plank warehouse with a pitched roof and its doors open on a hoard of gems.
+   piece(Vector3.new(3.6,1.9,2.4),Vector3.new(0,.95,-.2),wood,nil,Enum.Material.WoodPlanks)
+   for _,side in {-1,1} do
+    local roof=piece(Vector3.new(2.15,.2,2.9),Vector3.new(side*.88,2.18,-.2),dark,nil,Enum.Material.WoodPlanks)
+    roof.CFrame*=CFrame.Angles(0,0,-side*.42)
+   end
+   piece(Vector3.new(1.5,1.45,.1),Vector3.new(0,.74,1.02),gem:Lerp(Color3.new(1,1,1),.2),nil,Enum.Material.Neon)
+   for _,x in {-.9,.9} do piece(Vector3.new(.8,1.5,.1),Vector3.new(x,.76,1.06),dark,nil,Enum.Material.WoodPlanks) end
+   for i=1,14 do
+    local shard=piece(Vector3.new(.4,.62,.38),Vector3.new(-1.35+i*.19,.28+(i%3)*.16,1.55+(i%2)*.32),gem,nil,Enum.Material.Glass)
+    shard.CFrame*=CFrame.Angles(.3,i*1.7,.45)
+   end
+   camera.CFrame=CFrame.lookAt(Vector3.new(3.8,3.2,8),Vector3.new(0,1.1,0))
+  elseif kind==&quot;GemBag&quot; then
    piece(Vector3.new(2.45,1.55,1.9),Vector3.new(0,.78,0),wood,Enum.PartType.Ball)
    disc(.79,.2,1.33,Color3.fromRGB(170,127,68))
   elseif kind==&quot;GemChest&quot; then
@@ -5379,12 +5412,12 @@ function UI.Preview(parent,kind,color,variant)
    lid.CFrame*=CFrame.Angles(math.rad(52),0,0)
    for _,x in {-1.05,1.05} do piece(Vector3.new(.22,1.2,.08),Vector3.new(x,.6,.95),silver) end
   end
-  for i=1,(kind==&quot;GemChest&quot; and 9 or 5) do
+  for i=1,(kind==&quot;GemWarehouse&quot; and 0 or kind==&quot;GemChest&quot; and 9 or 5) do
    local angle=i*2.4
    local shard=piece(Vector3.new(.46,.74,.43),Vector3.new(math.cos(angle)*.94,base+(i%3)*.18,math.sin(angle)*.58),gem,nil,Enum.Material.Glass)
    shard.CFrame*=CFrame.Angles(.3,angle,.45)
   end
-  camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,base*.7,0))
+  if kind~=&quot;GemWarehouse&quot; then camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,base*.7,0)) end
    elseif kind==&quot;Recovery&quot; then
   piece(Vector3.new(2.3,.68,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152));piece(Vector3.new(.68,2.3,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152))
   for _,s in {-1,1} do rod(Vector3.new(s*1.4,.6,0),Vector3.new(s*1.4,2.45,0),.16,gold);local a=piece(Vector3.new(.45,.45,.2),Vector3.new(s*1.4,s==1 and 2.5 or .55,.05),gold);a.CFrame*=CFrame.Angles(0,0,math.pi/4) end
@@ -12249,14 +12282,12 @@ local function send(actor,player,action)
  if action==&quot;Open&quot; and actor.Kind==&quot;Pedlar&quot; then player:SetAttribute(&quot;PedlarTipTriggered&quot;,true) end
  local trade=actor.Trades and actor.Trades[player.UserId]
  remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,
-  Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player,Farm=actor.Trades~=nil,Trade=trade})
+  Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player,Farm=actor.Trades~=nil,Trade=trade,HalfCan=actor.Offer and actor.Offer.HalfCan})
 end
 local function openDialogue(actor,player)
  for _,other in pairs(actors) do if other.Holders[player] then return end end
  if actor.Trades and not actor.Trades[player.UserId] then
-  local price=GameConfig.FarmWateringCans[actor.SpecialCan].Gems
-  local crop,count=FarmCatalog.PedlarTrade(player.leaderstats.Cash.Value,Progression.PlayerLevel(player),price,math.random)
-  actor.Trades[player.UserId]={Can=actor.SpecialCan,Crop=crop,Count=count}
+  actor.Trades[player.UserId]={Can=actor.Offer.TradeCan,Crop=actor.Offer.Crop,Count=actor.Offer.Count}
  end
  actor.Holders[player]={Amount=actor.Kind==&quot;Dwarf&quot; and math.max(player:GetAttribute(&quot;GoldOfferFloor&quot;) or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
  send(actor,player,&quot;Open&quot;)
@@ -12277,8 +12308,8 @@ function Service.Spawn(kind,now)
  local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
  local farmPedlar=kind==&quot;Pedlar&quot; and spotIsFarm()
  if farmPedlar then
-  local cans=GameConfig.FarmWateringOrder
-  actor.SpecialCan=cans[math.random(#cans)]
+  -- The hour picks the offers, so every player (and server) sees the same two.
+  actor.Offer=FarmCatalog.PedlarOffer(math.floor(now/Config.Pedlar.Interval),GameConfig.FarmWateringOrder)
   actor.Trades={}
  end
  actor.Model=Models.Create(kind,frame,workspace,farmPedlar)
@@ -12327,7 +12358,7 @@ function Service.Request(player,action,encounter,key)
   if os.time()&gt;=actor.Expires or (r.Position-actor.Position).Magnitude&gt;Config.TalkRange then return end
   local trade=actor.Trades[player.UserId]
   local ok,message
-  if action==&quot;BuyCan&quot; and typeof(key)==&quot;string&quot; then
+  if action==&quot;BuyCan&quot; and key==actor.Offer.HalfCan then
    ok,message=farm.BuyPedlarCan(player,key)
   elseif action==&quot;TradeCan&quot; and trade and not trade.Claimed then
    ok,message=farm.BuyPedlarCan(player,trade.Can,trade)
@@ -21445,12 +21476,14 @@ local function farmOffers(gems)
     if current and current.Farm then remotes.MerchantRequest:FireServer(isTrade and &quot;TradeCan&quot; or &quot;BuyCan&quot;,current.Encounter,key) end
    end,key)
    row.LayoutOrder=order
-   text.Text=isTrade and &quot;Crop trade\n&quot;..can.Name or can.Name..&quot;\n&quot;..can.Uses..&quot; uses&quot;
+   local seconds=can.Duration
+   local details=can.Uses..&quot; uses • &quot;..can.Multiplier..&quot;× for &quot;..(seconds%60==0 and seconds/60 ..&quot;m&quot; or seconds..&quot;s&quot;)
+   text.Text=(isTrade and &quot;Crop trade: &quot; or &quot;&quot;)..can.Name..&quot;\n&quot;..details
    cost.RichText=true
    table.insert(farmRows,{Row=row,Cost=cost,Can=can,Trade=isTrade})
   end
   if trade then add(trade.Can,true,0) end
-  for i,key in Supplies.FarmWateringOrder do add(key,false,i) end
+  if current.HalfCan then add(current.HalfCan,false,1) end
   farmCards.CanvasPosition=Vector2.zero
  end
  local free=Progression.Capacity(player)-Rules.BagUsed(player)

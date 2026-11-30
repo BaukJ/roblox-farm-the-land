@@ -118,11 +118,17 @@ end
 function UI.WalletText(coins,gems)
  return "◉ "..coins.."  •  "..UI.GemText(gems)
 end
+-- Number suffixes NumberFormat.Compact can add after a coin amount, longest first.
+local coinSuffixes={"qi","sx","sp","oc","no","dc","k","m","b","t","q"}
 function UI.GoldText(text,shortage)
  local tint=shortage and "#F46F69" or "#F4C65D"
  local function currency(part)
-  return (part:gsub("◉%s*([%d][%d,%.]*[kmbt]?)",function(value)
-   return '<font color="'..tint..'">◉ '..value..'</font>'
+  return (part:gsub("◉%s*([%d][%d,%.]*)(%a*)",function(value,letters)
+   local suffix=""
+   for _,candidate in coinSuffixes do
+    if letters:sub(1,#candidate)==candidate then suffix=candidate;break end
+   end
+   return '<font color="'..tint..'">◉ '..value..suffix..'</font>'..letters:sub(#suffix+1)
   end))
  end
  -- Explicit requirement spans already own their colour.
@@ -608,10 +614,24 @@ function UI.Preview(parent,kind,color,variant)
   for _,x in {-1,1} do piece(Vector3.new(1.5,1.5,.8),Vector3.new(x*.55,1.9,0),Color3.fromRGB(85,188,131),Enum.PartType.Ball) end
   local tip=piece(Vector3.new(1.55,1.55,.7),Vector3.new(0,1.3,0),Color3.fromRGB(85,188,131));tip.CFrame*=CFrame.Angles(0,0,math.pi/4)
   piece(Vector3.new(1.3,.22,.12),Vector3.new(0,1.85,.65),gold)
- elseif kind=="GemPile" or kind=="GemBag" or kind=="GemChest" then
+ elseif kind=="GemPile" or kind=="GemBag" or kind=="GemChest" or kind=="GemWarehouse" then
   local gem=Color3.fromRGB(63,226,110)
   local base=kind=="GemPile" and .25 or kind=="GemBag" and 1.42 or 1.18
-  if kind=="GemBag" then
+  if kind=="GemWarehouse" then
+   -- A plank warehouse with a pitched roof and its doors open on a hoard of gems.
+   piece(Vector3.new(3.6,1.9,2.4),Vector3.new(0,.95,-.2),wood,nil,Enum.Material.WoodPlanks)
+   for _,side in {-1,1} do
+    local roof=piece(Vector3.new(2.15,.2,2.9),Vector3.new(side*.88,2.18,-.2),dark,nil,Enum.Material.WoodPlanks)
+    roof.CFrame*=CFrame.Angles(0,0,-side*.42)
+   end
+   piece(Vector3.new(1.5,1.45,.1),Vector3.new(0,.74,1.02),gem:Lerp(Color3.new(1,1,1),.2),nil,Enum.Material.Neon)
+   for _,x in {-.9,.9} do piece(Vector3.new(.8,1.5,.1),Vector3.new(x,.76,1.06),dark,nil,Enum.Material.WoodPlanks) end
+   for i=1,14 do
+    local shard=piece(Vector3.new(.4,.62,.38),Vector3.new(-1.35+i*.19,.28+(i%3)*.16,1.55+(i%2)*.32),gem,nil,Enum.Material.Glass)
+    shard.CFrame*=CFrame.Angles(.3,i*1.7,.45)
+   end
+   camera.CFrame=CFrame.lookAt(Vector3.new(3.8,3.2,8),Vector3.new(0,1.1,0))
+  elseif kind=="GemBag" then
    piece(Vector3.new(2.45,1.55,1.9),Vector3.new(0,.78,0),wood,Enum.PartType.Ball)
    disc(.79,.2,1.33,Color3.fromRGB(170,127,68))
   elseif kind=="GemChest" then
@@ -620,12 +640,12 @@ function UI.Preview(parent,kind,color,variant)
    lid.CFrame*=CFrame.Angles(math.rad(52),0,0)
    for _,x in {-1.05,1.05} do piece(Vector3.new(.22,1.2,.08),Vector3.new(x,.6,.95),silver) end
   end
-  for i=1,(kind=="GemChest" and 9 or 5) do
+  for i=1,(kind=="GemWarehouse" and 0 or kind=="GemChest" and 9 or 5) do
    local angle=i*2.4
    local shard=piece(Vector3.new(.46,.74,.43),Vector3.new(math.cos(angle)*.94,base+(i%3)*.18,math.sin(angle)*.58),gem,nil,Enum.Material.Glass)
    shard.CFrame*=CFrame.Angles(.3,angle,.45)
   end
-  camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,base*.7,0))
+  if kind~="GemWarehouse" then camera.CFrame=CFrame.lookAt(Vector3.new(3,3,7),Vector3.new(0,base*.7,0)) end
    elseif kind=="Recovery" then
   piece(Vector3.new(2.3,.68,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152));piece(Vector3.new(.68,2.3,.68),Vector3.new(0,1.6,0),Color3.fromRGB(100,204,152))
   for _,s in {-1,1} do rod(Vector3.new(s*1.4,.6,0),Vector3.new(s*1.4,2.45,0),.16,gold);local a=piece(Vector3.new(.45,.45,.2),Vector3.new(s*1.4,s==1 and 2.5 or .55,.05),gold);a.CFrame*=CFrame.Angles(0,0,math.pi/4) end

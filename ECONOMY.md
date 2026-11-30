@@ -139,3 +139,7 @@ Specials use twice the preceding pickaxe's durability, the midpoint strength of 
 ### Gem packs
 
 The HUD shows Gems to the left of coins. Clicking Gems or attempting an unaffordable Gem purchase opens the pack shop. The Pile grants 100 Gems for 10 Robux, the Bag 500 for 45, and the Chest 2,500 for 200. The larger packs cost 10% and 20% less per Gem than the Pile. Gems and permanent Gem unlocks survive gameplay reset in the inherited mining mode. Farm the Land clears them on admin reset and retains them on rebirth. Existing Gem balances convert once at ten times their previous denomination.
+
+Watering cans (28 November 2026), in shop order: Watering Can 1.5× for 1 minute, 10 uses; Large 1.6×, 2 minutes, 25 uses; Copper Bloom 1.6×, 4 minutes, 40; Frostglass 2×, 4 minutes, 35; Jade Lotus 2×, 5 minutes, 45; Emberforge 3×, 4 minutes, 32; Lavender Mist 3×, 7 minutes, 50; Sunspire 4.5×, 6 minutes, 40; Stormcoil 6×, 7 minutes, 42; Aurora 10×, 10 minutes, 50. No can has more than 50 uses or 10 minutes, the multiplier never falls, and uses × (multiplier − 1) × minutes rises with every can.
+
+Pip the pedlar visits for the first 30 minutes of every hour. He trades one of the first five cans for a stack of one crop (5, 8, 10, 12 or 15) and sells a second, any can, at half the Gem price. The hour picks both offers, so every player sees the same. Coins on the village floor are worth 1.

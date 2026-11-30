@@ -28,14 +28,12 @@ local function send(actor,player,action)
  if action=="Open" and actor.Kind=="Pedlar" then player:SetAttribute("PedlarTipTriggered",true) end
  local trade=actor.Trades and actor.Trades[player.UserId]
  remotes.MerchantDialogue:FireClient(player,action,{Kind=actor.Kind,Encounter=actor.Id,Amount=talk and talk.Amount,
-  Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player,Farm=actor.Trades~=nil,Trade=trade})
+  Reserved=actor.Reserved~=nil,Buyer=actor.Reserved==player,Farm=actor.Trades~=nil,Trade=trade,HalfCan=actor.Offer and actor.Offer.HalfCan})
 end
 local function openDialogue(actor,player)
  for _,other in pairs(actors) do if other.Holders[player] then return end end
  if actor.Trades and not actor.Trades[player.UserId] then
-  local price=GameConfig.FarmWateringCans[actor.SpecialCan].Gems
-  local crop,count=FarmCatalog.PedlarTrade(player.leaderstats.Cash.Value,Progression.PlayerLevel(player),price,math.random)
-  actor.Trades[player.UserId]={Can=actor.SpecialCan,Crop=crop,Count=count}
+  actor.Trades[player.UserId]={Can=actor.Offer.TradeCan,Crop=actor.Offer.Crop,Count=actor.Offer.Count}
  end
  actor.Holders[player]={Amount=actor.Kind=="Dwarf" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player))) or nil}
  send(actor,player,"Open")
@@ -56,8 +54,8 @@ function Service.Spawn(kind,now)
  local actor={Kind=kind,Id=Http:GenerateGUID(false),Position=position,Frame=frame,Expires=now+Config[kind].Duration,Holders={},Dismissed={},Target=3,Direction=1}
  local farmPedlar=kind=="Pedlar" and spotIsFarm()
  if farmPedlar then
-  local cans=GameConfig.FarmWateringOrder
-  actor.SpecialCan=cans[math.random(#cans)]
+  -- The hour picks the offers, so every player (and server) sees the same two.
+  actor.Offer=FarmCatalog.PedlarOffer(math.floor(now/Config.Pedlar.Interval),GameConfig.FarmWateringOrder)
   actor.Trades={}
  end
  actor.Model=Models.Create(kind,frame,workspace,farmPedlar)
@@ -106,7 +104,7 @@ function Service.Request(player,action,encounter,key)
   if os.time()>=actor.Expires or (r.Position-actor.Position).Magnitude>Config.TalkRange then return end
   local trade=actor.Trades[player.UserId]
   local ok,message
-  if action=="BuyCan" and typeof(key)=="string" then
+  if action=="BuyCan" and key==actor.Offer.HalfCan then
    ok,message=farm.BuyPedlarCan(player,key)
   elseif action=="TradeCan" and trade and not trade.Claimed then
    ok,message=farm.BuyPedlarCan(player,trade.Can,trade)

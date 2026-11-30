@@ -1,0 +1,33 @@
+local roblox=require("@lune/roblox")
+local SourcePath=require("../tools/SourcePath")
+local chunk=assert(loadstring(SourcePath.ConfigText(),"=Config"))
+local config=setfenv(chunk,setmetatable(table.clone(roblox),{__index=getfenv()}))()
+local order,cans=config.FarmWateringOrder,config.FarmWateringCans
+assert(#order==10)
+local previous
+for index,key in order do
+	local can=cans[key]
+	assert(can.Uses<=50 and can.Duration<=600,key.." stays within 50 uses and 10 minutes")
+	assert(can.Multiplier>=1.5,key)
+	-- How much faster the can makes crops grow over its whole life.
+	can.Value=can.Uses*(can.Multiplier-1)*can.Duration
+	if previous then
+		assert(can.Multiplier>=previous.Multiplier,key.." never has a weaker multiplier")
+		assert(can.Value>previous.Value,key.." is better overall than the can before it")
+		assert(can.Gems>previous.Gems,key.." costs more")
+		if can.Multiplier==previous.Multiplier then
+			assert(can.Uses>previous.Uses or can.Duration>previous.Duration,key.." adds uses or time at the same multiplier")
+		end
+	end
+	previous=can
+end
+local small,large,last=cans[order[1]],cans[order[2]],cans[order[#order]]
+assert(small.Multiplier==1.5 and small.Uses==10 and small.Duration==60)
+assert(large.Multiplier==1.6 and large.Uses==25 and large.Duration==120)
+assert(last.Multiplier==10 and last.Uses==50 and last.Duration==600)
+assert(config.FarmCoinScale==1,"coins on the floor are worth 1")
+local commerce=require("../src/CommerceConfig")
+assert(commerce.Pedlar.Interval==3600 and commerce.Pedlar.Duration==1800,"Pip visits for half an hour, once an hour")
+local warehouse=commerce.Products.GemWarehouse
+assert(warehouse and warehouse.Gems==30000 and warehouse.Robux==2000 and commerce.GemPackOrder[#commerce.GemPackOrder]=="GemWarehouse")
+print("PASS: watering can ladder, floor coins, Pip's hours and the Gem warehouse pack")

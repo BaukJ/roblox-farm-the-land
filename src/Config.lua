@@ -1,7 +1,9 @@
 -- Farm the Land: the shared base configuration plus Farm's own settings.
 local Config=require(script.Parent.BaseConfig)
 local farm={
- FarmMode=true, FarmCoinScale=10,
+ FarmMode=true,
+ -- Coins on the village floor are worth this many coins each.
+ FarmCoinScale=1,
  -- The tutorial checklist at the top left, in the order of FarmTutorial's steps.
  ChecklistSteps={
   {Text="Buy wheat seeds at the Buy stall"},
@@ -20,8 +22,8 @@ local farm={
  -- Every can a player can carry, including ones sold outside the Items stall.
  FarmWateringBagOrder={"WateringCanUses","LargeWateringCanUses","ChristmasWateringCanUses"},
  FarmWateringCans={
-  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=2,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
-  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=30,Multiplier=2.5,Duration=180,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Droplets",Aura="75CAF2",Form="Reservoir"},
+  WateringCanUses={Name="Watering Can",Gems=100,Uses=10,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
+  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=25,Multiplier=1.6,Duration=120,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Droplets",Aura="75CAF2",Form="Reservoir"},
   ChristmasWateringCanUses={Name="Christmas Watering Can",CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body="F2F5F8",Trim="C9283A",Water={"FFFFFF","EEF6FF","DCEAF7"},GroundEffect="Snow",Snow=true},
  },
  -- Jingles the Elf's seasonal shop, paid in candy canes.
@@ -43,14 +45,14 @@ Config.StudioProfileDataStore="FarmTheLand_Studio_v1"
 Config.WealthDataStore="FarmTheLand_WealthCents_v1"
 -- Regular cans are available at Items and travel with Pip. Seasonal stock stays separate.
 local canStyles={
- {"CopperBloom","Copper Bloom",420,24,2.6,180,"B3613A","F5CC72","FFAF65","Bloom",.93},
- {"Frostglass","Frostglass",600,28,2.7,195,"4584A4","C5F5F4","8DE9FF","Crystal",.91},
- {"JadeLotus","Jade Lotus",800,32,2.8,210,"29836A","C2E183","6CF5AA","Lotus",.96},
- {"Emberforge","Emberforge",1050,28,3,210,"663644","EF8150","FF7949","Forge",.98},
- {"LavenderMist","Lavender Mist",1350,36,3,240,"765BAA","E9B6F2","CF97FF","Mist",.95},
- {"Sunspire","Sunspire",1700,32,3.2,240,"D28C39","FFED8D","FFDD6E","Sun",1},
- {"Stormcoil","Stormcoil",2100,38,3.4,255,"38455E","8BEDFE","6E98FF","Coil",1},
- {"Aurora","Aurora",2600,42,3.6,270,"443672","68E8D3","EF8BFF","Aurora",1.02},
+ {"CopperBloom","Copper Bloom",420,40,1.6,240,"B3613A","F5CC72","FFAF65","Bloom",.93},
+ {"Frostglass","Frostglass",600,35,2,240,"4584A4","C5F5F4","8DE9FF","Crystal",.91},
+ {"JadeLotus","Jade Lotus",800,45,2,300,"29836A","C2E183","6CF5AA","Lotus",.96},
+ {"Emberforge","Emberforge",1050,32,3,240,"663644","EF8150","FF7949","Forge",.98},
+ {"LavenderMist","Lavender Mist",1350,50,3,420,"765BAA","E9B6F2","CF97FF","Mist",.95},
+ {"Sunspire","Sunspire",1700,40,4.5,360,"D28C39","FFED8D","FFDD6E","Sun",1},
+ {"Stormcoil","Stormcoil",2100,42,6,420,"38455E","8BEDFE","6E98FF","Coil",1},
+ {"Aurora","Aurora",2600,50,10,600,"443672","68E8D3","EF8BFF","Aurora",1.02},
 }
 for _,style in canStyles do
  local id,name,gems,uses,multiplier,duration,body,trim,aura,form,scale=table.unpack(style)
