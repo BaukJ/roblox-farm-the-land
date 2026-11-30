@@ -1,6 +1,7 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 . (Join-Path $root 'tools/ScriptLayout.ps1')
+. (Join-Path $PSScriptRoot 'GameFeatures.ps1')
 $prefix='local Color3={fromRGB=function(...) return {...} end,fromHSV=function(...) return {...} end}'
 $config=Get-Content -Raw (Get-GameSourcePath 'Config.lua')
 $rules=(Get-Content -Raw (Join-Path $root 'src/core/Rules.lua')) -replace 'local Config=require\(script.Parent.Config\)',''
@@ -24,11 +25,13 @@ if($LASTEXITCODE -ne 0){throw 'Save tests failed'}
 $energySource=(Get-Content -Raw (Join-Path $root 'src/core/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression)','').Replace('return Sprint','').Replace('local ChecklistService = require(script.Parent.ChecklistService)','local ChecklistService={Record=function() end}')
 $progressionSource=(Get-Content -Raw (Join-Path $root 'src/core/Progression.lua')).Replace('local Config = require(script.Parent.Config)','')
 $energyRules=(Get-Content -Raw (Join-Path $root 'src/core/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
-$energyBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nConfig.Energy.RegenDelay=0`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+"local Rules=(function()`n"+$energyRules+"`nend)()`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))+"`n"+(Get-Content -Raw (Join-Path $root 'tests/UpgradeAssertions.lua'))
+$energyBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nConfig.Energy.RegenDelay=0`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+"local Rules=(function()`n"+$energyRules+"`nend)()`n"+$energySource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/EnergyAssertions.lua'))+$(if(Test-MiningContent){"`n"+(Get-Content -Raw (Join-Path $root 'tests/UpgradeAssertions.lua'))}else{''})
+if(Test-GameFeature 'Energy'){
 $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
 [IO.File]::WriteAllText($energyTarget,$energyBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $energyTarget
 if($LASTEXITCODE -ne 0){throw 'Energy tests failed'}
+}else{Skip-Check 'energy, bench and upgrade-rank checks' 'Energy is off'}
 $debugSource=(Get-Content -Raw (Join-Path $root 'src/DebugService.lua')) -replace 'local RunService=game:GetService\("RunService"\)','' -replace 'local (Config|Shop|Sprint|Progression|Drinks)=require\([^\r\n]+\)',''
 $debugSource=$debugSource.Replace('require(game.ReplicatedStorage.Mining.EventClock)','EventClock').Replace('require(script.Parent.SeasonalService)','SeasonalService').Replace('require(script.Parent.BagItems)','BagItems')
 $debugClock=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/EventClock.lua')
@@ -43,7 +46,7 @@ $bagTarget=Join-Path $root '.tools/SecondBagTests.lua'
 [IO.File]::WriteAllText($bagTarget,$bagBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $bagTarget
 if($LASTEXITCODE -ne 0){throw 'Paid bag tests failed'}
-$numberSource=(Get-Content -Raw (Join-Path $root 'src/core/NumberFormat.lua')).Replace('return Format','')
+$numberSource=(Get-Content -Raw (Join-Path $root 'src/core/NumberFormat.lua')) -replace 'return Format\s*$',''
 $numberTarget=Join-Path $root '.tools/NumberTests.lua'
 [IO.File]::WriteAllText($numberTarget,$numberSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/NumberFormatAssertions.lua')))
 & (Join-Path $root '.tools/luau/luau.exe') $numberTarget
@@ -90,7 +93,7 @@ $xpTarget=Join-Path $root '.tools/XPProfileTests.lua'
 & (Join-Path $root '.tools/luau/luau.exe') $xpTarget
 if($LASTEXITCODE -ne 0){throw 'XP profile migration tests failed'}
 
-$chestHarness=(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
+$chestHarness=(Get-Content -Raw (Join-Path $root 'tests/XPProfileHarness.lua')).Split([string[]]@('local function run(Codec,Items)'),[StringSplitOptions]::None)[0]
 $chestSource=(Get-Content -Raw (Join-Path $root 'src/core/DeathChests.lua')) -replace 'local \w+\s*=\s*require\([^\r\n]+\)\r?\n',''
 $chestBundle=$prefix+"`nlocal typeof=type`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$rules+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+$chestHarness
 $chestSource=$chestSource.Replace('local contents={}','local contents=chestContents')

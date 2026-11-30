@@ -5,7 +5,8 @@ end
 local p=donor(Config.MaxPlayerLevel);local low=donor(1)
 assert(Service.RemoveOne(p,'Industrialdiamond')==nil and Service.RemoveOne(p,'PendingBread')==nil)
 p:SetAttribute('Bread',2);local bread=Service.RemoveOne(p,'Bread');assert(p:GetAttribute('Bread')==1)
-assert(not Service.GiveOne(low,bread) and not low:GetAttribute('Bread'),'Bread level bypass')
+-- Only checkable where bread has a level requirement.
+if Config.Bread.RequiredLevel>1 then assert(not Service.GiveOne(low,bread) and not low:GetAttribute('Bread'),'Bread level bypass') end
 assert(Service.GiveOne(p,bread) and p:GetAttribute('Bread')==2)
 Items.Pickaxe(p,'Industrialdiamond',17,'worn')
 local pick=Service.RemoveOne(p,'Pickaxe:Industrialdiamond');assert(pick.Durability==17 and Rules.PickaxeStack(p,'Industrialdiamond').Count==0)
@@ -31,7 +32,7 @@ assert(Service.GiveOne(low,snowball) and low:GetAttribute('Snowballs')==1)
 -- Use actual service records, with only physical proximity substituted.
 local near=true;local currentBin='BinLeft';Service.Near=function()return near and currentBin end
 local _,moved=Service.Transfer(p,'Deposit','Bread',1,100);assert(moved and p:GetAttribute('Bread')==1)
-local before=low:GetAttribute('Bread');assert(not select(2,Service.Transfer(low,'Take','1',1,101)) and low:GetAttribute('Bread')==before)
+if Config.Bread.RequiredLevel>1 then local before=low:GetAttribute('Bread');assert(not select(2,Service.Transfer(low,'Take','1',1,101)) and low:GetAttribute('Bread')==before) end
 assert(select(2,Service.Transfer(p,'Take','1',1,101)))
 assert(not select(2,Service.Transfer(p,'Take','1',1,101)),'Duplicate claim')
 assert(select(2,Service.Transfer(p,'Deposit','Bread',1,200)))
@@ -41,15 +42,16 @@ assert(not select(2,Service.Transfer(p,'Deposit','Bread',1,2001)) and p:GetAttri
 near=true
 for _,amount in {0,-1,.5,math.huge,0/0,1001,'1'} do assert(not select(2,Service.Transfer(p,'Deposit','Bread',amount,2002))) end
 assert(Service.RemoveOne(p,'OwnedPickaxes')==nil)
-local full=donor(100);full:SetAttribute('Bread',30)
+-- Spider legs fill the bag in every game; bread takes no space where Consumables is off.
+local full=donor(100);full:SetAttribute('SpiderLegs',Progression.Capacity(full))
 assert(not Service.GiveOne(full,{Kind='Torches',Seconds=17}),'Full bag overfilled')
 assert(not Service.GiveOne(full,{Kind='Snowballs'}) and not full:GetAttribute('Snowballs'),'Full bag accepted a snowball')
-full:SetAttribute('Bread',29);full:SetAttribute('SpannerUses',9)
+full:SetAttribute('SpiderLegs',Progression.Capacity(full)-1);full:SetAttribute('SpannerUses',9)
 local uses={Kind='SpannerUses',Uses=7,ExpiresAt=900}
 local taken,_,partial=Service.GiveOne(full,uses)
 assert(not taken and partial and uses.Uses==6 and uses.ExpiresAt==900 and full:GetAttribute('SpannerUses')==10,'Partial wrench lost uses or reset expiry')
-local merge=donor(100);merge:SetAttribute('Bread',29);Items.Pickaxe(merge,'Wooden',30)
-assert(Service.GiveOne(merge,{Kind='Pickaxe',Type='Wooden',Durability=20}) and Rules.BagUsed(merge)==30 and Rules.PickaxeStack(merge,'Wooden').Total==50,'Full bag partial pickaxe merge')
+local merge=donor(100);merge:SetAttribute('SpiderLegs',Progression.Capacity(merge)-1);Items.Pickaxe(merge,'Wooden',30)
+assert(Service.GiveOne(merge,{Kind='Pickaxe',Type='Wooden',Durability=20}) and Rules.BagUsed(merge)==Progression.Capacity(merge) and Rules.PickaxeStack(merge,'Wooden').Total==50,'Full bag partial pickaxe merge')
 local fresh=donor(3);fresh:SetAttribute('Bread',2)
 assert(select(2,Service.Transfer(fresh,'Deposit','Bread',1,3000)))
 assert(select(2,Service.Transfer(fresh,'Deposit','Bread',1,3500)))
@@ -72,6 +74,7 @@ for expected=1,4 do local drink=Service.RemoveOne(p,'EnergyDrinks');assert(drink
 assert(low:GetAttribute('EnergyDrinks')==4 and low:GetAttribute('DrinkOneUse')==1 and low:GetAttribute('DrinkTwoUses')==1 and low:GetAttribute('DrinkThreeUses')==1,'Bin transfers preserve each can wear')
 print('PASS bin transfers conserve every remaining drink use')
 
+if Config.Features.Consumables then
 local cocoaDonor=donor(3)
 local cocoaReceiver=donor(3)
 cocoaDonor:SetAttribute('HotChocolates',2)
@@ -84,6 +87,7 @@ end
 assert(Rules.CocoaSips(cocoaDonor)==0 and Rules.BagUsed(cocoaDonor)==0)
 assert(cocoaReceiver:GetAttribute('HotChocolates')==2 and Rules.CocoaSips(cocoaReceiver)==1)
 print('PASS bin transfers preserve full and half-finished cups and Bag space')
+else print("SKIP hot chocolate bag space through bins (Consumables is off)") end
 
 local torchDonor=donor(100);local torchReceiver=donor(100)
 torchDonor:SetAttribute('Torches',11);torchDonor:SetAttribute('TorchWear','71.25')

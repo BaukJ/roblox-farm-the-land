@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
+. (Join-Path $PSScriptRoot 'GameFeatures.ps1')
 $source=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/Server.server.lua')
 $start=$source.IndexOf(' local stats=folder(player,"leaderstats")')
 $end=$source.IndexOf(' local owned=folder(player,"OwnedPickaxes")',$start)
@@ -14,6 +15,17 @@ function player:GetAttribute(k)return attrs[k]end
 function player:GetAttributeChangedSignal(k)return {Connect=function(_,f)changed[k]=f end}end
 '@
 $bundle+="`n"+$source.Substring($start,$end-$start)
+if(Test-GameFeature 'RebirthRanks'){
+$bundle+=@'
+
+-- Games ranked by rebirths show coins and rebirths instead of level and XP.
+assert(cash.Name=='Cash' and cash.ClassName=='NumberValue' and primary.Name=='IsPrimary' and primary.Value and primary.Parent==cash,'Fractional coins need a NumberValue')
+assert(boardLevel.Name=='Rebirths' and boardLevel.ClassName=='IntValue' and boardLevel.Parent==stats and boardLevel.Value==0)
+attrs.Rebirths=3;changed.Rebirths();assert(boardLevel.Value==3,'Rebirths update native stats')
+attrs.Rebirths=nil;changed.Rebirths();assert(boardLevel.Value==0,'Reset updates native stats')
+print('PASS actual Roblox leaderstats setup, coins primary, rebirth count, load/rebirth/reset updates')
+'@
+}else{
 $bundle+=@'
 
 assert(cash.Name=='Cash' and cash.ClassName=='IntValue' and primary.Name=='IsPrimary' and primary.Value and primary.Parent==cash)
@@ -24,6 +36,7 @@ assert(boardLevel.Value==42 and boardXP.Value==attrs.XP,'Loaded/earned XP update
 attrs.XP=0;changed.XP();assert(boardLevel.Value==1 and boardXP.Value==0,'Reset updates native stats')
 print('PASS actual Roblox leaderstats setup, cash primary, XP-derived levels, load/earn/reset updates')
 '@
+}
 $target=Join-Path $root '.tools/RobloxLeaderboardTests.lua'
 [IO.File]::WriteAllText($target,$bundle)
 & (Join-Path $root '.tools/luau/luau.exe') $target

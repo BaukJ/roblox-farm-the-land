@@ -8,7 +8,7 @@ foreach($entry in @(@('Config','Config'),@('Progression','Progression'),@('Comme
 }
 $bundle+="`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'QuestStepsAssertions.lua'))
 $bundle+="`n"+(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'QuestsHarness.lua'))
-$bundle+="`nlocal Service=(function()`n"+(Source 'QuestService')+"`nend)()`nrun(Service)`n"
+$bundle+="`nlocal Service=(function()`n"+(Source 'QuestService')+"`nend)()`nif Config.Features.Crops then runFarm(Service) else run(Service) end`n"
 $target=Join-Path $root '.tools/QuestsTests.lua'
 [IO.File]::WriteAllText($target,$bundle)
 & (Join-Path $root '.tools/luau/luau.exe') $target

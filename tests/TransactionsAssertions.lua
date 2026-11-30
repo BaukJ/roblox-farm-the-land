@@ -48,6 +48,7 @@ do
  attrs.QuestDeposited=nil
  print("PASS purchase shortages, warehouse reaches/full/retry/withdrawal and ore conservation")
 end
+if not Config.Features.Crops then
 workspace={GetServerTimeNow=os.clock,FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
 Mining.Near=function() return true end
 assert(not Shop.Near(p,"WarehouseShop"),"Warehouse counter must reject level 1")
@@ -322,3 +323,18 @@ Mining.Check=actualCheck
 local emptyAllowed,emptyReason=Mining.Check(p,wall)
 assert(not emptyAllowed and emptyReason==emptyMessage,"Empty deposit must reject starting a cycle")
 print("PASS real ore/passage energy gates and five-hit passage clearing")
+else
+ -- One upgrade stall sells every upgrade in UpgradeOrder.
+ workspace={GetServerTimeNow=os.clock,FindFirstChild=function() return {FindFirstChild=function() return {} end} end}
+ attrs.XP=Progression.XPForLevel(Config.MaxPlayerLevel)
+ Shop.Near=function(_,name) return name==Config.UpgradeStall.Shop end
+ p.leaderstats.Cash.Value=1e9
+ assert(Shop.BuyUpgrade(p,"WarehouseCapacity")=="Unknown upgrade.","Only the stall's upgrades are sold")
+ local before,rank=p.leaderstats.Cash.Value,attrs.BagCapacity or 0
+ Shop.BuyUpgrade(p,"BagCapacity")
+ assert(attrs.BagCapacity==rank+1 and p.leaderstats.Cash.Value<before,"Bag upgrade is sold at the upgrade stall")
+ Shop.Near=function() return false end
+ local cash=p.leaderstats.Cash.Value
+ assert(Shop.BuyUpgrade(p,"Run")=="Visit "..Config.UpgradeStall.Text and p.leaderstats.Cash.Value==cash,"Upgrades need the stall")
+ print("PASS single upgrade stall: stall-only purchase, unknown upgrades rejected, distance guard")
+end

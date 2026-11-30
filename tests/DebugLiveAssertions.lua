@@ -21,6 +21,7 @@ for _,bad in {"23",1.5,0/0,math.huge,-math.huge,36526,-36526,false} do debugTool
 adminAttrs.ProfileReady=false;debugTools.Execute(admin,"EventDate",4);assert(#dateCalls==3);adminAttrs.ProfileReady=true
 assert(debugTools.Execute(p,"EventDate",24)==nil and #dateCalls==3,"Forged admin offset must be rejected")
 print("PASS admin-only signed integer date offsets, reset, invalid input and profile guards")
+if not Config.Features.Crops then
 adminAttrs.ChecklistStep=15;adminAttrs.ChecklistCount=29;adminAttrs.ChecklistSold=21
 adminAttrs.EnergyChecklistStep=3;adminAttrs.TutorialStep=0;adminAttrs.TutorialSeenStep=-1
 adminAttrs.XP=37;adminAttrs.BagTipSeen=false
@@ -103,6 +104,7 @@ assert(adminAttrs.PendingTeleportCrystals==1 and adminAttrs.PendingEnergyDrinks=
 assert(adminAttrs.Energy==20027 and admin.leaderstats.Cash.Value==200000005)
 for _,value in pairs(admin.Warehouse) do assert(value.Value==2007) end
 print("PASS God bundle, repeat grants, cart position, capacity overflow and separate shop upgrades")
+else print("SKIP mining admin tools: tutorial, temple, levels and God bundle (this game grows crops)") end
 
 RunService.IsStudio=function() return true end
 local attrs={ProfileReady=true};local studio={GetAttribute=function(_,key)return attrs[key] end,SetAttribute=function(_,key,value)attrs[key]=value end}

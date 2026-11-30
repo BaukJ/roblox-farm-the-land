@@ -25,6 +25,7 @@ assert(veteran.Miners:FindFirstChild("miner"):GetAttribute("HeadDurability")==73
 assert(Chests.Transfer(veteran,bag)==0 and Chests.Transfer(other,bag)==0,"Shared loot awarded twice")
 print("PASS shared chest partial loot, capacity, item/ore level gates, preserved wear and first-come transfers")
 local drinkOwner=testPlayer(1);for _,v in drinkOwner.Inventory:GetChildren() do drinkOwner.Inventory[v.Name]=v end
+if Config.Features.Consumables then
 drinkOwner:SetAttribute('EnergyDrinks',3);Rules.DrinkWrite(drinkOwner,{1,1,1})
 assert(Rules.BagUsed(drinkOwner)==3,'Each drink uses one bag space')
 local drinkChest=Chests.Capture(drinkOwner);assert(not Chests.Empty(drinkChest) and drinkChest.EnergyDrinks==3)
@@ -44,6 +45,7 @@ local breadFinder=testPlayer(3);for _,v in breadFinder.Inventory:GetChildren() d
 breadFinder.Inventory.Clay.Value=29;assert(Chests.Transfer(breadFinder,breadChest)==1 and breadFinder:GetAttribute("Bread")==1 and breadChest.Bread==2)
 assert(Chests.Transfer(breadFinder,breadChest)==0);assert(Chests.Transfer(breadOwner,breadChest)==2 and Chests.Empty(breadChest))
 print("PASS bread capacity, death loss and shared chest partial transfer")
+else print("SKIP drink and bread bag space and death-chest transfers (Consumables is off)") end
 
 local crystalOwner=testPlayer(1);for _,v in crystalOwner.Inventory:GetChildren() do crystalOwner.Inventory[v.Name]=v end
 crystalOwner:SetAttribute("TeleportCrystals",3);crystalOwner:SetAttribute("TeleportOrbOneCharge",1);crystalOwner:SetAttribute("TeleportOrbTwoCharges",1);assert(Rules.BagUsed(crystalOwner)==3)

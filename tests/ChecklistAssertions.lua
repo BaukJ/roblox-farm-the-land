@@ -39,6 +39,7 @@ ChecklistService.Record(recovering,"EatBread")
 assert(recoveryAttrs.EnergyChecklistStep==2)
 ChecklistService.Record(recovering,"EatBreadOnBench")
 assert(recoveryAttrs.EnergyChecklistStep==3)
+if not Config.Features.Crops then
 for _, doubleXP in {false, true} do
  local attrs = {ProfileReady=true, ChecklistStep=1, XP=0, DoubleXPOwned=doubleXP}
  local cash = {Value=5}
@@ -115,3 +116,4 @@ do
  assert(returning.leaderstats.Cash.Value==100,"Resuming the shortened checklist cannot pay twice")
 end
 print("PASS tutorial route cash, bag space, live counts, exact level milestones and duplicate protection with normal and Double XP")
+else print("SKIP mining tutorial route cash and level milestones (this game grows crops)") end

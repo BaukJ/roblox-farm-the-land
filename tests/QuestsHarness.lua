@@ -11,6 +11,33 @@ local function fixture(id,level)
  function p:FindFirstChild(k)return self[k]end
  return p
 end
+-- A game that grows crops has its own ten daily quests and pays the chest in coins.
+local function runFarm(Service)
+ local state=Rules.Generate(123,1000,1)
+ assert(state.Farm and #state.Rows==10,"Farm journals hold ten quests")
+ local kinds={}
+ for _,q in state.Rows do kinds[q.Kind]=true;assert(q.Target>0 and q.Reward>=15 and q.Progress==0 and not q.Claimed) end
+ for _,kind in {"Plant","Harvest","Sell","BuyPlot","BuySeed","Walk","Rest","Play"} do assert(kinds[kind],kind.." never generated") end
+ assert(Rules.Encode(Rules.Generate(1,1000,1))~=Rules.Encode(Rules.Generate(2,1000,1)),"Personalised")
+ local encoded=Rules.Encode(state)
+ local decoded=assert(Rules.Decode(encoded),"Farm journals reload");assert(Rules.Encode(decoded)==encoded,"Farm journals reload unchanged")
+ assert(Rules.Decode((encoded:gsub("|Farm$","|2")))==nil,"Journals from the mining game are not reused")
+ -- CompleteAll (an admin action) reads the real clock, so this journal does too.
+ local p=fixture();local now=os.time();local clock=function()return now end
+ assert(Service.Ensure(p,now));local original=p:GetAttribute("DailyQuests")
+ Service.Ensure(p,now);assert(p:GetAttribute("DailyQuests")==original,"The day's quests never reroll")
+ local cash=p.leaderstats.Cash.Value;Service.Claim(p,"Chest",clock);assert(p.leaderstats.Cash.Value==cash,"Chest needs every quest")
+ Service.Claim(p,1,clock);assert(not p:GetAttribute("Gems"),"Unfinished quests pay nothing")
+ assert(Service.CompleteAll(p))
+ for i=1,10 do Service.Claim(p,i,clock) end
+ assert(Rules.Claimed(Rules.Decode(p:GetAttribute("DailyQuests")))==10 and p:GetAttribute("Gems")>0)
+ local xp=p:GetAttribute("XP");local before=p.leaderstats.Cash.Value
+ local _,reward=Service.Claim(p,"Chest",clock)
+ assert(reward and reward.XP==0 and reward.Coins==Daily.FarmQuestChestCoins,"The chest pays coins, not XP")
+ assert(p.leaderstats.Cash.Value==before+Daily.FarmQuestChestCoins and p:GetAttribute("XP")==xp)
+ local _,again=Service.Claim(p,"Chest",clock);assert(again==nil and p.leaderstats.Cash.Value==before+Daily.FarmQuestChestCoins,"The chest pays once")
+ print("PASS farm daily quests: ten crop quests, personalised, reload, mining journals refused, chest pays coins once")
+end
 local function run(Service)
  assert(Rules.RewardGems({Reward=1})==1 and Rules.RewardGems({Reward=1e12})==25)
  local seen={};local visitTargets={};local breadTargets={}

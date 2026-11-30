@@ -59,9 +59,10 @@ if farmMode then
  local stock=Instance.new("IntValue");stock.Value=10
  farmPlayer.FarmBag={GetChildren=function() return {stock} end}
  local active={}
- local catalog={StartingCoins=10,RebirthTokens=function(coins) return coins>=10000000 and 5 or 0 end,FormatCoins=tostring}
+ -- Fixed rebirth numbers; everything else, such as the bonus tables, comes from the real catalog.
+ local catalog=setmetatable({StartingCoins=10,RebirthTokens=function(coins) return coins>=10000000 and 5 or 0 end,FormatCoins=tostring},{__index=FarmCatalog})
  local function newData()
-  return {Tutorial=Tutorial.Complete,Bonuses={},YieldBonuses={},Owned=5,ExtraPlots={},Crops={},Drops={},Farmers={},FarmerPlots={},FarmerSales={},Tokens=0,Rebirths=0}
+  return {Tutorial=Tutorial.Complete,Bonuses={},YieldBonuses={},HarvestBonuses={},Owned=5,ExtraPlots={},Crops={},Drops={},Farmers={},FarmerPlots={},FarmerSales={},Tokens=0,Rebirths=0}
  end
  local free=0
  local grants=0
