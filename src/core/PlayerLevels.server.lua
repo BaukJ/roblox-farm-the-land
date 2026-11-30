@@ -8,7 +8,7 @@ local function watch(player)
   local board=head and head:FindFirstChild("PlayerLevel")
   if board then
    board.Enabled=player:GetAttribute("ProfileReady")==true
-   if Config.FarmMode then
+   if Config.Features.RebirthRanks then
     local rebirths=player:GetAttribute("Rebirths") or 0
     board.Level.Text=rebirths..(rebirths==1 and " Rebirth" or " Rebirths")
    else
@@ -35,7 +35,7 @@ local function watch(player)
   attach(character:FindFirstChild("Head"))
  end
  player.CharacterAdded:Connect(characterAdded)
- player:GetAttributeChangedSignal(Config.FarmMode and "Rebirths" or "XP"):Connect(update)
+ player:GetAttributeChangedSignal(Config.Features.RebirthRanks and "Rebirths" or "XP"):Connect(update)
  player:GetAttributeChangedSignal("WealthCrown"):Connect(update)
  player:GetAttributeChangedSignal("ProfileReady"):Connect(update)
  if player.Character then task.spawn(characterAdded,player.Character) end

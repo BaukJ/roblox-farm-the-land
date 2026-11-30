@@ -43,7 +43,7 @@ local function refresh()
  for _,entry in cards do
 	local definition=entry.Definition or Config.Products[entry.Kind]
   if kind=="Coins" then
-   local farmCatalog=gameConfig.FarmMode and require(mining.FarmCatalog)
+   local farmCatalog=gameConfig.Features.Crops and require(mining.FarmCatalog)
    local amount=definition.Coins or farmCatalog and farmCatalog.ChestCoins(entry.Kind,cash.Value+(player:GetAttribute("GoldCredit") or 0),farmCatalog.HoldingsValue(player)) or math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
    entry.Amount.Text="◉ "..exact(amount).." gold coins"
   elseif kind=="Gems" then
@@ -69,7 +69,7 @@ local function refresh()
 end
 local function open(selection)
 	if selection~="Coins" and selection~="Orbs" and selection~="Gems" and selection~="CandyCanes" or not player:GetAttribute("ProfileReady") then return end
-	if selection=="CandyCanes" and not gameConfig.FarmMode then return end
+	if selection=="CandyCanes" and not gameConfig.Features.Crops then return end
  if gui.Enabled then
 	if selection==kind then return end
   close()
@@ -81,7 +81,7 @@ local function open(selection)
  if selection=="Orbs" and Rules.BagUsed(player)>=Progression.Capacity(player) then toast("Your bag is full. Make room for a village teleport orb.");return end
  kind=selection;cards={}
  for _,child in rows:GetChildren() do if child~=layout then child:Destroy() end end
-	title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and (gameConfig.FarmMode and "COINS & GOLD CHESTS" or "CHESTS OF GOLD") or kind=="CandyCanes" and "CANDY CANES" or (gameConfig.FarmMode and "TELEPORT ORBS" or "VILLAGE TELEPORT ORBS")
+	title.Text=kind=="Gems" and "GEMS" or kind=="Coins" and (gameConfig.Features.CoinPacks and "COINS & GOLD CHESTS" or "CHESTS OF GOLD") or kind=="CandyCanes" and "CANDY CANES" or (not gameConfig.Features.Consumables and "TELEPORT ORBS" or "VILLAGE TELEPORT ORBS")
 	title.TextColor3=(kind=="Gems" or kind=="CandyCanes") and green or UI.Colors.Gold
  border.Color=title.TextColor3
  subtitle.TextColor3=green

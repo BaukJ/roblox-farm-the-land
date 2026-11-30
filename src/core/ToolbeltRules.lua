@@ -1,7 +1,7 @@
 -- Saved shortcuts reference possessions; they never create inventory or tools.
 local Rules=require(script.Parent.Rules)
 local Config=require(script.Parent.Config)
-local Farm=Config.FarmMode and require(script.Parent.FarmCatalog)
+local Farm=Config.Features.Crops and require(script.Parent.FarmCatalog)
 local Belt={Limit=10,Supplies={"Torches","Bread","EnergyDrinks","TeleportCrystals","SpannerUses","Snowballs","HotChocolates"}}
 if Farm then
  Belt.Supplies={"TeleportCrystals","SuperBoosts"}

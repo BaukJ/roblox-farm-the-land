@@ -31,7 +31,7 @@ function Codec.Capture(player)
  data.OreDropOffOwned=player:GetAttribute("OreDropOffOwned")==true
  data.Minecart=Cart.Capture(player)
  data.DailyQuests=player:GetAttribute("DailyQuests") or ""
- if not Config.FarmMode then
+ if Config.Features.SavedToolbelt then
   data.ToolbeltSlots=player:GetAttribute("ToolbeltSlots") or ""
   data.ToolbeltSuppressed=player:GetAttribute("ToolbeltSuppressed") or ""
  end
@@ -65,7 +65,7 @@ function Codec.Capture(player)
  data.HotChocolates=player:GetAttribute("HotChocolates") or 0
  data.CocoaOneSip=player:GetAttribute("CocoaOneSip") or 0
  data.Snowballs=player:GetAttribute("Snowballs") or 0
- if Config.FarmMode then
+ if Config.Features.Crops then
   for key in Config.FarmWateringCans do data[key]=player:GetAttribute(key) or 0 end
   data.CandyCanes=player:GetAttribute("CandyCanes") or 0
   data.SuperBoosts=player:GetAttribute("SuperBoosts") or 0
@@ -129,7 +129,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("OnboardingAnalyticsStep",Rules.Integer(analyticsStep,4) and analyticsStep or -1)
  local reached=data.LevelAnalyticsReached
  player:SetAttribute("LevelAnalyticsReached",Rules.Integer(reached,Config.MaxPlayerLevel) and reached>0 and reached or nil)
- if not Config.FarmMode then
+ if Config.Features.SavedToolbelt then
   player:SetAttribute("ToolbeltSlots",typeof(data.ToolbeltSlots)=="string" and #data.ToolbeltSlots<=2048 and data.ToolbeltSlots or "")
   player:SetAttribute("ToolbeltSuppressed",typeof(data.ToolbeltSuppressed)=="string" and #data.ToolbeltSuppressed<=32768 and data.ToolbeltSuppressed or "")
  end
@@ -193,7 +193,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("Snowballs",count(data.Snowballs))
  player:SetAttribute("HotChocolates",count(data.HotChocolates))
  player:SetAttribute("CocoaOneSip",math.min(count(data.CocoaOneSip),count(data.HotChocolates)))
- if Config.FarmMode then
+ if Config.Features.Crops then
   for key in Config.FarmWateringCans do player:SetAttribute(key,count(data[key])) end
   player:SetAttribute("CandyCanes",count(data.CandyCanes,1e15))
   player:SetAttribute("SuperBoosts",count(data.SuperBoosts))
@@ -204,7 +204,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("TeleportOrbOneCharge",orbOne);player:SetAttribute("TeleportOrbTwoCharges",orbTwo)
  player:SetAttribute("PendingTeleportCrystals",count(data.PendingTeleportCrystals))
  local function coins(value,max)
-  if not Config.FarmMode then return count(value,max) end
+  if not Config.Features.FractionalCoins then return count(value,max) end
   if typeof(value)~="number" or value~=value or value<0 or value==math.huge then return 0 end
   return math.min(max,math.round(value))
  end
@@ -216,7 +216,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("SecondPouchRank",math.min(count(data.SecondPouchRank),Config.Upgrades.BagCapacity.MaxLevel))
  player:SetAttribute("PendingEnergyDrinks",count(data.PendingEnergyDrinks))
  local gems=count(data.Gems,1e15)
- player:SetAttribute("Gems",(Config.FarmMode or data.GemDenomination==2) and gems or gems*10)
+ player:SetAttribute("Gems",(not Config.Features.LegacyGems or data.GemDenomination==2) and gems or gems*10)
  player:SetAttribute("GemShelvesOwned",data.GemShelvesOwned==true)
  player:SetAttribute("GemPouchOwned",data.GemPouchOwned==true)
  player:SetAttribute("DoubleShelvesOwned",data.GemShelvesOwned==true)
@@ -252,7 +252,7 @@ function Codec.Apply(player,data)
  -- Older sessions could exceed the wallet cap through sales/admin grants.
  -- Keep that gold as saved credit rather than treating the entire balance as invalid.
  local savedCash=count(data.Cash,Config.CreditMax)
- if Config.FarmMode then savedCash=coins(data.Cash,Config.CreditMax) end
+ if Config.Features.FractionalCoins then savedCash=coins(data.Cash,Config.CreditMax) end
  local farmBag=player:FindFirstChild("FarmBag")
  if farmBag then
   local bag=typeof(data.FarmBag)=="table" and data.FarmBag or {}

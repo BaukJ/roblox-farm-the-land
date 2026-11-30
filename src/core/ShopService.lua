@@ -95,7 +95,7 @@ end
 function Shop.Near(player, name)
  if name=="WarehouseShop" and not Access.Allowed(Progression.PlayerLevel(player),"Warehouse") then return false end
 	local map = workspace:FindFirstChild(Config.WorldName)
-	local counter = map and map:FindFirstChild(Config.FarmMode and name=="UpgradeShop" and "PickaxeShop" or name)
+	local counter = map and map:FindFirstChild(Config.CounterAliases[name] or name)
 	if counter and BenchAccess.Allows(player,map,name) then return true end
 	return counter and Mining.Near(player, counter, Config.ShopRange) or false
 end
@@ -112,9 +112,9 @@ end
 
 function Shop.BuyUpgrade(player, id)
 	if not player:GetAttribute("ProfileReady") then return "Your progress is still loading." end
-	if Config.FarmMode and not table.find(Config.UpgradeOrder,id) then return "Unknown upgrade." end
-	local shopName=Config.FarmMode and "TempleShop" or id=="WarehouseCapacity" and "WarehouseShop" or Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
-	if not Shop.Near(player, shopName) then return "Visit "..(Config.FarmMode and "the Upgrades stall." or shopName=="TempleShop" and "the temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end
+	if Config.UpgradeStall and not table.find(Config.UpgradeOrder,id) then return "Unknown upgrade." end
+	local shopName=Config.UpgradeStall and Config.UpgradeStall.Shop or id=="WarehouseCapacity" and "WarehouseShop" or Config.PersonalUpgrades[id] and "TempleShop" or "UpgradeShop"
+	if not Shop.Near(player, shopName) then return "Visit "..(Config.UpgradeStall and Config.UpgradeStall.Text or shopName=="TempleShop" and "the temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
  if Progression.PlayerLevel(player)<Progression.UpgradeRequiredLevel(player,id) then return "Requires level "..Progression.UpgradeRequiredLevel(player,id).."." end

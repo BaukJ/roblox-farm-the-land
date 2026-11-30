@@ -19,12 +19,12 @@ local status="Loading…"
 -- Called only after a successful durable profile save. Cash changes can lower a rank.
 local function rankCoins(cash)
  -- The ordered store holds whole numbers up to 1e15 in the ranking unit.
- return Config.FarmMode and math.min(1e15,math.round(cash*100)) or cash
+ return Config.Features.FractionalCoins and math.min(1e15,math.round(cash*100)) or cash
 end
 function Service.Saved(id,cash,release,xp,rebirths)
  cash=rankCoins(cash)
  if Run:IsStudio() or not Rules.Valid(id,cash) then return end
- levels[id]=(Config.FarmMode and rebirths or levelForXP(xp)) or levels[id]
+ levels[id]=(Config.Features.RebirthRanks and rebirths or levelForXP(xp)) or levels[id]
  pending[id]={Cash=cash,Final=release==true}
  if release then Service.Flush(true) else task.spawn(Service.Flush) end
 end
@@ -53,7 +53,7 @@ function Service.Refresh()
   local id=tonumber(entry.key)
   if Rules.Valid(id,entry.value) then table.insert(rows,{UserId=id,Cash=entry.value}) end
  end
- global=rows;available=true;status=Config.FarmMode and "No farmers yet" or "No miners yet"
+ global=rows;available=true;status="No "..Config.Terms.Worker.."s yet"
  -- Resolve names for the full popup snapshot. Keep profile reads bounded.
  for rank,row in Rules.Top(global,Service.ServerRows(),50+#Players:GetPlayers()) do if not names[row.UserId] then
   local found,name=pcall(Players.GetNameFromUserIdAsync,Players,row.UserId)
@@ -61,7 +61,7 @@ function Service.Refresh()
  end
   if rank<=10 and not row.Level and profileReader then
    local found,record=pcall(profileReader.GetAsync,profileReader,"Player_"..row.UserId)
-   if found and record and record.Data then levels[row.UserId]=(Config.FarmMode and record.Data.Rebirths or levelForXP(record.Data.XP)) or levels[row.UserId] end
+   if found and record and record.Data then levels[row.UserId]=(Config.Features.RebirthRanks and record.Data.Rebirths or levelForXP(record.Data.XP)) or levels[row.UserId] end
   end
  end
  return true
@@ -71,7 +71,7 @@ function Service.ServerRows()
  for _,p in Players:GetPlayers() do
   local stats=p:FindFirstChild("leaderstats");local cash=stats and stats:FindFirstChild("Cash")
   if p.Parent and p:GetAttribute("ProfileReady")==true and cash and Rules.Valid(p.UserId,rankCoins(cash.Value)) then
-   names[p.UserId]=p.Name;table.insert(rows,{UserId=p.UserId,Name=p.Name,Cash=rankCoins(cash.Value),Level=Config.FarmMode and (p:GetAttribute("Rebirths") or 0) or Progression.PlayerLevel(p)})
+   names[p.UserId]=p.Name;table.insert(rows,{UserId=p.UserId,Name=p.Name,Cash=rankCoins(cash.Value),Level=Config.Features.RebirthRanks and (p:GetAttribute("Rebirths") or 0) or Progression.PlayerLevel(p)})
   end
  end
  return rows
@@ -110,11 +110,11 @@ function Service.Render()
  if not board then return end
  local server=Rules.Top({},Service.ServerRows(),1000)
  local all=available and Rules.Top(global,server,50+#server) or {}
- board.Server.Notice.Status.Text=Config.FarmMode and "Waiting for farmers…" or "Waiting for miners…";board.Server.Notice.Status.Visible=#server==0
+ board.Server.Notice.Status.Text="Waiting for "..Config.Terms.Worker.."s…";board.Server.Notice.Status.Visible=#server==0
  board.AllTime.Notice.Status.Text=status;board.AllTime.Notice.Status.Visible=#all==0
  local function payload(rows,globalList)
   local out={}
-  for i,row in rows do table.insert(out,{RankKnown=not globalList or #global<50 or row.Cash>global[#global].Cash,UserId=row.UserId,Name=row.Name or names[row.UserId] or (Config.FarmMode and "Unknown farmer" or "Unknown miner"),Cash=Config.FarmMode and row.Cash/100 or row.Cash,Level=row.Level or levels[row.UserId]}) end
+  for i,row in rows do table.insert(out,{RankKnown=not globalList or #global<50 or row.Cash>global[#global].Cash,UserId=row.UserId,Name=row.Name or names[row.UserId] or ("Unknown "..Config.Terms.Worker),Cash=Config.Features.FractionalCoins and row.Cash/100 or row.Cash,Level=row.Level or levels[row.UserId]}) end
   return Http:JSONEncode(out)
  end
  board:SetAttribute("ServerRows",payload(server));board:SetAttribute("AllTimeRows",payload(all,true));board:SetAttribute("AllTimeAvailable",available)
@@ -124,7 +124,7 @@ function Service.Start()
  if started then return end;started=true
  local map=workspace:WaitForChild(Config.WorldName)
  local board=map:FindFirstChild("Village leaderboard")
- if Config.FarmMode then
+ if Config.Features.Crops then
   local frame,scale=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
   if not board or board:GetAttribute("BoardFrame")~=frame then
    Board.Upgrade(map,{Frame=frame,Scale=scale,Farm=true})

@@ -169,4 +169,36 @@ do
  for index,ore in ipairs(Config.OreOrder) do Config.OrePadRooms[ore]=math.min(#Config.RoomOres,first[ore]+(index%2==0 and 1 or 0)) end
 end
 Config.Torch={Price=1000,Coal=10,HeldSeconds=300,PlacedMultiplier=5,Lifetime=1500,FlickerSeconds=150,HeldFlickerSeconds=30}
+-- What this game can do. Core reads these instead of knowing which game it is part of, so a
+-- new game turns capabilities on in its own Config.lua and never needs a new mode flag in core.
+-- Defaults describe the mining game.
+Config.Features={
+ -- Sprint energy, the energy bar, bread, drinks and benches that restore energy.
+ Energy=true,
+ -- Bread, energy drinks, hot chocolate and orbs held in the bag and collected from the item shop.
+ -- When off, the pedlar sells teleport orbs directly and the item-shop supplies are hidden.
+ Consumables=true,
+ -- Crops, plots, watering cans and the farm catalog. Requires FarmCatalog, FarmMarket and FarmShopView.
+ Crops=false,
+ -- The player's ten saved toolbelt slots are written to the profile.
+ SavedToolbelt=true,
+ -- Rebirths replace XP levels as the rank shown over heads and on the leaderboard.
+ RebirthRanks=false,
+ -- Daily and quest chests pay coins instead of XP.
+ CoinRewards=false,
+ -- Coins can be fractional: saves round them and the leaderboard keeps two decimals.
+ FractionalCoins=false,
+ -- Old profiles may hold gems in the earlier tenfold denomination.
+ LegacyGems=true,
+ -- Coins bought with Robux are tracked separately so a rebirth can keep them.
+ PaidCoinTracking=false,
+ -- Robux coin packs are sold in the purchase window.
+ CoinPacks=false,
+}
+-- Words the interface uses for the people playing.
+Config.Terms={Worker="miner"}
+-- Set to {Shop="CounterName",Text="the Upgrades stall."} when one counter sells every upgrade.
+Config.UpgradeStall=nil
+-- Maps a counter name to the model that stands in for it in this game's map.
+Config.CounterAliases={}
 return Config

@@ -13,7 +13,7 @@ local Progression=require(remotes.Progression)
 local UI=require(remotes.UI)
 local compact=require(remotes.NumberFormat).Compact
 local BagModel=require(remotes.BagModel)
-local farmMode=Config.FarmMode==true
+local farmMode=Config.Features.Crops==true
 local FarmCatalog=farmMode and require(remotes.FarmCatalog)
 local FarmView=farmMode and require(remotes.FarmShopView)
 local farmBag=farmMode and player:WaitForChild("FarmBag")

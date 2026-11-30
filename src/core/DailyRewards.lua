@@ -22,7 +22,7 @@ function Daily.Reward(level,stage)
  local kind=day.Kind
  local chest=kind=="SmallChest" or kind=="Chest"
  local xp,coins=Daily.ScaledAmounts(level,stage==10 and .2 or .1)
- if Config.FarmMode then coins=stage==10 and 60 or 30 end
+ if Config.Features.CoinRewards then coins=stage==10 and 60 or 30 end
  return {Kind=kind,Gems=day.Gems,XP=kind~="Gems" and xp or 0,Coins=chest and coins or 0,
   Orbs=stage==10 and 3 or stage==5 and 1 or 0,Drinks=stage==10 and 3 or stage==5 and 1 or 0,Bread=stage==10 and 5 or stage==5 and 3 or 0}
 end

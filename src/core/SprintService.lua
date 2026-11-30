@@ -15,7 +15,7 @@ local function lowEnergy(player,energy)
  end
 end
 function Sprint.EatBread(player)
- if Config.FarmMode then return false end
+ if not Config.Features.Energy then return false end
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  if not player:GetAttribute("ProfileReady") or not h or h.Health<=0 or (player:GetAttribute("BreadUntil") or 0)>os.time() then return false end
  player:SetAttribute("BreadUntil",os.time()+Config.Bread.Duration)
@@ -26,7 +26,7 @@ function Sprint.Balance(player)
  return s and s.Energy or player:GetAttribute("Energy") or Progression.MaxEnergy(player),s and s.Exhausted or false
 end
 function Sprint.Reset(player,energy,exhausted)
- if Config.FarmMode then
+ if not Config.Features.Energy then
   states[player]={Wanted=false}
   player:SetAttribute("SprintResetSequence",(player:GetAttribute("SprintResetSequence") or 0)+1)
   for _,name in {"Energy","MaxEnergy","EnergyExhausted","RestRecoveryMultiplier"} do player:SetAttribute(name,nil) end
@@ -71,7 +71,7 @@ function Sprint.Step(player,dt)
  local resting=seat~=nil and seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench")==true and map~=nil and seat:IsDescendantOf(map)
  player:SetAttribute("Resting",resting)
  local occupied=resting and seat.Occupant==h and player:GetAttribute("ProfileReady")==true
- if Config.FarmMode then
+ if not Config.Features.Energy then
   if occupied and s.BenchSeat~=seat then
    player:SetAttribute("QuestBenchRecovered",(player:GetAttribute("QuestBenchRecovered") or 0)+1)
   end
@@ -113,13 +113,13 @@ function Sprint.Step(player,dt)
 end
 -- Exact server balance, not the rounded HUD attribute, decides whether a hit can start/finish.
 function Sprint.CanMine(player,strength)
- if Config.FarmMode then return false end
+ if not Config.Features.Energy then return false end
  local s=states[player];if not s then Sprint.Reset(player);s=states[player] end
  return typeof(strength)=="number" and strength>0 and s.Energy>=strength
 end
 -- Only completed, server-validated swings spend energy. Interrupted swings are free.
 function Sprint.SpendMining(player,strength)
- if Config.FarmMode then return end
+ if not Config.Features.Energy then return end
  local s=states[player]; if not s then Sprint.Reset(player); s=states[player] end
  s.Energy=math.max(0,s.Energy-strength); s.LastDrain=os.clock();lowEnergy(player,s.Energy)
  if s.Energy==0 then
@@ -132,7 +132,7 @@ function Sprint.SpendMining(player,strength)
 end
 function Sprint.Cleanup(player) states[player]=nil end
 function Sprint.Drink(player,amount)
- if Config.FarmMode then return false end
+ if not Config.Features.Energy then return false end
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  local s=states[player]
  if not s or not humanoid or humanoid.Health<=0 or not player:GetAttribute("ProfileReady") then return false end
@@ -144,7 +144,7 @@ function Sprint.Drink(player,amount)
  return true
 end
 function Sprint.AddEnergy(player,amount)
- if Config.FarmMode then return end
+ if not Config.Features.Energy then return end
  local s=states[player]
  if not s then Sprint.Reset(player); s=states[player] end
  s.Energy+=amount; s.Exhausted=false

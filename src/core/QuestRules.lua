@@ -22,7 +22,7 @@ function Quests.Generate(userId,day,level,options)
  level=math.clamp(math.floor(level),1,Config.MaxPlayerLevel)
  local seed=((userId%2147483646)+day*7919)%2147483646+1
  local function random(a,b) seed=seed*48271%2147483647;return a+seed%(b-a+1) end
- if Config.FarmMode then
+ if Config.Features.Crops then
   local state={Day=day,Level=1,Chest=false,Rows={},Farm=true}
   for _,item in {
    {"Plant",random(6,10)},{"Plant",random(20,32)},{"Harvest",random(6,10)},
@@ -79,7 +79,7 @@ function Quests.Decode(encoded)
  local fields=string.split(encoded,"|")
  local legacy=#fields==4
  local farm=fields[5]=="Farm"
- if farm~=(Config.FarmMode==true) then return end
+ if farm~=(Config.Features.Crops==true) then return end
  if not legacy and (#fields~=5 or fields[5]~="2" and not farm) then return end
  local day,level=tonumber(fields[1]),tonumber(fields[2])
  if not integer(day,1e7) or not integer(level,legacy and 100 or Config.MaxPlayerLevel) or level<1 or (fields[3]~="0" and fields[3]~="1") then return end
@@ -135,8 +135,8 @@ function Quests.Description(q)
  if q.Kind=="Harvest" then return "Harvest "..q.Target.." times" end
  if q.Kind=="BuyPlot" then return "Purchase "..q.Target..(q.Target==1 and " tile" or " tiles") end
  if q.Kind=="BuySeed" then return "Buy "..q.Target.." seeds, bushes or saplings" end
- if Config.FarmMode and q.Kind=="Sell" then return "Sell "..q.Target.." crops" end
- if Config.FarmMode and q.Kind=="Play" then return "Spend "..math.floor(q.Target/60).." minutes on the farm" end
+ if Config.Features.Crops and q.Kind=="Sell" then return "Sell "..q.Target.." crops" end
+ if Config.Features.Crops and q.Kind=="Play" then return "Spend "..math.floor(q.Target/60).." minutes on the farm" end
  if q.Kind=="Walk" then return "Walk "..q.Target.." steps" end
  if q.Kind=="Temple" then return "Buy an upgrade at the temple" end
  if q.Kind=="Pickaxe" then return "Buy a new "..Config.Pickaxes[q.Ore].Name.." pickaxe" end
@@ -144,7 +144,7 @@ function Quests.Description(q)
  if q.Kind=="Pedlar" then return "Buy anything from the pedlar" end
  if q.Kind=="Torch" then return "Place a torch" end
  if q.Kind=="Collect" then return "Collect "..q.Target.." ores from your miners" end
- if q.Kind=="Rest" then return Config.FarmMode and "Sit on a bench" or "Rest on a bench until your energy is full" end
+ if q.Kind=="Rest" then return not Config.Features.Energy and "Sit on a bench" or "Rest on a bench until your energy is full" end
  if q.Kind=="Play" then return q.Target==3600 and "Spend 1 hour in the valley" or "Spend "..math.floor(q.Target/60).." minutes in the valley" end
  if q.Kind=="Send" then return "Send "..q.Target.." "..q.Ore.." from your warehouse" end
  if q.Kind=="Ore" then return "Mine "..q.Target.." "..q.Ore end

@@ -38,7 +38,7 @@ player:GetAttributeChangedSignal("SprintResetSequence"):Connect(function() wante
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(function() if player:GetAttribute("LocalShopActive") then set(false) end end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function() if player:GetAttribute("LocalMerchantActive") then set(false) end end)
 for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
-if Config.FarmMode then
+if not Config.Features.Energy then
  local wasAutomatic=false
  RunService.RenderStepped:Connect(function()
   local auto=automatic()

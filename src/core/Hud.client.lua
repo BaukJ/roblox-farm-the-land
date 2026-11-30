@@ -24,7 +24,7 @@ end)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
-local Farm=Config.FarmMode and require(game.ReplicatedStorage.Mining.FarmCatalog)
+local Farm=Config.Features.Crops and require(game.ReplicatedStorage.Mining.FarmCatalog)
 local warehouse=player:WaitForChild("Warehouse")
 local storageBar=Instance.new("Frame");storageBar.Name="WarehouseBar";storageBar.AnchorPoint=label.AnchorPoint;storageBar.Position=UDim2.new(1,-12,0,31);storageBar.Size=UDim2.new(.27,-66,0,18);storageBar.BackgroundColor3=Color3.fromRGB(23,30,39);storageBar.BorderSizePixel=0;storageBar.ClipsDescendants=true;storageBar.Parent=gui
 Instance.new("UICorner",storageBar).CornerRadius=UDim.new(0,4)

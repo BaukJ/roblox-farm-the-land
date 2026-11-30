@@ -37,14 +37,14 @@ local function purchase()
   current.CanBuy=false;remotes.MerchantRequest:FireServer("Buy",current.Encounter)
  end
 end
-drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarOffer",Supplies.FarmMode and "TeleportCrystal" or "EnergyDrink",Color3.fromRGB(58,165,136),purchase)
+drink,drinkText,drinkPrice=UI.ShopTile(cards,"BuyPedlarOffer",not Supplies.Features.Consumables and "TeleportCrystal" or "EnergyDrink",Color3.fromRGB(58,165,136),purchase)
 drink.LayoutOrder=2;drinkPrice.RichText=true
-drinkText.Text=Supplies.FarmMode and "Teleport orb\n3 trips back to the market." or "Energy drink\n4 uses. Full energy recovery."
+drinkText.Text=not Supplies.Features.Consumables and "Teleport orb\n3 trips back to the market." or "Energy drink\n4 uses. Full energy recovery."
 local torch,torchText,torchPrice=UI.ShopTile(cards,"BuyPedlarTorch","Torch",Color3.fromRGB(237,162,69),function()
  if current and current.Kind=="Pedlar" then remotes.MerchantRequest:FireServer("BuyTorch",current.Encounter) end
 end)
 torch.LayoutOrder=3;torchPrice.RichText=true
-if Supplies.FarmMode then torch.Visible=false;bread.Visible=false end
+if not Supplies.Features.Consumables then torch.Visible=false;bread.Visible=false end
 torchText.Text="Torch\n5 min in hand\nUp to 25 min placed"
 local farmCards=Instance.new("ScrollingFrame")
 farmCards.Name="WateringCans";farmCards.BackgroundTransparency=1;farmCards.BorderSizePixel=0
@@ -55,8 +55,8 @@ local farmGrid=Instance.new("UIGridLayout",farmCards)
 farmGrid.CellPadding=UDim2.fromOffset(8,8);farmGrid.SortOrder=Enum.SortOrder.LayoutOrder
 local farmRows={}
 local farmEncounter
-local farmCatalog=Supplies.FarmMode and require(remotes.FarmCatalog)
-local farmBag=Supplies.FarmMode and player:WaitForChild("FarmBag")
+local farmCatalog=Supplies.Features.Crops and require(remotes.FarmCatalog)
+local farmBag=Supplies.Features.Crops and player:WaitForChild("FarmBag")
 local function farmOffers(gems)
  local trade=current.Trade
  if farmEncounter~=current.Encounter then
@@ -112,7 +112,7 @@ local function layout()
   return
  end
  local width=dwarf and 550 or math.min(800,viewport.X-24)
- local offers=Supplies.FarmMode and 1 or 3
+ local offers=Supplies.Features.Consumables and 3 or 1
  local columns=width>=560 and offers or 1
  local rows=math.ceil(offers/columns)
  local cardHeight=rows*120+(rows-1)*10
@@ -128,7 +128,7 @@ local function layout()
 end
 show=function()
  if not current then return end
- local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or Supplies.FarmMode and "PedlarTeleportCrystal" or "PedlarEnergyDrink"]
+ local dwarf=current.Kind=="Dwarf";local definition=Config.Products[dwarf and "GoldChest" or not Supplies.Features.Consumables and "PedlarTeleportCrystal" or "PedlarEnergyDrink"]
  cards.Visible=not dwarf and not current.Farm;farmCards.Visible=current.Farm==true
  buy.Visible=dwarf;treasure.Visible=dwarf;amount.Text="◉ "..compact(current.Amount or 0).." gold coins"
  title.Text=dwarf and "BORIN • GOLD TRADER" or "PIP • TRAVELLING PEDLAR"
@@ -139,7 +139,7 @@ show=function()
  current.CanBuy=not current.Reserved
  local caption=current.Reserved and "Another miner is claiming this chest" or "Buy for "..UI.GemText(compact(definition.GemPrice),short)
  buy.Text=caption;buy.BackgroundColor3=current.CanBuy and UI.Colors.Accent or UI.Colors.Row
- if not dwarf and not Supplies.FarmMode then
+ if not dwarf and Supplies.Features.Consumables then
   local coal=Supplies.Torch.Coal/2;local gold=Supplies.Torch.Price/2
   torchPrice.Text="<s>◉ "..Supplies.Torch.Price.." +"..Supplies.Torch.Coal.." Coal</s>\n"..UI.Requirement("◉ "..gold,player.leaderstats.Cash.Value<gold).." +"..UI.Requirement(coal.." Coal",player.Inventory.Coal.Value+player.Warehouse.Coal.Value<coal)
   local available=player.Inventory.Coal.Value+player.Warehouse.Coal.Value

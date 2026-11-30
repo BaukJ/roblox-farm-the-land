@@ -41,7 +41,7 @@ nextButton=UI.Button(root,"›",UDim2.fromOffset(22,28),nil,function() strip.Can
 previous.Name="ScrollLeft";nextButton.Name="ScrollRight";previous.ZIndex=6;nextButton.ZIndex=6
 local slots=Belt.Decode(player:GetAttribute("ToolbeltSlots"))
 local buttons={};local dragging;local signature="";local cardWidth,cardHeight=76,72
-local Farm=Config.FarmMode and require(remotes.FarmCatalog)
+local Farm=Config.Features.Crops and require(remotes.FarmCatalog)
 local function info(key)
  if Farm then
   local crop,kind=Farm.Item(key)
@@ -59,7 +59,7 @@ local function info(key)
  if key=="SuperBoosts" then return "Super-boost ×"..(player:GetAttribute(key) or 0),"SuperBoost" end
  if key=="HotChocolates" then return "Cocoa ×"..(player:GetAttribute(key) or 0),"HotChocolate",nil,Rules.CocoaSips(player)/2 end
  if key=="EnergyDrinks" then return "Drink ×"..(player:GetAttribute(key) or 0),"EnergyDrink",nil,Rules.DrinkCharges(player)/4 end
- local can=Config.FarmMode and Config.FarmWateringCans[key]
+ local can=Config.Features.Crops and Config.FarmWateringCans[key]
  if can then
   local uses=player:GetAttribute(key) or 0
   local maximum=can.Uses

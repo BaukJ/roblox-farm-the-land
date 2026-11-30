@@ -18,7 +18,11 @@ Commit core edits on their own, without game files, so they push cleanly. Run `P
 ## Rules
 
 - Core files must work in every game. Behaviour that differs per game comes from that
-  game's `src/Config.lua` (for example `Config.FarmMode`, `Config.FarmCoinScale`), never from a copy of the file.
+  game's `src/Config.lua` (for example `Config.Features.Crops`, `Config.FarmCoinScale`), never from a copy of the file.
+- Core never asks which game it is in. It asks what the game can do: branch on a
+  `Config.Features` capability, never on a game name or mode flag. A new game that needs
+  different behaviour adds a capability to `BaseConfig.Features` with the current behaviour
+  as its default, so the existing games are unchanged.
 - New optional features are fine in core even if only one game uses them (torches, minecart,
   crowns, drinks, watering cans). Keep them inert unless the game's Config turns them on.
 - `core.manifest.json` lists the core modules that belong in the Shared (ReplicatedStorage)
@@ -30,7 +34,7 @@ Commit core edits on their own, without game files, so they push cleanly. Run `P
 ## Modules a game must provide
 
 Only per-game data: `Config`, `CommerceConfig` (Roblox product IDs), `HudOptions`, `LeaderboardBoard`
-(its placement), and, only when `Config.FarmMode` is set, `FarmShopView` and `FarmMarket`.
+(its placement), and, only when `Config.Features.Crops` is on, `FarmCatalog`, `FarmShopView` and `FarmMarket`.
 Everything else core needs (mining, deposits, forest events, minecart, pickaxes, miner models,
 player position, route planning, swing timing and so on) lives in core itself.
 
@@ -46,6 +50,24 @@ Config.StudioProfileDataStore="MyGame_Studio_v1"
 Config.WealthDataStore="MyGame_Wealth_v1"
 return Config
 ```
+
+### Features
+
+`Config.Features` lists the capabilities core switches on. The defaults describe Mining Valley,
+so a game that matches it changes nothing. Farm the Land, for example, sets:
+
+```lua
+for key,value in {Energy=false,Consumables=false,Crops=true,SavedToolbelt=false,RebirthRanks=true,
+ CoinRewards=true,FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true} do
+ Config.Features[key]=value
+end
+Config.Terms.Worker="farmer"
+Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall."}
+Config.CounterAliases={UpgradeShop="PickaxeShop"}
+```
+
+`BaseConfig.lua` documents each one. `Terms`, `UpgradeStall` and `CounterAliases` cover the
+wording and shop counters that differ between maps.
 
 Always `require` the game's `Config`, never `BaseConfig` directly. Test scripts get the combined
 text from `Get-GameSourcePath 'Config.lua'` (PowerShell) or `SourcePath.ConfigText()` (Lune).

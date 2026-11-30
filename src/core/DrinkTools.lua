@@ -13,13 +13,13 @@ end
 function Drinks.Deliver(player,limits)
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  if not player:GetAttribute("ProfileReady") or not humanoid or humanoid.Health<=0 then return 0 end
- local pending=not Config.FarmMode and (player:GetAttribute("PendingEnergyDrinks") or 0) or 0
+ local pending=Config.Features.Consumables and (player:GetAttribute("PendingEnergyDrinks") or 0) or 0
  local moved=math.min(pending,limits and (limits.EnergyDrinks or 0) or pending,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if moved>0 then
   player:SetAttribute("PendingEnergyDrinks",pending-moved)
   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+moved)
  end
- local bread=math.min(not Config.FarmMode and (player:GetAttribute("PendingBread") or 0) or 0,limits and (limits.Bread or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
+ local bread=math.min(Config.Features.Consumables and (player:GetAttribute("PendingBread") or 0) or 0,limits and (limits.Bread or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if bread>0 then player:SetAttribute("PendingBread",player:GetAttribute("PendingBread")-bread);player:SetAttribute("Bread",(player:GetAttribute("Bread") or 0)+bread) end
  local crystals=math.min(player:GetAttribute("PendingTeleportCrystals") or 0,limits and (limits.TeleportCrystals or 0) or math.huge,math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)))
  if crystals>0 then player:SetAttribute("PendingTeleportCrystals",player:GetAttribute("PendingTeleportCrystals")-crystals);player:SetAttribute("TeleportCrystals",(player:GetAttribute("TeleportCrystals") or 0)+crystals) end
@@ -33,8 +33,8 @@ function Drinks.Sync(player)
  local bread=kind=="BreadTool"
  local snowball=kind=="SnowballTool"
  local sweet=kind=="SuperBoostTool"
- local retired=Config.FarmMode and (bread or kind=="EnergyDrinkTool" or kind=="HotChocolateTool")
- local count=not retired and (not sweet or Config.FarmMode) and (player:GetAttribute(attribute) or 0) or 0
+ local retired=not Config.Features.Consumables and (bread or kind=="EnergyDrinkTool" or kind=="HotChocolateTool")
+ local count=not retired and (not sweet or Config.Features.Crops) and (player:GetAttribute(attribute) or 0) or 0
  local backpack=player:FindFirstChildOfClass("Backpack")
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  local alive=humanoid and humanoid.Health>0
@@ -103,7 +103,7 @@ end
 function Drinks.Equip(player,kind)
  kind=kind or "EnergyDrinkTool"
  local attribute=attributes[kind]
- if not attribute or Config.FarmMode and (kind=="BreadTool" or kind=="EnergyDrinkTool" or kind=="HotChocolateTool") then return end
+ if not attribute or not Config.Features.Consumables and (kind=="BreadTool" or kind=="EnergyDrinkTool" or kind=="HotChocolateTool") then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute(attribute) or 0)<1 then return "There are none left in your bag." end
  Drinks.Sync(player)
  local backpack=player:FindFirstChildOfClass("Backpack")

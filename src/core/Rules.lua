@@ -103,9 +103,9 @@ function Rules.Count(folder)
 end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
- local recoverySupplies=Config.FarmMode and 0 or (player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("HotChocolates") or 0)
+ local recoverySupplies=not Config.Features.Consumables and 0 or (player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("HotChocolates") or 0)
  local cans=0
- if Config.FarmMode then
+ if Config.Features.Crops then
   for key,can in Config.FarmWateringCans do cans+=math.ceil((player:GetAttribute(key) or 0)/can.Uses) end
   cans+=player:GetAttribute("SuperBoosts") or 0
  end

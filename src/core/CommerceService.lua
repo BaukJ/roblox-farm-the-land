@@ -30,7 +30,7 @@ function Service.RedeemGold(player)
  if amount>0 then
   player.leaderstats.Cash.Value+=amount
   player:SetAttribute("GoldCredit",credit-amount)
-  if GameConfig.FarmMode then
+  if GameConfig.Features.PaidCoinTracking then
    local paid=math.min(amount,player:GetAttribute("FarmPaidGoldCredit") or 0)
    player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)-paid)
    player:SetAttribute("FarmPaidCoins",(player:GetAttribute("FarmPaidCoins") or 0)+paid)
@@ -107,14 +107,14 @@ function Service.RequestCoinChest(player,kind)
  return message
 end
 function Service.RequestOrb(player,kind)
- if GameConfig.FarmMode then return end
+ if not GameConfig.Features.Consumables then return end
  if kind~="TeleportCrystal" and kind~="TeleportCrystalPack" then return end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Your bag is full. Make room for a village teleport orb." end
  local _,message=Service.BuyWithGems(player,kind)
  return message
 end
 function Service.RequestBread(player,pedlar)
- if GameConfig.FarmMode then return end
+ if not GameConfig.Features.Consumables then return end
  if not player:GetAttribute("ProfileReady") then return "Your progress is still loading." end
  if not pedlar and not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
  local definition=GameConfig.Bread
@@ -128,10 +128,10 @@ function Service.RequestBread(player,pedlar)
  if pedlar then QuestRules.PedlarPurchase(player) end
  player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
- return GameConfig.FarmMode and "Bought 1 bread." or "Bread added to your bag."
+ return "Bread added to your bag."
 end
 function Service.UseBread(player)
- if GameConfig.FarmMode then return end
+ if not GameConfig.Features.Consumables then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Bread") or 0)<1 then return "You have no bread." end
  if not Drinks.Equipped(player,"BreadTool") then return "Equip bread from your toolbelt first." end
  if not Sprint.EatBread(player) then return "Bread is already helping you recover. Save this loaf for later." end
@@ -155,7 +155,7 @@ function Service.RequestDrink(player)
 end
 function Service.CollectSupply(player,kind)
  local names={Bread="Bread",EnergyDrinks="Energy drink",TeleportCrystals="Village teleport orb"}
- if not names[kind] or GameConfig.FarmMode and kind~="TeleportCrystals" then return end
+ if not names[kind] or not GameConfig.Features.Consumables and kind~="TeleportCrystals" then return end
  if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"UpgradeShop") then return "Visit the item shop to collect your supplies." end
  if (player:GetAttribute("Pending"..kind) or 0)<1 then return "Those supplies have already been collected." end
  if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Your bag is full. Make room, then collect your supplies here." end
@@ -165,7 +165,7 @@ function Service.CollectSupply(player,kind)
  return names[kind].." collected from the item shop."
 end
 function Service.UseDrink(player)
- if GameConfig.FarmMode then return end
+ if not GameConfig.Features.Consumables then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("EnergyDrinks") or 0)<1 then return "You have no energy drinks." end
  if not Drinks.Equipped(player) then return "Equip an energy drink from your toolbelt first." end
  if not Sprint.Drink(player,Progression.MaxEnergy(player)) then return "You do not need an energy drink right now." end
@@ -176,7 +176,7 @@ function Service.UseDrink(player)
  return "Energy fully restored."
 end
 function Service.UseHotChocolate(player)
- if GameConfig.FarmMode then return end
+ if not GameConfig.Features.Consumables then return end
  local sips=Rules.CocoaSips(player)
  if sips==0 or not Drinks.Equipped(player,"HotChocolateTool") then return "Equip hot chocolate from your toolbelt first." end
  if not Sprint.Drink(player,50) then return "Your energy is already full." end
@@ -195,7 +195,7 @@ function Service.BuyWithGems(player,kind,amount)
  local definition=Config.Products[kind]
  if not definition or not definition.GemPrice then return false end
  local drink=kind=="EnergyDrink" or kind=="PedlarEnergyDrink"
- if GameConfig.FarmMode and drink then return false end
+ if not GameConfig.Features.Consumables and drink then return false end
  if kind=="PedlarTeleportCrystal" and Rules.BagUsed(player)>=Progression.Capacity(player) then return false,"Free one bag space for a teleport orb." end
  if drink and (Rules.BagUsed(player)>=Progression.Capacity(player) or (player:GetAttribute("PendingEnergyDrinks") or 0)>0) then return false,"Free one bag space for an energy drink." end
  local paid,message=Economy.SpendGems(player,definition.GemPrice)
@@ -209,7 +209,7 @@ function Service.BuyWithGems(player,kind,amount)
   Drinks.Deliver(player,{TeleportCrystals=definition.Crystals});Drinks.Sync(player)
   if kind=="PedlarTeleportCrystal" then QuestRules.PedlarPurchase(player) end
   local pending=(player:GetAttribute("PendingTeleportCrystals") or 0)>0
-  if GameConfig.FarmMode then
+  if not GameConfig.Features.Consumables then
    result="Bought "..definition.Crystals.." teleport orb"..(definition.Crystals==1 and "." or "s.")
    if pending then result..=" Collect the remaining orbs at the item shop." end
   else
@@ -219,13 +219,13 @@ function Service.BuyWithGems(player,kind,amount)
   player:SetAttribute("PendingEnergyDrinks",(player:GetAttribute("PendingEnergyDrinks") or 0)+1)
   Drinks.Deliver(player,{EnergyDrinks=1});Drinks.Sync(player)
   if kind=="PedlarEnergyDrink" then QuestRules.PedlarPurchase(player) end
-  result=GameConfig.FarmMode and "Bought 1 energy drink." or "Energy drink added to your bag."
+  result="Energy drink added to your bag."
  else
-  amount=amount or (GameConfig.FarmMode and require(game.ReplicatedStorage.Mining.FarmCatalog).ChestCoins(kind,player.leaderstats.Cash.Value+(player:GetAttribute("GoldCredit") or 0),require(game.ReplicatedStorage.Mining.FarmCatalog).HoldingsValue(player))
+  amount=amount or (GameConfig.Features.Crops and require(game.ReplicatedStorage.Mining.FarmCatalog).ChestCoins(kind,player.leaderstats.Cash.Value+(player:GetAttribute("GoldCredit") or 0),require(game.ReplicatedStorage.Mining.FarmCatalog).HoldingsValue(player))
    or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind)))
   local before=player.leaderstats.Cash.Value
   player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
-  if GameConfig.FarmMode then player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)+amount) end
+  if GameConfig.Features.PaidCoinTracking then player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)+amount) end
   Service.RedeemGold(player)
   feedback:FireClient(player,"Gold chest purchased.","CoinPurchase",{Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value})
  end
@@ -235,7 +235,7 @@ function Service.BuyWithGems(player,kind,amount)
 end
 function Service.RequestGemPack(player,kind)
  local definition=typeof(kind)=="string" and Config.Products[kind]
- if not definition or not (definition.Gems or GameConfig.FarmMode and definition.Coins) or not player:GetAttribute("ProfileReady") then return end
+ if not definition or not (definition.Gems or GameConfig.Features.CoinPacks and definition.Coins) or not player:GetAttribute("ProfileReady") then return end
  if busy[player] or prompting[player] then return "A purchase is already open." end
  if definition.Id==0 then return "That pack is unavailable." end
  if not Profiles.CanPurchase(player) then return "Purchases are unavailable right now. Please rejoin and try again." end
@@ -282,7 +282,7 @@ function Service.ProcessReceipt(receipt)
    local amount=Config.Products[kind].Coins or kind=="GoldChest" and math.max(player:GetAttribute("GoldOfferFloor") or 0,Offers.ChestGold(Progression.PlayerLevel(player)),player:GetAttribute("PendingGoldProduct")==receipt.ProductId and (player:GetAttribute("PendingGoldAmount") or 0) or 0) or math.max(player:GetAttribute(kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),kind))
    local before=player.leaderstats.Cash.Value
    player:SetAttribute("GoldCredit",(player:GetAttribute("GoldCredit") or 0)+amount)
-   if GameConfig.FarmMode then player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)+amount) end
+   if GameConfig.Features.PaidCoinTracking then player:SetAttribute("FarmPaidGoldCredit",(player:GetAttribute("FarmPaidGoldCredit") or 0)+amount) end
    Service.RedeemGold(player);if kind=="GoldChest" then Service.ClearQuote(player) end
    celebration={Kind="CoinPurchase",Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value}
   end
