@@ -9,8 +9,7 @@ local hud=player.PlayerGui:WaitForChild("MiningHUD")
 local balance=hud:WaitForChild("AnimateCoinBalance")
 local queue={};local active=false
 local gold=Color3.fromRGB(255,211,93)
-local function celebrate(receipt)
- active=true;player:SetAttribute("LocalGiftActive",true)
+local function play(receipt)
  local layer=Instance.new("Frame");layer.Name="Treasure";layer.Size=UDim2.fromScale(1,1);layer.BackgroundColor3=Color3.fromRGB(8,18,28);layer.BackgroundTransparency=.65;layer.Parent=gui
  local card=Instance.new("Frame");card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.47);card.Size=UDim2.fromOffset(340,270);card.BackgroundColor3=Color3.fromRGB(26,44,53);card.Parent=layer
  Instance.new("UICorner",card).CornerRadius=UDim.new(0,22)
@@ -55,6 +54,8 @@ local function celebrate(receipt)
  local connection
  connection=Run.RenderStepped:Connect(function()
   local elapsed=os.clock()-started
+  -- A failing frame must still release the gift flag, which blocks every shop while set.
+  local ok,err=pcall(function()
   local opening=math.clamp(elapsed/.65,0,1)
   lid:PivotTo(hinge*CFrame.Angles(-1.45*(1-(1-opening)^3),0,0))
   local origin=card.AbsolutePosition+card.AbsoluteSize*Vector2.new(.5,.56)
@@ -67,11 +68,21 @@ local function celebrate(receipt)
    coin.Icon.Position=UDim2.fromOffset(pos.X,pos.Y);coin.Icon.Rotation=t*300
    coin.Icon.TextTransparency=math.clamp((t-.88)/.12,0,1)
   end
-  if elapsed>=2.8 then
+  end)
+  if not ok then warn("Coin celebration failed: "..tostring(err)) end
+  if not ok or elapsed>=2.8 then
    connection:Disconnect();resized:Disconnect()
    layer:Destroy();player:SetAttribute("LocalGiftActive",false);active=false
   end
  end)
+end
+local function celebrate(receipt)
+ active=true;player:SetAttribute("LocalGiftActive",true)
+ local ok,err=pcall(play,receipt)
+ if not ok then
+  warn("Coin celebration failed: "..tostring(err))
+  gui:ClearAllChildren();player:SetAttribute("LocalGiftActive",false);active=false
+ end
 end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,receipt)
  if cue=="CoinPurchase" and typeof(receipt)=="table" and receipt.Kind=="CoinPurchase" and typeof(receipt.Amount)=="number" and typeof(receipt.Before)=="number" and typeof(receipt.After)=="number" then

@@ -1019,6 +1019,8 @@ Actions:SetPosition("ManageMiner",UDim2.fromScale(.55,.65))
 UI.TouchAction(Actions,"ManageMiner",144,134,false)
 Input.WindowFocusReleased:Connect(function() sellHeld=false end)
 local function distance(root,part)
+ -- A shop marker that is not a part must not break the per-tick scan that opens every shop.
+ if not part:IsA("BasePart") then return math.huge end
  local p,h=part.CFrame:PointToObjectSpace(root.Position),part.Size/2
  return (p-Vector3.new(math.clamp(p.X,-h.X,h.X),math.clamp(p.Y,-h.Y,h.Y),math.clamp(p.Z,-h.Z,h.Z))).Magnitude
 end
