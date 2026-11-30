@@ -1,6 +1,9 @@
+## 30 November 2026 - Warehouse gem artwork
+
+- `assets/gem-packs/Warehouse.png` (512px) is a polished 3D gem-vault illustration matching the Pile, Bag and Chest artwork. The Creator Dashboard form is staged with this image, the 30,000 Gem description and 2,000 Robux price. Create the product and set its ID in `CommerceConfig.Products.GemWarehouse.Id` to finish the Roblox wiring.
+
 ## 28 November 2026 - Warehouse art, can card colours, Emberforge
 
-- `assets/gem-packs/Warehouse.png` (512px) is the Warehouse of Gems listing picture, drawn procedurally by `tools/GemWarehouseArt.ps1` (GDI+ through Windows PowerShell). It still has to be uploaded to the Roblox product, which still needs creating (see below).
 - Items stall can tiles, Pip's can cards and the can detail Buy button now use `UI.Affordability` like every other shop (neutral card, dimmed when unaffordable) instead of the bright green that hid the green Gem amounts.
 - Emberforge Can is now 4×, 2 minutes, 30 uses, a deliberate exception to the rising-multiplier rule; `tests/CanStats.luau` skips it when comparing neighbours.
 
