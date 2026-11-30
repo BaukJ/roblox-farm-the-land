@@ -6,7 +6,7 @@ foreach($name in @('Config','Rules','Progression','NumberFormat')) {
  $source=(Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath ($name+'.lua'))) -replace 'local Config\s*=\s*require\([^\r\n]+\)\r?\n',''
  $bundle+="`nlocal $name=(function()`n"+$source+"`nend)()`n"
 }
-$harness=(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
+$harness=(Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'XPProfileHarness.lua')).Split([string[]]@('local function run(Codec,Items)'),[StringSplitOptions]::None)[0]
 $bundle+=$harness+"`nlocal Mining={}`n"
 foreach($name in @('BagItems','Economy','MinersService')) {
  $source=(Get-Content -Raw -Encoding UTF8 (Get-GameSourcePath ($name+'.lua'))) -creplace 'local (Config|Rules|Progression|Mining|Economy|Items|NumberFormat)\s*=\s*require\([^\r\n]+\)\r?\n','' -replace 'local Http=game:GetService\("HttpService"\)','' -replace 'require\(game.ReplicatedStorage.Mining.Rules\)','Rules'

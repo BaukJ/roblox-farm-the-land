@@ -6,7 +6,7 @@ function Source($name) {
  $s=$s.Replace('require(game.ReplicatedStorage.Mining.Rules)','Rules')
  return ($s -replace 'local (Config|Rules|Progression|Bin|Items|Mining|Chests|Shop)\s*=\s*require\([^\r\n]+\)\r?\n','')
 }
-$harness=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'tests/XPProfileHarness.lua')).Split('local function run(Codec,Items)')[0]
+$harness=(Get-Content -Raw -Encoding UTF8 (Join-Path $root 'tests/XPProfileHarness.lua')).Split([string[]]@('local function run(Codec,Items)'),[StringSplitOptions]::None)[0]
 $bundle='local workspace={GetServerTimeNow=function()return 100 end};local typeof=type;local Color3={fromRGB=function(...)return {...}end,fromHSV=function(...)return {...}end}'
 foreach($name in @('Config','Rules','Progression')) { $bundle+="`nlocal $name=(function()`n"+(Source $name)+"`nend)()" }
 $bundle+="`n"+$harness

@@ -4,7 +4,16 @@ local function load(source,extra)
  local f=assert(loadstring(source));setfenv(f,setmetatable(extra or {},{__index=getfenv()}));return f()
 end
 local Config=load(require('../tools/SourcePath').ConfigText(),{Color3=r.Color3})
-local Pickaxe=load(fs.readFile('src/core/PickaxeModel.lua'):gsub('local Config=require%(script.Parent.Config%)',''),{Config=Config,Color3=r.Color3,CFrame=r.CFrame,Vector3=r.Vector3,Instance=r.Instance,Enum=r.Enum})
+-- Lune does not implement Model:ScaleTo. PickaxeModel resets WorldPivot to identity first,
+-- so scaling each part's size and position about the origin is equivalent here.
+local function scaleTo(model,scale)
+ for _,p in model:GetDescendants() do if p:IsA('BasePart') then
+  local at=p.CFrame;p.Size*=scale;p.CFrame=r.CFrame.new(at.Position*scale)*at.Rotation
+ end end
+end
+local pickaxeSource=fs.readFile('src/core/PickaxeModel.lua'):gsub('local Config=require%(script.Parent.Config%)','')
+pickaxeSource=pickaxeSource:gsub('model:ScaleTo%(scale%)','scaleTo(model,scale)')
+local Pickaxe=load(pickaxeSource,{Config=Config,Color3=r.Color3,CFrame=r.CFrame,Vector3=r.Vector3,Instance=r.Instance,Enum=r.Enum,scaleTo=scaleTo})
 local api=setmetatable({Pickaxe=Pickaxe},{__index=r})
 local place=r.deserializePlace(fs.readFile('FarmTheLand.rbxlx'));local map=place:GetService('Workspace').MiningValley
 local room=map.ExplorationRooms['Willow Clay Quarry'];local center=room:GetAttribute('Center')
