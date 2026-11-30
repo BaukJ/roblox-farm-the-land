@@ -1,3 +1,9 @@
+## 28 November 2026 - Warehouse art, can card colours, Emberforge
+
+- `assets/gem-packs/Warehouse.png` (512px) is the Warehouse of Gems listing picture, drawn procedurally by `tools/GemWarehouseArt.ps1` (GDI+ through Windows PowerShell). It still has to be uploaded to the Roblox product, which still needs creating (see below).
+- Items stall can tiles, Pip's can cards and the can detail Buy button now use `UI.Affordability` like every other shop (neutral card, dimmed when unaffordable) instead of the bright green that hid the green Gem amounts.
+- Emberforge Can is now 4×, 2 minutes, 30 uses, a deliberate exception to the rising-multiplier rule; `tests/CanStats.luau` skips it when comparing neighbours.
+
 ## 28 November 2026 - Pip's two cans, can ladder, Gem warehouse, coin colours, floor coins
 
 - Pip (`MerchantsService`, `Merchants.client`) now sells two watering cans, the same for every player and every server: `Catalog.PedlarOffer(hour,order)` seeds from the hour. One is traded for a stack of one crop or fruit (any crop, so it may be one the player cannot grow yet) and is always one of the first five cans (counts 5, 8, 10, 12, 15 by can); the other is any of the ten cans at half the Gem price. Pip visits for 30 minutes at the start of every hour (`CommerceConfig.Pedlar`). The server only accepts the offered half-price can.

@@ -4,7 +4,7 @@ local chunk=assert(loadstring(SourcePath.ConfigText(),"=Config"))
 local config=setfenv(chunk,setmetatable(table.clone(roblox),{__index=getfenv()}))()
 local order,cans=config.FarmWateringOrder,config.FarmWateringCans
 assert(#order==10)
-local previous
+local previous,lastSteady
 for index,key in order do
 	local can=cans[key]
 	assert(can.Uses<=50 and can.Duration<=600,key.." stays within 50 uses and 10 minutes")
@@ -12,15 +12,24 @@ for index,key in order do
 	-- How much faster the can makes crops grow over its whole life.
 	can.Value=can.Uses*(can.Multiplier-1)*can.Duration
 	if previous then
-		assert(can.Multiplier>=previous.Multiplier,key.." never has a weaker multiplier")
-		assert(can.Value>previous.Value,key.." is better overall than the can before it")
 		assert(can.Gems>previous.Gems,key.." costs more")
-		if can.Multiplier==previous.Multiplier then
-			assert(can.Uses>previous.Uses or can.Duration>previous.Duration,key.." adds uses or time at the same multiplier")
+	end
+	-- Emberforge is a deliberate burn-quick can: the strongest multiplier of its tier but short-lived.
+	if key~="EmberforgeWateringCanUses" then
+		if lastSteady then
+			assert(can.Multiplier>=lastSteady.Multiplier,key.." never has a weaker multiplier")
+			assert(can.Value>lastSteady.Value,key.." is better overall than the can before it")
+			if can.Multiplier==lastSteady.Multiplier then
+				assert(can.Uses>lastSteady.Uses or can.Duration>lastSteady.Duration,key.." adds uses or time at the same multiplier")
+			end
 		end
+		lastSteady=can
 	end
 	previous=can
 end
+local ember=cans.EmberforgeWateringCanUses
+assert(ember.Multiplier==4 and ember.Duration==120 and ember.Uses==30)
+assert(ember.Multiplier>cans.JadeLotusWateringCanUses.Multiplier and ember.Duration<cans.JadeLotusWateringCanUses.Duration)
 local small,large,last=cans[order[1]],cans[order[2]],cans[order[#order]]
 assert(small.Multiplier==1.5 and small.Uses==10 and small.Duration==60)
 assert(large.Multiplier==1.6 and large.Uses==25 and large.Duration==120)

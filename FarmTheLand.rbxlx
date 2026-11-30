@@ -803,7 +803,8 @@ local canStyles={
  {&quot;CopperBloom&quot;,&quot;Copper Bloom&quot;,420,40,1.6,240,&quot;B3613A&quot;,&quot;F5CC72&quot;,&quot;FFAF65&quot;,&quot;Bloom&quot;,.93},
  {&quot;Frostglass&quot;,&quot;Frostglass&quot;,600,35,2,240,&quot;4584A4&quot;,&quot;C5F5F4&quot;,&quot;8DE9FF&quot;,&quot;Crystal&quot;,.91},
  {&quot;JadeLotus&quot;,&quot;Jade Lotus&quot;,800,45,2,300,&quot;29836A&quot;,&quot;C2E183&quot;,&quot;6CF5AA&quot;,&quot;Lotus&quot;,.96},
- {&quot;Emberforge&quot;,&quot;Emberforge&quot;,1050,32,3,240,&quot;663644&quot;,&quot;EF8150&quot;,&quot;FF7949&quot;,&quot;Forge&quot;,.98},
+ -- The burn-quick can: the strongest multiplier of its tier, but short-lived.
+ {&quot;Emberforge&quot;,&quot;Emberforge&quot;,1050,30,4,120,&quot;663644&quot;,&quot;EF8150&quot;,&quot;FF7949&quot;,&quot;Forge&quot;,.98},
  {&quot;LavenderMist&quot;,&quot;Lavender Mist&quot;,1350,50,3,420,&quot;765BAA&quot;,&quot;E9B6F2&quot;,&quot;CF97FF&quot;,&quot;Mist&quot;,.95},
  {&quot;Sunspire&quot;,&quot;Sunspire&quot;,1700,40,4.5,360,&quot;D28C39&quot;,&quot;FFED8D&quot;,&quot;FFDD6E&quot;,&quot;Sun&quot;,1},
  {&quot;Stormcoil&quot;,&quot;Stormcoil&quot;,2100,42,6,420,&quot;38455E&quot;,&quot;8BEDFE&quot;,&quot;6E98FF&quot;,&quot;Coil&quot;,1},
@@ -2038,10 +2039,11 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
 		end
 		if buy then
-			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(can.Gems))
+			local short=crop and player.leaderstats.Cash.Value&lt;buyPrice(player,crop) or can and (player:GetAttribute(&quot;Gems&quot;) or 0)&lt;can.Gems
+			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(can.Gems),short)
 			local button=UI.Button(card,&quot;Buy  •  &quot;..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name=&quot;BuyCrop&quot;
-			button.BackgroundColor3=UI.Colors.Accent
+			UI.Affordability(button,button,not short)
 		end
 	end
 	local scale=Instance.new(&quot;UIScale&quot;,card)
@@ -21499,7 +21501,7 @@ local function farmOffers(gems)
    available=gems&gt;=price and free&gt;=1
    entry.Cost.Text=UI.GemText(tostring(price),gems&lt;price)..&quot;  •  Half price&quot;
   end
-  entry.Row.BackgroundColor3=available and UI.Colors.Accent or UI.Colors.Row
+  UI.Affordability(entry.Row,entry.Cost,available)
  end
 end
 local buy=UI.Button(panel,&quot;&quot;,UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name=&quot;BuyMerchantOffer&quot;
@@ -23545,7 +23547,7 @@ local function drawUpgrades(page)
    watch(function()
     local short=(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;can.Gems
     cost.Text=UI.GemText(tostring(can.Gems),short)
-    row.BackgroundColor3=short and UI.Colors.Panel or UI.Colors.Accent
+    UI.Affordability(row,cost,not short)
    end)
   end
  end

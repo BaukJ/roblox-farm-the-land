@@ -92,7 +92,7 @@ local function farmOffers(gems)
    available=gems>=price and free>=1
    entry.Cost.Text=UI.GemText(tostring(price),gems<price).."  •  Half price"
   end
-  entry.Row.BackgroundColor3=available and UI.Colors.Accent or UI.Colors.Row
+  UI.Affordability(entry.Row,entry.Cost,available)
  end
 end
 local buy=UI.Button(panel,"",UDim2.new(1,-24,0,54),UDim2.new(0,12,1,-68),purchase);buy.Name="BuyMerchantOffer"

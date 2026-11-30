@@ -333,7 +333,7 @@ local function drawUpgrades(page)
    watch(function()
     local short=(player:GetAttribute("Gems") or 0)<can.Gems
     cost.Text=UI.GemText(tostring(can.Gems),short)
-    row.BackgroundColor3=short and UI.Colors.Panel or UI.Colors.Accent
+    UI.Affordability(row,cost,not short)
    end)
   end
  end

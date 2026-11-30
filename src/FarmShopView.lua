@@ -231,10 +231,11 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			note.TextColor3=Color3.fromHex("C9D8CF")
 		end
 		if buy then
-			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(can.Gems))
+			local short=crop and player.leaderstats.Cash.Value<buyPrice(player,crop) or can and (player:GetAttribute("Gems") or 0)<can.Gems
+			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(can.Gems),short)
 			local button=UI.Button(card,"Buy  •  "..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name="BuyCrop"
-			button.BackgroundColor3=UI.Colors.Accent
+			UI.Affordability(button,button,not short)
 		end
 	end
 	local scale=Instance.new("UIScale",card)

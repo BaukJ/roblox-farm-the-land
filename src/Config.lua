@@ -48,7 +48,8 @@ local canStyles={
  {"CopperBloom","Copper Bloom",420,40,1.6,240,"B3613A","F5CC72","FFAF65","Bloom",.93},
  {"Frostglass","Frostglass",600,35,2,240,"4584A4","C5F5F4","8DE9FF","Crystal",.91},
  {"JadeLotus","Jade Lotus",800,45,2,300,"29836A","C2E183","6CF5AA","Lotus",.96},
- {"Emberforge","Emberforge",1050,32,3,240,"663644","EF8150","FF7949","Forge",.98},
+ -- The burn-quick can: the strongest multiplier of its tier, but short-lived.
+ {"Emberforge","Emberforge",1050,30,4,120,"663644","EF8150","FF7949","Forge",.98},
  {"LavenderMist","Lavender Mist",1350,50,3,420,"765BAA","E9B6F2","CF97FF","Mist",.95},
  {"Sunspire","Sunspire",1700,40,4.5,360,"D28C39","FFED8D","FFDD6E","Sun",1},
  {"Stormcoil","Stormcoil",2100,42,6,420,"38455E","8BEDFE","6E98FF","Coil",1},
