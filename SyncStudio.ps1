@@ -1,4 +1,7 @@
-param([switch]$ProjectOnly)
+param(
+    [ValidateRange(1, 65535)][int]$Port = 34873,
+    [switch]$ProjectOnly
+)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tools/ScriptLayout.ps1')
@@ -34,7 +37,7 @@ foreach ($entry in Get-MiningValleyScripts) {
 $project = [ordered]@{
     name = 'Farm the Land scripts'
     serveAddress = '127.0.0.1'
-    servePort = 34873
+    servePort = $Port
     servePlaceIds = @(0, 120676807868782)
     emitLegacyScripts = $true
     tree = $tree
@@ -50,11 +53,13 @@ if ($ProjectOnly) {
 
 $rojo = (Get-Command rojo -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
 if (-not $rojo) {
-    $localRojo = Join-Path $toolsDir 'rojo/rojo.exe'
-    if (Test-Path -LiteralPath $localRojo -PathType Leaf) { $rojo = $localRojo }
+    $rojo = @('rojo/rojo.exe', 'rojo-7.7.1/rojo.exe') |
+        ForEach-Object { Join-Path $toolsDir $_ } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+        Select-Object -First 1
 }
 if (-not $rojo) {
     throw 'Rojo CLI is missing. Run rokit install from this repository or install the pinned Rojo version on PATH. See docs/DEVELOPMENT.md.'
 }
-& $rojo serve $projectPath
+& $rojo serve $projectPath --port $Port
 exit $LASTEXITCODE
