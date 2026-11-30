@@ -40,6 +40,14 @@ local farm={
  },
 }
 for key,value in farm do Config[key]=value end
+-- Farm turns off the mining-only systems and turns on the farming ones.
+for key,value in {
+ Energy=false,Consumables=false,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,
+ FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
+} do Config.Features[key]=value end
+Config.Terms.Worker="farmer"
+Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall."}
+Config.CounterAliases={UpgradeShop="PickaxeShop"}
 Config.ProfileDataStore="FarmTheLand_v1"
 Config.StudioProfileDataStore="FarmTheLand_Studio_v1"
 Config.WealthDataStore="FarmTheLand_WealthCents_v1"

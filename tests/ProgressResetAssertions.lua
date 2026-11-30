@@ -1,5 +1,8 @@
 local farmMode=Config.FarmMode
 Config.FarmMode=false
+-- Run the mining rules against the real core modules, then put the game's own features back.
+local gameFeatures=table.clone(Config.Features)
+for key,value in {Energy=true,Consumables=true,Crops=false,SavedToolbelt=true,RebirthRanks=false,CoinRewards=false,FractionalCoins=false,LegacyGems=true,PaidCoinTracking=false,CoinPacks=false} do Config.Features[key]=value end
 local p=player()
 for _,name in {"Inventory","Warehouse"} do
  for id in Config.Ores do local v=Instance.new("IntValue");v.Name=id;v.Value=8;v.Parent=p[name];p[name][id]=v end
@@ -50,6 +53,7 @@ p.LoadCharacterAsync=load
 print("PASS actual gameplay reset: carried items/drink wear, every tutorial flag, quest counters, cart cleanup, paid balances and repeat reset")
 
 Config.FarmMode=farmMode
+for key,value in gameFeatures do Config.Features[key]=value end
 if farmMode then
  local farmPlayer=player()
  local stock=Instance.new("IntValue");stock.Value=10

@@ -33,7 +33,7 @@ local Economy={SpendGems=function(player,amount)
  if balance<amount then return false,"Need gems" end
  player:SetAttribute("Gems",balance-amount);return true
 end}
-local GameConfig={CashMax=1e12,MinersLevel=10,Bread={Price=20,RequiredLevel=3},Pickaxes={Emberfang={RequiredLevel=2,Name="Emberfang"}}}
+local GameConfig={Features={Consumables=true,Crops=false,PaidCoinTracking=false,CoinPacks=false},CashMax=1e12,MinersLevel=10,Bread={Price=20,RequiredLevel=3},Pickaxes={Emberfang={RequiredLevel=2,Name="Emberfang"}}}
 Config.Products.Emberfang={Id=109,Pickaxe=true,GemPrice=10}
 local pickaxes=0
 local Items={Pickaxe=function(_,id)assert(id=="Emberfang");pickaxes+=1 end}
