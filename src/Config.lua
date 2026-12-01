@@ -4,6 +4,13 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
+ -- Energy each farm job costs, by crop type (the same for every crop of that type). Farmers work for free,
+ -- and the wheat tutorial costs nothing.
+ FarmEnergy={
+  Plant={Grains=.5,Bushes=1,Saplings=2},
+  Harvest={Grains=.5,Bushes=1.5,Saplings=3},
+  Water={Grains=.25,Bushes=.5,Saplings=1},
+ },
  -- The whole play area, hill tops included, sits inside these bounds. The admin Farm view lies far to the north.
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=470,MinY=-230},
  -- The tutorial checklist at the top left, in the order of FarmTutorial's steps.

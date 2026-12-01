@@ -131,6 +131,16 @@ local function read(p)
 	return data
 end
 
+-- Energy a farm job costs for this crop, or nothing while the tutorial is running.
+local function energyCost(runtime,job,crop)
+	if not Config.Features.Energy or not Config.FarmEnergy or Tutorial.Step(runtime.Data)<Tutorial.Complete then return 0 end
+	return Config.FarmEnergy[job][crop.Category] or 0
+end
+local function tooTired(p,cost)
+	return cost>0 and not Sprint.CanMine(p,cost)
+end
+local tiredMessage={Plant="You are too tired to plant. Rest on a bench or have some bread.",Harvest="You are too tired to harvest. Rest on a bench or have some bread.",Water="You are too tired to water. Rest on a bench or have some bread."}
+
 local function visit(p, part, distance)
 	local c = p.Character
 	local root = c and c:FindFirstChild("HumanoidRootPart")
@@ -485,9 +495,15 @@ function Farms.Water(p)
 	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	local entry=id and runtime.Data.Crops[tostring(id)]
 	local now=workspace:GetServerTimeNow()
-	if not entry or (tool:GetAttribute("PourUntil") or 0)>now or not Catalog.Water(entry,now,key,cans) then return end
-	tool:SetAttribute("PourUntil",now+pourIn+pourHold+pourOut)
+	if not entry or (tool:GetAttribute("PourUntil") or 0)>now then return end
 	local crop=Catalog.Crops[entry.Kind]
+	local cost=energyCost(runtime,"Water",crop)
+	-- Try on a copy first: a plot that cannot be watered must not cost energy or show a tired message.
+	if not Catalog.Water(table.clone(entry),now,key,cans) then return end
+	if tooTired(p,cost) then return tiredMessage.Water end
+	Catalog.Water(entry,now,key,cans)
+	if cost>0 then Sprint.SpendMining(p,cost) end
+	tool:SetAttribute("PourUntil",now+pourIn+pourHold+pourOut)
 	showWet(p,runtime,id,crop,entry)
 	Visual.Crop(runtime,id,entry)
 	local nozzle=tool:FindFirstChild("Nozzle",true)
@@ -534,6 +550,9 @@ function Farms.Plant(p)
 		if runtime.RockAt[index] then return "Clear the rocks first." end
 		if not Plots.Owns(data,index) or runtime.Occupied[index] then return "Not enough space" end
 	end
+	local cost=energyCost(runtime,"Plant",crop)
+	if tooTired(p,cost) then return tiredMessage.Plant end
+	if cost>0 then Sprint.SpendMining(p,cost) end
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
 	local entry=newCrop(data,crop,now)
@@ -668,6 +687,9 @@ function Farms.Harvest(p)
 	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
 	-- Candy canes are a balance, not Bag items.
 	if not crop.Candy and space(p)<yield then return "Not enough space in bag" end
+	local cost=energyCost(runtime,"Harvest",crop)
+	if tooTired(p,cost) then return tiredMessage.Harvest end
+	if cost>0 then Sprint.SpendMining(p,cost) end
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	if crop.Gem then

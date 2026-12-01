@@ -1,3 +1,8 @@
+## 30 November 2026 - Farm jobs cost energy
+
+- `Config.FarmEnergy` (Farm): planting costs 0.5 / 1 / 2 energy (grain / bush / tree), harvesting 0.5 / 1.5 / 3, and each watering 0.25 / 0.5 / 1 (a can wets a bed of 1, 4 or 9 plots). The cost depends only on the crop type, not on which crop. Candy canes count as grains. A job refused for lack of energy says "You are too tired to ... Rest on a bench or have some bread." Farmers are free, and the wheat tutorial costs nothing. `FarmService` spends through `Sprint.SpendMining`/`CanMine` (core names; they are general). Watering is tested on a copy of the crop first so a bed that cannot be watered neither costs energy nor shows the tired message.
+- With 100 energy and no upgrades that is about 200 grain plantings, 100 bush plantings or 50 tree plantings, or 66 bush harvests, 33 tree harvests. Unupgraded recovery is 0.1 a second (1 a second on a bench), so heavy farming needs Endurance, Recovery, bread (x2) and drinks. Needs tuning in play.
+
 ## 30 November 2026 - Energy is back
 
 - Farm turns `Features.Energy` and `Features.Consumables` on again (the Mining defaults). Running drains energy (1.25 a second from 100) and it recovers slowly; sitting on a bench recovers ten times faster (`Energy.BenchRegenMultiplier`, the farm benches carry the `EnergyRestBench` attribute). Only running uses energy in Farm: planting, harvesting, watering and clearing do not.
