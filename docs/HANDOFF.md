@@ -1,3 +1,7 @@
+## 30 November 2026 - Energy costs revised
+
+- Planting now costs 0.5 energy per square of the bed (`FarmEnergy.PlantPerSquare`): grains 0.5, a 2x2 bush 2, a 3x3 tree 4.5 (the 4x4 Eclipse Tree 8). Harvesting (0.5 / 1.5 / 3) and watering (0.25 / 0.5 / 1) are unchanged. The wheat tutorial is no longer free; the starting 100 energy covers it.
+
 ## 30 November 2026 - Farm jobs cost energy
 
 - `Config.FarmEnergy` (Farm): planting costs 0.5 / 1 / 2 energy (grain / bush / tree), harvesting 0.5 / 1.5 / 3, and each watering 0.25 / 0.5 / 1 (a can wets a bed of 1, 4 or 9 plots). The cost depends only on the crop type, not on which crop. Candy canes count as grains. A job refused for lack of energy says "You are too tired to ... Rest on a bench or have some bread." Farmers are free, and the wheat tutorial costs nothing. `FarmService` spends through `Sprint.SpendMining`/`CanMine` (core names; they are general). Watering is tested on a copy of the crop first so a bed that cannot be watered neither costs energy nor shows the tired message.

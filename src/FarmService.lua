@@ -131,9 +131,10 @@ local function read(p)
 	return data
 end
 
--- Energy a farm job costs for this crop, or nothing while the tutorial is running.
-local function energyCost(runtime,job,crop)
-	if not Config.Features.Energy or not Config.FarmEnergy or Tutorial.Step(runtime.Data)<Tutorial.Complete then return 0 end
+-- Energy a farm job costs for this crop. Planting is charged per square of the bed.
+local function energyCost(runtime,job,crop,squares)
+	if not Config.Features.Energy or not Config.FarmEnergy then return 0 end
+	if job=="Plant" then return Config.FarmEnergy.PlantPerSquare*squares end
 	return Config.FarmEnergy[job][crop.Category] or 0
 end
 local function tooTired(p,cost)
@@ -550,7 +551,7 @@ function Farms.Plant(p)
 		if runtime.RockAt[index] then return "Clear the rocks first." end
 		if not Plots.Owns(data,index) or runtime.Occupied[index] then return "Not enough space" end
 	end
-	local cost=energyCost(runtime,"Plant",crop)
+	local cost=energyCost(runtime,"Plant",crop,#footprint)
 	if tooTired(p,cost) then return tiredMessage.Plant end
 	if cost>0 then Sprint.SpendMining(p,cost) end
 	stock.Value-=1

@@ -4,10 +4,10 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
- -- Energy each farm job costs, by crop type (the same for every crop of that type). Farmers work for free,
- -- and the wheat tutorial costs nothing.
+ -- Energy each farm job costs. Planting costs this much for every square of the bed (a grain 0.5, a 2x2 bush
+ -- 2, a 3x3 tree 4.5); harvesting and watering depend on the crop type. Farmers work for free.
  FarmEnergy={
-  Plant={Grains=.5,Bushes=1,Saplings=2},
+  PlantPerSquare=.5,
   Harvest={Grains=.5,Bushes=1.5,Saplings=3},
   Water={Grains=.25,Bushes=.5,Saplings=1},
  },
