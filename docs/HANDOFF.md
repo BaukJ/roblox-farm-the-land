@@ -1,3 +1,7 @@
+## 30 November 2026 - Core history joined, bigger farm, bag prices
+
+- Farm's history now shares roblox-core's: an earlier hand copy of two core commits had given them different hashes, so `git subtree push` was rejected. The join commit carries `git-subtree-*` trailers (dir, mainline, split) so `git subtree split --prefix=src/core` now descends from roblox-core main (9f9cfcb). `tools/Core.ps1 Push` is a fast-forward again. Do not run `Pull` when nothing new exists: git-subtree's split then fails with "cache already exists" (delete `.git/subtree-cache` and reset the no-op merge).
+
 ## 30 November 2026 - Quest Pile of Gems, linear second bag prices
 
 - New feature flag `Config.Features.QuestGemPile` (core default false = Mining's chest; Farm sets true). When on, finishing all ten daily quests pays only `QuestRules.ChestGems` (100) Gems as a "Pile of Gems": no coins, supplies or XP. `QuestService.Claim` builds a `Kind="Gems"` reward; `Quests.client` shows the GemPile preview and pile wording; `Daily.client` titles the popup "YOUR PILE OF GEMS!". The five-minute daily calendar gifts are unchanged.
