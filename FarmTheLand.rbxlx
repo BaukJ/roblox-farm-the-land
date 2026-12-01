@@ -749,7 +749,7 @@ return {
   TeleportCrystalPack={Id=0,GemPrice=400,Name=&quot;Village teleport orbs ×3&quot;,Crystals=3},
   SmallCoinChest={Id=0,GemPrice=500,Name=&quot;Small chest of coins&quot;},
   LargeCoinChest={Id=0,GemPrice=2000,Name=&quot;Large chest of coins&quot;},
-  EnergyDrink={Id=0,GemPrice=500,Name=&quot;Energy drink&quot;},
+  EnergyDrink={Id=0,GemPrice=100,Name=&quot;Energy drink&quot;},
   PedlarTeleportCrystal={Id=0,GemPrice=100,Name=&quot;Teleport orb&quot;,Crystals=1},
   PedlarEnergyDrink={Id=0,GemPrice=250,Name=&quot;Pedlar energy drink&quot;},
   GoldChest={Id=0,GemPrice=1000,Name=&quot;Dwarf&apos;s gold chest&quot;},
@@ -832,12 +832,13 @@ local farm={
 for key,value in farm do Config[key]=value end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
- Energy=false,Consumables=false,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,
+ Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.Terms.Worker=&quot;farmer&quot;
 Config.UpgradeStall={Shop=&quot;TempleShop&quot;,Text=&quot;the Upgrades stall.&quot;}
-Config.CounterAliases={UpgradeShop=&quot;PickaxeShop&quot;}
+-- Supplies (bread, energy drinks, orbs) are bought and collected at the Items stall.
+Config.CounterAliases={UpgradeShop=&quot;FarmItemsShop&quot;}
 Config.ProfileDataStore=&quot;FarmTheLand_v1&quot;
 Config.StudioProfileDataStore=&quot;FarmTheLand_Studio_v1&quot;
 Config.WealthDataStore=&quot;FarmTheLand_WealthCents_v1&quot;
@@ -866,7 +867,7 @@ for _,style in canStyles do
  end
 end
 -- Farm offers use the existing upgrade and consumable contracts.
-Config.UpgradeOrder={&quot;BagCapacity&quot;,&quot;Run&quot;}
+Config.UpgradeOrder={&quot;BagCapacity&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;}
 for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
@@ -878,7 +879,7 @@ Config.Upgrades.Run.Price=150
 Config.Upgrades.Endurance.Price=250
 Config.Upgrades.Recovery.Price=250
 Config.Upgrades.Endurance.Description=&quot;Farm and run for longer.&quot;
-Config.Bread.Price=80;Config.Bread.RequiredLevel=1
+Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 return Config
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CrownIcon</string><ProtectedString name="Source">-- Layered, jewel-set crown art, shared by the board, nameplates and HUD.
 local Crown={}
@@ -24246,11 +24247,29 @@ local function drawUpgrades(page)
     UI.Affordability(row,cost,not short)
    end)
   end
+  -- Bread and energy drinks: the energy supplies sold at this stall.
+  if Config.Features.Energy and Config.Features.Consumables then
+   local row,text,cost=tile(grid,&quot;BuyBread&quot;,&quot;Bread&quot;,Color3.fromRGB(194,133,61),function() request(&quot;Bread&quot;) end)
+   row.LayoutOrder=-150
+   text.Text=&quot;Bread (faster energy recovery)&quot;
+   watch(function()
+    cost.Text=quoteText({Cash=Config.Bread.Price,Ores={}})
+    UI.Affordability(row,cost,cash.Value&gt;=Config.Bread.Price and Rules.BagUsed(player)&lt;Progression.Capacity(player))
+   end)
+   local drink,caption,price=tile(grid,&quot;BuyEnergyDrink&quot;,&quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),function() request(&quot;EnergyDrink&quot;) end)
+   drink.LayoutOrder=-149
+   caption.Text=&quot;Energy drink (4 full energy refills)&quot;
+   local definition=CommerceConfig.Products.EnergyDrink
+   watch(function()
+    local short=(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;definition.GemPrice
+    price.Text=UI.GemText(tostring(definition.GemPrice),short)
+    UI.Affordability(drink,price,not short and Rules.BagUsed(player)&lt;Progression.Capacity(player))
+   end)
+  end
  end
- if mode==&quot;Upgrades&quot; or mode==&quot;Items&quot; and not farmMode then
+ if mode==&quot;Upgrades&quot; or mode==&quot;Items&quot; then
   for index,entry in {{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;}} do
    local kind,label,icon=entry[1],entry[2],entry[3]
-   if farmMode and kind~=&quot;TeleportCrystals&quot; then continue end
     local row,text,cost=tile(grid,&quot;Collect_&quot;..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer(&quot;CollectSupply&quot;,kind) end)
     row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
     watch(function()
@@ -24549,7 +24568,7 @@ local function drawSharedBin()
 end
 local function drawInventory()
  local pending=player:GetAttribute(&quot;PendingTeleportCrystals&quot;) or 0
- if not farmMode then pending+=(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0) end
+ pending+=(player:GetAttribute(&quot;PendingBread&quot;) or 0)+(player:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)
  if pending&gt;0 then labelRow(pending..&quot; supplies are at the item shop for pickup. Your bag was full.&quot;,44) end
  local grid=Instance.new(&quot;Frame&quot;);grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
  local layout=Instance.new(&quot;UIGridLayout&quot;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129))
@@ -24567,7 +24586,8 @@ local function drawInventory()
  end
  for index,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;,&quot;EquipTorch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;,&quot;EquipTeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;,&quot;EquipBread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;,&quot;EquipEnergyDrink&quot;},{&quot;Snowballs&quot;,&quot;Snowball&quot;,&quot;Snowball&quot;,&quot;EquipSnowball&quot;},{&quot;HotChocolates&quot;,&quot;Hot chocolate&quot;,&quot;HotChocolate&quot;,&quot;EquipHotChocolate&quot;},{&quot;SuperBoosts&quot;,&quot;Super-boost&quot;,&quot;SuperBoost&quot;,&quot;EquipSuperBoost&quot;}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
-  if farmMode and key~=&quot;TeleportCrystals&quot; and key~=&quot;SuperBoosts&quot; or not farmMode and key==&quot;SuperBoosts&quot; then continue end;local n=player:GetAttribute(key) or 0
+  local farmSupply=key==&quot;TeleportCrystals&quot; or key==&quot;SuperBoosts&quot; or key==&quot;Bread&quot; or key==&quot;EnergyDrinks&quot; or key==&quot;HotChocolates&quot;
+  if farmMode and not farmSupply or not farmMode and key==&quot;SuperBoosts&quot; then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key==&quot;TeleportCrystals&quot; then label=&quot;Teleport orb&quot; end
   if n&gt;0 then
    local card=item(action,label..&quot; ×&quot;..n..&quot;\nClick to equip&quot;,icon,nil,key,function() request(action) end,nil,-4+index)

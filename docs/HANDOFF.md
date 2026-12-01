@@ -1,3 +1,11 @@
+## 30 November 2026 - Energy is back
+
+- Farm turns `Features.Energy` and `Features.Consumables` on again (the Mining defaults). Running drains energy (1.25 a second from 100) and it recovers slowly; sitting on a bench recovers ten times faster (`Energy.BenchRegenMultiplier`, the farm benches carry the `EnergyRestBench` attribute). Only running uses energy in Farm: planting, harvesting, watering and clearing do not.
+- Upgrades Endurance (maximum energy, +20 a rank, 45 ranks) and Recovery (20 ranks) join Bag and Run in `Config.UpgradeOrder`, bought at the Upgrades stall with coins (base 250 each, as before; Rebirth resets them with Bag and Run, and refills energy).
+- Items stall: Bread costs 200 coins (`Config.Bread.Price`, doubles energy recovery for a minute) and an Energy drink costs 100 Gems (`CommerceConfig.Products.EnergyDrink`, four refills). Items bought with a full bag wait at the Items stall as "Collect one" rows; Bread, Energy drinks (and Hot chocolate) now also show in the Bag. `Config.CounterAliases.UpgradeShop` now points at the Items stall, so Bread, drink and orb pickup are checked against it (it pointed at the Buy stall).
+- `core/Shop.client` changed: the Farm Items stall draws Bread and Energy drink when both features are on. Pip's cards are unchanged (his Farm window shows only cans).
+- Not seen in Studio: the energy bar's place beside the farm HUD, bench regen on the farm benches, and the Items stall layout.
+
 ## 30 November 2026 - Snow no longer hangs where a rock was
 
 - The local ground snow (`Snowfall.client`) rests balls on solid surfaces, including the rocks, and keeps them until that patch is refilled, so cleared rocks left floating snowballs. `Snowfall.client` now listens for `FarmRockBreak` and removes every ground ball, falling flake and resting flake within the rock's squares (radius about 5.8 studs, 11.6 for a boulder, above the ground), so nothing is left hanging. Not seen in Studio.

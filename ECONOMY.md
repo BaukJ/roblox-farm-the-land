@@ -145,3 +145,5 @@ Watering cans (28 November 2026), in shop order: Watering Can 1.5× for 1 minute
 Pip the pedlar visits for the first 30 minutes of every hour. He trades one of the first five cans for a stack of one crop (5, 8, 10, 12 or 15) and sells a second, any can, at half the Gem price. The hour picks both offers, so every player sees the same. Coins on the village floor are worth 1.
 
 Farm rocks: each ledge has one covered square for every six plots (rounded up); clearing costs 20 Gems per square times the ledge number, and a 2x2 boulder (ledge 5 and up) is four squares.
+
+Farm energy: running drains it, benches restore it ten times faster; Endurance and Recovery are coin upgrades beside Bag and Run; Bread costs 200 coins and an Energy drink 100 Gems at the Items stall.

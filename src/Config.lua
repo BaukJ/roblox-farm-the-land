@@ -44,12 +44,13 @@ local farm={
 for key,value in farm do Config[key]=value end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
- Energy=false,Consumables=false,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,
+ Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.Terms.Worker="farmer"
 Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall."}
-Config.CounterAliases={UpgradeShop="PickaxeShop"}
+-- Supplies (bread, energy drinks, orbs) are bought and collected at the Items stall.
+Config.CounterAliases={UpgradeShop="FarmItemsShop"}
 Config.ProfileDataStore="FarmTheLand_v1"
 Config.StudioProfileDataStore="FarmTheLand_Studio_v1"
 Config.WealthDataStore="FarmTheLand_WealthCents_v1"
@@ -78,7 +79,7 @@ for _,style in canStyles do
  end
 end
 -- Farm offers use the existing upgrade and consumable contracts.
-Config.UpgradeOrder={"BagCapacity","Run"}
+Config.UpgradeOrder={"BagCapacity","Run","Endurance","Recovery"}
 for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
@@ -90,5 +91,5 @@ Config.Upgrades.Run.Price=150
 Config.Upgrades.Endurance.Price=250
 Config.Upgrades.Recovery.Price=250
 Config.Upgrades.Endurance.Description="Farm and run for longer."
-Config.Bread.Price=80;Config.Bread.RequiredLevel=1
+Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 return Config

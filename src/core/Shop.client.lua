@@ -336,11 +336,29 @@ local function drawUpgrades(page)
     UI.Affordability(row,cost,not short)
    end)
   end
+  -- Bread and energy drinks: the energy supplies sold at this stall.
+  if Config.Features.Energy and Config.Features.Consumables then
+   local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
+   row.LayoutOrder=-150
+   text.Text="Bread (faster energy recovery)"
+   watch(function()
+    cost.Text=quoteText({Cash=Config.Bread.Price,Ores={}})
+    UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player))
+   end)
+   local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
+   drink.LayoutOrder=-149
+   caption.Text="Energy drink (4 full energy refills)"
+   local definition=CommerceConfig.Products.EnergyDrink
+   watch(function()
+    local short=(player:GetAttribute("Gems") or 0)<definition.GemPrice
+    price.Text=UI.GemText(tostring(definition.GemPrice),short)
+    UI.Affordability(drink,price,not short and Rules.BagUsed(player)<Progression.Capacity(player))
+   end)
+  end
  end
- if mode=="Upgrades" or mode=="Items" and not farmMode then
+ if mode=="Upgrades" or mode=="Items" then
   for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
    local kind,label,icon=entry[1],entry[2],entry[3]
-   if farmMode and kind~="TeleportCrystals" then continue end
     local row,text,cost=tile(grid,"Collect_"..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer("CollectSupply",kind) end)
     row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
     watch(function()
@@ -639,7 +657,7 @@ local function drawSharedBin()
 end
 local function drawInventory()
  local pending=player:GetAttribute("PendingTeleportCrystals") or 0
- if not farmMode then pending+=(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0) end
+ pending+=(player:GetAttribute("PendingBread") or 0)+(player:GetAttribute("PendingEnergyDrinks") or 0)
  if pending>0 then labelRow(pending.." supplies are at the item shop for pickup. Your bag was full.",44) end
  local grid=Instance.new("Frame");grid.Size=UDim2.new(1,-12,0,0);grid.AutomaticSize=Enum.AutomaticSize.Y;grid.BackgroundTransparency=1;grid.Parent=body
  local layout=Instance.new("UIGridLayout");local columns=math.max(2,math.floor((body.AbsoluteSize.X-12)/129))
@@ -657,7 +675,8 @@ local function drawInventory()
  end
  for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"},{"SuperBoosts","Super-boost","SuperBoost","EquipSuperBoost"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
-  if farmMode and key~="TeleportCrystals" and key~="SuperBoosts" or not farmMode and key=="SuperBoosts" then continue end;local n=player:GetAttribute(key) or 0
+  local farmSupply=key=="TeleportCrystals" or key=="SuperBoosts" or key=="Bread" or key=="EnergyDrinks" or key=="HotChocolates"
+  if farmMode and not farmSupply or not farmMode and key=="SuperBoosts" then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key=="TeleportCrystals" then label="Teleport orb" end
   if n>0 then
    local card=item(action,label.." ×"..n.."\nClick to equip",icon,nil,key,function() request(action) end,nil,-4+index)
