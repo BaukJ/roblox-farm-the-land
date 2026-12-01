@@ -196,7 +196,7 @@ function Market.AddBoundary(map, api)
 
 	local extent=meadow.Size.X/2
 	local top=meadow.CFrame.Position.Y+meadow.Size.Y/2
-	local thickness,height=2,80
+	local thickness,height=6,100
 	local boundary=api.Instance.new("Folder")
 	boundary.Name="WorldBoundary"
 	for _,side in {-1,1} do

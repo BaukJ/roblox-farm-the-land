@@ -3,7 +3,10 @@ Plots.CenterFirstRow = 13
 Plots.CenterLastRow = 19
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
-Plots.Depth = #originalWidths*3
+local legacyRows = #originalWidths*3
+-- Ledges added after launch. Their plots are appended last so every existing plot keeps its ID.
+local ledgeCount = #originalWidths+1
+Plots.Depth = ledgeCount*3
 
 function Plots.Rise(terrace)
 	if terrace<=1 then return 0 end
@@ -22,16 +25,16 @@ local function add(x, row, terrace, height)
 	table.insert(Plots.Terraces[terrace],id)
 end
 
-for index in originalWidths do Plots.Terraces[index]={} end
+for index=1,ledgeCount do Plots.Terraces[index]={} end
 local heights={0}
-for terrace=2,#originalWidths do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
+for terrace=2,ledgeCount do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
 local function addColumn(x,row,terrace)
 	-- Keep the center at fourth-terrace height through the first row of the seventh ledge.
 	local inCenter=row>=Plots.CenterFirstRow and row<=Plots.CenterLastRow and math.abs(x)<=1
 	local level=inCenter and 4 or terrace
 	add(x,row,level,heights[level])
 end
-for row=1,Plots.Depth do
+for row=1,legacyRows do
 	local terrace=math.ceil(row/3)
 	addColumn(0,row,terrace)
 	for x=1,(originalWidths[terrace]-1)/2 do
@@ -41,7 +44,7 @@ for row=1,Plots.Depth do
 end
 
 -- Append the new edge tiles so existing crops and ownership keep their plot IDs.
-for row=1,Plots.Depth do
+for row=1,legacyRows do
 	local terrace=math.ceil(row/3)
 	local originalEdge=(originalWidths[terrace]-1)/2
 	for offset=1,extraPerSide[terrace] do
@@ -51,11 +54,22 @@ for row=1,Plots.Depth do
 end
 
 -- Add another column per side relative to the ledge immediately below.
-for row=1,Plots.Depth do
+for row=1,legacyRows do
 	local terrace=math.ceil(row/3)
 	local previousEdge=(originalWidths[terrace]-1)/2+extraPerSide[terrace]
 	local edge=(Plots.Start-1)/2+terrace-1
 	for x=previousEdge+1,edge do
+		addColumn(-x,row,terrace)
+		addColumn(x,row,terrace)
+	end
+end
+
+-- The twelfth ledge: three rows, one column wider each side than the ledge below.
+for row=legacyRows+1,Plots.Depth do
+	local terrace=math.ceil(row/3)
+	local edge=(Plots.Start-1)/2+terrace-1
+	addColumn(0,row,terrace)
+	for x=1,edge do
 		addColumn(-x,row,terrace)
 		addColumn(x,row,terrace)
 	end

@@ -266,6 +266,11 @@ for _,crop in Catalog.Order.Bushes do
 	assert(Catalog.Plantable("Seed:"..crop.Id)==crop and not Catalog.Plantable("Produce:"..crop.Id))
 end
 assert(#Plots.Tiles>=335)
+-- The twelfth ledge is three rows deep and one column wider each side than the eleventh, and was appended last.
+assert(#Plots.Terraces==12 and #Plots.Terraces[12]==81 and #Plots.Terraces[11]==75 and Plots.Depth==36)
+assert(Plots.Terraces[12][1]>Plots.Terraces[11][#Plots.Terraces[11]] and Plots.Tiles[Plots.Terraces[12][1]].Row>=34)
+assert(Plots.Index["36:13"] and Plots.Index["36:-13"] and not Plots.Index["36:14"] and Plots.Index["33:12"] and not Plots.Index["33:13"])
+assert(#Plots.Tiles==495+81)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
 assert(level==1 and count==0 and Plots.Cost(level,count)==4)

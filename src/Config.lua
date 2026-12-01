@@ -4,6 +4,8 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
+ -- The whole play area, hill tops included, sits inside these bounds. The admin Farm view lies far to the north.
+ MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=470,MinY=-230},
  -- The tutorial checklist at the top left, in the order of FarmTutorial's steps.
  ChecklistSteps={
   {Text="Buy wheat seeds at the Buy stall"},
@@ -82,9 +84,8 @@ for _,id in Config.UpgradeOrder do
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
 end
 Config.Upgrades.BagCapacity.Price=120
--- Second bag ranks cost Gems, rising in equal steps from 500 to 30,200.
-Config.Upgrades.BagCapacity.GemRankBasePrice=500
-Config.Upgrades.BagCapacity.GemRankStep=3300
+-- Second bag ranks cost Gems from 500 to 30,000.
+Config.Upgrades.BagCapacity.GemRankPrices={500,1000,2000,4000,6000,10000,15000,20000,25000,30000}
 Config.Upgrades.Run.Price=150
 Config.Upgrades.Endurance.Price=250
 Config.Upgrades.Recovery.Price=250

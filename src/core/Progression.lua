@@ -93,7 +93,7 @@ function Progression.SecondBagStage(player)
 end
 function Progression.SecondPouchQuote(player)
  local d=Config.Upgrades.BagCapacity;local rank=math.max(0,Progression.SecondBagStage(player))
- return {GemPrice=d.GemRankStep and math.floor(d.GemRankBasePrice+d.GemRankStep*rank+.5) or math.floor((d.GemRankBasePrice or d.Price)*(d.PriceGrowth or 2)^rank+.5),RequiredLevel=Progression.UpgradeLevel("BagCapacity",rank+1)}
+ return {GemPrice=d.GemRankPrices and (d.GemRankPrices[rank+1] or d.GemRankPrices[#d.GemRankPrices]) or d.GemRankStep and math.floor(d.GemRankBasePrice+d.GemRankStep*rank+.5) or math.floor((d.GemRankBasePrice or d.Price)*(d.PriceGrowth or 2)^rank+.5),RequiredLevel=Progression.UpgradeLevel("BagCapacity",rank+1)}
 end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, "WarehouseCapacity"))*(player:GetAttribute("DoubleShelvesOwned")==true and 2 or 1)
