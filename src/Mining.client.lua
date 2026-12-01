@@ -84,7 +84,7 @@ local function farmAction(character,tool)
    local anchor=model:GetAttribute("FarmRockKey") and model.PrimaryPart
    if anchor then
     local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude-(model:GetAttribute("FarmRockRadius") or 4)
-    if flat<=nearest and math.abs(root.Position.Y-anchor.Position.Y)<=9 then
+    if flat<=nearest and math.abs(root.Position.Y-anchor.Position.Y)<=14 then
      local owned=true
      for id in string.gmatch(model:GetAttribute("FarmRockCells") or "","%d+") do
       local square=farm:FindFirstChild("Plot "..id)

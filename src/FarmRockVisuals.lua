@@ -53,12 +53,23 @@ function Visuals.Build(parent,rock,center)
 		piece(model,"Chunk "..index,size,CFrame.new(center+Vector3.new(math.cos(angle)*reach,size.Y/2-.2,math.sin(angle)*reach))*rotation(),tone())
 	end
 	-- A patch of moss on the top so the rock reads as old.
-	piece(model,"Moss",Vector3.new(mainSize.X*.5,.25,mainSize.Z*.45),CFrame.new(center+Vector3.new(.3*scale,mainSize.Y-.3,-.2*scale)),moss,Enum.Material.Grass)
+	piece(model,"Moss",Vector3.new(mainSize.X*.5,.25,mainSize.Z*.45),CFrame.new(center+Vector3.new(.3*scale,mainSize.Y-.3,-.2*scale)),moss,Enum.Material.Grass,false)
 	local label = piece(model,"Label",Vector3.one*.2,CFrame.new(center+Vector3.new(0,mainSize.Y+.6,0)),Color3.new(1,1,1),Enum.Material.SmoothPlastic,false)
 	label.Transparency = 1
 	model.PrimaryPart = label
 	model.Parent = parent
 	return model
+end
+
+-- What the client needs to break a rock apart: where it was and the stones it was made of.
+function Visuals.Pieces(model)
+	local pieces = {}
+	for _,item in model:GetChildren() do
+		if item:IsA("BasePart") and (item.Name=="Boulder" or item.Name:find("^Rock ") or item.Name:find("^Chunk ")) and #pieces<14 then
+			table.insert(pieces,{item.CFrame,item.Size,item.Color})
+		end
+	end
+	return pieces
 end
 
 return Visuals

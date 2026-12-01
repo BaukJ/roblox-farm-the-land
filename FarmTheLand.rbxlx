@@ -1874,6 +1874,10 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
+	-- On top of a rock (solid, but invisible to rays) the plot is further below.
+	if not hit and humanoid.FloorMaterial==Enum.Material.Slate then
+		hit=workspace:Raycast(root.Position,-Vector3.yAxis*(reach+14),groundRay)
+	end
 	local tile=hit and hit.Instance
 	if tile and (tile:GetAttribute(&quot;PlotTop&quot;) or tile.Name==&quot;PlotSurface&quot;) then tile=tile.Parent end
 	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute(&quot;PlotId&quot;)] then return tile end
@@ -9525,12 +9529,23 @@ function Visuals.Build(parent,rock,center)
 		piece(model,&quot;Chunk &quot;..index,size,CFrame.new(center+Vector3.new(math.cos(angle)*reach,size.Y/2-.2,math.sin(angle)*reach))*rotation(),tone())
 	end
 	-- A patch of moss on the top so the rock reads as old.
-	piece(model,&quot;Moss&quot;,Vector3.new(mainSize.X*.5,.25,mainSize.Z*.45),CFrame.new(center+Vector3.new(.3*scale,mainSize.Y-.3,-.2*scale)),moss,Enum.Material.Grass)
+	piece(model,&quot;Moss&quot;,Vector3.new(mainSize.X*.5,.25,mainSize.Z*.45),CFrame.new(center+Vector3.new(.3*scale,mainSize.Y-.3,-.2*scale)),moss,Enum.Material.Grass,false)
 	local label = piece(model,&quot;Label&quot;,Vector3.one*.2,CFrame.new(center+Vector3.new(0,mainSize.Y+.6,0)),Color3.new(1,1,1),Enum.Material.SmoothPlastic,false)
 	label.Transparency = 1
 	model.PrimaryPart = label
 	model.Parent = parent
 	return model
+end
+
+-- What the client needs to break a rock apart: where it was and the stones it was made of.
+function Visuals.Pieces(model)
+	local pieces = {}
+	for _,item in model:GetChildren() do
+		if item:IsA(&quot;BasePart&quot;) and (item.Name==&quot;Boulder&quot; or item.Name:find(&quot;^Rock &quot;) or item.Name:find(&quot;^Chunk &quot;)) and #pieces&lt;14 then
+			table.insert(pieces,{item.CFrame,item.Size,item.Color})
+		end
+	end
+	return pieces
 end
 
 return Visuals
@@ -9560,7 +9575,7 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService(&quot;HttpService&quot;)
 local Analytics = game:GetService(&quot;AnalyticsService&quot;)
 local Farms = {}
-for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmWaterFX&quot;,&quot;FarmPlantFX&quot;,&quot;FarmCandyHarvest&quot;} do
+for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmWaterFX&quot;,&quot;FarmPlantFX&quot;,&quot;FarmCandyHarvest&quot;,&quot;FarmRockBreak&quot;} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new(&quot;RemoteEvent&quot;)
 		remote.Name=name
@@ -10157,7 +10172,7 @@ function Farms.Clear(p)
 	for key,centre in runtime.RockCentre do
 		local candidate=Layout.ByKey[key]
 		local flat=Vector3.new(root.Position.X-centre.X,0,root.Position.Z-centre.Z).Magnitude-candidate.Size*4
-		if flat&lt;=3.5 and math.abs(root.Position.Y-centre.Y)&lt;=9 and (not nearest or flat&lt;nearest) then rock,nearest=candidate,flat end
+		if flat&lt;=3.5 and math.abs(root.Position.Y-centre.Y)&lt;=14 and (not nearest or flat&lt;nearest) then rock,nearest=candidate,flat end
 	end
 	if not rock then return end
 	local data=runtime.Data
@@ -10171,14 +10186,17 @@ function Farms.Clear(p)
 	data.Cleared[rock.Key]=true
 	runtime.RockCentre[rock.Key]=nil
 	local model=runtime.Folder:FindFirstChild(&quot;Rock &quot;..rock.Key)
-	if model then model:Destroy() end
+	local centre=model and model.PrimaryPart and model.PrimaryPart.Position
+	if model then
+		Shared.FarmRockBreak:FireAllClients(Vector3.new(centre.X,Visual.Position(runtime,rock.Cells[1]).Y,centre.Z),RockVisuals.Pieces(model),rock.Size&gt;1)
+		model:Destroy()
+	end
 	for _,id in rock.Cells do
 		runtime.RockAt[id]=nil
 		local square=cell(runtime,id)
 		square:SetAttribute(&quot;FarmRock&quot;,nil)
 		square:SetAttribute(&quot;FarmRockCells&quot;,nil)
 	end
-	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,rock.Cells[1]))
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return rock.Size&gt;1 and &quot;Boulder cleared.&quot; or &quot;Rock cleared.&quot;
@@ -20749,6 +20767,107 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 		end
 	end)
 end)
+
+-- A cleared rock bursts into a cloud of dust and flying stones that fall, settle and fade.
+local rubble={}
+shared:WaitForChild(&quot;FarmRockBreak&quot;).OnClientEvent:Connect(function(center,pieces,boulder)
+	local camera=workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position-center).Magnitude&gt;130 then return end
+	local scale=boulder and 2 or 1
+	soundAt(center,&quot;OreScatter&quot;)
+	task.delay(.12,function() soundAt(center,&quot;FarmFruitFall&quot;) end)
+	local cloud=Instance.new(&quot;Part&quot;)
+	cloud.Name=&quot;Rock dust&quot;
+	cloud.Size=Vector3.one*.2
+	cloud.Position=center+Vector3.yAxis*(1.8*scale)
+	cloud.Transparency=1
+	cloud.Anchored=true
+	cloud.CanCollide=false
+	cloud.CanTouch=false
+	cloud.CanQuery=false
+	cloud.CastShadow=false
+	cloud.Parent=workspace
+	local function puff(texture,count,lifetime,speed,size,tint,transparency)
+		local emitter=Instance.new(&quot;ParticleEmitter&quot;)
+		emitter.Texture=&quot;rbxasset://textures/particles/smoke_main.dds&quot;
+		emitter.Rate=0
+		emitter.Lifetime=NumberRange.new(lifetime[1],lifetime[2])
+		emitter.Speed=NumberRange.new(speed[1],speed[2])
+		emitter.SpreadAngle=Vector2.new(180,180)
+		emitter.Acceleration=Vector3.new(0,3,0)
+		emitter.Drag=2.5
+		emitter.RotSpeed=NumberRange.new(-70,70)
+		emitter.Rotation=NumberRange.new(0,360)
+		emitter.LightEmission=0
+		emitter.Color=ColorSequence.new(tint[1],tint[2])
+		emitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,size[1]*scale),NumberSequenceKeypoint.new(1,size[2]*scale)})
+		emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,transparency),NumberSequenceKeypoint.new(.6,transparency+.2),NumberSequenceKeypoint.new(1,1)})
+		emitter.Parent=cloud
+		emitter:Emit(count)
+	end
+	-- A pale construction cloud that billows outwards, and a darker burst of grit.
+	puff(nil,boulder and 34 or 18,{1.1,1.9},{5,13},{3,10},{Color3.fromRGB(214,204,184),Color3.fromRGB(170,164,152)},.3)
+	puff(nil,boulder and 20 or 10,{.5,1},{9,18},{1.2,4},{Color3.fromRGB(120,112,100),Color3.fromRGB(150,144,134)},.45)
+	Debris:AddItem(cloud,3.5)
+	for _,spec in pieces do
+		local frame,size,color=table.unpack(spec)
+		for _=1,boulder and 3 or 2 do
+			local fragment=Instance.new(&quot;Part&quot;)
+			fragment.Name=&quot;Rock fragment&quot;
+			local shrink=rng:NextNumber(.22,.45)
+			fragment.Size=Vector3.new(size.X*shrink,size.Y*shrink,size.Z*shrink)
+			fragment.Color=color
+			fragment.Material=Enum.Material.Slate
+			local start=frame.Position+Vector3.new(rng:NextNumber(-.4,.4)*size.X,rng:NextNumber(-.3,.3)*size.Y,rng:NextNumber(-.4,.4)*size.Z)
+			fragment.CFrame=CFrame.new(start)*CFrame.Angles(rng:NextNumber(0,6),rng:NextNumber(0,6),rng:NextNumber(0,6))
+			fragment.Anchored=true
+			fragment.CanCollide=false
+			fragment.CanTouch=false
+			fragment.CanQuery=false
+			fragment.CastShadow=false
+			fragment.Parent=workspace
+			local outward=Vector3.new(start.X-center.X,0,start.Z-center.Z)
+			outward=outward.Magnitude&gt;.05 and outward.Unit or Vector3.new(rng:NextNumber(-1,1),0,rng:NextNumber(-1,1)).Unit
+			table.insert(rubble,{
+				Part=fragment,Position=start,Rotation=fragment.CFrame.Rotation,Age=0,Radius=math.min(fragment.Size.X,fragment.Size.Y,fragment.Size.Z)*.5,
+				Velocity=outward*rng:NextNumber(3,9)*math.sqrt(scale)+Vector3.yAxis*rng:NextNumber(8,15),
+				Spin=Vector3.new(rng:NextNumber(-7,7),rng:NextNumber(-7,7),rng:NextNumber(-7,7)),
+			})
+		end
+	end
+end)
+
+Run.RenderStepped:Connect(function(dt)
+	dt=math.min(dt,.05)
+	for index=#rubble,1,-1 do
+		local stone=rubble[index]
+		stone.Age+=dt
+		if stone.Age&gt;=2.2 then
+			stone.Part:Destroy()
+			table.remove(rubble,index)
+			continue
+		end
+		if not stone.Resting then
+			stone.Velocity-=Vector3.yAxis*(48*dt)
+			local move=stone.Velocity*dt
+			local position=stone.Position+move
+			local hit=workspace:Raycast(stone.Position,move-Vector3.yAxis*stone.Radius,ground)
+			if hit and stone.Velocity.Y&lt;0 then
+				position=hit.Position+hit.Normal*stone.Radius
+				if stone.Bounced then
+					stone.Resting=true
+				else
+					stone.Bounced=true
+					stone.Velocity=Vector3.new(stone.Velocity.X*.4,-stone.Velocity.Y*.3,stone.Velocity.Z*.4)
+				end
+			end
+			stone.Position=position
+			stone.Rotation*=CFrame.Angles(stone.Spin.X*dt,stone.Spin.Y*dt,stone.Spin.Z*dt)
+			stone.Part.CFrame=CFrame.new(position)*stone.Rotation
+		end
+		stone.Part.Transparency=math.clamp((stone.Age-1.2)/1,0,1)
+	end
+end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmPlay</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local Input=game:GetService(&quot;UserInputService&quot;)
 local Actions=game:GetService(&quot;ContextActionService&quot;)
@@ -22556,7 +22675,7 @@ local function farmAction(character,tool)
    local anchor=model:GetAttribute(&quot;FarmRockKey&quot;) and model.PrimaryPart
    if anchor then
     local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude-(model:GetAttribute(&quot;FarmRockRadius&quot;) or 4)
-    if flat&lt;=nearest and math.abs(root.Position.Y-anchor.Position.Y)&lt;=9 then
+    if flat&lt;=nearest and math.abs(root.Position.Y-anchor.Position.Y)&lt;=14 then
      local owned=true
      for id in string.gmatch(model:GetAttribute(&quot;FarmRockCells&quot;) or &quot;&quot;,&quot;%d+&quot;) do
       local square=farm:FindFirstChild(&quot;Plot &quot;..id)

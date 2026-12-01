@@ -24,7 +24,7 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
 local Farms = {}
-for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX","FarmPlantFX","FarmCandyHarvest"} do
+for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new("RemoteEvent")
 		remote.Name=name
@@ -621,7 +621,7 @@ function Farms.Clear(p)
 	for key,centre in runtime.RockCentre do
 		local candidate=Layout.ByKey[key]
 		local flat=Vector3.new(root.Position.X-centre.X,0,root.Position.Z-centre.Z).Magnitude-candidate.Size*4
-		if flat<=3.5 and math.abs(root.Position.Y-centre.Y)<=9 and (not nearest or flat<nearest) then rock,nearest=candidate,flat end
+		if flat<=3.5 and math.abs(root.Position.Y-centre.Y)<=14 and (not nearest or flat<nearest) then rock,nearest=candidate,flat end
 	end
 	if not rock then return end
 	local data=runtime.Data
@@ -635,14 +635,17 @@ function Farms.Clear(p)
 	data.Cleared[rock.Key]=true
 	runtime.RockCentre[rock.Key]=nil
 	local model=runtime.Folder:FindFirstChild("Rock "..rock.Key)
-	if model then model:Destroy() end
+	local centre=model and model.PrimaryPart and model.PrimaryPart.Position
+	if model then
+		Shared.FarmRockBreak:FireAllClients(Vector3.new(centre.X,Visual.Position(runtime,rock.Cells[1]).Y,centre.Z),RockVisuals.Pieces(model),rock.Size>1)
+		model:Destroy()
+	end
 	for _,id in rock.Cells do
 		runtime.RockAt[id]=nil
 		local square=cell(runtime,id)
 		square:SetAttribute("FarmRock",nil)
 		square:SetAttribute("FarmRockCells",nil)
 	end
-	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,rock.Cells[1]))
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return rock.Size>1 and "Boulder cleared." or "Rock cleared."

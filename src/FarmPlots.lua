@@ -219,6 +219,10 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
+	-- On top of a rock (solid, but invisible to rays) the plot is further below.
+	if not hit and humanoid.FloorMaterial==Enum.Material.Slate then
+		hit=workspace:Raycast(root.Position,-Vector3.yAxis*(reach+14),groundRay)
+	end
 	local tile=hit and hit.Instance
 	if tile and (tile:GetAttribute("PlotTop") or tile.Name=="PlotSurface") then tile=tile.Parent end
 	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute("PlotId")] then return tile end

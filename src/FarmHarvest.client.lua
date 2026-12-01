@@ -358,3 +358,104 @@ shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,tool,ke
 		end
 	end)
 end)
+
+-- A cleared rock bursts into a cloud of dust and flying stones that fall, settle and fade.
+local rubble={}
+shared:WaitForChild("FarmRockBreak").OnClientEvent:Connect(function(center,pieces,boulder)
+	local camera=workspace.CurrentCamera
+	if not camera or (camera.CFrame.Position-center).Magnitude>130 then return end
+	local scale=boulder and 2 or 1
+	soundAt(center,"OreScatter")
+	task.delay(.12,function() soundAt(center,"FarmFruitFall") end)
+	local cloud=Instance.new("Part")
+	cloud.Name="Rock dust"
+	cloud.Size=Vector3.one*.2
+	cloud.Position=center+Vector3.yAxis*(1.8*scale)
+	cloud.Transparency=1
+	cloud.Anchored=true
+	cloud.CanCollide=false
+	cloud.CanTouch=false
+	cloud.CanQuery=false
+	cloud.CastShadow=false
+	cloud.Parent=workspace
+	local function puff(texture,count,lifetime,speed,size,tint,transparency)
+		local emitter=Instance.new("ParticleEmitter")
+		emitter.Texture="rbxasset://textures/particles/smoke_main.dds"
+		emitter.Rate=0
+		emitter.Lifetime=NumberRange.new(lifetime[1],lifetime[2])
+		emitter.Speed=NumberRange.new(speed[1],speed[2])
+		emitter.SpreadAngle=Vector2.new(180,180)
+		emitter.Acceleration=Vector3.new(0,3,0)
+		emitter.Drag=2.5
+		emitter.RotSpeed=NumberRange.new(-70,70)
+		emitter.Rotation=NumberRange.new(0,360)
+		emitter.LightEmission=0
+		emitter.Color=ColorSequence.new(tint[1],tint[2])
+		emitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,size[1]*scale),NumberSequenceKeypoint.new(1,size[2]*scale)})
+		emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,transparency),NumberSequenceKeypoint.new(.6,transparency+.2),NumberSequenceKeypoint.new(1,1)})
+		emitter.Parent=cloud
+		emitter:Emit(count)
+	end
+	-- A pale construction cloud that billows outwards, and a darker burst of grit.
+	puff(nil,boulder and 34 or 18,{1.1,1.9},{5,13},{3,10},{Color3.fromRGB(214,204,184),Color3.fromRGB(170,164,152)},.3)
+	puff(nil,boulder and 20 or 10,{.5,1},{9,18},{1.2,4},{Color3.fromRGB(120,112,100),Color3.fromRGB(150,144,134)},.45)
+	Debris:AddItem(cloud,3.5)
+	for _,spec in pieces do
+		local frame,size,color=table.unpack(spec)
+		for _=1,boulder and 3 or 2 do
+			local fragment=Instance.new("Part")
+			fragment.Name="Rock fragment"
+			local shrink=rng:NextNumber(.22,.45)
+			fragment.Size=Vector3.new(size.X*shrink,size.Y*shrink,size.Z*shrink)
+			fragment.Color=color
+			fragment.Material=Enum.Material.Slate
+			local start=frame.Position+Vector3.new(rng:NextNumber(-.4,.4)*size.X,rng:NextNumber(-.3,.3)*size.Y,rng:NextNumber(-.4,.4)*size.Z)
+			fragment.CFrame=CFrame.new(start)*CFrame.Angles(rng:NextNumber(0,6),rng:NextNumber(0,6),rng:NextNumber(0,6))
+			fragment.Anchored=true
+			fragment.CanCollide=false
+			fragment.CanTouch=false
+			fragment.CanQuery=false
+			fragment.CastShadow=false
+			fragment.Parent=workspace
+			local outward=Vector3.new(start.X-center.X,0,start.Z-center.Z)
+			outward=outward.Magnitude>.05 and outward.Unit or Vector3.new(rng:NextNumber(-1,1),0,rng:NextNumber(-1,1)).Unit
+			table.insert(rubble,{
+				Part=fragment,Position=start,Rotation=fragment.CFrame.Rotation,Age=0,Radius=math.min(fragment.Size.X,fragment.Size.Y,fragment.Size.Z)*.5,
+				Velocity=outward*rng:NextNumber(3,9)*math.sqrt(scale)+Vector3.yAxis*rng:NextNumber(8,15),
+				Spin=Vector3.new(rng:NextNumber(-7,7),rng:NextNumber(-7,7),rng:NextNumber(-7,7)),
+			})
+		end
+	end
+end)
+
+Run.RenderStepped:Connect(function(dt)
+	dt=math.min(dt,.05)
+	for index=#rubble,1,-1 do
+		local stone=rubble[index]
+		stone.Age+=dt
+		if stone.Age>=2.2 then
+			stone.Part:Destroy()
+			table.remove(rubble,index)
+			continue
+		end
+		if not stone.Resting then
+			stone.Velocity-=Vector3.yAxis*(48*dt)
+			local move=stone.Velocity*dt
+			local position=stone.Position+move
+			local hit=workspace:Raycast(stone.Position,move-Vector3.yAxis*stone.Radius,ground)
+			if hit and stone.Velocity.Y<0 then
+				position=hit.Position+hit.Normal*stone.Radius
+				if stone.Bounced then
+					stone.Resting=true
+				else
+					stone.Bounced=true
+					stone.Velocity=Vector3.new(stone.Velocity.X*.4,-stone.Velocity.Y*.3,stone.Velocity.Z*.4)
+				end
+			end
+			stone.Position=position
+			stone.Rotation*=CFrame.Angles(stone.Spin.X*dt,stone.Spin.Y*dt,stone.Spin.Z*dt)
+			stone.Part.CFrame=CFrame.new(position)*stone.Rotation
+		end
+		stone.Part.Transparency=math.clamp((stone.Age-1.2)/1,0,1)
+	end
+end)

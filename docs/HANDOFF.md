@@ -1,3 +1,9 @@
+## 30 November 2026 - Standing on rocks, rock break effect
+
+- You can stand on top of a rock and still buy its square or clear it. Rock pieces are invisible to rays, so `Plots.StandingTile` now casts a longer ray (14 studs more) when the character's floor is Slate (the rock stone) and the first ray found nothing; the same call serves the client button and the server's buy and clear checks. The moss patch does not collide, so the floor under your feet is always the stone. The clear range allows 14 studs of height difference (a boulder's top).
+- Clearing breaks the rock apart (`FarmRockBreak` remote, handled in `FarmHarvest.client`): a pale construction-dust cloud plus a darker burst of grit (smoke particles, bigger for boulders), and two or three fragments per stone (three for boulders) in the rock's own colours that fly outwards, fall, bounce once, settle and fade out after about two seconds, with a rubble sound. The model is removed on the server at once; the effect is client-only.
+- Not seen in Studio: the look of the cloud and fragments, standing on a boulder, and whether the Slate floor check misses on very thin edges.
+
 ## 30 November 2026 - Solid rocks
 
 - Rocks and boulders are solid (CanCollide on, CanQuery off, pieces kept inside their squares). You clear one by standing beside it: within about 3 studs of its edge, with every square under it bought. `Farms.Clear` picks the nearest rock in range on the server; the client (`Mining.client` `farmAction`) uses the same test on the rock models (`FarmRockKey`, `FarmRockRadius`, `FarmRockCells`, `FarmRockCost`). Clear is offered before Plant, after Buy, Water and Harvest.
