@@ -25428,6 +25428,38 @@ local function groundStep(eye)
  for _,cell in due do fillCell(cell.X,cell.Z,top,cell.Delay) end
 end
 
+-- A cleared rock takes the snow resting on it: every ball and flake over its squares goes, so none are left
+-- hanging where the stone was. The ground there is not snowed again until the patch is next filled.
+local function clearSnowAround(center,boulder)
+ local reach=(boulder and 8 or 4)*1.45
+ local function inside(position)
+  local dx,dz=position.X-center.X,position.Z-center.Z
+  return dx*dx+dz*dz&lt;=reach*reach and position.Y&gt;=center.Y-1
+ end
+ for _,cell in cells do
+  local kept={}
+  for _,part in cell.Balls do
+   if inside(part.Position) then part.Parent=nil;table.insert(groundFree,part) else table.insert(kept,part) end
+  end
+  cell.Balls=kept
+ end
+ for index=#falling,1,-1 do
+  local flake=falling[index]
+  if inside(flake.Position) then
+   flake.Part.Parent=nil;table.insert(free,flake.Part)
+   falling[index]=falling[#falling];falling[#falling]=nil
+  end
+ end
+ for index=head,tail do
+  local flake=landed[index]
+  if flake and flake.Part.Parent and inside(flake.Part.Position) then flake.Part.Parent=nil end
+ end
+end
+task.spawn(function()
+ local remote=mining:WaitForChild(&apos;FarmRockBreak&apos;,60)
+ if remote then remote.OnClientEvent:Connect(clearSnowAround) end
+end)
+
 local function covered(eye)
  return workspace:Raycast(eye,Vector3.new(0,COVER,0),params)~=nil
 end

@@ -1,3 +1,7 @@
+## 30 November 2026 - Snow no longer hangs where a rock was
+
+- The local ground snow (`Snowfall.client`) rests balls on solid surfaces, including the rocks, and keeps them until that patch is refilled, so cleared rocks left floating snowballs. `Snowfall.client` now listens for `FarmRockBreak` and removes every ground ball, falling flake and resting flake within the rock's squares (radius about 5.8 studs, 11.6 for a boulder, above the ground), so nothing is left hanging. Not seen in Studio.
+
 ## 30 November 2026 - Rocks per six plots, louder rubble
 
 - Each ledge now has one covered square for every six of its plots, rounded up (`Rocks.Budget(plotCount)`): 3, 4, 5, 9, 4, 4, 4, 6, 10, 11, 12, 13, 14 for ledges 1-13 (99 squares; was ledge number, 91). Boulders still only from ledge 5 and count as four squares. Cost is unchanged at 20 Gems per square times the ledge number. Cleared rocks are saved by key, so rocks that moved or vanished with the new layout are dropped on load and any that appear are uncleared.
