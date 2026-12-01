@@ -1,3 +1,8 @@
+## 30 November 2026 - Rocks per six plots, louder rubble
+
+- Each ledge now has one covered square for every six of its plots, rounded up (`Rocks.Budget(plotCount)`): 3, 4, 5, 9, 4, 4, 4, 6, 10, 11, 12, 13, 14 for ledges 1-13 (99 squares; was ledge number, 91). Boulders still only from ledge 5 and count as four squares. Cost is unchanged at 20 Gems per square times the ledge number. Cleared rocks are saved by key, so rocks that moved or vanished with the new layout are dropped on load and any that appear are uncleared.
+- Clearing sounds are layered stone thumps (`rockSound` in `FarmHarvest.client`) at much higher volume (1.2 to 1.5 for the first hit, was 0.18) with a 110-stud range and a low rumble: about one second for a rock, about two and a quarter seconds for a boulder (nine falling thumps). Not heard in Studio.
+
 ## 30 November 2026 - Standing on rocks, rock break effect
 
 - You can stand on top of a rock and still buy its square or clear it. Rock pieces are invisible to rays, so `Plots.StandingTile` now casts a longer ray (14 studs more) when the character's floor is Slate (the rock stone) and the first ray found nothing; the same call serves the client button and the server's buy and clear checks. The moss patch does not collide, so the floor under your feet is always the stone. The clear range allows 14 studs of height difference (a boulder's top).

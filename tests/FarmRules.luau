@@ -559,8 +559,12 @@ do
 		end
 		assert(layout.ByKey[rock.Key]==rock)
 	end
-	for ledge=1,#Plots.Terraces do assert(squares[ledge]==ledge,"ledge "..ledge.." has "..ledge.." covered squares") end
+	for ledge=1,#Plots.Terraces do
+		local expected=math.ceil(#Plots.Terraces[ledge]/6)
+		assert(squares[ledge]==expected,"ledge "..ledge.." has one covered square per six plots, rounded up")
+	end
+	assert(squares[1]==3 and squares[4]==9 and squares[13]==14)
 	assert(boulders>0)
 	assert(Rocks.Cost(3,1)==60 and Rocks.Cost(3,2)==240 and Rocks.Cost(13,2)==1040)
-	print("PASS: rocks and boulders cover ledge-number squares, cost 20 Gems per square per ledge")
+	print("PASS: rocks and boulders cover one square per six plots, cost 20 Gems per square per ledge")
 end

@@ -9,9 +9,10 @@ local Rocks = {
 	Seed = 20261130,
 }
 
--- Rocks on a ledge add up to its number of squares: ledge 1 has one, ledge 2 two, and so on.
-function Rocks.Budget(ledge)
-	return ledge
+-- Rocks on a ledge cover one square for every six plots it has, rounded up.
+Rocks.SquaresPerRock = 6
+function Rocks.Budget(plotCount)
+	return math.ceil(plotCount/Rocks.SquaresPerRock)
 end
 
 -- Gems to clear a rock: ledge number x 20 per square, so a boulder costs four times a single rock.
@@ -51,7 +52,7 @@ function Rocks.Build(Plots)
 			byKey[rock.Key]=rock
 			for _,id in cells do byTile[id]=rock end
 		end
-		local remaining=Rocks.Budget(ledge)
+		local remaining=Rocks.Budget(#Plots.Terraces[ledge])
 		while remaining>0 do
 			local placed=false
 			if ledge>=Rocks.BoulderFirstLedge and remaining>=Rocks.BoulderSize^2 and random()<.5 then

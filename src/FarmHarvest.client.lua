@@ -359,14 +359,53 @@ shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,tool,ke
 	end)
 end)
 
+-- Stone thumps: a rock is over in about a second, a boulder tumbles for two and a bit.
+local function thump(center,delay,volume,speed,length,sample,filter)
+	task.delay(delay,function()
+		local anchor=Instance.new("Part")
+		anchor.Name="Rock audio"
+		anchor.Size=Vector3.one*.2
+		anchor.Position=center
+		anchor.Anchored=true
+		anchor.Transparency=1
+		anchor.CanCollide=false
+		anchor.CanTouch=false
+		anchor.CanQuery=false
+		anchor.Parent=workspace
+		local sound=Instance.new("Sound")
+		sound.SoundId=sample or "rbxasset://sounds/action_jump_land.mp3"
+		sound.Volume=volume
+		sound.PlaybackSpeed=speed
+		sound.RollOffMinDistance=14
+		sound.RollOffMaxDistance=110
+		local eq=Instance.new("EqualizerSoundEffect")
+		eq.LowGain,eq.MidGain,eq.HighGain=table.unpack(filter or {5,-1,-9})
+		eq.Parent=sound
+		sound.Parent=anchor
+		sound:Play()
+		task.delay(length-.15,function()
+			if sound.Parent then TweenService:Create(sound,TweenInfo.new(.15),{Volume=0}):Play() end
+		end)
+		Debris:AddItem(anchor,length+.3)
+	end)
+end
+local rockHits={{0,1.2,.75},{.1,1,.6},{.28,.8,.85},{.5,.6,.7},{.75,.4,.9}}
+local boulderHits={{0,1.5,.55},{.08,1.2,.45},{.2,1,.7},{.36,.85,.6},{.55,.7,.8},{.8,.6,.65},{1.1,.5,.9},{1.45,.4,.7},{1.85,.3,1}}
+local function rockSound(center,boulder)
+	for _,hit in boulder and boulderHits or rockHits do
+		thump(center,hit[1],hit[2],hit[3],.6)
+	end
+	-- Under the thumps, a low rumble of settling stone.
+	thump(center,0,boulder and .55 or .35,boulder and .5 or .65,boulder and 2.2 or 1,"rbxasset://sounds/action_falling.ogg",{7,-12,-30})
+end
+
 -- A cleared rock bursts into a cloud of dust and flying stones that fall, settle and fade.
 local rubble={}
 shared:WaitForChild("FarmRockBreak").OnClientEvent:Connect(function(center,pieces,boulder)
 	local camera=workspace.CurrentCamera
 	if not camera or (camera.CFrame.Position-center).Magnitude>130 then return end
 	local scale=boulder and 2 or 1
-	soundAt(center,"OreScatter")
-	task.delay(.12,function() soundAt(center,"FarmFruitFall") end)
+	rockSound(center,boulder)
 	local cloud=Instance.new("Part")
 	cloud.Name="Rock dust"
 	cloud.Size=Vector3.one*.2
