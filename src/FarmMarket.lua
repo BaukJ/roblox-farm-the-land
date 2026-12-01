@@ -264,7 +264,18 @@ function Market.Extend(map, plots, api)
 		if farm then
 			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 			for id,tile in plots.Tiles do
-				if not farm:FindFirstChild("Plot "..id) then buildPlot(farm,f,id,tile,plots,api,make,part) end
+				local existing=farm:FindFirstChild("Plot "..id)
+				if existing then
+					-- A plot from an older layout (another place or height) is rebuilt where it belongs.
+					local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
+					local height=tile.Height+.22
+					local expected=(top*CF.new(0,-.18-height/2,0)).Position
+					if (existing.CFrame.Position-expected).Magnitude>.01 or math.abs(existing.Size.Y-height)>.01 then
+						existing:Destroy()
+						existing=nil
+					end
+				end
+				if not existing then buildPlot(farm,f,id,tile,plots,api,make,part) end
 			end
 		end
 	end

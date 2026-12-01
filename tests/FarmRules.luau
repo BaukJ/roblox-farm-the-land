@@ -217,15 +217,14 @@ for category,range in {Bushes={3,10},Saplings={10,25}} do
 	assert(wentDown)
 end
 
-assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.SecondRise==1.4 and Plots.UpperRise==3 and Plots.Start==5)
+assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.SecondRise==1.4 and Plots.UpperRise==2 and Plots.Start==5)
 assert(#Plots.UnlockOrder==#Plots.Tiles)
 local widths={}
 for rank,id in Plots.UnlockOrder do
 	local tile=Plots.Tiles[id]
 	assert(tile.UnlockRank==rank)
 	local expectedHeight=0
-	local expectedTerrace=math.ceil(tile.Row/3)
-	if (tile.Row>=13 and tile.Row<=19) and math.abs(tile.X)<=1 then expectedTerrace=4 end
+	local expectedTerrace=Plots.LedgeOf(tile.Row)
 	assert(tile.Terrace==expectedTerrace)
 	for terrace=2,expectedTerrace do expectedHeight+=Plots.Rise(terrace) end
 	assert(math.abs(tile.Height-expectedHeight)<.0001)
@@ -233,24 +232,35 @@ for rank,id in Plots.UnlockOrder do
 	widths[tile.Row]=(widths[tile.Row] or 0)+1
 	assert((math.abs(tile.X)+.5)*Plots.Size<(56+(tile.Row-1)*Plots.Size)*math.tan(math.pi/8))
 end
-assert(Plots.Rise(4)==2 and Plots.Rise(5)==2.5)
-for terrace=6,#Plots.Terraces do assert(Plots.Rise(terrace)==Plots.UpperRise) end
+assert(Plots.Rise(4)==2 and Plots.Rise(5)==2)
+for terrace=2,#Plots.Terraces do assert(Plots.Rise(terrace)<=Plots.Rise(4),"no ledge rises more than the third-to-fourth step") end
+for terrace=5,#Plots.Terraces do assert(Plots.Rise(terrace)==Plots.UpperRise) end
 assert(widths[1]==5)
-for row=1,Plots.Depth,3 do
-	assert(widths[row]==widths[row+1] and widths[row]==widths[row+2])
-	if row>1 then assert(widths[row]==widths[row-1]+2) end
+for row=2,Plots.Depth do
+	local step=widths[row]-widths[row-1]
+	assert(step==0 or step==2,"rows only widen by one plot each side")
+	if Plots.LedgeOf(row)==Plots.LedgeOf(row-1) then assert(step==0,"a ledge is one width") end
 end
-local thirdDistance,thirdRise=Plots.JumpAhead(Plots.Index["9:0"],0,3,0,1)
-assert(thirdDistance==1 and math.abs(thirdRise-2)<.0001)
-local lane=Plots.Index["19:0"]
-local shoulder=Plots.Index["14:1"]
-assert(Plots.JumpAhead(lane,0,3,0,1)==nil)
-local distance,rise=Plots.JumpAhead(shoulder,3,0,1,0)
-assert(distance==1 and math.abs(rise-2.5)<.0001)
-assert(Plots.JumpAhead(Plots.Index["17:1"],3,0,1,0)==nil)
-local sideDistance,sideRise=Plots.JumpAhead(Plots.Index["15:2"],0,3,0,1)
-assert(sideDistance==1 and math.abs(sideRise-3)<.0001)
-assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==30 and #Plots.Terraces[6]==36 and #Plots.Terraces[7]==48)
+assert(Plots.Depth==36 and #Plots.Terraces==13 and Plots.LedgeOf(36)==13)
+-- Ledges 5 to 7 are two rows deep; the rest are three.
+for ledge,ids in Plots.Terraces do
+	local rows={}
+	for _,id in ids do rows[Plots.Tiles[id].Row]=true end
+	local depth=0
+	for _ in rows do depth+=1 end
+	assert(depth==((ledge>=5 and ledge<=7) and 2 or 3),"ledge "..ledge.." depth")
+end
+-- Only the third-to-fourth step and the steps above it rise 2 studs, and every step can be jumped.
+for _,row in {9,12,14,16,18,21} do
+	local distance,rise=Plots.JumpAhead(Plots.Index[row..":0"],0,3,0,1)
+	assert(distance==1 and math.abs(rise-2)<.0001,"jump at row "..row)
+end
+assert(Plots.JumpAhead(Plots.Index["10:0"],0,3,0,1)==nil)
+for _,tile in Plots.Tiles do
+	local up=Plots.Tiles[Plots.Index[(tile.Row+1)..":"..tile.X] or 0]
+	if up then assert(up.Height-tile.Height<=2.0001) end
+end
+assert(#Plots.Terraces[4]==33 and #Plots.Terraces[5]==26 and #Plots.Terraces[6]==30 and #Plots.Terraces[7]==30)
 assert(not Plots.Footprint(Plots.Index["1:0"],"Saplings"))
 assert(#Plots.Footprint(Plots.Index["2:0"],"Saplings")==9)
 local anchor=Plots.Index["1:0"]
@@ -258,7 +268,7 @@ local bushBed=Plots.Footprint(anchor,"Bushes")
 assert(#bushBed==4 and bushBed[1]==anchor and bushBed[2]==Plots.Index["1:1"]
 	and bushBed[3]==Plots.Index["2:0"] and bushBed[4]==Plots.Index["2:1"])
 assert(not Plots.Footprint(Plots.Index["3:0"],"Bushes"))
-assert(not Plots.Footprint(Plots.Index["15:1"],"Bushes"))
+assert(not Plots.Footprint(Plots.Index["16:1"],"Bushes"))
 local left,right,near,far=Plots.FootprintEdges(bushBed,anchor)
 assert(not left and right and not near and far)
 for _,crop in Catalog.Order.Bushes do
@@ -267,10 +277,10 @@ for _,crop in Catalog.Order.Bushes do
 end
 assert(#Plots.Tiles>=335)
 -- The twelfth ledge is three rows deep and one column wider each side than the eleventh, and was appended last.
-assert(#Plots.Terraces==12 and #Plots.Terraces[12]==81 and #Plots.Terraces[11]==75 and Plots.Depth==36)
-assert(Plots.Terraces[12][1]>Plots.Terraces[11][#Plots.Terraces[11]] and Plots.Tiles[Plots.Terraces[12][1]].Row>=34)
+assert(#Plots.Terraces==13 and #Plots.Terraces[13]==81 and #Plots.Terraces[12]==75 and Plots.Depth==36)
+assert(Plots.Terraces[13][1]>Plots.Terraces[12][#Plots.Terraces[12]] and Plots.Tiles[Plots.Terraces[13][1]].Row>=34)
 assert(Plots.Index["36:13"] and Plots.Index["36:-13"] and not Plots.Index["36:14"] and Plots.Index["33:12"] and not Plots.Index["33:13"])
-assert(#Plots.Tiles==495+81)
+assert(#Plots.Tiles==495+81+2)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
 assert(level==1 and count==0 and Plots.Cost(level,count)==4)

@@ -1,3 +1,10 @@
+## 30 November 2026 - Ledge heights and two-deep ledges
+
+- No ledge rises more than the third-to-fourth step (2 studs): the fifth ledge onwards rise 2 instead of 2.5 and 3, and `Plots.UpperRise`/`FourthRise` are 2. The hill is about 22.5 studs tall (was 31).
+- The two split ledges (rows 13-19 with a lowered centre lane) are gone. Rows 13-18 are now three ledges two rows deep (ledges 5-7, widths 13, 15, 15); there is no centre lane and every ledge is climbed with the 2-stud automatic jump. There are 13 ledges. Row 15 is one group wider, adding two plots (578 plots in total). Plots in the outermost columns after row 15 and the thirteenth ledge's plots take new IDs; everything inside keeps its ID. Plot prices follow the ledge number, so ledges 8-13 now cost one tenth step more than before.
+- `FarmWorkers.farmPath` walks the middle column ledge by ledge instead of via the lane. `Market.Extend` also rebuilds plots in an older baked place whose height or position no longer matches.
+- Not walked in Studio: jumping every ledge on phone and keyboard, and the farmers' routes.
+
 ## 30 November 2026 - Stale world fix
 
 - Rojo syncs scripts only, so a Studio place baked before the twelfth ledge had no plots 496+ and `FarmService` failed with "attempt to index nil with 'SetAttribute'". `Market.Extend` (called from `Server.server.lua` when the place already holds the market) adds the missing ground ring, replaces the wall and builds any missing plots; it does nothing on a current world. Reopening the rebuilt `FarmTheLand.rbxlx` also works. The asset-permission, DataStore and ContextActionService messages in the same log are unrelated to this change.

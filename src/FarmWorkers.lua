@@ -51,14 +51,10 @@ local function farmPath(runtime,id)
 	local function via(row,x)
 		table.insert(path,Visual.Position(runtime,Plots.Index[row..":"..x]))
 	end
-	local column=0
-	if tile.Row>Plots.CenterLastRow or (tile.Row>=Plots.CenterFirstRow and math.abs(tile.X)>1) then
-		column=tile.X<0 and -2 or 2
-		local approachRow=Plots.CenterFirstRow-1
-		via(approachRow,0)
-		via(approachRow,column)
+	-- Up the middle column, one stop per ledge, then along the row to the plot.
+	for row=1,tile.Row do
+		if row==1 or Plots.LedgeOf(row)~=Plots.LedgeOf(row-1) or row==tile.Row then via(row,0) end
 	end
-	via(tile.Row,column)
 	table.insert(path,position)
 	return path
 end

@@ -1,12 +1,23 @@
-local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2.5, UpperRise = 3, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
-Plots.CenterFirstRow = 13
-Plots.CenterLastRow = 19
+local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
 local legacyRows = #originalWidths*3
--- Ledges added after launch. Their plots are appended last so every existing plot keeps its ID.
-local ledgeCount = #originalWidths+1
-Plots.Depth = ledgeCount*3
+-- Rows 13-18 are three ledges two rows deep; every other ledge is three rows deep. No ledge rises
+-- more than the third-to-fourth step (2 studs). The twelfth block of rows was added after launch, so
+-- its plots are appended last and every earlier plot keeps its ID.
+local ledgeCount = #originalWidths+2
+Plots.Depth = (#originalWidths+1)*3
+local function ledgeOf(row)
+	if row<=12 then return math.ceil(row/3) end
+	if row<=18 then return 5+math.floor((row-13)/2) end
+	return 8+math.floor((row-19)/3)
+end
+Plots.LedgeOf = ledgeOf
+-- Plots per row are laid out in rows of widening groups; row 15 joins the wider group below it.
+local function widthGroup(row)
+	if row==15 then return 6 end
+	return math.ceil(row/3)
+end
 
 function Plots.Rise(terrace)
 	if terrace<=1 then return 0 end
@@ -28,50 +39,47 @@ end
 for index=1,ledgeCount do Plots.Terraces[index]={} end
 local heights={0}
 for terrace=2,ledgeCount do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
-local function addColumn(x,row,terrace)
-	-- Keep the center at fourth-terrace height through the first row of the seventh ledge.
-	local inCenter=row>=Plots.CenterFirstRow and row<=Plots.CenterLastRow and math.abs(x)<=1
-	local level=inCenter and 4 or terrace
+local function addColumn(x,row)
+	local level=ledgeOf(row)
 	add(x,row,level,heights[level])
 end
 for row=1,legacyRows do
-	local terrace=math.ceil(row/3)
-	addColumn(0,row,terrace)
+	local terrace=widthGroup(row)
+	addColumn(0,row)
 	for x=1,(originalWidths[terrace]-1)/2 do
-		addColumn(-x,row,terrace)
-		addColumn(x,row,terrace)
+		addColumn(-x,row)
+		addColumn(x,row)
 	end
 end
 
 -- Append the new edge tiles so existing crops and ownership keep their plot IDs.
 for row=1,legacyRows do
-	local terrace=math.ceil(row/3)
+	local terrace=widthGroup(row)
 	local originalEdge=(originalWidths[terrace]-1)/2
 	for offset=1,extraPerSide[terrace] do
-		addColumn(-originalEdge-offset,row,terrace)
-		addColumn(originalEdge+offset,row,terrace)
+		addColumn(-originalEdge-offset,row)
+		addColumn(originalEdge+offset,row)
 	end
 end
 
 -- Add another column per side relative to the ledge immediately below.
 for row=1,legacyRows do
-	local terrace=math.ceil(row/3)
+	local terrace=widthGroup(row)
 	local previousEdge=(originalWidths[terrace]-1)/2+extraPerSide[terrace]
 	local edge=(Plots.Start-1)/2+terrace-1
 	for x=previousEdge+1,edge do
-		addColumn(-x,row,terrace)
-		addColumn(x,row,terrace)
+		addColumn(-x,row)
+		addColumn(x,row)
 	end
 end
 
--- The twelfth ledge: three rows, one column wider each side than the ledge below.
+-- The last block of rows: three rows, one column wider each side than the rows below.
 for row=legacyRows+1,Plots.Depth do
-	local terrace=math.ceil(row/3)
-	local edge=(Plots.Start-1)/2+terrace-1
-	addColumn(0,row,terrace)
+	local edge=(Plots.Start-1)/2+#originalWidths
+	addColumn(0,row)
 	for x=1,edge do
-		addColumn(-x,row,terrace)
-		addColumn(x,row,terrace)
+		addColumn(-x,row)
+		addColumn(x,row)
 	end
 end
 

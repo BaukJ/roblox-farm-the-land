@@ -206,16 +206,20 @@ do
 	local stale=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
 	local market=require("../src/FarmMarket")
 	for _,farm in stale.Farms:GetChildren() do
-		for id=495+1,#plots.Tiles do farm["Plot "..id]:Destroy() end
+		for id=#plots.Tiles-80,#plots.Tiles do farm["Plot "..id]:Destroy() end
 	end
 	stale.Meadow.Size=r.Vector3.new(648,stale.Meadow.Size.Y,stale.Meadow.Size.Z)
 	stale.WorldBoundary:Destroy()
 	market.AddBoundary(stale,r)
 	assert(stale.WorldBoundary.East.CFrame.Position.X<350 and stale.WorldBoundary.East.CFrame.Position.X>320)
+	local wrong=stale.Farms["Farm 1"]["Plot 300"]
+	local right=wrong.CFrame.Position
+	wrong.CFrame=wrong.CFrame+r.Vector3.new(0,5,0)
 	market.Extend(stale,plots,r)
 	for _,farm in stale.Farms:GetChildren() do
 		for id in plots.Tiles do assert(farm:FindFirstChild("Plot "..id),"stale farm gains plot "..id) end
 	end
+	assert((stale.Farms["Farm 1"]["Plot 300"].CFrame.Position-right).Magnitude<.01,"a plot at an old height is rebuilt")
 	local wall=stale.WorldBoundary.South
 	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-348)<.001)
 	local grounded=0
