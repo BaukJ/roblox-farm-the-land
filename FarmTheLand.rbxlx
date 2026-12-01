@@ -9470,13 +9470,14 @@ function Market.Build(map, plots, bins, api)
 end
 
 return Market
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRockVisuals</string><ProtectedString name="Source">-- The look of a rock or boulder lying on farm squares. Pieces never collide: you walk over them to clear them.
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRockVisuals</string><ProtectedString name="Source">-- The look of a rock or boulder lying on farm squares. The pieces are solid; clear a rock from beside it.
+-- Pieces stay inside the squares they cover and are invisible to queries, so ground checks pass through them.
 local Visuals = {}
 
 local stones = {&quot;8E8A83&quot;,&quot;7B7871&quot;,&quot;9A958C&quot;,&quot;6F6D68&quot;,&quot;A29D93&quot;}
 local moss = Color3.fromHex(&quot;6D8F4E&quot;)
 
-local function piece(model,name,size,frame,color,material)
+local function piece(model,name,size,frame,color,material,solid)
 	local item = Instance.new(&quot;Part&quot;)
 	item.Name = name
 	item.Size = size
@@ -9484,7 +9485,7 @@ local function piece(model,name,size,frame,color,material)
 	item.Color = color
 	item.Material = material or Enum.Material.Slate
 	item.Anchored = true
-	item.CanCollide = false
+	item.CanCollide = solid ~= false
 	item.CanTouch = false
 	item.CanQuery = false
 	item.Parent = model
@@ -9497,6 +9498,8 @@ function Visuals.Build(parent,rock,center)
 	model.Name = &quot;Rock &quot;..rock.Key
 	model:SetAttribute(&quot;FarmRockKey&quot;,rock.Key)
 	model:SetAttribute(&quot;FarmRockCost&quot;,rock.Cost)
+	model:SetAttribute(&quot;FarmRockRadius&quot;,rock.Size*4)
+	model:SetAttribute(&quot;FarmRockCells&quot;,table.concat(rock.Cells,&quot;,&quot;))
 	local seed = 0
 	for index = 1,#rock.Key do seed = (seed*31+rock.Key:byte(index))%100003 end
 	local random = Random.new(seed)
@@ -9509,21 +9512,21 @@ function Visuals.Build(parent,rock,center)
 	local mainSize = Vector3.new(4.6,3,4)*scale
 	piece(model,&quot;Boulder&quot;,mainSize,CFrame.new(center+Vector3.new(0,mainSize.Y/2-.35,0))*rotation(),tone())
 	for index = 1,boulder and 5 or 3 do
-		local size = Vector3.new(random:NextNumber(1.6,2.8),random:NextNumber(1.2,2.2),random:NextNumber(1.6,2.6))*scale
+		local size = Vector3.new(random:NextNumber(1.4,2.4),random:NextNumber(1.2,2.2),random:NextNumber(1.4,2.2))*scale
 		local angle = random:NextNumber(0,math.pi*2)
-		local reach = random:NextNumber(2.2,3.1)*scale
+		local reach = random:NextNumber(1.6,2.5)*scale
 		local offset = Vector3.new(math.cos(angle)*reach,size.Y/2-.3,math.sin(angle)*reach)
 		piece(model,&quot;Rock &quot;..index,size,CFrame.new(center+offset)*rotation(),tone())
 	end
 	for index = 1,boulder and 6 or 3 do
 		local size = Vector3.one*random:NextNumber(.5,1.1)*math.sqrt(scale)
 		local angle = random:NextNumber(0,math.pi*2)
-		local reach = random:NextNumber(3,3.6)*scale
+		local reach = random:NextNumber(2.6,3.1)*scale
 		piece(model,&quot;Chunk &quot;..index,size,CFrame.new(center+Vector3.new(math.cos(angle)*reach,size.Y/2-.2,math.sin(angle)*reach))*rotation(),tone())
 	end
 	-- A patch of moss on the top so the rock reads as old.
 	piece(model,&quot;Moss&quot;,Vector3.new(mainSize.X*.5,.25,mainSize.Z*.45),CFrame.new(center+Vector3.new(.3*scale,mainSize.Y-.3,-.2*scale)),moss,Enum.Material.Grass)
-	local label = piece(model,&quot;Label&quot;,Vector3.one*.2,CFrame.new(center+Vector3.new(0,mainSize.Y+.6,0)),Color3.new(1,1,1),Enum.Material.SmoothPlastic)
+	local label = piece(model,&quot;Label&quot;,Vector3.one*.2,CFrame.new(center+Vector3.new(0,mainSize.Y+.6,0)),Color3.new(1,1,1),Enum.Material.SmoothPlastic,false)
 	label.Transparency = 1
 	model.PrimaryPart = label
 	model.Parent = parent
@@ -9754,6 +9757,7 @@ local function hideRocks(runtime)
 		end
 	end
 	runtime.RockAt={}
+	runtime.RockCentre={}
 end
 
 local function showRocks(runtime)
@@ -9766,6 +9770,7 @@ local function showRocks(runtime)
 			centre+=Visual.Position(runtime,id)
 			table.insert(ids,tostring(id))
 		end
+		runtime.RockCentre[rock.Key]=centre/#rock.Cells
 		RockVisuals.Build(runtime.Folder,rock,centre/#rock.Cells)
 		for _,id in rock.Cells do
 			runtime.RockAt[id]=rock
@@ -9832,7 +9837,7 @@ function Farms.Bind(p,folder,map)
 			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
 		end
 	end)
-	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={}}
+	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={}}
 	active[p]=runtime
 	showRocks(runtime)
 	for id in Plots.Tiles do
@@ -10142,12 +10147,18 @@ function Farms.Plot(p)
 	Quests.Record(p,&quot;BuyPlot&quot;,nil,1)
 end
 
--- Walk onto a rock you own and clear it for Gems. A boulder needs every square under it.
+-- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
 function Farms.Clear(p)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
-	local tile=Plots.StandingTile(p.Character,runtime.Folder)
-	local rock=tile and runtime.RockAt[tile:GetAttribute(&quot;PlotId&quot;)]
+	local root=p.Character and p.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+	if not root or not p:GetAttribute(&quot;ProfileReady&quot;) then return end
+	local rock,nearest
+	for key,centre in runtime.RockCentre do
+		local candidate=Layout.ByKey[key]
+		local flat=Vector3.new(root.Position.X-centre.X,0,root.Position.Z-centre.Z).Magnitude-candidate.Size*4
+		if flat&lt;=3.5 and math.abs(root.Position.Y-centre.Y)&lt;=9 and (not nearest or flat&lt;nearest) then rock,nearest=candidate,flat end
+	end
 	if not rock then return end
 	local data=runtime.Data
 	for _,id in rock.Cells do
@@ -10158,6 +10169,7 @@ function Farms.Clear(p)
 	local paid,reason=Economy.SpendGems(p,rock.Cost)
 	if not paid then return reason end
 	data.Cleared[rock.Key]=true
+	runtime.RockCentre[rock.Key]=nil
 	local model=runtime.Folder:FindFirstChild(&quot;Rock &quot;..rock.Key)
 	if model then model:Destroy() end
 	for _,id in rock.Cells do
@@ -20798,6 +20810,41 @@ local function showPlotPrices(own)
 		marker.Price.Text=caption
 	end
 end
+-- Each rock shows what it costs in Gems to clear, in the same style as the plot prices.
+local rockLabels={}
+local function showRockCosts(own)
+	for model,marker in rockLabels do
+		if not own or model.Parent~=own then
+			marker:Destroy()
+			rockLabels[model]=nil
+		end
+	end
+	if not own then return end
+	for _,model in own:GetChildren() do
+		local anchor=model:GetAttribute(&quot;FarmRockKey&quot;) and model.PrimaryPart
+		if anchor and not rockLabels[model] then
+			local marker=Instance.new(&quot;BillboardGui&quot;)
+			marker.Name=&quot;RockCost&quot;
+			marker.Adornee=anchor
+			marker.Size=UDim2.fromOffset(86,30)
+			marker.MaxDistance=42
+			marker.AlwaysOnTop=true
+			local label=UI.Text(marker,UI.GemText(model:GetAttribute(&quot;FarmRockCost&quot;) or 0),UDim2.fromScale(1,1),nil,14)
+			label.Name=&quot;Price&quot;
+			label.TextStrokeTransparency=.18
+			marker.Parent=gui
+			rockLabels[model]=marker
+		end
+	end
+end
+local rockElapsed=0
+Run.Heartbeat:Connect(function(dt)
+	rockElapsed+=dt
+	if rockElapsed&lt;.5 then return end
+	rockElapsed=0
+	local slot=player:GetAttribute(&quot;FarmSlot&quot;)
+	showRockCosts(slot and farms:FindFirstChild(slot))
+end)
 -- The checklist at the top left says what to do; the trail on the ground shows where.
 local guided={}
 for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tutorial.HarvestTwo,Tutorial.PlantFour,Tutorial.HarvestFour,Tutorial.Replant,Tutorial.Sell} do
@@ -21124,59 +21171,6 @@ while task.wait(.4) do
 		Trail.Render(folder,world,points)
 	end
 end
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmRocks</string><ProtectedString name="Source">-- Each rock on your farm shows what it costs in Gems to clear.
-local Players=game:GetService(&quot;Players&quot;)
-local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
-local UI=require(Shared.UI)
-local player=Players.LocalPlayer
-local world=workspace:WaitForChild(&quot;MiningValley&quot;)
-local farms=world:WaitForChild(&quot;Farms&quot;)
-local gui=Instance.new(&quot;ScreenGui&quot;)
-gui.Name=&quot;FarmRocks&quot;
-gui.ResetOnSpawn=false
-gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local boards={}
-local watching
-
-local function label(model)
-	local anchor=model.PrimaryPart or model:FindFirstChild(&quot;Label&quot;)
-	if not anchor or boards[model] then return end
-	local board=Instance.new(&quot;BillboardGui&quot;)
-	board.Name=&quot;RockCost&quot;
-	board.Adornee=anchor
-	board.Size=UDim2.fromOffset(92,30)
-	board.MaxDistance=70
-	board.AlwaysOnTop=true
-	board.Parent=gui
-	local text=UI.Text(board,UI.GemText(model:GetAttribute(&quot;FarmRockCost&quot;) or 0),UDim2.fromScale(1,1),nil,16)
-	text.Name=&quot;Cost&quot;
-	text.Font=Enum.Font.GothamBold
-	text.TextStrokeTransparency=.2
-	boards[model]=board
-	model.Destroying:Once(function()
-		board:Destroy()
-		boards[model]=nil
-	end)
-end
-
-local function watch()
-	local slot=player:GetAttribute(&quot;FarmSlot&quot;)
-	local farm=slot and farms:FindFirstChild(slot)
-	if watching then watching:Disconnect() watching=nil end
-	for model,board in boards do
-		board:Destroy()
-		boards[model]=nil
-	end
-	if not farm then return end
-	for _,item in farm:GetChildren() do
-		if item:GetAttribute(&quot;FarmRockKey&quot;) then label(item) end
-	end
-	watching=farm.ChildAdded:Connect(function(item)
-		if item:GetAttribute(&quot;FarmRockKey&quot;) then label(item) end
-	end)
-end
-player:GetAttributeChangedSignal(&quot;FarmSlot&quot;):Connect(watch)
-watch()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmWelcome</string><ProtectedString name="Source">-- First-join welcome card, like Mining Valley&apos;s. It shows once, while the tutorial is still at its start.
 local player=game.Players.LocalPlayer
 local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
@@ -22532,6 +22526,16 @@ local harvestAction={Title=&quot;Harvest&quot;,Request=&quot;FarmHarvest&quot;}
 local waterAction={Title=&quot;Water&quot;,Request=&quot;FarmWater&quot;}
 local buyPlotAction={Title=&quot;Buy plot&quot;,Request=&quot;FarmPlot&quot;}
 local clearAction={Title=&quot;Clear&quot;,Request=&quot;FarmClear&quot;}
+local rockModels,rockFarm={},nil
+local function trackRocks(farm)
+ if rockFarm==farm then return end
+ rockFarm=farm;table.clear(rockModels)
+ if not farm then return end
+ local function add(model) if model:GetAttribute(&quot;FarmRockKey&quot;) then rockModels[model]=true end end
+ for _,model in farm:GetChildren() do add(model) end
+ farm.ChildAdded:Connect(add)
+ farm.ChildRemoved:Connect(function(model) rockModels[model]=nil end)
+end
 local function farmAction(character,tool)
  local slot=player:GetAttribute(&quot;FarmSlot&quot;)
  local map=workspace:FindFirstChild(Config.WorldName)
@@ -22539,18 +22543,34 @@ local function farmAction(character,tool)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute(&quot;FarmBuyable&quot;) then return buyPlotAction end
- -- A rock covers the square until it is cleared; a boulder needs all of its squares bought first.
- if tile and tile:GetAttribute(&quot;FarmRock&quot;) then
-  if not tile:GetAttribute(&quot;FarmOwned&quot;) then return end
-  for id in string.gmatch(tile:GetAttribute(&quot;FarmRockCells&quot;) or &quot;&quot;,&quot;%d+&quot;) do
-   local square=farm and farm:FindFirstChild(&quot;Plot &quot;..id)
-   if not square or not square:GetAttribute(&quot;FarmOwned&quot;) then return end
-  end
-  return clearAction
- end
  local now=workspace:GetServerTimeNow()
  if tool and tool:GetAttribute(&quot;WateringCanTool&quot;) and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
  if FarmPlots.HarvestReady(tile,farm,now) then return harvestAction end
+ -- Beside a rock whose squares are all bought: clear it for Gems.
+ local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+ local rock
+ if root and farm then
+  local nearest=3.2
+  trackRocks(farm)
+  for model in rockModels do
+   local anchor=model:GetAttribute(&quot;FarmRockKey&quot;) and model.PrimaryPart
+   if anchor then
+    local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude-(model:GetAttribute(&quot;FarmRockRadius&quot;) or 4)
+    if flat&lt;=nearest and math.abs(root.Position.Y-anchor.Position.Y)&lt;=9 then
+     local owned=true
+     for id in string.gmatch(model:GetAttribute(&quot;FarmRockCells&quot;) or &quot;&quot;,&quot;%d+&quot;) do
+      local square=farm:FindFirstChild(&quot;Plot &quot;..id)
+      if not square or not square:GetAttribute(&quot;FarmOwned&quot;) then owned=false break end
+     end
+     if owned then rock,nearest=model,flat end
+    end
+   end
+  end
+ end
+ if rock then
+  clearAction.Cost=rock:GetAttribute(&quot;FarmRockCost&quot;)
+  return clearAction
+ end
  if tile and tile:GetAttribute(&quot;FarmOwned&quot;) and tool and tool:GetAttribute(&quot;FarmPlantable&quot;) then return plantAction end
 end
 local function equippedAction()
@@ -22726,7 +22746,15 @@ RunService.RenderStepped:Connect(function()
  UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
  if farmButton then
   farmButton.Visible=desktopFarm==true
-  if desktopFarm then farmButton.Text=actionTitle..&quot; [E]&quot; end
+  if desktopFarm then
+   if toolAction==clearAction and clearAction.Cost then
+    farmButton.Size=UDim2.fromOffset(150,44)
+    farmButton.Text=&quot;Clear &quot;..UI.GemText(clearAction.Cost,(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;clearAction.Cost)..&quot; [E]&quot;
+   else
+    farmButton.Size=UDim2.fromOffset(108,44)
+    farmButton.Text=actionTitle..&quot; [E]&quot;
+   end
+  end
  end
  UI.TutorialGlow(ContextActionService:GetButton(&quot;MineOre&quot;),player:GetAttribute(&quot;ProfileReady&quot;)==true and player:GetAttribute(&quot;ChecklistStep&quot;)==2 and not toolAction and target~=nil and target:GetAttribute(&quot;OreType&quot;)==&quot;Clay&quot;)
  hint.Visible = player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true and target ~= nil and target:GetAttribute(&quot;RequiredStrength&quot;)~=nil

@@ -59,6 +59,41 @@ local function showPlotPrices(own)
 		marker.Price.Text=caption
 	end
 end
+-- Each rock shows what it costs in Gems to clear, in the same style as the plot prices.
+local rockLabels={}
+local function showRockCosts(own)
+	for model,marker in rockLabels do
+		if not own or model.Parent~=own then
+			marker:Destroy()
+			rockLabels[model]=nil
+		end
+	end
+	if not own then return end
+	for _,model in own:GetChildren() do
+		local anchor=model:GetAttribute("FarmRockKey") and model.PrimaryPart
+		if anchor and not rockLabels[model] then
+			local marker=Instance.new("BillboardGui")
+			marker.Name="RockCost"
+			marker.Adornee=anchor
+			marker.Size=UDim2.fromOffset(86,30)
+			marker.MaxDistance=42
+			marker.AlwaysOnTop=true
+			local label=UI.Text(marker,UI.GemText(model:GetAttribute("FarmRockCost") or 0),UDim2.fromScale(1,1),nil,14)
+			label.Name="Price"
+			label.TextStrokeTransparency=.18
+			marker.Parent=gui
+			rockLabels[model]=marker
+		end
+	end
+end
+local rockElapsed=0
+Run.Heartbeat:Connect(function(dt)
+	rockElapsed+=dt
+	if rockElapsed<.5 then return end
+	rockElapsed=0
+	local slot=player:GetAttribute("FarmSlot")
+	showRockCosts(slot and farms:FindFirstChild(slot))
+end)
 -- The checklist at the top left says what to do; the trail on the ground shows where.
 local guided={}
 for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tutorial.HarvestTwo,Tutorial.PlantFour,Tutorial.HarvestFour,Tutorial.Replant,Tutorial.Sell} do

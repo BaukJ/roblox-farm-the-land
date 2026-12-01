@@ -1,3 +1,9 @@
+## 30 November 2026 - Solid rocks
+
+- Rocks and boulders are solid (CanCollide on, CanQuery off, pieces kept inside their squares). You clear one by standing beside it: within about 3 studs of its edge, with every square under it bought. `Farms.Clear` picks the nearest rock in range on the server; the client (`Mining.client` `farmAction`) uses the same test on the rock models (`FarmRockKey`, `FarmRockRadius`, `FarmRockCells`, `FarmRockCost`). Clear is offered before Plant, after Buy, Water and Harvest.
+- The button reads "Clear [gem] cost [E]" (the gem icon, red when short of Gems). The cost over each rock now sits in `FarmPlay.client` in the same billboard style as plot prices (86x30, 42 studs); the separate `FarmRocks.client` script is gone, so no new Rojo script is needed. The phone button still says only "Clear".
+- Not seen in Studio: whether solid rocks block a route anywhere (a rock on the T's stem leaves two of its three squares free), and the phone button.
+
 ## 30 November 2026 - Ledge 4 and 9 at +1.5, two-deep ledge 8
 
 - Ledges 4 and 9 rise 1.5 studs; every other ledge rises 2 (ledge 2 1.05, ledge 3 1.4 as before). The hill is about 21.5 studs tall.

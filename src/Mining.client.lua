@@ -54,6 +54,16 @@ local harvestAction={Title="Harvest",Request="FarmHarvest"}
 local waterAction={Title="Water",Request="FarmWater"}
 local buyPlotAction={Title="Buy plot",Request="FarmPlot"}
 local clearAction={Title="Clear",Request="FarmClear"}
+local rockModels,rockFarm={},nil
+local function trackRocks(farm)
+ if rockFarm==farm then return end
+ rockFarm=farm;table.clear(rockModels)
+ if not farm then return end
+ local function add(model) if model:GetAttribute("FarmRockKey") then rockModels[model]=true end end
+ for _,model in farm:GetChildren() do add(model) end
+ farm.ChildAdded:Connect(add)
+ farm.ChildRemoved:Connect(function(model) rockModels[model]=nil end)
+end
 local function farmAction(character,tool)
  local slot=player:GetAttribute("FarmSlot")
  local map=workspace:FindFirstChild(Config.WorldName)
@@ -61,18 +71,34 @@ local function farmAction(character,tool)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
- -- A rock covers the square until it is cleared; a boulder needs all of its squares bought first.
- if tile and tile:GetAttribute("FarmRock") then
-  if not tile:GetAttribute("FarmOwned") then return end
-  for id in string.gmatch(tile:GetAttribute("FarmRockCells") or "","%d+") do
-   local square=farm and farm:FindFirstChild("Plot "..id)
-   if not square or not square:GetAttribute("FarmOwned") then return end
-  end
-  return clearAction
- end
  local now=workspace:GetServerTimeNow()
  if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
  if FarmPlots.HarvestReady(tile,farm,now) then return harvestAction end
+ -- Beside a rock whose squares are all bought: clear it for Gems.
+ local root=character and character:FindFirstChild("HumanoidRootPart")
+ local rock
+ if root and farm then
+  local nearest=3.2
+  trackRocks(farm)
+  for model in rockModels do
+   local anchor=model:GetAttribute("FarmRockKey") and model.PrimaryPart
+   if anchor then
+    local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude-(model:GetAttribute("FarmRockRadius") or 4)
+    if flat<=nearest and math.abs(root.Position.Y-anchor.Position.Y)<=9 then
+     local owned=true
+     for id in string.gmatch(model:GetAttribute("FarmRockCells") or "","%d+") do
+      local square=farm:FindFirstChild("Plot "..id)
+      if not square or not square:GetAttribute("FarmOwned") then owned=false break end
+     end
+     if owned then rock,nearest=model,flat end
+    end
+   end
+  end
+ end
+ if rock then
+  clearAction.Cost=rock:GetAttribute("FarmRockCost")
+  return clearAction
+ end
  if tile and tile:GetAttribute("FarmOwned") and tool and tool:GetAttribute("FarmPlantable") then return plantAction end
 end
 local function equippedAction()
@@ -248,7 +274,15 @@ RunService.RenderStepped:Connect(function()
  UI.TouchAction(ContextActionService,"MineOre",78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
  if farmButton then
   farmButton.Visible=desktopFarm==true
-  if desktopFarm then farmButton.Text=actionTitle.." [E]" end
+  if desktopFarm then
+   if toolAction==clearAction and clearAction.Cost then
+    farmButton.Size=UDim2.fromOffset(150,44)
+    farmButton.Text="Clear "..UI.GemText(clearAction.Cost,(player:GetAttribute("Gems") or 0)<clearAction.Cost).." [E]"
+   else
+    farmButton.Size=UDim2.fromOffset(108,44)
+    farmButton.Text=actionTitle.." [E]"
+   end
+  end
  end
  UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not toolAction and target~=nil and target:GetAttribute("OreType")=="Clay")
  hint.Visible = player:GetAttribute("LocalDebugEnabled")==true and target ~= nil and target:GetAttribute("RequiredStrength")~=nil

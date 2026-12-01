@@ -221,6 +221,7 @@ local function hideRocks(runtime)
 		end
 	end
 	runtime.RockAt={}
+	runtime.RockCentre={}
 end
 
 local function showRocks(runtime)
@@ -233,6 +234,7 @@ local function showRocks(runtime)
 			centre+=Visual.Position(runtime,id)
 			table.insert(ids,tostring(id))
 		end
+		runtime.RockCentre[rock.Key]=centre/#rock.Cells
 		RockVisuals.Build(runtime.Folder,rock,centre/#rock.Cells)
 		for _,id in rock.Cells do
 			runtime.RockAt[id]=rock
@@ -299,7 +301,7 @@ function Farms.Bind(p,folder,map)
 			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
 		end
 	end)
-	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={}}
+	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={}}
 	active[p]=runtime
 	showRocks(runtime)
 	for id in Plots.Tiles do
@@ -609,12 +611,18 @@ function Farms.Plot(p)
 	Quests.Record(p,"BuyPlot",nil,1)
 end
 
--- Walk onto a rock you own and clear it for Gems. A boulder needs every square under it.
+-- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
 function Farms.Clear(p)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
-	local tile=Plots.StandingTile(p.Character,runtime.Folder)
-	local rock=tile and runtime.RockAt[tile:GetAttribute("PlotId")]
+	local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not p:GetAttribute("ProfileReady") then return end
+	local rock,nearest
+	for key,centre in runtime.RockCentre do
+		local candidate=Layout.ByKey[key]
+		local flat=Vector3.new(root.Position.X-centre.X,0,root.Position.Z-centre.Z).Magnitude-candidate.Size*4
+		if flat<=3.5 and math.abs(root.Position.Y-centre.Y)<=9 and (not nearest or flat<nearest) then rock,nearest=candidate,flat end
+	end
 	if not rock then return end
 	local data=runtime.Data
 	for _,id in rock.Cells do
@@ -625,6 +633,7 @@ function Farms.Clear(p)
 	local paid,reason=Economy.SpendGems(p,rock.Cost)
 	if not paid then return reason end
 	data.Cleared[rock.Key]=true
+	runtime.RockCentre[rock.Key]=nil
 	local model=runtime.Folder:FindFirstChild("Rock "..rock.Key)
 	if model then model:Destroy() end
 	for _,id in rock.Cells do
