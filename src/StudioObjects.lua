@@ -100,6 +100,10 @@ function StudioObjects.RefreshFarmMarket()
  if not existingBoard or existingBoard:GetAttribute("BoardFrame") ~= frame then
   board.Upgrade(map, {Frame=frame, Scale=scale, Farm=true})
  end
+ -- Ground, boundary wall and farm plots that the current layout needs (also rebuilds plots at the wrong height).
+ market.Extend(map, freshModule(shared, "FarmPlots"), {
+  Instance=Instance, Vector3=Vector3, CFrame=CFrame, Color3=Color3, Enum=Enum, UDim2=UDim2, Vector2=Vector2,
+ })
  history:SetWaypoint("Synced Farm the Land market")
  print("Farm the Land market is up to date.")
 end
