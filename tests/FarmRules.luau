@@ -225,6 +225,7 @@ for rank,id in Plots.UnlockOrder do
 	assert(tile.UnlockRank==rank)
 	local expectedHeight=0
 	local expectedTerrace=Plots.LedgeOf(tile.Row)
+	if (tile.Row>=13 and tile.Row<=19) and math.abs(tile.X)<=1 then expectedTerrace=4 end
 	assert(tile.Terrace==expectedTerrace)
 	for terrace=2,expectedTerrace do expectedHeight+=Plots.Rise(terrace) end
 	assert(math.abs(tile.Height-expectedHeight)<.0001)
@@ -245,22 +246,40 @@ assert(Plots.Depth==36 and #Plots.Terraces==13 and Plots.LedgeOf(36)==13)
 -- Ledges 5 to 7 are two rows deep; the rest are three.
 for ledge,ids in Plots.Terraces do
 	local rows={}
-	for _,id in ids do rows[Plots.Tiles[id].Row]=true end
+	for _,id in ids do
+		local tile=Plots.Tiles[id]
+		-- The T's stem is not part of a ledge's depth.
+		if not (tile.Row>=13 and tile.Row<=19 and math.abs(tile.X)<=1) or ledge==4 and tile.Row<=12 then rows[tile.Row]=true end
+	end
 	local depth=0
 	for _ in rows do depth+=1 end
 	assert(depth==((ledge>=5 and ledge<=7) and 2 or 3),"ledge "..ledge.." depth")
 end
 -- Only the third-to-fourth step and the steps above it rise 2 studs, and every step can be jumped.
-for _,row in {9,12,14,16,18,21} do
+for _,row in {9,21,24} do
 	local distance,rise=Plots.JumpAhead(Plots.Index[row..":0"],0,3,0,1)
 	assert(distance==1 and math.abs(rise-2)<.0001,"jump at row "..row)
 end
-assert(Plots.JumpAhead(Plots.Index["10:0"],0,3,0,1)==nil)
+-- The stem of the T runs level from the fourth ledge to one row into the eighth, so it cannot be jumped out of ahead.
+for row=12,19 do assert(Plots.Tiles[Plots.Index[row..":0"]].Height==Plots.Tiles[Plots.Index["12:0"]].Height) end
+assert(Plots.JumpAhead(Plots.Index["19:0"],0,3,0,1)==nil)
+assert(Plots.Tiles[Plots.Index["20:0"]].Height>Plots.Tiles[Plots.Index["19:0"]].Height+2)
+-- Its sides are climbed by stepping up onto ledge 5, then ledge 6 and 7 along the rows.
+local d1,r1=Plots.JumpAhead(Plots.Index["14:1"],3,0,1,0)
+assert(d1==1 and math.abs(r1-2)<.0001)
+assert(Plots.JumpAhead(Plots.Index["16:1"],3,0,1,0)==nil and Plots.JumpAhead(Plots.Index["18:1"],3,0,1,0)==nil)
+assert(Plots.Tiles[Plots.Index["14:2"]].Terrace==5 and Plots.Tiles[Plots.Index["18:2"]].Terrace==7 and Plots.Tiles[Plots.Index["19:2"]].Terrace==8)
+-- No stem plot touches the other half: each of ledges 5-7 is cut in two.
+for row=13,18 do
+	assert(Plots.Tiles[Plots.Index[row..":-1"]].Terrace==4 and Plots.Tiles[Plots.Index[row..":-2"]].Terrace==Plots.LedgeOf(row))
+end
 for _,tile in Plots.Tiles do
 	local up=Plots.Tiles[Plots.Index[(tile.Row+1)..":"..tile.X] or 0]
-	if up then assert(up.Height-tile.Height<=2.0001) end
+	-- The only taller wall is the end of the T's stem, which is meant to be climbed around.
+	local stemEnd=tile.Row==19 and math.abs(tile.X)<=1
+	if up and not stemEnd then assert(up.Height-tile.Height<=2.0001) end
 end
-assert(#Plots.Terraces[4]==33 and #Plots.Terraces[5]==26 and #Plots.Terraces[6]==30 and #Plots.Terraces[7]==30)
+assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==20 and #Plots.Terraces[6]==24 and #Plots.Terraces[7]==24 and #Plots.Terraces[8]==48)
 assert(not Plots.Footprint(Plots.Index["1:0"],"Saplings"))
 assert(#Plots.Footprint(Plots.Index["2:0"],"Saplings")==9)
 local anchor=Plots.Index["1:0"]
@@ -268,7 +287,7 @@ local bushBed=Plots.Footprint(anchor,"Bushes")
 assert(#bushBed==4 and bushBed[1]==anchor and bushBed[2]==Plots.Index["1:1"]
 	and bushBed[3]==Plots.Index["2:0"] and bushBed[4]==Plots.Index["2:1"])
 assert(not Plots.Footprint(Plots.Index["3:0"],"Bushes"))
-assert(not Plots.Footprint(Plots.Index["16:1"],"Bushes"))
+assert(not Plots.Footprint(Plots.Index["15:1"],"Bushes"))
 local left,right,near,far=Plots.FootprintEdges(bushBed,anchor)
 assert(not left and right and not near and far)
 for _,crop in Catalog.Order.Bushes do

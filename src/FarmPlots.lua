@@ -1,9 +1,12 @@
 local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+Plots.CenterFirstRow = 13
+Plots.CenterLastRow = 19
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
 local legacyRows = #originalWidths*3
 -- Rows 13-18 are three ledges two rows deep; every other ledge is three rows deep. No ledge rises
--- more than the third-to-fourth step (2 studs). The twelfth block of rows was added after launch, so
+-- more than the third-to-fourth step (2 studs). The fourth ledge's three middle columns carry on
+-- up through ledges 5-7 and one row into ledge 8, a T that splits those ledges in two. The twelfth block of rows was added after launch, so
 -- its plots are appended last and every earlier plot keeps its ID.
 local ledgeCount = #originalWidths+2
 Plots.Depth = (#originalWidths+1)*3
@@ -40,7 +43,8 @@ for index=1,ledgeCount do Plots.Terraces[index]={} end
 local heights={0}
 for terrace=2,ledgeCount do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
 local function addColumn(x,row)
-	local level=ledgeOf(row)
+	local inLane=row>=Plots.CenterFirstRow and row<=Plots.CenterLastRow and math.abs(x)<=1
+	local level=inLane and 4 or ledgeOf(row)
 	add(x,row,level,heights[level])
 end
 for row=1,legacyRows do
