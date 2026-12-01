@@ -1,3 +1,7 @@
+## 30 November 2026 - Admin debug mode
+
+- Admin panel button "Debug mode: OFF/ON" (Farm only, client-side; it sets the local attribute `LocalFarmDebug` and asks the server for nothing). When on, each ledge of your own farm gets a label: "LEDGE n / +rise (height h)" (ledge 1 reads "ground"), at the first row of the ledge; split ledges (5-8) are labelled on both halves and ledge 4 on its own rows. It stays on after the panel closes and is rebuilt when your farm changes. Later debug options can hang off the same toggle. Not seen in Studio.
+
 ## 30 November 2026 - The T returns
 
 - The fourth ledge's three middle columns (|x| <= 1) stay at its height through rows 13-19: up through the three two-deep ledges (5-7), which they split into a left and a right half, and one row into the eighth ledge, where the stem ends in a notch. Those plots belong to ledge 4 for pricing and unlock order (ledge 4 has 54 plots; ledges 5, 6, 7, 8 have 20, 24, 24, 48). The stem's end is the only wall taller than 2 studs; players climb out by stepping from the stem onto ledge 5, then 6, 7 and 8 along the rows. `FarmWorkers.farmPath` goes up the stem again.

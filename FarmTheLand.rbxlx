@@ -19553,6 +19553,7 @@ UI.Button(panel,&quot;X&quot;,UDim2.fromOffset(36,30),UDim2.new(1,-42,0,3),funct
 local actions=Instance.new(&quot;ScrollingFrame&quot;);actions.Name=&quot;Actions&quot;;actions.Position=UDim2.fromOffset(12,40);actions.Size=UDim2.new(1,-24,1,-88);actions.BackgroundTransparency=1;actions.BorderSizePixel=0;actions.CanvasSize=UDim2.new();actions.AutomaticCanvasSize=Enum.AutomaticSize.Y;actions.ScrollingDirection=Enum.ScrollingDirection.Y;actions.ScrollBarThickness=5;actions.Parent=panel
 local grid=Instance.new(&quot;UIGridLayout&quot;);grid.CellPadding=UDim2.fromOffset(8,8);grid.SortOrder=Enum.SortOrder.LayoutOrder;grid.Parent=actions
 local actionCount=0
+local debugMode
 local function addAction(label,action,callback)
  actionCount+=1
  local button=UI.Button(actions,label,UDim2.new(),nil,callback or function()
@@ -19575,6 +19576,10 @@ end
 if Config.FarmMode then
  addAction(&quot;Warp&quot;,&quot;Warp&quot;)
  addAction(&quot;Farm view&quot;,&quot;FarmView&quot;)
+ -- Debug mode is local to this player&apos;s screen; it never asks the server for anything.
+ debugMode=addAction(&quot;Debug mode: OFF&quot;,&quot;DebugMode&quot;,function()
+  player:SetAttribute(&quot;LocalFarmDebug&quot;,not player:GetAttribute(&quot;LocalFarmDebug&quot;))
+ end)
  addAction(&quot;Buy ledge&quot;,&quot;BuyLedge&quot;)
  addAction(&quot;Rebirth +1&quot;,&quot;RebirthPlusOne&quot;)
  addAction(&quot;Rebirth tokens\n+1000&quot;,&quot;RebirthTokens&quot;)
@@ -19653,7 +19658,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
+ local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then
@@ -19674,6 +19679,51 @@ UI.Responsive(gui,function(_,viewport)
  dateScale.Scale=math.clamp(math.min(1,(viewport.Y-32)/364,(viewport.X-24)/460),.1,1)
 end)
 update()
+
+-- Debug mode: every ledge of the player&apos;s farm is labelled with its number and how far it rises.
+if Config.FarmMode then
+ local Plots=require(mining.FarmPlots)
+ local labels=Instance.new(&quot;Folder&quot;);labels.Name=&quot;LedgeLabels&quot;;labels.Parent=gui
+ local function refresh()
+  labels:ClearAllChildren()
+  local on=player:GetAttribute(&quot;LocalFarmDebug&quot;)==true
+  debugMode.Text=&quot;Debug mode: &quot;..(on and &quot;ON&quot; or &quot;OFF&quot;)
+  if not on then return end
+  local map=workspace:FindFirstChild(Config.WorldName);local farms=map and map:FindFirstChild(&quot;Farms&quot;)
+  local slot=player:GetAttribute(&quot;FarmSlot&quot;);local farm=farms and slot and farms:FindFirstChild(slot)
+  if not farm then return end
+  for ledge,ids in Plots.Terraces do
+   -- The stem of the T belongs to ledge 4 but runs through the rows of ledges 5-8; label ledge 4 on its own rows.
+   local first=math.huge
+   for _,id in ids do
+    local tile=Plots.Tiles[id]
+    if tile.Row&lt;=12 or ledge~=4 then first=math.min(first,tile.Row) end
+   end
+   local centre=Plots.Tiles[Plots.Index[first..&quot;:0&quot;] or 0]
+   local spots={}
+   if centre and centre.Terrace==ledge then spots={centre} else
+    for _,x in {-2,2} do
+     local id=Plots.Index[first..&quot;:&quot;..x]
+     if id and Plots.Tiles[id].Terrace==ledge then table.insert(spots,Plots.Tiles[id]) end
+    end
+   end
+   for _,tile in spots do
+    local cell=farm:FindFirstChild(&quot;Plot &quot;..Plots.Index[tile.Row..&quot;:&quot;..tile.X])
+    local top=cell and cell:FindFirstChild(&quot;PlotSurface&quot;)
+    if top then
+     local board=Instance.new(&quot;BillboardGui&quot;);board.Name=&quot;Ledge &quot;..ledge;board.Adornee=top;board.AlwaysOnTop=true
+     board.Size=UDim2.fromOffset(130,46);board.StudsOffset=Vector3.new(0,3,0);board.Parent=labels
+     local rise=ledge==1 and &quot;ground&quot; or &quot;+&quot;..Plots.Rise(ledge)
+     local text=UI.Text(board,string.format(&quot;LEDGE %d\n%s (height %g)&quot;,ledge,rise,math.floor(tile.Height*100+.5)/100),UDim2.fromScale(1,1),UDim2.new(),15)
+     text.Font=Enum.Font.GothamBold;text.TextColor3=Color3.fromRGB(255,240,160);text.TextStrokeTransparency=0
+     text.BackgroundColor3=Color3.new(0,0,0);text.BackgroundTransparency=.4
+    end
+   end
+  end
+ end
+ for _,attribute in {&quot;LocalFarmDebug&quot;,&quot;FarmSlot&quot;} do player:GetAttributeChangedSignal(attribute):Connect(refresh) end
+ task.defer(refresh)
+end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Deposits</string><ProtectedString name="Source">local shared=game.ReplicatedStorage.Mining
 local DepositRules=require(shared.DepositRules)
 local DepositVisuals=require(shared.DepositVisuals)
