@@ -53,6 +53,7 @@ local plantAction={Title="Plant",Request="FarmPlant"}
 local harvestAction={Title="Harvest",Request="FarmHarvest"}
 local waterAction={Title="Water",Request="FarmWater"}
 local buyPlotAction={Title="Buy plot",Request="FarmPlot"}
+local clearAction={Title="Clear",Request="FarmClear"}
 local function farmAction(character,tool)
  local slot=player:GetAttribute("FarmSlot")
  local map=workspace:FindFirstChild(Config.WorldName)
@@ -60,6 +61,15 @@ local function farmAction(character,tool)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
+ -- A rock covers the square until it is cleared; a boulder needs all of its squares bought first.
+ if tile and tile:GetAttribute("FarmRock") then
+  if not tile:GetAttribute("FarmOwned") then return end
+  for id in string.gmatch(tile:GetAttribute("FarmRockCells") or "","%d+") do
+   local square=farm and farm:FindFirstChild("Plot "..id)
+   if not square or not square:GetAttribute("FarmOwned") then return end
+  end
+  return clearAction
+ end
  local now=workspace:GetServerTimeNow()
  if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
  if FarmPlots.HarvestReady(tile,farm,now) then return harvestAction end
@@ -234,7 +244,7 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or "Mine"
  if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
- local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction or toolAction==clearAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  UI.TouchAction(ContextActionService,"MineOre",78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
  if farmButton then
   farmButton.Visible=desktopFarm==true

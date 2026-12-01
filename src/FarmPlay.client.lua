@@ -171,7 +171,7 @@ local function updatePlantingOutline(own,standing)
 	if footprint then
 		for _,plotId in footprint do
 			local tile=own:FindFirstChild("Plot "..plotId)
-			if not tile or not tile:GetAttribute("FarmOwned") or not watering and tile:GetAttribute("PlantOccupied") then
+			if not tile or not tile:GetAttribute("FarmOwned") or tile:GetAttribute("FarmRock") or not watering and tile:GetAttribute("PlantOccupied") then
 				footprint=nil
 				break
 			end

@@ -536,3 +536,31 @@ do
 	assert(both,"the half-price can may be the traded one")
 end
 print("PASS: 10-coin wheat start, exponential crop catalogue, candy crops, terraces, 3×3 and 4×4 tree footprints, and rebirth pricing")
+
+do
+	local Rocks=require("../src/FarmRocks")
+	local layout=Rocks.Build(Plots)
+	local again=Rocks.Build(Plots)
+	assert(#layout.List==#again.List and layout.List[1].Key==again.List[1].Key,"the rock layout is fixed")
+	local squares,boulders={},0
+	for _,rock in layout.List do
+		squares[rock.Ledge]=(squares[rock.Ledge] or 0)+#rock.Cells
+		assert(#rock.Cells==rock.Size*rock.Size and rock.Cost==rock.Ledge*20*#rock.Cells,"cost is 20 Gems per square per ledge")
+		if rock.Size>1 then
+			boulders+=1
+			assert(rock.Ledge>=5,"boulders only on later ledges")
+			local first=Plots.Tiles[rock.Cells[1]]
+			for _,id in rock.Cells do
+				assert(Plots.Tiles[id].Terrace==rock.Ledge and Plots.Tiles[id].Height==first.Height,"a boulder lies on one ledge")
+			end
+		end
+		for _,id in rock.Cells do
+			assert(id>Plots.Start and layout.ByTile[id]==rock,"no rock on the starting plots, none overlap")
+		end
+		assert(layout.ByKey[rock.Key]==rock)
+	end
+	for ledge=1,#Plots.Terraces do assert(squares[ledge]==ledge,"ledge "..ledge.." has "..ledge.." covered squares") end
+	assert(boulders>0)
+	assert(Rocks.Cost(3,1)==60 and Rocks.Cost(3,2)==240 and Rocks.Cost(13,2)==1040)
+	print("PASS: rocks and boulders cover ledge-number squares, cost 20 Gems per square per ledge")
+end

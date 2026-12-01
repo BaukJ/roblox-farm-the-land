@@ -229,6 +229,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmWater" then message=Farm.Water(player)
  elseif category=="FarmPlant" then message=Farm.Plant(player)
  elseif category=="FarmHarvest" then message=Farm.Harvest(player)
+ elseif category=="FarmClear" then message=Farm.Clear(player)
  elseif category=="FarmFarmerBuy" then message=Farm.BuyFarmer(player,id)
  elseif category=="FarmFarmerFire" then message=Farm.FireFarmer(player,id)
  elseif category=="FarmFarmerSlot" then

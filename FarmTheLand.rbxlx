@@ -1876,6 +1876,91 @@ function Plots.StandingTile(character,farm)
 end
 
 return Plots
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRocks</string><ProtectedString name="Source">-- Rocks and boulders that cover some farm squares. A square must be bought as usual, then its rock
+-- cleared (for Gems) before anything can be planted on it. The layout is fixed, so cleared rocks are
+-- saved by key and stay cleared through rebirths.
+local Rocks = {
+	GemsPerSquare = 20,
+	-- A boulder covers two by two squares and can only appear from this ledge up.
+	BoulderFirstLedge = 5,
+	BoulderSize = 2,
+	Seed = 20261130,
+}
+
+-- Rocks on a ledge add up to its number of squares: ledge 1 has one, ledge 2 two, and so on.
+function Rocks.Budget(ledge)
+	return ledge
+end
+
+-- Gems to clear a rock: ledge number x 20 per square, so a boulder costs four times a single rock.
+function Rocks.Cost(ledge,size)
+	return ledge*Rocks.GemsPerSquare*size*size
+end
+
+local function generator(seed)
+	local state=seed%2147483646+1
+	return function()
+		state=state*16807%2147483647
+		return state/2147483647
+	end
+end
+
+function Rocks.Build(Plots)
+	local list,byTile,byKey={},{},{}
+	for ledge=1,#Plots.Terraces do
+		local random=generator(Rocks.Seed+ledge*104729)
+		local tiles={}
+		for _,id in Plots.Terraces[ledge] do
+			if id&gt;Plots.Start then table.insert(tiles,id) end
+		end
+		table.sort(tiles)
+		for index=#tiles,2,-1 do
+			local other=1+math.floor(random()*index)
+			tiles[index],tiles[other]=tiles[other],tiles[index]
+		end
+		local function free(id)
+			local tile=id and Plots.Tiles[id]
+			return tile~=nil and not byTile[id] and tile.Terrace==ledge and id&gt;Plots.Start
+		end
+		local function place(cells,size)
+			local anchor=Plots.Tiles[cells[1]]
+			local rock={Key=anchor.Row..&quot;:&quot;..anchor.X,Ledge=ledge,Size=size,Cells=cells,Cost=Rocks.Cost(ledge,size)}
+			table.insert(list,rock)
+			byKey[rock.Key]=rock
+			for _,id in cells do byTile[id]=rock end
+		end
+		local remaining=Rocks.Budget(ledge)
+		while remaining&gt;0 do
+			local placed=false
+			if ledge&gt;=Rocks.BoulderFirstLedge and remaining&gt;=Rocks.BoulderSize^2 and random()&lt;.5 then
+				for _,id in tiles do
+					local tile=Plots.Tiles[id]
+					local cells={id,Plots.Index[tile.Row..&quot;:&quot;..(tile.X+1)],Plots.Index[(tile.Row+1)..&quot;:&quot;..tile.X],Plots.Index[(tile.Row+1)..&quot;:&quot;..(tile.X+1)]}
+					if free(cells[1]) and free(cells[2]) and free(cells[3]) and free(cells[4]) then
+						place(cells,Rocks.BoulderSize)
+						remaining-=Rocks.BoulderSize^2
+						placed=true
+						break
+					end
+				end
+			end
+			if not placed then
+				for _,id in tiles do
+					if free(id) then
+						place({id},1)
+						remaining-=1
+						placed=true
+						break
+					end
+				end
+			end
+			if not placed then break end
+		end
+	end
+	return {List=list,ByTile=byTile,ByKey=byKey}
+end
+
+return Rocks
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmShopView</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
@@ -9376,6 +9461,67 @@ function Market.Build(map, plots, bins, api)
 end
 
 return Market
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRockVisuals</string><ProtectedString name="Source">-- The look of a rock or boulder lying on farm squares. Pieces never collide: you walk over them to clear them.
+local Visuals = {}
+
+local stones = {&quot;8E8A83&quot;,&quot;7B7871&quot;,&quot;9A958C&quot;,&quot;6F6D68&quot;,&quot;A29D93&quot;}
+local moss = Color3.fromHex(&quot;6D8F4E&quot;)
+
+local function piece(model,name,size,frame,color,material)
+	local item = Instance.new(&quot;Part&quot;)
+	item.Name = name
+	item.Size = size
+	item.CFrame = frame
+	item.Color = color
+	item.Material = material or Enum.Material.Slate
+	item.Anchored = true
+	item.CanCollide = false
+	item.CanTouch = false
+	item.CanQuery = false
+	item.Parent = model
+	return item
+end
+
+-- center is the middle of the covered squares at ground level; boulders are the larger kind.
+function Visuals.Build(parent,rock,center)
+	local model = Instance.new(&quot;Model&quot;)
+	model.Name = &quot;Rock &quot;..rock.Key
+	model:SetAttribute(&quot;FarmRockKey&quot;,rock.Key)
+	model:SetAttribute(&quot;FarmRockCost&quot;,rock.Cost)
+	local seed = 0
+	for index = 1,#rock.Key do seed = (seed*31+rock.Key:byte(index))%100003 end
+	local random = Random.new(seed)
+	local boulder = rock.Size&gt;1
+	local scale = boulder and 2 or 1
+	local function tone() return Color3.fromHex(stones[random:NextInteger(1,#stones)]) end
+	local function rotation()
+		return CFrame.Angles(random:NextNumber(-.18,.18),random:NextNumber(0,math.pi*2),random:NextNumber(-.18,.18))
+	end
+	local mainSize = Vector3.new(4.6,3,4)*scale
+	piece(model,&quot;Boulder&quot;,mainSize,CFrame.new(center+Vector3.new(0,mainSize.Y/2-.35,0))*rotation(),tone())
+	for index = 1,boulder and 5 or 3 do
+		local size = Vector3.new(random:NextNumber(1.6,2.8),random:NextNumber(1.2,2.2),random:NextNumber(1.6,2.6))*scale
+		local angle = random:NextNumber(0,math.pi*2)
+		local reach = random:NextNumber(2.2,3.1)*scale
+		local offset = Vector3.new(math.cos(angle)*reach,size.Y/2-.3,math.sin(angle)*reach)
+		piece(model,&quot;Rock &quot;..index,size,CFrame.new(center+offset)*rotation(),tone())
+	end
+	for index = 1,boulder and 6 or 3 do
+		local size = Vector3.one*random:NextNumber(.5,1.1)*math.sqrt(scale)
+		local angle = random:NextNumber(0,math.pi*2)
+		local reach = random:NextNumber(3,3.6)*scale
+		piece(model,&quot;Chunk &quot;..index,size,CFrame.new(center+Vector3.new(math.cos(angle)*reach,size.Y/2-.2,math.sin(angle)*reach))*rotation(),tone())
+	end
+	-- A patch of moss on the top so the rock reads as old.
+	piece(model,&quot;Moss&quot;,Vector3.new(mainSize.X*.5,.25,mainSize.Z*.45),CFrame.new(center+Vector3.new(.3*scale,mainSize.Y-.3,-.2*scale)),moss,Enum.Material.Grass)
+	local label = piece(model,&quot;Label&quot;,Vector3.one*.2,CFrame.new(center+Vector3.new(0,mainSize.Y+.6,0)),Color3.new(1,1,1),Enum.Material.SmoothPlastic)
+	label.Transparency = 1
+	model.PrimaryPart = label
+	model.Parent = parent
+	return model
+end
+
+return Visuals
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmService</string><ProtectedString name="Source">local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
 local Tutorial = require(Shared.FarmTutorial)
@@ -9394,6 +9540,9 @@ local Quests = require(script.Parent.QuestService)
 local Visual = require(script.Parent.FarmVisuals)
 local Market = require(script.Parent.FarmMarket)
 local FarmView = require(script.Parent.FarmView)
+local RockRules = require(Shared.FarmRocks)
+local RockVisuals = require(script.Parent.FarmRockVisuals)
+local Layout = RockRules.Build(Plots)
 FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService(&quot;HttpService&quot;)
@@ -9411,7 +9560,7 @@ local active = {}
 local TutorialSteps = {&quot;Joined Farm the Land&quot;,&quot;Bought wheat seed&quot;,&quot;Planted wheat&quot;,&quot;Harvested wheat&quot;,&quot;Sold wheat&quot;}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
@@ -9463,6 +9612,14 @@ local function read(p)
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
 	data.AdminFarm=nil
+	-- Cleared rocks are kept by key; a key that no longer names a rock is dropped.
+	local cleared={}
+	if type(data.Cleared)==&quot;table&quot; then
+		for key,value in data.Cleared do
+			if value==true and Layout.ByKey[key] then cleared[key]=true end
+		end
+	end
+	data.Cleared=cleared
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
 	data.BuyStallRank=Rules.Integer(data.BuyStallRank,Catalog.GlobalSaleMaxRank) and data.BuyStallRank or 0
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
@@ -9575,6 +9732,41 @@ local function clear(runtime)
 	table.clear(runtime.Occupied)
 end
 
+-- Rocks that are still in the way, as models in the farm and attributes on the squares they cover.
+local function hideRocks(runtime)
+	for _,model in runtime.Folder:GetChildren() do
+		if model:GetAttribute(&quot;FarmRockKey&quot;) then model:Destroy() end
+	end
+	for id in runtime.RockAt or {} do
+		local tile=cell(runtime,id)
+		if tile then
+			tile:SetAttribute(&quot;FarmRock&quot;,nil)
+			tile:SetAttribute(&quot;FarmRockCells&quot;,nil)
+		end
+	end
+	runtime.RockAt={}
+end
+
+local function showRocks(runtime)
+	hideRocks(runtime)
+	for _,rock in Layout.List do
+		if runtime.Data.Cleared[rock.Key] then continue end
+		local centre=Vector3.zero
+		local ids={}
+		for _,id in rock.Cells do
+			centre+=Visual.Position(runtime,id)
+			table.insert(ids,tostring(id))
+		end
+		RockVisuals.Build(runtime.Folder,rock,centre/#rock.Cells)
+		for _,id in rock.Cells do
+			runtime.RockAt[id]=rock
+			local tile=cell(runtime,id)
+			tile:SetAttribute(&quot;FarmRock&quot;,rock.Key)
+			tile:SetAttribute(&quot;FarmRockCells&quot;,table.concat(ids,&quot;,&quot;))
+		end
+	end
+end
+
 local function refreshFrontier(runtime)
 	local data=runtime.Data
 	local terrace,purchased
@@ -9631,8 +9823,9 @@ function Farms.Bind(p,folder,map)
 			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
 		end
 	end)
-	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops}
+	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={}}
 	active[p]=runtime
+	showRocks(runtime)
 	for id in Plots.Tiles do
 		if Plots.Owns(data,id) then paint(runtime,id,&quot;Dirt&quot;) end
 	end
@@ -9681,6 +9874,7 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
+	hideRocks(runtime)
 	resetPlotAppearance(runtime,true)
 	clear(runtime)
 	FarmView.Release(p,runtime.Folder)
@@ -9851,6 +10045,7 @@ function Farms.Plant(p)
 	local id=tile and tile:GetAttribute(&quot;PlotId&quot;)
 	local data=runtime.Data
 	if not id or not Plots.Owns(data,id) then return &quot;Stand on an owned plot on your farm.&quot; end
+	if runtime.RockAt[id] then return &quot;Clear the rock first.&quot; end
 	if crop.Id==&quot;Wheat&quot; and not Tutorial.CanPlant(data,kind) then
 		return &quot;Follow the wheat steps at the top of the screen.&quot;
 	end
@@ -9858,6 +10053,7 @@ function Farms.Plant(p)
 	local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
 	if not footprint then return &quot;Not enough space&quot; end
 	for _,index in footprint do
+		if runtime.RockAt[index] then return &quot;Clear the rocks first.&quot; end
 		if not Plots.Owns(data,index) or runtime.Occupied[index] then return &quot;Not enough space&quot; end
 	end
 	stock.Value-=1
@@ -9935,6 +10131,36 @@ function Farms.Plot(p)
 	refreshFrontier(runtime)
 	setState(p,runtime)
 	Quests.Record(p,&quot;BuyPlot&quot;,nil,1)
+end
+
+-- Walk onto a rock you own and clear it for Gems. A boulder needs every square under it.
+function Farms.Clear(p)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	local tile=Plots.StandingTile(p.Character,runtime.Folder)
+	local rock=tile and runtime.RockAt[tile:GetAttribute(&quot;PlotId&quot;)]
+	if not rock then return end
+	local data=runtime.Data
+	for _,id in rock.Cells do
+		if not Plots.Owns(data,id) then
+			return rock.Size&gt;1 and &quot;Buy every square under the boulder first.&quot; or &quot;Buy this square first.&quot;
+		end
+	end
+	local paid,reason=Economy.SpendGems(p,rock.Cost)
+	if not paid then return reason end
+	data.Cleared[rock.Key]=true
+	local model=runtime.Folder:FindFirstChild(&quot;Rock &quot;..rock.Key)
+	if model then model:Destroy() end
+	for _,id in rock.Cells do
+		runtime.RockAt[id]=nil
+		local square=cell(runtime,id)
+		square:SetAttribute(&quot;FarmRock&quot;,nil)
+		square:SetAttribute(&quot;FarmRockCells&quot;,nil)
+	end
+	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,rock.Cells[1]))
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return rock.Size&gt;1 and &quot;Boulder cleared.&quot; or &quot;Rock cleared.&quot;
 end
 
 function Farms.Harvest(p)
@@ -10322,6 +10548,7 @@ function Farms.Reset(p)
 		for id in runtime.Data[Catalog.BonusFields[kind]] do p:SetAttribute(prefix..id,nil) end
 	end
 	runtime.Data=newData()
+	showRocks(runtime)
 	refreshFrontier(runtime)
 	p:SetAttribute(&quot;FarmPaidCoins&quot;,0)
 	p:SetAttribute(&quot;FarmPaidGoldCredit&quot;,0)
@@ -16017,6 +16244,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;FarmWater&quot; then message=Farm.Water(player)
  elseif category==&quot;FarmPlant&quot; then message=Farm.Plant(player)
  elseif category==&quot;FarmHarvest&quot; then message=Farm.Harvest(player)
+ elseif category==&quot;FarmClear&quot; then message=Farm.Clear(player)
  elseif category==&quot;FarmFarmerBuy&quot; then message=Farm.BuyFarmer(player,id)
  elseif category==&quot;FarmFarmerFire&quot; then message=Farm.FireFarmer(player,id)
  elseif category==&quot;FarmFarmerSlot&quot; then
@@ -17133,6 +17361,10 @@ function StudioObjects.RefreshFarmMarket()
  if not existingBoard or existingBoard:GetAttribute(&quot;BoardFrame&quot;) ~= frame then
   board.Upgrade(map, {Frame=frame, Scale=scale, Farm=true})
  end
+ -- Ground, boundary wall and farm plots that the current layout needs (also rebuilds plots at the wrong height).
+ market.Extend(map, freshModule(shared, &quot;FarmPlots&quot;), {
+  Instance=Instance, Vector3=Vector3, CFrame=CFrame, Color3=Color3, Enum=Enum, UDim2=UDim2, Vector2=Vector2,
+ })
  history:SetWaypoint(&quot;Synced Farm the Land market&quot;)
  print(&quot;Farm the Land market is up to date.&quot;)
 end
@@ -20669,7 +20901,7 @@ local function updatePlantingOutline(own,standing)
 	if footprint then
 		for _,plotId in footprint do
 			local tile=own:FindFirstChild(&quot;Plot &quot;..plotId)
-			if not tile or not tile:GetAttribute(&quot;FarmOwned&quot;) or not watering and tile:GetAttribute(&quot;PlantOccupied&quot;) then
+			if not tile or not tile:GetAttribute(&quot;FarmOwned&quot;) or tile:GetAttribute(&quot;FarmRock&quot;) or not watering and tile:GetAttribute(&quot;PlantOccupied&quot;) then
 				footprint=nil
 				break
 			end
@@ -20883,6 +21115,59 @@ while task.wait(.4) do
 		Trail.Render(folder,world,points)
 	end
 end
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmRocks</string><ProtectedString name="Source">-- Each rock on your farm shows what it costs in Gems to clear.
+local Players=game:GetService(&quot;Players&quot;)
+local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+local UI=require(Shared.UI)
+local player=Players.LocalPlayer
+local world=workspace:WaitForChild(&quot;MiningValley&quot;)
+local farms=world:WaitForChild(&quot;Farms&quot;)
+local gui=Instance.new(&quot;ScreenGui&quot;)
+gui.Name=&quot;FarmRocks&quot;
+gui.ResetOnSpawn=false
+gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
+local boards={}
+local watching
+
+local function label(model)
+	local anchor=model.PrimaryPart or model:FindFirstChild(&quot;Label&quot;)
+	if not anchor or boards[model] then return end
+	local board=Instance.new(&quot;BillboardGui&quot;)
+	board.Name=&quot;RockCost&quot;
+	board.Adornee=anchor
+	board.Size=UDim2.fromOffset(92,30)
+	board.MaxDistance=70
+	board.AlwaysOnTop=true
+	board.Parent=gui
+	local text=UI.Text(board,UI.GemText(model:GetAttribute(&quot;FarmRockCost&quot;) or 0),UDim2.fromScale(1,1),nil,16)
+	text.Name=&quot;Cost&quot;
+	text.Font=Enum.Font.GothamBold
+	text.TextStrokeTransparency=.2
+	boards[model]=board
+	model.Destroying:Once(function()
+		board:Destroy()
+		boards[model]=nil
+	end)
+end
+
+local function watch()
+	local slot=player:GetAttribute(&quot;FarmSlot&quot;)
+	local farm=slot and farms:FindFirstChild(slot)
+	if watching then watching:Disconnect() watching=nil end
+	for model,board in boards do
+		board:Destroy()
+		boards[model]=nil
+	end
+	if not farm then return end
+	for _,item in farm:GetChildren() do
+		if item:GetAttribute(&quot;FarmRockKey&quot;) then label(item) end
+	end
+	watching=farm.ChildAdded:Connect(function(item)
+		if item:GetAttribute(&quot;FarmRockKey&quot;) then label(item) end
+	end)
+end
+player:GetAttributeChangedSignal(&quot;FarmSlot&quot;):Connect(watch)
+watch()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmWelcome</string><ProtectedString name="Source">-- First-join welcome card, like Mining Valley&apos;s. It shows once, while the tutorial is still at its start.
 local player=game.Players.LocalPlayer
 local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
@@ -22237,6 +22522,7 @@ local plantAction={Title=&quot;Plant&quot;,Request=&quot;FarmPlant&quot;}
 local harvestAction={Title=&quot;Harvest&quot;,Request=&quot;FarmHarvest&quot;}
 local waterAction={Title=&quot;Water&quot;,Request=&quot;FarmWater&quot;}
 local buyPlotAction={Title=&quot;Buy plot&quot;,Request=&quot;FarmPlot&quot;}
+local clearAction={Title=&quot;Clear&quot;,Request=&quot;FarmClear&quot;}
 local function farmAction(character,tool)
  local slot=player:GetAttribute(&quot;FarmSlot&quot;)
  local map=workspace:FindFirstChild(Config.WorldName)
@@ -22244,6 +22530,15 @@ local function farmAction(character,tool)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute(&quot;FarmBuyable&quot;) then return buyPlotAction end
+ -- A rock covers the square until it is cleared; a boulder needs all of its squares bought first.
+ if tile and tile:GetAttribute(&quot;FarmRock&quot;) then
+  if not tile:GetAttribute(&quot;FarmOwned&quot;) then return end
+  for id in string.gmatch(tile:GetAttribute(&quot;FarmRockCells&quot;) or &quot;&quot;,&quot;%d+&quot;) do
+   local square=farm and farm:FindFirstChild(&quot;Plot &quot;..id)
+   if not square or not square:GetAttribute(&quot;FarmOwned&quot;) then return end
+  end
+  return clearAction
+ end
  local now=workspace:GetServerTimeNow()
  if tool and tool:GetAttribute(&quot;WateringCanTool&quot;) and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
  if FarmPlots.HarvestReady(tile,farm,now) then return harvestAction end
@@ -22418,7 +22713,7 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or &quot;Mine&quot;
  if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle(&quot;MineOre&quot;,actionTitle) end
- local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction or toolAction==clearAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
  if farmButton then
   farmButton.Visible=desktopFarm==true

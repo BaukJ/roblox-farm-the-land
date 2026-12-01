@@ -1,3 +1,10 @@
+## 30 November 2026 - Rocks and boulders
+
+- Some squares are covered by rocks. Ledge n has n covered squares in total (1 on ledge 1, 2 on ledge 2 ... 13 on ledge 13); the starting five plots are never covered. From ledge 5 a rock can be a 2x2 boulder, which counts as four squares. Clearing costs 20 Gems per square times the ledge number, so a boulder costs four times a single rock (ledge 3: 60 or 240; ledge 13: 260 or 1,040). Gems are spent server side (`Farms.Clear`, request `FarmClear`).
+- You still buy the squares as normal; you cannot plant (or place a tree or bush footprint) on a covered square until it is cleared, and a boulder needs every square under it bought. Standing on an owned rock shows a Clear button where Plant/Harvest sits (also E on keyboard). The Gem cost floats over each rock (`FarmRocks.client`).
+- The layout is fixed and shared by every farm (`src/FarmRocks.lua`, pure, seeded; keys are "row:x" of the rock's first square). Cleared rocks are saved as `data.Cleared[key]` and survive rebirth (rebirth resets plots and crops, not rocks); an admin progress reset restores them. Keys that no longer name a rock are dropped on load. Rock models are server-built (`FarmRockVisuals`, no collision, you walk over them) and live in your farm folder.
+- Not seen in Studio: the rock look and scale on a tile and a 2x2 bed, the Clear button on phone, and the cost labels.
+
 ## 30 November 2026 - Admin debug mode
 
 - Admin panel button "Debug mode: OFF/ON" (Farm only, client-side; it sets the local attribute `LocalFarmDebug` and asks the server for nothing). When on, each ledge of your own farm gets a label: "LEDGE n / +rise (height h)" (ledge 1 reads "ground"), at the first row of the ledge; split ledges (5-8) are labelled on both halves and ledge 4 on its own rows. It stays on after the panel closes and is rebuilt when your farm changes. Later debug options can hang off the same toggle. Not seen in Studio.
