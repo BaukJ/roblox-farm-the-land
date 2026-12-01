@@ -310,6 +310,8 @@ Config.Features={
  RebirthRanks=false,
  -- Daily and quest chests pay coins instead of XP.
  CoinRewards=false,
+ -- The daily quest finale is a plain pile of Gems instead of a chest of supplies.
+ QuestGemPile=false,
  -- Coins can be fractional: saves round them and the leaderboard keeps two decimals.
  FractionalCoins=false,
  -- Old profiles may hold gems in the earlier tenfold denomination.
@@ -828,7 +830,7 @@ local farm={
 for key,value in farm do Config[key]=value end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
- Energy=false,Consumables=false,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,
+ Energy=false,Consumables=false,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.Terms.Worker=&quot;farmer&quot;
@@ -868,7 +870,9 @@ for _,id in Config.UpgradeOrder do
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
 end
 Config.Upgrades.BagCapacity.Price=120
-Config.Upgrades.BagCapacity.GemRankBasePrice=12
+-- Second bag ranks cost Gems, rising in equal steps from 500 to 30,200.
+Config.Upgrades.BagCapacity.GemRankBasePrice=500
+Config.Upgrades.BagCapacity.GemRankStep=3300
 Config.Upgrades.Run.Price=150
 Config.Upgrades.Endurance.Price=250
 Config.Upgrades.Recovery.Price=250
@@ -3678,7 +3682,7 @@ function Progression.SecondBagStage(player)
 end
 function Progression.SecondPouchQuote(player)
  local d=Config.Upgrades.BagCapacity;local rank=math.max(0,Progression.SecondBagStage(player))
- return {GemPrice=math.floor((d.GemRankBasePrice or d.Price)*(d.PriceGrowth or 2)^rank+.5),RequiredLevel=Progression.UpgradeLevel(&quot;BagCapacity&quot;,rank+1)}
+ return {GemPrice=d.GemRankStep and math.floor(d.GemRankBasePrice+d.GemRankStep*rank+.5) or math.floor((d.GemRankBasePrice or d.Price)*(d.PriceGrowth or 2)^rank+.5),RequiredLevel=Progression.UpgradeLevel(&quot;BagCapacity&quot;,rank+1)}
 end
 function Progression.WarehouseCapacity(player)
 	return (Config.WarehouseCapacity + 100 * Progression.Level(player, &quot;WarehouseCapacity&quot;))*(player:GetAttribute(&quot;DoubleShelvesOwned&quot;)==true and 2 or 1)
@@ -14700,16 +14704,20 @@ function Service.Claim(player,index,clock,expectedDay)
  if expectedDay~=nil and expectedDay~=Daily.Day(now) then return &quot;A new day of quests has begun. Check your journal.&quot; end
  Service.Ensure(player,now)
  busy[player]=true
- local awarded=false;local reward;local chest=index==&quot;Chest&quot;
+ local awarded=false;local reward;local chest=index==&quot;Chest&quot;;local gemPile=chest and Config.Features.QuestGemPile==true
  local ok=Profiles.GrantReward(player,function()
   local state=Rules.Decode(player:GetAttribute(&quot;DailyQuests&quot;));local today=Daily.Day(clock and clock() or os.time())
   if not state or state.Day~=today then return false end
   if chest then
    if state.Chest or Rules.Claimed(state)~=10 then return false end
-   state.Chest=true;reward=Daily.Reward(state.Level,5)
-   reward.Gems=Rules.ChestGems
-   if Config.Features.CoinRewards then reward.XP=0;reward.Coins=Daily.FarmQuestChestCoins else Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP)) end
-   for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
+   state.Chest=true
+   if gemPile then reward={Kind=&quot;Gems&quot;,Gems=Rules.ChestGems,XP=0,Coins=0,Orbs=0,Drinks=0,Bread=0}
+   else
+    reward=Daily.Reward(state.Level,5)
+    reward.Gems=Rules.ChestGems
+    if Config.Features.CoinRewards then reward.XP=0;reward.Coins=Daily.FarmQuestChestCoins else Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute(&quot;XP&quot;) or 0)+reward.XP)) end
+    for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
+   end
   else
    local q=state.Rows[index]
    if q.Claimed or Rules.Progress(q,player:FindFirstChild(&quot;Warehouse&quot;))&lt;q.Target then return false end
@@ -14718,7 +14726,7 @@ function Service.Claim(player,index,clock,expectedDay)
   end
   write(player,state)
   player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+reward.Gems)
-  if chest then
+  if chest and not gemPile then
    player:SetAttribute(&quot;GoldCredit&quot;,math.min(1e15,(player:GetAttribute(&quot;GoldCredit&quot;) or 0)+reward.Coins));Commerce.RedeemGold(player)
    local delivered=Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs})
    reward.Pending=delivered&lt;reward.Drinks+reward.Bread+reward.Orbs
@@ -14726,8 +14734,8 @@ function Service.Claim(player,index,clock,expectedDay)
   awarded=true;return true
  end)
  busy[player]=nil
- if not awarded then return chest and &quot;Claim all ten quest rewards to unlock the chest.&quot; or &quot;This quest is not ready, or its reward is already yours.&quot; end
- local message=ok and (chest and &quot;Your quest chest is yours!&quot; or &quot;Quest reward collected&quot;) or &quot;Reward collected. Your journal is still saving.&quot;
+ if not awarded then return chest and (Config.Features.QuestGemPile and &quot;Claim all ten quest rewards to unlock the pile of Gems.&quot; or &quot;Claim all ten quest rewards to unlock the chest.&quot;) or &quot;This quest is not ready, or its reward is already yours.&quot; end
+ local message=ok and (chest and (gemPile and &quot;Your pile of Gems is yours!&quot; or &quot;Your quest chest is yours!&quot;) or &quot;Quest reward collected&quot;) or &quot;Reward collected. Your journal is still saving.&quot;
  return message,chest and reward or nil,ok and not chest and reward.Gems or nil
 end
 function Service.Bind(player)
@@ -19075,8 +19083,7 @@ local hud=player.PlayerGui:WaitForChild(&quot;MiningHUD&quot;)
 local balance=hud:WaitForChild(&quot;AnimateCoinBalance&quot;)
 local queue={};local active=false
 local gold=Color3.fromRGB(255,211,93)
-local function celebrate(receipt)
- active=true;player:SetAttribute(&quot;LocalGiftActive&quot;,true)
+local function play(receipt)
  local layer=Instance.new(&quot;Frame&quot;);layer.Name=&quot;Treasure&quot;;layer.Size=UDim2.fromScale(1,1);layer.BackgroundColor3=Color3.fromRGB(8,18,28);layer.BackgroundTransparency=.65;layer.Parent=gui
  local card=Instance.new(&quot;Frame&quot;);card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.47);card.Size=UDim2.fromOffset(340,270);card.BackgroundColor3=Color3.fromRGB(26,44,53);card.Parent=layer
  Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,22)
@@ -19121,6 +19128,8 @@ local function celebrate(receipt)
  local connection
  connection=Run.RenderStepped:Connect(function()
   local elapsed=os.clock()-started
+  -- A failing frame must still release the gift flag, which blocks every shop while set.
+  local ok,err=pcall(function()
   local opening=math.clamp(elapsed/.65,0,1)
   lid:PivotTo(hinge*CFrame.Angles(-1.45*(1-(1-opening)^3),0,0))
   local origin=card.AbsolutePosition+card.AbsoluteSize*Vector2.new(.5,.56)
@@ -19133,11 +19142,21 @@ local function celebrate(receipt)
    coin.Icon.Position=UDim2.fromOffset(pos.X,pos.Y);coin.Icon.Rotation=t*300
    coin.Icon.TextTransparency=math.clamp((t-.88)/.12,0,1)
   end
-  if elapsed&gt;=2.8 then
+  end)
+  if not ok then warn(&quot;Coin celebration failed: &quot;..tostring(err)) end
+  if not ok or elapsed&gt;=2.8 then
    connection:Disconnect();resized:Disconnect()
    layer:Destroy();player:SetAttribute(&quot;LocalGiftActive&quot;,false);active=false
   end
  end)
+end
+local function celebrate(receipt)
+ active=true;player:SetAttribute(&quot;LocalGiftActive&quot;,true)
+ local ok,err=pcall(play,receipt)
+ if not ok then
+  warn(&quot;Coin celebration failed: &quot;..tostring(err))
+  gui:ClearAllChildren();player:SetAttribute(&quot;LocalGiftActive&quot;,false);active=false
+ end
 end
 mining.Feedback.OnClientEvent:Connect(function(_,cue,receipt)
  if cue==&quot;CoinPurchase&quot; and typeof(receipt)==&quot;table&quot; and receipt.Kind==&quot;CoinPurchase&quot; and typeof(receipt.Amount)==&quot;number&quot; and typeof(receipt.Before)==&quot;number&quot; and typeof(receipt.After)==&quot;number&quot; then
@@ -19315,7 +19334,7 @@ end);rewardClose.Name=&quot;CloseGift&quot;;rewardClose.ZIndex=12;rewardClose.Ba
 local function showGift(reward,quest)
  player:SetAttribute(&quot;LocalGiftActive&quot;,true);setOpen(false)
  if not quest then autoDay=player:GetAttribute(&quot;DailyCalendarDay&quot;) end
- rewardTitle.Text=quest and &quot;YOUR QUEST CHEST!&quot; or &quot;YOUR GIFT IS HERE!&quot;
+ rewardTitle.Text=quest and (reward.Kind==&quot;Gems&quot; and &quot;YOUR PILE OF GEMS!&quot; or &quot;YOUR QUEST CHEST!&quot;) or &quot;YOUR GIFT IS HERE!&quot;
  rewardIcon.Visible=reward.Kind==&quot;SmallChest&quot; or reward.Kind==&quot;Chest&quot;
  rewardXP.Visible=reward.Kind==&quot;XP&quot;
  rewardGems.Visible=reward.Kind==&quot;Gems&quot;
@@ -19328,7 +19347,7 @@ local function showGift(reward,quest)
  if reward.Drinks&gt;0 then table.insert(lines,reward.Drinks..&quot; energy drink&quot;..(reward.Drinks==1 and &quot;&quot; or &quot;s&quot;)) end
  if reward.Bread&gt;0 then table.insert(lines,reward.Bread..&quot; bread&quot;) end
  rewardText.Text=table.concat(lines,&quot;\n&quot;)
- pendingText.Text=reward.Pending and &quot;The rest of this reward&apos;s supplies are at the item shop for pickup.&quot; or &quot;A little treasure for your mining empire.&quot;
+ pendingText.Text=reward.Pending and &quot;The rest of this reward&apos;s supplies are at the item shop for pickup.&quot; or (quest and reward.Kind==&quot;Gems&quot; and &quot;&quot; or &quot;A little treasure for your mining empire.&quot;)
  rewardShade.Visible=true
  local layer=Instance.new(&quot;Frame&quot;);layer.Name=&quot;GiftConfetti&quot;;layer.Size=UDim2.fromScale(1,1);layer.BackgroundTransparency=1;layer.ZIndex=20;layer.Parent=rewardShade
  for i=1,36 do
@@ -22619,6 +22638,8 @@ player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Quests</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
+local pile=require(mining.Config).Features.QuestGemPile==true
+local prize=pile and &quot;pile of Gems&quot; or &quot;chest&quot;
 local Rules=require(mining.QuestRules)
 local Run=game:GetService(&quot;RunService&quot;)
 local Tween=game:GetService(&quot;TweenService&quot;)
@@ -22664,7 +22685,7 @@ for i=1,10 do
  local reward=UI.Button(row,&quot;&quot;,UDim2.fromOffset(126,52),UDim2.new(1,-138,.5,-26),function() mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,i,displayedDay) end);reward.Name=&quot;Claim&quot;;reward.TextSize=21
  cells[i]={Row=row,Text=text,Progress=progress,Bar=bar,Fill=fill,Button=reward}
 end
-local chestIcon=UI.Preview(card,&quot;GoldChest&quot;);chestIcon.Name=&quot;QuestChest&quot;;chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
+local chestIcon=UI.Preview(card,pile and &quot;GemPile&quot; or &quot;GoldChest&quot;);chestIcon.Name=&quot;QuestChest&quot;;chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
 local chestText=UI.Text(card,&quot;&quot;,UDim2.new(1,-246,0,58),UDim2.new(0,86,1,-102),20);chestText.Name=&quot;ChestStatus&quot;;chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
 local chest=UI.Button(card,&quot;&quot;,UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function() mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,&quot;Chest&quot;,displayedDay) end);chest.Name=&quot;ClaimChest&quot;;chest.TextSize=14
 local reset=UI.Text(card,&quot;&quot;,UDim2.new(1,-32,0,28),UDim2.new(0,16,1,-38),20);reset.Name=&quot;NewQuestsIn&quot;;reset.TextColor3=Color3.fromRGB(191,210,207)
@@ -22705,7 +22726,7 @@ local function update()
  local chestReady=claimed==10 and not state.Chest
  attention(entry.Visible and not opened and (ready&gt;0 or chestReady))
  if lastDay==state.Day and lastReady and (ready&gt;lastReady or chestReady and not lastChestReady) and not blocked then
-  toast.Text=chestReady and &quot;Your quest chest is unlocked!&quot; or ready..(ready==1 and &quot; quest ready to collect!&quot; or &quot; quests ready to collect!&quot;);toastUntil=os.clock()+4
+  toast.Text=chestReady and (pile and &quot;Your pile of Gems is unlocked!&quot; or &quot;Your quest chest is unlocked!&quot;) or ready..(ready==1 and &quot; quest ready to collect!&quot; or &quot; quests ready to collect!&quot;);toastUntil=os.clock()+4
   local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.4;sound.Parent=gui;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
  end
  lastDay=state.Day;lastReady=ready;lastChestReady=chestReady
@@ -22715,8 +22736,8 @@ local function update()
  stroke.Enabled=ready&gt;0 or chestReady;stroke.Transparency=.1+.5*pulse
  entry.BackgroundColor3=(ready&gt;0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
  caption.Text=state.Chest and &quot;DONE ✓&quot; or &quot;QUESTS&quot;
- chestText.Text=state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or &quot;Claim all 10 to unlock the chest&quot;
- chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and &quot;Open chest&quot; or &quot;Chest locked&quot;)..&quot;\n&quot;..UI.GemText(Rules.ChestGems,false,true)
+ chestText.Text=state.Chest and pile and (state.Chest and &quot;Pile of Gems collected. Well done!&quot; or chestReady and &quot;Your pile of Gems is unlocked!&quot; or &quot;Claim all 10 to unlock the pile of Gems&quot;) or state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or &quot;Claim all 10 to unlock the chest&quot;
+ chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and (pile and &quot;Collect&quot; or &quot;Open chest&quot;) or (pile and &quot;Locked&quot; or &quot;Chest locked&quot;))..&quot;\n&quot;..UI.GemText(Rules.ChestGems,false,true)
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format(&quot;New quests in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
 end
@@ -24272,6 +24293,8 @@ Actions:SetPosition(&quot;ManageMiner&quot;,UDim2.fromScale(.55,.65))
 UI.TouchAction(Actions,&quot;ManageMiner&quot;,144,134,false)
 Input.WindowFocusReleased:Connect(function() sellHeld=false end)
 local function distance(root,part)
+ -- A shop marker that is not a part must not break the per-tick scan that opens every shop.
+ if not part:IsA(&quot;BasePart&quot;) then return math.huge end
  local p,h=part.CFrame:PointToObjectSpace(root.Position),part.Size/2
  return (p-Vector3.new(math.clamp(p.X,-h.X,h.X),math.clamp(p.Y,-h.Y,h.Y),math.clamp(p.Z,-h.Z,h.Z))).Magnitude
 end

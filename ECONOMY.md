@@ -65,7 +65,7 @@ Coin chests (Gem purchases): a small chest pays 10× the coins in the wallet plu
 
 First rebirth requires 10 million earned coins. Its five tokens can fund one yield rank and one sale-price rank on a chosen crop. With one grain retained for replanting, this produces about 3× the coins per plot on that crop. As a late-game example, ten established Sun Rice plots need twelve full harvests to fund Moon Millet from zero cash. One price rank and one yield rank on Sun Rice cut that to six. This estimate excludes trips to Sell and time to establish the field.
 
-Farm daily chests pay 30 or 60 coins, and the ten-quest chest pays 120. Gem items, plot expansion, Run, bag upgrades, and farmer prices were reviewed at their current values. Farmers already need rebirth, and capacity and speed purchases compete with seed investment. Coin pack amounts require configured product IDs.
+Farm daily chests pay 30 or 60 coins. Finishing all ten daily quests pays a Pile of Gems (100 Gems) instead of a chest. Second bag ranks cost Gems in equal steps: 500 for the first, rising by 3,300 to 30,200 for the tenth. Gem items, plot expansion, Run, bag upgrades, and farmer prices were reviewed at their current values. Farmers already need rebirth, and capacity and speed purchases compete with seed investment. Coin pack amounts require configured product IDs.
 
 Farm the Land’s upgrade shop offers every Run and bag rank from the start, with coin prices for Run and the right bag and Gem prices for the second bag.
 

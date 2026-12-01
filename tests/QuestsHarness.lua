@@ -31,12 +31,12 @@ local function runFarm(Service)
  assert(Service.CompleteAll(p))
  for i=1,10 do Service.Claim(p,i,clock) end
  assert(Rules.Claimed(Rules.Decode(p:GetAttribute("DailyQuests")))==10 and p:GetAttribute("Gems")>0)
- local xp=p:GetAttribute("XP");local before=p.leaderstats.Cash.Value
+ local xp=p:GetAttribute("XP");local before=p.leaderstats.Cash.Value;local gems=p:GetAttribute("Gems")
  local _,reward=Service.Claim(p,"Chest",clock)
- assert(reward and reward.XP==0 and reward.Coins==Daily.FarmQuestChestCoins,"The chest pays coins, not XP")
- assert(p.leaderstats.Cash.Value==before+Daily.FarmQuestChestCoins and p:GetAttribute("XP")==xp)
- local _,again=Service.Claim(p,"Chest",clock);assert(again==nil and p.leaderstats.Cash.Value==before+Daily.FarmQuestChestCoins,"The chest pays once")
- print("PASS farm daily quests: ten crop quests, personalised, reload, mining journals refused, chest pays coins once")
+ assert(reward and reward.Kind=="Gems" and reward.Gems==Rules.ChestGems and reward.Coins==0 and reward.Orbs==0 and reward.Drinks==0 and reward.Bread==0,"The finale is a plain pile of Gems")
+ assert(p:GetAttribute("Gems")==gems+Rules.ChestGems and p.leaderstats.Cash.Value==before and p:GetAttribute("XP")==xp)
+ local _,again=Service.Claim(p,"Chest",clock);assert(again==nil and p:GetAttribute("Gems")==gems+Rules.ChestGems,"The pile pays once")
+ print("PASS farm daily quests: ten crop quests, personalised, reload, mining journals refused, finale pays a pile of Gems once")
 end
 local function run(Service)
  assert(Rules.RewardGems({Reward=1})==1 and Rules.RewardGems({Reward=1e12})==25)

@@ -1,6 +1,8 @@
 local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
+local pile=require(mining.Config).Features.QuestGemPile==true
+local prize=pile and "pile of Gems" or "chest"
 local Rules=require(mining.QuestRules)
 local Run=game:GetService("RunService")
 local Tween=game:GetService("TweenService")
@@ -46,7 +48,7 @@ for i=1,10 do
  local reward=UI.Button(row,"",UDim2.fromOffset(126,52),UDim2.new(1,-138,.5,-26),function() mining.GameRequest:FireServer("ClaimQuest",i,displayedDay) end);reward.Name="Claim";reward.TextSize=21
  cells[i]={Row=row,Text=text,Progress=progress,Bar=bar,Fill=fill,Button=reward}
 end
-local chestIcon=UI.Preview(card,"GoldChest");chestIcon.Name="QuestChest";chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
+local chestIcon=UI.Preview(card,pile and "GemPile" or "GoldChest");chestIcon.Name="QuestChest";chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
 local chestText=UI.Text(card,"",UDim2.new(1,-246,0,58),UDim2.new(0,86,1,-102),20);chestText.Name="ChestStatus";chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
 local chest=UI.Button(card,"",UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function() mining.GameRequest:FireServer("ClaimQuest","Chest",displayedDay) end);chest.Name="ClaimChest";chest.TextSize=14
 local reset=UI.Text(card,"",UDim2.new(1,-32,0,28),UDim2.new(0,16,1,-38),20);reset.Name="NewQuestsIn";reset.TextColor3=Color3.fromRGB(191,210,207)
@@ -87,7 +89,7 @@ local function update()
  local chestReady=claimed==10 and not state.Chest
  attention(entry.Visible and not opened and (ready>0 or chestReady))
  if lastDay==state.Day and lastReady and (ready>lastReady or chestReady and not lastChestReady) and not blocked then
-  toast.Text=chestReady and "Your quest chest is unlocked!" or ready..(ready==1 and " quest ready to collect!" or " quests ready to collect!");toastUntil=os.clock()+4
+  toast.Text=chestReady and (pile and "Your pile of Gems is unlocked!" or "Your quest chest is unlocked!") or ready..(ready==1 and " quest ready to collect!" or " quests ready to collect!");toastUntil=os.clock()+4
   local sound=Instance.new("Sound");sound.SoundId="rbxasset://sounds/volume_slider.ogg";sound.Volume=.4;sound.Parent=gui;sound:Play();game:GetService("Debris"):AddItem(sound,3)
  end
  lastDay=state.Day;lastReady=ready;lastChestReady=chestReady
@@ -97,8 +99,8 @@ local function update()
  stroke.Enabled=ready>0 or chestReady;stroke.Transparency=.1+.5*pulse
  entry.BackgroundColor3=(ready>0 or chestReady) and green:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or green
  caption.Text=state.Chest and "DONE ✓" or "QUESTS"
- chestText.Text=state.Chest and "Chest collected. Well done!" or chestReady and "Your small chest is unlocked!" or "Claim all 10 to unlock the chest"
- chest.Text=state.Chest and "Collected ✓" or (chestReady and "Open chest" or "Chest locked").."\n"..UI.GemText(Rules.ChestGems,false,true)
+ chestText.Text=state.Chest and pile and (state.Chest and "Pile of Gems collected. Well done!" or chestReady and "Your pile of Gems is unlocked!" or "Claim all 10 to unlock the pile of Gems") or state.Chest and "Chest collected. Well done!" or chestReady and "Your small chest is unlocked!" or "Claim all 10 to unlock the chest"
+ chest.Text=state.Chest and "Collected ✓" or (chestReady and (pile and "Collect" or "Open chest") or (pile and "Locked" or "Chest locked")).."\n"..UI.GemText(Rules.ChestGems,false,true)
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format("New quests in %dh %02dm",math.floor(remaining/3600),math.floor(remaining%3600/60))
 end

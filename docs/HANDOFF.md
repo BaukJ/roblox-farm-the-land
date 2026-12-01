@@ -1,3 +1,8 @@
+## 30 November 2026 - Quest Pile of Gems, linear second bag prices
+
+- New feature flag `Config.Features.QuestGemPile` (core default false = Mining's chest; Farm sets true). When on, finishing all ten daily quests pays only `QuestRules.ChestGems` (100) Gems as a "Pile of Gems": no coins, supplies or XP. `QuestService.Claim` builds a `Kind="Gems"` reward; `Quests.client` shows the GemPile preview and pile wording; `Daily.client` titles the popup "YOUR PILE OF GEMS!". The five-minute daily calendar gifts are unchanged.
+- Second bag rank prices: `Upgrades.BagCapacity.GemRankStep` (core `Progression.SecondPouchQuote`) switches from the growth curve to a straight line. Farm: `GemRankBasePrice=500`, `GemRankStep=3300`, so ranks cost 500, 3,800, 7,100, 10,400, 13,700, 17,000, 20,300, 23,600, 26,900, 30,200 (was 12 x 3.25^rank, up to about 350k). Mining is unchanged. Not seen in Studio.
+
 ## 30 November 2026 - Warehouse gem artwork
 
 - `assets/gem-packs/Warehouse.png` (512px) is a polished 3D gem-vault illustration matching the Pile, Bag and Chest artwork. Farm's Roblox developer product `3737866047` is Warehouse of Gems: 30,000 Gems for 2,000 Robux, on sale with managed pricing disabled. The uploaded icon is In Review; Roblox may not show it until moderation completes. `CommerceConfig.Products.GemWarehouse.Id` is wired to the new ID. The Farm script sync reached Studio and the cloud draft was saved as place version 148; the tracked place was rebuilt too.

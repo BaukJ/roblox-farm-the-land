@@ -186,6 +186,8 @@ Config.Features={
  RebirthRanks=false,
  -- Daily and quest chests pay coins instead of XP.
  CoinRewards=false,
+ -- The daily quest finale is a plain pile of Gems instead of a chest of supplies.
+ QuestGemPile=false,
  -- Coins can be fractional: saves round them and the leaderboard keeps two decimals.
  FractionalCoins=false,
  -- Old profiles may hold gems in the earlier tenfold denomination.

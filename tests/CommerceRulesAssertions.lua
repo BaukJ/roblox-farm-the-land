@@ -30,7 +30,8 @@ end
 for rank=0,20 do attrs.WarehouseCapacity=rank;attrs.DoubleShelvesOwned=false;assert(Progression.WarehouseCapacity(player)==100+100*rank);attrs.DoubleShelvesOwned=true;assert(Progression.WarehouseCapacity(player)==(100+100*rank)*2) end
 attrs.SecondPouchRank=3;assert(Progression.SecondBagCapacity(player)==Config.Capacity+45)
 local quote=Progression.SecondPouchQuote(player)
-assert(quote.GemPrice==math.floor((Config.Upgrades.BagCapacity.GemRankBasePrice or Config.Upgrades.BagCapacity.Price)*Config.Upgrades.BagCapacity.PriceGrowth^3+.5) and quote.Cash==nil and quote.Ores==nil,'Independent pouch uses matching numeric prices in Gems')
+local bagDef=Config.Upgrades.BagCapacity
+assert(quote.GemPrice==(bagDef.GemRankStep and bagDef.GemRankBasePrice+bagDef.GemRankStep*3 or math.floor((bagDef.GemRankBasePrice or bagDef.Price)*bagDef.PriceGrowth^3+.5)) and quote.Cash==nil and quote.Ores==nil,'Independent pouch uses matching numeric prices in Gems')
 attrs.BagCapacity=0;attrs.SecondBagLevel=7
 assert(Progression.SecondBagStage(player)==7,'Previously paid pouch stages are never reduced')
 print('PASS all 200 paid-gold rewards, independent Gem pouch upgrades, legacy paid stages and doubled warehouse upgrades')

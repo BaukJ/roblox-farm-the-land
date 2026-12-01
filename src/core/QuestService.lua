@@ -54,16 +54,20 @@ function Service.Claim(player,index,clock,expectedDay)
  if expectedDay~=nil and expectedDay~=Daily.Day(now) then return "A new day of quests has begun. Check your journal." end
  Service.Ensure(player,now)
  busy[player]=true
- local awarded=false;local reward;local chest=index=="Chest"
+ local awarded=false;local reward;local chest=index=="Chest";local gemPile=chest and Config.Features.QuestGemPile==true
  local ok=Profiles.GrantReward(player,function()
   local state=Rules.Decode(player:GetAttribute("DailyQuests"));local today=Daily.Day(clock and clock() or os.time())
   if not state or state.Day~=today then return false end
   if chest then
    if state.Chest or Rules.Claimed(state)~=10 then return false end
-   state.Chest=true;reward=Daily.Reward(state.Level,5)
-   reward.Gems=Rules.ChestGems
-   if Config.Features.CoinRewards then reward.XP=0;reward.Coins=Daily.FarmQuestChestCoins else Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+reward.XP)) end
-   for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
+   state.Chest=true
+   if gemPile then reward={Kind="Gems",Gems=Rules.ChestGems,XP=0,Coins=0,Orbs=0,Drinks=0,Bread=0}
+   else
+    reward=Daily.Reward(state.Level,5)
+    reward.Gems=Rules.ChestGems
+    if Config.Features.CoinRewards then reward.XP=0;reward.Coins=Daily.FarmQuestChestCoins else Progression.SetEarnedXP(player,math.min(1e12,(player:GetAttribute("XP") or 0)+reward.XP)) end
+    for key,n in {PendingEnergyDrinks=reward.Drinks,PendingBread=reward.Bread,PendingTeleportCrystals=reward.Orbs} do player:SetAttribute(key,(player:GetAttribute(key) or 0)+n) end
+   end
   else
    local q=state.Rows[index]
    if q.Claimed or Rules.Progress(q,player:FindFirstChild("Warehouse"))<q.Target then return false end
@@ -72,7 +76,7 @@ function Service.Claim(player,index,clock,expectedDay)
   end
   write(player,state)
   player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+reward.Gems)
-  if chest then
+  if chest and not gemPile then
    player:SetAttribute("GoldCredit",math.min(1e15,(player:GetAttribute("GoldCredit") or 0)+reward.Coins));Commerce.RedeemGold(player)
    local delivered=Drinks.Deliver(player,{EnergyDrinks=reward.Drinks,Bread=reward.Bread,TeleportCrystals=reward.Orbs})
    reward.Pending=delivered<reward.Drinks+reward.Bread+reward.Orbs
@@ -80,8 +84,8 @@ function Service.Claim(player,index,clock,expectedDay)
   awarded=true;return true
  end)
  busy[player]=nil
- if not awarded then return chest and "Claim all ten quest rewards to unlock the chest." or "This quest is not ready, or its reward is already yours." end
- local message=ok and (chest and "Your quest chest is yours!" or "Quest reward collected") or "Reward collected. Your journal is still saving."
+ if not awarded then return chest and (Config.Features.QuestGemPile and "Claim all ten quest rewards to unlock the pile of Gems." or "Claim all ten quest rewards to unlock the chest.") or "This quest is not ready, or its reward is already yours." end
+ local message=ok and (chest and (gemPile and "Your pile of Gems is yours!" or "Your quest chest is yours!") or "Quest reward collected") or "Reward collected. Your journal is still saving."
  return message,chest and reward or nil,ok and not chest and reward.Gems or nil
 end
 function Service.Bind(player)
