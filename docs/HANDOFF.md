@@ -1,3 +1,9 @@
+## 30 November 2026 - Ledge 4 and 9 at +1.5, two-deep ledge 8
+
+- Ledges 4 and 9 rise 1.5 studs; every other ledge rises 2 (ledge 2 1.05, ledge 3 1.4 as before). The hill is about 21.5 studs tall.
+- Ledge 8 is two rows deep (rows 19-20); the T's stem still cuts its first row (row 19). Ledges 9 onwards each start one row earlier (9: rows 21-23 ... 13: rows 33-35), so the farm is 35 rows deep (was 36) and 561 plots. The pasture and wall are 340 from the centre (were 348). Plot IDs after the removed row (mostly the outer columns) shift again, and the rock keys on ledges 9 and up (row:x) change with them, so any rocks already cleared there return. `Market.Extend` removes the leftover plots of the longer layout in an older baked place.
+- Not walked in Studio: the 1.5-stud steps and the shorter hill.
+
 ## 30 November 2026 - Rocks and boulders
 
 - Some squares are covered by rocks. Ledge n has n covered squares in total (1 on ledge 1, 2 on ledge 2 ... 13 on ledge 13); the starting five plots are never covered. From ledge 5 a rock can be a 2x2 boulder, which counts as four squares. Clearing costs 20 Gems per square times the ledge number, so a boulder costs four times a single rock (ledge 3: 60 or 240; ledge 13: 260 or 1,040). Gems are spent server side (`Farms.Clear`, request `FarmClear`).

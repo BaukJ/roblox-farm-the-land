@@ -221,7 +221,7 @@ do
 	end
 	assert((stale.Farms["Farm 1"]["Plot 300"].CFrame.Position-right).Magnitude<.01,"a plot at an old height is rebuilt")
 	local wall=stale.WorldBoundary.South
-	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-348)<.001)
+	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-340)<.001)
 	local grounded=0
 	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then grounded+=1 end end
 	assert(grounded==4)

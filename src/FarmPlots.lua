@@ -1,24 +1,27 @@
-local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 2, FourthRise = 2, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
+local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
 Plots.CenterFirstRow = 13
 Plots.CenterLastRow = 19
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
-local legacyRows = #originalWidths*3
--- Rows 13-18 are three ledges two rows deep; every other ledge is three rows deep. No ledge rises
--- more than the third-to-fourth step (2 studs). The fourth ledge's three middle columns carry on
+local legacyRows = #originalWidths*3-1
+-- Rows 13-18 are three ledges two rows deep, and so is the eighth ledge (rows 19-20, its first row cut
+-- by the T below); every other ledge is three rows deep. Ledges 4 and 9 rise 1.5 studs, the rest at most 2. The fourth ledge's three middle columns carry on
 -- up through ledges 5-7 and one row into ledge 8, a T that splits those ledges in two. The twelfth block of rows was added after launch, so
 -- its plots are appended last and every earlier plot keeps its ID.
 local ledgeCount = #originalWidths+2
-Plots.Depth = (#originalWidths+1)*3
+Plots.Depth = (#originalWidths+1)*3-1
 local function ledgeOf(row)
 	if row<=12 then return math.ceil(row/3) end
 	if row<=18 then return 5+math.floor((row-13)/2) end
-	return 8+math.floor((row-19)/3)
+	if row<=20 then return 8 end
+	return 9+math.floor((row-21)/3)
 end
 Plots.LedgeOf = ledgeOf
 -- Plots per row are laid out in rows of widening groups; row 15 joins the wider group below it.
 local function widthGroup(row)
 	if row==15 then return 6 end
+	-- The eighth ledge has one row fewer than its width group, so later rows sit one row earlier.
+	if row>=21 then return math.ceil((row+1)/3) end
 	return math.ceil(row/3)
 end
 
@@ -28,6 +31,7 @@ function Plots.Rise(terrace)
 	if terrace==3 then return Plots.SecondRise end
 	if terrace==4 then return Plots.ThirdRise end
 	if terrace==5 then return Plots.FourthRise end
+	if terrace==9 then return Plots.NinthRise end
 	return Plots.UpperRise
 end
 

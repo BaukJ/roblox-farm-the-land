@@ -262,6 +262,11 @@ function Market.Extend(map, plots, api)
 	for slot=1,8 do
 		local farm=farms:FindFirstChild("Farm "..slot)
 		if farm then
+			-- Plots from an older, longer layout that no longer exist.
+			for _,item in farm:GetChildren() do
+				local number=tonumber(item.Name:match("^Plot (%d+)$"))
+				if number and not plots.Tiles[number] then item:Destroy() end
+			end
 			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 			for id,tile in plots.Tiles do
 				local existing=farm:FindFirstChild("Plot "..id)

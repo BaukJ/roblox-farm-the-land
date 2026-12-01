@@ -233,17 +233,17 @@ for rank,id in Plots.UnlockOrder do
 	widths[tile.Row]=(widths[tile.Row] or 0)+1
 	assert((math.abs(tile.X)+.5)*Plots.Size<(56+(tile.Row-1)*Plots.Size)*math.tan(math.pi/8))
 end
-assert(Plots.Rise(4)==2 and Plots.Rise(5)==2)
-for terrace=2,#Plots.Terraces do assert(Plots.Rise(terrace)<=Plots.Rise(4),"no ledge rises more than the third-to-fourth step") end
-for terrace=5,#Plots.Terraces do assert(Plots.Rise(terrace)==Plots.UpperRise) end
+assert(Plots.Rise(4)==1.5 and Plots.Rise(9)==1.5 and Plots.Rise(5)==2)
+for terrace=2,#Plots.Terraces do assert(Plots.Rise(terrace)<=2,"no ledge rises more than 2 studs") end
+for terrace=5,#Plots.Terraces do assert(Plots.Rise(terrace)==(terrace==9 and 1.5 or Plots.UpperRise)) end
 assert(widths[1]==5)
 for row=2,Plots.Depth do
 	local step=widths[row]-widths[row-1]
 	assert(step==0 or step==2,"rows only widen by one plot each side")
 	if Plots.LedgeOf(row)==Plots.LedgeOf(row-1) then assert(step==0,"a ledge is one width") end
 end
-assert(Plots.Depth==36 and #Plots.Terraces==13 and Plots.LedgeOf(36)==13)
--- Ledges 5 to 7 are two rows deep; the rest are three.
+assert(Plots.Depth==35 and #Plots.Terraces==13 and Plots.LedgeOf(35)==13 and Plots.LedgeOf(20)==8 and Plots.LedgeOf(21)==9)
+-- Ledges 5 to 8 are two rows deep; the rest are three.
 for ledge,ids in Plots.Terraces do
 	local rows={}
 	for _,id in ids do
@@ -253,12 +253,12 @@ for ledge,ids in Plots.Terraces do
 	end
 	local depth=0
 	for _ in rows do depth+=1 end
-	assert(depth==((ledge>=5 and ledge<=7) and 2 or 3),"ledge "..ledge.." depth")
+	assert(depth==((ledge>=5 and ledge<=8) and 2 or 3),"ledge "..ledge.." depth")
 end
--- Only the third-to-fourth step and the steps above it rise 2 studs, and every step can be jumped.
-for _,row in {9,21,24} do
+-- Ledges 4 and 9 rise 1.5 studs, the others 2, and every step can be jumped.
+for row,expected in {[9]=1.5,[20]=1.5,[23]=2,[26]=2} do
 	local distance,rise=Plots.JumpAhead(Plots.Index[row..":0"],0,3,0,1)
-	assert(distance==1 and math.abs(rise-2)<.0001,"jump at row "..row)
+	assert(distance==1 and math.abs(rise-expected)<.0001,"jump at row "..row)
 end
 -- The stem of the T runs level from the fourth ledge to one row into the eighth, so it cannot be jumped out of ahead.
 for row=12,19 do assert(Plots.Tiles[Plots.Index[row..":0"]].Height==Plots.Tiles[Plots.Index["12:0"]].Height) end
@@ -279,7 +279,7 @@ for _,tile in Plots.Tiles do
 	local stemEnd=tile.Row==19 and math.abs(tile.X)<=1
 	if up and not stemEnd then assert(up.Height-tile.Height<=2.0001) end
 end
-assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==20 and #Plots.Terraces[6]==24 and #Plots.Terraces[7]==24 and #Plots.Terraces[8]==48)
+assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==20 and #Plots.Terraces[6]==24 and #Plots.Terraces[7]==24 and #Plots.Terraces[8]==31)
 assert(not Plots.Footprint(Plots.Index["1:0"],"Saplings"))
 assert(#Plots.Footprint(Plots.Index["2:0"],"Saplings")==9)
 local anchor=Plots.Index["1:0"]
@@ -296,10 +296,10 @@ for _,crop in Catalog.Order.Bushes do
 end
 assert(#Plots.Tiles>=335)
 -- The twelfth ledge is three rows deep and one column wider each side than the eleventh, and was appended last.
-assert(#Plots.Terraces==13 and #Plots.Terraces[13]==81 and #Plots.Terraces[12]==75 and Plots.Depth==36)
-assert(Plots.Terraces[13][1]>Plots.Terraces[12][#Plots.Terraces[12]] and Plots.Tiles[Plots.Terraces[13][1]].Row>=34)
-assert(Plots.Index["36:13"] and Plots.Index["36:-13"] and not Plots.Index["36:14"] and Plots.Index["33:12"] and not Plots.Index["33:13"])
-assert(#Plots.Tiles==495+81+2)
+assert(#Plots.Terraces==13 and #Plots.Terraces[13]==81 and #Plots.Terraces[12]==75 and Plots.Depth==35)
+assert(Plots.Terraces[13][1]>Plots.Terraces[12][#Plots.Terraces[12]] and Plots.Tiles[Plots.Terraces[13][1]].Row>=33)
+assert(Plots.Index["35:13"] and Plots.Index["35:-13"] and not Plots.Index["35:14"] and Plots.Index["32:12"] and not Plots.Index["32:13"])
+assert(#Plots.Tiles==495+81+2-17)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
 assert(level==1 and count==0 and Plots.Cost(level,count)==4)
