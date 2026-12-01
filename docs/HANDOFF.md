@@ -1,3 +1,7 @@
+## 30 November 2026 - Stale world fix
+
+- Rojo syncs scripts only, so a Studio place baked before the twelfth ledge had no plots 496+ and `FarmService` failed with "attempt to index nil with 'SetAttribute'". `Market.Extend` (called from `Server.server.lua` when the place already holds the market) adds the missing ground ring, replaces the wall and builds any missing plots; it does nothing on a current world. Reopening the rebuilt `FarmTheLand.rbxlx` also works. The asset-permission, DataStore and ContextActionService messages in the same log are unrelated to this change.
+
 ## 30 November 2026 - Core history joined, bigger farm, bag prices
 
 - Farm's history now shares roblox-core's: an earlier hand copy of two core commits had given them different hashes, so `git subtree push` was rejected. The join commit carries `git-subtree-*` trailers (dir, mainline, split) so `git subtree split --prefix=src/core` now descends from roblox-core main (9f9cfcb). `tools/Core.ps1 Push` is a fast-forward again. Do not run `Pull` when nothing new exists: git-subtree's split then fails with "cache already exists" (delete `.git/subtree-cache` and reset the no-op merge).

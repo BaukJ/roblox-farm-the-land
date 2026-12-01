@@ -190,11 +190,91 @@ function Market.AddPrompts(map,api)
 	end
 end
 
+local function toolsFor(api)
+	local I,C=api.Instance,api.Color3
+	local function make(parent, class, name, props)
+		local item = I.new(class)
+		item.Name = name
+		for key, value in props do item[key] = value end
+		item.Parent = parent
+		return item
+	end
+	local function part(parent, name, size, frame, tint, material, solid)
+		return make(parent,"Part",name,{
+			Size = size, CFrame = frame, Color = C.fromHex(tint), Material = material,
+			Anchored = true, CanCollide = solid ~= false, CanTouch = false, CanQuery = solid ~= false,
+		})
+	end
+	return make,part
+end
+
+local function buildPlot(farm,f,id,tile,plots,api,make,part)
+	local V,CF,C,E=api.Vector3,api.CFrame,api.Color3,api.Enum
+	local edgeDepth,edgeWidth,radius=.18,.14,.4
+	local height=tile.Height+.4-edgeDepth
+	local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
+	local cell=part(farm,"Plot "..id,V.new(plots.Size,height,plots.Size),
+		top*CF.new(0,-edgeDepth-height/2,0),colors.Grass,E.Material.Grass)
+	cell:SetAttribute("PlotId",id)
+	local surfaceSize=plots.Size-edgeWidth*2
+	local cap=top*CF.new(0,-edgeDepth/2,0)
+	local function topPiece(name,size,frame,shape)
+		local piece=part(cell,name,size,cap*frame,colors.Grass,E.Material.Grass)
+		if shape then piece.Shape=shape end
+		piece.CastShadow=name=="PlotSurface"
+		piece:SetAttribute("PlotId",id)
+		piece:SetAttribute("PlotTop",true)
+	end
+	topPiece("PlotSurface",V.new(surfaceSize-2*radius,edgeDepth,surfaceSize),CF.new())
+	for _,side in {-1,1} do
+		local x=side*(surfaceSize/2-radius)
+		topPiece("Rounded edge",V.new(radius,edgeDepth,surfaceSize-2*radius),CF.new(x+side*radius/2,0,0))
+		for _,endSign in {-1,1} do
+			local z=endSign*(surfaceSize/2-radius)
+			topPiece("Rounded corner",V.new(edgeDepth,radius*2,radius*2),
+				CF.new(x,-.012,z)*CF.Angles(0,0,math.pi/2),E.PartType.Cylinder)
+		end
+	end
+	Market.PaintPlot(cell,"Grass",api)
+end
+
+-- A world baked before the farms grew keeps its old ground, wall and plots: add what is missing.
+function Market.Extend(map, plots, api)
+	local meadow=map:FindFirstChild("Meadow")
+	local farms=map:FindFirstChild("Farms")
+	if not meadow or not farms then return end
+	local make,part=toolsFor(api)
+	local V,CF=api.Vector3,api.CFrame
+	local extent=math.max(185,entryRadius+12+plots.Depth*plots.Size+4)
+	local old=meadow.Size.X/2
+	if extent>math.max(old,map:GetAttribute("WorldExtent") or 0)+.01 then
+		local rim=(old+extent)/2
+		local top=meadow.CFrame.Position.Y+meadow.Size.Y/2
+		for _,side in {-1,1} do
+			part(map,"Meadow extension",V.new(2*extent,1,extent-old),CF.new(0,top-.5,side*rim),colors.Grass,api.Enum.Material.Grass)
+			part(map,"Meadow extension",V.new(extent-old,1,2*old),CF.new(side*rim,top-.5,0),colors.Grass,api.Enum.Material.Grass)
+		end
+		local boundary=map:FindFirstChild("WorldBoundary")
+		if boundary then boundary:Destroy() end
+		map:SetAttribute("WorldExtent",extent)
+		Market.AddBoundary(map,api)
+	end
+	for slot=1,8 do
+		local farm=farms:FindFirstChild("Farm "..slot)
+		if farm then
+			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
+			for id,tile in plots.Tiles do
+				if not farm:FindFirstChild("Plot "..id) then buildPlot(farm,f,id,tile,plots,api,make,part) end
+			end
+		end
+	end
+end
+
 function Market.AddBoundary(map, api)
 	local meadow=map:FindFirstChild("Meadow")
 	if not meadow or map:FindFirstChild("WorldBoundary") then return end
 
-	local extent=meadow.Size.X/2
+	local extent=map:GetAttribute("WorldExtent") or meadow.Size.X/2
 	local top=meadow.CFrame.Position.Y+meadow.Size.Y/2
 	local thickness,height=6,100
 	local boundary=api.Instance.new("Folder")
@@ -461,34 +541,7 @@ function Market.Build(map, plots, bins, api)
 		part(waiting,"Stake",V.new(.28,2.5,.28),waitingFrame*CF.new(0,1.25,0),colors.Dark,E.Material.Wood,false)
 		local waitingBoard=part(waiting,"Sign",V.new(4.75,1.25,.26),waitingFrame*CF.new(0,2.25,-.16),colors.Dark,E.Material.WoodPlanks,false)
 		letters(waitingBoard,"Awaiting farmer",E.NormalId.Front)
-		for id, tile in plots.Tiles do
-			local edgeDepth,edgeWidth,radius=.18,.14,.4
-			local height=tile.Height+.4-edgeDepth
-			local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
-			local cell=part(farm,"Plot "..id,V.new(plots.Size,height,plots.Size),
-				top*CF.new(0,-edgeDepth-height/2,0),colors.Grass,E.Material.Grass)
-			cell:SetAttribute("PlotId",id)
-			local surfaceSize=plots.Size-edgeWidth*2
-			local cap=top*CF.new(0,-edgeDepth/2,0)
-			local function topPiece(name,size,frame,shape)
-				local piece=part(cell,name,size,cap*frame,colors.Grass,E.Material.Grass)
-				if shape then piece.Shape=shape end
-				piece.CastShadow=name=="PlotSurface"
-				piece:SetAttribute("PlotId",id)
-				piece:SetAttribute("PlotTop",true)
-			end
-			topPiece("PlotSurface",V.new(surfaceSize-2*radius,edgeDepth,surfaceSize),CF.new())
-			for _,side in {-1,1} do
-				local x=side*(surfaceSize/2-radius)
-				topPiece("Rounded edge",V.new(radius,edgeDepth,surfaceSize-2*radius),CF.new(x+side*radius/2,0,0))
-				for _,endSign in {-1,1} do
-					local z=endSign*(surfaceSize/2-radius)
-					topPiece("Rounded corner",V.new(edgeDepth,radius*2,radius*2),
-						CF.new(x,-.012,z)*CF.Angles(0,0,math.pi/2),E.PartType.Cylinder)
-				end
-			end
-			Market.PaintPlot(cell,"Grass",api)
-		end
+		for id, tile in plots.Tiles do buildPlot(farm,f,id,tile,plots,api,make,part) end
 	end
 end
 

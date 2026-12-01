@@ -200,3 +200,30 @@ for _,name in {"Windmill","Windmill Opposite"} do
 	end
 end
 print("PASS: two mirrored windmills and four silos with clean, noncolliding rotors")
+
+-- A place baked before the twelfth ledge keeps its old ground, wall and plots; Extend brings it up to date.
+do
+	local stale=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
+	local market=require("../src/FarmMarket")
+	for _,farm in stale.Farms:GetChildren() do
+		for id=495+1,#plots.Tiles do farm["Plot "..id]:Destroy() end
+	end
+	stale.Meadow.Size=r.Vector3.new(648,stale.Meadow.Size.Y,stale.Meadow.Size.Z)
+	stale.WorldBoundary:Destroy()
+	market.AddBoundary(stale,r)
+	assert(stale.WorldBoundary.East.CFrame.Position.X<350 and stale.WorldBoundary.East.CFrame.Position.X>320)
+	market.Extend(stale,plots,r)
+	for _,farm in stale.Farms:GetChildren() do
+		for id in plots.Tiles do assert(farm:FindFirstChild("Plot "..id),"stale farm gains plot "..id) end
+	end
+	local wall=stale.WorldBoundary.South
+	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-348)<.001)
+	local grounded=0
+	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then grounded+=1 end end
+	assert(grounded==4)
+	market.Extend(stale,plots,r)
+	local again=0
+	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then again+=1 end end
+	assert(again==4,"Extend is idempotent")
+	print("PASS: a world baked before the twelfth ledge is extended with ground, wall and plots")
+end

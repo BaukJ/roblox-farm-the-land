@@ -54,6 +54,10 @@ if not map or not map:GetAttribute("FarmMarket") then
  map.Parent=workspace
 else
  market.AddPrompts(map,{Instance=Instance,Vector3=Vector3})
+ -- A place baked before the farms grew still gets the new ground, wall and plots.
+ market.Extend(map,require(ReplicatedStorage.Mining.FarmPlots),{
+  Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum,UDim2=UDim2,Vector2=Vector2,
+ })
  market.AddShopPads(map,{Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum})
 end
 market.AddBoundary(map,{Instance=Instance,Vector3=Vector3,CFrame=CFrame})
