@@ -792,6 +792,20 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
+ -- Recorded music for the farm and village, played as a shuffled playlist (Roblox&apos;s APM library, which every
+ -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
+ Music={
+  Volume=.55,
+  Tracks={
+   {Id=9042551721,Name=&quot;Calm fingerpicked waltz&quot;},
+   {Id=9040514814,Name=&quot;Warm acoustic fingerpicking&quot;},
+   {Id=9042548090,Name=&quot;Acoustic guitar and banjo&quot;},
+   {Id=9039510984,Name=&quot;Cozy countryside guitar&quot;},
+   {Id=1842181702,Name=&quot;Gentle pastoral guitar&quot;},
+   {Id=9042549156,Name=&quot;Relaxed Americana strum&quot;},
+   {Id=9039987814,Name=&quot;Ukulele and whistling&quot;},
+  },
+ },
  -- Energy each farm job costs. Planting costs this much for every square of the bed (a grain 0.5, a 2x2 bush
  -- 2, a 3x3 tree 4.5); harvesting and watering depend on the crop type. Farmers work for free.
  FarmEnergy={
@@ -1882,8 +1896,9 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
-	-- On top of a rock (solid, but invisible to rays) the plot is further below. The server cannot read
-	-- the humanoid&apos;s floor, so this goes by where the character is: over a rock of this farm, near its top.
+	-- On top of a rock (solid, but invisible to rays) the plot is out of the ray&apos;s reach. The server cannot read
+	-- the humanoid&apos;s floor either, so go by where the character is: over a rock of this farm and near its
+	-- top, the plot is the covered square nearest to the character&apos;s feet.
 	if not hit then
 		for _,rock in game:GetService(&quot;CollectionService&quot;):GetTagged(&quot;FarmRock&quot;) do
 			local anchor=rock.PrimaryPart
@@ -1891,8 +1906,15 @@ function Plots.StandingTile(character,farm)
 				local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude
 				local above=root.Position.Y-anchor.Position.Y
 				if flat&lt;=(rock:GetAttribute(&quot;FarmRockRadius&quot;) or 4)*1.5 and above&lt;=6 and above&gt;=-14 then
-					hit=workspace:Raycast(root.Position,-Vector3.yAxis*(reach+32),groundRay)
-					break
+					local nearest,best
+					for id in string.gmatch(rock:GetAttribute(&quot;FarmRockCells&quot;) or &quot;&quot;,&quot;%d+&quot;) do
+						local square=farm:FindFirstChild(&quot;Plot &quot;..id)
+						if square then
+							local distance=Vector3.new(root.Position.X-square.Position.X,0,root.Position.Z-square.Position.Z).Magnitude
+							if not best or distance&lt;best then nearest,best=square,distance end
+						end
+					end
+					if nearest and Plots.Tiles[nearest:GetAttribute(&quot;PlotId&quot;)] then return nearest end
 				end
 			end
 		end
@@ -18911,6 +18933,7 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action)
  if action==&quot;Hit&quot; then local character=player.Character;Audio.Play(&quot;MiningHit&quot;,character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)) end
 end)
 local Score=require(remotes.MusicScore)
+local Config=require(remotes.Config)
 -- Nest crossfade groups under one music bus so volume changes never fight fades.
 local musicBus=Instance.new(&quot;SoundGroup&quot;);musicBus.Name=&quot;ValleyMusic&quot;;musicBus.Parent=SoundService
 local function musicVolume()
@@ -18946,6 +18969,34 @@ local function area()
  end
  return nearest and nearest.Name or &quot;Valley&quot;,nearest and nearest:GetAttribute(&quot;Index&quot;) or 1,nearest and nearest:GetAttribute(&quot;Underground&quot;) or false
 end
+-- Recorded music: shuffled tracks, one after another, in the group of the current area&apos;s layer. A track that
+-- will not load is skipped; if none load the layer falls back to the built-in tune.
+local function playlist(layer)
+ local order={}
+ for _,track in Config.Music.Tracks do table.insert(order,track) end
+ for index=#order,2,-1 do local other=math.random(index);order[index],order[other]=order[other],order[index] end
+ layer.Real=true
+ task.spawn(function()
+  local position,failures=0,0
+  while layer.Active and layer.Real do
+   position=position%#order+1
+   local sound=Instance.new(&quot;Sound&quot;);sound.Name=&quot;ValleyTrack&quot;;sound.SoundId=&quot;rbxassetid://&quot;..order[position].Id
+   sound.Volume=Config.Music.Volume or .55;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
+   local waited=0
+   while not sound.IsLoaded and waited&lt;10 and layer.Active do task.wait(.25);waited+=.25 end
+   if sound.IsLoaded and sound.TimeLength&gt;1 then
+    failures=0;layer.Sound=sound;sound:Play()
+    while layer.Active and sound.IsPlaying do task.wait(.5) end
+    -- A short breath between pieces.
+    if layer.Active then task.wait(1.5) end
+   else
+    failures+=1
+    if failures&gt;=#order then layer.Real=false end
+   end
+   sound:Destroy()
+  end
+ end)
+end
 local function change(name,index,underground)
  if current and current.Name==name then return end
  for _,layer in ipairs(layers) do
@@ -18963,6 +19014,7 @@ local function change(name,index,underground)
  local eq=Instance.new(&quot;EqualizerSoundEffect&quot;);eq.HighGain=kind==&apos;Christmas&apos; and 0 or -3-profile.Darkness*9;eq.Parent=group
  current={Name=name,Index=index,Profile=profile,Underground=underground,Group=group,Active=true};table.insert(layers,current)
  Tween:Create(group,TweenInfo.new(Score.Fade),{Volume=1}):Play()
+ if name==&quot;Farm&quot; and Config.Music then playlist(current) end
  player:SetAttribute(&quot;LocalMusicArea&quot;,name)
 end
 local function note(layer,event)
@@ -18983,6 +19035,8 @@ RunService.Heartbeat:Connect(function(dt)
  scan+=dt
  if scan&gt;=.3 then
   scan=0;local name,index,underground=area()
+  -- With recorded music, the farm and village share one playlist; the seasonal areas keep their own tunes.
+  if Config.Music and name~=&quot;Christmas&quot; and name~=&quot;Graveyard&quot; then name=&quot;Farm&quot; end
   if candidate==name then stable+=.3 else candidate=name;stable=0 end
   if stable&gt;=.6 then change(name,index,underground) end
   for i=#layers,1,-1 do if not layers[i].Group.Parent then table.remove(layers,i) end end
@@ -18993,7 +19047,7 @@ RunService.Heartbeat:Connect(function(dt)
  if not current then return end
  for _,layer in ipairs(layers) do
   if layer.Active then
-   for _,event in Score.Events(layer.Profile,step-1) do note(layer,event) end
+   if not layer.Real then for _,event in Score.Events(layer.Profile,step-1) do note(layer,event) end end
   end
  end
 end)

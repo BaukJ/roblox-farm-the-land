@@ -219,8 +219,9 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
-	-- On top of a rock (solid, but invisible to rays) the plot is further below. The server cannot read
-	-- the humanoid's floor, so this goes by where the character is: over a rock of this farm, near its top.
+	-- On top of a rock (solid, but invisible to rays) the plot is out of the ray's reach. The server cannot read
+	-- the humanoid's floor either, so go by where the character is: over a rock of this farm and near its
+	-- top, the plot is the covered square nearest to the character's feet.
 	if not hit then
 		for _,rock in game:GetService("CollectionService"):GetTagged("FarmRock") do
 			local anchor=rock.PrimaryPart
@@ -228,8 +229,15 @@ function Plots.StandingTile(character,farm)
 				local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude
 				local above=root.Position.Y-anchor.Position.Y
 				if flat<=(rock:GetAttribute("FarmRockRadius") or 4)*1.5 and above<=6 and above>=-14 then
-					hit=workspace:Raycast(root.Position,-Vector3.yAxis*(reach+32),groundRay)
-					break
+					local nearest,best
+					for id in string.gmatch(rock:GetAttribute("FarmRockCells") or "","%d+") do
+						local square=farm:FindFirstChild("Plot "..id)
+						if square then
+							local distance=Vector3.new(root.Position.X-square.Position.X,0,root.Position.Z-square.Position.Z).Magnitude
+							if not best or distance<best then nearest,best=square,distance end
+						end
+					end
+					if nearest and Plots.Tiles[nearest:GetAttribute("PlotId")] then return nearest end
 				end
 			end
 		end

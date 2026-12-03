@@ -4,6 +4,20 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
+ -- Recorded music for the farm and village, played as a shuffled playlist (Roblox's APM library, which every
+ -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
+ Music={
+  Volume=.55,
+  Tracks={
+   {Id=9042551721,Name="Calm fingerpicked waltz"},
+   {Id=9040514814,Name="Warm acoustic fingerpicking"},
+   {Id=9042548090,Name="Acoustic guitar and banjo"},
+   {Id=9039510984,Name="Cozy countryside guitar"},
+   {Id=1842181702,Name="Gentle pastoral guitar"},
+   {Id=9042549156,Name="Relaxed Americana strum"},
+   {Id=9039987814,Name="Ukulele and whistling"},
+  },
+ },
  -- Energy each farm job costs. Planting costs this much for every square of the bed (a grain 0.5, a 2x2 bush
  -- 2, a 3x3 tree 4.5); harvesting and watering depend on the crop type. Farmers work for free.
  FarmEnergy={

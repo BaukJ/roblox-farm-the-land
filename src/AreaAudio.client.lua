@@ -12,6 +12,7 @@ remotes.MiningCycle.OnClientEvent:Connect(function(action)
  if action=="Hit" then local character=player.Character;Audio.Play("MiningHit",character and character:FindFirstChild("HumanoidRootPart")) end
 end)
 local Score=require(remotes.MusicScore)
+local Config=require(remotes.Config)
 -- Nest crossfade groups under one music bus so volume changes never fight fades.
 local musicBus=Instance.new("SoundGroup");musicBus.Name="ValleyMusic";musicBus.Parent=SoundService
 local function musicVolume()
@@ -47,6 +48,34 @@ local function area()
  end
  return nearest and nearest.Name or "Valley",nearest and nearest:GetAttribute("Index") or 1,nearest and nearest:GetAttribute("Underground") or false
 end
+-- Recorded music: shuffled tracks, one after another, in the group of the current area's layer. A track that
+-- will not load is skipped; if none load the layer falls back to the built-in tune.
+local function playlist(layer)
+ local order={}
+ for _,track in Config.Music.Tracks do table.insert(order,track) end
+ for index=#order,2,-1 do local other=math.random(index);order[index],order[other]=order[other],order[index] end
+ layer.Real=true
+ task.spawn(function()
+  local position,failures=0,0
+  while layer.Active and layer.Real do
+   position=position%#order+1
+   local sound=Instance.new("Sound");sound.Name="ValleyTrack";sound.SoundId="rbxassetid://"..order[position].Id
+   sound.Volume=Config.Music.Volume or .55;sound.SoundGroup=layer.Group;sound.Parent=layer.Group
+   local waited=0
+   while not sound.IsLoaded and waited<10 and layer.Active do task.wait(.25);waited+=.25 end
+   if sound.IsLoaded and sound.TimeLength>1 then
+    failures=0;layer.Sound=sound;sound:Play()
+    while layer.Active and sound.IsPlaying do task.wait(.5) end
+    -- A short breath between pieces.
+    if layer.Active then task.wait(1.5) end
+   else
+    failures+=1
+    if failures>=#order then layer.Real=false end
+   end
+   sound:Destroy()
+  end
+ end)
+end
 local function change(name,index,underground)
  if current and current.Name==name then return end
  for _,layer in ipairs(layers) do
@@ -64,6 +93,7 @@ local function change(name,index,underground)
  local eq=Instance.new("EqualizerSoundEffect");eq.HighGain=kind=='Christmas' and 0 or -3-profile.Darkness*9;eq.Parent=group
  current={Name=name,Index=index,Profile=profile,Underground=underground,Group=group,Active=true};table.insert(layers,current)
  Tween:Create(group,TweenInfo.new(Score.Fade),{Volume=1}):Play()
+ if name=="Farm" and Config.Music then playlist(current) end
  player:SetAttribute("LocalMusicArea",name)
 end
 local function note(layer,event)
@@ -84,6 +114,8 @@ RunService.Heartbeat:Connect(function(dt)
  scan+=dt
  if scan>=.3 then
   scan=0;local name,index,underground=area()
+  -- With recorded music, the farm and village share one playlist; the seasonal areas keep their own tunes.
+  if Config.Music and name~="Christmas" and name~="Graveyard" then name="Farm" end
   if candidate==name then stable+=.3 else candidate=name;stable=0 end
   if stable>=.6 then change(name,index,underground) end
   for i=#layers,1,-1 do if not layers[i].Group.Parent then table.remove(layers,i) end end
@@ -94,7 +126,7 @@ RunService.Heartbeat:Connect(function(dt)
  if not current then return end
  for _,layer in ipairs(layers) do
   if layer.Active then
-   for _,event in Score.Events(layer.Profile,step-1) do note(layer,event) end
+   if not layer.Real then for _,event in Score.Events(layer.Profile,step-1) do note(layer,event) end end
   end
  end
 end)

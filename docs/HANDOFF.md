@@ -1,3 +1,8 @@
+## 30 November 2026 - Recorded music, buying under rocks
+
+- Music: `Config.Music` (Farm) lists seven acoustic pieces from Roblox's APM library (distributed audio, usable by any experience): calm fingerpicked waltz 9042551721, warm acoustic fingerpicking 9040514814, guitar and banjo 9042548090, cozy countryside guitar 9039510984, gentle pastoral guitar 1842181702, relaxed Americana strum 9042549156, ukulele and whistling 9039987814. `AreaAudio.client` plays them as a shuffled playlist with a short pause between pieces, one shared playlist for the village and farms (no restart when you cross between them), crossfaded with the existing group. The Christmas and Halloween areas keep the built-in tune. A track that has not loaded after ten seconds is skipped; if none load the built-in tune plays instead. Pick other pieces by editing `Config.Music.Tracks`; volume is `Config.Music.Volume` (0.55) times the Settings music slider. The IDs came from search results, not from playing them: listen once in Studio and swap any that are missing or wrong for the game.
+- Buying under a rock: `Plots.StandingTile` no longer casts a long ray; when the ground ray finds nothing and the character is over a rock of this farm near its top, it returns the covered square nearest the character's feet (the same call serves the client button and the server purchase). Not seen in Studio.
+
 ## 30 November 2026 - Fainter shop pads
 
 - The glowing rectangles in front of the stalls (Buy, Sell, Upgrades, Items and Farmers) are more transparent: 0.93 instead of 0.87 (`FarmMarket.AddShopPads`, which also refreshes pads in an older baked place at startup).
