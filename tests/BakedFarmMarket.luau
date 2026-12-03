@@ -108,7 +108,7 @@ for _,style in {{"PickaxeShop","66F57D","Buy"},{"SellShop","C18A56","Sell"},
 	assert(route.ShopPad(map,style[1])==pad)
 	assert(route.ObjectiveTarget(map,style[1])==pad.CFrame.Position)
 	assert(not stall:FindFirstChildWhichIsA("ProximityPrompt",true))
-	assert(pad.Size.X==map["Octagonal Market"][style[3]].Counter.Size.X and pad.Size.Z==4.5 and math.abs(pad.Transparency-.87)<.002 and not pad.CanCollide and pad.Material==r.Enum.Material.Neon)
+	assert(pad.Size.X==map["Octagonal Market"][style[3]].Counter.Size.X and pad.Size.Z==4.5 and math.abs(pad.Transparency-.93)<.002 and not pad.CanCollide and pad.Material==r.Enum.Material.Neon)
 	assert(pad.Color==r.Color3.fromHex(style[2]))
 	local offset=stall.CFrame:PointToObjectSpace(pad.CFrame.Position)
 	assert(math.abs(offset.Z+pad.Size.Z/2-.55)<.002 and math.abs(pad.CFrame.Position.Y-floorY-.05)<.002)

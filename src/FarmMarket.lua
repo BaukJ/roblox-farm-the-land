@@ -135,7 +135,7 @@ function Market.AddShopPads(map,api)
 			pad.Material=api.Enum.Material.Neon
 		end
 		pad.Color=api.Color3.fromHex(style[2])
-		pad.Transparency=.87
+		pad.Transparency=.93
 		local depth=4.5
 		pad.Size=V.new(style[3],.08,depth)
 		pad.CFrame=stall.CFrame*api.CFrame.new(0,-1.95,.55-depth/2)
@@ -158,7 +158,7 @@ function Market.AddShopPads(map,api)
 			pad.Material=api.Enum.Material.Neon
 		end
 		pad.Color=api.Color3.fromHex("8B5A2B")
-		pad.Transparency=.87
+		pad.Transparency=.93
 		pad.Size=V.new(6,.08,4.5)
 		pad.CFrame=booking.CFrame*api.CFrame.new(0,-1.95,1.65)
 		pad.Parent=map

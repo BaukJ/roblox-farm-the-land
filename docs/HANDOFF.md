@@ -1,3 +1,7 @@
+## 30 November 2026 - Fainter shop pads
+
+- The glowing rectangles in front of the stalls (Buy, Sell, Upgrades, Items and Farmers) are more transparent: 0.93 instead of 0.87 (`FarmMarket.AddShopPads`, which also refreshes pads in an older baked place at startup).
+
 ## 30 November 2026 - Buying under a rock, hidden rock costs, bigger tutorial text
 
 - Standing on a rock now finds the plot beneath reliably. The old test read `Humanoid.FloorMaterial`, which the server does not see, so the server refused the purchase. `Plots.StandingTile` now checks whether the character is over a rock of its own farm (rock models are tagged `FarmRock`; within 1.5 rock radii and no more than 6 studs above the rock's label point) and then casts a ray 32 studs further down.
