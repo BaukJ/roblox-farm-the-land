@@ -71,6 +71,15 @@ local function showRockCosts(own)
 	if not own then return end
 	for _,model in own:GetChildren() do
 		local anchor=model:GetAttribute("FarmRockKey") and model.PrimaryPart
+		-- The cost shows once every square under the rock is bought.
+		local owned=anchor~=nil
+		if anchor then
+			for id in string.gmatch(model:GetAttribute("FarmRockCells") or "","%d+") do
+				local square=own:FindFirstChild("Plot "..id)
+				if not square or not square:GetAttribute("FarmOwned") then owned=false break end
+			end
+		end
+		if rockLabels[model] then rockLabels[model].Enabled=owned end
 		if anchor and not rockLabels[model] then
 			local marker=Instance.new("BillboardGui")
 			marker.Name="RockCost"
@@ -78,6 +87,7 @@ local function showRockCosts(own)
 			marker.Size=UDim2.fromOffset(86,30)
 			marker.MaxDistance=42
 			marker.AlwaysOnTop=true
+			marker.Enabled=owned
 			local label=UI.Text(marker,UI.GemText(model:GetAttribute("FarmRockCost") or 0),UDim2.fromScale(1,1),nil,14)
 			label.Name="Price"
 			label.TextStrokeTransparency=.18
@@ -320,23 +330,44 @@ end,nil,"Claim Watering Can")
 completion.Title.Text="★  Tutorial complete!  ★"
 local lesson="Keep going to grow your farming empire!\n\nGrains can be re-planted, but fruit from trees and bushes cannot be planted.\n\nAlso, you can use watering cans on crops to make them grow faster.\n\nGood luck!"
 completion.Message.Text=lesson
--- The message is longer than the shared card's default, so this card grows to fit it.
+-- The message is longer than the shared card's default, so this card grows to fit it: as wide as the screen
+-- allows, with the largest text that still fits without scaling the card down.
+local TextService=game:GetService("TextService")
+local function messageHeight(size,width)
+	local params=Instance.new("GetTextBoundsParams")
+	params.Text=lesson
+	params.Font=Font.fromEnum(Enum.Font.Gotham)
+	params.Size=size
+	params.Width=width
+	local ok,bounds=pcall(TextService.GetTextBoundsAsync,TextService,params)
+	if ok then return bounds.Y end
+	return math.ceil(#lesson*size*.55/width+4)*size*1.25
+end
 local function fitCompletion()
 	local viewport=completion.Gui.AbsoluteSize
 	if viewport.X<100 or viewport.Y<100 then return end
-	local short=viewport.Y<520
-	local height=short and 400 or 440
 	local card=completion.Card
-	card.Size=UDim2.fromOffset(420,height)
+	local width=math.min(viewport.X-24,720)
+	local top=viewport.Y<520 and 56 or 70
+	local size,height,textHeight=14,0,0
+	for _,candidate in {26,24,22,20,18,16,14} do
+		size=candidate
+		textHeight=messageHeight(candidate,width-48)+8
+		height=top+textHeight+16+48+16
+		if height<=viewport.Y-24 then break end
+	end
+	card.Size=UDim2.fromOffset(width,height)
 	card.Position=UDim2.fromScale(.5,.5)
-	completion.Message.TextSize=short and 14 or 16
-	completion.Message.Position=UDim2.fromOffset(24,short and 55 or 70)
-	completion.Message.Size=UDim2.new(1,-48,0,height-(short and 117 or 144))
+	completion.Title.TextSize=math.min(30,size+4)
+	completion.Message.TextSize=size
+	completion.Message.Position=UDim2.fromOffset(24,top)
+	completion.Message.Size=UDim2.new(1,-48,0,textHeight)
 	local button=card.Continue
-	button.Size=UDim2.new(1,-48,0,short and 38 or 44)
-	button.Position=UDim2.new(0,24,1,-(short and 52 or 60))
+	button.Size=UDim2.new(1,-48,0,48)
+	button.Position=UDim2.new(0,24,1,-64)
+	button.TextSize=math.clamp(size,16,22)
 	local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
-	scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-24)/height)
+	scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-24)/height)
 end
 completion.BindLayout(fitCompletion)
 local claimButton=completion.Card.Continue

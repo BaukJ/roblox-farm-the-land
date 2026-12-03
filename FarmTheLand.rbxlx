@@ -1882,9 +1882,20 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
-	-- On top of a rock (solid, but invisible to rays) the plot is further below.
-	if not hit and humanoid.FloorMaterial==Enum.Material.Slate then
-		hit=workspace:Raycast(root.Position,-Vector3.yAxis*(reach+14),groundRay)
+	-- On top of a rock (solid, but invisible to rays) the plot is further below. The server cannot read
+	-- the humanoid&apos;s floor, so this goes by where the character is: over a rock of this farm, near its top.
+	if not hit then
+		for _,rock in game:GetService(&quot;CollectionService&quot;):GetTagged(&quot;FarmRock&quot;) do
+			local anchor=rock.PrimaryPart
+			if anchor and rock.Parent==farm then
+				local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude
+				local above=root.Position.Y-anchor.Position.Y
+				if flat&lt;=(rock:GetAttribute(&quot;FarmRockRadius&quot;) or 4)*1.5 and above&lt;=6 and above&gt;=-14 then
+					hit=workspace:Raycast(root.Position,-Vector3.yAxis*(reach+32),groundRay)
+					break
+				end
+			end
+		end
 	end
 	local tile=hit and hit.Instance
 	if tile and (tile:GetAttribute(&quot;PlotTop&quot;) or tile.Name==&quot;PlotSurface&quot;) then tile=tile.Parent end
@@ -9510,6 +9521,7 @@ function Visuals.Build(parent,rock,center)
 	local model = Instance.new(&quot;Model&quot;)
 	model.Name = &quot;Rock &quot;..rock.Key
 	model:SetAttribute(&quot;FarmRockKey&quot;,rock.Key)
+	model:AddTag(&quot;FarmRock&quot;)
 	model:SetAttribute(&quot;FarmRockCost&quot;,rock.Cost)
 	model:SetAttribute(&quot;FarmRockRadius&quot;,rock.Size*4)
 	model:SetAttribute(&quot;FarmRockCells&quot;,table.concat(rock.Cells,&quot;,&quot;))
@@ -21012,6 +21024,15 @@ local function showRockCosts(own)
 	if not own then return end
 	for _,model in own:GetChildren() do
 		local anchor=model:GetAttribute(&quot;FarmRockKey&quot;) and model.PrimaryPart
+		-- The cost shows once every square under the rock is bought.
+		local owned=anchor~=nil
+		if anchor then
+			for id in string.gmatch(model:GetAttribute(&quot;FarmRockCells&quot;) or &quot;&quot;,&quot;%d+&quot;) do
+				local square=own:FindFirstChild(&quot;Plot &quot;..id)
+				if not square or not square:GetAttribute(&quot;FarmOwned&quot;) then owned=false break end
+			end
+		end
+		if rockLabels[model] then rockLabels[model].Enabled=owned end
 		if anchor and not rockLabels[model] then
 			local marker=Instance.new(&quot;BillboardGui&quot;)
 			marker.Name=&quot;RockCost&quot;
@@ -21019,6 +21040,7 @@ local function showRockCosts(own)
 			marker.Size=UDim2.fromOffset(86,30)
 			marker.MaxDistance=42
 			marker.AlwaysOnTop=true
+			marker.Enabled=owned
 			local label=UI.Text(marker,UI.GemText(model:GetAttribute(&quot;FarmRockCost&quot;) or 0),UDim2.fromScale(1,1),nil,14)
 			label.Name=&quot;Price&quot;
 			label.TextStrokeTransparency=.18
@@ -21261,23 +21283,44 @@ end,nil,&quot;Claim Watering Can&quot;)
 completion.Title.Text=&quot;★  Tutorial complete!  ★&quot;
 local lesson=&quot;Keep going to grow your farming empire!\n\nGrains can be re-planted, but fruit from trees and bushes cannot be planted.\n\nAlso, you can use watering cans on crops to make them grow faster.\n\nGood luck!&quot;
 completion.Message.Text=lesson
--- The message is longer than the shared card&apos;s default, so this card grows to fit it.
+-- The message is longer than the shared card&apos;s default, so this card grows to fit it: as wide as the screen
+-- allows, with the largest text that still fits without scaling the card down.
+local TextService=game:GetService(&quot;TextService&quot;)
+local function messageHeight(size,width)
+	local params=Instance.new(&quot;GetTextBoundsParams&quot;)
+	params.Text=lesson
+	params.Font=Font.fromEnum(Enum.Font.Gotham)
+	params.Size=size
+	params.Width=width
+	local ok,bounds=pcall(TextService.GetTextBoundsAsync,TextService,params)
+	if ok then return bounds.Y end
+	return math.ceil(#lesson*size*.55/width+4)*size*1.25
+end
 local function fitCompletion()
 	local viewport=completion.Gui.AbsoluteSize
 	if viewport.X&lt;100 or viewport.Y&lt;100 then return end
-	local short=viewport.Y&lt;520
-	local height=short and 400 or 440
 	local card=completion.Card
-	card.Size=UDim2.fromOffset(420,height)
+	local width=math.min(viewport.X-24,720)
+	local top=viewport.Y&lt;520 and 56 or 70
+	local size,height,textHeight=14,0,0
+	for _,candidate in {26,24,22,20,18,16,14} do
+		size=candidate
+		textHeight=messageHeight(candidate,width-48)+8
+		height=top+textHeight+16+48+16
+		if height&lt;=viewport.Y-24 then break end
+	end
+	card.Size=UDim2.fromOffset(width,height)
 	card.Position=UDim2.fromScale(.5,.5)
-	completion.Message.TextSize=short and 14 or 16
-	completion.Message.Position=UDim2.fromOffset(24,short and 55 or 70)
-	completion.Message.Size=UDim2.new(1,-48,0,height-(short and 117 or 144))
+	completion.Title.TextSize=math.min(30,size+4)
+	completion.Message.TextSize=size
+	completion.Message.Position=UDim2.fromOffset(24,top)
+	completion.Message.Size=UDim2.new(1,-48,0,textHeight)
 	local button=card.Continue
-	button.Size=UDim2.new(1,-48,0,short and 38 or 44)
-	button.Position=UDim2.new(0,24,1,-(short and 52 or 60))
+	button.Size=UDim2.new(1,-48,0,48)
+	button.Position=UDim2.new(0,24,1,-64)
+	button.TextSize=math.clamp(size,16,22)
 	local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
-	scale.Scale=math.min(1,(viewport.X-24)/420,(viewport.Y-24)/height)
+	scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-24)/height)
 end
 completion.BindLayout(fitCompletion)
 local claimButton=completion.Card.Continue

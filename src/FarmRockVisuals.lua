@@ -25,6 +25,7 @@ function Visuals.Build(parent,rock,center)
 	local model = Instance.new("Model")
 	model.Name = "Rock "..rock.Key
 	model:SetAttribute("FarmRockKey",rock.Key)
+	model:AddTag("FarmRock")
 	model:SetAttribute("FarmRockCost",rock.Cost)
 	model:SetAttribute("FarmRockRadius",rock.Size*4)
 	model:SetAttribute("FarmRockCells",table.concat(rock.Cells,","))

@@ -1,3 +1,9 @@
+## 30 November 2026 - Buying under a rock, hidden rock costs, bigger tutorial text
+
+- Standing on a rock now finds the plot beneath reliably. The old test read `Humanoid.FloorMaterial`, which the server does not see, so the server refused the purchase. `Plots.StandingTile` now checks whether the character is over a rock of its own farm (rock models are tagged `FarmRock`; within 1.5 rock radii and no more than 6 studs above the rock's label point) and then casts a ray 32 studs further down.
+- A rock's Gem cost is shown only once every square under it is bought (all four for a boulder), in `FarmPlay.client` (the billboard is enabled or disabled each half second).
+- The tutorial-complete card is as wide as the screen allows (up to 720) and picks the largest text size (26 down to 14) whose card fits the screen without shrinking, measured with `TextService:GetTextBoundsAsync`; the button grows with it. On phones the card now fills the screen rather than scaling a 420-wide card down. Not seen on a device.
+
 ## 30 November 2026 - Energy costs revised
 
 - Planting now costs 0.5 energy per square of the bed (`FarmEnergy.PlantPerSquare`): grains 0.5, a 2x2 bush 2, a 3x3 tree 4.5 (the 4x4 Eclipse Tree 8). Harvesting (0.5 / 1.5 / 3) and watering (0.25 / 0.5 / 1) are unchanged. The wheat tutorial is no longer free; the starting 100 energy covers it.
