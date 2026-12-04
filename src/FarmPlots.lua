@@ -219,10 +219,13 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
-	-- On top of a rock the ground is out of the ray's reach (rocks are invisible to rays). Work out the plot
-	-- from where the character stands in the farm's grid instead: a rock-covered plot counts while the
-	-- character is on or just above the rock.
-	if not hit then
+	local tile=hit and hit.Instance
+	if tile and (tile:GetAttribute("PlotTop") or tile.Name=="PlotSurface") then tile=tile.Parent end
+	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute("PlotId")] then return tile end
+	-- On top of a rock the ray finds the stone (or nothing), not a plot. Work out the plot from where the
+	-- character stands in the farm's grid instead: a rock-covered plot counts while the character is on or
+	-- just above the rock.
+	do
 		local frame=farm:GetAttribute("FarmFrame")
 		if typeof(frame)=="CFrame" then
 			local at=frame:PointToObjectSpace(root.Position)
@@ -235,9 +238,6 @@ function Plots.StandingTile(character,farm)
 			if square and square:GetAttribute("FarmRock") and above>=0 and above<=16 then return square end
 		end
 	end
-	local tile=hit and hit.Instance
-	if tile and (tile:GetAttribute("PlotTop") or tile.Name=="PlotSurface") then tile=tile.Parent end
-	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute("PlotId")] then return tile end
 end
 
 return Plots

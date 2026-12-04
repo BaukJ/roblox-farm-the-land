@@ -1896,10 +1896,13 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
-	-- On top of a rock the ground is out of the ray&apos;s reach (rocks are invisible to rays). Work out the plot
-	-- from where the character stands in the farm&apos;s grid instead: a rock-covered plot counts while the
-	-- character is on or just above the rock.
-	if not hit then
+	local tile=hit and hit.Instance
+	if tile and (tile:GetAttribute(&quot;PlotTop&quot;) or tile.Name==&quot;PlotSurface&quot;) then tile=tile.Parent end
+	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute(&quot;PlotId&quot;)] then return tile end
+	-- On top of a rock the ray finds the stone (or nothing), not a plot. Work out the plot from where the
+	-- character stands in the farm&apos;s grid instead: a rock-covered plot counts while the character is on or
+	-- just above the rock.
+	do
 		local frame=farm:GetAttribute(&quot;FarmFrame&quot;)
 		if typeof(frame)==&quot;CFrame&quot; then
 			local at=frame:PointToObjectSpace(root.Position)
@@ -1912,9 +1915,6 @@ function Plots.StandingTile(character,farm)
 			if square and square:GetAttribute(&quot;FarmRock&quot;) and above&gt;=0 and above&lt;=16 then return square end
 		end
 	end
-	local tile=hit and hit.Instance
-	if tile and (tile:GetAttribute(&quot;PlotTop&quot;) or tile.Name==&quot;PlotSurface&quot;) then tile=tile.Parent end
-	if tile and tile.Parent==farm and Plots.Tiles[tile:GetAttribute(&quot;PlotId&quot;)] then return tile end
 end
 
 return Plots
@@ -9519,7 +9519,8 @@ end
 
 return Market
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRockVisuals</string><ProtectedString name="Source">-- The look of a rock or boulder lying on farm squares. The pieces are solid; clear a rock from beside it.
--- Pieces stay inside the squares they cover and are invisible to queries, so ground checks pass through them.
+-- Pieces stay inside the squares they cover. Roblox keeps solid parts visible to rays, so ground checks hit
+-- the stone; Plots.StandingTile then finds the plot from the farm grid.
 local Visuals = {}
 
 local stones = {&quot;8E8A83&quot;,&quot;7B7871&quot;,&quot;9A958C&quot;,&quot;6F6D68&quot;,&quot;A29D93&quot;}

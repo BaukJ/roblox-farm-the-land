@@ -1,3 +1,7 @@
+## 30 November 2026 - Buying under a rock: the real cause
+
+- Solid parts cannot be made invisible to rays in Roblox (CanQuery only turns off when CanCollide is off), so the rocks' `CanQuery=false` never applied. Standing on a rock, the ground ray hit the stone, which is not a plot, and the grid fallback only ran when the ray hit nothing (hence the button appearing mid-jump). `Plots.StandingTile` now runs the grid lookup whenever the ray does not land on one of the farm's plots. Earlier notes calling rocks invisible to rays were wrong.
+
 ## 30 November 2026 - Buying under a rock, by grid position
 
 - Earlier fixes still depended on rays or on rock models (`PrimaryPart`, tags), which can be missing on the client with streaming, so the Buy button only appeared at a rock's edge, where the ordinary ground ray reaches past the stone. `Plots.StandingTile` now converts the character's position into the farm grid when the ground ray finds nothing: each farm folder carries a `FarmFrame` CFrame attribute (set by `Market.Build`, and by `Market.Extend` for older places), the root position gives row and column, and a plot covered by a rock (`FarmRock` attribute) counts while the character is 0-16 studs above it. No ray has to pass through the rock. Client button and server purchase use the same function. `BakedFarmMarket` checks the frame maps plots back to themselves. Not walked in Studio.

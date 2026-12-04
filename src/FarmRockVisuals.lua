@@ -1,5 +1,6 @@
 -- The look of a rock or boulder lying on farm squares. The pieces are solid; clear a rock from beside it.
--- Pieces stay inside the squares they cover and are invisible to queries, so ground checks pass through them.
+-- Pieces stay inside the squares they cover. Roblox keeps solid parts visible to rays, so ground checks hit
+-- the stone; Plots.StandingTile then finds the plot from the farm grid.
 local Visuals = {}
 
 local stones = {"8E8A83","7B7871","9A958C","6F6D68","A29D93"}
