@@ -219,27 +219,20 @@ function Plots.StandingTile(character,farm)
 	groundRay.FilterDescendantsInstances={character}
 	local reach=humanoid.HipHeight+root.Size.Y/2+(humanoid.RigType==Enum.HumanoidRigType.R6 and 2 or 0)+.5
 	local hit=workspace:Raycast(root.Position,-Vector3.yAxis*reach,groundRay)
-	-- On top of a rock (solid, but invisible to rays) the plot is out of the ray's reach. The server cannot read
-	-- the humanoid's floor either, so go by where the character is: over a rock of this farm and near its
-	-- top, the plot is the covered square nearest to the character's feet.
+	-- On top of a rock the ground is out of the ray's reach (rocks are invisible to rays). Work out the plot
+	-- from where the character stands in the farm's grid instead: a rock-covered plot counts while the
+	-- character is on or just above the rock.
 	if not hit then
-		for _,rock in game:GetService("CollectionService"):GetTagged("FarmRock") do
-			local anchor=rock.PrimaryPart
-			if anchor and rock.Parent==farm then
-				local flat=Vector3.new(root.Position.X-anchor.Position.X,0,root.Position.Z-anchor.Position.Z).Magnitude
-				local above=root.Position.Y-anchor.Position.Y
-				if flat<=(rock:GetAttribute("FarmRockRadius") or 4)*1.5 and above<=6 and above>=-14 then
-					local nearest,best
-					for id in string.gmatch(rock:GetAttribute("FarmRockCells") or "","%d+") do
-						local square=farm:FindFirstChild("Plot "..id)
-						if square then
-							local distance=Vector3.new(root.Position.X-square.Position.X,0,root.Position.Z-square.Position.Z).Magnitude
-							if not best or distance<best then nearest,best=square,distance end
-						end
-					end
-					if nearest and Plots.Tiles[nearest:GetAttribute("PlotId")] then return nearest end
-				end
-			end
+		local frame=farm:GetAttribute("FarmFrame")
+		if typeof(frame)=="CFrame" then
+			local at=frame:PointToObjectSpace(root.Position)
+			local x=math.round(at.X/Plots.Size)
+			local row=math.floor((at.Z-12)/Plots.Size)+1
+			local id=Plots.Index[row..":"..x]
+			local plot=id and Plots.Tiles[id]
+			local square=plot and farm:FindFirstChild("Plot "..id)
+			local above=plot and at.Y-plot.Height
+			if square and square:GetAttribute("FarmRock") and above>=0 and above<=16 then return square end
 		end
 	end
 	local tile=hit and hit.Instance

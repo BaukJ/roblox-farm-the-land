@@ -268,6 +268,7 @@ function Market.Extend(map, plots, api)
 				if number and not plots.Tiles[number] then item:Destroy() end
 			end
 			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
+			farm:SetAttribute("FarmFrame",f)
 			for id,tile in plots.Tiles do
 				local existing=farm:FindFirstChild("Plot "..id)
 				if existing then
@@ -546,6 +547,8 @@ function Market.Build(map, plots, bins, api)
 	for slot=1,8 do
 		local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 		local farm=make(farms,"Folder","Farm "..slot,{})
+		-- Where the farm's grid starts, so a position can be turned into a plot without casting rays.
+		farm:SetAttribute("FarmFrame",f)
 		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,6.3*gateScale,0),colors.Dark,E.Material.WoodPlanks)
 		for _,face in {E.NormalId.Front,E.NormalId.Back} do letters(board,"",face) end
 		for _,x in {-6.05,6.05} do

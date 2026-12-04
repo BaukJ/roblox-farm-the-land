@@ -231,3 +231,18 @@ do
 	assert(again==4,"Extend is idempotent")
 	print("PASS: a world baked before the twelfth ledge is extended with ground, wall and plots")
 end
+
+-- Each farm records its grid frame, and a point over a plot maps back to that plot (used on top of rocks).
+for _,farm in map.Farms:GetChildren() do
+	local frame=farm:GetAttribute("FarmFrame")
+	assert(typeof(frame)=="CFrame","farm grid frame")
+	for _,id in {1,40,200,#plots.Tiles} do
+		local tile=plots.Tiles[id]
+		local part=farm["Plot "..id]
+		local at=frame:PointToObjectSpace(part.CFrame.Position+r.Vector3.new(0,6,0))
+		local x=math.round(at.X/plots.Size)
+		local row=math.floor((at.Z-12)/plots.Size)+1
+		assert(x==tile.X and row==tile.Row,"grid frame maps plot "..id)
+	end
+end
+print("PASS: farm grid frames turn a position into its plot")

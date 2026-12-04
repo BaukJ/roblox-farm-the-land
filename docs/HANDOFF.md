@@ -1,3 +1,7 @@
+## 30 November 2026 - Buying under a rock, by grid position
+
+- Earlier fixes still depended on rays or on rock models (`PrimaryPart`, tags), which can be missing on the client with streaming, so the Buy button only appeared at a rock's edge, where the ordinary ground ray reaches past the stone. `Plots.StandingTile` now converts the character's position into the farm grid when the ground ray finds nothing: each farm folder carries a `FarmFrame` CFrame attribute (set by `Market.Build`, and by `Market.Extend` for older places), the root position gives row and column, and a plot covered by a rock (`FarmRock` attribute) counts while the character is 0-16 studs above it. No ray has to pass through the rock. Client button and server purchase use the same function. `BakedFarmMarket` checks the frame maps plots back to themselves. Not walked in Studio.
+
 ## 30 November 2026 - Admin crown trial
 
 - Admin panel "Crown" opens a popup with Gold, Silver, Bronze and None. The server (`DebugService` action `Crown`, admin-only like every debug action) sets `AdminCrown` and `WealthCrown` to 1, 2, 3 or 0, so you get the real crown and its boosts (+50%, +30%, +10% walk speed, run speed, energy and recovery). Core `WealthLeaderboard.AssignCrowns` keeps an `AdminCrown` in place of the leaderboard rank, so the choice lasts until you rejoin (None keeps you uncrowned even if you top the board). Not seen in Studio.
