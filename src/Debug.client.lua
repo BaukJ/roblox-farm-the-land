@@ -95,6 +95,23 @@ saveDate=UI.Button(datePanel,"Save",UDim2.new(1,-32,0,38),UDim2.fromOffset(16,31
  mining.GameRequest:FireServer("Debug","EventDate",value);closeDate()
 end);saveDate.Name="SaveDate"
 days:GetPropertyChangedSignal("Text"):Connect(renderDate)
+-- Crown trial: pick a crown to wear and get its boosts.
+local crownOpen=false
+local crownPanel=Instance.new("Frame");crownPanel.Name="CrownPopup";crownPanel.AnchorPoint=Vector2.new(.5,.5);crownPanel.Position=UDim2.fromScale(.5,.5)
+crownPanel.Size=UDim2.fromOffset(300,292);crownPanel.BackgroundColor3=UI.Colors.Panel;crownPanel.Visible=false;crownPanel.Parent=gui
+Instance.new("UICorner",crownPanel).CornerRadius=UDim.new(0,12)
+UI.Text(crownPanel,"CROWN",UDim2.new(1,-60,0,34),UDim2.fromOffset(16,8),20)
+UI.Button(crownPanel,"X",UDim2.fromOffset(36,30),UDim2.new(1,-48,0,10),function() crownOpen=false;update() end).Name="CloseCrown"
+for index,entry in {{"Gold",1,Color3.fromRGB(238,187,66)},{"Silver",2,Color3.fromRGB(196,204,214)},{"Bronze",3,Color3.fromRGB(196,128,72)},{"None",0,Color3.fromRGB(80,84,92)}} do
+ local choice=UI.Button(crownPanel,entry[1],UDim2.new(1,-32,0,46),UDim2.fromOffset(16,52+(index-1)*56),function()
+  mining.GameRequest:FireServer("Debug","Crown",entry[2]);crownOpen=false;update()
+ end)
+ choice.Name="Crown"..entry[1];choice.BackgroundColor3=entry[3];choice.TextColor3=entry[2]==0 and UI.Colors.Text or Color3.fromRGB(36,28,14)
+end
+addAction("Crown","Crown",function()
+ if player:GetAttribute("AdminEnabled")~=true then return end
+ crownOpen=true;update()
+end)
 addAction("Date override","DateOverride",function()
  if player:GetAttribute("AdminEnabled")~=true then return end
  days.Text=tostring(Clock.Days());dateOpen=true;renderDate();update()
@@ -106,8 +123,8 @@ end)
 update=function()
  gui.Enabled=player:GetAttribute("AdminEnabled")==true
  local visible=gui.Enabled and player:GetAttribute("LocalDebugEnabled")==true
- if not visible then dateOpen=false end
- panel.Visible=visible and not dateOpen;datePanel.Visible=visible and dateOpen
+ if not visible then dateOpen=false;crownOpen=false end
+ panel.Visible=visible and not dateOpen and not crownOpen;datePanel.Visible=visible and dateOpen;crownPanel.Visible=visible and crownOpen and not dateOpen
  fly.Text=player:GetAttribute("StudioFlying") and "Fly: ON • stop" or "Fly: OFF"
  if not panel.Visible then armedUntil=0;reset.Text="Reset progress" end
 end
@@ -116,7 +133,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
 if Config.FarmMode then
- local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
+ local allowed={Crown=true,CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA("GuiButton") then

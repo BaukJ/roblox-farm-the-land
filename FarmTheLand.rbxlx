@@ -8059,6 +8059,12 @@ local function execute(player,action,value)
   if not clock.ValidDays(value) then return &quot;Enter a whole number of days between -36525 and 36525.&quot; end
   require(script.Parent.SeasonalService).SetDays(value)
   return value==0 and &quot;Date reset.&quot; or (&quot;Date offset saved: &quot;..(value&gt;0 and &quot;+&quot; or &quot;&quot;)..value..(math.abs(value)==1 and &quot; day.&quot; or &quot; days.&quot;))
+ elseif action==&quot;Crown&quot; then
+  -- Try a crown and its boosts for this session (0 for none). The leaderboard keeps it until you rejoin.
+  if value~=0 and value~=1 and value~=2 and value~=3 then return &quot;Choose gold, silver, bronze or none.&quot; end
+  player:SetAttribute(&quot;AdminCrown&quot;,value)
+  player:SetAttribute(&quot;WealthCrown&quot;,value)
+  return value==0 and &quot;Crown removed.&quot; or ({&quot;Gold&quot;,&quot;Silver&quot;,&quot;Bronze&quot;})[value]..&quot; crown on.&quot;
  elseif action==&quot;BuyLedge&quot; and Config.FarmMode then
   return require(script.Parent.FarmService).BuyLedge(player)
  elseif action==&quot;FarmView&quot; and Config.FarmMode then
@@ -16430,7 +16436,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;Debug&quot; then
-  if not table.find({&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;CandyCanes&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;FarmView&quot;,&quot;BuyLedge&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;,&quot;God&quot;,&quot;RebirthPlusOne&quot;,&quot;RebirthTokens&quot;,&quot;CompleteQuests&quot;},a) then return end
+  if not table.find({&quot;Crown&quot;,&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;CandyCanes&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;FarmView&quot;,&quot;BuyLedge&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;,&quot;God&quot;,&quot;RebirthPlusOne&quot;,&quot;RebirthTokens&quot;,&quot;CompleteQuests&quot;},a) then return end
   message=Debug.Execute(player,a,b)
   if message and (a==&quot;Gems&quot; or a==&quot;CandyCanes&quot; or a==&quot;God&quot; or a==&quot;RebirthPlusOne&quot; or a==&quot;RebirthTokens&quot; or a==&quot;CompleteQuests&quot;) then task.spawn(Profiles.Save,player,false) end
  elseif action==&quot;TutorialSeen&quot; then
@@ -18455,6 +18461,9 @@ function Service.AssignCrowns(rows,board)
   local ready=p:GetAttribute(&quot;ProfileReady&quot;)==true
   local oldRank=p:GetAttribute(&quot;WealthCrown&quot;) or 0
   local rank=ready and (ranks[p.UserId] or 0) or 0
+  -- An admin can try a crown for the session; the server sets AdminCrown, never the client.
+  local trial=p:GetAttribute(&quot;AdminCrown&quot;)
+  if ready and typeof(trial)==&quot;number&quot; then rank=trial end
   p:SetAttribute(&quot;WealthCrown&quot;,rank)
   if ready then
    if rank~=oldRank then
@@ -20006,6 +20015,23 @@ saveDate=UI.Button(datePanel,&quot;Save&quot;,UDim2.new(1,-32,0,38),UDim2.fromOf
  mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;EventDate&quot;,value);closeDate()
 end);saveDate.Name=&quot;SaveDate&quot;
 days:GetPropertyChangedSignal(&quot;Text&quot;):Connect(renderDate)
+-- Crown trial: pick a crown to wear and get its boosts.
+local crownOpen=false
+local crownPanel=Instance.new(&quot;Frame&quot;);crownPanel.Name=&quot;CrownPopup&quot;;crownPanel.AnchorPoint=Vector2.new(.5,.5);crownPanel.Position=UDim2.fromScale(.5,.5)
+crownPanel.Size=UDim2.fromOffset(300,292);crownPanel.BackgroundColor3=UI.Colors.Panel;crownPanel.Visible=false;crownPanel.Parent=gui
+Instance.new(&quot;UICorner&quot;,crownPanel).CornerRadius=UDim.new(0,12)
+UI.Text(crownPanel,&quot;CROWN&quot;,UDim2.new(1,-60,0,34),UDim2.fromOffset(16,8),20)
+UI.Button(crownPanel,&quot;X&quot;,UDim2.fromOffset(36,30),UDim2.new(1,-48,0,10),function() crownOpen=false;update() end).Name=&quot;CloseCrown&quot;
+for index,entry in {{&quot;Gold&quot;,1,Color3.fromRGB(238,187,66)},{&quot;Silver&quot;,2,Color3.fromRGB(196,204,214)},{&quot;Bronze&quot;,3,Color3.fromRGB(196,128,72)},{&quot;None&quot;,0,Color3.fromRGB(80,84,92)}} do
+ local choice=UI.Button(crownPanel,entry[1],UDim2.new(1,-32,0,46),UDim2.fromOffset(16,52+(index-1)*56),function()
+  mining.GameRequest:FireServer(&quot;Debug&quot;,&quot;Crown&quot;,entry[2]);crownOpen=false;update()
+ end)
+ choice.Name=&quot;Crown&quot;..entry[1];choice.BackgroundColor3=entry[3];choice.TextColor3=entry[2]==0 and UI.Colors.Text or Color3.fromRGB(36,28,14)
+end
+addAction(&quot;Crown&quot;,&quot;Crown&quot;,function()
+ if player:GetAttribute(&quot;AdminEnabled&quot;)~=true then return end
+ crownOpen=true;update()
+end)
 addAction(&quot;Date override&quot;,&quot;DateOverride&quot;,function()
  if player:GetAttribute(&quot;AdminEnabled&quot;)~=true then return end
  days.Text=tostring(Clock.Days());dateOpen=true;renderDate();update()
@@ -20017,8 +20043,8 @@ end)
 update=function()
  gui.Enabled=player:GetAttribute(&quot;AdminEnabled&quot;)==true
  local visible=gui.Enabled and player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true
- if not visible then dateOpen=false end
- panel.Visible=visible and not dateOpen;datePanel.Visible=visible and dateOpen
+ if not visible then dateOpen=false;crownOpen=false end
+ panel.Visible=visible and not dateOpen and not crownOpen;datePanel.Visible=visible and dateOpen;crownPanel.Visible=visible and crownOpen and not dateOpen
  fly.Text=player:GetAttribute(&quot;StudioFlying&quot;) and &quot;Fly: ON • stop&quot; or &quot;Fly: OFF&quot;
  if not panel.Visible then armedUntil=0;reset.Text=&quot;Reset progress&quot; end
 end
@@ -20027,7 +20053,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
+ local allowed={Crown=true,CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then

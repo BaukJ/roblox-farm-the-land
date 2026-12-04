@@ -88,6 +88,9 @@ function Service.AssignCrowns(rows,board)
   local ready=p:GetAttribute("ProfileReady")==true
   local oldRank=p:GetAttribute("WealthCrown") or 0
   local rank=ready and (ranks[p.UserId] or 0) or 0
+  -- An admin can try a crown for the session; the server sets AdminCrown, never the client.
+  local trial=p:GetAttribute("AdminCrown")
+  if ready and typeof(trial)=="number" then rank=trial end
   p:SetAttribute("WealthCrown",rank)
   if ready then
    if rank~=oldRank then
