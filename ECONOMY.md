@@ -147,3 +147,5 @@ Pip the pedlar visits for the first 30 minutes of every hour. He trades one of t
 Farm rocks: each ledge has one covered square for every six plots (rounded up); clearing costs 20 Gems per square times the ledge number, and a 2x2 boulder (ledge 5 and up) is four squares.
 
 Farm energy: running drains it, benches restore it ten times faster; Endurance and Recovery are coin upgrades beside Bag and Run; Bread costs 200 coins and an Energy drink 100 Gems at the Items stall.
+
+Farmer slots (Rebirth shop): up to 20 active farmers. Extra slots cost 3, 9, 27, 81, 243 Rebirth Tokens, then five times more each (1,215 ... about 1.5 trillion for the twentieth).
