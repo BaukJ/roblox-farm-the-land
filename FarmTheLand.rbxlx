@@ -1562,10 +1562,15 @@ return Catalog
 	ById={},
 }
 for _,worker in Farmers.Order do Farmers.ById[worker.Id]=worker end
-Farmers.MaxRank=#Farmers.Order-1
+-- Up to twenty farmers can work at once; rank n gives n+1 slots.
+Farmers.MaxSlots=20
+Farmers.MaxRank=Farmers.MaxSlots-1
 
+-- Rebirth Tokens for the next slot: tripling for the first six slots, then five times dearer each time
+-- (3, 9, 27, 81, 243, then 1,215 ... about 1.5 trillion for the twentieth).
 function Farmers.SlotCost(rank)
-	return 3*3^rank
+	if rank&lt;=4 then return 3*3^rank end
+	return 243*5^(rank-4)
 end
 
 function Farmers.HireCost(offer,hired)

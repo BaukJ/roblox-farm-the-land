@@ -104,6 +104,13 @@ for i=2,#Farmers.Order do
 	assert(current.Speed>previous.Speed and current.Price==previous.Price*8)
 	assert(Farmers.SlotCost(i-1)>Farmers.SlotCost(i-2))
 end
+-- Twenty slots, each dearer than the last, the step growing after the sixth.
+assert(Farmers.MaxSlots==20 and Farmers.MaxRank==19)
+for rank=1,Farmers.MaxRank-1 do
+	assert(Farmers.SlotCost(rank)>Farmers.SlotCost(rank-1))
+	if rank>=2 then assert(Farmers.SlotCost(rank)/Farmers.SlotCost(rank-1)>=Farmers.SlotCost(rank-1)/Farmers.SlotCost(rank-2)) end
+end
+assert(Farmers.SlotCost(4)==243 and Farmers.SlotCost(5)==1215 and Farmers.SlotCost(18)<1e15)
 
 local sources={WateringCanUses={Duration=60,Multiplier=2},LargeWateringCanUses={Duration=180,Multiplier=2.5}}
 local small,large=sources.WateringCanUses,sources.LargeWateringCanUses

@@ -1,3 +1,7 @@
+## 30 November 2026 - Twenty farmer slots
+
+- The Rebirth shop's Farmers page now sells slots up to 20 active farmers (`FarmerCatalog.MaxSlots`, `MaxRank` 19; it was one per farmer type, six). Prices in Rebirth Tokens: the first five extra slots keep 3, 9, 27, 81, 243; after that each costs five times the one before (1,215, 6,075 ... about 1.5 trillion for the twentieth). You can hire several of the same type to fill them (hire prices already rise with each one). Saves keep their slots; up to 20 of one type are now kept on load (was 6). Not seen in Studio.
+
 ## 30 November 2026 - Christmas Gem Tree rebuilt
 
 - `ChristmasGemTree.lua` is a new model: a 25.5-stud spruce on a red and gold tree skirt, with a dark inner core, about twelve layers of drooping boughs in three greens with snow tips, a three-turn gold garland, 26 reflective baubles and a glowing two-plane five-pointed star with a point light. 48 cut gems (glass with a neon core, in six colours, larger low down) sit on the outside of the boughs and ripen from tiny buds in place.
