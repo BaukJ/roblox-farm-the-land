@@ -1,3 +1,7 @@
+## 30 November 2026 - Orb button
+
+- Holding a village teleport orb no longer teleports on any click: `Mining.client` skips the Tool click hook for `TeleportCrystalTool`. Keyboard players get a "Teleport [E]" button where Plant/Harvest sits (touch players keep the Teleport action button); E still works. The same change is applied to Mining Valley's `Mining.client`, which gains its own `OrbActionButton` (Mining.client is a game file, not core).
+
 ## 30 November 2026 - Bread and drinks on the toolbelt
 
 - Core `ToolbeltRules` gave Farm a short supply list (orbs, super-boosts and cans), so bread and energy drinks never filled a toolbelt slot. When a game has both `Energy` and `Consumables`, Bread, EnergyDrinks and HotChocolates join the list: buying them now fills an empty slot like other items, and they can be dragged and equipped from the Bag. Mining Valley is unchanged (it already had them).

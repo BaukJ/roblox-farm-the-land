@@ -141,8 +141,11 @@ local function useEquippedAction()
  remotes.ShopRequest:FireServer(action.Request)
 end
 local activations={}
+-- The orb only teleports from its own button (or E), never from a stray click.
+local buttonOnly={TeleportCrystalTool=true}
 local function trackTool(tool)
  if not tool:IsA("Tool") or not actionFor(tool) or activations[tool] then return end
+ for attribute in buttonOnly do if tool:GetAttribute(attribute)==true then return end end
  activations[tool]=tool.Activated:Connect(function()
   if availableAction()==actionFor(tool) then useEquippedAction() end
  end)
@@ -270,7 +273,7 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or "Mine"
  if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
- local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction or toolAction==clearAction) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction or toolAction==clearAction or toolAction==toolActions.TeleportCrystalTool) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  UI.TouchAction(ContextActionService,"MineOre",78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
  if farmButton then
   farmButton.Visible=desktopFarm==true
