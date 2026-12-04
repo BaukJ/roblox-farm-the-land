@@ -68,17 +68,18 @@ player:GetAttributeChangedSignal("ConsumedSequence"):Connect(function()
    end)
   end
   if kind=="Bread" or kind=="SuperBoost" then
-   cue("Bite",.32);cue("Chew",.57)
+   cue("BreadChew",.3)
   else
-   cue("Sip",.31);cue("Swallow",.49)
+   cue("Gulp",.42)
   end
  end)
 end)
 RunService.RenderStepped:Connect(function()
  local c=current;if not c then return end
  local elapsed=os.clock()-c.Start
- if elapsed>=1.4 or not c.Head.Parent or c.Humanoid.Health<=0 then stop();return end
- local lift=math.clamp(elapsed/.35,0,1)*math.clamp((1.4-elapsed)/.3,0,1)
+ local length=c.Kind=="EnergyDrink" and 1.8 or 1.4
+ if elapsed>=length or not c.Head.Parent or c.Humanoid.Health<=0 then stop();return end
+ local lift=math.clamp(elapsed/.35,0,1)*math.clamp((length-elapsed)/.3,0,1)
  lift=lift*lift*(3-2*lift)
  for _,joint in c.Joints do
   local angle=math.rad(joint.Part.Name=="RightElbow" and -55 or 100)*lift
@@ -92,14 +93,32 @@ RunService.RenderStepped:Connect(function()
   for _,entry in c.Parts do entry.Part.CFrame=cup*entry.Offset end
   return
  end
+ if c.Kind=="EnergyDrink" then
+  -- The can comes up upright, its lid meets the lips, then it tips back so the base rises while you drink.
+  local tilt=math.clamp((elapsed-.3)/.35,0,1)*math.clamp((length-.35-elapsed)/.3,0,1)
+  tilt=tilt*tilt*(3-2*tilt)
+  local gulp=math.sin(math.max(0,elapsed-.65)*9)*.05*tilt
+  local angle=math.rad(108)*tilt+gulp
+  local head=c.Head.CFrame
+  local lid=head.UpVector*math.cos(angle)-head.LookVector*math.sin(angle)
+  local lips=head*CFrame.new(0,-.33,-.62)
+  local centre=lips.Position-lid*.68
+  local start=rest.Position
+  local position=start:Lerp(centre,lift)
+  local direction=(Vector3.yAxis:Lerp(lid,lift)).Unit
+  local side=head.RightVector
+  local frame=CFrame.fromMatrix(position,direction,side:Cross(direction),side)
+  for _,entry in c.Parts do entry.Part.CFrame=frame*entry.Offset end
+  return
+ end
  local pose=rest:Lerp(mouth,lift)
  local bob=math.sin(elapsed*18)*.04*lift
- pose=pose*CFrame.new(0,bob,0)*(c.Kind=="EnergyDrink" and CFrame.Angles(0,0,math.rad(90))*CFrame.Angles(0,0,-.5*lift) or CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0))
+ pose=pose*CFrame.new(0,bob,0)*CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0)
  for _,entry in c.Parts do entry.Part.CFrame=pose*entry.Offset end
- -- Tiny golden crumbs / blue bubbles make the mouthful visible even on a small screen.
+ -- Tiny golden crumbs or sugar sparkles make the mouthful visible even on a small screen.
  if elapsed>.4 and elapsed<1.05 and math.floor(elapsed*16)~=(c.Puff or -1) then
   c.Puff=math.floor(elapsed*16)
-  local p=Instance.new("Part");p.Name=c.Kind=="Bread" and "Bread crumb" or c.Kind=="SuperBoost" and "Sugar sparkle" or "Drink bubble";p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind=="Bread" and Color3.fromRGB(232,178,99) or c.Kind=="SuperBoost" and Color3.fromRGB(255,214,220) or Color3.fromRGB(139,211,255);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
+  local p=Instance.new("Part");p.Name=c.Kind=="Bread" and "Bread crumb" or "Sugar sparkle";p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind=="Bread" and Color3.fromRGB(232,178,99) or Color3.fromRGB(255,214,220);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
   game:GetService("TweenService"):Create(p,TweenInfo.new(.3),{Transparency=1,Position=p.Position+Vector3.new(.1,-.3,0)}):Play()
   game:GetService("Debris"):AddItem(p,.35)
  end

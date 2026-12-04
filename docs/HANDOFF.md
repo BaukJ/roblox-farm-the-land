@@ -1,3 +1,8 @@
+## 30 November 2026 - Drinking and eating
+
+- Energy drink animation (`core/Consume.client`): the can rises upright, its lid meets the lips, then it tips back about 108 degrees so the base rises, with a gentle gulping sway, and lowers again (1.8 s). It used to be held sideways at the mouth with the bread's chewing bob and blue bubbles. Bread, super-boosts and hot chocolate keep their motions.
+- Sounds: bread and super-boosts play "Apple Chew 1" (bite and chew, 9113138343), and energy drinks and hot chocolate play "Drinking Cu Gulping 4" (soda-can gulps, 9114171957), both from Roblox's Pro Sound Effects library, usable in every experience (`Audio` cues `BreadChew` and `Gulp`). The old cues were short slices of bundled footstep and splash samples that were inaudible or unlike drinking. Not heard in Studio; the core change also reaches Mining Valley.
+
 ## 30 November 2026 - Orb button
 
 - Holding a village teleport orb no longer teleports on any click: `Mining.client` skips the Tool click hook for `TeleportCrystalTool`. Keyboard players get a "Teleport [E]" button where Plant/Harvest sits (touch players keep the Teleport action button); E still works. The same change is applied to Mining Valley's `Mining.client`, which gains its own `OrbActionButton` (Mining.client is a game file, not core).

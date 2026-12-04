@@ -26,6 +26,9 @@ local samples={
  SnowballThrow={"rbxasset://sounds/action_falling.ogg",.42,1.7},
  SnowballSplat={"rbxasset://sounds/impact_water.mp3",.5,1.45},
  ElfStartle={"rbxasset://sounds/ouch.ogg",.45,1.65},
+ -- Recorded foley from Roblox's Pro Sound Effects library (free for every experience).
+ Gulp={"rbxassetid://9114171957",.75,1.05,1.35},
+ BreadChew={"rbxassetid://9113138343",.7,.92,1.25,{2,0,-5}},
 }
 function Audio.Play(cue,parent)
  local d=samples[cue];if not d then return end

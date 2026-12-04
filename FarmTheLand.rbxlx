@@ -65,6 +65,9 @@ local samples={
  SnowballThrow={&quot;rbxasset://sounds/action_falling.ogg&quot;,.42,1.7},
  SnowballSplat={&quot;rbxasset://sounds/impact_water.mp3&quot;,.5,1.45},
  ElfStartle={&quot;rbxasset://sounds/ouch.ogg&quot;,.45,1.65},
+ -- Recorded foley from Roblox&apos;s Pro Sound Effects library (free for every experience).
+ Gulp={&quot;rbxassetid://9114171957&quot;,.75,1.05,1.35},
+ BreadChew={&quot;rbxassetid://9113138343&quot;,.7,.92,1.25,{2,0,-5}},
 }
 function Audio.Play(cue,parent)
  local d=samples[cue];if not d then return end
@@ -19715,17 +19718,18 @@ player:GetAttributeChangedSignal(&quot;ConsumedSequence&quot;):Connect(function(
    end)
   end
   if kind==&quot;Bread&quot; or kind==&quot;SuperBoost&quot; then
-   cue(&quot;Bite&quot;,.32);cue(&quot;Chew&quot;,.57)
+   cue(&quot;BreadChew&quot;,.3)
   else
-   cue(&quot;Sip&quot;,.31);cue(&quot;Swallow&quot;,.49)
+   cue(&quot;Gulp&quot;,.42)
   end
  end)
 end)
 RunService.RenderStepped:Connect(function()
  local c=current;if not c then return end
  local elapsed=os.clock()-c.Start
- if elapsed&gt;=1.4 or not c.Head.Parent or c.Humanoid.Health&lt;=0 then stop();return end
- local lift=math.clamp(elapsed/.35,0,1)*math.clamp((1.4-elapsed)/.3,0,1)
+ local length=c.Kind==&quot;EnergyDrink&quot; and 1.8 or 1.4
+ if elapsed&gt;=length or not c.Head.Parent or c.Humanoid.Health&lt;=0 then stop();return end
+ local lift=math.clamp(elapsed/.35,0,1)*math.clamp((length-elapsed)/.3,0,1)
  lift=lift*lift*(3-2*lift)
  for _,joint in c.Joints do
   local angle=math.rad(joint.Part.Name==&quot;RightElbow&quot; and -55 or 100)*lift
@@ -19739,14 +19743,32 @@ RunService.RenderStepped:Connect(function()
   for _,entry in c.Parts do entry.Part.CFrame=cup*entry.Offset end
   return
  end
+ if c.Kind==&quot;EnergyDrink&quot; then
+  -- The can comes up upright, its lid meets the lips, then it tips back so the base rises while you drink.
+  local tilt=math.clamp((elapsed-.3)/.35,0,1)*math.clamp((length-.35-elapsed)/.3,0,1)
+  tilt=tilt*tilt*(3-2*tilt)
+  local gulp=math.sin(math.max(0,elapsed-.65)*9)*.05*tilt
+  local angle=math.rad(108)*tilt+gulp
+  local head=c.Head.CFrame
+  local lid=head.UpVector*math.cos(angle)-head.LookVector*math.sin(angle)
+  local lips=head*CFrame.new(0,-.33,-.62)
+  local centre=lips.Position-lid*.68
+  local start=rest.Position
+  local position=start:Lerp(centre,lift)
+  local direction=(Vector3.yAxis:Lerp(lid,lift)).Unit
+  local side=head.RightVector
+  local frame=CFrame.fromMatrix(position,direction,side:Cross(direction),side)
+  for _,entry in c.Parts do entry.Part.CFrame=frame*entry.Offset end
+  return
+ end
  local pose=rest:Lerp(mouth,lift)
  local bob=math.sin(elapsed*18)*.04*lift
- pose=pose*CFrame.new(0,bob,0)*(c.Kind==&quot;EnergyDrink&quot; and CFrame.Angles(0,0,math.rad(90))*CFrame.Angles(0,0,-.5*lift) or CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0))
+ pose=pose*CFrame.new(0,bob,0)*CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0)
  for _,entry in c.Parts do entry.Part.CFrame=pose*entry.Offset end
- -- Tiny golden crumbs / blue bubbles make the mouthful visible even on a small screen.
+ -- Tiny golden crumbs or sugar sparkles make the mouthful visible even on a small screen.
  if elapsed&gt;.4 and elapsed&lt;1.05 and math.floor(elapsed*16)~=(c.Puff or -1) then
   c.Puff=math.floor(elapsed*16)
-  local p=Instance.new(&quot;Part&quot;);p.Name=c.Kind==&quot;Bread&quot; and &quot;Bread crumb&quot; or c.Kind==&quot;SuperBoost&quot; and &quot;Sugar sparkle&quot; or &quot;Drink bubble&quot;;p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind==&quot;Bread&quot; and Color3.fromRGB(232,178,99) or c.Kind==&quot;SuperBoost&quot; and Color3.fromRGB(255,214,220) or Color3.fromRGB(139,211,255);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
+  local p=Instance.new(&quot;Part&quot;);p.Name=c.Kind==&quot;Bread&quot; and &quot;Bread crumb&quot; or &quot;Sugar sparkle&quot;;p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind==&quot;Bread&quot; and Color3.fromRGB(232,178,99) or Color3.fromRGB(255,214,220);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
   game:GetService(&quot;TweenService&quot;):Create(p,TweenInfo.new(.3),{Transparency=1,Position=p.Position+Vector3.new(.1,-.3,0)}):Play()
   game:GetService(&quot;Debris&quot;):AddItem(p,.35)
  end
