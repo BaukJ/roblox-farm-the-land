@@ -426,7 +426,9 @@ function UI.Preview(parent,kind,color,variant)
  if kind=="CandyCrop" then
   local crop=require(script.Parent.FarmCatalog).Crops[variant]
   local model=Instance.new("Model",viewport)
-  require(script.Parent.CandyCaneModel).Plant(model,crop,CFrame.new())
+  -- A game can give a seasonal crop its own model module, named after the crop.
+  local own=variant and script.Parent:FindFirstChild(variant)
+  if own and own:IsA("ModuleScript") then require(own).Plant(model,crop,CFrame.new()) else require(script.Parent.CandyCaneModel).Plant(model,crop,CFrame.new()) end
   fitPreview(model,Vector3.new(.32,.3,1).Unit)
  elseif kind=="CandyCane" then
   local model=Instance.new("Model",viewport)

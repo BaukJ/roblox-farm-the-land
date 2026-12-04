@@ -96,7 +96,7 @@ end
 
 local gemTreeModel=roblox.Instance.new("Model")
 christmasTree.Plant(gemTreeModel,catalog.Crops.ChristmasGemTree,frame)
-local fruit,snow=0,0
+local fruit,snow,hulls,solid=0,0,0,0
 local lowest,highest=math.huge,-math.huge
 local minX,maxX,minZ,maxZ=math.huge,-math.huge,math.huge,-math.huge
 for _,part in gemTreeModel:GetChildren() do
@@ -114,8 +114,23 @@ for _,part in gemTreeModel:GetChildren() do
 	lowest=math.min(lowest,pos.Y-half.Y);highest=math.max(highest,pos.Y+half.Y)
 	minX=math.min(minX,pos.X-half.X);maxX=math.max(maxX,pos.X+half.X)
 	minZ=math.min(minZ,pos.Z-half.Z);maxZ=math.max(maxZ,pos.Z+half.Z)
-	assert(not part.CanCollide and not part.CanTouch and not part.CanQuery)
+	if part.Name=="Hull" then
+		hulls+=1
+		assert(part.CanCollide and part.CanQuery and part.Transparency==1 and part:GetAttribute("GemTreeHull"),"the hull is solid and hidden")
+	elseif part.CanCollide then
+		solid+=1
+	else
+		assert(not part.CanTouch and not part.CanQuery)
+	end
+	if part.Name=="Fruit" and not part:GetAttribute("FruitDetail") then
+		-- Every gem sits outside the hull so it can fall clear of the tree.
+		local p=part:GetAttribute("FruitPivot")
+		local flat=math.sqrt((p.X-frame.Position.X)^2+(p.Z-frame.Position.Z)^2)
+		local hullRadius=p.Y-frame.Position.Y<8 and 7.4 or christmasTree.Radius(math.ceil((p.Y-frame.Position.Y-8)/3)*3+8)*.92
+		assert(flat-part.Size.X*.71>hullRadius-.05,"gem clear of the hull")
+	end
 end
+assert(hulls>=5 and solid==1,"a hidden hull and the trunk make the tree solid")
 assert(fruit>=50 and snow>=15 and highest-lowest>24.4 and math.min(maxX-minX,maxZ-minZ)>16,
 	"Christmas Gem Tree needs visible gems, snow, width and twice the height")
 

@@ -1,3 +1,11 @@
+## 30 November 2026 - Christmas Gem Tree rebuilt
+
+- `ChristmasGemTree.lua` is a new model: a 25.5-stud spruce on a red and gold tree skirt, with a dark inner core, about twelve layers of drooping boughs in three greens with snow tips, a three-turn gold garland, 26 reflective baubles and a glowing two-plane five-pointed star with a point light. 48 cut gems (glass with a neon core, in six colours, larger low down) sit on the outside of the boughs and ripen from tiny buds in place.
+- Solid: the trunk and a hidden stepped hull (`Hull` parts, attribute `GemTreeHull`) collide. The bottom step is 8 studs tall, more than a jump, so the tree cannot be climbed. Every gem sits clear of the hull (checked in `CropModels`).
+- Harvest: the server tags the effect "Gem"; gems fall as glassy cut stones, and when they meet the hull they bounce outwards off it with a small chime instead of dropping into it, then land on the ground, settle and fade over three seconds.
+- Icon: core `UI.Preview` "CandyCrop" now uses a crop's own model module when one is named after it (here `ChristmasGemTree`), so the tree shows in Jingles' shop and the Bag.
+- Not seen in Studio: the tree's look, the bounce, the shop icon. About 430 parts per tree.
+
 ## 30 November 2026 - Drinking and eating
 
 - Energy drink animation (`core/Consume.client`): the can rises upright, its lid meets the lips, then it tips back about 108 degrees so the base rises, with a gentle gulping sway, and lowers again (1.8 s). It used to be held sideways at the mouth with the bread's chewing bob and blue bubbles. Bread, super-boosts and hot chocolate keep their motions.

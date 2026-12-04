@@ -150,8 +150,14 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 		local frame,size,color=table.unpack(spec)
 		if #effects>=180 then break end
 		local part=Instance.new("Part")
-		part.Name=tree and "Falling fruit" or "Falling grain"
-		part.Shape=Enum.PartType.Ball
+		local gem=tree=="Gem"
+		part.Name=gem and "Falling gem" or tree and "Falling fruit" or "Falling grain"
+		if gem then
+			part.Material=Enum.Material.Glass
+			part.Reflectance=.25
+		else
+			part.Shape=Enum.PartType.Ball
+		end
 		part.Size=size
 		part.Color=color
 		part.CFrame=frame
@@ -165,24 +171,26 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 		local sideways=direction.Magnitude>.01 and direction.Unit or Vector3.xAxis
 		table.insert(effects,{
 			Part=part,Position=frame.Position,Rotation=frame.Rotation,
-			Velocity=sideways*rng:NextNumber(1.3,3.3)+Vector3.yAxis*rng:NextNumber(.2,1.8),
+			Velocity=sideways*(gem and rng:NextNumber(3,6) or rng:NextNumber(1.3,3.3))+Vector3.yAxis*rng:NextNumber(.2,1.8),
+			Gem=gem,Life=gem and 3 or 1.65,Fade=gem and 2.2 or 1.05,
 			Spin=Vector3.new(rng:NextNumber(-5,5),rng:NextNumber(-4,4),rng:NextNumber(-6,6)),
 			Radius=math.min(size.X,size.Y,size.Z)*.5,Age=0,
 			Land=function()
 				if landed then return end
 				landed=true
-				soundAt(center,tree and "FarmFruitFall" or "OreScatter")
+				soundAt(center,gem and "CoinPickup" or tree and "FarmFruitFall" or "OreScatter")
 			end,
 		})
 	end
 end)
 
+local lastChime=0
 Run.RenderStepped:Connect(function(dt)
 	dt=math.min(dt,.05)
 	for i=#effects,1,-1 do
 		local effect=effects[i]
 		effect.Age+=dt
-		if effect.Age>=1.65 then
+		if effect.Age>=effect.Life then
 			effect.Part:Destroy()
 			table.remove(effects,i)
 			continue
@@ -192,6 +200,18 @@ Run.RenderStepped:Connect(function(dt)
 			local move=effect.Velocity*dt
 			local position=effect.Position+move
 			local hit=workspace:Raycast(effect.Position,move-Vector3.yAxis*effect.Radius,ground)
+			-- Gems that meet the Christmas tree bounce off it, outwards, and carry on falling.
+			if hit and hit.Instance:GetAttribute("GemTreeHull") then
+				local normal=hit.Normal
+				local reflected=effect.Velocity-2*effect.Velocity:Dot(normal)*normal
+				local outward=Vector3.new(effect.Position.X-center.X,0,effect.Position.Z-center.Z)
+				outward=outward.Magnitude>.01 and outward.Unit or Vector3.xAxis
+				effect.Velocity=reflected*.45+outward*rng:NextNumber(3,5)+Vector3.yAxis*rng:NextNumber(1.5,3.5)
+				effect.Position=hit.Position+normal*(effect.Radius+.05)
+				effect.Part.CFrame=CFrame.new(effect.Position)*effect.Rotation
+				if os.clock()-lastChime>.09 then lastChime=os.clock();soundAt(effect.Position,"CoinPickup") end
+				continue
+			end
 			if hit and effect.Velocity.Y<0 then
 				position=hit.Position+hit.Normal*effect.Radius
 				effect.Land()
@@ -208,7 +228,7 @@ Run.RenderStepped:Connect(function(dt)
 			effect.Rotation*=CFrame.Angles(effect.Spin.X*dt,effect.Spin.Y*dt,effect.Spin.Z*dt)
 			effect.Part.CFrame=CFrame.new(position)*effect.Rotation
 		end
-		effect.Part.Transparency=math.clamp((effect.Age-1.05)/.6,0,1)
+		effect.Part.Transparency=math.clamp((effect.Age-effect.Fade)/(effect.Life-effect.Fade),0,1)
 	end
 end)
 -- Water leaves the rose in an arc. Fancier cans add a shimmer at the spout, and every

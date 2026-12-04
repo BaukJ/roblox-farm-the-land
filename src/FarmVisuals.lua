@@ -105,7 +105,7 @@ function World.Harvest(farm,id)
 	for _,viewer in game.Players:GetPlayers() do
 		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
 		if root and (root.Position-center).Magnitude<65 then
-			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,candy and "Candy" or model:GetAttribute("Tree"))
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,candy and "Candy" or model:GetAttribute("GemTree") and "Gem" or model:GetAttribute("Tree"))
 		end
 	end
 end
