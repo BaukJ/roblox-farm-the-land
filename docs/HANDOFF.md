@@ -1,3 +1,7 @@
+## 30 November 2026 - Bread and drinks on the toolbelt
+
+- Core `ToolbeltRules` gave Farm a short supply list (orbs, super-boosts and cans), so bread and energy drinks never filled a toolbelt slot. When a game has both `Energy` and `Consumables`, Bread, EnergyDrinks and HotChocolates join the list: buying them now fills an empty slot like other items, and they can be dragged and equipped from the Bag. Mining Valley is unchanged (it already had them).
+
 ## 30 November 2026 - Buying under a rock: the real cause
 
 - Solid parts cannot be made invisible to rays in Roblox (CanQuery only turns off when CanCollide is off), so the rocks' `CanQuery=false` never applied. Standing on a rock, the ground ray hit the stone, which is not a plot, and the grid fallback only ran when the ray hit nothing (hence the button appearing mid-jump). `Plots.StandingTile` now runs the grid lookup whenever the ray does not land on one of the farm's plots. Earlier notes calling rocks invisible to rays were wrong.

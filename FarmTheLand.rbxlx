@@ -4675,6 +4675,10 @@ local Farm=Config.Features.Crops and require(script.Parent.FarmCatalog)
 local Belt={Limit=10,Supplies={&quot;Torches&quot;,&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;TeleportCrystals&quot;,&quot;SpannerUses&quot;,&quot;Snowballs&quot;,&quot;HotChocolates&quot;}}
 if Farm then
  Belt.Supplies={&quot;TeleportCrystals&quot;,&quot;SuperBoosts&quot;}
+ -- Energy supplies, where the game has them.
+ if Config.Features.Energy and Config.Features.Consumables then
+  for _,key in {&quot;Bread&quot;,&quot;EnergyDrinks&quot;,&quot;HotChocolates&quot;} do table.insert(Belt.Supplies,key) end
+ end
  for _,key in Config.FarmWateringBagOrder do table.insert(Belt.Supplies,key) end
 end
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
