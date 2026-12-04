@@ -8,8 +8,12 @@ local seed,produce="Seed:"..grain,"Produce:"..grain
 stock[seed]={Value=3};stock[produce]={Value=2}
 local slots,suppressed=Belt.Reconcile(p,Belt.Decode(nil),{})
 assert(slots[1]==seed and slots[2]==produce,"Seeds, then plantable produce, fill the belt first")
-assert(slots[3]=="TeleportCrystals" and slots[4]=="WateringCanUses" and slots[5]=="","Then the game's own supplies")
-assert(not table.find(slots,"Bread") and not table.find(slots,"EnergyDrinks"),"Supplies this game does not sell stay off the belt")
+assert(slots[3]=="TeleportCrystals" and slots[4]=="WateringCanUses","Then the game's own supplies")
+if Config.Features.Energy and Config.Features.Consumables then
+ assert(slots[5]=="Bread" and slots[6]=="EnergyDrinks" and slots[7]=="","Energy supplies follow when the game has energy")
+else
+ assert(slots[5]=="" and not table.find(slots,"Bread") and not table.find(slots,"EnergyDrinks"),"Supplies this game does not sell stay off the belt")
+end
 local saved=Belt.Encode(slots);assert(Belt.Encode(Belt.Decode(saved))==saved)
 local reordered=table.clone(slots);reordered[1],reordered[10]=reordered[10],reordered[1]
 slots,suppressed=Belt.Edit(p,slots,suppressed,reordered)
