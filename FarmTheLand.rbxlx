@@ -23247,14 +23247,12 @@ if Config.FarmMode then
    endFarmAction()
   end
  end)
- purchasePriceLabel=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(132,30),UDim2.new(),17)
+ purchasePriceLabel=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(132,26),UDim2.new(),15)
  purchasePriceLabel.Name=&quot;FarmPurchasePrice&quot;
  purchasePriceLabel.AnchorPoint=Vector2.new(.5,.5)
- purchasePriceLabel.BackgroundColor3=Color3.fromRGB(35,42,48)
- purchasePriceLabel.BackgroundTransparency=.12
+ purchasePriceLabel.BackgroundTransparency=1
  purchasePriceLabel.Font=Enum.Font.GothamBold
- purchasePriceLabel.TextStrokeTransparency=.65
- local priceCorner=Instance.new(&quot;UICorner&quot;);priceCorner.CornerRadius=UDim.new(0,8);priceCorner.Parent=purchasePriceLabel
+ purchasePriceLabel.TextStrokeTransparency=1
  purchasePriceLabel.Visible=false
  purchaseButton=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-54),function()
   local action=availableAction()
@@ -23365,29 +23363,34 @@ RunService.RenderStepped:Connect(function()
  end
  if purchaseButton then
   local desktop=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
-  purchaseButton.Position=UDim2.new(1,-26,1,-54)
+  purchaseButton.Position=UDim2.new(1,-26,1,-70)
   local buying=toolAction==buyPlotAction or toolAction==clearAction
   purchaseButton.Visible=buying and desktop
   if buying then
-   if toolAction==clearAction and clearAction.Cost then
-    purchaseButton.Size=UDim2.fromOffset(150,44)
-    purchaseButton.Text=&quot;Clear &quot;..UI.GemText(clearAction.Cost,(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;clearAction.Cost)..&quot; [E]&quot;
-   else purchaseButton.Size=UDim2.fromOffset(108,44);purchaseButton.Text=&quot;Buy [E]&quot; end
+   purchaseButton.Size=UDim2.fromOffset(108,44)
+   purchaseButton.Text=toolAction==clearAction and &quot;Clear [E]&quot; or &quot;Buy [E]&quot;
    purchaseButton.BackgroundColor3=UI.Colors.Row
   end
   local plotPrice=player:GetAttribute(&quot;FarmPlotPrice&quot;)
-  local cash=player:FindFirstChild(&quot;leaderstats&quot;) and player.leaderstats:FindFirstChild(&quot;Cash&quot;)
+  local clearPrice=toolAction==clearAction and clearAction.Cost
   local showPlotPrice=toolAction==buyPlotAction and plotPrice~=nil
-  purchasePriceLabel.Visible=showPlotPrice
-  if showPlotPrice then
-   purchasePriceLabel.Text=&quot;◉ &quot;..FarmCatalog.FormatCoins(plotPrice)
-   purchasePriceLabel:SetAttribute(&quot;CoinShortage&quot;,not cash or cash.Value&lt;plotPrice)
+  local showClearPrice=clearPrice~=nil
+  purchasePriceLabel.Visible=showPlotPrice or showClearPrice
+  if purchasePriceLabel.Visible then
+   if showClearPrice then
+    purchasePriceLabel.Text=UI.GemText(tostring(clearPrice),false)
+    purchasePriceLabel.TextColor3=UI.Colors.Gems
+   else
+    purchasePriceLabel.Text=&quot;◉ &quot;..FarmCatalog.FormatCoins(plotPrice)
+    purchasePriceLabel.TextColor3=Color3.fromRGB(244,198,93)
+   end
+   purchasePriceLabel:SetAttribute(&quot;CoinShortage&quot;,false)
    local priceAnchor
    if desktop then priceAnchor=purchaseButton
    else priceAnchor=ContextActionService:GetButton(&quot;FarmPurchase&quot;) end
    if priceAnchor then
     local centre=priceAnchor.AbsolutePosition+priceAnchor.AbsoluteSize/2
-    local offset=desktop and Vector2.new(-116,0) or Vector2.new(0,48)
+    local offset=Vector2.new(0,46)
     local inset=GuiService:GetGuiInset()
     purchasePriceLabel.Position=UDim2.fromOffset(centre.X+offset.X-inset.X,centre.Y+offset.Y-inset.Y)
    end

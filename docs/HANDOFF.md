@@ -1585,5 +1585,5 @@ RunFarm, RunCore and Build passed. Source synchronization into the existing Farm
 
 ## 5 December 2026 - Touch controls around Jump
 
-- Roblox's Jump button keeps its built-in position. On touch, Harvest/Plant/Water sits northwest of it, Run sits north, and Buy/Clear sits west. The purchase action title is set on first display; Buy shows the current plot price with a coin icon next to the button.
-- The corrected place is saved in Studio as version 207. The touch device preview was unavailable in the current Studio setup, so verify the arc and price label on a phone after publishing.
+- Roblox's Jump button keeps its built-in position. On touch, Harvest/Plant/Water sits northwest of it, Run sits north, and Buy/Clear sits west. The purchase action title is set on first display. Buy and Clear prices appear below the action in gold (coins) or green (Gems), with a currency icon and no background box.
+- The corrected place is saved in Studio as version 210. The touch device preview was unavailable in the current Studio setup, so verify the arc and price label on a phone after publishing.
