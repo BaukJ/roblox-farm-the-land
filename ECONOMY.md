@@ -149,3 +149,5 @@ Farm rocks: each ledge has one covered square for every six plots (rounded up); 
 Farm energy: running drains it, benches restore it ten times faster; Endurance and Recovery are coin upgrades beside Bag and Run; Bread costs 200 coins and an Energy drink 100 Gems at the Items stall.
 
 Farmer slots (Rebirth shop): up to 20 active farmers. Extra slots cost 3, 9, 27, 81, 243 Rebirth Tokens, then five times more each (1,215 ... about 1.5 trillion for the twentieth).
+
+Farm upgrade curves (5 December 2026): Run starts at 150 coins and grows exponentially to about 2e29 for rank 30, roughly the Eclipse Tree price. Endurance starts at 250 and reaches about 1e23 at rank 45; Recovery starts at 250 and reaches about 1e22 at rank 20. Bag capacity starts at 120 and reaches about 1e24 at rank 10. Final Endurance, Recovery and Bag ranks are aimed at late regular trees, so the Eclipse Tree is not required for them. Run speed has a saved 25–100% limiter in Settings, default 100%, in 5% steps; it never slows below walking speed.

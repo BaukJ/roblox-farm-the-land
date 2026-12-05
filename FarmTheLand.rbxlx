@@ -300,6 +300,7 @@ Config.Torch={Price=1000,Coal=10,HeldSeconds=300,PlacedMultiplier=5,Lifetime=150
 -- new game turns capabilities on in its own Config.lua and never needs a new mode flag in core.
 -- Defaults describe the mining game.
 Config.Features={
+ RunSpeedLimit=false,
  -- Sprint energy, the energy bar, bread, drinks and benches that restore energy.
  Energy=true,
  -- Bread, energy drinks, hot chocolate and orbs held in the bag and collected from the item shop.
@@ -908,7 +909,7 @@ local farm={
 for key,value in farm do Config[key]=value end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
- Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,
+ Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.Terms.Worker=&quot;farmer&quot;
@@ -948,12 +949,12 @@ for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
 end
-Config.Upgrades.BagCapacity.Price=120
+Config.Upgrades.BagCapacity.Price=120;Config.Upgrades.BagCapacity.PriceGrowth=(1e24/120)^(1/9)
 -- Second bag ranks cost Gems from 500 to 30,000.
 Config.Upgrades.BagCapacity.GemRankPrices={500,1000,2000,4000,6000,10000,15000,20000,25000,30000}
-Config.Upgrades.Run.Price=150
-Config.Upgrades.Endurance.Price=250
-Config.Upgrades.Recovery.Price=250
+Config.Upgrades.Run.Price=150;Config.Upgrades.Run.PriceGrowth=(2e29/150)^(1/29)
+Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(1e23/250)^(1/44)
+Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(1e22/250)^(1/19)
 Config.Upgrades.Endurance.Description=&quot;Farm and run for longer.&quot;
 Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 return Config
@@ -3958,7 +3959,9 @@ end
 function Progression.Recovery(player) return Config.Energy.Regen*(1+math.clamp(Progression.Level(player,&quot;Recovery&quot;),0,20)/2)^1.5*Progression.CrownSpeed(player) end
 function Progression.RunSpeed(player)
  local level=Progression.Level(player,&quot;Run&quot;)
- return (level&gt;0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed)*Progression.CrownRunSpeed(player)*Progression.TravelMultiplier(player)
+ local speed=(level&gt;0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed)*Progression.CrownRunSpeed(player)*Progression.TravelMultiplier(player)
+ if Config.Features.RunSpeedLimit then speed=math.max(Progression.WalkSpeed(player),speed*(math.clamp(player:GetAttribute(&quot;RunSpeedLimit&quot;) or 100,25,100)/100)) end
+ return speed
 end
 return Progression
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">QuestRules</string><ProtectedString name="Source">local Config=require(script.Parent.Config)
@@ -14536,6 +14539,8 @@ function Codec.Capture(player)
  end
  data.AutoMineEnabled=player:GetAttribute(&quot;AutoMineEnabled&quot;)==true
  data.AutoRunEnabled=player:GetAttribute(&quot;AutoRunEnabled&quot;)==true
+ local speedLimit=player:GetAttribute(&quot;RunSpeedLimit&quot;)
+ data.RunSpeedLimit=typeof(speedLimit)==&quot;number&quot; and math.clamp(math.floor(speedLimit/5+.5)*5,25,100) or 100
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute(&quot;BenchVisits&quot;) or 0)
  data.ChecklistStep=player:GetAttribute(&quot;ChecklistStep&quot;) or 1
@@ -14784,6 +14789,8 @@ function Codec.Apply(player,data)
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
  end
  for _,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do player:SetAttribute(id..&quot;Enabled&quot;,data[id..&quot;Enabled&quot;]==true and (player:GetAttribute(id) or 0)&gt;0 and (id~=&quot;AutoRun&quot; or (player:GetAttribute(&quot;Run&quot;) or 0)&gt;0)) end
+ player:SetAttribute(&quot;RunSpeedLimitEnabled&quot;,Config.Features.RunSpeedLimit==true)
+ player:SetAttribute(&quot;RunSpeedLimit&quot;,Config.Features.RunSpeedLimit and (typeof(data.RunSpeedLimit)==&quot;number&quot; and math.clamp(math.floor(data.RunSpeedLimit/5+.5)*5,25,100) or 100) or 100)
  if data.Version==1 then
   for _,kind in ipairs(Config.PickaxeOrder) do
    if kind==&quot;Wooden&quot; or owned[kind]==true then
@@ -16578,7 +16585,14 @@ task.spawn(function()
 end)
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SettingsService</string><ProtectedString name="Source">local Settings={}
 function Settings.Set(player,id,enabled)
- if player:GetAttribute(&quot;ProfileReady&quot;)~=true or (id~=&quot;AutoMine&quot; and id~=&quot;AutoRun&quot;) or typeof(enabled)~=&quot;boolean&quot; then return false end
+ if player:GetAttribute(&quot;ProfileReady&quot;)~=true then return false end
+ if id==&quot;RunSpeedLimit&quot; then
+  if player:GetAttribute(&quot;RunSpeedLimitEnabled&quot;)~=true or typeof(enabled)~=&quot;number&quot; or enabled%5~=0 or enabled&lt;25 or enabled&gt;100 then return false end
+  if player:GetAttribute(id)==enabled then return false end
+  player:SetAttribute(id,enabled)
+  return true
+ end
+ if (id~=&quot;AutoMine&quot; and id~=&quot;AutoRun&quot;) or typeof(enabled)~=&quot;boolean&quot; then return false end
  if (player:GetAttribute(id) or 0)&lt;1 or id==&quot;AutoRun&quot; and (player:GetAttribute(&quot;Run&quot;) or 0)&lt;1 then return false end
  if player:GetAttribute(id..&quot;Enabled&quot;)==enabled then return false end
  player:SetAttribute(id..&quot;Enabled&quot;,enabled)
@@ -22941,6 +22955,7 @@ local harvestAction={Title=&quot;Harvest&quot;,Request=&quot;FarmHarvest&quot;}
 local waterAction={Title=&quot;Water&quot;,Request=&quot;FarmWater&quot;}
 local buyPlotAction={Title=&quot;Buy plot&quot;,Request=&quot;FarmPlot&quot;}
 local clearAction={Title=&quot;Clear&quot;,Request=&quot;FarmClear&quot;}
+local selectedFarmAction,nextFarmAction=nil,0
 local rockModels,rockFarm={},nil
 local function trackRocks(farm)
  if rockFarm==farm then return end
@@ -23003,6 +23018,11 @@ end
 local function useEquippedAction()
  local action=availableAction()
  if not action or Input:GetFocusedTextBox() or os.clock()&lt;nextToolUse then return end
+ if FarmPlots and (action==plantAction or action==harvestAction or action==waterAction) then
+  selectedFarmAction=selectedFarmAction==action and nil or action
+  if selectedFarmAction then nextFarmAction=0 end
+  return
+ end
  nextToolUse=os.clock()+.35
  if action==toolActions.SnowballTool then
   remotes.MiningRequest:FireServer(&quot;ThrowSnowball&quot;)
@@ -23088,11 +23108,26 @@ local function autoEligible(wall,level,pick)
   and (not ore or level&gt;=ore.RequiredLevel and Rules.BagUsed(player)&lt;Progression.Capacity(player))
 end
 local farmButton
+local purchaseButton
 if Config.FarmMode then
- farmButton=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-220),useEquippedAction)
+ farmButton=UI.Button(gui,&quot;Farm&quot;,UDim2.fromOffset(64,64),UDim2.new(1,-26,1,-224),function() end)
  farmButton.Name=&quot;FarmActionButton&quot;
  farmButton.AnchorPoint=Vector2.new(1,.5)
- farmButton.Visible=false
+ farmButton.Visible=true
+ farmButton.TextSize=12
+ local circle=Instance.new(&quot;UICorner&quot;);circle.CornerRadius=UDim.new(1,0);circle.Parent=farmButton
+ farmButton.InputBegan:Connect(function(input)
+  if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+   local action=availableAction()
+   if action==plantAction or action==harvestAction or action==waterAction then selectedFarmAction=action;nextFarmAction=0 end
+  end
+ end)
+ purchaseButton=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(64,64),UDim2.new(1,-26,1,-54),function()
+  local action=availableAction()
+  if action==buyPlotAction or action==clearAction then nextToolUse=0;useEquippedAction() end
+ end)
+ purchaseButton.Name=&quot;FarmPurchaseButton&quot;;purchaseButton.AnchorPoint=Vector2.new(1,.5);purchaseButton.TextSize=12
+ local purchaseCircle=Instance.new(&quot;UICorner&quot;);purchaseCircle.CornerRadius=UDim.new(1,0);purchaseCircle.Parent=purchaseButton
 end
 local currentActionTitle=&quot;Mine&quot;
 local snowAim=RaycastParams.new()
@@ -23159,21 +23194,32 @@ RunService.RenderStepped:Connect(function()
  elseif autoTarget and not animation and os.clock()&gt;=nextAuto then autoTarget=nil end
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or &quot;Mine&quot;
- if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle(&quot;MineOre&quot;,actionTitle) end
- local desktopFarm=farmButton and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction or toolAction==buyPlotAction or toolAction==clearAction or toolAction==toolActions.TeleportCrystalTool) and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
- UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,not desktopFarm and (toolAction~=nil or target~=nil),true)
+ local farmActionAvailable=FarmPlots and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction)
  if farmButton then
-  farmButton.Visible=desktopFarm==true
-  if desktopFarm then
-   if toolAction==clearAction and clearAction.Cost then
-    farmButton.Size=UDim2.fromOffset(150,44)
-    farmButton.Text=&quot;Clear &quot;..UI.GemText(clearAction.Cost,(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;clearAction.Cost)..&quot; [E]&quot;
-   else
-    farmButton.Size=UDim2.fromOffset(108,44)
-    farmButton.Text=actionTitle..&quot; [E]&quot;
-   end
+  local active=farmActionAvailable and selectedFarmAction==toolAction
+  farmButton.Text=toolAction and (toolAction==waterAction and &quot;Water&quot; or toolAction.Title) or &quot;Farm&quot;
+  farmButton.BackgroundColor3=active and Color3.fromRGB(63,142,112) or farmActionAvailable and Color3.fromRGB(55,69,78) or Color3.fromRGB(67,73,80)
+  farmButton.TextColor3=farmActionAvailable and Color3.new(1,1,1) or Color3.fromRGB(165,170,175)
+  farmButton.Active=farmActionAvailable==true
+  if farmActionAvailable and selectedFarmAction==toolAction and os.clock()&gt;=nextFarmAction and os.clock()&gt;=nextToolUse then
+   nextFarmAction=os.clock()+.45;nextToolUse=os.clock()+.35;remotes.ShopRequest:FireServer(toolAction.Request)
   end
  end
+ if purchaseButton then
+  purchaseButton.Position=UDim2.new(1,Input.TouchEnabled and -198 or -26,1,-54)
+  local buying=toolAction==buyPlotAction or toolAction==clearAction
+  purchaseButton.Visible=buying
+  if buying then
+   if toolAction==clearAction and clearAction.Cost then
+    purchaseButton.Text=&quot;Clear\n&quot;..UI.GemText(clearAction.Cost,(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;clearAction.Cost)..&quot;&quot;
+   else purchaseButton.Text=&quot;Buy&quot; end
+   purchaseButton.BackgroundColor3=Color3.fromRGB(63,142,112)
+  end
+ end
+ if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle(&quot;MineOre&quot;,actionTitle) end
+ local desktopFarm=farmButton and farmActionAvailable and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,not desktopFarm and (toolAction~=nil and toolAction~=plantAction and toolAction~=harvestAction and toolAction~=waterAction and toolAction~=buyPlotAction and toolAction~=clearAction or target~=nil),true)
+ if farmButton and desktopFarm then farmButton.Text=toolAction.Title..&quot; [E]&quot; end
  UI.TutorialGlow(ContextActionService:GetButton(&quot;MineOre&quot;),player:GetAttribute(&quot;ProfileReady&quot;)==true and player:GetAttribute(&quot;ChecklistStep&quot;)==2 and not toolAction and target~=nil and target:GetAttribute(&quot;OreType&quot;)==&quot;Clay&quot;)
  hint.Visible = player:GetAttribute(&quot;LocalDebugEnabled&quot;)==true and target ~= nil and target:GetAttribute(&quot;RequiredStrength&quot;)~=nil
  local showKeyboardHint = not hint.Visible and target~=nil and tool~=nil and tool:GetAttribute(&quot;PickaxeId&quot;)~=nil
@@ -23424,7 +23470,7 @@ local function close()
  gui.Enabled=false;kind=nil;player:SetAttribute(&quot;LocalGiftActive&quot;,false)
 end
 UI.DismissOutside(panel,close)
-UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(34,34),UDim2.new(1,-44,0,10),close)
+local closeButton=UI.Button(panel,&quot;×&quot;,UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),close);closeButton.Name=&quot;ClosePurchaseOffers&quot;;closeButton.TextSize=24
 local closeEvent=Instance.new(&quot;BindableEvent&quot;);closeEvent.Name=&quot;ClosePurchaseOffers&quot;;closeEvent.Parent=interface;closeEvent.Event:Connect(close)
 local function toast(message)
  local t=interface:FindFirstChild(&quot;LocalToast&quot;);if t then t:Fire(message) end
@@ -24083,6 +24129,7 @@ player.CharacterRemoving:Connect(function() show(false) end)
 local Input=game:GetService(&quot;UserInputService&quot;)
 local remotes=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(remotes.UI)
+local Config=require(remotes.Config)
 local gui=Instance.new(&quot;ScreenGui&quot;)
 gui.Name=&quot;MiningSettings&quot;;gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=75;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local panel=Instance.new(&quot;Frame&quot;)
@@ -24119,6 +24166,19 @@ end,function() end)
 local track=music:FindFirstChildOfClass(&quot;TextButton&quot;);track.Name=&quot;MusicSlider&quot;;track.Position=UDim2.new(0,24,0,48);track.Size=UDim2.new(1,-48,0,16)
 UI.Text(music,&quot;Off&quot;,UDim2.fromOffset(80,20),UDim2.fromOffset(16,72),12)
 local off=UI.Text(music,&quot;Louder&quot;,UDim2.fromOffset(80,20),UDim2.new(1,-96,0,72),12);off.TextXAlignment=Enum.TextXAlignment.Right
+local runLimitRow
+local refreshRunSlider
+if Config.Features.RunSpeedLimit then
+ runLimitRow=Instance.new(&quot;Frame&quot;);runLimitRow.Name=&quot;RunSpeedLimitRow&quot;;runLimitRow.Size=UDim2.new(1,-32,0,72);runLimitRow.Position=UDim2.fromOffset(16,164);runLimitRow.BackgroundColor3=UI.Colors.Row;runLimitRow.BorderSizePixel=0;runLimitRow.Parent=panel
+ corner:Clone().Parent=runLimitRow
+ UI.Text(runLimitRow,&quot;Run speed limit&quot;,UDim2.new(1,-100,0,28),UDim2.fromOffset(12,2),17)
+ local limitText=UI.Text(runLimitRow,&quot;100%&quot;,UDim2.fromOffset(64,28),UDim2.new(1,-76,0,2),15);limitText.Name=&quot;RunSpeedValue&quot;
+ refreshRunSlider=UI.Slider(runLimitRow,function() return 25,100,player:GetAttribute(&quot;RunSpeedLimit&quot;) or 100 end,function(value)
+  value=math.clamp(math.floor(value/5+.5)*5,25,100);limitText.Text=value..&quot;%&quot;
+  remotes.GameRequest:FireServer(&quot;Setting&quot;,&quot;RunSpeedLimit&quot;,value)
+ end,function() end)
+ local slider=runLimitRow:FindFirstChildOfClass(&quot;TextButton&quot;);slider.Name=&quot;RunSpeedSlider&quot;;slider.Position=UDim2.new(0,24,0,42);slider.Size=UDim2.new(1,-48,0,14)
+end
 local rows={}
 for index,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do
  local row=Instance.new(&quot;Frame&quot;);row.Name=id..&quot;Row&quot;;row.Size=UDim2.new(1,-32,0,76);row.BackgroundColor3=UI.Colors.Row;row.BorderSizePixel=0;row.Parent=panel
@@ -24141,21 +24201,27 @@ local function update()
  local count=0
  for _,id in {&quot;AutoMine&quot;,&quot;AutoRun&quot;} do
   local entry=rows[id];entry.Row.Visible=(player:GetAttribute(id) or 0)&gt;0
-  if entry.Row.Visible then entry.Row.Position=UDim2.fromOffset(16,170+count*86);count+=1 end
+  if entry.Row.Visible then entry.Row.Position=UDim2.fromOffset(16,(runLimitRow and 250 or 170)+count*86);count+=1 end
   local enabled=player:GetAttribute(id..&quot;Enabled&quot;)==true
   entry.Button.Text=enabled and &quot;ON&quot; or &quot;OFF&quot;
   entry.Button.BackgroundColor3=enabled and UI.Colors.Accent or Color3.fromRGB(77,87,99)
  end
  admin.Visible=player:GetAttribute(&quot;AdminEnabled&quot;)==true
+ if runLimitRow then
+  runLimitRow.Visible=true
+  local value=player:GetAttribute(&quot;RunSpeedLimit&quot;) or 100
+  runLimitRow:FindFirstChild(&quot;RunSpeedValue&quot;).Text=value..&quot;%&quot;
+  refreshRunSlider()
+ end
  -- Admins can reach Complete tutorial while the welcome card is open.
  gui.DisplayOrder=admin.Visible and 115 or 75
- admin.Position=UDim2.fromOffset(16,170+count*86)
- panel.Size=UDim2.fromOffset(400,184+count*86+(admin.Visible and 54 or 0))
+ admin.Position=UDim2.fromOffset(16,(runLimitRow and 250 or 170)+count*86)
+ panel.Size=UDim2.fromOffset(400,(runLimitRow and 258 or 184)+count*86+(admin.Visible and 54 or 0))
  if resizePanel then resizePanel() end
  cog.Visible=true
  if blocked() then close() end
 end
-for _,name in {&quot;AdminEnabled&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;AutoMineEnabled&quot;,&quot;AutoRunEnabled&quot;,&quot;ProfileReady&quot;,&quot;Teleporting&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDebugEnabled&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {&quot;AdminEnabled&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;AutoMineEnabled&quot;,&quot;AutoRunEnabled&quot;,&quot;RunSpeedLimit&quot;,&quot;ProfileReady&quot;,&quot;Teleporting&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDebugEnabled&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 player.CharacterRemoving:Connect(close)
 Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
 resizePanel=function()
@@ -25816,7 +25882,7 @@ Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
-Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;); Actions:SetPosition(&quot;Sprint&quot;,UDim2.fromScale(.2,.65))
+Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;); Actions:SetPosition(&quot;Sprint&quot;,Config.Features.Crops and UDim2.new(1,-144,1,-134) or UDim2.fromScale(.2,.65))
 Input.WindowFocusReleased:Connect(function() focused=false;set(false) end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() set(false) end)
@@ -25832,7 +25898,7 @@ if not Config.Features.Energy then
   local available=not blocked()
   if auto then set(available) elseif wasAutomatic then set(false) end
   wasAutomatic=auto
-  UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,not auto and Progression.Level(player,&quot;Run&quot;)&gt;0 and available)
+  UI.TouchAction(Actions,&quot;Sprint&quot;,144,Config.Features.Crops and 134 or 66,not auto and Progression.Level(player,&quot;Run&quot;)&gt;0 and available)
  end)
  return
 end
@@ -25920,7 +25986,7 @@ RunService.RenderStepped:Connect(function(dt)
  text.Text=(available&gt;=170 and &quot;ENERGY &quot; or &quot;&quot;)..value
  text.Position=UDim2.fromOffset(left,0);text.Size=UDim2.new(1,-(left+right+10),1,0)
  if energy&lt;=0 and wanted and not auto then set(false) end
- UI.TouchAction(Actions,&quot;Sprint&quot;,144,66,not auto and Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;))
+ UI.TouchAction(Actions,&quot;Sprint&quot;,144,Config.Features.Crops and 134 or 66,not auto and Progression.Level(player,&quot;Run&quot;)&gt;0 and not player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalMerchantActive&quot;) and not player:GetAttribute(&quot;LocalDailyActive&quot;) and not player:GetAttribute(&quot;LocalGiftActive&quot;) and not player:GetAttribute(&quot;LocalSettingsActive&quot;) and not player:GetAttribute(&quot;LocalLevelActive&quot;) and not player:GetAttribute(&quot;LocalTutorialActive&quot;))
  bar.Visible=not player:GetAttribute(&quot;LocalShopActive&quot;)
 end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">StudioFly</string><ProtectedString name="Source">-- Account-authorized movement aid. The server controls permission and flight state.

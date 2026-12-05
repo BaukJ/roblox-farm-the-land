@@ -65,7 +65,7 @@ local farm={
 for key,value in farm do Config[key]=value end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
- Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,
+ Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.Terms.Worker="farmer"
@@ -105,12 +105,12 @@ for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
 end
-Config.Upgrades.BagCapacity.Price=120
+Config.Upgrades.BagCapacity.Price=120;Config.Upgrades.BagCapacity.PriceGrowth=(1e24/120)^(1/9)
 -- Second bag ranks cost Gems from 500 to 30,000.
 Config.Upgrades.BagCapacity.GemRankPrices={500,1000,2000,4000,6000,10000,15000,20000,25000,30000}
-Config.Upgrades.Run.Price=150
-Config.Upgrades.Endurance.Price=250
-Config.Upgrades.Recovery.Price=250
+Config.Upgrades.Run.Price=150;Config.Upgrades.Run.PriceGrowth=(2e29/150)^(1/29)
+Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(1e23/250)^(1/44)
+Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(1e22/250)^(1/19)
 Config.Upgrades.Endurance.Description="Farm and run for longer."
 Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 return Config

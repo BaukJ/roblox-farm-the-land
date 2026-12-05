@@ -1553,3 +1553,10 @@ Room 1 and its immediate approaches now collide against the visible cliff surfac
 RunCore, the repeat bake and the before/after part comparison passed. Reopen MiningValley-Shop.rbxlx for the baked changes in Studio Edit. Walking, floor and passage checks are with BaukMaster before extending the change to other rooms.
 
 
+
+## 5 December 2026 - Farm controls, speed cap and upgrades
+
+- Farm now has a persistent circular Harvest/Plant/Water action control. Selecting an available action keeps that mode over later fields and performs it as tiles become eligible. A muted circle remains when none are available. Buy plot and Clear use a separate lower contextual button; Run is positioned between them.
+- Settings includes a saved 25–100% Run speed limit, default 100%, with the server enforcing the cap and preserving walking pace. Gem, coin and candy-cane offer close buttons now match the shop close button size.
+- Coin upgrade growth is steeper: max Endurance/Recovery/Bag prices are approximately 1e23/1e22/1e24; max Run is approximately 2e29, around the Eclipse Tree price.
+- RunFarm, RunCore and the tracked-place build passed. Studio source sync was present and the live Farm play session visually showed the muted action circle and Settings slider at 100%. Server-setting validation and the 100%→50% speed cap were checked in a Studio fixture. Mobile interaction and on-device layout remain unchecked. No cloud draft save, publication or push.

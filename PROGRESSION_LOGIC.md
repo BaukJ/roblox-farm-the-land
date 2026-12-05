@@ -87,3 +87,6 @@ Torch end-of-life presentation: during the existing final30 held /150 placed sec
 - Christmas lodge seats multiply ordinary recovery by5, with normal bread/crown effects and natural bench-refill quest credit. They do not grant village shopping or count toward its bench-browsing tutorial.
 
 - Santa's Snow Pickaxe is a separate gift available from 25 December at midnight UTC until the Christmas valley closes. Claim once per Christmas season, including its January continuation, with one free bag space. The claim and item save together and the claim survives gameplay reset. The pickaxe has Iron strength and durability, uses half the normal swing energy and follows standard bag, wear and transfer rules.
+
+- Farm action mode (5 December 2026): Harvest, Plant and Water selection persists across tile changes and repeats when the selected server action becomes available. The farm button stays visible and muted while none is available. Buy-plot and clear-rock actions remain contextual and use a separate control.
+- Farm coin upgrades use exponential prices tuned so max Endurance/Recovery and bag ranks are reachable in the higher regular-tree progression; the Eclipse Tree is not required. Max Run is priced around the Eclipse Tree. The saved run-speed setting is server-validated to 25–100% in 5% steps and cannot reduce speed below walking pace.
