@@ -1,6 +1,6 @@
 ## 5 December 2026 - Farm crop growing times
 
-Grow and Ripen are separate. Wheat has a 6-second Grow and its existing 3-second Ripen; the first three crops in each main category otherwise retain their previous timings. Later Grow phases rise by rank to Dragon Amaranth (3 hours), Emberberry (6 hours), Dragon Fruit (10 hours), Eclipse Tree (12 hours), and Christmas Gem Tree (24 hours). Ripen values remain unchanged. Grow times within 10 minutes of a whole hour round to that hour. `RunCore.ps1`, `RunFarm.ps1`, and `Build.ps1` passed. No Studio visual review or publication.
+Grow and Ripen are separate. Wheat has a 6-second Grow and its existing 3-second Ripen; the first three crops in each main category otherwise retain their previous timings. Later Grow phases rise by rank to Dragon Amaranth (3 hours), Emberberry (6 hours), Dragon Fruit (10 hours), Eclipse Tree (12 hours), and Christmas Gem Tree (24 hours). Ripen values remain unchanged. Grow times round more coarsely as they lengthen, reaching 10-minute steps above an hour; times within 10 minutes of a whole hour round to that hour. `RunCore.ps1`, `RunFarm.ps1`, and `Build.ps1` passed. No Studio visual review or publication.
 
 ## 30 November 2026 - Twenty farmer slots
 

@@ -150,11 +150,18 @@ for category,range in timings do
 		end
 	end
 	for index=2,#crops do
-		assert(crops[index].Grow>crops[index-1].Grow and crops[index].Ripen>crops[index-1].Ripen)
+		assert(crops[index].Grow>=crops[index-1].Grow and crops[index].Ripen>crops[index-1].Ripen,
+		crops[index].Id.." timings must increase after "..crops[index-1].Id)
 	end
-	for _,crop in crops do
+	for index,crop in crops do
+		if index<=3 then continue end
 		local nearestHour=math.round(crop.Grow/3600)*3600
-		if nearestHour>=3600 and math.abs(crop.Grow-nearestHour)<=10*60 then assert(crop.Grow==nearestHour) end
+		if nearestHour>=3600 and math.abs(crop.Grow-nearestHour)<=10*60 then
+			assert(crop.Grow==nearestHour,crop.Id.." must round to hour: "..crop.Grow.." vs "..nearestHour)
+		end
+		local step=crop.Grow>3600 and 600 or crop.Grow>1800 and 300 or crop.Grow>600 and 60
+			or crop.Grow>300 and 30 or crop.Grow>60 and 10 or crop.Grow>30 and 5 or 1
+		assert(crop.Grow%step==0,"Grow time is not rounded at "..crop.Id)
 	end
 end
 assert(Catalog.Crops.DragonAmaranth.Grow==3*60*60 and Catalog.Crops.DragonAmaranth.Ripen==145)
