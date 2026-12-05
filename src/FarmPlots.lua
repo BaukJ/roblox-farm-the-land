@@ -1,17 +1,16 @@
-local Plots = {Start = 5, LayoutVersion = 5, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
+local Plots = {Start = 5, LayoutVersion = 6, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
 Plots.CenterFirstRow = 11
 Plots.CenterLastRow = 17
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
 local legacyRows = #originalWidths*3-3
 -- The first two ledges are two rows deep. Later ledges preserve their former shape, shifted two rows forward.
--- Rows 11-16 are three ledges two rows deep, and so is the eighth ledge (rows 17-18, its first row cut
--- by the T below); every other ledge is three rows deep. Ledges 4 and 9 rise 1.5 studs, the rest at most 2. The fourth ledge's three middle columns carry on
--- up through ledges 5-7 and one row into ledge 8, a T that splits those ledges in two. The twelfth block of rows was added after launch, so
--- its plots are appended last. Tile IDs use terrace*1000+the tile's number on that terrace; UnlockRank remains the purchase order.
-local ledgeCount = #originalWidths+2
+-- Current ledges 10-13 are subdivided into eleven stepped sections in a serpentine pattern.
+-- Tile IDs use terrace*1000+the tile's number on that terrace; UnlockRank remains the purchase order.
+local baseLedgeCount = #originalWidths+2
+local ledgeCount = baseLedgeCount+7
 Plots.Depth = (#originalWidths+1)*3-3
-local function ledgeOf(row)
+local function baseLedgeOf(row)
 	if row<=2 then return 1 end
 	if row<=4 then return 2 end
 	local oldRow=row+2
@@ -19,6 +18,15 @@ local function ledgeOf(row)
 	if oldRow<=18 then return 5+math.floor((oldRow-13)/2) end
 	if oldRow<=20 then return 8 end
 	return 9+math.floor((oldRow-21)/3)
+end
+local function ledgeOf(row,x)
+	local base=baseLedgeOf(row)
+	if base<10 or x==nil then return base end
+	if base==10 then return x<0 and 10 or 11 end
+	if base==11 then return x<=-4 and 18 or x>=4 and 12 or 17 end
+	if base==12 then return x<=-4 and 19 or x>=4 and 13 or 16 end
+	if base==13 then return x<=-4 and 20 or x>=4 and 14 or 15 end
+	return base+7
 end
 Plots.LedgeOf = ledgeOf
 -- Plots per row are laid out in rows of widening groups; old row 15 (new row 13) joins the wider group below it.
@@ -58,7 +66,7 @@ local heights={0}
 for terrace=2,ledgeCount do heights[terrace]=heights[terrace-1]+Plots.Rise(terrace) end
 local function addColumn(x,row)
 	local inLane=row>=Plots.CenterFirstRow and row<=Plots.CenterLastRow and math.abs(x)<=1
-	local level=inLane and 4 or ledgeOf(row)
+	local level=inLane and 4 or ledgeOf(row,x)
 	add(x,row,level,heights[level])
 end
 for row=1,legacyRows do
@@ -165,7 +173,9 @@ function Plots.Footprint(id,category,footprintSize)
 	for row=tile.Row+near,tile.Row+near+size-1 do
 		for x=tile.X+near,tile.X+near+size-1 do
 			local cell=Plots.Index[row..":"..x]
-			if not cell or (bush and Plots.Tiles[cell].Height~=tile.Height) then return end
+			local target=cell and Plots.Tiles[cell]
+			if not target or bush and target.Height~=tile.Height
+				or not bush and math.abs(target.Terrace-tile.Terrace)>1 then return end
 			table.insert(cells,cell)
 		end
 	end

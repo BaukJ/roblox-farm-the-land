@@ -252,7 +252,7 @@ local widths={}
 for rank,id in Plots.UnlockOrder do
 	local tile=Plots.Tiles[id]
 	local expectedHeight=0
-	local expectedTerrace=Plots.LedgeOf(tile.Row)
+	local expectedTerrace=Plots.LedgeOf(tile.Row,tile.X)
 	if (tile.Row>=11 and tile.Row<=17) and math.abs(tile.X)<=1 then expectedTerrace=4 end
 	assert(tile.Terrace==expectedTerrace)
 	for terrace=2,expectedTerrace do expectedHeight+=Plots.Rise(terrace) end
@@ -271,7 +271,12 @@ for row=2,Plots.Depth do
 	assert(step==0 or step==2,"rows only widen by one plot each side")
 	if Plots.LedgeOf(row)==Plots.LedgeOf(row-1) then assert(step==0,"a ledge is one width") end
 end
-assert(Plots.Depth==33 and #Plots.Terraces==13 and Plots.LedgeOf(33)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
+assert(Plots.Depth==33 and #Plots.Terraces==20 and Plots.LedgeOf(33)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
+-- The last four old ledges become sections 1-b: one split row, then three rows with a seven-tile centre.
+assert(Plots.Tiles[Plots.Index["22:-1"]].Terrace==10 and Plots.Tiles[Plots.Index["22:0"]].Terrace==11)
+assert(Plots.Tiles[Plots.Index["25:-4"]].Terrace==18 and Plots.Tiles[Plots.Index["25:0"]].Terrace==17 and Plots.Tiles[Plots.Index["25:4"]].Terrace==12)
+assert(Plots.Tiles[Plots.Index["28:-4"]].Terrace==19 and Plots.Tiles[Plots.Index["28:0"]].Terrace==16 and Plots.Tiles[Plots.Index["28:4"]].Terrace==13)
+assert(Plots.Tiles[Plots.Index["31:-4"]].Terrace==20 and Plots.Tiles[Plots.Index["31:0"]].Terrace==15 and Plots.Tiles[Plots.Index["31:4"]].Terrace==14)
 -- Ledges 1, 2, and 5 to 8 are two rows deep; the rest are three.
 for ledge,ids in Plots.Terraces do
 	local rows={}
@@ -285,9 +290,9 @@ for ledge,ids in Plots.Terraces do
 	assert(depth==((ledge<=2 or ledge>=5 and ledge<=8) and 2 or 3),"ledge "..ledge.." depth")
 end
 -- Ledges 4 and 9 rise 1.5 studs, the others 2, and every step can be jumped.
-for row,expected in {[7]=1.5,[18]=1.5,[21]=2,[24]=2} do
-	local distance,rise=Plots.JumpAhead(Plots.Index[row..":0"],0,3,0,1)
-	assert(distance==1 and math.abs(rise-expected)<.0001,"jump at row "..row)
+for row,spec in {[7]={0,1.5},[18]={0,1.5},[21]={-5,2},[24]={5,2}} do
+	local distance,rise=Plots.JumpAhead(Plots.Index[row..":"..spec[1]],0,3,0,1)
+	assert(distance==1 and math.abs(rise-spec[2])<.0001,"jump at row "..row)
 end
 -- The stem of the T runs level from the fourth ledge to one row into the eighth, so it cannot be jumped out of ahead.
 for row=11,17 do assert(Plots.Tiles[Plots.Index[row..":0"]].Height==Plots.Tiles[Plots.Index["11:0"]].Height) end
@@ -302,11 +307,21 @@ assert(Plots.Tiles[Plots.Index["12:2"]].Terrace==5 and Plots.Tiles[Plots.Index["
 for row=11,16 do
 	assert(Plots.Tiles[Plots.Index[row..":-1"]].Terrace==4 and Plots.Tiles[Plots.Index[row..":-2"]].Terrace==Plots.LedgeOf(row))
 end
-for _,tile in Plots.Tiles do
-	local up=Plots.Tiles[Plots.Index[(tile.Row+1)..":"..tile.X] or 0]
-	-- The only taller wall is the end of the T's stem, which is meant to be climbed around.
-	local stemEnd=tile.Row==17 and math.abs(tile.X)<=1
-	if up and not stemEnd then assert(up.Height-tile.Height<=2.0001) end
+-- The eleven new sections form one connected, two-stud-at-a-time route in height order.
+for terrace=10,19 do
+	local joined=false
+	for _,tile in Plots.Tiles do
+		if tile.Terrace==terrace then
+			for _,neighborId in tile.Neighbors do
+				local neighbor=Plots.Tiles[neighborId]
+				if neighbor.Terrace==terrace+1 then
+					assert(math.abs(neighbor.Height-tile.Height)<=2.0001)
+					joined=true
+				end
+			end
+		end
+	end
+	assert(joined,"height section "..terrace.." touches the next section")
 end
 assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==20 and #Plots.Terraces[6]==24 and #Plots.Terraces[7]==24 and #Plots.Terraces[8]==31)
 assert(not Plots.Footprint(Plots.Index["1:0"],"Saplings"))
@@ -317,6 +332,20 @@ assert(#bushBed==4 and bushBed[1]==anchor and bushBed[2]==Plots.Index["1:1"]
 	and bushBed[3]==Plots.Index["2:0"] and bushBed[4]==Plots.Index["2:1"])
 assert(not Plots.Footprint(Plots.Index["2:0"],"Bushes"))
 assert(not Plots.Footprint(Plots.Index["13:1"],"Bushes"))
+local oversteepTreeAnchor
+for id,tile in Plots.Tiles do
+	local valid,crossesTooManyLevels=true,false
+	for row=tile.Row-1,tile.Row+2 do
+		for x=tile.X-1,tile.X+2 do
+			local cell=Plots.Index[row..":"..x]
+			if not cell then valid=false else
+				if math.abs(Plots.Tiles[cell].Terrace-tile.Terrace)>1 then crossesTooManyLevels=true end
+			end
+		end
+	end
+	if valid and crossesTooManyLevels then oversteepTreeAnchor=id break end
+end
+assert(oversteepTreeAnchor and not Plots.Footprint(oversteepTreeAnchor,"Saplings",4),"trees cannot cross a step more than one ledge above or below")
 local left,right,near,far=Plots.FootprintEdges(bushBed,anchor)
 assert(not left and right and not near and far)
 for _,crop in Catalog.Order.Bushes do
@@ -325,8 +354,8 @@ for _,crop in Catalog.Order.Bushes do
 end
 assert(Plots.Count>=335)
 -- The twelfth ledge is three rows deep and one column wider each side than the eleventh, and was appended last.
-assert(#Plots.Terraces==13 and #Plots.Terraces[13]==81 and #Plots.Terraces[12]==75 and Plots.Depth==33)
-assert(Plots.Terraces[13][1]>Plots.Terraces[12][#Plots.Terraces[12]] and Plots.Tiles[Plots.Terraces[13][1]].Row>=31)
+assert(#Plots.Terraces==20 and #Plots.Terraces[15]==21 and #Plots.Terraces[16]==21 and #Plots.Terraces[17]==21 and Plots.Depth==33)
+assert(Plots.Terraces[20][1]>Plots.Terraces[19][#Plots.Terraces[19]] and Plots.Tiles[Plots.Terraces[20][1]].Row>=31)
 assert(Plots.Index["33:13"] and Plots.Index["33:-13"] and not Plots.Index["33:14"] and Plots.Index["30:12"] and not Plots.Index["30:13"])
 assert(Plots.Count==495+81+2-17-12)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
@@ -592,8 +621,8 @@ do
 		local expected=math.ceil(#Plots.Terraces[ledge]/6)
 		assert(squares[ledge]==expected,"ledge "..ledge.." has one covered square per six plots, rounded up")
 	end
-	assert(squares[1]==2 and squares[4]==9 and squares[13]==14)
+	assert(squares[1]==2 and squares[4]==9)
 	assert(boulders>0)
-	assert(Rocks.Cost(3,1)==60 and Rocks.Cost(3,2)==240 and Rocks.Cost(13,2)==1040)
+	assert(Rocks.Cost(3,1)==60 and Rocks.Cost(3,2)==240 and Rocks.Cost(13,2)==1040 and Rocks.Cost(20,2)==1600)
 	print("PASS: rocks and boulders cover one square per six plots, cost 20 Gems per square per ledge")
 end

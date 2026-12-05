@@ -1,7 +1,6 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
-local GuiService = game:GetService("GuiService")
 local ContextActionService = game:GetService("ContextActionService")
 local player = Players.LocalPlayer
 local remotes = game.ReplicatedStorage.Mining
@@ -303,11 +302,20 @@ if Config.FarmMode then
    endFarmAction()
   end
  end)
- purchasePriceLabel=UI.Text(gui,"",UDim2.fromOffset(132,26),UDim2.new(),15)
+ local purchasePriceGui=Instance.new("ScreenGui")
+ purchasePriceGui.Name="FarmPurchasePrice"
+ purchasePriceGui.DisplayOrder=42
+ purchasePriceGui.IgnoreGuiInset=true
+ purchasePriceGui.ResetOnSpawn=false
+ purchasePriceGui.Parent=player:WaitForChild("PlayerGui")
+ purchasePriceLabel=UI.Text(purchasePriceGui,"",UDim2.fromOffset(160,30),UDim2.new(),15)
  purchasePriceLabel.Name="FarmPurchasePrice"
  purchasePriceLabel.AnchorPoint=Vector2.new(.5,.5)
  purchasePriceLabel.BackgroundTransparency=1
  purchasePriceLabel.Font=Enum.Font.GothamBold
+ purchasePriceLabel.TextXAlignment=Enum.TextXAlignment.Center
+ purchasePriceLabel.TextYAlignment=Enum.TextYAlignment.Center
+ purchasePriceLabel.TextWrapped=false
  purchasePriceLabel.TextStrokeTransparency=1
  purchasePriceLabel.Visible=false
  purchaseButton=UI.Button(gui,"",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-54),function()
@@ -445,12 +453,13 @@ RunService.RenderStepped:Connect(function()
    local priceAnchor
    if desktop then priceAnchor=purchaseButton
    else priceAnchor=ContextActionService:GetButton("FarmPurchase") end
-   if priceAnchor then
+   if priceAnchor and priceAnchor.AbsoluteSize.Y>0 then
     local centre=priceAnchor.AbsolutePosition+priceAnchor.AbsoluteSize/2
     local belowButton=priceAnchor.AbsoluteSize.Y/2+purchasePriceLabel.Size.Y.Offset/2+6
-    local inset=GuiService:GetGuiInset()
-    purchasePriceLabel.Position=UDim2.fromOffset(centre.X-inset.X,centre.Y+belowButton-inset.Y)
-    purchasePriceLabel.ZIndex=priceAnchor.ZIndex+1
+    purchasePriceLabel.Position=UDim2.fromOffset(centre.X,centre.Y+belowButton)
+    purchasePriceLabel.ZIndex=1
+   else
+    purchasePriceLabel.Visible=false
    end
   end
  end

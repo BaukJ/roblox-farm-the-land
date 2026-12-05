@@ -1,3 +1,7 @@
+## 5 December 2026 - Farm high terraces and purchase price label
+
+The final four original terraces are split into eleven levels (1–9, a, b) across the same four depth bands: first band split in half, then a seven-tile middle on each of the next three bands. These are actual terrace levels 10–20; original levels 1–9 stay in place. `Plots.Footprint` now rejects a tree bed if any tile lies more than one terrace above or below its anchor. The contextual buy/clear price has a separate, inset-free ScreenGui above touch controls and is centered below the purchase button. `Build.ps1`, `RunFarm.ps1` and `RunCore.ps1` pass. Baked layout and path rules pass; price/mobile appearance and native terrace walking remain unreviewed because the connected Studio session is in Play mode.
+
 ## 5 December 2026 - Farm terrace depth and plot IDs
 
 `FarmPlots` uses numeric IDs `terrace*1000+plotNumber`, leaving 999 IDs per terrace, and stores dense purchase rank separately for ownership/unlock progression. The first two terraces are two plot rows deep; the following layout is shifted two rows toward the entrance. Each farm's paved Entry landing is 16 studs longer (two 8-stud plot lengths), with its plot-side edge still joined to row 1. Profile layout version is 5. `Build.ps1`, `RunFarm.ps1` and `RunCore.ps1` pass. Baked checks cover plot colliders, landing join and grid lookup. Native Studio walk/collision review is pending because the only Farm Studio session is currently in Play mode.
