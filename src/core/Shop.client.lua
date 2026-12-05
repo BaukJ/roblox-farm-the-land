@@ -440,7 +440,7 @@ local function drawUpgrades(page)
   watch(function()
    local owned=pouch and Progression.SecondBagStage(player)>=0 or not pouch and player:GetAttribute("DoubleShelvesOwned")==true
    local rank=math.max(0,Progression.SecondBagStage(player))
-   text.Text=pouch and "Second bag" or "Double Warehouse shelves (2x Warehouse storage)"
+   text.Text=pouch and ("Second bag "..rank.."/10") or "Double Warehouse shelves (2x Warehouse storage)"
    if pouch then
     local level=math.min(10,rank+(owned and 1 or 0))
     if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=level end
