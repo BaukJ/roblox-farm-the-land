@@ -25777,7 +25777,9 @@ RunService.Heartbeat:Connect(function(dt)
  if mode==&apos;SharedBin&apos; and not player:GetAttribute(&apos;RubbishBinTipTriggered&apos;) and os.clock()-binTutorialRetry&gt;.75 then
   binTutorialRetry=os.clock();remotes.GameRequest:FireServer(&apos;VisitTutorial&apos;,&apos;RubbishBin&apos;)
  end
- refresh()
+ -- Shop details are already refreshed by their value and attribute signals.
+ -- Keep the periodic work only for the warehouse upgrade button&apos;s pulse.
+ if mode==&quot;Warehouse&quot; or mode==&quot;WarehouseUpgrades&quot; then updateHeader() end
 end)
 local queued=false
 local binRevision
