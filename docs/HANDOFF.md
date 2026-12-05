@@ -1591,4 +1591,3 @@ RunFarm, RunCore and Build passed. Source synchronization into the existing Farm
 
 - Toolbelt clicks now equip or unequip an existing Backpack Tool on the client, so the held model and equipped shortcut respond without waiting for an equip request round trip. Server actions still validate the equipped Tool. Farm planting and watering Tools remain in the Backpack after unequipping, allowing subsequent toggles to be local; they are runtime instances and are not restored equipped on a rejoin. First-time farm tool creation still uses the server.
 - `tests/RunCore.ps1` passes, including all Luau source compilation and the farm toolbelt checks. `tools/Core.ps1 Check` reports the shared tree differs from `roblox-core` main; its pre-existing divergence is in BaseConfig, ProfileCodec, Progression, PurchaseOffers, Settings, Shop, Sprint and UI. Studio visual/network verification and publication are pending.
-
