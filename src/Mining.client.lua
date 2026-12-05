@@ -55,6 +55,23 @@ local waterAction={Title="Water",Request="FarmWater"}
 local buyPlotAction={Title="Buy plot",Request="FarmPlot"}
 local clearAction={Title="Clear",Request="FarmClear"}
 local selectedFarmAction,nextFarmAction=nil,0
+local farmHoldInput
+local function isFarmAction(action)
+ return action==plantAction or action==harvestAction or action==waterAction
+end
+local function beginFarmAction(action,input)
+ if not isFarmAction(action) then return false end
+ selectedFarmAction=action
+ farmHoldInput=input
+ nextFarmAction=0
+ return true
+end
+local function endFarmAction(input)
+ if input and farmHoldInput and input~=farmHoldInput then return end
+ selectedFarmAction=nil
+ farmHoldInput=nil
+ nextFarmAction=0
+end
 local rockModels,rockFarm={},nil
 local function trackRocks(farm)
  if rockFarm==farm then return end
@@ -102,6 +119,31 @@ local function farmAction(character,tool)
  end
  if tile and tile:GetAttribute("FarmOwned") and tool and tool:GetAttribute("FarmPlantable") then return plantAction end
 end
+local function farmActionTarget(action,character,tool)
+ if not FarmPlots then return false end
+ if not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting") or player:GetAttribute("LocalShopActive")
+  or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive")
+  or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")
+  or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalDebugEnabled") then return false end
+ local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+ if not humanoid or humanoid.Health<=0 then return false end
+ local slot=player:GetAttribute("FarmSlot")
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local farms=map and map:FindFirstChild("Farms")
+ local farm=slot and farms and farms:FindFirstChild(slot)
+ local tile=FarmPlots.StandingTile(character,farm)
+ if not tile then return false end
+ local now=workspace:GetServerTimeNow()
+ if action==harvestAction then return FarmPlots.HarvestReady(tile,farm,now) end
+ if action==waterAction then
+  return tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now)~=nil
+ end
+ if action==plantAction then
+  return tool and tool:GetAttribute("FarmPlantable") and tile:GetAttribute("FarmOwned")
+   and not tile:GetAttribute("PlantOccupied") and not tile:GetAttribute("FarmRock")
+ end
+ return false
+end
 local function equippedAction()
  local character=player.Character
  local tool=character and character:FindFirstChildOfClass("Tool")
@@ -118,8 +160,7 @@ local function useEquippedAction()
  local action=availableAction()
  if not action or Input:GetFocusedTextBox() or os.clock()<nextToolUse then return end
  if FarmPlots and (action==plantAction or action==harvestAction or action==waterAction) then
-  selectedFarmAction=selectedFarmAction==action and nil or action
-  if selectedFarmAction then nextFarmAction=0 end
+  remotes.ShopRequest:FireServer(action.Request)
   return
  end
  nextToolUse=os.clock()+.35
@@ -209,26 +250,29 @@ end
 local farmButton
 local purchaseButton
 if Config.FarmMode then
- farmButton=UI.Button(gui,"Farm",UDim2.fromOffset(64,64),UDim2.new(1,-26,1,-224),function() end)
+ farmButton=UI.Button(gui,"Farm",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-220),function() end)
  farmButton.Name="FarmActionButton"
  farmButton.AnchorPoint=Vector2.new(1,.5)
  farmButton.Visible=true
- farmButton.TextSize=12
- local circle=Instance.new("UICorner");circle.CornerRadius=UDim.new(1,0);circle.Parent=farmButton
+ farmButton.TextSize=15
  farmButton.InputBegan:Connect(function(input)
   if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
    local action=availableAction()
-   if action==plantAction or action==harvestAction or action==waterAction then selectedFarmAction=action;nextFarmAction=0 end
+   beginFarmAction(action,input)
   end
  end)
- purchaseButton=UI.Button(gui,"",UDim2.fromOffset(64,64),UDim2.new(1,-26,1,-54),function()
+ Input.InputEnded:Connect(function(input)
+  if farmHoldInput and (input==farmHoldInput or input.UserInputType==Enum.UserInputType.MouseButton1 and farmHoldInput.UserInputType==Enum.UserInputType.MouseButton1) then endFarmAction() end
+ end)
+ purchaseButton=UI.Button(gui,"",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-54),function()
   local action=availableAction()
   if action==buyPlotAction or action==clearAction then nextToolUse=0;useEquippedAction() end
  end)
- purchaseButton.Name="FarmPurchaseButton";purchaseButton.AnchorPoint=Vector2.new(1,.5);purchaseButton.TextSize=12
- local purchaseCircle=Instance.new("UICorner");purchaseCircle.CornerRadius=UDim.new(1,0);purchaseCircle.Parent=purchaseButton
+ purchaseButton.Name="FarmPurchaseButton";purchaseButton.AnchorPoint=Vector2.new(1,.5);purchaseButton.TextSize=15
 end
 local currentActionTitle="Mine"
+local currentTouchActionTitle="Mine"
+local currentPurchaseTitle="Buy"
 local snowAim=RaycastParams.new()
 snowAim.FilterType=Enum.RaycastFilterType.Include
 RunService.RenderStepped:Connect(function()
@@ -294,31 +338,55 @@ RunService.RenderStepped:Connect(function()
  local toolAction=availableAction()
  local actionTitle=toolAction and toolAction.Title or "Mine"
  local farmActionAvailable=FarmPlots and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction)
+ local selectedActionAvailable=selectedFarmAction and farmActionTarget(selectedFarmAction,character,tool)==true
  if farmButton then
-  local active=farmActionAvailable and selectedFarmAction==toolAction
-  farmButton.Text=toolAction and (toolAction==waterAction and "Water" or toolAction.Title) or "Farm"
-  farmButton.BackgroundColor3=active and Color3.fromRGB(63,142,112) or farmActionAvailable and Color3.fromRGB(55,69,78) or Color3.fromRGB(67,73,80)
-  farmButton.TextColor3=farmActionAvailable and Color3.new(1,1,1) or Color3.fromRGB(165,170,175)
-  farmButton.Active=farmActionAvailable==true
-  if farmActionAvailable and selectedFarmAction==toolAction and os.clock()>=nextFarmAction and os.clock()>=nextToolUse then
-   nextFarmAction=os.clock()+.45;nextToolUse=os.clock()+.35;remotes.ShopRequest:FireServer(toolAction.Request)
+  local desktop=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+  farmButton.Visible=desktop
+  local shownAction=selectedFarmAction or toolAction
+  farmButton.Text=shownAction and shownAction.Title.." [E]" or "Farm"
+  farmButton.BackgroundColor3=selectedFarmAction and (selectedActionAvailable and UI.Colors.Accent or Color3.fromRGB(67,73,80)) or farmActionAvailable and UI.Colors.Row or Color3.fromRGB(67,73,80)
+  farmButton.TextColor3=(selectedFarmAction and selectedActionAvailable or not selectedFarmAction and farmActionAvailable) and UI.Colors.Text or Color3.fromRGB(165,170,175)
+  farmButton.Active=desktop and farmActionAvailable==true
+  if selectedActionAvailable and os.clock()>=nextFarmAction then
+   nextFarmAction=os.clock()+.21
+   remotes.ShopRequest:FireServer(selectedFarmAction.Request)
   end
  end
  if purchaseButton then
-  purchaseButton.Position=UDim2.new(1,Input.TouchEnabled and -198 or -26,1,-54)
+  local desktop=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+  purchaseButton.Position=UDim2.new(1,-26,1,-54)
   local buying=toolAction==buyPlotAction or toolAction==clearAction
-  purchaseButton.Visible=buying
+  purchaseButton.Visible=buying and desktop
   if buying then
    if toolAction==clearAction and clearAction.Cost then
-    purchaseButton.Text="Clear\n"..UI.GemText(clearAction.Cost,(player:GetAttribute("Gems") or 0)<clearAction.Cost)..""
-   else purchaseButton.Text="Buy" end
-   purchaseButton.BackgroundColor3=Color3.fromRGB(63,142,112)
+    purchaseButton.Size=UDim2.fromOffset(150,44)
+    purchaseButton.Text="Clear "..UI.GemText(clearAction.Cost,(player:GetAttribute("Gems") or 0)<clearAction.Cost).." [E]"
+   else purchaseButton.Size=UDim2.fromOffset(108,44);purchaseButton.Text="Buy [E]" end
+   purchaseButton.BackgroundColor3=UI.Colors.Row
   end
  end
- if actionTitle~=currentActionTitle then currentActionTitle=actionTitle;ContextActionService:SetTitle("MineOre",actionTitle) end
- local desktopFarm=farmButton and farmActionAvailable and Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
- UI.TouchAction(ContextActionService,"MineOre",78,134,not desktopFarm and (toolAction~=nil and toolAction~=plantAction and toolAction~=harvestAction and toolAction~=waterAction and toolAction~=buyPlotAction and toolAction~=clearAction or target~=nil),true)
- if farmButton and desktopFarm then farmButton.Text=toolAction.Title.." [E]" end
+ local touchActionTitle=selectedFarmAction and selectedFarmAction.Title or farmActionAvailable and toolAction.Title or actionTitle
+ if Config.FarmMode and not farmActionAvailable and not selectedFarmAction and not (toolAction and not (toolAction==buyPlotAction or toolAction==clearAction)) then touchActionTitle="Farm" end
+ local actionChanged=actionTitle~=currentActionTitle
+ if actionChanged then currentActionTitle=actionTitle end
+ if Config.FarmMode and currentTouchActionTitle~=touchActionTitle then
+  currentTouchActionTitle=touchActionTitle
+  ContextActionService:SetTitle("MineOre",touchActionTitle)
+ elseif not Config.FarmMode and actionChanged then
+  currentTouchActionTitle=actionTitle
+  ContextActionService:SetTitle("MineOre",actionTitle)
+ end
+ local desktopInput=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+ UI.TouchAction(ContextActionService,"MineOre",78,Config.FarmMode and 224 or 134,not desktopInput and (Config.FarmMode or toolAction~=nil and toolAction~=plantAction and toolAction~=harvestAction and toolAction~=waterAction and toolAction~=buyPlotAction and toolAction~=clearAction or target~=nil),true)
+ if Config.FarmMode then
+  local buying=toolAction==buyPlotAction or toolAction==clearAction
+  local purchase=ContextActionService:GetButton("FarmPurchase")
+  if purchase then
+   local title=toolAction==clearAction and "Clear" or "Buy"
+   if currentPurchaseTitle~=title then currentPurchaseTitle=title;ContextActionService:SetTitle("FarmPurchase",title) end
+   UI.TouchAction(ContextActionService,"FarmPurchase",78,54,buying and Input.PreferredInput~=Enum.PreferredInput.KeyboardAndMouse,true)
+  end
+ end
  UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not toolAction and target~=nil and target:GetAttribute("OreType")=="Clay")
  hint.Visible = player:GetAttribute("LocalDebugEnabled")==true and target ~= nil and target:GetAttribute("RequiredStrength")~=nil
  local showKeyboardHint = not hint.Visible and target~=nil and tool~=nil and tool:GetAttribute("PickaxeId")~=nil
@@ -360,18 +428,30 @@ end)
 local function action(_, state)
 	if state == Enum.UserInputState.Begin then
   if Input:GetFocusedTextBox() then return Enum.ContextActionResult.Pass end
-  if availableAction() then useEquippedAction();return Enum.ContextActionResult.Sink end
+		local available=availableAction()
+		if beginFarmAction(available) then return Enum.ContextActionResult.Sink end
+		if available then useEquippedAction();return Enum.ContextActionResult.Sink end
 		if Input:GetFocusedTextBox() or not target then return Enum.ContextActionResult.Pass end
 		if not held then held = true; remotes.MiningRequest:FireServer("Start",target) end
 		return Enum.ContextActionResult.Sink
 	elseif state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+		if selectedFarmAction then endFarmAction();return Enum.ContextActionResult.Sink end
 		if held then stop(); return Enum.ContextActionResult.Sink end
 	end
 	return Enum.ContextActionResult.Pass
 end
+if Config.FarmMode then
+	ContextActionService:BindAction("FarmPurchase",function(_,state)
+		if state==Enum.UserInputState.Begin then
+			local available=availableAction()
+			if available==buyPlotAction or available==clearAction then nextToolUse=0;useEquippedAction();return Enum.ContextActionResult.Sink end
+		end
+		return Enum.ContextActionResult.Pass
+	end,true)
+end
 ContextActionService:BindAction("MineOre",action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 ContextActionService:SetTitle("MineOre","Mine")
 ContextActionService:SetPosition("MineOre",UDim2.fromScale(0.75,0.65))
-Input.WindowFocusReleased:Connect(function() focused=false;stop() end)
+Input.WindowFocusReleased:Connect(function() focused=false;stop();endFarmAction() end)
 Input.WindowFocused:Connect(function() focused=true end)
-player.CharacterRemoving:Connect(stop)
+player.CharacterRemoving:Connect(function() stop();endFarmAction() end)

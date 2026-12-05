@@ -432,6 +432,6 @@ The coin balance opens the gold chest offers; both small and large chests can be
 
 ## Farm action controls and upgrade pacing (5 December 2026)
 
-Farm keeps a fixed circular action button for Harvest, Plant and Water. Pressing an available action selects that mode; it continues across fields and repeats whenever the selected action becomes possible, including after a crop changes state. If none of the three actions is available, the circle stays visible in its muted state. Plot purchase and rock clearing use a separate contextual button below the Run control.
+Farm keeps the existing action-control style: the rounded text button on desktop and Roblox's built-in touch button on mobile. Hold Harvest, Plant or Water to keep that mode across fields and repeat as the action becomes possible, including after a crop changes state; releasing stops it immediately. The control stays muted when no action mode is available. Plot purchase and rock clearing use a separate contextual button below the Run control.
 
 Run speed can be limited from 25% to 100% in 5% steps. It defaults to 100%, cannot reduce movement below walking speed, and is saved with the player's settings. Upgrade prices rise exponentially: the last Endurance and Recovery ranks cost about 1e23 and 1e22 coins, the last bag rank about 1e24, and the top Run rank about 2e29. This keeps the final Endurance/Recovery and bag ranks within the upper regular-tree range; top Run is priced around the Eclipse Tree.

@@ -1564,3 +1564,9 @@ RunCore, the repeat bake and the before/after part comparison passed. Reopen Min
 ## 5 December 2026 — Farm controls, speed cap and upgrade update published
 
 The user requested publication after the Farm controls and progression update was complete. Studio published the saved Farm the Land place (placeId 120676807868782) from version196 and confirmed: “Place published. Eligible players can now play this place in Roblox.” No additional profile or entitlement changes were made.
+
+## 5 December 2026 — Farm action hold and control styling correction
+
+After the first published Farm controls, the user asked to restore the previous action-button styling and reported that Plant continued after release. Mining.client now uses the previous rounded desktop button and built-in Roblox mobile action button. Harvest, Plant and Water repeat only while held; release, focus loss and character removal clear the active mode. Farm requests begin on the next frame and retry at the server's 0.2-second action limit; the active mode is evaluated independently of the currently equipped seed action, so Harvest remains Harvest across empty tiles. Buy/Clear use the matching previous-style desktop button or a separate native mobile touch action at the bottom of the control arc.
+
+RunFarm, RunCore, the tracked-place build and Studio source synchronization passed. Desktop and iPhone 17 Pro landscape Play previews showed the restored control styles and positions. The Studio profile had not unlocked a farm action, so an actual harvest/plant hold-and-release transaction was not performed. Studio returned to Edit mode and the device simulator was reset to its default viewport. This correction has not been saved or published yet.
