@@ -428,9 +428,10 @@ RunService.RenderStepped:Connect(function()
    purchaseButton.BackgroundColor3=UI.Colors.Row
   end
   local plotPrice=player:GetAttribute("FarmPlotPrice")
-  local clearPrice=toolAction==clearAction and clearAction.Cost
-  local showPlotPrice=toolAction==buyPlotAction and plotPrice~=nil
-  local showClearPrice=clearPrice~=nil
+  local clearPrice
+  if toolAction==clearAction then clearPrice=clearAction.Cost end
+  local showPlotPrice=toolAction==buyPlotAction and typeof(plotPrice)=="number"
+  local showClearPrice=toolAction==clearAction and typeof(clearPrice)=="number"
   purchasePriceLabel.Visible=showPlotPrice or showClearPrice
   if purchasePriceLabel.Visible then
    if showClearPrice then
@@ -446,9 +447,10 @@ RunService.RenderStepped:Connect(function()
    else priceAnchor=ContextActionService:GetButton("FarmPurchase") end
    if priceAnchor then
     local centre=priceAnchor.AbsolutePosition+priceAnchor.AbsoluteSize/2
-    local offset=Vector2.new(0,46)
+    local belowButton=priceAnchor.AbsoluteSize.Y/2+purchasePriceLabel.Size.Y.Offset/2+6
     local inset=GuiService:GetGuiInset()
-    purchasePriceLabel.Position=UDim2.fromOffset(centre.X+offset.X-inset.X,centre.Y+offset.Y-inset.Y)
+    purchasePriceLabel.Position=UDim2.fromOffset(centre.X-inset.X,centre.Y+belowButton-inset.Y)
+    purchasePriceLabel.ZIndex=priceAnchor.ZIndex+1
    end
   end
  end

@@ -116,6 +116,8 @@ local function farm()
 end
 
 player:GetAttributeChangedSignal("FarmPlotPrice"):Connect(function() showPlotPrices(farm()) end)
+player:GetAttributeChangedSignal("FarmSlot"):Connect(function() showPlotPrices(farm()) end)
+showPlotPrices(farm())
 
 local function blocked(allowShop)
 	return (not allowShop and player:GetAttribute("LocalShopActive")) or player:GetAttribute("LocalDailyActive")
