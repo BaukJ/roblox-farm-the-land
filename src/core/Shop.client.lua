@@ -601,20 +601,37 @@ local function drawSharedBin()
    binPage='Shared';body.CanvasPosition=Vector2.zero;render()
   end).Name='TakeItems'
   local count=#rows
-  UI.Text(stage,count..(count==1 and ' item currently in bin' or ' items currently in bin'),UDim2.new(1,0,0,36),UDim2.fromOffset(0,112),15).Name='BinCount'
+  UI.Text(stage,count..(count==1 and ' item' or ' items'),UDim2.new(1,0,0,36),UDim2.fromOffset(0,112),15).Name='BinCount'
   return
  end
  local shared=binPage=='Shared'
+	local hiddenCount=0
  if shared then
-  rows=BinItems.Stacks(rows)
+		local accessible={}
+		for _,record in BinItems.Stacks(rows) do
+			local description=BinItems.Describe(record)
+			if description and Progression.PlayerLevel(player)<description.Level then
+				hiddenCount+=record.Count or 1
+			else
+				table.insert(accessible,record)
+			end
+		end
+		rows=accessible
  else
   rows=BinItems.Bag(player)
  end
  UI.Text(stage,shared and 'Items in this bin' or 'Your bag',UDim2.new(1,0,0,28),nil,15)
- local grid=Instance.new('Frame');grid.Name='ItemGrid';grid.Size=UDim2.new(1,0,1,-32);grid.Position=UDim2.fromOffset(0,32);grid.BackgroundTransparency=1;grid.Parent=stage
- local layout=Instance.new('UIGridLayout');local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/110));layout.CellSize=UDim2.new(1/columns,-5,0,110);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
- stage.Size=UDim2.new(1,-12,0,32+math.max(40,math.ceil(#rows/columns)*115-5))
- if #rows==0 then UI.Text(stage,shared and 'The bin is empty.' or 'No non-ore items in your bag.',UDim2.new(1,0,0,40),UDim2.fromOffset(0,32),14) end
+	local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/110))
+	local gridHeight=math.max(40,math.ceil(#rows/columns)*115-5)
+	local hiddenHeight=hiddenCount>0 and 32 or 0
+	stage.Size=UDim2.new(1,-12,0,32+gridHeight+hiddenHeight)
+	local grid=Instance.new('Frame');grid.Name='ItemGrid';grid.Size=UDim2.new(1,0,0,gridHeight);grid.Position=UDim2.fromOffset(0,32);grid.BackgroundTransparency=1;grid.Parent=stage
+	local layout=Instance.new('UIGridLayout');layout.CellSize=UDim2.new(1/columns,-5,0,110);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+	if #rows==0 and hiddenCount==0 then UI.Text(stage,shared and 'The bin is empty.' or 'Your bag has nothing to put in the bin.',UDim2.new(1,0,0,40),UDim2.fromOffset(0,32),14) end
+	if hiddenCount>0 then
+		local hidden=UI.Text(stage,'There are '..hiddenCount..' items in this bin you can\'t see.',UDim2.new(1,-8,0,28),UDim2.new(0,4,0,32+gridHeight),13)
+		hidden.Name='HiddenBinItems'
+	end
  for index,record in rows do
   local d=BinItems.Describe(record)
   if d then
@@ -623,13 +640,12 @@ local function drawSharedBin()
    local condition=shared and BinItems.Condition(record) or ''
    if condition~='' then caption..='\n'..condition end
    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
-    if shared and Progression.PlayerLevel(player)<d.Level then return end
+			if shared and Progression.PlayerLevel(player)<d.Level then return end
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
    if shared then
     card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
-    UI.LevelGate(card,d.Level,Progression.PlayerLevel(player))
     local expiry=UI.Text(card,'',UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
     watch(function() local seconds=math.max(0,math.ceil(record.ExpiresAt-workspace:GetServerTimeNow()));expiry.Text=string.format('%d:%02d left',math.floor(seconds/60),seconds%60) end)
    end
@@ -1259,6 +1275,7 @@ for _,attribute in {"Rebirths","FarmerRank"} do
 end
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" then render() else refresh() end end)
 player:GetAttributeChangedSignal("FarmersHired"):Connect(function() if farmMode and mode=="Farmers" then refresh() end end)
+player:GetAttributeChangedSignal("RebirthEarned"):Connect(function() if farmMode and mode=="Pickaxes" then render() end end)
 cash.Changed:Connect(refresh)
 player:GetAttributeChangedSignal("Gems"):Connect(refresh)
 local toastRevision=0

@@ -2,7 +2,7 @@
 local Config=require(script.Parent.Config)
 local Rules=require(script.Parent.Rules)
 local Progression=require(script.Parent.Progression)
-local Bin={Lifetime=1800,MaxEntries=1000}
+local Bin={Lifetime=1800}
 local supplies={
  Bread={Name='Bread',Icon='Bread',Level=Config.Bread.RequiredLevel},
  HotChocolates={Name="Hot chocolate",Icon="HotChocolate",Level=1},
