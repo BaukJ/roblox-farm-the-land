@@ -30,6 +30,10 @@ Actions:BindAction("Sprint",function(_,state,input)
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
 Actions:SetTitle("Sprint","Run"); Actions:SetPosition("Sprint",Config.Features.Crops and UDim2.new(1,-144,1,-134) or UDim2.fromScale(.2,.65))
+local function positionSprint(visible)
+ if Config.Features.Crops then UI.TouchActionAroundJump(Actions,"Sprint",90,98,visible)
+ else UI.TouchAction(Actions,"Sprint",144,Config.Features.Crops and 134 or 66,visible) end
+end
 Input.WindowFocusReleased:Connect(function() focused=false;set(false) end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() set(false) end)
@@ -45,7 +49,7 @@ if not Config.Features.Energy then
   local available=not blocked()
   if auto then set(available) elseif wasAutomatic then set(false) end
   wasAutomatic=auto
-  UI.TouchAction(Actions,"Sprint",144,Config.Features.Crops and 134 or 66,not auto and Progression.Level(player,"Run")>0 and available)
+  positionSprint(not auto and Progression.Level(player,"Run")>0 and available)
  end)
  return
 end
@@ -133,6 +137,6 @@ RunService.RenderStepped:Connect(function(dt)
  text.Text=(available>=170 and "ENERGY " or "")..value
  text.Position=UDim2.fromOffset(left,0);text.Size=UDim2.new(1,-(left+right+10),1,0)
  if energy<=0 and wanted and not auto then set(false) end
- UI.TouchAction(Actions,"Sprint",144,Config.Features.Crops and 134 or 66,not auto and Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive"))
+ positionSprint(not auto and Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")
 end)
