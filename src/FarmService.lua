@@ -36,7 +36,7 @@ local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
@@ -57,6 +57,7 @@ local function setState(p, runtime)
 	p:SetAttribute(Catalog.GlobalSaleAttribute,data.GlobalSaleRank)
 	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
 	p:SetAttribute("Rebirths",data.Rebirths)
+	p:SetAttribute("RebirthEarned",data.RebirthEarned)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
 	for _,worker in FarmerCatalog.Order do
 		p:SetAttribute("FarmerOwned_"..worker.Id,data.Farmers[worker.Id] or 0)
@@ -85,6 +86,7 @@ local function read(p)
 	data.WelcomeSeen = data.WelcomeSeen == true
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
+	data.RebirthEarned = math.clamp(math.floor(tonumber(data.RebirthEarned) or 0),0,1e15)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
 	data.AdminFarm=nil
@@ -760,6 +762,7 @@ function Farms.Sell(p,id,quantity)
 	end
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
+	data.RebirthEarned=math.min(1e15,data.RebirthEarned+total)
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	if completed then
 		logTutorial(p,data,4)
@@ -933,6 +936,7 @@ local function farmerSell(runtime,farmerId)
 	local count=sale.Count
 	local coins=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	p.leaderstats.Cash.Value+=coins
+	data.RebirthEarned=math.min(1e15,data.RebirthEarned+coins)
 	data.FarmerSales[farmerId]=nil
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	setState(p,runtime)
@@ -1070,10 +1074,11 @@ function Farms.Rebirth(p)
 	local data=runtime.Data
 	local cash=p.leaderstats.Cash
 	local paid=math.min(cash.Value,p:GetAttribute("FarmPaidCoins") or 0)
-	local tokens=Catalog.RebirthTokens(cash.Value-paid)
+	local tokens=Catalog.RebirthTokens(data.RebirthEarned)
 	if tokens<=0 then return "Reach ◉ 10m in earned coins to rebirth." end
 	data.Rebirths+=1
 	data.Tokens+=tokens
+	data.RebirthEarned=0
 	cash.Value=paid+Catalog.StartingCoins
 	p:SetAttribute("GoldCredit",p:GetAttribute("FarmPaidGoldCredit") or 0)
 	p:SetAttribute("Bread",0)

@@ -287,7 +287,10 @@ function View.Shop(context,page)
 	end
 	jump("‹ Buy",nil)
 	local grid=context.Grid(144)
+	local earned=context.Player:GetAttribute("RebirthEarned") or 0
+	local hidden=0
 	for _,crop in Catalog.Order[page] do
+		if earned<buyPrice(context.Player,crop) then hidden+=1;continue end
 		local row=cropTile(grid,crop,"FarmSeed",70,function() context.Send("FarmSeed",crop.Id) end)
 		row.Name="Seed_"..crop.Id
 		UI.Text(row,crop.Produce.."\n"..coins(buyPrice(context.Player,crop)),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
@@ -296,6 +299,11 @@ function View.Shop(context,page)
 		context.Watch(function()
 			row.BackgroundColor3=context.Player.leaderstats.Cash.Value>=buyPrice(context.Player,crop) and UI.Colors.Row or Color3.fromRGB(56,61,68)
 		end)
+	end
+	if hidden>0 then
+		local message=UI.Row(context.Body,42)
+		message.BackgroundTransparency=1
+		UI.Text(message,"There's "..hidden..(hidden==1 and " crop" or " crops").." you can't see yet.",UDim2.new(1,-16,1,0),UDim2.fromOffset(8,0),14)
 	end
 end
 

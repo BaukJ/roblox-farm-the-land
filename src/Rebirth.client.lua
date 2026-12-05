@@ -96,6 +96,13 @@ end
 local function farmerAvailable(rank)
 	return (player:GetAttribute("Rebirths") or 0)>=1 and rank<Farmers.MaxRank
 end
+local function earnedProgress()
+	local earned=player:GetAttribute("RebirthEarned") or 0
+	local award=Catalog.RebirthTokens(earned)
+	local previous=award>0 and Catalog.RebirthMinimum*(award/5)^(1/.55) or 0
+	local target=award==0 and Catalog.RebirthMinimum or Catalog.RebirthMinimum*((award+1)/5)^(1/.55)
+	return earned,math.max(1,target),math.clamp((earned-previous)/math.max(1,target-previous),0,1)
+end
 local function categoryAvailable(category,balance)
 	if category=="Shops" then
 		for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
@@ -119,12 +126,27 @@ end
 render=function()
 	if not page then return end
 	UI.Clear(list)
-	local award=Catalog.RebirthTokens(math.max(0,cash.Value-(player:GetAttribute("FarmPaidCoins") or 0)))
+	local earned=player:GetAttribute("RebirthEarned") or 0
+	local award=Catalog.RebirthTokens(earned)
 	title.Text=page:upper()
 	local balance=player:GetAttribute("RebirthTokens") or 0
 	tokens.Text=Catalog.FormatCoins(balance).." Rebirth Tokens"
 	back.Visible=page~="Rebirth"
 	if page=="Rebirth" then
+		local amount,target,fraction=earnedProgress()
+		row("Earned this rebirth: ◉ "..Catalog.FormatCoins(amount).." / ◉ "..Catalog.FormatCoins(target),nil,38)
+		local progress=UI.Row(list,18)
+		progress.Name="RebirthProgress"
+		progress.BackgroundColor3=Color3.fromRGB(58,61,62)
+		progress.ClipsDescendants=true
+		local fill=Instance.new("Frame")
+		fill.Name="GoldFill"
+		fill.Size=UDim2.fromScale(fraction,1)
+		fill.BackgroundColor3=gold
+		fill.BorderSizePixel=0
+		fill.Parent=progress
+		Instance.new("UICorner",progress).CornerRadius=UDim.new(0,8)
+		Instance.new("UICorner",fill).CornerRadius=UDim.new(0,8)
 		if award>0 then row("Rebirth for "..Catalog.FormatCoins(award).." tokens",function() open("Confirm Rebirth") end)
 		else row("Reach ◉ 10m in earned coins to rebirth.") end
 		row("Rebirth Shop",function() open("Rebirth Shop") end)
@@ -239,4 +261,5 @@ for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
 	end)
 end
 cash.Changed:Connect(function() if page=="Rebirth" or page=="Confirm Rebirth" then render() end end)
+player:GetAttributeChangedSignal("RebirthEarned"):Connect(function() if page=="Rebirth" or page=="Confirm Rebirth" then render() end end)
 player.CharacterRemoving:Connect(close)

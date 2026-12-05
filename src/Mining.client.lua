@@ -316,8 +316,8 @@ if Config.FarmMode then
  end)
  purchaseButton.Name="FarmPurchaseButton";purchaseButton.AnchorPoint=Vector2.new(1,.5);purchaseButton.TextSize=15
 end
-local currentActionTitle="Mine"
-local currentTouchActionTitle="Mine"
+local currentActionTitle=Config.FarmMode and "Farm" or "Mine"
+local currentTouchActionTitle=Config.FarmMode and "Farm" or "Mine"
 local currentPurchaseTitle=nil
 local snowAim=RaycastParams.new()
 snowAim.FilterType=Enum.RaycastFilterType.Include
@@ -382,7 +382,7 @@ RunService.RenderStepped:Connect(function()
   autoTarget=closest;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer("AutoStart",closest)
  elseif autoTarget and not animation and os.clock()>=nextAuto then autoTarget=nil end
  local toolAction=availableAction()
- local actionTitle=toolAction and toolAction.Title or "Mine"
+	local actionTitle=toolAction and toolAction.Title or (Config.FarmMode and "Farm" or "Mine")
  local farmActionAvailable=FarmPlots and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction)
  local selectedActionAvailable=selectedFarmAction and farmActionTarget(selectedFarmAction,character,tool)==true
  if farmButton then
@@ -545,7 +545,7 @@ if Config.FarmMode then
 	UI.TouchActionAroundJump(ContextActionService,"FarmPurchase",180,98,false)
 end
 ContextActionService:BindAction("MineOre",action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
-ContextActionService:SetTitle("MineOre","Mine")
+ContextActionService:SetTitle("MineOre",Config.FarmMode and "Farm" or "Mine")
 if Config.FarmMode then UI.TouchActionAroundJump(ContextActionService,"MineOre",135,98,false)
 else ContextActionService:SetPosition("MineOre",UDim2.fromScale(0.75,0.65)) end
 Input.WindowFocusReleased:Connect(function() focused=false;stop();endFarmAction() end)
