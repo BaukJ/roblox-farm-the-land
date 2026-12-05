@@ -25756,7 +25756,7 @@ end
 for _,attribute in {&quot;Rebirths&quot;,&quot;FarmerRank&quot;} do
  player:GetAttributeChangedSignal(attribute):Connect(function() if farmMode and mode==&quot;Farmers&quot; then render() end end)
 end
-player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; or mode==&quot;HalloweenLocked&quot; then render() else refresh() end end)
+player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; or mode==&quot;HalloweenLocked&quot; or mode==&quot;SharedBin&quot; then render() else refresh() end end)
 player:GetAttributeChangedSignal(&quot;FarmersHired&quot;):Connect(function() if farmMode and mode==&quot;Farmers&quot; then refresh() end end)
 player:GetAttributeChangedSignal(&quot;RebirthEarned&quot;):Connect(function() if farmMode and mode==&quot;Pickaxes&quot; then render() end end)
 cash.Changed:Connect(refresh)
