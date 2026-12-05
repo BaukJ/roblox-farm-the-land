@@ -1,5 +1,7 @@
 Changes to bring back to Mining Valley
 
+- Position touch actions around Roblox's live Jump button when a game enables crop controls (`src/core/UI.lua`, `src/core/Sprint.client.lua`). Farm's fixed action remains in its legacy spot; the helper places adjacent controls relative to Jump.
+
 - Inset the gold equipped-item outline so the top and scrolling-frame edge sides stay visible (`src/core/ToolBar.client.lua`). Backported 28 November 2026.
 
 - Optional session-only toolbelt reconciliation and immediate refill for stock-based items (src/core/ToolbeltRules.lua, src/core/ToolbeltService.lua). Mining Valley can retain its existing saved shortcuts.

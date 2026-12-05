@@ -206,7 +206,8 @@ local function allowed(player,delay)
  cooldown[player]=now; return true
 end
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
- if not allowed(player,.2) then
+	local delay=(category=="FarmPlant" or category=="FarmHarvest" or category=="FarmWater") and .08 or .2
+	if not allowed(player,delay) then
   if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
   return
  end
@@ -226,9 +227,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmCandyGemPurchase" then message=Jingles.BuyCandyCanesWithGems(player,id)
  elseif category=="EquipSuperBoost" then message=Drinks.Equip(player,"SuperBoostTool")
  elseif category=="UseSuperBoost" then message=Jingles.UseBoost(player)
- elseif category=="FarmWater" then message=Farm.Water(player)
- elseif category=="FarmPlant" then message=Farm.Plant(player)
- elseif category=="FarmHarvest" then message=Farm.Harvest(player)
+ elseif category=="FarmWater" then message=Farm.Water(player,id)
+ elseif category=="FarmPlant" then message=Farm.Plant(player,id)
+ elseif category=="FarmHarvest" then message=Farm.Harvest(player,id)
  elseif category=="FarmClear" then message=Farm.Clear(player)
  elseif category=="FarmFarmerBuy" then message=Farm.BuyFarmer(player,id)
  elseif category=="FarmFarmerFire" then message=Farm.FireFarmer(player,id)

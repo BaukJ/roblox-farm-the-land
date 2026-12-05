@@ -240,4 +240,26 @@ function Plots.StandingTile(character,farm)
 	end
 end
 
+-- Accept a just-crossed plot from a held-action queue while keeping requests near the player.
+function Plots.ActionTile(character,farm,id)
+	if id==nil then return Plots.StandingTile(character,farm) end
+	if type(id)~="number" or id%1~=0 then return end
+	local plot=Plots.Tiles[id]
+	local tile=plot and farm and farm:FindFirstChild("Plot "..id)
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	local frame=farm and farm:GetAttribute("FarmFrame")
+	if not tile or not root or not humanoid or humanoid.Health<=0 or humanoid.Sit or typeof(frame)~="CFrame" then return end
+	local at=frame:PointToObjectSpace(root.Position)
+	local centreX=plot.X*Plots.Size
+	local centreZ=12+(plot.Row-1)*Plots.Size+Plots.Size/2
+	local dx,dz=at.X-centreX,at.Z-centreZ
+	local tolerance=Plots.Size/2
+	if math.abs(dx)>Plots.Size/2+tolerance or math.abs(dz)>Plots.Size/2+tolerance
+		or dx*dx+dz*dz>(Plots.Size+tolerance)^2 then return end
+	local above=at.Y-plot.Height
+	if above < -1 or above > 12 then return end
+	return tile
+end
+
 return Plots

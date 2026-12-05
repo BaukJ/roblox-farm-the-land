@@ -483,7 +483,7 @@ local function animatePour(tool,character,scale)
 	if tool.Parent==character then tool.Grip=CanModel.Grip(scale,0) end
 end
 
-function Farms.Water(p)
+function Farms.Water(p,targetId)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
 	local character=p.Character
@@ -492,7 +492,7 @@ function Farms.Water(p)
 	if not cans[key] then return end
 	local uses=p:GetAttribute(key) or 0
 	if uses<=0 then return end
-	local tile=Plots.StandingTile(character,runtime.Folder)
+	local tile=Plots.ActionTile(character,runtime.Folder,targetId)
 	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	local entry=id and runtime.Data.Crops[tostring(id)]
 	local now=workspace:GetServerTimeNow()
@@ -527,7 +527,7 @@ local function regrow(entry,crop,now)
 	entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
 end
 
-function Farms.Plant(p)
+function Farms.Plant(p,targetId)
 	local runtime=active[p]
 	local character=p.Character
 	if not runtime or not character or p:GetAttribute("Teleporting") then return end
@@ -536,7 +536,7 @@ function Farms.Plant(p)
 	if not crop then return end
 	local stock=bunch(p,kind,crop.Id)
 	if stock.Value<=0 then return end
-	local tile=Plots.StandingTile(character,runtime.Folder)
+	local tile=Plots.ActionTile(character,runtime.Folder,targetId)
 	local id=tile and tile:GetAttribute("PlotId")
 	local data=runtime.Data
 	if not id or not Plots.Owns(data,id) then return "Stand on an owned plot on your farm." end
@@ -671,10 +671,10 @@ function Farms.Clear(p)
 	return rock.Size>1 and "Boulder cleared." or "Rock cleared."
 end
 
-function Farms.Harvest(p)
+function Farms.Harvest(p,targetId)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
-	local tile=Plots.StandingTile(p.Character,runtime.Folder)
+	local tile=Plots.ActionTile(p.Character,runtime.Folder,targetId)
 	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	if not id then return end
 	local key=tostring(id)

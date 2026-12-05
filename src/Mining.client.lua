@@ -56,6 +56,10 @@ local buyPlotAction={Title="Buy plot",Request="FarmPlot"}
 local clearAction={Title="Clear",Request="FarmClear"}
 local selectedFarmAction,nextFarmAction=nil,0
 local farmHoldInput
+local queuedFarmTargets,farmTargetQueue={},{}
+local function clearFarmTargets()
+ table.clear(queuedFarmTargets);table.clear(farmTargetQueue)
+end
 local function isFarmAction(action)
  return action==plantAction or action==harvestAction or action==waterAction
 end
@@ -64,6 +68,7 @@ local function beginFarmAction(action,input)
  selectedFarmAction=action
  farmHoldInput=input
  nextFarmAction=0
+ clearFarmTargets()
  return true
 end
 local function endFarmAction(input)
@@ -71,6 +76,7 @@ local function endFarmAction(input)
  selectedFarmAction=nil
  farmHoldInput=nil
  nextFarmAction=0
+ clearFarmTargets()
 end
 local rockModels,rockFarm={},nil
 local function trackRocks(farm)
@@ -119,7 +125,7 @@ local function farmAction(character,tool)
  end
  if tile and tile:GetAttribute("FarmOwned") and tool and tool:GetAttribute("FarmPlantable") then return plantAction end
 end
-local function farmActionTarget(action,character,tool)
+local function farmActionTarget(action,character,tool,plotId)
  if not FarmPlots then return false end
  if not player:GetAttribute("ProfileReady") or player:GetAttribute("Teleporting") or player:GetAttribute("LocalShopActive")
   or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive")
@@ -131,7 +137,9 @@ local function farmActionTarget(action,character,tool)
  local map=workspace:FindFirstChild(Config.WorldName)
  local farms=map and map:FindFirstChild("Farms")
  local farm=slot and farms and farms:FindFirstChild(slot)
- local tile=FarmPlots.StandingTile(character,farm)
+ local tile
+ if plotId~=nil then tile=farm and farm:FindFirstChild("Plot "..plotId)
+ else tile=FarmPlots.StandingTile(character,farm) end
  if not tile then return false end
  local now=workspace:GetServerTimeNow()
  if action==harvestAction then return FarmPlots.HarvestReady(tile,farm,now) end
@@ -143,6 +151,20 @@ local function farmActionTarget(action,character,tool)
    and not tile:GetAttribute("PlantOccupied") and not tile:GetAttribute("FarmRock")
  end
  return false
+end
+local function currentFarmTargetId(action,character,tool)
+ local slot=player:GetAttribute("FarmSlot")
+ local map=workspace:FindFirstChild(Config.WorldName)
+ local farms=map and map:FindFirstChild("Farms")
+ local farm=slot and farms and farms:FindFirstChild(slot)
+ local tile=FarmPlots.StandingTile(character,farm)
+ if not tile or not farmActionTarget(action,character,tool) then return end
+ local id=tile:GetAttribute("PlotId")
+ if action==harvestAction or action==waterAction then
+  local _,anchorId=FarmPlots.CropAnchor(tile,farm)
+  id=anchorId or id
+ end
+ return id
 end
 local function equippedAction()
  local character=player.Character
@@ -262,7 +284,21 @@ if Config.FarmMode then
   end
  end)
  Input.InputEnded:Connect(function(input)
-  if farmHoldInput and (input==farmHoldInput or input.UserInputType==Enum.UserInputType.MouseButton1 and farmHoldInput.UserInputType==Enum.UserInputType.MouseButton1) then endFarmAction() end
+  local matchingInput=farmHoldInput and input==farmHoldInput
+  if farmHoldInput and input.UserInputType==Enum.UserInputType.Touch and farmHoldInput.UserInputType==Enum.UserInputType.Touch and not matchingInput then
+   local touchId,heldTouchId
+   pcall(function() touchId=input.TouchId;heldTouchId=farmHoldInput.TouchId end)
+   if touchId~=nil and heldTouchId~=nil and touchId==heldTouchId then matchingInput=true end
+   if not matchingInput and farmButton then
+    local pos=input.Position;local origin=farmButton.AbsolutePosition;local size=farmButton.AbsoluteSize
+    matchingInput=pos.X>=origin.X-12 and pos.X<=origin.X+size.X+12 and pos.Y>=origin.Y-12 and pos.Y<=origin.Y+size.Y+12
+   end
+  elseif farmHoldInput and input.UserInputType==Enum.UserInputType.MouseButton1 and farmHoldInput.UserInputType==Enum.UserInputType.MouseButton1 then
+   matchingInput=true
+  end
+  if matchingInput then
+   endFarmAction()
+  end
  end)
  purchaseButton=UI.Button(gui,"",UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-54),function()
   local action=availableAction()
@@ -347,9 +383,28 @@ RunService.RenderStepped:Connect(function()
   farmButton.BackgroundColor3=selectedFarmAction and (selectedActionAvailable and UI.Colors.Accent or Color3.fromRGB(67,73,80)) or farmActionAvailable and UI.Colors.Row or Color3.fromRGB(67,73,80)
   farmButton.TextColor3=(selectedFarmAction and selectedActionAvailable or not selectedFarmAction and farmActionAvailable) and UI.Colors.Text or Color3.fromRGB(165,170,175)
   farmButton.Active=desktop and farmActionAvailable==true
-  if selectedActionAvailable and os.clock()>=nextFarmAction then
-   nextFarmAction=os.clock()+.21
-   remotes.ShopRequest:FireServer(selectedFarmAction.Request)
+  if selectedFarmAction then
+   local now=os.clock()
+   for plotId,lastSent in queuedFarmTargets do
+    if not farmActionTarget(selectedFarmAction,character,tool,plotId) then queuedFarmTargets[plotId]=nil
+    elseif type(lastSent)=="number" and now-lastSent>=.3 and #farmTargetQueue<24 then
+     queuedFarmTargets[plotId]=true;table.insert(farmTargetQueue,plotId)
+    end
+   end
+   if selectedActionAvailable then
+    local plotId=currentFarmTargetId(selectedFarmAction,character,tool)
+    if plotId and not queuedFarmTargets[plotId] and #farmTargetQueue<24 then
+     queuedFarmTargets[plotId]=true;table.insert(farmTargetQueue,plotId)
+    end
+   end
+   if os.clock()>=nextFarmAction and #farmTargetQueue>0 then
+    local plotId=table.remove(farmTargetQueue,1)
+    if queuedFarmTargets[plotId] and farmActionTarget(selectedFarmAction,character,tool,plotId) then
+     queuedFarmTargets[plotId]=os.clock()
+     nextFarmAction=os.clock()+.09
+     remotes.ShopRequest:FireServer(selectedFarmAction.Request,plotId)
+    else queuedFarmTargets[plotId]=nil end
+   end
   end
  end
  if purchaseButton then
@@ -377,14 +432,23 @@ RunService.RenderStepped:Connect(function()
   ContextActionService:SetTitle("MineOre",actionTitle)
  end
  local desktopInput=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
- UI.TouchAction(ContextActionService,"MineOre",78,Config.FarmMode and 224 or 134,not desktopInput and (Config.FarmMode or toolAction~=nil and toolAction~=plantAction and toolAction~=harvestAction and toolAction~=waterAction and toolAction~=buyPlotAction and toolAction~=clearAction or target~=nil),true)
+ if Config.FarmMode then
+  local farmTouch=ContextActionService:GetButton("MineOre")
+  if farmTouch then
+   farmTouch.Size=UDim2.fromOffset(56,56);farmTouch.AnchorPoint=Vector2.new(.5,.5)
+   farmTouch.Position=UDim2.fromScale(.75,.65)
+   farmTouch.Visible=not desktopInput
+  end
+ else
+  UI.TouchAction(ContextActionService,"MineOre",78,134,not desktopInput and (toolAction~=nil or target~=nil),true)
+ end
  if Config.FarmMode then
   local buying=toolAction==buyPlotAction or toolAction==clearAction
   local purchase=ContextActionService:GetButton("FarmPurchase")
   if purchase then
    local title=toolAction==clearAction and "Clear" or "Buy"
    if currentPurchaseTitle~=title then currentPurchaseTitle=title;ContextActionService:SetTitle("FarmPurchase",title) end
-   UI.TouchAction(ContextActionService,"FarmPurchase",78,54,buying and Input.PreferredInput~=Enum.PreferredInput.KeyboardAndMouse,true)
+   UI.TouchActionAroundJump(ContextActionService,"FarmPurchase",180,98,buying and Input.PreferredInput~=Enum.PreferredInput.KeyboardAndMouse)
   end
  end
  UI.TutorialGlow(ContextActionService:GetButton("MineOre"),player:GetAttribute("ProfileReady")==true and player:GetAttribute("ChecklistStep")==2 and not toolAction and target~=nil and target:GetAttribute("OreType")=="Clay")

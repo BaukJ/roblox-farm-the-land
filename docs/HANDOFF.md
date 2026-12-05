@@ -1576,3 +1576,9 @@ RunFarm, RunCore, the tracked-place build and Studio source synchronization pass
 Second bag shop cards display `Second bag rank/10`, including `0/10` before the permanent unlock. The separate permanent unlock remains 1,000 Gems. The ten upgrade ranks now cost 1,000, 1,500, 2,500, 4,500, 6,500, 10,500, 15,500, 20,500, 25,500 and 30,500 Gems.
 
 RunFarm, RunCore and Build passed. Source synchronization into the existing Farm Studio edit session is confirmed, including the rank label source and Gem ladder. The Studio Play check stopped at the first-run tutorial overlay before the shop could open, so visual card inspection remains outstanding. No profile was changed. Studio saved the synced Farm place as version201; publication awaits action-time confirmation.
+# 5 December 2026 - Farm touch actions and held field work
+
+- The fixed Harvest / Plant / Water action returns to its former touch position. Run and the Buy / Clear action sit above and to the left of Roblox's Jump button, making a quarter-circle; the shared UI helper anchors them to the live Jump button when available.
+- Holding a farm action queues eligible plot IDs while the player walks, retries a target after 0.3 seconds if it is still eligible, and sends the plot ID for server-side ownership, state and proximity validation. Farm action requests use a 0.08-second server cooldown.
+- Touch release now matches the original touch ID when Roblox exposes it, with a button-area fallback; releasing another touch elsewhere does not cancel the held action. Mouse release and focus loss also stop the mode.
+- `tests/RunFarm.ps1`, `tests/RunCore.ps1` and `Build.ps1` passed. Rojo source sync was confirmed in the open Studio session. The mobile device menu only exposed desktop profiles, so mobile placement and touch-release behavior remain unverified on a phone. A prior shared Studio publish reported version 202; the current corrected draft was saved as version 205 and awaits publication.
