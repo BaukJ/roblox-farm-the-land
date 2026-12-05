@@ -144,19 +144,23 @@ for category,range in timings do
 		local expectedGrow=math.round(range[1]*(range[2]/range[1])^progress)
 		local expectedRipen=math.round(range[3]*(range[4]/range[3])^progress)
 		if category=="Grains" and index==1 then
-			assert(crop.Grow+crop.Ripen==6)
+			assert(crop.Grow==6 and crop.Ripen==3)
 		else
 			assert(crop.Grow==expectedGrow and crop.Ripen==expectedRipen)
 		end
 	end
 	for index=2,#crops do
-		assert(crops[index].Grow+crops[index].Ripen>crops[index-1].Grow+crops[index-1].Ripen)
+		assert(crops[index].Grow>crops[index-1].Grow and crops[index].Ripen>crops[index-1].Ripen)
+	end
+	for _,crop in crops do
+		local nearestHour=math.round(crop.Grow/3600)*3600
+		if nearestHour>=3600 and math.abs(crop.Grow-nearestHour)<=10*60 then assert(crop.Grow==nearestHour) end
 	end
 end
-assert(Catalog.Crops.DragonAmaranth.Grow+Catalog.Crops.DragonAmaranth.Ripen==3*60*60)
-assert(Catalog.Crops.Emberberry.Grow+Catalog.Crops.Emberberry.Ripen==6*60*60)
-assert(Catalog.Crops.DragonFruit.Grow+Catalog.Crops.DragonFruit.Ripen==10*60*60)
-assert(Catalog.Crops.EclipseTree.Grow+Catalog.Crops.EclipseTree.Ripen==12*60*60)
+assert(Catalog.Crops.DragonAmaranth.Grow==3*60*60 and Catalog.Crops.DragonAmaranth.Ripen==145)
+assert(Catalog.Crops.Emberberry.Grow==6*60*60 and Catalog.Crops.Emberberry.Ripen==440)
+assert(Catalog.Crops.DragonFruit.Grow==10*60*60 and Catalog.Crops.DragonFruit.Ripen==1025)
+assert(Catalog.Crops.EclipseTree.Grow==12*60*60 and Catalog.Crops.EclipseTree.Ripen==1150)
 assert(Catalog.StartingCoins == 10 and wheat.Price == 10 and Catalog.UnitPrice(wheat) * wheat.Yield == 10)
 for _, category in Catalog.Categories do
 	if category == "Candy" then continue end
@@ -485,7 +489,7 @@ end
 assert(#Plots.Footprint(Plots.Index["2:0"],Catalog.Crops.CandyForest.Category)==9)
 local gemTree=Catalog.Crops.ChristmasGemTree
 assert(gemTree and gemTree.Candy and gemTree.Gem and gemTree.Footprint==4 and gemTree.CandyPrice==100000)
-assert(gemTree.Grow+gemTree.Ripen==24*60*60 and gemTree.Harvests==50 and gemTree.GemYield==20)
+assert(gemTree.Grow==24*60*60 and gemTree.Ripen==300 and gemTree.Harvests==50 and gemTree.GemYield==20)
 assert(Catalog.Item("Seed:ChristmasGemTree")==gemTree and Catalog.Plantable("Seed:ChristmasGemTree")==gemTree)
 assert(#Plots.Footprint(Plots.Index["2:0"],gemTree.Category,gemTree.Footprint)==16)
 -- Admin Farm view: real plots for every crop, grains then bushes then trees, in catalogue order.
