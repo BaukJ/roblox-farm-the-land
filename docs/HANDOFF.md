@@ -1560,3 +1560,7 @@ RunCore, the repeat bake and the before/after part comparison passed. Reopen Min
 - Settings includes a saved 25–100% Run speed limit, default 100%, with the server enforcing the cap and preserving walking pace. Gem, coin and candy-cane offer close buttons now match the shop close button size.
 - Coin upgrade growth is steeper: max Endurance/Recovery/Bag prices are approximately 1e23/1e22/1e24; max Run is approximately 2e29, around the Eclipse Tree price.
 - RunFarm, RunCore and the tracked-place build passed. Studio source sync was present and the live Farm play session visually showed the muted action circle and Settings slider at 100%. Server-setting validation and the 100%→50% speed cap were checked in a Studio fixture. Mobile interaction and on-device layout remain unchecked. No cloud draft save, publication or push.
+
+## 5 December 2026 — Farm controls, speed cap and upgrade update published
+
+The user requested publication after the Farm controls and progression update was complete. Studio published the saved Farm the Land place (placeId 120676807868782) from version196 and confirmed: “Place published. Eligible players can now play this place in Roblox.” No additional profile or entitlement changes were made.
