@@ -1575,4 +1575,4 @@ RunFarm, RunCore, the tracked-place build and Studio source synchronization pass
 
 Second bag shop cards display `Second bag rank/10`, including `0/10` before the permanent unlock. The separate permanent unlock remains 1,000 Gems. The ten upgrade ranks now cost 1,000, 1,500, 2,500, 4,500, 6,500, 10,500, 15,500, 20,500, 25,500 and 30,500 Gems.
 
-RunFarm, RunCore and Build passed. Source synchronization into the existing Farm Studio edit session is confirmed, including the rank label source and Gem ladder. The Studio Play check stopped at the first-run tutorial overlay before the shop could open, so visual card inspection remains outstanding. No profile was changed. Draft save and publication remain outstanding.
+RunFarm, RunCore and Build passed. Source synchronization into the existing Farm Studio edit session is confirmed, including the rank label source and Gem ladder. The Studio Play check stopped at the first-run tutorial overlay before the shop could open, so visual card inspection remains outstanding. No profile was changed. Studio saved the synced Farm place as version201; publication awaits action-time confirmation.
