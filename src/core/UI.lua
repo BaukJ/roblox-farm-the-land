@@ -79,8 +79,9 @@ function UI.TouchActionAroundJump(actions,name,angleDegrees,radius,visible)
  local touch=game.Players.LocalPlayer.PlayerGui:FindFirstChild("TouchGui")
  local jump=touch and touch:FindFirstChild("JumpButton",true)
  if not jump or not jump.Visible then
-  if angleDegrees>=135 then UI.TouchAction(actions,name,170,134,visible,false)
-  else UI.TouchAction(actions,name,78,220,visible,false) end
+  if angleDegrees>=157.5 then UI.TouchAction(actions,name,188,160,visible,false)
+  elseif angleDegrees>=112.5 then UI.TouchAction(actions,name,159,229,visible,false)
+  else UI.TouchAction(actions,name,90,258,visible,false) end
   return
  end
  local parent=button.Parent

@@ -29,7 +29,9 @@ Actions:BindAction("Sprint",function(_,state,input)
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
-Actions:SetTitle("Sprint","Run"); Actions:SetPosition("Sprint",Config.Features.Crops and UDim2.new(1,-144,1,-134) or UDim2.fromScale(.2,.65))
+Actions:SetTitle("Sprint","Run")
+if Config.Features.Crops then UI.TouchActionAroundJump(Actions,"Sprint",90,98,false)
+else Actions:SetPosition("Sprint",UDim2.fromScale(.2,.65)) end
 local function positionSprint(visible)
  if Config.Features.Crops then UI.TouchActionAroundJump(Actions,"Sprint",90,98,visible)
  else UI.TouchAction(Actions,"Sprint",144,Config.Features.Crops and 134 or 66,visible) end
