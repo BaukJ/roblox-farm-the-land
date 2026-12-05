@@ -454,11 +454,6 @@ function Farms.Equip(p,key,keepSelected)
 		if remaining()<=0 then tool:Destroy() end
 	end)
 	tool.Destroying:Once(function() stockChanged:Disconnect() end)
-	tool.Unequipped:Connect(function()
-		task.defer(function()
-			if tool.Parent~=character then tool:Destroy() end
-		end)
-	end)
 	tool.Parent=backpack
 	humanoid:EquipTool(tool)
 	if tool.Parent~=character then tool:Destroy() end

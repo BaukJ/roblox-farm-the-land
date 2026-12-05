@@ -1587,3 +1587,8 @@ RunFarm, RunCore and Build passed. Source synchronization into the existing Farm
 
 - Roblox's Jump button keeps its built-in position. On touch, Harvest/Plant/Water sits northwest of it, Run sits north, and Buy/Clear sits west. The purchase action title is set on first display. Buy and Clear prices appear below the action in gold (coins) or green (Gems), with a currency icon and no background box.
 - Studio published version 210 on 5 December. The iPhone 17 Pro preview shows Jump still in the lower-right and the Farm action northwest of it. The tutorial overlay covered the conditional Buy/Clear UI, so its price label and the Run/Purchase positions still need a gameplay preview.
+## 5 December 2026 - Immediate toolbelt toggles
+
+- Toolbelt clicks now equip or unequip an existing Backpack Tool on the client, so the held model and equipped shortcut respond without waiting for an equip request round trip. Server actions still validate the equipped Tool. Farm planting and watering Tools remain in the Backpack after unequipping, allowing subsequent toggles to be local; they are runtime instances and are not restored equipped on a rejoin. First-time farm tool creation still uses the server.
+- `tests/RunCore.ps1` passes, including all Luau source compilation and the farm toolbelt checks. `tools/Core.ps1 Check` reports the shared tree differs from `roblox-core` main; its pre-existing divergence is in BaseConfig, ProfileCodec, Progression, PurchaseOffers, Settings, Shop, Sprint and UI. Studio visual/network verification and publication are pending.
+

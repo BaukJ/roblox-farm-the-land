@@ -10162,11 +10162,6 @@ function Farms.Equip(p,key,keepSelected)
 		if remaining()&lt;=0 then tool:Destroy() end
 	end)
 	tool.Destroying:Once(function() stockChanged:Disconnect() end)
-	tool.Unequipped:Connect(function()
-		task.defer(function()
-			if tool.Parent~=character then tool:Destroy() end
-		end)
-	end)
 	tool.Parent=backpack
 	humanoid:EquipTool(tool)
 	if tool.Parent~=character then tool:Destroy() end
@@ -26430,6 +26425,18 @@ local function toolKey(tool)
  if can then return can end
  if tool:GetAttribute(&quot;TeleportCrystalTool&quot;) then return &quot;TeleportCrystals&quot; end
 end
+local function findTool(key)
+ if not key or key==&quot;&quot; then return end
+ local character=player.Character
+ local backpack=player:FindFirstChildOfClass(&quot;Backpack&quot;)
+ for _,container in {character,backpack} do
+  if container then
+   for _,tool in container:GetChildren() do
+    if tool:IsA(&quot;Tool&quot;) and toolKey(tool)==key then return tool end
+   end
+  end
+ end
+end
 local function usable()
  if not player:GetAttribute(&quot;ProfileReady&quot;) then return false end
  if player:GetAttribute(&quot;LocalShopActive&quot;) and not player:GetAttribute(&quot;LocalBagOpen&quot;) then return false end
@@ -26448,8 +26455,22 @@ local function equip(key)
   return
  end
  local h=player.Character and player.Character:FindFirstChildOfClass(&quot;Humanoid&quot;)
- local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
- if h and toolKey(tool)==key then h:UnequipTools() else equipEvent:Fire(key) end
+ local character=player.Character
+ local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
+ if h and toolKey(tool)==key then
+  h:UnequipTools()
+ elseif h then
+  local available=findTool(key)
+  if available then
+   h:EquipTool(available)
+  else
+   -- Some farm tools are first created by the server when selected.
+   equipEvent:Fire(key)
+  end
+ else
+  equipEvent:Fire(key)
+ end
+ if player:GetAttribute(&quot;LocalBagOpen&quot;) then toggle:Fire() end
 end
 local function sizeBar()
  local editing=player:GetAttribute(&quot;LocalBagOpen&quot;)==true
