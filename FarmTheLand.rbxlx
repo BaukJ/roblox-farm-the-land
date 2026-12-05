@@ -336,7 +336,7 @@ return Config
 local Config=require(script.Parent.Config)
 local Rules=require(script.Parent.Rules)
 local Progression=require(script.Parent.Progression)
-local Bin={Lifetime=1800,MaxEntries=1000}
+local Bin={Lifetime=1800}
 local supplies={
  Bread={Name=&apos;Bread&apos;,Icon=&apos;Bread&apos;,Level=Config.Bread.RequiredLevel},
  HotChocolates={Name=&quot;Hot chocolate&quot;,Icon=&quot;HotChocolate&quot;,Level=1},
@@ -2376,7 +2376,10 @@ function View.Shop(context,page)
 	end
 	jump(&quot;‹ Buy&quot;,nil)
 	local grid=context.Grid(144)
+	local earned=context.Player:GetAttribute(&quot;RebirthEarned&quot;) or 0
+	local hidden=0
 	for _,crop in Catalog.Order[page] do
+		if earned&lt;buyPrice(context.Player,crop) then hidden+=1;continue end
 		local row=cropTile(grid,crop,&quot;FarmSeed&quot;,70,function() context.Send(&quot;FarmSeed&quot;,crop.Id) end)
 		row.Name=&quot;Seed_&quot;..crop.Id
 		UI.Text(row,crop.Produce..&quot;\n&quot;..coins(buyPrice(context.Player,crop)),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
@@ -2385,6 +2388,11 @@ function View.Shop(context,page)
 		context.Watch(function()
 			row.BackgroundColor3=context.Player.leaderstats.Cash.Value&gt;=buyPrice(context.Player,crop) and UI.Colors.Row or Color3.fromRGB(56,61,68)
 		end)
+	end
+	if hidden&gt;0 then
+		local message=UI.Row(context.Body,42)
+		message.BackgroundTransparency=1
+		UI.Text(message,&quot;There&apos;s &quot;..hidden..(hidden==1 and &quot; crop&quot; or &quot; crops&quot;)..&quot; you can&apos;t see yet.&quot;,UDim2.new(1,-16,1,0),UDim2.fromOffset(8,0),14)
 	end
 end
 
@@ -9744,7 +9752,7 @@ local active = {}
 local TutorialSteps = {&quot;Joined Farm the Land&quot;,&quot;Bought wheat seed&quot;,&quot;Planted wheat&quot;,&quot;Harvested wheat&quot;,&quot;Sold wheat&quot;}
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local function setState(p, runtime)
@@ -9765,6 +9773,7 @@ local function setState(p, runtime)
 	p:SetAttribute(Catalog.GlobalSaleAttribute,data.GlobalSaleRank)
 	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
 	p:SetAttribute(&quot;Rebirths&quot;,data.Rebirths)
+	p:SetAttribute(&quot;RebirthEarned&quot;,data.RebirthEarned)
 	p:SetAttribute(&quot;FarmerRank&quot;,data.FarmerRank)
 	for _,worker in FarmerCatalog.Order do
 		p:SetAttribute(&quot;FarmerOwned_&quot;..worker.Id,data.Farmers[worker.Id] or 0)
@@ -9793,6 +9802,7 @@ local function read(p)
 	data.WelcomeSeen = data.WelcomeSeen == true
 	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
+	data.RebirthEarned = math.clamp(math.floor(tonumber(data.RebirthEarned) or 0),0,1e15)
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
 	data.AdminFarm=nil
@@ -10468,6 +10478,7 @@ function Farms.Sell(p,id,quantity)
 	end
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
+	data.RebirthEarned=math.min(1e15,data.RebirthEarned+total)
 	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
 	if completed then
 		logTutorial(p,data,4)
@@ -10641,6 +10652,7 @@ local function farmerSell(runtime,farmerId)
 	local count=sale.Count
 	local coins=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	p.leaderstats.Cash.Value+=coins
+	data.RebirthEarned=math.min(1e15,data.RebirthEarned+coins)
 	data.FarmerSales[farmerId]=nil
 	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
 	setState(p,runtime)
@@ -10778,10 +10790,11 @@ function Farms.Rebirth(p)
 	local data=runtime.Data
 	local cash=p.leaderstats.Cash
 	local paid=math.min(cash.Value,p:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)
-	local tokens=Catalog.RebirthTokens(cash.Value-paid)
+	local tokens=Catalog.RebirthTokens(data.RebirthEarned)
 	if tokens&lt;=0 then return &quot;Reach ◉ 10m in earned coins to rebirth.&quot; end
 	data.Rebirths+=1
 	data.Tokens+=tokens
+	data.RebirthEarned=0
 	cash.Value=paid+Catalog.StartingCoins
 	p:SetAttribute(&quot;GoldCredit&quot;,p:GetAttribute(&quot;FarmPaidGoldCredit&quot;) or 0)
 	p:SetAttribute(&quot;Bread&quot;,0)
@@ -16750,13 +16763,11 @@ function Service.GiveOne(player,record)
 end
 function Service.Transfer(player,direction,key,amount,now)
  now=now or workspace:GetServerTimeNow();if Service.Prune(now) then publish() end
- if direction~=&apos;Deposit&apos; and direction~=&apos;Take&apos; or type(key)~=&apos;string&apos; or #key&gt;160 or not Rules.Integer(amount,1000) or amount&lt;1 then return &apos;Choose a valid item and amount.&apos; end
+ if direction~=&apos;Deposit&apos; and direction~=&apos;Take&apos; or type(key)~=&apos;string&apos; or #key&gt;160 or not Rules.Integer(amount,1e9) or amount&lt;1 then return &apos;Choose a valid item and amount.&apos; end
  local bin=Service.Near(player)
  if not table.find(Config.BinNames,bin) then return &apos;Visit a rubbish bin beside the temple.&apos; end
  local message;local changed=false
  if direction==&apos;Deposit&apos; then
-  local count=0;for _,record in records do if record.Bin==bin then count+=1 end end
-  if count+amount&gt;Bin.MaxEntries then return &apos;The rubbish bin is full. Take something out first.&apos; end
   local moved=0
   for _=1,amount do
    local record=Service.RemoveOne(player,key);if not record then break end
@@ -23255,8 +23266,8 @@ if Config.FarmMode then
  end)
  purchaseButton.Name=&quot;FarmPurchaseButton&quot;;purchaseButton.AnchorPoint=Vector2.new(1,.5);purchaseButton.TextSize=15
 end
-local currentActionTitle=&quot;Mine&quot;
-local currentTouchActionTitle=&quot;Mine&quot;
+local currentActionTitle=Config.FarmMode and &quot;Farm&quot; or &quot;Mine&quot;
+local currentTouchActionTitle=Config.FarmMode and &quot;Farm&quot; or &quot;Mine&quot;
 local currentPurchaseTitle=nil
 local snowAim=RaycastParams.new()
 snowAim.FilterType=Enum.RaycastFilterType.Include
@@ -23321,7 +23332,7 @@ RunService.RenderStepped:Connect(function()
   autoTarget=closest;nextAuto=os.clock()+.6;remotes.MiningRequest:FireServer(&quot;AutoStart&quot;,closest)
  elseif autoTarget and not animation and os.clock()&gt;=nextAuto then autoTarget=nil end
  local toolAction=availableAction()
- local actionTitle=toolAction and toolAction.Title or &quot;Mine&quot;
+	local actionTitle=toolAction and toolAction.Title or (Config.FarmMode and &quot;Farm&quot; or &quot;Mine&quot;)
  local farmActionAvailable=FarmPlots and (toolAction==plantAction or toolAction==harvestAction or toolAction==waterAction)
  local selectedActionAvailable=selectedFarmAction and farmActionTarget(selectedFarmAction,character,tool)==true
  if farmButton then
@@ -23484,7 +23495,7 @@ if Config.FarmMode then
 	UI.TouchActionAroundJump(ContextActionService,&quot;FarmPurchase&quot;,180,98,false)
 end
 ContextActionService:BindAction(&quot;MineOre&quot;,action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
-ContextActionService:SetTitle(&quot;MineOre&quot;,&quot;Mine&quot;)
+ContextActionService:SetTitle(&quot;MineOre&quot;,Config.FarmMode and &quot;Farm&quot; or &quot;Mine&quot;)
 if Config.FarmMode then UI.TouchActionAroundJump(ContextActionService,&quot;MineOre&quot;,135,98,false)
 else ContextActionService:SetPosition(&quot;MineOre&quot;,UDim2.fromScale(0.75,0.65)) end
 Input.WindowFocusReleased:Connect(function() focused=false;stop();endFarmAction() end)
@@ -24014,6 +24025,13 @@ end
 local function farmerAvailable(rank)
 	return (player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1 and rank&lt;Farmers.MaxRank
 end
+local function earnedProgress()
+	local earned=player:GetAttribute(&quot;RebirthEarned&quot;) or 0
+	local award=Catalog.RebirthTokens(earned)
+	local previous=award&gt;0 and Catalog.RebirthMinimum*(award/5)^(1/.55) or 0
+	local target=award==0 and Catalog.RebirthMinimum or Catalog.RebirthMinimum*((award+1)/5)^(1/.55)
+	return earned,math.max(1,target),math.clamp((earned-previous)/math.max(1,target-previous),0,1)
+end
 local function categoryAvailable(category,balance)
 	if category==&quot;Shops&quot; then
 		for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
@@ -24037,12 +24055,27 @@ end
 render=function()
 	if not page then return end
 	UI.Clear(list)
-	local award=Catalog.RebirthTokens(math.max(0,cash.Value-(player:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)))
+	local earned=player:GetAttribute(&quot;RebirthEarned&quot;) or 0
+	local award=Catalog.RebirthTokens(earned)
 	title.Text=page:upper()
 	local balance=player:GetAttribute(&quot;RebirthTokens&quot;) or 0
 	tokens.Text=Catalog.FormatCoins(balance)..&quot; Rebirth Tokens&quot;
 	back.Visible=page~=&quot;Rebirth&quot;
 	if page==&quot;Rebirth&quot; then
+		local amount,target,fraction=earnedProgress()
+		row(&quot;Earned this rebirth: ◉ &quot;..Catalog.FormatCoins(amount)..&quot; / ◉ &quot;..Catalog.FormatCoins(target),nil,38)
+		local progress=UI.Row(list,18)
+		progress.Name=&quot;RebirthProgress&quot;
+		progress.BackgroundColor3=Color3.fromRGB(58,61,62)
+		progress.ClipsDescendants=true
+		local fill=Instance.new(&quot;Frame&quot;)
+		fill.Name=&quot;GoldFill&quot;
+		fill.Size=UDim2.fromScale(fraction,1)
+		fill.BackgroundColor3=gold
+		fill.BorderSizePixel=0
+		fill.Parent=progress
+		Instance.new(&quot;UICorner&quot;,progress).CornerRadius=UDim.new(0,8)
+		Instance.new(&quot;UICorner&quot;,fill).CornerRadius=UDim.new(0,8)
 		if award&gt;0 then row(&quot;Rebirth for &quot;..Catalog.FormatCoins(award)..&quot; tokens&quot;,function() open(&quot;Confirm Rebirth&quot;) end)
 		else row(&quot;Reach ◉ 10m in earned coins to rebirth.&quot;) end
 		row(&quot;Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
@@ -24157,6 +24190,7 @@ for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
 	end)
 end
 cash.Changed:Connect(function() if page==&quot;Rebirth&quot; or page==&quot;Confirm Rebirth&quot; then render() end end)
+player:GetAttributeChangedSignal(&quot;RebirthEarned&quot;):Connect(function() if page==&quot;Rebirth&quot; or page==&quot;Confirm Rebirth&quot; then render() end end)
 player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Residents</string><ProtectedString name="Source">-- Two cosmetic residents, confined to the first quarry. Never touch the economy.
 local Run=game:GetService(&quot;RunService&quot;)
@@ -25050,20 +25084,37 @@ local function drawSharedBin()
    binPage=&apos;Shared&apos;;body.CanvasPosition=Vector2.zero;render()
   end).Name=&apos;TakeItems&apos;
   local count=#rows
-  UI.Text(stage,count..(count==1 and &apos; item currently in bin&apos; or &apos; items currently in bin&apos;),UDim2.new(1,0,0,36),UDim2.fromOffset(0,112),15).Name=&apos;BinCount&apos;
+  UI.Text(stage,count..(count==1 and &apos; item&apos; or &apos; items&apos;),UDim2.new(1,0,0,36),UDim2.fromOffset(0,112),15).Name=&apos;BinCount&apos;
   return
  end
  local shared=binPage==&apos;Shared&apos;
+	local hiddenCount=0
  if shared then
-  rows=BinItems.Stacks(rows)
+		local accessible={}
+		for _,record in BinItems.Stacks(rows) do
+			local description=BinItems.Describe(record)
+			if description and Progression.PlayerLevel(player)&lt;description.Level then
+				hiddenCount+=record.Count or 1
+			else
+				table.insert(accessible,record)
+			end
+		end
+		rows=accessible
  else
   rows=BinItems.Bag(player)
  end
  UI.Text(stage,shared and &apos;Items in this bin&apos; or &apos;Your bag&apos;,UDim2.new(1,0,0,28),nil,15)
- local grid=Instance.new(&apos;Frame&apos;);grid.Name=&apos;ItemGrid&apos;;grid.Size=UDim2.new(1,0,1,-32);grid.Position=UDim2.fromOffset(0,32);grid.BackgroundTransparency=1;grid.Parent=stage
- local layout=Instance.new(&apos;UIGridLayout&apos;);local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/110));layout.CellSize=UDim2.new(1/columns,-5,0,110);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
- stage.Size=UDim2.new(1,-12,0,32+math.max(40,math.ceil(#rows/columns)*115-5))
- if #rows==0 then UI.Text(stage,shared and &apos;The bin is empty.&apos; or &apos;No non-ore items in your bag.&apos;,UDim2.new(1,0,0,40),UDim2.fromOffset(0,32),14) end
+	local columns=math.max(2,math.floor((body.AbsoluteSize.X-24)/110))
+	local gridHeight=math.max(40,math.ceil(#rows/columns)*115-5)
+	local hiddenHeight=hiddenCount&gt;0 and 32 or 0
+	stage.Size=UDim2.new(1,-12,0,32+gridHeight+hiddenHeight)
+	local grid=Instance.new(&apos;Frame&apos;);grid.Name=&apos;ItemGrid&apos;;grid.Size=UDim2.new(1,0,0,gridHeight);grid.Position=UDim2.fromOffset(0,32);grid.BackgroundTransparency=1;grid.Parent=stage
+	local layout=Instance.new(&apos;UIGridLayout&apos;);layout.CellSize=UDim2.new(1/columns,-5,0,110);layout.CellPadding=UDim2.fromOffset(5,5);layout.SortOrder=Enum.SortOrder.LayoutOrder;layout.Parent=grid
+	if #rows==0 and hiddenCount==0 then UI.Text(stage,shared and &apos;The bin is empty.&apos; or &apos;Your bag has nothing to put in the bin.&apos;,UDim2.new(1,0,0,40),UDim2.fromOffset(0,32),14) end
+	if hiddenCount&gt;0 then
+		local hidden=UI.Text(stage,&apos;There are &apos;..hiddenCount..&apos; items in this bin you can\&apos;t see.&apos;,UDim2.new(1,-8,0,28),UDim2.new(0,4,0,32+gridHeight),13)
+		hidden.Name=&apos;HiddenBinItems&apos;
+	end
  for index,record in rows do
   local d=BinItems.Describe(record)
   if d then
@@ -25072,13 +25123,12 @@ local function drawSharedBin()
    local condition=shared and BinItems.Condition(record) or &apos;&apos;
    if condition~=&apos;&apos; then caption..=&apos;\n&apos;..condition end
    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
-    if shared and Progression.PlayerLevel(player)&lt;d.Level then return end
+			if shared and Progression.PlayerLevel(player)&lt;d.Level then return end
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
    if shared then
     card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
-    UI.LevelGate(card,d.Level,Progression.PlayerLevel(player))
     local expiry=UI.Text(card,&apos;&apos;,UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
     watch(function() local seconds=math.max(0,math.ceil(record.ExpiresAt-workspace:GetServerTimeNow()));expiry.Text=string.format(&apos;%d:%02d left&apos;,math.floor(seconds/60),seconds%60) end)
    end
@@ -25708,6 +25758,7 @@ for _,attribute in {&quot;Rebirths&quot;,&quot;FarmerRank&quot;} do
 end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; or mode==&quot;HalloweenLocked&quot; then render() else refresh() end end)
 player:GetAttributeChangedSignal(&quot;FarmersHired&quot;):Connect(function() if farmMode and mode==&quot;Farmers&quot; then refresh() end end)
+player:GetAttributeChangedSignal(&quot;RebirthEarned&quot;):Connect(function() if farmMode and mode==&quot;Pickaxes&quot; then render() end end)
 cash.Changed:Connect(refresh)
 player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(refresh)
 local toastRevision=0
