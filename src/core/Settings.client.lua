@@ -2,6 +2,7 @@ local player=game.Players.LocalPlayer
 local Input=game:GetService("UserInputService")
 local remotes=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(remotes.UI)
+local Config=require(remotes.Config)
 local gui=Instance.new("ScreenGui")
 gui.Name="MiningSettings";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=75;gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame")
@@ -38,6 +39,19 @@ end,function() end)
 local track=music:FindFirstChildOfClass("TextButton");track.Name="MusicSlider";track.Position=UDim2.new(0,24,0,48);track.Size=UDim2.new(1,-48,0,16)
 UI.Text(music,"Off",UDim2.fromOffset(80,20),UDim2.fromOffset(16,72),12)
 local off=UI.Text(music,"Louder",UDim2.fromOffset(80,20),UDim2.new(1,-96,0,72),12);off.TextXAlignment=Enum.TextXAlignment.Right
+local runLimitRow
+local refreshRunSlider
+if Config.Features.RunSpeedLimit then
+ runLimitRow=Instance.new("Frame");runLimitRow.Name="RunSpeedLimitRow";runLimitRow.Size=UDim2.new(1,-32,0,72);runLimitRow.Position=UDim2.fromOffset(16,164);runLimitRow.BackgroundColor3=UI.Colors.Row;runLimitRow.BorderSizePixel=0;runLimitRow.Parent=panel
+ corner:Clone().Parent=runLimitRow
+ UI.Text(runLimitRow,"Run speed limit",UDim2.new(1,-100,0,28),UDim2.fromOffset(12,2),17)
+ local limitText=UI.Text(runLimitRow,"100%",UDim2.fromOffset(64,28),UDim2.new(1,-76,0,2),15);limitText.Name="RunSpeedValue"
+ refreshRunSlider=UI.Slider(runLimitRow,function() return 25,100,player:GetAttribute("RunSpeedLimit") or 100 end,function(value)
+  value=math.clamp(math.floor(value/5+.5)*5,25,100);limitText.Text=value.."%"
+  remotes.GameRequest:FireServer("Setting","RunSpeedLimit",value)
+ end,function() end)
+ local slider=runLimitRow:FindFirstChildOfClass("TextButton");slider.Name="RunSpeedSlider";slider.Position=UDim2.new(0,24,0,42);slider.Size=UDim2.new(1,-48,0,14)
+end
 local rows={}
 for index,id in {"AutoMine","AutoRun"} do
  local row=Instance.new("Frame");row.Name=id.."Row";row.Size=UDim2.new(1,-32,0,76);row.BackgroundColor3=UI.Colors.Row;row.BorderSizePixel=0;row.Parent=panel
@@ -60,21 +74,27 @@ local function update()
  local count=0
  for _,id in {"AutoMine","AutoRun"} do
   local entry=rows[id];entry.Row.Visible=(player:GetAttribute(id) or 0)>0
-  if entry.Row.Visible then entry.Row.Position=UDim2.fromOffset(16,170+count*86);count+=1 end
+  if entry.Row.Visible then entry.Row.Position=UDim2.fromOffset(16,(runLimitRow and 250 or 170)+count*86);count+=1 end
   local enabled=player:GetAttribute(id.."Enabled")==true
   entry.Button.Text=enabled and "ON" or "OFF"
   entry.Button.BackgroundColor3=enabled and UI.Colors.Accent or Color3.fromRGB(77,87,99)
  end
  admin.Visible=player:GetAttribute("AdminEnabled")==true
+ if runLimitRow then
+  runLimitRow.Visible=true
+  local value=player:GetAttribute("RunSpeedLimit") or 100
+  runLimitRow:FindFirstChild("RunSpeedValue").Text=value.."%"
+  refreshRunSlider()
+ end
  -- Admins can reach Complete tutorial while the welcome card is open.
  gui.DisplayOrder=admin.Visible and 115 or 75
- admin.Position=UDim2.fromOffset(16,170+count*86)
- panel.Size=UDim2.fromOffset(400,184+count*86+(admin.Visible and 54 or 0))
+ admin.Position=UDim2.fromOffset(16,(runLimitRow and 250 or 170)+count*86)
+ panel.Size=UDim2.fromOffset(400,(runLimitRow and 258 or 184)+count*86+(admin.Visible and 54 or 0))
  if resizePanel then resizePanel() end
  cog.Visible=true
  if blocked() then close() end
 end
-for _,name in {"AdminEnabled","AutoMine","AutoRun","AutoMineEnabled","AutoRunEnabled","ProfileReady","Teleporting","LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do player:GetAttributeChangedSignal(name):Connect(update) end
+for _,name in {"AdminEnabled","AutoMine","AutoRun","AutoMineEnabled","AutoRunEnabled","RunSpeedLimit","ProfileReady","Teleporting","LocalShopActive","LocalMerchantActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive","LocalDebugEnabled"} do player:GetAttributeChangedSignal(name):Connect(update) end
 player.CharacterRemoving:Connect(close)
 Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
 resizePanel=function()

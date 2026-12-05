@@ -31,7 +31,7 @@ local function close()
  gui.Enabled=false;kind=nil;player:SetAttribute("LocalGiftActive",false)
 end
 UI.DismissOutside(panel,close)
-UI.Button(panel,"×",UDim2.fromOffset(34,34),UDim2.new(1,-44,0,10),close)
+local closeButton=UI.Button(panel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-46,0,4),close);closeButton.Name="ClosePurchaseOffers";closeButton.TextSize=24
 local closeEvent=Instance.new("BindableEvent");closeEvent.Name="ClosePurchaseOffers";closeEvent.Parent=interface;closeEvent.Event:Connect(close)
 local function toast(message)
  local t=interface:FindFirstChild("LocalToast");if t then t:Fire(message) end

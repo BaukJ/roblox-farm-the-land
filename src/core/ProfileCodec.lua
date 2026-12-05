@@ -37,6 +37,8 @@ function Codec.Capture(player)
  end
  data.AutoMineEnabled=player:GetAttribute("AutoMineEnabled")==true
  data.AutoRunEnabled=player:GetAttribute("AutoRunEnabled")==true
+ local speedLimit=player:GetAttribute("RunSpeedLimit")
+ data.RunSpeedLimit=typeof(speedLimit)=="number" and math.clamp(math.floor(speedLimit/5+.5)*5,25,100) or 100
  data.Energy,data.EnergyExhausted=Sprint.Balance(player)
  data.BenchVisits=math.min(3,player:GetAttribute("BenchVisits") or 0)
  data.ChecklistStep=player:GetAttribute("ChecklistStep") or 1
@@ -285,6 +287,8 @@ function Codec.Apply(player,data)
   player:SetAttribute(id,math.min(rank,definition.MaxLevel))
  end
  for _,id in {"AutoMine","AutoRun"} do player:SetAttribute(id.."Enabled",data[id.."Enabled"]==true and (player:GetAttribute(id) or 0)>0 and (id~="AutoRun" or (player:GetAttribute("Run") or 0)>0)) end
+ player:SetAttribute("RunSpeedLimitEnabled",Config.Features.RunSpeedLimit==true)
+ player:SetAttribute("RunSpeedLimit",Config.Features.RunSpeedLimit and (typeof(data.RunSpeedLimit)=="number" and math.clamp(math.floor(data.RunSpeedLimit/5+.5)*5,25,100) or 100) or 100)
  if data.Version==1 then
   for _,kind in ipairs(Config.PickaxeOrder) do
    if kind=="Wooden" or owned[kind]==true then

@@ -154,6 +154,8 @@ end
 function Progression.Recovery(player) return Config.Energy.Regen*(1+math.clamp(Progression.Level(player,"Recovery"),0,20)/2)^1.5*Progression.CrownSpeed(player) end
 function Progression.RunSpeed(player)
  local level=Progression.Level(player,"Run")
- return (level>0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed)*Progression.CrownRunSpeed(player)*Progression.TravelMultiplier(player)
+ local speed=(level>0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed)*Progression.CrownRunSpeed(player)*Progression.TravelMultiplier(player)
+ if Config.Features.RunSpeedLimit then speed=math.max(Progression.WalkSpeed(player),speed*(math.clamp(player:GetAttribute("RunSpeedLimit") or 100,25,100)/100)) end
+ return speed
 end
 return Progression
