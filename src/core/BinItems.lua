@@ -2,6 +2,7 @@
 local Config=require(script.Parent.Config)
 local Rules=require(script.Parent.Rules)
 local Progression=require(script.Parent.Progression)
+local FarmCatalog=Config.Features.Crops and require(script.Parent.FarmCatalog)
 local Bin={Lifetime=1800}
 local supplies={
  Bread={Name='Bread',Icon='Bread',Level=Config.Bread.RequiredLevel},
@@ -12,22 +13,35 @@ local supplies={
  TeleportCrystals={Name='Village teleport orb',Icon='TeleportCrystal',Level=1},
  SpiderLegs={Name='Spider leg',Icon='SpiderLeg',Level=1},
  SpannerUses={Name='Wrench',Icon='Spanner',Level=Config.Spanner.RequiredLevel},
+ SuperBoosts={Name='Super-boost',Icon='SuperBoost',Level=1},
 }
-function Bin.Describe(record)
+function Bin.Describe(record,player)
  local d=supplies[record.Kind]
- if d then return {Name=d.Name,Icon=d.Icon,Level=d.Level} end
+ if d then return {Name=d.Name,Icon=d.Icon,Level=Config.Features.Crops and 0 or d.Level} end
+ if Config.Features.Crops and record.Kind=='FarmCrop' then
+  local crop=FarmCatalog.Crops[record.CropId]
+  local kind=record.CropKind
+  if crop and (kind=='Seed' or kind=='Produce') then
+   local price=crop.Price>0 and FarmCatalog.BuyPrice(crop,player and player:GetAttribute(FarmCatalog.BuyStallAttribute) or 0) or nil
+   return {Name=kind=='Seed' and crop.Name or crop.Produce,Icon=kind=='Seed' and 'FarmSeed' or 'FarmProduce',Color=Color3.fromHex(crop.Color),Level=0,Spec=crop.Category=='Grains' and not crop.Candy and crop.Category or crop.Id,RebirthPrice=price}
+  end
+ elseif Config.Features.Crops and record.Kind=='FarmCan' then
+  d=Config.FarmWateringCans[record.Type]
+  if d then return {Name=d.Name,Icon='WateringCan',Level=0} end
+ end
  if record.Kind=='Pickaxe' then
   d=Config.Pickaxes[record.Type]
-  if d then return {Name=d.Name..' pickaxe',Icon='Pickaxe',Level=d.RequiredLevel,Spec=record.Type,Color=d.Color} end
+  if d then return {Name=d.Name..' pickaxe',Icon='Pickaxe',Level=Config.Features.Crops and 0 or d.RequiredLevel,Spec=record.Type,Color=d.Color} end
  elseif record.Kind=='Miner' then
   local build=Rules.Build(record.Build)
-  if build then return {Name='Miner • '..Config.Heads[build.Head].Name,Icon='Miner',Level=Progression.BuildRequiredLevel(record.Build),Spec=build} end
+  if build then return {Name='Miner • '..Config.Heads[build.Head].Name,Icon='Miner',Level=Config.Features.Crops and 0 or Progression.BuildRequiredLevel(record.Build),Spec=build} end
  end
 end
 function Bin.StackKey(record)
  return table.concat({
   record.Bin, string.format('%.17g',record.ExpiresAt), record.Kind,
-  record.Type or record.Build or '',
+  record.Type or record.Build or record.CropId or '',
+  record.CropKind or '',
   string.format('%.17g',record.Durability or record.HeadDurability or record.Seconds or record.Charges or record.Uses or 0),
  },'|')
 end
@@ -64,6 +78,28 @@ function Bin.Bag(player)
    table.insert(rows,{Key='Miner:'..item.Name,Kind='Miner',Build=item:GetAttribute('Build'),Count=1})
   end
  end
+ if Config.Features.Crops then
+  local farmBag=player:FindFirstChild('FarmBag')
+  if farmBag then
+   for _,category in FarmCatalog.Categories do
+    for _,crop in FarmCatalog.Order[category] do
+     for _,kind in {'Seed','Produce'} do
+      local stock=farmBag:FindFirstChild(kind..':'..crop.Id)
+      if stock and stock.Value>0 then
+       table.insert(rows,{Key='FarmCrop:'..kind..':'..crop.Id,Kind='FarmCrop',CropKind=kind,CropId=crop.Id,Type=kind..':'..crop.Id,Count=stock.Value})
+      end
+     end
+    end
+   end
+  end
+  for _,key in Config.FarmWateringBagOrder do
+   local can=Config.FarmWateringCans[key]
+   local uses=player:GetAttribute(key) or 0
+   if can and uses>0 then table.insert(rows,{Key='FarmCan:'..key,Kind='FarmCan',Type=key,Uses=math.min(can.Uses,uses),Count=math.ceil(uses/can.Uses)}) end
+  end
+  local boosts=player:GetAttribute('SuperBoosts') or 0
+  if boosts>0 then table.insert(rows,{Key='SuperBoosts',Kind='SuperBoosts',Count=boosts}) end
+ end
  return rows
 end
 function Bin.Condition(record)
@@ -74,6 +110,7 @@ function Bin.Condition(record)
  elseif record.Kind=='SpannerUses' then return record.Uses..' repair uses'
  elseif record.Kind=='Torches' then return math.ceil(record.Seconds)..'s remaining'
  elseif record.Kind=='TeleportCrystals' then return record.Charges..'/3 charges' end
+ if record.Kind=='FarmCan' then local can=Config.FarmWateringCans[record.Type];return can and (record.Uses..'/'..can.Uses..' uses') or '' end
  return ''
 end
 return Bin

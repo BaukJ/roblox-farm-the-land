@@ -43,6 +43,35 @@ end
 -- The whitelist reads carried possessions only; ore names and pending grants cannot match.
 function Service.RemoveOne(player,key)
  if type(key)~='string' then return end
+ if Config.Features.Crops then
+  local cropKind,cropId=key:match('^FarmCrop:(%a+):(%w+)$')
+  if cropKind=='Seed' or cropKind=='Produce' then
+   local crop=Bin.Describe({Kind='FarmCrop',CropKind=cropKind,CropId=cropId},player)
+   local farmBag=player:FindFirstChild('FarmBag')
+   local stock=farmBag and farmBag:FindFirstChild(cropKind..':'..cropId)
+   if crop and stock and stock.Value>0 then stock.Value-=1;return {Kind='FarmCrop',CropKind=cropKind,CropId=cropId,Type=cropKind..':'..cropId} end
+  end
+  local canKey=key:match('^FarmCan:(.+)$')
+  local can=canKey and Config.FarmWateringCans[canKey]
+  if can then
+   local uses=player:GetAttribute(canKey) or 0
+   if uses<1 then return end
+   local partial=uses%can.Uses
+	local moved=partial>0 and partial or math.min(can.Uses,uses)
+   player:SetAttribute(canKey,uses-moved)
+   local tool=player.Character and player.Character:FindFirstChildOfClass('Tool')
+   if tool and tool:GetAttribute('WateringCanTool')==canKey then tool:Destroy() end
+   return {Kind='FarmCan',Type=canKey,Uses=moved}
+  end
+ end
+ if key=='SuperBoosts' and Config.Features.Crops then
+  local count=player:GetAttribute(key) or 0
+  if count<1 then return end
+  player:SetAttribute(key,count-1)
+  local tool=player.Character and player.Character:FindFirstChildOfClass('Tool')
+  if tool and tool:GetAttribute('SuperBoostTool') then tool:Destroy() end
+  return {Kind=key}
+ end
  local kind=key:match('^Pickaxe:(.+)$')
  if kind and Config.Pickaxes[kind] then
   local stack=Rules.PickaxeStack(player,kind);if stack.Count<1 then return end
@@ -88,8 +117,28 @@ function Service.RemoveOne(player,key)
  end
 end
 function Service.GiveOne(player,record)
- local d=Bin.Describe(record)
+ local d=Bin.Describe(record,player)
  if not d or Progression.PlayerLevel(player)<d.Level then return false,'Your level is too low for this item.' end
+ if d.RebirthPrice and (player:GetAttribute('RebirthEarned') or 0)<d.RebirthPrice then return false,'Earn more coins this rebirth to take that crop.' end
+ if record.Kind=='FarmCrop' and Config.Features.Crops then
+  local farmBag=player:FindFirstChild('FarmBag')
+  local stock=farmBag and farmBag:FindFirstChild(record.CropKind..':'..record.CropId)
+  if not stock or Rules.BagUsed(player)>=Progression.Capacity(player) then return false,'Your Bag is full.' end
+  stock.Value+=1
+  return true,nil,true
+ elseif record.Kind=='FarmCan' and Config.Features.Crops then
+  local can=Config.FarmWateringCans[record.Type]
+  if not can then return false,'That watering can is no longer available.' end
+  local current=player:GetAttribute(record.Type) or 0
+  local extraSlots=math.ceil((current+record.Uses)/can.Uses)-math.ceil(current/can.Uses)
+  if extraSlots>math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) then return false,'Your Bag is full.' end
+  player:SetAttribute(record.Type,current+record.Uses)
+  return true,nil,true
+ elseif record.Kind=='SuperBoosts' and Config.Features.Crops then
+  if Rules.BagUsed(player)>=Progression.Capacity(player) then return false,'Your Bag is full.' end
+  player:SetAttribute('SuperBoosts',(player:GetAttribute('SuperBoosts') or 0)+1)
+  return true,nil,true
+ end
  local bag={Ores={},Pickaxes={},Miners={}}
  local id=game:GetService('HttpService'):GenerateGUID(false)
  if record.Kind=='Pickaxe' then bag.Pickaxes={{Kind=record.Type,Durability=record.Durability,Id=id}}

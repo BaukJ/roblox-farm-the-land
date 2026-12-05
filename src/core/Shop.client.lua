@@ -609,8 +609,10 @@ local function drawSharedBin()
  if shared then
 		local accessible={}
 		for _,record in BinItems.Stacks(rows) do
-			local description=BinItems.Describe(record)
-			if description and Progression.PlayerLevel(player)<description.Level then
+			local description=BinItems.Describe(record,player)
+			local hiddenByLevel=description and Progression.PlayerLevel(player)<description.Level
+			local hiddenByRebirth=description and description.RebirthPrice and (player:GetAttribute('RebirthEarned') or 0)<description.RebirthPrice
+			if description and (hiddenByLevel or hiddenByRebirth) then
 				hiddenCount+=record.Count or 1
 			else
 				table.insert(accessible,record)
@@ -633,14 +635,14 @@ local function drawSharedBin()
 		hidden.Name='HiddenBinItems'
 	end
  for index,record in rows do
-  local d=BinItems.Describe(record)
+  local d=BinItems.Describe(record,player)
   if d then
    local caption=d.Name
    if not shared or record.Count>1 then caption..=' ×'..record.Count end
    local condition=shared and BinItems.Condition(record) or ''
    if condition~='' then caption..='\n'..condition end
    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
-			if shared and Progression.PlayerLevel(player)<d.Level then return end
+			if shared and (Progression.PlayerLevel(player)<d.Level or d.RebirthPrice and (player:GetAttribute('RebirthEarned') or 0)<d.RebirthPrice) then return end
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
@@ -1275,7 +1277,8 @@ for _,attribute in {"Rebirths","FarmerRank"} do
 end
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" or mode=="SharedBin" then render() else refresh() end end)
 player:GetAttributeChangedSignal("FarmersHired"):Connect(function() if farmMode and mode=="Farmers" then refresh() end end)
-player:GetAttributeChangedSignal("RebirthEarned"):Connect(function() if farmMode and mode=="Pickaxes" then render() end end)
+player:GetAttributeChangedSignal("RebirthEarned"):Connect(function() if farmMode and (mode=="Pickaxes" or mode=="SharedBin") then render() end end)
+player:GetAttributeChangedSignal("BuyStallRank"):Connect(function() if farmMode and mode=="SharedBin" then render() end end)
 cash.Changed:Connect(refresh)
 player:GetAttributeChangedSignal("Gems"):Connect(refresh)
 local toastRevision=0

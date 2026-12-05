@@ -312,6 +312,9 @@ function Catalog.BuyStallPrice(price,rank)
 	local clamped=math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)
 	return math.max(1,math.round(price*200/(200+clamped)))
 end
+function Catalog.BuyPrice(crop,rank)
+	return crop and Catalog.BuyStallPrice(crop.Price,rank) or 0
+end
 -- What the player holds of the stalls' crops, at their buy prices: plantable bag items and planted crops.
 function Catalog.HoldingsValue(player)
 	local total=0
