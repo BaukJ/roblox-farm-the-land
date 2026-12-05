@@ -336,6 +336,7 @@ return Config
 local Config=require(script.Parent.Config)
 local Rules=require(script.Parent.Rules)
 local Progression=require(script.Parent.Progression)
+local FarmCatalog=Config.Features.Crops and require(script.Parent.FarmCatalog)
 local Bin={Lifetime=1800}
 local supplies={
  Bread={Name=&apos;Bread&apos;,Icon=&apos;Bread&apos;,Level=Config.Bread.RequiredLevel},
@@ -346,22 +347,35 @@ local supplies={
  TeleportCrystals={Name=&apos;Village teleport orb&apos;,Icon=&apos;TeleportCrystal&apos;,Level=1},
  SpiderLegs={Name=&apos;Spider leg&apos;,Icon=&apos;SpiderLeg&apos;,Level=1},
  SpannerUses={Name=&apos;Wrench&apos;,Icon=&apos;Spanner&apos;,Level=Config.Spanner.RequiredLevel},
+ SuperBoosts={Name=&apos;Super-boost&apos;,Icon=&apos;SuperBoost&apos;,Level=1},
 }
-function Bin.Describe(record)
+function Bin.Describe(record,player)
  local d=supplies[record.Kind]
- if d then return {Name=d.Name,Icon=d.Icon,Level=d.Level} end
+ if d then return {Name=d.Name,Icon=d.Icon,Level=Config.Features.Crops and 0 or d.Level} end
+ if Config.Features.Crops and record.Kind==&apos;FarmCrop&apos; then
+  local crop=FarmCatalog.Crops[record.CropId]
+  local kind=record.CropKind
+  if crop and (kind==&apos;Seed&apos; or kind==&apos;Produce&apos;) then
+   local price=crop.Price&gt;0 and FarmCatalog.BuyPrice(crop,player and player:GetAttribute(FarmCatalog.BuyStallAttribute) or 0) or nil
+   return {Name=kind==&apos;Seed&apos; and crop.Name or crop.Produce,Icon=kind==&apos;Seed&apos; and &apos;FarmSeed&apos; or &apos;FarmProduce&apos;,Color=Color3.fromHex(crop.Color),Level=0,Spec=crop.Category==&apos;Grains&apos; and not crop.Candy and crop.Category or crop.Id,RebirthPrice=price}
+  end
+ elseif Config.Features.Crops and record.Kind==&apos;FarmCan&apos; then
+  d=Config.FarmWateringCans[record.Type]
+  if d then return {Name=d.Name,Icon=&apos;WateringCan&apos;,Level=0} end
+ end
  if record.Kind==&apos;Pickaxe&apos; then
   d=Config.Pickaxes[record.Type]
-  if d then return {Name=d.Name..&apos; pickaxe&apos;,Icon=&apos;Pickaxe&apos;,Level=d.RequiredLevel,Spec=record.Type,Color=d.Color} end
+  if d then return {Name=d.Name..&apos; pickaxe&apos;,Icon=&apos;Pickaxe&apos;,Level=Config.Features.Crops and 0 or d.RequiredLevel,Spec=record.Type,Color=d.Color} end
  elseif record.Kind==&apos;Miner&apos; then
   local build=Rules.Build(record.Build)
-  if build then return {Name=&apos;Miner • &apos;..Config.Heads[build.Head].Name,Icon=&apos;Miner&apos;,Level=Progression.BuildRequiredLevel(record.Build),Spec=build} end
+  if build then return {Name=&apos;Miner • &apos;..Config.Heads[build.Head].Name,Icon=&apos;Miner&apos;,Level=Config.Features.Crops and 0 or Progression.BuildRequiredLevel(record.Build),Spec=build} end
  end
 end
 function Bin.StackKey(record)
  return table.concat({
   record.Bin, string.format(&apos;%.17g&apos;,record.ExpiresAt), record.Kind,
-  record.Type or record.Build or &apos;&apos;,
+  record.Type or record.Build or record.CropId or &apos;&apos;,
+  record.CropKind or &apos;&apos;,
   string.format(&apos;%.17g&apos;,record.Durability or record.HeadDurability or record.Seconds or record.Charges or record.Uses or 0),
  },&apos;|&apos;)
 end
@@ -398,6 +412,28 @@ function Bin.Bag(player)
    table.insert(rows,{Key=&apos;Miner:&apos;..item.Name,Kind=&apos;Miner&apos;,Build=item:GetAttribute(&apos;Build&apos;),Count=1})
   end
  end
+ if Config.Features.Crops then
+  local farmBag=player:FindFirstChild(&apos;FarmBag&apos;)
+  if farmBag then
+   for _,category in FarmCatalog.Categories do
+    for _,crop in FarmCatalog.Order[category] do
+     for _,kind in {&apos;Seed&apos;,&apos;Produce&apos;} do
+      local stock=farmBag:FindFirstChild(kind..&apos;:&apos;..crop.Id)
+      if stock and stock.Value&gt;0 then
+       table.insert(rows,{Key=&apos;FarmCrop:&apos;..kind..&apos;:&apos;..crop.Id,Kind=&apos;FarmCrop&apos;,CropKind=kind,CropId=crop.Id,Type=kind..&apos;:&apos;..crop.Id,Count=stock.Value})
+      end
+     end
+    end
+   end
+  end
+  for _,key in Config.FarmWateringBagOrder do
+   local can=Config.FarmWateringCans[key]
+   local uses=player:GetAttribute(key) or 0
+   if can and uses&gt;0 then table.insert(rows,{Key=&apos;FarmCan:&apos;..key,Kind=&apos;FarmCan&apos;,Type=key,Uses=math.min(can.Uses,uses),Count=math.ceil(uses/can.Uses)}) end
+  end
+  local boosts=player:GetAttribute(&apos;SuperBoosts&apos;) or 0
+  if boosts&gt;0 then table.insert(rows,{Key=&apos;SuperBoosts&apos;,Kind=&apos;SuperBoosts&apos;,Count=boosts}) end
+ end
  return rows
 end
 function Bin.Condition(record)
@@ -408,6 +444,7 @@ function Bin.Condition(record)
  elseif record.Kind==&apos;SpannerUses&apos; then return record.Uses..&apos; repair uses&apos;
  elseif record.Kind==&apos;Torches&apos; then return math.ceil(record.Seconds)..&apos;s remaining&apos;
  elseif record.Kind==&apos;TeleportCrystals&apos; then return record.Charges..&apos;/3 charges&apos; end
+ if record.Kind==&apos;FarmCan&apos; then local can=Config.FarmWateringCans[record.Type];return can and (record.Uses..&apos;/&apos;..can.Uses..&apos; uses&apos;) or &apos;&apos; end
  return &apos;&apos;
 end
 return Bin
@@ -1475,6 +1512,9 @@ function Catalog.BuyStallPrice(price,rank)
 	local clamped=math.clamp(rank or 0,0,Catalog.GlobalSaleMaxRank)
 	return math.max(1,math.round(price*200/(200+clamped)))
 end
+function Catalog.BuyPrice(crop,rank)
+	return crop and Catalog.BuyStallPrice(crop.Price,rank) or 0
+end
 -- What the player holds of the stalls&apos; crops, at their buy prices: plantable bag items and planted crops.
 function Catalog.HoldingsValue(player)
 	local total=0
@@ -2107,7 +2147,7 @@ local function icon(row,crop,kind,size)
 	return image
 end
 local function buyPrice(player,crop)
-	return Catalog.BuyStallPrice(crop.Price,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
+	return Catalog.BuyPrice(crop,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
 end
 
 local function coins(amount)
@@ -2376,10 +2416,7 @@ function View.Shop(context,page)
 	end
 	jump(&quot;‹ Buy&quot;,nil)
 	local grid=context.Grid(144)
-	local earned=context.Player:GetAttribute(&quot;RebirthEarned&quot;) or 0
-	local hidden=0
 	for _,crop in Catalog.Order[page] do
-		if earned&lt;buyPrice(context.Player,crop) then hidden+=1;continue end
 		local row=cropTile(grid,crop,&quot;FarmSeed&quot;,70,function() context.Send(&quot;FarmSeed&quot;,crop.Id) end)
 		row.Name=&quot;Seed_&quot;..crop.Id
 		UI.Text(row,crop.Produce..&quot;\n&quot;..coins(buyPrice(context.Player,crop)),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
@@ -2388,11 +2425,6 @@ function View.Shop(context,page)
 		context.Watch(function()
 			row.BackgroundColor3=context.Player.leaderstats.Cash.Value&gt;=buyPrice(context.Player,crop) and UI.Colors.Row or Color3.fromRGB(56,61,68)
 		end)
-	end
-	if hidden&gt;0 then
-		local message=UI.Row(context.Body,42)
-		message.BackgroundTransparency=1
-		UI.Text(message,&quot;There&apos;s &quot;..hidden..(hidden==1 and &quot; crop&quot; or &quot; crops&quot;)..&quot; you can&apos;t see yet.&quot;,UDim2.new(1,-16,1,0),UDim2.fromOffset(8,0),14)
 	end
 end
 
@@ -16695,6 +16727,35 @@ end
 -- The whitelist reads carried possessions only; ore names and pending grants cannot match.
 function Service.RemoveOne(player,key)
  if type(key)~=&apos;string&apos; then return end
+ if Config.Features.Crops then
+  local cropKind,cropId=key:match(&apos;^FarmCrop:(%a+):(%w+)$&apos;)
+  if cropKind==&apos;Seed&apos; or cropKind==&apos;Produce&apos; then
+   local crop=Bin.Describe({Kind=&apos;FarmCrop&apos;,CropKind=cropKind,CropId=cropId},player)
+   local farmBag=player:FindFirstChild(&apos;FarmBag&apos;)
+   local stock=farmBag and farmBag:FindFirstChild(cropKind..&apos;:&apos;..cropId)
+   if crop and stock and stock.Value&gt;0 then stock.Value-=1;return {Kind=&apos;FarmCrop&apos;,CropKind=cropKind,CropId=cropId,Type=cropKind..&apos;:&apos;..cropId} end
+  end
+  local canKey=key:match(&apos;^FarmCan:(.+)$&apos;)
+  local can=canKey and Config.FarmWateringCans[canKey]
+  if can then
+   local uses=player:GetAttribute(canKey) or 0
+   if uses&lt;1 then return end
+   local partial=uses%can.Uses
+	local moved=partial&gt;0 and partial or math.min(can.Uses,uses)
+   player:SetAttribute(canKey,uses-moved)
+   local tool=player.Character and player.Character:FindFirstChildOfClass(&apos;Tool&apos;)
+   if tool and tool:GetAttribute(&apos;WateringCanTool&apos;)==canKey then tool:Destroy() end
+   return {Kind=&apos;FarmCan&apos;,Type=canKey,Uses=moved}
+  end
+ end
+ if key==&apos;SuperBoosts&apos; and Config.Features.Crops then
+  local count=player:GetAttribute(key) or 0
+  if count&lt;1 then return end
+  player:SetAttribute(key,count-1)
+  local tool=player.Character and player.Character:FindFirstChildOfClass(&apos;Tool&apos;)
+  if tool and tool:GetAttribute(&apos;SuperBoostTool&apos;) then tool:Destroy() end
+  return {Kind=key}
+ end
  local kind=key:match(&apos;^Pickaxe:(.+)$&apos;)
  if kind and Config.Pickaxes[kind] then
   local stack=Rules.PickaxeStack(player,kind);if stack.Count&lt;1 then return end
@@ -16740,8 +16801,28 @@ function Service.RemoveOne(player,key)
  end
 end
 function Service.GiveOne(player,record)
- local d=Bin.Describe(record)
+ local d=Bin.Describe(record,player)
  if not d or Progression.PlayerLevel(player)&lt;d.Level then return false,&apos;Your level is too low for this item.&apos; end
+ if d.RebirthPrice and (player:GetAttribute(&apos;RebirthEarned&apos;) or 0)&lt;d.RebirthPrice then return false,&apos;Earn more coins this rebirth to take that crop.&apos; end
+ if record.Kind==&apos;FarmCrop&apos; and Config.Features.Crops then
+  local farmBag=player:FindFirstChild(&apos;FarmBag&apos;)
+  local stock=farmBag and farmBag:FindFirstChild(record.CropKind..&apos;:&apos;..record.CropId)
+  if not stock or Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return false,&apos;Your Bag is full.&apos; end
+  stock.Value+=1
+  return true,nil,true
+ elseif record.Kind==&apos;FarmCan&apos; and Config.Features.Crops then
+  local can=Config.FarmWateringCans[record.Type]
+  if not can then return false,&apos;That watering can is no longer available.&apos; end
+  local current=player:GetAttribute(record.Type) or 0
+  local extraSlots=math.ceil((current+record.Uses)/can.Uses)-math.ceil(current/can.Uses)
+  if extraSlots&gt;math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) then return false,&apos;Your Bag is full.&apos; end
+  player:SetAttribute(record.Type,current+record.Uses)
+  return true,nil,true
+ elseif record.Kind==&apos;SuperBoosts&apos; and Config.Features.Crops then
+  if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return false,&apos;Your Bag is full.&apos; end
+  player:SetAttribute(&apos;SuperBoosts&apos;,(player:GetAttribute(&apos;SuperBoosts&apos;) or 0)+1)
+  return true,nil,true
+ end
  local bag={Ores={},Pickaxes={},Miners={}}
  local id=game:GetService(&apos;HttpService&apos;):GenerateGUID(false)
  if record.Kind==&apos;Pickaxe&apos; then bag.Pickaxes={{Kind=record.Type,Durability=record.Durability,Id=id}}
@@ -25092,8 +25173,10 @@ local function drawSharedBin()
  if shared then
 		local accessible={}
 		for _,record in BinItems.Stacks(rows) do
-			local description=BinItems.Describe(record)
-			if description and Progression.PlayerLevel(player)&lt;description.Level then
+			local description=BinItems.Describe(record,player)
+			local hiddenByLevel=description and Progression.PlayerLevel(player)&lt;description.Level
+			local hiddenByRebirth=description and description.RebirthPrice and (player:GetAttribute(&apos;RebirthEarned&apos;) or 0)&lt;description.RebirthPrice
+			if description and (hiddenByLevel or hiddenByRebirth) then
 				hiddenCount+=record.Count or 1
 			else
 				table.insert(accessible,record)
@@ -25116,14 +25199,14 @@ local function drawSharedBin()
 		hidden.Name=&apos;HiddenBinItems&apos;
 	end
  for index,record in rows do
-  local d=BinItems.Describe(record)
+  local d=BinItems.Describe(record,player)
   if d then
    local caption=d.Name
    if not shared or record.Count&gt;1 then caption..=&apos; ×&apos;..record.Count end
    local condition=shared and BinItems.Condition(record) or &apos;&apos;
    if condition~=&apos;&apos; then caption..=&apos;\n&apos;..condition end
    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
-			if shared and Progression.PlayerLevel(player)&lt;d.Level then return end
+			if shared and (Progression.PlayerLevel(player)&lt;d.Level or d.RebirthPrice and (player:GetAttribute(&apos;RebirthEarned&apos;) or 0)&lt;d.RebirthPrice) then return end
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
@@ -25758,7 +25841,8 @@ for _,attribute in {&quot;Rebirths&quot;,&quot;FarmerRank&quot;} do
 end
 player:GetAttributeChangedSignal(&quot;XP&quot;):Connect(function() if mode==&quot;Miners&quot; or mode==&quot;Pickaxes&quot; or mode==&quot;HalloweenLocked&quot; or mode==&quot;SharedBin&quot; then render() else refresh() end end)
 player:GetAttributeChangedSignal(&quot;FarmersHired&quot;):Connect(function() if farmMode and mode==&quot;Farmers&quot; then refresh() end end)
-player:GetAttributeChangedSignal(&quot;RebirthEarned&quot;):Connect(function() if farmMode and mode==&quot;Pickaxes&quot; then render() end end)
+player:GetAttributeChangedSignal(&quot;RebirthEarned&quot;):Connect(function() if farmMode and (mode==&quot;Pickaxes&quot; or mode==&quot;SharedBin&quot;) then render() end end)
+player:GetAttributeChangedSignal(&quot;BuyStallRank&quot;):Connect(function() if farmMode and mode==&quot;SharedBin&quot; then render() end end)
 cash.Changed:Connect(refresh)
 player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(refresh)
 local toastRevision=0
