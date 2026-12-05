@@ -1582,3 +1582,8 @@ RunFarm, RunCore and Build passed. Source synchronization into the existing Farm
 - Holding a farm action queues eligible plot IDs while the player walks, retries a target after 0.3 seconds if it is still eligible, and sends the plot ID for server-side ownership, state and proximity validation. Farm action requests use a 0.08-second server cooldown.
 - Touch release now matches the original touch ID when Roblox exposes it, with a button-area fallback; releasing another touch elsewhere does not cancel the held action. Mouse release and focus loss also stop the mode.
 - `tests/RunFarm.ps1`, `tests/RunCore.ps1` and `Build.ps1` passed. Rojo source sync was confirmed in the open Studio session. The mobile device menu only exposed desktop profiles, so mobile placement and touch-release behavior remain unverified on a phone. Studio published the corrected version as version 205 on 5 December.
+
+## 5 December 2026 - Touch controls around Jump
+
+- Roblox's Jump button keeps its built-in position. On touch, Harvest/Plant/Water sits northwest of it, Run sits north, and Buy/Clear sits west. The purchase action title is set on first display; Buy shows the current plot price with a coin icon next to the button.
+- The corrected place is saved in Studio as version 207. The touch device preview was unavailable in the current Studio setup, so verify the arc and price label on a phone after publishing.

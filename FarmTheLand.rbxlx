@@ -5140,8 +5140,9 @@ function UI.TouchActionAroundJump(actions,name,angleDegrees,radius,visible)
  local touch=game.Players.LocalPlayer.PlayerGui:FindFirstChild(&quot;TouchGui&quot;)
  local jump=touch and touch:FindFirstChild(&quot;JumpButton&quot;,true)
  if not jump or not jump.Visible then
-  if angleDegrees&gt;=135 then UI.TouchAction(actions,name,170,134,visible,false)
-  else UI.TouchAction(actions,name,78,220,visible,false) end
+  if angleDegrees&gt;=157.5 then UI.TouchAction(actions,name,188,160,visible,false)
+  elseif angleDegrees&gt;=112.5 then UI.TouchAction(actions,name,159,229,visible,false)
+  else UI.TouchAction(actions,name,90,258,visible,false) end
   return
  end
  local parent=button.Parent
@@ -22944,6 +22945,7 @@ end)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Mining</string><ProtectedString name="Source">local Players = game:GetService(&quot;Players&quot;)
 local RunService = game:GetService(&quot;RunService&quot;)
 local Input = game:GetService(&quot;UserInputService&quot;)
+local GuiService = game:GetService(&quot;GuiService&quot;)
 local ContextActionService = game:GetService(&quot;ContextActionService&quot;)
 local player = Players.LocalPlayer
 local remotes = game.ReplicatedStorage.Mining
@@ -22992,6 +22994,7 @@ local function actionFor(tool)
  for attribute,action in toolActions do if tool:GetAttribute(attribute)==true then return action end end
 end
 local FarmPlots=Config.FarmMode and require(remotes.FarmPlots)
+local FarmCatalog=Config.FarmMode and require(remotes.FarmCatalog)
 local plantAction={Title=&quot;Plant&quot;,Request=&quot;FarmPlant&quot;}
 local harvestAction={Title=&quot;Harvest&quot;,Request=&quot;FarmHarvest&quot;}
 local waterAction={Title=&quot;Water&quot;,Request=&quot;FarmWater&quot;}
@@ -23214,6 +23217,7 @@ local function autoEligible(wall,level,pick)
 end
 local farmButton
 local purchaseButton
+local purchasePriceLabel
 if Config.FarmMode then
  farmButton=UI.Button(gui,&quot;Farm&quot;,UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-220),function() end)
  farmButton.Name=&quot;FarmActionButton&quot;
@@ -23243,6 +23247,15 @@ if Config.FarmMode then
    endFarmAction()
   end
  end)
+ purchasePriceLabel=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(132,30),UDim2.new(),17)
+ purchasePriceLabel.Name=&quot;FarmPurchasePrice&quot;
+ purchasePriceLabel.AnchorPoint=Vector2.new(.5,.5)
+ purchasePriceLabel.BackgroundColor3=Color3.fromRGB(35,42,48)
+ purchasePriceLabel.BackgroundTransparency=.12
+ purchasePriceLabel.Font=Enum.Font.GothamBold
+ purchasePriceLabel.TextStrokeTransparency=.65
+ local priceCorner=Instance.new(&quot;UICorner&quot;);priceCorner.CornerRadius=UDim.new(0,8);priceCorner.Parent=purchasePriceLabel
+ purchasePriceLabel.Visible=false
  purchaseButton=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(108,44),UDim2.new(1,-26,1,-54),function()
   local action=availableAction()
   if action==buyPlotAction or action==clearAction then nextToolUse=0;useEquippedAction() end
@@ -23251,7 +23264,7 @@ if Config.FarmMode then
 end
 local currentActionTitle=&quot;Mine&quot;
 local currentTouchActionTitle=&quot;Mine&quot;
-local currentPurchaseTitle=&quot;Buy&quot;
+local currentPurchaseTitle=nil
 local snowAim=RaycastParams.new()
 snowAim.FilterType=Enum.RaycastFilterType.Include
 RunService.RenderStepped:Connect(function()
@@ -23362,6 +23375,23 @@ RunService.RenderStepped:Connect(function()
    else purchaseButton.Size=UDim2.fromOffset(108,44);purchaseButton.Text=&quot;Buy [E]&quot; end
    purchaseButton.BackgroundColor3=UI.Colors.Row
   end
+  local plotPrice=player:GetAttribute(&quot;FarmPlotPrice&quot;)
+  local cash=player:FindFirstChild(&quot;leaderstats&quot;) and player.leaderstats:FindFirstChild(&quot;Cash&quot;)
+  local showPlotPrice=toolAction==buyPlotAction and plotPrice~=nil
+  purchasePriceLabel.Visible=showPlotPrice
+  if showPlotPrice then
+   purchasePriceLabel.Text=&quot;◉ &quot;..FarmCatalog.FormatCoins(plotPrice)
+   purchasePriceLabel:SetAttribute(&quot;CoinShortage&quot;,not cash or cash.Value&lt;plotPrice)
+   local priceAnchor
+   if desktop then priceAnchor=purchaseButton
+   else priceAnchor=ContextActionService:GetButton(&quot;FarmPurchase&quot;) end
+   if priceAnchor then
+    local centre=priceAnchor.AbsolutePosition+priceAnchor.AbsoluteSize/2
+    local offset=desktop and Vector2.new(-116,0) or Vector2.new(0,48)
+    local inset=GuiService:GetGuiInset()
+    purchasePriceLabel.Position=UDim2.fromOffset(centre.X+offset.X-inset.X,centre.Y+offset.Y-inset.Y)
+   end
+  end
  end
  local touchActionTitle=selectedFarmAction and selectedFarmAction.Title or farmActionAvailable and toolAction.Title or actionTitle
  if Config.FarmMode and not farmActionAvailable and not selectedFarmAction and not (toolAction and not (toolAction==buyPlotAction or toolAction==clearAction)) then touchActionTitle=&quot;Farm&quot; end
@@ -23378,9 +23408,7 @@ RunService.RenderStepped:Connect(function()
  if Config.FarmMode then
   local farmTouch=ContextActionService:GetButton(&quot;MineOre&quot;)
   if farmTouch then
-   farmTouch.Size=UDim2.fromOffset(56,56);farmTouch.AnchorPoint=Vector2.new(.5,.5)
-   farmTouch.Position=UDim2.fromScale(.75,.65)
-   farmTouch.Visible=not desktopInput
+   UI.TouchActionAroundJump(ContextActionService,&quot;MineOre&quot;,135,98,not desktopInput)
   end
  else
   UI.TouchAction(ContextActionService,&quot;MineOre&quot;,78,134,not desktopInput and (toolAction~=nil or target~=nil),true)
@@ -23455,10 +23483,12 @@ if Config.FarmMode then
 		end
 		return Enum.ContextActionResult.Pass
 	end,true)
+	UI.TouchActionAroundJump(ContextActionService,&quot;FarmPurchase&quot;,180,98,false)
 end
 ContextActionService:BindAction(&quot;MineOre&quot;,action,true,Enum.KeyCode.E,Enum.KeyCode.ButtonX)
 ContextActionService:SetTitle(&quot;MineOre&quot;,&quot;Mine&quot;)
-ContextActionService:SetPosition(&quot;MineOre&quot;,UDim2.fromScale(0.75,0.65))
+if Config.FarmMode then UI.TouchActionAroundJump(ContextActionService,&quot;MineOre&quot;,135,98,false)
+else ContextActionService:SetPosition(&quot;MineOre&quot;,UDim2.fromScale(0.75,0.65)) end
 Input.WindowFocusReleased:Connect(function() focused=false;stop();endFarmAction() end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() stop();endFarmAction() end)
@@ -26068,7 +26098,9 @@ Actions:BindAction(&quot;Sprint&quot;,function(_,state,input)
  elseif state==Enum.UserInputState.Cancel then set(false) end
  return Enum.ContextActionResult.Sink
 end,true,Enum.KeyCode.LeftShift,Enum.KeyCode.RightShift,Enum.KeyCode.ButtonL3)
-Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;); Actions:SetPosition(&quot;Sprint&quot;,Config.Features.Crops and UDim2.new(1,-144,1,-134) or UDim2.fromScale(.2,.65))
+Actions:SetTitle(&quot;Sprint&quot;,&quot;Run&quot;)
+if Config.Features.Crops then UI.TouchActionAroundJump(Actions,&quot;Sprint&quot;,90,98,false)
+else Actions:SetPosition(&quot;Sprint&quot;,UDim2.fromScale(.2,.65)) end
 local function positionSprint(visible)
  if Config.Features.Crops then UI.TouchActionAroundJump(Actions,&quot;Sprint&quot;,90,98,visible)
  else UI.TouchAction(Actions,&quot;Sprint&quot;,144,Config.Features.Crops and 134 or 66,visible) end
