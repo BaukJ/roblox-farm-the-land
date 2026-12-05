@@ -135,14 +135,14 @@ do
 	apex.Grow,apex.Ripen,apex.Footprint,apex.Yield,apex.Apex=5400,1150,4,8,true
 end
 
--- Keep the opening crops quick, then lengthen the later tiers by rank. Durations here are
--- total time from planting to the first harvest; preserve each crop's grow/ripen split.
-local function setTotalGrowTime(crop,total)
-	local previous=crop.Grow+crop.Ripen
-	crop.Grow=math.round(total*crop.Grow/previous)
-	crop.Ripen=total-crop.Grow
+-- Keep the opening crops quick, then lengthen later Grow phases by rank. Ripen stays
+-- independently tuned, so the player's harvest cadence remains unchanged.
+local function roundedGrowTime(seconds)
+	local nearestHour=math.round(seconds/3600)*3600
+	if nearestHour>=3600 and math.abs(seconds-nearestHour)<=10*60 then return nearestHour end
+	return math.round(seconds)
 end
-local function growTo(category,fromId,toId,total)
+local function growTo(category,fromId,toId,targetGrow)
 	local crops=Catalog.Order[category]
 	local from,to
 	for index,crop in crops do
@@ -150,18 +150,20 @@ local function growTo(category,fromId,toId,total)
 		if crop.Id==toId then to=index end
 	end
 	assert(from and to and to>from,"invalid crop growth range")
-	local start=crops[from].Grow+crops[from].Ripen
+	local start=crops[from].Grow
+	local previous=start
 	for index=from+1,to do
 		local crop=crops[index]
 		local progress=(index-from)/(to-from)
-		setTotalGrowTime(crop,math.round(start*(total/start)^progress))
+		crop.Grow=math.max(previous+1,roundedGrowTime(start*(targetGrow/start)^progress))
+		previous=crop.Grow
 	end
 end
-setTotalGrowTime(Catalog.Crops.Wheat,6)
+Catalog.Crops.Wheat.Grow=6
 growTo("Grains","Oats","DragonAmaranth",3*60*60)
 growTo("Bushes","Boysenberry","Emberberry",6*60*60)
 growTo("Saplings","Apricot","DragonFruit",10*60*60)
-setTotalGrowTime(Catalog.Crops.EclipseTree,12*60*60)
+Catalog.Crops.EclipseTree.Grow=12*60*60
 
 -- Pacing beyond the ~10M tier. Items at and below Apricot, Blackcurrant and Teff keep their prices and
 -- returns. Above them each category climbs its own price ladder, offset so that the next bush or tree
@@ -248,8 +250,7 @@ candy("Saplings","CandyForest","Candy-cane forest",10000,0,1200,15000,1)
 -- Jingles' giant winter tree is bought with candy canes and pays Gems directly.
 local christmasGemTree={Id="ChristmasGemTree",Category="Saplings",Name="Christmas Gem Tree",Produce="Christmas Gem Tree",
 	Price=0,CandyPrice=100000,Candy=true,Gem=true,Footprint=4,Yield=20,GemYield=20,Harvests=50,UnitPrice=0,
-	Color="2F7451",Grow=3600,Ripen=300}
-setTotalGrowTime(christmasGemTree,24*60*60)
+	Color="2F7451",Grow=24*60*60,Ripen=300}
 Catalog.Crops.ChristmasGemTree=christmasGemTree
 table.insert(Catalog.Order.Candy,christmasGemTree)
 
