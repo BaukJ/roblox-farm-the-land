@@ -138,9 +138,18 @@ end
 -- Keep the opening crops quick, then lengthen later Grow phases by rank. Ripen stays
 -- independently tuned, so the player's harvest cadence remains unchanged.
 local function roundedGrowTime(seconds)
-	local nearestHour=math.round(seconds/3600)*3600
-	if nearestHour>=3600 and math.abs(seconds-nearestHour)<=10*60 then return nearestHour end
-	return math.round(seconds)
+	local step
+	if seconds>60*60 then step=10*60
+	elseif seconds>30*60 then step=5*60
+	elseif seconds>10*60 then step=60
+	elseif seconds>5*60 then step=30
+	elseif seconds>60 then step=10
+	elseif seconds>30 then step=5
+	else step=1 end
+	local rounded=math.round(seconds/step)*step
+	local nearestHour=math.round(rounded/3600)*3600
+	if nearestHour>=3600 and math.abs(rounded-nearestHour)<=10*60 then return nearestHour end
+	return rounded
 end
 local function growTo(category,fromId,toId,targetGrow)
 	local crops=Catalog.Order[category]
@@ -151,12 +160,10 @@ local function growTo(category,fromId,toId,targetGrow)
 	end
 	assert(from and to and to>from,"invalid crop growth range")
 	local start=crops[from].Grow
-	local previous=start
 	for index=from+1,to do
 		local crop=crops[index]
 		local progress=(index-from)/(to-from)
-		crop.Grow=math.max(previous+1,roundedGrowTime(start*(targetGrow/start)^progress))
-		previous=crop.Grow
+		crop.Grow=roundedGrowTime(start*(targetGrow/start)^progress)
 	end
 end
 Catalog.Crops.Wheat.Grow=6
