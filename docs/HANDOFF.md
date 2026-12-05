@@ -1,3 +1,7 @@
+## 5 December 2026 - Farm crop growing times
+
+First harvest times use the full Grow + Ripen duration. Wheat is 6 seconds; the first three crops in each main category otherwise retain their previous timing. Later crops rise by rank to Dragon Amaranth (3 hours), Emberberry (6 hours), Dragon Fruit (10 hours), Eclipse Tree (12 hours), and Christmas Gem Tree (24 hours). `RunCore.ps1`, `RunFarm.ps1`, and `Build.ps1` passed. No Studio visual review or publication.
+
 ## 30 November 2026 - Twenty farmer slots
 
 - The Rebirth shop's Farmers page now sells slots up to 20 active farmers (`FarmerCatalog.MaxSlots`, `MaxRank` 19; it was one per farmer type, six). Prices in Rebirth Tokens: the first five extra slots keep 3, 9, 27, 81, 243; after that each costs five times the one before (1,215, 6,075 ... about 1.5 trillion for the twentieth). You can hire several of the same type to fill them (hire prices already rise with each one). Saves keep their slots; up to 20 of one type are now kept on load (was 6). Not seen in Studio.

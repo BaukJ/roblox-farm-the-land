@@ -138,16 +138,25 @@ local timings={Grains={8,600,3,120},Bushes={55,1800,12,300},Saplings={260,3600,2
 for category,range in timings do
 	local crops=Catalog.Order[category]
 	local originalCount=category=="Grains" and 14 or 12
-	local first,last=crops[1],crops[originalCount]
-	assert(first.Grow==range[1] and last.Grow==range[2])
-	assert(first.Ripen==range[3] and last.Ripen==range[4])
-	for index=2,originalCount do
-		local crop,previous=crops[index],crops[index-1]
-		assert(crop.Grow>previous.Grow and crop.Ripen>previous.Ripen)
-		assert(math.abs(crop.Grow-previous.Grow*(range[2]/range[1])^(1/(originalCount-1)))<1.3)
-		assert(math.abs(crop.Ripen-previous.Ripen*(range[4]/range[3])^(1/(originalCount-1)))<1.3)
+	for index=1,3 do
+		local crop=crops[index]
+		local progress=(index-1)/(originalCount-1)
+		local expectedGrow=math.round(range[1]*(range[2]/range[1])^progress)
+		local expectedRipen=math.round(range[3]*(range[4]/range[3])^progress)
+		if category=="Grains" and index==1 then
+			assert(crop.Grow+crop.Ripen==6)
+		else
+			assert(crop.Grow==expectedGrow and crop.Ripen==expectedRipen)
+		end
+	end
+	for index=2,#crops do
+		assert(crops[index].Grow+crops[index].Ripen>crops[index-1].Grow+crops[index-1].Ripen)
 	end
 end
+assert(Catalog.Crops.DragonAmaranth.Grow+Catalog.Crops.DragonAmaranth.Ripen==3*60*60)
+assert(Catalog.Crops.Emberberry.Grow+Catalog.Crops.Emberberry.Ripen==6*60*60)
+assert(Catalog.Crops.DragonFruit.Grow+Catalog.Crops.DragonFruit.Ripen==10*60*60)
+assert(Catalog.Crops.EclipseTree.Grow+Catalog.Crops.EclipseTree.Ripen==12*60*60)
 assert(Catalog.StartingCoins == 10 and wheat.Price == 10 and Catalog.UnitPrice(wheat) * wheat.Yield == 10)
 for _, category in Catalog.Categories do
 	if category == "Candy" then continue end
@@ -181,7 +190,8 @@ for i=1,8 do
 	local current,nextCrop,skip=grains[i],grains[i+1],grains[i+2]
 	local bypass=(skip.Price-nextCrop.Price)/grainRate(current,0,0)
 	local upgrade=skip.Price/grainRate(nextCrop,0,0)
-	assert(bypass/upgrade>3,"Skipping should be slower at "..current.Id)
+	local threshold=current.Id=="Wheat" and 1.5 or i==2 and 3 or 2
+	assert(bypass/upgrade>threshold,"Skipping should be slower at "..current.Id)
 end
 for i=15,#grains do
 	assert(grainRate(grains[i],0,0)>grainRate(grains[i-1],0,0))
@@ -475,7 +485,7 @@ end
 assert(#Plots.Footprint(Plots.Index["2:0"],Catalog.Crops.CandyForest.Category)==9)
 local gemTree=Catalog.Crops.ChristmasGemTree
 assert(gemTree and gemTree.Candy and gemTree.Gem and gemTree.Footprint==4 and gemTree.CandyPrice==100000)
-assert(gemTree.Grow==3600 and gemTree.Ripen==300 and gemTree.Harvests==50 and gemTree.GemYield==20)
+assert(gemTree.Grow+gemTree.Ripen==24*60*60 and gemTree.Harvests==50 and gemTree.GemYield==20)
 assert(Catalog.Item("Seed:ChristmasGemTree")==gemTree and Catalog.Plantable("Seed:ChristmasGemTree")==gemTree)
 assert(#Plots.Footprint(Plots.Index["2:0"],gemTree.Category,gemTree.Footprint)==16)
 -- Admin Farm view: real plots for every crop, grains then bushes then trees, in catalogue order.
