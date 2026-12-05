@@ -88,6 +88,18 @@ local function toolKey(tool)
  if can then return can end
  if tool:GetAttribute("TeleportCrystalTool") then return "TeleportCrystals" end
 end
+local function findTool(key)
+ if not key or key=="" then return end
+ local character=player.Character
+ local backpack=player:FindFirstChildOfClass("Backpack")
+ for _,container in {character,backpack} do
+  if container then
+   for _,tool in container:GetChildren() do
+    if tool:IsA("Tool") and toolKey(tool)==key then return tool end
+   end
+  end
+ end
+end
 local function usable()
  if not player:GetAttribute("ProfileReady") then return false end
  if player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalBagOpen") then return false end
@@ -106,8 +118,22 @@ local function equip(key)
   return
  end
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
- local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
- if h and toolKey(tool)==key then h:UnequipTools() else equipEvent:Fire(key) end
+ local character=player.Character
+ local tool=character and character:FindFirstChildOfClass("Tool")
+ if h and toolKey(tool)==key then
+  h:UnequipTools()
+ elseif h then
+  local available=findTool(key)
+  if available then
+   h:EquipTool(available)
+  else
+   -- Some farm tools are first created by the server when selected.
+   equipEvent:Fire(key)
+  end
+ else
+  equipEvent:Fire(key)
+ end
+ if player:GetAttribute("LocalBagOpen") then toggle:Fire() end
 end
 local function sizeBar()
  local editing=player:GetAttribute("LocalBagOpen")==true
