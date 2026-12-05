@@ -1,28 +1,35 @@
-local Plots = {Start = 5, LayoutVersion = 4, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}}
-Plots.CenterFirstRow = 13
-Plots.CenterLastRow = 19
+local Plots = {Start = 5, LayoutVersion = 5, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
+Plots.CenterFirstRow = 11
+Plots.CenterLastRow = 17
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
-local legacyRows = #originalWidths*3-1
--- Rows 13-18 are three ledges two rows deep, and so is the eighth ledge (rows 19-20, its first row cut
+local legacyRows = #originalWidths*3-3
+-- The first two ledges are two rows deep. Later ledges preserve their former shape, shifted two rows forward.
+-- Rows 11-16 are three ledges two rows deep, and so is the eighth ledge (rows 17-18, its first row cut
 -- by the T below); every other ledge is three rows deep. Ledges 4 and 9 rise 1.5 studs, the rest at most 2. The fourth ledge's three middle columns carry on
 -- up through ledges 5-7 and one row into ledge 8, a T that splits those ledges in two. The twelfth block of rows was added after launch, so
--- its plots are appended last and every earlier plot keeps its ID.
+-- its plots are appended last. Tile IDs use terrace*1000+the tile's number on that terrace; UnlockRank remains the purchase order.
 local ledgeCount = #originalWidths+2
-Plots.Depth = (#originalWidths+1)*3-1
+Plots.Depth = (#originalWidths+1)*3-3
 local function ledgeOf(row)
-	if row<=12 then return math.ceil(row/3) end
-	if row<=18 then return 5+math.floor((row-13)/2) end
-	if row<=20 then return 8 end
-	return 9+math.floor((row-21)/3)
+	if row<=2 then return 1 end
+	if row<=4 then return 2 end
+	local oldRow=row+2
+	if oldRow<=12 then return math.ceil(oldRow/3) end
+	if oldRow<=18 then return 5+math.floor((oldRow-13)/2) end
+	if oldRow<=20 then return 8 end
+	return 9+math.floor((oldRow-21)/3)
 end
 Plots.LedgeOf = ledgeOf
--- Plots per row are laid out in rows of widening groups; row 15 joins the wider group below it.
+-- Plots per row are laid out in rows of widening groups; old row 15 (new row 13) joins the wider group below it.
 local function widthGroup(row)
-	if row==15 then return 6 end
+	local oldRow=row+2
+	if oldRow==15 then return 6 end
 	-- The eighth ledge has one row fewer than its width group, so later rows sit one row earlier.
-	if row>=21 then return math.ceil((row+1)/3) end
-	return math.ceil(row/3)
+	if row<=2 then return 1 end
+	if row<=4 then return 2 end
+	if oldRow>=21 then return math.ceil((oldRow+1)/3) end
+	return math.ceil(oldRow/3)
 end
 
 function Plots.Rise(terrace)
@@ -36,10 +43,13 @@ function Plots.Rise(terrace)
 end
 
 local function add(x, row, terrace, height)
-	local id = #Plots.Tiles+1
-	Plots.Tiles[id] = {X=x, Row=row, Height=height, Terrace=terrace, UnlockRank=id}
+	local rank=Plots.Count+1
+	local id=terrace*1000+#Plots.Terraces[terrace]+1
+	assert(#Plots.Terraces[terrace]<999,"farm terrace exceeds 999 plots")
+	Plots.Count=rank
+	Plots.Tiles[id] = {X=x, Row=row, Height=height, Terrace=terrace, UnlockRank=rank}
 	Plots.Index[row..":"..x] = id
-	Plots.UnlockOrder[id] = id
+	Plots.UnlockOrder[rank] = id
 	table.insert(Plots.Terraces[terrace],id)
 end
 
@@ -118,7 +128,8 @@ end
 
 function Plots.Owns(data,id)
 	if Plots.AdminTiles[id] then return data.AdminFarm==true end
-	return id<=data.Owned or data.ExtraPlots[tostring(id)]==true
+	local tile=Plots.Tiles[id]
+	return tile and (tile.UnlockRank<=data.Owned or data.ExtraPlots[tostring(id)]==true) or false
 end
 
 function Plots.ActiveTerrace(data)

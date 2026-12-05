@@ -554,7 +554,8 @@ function Market.Build(map, plots, bins, api)
 		for _,x in {-6.05,6.05} do
 			part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.4*gateScale,0),colors.Dark,E.Material.Wood)
 		end
-		part(farm,"Entry landing",V.new(11.4*gateScale,.8,13.8),f*CF.new(0,-.4,5.1),colors.Stone,E.Material.Pavement)
+		local landingDepth=13.8+2*plots.Size
+		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,12-landingDepth/2),colors.Stone,E.Material.Pavement)
 		local waiting=make(farm,"Model","Awaiting farmer",{})
 		local waitingFrame=f*CF.new(0,0,12+plots.Size/2)
 		part(waiting,"Stake",V.new(.28,2.5,.28),waitingFrame*CF.new(0,1.25,0),colors.Dark,E.Material.Wood,false)

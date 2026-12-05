@@ -246,17 +246,18 @@ for category,range in {Bushes={3,10},Saplings={10,25}} do
 end
 
 assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.SecondRise==1.4 and Plots.UpperRise==2 and Plots.Start==5)
-assert(#Plots.UnlockOrder==#Plots.Tiles)
+assert(#Plots.UnlockOrder==Plots.Count)
+assert(Plots.Index["1:0"]==1001 and Plots.Terraces[2][1]==2001)
 local widths={}
 for rank,id in Plots.UnlockOrder do
 	local tile=Plots.Tiles[id]
-	assert(tile.UnlockRank==rank)
 	local expectedHeight=0
 	local expectedTerrace=Plots.LedgeOf(tile.Row)
-	if (tile.Row>=13 and tile.Row<=19) and math.abs(tile.X)<=1 then expectedTerrace=4 end
+	if (tile.Row>=11 and tile.Row<=17) and math.abs(tile.X)<=1 then expectedTerrace=4 end
 	assert(tile.Terrace==expectedTerrace)
 	for terrace=2,expectedTerrace do expectedHeight+=Plots.Rise(terrace) end
 	assert(math.abs(tile.Height-expectedHeight)<.0001)
+	assert(tile.UnlockRank==rank and math.floor(id/1000)==tile.Terrace and id%1000>=1 and id%1000<=999)
 	assert((rank<=Plots.Start)==(tile.Row==1))
 	widths[tile.Row]=(widths[tile.Row] or 0)+1
 	assert((math.abs(tile.X)+.5)*Plots.Size<(56+(tile.Row-1)*Plots.Size)*math.tan(math.pi/8))
@@ -270,41 +271,41 @@ for row=2,Plots.Depth do
 	assert(step==0 or step==2,"rows only widen by one plot each side")
 	if Plots.LedgeOf(row)==Plots.LedgeOf(row-1) then assert(step==0,"a ledge is one width") end
 end
-assert(Plots.Depth==35 and #Plots.Terraces==13 and Plots.LedgeOf(35)==13 and Plots.LedgeOf(20)==8 and Plots.LedgeOf(21)==9)
--- Ledges 5 to 8 are two rows deep; the rest are three.
+assert(Plots.Depth==33 and #Plots.Terraces==13 and Plots.LedgeOf(33)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
+-- Ledges 1, 2, and 5 to 8 are two rows deep; the rest are three.
 for ledge,ids in Plots.Terraces do
 	local rows={}
 	for _,id in ids do
 		local tile=Plots.Tiles[id]
 		-- The T's stem is not part of a ledge's depth.
-		if not (tile.Row>=13 and tile.Row<=19 and math.abs(tile.X)<=1) or ledge==4 and tile.Row<=12 then rows[tile.Row]=true end
+		if not (tile.Row>=11 and tile.Row<=17 and math.abs(tile.X)<=1) or ledge==4 and tile.Row<=10 then rows[tile.Row]=true end
 	end
 	local depth=0
 	for _ in rows do depth+=1 end
-	assert(depth==((ledge>=5 and ledge<=8) and 2 or 3),"ledge "..ledge.." depth")
+	assert(depth==((ledge<=2 or ledge>=5 and ledge<=8) and 2 or 3),"ledge "..ledge.." depth")
 end
 -- Ledges 4 and 9 rise 1.5 studs, the others 2, and every step can be jumped.
-for row,expected in {[9]=1.5,[20]=1.5,[23]=2,[26]=2} do
+for row,expected in {[7]=1.5,[18]=1.5,[21]=2,[24]=2} do
 	local distance,rise=Plots.JumpAhead(Plots.Index[row..":0"],0,3,0,1)
 	assert(distance==1 and math.abs(rise-expected)<.0001,"jump at row "..row)
 end
 -- The stem of the T runs level from the fourth ledge to one row into the eighth, so it cannot be jumped out of ahead.
-for row=12,19 do assert(Plots.Tiles[Plots.Index[row..":0"]].Height==Plots.Tiles[Plots.Index["12:0"]].Height) end
-assert(Plots.JumpAhead(Plots.Index["19:0"],0,3,0,1)==nil)
-assert(Plots.Tiles[Plots.Index["20:0"]].Height>Plots.Tiles[Plots.Index["19:0"]].Height+2)
+for row=11,17 do assert(Plots.Tiles[Plots.Index[row..":0"]].Height==Plots.Tiles[Plots.Index["11:0"]].Height) end
+assert(Plots.JumpAhead(Plots.Index["17:0"],0,3,0,1)==nil)
+assert(Plots.Tiles[Plots.Index["18:0"]].Height>Plots.Tiles[Plots.Index["17:0"]].Height+2)
 -- Its sides are climbed by stepping up onto ledge 5, then ledge 6 and 7 along the rows.
-local d1,r1=Plots.JumpAhead(Plots.Index["14:1"],3,0,1,0)
+local d1,r1=Plots.JumpAhead(Plots.Index["12:1"],3,0,1,0)
 assert(d1==1 and math.abs(r1-2)<.0001)
-assert(Plots.JumpAhead(Plots.Index["16:1"],3,0,1,0)==nil and Plots.JumpAhead(Plots.Index["18:1"],3,0,1,0)==nil)
-assert(Plots.Tiles[Plots.Index["14:2"]].Terrace==5 and Plots.Tiles[Plots.Index["18:2"]].Terrace==7 and Plots.Tiles[Plots.Index["19:2"]].Terrace==8)
+assert(Plots.JumpAhead(Plots.Index["14:1"],3,0,1,0)==nil and Plots.JumpAhead(Plots.Index["16:1"],3,0,1,0)==nil)
+assert(Plots.Tiles[Plots.Index["12:2"]].Terrace==5 and Plots.Tiles[Plots.Index["16:2"]].Terrace==7 and Plots.Tiles[Plots.Index["17:2"]].Terrace==8)
 -- No stem plot touches the other half: each of ledges 5-7 is cut in two.
-for row=13,18 do
+for row=11,16 do
 	assert(Plots.Tiles[Plots.Index[row..":-1"]].Terrace==4 and Plots.Tiles[Plots.Index[row..":-2"]].Terrace==Plots.LedgeOf(row))
 end
 for _,tile in Plots.Tiles do
 	local up=Plots.Tiles[Plots.Index[(tile.Row+1)..":"..tile.X] or 0]
 	-- The only taller wall is the end of the T's stem, which is meant to be climbed around.
-	local stemEnd=tile.Row==19 and math.abs(tile.X)<=1
+	local stemEnd=tile.Row==17 and math.abs(tile.X)<=1
 	if up and not stemEnd then assert(up.Height-tile.Height<=2.0001) end
 end
 assert(#Plots.Terraces[4]==54 and #Plots.Terraces[5]==20 and #Plots.Terraces[6]==24 and #Plots.Terraces[7]==24 and #Plots.Terraces[8]==31)
@@ -314,31 +315,31 @@ local anchor=Plots.Index["1:0"]
 local bushBed=Plots.Footprint(anchor,"Bushes")
 assert(#bushBed==4 and bushBed[1]==anchor and bushBed[2]==Plots.Index["1:1"]
 	and bushBed[3]==Plots.Index["2:0"] and bushBed[4]==Plots.Index["2:1"])
-assert(not Plots.Footprint(Plots.Index["3:0"],"Bushes"))
-assert(not Plots.Footprint(Plots.Index["15:1"],"Bushes"))
+assert(not Plots.Footprint(Plots.Index["2:0"],"Bushes"))
+assert(not Plots.Footprint(Plots.Index["13:1"],"Bushes"))
 local left,right,near,far=Plots.FootprintEdges(bushBed,anchor)
 assert(not left and right and not near and far)
 for _,crop in Catalog.Order.Bushes do
 	assert(Catalog.UnitPrice(crop)*crop.Yield*crop.Harvests>crop.Price)
 	assert(Catalog.Plantable("Seed:"..crop.Id)==crop and not Catalog.Plantable("Produce:"..crop.Id))
 end
-assert(#Plots.Tiles>=335)
+assert(Plots.Count>=335)
 -- The twelfth ledge is three rows deep and one column wider each side than the eleventh, and was appended last.
-assert(#Plots.Terraces==13 and #Plots.Terraces[13]==81 and #Plots.Terraces[12]==75 and Plots.Depth==35)
-assert(Plots.Terraces[13][1]>Plots.Terraces[12][#Plots.Terraces[12]] and Plots.Tiles[Plots.Terraces[13][1]].Row>=33)
-assert(Plots.Index["35:13"] and Plots.Index["35:-13"] and not Plots.Index["35:14"] and Plots.Index["32:12"] and not Plots.Index["32:13"])
-assert(#Plots.Tiles==495+81+2-17)
+assert(#Plots.Terraces==13 and #Plots.Terraces[13]==81 and #Plots.Terraces[12]==75 and Plots.Depth==33)
+assert(Plots.Terraces[13][1]>Plots.Terraces[12][#Plots.Terraces[12]] and Plots.Tiles[Plots.Terraces[13][1]].Row>=31)
+assert(Plots.Index["33:13"] and Plots.Index["33:-13"] and not Plots.Index["33:14"] and Plots.Index["30:12"] and not Plots.Index["30:13"])
+assert(Plots.Count==495+81+2-17-12)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
 assert(level==1 and count==0 and Plots.Cost(level,count)==4)
 assert(Plots.CanBuy(fresh,Plots.Index["2:0"],level) and not Plots.CanBuy(fresh,Plots.Index["4:0"],level))
 for purchased=0,8 do assert(Plots.Cost(1,purchased+1)>Plots.Cost(1,purchased)) end
-for _,id in Plots.Terraces[1] do if id>Plots.Start then fresh.ExtraPlots[tostring(id)]=true end end
+for _,id in Plots.Terraces[1] do if Plots.Tiles[id].UnlockRank>Plots.Start then fresh.ExtraPlots[tostring(id)]=true end end
 level,count=Plots.ActiveTerrace(fresh)
 assert(level==2 and count==0 and Plots.Cost(level,count)==40)
 assert(Plots.Cost(2,1)>40 and Plots.Cost(3,0)==400)
-local edge=Plots.Index["4:2"]
-local diagonal=Plots.Index["4:3"]
+local edge=Plots.Index["3:2"]
+local diagonal=Plots.Index["3:3"]
 assert(Plots.CanBuy(fresh,edge,level) and not Plots.CanBuy(fresh,diagonal,level))
 fresh.ExtraPlots[tostring(edge)]=true
 assert(Plots.CanBuy(fresh,diagonal,level) and not Plots.CanBuy(fresh,edge,level))
@@ -347,7 +348,7 @@ fresh.ExtraPlots[tostring(Plots.Index["6:0"])]=true
 assert(not Plots.CanBuy(fresh,later,level))
 for _,id in Plots.Terraces[2] do fresh.ExtraPlots[tostring(id)]=true end
 level,count=Plots.ActiveTerrace(fresh)
-assert(level==3 and count==0 and Plots.CanBuy(fresh,later,level))
+assert(level==3 and count==1 and Plots.CanBuy(fresh,later,level))
 assert(Plots.Cost(#Plots.Terraces,#Plots.Terraces[#Plots.Terraces]-1)<=1e12)
 assert(Catalog.UnitPrice(wheat,1)==8 and Catalog.UnitPrice(wheat,2)==10)
 assert(Catalog.Yield(wheat,0)==wheat.Yield and Catalog.Yield(wheat,2)==wheat.Yield+2)
@@ -502,11 +503,11 @@ assert(#Plots.Footprint(Plots.Index["2:0"],gemTree.Category,gemTree.Footprint)==
 -- Admin Farm view: real plots for every crop, grains then bushes then trees, in catalogue order.
 do
 	local Layout=require("../src/FarmViewLayout")
-	local baseCount,baseIndex=#Plots.Tiles,0
+	local baseCount,baseIndex=Plots.Count,0
 	for _ in Plots.Index do baseIndex+=1 end
 	local view=Layout.Register(Plots,Catalog)
 	assert(Layout.Register(Plots,Catalog)==view,"registering twice changes nothing")
-	assert(#Plots.Tiles==baseCount and #Plots.UnlockOrder==baseCount,"the farms' own tiles keep their IDs and count")
+	assert(Plots.Count==baseCount and #Plots.UnlockOrder==baseCount,"the farms' own tiles keep their IDs and count")
 	assert(#view.Rows==3 and view.Rows[1].Category=="Grains" and view.Rows[2].Category=="Bushes" and view.Rows[3].Category=="Saplings")
 	assert(view.Rows[1].Depth==1 and view.Rows[2].Depth==3 and view.Rows[3].Depth==4)
 	local claimed={}
@@ -535,7 +536,7 @@ do
 	-- Admin plots belong to a profile only while the session sets AdminFarm.
 	local adminTile=view.Rows[1].Beds[1].AnchorId
 	assert(not Plots.Owns({Owned=Plots.Start,ExtraPlots={}},adminTile) and Plots.Owns({Owned=Plots.Start,ExtraPlots={},AdminFarm=true},adminTile))
-	assert(Plots.Owns({Owned=Plots.Start,ExtraPlots={},AdminFarm=true},1) and not Plots.Owns({Owned=1,ExtraPlots={},AdminFarm=true},2))
+	assert(Plots.Owns({Owned=Plots.Start,ExtraPlots={},AdminFarm=true},Plots.UnlockOrder[1]) and not Plots.Owns({Owned=1,ExtraPlots={},AdminFarm=true},Plots.UnlockOrder[2]))
 end
 -- Pip's offers: the same for everyone, the traded can is one of the first five, the half-price can is any.
 do
@@ -583,7 +584,7 @@ do
 			end
 		end
 		for _,id in rock.Cells do
-			assert(id>Plots.Start and layout.ByTile[id]==rock,"no rock on the starting plots, none overlap")
+			assert(Plots.Tiles[id].UnlockRank>Plots.Start and layout.ByTile[id]==rock,"no rock on the starting plots, none overlap")
 		end
 		assert(layout.ByKey[rock.Key]==rock)
 	end
@@ -591,7 +592,7 @@ do
 		local expected=math.ceil(#Plots.Terraces[ledge]/6)
 		assert(squares[ledge]==expected,"ledge "..ledge.." has one covered square per six plots, rounded up")
 	end
-	assert(squares[1]==3 and squares[4]==9 and squares[13]==14)
+	assert(squares[1]==2 and squares[4]==9 and squares[13]==14)
 	assert(boulders>0)
 	assert(Rocks.Cost(3,1)==60 and Rocks.Cost(3,2)==240 and Rocks.Cost(13,2)==1040)
 	print("PASS: rocks and boulders cover one square per six plots, cost 20 Gems per square per ledge")

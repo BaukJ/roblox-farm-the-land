@@ -35,6 +35,9 @@ for _,farm in map.Farms:GetChildren() do
 	assert(#posts==2 and math.abs(posts[1].Size.Y-10.5)<.001)
 	assert(math.abs((posts[1].CFrame.Position-posts[2].CFrame.Position).Magnitude-18.15)<.001)
 	assert(math.abs(farm["Entry landing"].Size.X-17.1)<.001)
+	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+2*plots.Size))<.001)
+	local landingLocal=farm:GetAttribute("FarmFrame"):PointToObjectSpace(farm["Entry landing"].CFrame.Position)
+	assert(math.abs(landingLocal.Z+farm["Entry landing"].Size.Z/2-12)<.001)
 	for id,tile in plots.Tiles do
 		local part=farm["Plot "..id]
 		assert(part:GetAttribute("PlotId")==id)
@@ -206,22 +209,23 @@ do
 	local stale=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
 	local market=require("../src/FarmMarket")
 	for _,farm in stale.Farms:GetChildren() do
-		for id=#plots.Tiles-80,#plots.Tiles do farm["Plot "..id]:Destroy() end
+		for rank=plots.Count-80,plots.Count do farm["Plot "..plots.UnlockOrder[rank]]:Destroy() end
 	end
-	stale.Meadow.Size=r.Vector3.new(648,stale.Meadow.Size.Y,stale.Meadow.Size.Z)
+	stale.Meadow.Size=r.Vector3.new(600,stale.Meadow.Size.Y,stale.Meadow.Size.Z)
 	stale.WorldBoundary:Destroy()
 	market.AddBoundary(stale,r)
-	assert(stale.WorldBoundary.East.CFrame.Position.X<350 and stale.WorldBoundary.East.CFrame.Position.X>320)
-	local wrong=stale.Farms["Farm 1"]["Plot 300"]
+	assert(stale.WorldBoundary.East.CFrame.Position.X<320 and stale.WorldBoundary.East.CFrame.Position.X>280)
+	local movedId=plots.UnlockOrder[300]
+	local wrong=stale.Farms["Farm 1"]["Plot "..movedId]
 	local right=wrong.CFrame.Position
 	wrong.CFrame=wrong.CFrame+r.Vector3.new(0,5,0)
 	market.Extend(stale,plots,r)
 	for _,farm in stale.Farms:GetChildren() do
 		for id in plots.Tiles do assert(farm:FindFirstChild("Plot "..id),"stale farm gains plot "..id) end
 	end
-	assert((stale.Farms["Farm 1"]["Plot 300"].CFrame.Position-right).Magnitude<.01,"a plot at an old height is rebuilt")
+	assert((stale.Farms["Farm 1"]["Plot "..movedId].CFrame.Position-right).Magnitude<.01,"a plot at an old height is rebuilt")
 	local wall=stale.WorldBoundary.South
-	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-340)<.001)
+	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-324)<.001)
 	local grounded=0
 	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then grounded+=1 end end
 	assert(grounded==4)
@@ -236,7 +240,8 @@ end
 for _,farm in map.Farms:GetChildren() do
 	local frame=farm:GetAttribute("FarmFrame")
 	assert(typeof(frame)=="CFrame","farm grid frame")
-	for _,id in {1,40,200,#plots.Tiles} do
+	for _,rank in {1,40,200,plots.Count} do
+		local id=plots.UnlockOrder[rank]
 		local tile=plots.Tiles[id]
 		local part=farm["Plot "..id]
 		local at=frame:PointToObjectSpace(part.CFrame.Position+r.Vector3.new(0,6,0))

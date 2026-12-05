@@ -34,7 +34,7 @@ function Rocks.Build(Plots)
 		local random=generator(Rocks.Seed+ledge*104729)
 		local tiles={}
 		for _,id in Plots.Terraces[ledge] do
-			if id>Plots.Start then table.insert(tiles,id) end
+			if Plots.Tiles[id].UnlockRank>Plots.Start then table.insert(tiles,id) end
 		end
 		table.sort(tiles)
 		for index=#tiles,2,-1 do
@@ -43,7 +43,7 @@ function Rocks.Build(Plots)
 		end
 		local function free(id)
 			local tile=id and Plots.Tiles[id]
-			return tile~=nil and not byTile[id] and tile.Terrace==ledge and id>Plots.Start
+			return tile~=nil and not byTile[id] and tile.Terrace==ledge and tile.UnlockRank>Plots.Start
 		end
 		local function place(cells,size)
 			local anchor=Plots.Tiles[cells[1]]

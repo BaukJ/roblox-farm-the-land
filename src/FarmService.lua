@@ -100,12 +100,13 @@ local function read(p)
 	data.Cleared=cleared
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
 	data.BuyStallRank=Rules.Integer(data.BuyStallRank,Catalog.GlobalSaleMaxRank) and data.BuyStallRank or 0
-	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,#Plots.Tiles)
+	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,Plots.Count)
 	Tutorial.Restore(data,bunch(p,"Seed","Wheat").Value,bunch(p,"Produce","Wheat").Value)
 	local extras={}
 	for key,value in data.ExtraPlots do
 		local id=tonumber(key)
-		if value==true and Plots.Tiles[id] and not Plots.AdminTiles[id] and id>data.Owned then extras[tostring(id)]=true end
+		local tile=Plots.Tiles[id]
+		if value==true and tile and not Plots.AdminTiles[id] and tile.UnlockRank>data.Owned then extras[tostring(id)]=true end
 	end
 	data.ExtraPlots=extras
 	data.PlotPurchases=nil
@@ -276,7 +277,7 @@ local function resetPlotAppearance(runtime,vacant)
 		local tile=cell(runtime,id)
 		tile:SetAttribute("FarmBuyable",nil)
 		if Plots.Owns(runtime.Data,id) then
-			paint(runtime,id,not vacant and id<=Plots.Start and "Dirt" or "Grass")
+			paint(runtime,id,not vacant and Plots.Tiles[id].UnlockRank<=Plots.Start and "Dirt" or "Grass")
 		end
 	end
 end

@@ -1,3 +1,7 @@
+## 5 December 2026 - Farm terrace depth and plot IDs
+
+`FarmPlots` uses numeric IDs `terrace*1000+plotNumber`, leaving 999 IDs per terrace, and stores dense purchase rank separately for ownership/unlock progression. The first two terraces are two plot rows deep; the following layout is shifted two rows toward the entrance. Each farm's paved Entry landing is 16 studs longer (two 8-stud plot lengths), with its plot-side edge still joined to row 1. Profile layout version is 5. `Build.ps1`, `RunFarm.ps1` and `RunCore.ps1` pass. Baked checks cover plot colliders, landing join and grid lookup. Native Studio walk/collision review is pending because the only Farm Studio session is currently in Play mode.
+
 ## 5 December 2026 - Farm crop growing times
 
 Grow and Ripen are separate. Wheat has a 6-second Grow and its existing 3-second Ripen; the first three crops in each main category otherwise retain their previous timings. Later Grow phases rise by rank to Dragon Amaranth (3 hours), Emberberry (6 hours), Dragon Fruit (10 hours), Eclipse Tree (12 hours), and Christmas Gem Tree (24 hours). Ripen values remain unchanged. Grow times round more coarsely as they lengthen, reaching 10-minute steps above an hour; times within 10 minutes of a whole hour round to that hour. `RunCore.ps1`, `RunFarm.ps1`, and `Build.ps1` passed. No Studio visual review or publication.
