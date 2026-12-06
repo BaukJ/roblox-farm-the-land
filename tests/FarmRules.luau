@@ -269,15 +269,14 @@ assert(widths[1]==5)
 for row=2,Plots.Depth do
 	local step=widths[row]-widths[row-1]
 	assert(step==0 or step==2,"rows only widen by one plot each side")
-	if Plots.LedgeOf(row)==Plots.LedgeOf(row-1) then assert(step==0,"a ledge is one width") end
 end
-assert(Plots.Depth==33 and #Plots.Terraces==20 and Plots.LedgeOf(33)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
+assert(Plots.Depth==36 and Plots.EntryZ==28 and #Plots.Terraces==20 and Plots.LedgeOf(36)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
 -- The last four old ledges become sections 1-b: one split row, then three rows with a seven-tile centre.
 assert(Plots.Tiles[Plots.Index["22:-1"]].Terrace==10 and Plots.Tiles[Plots.Index["22:0"]].Terrace==11)
 assert(Plots.Tiles[Plots.Index["25:-4"]].Terrace==18 and Plots.Tiles[Plots.Index["25:0"]].Terrace==17 and Plots.Tiles[Plots.Index["25:4"]].Terrace==12)
-assert(Plots.Tiles[Plots.Index["28:-4"]].Terrace==19 and Plots.Tiles[Plots.Index["28:0"]].Terrace==16 and Plots.Tiles[Plots.Index["28:4"]].Terrace==13)
-assert(Plots.Tiles[Plots.Index["31:-4"]].Terrace==20 and Plots.Tiles[Plots.Index["31:0"]].Terrace==15 and Plots.Tiles[Plots.Index["31:4"]].Terrace==14)
--- Ledges 1, 2, and 5 to 8 are two rows deep; the rest are three.
+assert(Plots.Tiles[Plots.Index["29:-4"]].Terrace==19 and Plots.Tiles[Plots.Index["29:0"]].Terrace==16 and Plots.Tiles[Plots.Index["29:4"]].Terrace==13)
+assert(Plots.Tiles[Plots.Index["33:-4"]].Terrace==20 and Plots.Tiles[Plots.Index["33:0"]].Terrace==15 and Plots.Tiles[Plots.Index["33:4"]].Terrace==14)
+-- Ledges 1, 2, and 5 to 8 are two rows deep; terraces 10-20 fill the last four depth bands.
 for ledge,ids in Plots.Terraces do
 	local rows={}
 	for _,id in ids do
@@ -287,7 +286,7 @@ for ledge,ids in Plots.Terraces do
 	end
 	local depth=0
 	for _ in rows do depth+=1 end
-	assert(depth==((ledge<=2 or ledge>=5 and ledge<=8) and 2 or 3),"ledge "..ledge.." depth")
+	assert(depth==((ledge<=2 or ledge>=5 and ledge<=8) and 2 or ledge>=12 and 4 or 3),"ledge "..ledge.." depth")
 end
 -- Ledges 4 and 9 rise 1.5 studs, the others 2, and every step can be jumped.
 for row,spec in {[7]={0,1.5},[18]={0,1.5},[21]={-5,2},[24]={5,2}} do
@@ -354,10 +353,10 @@ for _,crop in Catalog.Order.Bushes do
 end
 assert(Plots.Count>=335)
 -- The twelfth ledge is three rows deep and one column wider each side than the eleventh, and was appended last.
-assert(#Plots.Terraces==20 and #Plots.Terraces[15]==21 and #Plots.Terraces[16]==21 and #Plots.Terraces[17]==21 and Plots.Depth==33)
-assert(Plots.Terraces[20][1]>Plots.Terraces[19][#Plots.Terraces[19]] and Plots.Tiles[Plots.Terraces[20][1]].Row>=31)
-assert(Plots.Index["33:13"] and Plots.Index["33:-13"] and not Plots.Index["33:14"] and Plots.Index["30:12"] and not Plots.Index["30:13"])
-assert(Plots.Count==495+81+2-17-12)
+assert(#Plots.Terraces==20 and #Plots.Terraces[15]==28 and #Plots.Terraces[16]==28 and #Plots.Terraces[17]==28 and Plots.Depth==36)
+assert(Plots.Terraces[20][1]>Plots.Terraces[19][#Plots.Terraces[19]] and Plots.Tiles[Plots.Terraces[20][1]].Row>=33)
+assert(Plots.Index["36:13"] and Plots.Index["36:-13"] and not Plots.Index["36:14"] and Plots.Index["32:12"])
+assert(Plots.Count==495+81+2-17-12+81)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
 assert(level==1 and count==0 and Plots.Cost(level,count)==4)

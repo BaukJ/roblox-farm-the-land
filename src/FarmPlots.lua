@@ -1,15 +1,16 @@
-local Plots = {Start = 5, LayoutVersion = 6, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
+local Plots = {Start = 5, LayoutVersion = 7, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
+Plots.EntryZ = 12+2*Plots.Size
 Plots.CenterFirstRow = 11
 Plots.CenterLastRow = 17
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}
 local extraPerSide = {0,0,0,1,1,1,1,2,2,2,3}
 local legacyRows = #originalWidths*3-3
 -- The first two ledges are two rows deep. Later ledges preserve their former shape, shifted two rows forward.
--- Current ledges 10-13 are subdivided into eleven stepped sections in a serpentine pattern.
+-- Current ledges 10-13 are subdivided into eleven stepped sections in a serpentine pattern; the final three bands are four rows deep.
 -- Tile IDs use terrace*1000+the tile's number on that terrace; UnlockRank remains the purchase order.
 local baseLedgeCount = #originalWidths+2
 local ledgeCount = baseLedgeCount+7
-Plots.Depth = (#originalWidths+1)*3-3
+Plots.Depth = (#originalWidths+1)*3-3+3
 local function baseLedgeOf(row)
 	if row<=2 then return 1 end
 	if row<=4 then return 2 end
@@ -17,7 +18,11 @@ local function baseLedgeOf(row)
 	if oldRow<=12 then return math.ceil(oldRow/3) end
 	if oldRow<=18 then return 5+math.floor((oldRow-13)/2) end
 	if oldRow<=20 then return 8 end
-	return 9+math.floor((oldRow-21)/3)
+	if row<=21 then return 9 end
+	if row<=24 then return 10 end
+	if row<=28 then return 11 end
+	if row<=32 then return 12 end
+	return 13
 end
 local function ledgeOf(row,x)
 	local base=baseLedgeOf(row)
@@ -251,7 +256,7 @@ function Plots.StandingTile(character,farm)
 		if typeof(frame)=="CFrame" then
 			local at=frame:PointToObjectSpace(root.Position)
 			local x=math.round(at.X/Plots.Size)
-			local row=math.floor((at.Z-12)/Plots.Size)+1
+			local row=math.floor((at.Z-Plots.EntryZ)/Plots.Size)+1
 			local id=Plots.Index[row..":"..x]
 			local plot=id and Plots.Tiles[id]
 			local square=plot and farm:FindFirstChild("Plot "..id)
@@ -273,7 +278,7 @@ function Plots.ActionTile(character,farm,id)
 	if not tile or not root or not humanoid or humanoid.Health<=0 or humanoid.Sit or typeof(frame)~="CFrame" then return end
 	local at=frame:PointToObjectSpace(root.Position)
 	local centreX=plot.X*Plots.Size
-	local centreZ=12+(plot.Row-1)*Plots.Size+Plots.Size/2
+	local centreZ=Plots.EntryZ+(plot.Row-1)*Plots.Size+Plots.Size/2
 	local dx,dz=at.X-centreX,at.Z-centreZ
 	local tolerance=Plots.Size/2
 	if math.abs(dx)>Plots.Size/2+tolerance or math.abs(dz)>Plots.Size/2+tolerance

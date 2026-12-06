@@ -3,6 +3,7 @@ local fs=require("@lune/fs")
 local map=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
 local extent=map.Meadow.Size.X/2
 local groundTop=map.Meadow.CFrame.Position.Y+map.Meadow.Size.Y/2
+assert(extent==364,"the farm ground and boundary include the extended ledges")
 assert(#map.WorldBoundary:GetChildren()==4)
 for _,name in {"North","South","East","West"} do
 	local wall=map.WorldBoundary[name]
@@ -37,7 +38,7 @@ for _,farm in map.Farms:GetChildren() do
 	assert(math.abs(farm["Entry landing"].Size.X-17.1)<.001)
 	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+2*plots.Size))<.001)
 	local landingLocal=farm:GetAttribute("FarmFrame"):PointToObjectSpace(farm["Entry landing"].CFrame.Position)
-	assert(math.abs(landingLocal.Z+farm["Entry landing"].Size.Z/2-12)<.001)
+	assert(math.abs(landingLocal.Z+farm["Entry landing"].Size.Z/2-plots.EntryZ)<.001)
 	for id,tile in plots.Tiles do
 		local part=farm["Plot "..id]
 		assert(part:GetAttribute("PlotId")==id)
@@ -225,7 +226,10 @@ do
 	end
 	assert((stale.Farms["Farm 1"]["Plot "..movedId].CFrame.Position-right).Magnitude<.01,"a plot at an old height is rebuilt")
 	local wall=stale.WorldBoundary.South
-	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-324)<.001)
+	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-364)<.001)
+	local landing=stale.Farms["Farm 1"]["Entry landing"]
+	local landingLocal=stale.Farms["Farm 1"]:GetAttribute("FarmFrame"):PointToObjectSpace(landing.CFrame.Position)
+	assert(math.abs(landingLocal.Z+landing.Size.Z/2-plots.EntryZ)<.001,"stale farm landing reaches the moved plots")
 	local grounded=0
 	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then grounded+=1 end end
 	assert(grounded==4)
@@ -246,7 +250,7 @@ for _,farm in map.Farms:GetChildren() do
 		local part=farm["Plot "..id]
 		local at=frame:PointToObjectSpace(part.CFrame.Position+r.Vector3.new(0,6,0))
 		local x=math.round(at.X/plots.Size)
-		local row=math.floor((at.Z-12)/plots.Size)+1
+		local row=math.floor((at.Z-plots.EntryZ)/plots.Size)+1
 		assert(x==tile.X and row==tile.Row,"grid frame maps plot "..id)
 	end
 end

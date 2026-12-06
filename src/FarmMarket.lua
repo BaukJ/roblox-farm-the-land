@@ -212,7 +212,7 @@ local function buildPlot(farm,f,id,tile,plots,api,make,part)
 	local V,CF,C,E=api.Vector3,api.CFrame,api.Color3,api.Enum
 	local edgeDepth,edgeWidth,radius=.18,.14,.4
 	local height=tile.Height+.4-edgeDepth
-	local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
+	local top=f*CF.new(tile.X*plots.Size,tile.Height,plots.EntryZ+(tile.Row-.5)*plots.Size)
 	local cell=part(farm,"Plot "..id,V.new(plots.Size,height,plots.Size),
 		top*CF.new(0,-edgeDepth-height/2,0),colors.Grass,E.Material.Grass)
 	cell:SetAttribute("PlotId",id)
@@ -245,7 +245,7 @@ function Market.Extend(map, plots, api)
 	if not meadow or not farms then return end
 	local make,part=toolsFor(api)
 	local V,CF=api.Vector3,api.CFrame
-	local extent=math.max(185,entryRadius+12+plots.Depth*plots.Size+4)
+	local extent=math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+4)
 	local old=meadow.Size.X/2
 	if extent>math.max(old,map:GetAttribute("WorldExtent") or 0)+.01 then
 		local rim=(old+extent)/2
@@ -269,11 +269,17 @@ function Market.Extend(map, plots, api)
 			end
 			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 			farm:SetAttribute("FarmFrame",f)
+			local landing=farm:FindFirstChild("Entry landing")
+			if landing then
+				local landingDepth=13.8+2*plots.Size
+				landing.Size=V.new(11.4*1.5,.8,landingDepth)
+				landing.CFrame=f*CF.new(0,-.4,plots.EntryZ-landingDepth/2)
+			end
 			for id,tile in plots.Tiles do
 				local existing=farm:FindFirstChild("Plot "..id)
 				if existing then
 					-- A plot from an older layout (another place or height) is rebuilt where it belongs.
-					local top=f*CF.new(tile.X*plots.Size,tile.Height,12+(tile.Row-.5)*plots.Size)
+					local top=f*CF.new(tile.X*plots.Size,tile.Height,plots.EntryZ+(tile.Row-.5)*plots.Size)
 					local height=tile.Height+.22
 					local expected=(top*CF.new(0,-.18-height/2,0)).Position
 					if (existing.CFrame.Position-expected).Magnitude>.01 or math.abs(existing.Size.Y-height)>.01 then
@@ -411,7 +417,7 @@ function Market.Build(map, plots, bins, api)
 		end
 	end
 
-	local extent = math.max(185,entryRadius+12+plots.Depth*plots.Size+4)
+	local extent = math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+4)
 	local pastureWidth = extent-entryRadius
 	local offset = (extent+entryRadius)/2
 	for _,ground in {
@@ -555,9 +561,9 @@ function Market.Build(map, plots, bins, api)
 			part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.4*gateScale,0),colors.Dark,E.Material.Wood)
 		end
 		local landingDepth=13.8+2*plots.Size
-		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,12-landingDepth/2),colors.Stone,E.Material.Pavement)
+		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,plots.EntryZ-landingDepth/2),colors.Stone,E.Material.Pavement)
 		local waiting=make(farm,"Model","Awaiting farmer",{})
-		local waitingFrame=f*CF.new(0,0,12+plots.Size/2)
+		local waitingFrame=f*CF.new(0,0,plots.EntryZ+plots.Size/2)
 		part(waiting,"Stake",V.new(.28,2.5,.28),waitingFrame*CF.new(0,1.25,0),colors.Dark,E.Material.Wood,false)
 		local waitingBoard=part(waiting,"Sign",V.new(4.75,1.25,.26),waitingFrame*CF.new(0,2.25,-.16),colors.Dark,E.Material.WoodPlanks,false)
 		letters(waitingBoard,"Awaiting farmer",E.NormalId.Front)
