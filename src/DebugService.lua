@@ -76,7 +76,7 @@ local function execute(player,action,value)
   if not deadline or os.clock()>deadline then return "Reset expired. Tap Reset progress again." end
   local characterReady=require(script.Parent.ProgressReset).Execute(player)
   if Config.FarmMode then
-   if characterReady==nil then return "No farm to reset." end
+   if characterReady==nil then return "No farm is available. Rejoin and try again." end
    if characterReady==false then return "Progress reset. Rejoin to respawn." end
    return "Progress reset. Your starter plots are ready."
   end

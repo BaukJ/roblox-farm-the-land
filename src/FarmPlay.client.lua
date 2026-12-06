@@ -431,7 +431,7 @@ while task.wait(.4) do
 		if shop then
 			goal=Route.ShopPad(world,shop)
 		else
-			goal=own and own:FindFirstChild("Plot 1")
+			goal=own and own:FindFirstChild("Plot "..Plots.UnlockOrder[1])
 		end
 	end
 	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")

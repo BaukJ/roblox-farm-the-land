@@ -272,7 +272,7 @@ for row=2,Plots.Depth do
 	if Plots.LedgeOf(row)==Plots.LedgeOf(row-1) then assert(step==0,"hill width stays level within a ledge") end
 end
 for _,row in {22,25,29,33} do assert(widths[row]-widths[row-1]==2,"the hill widens at ledge row "..row) end
-assert(Plots.Depth==36 and Plots.EntryZ==28 and #Plots.Terraces==20 and Plots.LedgeOf(36)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
+assert(Plots.Depth==36 and Plots.EntryZ==44 and Plots.EntryJoinOverlap==.25 and #Plots.Terraces==20 and Plots.LedgeOf(36)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
 -- The last four old ledges become sections 1-b: one split row, then three rows with a seven-tile centre.
 assert(Plots.Tiles[Plots.Index["22:-1"]].Terrace==10 and Plots.Tiles[Plots.Index["22:0"]].Terrace==11)
 assert(Plots.Tiles[Plots.Index["25:-4"]].Terrace==18 and Plots.Tiles[Plots.Index["25:0"]].Terrace==17 and Plots.Tiles[Plots.Index["25:4"]].Terrace==12)

@@ -48,12 +48,21 @@ local fly=addAction("Fly: OFF","Fly")
 local armedUntil=0;local reset
 reset=addAction("Reset progress","ResetProgress",function()
  if os.clock()<armedUntil then
-  armedUntil=0;reset.Text="Reset progress";player:SetAttribute("LocalDebugEnabled",false);mining.GameRequest:FireServer("Debug","ResetConfirm")
+  armedUntil=0;reset.Text="Resetting…";reset.Active=false;reset.AutoButtonColor=false;mining.GameRequest:FireServer("Debug","ResetConfirm")
+  task.delay(6,function()
+   if reset.Parent and not reset.Active then reset.Text="Reset progress";reset.Active=true;reset.AutoButtonColor=true end
+  end)
  else
   armedUntil=os.clock()+8;reset.Text="Confirm reset • erases progress";mining.GameRequest:FireServer("Debug","ResetProgress")
   local deadline=armedUntil;task.delay(8,function() if armedUntil==deadline then armedUntil=0;reset.Text="Reset progress" end end)
  end
 end);reset.BackgroundColor3=Color3.fromRGB(130,60,56)
+mining.Feedback.OnClientEvent:Connect(function(message)
+ local response=tostring(message)
+ if reset.Active==false and (response:match("^Progress reset") or response:match("^No farm") or response:match("^Reset expired")) then
+  reset.Text="Reset progress";reset.Active=true;reset.AutoButtonColor=true
+ end
+end)
 UI.Text(panel,"Fly: joystick / WASD • Up / Down\nReset keeps Gems and permanent unlocks",UDim2.new(1,-24,0,42),UDim2.new(0,12,1,-44),12)
 local dateOpen=false;local update
 local datePanel=Instance.new("Frame");datePanel.Name="EventDatePopup";datePanel.AnchorPoint=Vector2.new(.5,.5);datePanel.Position=UDim2.fromScale(.5,.5);datePanel.Size=UDim2.fromOffset(460,364);datePanel.BackgroundColor3=UI.Colors.Panel;datePanel.BorderSizePixel=0;datePanel.Visible=false;datePanel.Parent=gui

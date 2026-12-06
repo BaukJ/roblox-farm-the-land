@@ -328,9 +328,9 @@ function Market.Extend(map, plots, api)
 			farm:SetAttribute("FarmFrame",f)
 			local landing=farm:FindFirstChild("Entry landing")
 			if landing then
-				local landingDepth=13.8+2*plots.Size
+				local landingDepth=13.8+4*plots.Size+plots.EntryJoinOverlap
 				landing.Size=V.new(11.4*1.5,.8,landingDepth)
-				landing.CFrame=f*CF.new(0,-.4,plots.EntryZ-landingDepth/2)
+				landing.CFrame=f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap)
 			end
 			for id,tile in plots.Tiles do
 				local existing=farm:FindFirstChild("Plot "..id)
@@ -617,8 +617,8 @@ function Market.Build(map, plots, bins, api)
 		for _,x in {-6.05,6.05} do
 			part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.4*gateScale,0),colors.Dark,E.Material.Wood)
 		end
-		local landingDepth=13.8+2*plots.Size
-		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,plots.EntryZ-landingDepth/2),colors.Stone,E.Material.Pavement)
+		local landingDepth=13.8+4*plots.Size+plots.EntryJoinOverlap
+		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap),colors.Stone,E.Material.Pavement)
 		local waiting=make(farm,"Model","Awaiting farmer",{})
 		local waitingFrame=f*CF.new(0,0,plots.EntryZ+plots.Size/2)
 		part(waiting,"Stake",V.new(.28,2.5,.28),waitingFrame*CF.new(0,1.25,0),colors.Dark,E.Material.Wood,false)

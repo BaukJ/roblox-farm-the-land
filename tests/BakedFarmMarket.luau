@@ -36,9 +36,9 @@ for _,farm in map.Farms:GetChildren() do
 	assert(#posts==2 and math.abs(posts[1].Size.Y-10.5)<.001)
 	assert(math.abs((posts[1].CFrame.Position-posts[2].CFrame.Position).Magnitude-18.15)<.001)
 	assert(math.abs(farm["Entry landing"].Size.X-17.1)<.001)
-	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+2*plots.Size))<.001)
+	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+4*plots.Size+plots.EntryJoinOverlap))<.001)
 	local landingLocal=farm:GetAttribute("FarmFrame"):PointToObjectSpace(farm["Entry landing"].CFrame.Position)
-	assert(math.abs(landingLocal.Z+farm["Entry landing"].Size.Z/2-plots.EntryZ)<.001)
+	assert(math.abs(landingLocal.Z+farm["Entry landing"].Size.Z/2-plots.EntryZ-plots.EntryJoinOverlap)<.001)
 	for id,tile in plots.Tiles do
 		local part=farm["Plot "..id]
 		assert(part:GetAttribute("PlotId")==id)
@@ -262,7 +262,7 @@ do
 	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-extendedExtent)<.001)
 	local landing=stale.Farms["Farm 1"]["Entry landing"]
 	local landingLocal=stale.Farms["Farm 1"]:GetAttribute("FarmFrame"):PointToObjectSpace(landing.CFrame.Position)
-	assert(math.abs(landingLocal.Z+landing.Size.Z/2-plots.EntryZ)<.001,"stale farm landing reaches the moved plots")
+	assert(math.abs(landingLocal.Z+landing.Size.Z/2-plots.EntryZ-plots.EntryJoinOverlap)<.001,"stale farm landing overlaps the first plot row")
 	local grounded=0
 	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then grounded+=1 end end
 	assert(grounded==4)
