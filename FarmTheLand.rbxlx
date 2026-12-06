@@ -885,6 +885,13 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
+ -- At 10m earned, award one token; each additional 10% earned adds another. The top grain&apos;s
+ -- first Price and Yield ranks then cost about 500 tokens.
+ RebirthRules={
+  Minimum=10000000,StartTokens=1,IncomeMultiplier=1.1,TierGrowth=1.475,
+  BonusBase={Price=1,Yield=1,Harvest=5},
+  DoubleGemCost=1000,
+ },
  -- Recorded music for the farm and village, played as a shuffled playlist (Roblox&apos;s APM library, which every
  -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
  Music={
@@ -2110,6 +2117,30 @@ function Plots.ActionTile(character,farm,id)
 end
 
 return Plots
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRebirthRules</string><ProtectedString name="Source">-- Farm-specific rebirth formula and shop tuning. Kept outside src/core so other games retain their own economy.
+local Rules={}
+
+function Rules.Tokens(earnedCoins,tuning)
+	local minimum=tuning.Minimum or 10000000
+	if earnedCoins&lt;minimum then return 0 end
+	local start=tuning.StartTokens or 1
+	local step=tuning.IncomeMultiplier or 1.1
+	return math.floor(start+math.log(earnedCoins/minimum)/math.log(step))
+end
+
+function Rules.Award(earnedCoins,tuning,doubleTokens)
+	local tokens=Rules.Tokens(earnedCoins,tuning)
+	return doubleTokens and tokens*2 or tokens
+end
+
+function Rules.BonusCost(rank,kind,crop,tuning)
+	local base=tuning.BonusBase[kind]
+	base*=kind==&quot;Harvest&quot; and 2.6^rank or 1.65^rank
+	local tierCost=crop and crop.Tier and tuning.TierGrowth^(crop.Tier-1) or 1
+	return math.ceil(base*tierCost)
+end
+
+return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRocks</string><ProtectedString name="Source">-- Rocks and boulders that cover some farm squares. A square must be bought as usual, then its rock
 -- cleared (for Gems) before anything can be planted on it. The layout is fixed, so cleared rocks are
 -- saved by key and stay cleared through rebirths.
@@ -2199,6 +2230,7 @@ return Rocks
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmShopView</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local FarmRebirth=require(Shared.FarmRebirthRules)
 local Config=require(Shared.Config)
 local cans=Config.FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
@@ -2257,7 +2289,7 @@ local function bonusRank(player,crop,kind)
 end
 
 local function bonusAvailable(player,crop,rank,kind)
-	return rank&lt;Catalog.BonusCap(crop,kind) and (player:GetAttribute(&quot;RebirthTokens&quot;) or 0)&gt;=Catalog.BonusCost(rank,kind,crop)
+	return rank&lt;Catalog.BonusCap(crop,kind) and (player:GetAttribute(&quot;RebirthTokens&quot;) or 0)&gt;=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
 end
 
 local function watchBonuses(object,player,crop,update)
@@ -2341,7 +2373,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				end
 				local progress=describe(rank)
 				if not maxed then progress..=&quot; → &quot;..describe(rank+1) end
-				local cost=maxed and &quot;Max&quot; or Catalog.FormatCoins(Catalog.BonusCost(rank,kind,crop))..&quot; tokens&quot;
+				local cost=maxed and &quot;Max&quot; or Catalog.FormatCoins(FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules))..&quot; tokens&quot;
 				button.Text=(harvest and &quot;Extra harvests&quot; or kind)..&quot;\n&quot;..progress..&quot;\n&quot;..cost
 				View.HighlightUpgrade(button,available)
 				button.Interactable=available
@@ -9881,6 +9913,7 @@ end
 return Visuals
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmService</string><ProtectedString name="Source">local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
+local FarmRebirth = require(Shared.FarmRebirthRules)
 local Tutorial = require(Shared.FarmTutorial)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
@@ -9965,9 +9998,9 @@ local function read(p)
 	if not ok or type(data) ~= &quot;table&quot; or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.WelcomeSeen = data.WelcomeSeen == true
-	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
+	data.Tokens = math.max(0,math.floor(tonumber(data.Tokens) or 0))
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
-	data.RebirthEarned = math.clamp(math.floor(tonumber(data.RebirthEarned) or 0),0,1e15)
+	data.RebirthEarned = math.max(0,math.floor(tonumber(data.RebirthEarned) or 0))
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
 	data.AdminFarm=nil
@@ -10644,7 +10677,7 @@ function Farms.Sell(p,id,quantity)
 	end
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
-	data.RebirthEarned=math.min(1e15,data.RebirthEarned+total)
+	data.RebirthEarned+=total
 	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
 	if completed then
 		logTutorial(p,data,4)
@@ -10665,7 +10698,7 @@ function Farms.Bonus(p,id,kind)
 	local bonuses=data[Catalog.BonusFields[kind]]
 	local rank=bonuses[id] or 0
 	if rank&gt;=Catalog.BonusCap(crop,kind) then return &quot;Maximum &quot;..kind:lower()..&quot; bonus.&quot; end
-	local price=Catalog.BonusCost(rank,kind,crop)
+	local price=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
 	if data.Tokens&lt;price then return &quot;You need more Rebirth Tokens.&quot; end
 	data.Tokens-=price
 	bonuses[id]=rank+1
@@ -10818,7 +10851,7 @@ local function farmerSell(runtime,farmerId)
 	local count=sale.Count
 	local coins=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	p.leaderstats.Cash.Value+=coins
-	data.RebirthEarned=math.min(1e15,data.RebirthEarned+coins)
+	data.RebirthEarned+=coins
 	data.FarmerSales[farmerId]=nil
 	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
 	setState(p,runtime)
@@ -10846,7 +10879,7 @@ function Farms.GrantRebirth(p,rebirths,tokens)
 	if not runtime then return false end
 	local data=runtime.Data
 	data.Rebirths=math.min(1e9,data.Rebirths+rebirths)
-	data.Tokens=math.min(1e15,data.Tokens+tokens)
+	data.Tokens+=tokens
 	setState(p,runtime)
 	return true
 end
@@ -10950,14 +10983,19 @@ function Farms.Reset(p)
 	return true
 end
 
-function Farms.Rebirth(p)
+function Farms.Rebirth(p,doubleTokens)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
 	local cash=p.leaderstats.Cash
 	local paid=math.min(cash.Value,p:GetAttribute(&quot;FarmPaidCoins&quot;) or 0)
-	local tokens=Catalog.RebirthTokens(data.RebirthEarned)
+	local tokens=FarmRebirth.Tokens(data.RebirthEarned,Config.RebirthRules)
 	if tokens&lt;=0 then return &quot;Reach ◉ 10m in earned coins to rebirth.&quot; end
+	if doubleTokens then
+		local spent=Economy.SpendGems(p,Config.RebirthRules.DoubleGemCost)
+		if not spent then return &quot;You need 1,000 Gems to double your Rebirth Tokens.&quot; end
+		tokens=FarmRebirth.Award(data.RebirthEarned,Config.RebirthRules,true)
+	end
 	data.Rebirths+=1
 	data.Tokens+=tokens
 	data.RebirthEarned=0
@@ -16654,7 +16692,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;FarmGlobalSale&quot; then message=Farm.BuyGlobalSale(player)
  elseif category==&quot;FarmBuyStall&quot; then message=Farm.BuyBuyStall(player)
  elseif category==&quot;FarmRebirth&quot; then
-  message=Farm.Rebirth(player)
+  message=Farm.Rebirth(player,id==true)
   if message and message:sub(1,7)==&quot;Rebirth&quot; then
    Positions.Forget(player);Positions.Capture(player);task.spawn(Profiles.Save,player,false)
   end
@@ -24167,6 +24205,8 @@ update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Rebirth</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local FarmRebirth=require(Shared.FarmRebirthRules)
+local Config=require(Shared.Config)
 local FarmShop=require(Shared.FarmShopView)
 local Farmers=require(Shared.FarmerCatalog)
 local player=game.Players.LocalPlayer
@@ -24264,9 +24304,13 @@ local function farmerAvailable(rank)
 end
 local function earnedProgress()
 	local earned=player:GetAttribute(&quot;RebirthEarned&quot;) or 0
-	local award=Catalog.RebirthTokens(earned)
-	local previous=award&gt;0 and Catalog.RebirthMinimum*(award/5)^(1/.55) or 0
-	local target=award==0 and Catalog.RebirthMinimum or Catalog.RebirthMinimum*((award+1)/5)^(1/.55)
+	local rules=Config.RebirthRules
+	local award=FarmRebirth.Tokens(earned,rules)
+	local minimum=rules.Minimum or Catalog.RebirthMinimum
+	local start=rules.StartTokens or 1
+	local step=rules.IncomeMultiplier or 1.1
+	local previous=award&gt;=start and minimum*step^(award-start) or 0
+	local target=award&lt;start and minimum or minimum*step^(award-start+1)
 	return earned,math.max(1,target),math.clamp((earned-previous)/math.max(1,target-previous),0,1)
 end
 local function categoryAvailable(category,balance)
@@ -24284,7 +24328,7 @@ local function categoryAvailable(category,balance)
 	for _,crop in Catalog.Order[category] do
 		for kind,prefix in Catalog.BonusAttributes do
 			local rank=player:GetAttribute(prefix..crop.Id) or 0
-			if rank&lt;Catalog.BonusCap(crop,kind) and balance&gt;=Catalog.BonusCost(rank,kind,crop) then return true end
+			if rank&lt;Catalog.BonusCap(crop,kind) and balance&gt;=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules) then return true end
 		end
 	end
 	return false
@@ -24293,7 +24337,7 @@ render=function()
 	if not page then return end
 	UI.Clear(list)
 	local earned=player:GetAttribute(&quot;RebirthEarned&quot;) or 0
-	local award=Catalog.RebirthTokens(earned)
+	local award=FarmRebirth.Tokens(earned,Config.RebirthRules)
 	title.Text=page:upper()
 	local balance=player:GetAttribute(&quot;RebirthTokens&quot;) or 0
 	tokens.Text=Catalog.FormatCoins(balance)..&quot; Rebirth Tokens&quot;
@@ -24318,10 +24362,16 @@ render=function()
 		row(&quot;Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
 	elseif page==&quot;Confirm Rebirth&quot; then
 		row(&quot;Start your farm over. Keep Gems, gem purchases, paid coins, crop bonuses and farmer slots.&quot;,nil,65)
-		if award&gt;0 then row(&quot;Confirm Rebirth  •  &quot;..Catalog.FormatCoins(award)..&quot; tokens&quot;,function()
+		if award&gt;0 then row(&quot;Rebirth for &quot;..Catalog.FormatCoins(award)..&quot; tokens&quot;,function()
 			Shared.ShopRequest:FireServer(&quot;FarmRebirth&quot;)
 			open(&quot;Rebirth&quot;)
-		end) end
+		end)
+		local doubled=FarmRebirth.Award(earned,Config.RebirthRules,true)
+		row(&quot;Double to &quot;..Catalog.FormatCoins(doubled)..&quot; tokens  •  ◈ &quot;..tostring(Config.RebirthRules.DoubleGemCost)..&quot; Gems&quot;,function()
+			Shared.ShopRequest:FireServer(&quot;FarmRebirth&quot;,true)
+			open(&quot;Rebirth&quot;)
+		end)
+		end
 	elseif page==&quot;Rebirth Shop&quot; then
 		local grid=Instance.new(&quot;Frame&quot;)
 		grid.Name=&quot;UpgradeCategories&quot;

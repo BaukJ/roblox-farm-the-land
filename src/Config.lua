@@ -4,6 +4,13 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
+ -- At 10m earned, award one token; each additional 10% earned adds another. The top grain's
+ -- first Price and Yield ranks then cost about 500 tokens.
+ RebirthRules={
+  Minimum=10000000,StartTokens=1,IncomeMultiplier=1.1,TierGrowth=1.475,
+  BonusBase={Price=1,Yield=1,Harvest=5},
+  DoubleGemCost=1000,
+ },
  -- Recorded music for the farm and village, played as a shuffled playlist (Roblox's APM library, which every
  -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
  Music={

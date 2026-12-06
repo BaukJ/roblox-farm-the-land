@@ -1,6 +1,8 @@
 local Shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local FarmRebirth=require(Shared.FarmRebirthRules)
+local Config=require(Shared.Config)
 local FarmShop=require(Shared.FarmShopView)
 local Farmers=require(Shared.FarmerCatalog)
 local player=game.Players.LocalPlayer
@@ -98,9 +100,13 @@ local function farmerAvailable(rank)
 end
 local function earnedProgress()
 	local earned=player:GetAttribute("RebirthEarned") or 0
-	local award=Catalog.RebirthTokens(earned)
-	local previous=award>0 and Catalog.RebirthMinimum*(award/5)^(1/.55) or 0
-	local target=award==0 and Catalog.RebirthMinimum or Catalog.RebirthMinimum*((award+1)/5)^(1/.55)
+	local rules=Config.RebirthRules
+	local award=FarmRebirth.Tokens(earned,rules)
+	local minimum=rules.Minimum or Catalog.RebirthMinimum
+	local start=rules.StartTokens or 1
+	local step=rules.IncomeMultiplier or 1.1
+	local previous=award>=start and minimum*step^(award-start) or 0
+	local target=award<start and minimum or minimum*step^(award-start+1)
 	return earned,math.max(1,target),math.clamp((earned-previous)/math.max(1,target-previous),0,1)
 end
 local function categoryAvailable(category,balance)
@@ -118,7 +124,7 @@ local function categoryAvailable(category,balance)
 	for _,crop in Catalog.Order[category] do
 		for kind,prefix in Catalog.BonusAttributes do
 			local rank=player:GetAttribute(prefix..crop.Id) or 0
-			if rank<Catalog.BonusCap(crop,kind) and balance>=Catalog.BonusCost(rank,kind,crop) then return true end
+			if rank<Catalog.BonusCap(crop,kind) and balance>=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules) then return true end
 		end
 	end
 	return false
@@ -127,7 +133,7 @@ render=function()
 	if not page then return end
 	UI.Clear(list)
 	local earned=player:GetAttribute("RebirthEarned") or 0
-	local award=Catalog.RebirthTokens(earned)
+	local award=FarmRebirth.Tokens(earned,Config.RebirthRules)
 	title.Text=page:upper()
 	local balance=player:GetAttribute("RebirthTokens") or 0
 	tokens.Text=Catalog.FormatCoins(balance).." Rebirth Tokens"
@@ -152,10 +158,16 @@ render=function()
 		row("Rebirth Shop",function() open("Rebirth Shop") end)
 	elseif page=="Confirm Rebirth" then
 		row("Start your farm over. Keep Gems, gem purchases, paid coins, crop bonuses and farmer slots.",nil,65)
-		if award>0 then row("Confirm Rebirth  •  "..Catalog.FormatCoins(award).." tokens",function()
+		if award>0 then row("Rebirth for "..Catalog.FormatCoins(award).." tokens",function()
 			Shared.ShopRequest:FireServer("FarmRebirth")
 			open("Rebirth")
-		end) end
+		end)
+		local doubled=FarmRebirth.Award(earned,Config.RebirthRules,true)
+		row("Double to "..Catalog.FormatCoins(doubled).." tokens  •  ◈ "..tostring(Config.RebirthRules.DoubleGemCost).." Gems",function()
+			Shared.ShopRequest:FireServer("FarmRebirth",true)
+			open("Rebirth")
+		end)
+		end
 	elseif page=="Rebirth Shop" then
 		local grid=Instance.new("Frame")
 		grid.Name="UpgradeCategories"

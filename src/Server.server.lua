@@ -242,7 +242,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmGlobalSale" then message=Farm.BuyGlobalSale(player)
  elseif category=="FarmBuyStall" then message=Farm.BuyBuyStall(player)
  elseif category=="FarmRebirth" then
-  message=Farm.Rebirth(player)
+  message=Farm.Rebirth(player,id==true)
   if message and message:sub(1,7)=="Rebirth" then
    Positions.Forget(player);Positions.Capture(player);task.spawn(Profiles.Save,player,false)
   end

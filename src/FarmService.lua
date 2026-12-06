@@ -1,5 +1,6 @@
 local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
+local FarmRebirth = require(Shared.FarmRebirthRules)
 local Tutorial = require(Shared.FarmTutorial)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
@@ -84,9 +85,9 @@ local function read(p)
 	if not ok or type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.WelcomeSeen = data.WelcomeSeen == true
-	data.Tokens = math.clamp(math.floor(tonumber(data.Tokens) or 0),0,1e15)
+	data.Tokens = math.max(0,math.floor(tonumber(data.Tokens) or 0))
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
-	data.RebirthEarned = math.clamp(math.floor(tonumber(data.RebirthEarned) or 0),0,1e15)
+	data.RebirthEarned = math.max(0,math.floor(tonumber(data.RebirthEarned) or 0))
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
 	data.AdminFarm=nil
@@ -763,7 +764,7 @@ function Farms.Sell(p,id,quantity)
 	end
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
-	data.RebirthEarned=math.min(1e15,data.RebirthEarned+total)
+	data.RebirthEarned+=total
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	if completed then
 		logTutorial(p,data,4)
@@ -784,7 +785,7 @@ function Farms.Bonus(p,id,kind)
 	local bonuses=data[Catalog.BonusFields[kind]]
 	local rank=bonuses[id] or 0
 	if rank>=Catalog.BonusCap(crop,kind) then return "Maximum "..kind:lower().." bonus." end
-	local price=Catalog.BonusCost(rank,kind,crop)
+	local price=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
 	if data.Tokens<price then return "You need more Rebirth Tokens." end
 	data.Tokens-=price
 	bonuses[id]=rank+1
@@ -937,7 +938,7 @@ local function farmerSell(runtime,farmerId)
 	local count=sale.Count
 	local coins=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	p.leaderstats.Cash.Value+=coins
-	data.RebirthEarned=math.min(1e15,data.RebirthEarned+coins)
+	data.RebirthEarned+=coins
 	data.FarmerSales[farmerId]=nil
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	setState(p,runtime)
@@ -965,7 +966,7 @@ function Farms.GrantRebirth(p,rebirths,tokens)
 	if not runtime then return false end
 	local data=runtime.Data
 	data.Rebirths=math.min(1e9,data.Rebirths+rebirths)
-	data.Tokens=math.min(1e15,data.Tokens+tokens)
+	data.Tokens+=tokens
 	setState(p,runtime)
 	return true
 end
@@ -1069,14 +1070,19 @@ function Farms.Reset(p)
 	return true
 end
 
-function Farms.Rebirth(p)
+function Farms.Rebirth(p,doubleTokens)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
 	local cash=p.leaderstats.Cash
 	local paid=math.min(cash.Value,p:GetAttribute("FarmPaidCoins") or 0)
-	local tokens=Catalog.RebirthTokens(data.RebirthEarned)
+	local tokens=FarmRebirth.Tokens(data.RebirthEarned,Config.RebirthRules)
 	if tokens<=0 then return "Reach ◉ 10m in earned coins to rebirth." end
+	if doubleTokens then
+		local spent=Economy.SpendGems(p,Config.RebirthRules.DoubleGemCost)
+		if not spent then return "You need 1,000 Gems to double your Rebirth Tokens." end
+		tokens=FarmRebirth.Award(data.RebirthEarned,Config.RebirthRules,true)
+	end
 	data.Rebirths+=1
 	data.Tokens+=tokens
 	data.RebirthEarned=0

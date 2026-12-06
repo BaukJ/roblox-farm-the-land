@@ -1,6 +1,7 @@
 local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
+local FarmRebirth=require(Shared.FarmRebirthRules)
 local Config=require(Shared.Config)
 local cans=Config.FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
@@ -59,7 +60,7 @@ local function bonusRank(player,crop,kind)
 end
 
 local function bonusAvailable(player,crop,rank,kind)
-	return rank<Catalog.BonusCap(crop,kind) and (player:GetAttribute("RebirthTokens") or 0)>=Catalog.BonusCost(rank,kind,crop)
+	return rank<Catalog.BonusCap(crop,kind) and (player:GetAttribute("RebirthTokens") or 0)>=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
 end
 
 local function watchBonuses(object,player,crop,update)
@@ -143,7 +144,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				end
 				local progress=describe(rank)
 				if not maxed then progress..=" → "..describe(rank+1) end
-				local cost=maxed and "Max" or Catalog.FormatCoins(Catalog.BonusCost(rank,kind,crop)).." tokens"
+				local cost=maxed and "Max" or Catalog.FormatCoins(FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)).." tokens"
 				button.Text=(harvest and "Extra harvests" or kind).."\n"..progress.."\n"..cost
 				View.HighlightUpgrade(button,available)
 				button.Interactable=available
