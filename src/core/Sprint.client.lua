@@ -15,10 +15,21 @@ local function blocked()
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
  return not h or h.Health<=0
 end
+local function predictSprint(value)
+ if not Config.Features.ClientSprintPrediction then return end
+ local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ if not h then return end
+ local energy=player:GetAttribute("Energy")
+ local running=value and not blocked() and Progression.Level(player,"Run")>0
+  and (not Config.Features.Energy or ((energy==nil or energy>0) and player:GetAttribute("EnergyExhausted")~=true))
+ local speed=running and Progression.RunSpeed(player) or Progression.WalkSpeed(player)
+ if h.WalkSpeed~=speed then h.WalkSpeed=speed end
+ if player:GetAttribute("Sprinting")~=running then player:SetAttribute("Sprinting",running) end
+end
 local function set(value)
  if value and Progression.Level(player,"Run")==0 then return end
  if wanted==value then return end
- wanted=value; remote:FireServer(value)
+ wanted=value; predictSprint(value); remote:FireServer(value)
 end
 Actions:BindAction("Sprint",function(_,state,input)
  if automatic() then return Enum.ContextActionResult.Sink end
@@ -40,7 +51,7 @@ Input.WindowFocusReleased:Connect(function() focused=false;set(false) end)
 Input.WindowFocused:Connect(function() focused=true end)
 player.CharacterRemoving:Connect(function() set(false) end)
 -- The server resets its input state after a spawn; resend even if local intent was already true.
-player:GetAttributeChangedSignal("SprintResetSequence"):Connect(function() wanted=nil end)
+player:GetAttributeChangedSignal("SprintResetSequence"):Connect(function() wanted=nil;predictSprint(false) end)
 player:GetAttributeChangedSignal("LocalShopActive"):Connect(function() if player:GetAttribute("LocalShopActive") then set(false) end end)
 player:GetAttributeChangedSignal("LocalMerchantActive"):Connect(function() if player:GetAttribute("LocalMerchantActive") then set(false) end end)
 for _,name in {"LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalTutorialActive"} do player:GetAttributeChangedSignal(name):Connect(function() if player:GetAttribute(name) then set(false) end end) end
@@ -139,6 +150,7 @@ RunService.RenderStepped:Connect(function(dt)
  text.Text=(available>=170 and "ENERGY " or "")..value
  text.Position=UDim2.fromOffset(left,0);text.Size=UDim2.new(1,-(left+right+10),1,0)
  if energy<=0 and wanted and not auto then set(false) end
+ predictSprint(wanted)
  positionSprint(not auto and Progression.Level(player,"Run")>0 and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive"))
  bar.Visible=not player:GetAttribute("LocalShopActive")
 end)

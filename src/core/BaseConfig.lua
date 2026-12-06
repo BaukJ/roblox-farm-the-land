@@ -174,6 +174,8 @@ Config.Torch={Price=1000,Coal=10,HeldSeconds=300,PlacedMultiplier=5,Lifetime=150
 -- Defaults describe the mining game.
 Config.Features={
  RunSpeedLimit=false,
+ -- Apply sprint speed and animation locally on input; the server still accounts for energy.
+ ClientSprintPrediction=false,
  -- Sprint energy, the energy bar, bread, drinks and benches that restore energy.
  Energy=true,
  -- Bread, energy drinks, hot chocolate and orbs held in the bag and collected from the item shop.
