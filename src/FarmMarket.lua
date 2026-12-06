@@ -254,15 +254,17 @@ function Market.Extend(map, plots, api)
 				local position=first.CFrame.Position
 				local axis=V.new(position.X,0,position.Z).Unit
 				local hillMax=-math.huge
-				for _,farm in farms:GetChildren() do
-					for _,tile in farm:GetChildren() do
-						if tile:IsA("BasePart") and string.sub(tile.Name,1,5)=="Plot " then
-							local cf,size=tile.CFrame,tile.Size
-							for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
-								local corner=cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2)
-								hillMax=math.max(hillMax,corner:Dot(axis))
-							end end end
-						end
+				for slot=1,8 do
+					local frame=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
+					for _,tile in plots.Tiles do
+						local height=tile.Height+.22
+						local top=frame*CF.new(tile.X*plots.Size,tile.Height,plots.EntryZ+(tile.Row-.5)*plots.Size)
+						local cf=top*CF.new(0,-.18-height/2,0)
+						local size=V.new(plots.Size,height,plots.Size)
+						for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
+							local corner=cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2)
+							hillMax=math.max(hillMax,corner:Dot(axis))
+						end end end
 					end
 				end
 				local millMin=math.huge
@@ -275,8 +277,8 @@ function Market.Extend(map, plots, api)
 						end end end
 					end
 				end
-				local offset=math.max(0,hillMax+128-millMin)
-				if offset>0 then
+				local offset=hillMax+32-millMin
+				if math.abs(offset)>.01 then
 					local translation=CF.new(axis*offset)
 					for _,item in windmill:GetDescendants() do
 						if item:IsA("BasePart") then item.CFrame=translation*item.CFrame end
