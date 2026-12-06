@@ -245,9 +245,64 @@ function Market.Extend(map, plots, api)
 	if not meadow or not farms then return end
 	local make,part=toolsFor(api)
 	local V,CF=api.Vector3,api.CFrame
+	local landmarks=map:FindFirstChild("Farm Landmarks")
+	if landmarks then
+		for _,name in {"Windmill","Windmill Opposite"} do
+			local windmill=landmarks:FindFirstChild(name)
+			local first=windmill and windmill:FindFirstChildWhichIsA("BasePart",true)
+			if first then
+				local position=first.CFrame.Position
+				local axis=V.new(position.X,0,position.Z).Unit
+				local hillMax=-math.huge
+				for _,farm in farms:GetChildren() do
+					for _,tile in farm:GetChildren() do
+						if tile:IsA("BasePart") and string.sub(tile.Name,1,5)=="Plot " then
+							local cf,size=tile.CFrame,tile.Size
+							for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
+								local corner=cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2)
+								hillMax=math.max(hillMax,corner:Dot(axis))
+							end end end
+						end
+					end
+				end
+				local millMin=math.huge
+				for _,item in windmill:GetDescendants() do
+					if item:IsA("BasePart") then
+						local cf,size=item.CFrame,item.Size
+						for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
+							local corner=cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2)
+							millMin=math.min(millMin,corner:Dot(axis))
+						end end end
+					end
+				end
+				local offset=math.max(0,hillMax+128-millMin)
+				if offset>0 then
+					local translation=CF.new(axis*offset)
+					for _,item in windmill:GetDescendants() do
+						if item:IsA("BasePart") then item.CFrame=translation*item.CFrame end
+					end
+					local fan=windmill:FindFirstChild("Fan")
+					local rotor=fan and fan:FindFirstChild("Rotor")
+					local rest=rotor and rotor:GetAttribute("RestPivot")
+					if rest then rotor:SetAttribute("RestPivot",translation*rest) end
+				end
+			end
+		end
+	end
 	local extent=math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+24)
-	local old=meadow.Size.X/2
-	if extent>math.max(old,map:GetAttribute("WorldExtent") or 0)+.01 then
+	if landmarks then
+		for _,item in landmarks:GetDescendants() do
+			if item:IsA("BasePart") then
+				local cf,size=item.CFrame,item.Size
+				for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
+					local corner=cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2)
+					extent=math.max(extent,math.abs(corner.X)+8,math.abs(corner.Z)+8)
+				end end end
+			end
+		end
+	end
+	local old=math.max(meadow.Size.X/2,map:GetAttribute("WorldExtent") or 0)
+	if extent>old+.01 then
 		local rim=(old+extent)/2
 		local top=meadow.CFrame.Position.Y+meadow.Size.Y/2
 		for _,side in {-1,1} do

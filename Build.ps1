@@ -121,3 +121,10 @@ $mountainTemplate=$mountainAsset.SelectSingleNode('/roblox/Item').OuterXml
 $xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '<float name="CharacterMaxSlopeAngle">70</float>' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
 [System.IO.File]::WriteAllText((Join-Path $root 'FarmTheLand.rbxlx'), $xml)
 Write-Output 'Built FarmTheLand.rbxlx'
+if (-not $BakeFrom -and -not $RuntimeWorld) {
+    Push-Location $root
+    try {
+        & $lune run tools/RefreshFarmLandmarkAsset.luau
+        if ($LASTEXITCODE -ne 0) { throw 'Could not refresh the Rojo-mapped Farm Landmarks asset.' }
+    } finally { Pop-Location }
+}

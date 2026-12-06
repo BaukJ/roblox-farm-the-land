@@ -1,9 +1,9 @@
 local r=require("@lune/roblox")
 local fs=require("@lune/fs")
 local map=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
-local extent=map.Meadow.Size.X/2
+local extent=map:GetAttribute("WorldExtent") or map.Meadow.Size.X/2
 local groundTop=map.Meadow.CFrame.Position.Y+map.Meadow.Size.Y/2
-assert(extent==384,"the ground and boundary include the five-tile margin beyond the extended ledges")
+assert(extent>=384,"the ground and boundary include the five-tile margin and moved windmills")
 assert(#map.WorldBoundary:GetChildren()==4)
 for _,name in {"North","South","East","West"} do
 	local wall=map.WorldBoundary[name]
@@ -217,10 +217,11 @@ for _,name in {"Windmill","Windmill Opposite"} do
 			for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
 				local corner=cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2)
 				millMin=math.min(millMin,corner:Dot(axis))
+				assert(math.abs(corner.X)<=extent-7.99 and math.abs(corner.Z)<=extent-7.99,"windmill stays eight studs inside the expanded ground and boundary")
 			end end end
 		end
 	end
-	assert(millMin-hillMax>=63.99,"windmill clears the outer plot edge by at least 64 studs")
+	assert(millMin-hillMax>=127.99,"windmill clears the outer plot edge by at least 128 studs")
 end
 for _,name in {"Windmill","Windmill Opposite"} do
 	local rotor=landmarks[name].Fan.Rotor
@@ -240,6 +241,8 @@ do
 	for _,farm in stale.Farms:GetChildren() do
 		for rank=plots.Count-80,plots.Count do farm["Plot "..plots.UnlockOrder[rank]]:Destroy() end
 	end
+	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then item:Destroy() end end
+	stale:SetAttribute("WorldExtent",nil)
 	stale.Meadow.Size=r.Vector3.new(600,stale.Meadow.Size.Y,stale.Meadow.Size.Z)
 	stale.WorldBoundary:Destroy()
 	market.AddBoundary(stale,r)
@@ -254,7 +257,9 @@ do
 	end
 	assert((stale.Farms["Farm 1"]["Plot "..movedId].CFrame.Position-right).Magnitude<.01,"a plot at an old height is rebuilt")
 	local wall=stale.WorldBoundary.South
-	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-384)<.001)
+	local extendedExtent=stale:GetAttribute("WorldExtent")
+	assert(extendedExtent and extendedExtent>=384)
+	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-extendedExtent)<.001)
 	local landing=stale.Farms["Farm 1"]["Entry landing"]
 	local landingLocal=stale.Farms["Farm 1"]:GetAttribute("FarmFrame"):PointToObjectSpace(landing.CFrame.Position)
 	assert(math.abs(landingLocal.Z+landing.Size.Z/2-plots.EntryZ)<.001,"stale farm landing reaches the moved plots")

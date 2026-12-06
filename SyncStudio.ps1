@@ -5,6 +5,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'tools/ScriptLayout.ps1')
+$landmarkAsset = Join-Path $PSScriptRoot 'assets/FarmLandmarks.rbxm'
+if (-not (Test-Path -LiteralPath $landmarkAsset -PathType Leaf)) {
+    throw 'Farm Landmarks asset is missing. Run Build.ps1 to rebuild the place and refresh the mapped landmark asset.'
+}
 
 function SyncNode([string]$class) {
     [ordered]@{ '$className' = $class; '$ignoreUnknownInstances' = $true }
@@ -16,6 +20,7 @@ $tree.ReplicatedStorage.Mining = SyncNode 'Folder'
 $tree.ServerScriptService = SyncNode 'ServerScriptService'
 $tree.Workspace = SyncNode 'Workspace'
 $tree.Workspace.MiningValley = SyncNode 'Model'
+# Keep static landmark placement in the Rojo sync tree as well as the baked place.
 $tree.Workspace.MiningValley['Farm Landmarks'] = @{ '$path' = '../assets/FarmLandmarks.rbxm' }
 $tree.ServerStorage = SyncNode 'ServerStorage'
 $tree.ServerStorage['Santa and sleigh'] = @{ '$path' = '../assets/SantaScene.rbxmx' }
@@ -47,6 +52,7 @@ $toolsDir = Join-Path $PSScriptRoot '.tools'
 $projectPath = Join-Path $toolsDir 'farm-the-land.project.json'
 [IO.File]::WriteAllText($projectPath, ($project | ConvertTo-Json -Depth 10))
 if ($ProjectOnly) {
+    Write-Output 'Farm Landmarks are mapped from assets/FarmLandmarks.rbxm.'
     Write-Output $projectPath
     return
 }
