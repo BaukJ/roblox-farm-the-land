@@ -220,7 +220,7 @@ for _,name in {"Windmill","Windmill Opposite"} do
 			end end end
 		end
 	end
-	assert(millMin-hillMax>=31.99,"windmill clears the outer plot edge by at least 32 studs")
+	assert(millMin-hillMax>=63.99,"windmill clears the outer plot edge by at least 64 studs")
 end
 for _,name in {"Windmill","Windmill Opposite"} do
 	local rotor=landmarks[name].Fan.Rotor

@@ -37,7 +37,7 @@ for _,name in {"Windmill","Windmill Opposite"} do
 			end end end
 		end
 	end
-	local offset=math.max(0,hillMax+32-millMin)
+	local offset=math.max(0,hillMax+64-millMin)
 	if offset>0 then
 		local translation=r.CFrame.new(axis*offset)
 		for _,part in windmill:GetDescendants() do

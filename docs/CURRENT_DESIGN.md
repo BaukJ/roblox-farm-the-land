@@ -440,5 +440,5 @@ Run speed can be limited from 25% to 100% in 5% steps. It defaults to 100%, cann
 ## Farm terrace layout (5 December 2026)
 
 Farm plot IDs are numeric and encode the terrace in the thousands place, with up to 999 plot numbers per terrace (for example, 1001 is plot 1 on terrace 1). Purchase order is stored separately from the plot ID. The first two terraces are two rows deep; the following original layout shifts forward by two rows. Its last four terraces are divided into eleven rising sections: the first is split in half, while each of the final three has a seven-tile-wide middle section and four rows of depth. Trees can overlap their anchor terrace and one terrace above or below, but not reach a terrace two or more levels away. The first ledge starts two plot lengths farther from each entrance sign, with a paved approach reaching it.
-The hill's upper bands widen only at their ledge boundaries, never partway along a ledge. Windmills sit at least 32 studs beyond the outer plot edge along their diagonal approach.
+The hill's upper bands widen only at their ledge boundaries, never partway along a ledge. Windmills sit at least 64 studs beyond the outer plot edge along their diagonal approach.
 The square meadow and invisible boundary extend five 8-stud tiles farther overall than the farm's outer edge, adding 20 studs of ground on each side.
