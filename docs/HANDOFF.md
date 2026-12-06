@@ -1,6 +1,6 @@
-## 6 December 2026 - Longer farm approach and deeper upper bands
+## 6 December 2026 - Aligned upper ledge widths and windmill clearance
 
-The first plot edge is now at local Z=28 instead of 12, two 8-stud tiles farther from the entrance sign. The paved landing now reaches that edge. The last three depth bands of the eleven upper sections are four rows deep (the first split band stays three); total plot depth is 36, and the meadow boundary expands to 364 studs. Layout version 7. Rebuilt farm plot coordinates, worker landing, tile lookup, and stale-place extension together. Build/tests pending; native Studio walk not checked because the connected session is in Play mode.
+The upper hill widens at the first row of each ledge; all four-row bands keep a constant width. The baked windmills move radially out as needed to leave at least eight studs between their part bounds and the outer plot projection, and the rotor's rest frame moves with them. The first plot edge is at local Z=28, two tiles farther from the entrance sign; the last three upper bands are four rows deep and total depth is 36. Layout version 7. `Build.ps1`, `RunFarm.ps1`, and `RunCore.ps1` pass, including baked windmill clearance. Native Studio walk/collision review remains unavailable because the connected session is in Play mode.
 
 ## 5 December 2026 - Farm high terraces and purchase price label
 

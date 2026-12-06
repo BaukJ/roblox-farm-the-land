@@ -41,6 +41,11 @@ local function widthGroup(row)
 	-- The eighth ledge has one row fewer than its width group, so later rows sit one row earlier.
 	if row<=2 then return 1 end
 	if row<=4 then return 2 end
+	-- Keep each four-row upper band at one width; widen at its first row.
+	if row>=22 and row<=24 then return 9 end
+	if row>=25 and row<=28 then return 10 end
+	if row>=29 and row<=32 then return 11 end
+	if row>=33 and row<=Plots.Depth then return 12 end
 	if oldRow>=21 then return math.ceil((oldRow+1)/3) end
 	return math.ceil(oldRow/3)
 end
@@ -104,9 +109,9 @@ for row=1,legacyRows do
 	end
 end
 
--- The last block of rows: three rows, one column wider each side than the rows below.
+-- Extend the last bands at the width assigned to their level.
 for row=legacyRows+1,Plots.Depth do
-	local edge=(Plots.Start-1)/2+#originalWidths
+	local edge=(Plots.Start-1)/2+widthGroup(row)-1
 	addColumn(0,row)
 	for x=1,edge do
 		addColumn(-x,row)
