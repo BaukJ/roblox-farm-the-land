@@ -3,7 +3,7 @@ local fs=require("@lune/fs")
 local map=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
 local extent=map.Meadow.Size.X/2
 local groundTop=map.Meadow.CFrame.Position.Y+map.Meadow.Size.Y/2
-assert(extent==364,"the farm ground and boundary include the extended ledges")
+assert(extent==384,"the ground and boundary include the five-tile margin beyond the extended ledges")
 assert(#map.WorldBoundary:GetChildren()==4)
 for _,name in {"North","South","East","West"} do
 	local wall=map.WorldBoundary[name]
@@ -254,7 +254,7 @@ do
 	end
 	assert((stale.Farms["Farm 1"]["Plot "..movedId].CFrame.Position-right).Magnitude<.01,"a plot at an old height is rebuilt")
 	local wall=stale.WorldBoundary.South
-	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-364)<.001)
+	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-384)<.001)
 	local landing=stale.Farms["Farm 1"]["Entry landing"]
 	local landingLocal=stale.Farms["Farm 1"]:GetAttribute("FarmFrame"):PointToObjectSpace(landing.CFrame.Position)
 	assert(math.abs(landingLocal.Z+landing.Size.Z/2-plots.EntryZ)<.001,"stale farm landing reaches the moved plots")

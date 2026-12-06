@@ -245,7 +245,7 @@ function Market.Extend(map, plots, api)
 	if not meadow or not farms then return end
 	local make,part=toolsFor(api)
 	local V,CF=api.Vector3,api.CFrame
-	local extent=math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+4)
+	local extent=math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+24)
 	local old=meadow.Size.X/2
 	if extent>math.max(old,map:GetAttribute("WorldExtent") or 0)+.01 then
 		local rim=(old+extent)/2
@@ -417,7 +417,7 @@ function Market.Build(map, plots, bins, api)
 		end
 	end
 
-	local extent = math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+4)
+	local extent = math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+24)
 	local pastureWidth = extent-entryRadius
 	local offset = (extent+entryRadius)/2
 	for _,ground in {
