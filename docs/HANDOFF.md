@@ -1,6 +1,10 @@
+## 8 December 2026 - Tune Gem chest earnings multipliers
+
+The 500-Gem small chest pays 1× current-rebirth earnings and the 2,000-Gem large chest pays 10×, with minimum payouts of 5,000 and 50,000 coins. Server charges and displayed quotes use the same calculation. `Build.ps1`, `RunCore.ps1`, and the chest assertions in `RunFarm.ps1` passed; `RunFarm.ps1` then stopped at its pre-existing farmer-price assertion in `FarmRules.luau:112`. No Studio save or publication.
+
 ## 8 December 2026 - Compact chest rewards and four-figure HUD balances
 
-Farm Gem chests now scale from current-rebirth earnings only (10× small, 1,000× large, with the existing minimums); current wallet and crop holdings do not affect the reward. The offers and open-chest reward use compact coin notation. Farm's top-right coin, Gem and candy-cane balances display four significant figures and stay compact while the coin animation runs. `Build.ps1` and `RunCore.ps1` passed; `RunFarm.ps1` still stops at the pre-existing farmer-price assertion in `FarmRules.luau:105`. No Studio visual review, save or publication.
+Farm Gem chests now scale from current-rebirth earnings only (1× small, 10× large, with minimums of 5,000 and 50,000); current wallet and crop holdings do not affect the reward. The offers and open-chest reward use compact coin notation. Farm's top-right coin, Gem and candy-cane balances display four significant figures and stay compact while the coin animation runs. `Build.ps1` and `RunCore.ps1` passed before this multiplier adjustment; `RunFarm.ps1` still stops at the pre-existing farmer-price assertion in `FarmRules.luau:105`. No Studio visual review, save or publication.
 
 ## 8 December 2026 - Keep Gem currency purchases out of the action throttle
 
@@ -329,7 +333,7 @@ Grow and Ripen are separate. Wheat has a 6-second Grow and its existing 3-second
 
 ## 28 November 2026 - Chests, candy bundles, rebirth shop tiers and Shops page
 
-- Removed the Farm coin pouch and coin crate. Small and large coin chests now use `Catalog.ChestCoins` (10× / 1000× wallet plus `Catalog.HoldingsValue`, minimums 5,000 / 500,000). Server (`CommerceService`) and card display (`PurchaseOffers.client`) share the formula; the holdings read the replicated FarmBag and FarmSave. Interpretation to confirm: the multiplier applies to the wallet only, and crop value is added once. Gem prices (500 / 2000) are unchanged.
+- Removed the Farm coin pouch and coin crate. Small and large coin chests use `Catalog.ChestCoins`, based on current-rebirth earnings only. Current wallet and crop holdings do not affect the reward. Server (`CommerceService`) and card display (`PurchaseOffers.client`) share the formula. Gem prices (500 / 2,000) are unchanged.
 - Candy cane Gem bundles now give 100 / 1,000 / 10,000 canes at the old Gem prices (10 / 100 / 1000), so canes cost 10× more Gems each. Change `Config.FarmCandyGemOffers` prices if that was not intended.
 - Rebirth shop rank costs double per crop within each category from the first crop (`Catalog.TierCost`, replacing the price^0.2 curve).
 - Rebirth shop "Global" is now "Shops": Sell stall bonus (existing `GlobalSaleRank`) and new Buy stall bonus (`BuyStallRank`, `Farm.BuyBuyStall`, `FarmBuyStall` request). Both +0.5% per rank up to +100%. Buy bonus is buying power, so seeds cost 200/(200+rank): half price at the maximum, because a literal 100% discount would make seeds free.

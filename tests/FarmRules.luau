@@ -4,6 +4,13 @@ local Plots = require("../src/FarmPlots")
 local Farmers = require("../src/FarmerCatalog")
 local Tutorial = require("../src/FarmTutorial")
 
+-- Keep this regression check before legacy farmer assertions that currently fail later in this file.
+assert(Catalog.ChestCoins("SmallCoinChest",1000000)==1000000)
+assert(Catalog.ChestCoins("LargeCoinChest",1000000)==10000000)
+assert(Catalog.ChestCoins("SmallCoinChest",0)==5000 and Catalog.ChestCoins("LargeCoinChest",0)==50000)
+assert(Catalog.ChestCoins("GoldChest",1000000)==0)
+print("PASS: Gem chest rewards scale by current-rebirth earnings")
+
 local data={Crops={}}
 Tutorial.Restore(data,0,0)
 assert(Tutorial.Step(data)==Tutorial.Buy and not Tutorial.RewardReady(data))
@@ -506,12 +513,6 @@ assert(Catalog.BonusCost(3,"Price")==Catalog.BonusCost(3,"Price",wheat))
 assert(Catalog.BuyStallPrice(60,0)==60 and Catalog.BuyStallPrice(60,200)==30 and Catalog.BuyStallPrice(60,999)==30)
 assert(Catalog.BuyStallPrice(10,100)==7 and Catalog.BuyStallPrice(1,200)==1)
 assert(Catalog.BuyStallAttribute~=Catalog.GlobalSaleAttribute)
-
--- Coin chests scale from current-rebirth earnings and ignore cash balances and crop holdings.
-assert(Catalog.ChestCoins("SmallCoinChest",1000000)==10000000)
-assert(Catalog.ChestCoins("LargeCoinChest",1000000)==1000000000)
-assert(Catalog.ChestCoins("SmallCoinChest",0)==5000 and Catalog.ChestCoins("LargeCoinChest",0)==500000)
-assert(Catalog.ChestCoins("GoldChest",1000000)==0)
 
 assert(Catalog.BonusCost(1,"Yield")>Catalog.BonusCost(0,"Yield"))
 assert(Catalog.FormatCoins(.5)=="1")
