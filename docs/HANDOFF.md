@@ -1,3 +1,7 @@
+## 8 December 2026 - Increase watering can uses
+
+Regular watering cans now have rounded uses rising from 20 on the Watering Can to 500 on Aurora; the first two counts are doubled and Aurora is ten times its previous stack. Seasonal Christmas can uses are unchanged. `CanStats.luau`, `Build.ps1`, and `git diff --check` passed. No Studio review, save or publication.
+
 ## 8 December 2026 - Tune Gem chest earnings multipliers
 
 The 500-Gem small chest pays 1× current-rebirth earnings and the 2,000-Gem large chest pays 10×, with minimum payouts of 5,000 and 50,000 coins. Server charges and displayed quotes use the same calculation. `Build.ps1`, `RunCore.ps1`, and the chest assertions in `RunFarm.ps1` passed; `RunFarm.ps1` then stopped at its pre-existing farmer-price assertion in `FarmRules.luau:112`. No Studio save or publication.

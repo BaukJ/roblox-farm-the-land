@@ -96,8 +96,8 @@ local farm={
  -- Every can a player can carry, including ones sold outside the Items stall.
  FarmWateringBagOrder={"WateringCanUses","LargeWateringCanUses","ChristmasWateringCanUses"},
  FarmWateringCans={
-  WateringCanUses={Name="Watering Can",Gems=100,Uses=10,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
-  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=25,Multiplier=1.6,Duration=120,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Droplets",Aura="75CAF2",Form="Reservoir"},
+  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
+  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=50,Multiplier=1.6,Duration=120,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Droplets",Aura="75CAF2",Form="Reservoir"},
   ChristmasWateringCanUses={Name="Christmas Watering Can",CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body="F2F5F8",Trim="C9283A",Water={"FFFFFF","EEF6FF","DCEAF7"},GroundEffect="Snow",Snow=true},
  },
  -- Jingles the Elf's seasonal shop, paid in candy canes.
@@ -130,15 +130,15 @@ Config.WealthDataStore="FarmTheLand_WealthCents_v1"
 Config.EarningsDataStore="FarmTheLand_Earnings_v1"
 -- Regular cans are available at Items and travel with Pip. Seasonal stock stays separate.
 local canStyles={
- {"CopperBloom","Copper Bloom",420,40,1.6,240,"B3613A","F5CC72","FFAF65","Bloom",.93},
- {"Frostglass","Frostglass",600,35,2,240,"4584A4","C5F5F4","8DE9FF","Crystal",.91},
- {"JadeLotus","Jade Lotus",800,45,2,300,"29836A","C2E183","6CF5AA","Lotus",.96},
+ {"CopperBloom","Copper Bloom",420,100,1.6,240,"B3613A","F5CC72","FFAF65","Bloom",.93},
+ {"Frostglass","Frostglass",600,150,2,240,"4584A4","C5F5F4","8DE9FF","Crystal",.91},
+ {"JadeLotus","Jade Lotus",800,200,2,300,"29836A","C2E183","6CF5AA","Lotus",.96},
  -- The burn-quick can: the strongest multiplier of its tier, but short-lived.
- {"Emberforge","Emberforge",1050,30,4,120,"663644","EF8150","FF7949","Forge",.98},
- {"LavenderMist","Lavender Mist",1350,50,3,420,"765BAA","E9B6F2","CF97FF","Mist",.95},
- {"Sunspire","Sunspire",1700,40,4.5,360,"D28C39","FFED8D","FFDD6E","Sun",1},
- {"Stormcoil","Stormcoil",2100,42,6,420,"38455E","8BEDFE","6E98FF","Coil",1},
- {"Aurora","Aurora",2600,50,10,600,"443672","68E8D3","EF8BFF","Aurora",1.02},
+ {"Emberforge","Emberforge",1050,250,4,120,"663644","EF8150","FF7949","Forge",.98},
+ {"LavenderMist","Lavender Mist",1350,300,3,420,"765BAA","E9B6F2","CF97FF","Mist",.95},
+ {"Sunspire","Sunspire",1700,350,4.5,360,"D28C39","FFED8D","FFDD6E","Sun",1},
+ {"Stormcoil","Stormcoil",2100,400,6,420,"38455E","8BEDFE","6E98FF","Coil",1},
+ {"Aurora","Aurora",2600,500,10,600,"443672","68E8D3","EF8BFF","Aurora",1.02},
 }
 for _,style in canStyles do
  local id,name,gems,uses,multiplier,duration,body,trim,aura,form,scale=table.unpack(style)
