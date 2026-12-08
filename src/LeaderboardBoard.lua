@@ -5,6 +5,7 @@ function Board.Upgrade(map,api)
  local C=api.CFrame or CFrame;local RGB=api.Color3 or Color3;local E=api.Enum or Enum;local U=api.UDim2 or UDim2
  local old=map:FindFirstChild("Village leaderboard");if old then old:Destroy() end
  local model=I.new("Model");model.Name="Village leaderboard";model.Parent=map
+ if api.Farm then model:SetAttribute("FarmEarningsBoard",true) end
  local frame=api.Frame or C.lookAt(V.new(-25,-2,42),V.new(-25,-2,43));model:SetAttribute("BoardFrame",frame)
  local wood=RGB.fromRGB(104,67,39);local edge=RGB.fromRGB(157,111,62);local ink=RGB.fromRGB(66,45,29)
  local function part(name,size,offset,color,material,solid)
@@ -33,13 +34,14 @@ function Board.Upgrade(map,api)
  end
  local header=part("Leaderboard heading",V.new(26,2,.2),V.new(0,17.8,-.48),edge,E.Material.Wood)
  local title=text(surface(header,1300,100),"Heading","VILLAGE LEADERBOARD",U.fromScale(1,1),U.new(),55);title.Font=E.Font.GothamBold;title.TextColor3=RGB.fromRGB(255,231,177)
- for _,definition in {{"AllTime","ALL TIME",6.7},{"Server","SERVER",-6.7}} do
+ for _,definition in {{"AllTime",api.Farm and "ALL-TIME EARNINGS" or "ALL TIME",6.7},{"Server",api.Farm and "SERVER EARNINGS" or "SERVER",-6.7}} do
   local sheet=part(definition[1],V.new(12.5,11.8,.12),V.new(definition[3],10.7,-.5),RGB.fromRGB(232,215,174),E.Material.Fabric)
   local gui=surface(sheet,625,590)
   local paper=I.new("Frame");paper.Name="Parchment";paper.Size=U.fromScale(1,1);paper.BorderSizePixel=0;paper.BackgroundColor3=RGB.fromRGB(240,224,187);paper.Parent=gui
   local heading=text(gui,"Heading",definition[2],U.new(1,0,0,60),U.new(),38);heading.Font=E.Font.GothamBold
   local line=I.new("Frame");line.Name="Rule";line.BorderSizePixel=0;line.BackgroundColor3=RGB.fromRGB(152,116,70);line.Position=U.fromOffset(28,62);line.Size=U.new(1,-56,0,3);line.Parent=gui
   text(gui,"LevelHeading",api.Farm and "REBIRTHS" or "LEVEL",U.new(.14,0,0,20),U.new(.65,0,0,66),19)
+  if api.Farm then text(gui,"EarningsHeading","EARNED",U.new(.21,0,0,20),U.new(.79,0,0,66),19).TextXAlignment=E.TextXAlignment.Right end
   for row=1,6 do
    local cell=I.new("Frame");cell.Name="Row"..row;cell.Size=U.new(1,-36,0,72);cell.Position=U.fromOffset(18,92+(row-1)*78);cell.BorderSizePixel=0
    cell.BackgroundColor3=RGB.fromRGB(172,137,87);cell.BackgroundTransparency=row%2==0 and .92 or 1;cell.Parent=gui

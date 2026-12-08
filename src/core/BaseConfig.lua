@@ -181,6 +181,8 @@ Config.Features={
  -- Bread, energy drinks, hot chocolate and orbs held in the bag and collected from the item shop.
  -- When off, the pedlar sells teleport orbs directly and the item-shop supplies are hidden.
  Consumables=true,
+ -- Three-use energy cake; games enable it and provide FarmCake data.
+ Cake=false,
  -- Crops, plots, watering cans and the farm catalog. Requires FarmCatalog, FarmMarket and FarmShopView.
  Crops=false,
  -- The player's ten saved toolbelt slots are written to the profile.

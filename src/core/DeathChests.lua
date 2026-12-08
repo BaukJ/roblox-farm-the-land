@@ -9,7 +9,7 @@ local Chests={}
 local contents={}
 local fullNotices={}
 function Chests.Capture(player)
- local bag={SpiderLegs=player:GetAttribute("SpiderLegs") or 0,Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
+ local bag={SpiderLegs=player:GetAttribute("SpiderLegs") or 0,Torches=player:GetAttribute("Torches") or 0,SpannerUses=player:GetAttribute("SpannerUses") or 0,TeleportCrystals=player:GetAttribute("TeleportCrystals") or 0,Bread=player:GetAttribute("Bread") or 0,Cake=Config.Features.Cake and (player:GetAttribute("Cake") or 0) or 0,CakeOneUse=player:GetAttribute("CakeOneUse") or 0,CakeTwoUses=player:GetAttribute("CakeTwoUses") or 0,Ores={},Pickaxes={},Miners={},EnergyDrinks=player:GetAttribute("EnergyDrinks") or 0}
  bag.DrinkWear=Rules.DrinkRead(player)
  bag.HotChocolates=player:GetAttribute("HotChocolates") or 0
  bag.CocoaOneSip=player:GetAttribute("CocoaOneSip") or 0
@@ -21,7 +21,7 @@ function Chests.Capture(player)
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute("Build"),PaidParts=Rules.Payments(item,true),HeadDurability=item:GetAttribute("HeadDurability"),Id=item.Name}) end
  return bag
 end
-function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.TeleportCrystals or 0)==0 and (bag.Snowballs or 0)==0 and (bag.HotChocolates or 0)==0 end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.Cake or 0)==0 and (bag.TeleportCrystals or 0)==0 and (bag.Snowballs or 0)==0 and (bag.HotChocolates or 0)==0 end
 -- Public loot descriptions contain quantities and appearance, never persistent item IDs.
 function Chests.Describe(bag)
  local rows={}
@@ -37,6 +37,10 @@ function Chests.Describe(bag)
  if (bag.SpannerUses or 0)>0 then table.insert(rows,{Name="Wrench • "..bag.SpannerUses.." repair uses",Icon="Spanner",Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
  for _,entry in {{"Torches","Torch","Torch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"},{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"Snowballs","Snowball","Snowball"},{"HotChocolates","Hot chocolate","HotChocolate"}} do
   if (bag[entry[1]] or 0)>0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
+ end
+ if (bag.Cake or 0)>0 then
+  local one,two=Rules.CakeWear(bag.Cake,bag.CakeOneUse,bag.CakeTwoUses)
+  table.insert(rows,{Name="Cake",Icon="Cake",Count=bag.Cake,CakeOneUse=one,CakeTwoUses=two})
  end
  for _,ore in Config.InventoryOreOrder do if (bag.Ores[ore] or 0)>0 then table.insert(rows,{Name=ore,Icon="Ore",Type=ore,Count=bag.Ores[ore]}) end end
  return rows
@@ -105,6 +109,17 @@ function Chests.Transfer(player,bag)
   bag.DrinkWear=wear;Rules.DrinkWrite(player,own)
   player:SetAttribute("EnergyDrinks",(player:GetAttribute("EnergyDrinks") or 0)+drinks)
   bag.EnergyDrinks-=drinks;free-=drinks;count+=drinks
+ end
+ local cakes=Config.Features.Cake and math.min(bag.Cake or 0,free) or 0;received.Cake=cakes
+ if cakes>0 then
+  local one,two=Rules.CakeWear(bag.Cake,bag.CakeOneUse,bag.CakeTwoUses)
+  local movedOne=math.min(one,cakes);local movedTwo=math.min(two,cakes-movedOne)
+  player:SetAttribute("Cake",(player:GetAttribute("Cake") or 0)+cakes)
+  player:SetAttribute("CakeOneUse",(player:GetAttribute("CakeOneUse") or 0)+movedOne)
+  player:SetAttribute("CakeTwoUses",(player:GetAttribute("CakeTwoUses") or 0)+movedTwo)
+  bag.Cake-=cakes;bag.CakeOneUse=one-movedOne;bag.CakeTwoUses=two-movedTwo
+  received.CakeOneUse=movedOne;received.CakeTwoUses=movedTwo
+  free-=cakes;count+=cakes
  end
  local legs=math.min(bag.SpiderLegs or 0,free);received.SpiderLegs=legs
  if legs>0 then player:SetAttribute("SpiderLegs",(player:GetAttribute("SpiderLegs") or 0)+legs);bag.SpiderLegs-=legs;free-=legs;count+=legs end

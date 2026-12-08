@@ -55,6 +55,7 @@ local function info(key)
  if key=="SpannerUses" then local n=player:GetAttribute(key) or 0;return "Wrench ×"..math.ceil(n/Config.Spanner.Uses),"Spanner",nil,n>0 and ((n-1)%Config.Spanner.Uses+1)/Config.Spanner.Uses or 0 end
  if key=="Torches" then return "Torch ×"..(player:GetAttribute(key) or 0),"Torch",nil,Rules.TorchFraction(player) end
  if key=="Bread" then return "Bread ×"..(player:GetAttribute(key) or 0),"Bread" end
+ if key=="Cake" then return "Cake ×"..(player:GetAttribute(key) or 0),"Cake",nil,Rules.CakeCharges(player)/3 end
  if key=="Snowballs" then return "Snowball ×"..(player:GetAttribute(key) or 0),"Snowball" end
  if key=="SuperBoosts" then return "Super-boost ×"..(player:GetAttribute(key) or 0),"SuperBoost" end
  if key=="HotChocolates" then return "Cocoa ×"..(player:GetAttribute(key) or 0),"HotChocolate",nil,Rules.CocoaSips(player)/2 end
@@ -80,6 +81,7 @@ local function toolKey(tool)
  if tool:GetAttribute("SpannerTool") then return "SpannerUses" end
  if tool:GetAttribute("TorchTool") then return "Torches" end
  if tool:GetAttribute("BreadTool") then return "Bread" end
+ if tool:GetAttribute("CakeTool") then return "Cake" end
  if tool:GetAttribute("SnowballTool") then return "Snowballs" end
  if tool:GetAttribute("SuperBoostTool") then return "SuperBoosts" end
  if tool:GetAttribute("HotChocolateTool") then return "HotChocolates" end

@@ -101,6 +101,7 @@ local function add(model)
 	track.Name = "Track"
 	track.Size = UDim2.fromScale(1, 1)
 	track.BorderSizePixel = 0
+	track.BackgroundTransparency = .4
 	track.Parent = bar
 	Instance.new("UICorner", track).CornerRadius = UDim.new(1, 0)
 	local readyGlow = Instance.new("UIStroke")
@@ -114,6 +115,7 @@ local function add(model)
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.BorderSizePixel = 0
+	fill.BackgroundTransparency = .35
 	fill.Parent = track
 	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
 	-- Record each fruit at full size, relative to the anchor, before any local scaling.

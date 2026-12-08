@@ -99,6 +99,10 @@ local breadIcon=Instance.new("Frame");breadIcon.Name="ActiveBread";breadIcon.Siz
  UI.Preview(breadIcon,"Bread")
  local loaf=breadIcon:FindFirstChildOfClass("ViewportFrame");loaf.Size=UDim2.new(0,27,1,0);loaf.Position=UDim2.new();loaf.ZIndex=4;loaf.CurrentCamera.FieldOfView=35
 local breadTime=UI.Text(breadIcon,"",UDim2.new(0,34,1,0),UDim2.fromOffset(27,0),11);breadTime.Name="TimeRemaining";breadTime.ZIndex=5;breadTime.Font=Enum.Font.GothamBold;breadTime.TextColor3=Color3.fromRGB(255,216,139);breadTime.TextStrokeTransparency=.4
+local cakeIcon=Instance.new("Frame");cakeIcon.Name="ActiveCake";cakeIcon.Size=UDim2.new(0,62,1,0);cakeIcon.Position=UDim2.fromOffset(3,0);cakeIcon.BackgroundTransparency=1;cakeIcon.ZIndex=4;cakeIcon.Parent=bar
+UI.Preview(cakeIcon,"Cake")
+local cakeViewport=cakeIcon:FindFirstChildOfClass("ViewportFrame");cakeViewport.Size=UDim2.new(0,27,1,0);cakeViewport.Position=UDim2.new();cakeViewport.ZIndex=4;cakeViewport.CurrentCamera.FieldOfView=44
+local cakeTime=UI.Text(cakeIcon,"",UDim2.new(0,34,1,0),UDim2.fromOffset(27,0),11);cakeTime.Name="TimeRemaining";cakeTime.ZIndex=5;cakeTime.Font=Enum.Font.GothamBold;cakeTime.TextColor3=Color3.fromRGB(255,216,139);cakeTime.TextStrokeTransparency=.4
 local wasAutomatic=false
 local shown=Config.Energy.Max
 UI.Responsive(gui,function(small,viewport)
@@ -116,9 +120,14 @@ RunService.RenderStepped:Connect(function(dt)
  shown+=(energy-shown)*math.min(1,dt*14)
  fill.Size=UDim2.fromScale(math.clamp(shown/maximum,0,1),1)
  fill.BackgroundColor3=Color3.fromRGB(97,174,123):Lerp(Color3.fromRGB(210,65,60),math.clamp(1-2*shown/maximum,0,1))
- local remaining=math.max(0,(player:GetAttribute("BreadUntil") or 0)-os.time())
- breadIcon.Visible=remaining>0
- breadTime.Text=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
+ local cakeRemaining=math.max(0,(player:GetAttribute("CakeUntil") or 0)-os.time())
+ local breadRemaining=math.max(0,(player:GetAttribute("BreadUntil") or 0)-os.time())
+ local cakeActive=Config.Features.Cake and cakeRemaining>0
+ local remaining=cakeActive and cakeRemaining or breadRemaining
+ breadIcon.Visible=not cakeActive and breadRemaining>0
+ cakeIcon.Visible=cakeActive
+ local timeText=string.format("%d:%02d",math.floor(remaining/60),remaining%60)
+ breadTime.Text=timeText;cakeTime.Text=timeText
  local rank=player:GetAttribute("WealthCrown") or 0
  if rank~=crownRank then
   crownHolder:ClearAllChildren();if rank>=1 and rank<=3 then Crown.Create(crownHolder,rank) end;crownRank=rank
@@ -129,15 +138,19 @@ RunService.RenderStepped:Connect(function(dt)
  benchIcon.Visible=resting
  local stone=benchBoost==2
  if stone~=benchKind then drawBench(stone);benchKind=stone end
- local boost=benchBoost*(remaining>0 and Config.Bread.RecoveryMultiplier or 1)*Progression.CrownSpeed(player)
+	 local foodMultiplier=cakeActive and Config.FarmCake.RecoveryMultiplier or breadRemaining>0 and Config.Bread.RecoveryMultiplier or 1
+	 local boost=benchBoost*foodMultiplier*Progression.CrownSpeed(player)
  multiplier.Text="×"..string.format("%.2f",boost):gsub("0+$",""):gsub("%.$","")
  local tight=bar.AbsoluteSize.X<230
  local left=4
- if breadIcon.Visible then
+	if breadIcon.Visible or cakeIcon.Visible then
   local width=tight and 26 or 60
-  breadIcon.Position=UDim2.fromOffset(left,0);breadIcon.Size=UDim2.new(0,width,1,0)
+	  local activeIcon= cakeIcon.Visible and cakeIcon or breadIcon
+	  activeIcon.Position=UDim2.fromOffset(left,0);activeIcon.Size=UDim2.new(0,width,1,0)
   loaf.Size=tight and UDim2.fromOffset(23,18) or UDim2.new(0,27,1,0);loaf.Position=UDim2.fromOffset(0,0)
-  breadTime.Position=UDim2.fromOffset(tight and 0 or 26,tight and 15 or 0);breadTime.Size=tight and UDim2.fromOffset(25,10) or UDim2.new(0,34,1,0);breadTime.TextSize=tight and 8 or 11
+	  cakeViewport.Size=loaf.Size;cakeViewport.Position=loaf.Position
+	  local activeTime=cakeIcon.Visible and cakeTime or breadTime
+	  activeTime.Position=UDim2.fromOffset(tight and 0 or 26,tight and 15 or 0);activeTime.Size=tight and UDim2.fromOffset(25,10) or UDim2.new(0,34,1,0);activeTime.TextSize=tight and 8 or 11
   left+=width+2
  end
  if resting then local size=tight and 19 or 23;benchIcon.Position=UDim2.new(0,left,.5,-size/2);benchIcon.Size=UDim2.fromOffset(size,size);left+=size+3 end

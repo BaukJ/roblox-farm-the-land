@@ -606,6 +606,9 @@ function UI.Preview(parent,kind,color,variant)
  elseif kind=="Bread" then
   piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61),Enum.PartType.Ball)
   for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.CFrame*=CFrame.Angles(0,.35,0) end
+	elseif kind=="Cake" then
+		require(game.ReplicatedStorage.Mining.CakeModel).Add(viewport,CFrame.new(0,.3,0),1.25,true)
+		camera.CFrame=CFrame.lookAt(Vector3.new(4,3.2,6),Vector3.new(0,1.2,0));camera.FieldOfView=34
  elseif kind=="Spanner" then
   rod(Vector3.new(0,.1,0),Vector3.new(0,2.45,0),.4,silver)
   for _,x in {-1,1} do

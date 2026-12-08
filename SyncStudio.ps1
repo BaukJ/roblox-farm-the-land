@@ -67,5 +67,30 @@ if (-not $rojo) {
 if (-not $rojo) {
     throw 'Rojo CLI is missing. Run rokit install from this repository or install the pinned Rojo version on PATH. See docs/DEVELOPMENT.md.'
 }
+
+function Get-PortListener {
+    Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+}
+
+function Stop-PortListenerError($listener) {
+    $ownerProcessId = $listener.OwningProcess
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId = $ownerProcessId" -ErrorAction SilentlyContinue
+    $name = if ($process) { $process.Name } else { 'unknown process' }
+    $commandLine = if ($process) { $process.CommandLine } else { '' }
+    $detail = if ($commandLine) { "`nCommand: $commandLine" } else { '' }
+    throw "Port $Port is already in use by $name (PID $ownerProcessId).$detail`nTo stop it and retry, run: Stop-Process -Id $ownerProcessId -Force"
+}
+
+$listener = Get-PortListener
+if ($listener) { Stop-PortListenerError $listener }
+
 & $rojo serve $projectPath --port $Port
-exit $LASTEXITCODE
+$exitCode = $LASTEXITCODE
+if ($exitCode -ne 0) {
+    # A process may have taken the port after the preflight check. Give the same
+    # actionable PID-specific command when Rojo reports that bind failure.
+    $listener = Get-PortListener
+    if ($listener) { Stop-PortListenerError $listener }
+}
+exit $exitCode

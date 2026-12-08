@@ -6,7 +6,7 @@ local cached={}
 local current
 local function capture(tool)
  if not tool:IsA("Tool") then return end
- local kind=tool:GetAttribute("HotChocolateTool") and "HotChocolate" or tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink" or tool:GetAttribute("SuperBoostTool") and "SuperBoost"
+ local kind=tool:GetAttribute("HotChocolateTool") and "HotChocolate" or tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("CakeTool") and "Cake" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink" or tool:GetAttribute("SuperBoostTool") and "SuperBoost"
  local handle=tool:FindFirstChild("Handle")
  if not kind or not handle then return end
  -- Use authored can offsets: ChildAdded may run before equipped physics settles.
@@ -39,7 +39,7 @@ local function play(kind)
  local head=character and character:FindFirstChild("Head")
  local hand=character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
  if not humanoid or humanoid.Health<=0 or not head or not hand or not cached[kind] then return end
- local model=Instance.new("Model");model.Name=kind=="Bread" and "Eating bread" or kind=="SuperBoost" and "Eating super-boost" or kind=="HotChocolate" and "Drinking hot chocolate" or "Drinking energy drink";model.Parent=workspace
+ local model=Instance.new("Model");model.Name=kind=="Bread" and "Eating bread" or kind=="Cake" and "Eating cake" or kind=="SuperBoost" and "Eating super-boost" or kind=="HotChocolate" and "Drinking hot chocolate" or "Drinking energy drink";model.Parent=workspace
  local parts={}
  for _,entry in cached[kind] do local p=entry.Part:Clone();p.Parent=model;table.insert(parts,{Part=p,Offset=entry.Offset}) end
  local joints={}
@@ -48,7 +48,7 @@ local function play(kind)
  end end
  local hidden={}
  local tool=character:FindFirstChildOfClass("Tool")
- if tool and (tool:GetAttribute("BreadTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("HotChocolateTool") or tool:GetAttribute("SuperBoostTool")) then
+ if tool and (tool:GetAttribute("BreadTool") or tool:GetAttribute("CakeTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("HotChocolateTool") or tool:GetAttribute("SuperBoostTool")) then
   for _,p in tool:GetDescendants() do if p:IsA("BasePart") then p.LocalTransparencyModifier=1;table.insert(hidden,p) end end
  end
  current={Model=model,Parts=parts,Joints=joints,Hidden=hidden,Start=os.clock(),Head=head,Hand=hand,Humanoid=humanoid,Kind=kind}
@@ -56,7 +56,7 @@ end
 player:GetAttributeChangedSignal("ConsumedSequence"):Connect(function()
  task.defer(function()
   local kind=player:GetAttribute("ConsumedKind")
-  if kind~="Bread" and kind~="HotChocolate" and kind~="EnergyDrink" and kind~="SuperBoost" then return end
+  if kind~="Bread" and kind~="Cake" and kind~="HotChocolate" and kind~="EnergyDrink" and kind~="SuperBoost" then return end
   local character=player.Character
   local head=character and character:FindFirstChild("Head")
   local humanoid=character and character:FindFirstChildOfClass("Humanoid")

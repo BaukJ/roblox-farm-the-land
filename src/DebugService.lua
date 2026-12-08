@@ -122,7 +122,15 @@ local function execute(player,action,value)
  elseif action=="Gems" then
   player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+10000)
   return "Added 10,000 Gems."
- elseif action=="Money" then local FarmCatalog=Config.FarmMode and require(game.ReplicatedStorage.Mining.FarmCatalog);local amount=Config.FarmMode and FarmCatalog.AdminCoins() or 100000000;player.leaderstats.Cash.Value+=amount; return Config.FarmMode and "Added ◉ "..FarmCatalog.FormatCoins(amount).."." or "Added ◉ 100,000,000."
+ elseif action=="Money" then
+  local FarmCatalog=Config.FarmMode and require(game.ReplicatedStorage.Mining.FarmCatalog)
+  local amount=Config.FarmMode and FarmCatalog.AdminCoins() or 100000000
+  if Config.FarmMode then
+   if not require(script.Parent.FarmService).GrantAdminEarnings(player,amount) then return "No farm is available." end
+  else
+   player.leaderstats.Cash.Value+=amount
+  end
+  return Config.FarmMode and "Added ◉ "..FarmCatalog.FormatCoins(amount).."." or "Added ◉ 100,000,000."
  elseif action=="Ores" then
   for ore in pairs(Config.Ores) do player.Warehouse[ore].Value+=1000 end
   return "Added 1,000 of every ore to the warehouse."

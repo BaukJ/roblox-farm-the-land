@@ -2,10 +2,10 @@ local Farmers={
 	Order={
 		{Id="Hand",Name="Farmhand",Speed=5,Price=50000,Color="879A60"},
 		{Id="Grower",Name="Grower",Speed=8,Price=400000,Color="9B7753"},
-		{Id="Harvester",Name="Harvester",Speed=12,Price=3200000,Color="557B9E"},
-		{Id="Foreman",Name="Foreman",Speed=17,Price=25600000,Color="A86355"},
-		{Id="Steward",Name="Steward",Speed=23,Price=204800000,Color="85639C"},
-		{Id="Master",Name="Master Farmer",Speed=30,Price=1638400000,Color="C19A48"},
+		{Id="Harvester",Name="Harvester",Speed=12,Price=3000000,Color="557B9E"},
+		{Id="Foreman",Name="Foreman",Speed=17,Price=25000000,Color="A86355"},
+		{Id="Steward",Name="Steward",Speed=23,Price=200000000,Color="85639C"},
+		{Id="Master",Name="Master Farmer",Speed=30,Price=1600000000,Color="C19A48"},
 	},
 	ById={},
 }
@@ -13,6 +13,9 @@ for _,worker in Farmers.Order do Farmers.ById[worker.Id]=worker end
 -- Up to twenty farmers can work at once; rank n gives n+1 slots.
 Farmers.MaxSlots=20
 Farmers.MaxRank=Farmers.MaxSlots-1
+Farmers.MaxSalaryRank=10
+Farmers.SalaryPeriod=5*60
+Farmers.SalaryReductionCosts={5,10,20,40,80,160,320,640,1280,2560}
 
 -- Rebirth Tokens for the next slot: tripling for the first six slots, then five times dearer each time
 -- (3, 9, 27, 81, 243, then 1,215 ... about 1.5 trillion for the twentieth).
@@ -23,6 +26,23 @@ end
 
 function Farmers.HireCost(offer,hired)
 	return offer.Price*(hired+1)
+end
+
+function Farmers.Salary(offer,rank)
+	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxSalaryRank)
+	return math.floor(offer.Price*(100-5*rank)/500)
+end
+
+function Farmers.TotalSalary(owned,rank)
+	local total=0
+	for _,offer in Farmers.Order do
+		total+=Farmers.Salary(offer,rank)*(owned[offer.Id] or 0)
+	end
+	return total
+end
+
+function Farmers.SalaryReductionCost(rank)
+	return Farmers.SalaryReductionCosts[rank+1]
 end
 
 function Farmers.Count(owned)

@@ -273,7 +273,7 @@ for row=2,Plots.Depth do
 	if Plots.LedgeOf(row)==Plots.LedgeOf(row-1) then assert(step==0,"hill width stays level within a ledge") end
 end
 for _,row in {22,25,29,33} do assert(widths[row]-widths[row-1]==2,"the hill widens at ledge row "..row) end
-assert(Plots.Depth==36 and Plots.EntryZ==44 and Plots.EntryJoinOverlap==.25 and #Plots.Terraces==20 and Plots.LedgeOf(36)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
+assert(Plots.Depth==36 and Plots.EntryZ==52 and Plots.EntryJoinOverlap==.25 and #Plots.Terraces==20 and Plots.LedgeOf(36)==13 and Plots.LedgeOf(18)==8 and Plots.LedgeOf(19)==9)
 -- The last four old ledges become sections 1-b: one split row, then three rows with a seven-tile centre.
 assert(Plots.Tiles[Plots.Index["22:-1"]].Terrace==10 and Plots.Tiles[Plots.Index["22:0"]].Terrace==11)
 assert(Plots.Tiles[Plots.Index["25:-4"]].Terrace==18 and Plots.Tiles[Plots.Index["25:0"]].Terrace==17 and Plots.Tiles[Plots.Index["25:4"]].Terrace==12)
@@ -362,13 +362,13 @@ assert(Plots.Index["36:13"] and Plots.Index["36:-13"] and not Plots.Index["36:14
 assert(Plots.Count==495+81+2-17-12+81-6)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
-assert(level==1 and count==0 and Plots.Cost(level,count)==4)
+assert(level==1 and count==0 and Plots.Cost(level,count)==100)
 assert(Plots.CanBuy(fresh,Plots.Index["2:0"],level) and not Plots.CanBuy(fresh,Plots.Index["4:0"],level))
 for purchased=0,8 do assert(Plots.Cost(1,purchased+1)>Plots.Cost(1,purchased)) end
 for _,id in Plots.Terraces[1] do if Plots.Tiles[id].UnlockRank>Plots.Start then fresh.ExtraPlots[tostring(id)]=true end end
 level,count=Plots.ActiveTerrace(fresh)
-assert(level==2 and count==0 and Plots.Cost(level,count)==40)
-assert(Plots.Cost(2,1)>40 and Plots.Cost(3,0)==400)
+assert(level==2 and count==0 and Plots.Cost(level,count)==1_000)
+assert(Plots.Cost(2,1)>1_000 and Plots.Cost(3,0)==10_000)
 local edge=Plots.Index["3:2"]
 local diagonal=Plots.Index["3:3"]
 assert(Plots.CanBuy(fresh,edge,level) and not Plots.CanBuy(fresh,diagonal,level))
@@ -380,7 +380,14 @@ assert(not Plots.CanBuy(fresh,later,level))
 for _,id in Plots.Terraces[2] do fresh.ExtraPlots[tostring(id)]=true end
 level,count=Plots.ActiveTerrace(fresh)
 assert(level==3 and count==1 and Plots.CanBuy(fresh,later,level))
-assert(Plots.Cost(#Plots.Terraces,#Plots.Terraces[#Plots.Terraces]-1)<=1e12)
+assert(Plots.Cost(5,0)==1_000_000, "first level 4 plot costs one million coins")
+assert(Plots.Cost(4,0)==100_000 and Plots.Cost(6,0)==10_000_000, "level prices rise tenfold around level 4")
+for terrace=1,#Plots.Terraces-1 do
+	local startingOwned=terrace==1 and Plots.Start or 0
+	local lastPurchase=#Plots.Terraces[terrace]-startingOwned-1
+	assert(Plots.Cost(terrace,lastPurchase)<Plots.Cost(terrace+1,0), "plot price must not drop between terraces")
+end
+assert(Plots.Cost(#Plots.Terraces,#Plots.Terraces[#Plots.Terraces]-1)>1e12 and Plots.Cost(#Plots.Terraces,#Plots.Terraces[#Plots.Terraces]-1)<1e33)
 assert(Catalog.UnitPrice(wheat,1)==8 and Catalog.UnitPrice(wheat,2)==10)
 assert(Catalog.Yield(wheat,0)==wheat.Yield and Catalog.Yield(wheat,2)==wheat.Yield+2)
 assert(Catalog.BonusCost(0,"Price")==2 and Catalog.BonusCost(0,"Yield")==3)

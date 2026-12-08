@@ -1,5 +1,5 @@
 local Plots = {Start = 5, LayoutVersion = 7, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
-Plots.EntryZ = 12+4*Plots.Size
+Plots.EntryZ = 12+5*Plots.Size
 Plots.EntryJoinOverlap = .25
 Plots.CenterFirstRow = 11
 Plots.CenterLastRow = 17
@@ -66,7 +66,7 @@ local function add(x, row, terrace, height)
 	local id=terrace*1000+#Plots.Terraces[terrace]+1
 	assert(#Plots.Terraces[terrace]<999,"farm terrace exceeds 999 plots")
 	Plots.Count=rank
-	Plots.Tiles[id] = {X=x, Row=row, Height=height, Terrace=terrace, UnlockRank=rank}
+	Plots.Tiles[id] = {X=x, Row=row, Height=height, Terrace=terrace, Level=terrace-1, UnlockRank=rank}
 	Plots.Index[row..":"..x] = id
 	Plots.UnlockOrder[rank] = id
 	table.insert(Plots.Terraces[terrace],id)
@@ -140,7 +140,7 @@ function Plots.AddAdminTile(x,row)
 	if Plots.Index[key] then return Plots.Index[key] end
 	adminCount+=1
 	local id=Plots.AdminStart+adminCount-1
-	Plots.AdminTiles[id]={X=x,Row=row,Height=0,Terrace=0,UnlockRank=0,Neighbors={},Admin=true}
+	Plots.AdminTiles[id]={X=x,Row=row,Height=0,Terrace=0,Level=0,UnlockRank=0,Neighbors={},Admin=true}
 	Plots.Index[key]=id
 	return id
 end
@@ -168,8 +168,11 @@ function Plots.CanBuy(data,id,terrace)
 end
 
 function Plots.Cost(terrace,purchasedOnTerrace)
-	local base=4*10^(terrace-1)
-	return math.min(1e12,math.max(base+purchasedOnTerrace,math.round(base*1.065^purchasedOnTerrace)))
+	local base=100*10^(terrace-1)
+	local startingOwned=terrace==1 and Plots.Start or 0
+	local purchaseSteps=math.max(1,#Plots.Terraces[terrace]-startingOwned-1)
+	local growth=math.min(1.065,9.5^(1/purchaseSteps))
+	return math.min(1e33,math.max(base+purchasedOnTerrace,math.round(base*growth^purchasedOnTerrace)))
 end
 
 function Plots.Footprint(id,category,footprintSize)

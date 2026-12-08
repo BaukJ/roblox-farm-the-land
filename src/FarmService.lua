@@ -25,7 +25,7 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService("HttpService")
 local Analytics = game:GetService("AnalyticsService")
 local Farms = {}
-for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
+for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmFarmerSalary","FarmFarmerDepleted","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new("RemoteEvent")
 		remote.Name=name
@@ -33,12 +33,54 @@ for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmWaterFX","FarmPlantFX","Far
 	end
 end
 local farmerSale=Shared.FarmFarmerSale
+local farmerSalary=Shared.FarmFarmerSalary
+local farmerDepleted=Shared.FarmFarmerDepleted
 local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
+local farmerCategories={Grains=true,Bushes=true,Saplings=true}
+
+local function farmerCrop(crop)
+	return crop and farmerCategories[crop.Category]==true and not crop.Candy and not crop.Gem
+end
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
+
+local MAX_HARVEST_COUNT=9007199254740991
+local function normalizeHarvestCounts(value)
+	local counts={}
+	if type(value)~="table" then return counts end
+	for id,count in value do
+		if Catalog.Crops[id] and Rules.Integer(count,MAX_HARVEST_COUNT) and count>0 then
+			counts[id]=count
+		end
+	end
+	return counts
+end
+
+local function recordHarvest(data,crop)
+	local current=data.HarvestCounts[crop.Id] or 0
+	if current<MAX_HARVEST_COUNT then data.HarvestCounts[crop.Id]=current+1 end
+end
+
+local function tipAvailable(tip,data)
+	return data.AllTimeEarned>=tip.Earnings and (not tip.Season or Shared:GetAttribute(tip.Season)==true)
+end
+
+local function syncTips(p,data)
+	local available={}
+	for _,tip in Config.FarmTips or {} do
+		if tipAvailable(tip,data) then
+			table.insert(available,{Id=tip.Id,Text=tip.Text,Seen=data.TipsSeen[tip.Id]==true,Order=#available+1})
+		end
+	end
+	p:SetAttribute("FarmTips",Http:JSONEncode(available))
+end
+
+Shared:GetAttributeChangedSignal("SnowSeason"):Connect(function()
+	for p,runtime in active do syncTips(p,runtime.Data) end
+end)
 
 local function setState(p, runtime)
 	local data = runtime.Data
@@ -59,7 +101,18 @@ local function setState(p, runtime)
 	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
 	p:SetAttribute("Rebirths",data.Rebirths)
 	p:SetAttribute("RebirthEarned",data.RebirthEarned)
+	local previousEarned=p:GetAttribute("AllTimeEarned")
+	p:SetAttribute("AllTimeEarned",data.AllTimeEarned)
+	if previousEarned~=data.AllTimeEarned or p:GetAttribute("FarmTips")==nil then syncTips(p,data) end
+	require(script.Parent.FarmLeaderboard).Update(p,data.RebirthEarned,data.AllTimeEarned)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
+	p:SetAttribute("FarmerSalaryRank",data.FarmerSalaryRank)
+	p:SetAttribute("RebirthStartingCoinsRank",data.StartingCoinsRank)
+	p:SetAttribute("GlobalGrowSpeedRank",data.GlobalGrowSpeedRank)
+	p:SetAttribute("GlobalHarvestSpeedRank",data.GlobalHarvestSpeedRank)
+	p:SetAttribute("FarmerSalary",FarmerCatalog.TotalSalary(data.Farmers,data.FarmerSalaryRank))
+	p:SetAttribute("FarmerSalaryDueAt",runtime.NextSalaryAt)
+	p:SetAttribute("FarmersOnStrike",runtime.FarmerStrike==true)
 	for _,worker in FarmerCatalog.Order do
 		p:SetAttribute("FarmerOwned_"..worker.Id,data.Farmers[worker.Id] or 0)
 	end
@@ -88,7 +141,24 @@ local function read(p)
 	data.Tokens = math.max(0,math.floor(tonumber(data.Tokens) or 0))
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	data.RebirthEarned = math.max(0,math.floor(tonumber(data.RebirthEarned) or 0))
-	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	data.AllTimeEarned = math.max(data.RebirthEarned,tonumber(data.AllTimeEarned) or 0)
+	data.StartingCoinsRank=Rules.Integer(data.StartingCoinsRank,9) and data.StartingCoinsRank or 0
+	data.GlobalGrowSpeedRank=Rules.Integer(data.GlobalGrowSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalGrowSpeedRank or 0
+	data.GlobalHarvestSpeedRank=Rules.Integer(data.GlobalHarvestSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalHarvestSpeedRank or 0
+	local tipsSeen={}
+	if type(data.TipsSeen)=="table" then
+		for id,seen in data.TipsSeen do
+			if type(id)=="string" and seen==true then tipsSeen[id]=true end
+		end
+	end
+	data.TipsSeen=tipsSeen
+	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","GrowTimeBonuses","HarvestTimeBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
+	for _,field in {"GrowTimeBonuses","HarvestTimeBonuses"} do
+		for id,rank in data[field] do
+			if not Catalog.Crops[id] or Catalog.Crops[id].Candy or not Rules.Integer(rank,10) then data[field][id]=nil end
+		end
+	end
 	-- The admin Farm view is never saved: its plots only exist while the admin has built them.
 	data.AdminFarm=nil
 	-- Cleared rocks are kept by key; a key that no longer names a rock is dropped.
@@ -112,6 +182,7 @@ local function read(p)
 	data.ExtraPlots=extras
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
+	data.FarmerSalaryRank=math.clamp(math.floor(tonumber(data.FarmerSalaryRank) or 0),0,FarmerCatalog.MaxSalaryRank)
 	for id,owned in data.Farmers do
 		local count=owned==true and 1 or owned
 		if FarmerCatalog.ById[id] and data.Rebirths>0 and Rules.Integer(count,1+FarmerCatalog.MaxRank) and count>0 then
@@ -126,7 +197,7 @@ local function read(p)
 			sale=crop and {Crop=sale,Count=crop.Yield-1}
 		end
 		local crop=type(sale)=="table" and Catalog.Crops[sale.Crop]
-		if FarmerCatalog.OwnsWorker(data.Farmers,id) and crop and crop.Category=="Grains" and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count>0 then
+		if FarmerCatalog.OwnsWorker(data.Farmers,id) and farmerCrop(crop) and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count>0 then
 			data.FarmerSales[id]=sale
 		else
 			data.FarmerSales[id]=nil
@@ -159,6 +230,35 @@ end
 
 local function cell(runtime, id)
 	return runtime.Folder:FindFirstChild("Plot "..id)
+end
+
+local function actionTile(runtime,character,targetId)
+	local tile=Plots.ActionTile(character,runtime.Folder,targetId)
+	if tile or targetId~=nil then return tile end
+	-- A crop trunk can block the ground ray while the player is standing on one of
+	-- its footprint plots. Resolve that plot from the farm grid for direct actions.
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local frame=runtime.Folder:GetAttribute("FarmFrame")
+	if not root or typeof(frame)~="CFrame" then return end
+	local at=frame:PointToObjectSpace(root.Position)
+	local x=math.round(at.X/Plots.Size)
+	local row=math.floor((at.Z-Plots.EntryZ)/Plots.Size)+1
+	local id=Plots.Index[row..":"..x]
+	local plot=id and Plots.Tiles[id]
+	local tile=plot and cell(runtime,id)
+	local above=plot and at.Y-plot.Height
+	if not tile or above < -1 or above > 12 then return end
+	return tile
+end
+
+local function cropActionTile(runtime,character,targetId)
+	local tile=actionTile(runtime,character,targetId)
+	if tile or type(targetId)~="number" or targetId%1~=0 then return tile end
+	-- Harvest and Water target the crop anchor, which can be more than one plot
+	-- away on a large tree or bush. Accept requests from any of its occupied plots.
+	local standing=actionTile(runtime,character,nil)
+	local cropId=standing and runtime.Occupied[standing:GetAttribute("PlotId")]
+	if cropId==targetId then return cell(runtime,targetId) end
 end
 
 local function paint(runtime,id,state)
@@ -311,12 +411,19 @@ function Farms.Bind(p,folder,map)
 			else bonuses[id]=nil end
 		end
 	end
+	for _,entry in {{"GrowTime","GrowTimeBonuses"},{"HarvestTime","HarvestTimeBonuses"}} do
+		for id,crop in Catalog.Crops do
+			local rank=data[entry[2]][id] or 0
+			data[entry[2]][id]=rank
+			p:SetAttribute(entry[1].."Bonus_"..id,rank)
+		end
+	end
 	task.defer(function()
 		if not game:GetService("RunService"):IsStudio() then
 			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
 		end
 	end)
-	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={}}
+	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},NextSalaryAt=nil,FarmerStrike=false}
 	active[p]=runtime
 	showRocks(runtime)
 	for id in Plots.Tiles do
@@ -354,7 +461,7 @@ function Farms.Bind(p,folder,map)
 	for key,assigned in data.FarmerPlots do
 		local entry=data.Crops[key]
 		local crop=entry and Catalog.Crops[entry.Kind]
-		if assigned==true and data.Rebirths>0 and crop and crop.Category=="Grains" and not crop.Candy then
+		if assigned==true and data.Rebirths>0 and farmerCrop(crop) then
 			Visual.Assignment(cell(runtime,tonumber(key)),true)
 		else
 			data.FarmerPlots[key]=nil
@@ -362,6 +469,7 @@ function Farms.Bind(p,folder,map)
 	end
 	p:SetAttribute("FarmSlot",folder.Name)
 	setState(p,runtime)
+	syncTips(p,data)
 end
 
 function Farms.Release(p)
@@ -374,17 +482,36 @@ function Farms.Release(p)
 	active[p]=nil
 end
 
+function Farms.MarkTipSeen(p,id)
+	local runtime=active[p]
+	if not runtime or typeof(id)~="string" then return end
+	local data=runtime.Data
+	for _,tip in Config.FarmTips or {} do
+		if tip.Id==id and tipAvailable(tip,data) and data.TipsSeen[tip.Id]~=true then
+			data.TipsSeen[tip.Id]=true
+			syncTips(p,data)
+			setState(p,runtime)
+			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+			return
+		end
+	end
+end
+
 function Farms.Buy(p,id)
 	local crop=Catalog.Crops[id]
 	if not crop or crop.Candy or not active[p] or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
+	local runtime=active[p]
+	local requiredRebirths=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
+	if runtime.Data.Rebirths<requiredRebirths then
+		return "Requires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s").."."
+	end
 	local cash=p.leaderstats.Cash
-	local price=Catalog.BuyStallPrice(crop.Price,active[p].Data.BuyStallRank)
+	local price=Catalog.BuyStallPrice(crop.Price,runtime.Data.BuyStallRank)
 	if cash.Value<price then return "You need more coins." end
 	if space(p)<1 then return "Your Bag is full." end
 	cash.Value=Catalog.Round(cash.Value-price)
 	bunch(p,"Seed",id).Value+=1
 	Quests.Record(p,"BuySeed",nil,1)
-	local runtime=active[p]
 	local before=Tutorial.AnalyticsStep(runtime.Data)
 	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
 	logTutorial(p,runtime.Data,before)
@@ -491,7 +618,7 @@ function Farms.Water(p,targetId)
 	if not cans[key] then return end
 	local uses=p:GetAttribute(key) or 0
 	if uses<=0 then return end
-	local tile=Plots.ActionTile(character,runtime.Folder,targetId)
+	local tile=cropActionTile(runtime,character,targetId)
 	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	local entry=id and runtime.Data.Crops[tostring(id)]
 	local now=workspace:GetServerTimeNow()
@@ -515,15 +642,26 @@ function Farms.Water(p,targetId)
 	setState(p,runtime)
 end
 
+local function timeMultiplier(rank)
+	return math.max(.5,1-.05*math.clamp(rank or 0,0,10))
+end
+
+local function globalSpeedMultiplier(rank)
+	return 1+math.clamp(rank or 0,0,Config.FarmGlobalCropSpeed.MaxRank)/100
+end
+
 local function newCrop(data,crop,now)
 	local rank=data.HarvestBonuses[crop.Id]
 	if crop.Id=="Wheat" and Tutorial.Step(data)<Tutorial.Complete then rank=0 end
-	return {Kind=crop.Id,Started=now,GrowAt=now+crop.Grow,ReadyAt=now+crop.Grow+crop.Ripen,Left=Catalog.Harvests(crop,rank)}
+	local grow=crop.Grow*timeMultiplier(data.GrowTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalGrowSpeedRank)
+	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)
+	return {Kind=crop.Id,Started=now,GrowAt=now+grow,ReadyAt=now+grow+ripen,Left=Catalog.Harvests(crop,rank)}
 end
 
-local function regrow(entry,crop,now)
+local function regrow(entry,crop,now,data)
 	entry.Left-=1
-	entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+crop.Ripen
+	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)
+	entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+ripen
 end
 
 function Farms.Plant(p,targetId)
@@ -533,12 +671,22 @@ function Farms.Plant(p,targetId)
 	local tool=character:FindFirstChildOfClass("Tool")
 	local crop,kind=Catalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
 	if not crop then return end
+	local requiredRebirths=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
+	if runtime.Data.Rebirths<requiredRebirths then
+		return "Requires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s").."."
+	end
 	local stock=bunch(p,kind,crop.Id)
 	if stock.Value<=0 then return end
 	local tile=Plots.ActionTile(character,runtime.Folder,targetId)
 	local id=tile and tile:GetAttribute("PlotId")
 	local data=runtime.Data
 	if not id or not Plots.Owns(data,id) then return "Stand on an owned plot on your farm." end
+	local growLevel=crop.GrowLevel
+	local plotLevel=Plots.Tiles[id].Level
+	if growLevel and (plotLevel<growLevel.Min or plotLevel>growLevel.Max) then
+		if growLevel.Min==growLevel.Max then return "This crop can only be planted on level "..growLevel.Min.."." end
+		return "This crop can only be planted on levels "..growLevel.Min.."-"..growLevel.Max.."."
+	end
 	if runtime.RockAt[id] then return "Clear the rock first." end
 	if crop.Id=="Wheat" and not Tutorial.CanPlant(data,kind) then
 		return "Follow the wheat steps at the top of the screen."
@@ -611,10 +759,10 @@ function Farms.FarmView(p)
 	return "Farm view: every crop is freshly planted."
 end
 
-function Farms.Plot(p)
+function Farms.Plot(p,targetId)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
-	local tile=Plots.StandingTile(p.Character,runtime.Folder)
+	local tile=actionTile(runtime,p.Character,targetId)
 	if not tile then return end
 	local id=tile:GetAttribute("PlotId")
 	local data=runtime.Data
@@ -631,16 +779,27 @@ function Farms.Plot(p)
 end
 
 -- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
-function Farms.Clear(p)
+function Farms.Clear(p,targetKey)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
 	local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 	if not root or not p:GetAttribute("ProfileReady") then return end
-	local rock,nearest
-	for key,centre in runtime.RockCentre do
-		local candidate=Layout.ByKey[key]
+	local rock
+	if targetKey~=nil then
+		if type(targetKey)~="string" or #targetKey>24 then return end
+		local candidate=Layout.ByKey[targetKey]
+		local centre=runtime.RockCentre[targetKey]
+		if not candidate or not centre then return end
 		local flat=Vector3.new(root.Position.X-centre.X,0,root.Position.Z-centre.Z).Magnitude-candidate.Size*4
-		if flat<=3.5 and math.abs(root.Position.Y-centre.Y)<=14 and (not nearest or flat<nearest) then rock,nearest=candidate,flat end
+		if flat>3.5 or math.abs(root.Position.Y-centre.Y)>14 then return end
+		rock=candidate
+	else
+		local nearest
+		for key,centre in runtime.RockCentre do
+			local candidate=Layout.ByKey[key]
+			local flat=Vector3.new(root.Position.X-centre.X,0,root.Position.Z-centre.Z).Magnitude-candidate.Size*4
+			if flat<=3.5 and math.abs(root.Position.Y-centre.Y)<=14 and (not nearest or flat<nearest) then rock,nearest=candidate,flat end
+		end
 	end
 	if not rock then return end
 	local data=runtime.Data
@@ -673,7 +832,7 @@ end
 function Farms.Harvest(p,targetId)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("Teleporting") then return end
-	local tile=Plots.ActionTile(p.Character,runtime.Folder,targetId)
+	local tile=cropActionTile(runtime,p.Character,targetId)
 	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	if not id then return end
 	local key=tostring(id)
@@ -690,6 +849,7 @@ function Farms.Harvest(p,targetId)
 	local cost=energyCost(runtime,"Harvest",crop)
 	if tooTired(p,cost) then return tiredMessage.Harvest end
 	if cost>0 then Sprint.SpendMining(p,cost) end
+	recordHarvest(data,crop)
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	if crop.Gem then
@@ -714,7 +874,7 @@ function Farms.Harvest(p,targetId)
 		end
 		data.Crops[key]=nil
 	else
-		regrow(entry,crop,now)
+		regrow(entry,crop,now,data)
 	end
 	Visual.Crop(runtime,id,data.Crops[key])
 	Quests.Record(p,"Harvest",nil,1)
@@ -765,6 +925,7 @@ function Farms.Sell(p,id,quantity)
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
 	data.RebirthEarned+=total
+	data.AllTimeEarned+=total
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	if completed then
 		logTutorial(p,data,4)
@@ -778,18 +939,38 @@ end
 function Farms.Bonus(p,id,kind)
 	local runtime=active[p]
 	kind=kind==nil and "Price" or kind
-	local prefix=Catalog.BonusAttributes[kind]
+	local timeKind=kind=="GrowTime" or kind=="HarvestTime"
+	local prefix=timeKind and kind.."Bonus_" or Catalog.BonusAttributes[kind]
 	local crop=Catalog.Crops[id]
 	if not runtime or not crop or crop.Candy or not prefix then return end
 	local data=runtime.Data
-	local bonuses=data[Catalog.BonusFields[kind]]
+	local field=timeKind and (kind.."Bonuses") or Catalog.BonusFields[kind]
+	local bonuses=data[field]
 	local rank=bonuses[id] or 0
-	if rank>=Catalog.BonusCap(crop,kind) then return "Maximum "..kind:lower().." bonus." end
-	local price=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
+	local cap=timeKind and 10 or Catalog.BonusCap(crop,kind)
+	if rank>=cap then return "Maximum "..kind:lower().." bonus." end
+	local costKind=timeKind and "Yield" or kind
+	local price=FarmRebirth.BonusCost(rank,costKind,crop,Config.RebirthRules)
 	if data.Tokens<price then return "You need more Rebirth Tokens." end
 	data.Tokens-=price
 	bonuses[id]=rank+1
-	if kind=="Harvest" and (id~="Wheat" or Tutorial.Step(data)>=Tutorial.Complete) then
+	if timeKind then
+		local globalRank=data[kind=="GrowTime" and "GlobalGrowSpeedRank" or "GlobalHarvestSpeedRank"]
+		local reduction=(kind=="GrowTime" and crop.Grow or crop.Ripen)*.05/globalSpeedMultiplier(globalRank)
+		local now=workspace:GetServerTimeNow()
+		for key,entry in data.Crops do
+			if entry.Kind==id then
+				local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+				if kind=="GrowTime" and cropNow<entry.GrowAt then
+					entry.GrowAt-=reduction
+					entry.ReadyAt-=reduction
+				elseif kind=="HarvestTime" and cropNow<entry.ReadyAt then
+					entry.ReadyAt-=reduction
+				end
+				Visual.Crop(runtime,tonumber(key),entry)
+			end
+		end
+	elseif kind=="Harvest" and (id~="Wheat" or Tutorial.Step(data)>=Tutorial.Complete) then
 		for key,entry in data.Crops do
 			if entry.Kind==id then
 				entry.Left+=1
@@ -799,12 +980,24 @@ function Farms.Bonus(p,id,kind)
 	end
 	p:SetAttribute(prefix..id,rank+1)
 	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return kind.." upgraded."
+end
+
+local function rebirthShopGate(data,category)
+	local required=category=="Shops" and 5 or 10
+	if (data.Rebirths or 0)<required then
+		return category.." unlock at "..required.." rebirths."
+	end
+	return nil
 end
 
 function Farms.BuyGlobalSale(p)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
+	local locked=rebirthShopGate(data,"Shops")
+	if locked then return locked end
 	local rank=data.GlobalSaleRank
 	if rank>=Catalog.GlobalSaleMaxRank then return "Maximum sale price bonus." end
 	local cost=Catalog.GlobalSaleCost(rank)
@@ -818,6 +1011,8 @@ function Farms.BuyBuyStall(p)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
+	local locked=rebirthShopGate(data,"Shops")
+	if locked then return locked end
 	local rank=data.BuyStallRank
 	if rank>=Catalog.GlobalSaleMaxRank then return "Maximum buy bonus." end
 	local cost=Catalog.GlobalSaleCost(rank)
@@ -825,6 +1020,65 @@ function Farms.BuyBuyStall(p)
 	data.Tokens-=cost
 	data.BuyStallRank+=1
 	setState(p,runtime)
+end
+
+function Farms.BuyStartingCoins(p)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	local data=runtime.Data
+	local locked=rebirthShopGate(data,"Upgrades")
+	if locked then return locked end
+	local tuning=Config.RebirthStartingCoins
+	local rank=data.StartingCoinsRank
+	local maxRank=math.floor((tuning.Max-tuning.Base)/tuning.Increment)
+	if rank>=maxRank then return "Starting coins are already at the maximum." end
+	local cost=tuning.FirstCost*2^rank
+	if data.Tokens<cost then return "You need more Rebirth Tokens." end
+	data.Tokens-=cost
+	data.StartingCoinsRank=rank+1
+	setState(p,runtime)
+	return "Starting coins increased to "..(tuning.Base+(rank+1)*tuning.Increment).."."
+end
+
+function Farms.BuyGlobalCropSpeed(p,kind)
+	local runtime=active[p]
+	if not runtime or (kind~="Grow" and kind~="Harvest") then return end
+	local data=runtime.Data
+	local locked=rebirthShopGate(data,"Upgrades")
+	if locked then return locked end
+	local field="Global"..kind.."SpeedRank"
+	local rank=data[field] or 0
+	local tuning=Config.FarmGlobalCropSpeed
+	if rank>=tuning.MaxRank then return kind.." speed is already at the maximum." end
+	local cost=math.ceil(tuning.FirstCost*tuning.CostGrowth^rank)
+	if data.Tokens<cost then return "You need more Rebirth Tokens." end
+	data.Tokens-=cost
+	local oldSpeed=globalSpeedMultiplier(rank)
+	local newRank=rank+1
+	local newSpeed=globalSpeedMultiplier(newRank)
+	local ratio=oldSpeed/newSpeed
+	data[field]=newRank
+	local now=workspace:GetServerTimeNow()
+	for key,entry in data.Crops do
+		local crop=Catalog.Crops[entry.Kind]
+		if not crop then continue end
+		local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+		if kind=="Grow" and cropNow<entry.GrowAt then
+			local growRemaining=entry.GrowAt-cropNow
+			local ripenRemaining=math.max(0,entry.ReadyAt-entry.GrowAt)
+			entry.GrowAt=cropNow+growRemaining*ratio
+			entry.ReadyAt=entry.GrowAt+ripenRemaining
+		elseif kind=="Harvest" and cropNow<entry.ReadyAt then
+			local growRemaining=math.max(0,entry.GrowAt-cropNow)
+			local ripenStart=math.max(cropNow,entry.GrowAt)
+			local ripenRemaining=math.max(0,entry.ReadyAt-ripenStart)
+			entry.ReadyAt=cropNow+growRemaining+ripenRemaining*ratio
+		end
+		Visual.Crop(runtime,tonumber(key),entry)
+	end
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return kind.." speed increased to "..newRank.."%."
 end
 
 function Farms.BuyFarmer(p,id)
@@ -838,8 +1092,10 @@ function Farms.BuyFarmer(p,id)
 	local price=FarmerCatalog.HireCost(offer,hired)
 	local cash=p.leaderstats.Cash
 	if cash.Value<price then return "You need more coins." end
+	local firstFarmer=FarmerCatalog.Count(data.Farmers)==0
 	cash.Value-=price
 	data.Farmers[id]=hired+1
+	if firstFarmer then runtime.NextSalaryAt=workspace:GetServerTimeNow()+FarmerCatalog.SalaryPeriod end
 	setState(p,runtime)
 	return offer.Name.." hired."
 end
@@ -855,6 +1111,11 @@ function Farms.FireFarmer(p,id)
 	data.Farmers[id]=hired>1 and hired-1 or nil
 	data.FarmerSales[worker]=nil
 	Workers.Remove(runtime,worker)
+	if FarmerCatalog.Count(data.Farmers)==0 then
+		runtime.NextSalaryAt=nil
+		runtime.FarmerStrike=false
+		p:SetAttribute("FarmerSalaryDueAt",nil)
+	end
 	setState(p,runtime)
 	return offer.Name.." fired."
 end
@@ -873,19 +1134,34 @@ function Farms.BuyFarmerSlot(p)
 	return "You can now have "..(1+data.FarmerRank).." active farmers."
 end
 
-function Farms.AssignFarmer(p)
+function Farms.BuyFarmerSalary(p)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute("Teleporting") then return end
+	if not runtime then return end
+	local data=runtime.Data
+	if data.Rebirths<1 then return "Rebirth once to unlock Farmers." end
+	if data.FarmerSalaryRank>=FarmerCatalog.MaxSalaryRank then return "Farmer salaries are already halved." end
+	local cost=FarmerCatalog.SalaryReductionCost(data.FarmerSalaryRank)
+	if data.Tokens<cost then return "You need more Rebirth Tokens." end
+	data.Tokens-=cost
+	data.FarmerSalaryRank+=1
+	setState(p,runtime)
+	return "Farmer salary reduced by 5%."
+end
+
+function Farms.AssignFarmer(p,targetId,desiredState)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute("Teleporting") or type(desiredState)~="boolean" then return end
 	local data=runtime.Data
 	if data.Rebirths<1 or not next(data.Farmers) then return end
-	local tile=Plots.StandingTile(p.Character,runtime.Folder)
+	local tile=Plots.ActionTile(p.Character,runtime.Folder,targetId)
 	if not tile then return end
-	local id=tile:GetAttribute("PlotId")
+	local id=tile:GetAttribute("CropAnchor") or tile:GetAttribute("PlotId")
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	if not crop or crop.Category~="Grains" or crop.Candy then return end
-	assign(runtime,id,not data.FarmerPlots[key])
+	if not farmerCrop(crop) then return end
+	if (data.FarmerPlots[key]==true)==desiredState then return end
+	assign(runtime,id,desiredState)
 	setState(p,runtime)
 end
 
@@ -906,23 +1182,43 @@ local function nextFarmerPlot(runtime,now)
 	return chosen
 end
 
+local function farmerTargetValid(runtime,id,now)
+	local key=tostring(id)
+	local data=runtime.Data
+	local entry=data.Crops[key]
+	local crop=entry and Catalog.Crops[entry.Kind]
+	return data.FarmerPlots[key]==true and farmerCrop(crop) and entry.ReadyAt<=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+end
+
 local function farmerHarvest(runtime,farmerId,id,now)
 	local data=runtime.Data
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	if not data.FarmerPlots[key] or not crop or crop.Category~="Grains" or entry.ReadyAt>Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]) or data.FarmerSales[farmerId] then return end
+	if not data.FarmerPlots[key] or not farmerCrop(crop) or entry.ReadyAt>Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]) or data.FarmerSales[farmerId] then return end
+	recordHarvest(data,crop)
 	Visual.Harvest(runtime,id)
 	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
 	local cropTime=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
 	if entry.Left>1 then
-		regrow(entry,crop,cropTime)
-	else
+		regrow(entry,crop,cropTime,data)
+	elseif crop.Category=="Grains" then
 		-- Reserve one grain for the next planting only after the last harvest.
 		count-=1
 		local nextCrop=newCrop(data,crop,cropTime)
 		nextCrop.WetAt,nextCrop.WetSource=entry.WetAt,entry.WetSource
 		data.Crops[key]=nextCrop
+	else
+		for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
+			runtime.Occupied[index]=nil
+			cell(runtime,index):SetAttribute("PlantOccupied",nil)
+			cell(runtime,index):SetAttribute("CropAnchor",nil)
+			Market.WetPlot(cell(runtime,index),nil)
+			paint(runtime,index,"Dirt")
+		end
+		data.Crops[key]=nil
+		assign(runtime,id,false)
+		farmerDepleted:FireClient(runtime.Owner,crop.Name)
 	end
 	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
 	Visual.Crop(runtime,id,data.Crops[key])
@@ -939,10 +1235,46 @@ local function farmerSell(runtime,farmerId)
 	local coins=count*Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	p.leaderstats.Cash.Value+=coins
 	data.RebirthEarned+=coins
+	data.AllTimeEarned+=coins
 	data.FarmerSales[farmerId]=nil
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	setState(p,runtime)
 	farmerSale:FireClient(p,crop.Id,count,coins)
+end
+
+local function chargeFarmerSalary(p,runtime,now)
+	local data=runtime.Data
+	local salary=FarmerCatalog.TotalSalary(data.Farmers,data.FarmerSalaryRank)
+	if salary<=0 then
+		runtime.NextSalaryAt=nil
+		runtime.FarmerStrike=false
+		p:SetAttribute("FarmerSalaryDueAt",nil)
+		p:SetAttribute("FarmersOnStrike",false)
+		return false
+	end
+	if not runtime.FarmerStrike and not runtime.NextSalaryAt then
+		runtime.NextSalaryAt=now+FarmerCatalog.SalaryPeriod
+		p:SetAttribute("FarmerSalaryDueAt",runtime.NextSalaryAt)
+	end
+	if not runtime.FarmerStrike and now<runtime.NextSalaryAt then return false end
+	local cash=p.leaderstats.Cash
+	if cash.Value<salary then
+		runtime.NextSalaryAt=nil
+		p:SetAttribute("FarmerSalaryDueAt",nil)
+		runtime.FarmerStrike=true
+		p:SetAttribute("FarmersOnStrike",true)
+		return true
+	end
+	cash.Value-=salary
+	runtime.NextSalaryAt=now+FarmerCatalog.SalaryPeriod
+	p:SetAttribute("FarmerSalaryDueAt",runtime.NextSalaryAt)
+	if runtime.FarmerStrike then
+		runtime.FarmerStrike=false
+		p:SetAttribute("FarmersOnStrike",false)
+	end
+	farmerSalary:FireClient(p,"Paid",salary)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return false
 end
 
 function Farms.StartWorkers()
@@ -955,7 +1287,8 @@ function Farms.StartWorkers()
 		local now=workspace:GetServerTimeNow()
 		for p,runtime in active do
 			if p:GetAttribute("ProfileReady") and next(runtime.Data.Farmers) then
-				Workers.Step(runtime,step,now,nextFarmerPlot,farmerHarvest,farmerSell)
+				local striking=chargeFarmerSalary(p,runtime,now)
+				Workers.Step(runtime,step,now,nextFarmerPlot,farmerHarvest,farmerSell,striking,farmerTargetValid)
 			end
 		end
 	end)
@@ -968,6 +1301,19 @@ function Farms.GrantRebirth(p,rebirths,tokens)
 	data.Rebirths=math.min(1e9,data.Rebirths+rebirths)
 	data.Tokens+=tokens
 	setState(p,runtime)
+	return true
+end
+
+function Farms.GrantAdminEarnings(p,amount)
+	local runtime=active[p]
+	if not runtime or not Rules.Integer(amount,Config.CashMax) then return false end
+	local leaderstats=p:FindFirstChild("leaderstats")
+	local cash=leaderstats and leaderstats:FindFirstChild("Cash")
+	if not cash then return false end
+	cash.Value+=amount
+	runtime.Data.RebirthEarned+=amount
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return true
 end
 
@@ -1059,13 +1405,18 @@ function Farms.Reset(p)
 	for kind,prefix in Catalog.BonusAttributes do
 		for id in runtime.Data[Catalog.BonusFields[kind]] do p:SetAttribute(prefix..id,nil) end
 	end
+	for _,entry in {{"GrowTime","GrowTimeBonuses"},{"HarvestTime","HarvestTimeBonuses"}} do
+		for id in runtime.Data[entry[2]] do p:SetAttribute(entry[1].."Bonus_"..id,nil) end
+	end
 	runtime.Data=newData()
+	runtime.NextSalaryAt=nil
+	runtime.FarmerStrike=false
 	showRocks(runtime)
 	refreshFrontier(runtime)
 	p:SetAttribute("FarmPaidCoins",0)
 	p:SetAttribute("FarmPaidGoldCredit",0)
 	p:SetAttribute("GoldCredit",0)
-	p.leaderstats.Cash.Value=Catalog.StartingCoins
+	p.leaderstats.Cash.Value=Config.RebirthStartingCoins.Base
 	setState(p,runtime)
 	return true
 end
@@ -1086,11 +1437,13 @@ function Farms.Rebirth(p,doubleTokens)
 	data.Rebirths+=1
 	data.Tokens+=tokens
 	data.RebirthEarned=0
-	cash.Value=paid+Catalog.StartingCoins
+	local startingCoins=Config.RebirthStartingCoins
+	cash.Value=paid+math.min(startingCoins.Max,startingCoins.Base+data.StartingCoinsRank*startingCoins.Increment)
 	p:SetAttribute("GoldCredit",p:GetAttribute("FarmPaidGoldCredit") or 0)
 	p:SetAttribute("Bread",0)
 	p:SetAttribute("PendingBread",0)
 	p:SetAttribute("BreadUntil",0)
+	p:SetAttribute("Cake",0);p:SetAttribute("CakeOneUse",0);p:SetAttribute("CakeTwoUses",0);p:SetAttribute("CakeUntil",0)
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
 	resetFields(p,runtime)
 	data.Owned=Plots.Start
@@ -1106,6 +1459,8 @@ function Farms.Rebirth(p,doubleTokens)
 	table.clear(data.Farmers)
 	table.clear(data.FarmerPlots)
 	table.clear(data.FarmerSales)
+	runtime.NextSalaryAt=nil
+	runtime.FarmerStrike=false
 	Sprint.Reset(p)
 	local character=p.Character
 	local root=character and character:FindFirstChild("HumanoidRootPart")

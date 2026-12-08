@@ -3,7 +3,7 @@ local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
 local cans=require(game.ReplicatedStorage.Mining.Config).FarmWateringCans
 local Woody = require(game.ReplicatedStorage.Mining.WoodyCropModel)
 local GemTree = require(game.ReplicatedStorage.Mining.ChristmasGemTree)
-local Grain = require(game.ReplicatedStorage.Mining.GrainModel)
+local FarmGrain = require(script.Parent.FarmGrainField)
 local Candy = require(game.ReplicatedStorage.Mining.CandyCaneModel)
 local World = {}
 local wood = Color3.fromHex("87593B")
@@ -25,6 +25,69 @@ local function part(parent, name, size, cf, color, collide, material)
 	item.CanTouch = false
 	item.Parent = parent
 	return item
+end
+
+local function attachBushFruit(model,crop,origin)
+	local groups={}
+	for _,item in model:GetChildren() do
+		if item.Name=="Fruit" and item:IsA("BasePart") then
+			local key=item:GetAttribute("FruitGroup")
+			if key~=nil then
+				local group=groups[key]
+				if group then
+					table.insert(group.Parts,item)
+				else
+					groups[key]={Parts={item},Pivot=item:GetAttribute("FruitPivot")}
+				end
+			end
+		end
+	end
+	local foliage=Color3.fromHex("6F984D")
+	local leafColor=Color3.fromHex(crop.Color):Lerp(foliage,.78)
+	for key,group in groups do
+		local pivot=group.Pivot
+		if typeof(pivot)=="Vector3" then
+			local sum,count=Vector3.zero,0
+			for _,item in group.Parts do
+				if item:GetAttribute("FruitDetail")~=true then sum+=item.Position;count+=1 end
+			end
+			if count>0 then
+				local center=sum/count
+				local horizontal=Vector3.new(pivot.X-origin.X,0,pivot.Z-origin.Z)
+				if horizontal.Magnitude>.01 then
+					local outward=horizontal.Unit
+					local hanging=crop.Id=="Blackcurrant" or crop.Id=="Redcurrant" or crop.Id=="Elderberry"
+					local shift=-outward*(hanging and .5 or .7)+Vector3.yAxis*(hanging and .1 or .18)
+					local newPivot=pivot+shift
+					for _,item in group.Parts do
+						item.CFrame=CFrame.new(item.Position+shift)*item.CFrame.Rotation
+						item:SetAttribute("FruitPivot",newPivot)
+					end
+					local target=center+shift
+					local start=newPivot-outward*.45
+					local finish=target-outward*.22
+					local delta=finish-start
+					if delta.Magnitude>.08 then
+						local axis=delta.Unit
+						local cross=math.abs(axis.Y)>.98 and Vector3.zAxis or Vector3.yAxis
+						local stem=part(model,"Fruit",Vector3.new(delta.Magnitude,.1,.1),CFrame.fromMatrix((start+finish)/2,axis,cross:Cross(axis).Unit),foliage,false,Enum.Material.SmoothPlastic)
+						stem.Shape=Enum.PartType.Cylinder
+						stem.Transparency=1
+						stem:SetAttribute("FruitGroup",key);stem:SetAttribute("FruitPivot",newPivot);stem:SetAttribute("FruitDetail",true)
+					end
+					local right=Vector3.new(-outward.Z,0,outward.X)
+					local collar=finish-outward*.05
+					for side in {-1,1} do
+						local position=collar+right*(side*.105)+Vector3.yAxis*(side==1 and .055 or 0)
+						local leaf=part(model,"Fruit",Vector3.new(.3,.08,.15),CFrame.lookAt(position,position+right*side)*CFrame.Angles(0,0,side*.25),leafColor,false)
+						leaf.Shape=Enum.PartType.Ball
+						leaf.Transparency=1
+						leaf:SetAttribute("FruitGroup",key);leaf:SetAttribute("FruitPivot",newPivot);leaf:SetAttribute("FruitDetail",true)
+					end
+				end
+			end
+		end
+	end
 end
 
 function World.PlantingTool(crop,kind)
@@ -117,19 +180,29 @@ function World.Assignment(tile,assigned)
 	if not assigned then return end
 	local edges=Instance.new("Folder")
 	edges.Name="FarmerOutline"
-	local surface=tile:FindFirstChild("PlotSurface") or tile
-	local height=surface.Size.Y/2+.018
-	local half=surface.Size.X/2-.06
 	local tint=Color3.fromHex("55BBFF")
-	for _,sign in {-1,1} do
-		for _,line in {
-			{Vector3.new(half*2,.037,.07),CFrame.new(0,height,sign*half)},
-			{Vector3.new(.07,.037,half*2),CFrame.new(sign*half,height,0)},
-		} do
-			local edge=part(edges,"Blue edge",line[1],surface.CFrame*line[2],tint,false,Enum.Material.Neon)
+	local id=tile:GetAttribute("PlotId")
+	local category=tile:GetAttribute("FarmCropCategory")
+	local footprint=id and Plots.Footprint(id,category,tile:GetAttribute("FarmFootprint")) or nil
+	if not footprint then footprint={id} end
+	local farm=tile.Parent
+	for _,plotId in footprint do
+		local plot=Plots.Tiles[plotId]
+		local field=plotId and farm and farm:FindFirstChild("Plot "..plotId)
+		if not plot or not field then continue end
+		local surface=field:FindFirstChild("PlotSurface") or field
+		local height=surface.Size.Y/2+.018
+		local half=surface.Size.X/2-.06
+		local hasLeft,hasRight,hasBack,hasFront=Plots.FootprintEdges(footprint,plotId)
+		local function draw(size,offset)
+			local edge=part(edges,"Blue edge",size,surface.CFrame*CFrame.new(0,height,0)*CFrame.new(offset),tint,false,Enum.Material.Neon)
 			edge.CanQuery=false
 			edge.CastShadow=false
 		end
+		if not hasLeft then draw(Vector3.new(.07,.037,half*2),Vector3.new(-half,0,0)) end
+		if not hasRight then draw(Vector3.new(.07,.037,half*2),Vector3.new(half,0,0)) end
+		if not hasBack then draw(Vector3.new(half*2,.037,.07),Vector3.new(0,0,-half)) end
+		if not hasFront then draw(Vector3.new(half*2,.037,.07),Vector3.new(0,0,half)) end
 	end
 	edges.Parent=tile
 end
@@ -139,8 +212,10 @@ function World.Crop(farm, id, entry)
 	tile:SetAttribute("HarvestReadyAt",entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource]))
 	tile:SetAttribute("FarmCropCategory",entry and Catalog.Crops[entry.Kind].Category)
 	local planted=entry and Catalog.Crops[entry.Kind]
+	tile:SetAttribute("FarmCropName",planted and planted.Produce or nil)
 	tile:SetAttribute("FarmFootprint",planted and planted.Footprint or nil)
 	tile:SetAttribute("GrainPlanted",planted and planted.Category=="Grains" and not planted.Candy or nil)
+	tile:SetAttribute("FarmerCrop",planted and (planted.Category=="Grains" or planted.Category=="Bushes" or planted.Category=="Saplings") and not planted.Candy and not planted.Gem or nil)
 	local previous = farm.Models[id]
 	if previous and entry then
 		previous:SetAttribute("WetSource",entry.WetSource)
@@ -190,9 +265,10 @@ function World.Crop(farm, id, entry)
 			if piece.Name=="Fruit" then piece.Transparency=1 end
 		end
 	elseif crop.Category=="Grains" then
-		Grain.Field(model,crop,pos)
+		FarmGrain.Plant(model,crop,pos)
 	else
 		local trunk=Woody.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation,false)
+		if crop.Category=="Bushes" then attachBushFruit(model,crop,pos) end
 		if trunk then
 			-- Tree trunks are solid; bush stems have no trunk.
 			trunk.CanCollide=true

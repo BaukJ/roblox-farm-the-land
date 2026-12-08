@@ -106,6 +106,14 @@ function Service.RemoveOne(player,key)
   player:SetAttribute(key,player:GetAttribute(key)-1)
   if sips==1 then player:SetAttribute('CocoaOneSip',player:GetAttribute('CocoaOneSip')-1) end
   return {Kind=key,Charges=sips}
+	elseif key:match('^Cake:[123]$') then
+		local charges=tonumber(key:match(':(%d+)$'));local total=player:GetAttribute('Cake') or 0
+		local one,two=Rules.CakeWear(total,player:GetAttribute('CakeOneUse'),player:GetAttribute('CakeTwoUses'))
+		local full=total-one-two
+		if charges==1 and one<1 or charges==2 and two<1 or charges==3 and full<1 then return end
+		if charges==1 then one-=1 elseif charges==2 then two-=1 end
+		player:SetAttribute('Cake',total-1);player:SetAttribute('CakeOneUse',one);player:SetAttribute('CakeTwoUses',two)
+		return {Kind='Cake',Charges=charges}
  elseif key=='EnergyDrinks' then
   local charges=Rules.DrinkCharges(player);if charges==0 then return end
   local wear=Rules.DrinkRead(player);if charges<4 then wear[charges]-=1 end
@@ -149,6 +157,8 @@ function Service.GiveOne(player,record)
  elseif record.Kind=='EnergyDrinks' then
   bag.EnergyDrinks=1;bag.DrinkWear={0,0,0};local charges=record.Charges or 4
   if charges<4 then bag.DrinkWear[charges]=1 end
+	elseif record.Kind=='Cake' then
+		bag.Cake=1;bag.CakeOneUse=record.Charges==1 and 1 or 0;bag.CakeTwoUses=record.Charges==2 and 1 or 0
  elseif record.Kind=='TeleportCrystals' then bag.TeleportCrystals=1;bag.TeleportOrbOneCharge=record.Charges==1 and 1 or 0;bag.TeleportOrbTwoCharges=record.Charges==2 and 1 or 0
  elseif record.Kind=='SpannerUses' then bag.SpannerUses=record.Uses
  else bag[record.Kind]=1 end

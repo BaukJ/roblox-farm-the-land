@@ -8,6 +8,16 @@ local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
 local Tutorial=require(Shared.FarmTutorial)
 local View={}
+local farmerSalaryRefresh
+local localPlayer=game:GetService("Players").LocalPlayer
+if localPlayer then
+	localPlayer:GetAttributeChangedSignal("FarmerSalary"):Connect(function()
+		if farmerSalaryRefresh then farmerSalaryRefresh() end
+	end)
+	localPlayer:GetAttributeChangedSignal("FarmerSalaryDueAt"):Connect(function()
+		if farmerSalaryRefresh then farmerSalaryRefresh() end
+	end)
+end
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer"}
 local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings"}
 
@@ -45,6 +55,7 @@ end
 
 local function duration(seconds)
 	if seconds<=0 then return "Instant" end
+	if seconds<10 then return string.format("%.1fs",seconds) end
 	local units={}
 	for _,unit in {{3600,"h"},{60,"m"},{1,"s"}} do
 		local count=math.floor(seconds/unit[1])
@@ -54,18 +65,24 @@ local function duration(seconds)
 	return table.concat(units," ")
 end
 
-local bonusKinds={"Price","Yield","Harvest"}
+local bonusKinds={"Price","Yield","GrowTime","HarvestTime","Harvest"}
 local function bonusRank(player,crop,kind)
+	if kind=="GrowTime" or kind=="HarvestTime" then
+		return player:GetAttribute(kind.."Bonus_"..crop.Id) or 0
+	end
 	return player:GetAttribute(Catalog.BonusAttributes[kind]..crop.Id) or 0
 end
 
 local function bonusAvailable(player,crop,rank,kind)
+	if kind=="GrowTime" or kind=="HarvestTime" then
+		return rank<10 and (player:GetAttribute("RebirthTokens") or 0)>=FarmRebirth.BonusCost(rank,"Yield",crop,Config.RebirthRules)
+	end
 	return rank<Catalog.BonusCap(crop,kind) and (player:GetAttribute("RebirthTokens") or 0)>=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
 end
 
 local function watchBonuses(object,player,crop,update)
 	local connections={}
-	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"RebirthTokens"} do
+	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"GlobalGrowSpeedRank","GlobalHarvestSpeedRank","RebirthTokens"} do
 		table.insert(connections,player:GetAttributeChangedSignal(attribute):Connect(update))
 	end
 	object.Destroying:Once(function()
@@ -77,6 +94,16 @@ end
 function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	local can=cans[equipmentKey]
 	local sweet=equipmentKey=="SuperBoosts" and Config.SuperBoost
+	local food=equipmentKey=="Bread" and {
+		Name="Bread",Icon="Bread",Stats={{"×","Energy recovery","1.5×","96C8A5"},{"#","Uses","1","B7CBDD"},{"s","Duration",duration(Config.Bread.Duration),"E8BA68"}},
+		Note="Eat bread for 1.5× energy recovery for one minute.",
+	} or equipmentKey=="EnergyDrinks" and {
+		Name="Energy drink",Icon="EnergyDrink",Stats={{"↻","Refills","Full energy","96C8A5"},{"#","Uses","4","B7CBDD"},{"s","Duration","Instant","E8BA68"}},
+		Note="Equip it from your Bag, then use it to refill your energy.",
+	} or equipmentKey=="Cake" and Config.Features.Cake and Config.FarmCake and {
+		Name="Cake",Icon="Cake",Stats={{"×","Energy recovery","2×","96C8A5"},{"#","Uses",tostring(Config.FarmCake.Uses),"B7CBDD"},{"s","Duration",duration(Config.FarmCake.Duration),"E8BA68"}},
+		Note="Eat cake for 2× energy recovery for five minutes.",
+	}
 	local shade=Instance.new("TextButton")
 	shade.Name=upgrade and "CropUpgrades" or "CropDetails"
 	shade.Text=""
@@ -108,19 +135,19 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	if crop then
 		icon(hero,crop,"FarmSeed",60)
 	else
-		local can=UI.Preview(hero,sweet and "SuperBoost" or "WateringCan",nil,equipmentKey)
+		local can=UI.Preview(hero,sweet and "SuperBoost" or food and food.Icon or "WateringCan",nil,equipmentKey)
 		can.Size=UDim2.fromOffset(60,60)
 		can.Position=UDim2.fromOffset(9,4)
 	end
 	local candy=crop and crop.Candy
-	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or sweet and "Super-boost" or can.Name,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or sweet and "Super-boost" or food and food.Name or can and can.Name or "Item",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
 	name.TextScaled=true
 	name.TextWrapped=false
 	local titleLimit=Instance.new("UITextSizeConstraint",name)
 	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or sweet and "Sweet" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or sweet and "Sweet" or food and "Food" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
@@ -128,8 +155,11 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	if upgrade then
 		for index,kind in bonusKinds do
 			local harvest=kind=="Harvest"
-			local size=harvest and UDim2.new(1,-32,0,78) or UDim2.new(.5,-22,0,94)
-			local position=harvest and UDim2.fromOffset(16,198) or UDim2.new((index-1)*.5,index==1 and 16 or 6,0,94)
+			local timeKind=kind=="GrowTime" or kind=="HarvestTime"
+			local rowIndex=harvest and 2 or (index<=2 and 0 or 1)
+			local column=(index==1 or kind=="GrowTime") and 0 or 1
+			local size=harvest and UDim2.new(1,-32,0,76) or UDim2.new(.5,-22,0,74)
+			local position=harvest and UDim2.fromOffset(16,260) or UDim2.new(column*.5,column==0 and 16 or 6,0,96+rowIndex*80)
 			local button=UI.Button(card,"",size,position,function()
 				upgrade(crop.Id,kind)
 			end)
@@ -138,14 +168,20 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			watchBonuses(button,player,crop,function()
 				local rank=bonusRank(player,crop,kind)
 				local available=bonusAvailable(player,crop,rank,kind)
-				local maxed=rank>=Catalog.BonusCap(crop,kind)
+				local cap=timeKind and 10 or Catalog.BonusCap(crop,kind)
+				local maxed=rank>=cap
 				local function describe(value)
-					return kind=="Price" and Catalog.PricePercent(value).."%" or (value==0 and "0" or "+"..value)
+					if kind=="Price" then return Catalog.PricePercent(value).."%" end
+					if kind=="GrowTime" then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)) end
+					if kind=="HarvestTime" then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)) end
+					return value==0 and "0" or "+"..value
 				end
 				local progress=describe(rank)
 				if not maxed then progress..=" → "..describe(rank+1) end
-				local cost=maxed and "Max" or Catalog.FormatCoins(FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)).." tokens"
-				button.Text=(harvest and "Extra harvests" or kind).."\n"..progress.."\n"..cost
+				local costKind=timeKind and "Yield" or kind
+				local cost=maxed and "Max" or Catalog.FormatCoins(FarmRebirth.BonusCost(rank,costKind,crop,Config.RebirthRules)).." tokens"
+				local heading=harvest and "Extra harvests" or timeKind and (kind=="GrowTime" and "Grow time" or "Harvest time") or kind
+				button.Text=heading.."\n"..progress.."\n"..cost
 				View.HighlightUpgrade(button,available)
 				button.Interactable=available
 				button.AutoButtonColor=available
@@ -161,7 +197,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		grid.CellSize=UDim2.new(.5,-4,0,58)
 		grid.CellPadding=UDim2.fromOffset(8,8)
 		grid.SortOrder=Enum.SortOrder.LayoutOrder
-		local sellValue,yieldValue,harvestValue
+		local sellValue,yieldValue,harvestValue,growValue,ripenValue
 		local definitions=candy and {
 			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
 			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
@@ -179,7 +215,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		} or sweet and {
 			{"×","Walk and run","×"..sweet.SpeedMultiplier,"96C8A5"},
 			{"s","Duration",duration(sweet.Duration),"E8BA68"},
-		} or {
+		} or food and food.Stats or {
 			{"◈","Durability",can.Uses.." uses","B7CBDD"},
 			{"×","Speed boost","×"..can.Multiplier,"96C8A5"},
 			{"s","Duration",duration(can.Duration),"E8BA68"},
@@ -202,12 +238,17 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			value.Name="Value"
 			value.Font=Enum.Font.GothamBold
 			value.TextXAlignment=Enum.TextXAlignment.Left
+			if stat[2]=="Grow time" then growValue=value end
+			if stat[2]=="Ripen time" then ripenValue=value end
 			if index==3 then yieldValue=value end
 			if index==4 then harvestValue=value end
 			if index==5 then sellValue=value end
 		end
 		if sweet then
 			local note=UI.Text(card,"Equip from your Bag, then use it to eat the sweet.",UDim2.new(1,-32,0,40),UDim2.fromOffset(16,164),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
+		elseif food then
+			local note=UI.Text(card,food.Note,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,230),13)
 			note.TextColor3=Color3.fromHex("C9D8CF")
 		elseif candy then
 			local note=UI.Text(card,crop.Gem and "Harvests add Gems to your balance." or "Harvests add candy canes to your balance.",UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
@@ -217,12 +258,18 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				label.RichText=true
 				label.Text=original==current and original or '<font color="#829495"><s>'..original..'</s></font>  '..current
 			end
-			for _,value in {sellValue,yieldValue,harvestValue} do
-				value.TextScaled=true
-				local limit=Instance.new("UITextSizeConstraint",value)
-				limit.MaxTextSize=16
+			for _,value in {sellValue,yieldValue,harvestValue,growValue,ripenValue} do
+				if value then
+					value.TextScaled=true
+					local limit=Instance.new("UITextSizeConstraint",value)
+					limit.MaxTextSize=(value==growValue or value==ripenValue) and 14 or 16
+				end
 			end
 			watchBonuses(shade,player,crop,function()
+				local growMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"GrowTime"))/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)
+				local ripenMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"HarvestTime"))/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)
+				statValue(growValue,duration(crop.Grow),duration(crop.Grow*growMultiplier))
+				statValue(ripenValue,duration(crop.Ripen),duration(crop.Ripen*ripenMultiplier))
 				statValue(sellValue,coins(Catalog.UnitPrice(crop)),coins(rate(player,crop)))
 				statValue(yieldValue,tostring(crop.Yield),tostring(Catalog.Yield(crop,bonusRank(player,crop,"Yield"))))
 				statValue(harvestValue,tostring(crop.Harvests),tostring(Catalog.Harvests(crop,bonusRank(player,crop,"Harvest"))))
@@ -240,7 +287,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		end
 	end
 	local scale=Instance.new("UIScale",card)
-	local height=upgrade and 292 or not crop and (buy and 290 or 234) or buy and 381 or 326
+	local height=upgrade and 356 or not crop and (food and (buy and 330 or 300) or buy and 290 or 234) or buy and 381 or 326
 	local function resize()
 		local viewport=shade.AbsoluteSize
 		if viewport.X<1 or viewport.Y<1 then return end
@@ -291,11 +338,22 @@ function View.Shop(context,page)
 	for _,crop in Catalog.Order[page] do
 		local row=cropTile(grid,crop,"FarmSeed",70,function() context.Send("FarmSeed",crop.Id) end)
 		row.Name="Seed_"..crop.Id
-		UI.Text(row,crop.Produce.."\n"..coins(buyPrice(context.Player,crop)),UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
+		local priceLabel=UI.Text(row,"",UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		View.InfoButton(row,function() context.Info(crop) end)
 		UI.TutorialGlow(row,crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==1)
 		context.Watch(function()
-			row.BackgroundColor3=context.Player.leaderstats.Cash.Value>=buyPrice(context.Player,crop) and UI.Colors.Row or Color3.fromRGB(56,61,68)
+			local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
+			local rebirthLocked=(context.Player:GetAttribute("Rebirths") or 0)<required
+			priceLabel.Text=crop.Produce.."\n"..coins(buyPrice(context.Player,crop))
+			if rebirthLocked then
+				priceLabel.Text..="\nRequires "..required.." rebirth"..(required==1 and "" or "s")
+			end
+			priceLabel.TextSize=rebirthLocked and 12 or 14
+			priceLabel.TextColor3=rebirthLocked and Color3.fromHex("D7BE96") or UI.Colors.Text
+			row.BackgroundColor3=not rebirthLocked and context.Player.leaderstats.Cash.Value>=buyPrice(context.Player,crop)
+				and UI.Colors.Row or Color3.fromRGB(56,61,68)
+			row.Interactable=not rebirthLocked
+			row.AutoButtonColor=not rebirthLocked
 		end)
 	end
 end
@@ -346,50 +404,86 @@ function View.Jingles(context)
 end
 
 function View.Farmers(body,player,send,watch)
+	local salaryRefreshers={}
+	farmerSalaryRefresh=function()
+		for _,refresh in salaryRefreshers do refresh() end
+	end
+	local function watchSalary(refresh)
+		table.insert(salaryRefreshers,refresh)
+		watch(refresh)
+	end
 	local function caption(text,height)
 		local row=UI.Row(body,height)
-		UI.Text(row,text,UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
+		return UI.Text(row,text,UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
 	end
+	local salaryRow=UI.Row(body,34)
+	salaryRow.Name="CurrentSalary"
+	salaryRow.ClipsDescendants=true
+	local salaryFill=Instance.new("Frame")
+	salaryFill.Name="NextSalaryProgress"
+	salaryFill.Size=UDim2.fromScale(0,1)
+	salaryFill.BackgroundColor3=Color3.fromHex("416B49")
+	salaryFill.BackgroundTransparency=.65
+	salaryFill.BorderSizePixel=0
+	salaryFill.ZIndex=salaryRow.ZIndex+1
+	salaryFill.Parent=salaryRow
+	Instance.new("UICorner",salaryFill).CornerRadius=UDim.new(0,7)
+	local currentSalary=UI.Text(salaryRow,"",UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
+	currentSalary.ZIndex=salaryFill.ZIndex+1
+	local function refreshSalary()
+		currentSalary.Text="Current salary: ◉ "..Catalog.FormatCoins(player:GetAttribute("FarmerSalary") or 0).." / 5 minutes"
+		local dueAt=player:GetAttribute("FarmerSalaryDueAt")
+		local remaining=dueAt and math.clamp((dueAt-workspace:GetServerTimeNow())/Farmers.SalaryPeriod,0,1) or 0
+		salaryFill.Size=UDim2.new(remaining,0,1,0)
+	end
+	watchSalary(refreshSalary)
+	task.spawn(function()
+		while currentSalary.Parent do
+			refreshSalary()
+			task.wait(.25)
+		end
+	end)
 	if (player:GetAttribute("Rebirths") or 0)<1 then
 		caption("Rebirth once to unlock Farmers.",64)
 		return
 	end
 	local rank=player:GetAttribute("FarmerRank") or 0
-	caption((rank+1).." active farmer slots. Stand on planted grain and select Assign farmer.",56)
+	caption((rank+1).." active farmer slots. Stand on a planted crop and select Assign farmer.",56)
 	local green=Color3.fromHex("416B49")
 	local red=Color3.fromHex("824643")
 	local grey=Color3.fromHex("4C5152")
 	for _,offer in Farmers.Order do
-		local row=UI.Row(body,68)
+		local row=UI.Row(body,80)
 		local portrait=FarmerModel.Portrait(row,offer)
-		portrait.Size=UDim2.new(.14,-4,0,54)
-		portrait.Position=UDim2.fromOffset(4,7)
-		local name=UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.20,-4,1,0),UDim2.new(.14,2,0,0),13)
+		portrait.Size=UDim2.new(.12,-4,0,54)
+		portrait.Position=UDim2.fromOffset(4,13)
+		local name=UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.20,-4,1,0),UDim2.new(.12,2,0,0),13)
 		name.TextXAlignment=Enum.TextXAlignment.Left
-		local fire=UI.Button(row,"Fire",UDim2.new(.17,-5,1,-12),UDim2.new(.34,0,0,6),function()
+		local fire=UI.Button(row,"Fire",UDim2.new(.14,-5,1,-12),UDim2.new(.32,0,0,6),function()
 			send("FarmFarmerFire",offer.Id)
 		end)
 		fire.Name="Fire_"..offer.Id
 		fire.TextSize=13
-		local owned=UI.Text(row,"",UDim2.new(.17,-5,1,-12),UDim2.new(.51,0,0,6),12)
+		local owned=UI.Text(row,"",UDim2.new(.14,-5,1,-12),UDim2.new(.46,0,0,6),12)
 		owned.Name="Owned_"..offer.Id
 		owned.BackgroundColor3=UI.Colors.Panel
 		owned.BackgroundTransparency=0
 		Instance.new("UICorner",owned).CornerRadius=UDim.new(0,7)
-		local hire=UI.Button(row,"Hire\n"..coins(offer.Price),UDim2.new(.32,-8,1,-12),UDim2.new(.68,0,0,6),function()
+		local hire=UI.Button(row,"",UDim2.new(.39,-8,1,-12),UDim2.new(.61,0,0,6),function()
 			send("FarmFarmerBuy",offer.Id)
 		end)
 		hire.Name="Hire_"..offer.Id
-		hire.TextSize=13
-		watch(function()
+		hire.TextSize=11
+		watchSalary(function()
 			local hired=player:GetAttribute("FarmerOwned_"..offer.Id) or 0
 			local price=Farmers.HireCost(offer,hired)
+			local salary=Farmers.Salary(offer,player:GetAttribute("FarmerSalaryRank") or 0)
 			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count<1+rank
 			local canHire=hasSlot and player.leaderstats.Cash.Value>=price
 			local canFire=hired>0
 			owned.Text="Hired\n"..hired
-			hire.Text="Hire\n"..coins(price)
+			hire.Text="Hire\n"..coins(price).." + "..coins(salary).." salary"
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
 			hire.BackgroundColor3=canHire and green or grey

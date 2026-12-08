@@ -11,6 +11,34 @@ local farm={
   BonusBase={Price=1,Yield=1,Harvest=5},
   DoubleGemCost=1000,
  },
+ RebirthStartingCoins={Base=10,Increment=10,Max=100,FirstCost=1},
+ FarmGlobalCropSpeed={MaxRank=20,FirstCost=10,CostGrowth=2},
+ FarmCropRebirthGates={
+  Grains={StartTier=8,FirstRebirth=1},
+  Bushes={StartTier=4,FirstRebirth=2},
+  Saplings={StartTier=1,FirstRebirth=3},
+ },
+	-- Plot terraces 1–20 display as crop GrowLevels 0–19.
+	FarmGrowLevelMaximum=19,
+	FarmGrainGrowLevelMinimums={
+		Millet=2,Corn=2,Sorghum=3,Teff=4,Quinoa=4,Amaranth=4,
+		GoldenCorn=8,SunRice=8,MoonMillet=9,CrimsonSpelt=10,OpalSorghum=12,DragonAmaranth=15,
+	},
+	FarmGrainGrowLevelMaximums={GoldenCorn=9},
+ FarmUpgradeRebirthCap=200,
+ -- Grain seed prices and per-item sale prices. Both are rounded to at most two significant figures;
+ -- sale prices make each successive grain take more produce to afford.
+ FarmGrainPrices={
+  Wheat={Buy=10,Sell=5},Barley={Buy=60,Sell=27},Oats={Buy=360,Sell=150},Rye={Buy=2200,Sell=800},
+  Rice={Buy=13000,Sell=4300},Millet={Buy=78000,Sell=22000},Corn={Buy=540000,Sell=110000},
+  Sorghum={Buy=3800000,Sell=250000},Teff={Buy=27000000,Sell=1300000},
+  Quinoa={Buy=190000000,Sell=4800000},Amaranth={Buy=3300000000,Sell=51000000},
+  GoldenCorn={Buy=150000000000,Sell=1500000000},SunRice={Buy=18000000000000,Sell=100000000000},
+  MoonMillet={Buy=5400000000000000,Sell=15000000000000},
+  CrimsonSpelt={Buy=4100000000000000000,Sell=5800000000000000},
+  OpalSorghum={Buy=8000000000000000000000,Sell=5300000000000000000},
+  DragonAmaranth={Buy=40000000000000000000000000,Sell=20000000000000000000000},
+ },
  -- Recorded music for the farm and village, played as a shuffled playlist (Roblox's APM library, which every
  -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
  Music={
@@ -46,6 +74,22 @@ local farm={
   {Text="Plant 4 wheat again",Count=4},
   {Text="Sell your leftover wheat"},
  },
+ FarmTutorialChecklistMaxTextSize=16,
+ -- Tips unlock from lifetime earnings. Seen IDs are saved; adding a new ID below an existing
+ -- earnings total makes it unread on the next login without needing a separate trigger/save.
+ FarmTips={
+  {Id="Plant",Earnings=0,Text="You can buy grains, bushes and saplings from the shop, then sell your harvested crops in the Sell shop."},
+  {Id="Jingles",Earnings=500,Season="SnowSeason",Text="Visit Jingles the Elf during the snow season to trade candy canes for special crops and boosts."},
+  {Id="Water",Earnings=50,Text="Water growing crops to help them grow faster."},
+  {Id="HoldActions",Earnings=1000,Text="Hold Plant or Harvest while walking to repeat the action across fields."},
+  {Id="SellCrops",Earnings=2000,Text="Only harvested grains go in your toolbelt. Fuits go in your bag as you cannot plant them."},
+  {Id="ExpandFarm",Earnings=500,Text="Buy more fields to make room for more crops."},
+  {Id="LargeCrops",Earnings=1000,Text="Bushes and trees are larger and need several clear fields around their planting tile."},
+  {Id="CropChoices",Earnings=250,Text="The Buy stall has grains, bushes, saplings and seeds for every crop."},
+  {Id="Farmers",Earnings=10000,Text="Hire farmers to manage your farm. They can re-plant grains, but not bushes or trees. And don't forget to assign them to fields!"},
+  {Id="SharedBin",Earnings=50000,Text="Throw away things you don't want in the shared bins."},
+  {Id="RebirthThreshold",Earnings=10000000,Text="Earn 10 million coins to rebirth. The more money you have, the more rebirth tokens you get."},
+ },
  -- Late crops cost far more than the Mining wallet limit.
  CashMax=1e33, CreditMax=1e33,
  FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},
@@ -72,7 +116,7 @@ local farm={
 for key,value in farm do Config[key]=value end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
- Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,
+	Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,ClientSprintPrediction=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.Terms.Worker="farmer"
@@ -82,6 +126,7 @@ Config.CounterAliases={UpgradeShop="FarmItemsShop"}
 Config.ProfileDataStore="FarmTheLand_v1"
 Config.StudioProfileDataStore="FarmTheLand_Studio_v1"
 Config.WealthDataStore="FarmTheLand_WealthCents_v1"
+Config.EarningsDataStore="FarmTheLand_Earnings_v1"
 -- Regular cans are available at Items and travel with Pip. Seasonal stock stays separate.
 local canStyles={
  {"CopperBloom","Copper Bloom",420,40,1.6,240,"B3613A","F5CC72","FFAF65","Bloom",.93},
@@ -120,4 +165,58 @@ Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(1e23/
 Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(1e22/250)^(1/19)
 Config.Upgrades.Endurance.Description="Farm and run for longer."
 Config.Bread.Price=200;Config.Bread.RequiredLevel=1
+Config.Bread.RecoveryMultiplier=1.5
+Config.Features.Cake=true
+Config.FarmCake={Price=10000,Uses=3,RecoveryMultiplier=2,Duration=300,RequiredRebirths=3}
+local upgradeRanks={}
+local gatedRankTotal=0
+for _,id in Config.UpgradeOrder do
+	local definition=Config.Upgrades[id]
+	local firstRank=({BagCapacity=true,Run=true})[id] and 2 or 1
+	local ranks={}
+	for rank=firstRank,definition.MaxLevel do table.insert(ranks,rank) end
+	upgradeRanks[id]={Ranks=ranks,Next=1,Unlocks={}}
+	gatedRankTotal+=#ranks
+	if firstRank==2 then upgradeRanks[id].Unlocks[1]=0 end
+end
+-- Interleave each upgrade's next rank so the unlocks arrive at a steady pace through rebirth 200.
+for unlockIndex=1,gatedRankTotal do
+	local selected
+	for _,id in Config.UpgradeOrder do
+		local track=upgradeRanks[id]
+		if track.Next<=#track.Ranks then
+			if not selected
+				or (track.Next-1)*#upgradeRanks[selected].Ranks < (upgradeRanks[selected].Next-1)*#track.Ranks then
+				selected=id
+			end
+		end
+	end
+	local track=upgradeRanks[selected]
+	local rank=track.Ranks[track.Next]
+	track.Unlocks[rank]=math.ceil(1+(unlockIndex-1)*(Config.FarmUpgradeRebirthCap-1)/(gatedRankTotal-1))
+	track.Next+=1
+end
+for _,id in Config.UpgradeOrder do Config.Upgrades[id].RebirthUnlocks=upgradeRanks[id].Unlocks end
+-- Farm-specific prices stay in Config; the shared catalog supplies crop behaviour for every game.
+if script and script.Parent then
+	local catalogModule=script.Parent:FindFirstChild("FarmCatalog")
+	if catalogModule then
+		local catalog=require(catalogModule)
+		for id,prices in Config.FarmGrainPrices do
+			local crop=catalog.Crops[id]
+			assert(crop and crop.Category=="Grains","missing Farm grain price entry: "..id)
+			crop.Price=prices.Buy
+			crop.UnitPrice=prices.Sell
+		end
+		for _,category in catalog.Categories do
+			for _,crop in catalog.Order[category] do
+				local minimum=0
+				crop.GrowLevel={
+					Min=Config.FarmGrainGrowLevelMinimums[crop.Id] or minimum,
+					Max=Config.FarmGrainGrowLevelMaximums[crop.Id] or Config.FarmGrowLevelMaximum,
+				}
+			end
+		end
+	end
+end
 return Config

@@ -66,7 +66,7 @@ local eventWorld=false
 local EventTravel=require(script.Parent.EventTravel)
 require(script.Parent.DepositService).Start(map)
 SharedBin.Start()
-task.spawn(require(script.Parent.WealthLeaderboard).Start)
+task.spawn(require(script.Parent.FarmLeaderboard).Start)
 Torches.Start()
 Chests.Start()
 Pickups.Start()
@@ -115,13 +115,13 @@ local function setup(player)
  player:SetAttribute("SpannerUses",0);player:SetAttribute("DoubleFrames",0);player:SetAttribute("TutorialStep",0);player:SetAttribute("TutorialSeenStep",-1)
  for _,tip in {"Bread","Deposit","Break","Daily","Workshop","MinerBuilt","MinerPlaced","MinerCare","Spanner","Pedlar","Warehouse","Temple","Bag","Leaderboard","Crown","Minecart","BenchBrowse","RubbishBin"} do player:SetAttribute(tip.."TipTriggered",false);player:SetAttribute(tip.."TipSeen",false) end
  player:SetAttribute("DailyCalendarDay",-1);player:SetAttribute("DailyClaimDay",-1);player:SetAttribute("DailySeconds",0);player:SetAttribute("DailyStreak",0);player:SetAttribute("FirstPlaySeconds",0);player:SetAttribute("PendingBread",0)
- player:SetAttribute("BenchVisits",0);player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0)
+ player:SetAttribute("BenchVisits",0);player:SetAttribute("EnergyTipTriggered",false);player:SetAttribute("EnergyTipSeen",false);player:SetAttribute("BreadUntil",0);player:SetAttribute("CakeUntil",0)
  player:SetAttribute("AdminEnabled",Debug.Allowed(player))
  player:SetAttribute("SecondBagLevel",-1)
  player:SetAttribute("SecondPouchRank",0)
  player:SetAttribute("OreDropOffOwned",false)
  player:SetAttribute("SecondPouchOwned",false);player:SetAttribute("DoubleShelvesOwned",false)
- player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("Snowballs",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
+ player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("Cake",0);player:SetAttribute("CakeOneUse",0);player:SetAttribute("CakeTwoUses",0);player:SetAttribute("Snowballs",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
  player:SetAttribute("CandyCanes",0);player:SetAttribute("SuperBoosts",0);player:SetAttribute("JinglesMet",false)
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
@@ -148,7 +148,7 @@ local function setup(player)
  Sprint.Reset(player,player:GetAttribute("Energy"),player:GetAttribute("EnergyExhausted"))
  -- New players can afford their first wooden tool; empty saved bags stay empty.
  if not player:GetAttribute("StarterGranted") then
-  player.leaderstats.Cash.Value+=FarmCatalog.StartingCoins;player:SetAttribute("StarterGranted",true)
+  player.leaderstats.Cash.Value+=Config.FarmMode and Config.RebirthStartingCoins.Base or FarmCatalog.StartingCoins;player:SetAttribute("StarterGranted",true)
  end
  Farm.Bind(player,assigned[player],map)
  cash.Changed:Connect(function()
@@ -182,7 +182,9 @@ local function setup(player)
    Positions.Restore(player,character,humanoid,root)
    if firstCharacter then EventTravel.Arrive(player,character,humanoid,root) end
    if character~=player.Character or humanoid.Health<=0 then return end
-   if firstCharacter then Sprint.Reset(player,Sprint.Balance(player));firstCharacter=false else Sprint.Reset(player) end
+   local energy,exhausted=Sprint.Balance(player)
+   Sprint.Reset(player,energy,exhausted)
+   firstCharacter=false
    HipBags.Update(player)
   end
  end
@@ -220,7 +222,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmSell" then message=Farm.Sell(player,id,key)
  elseif category=="FarmTutorialClaim" then message=Farm.ClaimTutorial(player)
  elseif category=="FarmWelcomeSeen" then Farm.WelcomeSeen(player)
- elseif category=="FarmPlot" then message=Farm.Plot(player)
+ elseif category=="FarmPlot" then message=Farm.Plot(player,id)
  elseif category=="FarmEquip" then Farm.Equip(player,id,key=="Select")
  elseif category=="BuyWateringCan" then message=Farm.BuyWateringCan(player,id)
  elseif category=="JinglesBuy" then message=Jingles.Buy(player,id)
@@ -230,17 +232,26 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmWater" then message=Farm.Water(player,id)
  elseif category=="FarmPlant" then message=Farm.Plant(player,id)
  elseif category=="FarmHarvest" then message=Farm.Harvest(player,id)
- elseif category=="FarmClear" then message=Farm.Clear(player)
+ elseif category=="FarmClear" then message=Farm.Clear(player,id)
  elseif category=="FarmFarmerBuy" then message=Farm.BuyFarmer(player,id)
  elseif category=="FarmFarmerFire" then message=Farm.FireFarmer(player,id)
  elseif category=="FarmFarmerSlot" then
   message=Farm.BuyFarmerSlot(player)
   if message and message:match("^You can now") then task.spawn(Profiles.Save,player,false) end
- elseif category=="FarmFarmerAssign" then message=Farm.AssignFarmer(player)
+ elseif category=="FarmFarmerSalary" then
+  message=Farm.BuyFarmerSalary(player)
+  if message=="Farmer salary reduced by 5%." then task.spawn(Profiles.Save,player,false) end
+ elseif category=="FarmFarmerAssign" then message=Farm.AssignFarmer(player,id,key)
  elseif category=="FarmDrop" then message=Farm.Take(player,id)
  elseif category=="FarmBonus" then message=Farm.Bonus(player,id,key)
  elseif category=="FarmGlobalSale" then message=Farm.BuyGlobalSale(player)
  elseif category=="FarmBuyStall" then message=Farm.BuyBuyStall(player)
+ elseif category=="FarmStartingCoins" then
+  message=Farm.BuyStartingCoins(player)
+  if message and message:match("^Starting coins increased") then task.spawn(Profiles.Save,player,false) end
+ elseif category=="FarmGlobalCropSpeed" then
+  message=Farm.BuyGlobalCropSpeed(player,id)
+  if message and message:match(" speed increased to ") then task.spawn(Profiles.Save,player,false) end
  elseif category=="FarmRebirth" then
   message=Farm.Rebirth(player,id==true)
   if message and message:sub(1,7)=="Rebirth" then
@@ -268,11 +279,14 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipSpanner" then message=Drinks.Equip(player,"SpannerTool")
  elseif category=="EquipTorch" then message=Drinks.Equip(player,"TorchTool")
  elseif category=="Bread" then message=Commerce.RequestBread(player,false)
+ elseif category=="Cake" then message=Commerce.RequestCake(player)
  elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)
  elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
  elseif category=="UseBread" then message=Commerce.UseBread(player)
  elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
+ elseif category=="UseCake" then message=Commerce.UseCake(player)
+ elseif category=="EquipCake" then message=Drinks.Equip(player,"CakeTool")
  elseif category=="EquipHotChocolate" then message=Drinks.Equip(player,"HotChocolateTool")
  elseif category=="UseHotChocolate" then message=Commerce.UseHotChocolate(player)
  elseif category=="EquipSnowball" then message=Drinks.Equip(player,"SnowballTool")
@@ -325,6 +339,8 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local nearby=root and heading and (root.Position-heading.Position).Magnitude<30
   if nearby or Checklist.OnBench(player) then require(script.Parent.WealthLeaderboard).Opened(player) end
+ elseif action=="FarmTipDismiss" then
+  Farm.MarkTipSeen(player,a)
  elseif action=="VisitTutorial" then
   local shops={Workshop="MinersShop",Warehouse="WarehouseShop",Temple="TempleShop"}
   local valid=typeof(a)=="string" and ((shops[a] and Shop.Near(player,shops[a])) or a=="Bag" or a=="RubbishBin" and SharedBin.Near(player))

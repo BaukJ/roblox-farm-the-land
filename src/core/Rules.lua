@@ -37,6 +37,26 @@ function Rules.SpendDrink(player)
  if charges>1 then wear[charges-1]+=1 else player:SetAttribute("EnergyDrinks",player:GetAttribute("EnergyDrinks")-1) end
  Rules.DrinkWrite(player,wear);return true
 end
+-- Cakes hold three uses; fresh cakes are implicit, partially used cakes keep their remaining uses.
+function Rules.CakeWear(total,one,two)
+ total=Rules.Integer(total,1e9) and total or 0
+ one=math.min(total,Rules.Integer(one,1e9) and one or 0)
+ two=math.min(total-one,Rules.Integer(two,1e9) and two or 0)
+ return one,two
+end
+function Rules.CakeCharges(player)
+ local total=player:GetAttribute("Cake") or 0
+ local one,two=Rules.CakeWear(total,player:GetAttribute("CakeOneUse"),player:GetAttribute("CakeTwoUses"))
+ return total<=0 and 0 or one>0 and 1 or two>0 and 2 or 3
+end
+function Rules.SpendCake(player)
+ local total=player:GetAttribute("Cake") or 0
+ if total<1 then return false end
+ local one,two=Rules.CakeWear(total,player:GetAttribute("CakeOneUse"),player:GetAttribute("CakeTwoUses"))
+ if one>0 then one-=1;total-=1 elseif two>0 then two-=1;one+=1 else two+=1 end
+ player:SetAttribute("Cake",total);player:SetAttribute("CakeOneUse",one);player:SetAttribute("CakeTwoUses",two)
+ return true
+end
 -- Partly used orbs remain separate from fresh three-charge orbs.
 function Rules.OrbWear(total,one,two)
  total=Rules.Integer(total,1e9) and total or 0
@@ -103,7 +123,8 @@ function Rules.Count(folder)
 end
 function Rules.BagUsed(player)
  local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
- local recoverySupplies=not Config.Features.Consumables and 0 or (player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("HotChocolates") or 0)
+ local recoverySupplies=Config.Features.Consumables and ((player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("HotChocolates") or 0)) or 0
+ if Config.Features.Cake then recoverySupplies+=player:GetAttribute("Cake") or 0 end
  local cans=0
  if Config.Features.Crops then
   for key,can in Config.FarmWateringCans do cans+=math.ceil((player:GetAttribute(key) or 0)/can.Uses) end

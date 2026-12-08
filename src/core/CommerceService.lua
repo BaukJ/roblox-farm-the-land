@@ -141,7 +141,32 @@ function Service.UseBread(player)
  player:SetAttribute("ConsumedKind","Bread")
  player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)
  task.spawn(Profiles.Save,player,false)
- return "Bread eaten: double energy recovery for one minute."
+ return "Bread eaten: 1.5× energy recovery for one minute."
+end
+function Service.RequestCake(player)
+ local definition=GameConfig.FarmCake
+ if not GameConfig.Features.Cake or not definition then return end
+ if not player:GetAttribute("ProfileReady") then return "Your progress is still loading." end
+ if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
+ if (player:GetAttribute("Rebirths") or 0)<definition.RequiredRebirths then return "Cake requires "..definition.RequiredRebirths.." rebirths." end
+ if player.leaderstats.Cash.Value<definition.Price then return "You need "..NumberFormat.Compact(definition.Price).." coins." end
+ if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one bag space for cake." end
+ player:SetAttribute("Cake",(player:GetAttribute("Cake") or 0)+1)
+ player.leaderstats.Cash.Value-=definition.Price
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ return "Cake added to your bag."
+end
+function Service.UseCake(player)
+ if not GameConfig.Features.Cake or not GameConfig.FarmCake then return end
+ if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Cake") or 0)<1 then return "You have no cake." end
+ if not Drinks.Equipped(player,"CakeTool") then return "Equip cake from your toolbelt first." end
+ if not Sprint.EatCake(player) then return "A recovery food effect is already active. Save this cake for later." end
+ Rules.SpendCake(player)
+ player:SetAttribute("ConsumedKind","Cake")
+ player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ return "Cake eaten: 2× energy recovery for 5 minutes."
 end
 function Service.RequestDoubleFrame(player)
  if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"MinersShop") then return "Visit the miners workshop." end

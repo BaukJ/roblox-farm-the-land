@@ -16,7 +16,9 @@ local function drawBoard(board,kind)
  for _,row in rows do if row.UserId==player.UserId then self=row;break end end
  if not self and (kind=="Server" or board:GetAttribute("AllTimeAvailable")) and player:GetAttribute("ProfileReady") then
   local stats=player:FindFirstChild("leaderstats");local cash=stats and stats:FindFirstChild("Cash")
-  if cash then self={UserId=player.UserId,Name=player.Name,Cash=cash.Value,Level=Farm and (player:GetAttribute("Rebirths") or 0) or Progression.PlayerLevel(player)} end
+  if Farm then
+   self={UserId=player.UserId,Name=player.Name,Earned=kind=="Server" and (player:GetAttribute("RebirthEarned") or 0) or (player:GetAttribute("AllTimeEarned") or 0),Level=player:GetAttribute("Rebirths") or 0}
+  elseif cash then self={UserId=player.UserId,Name=player.Name,Cash=cash.Value,Level=Progression.PlayerLevel(player)} end
  end
  local visible=Rules.Visible(rows,player.UserId,self)
  local divider=gui:FindFirstChild("PersonalDivider")
@@ -35,7 +37,7 @@ local function drawBoard(board,kind)
     cell.Rank.Text=(kind=="Server" and i<=3) and "" or (row and row.Rank and tostring(row.Rank) or "—")
    end
    cell.PlayerName.Text=row and row.Name or ""
-   cell.Money.Text=row and coins(row.Cash) or ""
+   cell.Money.Text=row and (Farm and (row.Earned~=nil and coins(row.Earned) or "—") or coins(row.Cash)) or ""
    cell.Level.Text=row and (row.Level and tostring(row.Level) or "—") or ""
    cell.BackgroundTransparency=row and row.UserId==player.UserId and .7 or (i%2==0 and .92 or 1)
   end
@@ -78,6 +80,7 @@ local close=UI.Button(card,"×",UDim2.fromOffset(40,36),UDim2.new(1,-50,0,10),fu
 close.BackgroundColor3=trim;close.TextColor3=gold
 local tabs={}
 local selected="Server"
+local tabNotes={}
 local function selectTab(kind)
  selected=kind
  for key,tab in tabs do
@@ -90,15 +93,20 @@ local function columns(parent,height,y)
  local rank=UI.Text(parent,"#",UDim2.new(.13,0,0,height),UDim2.fromOffset(0,y),13)
  local name=UI.Text(parent,"PLAYER",UDim2.new(.48,-8,0,height),UDim2.new(.13,4,0,y),14)
  local level=UI.Text(parent,Farm and "REBIRTHS" or "LEVEL",UDim2.new(.15,0,0,height),UDim2.new(.61,0,0,y),13)
- local money=UI.Text(parent,"COINS",UDim2.new(.24,-4,0,height),UDim2.new(.76,0,0,y),14)
+ local money=UI.Text(parent,Farm and "EARNED" or "COINS",UDim2.new(.24,-4,0,height),UDim2.new(.76,0,0,y),14)
  name.TextXAlignment=Enum.TextXAlignment.Left
  for _,label in {rank,name,level,money} do label.TextColor3=ink end
  return rank,name,level,money
 end
 for n,kind in {"Server","AllTime"} do
- tabs[kind]=UI.Button(card,kind=="Server" and "This server" or "All time",UDim2.new(.5,-20,0,42),UDim2.new((n-1)*.5,16,0,55),function() selectTab(kind) end)
+ tabs[kind]=UI.Button(card,Farm and (kind=="Server" and "Server earnings" or "All-time earnings") or (kind=="Server" and "This server" or "All time"),UDim2.new(.5,-20,0,42),UDim2.new((n-1)*.5,16,0,55),function() selectTab(kind) end)
+ if Farm then
+  local explanation=UI.Text(card,kind=="Server" and "Resets after rebirth" or "Doesn't reset after rebirth",UDim2.new(.5,-14,0,17),UDim2.new((n-1)*.5,8,0,98),11)
+  explanation.TextColor3=gold
+  tabNotes[kind]=explanation
+ end
  local list=Instance.new("Frame")
- list.Name=kind;list.Size=UDim2.new(1,-32,0,308);list.Position=UDim2.fromOffset(16,108);list.BackgroundColor3=parchment;list.BorderSizePixel=0;list.Parent=card
+ list.Name=kind;list.Size=UDim2.new(1,-32,0,Farm and 298 or 308);list.Position=UDim2.fromOffset(16,Farm and 118 or 108);list.BackgroundColor3=parchment;list.BorderSizePixel=0;list.Parent=card
  popupLists[kind]=list
  local header=Instance.new("Frame")
  header.Size=UDim2.new(1,-8,0,28);header.BackgroundColor3=Color3.fromRGB(218,191,142);header.BorderSizePixel=0;header.Parent=list
@@ -141,7 +149,7 @@ local function drawPopup(board,kind,list)
   name.Text=row.Name;name.Font=own and Enum.Font.GothamBold or Enum.Font.Gotham
   name.TextTruncate=Enum.TextTruncate.AtEnd
   level.Text=row.Level and tostring(row.Level) or "—"
-  money.Text=Format.Compact(row.Cash);money.Font=Enum.Font.GothamBold
+  money.Text=Farm and (row.Earned~=nil and coins(row.Earned) or "—") or coins(row.Cash);money.Font=Enum.Font.GothamBold
  end
  scroll.CanvasPosition=position
 end
@@ -152,6 +160,10 @@ UI.Responsive(gui,function(_,viewport)
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,(viewport.Y-24)/480)
  title.TextSize=width<450 and 17 or 20
  note.TextSize=width<450 and 12 or 14
+ if Farm then
+  for _,tab in tabs do tab.TextSize=width<450 and 13 or 15 end
+  for _,explanation in tabNotes do explanation.TextSize=width<450 and 9 or 11 end
+ end
 end)
 require(mining.VillageClick).Connect(player,function(key)if key=="Leaderboard" then setOpen(true) end end)
 local promptAnchor,prompt

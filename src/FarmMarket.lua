@@ -247,7 +247,64 @@ function Market.Extend(map, plots, api)
 	local V,CF=api.Vector3,api.CFrame
 	local landmarks=map:FindFirstChild("Farm Landmarks")
 	if landmarks then
-		for _,name in {"Windmill","Windmill Opposite"} do
+		local windmillSource=landmarks:FindFirstChild("Windmill")
+		local siloSources={landmarks:FindFirstChild("Corn Silo 1"),landmarks:FindFirstChild("Corn Silo 2")}
+		if windmillSource and siloSources[1] and siloSources[2] then
+			-- Keep one windmill at each pasture corner and one silo in each gap on a farm's right.
+			-- Rebuild the generated copies from the two source models so this stays idempotent on old places.
+			windmillSource=windmillSource:Clone()
+			siloSources={siloSources[1]:Clone(),siloSources[2]:Clone()}
+			for _,item in landmarks:GetChildren() do item:Destroy() end
+			local windmillNames={"Windmill","Windmill Corner 2","Windmill Corner 3","Windmill Corner 4"}
+			for corner=1,4 do
+				local windmill=windmillSource:Clone()
+				windmill.Name=windmillNames[corner]
+				local turn=CF.Angles(0,(corner-1)*math.pi/2,0)
+				local transform=turn
+				for _,item in windmill:GetDescendants() do
+					if item:IsA("BasePart") then item.CFrame=transform*item.CFrame end
+				end
+				local rotor=windmill:FindFirstChild("Rotor",true)
+				local rest=rotor and rotor:GetAttribute("RestPivot")
+				if rest then rotor:SetAttribute("RestPivot",transform*rest) end
+				windmill.Parent=landmarks
+			end
+			local function boundsCenter(model,transform)
+				local minX,minY,minZ=math.huge,math.huge,math.huge
+				local maxX,maxY,maxZ=-math.huge,-math.huge,-math.huge
+				transform=transform or CF.new()
+				for _,item in model:GetDescendants() do
+					if item:IsA("BasePart") then
+						local cf,size=item.CFrame,item.Size
+						for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
+							local p=transform*(cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2))
+							minX,minY,minZ=math.min(minX,p.X),math.min(minY,p.Y),math.min(minZ,p.Z)
+							maxX,maxY,maxZ=math.max(maxX,p.X),math.max(maxY,p.Y),math.max(maxZ,p.Z)
+						end end end
+					end
+				end
+				return V.new((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2),minY
+			end
+			for slot=1,8 do
+				local source=siloSources[(slot-1)%#siloSources+1]
+				local silo=source:Clone()
+				silo.Name="Corn Silo "..slot
+				local farmFrame=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
+				local sourceCenter,sourceBottomY=boundsCenter(source)
+				local siloPosition=farmFrame*V.new(62-plots.Size,sourceCenter.Y-sourceBottomY,plots.EntryZ+2.5*plots.Size)
+				local targetYaw=math.atan2(siloPosition.X,siloPosition.Z)
+				local anchor=source:FindFirstChildWhichIsA("BasePart",true)
+				local sourceYaw=math.atan2(-anchor.CFrame.LookVector.X,-anchor.CFrame.LookVector.Z)
+				local rotation=CF.Angles(0,targetYaw+math.rad(360-150)-sourceYaw,0)
+				local rotatedCenter=boundsCenter(source,rotation)
+				local transform=CF.new(siloPosition-rotatedCenter)*rotation
+				for _,item in silo:GetDescendants() do
+					if item:IsA("BasePart") then item.CFrame=transform*item.CFrame end
+				end
+				silo.Parent=landmarks
+			end
+		end
+		for _,name in {"Windmill","Windmill Corner 2","Windmill Corner 3","Windmill Corner 4"} do
 			local windmill=landmarks:FindFirstChild(name)
 			local first=windmill and windmill:FindFirstChildWhichIsA("BasePart",true)
 			if first then
@@ -328,7 +385,7 @@ function Market.Extend(map, plots, api)
 			farm:SetAttribute("FarmFrame",f)
 			local landing=farm:FindFirstChild("Entry landing")
 			if landing then
-				local landingDepth=13.8+4*plots.Size+plots.EntryJoinOverlap
+				local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
 				landing.Size=V.new(11.4*1.5,.8,landingDepth)
 				landing.CFrame=f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap)
 			end
@@ -508,8 +565,9 @@ function Market.Build(map, plots, bins, api)
 		end
 		block("Counter",V.new(width,2.8,2),0,1.4,-2.3,colors.Wood,E.Material.WoodPlanks)
 		block("Countertop",V.new(width+.5,.28,2.3),0,2.82,-2.3,colors.Dark,E.Material.Wood)
+		local awningDepth,awningZ=recess and 5.6 or 4.3,recess and -.25 or -.9
 		for i=-5,5 do
-			block("Awning",V.new((width+1.32)/11,.24,4.3),i*(width+1.32)/11,6.2,-.9,i%2==0 and tint or colors.Trim,E.Material.SmoothPlastic)
+			block("Awning",V.new((width+1.32)/11,.24,awningDepth),i*(width+1.32)/11,6.2,awningZ,i%2==0 and tint or colors.Trim,E.Material.SmoothPlastic)
 		end
 		letters(block("Shop sign",V.new(width-.5,1.45,.38),0,5.15,-2.15,colors.Dark,E.Material.Wood,false),title,E.NormalId.Front)
 		local trigger = part(map,id,V.new(width-1,4,2),f*CF.new(0,2,-4.1),tint,E.Material.SmoothPlastic,false)
@@ -617,7 +675,7 @@ function Market.Build(map, plots, bins, api)
 		for _,x in {-6.05,6.05} do
 			part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.4*gateScale,0),colors.Dark,E.Material.Wood)
 		end
-		local landingDepth=13.8+4*plots.Size+plots.EntryJoinOverlap
+		local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
 		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap),colors.Stone,E.Material.Pavement)
 		local waiting=make(farm,"Model","Awaiting farmer",{})
 		local waitingFrame=f*CF.new(0,0,plots.EntryZ+plots.Size/2)

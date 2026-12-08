@@ -4,7 +4,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Crystal=require(script.Parent.CrystalModel)
 local Drinks={}
 local queued={}
-local attributes={TorchTool="Torches",EnergyDrinkTool="EnergyDrinks",BreadTool="Bread",TeleportCrystalTool="TeleportCrystals",SpannerTool="SpannerUses",SnowballTool="Snowballs",HotChocolateTool="HotChocolates",SuperBoostTool="SuperBoosts"}
+local attributes={TorchTool="Torches",EnergyDrinkTool="EnergyDrinks",BreadTool="Bread",CakeTool="Cake",TeleportCrystalTool="TeleportCrystals",SpannerTool="SpannerUses",SnowballTool="Snowballs",HotChocolateTool="HotChocolates",SuperBoostTool="SuperBoosts"}
 function Drinks.Equipped(player,kind)
  kind=kind or "EnergyDrinkTool"
  local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
@@ -31,9 +31,10 @@ function Drinks.Sync(player)
  local torch=kind=="TorchTool"
  local crystal=kind=="TeleportCrystalTool"
  local bread=kind=="BreadTool"
+ local cake=kind=="CakeTool"
  local snowball=kind=="SnowballTool"
  local sweet=kind=="SuperBoostTool"
- local retired=not Config.Features.Consumables and (bread or kind=="EnergyDrinkTool" or kind=="HotChocolateTool")
+ local retired=not Config.Features.Consumables and (bread or kind=="EnergyDrinkTool" or kind=="HotChocolateTool") or cake and not Config.Features.Cake
  local count=not retired and (not sweet or Config.Features.Crops) and (player:GetAttribute(attribute) or 0) or 0
  local backpack=player:FindFirstChildOfClass("Backpack")
  local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
@@ -61,6 +62,8 @@ function Drinks.Sync(player)
   elseif torch then handle:Destroy();cap:Destroy();require(game.ReplicatedStorage.Mining.TorchModel).Add(existing,CFrame.new(),true);require(script.Parent.TorchesService).BindTool(player,existing)
   elseif crystal then cap:Destroy();Crystal.Add(existing,handle,false)
   elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
+  elseif cake then
+   cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.CakeModel).Add(existing,CFrame.new(),.58,false)
   elseif snowball then
    cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.SnowballModel).Add(existing,CFrame.new(),1.05,false)
   elseif sweet then
@@ -95,15 +98,15 @@ function Drinks.Sync(player)
   end
   existing.Parent=backpack
  end
- existing.Name=(spanner and "Wrench uses ×" or torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or snowball and "Snowball ×" or sweet and "Super-boost ×" or kind=="HotChocolateTool" and "Hot chocolate ×" or "Energy drink ×")..count..(kind=="EnergyDrinkTool" and (" • "..Rules.DrinkCharges(player).."/4") or "")..(kind=="HotChocolateTool" and (" • "..Rules.CocoaSips(player).."/2") or "")..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
- existing.ToolTip=spanner and "Equip and use near your miner to repair it with carried or stored ores." or torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat to recover energy twice as fast for one minute." or snowball and "Face your target and press E or tap Throw. Costs 1 energy." or sweet and "Eat to move twice as fast for 2 minutes." or kind=="HotChocolateTool" and "Two sips per cup. Each sip restores up to 50 energy." or "Four uses per can. Each use fully restores energy."
+ existing.Name=(spanner and "Wrench uses ×" or torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or cake and "Cake ×" or snowball and "Snowball ×" or sweet and "Super-boost ×" or kind=="HotChocolateTool" and "Hot chocolate ×" or "Energy drink ×")..count..(kind=="EnergyDrinkTool" and (" • "..Rules.DrinkCharges(player).."/4") or "")..(kind=="HotChocolateTool" and (" • "..Rules.CocoaSips(player).."/2") or "")..(cake and (" • "..Rules.CakeCharges(player).."/3") or "")..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
+ existing.ToolTip=spanner and "Equip and use near your miner to repair it with carried or stored ores." or torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat for 1.5× energy recovery for one minute." or cake and "Three uses. Eat for 2× energy recovery for five minutes." or snowball and "Face your target and press E or tap Throw. Costs 1 energy." or sweet and "Eat to move twice as fast for 2 minutes." or kind=="HotChocolateTool" and "Two sips per cup. Each sip restores up to 50 energy." or "Four uses per can. Each use fully restores energy."
 end
  end
 end
 function Drinks.Equip(player,kind)
  kind=kind or "EnergyDrinkTool"
  local attribute=attributes[kind]
- if not attribute or not Config.Features.Consumables and (kind=="BreadTool" or kind=="EnergyDrinkTool" or kind=="HotChocolateTool") then return end
+ if not attribute or not Config.Features.Consumables and (kind=="BreadTool" or kind=="EnergyDrinkTool" or kind=="HotChocolateTool") or kind=="CakeTool" and not Config.Features.Cake then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute(attribute) or 0)<1 then return "There are none left in your bag." end
  Drinks.Sync(player)
  local backpack=player:FindFirstChildOfClass("Backpack")
@@ -117,7 +120,7 @@ function Drinks.Bind(player)
   if queued[player] then return end;queued[player]=true
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
- for _,name in {"SpannerUses","Torches","TeleportCrystals","TeleportOrbOneCharge","TeleportOrbTwoCharges","PendingTeleportCrystals","Bread","Snowballs","HotChocolates","SuperBoosts","CocoaOneSip","EnergyDrinks","DrinkOneUse","DrinkTwoUses","DrinkThreeUses","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
+ for _,name in {"SpannerUses","Torches","TeleportCrystals","TeleportOrbOneCharge","TeleportOrbTwoCharges","PendingTeleportCrystals","Bread","Cake","CakeOneUse","CakeTwoUses","Snowballs","HotChocolates","SuperBoosts","CocoaOneSip","EnergyDrinks","DrinkOneUse","DrinkTwoUses","DrinkThreeUses","PendingEnergyDrinks","PendingBread","BagCapacity","SecondBagLevel","SecondPouchOwned","SecondPouchRank","ProfileReady"} do player:GetAttributeChangedSignal(name):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA("IntValue") then value.Changed:Connect(update) end end

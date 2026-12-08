@@ -1,5 +1,7 @@
 Changes to bring back to Mining Valley
 
+- Optional `RebirthUnlocks` on shared upgrade definitions. ShopService checks the next rank server-side, and Shop.client displays and disables rebirth-locked ranks. Farm the Land configures the schedule; other games retain current behavior unless they opt in. Keep this as a shared-core change and backport only when requested.
+
 - Position touch actions around Roblox's live Jump button when a game enables crop controls (`src/core/UI.lua`, `src/core/Sprint.client.lua`). Farm puts its action northwest, Run north, and Purchase west of Jump; the helper leaves Jump itself in the Roblox-provided position.
 
 - Inset the gold equipped-item outline so the top and scrolling-frame edge sides stay visible (`src/core/ToolBar.client.lua`). Backported 28 November 2026.
@@ -15,3 +17,5 @@ Changes to bring back to Mining Valley
 - Share the responsive shop grid in UI.ShopGrid (src/core/UI.lua) so other shop screens can reuse the same tile layout.
 
 - Feature-aware tests (29 November 2026). tests/GameFeatures.ps1 reads Config.Features so runners skip, with a SKIP line, checks for systems a game has turned off. Mining Valley runs all of them unchanged. Shared harness edits: XPProfileHarness (SavedToolbelt, LegacyGems, CashMax-based wallet overflow), MinersAssertions (CashMax, exact below 2^53), SharedBinAssertions (spider legs fill the bag, bread level gate only when RequiredLevel>1), CommerceRulesAssertions (GemRankBasePrice), DeathChestAssertions/DebugLiveAssertions/ChecklistAssertions/TransactionsAssertions gates, and the RunCore/RunDeposits/RunToolbelt/RunTutorials/RunResidents/RunRobloxLeaderboard/RunQuests runners. Mining Valley already has the PowerShell 5.1 Split, NumberFormat and Lune ScaleTo fixes. Not needed for its suite to pass; bring across to keep the two test trees alike.
+
+Optional Cake support added to shared core for Farm the Land: requires `Config.Features.Cake=true` and `Config.FarmCake` in game Config. Core handles three-use wear, the timed recovery effect, cake tool model, inventory/bin/death-chest transfer and UI details. BaseConfig defaults Cake off, so other games remain unchanged. This change has not been pushed to roblox-core; backport the core files in its own commit before pushing the subtree.

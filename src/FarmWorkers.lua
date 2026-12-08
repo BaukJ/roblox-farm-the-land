@@ -30,6 +30,13 @@ local function hide(worker)
 	worker.Route=nil
 	worker.Target=nil
 	worker.Stop="Home"
+	worker.Destination=nil
+	worker.RouteOrigin=nil
+	worker.RouteOriginStop=nil
+	worker.ReturningToPool=nil
+	worker.RouteRejected=nil
+	worker.FarmPathStart=nil
+	worker.RouteHistory=nil
 end
 
 function Workers.Remove(runtime,id)
@@ -84,6 +91,7 @@ local function startRoute(runtime,worker,stop,target)
 	local boardBypass=Vector3.new(sideFront.X,hub.Y,leaderboardZ-2.5)
 	local bypass=approach.Z<leaderboardZ and math.abs(approach.X)<math.abs(boardBypass.X)
 	local route={}
+	local farmPathStart
 	-- Only trips to the Farmers doorway need the center stair landing.
 	local function marketPath()
 		local path={approach}
@@ -112,7 +120,9 @@ local function startRoute(runtime,worker,stop,target)
 		local path=marketPath()
 		for i=#path,1,-1 do table.insert(route,path[i]) end
 		table.insert(route,landing:PointToWorldSpace(Vector3.new(0,1,0)))
-		for _,point in farmPath(runtime,target) do table.insert(route,point) end
+		local fieldPath=farmPath(runtime,target)
+		farmPathStart=#route+1
+		for _,point in fieldPath do table.insert(route,point) end
 	elseif stop=="Sell" then
 		table.insert(route,sellFront)
 	else
@@ -122,9 +132,87 @@ local function startRoute(runtime,worker,stop,target)
 	end
 	worker.Route=route
 	worker.Index=1
+	worker.RouteOrigin=worker.Position
+	worker.RouteOriginStop=worker.Stop
+	worker.RouteHistory={worker.Position}
+	worker.FarmPathStart=farmPathStart
 	worker.Destination=stop
 	worker.Target=target
+	worker.ReturningToPool=nil
+	worker.RouteRejected=nil
 	worker.Marker:SetAttribute("Carrying",stop=="Sell")
+end
+
+local function redirectToPlot(runtime,worker,target)
+	local route,start=worker.Route,worker.FarmPathStart
+	if not route or not start or start>#route then return false end
+	local newPath=farmPath(runtime,target)
+	local common=0
+	local limit=math.min(#route-start+1,#newPath)
+	for index=1,limit do
+		if (route[start+index-1]-newPath[index]).Magnitude>.05 then break end
+		common=index
+	end
+	local reached=worker.Index-start
+	local redirected={}
+	local newPathStart
+	if common>0 and reached<common then
+		local through=start+common-1
+		for index=1,through do table.insert(redirected,route[index]) end
+		for index=common+1,#newPath do table.insert(redirected,newPath[index]) end
+		newPathStart=start
+	elseif common>0 then
+		for index=math.min(worker.Index-1,#route),start+common-1,-1 do
+			table.insert(redirected,route[index])
+		end
+		for index=common+1,#newPath do table.insert(redirected,newPath[index]) end
+		newPathStart=#redirected-(#newPath-common)+1
+	elseif reached==0 then
+		for index=1,start-1 do table.insert(redirected,route[index]) end
+		for _,point in newPath do table.insert(redirected,point) end
+		newPathStart=start
+	else
+		-- No shared field-route waypoint: backtrack only to the farm entrance, not through the market.
+		for index=math.min(worker.Index-1,#route),start-1,-1 do
+			table.insert(redirected,route[index])
+		end
+		for _,point in newPath do table.insert(redirected,point) end
+		newPathStart=#redirected-#newPath+1
+	end
+	worker.Route=redirected
+	local canKeepCurrentRoute=(common>0 and reached<common) or reached==0
+	worker.Index=canKeepCurrentRoute and worker.Index or 1
+	worker.FarmPathStart=newPathStart
+	worker.Target=target
+	worker.Destination="Plot"
+	worker.RouteRejected=nil
+	worker.Marker:SetAttribute("Carrying",false)
+	return true
+end
+
+local function returnToPool(worker)
+	if not worker.Route or worker.Destination~="Plot" then return end
+	local reverse={}
+	local origin=worker.RouteOrigin
+	local position=worker.Position
+	if position then table.insert(reverse,position) end
+	local history=worker.RouteHistory or {}
+	for index=#history,1,-1 do
+		local point=history[index]
+		if not reverse[#reverse] or (reverse[#reverse]-point).Magnitude>.05 then
+			table.insert(reverse,point)
+		end
+	end
+	if origin and (not reverse[#reverse] or (reverse[#reverse]-origin).Magnitude>.05) then
+		table.insert(reverse,origin)
+	end
+	worker.Route=reverse
+	worker.Index=1
+	worker.Target=nil
+	worker.Destination=worker.RouteOriginStop or worker.Stop
+	worker.ReturningToPool=true
+	worker.RouteRejected=nil
+	worker.FarmPathStart=nil
 end
 
 local function walk(runtime,worker,dt)
@@ -145,11 +233,19 @@ local function walk(runtime,worker,dt)
 		end
 		if travel+.001<delta.Magnitude then return false end
 		worker.Index+=1
+		local history=worker.RouteHistory
+		if history and (not history[#history] or (history[#history]-point).Magnitude>.05) then
+			table.insert(history,point)
+		end
 		budget-=travel
 	end
 	worker.Stop=worker.Destination
-	if worker.Stop=="Plot" then worker.LastPlot=worker.Target end
+	if worker.Stop=="Plot" and worker.Target then worker.LastPlot=worker.Target end
 	worker.Route=nil
+	worker.RouteOrigin=nil
+	worker.RouteOriginStop=nil
+	worker.FarmPathStart=nil
+	worker.RouteHistory=nil
 	return true
 end
 
@@ -181,7 +277,7 @@ local function roster(runtime)
 	return active,selected
 end
 
-function Workers.Step(runtime,dt,now,find,harvest,sell)
+function Workers.Step(runtime,dt,now,find,harvest,sell,striking,targetValid)
 	if not runtime.Map:FindFirstChild("FarmerHub") then return end
 	if not runtime.WorkerRay then
 		local ray=RaycastParams.new()
@@ -190,9 +286,41 @@ function Workers.Step(runtime,dt,now,find,harvest,sell)
 		ray.RespectCanCollide=true
 		runtime.WorkerRay=ray
 	end
+	if striking then
+		for id,worker in runtime.Workers do
+			if worker.Route then
+				if worker.Destination=="Sell" then
+					if walk(runtime,worker,dt) then sell(runtime,id) end
+				elseif worker.Destination=="Home" then
+					if walk(runtime,worker,dt) then hide(worker) end
+				else
+					worker.Route=nil
+					worker.Target=nil
+					worker.Destination=nil
+					startRoute(runtime,worker,"Home")
+				end
+			elseif worker.Stop~="Home" then
+				startRoute(runtime,worker,"Home")
+			else
+				hide(worker)
+			end
+		end
+		return
+	end
+	for _,worker in runtime.Workers do
+		if worker.Route and worker.Destination=="Plot" and worker.Target and targetValid
+			and not targetValid(runtime,worker.Target,now) then
+			worker.Target=nil
+			worker.RouteRejected=true
+		end
+	end
 	for id,worker in runtime.Workers do
-		if worker.Route and walk(runtime,worker,dt) then
-			if worker.Stop=="Plot" then
+		if worker.Route and not worker.RouteRejected and walk(runtime,worker,dt) then
+			if worker.ReturningToPool then
+				worker.ReturningToPool=nil
+				worker.Destination=nil
+				if worker.Stop=="Home" then hide(worker) end
+			elseif worker.Stop=="Plot" then
 				harvest(runtime,id,worker.Target,now)
 				worker.Target=nil
 			elseif worker.Stop=="Sell" then
@@ -214,6 +342,12 @@ function Workers.Step(runtime,dt,now,find,harvest,sell)
 		if not worker then
 			worker={Definition=definition,Stop="Home"}
 			runtime.Workers[id]=worker
+		end
+		if worker.RouteRejected then
+			local target=find(runtime,now)
+			if not target or not redirectToPlot(runtime,worker,target) then
+				returnToPool(worker)
+			end
 		end
 		if worker.Route then continue end
 		if runtime.Data.FarmerSales[id] then

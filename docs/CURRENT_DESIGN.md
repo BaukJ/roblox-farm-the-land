@@ -87,6 +87,22 @@ Reward days: Coins1/6/10/15/20/24; XP2/8/13/17/23; three bread3/9/16/22; one thr
 
 Current as of 2026-10-28. This consolidates the user's decisions; earlier chat ideas are superseded where they conflict. Read PROGRESSION_LOGIC.md and ECONOMY.md for balance constraints and numbers.
 
+## Food at the Items stall (8 December 2026)
+
+The Food submenu shows item details: Bread has one use and grants 1.5× energy recovery for one minute; Energy drinks instantly restore full energy and have four uses; Cake unlocks at three rebirths, costs 10,000 coins, has three uses and grants 2× energy recovery for five minutes. Bread and Cake recovery effects cannot overlap or refresh one another. Each cake occupies one Bag space; remaining uses and active recovery time are saved. Cake is a strawberry-and-cream cake in the shop preview and when equipped.
+
+## Farm crop GrowLevel ranges (8 December 2026)
+
+Each crop has a configured minimum and maximum plot level for planting. Terraces1–20 display as levels0–19. Bushes and saplings allow levels0–19. The grain ranges are: Wheat through Rice0–19; Millet and Corn2–19; Sorghum3–19; Teff, Quinoa and Amaranth4–19; Golden corn8–9; Sun rice8–19; Moon millet9–19; Crimson Spelt10–19; Opal Sorghum12–19; Dragon Amaranth15–19. Candy crops use their crop category's range. Planting an existing crop is unaffected; trying to plant it beyond its range gives its valid level range.
+
+## Farm plot purchase prices (8 December 2026)
+
+The first level0 tile costs100 coins; the first tile on each higher level costs10× the previous level's first tile. The first level4 tile therefore costs1,000,000 coins. Later tiles on a level become progressively more expensive, with the increase adjusted on wide levels so the next level never starts cheaper than the previous level ended. Plot prices cap at1e33, the Farm wallet limit.
+
+## Farm market stall roofs (8 December 2026)
+
+The recessed Upgrades and Items stalls have continuous awnings that reach the rear stone wall with a slight overlap. The open Buy and Sell stalls retain their shorter awnings.
+
 ## Identity and direction
 
 New profiles participate in a server-validated one-time Roblox onboarding funnel. It begins with profile readiness, first pickaxe purchase, first successful ore mining and first ore sale, then follows the starter checklist through mining and selling 40 Copper. Saved progress carries across rejoins. Profiles without the onboarding marker and admin, Studio and reset activity are excluded. Analytics is observational and cannot change rewards, permissions or transactions.
@@ -151,7 +167,7 @@ Mining Valley is a readable, attractive mountain-village mining/automation game.
 - Energy starts at100; 45 Endurance ranks add 20 each, up to1,000, starting at player level6 and finishing at player level199. Existing saves convert once to the lowest new rank that preserves their energy capacity. Running drains1.25/s while moving. Base recovery.1/s after a one-second delay; twenty Recovery ranks reach approximately3.65/s at player level200. Existing recovery ranks convert two-for-one so their rate is preserved. Village benches multiply recovery by10; the rough stone bench in room3 multiplies it by2, but omit that detail from the temple upgrade description.
 - Temple unlocks are staggered around existing pickaxe, machine and storage unlocks, leaving at least one unlock at every player level2–200. Run prices grow1.6× per rank, Endurance about 1.349× and Recovery1.75×. Endurance's last rank costs262,144,000 coins; temple and bag categories retain64 Diamond at their final rank; warehouse now requires128 Diamond at rank20.
 - Exhaustion stops running; at least 20 energy is needed to clear exhaustion. Release/cancel, loss of focus, character removal and entering a shop clear held running input. Sitting must not strand running in a stale toggle state.
-- Energy resets on respawn and is not saved. Admin +10,000 energy is additive, can exceed the normal cap, and must not be clamped away during regeneration.
+- Energy is preserved on respawn. Admin +10,000 energy is additive, can exceed the normal cap, and must not be clamped away during regeneration.
 
 ## Shops and interfaces
 
@@ -306,7 +322,7 @@ Every one of the22 material tiers has a unique pickaxe silhouette and contrastin
 
 The item shop refreshes existing cards after purchases instead of rebuilding the scroll. Pending pickup cards update their count/visibility in place. Successful payments, bread purchases, confirmed developer-product receipts and newly verified prompted passes play a short purchase chime; rejected/cancelled/retried receipts do not. Background music defaults to1.20 gain at the slider midpoint (doubled from0.60); the slider runs from off at the left to2.40 at the right. Effects retain their own levels.
 
-Save exact authoritative energy and exhausted-recovery state. Joining restores these before enabling gameplay and preserves them through initial character setup. No offline refill; zero stays zero. Legacy saves without energy start full at their owned maximum; ordinary death respawns/admin resets still refill. Finite saved admin bonus energy is retained.
+Save exact authoritative energy and exhausted-recovery state. Joining restores these before enabling gameplay and preserves them through initial character setup and ordinary death respawns. No offline refill; zero stays zero. Legacy saves without energy start full at their owned maximum; admin resets still refill. Finite saved admin bonus energy is retained.
 
 ## First-interaction tutorials (28 October 2026)
 
@@ -345,7 +361,7 @@ Players show their XP-derived level above their heads, including after level cha
 
 ## Village leaderboard
 
-One wooden village notice board carries All time and Server lists, each showing the top five with larger text on the existing parchment. When the viewer is outside the top five, a thick divider follows fifth place and a personal row shows their actual rank; no ordinary sixth-place row is shown. An all-time viewer beyond the fetched snapshot has an unknown rank (—), never a fabricated sixth place. The board sits two studs lower on shorter posts. The first column shows actual ranks; the server’s first three use drawn gold, silver and bronze crowns. Rows show username, XP-derived level and current gold balance, formatted with the existing three-significant-figure compact money formatter. Ranking uses current wallet balance, never total earnings or a historical maximum; spending can lower a rank. Server rows update while playing. All-time rows include offline players using their most recently saved wallet; existing players enter the new index after their next successful save. Global scores refresh periodically, so other servers can take a short time to catch up. Studio previews never access the live leaderboard or live profiles.
+One wooden village notice board carries All-time earnings and Server earnings lists, each showing the top five with larger text on the existing parchment. Server earnings rank each player's sales in the current rebirth and reset on rebirth; all-time earnings add every player and farmer sale and persist across rebirths. The popup labels these rules below each tab. When the viewer is outside the top five, a thick divider follows fifth place and a personal row shows their actual rank; no ordinary sixth-place row is shown. An all-time viewer beyond the fetched snapshot has an unknown rank (—), never a fabricated sixth place. The board sits two studs lower on shorter posts. The first column shows actual ranks; the server’s first three use drawn gold, silver and bronze crowns. Rows show username, rebirth count and earned coins, formatted with the existing compact money formatter. Server rows update while playing. All-time rows include offline players using their most recently saved earnings; global scores refresh periodically, so other servers can take a short time to catch up. Studio previews never access the live leaderboard or live profiles.
 The leaderboard popup scrolls through every player in the server list and every row in the all-time snapshot (up to 50 saved entries plus online players). It highlights the viewer and marks ranks beyond the reliable all-time cutoff with a dash. Bench browsing requires a click or tap on visible destination scenery.
 
 
@@ -433,12 +449,59 @@ The coin balance opens the gold chest offers; both small and large chests can be
 
 ## Farm action controls and upgrade pacing (5 December 2026)
 
-Farm keeps the existing action-control style: the rounded text button on desktop and Roblox's built-in touch button on mobile. Hold Harvest, Plant or Water to keep that mode across fields and repeat as the action becomes possible, including after a crop changes state; releasing stops it immediately. The control stays muted when no action mode is available. Plot purchase and rock clearing use a separate contextual button below the Run control.
+Farm keeps the existing action-control style: the rounded text button on desktop and Roblox's built-in touch button on mobile. Hold Harvest, Plant or Water to keep that mode across fields and repeat as the action becomes possible, including after a crop changes state; releasing stops it immediately. Harvesting and watering work from any plot occupied by that crop, including large bushes and trees. The control stays muted when no action mode is available. When a plot can be bought or a boulder cleared, the same action control changes to Buy Plot or Clear. Its coin or gem price stays below the control.
+
+Walking over any planted crop shows its produce name directly below the Energy bar, in matching text size and without a background. Grain names use the crop name (such as Wheat or Dragon Amaranth), rather than the seed-bag name.
+
+Field grains keep distinct head shapes and use crop-specific height, density and color. Corn grows as a tall, thick stalk with a few large ears; millet stays shorter and compact with smaller copper-colored heads.
+
+Grain seed prices and per-item sale prices use at most two significant figures; the first four grains stay near their previous values. The buy-to-sell gap grows by tier: Sorghum sells for 250k, so roughly 100 Sorghum items buy Teff, and each later grain takes more sales to buy its successor. Bush and tree prices are unchanged.
+
+The permanent farm action control has no label when the current tile cannot be harvested, planted or watered. On desktop it contracts to a muted grey circle; on touch the built-in action button has no title and remains visually inactive. Holding a farm action preserves that mode across unsupported tiles, and its title/highlight returns when a matching action becomes available. Notifications use at least16px text on narrow screens and20px on wider screens. Each completed tutorial action shows a gold notice naming the next checklist action; completing the last step points to the watering-can reward.
+
+The Plant action is only shown over an owned, empty plot. The HUD Rebirth shortcut fills a gold border clockwise as current-rebirth earnings approach the next token, then resets to an empty border when that token is earned and begins filling toward the following token. It shows the available token award beneath “Rebirth” using three significant figures.
+
+The Farmer control matches the farm action control: a rounded desktop button and a circular touch button beside Jump. Its blue assigned state matches the blue outline drawn around every outer edge of the crop's full plot footprint.
 
 Run speed can be limited from 25% to 100% in 5% steps. It defaults to 100%, cannot reduce movement below walking speed, and is saved with the player's settings. Upgrade prices rise exponentially: the last Endurance and Recovery ranks cost about 1e23 and 1e22 coins, the last bag rank about 1e24, and the top Run rank about 2e29. This keeps the final Endurance/Recovery and bag ranks within the upper regular-tree range; top Run is priced around the Eclipse Tree.
 
+## Farmer salaries
+
+Each hired farmer costs one fifth of their tier's rounded first hire price every five online minutes. The total salary is shown in the Farmers shop; a faint green bar drains behind it until the next charge. Each hire price shows its added salary. Salary ranks in the Farmers section of the Rebirth Shop reduce every farmer's salary by5% each, up to50% at rank10; these ranks survive rebirth. Farmer Feed sale and crop-depletion notices stay for10seconds; salary notices stay for30seconds. If the player cannot cover the full salary, no coins are taken, workers turn back and stop, and a red Farmer Feed notice stays until a full salary can be paid. Workers already walking to Sell may complete that trip. Once the full wage is affordable, it is deducted and workers resume. No wages accrue while the player is offline.
+
+Farmers can be assigned to grains, bushes and fruit trees; standing anywhere over a multi-tile crop selects its anchor field. Grain farmers keep replanting as before. Bush and tree farmers harvest through the last fruit, sell it, clear the field and assignment, then show an orange “Crop depleted: [crop name]” notice. They do not replant depleted bushes or trees. Candy crops and Gem trees cannot be assigned.
+
+When at least one Farmer is hired, standing on an eligible crop shows the contextual Farmer button. Holding it sets that crop and each eligible crop crossed while walking to the initial crop's opposite assigned state. Already-matching fields stay as they are. Assigned crops have a blue outline on their anchor field; empty or unsupported fields do not change.
+
+Farmers recheck their assigned target while traveling. If it is harvested or unassigned before arrival, they release the reservation and are offered another ready crop in speed order. Their route redirects through any shared farm waypoints; if a different farm branch is needed, they backtrack only to the farm entrance instead of returning through the sell shop. With no work available, they retrace their traveled waypoints to their previous station and return to base if needed.
+
 ## Farm terrace layout (5 December 2026)
 
-Farm plot IDs are numeric and encode the terrace in the thousands place, with up to 999 plot numbers per terrace (for example, 1001 is plot 1 on terrace 1). Purchase order is stored separately from the plot ID. The first two terraces are two rows deep; the following original layout shifts forward by two rows. Its last four terraces are divided into eleven rising sections: the first is split in half, while each of the final three has a seven-tile-wide middle section and four rows of depth. Trees can overlap their anchor terrace and one terrace above or below, but not reach a terrace two or more levels away. The first ledge starts two plot lengths farther from each entrance sign, with a paved approach reaching it.
+Farm plot IDs are numeric and encode the terrace in the thousands place, with up to 999 plot numbers per terrace (for example, 1001 is plot 1 on terrace 1). Purchase order is stored separately from the plot ID. The first two terraces are two rows deep; the following original layout shifts forward by two rows. Its last four terraces are divided into eleven rising sections: the first is split in half, while each of the final three has a seven-tile-wide middle section and four rows of depth. Trees can overlap their anchor terrace and one terrace above or below, but not reach a terrace two or more levels away. The first plot row starts at local Z=52 from each entrance sign, with a paved approach reaching and overlapping the row slightly.
 The hill's upper bands widen only at their ledge boundaries, never partway along a ledge. Windmills sit 32 studs beyond the outer plot edge along their diagonal approach; the square meadow and invisible boundary expand to keep the full models on the ground.
 The square meadow and invisible boundary extend at least five 8-stud tiles beyond the farm edge and grow farther if needed to keep all landmark parts on the ground.
+
+## Rebirth and crop upgrades (7 December 2026)
+
+The HUD Rebirth button opens the rebirth page with side-by-side Rebirth and Super Rebirth choices. Super Rebirth doubles the current token award for 1,000 Gems; its gem cost appears on the first line and its doubled token award beneath. Either choice opens a confirmation page before committing. The Rebirth Shop presents crop, Farmer, Shops and Upgrades cards in grids. The Shops category unlocks at 5 rebirths and Upgrades unlocks at 10; locked categories remain visible with their requirement and cannot be opened or purchased. Upgrades contains Starting Coins, Grow Speed and Harvest Speed. Starting Coins adds 10 coins to the next farm's starting balance, from 10 up to 100; token prices start at 1 and double each rank. Global Grow and Harvest Speed add one percentage point per rank, to +20% each. Their Rebirth Token prices start at 10 and double per rank. All three ranks stay through rebirth. The menu content has left and top padding so card borders remain visible.
+
+Each non-candy crop has Price, Yield, Grow Time, Harvest Time and Extra Harvest upgrades. Grow Time and Harvest Time reduce their base duration by 5 percentage points per rank, up to 50% at rank 10. Each rank costs the same as the matching crop's Yield rank. New plantings and regrowth use the saved ranks, and buying a time rank shortens the relevant timer on an existing crop when that stage is still in progress. Global speeds also apply to every crop. In crop details, Grow Time and Harvest Time sit below Price and Yield; Extra Harvests spans the full width at the bottom. Time upgrades show one current-to-next duration pair; durations below 10 seconds show one decimal place.
+
+The farm keeps a saved, lifetime harvest count for each crop type. Each successful harvest action adds one, whether it was performed by the player or a farmer; the count is independent of how many items that harvest produced. It is not displayed in the UI, survives rebirth, and clears only with a full Farm progress reset.
+
+## Rebirth gates (8 December 2026)
+
+Crop shop tiers require rebirths, checked when buying seeds/saplings and again when planting: grains start with Sorghum at 1 rebirth, bushes with Blackberry at 2, and trees with Apple at 3. Each next crop in that category adds the next increasing step: +1, +2, +3, and so on. This gives grains 1, 2, 4, 7, 11, 16, 22…; bushes 2, 3, 5, 8…; and trees 3, 4, 6, 9… . Locked crop cards show their rebirth requirement.
+
+Coin upgrades also require rebirths. One Bag Capacity rank and one Run rank are available at zero rebirths; their remaining 103 ranks, plus Endurance and Recovery, are distributed across rebirths 1–200 so a new rank becomes available roughly every one or two rebirths. The second Bag upgrade track remains Gem-based and ungated.
+
+## Farm item shop (8 December 2026)
+
+The Items stall opens to two categories: Watering Cans and Food. Watering Can cards keep their existing info panels. Food contains Bread and Energy Drinks, each with an (i) details panel. Item shop cards show the item picture at the top and the name and price along the bottom, leaving the top-right information button clear of text. Bread's card reads “Bread (2x faster energy recovery)”.
+## Farm landmarks (6 December 2026)
+
+Four windmills stand at the pasture's outer corners. Each of the eight farms has one silo to its right, well clear of ledge 3, at local X=62 relative to its farm. Each silo uses the 150° anticlockwise bearing from its inward-facing direction.
+
+## Farm tips
+
+The Tips button sits below the candy-cane balance. Tips unlock from lifetime earnings, so players can receive a tip after rejoining even if they crossed its earnings threshold before it was added. Each tip has a permanent ID and an earnings threshold; only dismissed IDs are saved. Adding a new ID makes it unread for players who already meet its threshold. Unread tips appear first in gold, and each has its own Dismiss button; opening or closing the list does not mark tips read. The Jingles tip appears only during SnowSeason and is hidden again when the season ends. Tip eligibility is calculated on join, when player or farmer sales increase lifetime earnings, and when SnowSeason changes; it does not poll or track individual gameplay events.

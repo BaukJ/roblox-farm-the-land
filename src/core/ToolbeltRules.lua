@@ -9,6 +9,7 @@ if Farm then
  -- Energy supplies, where the game has them.
  if Config.Features.Energy and Config.Features.Consumables then
   for _,key in {"Bread","EnergyDrinks","HotChocolates"} do table.insert(Belt.Supplies,key) end
+  if Config.Features.Cake then table.insert(Belt.Supplies,"Cake") end
  end
 end
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end

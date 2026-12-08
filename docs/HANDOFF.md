@@ -1,3 +1,127 @@
+## 8 December 2026 - Close rear gaps on market stall roofs
+
+The recessed Upgrades and Items stalls have longer awnings that reach and slightly overlap their rear stone walls. The open Buy and Sell stalls keep the shorter awning. `Build.ps1`, the direct `BakedFarmMarket.luau` check, Studio visual/native rear-edge checks and `git diff --check` passed. `RunFarm.ps1` remains blocked by its unrelated farmer-price assertion at `FarmRules.luau:105`. No save or publication.
+
+## 8 December 2026 - Farm plot purchase curve
+
+Tile prices now start at100 coins on level0 and increase tenfold per level, making the first level4 tile1,000,000 coins. Later tiles rise by up to6.5% each; wide terraces adjust that rate to keep the price below the next level's first tile. The ceiling matches Farm's1e33 wallet limit. `RunCore.ps1`, `Build.ps1` and `git diff --check` passed. No Studio review or publication.
+
+## 8 December 2026 - Item Shop card layout
+
+The Farm Items stall uses taller cards with centered pictures at the top and item names/prices along the bottom; information buttons remain in the top-right clear of text. The shared layout is also applied to Mining Valley's item shop. Build and RunCore passed in both repositories. Farm the Land was synced to Studio and visually checked on the desktop shop view; the mobile simulator check remains unverified. Mining Valley was not open in Studio.
+
+## 8 December 2026 - Per-crop harvest totals
+
+Farm saves now keep one lifetime count per crop ID, incremented once per successful harvest action whether the player or a farmer performs it. Counts are not displayed and persist through rebirth; a full Farm progress reset clears them. Older saves start with empty counts. `RunCore.ps1`, `Build.ps1` and `git diff --check` passed; Studio visual review is not applicable.
+
+## 8 December 2026 - Rebirth Shop category gates
+
+The Rebirth Shop's Shops category unlocks at 5 rebirths and Upgrades at 10. Locked category cards show the requirement and cannot be opened. Server purchase handlers enforce both gates. `Build.ps1` and `git diff --check` passed; no Studio visual review or publication.
+
+## 8 December 2026 - Crop GrowLevel planting ranges
+
+Farm Config now attaches a `GrowLevel` minimum and maximum to every crop, based on its category and per-grain overrides. The first terrace displays as Level 0 and the top as Level 19; a left-aligned Level label appears beside the current crop under the energy bar while standing on a field. Planting checks the anchor plot's displayed level server-side and reports the valid range when a crop cannot grow there. Existing crops remain in place. `Build.ps1` and `git diff --check` passed; no Studio visual review or publication.
+
+## 8 December 2026 - Crop boost times in info cards
+
+Crop info cards now show the active Grow time and Ripen time when either the matching crop upgrade or global speed upgrade applies. The base time is struck through beside the boosted time, and open cards refresh when either rank changes. Build and diff checks pending; no Studio visual review or publication.
+
+## 8 December 2026 - Crop progress bar transparency
+
+Crop growth bars now use slightly transparent track and fill layers while keeping their existing stage colours and ready pulse. `Build.ps1` and `git diff --check` passed; no Studio visual review or publication.
+
+## 8 December 2026 - Food stats and cake
+
+Farm Bread now grants 1.5× energy recovery for one minute and its details list one use. Energy drink details show four uses and Instant duration. Added Cake for 10,000 coins at three rebirths: three uses, 2× recovery for five minutes. The Food stall uses a decorated strawberry-and-cream cake model in its shop preview and equipped tool. Uses are saved and preserved through lost bags/shared bins; active recovery duration is saved. The shared-core addition is optional and off by default in other games; see `TO-BE-BACKPORTED.txt`. `Build.ps1` and `git diff --check` passed. No Studio visual review, draft save or publication.
+
+## 8 December 2026 - Item shop categories and supply details
+
+Farm's Items stall now opens to Watering Cans and Food submenus. The Food submenu shows Bread and Energy Drinks with (i) details; Bread is labelled “Bread (1.5x faster energy recovery)”. `Build.ps1` and `git diff --check` passed; Studio visual review was not run. No draft save or publication.
+
+## 8 December 2026 - Rebirth gates for crops and coin upgrades
+
+Farm crops now have server-checked rebirth requirements: Sorghum starts at 1, Blackberry at 2 and Apple at 3; each category then increases by triangular steps. Buying and planting both check the requirement, and locked crop cards show it. Bag and Run rank 1 remain available at zero rebirths; the other 103 Bag, Run, Endurance and Recovery ranks are spread across rebirths 1–200, making a new rank available roughly every one or two rebirths. The second Gem bag is unchanged. `Build.ps1` and `git diff --check` passed; Studio visual review and live play were not run. No draft save or publication.
+
+## 7 December 2026 - Harvest and Water across crop footprints
+
+Harvest and Water requests now resolve from any occupied plot back to that crop's anchor, even when the anchor is beyond the normal action radius. This matches the existing client availability check and lets large bushes and trees be harvested or watered from anywhere on their footprint. `Build.ps1` passed; no draft save or publication.
+
+## 7 December 2026 - Admin money and rebirth earnings
+
+The Farm admin Money action now grants the wallet coins and adds the same amount to saved current-rebirth earnings. This makes the +1no admin grant count toward rebirth eligibility; it is not added to all-time crop sales. `Build.ps1` passed; no draft save or publication.
+
+## 7 December 2026 - Unified farm purchase action
+
+Removed the separate Buy/Clear control. The existing action button now activates and highlights for Buy Plot or Clear and handles the same hold-to-repeat requests; the contextual coin/gem price remains under that button. `Build.ps1` passed; Studio visual review remains pending. No draft save or publication.
+
+## 7 December 2026 - Plant action availability and Rebirth progress
+
+The Plant action is available only on owned plots with no crop or rock, checked through both occupancy and crop-anchor state. The HUD Rebirth shortcut fills a gold border clockwise with current-rebirth earnings; its segments are centered within the button bounds. It becomes fully outlined at eligibility and displays the token award below “Rebirth” to three significant figures. `Build.ps1` passed. Studio visual/runtime review remains pending; no draft save or publication.
+
+## 7 December 2026 - Hold to buy plots and clear rocks
+
+The purchase action now queues nearby buyable plot IDs or clearable rock keys while held, supporting mouse, keyboard and touch input. Each target is attempted once per hold; the server checks the specific plot/rock and proximity before charging. `Build.ps1` passed. In-Studio hold and touch play checks remain pending; no draft save or publication.
+
+## 7 December 2026 - Bush fruit contact and detail
+
+Reviewed temporary previews of all 17 bushes. Farm crop visuals now tuck each fruit group into the foliage, lift it slightly, and add a visible green fruiting stem and small leaf collar. Currant and elderberry groups keep a lower hanging placement, and each collar takes a subtle tint from its fruit. `Build.ps1` passed and the temporary Studio preview was removed. Visual review covered full-grown Edit-mode models; live growth-stage presentation remains unverified. No draft save or publication.
+
+## 7 December 2026 - Preserve energy on death respawn
+
+Character setup now reinitializes sprint state from the current authoritative energy and exhaustion values for both the first spawn and later respawns. Ordinary death respawns no longer refill energy; admin gameplay reset remains a full refill. `Build.ps1` passed. Studio respawn behavior was not checked; no draft save or publication.
+
+## 7 December 2026 - One more tile on the farm approach
+
+The first plot row moved out by one 8-stud tile, and the paved entrance landing grew with it to keep a continuous join. The entry starts at local Z=52. Farm build passed; Studio floor/collision review remains unverified; no draft save or publication.
+
+## 7 December 2026 - Silos two tiles opposite the prior move
+
+Each silo moved two plot tiles opposite the previous move, ending one tile beyond the original position in the requested direction. Their inward offset and orientation remain the same. Farm build pending; Studio floor/collision review remains unverified; no draft save or publication.
+
+## 6 December 2026 - Local run response and silo move
+
+Run speed and animation now predict immediately on the client, while server sprint requests still account for energy. Each Farm silo moved three tile widths inward from the pasture edge, retaining its orientation and side offset. Both game builds passed. Studio floor/collision and touch review remain unverified; no draft save or publication.
+
+## 6 December 2026 - Earnings leaderboard
+
+The Farm leaderboard now ranks current-rebirth sales on Server and lifetime player/farmer sales on All-time. `AllTimeEarned` is saved in FarmSave and accumulates across rebirths; the server score continues to use `RebirthEarned` and clears on rebirth. A separate `FarmTheLand_Earnings_v1` ordered store avoids mixing the old wallet-balance scores with earnings. Ordered scores compress the very large Farm totals for sorting; leaderboard rows show the full saved or live totals. The popup tabs read “Server earnings” and “All-time earnings” with their respective rebirth-reset notes. Build passed. Studio visual review is pending because the open place still has old scripts and the Studio window could not be activated for Rojo sync; no save or publication.
+
+## 6 December 2026 - Rojo port conflict guidance
+
+Stopped the Farm Rojo server on port 34873. `SyncStudio.ps1` now checks for an existing listener before starting, reports its process and command line, and prints a PID-specific `Stop-Process` command; the same guidance is included for a bind failure after preflight. Conflict behavior and script parsing verified with a temporary local listener. Port 34873 is clear; the server remains stopped.
+
+## 6 December 2026 - Silos one tile closer to the center
+
+The owner specified a 150° anticlockwise bearing from the inward-facing direction, viewed from above. The yaw is encoded as `360° - 150°` (210°). The changed angle caused some silo base corners to touch raised plots, so their local X is 62 (one stud sideways from X=63) to keep the footprint clear. `Build.ps1` and `tests/RunFarm.ps1` pass. Studio Edit received the Rojo source and landmark refresh; all eight angles and positions match, nine floor rays per silo hit flat ground at Y=-0.12, and a close view confirms the requested orientation. Farm Rojo is stopped and port 34873 is clear. No draft save or publication.
+
+## 6 December 2026 - Silos one tile closer to the center
+
+The silos moved one local-Z tile inward from the pasture edge. That position clipped a raised plot, so their local X is 63 (one stud from the requested X=64 line) to keep the whole base on the flat pasture; nine Studio floor rays per footprint hit flat pasture at Y=-0.12. This keeps them 15 studs farther left than the earlier X=48 position. `Build.ps1` and `tests/RunFarm.ps1` pass. The machine locked before the final Rojo sync and visual check; no draft save or publication. Farm Rojo is stopped and port 34873 is clear.
+
+## 6 December 2026 - Corrected silo direction and angle
+
+The owner asked for the silos to go much farther left in the same direction as the last move. Their local X is now 64 (16 studs farther), while keeping the 180° turn. Floor checks showed one corner touching a raised plot, so they are also moved one tile outward; all nine points in that footprint now rest on pasture ground. Build/tests and final Studio view are pending. No draft save or publication.
+
+## 6 December 2026 - Corrected silo direction and angle
+
+The first follow-up moved each silo to the wrong side. Their center is now at local X=48, six studs to the opposite side of the earlier X=42 position, beside ledge 3. Each silo is turned 180° from the previous X=36/30° orientation. `Build.ps1` and `tests/RunFarm.ps1` pass. Studio Edit received the current Rojo source and the FarmMarket refresh command; nine native floor rays per silo all hit ground at Y=-0.12. A close Studio view confirmed the revised placement. Farm Rojo was stopped and port 34873 is clear. Studio is not saved and nothing was published.
+
+## 6 December 2026 - Silo position and angle
+
+FarmMarket places each silo 6 studs toward its farm's ledge from the prior center (local X=36), beside ledge 3, and turns it 90° anticlockwise from the prior orientation (net 30° clockwise from facing inward). `Build.ps1` and `tests/RunFarm.ps1` pass, including all eight centers, angles and ground contact. Studio Edit source was synced and refreshed; a close view confirms the silos beside the hill. Native Studio floor rays at nine points per silo hit plot or pasture ground, with every silo's lowest part at Y=0. Studio remains unsaved and the temporary Farm Rojo process will be stopped. No draft save or publication.
+
+## 6 December 2026 - Farm action state and tutorial notices
+
+The farm action control is blank and non-interactive when the current tile has no Harvest, Plant or Water action; desktop uses the existing button style collapsed to a muted circle, while a held mode remains active internally. On touch, the built-in action title is blank in this state and its control is grey. Toast text is 16px on narrow screens and 20px on wider screens. Advancing the tutorial shows a gold next-step notice, ending with the watering-can claim. Build and `tests/RunFarm.ps1` pass. Studio Edit source matched the repo; an iPhone 17 Pro landscape play preview confirmed the enlarged gold notice and empty action state. Studio was returned to its default viewport. No draft save or publication.
+
+## 6 December 2026 - Farm silo offset and rotation
+
+The eight silos remain beside ledge 3 on the right of their farms, shifted two studs toward the hill center and rotated 120° clockwise from their prior center-facing orientation. `Build.ps1` and `RunFarm.ps1` pass. Studio Edit was refreshed and checked from above; no draft save or publication.
+
+## 6 December 2026 - Four corner windmills and farm silos
+
+Farm landmark refresh now normalizes older places to four windmills, one at each pasture corner, and one silo beside the right side of each of the eight farms around ledge 3. Each silo entrance faces the market and its base meets the pasture floor. Refresh is repeat-safe. Build and RunFarm checks pass; the existing Studio Edit session was refreshed and a top-down view confirmed all four corners and eight silos. No draft save or publication.
+
 ## 6 December 2026 - Farm reset, guidance arrows and entrance path
 
 The farm tutorial resolves its starter plot from the current plot ID table, so arrows continue after the buy step. The admin reset button remains open while the server resets and re-enables when the server replies. The farm approach is two more 8-stud tiles longer: the first plot edge is at local Z=44 and the paved landing overlaps that row slightly to keep the floor continuous at the join. Farm and core checks pass; a Studio preview confirmed arrows after the buy step and native floor rays across every entrance and landing-to-plot join. No live reset or publication.
@@ -1616,3 +1740,88 @@ RunFarm, RunCore and Build passed. Source synchronization into the existing Farm
 - Farm rebirth awards use `floor(1 + log(earned / 10m) / log(1.1))` with no artificial earned-coins or token ceiling. The 1e33 wallet limit bounds a single award at about 629 tokens.
 - Farm-specific shop tier scaling is 1.475× per crop tier. The first Price and Yield ranks on Dragon Amaranth are 502 tokens each; its first Harvest rank is 2,510; the Eclipse Tree's first Price rank is 741. Rebirth offers a normal award or 2× for 1,000 Gems. Formula and shop tuning live in `src/FarmRebirthRules.lua`, leaving the shared core unchanged.
 - `tests/RunFarm.ps1`, `tests/RunCore.ps1`, and `Build.ps1` pass. The new module is shared through `ReplicatedStorage.Mining`; the existing Studio place synced successfully. A local preview showed 450 normal / 900 doubled tokens for 40 septillion earned. No rebirth button was triggered, no Studio save was made, and the place was not published.
+
+## 7 December 2026 - Farm tips
+
+- Added a Tips button beneath the candy-cane balance, styled like Daily Quests. It pulses and shows an unread count while tips are new. Its scrollable popup puts unread tips first in gold; each tip has a Dismiss button, and simply opening or closing the list does not mark tips read.
+- Tips unlock from lifetime earnings, including farmer sales. Eligibility is recomputed at join and when earnings change. Read IDs are saved in FarmSave, while release state is derived from each tip's threshold. Adding a new unique ID therefore makes it unread for returning players who already earned enough, without per-event listeners or polling.
+- The first tip introduces buying crops and selling harvests without describing tutorial steps. A Jingles tip is temporary: it appears only while `SnowSeason` is active and returns if still undismissed when the season next opens.
+- Tip copy and thresholds are in `src/Config.lua`; UI is Farm-only in `src/FarmTips.client.lua`. Built the place from source. Studio visual/mobile review and publishing were not performed.
+
+## 7 December 2026 - Farmer salaries
+
+- Rounded the six farmer base hire prices to 50k, 400k, 3m, 25m, 200m and 1.6b coins. Each farmer costs one tenth of its tier's first rounded hire price every five online minutes. The Farmers shop shows each hire price with its added salary and the combined current salary.
+- Wages are deducted atomically from Cash. A shortfall takes nothing, displays a sticky red strike notice in Farmer Feed, sends non-selling workers home and pauses them. Workers already walking to Sell can complete that trip. Once a full wage is affordable it is charged, the notice clears and work resumes. Salary charges save the profile.
+- Added ten saved Farmers rebirth ranks that each reduce wages by5%, halving them at rank10. Rank prices are 5 through2,560 Rebirth Tokens, doubling each tier. These ranks carry through rebirth; hired farmers and their five-minute timer reset as before. No offline wages accrue.
+- `Build.ps1` passed and the built place contains the salary UI and transaction source. Automated tests and Studio desktop/mobile preview were not run; no publish.
+
+## 7 December 2026 - Farmer bush and tree assignments
+
+- Farmers can now be assigned to grains, bushes and fruit saplings. Standing anywhere on a multi-plot crop resolves to its anchor, and the saved assignment is restored for all supported crops. Gem trees and candy crops remain excluded from farmer auto-sales.
+- Grain farmers still reserve a seed and replant. Bush/tree farmers sell each harvest; after the final one they clear all occupied tiles, remove the assignment, do not replant, and send an orange “Crop depleted: [crop name]” Farmer Feed message.
+- `Build.ps1` passed and the built place includes the assignment attributes, server harvesting and orange feed event. Tests and Studio visual/mobile review were not run; no publish.
+
+## 7 December 2026 - Rebirth and crop time upgrades
+
+- Rebirth now has normal and 2× Super Rebirth choices side by side, followed by a confirmation page. The Rebirth Shop uses upgrade card grids for Farmers and Shops and adds an Upgrades category for Starting Coins. Nine Starting Coins ranks increase the next farm's initial balance from 10 to 100 by 10; costs double from 1 to 256 tokens, and ranks persist across rebirth.
+- Added saved Grow Time and Harvest Time ranks for each non-candy crop. Each rank cuts the base duration by 5%, capped at half duration/rank 10. A rank costs the matching crop's Yield upgrade price. Ranks affect planting and regrowth and shorten existing timers when their affected stage is still underway. The crop upgrade card places these beneath Price and Yield, with Extra Harvests full width at the bottom.
+- The source build passed; a Studio log later exposed a Luau numeric concatenation typo in the time-upgrade label. Fixed it in source, rebuilt, and play-tested the current Studio copy. GameInterface, Shop and Rebirth loaded; the shortcut was behind the first-time tutorial overlay in this API-disabled Studio session. No save or publish.
+
+## 7 December 2026 - Rebirth spacing and global crop speed
+
+- Added 8px left, right, top and bottom padding to the Rebirth scroll so card borders are not clipped. Crop time upgrades now show one current-to-next duration pair; durations below 10 seconds show one decimal place.
+- Added persistent global Grow Speed and Harvest Speed upgrades to Rebirth Shop > Upgrades. Each has 20 ranks, adds 1 percentage point of speed per rank, affects all crops including existing active timers, and uses coin prices doubling from 10. Ranks persist through rebirth and clear with a full Farm reset.
+- `Build.ps1` and `git diff --check` passed. No publish.
+
+## 7 December 2026 - Farmer assignment action
+
+- The contextual Farmer button is labeled simply “Farmer” and indicates the assigned state with blue styling. The initial crop chooses the hold mode, and each traversed eligible crop is set to that same assigned/unassigned state. Intermediate crossed tiles are sampled along the movement path, multi-tile crops resolve to their anchor, and the server validates each request's distance and eligibility.
+- `Build.ps1` passed. Studio visual review and playtest remain to be run; no Studio save or publish.
+
+## 8 December 2026 - Farmer touch button and crop outlines
+
+- Touch Farmer now uses the circular ContextActionService button, placed west of Jump to keep it separate from the farm action button. The blue ground outline follows the outer perimeter of the assigned crop's full plot footprint, including large bushes and saplings.
+- `Build.ps1` and `git diff --check` passed. Studio visual review and playtest remain to be run; no Studio save or publish.
+
+## 8 December 2026 - Farmer Feed message timing
+
+- Sale and crop-depletion messages now remain for10seconds; salary payment messages remain for30seconds. The persistent strike notice is unchanged.
+- `Build.ps1` and `git diff --check` passed. Studio visual review remains pending; no Studio save or publish.
+
+## 8 December 2026 - Cancel stale farmer routes
+
+- Plot-bound workers validate their target while traveling. If it is no longer assigned or harvestable, they release the claim and try to claim another ready crop in speed order. They retain any shared farm-route waypoints; when the next crop is on another branch, they backtrack only to the farm entrance rather than walking through the sell shop. If no work is available, they retrace their actually traveled waypoints to their previous station and return to base if needed. Route history is tracked as each waypoint is reached, so another lost target after a redirect still returns cleanly.
+- `Build.ps1` and `git diff --check` passed. Worker route behavior has not been playtested in Studio; no Studio save or publish.
+
+## 8 December 2026 - Crop name beneath Energy bar
+
+- Farm crop anchors replicate their produce name. Walking over any occupied plot resolves its crop anchor and shows that name below the Energy bar, using the bar's live text sizing and no background. This covers all17 grain entries, including endgame grains, while displaying produce names rather than seed-bag descriptions.
+- `Build.ps1` and `git diff --check` passed. Studio visual review remains pending; no Studio save or publish.
+
+## 8 December 2026 - Distinctive grain field crops
+
+- Added Farm-specific field profiles for all17 grain crops without changing the shared GrainModel. Field height, stalk density and head colors now vary by grain; corn has tall, thick stalks, harvestable large ears and long leaves, while millet is shorter and compact with smaller copper heads. Corn visuals add only a small number of non-colliding parts per plant.
+- `Build.ps1` and `git diff --check` passed. Studio visual review remains pending; no Studio save or publish.
+
+## 8 December 2026 - Rebirth speed costs and Super Rebirth label
+
+- Global Grow Speed and Harvest Speed purchases now spend Rebirth Tokens on the server; the menu shows token prices and checks the token balance. The existing exponential sequence remains 10, 20, 40, and so on.
+- Super Rebirth now shows its 1,000 Gem cost on the title line and the doubled token award beneath it.
+- `Build.ps1` and `git diff --check` passed. Studio visual review remains pending; no Studio save or publish.
+
+## 8 December 2026 - Rebirth token progress ring
+
+- The gold Rebirth border now resets when the player earns a token and fills toward the following token threshold, while the available token count remains under the button label.
+- `Build.ps1` and `git diff --check` passed. Studio visual review remains pending; no Studio save or publish.
+
+## 8 December 2026 - Grain price and sale curve
+
+- Farm overrides grain seed prices and per-item sale prices in `Config.FarmGrainPrices`, leaving bush and tree pricing untouched. Grain buy and sell values use at most two significant figures, with the first four kept close to their previous values.
+- Sorghum sells for250k against Teff's27m seed price (about108 items); the required sales per next grain rise tier by tier, reaching about7.5million Opal Sorghum items for Dragon Amaranth.
+- `Build.ps1` and `git diff --check` passed. Studio shop review and gameplay economy playtest remain pending; no Studio save or publish.
+
+## 8 December 2026 - Farmer salary progress and rate
+
+- Raised each farmer's five-minute salary from10% to20% of its tier's rounded first hire price; the existing salary reduction ranks still lower that rate by5% each, to half at max rank.
+- The Farmers shop shows a faint green countdown fill behind Current salary. Its deadline uses synchronized server time and updates at 4Hz locally; the server publishes only deadline changes, not per-frame progress.
+- `Build.ps1` and `git diff --check` passed. Studio visual review remains pending; no Studio save or publish.

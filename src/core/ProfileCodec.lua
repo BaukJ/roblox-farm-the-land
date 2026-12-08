@@ -58,12 +58,16 @@ function Codec.Capture(player)
   data[tip.."TipSeen"]=player:GetAttribute(tip.."TipSeen")==true
  end
  data.BreadUntil=player:GetAttribute("BreadUntil") or 0
+ data.CakeUntil=player:GetAttribute("CakeUntil") or 0
  data.SpannerUses=player:GetAttribute("SpannerUses") or 0
  data.DoubleFrames=player:GetAttribute("DoubleFrames") or 0
  local torchWear;data.Torches,torchWear=Rules.TorchRead(player)
  local encoded={};for _,n in torchWear do table.insert(encoded,tostring(n)) end;data.TorchWear=table.concat(encoded,",")
  data.SpiderLegs=player:GetAttribute("SpiderLegs") or 0
  data.Bread=player:GetAttribute("Bread") or 0
+ data.Cake=player:GetAttribute("Cake") or 0
+ data.CakeOneUse=player:GetAttribute("CakeOneUse") or 0
+ data.CakeTwoUses=player:GetAttribute("CakeTwoUses") or 0
  data.HotChocolates=player:GetAttribute("HotChocolates") or 0
  data.CocoaOneSip=player:GetAttribute("CocoaOneSip") or 0
  data.Snowballs=player:GetAttribute("Snowballs") or 0
@@ -187,11 +191,15 @@ function Codec.Apply(player,data)
   player:SetAttribute(tip.."TipSeen",seen)
  end
  player:SetAttribute("BreadUntil",math.min(count(data.BreadUntil,1e12),os.time()+60))
+ player:SetAttribute("CakeUntil",math.min(count(data.CakeUntil,1e12),os.time()+(Config.FarmCake and Config.FarmCake.Duration or 300)))
  player:SetAttribute("SpannerUses",count(data.SpannerUses));player:SetAttribute("DoubleFrames",count(data.DoubleFrames))
  local torchCount,torchWear=Rules.TorchStock(count(data.Torches),data.TorchWear)
  Rules.TorchWrite(player,torchCount,torchWear)
  player:SetAttribute("SpiderLegs",count(data.SpiderLegs))
  player:SetAttribute("Bread",count(data.Bread))
+ player:SetAttribute("Cake",Config.Features.Cake and count(data.Cake) or 0)
+ local cakeOne,cakeTwo=Rules.CakeWear(count(data.Cake),data.CakeOneUse,data.CakeTwoUses)
+ player:SetAttribute("CakeOneUse",cakeOne);player:SetAttribute("CakeTwoUses",cakeTwo)
  player:SetAttribute("Snowballs",count(data.Snowballs))
  player:SetAttribute("HotChocolates",count(data.HotChocolates))
  player:SetAttribute("CocoaOneSip",math.min(count(data.CocoaOneSip),count(data.HotChocolates)))

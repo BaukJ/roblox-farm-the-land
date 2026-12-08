@@ -17,7 +17,7 @@ local farmMode=Config.Features.Crops==true
 local FarmCatalog=farmMode and require(remotes.FarmCatalog)
 local FarmView=farmMode and require(remotes.FarmShopView)
 local farmBag=farmMode and player:WaitForChild("FarmBag")
-local shopPage,saleCrop
+local shopPage,saleCrop,itemPage
 local MinerPreview=require(remotes.MinerPreview)
 local StarterGui=game:GetService("StarterGui")
 local hiddenCore={}
@@ -103,8 +103,8 @@ UI.Responsive(gui,function(small)
  panel.Position=UDim2.fromScale(.5,.5)
  panel.Size=UDim2.new(.96,0,1,-16)
  title.TextSize=small and 14 or 18
- toast.Size=UDim2.fromOffset(toast.Size.X.Offset,small and 26 or 38)
- toast.Position=UDim2.new(.5,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 12 or 16
+ toast.Size=UDim2.fromOffset(toast.Size.X.Offset,small and 34 or 44)
+ toast.Position=UDim2.new(.5,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY);toast.TextSize=small and 16 or 20
  fitNotification(toast);positionWarning()
  if render then render() end
 end)
@@ -136,7 +136,7 @@ local function updateHeader()
  balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
   local wallet=UI.WalletText(farmMode and FarmCatalog.FormatCoins(cash.Value) or compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
-  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and "ITEMS" or mode=="Sell" and "SELL" or mode=="Jingles" and "JINGLES' SHOP") or titles[mode] or mode
+  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and (itemPage=="WateringCans" and "WATERING CANS" or itemPage=="Food" and "FOOD" or "ITEMS") or mode=="Sell" and "SELL" or mode=="Jingles" and "JINGLES' SHOP") or titles[mode] or mode
   if farmMode and mode=="Jingles" then wallet=FarmView.CandyCanes(player:GetAttribute("CandyCanes") or 0) end
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
@@ -178,7 +178,27 @@ end
 local function tileGrid(height)
  return UI.ShopGrid(body,height)
 end
-local function tile(...) return UI.ShopTile(...) end
+local function tile(...)
+ local row,text,cost=UI.ShopTile(...)
+ local itemShop=farmMode and mode=="Items" or not farmMode and mode=="Upgrades"
+ if itemShop then
+  local picture=row:FindFirstChildWhichIsA("ViewportFrame")
+  if picture then
+   picture.AnchorPoint=Vector2.new(.5,0)
+   picture.Position=UDim2.new(.5,0,0,4)
+   picture.Size=UDim2.new(1,-20,0,70)
+  end
+  text.Position=UDim2.new(0,4,0,76)
+  text.Size=UDim2.new(1,-8,0,40)
+  text.TextSize=13
+  text.TextXAlignment=Enum.TextXAlignment.Center
+  text.TextYAlignment=Enum.TextYAlignment.Center
+  cost.Position=UDim2.new(0,4,1,-26)
+  cost.Size=UDim2.new(1,-8,0,22)
+  cost.TextXAlignment=Enum.TextXAlignment.Center
+ end
+ return row,text,cost
+end
 local function closeCropDetails()
  if not cropDetails then return end
  cropDetails:Destroy()
@@ -320,14 +340,31 @@ end
 local function drawUpgrades(page)
  local mode=page or mode
  local warehousePage=mode=="WarehouseUpgrades"
- local grid=tileGrid(mode=="Temple" and 120 or 100)
+ if farmMode and mode=="Items" and not itemPage then
+  local grid=tileGrid(146)
+  for index,entry in {{"WateringCans","Watering Cans","WateringCan"},{"Food","Food","Bread"}} do
+   local pageId,label,icon=entry[1],entry[2],entry[3]
+   local row,text,cost=tile(grid,"ItemCategory_"..pageId,icon,Color3.fromRGB(62,119,102),function()
+    itemPage=pageId;body.CanvasPosition=Vector2.zero;render()
+   end)
+   row.LayoutOrder=index
+   text.Text=label;cost.Text=""
+  end
+  return
+ end
  if farmMode and mode=="Items" then
+  local back=UI.Button(body,"‹ Items",UDim2.new(1,-12,0,36),nil,function()
+   itemPage=nil;body.CanvasPosition=Vector2.zero;render()
+  end)
+  back.Name="BackToItemCategories";back.LayoutOrder=-100
+ end
+ local itemShop=farmMode and mode=="Items" or not farmMode and mode=="Upgrades"
+ local grid=tileGrid(itemShop and 146 or mode=="Temple" and 120 or 100)
+ if farmMode and mode=="Items" and itemPage=="WateringCans" then
   for index,key in Config.FarmWateringOrder do
    local can=Config.FarmWateringCans[key]
    local row,label,cost=tile(grid,"Buy"..key,"WateringCan",nil,function() request("BuyWateringCan",key) end,key)
    label.Text=can.Name
-   label.Position=UDim2.fromOffset(53,29)
-   label.Size=UDim2.new(1,-57,0,40)
    row.LayoutOrder=-201+index
    FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
    watch(function()
@@ -336,11 +373,14 @@ local function drawUpgrades(page)
     UI.Affordability(row,cost,not short)
    end)
   end
-  -- Bread and energy drinks: the energy supplies sold at this stall.
+ end
+ if farmMode and mode=="Items" and itemPage=="Food" then
+  -- Bread, energy drinks and rebirth-gated cake are sold at this stall.
   if Config.Features.Energy and Config.Features.Consumables then
    local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
    row.LayoutOrder=-150
-   text.Text="Bread (faster energy recovery)"
+   text.Text="Bread (1.5x faster energy recovery)"
+   FarmView.InfoButton(row,function() showCropDetails(nil,false,"Bread") end)
    watch(function()
     cost.Text=quoteText({Cash=Config.Bread.Price,Ores={}})
     UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player))
@@ -348,16 +388,37 @@ local function drawUpgrades(page)
    local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
    drink.LayoutOrder=-149
    caption.Text="Energy drink (4 full energy refills)"
+   FarmView.InfoButton(drink,function() showCropDetails(nil,false,"EnergyDrinks") end)
    local definition=CommerceConfig.Products.EnergyDrink
    watch(function()
     local short=(player:GetAttribute("Gems") or 0)<definition.GemPrice
     price.Text=UI.GemText(tostring(definition.GemPrice),short)
     UI.Affordability(drink,price,not short and Rules.BagUsed(player)<Progression.Capacity(player))
    end)
+   local cakeDefinition=Config.FarmCake
+   if Config.Features.Cake and cakeDefinition then
+    local cake,cakeText,cakePrice=tile(grid,"BuyCake","Cake",Color3.fromRGB(212,116,83),function() request("Cake") end)
+    cake.LayoutOrder=-148
+    cakeText.Text="Cake (2x faster energy recovery)"
+    FarmView.InfoButton(cake,function() showCropDetails(nil,false,"Cake") end)
+    watch(function()
+     local rebirthLocked=(player:GetAttribute("Rebirths") or 0)<cakeDefinition.RequiredRebirths
+     local short=cash.Value<cakeDefinition.Price
+     cakeText.Text=rebirthLocked and "Cake • Requires 3 rebirths" or "Cake (2x faster energy recovery)"
+     cake.Interactable=not rebirthLocked;cake.AutoButtonColor=not rebirthLocked
+     cake.BackgroundTransparency=rebirthLocked and .42 or 0
+     cakePrice.Text=quoteText({Cash=cakeDefinition.Price,Ores={}})
+     UI.Affordability(cake,cakePrice,not rebirthLocked and not short and Rules.BagUsed(player)<Progression.Capacity(player))
+    end)
+   end
   end
  end
  if mode=="Upgrades" or mode=="Items" then
-  for index,entry in {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}} do
+  local collectEntries={{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"TeleportCrystals","Village teleport orb","TeleportCrystal"}}
+  if farmMode and mode=="Items" then
+  collectEntries=itemPage=="Food" and {{"Bread","Bread","Bread"},{"EnergyDrinks","Energy drink","EnergyDrink"},{"Cake","Cake","Cake"}} or {}
+  end
+  for index,entry in collectEntries do
    local kind,label,icon=entry[1],entry[2],entry[3]
     local row,text,cost=tile(grid,"Collect_"..kind,icon,Color3.fromRGB(115,214,155),function() remotes.GameRequest:FireServer("CollectSupply",kind) end)
     row.LayoutOrder=-100+index;row.BackgroundColor3=Color3.fromRGB(43,86,67)
@@ -380,6 +441,8 @@ local function drawUpgrades(page)
     local bonus=Progression.MiningSpeedBonus(level+1)
     description=string.format("+%d%% speed",bonus)
    end
+   local requiredRebirths=d.RebirthUnlocks and d.RebirthUnlocks[math.min(level+1,d.MaxLevel)] or 0
+   local rebirthLocked=(player:GetAttribute("Rebirths") or 0)<requiredRebirths
    text.Text=d.Name..(d.MaxLevel>1 and " "..level.."/"..d.MaxLevel or "").."\n"..description..(d.Requires and Progression.Level(player,d.Requires)==0 and "\nBuy "..Config.Upgrades[d.Requires].Name.." first." or "")
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
@@ -387,10 +450,14 @@ local function drawUpgrades(page)
     if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=nextLevel end
    end
    if id=="WarehouseCapacity" then text.Text="Warehouse box (+100 warehouse space)" end
+   if rebirthLocked then text.Text..="\nRequires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s") end
    cost.Text=max and (d.MaxLevel==1 and "Owned" or "Max level") or quoteText(Progression.UpgradeQuote(player,id))
    local q=Progression.UpgradeQuote(player,id)
-   UI.Affordability(row,cost,not max and affordable(q,true),not max and q.RequiredLevel or 1,Progression.PlayerLevel(player))
+   UI.Affordability(row,cost,not max and not rebirthLocked and affordable(q,true),not max and q.RequiredLevel or 1,Progression.PlayerLevel(player))
    UI.Completed(row,cost,max)
+   if rebirthLocked and not max then
+    row.Interactable=false;row.Active=false;row.Selectable=false;row.AutoButtonColor=false
+   end
   end)
  end
  end
@@ -691,9 +758,9 @@ local function drawInventory()
   if key then card:SetAttribute("BeltKey",key) end
   return card
  end
- for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"},{"SuperBoosts","Super-boost","SuperBoost","EquipSuperBoost"}} do
+ for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Cake","Cake","Cake","EquipCake"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"},{"SuperBoosts","Super-boost","SuperBoost","EquipSuperBoost"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
-  local farmSupply=key=="TeleportCrystals" or key=="SuperBoosts" or key=="Bread" or key=="EnergyDrinks" or key=="HotChocolates"
+  local farmSupply=key=="TeleportCrystals" or key=="SuperBoosts" or key=="Bread" or key=="EnergyDrinks" or key=="HotChocolates" or key=="Cake"
   if farmMode and not farmSupply or not farmMode and key=="SuperBoosts" then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key=="TeleportCrystals" then label="Teleport orb" end
   if n>0 then
@@ -705,6 +772,7 @@ local function drawInventory()
    end
    if key=="HotChocolates" then UI.Durability(card,Rules.CocoaSips(player)/2) end
    if key=="EnergyDrinks" then UI.Durability(card,Rules.DrinkCharges(player)/4) end
+   if key=="Cake" then UI.Durability(card,Rules.CakeCharges(player)/3) end
    if key=="TeleportCrystals" then UI.Durability(card,Rules.OrbCharges(player)/3) end
   end
  end
@@ -985,7 +1053,7 @@ open=function(nextMode)
  end
  closePickaxeStats()
  closeCropDetails()
- shopPage,saleCrop=nil,nil
+ shopPage,saleCrop,itemPage=nil,nil,nil
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
  if mode=='SharedBin' then body.CanvasPosition=Vector2.zero end
  player:SetAttribute("LocalMenuMode",mode)
@@ -1028,6 +1096,7 @@ equipBelt.Event:Connect(function(key)
  elseif key=="Snowballs" then request("EquipSnowball")
  elseif key=="SuperBoosts" then request("EquipSuperBoost")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
+ elseif key=="Cake" then request("EquipCake")
  elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
 end)
 Actions:BindActionAtPriority("OpenInventory",function(_,state)
@@ -1264,6 +1333,7 @@ player:GetAttributeChangedSignal("Torches"):Connect(function() changed(true) end
 player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Snowballs"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
+for _,key in {"Cake","CakeOneUse","CakeTwoUses"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
 for _,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses","HotChocolates","CocoaOneSip"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true) end)
@@ -1274,9 +1344,11 @@ for _,name in {"LocalDailyActive","LocalSantaActive","LocalGiftActive","LocalLev
 for _,id in Config.ShopPickaxeOrder do
  if Config.Pickaxes[id].MiningXPMultiplier then player:GetAttributeChangedSignal("PendingPickaxe_"..id):Connect(refresh) end
 end
-for _,attribute in {"Rebirths","FarmerRank"} do
- player:GetAttributeChangedSignal(attribute):Connect(function() if farmMode and mode=="Farmers" then render() end end)
-end
+player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+ if not farmMode then return end
+ if mode=="Farmers" or mode=="Pickaxes" or mode=="Upgrades" or mode=="Items" then render() end
+end)
+player:GetAttributeChangedSignal("FarmerRank"):Connect(function() if farmMode and mode=="Farmers" then render() end end)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" or mode=="SharedBin" then render() else refresh() end end)
 player:GetAttributeChangedSignal("FarmersHired"):Connect(function() if farmMode and mode=="Farmers" then refresh() end end)
 player:GetAttributeChangedSignal("RebirthEarned"):Connect(function() if farmMode and (mode=="Pickaxes" or mode=="SharedBin") then render() end end)
@@ -1288,7 +1360,7 @@ local toastTween
 local oreNote,oreTotal,oreExpires=nil,0,0
 local warningRevision=0
 local warningTween
-showToast=function(message)
+showToast=function(message,style)
  local warning=message=="Not enough space in bag" or message=="Not enough space" or message=="Warehouse full" or message:match("^Bag full") or message:match("^You need %d")
  if warning then
   if message:match("^Bag full") then message="Bag full" end
@@ -1310,7 +1382,11 @@ showToast=function(message)
   message="+"..oreTotal.." "..ore
  else oreNote=nil;oreTotal=0;oreExpires=0 end
  if toastTween then toastTween:Cancel() end
- toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0;toast.BackgroundTransparency=.25;toast.Visible=true
+ toastRevision+=1; local revision=toastRevision; toast.Text=message; toast.TextTransparency=0
+ local tutorialNotice=style=="gold"
+ toast.BackgroundColor3=tutorialNotice and Color3.fromRGB(91,69,29) or UI.Colors.Panel
+ toast.TextColor3=tutorialNotice and UI.Colors.Gold or UI.Colors.Text
+ toast.BackgroundTransparency=tutorialNotice and .08 or .25;toast.Visible=true
  local mining=message:match("^%+%d+ ")~=nil
  task.delay(mining and .85 or math.clamp(#message/22,2.5,6),function()
   if toastRevision~=revision then return end
@@ -1318,7 +1394,7 @@ showToast=function(message)
   task.delay(.25,function() if toastRevision==revision then toast.Visible=false end end)
  end)
 end
-local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message) showToast(message) end)
+local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message,style) showToast(message,style) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue=="FarmTutorialSeedBought" and mode=="Pickaxes" then open(nil) end
  if cue=="LevelLocked" and payload=="Halloween" then open("HalloweenLocked");return end

@@ -4,6 +4,8 @@ local shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(shared.UI)
 local Catalog=require(shared.FarmCatalog)
 local sale=shared:WaitForChild("FarmFarmerSale")
+local salary=shared:WaitForChild("FarmFarmerSalary")
+local depleted=shared:WaitForChild("FarmFarmerDepleted")
 
 local gui=Instance.new("ScreenGui")
 gui.Name="FarmerFeed"
@@ -30,46 +32,86 @@ end)
 
 local messages={}
 local sequence=0
-local fade=TweenInfo.new(.3,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
+local strikeRow
+local fadeDuration=.3
+local fade=TweenInfo.new(fadeDuration,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
+local function refreshVisibility() feed.Visible=#messages>0 or strikeRow~=nil end
 local function remove(row)
 	local index=table.find(messages,row)
 	if not index then return end
 	table.remove(messages,index)
 	row:Destroy()
-	feed.Visible=#messages>0
+	refreshVisibility()
 end
 
-sale.OnClientEvent:Connect(function(id,count,coins)
-	local crop=Catalog.Crops[id]
-	if not crop then return end
+local function addMessage(caption,color,duration)
 	if #messages==5 then remove(messages[1]) end
 	sequence+=1
 	local row=Instance.new("CanvasGroup")
 	row.Name="Sale"
 	row.Size=UDim2.new(1,0,0,24)
-	row.BackgroundColor3=Color3.fromHex("15281B")
+	row.BackgroundColor3=Color3.fromHex(color=="Orange" and "392D1B" or "15281B")
 	row.BackgroundTransparency=.18
-	row.LayoutOrder=sequence
+	row.LayoutOrder=sequence+1
 	Instance.new("UICorner",row).CornerRadius=UDim.new(0,6)
-	local caption=string.format("Sold %d %s, +%s coins",count,crop.Produce:lower(),Catalog.FormatCoins(coins))
 	local label=UI.Text(row,caption,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0),13)
 	label.Name="Message"
 	label.TextScaled=true
 	label.TextWrapped=false
 	label.TextXAlignment=Enum.TextXAlignment.Left
-	label.TextColor3=Color3.fromHex("ADE594")
+	label.TextColor3=Color3.fromHex(color=="Orange" and "F6B14A" or "ADE594")
 	local limit=Instance.new("UITextSizeConstraint",label)
 	limit.MaxTextSize=13
 	table.insert(messages,row)
 	row.Parent=feed
-	feed.Visible=true
-	task.delay(5,function()
+	refreshVisibility()
+	task.delay(math.max(0,(duration or 10)-fadeDuration),function()
 		if not row.Parent then return end
 		local tween=TweenService:Create(row,fade,{GroupTransparency=1})
 		tween.Completed:Once(function()
 			tween:Destroy()
 			remove(row)
-		end)
+	end)
 		tween:Play()
 	end)
+end
+
+sale.OnClientEvent:Connect(function(id,count,coins)
+	local crop=Catalog.Crops[id]
+	if not crop then return end
+	addMessage(string.format("Sold %d %s, +◉ %s",count,crop.Produce:lower(),Catalog.FormatCoins(coins)),"Green")
 end)
+
+depleted.OnClientEvent:Connect(function(cropName)
+	if type(cropName)=="string" and cropName~="" then
+		addMessage("Crop depleted: "..cropName,"Orange")
+	end
+end)
+
+salary.OnClientEvent:Connect(function(action,amount)
+	if action=="Paid" then
+		addMessage("Farmer salary, - ◉ "..Catalog.FormatCoins(amount),"Orange",30)
+	end
+end)
+
+local function updateStrike()
+	local striking=player:GetAttribute("FarmersOnStrike")==true
+	if striking and not strikeRow then
+		strikeRow=Instance.new("CanvasGroup")
+		strikeRow.Name="Strike"
+		strikeRow.Size=UDim2.new(1,0,0,30)
+		strikeRow.BackgroundColor3=Color3.fromHex("4A2421")
+		strikeRow.BackgroundTransparency=.08
+		strikeRow.LayoutOrder=1
+		Instance.new("UICorner",strikeRow).CornerRadius=UDim.new(0,6)
+		local label=UI.Text(strikeRow,"Farmers on strike, not enough money",UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0),14)
+		label.Name="Message";label.TextScaled=true;label.TextXAlignment=Enum.TextXAlignment.Left;label.TextColor3=Color3.fromHex("F46F69")
+		local limit=Instance.new("UITextSizeConstraint",label);limit.MaxTextSize=14
+		strikeRow.Parent=feed
+	elseif not striking and strikeRow then
+		strikeRow:Destroy();strikeRow=nil
+	end
+	refreshVisibility()
+end
+player:GetAttributeChangedSignal("FarmersOnStrike"):Connect(updateStrike)
+updateStrike()

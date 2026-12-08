@@ -17,9 +17,16 @@ end
 function Sprint.EatBread(player)
  if not Config.Features.Energy then return false end
  local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
- if not player:GetAttribute("ProfileReady") or not h or h.Health<=0 or (player:GetAttribute("BreadUntil") or 0)>os.time() then return false end
+ if not player:GetAttribute("ProfileReady") or not h or h.Health<=0 or (player:GetAttribute("BreadUntil") or 0)>os.time() or (player:GetAttribute("CakeUntil") or 0)>os.time() then return false end
  player:SetAttribute("BreadUntil",os.time()+Config.Bread.Duration)
  player:SetAttribute("QuestBread",(player:GetAttribute("QuestBread") or 0)+1);return true
+end
+function Sprint.EatCake(player)
+ if not Config.Features.Cake or not Config.FarmCake or not Config.Features.Energy then return false end
+ local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ if not player:GetAttribute("ProfileReady") or not h or h.Health<=0 or (player:GetAttribute("BreadUntil") or 0)>os.time() or (player:GetAttribute("CakeUntil") or 0)>os.time() then return false end
+ player:SetAttribute("CakeUntil",os.time()+Config.FarmCake.Duration)
+ return true
 end
 function Sprint.Balance(player)
  local s=states[player]
@@ -102,7 +109,12 @@ function Sprint.Step(player,dt)
  if running and moving then
   s.Energy=math.max(0,s.Energy-E.Drain*dt); s.LastDrain=os.clock()
   if s.Energy==0 then s.Exhausted=true; if not ((player:GetAttribute("AutoRun") or 0)>0 and player:GetAttribute("AutoRunEnabled")==true) then s.Wanted=false end; running=false end
- elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and benchRecovery or 1)*((player:GetAttribute("BreadUntil") or 0)>os.time() and Config.Bread.RecoveryMultiplier or 1)*dt) end
+ elseif s.Energy<maximum and os.clock()-s.LastDrain>=E.RegenDelay then
+  local foodMultiplier=1
+  if (player:GetAttribute("CakeUntil") or 0)>os.time() and Config.Features.Cake and Config.FarmCake then foodMultiplier=Config.FarmCake.RecoveryMultiplier
+  elseif (player:GetAttribute("BreadUntil") or 0)>os.time() then foodMultiplier=Config.Bread.RecoveryMultiplier end
+  s.Energy=math.min(maximum,s.Energy+Progression.Recovery(player)*(resting and benchRecovery or 1)*foodMultiplier*dt)
+ end
  if resting and seat.Occupant==h and previousEnergy<maximum and s.Energy>=maximum then player:SetAttribute("QuestBenchRecovered",(player:GetAttribute("QuestBenchRecovered") or 0)+1) end
  if s.Exhausted and s.Energy>=20 then s.Exhausted=false end
  local speed=running and Progression.RunSpeed(player) or Progression.WalkSpeed(player)

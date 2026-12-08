@@ -31,7 +31,7 @@ local badge=UI.Text(entry,"",UDim2.fromOffset(23,23),UDim2.new(1,-20,0,-5),13);b
 Instance.new("UICorner",badge).CornerRadius=UDim.new(1,0)
 local stroke=Instance.new("UIStroke",entry);stroke.Color=gold;stroke.Thickness=2;stroke.Enabled=false
 local shade=Instance.new("TextButton");shade.Name="Backdrop";shade.Size=UDim2.fromScale(1,1);shade.Text="";shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Visible=false;shade.Parent=gui
-local card=Instance.new("Frame");card.Name="QuestCard";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(680,600);card.BackgroundColor3=Color3.fromRGB(26,43,48);card.BorderSizePixel=0;card.Parent=shade
+local card=Instance.new("Frame");card.Name="QuestCard";card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(760,600);card.BackgroundColor3=Color3.fromRGB(26,43,48);card.BorderSizePixel=0;card.Parent=shade
 Instance.new("UICorner",card).CornerRadius=UDim.new(0,18)
 local title=UI.Text(card,"DAILY QUESTS",UDim2.new(1,-80,0,30),UDim2.fromOffset(20,14),22);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
 local scroll=Instance.new("ScrollingFrame");scroll.Name="QuestList";scroll.Size=UDim2.new(1,-32,1,-172);scroll.Position=UDim2.fromOffset(16,58);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=5;scroll.ScrollingDirection=Enum.ScrollingDirection.Y;scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.CanvasSize=UDim2.new();scroll.Parent=card
@@ -107,7 +107,7 @@ end
 mining.Feedback.OnClientEvent:Connect(function(_,cue)if cue=="QuestGift" then setOpen(false) end end)
 UI.Responsive(gui,function(_,viewport)
  local hud=UI.HUDLayout(viewport);entry.Position=hud.QuestPosition;entry.Size=hud.QuestSize
- local narrow=viewport.X<600;local width=narrow and 364 or 680;local height=narrow and 630 or 600
+ local narrow=viewport.X<600;local width=narrow and 380 or 760;local height=narrow and 630 or 600
  card.Size=UDim2.fromOffset(width,height)
  local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
  for _,c in cells do

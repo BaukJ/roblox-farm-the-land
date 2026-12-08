@@ -117,13 +117,15 @@ function Shop.BuyUpgrade(player, id)
 	if not Shop.Near(player, shopName) then return "Visit "..(Config.UpgradeStall and Config.UpgradeStall.Text or shopName=="TempleShop" and "the temple priest." or shopName=="WarehouseShop" and "the warehouse." or "the item shop.") end
 	if typeof(id) ~= "string" or not Config.Upgrades[id] then return "Unknown upgrade." end
 	local definition = Config.Upgrades[id]
+	local level = Progression.Level(player, id)
+	if level >= definition.MaxLevel then
+		return definition.Name .. " is fully upgraded."
+	end
+	local requiredRebirths=definition.RebirthUnlocks and definition.RebirthUnlocks[math.min(level+1,definition.MaxLevel)] or 0
+	if (player:GetAttribute("Rebirths") or 0)<requiredRebirths then return "Requires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s").."." end
  if Progression.PlayerLevel(player)<Progression.UpgradeRequiredLevel(player,id) then return "Requires level "..Progression.UpgradeRequiredLevel(player,id).."." end
  if definition.Requires and Progression.Level(player,definition.Requires)==0 then return "Buy "..Config.Upgrades[definition.Requires].Name.." at the temple first." end
  if definition.Hidden then return "This upgrade is not currently for sale." end
-	local level = Progression.Level(player, id)
- if level >= definition.MaxLevel then
-  return definition.Name .. " is fully upgraded."
- end
 	local cash = player:FindFirstChild("leaderstats") and player.leaderstats:FindFirstChild("Cash")
 	if not cash then return "Shop is loading." end
  local paid,reason=Economy.Spend(player,Progression.UpgradeQuote(player,id))

@@ -6,6 +6,7 @@ local FarmCatalog=Config.Features.Crops and require(script.Parent.FarmCatalog)
 local Bin={Lifetime=1800}
 local supplies={
  Bread={Name='Bread',Icon='Bread',Level=Config.Bread.RequiredLevel},
+ Cake={Name='Cake',Icon='Cake',Level=1},
  HotChocolates={Name="Hot chocolate",Icon="HotChocolate",Level=1},
  Snowballs={Name='Snowball',Icon='Snowball',Level=1},
  EnergyDrinks={Name='Energy drink',Icon='EnergyDrink',Level=1},
@@ -69,6 +70,12 @@ function Bin.Bag(player)
   if key=='Torches' then count=Rules.TorchRead(player) elseif key=='SpannerUses' then count=math.ceil(count/Config.Spanner.Uses) end
   if count>0 then table.insert(rows,{Key=key,Kind=key,Count=count}) end
  end
+ if Config.Features.Cake then
+  local total=player:GetAttribute('Cake') or 0
+  local one,two=Rules.CakeWear(total,player:GetAttribute('CakeOneUse'),player:GetAttribute('CakeTwoUses'))
+  local full=total-one-two
+  for charges,count in {{1,one},{2,two},{3,full}} do if count>0 then table.insert(rows,{Key='Cake:'..charges,Kind='Cake',Charges=charges,Count=count}) end end
+ end
  for _,kind in Config.CarriedPickaxeOrder do
   local stack=Rules.PickaxeStack(player,kind)
   if stack.Count>0 then table.insert(rows,{Key='Pickaxe:'..kind,Kind='Pickaxe',Type=kind,Count=stack.Count}) end
@@ -105,6 +112,7 @@ end
 function Bin.Condition(record)
  if record.Kind=='HotChocolates' then return (record.Charges or 2)..'/2 sips' end
  if record.Kind=='EnergyDrinks' then return (record.Charges or 4)..'/4 uses' end
+ if record.Kind=='Cake' then return (record.Charges or 3)..'/3 uses' end
  if record.Kind=='Pickaxe' then return math.floor(record.Durability/Config.Pickaxes[record.Type].Durability*100)..'% condition'
  elseif record.Kind=='Miner' then local b=Rules.Build(record.Build);return math.floor(record.HeadDurability/Config.Heads[b.Head].Durability*100)..'% drill condition'
  elseif record.Kind=='SpannerUses' then return record.Uses..' repair uses'

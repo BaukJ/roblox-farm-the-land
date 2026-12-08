@@ -36,7 +36,7 @@ for _,farm in map.Farms:GetChildren() do
 	assert(#posts==2 and math.abs(posts[1].Size.Y-10.5)<.001)
 	assert(math.abs((posts[1].CFrame.Position-posts[2].CFrame.Position).Magnitude-18.15)<.001)
 	assert(math.abs(farm["Entry landing"].Size.X-17.1)<.001)
-	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+4*plots.Size+plots.EntryJoinOverlap))<.001)
+	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+5*plots.Size+plots.EntryJoinOverlap))<.001)
 	local landingLocal=farm:GetAttribute("FarmFrame"):PointToObjectSpace(farm["Entry landing"].CFrame.Position)
 	assert(math.abs(landingLocal.Z+farm["Entry landing"].Size.Z/2-plots.EntryZ-plots.EntryJoinOverlap)<.001)
 	for id,tile in plots.Tiles do
@@ -126,9 +126,14 @@ for _,label in {"Counter","Countertop","Shop sign","Stone back"} do
 end
 for _,entry in {{"Upgrades",map.TempleShopPad},{"Items",map.FarmItemsShopPad}} do
 	local model,pad=stalls[entry[1]],entry[2]
+	local backFace=model["Stone back"].CFrame:PointToWorldSpace(r.Vector3.new(0,0,-model["Stone back"].Size.Z/2))
 	local shades={}
 	for _,part in model:GetChildren() do
-		if part.Name=="Awning" then shades[tostring(part.Color)]=true end
+		if part.Name=="Awning" then
+			shades[tostring(part.Color)]=true
+			local rearEdge=part.CFrame:PointToWorldSpace(r.Vector3.new(0,0,part.Size.Z/2))
+			assert((rearEdge-backFace):Dot(-part.CFrame.LookVector)>=-.002,entry[1].." roof ends before its back wall")
+		end
 	end
 	assert(shades[tostring(pad.Color)])
 	for _,x in {-1,1} do for _,z in {-1,1} do
@@ -176,26 +181,11 @@ end
 print("PASS: eight green vacant farms, awaiting signs, smaller bins and Farmers doorway")
 
 local landmarks=map["Farm Landmarks"]
-assert(#landmarks:GetChildren()==6)
-local rotation=r.CFrame.Angles(0,math.pi,0)
-for _,name in {"Windmill","Corn Silo 1","Corn Silo 2"} do
-	local original,opposite=landmarks[name],landmarks[name.." Opposite"]
-	local first,second=original:GetDescendants(),opposite:GetDescendants()
-	assert(#first==#second)
-	for index,item in first do
-		local peer=second[index]
-		assert(item.Name==peer.Name and item.ClassName==peer.ClassName)
-		assert(not item:IsA("LuaSourceContainer") and not item:IsA("Sound") and not item:IsA("JointInstance"))
-		if item:IsA("BasePart") then
-			local expected=rotation*item.CFrame
-			assert((peer.CFrame.Position-expected.Position).Magnitude<.002)
-			assert((peer.CFrame.XVector-expected.XVector).Magnitude<.002 and (peer.CFrame.YVector-expected.YVector).Magnitude<.002)
-			assert(item.Anchored and peer.Anchored and not item.CanTouch and not peer.CanTouch)
-		end
-	end
-end
-for _,name in {"Windmill","Windmill Opposite"} do
+assert(#landmarks:GetChildren()==12,"four windmills and one silo per farm")
+local windmillNames={"Windmill","Windmill Corner 2","Windmill Corner 3","Windmill Corner 4"}
+for _,name in windmillNames do
 	local windmill=landmarks[name]
+	assert(windmill,"missing corner windmill "..name)
 	local position=windmill:FindFirstChildWhichIsA("BasePart",true).CFrame.Position
 	local axis=r.Vector3.new(position.X,0,position.Z).Unit
 	local hillMax=-math.huge
@@ -223,7 +213,37 @@ for _,name in {"Windmill","Windmill Opposite"} do
 	end
 				assert(millMin-hillMax>=31.99,"windmill clears the outer plot edge by at least 32 studs")
 end
-for _,name in {"Windmill","Windmill Opposite"} do
+
+for slot=1,8 do
+	local silo=assert(landmarks:FindFirstChild("Corn Silo "..slot),"missing silo for farm "..slot)
+	local minX,minY,minZ=math.huge,math.huge,math.huge
+	local maxX,maxY,maxZ=-math.huge,-math.huge,-math.huge
+	local first=silo:FindFirstChildWhichIsA("BasePart",true)
+	for _,part in silo:GetDescendants() do
+		if part:IsA("BasePart") then
+			local cf,size=part.CFrame,part.Size
+			for _,sx in {-1,1} do for _,sy in {-1,1} do for _,sz in {-1,1} do
+				local p=cf.Position+cf.XVector*(sx*size.X/2)+cf.YVector*(sy*size.Y/2)+cf.ZVector*(sz*size.Z/2)
+				minX,minY,minZ=math.min(minX,p.X),math.min(minY,p.Y),math.min(minZ,p.Z)
+				maxX,maxY,maxZ=math.max(maxX,p.X),math.max(maxY,p.Y),math.max(maxZ,p.Z)
+			end end end
+		end
+	end
+	local center=r.Vector3.new((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2)
+	local farmFrame=r.CFrame.Angles(0,(slot-1)*math.pi/4,0)*r.CFrame.new(0,0,44)
+	local expected=farmFrame*r.Vector3.new(62-plots.Size,center.Y,plots.EntryZ+2.5*plots.Size)
+	assert((center-expected).Magnitude<.02,"silo sits farther left, clear of ledge three")
+	local targetYaw=math.atan2(center.X,center.Z)+math.rad(360-150)
+	local expectedLook=r.CFrame.Angles(0,targetYaw,0).LookVector
+	assert(first.CFrame.LookVector:Dot(expectedLook)>.999,"silo uses the 150-degree anticlockwise bearing from the inward-facing direction")
+	for _,part in silo:GetDescendants() do
+		if part:IsA("BasePart") then
+			assert(part.Anchored and not part.CanTouch,"silo parts are anchored scenery")
+		end
+	end
+	assert(minY>=-.01,"silo rests on the pasture floor")
+end
+for _,name in windmillNames do
 	local rotor=landmarks[name].Fan.Rotor
 	assert(rotor:HasTag("FarmWindmillRotor") and rotor.PrimaryPart==rotor.Spinner)
 	assert(rotor.ModelStreamingMode==r.Enum.ModelStreamingMode.Atomic and #rotor:GetChildren()==5)
@@ -232,7 +252,7 @@ for _,name in {"Windmill","Windmill Opposite"} do
 		if part:IsA("BasePart") then assert(not part.CanCollide and not part.CanQuery) end
 	end
 end
-print("PASS: two mirrored windmills and four silos with clean, noncolliding rotors")
+print("PASS: four corner windmills and eight silos moved farther left of ledge three, use the 150-degree anticlockwise bearing")
 
 -- A place baked before the twelfth ledge keeps its old ground, wall and plots; Extend brings it up to date.
 do
@@ -266,7 +286,16 @@ do
 	local grounded=0
 	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then grounded+=1 end end
 	assert(grounded==4)
+	local landmarkPositions={}
+	for _,name in {"Windmill","Windmill Corner 2","Windmill Corner 3","Windmill Corner 4","Corn Silo 1","Corn Silo 8"} do
+		local first=assert(stale["Farm Landmarks"][name]:FindFirstChildWhichIsA("BasePart",true),"missing landmark part: "..name)
+		landmarkPositions[name]=first.CFrame.Position
+	end
 	market.Extend(stale,plots,r)
+	assert(#stale["Farm Landmarks"]:GetChildren()==12,"old landmark groups normalize to four mills and eight silos")
+	for name,position in landmarkPositions do
+		assert((stale["Farm Landmarks"][name]:FindFirstChildWhichIsA("BasePart",true).CFrame.Position-position).Magnitude<.01,"landmark refresh is idempotent: "..name)
+	end
 	local again=0
 	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then again+=1 end end
 	assert(again==4,"Extend is idempotent")

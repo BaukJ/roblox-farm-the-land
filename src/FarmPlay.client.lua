@@ -5,6 +5,7 @@ local Run=game:GetService("RunService")
 local Tween=game:GetService("TweenService")
 local Pathfinding=game:GetService("PathfindingService")
 local Shared=game.ReplicatedStorage:WaitForChild("Mining")
+local Config=require(Shared.Config)
 local UI=require(Shared.UI)
 local Trail=require(Shared.TutorialTrail)
 local Route=require(Shared.TutorialRoute)
@@ -17,6 +18,18 @@ local Audio=require(Shared.Audio)
 local Progression=require(Shared.Progression)
 local Rules=require(Shared.Rules)
 local player=Players.LocalPlayer
+task.spawn(function()
+	local checklist=player:WaitForChild("PlayerGui"):WaitForChild("TutorialChecklist")
+	local panel=checklist:FindFirstChildWhichIsA("Frame")
+	if not panel then return end
+	local function resizeStepLabel(child)
+		if not child:IsA("TextLabel") or not child.TextScaled then return end
+		local limit=child:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then limit.MaxTextSize=Config.FarmTutorialChecklistMaxTextSize or limit.MaxTextSize end
+	end
+	for _,child in panel:GetChildren() do resizeStepLabel(child) end
+	panel.ChildAdded:Connect(resizeStepLabel)
+end)
 local world=workspace:WaitForChild("MiningValley")
 local farms=world:WaitForChild("Farms")
 local folder=Instance.new("Folder",workspace)
@@ -27,6 +40,67 @@ gui.DisplayOrder=41
 gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
+local cropNameLabel,fieldLevelLabel
+task.spawn(function()
+	local playerGui=player:WaitForChild("PlayerGui")
+	local energyHud=playerGui:WaitForChild("EnergyHUD",10)
+	local energyBar=energyHud and energyHud:WaitForChild("EnergyBar",10)
+	local energyText=energyBar and energyBar:WaitForChild("EnergyText",10)
+	if not energyText then return end
+	energyBar.ClipsDescendants=false
+	local label=Instance.new("TextLabel")
+	label.Name="FarmCropName"
+	label.BackgroundTransparency=1
+	label.Position=UDim2.new(0,66,1,1)
+	label.Size=UDim2.new(1,-66,0,18)
+	label.Font=energyText.Font
+	label.Text= ""
+	label.TextColor3=energyText.TextColor3
+	label.TextSize=energyText.TextSize
+	label.TextScaled=energyText.TextScaled
+	label.TextWrapped=false
+	label.TextXAlignment=Enum.TextXAlignment.Center
+	label.TextYAlignment=Enum.TextYAlignment.Center
+	label.ZIndex=10
+	label.Visible=false
+	local sourceLimit=energyText:FindFirstChildOfClass("UITextSizeConstraint")
+	if sourceLimit then
+		local limit=Instance.new("UITextSizeConstraint")
+		limit.MinTextSize=sourceLimit.MinTextSize
+		limit.MaxTextSize=sourceLimit.MaxTextSize
+		limit.Parent=label
+		sourceLimit:GetPropertyChangedSignal("MinTextSize"):Connect(function() limit.MinTextSize=sourceLimit.MinTextSize end)
+		sourceLimit:GetPropertyChangedSignal("MaxTextSize"):Connect(function() limit.MaxTextSize=sourceLimit.MaxTextSize end)
+	end
+	label.Parent=energyBar
+	cropNameLabel=label
+	local level=Instance.new("TextLabel")
+	level.Name="FarmFieldLevel"
+	level.BackgroundTransparency=1
+	level.Position=UDim2.new(0,0,1,1)
+	level.Size=UDim2.new(0,64,0,18)
+	level.Font=energyText.Font
+	level.Text=""
+	level.TextColor3=energyText.TextColor3
+	level.TextSize=energyText.TextSize
+	level.TextScaled=energyText.TextScaled
+	level.TextWrapped=false
+	level.TextXAlignment=Enum.TextXAlignment.Left
+	level.TextYAlignment=Enum.TextYAlignment.Center
+	level.ZIndex=10
+	level.Visible=false
+	local levelSourceLimit=energyText:FindFirstChildOfClass("UITextSizeConstraint")
+	if levelSourceLimit then
+		local limit=Instance.new("UITextSizeConstraint")
+		limit.MinTextSize=levelSourceLimit.MinTextSize
+		limit.MaxTextSize=levelSourceLimit.MaxTextSize
+		limit.Parent=level
+		levelSourceLimit:GetPropertyChangedSignal("MinTextSize"):Connect(function() limit.MinTextSize=levelSourceLimit.MinTextSize end)
+		levelSourceLimit:GetPropertyChangedSignal("MaxTextSize"):Connect(function() limit.MaxTextSize=levelSourceLimit.MaxTextSize end)
+	end
+	level.Parent=energyBar
+	fieldLevelLabel=level
+end)
 local priceLabels={}
 local function showPlotPrices(own)
 	local cost=player:GetAttribute("FarmPlotPrice")
@@ -110,6 +184,30 @@ for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tu
 	guided[step]=true
 end
 
+-- Announce the next checklist action locally as soon as a tutorial step advances.
+local previousTutorialStep
+local function updateTutorialNotice()
+	if player:GetAttribute("ProfileReady")~=true then previousTutorialStep=nil;return end
+	local step=player:GetAttribute("FarmTutorial")
+	if typeof(step)~="number" then return end
+	if previousTutorialStep and step>previousTutorialStep then
+		local nextStep=Config.ChecklistSteps[step]
+		local message=step==Tutorial.Complete and "Tutorial complete! Claim your watering can."
+			or nextStep and "Next: "..nextStep.Text
+		if message then
+			task.spawn(function()
+				local interface=player:WaitForChild("PlayerGui"):WaitForChild("GameInterface",10)
+				local toast=interface and interface:WaitForChild("LocalToast",10)
+				if toast then toast:Fire(message,"gold") end
+			end)
+		end
+	end
+	previousTutorialStep=step
+end
+player:GetAttributeChangedSignal("ProfileReady"):Connect(updateTutorialNotice)
+player:GetAttributeChangedSignal("FarmTutorial"):Connect(updateTutorialNotice)
+updateTutorialNotice()
+
 local function farm()
 	local slot=player:GetAttribute("FarmSlot")
 	return slot and farms:FindFirstChild(slot)
@@ -161,23 +259,92 @@ end)
 
 local function farmerTile(tile)
 	if (player:GetAttribute("FarmersHired") or 0)==0 then return end
-	if tile and tile:GetAttribute("GrainPlanted") then return tile end
+	local own=farm()
+	if not own or not tile then return end
+	local id=tile:GetAttribute("CropAnchor") or tile:GetAttribute("PlotId")
+	local anchor=id and own:FindFirstChild("Plot "..id)
+	if anchor and anchor:GetAttribute("FarmerCrop") then return anchor end
 end
 
-local function toggleFarmer()
-	if Input:GetFocusedTextBox() or not farmerTile(standingTile(farm())) then return false end
-	Shared.ShopRequest:FireServer("FarmFarmerAssign")
-	return true
-end
-
-local farmerButton=UI.Button(gui,"",UDim2.fromOffset(146,44),UDim2.new(1,-144,1,-220),toggleFarmer)
+local farmerButton=UI.Button(gui,"Farmer",UDim2.fromOffset(108,44),UDim2.new(1,-144,1,-220))
 farmerButton.Name="AssignFarmer"
 farmerButton.AnchorPoint=Vector2.new(1,.5)
 farmerButton.Visible=false
-Actions:BindAction("AssignFarmer",function(_,state)
-	if state==Enum.UserInputState.Begin and toggleFarmer() then return Enum.ContextActionResult.Sink end
+farmerButton.AutoButtonColor=false
+farmerButton.Selectable=false
+local farmerHeld,farmerHoldInput=false,nil
+local farmerDesired=false
+local farmerVisited={}
+local farmerLastLocalPoint
+local function localFarmPoint(own,position)
+	local frame=own and own:GetAttribute("FarmFrame")
+	if typeof(frame)~="CFrame" then return end
+	local point=frame:PointToObjectSpace(position)
+	return Vector2.new(point.X,point.Z)
+end
+local function plotAtFarmPoint(point)
+	local x=math.floor(point.X/Plots.Size+.5)
+	local row=math.floor((point.Y-Plots.EntryZ)/Plots.Size)+1
+	return Plots.Index[row..":"..x]
+end
+local function requestFarmerState(own,plotId)
+	local tile=plotId and own:FindFirstChild("Plot "..plotId)
+	local anchor=farmerTile(tile)
+	local id=anchor and anchor:GetAttribute("PlotId")
+	if id and not farmerVisited[id] then
+		farmerVisited[id]=true
+		Shared.ShopRequest:FireServer("FarmFarmerAssign",plotId,farmerDesired)
+	end
+end
+local function beginFarmerHold(input)
+	if farmerHeld or Input:GetFocusedTextBox() or blocked() or not player:GetAttribute("ProfileReady") then return false end
+	local own=farm()
+	local initialTile=standingTile(own)
+	local initial=farmerTile(initialTile)
+	if not initial then return false end
+	farmerHeld=true
+	farmerHoldInput=input
+	farmerDesired=initial:GetAttribute("FarmerAssigned")~=true
+	table.clear(farmerVisited)
+	farmerLastLocalPoint=nil
+	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	farmerLastLocalPoint=root and localFarmPoint(own,root.Position)
+	requestFarmerState(own,initialTile:GetAttribute("PlotId"))
+	return true
+end
+local function endFarmerHold(input)
+	if not farmerHeld then return end
+	local matchingInput=not input or input==farmerHoldInput
+	if input and farmerHoldInput and input.UserInputType==Enum.UserInputType.Touch and farmerHoldInput.UserInputType==Enum.UserInputType.Touch and not matchingInput then
+		local touchId,heldTouchId
+		pcall(function() touchId=input.TouchId;heldTouchId=farmerHoldInput.TouchId end)
+		matchingInput=touchId~=nil and heldTouchId~=nil and touchId==heldTouchId
+		if not matchingInput and farmerButton.Visible then
+			local pos=input.Position;local origin=farmerButton.AbsolutePosition;local size=farmerButton.AbsoluteSize
+			matchingInput=pos.X>=origin.X-12 and pos.X<=origin.X+size.X+12 and pos.Y>=origin.Y-12 and pos.Y<=origin.Y+size.Y+12
+		end
+	elseif input and farmerHoldInput and input.UserInputType==Enum.UserInputType.MouseButton1 and farmerHoldInput.UserInputType==Enum.UserInputType.MouseButton1 then
+		matchingInput=true
+	elseif input and farmerHoldInput and input.UserInputType==Enum.UserInputType.Keyboard and farmerHoldInput.UserInputType==Enum.UserInputType.Keyboard then
+		matchingInput=input.KeyCode==farmerHoldInput.KeyCode
+	end
+	if not matchingInput then return end
+	farmerHeld=false
+	farmerHoldInput=nil
+	farmerLastLocalPoint=nil
+	table.clear(farmerVisited)
+end
+farmerButton.InputBegan:Connect(function(input)
+	if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then beginFarmerHold(input) end
+end)
+Input.InputEnded:Connect(endFarmerHold)
+Actions:BindAction("AssignFarmer",function(_,state,input)
+	if state==Enum.UserInputState.Begin and beginFarmerHold(input) then return Enum.ContextActionResult.Sink end
+	if state==Enum.UserInputState.End or state==Enum.UserInputState.Cancel then endFarmerHold(input) end
 	return Enum.ContextActionResult.Pass
-end,false,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
+end,true,Enum.KeyCode.F,Enum.KeyCode.ButtonY)
+Actions:SetTitle("AssignFarmer","Farmer")
+UI.TouchActionAroundJump(Actions,"AssignFarmer",180,98,false)
 local outline=Instance.new("Folder",workspace)
 outline.Name="PlantingOutline"
 local outlineEdges={}
@@ -257,19 +424,66 @@ local function updatePlantingOutline(own,standing)
 end
 
 local buttonElapsed=0
-Run.Heartbeat:Connect(function(dt)
+Run.RenderStepped:Connect(function(dt)
 	buttonElapsed+=dt
-	if buttonElapsed<.08 then return end
+	if not farmerHeld and buttonElapsed<.08 then return end
 	buttonElapsed=0
 	local own=farm()
 	local standing=standingTile(own)
+	local anchorId=standing and (standing:GetAttribute("CropAnchor") or standing:GetAttribute("PlotId"))
+	local anchor=anchorId and own and own:FindFirstChild("Plot "..anchorId)
+	local cropName=anchor and anchor:GetAttribute("FarmCropName")
+	local plotId=standing and standing:GetAttribute("PlotId")
+	local plotData=plotId and Plots.Tiles[plotId]
+	if fieldLevelLabel then
+		fieldLevelLabel.Text=plotData and ("Level "..plotData.Level) or ""
+		fieldLevelLabel.Visible=plotData~=nil
+	end
+	if cropNameLabel then
+		local text=type(cropName)=="string" and cropName or ""
+		if cropNameLabel.Text~=text then cropNameLabel.Text=text end
+		cropNameLabel.Visible=text~=""
+	end
 	updatePlantingOutline(own,standing)
 	local tile=farmerTile(standing)
-	farmerButton.Visible=tile~=nil
-	if tile then
-		local label=tile:GetAttribute("FarmerAssigned") and "Unassign farmers" or "Assign farmer"
-		local input=Input.PreferredInput
-		farmerButton.Text=label..(input==Enum.PreferredInput.KeyboardAndMouse and " [F]" or input==Enum.PreferredInput.Gamepad and " [Y]" or "")
+	local farmerAvailable=tile~=nil or farmerHeld
+	local desktopInput=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
+	farmerButton.Visible=desktopInput and farmerAvailable
+	farmerButton.Size=UDim2.fromOffset(108,44)
+	farmerButton:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,7)
+	farmerButton.BackgroundColor3=tile and tile:GetAttribute("FarmerAssigned") and Color3.fromRGB(45,106,151) or UI.Colors.Row
+	local touchButton=Actions:GetButton("AssignFarmer")
+	if touchButton then
+		UI.TouchActionAroundJump(Actions,"AssignFarmer",180,98,not desktopInput and farmerAvailable)
+		local tint=tile and tile:GetAttribute("FarmerAssigned") and Color3.fromRGB(75,174,232) or farmerAvailable and Color3.new(1,1,1) or Color3.fromRGB(150,155,162)
+		touchButton.ImageColor3=tint
+		local icon=touchButton:FindFirstChild("ActionIcon")
+		if icon and icon:IsA("ImageLabel") then icon.ImageColor3=tint end
+		local title=touchButton:FindFirstChild("ActionTitle")
+		if title and title:IsA("TextLabel") then title.TextColor3=tint end
+	end
+	if farmerHeld then
+		local character=player.Character
+		local root=character and character:FindFirstChild("HumanoidRootPart")
+		local point=root and localFarmPoint(own,root.Position)
+		if point then
+			local previous=farmerLastLocalPoint
+			if previous then
+				local delta=point-previous
+				local steps=math.max(1,math.ceil(delta.Magnitude/(Plots.Size/4)))
+				if steps<=512 then
+					for step=1,steps do
+						requestFarmerState(own,plotAtFarmPoint(previous+delta*(step/steps)))
+					end
+				else
+					requestFarmerState(own,plotAtFarmPoint(point))
+				end
+			else
+				requestFarmerState(own,plotAtFarmPoint(point))
+			end
+			farmerLastLocalPoint=point
+			if standing then requestFarmerState(own,standing:GetAttribute("PlotId")) end
+		end
 	end
 end)
 
