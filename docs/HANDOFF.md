@@ -1,3 +1,7 @@
+## 8 December 2026 - Enlarge the central octagon
+
+The central octagonal square and its four riser rings are 10% larger horizontally. Corner grass and pasture boundaries meet the enlarged outer ring; the surrounding farm, shop and spawn placements are unchanged. `Build.ps1`, the baked market geometry check, Studio geometry/collidable floor review and `git diff --check` passed. `RunFarm.ps1` still stops at the existing farmer-price assertion in `FarmRules.luau:105`. No save or publication.
+
 ## 8 December 2026 - Close rear gaps on market stall roofs
 
 The recessed Upgrades and Items stalls have longer awnings that reach and slightly overlap their rear stone walls. The open Buy and Sell stalls keep the shorter awning. `Build.ps1`, the direct `BakedFarmMarket.luau` check, Studio visual/native rear-edge checks and `git diff --check` passed. `RunFarm.ps1` remains blocked by its unrelated farmer-price assertion at `FarmRules.luau:105`. No save or publication.

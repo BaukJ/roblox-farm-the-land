@@ -49,7 +49,10 @@ function StudioObjects.RefreshFarmMarket()
    for _, child in parent:GetChildren() do
     if child.Name == name and child:IsA("BasePart") then table.insert(found, child) end
    end
-   table.sort(found, function(a,b) return a.Position[axis] < b.Position[axis] end)
+   table.sort(found, function(a,b)
+    if a.Position[axis] == b.Position[axis] then return a.Position.X < b.Position.X end
+    return a.Position[axis] < b.Position[axis]
+   end)
    return found
   end
   local current, expected = ordered(currentParent), ordered(referenceParent)
@@ -62,6 +65,15 @@ function StudioObjects.RefreshFarmMarket()
  matchOrderedParts(liveMarket, bakedMarket, "Bench foot", "X")
  matchOrderedParts(liveMarket, bakedMarket, "Bench back", "X")
  matchOrderedParts(liveMarket, bakedMarket, "Octagonal paving", "Z")
+ local replacementSteps = {}
+ for step = 1, 4 do
+  local name = "Market step " .. step
+  local copies = {}
+  for _, part in bakedMarket:GetChildren() do
+   if part.Name == name and part:IsA("BasePart") then table.insert(copies, part:Clone()) end
+  end
+  replacementSteps[name] = copies
+ end
  for _, row in {{"Farmers","Doorway"}, {"Buy","Counter"}, {"Sell","Counter"}} do
   local name, anchor = table.unpack(row)
   local current, expected = liveMarket[name], bakedMarket[name]
@@ -70,7 +82,7 @@ function StudioObjects.RefreshFarmMarket()
    table.insert(models, {current, current:GetPivot() + offset})
   end
  end
- local corners = not liveMarket:FindFirstChild("Grass corners") and bakedMarket["Grass corners"]:Clone()
+ local corners = bakedMarket["Grass corners"]:Clone()
  local sideStalls = {}
  for _, name in {"Upgrades", "Items"} do table.insert(sideStalls, assert(bakedMarket:FindFirstChild(name)):Clone()) end
  local sideTriggers = {}
@@ -79,7 +91,15 @@ function StudioObjects.RefreshFarmMarket()
 
  local history = game:GetService("ChangeHistoryService")
  history:SetWaypoint("Before syncing Farm the Land market")
- if corners then corners.Parent = liveMarket end
+ for name, copies in replacementSteps do
+  for _, child in liveMarket:GetChildren() do
+   if child.Name == name then child:Destroy() end
+  end
+  for _, part in copies do part.Parent = liveMarket end
+ end
+ local oldCorners = liveMarket:FindFirstChild("Grass corners")
+ if oldCorners then oldCorners:Destroy() end
+ corners.Parent = liveMarket
  for _, row in models do row[1]:PivotTo(row[2]) end
  for _, row in parts do
   row[1].Size = row[3]

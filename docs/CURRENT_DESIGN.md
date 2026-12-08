@@ -99,6 +99,10 @@ Each crop has a configured minimum and maximum plot level for planting. Terraces
 
 The first level0 tile costs100 coins; the first tile on each higher level costs10× the previous level's first tile. The first level4 tile therefore costs1,000,000 coins. Later tiles on a level become progressively more expensive, with the increase adjusted on wide levels so the next level never starts cheaper than the previous level ended. Plot prices cap at1e33, the Farm wallet limit.
 
+## Central market octagon (8 December 2026)
+
+The central octagonal square and its four raised rings are 10% larger across, with the surrounding grass edge extended to meet them. Heights and nearby shop, farm and spawn positions stay as laid out.
+
 ## Farm market stall roofs (8 December 2026)
 
 The recessed Upgrades and Items stalls have continuous awnings that reach the rear stone wall with a slight overlap. The open Buy and Sell stalls retain their shorter awnings.

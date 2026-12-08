@@ -1,6 +1,8 @@
 local Market = {}
 local floorY = -3.2
 local entryRadius = 44
+local octagonScale = 1.1
+local octagonOuterRadius = entryRadius*octagonScale
 local leaderboardZ = -24.5
 local leaderboardScale = .58
 local stallBaseWidth = 11
@@ -466,7 +468,8 @@ function Market.Build(map, plots, bins, api)
 	map:SetAttribute("FarmMarket",true)
 	local market = make(map,"Folder","Octagonal Market",{})
 	make(map,"Folder","Crops",{})
-	local inner = 36
+	local inner = 36*octagonScale
+	local stepWidth = 2*octagonScale
 	local straight = inner*math.tan(math.pi/8)
 	local farmersZ=-7.5
 	local pitLeft,pitRight,pitBack,pitFront=-8,8,-9.35+farmersZ,10.4+farmersZ
@@ -494,7 +497,7 @@ function Market.Build(map, plots, bins, api)
 
 	-- Each continuous ring has four straight and four diagonal sides.
 	for step=1,4 do
-		local lo, hi = inner+(step-1)*2, inner+step*2
+		local lo, hi = inner+(step-1)*stepWidth, inner+step*stepWidth
 		local y = floorY+step*.8
 		local divisions=math.ceil(hi/.5)
 		local strip=hi/divisions
@@ -516,27 +519,27 @@ function Market.Build(map, plots, bins, api)
 
 	-- Fill the space between the outer octagonal step and the square pasture.
 	local corners=make(market,"Folder","Grass corners",{})
-	local divisions=math.ceil(entryRadius/.5)
-	local strip=entryRadius/divisions
+	local divisions=math.ceil(octagonOuterRadius/.5)
+	local strip=octagonOuterRadius/divisions
 	for i=1,divisions do
 		local z=(i-.5)*strip
-		local edge=halfWidth(entryRadius,z)
-		if edge<entryRadius then
+		local edge=halfWidth(octagonOuterRadius,z)
+		if edge<octagonOuterRadius then
 			local innerEdge=edge-.03
 			for _,sx in {-1,1} do
 				for _,sz in {-1,1} do
-					slab(corners,"Corner turf",entryRadius-innerEdge,strip,sx*(innerEdge+entryRadius)/2,-.12,sz*z,colors.Grass,E.Material.Grass)
+					slab(corners,"Corner turf",octagonOuterRadius-innerEdge,strip,sx*(innerEdge+octagonOuterRadius)/2,-.12,sz*z,colors.Grass,E.Material.Grass)
 				end
 			end
 		end
 	end
 
 	local extent = math.max(185,entryRadius+plots.EntryZ+plots.Depth*plots.Size+24)
-	local pastureWidth = extent-entryRadius
-	local offset = (extent+entryRadius)/2
+	local pastureWidth = extent-octagonOuterRadius
+	local offset = (extent+octagonOuterRadius)/2
 	for _,ground in {
 		{0,offset,2*extent,pastureWidth,"Meadow"}, {0,-offset,2*extent,pastureWidth,"Pasture"},
-		{offset,0,pastureWidth,2*entryRadius,"Pasture"}, {-offset,0,pastureWidth,2*entryRadius,"Pasture"},
+		{offset,0,pastureWidth,2*octagonOuterRadius,"Pasture"}, {-offset,0,pastureWidth,2*octagonOuterRadius,"Pasture"},
 	} do
 		slab(map,ground[5],ground[3],ground[4],ground[1],-.12,ground[2],colors.Grass,E.Material.Grass)
 	end

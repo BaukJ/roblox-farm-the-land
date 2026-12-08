@@ -161,8 +161,15 @@ assert(math.abs(farmers.Roof.CFrame.Position.Y+farmers.Roof.Size.Y/2-floorY)<.00
 local room=farmers["Booking room"]
 assert(room["Back wall"].CFrame.Position.Z<farmers["Booking Farmer"].Head.CFrame.Position.Z-4)
 local corners=map["Octagonal Market"]["Grass corners"]
-for _,x in {-43,43} do
-	for _,z in {-43,43} do
+local outerStepExtent=0
+for _,part in map["Octagonal Market"]:GetChildren() do
+	if part.Name=="Market step 4" then
+		outerStepExtent=math.max(outerStepExtent,math.abs(part.CFrame.Position.X)+part.Size.X/2)
+	end
+end
+assert(math.abs(outerStepExtent-48.4)<.05,"central octagon and steps are 10% larger")
+for _,x in {-47,47} do
+	for _,z in {-47,47} do
 		local covered=false
 		for _,turf in corners:GetChildren() do
 			local center=turf.CFrame.Position
