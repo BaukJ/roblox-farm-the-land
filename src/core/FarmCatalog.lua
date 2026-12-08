@@ -375,8 +375,8 @@ function Catalog.HoldingsValue(player)
 	return total
 end
 -- Gem coin chests scale with coins earned since the latest rebirth, not the current wallet or crops.
-Catalog.ChestMultiplier={SmallCoinChest=10,LargeCoinChest=1000}
-Catalog.ChestMinimum={SmallCoinChest=5000,LargeCoinChest=500000}
+Catalog.ChestMultiplier={SmallCoinChest=1,LargeCoinChest=10}
+Catalog.ChestMinimum={SmallCoinChest=5000,LargeCoinChest=50000}
 function Catalog.ChestCoins(kind,rebirthEarned)
 	local multiplier=Catalog.ChestMultiplier[kind]
 	if not multiplier then return 0 end
