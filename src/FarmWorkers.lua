@@ -226,7 +226,13 @@ local function walk(runtime,worker,dt)
 		local travel=math.min(budget,delta.Magnitude)
 		if travel>.001 then
 			local flat=current+delta.Unit*travel
-			local hit=workspace:Raycast(flat+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,runtime.WorkerRay)
+			local farmFrame=runtime.Folder:GetAttribute("FarmFrame")
+			local farmPosition=farmFrame:PointToObjectSpace(flat)
+			local firstPlotZ=Plots.EntryZ
+			local lastPlotZ=firstPlotZ+Plots.Depth*Plots.Size
+			local ray=farmPosition.Z>=firstPlotZ and farmPosition.Z<=lastPlotZ
+				and runtime.WorkerPlotRay or runtime.WorkerRay
+			local hit=workspace:Raycast(flat+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,ray)
 			local y=hit and hit.Position.Y or current.Y
 			worker.Position=Vector3.new(flat.X,y,flat.Z)
 			worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+delta.Unit)
@@ -285,6 +291,19 @@ function Workers.Step(runtime,dt,now,find,harvest,sell,striking,targetValid)
 		ray.FilterDescendantsInstances={runtime.Map}
 		ray.RespectCanCollide=true
 		runtime.WorkerRay=ray
+		-- The plot's deep visual fill has a walkable face beneath the visible terraces.
+		-- Workers use only marked top pieces while travelling within the farm grid.
+		local plotRay=RaycastParams.new()
+		plotRay.FilterType=Enum.RaycastFilterType.Include
+		plotRay.RespectCanCollide=true
+		local surfaces={}
+		for _,item in runtime.Folder:GetDescendants() do
+			if item:IsA("BasePart") and item:GetAttribute("PlotTop") then
+				table.insert(surfaces,item)
+			end
+		end
+		plotRay.FilterDescendantsInstances=surfaces
+		runtime.WorkerPlotRay=plotRay
 	end
 	if striking then
 		for id,worker in runtime.Workers do

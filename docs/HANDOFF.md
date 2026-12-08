@@ -1,3 +1,7 @@
+## 8 December 2026 - Keep farmers on visible terrace surfaces
+
+Farmers now raycast against the marked plot-top colliders while crossing the farm grid, avoiding the broad collidable fill face just below each ledge. Outside the grid they continue using the market/world floor ray. `Build.ps1` passed. A Studio Edit-mode top-surface ray check found all624 plots and no misses. `RunFarm.ps1` still stops at the existing farmer-price assertion in `FarmRules.luau:112`; no live worker walk or publication was run.
+
 ## 8 December 2026 - Increase watering can uses
 
 Regular watering cans now have rounded uses rising from 20 on the Watering Can to 500 on Aurora; the first two counts are doubled and Aurora is ten times its previous stack. Seasonal Christmas can uses are unchanged. `CanStats.luau`, `Build.ps1`, and `git diff --check` passed. No Studio review, save or publication.
