@@ -62,6 +62,8 @@ function StudioObjects.RefreshFarmMarket()
   end
  end
  matchOrderedParts(map, reference, "Rest Bench", "X")
+ matchOrderedParts(map, reference, "Meadow", "Z")
+ matchOrderedParts(map, reference, "Pasture", "X")
  matchOrderedParts(liveMarket, bakedMarket, "Bench foot", "X")
  matchOrderedParts(liveMarket, bakedMarket, "Bench back", "X")
  matchOrderedParts(liveMarket, bakedMarket, "Octagonal paving", "Z")

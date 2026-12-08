@@ -37,8 +37,14 @@ for _,farm in map.Farms:GetChildren() do
 	assert(math.abs((posts[1].CFrame.Position-posts[2].CFrame.Position).Magnitude-18.15)<.001)
 	assert(math.abs(farm["Entry landing"].Size.X-17.1)<.001)
 	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+5*plots.Size+plots.EntryJoinOverlap))<.001)
-	local landingLocal=farm:GetAttribute("FarmFrame"):PointToObjectSpace(farm["Entry landing"].CFrame.Position)
+	local farmFrame=farm:GetAttribute("FarmFrame")
+	local landing=farm["Entry landing"]
+	local landingLocal=farmFrame:PointToObjectSpace(landing.CFrame.Position)
 	assert(math.abs(landingLocal.Z+farm["Entry landing"].Size.Z/2-plots.EntryZ-plots.EntryJoinOverlap)<.001)
+	local farmRadius=math.sqrt(farmFrame.Position.X^2+farmFrame.Position.Z^2)
+	assert(math.abs(farmRadius-50.1)<.02,"farms move outward with the larger octagon")
+	local pathStart=farmFrame:PointToWorldSpace(r.Vector3.new(0,0,landingLocal.Z-landing.Size.Z/2))
+	assert(math.abs(math.sqrt(pathStart.X^2+pathStart.Z^2)-48.3)<.02,"full-length path meets the octagon edge")
 	for id,tile in plots.Tiles do
 		local part=farm["Plot "..id]
 		assert(part:GetAttribute("PlotId")==id)
@@ -168,6 +174,21 @@ for _,part in map["Octagonal Market"]:GetChildren() do
 	end
 end
 assert(math.abs(outerStepExtent-48.4)<.05,"central octagon and steps are 10% larger")
+local grassEdges=0
+for _,ground in map:GetChildren() do
+	if ground:IsA("BasePart") and (ground.Name=="Meadow" or ground.Name=="Pasture") then
+		local edge
+		local position=ground.CFrame.Position
+		if math.abs(position.X)>math.abs(position.Z) then
+			edge=math.abs(position.X)-ground.Size.X/2
+		else
+			edge=math.abs(position.Z)-ground.Size.Z/2
+		end
+		assert(math.abs(edge-48.4)<.02,"pasture grass begins at the octagon edge")
+		grassEdges+=1
+	end
+end
+assert(grassEdges==4,"four grass borders meet the octagon evenly")
 for _,x in {-47,47} do
 	for _,z in {-47,47} do
 		local covered=false
@@ -237,7 +258,7 @@ for slot=1,8 do
 		end
 	end
 	local center=r.Vector3.new((minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2)
-	local farmFrame=r.CFrame.Angles(0,(slot-1)*math.pi/4,0)*r.CFrame.new(0,0,44)
+	local farmFrame=r.CFrame.Angles(0,(slot-1)*math.pi/4,0)*r.CFrame.new(0,0,50.1)
 	local expected=farmFrame*r.Vector3.new(62-plots.Size,center.Y,plots.EntryZ+2.5*plots.Size)
 	assert((center-expected).Magnitude<.02,"silo sits farther left, clear of ledge three")
 	local targetYaw=math.atan2(center.X,center.Z)+math.rad(360-150)
@@ -288,8 +309,21 @@ do
 	assert(extendedExtent and extendedExtent>=384)
 	assert(math.abs(math.abs(wall.CFrame.Position.Z)-wall.Size.Z/2-extendedExtent)<.001)
 	local landing=stale.Farms["Farm 1"]["Entry landing"]
-	local landingLocal=stale.Farms["Farm 1"]:GetAttribute("FarmFrame"):PointToObjectSpace(landing.CFrame.Position)
+	local staleFrame=stale.Farms["Farm 1"]:GetAttribute("FarmFrame")
+	local landingLocal=staleFrame:PointToObjectSpace(landing.CFrame.Position)
 	assert(math.abs(landingLocal.Z+landing.Size.Z/2-plots.EntryZ-plots.EntryJoinOverlap)<.001,"stale farm landing overlaps the first plot row")
+	local pathStart=staleFrame:PointToWorldSpace(r.Vector3.new(0,0,landingLocal.Z-landing.Size.Z/2))
+	assert(math.abs(math.sqrt(pathStart.X^2+pathStart.Z^2)-48.3)<.02,"stale farm paths also meet the octagon edge")
+	local staleGrassEdges=0
+	for _,ground in stale:GetChildren() do
+		if ground:IsA("BasePart") and (ground.Name=="Meadow" or ground.Name=="Pasture") then
+			local position=ground.CFrame.Position
+			local edge=math.max(math.abs(position.X)-ground.Size.X/2,math.abs(position.Z)-ground.Size.Z/2)
+			assert(math.abs(edge-48.4)<.02,"stale grass no longer overlaps the enlarged octagon")
+			staleGrassEdges+=1
+		end
+	end
+	assert(staleGrassEdges==4,"older farm maps update all four grass edges")
 	local grounded=0
 	for _,item in stale:GetChildren() do if item.Name=="Meadow extension" then grounded+=1 end end
 	assert(grounded==4)

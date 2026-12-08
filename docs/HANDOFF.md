@@ -1,6 +1,10 @@
+## 8 December 2026 - Move farm hills and full-length paths clear of the market
+
+All eight farm frames move outward so each full-length entry path meets the enlarged octagon's outer edge without cutting into the plaza. The four pasture grass strips now begin at that same edge, including when an older place is refreshed. Farm extensions, silos, windmills and boundary use the shifted farm positions; shops and spawn remain in place. `Build.ps1`, `BakedFarmMarket.luau`, Studio path/floor review and `git diff --check` passed. No save or publication.
+
 ## 8 December 2026 - Enlarge the central octagon
 
-The central octagonal square and its four riser rings are 10% larger horizontally. Corner grass and pasture boundaries meet the enlarged outer ring; the surrounding farm, shop and spawn placements are unchanged. `Build.ps1`, the baked market geometry check, Studio geometry/collidable floor review and `git diff --check` passed. `RunFarm.ps1` still stops at the existing farmer-price assertion in `FarmRules.luau:105`. No save or publication.
+The central octagonal square and its four riser rings are 10% larger horizontally. Corner grass and pasture boundaries meet the enlarged outer ring. Shop and spawn placements remain fixed; the farm-path alignment is recorded above. `Build.ps1`, the baked market geometry check, Studio geometry/collidable floor review and `git diff --check` passed. `RunFarm.ps1` still stops at the existing farmer-price assertion in `FarmRules.luau:105`. No save or publication.
 
 ## 8 December 2026 - Close rear gaps on market stall roofs
 

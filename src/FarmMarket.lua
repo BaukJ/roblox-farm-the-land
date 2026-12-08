@@ -1,8 +1,8 @@
 local Market = {}
 local floorY = -3.2
-local entryRadius = 44
+local marketBaseRadius = 44
 local octagonScale = 1.1
-local octagonOuterRadius = entryRadius*octagonScale
+local octagonOuterRadius = marketBaseRadius*octagonScale
 local leaderboardZ = -24.5
 local leaderboardScale = .58
 local stallBaseWidth = 11
@@ -14,6 +14,13 @@ local colors = {
 	Stone = "C2AB8B", Riser = "AA9275", Grass = "87A268", Soil = "865737",
 	Wood = "795235", Dark = "523C2D", Trim = "E3CC99", Plaster = "D6B792",
 }
+
+local function farmEntryRadius(plots)
+	local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
+	local landingStart=plots.EntryZ-landingDepth+plots.EntryJoinOverlap
+	-- A small shared edge keeps the two collidable surfaces free of a hairline seam.
+	return octagonOuterRadius-landingStart-.1
+end
 
 function Market.LeaderboardPlacement(api)
 	local V,C=api.Vector3,api.CFrame
@@ -247,6 +254,7 @@ function Market.Extend(map, plots, api)
 	if not meadow or not farms then return end
 	local make,part=toolsFor(api)
 	local V,CF=api.Vector3,api.CFrame
+	local entryRadius=farmEntryRadius(plots)
 	local landmarks=map:FindFirstChild("Farm Landmarks")
 	if landmarks then
 		local windmillSource=landmarks:FindFirstChild("Windmill")
@@ -375,6 +383,22 @@ function Market.Extend(map, plots, api)
 		map:SetAttribute("WorldExtent",extent)
 		Market.AddBoundary(map,api)
 	end
+	local pastureWidth=extent-octagonOuterRadius
+	local offset=(extent+octagonOuterRadius)/2
+	for _,ground in map:GetChildren() do
+		if ground:IsA("BasePart") and (ground.Name=="Meadow" or ground.Name=="Pasture") then
+			local position=ground.CFrame.Position
+			if ground.Name=="Meadow" or math.abs(position.Z)>math.abs(position.X) then
+				local north=ground.Name=="Meadow"
+				ground.Size=V.new(2*extent,ground.Size.Y,pastureWidth)
+				ground.CFrame=CF.new(0,position.Y,(north and 1 or -1)*offset)
+			else
+				local east=position.X>0
+				ground.Size=V.new(pastureWidth,ground.Size.Y,2*octagonOuterRadius)
+				ground.CFrame=CF.new((east and 1 or -1)*offset,position.Y,0)
+			end
+		end
+	end
 	for slot=1,8 do
 		local farm=farms:FindFirstChild("Farm "..slot)
 		if farm then
@@ -439,6 +463,7 @@ end
 
 function Market.Build(map, plots, bins, api)
 	local I, V, CF, C, E, D, V2 = api.Instance, api.Vector3, api.CFrame, api.Color3, api.Enum, api.UDim2, api.Vector2
+	local entryRadius=farmEntryRadius(plots)
 	local function make(parent, class, name, props)
 		local item = I.new(class)
 		item.Name = name

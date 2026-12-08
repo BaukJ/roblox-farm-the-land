@@ -101,7 +101,7 @@ The first level0 tile costs100 coins; the first tile on each higher level costs1
 
 ## Central market octagon (8 December 2026)
 
-The central octagonal square and its four raised rings are 10% larger across, with the surrounding grass edge extended to meet them. Heights and nearby shop, farm and spawn positions stay as laid out.
+The central octagonal square and its four raised rings are 10% larger across, with the surrounding grass edge extended to meet them. Farm hills and their full-length entry paths sit outside the ring, with each path meeting its edge. Shop and spawn positions stay as laid out.
 
 ## Farm market stall roofs (8 December 2026)
 
