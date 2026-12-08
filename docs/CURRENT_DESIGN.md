@@ -93,7 +93,7 @@ The Food submenu shows item details: Bread has one use and grants 1.5× energy r
 
 ## Farm crop GrowLevel ranges (8 December 2026)
 
-Each crop has a configured minimum and maximum plot level for planting. Terraces1–20 display as levels0–19. Bushes and saplings allow levels0–19. The grain ranges are: Wheat through Rice0–19; Millet and Corn2–19; Sorghum3–19; Teff, Quinoa and Amaranth4–19; Golden corn8–9; Sun rice8–19; Moon millet9–19; Crimson Spelt10–19; Opal Sorghum12–19; Dragon Amaranth15–19. Candy crops use their crop category's range. Planting an existing crop is unaffected; trying to plant it beyond its range gives its valid level range.
+Each crop has a configured minimum and maximum plot level for planting. Terraces1–20 display as levels0–19. Bushes and saplings allow levels0–19. The grain ranges are: Wheat through Rice0–19; Millet1–19; Corn2–19; Sorghum3–19; Teff, Quinoa and Amaranth4–19; Golden corn8–9; Sun rice8–19; Moon millet9–19; Crimson Spelt10–19; Opal Sorghum12–19; Dragon Amaranth15–19. Candy crops use their crop category's range. Planting an existing crop is unaffected; trying to plant it beyond its range gives its valid level range.
 
 ## Farm plot purchase prices (8 December 2026)
 

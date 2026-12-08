@@ -1,3 +1,7 @@
+## 8 December 2026 - Lower Millet's planting level
+
+Millet's minimum planting level is now1; Corn and the later grain gates are unchanged. `Build.ps1`, the dedicated config regression test, Studio's loaded Config value and `git diff --check` passed. `RunFarm.ps1` still stops at the pre-existing farmer-price assertion in `FarmRules.luau:105`. No save or publication.
+
 ## 8 December 2026 - Move farm hills and full-length paths clear of the market
 
 All eight farm frames move outward so each full-length entry path meets the enlarged octagon's outer edge without cutting into the plaza. The four pasture grass strips now begin at that same edge, including when an older place is refreshed. Farm extensions, silos, windmills and boundary use the shifted farm positions; shops and spawn remain in place. `Build.ps1`, `BakedFarmMarket.luau`, Studio path/floor review and `git diff --check` passed. No save or publication.

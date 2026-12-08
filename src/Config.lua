@@ -21,7 +21,7 @@ local farm={
 	-- Plot terraces 1–20 display as crop GrowLevels 0–19.
 	FarmGrowLevelMaximum=19,
 	FarmGrainGrowLevelMinimums={
-		Millet=2,Corn=2,Sorghum=3,Teff=4,Quinoa=4,Amaranth=4,
+		Millet=1,Corn=2,Sorghum=3,Teff=4,Quinoa=4,Amaranth=4,
 		GoldenCorn=8,SunRice=8,MoonMillet=9,CrimsonSpelt=10,OpalSorghum=12,DragonAmaranth=15,
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
