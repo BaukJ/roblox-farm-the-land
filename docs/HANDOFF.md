@@ -1,3 +1,7 @@
+## 8 December 2026 - Keep Gem currency purchases out of the action throttle
+
+Coin chest and candy-cane Gem purchases now use their own per-player request throttle, so rapid farming or toolbelt requests cannot silently drop them. Duplicate Gem purchases remain throttled. `Build.ps1`, `RunCommerce.ps1`, `RunCore.ps1` and `git diff --check` passed. `RunFarm.ps1` still fails its pre-existing farmer-price assertion at `FarmRules.luau:105`. Studio purchase play was not run; no save or publication.
+
 ## 8 December 2026 - Lower Millet's planting level
 
 Millet's minimum planting level is now1; Corn and the later grain gates are unchanged. `Build.ps1`, the dedicated config regression test, Studio's loaded Config value and `git diff --check` passed. `RunFarm.ps1` still stops at the pre-existing farmer-price assertion in `FarmRules.luau:105`. No save or publication.

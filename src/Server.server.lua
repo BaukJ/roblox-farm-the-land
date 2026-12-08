@@ -201,15 +201,19 @@ ReplicatedStorage.Mining.MiningRequest.OnServerEvent:Connect(function(player,act
  if action=="Stop" then Controller.Stop(player) elseif action=="Start" then Controller.Start(player,wall) elseif action=="AutoStart" then Controller.Start(player,wall,true) end
 end)
 local cooldown={}
-local function allowed(player,delay)
+local function allowed(player,delay,bucket)
  if not player:GetAttribute("ProfileReady") then return false end
  local now=os.clock()
- if now-(cooldown[player] or -math.huge)<delay then return false end
- cooldown[player]=now; return true
+	local playerCooldowns=cooldown[player]
+	if not playerCooldowns then playerCooldowns={};cooldown[player]=playerCooldowns end
+	bucket=bucket or "Actions"
+	if now-(playerCooldowns[bucket] or -math.huge)<delay then return false end
+	playerCooldowns[bucket]=now; return true
 end
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
 	local delay=(category=="FarmPlant" or category=="FarmHarvest" or category=="FarmWater") and .08 or .2
-	if not allowed(player,delay) then
+	local bucket=(category=="SmallCoinChest" or category=="LargeCoinChest" or category=="FarmCandyGemPurchase") and "GemPurchases" or "Actions"
+	if not allowed(player,delay,bucket) then
   if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
   return
  end
@@ -309,7 +313,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  if message then feedback:FireClient(player,message,cue) end
 end)
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
- if not allowed(player,.08) then return end
+ if not allowed(player,.08,"Actions") then return end
  local message
  if action=="Toolbelt" then
   if require(script.Parent.ToolbeltService).Edit(player,a) then task.spawn(Profiles.Save,player,false) end
