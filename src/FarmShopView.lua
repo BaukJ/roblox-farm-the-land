@@ -36,7 +36,13 @@ local function coins(amount)
 	return "◉ "..Catalog.FormatCoins(amount)
 end
 local function rate(player,crop)
-	return Catalog.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id))
+	local value=Catalog.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id))
+	if player:GetAttribute("FarmEntranceGate")==crop.Id then value*=Config.FarmEntranceGate.SaleMultiplier end
+	return value
+end
+
+local function gateSpeed(player,crop)
+	return player:GetAttribute("FarmEntranceGate")==crop.Id and Config.FarmEntranceGate.SpeedMultiplier or 1
 end
 
 local function cropTile(grid,crop,kind,size,callback)
@@ -82,7 +88,7 @@ end
 
 local function watchBonuses(object,player,crop,update)
 	local connections={}
-	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"GlobalGrowSpeedRank","GlobalHarvestSpeedRank","RebirthTokens"} do
+	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"GlobalGrowSpeedRank","GlobalHarvestSpeedRank","FarmEntranceGate","RebirthTokens"} do
 		table.insert(connections,player:GetAttributeChangedSignal(attribute):Connect(update))
 	end
 	object.Destroying:Once(function()
@@ -172,8 +178,8 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				local maxed=rank>=cap
 				local function describe(value)
 					if kind=="Price" then return Catalog.PricePercent(value).."%" end
-					if kind=="GrowTime" then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)) end
-					if kind=="HarvestTime" then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)) end
+					if kind=="GrowTime" then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/gateSpeed(player,crop)) end
+					if kind=="HarvestTime" then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/gateSpeed(player,crop)) end
 					return value==0 and "0" or "+"..value
 				end
 				local progress=describe(rank)
@@ -266,8 +272,9 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				end
 			end
 			watchBonuses(shade,player,crop,function()
-				local growMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"GrowTime"))/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)
-				local ripenMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"HarvestTime"))/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)
+				local gate=gateSpeed(player,crop)
+				local growMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"GrowTime"))/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/gate
+				local ripenMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"HarvestTime"))/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/gate
 				statValue(growValue,duration(crop.Grow),duration(crop.Grow*growMultiplier))
 				statValue(ripenValue,duration(crop.Ripen),duration(crop.Ripen*ripenMultiplier))
 				statValue(sellValue,coins(Catalog.UnitPrice(crop)),coins(rate(player,crop)))

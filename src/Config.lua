@@ -13,6 +13,7 @@ local farm={
  },
  RebirthStartingCoins={Base=10,Increment=10,Max=100,FirstCost=1},
  FarmGlobalCropSpeed={MaxRank=20,FirstCost=10,CostGrowth=2},
+ FarmEntranceGate={HarvestsRequired=10000,SpeedMultiplier=2,SaleMultiplier=2},
  FarmCropRebirthGates={
   Grains={StartTier=8,FirstRebirth=1},
   Bushes={StartTier=4,FirstRebirth=2},

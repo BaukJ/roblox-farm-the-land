@@ -162,7 +162,22 @@ for _,part in map["Octagonal Market"]:GetChildren() do
 		assert(part.CFrame.Position.Z+part.Size.Z/2<=northEdge+.002,"Paving covers the Farmers pit")
 	end
 end
-assert(math.abs(map.PickaxeShop.CFrame.Position.Z-26.9)<.002 and math.abs(map.SellShop.CFrame.Position.Z-26.9)<.002)
+assert(math.abs(map.PickaxeShop.CFrame.Position.Z-20.9)<.002 and math.abs(map.SellShop.CFrame.Position.Z-20.9)<.002)
+for _,farm in map.Farms:GetChildren() do
+	local frame=farm:GetAttribute("FarmFrame")
+	local board=farm["Entrance sign"]
+	local signPoint=frame:PointToObjectSpace(board.CFrame.Position)
+	assert(math.abs(signPoint.Z-(plots.EntryZ-2))<.002 and math.abs(signPoint.Y-11.25)<.002,"entrance sign sits above the upper landing")
+	local prompts=0
+	for _,post in farm:GetChildren() do
+		if post.Name=="Entrance post" then
+			local prompt=post:FindFirstChild("ConfigureFarmEntrance")
+			assert(prompt and prompt.ActionText=="Configure Entrance","both entrance posts offer configuration")
+			prompts+=1
+		end
+	end
+	assert(prompts==2,"each farm has two configurable entrance sides")
+end
 assert(math.abs(farmers.Roof.CFrame.Position.Y+farmers.Roof.Size.Y/2-floorY)<.001)
 local room=farmers["Booking room"]
 assert(room["Back wall"].CFrame.Position.Z<farmers["Booking Farmer"].Head.CFrame.Position.Z-4)

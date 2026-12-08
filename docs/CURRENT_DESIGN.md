@@ -509,3 +509,9 @@ Four windmills stand at the pasture's outer corners. Each of the eight farms has
 ## Farm tips
 
 The Tips button sits below the candy-cane balance. Tips unlock from lifetime earnings, so players can receive a tip after rejoining even if they crossed its earnings threshold before it was added. Each tip has a permanent ID and an earnings threshold; only dismissed IDs are saved. Adding a new ID makes it unread for players who already meet its threshold. Unread tips appear first in gold, and each has its own Dismiss button; opening or closing the list does not mark tips read. The Jingles tip appears only during SnowSeason and is hidden again when the season ends. Tip eligibility is calculated on join, when player or farmer sales increase lifetime earnings, and when SnowSeason changes; it does not poll or track individual gameplay events.
+
+## Crop-specific farm entrance gates (8 December 2026)
+
+Each farm entrance has a nearby Configure Entrance prompt. The menu groups Grains, Bushes and Trees; every crop shows lifetime harvest progress toward 10,000, including crops harvested by farmers. An unlocked crop can be selected as the active entrance gate, or the player can restore the basic entrance. Each active gate has crop-family decoration colored and varied for its crop. Its crop grows and ripens twice as fast and sells for twice the normal price. Gate selection and harvest counts persist through rebirths; a full gameplay reset clears the selection and counts.
+
+The Buy and Sell stalls stand closer to the central octagon. Farm entrance boards and posts sit on the upper landing beside the top step.

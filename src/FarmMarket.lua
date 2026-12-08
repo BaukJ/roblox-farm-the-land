@@ -174,6 +174,18 @@ function Market.AddShopPads(map,api)
 	end
 end
 
+local function addFarmEntrancePrompt(post,api)
+	if not post or post:FindFirstChild("ConfigureFarmEntrance") then return end
+	local prompt=api.Instance.new("ProximityPrompt")
+	prompt.Name="ConfigureFarmEntrance"
+	prompt.ActionText="Configure Entrance"
+	prompt.ObjectText="Farm Gate"
+	prompt.KeyboardKeyCode=api.Enum.KeyCode.E
+	prompt.MaxActivationDistance=8
+	prompt.RequiresLineOfSight=false
+	prompt.Parent=post
+end
+
 function Market.AddPrompts(map,api)
 	local function attach(part,objectText,offset)
 		if not part or part:FindFirstChild("InteractHere") then return end
@@ -409,6 +421,21 @@ function Market.Extend(map, plots, api)
 			end
 			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 			farm:SetAttribute("FarmFrame",f)
+			local entranceZ=plots.EntryZ-2
+			local gateScale=1.5
+			local sign=farm:FindFirstChild("Entrance sign")
+			if sign then sign.CFrame=f*CF.new(0,7.5*gateScale,entranceZ) end
+			local posts={}
+			for _,item in farm:GetChildren() do
+				if item.Name=="Entrance post" and item:IsA("BasePart") then table.insert(posts,item) end
+			end
+			for index,side in {-1,1} do
+				local post=posts[index]
+				if post then
+					post.CFrame=f*CF.new(side*6.05*gateScale,3.5*gateScale,entranceZ)
+					addFarmEntrancePrompt(post,api)
+				end
+			end
 			local landing=farm:FindFirstChild("Entry landing")
 			if landing then
 				local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
@@ -430,6 +457,25 @@ function Market.Extend(map, plots, api)
 				if not existing then buildPlot(farm,f,id,tile,plots,api,make,part) end
 			end
 		end
+	end
+	local market=map:FindFirstChild("Octagonal Market")
+	if market then
+		for _,entry in {{"Buy","PickaxeShop",-10},{"Sell","SellShop",10}} do
+			local title,triggerName,shift=table.unpack(entry)
+			local stall=market:FindFirstChild(title)
+			local sign=stall and stall:FindFirstChild("Shop sign")
+			local trigger=map:FindFirstChild(triggerName)
+			if sign and trigger then
+				local frame=CF.new(shift,floorY,25)
+				local target=frame*CF.new(0,5.15,-2.15)
+				local move=target*sign.CFrame:Inverse()
+				for _,item in stall:GetDescendants() do
+					if item:IsA("BasePart") then item.CFrame=move*item.CFrame end
+				end
+				trigger.CFrame=frame*CF.new(0,2,-4.1)
+			end
+		end
+		Market.AddShopPads(map,api)
 	end
 end
 
@@ -578,7 +624,7 @@ function Market.Build(map, plots, bins, api)
 	local function shop(id, title, side, shift, recess, tint)
 		local width = recess and sideStallWidth or stallBaseWidth
 		local angle = (side-1)*math.pi/4
-		local radius = recess and 37 or 31
+		local radius = recess and 37 or (id=="PickaxeShop" or id=="SellShop") and 25 or 31
 		local f=CF.Angles(0,angle,0)*CF.new(shift,floorY,radius)
 		local stall=make(market,"Model",title,{})
 		local function block(name, size, x,y,z,color, material, solid)
@@ -698,10 +744,12 @@ function Market.Build(map, plots, bins, api)
 		local farm=make(farms,"Folder","Farm "..slot,{})
 		-- Where the farm's grid starts, so a position can be turned into a plot without casting rays.
 		farm:SetAttribute("FarmFrame",f)
-		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,6.3*gateScale,0),colors.Dark,E.Material.WoodPlanks)
+		local entranceZ=plots.EntryZ-2
+		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,7.5*gateScale,entranceZ),colors.Dark,E.Material.WoodPlanks)
 		for _,face in {E.NormalId.Front,E.NormalId.Back} do letters(board,"",face) end
 		for _,x in {-6.05,6.05} do
-			part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.4*gateScale,0),colors.Dark,E.Material.Wood)
+			local post=part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.5*gateScale,entranceZ),colors.Dark,E.Material.Wood)
+			addFarmEntrancePrompt(post,api)
 		end
 		local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
 		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap),colors.Stone,E.Material.Pavement)

@@ -1857,3 +1857,10 @@ RunFarm, RunCore and Build passed. Source synchronization into the existing Farm
 - Raised each farmer's five-minute salary from10% to20% of its tier's rounded first hire price; the existing salary reduction ranks still lower that rate by5% each, to half at max rank.
 - The Farmers shop shows a faint green countdown fill behind Current salary. Its deadline uses synchronized server time and updates at 4Hz locally; the server publishes only deadline changes, not per-frame progress.
 - `Build.ps1` and `git diff --check` passed. Studio visual review remains pending; no Studio save or publish.
+
+## 8 December 2026 - Farm entrance gates and market positioning
+
+- Moved Buy and Sell stalls toward the octagon and moved farm entrance boards/posts to the upper landing. Existing map extension and generated map source apply the same positions.
+- Added Configure Entrance prompts at each owner's farm entrance. The Shop-style menu groups grain, bush and tree gates and shows progress toward 10,000 lifetime harvests per crop, including farmer harvests. Players can equip any unlocked gate or return to the basic entrance.
+- Each crop gate adds a custom-colored, crop-family design to the entrance. The active crop grows/ripens at twice the speed and sells for twice the price. Gate choice and harvest tallies are saved and survive rebirth; gameplay reset clears the gate.
+- `Build.ps1`, `tests/RunCore.ps1`, `tests/BakedFarmMarket.luau` and `git diff --check` passed. Refreshed the existing Studio edit scene and checked the menu on desktop and iPhone 17 Pro landscape; the two entrance posts, sign position and shop trigger positions also matched the intended layout in Studio. The game is landscape-only. Studio viewport reset to default. No Studio cloud save or publish.
