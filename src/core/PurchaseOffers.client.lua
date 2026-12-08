@@ -44,8 +44,8 @@ local function refresh()
 	local definition=entry.Definition or Config.Products[entry.Kind]
   if kind=="Coins" then
    local farmCatalog=gameConfig.Features.Crops and require(mining.FarmCatalog)
-   local amount=definition.Coins or farmCatalog and farmCatalog.ChestCoins(entry.Kind,cash.Value+(player:GetAttribute("GoldCredit") or 0),farmCatalog.HoldingsValue(player)) or math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
-   entry.Amount.Text="◉ "..exact(amount).." gold coins"
+   local amount=definition.Coins or farmCatalog and farmCatalog.ChestCoins(entry.Kind,player:GetAttribute("RebirthEarned") or 0) or math.max(player:GetAttribute(entry.Kind.."OfferFloor") or 0,Offers.ShopChestGold(Progression.PlayerLevel(player),entry.Kind))
+   entry.Amount.Text="◉ "..(farmCatalog and farmCatalog.FormatCoins(amount) or exact(amount)).." gold coins"
   elseif kind=="Gems" then
    entry.Amount.Text=UI.GemText(exact(definition.Gems),false,true)
   elseif kind=="CandyCanes" then
@@ -134,6 +134,6 @@ UI.Responsive(gui,function(_,viewport)
  title.TextSize=viewport.X<400 and 16 or 20
 end)
 Input.InputBegan:Connect(function(input,processed) if not processed and input.KeyCode==Enum.KeyCode.Escape then close() end end)
-for _,attribute in {"XP","SmallCoinChestOfferFloor","LargeCoinChestOfferFloor"} do player:GetAttributeChangedSignal(attribute):Connect(refresh) end
+for _,attribute in {"XP","RebirthEarned","SmallCoinChestOfferFloor","LargeCoinChestOfferFloor"} do player:GetAttributeChangedSignal(attribute):Connect(refresh) end
 player:GetAttributeChangedSignal("ProfileReady"):Connect(function() if not player:GetAttribute("ProfileReady") then close() end end)
 player.CharacterRemoving:Connect(close)

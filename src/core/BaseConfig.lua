@@ -202,6 +202,8 @@ Config.Features={
  -- Robux coin packs are sold in the purchase window.
  CoinPacks=false,
 }
+-- Significant figures used for the currency balances in the HUD.
+Config.WalletSignificantDigits=3
 -- Words the interface uses for the people playing.
 Config.Terms={Worker="miner"}
 -- Set to {Shop="CounterName",Text="the Upgrades stall."} when one counter sells every upgrade.

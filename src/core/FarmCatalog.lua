@@ -374,13 +374,13 @@ function Catalog.HoldingsValue(player)
 	end
 	return total
 end
--- Coin chests: small is 10x the wallet and large 1000x, each plus the buy price of the player's crops.
+-- Gem coin chests scale with coins earned since the latest rebirth, not the current wallet or crops.
 Catalog.ChestMultiplier={SmallCoinChest=10,LargeCoinChest=1000}
 Catalog.ChestMinimum={SmallCoinChest=5000,LargeCoinChest=500000}
-function Catalog.ChestCoins(kind,cash,holdings)
+function Catalog.ChestCoins(kind,rebirthEarned)
 	local multiplier=Catalog.ChestMultiplier[kind]
 	if not multiplier then return 0 end
-	return math.max(Catalog.ChestMinimum[kind],math.ceil(multiplier*math.max(0,cash)+math.max(0,holdings)))
+	return math.max(Catalog.ChestMinimum[kind],math.ceil(multiplier*math.max(0,rebirthEarned or 0)))
 end
 function Catalog.SaleAmount(basePrice,quantity,globalRank)
 	local rank=math.clamp(globalRank or 0,0,Catalog.GlobalSaleMaxRank)

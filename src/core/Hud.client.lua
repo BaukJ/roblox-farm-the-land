@@ -25,6 +25,7 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Farm=Config.Features.Crops and require(game.ReplicatedStorage.Mining.FarmCatalog)
+local walletDigits=Config.WalletSignificantDigits or 3
 local warehouse=player:WaitForChild("Warehouse")
 local storageBar=Instance.new("Frame");storageBar.Name="WarehouseBar";storageBar.AnchorPoint=label.AnchorPoint;storageBar.Position=UDim2.new(1,-12,0,31);storageBar.Size=UDim2.new(.27,-66,0,18);storageBar.BackgroundColor3=Color3.fromRGB(23,30,39);storageBar.BorderSizePixel=0;storageBar.ClipsDescendants=true;storageBar.Parent=gui
 Instance.new("UICorner",storageBar).CornerRadius=UDim.new(0,4)
@@ -63,7 +64,7 @@ candyLabel.Activated:Connect(function()
 end)
 local function refreshCandy()
  local canes=player:GetAttribute("CandyCanes") or 0
- candyLabel.Text=compact(canes)
+ candyLabel.Text=compact(canes,walletDigits)
 	 candyLabel.Visible=Farm~=nil and not player:GetAttribute("LocalShopActive")
  local left=(player:GetAttribute("SuperBoostUntil") or 0)-workspace:GetServerTimeNow()
  boostLabel.Visible=Farm~=nil and left>0 and not player:GetAttribute("LocalShopActive")
@@ -97,9 +98,9 @@ local function refresh()
  fill.Size=UDim2.fromScale(level==Config.MaxPlayerLevel and 1 or math.clamp((xp-current)/math.max(1,nextXP-current),0,1),1)
  levelText.Text="LEVEL "..level..(level==Config.MaxPlayerLevel and " • MAX" or " • "..compact(xp-current).." / "..compact(nextXP-current).." XP")
  xpBar.Visible=not Farm and not player:GetAttribute("LocalShopActive")
- label.Text="◉ "..(balanceAnimation and numbers.Exact(math.floor(shownCash)) or (Farm and Farm.FormatCoins(shownCash) or compact(shownCash)));label.Visible=not player:GetAttribute("LocalShopActive")
+ label.Text="◉ "..(Farm and compact(shownCash,walletDigits) or (balanceAnimation and numbers.Exact(math.floor(shownCash)) or compact(shownCash)));label.Visible=not player:GetAttribute("LocalShopActive")
  gemLabel.Visible=label.Visible
- gemLabel.Text=UI.GemText(compact(player:GetAttribute("Gems") or 0))
+ gemLabel.Text=UI.GemText(compact(player:GetAttribute("Gems") or 0,walletDigits))
 end
 player:GetAttributeChangedSignal("XP"):Connect(refresh);cash.Changed:Connect(refresh);player:GetAttributeChangedSignal("Gems"):Connect(refresh);player:GetAttributeChangedSignal("LocalShopActive"):Connect(refresh);refresh()
 local balanceEvent=Instance.new("BindableEvent");balanceEvent.Name="AnimateCoinBalance";balanceEvent.Parent=gui

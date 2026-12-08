@@ -3,6 +3,8 @@ local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
 local exact=require(mining.NumberFormat).Exact
+local Config=require(mining.Config)
+local Farm=Config.Features.Crops and require(mining.FarmCatalog)
 local Run=game:GetService("RunService")
 local gui=Instance.new("ScreenGui");gui.Name="CoinPurchaseCelebration";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=true;gui.DisplayOrder=110;gui.Parent=player:WaitForChild("PlayerGui")
 local hud=player.PlayerGui:WaitForChild("MiningHUD")
@@ -18,7 +20,8 @@ local function play(receipt)
  local function resize() scale.Scale=math.min(1,(gui.AbsoluteSize.X-24)/340,(gui.AbsoluteSize.Y-80)/270) end
  local resized=gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize);resize()
  local title=UI.Text(card,"TREASURE IS YOURS!",UDim2.new(1,0,0,30),UDim2.fromOffset(0,12),20);title.TextColor3=gold
- local amount=UI.Text(card,"+ "..exact(receipt.Amount).." gold coins",UDim2.new(1,-20,0,38),UDim2.fromOffset(10,222),21);amount.TextColor3=gold;amount.TextScaled=true
+ local shownAmount=Farm and Farm.FormatCoins(receipt.Amount) or exact(receipt.Amount)
+ local amount=UI.Text(card,"+ "..shownAmount.." gold coins",UDim2.new(1,-20,0,38),UDim2.fromOffset(10,222),21);amount.TextColor3=gold;amount.TextScaled=true
  local limit=Instance.new("UITextSizeConstraint",amount);limit.MaxTextSize=21;limit.MinTextSize=12
  local view=Instance.new("ViewportFrame");view.Name="OpeningChest";view.BackgroundTransparency=1;view.Size=UDim2.fromOffset(300,180);view.Position=UDim2.fromOffset(20,42);view.Ambient=Color3.fromRGB(185,177,156);view.LightColor=Color3.new(1,1,.85);view.LightDirection=Vector3.new(-1,-2,-3);view.Parent=card
  local world=Instance.new("WorldModel",view)
