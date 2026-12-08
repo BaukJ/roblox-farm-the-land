@@ -507,11 +507,11 @@ assert(Catalog.BuyStallPrice(60,0)==60 and Catalog.BuyStallPrice(60,200)==30 and
 assert(Catalog.BuyStallPrice(10,100)==7 and Catalog.BuyStallPrice(1,200)==1)
 assert(Catalog.BuyStallAttribute~=Catalog.GlobalSaleAttribute)
 
--- Coin chests: 10x or 1000x the wallet plus the buy price of held crops, never below the minimum.
-assert(Catalog.ChestCoins("SmallCoinChest",1e6,2500)==10002500)
-assert(Catalog.ChestCoins("LargeCoinChest",1e6,2500)==1000002500)
-assert(Catalog.ChestCoins("SmallCoinChest",0,0)==5000 and Catalog.ChestCoins("LargeCoinChest",0,0)==500000)
-assert(Catalog.ChestCoins("GoldChest",1e6,0)==0)
+-- Coin chests scale from current-rebirth earnings and ignore cash balances and crop holdings.
+assert(Catalog.ChestCoins("SmallCoinChest",1000000)==10000000)
+assert(Catalog.ChestCoins("LargeCoinChest",1000000)==1000000000)
+assert(Catalog.ChestCoins("SmallCoinChest",0)==5000 and Catalog.ChestCoins("LargeCoinChest",0)==500000)
+assert(Catalog.ChestCoins("GoldChest",1000000)==0)
 
 assert(Catalog.BonusCost(1,"Yield")>Catalog.BonusCost(0,"Yield"))
 assert(Catalog.FormatCoins(.5)=="1")

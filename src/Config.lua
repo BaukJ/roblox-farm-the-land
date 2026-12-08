@@ -119,6 +119,7 @@ for key,value in {
 	Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,ClientSprintPrediction=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
+Config.WalletSignificantDigits=4
 Config.Terms.Worker="farmer"
 Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall."}
 -- Supplies (bread, energy drinks, orbs) are bought and collected at the Items stall.

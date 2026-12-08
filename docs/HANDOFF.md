@@ -1,3 +1,7 @@
+## 8 December 2026 - Compact chest rewards and four-figure HUD balances
+
+Farm Gem chests now scale from current-rebirth earnings only (10× small, 1,000× large, with the existing minimums); current wallet and crop holdings do not affect the reward. The offers and open-chest reward use compact coin notation. Farm's top-right coin, Gem and candy-cane balances display four significant figures and stay compact while the coin animation runs. Verification pending; no Studio save or publication.
+
 ## 8 December 2026 - Keep Gem currency purchases out of the action throttle
 
 Coin chest and candy-cane Gem purchases now use their own per-player request throttle, so rapid farming or toolbelt requests cannot silently drop them. Duplicate Gem purchases remain throttled. `Build.ps1`, `RunCommerce.ps1`, `RunCore.ps1` and `git diff --check` passed. `RunFarm.ps1` still fails its pre-existing farmer-price assertion at `FarmRules.luau:105`. Studio purchase play was not run; no save or publication.
