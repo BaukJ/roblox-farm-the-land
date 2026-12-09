@@ -7,6 +7,30 @@ local Sprint=require(script.Parent.SprintService)
 local QuestRules=require(game.ReplicatedStorage.Mining.QuestRules)
 local Cart=require(game.ReplicatedStorage.Mining.MinecartRules)
 local Codec={}
+local privateSections=setmetatable({}, {__mode="k"})
+local function copyTable(value,seen)
+ if type(value)~="table" then return value end
+ seen=seen or {}
+ if seen[value] then return seen[value] end
+ local copy={};seen[value]=copy
+ for key,item in pairs(value) do copy[copyTable(key,seen)]=copyTable(item,seen) end
+ return copy
+end
+function Codec.GetPrivateSection(player,name)
+ local sections=privateSections[player]
+ return sections and sections[name] or nil
+end
+function Codec.SetPrivateSection(player,name,value)
+ if type(name)~="string" or name=="" then return false end
+ local sections=privateSections[player]
+ if value==nil then
+  if not sections then return true end
+  sections[name]=nil
+  if next(sections)==nil then privateSections[player]=nil end
+ elseif sections then sections[name]=value
+ else privateSections[player]={[name]=value} end
+ return true
+end
 -- These gates reconstruct XP only for profiles saved before XP existed.
 local legacyUpgradeLevels={
  MiningSpeed={5,13,23,34,45,55,65,75,87,100},
@@ -110,7 +134,12 @@ function Codec.Capture(player)
  if farmBag then
   data.FarmBag={}
   for _,stock in farmBag:GetChildren() do if stock.Value>0 then data.FarmBag[stock.Name]=stock.Value end end
-  data.FarmSave=player.FarmSave.Value
+  local farmSave=Codec.GetPrivateSection(player,"FarmSave")
+  if farmSave==nil then
+   local legacy=player:FindFirstChild("FarmSave")
+   farmSave=legacy and legacy.Value or ""
+  end
+  data.FarmSave=type(farmSave)=="table" and copyTable(farmSave) or farmSave
   data.Rebirths=player:GetAttribute("Rebirths") or 0
   data.FarmPaidCoins=player:GetAttribute("FarmPaidCoins") or 0
   data.FarmPaidGoldCredit=player:GetAttribute("FarmPaidGoldCredit") or 0
@@ -125,7 +154,7 @@ function Codec.Capture(player)
  return data
 end
 function Codec.Apply(player,data)
- if data==nil then player:SetAttribute("OnboardingAnalyticsStep",0);return true end
+ if data==nil then Codec.SetPrivateSection(player,"FarmSave",nil);player:SetAttribute("OnboardingAnalyticsStep",0);return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("SantaGiftYear",count(data.SantaGiftYear,9999))
  player:SetAttribute("AdventYear",count(data.AdventYear,9999))
@@ -267,7 +296,10 @@ function Codec.Apply(player,data)
  if farmBag then
   local bag=typeof(data.FarmBag)=="table" and data.FarmBag or {}
   for _,stock in farmBag:GetChildren() do stock.Value=count(bag[stock.Name]) end
-  player.FarmSave.Value=typeof(data.FarmSave)=="string" and #data.FarmSave<=200000 and data.FarmSave or ""
+  local farmSave=data.FarmSave
+  if typeof(farmSave)=="string" and #farmSave>200000 then farmSave="" end
+  if typeof(farmSave)~="string" and typeof(farmSave)~="table" then farmSave="" end
+  Codec.SetPrivateSection(player,"FarmSave",type(farmSave)=="table" and copyTable(farmSave) or farmSave)
   local paid=math.min(savedCash,coins(data.FarmPaidCoins,Config.CreditMax))
   local paidOverflow=math.max(0,paid-math.min(savedCash,Config.CashMax))
   player:SetAttribute("FarmPaidGoldCredit",math.min(Config.CreditMax,coins(data.FarmPaidGoldCredit,Config.CreditMax)+paidOverflow))

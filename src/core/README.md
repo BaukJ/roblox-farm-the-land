@@ -73,6 +73,16 @@ Always `require` the game's `Config`, never `BaseConfig` directly. Test scripts 
 text from `Get-GameSourcePath 'Config.lua'` (PowerShell) or `SourcePath.ConfigText()` (Lune).
 Defaults that every game would change belong in `BaseConfig`, so improve them there once.
 
+### Runtime-only profile sections
+
+`ProfileCodec.SetPrivateSection(player, name, value)` and `GetPrivateSection(player, name)` keep
+large or frequently changing server-owned profile sections out of replicated Instances. The
+codec includes a copied section in `Capture` and restores it in `Apply`; callers can store the
+live table and update it in place without serializing or replicating it after every action. Use
+stable section names and keep captured values DataStore-serializable. `Apply(player, nil)` clears
+the player's private sections. Game services can continue reading legacy serialized fields and
+migrate them to tables.
+
 ## Tests
 
 Game test scripts in `tests/` still exercise core. Core's own tests move here as they are made to pass.

@@ -362,13 +362,18 @@ function Catalog.HoldingsValue(player)
 			if crop and stock.Value>0 then total+=stock.Value*crop.Price end
 		end
 	end
-	local save=player:FindFirstChild("FarmSave")
-	if save and save.Value~="" then
-		local ok,data=pcall(game:GetService("HttpService").JSONDecode,game:GetService("HttpService"),save.Value)
-		if ok and type(data)=="table" and type(data.Crops)=="table" then
-			for _,entry in data.Crops do
-				local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
-				if crop then total+=crop.Price end
+	local planted=player:GetAttribute("FarmPlantedHoldingsValue")
+	if type(planted)=="number" then
+		total+=planted
+	else
+		local save=player:FindFirstChild("FarmSave")
+		if save and save.Value~="" then
+			local ok,data=pcall(game:GetService("HttpService").JSONDecode,game:GetService("HttpService"),save.Value)
+			if ok and type(data)=="table" and type(data.Crops)=="table" then
+				for _,entry in data.Crops do
+					local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
+					if crop then total+=crop.Price end
+				end
 			end
 		end
 	end
