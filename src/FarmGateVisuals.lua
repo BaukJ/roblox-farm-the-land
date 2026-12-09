@@ -51,7 +51,7 @@ function Gates.Apply(farm,cropId)
 
 	local farmFrame=farm:GetAttribute("FarmFrame")
 	if typeof(farmFrame)~="CFrame" then return end
-	local frame=farmFrame* CFrame.new(0,0,Plots.EntryZ-2)
+	local frame=farmFrame* CFrame.new(0,0,Plots.PathStartZ)
 	local primary=Color3.fromHex(crop.Color)
 	local secondary=primary:Lerp(Color3.new(1,1,1),.34)
 	local deep=primary:Lerp(wood,.45)

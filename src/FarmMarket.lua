@@ -16,10 +16,8 @@ local colors = {
 }
 
 local function farmEntryRadius(plots)
-	local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
-	local landingStart=plots.EntryZ-landingDepth+plots.EntryJoinOverlap
 	-- A small shared edge keeps the two collidable surfaces free of a hairline seam.
-	return octagonOuterRadius-landingStart-.1
+	return octagonOuterRadius-plots.PathStartZ-.1
 end
 
 function Market.LeaderboardPlacement(api)
@@ -421,7 +419,7 @@ function Market.Extend(map, plots, api)
 			end
 			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 			farm:SetAttribute("FarmFrame",f)
-			local entranceZ=plots.EntryZ-2
+			local entranceZ=plots.PathStartZ
 			local gateScale=1.5
 			local sign=farm:FindFirstChild("Entrance sign")
 			if sign then sign.CFrame=f*CF.new(0,7.5*gateScale,entranceZ) end
@@ -438,7 +436,7 @@ function Market.Extend(map, plots, api)
 			end
 			local landing=farm:FindFirstChild("Entry landing")
 			if landing then
-				local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
+				local landingDepth=plots.LandingDepth
 				landing.Size=V.new(11.4*1.5,.8,landingDepth)
 				landing.CFrame=f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap)
 			end
@@ -744,14 +742,14 @@ function Market.Build(map, plots, bins, api)
 		local farm=make(farms,"Folder","Farm "..slot,{})
 		-- Where the farm's grid starts, so a position can be turned into a plot without casting rays.
 		farm:SetAttribute("FarmFrame",f)
-		local entranceZ=plots.EntryZ-2
+		local entranceZ=plots.PathStartZ
 		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,7.5*gateScale,entranceZ),colors.Dark,E.Material.WoodPlanks)
 		for _,face in {E.NormalId.Front,E.NormalId.Back} do letters(board,"",face) end
 		for _,x in {-6.05,6.05} do
 			local post=part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.5*gateScale,entranceZ),colors.Dark,E.Material.Wood)
 			addFarmEntrancePrompt(post,api)
 		end
-		local landingDepth=13.8+5*plots.Size+plots.EntryJoinOverlap
+		local landingDepth=plots.LandingDepth
 		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap),colors.Stone,E.Material.Pavement)
 		local waiting=make(farm,"Model","Awaiting farmer",{})
 		local waitingFrame=f*CF.new(0,0,plots.EntryZ+plots.Size/2)

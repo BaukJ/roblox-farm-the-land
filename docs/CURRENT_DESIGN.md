@@ -514,4 +514,4 @@ The Tips button sits below the candy-cane balance. Tips unlock from lifetime ear
 
 Each farm entrance has a nearby Configure Entrance prompt. The menu groups Grains, Bushes and Trees; every crop shows lifetime harvest progress toward 10,000, including crops harvested by farmers. An unlocked crop can be selected as the active entrance gate, or the player can restore the basic entrance. Each active gate has crop-family decoration colored and varied for its crop. Its crop grows and ripens twice as fast and sells for twice the normal price. Gate selection and harvest counts persist through rebirths; a full gameplay reset clears the selection and counts.
 
-The Buy and Sell stalls stand closer to the central octagon. Farm entrance boards and posts sit on the upper landing beside the top step.
+The Buy and Sell stalls stand closer to the central octagon. Farm entrance boards, posts, and crop gate decorations stand at the start of each farm path beside the octagon, where the path meets the grass.

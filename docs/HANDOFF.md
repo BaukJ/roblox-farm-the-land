@@ -1,3 +1,7 @@
+## 9 December 2026 - Move farm gates to path starts
+
+Farm entrance signs/posts and the equipped crop-specific gate now sit at the inner end of each entry path, beside the central octagon where the grass begins. Farm geometry uses one shared path-start coordinate, including map refreshes for older places. `Build.ps1`, `BakedFarmMarket.luau`, `RunCore.ps1`, and changed-module compilation pass. Studio Play-mode ground rays checked both post positions for each of the eight farms; all land on the existing octagon edge at radius 48.3. The current dirty place and landmark files were preserved; no save or publication.
+
 ## 8 December 2026 - Keep farmers on visible terrace surfaces
 
 Farmers now raycast against the marked plot-top colliders while crossing the farm grid, avoiding the broad collidable fill face just below each ledge. Outside the grid they continue using the market/world floor ray. `Build.ps1` passed. A Studio Edit-mode top-surface ray check found all624 plots and no misses. `RunFarm.ps1` still stops at the existing farmer-price assertion in `FarmRules.luau:112`; no live worker walk or publication was run.

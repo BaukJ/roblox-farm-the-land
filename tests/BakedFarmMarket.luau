@@ -36,7 +36,7 @@ for _,farm in map.Farms:GetChildren() do
 	assert(#posts==2 and math.abs(posts[1].Size.Y-10.5)<.001)
 	assert(math.abs((posts[1].CFrame.Position-posts[2].CFrame.Position).Magnitude-18.15)<.001)
 	assert(math.abs(farm["Entry landing"].Size.X-17.1)<.001)
-	assert(math.abs(farm["Entry landing"].Size.Z-(13.8+5*plots.Size+plots.EntryJoinOverlap))<.001)
+	assert(math.abs(farm["Entry landing"].Size.Z-plots.LandingDepth)<.001)
 	local farmFrame=farm:GetAttribute("FarmFrame")
 	local landing=farm["Entry landing"]
 	local landingLocal=farmFrame:PointToObjectSpace(landing.CFrame.Position)
@@ -167,7 +167,9 @@ for _,farm in map.Farms:GetChildren() do
 	local frame=farm:GetAttribute("FarmFrame")
 	local board=farm["Entrance sign"]
 	local signPoint=frame:PointToObjectSpace(board.CFrame.Position)
-	assert(math.abs(signPoint.Z-(plots.EntryZ-2))<.002 and math.abs(signPoint.Y-11.25)<.002,"entrance sign sits above the upper landing")
+	assert(math.abs(signPoint.Z-plots.PathStartZ)<.002 and math.abs(signPoint.Y-11.25)<.002,"entrance sign sits at the start of the path")
+	local gateStart=frame:PointToWorldSpace(r.Vector3.new(0,0,signPoint.Z))
+	assert(math.abs(math.sqrt(gateStart.X^2+gateStart.Z^2)-48.3)<.02,"entrance gate sits beside the octagon where the grass starts")
 	local prompts=0
 	for _,post in farm:GetChildren() do
 		if post.Name=="Entrance post" then
