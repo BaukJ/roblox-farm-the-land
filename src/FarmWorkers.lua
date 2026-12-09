@@ -70,6 +70,22 @@ local function farmPath(runtime,id)
 	return path
 end
 
+local function stairPath(map,ascending)
+	local market=map:FindFirstChild("Octagonal Market")
+	local stairs=market and market:FindFirstChild("Farmers")
+	if not stairs then return {} end
+	local path={}
+	local first,last,increment=ascending and 8 or 1,ascending and 1 or 8,ascending and -1 or 1
+	local x=map.FarmerStairs.Position.X
+	for index=first,last,increment do
+		local tread=stairs:FindFirstChild("Farmers stair "..index)
+		if tread and tread:IsA("BasePart") then
+			table.insert(path,Vector3.new(x,tread.Position.Y+tread.Size.Y/2,tread.Position.Z))
+		end
+	end
+	return path
+end
+
 local function startRoute(runtime,worker,stop,target)
 	local map=runtime.Map
 	local home=map.FarmerHome.Position
@@ -108,6 +124,7 @@ local function startRoute(runtime,worker,stop,target)
 			worker.Position=home
 		end
 		table.insert(route,exit)
+		for _,point in stairPath(map,true) do table.insert(route,point) end
 		table.insert(route,stairs)
 	elseif worker.Stop=="Plot" then
 		local path=farmPath(runtime,worker.LastPlot)
@@ -127,6 +144,7 @@ local function startRoute(runtime,worker,stop,target)
 		table.insert(route,sellFront)
 	else
 		table.insert(route,stairs)
+		for _,point in stairPath(map,false) do table.insert(route,point) end
 		table.insert(route,exit)
 		table.insert(route,home)
 	end
