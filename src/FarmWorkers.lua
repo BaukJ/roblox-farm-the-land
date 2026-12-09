@@ -2,6 +2,8 @@ local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmerCatalog)
 local Plots=require(Shared.FarmPlots)
 local groundProbe=math.max(2,Plots.Rise(#Plots.Terraces)+.2)
+-- Server movement stays at 12.5 Hz; only the streamed visual marker is sent at 8 Hz.
+local MARKER_REPLICATION_INTERVAL=.12
 local Visual=require(script.Parent.FarmVisuals)
 local Workers={}
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
@@ -37,6 +39,7 @@ local function hide(worker)
 	worker.RouteRejected=nil
 	worker.FarmPathStart=nil
 	worker.RouteHistory=nil
+	worker.MarkerElapsed=0
 end
 
 function Workers.Remove(runtime,id)
@@ -234,6 +237,11 @@ local function returnToPool(worker)
 end
 
 local function walk(runtime,worker,dt)
+	worker.MarkerElapsed=(worker.MarkerElapsed or 0)+dt
+	local publishMarker=worker.MarkerElapsed>=MARKER_REPLICATION_INTERVAL
+	if publishMarker then worker.MarkerElapsed%=MARKER_REPLICATION_INTERVAL end
+	local markerMoved=false
+	local facing
 	local speed=worker.Definition.Speed
 	if worker.Destination=="Sell" then speed*=.5 end
 	local budget=speed*dt
@@ -253,9 +261,13 @@ local function walk(runtime,worker,dt)
 			local hit=workspace:Raycast(flat+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,ray)
 			local y=hit and hit.Position.Y or current.Y
 			worker.Position=Vector3.new(flat.X,y,flat.Z)
-			worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+delta.Unit)
+			facing=delta.Unit
+			markerMoved=true
 		end
-		if travel+.001<delta.Magnitude then return false end
+		if travel+.001<delta.Magnitude then
+			if markerMoved and publishMarker then worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+facing) end
+			return false
+		end
 		worker.Index+=1
 		local history=worker.RouteHistory
 		if history and (not history[#history] or (history[#history]-point).Magnitude>.05) then
@@ -263,6 +275,8 @@ local function walk(runtime,worker,dt)
 		end
 		budget-=travel
 	end
+	-- Keep the final waypoint exact, even when the normal visual update interval has not elapsed.
+	if markerMoved then worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+facing) end
 	worker.Stop=worker.Destination
 	if worker.Stop=="Plot" and worker.Target then worker.LastPlot=worker.Target end
 	worker.Route=nil
