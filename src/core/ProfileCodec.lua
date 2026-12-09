@@ -154,7 +154,7 @@ function Codec.Capture(player)
  return data
 end
 function Codec.Apply(player,data)
- if data==nil then Codec.SetPrivateSection(player,"FarmSave",nil);player:SetAttribute("OnboardingAnalyticsStep",0);return true end
+ if data==nil then privateSections[player]=nil;player:SetAttribute("OnboardingAnalyticsStep",0);return true end
  if typeof(data)~="table" or (data.Version~=1 and data.Version~=2) then return false end
  player:SetAttribute("SantaGiftYear",count(data.SantaGiftYear,9999))
  player:SetAttribute("AdventYear",count(data.AdventYear,9999))
