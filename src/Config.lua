@@ -136,7 +136,7 @@ function Config.FarmEntranceGate.MultiplierFor(harvests)
 end
 function Config.FarmEntranceGate.HeightScaleFor(tier)
 	tier=math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers)
-	return .8*math.max(1,tier)
+	return .8+.2*math.max(0,tier-1)
 end
 function Config.FarmEntranceGate.LegScaleFor(tier)
 	return math.max(1,math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers))

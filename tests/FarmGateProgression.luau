@@ -12,7 +12,8 @@ for tier,target in targets do
 	assert(gate.Tiers[tier].Multiplier==multipliers[tier])
 	assert(gate.TierFor(target-1)==tier-1)
 	assert(gate.TierFor(target)==tier and gate.MultiplierFor(target)==multipliers[tier])
-	assert(gate.HeightScaleFor(tier)==tier*.8 and gate.LegScaleFor(tier)==tier)
+	assert(gate.HeightScaleFor(tier)==.8+(tier-1)*.2 and gate.LegScaleFor(tier)==tier)
 end
 assert(gate.HeightScaleFor(0)==.8 and gate.LegScaleFor(0)==1)
+assert(gate.HeightScaleFor(5)==1.6 and gate.HeightScaleFor(5)==gate.HeightScaleFor(1)*2)
 print("PASS: five crop gate stars, thresholds, boosts and gate scaling")

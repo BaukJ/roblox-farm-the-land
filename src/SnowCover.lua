@@ -20,10 +20,19 @@ local function skippedBranch(part,map)
  local node=part.Parent
  while node and node~=map do
   if node.Name:match('^Plot %d+$') or node.Name=='Crops' or node:FindFirstChildOfClass('Humanoid') or node:FindFirstChild('Head')
-   or node:HasTag('FarmWindmillRotor') then return true end
+   or node.Name=='Seasonal gate snow' or node:HasTag('FarmWindmillRotor') then return true end
   node=node.Parent
  end
  return false
+end
+
+local function gateBranch(part,map)
+ local node=part.Parent
+ while node and node~=map do
+  if node.Name=='ActiveCropGate' then return node end
+  node=node.Parent
+ end
+ return nil
 end
 
 local upParams=RaycastParams.new();upParams.FilterType=Enum.RaycastFilterType.Exclude;upParams.RespectCanCollide=false
@@ -102,6 +111,36 @@ local function coverShape(part,into)
  end
 end
 
+-- Crop gates are replaced when their star tier changes. Keep their snow under the
+-- gate model itself so it moves and is removed together with the surface it covers.
+local function coverGate(model,run)
+ if not active or run~=generation or not model.Parent or model:FindFirstChild('Seasonal gate snow') then return end
+ local into=Instance.new('Folder');into.Name='Seasonal gate snow';into.Parent=model
+ local parts={}
+ for _,part in model:GetDescendants() do
+  if part:IsA('BasePart') and part.Anchored and part.Transparency<.9 then table.insert(parts,part) end
+ end
+ for i,part in parts do
+  if run~=generation or not model.Parent then into:Destroy();return end
+  if part.Parent then
+   local canQuery=part.CanQuery
+   part.CanQuery=true
+   local ok,err=pcall(function()
+    if part:IsA('Part') and part.Shape==Enum.PartType.Block then coverBlock(part,into) else coverShape(part,into) end
+   end)
+   part.CanQuery=canQuery
+   if not ok then error(err,0) end
+  end
+  if i%Cover.PartsPerStep==0 then task.wait() end
+ end
+end
+
+local function clearGateSnow(map)
+ for _,item in map:GetDescendants() do
+  if item:IsA('Folder') and item.Name=='Seasonal gate snow' then item:Destroy() end
+ end
+end
+
 local function build(run)
  local map=workspace:FindFirstChild('MiningValley')
  if not map then return end
@@ -109,7 +148,7 @@ local function build(run)
  folder=into
  local parts={}
  for _,part in map:GetDescendants() do
-  if part:IsA('BasePart') and part.Anchored and part.Transparency<.9 and part.CanQuery and not ground(part) and not skippedBranch(part,map) then
+  if part:IsA('BasePart') and part.Anchored and part.Transparency<.9 and part.CanQuery and not ground(part) and not skippedBranch(part,map) and not gateBranch(part,map) then
    table.insert(parts,part)
   end
  end
@@ -121,6 +160,9 @@ local function build(run)
   end
   if i%Cover.PartsPerStep==0 then task.wait() end
  end
+ for _,item in map:GetDescendants() do
+  if item:IsA('Model') and item.Name=='ActiveCropGate' then coverGate(item,run) end
+ end
  into:SetAttribute('Ready',true)
 end
 
@@ -129,6 +171,8 @@ local function apply(on)
  if on==active then return end
  active=on;generation+=1
  if folder then folder:Destroy();folder=nil end
+ local map=workspace:FindFirstChild('MiningValley')
+ if map then clearGateSnow(map) end
  if on then
   local run=generation
   task.spawn(function() local ok,err=pcall(build,run);if not ok then warn('Snow cover:',err) end end)
@@ -139,6 +183,15 @@ function Cover.Refresh() apply(Season.Active(Clock.Now())) end
 
 function Cover.Start()
  Cover.Refresh()
+ workspace.DescendantAdded:Connect(function(item)
+  if active and item:IsA('Model') and item.Name=='ActiveCropGate' then
+   local run=generation
+   task.defer(function()
+    local ok,err=pcall(coverGate,item,run)
+    if not ok then warn('Snow gate cover:',err) end
+   end)
+  end
+ end)
  game.ReplicatedStorage.Mining:GetAttributeChangedSignal(Clock.Attribute):Connect(Cover.Refresh)
  task.spawn(function() while task.wait(Cover.CheckSeconds) do Cover.Refresh() end end)
 end

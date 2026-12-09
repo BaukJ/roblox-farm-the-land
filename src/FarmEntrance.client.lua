@@ -36,6 +36,7 @@ panel.Position=UDim2.fromScale(.5,.5)
 panel.Size=UDim2.new(.94,0,.86,0)
 panel.BackgroundColor3=UI.Colors.Panel
 panel.BackgroundTransparency=UI.ShopPanelTransparency
+panel.Active=true
 panel.Visible=false
 panel.Parent=shade
 Instance.new("UICorner",panel).CornerRadius=UDim.new(0,12)
@@ -153,9 +154,10 @@ local function makeCard(grid,crop)
 	local card=Instance.new("TextButton")
 	card.Name="Gate_"..crop.Id
 	card.Text=""
+	-- Locked and active cards still absorb clicks so they cannot reach the backdrop.
 	card.AutoButtonColor=unlocked and not selected
-	card.Interactable=unlocked and not selected
-	card.Active=unlocked and not selected
+	card.Interactable=true
+	card.Active=true
 	card.BackgroundColor3=selected and Color3.fromRGB(76,72,54) or UI.Colors.Row
 	card.Parent=grid
 	Instance.new("UICorner",card).CornerRadius=UDim.new(0,8)
@@ -195,11 +197,9 @@ local function makeCard(grid,crop)
 	local state=UI.Text(card,selected and "ACTIVE" or unlocked and "Choose gate" or "Harvest 100 to unlock",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,118),12)
 	state.Font=Enum.Font.GothamBold
 	state.TextColor3=selected and UI.Colors.Gold or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
-	if unlocked and not selected then
-		card.Activated:Connect(function()
-			request:FireServer("FarmEntranceSelect",crop.Id)
-		end)
-	end
+	card.Activated:Connect(function()
+		if unlocked and not selected then request:FireServer("FarmEntranceSelect",crop.Id) end
+	end)
 end
 
 local function buildTabs()
@@ -273,6 +273,9 @@ end
 PromptService.PromptTriggered:Connect(function(prompt,who)
 	if who~=player or prompt.Name~="ConfigureFarmEntrance" or not ownPrompt(prompt) then return end
 	setOpen(true)
+end)
+PromptService.PromptHidden:Connect(function(prompt)
+	if isOpen and prompt.Name=="ConfigureFarmEntrance" and ownPrompt(prompt) then setOpen(false) end
 end)
 player:GetAttributeChangedSignal("FarmSlot"):Connect(updatePrompts)
 workspace.DescendantAdded:Connect(function(item)
