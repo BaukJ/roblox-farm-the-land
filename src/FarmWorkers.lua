@@ -1,9 +1,8 @@
 local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmerCatalog)
 local Plots=require(Shared.FarmPlots)
-local groundProbe=math.max(2,Plots.Rise(#Plots.Terraces)+.2)
--- Server movement stays at 12.5 Hz; only the streamed visual marker is sent at 8 Hz.
-local MARKER_REPLICATION_INTERVAL=.12
+local Journey=require(Shared.FarmerJourney)
+local HttpService=game:GetService("HttpService")
 local Visual=require(script.Parent.FarmVisuals)
 local Workers={}
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
@@ -26,10 +25,17 @@ local function workerMarker(runtime,definition,home)
 	return marker
 end
 
-local function hide(worker)
+local function hide(worker,runtime,id)
+	if runtime and id then
+		if runtime.CancelWorker then runtime.CancelWorker(id) end
+		if worker.Target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(worker.Target,id) end
+	end
+	worker.JourneyRevision=(worker.JourneyRevision or 0)+1
 	if worker.Marker then worker.Marker:Destroy();worker.Marker=nil end
 	worker.Position=nil
 	worker.Route=nil
+	worker.Journey=nil
+	worker.ArrivalAt=nil
 	worker.Target=nil
 	worker.Stop="Home"
 	worker.Destination=nil
@@ -39,22 +45,27 @@ local function hide(worker)
 	worker.RouteRejected=nil
 	worker.FarmPathStart=nil
 	worker.RouteHistory=nil
-	worker.MarkerElapsed=0
 end
 
 function Workers.Remove(runtime,id)
 	local worker=runtime.Workers[id]
 	if not worker then return end
-	hide(worker)
+	hide(worker,runtime,id)
 	runtime.Workers[id]=nil
 end
 
 function Workers.Clear(runtime)
-	for _,worker in runtime.Workers do hide(worker) end
+	for id,worker in runtime.Workers do hide(worker,runtime,id) end
 	table.clear(runtime.Workers)
+	table.clear(runtime.ReservedPlots or {})
+	runtime.WorkerRoster=nil
 end
 
 local function farmPath(runtime,id)
+	local cache=runtime.WorkerPathCache
+	local cached=cache and cache[id]
+	if cached then runtime.RouteCacheHits=(runtime.RouteCacheHits or 0)+1;return cached end
+	runtime.RouteCacheMisses=(runtime.RouteCacheMisses or 0)+1
 	local tile=Plots.Tiles[id]
 	local position=Visual.Position(runtime,id)
 	local path={}
@@ -70,6 +81,7 @@ local function farmPath(runtime,id)
 	end
 	via(tile.Row,column)
 	table.insert(path,position)
+	if cache then cache[id]=path end
 	return path
 end
 
@@ -89,7 +101,36 @@ local function stairPath(map,ascending)
 	return path
 end
 
-local function startRoute(runtime,worker,stop,target)
+local function coordinates(point)
+	return {point.X,point.Y,point.Z}
+end
+
+local function beginJourney(runtime,worker,id,now)
+	if not worker.Marker then
+		worker.Marker=workerMarker(runtime,worker.Definition,worker.Position)
+	end
+	local points={coordinates(worker.Position)}
+	for index=worker.Index,#worker.Route do table.insert(points,coordinates(worker.Route[index])) end
+	worker.Journey=Journey.Build(points)
+	worker.JourneyStartedAt=now
+	worker.JourneySpeed=worker.Definition.Speed*(worker.Destination=="Sell" and .5 or 1)
+	worker.ArrivalAt=now+Journey.Duration(worker.Journey,worker.JourneySpeed)
+	worker.JourneyRevision=(worker.JourneyRevision or 0)+1
+	local routeDirection=worker.Route[worker.Index]-worker.Position
+	routeDirection=Vector3.new(routeDirection.X,0,routeDirection.Z)
+	if routeDirection.Magnitude<.001 then routeDirection=Vector3.zAxis end
+	worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+routeDirection)
+	if worker.Marker:GetAttribute("Carrying")~=(worker.Destination=="Sell") then
+		worker.Marker:SetAttribute("Carrying",worker.Destination=="Sell")
+	end
+	worker.Marker:SetAttribute("Journey",HttpService:JSONEncode(Journey.Encode(
+		worker.Journey,worker.JourneyRevision,worker.JourneyStartedAt,worker.JourneySpeed,
+		worker.Destination=="Sell",worker.Destination
+	)))
+	if runtime.ScheduleWorker then runtime.ScheduleWorker(id,worker.ArrivalAt,worker.JourneyRevision) end
+end
+
+local function startRoute(runtime,worker,id,stop,target,now)
 	local map=runtime.Map
 	local home=map.FarmerHome.Position
 	local exit=map.FarmerExit.Position
@@ -161,7 +202,7 @@ local function startRoute(runtime,worker,stop,target)
 	worker.Target=target
 	worker.ReturningToPool=nil
 	worker.RouteRejected=nil
-	worker.Marker:SetAttribute("Carrying",stop=="Sell")
+	beginJourney(runtime,worker,id,now)
 end
 
 local function redirectToPlot(runtime,worker,target)
@@ -236,61 +277,40 @@ local function returnToPool(worker)
 	worker.FarmPathStart=nil
 end
 
-local function walk(runtime,worker,dt)
-	worker.MarkerElapsed=(worker.MarkerElapsed or 0)+dt
-	local publishMarker=worker.MarkerElapsed>=MARKER_REPLICATION_INTERVAL
-	if publishMarker then worker.MarkerElapsed%=MARKER_REPLICATION_INTERVAL end
-	local markerMoved=false
-	local facing
-	local speed=worker.Definition.Speed
-	if worker.Destination=="Sell" then speed*=.5 end
-	local budget=speed*dt
-	while worker.Index<=#worker.Route do
-		local point=worker.Route[worker.Index]
-		local current=worker.Position
-		local delta=Vector3.new(point.X-current.X,0,point.Z-current.Z)
-		local travel=math.min(budget,delta.Magnitude)
-		if travel>.001 then
-			local flat=current+delta.Unit*travel
-			local farmFrame=runtime.Folder:GetAttribute("FarmFrame")
-			local farmPosition=farmFrame:PointToObjectSpace(flat)
-			local firstPlotZ=Plots.EntryZ
-			local lastPlotZ=firstPlotZ+Plots.Depth*Plots.Size
-			local ray=farmPosition.Z>=firstPlotZ and farmPosition.Z<=lastPlotZ
-				and runtime.WorkerPlotRay or runtime.WorkerRay
-			local hit=workspace:Raycast(flat+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,ray)
-			local y=hit and hit.Position.Y or current.Y
-			worker.Position=Vector3.new(flat.X,y,flat.Z)
-			facing=delta.Unit
-			markerMoved=true
-		end
-		if travel+.001<delta.Magnitude then
-			if markerMoved and publishMarker then worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+facing) end
-			return false
-		end
-		worker.Index+=1
-		local history=worker.RouteHistory
-		if history and (not history[#history] or (history[#history]-point).Magnitude>.05) then
-			table.insert(history,point)
-		end
-		budget-=travel
+local function currentJourneyPosition(worker,now)
+	local point,_,segment,arrived=Journey.At(worker.Journey,now-worker.JourneyStartedAt,worker.JourneySpeed)
+	worker.Position=Vector3.new(point[1],point[2],point[3])
+	worker.Index=arrived and (#worker.Route+1) or math.clamp(segment,1,#worker.Route)
+	local history={worker.RouteOrigin}
+	for index=1,worker.Index-1 do
+		local prior=worker.Route[index]
+		if prior and (not history[#history] or (history[#history]-prior).Magnitude>.05) then table.insert(history,prior) end
 	end
-	-- Keep the final waypoint exact, even when the normal visual update interval has not elapsed.
-	if markerMoved then worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+facing) end
-	worker.Stop=worker.Destination
-	if worker.Stop=="Plot" and worker.Target then worker.LastPlot=worker.Target end
-	worker.Route=nil
-	worker.RouteOrigin=nil
-	worker.RouteOriginStop=nil
-	worker.FarmPathStart=nil
-	worker.RouteHistory=nil
-	return true
+	worker.RouteHistory=history
+	return worker.Position,arrived
+end
+
+local function clearJourney(runtime,worker,id)
+	if runtime.CancelWorker then runtime.CancelWorker(id) end
+	worker.JourneyRevision=(worker.JourneyRevision or 0)+1
+	worker.Journey=nil
+	worker.ArrivalAt=nil
+	worker.JourneyStartedAt=nil
+	worker.JourneySpeed=nil
+	if worker.Marker then worker.Marker:SetAttribute("Journey",nil) end
 end
 
 local function roster(runtime)
-	-- Finish claimed harvests and pending sales before replacing a worker.
 	local data=runtime.Data
-	local available=Catalog.Active(data.Farmers)
+	local available=runtime.WorkerRoster
+	if not available then
+		available=Catalog.Active(data.Farmers)
+		table.sort(available,function(a,b)
+			if a.Definition.Speed==b.Definition.Speed then return a.Key<b.Key end
+			return a.Definition.Speed>b.Definition.Speed
+		end)
+		runtime.WorkerRoster=available
+	end
 	local active,selected={},{}
 	local limit=1+data.FarmerRank
 	for _,hire in available do
@@ -308,80 +328,49 @@ local function roster(runtime)
 			selected[hire.Key]=true
 		end
 	end
-	table.sort(active,function(a,b)
-		if a.Definition.Speed==b.Definition.Speed then return a.Key<b.Key end
-		return a.Definition.Speed>b.Definition.Speed
-	end)
 	return active,selected
 end
 
-function Workers.Step(runtime,dt,now,find,harvest,sell,striking,targetValid)
+function Workers.InvalidateRoster(runtime)
+	runtime.WorkerRoster=nil
+end
+
+function Workers.Wake(runtime,now,find,harvest,sell,targetValid)
 	if not runtime.Map:FindFirstChild("FarmerHub") then return end
-	if not runtime.WorkerRay then
-		local ray=RaycastParams.new()
-		ray.FilterType=Enum.RaycastFilterType.Include
-		ray.FilterDescendantsInstances={runtime.Map}
-		ray.RespectCanCollide=true
-		runtime.WorkerRay=ray
-		-- The plot's deep visual fill has a walkable face beneath the visible terraces.
-		-- Workers use only marked top pieces while travelling within the farm grid.
-		local plotRay=RaycastParams.new()
-		plotRay.FilterType=Enum.RaycastFilterType.Include
-		plotRay.RespectCanCollide=true
-		local surfaces={}
-		for _,item in runtime.Folder:GetDescendants() do
-			if item:IsA("BasePart") and item:GetAttribute("PlotTop") then
-				table.insert(surfaces,item)
-			end
-		end
-		plotRay.FilterDescendantsInstances=surfaces
-		runtime.WorkerPlotRay=plotRay
-	end
-	if striking then
+	if runtime.FarmerStrike then
 		for id,worker in runtime.Workers do
-			if worker.Route then
-				if worker.Destination=="Sell" then
-					if walk(runtime,worker,dt) then sell(runtime,id) end
-				elseif worker.Destination=="Home" then
-					if walk(runtime,worker,dt) then hide(worker) end
-				else
-					worker.Route=nil
-					worker.Target=nil
-					worker.Destination=nil
-					startRoute(runtime,worker,"Home")
-				end
+			if worker.Destination=="Sell" or worker.Destination=="Home" then continue end
+			if worker.Journey then
+				currentJourneyPosition(worker,now)
+				clearJourney(runtime,worker,id)
+				if worker.Target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(worker.Target,id) end
+				worker.Target=nil
+				returnToPool(worker)
+				if worker.Route then beginJourney(runtime,worker,id,now) end
 			elseif worker.Stop~="Home" then
-				startRoute(runtime,worker,"Home")
+				startRoute(runtime,worker,id,"Home",nil,now)
 			else
-				hide(worker)
+				hide(worker,runtime,id)
 			end
 		end
 		return
 	end
-	for _,worker in runtime.Workers do
-		if worker.Route and worker.Destination=="Plot" and worker.Target and targetValid
-			and not targetValid(runtime,worker.Target,now) then
-			worker.Target=nil
-			worker.RouteRejected=true
-		end
-	end
+
+	-- A manual harvest or reassignment can invalidate a reserved crop mid-route.
+	-- Rebuild from the interpolated position and only republish a changed route.
 	for id,worker in runtime.Workers do
-		if worker.Route and not worker.RouteRejected and walk(runtime,worker,dt) then
-			if worker.ReturningToPool then
-				worker.ReturningToPool=nil
-				worker.Destination=nil
-				if worker.Stop=="Home" then hide(worker) end
-			elseif worker.Stop=="Plot" then
-				harvest(runtime,id,worker.Target,now)
-				worker.Target=nil
-			elseif worker.Stop=="Sell" then
-				sell(runtime,id)
-			else
-				hide(worker)
-			end
+		if worker.Journey and worker.Destination=="Plot" and worker.Target and targetValid
+			and not targetValid(runtime,worker.Target,now) then
+			currentJourneyPosition(worker,now)
+			clearJourney(runtime,worker,id)
+			if runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(worker.Target,id) end
+			worker.Target=nil
+			local target=find(runtime,now,id)
+			if not target or not redirectToPlot(runtime,worker,target) then returnToPool(worker) end
+			if worker.Route then beginJourney(runtime,worker,id,now) end
 		end
 	end
-	-- Resolve arrivals before handing out new claims in speed order.
+
 	local active,selected=roster(runtime)
 	for id in runtime.Workers do
 		if not selected[id] then Workers.Remove(runtime,id) end
@@ -394,21 +383,67 @@ function Workers.Step(runtime,dt,now,find,harvest,sell,striking,targetValid)
 			worker={Definition=definition,Stop="Home"}
 			runtime.Workers[id]=worker
 		end
-		if worker.RouteRejected then
-			local target=find(runtime,now)
-			if not target or not redirectToPlot(runtime,worker,target) then
-				returnToPool(worker)
-			end
-		end
 		if worker.Route then continue end
 		if runtime.Data.FarmerSales[id] then
-			startRoute(runtime,worker,"Sell")
+			startRoute(runtime,worker,id,"Sell",nil,now)
 		else
-			local target=find(runtime,now)
-			if target then startRoute(runtime,worker,"Plot",target)
-			elseif worker.Stop~="Home" then startRoute(runtime,worker,"Home") end
+			local target=find(runtime,now,id)
+			if target then startRoute(runtime,worker,id,"Plot",target,now)
+			elseif worker.Stop~="Home" then startRoute(runtime,worker,id,"Home",nil,now) end
 		end
 	end
+end
+
+function Workers.Arrive(runtime,id,revision,now,harvest,sell,targetValid)
+	local worker=runtime.Workers[id]
+	if not worker or not worker.Route or revision~=worker.JourneyRevision then return false end
+	local endpoint=worker.Route[#worker.Route]
+	if not endpoint then return false end
+	worker.Position=endpoint
+	worker.Index=#worker.Route+1
+	worker.Stop=worker.Destination
+	if worker.Marker then
+		local prior=worker.Route[#worker.Route-1] or endpoint-Vector3.zAxis
+		local direction=endpoint-prior
+		direction=Vector3.new(direction.X,0,direction.Z)
+		if direction.Magnitude<.001 then direction=Vector3.zAxis end
+		worker.Marker.CFrame=CFrame.lookAt(endpoint,endpoint+direction)
+		worker.Marker:SetAttribute("Journey",nil)
+	end
+	if runtime.CancelWorker then runtime.CancelWorker(id) end
+	worker.Journey=nil
+	worker.ArrivalAt=nil
+	worker.JourneyStartedAt=nil
+	worker.JourneySpeed=nil
+	if worker.ReturningToPool then
+		worker.ReturningToPool=nil
+		worker.Destination=nil
+		worker.Route=nil
+		worker.RouteOrigin=nil
+		worker.RouteOriginStop=nil
+		worker.FarmPathStart=nil
+		worker.RouteHistory=nil
+		if worker.Stop=="Home" then hide(worker,runtime,id) end
+		return true
+	end
+	if worker.Stop=="Plot" then
+		local target=worker.Target
+		if target and (not targetValid or targetValid(runtime,target,now)) then harvest(runtime,id,target,now) end
+		if target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(target,id) end
+		worker.Target=nil
+		worker.LastPlot=target or worker.LastPlot
+	elseif worker.Stop=="Sell" then
+		sell(runtime,id)
+	elseif worker.Stop=="Home" then
+		hide(worker,runtime,id)
+		return true
+	end
+	worker.Route=nil
+	worker.RouteOrigin=nil
+	worker.RouteOriginStop=nil
+	worker.FarmPathStart=nil
+	worker.RouteHistory=nil
+	return true
 end
 
 return Workers

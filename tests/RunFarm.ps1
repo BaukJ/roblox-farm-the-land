@@ -8,6 +8,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farm gate progression checks failed' }
     & .tools/luau/luau.exe tests/FarmRules.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm rules failed' }
+    & .tools/luau/luau.exe tests/FarmWorkerQueue.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farmer scheduler queue tests failed' }
+    & .tools/luau/luau.exe tests/FarmerJourney.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farmer journey tests failed' }
+    & .tools/luau/luau.exe tests/FarmerLoadBenchmark.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farmer load benchmark failed' }
     foreach ($file in Get-ChildItem src -Recurse -Filter '*.lua') {
         & .tools/luau/luau-compile.exe --null $file.FullName | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Luau compile failed for $($file.FullName)" }

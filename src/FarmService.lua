@@ -4,6 +4,8 @@ local FarmRebirth = require(Shared.FarmRebirthRules)
 local Tutorial = require(Shared.FarmTutorial)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
+local FarmerPerformance=require(Shared.FarmerPerformance)
+local WorkerQueue=require(script.Parent.FarmWorkerQueue)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
 local cans=Config.FarmWateringCans
@@ -22,6 +24,11 @@ local FarmView = require(script.Parent.FarmView)
 local RockRules = require(Shared.FarmRocks)
 local RockVisuals = require(script.Parent.FarmRockVisuals)
 local Layout = RockRules.Build(Plots)
+local WorkerEvents=WorkerQueue.new()
+local syncFarmerCrop
+local farmerSell
+local workerEventsStarted=false
+local workerEventMetrics={Processed=0,Arrivals=0,JourneyUpdates=0,Wakes=0,PeakQueue=0,LastStepSeconds=0}
 FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService("HttpService")
@@ -303,7 +310,7 @@ local function read(p)
 	data.FarmerSalaryRank=math.clamp(math.floor(tonumber(data.FarmerSalaryRank) or 0),0,FarmerCatalog.MaxSalaryRank)
 	for id,owned in data.Farmers do
 		local count=owned==true and 1 or owned
-		if FarmerCatalog.ById[id] and data.Rebirths>0 and Rules.Integer(count,1+FarmerCatalog.MaxRank) and count>0 then
+		if FarmerCatalog.ById[id] and data.Rebirths>0 and Rules.Integer(count,FarmerCatalog.MaxSupported) and count>0 then
 			data.Farmers[id]=count
 		else
 			data.Farmers[id]=nil
@@ -420,6 +427,41 @@ end
 local function assign(runtime,id,assigned)
 	runtime.Data.FarmerPlots[tostring(id)]=assigned or nil
 	Visual.Assignment(cell(runtime,id),assigned)
+	if syncFarmerCrop then syncFarmerCrop(runtime,id) end
+	if runtime.ScheduleWake then runtime.ScheduleWake(workspace:GetServerTimeNow()) end
+end
+
+local function workerEventKey(kind,runtime,id)
+	return kind..":"..runtime.Owner.UserId..(id and ":"..id or "")
+end
+
+local function scheduleWake(runtime,at)
+	local key=workerEventKey("Wake",runtime)
+	if at then WorkerEvents:Set(key,at,{Kind="Wake",Runtime=runtime}) else WorkerEvents:Remove(key) end
+end
+
+local function refreshCropWake(runtime)
+	local head=runtime.FarmerCropQueue:Peek()
+	if head and next(runtime.Data.Farmers) and not runtime.FarmerStrike then scheduleWake(runtime,math.max(head.At,workspace:GetServerTimeNow()))
+	else scheduleWake(runtime,nil) end
+end
+
+syncFarmerCrop=function(runtime,id)
+	local key=tostring(id)
+	local entry=runtime.Data.Crops[key]
+	if runtime.Data.FarmerPlots[key] and entry and farmerCrop(Catalog.Crops[entry.Kind]) and not runtime.ReservedPlots[id] then
+		local readyAt=Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource])
+		runtime.FarmerCropQueue:Set(id,readyAt,{Id=id,ReadyAt=readyAt})
+	else runtime.FarmerCropQueue:Remove(id) end
+	refreshCropWake(runtime)
+end
+
+local function renderCrop(runtime,id,entry)
+	Visual.Crop(runtime,id,entry)
+	if syncFarmerCrop and id then
+		syncFarmerCrop(runtime,id)
+		if runtime.ReservedPlots[id] then scheduleWake(runtime,workspace:GetServerTimeNow()) end
+	end
 end
 
 local function clear(runtime)
@@ -434,11 +476,15 @@ local function clear(runtime)
 		tile:SetAttribute("CropAnchor",nil)
 		Market.WetPlot(tile,nil)
 	end
-	for id in runtime.Models do Visual.Crop(runtime,id,nil) end
+	for id in runtime.Models do renderCrop(runtime,id,nil) end
 	for _,drop in runtime.Drops do drop:Destroy() end
 	table.clear(runtime.Models)
 	table.clear(runtime.Drops)
 	table.clear(runtime.Occupied)
+	WorkerEvents:Remove(workerEventKey("Wake",runtime))
+	WorkerEvents:Remove(workerEventKey("Salary",runtime))
+	if runtime.FarmerCropQueue then runtime.FarmerCropQueue:Clear() end
+	table.clear(runtime.ReservedPlots)
 end
 
 -- Rocks that are still in the way, as models in the farm and attributes on the squares they cover.
@@ -539,7 +585,33 @@ function Farms.Bind(p,folder,map)
 			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
 		end
 	end)
-	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},NextSalaryAt=nil,FarmerStrike=false}
+	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},NextSalaryAt=nil,FarmerStrike=false,
+		ReservedPlots={},FarmerCropQueue=WorkerQueue.new(),WorkerRoster=nil,WorkerPathCache={}}
+	runtime.ScheduleWorker=function(id,at,revision)
+		local key=workerEventKey("Arrival",runtime,id)
+		WorkerEvents:Set(key,at,{Kind="Arrival",Runtime=runtime,FarmerId=id,Revision=revision})
+		workerEventMetrics.JourneyUpdates+=1
+	end
+	runtime.CancelWorker=function(id) WorkerEvents:Remove(workerEventKey("Arrival",runtime,id)) end
+	runtime.ScheduleWake=function(at) scheduleWake(runtime,at) end
+	runtime.ScheduleSalary=function(at)
+		local key=workerEventKey("Salary",runtime)
+		if at then WorkerEvents:Set(key,at,{Kind="Salary",Runtime=runtime}) else WorkerEvents:Remove(key) end
+	end
+	runtime.ReleaseFarmerPlot=function(id,workerId)
+		if runtime.ReservedPlots[id]~=workerId then return false end
+		runtime.ReservedPlots[id]=nil
+		syncFarmerCrop(runtime,id)
+		return true
+	end
+	local cash=p:FindFirstChild("leaderstats") and p.leaderstats:FindFirstChild("Cash")
+	if cash then
+		runtime.CashConnection=cash:GetPropertyChangedSignal("Value"):Connect(function()
+			if active[p]==runtime and runtime.FarmerStrike and cash.Value>=FarmerCatalog.TotalSalary(runtime.Data.Farmers,runtime.Data.FarmerSalaryRank) then
+				runtime.ScheduleSalary(workspace:GetServerTimeNow())
+			end
+		end)
+	end
 	Codec.SetPrivateSection(p,"FarmSave",data)
 	active[p]=runtime
 	FarmAnalytics.Bind(p,data,Tutorial.Step(data))
@@ -571,7 +643,7 @@ function Farms.Bind(p,folder,map)
 		data.Crops[tostring(id)]=entry
 		occupy(runtime,id,footprint)
 		showWet(p,runtime,id,crop,entry)
-		Visual.Crop(runtime,id,entry)
+		renderCrop(runtime,id,entry)
 	end
 	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
 		if gateId and gateId~="SnowGate" then updateCropRates(runtime,gateId) end
@@ -593,7 +665,20 @@ function Farms.Bind(p,folder,map)
 			Visual.Assignment(cell(runtime,tonumber(key)),true)
 		else
 			data.FarmerPlots[key]=nil
+			syncFarmerCrop(runtime,tonumber(key))
 		end
+	end
+	Workers.InvalidateRoster(runtime)
+	for key in data.FarmerPlots do
+		local id=tonumber(key)
+		if id then syncFarmerCrop(runtime,id) end
+	end
+	if next(data.Farmers) then
+		local now=workspace:GetServerTimeNow()
+		runtime.NextSalaryAt=now+FarmerCatalog.SalaryPeriod
+		p:SetAttribute("FarmerSalaryDueAt",runtime.NextSalaryAt)
+		runtime.ScheduleSalary(runtime.NextSalaryAt)
+		scheduleWake(runtime,now)
 	end
 	p:SetAttribute("FarmSlot",folder.Name)
 	setState(p,runtime)
@@ -606,6 +691,10 @@ function Farms.Release(p)
 	hideRocks(runtime)
 	resetPlotAppearance(runtime,true)
 	clear(runtime)
+	WorkerEvents:Remove(workerEventKey("Wake",runtime))
+	WorkerEvents:Remove(workerEventKey("Salary",runtime))
+	runtime.FarmerCropQueue:Clear()
+	if runtime.CashConnection then runtime.CashConnection:Disconnect();runtime.CashConnection=nil end
 	FarmView.Release(p,runtime.Folder)
 	active[p]=nil
 	FarmAnalytics.Cleanup(p)
@@ -761,7 +850,7 @@ function Farms.Water(p,targetId)
 	if cost>0 then Sprint.SpendMining(p,cost) end
 	tool:SetAttribute("PourUntil",now+pourIn+pourHold+pourOut)
 	showWet(p,runtime,id,crop,entry)
-	Visual.Crop(runtime,id,entry)
+	renderCrop(runtime,id,entry)
 	local nozzle=tool:FindFirstChild("Nozzle",true)
 	if nozzle then
 		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,tool,key)
@@ -808,7 +897,7 @@ updateCropRates=function(runtime,cropId)
 			entry.Started=entry.GrowAt-grow
 			entry.ReadyAt=entry.GrowAt+ripen
 		end
-		Visual.Crop(runtime,tonumber(key),entry)
+		renderCrop(runtime,tonumber(key),entry)
 	end
 end
 
@@ -867,7 +956,7 @@ function Farms.Plant(p,targetId)
 	local entry=newCrop(data,crop,now)
 	data.Crops[tostring(id)]=entry
 	occupy(runtime,id,footprint)
-	Visual.Crop(runtime,id,entry)
+	renderCrop(runtime,id,entry)
 	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
 	Quests.Record(p,"Plant",nil,1)
 	local before=Tutorial.AnalyticsStep(data)
@@ -899,7 +988,7 @@ function Farms.FarmView(p)
 			end
 			if data.FarmerPlots[key] then assign(runtime,id,false) end
 			data.Crops[key]=nil
-			Visual.Crop(runtime,id,nil)
+			renderCrop(runtime,id,nil)
 		end
 	end
 	local now=workspace:GetServerTimeNow()
@@ -911,7 +1000,7 @@ function Farms.FarmView(p)
 				local entry=newCrop(data,crop,now)
 				data.Crops[tostring(id)]=entry
 				occupy(runtime,id,footprint)
-				Visual.Crop(runtime,id,entry)
+				renderCrop(runtime,id,entry)
 			end
 		end
 	end
@@ -1040,7 +1129,7 @@ function Farms.Harvest(p,targetId)
 	else
 		regrow(entry,crop,now,data)
 	end
-	Visual.Crop(runtime,id,data.Crops[key])
+	renderCrop(runtime,id,data.Crops[key])
 	Quests.Record(p,"Harvest",nil,1)
 	local before=Tutorial.AnalyticsStep(data)
 	Tutorial.Harvested(data,entry)
@@ -1201,14 +1290,14 @@ function Farms.Bonus(p,id,kind)
 				elseif kind=="HarvestTime" and cropNow<entry.ReadyAt then
 					entry.ReadyAt-=reduction
 				end
-				Visual.Crop(runtime,tonumber(key),entry)
+				renderCrop(runtime,tonumber(key),entry)
 			end
 		end
 	elseif kind=="Harvest" and (id~="Wheat" or Tutorial.Step(data)>=Tutorial.Complete) then
 		for key,entry in data.Crops do
 			if entry.Kind==id then
 				entry.Left+=1
-				Visual.Crop(runtime,tonumber(key),entry)
+				renderCrop(runtime,tonumber(key),entry)
 			end
 		end
 	end
@@ -1312,7 +1401,7 @@ function Farms.BuyGlobalCropSpeed(p,kind)
 			local ripenRemaining=math.max(0,entry.ReadyAt-ripenStart)
 			entry.ReadyAt=cropNow+growRemaining+ripenRemaining*ratio
 		end
-		Visual.Crop(runtime,tonumber(key),entry)
+		renderCrop(runtime,tonumber(key),entry)
 	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
@@ -1334,6 +1423,9 @@ function Farms.BuyFarmer(p,id)
 	cash.Value-=price
 	data.Farmers[id]=hired+1
 	if firstFarmer then runtime.NextSalaryAt=workspace:GetServerTimeNow()+FarmerCatalog.SalaryPeriod end
+	Workers.InvalidateRoster(runtime)
+	if firstFarmer then runtime.ScheduleSalary(runtime.NextSalaryAt) end
+	runtime.ScheduleWake(workspace:GetServerTimeNow())
 	setState(p,runtime)
 	return offer.Name.." hired."
 end
@@ -1347,12 +1439,15 @@ function Farms.FireFarmer(p,id)
 	if not hired then return end
 	local worker=FarmerCatalog.WorkerKey(id,hired)
 	data.Farmers[id]=hired>1 and hired-1 or nil
-	data.FarmerSales[worker]=nil
+	if data.FarmerSales[worker] and farmerSell then farmerSell(runtime,worker) end
 	Workers.Remove(runtime,worker)
+	Workers.InvalidateRoster(runtime)
+	runtime.ScheduleWake(workspace:GetServerTimeNow())
 	if FarmerCatalog.Count(data.Farmers)==0 then
 		runtime.NextSalaryAt=nil
 		runtime.FarmerStrike=false
 		p:SetAttribute("FarmerSalaryDueAt",nil)
+		runtime.ScheduleSalary(nil)
 	end
 	setState(p,runtime)
 	return offer.Name.." fired."
@@ -1368,6 +1463,8 @@ function Farms.BuyFarmerSlot(p)
 	if data.Tokens<cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.FarmerRank+=1
+	Workers.InvalidateRoster(runtime)
+	runtime.ScheduleWake(workspace:GetServerTimeNow())
 	FarmAnalytics.SpendRebirthTokens(p,data,cost,"FarmerSlots","Farmers","FarmerSlots",data.FarmerRank)
 	setState(p,runtime)
 	return "You can now have "..(1+data.FarmerRank).." active farmers."
@@ -1405,21 +1502,27 @@ function Farms.AssignFarmer(p,targetId,desiredState)
 	setState(p,runtime)
 end
 
-local function nextFarmerPlot(runtime,now)
-	local chosen,earliest
-	for key in runtime.Data.FarmerPlots do
-		local id=tonumber(key)
-		local entry=runtime.Data.Crops[key]
+local function nextFarmerPlot(runtime,now,workerId)
+	while true do
+		local head=runtime.FarmerCropQueue:Peek()
+		if not head then scheduleWake(runtime,nil);return nil end
+		local id=head.Key
+		local entry=runtime.Data.Crops[tostring(id)]
 		local readyAt=entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource])
-		if readyAt and readyAt<=now and (not earliest or readyAt<earliest or readyAt==earliest and id<chosen) then
-			local reserved=false
-			for _,worker in runtime.Workers do
-				if worker.Target==id then reserved=true;break end
-			end
-			if not reserved then chosen,earliest=id,readyAt end
+		if runtime.Data.FarmerPlots[tostring(id)]~=true or not entry or not farmerCrop(Catalog.Crops[entry.Kind]) or runtime.ReservedPlots[id] then
+			runtime.FarmerCropQueue:Pop()
+		elseif readyAt~=head.At then
+			runtime.FarmerCropQueue:Set(id,readyAt,{Id=id,ReadyAt=readyAt})
+		elseif readyAt>now then
+			scheduleWake(runtime,readyAt)
+			return nil
+		else
+			runtime.FarmerCropQueue:Pop()
+			runtime.ReservedPlots[id]=workerId
+			refreshCropWake(runtime)
+			return id
 		end
 	end
-	return chosen
 end
 
 local function farmerTargetValid(runtime,id,now)
@@ -1462,11 +1565,11 @@ local function farmerHarvest(runtime,farmerId,id,now)
 		farmerDepleted:FireClient(runtime.Owner,crop.Name)
 	end
 	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
-	Visual.Crop(runtime,id,data.Crops[key])
+	renderCrop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
 end
 
-local function farmerSell(runtime,farmerId)
+farmerSell=function(runtime,farmerId)
 	local data=runtime.Data
 	local sale=data.FarmerSales[farmerId]
 	local crop=sale and Catalog.Crops[sale.Crop]
@@ -1505,6 +1608,7 @@ local function chargeFarmerSalary(p,runtime,now)
 	local cash=p.leaderstats.Cash
 	if cash.Value<salary then
 		runtime.NextSalaryAt=nil
+		runtime.ScheduleSalary(nil)
 		p:SetAttribute("FarmerSalaryDueAt",nil)
 		runtime.FarmerStrike=true
 		p:SetAttribute("FarmersOnStrike",true)
@@ -1512,6 +1616,7 @@ local function chargeFarmerSalary(p,runtime,now)
 	end
 	cash.Value-=salary
 	runtime.NextSalaryAt=now+FarmerCatalog.SalaryPeriod
+	runtime.ScheduleSalary(runtime.NextSalaryAt)
 	p:SetAttribute("FarmerSalaryDueAt",runtime.NextSalaryAt)
 	if runtime.FarmerStrike then
 		runtime.FarmerStrike=false
@@ -1523,27 +1628,73 @@ local function chargeFarmerSalary(p,runtime,now)
 end
 
 function Farms.StartWorkers()
-	local elapsed=0
-	game:GetService("RunService").Heartbeat:Connect(function(dt)
-		elapsed+=dt
-		if elapsed<.08 then return end
-		local step=math.min(elapsed,.25)
-		elapsed=0
+	if workerEventsStarted then return end
+	workerEventsStarted=true
+	game:GetService("RunService").Heartbeat:Connect(function()
 		local now=workspace:GetServerTimeNow()
-		for p,runtime in active do
-			if p:GetAttribute("ProfileReady") and next(runtime.Data.Farmers) then
-				local striking=chargeFarmerSalary(p,runtime,now)
-				runtime.BatchState=true
-				local ok,problem=pcall(Workers.Step,runtime,step,now,nextFarmerPlot,farmerHarvest,farmerSell,striking,farmerTargetValid)
-				runtime.BatchState=false
-				if runtime.StateDirty then
-					runtime.StateDirty=false
-					setState(p,runtime)
-				end
-				if not ok then warn("Farm worker update failed: "..tostring(problem)) end
+		local processed=0
+		local instrument=FarmerPerformance.Debug.Enabled
+		local started=instrument and os.clock()
+		if instrument then debug.profilebegin("FarmWorkerScheduler") end
+		while processed<FarmerPerformance.Server.MaxDueEventsPerHeartbeat do
+			local event=WorkerEvents:PopDue(now)
+			if not event then break end
+			processed+=1
+			local runtime=event.Value.Runtime
+			local p=runtime and runtime.Owner
+			if not p or active[p]~=runtime then continue end
+			if not p:GetAttribute("ProfileReady") then
+				WorkerEvents:Set(event.Key,now+.5,event.Value)
+				continue
 			end
+			runtime.BatchState=true
+			local ok,problem=pcall(function()
+				if event.Value.Kind=="Arrival" then
+					workerEventMetrics.Arrivals+=1
+					Workers.Arrive(runtime,event.Value.FarmerId,event.Value.Revision,now,farmerHarvest,farmerSell,farmerTargetValid)
+					scheduleWake(runtime,now)
+				elseif event.Value.Kind=="Wake" then
+					workerEventMetrics.Wakes+=1
+					if next(runtime.Data.Farmers) then Workers.Wake(runtime,now,nextFarmerPlot,farmerHarvest,farmerSell,farmerTargetValid) end
+				elseif event.Value.Kind=="Salary" then
+					local striking=chargeFarmerSalary(p,runtime,now)
+					if next(runtime.Data.Farmers) then
+						Workers.Wake(runtime,now,nextFarmerPlot,farmerHarvest,farmerSell,farmerTargetValid)
+						if not striking and runtime.NextSalaryAt then runtime.ScheduleSalary(runtime.NextSalaryAt) end
+					end
+				end
+			end)
+			runtime.BatchState=false
+			if runtime.StateDirty then runtime.StateDirty=false;setState(p,runtime) end
+			if not ok then warn("Farm worker event failed: "..tostring(problem)) end
 		end
+		workerEventMetrics.Processed+=processed
+		if instrument then workerEventMetrics.LastStepSeconds=os.clock()-started end
+		workerEventMetrics.PeakQueue=math.max(workerEventMetrics.PeakQueue,WorkerEvents:Size())
+		if instrument then debug.profileend() end
 	end)
+end
+
+function Farms.GetFarmerMetrics()
+	local metrics={Farmers=0,Active=0,Travelling=0,Idle=0,ReservedPlots=0,CropQueueEntries=0,
+		ScheduledEvents=WorkerEvents:Size(),CompletedEvents=workerEventMetrics.Processed,Arrivals=workerEventMetrics.Arrivals,
+		JourneyUpdates=workerEventMetrics.JourneyUpdates,Wakes=workerEventMetrics.Wakes,PeakEvents=workerEventMetrics.PeakQueue,
+		LastSchedulerSeconds=workerEventMetrics.LastStepSeconds,RaycastsPerSecond=0,ContinuousJourneyUpdatesPerSecond=0,
+		RouteCacheHits=0,RouteCacheMisses=0}
+	for _,runtime in active do
+		metrics.Farmers+=FarmerCatalog.Count(runtime.Data.Farmers)
+		metrics.CropQueueEntries+=runtime.FarmerCropQueue:Size()
+		for _ in runtime.ReservedPlots do metrics.ReservedPlots+=1 end
+		for _,worker in runtime.Workers do
+			metrics.Active+=1
+			if worker.Journey then metrics.Travelling+=1 else metrics.Idle+=1 end
+		end
+		metrics.RouteCacheHits+=(runtime.RouteCacheHits or 0)
+		metrics.RouteCacheMisses+=(runtime.RouteCacheMisses or 0)
+	end
+	local ok,kb=pcall(gcinfo)
+	if ok then metrics.MemoryKB=kb end
+	return metrics
 end
 
 function Farms.GrantRebirth(p,rebirths,tokens)
@@ -1638,7 +1789,7 @@ function Farms.Warp(p)
 		else
 			continue
 		end
-		Visual.Crop(runtime,tonumber(key),entry)
+		renderCrop(runtime,tonumber(key),entry)
 		advanced+=1
 	end
 	if advanced==0 then return "No crops to warp." end

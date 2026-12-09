@@ -12,7 +12,7 @@ function Farmers.Create(offer)
 	local outfit=outfits[offer.Id]
 	local model=Instance.new("Model")
 	model.Name=offer.Name
-	local rig={Model=model,Limbs={}}
+	local rig={Model=model,Limbs={},PartCount=0}
 	local function part(name,size,x,y,z,color)
 		local p=Instance.new("Part")
 		p.Name=name
@@ -24,6 +24,7 @@ function Farmers.Create(offer)
 		p.CanQuery=false
 		p.CanTouch=false
 		p.Parent=model
+		rig.PartCount+=1
 		return p
 	end
 	local root=part("Root",{.2,.2,.2},0,0,0,"FFFFFF")
@@ -88,11 +89,17 @@ function Farmers.Create(offer)
 end
 
 function Farmers.Carry(rig,carrying)
+	if rig.Carrying==carrying then return false end
 	rig.Sack.Transparency=carrying and 0 or 1
 	rig.Tie.Transparency=rig.Sack.Transparency
+	rig.Carrying=carrying
+	return true
 end
 
 function Farmers.Pose(rig,frame,phase,gait,carrying)
+	local previous=rig.LastPose
+	if previous and previous.Frame==frame and previous.Phase==phase and previous.Gait==gait and previous.Carrying==carrying then return false end
+	rig.LastPose={Frame=frame,Phase=phase,Gait=gait,Carrying=carrying}
 	rig.Model:PivotTo(frame*CFrame.new(0,(1-math.cos(2*phase))*.035*gait,0))
 	local root=rig.Model:GetPivot()
 	for _,limb in rig.Limbs do
@@ -101,6 +108,14 @@ function Farmers.Pose(rig,frame,phase,gait,carrying)
 		local joint=root*limb.Joint*CFrame.Angles(angle,0,0)
 		for _,piece in limb.Parts do piece.Part.CFrame=joint*piece.Offset end
 	end
+	return true
+end
+
+function Farmers.Reset(rig,frame)
+	rig.Carrying=nil
+	rig.LastPose=nil
+	Farmers.Carry(rig,false)
+	Farmers.Pose(rig,frame,0,0,false)
 end
 
 function Farmers.Portrait(parent,offer)

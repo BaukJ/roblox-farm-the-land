@@ -13,6 +13,9 @@ for _,worker in Farmers.Order do Farmers.ById[worker.Id]=worker end
 -- Up to twenty farmers can work at once; rank n gives n+1 slots.
 Farmers.MaxSlots=20
 Farmers.MaxRank=Farmers.MaxSlots-1
+-- Runtime/save structure support is intentionally independent of progression.
+-- Raising MaxSlots still requires an explicit economy/UI decision.
+Farmers.MaxSupported=100
 Farmers.MaxSalaryRank=10
 Farmers.SalaryPeriod=5*60
 Farmers.SalaryReductionCosts={5,10,20,40,80,160,320,640,1280,2560}

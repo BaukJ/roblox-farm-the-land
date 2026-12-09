@@ -24,7 +24,7 @@ function Get-GameSourcePath([string]$fileName) {
 function Get-MiningValleyScripts {
     $sharedNames = @('AdventRules','ResidentRules','ResidentModel','TutorialRoute','HudOptions','MusicScore','SpiderModel','Config','CommerceConfig','RockfallModel')
     $sharedNames += @('MiningEffects','DepositVisuals','ChristmasElfWalk','SnowSeason')
-    $sharedNames += @('WoodlandRun','WoodlandChild','FarmTutorial','FarmPlots','FarmViewLayout','FarmRocks','FarmShopView','FarmRebirthRules','FarmGateVisuals','ChristmasGemTree','FarmerCatalog','FarmerModel')
+	$sharedNames += @('WoodlandRun','WoodlandChild','FarmTutorial','FarmPlots','FarmViewLayout','FarmRocks','FarmShopView','FarmRebirthRules','FarmGateVisuals','ChristmasGemTree','FarmerCatalog','FarmerModel','FarmerJourney','FarmerPerformance')
     # The core library declares which of its own modules are Shared.
     $sharedNames += (Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot '../src/core/core.manifest.json') | ConvertFrom-Json).shared
     $source = Join-Path $PSScriptRoot '../src'
