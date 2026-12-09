@@ -5,7 +5,7 @@ local Clock=require(game.ReplicatedStorage.Mining.EventClock)
 local Cover={Name='Snow cover',Thickness=.28,Overhang=.08,MinSlope=.5,CheckSeconds=30,PartsPerStep=150}
 local WHITE=Color3.fromRGB(240,246,252)
 -- Walkable ground and farmland stay clear; snow belongs on the structures standing on them.
-local GROUND={'^Meadow$','^Pasture$','^Market foundation','^Village square','^Octagonal paving$','^Market step %d+$',
+local GROUND={'^Meadow$','^Pasture$','^Market foundation','^Village square','^Octagonal paving$','^Market step %d+$','^Entrance sign$','^Entrance post$',
  '^Corner turf$','^Entry landing$','^Lower landing$','^Farmers stair %d+$','^Plot %d+$','^PlotSurface$','ShopPad$','^Doorway$'}
 
 local folder;local active=false;local generation=0
@@ -29,7 +29,7 @@ end
 local function gateBranch(part,map)
  local node=part.Parent
  while node and node~=map do
-  if node.Name=='ActiveCropGate' then return node end
+  if node.Name=='ActiveCropGate' or node.Name=='ActiveSecondCropGate' then return node end
   node=node.Parent
  end
  return nil
@@ -160,8 +160,8 @@ local function build(run)
   end
   if i%Cover.PartsPerStep==0 then task.wait() end
  end
- for _,item in map:GetDescendants() do
-  if item:IsA('Model') and item.Name=='ActiveCropGate' then coverGate(item,run) end
+	for _,item in map:GetDescendants() do
+		if item:IsA('Model') and (item.Name=='ActiveCropGate' or item.Name=='ActiveSecondCropGate') then coverGate(item,run) end
  end
  into:SetAttribute('Ready',true)
 end
@@ -184,7 +184,7 @@ function Cover.Refresh() apply(Season.Active(Clock.Now())) end
 function Cover.Start()
  Cover.Refresh()
  workspace.DescendantAdded:Connect(function(item)
-  if active and item:IsA('Model') and item.Name=='ActiveCropGate' then
+		if active and item:IsA('Model') and (item.Name=='ActiveCropGate' or item.Name=='ActiveSecondCropGate') then
    local run=generation
    task.defer(function()
     local ok,err=pcall(coverGate,item,run)

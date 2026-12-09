@@ -37,13 +37,24 @@ local function coins(amount)
 end
 local function rate(player,crop)
 	local value=Catalog.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id))
-	if player:GetAttribute("FarmEntranceGate")==crop.Id then value*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0) end
+	if player:GetAttribute("FarmEntranceGate")==crop.Id or player:GetAttribute("FarmSecondEntranceGate")==crop.Id then
+		value*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0)
+	end
+	if player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate" then
+		value*=Config.FarmSnowGate.SellMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
+	end
 	return value
 end
 
 local function gateSpeed(player,crop)
-	return player:GetAttribute("FarmEntranceGate")==crop.Id
-		and Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0) or 1
+	local multiplier=1
+	if player:GetAttribute("FarmEntranceGate")==crop.Id or player:GetAttribute("FarmSecondEntranceGate")==crop.Id then
+		multiplier*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0)
+	end
+	if crop.Candy and not crop.Gem and (player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate") then
+		multiplier*=Config.FarmSnowGate.SpeedMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
+	end
+	return multiplier
 end
 
 local function cropTile(grid,crop,kind,size,callback)
@@ -89,7 +100,7 @@ end
 
 local function watchBonuses(object,player,crop,update)
 	local connections={}
-	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"FarmHarvestCount_"..crop.Id,"GlobalGrowSpeedRank","GlobalHarvestSpeedRank","FarmEntranceGate","RebirthTokens"} do
+	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"FarmHarvestCount_"..crop.Id,"FarmCandyCanesEarned","GlobalGrowSpeedRank","GlobalHarvestSpeedRank","FarmEntranceGate","FarmSecondEntranceGate","RebirthTokens"} do
 		table.insert(connections,player:GetAttributeChangedSignal(attribute):Connect(update))
 	end
 	object.Destroying:Once(function()

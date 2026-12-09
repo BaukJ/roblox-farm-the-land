@@ -77,7 +77,13 @@ Jingles.Start()
 
 local assigned={}
 local function setFarmName(farm, text)
- for _,gui in farm["Entrance sign"]:GetChildren() do gui.Caption.Text=text end
+ for _,sign in {farm:FindFirstChild("Entrance sign"),farm:FindFirstChild("ActiveCropGate"),farm:FindFirstChild("ActiveSecondCropGate")} do
+  if sign then
+   for _,descendant in sign:GetDescendants() do
+    if descendant:IsA("TextLabel") and descendant.Name=="Caption" then descendant.Text=text end
+   end
+  end
+ end
  local waiting=farm:FindFirstChild("Awaiting farmer")
  if waiting then
   for _,item in waiting:GetDescendants() do
@@ -212,7 +218,7 @@ local function allowed(player,delay,bucket)
 end
 ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,category,id,key)
 	local delay=(category=="FarmPlant" or category=="FarmHarvest" or category=="FarmWater") and .08 or .2
-	local bucket=(category=="SmallCoinChest" or category=="LargeCoinChest" or category=="FarmCandyGemPurchase") and "GemPurchases" or "Actions"
+	local bucket=(category=="SmallCoinChest" or category=="LargeCoinChest" or category=="FarmCandyGemPurchase" or category=="FarmSecondGateUnlock") and "GemPurchases" or "Actions"
 	if not allowed(player,delay,bucket) then
   if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
   return
@@ -224,7 +230,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   message,tutorialPurchase=Farm.Buy(player,id)
   if tutorialPurchase then cue="FarmTutorialSeedBought" end
  elseif category=="FarmSell" then message=Farm.Sell(player,id,key)
- elseif category=="FarmEntranceSelect" then message=Farm.ConfigureEntrance(player,id)
+	elseif category=="FarmEntranceSelect" then message=Farm.ConfigureEntrance(player,id,key)
+	elseif category=="FarmSecondGateUnlock" then message=Farm.UnlockSecondGate(player)
  elseif category=="FarmTutorialClaim" then message=Farm.ClaimTutorial(player)
  elseif category=="FarmWelcomeSeen" then Farm.WelcomeSeen(player)
  elseif category=="FarmPlot" then message=Farm.Plot(player,id)

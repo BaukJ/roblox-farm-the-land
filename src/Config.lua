@@ -19,6 +19,13 @@ local farm={
   {Harvests=10000,Multiplier=5},
   {Harvests=100000,Multiplier=10},
   {Harvests=1000000,Multiplier=20},
+ },SecondUnlockGemPrice=5000},
+ FarmSnowGate={Tiers={
+  {CandyCanes=100,SellMultiplier=1.01,SpeedMultiplier=1.5},
+  {CandyCanes=1000,SellMultiplier=1.05,SpeedMultiplier=2},
+  {CandyCanes=10000,SellMultiplier=1.1,SpeedMultiplier=5},
+  {CandyCanes=100000,SellMultiplier=1.15,SpeedMultiplier=10},
+  {CandyCanes=1000000,SellMultiplier=1.2,SpeedMultiplier=20},
  }},
  FarmCropRebirthGates={
   Grains={StartTier=8,FirstRebirth=1},
@@ -61,7 +68,7 @@ local farm={
   },
  },
  -- Energy each farm job costs. Planting costs this much for every square of the bed (a grain 0.5, a 2x2 bush
- -- 2, a 3x3 tree 4.5); harvesting and watering depend on the crop type. Farmers work for free.
+ -- 2, a 3x3 tree 4.5); harvesting and watering depend on the crop type. Farmers also pay wages.
  FarmEnergy={
   PlantPerSquare=.5,
   Harvest={Grains=.5,Bushes=1.5,Saplings=3},
@@ -140,6 +147,23 @@ function Config.FarmEntranceGate.HeightScaleFor(tier)
 end
 function Config.FarmEntranceGate.LegScaleFor(tier)
 	return math.max(1,math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers))
+end
+function Config.FarmSnowGate.TierFor(candyCanes)
+	candyCanes=math.max(0,math.floor(tonumber(candyCanes) or 0))
+	local tier=0
+	for index,entry in Config.FarmSnowGate.Tiers do
+		if candyCanes<entry.CandyCanes then break end
+		tier=index
+	end
+	return tier
+end
+function Config.FarmSnowGate.SellMultiplierFor(candyCanes)
+	local tier=Config.FarmSnowGate.TierFor(candyCanes)
+	return tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1
+end
+function Config.FarmSnowGate.SpeedMultiplierFor(candyCanes)
+	local tier=Config.FarmSnowGate.TierFor(candyCanes)
+	return tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1
 end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {

@@ -1,4 +1,4 @@
-local Plots = {Start = 5, LayoutVersion = 7, Size = 8, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
+local Plots = {Start = 5, LayoutVersion = 7, Size = 8, GroundY = -.12, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
 Plots.EntryZ = 12+5*Plots.Size
 Plots.EntryJoinOverlap = .25
 Plots.LandingDepth = 13.8+5*Plots.Size+Plots.EntryJoinOverlap

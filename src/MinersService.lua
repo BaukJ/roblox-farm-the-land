@@ -1,3 +1,5 @@
+local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Mining=require(script.Parent.MiningService)
@@ -5,8 +7,13 @@ local Economy=require(script.Parent.Economy)
 local Items=require(script.Parent.BagItems)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Miners={}
+local spotsById={}
+local recordCache=setmetatable({}, {__mode="k"})
+local PROGRESS_SYNC_INTERVAL=.5
 local function spotFor(id)
  if typeof(id)~="string" then return end
+ local cached=spotsById[id]
+ if cached then return cached end
  local map=workspace:FindFirstChild("MiningValley")
  local spots=map and map:FindFirstChild("MinerSpots")
  return spots and spots:FindFirstChild(id)
@@ -73,14 +80,20 @@ end
 function Miners.Tick(player,dt)
  if not player:GetAttribute("ProfileReady") then return end
  for _,record in ipairs(player.Placements:GetChildren()) do
-  local spot=spotFor(record.Name)
-  local build=Rules.Build(record:GetAttribute("Build"))
+  local buildKey=record:GetAttribute("Build")
+  local cached=recordCache[record]
+  if not cached or cached.BuildKey~=buildKey then
+   cached={BuildKey=buildKey,Build=Rules.Build(buildKey),Spot=spotFor(record.Name),Progress=nil,ProgressSync=0}
+   recordCache[record]=cached
+  end
+  local spot,build=cached.Spot,cached.Build
   if spot and build then
    local ore=spot:GetAttribute("OreType")
    local capacity=Config.Baskets[build.Basket].Capacity
    local interval=Config.Engines[build.Engine].Interval
    local stored=record:GetAttribute("Stored") or 0
-   local progress=record:GetAttribute("Progress") or 0
+   local progress=cached.Progress
+   if progress==nil then progress=record:GetAttribute("Progress") or 0;cached.Progress=progress end
    local durability=record:GetAttribute("HeadDurability") or Config.Heads[build.Head].Durability
    if durability<=0 then player:SetAttribute("MinerCareTipTriggered",true) end
    -- Production only receives live server time. No wall-clock/offline catch-up.
@@ -100,19 +113,44 @@ function Miners.Tick(player,dt)
      player:SetAttribute("QuestCollected",(player:GetAttribute("QuestCollected") or 0)+collected)
     end
    end
-   record:SetAttribute("Stored",stored)
-   record:SetAttribute("HeadDurability",durability)
-   record:SetAttribute("Progress",progress)
+   if record:GetAttribute("Stored")~=stored then record:SetAttribute("Stored",stored) end
+   if record:GetAttribute("HeadDurability")~=durability then record:SetAttribute("HeadDurability",durability) end
+   cached.Progress=progress
+   cached.ProgressSync+=dt
+   -- Progress is only consumed by profile saving, not by clients. Publish it
+   -- twice per second instead of on every production tick to cut attribute traffic.
+   if cached.ProgressSync>=PROGRESS_SYNC_INTERVAL or (progress==0 and record:GetAttribute("Progress")~=0) then
+    record:SetAttribute("Progress",progress)
+    cached.ProgressSync=0
+   end
   end
  end
 end
 function Miners.Start()
+ local map=workspace:FindFirstChild("MiningValley")
+ local spots=map and map:FindFirstChild("MinerSpots")
+ if spots then
+  table.clear(spotsById)
+  for _,spot in ipairs(spots:GetChildren()) do spotsById[spot.Name]=spot end
+ end
  local elapsed=0
- game:GetService("RunService").Heartbeat:Connect(function(dt)
+ local queue,cursor,step={},1,0
+ RunService.Heartbeat:Connect(function(dt)
   elapsed+=dt
-  if elapsed<.2 then return end
-  local delta=math.min(elapsed,5); elapsed=0
-  for _,player in ipairs(game.Players:GetPlayers()) do Miners.Tick(player,delta) end
+  if cursor>#queue and elapsed>=.2 then
+   step=math.min(elapsed,5);elapsed=0
+   queue=Players:GetPlayers();cursor=1
+  end
+  if cursor>#queue then return end
+  -- Spread the same ~5 Hz per-player work over roughly ten frames instead of
+  -- processing every connected profile in one Heartbeat spike.
+  local batchSize=math.max(1,math.ceil(#queue/10))
+  local finish=math.min(#queue,cursor+batchSize-1)
+  for index=cursor,finish do
+   local player=queue[index]
+   if player.Parent and player:GetAttribute("ProfileReady") then Miners.Tick(player,step) end
+  end
+  cursor=finish+1
  end)
 end
 return Miners

@@ -107,10 +107,14 @@ local all=Farmers.Active(crew)
 assert(all[3].Key=="Hand" and all[4].Key=="Hand:2" and all[4].Definition==Farmers.ById.Hand)
 assert(Farmers.OwnsWorker(crew,"Hand") and Farmers.OwnsWorker(crew,"Hand:2") and not Farmers.OwnsWorker(crew,"Hand:3"))
 for hired=0,3 do assert(Farmers.HireCost(Farmers.ById.Hand,hired)==50000*(hired+1)) end
-for i=2,#Farmers.Order do
-	local current,previous=Farmers.Order[i],Farmers.Order[i-1]
-	assert(current.Speed>previous.Speed and current.Price==previous.Price*8)
-	assert(Farmers.SlotCost(i-1)>Farmers.SlotCost(i-2))
+local expectedFarmerPrices={50000,400000,3000000,25000000,200000000,1600000000}
+for i,worker in Farmers.Order do
+	assert(worker.Price==expectedFarmerPrices[i],"farmer price "..worker.Id)
+	if i>1 then
+		local previous=Farmers.Order[i-1]
+		assert(worker.Speed>previous.Speed and worker.Price>previous.Price)
+		assert(Farmers.SlotCost(i-1)>Farmers.SlotCost(i-2))
+	end
 end
 -- Twenty slots, each dearer than the last, the step growing after the sixth.
 assert(Farmers.MaxSlots==20 and Farmers.MaxRank==19)

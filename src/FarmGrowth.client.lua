@@ -10,6 +10,9 @@ local gold = Color3.fromHex("FFCC60")
 local green = Color3.fromHex("6BC665")
 local goldTrack = Color3.fromHex("6B5020")
 local greenTrack = Color3.fromHex("315933")
+local UPDATE_SECONDS = .2
+local UPDATE_RADIUS = 192
+local UPDATE_RADIUS_SQUARED = UPDATE_RADIUS * UPDATE_RADIUS
 
 -- Fruit is always opaque: it starts too small to see and grows to full size while ripening.
 local FRUIT_START = .03
@@ -147,7 +150,15 @@ crops.ChildRemoved:Connect(function(model)
 end)
 for _, model in crops:GetChildren() do task.spawn(add, model) end
 
-while task.wait(.12) do
+while task.wait(UPDATE_SECONDS) do
+	local camera = workspace.CurrentCamera
+	if not camera then continue end
+	local position = camera.CFrame.Position
 	local now = workspace:GetServerTimeNow()
-	for model, view in visuals do update(model, view, now) end
+	for model, view in visuals do
+		local offset = view.Anchor.Position - position
+		if offset:Dot(offset) <= UPDATE_RADIUS_SQUARED then
+			update(model, view, now)
+		end
+	end
 end

@@ -8,6 +8,7 @@ local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
 local cans=Config.FarmWateringCans
 local Rules = require(Shared.Rules)
+local Codec = require(Shared.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
 local Economy=require(script.Parent.Economy)
 local Progression = require(Shared.Progression)
@@ -16,7 +17,7 @@ local Shop = require(script.Parent.ShopService)
 local Quests = require(script.Parent.QuestService)
 local Visual = require(script.Parent.FarmVisuals)
 local Market = require(script.Parent.FarmMarket)
-local FarmGateVisuals=require(script.Parent.FarmGateVisuals)
+local FarmGateVisuals=require(game.ReplicatedStorage.Mining.FarmGateVisuals)
 local FarmView = require(script.Parent.FarmView)
 local RockRules = require(Shared.FarmRocks)
 local RockVisuals = require(script.Parent.FarmRockVisuals)
@@ -45,7 +46,7 @@ local function farmerCrop(crop)
 end
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -66,15 +67,59 @@ local function recordHarvest(data,crop)
 	return Config.FarmEntranceGate.TierFor(current),Config.FarmEntranceGate.TierFor(data.HarvestCounts[crop.Id] or current)
 end
 
+local function snowGateActive(data)
+	return data.EntranceGate=="SnowGate" or data.SecondEntranceGate=="SnowGate"
+end
+
 local function activeGateMultiplier(data,cropId)
-	return data.EntranceGate==cropId and Config.FarmEntranceGate.MultiplierFor(data.HarvestCounts[cropId] or 0) or 1
+	if data.EntranceGate==cropId or data.SecondEntranceGate==cropId then
+		return Config.FarmEntranceGate.MultiplierFor(data.HarvestCounts[cropId] or 0)
+	end
+	return 1
+end
+
+local function activeSnowSellMultiplier(data)
+	return snowGateActive(data) and Config.FarmSnowGate.SellMultiplierFor(data.CandyCanesEarned or 0) or 1
+end
+
+local function activeSnowSpeedMultiplier(data,crop)
+	return snowGateActive(data) and crop.Candy and not crop.Gem and Config.FarmSnowGate.SpeedMultiplierFor(data.CandyCanesEarned or 0) or 1
 end
 
 local updateCropRates
+local function gateTier(data,gateId)
+	if gateId=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0) end
+	return Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0)
+end
+
+local function applyGateVisual(runtime,slot)
+	local data=runtime.Data
+	local id
+	if slot=="Second" then id=data.SecondEntranceGate else id=data.EntranceGate end
+	FarmGateVisuals.Apply(runtime.Folder,id,gateTier(data,id),slot,data.SecondGateUnlocked)
+end
+
 local function refreshGateTier(runtime,crop,previousTier,currentTier)
-	if previousTier~=currentTier and runtime.Data.EntranceGate==crop.Id then
-		FarmGateVisuals.Apply(runtime.Folder,crop.Id,currentTier)
+	if previousTier~=currentTier and (runtime.Data.EntranceGate==crop.Id or runtime.Data.SecondEntranceGate==crop.Id) then
+		if runtime.Data.EntranceGate==crop.Id then applyGateVisual(runtime,"First") end
+		if runtime.Data.SecondEntranceGate==crop.Id then applyGateVisual(runtime,"Second") end
 		if updateCropRates then updateCropRates(runtime,crop.Id) end
+	end
+end
+
+local function recordCandyCanes(data,crop,yield)
+	if not crop.Candy or crop.Gem or yield<=0 then return 0,0 end
+	local old=data.CandyCanesEarned or 0
+	data.CandyCanesEarned=math.min(1e15,old+yield)
+	return Config.FarmSnowGate.TierFor(old),Config.FarmSnowGate.TierFor(data.CandyCanesEarned)
+end
+
+local function refreshSnowGateTier(runtime,previousTier,currentTier)
+	if previousTier==currentTier or not snowGateActive(runtime.Data) then return end
+	if runtime.Data.EntranceGate=="SnowGate" then applyGateVisual(runtime,"First") end
+	if runtime.Data.SecondEntranceGate=="SnowGate" then applyGateVisual(runtime,"Second") end
+	for _,crop in Catalog.Order.Candy do
+		if crop.Candy and not crop.Gem then updateCropRates(runtime,crop.Id) end
 	end
 end
 
@@ -101,8 +146,20 @@ Shared:GetAttributeChangedSignal("SnowSeason"):Connect(function()
 end)
 
 local function setState(p, runtime)
+	if runtime.BatchState then
+		runtime.StateDirty=true
+		return
+	end
 	local data = runtime.Data
-	p.FarmSave.Value = Http:JSONEncode(data)
+	Codec.SetPrivateSection(p,"FarmSave",data)
+	local plantedValue=0
+	for _,entry in data.Crops do
+		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
+		if crop then plantedValue+=crop.Price end
+	end
+	if p:GetAttribute("FarmPlantedHoldingsValue")~=plantedValue then
+		p:SetAttribute("FarmPlantedHoldingsValue",plantedValue)
+	end
 	p:SetAttribute("FarmPlotPrice",runtime.PlotPrice)
 	local step=Tutorial.Step(data)
 	-- The checklist at the top left reads these. The step that just finished is published first.
@@ -117,6 +174,10 @@ local function setState(p, runtime)
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	local activeGate=data.EntranceGate or ""
 	if p:GetAttribute("FarmEntranceGate")~=activeGate then p:SetAttribute("FarmEntranceGate",activeGate) end
+	local secondGate=data.SecondEntranceGate or ""
+	if p:GetAttribute("FarmSecondEntranceGate")~=secondGate then p:SetAttribute("FarmSecondEntranceGate",secondGate) end
+	p:SetAttribute("FarmSecondGateUnlocked",data.SecondGateUnlocked==true)
+	p:SetAttribute("FarmCandyCanesEarned",data.CandyCanesEarned or 0)
 	runtime.PublishedHarvestCounts=runtime.PublishedHarvestCounts or {}
 	for id,crop in Catalog.Crops do
 		if entranceCrop(crop) then
@@ -164,14 +225,26 @@ local function logTutorial(p, data, before)
 end
 
 local function read(p)
-	local ok, data = pcall(Http.JSONDecode,Http,p.FarmSave.Value)
-	if not ok or type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
+	local data=Codec.GetPrivateSection(p,"FarmSave")
+	if type(data)=="string" then
+		local ok,decoded=pcall(Http.JSONDecode,Http,data)
+		data=ok and decoded or nil
+	elseif data==nil then
+		local legacy=p:FindFirstChild("FarmSave")
+		if legacy and legacy.Value~="" then
+			local ok,decoded=pcall(Http.JSONDecode,Http,legacy.Value)
+			data=ok and decoded or nil
+		end
+	end
+	if type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.WelcomeSeen = data.WelcomeSeen == true
 	data.Tokens = math.max(0,math.floor(tonumber(data.Tokens) or 0))
 	data.Rebirths = math.clamp(math.floor(tonumber(data.Rebirths) or 0),0,1e9)
 	data.RebirthEarned = math.max(0,math.floor(tonumber(data.RebirthEarned) or 0))
 	data.AllTimeEarned = math.max(data.RebirthEarned,tonumber(data.AllTimeEarned) or 0)
+	data.SecondGateUnlocked=data.SecondGateUnlocked==true
+	data.CandyCanesEarned=math.clamp(math.floor(tonumber(data.CandyCanesEarned) or 0),0,1e15)
 	data.StartingCoinsRank=Rules.Integer(data.StartingCoinsRank,9) and data.StartingCoinsRank or 0
 	data.GlobalGrowSpeedRank=Rules.Integer(data.GlobalGrowSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalGrowSpeedRank or 0
 	data.GlobalHarvestSpeedRank=Rules.Integer(data.GlobalHarvestSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalHarvestSpeedRank or 0
@@ -184,10 +257,13 @@ local function read(p)
 	data.TipsSeen=tipsSeen
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","GrowTimeBonuses","HarvestTimeBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
-	local gate=Catalog.Crops[data.EntranceGate]
-	if not entranceCrop(gate) or Config.FarmEntranceGate.TierFor(data.HarvestCounts[gate.Id] or 0)<1 then
-		data.EntranceGate=nil
+	local function validGate(id)
+		if id=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned)>=1 end
+		local crop=Catalog.Crops[id]
+		return entranceCrop(crop) and Config.FarmEntranceGate.TierFor(data.HarvestCounts[id] or 0)>=1
 	end
+	if not validGate(data.EntranceGate) then data.EntranceGate=nil end
+	if not data.SecondGateUnlocked or not validGate(data.SecondEntranceGate) or data.SecondEntranceGate==data.EntranceGate then data.SecondEntranceGate=nil end
 	for _,field in {"GrowTimeBonuses","HarvestTimeBonuses"} do
 		for id,rank in data[field] do
 			if not Catalog.Crops[id] or Catalog.Crops[id].Candy or not Rules.Integer(rank,10) then data[field][id]=nil end
@@ -420,8 +496,6 @@ end
 function Farms.Init(p)
 	local inventory=Instance.new("Folder",p)
 	inventory.Name="FarmBag"
-	local state=Instance.new("StringValue",p)
-	state.Name="FarmSave"
 	for id in Catalog.Crops do
 		for _,kind in {"Seed","Produce"} do
 			local count=Instance.new("IntValue",inventory)
@@ -458,8 +532,10 @@ function Farms.Bind(p,folder,map)
 		end
 	end)
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},NextSalaryAt=nil,FarmerStrike=false}
+	Codec.SetPrivateSection(p,"FarmSave",data)
 	active[p]=runtime
-	FarmGateVisuals.Apply(folder,data.EntranceGate,Config.FarmEntranceGate.TierFor(data.HarvestCounts[data.EntranceGate] or 0))
+	applyGateVisual(runtime,"First")
+	applyGateVisual(runtime,"Second")
 	showRocks(runtime)
 	for id in Plots.Tiles do
 		if Plots.Owns(data,id) then paint(runtime,id,"Dirt") end
@@ -487,6 +563,14 @@ function Farms.Bind(p,folder,map)
 		occupy(runtime,id,footprint)
 		showWet(p,runtime,id,crop,entry)
 		Visual.Crop(runtime,id,entry)
+	end
+	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
+		if gateId and gateId~="SnowGate" then updateCropRates(runtime,gateId) end
+	end
+	if snowGateActive(data) then
+		for _,crop in Catalog.Order.Candy do
+			if crop.Candy and not crop.Gem then updateCropRates(runtime,crop.Id) end
+		end
 	end
 	for key,drop in data.Drops do
 		if type(key)~="string" or type(drop)~="table" or not Catalog.Item(drop.Key) or not Rules.Integer(drop.Count,1e9)
@@ -686,7 +770,7 @@ local function globalSpeedMultiplier(rank)
 end
 
 local function cropDurations(data,crop)
-	local gateSpeed=activeGateMultiplier(data,crop.Id)
+	local gateSpeed=activeGateMultiplier(data,crop.Id)*activeSnowSpeedMultiplier(data,crop)
 	local grow=crop.Grow*timeMultiplier(data.GrowTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalGrowSpeedRank)/gateSpeed
 	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)/gateSpeed
 	return grow,ripen
@@ -918,6 +1002,8 @@ function Farms.Harvest(p,targetId)
 	if cost>0 then Sprint.SpendMining(p,cost) end
 	local previousTier,currentTier=recordHarvest(data,crop)
 	refreshGateTier(runtime,crop,previousTier,currentTier)
+	local previousSnowTier,currentSnowTier=recordCandyCanes(data,crop,yield)
+	refreshSnowGateTier(runtime,previousSnowTier,currentSnowTier)
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	if crop.Gem then
@@ -983,7 +1069,7 @@ function Farms.Sell(p,id,quantity)
 		if amount<=0 then continue end
 		stock.Value-=amount
 		count+=amount
-		local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[cropId])*activeGateMultiplier(data,cropId)
+		local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[cropId])*activeGateMultiplier(data,cropId)*activeSnowSellMultiplier(data)
 		total+=Catalog.SaleAmount(unitPrice,amount,data.GlobalSaleRank)
 		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
@@ -1005,35 +1091,71 @@ function Farms.Sell(p,id,quantity)
 	return "Sold "..count.." crops for ◉ "..Catalog.FormatCoins(total).."."
 end
 
-function Farms.ConfigureEntrance(p,id)
+function Farms.ConfigureEntrance(p,id,slot)
 	local runtime=active[p]
 	local character=p.Character
 	local root=character and character:FindFirstChild("HumanoidRootPart")
 	if not runtime or not root then return "Your farm entrance is unavailable." end
+	slot=slot=="Second" and "Second" or "First"
+	local data=runtime.Data
+	if slot=="Second" and not data.SecondGateUnlocked then return "Unlock the second gate first." end
 	local close=false
-	for _,post in runtime.Folder:GetChildren() do
-		local base=post:IsA("BasePart") and post.Position-Vector3.yAxis*post.Size.Y/2
-		if post.Name=="Entrance post" and post:IsA("BasePart") and (root.Position-base).Magnitude<=10 then
-			close=true
-			break
+	if slot=="Second" then
+		for _,spot in runtime.Folder:GetChildren() do
+			if spot.Name:match("^Second gate spot ") and spot:IsA("BasePart") and (root.Position-spot.Position).Magnitude<=10 then close=true;break end
+		end
+	else
+		for _,post in runtime.Folder:GetDescendants() do
+			local base=post:IsA("BasePart") and post.Position-Vector3.yAxis*post.Size.Y/2
+			if post.Name=="Gate post" and post:IsA("BasePart") and post.Parent.Name=="ActiveCropGate" and (root.Position-base).Magnitude<=10 then close=true;break end
 		end
 	end
-	if not close then return "Stand beside your farm entrance." end
-	local gate=id=="None" and nil or Catalog.Crops[id]
-	if id~="None" and (not entranceCrop(gate) or Config.FarmEntranceGate.TierFor(runtime.Data.HarvestCounts[id] or 0)<1) then
-		return "Harvest 100 "..(gate and gate.Produce or "crops").." to unlock this gate."
+	if not close then return slot=="Second" and "Stand beside the second gate." or "Stand beside your farm entrance." end
+	local nextGate=id
+	if id=="None" then nextGate=nil end
+	if nextGate and nextGate~="SnowGate" then
+		local crop=Catalog.Crops[nextGate]
+		if not entranceCrop(crop) or Config.FarmEntranceGate.TierFor(data.HarvestCounts[nextGate] or 0)<1 then
+			return "Harvest 100 "..(crop and crop.Produce or "crops").." to unlock this gate."
+		end
+	elseif nextGate=="SnowGate" and Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0)<1 then
+		return "Earn 100 candy canes to unlock the Snow Gate."
 	end
-	local data=runtime.Data
-	local previous=data.EntranceGate
-	local nextGate=gate and gate.Id or nil
-	if previous==nextGate then return gate and (gate.Produce.." Gate is already active.") or "Your basic entrance is already active." end
-	data.EntranceGate=nextGate
-	if previous then updateCropRates(runtime,previous) end
-	if nextGate and nextGate~=previous then updateCropRates(runtime,nextGate) end
-	FarmGateVisuals.Apply(runtime.Folder,nextGate,Config.FarmEntranceGate.TierFor(data.HarvestCounts[nextGate] or 0))
+	local field=slot=="Second" and "SecondEntranceGate" or "EntranceGate"
+	local otherField=slot=="Second" and "EntranceGate" or "SecondEntranceGate"
+	local previous=data[field]
+	if nextGate and data[otherField]==nextGate then return "That gate is already active at the other entrance." end
+	if previous==nextGate then return nextGate and (nextGate=="SnowGate" and "Snow Gate is already active." or (Catalog.Crops[nextGate].Produce.." Gate is already active.")) or "This gate is already basic." end
+	local hadSnowGate=snowGateActive(data)
+	data[field]=nextGate
+	if previous and previous~="SnowGate" then updateCropRates(runtime,previous) end
+	if nextGate and nextGate~="SnowGate" then updateCropRates(runtime,nextGate) end
+	applyGateVisual(runtime,slot)
+	if hadSnowGate~=snowGateActive(data) then
+		for _,crop in Catalog.Order.Candy do if crop.Candy and not crop.Gem then updateCropRates(runtime,crop.Id) end end
+	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return gate and (gate.Produce.." Gate equipped.") or "Basic entrance equipped."
+	return nextGate and (nextGate=="SnowGate" and "Snow Gate equipped." or (Catalog.Crops[nextGate].Produce.." Gate equipped.")) or "Basic gate equipped."
+end
+
+function Farms.UnlockSecondGate(p)
+	local runtime=active[p]
+	if not runtime then return "Your farm entrance is unavailable." end
+	if runtime.Data.SecondGateUnlocked then return "Your second gate is already unlocked." end
+	local near=false
+	for _,spot in runtime.Folder:GetChildren() do
+		if spot.Name:match("^Second gate spot ") and visit(p,spot,10) then near=true;break end
+	end
+	if not near then return "Stand beside a second gate spot." end
+	local price=Config.FarmEntranceGate.SecondUnlockGemPrice
+	local paid=Economy.SpendGems(p,price)
+	if not paid then return "You need "..Catalog.FormatCoins(price).." Gems to unlock the second gate." end
+	runtime.Data.SecondGateUnlocked=true
+	applyGateVisual(runtime,"Second")
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return "Second gate unlocked permanently."
 end
 
 function Farms.Bonus(p,id,kind)
@@ -1335,6 +1457,7 @@ local function farmerSell(runtime,farmerId)
 	local count=sale.Count
 	local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	unitPrice*=activeGateMultiplier(data,crop.Id)
+	unitPrice*=activeSnowSellMultiplier(data)
 	local coins=count*unitPrice
 	p.leaderstats.Cash.Value+=coins
 	data.RebirthEarned+=coins
@@ -1391,7 +1514,14 @@ function Farms.StartWorkers()
 		for p,runtime in active do
 			if p:GetAttribute("ProfileReady") and next(runtime.Data.Farmers) then
 				local striking=chargeFarmerSalary(p,runtime,now)
-				Workers.Step(runtime,step,now,nextFarmerPlot,farmerHarvest,farmerSell,striking,farmerTargetValid)
+				runtime.BatchState=true
+				local ok,problem=pcall(Workers.Step,runtime,step,now,nextFarmerPlot,farmerHarvest,farmerSell,striking,farmerTargetValid)
+				runtime.BatchState=false
+				if runtime.StateDirty then
+					runtime.StateDirty=false
+					setState(p,runtime)
+				end
+				if not ok then warn("Farm worker update failed: "..tostring(problem)) end
 			end
 		end
 	end)
@@ -1444,12 +1574,11 @@ function Farms.AdvanceFarmGateStar(p)
 	for _,crop in crops do
 		data.HarvestCounts[crop.Id]=math.max(data.HarvestCounts[crop.Id] or 0,nextTier.Harvests)
 	end
-	if data.EntranceGate then
-		local crop=Catalog.Crops[data.EntranceGate]
-		if crop then
-			FarmGateVisuals.Apply(runtime.Folder,crop.Id,Config.FarmEntranceGate.TierFor(data.HarvestCounts[crop.Id] or 0))
-			updateCropRates(runtime,crop.Id)
-		end
+	for _,slot in {"First","Second"} do
+		local id
+		if slot=="First" then id=data.EntranceGate else id=data.SecondEntranceGate end
+		local crop=Catalog.Crops[id]
+		if crop then applyGateVisual(runtime,slot);updateCropRates(runtime,crop.Id) end
 	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
@@ -1548,7 +1677,8 @@ function Farms.Reset(p)
 		for id in runtime.Data[entry[2]] do p:SetAttribute(entry[1].."Bonus_"..id,nil) end
 	end
 	runtime.Data=newData()
-	FarmGateVisuals.Apply(runtime.Folder,nil)
+	applyGateVisual(runtime,"First")
+	applyGateVisual(runtime,"Second")
 	runtime.NextSalaryAt=nil
 	runtime.FarmerStrike=false
 	showRocks(runtime)

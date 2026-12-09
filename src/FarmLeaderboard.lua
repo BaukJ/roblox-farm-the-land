@@ -114,9 +114,16 @@ function Service.Refresh()
 			or rank<=50 and profileReader and (not profileReadAt[row.UserId] or os.clock()-profileReadAt[row.UserId]>=300) then
 			profileReadAt[row.UserId]=os.clock()
 			local found,record=pcall(profileReader.GetAsync,profileReader,"Player_"..row.UserId)
-			if found and record and record.Data and type(record.Data.FarmSave)=="string" then
-				local decoded,data=pcall(Http.JSONDecode,Http,record.Data.FarmSave)
-				if decoded and type(data)=="table" then
+			if found and record and record.Data then
+				local farmSave=record.Data.FarmSave
+				local data
+				if type(farmSave)=="table" then
+					data=farmSave
+				elseif type(farmSave)=="string" and farmSave~="" then
+					local decoded,result=pcall(Http.JSONDecode,Http,farmSave)
+					if decoded then data=result end
+				end
+				if type(data)=="table" then
 					levels[row.UserId]=data.Rebirths
 					local amount=tonumber(data.AllTimeEarned)
 					if amount and amount>=0 and amount<math.huge then earnedTotals[row.UserId]=amount end

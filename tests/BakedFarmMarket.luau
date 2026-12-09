@@ -156,7 +156,11 @@ local northFloor=map["Village square north"]
 local rim=farmers["Retaining wall"]
 local northEdge=northFloor.CFrame.Position.Z-northFloor.Size.Z/2
 assert(math.abs(northFloor.CFrame.Position.Z+northFloor.Size.Z/2-(rim.CFrame.Position.Z-rim.Size.Z/2))<.002)
-assert(math.abs(floor.CFrame.Position.Z-floor.Size.Z/2-(rim.CFrame.Position.Z+rim.Size.Z/2))<.002)
+local upperStair=farmers["Farmers stair 1"]
+local plazaFront=floor.CFrame.Position.Z-floor.Size.Z/2
+local stairFront=upperStair.CFrame.Position.Z+upperStair.Size.Z/2
+assert(math.abs(plazaFront-stairFront+.35)<.002,"the upper landing overlaps the last stair tread")
+assert(math.abs(plazaFront-(rim.CFrame.Position.Z+rim.Size.Z/2)+.35)<.002,"the plaza floor overlaps the stair opening")
 for _,part in map["Octagonal Market"]:GetChildren() do
 	if part.Name=="Octagonal paving" and part.CFrame.Position.Z<0 then
 		assert(part.CFrame.Position.Z+part.Size.Z/2<=northEdge+.002,"Paving covers the Farmers pit")

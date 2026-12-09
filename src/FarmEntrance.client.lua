@@ -4,10 +4,13 @@ local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Mining")
 local Catalog=require(Shared.FarmCatalog)
 local Config=require(Shared.Config)
 local UI=require(Shared.UI)
+local FarmView=require(Shared.FarmShopView)
+local GateVisuals=require(Shared.FarmGateVisuals)
 local player=Players.LocalPlayer
 local request=Shared:WaitForChild("ShopRequest")
 local gateTiers=Config.FarmEntranceGate.Tiers
-local categoryNames={Grains="Grains",Bushes="Bushes",Saplings="Trees"}
+local snowGateTiers=Config.FarmSnowGate.Tiers
+local categoryNames={Grains="Grains",Bushes="Bushes",Saplings="Trees",Seasonal="Seasonal"}
 local categoryColors={Grains=Color3.fromHex("E1B960"),Bushes=Color3.fromHex("79B870"),Saplings=Color3.fromHex("81AD6D")}
 
 local gui=Instance.new("ScreenGui")
@@ -80,12 +83,102 @@ body.CanvasSize=UDim2.new()
 body.AutomaticCanvasSize=Enum.AutomaticSize.Y
 body.Parent=panel
 
+local unlockMessage=UI.Text(panel,"Permanently unlock the second gate",UDim2.new(1,-40,0,48),UDim2.new(0,20,.38,0),22)
+unlockMessage.Name="SecondGateUnlockMessage"
+unlockMessage.Font=Enum.Font.GothamBold
+unlockMessage.TextWrapped=true
+unlockMessage.TextColor3=UI.Colors.Text
+unlockMessage.Visible=false
+local unlockPrice=UI.Text(panel,UI.GemText("5,000",false),UDim2.new(1,-40,0,30),UDim2.new(0,20,.54,0),20)
+unlockPrice.Name="SecondGateUnlockPrice"
+unlockPrice.Font=Enum.Font.GothamBold
+unlockPrice.TextColor3=UI.Colors.Gems
+unlockPrice.Visible=false
+local unlockButton=UI.Button(panel,"Unlock second gate",UDim2.new(1,-60,0,48),UDim2.new(0,30,.67,0),function() end)
+unlockButton.Name="UnlockSecondGate"
+unlockButton.Visible=false
+unlockButton.TextSize=17
+
+local infoShade=Instance.new("TextButton")
+infoShade.Name="GateInfoShade"
+infoShade.Text=""
+infoShade.AutoButtonColor=false
+infoShade.Modal=true
+infoShade.Size=UDim2.fromScale(1,1)
+infoShade.BackgroundColor3=Color3.new(0,0,0)
+infoShade.BackgroundTransparency=.4
+infoShade.Visible=false
+infoShade.ZIndex=20
+infoShade.Parent=panel
+local infoPanel=Instance.new("Frame")
+infoPanel.Name="GateBoostInfo"
+infoPanel.AnchorPoint=Vector2.new(.5,.5)
+infoPanel.Position=UDim2.fromScale(.5,.5)
+infoPanel.Size=UDim2.new(.92,0,0,318)
+infoPanel.BackgroundColor3=UI.Colors.Panel
+infoPanel.BackgroundTransparency=UI.ShopPanelTransparency
+infoPanel.Active=true
+infoPanel.ZIndex=21
+infoPanel.Parent=infoShade
+Instance.new("UICorner",infoPanel).CornerRadius=UDim.new(0,10)
+local infoStroke=Instance.new("UIStroke",infoPanel)
+infoStroke.Color=Color3.fromRGB(89,108,120)
+infoStroke.Thickness=1
+local infoTitle=UI.Text(infoPanel,"Gate boosts",UDim2.new(1,-62,0,30),UDim2.fromOffset(15,12),19)
+infoTitle.Font=Enum.Font.GothamBold
+infoTitle.ZIndex=22
+infoTitle.TextXAlignment=Enum.TextXAlignment.Left
+local infoClose=UI.Button(infoPanel,"×",UDim2.fromOffset(36,34),UDim2.new(1,-44,0,8),function() end)
+infoClose.Name="CloseGateBoostInfo"
+infoClose.TextSize=22
+infoClose.ZIndex=22
+local infoPreview=Instance.new("ViewportFrame")
+infoPreview.Name="GatePicture"
+infoPreview.Size=UDim2.fromOffset(102,82)
+infoPreview.Position=UDim2.fromOffset(16,52)
+infoPreview.BackgroundColor3=Color3.fromRGB(38,51,48)
+infoPreview.BackgroundTransparency=.18
+infoPreview.BorderSizePixel=0
+infoPreview.ZIndex=22
+infoPreview.Parent=infoPanel
+Instance.new("UICorner",infoPreview).CornerRadius=UDim.new(0,9)
+local infoSubtitle=UI.Text(infoPanel,"",UDim2.new(1,-142,0,38),UDim2.fromOffset(130,54),14)
+infoSubtitle.Name="CurrentGateLevel"
+infoSubtitle.ZIndex=22
+infoSubtitle.TextXAlignment=Enum.TextXAlignment.Left
+infoSubtitle.TextColor3=Color3.fromHex("D7BE96")
+local infoStats=Instance.new("Frame")
+infoStats.Name="GateStats"
+infoStats.Size=UDim2.new(1,-32,0,150)
+infoStats.Position=UDim2.fromOffset(16,148)
+infoStats.BackgroundTransparency=1
+infoStats.ZIndex=22
+infoStats.Parent=infoPanel
+local infoStatsGrid=Instance.new("UIGridLayout")
+infoStatsGrid.CellSize=UDim2.new(.5,-4,0,66)
+infoStatsGrid.CellPadding=UDim2.fromOffset(8,8)
+infoStatsGrid.SortOrder=Enum.SortOrder.LayoutOrder
+infoStatsGrid.Parent=infoStats
+local infoNote=UI.Text(infoPanel,"",UDim2.new(1,-32,0,22),UDim2.fromOffset(16,292),11)
+infoNote.Name="GateInfoNote"
+infoNote.ZIndex=22
+infoNote.TextColor3=Color3.fromHex("C9D8CF")
+infoNote.TextXAlignment=Enum.TextXAlignment.Left
+
+local infoSelection
+local infoTier
+local infoRenderedKind
+local infoRenderedId
+local infoScale=Instance.new("UIScale",infoPanel)
+
 local category="Grains"
+local targetSlot="First"
 local isOpen=false
 local refresh
 
 local function setOpen(open)
 	isOpen=open
+	if not open then infoShade.Visible=false end
 	gui.Enabled=open
 	shade.Visible=open
 	panel.Visible=open
@@ -94,118 +187,314 @@ local function setOpen(open)
 	if open and refresh then refresh() end
 end
 
-local function sampleGate(parent,crop)
-	local preview=Instance.new("Frame")
+local function populateGatePreview(preview,cropId,tier,snow)
+	for _,child in preview:GetChildren() do
+		if child:IsA("WorldModel") or child:IsA("Camera") then child:Destroy() end
+	end
+	preview.BackgroundColor3=snow and Color3.fromRGB(34,61,76) or Color3.fromRGB(35,49,45)
+	preview.Ambient=Color3.fromRGB(150,158,148)
+	preview.LightColor=Color3.fromRGB(255,244,221)
+	preview.LightDirection=Vector3.new(-.45,-1,-.7)
+	local world=Instance.new("WorldModel")
+	world.Name="GateWorld"
+	world.Parent=preview
+	local model=GateVisuals.Preview(cropId,math.max(tier or 0,1))
+	if model then
+		model.Parent=world
+		local bounds,modelSize=model:GetBoundingBox()
+		local camera=Instance.new("Camera")
+		camera.FieldOfView=30
+		camera.Parent=preview
+		preview.CurrentCamera=camera
+		local distance=math.max(modelSize.Y,modelSize.X*.64)/(2*math.tan(math.rad(camera.FieldOfView/2)))*1.07
+		local focus=bounds.Position
+		camera.CFrame=CFrame.lookAt(focus+Vector3.new(modelSize.X*.045,modelSize.Y*.09,-distance),focus)
+	end
+	return model
+end
+
+local function sampleGate(parent,cropId,tier,size,position,snow)
+	local preview=Instance.new("ViewportFrame")
 	preview.Name="GatePreview"
-	preview.Size=UDim2.new(1,-20,0,38)
-	preview.Position=UDim2.fromOffset(10,31)
-	preview.BackgroundColor3=Color3.fromRGB(29,38,43)
+	preview.Size=size or UDim2.new(1,-16,0,84)
+	preview.Position=position or UDim2.fromOffset(8,30)
+	preview.BackgroundTransparency=.16
 	preview.BorderSizePixel=0
 	preview.Active=false
 	preview.Parent=parent
-	Instance.new("UICorner",preview).CornerRadius=UDim.new(0,6)
-	local tint=crop and Color3.fromHex(crop.Color) or Color3.fromHex("9D927F")
-	local frame=Instance.new("Frame")
-	frame.Size=UDim2.new(1,-24,0,5)
-	frame.Position=UDim2.fromOffset(12,5)
-	frame.BackgroundColor3=tint
-	frame.BorderSizePixel=0
-	frame.Active=false
-	frame.Parent=preview
-	local trunk=Instance.new("Frame")
-	trunk.AnchorPoint=Vector2.new(.5,1)
-	trunk.Size=UDim2.fromOffset(6,25)
-	trunk.Position=UDim2.new(.5,0,1,-3)
-	trunk.BackgroundColor3=Color3.fromHex("795235")
-	trunk.BorderSizePixel=0
-	trunk.Active=false
-	trunk.Parent=preview
-	for _,x in {.27,.73} do
-		local post=Instance.new("Frame")
-		post.AnchorPoint=Vector2.new(.5,1)
-		post.Size=UDim2.fromOffset(5,25)
-		post.Position=UDim2.new(x,0,1,-3)
-		post.BackgroundColor3=Color3.fromHex("795235")
-		post.BorderSizePixel=0
-		post.Active=false
-		post.Parent=preview
-	end
-	local ornament=Instance.new("Frame")
-	ornament.AnchorPoint=Vector2.new(.5,.5)
-	ornament.Size=UDim2.fromOffset(10,10)
-	ornament.Position=UDim2.new(.5,0,0,12)
-	ornament.BackgroundColor3=tint
-	ornament.BorderSizePixel=0
-	ornament.Active=false
-	ornament.Parent=preview
-	Instance.new("UICorner",ornament).CornerRadius=UDim.new(1,0)
+	Instance.new("UICorner",preview).CornerRadius=UDim.new(0,7)
+	populateGatePreview(preview,cropId,tier,snow)
+	return preview
 end
 
 local function cropCount(crop)
 	return math.max(0,player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0)
 end
 
+local function gateAt(slot)
+	local value
+	if slot=="Second" then value=player:GetAttribute("FarmSecondEntranceGate") else value=player:GetAttribute("FarmEntranceGate") end
+	return value~="" and value or nil
+end
+
+local function gateName(id)
+	if id=="SnowGate" then return "Snow Gate" end
+	local crop=Catalog.Crops[id]
+	return crop and crop.Produce.." Gate" or "Basic"
+end
+
+local function gateTier(id)
+	if not id then return 0 end
+	if id=="SnowGate" then return Config.FarmSnowGate.TierFor(player:GetAttribute("FarmCandyCanesEarned") or 0) end
+	local crop=Catalog.Crops[id]
+	return crop and Config.FarmEntranceGate.TierFor(cropCount(crop)) or 0
+end
+
+local function multiplierText(value)
+	return string.format("%.2f",value):gsub("0+$",""):gsub("%.$","")
+end
+
+local function updateCurrentGateText()
+	local activeId=gateAt(targetSlot)
+	local otherSlot=targetSlot=="First" and "Second" or "First"
+	local otherId=gateAt(otherSlot)
+	local activeTier=activeId and gateTier(activeId) or 0
+	local otherTier=otherId and gateTier(otherId) or 0
+	current.Text="Here: "..gateName(activeId)..(activeId and " · "..activeTier.."★" or "")..
+		"    Other: "..gateName(otherId)..(otherId and " · "..otherTier.."★" or "")
+end
+
+local function infoStat(order,icon,labelText,value,color)
+	local tile=Instance.new("Frame")
+	tile.Name=labelText
+	tile.LayoutOrder=order
+	tile.BackgroundColor3=Color3.fromHex("304749")
+	tile.BorderSizePixel=0
+	tile.ZIndex=23
+	tile.Parent=infoStats
+	Instance.new("UICorner",tile).CornerRadius=UDim.new(0,8)
+	local badge=UI.Text(tile,icon,UDim2.fromOffset(32,32),UDim2.fromOffset(8,17),18)
+	badge.Name="StatIcon"
+	badge.BackgroundColor3=Color3.fromHex("223638")
+	badge.BackgroundTransparency=0
+	badge.TextColor3=Color3.fromHex(color)
+	badge.ZIndex=24
+	Instance.new("UICorner",badge).CornerRadius=UDim.new(0,8)
+	local label=UI.Text(tile,labelText,UDim2.new(1,-54,0,18),UDim2.fromOffset(48,8),12)
+	label.TextXAlignment=Enum.TextXAlignment.Left
+	label.TextColor3=Color3.fromHex("C9D8CF")
+	label.ZIndex=24
+	local amount=UI.Text(tile,value,UDim2.new(1,-54,0,24),UDim2.fromOffset(48,30),16)
+	amount.Name="Value"
+	amount.Font=Enum.Font.GothamBold
+	amount.TextXAlignment=Enum.TextXAlignment.Left
+	amount.TextColor3=Color3.fromHex("FFF0CF")
+	amount.ZIndex=24
+end
+
+local function renderGateInfo()
+	if not infoSelection then return end
+	local kind,id=infoSelection.Kind,infoSelection.Id
+	local crop=id and Catalog.Crops[id]
+	local tier=kind=="Snow" and Config.FarmSnowGate.TierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
+		or crop and Config.FarmEntranceGate.TierFor(cropCount(crop)) or 0
+	if infoTier==tier and infoRenderedKind==kind and infoRenderedId==id then return end
+	infoTier,infoRenderedKind,infoRenderedId=tier,kind,id
+	infoTitle.Text=kind=="Snow" and "Snow Gate" or crop and (crop.Produce.." Gate") or "Basic Gate"
+	infoSubtitle.Text=tier>0 and ("Current level  ·  "..tier.."★") or kind=="Basic" and "Standard gate" or "No stars earned yet"
+	infoNote.Text=kind=="Snow" and "Candy-crop speed excludes the Gem Tree." or kind=="Basic" and "No crop bonuses." or crop and ("Boosts "..crop.Produce.." only.") or ""
+	for _,item in infoStats:GetChildren() do if item~=infoStatsGrid then item:Destroy() end end
+	local multiplier=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1)
+		or tier>0 and Config.FarmEntranceGate.Tiers[tier].Multiplier or 1
+	local sale=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1)
+		or tier>0 and Config.FarmEntranceGate.Tiers[tier].Multiplier or 1
+	if kind=="Snow" then
+		infoStat(1,"◉","Sell price",multiplierText(sale).."×","EDC576")
+		infoStat(2,"⌛","Candy grow speed",multiplierText(multiplier).."×","83BD8E")
+		infoStat(3,"◷","Candy ripen speed",multiplierText(multiplier).."×","E8BA68")
+	elseif kind=="Basic" then
+		infoStat(1,"⌛","Grow speed","1×","83BD8E")
+		infoStat(2,"◷","Ripen speed","1×","E8BA68")
+		infoStat(3,"◉","Sell price","1×","EDC576")
+	else
+		infoStat(1,"⌛","Grow speed",multiplierText(multiplier).."×","83BD8E")
+		infoStat(2,"◷","Ripen speed",multiplierText(multiplier).."×","E8BA68")
+		infoStat(3,"◉","Sell price",multiplierText(sale).."×","EDC576")
+	end
+	populateGatePreview(infoPreview,kind=="Snow" and "SnowGate" or id,math.max(tier,1),kind=="Snow")
+	infoShade.Visible=true
+end
+
+local function showGateInfo(kind,id)
+	infoSelection={Kind=kind,Id=id}
+	infoTier=nil
+	renderGateInfo()
+end
+
+local progressUpdaters={}
+local snowProgressUpdater
+
 local function makeCard(grid,crop)
-	local amount=cropCount(crop)
-	local tier=Config.FarmEntranceGate.TierFor(amount)
-	local unlocked=tier>0
-	local activeGate=player:GetAttribute("FarmEntranceGate")
-	local selected=activeGate==crop.Id
 	local card=Instance.new("TextButton")
 	card.Name="Gate_"..crop.Id
 	card.Text=""
-	-- Locked and active cards still absorb clicks so they cannot reach the backdrop.
-	card.AutoButtonColor=unlocked and not selected
 	card.Interactable=true
 	card.Active=true
-	card.BackgroundColor3=selected and Color3.fromRGB(76,72,54) or UI.Colors.Row
 	card.Parent=grid
 	Instance.new("UICorner",card).CornerRadius=UDim.new(0,8)
 	local stroke=Instance.new("UIStroke",card)
-	stroke.Color=selected and UI.Colors.Gold or Color3.fromRGB(62,75,83)
-	stroke.Thickness=selected and 2 or 1
-
-	local name=UI.Text(card,crop.Produce,UDim2.new(1,-12,0,22),UDim2.fromOffset(6,5),14)
+	local name=UI.Text(card,crop.Produce,UDim2.new(1,-48,0,22),UDim2.fromOffset(6,5),14)
 	name.Font=Enum.Font.GothamBold
 	name.TextTruncate=Enum.TextTruncate.AtEnd
-	sampleGate(card,crop)
-	local starText=UI.Text(card,"",UDim2.new(1,-12,0,18),UDim2.fromOffset(6,70),15)
+	FarmView.InfoButton(card,function() showGateInfo("Crop",crop.Id) end)
+		local preview=sampleGate(card,crop.Id,1,UDim2.new(1,-16,0,84),UDim2.fromOffset(8,30))
+		local starText=UI.Text(card,"",UDim2.new(1,-12,0,18),UDim2.fromOffset(6,116),15)
 	starText.Name="GateStars"
 	starText.RichText=true
-	starText.Text=string.format('<font color="#FFD166">%s</font><font color="#667078">%s</font>',string.rep("★",tier),string.rep("☆",5-tier))
 	starText.TextXAlignment=Enum.TextXAlignment.Center
-	local nextTier=gateTiers[tier+1]
-	local lastThreshold=tier>0 and gateTiers[tier].Harvests or 0
-	local progress=nextTier and math.clamp((amount-lastThreshold)/(nextTier.Harvests-lastThreshold),0,1) or 1
-	local progressText=UI.Text(card,Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextTier.Harvests) or "MAX"),UDim2.new(1,-12,0,16),UDim2.fromOffset(6,89),11)
-	progressText.TextColor3=unlocked and UI.Colors.Gold or Color3.fromRGB(195,207,210)
+		local progressText=UI.Text(card,"",UDim2.new(1,-12,0,16),UDim2.fromOffset(6,135),11)
 	local track=Instance.new("Frame")
 	track.Name="ProgressTrack"
 	track.Size=UDim2.new(1,-16,0,7)
-	track.Position=UDim2.fromOffset(8,108)
+		track.Position=UDim2.fromOffset(8,153)
 	track.BackgroundColor3=Color3.fromRGB(21,27,33)
 	track.BorderSizePixel=0
 	track.Parent=card
 	Instance.new("UICorner",track).CornerRadius=UDim.new(1,0)
 	local fill=Instance.new("Frame")
 	fill.Name="Progress"
-	fill.Size=UDim2.new(progress,0,1,0)
-	fill.BackgroundColor3=unlocked and UI.Colors.Gold or (categoryColors[crop.Category] or UI.Colors.Accent)
+	fill.Size=UDim2.new(0,0,1,0)
+	fill.BackgroundColor3=categoryColors[crop.Category] or UI.Colors.Accent
 	fill.BorderSizePixel=0
 	fill.Parent=track
 	Instance.new("UICorner",fill).CornerRadius=UDim.new(1,0)
-	local state=UI.Text(card,selected and "ACTIVE" or unlocked and "Choose gate" or "Harvest 100 to unlock",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,118),12)
+		local state=UI.Text(card,"",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,162),12)
 	state.Font=Enum.Font.GothamBold
-	state.TextColor3=selected and UI.Colors.Gold or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
+	local renderedTier=1
+	local function update()
+		local amount=cropCount(crop)
+		local tier=Config.FarmEntranceGate.TierFor(amount)
+		local unlocked=tier>0
+		local activeGate=gateAt(targetSlot)
+		local selected=activeGate==crop.Id
+		local otherSlot=targetSlot=="First" and "Second" or "First"
+		local usedElsewhere=gateAt(otherSlot)==crop.Id
+		local nextTier=gateTiers[tier+1]
+		local lastThreshold=tier>0 and gateTiers[tier].Harvests or 0
+		local progress=nextTier and math.clamp((amount-lastThreshold)/(nextTier.Harvests-lastThreshold),0,1) or 1
+		card.AutoButtonColor=unlocked and not selected and not usedElsewhere
+		card.BackgroundColor3=(selected or usedElsewhere) and Color3.fromRGB(76,72,54) or UI.Colors.Row
+		stroke.Color=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(102,165,207) or Color3.fromRGB(62,75,83)
+		stroke.Thickness=selected and 2 or 1
+		starText.Text=string.format('<font color="#FFD166">%s</font><font color="#667078">%s</font>',string.rep("★",tier),string.rep("☆",5-tier))
+		progressText.Text=Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextTier.Harvests) or "MAX")
+		progressText.TextColor3=unlocked and UI.Colors.Gold or Color3.fromRGB(195,207,210)
+		fill.Size=UDim2.new(progress,0,1,0)
+		fill.BackgroundColor3=unlocked and UI.Colors.Gold or (categoryColors[crop.Category] or UI.Colors.Accent)
+		state.Text=selected and "ACTIVE HERE" or usedElsewhere and ("Used at "..string.lower(otherSlot).." gate") or unlocked and "Choose gate" or "Harvest 100 to unlock"
+		state.TextColor3=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(131,191,225) or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
+		local previewTier=math.max(tier,1)
+		if renderedTier~=previewTier then
+			renderedTier=previewTier
+			populateGatePreview(preview,crop.Id,previewTier)
+		end
+		if infoSelection and infoSelection.Kind=="Crop" and infoSelection.Id==crop.Id then renderGateInfo() end
+		updateCurrentGateText()
+	end
+	progressUpdaters[crop.Id]=update
 	card.Activated:Connect(function()
-		if unlocked and not selected then request:FireServer("FarmEntranceSelect",crop.Id) end
+		local nowUnlocked=Config.FarmEntranceGate.TierFor(cropCount(crop))>0
+		local nowSelected=gateAt(targetSlot)==crop.Id
+		local other=targetSlot=="First" and "Second" or "First"
+		local inUse=gateAt(other)==crop.Id
+		if nowUnlocked and not nowSelected and not inUse then request:FireServer("FarmEntranceSelect",crop.Id,targetSlot) end
 	end)
+	update()
+end
+
+local function makeSnowGateCard(grid)
+	local card=Instance.new("TextButton")
+	card.Name="Gate_SnowGate"
+	card.Text=""
+	card.Interactable=true
+	card.Active=true
+	card.Parent=grid
+	Instance.new("UICorner",card).CornerRadius=UDim.new(0,8)
+	local stroke=Instance.new("UIStroke",card)
+	local name=UI.Text(card,"Snow Gate",UDim2.new(1,-48,0,22),UDim2.fromOffset(6,5),14)
+	name.Font=Enum.Font.GothamBold
+	FarmView.InfoButton(card,function() showGateInfo("Snow","SnowGate") end)
+	local preview=sampleGate(card,"SnowGate",1,UDim2.new(1,-16,0,84),UDim2.fromOffset(8,30),true)
+	local stars=UI.Text(card,"",UDim2.new(1,-12,0,18),UDim2.fromOffset(6,116),15)
+	stars.Name="GateStars"
+	stars.RichText=true
+	stars.TextXAlignment=Enum.TextXAlignment.Center
+	local boost=UI.Text(card,"",UDim2.new(1,-12,0,16),UDim2.fromOffset(6,134),10)
+	boost.TextColor3=Color3.fromRGB(190,220,233)
+	local progressText=UI.Text(card,"",UDim2.new(1,-12,0,16),UDim2.fromOffset(6,150),10)
+	local track=Instance.new("Frame")
+	track.Name="ProgressTrack"
+	track.Size=UDim2.new(1,-16,0,7)
+	track.Position=UDim2.fromOffset(8,168)
+	track.BackgroundColor3=Color3.fromRGB(21,27,33)
+	track.BorderSizePixel=0
+	track.Parent=card
+	Instance.new("UICorner",track).CornerRadius=UDim.new(1,0)
+	local fill=Instance.new("Frame")
+	fill.Name="Progress"
+	fill.BackgroundColor3=Color3.fromRGB(142,210,239)
+	fill.BorderSizePixel=0
+	fill.Parent=track
+	Instance.new("UICorner",fill).CornerRadius=UDim.new(1,0)
+	local state=UI.Text(card,"",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,177),11)
+	state.Font=Enum.Font.GothamBold
+	local renderedTier=1
+	local function update()
+		local amount=math.max(0,player:GetAttribute("FarmCandyCanesEarned") or 0)
+		local tier=Config.FarmSnowGate.TierFor(amount)
+		local unlocked=tier>0
+		local otherSlot=targetSlot=="First" and "Second" or "First"
+		local selected=gateAt(targetSlot)=="SnowGate"
+		local usedElsewhere=gateAt(otherSlot)=="SnowGate"
+		local nextTier=snowGateTiers[tier+1]
+		local lastThreshold=tier>0 and snowGateTiers[tier].CandyCanes or 0
+		local progress=nextTier and math.clamp((amount-lastThreshold)/(nextTier.CandyCanes-lastThreshold),0,1) or 1
+		local sale=tier>0 and snowGateTiers[tier].SellMultiplier or 1
+		local speed=tier>0 and snowGateTiers[tier].SpeedMultiplier or 1
+		card.AutoButtonColor=unlocked and not selected and not usedElsewhere
+		card.BackgroundColor3=(selected or usedElsewhere) and Color3.fromRGB(51,76,91) or UI.Colors.Row
+		stroke.Color=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(102,165,207) or Color3.fromRGB(62,75,83)
+		stroke.Thickness=selected and 2 or 1
+		stars.Text=string.format('<font color="#B9E8FF">%s</font><font color="#667078">%s</font>',string.rep("★",tier),string.rep("☆",5-tier))
+		boost.Text="Sales "..multiplierText(sale).."× · Candy crops "..multiplierText(speed).."×"
+		progressText.Text=Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextTier.CandyCanes) or "MAX").." candy canes"
+		progressText.TextColor3=unlocked and UI.Colors.Gold or Color3.fromRGB(195,207,210)
+		fill.Size=UDim2.new(progress,0,1,0)
+		state.Text=selected and "ACTIVE HERE" or usedElsewhere and ("Used at "..string.lower(otherSlot).." gate") or unlocked and "Choose gate" or "Earn 100 candy canes"
+		state.TextColor3=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(131,191,225) or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
+		local previewTier=math.max(tier,1)
+		if renderedTier~=previewTier then
+			renderedTier=previewTier
+			populateGatePreview(preview,"SnowGate",previewTier,true)
+		end
+		if infoSelection and infoSelection.Kind=="Snow" then renderGateInfo() end
+		updateCurrentGateText()
+	end
+	snowProgressUpdater=update
+	card.Activated:Connect(function()
+		local nowUnlocked=Config.FarmSnowGate.TierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)>0
+		local other=targetSlot=="First" and "Second" or "First"
+		if nowUnlocked and gateAt(targetSlot)~="SnowGate" and gateAt(other)~="SnowGate" then
+			request:FireServer("FarmEntranceSelect","SnowGate",targetSlot)
+		end
+	end)
+	update()
 end
 
 local function buildTabs()
 	for _,child in tabs:GetChildren() do if child:IsA("GuiButton") then child:Destroy() end end
-	for index,kind in {"Grains","Bushes","Saplings"} do
-		local button=UI.Button(tabs,categoryNames[kind],UDim2.new(1/3,-8,1,0),nil,function()
+	for index,kind in {"Grains","Bushes","Saplings","Seasonal"} do
+		local button=UI.Button(tabs,categoryNames[kind],UDim2.new(1/4,-8,1,0),nil,function()
 			category=kind
 			refresh()
 		end)
@@ -218,17 +507,29 @@ end
 
 refresh=function()
 	if not isOpen then return end
+	local lockedSecond=targetSlot=="Second" and player:GetAttribute("FarmSecondGateUnlocked")~=true
+	title.Text=targetSlot=="Second" and "SECOND GATE" or "FARM ENTRANCE"
+	for _,item in {description,tabs,current,body} do item.Visible=not lockedSecond end
+	unlockMessage.Visible=lockedSecond
+	unlockPrice.Visible=lockedSecond
+	unlockButton.Visible=lockedSecond
+	if lockedSecond then return end
+	table.clear(progressUpdaters)
+	snowProgressUpdater=nil
 	buildTabs()
-	local activeId=player:GetAttribute("FarmEntranceGate")
-	local activeCrop=Catalog.Crops[activeId]
-	local activeTier=activeCrop and Config.FarmEntranceGate.TierFor(player:GetAttribute("FarmHarvestCount_"..activeCrop.Id) or 0) or 0
-	local activeMultiplier=activeCrop and Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..activeCrop.Id) or 0) or 1
-	current.Text="Active: "..(activeCrop and (activeCrop.Produce.." · "..activeTier.."★ · "..tostring(activeMultiplier).."×") or "Basic entrance")
+	updateCurrentGateText()
+	description.Text=category=="Seasonal"
+		and "Earn candy canes to raise the Snow Gate's stars. It boosts all crop sale prices and speeds candy-cane crops."
+		or "Crop gates boost that crop's speed and sale price. Seasonal gates boost sales globally and speed seasonal crops."
 	for _,child in body:GetChildren() do if not child:IsA("UIGridLayout") then child:Destroy() end end
-	local grid=UI.ShopGrid(body,138)
+	local grid=UI.ShopGrid(body,category=="Seasonal" and 220 or 190)
+	local activeId=gateAt(targetSlot)
 	local basic=Instance.new("TextButton")
 	basic.Name="BasicGate"
 	basic.Text=""
+	basic.AutoButtonColor=activeId~=nil
+	basic.Active=true
+	basic.Interactable=true
 	basic.BackgroundColor3=not activeId and Color3.fromRGB(76,72,54) or UI.Colors.Row
 	basic.Parent=grid
 	Instance.new("UICorner",basic).CornerRadius=UDim.new(0,8)
@@ -236,24 +537,33 @@ refresh=function()
 	rim.Color=not activeId and UI.Colors.Gold or Color3.fromRGB(62,75,83)
 	rim.Thickness=not activeId and 2 or 1
 	local label=UI.Text(basic,"Basic",UDim2.new(1,-12,0,22),UDim2.fromOffset(6,5),14)
+	label.Size=UDim2.new(1,-48,0,22)
 	label.Font=Enum.Font.GothamBold
-	sampleGate(basic,nil)
-	local noBoost=UI.Text(basic,"No crop bonus",UDim2.new(1,-12,0,16),UDim2.fromOffset(6,73),11)
+	FarmView.InfoButton(basic,function() showGateInfo("Basic",nil) end)
+	sampleGate(basic,nil,0,UDim2.new(1,-16,0,84),UDim2.fromOffset(8,30))
+	local noBoost=UI.Text(basic,"No gate bonus",UDim2.new(1,-12,0,16),UDim2.fromOffset(6,135),11)
 	noBoost.TextColor3=Color3.fromRGB(195,207,210)
 	local emptyTrack=Instance.new("Frame",basic)
-	emptyTrack.Name="ProgressTrack";emptyTrack.Size=UDim2.new(1,-16,0,7);emptyTrack.Position=UDim2.fromOffset(8,93);emptyTrack.BackgroundColor3=Color3.fromRGB(21,27,33);emptyTrack.BorderSizePixel=0
+	emptyTrack.Name="ProgressTrack";emptyTrack.Size=UDim2.new(1,-16,0,7);emptyTrack.Position=UDim2.fromOffset(8,153);emptyTrack.BackgroundColor3=Color3.fromRGB(21,27,33);emptyTrack.BorderSizePixel=0
 	Instance.new("UICorner",emptyTrack).CornerRadius=UDim.new(1,0)
-	local basicState=UI.Text(basic,not activeId and "ACTIVE" or "Choose gate",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,105),12)
+	local basicState=UI.Text(basic,not activeId and "ACTIVE HERE" or "Choose basic gate",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,162),12)
 	basicState.Font=Enum.Font.GothamBold
 	basicState.TextColor3=not activeId and UI.Colors.Gold or UI.Colors.Text
-	if activeId then basic.Activated:Connect(function() request:FireServer("FarmEntranceSelect","None") end) end
-	for _,crop in Catalog.Order[category] do
-		if not crop.Candy and not crop.Gem then makeCard(grid,crop) end
+	if activeId then basic.Activated:Connect(function() request:FireServer("FarmEntranceSelect","None",targetSlot) end) end
+	if category=="Seasonal" then
+		makeSnowGateCard(grid)
+	else
+		for _,crop in Catalog.Order[category] do
+			if not crop.Candy and not crop.Gem then makeCard(grid,crop) end
+		end
 	end
 end
 
 close.Activated:Connect(function() setOpen(false) end)
 shade.Activated:Connect(function() setOpen(false) end)
+infoClose.Activated:Connect(function() infoShade.Visible=false end)
+infoShade.Activated:Connect(function() infoShade.Visible=false end)
+unlockButton.Activated:Connect(function() request:FireServer("FarmSecondGateUnlock") end)
 local function ownPrompt(prompt)
 	local post=prompt.Parent
 	local farm=post and post:FindFirstAncestorWhichIsA("Folder")
@@ -265,35 +575,57 @@ local function updatePrompts()
 	local farms=map and map:FindFirstChild("Farms")
 	if not farms then return end
 	for _,item in farms:GetDescendants() do
-		if item:IsA("ProximityPrompt") and item.Name=="ConfigureFarmEntrance" then
+		if item:IsA("ProximityPrompt") and (item.Name=="ConfigureFarmEntrance" or item.Name=="ConfigureSecondFarmGate") then
 			item.Enabled=ownPrompt(item)
 		end
 	end
 end
 PromptService.PromptTriggered:Connect(function(prompt,who)
-	if who~=player or prompt.Name~="ConfigureFarmEntrance" or not ownPrompt(prompt) then return end
+	if who~=player or not ownPrompt(prompt) then return end
+	if prompt.Name=="ConfigureSecondFarmGate" then
+		targetSlot="Second"
+	elseif prompt.Name=="ConfigureFarmEntrance" then
+		targetSlot="First"
+	else
+		return
+	end
 	setOpen(true)
 end)
 PromptService.PromptHidden:Connect(function(prompt)
-	if isOpen and prompt.Name=="ConfigureFarmEntrance" and ownPrompt(prompt) then setOpen(false) end
+	local targetName=targetSlot=="Second" and "ConfigureSecondFarmGate" or "ConfigureFarmEntrance"
+	if isOpen and prompt.Name==targetName and ownPrompt(prompt) then setOpen(false) end
 end)
 player:GetAttributeChangedSignal("FarmSlot"):Connect(updatePrompts)
 workspace.DescendantAdded:Connect(function(item)
-	if item:IsA("ProximityPrompt") and item.Name=="ConfigureFarmEntrance" then task.defer(updatePrompts) end
+	if item:IsA("ProximityPrompt") and (item.Name=="ConfigureFarmEntrance" or item.Name=="ConfigureSecondFarmGate") then task.defer(updatePrompts) end
 end)
 for _,kind in {"Grains","Bushes","Saplings"} do
 	for _,crop in Catalog.Order[kind] do
 		if not crop.Candy and not crop.Gem then
-			player:GetAttributeChangedSignal("FarmHarvestCount_"..crop.Id):Connect(function() if isOpen then refresh() end end)
+			player:GetAttributeChangedSignal("FarmHarvestCount_"..crop.Id):Connect(function()
+				if not isOpen then return end
+				local update=progressUpdaters[crop.Id]
+				if update then update() else updateCurrentGateText() end
+			end)
 		end
 	end
 end
 player:GetAttributeChangedSignal("FarmEntranceGate"):Connect(function() if isOpen then refresh() end end)
+player:GetAttributeChangedSignal("FarmSecondEntranceGate"):Connect(function() if isOpen then refresh() end end)
+player:GetAttributeChangedSignal("FarmSecondGateUnlocked"):Connect(function() if isOpen then refresh() end end)
+player:GetAttributeChangedSignal("FarmCandyCanesEarned"):Connect(function()
+	if not isOpen then return end
+	if snowProgressUpdater then snowProgressUpdater() else updateCurrentGateText() end
+end)
 updatePrompts()
 UI.Responsive(gui,function(small,viewport)
-	panel.Size=UDim2.new(.96,0,.9,0)
+	panel.Size=UDim2.new(.96,0,.96,0)
 	description.TextSize=small and 11 or 13
 	title.TextSize=small and 17 or 21
+	infoTitle.TextSize=small and 16 or 19
+	infoSubtitle.TextSize=small and 12 or 14
+	infoNote.TextSize=small and 10 or 11
+	infoScale.Scale=math.min(1,(viewport.X-24)/310,(viewport.Y-24)/318)
 	if viewport.Y<340 then
 		current.Position=UDim2.fromOffset(16,126)
 		body.Position=UDim2.fromOffset(12,150)

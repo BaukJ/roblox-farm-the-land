@@ -172,26 +172,58 @@ function Market.AddShopPads(map,api)
 	end
 end
 
-local function addFarmEntrancePrompt(post,api)
+local function addFarmEntrancePrompt(post,api,secondGate)
 	if not post then return end
-	local anchor=post:FindFirstChild("EntrancePromptPoint")
+	local anchorName=secondGate and "SecondGatePromptPoint" or "EntrancePromptPoint"
+	local anchor=post:FindFirstChild(anchorName)
 	if not anchor then
 		anchor=api.Instance.new("Attachment")
-		anchor.Name="EntrancePromptPoint"
+		anchor.Name=anchorName
 		anchor.Parent=post
 	end
-	anchor.Position=api.Vector3.new(0,-post.Size.Y/2+2.5,0)
-	local prompt=anchor:FindFirstChild("ConfigureFarmEntrance") or post:FindFirstChild("ConfigureFarmEntrance")
+	anchor.Position=secondGate and api.Vector3.new(0,.35,0) or api.Vector3.new(0,-post.Size.Y/2+2.5,0)
+	local promptName=secondGate and "ConfigureSecondFarmGate" or "ConfigureFarmEntrance"
+	local prompt=anchor:FindFirstChild(promptName) or post:FindFirstChild(promptName)
 	if not prompt then
 		prompt=api.Instance.new("ProximityPrompt")
-		prompt.Name="ConfigureFarmEntrance"
-		prompt.ActionText="Configure Entrance"
-		prompt.ObjectText="Farm Gate"
+		prompt.Name=promptName
+		prompt.ActionText=secondGate and "Second gate" or "Configure Entrance"
+		prompt.ObjectText=secondGate and "Second gate" or "Farm Gate"
 		prompt.KeyboardKeyCode=api.Enum.KeyCode.E
 		prompt.MaxActivationDistance=8
 		prompt.RequiresLineOfSight=false
 	end
 	prompt.Parent=anchor
+end
+
+local function ensureSecondGateSpots(farm,frame,plots,api,part)
+	local V,CF,E=api.Vector3,api.CFrame,api.Enum
+	local z=plots.EntryZ-plots.Size/2
+	local groundY=plots.GroundY
+	for index,side in {-1,1} do
+		local name="Second gate spot "..(side<0 and "left" or "right")
+		local spot=farm:FindFirstChild(name)
+		if not spot then
+			spot=part(farm,name,V.new(1.6,.16,1.6),frame*CF.new(side*9.075,groundY+.08,z),colors.Trim,E.Material.Slate,false)
+		else
+			spot.Size=V.new(1.6,.16,1.6)
+			spot.CFrame=frame*CF.new(side*9.075,groundY+.08,z)
+			spot.Shape=E.PartType.Block
+			spot.Color=api.Color3.fromHex(colors.Trim)
+			spot.Material=E.Material.Slate
+			spot.Transparency=0
+			spot.CanCollide=false
+			spot.CanQuery=false
+		end
+		local anchor=spot:FindFirstChild("SecondGatePromptPoint")
+		if not anchor then
+			anchor=api.Instance.new("Attachment")
+			anchor.Name="SecondGatePromptPoint"
+			anchor.Parent=spot
+		end
+		anchor.Position=V.new(0,.35,0)
+		addFarmEntrancePrompt(spot,api,true)
+	end
 end
 
 function Market.AddPrompts(map,api)
@@ -430,9 +462,10 @@ function Market.Extend(map, plots, api)
 			local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 			farm:SetAttribute("FarmFrame",f)
 			local entranceZ=plots.PathStartZ
+			local groundY=plots.GroundY
 			local gateScale=1.5
 			local sign=farm:FindFirstChild("Entrance sign")
-			if sign then sign.CFrame=f*CF.new(0,7.5*gateScale,entranceZ) end
+			if sign then sign.CFrame=f*CF.new(0,groundY+7.5*gateScale,entranceZ) end
 			local posts={}
 			for _,item in farm:GetChildren() do
 				if item.Name=="Entrance post" and item:IsA("BasePart") then table.insert(posts,item) end
@@ -440,10 +473,11 @@ function Market.Extend(map, plots, api)
 			for index,side in {-1,1} do
 				local post=posts[index]
 				if post then
-					post.CFrame=f*CF.new(side*6.05*gateScale,3.5*gateScale,entranceZ)
+					post.CFrame=f*CF.new(side*6.05*gateScale,groundY+3.5*gateScale,entranceZ)
 					addFarmEntrancePrompt(post,api)
 				end
 			end
+			ensureSecondGateSpots(farm,f,plots,api,part)
 			local landing=farm:FindFirstChild("Entry landing")
 			if landing then
 				local landingDepth=plots.LandingDepth
@@ -552,12 +586,15 @@ function Market.Build(map, plots, bins, api)
 	local straight = inner*math.tan(math.pi/8)
 	local farmersZ=-7.5
 	local pitLeft,pitRight,pitBack,pitFront=-8,8,-9.35+farmersZ,10.4+farmersZ
+	local upperLandingOverlap=.35
 	local function aroundPit(parent,name,halfX,northZ,southZ,y,tint,material)
 		local function area(label,left,right,back,front)
 			local section=slab(parent,label,right-left,front-back,(left+right)/2,y,(back+front)/2,tint,material)
 			if name=="Village square" then section:SetAttribute("FarmCoinFloor",true) end
 		end
-		area(name,-halfX,halfX,pitFront,southZ)
+		-- Overlap the octagon floor over the top stair tread so a ground ray never samples the join.
+		local floorFront=name=="Village square" and pitFront-upperLandingOverlap or pitFront
+		area(name,-halfX,halfX,floorFront,southZ)
 		area(name.." north",-halfX,halfX,-northZ,pitBack)
 		area(name.." west",-halfX,pitLeft,pitBack,pitFront)
 		area(name.." east",pitRight,halfX,pitBack,pitFront)
@@ -626,7 +663,7 @@ function Market.Build(map, plots, bins, api)
 	Market.AddBoundary(map,api)
 
 	make(map,"SpawnLocation","CampSpawn",{
-		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,pitFront+4),Anchored=true,CanCollide=false,
+		Size=V.new(5,.5,5),CFrame=CF.new(0,floorY+.25,pitFront-upperLandingOverlap+4),Anchored=true,CanCollide=false,
 		CanQuery=false,Neutral=true,Transparency=1,Duration=0,
 	})
 	local function shop(id, title, side, shift, recess, tint)
@@ -747,18 +784,20 @@ function Market.Build(map, plots, bins, api)
 
 	local farms=make(map,"Folder","Farms",{})
 	local gateScale=1.5
+	local groundY=plots.GroundY
 	for slot=1,8 do
 		local f=CF.Angles(0,(slot-1)*math.pi/4,0)*CF.new(0,0,entryRadius)
 		local farm=make(farms,"Folder","Farm "..slot,{})
 		-- Where the farm's grid starts, so a position can be turned into a plot without casting rays.
 		farm:SetAttribute("FarmFrame",f)
 		local entranceZ=plots.PathStartZ
-		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,7.5*gateScale,entranceZ),colors.Dark,E.Material.WoodPlanks)
+		local board=part(farm,"Entrance sign",V.new(13.4*gateScale,1.75*gateScale,.66),f*CF.new(0,groundY+7.5*gateScale,entranceZ),colors.Dark,E.Material.WoodPlanks)
 		for _,face in {E.NormalId.Front,E.NormalId.Back} do letters(board,"",face) end
 		for _,x in {-6.05,6.05} do
-			local post=part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,3.5*gateScale,entranceZ),colors.Dark,E.Material.Wood)
+			local post=part(farm,"Entrance post",V.new(.7*gateScale,7*gateScale,.7),f*CF.new(x*gateScale,groundY+3.5*gateScale,entranceZ),colors.Dark,E.Material.Wood)
 			addFarmEntrancePrompt(post,api)
 		end
+		ensureSecondGateSpots(farm,f,plots,api,part)
 		local landingDepth=plots.LandingDepth
 		part(farm,"Entry landing",V.new(11.4*gateScale,.8,landingDepth),f*CF.new(0,-.4,plots.EntryZ-landingDepth/2+plots.EntryJoinOverlap),colors.Stone,E.Material.Pavement)
 		local waiting=make(farm,"Model","Awaiting farmer",{})
