@@ -13,7 +13,13 @@ local farm={
  },
  RebirthStartingCoins={Base=10,Increment=10,Max=100,FirstCost=1},
  FarmGlobalCropSpeed={MaxRank=20,FirstCost=10,CostGrowth=2},
- FarmEntranceGate={HarvestsRequired=10000,SpeedMultiplier=2,SaleMultiplier=2},
+ FarmEntranceGate={Tiers={
+  {Harvests=100,Multiplier=1.5},
+  {Harvests=1000,Multiplier=2},
+  {Harvests=10000,Multiplier=5},
+  {Harvests=100000,Multiplier=10},
+  {Harvests=1000000,Multiplier=20},
+ }},
  FarmCropRebirthGates={
   Grains={StartTier=8,FirstRebirth=1},
   Bushes={StartTier=4,FirstRebirth=2},
@@ -115,6 +121,26 @@ local farm={
  },
 }
 for key,value in farm do Config[key]=value end
+function Config.FarmEntranceGate.TierFor(harvests)
+	harvests=math.max(0,math.floor(tonumber(harvests) or 0))
+	local tier=0
+	for index,entry in Config.FarmEntranceGate.Tiers do
+		if harvests<entry.Harvests then break end
+		tier=index
+	end
+	return tier
+end
+function Config.FarmEntranceGate.MultiplierFor(harvests)
+	local tier=Config.FarmEntranceGate.TierFor(harvests)
+	return tier>0 and Config.FarmEntranceGate.Tiers[tier].Multiplier or 1
+end
+function Config.FarmEntranceGate.HeightScaleFor(tier)
+	tier=math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers)
+	return .8*math.max(1,tier)
+end
+function Config.FarmEntranceGate.LegScaleFor(tier)
+	return math.max(1,math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers))
+end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
 	Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,ClientSprintPrediction=true,

@@ -173,15 +173,25 @@ function Market.AddShopPads(map,api)
 end
 
 local function addFarmEntrancePrompt(post,api)
-	if not post or post:FindFirstChild("ConfigureFarmEntrance") then return end
-	local prompt=api.Instance.new("ProximityPrompt")
-	prompt.Name="ConfigureFarmEntrance"
-	prompt.ActionText="Configure Entrance"
-	prompt.ObjectText="Farm Gate"
-	prompt.KeyboardKeyCode=api.Enum.KeyCode.E
-	prompt.MaxActivationDistance=8
-	prompt.RequiresLineOfSight=false
-	prompt.Parent=post
+	if not post then return end
+	local anchor=post:FindFirstChild("EntrancePromptPoint")
+	if not anchor then
+		anchor=api.Instance.new("Attachment")
+		anchor.Name="EntrancePromptPoint"
+		anchor.Parent=post
+	end
+	anchor.Position=api.Vector3.new(0,-post.Size.Y/2+2.5,0)
+	local prompt=anchor:FindFirstChild("ConfigureFarmEntrance") or post:FindFirstChild("ConfigureFarmEntrance")
+	if not prompt then
+		prompt=api.Instance.new("ProximityPrompt")
+		prompt.Name="ConfigureFarmEntrance"
+		prompt.ActionText="Configure Entrance"
+		prompt.ObjectText="Farm Gate"
+		prompt.KeyboardKeyCode=api.Enum.KeyCode.E
+		prompt.MaxActivationDistance=8
+		prompt.RequiresLineOfSight=false
+	end
+	prompt.Parent=anchor
 end
 
 function Market.AddPrompts(map,api)

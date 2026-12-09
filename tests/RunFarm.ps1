@@ -4,6 +4,8 @@ Push-Location $root
 try {
     & .tools/lune/lune.exe run tests/FarmGrowLevels.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm crop grow-level checks failed' }
+    & .tools/lune/lune.exe run tests/FarmGateProgression.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm gate progression checks failed' }
     & .tools/luau/luau.exe tests/FarmRules.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm rules failed' }
     foreach ($file in Get-ChildItem src -Recurse -Filter '*.lua') {

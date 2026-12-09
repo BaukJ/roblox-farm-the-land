@@ -330,7 +330,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="Debug" then
-  if not table.find({"Crown","Fly","Money","Gems","CandyCanes","Orb","SummonPedlar","Warp","FarmView","BuyLedge","CompleteTutorial","ResetProgress","ResetConfirm","God","RebirthPlusOne","RebirthTokens","CompleteQuests"},a) then return end
+  if not table.find({"Crown","Fly","Money","Gems","CandyCanes","Orb","SummonPedlar","Warp","FarmView","BuyLedge","FarmGateStar","CompleteTutorial","ResetProgress","ResetConfirm","God","RebirthPlusOne","RebirthTokens","CompleteQuests"},a) then return end
   message=Debug.Execute(player,a,b)
   if message and (a=="Gems" or a=="CandyCanes" or a=="God" or a=="RebirthPlusOne" or a=="RebirthTokens" or a=="CompleteQuests") then task.spawn(Profiles.Save,player,false) end
  elseif action=="TutorialSeen" then

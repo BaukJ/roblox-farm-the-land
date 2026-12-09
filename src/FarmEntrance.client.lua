@@ -6,7 +6,7 @@ local Config=require(Shared.Config)
 local UI=require(Shared.UI)
 local player=Players.LocalPlayer
 local request=Shared:WaitForChild("ShopRequest")
-local requirement=Config.FarmEntranceGate.HarvestsRequired
+local gateTiers=Config.FarmEntranceGate.Tiers
 local categoryNames={Grains="Grains",Bushes="Bushes",Saplings="Trees"}
 local categoryColors={Grains=Color3.fromHex("E1B960"),Bushes=Color3.fromHex("79B870"),Saplings=Color3.fromHex("81AD6D")}
 
@@ -49,14 +49,14 @@ title.TextXAlignment=Enum.TextXAlignment.Left
 local close=UI.Button(panel,"×",UDim2.fromOffset(42,40),UDim2.new(1,-52,0,6),function() end)
 close.Name="CloseFarmEntrance"
 close.TextSize=25
-local description=UI.Text(panel,"Unlock gates by harvesting 10,000 of a crop. The active gate gives that crop 2× grow speed and 2× sell price.",UDim2.new(1,-30,0,40),UDim2.fromOffset(16,42),13)
+local description=UI.Text(panel,"Stars unlock at 100, 1k, 10k, 100k and 1m harvests. They boost crop speed and sale price by 1.5×, 2×, 5×, 10× and 20×.",UDim2.new(1,-30,0,46),UDim2.fromOffset(16,42),13)
 description.TextColor3=Color3.fromHex("D7BE96")
 description.TextXAlignment=Enum.TextXAlignment.Left
 
 local tabs=Instance.new("Frame")
 tabs.Name="Categories"
 tabs.Size=UDim2.new(1,-24,0,40)
-tabs.Position=UDim2.fromOffset(12,86)
+tabs.Position=UDim2.fromOffset(12,92)
 tabs.BackgroundTransparency=1
 tabs.Parent=panel
 local tabLayout=Instance.new("UIListLayout",tabs)
@@ -141,12 +141,13 @@ local function sampleGate(parent,crop)
 end
 
 local function cropCount(crop)
-	return math.clamp(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0,0,requirement)
+	return math.max(0,player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0)
 end
 
 local function makeCard(grid,crop)
 	local amount=cropCount(crop)
-	local unlocked=amount>=requirement
+	local tier=Config.FarmEntranceGate.TierFor(amount)
+	local unlocked=tier>0
 	local activeGate=player:GetAttribute("FarmEntranceGate")
 	local selected=activeGate==crop.Id
 	local card=Instance.new("TextButton")
@@ -166,13 +167,20 @@ local function makeCard(grid,crop)
 	name.Font=Enum.Font.GothamBold
 	name.TextTruncate=Enum.TextTruncate.AtEnd
 	sampleGate(card,crop)
-	local progress=amount/requirement
-	local progressText=UI.Text(card,string.format("%s / %s",string.format("%d",amount),string.format("%d",requirement)),UDim2.new(1,-12,0,16),UDim2.fromOffset(6,73),11)
+	local starText=UI.Text(card,"",UDim2.new(1,-12,0,18),UDim2.fromOffset(6,70),15)
+	starText.Name="GateStars"
+	starText.RichText=true
+	starText.Text=string.format('<font color="#FFD166">%s</font><font color="#667078">%s</font>',string.rep("★",tier),string.rep("☆",5-tier))
+	starText.TextXAlignment=Enum.TextXAlignment.Center
+	local nextTier=gateTiers[tier+1]
+	local lastThreshold=tier>0 and gateTiers[tier].Harvests or 0
+	local progress=nextTier and math.clamp((amount-lastThreshold)/(nextTier.Harvests-lastThreshold),0,1) or 1
+	local progressText=UI.Text(card,Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextTier.Harvests) or "MAX"),UDim2.new(1,-12,0,16),UDim2.fromOffset(6,89),11)
 	progressText.TextColor3=unlocked and UI.Colors.Gold or Color3.fromRGB(195,207,210)
 	local track=Instance.new("Frame")
 	track.Name="ProgressTrack"
 	track.Size=UDim2.new(1,-16,0,7)
-	track.Position=UDim2.fromOffset(8,93)
+	track.Position=UDim2.fromOffset(8,108)
 	track.BackgroundColor3=Color3.fromRGB(21,27,33)
 	track.BorderSizePixel=0
 	track.Parent=card
@@ -184,7 +192,7 @@ local function makeCard(grid,crop)
 	fill.BorderSizePixel=0
 	fill.Parent=track
 	Instance.new("UICorner",fill).CornerRadius=UDim.new(1,0)
-	local state=UI.Text(card,selected and "ACTIVE" or unlocked and "Choose gate" or "Locked",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,105),12)
+	local state=UI.Text(card,selected and "ACTIVE" or unlocked and "Choose gate" or "Harvest 100 to unlock",UDim2.new(1,-12,0,19),UDim2.fromOffset(6,118),12)
 	state.Font=Enum.Font.GothamBold
 	state.TextColor3=selected and UI.Colors.Gold or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
 	if unlocked and not selected then
@@ -213,7 +221,9 @@ refresh=function()
 	buildTabs()
 	local activeId=player:GetAttribute("FarmEntranceGate")
 	local activeCrop=Catalog.Crops[activeId]
-	current.Text="Active: "..(activeCrop and activeCrop.Produce or "Basic entrance")
+	local activeTier=activeCrop and Config.FarmEntranceGate.TierFor(player:GetAttribute("FarmHarvestCount_"..activeCrop.Id) or 0) or 0
+	local activeMultiplier=activeCrop and Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..activeCrop.Id) or 0) or 1
+	current.Text="Active: "..(activeCrop and (activeCrop.Produce.." · "..activeTier.."★ · "..tostring(activeMultiplier).."×") or "Basic entrance")
 	for _,child in body:GetChildren() do if not child:IsA("UIGridLayout") then child:Destroy() end end
 	local grid=UI.ShopGrid(body,138)
 	local basic=Instance.new("TextButton")

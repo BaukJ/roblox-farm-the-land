@@ -39,7 +39,6 @@ local farmerDepleted=Shared.FarmFarmerDepleted
 local active = {}
 local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 local farmerCategories={Grains=true,Bushes=true,Saplings=true}
-local entranceGateConfig=Config.FarmEntranceGate
 
 local function farmerCrop(crop)
 	return crop and farmerCategories[crop.Category]==true and not crop.Candy and not crop.Gem
@@ -64,6 +63,19 @@ end
 local function recordHarvest(data,crop)
 	local current=data.HarvestCounts[crop.Id] or 0
 	if current<MAX_HARVEST_COUNT then data.HarvestCounts[crop.Id]=current+1 end
+	return Config.FarmEntranceGate.TierFor(current),Config.FarmEntranceGate.TierFor(data.HarvestCounts[crop.Id] or current)
+end
+
+local function activeGateMultiplier(data,cropId)
+	return data.EntranceGate==cropId and Config.FarmEntranceGate.MultiplierFor(data.HarvestCounts[cropId] or 0) or 1
+end
+
+local updateCropRates
+local function refreshGateTier(runtime,crop,previousTier,currentTier)
+	if previousTier~=currentTier and runtime.Data.EntranceGate==crop.Id then
+		FarmGateVisuals.Apply(runtime.Folder,crop.Id,currentTier)
+		if updateCropRates then updateCropRates(runtime,crop.Id) end
+	end
 end
 
 local function entranceCrop(crop)
@@ -173,7 +185,7 @@ local function read(p)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","GrowTimeBonuses","HarvestTimeBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
 	local gate=Catalog.Crops[data.EntranceGate]
-	if not entranceCrop(gate) or (data.HarvestCounts[gate.Id] or 0)<entranceGateConfig.HarvestsRequired then
+	if not entranceCrop(gate) or Config.FarmEntranceGate.TierFor(data.HarvestCounts[gate.Id] or 0)<1 then
 		data.EntranceGate=nil
 	end
 	for _,field in {"GrowTimeBonuses","HarvestTimeBonuses"} do
@@ -447,7 +459,7 @@ function Farms.Bind(p,folder,map)
 	end)
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},NextSalaryAt=nil,FarmerStrike=false}
 	active[p]=runtime
-	FarmGateVisuals.Apply(folder,data.EntranceGate)
+	FarmGateVisuals.Apply(folder,data.EntranceGate,Config.FarmEntranceGate.TierFor(data.HarvestCounts[data.EntranceGate] or 0))
 	showRocks(runtime)
 	for id in Plots.Tiles do
 		if Plots.Owns(data,id) then paint(runtime,id,"Dirt") end
@@ -674,10 +686,36 @@ local function globalSpeedMultiplier(rank)
 end
 
 local function cropDurations(data,crop)
-	local gateSpeed=data.EntranceGate==crop.Id and entranceGateConfig.SpeedMultiplier or 1
+	local gateSpeed=activeGateMultiplier(data,crop.Id)
 	local grow=crop.Grow*timeMultiplier(data.GrowTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalGrowSpeedRank)/gateSpeed
 	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)/gateSpeed
 	return grow,ripen
+end
+
+updateCropRates=function(runtime,cropId)
+	local data=runtime.Data
+	local crop=Catalog.Crops[cropId]
+	if not crop then return end
+	local grow,ripen=cropDurations(data,crop)
+	local now=workspace:GetServerTimeNow()
+	for key,entry in data.Crops do
+		if entry.Kind~=cropId then continue end
+		local oldGrow=math.max(.001,entry.GrowAt-entry.Started)
+		local oldRipen=math.max(.001,entry.ReadyAt-entry.GrowAt)
+		local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+		if cropNow<entry.GrowAt then
+			local progress=math.clamp((cropNow-entry.Started)/oldGrow,0,1)
+			entry.Started=cropNow-progress*grow
+			entry.GrowAt=entry.Started+grow
+			entry.ReadyAt=entry.GrowAt+ripen
+		elseif cropNow<entry.ReadyAt then
+			local progress=math.clamp((cropNow-entry.GrowAt)/oldRipen,0,1)
+			entry.GrowAt=cropNow-progress*ripen
+			entry.Started=entry.GrowAt-grow
+			entry.ReadyAt=entry.GrowAt+ripen
+		end
+		Visual.Crop(runtime,tonumber(key),entry)
+	end
 end
 
 local function newCrop(data,crop,now)
@@ -878,7 +916,8 @@ function Farms.Harvest(p,targetId)
 	local cost=energyCost(runtime,"Harvest",crop)
 	if tooTired(p,cost) then return tiredMessage.Harvest end
 	if cost>0 then Sprint.SpendMining(p,cost) end
-	recordHarvest(data,crop)
+	local previousTier,currentTier=recordHarvest(data,crop)
+	refreshGateTier(runtime,crop,previousTier,currentTier)
 	Visual.Harvest(runtime,id)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	if crop.Gem then
@@ -944,8 +983,7 @@ function Farms.Sell(p,id,quantity)
 		if amount<=0 then continue end
 		stock.Value-=amount
 		count+=amount
-		local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[cropId])
-		if data.EntranceGate==cropId then unitPrice=unitPrice*entranceGateConfig.SaleMultiplier end
+		local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[cropId])*activeGateMultiplier(data,cropId)
 		total+=Catalog.SaleAmount(unitPrice,amount,data.GlobalSaleRank)
 		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
@@ -974,46 +1012,25 @@ function Farms.ConfigureEntrance(p,id)
 	if not runtime or not root then return "Your farm entrance is unavailable." end
 	local close=false
 	for _,post in runtime.Folder:GetChildren() do
-		if post.Name=="Entrance post" and post:IsA("BasePart") and (root.Position-post.Position).Magnitude<=10 then
+		local base=post:IsA("BasePart") and post.Position-Vector3.yAxis*post.Size.Y/2
+		if post.Name=="Entrance post" and post:IsA("BasePart") and (root.Position-base).Magnitude<=10 then
 			close=true
 			break
 		end
 	end
 	if not close then return "Stand beside your farm entrance." end
 	local gate=id=="None" and nil or Catalog.Crops[id]
-	if id~="None" and (not entranceCrop(gate) or (runtime.Data.HarvestCounts[id] or 0)<entranceGateConfig.HarvestsRequired) then
-		return "Harvest 10,000 "..(gate and gate.Produce or "crops").." to unlock this gate."
+	if id~="None" and (not entranceCrop(gate) or Config.FarmEntranceGate.TierFor(runtime.Data.HarvestCounts[id] or 0)<1) then
+		return "Harvest 100 "..(gate and gate.Produce or "crops").." to unlock this gate."
 	end
 	local data=runtime.Data
 	local previous=data.EntranceGate
 	local nextGate=gate and gate.Id or nil
 	if previous==nextGate then return gate and (gate.Produce.." Gate is already active.") or "Your basic entrance is already active." end
 	data.EntranceGate=nextGate
-	local now=workspace:GetServerTimeNow()
-	for key,entry in data.Crops do
-		if entry.Kind==previous or entry.Kind==nextGate then
-			local crop=Catalog.Crops[entry.Kind]
-			if crop then
-				local grow,ripen=cropDurations(data,crop)
-				local oldGrow=math.max(.001,entry.GrowAt-entry.Started)
-				local oldRipen=math.max(.001,entry.ReadyAt-entry.GrowAt)
-				local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
-				if cropNow<entry.GrowAt then
-					local progress=math.clamp((cropNow-entry.Started)/oldGrow,0,1)
-					entry.Started=cropNow-progress*grow
-					entry.GrowAt=entry.Started+grow
-					entry.ReadyAt=entry.GrowAt+ripen
-				elseif cropNow<entry.ReadyAt then
-					local progress=math.clamp((cropNow-entry.GrowAt)/oldRipen,0,1)
-					entry.GrowAt=cropNow-progress*ripen
-					entry.Started=entry.GrowAt-grow
-					entry.ReadyAt=entry.GrowAt+ripen
-				end
-				Visual.Crop(runtime,tonumber(key),entry)
-			end
-		end
-	end
-	FarmGateVisuals.Apply(runtime.Folder,nextGate)
+	if previous then updateCropRates(runtime,previous) end
+	if nextGate and nextGate~=previous then updateCropRates(runtime,nextGate) end
+	FarmGateVisuals.Apply(runtime.Folder,nextGate,Config.FarmEntranceGate.TierFor(data.HarvestCounts[nextGate] or 0))
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return gate and (gate.Produce.." Gate equipped.") or "Basic entrance equipped."
@@ -1279,7 +1296,8 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
 	if not data.FarmerPlots[key] or not farmerCrop(crop) or entry.ReadyAt>Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]) or data.FarmerSales[farmerId] then return end
-	recordHarvest(data,crop)
+	local previousTier,currentTier=recordHarvest(data,crop)
+	refreshGateTier(runtime,crop,previousTier,currentTier)
 	Visual.Harvest(runtime,id)
 	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
 	local cropTime=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
@@ -1316,7 +1334,7 @@ local function farmerSell(runtime,farmerId)
 	local p=runtime.Owner
 	local count=sale.Count
 	local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
-	if data.EntranceGate==crop.Id then unitPrice*=entranceGateConfig.SaleMultiplier end
+	unitPrice*=activeGateMultiplier(data,crop.Id)
 	local coins=count*unitPrice
 	p.leaderstats.Cash.Value+=coins
 	data.RebirthEarned+=coins
@@ -1400,6 +1418,42 @@ function Farms.GrantAdminEarnings(p,amount)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return true
+end
+
+function Farms.AdvanceFarmGateStar(p)
+	local runtime=active[p]
+	if not runtime then return "No farm is available." end
+	local crops={}
+	for _,category in {"Grains","Bushes","Saplings"} do
+		for _,crop in Catalog.Order[category] do
+			if entranceCrop(crop) then table.insert(crops,crop) end
+		end
+	end
+	local data=runtime.Data
+	local commonTier=0
+	for tier,entry in Config.FarmEntranceGate.Tiers do
+		local allReached=true
+		for _,crop in crops do
+			if (data.HarvestCounts[crop.Id] or 0)<entry.Harvests then allReached=false;break end
+		end
+		if not allReached then break end
+		commonTier=tier
+	end
+	local nextTier=Config.FarmEntranceGate.Tiers[commonTier+1]
+	if not nextTier then return "Every crop gate has five stars." end
+	for _,crop in crops do
+		data.HarvestCounts[crop.Id]=math.max(data.HarvestCounts[crop.Id] or 0,nextTier.Harvests)
+	end
+	if data.EntranceGate then
+		local crop=Catalog.Crops[data.EntranceGate]
+		if crop then
+			FarmGateVisuals.Apply(runtime.Folder,crop.Id,Config.FarmEntranceGate.TierFor(data.HarvestCounts[crop.Id] or 0))
+			updateCropRates(runtime,crop.Id)
+		end
+	end
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return "Every crop now has at least "..Catalog.FormatCoins(nextTier.Harvests).." harvests."
 end
 
 function Farms.BuyLedge(p)

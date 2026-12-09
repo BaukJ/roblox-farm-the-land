@@ -41,6 +41,7 @@ if Config.FarmMode then
  addAction("Buy ledge","BuyLedge")
  addAction("Rebirth +1","RebirthPlusOne")
  addAction("Rebirth tokens\n+1000","RebirthTokens")
+ addAction("Next gate star","FarmGateStar")
  addAction("Complete all quests","CompleteQuests")
  addAction("+1M Candy Canes","CandyCanes")
 end
@@ -142,7 +143,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute("AdminEnabled") then player:SetAttribute("LocalDebugEnabled",not player:GetAttribute("LocalDebugEnabled")) end
 end)
 if Config.FarmMode then
- local allowed={Crown=true,CompleteQuests=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
+ local allowed={Crown=true,CompleteQuests=true,FarmGateStar=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA("GuiButton") then

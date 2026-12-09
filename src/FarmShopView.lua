@@ -37,12 +37,13 @@ local function coins(amount)
 end
 local function rate(player,crop)
 	local value=Catalog.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id))
-	if player:GetAttribute("FarmEntranceGate")==crop.Id then value*=Config.FarmEntranceGate.SaleMultiplier end
+	if player:GetAttribute("FarmEntranceGate")==crop.Id then value*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0) end
 	return value
 end
 
 local function gateSpeed(player,crop)
-	return player:GetAttribute("FarmEntranceGate")==crop.Id and Config.FarmEntranceGate.SpeedMultiplier or 1
+	return player:GetAttribute("FarmEntranceGate")==crop.Id
+		and Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0) or 1
 end
 
 local function cropTile(grid,crop,kind,size,callback)
@@ -88,7 +89,7 @@ end
 
 local function watchBonuses(object,player,crop,update)
 	local connections={}
-	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"GlobalGrowSpeedRank","GlobalHarvestSpeedRank","FarmEntranceGate","RebirthTokens"} do
+	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"FarmHarvestCount_"..crop.Id,"GlobalGrowSpeedRank","GlobalHarvestSpeedRank","FarmEntranceGate","RebirthTokens"} do
 		table.insert(connections,player:GetAttributeChangedSignal(attribute):Connect(update))
 	end
 	object.Destroying:Once(function()
