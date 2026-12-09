@@ -13,7 +13,7 @@ local farm={
  },
  RebirthStartingCoins={Base=10,Increment=10,Max=100,FirstCost=1},
  FarmGlobalCropSpeed={MaxRank=20,FirstCost=10,CostGrowth=2},
- FarmEntranceGate={Tiers={
+ FarmEntranceGate={HarvestStep=20,Tiers={
   {Harvests=100,Multiplier=1.5},
   {Harvests=1000,Multiplier=2},
   {Harvests=10000,Multiplier=5},
@@ -128,18 +128,37 @@ local farm={
  },
 }
 for key,value in farm do Config[key]=value end
-function Config.FarmEntranceGate.TierFor(harvests)
+function Config.FarmEntranceGate.ThresholdFor(cropRank,tier)
+	cropRank=math.max(1,math.floor(tonumber(cropRank) or 1))
+	tier=math.floor(tonumber(tier) or 0)
+	local entry=Config.FarmEntranceGate.Tiers[tier]
+	if not entry then return nil end
+	return entry.Harvests+(cropRank-1)*Config.FarmEntranceGate.HarvestStep*10^(tier-1)
+end
+function Config.FarmEntranceGate.TierFor(harvests,cropRank)
 	harvests=math.max(0,math.floor(tonumber(harvests) or 0))
 	local tier=0
-	for index,entry in Config.FarmEntranceGate.Tiers do
-		if harvests<entry.Harvests then break end
+	for index in Config.FarmEntranceGate.Tiers do
+		if harvests<Config.FarmEntranceGate.ThresholdFor(cropRank,index) then break end
 		tier=index
 	end
 	return tier
 end
-function Config.FarmEntranceGate.MultiplierFor(harvests)
-	local tier=Config.FarmEntranceGate.TierFor(harvests)
+function Config.FarmEntranceGate.MultiplierFor(harvests,cropRank)
+	local tier=Config.FarmEntranceGate.TierFor(harvests,cropRank)
 	return tier>0 and Config.FarmEntranceGate.Tiers[tier].Multiplier or 1
+end
+Config.FarmEntranceGate.CropRanks={}
+function Config.FarmEntranceGate.ConfigureCropRanks(catalog)
+	table.clear(Config.FarmEntranceGate.CropRanks)
+	for _,category in {"Grains","Bushes","Saplings"} do
+		for rank,crop in catalog.Order[category] do
+			Config.FarmEntranceGate.CropRanks[crop.Id]=rank
+		end
+	end
+end
+function Config.FarmEntranceGate.RankFor(cropId)
+	return Config.FarmEntranceGate.CropRanks[cropId] or 1
 end
 function Config.FarmEntranceGate.HeightScaleFor(tier)
 	tier=math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers)
@@ -254,6 +273,7 @@ if script and script.Parent then
 	local catalogModule=script.Parent:FindFirstChild("FarmCatalog")
 	if catalogModule then
 		local catalog=require(catalogModule)
+		Config.FarmEntranceGate.ConfigureCropRanks(catalog)
 		for id,prices in Config.FarmGrainPrices do
 			local crop=catalog.Crops[id]
 			assert(crop and crop.Category=="Grains","missing Farm grain price entry: "..id)

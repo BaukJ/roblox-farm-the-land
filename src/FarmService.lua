@@ -77,7 +77,8 @@ local function recordHarvest(data,crop,player)
 		FarmAnalytics.CropReached(player,crop,current==0 and "New" or "Already reached")
 		data.AnalyticsCropBaselineLogged[crop.Id]=true
 	end
-	return Config.FarmEntranceGate.TierFor(current),Config.FarmEntranceGate.TierFor(data.HarvestCounts[crop.Id] or current)
+	local rank=Config.FarmEntranceGate.RankFor(crop.Id)
+	return Config.FarmEntranceGate.TierFor(current,rank),Config.FarmEntranceGate.TierFor(data.HarvestCounts[crop.Id] or current,rank)
 end
 
 local function snowGateActive(data)
@@ -86,7 +87,7 @@ end
 
 local function activeGateMultiplier(data,cropId)
 	if data.EntranceGate==cropId or data.SecondEntranceGate==cropId then
-		return Config.FarmEntranceGate.MultiplierFor(data.HarvestCounts[cropId] or 0)
+		return Config.FarmEntranceGate.MultiplierFor(data.HarvestCounts[cropId] or 0,Config.FarmEntranceGate.RankFor(cropId))
 	end
 	return 1
 end
@@ -102,7 +103,7 @@ end
 local updateCropRates
 local function gateTier(data,gateId)
 	if gateId=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0) end
-	return Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0)
+	return Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,Config.FarmEntranceGate.RankFor(gateId))
 end
 
 local function applyGateVisual(runtime,slot)
@@ -275,7 +276,7 @@ local function read(p)
 	local function validGate(id)
 		if id=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned)>=1 end
 		local crop=Catalog.Crops[id]
-		return entranceCrop(crop) and Config.FarmEntranceGate.TierFor(data.HarvestCounts[id] or 0)>=1
+		return entranceCrop(crop) and Config.FarmEntranceGate.TierFor(data.HarvestCounts[id] or 0,Config.FarmEntranceGate.RankFor(id))>=1
 	end
 	if not validGate(data.EntranceGate) then data.EntranceGate=nil end
 	if not data.SecondGateUnlocked or not validGate(data.SecondEntranceGate) or data.SecondEntranceGate==data.EntranceGate then data.SecondEntranceGate=nil end
@@ -1215,8 +1216,9 @@ function Farms.ConfigureEntrance(p,id,slot)
 	if id=="None" then nextGate=nil end
 	if nextGate and nextGate~="SnowGate" then
 		local crop=Catalog.Crops[nextGate]
-		if not entranceCrop(crop) or Config.FarmEntranceGate.TierFor(data.HarvestCounts[nextGate] or 0)<1 then
-			return "Harvest 100 "..(crop and crop.Produce or "crops").." to unlock this gate."
+		if not entranceCrop(crop) or Config.FarmEntranceGate.TierFor(data.HarvestCounts[nextGate] or 0,Config.FarmEntranceGate.RankFor(nextGate))<1 then
+			local required=Config.FarmEntranceGate.ThresholdFor(Config.FarmEntranceGate.RankFor(nextGate),1)
+			return "Harvest "..Catalog.FormatCoins(required).." "..(crop and crop.Produce or "crops").." to unlock this gate."
 		end
 	elseif nextGate=="SnowGate" and Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0)<1 then
 		return "Earn 100 candy canes to unlock the Snow Gate."

@@ -1,3 +1,6 @@
+## 9 December 2026 - Crop-specific gate harvest thresholds
+
+Each grain, bush and tree category starts its own five-star harvest ladder at 100. Each later crop in that category adds 20 to its first-star requirement, and each successive star multiplies the requirement by ten; the second crop therefore unlocks at 120, 1,200, 12,000, 120,000 and 1,200,000 harvests. Seasonal Snow Gate thresholds and all five gate multipliers are unchanged. `FarmGateProgression.luau`, changed-module compilation, `Build.ps1` and both repos' `RunCore.ps1` checks pass. `RunFarm.ps1` reaches its existing unrelated failure at `BakedFarmMarket.luau:174` (entrance sign path position). No Studio save or publication.
 # 9 December 2026 - Farmer server/client load and 3G replication
 FarmWorkers continues to simulate routes and harvests on the server at its existing ~12.5 Hz cadence, while publishing moving marker CFrames every 0.12 seconds (~8 Hz); route completion still publishes the exact endpoint. This reduced per-worker position replication without changing crop selection or harvest timing.
 

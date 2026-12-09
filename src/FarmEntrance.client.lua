@@ -247,7 +247,7 @@ local function gateTier(id)
 	if not id then return 0 end
 	if id=="SnowGate" then return Config.FarmSnowGate.TierFor(player:GetAttribute("FarmCandyCanesEarned") or 0) end
 	local crop=Catalog.Crops[id]
-	return crop and Config.FarmEntranceGate.TierFor(cropCount(crop)) or 0
+	return crop and Config.FarmEntranceGate.TierFor(cropCount(crop),Config.FarmEntranceGate.RankFor(crop.Id)) or 0
 end
 
 local function multiplierText(value)
@@ -297,7 +297,7 @@ local function renderGateInfo()
 	local kind,id=infoSelection.Kind,infoSelection.Id
 	local crop=id and Catalog.Crops[id]
 	local tier=kind=="Snow" and Config.FarmSnowGate.TierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
-		or crop and Config.FarmEntranceGate.TierFor(cropCount(crop)) or 0
+		or crop and Config.FarmEntranceGate.TierFor(cropCount(crop),Config.FarmEntranceGate.RankFor(crop.Id)) or 0
 	if infoTier==tier and infoRenderedKind==kind and infoRenderedId==id then return end
 	infoTier,infoRenderedKind,infoRenderedId=tier,kind,id
 	infoTitle.Text=kind=="Snow" and "Snow Gate" or crop and (crop.Produce.." Gate") or "Basic Gate"
@@ -373,25 +373,27 @@ local function makeCard(grid,crop)
 	local renderedTier=1
 	local function update()
 		local amount=cropCount(crop)
-		local tier=Config.FarmEntranceGate.TierFor(amount)
+		local rank=Config.FarmEntranceGate.RankFor(crop.Id)
+		local tier=Config.FarmEntranceGate.TierFor(amount,rank)
 		local unlocked=tier>0
 		local activeGate=gateAt(targetSlot)
 		local selected=activeGate==crop.Id
 		local otherSlot=targetSlot=="First" and "Second" or "First"
 		local usedElsewhere=gateAt(otherSlot)==crop.Id
 		local nextTier=gateTiers[tier+1]
-		local lastThreshold=tier>0 and gateTiers[tier].Harvests or 0
-		local progress=nextTier and math.clamp((amount-lastThreshold)/(nextTier.Harvests-lastThreshold),0,1) or 1
+		local nextThreshold=Config.FarmEntranceGate.ThresholdFor(rank,tier+1)
+		local lastThreshold=tier>0 and Config.FarmEntranceGate.ThresholdFor(rank,tier) or 0
+		local progress=nextTier and math.clamp((amount-lastThreshold)/(nextThreshold-lastThreshold),0,1) or 1
 		card.AutoButtonColor=unlocked and not selected and not usedElsewhere
 		card.BackgroundColor3=(selected or usedElsewhere) and Color3.fromRGB(76,72,54) or UI.Colors.Row
 		stroke.Color=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(102,165,207) or Color3.fromRGB(62,75,83)
 		stroke.Thickness=selected and 2 or 1
 		starText.Text=string.format('<font color="#FFD166">%s</font><font color="#667078">%s</font>',string.rep("★",tier),string.rep("☆",5-tier))
-		progressText.Text=Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextTier.Harvests) or "MAX")
+		progressText.Text=Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextThreshold) or "MAX")
 		progressText.TextColor3=unlocked and UI.Colors.Gold or Color3.fromRGB(195,207,210)
 		fill.Size=UDim2.new(progress,0,1,0)
 		fill.BackgroundColor3=unlocked and UI.Colors.Gold or (categoryColors[crop.Category] or UI.Colors.Accent)
-		state.Text=selected and "ACTIVE HERE" or usedElsewhere and ("Used at "..string.lower(otherSlot).." gate") or unlocked and "Choose gate" or "Harvest 100 to unlock"
+		state.Text=selected and "ACTIVE HERE" or usedElsewhere and ("Used at "..string.lower(otherSlot).." gate") or unlocked and "Choose gate" or ("Harvest "..Catalog.FormatCoins(Config.FarmEntranceGate.ThresholdFor(rank,1)).." to unlock")
 		state.TextColor3=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(131,191,225) or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
 		local previewTier=math.max(tier,1)
 		if renderedTier~=previewTier then
@@ -403,7 +405,7 @@ local function makeCard(grid,crop)
 	end
 	progressUpdaters[crop.Id]=update
 	card.Activated:Connect(function()
-		local nowUnlocked=Config.FarmEntranceGate.TierFor(cropCount(crop))>0
+		local nowUnlocked=Config.FarmEntranceGate.TierFor(cropCount(crop),Config.FarmEntranceGate.RankFor(crop.Id))>0
 		local nowSelected=gateAt(targetSlot)==crop.Id
 		local other=targetSlot=="First" and "Second" or "First"
 		local inUse=gateAt(other)==crop.Id

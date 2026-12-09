@@ -38,7 +38,7 @@ end
 local function rate(player,crop)
 	local value=Catalog.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id))
 	if player:GetAttribute("FarmEntranceGate")==crop.Id or player:GetAttribute("FarmSecondEntranceGate")==crop.Id then
-		value*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0)
+		value*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0,Config.FarmEntranceGate.RankFor(crop.Id))
 	end
 	if player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate" then
 		value*=Config.FarmSnowGate.SellMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
@@ -49,7 +49,7 @@ end
 local function gateSpeed(player,crop)
 	local multiplier=1
 	if player:GetAttribute("FarmEntranceGate")==crop.Id or player:GetAttribute("FarmSecondEntranceGate")==crop.Id then
-		multiplier*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0)
+		multiplier*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0,Config.FarmEntranceGate.RankFor(crop.Id))
 	end
 	if crop.Candy and not crop.Gem and (player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate") then
 		multiplier*=Config.FarmSnowGate.SpeedMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
