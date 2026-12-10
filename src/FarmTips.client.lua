@@ -87,7 +87,7 @@ render=function()
 	local unseen=0
 	for _,tip in tips do if tip.Seen~=true then unseen+=1 end end
 	local available=player:GetAttribute("ProfileReady")==true and #tips>0
-	local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalTutorialActive") or ((player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalQuestActive")) and not opened)
+	local blocked=player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalTutorialActive") or player:GetAttribute("LocalBoostsActive") or ((player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalQuestActive")) and not opened)
 	entry.Visible=available and not blocked
 	if blocked and opened then setOpen(false) end
 	if not available then setOpen(false) end
@@ -106,7 +106,7 @@ player:GetAttributeChangedSignal("FarmTips"):Connect(function()
 	table.clear(optimisticSeen)
 	render()
 end)
-for _,name in {"ProfileReady","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalTutorialActive","LocalDailyActive","LocalQuestActive"} do
+for _,name in {"ProfileReady","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalTutorialActive","LocalDailyActive","LocalQuestActive","LocalBoostsActive"} do
 	player:GetAttributeChangedSignal(name):Connect(render)
 end
 UI.Responsive(gui,function(_,viewport)
