@@ -6,6 +6,7 @@ Vector3={new=function(x,y,z) return {Magnitude=math.sqrt(x*x+y*y+z*z)} end}
 typeof=type
 local map={FindFirstChild=function()end}
 workspace={FindFirstChild=function() return map end}
+workspace.GetServerTimeNow=function()return os.time()end
 Sprint.Reset(p)
 Sprint.Reset(p,47.375);local restored=Sprint.Balance(p);assert(restored==47.375 and Sprint.CanMine(p,47.375) and not Sprint.CanMine(p,47.376),"Restored energy retains exact server precision")
 Sprint.Reset(p,0);assert(attrs.Energy==0 and not Sprint.CanMine(p,1),"Zero restored energy must not refill")
@@ -73,6 +74,12 @@ local energy=attrs.Energy;Sprint.Step(p,1)
 assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)*2))<.051,"Bread doubles recovery")
 attrs.BreadUntil=os.time()-1;energy=attrs.Energy;Sprint.Step(p,1)
 assert(math.abs(attrs.Energy-(energy+Progression.Recovery(p)))<.051,"Expired bread stops boosting")
+attrs.BreadUntil=os.time()+60;attrs.CakeUntil=os.time()+120
+local cropsEnabled=Config.Features.Crops;Config.Features.Crops=true;attrs.SuperBoostUntil=os.time()+180
+assert(Sprint.ClearTemporaryBoosts(p),"Death clears active temporary boosts")
+assert(attrs.BreadUntil==0 and attrs.CakeUntil==0 and attrs.SuperBoostUntil==0,"Death clears bread, cake and crop super-boost timers")
+assert(not Sprint.ClearTemporaryBoosts(p),"Clearing already inactive boosts is idempotent")
+Config.Features.Crops=cropsEnabled
 assert(attrs.EnergyChecklistStep==1,"First energy drop below five releases recovery checklist")
 attrs.EnergyChecklistStep=3
 Sprint.Reset(p,99)

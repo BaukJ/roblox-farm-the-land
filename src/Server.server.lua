@@ -181,6 +181,7 @@ local function setup(player)
     if handled or character~=player.Character then return end;handled=true;firstCharacter=false
     Positions.Forget(player)
     Controller.Stop(player);player:SetAttribute("StudioFlying",false);require(script.Parent.MinerConstruction).Cancel(player)
+    if Sprint.ClearTemporaryBoosts(player) then task.spawn(Profiles.Save,player,false) end
 
    end
    humanoid.Died:Once(died)

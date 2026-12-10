@@ -22,6 +22,7 @@ gui.Parent=player:WaitForChild("PlayerGui")
 
 local entry=UI.Button(gui,"Boosts",UDim2.fromOffset(80,25),nil,function()end)
 entry.Name="OpenBoosts"
+entry.Font=Enum.Font.Gotham
 entry.AnchorPoint=Vector2.new(1,0)
 entry.BackgroundColor3=green
 entry.AutoButtonColor=true
