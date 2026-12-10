@@ -51,16 +51,44 @@ local function release(marker)
 end
 
 local function remove(marker)
+	local data=known[marker]
+	if data and data.JourneyConnection then data.JourneyConnection:Disconnect() end
 	known[marker]=nil
 	dirty=true
 	release(marker)
+end
+
+local function updateJourney(marker,data)
+	local raw=marker:GetAttribute("Journey")
+	if raw==data.JourneyRaw then return end
+	data.JourneyRaw=raw
+	data.Journey=nil
+	data.JourneyStartedAt=nil
+	data.JourneySpeed=nil
+	if type(raw)=="string" then
+		local ok,encoded=pcall(HttpService.JSONDecode,HttpService,raw)
+		if ok and type(encoded)=="table" and type(encoded.p)=="table"
+			and type(encoded.t)=="number" and type(encoded.v)=="number" then
+			local decodedOk,route=pcall(Journey.Decode,encoded)
+			if decodedOk then
+				data.Journey=route
+				data.JourneyStartedAt=encoded.t
+				data.JourneySpeed=encoded.v
+			end
+		end
+	end
 end
 
 local function add(marker)
 	if not marker:IsA("BasePart") or known[marker] then return end
 	local offer=Catalog.ById[marker:GetAttribute("FarmerType")]
 	if not offer then return end
-	known[marker]={Offer=offer,Owner=marker:GetAttribute("FarmOwner")}
+	local data={Offer=offer,Owner=marker:GetAttribute("FarmOwner")}
+	known[marker]=data
+	updateJourney(marker,data)
+	data.JourneyConnection=marker:GetAttributeChangedSignal("Journey"):Connect(function()
+		if known[marker]==data then updateJourney(marker,data) end
+	end)
 	dirty=true
 end
 
@@ -80,7 +108,13 @@ for _,marker in CollectionService:GetTagged(Model.Tag) do add(marker) end
 local function refreshKnown()
 	table.clear(ordered)
 	for marker in known do
-		if marker.Parent then table.insert(ordered,marker) else known[marker]=nil end
+		if marker.Parent then
+			table.insert(ordered,marker)
+		else
+			local data=known[marker]
+			if data and data.JourneyConnection then data.JourneyConnection:Disconnect() end
+			known[marker]=nil
+		end
 	end
 	scanIndex=1
 	dirty=false
@@ -88,23 +122,10 @@ local function refreshKnown()
 	table.clear(scanCandidates)
 end
 
-local function journeyFrame(marker,farmer)
-	local raw=marker:GetAttribute("Journey")
-	if raw~=farmer.JourneyRaw then
-		farmer.JourneyRaw=raw
-		farmer.Journey=nil
-		if type(raw)=="string" then
-			local ok,data=pcall(HttpService.JSONDecode,HttpService,raw)
-			if ok and type(data)=="table" then
-				farmer.Journey=Journey.Decode(data)
-				farmer.JourneyStartedAt=data.t
-				farmer.JourneySpeed=data.v
-			end
-		end
-	end
-	local route=farmer.Journey
-	if not route or type(farmer.JourneyStartedAt)~="number" or type(farmer.JourneySpeed)~="number" then return marker.CFrame end
-	local point,facing,_,arrived=Journey.At(route,workspace:GetServerTimeNow()-farmer.JourneyStartedAt,farmer.JourneySpeed)
+local function journeyFrame(marker,data)
+	local route=data and data.Journey
+	if not route or type(data.JourneyStartedAt)~="number" or type(data.JourneySpeed)~="number" then return marker.CFrame end
+	local point,facing,_,arrived=Journey.At(route,workspace:GetServerTimeNow()-data.JourneyStartedAt,data.JourneySpeed)
 	if arrived then return CFrame.lookAt(Vector3.new(point[1],point[2],point[3]),Vector3.new(point[1]+facing[1],point[2],point[3]+facing[3])) end
 	local position=Vector3.new(point[1],point[2],point[3])
 	local direction=Vector3.new(facing[1],0,facing[3])
@@ -151,9 +172,15 @@ local function applyBudget()
 		local marker=candidate.Marker
 		local farmer=farmers[marker]
 		if not farmer then
-			local initial=marker.CFrame
-		farmer={Rig=checkout(candidate.Offer,initial),Frame=initial,Goal=initial,Phase=0,Gait=0,Speed=candidate.Offer.Speed,
+			local initial=candidate.Frame
+			local data=known[marker]
+			farmer={Rig=checkout(candidate.Offer,initial),Frame=initial,Goal=initial,Phase=0,Gait=0,Speed=candidate.Offer.Speed,
 				Idle=0,Type=candidate.Type,Owner=candidate.Owner,Carry=marker:GetAttribute("Carrying")==true,RenderAccum=0}
+			if data then
+				farmer.Journey=data.Journey
+				farmer.JourneyStartedAt=data.JourneyStartedAt
+				farmer.JourneySpeed=data.JourneySpeed
+			end
 			farmers[marker]=farmer
 		end
 		farmer.Frame=candidate.Frame
@@ -183,7 +210,7 @@ local function checkOne(marker)
 	local data=known[marker]
 	if not data or not marker.Parent then return end
 	local old=farmers[marker]
-	local frame=old and journeyFrame(marker,old) or marker.CFrame
+	local frame=journeyFrame(marker,data)
 	local delta=frame.Position-scanPosition
 	local squared=delta:Dot(delta)
 	local limit=old and settings.ExitDistance or settings.EnterDistance
@@ -199,7 +226,12 @@ local function updateFarmer(marker,farmer,dt,instrument)
 	local elapsed=farmer.RenderAccum
 	farmer.RenderAccum=0
 	if not farmer.OnScreen then return end
-	local goal=journeyFrame(marker,farmer)
+	local data=known[marker]
+	if not data then return end
+	local goal=journeyFrame(marker,data)
+	farmer.Journey=data.Journey
+	farmer.JourneyStartedAt=data.JourneyStartedAt
+	farmer.JourneySpeed=data.JourneySpeed
 	if (goal.Position-farmer.Goal.Position).Magnitude>.001 then farmer.Idle=0 else farmer.Idle+=elapsed end
 	farmer.Goal=goal
 	local carrying=marker:GetAttribute("Carrying")==true
