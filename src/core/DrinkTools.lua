@@ -64,7 +64,6 @@ function Drinks.Sync(player)
   elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
   elseif cake then
    cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.CakeModel).Add(existing,CFrame.new(),.58,false)
-   existing.Grip=CFrame.Angles(0,0,math.pi/2)
   elseif snowball then
    cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.SnowballModel).Add(existing,CFrame.new(),1.05,false)
   elseif sweet then
@@ -99,6 +98,7 @@ function Drinks.Sync(player)
   end
   existing.Parent=backpack
  end
+ if cake and existing then existing.Grip=CFrame.Angles(0,0,-math.pi/2) end
  existing.Name=(spanner and "Wrench uses ×" or torch and "Torch ×" or crystal and "Village teleport orb ×" or bread and "Bread ×" or cake and "Cake ×" or snowball and "Snowball ×" or sweet and "Super-boost ×" or kind=="HotChocolateTool" and "Hot chocolate ×" or "Energy drink ×")..count..(kind=="EnergyDrinkTool" and (" • "..Rules.DrinkCharges(player).."/4") or "")..(kind=="HotChocolateTool" and (" • "..Rules.CocoaSips(player).."/2") or "")..(cake and (" • "..Rules.CakeCharges(player).."/3") or "")..(crystal and (" • "..Rules.OrbCharges(player).."/3") or "")
  existing.ToolTip=spanner and "Equip and use near your miner to repair it with carried or stored ores." or torch and "Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Cannot be picked up after placing." or crystal and "Returns you to the village. Three trips per orb. Equip, then use Teleport." or bread and "Equip and eat for 1.5× energy recovery for one minute." or cake and "Three uses. Eat for 2× energy recovery for five minutes." or snowball and "Face your target and press E or tap Throw. Costs 1 energy." or sweet and "Eat to move twice as fast for 2 minutes." or kind=="HotChocolateTool" and "Two sips per cup. Each sip restores up to 50 energy." or "Four uses per can. Each use fully restores energy."
 end

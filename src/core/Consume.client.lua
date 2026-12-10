@@ -114,6 +114,7 @@ RunService.RenderStepped:Connect(function()
  local pose=rest:Lerp(mouth,lift)
  local bob=math.sin(elapsed*18)*.04*lift
  pose=pose*CFrame.new(0,bob,0)*CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0)
+ if c.Kind=="Cake" then pose=pose*CFrame.Angles(0,0,math.pi/2) end
  for _,entry in c.Parts do entry.Part.CFrame=pose*entry.Offset end
  -- Tiny golden crumbs or sugar sparkles make the mouthful visible even on a small screen.
  if elapsed>.4 and elapsed<1.05 and math.floor(elapsed*16)~=(c.Puff or -1) then
