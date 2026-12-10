@@ -64,6 +64,7 @@ function Drinks.Sync(player)
   elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
   elseif cake then
    cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.CakeModel).Add(existing,CFrame.new(),.58,false)
+   existing.Grip=CFrame.Angles(0,0,math.pi/2)
   elseif snowball then
    cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.SnowballModel).Add(existing,CFrame.new(),1.05,false)
   elseif sweet then

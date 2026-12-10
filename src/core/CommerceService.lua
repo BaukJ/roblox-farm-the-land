@@ -134,7 +134,12 @@ function Service.UseBread(player)
  if not GameConfig.Features.Consumables then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Bread") or 0)<1 then return "You have no bread." end
  if not Drinks.Equipped(player,"BreadTool") then return "Equip bread from your toolbelt first." end
- if not Sprint.EatBread(player) then return "Bread is already helping you recover. Save this loaf for later." end
+ if not Sprint.EatBread(player) then
+  local now=os.time()
+  if (player:GetAttribute("CakeUntil") or 0)>now then return "Cake is already helping you recover. Save the bread for later." end
+  if (player:GetAttribute("BreadUntil") or 0)>now then return "Bread is already helping you recover. Save this loaf for later." end
+  return "You can't eat bread right now."
+ end
  player:SetAttribute("Bread",player:GetAttribute("Bread")-1)
  ChecklistService.Record(player,ChecklistService.OnBench(player) and "EatBreadOnBench" or "EatBread")
  player:SetAttribute("BreadTipTriggered",true)
@@ -161,7 +166,12 @@ function Service.UseCake(player)
  if not GameConfig.Features.Cake or not GameConfig.FarmCake then return end
  if not player:GetAttribute("ProfileReady") or (player:GetAttribute("Cake") or 0)<1 then return "You have no cake." end
  if not Drinks.Equipped(player,"CakeTool") then return "Equip cake from your toolbelt first." end
- if not Sprint.EatCake(player) then return "A recovery food effect is already active. Save this cake for later." end
+ if not Sprint.EatCake(player) then
+  local now=os.time()
+  if (player:GetAttribute("BreadUntil") or 0)>now then return "Bread is already helping you recover. Save this cake for later." end
+  if (player:GetAttribute("CakeUntil") or 0)>now then return "Cake is already helping you recover. Save this cake for later." end
+  return "You can't eat cake right now."
+ end
  Rules.SpendCake(player)
  player:SetAttribute("ConsumedKind","Cake")
  player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)

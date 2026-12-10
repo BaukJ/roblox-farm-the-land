@@ -28,6 +28,21 @@ function Sprint.EatCake(player)
  player:SetAttribute("CakeUntil",os.time()+Config.FarmCake.Duration)
  return true
 end
+function Sprint.ClearTemporaryBoosts(player)
+ local now=os.time()
+ local changed=false
+ for _,name in {"BreadUntil","CakeUntil"} do
+  if (player:GetAttribute(name) or 0)>now then
+   player:SetAttribute(name,0)
+   changed=true
+  end
+ end
+ if Config.Features.Crops and (player:GetAttribute("SuperBoostUntil") or 0)>now then
+  player:SetAttribute("SuperBoostUntil",0)
+  changed=true
+ end
+ return changed
+end
 function Sprint.Balance(player)
  local s=states[player]
  return s and s.Energy or player:GetAttribute("Energy") or Progression.MaxEnergy(player),s and s.Exhausted or false
