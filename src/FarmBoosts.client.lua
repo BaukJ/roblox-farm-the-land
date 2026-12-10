@@ -20,20 +20,23 @@ gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
 
-local entry=UI.Button(gui,"",UDim2.fromOffset(80,46),nil,function()end)
+local entry=UI.Button(gui,"Boosts",UDim2.fromOffset(80,25),nil,function()end)
 entry.Name="OpenBoosts"
 entry.AnchorPoint=Vector2.new(1,0)
 entry.BackgroundColor3=green
 entry.AutoButtonColor=true
-local sparkle=UI.Text(entry,"✦",UDim2.fromOffset(24,23),UDim2.new(.5,-12,0,1),21)
-sparkle.Name="BoostIcon"
-sparkle.TextColor3=gold
-sparkle.Font=Enum.Font.GothamBold
-local caption=UI.Text(entry,"BOOSTS",UDim2.new(1,0,0,13),UDim2.new(0,0,1,-15),10)
-caption.Name="Caption"
-caption.Font=Enum.Font.GothamBold
-caption.TextColor3=gold
-local badge=UI.Text(entry,"",UDim2.fromOffset(23,23),UDim2.new(1,-19,0,-5),13)
+entry.TextColor3=gold
+entry.TextScaled=true
+entry.TextSize=13
+entry.TextWrapped=false
+local entryPadding=Instance.new("UIPadding",entry)
+entryPadding.PaddingLeft=UDim.new(0,3)
+entryPadding.PaddingRight=UDim.new(0,17)
+local entryTextLimit=Instance.new("UITextSizeConstraint",entry)
+entryTextLimit.MinTextSize=9
+entryTextLimit.MaxTextSize=13
+entry:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
+local badge=UI.Text(entry,"",UDim2.fromOffset(18,18),UDim2.new(1,-13,0,-4),11)
 badge.Name="ActiveCount"
 badge.BackgroundTransparency=0
 badge.BackgroundColor3=gold
@@ -43,7 +46,7 @@ badge.ZIndex=4
 Instance.new("UICorner",badge).CornerRadius=UDim.new(1,0)
 local entryStroke=Instance.new("UIStroke",entry)
 entryStroke.Color=gold
-entryStroke.Thickness=1.5
+entryStroke.Thickness=1
 
 local shade=Instance.new("TextButton")
 shade.Name="Backdrop"
@@ -150,7 +153,7 @@ local function gateInfo(gateId)
 		local tier=Config.FarmSnowGate.TierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
 		if tier<1 then return nil end
 		local row=Config.FarmSnowGate.Tiers[tier]
-		return {Key="gate:"..gateId,Kind="Gate",Name="Snow Gate",Subtitle="Tier "..tier.." · Candy crops · Grow & ripen ×"..number(row.SpeedMultiplier).." · Sale ×"..number(row.SellMultiplier),Icon="CandyCane",Tier=tier,Order=1,Summary="Candy crops: grow and ripen ×"..number(row.SpeedMultiplier)..", sale ×"..number(row.SellMultiplier),ShortSummary="Candy ×"..number(row.SpeedMultiplier).." (grow/ripen), sale ×"..number(row.SellMultiplier)}
+		return {Key="gate:"..gateId,Kind="Gate",Name="Snow Gate",Subtitle="Tier "..tier.." · Candy crops · Grow & ripen ×"..number(row.SpeedMultiplier).." · Sale ×"..number(row.SellMultiplier),Icon="CandyCane",Tier=tier,Order=1,Snow=true,SpeedMultiplier=row.SpeedMultiplier,SellMultiplier=row.SellMultiplier}
 	end
 	local crop=Catalog.Crops[gateId]
 	if not crop then return nil end
@@ -158,7 +161,7 @@ local function gateInfo(gateId)
 	local tier=Config.FarmEntranceGate.TierFor(harvests,Config.FarmEntranceGate.RankFor(crop.Id))
 	if tier<1 then return nil end
 	local multiplier=Config.FarmEntranceGate.Tiers[tier].Multiplier
-	return {Key="gate:"..gateId,Kind="Gate",Name=crop.Produce.." Gate",Subtitle="Tier "..tier.." · "..crop.Produce.." only · Grow, ripen & sale ×"..number(multiplier),Icon="FarmProduce",Variant=crop.Id,Tier=tier,Order=1,Summary=crop.Produce.." crops: grow, ripen and sale ×"..number(multiplier),ShortSummary=crop.Produce.." ×"..number(multiplier).." (grow/ripen/sale)"}
+	return {Key="gate:"..gateId,Kind="Gate",Name=crop.Produce.." Gate",Subtitle="Tier "..tier.." · "..crop.Produce.." only · Grow, ripen & sale ×"..number(multiplier),Icon="FarmProduce",Variant=crop.Id,Tier=tier,Order=1,CropId=crop.Id,Multiplier=multiplier}
 end
 
 local function makeDescriptors()
@@ -177,11 +180,11 @@ local function makeDescriptors()
 	end
 	if foodName then
 		local definition=foodName=="Cake" and Config.FarmCake or Config.Bread
-		table.insert(result,{Key="food:"..foodName,Kind="Timed",Name=foodName,Subtitle="Energy recovery ×"..number(definition.RecoveryMultiplier),Icon=foodName,Until=foodUntil,Duration=foodDuration,Order=3,Summary="Energy recovery ×"..number(definition.RecoveryMultiplier)})
+		table.insert(result,{Key="food:"..foodName,Kind="Timed",Name=foodName,Subtitle="Energy recovery ×"..number(definition.RecoveryMultiplier),Icon=foodName,Until=foodUntil,Duration=foodDuration,Order=3,RecoveryMultiplier=definition.RecoveryMultiplier})
 	end
 	local sweetUntil=player:GetAttribute("SuperBoostUntil") or 0
 	if sweetUntil>workspace:GetServerTimeNow() then
-		table.insert(result,{Key="sweet",Kind="Timed",Name="Sweet Boost",Subtitle="Walk & run speed ×"..number(Config.SuperBoost.SpeedMultiplier),Icon="SuperBoost",Until=sweetUntil,Duration=Config.SuperBoost.Duration,Clock="Server",Order=4,Summary="Walk and run speed ×"..number(Config.SuperBoost.SpeedMultiplier)})
+		table.insert(result,{Key="sweet",Kind="Timed",Name="Sweet Boost",Subtitle="Walk & run speed ×"..number(Config.SuperBoost.SpeedMultiplier),Icon="SuperBoost",Until=sweetUntil,Duration=Config.SuperBoost.Duration,Clock="Server",Order=4,SpeedMultiplier=Config.SuperBoost.SpeedMultiplier})
 	end
 	table.sort(result,function(a,b)return a.Order<b.Order end)
 	return result
@@ -200,21 +203,121 @@ local function permanentCount()
 	return count
 end
 
+local function sameField(rows,left,right)
+	for _,row in rows do
+		if math.abs(row[left]-row[right])>.000001 then return false end
+	end
+	return true
+end
+
+local function targetName(targets,total,base)
+	if base or #targets==total then return "crops" end
+	local candyCount=0
+	for _,crop in Catalog.Crops do if crop.Candy and not crop.Gem then candyCount+=1 end end
+	local remaining=table.clone(targets)
+	local parts={}
+	if candyCount>0 then
+		local candySet={}
+		for _,crop in Catalog.Crops do if crop.Candy and not crop.Gem then candySet[crop.Id]=true end end
+		local count=0
+		for _,crop in remaining do if candySet[crop.Id] then count+=1 end end
+		if count==candyCount then
+			table.insert(parts,"candy crops")
+			local nextRemaining={}
+			for _,crop in remaining do if not candySet[crop.Id] then table.insert(nextRemaining,crop) end end
+			remaining=nextRemaining
+		end
+	end
+	for category,categoryCrops in Catalog.Order do
+		local selected={}
+		for _,crop in remaining do if crop.Category==category then table.insert(selected,crop) end end
+		if #selected==#categoryCrops and #selected>0 then
+			table.insert(parts,category=="Grains" and "grain crops" or category=="Bushes" and "berry bushes" or category=="Saplings" and "trees" or "crops")
+			local selectedIds={}
+			for _,crop in selected do selectedIds[crop.Id]=true end
+			local nextRemaining={}
+			for _,crop in remaining do if not selectedIds[crop.Id] then table.insert(nextRemaining,crop) end end
+			remaining=nextRemaining
+		end
+	end
+	if #remaining==1 then table.insert(parts,string.lower(remaining[1].Produce))
+	else
+		local names={}
+		for _,crop in remaining do table.insert(names,string.lower(crop.Produce)) end
+		table.sort(names)
+		if #names>0 then table.insert(parts,table.concat(names,", ")) end
+	end
+	if #parts==1 then return parts[1] end
+	if #parts>1 then return table.concat(parts,", ") end
+	local names={}
+	for _,crop in targets do table.insert(names,string.lower(crop.Produce)) end
+	table.sort(names)
+	return table.concat(names,", ")
+end
+
+local function summarizeField(rows,field,total)
+	local groups={}
+	for _,row in rows do
+		local multiplier=row[field]
+		local key=number(multiplier)
+		groups[key]=groups[key] or {Multiplier=multiplier,Crops={}}
+		table.insert(groups[key].Crops,row.Crop)
+	end
+	local baseline
+	for key,group in groups do
+		if not baseline or #group.Crops>#groups[baseline].Crops then baseline=key end
+	end
+	local rowsOut={}
+	local baseGroup=baseline and groups[baseline]
+	local broadBase=baseGroup and baseGroup.Multiplier>1 and #baseGroup.Crops>total/2
+	if broadBase then table.insert(rowsOut,"×"..baseline.." on crops") end
+	local remaining={}
+	for key,group in groups do
+		if group.Multiplier>1 and (not broadBase or key~=baseline) then
+			table.insert(remaining,{Key=key,Group=group})
+		end
+	end
+	table.sort(remaining,function(a,b)
+		if a.Group.Multiplier~=b.Group.Multiplier then return a.Group.Multiplier>b.Group.Multiplier end
+		return a.Key<b.Key
+	end)
+	for _,entry in remaining do
+		table.insert(rowsOut,"×"..entry.Key.." on "..targetName(entry.Group.Crops,total,false))
+	end
+	return table.concat(rowsOut," · ")
+end
+
 local function totalSummary(items)
-	local gates,food,sweet={},{},nil
+	local cropGateMultipliers={}
+	local snowSpeed,snowSale=1,1
+	local recovery,speed=1,1
 	for _,item in items do
-		if item.Kind=="Gate" then table.insert(gates,item.Summary)
-		elseif item.Name=="Sweet Boost" then sweet=item.Summary
-			else table.insert(food,"Energy ×"..number((item.Name=="Cake" and Config.FarmCake or Config.Bread).RecoveryMultiplier)) end
+		if item.Kind=="Gate" then
+			if item.Snow then snowSpeed=item.SpeedMultiplier;snowSale=item.SellMultiplier
+			elseif item.CropId then cropGateMultipliers[item.CropId]=item.Multiplier end
+		elseif item.RecoveryMultiplier then recovery=item.RecoveryMultiplier
+		elseif item.SpeedMultiplier then speed=item.SpeedMultiplier end
+	end
+	local cropRows,total={},0
+	for _,crop in Catalog.Crops do
+		total+=1
+		local gateMultiplier=cropGateMultipliers[crop.Id] or 1
+		local snowApplies=crop.Candy and not crop.Gem
+		local cropSpeed=gateMultiplier*(snowApplies and snowSpeed or 1)
+		table.insert(cropRows,{Crop=crop,Grow=cropSpeed,Ripen=cropSpeed,Sale=gateMultiplier*snowSale})
 	end
 	local parts={}
-	if #gates>0 then
-		local shortGates={}
-		for _,item in items do if item.Kind=="Gate" then table.insert(shortGates,item.ShortSummary) end end
-		table.insert(parts,"Gates: "..table.concat(shortGates," · "))
+	if #cropRows>0 and not sameField(cropRows,"Grow","Sale") then
+		local growRipen=summarizeField(cropRows,"Grow",total)
+		local sale=summarizeField(cropRows,"Sale",total)
+		if growRipen~="" then table.insert(parts,"Grow/ripen: "..growRipen) end
+		if sale~="" then table.insert(parts,"Sale: "..sale) end
+	elseif #cropRows>0 then
+		local crops=summarizeField(cropRows,"Grow",total)
+		if crops~="" then table.insert(parts,crops) end
 	end
-	if #food>0 then table.insert(parts,table.concat(food," · ")) end
-	if sweet then table.insert(parts,"Walk/run ×"..number(Config.SuperBoost.SpeedMultiplier)) end
+	if recovery>1 then table.insert(parts,"×"..number(recovery).." energy recovery") end
+	if speed>1 then table.insert(parts,"×"..number(speed).." walk/run speed") end
 	if #parts==0 then return "No non-permanent boosts are active right now." end
 	return table.concat(parts,"\n")
 end
@@ -395,7 +498,7 @@ UI.Responsive(gui,function(_,viewport)
 	local gemSize=UDim2.new(wallet.X.Scale/2,(wallet.X.Offset-4)/2,0,25)
 	local gemPosition=hud.CashPosition-UDim2.new(gemSize.X.Scale,gemSize.X.Offset+4,0,0)
 	entry.Position=gemPosition+UDim2.fromOffset(0,28)
-	entry.Size=UDim2.new(gemSize.X.Scale,gemSize.X.Offset,0,46)
+	entry.Size=UDim2.new(gemSize.X.Scale,gemSize.X.Offset,0,25)
 	local badgePosition=narrow and UDim2.new(1,-17,0,-5) or UDim2.new(1,-19,0,-5)
 	badge.Position=badgePosition
 	narrow=viewport.X<740 or viewport.Y<600
