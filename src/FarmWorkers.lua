@@ -202,7 +202,13 @@ local function startRoute(runtime,worker,id,stop,target,now)
 	worker.Target=target
 	worker.ReturningToPool=nil
 	worker.RouteRejected=nil
-	beginJourney(runtime,worker,id,now)
+	local departureDelay=0
+	local departureOrder=runtime.InitialDepartureStaggerOrder and runtime.InitialDepartureStaggerOrder[id]
+	if worker.Stop=="Home" and departureOrder and not worker.InitialDepartureScheduled then
+		worker.InitialDepartureScheduled=true
+		departureDelay=(departureOrder-1)*.5
+	end
+	beginJourney(runtime,worker,id,now+departureDelay)
 end
 
 local function redirectToPlot(runtime,worker,target)
@@ -375,6 +381,10 @@ function Workers.Wake(runtime,now,find,harvest,sell,targetValid)
 	for id in runtime.Workers do
 		if not selected[id] then Workers.Remove(runtime,id) end
 	end
+	if not runtime.InitialDepartureStaggerOrder then
+		runtime.InitialDepartureStaggerOrder={}
+		for index,hire in active do runtime.InitialDepartureStaggerOrder[hire.Key]=index end
+	end
 	for _,hire in active do
 		local id=hire.Key
 		local definition=hire.Definition
@@ -388,7 +398,8 @@ function Workers.Wake(runtime,now,find,harvest,sell,targetValid)
 			startRoute(runtime,worker,id,"Sell",nil,now)
 		else
 			local target=find(runtime,now,id)
-			if target then startRoute(runtime,worker,id,"Plot",target,now)
+			if target then
+				startRoute(runtime,worker,id,"Plot",target,now)
 			elseif worker.Stop~="Home" then startRoute(runtime,worker,id,"Home",nil,now) end
 		end
 	end
