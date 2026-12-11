@@ -130,7 +130,8 @@ local function bindModel(model)
 		local alpha=math.clamp((now-sampleAt)/sampleInterval,0,1)
 		local rootFrame=previousFrame:Lerp(targetFrame,alpha)
 		local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		local distance=root and (root.Position-rootFrame.Position).Magnitude or math.huge
+		local proximityFrame=(wasNear and heldFrame) or rootFrame
+		local distance=root and (root.Position-proximityFrame.Position).Magnitude or math.huge
 		local working=sourceModel:GetAttribute("SantaWorking")==true
 		local near=not working and (distance<=12 or (wasNear and distance<=16))
 		if near and not wasNear then heldFrame=rootFrame;releaseFrame=nil end
