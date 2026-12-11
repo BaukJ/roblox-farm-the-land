@@ -9,6 +9,7 @@ local sourceTorso
 local visualTorso
 local savedParts={}
 local savedDecals={}
+local savedPrompts={}
 local sourceSound
 local soundConnection
 local ancestryConnection
@@ -18,6 +19,10 @@ local sampleAt=0
 local sampleInterval=1/20
 local saluteBlend=0
 local limbs={}
+local heldFrame
+local wasNear=false
+local releaseFrame
+local releaseAt=0
 
 local function restoreSource()
 	for part,transparency in savedParts do
@@ -25,6 +30,9 @@ local function restoreSource()
 	end
 	for decal,transparency in savedDecals do
 		if decal.Parent then decal.Transparency=transparency end
+	end
+	for prompt,enabled in savedPrompts do
+		if prompt.Parent then prompt.Enabled=enabled end
 	end
 	if sourceSound and sourceSound.Parent then sourceSound.Volume=sourceSound:GetAttribute("FarmSantaSavedVolume") or .8 end
 end
@@ -36,8 +44,8 @@ local function clear()
 	if visualModel then visualModel:Destroy();visualModel=nil end
 	restoreSource()
 	sourceModel=nil;sourceTorso=nil;visualTorso=nil;sourceSound=nil
-	previousFrame=nil;targetFrame=nil;saluteBlend=0;table.clear(limbs)
-	table.clear(savedParts);table.clear(savedDecals)
+	previousFrame=nil;targetFrame=nil;saluteBlend=0;heldFrame=nil;wasNear=false;releaseFrame=nil;table.clear(limbs)
+	table.clear(savedParts);table.clear(savedDecals);table.clear(savedPrompts)
 end
 
 local function hideSource(model)
@@ -48,6 +56,9 @@ local function hideSource(model)
 		elseif item:IsA("Decal") or item:IsA("Texture") then
 			savedDecals[item]=item.Transparency
 			item.Transparency=1
+		elseif item:IsA("ProximityPrompt") then
+			savedPrompts[item]=item.Enabled
+			item.Enabled=false
 		end
 	end
 	local sound=model:FindFirstChild("Santa Ho Ho Ho",true)
@@ -94,6 +105,15 @@ local function bindModel(model)
 			if cloneSound.Parent then cloneSound:Play() end
 		end)
 	end
+	local clonePrompt=clone:FindFirstChild("TalkToSanta",true)
+	if clonePrompt and clonePrompt:IsA("ProximityPrompt") then
+		clonePrompt.ActionText="Talk"
+		clonePrompt.MaxActivationDistance=10
+		clonePrompt.Enabled=true
+		clonePrompt.Triggered:Connect(function()
+			game.ReplicatedStorage.Mining.GameRequest:FireServer("SantaFarmTalk")
+		end)
+	end
 	previousFrame=torso.CFrame;targetFrame=previousFrame;sampleAt=os.clock()
 	ancestryConnection=model.AncestryChanged:Connect(function()
 		if not model:IsDescendantOf(workspace) then clear() end
@@ -109,7 +129,21 @@ local function bindModel(model)
 		end
 		local alpha=math.clamp((now-sampleAt)/sampleInterval,0,1)
 		local rootFrame=previousFrame:Lerp(targetFrame,alpha)
-		local walking=sourceModel:GetAttribute("SantaWalking")==true
+		local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local distance=root and (root.Position-rootFrame.Position).Magnitude or math.huge
+		local working=sourceModel:GetAttribute("SantaWorking")==true
+		local near=not working and (distance<=12 or (wasNear and distance<=16))
+		if near and not wasNear then heldFrame=rootFrame;releaseFrame=nil end
+		if not near and wasNear then releaseFrame=heldFrame;releaseAt=now end
+		if near and heldFrame then
+			rootFrame=heldFrame
+		elseif releaseFrame then
+			local release=math.clamp((now-releaseAt)/.45,0,1)
+			rootFrame=releaseFrame:Lerp(rootFrame,release*release*(3-2*release))
+			if release>=1 then releaseFrame=nil;heldFrame=nil end
+		end
+		wasNear=near
+		local walking=sourceModel:GetAttribute("SantaWalking")==true and not near and not working
 		local saluting=sourceModel:GetAttribute("SantaSaluting")==true
 		local targetSalute=saluting and 1 or 0
 		saluteBlend+= (targetSalute-saluteBlend)*math.min(1,dt*7)

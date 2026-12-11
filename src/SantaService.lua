@@ -174,12 +174,21 @@ local function inSnowSeason()
 	return SnowSeason.Active(Clock.Now()) and remotes:GetAttribute("SnowSeason")==true
 end
 
-local function farmNear(player)
-	if not farmTorso or not player or player:GetAttribute("ProfileReady")~=true or player:GetAttribute("Teleporting") then return false end
+local function farmNearRoute(player)
+	if not player or player:GetAttribute("ProfileReady")~=true or player:GetAttribute("Teleporting") or #farmRoute==0 then return false end
 	local character=player.Character
 	local root=character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
-	return root~=nil and humanoid~=nil and humanoid.Health>0 and (root.Position-farmTorso.Position).Magnitude<=14
+	if not root or not humanoid or humanoid.Health<=0 or root.Anchored or humanoid.Sit then return false end
+	local position=Vector3.new(root.Position.X,0,root.Position.Z)
+	local nearest=math.huge
+	for index,start in farmRoute do
+		local finish=farmRoute[index%#farmRoute+1]
+		local segment=finish-start
+		local alpha=math.clamp((position-start):Dot(segment)/segment:Dot(segment),0,1)
+		nearest=math.min(nearest,(position-(start+segment*alpha)).Magnitude)
+	end
+	return nearest<=14 and math.abs(root.Position.Y-farmTorso.Position.Y)<=20
 end
 
 local function farmSend(player,phase,message)
@@ -254,6 +263,7 @@ local function visibleFarmSanta(visible)
 			task.spawn(Profiles.Save,farmJob.Player,false)
 		end
 		farmJob=nil
+		farmSanta:SetAttribute("SantaWorking",false)
 		farmSanta.Parent=game.ServerStorage
 	end
 end
@@ -265,10 +275,21 @@ function Service.CloseFarm(player)
 	if farmPrompt then farmPrompt.Enabled=inSnowSeason() end
 end
 
+function Service.TalkFarm(player)
+	if not inSnowSeason() or not farmNearRoute(player) then return end
+	if farmJob or farmTalker then
+		farmSend(player,"Error","Santa is helping another farmer right now.")
+		return
+	end
+	farmTalker=player
+	if farmPrompt then farmPrompt.Enabled=false end
+	farmSend(player,"Open")
+end
+
 function Service.BuySnowfall(player)
 	local price=Config.SantaSnowfall.CandyCanes
 	if not inSnowSeason() then return "Santa only visits when the snow is here." end
-	if farmTalker~=player or not farmNear(player) then return "Talk to Santa before ordering a snowfall." end
+	if farmTalker~=player or not farmNearRoute(player) then return "Talk to Santa before ordering a snowfall." end
 	if farmJob then return "Santa is already on his way to a farm." end
 	local target=Farm.SnowfallTarget(player)
 	if not target then return "Your farm is still loading." end
@@ -286,6 +307,8 @@ function Service.BuySnowfall(player)
 	for offset=1,distance do table.insert(points,ringPoint(current+step*offset)) end
 	table.insert(points,target)
 	farmJob={Player=player,Target=target,Points=points,Next=1,Price=price,Stage="Travel",Paid=true}
+	farmSanta:SetAttribute("SantaWorking",true)
+	farmTalker=nil
 	farmSend(player,"Traveling")
 	task.spawn(Profiles.Save,player,false)
 	return nil
@@ -334,14 +357,7 @@ function Service.StartFarm(map)
 	farmPrompt.HoldDuration=0
 	farmPrompt.Parent=farmTorso
 	farmPrompt.Triggered:Connect(function(player)
-		if not inSnowSeason() or not farmNear(player) then return end
-		if farmJob or farmTalker then
-			farmSend(player,"Error","Santa is helping another farmer right now.")
-			return
-		end
-		farmTalker=player
-		farmPrompt.Enabled=false
-		farmSend(player,"Open")
+		Service.TalkFarm(player)
 	end)
 	farmSanta.Parent=game.ServerStorage
 	local radius,points=52,16
@@ -374,7 +390,9 @@ function Service.StartFarm(map)
 			if farmJob then
 				local job=farmJob
 				if job.Player.Parent==nil then
+					farmSanta:SetAttribute("SantaWorking",false)
 					farmJob=nil
+					farmPrompt.Enabled=true
 					continue
 				end
 				if job.Stage=="Travel" then
@@ -409,11 +427,12 @@ function Service.StartFarm(map)
 						farmTalker=nil
 						farmPrompt.Enabled=true
 						farmRouteIndex=closestRing(farmGroundPosition())
+						farmSanta:SetAttribute("SantaWorking",false)
 						farmJob=nil
 					end
 				end
 			elseif farmTalker then
-				if not farmNear(farmTalker) then
+				if not farmNearRoute(farmTalker) then
 					local player=farmTalker;farmTalker=nil;farmSend(player,"Close");farmPrompt.Enabled=true
 				end
 				drawFarmSanta(farmGroundPosition(),lastFarmPose.LookVector,elapsed,0)
