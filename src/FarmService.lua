@@ -866,7 +866,8 @@ function Farms.SnowfallTarget(p)
 	if not runtime or p:GetAttribute("ProfileReady")~=true then return end
 	local frame=runtime.Folder:GetAttribute("FarmFrame")
 	if typeof(frame)~="CFrame" then return end
-	local position=frame:PointToWorldSpace(Vector3.new(0,Plots.GroundY,Plots.PathStartZ+2))
+	-- Stand at the far end of the farm path, just before its first planted row.
+	local position=frame:PointToWorldSpace(Vector3.new(0,Plots.GroundY,Plots.EntryZ-2))
 	local target=CFrame.lookAt(position,position-frame.LookVector)
 	local minX,maxX,maxRow,maxHeight=math.huge,-math.huge,0,Plots.GroundY
 	for _,tile in Plots.Tiles do

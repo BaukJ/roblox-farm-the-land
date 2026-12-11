@@ -39,7 +39,7 @@ local function pose(frame,phase,walking,dt,raiseTarget)
 		local angle
 		if limb.Arm then
 			local swing=walking and -limb.Sign*stride*.58 or 0
-			local lift=-limb.Sign*1.92*saluteBlend
+			local lift=limb.Sign*2.62*saluteBlend
 			angle=CFrame.Angles(swing,0,lift)
 		else
 			angle=CFrame.Angles(stride*limb.Sign,0,0)
@@ -55,9 +55,10 @@ end
 local function makeSnowstorm(data)
 	clearStorm()
 	if typeof(data.FieldCenter)~="Vector3" or typeof(data.FieldSize)~="Vector2" then return end
-	stormFolder=Instance.new("Folder")
-	stormFolder.Name="Local Santa Snowstorm"
-	stormFolder.Parent=workspace
+	local folder=Instance.new("Folder")
+	folder.Name="Local Santa Snowstorm"
+	stormFolder=folder
+	folder.Parent=workspace
 	local farmFrame=typeof(data.FieldFrame)=="CFrame" and data.FieldFrame or CFrame.new(data.FieldCenter)
 	local ceiling=data.FieldCenter.Y+42
 	local cloudFrame=CFrame.new(data.FieldCenter.X,ceiling,data.FieldCenter.Z)*farmFrame.Rotation
@@ -73,14 +74,14 @@ local function makeSnowstorm(data)
 				local cloud=Instance.new("Part")
 				cloud.Name="Snow cloud"
 				cloud.Shape=Enum.PartType.Ball
-				local scale=Vector3.new(22+math.random()*12,5+math.random()*3,20+math.random()*10)
+				local scale=Vector3.new(28+math.random()*14,8+math.random()*5,25+math.random()*12)
 				cloud.Size=scale
-				cloud.CFrame=CFrame.new(center+Vector3.new((puff-2)*7,math.random()*2,(puff%2==0 and 4 or -4)))
+				cloud.CFrame=CFrame.new(center+Vector3.new((puff-2)*9,math.random()*3,(puff%2==0 and 5 or -5)))
 				cloud.Anchored=true;cloud.CanCollide=false;cloud.CanTouch=false;cloud.CanQuery=false;cloud.CastShadow=false
 				cloud.Material=Enum.Material.SmoothPlastic
-				cloud.Color=Color3.fromRGB(226,238,250)
-				cloud.Transparency=.18
-				cloud.Parent=stormFolder
+				cloud.Color=Color3.fromRGB(238,246,255)
+				cloud.Transparency=.08
+				cloud.Parent=folder
 			end
 		end
 	end
@@ -89,27 +90,43 @@ local function makeSnowstorm(data)
 	emitterPart.Size=Vector3.new(width,1,depth)
 	emitterPart.CFrame=cloudFrame
 	emitterPart.Anchored=true;emitterPart.Transparency=1;emitterPart.CanCollide=false;emitterPart.CanTouch=false;emitterPart.CanQuery=false
-	emitterPart.Parent=stormFolder
+	emitterPart.Parent=folder
+	local cloudEmitter=Instance.new("ParticleEmitter")
+	cloudEmitter.Name="Rolling snow clouds"
+	cloudEmitter.Texture="rbxasset://textures/particles/smoke_main.dds"
+	cloudEmitter.EmissionDirection=Enum.NormalId.Top
+	cloudEmitter.Speed=NumberRange.new(.15,.45)
+	cloudEmitter.SpreadAngle=Vector2.new(180,180)
+	cloudEmitter.Lifetime=NumberRange.new(5,7)
+	cloudEmitter.Rate=28
+	cloudEmitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,22),NumberSequenceKeypoint.new(.55,48),NumberSequenceKeypoint.new(1,68)})
+	cloudEmitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.9),NumberSequenceKeypoint.new(.18,.48),NumberSequenceKeypoint.new(.8,.52),NumberSequenceKeypoint.new(1,.95)})
+	cloudEmitter.Color=ColorSequence.new(Color3.fromRGB(241,247,255))
+	cloudEmitter.LightInfluence=0
+	cloudEmitter.Parent=emitterPart
 	local emitter=Instance.new("ParticleEmitter")
 	emitter.Name="Heavy snow"
 	emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
 	emitter.EmissionDirection=Enum.NormalId.Bottom
 	emitter.SpreadAngle=Vector2.new(8,8)
-	emitter.Speed=NumberRange.new(12,19)
+	emitter.Speed=NumberRange.new(17,25)
 	emitter.Acceleration=Vector3.new(0,-3,0)
-	emitter.Lifetime=NumberRange.new(2.8,4.5)
-	emitter.Rate=650
+	emitter.Lifetime=NumberRange.new(4,5.5)
+	emitter.Rate=1450
 	emitter.Rotation=NumberRange.new(0,360)
 	emitter.RotSpeed=NumberRange.new(-50,50)
-	emitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.28),NumberSequenceKeypoint.new(.8,.2),NumberSequenceKeypoint.new(1,.08)})
-	emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.08),NumberSequenceKeypoint.new(.75,.18),NumberSequenceKeypoint.new(1,1)})
+	emitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.42),NumberSequenceKeypoint.new(.7,.34),NumberSequenceKeypoint.new(1,.16)})
+	emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.02),NumberSequenceKeypoint.new(.8,.12),NumberSequenceKeypoint.new(1,.96)})
 	emitter.Color=ColorSequence.new(Color3.fromRGB(246,250,255),Color3.fromRGB(221,237,250))
 	emitter.LightInfluence=.15
 	emitter.Parent=emitterPart
 	task.delay(7,function()
-		if stormFolder then
+		if stormFolder==folder then
+			cloudEmitter.Enabled=false
 			emitter.Enabled=false
-			task.delay(4.6,function() clearStorm() end)
+			task.delay(4.6,function()
+				if stormFolder==folder then clearStorm() end
+			end)
 		end
 	end)
 end
@@ -177,12 +194,11 @@ local function build()
 		local nextPaused=(paused and localDistance<=16) or (not paused and localDistance<=12)
 		paused=nextPaused and not trip
 		local walking=false
-		local direction=tangent
+		local direction=Vector3.new(-math.sin(routeAngle)*routeDirection,0,math.cos(routeAngle)*routeDirection)
 		local phase=os.clock()*math.pi*3.4
 		if trip then
 			if trip.Stage=="Arc" then
 				local remaining=(trip.TargetAngle-routeAngle)*trip.Direction
-				if remaining<0 then remaining+=math.pi*2 end
 				local step=walkSpeed*dt/routeRadius
 				if remaining<=step then
 					routeAngle=trip.TargetAngle
@@ -258,10 +274,9 @@ feedback.OnClientEvent:Connect(function(message,cue,payload)
 		talking=false
 		local target=payload.Target.Position
 		local targetAngle=math.atan2(target.Z,target.X)
-		local forward=(targetAngle-routeAngle)%(math.pi*2)
-		local backward=(routeAngle-targetAngle)%(math.pi*2)
-		local direction=forward<=backward and 1 or -1
-		trip={Stage="Arc",TargetAngle=targetAngle,Direction=direction,JobId=payload.JobId,Target=target,Face=payload.Target.LookVector,Data=payload}
+		local difference=(targetAngle-routeAngle+math.pi)%(math.pi*2)-math.pi
+		local direction=difference>=0 and 1 or -1
+		trip={Stage="Arc",TargetAngle=routeAngle+difference,Direction=direction,JobId=payload.JobId,Target=target,Face=payload.Target.LookVector,Data=payload}
 	elseif payload.Phase=="Error" and trip and (payload.JobId==nil or payload.JobId==trip.JobId) then
 		trip=nil;currentJobId=nil
 	end
