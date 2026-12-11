@@ -1,6 +1,8 @@
 local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
 local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
-local cans=require(game.ReplicatedStorage.Mining.Config).FarmWateringCans
+local Config=require(game.ReplicatedStorage.Mining.Config)
+local cans=Config.FarmWateringCans
+local CropClock=require(game.ReplicatedStorage.Mining.FarmCropClock)
 local Woody = require(game.ReplicatedStorage.Mining.WoodyCropModel)
 local GemTree = require(game.ReplicatedStorage.Mining.ChristmasGemTree)
 local FarmGrain = require(script.Parent.FarmGrainField)
@@ -209,7 +211,8 @@ end
 
 function World.Crop(farm, id, entry)
 	local tile=farm.Folder["Plot "..id]
-	tile:SetAttribute("HarvestReadyAt",entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource]))
+	tile:SetAttribute("HarvestReadyAt",entry and CropClock.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource],
+		entry.SantaSnowfallCursor,entry.SantaSnowfallStartedAt,entry.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier))
 	tile:SetAttribute("FarmCropCategory",entry and Catalog.Crops[entry.Kind].Category)
 	local planted=entry and Catalog.Crops[entry.Kind]
 	tile:SetAttribute("FarmCropName",planted and planted.Produce or nil)
@@ -220,6 +223,9 @@ function World.Crop(farm, id, entry)
 	if previous and entry then
 		previous:SetAttribute("WetSource",entry.WetSource)
 		previous:SetAttribute("WetAt",entry.WetAt)
+		previous:SetAttribute("SantaSnowfallCursor",entry.SantaSnowfallCursor)
+		previous:SetAttribute("SantaSnowfallStartedAt",entry.SantaSnowfallStartedAt)
+		previous:SetAttribute("SantaSnowfallUntil",entry.SantaSnowfallUntil)
 		previous:SetAttribute("Started", entry.Started)
 		previous:SetAttribute("GrowAt", entry.GrowAt)
 		previous:SetAttribute("ReadyAt", entry.ReadyAt)
@@ -235,6 +241,9 @@ function World.Crop(farm, id, entry)
 	model:SetAttribute("FarmSlot", farm.Slot)
 	model:SetAttribute("WetSource",entry.WetSource)
 	model:SetAttribute("WetAt",entry.WetAt)
+	model:SetAttribute("SantaSnowfallCursor",entry.SantaSnowfallCursor)
+	model:SetAttribute("SantaSnowfallStartedAt",entry.SantaSnowfallStartedAt)
+	model:SetAttribute("SantaSnowfallUntil",entry.SantaSnowfallUntil)
 	model:SetAttribute("GrowAt", entry.GrowAt)
 	model:SetAttribute("ReadyAt", entry.ReadyAt)
 	model:SetAttribute("Started", entry.Started)

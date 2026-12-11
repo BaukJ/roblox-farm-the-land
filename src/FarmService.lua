@@ -9,6 +9,7 @@ local WorkerQueue=require(script.Parent.FarmWorkerQueue)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
 local cans=Config.FarmWateringCans
+local CropClock=require(Shared.FarmCropClock)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
@@ -54,7 +55,7 @@ local function farmerCrop(crop)
 end
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -192,6 +193,7 @@ local function setState(p, runtime)
 	if p:GetAttribute("FarmSecondEntranceGate")~=secondGate then p:SetAttribute("FarmSecondEntranceGate",secondGate) end
 	p:SetAttribute("FarmSecondGateUnlocked",data.SecondGateUnlocked==true)
 	p:SetAttribute("FarmCandyCanesEarned",data.CandyCanesEarned or 0)
+	p:SetAttribute("SantaSnowfallUntil",data.SantaSnowfallUntil or 0)
 	runtime.PublishedHarvestCounts=runtime.PublishedHarvestCounts or {}
 	for id,crop in Catalog.Crops do
 		if entranceCrop(crop) then
@@ -260,6 +262,8 @@ local function read(p)
 	data.AllTimeEarned = math.max(data.RebirthEarned,tonumber(data.AllTimeEarned) or 0)
 	data.SecondGateUnlocked=data.SecondGateUnlocked==true
 	data.CandyCanesEarned=math.clamp(math.floor(tonumber(data.CandyCanesEarned) or 0),0,1e15)
+	data.SantaSnowfallStartedAt=type(data.SantaSnowfallStartedAt)=="number" and math.clamp(data.SantaSnowfallStartedAt,0,1e12) or 0
+	data.SantaSnowfallUntil=type(data.SantaSnowfallUntil)=="number" and math.clamp(data.SantaSnowfallUntil,0,1e12) or 0
 	data.StartingCoinsRank=Rules.Integer(data.StartingCoinsRank,9) and data.StartingCoinsRank or 0
 	data.GlobalGrowSpeedRank=Rules.Integer(data.GlobalGrowSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalGrowSpeedRank or 0
 	data.GlobalHarvestSpeedRank=Rules.Integer(data.GlobalHarvestSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalHarvestSpeedRank or 0
@@ -447,17 +451,33 @@ local function refreshCropWake(runtime)
 	else scheduleWake(runtime,nil) end
 end
 
+local function getCropTime(runtime,entry,now)
+	local data=runtime.Data
+	return CropClock.CropTime(now,entry.WetAt,cans[entry.WetSource],entry.SantaSnowfallCursor,
+		data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier)
+end
+
+local function getRealCropTime(runtime,entry,target)
+	local data=runtime.Data
+	return CropClock.RealCropTime(target,entry.WetAt,cans[entry.WetSource],entry.SantaSnowfallCursor,
+		data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier)
+end
+
 syncFarmerCrop=function(runtime,id)
 	local key=tostring(id)
 	local entry=runtime.Data.Crops[key]
 	if runtime.Data.FarmerPlots[key] and entry and farmerCrop(Catalog.Crops[entry.Kind]) and not runtime.ReservedPlots[id] then
-		local readyAt=Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource])
+		local readyAt=getRealCropTime(runtime,entry,entry.ReadyAt)
 		runtime.FarmerCropQueue:Set(id,readyAt,{Id=id,ReadyAt=readyAt})
 	else runtime.FarmerCropQueue:Remove(id) end
 	refreshCropWake(runtime)
 end
 
 local function renderCrop(runtime,id,entry)
+	if entry then
+		entry.SantaSnowfallStartedAt=runtime.Data.SantaSnowfallStartedAt
+		entry.SantaSnowfallUntil=runtime.Data.SantaSnowfallUntil
+	end
 	Visual.Crop(runtime,id,entry)
 	if syncFarmerCrop and id then
 		syncFarmerCrop(runtime,id)
@@ -641,6 +661,8 @@ function Farms.Bind(p,folder,map)
 		else
 			entry.WetAt,entry.WetSource=nil,nil
 		end
+		entry.SantaSnowfallCursor=type(entry.SantaSnowfallCursor)=="number" and math.clamp(entry.SantaSnowfallCursor,0,1e12)
+			or entry.WetAt or entry.Started
 		data.Crops[tostring(id)]=entry
 		occupy(runtime,id,footprint)
 		showWet(p,runtime,id,crop,entry)
@@ -845,9 +867,10 @@ function Farms.Water(p,targetId)
 	local crop=Catalog.Crops[entry.Kind]
 	local cost=energyCost(runtime,"Water",crop)
 	-- Try on a copy first: a plot that cannot be watered must not cost energy or show a tired message.
-	if not Catalog.Water(table.clone(entry),now,key,cans) then return end
+	local data=runtime.Data
+	if not CropClock.Water(table.clone(entry),now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier) then return end
 	if tooTired(p,cost) then return tiredMessage.Water end
-	Catalog.Water(entry,now,key,cans)
+	CropClock.Water(entry,now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier)
 	if cost>0 then Sprint.SpendMining(p,cost) end
 	tool:SetAttribute("PourUntil",now+pourIn+pourHold+pourOut)
 	showWet(p,runtime,id,crop,entry)
@@ -886,32 +909,21 @@ function Farms.ApplySnowfall(p)
 	local runtime=active[p]
 	if not runtime or p:GetAttribute("ProfileReady")~=true or Shared:GetAttribute("SnowSeason")~=true then return end
 	local now=workspace:GetServerTimeNow()
-	local key="ChristmasWateringCanUses"
-	local watered=0
-	for cropKey,entry in runtime.Data.Crops do
-		local id=tonumber(cropKey)
-		local crop=Catalog.Crops[entry.Kind]
-		if not id or not crop then continue end
-		if entry.WetAt then
-			local previous=cans[entry.WetSource]
-			if previous then
-				local current=Catalog.CropTime(now,entry.WetAt,previous)
-				if current>=entry.ReadyAt then continue end
-				local elapsed=current-now
-				entry.Started-=elapsed
-				entry.GrowAt-=elapsed
-				entry.ReadyAt-=elapsed
-			end
-			entry.WetAt,entry.WetSource=nil,nil
+	local data=runtime.Data
+	for cropKey,entry in data.Crops do
+		local elapsed=getCropTime(runtime,entry,now)-now
+		if elapsed>0 then
+			entry.Started-=elapsed
+			entry.GrowAt-=elapsed
+			entry.ReadyAt-=elapsed
 		end
-		if Catalog.Water(entry,now,key,cans) then
-			showWet(p,runtime,id,crop,entry)
-			renderCrop(runtime,id,entry)
-			watered+=1
-		end
+		entry.SantaSnowfallCursor=now
 	end
+	data.SantaSnowfallStartedAt=now
+	data.SantaSnowfallUntil=now+Config.SantaSnowfall.Duration
+	for cropKey,entry in data.Crops do renderCrop(runtime,tonumber(cropKey),entry) end
 	setState(p,runtime)
-	return watered
+	return data.SantaSnowfallUntil
 end
 
 local function timeMultiplier(rank)
@@ -939,7 +951,7 @@ updateCropRates=function(runtime,cropId)
 		if entry.Kind~=cropId then continue end
 		local oldGrow=math.max(.001,entry.GrowAt-entry.Started)
 		local oldRipen=math.max(.001,entry.ReadyAt-entry.GrowAt)
-		local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+		local cropNow=getCropTime(runtime,entry,now)
 		if cropNow<entry.GrowAt then
 			local progress=math.clamp((cropNow-entry.Started)/oldGrow,0,1)
 			entry.Started=cropNow-progress*grow
@@ -959,13 +971,14 @@ local function newCrop(data,crop,now)
 	local rank=data.HarvestBonuses[crop.Id]
 	if crop.Id=="Wheat" and Tutorial.Step(data)<Tutorial.Complete then rank=0 end
 	local grow,ripen=cropDurations(data,crop)
-	return {Kind=crop.Id,Started=now,GrowAt=now+grow,ReadyAt=now+grow+ripen,Left=Catalog.Harvests(crop,rank)}
+	return {Kind=crop.Id,Started=now,GrowAt=now+grow,ReadyAt=now+grow+ripen,Left=Catalog.Harvests(crop,rank),SantaSnowfallCursor=now}
 end
 
 local function regrow(entry,crop,now,data)
 	entry.Left-=1
 	local _,ripen=cropDurations(data,crop)
 	entry.Started,entry.GrowAt,entry.ReadyAt=now,now,now+ripen
+	entry.SantaSnowfallCursor=now
 end
 
 function Farms.Plant(p,targetId)
@@ -1142,9 +1155,9 @@ function Farms.Harvest(p,targetId)
 	local key=tostring(id)
 	local data=runtime.Data
 	local entry=data.Crops[key]
-	local now=workspace:GetServerTimeNow()
+	local realNow=workspace:GetServerTimeNow()
 	if not entry then return end
-	now=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+	local now=getCropTime(runtime,entry,realNow)
 	if now<entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
 	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
@@ -1181,7 +1194,7 @@ function Farms.Harvest(p,targetId)
 		end
 		data.Crops[key]=nil
 	else
-		regrow(entry,crop,now,data)
+		regrow(entry,crop,realNow,data)
 	end
 	renderCrop(runtime,id,data.Crops[key])
 	Quests.Record(p,"Harvest",nil,1)
@@ -1338,7 +1351,7 @@ function Farms.Bonus(p,id,kind)
 		local now=workspace:GetServerTimeNow()
 		for key,entry in data.Crops do
 			if entry.Kind==id then
-				local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+				local cropNow=getCropTime(runtime,entry,now)
 				if kind=="GrowTime" and cropNow<entry.GrowAt then
 					entry.GrowAt-=reduction
 					entry.ReadyAt-=reduction
@@ -1444,7 +1457,7 @@ function Farms.BuyGlobalCropSpeed(p,kind)
 	for key,entry in data.Crops do
 		local crop=Catalog.Crops[entry.Kind]
 		if not crop then continue end
-		local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+		local cropNow=getCropTime(runtime,entry,now)
 		if kind=="Grow" and cropNow<entry.GrowAt then
 			local growRemaining=entry.GrowAt-cropNow
 			local ripenRemaining=math.max(0,entry.ReadyAt-entry.GrowAt)
@@ -1563,7 +1576,7 @@ local function nextFarmerPlot(runtime,now,workerId)
 		if not head then scheduleWake(runtime,nil);return nil end
 		local id=head.Key
 		local entry=runtime.Data.Crops[tostring(id)]
-		local readyAt=entry and Catalog.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource])
+		local readyAt=entry and getRealCropTime(runtime,entry,entry.ReadyAt)
 		if runtime.Data.FarmerPlots[tostring(id)]~=true or not entry or not farmerCrop(Catalog.Crops[entry.Kind]) or runtime.ReservedPlots[id] then
 			runtime.FarmerCropQueue:Pop()
 		elseif readyAt~=head.At then
@@ -1585,7 +1598,7 @@ local function farmerTargetValid(runtime,id,now)
 	local data=runtime.Data
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	return data.FarmerPlots[key]==true and farmerCrop(crop) and entry.ReadyAt<=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+	return data.FarmerPlots[key]==true and farmerCrop(crop) and entry.ReadyAt<=getCropTime(runtime,entry,now)
 end
 
 local function farmerHarvest(runtime,farmerId,id,now)
@@ -1593,18 +1606,17 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	if not data.FarmerPlots[key] or not farmerCrop(crop) or entry.ReadyAt>Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource]) or data.FarmerSales[farmerId] then return end
+	if not data.FarmerPlots[key] or not farmerCrop(crop) or entry.ReadyAt>getCropTime(runtime,entry,now) or data.FarmerSales[farmerId] then return end
 	local previousTier,currentTier=recordHarvest(data,crop,runtime.Owner)
 	refreshGateTier(runtime,crop,previousTier,currentTier)
 	Visual.Harvest(runtime,id)
 	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
-	local cropTime=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
 	if entry.Left>1 then
-		regrow(entry,crop,cropTime,data)
+		regrow(entry,crop,now,data)
 	elseif crop.Category=="Grains" then
 		-- Reserve one grain for the next planting only after the last harvest.
 		count-=1
-		local nextCrop=newCrop(data,crop,cropTime)
+		local nextCrop=newCrop(data,crop,now)
 		nextCrop.WetAt,nextCrop.WetSource=entry.WetAt,entry.WetSource
 		data.Crops[key]=nextCrop
 	else
@@ -1835,7 +1847,7 @@ function Farms.Warp(p)
 	local now=workspace:GetServerTimeNow()
 	local advanced=0
 	for key,entry in runtime.Data.Crops do
-		local cropNow=Catalog.CropTime(now,entry.WetAt,cans[entry.WetSource])
+		local cropNow=getCropTime(runtime,entry,now)
 		if cropNow<entry.GrowAt then
 			local crop=Catalog.Crops[entry.Kind]
 			entry.Started,entry.GrowAt,entry.ReadyAt=cropNow-crop.Grow,cropNow,cropNow+crop.Ripen

@@ -3,7 +3,9 @@ local player = game:GetService("Players").LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local shared=game.ReplicatedStorage:WaitForChild("Mining")
 local Catalog=require(shared.FarmCatalog)
-local cans=require(shared.Config).FarmWateringCans
+local Config=require(shared.Config)
+local cans=Config.FarmWateringCans
+local CropClock=require(shared.FarmCropClock)
 local crops = workspace:WaitForChild("MiningValley"):WaitForChild("Crops")
 local visuals = {}
 local gold = Color3.fromHex("FFCC60")
@@ -61,7 +63,9 @@ end
 local function update(model, view, now)
 	local start, grow, ready = model:GetAttribute("Started"), model:GetAttribute("GrowAt"), model:GetAttribute("ReadyAt")
 	if not start or not grow or not ready then return end
-	now=Catalog.CropTime(now,model:GetAttribute("WetAt"),cans[model:GetAttribute("WetSource") or "WateringCanUses"])
+	now=CropClock.CropTime(now,model:GetAttribute("WetAt"),cans[model:GetAttribute("WetSource") or "WateringCanUses"],
+		model:GetAttribute("SantaSnowfallCursor"),model:GetAttribute("SantaSnowfallStartedAt"),
+		model:GetAttribute("SantaSnowfallUntil"),Config.SantaSnowfall.GrowthMultiplier)
 	local stage = now < grow and 0 or (now < ready and 1 or 2)
 	local from, untilTime = stage == 0 and start or grow, stage == 0 and grow or ready
 	local progress = math.clamp((now - from) / math.max(.01, untilTime - from), 0, 1)

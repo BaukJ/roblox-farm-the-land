@@ -225,7 +225,6 @@ local function updateFarmer(marker,farmer,dt,instrument)
 	if farmer.RenderAccum<interval then return end
 	local elapsed=farmer.RenderAccum
 	farmer.RenderAccum=0
-	if not farmer.OnScreen then return end
 	local data=known[marker]
 	if not data then return end
 	local goal=journeyFrame(marker,data)

@@ -39,6 +39,7 @@ entryTextLimit.MaxTextSize=13
 entry:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
 local badge=UI.Text(entry,"",UDim2.fromOffset(18,18),UDim2.new(1,-13,0,-4),11)
 badge.Name="ActiveCount"
+badge.AnchorPoint=Vector2.new(1,0)
 badge.BackgroundTransparency=0
 badge.BackgroundColor3=gold
 badge.TextColor3=Color3.fromRGB(57,41,21)
@@ -187,6 +188,13 @@ local function makeDescriptors()
 	if sweetUntil>workspace:GetServerTimeNow() then
 		table.insert(result,{Key="sweet",Kind="Timed",Name="Sweet Boost",Subtitle="Walk & run speed ×"..number(Config.SuperBoost.SpeedMultiplier),Icon="SuperBoost",Until=sweetUntil,Duration=Config.SuperBoost.Duration,Clock="Server",Order=4,SpeedMultiplier=Config.SuperBoost.SpeedMultiplier})
 	end
+	local snowfallUntil=player:GetAttribute("SantaSnowfallUntil") or 0
+	if snowfallUntil>workspace:GetServerTimeNow() then
+		table.insert(result,{Key="santaSnowfall",Kind="Timed",Name="Santa snowfall",
+			Subtitle="Crop growth ×"..number(Config.SantaSnowfall.GrowthMultiplier).." on all crops",
+			Icon="Snowball",Until=snowfallUntil,Duration=Config.SantaSnowfall.Duration,Clock="Server",Order=5,
+			CropGrowthMultiplier=Config.SantaSnowfall.GrowthMultiplier})
+	end
 	table.sort(result,function(a,b)return a.Order<b.Order end)
 	return result
 end
@@ -291,11 +299,12 @@ end
 local function totalSummary(items)
 	local cropGateMultipliers={}
 	local snowSpeed,snowSale=1,1
-	local recovery,speed=1,1
+	local recovery,speed,allCropSpeed=1,1,1
 	for _,item in items do
 		if item.Kind=="Gate" then
 			if item.Snow then snowSpeed=item.SpeedMultiplier;snowSale=item.SellMultiplier
 			elseif item.CropId then cropGateMultipliers[item.CropId]=item.Multiplier end
+		elseif item.CropGrowthMultiplier then allCropSpeed*=item.CropGrowthMultiplier
 		elseif item.RecoveryMultiplier then recovery=item.RecoveryMultiplier
 		elseif item.SpeedMultiplier then speed=item.SpeedMultiplier end
 	end
@@ -304,7 +313,7 @@ local function totalSummary(items)
 		total+=1
 		local gateMultiplier=cropGateMultipliers[crop.Id] or 1
 		local snowApplies=crop.Candy and not crop.Gem
-		local cropSpeed=gateMultiplier*(snowApplies and snowSpeed or 1)
+		local cropSpeed=allCropSpeed*gateMultiplier*(snowApplies and snowSpeed or 1)
 		table.insert(cropRows,{Crop=crop,Grow=cropSpeed,Ripen=cropSpeed,Sale=gateMultiplier*snowSale})
 	end
 	local parts={}
@@ -426,7 +435,7 @@ local function rebuild()
 		empty.BorderSizePixel=0
 		empty.Parent=scroll
 		Instance.new("UICorner",empty).CornerRadius=UDim.new(0,11)
-		local msg=UI.Text(empty,"Your gates, food and sweets will show here while their boosts are active.",UDim2.new(1,-28,1,-18),UDim2.fromOffset(14,9),16)
+		local msg=UI.Text(empty,"Your gates, food, sweets and seasonal boosts will show here while active.",UDim2.new(1,-28,1,-18),UDim2.fromOffset(14,9),16)
 		msg.Name="EmptyMessage"
 		msg.TextColor3=Color3.fromRGB(198,216,207)
 		msg.TextXAlignment=Enum.TextXAlignment.Left
@@ -465,7 +474,7 @@ local function refreshVisibility()
 	if opened and isBlocked() then setOpen(false) end
 end
 
-for _,attribute in {"FarmEntranceGate","FarmSecondEntranceGate","FarmCandyCanesEarned","BreadUntil","CakeUntil","SuperBoostUntil","ProfileReady","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalTutorialActive","LocalDailyActive","LocalQuestActive"} do
+for _,attribute in {"FarmEntranceGate","FarmSecondEntranceGate","FarmCandyCanesEarned","BreadUntil","CakeUntil","SuperBoostUntil","SantaSnowfallUntil","ProfileReady","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalTutorialActive","LocalDailyActive","LocalQuestActive"} do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		rebuild()
 		refreshVisibility()
@@ -495,15 +504,14 @@ end
 UI.Responsive(gui,function(_,viewport)
 	if viewport.X<100 or viewport.Y<100 then return end
 	local hud=UI.HUDLayout(viewport)
+	narrow=viewport.X<740 or viewport.Y<600
+	short=viewport.Y<440
 	local wallet=hud.CashSize
 	local gemSize=UDim2.new(wallet.X.Scale/2,(wallet.X.Offset-4)/2,0,25)
 	local gemPosition=hud.CashPosition-UDim2.new(gemSize.X.Scale,gemSize.X.Offset+4,0,0)
 	entry.Position=gemPosition+UDim2.fromOffset(0,28)
 	entry.Size=UDim2.new(gemSize.X.Scale,gemSize.X.Offset,0,25)
-	local badgePosition=narrow and UDim2.new(1,-17,0,-5) or UDim2.new(1,-19,0,-5)
-	badge.Position=badgePosition
-	narrow=viewport.X<740 or viewport.Y<600
-	short=viewport.Y<440
+	badge.Position=UDim2.new(1,-3,0,-4)
 	local width,height
 	if narrow then
 		local maxWidth=short and 520 or viewport.X<600 and 380 or 720
@@ -548,6 +556,6 @@ refreshVisibility()
 task.spawn(function()
 	while gui.Parent do
 		task.wait(.2)
-		if shade.Visible and updateTimers() then rebuild() end
+		if (shade.Visible or badge.Visible) and updateTimers() then rebuild() end
 	end
 end)

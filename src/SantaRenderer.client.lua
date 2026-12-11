@@ -5,6 +5,7 @@ local TweenService=game:GetService("TweenService")
 
 local player=Players.LocalPlayer
 local mining=ReplicatedStorage:WaitForChild("Mining")
+local Config=require(mining:WaitForChild("Config"))
 local gameRequest=mining:WaitForChild("GameRequest")
 local feedback=mining:WaitForChild("Feedback")
 local renderKey="FarmSanta_"..player.UserId
@@ -18,9 +19,8 @@ local paused=false
 local talking=false
 local trip
 local saluteBlend=0
-local stormFolder
-local stormCloudEmitter
-local stormSnowEmitter
+local storms={}
+local pendingStorms={}
 local groundParams=RaycastParams.new()
 groundParams.FilterType=Enum.RaycastFilterType.Include
 groundParams.RespectCanCollide=true
@@ -53,10 +53,16 @@ local function pose(frame,phase,walking,dt,raiseTarget)
 	end
 end
 
-local function clearStorm()
-	if stormFolder then stormFolder:Destroy();stormFolder=nil end
-	stormCloudEmitter=nil
-	stormSnowEmitter=nil
+local function clearStorm(targetUserId,jobId)
+	local storm=storms[targetUserId]
+	if not storm or (jobId and storm.JobId~=jobId) then return end
+	storms[targetUserId]=nil
+	if storm.Folder then storm.Folder:Destroy() end
+end
+
+local function clearStorms()
+	for targetUserId in storms do clearStorm(targetUserId) end
+	table.clear(pendingStorms)
 end
 
 local function groundPosition(position)
@@ -68,11 +74,11 @@ local function groundPosition(position)
 end
 
 local function makeSnowstorm(data)
-	clearStorm()
-	if typeof(data.FieldCenter)~="Vector3" or typeof(data.FieldSize)~="Vector2" then return end
+	local targetUserId=data.TargetUserId
+	if type(targetUserId)~="number" or typeof(data.FieldCenter)~="Vector3" or typeof(data.FieldSize)~="Vector2" then return end
+	clearStorm(targetUserId)
 	local folder=Instance.new("Folder")
 	folder.Name="Local Santa Snowstorm"
-	stormFolder=folder
 	folder.Parent=workspace
 	local farmFrame=typeof(data.FieldFrame)=="CFrame" and data.FieldFrame or CFrame.new(data.FieldCenter)
 	local ceiling=data.FieldCenter.Y+6
@@ -96,14 +102,8 @@ local function makeSnowstorm(data)
 	cloudEmitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.95),NumberSequenceKeypoint.new(.2,.54),NumberSequenceKeypoint.new(.8,.6),NumberSequenceKeypoint.new(1,1)})
 	cloudEmitter.Color=ColorSequence.new(Color3.fromRGB(223,236,249))
 	cloudEmitter.LightInfluence=0
+	cloudEmitter.Enabled=false
 	cloudEmitter.Parent=emitterPart
-	stormCloudEmitter=cloudEmitter
-	local now=workspace:GetServerTimeNow()
-	local snowfallStart=(data.StartedAt or now)+(data.TravelSeconds or 7)
-	local snowfallEnd=snowfallStart+(data.SnowSeconds or 7)
-	if now<snowfallEnd then
-		TweenService:Create(cloudEmitter,TweenInfo.new(1.4,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{Rate=60}):Play()
-	else cloudEmitter.Enabled=false end
 	local emitter=Instance.new("ParticleEmitter")
 	emitter.Name="Heavy snow"
 	emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
@@ -121,29 +121,40 @@ local function makeSnowstorm(data)
 	emitter.LightInfluence=.15
 	emitter.Enabled=false
 	emitter.Parent=emitterPart
-	stormSnowEmitter=emitter
+	local storm={Folder=folder,Cloud=cloudEmitter,Snow=emitter,JobId=data.JobId,TargetUserId=targetUserId}
+	storms[targetUserId]=storm
+	return storm
 end
 
-local function startSnowfall(startAt,duration)
-	local folder=stormFolder
-	local emitter=stormSnowEmitter
-	if not folder or not emitter or not emitter.Parent then return end
-	startAt=startAt or workspace:GetServerTimeNow()
-	duration=duration or 7
+local function scheduleSnowfall(data)
+	local targetUserId=data.TargetUserId
+	local jobId=data.JobId
+	if type(targetUserId)~="number" or type(jobId)~="number" then return end
+	pendingStorms[jobId]=true
+	local startAt=data.SnowfallStartedAt or ((data.StartedAt or workspace:GetServerTimeNow())+(data.TravelSeconds or Config.SantaSnowfall.ArrivalSeconds))
+	local duration=data.SnowSeconds or Config.SantaSnowfall.Duration
+	local finishAt=startAt+duration
 	task.delay(math.max(0,startAt-workspace:GetServerTimeNow()),function()
-		if stormFolder~=folder then return end
-		if workspace:GetServerTimeNow()<startAt+duration then emitter.Enabled=true end
-	end)
-	task.delay(math.max(0,startAt+duration-workspace:GetServerTimeNow()),function()
-		if stormFolder~=folder then return end
-		emitter.Enabled=false
-		local clouds=stormCloudEmitter
-		if clouds and clouds.Parent then
-			TweenService:Create(clouds,TweenInfo.new(1.6,Enum.EasingStyle.Sine,Enum.EasingDirection.In),{Rate=0}):Play()
-			task.delay(1.7,function() if stormFolder==folder and clouds.Parent then clouds.Enabled=false end end)
+		if pendingStorms[jobId]~=true then return end
+		pendingStorms[jobId]=nil
+		local now=workspace:GetServerTimeNow()
+		if mining:GetAttribute("SnowSeason")~=true or now>=finishAt then return end
+		local storm=makeSnowstorm(data)
+		if not storm then return end
+		local late=now>startAt+.1
+		storm.Cloud.Enabled=true
+		if late then storm.Cloud.Rate=60 else
+			TweenService:Create(storm.Cloud,TweenInfo.new(1.4,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{Rate=60}):Play()
 		end
-		task.delay(math.max(0,startAt+duration+7-workspace:GetServerTimeNow()),function()
-			if stormFolder==folder then clearStorm() end
+		storm.Snow.Enabled=true
+		task.delay(math.max(0,finishAt-workspace:GetServerTimeNow()),function()
+			if storms[targetUserId]~=storm then return end
+			storm.Snow.Enabled=false
+			TweenService:Create(storm.Cloud,TweenInfo.new(1.6,Enum.EasingStyle.Sine,Enum.EasingDirection.In),{Rate=0}):Play()
+			task.delay(1.7,function()
+				if storms[targetUserId]==storm and storm.Cloud.Parent then storm.Cloud.Enabled=false end
+			end)
+			task.delay(5.7,function() clearStorm(targetUserId,jobId) end)
 		end)
 	end)
 end
@@ -213,12 +224,11 @@ local function build()
 		if trip then
 			local elapsed=now-trip.StartedAt
 			local arrivalAt=trip.StartedAt+trip.TravelSeconds
-			local snowfallEnd=arrivalAt+trip.SnowSeconds
 			if now<arrivalAt then
 				trip.Stage="Travel"
 				local progress=math.clamp(elapsed/trip.TravelSeconds,0,1)
 				local distance=trip.TotalDistance*progress
-				if distance<=trip.ArcDistance and trip.ArcDistance>0 then
+				if not trip.Direct and distance<=trip.ArcDistance and trip.ArcDistance>0 then
 					routeAngle=trip.StartAngle+trip.Direction*distance/routeRadius
 					currentPosition=Vector3.new(math.cos(routeAngle)*routeRadius,-.12,math.sin(routeAngle)*routeRadius)
 					direction=Vector3.new(-math.sin(routeAngle)*trip.Direction,0,math.cos(routeAngle)*trip.Direction)
@@ -232,8 +242,8 @@ local function build()
 				walking=true
 			else
 				local saluteElapsed=now-arrivalAt
-				if now<snowfallEnd then
-					trip.Stage=saluteElapsed<.55 and "Salute" or "Snowfall"
+				if saluteElapsed<trip.SaluteSeconds then
+					trip.Stage="Salute"
 					currentPosition=trip.Target
 					direction=trip.Face
 					if not trip.SalutePlayed then
@@ -245,29 +255,23 @@ local function build()
 					end
 				else
 					trip.Stage="Return"
-					local returnElapsed=now-snowfallEnd
-					local progress=math.clamp(returnElapsed/trip.ReturnSeconds,0,1)
-					local distance=trip.TotalDistance*progress
-					if distance<trip.PathDistance and trip.PathDistance>0 then
-						currentPosition=trip.Target:Lerp(trip.ArcEnd,distance/trip.PathDistance)
-						local flat=Vector3.new(trip.ArcEnd.X-trip.Target.X,0,trip.ArcEnd.Z-trip.Target.Z)
-						direction=flat.Magnitude>.001 and flat.Unit or trip.Face
-					else
-						local arcDistance=math.max(0,distance-trip.PathDistance)
-						routeAngle=trip.EndAngle-trip.Direction*arcDistance/routeRadius
+					local returnStart=arrivalAt+trip.SaluteSeconds
+					local returnProgress=trip.ReturnSeconds>0
+						and math.clamp((now-returnStart)/trip.ReturnSeconds,0,1) or 1
+					currentPosition=trip.Target:Lerp(trip.ArcEnd,returnProgress)
+					local returnDirection=Vector3.new(trip.ArcEnd.X-trip.Target.X,0,trip.ArcEnd.Z-trip.Target.Z)
+					direction=returnDirection.Magnitude>.001 and returnDirection.Unit or trip.Face
+					walking=returnProgress<1
+					if returnProgress>=1 then
+						routeAngle=trip.EndAngle
 						currentPosition=Vector3.new(math.cos(routeAngle)*routeRadius,-.12,math.sin(routeAngle)*routeRadius)
-						direction=Vector3.new(math.sin(routeAngle)*trip.Direction,0,-math.cos(routeAngle)*trip.Direction)
-					end
-					walking=progress<1
-					if progress>=1 then
-						routeAngle=trip.StartAngle
-						currentPosition=Vector3.new(math.cos(routeAngle)*routeRadius,-.12,math.sin(routeAngle)*routeRadius)
+						direction=Vector3.new(-math.sin(routeAngle)*routeDirection,0,math.cos(routeAngle)*routeDirection)
 						finishTrip()
 					end
 				end
 			end
 		end
-		if not trip and not paused and not talking then
+		if not trip and not paused then
 			routeAngle+=routeDirection*walkSpeed*dt/routeRadius
 			currentPosition=Vector3.new(math.cos(routeAngle)*routeRadius,-.12,math.sin(routeAngle)*routeRadius)
 			direction=Vector3.new(-math.sin(routeAngle)*routeDirection,0,math.cos(routeAngle)*routeDirection)
@@ -281,7 +285,7 @@ local function build()
 			paused=false
 			if prompt then prompt.Enabled=false end
 		end
-		local raise=trip and (trip.Stage=="Salute" or trip.Stage=="Snowfall")
+		local raise=trip and trip.Stage=="Salute"
 			and math.clamp((now-(trip.StartedAt+trip.TravelSeconds))/.55,0,1) or 0
 		currentPosition=groundPosition(currentPosition)
 		pose(groundFrame(currentPosition,direction),phase,walking,dt,raise)
@@ -290,7 +294,7 @@ end
 
 local function clear()
 	RunService:UnbindFromRenderStep(renderKey)
-	clearStorm()
+	clearStorms()
 	if model then model:Destroy();model=nil end
 	torso=nil;prompt=nil;trip=nil;paused=false;talking=false;saluteBlend=0
 	table.clear(limbs)
@@ -304,27 +308,40 @@ feedback.OnClientEvent:Connect(function(message,cue,payload)
 		talking=false
 		local target=payload.Target.Position
 		local targetAngle=math.atan2(target.Z,target.X)
+		local direct=trip~=nil
+		local startPosition=direct and (torso.Position+Vector3.new(0,footOffset,0))
+			or Vector3.new(math.cos(routeAngle)*routeRadius,-.12,math.sin(routeAngle)*routeRadius)
 		local difference=(targetAngle-routeAngle+math.pi)%(math.pi*2)-math.pi
 		local direction=difference>=0 and 1 or -1
 		local endAngle=routeAngle+difference
-		local arcEnd=Vector3.new(math.cos(endAngle)*routeRadius,-.12,math.sin(endAngle)*routeRadius)
+		local arcEnd=direct and startPosition or Vector3.new(math.cos(endAngle)*routeRadius,-.12,math.sin(endAngle)*routeRadius)
 		local flatPath=Vector3.new(target.X-arcEnd.X,0,target.Z-arcEnd.Z)
-		local arcDistance=math.abs(difference)*routeRadius
+		local arcDistance=direct and 0 or math.abs(difference)*routeRadius
 		local pathDistance=flatPath.Magnitude
 		local startedAt=payload.StartedAt or workspace:GetServerTimeNow()
-		local travelSeconds=payload.TravelSeconds or 7
-		local snowSeconds=payload.SnowSeconds or 7
+		local travelSeconds=payload.TravelSeconds or Config.SantaSnowfall.ArrivalSeconds
+		local saluteSeconds=payload.SaluteSeconds or Config.SantaSnowfall.SaluteSeconds
+		local returnSeconds=payload.ReturnSeconds or 0
 		trip={Stage="Travel",JobId=payload.JobId,Target=target,Face=payload.Target.LookVector,Data=payload,
-			StartAngle=routeAngle,EndAngle=endAngle,Direction=direction,ArcEnd=arcEnd,
+			StartAngle=routeAngle,StartPosition=startPosition,Direct=direct,EndAngle=endAngle,Direction=direction,ArcEnd=arcEnd,
 			ArcDistance=arcDistance,PathDistance=pathDistance,TotalDistance=arcDistance+pathDistance,
-			StartedAt=startedAt,TravelSeconds=travelSeconds,SnowSeconds=snowSeconds,
-			ReturnSeconds=payload.ReturnSeconds or 7}
-		makeSnowstorm(payload)
-		startSnowfall(startedAt+travelSeconds,snowSeconds)
+			StartedAt=startedAt,TravelSeconds=travelSeconds,SaluteSeconds=saluteSeconds,ReturnSeconds=returnSeconds}
+		scheduleSnowfall(payload)
+	elseif payload.Phase=="Storm" then
+		scheduleSnowfall(payload)
+	elseif payload.Phase=="StormEnded" then
+		pendingStorms[payload.JobId]=nil
+		clearStorm(payload.TargetUserId,payload.JobId)
+	elseif payload.Phase=="StopStorm" then
+		pendingStorms[payload.JobId]=nil
+		clearStorm(payload.TargetUserId,payload.JobId)
+	elseif payload.Phase=="Complete" and trip and payload.JobId==trip.JobId then
+		trip.ServerCompleted=true
 	elseif payload.Phase=="Error" and trip and payload.JobId==trip.JobId then
 		routeAngle=trip.StartAngle
 		trip=nil
-		clearStorm()
+		pendingStorms[payload.JobId]=nil
+		clearStorm(payload.TargetUserId,payload.JobId)
 	end
 end)
 
