@@ -19,7 +19,6 @@ local talking=false
 local trip
 local saluteBlend=0
 local stormFolder
-local stormClouds={}
 local stormCloudEmitter
 local stormSnowEmitter
 local currentJobId
@@ -57,7 +56,6 @@ end
 
 local function clearStorm()
 	if stormFolder then stormFolder:Destroy();stormFolder=nil end
-	table.clear(stormClouds)
 	stormCloudEmitter=nil
 	stormSnowEmitter=nil
 end
@@ -78,33 +76,9 @@ local function makeSnowstorm(data)
 	stormFolder=folder
 	folder.Parent=workspace
 	local farmFrame=typeof(data.FieldFrame)=="CFrame" and data.FieldFrame or CFrame.new(data.FieldCenter)
-	local ceiling=data.FieldCenter.Y+42
+	local ceiling=data.FieldCenter.Y+16
 	local cloudFrame=CFrame.new(data.FieldCenter.X,ceiling,data.FieldCenter.Z)*farmFrame.Rotation
 	local width,depth=data.FieldSize.X,data.FieldSize.Y
-	local cloudRows,cloudColumns=math.max(2,math.ceil(depth/72)),math.max(2,math.ceil(width/72))
-	for row=1,cloudRows do
-		for column=1,cloudColumns do
-			local x=((column-.5)/cloudColumns-.5)*width
-			local z=((row-.5)/cloudRows-.5)*depth
-			local center=cloudFrame:PointToWorldSpace(Vector3.new(x,0,z))
-			local puffs=3
-			for puff=1,puffs do
-				local cloud=Instance.new("Part")
-				cloud.Name="Snow cloud"
-				cloud.Shape=Enum.PartType.Ball
-				local scale=Vector3.new(28+math.random()*14,8+math.random()*5,25+math.random()*12)
-				cloud.Size=scale
-				cloud.CFrame=CFrame.new(center+Vector3.new((puff-2)*9,math.random()*3,(puff%2==0 and 5 or -5)))
-				cloud.Anchored=true;cloud.CanCollide=false;cloud.CanTouch=false;cloud.CanQuery=false;cloud.CastShadow=false
-				cloud.Material=Enum.Material.SmoothPlastic
-				cloud.Color=Color3.fromRGB(238,246,255)
-				cloud.Transparency=1
-				cloud.Parent=folder
-				table.insert(stormClouds,cloud)
-				TweenService:Create(cloud,TweenInfo.new(1.1,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{Transparency=.08}):Play()
-			end
-		end
-	end
 	local emitterPart=Instance.new("Part")
 	emitterPart.Name="Snowfall canopy"
 	emitterPart.Size=Vector3.new(width,1,depth)
@@ -118,13 +92,14 @@ local function makeSnowstorm(data)
 	cloudEmitter.Speed=NumberRange.new(.15,.45)
 	cloudEmitter.SpreadAngle=Vector2.new(180,180)
 	cloudEmitter.Lifetime=NumberRange.new(5,7)
-	cloudEmitter.Rate=28
-	cloudEmitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,22),NumberSequenceKeypoint.new(.55,48),NumberSequenceKeypoint.new(1,68)})
-	cloudEmitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.9),NumberSequenceKeypoint.new(.18,.48),NumberSequenceKeypoint.new(.8,.52),NumberSequenceKeypoint.new(1,.95)})
-	cloudEmitter.Color=ColorSequence.new(Color3.fromRGB(241,247,255))
+	cloudEmitter.Rate=0
+	cloudEmitter.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,18),NumberSequenceKeypoint.new(.55,36),NumberSequenceKeypoint.new(1,52)})
+	cloudEmitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.95),NumberSequenceKeypoint.new(.2,.54),NumberSequenceKeypoint.new(.8,.6),NumberSequenceKeypoint.new(1,1)})
+	cloudEmitter.Color=ColorSequence.new(Color3.fromRGB(223,236,249))
 	cloudEmitter.LightInfluence=0
 	cloudEmitter.Parent=emitterPart
 	stormCloudEmitter=cloudEmitter
+	TweenService:Create(cloudEmitter,TweenInfo.new(1.4,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{Rate=42}):Play()
 	local emitter=Instance.new("ParticleEmitter")
 	emitter.Name="Heavy snow"
 	emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
@@ -153,11 +128,12 @@ local function startSnowfall()
 	task.delay(7,function()
 		if stormFolder~=folder then return end
 		emitter.Enabled=false
-		if stormCloudEmitter and stormCloudEmitter.Parent then stormCloudEmitter.Enabled=false end
-		for _,cloud in stormClouds do
-			if cloud.Parent then TweenService:Create(cloud,TweenInfo.new(1.3,Enum.EasingStyle.Sine,Enum.EasingDirection.In),{Transparency=1}):Play() end
+		local clouds=stormCloudEmitter
+		if clouds and clouds.Parent then
+			TweenService:Create(clouds,TweenInfo.new(1.6,Enum.EasingStyle.Sine,Enum.EasingDirection.In),{Rate=0}):Play()
+			task.delay(1.7,function() if stormFolder==folder and clouds.Parent then clouds.Enabled=false end end)
 		end
-		task.delay(7.1,function() if stormFolder==folder then clearStorm() end end)
+		task.delay(8.8,function() if stormFolder==folder then clearStorm() end end)
 	end)
 end
 
@@ -282,8 +258,8 @@ local function build()
 			if prompt then prompt.Enabled=false end
 		end
 		local raise=trip and trip.Stage=="Salute" and math.clamp(trip.Elapsed/.55,0,1) or 0
-		pose(groundFrame(currentPosition,direction),phase,walking,dt,raise)
 		currentPosition=groundPosition(currentPosition)
+		pose(groundFrame(currentPosition,direction),phase,walking,dt,raise)
 		if trip and trip.Stage=="Salute" and trip.Elapsed>=.55 and not trip.EffectShown then
 			trip.EffectShown=true
 			startSnowfall()
