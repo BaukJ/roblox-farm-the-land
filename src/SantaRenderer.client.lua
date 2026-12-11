@@ -1,6 +1,7 @@
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local TweenService=game:GetService("TweenService")
 
 local player=Players.LocalPlayer
 local mining=ReplicatedStorage:WaitForChild("Mining")
@@ -18,7 +19,13 @@ local talking=false
 local trip
 local saluteBlend=0
 local stormFolder
+local stormClouds={}
+local stormCloudEmitter
+local stormSnowEmitter
 local currentJobId
+local groundParams=RaycastParams.new()
+groundParams.FilterType=Enum.RaycastFilterType.Include
+groundParams.RespectCanCollide=true
 
 local function groundFrame(position,direction)
 	local flat=Vector3.new(direction.X,0,direction.Z)
@@ -50,6 +57,17 @@ end
 
 local function clearStorm()
 	if stormFolder then stormFolder:Destroy();stormFolder=nil end
+	table.clear(stormClouds)
+	stormCloudEmitter=nil
+	stormSnowEmitter=nil
+end
+
+local function groundPosition(position)
+	if not groundParams.FilterDescendantsInstances[1] then return position end
+	local origin=Vector3.new(position.X,math.max(position.Y+80,40),position.Z)
+	local hit=workspace:Raycast(origin,Vector3.new(0,-320,0),groundParams)
+	if not hit then return position end
+	return Vector3.new(position.X,hit.Position.Y,position.Z)
 end
 
 local function makeSnowstorm(data)
@@ -80,8 +98,10 @@ local function makeSnowstorm(data)
 				cloud.Anchored=true;cloud.CanCollide=false;cloud.CanTouch=false;cloud.CanQuery=false;cloud.CastShadow=false
 				cloud.Material=Enum.Material.SmoothPlastic
 				cloud.Color=Color3.fromRGB(238,246,255)
-				cloud.Transparency=.08
+				cloud.Transparency=1
 				cloud.Parent=folder
+				table.insert(stormClouds,cloud)
+				TweenService:Create(cloud,TweenInfo.new(1.1,Enum.EasingStyle.Sine,Enum.EasingDirection.Out),{Transparency=.08}):Play()
 			end
 		end
 	end
@@ -104,6 +124,7 @@ local function makeSnowstorm(data)
 	cloudEmitter.Color=ColorSequence.new(Color3.fromRGB(241,247,255))
 	cloudEmitter.LightInfluence=0
 	cloudEmitter.Parent=emitterPart
+	stormCloudEmitter=cloudEmitter
 	local emitter=Instance.new("ParticleEmitter")
 	emitter.Name="Heavy snow"
 	emitter.Texture="rbxasset://textures/particles/sparkles_main.dds"
@@ -119,15 +140,24 @@ local function makeSnowstorm(data)
 	emitter.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.02),NumberSequenceKeypoint.new(.8,.12),NumberSequenceKeypoint.new(1,.96)})
 	emitter.Color=ColorSequence.new(Color3.fromRGB(246,250,255),Color3.fromRGB(221,237,250))
 	emitter.LightInfluence=.15
+	emitter.Enabled=false
 	emitter.Parent=emitterPart
+	stormSnowEmitter=emitter
+end
+
+local function startSnowfall()
+	local folder=stormFolder
+	local emitter=stormSnowEmitter
+	if not folder or not emitter or not emitter.Parent then return end
+	emitter.Enabled=true
 	task.delay(7,function()
-		if stormFolder==folder then
-			cloudEmitter.Enabled=false
-			emitter.Enabled=false
-			task.delay(4.6,function()
-				if stormFolder==folder then clearStorm() end
-			end)
+		if stormFolder~=folder then return end
+		emitter.Enabled=false
+		if stormCloudEmitter and stormCloudEmitter.Parent then stormCloudEmitter.Enabled=false end
+		for _,cloud in stormClouds do
+			if cloud.Parent then TweenService:Create(cloud,TweenInfo.new(1.3,Enum.EasingStyle.Sine,Enum.EasingDirection.In),{Transparency=1}):Play() end
 		end
+		task.delay(7.1,function() if stormFolder==folder then clearStorm() end end)
 	end)
 end
 
@@ -179,6 +209,8 @@ local function build()
 	local position=Vector3.new(math.cos(routeAngle)*routeRadius,-.12,math.sin(routeAngle)*routeRadius)
 	local tangent=Vector3.new(-math.sin(routeAngle)*routeDirection,0,math.cos(routeAngle)*routeDirection)
 	model.Parent=workspace
+	local map=workspace:FindFirstChild("MiningValley")
+	groundParams.FilterDescendantsInstances=map and {map} or {}
 	pose(groundFrame(position,tangent),0,false,0,0)
 	RunService:BindToRenderStep(renderKey,Enum.RenderPriority.Character.Value+1,function(dt)
 		if not model or not model.Parent then return end
@@ -251,9 +283,10 @@ local function build()
 		end
 		local raise=trip and trip.Stage=="Salute" and math.clamp(trip.Elapsed/.55,0,1) or 0
 		pose(groundFrame(currentPosition,direction),phase,walking,dt,raise)
+		currentPosition=groundPosition(currentPosition)
 		if trip and trip.Stage=="Salute" and trip.Elapsed>=.55 and not trip.EffectShown then
 			trip.EffectShown=true
-			makeSnowstorm(trip.Data)
+			startSnowfall()
 		end
 	end)
 end
@@ -277,8 +310,10 @@ feedback.OnClientEvent:Connect(function(message,cue,payload)
 		local difference=(targetAngle-routeAngle+math.pi)%(math.pi*2)-math.pi
 		local direction=difference>=0 and 1 or -1
 		trip={Stage="Arc",TargetAngle=routeAngle+difference,Direction=direction,JobId=payload.JobId,Target=target,Face=payload.Target.LookVector,Data=payload}
+		makeSnowstorm(payload)
 	elseif payload.Phase=="Error" and trip and (payload.JobId==nil or payload.JobId==trip.JobId) then
 		trip=nil;currentJobId=nil
+		clearStorm()
 	end
 end)
 
