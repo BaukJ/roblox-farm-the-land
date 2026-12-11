@@ -1,3 +1,7 @@
+## 11 December 2026 - Slow Santa's clockwise walk
+
+Santa's local loop now moves at 5.76 studs per second (20% slower than 7.2), runs the leg and arm gait at half its previous cadence, and always moves clockwise around the octagon. Source compilation and diff check pass. Rojo sync was confirmed in Studio Edit. No Play-mode visual review, place save or publish.
+
 ## 11 December 2026 - Return Santa to the ring and keep farmers moving off-screen
 
 After saluting at a selected farm, each local Santa walks back up the same path to the ring and resumes circling the central octagon. The shared trip lock stays active through that walk back. Farmer visuals keep animating while inside the render distance even when outside the camera viewport; visible farmers retain priority when the render budget fills. The Boosts count badge is anchored to the button's top-right corner. Rojo sync was confirmed in Studio Edit by checking the script sources. No Play-mode review, place save or publish.

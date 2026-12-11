@@ -9,12 +9,12 @@ local Config=require(mining:WaitForChild("Config"))
 local gameRequest=mining:WaitForChild("GameRequest")
 local feedback=mining:WaitForChild("Feedback")
 local renderKey="FarmSanta_"..player.UserId
-local routeRadius,walkSpeed=52,7.2
+local routeRadius,walkSpeed=52,5.76
 local model,torso,prompt
 local limbs={}
 local footOffset=0
 local routeAngle=math.random()*math.pi*2
-local routeDirection=math.random(0,1)==0 and -1 or 1
+local routeDirection=1
 local paused=false
 local talking=false
 local trip
@@ -220,7 +220,7 @@ local function build()
 		paused=nextPaused and not trip
 		local walking=false
 		local direction=Vector3.new(-math.sin(routeAngle)*routeDirection,0,math.cos(routeAngle)*routeDirection)
-		local phase=os.clock()*math.pi*3.4
+		local phase=os.clock()*math.pi*1.7
 		if trip then
 			local elapsed=now-trip.StartedAt
 			local arrivalAt=trip.StartedAt+trip.TravelSeconds
