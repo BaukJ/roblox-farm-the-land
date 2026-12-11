@@ -36,8 +36,8 @@ end)
 
 -- Harvested candy canes are released and topple over where they stood, then melt away.
 local toppling={}
-local function topple(center,parts)
-	soundAt(center,"FarmCut")
+local function topple(center,parts,clearing)
+	soundAt(center,clearing and "FarmSwing" or "FarmCut")
 	local groups={}
 	for _,spec in parts do
 		local frame,size,color,shape,group,pivot=table.unpack(spec)
@@ -52,7 +52,7 @@ local function topple(center,parts)
 			groups[key]=record
 		end
 		local part=Instance.new("Part")
-		part.Name="Falling candy cane"
+	part.Name=clearing and "Falling cleared crop" or "Falling candy cane"
 		part.Shape=shape and Enum.PartType[shape] or Enum.PartType.Ball
 		part.Size=size
 		part.Color=color
@@ -144,6 +144,7 @@ end)
 
 shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts,tree)
 	if tree=="Candy" then topple(center,parts) return end
+	if tree=="Cleared" then topple(center,parts,true) return end
 	if not tree then soundAt(center,"FarmCut") end
 	local landed=false
 	for _,spec in parts do

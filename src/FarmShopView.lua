@@ -18,8 +18,8 @@ if localPlayer then
 		if farmerSalaryRefresh then farmerSalaryRefresh() end
 	end)
 end
-View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer"}
-local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings"}
+View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer",Clearing="FarmClearingTool"}
+local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings",Clearing="Clearing"}
 
 local function icon(row,crop,kind,size)
 	local isGrain=crop.Category=="Grains"
@@ -111,6 +111,7 @@ end
 
 function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	local can=cans[equipmentKey]
+	local clearing=Config.FarmClearingTools[equipmentKey]
 	local sweet=equipmentKey=="SuperBoosts" and Config.SuperBoost
 	local food=equipmentKey=="Bread" and {
 		Name="Bread",Icon="Bread",Stats={{"×","Energy recovery","1.5×","96C8A5"},{"#","Uses","1","B7CBDD"},{"s","Duration",duration(Config.Bread.Duration),"E8BA68"}},
@@ -153,19 +154,19 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	if crop then
 		icon(hero,crop,"FarmSeed",60)
 	else
-		local can=UI.Preview(hero,sweet and "SuperBoost" or food and food.Icon or "WateringCan",nil,equipmentKey)
+		local can=UI.Preview(hero,sweet and "SuperBoost" or food and food.Icon or clearing and clearing.Icon or "WateringCan",nil,clearing and clearing.Kind or equipmentKey)
 		can.Size=UDim2.fromOffset(60,60)
 		can.Position=UDim2.fromOffset(9,4)
 	end
 	local candy=crop and crop.Candy
-	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or sweet and "Super-boost" or food and food.Name or can and can.Name or "Item",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or clearing and clearing.Name or sweet and "Super-boost" or food and food.Name or can and can.Name or "Item",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
 	name.TextScaled=true
 	name.TextWrapped=false
 	local titleLimit=Instance.new("UITextSizeConstraint",name)
 	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or sweet and "Sweet" or food and "Food" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or clearing and "Clearing" or sweet and "Sweet" or food and "Food" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
@@ -230,6 +231,9 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
 			{"◉","Sell each",coins(Catalog.UnitPrice(crop)),"EDC576"},
 			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
+		} or clearing and {
+			{"↻","Uses",tostring(clearing.Uses),"B7CBDD"},
+			{"✂","Tool type",clearing.Kind,"96C8A5"},
 		} or sweet and {
 			{"×","Walk and run","×"..sweet.SpeedMultiplier,"96C8A5"},
 			{"s","Duration",duration(sweet.Duration),"E8BA68"},
@@ -265,6 +269,9 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		if sweet then
 			local note=UI.Text(card,"Equip from your Bag, then use it to eat the sweet.",UDim2.new(1,-32,0,40),UDim2.fromOffset(16,164),13)
 			note.TextColor3=Color3.fromHex("C9D8CF")
+		elseif clearing then
+			local note=UI.Text(card,clearing.Note,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,230),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
 		elseif food then
 			local note=UI.Text(card,food.Note,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,230),13)
 			note.TextColor3=Color3.fromHex("C9D8CF")
@@ -298,15 +305,16 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			note.TextColor3=Color3.fromHex("C9D8CF")
 		end
 		if buy then
-			local short=crop and player.leaderstats.Cash.Value<buyPrice(player,crop) or can and (player:GetAttribute("Gems") or 0)<can.Gems
-			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(can.Gems),short)
+			local gemItem=can or clearing
+			local short=crop and player.leaderstats.Cash.Value<buyPrice(player,crop) or gemItem and (player:GetAttribute("Gems") or 0)<gemItem.Gems
+			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(gemItem.Gems),short)
 			local button=UI.Button(card,"Buy  •  "..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name="BuyCrop"
 			UI.Affordability(button,button,not short)
 		end
 	end
 	local scale=Instance.new("UIScale",card)
-	local height=upgrade and 356 or not crop and (food and (buy and 330 or 300) or buy and 290 or 234) or buy and 381 or 326
+	local height=upgrade and 356 or not crop and (food and (buy and 330 or 300) or clearing and (buy and 300 or 270) or buy and 290 or 234) or buy and 381 or 326
 	local function resize()
 		local viewport=shade.AbsoluteSize
 		if viewport.X<1 or viewport.Y<1 then return end

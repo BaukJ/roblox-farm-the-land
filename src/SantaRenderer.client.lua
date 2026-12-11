@@ -9,7 +9,7 @@ local Config=require(mining:WaitForChild("Config"))
 local gameRequest=mining:WaitForChild("GameRequest")
 local feedback=mining:WaitForChild("Feedback")
 local renderKey="FarmSanta_"..player.UserId
-local routeRadius,walkSpeed=52,5.76
+local routeRadius,walkSpeed=52,4.608
 local model,torso,prompt
 local limbs={}
 local footOffset=0

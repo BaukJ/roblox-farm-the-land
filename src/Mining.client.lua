@@ -45,6 +45,10 @@ local toolActions={
  CakeTool={Stack="Cake",Title="Eat",Request="UseCake"},
  SuperBoostTool={Stack="SuperBoosts",Title="Eat",Request="UseSuperBoost"},
 }
+local macheteAction={Title="Clear",Request="FarmCropClear",Stack="MacheteUses",ClearingKind="Machete"}
+local axeAction={Title="Clear",Request="FarmCropClear",Stack="AxeUses",ClearingKind="Axe"}
+toolActions.MacheteTool=macheteAction
+toolActions.AxeTool=axeAction
 local function actionFor(tool)
  if not tool then return end
  for attribute,action in toolActions do if tool:GetAttribute(attribute)==true then return action end end
@@ -56,6 +60,18 @@ local harvestAction={Title="Harvest",Request="FarmHarvest"}
 local waterAction={Title="Water",Request="FarmWater"}
 local buyPlotAction={Title="Buy plot",Request="FarmPlot"}
 local clearAction={Title="Clear",Request="FarmClear"}
+local function clearingAction(tool)
+ local key=tool and tool:GetAttribute("FarmClearingTool")
+ local definition=key and Config.FarmClearingTools[key]
+ return definition and (definition.Kind=="Axe" and axeAction or macheteAction)
+end
+local function canClearCrop(tile,farm,action)
+ local anchor=FarmPlots.CropAnchor(tile,farm)
+ local category=anchor and anchor:GetAttribute("FarmCropCategory")
+ if not category then return false end
+ if action==axeAction then return category=="Saplings" end
+ return category=="Grains" or category=="Bushes"
+end
 local selectedFarmAction,nextFarmAction=nil,0
 local farmHoldInput
 local queuedFarmTargets,farmTargetQueue={},{}
@@ -64,7 +80,7 @@ local function clearFarmTargets()
  table.clear(queuedFarmTargets);table.clear(farmTargetQueue)
 end
 local function isFarmAction(action)
-	return action==plantAction or action==harvestAction or action==waterAction or action==buyPlotAction or action==clearAction
+	return action==plantAction or action==harvestAction or action==waterAction or action==buyPlotAction or action==clearAction or action==macheteAction or action==axeAction
 end
 local function beginFarmAction(action,input)
  if not isFarmAction(action) then return false end
@@ -128,6 +144,8 @@ local function farmAction(character,tool)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
  local now=workspace:GetServerTimeNow()
+ local clearing=clearingAction(tool)
+ if clearing and canClearCrop(tile,farm,clearing) then return clearing end
  if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
  if FarmPlots.HarvestReady(tile,farm,now) then return harvestAction end
  -- Beside a rock whose squares are all bought: clear it for Gems.
@@ -155,10 +173,11 @@ local function farmActionTarget(action,character,tool,plotId)
 		if key==nil then return clearableRock(character,farm)~=nil end
 		return clearableRock(character,farm,key)~=nil
 	end
- local tile
+	local tile
 	if plotId~=nil then tile=type(plotId)=="number" and farm and farm:FindFirstChild("Plot "..plotId)
- else tile=FarmPlots.StandingTile(character,farm) end
- if not tile then return false end
+	else tile=FarmPlots.StandingTile(character,farm) end
+	if not tile then return false end
+	if action==macheteAction or action==axeAction then return canClearCrop(tile,farm,action) end
  local now=workspace:GetServerTimeNow()
  if action==harvestAction then return FarmPlots.HarvestReady(tile,farm,now) end
  if action==waterAction then
@@ -184,7 +203,7 @@ currentFarmTargetId=function(action,character,tool)
 	end
 	if not tile or not farmActionTarget(action,character,tool) then return end
  local id=tile:GetAttribute("PlotId")
- if action==harvestAction or action==waterAction then
+ if action==harvestAction or action==waterAction or action==macheteAction or action==axeAction then
   local _,anchorId=FarmPlots.CropAnchor(tile,farm)
   id=anchorId or id
  end
@@ -203,7 +222,7 @@ local function availableAction()
  if humanoid and humanoid.Health>0 and player:GetAttribute("ProfileReady") and not player:GetAttribute("Teleporting") and not player:GetAttribute("LocalShopActive") and not player:GetAttribute("LocalMerchantActive") and not player:GetAttribute("LocalDailyActive") and not player:GetAttribute("LocalGiftActive") and not player:GetAttribute("LocalSantaActive") and not player:GetAttribute("LocalSettingsActive") and not player:GetAttribute("LocalLevelActive") and not player:GetAttribute("LocalTutorialActive") and (not Config.FarmMode or not player:GetAttribute("LocalDebugEnabled")) then return equippedAction() end
 end
 local function beginPurchaseAction(action,input)
-	if action~=buyPlotAction and action~=clearAction then return false end
+	if action~=buyPlotAction and action~=clearAction and action~=macheteAction and action~=axeAction then return false end
 	if not beginFarmAction(action,input) then return false end
 	local character=player.Character
 	local tool=character and character:FindFirstChildOfClass("Tool")
@@ -218,8 +237,14 @@ end
 local function useEquippedAction()
  local action=availableAction()
  if not action or Input:GetFocusedTextBox() or os.clock()<nextToolUse then return end
- if FarmPlots and (action==plantAction or action==harvestAction or action==waterAction) then
-  remotes.ShopRequest:FireServer(action.Request)
+ if FarmPlots and (action==plantAction or action==harvestAction or action==waterAction or action==macheteAction or action==axeAction) then
+  if action==macheteAction or action==axeAction then
+   local character=player.Character
+   local tool=character and character:FindFirstChildOfClass("Tool")
+   remotes.ShopRequest:FireServer(action.Request,currentFarmTargetId(action,character,tool))
+  else
+   remotes.ShopRequest:FireServer(action.Request)
+  end
   return
  end
  nextToolUse=os.clock()+.35

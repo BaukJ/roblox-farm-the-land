@@ -9,10 +9,12 @@ local WorkerQueue=require(script.Parent.FarmWorkerQueue)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
 local cans=Config.FarmWateringCans
+local clearingTools=Config.FarmClearingTools
 local CropClock=require(Shared.FarmCropClock)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
+local ClearingModel=require(Shared.FarmClearingToolModel)
 local Economy=require(script.Parent.Economy)
 local Progression = require(Shared.Progression)
 local Sprint = require(script.Parent.SprintService)
@@ -785,6 +787,18 @@ function Farms.BuyWateringCan(p,key)
 	return message
 end
 
+function Farms.BuyClearingTool(p,key)
+	local tool=clearingTools[key]
+	if not active[p] or not tool then return end
+	if not Shop.Near(p,"FarmItemsShop") then return "Visit the Items stall." end
+	if space(p)<1 then return "Your Bag is full." end
+	local paid,message=Economy.SpendGems(p,tool.Gems)
+	if not paid then return message end
+	p:SetAttribute(key,(p:GetAttribute(key) or 0)+tool.Uses)
+	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return "Bought 1 "..tool.Name.."."
+end
+
 -- MerchantService owns the encounter, range and one-time crop quote.
 function Farms.BuyPedlarCan(p,key,trade)
 	return buyCan(p,key,true,trade)
@@ -793,18 +807,19 @@ end
 function Farms.Equip(p,key,keepSelected)
 	if not active[p] then return end
 	local watering=cans[key]
+	local clearing=clearingTools[key]
 	local crop,kind=Catalog.Plantable(key)
-	if not watering and not crop then return end
+	if not watering and not crop and not clearing then return end
 	local stock=crop and bunch(p,kind,crop.Id)
 	local function remaining()
-		return watering and (p:GetAttribute(key) or 0) or stock.Value
+		return (watering or clearing) and (p:GetAttribute(key) or 0) or stock.Value
 	end
 	local character=p.Character
 	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
 	local backpack=p:FindFirstChildOfClass("Backpack")
 	if remaining()<=0 or not humanoid or humanoid.Health<=0 or not backpack then return end
 	local current=character:FindFirstChildOfClass("Tool")
-	if current and (current:GetAttribute("FarmPlantable")==key or current:GetAttribute("WateringCanTool")==key) then
+	if current and (current:GetAttribute("FarmPlantable")==key or current:GetAttribute("WateringCanTool")==key or current:GetAttribute("FarmClearingTool")==key) then
 		if not keepSelected then current:Destroy() end
 		return
 	end
@@ -817,11 +832,18 @@ function Farms.Equip(p,key,keepSelected)
 		tool:SetAttribute("WateringCanTool",key)
 		CanModel.Build(tool,watering.Scale,false,watering)
 		tool.Grip=CanModel.Grip(watering.Scale,0)
+	elseif clearing then
+		tool=Instance.new("Tool")
+		tool.Name=clearing.Name
+		tool.CanBeDropped=false
+		tool:SetAttribute("FarmClearingTool",key)
+		tool:SetAttribute(clearing.Kind.."Tool",true)
+		ClearingModel.Build(tool,clearing.Kind)
 	else
 		tool=Visual.PlantingTool(crop,kind)
 		tool:SetAttribute("FarmPlantable",key)
 	end
-	local signal=watering and p:GetAttributeChangedSignal(key) or stock.Changed
+	local signal=(watering or clearing) and p:GetAttributeChangedSignal(key) or stock.Changed
 	local stockChanged=signal:Connect(function()
 		if remaining()<=0 then tool:Destroy() end
 	end)
@@ -1202,6 +1224,49 @@ function Farms.Harvest(p,targetId)
 	Tutorial.Harvested(data,entry)
 	logTutorial(p,data,before)
 	setState(p,runtime)
+end
+
+function Farms.ClearCrop(p,targetId)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute("Teleporting") then return end
+	local character=p.Character
+	local tool=character and character:FindFirstChildOfClass("Tool")
+	local key=tool and tool:GetAttribute("FarmClearingTool")
+	local definition=clearingTools[key]
+	if not definition or (p:GetAttribute(key) or 0)<=0 then return end
+	local tile=cropActionTile(runtime,character,targetId)
+	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
+	if not id then return end
+	local cropKey=tostring(id)
+	local data=runtime.Data
+	local entry=data.Crops[cropKey]
+	local crop=entry and Catalog.Crops[entry.Kind]
+	if not crop then return end
+	if definition.Kind=="Machete" and crop.Category~="Grains" and crop.Category~="Bushes" then return end
+	if definition.Kind=="Axe" and crop.Category~="Saplings" then return end
+	local uses=crop.Category=="Bushes" and 2 or 1
+	local remaining=p:GetAttribute(key) or 0
+	if remaining<uses then return "Your machete needs 2 uses to clear a bush." end
+	if runtime.ReservedPlots[id] then return "Your farmer is working on that crop." end
+	for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
+		if not Plots.Owns(data,index) then return "You need to own the whole crop field first." end
+	end
+	Visual.Clearing(runtime,id)
+	if data.FarmerPlots[cropKey] then assign(runtime,id,false) end
+	data.Crops[cropKey]=nil
+	for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
+		runtime.Occupied[index]=nil
+		local square=cell(runtime,index)
+		square:SetAttribute("PlantOccupied",nil)
+		square:SetAttribute("CropAnchor",nil)
+		Market.WetPlot(square,nil)
+		paint(runtime,index,"Dirt")
+	end
+	renderCrop(runtime,id,nil)
+	p:SetAttribute(key,remaining-uses)
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return crop.Produce.." cleared."
 end
 
 function Farms.Take(p,id)

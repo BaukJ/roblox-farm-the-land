@@ -159,7 +159,7 @@ local farmTalkers=setmetatable({},{__mode="k"})
 local farmJobId=0
 local farmRouteRadius=52
 local farmRouteGroundY=-.12
-local farmRouteSpeed=7.2
+local farmRouteSpeed=5.76
 local farmTemplate
 local farmJob
 local activeFarmSnowfalls={}
@@ -280,6 +280,9 @@ function Service.BuySnowfall(player,targetUserId)
 			return
 		end
 		job.Applied=true
+		if targetPlayer~=player then
+			remotes.Feedback:FireClient(targetPlayer,"Snowfall brought for you by "..player.DisplayName..".")
+		end
 		job.SnowfallStartedAt=job.StartedAt+farmTravelSeconds
 		job.SnowfallUntil=snowfallUntil
 		activeFarmSnowfalls[targetPlayer.UserId]=farmJobPayload(job)

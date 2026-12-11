@@ -109,13 +109,18 @@ local farm={
  FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},
  -- Every can a player can carry, including ones sold outside the Items stall.
  FarmWateringBagOrder={"WateringCanUses","LargeWateringCanUses","ChristmasWateringCanUses"},
+ FarmClearingToolOrder={"MacheteUses","AxeUses"},
+ FarmClearingTools={
+  MacheteUses={Name="Machete",Kind="Machete",Gems=100,Uses=10,Icon="FarmClearingTool",Note="Used to clear grain and bush crops. Clearing a bush takes 2 uses."},
+  AxeUses={Name="Axe",Kind="Axe",Gems=250,Uses=10,Icon="FarmClearingTool",Note="Used only to clear tree crops. Each tree takes 1 use."},
+ },
  FarmWateringCans={
   WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
   LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=50,Multiplier=1.6,Duration=120,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Droplets",Aura="75CAF2",Form="Reservoir"},
   ChristmasWateringCanUses={Name="Christmas Watering Can",CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body="F2F5F8",Trim="C9283A",Water={"FFFFFF","EEF6FF","DCEAF7"},GroundEffect="Snow",Snow=true},
  },
  -- Jingles the Elf's seasonal shop, paid in candy canes.
-	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=10,Duration=300,GrowthMultiplier=2,SaluteSeconds=.8},
+	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=12,Duration=300,GrowthMultiplier=2,SaluteSeconds=.8},
  SuperBoost={CandyCanes=200,Duration=120,SpeedMultiplier=2},
  JinglesRange=14,
  JinglesOffers={

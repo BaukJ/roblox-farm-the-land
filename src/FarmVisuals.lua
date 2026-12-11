@@ -175,6 +175,26 @@ function World.Harvest(farm,id)
 	end
 end
 
+function World.Clearing(farm,id)
+	local model=farm.Models[id]
+	if not model then return end
+	local center=model.PrimaryPart and model.PrimaryPart.Position or World.Position(farm,id)
+	local pivot=Vector3.new(center.X,World.Position(farm,id).Y,center.Z)
+	local pieces={}
+	for _,node in model:GetDescendants() do
+		if not node:IsA("BasePart") or node.Name=="Anchor" or node.Transparency>=1 then continue end
+		if #pieces>=180 then break end
+		local shape=node:IsA("Part") and node.Shape.Name or "Block"
+		table.insert(pieces,{node.CFrame,node.Size,node.Color,shape,node:GetAttribute("FruitGroup") or 1,node:GetAttribute("FruitPivot") or pivot})
+	end
+	for _,viewer in game.Players:GetPlayers() do
+		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position-center).Magnitude<65 then
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,"Cleared")
+		end
+	end
+end
+
 function World.Assignment(tile,assigned)
 	tile:SetAttribute("FarmerAssigned",assigned or nil)
 	local old=tile:FindFirstChild("FarmerOutline")

@@ -37,7 +37,7 @@ local entryTextLimit=Instance.new("UITextSizeConstraint",entry)
 entryTextLimit.MinTextSize=9
 entryTextLimit.MaxTextSize=13
 entry:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
-local badge=UI.Text(entry,"",UDim2.fromOffset(18,18),UDim2.new(1,-13,0,-4),11)
+local badge=UI.Text(entry,"",UDim2.fromOffset(18,18),UDim2.new(1,-2,0,-2),11)
 badge.Name="ActiveCount"
 badge.AnchorPoint=Vector2.new(1,0)
 badge.BackgroundTransparency=0
@@ -511,7 +511,6 @@ UI.Responsive(gui,function(_,viewport)
 	local gemPosition=hud.CashPosition-UDim2.new(gemSize.X.Scale,gemSize.X.Offset+4,0,0)
 	entry.Position=gemPosition+UDim2.fromOffset(0,28)
 	entry.Size=UDim2.new(gemSize.X.Scale,gemSize.X.Offset,0,25)
-	badge.Position=UDim2.new(1,-3,0,-4)
 	local width,height
 	if narrow then
 		local maxWidth=short and 520 or viewport.X<600 and 380 or 720
@@ -539,6 +538,7 @@ UI.Responsive(gui,function(_,viewport)
 	scroll.Position=UDim2.fromOffset(16,56)
 	scroll.Size=UDim2.new(1,-32,1,-(short and 182 or 220))
 	for _,cell in cards do
+		if not cell.Item then continue end
 		local cardHeight=cell.Item.Kind=="Timed" and (short and 102 or 119) or (short and 80 or 94)
 		cell.Row.Size=UDim2.new(1,-8,0,cardHeight)
 		cell.Icon.Size=UDim2.fromOffset(short and 52 or narrow and 58 or 64,short and 52 or narrow and 58 or 64)

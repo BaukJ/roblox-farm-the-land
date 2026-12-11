@@ -46,6 +46,7 @@ Instance.new("UICorner",panel).CornerRadius=UDim.new(0,12)
 local panelLimit=Instance.new("UISizeConstraint",panel)
 panelLimit.MinSize=Vector2.new(310,280)
 panelLimit.MaxSize=Vector2.new(760,640)
+local viewportSize=Vector2.new(800,600)
 
 local title=UI.Text(panel,"FARM ENTRANCE",UDim2.new(1,-70,0,30),UDim2.fromOffset(16,10),21)
 title.Font=Enum.Font.GothamBold
@@ -510,6 +511,19 @@ end
 refresh=function()
 	if not isOpen then return end
 	local lockedSecond=targetSlot=="Second" and player:GetAttribute("FarmSecondGateUnlocked")~=true
+	if lockedSecond then
+		panelLimit.MinSize=Vector2.new(300,230)
+		panelLimit.MaxSize=Vector2.new(420,260)
+		panel.Size=UDim2.fromOffset(math.min(420,math.max(300,viewportSize.X-32)),math.min(260,math.max(230,viewportSize.Y-40)))
+		unlockMessage.Position=UDim2.fromOffset(20,58);unlockMessage.Size=UDim2.new(1,-40,0,46)
+		unlockMessage.TextSize=18
+		unlockPrice.Position=UDim2.fromOffset(20,112);unlockPrice.Size=UDim2.new(1,-40,0,30)
+		unlockButton.Position=UDim2.fromOffset(30,165);unlockButton.Size=UDim2.new(1,-60,0,44)
+	else
+		panelLimit.MinSize=Vector2.new(310,280)
+		panelLimit.MaxSize=Vector2.new(760,640)
+		panel.Size=UDim2.new(.94,0,.86,0)
+	end
 	title.Text=targetSlot=="Second" and "SECOND GATE" or "FARM ENTRANCE"
 	for _,item in {description,tabs,current,body} do item.Visible=not lockedSecond end
 	unlockMessage.Visible=lockedSecond
@@ -621,7 +635,14 @@ player:GetAttributeChangedSignal("FarmCandyCanesEarned"):Connect(function()
 end)
 updatePrompts()
 UI.Responsive(gui,function(small,viewport)
-	panel.Size=UDim2.new(.96,0,.96,0)
+	viewportSize=viewport
+	if targetSlot=="Second" and player:GetAttribute("FarmSecondGateUnlocked")~=true then
+		panelLimit.MinSize=Vector2.new(300,230)
+		panelLimit.MaxSize=Vector2.new(420,260)
+		panel.Size=UDim2.fromOffset(math.min(420,math.max(300,viewport.X-32)),math.min(260,math.max(230,viewport.Y-40)))
+	else
+		panel.Size=UDim2.new(.94,0,.86,0)
+	end
 	description.TextSize=small and 11 or 13
 	title.TextSize=small and 17 or 21
 	infoTitle.TextSize=small and 16 or 19
