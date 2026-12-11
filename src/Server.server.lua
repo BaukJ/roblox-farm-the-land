@@ -335,11 +335,10 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   local reason=Santa.Claim(player,a)
   if reason and player.Parent then feedback:FireClient(player,reason,"SantaGift",{Phase="Error",Year=a}) end
 	elseif action=="SantaSnowfall" then
-		local reason=Santa.BuySnowfall(player)
+		local reason=Santa.BuySnowfall(player,a)
 		if reason and player.Parent then feedback:FireClient(player,reason,"SantaFarm",{Phase="Error",Balance=player:GetAttribute("CandyCanes") or 0}) end
 	elseif action=="SantaFarmTalk" then Santa.TalkFarm(player)
 	elseif action=="SantaFarmClose" then Santa.CloseFarm(player)
-	elseif action=="SantaFarmArrived" then Santa.Arrived(player,a)
  elseif action=="Setting" then
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)

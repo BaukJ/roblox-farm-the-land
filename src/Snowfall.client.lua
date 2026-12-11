@@ -10,8 +10,8 @@ local RATE,RADIUS,DROP,SPEED,REST,FADE,MAX=20,90,30,5,10,3,2000
 local ALPHA=.3
 local COVER=60 -- an overhead surface this close to the camera means the camera is indoors or underground
 -- Ground snow: CELL-stud squares within GROUND_RADIUS of the camera each hold PER_CELL balls at fixed positions, so the
--- same patch looks the same when the player returns. About 4,900 balls exist at once, however large the map is.
-local CELL,GROUND_RADIUS,KEEP,PER_CELL,CELLS_PER_FRAME=8,100,112,10,24
+-- same patch looks the same when the player returns. About 2,000 balls exist at once, however large the map is.
+local CELL,GROUND_RADIUS,KEEP,PER_CELL,CELLS_PER_FRAME=8,100,112,4,24
 
 local folder=Instance.new('Folder');folder.Name='Local snowfall';folder.Parent=workspace
 local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Exclude;params.RespectCanCollide=true
