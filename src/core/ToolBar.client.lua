@@ -68,6 +68,11 @@ local function info(key)
   return can.Name,"WateringCan",nil,remaining/maximum,key
  end
  if key=="TeleportCrystals" then return "Orb ×"..(player:GetAttribute(key) or 0),"TeleportCrystal",nil,Rules.OrbCharges(player)/3 end
+ local clearing=Config.Features.Crops and Config.FarmClearingTools[key]
+ if clearing then
+  local uses=player:GetAttribute(key) or 0
+  return clearing.Name.." ×"..math.ceil(uses/clearing.Uses),"FarmClearingTool",Color3.fromRGB(197,207,211),uses>0 and ((uses-1)%clearing.Uses+1)/clearing.Uses or 0,clearing.Kind
+ end
  local kind=key:match("^PickaxeStack:(.+)$");local d=kind and Config.Pickaxes[kind]
  local stack=d and Rules.PickaxeStack(player,kind)
  if stack and stack.Count>0 then return d.Name.." ×"..stack.Count,"Pickaxe",d.Color,stack.Remaining/stack.Max,kind end
@@ -88,6 +93,8 @@ local function toolKey(tool)
  if tool:GetAttribute("EnergyDrinkTool") then return "EnergyDrinks" end
  local can=tool:GetAttribute("WateringCanTool")
  if can then return can end
+ local clearing=tool:GetAttribute("FarmClearingTool")
+ if clearing then return clearing end
  if tool:GetAttribute("TeleportCrystalTool") then return "TeleportCrystals" end
 end
 local function findTool(key)

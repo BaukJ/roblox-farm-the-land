@@ -97,6 +97,7 @@ function Codec.Capture(player)
  data.Snowballs=player:GetAttribute("Snowballs") or 0
  if Config.Features.Crops then
   for key in Config.FarmWateringCans do data[key]=player:GetAttribute(key) or 0 end
+  for key in Config.FarmClearingTools do data[key]=player:GetAttribute(key) or 0 end
   data.CandyCanes=player:GetAttribute("CandyCanes") or 0
   data.SuperBoosts=player:GetAttribute("SuperBoosts") or 0
   data.JinglesMet=player:GetAttribute("JinglesMet")==true
@@ -234,6 +235,7 @@ function Codec.Apply(player,data)
  player:SetAttribute("CocoaOneSip",math.min(count(data.CocoaOneSip),count(data.HotChocolates)))
  if Config.Features.Crops then
   for key in Config.FarmWateringCans do player:SetAttribute(key,count(data[key])) end
+  for key in Config.FarmClearingTools do player:SetAttribute(key,count(data[key])) end
   player:SetAttribute("CandyCanes",count(data.CandyCanes,1e15))
   player:SetAttribute("SuperBoosts",count(data.SuperBoosts))
   player:SetAttribute("JinglesMet",data.JinglesMet==true)

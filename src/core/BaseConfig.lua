@@ -14,6 +14,8 @@ local Config = {
  Bread={Price=20,RequiredLevel=3,Duration=60,RecoveryMultiplier=2},
  MinerSlots={Clay=2,Copper=1,Coal=1},
  Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.2, MiningRange=13, ShopRange=7, SpotRange=8,
+ -- Optional farm clearing tools are enabled only by crop-based games that configure them.
+ FarmClearingToolOrder={},FarmClearingTools={},
  -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
  SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
  OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},

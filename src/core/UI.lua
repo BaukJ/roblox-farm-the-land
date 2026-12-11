@@ -463,6 +463,10 @@ function UI.Preview(parent,kind,color,variant)
   require(script.Parent.WateringCanModel).Build(viewport,can.PreviewScale,true,can)
   camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.75,4.5),Vector3.new(.12,.06,0))
   camera.FieldOfView=32
+ elseif kind=="FarmClearingTool" then
+  local model=Instance.new("Model",viewport)
+  require(script.Parent.FarmClearingToolModel).Build(model,variant or "Machete")
+  fitPreview(model,Vector3.new(.3,.18,1).Unit)
  elseif kind=="FarmGrainHead" then
   local crop=require(script.Parent.FarmCatalog).Crops[variant]
   local model=Instance.new("Model",viewport)

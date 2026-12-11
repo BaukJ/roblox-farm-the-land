@@ -16,6 +16,7 @@
   "EventClock",
   "EventSchedule",
   "FarmCatalog",
+  "FarmClearingToolModel",
   "ForestRules",
   "GrainModel",
   "HotChocolateModel",

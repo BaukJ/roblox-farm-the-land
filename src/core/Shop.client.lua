@@ -136,7 +136,7 @@ local function updateHeader()
  balances.Position=UDim2.fromOffset(inset,28);balances.Size=UDim2.new(1,-inset-(warehousePage and 140 or 64),0,18)
  if mode then
   local wallet=UI.WalletText(farmMode and FarmCatalog.FormatCoins(cash.Value) or compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
-  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and (itemPage=="WateringCans" and "WATERING CANS" or itemPage=="Food" and "FOOD" or "ITEMS") or mode=="Sell" and "SELL" or mode=="Jingles" and "JINGLES' SHOP") or titles[mode] or mode
+  title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and (itemPage=="WateringCans" and "WATERING CANS" or itemPage=="Food" and "FOOD" or itemPage=="Clearing" and "CLEARING" or "ITEMS") or mode=="Sell" and "SELL" or mode=="Jingles" and "JINGLES' SHOP") or titles[mode] or mode
   if farmMode and mode=="Jingles" then wallet=FarmView.CandyCanes(player:GetAttribute("CandyCanes") or 0) end
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
@@ -209,7 +209,9 @@ local function showCropDetails(crop,fromShop,equipmentKey)
  if cropDetails then return end
  panel.Interactable=false
  local buy=fromShop and function()
-  if crop then request("FarmSeed",crop.Id) else request("BuyWateringCan",equipmentKey) end
+  if crop then request("FarmSeed",crop.Id)
+  elseif Config.FarmClearingTools[equipmentKey] then request("BuyFarmClearingTool",equipmentKey)
+  else request("BuyWateringCan",equipmentKey) end
  end or nil
  cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails,nil,equipmentKey)
 end
@@ -342,11 +344,11 @@ local function drawUpgrades(page)
  local warehousePage=mode=="WarehouseUpgrades"
  if farmMode and mode=="Items" and not itemPage then
   local grid=tileGrid(146)
-  for index,entry in {{"WateringCans","Watering Cans","WateringCan"},{"Food","Food","Bread"}} do
-   local pageId,label,icon=entry[1],entry[2],entry[3]
+  for index,entry in {{"WateringCans","Watering Cans","WateringCan"},{"Food","Food","Bread"},{"Clearing","Clearing","FarmClearingTool","Machete"}} do
+   local pageId,label,icon,variant=entry[1],entry[2],entry[3],entry[4]
    local row,text,cost=tile(grid,"ItemCategory_"..pageId,icon,Color3.fromRGB(62,119,102),function()
     itemPage=pageId;body.CanvasPosition=Vector2.zero;render()
-   end)
+   end,variant)
    row.LayoutOrder=index
    text.Text=label;cost.Text=""
   end
@@ -360,6 +362,20 @@ local function drawUpgrades(page)
  end
  local itemShop=farmMode and mode=="Items" or not farmMode and mode=="Upgrades"
  local grid=tileGrid(itemShop and 146 or mode=="Temple" and 120 or 100)
+ if farmMode and mode=="Items" and itemPage=="Clearing" then
+  for index,key in Config.FarmClearingToolOrder do
+   local tool=Config.FarmClearingTools[key]
+   local row,label,cost=tile(grid,"Buy"..tool.Kind,tool.Icon,nil,function() request("BuyFarmClearingTool",key) end,tool.Kind)
+   label.Text=tool.Name
+   row.LayoutOrder=-201+index
+   FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
+   watch(function()
+    local short=(player:GetAttribute("Gems") or 0)<tool.Gems
+    cost.Text=UI.GemText(tostring(tool.Gems),short)
+    UI.Affordability(row,cost,not short and Rules.BagUsed(player)<Progression.Capacity(player))
+   end)
+  end
+ end
  if farmMode and mode=="Items" and itemPage=="WateringCans" then
   for index,key in Config.FarmWateringOrder do
    local can=Config.FarmWateringCans[key]
@@ -777,6 +793,18 @@ local function drawInventory()
   end
  end
  if farmMode then
+  for _,key in Config.FarmClearingToolOrder do
+   local tool=Config.FarmClearingTools[key]
+   local uses=player:GetAttribute(key) or 0
+   if uses>0 then
+    local remaining=(uses-1)%tool.Uses+1
+    local card=item(key,tool.Name.." ×"..math.ceil(uses/tool.Uses).."\n"..remaining.."/"..tool.Uses.." uses",tool.Icon,nil,key,function()
+     request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
+    end,tool.Kind)
+    UI.Durability(card,remaining/tool.Uses)
+    FarmView.InfoButton(card,function() showCropDetails(nil,false,key) end)
+   end
+  end
   for _,key in Config.FarmWateringBagOrder do
    local can=Config.FarmWateringCans[key]
    local uses=player:GetAttribute(key) or 0
@@ -1072,6 +1100,11 @@ local equipBelt=Instance.new("BindableEvent");equipBelt.Name="EquipBeltItem";equ
 local openJingles=Instance.new("BindableEvent");openJingles.Name="OpenJinglesShop";openJingles.Parent=gui
 equipBelt.Event:Connect(function(key)
  if typeof(key)~="string" then return end
+ if farmMode and Config.FarmClearingTools[key] then
+  request("FarmEquip",key)
+  if mode=="Inventory" then dismissedShop=nearShop;open(nil) end
+  return
+ end
  if farmMode and Config.FarmWateringCans[key] then
   request("FarmEquip",key)
   if mode=="Inventory" then dismissedShop=nearShop;open(nil) end
@@ -1318,6 +1351,9 @@ for _,item in ipairs(picks:GetChildren()) do item.AttributeChanged:Connect(funct
 picks.ChildAdded:Connect(function(item) item.AttributeChanged:Connect(function() changed(true) end) end)
 player.AttributeChanged:Connect(refresh)
 if farmMode then
+ for _,key in Config.FarmClearingToolOrder do
+  player:GetAttributeChangedSignal(key):Connect(function() changed(true) end)
+ end
  for _,key in Config.FarmWateringBagOrder do
   player:GetAttributeChangedSignal(key):Connect(function() changed(true) end)
  end

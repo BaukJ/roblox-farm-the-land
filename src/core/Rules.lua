@@ -128,6 +128,7 @@ function Rules.BagUsed(player)
  local cans=0
  if Config.Features.Crops then
   for key,can in Config.FarmWateringCans do cans+=math.ceil((player:GetAttribute(key) or 0)/can.Uses) end
+  for key,tool in Config.FarmClearingTools do cans+=math.ceil((player:GetAttribute(key) or 0)/tool.Uses) end
   cans+=player:GetAttribute("SuperBoosts") or 0
  end
  return cans+(player:GetAttribute("SpiderLegs") or 0)+Rules.Count(player:FindFirstChild("FarmBag"))+Rules.Count(player:FindFirstChild("Inventory"))+(picks and #picks:GetChildren() or 0)+(miners and #miners:GetChildren() or 0)+(player:GetAttribute("Torches") or 0)+recoverySupplies+(player:GetAttribute("Snowballs") or 0)+(player:GetAttribute("TeleportCrystals") or 0)+math.ceil((player:GetAttribute("SpannerUses") or 0)/Config.Spanner.Uses)
