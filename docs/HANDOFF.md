@@ -1,3 +1,7 @@
+## 11 December 2026 - Seasonal Santa and farm snowfall
+
+Santa reuses the bundled textured Santa model and appears only while `SnowSeason` is active. He walks the ring outside the central octagon; Talk pauses him and opens a candy-cane offer. A server-validated 1,000-cane purchase sends him to the buyer's farm entrance, where he raises both arms, plays the free Santa “Ho Ho Ho” clip, and applies the Christmas Watering Can's snow ground effect and 3×/5-minute growth boost to every crop that can be watered. Santa returns to his loop afterward. Changed Luau files compile, the design note is updated, and Rojo synchronized the scripts into the open Edit place. Play-mode behavior, model placement, and sound playback remain unverified. No Studio save or publication; the pre-existing dirty `FarmTheLand.rbxlx` and `assets/FarmLandmarks.rbxm` were preserved.
+
 ## 11 December 2026 - Snap farmer journeys to floor surfaces
 
 Before publishing a journey, `FarmWorkers` raycasts its start and route waypoints to the visible walkable surface. Farm plot routes use only marked plot tops, while market and world routes use the farm map. This prevents marker anchors inside floors from creating height changes across flat landings before a staircase. It adds a small batch of raycasts when a route starts, with no per-frame server movement updates or added network replication. Studio visual review and tests have not been run.

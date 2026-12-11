@@ -861,6 +861,46 @@ function Farms.Water(p,targetId)
 	setState(p,runtime)
 end
 
+function Farms.SnowfallTarget(p)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute("ProfileReady")~=true then return end
+	local frame=runtime.Folder:GetAttribute("FarmFrame")
+	if typeof(frame)~="CFrame" then return end
+	return frame*Vector3.new(0,Plots.GroundY,Plots.PathStartZ+2)
+end
+
+function Farms.ApplySnowfall(p)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute("ProfileReady")~=true or Shared:GetAttribute("SnowSeason")~=true then return end
+	local now=workspace:GetServerTimeNow()
+	local key="ChristmasWateringCanUses"
+	local watered=0
+	for cropKey,entry in runtime.Data.Crops do
+		local id=tonumber(cropKey)
+		local crop=Catalog.Crops[entry.Kind]
+		if not id or not crop then continue end
+		if entry.WetAt then
+			local previous=cans[entry.WetSource]
+			if previous then
+				local current=Catalog.CropTime(now,entry.WetAt,previous)
+				if current>=entry.ReadyAt then continue end
+				local elapsed=current-now
+				entry.Started-=elapsed
+				entry.GrowAt-=elapsed
+				entry.ReadyAt-=elapsed
+			end
+			entry.WetAt,entry.WetSource=nil,nil
+		end
+		if Catalog.Water(entry,now,key,cans) then
+			showWet(p,runtime,id,crop,entry)
+			renderCrop(runtime,id,entry)
+			watered+=1
+		end
+	end
+	setState(p,runtime)
+	return watered
+end
+
 local function timeMultiplier(rank)
 	return math.max(.5,1-.05*math.clamp(rank or 0,0,10))
 end

@@ -7,6 +7,9 @@ local Rules=require(remotes.Rules)
 local Profiles=require(script.Parent.ProfileStore)
 local Items=require(script.Parent.BagItems)
 local Shop=require(script.Parent.ShopService)
+local Farm=require(script.Parent.FarmService)
+local Config=require(remotes.Config)
+local SnowSeason=require(remotes.SnowSeason)
 
 local Service={}
 local range=12
@@ -150,6 +153,282 @@ function Service.Start(scene,winter)
    end
   end
  end)
+end
+
+local farmSanta
+local farmPrompt
+local farmTorso
+local farmTalker
+local farmJob
+local farmRouteIndex=1
+local farmRoute={}
+local farmOffsets={}
+local farmShoulders={}
+local farmHips={}
+local farmFootOffset=0
+local farmMap
+local lastFarmPose=CFrame.new()
+local farmSoundId="rbxassetid://138079767"
+local farmWalkSpeed=7.2
+local function inSnowSeason()
+	return SnowSeason.Active(Clock.Now()) and remotes:GetAttribute("SnowSeason")==true
+end
+
+local function farmNear(player)
+	if not farmTorso or not player or player:GetAttribute("ProfileReady")~=true or player:GetAttribute("Teleporting") then return false end
+	local character=player.Character
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	return root~=nil and humanoid~=nil and humanoid.Health>0 and (root.Position-farmTorso.Position).Magnitude<=14
+end
+
+local function farmSend(player,phase,message)
+	if player and player.Parent then
+		remotes.Feedback:FireClient(player,message or "","SantaFarm",{
+			Phase=phase,Balance=player:GetAttribute("CandyCanes") or 0,Price=Config.SantaSnowfall.CandyCanes,
+		})
+	end
+end
+
+local function ringPoint(index)
+	return farmRoute[(index-1)%#farmRoute+1]
+end
+
+local function farmGroundPosition()
+	return Vector3.new(farmTorso.Position.X,farmTorso.Position.Y+farmFootOffset,farmTorso.Position.Z)
+end
+
+local function closestRing(position)
+	local closest,distance=1,math.huge
+	for index,point in farmRoute do
+		local candidate=Vector3.new(point.X,position.Y,point.Z)
+		local current=(candidate-position).Magnitude
+		if current<distance then closest,distance=index,current end
+	end
+	return closest
+end
+
+local function drawFarmSanta(position,direction,elapsed,raise)
+	local flat=Vector3.new(direction.X,0,direction.Z)
+	if flat.Magnitude<.01 then flat=lastFarmPose.LookVector else flat=flat.Unit end
+	local walking=flat.Magnitude>.01 and farmTalker==nil and not raise
+	local stride=walking and math.sin(elapsed*math.pi*3.1)*.43 or 0
+	local bob=walking and math.abs(math.sin(elapsed*math.pi*3.1))*.09 or 0
+	local torsoPosition=Vector3.new(position.X,position.Y-farmFootOffset+bob,position.Z)
+	local torsoFrame=CFrame.lookAt(torsoPosition,torsoPosition+flat)
+	lastFarmPose=torsoFrame
+	farmSanta:PivotTo(torsoFrame)
+	farmTorso.CFrame=torsoFrame
+	for part,offset in farmOffsets do
+		if part==farmTorso or not part.Parent then continue end
+		if farmShoulders[part] then
+			local shoulder=farmShoulders[part]
+			local lift=raise and shoulder.Sign*(1.92*raise) or 0
+			local swing=walking and -shoulder.Sign*stride*.54 or 0
+			part.CFrame=torsoFrame*CFrame.new(shoulder.Position)*CFrame.Angles(swing,0,lift)*shoulder.ToPart
+		elseif farmHips[part] then
+			local hip=farmHips[part]
+			local swing=walking and hip.Sign*stride or 0
+			part.CFrame=torsoFrame*CFrame.new(hip.Position)*CFrame.Angles(swing,0,0)*hip.ToPart
+		else
+			part.CFrame=torsoFrame*offset
+		end
+	end
+end
+
+local function visibleFarmSanta(visible)
+	if not farmSanta then return end
+	if visible then
+		if farmSanta.Parent~=farmMap then farmSanta.Parent=farmMap end
+		farmPrompt.Enabled=farmTalker==nil and farmJob==nil
+	else
+		farmPrompt.Enabled=false
+		if farmTalker then farmSend(farmTalker,"Close") end
+		farmTalker=nil
+		if farmJob and farmJob.Player.Parent then
+			farmJob.Player:SetAttribute("CandyCanes",(farmJob.Player:GetAttribute("CandyCanes") or 0)+farmJob.Price)
+			farmSend(farmJob.Player,"Error","Santa has gone home. Your candy canes were returned.")
+			task.spawn(Profiles.Save,farmJob.Player,false)
+		end
+		farmJob=nil
+		farmSanta.Parent=game.ServerStorage
+	end
+end
+
+function Service.CloseFarm(player)
+	if farmTalker~=player or farmJob then return end
+	farmTalker=nil
+	farmSend(player,"Close")
+	if farmPrompt then farmPrompt.Enabled=inSnowSeason() end
+end
+
+function Service.BuySnowfall(player)
+	local price=Config.SantaSnowfall.CandyCanes
+	if not inSnowSeason() then return "Santa only visits when the snow is here." end
+	if farmTalker~=player or not farmNear(player) then return "Talk to Santa before ordering a snowfall." end
+	if farmJob then return "Santa is already on his way to a farm." end
+	local target=Farm.SnowfallTarget(player)
+	if not target then return "Your farm is still loading." end
+	local balance=player:GetAttribute("CandyCanes") or 0
+	if balance<price then return "You need "..price.." candy canes for a snowfall." end
+	player:SetAttribute("CandyCanes",balance-price)
+	farmPrompt.Enabled=false
+	local current=closestRing(farmTorso.Position)
+	local destination=closestRing(target)
+	local forward=(destination-current)%#farmRoute
+	local backward=(current-destination)%#farmRoute
+	local step=forward<=backward and 1 or -1
+	local distance=math.min(forward,backward)
+	local points={}
+	for offset=1,distance do table.insert(points,ringPoint(current+step*offset)) end
+	table.insert(points,target)
+	farmJob={Player=player,Target=target,Points=points,Next=1,Price=price,Stage="Travel",Paid=true}
+	farmSend(player,"Traveling")
+	task.spawn(Profiles.Save,player,false)
+	return nil
+end
+
+function Service.StartFarm(map)
+	if farmSanta then return end
+	local scene=game.ServerStorage:FindFirstChild("Santa and sleigh")
+	local source=scene and scene:FindFirstChild("Santa Claus")
+	if not source or not source:IsA("Model") then
+		warn("Santa: missing the bundled Santa Claus model.")
+		return
+	end
+	farmMap=map
+	farmSanta=source:Clone()
+	farmSanta.Name="Farm Santa"
+	farmTorso=farmSanta:FindFirstChild("Torso")
+	if not farmTorso then farmSanta:Destroy();farmSanta=nil;return end
+	farmSanta.PrimaryPart=farmTorso
+	local pivot=farmTorso.CFrame
+	local bounds,size=farmSanta:GetBoundingBox()
+	farmFootOffset=(bounds.Position.Y-size.Y/2)-pivot.Position.Y
+	for _,item in farmSanta:GetDescendants() do
+		if item:IsA("BasePart") then
+			farmOffsets[item]=pivot:ToObjectSpace(item.CFrame)
+			item.Anchored=true;item.CanCollide=false;item.CanTouch=false
+		elseif item:IsA("JointInstance") or item:IsA("WeldConstraint") then
+			item:Destroy()
+		end
+	end
+	for _,entry in {{"Left Arm",-1,true},{"Right Arm",1,true},{"Left Leg",-1,false},{"Right Leg",1,false}} do
+		local part=farmSanta:FindFirstChild(entry[1])
+		if part and farmOffsets[part] then
+			local isArm=entry[3]
+			local joint=Vector3.new(entry[2]*(isArm and farmTorso.Size.X/2 or farmTorso.Size.X/4),isArm and farmTorso.Size.Y/4 or -farmTorso.Size.Y/2,0)
+			local pose={Position=joint,ToPart=CFrame.new(joint):ToObjectSpace(farmOffsets[part]),Sign=entry[2]}
+			if isArm then farmShoulders[part]=pose else farmHips[part]=pose end
+		end
+	end
+	farmPrompt=Instance.new("ProximityPrompt")
+	farmPrompt.Name="TalkToSanta"
+	farmPrompt.ActionText="Talk"
+	farmPrompt.ObjectText="Santa Claus"
+	farmPrompt.MaxActivationDistance=10
+	farmPrompt.RequiresLineOfSight=false
+	farmPrompt.HoldDuration=0
+	farmPrompt.Parent=farmTorso
+	farmPrompt.Triggered:Connect(function(player)
+		if not inSnowSeason() or not farmNear(player) then return end
+		if farmJob or farmTalker then
+			farmSend(player,"Error","Santa is helping another farmer right now.")
+			return
+		end
+		farmTalker=player
+		farmPrompt.Enabled=false
+		farmSend(player,"Open")
+	end)
+	farmSanta.Parent=game.ServerStorage
+	local radius,points=52,16
+	for index=1,points do
+		local angle=(index-1)*math.pi*2/points
+		farmRoute[index]=Vector3.new(math.cos(angle)*radius,0,math.sin(angle)*radius)
+	end
+	local sound=Instance.new("Sound")
+	sound.Name="Santa Ho Ho Ho"
+	sound.SoundId=farmSoundId
+	sound.Volume=.8
+	sound.RollOffMinDistance=8
+	sound.RollOffMaxDistance=100
+	sound.Parent=farmTorso
+	remotes:GetAttributeChangedSignal("SnowSeason"):Connect(function()
+		visibleFarmSanta(inSnowSeason())
+	end)
+	visibleFarmSanta(inSnowSeason())
+	local last=ringPoint(farmRouteIndex)
+	drawFarmSanta(last,Vector3.new(1,0,0),0,0)
+	task.spawn(function()
+		local elapsed=0
+		while task.wait(.05) do
+			if not inSnowSeason() then
+				visibleFarmSanta(false)
+				continue
+			end
+			visibleFarmSanta(true)
+			elapsed+=.05
+			if farmJob then
+				local job=farmJob
+				if job.Player.Parent==nil then
+					farmJob=nil
+					continue
+				end
+				if job.Stage=="Travel" then
+					local target=job.Points and job.Points[job.Next] or job.Target
+					local current=farmGroundPosition()
+					local offset=target-current
+					if offset.Magnitude<=farmWalkSpeed*.05 then
+						drawFarmSanta(target,offset,elapsed,0)
+						if job.Points and job.Next<#job.Points then job.Next+=1 else
+							job.Stage="Salute";job.SaluteAt=os.clock()
+							farmSanta:FindFirstChild("Santa Ho Ho Ho",true):Play()
+						end
+					else
+						local delta=offset.Unit*farmWalkSpeed*.05
+						last=current+delta
+						drawFarmSanta(last,offset,elapsed,0)
+					end
+				elseif job.Stage=="Salute" then
+					local alpha=math.clamp((os.clock()-job.SaluteAt)/.35,0,1)
+					drawFarmSanta(farmGroundPosition(),lastFarmPose.LookVector,elapsed,alpha)
+					if os.clock()-job.SaluteAt>=2.35 then
+						local watered=Farm.ApplySnowfall(job.Player)
+						if watered==nil then
+							job.Player:SetAttribute("CandyCanes",(job.Player:GetAttribute("CandyCanes") or 0)+job.Price)
+							farmSend(job.Player,"Error","Your farm is unavailable. Your candy canes were returned.")
+							task.spawn(Profiles.Save,job.Player,false)
+						else
+							task.spawn(Profiles.Save,job.Player,false)
+							farmSend(job.Player,"Complete","Ho ho ho! Snowfall is watering crops across your field.")
+							task.delay(3,function() if job.Player.Parent then farmSend(job.Player,"Close") end end)
+						end
+						farmTalker=nil
+						farmPrompt.Enabled=true
+						farmRouteIndex=closestRing(farmGroundPosition())
+						farmJob=nil
+					end
+				end
+			elseif farmTalker then
+				if not farmNear(farmTalker) then
+					local player=farmTalker;farmTalker=nil;farmSend(player,"Close");farmPrompt.Enabled=true
+				end
+				drawFarmSanta(farmGroundPosition(),lastFarmPose.LookVector,elapsed,0)
+			else
+				local target=ringPoint(farmRouteIndex)
+				local current=farmGroundPosition()
+				local offset=target-current
+				if offset.Magnitude<=farmWalkSpeed*.05 then
+					farmRouteIndex=farmRouteIndex%#farmRoute+1
+					target=ringPoint(farmRouteIndex)
+					offset=target-current
+				end
+				local delta=offset.Unit*math.min(farmWalkSpeed*.05,offset.Magnitude)
+				last=current+delta
+				drawFarmSanta(last,offset,elapsed,0)
+			end
+		end
+	end)
 end
 
 return Service
