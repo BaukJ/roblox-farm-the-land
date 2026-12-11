@@ -1,0 +1,140 @@
+local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
+
+local player=Players.LocalPlayer
+local renderKey="FarmSanta_"..player.UserId
+local sourceModel
+local visualModel
+local sourceTorso
+local visualTorso
+local savedParts={}
+local savedDecals={}
+local sourceSound
+local soundConnection
+local ancestryConnection
+local previousFrame
+local targetFrame
+local sampleAt=0
+local sampleInterval=1/20
+local saluteBlend=0
+local limbs={}
+
+local function restoreSource()
+	for part,transparency in savedParts do
+		if part.Parent then part.LocalTransparencyModifier=transparency end
+	end
+	for decal,transparency in savedDecals do
+		if decal.Parent then decal.Transparency=transparency end
+	end
+	if sourceSound and sourceSound.Parent then sourceSound.Volume=sourceSound:GetAttribute("FarmSantaSavedVolume") or .8 end
+end
+
+local function clear()
+	RunService:UnbindFromRenderStep(renderKey)
+	if soundConnection then soundConnection:Disconnect();soundConnection=nil end
+	if ancestryConnection then ancestryConnection:Disconnect();ancestryConnection=nil end
+	if visualModel then visualModel:Destroy();visualModel=nil end
+	restoreSource()
+	sourceModel=nil;sourceTorso=nil;visualTorso=nil;sourceSound=nil
+	previousFrame=nil;targetFrame=nil;saluteBlend=0;table.clear(limbs)
+	table.clear(savedParts);table.clear(savedDecals)
+end
+
+local function hideSource(model)
+	for _,item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			savedParts[item]=item.LocalTransparencyModifier
+			item.LocalTransparencyModifier=1
+		elseif item:IsA("Decal") or item:IsA("Texture") then
+			savedDecals[item]=item.Transparency
+			item.Transparency=1
+		end
+	end
+	local sound=model:FindFirstChild("Santa Ho Ho Ho",true)
+	if sound and sound:IsA("Sound") then
+		sourceSound=sound
+		sound:SetAttribute("FarmSantaSavedVolume",sound.Volume)
+		sound.Volume=0
+	end
+end
+
+local function bindModel(model)
+	if sourceModel==model or not model:IsA("Model") or not model:IsDescendantOf(workspace) then return end
+	clear()
+	local torso=model:FindFirstChild("Torso")
+	if not torso or not torso:IsA("BasePart") then return end
+	local clone=model:Clone()
+	local cloneTorso=clone:FindFirstChild("Torso")
+	if not cloneTorso then clone:Destroy();return end
+	clone.Name="Local Farm Santa"
+	clone.PrimaryPart=cloneTorso
+	for _,item in clone:GetDescendants() do
+		if item:IsA("BasePart") then
+			item.Anchored=true;item.CanCollide=false;item.CanTouch=false;item.CanQuery=false
+		elseif item:IsA("ProximityPrompt") then
+			item.Enabled=false
+		end
+	end
+	clone.Parent=workspace
+	sourceModel=model;sourceTorso=torso;visualModel=clone;visualTorso=cloneTorso
+	local initial=torso.CFrame
+	for _,entry in {{"Left Arm",-1,true},{"Right Arm",1,true},{"Left Leg",-1,false},{"Right Leg",1,false}} do
+		local part=clone:FindFirstChild(entry[1])
+		if part and part:IsA("BasePart") then
+			local isArm=entry[3]
+			local joint=Vector3.new(entry[2]*(isArm and torso.Size.X/2 or torso.Size.X/4),isArm and torso.Size.Y/4 or -torso.Size.Y/2,0)
+			local relative=initial:ToObjectSpace(part.CFrame)
+			limbs[part]={Joint=joint,Offset=CFrame.new(joint):ToObjectSpace(relative),Sign=entry[2],Arm=isArm}
+		end
+	end
+	hideSource(model)
+	local cloneSound=clone:FindFirstChild("Santa Ho Ho Ho",true)
+	if sourceSound and cloneSound and cloneSound:IsA("Sound") then
+		soundConnection=sourceSound.Played:Connect(function()
+			if cloneSound.Parent then cloneSound:Play() end
+		end)
+	end
+	previousFrame=torso.CFrame;targetFrame=previousFrame;sampleAt=os.clock()
+	ancestryConnection=model.AncestryChanged:Connect(function()
+		if not model:IsDescendantOf(workspace) then clear() end
+	end)
+	RunService:BindToRenderStep(renderKey,Enum.RenderPriority.Character.Value+1,function(dt)
+		if not sourceModel or not sourceModel:IsDescendantOf(workspace) or not sourceTorso.Parent or not visualModel.Parent then return end
+		local now=os.clock()
+		local received=sourceTorso.CFrame
+		if received~=targetFrame then
+			local gap=math.clamp(now-sampleAt,1/60,.18)
+			sampleInterval=math.clamp(sampleInterval*.7+gap*.3,1/60,.18)
+			previousFrame=targetFrame;targetFrame=received;sampleAt=now
+		end
+		local alpha=math.clamp((now-sampleAt)/sampleInterval,0,1)
+		local rootFrame=previousFrame:Lerp(targetFrame,alpha)
+		local walking=sourceModel:GetAttribute("SantaWalking")==true
+		local saluting=sourceModel:GetAttribute("SantaSaluting")==true
+		local targetSalute=saluting and 1 or 0
+		saluteBlend+= (targetSalute-saluteBlend)*math.min(1,dt*7)
+		local phase=now*math.pi*3.6
+		local stride=walking and math.sin(phase)*.5 or 0
+		local bob=walking and math.abs(math.sin(phase))*.055 or 0
+		local torsoFrame=rootFrame*CFrame.new(0,bob,0)
+		visualModel:PivotTo(torsoFrame)
+		for part,limb in limbs do
+			local angle
+			if limb.Arm then
+				local swing=walking and -limb.Sign*stride*.55 or 0
+				local lift=-limb.Sign*1.92*saluteBlend
+				angle=CFrame.Angles(swing,0,lift)
+			else
+				angle=CFrame.Angles(stride*limb.Sign,0,0)
+			end
+			part.CFrame=torsoFrame*CFrame.new(limb.Joint)*angle*limb.Offset
+		end
+	end)
+end
+
+workspace.DescendantAdded:Connect(function(item)
+	if item.Name=="Farm Santa" and item:IsA("Model") then bindModel(item) end
+end)
+for _,item in workspace:GetDescendants() do
+	if item.Name=="Farm Santa" and item:IsA("Model") then bindModel(item);break end
+end

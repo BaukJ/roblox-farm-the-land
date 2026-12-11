@@ -212,6 +212,9 @@ local function drawFarmSanta(position,direction,elapsed,raise)
 	local flat=Vector3.new(direction.X,0,direction.Z)
 	if flat.Magnitude<.01 then flat=lastFarmPose.LookVector else flat=flat.Unit end
 	local walking=flat.Magnitude>.01 and farmTalker==nil and not raise
+	if farmSanta:GetAttribute("SantaWalking")~=walking then farmSanta:SetAttribute("SantaWalking",walking) end
+	local saluting=raise>0
+	if farmSanta:GetAttribute("SantaSaluting")~=saluting then farmSanta:SetAttribute("SantaSaluting",saluting) end
 	local stride=walking and math.sin(elapsed*math.pi*3.1)*.43 or 0
 	local bob=walking and math.abs(math.sin(elapsed*math.pi*3.1))*.09 or 0
 	local torsoPosition=Vector3.new(position.X,position.Y-farmFootOffset+bob,position.Z)

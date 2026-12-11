@@ -1,3 +1,7 @@
+## 11 December 2026 - Smooth Santa movement and walk cycle
+
+Santa now has a local visual clone on each client. It interpolates the authoritative model's replicated position and facing on render frames, moves his legs and counter-swings his arms continuously, and blends his salute. The existing server prompt, seasonal gate, candy-cane charge, route and crop snowfall remain server-owned. Changed Luau files compile and source checks pass. Studio was already in Play mode on discovery, so no sync or visual review was attempted to avoid interrupting the active session; the place was not saved or published. Existing dirty place/assets files are preserved.
+
 ## 11 December 2026 - Seasonal Santa and farm snowfall
 
 Santa reuses the bundled textured Santa model and appears only while `SnowSeason` is active. He walks the ring outside the central octagon; Talk pauses him and opens a candy-cane offer. A server-validated 1,000-cane purchase sends him to the buyer's farm entrance, where he raises both arms, plays the free Santa “Ho Ho Ho” clip, and applies the Christmas Watering Can's snow ground effect and 3×/5-minute growth boost to every crop that can be watered. Santa returns to his loop afterward. Changed Luau files compile, the design note is updated, and Rojo synchronized the scripts into the open Edit place. Play-mode behavior, model placement, and sound playback remain unverified. No Studio save or publication; the pre-existing dirty `FarmTheLand.rbxlx` and `assets/FarmLandmarks.rbxm` were preserved.
