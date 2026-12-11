@@ -3,6 +3,7 @@ local Catalog=require(Shared.FarmerCatalog)
 local Plots=require(Shared.FarmPlots)
 local Journey=require(Shared.FarmerJourney)
 local HttpService=game:GetService("HttpService")
+local groundProbe=math.max(2,Plots.Rise(#Plots.Terraces)+.2)
 local Visual=require(script.Parent.FarmVisuals)
 local Workers={}
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
@@ -105,12 +106,47 @@ local function coordinates(point)
 	return {point.X,point.Y,point.Z}
 end
 
+local function groundPosition(runtime,position)
+	if not runtime.WorkerRay then
+		local ray=RaycastParams.new()
+		ray.FilterType=Enum.RaycastFilterType.Include
+		ray.FilterDescendantsInstances={runtime.Map}
+		ray.RespectCanCollide=true
+		runtime.WorkerRay=ray
+
+		local plotRay=RaycastParams.new()
+		plotRay.FilterType=Enum.RaycastFilterType.Include
+		plotRay.RespectCanCollide=true
+		local surfaces={}
+		for _,item in runtime.Folder:GetDescendants() do
+			if item:IsA("BasePart") and item:GetAttribute("PlotTop") then
+				table.insert(surfaces,item)
+			end
+		end
+		plotRay.FilterDescendantsInstances=surfaces
+		runtime.WorkerPlotRay=plotRay
+	end
+
+	local farmFrame=runtime.Folder:GetAttribute("FarmFrame")
+	local farmPosition=farmFrame:PointToObjectSpace(position)
+	local firstPlotZ=Plots.EntryZ
+	local lastPlotZ=firstPlotZ+Plots.Depth*Plots.Size
+	local ray=farmPosition.Z>=firstPlotZ and farmPosition.Z<=lastPlotZ
+		and runtime.WorkerPlotRay or runtime.WorkerRay
+	local hit=workspace:Raycast(position+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,ray)
+	return hit and Vector3.new(position.X,hit.Position.Y,position.Z) or position
+end
+
 local function beginJourney(runtime,worker,id,now)
 	if not worker.Marker then
 		worker.Marker=workerMarker(runtime,worker.Definition,worker.Position)
 	end
+	worker.Position=groundPosition(runtime,worker.Position)
+	worker.Marker.CFrame=CFrame.new(worker.Position)
 	local points={coordinates(worker.Position)}
-	for index=worker.Index,#worker.Route do table.insert(points,coordinates(worker.Route[index])) end
+	for index=worker.Index,#worker.Route do
+		table.insert(points,coordinates(groundPosition(runtime,worker.Route[index])))
+	end
 	worker.Journey=Journey.Build(points)
 	worker.JourneyStartedAt=now
 	worker.JourneySpeed=worker.Definition.Speed*(worker.Destination=="Sell" and .5 or 1)
@@ -408,8 +444,10 @@ end
 function Workers.Arrive(runtime,id,revision,now,harvest,sell,targetValid)
 	local worker=runtime.Workers[id]
 	if not worker or not worker.Route or revision~=worker.JourneyRevision then return false end
-	local endpoint=worker.Route[#worker.Route]
-	if not endpoint then return false end
+	local journey=worker.Journey
+	local endpointData=journey and journey.Points[#journey.Points]
+	if not endpointData then return false end
+	local endpoint=Vector3.new(endpointData[1],endpointData[2],endpointData[3])
 	worker.Position=endpoint
 	worker.Index=#worker.Route+1
 	worker.Stop=worker.Destination
