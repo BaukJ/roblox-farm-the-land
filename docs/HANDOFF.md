@@ -1,5 +1,7 @@
 ## 11 December 2026 - Stop Santa as the local player approaches
 
+Superseded by the local-route implementation below: Santa has no moving Workspace/server marker. Each client clones the static shared Santa template and advances its own smooth circular route; stopping near Santa is entirely local. A paid snowfall sends him down the player's farm path to its base, facing the crop field, then plays the existing “Ho Ho Ho” sound and shows temporary clouds and heavy snowfall across the field. The server validates the seasonal gate, route proximity, candy-cane balance and one-time purchase; arrival applies the existing Christmas Watering Can crop effect. Studio remained in Play during the source change, so Rojo Edit sync and visual Play review are pending.
+
 Santa's client visual pauses when that player's character comes within 12 studs and resumes after they leave a 16-stud buffer from the held local position; movement of the server marker no longer releases the pause. The local copy carries the Talk prompt, while the server checks that the player is near the octagon route and remains authoritative for candy-cane spending and snowfall rewards. During a paid snowfall, Santa keeps walking to the farm. SantaRenderer uses a direct lookup under MiningValley and retries until Santa streams in; gait follows recent torso snapshots. Rojo sync is pending a return to Edit mode so it does not interrupt the active Play session.
 
 ## 11 December 2026 - Smooth Santa movement and walk cycle

@@ -866,7 +866,19 @@ function Farms.SnowfallTarget(p)
 	if not runtime or p:GetAttribute("ProfileReady")~=true then return end
 	local frame=runtime.Folder:GetAttribute("FarmFrame")
 	if typeof(frame)~="CFrame" then return end
-	return frame*Vector3.new(0,Plots.GroundY,Plots.PathStartZ+2)
+	local position=frame:PointToWorldSpace(Vector3.new(0,Plots.GroundY,Plots.PathStartZ+2))
+	local target=CFrame.lookAt(position,position-frame.LookVector)
+	local minX,maxX,maxRow,maxHeight=math.huge,-math.huge,0,Plots.GroundY
+	for _,tile in Plots.Tiles do
+		if tile.Admin then continue end
+		minX=math.min(minX,tile.X);maxX=math.max(maxX,tile.X)
+		maxRow=math.max(maxRow,tile.Row);maxHeight=math.max(maxHeight,tile.Height or Plots.GroundY)
+	end
+	if minX==math.huge or maxRow==0 then return end
+	local localCenter=Vector3.new((minX+maxX)*.5*Plots.Size,maxHeight,Plots.EntryZ+maxRow*Plots.Size*.5)
+	local fieldCenter=frame:PointToWorldSpace(localCenter)
+	local fieldSize=Vector2.new((maxX-minX+1)*Plots.Size,maxRow*Plots.Size)
+	return target,fieldCenter,fieldSize,maxHeight,frame
 end
 
 function Farms.ApplySnowfall(p)

@@ -74,7 +74,7 @@ require(script.Parent.TeleportCrystals).Start()
 require(script.Parent.SnowCover).Start()
 local Jingles=require(script.Parent.JinglesService)
 Jingles.Start()
-Santa.StartFarm(map,Farm)
+Santa.StartFarm()
 
 local assigned={}
 local function setFarmName(farm, text)
@@ -339,6 +339,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
 		if reason and player.Parent then feedback:FireClient(player,reason,"SantaFarm",{Phase="Error",Balance=player:GetAttribute("CandyCanes") or 0}) end
 	elseif action=="SantaFarmTalk" then Santa.TalkFarm(player)
 	elseif action=="SantaFarmClose" then Santa.CloseFarm(player)
+	elseif action=="SantaFarmArrived" then Santa.Arrived(player,a)
  elseif action=="Setting" then
   if require(script.Parent.SettingsService).Set(player,a,b) then
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
@@ -404,6 +405,7 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(setup,p) end
 Players.PlayerRemoving:Connect(function(player)
  Onboarding.Cleanup(player)
  Minecart.Release(player)
+ Santa.Cleanup(player)
  player:SetAttribute("ProfileReady",false)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
