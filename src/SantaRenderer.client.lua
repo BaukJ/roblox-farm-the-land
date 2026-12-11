@@ -143,8 +143,10 @@ local function bindModel(model)
 			if release>=1 then releaseFrame=nil;heldFrame=nil end
 		end
 		wasNear=near
-		local walking=sourceModel:GetAttribute("SantaWalking")==true and not near and not working
 		local saluting=sourceModel:GetAttribute("SantaSaluting")==true
+		local sampleAge=now-sampleAt
+		local moving=(targetFrame.Position-previousFrame.Position).Magnitude>.04 and sampleAge<=sampleInterval*1.5
+		local walking=moving and not near and not working and not saluting
 		local targetSalute=saluting and 1 or 0
 		saluteBlend+= (targetSalute-saluteBlend)*math.min(1,dt*7)
 		local phase=now*math.pi*3.6
@@ -166,9 +168,19 @@ local function bindModel(model)
 	end)
 end
 
+local function findSanta()
+	local map=workspace:FindFirstChild("MiningValley")
+	local model=map and map:FindFirstChild("Farm Santa")
+	if model and model:IsA("Model") then bindModel(model) end
+end
+
 workspace.DescendantAdded:Connect(function(item)
 	if item.Name=="Farm Santa" and item:IsA("Model") then bindModel(item) end
 end)
-for _,item in workspace:GetDescendants() do
-	if item.Name=="Farm Santa" and item:IsA("Model") then bindModel(item);break end
-end
+findSanta()
+task.spawn(function()
+	while not sourceModel do
+		task.wait(.5)
+		findSanta()
+	end
+end)
