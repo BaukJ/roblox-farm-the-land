@@ -94,9 +94,11 @@ local function activeGateMultiplier(data,crop,field)
 		local rank=Config.FarmEntranceGate.RankFor(gateId)
 		local tier=Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,rank)
 		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
-		if not boost.AllCrops and crop.Category~=gateCrop.Category then continue end
-		local percent=boost[field.."Percent"] or 0
-		multiplier*=1+percent/100
+		if crop.Id==gateId then multiplier*=boost.CropMultiplier end
+		if boost.AllCrops or crop.Category==gateCrop.Category then
+			local percent=boost[field.."Percent"] or 0
+			multiplier*=1+percent/100
+		end
 	end
 	return multiplier
 end
@@ -1924,7 +1926,7 @@ function Farms.AdvanceFarmGateStar(p)
 		local id
 		if slot=="First" then id=data.EntranceGate else id=data.SecondEntranceGate end
 		local crop=Catalog.Crops[id]
-		if crop then applyGateVisual(runtime,slot);updateCropRates(runtime,crop.Id) end
+		if crop then applyGateVisual(runtime,slot);updateGateCropRates(runtime,crop.Id,gateTier(data,crop.Id)) end
 	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)

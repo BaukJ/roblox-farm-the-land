@@ -115,7 +115,7 @@ local infoPanel=Instance.new("Frame")
 infoPanel.Name="GateBoostInfo"
 infoPanel.AnchorPoint=Vector2.new(.5,.5)
 infoPanel.Position=UDim2.fromScale(.5,.5)
-infoPanel.Size=UDim2.new(.92,0,0,318)
+infoPanel.Size=UDim2.new(.92,0,0,328)
 infoPanel.BackgroundColor3=UI.Colors.Panel
 infoPanel.BackgroundTransparency=UI.ShopPanelTransparency
 infoPanel.Active=true
@@ -150,8 +150,8 @@ infoSubtitle.TextXAlignment=Enum.TextXAlignment.Left
 infoSubtitle.TextColor3=Color3.fromHex("D7BE96")
 local infoStats=Instance.new("Frame")
 infoStats.Name="GateStats"
-infoStats.Size=UDim2.new(1,-32,0,150)
-infoStats.Position=UDim2.fromOffset(16,148)
+infoStats.Size=UDim2.new(1,-32,0,140)
+infoStats.Position=UDim2.fromOffset(16,142)
 infoStats.BackgroundTransparency=1
 infoStats.ZIndex=22
 infoStats.Parent=infoPanel
@@ -160,11 +160,12 @@ infoStatsGrid.CellSize=UDim2.new(.5,-4,0,66)
 infoStatsGrid.CellPadding=UDim2.fromOffset(8,8)
 infoStatsGrid.SortOrder=Enum.SortOrder.LayoutOrder
 infoStatsGrid.Parent=infoStats
-local infoNote=UI.Text(infoPanel,"",UDim2.new(1,-32,0,22),UDim2.fromOffset(16,292),11)
+local infoNote=UI.Text(infoPanel,"",UDim2.new(1,-32,0,32),UDim2.fromOffset(16,290),11)
 infoNote.Name="GateInfoNote"
 infoNote.ZIndex=22
 infoNote.TextColor3=Color3.fromHex("C9D8CF")
 infoNote.TextXAlignment=Enum.TextXAlignment.Left
+infoNote.TextWrapped=true
 
 local infoSelection
 local infoTier
@@ -304,24 +305,33 @@ local function renderGateInfo()
 	infoTitle.Text=kind=="Snow" and "Snow Gate" or crop and (crop.Produce.." Gate") or "Basic Gate"
 	infoSubtitle.Text=tier>0 and ("Current level  ·  "..tier.."★") or kind=="Basic" and "Standard gate" or "No stars earned yet"
 	local categoryName=crop and (crop.Category=="Grains" and "all grain crops" or crop.Category=="Bushes" and "all berry bushes" or "all trees")
-	infoNote.Text=kind=="Snow" and "Candy-crop speed excludes the Gem Tree." or kind=="Basic" and "No crop bonuses." or tier==5 and "Applies to all crops." or crop and ("Applies to "..categoryName..".") or ""
 	for _,item in infoStats:GetChildren() do if item~=infoStatsGrid then item:Destroy() end end
-	local boost=crop and Config.FarmEntranceGate.BoostFor(tier,Config.FarmEntranceGate.RankFor(crop.Id))
+	local rank=crop and Config.FarmEntranceGate.RankFor(crop.Id)
+	local boost=crop and Config.FarmEntranceGate.BoostFor(tier,rank)
 	local function percent(value) return "+"..multiplierText(value).."%" end
 	local multiplier=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1) or 1
 	local sale=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1) or 1
 	if kind=="Snow" then
+		infoNote.Text="Candy-crop speed excludes the Gem Tree."
 		infoStat(1,"◉","Sell price",multiplierText(sale).."×","EDC576")
 		infoStat(2,"⌛","Candy grow speed",multiplierText(multiplier).."×","83BD8E")
 		infoStat(3,"◷","Candy ripen speed",multiplierText(multiplier).."×","E8BA68")
 	elseif kind=="Basic" then
+		infoNote.Text="No crop bonuses."
 		infoStat(1,"⌛","Grow speed","+0%","83BD8E")
 		infoStat(2,"◷","Harvest speed","+0%","E8BA68")
 		infoStat(3,"◉","Sell price","+0%","EDC576")
 	else
-		infoStat(1,"⌛","Grow speed",percent(boost and boost.GrowPercent or 0),"83BD8E")
-		infoStat(2,"◷","Harvest speed",percent(boost and boost.HarvestPercent or 0),"E8BA68")
-		infoStat(3,"◉","Sell price",percent(boost and boost.SellPercent or 0),"EDC576")
+		local target=tier==5 and "all crops" or categoryName
+		if tier>0 then
+			infoNote.Text="Group bonus applies to "..target..". "..crop.Produce.." only: ×"..multiplierText(boost.CropMultiplier).." grow/ripen & sale."
+		else
+			local firstStar=Config.FarmEntranceGate.BoostFor(1,rank)
+			infoNote.Text="At 1★, "..categoryName.." gain +"..multiplierText(firstStar.GrowPercent).."% grow; "..crop.Produce.." also gets ×"..multiplierText(firstStar.CropMultiplier).." grow/ripen & sale."
+		end
+		infoStat(1,"⌛","Group grow",percent(boost and boost.GrowPercent or 0),"83BD8E")
+		infoStat(2,"◷","Group harvest",percent(boost and boost.HarvestPercent or 0),"E8BA68")
+		infoStat(3,"◉","Group sale",percent(boost and boost.SellPercent or 0),"EDC576")
 	end
 	populateGatePreview(infoPreview,kind=="Snow" and "SnowGate" or id,math.max(tier,1),kind=="Snow")
 	infoShade.Visible=true
@@ -649,7 +659,7 @@ UI.Responsive(gui,function(small,viewport)
 	infoTitle.TextSize=small and 16 or 19
 	infoSubtitle.TextSize=small and 12 or 14
 	infoNote.TextSize=small and 10 or 11
-	infoScale.Scale=math.min(1,(viewport.X-24)/310,(viewport.Y-24)/318)
+	infoScale.Scale=math.min(1,(viewport.X-24)/310,(viewport.Y-24)/328)
 	if viewport.Y<340 then
 		current.Position=UDim2.fromOffset(16,126)
 		body.Position=UDim2.fromOffset(12,150)

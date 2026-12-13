@@ -11,15 +11,20 @@ assert(gate.RankFor("Apple")==1 and gate.RankFor("Pear")==2 and gate.RankFor("Ap
 assert(gate.RankFor("CandyCane")==1,"seasonal crops use their independent gate")
 assert(gate.SecondUnlockGemPrice==5000)
 local targets={100,1000,10000,100000,1000000}
+local cropMultipliers={1.5,2,5,10,20}
 assert(#gate.Tiers==5)
 assert(gate.TierFor(0)==0)
+assert(gate.MultiplierFor(0)==1)
 for tier,target in targets do
 	assert(gate.Tiers[tier].Harvests==target)
+	assert(gate.Tiers[tier].Multiplier==cropMultipliers[tier],"fixed per-crop multiplier")
 	assert(gate.TierFor(target-1)==tier-1)
 	assert(gate.TierFor(target)==tier)
 	for rank in {1,2,3} do
 		local boost=gate.BoostFor(tier,rank)
 		local percent=({.5,1,1.5,2,2.5})[tier]*rank
+		assert(boost.CropMultiplier==cropMultipliers[tier],"per-crop multiplier does not scale with crop number")
+		assert(gate.MultiplierFor(gate.ThresholdFor(rank,tier),rank)==cropMultipliers[tier],"per-crop multiplier stays fixed across ranks")
 		assert(boost.GrowPercent==percent,"crop group grow speed")
 		assert(boost.HarvestPercent==(tier>=2 and percent or 0),"crop group harvest speed")
 		assert(boost.SellPercent==(tier>=3 and percent or 0),"crop group sale price")

@@ -169,7 +169,8 @@ local function gateInfo(gateId)
 	if boost.HarvestPercent>0 then table.insert(effects,"+"..number(boost.HarvestPercent).."% harvest") end
 	if boost.SellPercent>0 then table.insert(effects,"+"..number(boost.SellPercent).."% sale") end
 	local target=boost.AllCrops and "all crops" or crop.Category=="Grains" and "all grain crops" or crop.Category=="Bushes" and "all berry bushes" or "all trees"
-	return {Key="gate:"..gateId,Kind="Gate",Name=crop.Produce.." Gate",Subtitle="Tier "..tier.." · "..table.concat(effects," · ").."\n"..target,Icon="FarmProduce",Variant=crop.Id,Tier=tier,Order=1,CropId=crop.Id,TargetCategory=crop.Category,AllCrops=boost.AllCrops,GrowMultiplier=1+boost.GrowPercent/100,HarvestMultiplier=1+boost.HarvestPercent/100,SaleMultiplier=1+boost.SellPercent/100}
+	local cropEffect=crop.Produce.." only: ×"..number(boost.CropMultiplier).." grow/ripen & sale"
+	return {Key="gate:"..gateId,Kind="Gate",Name=crop.Produce.." Gate",Subtitle="Tier "..tier.." · "..cropEffect.."\n"..target..": "..table.concat(effects,", "),Icon="FarmProduce",Variant=crop.Id,Tier=tier,Order=1,CropId=crop.Id,TargetCategory=crop.Category,AllCrops=boost.AllCrops,CropMultiplier=boost.CropMultiplier,GrowMultiplier=1+boost.GrowPercent/100,HarvestMultiplier=1+boost.HarvestPercent/100,SaleMultiplier=1+boost.SellPercent/100}
 end
 
 local function makeDescriptors()
@@ -321,6 +322,11 @@ local function totalSummary(items)
 		total+=1
 		local growGate,harvestGate,saleGate=1,1,1
 		for _,item in cropGateMultipliers do
+			if item.CropId==crop.Id then
+				growGate*=item.CropMultiplier
+				harvestGate*=item.CropMultiplier
+				saleGate*=item.CropMultiplier
+			end
 			if item.AllCrops or item.TargetCategory==crop.Category then
 				growGate*=item.GrowMultiplier
 				harvestGate*=item.HarvestMultiplier
