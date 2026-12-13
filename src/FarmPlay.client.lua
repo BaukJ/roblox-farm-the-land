@@ -223,6 +223,96 @@ player:GetAttributeChangedSignal("FarmPlotPrice"):Connect(function() showPlotPri
 player:GetAttributeChangedSignal("FarmSlot"):Connect(function() showPlotPrices(farm()) end)
 showPlotPrices(farm())
 
+local farmerTipGui=Instance.new("ScreenGui")
+farmerTipGui.Name="FirstFarmerTip"
+farmerTipGui.DisplayOrder=106
+farmerTipGui.IgnoreGuiInset=true
+farmerTipGui.ResetOnSpawn=false
+farmerTipGui.Enabled=false
+farmerTipGui.Parent=player:WaitForChild("PlayerGui")
+local farmerTip=Instance.new("Frame")
+farmerTip.Name="Card"
+farmerTip.AnchorPoint=Vector2.new(.5,0)
+farmerTip.BackgroundColor3=Color3.fromRGB(29,47,43)
+farmerTip.BorderSizePixel=0
+farmerTip.Visible=false
+farmerTip.Parent=farmerTipGui
+Instance.new("UICorner",farmerTip).CornerRadius=UDim.new(0,16)
+local farmerTipStroke=Instance.new("UIStroke",farmerTip)
+farmerTipStroke.Color=Color3.fromRGB(218,183,103)
+farmerTipStroke.Thickness=2
+local farmerTipAccent=Instance.new("Frame")
+farmerTipAccent.Name="Accent"
+farmerTipAccent.Size=UDim2.new(1,-32,0,4)
+farmerTipAccent.Position=UDim2.fromOffset(16,0)
+farmerTipAccent.BackgroundColor3=Color3.fromRGB(139,194,132)
+farmerTipAccent.BorderSizePixel=0
+farmerTipAccent.Parent=farmerTip
+Instance.new("UICorner",farmerTipAccent).CornerRadius=UDim.new(1,0)
+local farmerTipIcon=Instance.new("Frame")
+farmerTipIcon.Name="Icon"
+farmerTipIcon.Size=UDim2.fromOffset(36,36)
+farmerTipIcon.Position=UDim2.fromOffset(18,12)
+farmerTipIcon.BackgroundColor3=Color3.fromRGB(55,82,66)
+farmerTipIcon.BorderSizePixel=0
+farmerTipIcon.Parent=farmerTip
+Instance.new("UICorner",farmerTipIcon).CornerRadius=UDim.new(1,0)
+local farmerTipSpark=UI.Text(farmerTipIcon,"1",UDim2.fromScale(1,1),UDim2.fromOffset(0,0),18)
+farmerTipSpark.Font=Enum.Font.GothamBold
+farmerTipSpark.TextColor3=Color3.fromRGB(241,207,129)
+local farmerTipTitle=UI.Text(farmerTip,"Your first farmer is ready!",UDim2.new(1,-126,0,32),UDim2.fromOffset(62,14),22)
+farmerTipTitle.Name="Title"
+farmerTipTitle.Font=Enum.Font.GothamBold
+farmerTipTitle.TextColor3=Color3.fromRGB(241,207,129)
+farmerTipTitle.TextXAlignment=Enum.TextXAlignment.Left
+local farmerTipClose=UI.Button(farmerTip,"×",UDim2.fromOffset(44,44),UDim2.new(1,-52,0,8),function() end)
+farmerTipClose.Name="Close"
+farmerTipClose.TextSize=25
+local farmerTipBody=UI.Text(farmerTip,"Go to one of your growing crops to assign farmers. You can assign as many crops to farmers as you want. They will automatically harvest and sell when crops ripen, as well as re-sow grains, but not bushes or trees.",UDim2.new(1,-36,1,-112),UDim2.fromOffset(18,57),17)
+farmerTipBody.Name="Instructions"
+farmerTipBody.TextWrapped=true
+farmerTipBody.TextYAlignment=Enum.TextYAlignment.Top
+farmerTipBody.TextXAlignment=Enum.TextXAlignment.Left
+farmerTipBody.TextColor3=Color3.fromRGB(230,239,229)
+local farmerTipDismiss=UI.Button(farmerTip,"Got it",UDim2.fromOffset(116,44),UDim2.new(1,-134,1,-56),function() end)
+farmerTipDismiss.Name="Dismiss"
+farmerTipDismiss.TextSize=16
+farmerTipDismiss.BackgroundColor3=Color3.fromRGB(72,112,79)
+local farmerTipRevision=0
+local function closeFarmerTip()
+	farmerTipRevision+=1
+	farmerTip.Visible=false
+	farmerTipGui.Enabled=false
+end
+farmerTipClose.Activated:Connect(closeFarmerTip)
+farmerTipDismiss.Activated:Connect(closeFarmerTip)
+local function showFarmerTip()
+	farmerTipRevision+=1
+	local revision=farmerTipRevision
+	farmerTip.Visible=true
+	farmerTipGui.Enabled=true
+	task.delay(24,function()
+		if farmerTipRevision==revision then closeFarmerTip() end
+	end)
+end
+Shared.Feedback.OnClientEvent:Connect(function(_,cue)
+	if cue=="FarmFirstFarmerHired" then showFarmerTip() end
+end)
+UI.Responsive(farmerTipGui,function(_,viewport)
+	if viewport.X<100 or viewport.Y<100 then return end
+	local narrow=viewport.X<600
+	local short=viewport.Y<440
+	local width=math.min(narrow and 540 or 620,viewport.X-24)
+	local height=short and 212 or narrow and 228 or 232
+	farmerTip.Size=UDim2.fromOffset(width,height)
+	local top=UI.HUDLayout(viewport).ToastY
+	farmerTip.Position=UDim2.new(.5,0,0,math.min(top,math.max(8,viewport.Y-height-12)))
+	farmerTipTitle.TextSize=narrow and 19 or 22
+	farmerTipBody.TextSize=narrow and 15 or 17
+	farmerTipBody.Size=UDim2.new(1,-36,1,-112)
+	farmerTipDismiss.TextSize=narrow and 14 or 16
+end)
+
 local function blocked(allowShop)
 	return (not allowShop and player:GetAttribute("LocalShopActive")) or player:GetAttribute("LocalDailyActive")
 		or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDebugEnabled")

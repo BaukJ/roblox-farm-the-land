@@ -1432,6 +1432,7 @@ showToast=function(message,style)
 end
 local localToast=Instance.new("BindableEvent");localToast.Name="LocalToast";localToast.Parent=gui;localToast.Event:Connect(function(message,style) showToast(message,style) end)
 remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
+	if cue=="FarmFirstFarmerHired" then return end
  if cue=="FarmTutorialSeedBought" and mode=="Pickaxes" then open(nil) end
  if cue=="LevelLocked" and payload=="Halloween" then open("HalloweenLocked");return end
  if cue=="Jingles" or cue=="SantaGift" or cue=="AdventGift" or cue=="DailyGift" or cue=="QuestGift" or cue=="CoinPurchase" or cue=="ChestPickup" and typeof(payload)=="table" and payload.Kind=="LostBag" then return end

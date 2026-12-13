@@ -2,7 +2,13 @@
 
 Crop gate number `n` is the crop's position in its Grain, Bush or Tree group. Stars 1–4 now apply the requested grow, harvest/ripen and sale percentages to every crop in that group; star 5 applies its percentages to all crops. Both equipped gates stack their effects multiplicatively. The server recalculates affected crop timers while preserving elapsed progress. Gate info cards show current-star percentages and scope; the Boosts list shows the equipped gate effects. The Boosts shortcut uses the Tips/Quests icon, caption and count badge layout.
 
-`tests/FarmGateProgression.luau`, changed-source Luau compilation, `Build.ps1` and `git diff --check` pass. `RunCore.ps1` stops at `EnergyTests.lua:1250`; `RunFarm.ps1` stops at `FarmerJourney.luau:12`, after the crop gate progression test passes. Studio was already in Play mode when inspected, so source sync and mobile visual review remain pending; the Play session was left untouched. The rebuilt `FarmTheLand.rbxlx` is not saved or published to Roblox.
+`tests/FarmGateProgression.luau`, changed-source Luau compilation, `Build.ps1` and `git diff --check` pass. `RunCore.ps1` stops at `EnergyTests.lua:1250`; `RunFarm.ps1` stops at `FarmerJourney.luau:12`, after the crop gate progression test passes. Source sync was later confirmed in Studio Edit; visual review of the gate Boosts layout remains pending. The rebuilt `FarmTheLand.rbxlx` is not saved or published to Roblox.
+
+## 13 December 2026 - First farmer assignment popup
+
+After the first successful farmer hire, a top card explains how to assign farmers, that players can assign multiple crops, and that farmers harvest and sell ripe crops while only re-sowing grain. The card has a clear first-farmer badge, close and “Got it” controls, and responsive sizing. The ordinary hire toast is suppressed for this cue so the notice appears once.
+
+Rojo source sync and `Build.ps1` completed. Studio Play screenshots verified the full message and controls in iPhone 17 Pro landscape (749×381 viewport) and desktop (1162×570). A temporary feedback cue displayed the popup; no farmer was purchased and no profile was changed. Studio output showed repeated existing `ContextActionService could not find the function passed in` warnings. Play stopped and Device Simulator was returned to default. The place was not saved to Roblox or published.
 
 ## 11 December 2026 - Slow Santa's clockwise walk
 

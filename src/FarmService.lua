@@ -1600,7 +1600,7 @@ function Farms.BuyFarmer(p,id)
 	if firstFarmer then runtime.ScheduleSalary(runtime.NextSalaryAt) end
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
 	setState(p,runtime)
-	return offer.Name.." hired."
+	return offer.Name.." hired.",firstFarmer
 end
 
 function Farms.FireFarmer(p,id)

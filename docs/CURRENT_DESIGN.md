@@ -478,6 +478,8 @@ Each hired farmer costs one fifth of their tier's rounded first hire price every
 
 Farmers can be assigned to grains, bushes and fruit trees; standing anywhere over a multi-tile crop selects its anchor field. Grain farmers keep replanting as before. Bush and tree farmers harvest through the last fruit, sell it, clear the field and assignment, then show an orange “Crop depleted: [crop name]” notice. They do not replant depleted bushes or trees. Candy crops and Gem trees cannot be assigned.
 
+After the first farmer is hired successfully, show a one-time top popup explaining that players can stand at growing crops to assign farmers, assign multiple crops, and that farmers harvest/sell ripe crops and only re-sow grains. Let the player dismiss it.
+
 When at least one Farmer is hired, standing on an eligible crop shows the contextual Farmer button. Holding it sets that crop and each eligible crop crossed while walking to the initial crop's opposite assigned state. Already-matching fields stay as they are. Assigned crops have a blue outline on their anchor field; empty or unsupported fields do not change.
 
 Farmers recheck their assigned target while traveling. If it is harvested or unassigned before arrival, they release the reservation and are offered another ready crop in speed order. Their route redirects through any shared farm waypoints; if a different farm branch is needed, they backtrack only to the farm entrance instead of returning through the sell shop. With no work available, they retrace their traveled waypoints to their previous station and return to base if needed. While crossing the farm grid, worker floor rays use only the visible plot-top colliders, not the deeper collidable fill beneath each terrace.
