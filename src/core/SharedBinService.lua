@@ -63,6 +63,18 @@ function Service.RemoveOne(player,key)
    if tool and tool:GetAttribute('WateringCanTool')==canKey then tool:Destroy() end
    return {Kind='FarmCan',Type=canKey,Uses=moved}
   end
+  local clearing=Config.Features.Crops and Config.FarmClearingTools[key]
+  if clearing then
+   local uses=player:GetAttribute(key) or 0
+   if uses<1 then return end
+   local moved=math.min(clearing.Uses,uses)
+   player:SetAttribute(key,uses-moved)
+   for _,container in {player.Character,player:FindFirstChildOfClass('Backpack')} do
+    local equipped=container and container:FindFirstChildOfClass('Tool')
+    if equipped and equipped:GetAttribute('FarmClearingTool')==key then equipped:Destroy() end
+   end
+   return {Kind='FarmClearingTool',Type=key,Uses=moved}
+  end
  end
  if key=='SuperBoosts' and Config.Features.Crops then
   local count=player:GetAttribute(key) or 0
@@ -139,6 +151,14 @@ function Service.GiveOne(player,record)
   if not can then return false,'That watering can is no longer available.' end
   local current=player:GetAttribute(record.Type) or 0
   local extraSlots=math.ceil((current+record.Uses)/can.Uses)-math.ceil(current/can.Uses)
+  if extraSlots>math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) then return false,'Your Bag is full.' end
+  player:SetAttribute(record.Type,current+record.Uses)
+  return true,nil,true
+ elseif record.Kind=='FarmClearingTool' and Config.Features.Crops then
+  local tool=Config.FarmClearingTools[record.Type]
+  if not tool then return false,'That clearing tool is no longer available.' end
+  local current=player:GetAttribute(record.Type) or 0
+  local extraSlots=math.ceil((current+record.Uses)/tool.Uses)-math.ceil(current/tool.Uses)
   if extraSlots>math.max(0,Progression.Capacity(player)-Rules.BagUsed(player)) then return false,'Your Bag is full.' end
   player:SetAttribute(record.Type,current+record.Uses)
   return true,nil,true

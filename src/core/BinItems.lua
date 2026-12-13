@@ -29,6 +29,9 @@ function Bin.Describe(record,player)
  elseif Config.Features.Crops and record.Kind=='FarmCan' then
   d=Config.FarmWateringCans[record.Type]
   if d then return {Name=d.Name,Icon='WateringCan',Level=0} end
+ elseif Config.Features.Crops and record.Kind=='FarmClearingTool' then
+  d=Config.FarmClearingTools[record.Type]
+  if d then return {Name=d.Name,Icon=d.Icon,Level=0,Spec=d.Kind} end
  end
  if record.Kind=='Pickaxe' then
   d=Config.Pickaxes[record.Type]
@@ -74,7 +77,10 @@ function Bin.Bag(player)
   local total=player:GetAttribute('Cake') or 0
   local one,two=Rules.CakeWear(total,player:GetAttribute('CakeOneUse'),player:GetAttribute('CakeTwoUses'))
   local full=total-one-two
-  for charges,count in {{1,one},{2,two},{3,full}} do if count>0 then table.insert(rows,{Key='Cake:'..charges,Kind='Cake',Charges=charges,Count=count}) end end
+  for _,stack in {{1,one},{2,two},{3,full}} do
+   local charges,count=stack[1],stack[2]
+   if count>0 then table.insert(rows,{Key='Cake:'..charges,Kind='Cake',Charges=charges,Count=count}) end
+  end
  end
  for _,kind in Config.CarriedPickaxeOrder do
   local stack=Rules.PickaxeStack(player,kind)
@@ -107,6 +113,11 @@ function Bin.Bag(player)
   local boosts=player:GetAttribute('SuperBoosts') or 0
   if boosts>0 then table.insert(rows,{Key='SuperBoosts',Kind='SuperBoosts',Count=boosts}) end
  end
+  for _,key in Config.FarmClearingToolOrder do
+   local tool=Config.FarmClearingTools[key]
+   local uses=player:GetAttribute(key) or 0
+   if tool and uses>0 then table.insert(rows,{Key=key,Kind='FarmClearingTool',Type=key,Uses=math.min(tool.Uses,uses),Count=math.ceil(uses/tool.Uses)}) end
+  end
  return rows
 end
 function Bin.Condition(record)
@@ -119,6 +130,7 @@ function Bin.Condition(record)
  elseif record.Kind=='Torches' then return math.ceil(record.Seconds)..'s remaining'
  elseif record.Kind=='TeleportCrystals' then return record.Charges..'/3 charges' end
  if record.Kind=='FarmCan' then local can=Config.FarmWateringCans[record.Type];return can and (record.Uses..'/'..can.Uses..' uses') or '' end
+ if record.Kind=='FarmClearingTool' then local tool=Config.FarmClearingTools[record.Type];return tool and (record.Uses..'/'..tool.Uses..' uses') or '' end
  return ''
 end
 return Bin
