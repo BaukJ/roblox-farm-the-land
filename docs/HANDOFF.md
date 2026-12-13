@@ -1,3 +1,9 @@
+## 13 December 2026 - Crop-group gate boosts
+
+Crop gate number `n` is the crop's position in its Grain, Bush or Tree group. Stars 1–4 now apply the requested grow, harvest/ripen and sale percentages to every crop in that group; star 5 applies its percentages to all crops. Both equipped gates stack their effects multiplicatively. The server recalculates affected crop timers while preserving elapsed progress. Gate info cards show current-star percentages and scope; the Boosts list shows the equipped gate effects. The Boosts shortcut uses the Tips/Quests icon, caption and count badge layout.
+
+`tests/FarmGateProgression.luau`, changed-source Luau compilation, `Build.ps1` and `git diff --check` pass. `RunCore.ps1` stops at `EnergyTests.lua:1250`; `RunFarm.ps1` stops at `FarmerJourney.luau:12`, after the crop gate progression test passes. Studio was already in Play mode when inspected, so source sync and mobile visual review remain pending; the Play session was left untouched. The rebuilt `FarmTheLand.rbxlx` is not saved or published to Roblox.
+
 ## 11 December 2026 - Slow Santa's clockwise walk
 
 Santa's local loop now moves at 5.76 studs per second (20% slower than 7.2), runs the leg and arm gait at half its previous cadence, and always moves clockwise around the octagon. Source compilation and diff check pass. Rojo sync was confirmed in Studio Edit. No Play-mode visual review, place save or publish.

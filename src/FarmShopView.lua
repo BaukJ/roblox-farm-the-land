@@ -35,22 +35,30 @@ end
 local function coins(amount)
 	return "◉ "..Catalog.FormatCoins(amount)
 end
-local function rate(player,crop)
-	local value=Catalog.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id))
-	if player:GetAttribute("FarmEntranceGate")==crop.Id or player:GetAttribute("FarmSecondEntranceGate")==crop.Id then
-		value*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0,Config.FarmEntranceGate.RankFor(crop.Id))
+local function cropGateMultiplier(player,crop,field)
+	local multiplier=1
+	for _,gateId in {player:GetAttribute("FarmEntranceGate"),player:GetAttribute("FarmSecondEntranceGate")} do
+		local gateCrop=gateId and Catalog.Crops[gateId]
+		if not gateCrop then continue end
+		local rank=Config.FarmEntranceGate.RankFor(gateId)
+		local tier=Config.FarmEntranceGate.TierFor(player:GetAttribute("FarmHarvestCount_"..gateId) or 0,rank)
+		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
+		if not boost.AllCrops and crop.Category~=gateCrop.Category then continue end
+		multiplier*=1+(boost[field.."Percent"] or 0)/100
 	end
+	return multiplier
+end
+
+local function rate(player,crop)
+	local value=Catalog.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id))*cropGateMultiplier(player,crop,"Sell")
 	if player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate" then
 		value*=Config.FarmSnowGate.SellMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
 	end
 	return value
 end
 
-local function gateSpeed(player,crop)
-	local multiplier=1
-	if player:GetAttribute("FarmEntranceGate")==crop.Id or player:GetAttribute("FarmSecondEntranceGate")==crop.Id then
-		multiplier*=Config.FarmEntranceGate.MultiplierFor(player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0,Config.FarmEntranceGate.RankFor(crop.Id))
-	end
+local function gateSpeed(player,crop,field)
+	local multiplier=cropGateMultiplier(player,crop,field)
 	if crop.Candy and not crop.Gem and (player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate") then
 		multiplier*=Config.FarmSnowGate.SpeedMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
 	end
@@ -191,8 +199,8 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				local maxed=rank>=cap
 				local function describe(value)
 					if kind=="Price" then return Catalog.PricePercent(value).."%" end
-					if kind=="GrowTime" then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/gateSpeed(player,crop)) end
-					if kind=="HarvestTime" then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/gateSpeed(player,crop)) end
+					if kind=="GrowTime" then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/gateSpeed(player,crop,"Grow")) end
+					if kind=="HarvestTime" then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/gateSpeed(player,crop,"Harvest")) end
 					return value==0 and "0" or "+"..value
 				end
 				local progress=describe(rank)
@@ -291,9 +299,10 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				end
 			end
 			watchBonuses(shade,player,crop,function()
-				local gate=gateSpeed(player,crop)
-				local growMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"GrowTime"))/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/gate
-				local ripenMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"HarvestTime"))/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/gate
+				local growGate=gateSpeed(player,crop,"Grow")
+				local harvestGate=gateSpeed(player,crop,"Harvest")
+				local growMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"GrowTime"))/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/growGate
+				local ripenMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"HarvestTime"))/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/harvestGate
 				statValue(growValue,duration(crop.Grow),duration(crop.Grow*growMultiplier))
 				statValue(ripenValue,duration(crop.Ripen),duration(crop.Ripen*ripenMultiplier))
 				statValue(sellValue,coins(Catalog.UnitPrice(crop)),coins(rate(player,crop)))

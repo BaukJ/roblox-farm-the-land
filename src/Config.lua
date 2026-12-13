@@ -14,11 +14,11 @@ local farm={
  RebirthStartingCoins={Base=10,Increment=10,Max=100,FirstCost=1},
  FarmGlobalCropSpeed={MaxRank=20,FirstCost=10,CostGrowth=2},
  FarmEntranceGate={HarvestStep=20,Tiers={
-  {Harvests=100,Multiplier=1.5},
-  {Harvests=1000,Multiplier=2},
-  {Harvests=10000,Multiplier=5},
-  {Harvests=100000,Multiplier=10},
-  {Harvests=1000000,Multiplier=20},
+  {Harvests=100},
+  {Harvests=1000},
+  {Harvests=10000},
+  {Harvests=100000},
+  {Harvests=1000000},
  },SecondUnlockGemPrice=5000},
  FarmSnowGate={Tiers={
   {CandyCanes=100,SellMultiplier=1.01,SpeedMultiplier=1.5},
@@ -150,9 +150,16 @@ function Config.FarmEntranceGate.TierFor(harvests,cropRank)
 	end
 	return tier
 end
-function Config.FarmEntranceGate.MultiplierFor(harvests,cropRank)
-	local tier=Config.FarmEntranceGate.TierFor(harvests,cropRank)
-	return tier>0 and Config.FarmEntranceGate.Tiers[tier].Multiplier or 1
+function Config.FarmEntranceGate.BoostFor(tier,cropRank)
+	tier=math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers)
+	cropRank=math.max(1,math.floor(tonumber(cropRank) or 1))
+	local percent=({0,.5,1,1.5,2,2.5})[tier+1]*cropRank
+	return {
+		GrowPercent=percent,
+		HarvestPercent=tier>=2 and percent or 0,
+		SellPercent=tier>=3 and percent or 0,
+		AllCrops=tier==5,
+	}
 end
 Config.FarmEntranceGate.CropRanks={}
 function Config.FarmEntranceGate.ConfigureCropRanks(catalog)

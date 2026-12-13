@@ -21,28 +21,25 @@ gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
 
-local entry=UI.Button(gui,"Boosts",UDim2.fromOffset(80,25),nil,function()end)
+local entry=UI.Button(gui,"",UDim2.fromOffset(60,46),nil,function()end)
 entry.Name="OpenBoosts"
 entry.Font=Enum.Font.Gotham
 entry.AnchorPoint=Vector2.new(1,0)
 entry.BackgroundColor3=green
 entry.AutoButtonColor=true
 entry.TextColor3=gold
-entry.TextScaled=true
-entry.TextSize=13
-entry.TextWrapped=false
-local entryPadding=Instance.new("UIPadding",entry)
-entryPadding.PaddingLeft=UDim.new(0,8)
-entryPadding.PaddingRight=UDim.new(0,24)
-entry.TextXAlignment=Enum.TextXAlignment.Left
-local entryTextLimit=Instance.new("UITextSizeConstraint",entry)
-entryTextLimit.MinTextSize=9
-entryTextLimit.MaxTextSize=13
+local entryIcon=UI.Text(entry,"✦",UDim2.fromOffset(22,24),UDim2.new(.5,-11,0,2),19)
+entryIcon.Name="BoostIcon"
+entryIcon.TextColor3=gold
+entryIcon.Font=Enum.Font.GothamBold
+local entryCaption=UI.Text(entry,"BOOSTS",UDim2.new(1,-4,0,12),UDim2.new(0,2,1,-13),9)
+entryCaption.Name="Caption"
+entryCaption.Font=Enum.Font.GothamBold
+entryCaption.TextColor3=gold
 entry:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
-local badge=UI.Text(entry,"",UDim2.fromOffset(18,18),UDim2.new(1,-2,0,-2),11)
+local badge=UI.Text(entry,"",UDim2.fromOffset(23,23),UDim2.new(1,-20,0,-5),11)
 badge.Name="ActiveCount"
-badge.Position=UDim2.new(1,-2,.5,0)
-badge.AnchorPoint=Vector2.new(1,.5)
+	badge.AnchorPoint=Vector2.new(1,0)
 badge.BackgroundTransparency=0
 badge.BackgroundColor3=gold
 badge.TextColor3=Color3.fromRGB(57,41,21)
@@ -163,10 +160,16 @@ local function gateInfo(gateId)
 	local crop=Catalog.Crops[gateId]
 	if not crop then return nil end
 	local harvests=player:GetAttribute("FarmHarvestCount_"..crop.Id) or 0
-	local tier=Config.FarmEntranceGate.TierFor(harvests,Config.FarmEntranceGate.RankFor(crop.Id))
+	local rank=Config.FarmEntranceGate.RankFor(crop.Id)
+	local tier=Config.FarmEntranceGate.TierFor(harvests,rank)
 	if tier<1 then return nil end
-	local multiplier=Config.FarmEntranceGate.Tiers[tier].Multiplier
-	return {Key="gate:"..gateId,Kind="Gate",Name=crop.Produce.." Gate",Subtitle="Tier "..tier.." · "..crop.Produce.." only · Grow, ripen & sale ×"..number(multiplier),Icon="FarmProduce",Variant=crop.Id,Tier=tier,Order=1,CropId=crop.Id,Multiplier=multiplier}
+	local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
+	local effects={}
+	if boost.GrowPercent>0 then table.insert(effects,"+"..number(boost.GrowPercent).."% grow") end
+	if boost.HarvestPercent>0 then table.insert(effects,"+"..number(boost.HarvestPercent).."% harvest") end
+	if boost.SellPercent>0 then table.insert(effects,"+"..number(boost.SellPercent).."% sale") end
+	local target=boost.AllCrops and "all crops" or crop.Category=="Grains" and "all grain crops" or crop.Category=="Bushes" and "all berry bushes" or "all trees"
+	return {Key="gate:"..gateId,Kind="Gate",Name=crop.Produce.." Gate",Subtitle="Tier "..tier.." · "..table.concat(effects," · ").."\n"..target,Icon="FarmProduce",Variant=crop.Id,Tier=tier,Order=1,CropId=crop.Id,TargetCategory=crop.Category,AllCrops=boost.AllCrops,GrowMultiplier=1+boost.GrowPercent/100,HarvestMultiplier=1+boost.HarvestPercent/100,SaleMultiplier=1+boost.SellPercent/100}
 end
 
 local function makeDescriptors()
@@ -240,10 +243,12 @@ local function targetName(targets,total,base)
 			remaining=nextRemaining
 		end
 	end
-	for category,categoryCrops in Catalog.Order do
+	for category in Catalog.Order do
 		local selected={}
 		for _,crop in remaining do if crop.Category==category then table.insert(selected,crop) end end
-		if #selected==#categoryCrops and #selected>0 then
+		local categoryTotal=0
+		for _,crop in Catalog.Crops do if crop.Category==category then categoryTotal+=1 end end
+		if #selected==categoryTotal and #selected>0 then
 			table.insert(parts,category=="Grains" and "grain crops" or category=="Bushes" and "berry bushes" or category=="Saplings" and "trees" or "crops")
 			local selectedIds={}
 			for _,crop in selected do selectedIds[crop.Id]=true end
@@ -306,7 +311,7 @@ local function totalSummary(items)
 	for _,item in items do
 		if item.Kind=="Gate" then
 			if item.Snow then snowSpeed=item.SpeedMultiplier;snowSale=item.SellMultiplier
-			elseif item.CropId then cropGateMultipliers[item.CropId]=item.Multiplier end
+		elseif item.CropId then cropGateMultipliers[item.CropId]=item end
 		elseif item.CropGrowthMultiplier then allCropSpeed*=item.CropGrowthMultiplier
 		elseif item.RecoveryMultiplier then recovery=item.RecoveryMultiplier
 		elseif item.SpeedMultiplier then speed=item.SpeedMultiplier end
@@ -314,16 +319,25 @@ local function totalSummary(items)
 	local cropRows,total={},0
 	for _,crop in Catalog.Crops do
 		total+=1
-		local gateMultiplier=cropGateMultipliers[crop.Id] or 1
+		local growGate,harvestGate,saleGate=1,1,1
+		for _,item in cropGateMultipliers do
+			if item.AllCrops or item.TargetCategory==crop.Category then
+				growGate*=item.GrowMultiplier
+				harvestGate*=item.HarvestMultiplier
+				saleGate*=item.SaleMultiplier
+			end
+		end
 		local snowApplies=crop.Candy and not crop.Gem
-		local cropSpeed=allCropSpeed*gateMultiplier*(snowApplies and snowSpeed or 1)
-		table.insert(cropRows,{Crop=crop,Grow=cropSpeed,Ripen=cropSpeed,Sale=gateMultiplier*snowSale})
+		local cropSpeed=allCropSpeed*(snowApplies and snowSpeed or 1)
+		table.insert(cropRows,{Crop=crop,Grow=cropSpeed*growGate,Harvest=cropSpeed*harvestGate,Sale=saleGate*snowSale})
 	end
 	local parts={}
-	if #cropRows>0 and not sameField(cropRows,"Grow","Sale") then
+	if #cropRows>0 and (not sameField(cropRows,"Grow","Sale") or not sameField(cropRows,"Grow","Harvest")) then
 		local growRipen=summarizeField(cropRows,"Grow",total)
+		local harvest=summarizeField(cropRows,"Harvest",total)
 		local sale=summarizeField(cropRows,"Sale",total)
-		if growRipen~="" then table.insert(parts,"Grow/ripen: "..growRipen) end
+		if growRipen~="" then table.insert(parts,"Grow speed: "..growRipen) end
+		if harvest~="" then table.insert(parts,"Harvest speed: "..harvest) end
 		if sale~="" then table.insert(parts,"Sale: "..sale) end
 	elseif #cropRows>0 then
 		local crops=summarizeField(cropRows,"Grow",total)
@@ -360,7 +374,7 @@ local function clearCards()
 end
 
 local function createCard(item,index)
-	local height=item.Kind=="Timed" and (short and 102 or 119) or (short and 80 or 94)
+	local height=item.Kind=="Timed" and (short and 102 or 119) or item.Kind=="Gate" and (short and 98 or 112) or (short and 80 or 94)
 	local row=Instance.new("Frame")
 	row.Name="Boost_"..item.Key
 	row.Size=UDim2.new(1,-8,0,height)
@@ -391,10 +405,11 @@ local function createCard(item,index)
 	name.Font=Enum.Font.GothamBold
 	name.TextXAlignment=Enum.TextXAlignment.Left
 	name.TextColor3=item.Kind=="Timed" and mint or gold
-	local subtitle=UI.Text(row,item.Subtitle,UDim2.new(1,-(short and 82 or 96),0,38),UDim2.fromOffset(short and 70 or 86,short and 31 or 40),short and 12 or 14)
+	local subtitle=UI.Text(row,item.Subtitle,UDim2.new(1,-(short and 82 or 96),0,item.Kind=="Gate" and height-36 or 38),UDim2.fromOffset(short and 70 or 86,short and 31 or 40),item.Kind=="Gate" and 12 or short and 12 or 14)
 	subtitle.Name="Effects"
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextYAlignment=Enum.TextYAlignment.Top
+	subtitle.TextWrapped=true
 	subtitle.TextColor3=pale
 	local timer,fill
 	if item.Kind=="Timed" then
@@ -513,7 +528,8 @@ UI.Responsive(gui,function(_,viewport)
 	local gemSize=UDim2.new(wallet.X.Scale/2,(wallet.X.Offset-4)/2,0,25)
 	local gemPosition=hud.CashPosition-UDim2.new(gemSize.X.Scale,gemSize.X.Offset+4,0,0)
 	entry.Position=gemPosition+UDim2.fromOffset(0,28)
-	entry.Size=UDim2.new(gemSize.X.Scale,gemSize.X.Offset,0,25)
+	entry.Size=UDim2.fromOffset(narrow and 46 or 60,46)
+	entryCaption.TextSize=narrow and 7 or 9
 	local width,height
 	if narrow then
 		local maxWidth=short and 520 or viewport.X<600 and 380 or 720
@@ -542,11 +558,12 @@ UI.Responsive(gui,function(_,viewport)
 	scroll.Size=UDim2.new(1,-32,1,-(short and 182 or 220))
 	for _,cell in cards do
 		if not cell.Item then continue end
-		local cardHeight=cell.Item.Kind=="Timed" and (short and 102 or 119) or (short and 80 or 94)
+		local cardHeight=cell.Item.Kind=="Timed" and (short and 102 or 119) or cell.Item.Kind=="Gate" and (short and 98 or 112) or (short and 80 or 94)
 		cell.Row.Size=UDim2.new(1,-8,0,cardHeight)
 		cell.Icon.Size=UDim2.fromOffset(short and 52 or narrow and 58 or 64,short and 52 or narrow and 58 or 64)
 		cell.Name.TextSize=narrow and 15 or 18
-		cell.Subtitle.TextSize=narrow and 12 or 14
+		cell.Subtitle.Size=UDim2.new(1,-(short and 82 or 96),0,cell.Item.Kind=="Gate" and cardHeight-36 or 38)
+		cell.Subtitle.TextSize=cell.Item.Kind=="Gate" and (narrow and 10 or 13) or narrow and 12 or 14
 	end
 end)
 

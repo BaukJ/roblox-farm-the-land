@@ -54,7 +54,7 @@ title.TextXAlignment=Enum.TextXAlignment.Left
 local close=UI.Button(panel,"×",UDim2.fromOffset(42,40),UDim2.new(1,-52,0,6),function() end)
 close.Name="CloseFarmEntrance"
 close.TextSize=25
-local description=UI.Text(panel,"Stars unlock at 100, 1k, 10k, 100k and 1m harvests. They boost crop speed and sale price by 1.5×, 2×, 5×, 10× and 20×.",UDim2.new(1,-30,0,46),UDim2.fromOffset(16,42),13)
+local description=UI.Text(panel,"Star boosts scale with each crop's gate number (n). Stars 1–4 affect its crop group; 5★ affects every crop.",UDim2.new(1,-30,0,46),UDim2.fromOffset(16,42),13)
 description.TextColor3=Color3.fromHex("D7BE96")
 description.TextXAlignment=Enum.TextXAlignment.Left
 
@@ -303,24 +303,25 @@ local function renderGateInfo()
 	infoTier,infoRenderedKind,infoRenderedId=tier,kind,id
 	infoTitle.Text=kind=="Snow" and "Snow Gate" or crop and (crop.Produce.." Gate") or "Basic Gate"
 	infoSubtitle.Text=tier>0 and ("Current level  ·  "..tier.."★") or kind=="Basic" and "Standard gate" or "No stars earned yet"
-	infoNote.Text=kind=="Snow" and "Candy-crop speed excludes the Gem Tree." or kind=="Basic" and "No crop bonuses." or crop and ("Boosts "..crop.Produce.." only.") or ""
+	local categoryName=crop and (crop.Category=="Grains" and "all grain crops" or crop.Category=="Bushes" and "all berry bushes" or "all trees")
+	infoNote.Text=kind=="Snow" and "Candy-crop speed excludes the Gem Tree." or kind=="Basic" and "No crop bonuses." or tier==5 and "Applies to all crops." or crop and ("Applies to "..categoryName..".") or ""
 	for _,item in infoStats:GetChildren() do if item~=infoStatsGrid then item:Destroy() end end
-	local multiplier=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1)
-		or tier>0 and Config.FarmEntranceGate.Tiers[tier].Multiplier or 1
-	local sale=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1)
-		or tier>0 and Config.FarmEntranceGate.Tiers[tier].Multiplier or 1
+	local boost=crop and Config.FarmEntranceGate.BoostFor(tier,Config.FarmEntranceGate.RankFor(crop.Id))
+	local function percent(value) return "+"..multiplierText(value).."%" end
+	local multiplier=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1) or 1
+	local sale=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1) or 1
 	if kind=="Snow" then
 		infoStat(1,"◉","Sell price",multiplierText(sale).."×","EDC576")
 		infoStat(2,"⌛","Candy grow speed",multiplierText(multiplier).."×","83BD8E")
 		infoStat(3,"◷","Candy ripen speed",multiplierText(multiplier).."×","E8BA68")
 	elseif kind=="Basic" then
-		infoStat(1,"⌛","Grow speed","1×","83BD8E")
-		infoStat(2,"◷","Ripen speed","1×","E8BA68")
-		infoStat(3,"◉","Sell price","1×","EDC576")
+		infoStat(1,"⌛","Grow speed","+0%","83BD8E")
+		infoStat(2,"◷","Harvest speed","+0%","E8BA68")
+		infoStat(3,"◉","Sell price","+0%","EDC576")
 	else
-		infoStat(1,"⌛","Grow speed",multiplierText(multiplier).."×","83BD8E")
-		infoStat(2,"◷","Ripen speed",multiplierText(multiplier).."×","E8BA68")
-		infoStat(3,"◉","Sell price",multiplierText(sale).."×","EDC576")
+		infoStat(1,"⌛","Grow speed",percent(boost and boost.GrowPercent or 0),"83BD8E")
+		infoStat(2,"◷","Harvest speed",percent(boost and boost.HarvestPercent or 0),"E8BA68")
+		infoStat(3,"◉","Sell price",percent(boost and boost.SellPercent or 0),"EDC576")
 	end
 	populateGatePreview(infoPreview,kind=="Snow" and "SnowGate" or id,math.max(tier,1),kind=="Snow")
 	infoShade.Visible=true

@@ -86,11 +86,19 @@ local function snowGateActive(data)
 	return data.EntranceGate=="SnowGate" or data.SecondEntranceGate=="SnowGate"
 end
 
-local function activeGateMultiplier(data,cropId)
-	if data.EntranceGate==cropId or data.SecondEntranceGate==cropId then
-		return Config.FarmEntranceGate.MultiplierFor(data.HarvestCounts[cropId] or 0,Config.FarmEntranceGate.RankFor(cropId))
+local function activeGateMultiplier(data,crop,field)
+	local multiplier=1
+	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
+		local gateCrop=gateId and Catalog.Crops[gateId]
+		if not gateCrop then continue end
+		local rank=Config.FarmEntranceGate.RankFor(gateId)
+		local tier=Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,rank)
+		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
+		if not boost.AllCrops and crop.Category~=gateCrop.Category then continue end
+		local percent=boost[field.."Percent"] or 0
+		multiplier*=1+percent/100
 	end
-	return 1
+	return multiplier
 end
 
 local function activeSnowSellMultiplier(data)
@@ -102,6 +110,7 @@ local function activeSnowSpeedMultiplier(data,crop)
 end
 
 local updateCropRates
+local updateGateCropRates
 local function gateTier(data,gateId)
 	if gateId=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0) end
 	return Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,Config.FarmEntranceGate.RankFor(gateId))
@@ -118,7 +127,10 @@ local function refreshGateTier(runtime,crop,previousTier,currentTier)
 	if previousTier~=currentTier and (runtime.Data.EntranceGate==crop.Id or runtime.Data.SecondEntranceGate==crop.Id) then
 		if runtime.Data.EntranceGate==crop.Id then applyGateVisual(runtime,"First") end
 		if runtime.Data.SecondEntranceGate==crop.Id then applyGateVisual(runtime,"Second") end
-		if updateCropRates then updateCropRates(runtime,crop.Id) end
+		if updateGateCropRates then
+			updateGateCropRates(runtime,crop.Id,previousTier)
+			updateGateCropRates(runtime,crop.Id,currentTier)
+		end
 	end
 end
 
@@ -664,7 +676,7 @@ function Farms.Bind(p,folder,map)
 		renderCrop(runtime,id,entry)
 	end
 	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
-		if gateId and gateId~="SnowGate" then updateCropRates(runtime,gateId) end
+		if gateId and gateId~="SnowGate" then updateGateCropRates(runtime,gateId,gateTier(data,gateId)) end
 	end
 	if snowGateActive(data) then
 		for _,crop in Catalog.Order.Candy do
@@ -974,9 +986,10 @@ local function globalSpeedMultiplier(rank)
 end
 
 local function cropDurations(data,crop)
-	local gateSpeed=activeGateMultiplier(data,crop.Id)*activeSnowSpeedMultiplier(data,crop)
-	local grow=crop.Grow*timeMultiplier(data.GrowTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalGrowSpeedRank)/gateSpeed
-	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)/gateSpeed
+	local growSpeed=activeGateMultiplier(data,crop,"Grow")*activeSnowSpeedMultiplier(data,crop)
+	local harvestSpeed=activeGateMultiplier(data,crop,"Harvest")*activeSnowSpeedMultiplier(data,crop)
+	local grow=crop.Grow*timeMultiplier(data.GrowTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalGrowSpeedRank)/growSpeed
+	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)/harvestSpeed
 	return grow,ripen
 end
 
@@ -1003,6 +1016,15 @@ updateCropRates=function(runtime,cropId)
 			entry.ReadyAt=entry.GrowAt+ripen
 		end
 		renderCrop(runtime,tonumber(key),entry)
+	end
+end
+
+updateGateCropRates=function(runtime,gateId,tier)
+	local gateCrop=gateId and Catalog.Crops[gateId]
+	if not gateCrop then return end
+	local allCrops=tier==#Config.FarmEntranceGate.Tiers
+	for _,crop in Catalog.Crops do
+		if allCrops or crop.Category==gateCrop.Category then updateCropRates(runtime,crop.Id) end
 	end
 end
 
@@ -1315,7 +1337,7 @@ function Farms.Sell(p,id,quantity)
 		if amount<=0 then continue end
 		stock.Value-=amount
 		count+=amount
-		local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[cropId])*activeGateMultiplier(data,cropId)*activeSnowSellMultiplier(data)
+		local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[cropId])*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
 		total+=Catalog.SaleAmount(unitPrice,amount,data.GlobalSaleRank)
 		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
@@ -1375,9 +1397,10 @@ function Farms.ConfigureEntrance(p,id,slot)
 	if nextGate and data[otherField]==nextGate then return "That gate is already active at the other entrance." end
 	if previous==nextGate then return nextGate and (nextGate=="SnowGate" and "Snow Gate is already active." or (Catalog.Crops[nextGate].Produce.." Gate is already active.")) or "This gate is already basic." end
 	local hadSnowGate=snowGateActive(data)
+	local previousTier=previous and previous~="SnowGate" and gateTier(data,previous) or 0
 	data[field]=nextGate
-	if previous and previous~="SnowGate" then updateCropRates(runtime,previous) end
-	if nextGate and nextGate~="SnowGate" then updateCropRates(runtime,nextGate) end
+	if previous and previous~="SnowGate" then updateGateCropRates(runtime,previous,previousTier) end
+	if nextGate and nextGate~="SnowGate" then updateGateCropRates(runtime,nextGate,gateTier(data,nextGate)) end
 	applyGateVisual(runtime,slot)
 	if hadSnowGate~=snowGateActive(data) then
 		for _,crop in Catalog.Order.Candy do if crop.Candy and not crop.Gem then updateCropRates(runtime,crop.Id) end end
@@ -1727,7 +1750,7 @@ farmerSell=function(runtime,farmerId)
 	local p=runtime.Owner
 	local count=sale.Count
 	local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
-	unitPrice*=activeGateMultiplier(data,crop.Id)
+	unitPrice*=activeGateMultiplier(data,crop,"Sell")
 	unitPrice*=activeSnowSellMultiplier(data)
 	local coins=count*unitPrice
 	p.leaderstats.Cash.Value+=coins
