@@ -120,7 +120,7 @@ local farm={
   ChristmasWateringCanUses={Name="Christmas Watering Can",CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body="F2F5F8",Trim="C9283A",Water={"FFFFFF","EEF6FF","DCEAF7"},GroundEffect="Snow",Snow=true},
  },
  -- Jingles the Elf's seasonal shop, paid in candy canes.
-	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=12,Duration=300,GrowthMultiplier=2,SaluteSeconds=.8},
+	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=12,Duration=300,GrowthMultiplier=2,HoHoSeconds=.8,SaluteSeconds=1.8},
  SuperBoost={CandyCanes=200,Duration=120,SpeedMultiplier=2},
  JinglesRange=14,
  JinglesOffers={

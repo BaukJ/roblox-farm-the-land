@@ -1,10 +1,8 @@
 -- Deterministic, horizontal-distance route timing shared by server and clients.
 -- Points use {x, y, z} triples so serialized journeys stay compact.
 local Journey = {}
--- Farmers use horizontal distance for their route timing, but large height changes
--- should read as separate stair risers instead of a straight ramp between points.
-local MAX_RISER_HEIGHT = 0.72
-local MIN_STAIR_RISE = 0.12
+-- Keep horizontal travel smooth while distinct floor height changes read as steps.
+local MIN_STEP_RISE = 0.12
 
 local function point(value)
 	if typeof and typeof(value) == "Vector3" then
@@ -58,16 +56,11 @@ function Journey.At(route, elapsed, speed)
 	local length = horizontalLength(a, b)
 	local alpha = length > .001 and math.clamp((travelled - startDistance) / length, 0, 1) or 1
 	local facing = length > .001 and {(b[1]-a[1])/length, 0, (b[3]-a[3])/length} or {0, 0, 1}
-	local rise = b[2] - a[2]
-	local heightAlpha = alpha
-	if math.abs(rise) >= MIN_STAIR_RISE then
-		local risers = math.max(1, math.ceil(math.abs(rise) / MAX_RISER_HEIGHT))
-		-- Route points are generally centered on a tread, so the next riser sits
-		-- halfway between them. Evenly spaced risers also suit the farm's broader
-		-- terrace climbs, without changing horizontal travel time.
-		heightAlpha = math.floor(alpha * risers + .5) / risers
+	local verticalAlpha = alpha
+	if math.abs(b[2]-a[2]) >= MIN_STEP_RISE then
+		verticalAlpha = alpha >= .5 and 1 or 0
 	end
-	return {a[1] + (b[1]-a[1])*alpha, a[2] + rise*heightAlpha, a[3] + (b[3]-a[3])*alpha}, facing, segment, false
+	return {a[1] + (b[1]-a[1])*alpha, a[2] + (b[2]-a[2])*verticalAlpha, a[3] + (b[3]-a[3])*alpha}, facing, segment, false
 end
 
 function Journey.Encode(route, revision, startedAt, speed, carrying, destination)

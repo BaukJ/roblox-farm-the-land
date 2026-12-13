@@ -481,6 +481,8 @@ function View.Farmers(body,player,send,watch)
 	local grey=Color3.fromHex("4C5152")
 	for _,offer in Farmers.Order do
 		local row=UI.Row(body,80)
+		local required=offer.RequiredRebirths or 0
+		local unlocked=(player:GetAttribute("Rebirths") or 0)>=required
 		local portrait=FarmerModel.Portrait(row,offer)
 		portrait.Size=UDim2.new(.12,-4,0,54)
 		portrait.Position=UDim2.fromOffset(4,13)
@@ -501,23 +503,29 @@ function View.Farmers(body,player,send,watch)
 		end)
 		hire.Name="Hire_"..offer.Id
 		hire.TextSize=11
-		watchSalary(function()
+		local refreshOffer=function()
 			local hired=player:GetAttribute("FarmerOwned_"..offer.Id) or 0
 			local price=Farmers.HireCost(offer,hired)
 			local salary=Farmers.Salary(offer,player:GetAttribute("FarmerSalaryRank") or 0)
 			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count<1+rank
-			local canHire=hasSlot and player.leaderstats.Cash.Value>=price
+			local canHire=unlocked and hasSlot and player.leaderstats.Cash.Value>=price
 			local canFire=hired>0
 			owned.Text="Hired\n"..hired
-			hire.Text="Hire\n"..coins(price).." + "..coins(salary).." salary"
+			hire.Text=not unlocked and ("Rebirth "..required.." to unlock") or ("Hire\n"..coins(price).." + "..coins(salary).." salary")
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
 			hire.BackgroundColor3=canHire and green or grey
 			fire.Interactable=canFire
 			fire.AutoButtonColor=canFire
 			fire.BackgroundColor3=canFire and red or grey
+		end
+		watchSalary(refreshOffer)
+		local rebirthConnection=player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+			unlocked=(player:GetAttribute("Rebirths") or 0)>=required
+			refreshOffer()
 		end)
+		row.Destroying:Once(function() rebirthConnection:Disconnect() end)
 	end
 end
 
@@ -539,6 +547,9 @@ end
 function View.CropBonuses(body,player,category,open)
 	local grid=UI.ShopGrid(body,146)
 	grid.LayoutOrder=#body:GetChildren()
+	local padding=Instance.new("UIPadding",grid)
+	padding.PaddingLeft=UDim.new(0,7)
+	padding.PaddingTop=UDim.new(0,8)
 	for _,crop in Catalog.Order[category] do
 		local tile=cropTile(grid,crop,"FarmProduce",64,function() open(crop) end)
 		tile.Name="Bonus_"..crop.Id

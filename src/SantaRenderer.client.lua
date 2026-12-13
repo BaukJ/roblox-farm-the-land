@@ -248,7 +248,7 @@ local function build()
 					direction=trip.Face
 					if not trip.SalutePlayed then
 						trip.SalutePlayed=true
-						if saluteElapsed<.8 then
+						if saluteElapsed<Config.SantaSnowfall.HoHoSeconds then
 							local sound=model:FindFirstChild("Santa Ho Ho Ho",true)
 							if sound and sound:IsA("Sound") then sound:Play() end
 						end

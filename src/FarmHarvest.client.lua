@@ -7,6 +7,8 @@ local TweenService=game:GetService("TweenService")
 local world=workspace:WaitForChild("MiningValley")
 local effects={}
 local rng=Random.new()
+local swingTweens={}
+local swingVersions={}
 local ground=RaycastParams.new()
 ground.FilterType=Enum.RaycastFilterType.Include
 ground.FilterDescendantsInstances={world}
@@ -36,8 +38,8 @@ end)
 
 -- Harvested candy canes are released and topple over where they stood, then melt away.
 local toppling={}
-local function topple(center,parts,clearing)
-	soundAt(center,clearing and "FarmSwing" or "FarmCut")
+local function topple(center,parts,clearing,playSound)
+	if playSound~=false then soundAt(center,clearing and "FarmSwing" or "FarmCut") end
 	local groups={}
 	for _,spec in parts do
 		local frame,size,color,shape,group,pivot=table.unpack(spec)
@@ -144,7 +146,38 @@ end)
 
 shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts,tree)
 	if tree=="Candy" then topple(center,parts) return end
-	if tree=="Cleared" then topple(center,parts,true) return end
+	if tree=="Cleared" then
+		local character=game.Players.LocalPlayer.Character
+		local tool=character and character:FindFirstChildOfClass("Tool")
+		if tool and tool:GetAttribute("FarmClearingTool") then
+			local key=tool:GetAttribute("FarmClearingTool")
+			local axe=key=="AxeUses"
+			local count=axe and 3 or 2
+			local version=(swingVersions[tool] or 0)+1
+			swingVersions[tool]=version
+			if swingTweens[tool] then swingTweens[tool]:Cancel() end
+			task.spawn(function()
+				local rest=tool.Grip
+				for index=1,count do
+					if swingVersions[tool]~=version or tool.Parent~=character then break end
+					soundAt(center,"FarmSwing")
+					local angle=axe and (index%2==1 and -.42 or .42) or (index==1 and .82 or -.82)
+					local down=axe and -.95 or -.48
+					local swing=TweenService:Create(tool,TweenInfo.new(axe and .105 or .13,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Grip=rest*CFrame.Angles(down,0,angle)})
+					swingTweens[tool]=swing;swing:Play()
+					if swing.Completed:Wait()~=Enum.PlaybackState.Completed then break end
+					if swingVersions[tool]~=version then break end
+					local returnTween=TweenService:Create(tool,TweenInfo.new(axe and .11 or .15,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Grip=rest})
+					swingTweens[tool]=returnTween;returnTween:Play()
+					if returnTween.Completed:Wait()~=Enum.PlaybackState.Completed then break end
+					if index<count then task.wait(axe and .035 or .055) end
+				end
+				if swingVersions[tool]==version then swingTweens[tool]=nil end
+			end)
+		end
+		topple(center,parts,true,false)
+		return
+	end
 	if not tree then soundAt(center,"FarmCut") end
 	local landed=false
 	for _,spec in parts do

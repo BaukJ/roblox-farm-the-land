@@ -603,7 +603,12 @@ function Farms.Bind(p,folder,map)
 		WorkerEvents:Set(key,at,{Kind="Arrival",Runtime=runtime,FarmerId=id,Revision=revision})
 		workerEventMetrics.JourneyUpdates+=1
 	end
+	runtime.ScheduleWorkerPause=function(id,at)
+		local key=workerEventKey("Pause",runtime,id)
+		WorkerEvents:Set(key,at,{Kind="Pause",Runtime=runtime,FarmerId=id})
+	end
 	runtime.CancelWorker=function(id) WorkerEvents:Remove(workerEventKey("Arrival",runtime,id)) end
+	runtime.CancelWorkerPause=function(id) WorkerEvents:Remove(workerEventKey("Pause",runtime,id)) end
 	runtime.ScheduleWake=function(at) scheduleWake(runtime,at) end
 	runtime.ScheduleSalary=function(at)
 		local key=workerEventKey("Salary",runtime)
@@ -1557,6 +1562,8 @@ function Farms.BuyFarmer(p,id)
 	if not runtime or not offer or not Shop.Near(p,"FarmersShop") then return end
 	local data=runtime.Data
 	if data.Rebirths<1 then return "Rebirth once to unlock Farmers." end
+	local requiredRebirths=offer.RequiredRebirths or 0
+	if data.Rebirths<requiredRebirths then return "Requires "..requiredRebirths.." rebirths." end
 	if FarmerCatalog.Count(data.Farmers)>=1+data.FarmerRank then return "You need an open farmer slot." end
 	local hired=data.Farmers[id] or 0
 	local price=FarmerCatalog.HireCost(offer,hired)
@@ -1709,6 +1716,7 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
 	renderCrop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
+	return true
 end
 
 farmerSell=function(runtime,farmerId)
@@ -1730,6 +1738,7 @@ farmerSell=function(runtime,farmerId)
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	setState(p,runtime)
 	farmerSale:FireClient(p,crop.Id,count,coins)
+	return true
 end
 
 local function chargeFarmerSalary(p,runtime,now)
@@ -1794,6 +1803,8 @@ function Farms.StartWorkers()
 				if event.Value.Kind=="Arrival" then
 					workerEventMetrics.Arrivals+=1
 					Workers.Arrive(runtime,event.Value.FarmerId,event.Value.Revision,now,farmerHarvest,farmerSell,farmerTargetValid)
+					scheduleWake(runtime,now)
+				elseif event.Value.Kind=="Pause" then
 					scheduleWake(runtime,now)
 				elseif event.Value.Kind=="Wake" then
 					workerEventMetrics.Wakes+=1

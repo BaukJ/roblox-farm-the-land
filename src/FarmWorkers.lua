@@ -3,7 +3,7 @@ local Catalog=require(Shared.FarmerCatalog)
 local Plots=require(Shared.FarmPlots)
 local Journey=require(Shared.FarmerJourney)
 local HttpService=game:GetService("HttpService")
-local groundProbe=math.max(2,Plots.Rise(#Plots.Terraces)+.2)
+local groundProbe=2.2
 local Visual=require(script.Parent.FarmVisuals)
 local Workers={}
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
@@ -29,6 +29,7 @@ end
 local function hide(worker,runtime,id)
 	if runtime and id then
 		if runtime.CancelWorker then runtime.CancelWorker(id) end
+		if runtime.CancelWorkerPause then runtime.CancelWorkerPause(id) end
 		if worker.Target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(worker.Target,id) end
 	end
 	worker.JourneyRevision=(worker.JourneyRevision or 0)+1
@@ -37,6 +38,7 @@ local function hide(worker,runtime,id)
 	worker.Route=nil
 	worker.Journey=nil
 	worker.ArrivalAt=nil
+	worker.PauseUntil=nil
 	worker.Target=nil
 	worker.Stop="Home"
 	worker.Destination=nil
@@ -125,6 +127,13 @@ local function groundPosition(runtime,position)
 		end
 		plotRay.FilterDescendantsInstances=surfaces
 		runtime.WorkerPlotRay=plotRay
+		runtime.WorkerPlotMinY=math.huge
+		runtime.WorkerPlotMaxY=-math.huge
+		for _,surface in surfaces do
+			local top=surface.Position.Y+surface.Size.Y/2
+			runtime.WorkerPlotMinY=math.min(runtime.WorkerPlotMinY,top)
+			runtime.WorkerPlotMaxY=math.max(runtime.WorkerPlotMaxY,top)
+		end
 	end
 
 	local farmFrame=runtime.Folder:GetAttribute("FarmFrame")
@@ -133,7 +142,15 @@ local function groundPosition(runtime,position)
 	local lastPlotZ=firstPlotZ+Plots.Depth*Plots.Size
 	local ray=farmPosition.Z>=firstPlotZ and farmPosition.Z<=lastPlotZ
 		and runtime.WorkerPlotRay or runtime.WorkerRay
-	local hit=workspace:Raycast(position+Vector3.yAxis*groundProbe,-Vector3.yAxis*9,ray)
+	local origin=position+Vector3.yAxis*groundProbe
+	local direction=-Vector3.yAxis*9
+	if ray==runtime.WorkerPlotRay and runtime.WorkerPlotMaxY>-math.huge then
+		-- Farm plots span many terrace heights. Start above the highest field and
+		-- cast through the whole field so interpolated route samples still find it.
+		origin=Vector3.new(position.X,runtime.WorkerPlotMaxY+1,position.Z)
+		direction=Vector3.new(0,runtime.WorkerPlotMinY-runtime.WorkerPlotMaxY-2,0)
+	end
+	local hit=workspace:Raycast(origin,direction,ray)
 	return hit and Vector3.new(position.X,hit.Position.Y,position.Z) or position
 end
 
@@ -143,9 +160,21 @@ local function beginJourney(runtime,worker,id,now)
 	end
 	worker.Position=groundPosition(runtime,worker.Position)
 	worker.Marker.CFrame=CFrame.new(worker.Position)
-	local points={coordinates(worker.Position)}
+	-- Sample long legs against the actual walkable surface. Sampling only at
+	-- route endpoints made farmers cut across terraces as airborne ramps.
+	local waypoints={worker.Position}
 	for index=worker.Index,#worker.Route do
-		table.insert(points,coordinates(groundPosition(runtime,worker.Route[index])))
+		table.insert(waypoints,worker.Route[index])
+	end
+	local points={coordinates(waypoints[1])}
+	for index=2,#waypoints do
+		local a,b=waypoints[index-1],waypoints[index]
+		local distance=(Vector3.new(b.X-a.X,0,b.Z-a.Z)).Magnitude
+		local steps=math.max(1,math.ceil(distance/2))
+		for step=1,steps do
+			local sample=groundPosition(runtime,a:Lerp(b,step/steps))
+			table.insert(points,coordinates(sample))
+		end
 	end
 	worker.Journey=Journey.Build(points)
 	worker.JourneyStartedAt=now
@@ -430,6 +459,10 @@ function Workers.Wake(runtime,now,find,harvest,sell,targetValid)
 			runtime.Workers[id]=worker
 		end
 		if worker.Route then continue end
+		if worker.PauseUntil then
+			if now<worker.PauseUntil then continue end
+			worker.PauseUntil=nil
+		end
 		if runtime.Data.FarmerSales[id] then
 			startRoute(runtime,worker,id,"Sell",nil,now)
 		else
@@ -475,14 +508,17 @@ function Workers.Arrive(runtime,id,revision,now,harvest,sell,targetValid)
 		if worker.Stop=="Home" then hide(worker,runtime,id) end
 		return true
 	end
+	local shouldPause=false
 	if worker.Stop=="Plot" then
 		local target=worker.Target
-		if target and (not targetValid or targetValid(runtime,target,now)) then harvest(runtime,id,target,now) end
+		if target and (not targetValid or targetValid(runtime,target,now)) then
+			shouldPause=harvest(runtime,id,target,now)==true
+		end
 		if target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(target,id) end
 		worker.Target=nil
 		worker.LastPlot=target or worker.LastPlot
 	elseif worker.Stop=="Sell" then
-		sell(runtime,id)
+		shouldPause=sell(runtime,id)==true
 	elseif worker.Stop=="Home" then
 		hide(worker,runtime,id)
 		return true
@@ -492,6 +528,11 @@ function Workers.Arrive(runtime,id,revision,now,harvest,sell,targetValid)
 	worker.RouteOriginStop=nil
 	worker.FarmPathStart=nil
 	worker.RouteHistory=nil
+	if shouldPause then
+		worker.PauseUntil=now+1
+		if runtime.ScheduleWorkerPause then runtime.ScheduleWorkerPause(id,worker.PauseUntil)
+		elseif runtime.ScheduleWake then runtime.ScheduleWake(worker.PauseUntil) end
+	end
 	return true
 end
 
