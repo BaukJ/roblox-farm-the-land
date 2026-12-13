@@ -19,6 +19,8 @@ end
 for _,crop in Catalog.Order.Candy do cropJourneyById[crop.Id]="FarmCandyProgress" end
 local tutorialStages={
 	"Joined Farm the Land",
+	"Walked onto field",
+	"Opened buy shop",
 	"Bought wheat seed",
 	"Planted wheat",
 	"Harvested wheat",
@@ -28,6 +30,10 @@ local tutorialStages={
 	"Harvested four wheat",
 	"Replanted four wheat",
 	"Sold wheat",
+}
+local tutorialFlags={
+	"Joined","FieldEntered","BuyShopOpened","WheatBought","WheatPlanted","WheatHarvested",
+	"TwoWheatPlanted","TwoWheatHarvested","FourWheatPlanted","FourWheatHarvested","FourWheatReplanted","WheatSold",
 }
 
 local tutorialReached={}
@@ -66,14 +72,45 @@ local function recordCrop(player,crop,status)
 	end
 end
 
-function Service.SyncTutorial(player,tutorialStep)
-	if not allowed(player) or tutorialSkipped[player] then return end
-	local step=math.clamp(math.floor(tonumber(tutorialStep) or 1),1,#tutorialStages)
+local function checkpointStep(data)
+	local step=0
+	for index,flag in tutorialFlags do
+		if data.OnboardingFlags[flag]~=true then break end
+		step=index
+	end
+	return step
+end
+
+local function syncTutorial(player,data)
+	local step=checkpointStep(data)
+	data.OnboardingStep=step
 	local previous=tutorialReached[player] or 0
 	for index=previous+1,step do
-		pcall(Analytics.LogFunnelStepEvent,Analytics,player,"FarmTutorialDetailed",nil,index,tutorialStages[index])
+		pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,player,index,tutorialStages[index])
 	end
 	tutorialReached[player]=math.max(previous,step)
+end
+
+function Service.SyncTutorial(player,data,tutorialStep)
+	if not allowed(player) or data.TutorialSkipped or tutorialSkipped[player] then return end
+	local flags=data.OnboardingFlags
+	if tutorialStep>=2 then flags.WheatBought=true end
+	if tutorialStep>=3 then flags.WheatPlanted=true end
+	if tutorialStep>=4 then flags.WheatHarvested=true end
+	if tutorialStep>=5 then flags.TwoWheatPlanted=true end
+	if tutorialStep>=6 then flags.TwoWheatHarvested=true end
+	if tutorialStep>=7 then flags.FourWheatPlanted=true end
+	if tutorialStep>=8 then flags.FourWheatHarvested=true end
+	if tutorialStep>=9 then flags.FourWheatReplanted=true end
+	if tutorialStep>=10 then flags.WheatSold=true end
+	syncTutorial(player,data)
+end
+
+function Service.MarkTutorialCheckpoint(player,data,flag)
+	if not allowed(player) or not table.find(tutorialFlags,flag) or data.OnboardingFlags[flag]==true then return false end
+	data.OnboardingFlags[flag]=true
+	syncTutorial(player,data)
+	return true
 end
 
 local function rebirthNode(rebirths)
@@ -148,7 +185,17 @@ function Service.Bind(player,data,tutorialStep)
 	if not allowed(player) then return end
 	tutorialReached[player]=0
 	tutorialSkipped[player]=data.TutorialSkipped==true
-	Service.SyncTutorial(player,tutorialStep)
+	data.OnboardingFlags=type(data.OnboardingFlags)=="table" and data.OnboardingFlags or {}
+	for _,flag in tutorialFlags do data.OnboardingFlags[flag]=data.OnboardingFlags[flag]==true end
+	data.OnboardingFlags.Joined=true
+	-- Earlier saved tutorial progress proves these actions happened before this funnel update.
+	if not data.TutorialSkipped then
+		if tutorialStep>=2 then data.OnboardingFlags.BuyShopOpened=true end
+		if tutorialStep>=3 then data.OnboardingFlags.FieldEntered=true end
+	end
+	Service.SyncTutorial(player,data,tutorialStep)
+	-- Replay saved milestones so Roblox can recover funnel events missed before a rejoin.
+	syncTutorial(player,data)
 	rebirthReached[player]=nil
 	Service.SyncRebirths(player,data.Rebirths)
 	earningsPower[player]=nil

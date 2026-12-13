@@ -35,7 +35,6 @@ local workerEventMetrics={Processed=0,Arrivals=0,JourneyUpdates=0,Wakes=0,PeakQu
 FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService("HttpService")
-local Analytics = game:GetService("AnalyticsService")
 local FarmAnalytics=require(script.Parent.FarmAnalytics)
 local Farms = {}
 for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmFarmerSalary","FarmFarmerDepleted","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
@@ -49,7 +48,6 @@ local farmerSale=Shared.FarmFarmerSale
 local farmerSalary=Shared.FarmFarmerSalary
 local farmerDepleted=Shared.FarmFarmerDepleted
 local active = {}
-local TutorialSteps = {"Joined Farm the Land","Bought wheat seed","Planted wheat","Harvested wheat","Sold wheat"}
 local farmerCategories={Grains=true,Bushes=true,Saplings=true}
 
 local function farmerCrop(crop)
@@ -57,7 +55,7 @@ local function farmerCrop(crop)
 end
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -232,15 +230,8 @@ local function bunch(p,kind,id)
 	return p.FarmBag:FindFirstChild(kind..":"..id)
 end
 
-local function logTutorial(p, data, before)
-	FarmAnalytics.SyncTutorial(p,Tutorial.Step(data))
-	local milestone=Tutorial.AnalyticsStep(data)
-	if milestone==before then return end
-	task.defer(function()
-		if not game:GetService("RunService"):IsStudio() then
-			pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,milestone,TutorialSteps[milestone])
-		end
-	end)
+local function logTutorial(p, data)
+	FarmAnalytics.SyncTutorial(p,data,data.Tutorial)
 end
 
 local function read(p)
@@ -256,6 +247,8 @@ local function read(p)
 		end
 	end
 	if type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
+	data.OnboardingFlags=type(data.OnboardingFlags)=="table" and data.OnboardingFlags or {}
+	data.OnboardingStep=Rules.Integer(data.OnboardingStep,12) and data.OnboardingStep or 0
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.WelcomeSeen = data.WelcomeSeen == true
 	data.Tokens = math.max(0,math.floor(tonumber(data.Tokens) or 0))
@@ -603,11 +596,6 @@ function Farms.Bind(p,folder,map)
 			p:SetAttribute(entry[1].."Bonus_"..id,rank)
 		end
 	end
-	task.defer(function()
-		if not game:GetService("RunService"):IsStudio() then
-			for step=1,Tutorial.AnalyticsStep(data) do pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,p,step,TutorialSteps[step]) end
-		end
-	end)
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},NextSalaryAt=nil,FarmerStrike=false,
 		ReservedPlots={},FarmerCropQueue=WorkerQueue.new(),WorkerRoster=nil,WorkerPathCache={}}
 	runtime.ScheduleWorker=function(id,at,revision)
@@ -637,7 +625,7 @@ function Farms.Bind(p,folder,map)
 	end
 	Codec.SetPrivateSection(p,"FarmSave",data)
 	active[p]=runtime
-	FarmAnalytics.Bind(p,data,Tutorial.Step(data))
+	FarmAnalytics.Bind(p,data,data.Tutorial)
 	applyGateVisual(runtime,"First")
 	applyGateVisual(runtime,"Second")
 	showRocks(runtime)
@@ -708,6 +696,22 @@ function Farms.Bind(p,folder,map)
 	p:SetAttribute("FarmSlot",folder.Name)
 	setState(p,runtime)
 	syncTips(p,data)
+	if p:GetAttribute("AdminEnabled")~=true and data.OnboardingFlags.FieldEntered~=true then
+		task.spawn(function()
+			while active[p]==runtime and p.Parent and data.OnboardingFlags.FieldEntered~=true do
+				local tile=p:GetAttribute("ProfileReady") and actionTile(runtime,p.Character)
+				local plotId=tile and tonumber(tile.Name:match("^Plot (%d+)$"))
+				if plotId and Plots.Owns(data,plotId) then
+					if FarmAnalytics.MarkTutorialCheckpoint(p,data,"FieldEntered") then
+						setState(p,runtime)
+						task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+					end
+					break
+				end
+				task.wait(.5)
+			end
+		end)
+	end
 end
 
 function Farms.Release(p)
@@ -723,6 +727,15 @@ function Farms.Release(p)
 	FarmView.Release(p,runtime.Folder)
 	active[p]=nil
 	FarmAnalytics.Cleanup(p)
+end
+
+function Farms.BuyShopOpened(p)
+	local runtime=active[p]
+	if not runtime or not Shop.Near(p,"PickaxeShop") then return false end
+	if not FarmAnalytics.MarkTutorialCheckpoint(p,runtime.Data,"BuyShopOpened") then return false end
+	setState(p,runtime)
+	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+	return true
 end
 
 function Farms.MarkTipSeen(p,id)
@@ -755,9 +768,8 @@ function Farms.Buy(p,id)
 	cash.Value=Catalog.Round(cash.Value-price)
 	bunch(p,"Seed",id).Value+=1
 	Quests.Record(p,"BuySeed",nil,1)
-	local before=Tutorial.AnalyticsStep(runtime.Data)
 	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
-	logTutorial(p,runtime.Data,before)
+	logTutorial(p,runtime.Data)
 	setState(p,runtime)
 	local item=crop.Category=="Grains" and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
 	return "Bought 1 "..item..".",tutorialPurchase
@@ -1048,9 +1060,8 @@ function Farms.Plant(p,targetId)
 	renderCrop(runtime,id,entry)
 	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
 	Quests.Record(p,"Plant",nil,1)
-	local before=Tutorial.AnalyticsStep(data)
 	Tutorial.Planted(data,kind,entry)
-	logTutorial(p,data,before)
+	logTutorial(p,data)
 	setState(p,runtime)
 end
 
@@ -1220,9 +1231,8 @@ function Farms.Harvest(p,targetId)
 	end
 	renderCrop(runtime,id,data.Crops[key])
 	Quests.Record(p,"Harvest",nil,1)
-	local before=Tutorial.AnalyticsStep(data)
 	Tutorial.Harvested(data,entry)
-	logTutorial(p,data,before)
+	logTutorial(p,data)
 	setState(p,runtime)
 end
 
@@ -1315,7 +1325,7 @@ function Farms.Sell(p,id,quantity)
 	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
 	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	if completed then
-		logTutorial(p,data,4)
+		logTutorial(p,data)
 		refreshFrontier(runtime)
 	end
 	setState(p,runtime)

@@ -2,7 +2,7 @@
 
 ## Farm the Land progression analytics
 
-Farm emits a separate **FarmTutorialDetailed** funnel with ten steps: joined the farm, bought wheat, planted and harvested wheat, completed the two-wheat and four-wheat rounds, replanted, and sold wheat. The original five-step onboarding funnel remains unchanged. This preserves its historical data while providing exact Farm tutorial drop-off steps.
+Farm uses Roblox's **Onboarding** funnel for its 12 checkpoints: **Joined Farm the Land → Walked onto field → Opened buy shop → Bought wheat seed → Planted wheat → Harvested wheat → Planted two wheat → Harvested two wheat → Planted four wheat → Harvested four wheat → Replanted four wheat → Sold wheat**. These checkpoints combine the first visit with each saved stage of the Farm tutorial. Field and shop actions are saved once with the farm profile; older tutorial progress can establish those checkpoints when a wheat purchase or planting already proves they happened. Tutorial progress is replayed on rejoin for funnel recovery. The former **FarmTutorialDetailed** funnel is no longer emitted. Historical Onboarding events from before this change keep their old step labels in Roblox and may appear alongside the new labels.
 
 The **FarmGrainProgress**, **FarmGrainProgressLate**, **FarmBushProgress**, **FarmBushProgressLate**, **FarmTreeProgress**, **FarmTreeProgressLate**, and **FarmCandyProgress** journeys record each crop the player harvests for the first time after this instrumentation is published. The grain, bush and tree lists are split into early and late journeys because Roblox allows at most ten stages per journey. Existing profiles are recorded on their next harvest of each crop, marked **Already reached**; newly reached crops are marked **New**. Use Analytics → Journeys → Users to see crop milestones and churn by node. A crop journey records actual harvests; it does not infer that a player harvested earlier crops when they move directly to a later crop.
 
@@ -10,13 +10,13 @@ The **FarmRebirthProgression** journey has milestones at rebirths 1, 2, 3, 5, 10
 
 Successful Rebirth Shop purchases emit **Economy → Sink** events in the **RebirthTokens** currency, with the upgrade SKU, category, item and rank. Rebirth awards emit matching **Source** events. Review these in Analytics → Economy and break down by category, upgrade and rank.
 
-AnalyticsService sends from published game servers only; Studio play sessions do not produce dashboard events. Use updated live servers and fresh cohorts for evaluation. The detailed tutorial funnel is one-time per player, so returning players with saved progress replay their reached steps for funnel recovery. Journeys and custom events are server-authoritative and do not change gameplay or rewards.
+AnalyticsService sends from published game servers only; Studio play sessions do not produce dashboard events. Use updated live servers and fresh cohorts for evaluation. The Onboarding funnel is one-time per player, so returning players with saved progress replay their reached steps for funnel recovery. Journeys and custom events are server-authoritative and do not change gameplay or rewards.
 
 Start in [Creator Dashboard](https://create.roblox.com/dashboard/creations), select **Farm the Land** for the tracking above or Mining Valley for the inherited mining analytics below. Use Analytics for Engagement/Retention and Monetization for Overview, Developer Products and Passes. Roblox collects session/return metrics and Robux sales without a custom reporting website. Some full KPI dashboards have traffic eligibility requirements, so a new experience with only a few visits may not yet show all reports.
 
 Roblox can show where players stop progressing when the game sends funnel events. It cannot infer a person's subjective reason for leaving. A short visit could reflect confusion, loading/performance, distraction or lack of interest; one departure does not establish which. Check error/performance reports alongside engagement.
 
-Implemented tutorial tracking:
+Mining Valley tutorial tracking (inherited):
 
 Open Mining Valley → Analytics → Funnel and select the onboarding funnel once Roblox receives live events. The first four steps are **Profile ready → First pickaxe purchased → First ore mined → First ore sold**. The first step starts after a successful profile load.
 

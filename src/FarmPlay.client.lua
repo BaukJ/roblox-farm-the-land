@@ -18,6 +18,12 @@ local Audio=require(Shared.Audio)
 local Progression=require(Shared.Progression)
 local Rules=require(Shared.Rules)
 local player=Players.LocalPlayer
+local function recordBuyShopOpen()
+	if player:GetAttribute("LocalMenuMode")=="Pickaxes" then
+		Shared.ShopRequest:FireServer("FarmTutorialBuyShopOpened")
+	end
+end
+player:GetAttributeChangedSignal("LocalMenuMode"):Connect(recordBuyShopOpen)
 task.spawn(function()
 	local checklist=player:WaitForChild("PlayerGui"):WaitForChild("TutorialChecklist")
 	local panel=checklist:FindFirstChildWhichIsA("Frame")
