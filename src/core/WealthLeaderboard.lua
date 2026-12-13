@@ -95,7 +95,7 @@ function Service.AssignCrowns(rows,board)
   if ready then
    if rank~=oldRank then
     local feedback=game:GetService("ReplicatedStorage").Mining.Feedback
-    local perks={[1]=50,[2]=30,[3]=10}
+    local perks={[1]=30,[2]=20,[3]=10}
     local ordinals={[1]="first",[2]="second",[3]="third"}
     if rank>0 then
      local direction=(oldRank==0 or rank<oldRank) and "moved up to " or "dropped to "

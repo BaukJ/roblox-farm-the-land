@@ -130,11 +130,11 @@ function Progression.UpgradeQuote(player,id)
 end
 function Progression.CrownSpeed(player)
  local rank=player:GetAttribute("WealthCrown")
- return rank==1 and 1.5 or rank==2 and 1.3 or rank==3 and 1.1 or 1
+ return rank==1 and 1.3 or rank==2 and 1.2 or rank==3 and 1.1 or 1
 end
 function Progression.CrownRunSpeed(player)
  local rank=player:GetAttribute("WealthCrown")
- return rank==1 and 1.5 or rank==2 and 1.3 or rank==3 and 1.1 or 1
+ return rank==1 and 1.3 or rank==2 and 1.2 or rank==3 and 1.1 or 1
 end
 function Progression.BaseEnergy(player)
 	local endurance=Config.Upgrades.Endurance
