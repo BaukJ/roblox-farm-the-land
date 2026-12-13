@@ -174,6 +174,108 @@ local function close()
 	updateEntry()
 end
 UI.Button(card,"×",UDim2.fromOffset(42,42),UDim2.new(1,-51,0,7),close).TextSize=28
+local profileReady=player:GetAttribute("ProfileReady")==true
+local lastRebirth=profileReady and (player:GetAttribute("Rebirths") or 0) or 0
+local function rebirthUnlocks(level)
+	local items={}
+	local function add(required,name,icon,detail,color,spec)
+		if required==level then table.insert(items,{Name=name,Icon=icon,Detail=detail,Color=color,Spec=spec}) end
+	end
+	for _,category in Catalog.Categories do
+		for _,crop in Catalog.Order[category] do
+			local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
+			if required>0 then add(required,crop.Name,"FarmProduce","Plant and sell "..crop.Produce..".\n\nRebirth gate: "..required..".",Color3.fromHex(crop.Color),crop.Id) end
+		end
+	end
+	for _,offer in Farmers.Order do
+		if (offer.RequiredRebirths or 0)>0 then add(offer.RequiredRebirths,offer.Name,"FarmFarmer","Hire this farmer at the Farmers stall.\n\nSpeed: "..offer.Speed..".",Color3.fromHex(offer.Color),offer.Id) end
+	end
+	add(1,"Farmers stall","FarmFarmer","The Farmers stall is now open.",gold)
+	add(3,"Cake","Cake","Buy cake for 10,000 coins. Three uses give 2× energy recovery for five minutes.",gold)
+	add(5,"Rebirth Shops","FarmSeedSack","Open the Shops page in the Rebirth Shop.",gold)
+	add(10,"Rebirth Upgrades","FarmFarmer","Open the Upgrades page in the Rebirth Shop.",gold)
+	table.sort(items,function(a,b)return a.Name<b.Name end)
+	return items
+end
+local function nextRebirthUnlock(level)
+	local nextLevel
+	for candidate=level+1,level+300 do
+		if #rebirthUnlocks(candidate)>0 then nextLevel=candidate;break end
+	end
+	return nextLevel,nextLevel and rebirthUnlocks(nextLevel) or {}
+end
+local function showRebirthPopup(level)
+	local unlocked=rebirthUnlocks(level)
+	local nextLevel,nextItems=nextRebirthUnlock(level)
+	local shade=Instance.new("TextButton",gui)
+	shade.Name="RebirthCelebration"
+	shade.Text="";shade.Modal=true;shade.AutoButtonColor=false
+	shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.fromRGB(9,16,23);shade.BackgroundTransparency=.16
+	shade.ZIndex=150;shade.Active=true
+	local rays=Instance.new("Frame",shade);rays.Name="CelebrationLights";rays.Size=UDim2.fromScale(1,1);rays.BackgroundTransparency=1;rays.ZIndex=150
+	for i=1,8 do
+		local ray=Instance.new("Frame",rays);ray.AnchorPoint=Vector2.new(.5,.5);ray.Position=UDim2.fromScale((i-.5)/8,.5)
+		ray.Size=UDim2.new(.11,0,1.4,0);ray.Rotation=(i-4.5)*9;ray.BorderSizePixel=0
+		ray.BackgroundColor3=({Color3.fromRGB(255,222,130),Color3.fromRGB(130,233,255),Color3.fromRGB(255,151,209)})[(i-1)%3+1]
+		ray.BackgroundTransparency=.93;ray.ZIndex=150
+		TweenService:Create(ray,TweenInfo.new(1.2,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{BackgroundTransparency=.83}):Play()
+	end
+	local panel=Instance.new("Frame",shade);panel.Name="CelebrationCard";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5)
+	panel.Size=UDim2.fromOffset(650,unlocked and 390 or 330);panel.BackgroundColor3=Color3.fromRGB(27,43,53);panel.ZIndex=160
+	Instance.new("UICorner",panel).CornerRadius=UDim.new(0,22)
+	local stroke=Instance.new("UIStroke",panel);stroke.Color=gold;stroke.Thickness=3;stroke.Transparency=.08
+	TweenService:Create(stroke,TweenInfo.new(.7,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Thickness=5,Transparency=.35}):Play()
+	local scale=Instance.new("UIScale",panel)
+	local heading=UI.Text(panel,"YOU REACHED REBIRTH "..level.."!",UDim2.new(1,-32,0,52),UDim2.fromOffset(16,22),30)
+	heading.Font=Enum.Font.GothamBlack;heading.TextColor3=gold;heading.ZIndex=161
+	local listTop=unlocked and 106 or 108
+	if unlocked then
+		local label=UI.Text(panel,"YOU'VE UNLOCKED",UDim2.new(1,-36,0,24),UDim2.fromOffset(20,80),16)
+		label.Font=Enum.Font.GothamBold;label.TextXAlignment=Enum.TextXAlignment.Left;label.TextColor3=Color3.fromRGB(202,236,205);label.ZIndex=161
+	end
+	local function cardStrip(y,items,caption)
+		local scroll=Instance.new("ScrollingFrame",panel);scroll.Name=caption;scroll.Position=UDim2.fromOffset(18,y);scroll.Size=UDim2.new(1,-36,0,126)
+		scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=4;scroll.ScrollingDirection=Enum.ScrollingDirection.X
+		scroll.AutomaticCanvasSize=Enum.AutomaticSize.None;scroll.CanvasSize=UDim2.fromOffset(#items*126,0);scroll.ZIndex=161
+		scroll.Size=UDim2.new(1,-36,0,102)
+		local layout=Instance.new("UIListLayout",scroll);layout.FillDirection=Enum.FillDirection.Horizontal;layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
+		for index,item in items do
+			local tile=Instance.new("Frame",scroll);tile.Name="Unlock_"..index;tile.Size=UDim2.fromOffset(118,92);tile.BackgroundColor3=Color3.fromRGB(45,65,70);tile.LayoutOrder=index;tile.ZIndex=162
+			Instance.new("UICorner",tile).CornerRadius=UDim.new(0,12)
+			local picture=UI.Preview(tile,item.Icon,item.Color,item.Spec);picture.Size=UDim2.fromOffset(62,56);picture.Position=UDim2.new(.5,-31,0,0);picture.ZIndex=163
+			local itemName=UI.Text(tile,item.Name,UDim2.new(1,-28,0,29),UDim2.fromOffset(4,59),11);itemName.Font=Enum.Font.GothamBold;itemName.ZIndex=163
+			local info=UI.Button(tile,"ⓘ",UDim2.fromOffset(26,25),UDim2.new(1,-27,0,3),function()
+				local tip=Instance.new("TextLabel",panel);tip.Name="UnlockInfo";tip.AnchorPoint=Vector2.new(.5,.5);tip.Position=UDim2.fromScale(.5,.52);tip.Size=UDim2.new(1,-60,0,110)
+				tip.BackgroundColor3=Color3.fromRGB(17,29,35);tip.TextColor3=Color3.new(1,1,1);tip.TextWrapped=true;tip.Font=Enum.Font.Gotham;tip.TextSize=16;tip.Text=item.Detail;tip.ZIndex=170
+				Instance.new("UICorner",tip).CornerRadius=UDim.new(0,14);task.delay(3,function()if tip.Parent then tip:Destroy()end end)
+			end);info.ZIndex=164
+		end
+	end
+	if #unlocked>0 then cardStrip(listTop,unlocked,"UnlockedItems") end
+	local nextY=unlocked and 218 or 108
+	if nextLevel then
+		local nextTitle=UI.Text(panel,"REACH REBIRTH "..nextLevel.." TO UNLOCK",UDim2.new(1,-36,0,23),UDim2.fromOffset(20,nextY),15)
+		nextTitle.Font=Enum.Font.GothamBold;nextTitle.TextXAlignment=Enum.TextXAlignment.Left;nextTitle.TextColor3=Color3.fromRGB(153,218,238);nextTitle.ZIndex=161
+		cardStrip(nextY+25,nextItems,"NextUnlocks")
+	end
+	UI.Button(panel,"Continue",UDim2.fromOffset(170,36),UDim2.new(.5,-85,1,-42),function()shade:Destroy()end).ZIndex=162
+	for i=1,54 do
+		local confetti=Instance.new("Frame",shade);confetti.Name="Confetti";confetti.BorderSizePixel=0;confetti.AnchorPoint=Vector2.new(.5,.5)
+		confetti.Position=UDim2.new(math.random(),0,math.random()*.2-.1,0);confetti.Size=UDim2.fromOffset(math.random(5,10),math.random(9,16))
+		confetti.Rotation=math.random(-80,80);confetti.BackgroundColor3=({gold,Color3.fromRGB(100,225,255),Color3.fromRGB(255,113,174),Color3.fromRGB(133,230,153)})[math.random(1,4)];confetti.ZIndex=155
+		local duration=math.random(18,30)/10
+		TweenService:Create(confetti,TweenInfo.new(duration,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.new(confetti.Position.X.Scale,0,1.1,0),Rotation=confetti.Rotation+math.random(180,560),BackgroundTransparency=.2}):Play()
+		task.delay(duration,function()if confetti.Parent then confetti:Destroy()end end)
+	end
+	local function resizePopup()
+		local viewport=gui.AbsoluteSize
+		panel.Size=UDim2.fromOffset(650,unlocked and 390 or 330)
+		scale.Scale=math.min(1,(viewport.X-24)/650,(viewport.Y-24)/(unlocked and 390 or 330))
+	end
+	resizePopup()
+	local resizeConnection=gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizePopup)
+	shade.Destroying:Once(function()resizeConnection:Disconnect()end)
+end
 local render
 local function open(nextPage)
 	if not categoryUnlocked(nextPage) then return end
@@ -452,6 +554,17 @@ for _,attribute in {"FarmerRank","FarmerSalaryRank","RebirthStartingCoinsRank","
 		if page then render() end
 	end)
 end
+player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+	local current=player:GetAttribute("Rebirths") or 0
+	if profileReady and current>lastRebirth then
+		lastRebirth=current
+		task.defer(showRebirthPopup,current)
+	else lastRebirth=current end
+end)
+player:GetAttributeChangedSignal("ProfileReady"):Connect(function()
+	profileReady=player:GetAttribute("ProfileReady")==true
+	if profileReady then lastRebirth=player:GetAttribute("Rebirths") or 0 end
+end)
 for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		if page=="Shops" or page=="Rebirth Shop" then render() end

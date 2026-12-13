@@ -122,7 +122,7 @@ Rowan and Pip play chase through the trees east of the village workshop. Rowan w
 
 Daily walking quests require400–1,600 steps following the second doubling on2November2026 (previously200–800; originally100–400), with the same original coin reward for the same generated quest. Existing saved daily sets retain their targets and progress until the next daily rollover.
 
-Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as the primary ranking statistic. Server XP determines Level. The village wealth boards and crown perks retain their existing rules. Native player-list visibility follows existing modal hiding/restoration; the custom bag/toolbelt remains in use.
+Roblox's native player-list leaderboard shows Cash, Level and XP, with Cash as the primary ranking statistic. Server XP determines Level. Village wealth crowns grant 1.3× to gold, 1.2× to silver and 1.1× to bronze for walking, running, max energy and recovery. Native player-list visibility follows existing modal hiding/restoration; the custom bag/toolbelt remains in use.
 
 In Farm the Land, admin reset clears coins, Gems and Gem purchases, including watering cans and permanent Gem unlocks. Rebirth keeps those Gem assets.
 

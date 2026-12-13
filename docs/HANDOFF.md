@@ -1942,3 +1942,6 @@ Each farm now has two ground gate spots at the hill base. Square ground pads sho
 - Shared `SprintService` can clear active bread, cake and crop super-boost timers. Farm invokes it once on character death and saves cleared food timers, so effects do not survive a respawn or reload.
 - Cake tool grip is rotated to hold the layered cake upright. The Boosts button uses Gotham regular weight instead of the shared bold button default.
 - Added regressions for cake blocking bread and death cleanup of temporary boosts. Shared-core commit `6d4508a` is on `roblox-core/main` and has been pulled into Mining Valley.
+## 13 December 2026 - Fix boost layering, rebirth login popup and crown tuning
+
+The Boosts HUD shortcut now sits below modal popups, and its active count is reserved at the button's right edge. Rebirth celebration now waits for `ProfileReady` and uses the loaded rebirth count as its baseline, so loading a saved profile cannot trigger a false celebration. Gold, silver and bronze crown multipliers are 1.3×, 1.2× and 1.1× for walking, running, max energy and recovery; leaderboard feedback uses matching +30%, +20% and +10% text. Rojo source sync was confirmed in Studio Edit and draft version 565 was saved to Roblox; it was not published. Code tests were not run. The reviewed gameplay export is 50.8 seconds at 1920×1080 and 68.9 MB.
