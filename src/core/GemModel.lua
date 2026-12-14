@@ -54,12 +54,12 @@ local function createMeshTemplate()
 		end
 	end
 
-	local tableCenter=vertex(Vector3.new(0,.58,0))
-	local tableRing=ring(.23,.58,8,math.pi/8)
-	local crownRing=ring(.55,.38,8,math.pi/8)
+	local tableCenter=vertex(Vector3.new(0,.82,0))
+	local tableRing=ring(.23,.82,8,math.pi/8)
+	local crownRing=ring(.55,.48,8,math.pi/8)
 	local girdleTop=ring(.86,.04,8,math.pi/8)
 	local girdleBottom=ring(.86,-.08,8,math.pi/8)
-	local culet=vertex(Vector3.new(0,-.64,0))
+	local culet=vertex(Vector3.new(0,-.98,0))
 
 	for index=1,8 do
 		local nextIndex=index%8+1
@@ -82,7 +82,7 @@ local function createMeshTemplate()
 		RenderFidelity=Enum.RenderFidelity.Precise,
 	})
 	part.Name="Emerald"
-	part.Size=Vector3.new(1.72,1.22,1.72)
+	part.Size=Vector3.new(1.72,1.8,1.72)
 	part.Color=Color3.new(1,1,1)
 	part.Material=Enum.Material.Glass
 	part.Reflectance=.1
