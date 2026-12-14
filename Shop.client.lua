@@ -1069,6 +1069,21 @@ render=function()
  elseif mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" or mode=="Items" then drawUpgrades() elseif mode=="Sell" then drawSell()
  elseif mode=="SharedBin" then drawSharedBin() elseif mode=="Warehouse" then drawWarehouse() elseif mode=="Miners" then drawMinerShop() elseif mode=="Inventory" then drawInventory() elseif mode=="Spot" then drawSpot() end
 end
+local scrollRenderRevision=0
+local function renderPreservingScroll()
+ local position=body.CanvasPosition
+ local previousMode=mode
+ scrollRenderRevision+=1
+ local revision=scrollRenderRevision
+ render()
+ task.defer(function()
+  RunService.Heartbeat:Wait()
+  if revision~=scrollRenderRevision or mode~=previousMode or not panel.Visible then return end
+  local maximum=body.AbsoluteCanvasSize-body.AbsoluteSize
+  body.CanvasPosition=Vector2.new(math.clamp(position.X,0,math.max(0,maximum.X)),
+   math.clamp(position.Y,0,math.max(0,maximum.Y)))
+ end)
+end
 open=function(nextMode)
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
@@ -1387,7 +1402,11 @@ end)
 player:GetAttributeChangedSignal("FarmerRank"):Connect(function() if farmMode and mode=="Farmers" then render() end end)
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" or mode=="SharedBin" then render() else refresh() end end)
 player:GetAttributeChangedSignal("FarmersHired"):Connect(function() if farmMode and mode=="Farmers" then refresh() end end)
-player:GetAttributeChangedSignal("RebirthEarned"):Connect(function() if farmMode and (mode=="Pickaxes" or mode=="SharedBin") then render() end end)
+player:GetAttributeChangedSignal("RebirthEarned"):Connect(function()
+ -- Farmer sales raise RebirthEarned. Crop tiles do not depend on it, so leave
+ -- the grain shop in place; shared-bin unlocks do depend on it and must refresh.
+ if farmMode and mode=="SharedBin" then renderPreservingScroll() end
+end)
 player:GetAttributeChangedSignal("BuyStallRank"):Connect(function() if farmMode and mode=="SharedBin" then render() end end)
 cash.Changed:Connect(refresh)
 player:GetAttributeChangedSignal("Gems"):Connect(refresh)
