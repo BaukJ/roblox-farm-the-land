@@ -18,6 +18,45 @@ local function randomDelay(state)
 	return Rules.Delay(state.Config.AverageSeconds,state.Random:NextNumber())
 end
 
+local function uprightFrame(position,forward)
+	local horizontal=Vector3.new(forward.X,0,forward.Z)
+	if horizontal.Magnitude<.001 then horizontal=Vector3.new(0,0,-1) end
+	return CFrame.lookAt(position,position+horizontal.Unit,Vector3.yAxis)
+end
+
+local function itemSpawnFrame(state,model)
+	local attachment=state.Attachment
+	local area=attachment.Parent
+	local boundsFrame,boundsSize=model:GetBoundingBox()
+	local pivot=model:GetPivot()
+	local boundsOffset=pivot:PointToObjectSpace(boundsFrame.Position)
+	local bottomOffset=boundsOffset.Y-boundsSize.Y/2
+	local forward=attachment.WorldCFrame.LookVector
+	local function at(position)
+		local upright=uprightFrame(position,forward)
+		local pivotPosition=position+Vector3.new(0,.12-bottomOffset,0)
+			-upright:VectorToWorldSpace(Vector3.new(boundsOffset.X,0,boundsOffset.Z))
+		return upright+(pivotPosition-position)
+	end
+
+	if area and area:IsA("BasePart") then
+		local padding=math.sqrt(boundsSize.X*boundsSize.X+boundsSize.Z*boundsSize.Z)/2+.65
+		local params=RaycastParams.new()
+		params.FilterType=Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances={area}
+		params.IgnoreWater=true
+		for _=1,32 do
+			local x,z=Rules.AreaOffset(area.Size.X,area.Size.Z,boundsSize.X,boundsSize.Z,
+				state.Random:NextNumber(),state.Random:NextNumber(),padding)
+			local origin=area.CFrame:PointToWorldSpace(Vector3.new(x,area.Size.Y/2+4,z))
+			local hit=workspace:Raycast(origin,-area.CFrame.UpVector*8,params)
+			if hit then return at(hit.Position) end
+		end
+	end
+
+	return at(attachment.WorldPosition)
+end
+
 function Service.new(configuration,dependencies)
 	assert(type(configuration)=="table" and type(configuration.Points)=="table","Item spawn Points are required")
 	assert(type(dependencies)=="table" and type(dependencies.CreateVisual)=="function","CreateVisual is required")
@@ -41,6 +80,7 @@ function Service:_spawn(state,world)
 		if model then model:Destroy() end
 		return false,"failed"
 	end
+	model:PivotTo(itemSpawnFrame(state,model))
 	model:SetAttribute("SpawnPointId",point.SpawnPointId)
 	model:SetAttribute("SpawnedItemId",itemId)
 	model.Parent=world
@@ -52,6 +92,7 @@ function Service:_spawn(state,world)
 	prompt.HoldDuration=.3
 	prompt.MaxActivationDistance=9
 	prompt.RequiresLineOfSight=false
+	prompt.UIOffset=Vector2.new(76,-18)
 	prompt.Parent=root
 	local claimed=false
 	local claimConnection=prompt.Triggered:Connect(function(player)
