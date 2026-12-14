@@ -15,13 +15,13 @@ local blue=Color3.fromRGB(130,191,225)
 
 local gui=Instance.new("ScreenGui")
 gui.Name="FarmBoosts"
--- The shortcut sits beside the candy-cane balance above the HUD labels.
-gui.DisplayOrder=41
+-- Keep the shortcut in the HUD strip, behind HUD overlays and other screens.
+gui.DisplayOrder=39
 gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
 
--- Keep the modal above the toolbar without raising the shortcut itself over popups.
+-- The modal stays above the toolbar; only the shortcut uses the lower layer.
 local popupGui=Instance.new("ScreenGui")
 popupGui.Name="FarmBoostsPopup"
 popupGui.DisplayOrder=42

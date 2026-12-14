@@ -1,3 +1,9 @@
+## 14 December 2026 - Keep the Boosts shortcut under other screens
+
+The Boosts shortcut now uses DisplayOrder 39, below the HUD overlays at 40 and FarmGuide at 41, while staying above the item toolbar at 30. The separate Boosts popup remains at 42 so it can open over the toolbar.
+
+`RunCore.ps1` compiles all Luau sources and passes the earlier core/admin checks, then stops at the existing `EnergyTests.lua:1274` failure. `git diff --check` passes. The tracked place and landmark asset were already modified, so I preserved them and did not run `Build.ps1`; Studio Play and desktop/mobile visual review remain pending. No place save or publication.
+
 ## 14 December 2026 - Keep shops scrolled after farmer sales
 
 Confirmed the grain-shop reset path: a farmer's grain sale adds to `RebirthEarned`, `setState` replicates that attribute, and `Shop.client` re-rendered Farm's Buy/crop shop on that change. The crop shop does not depend on `RebirthEarned`, so it no longer rebuilds. The Shared Bin still refreshes because its unlock list uses earnings, but now restores its scroll position after redraw.
