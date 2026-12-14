@@ -33,13 +33,13 @@ end
 
 function Service:_spawn(state,world)
 	local point=state.Config
-	if not Rules.CanSpawn(pointCount(world,point.SpawnPointId),point.Limit) then return end
+	if not Rules.CanSpawn(pointCount(world,point.SpawnPointId),point.Limit) then return false,"full" end
 	local itemId=Rules.Choose(point.Items,state.Random:NextInteger(1,#point.Items))
 	local ok,model,root=pcall(self.Dependencies.CreateVisual,itemId,state.Attachment.WorldCFrame)
-	if not ok then warn("Item spawn visual failed: "..tostring(model));return end
+	if not ok then warn("Item spawn visual failed: "..tostring(model));return false,"failed" end
 	if not model or not root or not root:IsA("BasePart") then
 		if model then model:Destroy() end
-		return
+		return false,"failed"
 	end
 	model:SetAttribute("SpawnPointId",point.SpawnPointId)
 	model:SetAttribute("SpawnedItemId",itemId)
@@ -79,12 +79,14 @@ function Service:_spawn(state,world)
 	local base=root.CFrame
 	local rise=TweenService:Create(root,TweenInfo.new(2.4,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{CFrame=base+Vector3.new(0,.35,0)})
 	rise:Play()
+	return true
 end
 
 function Service:Start(world)
 	if self.Started then return end
 	assert(world and world:IsA("Instance"),"An item spawn world is required")
 	self.Started=true
+	self.World=world
 	local now=workspace:GetServerTimeNow()
 	for id,state in self.States do
 		local attachment
@@ -109,9 +111,25 @@ function Service:Start(world)
 	end)
 end
 
+-- Admin and event tools can request one immediate attempt at every configured point.
+-- Scheduled next-arrival times stay unchanged, and a full point is skipped.
+function Service:ForceSpawnAll()
+	if not self.Started or not self.World then return nil end
+	return Rules.ForceSpawn(self.Configuration.Points,
+		function(id)
+			local state=self.States[id]
+			if not state or not state.Attachment then return nil end
+			return pointCount(self.World,id)
+		end,
+		function(point)
+			return self:_spawn(self.States[point.SpawnPointId],self.World)==true
+		end)
+end
+
 function Service:Stop()
 	if self.Heartbeat then self.Heartbeat:Disconnect();self.Heartbeat=nil end
 	for model in table.clone(self.Spawned) do model:Destroy() end
+	self.World=nil
 	self.Started=false
 end
 

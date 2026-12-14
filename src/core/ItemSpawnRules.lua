@@ -27,4 +27,18 @@ function Rules.CanSpawn(current,limit)
 	return type(current)=="number" and current>=0 and type(limit)=="number" and current<limit
 end
 
+function Rules.ForceSpawn(points,currentCount,spawn)
+	local spawned,full=0,0
+	for _,point in points do
+		local count=currentCount(point.SpawnPointId)
+		if count==nil then continue end
+		if not Rules.CanSpawn(count,point.Limit) then
+			full+=1
+		elseif spawn(point)==true then
+			spawned+=1
+		end
+	end
+	return spawned,full
+end
+
 return Rules

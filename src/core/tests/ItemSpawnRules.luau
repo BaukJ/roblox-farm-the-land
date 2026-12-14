@@ -12,6 +12,11 @@ assert(Rules.Delay(7200,1)>7200*20)
 assert(Rules.Choose({"a","b","c"},1)=="a")
 assert(Rules.Choose({"a","b","c"},4)=="a")
 assert(Rules.CanSpawn(0,2) and Rules.CanSpawn(1,2) and not Rules.CanSpawn(2,2))
+local attempts={}
+local immediate,full=Rules.ForceSpawn({
+	{SpawnPointId="open",Limit=2},{SpawnPointId="capped",Limit=2},{SpawnPointId="missing",Limit=2},
+},function(id) return ({open=1,capped=2})[id] end,function(point) table.insert(attempts,point.SpawnPointId);return true end)
+assert(immediate==1 and full==1 and #attempts==1 and attempts[1]=="open","force spawn tries each available point once and skips full/missing points")
 
 -- A deterministic uniform stream checks the exponential sampler's expected interval.
 local total,seed=0,17
