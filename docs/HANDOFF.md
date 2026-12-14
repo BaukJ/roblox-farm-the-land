@@ -1,3 +1,9 @@
+## 14 December 2026 - Random silo item placement, visible claims and gem model
+
+Core item spawn points now sample random horizontal positions inside the parent floor part, raycast candidates against the actual floor surface, align each item's bounding box just above it, and place the native claim prompt beside the item. Farm watering cans now use a neutral world pivot so the rotated visual handle no longer tips the can spout downward. The gem visual is an octagonal emerald mesh with per-face color and normal data; the local primitive fallback remains for experiences where runtime mesh creation is disabled. Each silo floor is the spawn area. The design, core README, and baked-market check reflect this.
+
+`Build.ps1` passes. `RunCore.ps1` passes item spawn rules, Farm spawn configuration, source compilation, save guards and admin action checks, then stops at the existing unrelated `EnergyTests.lua:1274` assertion. `RunFarm.ps1` passes its earlier checks, then stops at the existing `FarmerJourney.luau:12` assertion. `git diff --check` passes. In Studio Edit, all eight silo floor center rays hit their floor; `CreateEditableMesh` and a temporary `CreateMeshPartAsync` mesh check both succeed. The connected Rojo panel still reports an older GemModel source and its change viewer is empty, so the current source has not been confirmed in Studio and no item visual/claim Play review has been completed. No place save or publication. The in-progress changes still need separate game/core commits and the requested core subtree push.
+
 ## 14 December 2026 - Boosts shortcut and popup layout
 
 FarmBoosts now places its regular-weight shortcut immediately left of the candy-cane balance, keeps the modal on a layer above the toolbar, aligns the active count beside the title and uses a flexed-arm icon. Source-only change; Studio is still in Play with a loaded profile, so sync and desktop/mobile visual review remain pending. No place save or publication.

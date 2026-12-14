@@ -603,8 +603,27 @@ function Farms.StartItemSpawns(map)
 			local can=cans[id]
 			if can then
 				CanModel.Build(model,can.PreviewScale or can.Scale or 1,false,can)
-				root=model:FindFirstChild("Handle")
-				if root then root.CanQuery=true end
+				local handle=model:FindFirstChild("Handle")
+				if handle then
+					-- The can's visual handle is rotated to stand its cylinder upright.
+					-- Give the world model an unrotated pivot so spawn orientation stays upright.
+					root=Instance.new("Part")
+					root.Name="SpawnPivot"
+					root.Size=Vector3.new(.16,.16,.16)
+					root.Transparency=1
+					root.Anchored=false
+					root.CanCollide=false
+					root.CanTouch=false
+					root.CanQuery=true
+					root.Massless=true
+					root.CFrame=CFrame.new()
+					root.Parent=model
+					local weld=Instance.new("WeldConstraint")
+					weld.Part0=root
+					weld.Part1=handle
+					weld.Parent=root
+					model.PrimaryPart=root
+				end
 			elseif id=="TenGems" then
 				root=GemModel.Build(model)
 			else
@@ -612,8 +631,8 @@ function Farms.StartItemSpawns(map)
 				return nil
 			end
 			if not root then model:Destroy();return nil end
-			model.PrimaryPart=root
-			model:PivotTo(spawnFrame+Vector3.new(0,.75,0))
+			if not model.PrimaryPart then model.PrimaryPart=root end
+			model:PivotTo(spawnFrame)
 			root.Anchored=true
 			return model,root
 		end,

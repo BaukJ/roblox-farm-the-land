@@ -363,7 +363,7 @@ function Market.Extend(map, plots, api)
 				for _,item in silo:GetDescendants() do
 					if item:IsA("BasePart") then item.CFrame=transform*item.CFrame end
 				end
-				-- A stable Attachment gives the generic spawn service an exact per-silo origin.
+				-- Its parent floor part gives the generic service the silo's spawn area.
 				local floorPart,floorBottom,floorArea
 				for _,item in silo:GetDescendants() do
 					if item:IsA("BasePart") then

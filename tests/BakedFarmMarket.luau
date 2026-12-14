@@ -31,6 +31,7 @@ for slot=1,8 do
 	end
 	assert(spawn and spawn.Name=="ItemSpawnPoint" and spawn:GetAttribute("SpawnPointId")=="FarmSilo"..slot)
 	assert(spawn.Parent:IsA("BasePart") and math.abs(spawn.Position.Y-spawn.Parent.Size.Y/2)<.01)
+	assert(math.abs(spawn.Parent.Size.X-16)<.1 and math.abs(spawn.Parent.Size.Z-16)<.1,"spawn area covers the silo floor")
 	assert(not spawnIds[spawn:GetAttribute("SpawnPointId")])
 	spawnIds[spawn:GetAttribute("SpawnPointId")]=true
 end
