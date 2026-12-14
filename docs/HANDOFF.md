@@ -1999,3 +1999,8 @@ The shared core now has `ItemSpawnRules` and server-side `ItemSpawnService`; cor
 ## 14 December 2026 - Prioritize higher-tier farmer crops
 
 When farmers choose a ripe assigned crop, they select the highest-tier available grain and highest-tier available tree within their categories. Readiness time still decides between categories and for bushes. The ripening-time heap remains in place for efficient wake scheduling, while crop choice inspects all ready assignments. Regression checks cover grain/tree tier priority and cross-category readiness order. Farm rules and Luau source compilation pass. RunFarm still stops at the existing FarmerJourney.luau:12 assertion; RunCore compiles all Luau and stops at the existing EnergyTests.lua:1274 assertion. git diff --check passes. Studio sync and the tracked place build were skipped because FarmTheLand.rbxlx already has user changes; no save or publication.
+
+
+## 14 December 2026 - Farmer shop preference
+
+The Farmers stall has a cog with the saved farm-wide choices First ready and Highest value. Existing and new farms default to Highest value; First ready restores earliest-ripening selection. The server validates the choice, republishes it to the shop and saves it in FarmSave. Regression coverage checks both selection modes and preference validation. FarmRules and changed-source Luau compilation pass; RunFarm and RunCore stop at the pre-existing FarmerJourney.luau:12 and EnergyTests.lua:1274 assertions after their checks compile/pass. Studio visual review and tracked-place rebuild were not done because FarmTheLand.rbxlx and FarmLandmarks.rbxm already have local user changes; no place save or publication.

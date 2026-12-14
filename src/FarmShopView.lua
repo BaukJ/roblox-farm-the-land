@@ -575,6 +575,35 @@ function View.Farmers(body,player,send,watch)
 	end
 	local rank=player:GetAttribute("FarmerRank") or 0
 	local slotCaption=caption("",56)
+	slotCaption.Size=UDim2.new(1,-62,1,0)
+	local preferencePanel=UI.Row(body,82)
+	preferencePanel.Name="FarmerPreferencePanel"
+	preferencePanel.Visible=false
+	UI.Text(preferencePanel,"Farm preference · All farmers",UDim2.new(1,-16,0,26),UDim2.fromOffset(8,2),14)
+	local preferenceColor=Color3.fromHex("416B49")
+	local otherPreferenceColor=Color3.fromHex("4C5152")
+	local firstReady=UI.Button(preferencePanel,"First ready",UDim2.new(.5,-12,0,42),UDim2.new(0,8,0,34),function()
+		send("FarmFarmerPreference","FirstReady")
+	end)
+	firstReady.Name="FirstReadyPreference"
+	local highestValue=UI.Button(preferencePanel,"Highest value",UDim2.new(.5,-12,0,42),UDim2.new(.5,4,0,34),function()
+		send("FarmFarmerPreference","HighestValue")
+	end)
+	highestValue.Name="HighestValuePreference"
+	local function refreshPreference()
+		local selected=player:GetAttribute("FarmerPreference") or "HighestValue"
+		firstReady.BackgroundColor3=selected=="FirstReady" and preferenceColor or otherPreferenceColor
+		highestValue.BackgroundColor3=selected=="HighestValue" and preferenceColor or otherPreferenceColor
+	end
+	refreshPreference()
+	local preferenceChanged=player:GetAttributeChangedSignal("FarmerPreference"):Connect(refreshPreference)
+	preferencePanel.Destroying:Once(function() preferenceChanged:Disconnect() end)
+	local preferenceButton=UI.Button(slotCaption.Parent,"⚙",UDim2.new(0,44,1,-8),UDim2.new(1,-50,0,4),function()
+		preferencePanel.Visible=not preferencePanel.Visible
+	end)
+	preferenceButton.Name="FarmerPreferenceCog"
+	preferenceButton.TextSize=22
+	preferenceButton.TextColor3=Color3.fromHex("F0D47D")
 	local function refreshSlotCaption()
 		slotCaption.Text=(player:GetAttribute("FarmersHired") or 0).."/"..(rank+1).." farmer slots used\nStand on a crop to assign a farmer."
 	end

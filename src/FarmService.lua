@@ -59,7 +59,7 @@ local function farmerCrop(crop)
 end
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -232,6 +232,7 @@ local function setState(p, runtime)
 	p:SetAttribute("GlobalGrowSpeedRank",data.GlobalGrowSpeedRank)
 	p:SetAttribute("GlobalHarvestSpeedRank",data.GlobalHarvestSpeedRank)
 	p:SetAttribute("FarmerSalary",FarmerCatalog.TotalSalary(data.Farmers,data.FarmerSalaryRank))
+	p:SetAttribute("FarmerPreference",data.FarmerPreference)
 	p:SetAttribute("FarmerSalaryDueAt",runtime.NextSalaryAt)
 	p:SetAttribute("FarmersOnStrike",runtime.FarmerStrike==true)
 	for _,worker in FarmerCatalog.Order do
@@ -261,6 +262,7 @@ local function read(p)
 		end
 	end
 	if type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
+	if not FarmerCropPriority.IsPreference(data.FarmerPreference) then data.FarmerPreference=FarmerCropPriority.DefaultPreference end
 	data.OnboardingFlags=type(data.OnboardingFlags)=="table" and data.OnboardingFlags or {}
 	data.OnboardingStep=Rules.Integer(data.OnboardingStep,12) and data.OnboardingStep or 0
 	data.TutorialSkipped = data.TutorialSkipped == true
@@ -1717,6 +1719,18 @@ function Farms.BuyFarmerSlot(p)
 	return "You can now have "..(1+data.FarmerRank).." active farmers."
 end
 
+function Farms.SetFarmerPreference(p,preference)
+	local runtime=active[p]
+	if not runtime or p:GetAttribute("ProfileReady")~=true or not Shop.Near(p,"FarmersShop")
+		or not FarmerCropPriority.IsPreference(preference) then return end
+	local data=runtime.Data
+	if data.FarmerPreference==preference then return end
+	data.FarmerPreference=preference
+	setState(p,runtime)
+	runtime.ScheduleWake(workspace:GetServerTimeNow())
+	return preference=="FirstReady" and "Farmers will choose the first ready crop." or "Farmers will choose the highest-value crop.",true
+end
+
 function Farms.BuyFarmerSalary(p)
 	local runtime=active[p]
 	if not runtime then return end
@@ -1766,7 +1780,7 @@ local function nextFarmerPlot(runtime,now,workerId)
 			table.insert(ready,{Id=id,At=readyAt,Crop=crop})
 		end
 	end
-	local selected=FarmerCropPriority.Select(ready)
+	local selected=FarmerCropPriority.Select(ready,runtime.Data.FarmerPreference)
 	if not selected then
 		refreshCropWake(runtime)
 		return nil

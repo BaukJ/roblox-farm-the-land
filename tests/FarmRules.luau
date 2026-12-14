@@ -15,6 +15,19 @@ do
 		{Id=2,At=20,Crop=crop("Grains",9)},
 	})
 	assert(grain.Id==2,"ripe higher-tier grains outrank lower grains")
+	local firstReady=FarmerCropPriority.Select({
+		{Id=1,At=1,Crop=crop("Grains",2)},
+		{Id=2,At=20,Crop=crop("Grains",9)},
+	},"FirstReady")
+	assert(firstReady.Id==1,"first-ready preference restores the old ripening-time order")
+	local explicitHighestValue=FarmerCropPriority.Select({
+		{Id=1,At=1,Crop=crop("Grains",2)},
+		{Id=2,At=20,Crop=crop("Grains",9)},
+	},"HighestValue")
+	assert(explicitHighestValue.Id==2 and FarmerCropPriority.DefaultPreference=="HighestValue",
+		"highest-value preference keeps the current tier priority and remains the default")
+	assert(FarmerCropPriority.IsPreference("FirstReady") and FarmerCropPriority.IsPreference("HighestValue")
+		and not FarmerCropPriority.IsPreference("Random"),"farmer preference accepts only the two supported choices")
 	local tree=FarmerCropPriority.Select({
 		{Id=3,At=1,Crop=crop("Saplings",1)},
 		{Id=4,At=20,Crop=crop("Saplings",8)},

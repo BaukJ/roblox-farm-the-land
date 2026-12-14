@@ -1,4 +1,8 @@
-local Priority={}
+local Priority={DefaultPreference="HighestValue"}
+
+function Priority.IsPreference(value)
+	return value=="FirstReady" or value=="HighestValue"
+end
 
 local function before(a,b)
 	if a.At~=b.At then return a.At<b.At end
@@ -9,7 +13,15 @@ end
 
 -- A group winner is the highest ripe tier for grains/trees, or the earliest
 -- ripe crop for other categories. Different categories then keep ready-time order.
-function Priority.Select(ready)
+function Priority.Select(ready,preference)
+	if preference=="FirstReady" then
+		local selected
+		for _,candidate in ready do
+			if not selected or before(candidate,selected) then selected=candidate end
+		end
+		return selected
+	end
+
 	local bestByCategory={}
 	for _,candidate in ready do
 		local crop=candidate.Crop

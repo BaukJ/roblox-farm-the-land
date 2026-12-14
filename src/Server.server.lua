@@ -263,6 +263,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmFarmerSalary" then
   message=Farm.BuyFarmerSalary(player)
   if message=="Farmer salary reduced by 5%." then task.spawn(Profiles.Save,player,false) end
+ elseif category=="FarmFarmerPreference" then
+  local changed
+  message,changed=Farm.SetFarmerPreference(player,id)
+  if changed then task.spawn(Profiles.Save,player,false) end
  elseif category=="FarmFarmerAssign" then message=Farm.AssignFarmer(player,id,key)
  elseif category=="FarmDrop" then message=Farm.Take(player,id)
  elseif category=="FarmBonus" then message=Farm.Bonus(player,id,key)
