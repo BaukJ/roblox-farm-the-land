@@ -1,3 +1,7 @@
+## 14 December 2026 - Boosts shortcut and popup layout
+
+FarmBoosts now places its regular-weight shortcut immediately left of the candy-cane balance, keeps the modal on a layer above the toolbar, aligns the active count beside the title and uses a flexed-arm icon. Source-only change; Studio is still in Play with a loaded profile, so sync and desktop/mobile visual review remain pending. No place save or publication.
+
 ## 14 December 2026 - Gate boost scopes and next-star cards
 
 Named-crop boosts are fixed at +25%, +50%, +100%, +200% and +500% to grow speed, harvest speed and sale price at stars 1–5. Category boosts are zero at star 1, then +1n%, +2n%, +3n% and +4n%; stars 4–5 also add +1n% and +2n% to all crops. Overlapping category/global scopes use the strongest percentage once per gate and crop; separate gates multiply. The gate info popup has scrollable, differently colored cards for the named crop, category and all crops, plus a next-star preview; star 0 shows only the next-star section. Crop cards use leaf/hourglass, apple/hourglass, corn and tree/× icons. `FarmGateProgression.luau`, changed-source compiles and `git diff --check` pass. `RunFarm.ps1` stops at the unrelated `FarmerJourney.luau:12` assertion after gate checks pass; `RunCore.ps1` stops at the unrelated `EnergyTests.lua:1257` assertion after compiling all source. Studio remains in Play with a loaded profile, so sync and visual review are pending approval to stop that session. No place save or publication.

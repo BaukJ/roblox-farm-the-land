@@ -15,11 +15,19 @@ local blue=Color3.fromRGB(130,191,225)
 
 local gui=Instance.new("ScreenGui")
 gui.Name="FarmBoosts"
--- Keep the HUD shortcut with the other buttons so popups sit in front of it.
-gui.DisplayOrder=19
+-- The shortcut sits beside the candy-cane balance above the HUD labels.
+gui.DisplayOrder=41
 gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
+
+-- Keep the modal above the toolbar without raising the shortcut itself over popups.
+local popupGui=Instance.new("ScreenGui")
+popupGui.Name="FarmBoostsPopup"
+popupGui.DisplayOrder=42
+popupGui.IgnoreGuiInset=true
+popupGui.ResetOnSpawn=false
+popupGui.Parent=player.PlayerGui
 
 -- The quest panel stays high above the HUD, but its shortcut shares the low HUD layer.
 local questGui=player.PlayerGui:WaitForChild("DailyQuests")
@@ -33,7 +41,7 @@ questGui:WaitForChild("OpenQuests").Parent=questShortcut
 
 local entry=UI.Button(gui,"",UDim2.fromOffset(60,46),nil,function()end)
 entry.Name="OpenBoosts"
-entry.Font=Enum.Font.GothamBold
+entry.Font=Enum.Font.Gotham
 entry.TextSize=12
 entry.TextColor3=gold
 entry.TextXAlignment=Enum.TextXAlignment.Center
@@ -58,7 +66,7 @@ shade.Modal=true
 shade.BackgroundColor3=Color3.new(0,0,0)
 shade.BackgroundTransparency=.34
 shade.Visible=false
-shade.Parent=gui
+shade.Parent=popupGui
 
 local card=Instance.new("Frame")
 card.Name="BoostsCard"
@@ -79,18 +87,25 @@ header.Size=UDim2.new(1,-28,0,48)
 header.Position=UDim2.fromOffset(14,8)
 header.BackgroundTransparency=1
 header.Parent=card
-local headerIcon=UI.Text(header,"✦",UDim2.fromOffset(32,36),UDim2.fromOffset(0,5),28)
+local headerIcon=UI.Text(header,"💪",UDim2.fromOffset(32,36),UDim2.fromOffset(0,5),28)
 headerIcon.TextColor3=gold
-headerIcon.Font=Enum.Font.GothamBold
-local title=UI.Text(header,"ACTIVE BOOSTS",UDim2.new(1,-96,0,32),UDim2.fromOffset(38,5),23)
+local title=UI.Text(header,"ACTIVE BOOSTS",UDim2.fromOffset(190,32),UDim2.fromOffset(38,5),23)
 title.Name="Title"
 title.TextXAlignment=Enum.TextXAlignment.Left
 title.TextColor3=gold
-title.Font=Enum.Font.GothamBold
-local countText=UI.Text(header,"",UDim2.fromOffset(96,26),UDim2.new(1,-104,0,9),14)
+title.Font=Enum.Font.Gotham
+title.TextScaled=true
+local titleTextLimit=Instance.new("UITextSizeConstraint",title)
+titleTextLimit.MinTextSize=14
+titleTextLimit.MaxTextSize=23
+local countText=UI.Text(header,"",UDim2.fromOffset(96,26),UDim2.fromOffset(236,9),14)
 countText.Name="ActiveSummary"
-countText.TextXAlignment=Enum.TextXAlignment.Right
+countText.TextXAlignment=Enum.TextXAlignment.Left
 countText.TextColor3=Color3.fromRGB(191,210,198)
+countText.TextScaled=true
+local countTextLimit=Instance.new("UITextSizeConstraint",countText)
+countTextLimit.MinTextSize=8
+countTextLimit.MaxTextSize=14
 local close=UI.Button(card,"×",UDim2.fromOffset(42,42),UDim2.new(1,-48,0,8),function()end)
 close.Name="Close"
 close.TextSize=29
@@ -125,7 +140,7 @@ footerStroke.Color=Color3.fromRGB(91,135,103)
 footerStroke.Thickness=1
 local totalTitle=UI.Text(footer,"TOTAL BOOSTS",UDim2.new(1,-24,0,23),UDim2.fromOffset(12,8),16)
 totalTitle.Name="TotalTitle"
-totalTitle.Font=Enum.Font.GothamBold
+totalTitle.Font=Enum.Font.Gotham
 totalTitle.TextXAlignment=Enum.TextXAlignment.Left
 totalTitle.TextColor3=gold
 local totalText=UI.Text(footer,"",UDim2.new(1,-24,0,70),UDim2.fromOffset(12,32),13)
@@ -402,13 +417,13 @@ local function createCard(item,index)
 		gateMark.BackgroundColor3=gold
 		gateMark.BackgroundTransparency=.08
 		gateMark.TextColor3=Color3.fromRGB(54,48,34)
-		gateMark.Font=Enum.Font.GothamBold
+		gateMark.Font=Enum.Font.Gotham
 		gateMark.ZIndex=4
 		Instance.new("UICorner",gateMark).CornerRadius=UDim.new(0,5)
 	end
 	local name=UI.Text(row,item.Name,UDim2.new(1,-(short and 82 or 96),0,26),UDim2.fromOffset(short and 70 or 86,short and 7 or 12),short and 15 or 18)
 	name.Name="Name"
-	name.Font=Enum.Font.GothamBold
+	name.Font=Enum.Font.Gotham
 	name.TextXAlignment=Enum.TextXAlignment.Left
 	name.TextColor3=item.Kind=="Timed" and mint or gold
 	local subtitle=UI.Text(row,item.Subtitle,UDim2.new(1,-(short and 82 or 96),0,item.Kind=="Gate" and height-36 or 38),UDim2.fromOffset(short and 70 or 86,short and 31 or 40),item.Kind=="Gate" and 12 or short and 12 or 14)
@@ -531,7 +546,7 @@ UI.Responsive(gui,function(_,viewport)
 	short=viewport.Y<440
 	local wallet=hud.CashSize
 	local gemSize=UDim2.new(wallet.X.Scale/2,(wallet.X.Offset-4)/2,0,25)
-	entry.Position=hud.WarehousePosition+UDim2.fromOffset(0,28)
+	entry.Position=hud.WarehousePosition-UDim2.new(gemSize.X.Scale,gemSize.X.Offset+4,0,0)
 	entry.Size=gemSize
 	entry.TextSize=narrow and 10 or 12
 	local width,height
@@ -543,6 +558,12 @@ UI.Responsive(gui,function(_,viewport)
 		width=math.min(720,viewport.X-24);height=math.min(650,viewport.Y-30)
 	end
 	card.Size=UDim2.fromOffset(width,height)
+	local headerContentRight=width-70
+	local titleWidth=math.clamp(headerContentRight-38-8-78,110,190)
+	title.Size=UDim2.fromOffset(titleWidth,32)
+	local countX=38+titleWidth+8
+	countText.Position=UDim2.fromOffset(countX,9)
+	countText.Size=UDim2.fromOffset(math.max(0,math.min(96,headerContentRight-countX)),26)
 	footer.Size=UDim2.new(1,-28,0,short and 105 or narrow and 142 or 145)
 	permanentText.Position=UDim2.new(0,12,1,-26)
 	permanentText.Size=UDim2.new(1,-24,0,18)
