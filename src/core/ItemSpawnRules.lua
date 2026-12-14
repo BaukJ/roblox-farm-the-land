@@ -27,6 +27,15 @@ function Rules.CanSpawn(current,limit)
 	return type(current)=="number" and current>=0 and type(limit)=="number" and current<limit
 end
 
+-- Sample the horizontal rectangle left after keeping the item's footprint and a
+-- little breathing room inside the spawn area's bounds.
+function Rules.AreaOffset(areaX,areaZ,itemX,itemZ,sampleX,sampleZ,padding)
+	padding=math.max(0,tonumber(padding) or 0)
+	local rangeX=math.max(0,areaX/2-itemX/2-padding)
+	local rangeZ=math.max(0,areaZ/2-itemZ/2-padding)
+	return (math.clamp(sampleX,0,1)*2-1)*rangeX,(math.clamp(sampleZ,0,1)*2-1)*rangeZ
+end
+
 function Rules.ForceSpawn(points,currentCount,spawn)
 	local spawned,full=0,0
 	for _,point in points do

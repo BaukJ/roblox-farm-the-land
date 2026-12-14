@@ -12,6 +12,10 @@ assert(Rules.Delay(7200,1)>7200*20)
 assert(Rules.Choose({"a","b","c"},1)=="a")
 assert(Rules.Choose({"a","b","c"},4)=="a")
 assert(Rules.CanSpawn(0,2) and Rules.CanSpawn(1,2) and not Rules.CanSpawn(2,2))
+local offsetX,offsetZ=Rules.AreaOffset(16,12,2,4,1,0,.5)
+assert(close(offsetX,6.5,1e-9) and close(offsetZ,-3.5,1e-9),"item footprint and padding stay inside the spawn area")
+offsetX,offsetZ=Rules.AreaOffset(4,4,8,8,.5,.5,0)
+assert(offsetX==0 and offsetZ==0,"oversized items safely fall back to the area center")
 local attempts={}
 local immediate,full=Rules.ForceSpawn({
 	{SpawnPointId="open",Limit=2},{SpawnPointId="capped",Limit=2},{SpawnPointId="missing",Limit=2},
