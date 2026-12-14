@@ -18,6 +18,24 @@ for _,name in {"North","South","East","West"} do
 end
 local plots=require("../src/FarmPlots")
 local route=require("../src/TutorialRoute")
+local market=require("../src/FarmMarket")
+local spawnPreview=map:Clone()
+market.Extend(spawnPreview,plots,r)
+local spawnLandmarks=spawnPreview["Farm Landmarks"]
+local spawnIds={}
+for slot=1,8 do
+	local silo=spawnLandmarks["Corn Silo "..slot]
+	local spawn
+	for _,item in silo:GetDescendants() do
+		if item:IsA("Attachment") and item:GetAttribute("SpawnPointId") then spawn=item break end
+	end
+	assert(spawn and spawn.Name=="ItemSpawnPoint" and spawn:GetAttribute("SpawnPointId")=="FarmSilo"..slot)
+	assert(spawn.Parent:IsA("BasePart") and math.abs(spawn.Position.Y-spawn.Parent.Size.Y/2)<.01)
+	assert(not spawnIds[spawn:GetAttribute("SpawnPointId")])
+	spawnIds[spawn:GetAttribute("SpawnPointId")]=true
+end
+spawnPreview:Destroy()
+print("PASS: FarmMarket.Extend installs unique spawn attachments on all eight silos")
 assert(map:GetAttribute("FarmMarket") and not map:FindFirstChild("ExplorationRooms"))
 assert(#map.Farms:GetChildren()==8 and map:FindFirstChild("Crops"))
 for _,farm in map.Farms:GetChildren() do
@@ -307,7 +325,6 @@ print("PASS: four corner windmills and eight silos moved farther left of ledge t
 -- A place baked before the twelfth ledge keeps its old ground, wall and plots; Extend brings it up to date.
 do
 	local stale=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
-	local market=require("../src/FarmMarket")
 	for _,farm in stale.Farms:GetChildren() do
 		for rank=plots.Count-80,plots.Count do farm["Plot "..plots.UnlockOrder[rank]]:Destroy() end
 	end
@@ -356,6 +373,18 @@ do
 	end
 	market.Extend(stale,plots,r)
 	assert(#stale["Farm Landmarks"]:GetChildren()==12,"old landmark groups normalize to four mills and eight silos")
+	local spawnIds={}
+	for slot=1,8 do
+		local silo=stale["Farm Landmarks"]["Corn Silo "..slot]
+		local spawn
+		for _,item in silo:GetDescendants() do
+			if item:IsA("Attachment") and item:GetAttribute("SpawnPointId") then spawn=item break end
+		end
+		assert(spawn and spawn.Name=="ItemSpawnPoint" and spawn:GetAttribute("SpawnPointId")=="FarmSilo"..slot)
+		assert(spawn.Parent:IsA("BasePart") and math.abs(spawn.Position.Y-spawn.Parent.Size.Y/2)<.01)
+		assert(not spawnIds[spawn:GetAttribute("SpawnPointId")])
+		spawnIds[spawn:GetAttribute("SpawnPointId")]=true
+	end
 	for name,position in landmarkPositions do
 		assert((stale["Farm Landmarks"][name]:FindFirstChildWhichIsA("BasePart",true).CFrame.Position-position).Magnitude<.01,"landmark refresh is idempotent: "..name)
 	end

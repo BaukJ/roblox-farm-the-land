@@ -363,6 +363,23 @@ function Market.Extend(map, plots, api)
 				for _,item in silo:GetDescendants() do
 					if item:IsA("BasePart") then item.CFrame=transform*item.CFrame end
 				end
+				-- A stable Attachment gives the generic spawn service an exact per-silo origin.
+				local floorPart,floorBottom,floorArea
+				for _,item in silo:GetDescendants() do
+					if item:IsA("BasePart") then
+						local bottom=item.CFrame.Position.Y-item.Size.Y/2
+						local area=item.Size.X*item.Size.Z
+						if not floorPart or bottom<floorBottom-.05 or (math.abs(bottom-floorBottom)<=.05 and area>floorArea) then
+							floorPart,floorBottom,floorArea=item,bottom,area
+						end
+					end
+				end
+				assert(floorPart,"Silo has no floor part")
+				local spawn=api.Instance.new("Attachment")
+				spawn.Name="ItemSpawnPoint"
+				spawn:SetAttribute("SpawnPointId","FarmSilo"..slot)
+				spawn.Position=V.new(0,floorPart.Size.Y/2,0)
+				spawn.Parent=floorPart
 				silo.Parent=landmarks
 			end
 		end

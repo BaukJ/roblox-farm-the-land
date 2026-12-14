@@ -11,6 +11,16 @@ $target=Join-Path $root '.tools/CoreTests.lua'
 [IO.File]::WriteAllText($target,$bundle)
 & (Join-Path $root '.tools/luau/luau.exe') $target
 if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
+$lune=Join-Path $root '.tools/lune/lune.exe'
+& $lune run (Join-Path $root 'src/core/tests/ItemSpawnRules.luau')
+if($LASTEXITCODE -ne 0){throw 'Core item spawn tests failed'}
+$spawnRules=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/ItemSpawnRules.lua')
+$spawnAssertions=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ItemSpawnAssertions.lua')
+$spawnTarget=Join-Path $root '.tools/ItemSpawnTests.lua'
+$spawnBundle=$prefix+"`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Rules=(function()`n"+$spawnRules+"`nend)()`n"+$spawnAssertions
+[IO.File]::WriteAllText($spawnTarget,$spawnBundle,(New-Object Text.UTF8Encoding($false)))
+& (Join-Path $root '.tools/luau/luau.exe') $spawnTarget
+if($LASTEXITCODE -ne 0){throw 'Farm item spawn configuration tests failed'}
 foreach($file in Get-ChildItem (Join-Path $root 'src') -Recurse -File -Filter '*.lua') {
  & (Join-Path $root '.tools/luau/luau-compile.exe') --null $file.FullName
  if($LASTEXITCODE -ne 0){throw "Luau compile failed: $($file.Name)"}
@@ -22,6 +32,15 @@ $storeTarget=Join-Path $root '.tools/SaveTests.lua'
 [IO.File]::WriteAllText($storeTarget,$storeBundle)
 & (Join-Path $root '.tools/luau/luau.exe') $storeTarget
 if($LASTEXITCODE -ne 0){throw 'Save tests failed'}
+$debugSource=(Get-Content -Raw (Join-Path $root 'src/DebugService.lua')) -replace 'local RunService=game:GetService\("RunService"\)','' -replace 'local (Config|Shop|Sprint|Progression|Drinks)=require\([^\r\n]+\)',''
+$debugSource=$debugSource.Replace('require(game.ReplicatedStorage.Mining.EventClock)','EventClock').Replace('require(script.Parent.SeasonalService)','SeasonalService').Replace('require(script.Parent.BagItems)','BagItems')
+$debugSource=$debugSource.Replace('require(script.Parent.FarmService)','FarmService')
+$debugClock=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/EventClock.lua')
+$debugBundle=$prefix+"`nlocal EventClock=(function()`n"+$debugClock+"`nend)()`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveHarness.lua'))+"`n"+$debugSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveAssertions.lua'))
+$debugTarget=Join-Path $root '.tools/DebugLiveTests.lua'
+[IO.File]::WriteAllText($debugTarget,$debugBundle)
+& (Join-Path $root '.tools/luau/luau.exe') $debugTarget
+if($LASTEXITCODE -ne 0){throw 'Live debug guard tests failed'}
 $energySource=(Get-Content -Raw (Join-Path $root 'src/core/SprintService.lua')).Replace('local Config=require(game.ReplicatedStorage.Mining.Config)','').Replace('local Progression=require(game.ReplicatedStorage.Mining.Progression)','').Replace('return Sprint','').Replace('local ChecklistService = require(script.Parent.ChecklistService)','local ChecklistService={Record=function() end}')
 $progressionSource=(Get-Content -Raw (Join-Path $root 'src/core/Progression.lua')).Replace('local Config = require(script.Parent.Config)','')
 $energyRules=(Get-Content -Raw (Join-Path $root 'src/core/Rules.lua')).Replace('local Config=require(script.Parent.Config)','')
@@ -32,14 +51,6 @@ $energyTarget=Join-Path $root '.tools/EnergyTests.lua'
 & (Join-Path $root '.tools/luau/luau.exe') $energyTarget
 if($LASTEXITCODE -ne 0){throw 'Energy tests failed'}
 }else{Skip-Check 'energy, bench and upgrade-rank checks' 'Energy is off'}
-$debugSource=(Get-Content -Raw (Join-Path $root 'src/DebugService.lua')) -replace 'local RunService=game:GetService\("RunService"\)','' -replace 'local (Config|Shop|Sprint|Progression|Drinks)=require\([^\r\n]+\)',''
-$debugSource=$debugSource.Replace('require(game.ReplicatedStorage.Mining.EventClock)','EventClock').Replace('require(script.Parent.SeasonalService)','SeasonalService').Replace('require(script.Parent.BagItems)','BagItems')
-$debugClock=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src/core/EventClock.lua')
-$debugBundle=$prefix+"`nlocal EventClock=(function()`n"+$debugClock+"`nend)()`nlocal Config=(function()`n"+$config+"`nend)()`nlocal Progression=(function()`n"+$progressionSource+"`nend)()`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveHarness.lua'))+"`n"+$debugSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/DebugLiveAssertions.lua'))
-$debugTarget=Join-Path $root '.tools/DebugLiveTests.lua'
-[IO.File]::WriteAllText($debugTarget,$debugBundle)
-& (Join-Path $root '.tools/luau/luau.exe') $debugTarget
-if($LASTEXITCODE -ne 0){throw 'Live debug guard tests failed'}
 $bagSource=(Get-Content -Raw (Join-Path $root 'src/core/SecondBagService.lua')) -replace 'local (Marketplace|RunService)=game:GetService\([^\r\n]+\)','' -replace 'local (Config|Commerce|Shop|Progression|Economy)=require\([^\r\n]+\)',''
 $bagBundle=(Get-Content -Raw (Join-Path $root 'tests/SecondBagHarness.lua'))+"`n"+$bagSource+"`n"+(Get-Content -Raw (Join-Path $root 'tests/SecondBagAssertions.lua'))
 $bagTarget=Join-Path $root '.tools/SecondBagTests.lua'

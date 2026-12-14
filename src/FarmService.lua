@@ -6,6 +6,7 @@ local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local FarmerPerformance=require(Shared.FarmerPerformance)
 local WorkerQueue=require(script.Parent.FarmWorkerQueue)
+local FarmerCropPriority=require(script.Parent.FarmCropPriority)
 local Workers = require(script.Parent.FarmWorkers)
 local Config = require(Shared.Config)
 local cans=Config.FarmWateringCans
@@ -14,6 +15,8 @@ local CropClock=require(Shared.FarmCropClock)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
+local GemModel=require(Shared.GemModel)
+local ItemSpawnService=require(script.Parent.ItemSpawnService)
 local ClearingModel=require(Shared.FarmClearingToolModel)
 local Economy=require(script.Parent.Economy)
 local Progression = require(Shared.Progression)
@@ -37,6 +40,7 @@ local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enu
 local Http = game:GetService("HttpService")
 local FarmAnalytics=require(script.Parent.FarmAnalytics)
 local Farms = {}
+local itemSpawnService
 for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmFarmerSalary","FarmFarmerDepleted","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new("RemoteEvent")
@@ -51,7 +55,7 @@ local active = {}
 local farmerCategories={Grains=true,Bushes=true,Saplings=true}
 
 local function farmerCrop(crop)
-	return crop and farmerCategories[crop.Category]==true and not crop.Candy and not crop.Gem
+	return crop and farmerCategories[crop.Category]==true and not crop.Gem
 end
 
 local function newData()
@@ -332,7 +336,8 @@ local function read(p)
 			sale=crop and {Crop=sale,Count=crop.Yield-1}
 		end
 		local crop=type(sale)=="table" and Catalog.Crops[sale.Crop]
-		if FarmerCatalog.OwnsWorker(data.Farmers,id) and farmerCrop(crop) and Rules.Integer(sale.Count,crop.Yield+Catalog.BonusMaxRank) and sale.Count>0 then
+		local maximum=crop and (crop.Yield+(crop.Candy and 0 or Catalog.BonusMaxRank))
+		if FarmerCatalog.OwnsWorker(data.Farmers,id) and farmerCrop(crop) and Rules.Integer(sale.Count,maximum) and sale.Count>0 then
 			data.FarmerSales[id]=sale
 		else
 			data.FarmerSales[id]=nil
@@ -582,6 +587,59 @@ function Farms.Init(p)
 			count.Name=kind..":"..id
 		end
 	end
+end
+
+function Farms.StartItemSpawns(map)
+	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
+	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
+		DisplayName=function(id)
+			local can=cans[id]
+			return can and can.Name or id=="TenGems" and "10 Gems" or tostring(id)
+		end,
+		CreateVisual=function(id,spawnFrame)
+			local model=Instance.new("Model")
+			model.Name="SpawnedItem"
+			local root
+			local can=cans[id]
+			if can then
+				CanModel.Build(model,can.PreviewScale or can.Scale or 1,false,can)
+				root=model:FindFirstChild("Handle")
+				if root then root.CanQuery=true end
+			elseif id=="TenGems" then
+				root=GemModel.Build(model)
+			else
+				model:Destroy()
+				return nil
+			end
+			if not root then model:Destroy();return nil end
+			model.PrimaryPart=root
+			model:PivotTo(spawnFrame+Vector3.new(0,.75,0))
+			root.Anchored=true
+			return model,root
+		end,
+		Grant=function(p,id)
+			if not active[p] or p:GetAttribute("ProfileReady")~=true then return false end
+			if id=="TenGems" then
+				p:SetAttribute("Gems",(p:GetAttribute("Gems") or 0)+10)
+				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+				return true,"You got 10 Gems."
+			end
+			local can=cans[id]
+			if not can then return false end
+			if space(p)<1 then return false,"Your Bag is full." end
+			local uses=math.random(3,5)
+			p:SetAttribute(id,(p:GetAttribute(id) or 0)+uses)
+			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+			return true,"You got a used "..can.Name:gsub(" Can$"," can").."."
+		end,
+		Notify=function(p,message) Shared.Feedback:FireClient(p,message) end,
+	})
+	itemSpawnService:Start(map)
+end
+
+function Farms.ForceItemSpawn()
+	if not itemSpawnService then return nil end
+	return itemSpawnService:ForceSpawnAll()
 end
 
 function Farms.Bind(p,folder,map)
@@ -1673,26 +1731,31 @@ function Farms.AssignFarmer(p,targetId,desiredState)
 end
 
 local function nextFarmerPlot(runtime,now,workerId)
-	while true do
-		local head=runtime.FarmerCropQueue:Peek()
-		if not head then scheduleWake(runtime,nil);return nil end
-		local id=head.Key
+	local ready={}
+	-- Keep the heap ordered by ripening time for wake scheduling, but inspect all
+	-- ripe assignments so crop tier can decide which plot gets sent to a worker.
+	for _,node in table.clone(runtime.FarmerCropQueue.Heap) do
+		local id=node.Key
 		local entry=runtime.Data.Crops[tostring(id)]
+		local crop=entry and Catalog.Crops[entry.Kind]
 		local readyAt=entry and getRealCropTime(runtime,entry,entry.ReadyAt)
-		if runtime.Data.FarmerPlots[tostring(id)]~=true or not entry or not farmerCrop(Catalog.Crops[entry.Kind]) or runtime.ReservedPlots[id] then
-			runtime.FarmerCropQueue:Pop()
-		elseif readyAt~=head.At then
+		if runtime.Data.FarmerPlots[tostring(id)]~=true or not farmerCrop(crop) or runtime.ReservedPlots[id] then
+			runtime.FarmerCropQueue:Remove(id)
+		elseif readyAt~=node.At then
 			runtime.FarmerCropQueue:Set(id,readyAt,{Id=id,ReadyAt=readyAt})
-		elseif readyAt>now then
-			scheduleWake(runtime,readyAt)
-			return nil
-		else
-			runtime.FarmerCropQueue:Pop()
-			runtime.ReservedPlots[id]=workerId
-			refreshCropWake(runtime)
-			return id
+		elseif readyAt<=now then
+			table.insert(ready,{Id=id,At=readyAt,Crop=crop})
 		end
 	end
+	local selected=FarmerCropPriority.Select(ready)
+	if not selected then
+		refreshCropWake(runtime)
+		return nil
+	end
+	runtime.FarmerCropQueue:Remove(selected.Id)
+	runtime.ReservedPlots[selected.Id]=workerId
+	refreshCropWake(runtime)
+	return selected.Id
 end
 
 local function farmerTargetValid(runtime,id,now)
@@ -1715,7 +1778,7 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
 	if entry.Left>1 then
 		regrow(entry,crop,now,data)
-	elseif crop.Category=="Grains" then
+	elseif crop.Category=="Grains" and not crop.Candy then
 		-- Reserve one grain for the next planting only after the last harvest.
 		count-=1
 		local nextCrop=newCrop(data,crop,now)
@@ -1746,6 +1809,16 @@ farmerSell=function(runtime,farmerId)
 	if not crop then return end
 	local p=runtime.Owner
 	local count=sale.Count
+	if crop.Candy then
+		local previousTier,currentTier=recordCandyCanes(data,crop,count)
+		refreshSnowGateTier(runtime,previousTier,currentTier)
+		p:SetAttribute("CandyCanes",math.min(1e15,(p:GetAttribute("CandyCanes") or 0)+count))
+		data.FarmerSales[farmerId]=nil
+		setState(p,runtime)
+		farmerSale:FireClient(p,crop.Id,count,count,"Candy")
+		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+		return true
+	end
 	local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
 	unitPrice*=activeGateMultiplier(data,crop,"Sell")
 	unitPrice*=activeSnowSellMultiplier(data)

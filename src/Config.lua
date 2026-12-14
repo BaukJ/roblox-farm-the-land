@@ -43,7 +43,7 @@ local farm={
  -- Grain seed prices and per-item sale prices. Both are rounded to at most two significant figures;
  -- sale prices make each successive grain take more produce to afford.
  FarmGrainPrices={
-  Wheat={Buy=10,Sell=5},Barley={Buy=60,Sell=27},Oats={Buy=360,Sell=150},Rye={Buy=2200,Sell=800},
+  Wheat={Buy=10,Sell=5},Barley={Buy=60,Sell=25},Oats={Buy=360,Sell=150},Rye={Buy=2200,Sell=800},
   Rice={Buy=13000,Sell=4300},Millet={Buy=78000,Sell=22000},Corn={Buy=540000,Sell=110000},
   Sorghum={Buy=3800000,Sell=250000},Teff={Buy=27000000,Sell=1300000},
   Quinoa={Buy=190000000,Sell=4800000},Amaranth={Buy=3300000000,Sell=51000000},
@@ -100,7 +100,7 @@ local farm={
   {Id="ExpandFarm",Earnings=500,Text="Buy more fields to make room for more crops."},
   {Id="LargeCrops",Earnings=1000,Text="Bushes and trees are larger and need several clear fields around their planting tile."},
   {Id="CropChoices",Earnings=250,Text="The Buy stall has grains, bushes, saplings and seeds for every crop."},
-  {Id="Farmers",Earnings=10000,Text="Hire farmers to manage your farm. They can re-plant grains, but not bushes or trees. And don't forget to assign them to fields!"},
+  {Id="Farmers",Earnings=10000,Text="Hire farmers to manage your farm. Assign crops and they'll collect ripe harvests. Regular grains are replanted; candy-cane seeds are not."},
   {Id="SharedBin",Earnings=50000,Text="Throw away things you don't want in the shared bins."},
   {Id="RebirthThreshold",Earnings=10000000,Text="Earn 10 million coins to rebirth. The more money you have, the more rebirth tokens you get."},
  },
@@ -206,7 +206,7 @@ function Config.FarmSnowGate.SpeedMultiplierFor(candyCanes)
 end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
-	Energy=true,Consumables=true,Crops=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,ClientSprintPrediction=true,
+	Energy=true,Consumables=true,Crops=true,ItemSpawnPoints=true,SavedToolbelt=false,RebirthRanks=true,CoinRewards=true,QuestGemPile=true,RunSpeedLimit=true,ClientSprintPrediction=true,
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.WalletSignificantDigits=4
@@ -241,6 +241,21 @@ for _,style in canStyles do
  if Config.FarmWateringBagOrder then
   table.insert(Config.FarmWateringBagOrder,#Config.FarmWateringOrder,key)
  end
+end
+local spawnItems={}
+for _,id in Config.FarmWateringOrder do
+	table.insert(spawnItems,id)
+	if id=="JadeLotusWateringCanUses" then break end
+end
+table.insert(spawnItems,"TenGems")
+Config.ItemSpawnPoints={Points={}}
+for slot=1,8 do
+	table.insert(Config.ItemSpawnPoints.Points,{
+		SpawnPointId="FarmSilo"..slot,
+		Items=table.clone(spawnItems),
+		AverageSeconds=2*60*60,
+		Limit=2,
+	})
 end
 -- Farm offers use the existing upgrade and consumable contracts.
 Config.UpgradeOrder={"BagCapacity","Run","Endurance","Recovery"}

@@ -2,9 +2,30 @@ local Catalog = require("../src/core/FarmCatalog")
 local FarmRebirth = require("../src/FarmRebirthRules")
 local Plots = require("../src/FarmPlots")
 local Farmers = require("../src/FarmerCatalog")
+local FarmerCropPriority = require("../src/FarmCropPriority")
 local Tutorial = require("../src/FarmTutorial")
 
 -- Keep this regression check before legacy farmer assertions that currently fail later in this file.
+do
+	local function crop(category,tier)
+		return {Category=category,Tier=tier}
+	end
+	local grain=FarmerCropPriority.Select({
+		{Id=1,At=1,Crop=crop("Grains",2)},
+		{Id=2,At=20,Crop=crop("Grains",9)},
+	})
+	assert(grain.Id==2,"ripe higher-tier grains outrank lower grains")
+	local tree=FarmerCropPriority.Select({
+		{Id=3,At=1,Crop=crop("Saplings",1)},
+		{Id=4,At=20,Crop=crop("Saplings",8)},
+	})
+	assert(tree.Id==4,"ripe higher-tier trees outrank lower trees")
+	local mixed=FarmerCropPriority.Select({
+		{Id=5,At=4,Crop=crop("Grains",3)},
+		{Id=6,At=2,Crop=crop("Bushes",0)},
+	})
+	assert(mixed.Id==6,"different crop categories keep earliest-ready ordering")
+end
 assert(Catalog.ChestCoins("SmallCoinChest",1000000)==1000000)
 assert(Catalog.ChestCoins("LargeCoinChest",1000000)==10000000)
 assert(Catalog.ChestCoins("SmallCoinChest",0)==5000 and Catalog.ChestCoins("LargeCoinChest",0)==50000)

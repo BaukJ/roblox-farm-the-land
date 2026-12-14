@@ -76,10 +76,14 @@ local function addMessage(caption,color,duration)
 	end)
 end
 
-sale.OnClientEvent:Connect(function(id,count,coins)
+sale.OnClientEvent:Connect(function(id,count,amount,currency)
 	local crop=Catalog.Crops[id]
 	if not crop then return end
-	addMessage(string.format("Sold %d %s, +◉ %s",count,crop.Produce:lower(),Catalog.FormatCoins(coins)),"Green")
+	if currency=="Candy" then
+		addMessage(string.format("Collected %s candy canes",Catalog.FormatCoins(amount)),"Green")
+	else
+		addMessage(string.format("Sold %d %s, +◉ %s",count,crop.Produce:lower(),Catalog.FormatCoins(amount)),"Green")
+	end
 end)
 
 depleted.OnClientEvent:Connect(function(cropName)

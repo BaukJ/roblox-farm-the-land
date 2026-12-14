@@ -50,7 +50,9 @@ local function topple(center,parts,clearing,playSound)
 			local outward=Vector3.new(base.X-center.X,0,base.Z-center.Z)
 			if outward.Magnitude<.05 then outward=Vector3.new(rng:NextNumber(-1,1),0,rng:NextNumber(-1,1)) end
 			if outward.Magnitude<.05 then outward=Vector3.xAxis end
-			record={Pivot=base,Axis=Vector3.yAxis:Cross(outward.Unit).Unit,Parts={},Delay=rng:NextNumber(0,.25)}
+			local floor=workspace:Raycast(base+Vector3.yAxis*12,-Vector3.yAxis*60,ground)
+			local resting=Vector3.new(base.X,floor and floor.Position.Y or center.Y,base.Z)
+			record={Pivot=base,RestingPivot=resting,Axis=Vector3.yAxis:Cross(outward.Unit).Unit,Parts={},Delay=rng:NextNumber(0,.25)}
 			groups[key]=record
 		end
 		local part=Instance.new("Part")
@@ -66,8 +68,10 @@ local function topple(center,parts,clearing,playSound)
 		part.CastShadow=false
 		part.Parent=workspace
 		table.insert(record.Parts,{Part=part,Offset=CFrame.new(record.Pivot):ToObjectSpace(frame)})
+		record.Clearance=math.max(record.Clearance or 0,math.min(size.Y,size.Z)*.5)
 	end
 	for _,record in groups do
+		record.RestingPivot+=Vector3.yAxis*(record.Clearance or 0)
 		record.Age=-record.Delay
 		table.insert(toppling,record)
 	end
@@ -88,7 +92,8 @@ Run.RenderStepped:Connect(function(dt)
 		local fall=math.clamp(age/.8,0,1)
 		local angle=fall^2*math.rad(88)
 		if fall>=1 then angle=math.rad(88)-math.abs(math.sin(math.min((age-.8)/.35,1)*math.pi))*math.rad(6) end
-		local frame=CFrame.new(record.Pivot)*CFrame.fromAxisAngle(record.Axis,angle)
+		local pivot=record.Pivot:Lerp(record.RestingPivot,fall^2)
+		local frame=CFrame.new(pivot)*CFrame.fromAxisAngle(record.Axis,angle)
 		local fade=math.clamp((age-1.9)/.7,0,1)
 		for _,piece in record.Parts do
 			piece.Part.CFrame=frame*piece.Offset

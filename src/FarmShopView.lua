@@ -574,7 +574,11 @@ function View.Farmers(body,player,send,watch)
 		return
 	end
 	local rank=player:GetAttribute("FarmerRank") or 0
-	caption((rank+1).." active farmer slots. Stand on a planted crop and select Assign farmer.",56)
+	local slotCaption=caption("",56)
+	local function refreshSlotCaption()
+		slotCaption.Text=(player:GetAttribute("FarmersHired") or 0).."/"..(rank+1).." farmer slots used\nStand on a crop to assign a farmer."
+	end
+	watch(refreshSlotCaption)
 	local green=Color3.fromHex("416B49")
 	local red=Color3.fromHex("824643")
 	local grey=Color3.fromHex("4C5152")

@@ -54,6 +54,14 @@ local function execute(player,action,value)
   return require(script.Parent.FarmService).BuyLedge(player)
  elseif action=="FarmGateStar" and Config.FarmMode then
   return require(script.Parent.FarmService).AdvanceFarmGateStar(player)
+	elseif action=="ItemSpawn" and Config.Features.ItemSpawnPoints then
+		local spawned,full=require(script.Parent.FarmService).ForceItemSpawn()
+		if spawned==nil then return "Item spawn points are not ready." end
+		if full>0 then
+			local points=full==1 and "spawn point is" or "spawn points are"
+			return string.format("Spawned %d items; %d %s full.",spawned,full,points)
+		end
+		return string.format("Spawned %d items.",spawned)
  elseif action=="FarmView" and Config.FarmMode then
   return require(script.Parent.FarmService).FarmView(player)
  elseif action=="Warp" and Config.FarmMode then

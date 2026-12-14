@@ -1,5 +1,7 @@
 local touched=false
 local dateCalls={}
+local itemSpawnCalls=0
+local FarmService={ForceItemSpawn=function() itemSpawnCalls+=1;return 2,1 end}
 local SeasonalService={SetDays=function(value)table.insert(dateCalls,value);return true end}
 local RunService={IsStudio=function() return false end}
 

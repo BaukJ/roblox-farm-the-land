@@ -1,12 +1,22 @@
 end
 local debugTools=makeDebug()
 local p={GetAttribute=function()return true end,leaderstats={Cash={Value=42}},OwnedPickaxes={SetAttribute=function()touched=true end},SetAttribute=function()touched=true end}
-for _,action in ipairs({'God','ItemUpgrades','WarehouseUpgrades','EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','MaxLevel','Energy','Money','Gems','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm'}) do assert(debugTools.Execute(p,action,23)==nil) end
+for _,action in ipairs({'God','ItemUpgrades','WarehouseUpgrades','EventDate','CompleteTutorial','TempleUpgrades','EnergyDrink','Orb','SummonPedlar','SummonDwarf','LevelUp','MaxLevel','Energy','Money','Gems','Pickaxe','Ores','Fly','ResetProgress','ResetConfirm','ItemSpawn'}) do assert(debugTools.Execute(p,action,23)==nil) end
 assert(not touched and p.leaderstats.Cash.Value==42,'Live debug requests must have no effect')
 print('PASS non-admin live requests rejected, including forged admin UI')
 local adminAttrs={ProfileReady=true}
 local admin={UserId=5868545923,leaderstats={Cash={Value=5}},GetAttribute=function(_,key)return adminAttrs[key] end,SetAttribute=function(_,key,value)adminAttrs[key]=value end}
 assert(debugTools.Allowed(admin))
+if Config.Features.ItemSpawnPoints then
+	assert(debugTools.Execute(admin,"ItemSpawn")=="Spawned 2 items; 1 spawn point is full.")
+	assert(itemSpawnCalls==1,"admin item spawn should make one attempt at each point")
+	adminAttrs.ProfileReady=false
+	assert(debugTools.Execute(admin,"ItemSpawn")==nil and itemSpawnCalls==1,"unready profiles cannot trigger item spawns")
+	adminAttrs.ProfileReady=true
+	print("PASS admin item spawn action, capacity report and profile guard")
+else
+	assert(debugTools.Execute(admin,"ItemSpawn")==nil and itemSpawnCalls==0,"disabled spawn points ignore the admin action")
+end
 assert(debugTools.Execute(admin,"Gems",999) and adminAttrs.Gems==10000)
 assert(debugTools.Execute(admin,"Gems") and adminAttrs.Gems==20000)
 adminAttrs.ProfileReady=false

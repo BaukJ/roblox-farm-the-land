@@ -62,6 +62,7 @@ else
 end
 market.AddBoundary(map,{Instance=Instance,Vector3=Vector3,CFrame=CFrame})
 Farm.StartWorkers()
+Farm.StartItemSpawns(map)
 local eventWorld=false
 local EventTravel=require(script.Parent.EventTravel)
 require(script.Parent.DepositService).Start(map)
@@ -351,7 +352,7 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action=="Debug" then
-  if not table.find({"Crown","Fly","Money","Gems","CandyCanes","Orb","SummonPedlar","Warp","FarmView","BuyLedge","FarmGateStar","CompleteTutorial","ResetProgress","ResetConfirm","God","RebirthPlusOne","RebirthTokens","CompleteQuests"},a) then return end
+  if not table.find({"Crown","Fly","Money","Gems","CandyCanes","Orb","SummonPedlar","Warp","FarmView","BuyLedge","FarmGateStar","ItemSpawn","CompleteTutorial","ResetProgress","ResetConfirm","God","RebirthPlusOne","RebirthTokens","CompleteQuests"},a) then return end
   message=Debug.Execute(player,a,b)
   if message and (a=="Gems" or a=="CandyCanes" or a=="God" or a=="RebirthPlusOne" or a=="RebirthTokens" or a=="CompleteQuests") then task.spawn(Profiles.Save,player,false) end
  elseif action=="TutorialSeen" then

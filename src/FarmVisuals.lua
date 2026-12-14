@@ -238,7 +238,7 @@ function World.Crop(farm, id, entry)
 	tile:SetAttribute("FarmCropName",planted and planted.Produce or nil)
 	tile:SetAttribute("FarmFootprint",planted and planted.Footprint or nil)
 	tile:SetAttribute("GrainPlanted",planted and planted.Category=="Grains" and not planted.Candy or nil)
-	tile:SetAttribute("FarmerCrop",planted and (planted.Category=="Grains" or planted.Category=="Bushes" or planted.Category=="Saplings") and not planted.Candy and not planted.Gem or nil)
+	tile:SetAttribute("FarmerCrop",planted and (planted.Category=="Grains" or planted.Category=="Bushes" or planted.Category=="Saplings") and not planted.Gem or nil)
 	local previous = farm.Models[id]
 	if previous and entry then
 		previous:SetAttribute("WetSource",entry.WetSource)

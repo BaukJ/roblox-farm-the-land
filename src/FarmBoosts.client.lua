@@ -21,31 +21,31 @@ gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
 gui.Parent=player:WaitForChild("PlayerGui")
 
+-- The quest panel stays high above the HUD, but its shortcut shares the low HUD layer.
+local questGui=player.PlayerGui:WaitForChild("DailyQuests")
+local questShortcut=Instance.new("ScreenGui")
+questShortcut.Name="QuestShortcut"
+questShortcut.DisplayOrder=18
+questShortcut.IgnoreGuiInset=questGui.IgnoreGuiInset
+questShortcut.ResetOnSpawn=false
+questShortcut.Parent=player.PlayerGui
+questGui:WaitForChild("OpenQuests").Parent=questShortcut
+
 local entry=UI.Button(gui,"",UDim2.fromOffset(60,46),nil,function()end)
 entry.Name="OpenBoosts"
-entry.Font=Enum.Font.Gotham
+entry.Font=Enum.Font.GothamBold
+entry.TextSize=12
+entry.TextColor3=gold
+entry.TextXAlignment=Enum.TextXAlignment.Center
+entry.TextYAlignment=Enum.TextYAlignment.Center
+entry.TextScaled=true
 entry.AnchorPoint=Vector2.new(1,0)
 entry.BackgroundColor3=green
 entry.AutoButtonColor=true
-entry.TextColor3=gold
-local entryIcon=UI.Text(entry,"✦",UDim2.fromOffset(22,24),UDim2.new(.5,-11,0,2),19)
-entryIcon.Name="BoostIcon"
-entryIcon.TextColor3=gold
-entryIcon.Font=Enum.Font.GothamBold
-local entryCaption=UI.Text(entry,"BOOSTS",UDim2.new(1,-4,0,12),UDim2.new(0,2,1,-13),9)
-entryCaption.Name="Caption"
-entryCaption.Font=Enum.Font.GothamBold
-entryCaption.TextColor3=gold
 entry:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
-local badge=UI.Text(entry,"",UDim2.fromOffset(23,23),UDim2.new(1,-20,0,-5),11)
-badge.Name="ActiveCount"
-	badge.AnchorPoint=Vector2.new(1,0)
-badge.BackgroundTransparency=0
-badge.BackgroundColor3=gold
-badge.TextColor3=Color3.fromRGB(57,41,21)
-badge.Font=Enum.Font.GothamBold
-badge.ZIndex=4
-Instance.new("UICorner",badge).CornerRadius=UDim.new(1,0)
+local entryTextLimit=Instance.new("UITextSizeConstraint",entry)
+entryTextLimit.MinTextSize=8
+entryTextLimit.MaxTextSize=12
 local entryStroke=Instance.new("UIStroke",entry)
 entryStroke.Color=gold
 entryStroke.Thickness=1
@@ -445,8 +445,7 @@ end
 
 local function rebuild()
 	descriptors=makeDescriptors()
-	badge.Visible=#descriptors>0
-	badge.Text=#descriptors>99 and "99+" or tostring(#descriptors)
+	entry.Text=tostring(#descriptors).." BOOST"..(#descriptors==1 and "" or "S")
 	countText.Text=#descriptors==1 and "1 active" or (#descriptors.." active")
 	totalText.Text=totalSummary(descriptors)
 	permanentText.Text="Not including "..permanentCount().." permanent Rebirth Shop boosts"
@@ -532,10 +531,9 @@ UI.Responsive(gui,function(_,viewport)
 	short=viewport.Y<440
 	local wallet=hud.CashSize
 	local gemSize=UDim2.new(wallet.X.Scale/2,(wallet.X.Offset-4)/2,0,25)
-	local gemPosition=hud.CashPosition-UDim2.new(gemSize.X.Scale,gemSize.X.Offset+4,0,0)
-	entry.Position=gemPosition+UDim2.fromOffset(0,28)
-	entry.Size=UDim2.fromOffset(narrow and 46 or 60,46)
-	entryCaption.TextSize=narrow and 7 or 9
+	entry.Position=hud.WarehousePosition+UDim2.fromOffset(0,28)
+	entry.Size=gemSize
+	entry.TextSize=narrow and 10 or 12
 	local width,height
 	if narrow then
 		local maxWidth=short and 520 or viewport.X<600 and 380 or 720
@@ -582,6 +580,6 @@ refreshVisibility()
 task.spawn(function()
 	while gui.Parent do
 		task.wait(.2)
-		if (shade.Visible or badge.Visible) and updateTimers() then rebuild() end
+		if (shade.Visible or entry.Visible) and updateTimers() then rebuild() end
 	end
 end)

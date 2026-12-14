@@ -142,6 +142,8 @@ Run `tests/RunProgressReset.ps1` for the actual reset with real BagItems/Rules u
 
 RunCore compiles all Luau and runs plain-Luau harnesses: catalog/yield/recipe access, saves/session locking, exact energy, progression/value invariants, server purchase checks, paid bag ownership guards, admin authorization/reset arming, XP/profile migration, shared coins/chest transfer/drop expiry, and route distances/grades. Harnesses remove/replace selected require lines to load actual modules. Update those harness boundaries if introducing new dependencies; don't silently stop testing the real implementation.
 
+Generic item spawns are split between `src/core/ItemSpawnRules.lua` (pure validation/timing/selection/capacity rules) and server-only `ItemSpawnService.lua` (attachment lookup, tick scheduling, spawn cap, animation and proximity claims). Keep per-game point lists and reward/visual callbacks in that game's Config/service adapter. `src/core/tests/ItemSpawnRules.luau` checks the exponential mean with a deterministic 100,000-sample stream and the probability of an arrival across eight points in 30 minutes; `RunCore.ps1` runs it and validates the Farm pool. BakedFarmMarket checks that Extend generates unique attachments at the top of each silo's lowest base part. Studio still needs a live floor ray and item/prompt visual review after safe sync.
+
 Live tests are command-bar snippets. Read their header and assumptions before running. Older tests can assert superseded UI/map behaviour; fix or choose current ones rather than changing the product to satisfy historical expectations. Some seed items or move the player; use disposable Studio preview/test profiles, not live data.
 
 | Change | Relevant current live checks |
