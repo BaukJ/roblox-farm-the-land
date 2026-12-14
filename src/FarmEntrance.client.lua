@@ -54,7 +54,7 @@ title.TextXAlignment=Enum.TextXAlignment.Left
 local close=UI.Button(panel,"×",UDim2.fromOffset(42,40),UDim2.new(1,-52,0,6),function() end)
 close.Name="CloseFarmEntrance"
 close.TextSize=25
-local description=UI.Text(panel,"Star boosts scale with each crop's gate number (n). Stars 1–4 affect its crop group; 5★ affects every crop.",UDim2.new(1,-30,0,46),UDim2.fromOffset(16,42),13)
+local description=UI.Text(panel,"Crop gates boost the named crop, its crop type and, at higher stars, all crops.",UDim2.new(1,-30,0,46),UDim2.fromOffset(16,42),13)
 description.TextColor3=Color3.fromHex("D7BE96")
 description.TextXAlignment=Enum.TextXAlignment.Left
 
@@ -115,7 +115,7 @@ local infoPanel=Instance.new("Frame")
 infoPanel.Name="GateBoostInfo"
 infoPanel.AnchorPoint=Vector2.new(.5,.5)
 infoPanel.Position=UDim2.fromScale(.5,.5)
-infoPanel.Size=UDim2.new(.92,0,0,328)
+infoPanel.Size=UDim2.new(.94,0,.92,0)
 infoPanel.BackgroundColor3=UI.Colors.Panel
 infoPanel.BackgroundTransparency=UI.ShopPanelTransparency
 infoPanel.Active=true
@@ -135,8 +135,8 @@ infoClose.TextSize=22
 infoClose.ZIndex=22
 local infoPreview=Instance.new("ViewportFrame")
 infoPreview.Name="GatePicture"
-infoPreview.Size=UDim2.fromOffset(102,82)
-infoPreview.Position=UDim2.fromOffset(16,52)
+infoPreview.Size=UDim2.fromOffset(86,68)
+infoPreview.Position=UDim2.fromOffset(14,50)
 infoPreview.BackgroundColor3=Color3.fromRGB(38,51,48)
 infoPreview.BackgroundTransparency=.18
 infoPreview.BorderSizePixel=0
@@ -148,30 +148,30 @@ infoSubtitle.Name="CurrentGateLevel"
 infoSubtitle.ZIndex=22
 infoSubtitle.TextXAlignment=Enum.TextXAlignment.Left
 infoSubtitle.TextColor3=Color3.fromHex("D7BE96")
-local infoStats=Instance.new("Frame")
-infoStats.Name="GateStats"
-infoStats.Size=UDim2.new(1,-32,0,140)
-infoStats.Position=UDim2.fromOffset(16,142)
-infoStats.BackgroundTransparency=1
-infoStats.ZIndex=22
-infoStats.Parent=infoPanel
-local infoStatsGrid=Instance.new("UIGridLayout")
-infoStatsGrid.CellSize=UDim2.new(.5,-4,0,66)
-infoStatsGrid.CellPadding=UDim2.fromOffset(8,8)
-infoStatsGrid.SortOrder=Enum.SortOrder.LayoutOrder
-infoStatsGrid.Parent=infoStats
-local infoNote=UI.Text(infoPanel,"",UDim2.new(1,-32,0,32),UDim2.fromOffset(16,290),11)
-infoNote.Name="GateInfoNote"
-infoNote.ZIndex=22
-infoNote.TextColor3=Color3.fromHex("C9D8CF")
-infoNote.TextXAlignment=Enum.TextXAlignment.Left
-infoNote.TextWrapped=true
+infoSubtitle.Size=UDim2.new(1,-122,0,54)
+infoSubtitle.Position=UDim2.fromOffset(112,54)
+infoSubtitle.TextWrapped=true
+local infoCards=Instance.new("ScrollingFrame")
+infoCards.Name="GateCardsScroll"
+infoCards.Size=UDim2.new(1,-24,1,-132)
+infoCards.Position=UDim2.fromOffset(12,122)
+infoCards.BackgroundTransparency=1
+infoCards.BorderSizePixel=0
+infoCards.ScrollBarThickness=6
+infoCards.ScrollingDirection=Enum.ScrollingDirection.Y
+infoCards.AutomaticCanvasSize=Enum.AutomaticSize.Y
+infoCards.CanvasSize=UDim2.new()
+infoCards.ZIndex=22
+infoCards.Parent=infoPanel
+local infoCardsLayout=Instance.new("UIListLayout")
+infoCardsLayout.Padding=UDim.new(0,7)
+infoCardsLayout.SortOrder=Enum.SortOrder.LayoutOrder
+infoCardsLayout.Parent=infoCards
 
 local infoSelection
 local infoTier
 local infoRenderedKind
 local infoRenderedId
-local infoScale=Instance.new("UIScale",infoPanel)
 
 local category="Grains"
 local targetSlot="First"
@@ -266,32 +266,56 @@ local function updateCurrentGateText()
 		"    Other: "..gateName(otherId)..(otherId and " · "..otherTier.."★" or "")
 end
 
-local function infoStat(order,icon,labelText,value,color)
-	local tile=Instance.new("Frame")
-	tile.Name=labelText
-	tile.LayoutOrder=order
-	tile.BackgroundColor3=Color3.fromHex("304749")
-	tile.BorderSizePixel=0
-	tile.ZIndex=23
-	tile.Parent=infoStats
-	Instance.new("UICorner",tile).CornerRadius=UDim.new(0,8)
-	local badge=UI.Text(tile,icon,UDim2.fromOffset(32,32),UDim2.fromOffset(8,17),18)
-	badge.Name="StatIcon"
-	badge.BackgroundColor3=Color3.fromHex("223638")
-	badge.BackgroundTransparency=0
-	badge.TextColor3=Color3.fromHex(color)
-	badge.ZIndex=24
-	Instance.new("UICorner",badge).CornerRadius=UDim.new(0,8)
-	local label=UI.Text(tile,labelText,UDim2.new(1,-54,0,18),UDim2.fromOffset(48,8),12)
+local function infoSection(order,text)
+	local label=UI.Text(infoCards,text,UDim2.new(1,-8,0,22),nil,12)
+	label.Name="Section_"..order
+	label.LayoutOrder=order
+	label.Font=Enum.Font.GothamBold
 	label.TextXAlignment=Enum.TextXAlignment.Left
-	label.TextColor3=Color3.fromHex("C9D8CF")
-	label.ZIndex=24
-	local amount=UI.Text(tile,value,UDim2.new(1,-54,0,24),UDim2.fromOffset(48,30),16)
-	amount.Name="Value"
-	amount.Font=Enum.Font.GothamBold
-	amount.TextXAlignment=Enum.TextXAlignment.Left
-	amount.TextColor3=Color3.fromHex("FFF0CF")
-	amount.ZIndex=24
+	label.TextColor3=Color3.fromHex("D7BE96")
+	label.ZIndex=23
+end
+
+local function infoScopeCard(order,titleText,entries,color)
+	local card=Instance.new("Frame")
+	card.Name="BoostCard_"..order
+	card.LayoutOrder=order
+	card.Size=UDim2.new(1,-8,0,84)
+	card.BackgroundColor3=Color3.fromHex(color)
+	card.BorderSizePixel=0
+	card.ZIndex=23
+	card.Parent=infoCards
+	Instance.new("UICorner",card).CornerRadius=UDim.new(0,8)
+	local heading=UI.Text(card,titleText,UDim2.new(1,-16,0,20),UDim2.fromOffset(8,5),12)
+	heading.Font=Enum.Font.GothamBold
+	heading.TextXAlignment=Enum.TextXAlignment.Left
+	heading.TextColor3=Color3.fromHex("FFF0CF")
+	heading.ZIndex=24
+	for index,entry in entries do
+		local stat=UI.Text(card,entry.Label.."\n"..entry.Value,UDim2.new(1/3,-6,0,48),UDim2.new((index-1)/3,4,0,29),10)
+		stat.Name="BoostStat_"..index
+		stat.TextWrapped=true
+		stat.TextYAlignment=Enum.TextYAlignment.Center
+		stat.TextXAlignment=Enum.TextXAlignment.Center
+		stat.TextColor3=Color3.fromHex("F1F3E9")
+		stat.ZIndex=24
+	end
+end
+
+local function infoEmptyCard(order,text)
+	local card=Instance.new("Frame")
+	card.Name="NoBoostsAtStar"
+	card.LayoutOrder=order
+	card.Size=UDim2.new(1,-8,0,44)
+	card.BackgroundColor3=Color3.fromHex("304749")
+	card.BorderSizePixel=0
+	card.ZIndex=23
+	card.Parent=infoCards
+	Instance.new("UICorner",card).CornerRadius=UDim.new(0,8)
+	local message=UI.Text(card,text,UDim2.new(1,-18,1,-8),UDim2.fromOffset(9,4),12)
+	message.TextXAlignment=Enum.TextXAlignment.Left
+	message.TextColor3=Color3.fromHex("C9D8CF")
+	message.ZIndex=24
 end
 
 local function renderGateInfo()
@@ -303,35 +327,73 @@ local function renderGateInfo()
 	if infoTier==tier and infoRenderedKind==kind and infoRenderedId==id then return end
 	infoTier,infoRenderedKind,infoRenderedId=tier,kind,id
 	infoTitle.Text=kind=="Snow" and "Snow Gate" or crop and (crop.Produce.." Gate") or "Basic Gate"
-	infoSubtitle.Text=tier>0 and ("Current level  ·  "..tier.."★") or kind=="Basic" and "Standard gate" or "No stars earned yet"
-	local categoryName=crop and (crop.Category=="Grains" and "all grain crops" or crop.Category=="Bushes" and "all berry bushes" or "all trees")
-	for _,item in infoStats:GetChildren() do if item~=infoStatsGrid then item:Destroy() end end
+	local categoryName=crop and (crop.Category=="Grains" and "All grains" or crop.Category=="Bushes" and "All berry bushes" or "All trees")
 	local rank=crop and Config.FarmEntranceGate.RankFor(crop.Id)
-	local boost=crop and Config.FarmEntranceGate.BoostFor(tier,rank)
-	local function percent(value) return "+"..multiplierText(value).."%" end
+	infoSubtitle.Text=kind=="Snow" and (tier>0 and ("Current level · "..tier.."★") or "No stars earned yet") or
+		crop and (categoryName.." · Gate "..rank.." · "..tier.."★\nOverlapping boosts use the strongest value.") or "Standard gate"
+	for _,item in infoCards:GetChildren() do if item~=infoCardsLayout then item:Destroy() end end
 	local multiplier=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1) or 1
 	local sale=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1) or 1
-	if kind=="Snow" then
-		infoNote.Text="Candy-crop speed excludes the Gem Tree."
-		infoStat(1,"◉","Sell price",multiplierText(sale).."×","EDC576")
-		infoStat(2,"⌛","Candy grow speed",multiplierText(multiplier).."×","83BD8E")
-		infoStat(3,"◷","Candy ripen speed",multiplierText(multiplier).."×","E8BA68")
-	elseif kind=="Basic" then
-		infoNote.Text="No crop bonuses."
-		infoStat(1,"⌛","Grow speed","+0%","83BD8E")
-		infoStat(2,"◷","Harvest speed","+0%","E8BA68")
-		infoStat(3,"◉","Sell price","+0%","EDC576")
-	else
-		local target=tier==5 and "all crops" or categoryName
-		if tier>0 then
-			infoNote.Text="Group bonus applies to "..target..". "..crop.Produce.." only: ×"..multiplierText(boost.CropMultiplier).." grow/ripen & sale."
-		else
-			local firstStar=Config.FarmEntranceGate.BoostFor(1,rank)
-			infoNote.Text="At 1★, "..categoryName.." gain +"..multiplierText(firstStar.GrowPercent).."% grow; "..crop.Produce.." also gets ×"..multiplierText(firstStar.CropMultiplier).." grow/ripen & sale."
+	local order=0
+	local function addBoostCards(boost,section)
+		local specific=boost.SpecificPercent
+		local group=boost.GroupPercent
+		local all=boost.AllCropsPercent
+		if section then infoSection(order+1,section) order+=1 end
+		if specific>0 or group>0 or all>0 then
+			if specific>0 then
+				order+=1
+				local value="+"..multiplierText(specific).."%"
+				infoScopeCard(order,"Specific crop · "..crop.Produce,{
+					{Label=crop.Produce.." grow speed",Value=value},
+					{Label=crop.Produce.." harvest speed",Value=value},
+					{Label=crop.Produce.." sell price",Value=value},
+				},"354D72")
+			end
+			if group>0 then
+				order+=1
+				local value="+"..multiplierText(group).."%"
+				infoScopeCard(order,categoryName,{
+					{Label=categoryName.." grow speed",Value=value},
+					{Label=categoryName.." harvest speed",Value=value},
+					{Label=categoryName.." sell price",Value=value},
+				},"355A45")
+			end
+			if all>0 then
+				order+=1
+				local value="+"..multiplierText(all).."%"
+				infoScopeCard(order,"All crops",{
+					{Label="All crops grow speed",Value=value},
+					{Label="All crops harvest speed",Value=value},
+					{Label="All crops sell price",Value=value},
+				},"55446F")
+			end
+		elseif section then
+			order+=1
+			infoEmptyCard(order,"No crop boosts at "..string.gsub(section,"NEXT STAR · ","")..".")
 		end
-		infoStat(1,"⌛","Group grow",percent(boost and boost.GrowPercent or 0),"83BD8E")
-		infoStat(2,"◷","Group harvest",percent(boost and boost.HarvestPercent or 0),"E8BA68")
-		infoStat(3,"◉","Group sale",percent(boost and boost.SellPercent or 0),"EDC576")
+	end
+	if kind=="Snow" then
+		order+=1
+		infoScopeCard(order,"Candy crops · excludes the Gem Tree",{
+			{Label="Candy crop grow speed",Value=multiplierText(multiplier).."×"},
+			{Label="Candy crop harvest speed",Value=multiplierText(multiplier).."×"},
+			{Label="Candy crop sell price",Value=multiplierText(sale).."×"},
+		},"6B5831")
+	elseif kind=="Basic" then
+		order+=1
+		infoScopeCard(order,"Standard gate",{{Label="Crop boosts",Value="None"}},"304749")
+	else
+		if tier>0 then
+			infoSection(order+1,"CURRENT STAR · "..tier.."★")
+			order+=1
+			addBoostCards(Config.FarmEntranceGate.BoostFor(tier,rank))
+		end
+		if tier<#gateTiers then
+			local nextTier=tier+1
+			local nextBoost=Config.FarmEntranceGate.BoostFor(nextTier,rank)
+			addBoostCards(nextBoost,"NEXT STAR · "..nextTier.."★")
+		end
 	end
 	populateGatePreview(infoPreview,kind=="Snow" and "SnowGate" or id,math.max(tier,1),kind=="Snow")
 	infoShade.Visible=true
@@ -340,6 +402,7 @@ end
 local function showGateInfo(kind,id)
 	infoSelection={Kind=kind,Id=id}
 	infoTier=nil
+	infoCards.CanvasPosition=Vector2.zero
 	renderGateInfo()
 end
 
@@ -658,8 +721,7 @@ UI.Responsive(gui,function(small,viewport)
 	title.TextSize=small and 17 or 21
 	infoTitle.TextSize=small and 16 or 19
 	infoSubtitle.TextSize=small and 12 or 14
-	infoNote.TextSize=small and 10 or 11
-	infoScale.Scale=math.min(1,(viewport.X-24)/310,(viewport.Y-24)/328)
+	infoCards.ScrollBarThickness=small and 5 or 6
 	if viewport.Y<340 then
 		current.Position=UDim2.fromOffset(16,126)
 		body.Position=UDim2.fromOffset(12,150)

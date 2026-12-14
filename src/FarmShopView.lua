@@ -43,10 +43,7 @@ local function cropGateMultiplier(player,crop,field)
 		local rank=Config.FarmEntranceGate.RankFor(gateId)
 		local tier=Config.FarmEntranceGate.TierFor(player:GetAttribute("FarmHarvestCount_"..gateId) or 0,rank)
 		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
-		if crop.Id==gateId then multiplier*=boost.CropMultiplier end
-		if boost.AllCrops or crop.Category==gateCrop.Category then
-			multiplier*=1+(boost[field.."Percent"] or 0)/100
-		end
+		multiplier*=1+Config.FarmEntranceGate.PercentFor(boost,crop,gateCrop)/100
 	end
 	return multiplier
 end

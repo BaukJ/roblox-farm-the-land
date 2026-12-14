@@ -94,11 +94,7 @@ local function activeGateMultiplier(data,crop,field)
 		local rank=Config.FarmEntranceGate.RankFor(gateId)
 		local tier=Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,rank)
 		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
-		if crop.Id==gateId then multiplier*=boost.CropMultiplier end
-		if boost.AllCrops or crop.Category==gateCrop.Category then
-			local percent=boost[field.."Percent"] or 0
-			multiplier*=1+percent/100
-		end
+		multiplier*=1+Config.FarmEntranceGate.PercentFor(boost,crop,gateCrop)/100
 	end
 	return multiplier
 end
@@ -1024,9 +1020,8 @@ end
 updateGateCropRates=function(runtime,gateId,tier)
 	local gateCrop=gateId and Catalog.Crops[gateId]
 	if not gateCrop then return end
-	local allCrops=tier==#Config.FarmEntranceGate.Tiers
 	for _,crop in Catalog.Crops do
-		if allCrops or crop.Category==gateCrop.Category then updateCropRates(runtime,crop.Id) end
+		if crop.Id==gateId or crop.Category==gateCrop.Category or tier>=4 then updateCropRates(runtime,crop.Id) end
 	end
 end
 
