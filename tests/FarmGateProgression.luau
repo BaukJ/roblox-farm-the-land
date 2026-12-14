@@ -19,10 +19,11 @@ for tier,target in targets do
 	assert(gate.TierFor(target)==tier)
 	for rank in {1,2,3} do
 		local boost=gate.BoostFor(tier,rank)
-		local specificAndGroup=({0,0,1,2,3,4})[tier+1]*rank
+		local specific=({0,25,50,100,200,500})[tier+1]
+		local group=({0,0,1,2,3,4})[tier+1]*rank
 		local allCrops=tier>=4 and (tier-3)*rank or 0
-		assert(boost.SpecificPercent==specificAndGroup,"named crop boost")
-		assert(boost.GroupPercent==specificAndGroup,"crop category boost")
+		assert(boost.SpecificPercent==specific,"fixed named crop boost")
+		assert(boost.GroupPercent==group,"crop category boost scales with gate number")
 		assert(boost.AllCropsPercent==allCrops,"all-crop boost")
 	end
 	assert(gate.HeightScaleFor(tier)==.8+(tier-1)*.2 and gate.LegScaleFor(tier)==tier)
@@ -32,10 +33,11 @@ local oats={Id="Oats",Category="Grains"}
 local berry={Id="Blueberry",Category="Bushes"}
 local wheatStar4=gate.BoostFor(4,1)
 local wheatStar5=gate.BoostFor(5,1)
-assert(gate.PercentFor(wheatStar4,wheat,wheat)==3,"specific and category overlap at four stars")
+assert(gate.PercentFor(wheatStar4,wheat,wheat)==200,"specific crop boost wins over the category boost")
 assert(gate.PercentFor(wheatStar4,oats,wheat)==3,"category boost wins over global at four stars")
 assert(gate.PercentFor(wheatStar4,berry,wheat)==1,"global boost applies outside the gate category at four stars")
-assert(gate.PercentFor(wheatStar5,wheat,wheat)==4,"specific, category and global boosts do not add")
+assert(wheatStar5.SpecificPercent==500,"five-star specific crop boost")
+assert(gate.PercentFor(wheatStar5,wheat,wheat)==500,"specific crop boost wins without adding overlapping boosts")
 assert(gate.PercentFor(wheatStar5,oats,wheat)==4,"global boost does not add to the category boost")
 assert(gate.PercentFor(wheatStar5,berry,wheat)==2,"global boost applies to other categories at five stars")
 for _,rank in {1,2,3} do

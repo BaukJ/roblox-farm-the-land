@@ -21,6 +21,102 @@ end
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer",Clearing="FarmClearingTool"}
 local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings",Clearing="Clearing"}
 
+function View.StatIcon(parent,kind,size,position,color)
+	size=size or 34
+	local holder=Instance.new("Frame")
+	holder.Name="StatIcon"
+	holder.Size=UDim2.fromOffset(size,size)
+	holder.Position=position or UDim2.new()
+	holder.BackgroundTransparency=1
+	holder.ZIndex=parent:IsA("GuiObject") and parent.ZIndex+1 or 1
+	holder.Parent=parent
+	local z=holder.ZIndex+1
+	local function shape(name,width,height,x,y,color,rotation,round)
+		local part=Instance.new("Frame")
+		part.Name=name
+		part.Size=UDim2.fromOffset(width,height)
+		part.Position=UDim2.fromOffset(x,y)
+		part.Rotation=rotation or 0
+		part.BackgroundColor3=color
+		part.BorderSizePixel=0
+		part.ZIndex=z
+		part.Parent=holder
+		if round then Instance.new("UICorner",part).CornerRadius=UDim.new(1,0) end
+		return part
+	end
+	local function glyph(name,text,color,textSize)
+		local label=Instance.new("TextLabel")
+		label.Name=name
+		label.Size=UDim2.fromScale(1,1)
+		label.BackgroundTransparency=1
+		label.Text=text
+		label.TextColor3=color
+		label.TextSize=textSize or size*.74
+		label.Font=Enum.Font.GothamBold
+		label.TextXAlignment=Enum.TextXAlignment.Center
+		label.TextYAlignment=Enum.TextYAlignment.Center
+		label.ZIndex=z+2
+		label.Parent=holder
+		return label
+	end
+	local s=size/34
+	if kind=="GrowTime" or kind=="RipenTime" then
+		if kind=="GrowTime" then
+			shape("Leaf",23*s,14*s,5.5*s,10*s,Color3.fromHex("79B870"),-34,true)
+			shape("LeafVein",17*s,1.5*s,8.5*s,16*s,Color3.fromHex("D9EDB3"),-34,true)
+		else
+			local apple=Color3.fromHex("D95047")
+			shape("AppleBody",20*s,17*s,7*s,9*s,apple,0,true)
+			shape("AppleLeftLobe",12*s,12*s,7*s,5*s,apple,0,true)
+			shape("AppleRightLobe",12*s,12*s,15*s,5*s,apple,0,true)
+			shape("AppleStem",2.5*s,6*s,16*s,1*s,Color3.fromHex("79533D"),12,true)
+			shape("AppleLeaf",8*s,4*s,17*s,2*s,Color3.fromHex("86B85F"),-28,true)
+		end
+		local hourglass=glyph("Hourglass","⌛",Color3.fromHex("FFF0CF"),size*.69)
+		hourglass.TextStrokeColor3=Color3.fromHex("304749")
+		hourglass.TextStrokeTransparency=.35
+	elseif kind=="Yield" then
+		local green=Color3.fromHex("75A954")
+		shape("CornLeftLeaf",13*s,26*s,3*s,5*s,green,-29,true)
+		shape("CornRightLeaf",13*s,26*s,18*s,5*s,green,29,true)
+		shape("CornCob",13*s,26*s,10.5*s,4*s,Color3.fromHex("E8BE4D"),0,true)
+		for row=0,3 do
+			for column=0,1 do
+				shape("Kernel",3*s,3*s,(12+column*6)*s,(8+row*5)*s,Color3.fromHex("FFF0A3"),0,true)
+			end
+		end
+	elseif kind=="Harvests" then
+		local green=Color3.fromHex("6FA764")
+		shape("TreeTrunk",6*s,13*s,6*s,17*s,Color3.fromHex("8C6142"),0,true)
+		shape("TreeCrownLeft",15*s,15*s,0,8*s,green,0,true)
+		shape("TreeCrownTop",16*s,16*s,5*s,1*s,green,0,true)
+		shape("TreeCrownRight",14*s,14*s,10*s,9*s,green,0,true)
+		glyph("TimesSign","×",Color3.fromHex("FFF0CF"),size*.4)
+		local sign=holder:FindFirstChild("TimesSign")
+		sign.Size=UDim2.fromOffset(size*.4,size*.45)
+		sign.Position=UDim2.fromOffset(size*.59,size*.47)
+	elseif kind=="SellPrice" then
+		local coin=shape("Coin",24*s,24*s,5*s,5*s,Color3.fromHex("E9B84C"),0,true)
+		local stroke=Instance.new("UIStroke",coin)
+		stroke.Color=Color3.fromHex("FFF0A3")
+		stroke.Thickness=2*s
+		local inset=shape("CoinInset",16*s,16*s,9*s,9*s,Color3.fromHex("B88430"),0,true)
+		local symbol=Instance.new("TextLabel")
+		symbol.Name="CoinMark"
+		symbol.Size=UDim2.fromScale(1,1)
+		symbol.BackgroundTransparency=1
+		symbol.Text="◉"
+		symbol.TextColor3=Color3.fromHex("FFF0CF")
+		symbol.TextSize=size*.49
+		symbol.Font=Enum.Font.GothamBold
+		symbol.ZIndex=inset.ZIndex+1
+		symbol.Parent=inset
+	else
+		glyph("Symbol",tostring(kind or "•"),color or Color3.fromHex("FFF0CF"),size*.62)
+	end
+	return holder
+end
+
 local function icon(row,crop,kind,size)
 	local isGrain=crop.Category=="Grains"
 	local image=UI.Preview(row,crop.Candy and "CandyCrop" or isGrain and "FarmGrainHead" or kind,Color3.fromHex(crop.Color),crop.Id)
@@ -225,18 +321,18 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		grid.SortOrder=Enum.SortOrder.LayoutOrder
 		local sellValue,yieldValue,harvestValue,growValue,ripenValue
 		local definitions=candy and {
-			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
-			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
-			{crop.Gem and "◈" or "✦",crop.Gem and "Gems each" or "Candy canes each",require(Shared.NumberFormat).Compact(crop.GemYield or crop.Yield),"96C8A5"},
-			{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
+			{"GrowTime","Grow time",duration(crop.Grow),"83BD8E"},
+			{"RipenTime","Ripen time",duration(crop.Ripen),"E8BA68"},
+			{"Yield",crop.Gem and "Gems each" or "Candy canes each",require(Shared.NumberFormat).Compact(crop.GemYield or crop.Yield),"96C8A5"},
+			{"Harvests","Harvests",tostring(crop.Harvests),"B7CBDD"},
 			{"❄","Total",require(Shared.NumberFormat).Compact((crop.GemYield or crop.Yield)*crop.Harvests),"EDC576"},
 			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
 		} or crop and {
-			{"⌛","Grow time",duration(crop.Grow),"83BD8E"},
-			{"◷","Ripen time",duration(crop.Ripen),"E8BA68"},
-			{"✦","Yield",tostring(crop.Yield),"96C8A5"},
-			{"↻","Harvests",tostring(crop.Harvests),"B7CBDD"},
-			{"◉","Sell each",coins(Catalog.UnitPrice(crop)),"EDC576"},
+			{"GrowTime","Grow time",duration(crop.Grow),"83BD8E"},
+			{"RipenTime","Ripen time",duration(crop.Ripen),"E8BA68"},
+			{"Yield","Yield",tostring(crop.Yield),"96C8A5"},
+			{"Harvests","Harvests",tostring(crop.Harvests),"B7CBDD"},
+			{"SellPrice","Sell each",coins(Catalog.UnitPrice(crop)),"EDC576"},
 			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
 		} or clearing and {
 			{"↻","Uses",tostring(clearing.Uses),"B7CBDD"},
@@ -254,12 +350,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			tile.Name=stat[2]
 			tile.LayoutOrder=index
 			tile.BackgroundColor3=Color3.fromHex("304749")
-			local badge=UI.Text(tile,stat[1],UDim2.fromOffset(34,34),UDim2.fromOffset(8,12),20)
-			badge.Name="StatIcon"
-			badge.BackgroundColor3=Color3.fromHex("223638")
-			badge.BackgroundTransparency=0
-			badge.TextColor3=Color3.fromHex(stat[4])
-			Instance.new("UICorner",badge).CornerRadius=UDim.new(0,8)
+			View.StatIcon(tile,stat[1],34,UDim2.fromOffset(8,12),Color3.fromHex(stat[4]))
 			local label=UI.Text(tile,stat[2],UDim2.new(1,-52,0,17),UDim2.fromOffset(48,8),12)
 			label.TextXAlignment=Enum.TextXAlignment.Left
 			label.TextColor3=Color3.fromHex("C9D8CF")

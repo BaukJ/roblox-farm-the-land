@@ -153,11 +153,12 @@ end
 function Config.FarmEntranceGate.BoostFor(tier,cropRank)
 	tier=math.clamp(math.floor(tonumber(tier) or 0),0,#Config.FarmEntranceGate.Tiers)
 	cropRank=math.max(1,math.floor(tonumber(cropRank) or 1))
-	local specificAndGroup=({0,0,1,2,3,4})[tier+1]*cropRank
+	local specific=({0,25,50,100,200,500})[tier+1]
+	local group=({0,0,1,2,3,4})[tier+1]*cropRank
 	local allCrops=tier>=4 and (tier-3)*cropRank or 0
 	return {
-		SpecificPercent=specificAndGroup,
-		GroupPercent=specificAndGroup,
+		SpecificPercent=specific,
+		GroupPercent=group,
 		AllCropsPercent=allCrops,
 	}
 end

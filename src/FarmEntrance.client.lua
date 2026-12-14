@@ -292,13 +292,14 @@ local function infoScopeCard(order,titleText,entries,color)
 	heading.TextColor3=Color3.fromHex("FFF0CF")
 	heading.ZIndex=24
 	for index,entry in entries do
-		local stat=UI.Text(card,entry.Label.."\n"..entry.Value,UDim2.new(1/3,-6,0,48),UDim2.new((index-1)/3,4,0,29),10)
+		local stat=UI.Text(card,entry.Label.."\n"..entry.Value,UDim2.new(1/3,-34,0,48),UDim2.new((index-1)/3,32,0,29),10)
 		stat.Name="BoostStat_"..index
 		stat.TextWrapped=true
 		stat.TextYAlignment=Enum.TextYAlignment.Center
-		stat.TextXAlignment=Enum.TextXAlignment.Center
+		stat.TextXAlignment=Enum.TextXAlignment.Left
 		stat.TextColor3=Color3.fromHex("F1F3E9")
 		stat.ZIndex=24
+		FarmView.StatIcon(card,entry.Kind,24,UDim2.new((index-1)/3,4,0,40))
 	end
 end
 
@@ -330,7 +331,7 @@ local function renderGateInfo()
 	local categoryName=crop and (crop.Category=="Grains" and "All grains" or crop.Category=="Bushes" and "All berry bushes" or "All trees")
 	local rank=crop and Config.FarmEntranceGate.RankFor(crop.Id)
 	infoSubtitle.Text=kind=="Snow" and (tier>0 and ("Current level · "..tier.."★") or "No stars earned yet") or
-		crop and (categoryName.." · Gate "..rank.." · "..tier.."★\nOverlapping boosts use the strongest value.") or "Standard gate"
+		crop and (categoryName.." · Gate "..rank.." · "..tier.."★") or "Standard gate"
 	for _,item in infoCards:GetChildren() do if item~=infoCardsLayout then item:Destroy() end end
 	local multiplier=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1) or 1
 	local sale=kind=="Snow" and (tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1) or 1
@@ -344,28 +345,28 @@ local function renderGateInfo()
 			if specific>0 then
 				order+=1
 				local value="+"..multiplierText(specific).."%"
-				infoScopeCard(order,"Specific crop · "..crop.Produce,{
-					{Label=crop.Produce.." grow speed",Value=value},
-					{Label=crop.Produce.." harvest speed",Value=value},
-					{Label=crop.Produce.." sell price",Value=value},
+				infoScopeCard(order,crop.Produce,{
+					{Kind="GrowTime",Label=crop.Produce.." grow speed",Value=value},
+					{Kind="RipenTime",Label=crop.Produce.." harvest speed",Value=value},
+					{Kind="SellPrice",Label=crop.Produce.." sell price",Value=value},
 				},"354D72")
 			end
 			if group>0 then
 				order+=1
 				local value="+"..multiplierText(group).."%"
 				infoScopeCard(order,categoryName,{
-					{Label=categoryName.." grow speed",Value=value},
-					{Label=categoryName.." harvest speed",Value=value},
-					{Label=categoryName.." sell price",Value=value},
+					{Kind="GrowTime",Label=categoryName.." grow speed",Value=value},
+					{Kind="RipenTime",Label=categoryName.." harvest speed",Value=value},
+					{Kind="SellPrice",Label=categoryName.." sell price",Value=value},
 				},"355A45")
 			end
 			if all>0 then
 				order+=1
 				local value="+"..multiplierText(all).."%"
 				infoScopeCard(order,"All crops",{
-					{Label="All crops grow speed",Value=value},
-					{Label="All crops harvest speed",Value=value},
-					{Label="All crops sell price",Value=value},
+					{Kind="GrowTime",Label="All crops grow speed",Value=value},
+					{Kind="RipenTime",Label="All crops harvest speed",Value=value},
+					{Kind="SellPrice",Label="All crops sell price",Value=value},
 				},"55446F")
 			end
 		elseif section then
@@ -376,13 +377,13 @@ local function renderGateInfo()
 	if kind=="Snow" then
 		order+=1
 		infoScopeCard(order,"Candy crops · excludes the Gem Tree",{
-			{Label="Candy crop grow speed",Value=multiplierText(multiplier).."×"},
-			{Label="Candy crop harvest speed",Value=multiplierText(multiplier).."×"},
-			{Label="Candy crop sell price",Value=multiplierText(sale).."×"},
+			{Kind="GrowTime",Label="Candy crop grow speed",Value=multiplierText(multiplier).."×"},
+			{Kind="RipenTime",Label="Candy crop harvest speed",Value=multiplierText(multiplier).."×"},
+			{Kind="SellPrice",Label="Candy crop sell price",Value=multiplierText(sale).."×"},
 		},"6B5831")
 	elseif kind=="Basic" then
 		order+=1
-		infoScopeCard(order,"Standard gate",{{Label="Crop boosts",Value="None"}},"304749")
+		infoEmptyCard(order,"Standard gate · No crop boosts.")
 	else
 		if tier>0 then
 			infoSection(order+1,"CURRENT STAR · "..tier.."★")
