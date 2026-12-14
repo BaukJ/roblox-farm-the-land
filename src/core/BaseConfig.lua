@@ -187,6 +187,8 @@ Config.Features={
  Cake=false,
  -- Crops, plots, watering cans and the farm catalog. Requires FarmCatalog, FarmMarket and FarmShopView.
  Crops=false,
+	-- Generic timed world item spawn points; games provide point and reward configuration.
+	ItemSpawnPoints=false,
  -- The player's ten saved toolbelt slots are written to the profile.
  SavedToolbelt=true,
  -- Rebirths replace XP levels as the rank shown over heads and on the leaderboard.

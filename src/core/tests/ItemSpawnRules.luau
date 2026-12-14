@@ -1,0 +1,24 @@
+local Rules=require("../ItemSpawnRules")
+local function close(a,b,tolerance)
+	return math.abs(a-b)<=tolerance
+end
+
+assert(Rules.ValidPoint({SpawnPointId="test",Items={"can"},AverageSeconds=7200,Limit=2}))
+assert(not Rules.ValidPoint({SpawnPointId="test",Items={},AverageSeconds=7200,Limit=2}))
+assert(not Rules.ValidPoint({SpawnPointId="test",Items={"can"},AverageSeconds=0,Limit=2}))
+assert(not Rules.ValidPoint({SpawnPointId="test",Items={"can"},AverageSeconds=7200,Limit=1.5}))
+assert(close(Rules.Delay(7200,.5),7200*math.log(2),1e-6))
+assert(Rules.Delay(7200,1)>7200*20)
+assert(Rules.Choose({"a","b","c"},1)=="a")
+assert(Rules.Choose({"a","b","c"},4)=="a")
+assert(Rules.CanSpawn(0,2) and Rules.CanSpawn(1,2) and not Rules.CanSpawn(2,2))
+
+-- A deterministic uniform stream checks the exponential sampler's expected interval.
+local total,seed=0,17
+for _=1,100000 do
+	seed=(seed*48271)%2147483647
+	total+=Rules.Delay(7200,seed/2147483647)
+end
+assert(close(total/100000,7200,.02*7200),"exponential arrivals should average the configured interval")
+assert(close(1-math.exp(-8*1800/7200),1-math.exp(-2),1e-12))
+print("PASS: core item spawn rules")
