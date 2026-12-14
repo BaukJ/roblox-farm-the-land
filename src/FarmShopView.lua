@@ -87,7 +87,7 @@ function View.StatIcon(parent,kind,size,position,color)
 		end
 	elseif kind=="Harvests" then
 		local green=Color3.fromHex("6FA764")
-		shape("TreeTrunk",6*s,13*s,6*s,17*s,Color3.fromHex("8C6142"),0,true)
+		shape("TreeTrunk",6*s,13*s,9*s,17*s,Color3.fromHex("8C6142"),0,true)
 		shape("TreeCrownLeft",15*s,15*s,0,8*s,green,0,true)
 		shape("TreeCrownTop",16*s,16*s,5*s,1*s,green,0,true)
 		shape("TreeCrownRight",14*s,14*s,10*s,9*s,green,0,true)
