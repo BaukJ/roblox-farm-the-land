@@ -3,6 +3,7 @@ local FarmRebirth = require("../src/FarmRebirthRules")
 local Plots = require("../src/FarmPlots")
 local Farmers = require("../src/FarmerCatalog")
 local FarmerCropPriority = require("../src/FarmCropPriority")
+local FarmHarvestNotice = require("../src/FarmHarvestNotice")
 local Tutorial = require("../src/FarmTutorial")
 
 -- Keep this regression check before legacy farmer assertions that currently fail later in this file.
@@ -38,6 +39,13 @@ do
 		{Id=6,At=2,Crop=crop("Bushes",0)},
 	})
 	assert(mixed.Id==6,"different crop categories keep earliest-ready ordering")
+end
+do
+	local state={}
+	assert(FarmHarvestNotice.Add(state,"Wheat",2,10)==2,"first harvest starts the displayed crop total")
+	assert(FarmHarvestNotice.Add(state,"Wheat",2,10.7)==4,"same-crop harvests stack before the toast expires")
+	assert(FarmHarvestNotice.Add(state,"Wheat",2,11.8)==2,"same crop starts over after the toast window expires")
+	assert(FarmHarvestNotice.Add(state,"Apple",3,11.9)==3,"switching crops resets the displayed count")
 end
 assert(Catalog.ChestCoins("SmallCoinChest",1000000)==1000000)
 assert(Catalog.ChestCoins("LargeCoinChest",1000000)==10000000)

@@ -1,3 +1,9 @@
+## 14 December 2026 - Stacking harvest notices
+
+Successful player harvests now send a crop-specific amount notice through the existing toast. Repeated harvests of that crop add together while the toast is visible; switching crops resets the total. This applies to produce, candy canes and gem-tree harvests. The farm uses its own notifier and shared aggregation rules, leaving the shared mining core unchanged.
+
+Farm rule regression coverage was added for same-crop stacking, expiry and crop switching. `RunFarm.ps1` passes the changed FarmRules and worker-queue checks, then stops at the existing `FarmerJourney.luau:12` assertion. `RunCore.ps1` compiles all source and passes its earlier checks, then stops at the existing `EnergyTests.lua:1274` assertion. `git diff --check` passes. The tracked place and landmark asset were already dirty, so preserve them and do not rebuild or save the place; no Studio visual check or publication has been done.
+
 ## 14 December 2026 - Keep the Boosts shortcut under other screens
 
 The Boosts shortcut now uses DisplayOrder 39, below the HUD overlays at 40 and FarmGuide at 41, while staying above the item toolbar at 30. The separate Boosts popup remains at 42 so it can open over the toolbar.

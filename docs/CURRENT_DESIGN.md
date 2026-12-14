@@ -466,6 +466,8 @@ Grain seed prices and per-item sale prices use at most two significant figures; 
 
 The permanent farm action control has no label when the current tile cannot be harvested, planted or watered. On desktop it contracts to a muted grey circle; on touch the built-in action button has no title and remains visually inactive. Holding a farm action preserves that mode across unsupported tiles, and its title/highlight returns when a matching action becomes available. Notifications use at least16px text on narrow screens and20px on wider screens. Each completed tutorial action shows a gold notice naming the next checklist action; completing the last step points to the watering-can reward.
 
+Each successful player harvest shows the amount and crop produce in the mining toast. Repeated harvests of the same crop add together until the toast disappears; harvesting a different crop starts a new count.
+
 The Plant action is only shown over an owned, empty plot. The HUD Rebirth shortcut fills a gold border clockwise as current-rebirth earnings approach the next token, then resets to an empty border when that token is earned and begins filling toward the following token. It shows the available token award beneath “Rebirth” using three significant figures.
 
 The Farmer control matches the farm action control: a rounded desktop button and a circular touch button beside Jump. Its blue assigned state matches the blue outline drawn around every outer edge of the crop's full plot footprint.

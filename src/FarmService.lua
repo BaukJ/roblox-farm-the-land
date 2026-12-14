@@ -41,7 +41,7 @@ local Http = game:GetService("HttpService")
 local FarmAnalytics=require(script.Parent.FarmAnalytics)
 local Farms = {}
 local itemSpawnService
-for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmFarmerSalary","FarmFarmerDepleted","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
+for _,name in {"FarmHarvestFX","FarmHarvestNoticeEvent","FarmFarmerSale","FarmFarmerSalary","FarmFarmerDepleted","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new("RemoteEvent")
 		remote.Name=name
@@ -49,6 +49,7 @@ for _,name in {"FarmHarvestFX","FarmFarmerSale","FarmFarmerSalary","FarmFarmerDe
 	end
 end
 local farmerSale=Shared.FarmFarmerSale
+local farmHarvestNotice=Shared.FarmHarvestNoticeEvent
 local farmerSalary=Shared.FarmFarmerSalary
 local farmerDepleted=Shared.FarmFarmerDepleted
 local active = {}
@@ -56,6 +57,21 @@ local farmerCategories={Grains=true,Bushes=true,Saplings=true}
 
 local function farmerCrop(crop)
 	return crop and farmerCategories[crop.Category]==true and not crop.Gem
+end
+
+local function harvestNames(crop)
+	if crop.Gem then return "gem","gems" end
+	if crop.Candy then return "candy cane","candy canes" end
+	local name=crop.Produce:lower()
+	if crop.Category=="Grains" then
+		if crop.Id=="Oats" then return "oat","oats" end
+		return name,name
+	end
+	if name:sub(-1)=="y" and not name:match("[aeiou]y$") then return name,name:sub(1,-2).."ies" end
+	if name:sub(-1)=="s" or name:sub(-1)=="x" or name:sub(-1)=="z" or name:sub(-2)=="ch" or name:sub(-2)=="sh" then
+		return name,name.."es"
+	end
+	return name,name.."s"
 end
 
 local function newData()
@@ -1297,6 +1313,8 @@ function Farms.Harvest(p,targetId)
 	if now<entry.ReadyAt then return end
 	local crop=Catalog.Crops[entry.Kind]
 	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
+	local harvestCount=crop.Gem and (crop.GemYield or yield) or yield
+	local harvestSingular,harvestPlural=harvestNames(crop)
 	-- Candy canes are a balance, not Bag items.
 	if not crop.Candy and space(p)<yield then return "Not enough space in bag" end
 	local cost=energyCost(runtime,"Harvest",crop)
@@ -1311,7 +1329,6 @@ function Farms.Harvest(p,targetId)
 	if crop.Gem then
 		local gems=crop.GemYield or yield
 		p:SetAttribute("Gems",(p:GetAttribute("Gems") or 0)+gems)
-		Shared.Feedback:FireClient(p,"Gem harvest","GemsAwarded",gems)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	elseif crop.Candy then
 		p:SetAttribute("CandyCanes",(p:GetAttribute("CandyCanes") or 0)+yield)
@@ -1336,6 +1353,7 @@ function Farms.Harvest(p,targetId)
 	Quests.Record(p,"Harvest",nil,1)
 	Tutorial.Harvested(data,entry)
 	logTutorial(p,data)
+	farmHarvestNotice:FireClient(p,{CropId=crop.Id,Count=harvestCount,Singular=harvestSingular,Plural=harvestPlural})
 	setState(p,runtime)
 end
 
