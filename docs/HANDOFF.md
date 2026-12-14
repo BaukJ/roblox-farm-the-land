@@ -1,3 +1,9 @@
+## 14 December 2026 - Keep shops scrolled after farmer sales
+
+Confirmed the grain-shop reset path: a farmer's grain sale adds to `RebirthEarned`, `setState` replicates that attribute, and `Shop.client` re-rendered Farm's Buy/crop shop on that change. The crop shop does not depend on `RebirthEarned`, so it no longer rebuilds. The Shared Bin still refreshes because its unlock list uses earnings, but now restores its scroll position after redraw.
+
+`git diff --check` and all-source compilation pass. `RunCore.ps1` continues past the item-spawn and admin checks before the existing `EnergyTests.lua:1274` failure; `RunFarm.ps1` stops at the existing `FarmerJourney.luau:12` failure. `Core.ps1 Check` passes and the shared-core update is pushed (`e5cb913`). The tracked place and landmark asset were already dirty at task start, so I left them untouched and did not run `Build.ps1`; Studio stayed in Edit and no live scroll test, place save or publication was done.
+
 ## 14 December 2026 - Random silo item placement, visible claims and gem model
 
 Core item spawn points now sample random horizontal positions inside the parent floor part, raycast candidates against the actual floor surface, align each item's bounding box just above it, and place the native claim prompt beside the item. Farm watering cans now use a neutral world pivot so the rotated visual handle no longer tips the can spout downward. The gem visual is an octagonal emerald mesh with per-face color and normal data; the local primitive fallback remains for experiences where runtime mesh creation is disabled. Each silo floor is the spawn area. The design, core README, and baked-market check reflect this.
