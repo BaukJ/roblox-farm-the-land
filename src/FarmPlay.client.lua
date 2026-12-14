@@ -203,8 +203,8 @@ local function updateTutorialNotice()
 		if message then
 			task.spawn(function()
 				local interface=player:WaitForChild("PlayerGui"):WaitForChild("GameInterface",10)
-				local toast=interface and interface:WaitForChild("LocalToast",10)
-				if toast then toast:Fire(message,"gold") end
+				local toast=interface and interface:WaitForChild("FarmGoldToast",10)
+				if toast then toast:Fire(message) end
 			end)
 		end
 	end

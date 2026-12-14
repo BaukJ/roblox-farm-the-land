@@ -1161,12 +1161,13 @@ function Farms.Plant(p,targetId)
 	if crop.Id=="Wheat" and not Tutorial.CanPlant(data,kind) then
 		return "Follow the wheat steps at the top of the screen."
 	end
-	if crop.Category=="Grains" and runtime.Occupied[id] then return "This plot is occupied." end
+	if runtime.Occupied[id] then return end
 	local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
 	if not footprint then return "Not enough space" end
 	for _,index in footprint do
 		if runtime.RockAt[index] then return "Clear the rocks first." end
-		if not Plots.Owns(data,index) or runtime.Occupied[index] then return "Not enough space" end
+		if runtime.Occupied[index] then return end
+		if not Plots.Owns(data,index) then return "Not enough space" end
 	end
 	local cost=energyCost(runtime,"Plant",crop,#footprint)
 	if tooTired(p,cost) then return tiredMessage.Plant end
