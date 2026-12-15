@@ -2906,7 +2906,9 @@ function Plots.Cost(terrace,purchasedOnTerrace)
 	local startingOwned=terrace==1 and Plots.Start or 0
 	local purchaseSteps=math.max(1,#Plots.Terraces[terrace]-startingOwned-1)
 	local nextBase=Plots.PriceBases[terrace+1] or base*10
-	local growth=math.min(1.065,(nextBase/base*.95)^(1/purchaseSteps))
+	local previousGrowth=math.min(1.065,(nextBase/base*.95)^(1/purchaseSteps))
+	-- Halve the increase between tiles, including on wide terraces.
+	local growth=1+(previousGrowth-1)/2
 	return math.min(1e33,math.max(base+purchasedOnTerrace,math.round(base*growth^purchasedOnTerrace)))
 end
 
