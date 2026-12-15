@@ -1,3 +1,9 @@
+## 15 December 2026 - Align bush and tree prices with grains
+
+Farm-specific bush and tree prices now preserve their old positions between grain prices. Sale values retain approximately the prior lifetime returns. Eclipse Tree remains 5,000× the final grain, at 3.75 quintillion coins. The 100k rebirth threshold and grain prices are unchanged.
+
+The new checks verify all 35 perennial prices against their original grain intervals and lifetime returns. The place build and source compilation pass. Farm still stops at `FarmerJourney.luau:12`; Core stops at the crown energy assertion in `.tools/EnergyTests.lua:1320`. Studio is in Play with the previous Config. Edit-mode sync and visual review remain pending. Nothing was published.
+
 ## 15 December 2026 - Increase grain sale steps
 
 Grain sale prices now rise 3–5× after Oats. Each seed price was scaled by the same factor as its crop's sale price, retaining its prior buy-to-sell ratio. Dragon Amaranth costs 750t and sells for 3b. The first rebirth remains 100k earned coins. Bushes and trees are unchanged.
