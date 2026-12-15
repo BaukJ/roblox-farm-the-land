@@ -1,3 +1,11 @@
+## 15 December 2026 - Rebalance Rebirth Shop crop upgrades
+
+Sell Price adds 20% of base per rank, capped at +200% (10 ranks). Extra Yield adds one item per harvest, capped at 5 ranks, and uses the Extra Harvests token costs. Time upgrades retain their prior cost curve. Farm-specific rules apply to player and farmer sales and the shop preview.
+
+On loading an older profile, price ranks convert to the new percentage up to the cap, rounding up. Original token costs for ranks beyond the new caps are refunded once. Existing harvest and time ranks remain in place.
+
+The upgrade and migration checks, source compilation and place build pass. Farm still stops at `FarmerJourney.luau:12` and Core at the existing crown energy assertion. Studio is in Play with the previous Config; edit-mode sync and visual review remain pending. Nothing was published.
+
 ## 15 December 2026 - Align bush and tree prices with grains
 
 Farm-specific bush and tree prices now preserve their old positions between grain prices. Sale values retain approximately the prior lifetime returns. Eclipse Tree remains 5,000× the final grain, at 3.75 quintillion coins. The 100k rebirth threshold and grain prices are unchanged.

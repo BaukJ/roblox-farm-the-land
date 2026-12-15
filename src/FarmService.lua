@@ -75,7 +75,7 @@ local function harvestNames(crop)
 end
 
 local function newData()
-	return {Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {CropUpgradeVersion=1,Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -302,6 +302,7 @@ local function read(p)
 	end
 	data.TipsSeen=tipsSeen
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","GrowTimeBonuses","HarvestTimeBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
+	FarmRebirth.MigrateCropBonuses(data,Catalog.Crops,Config.RebirthRules)
 	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
 	data.AnalyticsCropBaselineLogged=type(data.AnalyticsCropBaselineLogged)=="table" and data.AnalyticsCropBaselineLogged or {}
 	local function validGate(id)
@@ -688,7 +689,7 @@ function Farms.Bind(p,folder,map)
 			local crop=Catalog.Crops[id]
 			if crop and not crop.Candy and Rules.Integer(rank,1e9) then
 				-- Ranks saved under an older, higher cap are kept at the new maximum.
-				rank=math.min(rank,Catalog.BonusCap(crop,kind))
+				rank=math.min(rank,FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind))
 				bonuses[id]=rank
 				p:SetAttribute(prefix..id,rank)
 			else bonuses[id]=nil end
@@ -1432,7 +1433,7 @@ function Farms.Sell(p,id,quantity)
 		if amount<=0 then continue end
 		stock.Value-=amount
 		count+=amount
-		local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[cropId])*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
+		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
 		total+=Catalog.SaleAmount(unitPrice,amount,data.GlobalSaleRank)
 		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
@@ -1535,9 +1536,9 @@ function Farms.Bonus(p,id,kind)
 	local field=timeKind and (kind.."Bonuses") or Catalog.BonusFields[kind]
 	local bonuses=data[field]
 	local rank=bonuses[id] or 0
-	local cap=timeKind and 10 or Catalog.BonusCap(crop,kind)
-	if rank>=cap then return "Maximum "..kind:lower().." bonus." end
-	local costKind=timeKind and "Yield" or kind
+	local cap=timeKind and 10 or (FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind))
+	if rank>=cap then return (kind=="Yield" and "Extra Yield" or kind=="Price" and "Sell price" or kind).." is at its maximum." end
+	local costKind=timeKind and "Time" or kind
 	local price=FarmRebirth.BonusCost(rank,costKind,crop,Config.RebirthRules)
 	if data.Tokens<price then return "You need more Rebirth Tokens." end
 	data.Tokens-=price
@@ -1570,7 +1571,7 @@ function Farms.Bonus(p,id,kind)
 	p:SetAttribute(prefix..id,rank+1)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return kind.." upgraded."
+	return (kind=="Yield" and "Extra Yield" or kind=="Price" and "Sell price" or kind).." upgraded."
 end
 
 local function rebirthShopGate(data,category)
@@ -1871,7 +1872,7 @@ farmerSell=function(runtime,farmerId)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 		return true
 	end
-	local unitPrice=Catalog.UnitPrice(crop,data.Bonuses[crop.Id])
+	local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
 	unitPrice*=activeGateMultiplier(data,crop,"Sell")
 	unitPrice*=activeSnowSellMultiplier(data)
 	local coins=count*unitPrice

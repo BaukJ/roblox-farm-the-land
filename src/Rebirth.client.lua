@@ -340,11 +340,11 @@ local function categoryAvailable(category,balance)
 	for _,crop in Catalog.Order[category] do
 		for kind,prefix in Catalog.BonusAttributes do
 			local rank=player:GetAttribute(prefix..crop.Id) or 0
-			if rank<Catalog.BonusCap(crop,kind) and balance>=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules) then return true end
+			if rank<(FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind)) and balance>=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules) then return true end
 		end
 		for _,kind in {"GrowTime","HarvestTime"} do
 			local rank=player:GetAttribute(kind.."Bonus_"..crop.Id) or 0
-			if rank<10 and balance>=FarmRebirth.BonusCost(rank,"Yield",crop,Config.RebirthRules) then return true end
+			if rank<10 and balance>=FarmRebirth.BonusCost(rank,"Time",crop,Config.RebirthRules) then return true end
 		end
 	end
 	return false
