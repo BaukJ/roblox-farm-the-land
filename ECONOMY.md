@@ -10,7 +10,7 @@ Each manual deposit has300 ores (15 blocks ×20) shared within a server. A compl
 
 ## Crop profit progression
 
-Bushes and trees use their former purchase prices as permanent unlock prices. Repeat planting costs up to 10% of the unlock price and up to twice the base lifetime profit. Sale values preserve the earlier profit per planting. The base profit curve is ordered by unlock price for perennials and seed price for grains, with the one-time unlock and grain seed costs excluded. Buy stall discounts apply to unlocks and planting. Upgrades and gate boosts can change the order.
+Bushes and trees use their former purchase prices as unlock prices for each rebirth. Repeat planting costs up to 10% of the unlock price and up to twice the base lifetime profit. Sale values preserve the earlier profit per planting. The base profit curve is ordered by unlock price for perennials and seed price for grains, with the one-time unlock and grain seed costs excluded. Buy stall discounts apply to unlocks and planting. Upgrades and gate boosts can change the order.
 
 ## Farm item upgrade prices
 
