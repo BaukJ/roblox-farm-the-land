@@ -967,7 +967,7 @@ local farm={
  RebirthRules={
   Minimum=100000,StartTokens=1,IncomeMultiplier=1.1,TierGrowth=1.475,
   BonusBase={Price=1,Yield=5,Harvest=5,Time=1},
-  PriceStep=20,PriceMaxRank=10,YieldMaxRank=5,
+  PriceStep=20,PerennialPriceStep=10,PriceMaxRank=10,YieldMaxRank=5,
   DoubleGemCost=1000,
  },
  RebirthStartingCoins={Base=10,Increment=10,Max=100,FirstCost=1},
@@ -3074,12 +3074,17 @@ function Rules.BonusCap(kind,tuning)
 	if kind==&quot;Yield&quot; then return tuning.YieldMaxRank end
 end
 
-function Rules.PricePercent(rank,tuning)
-	return math.clamp(math.floor(rank or 0),0,tuning.PriceMaxRank)*tuning.PriceStep
+function Rules.PriceStep(tuning,crop)
+	if crop and (crop.Category==&quot;Bushes&quot; or crop.Category==&quot;Saplings&quot;) then return tuning.PerennialPriceStep end
+	return tuning.PriceStep
+end
+
+function Rules.PricePercent(rank,tuning,crop)
+	return math.clamp(math.floor(rank or 0),0,tuning.PriceMaxRank)*Rules.PriceStep(tuning,crop)
 end
 
 function Rules.UnitPrice(crop,rank,tuning)
-	return math.round(crop.UnitPrice*(1+Rules.PricePercent(rank,tuning)/100))
+	return math.round(crop.UnitPrice*(1+Rules.PricePercent(rank,tuning,crop)/100))
 end
 
 -- Convert old crop ranks once. Preserve the old price bonus up to the new cap,
@@ -3099,8 +3104,9 @@ function Rules.MigrateCropBonuses(data,crops,tuning)
 		local crop=crops[id]
 		if crop and not crop.Candy and valid(rank,38) then
 			local oldPercent=math.min(rank,20)*50+math.max(0,rank-20)*500
-			data.Bonuses[id]=math.min(tuning.PriceMaxRank,math.ceil(oldPercent/tuning.PriceStep))
-			local retained=math.min(20,math.floor(tuning.PriceMaxRank*tuning.PriceStep/50))
+			local step=Rules.PriceStep(tuning,crop)
+			data.Bonuses[id]=math.min(tuning.PriceMaxRank,math.ceil(oldPercent/step))
+			local retained=math.min(20,math.floor(tuning.PriceMaxRank*step/50))
 			data.Tokens+=refund(rank,retained,crop)
 		end
 	end
@@ -3510,7 +3516,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				local cap=timeKind and 10 or (FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind))
 				local maxed=rank&gt;=cap
 				local function describe(value)
-					if kind==&quot;Price&quot; then return &quot;+&quot;..FarmRebirth.PricePercent(value,Config.RebirthRules)..&quot;%&quot; end
+					if kind==&quot;Price&quot; then return &quot;+&quot;..FarmRebirth.PricePercent(value,Config.RebirthRules,crop)..&quot;%&quot; end
 					if kind==&quot;GrowTime&quot; then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute(&quot;GlobalGrowSpeedRank&quot;) or 0)/100)/gateSpeed(player,crop,&quot;Grow&quot;)) end
 					if kind==&quot;HarvestTime&quot; then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute(&quot;GlobalHarvestSpeedRank&quot;) or 0)/100)/gateSpeed(player,crop,&quot;Harvest&quot;)) end
 					return value==0 and &quot;0&quot; or &quot;+&quot;..value
@@ -3959,7 +3965,7 @@ function View.CropBonuses(body,player,category,open)
 			local price=bonusRank(player,crop,&quot;Price&quot;)
 			local yield=bonusRank(player,crop,&quot;Yield&quot;)
 			local harvest=bonusRank(player,crop,&quot;Harvest&quot;)
-			summary.Text=&quot;Sell price +&quot;..FarmRebirth.PricePercent(price,Config.RebirthRules)..&quot;%  •  Extra Yield +&quot;..yield..&quot;\nHarvests +&quot;..harvest
+			summary.Text=&quot;Sell price +&quot;..FarmRebirth.PricePercent(price,Config.RebirthRules,crop)..&quot;%  •  Extra Yield +&quot;..yield..&quot;\nHarvests +&quot;..harvest
 			View.HighlightUpgrade(tile,bonusAvailable(player,crop,price,&quot;Price&quot;) or bonusAvailable(player,crop,yield,&quot;Yield&quot;) or bonusAvailable(player,crop,harvest,&quot;Harvest&quot;))
 		end)
 	end
@@ -12690,7 +12696,7 @@ end
 
 local function legacyUnitPrice(data,crop)
 	local price=Config.FarmPerennialPrices[crop.Id]
-	return math.round(price.Sell*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules)/100))
+	return math.round(price.Sell*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules,crop)/100))
 		*activeGateMultiplier(data,crop,&quot;Sell&quot;)*activeSnowSellMultiplier(data)
 end
 
