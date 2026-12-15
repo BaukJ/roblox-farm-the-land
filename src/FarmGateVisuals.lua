@@ -53,7 +53,7 @@ function Gates.Apply(farm,cropId,tier,slot,secondUnlocked)
 	local heightScale=Config.FarmEntranceGate.HeightScaleFor(tier)
 	local detailScale=tier==0 and .8 or 1+.15*(tier-1)
 	local legScale=Config.FarmEntranceGate.LegScaleFor(tier)
-	local entranceZ=second and (Plots.EntryZ-Plots.Size/2) or Plots.PathStartZ
+	local entranceZ=second and Plots.SecondGateZ or Plots.PathStartZ
 	local name="Farm"
 	local entranceSign=farm:FindFirstChild("Entrance sign")
 	if entranceSign then

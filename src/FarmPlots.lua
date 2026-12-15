@@ -3,6 +3,7 @@ Plots.EntryZ = 12+5*Plots.Size
 Plots.EntryJoinOverlap = .25
 Plots.LandingDepth = 13.8+5*Plots.Size+Plots.EntryJoinOverlap
 Plots.PathStartZ = Plots.EntryZ-Plots.LandingDepth+Plots.EntryJoinOverlap
+Plots.SecondGateZ = Plots.EntryZ-1.5*Plots.Size
 Plots.CenterFirstRow = 11
 Plots.CenterLastRow = 17
 local originalWidths = {5,7,9,9,11,11,13,13,15,15,15}

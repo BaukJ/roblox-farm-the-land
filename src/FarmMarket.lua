@@ -198,7 +198,7 @@ end
 
 local function ensureSecondGateSpots(farm,frame,plots,api,part)
 	local V,CF,E=api.Vector3,api.CFrame,api.Enum
-	local z=plots.EntryZ-plots.Size/2
+	local z=plots.SecondGateZ
 	local groundY=plots.GroundY
 	for index,side in {-1,1} do
 		local name="Second gate spot "..(side<0 and "left" or "right")
