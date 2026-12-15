@@ -8,6 +8,10 @@ Each manual deposit has300 ores (15 blocks ×20) shared within a server. A compl
 
 # 100-level progression and economy
 
+## Farm item upgrade prices
+
+Coin upgrades retain their starting prices. The final rank costs 20 trillion for Bag Capacity, 4 quintillion for Run, 2 trillion for Endurance and 200 billion for Recovery, before rounding. Second bag ranks cost Gems. Bread costs 200 coins and Cake costs 10,000 coins, with Cake unlocked at three rebirths.
+
 Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.
 
 Daily walking quests: new sets require400–1,600 steps after a second doubling from200–800 (originally100–400), while retaining the original steps as the basis of the difficulty score. Saved goals and progress carry through to normal rollover.
@@ -49,7 +53,7 @@ Durability is calculated against the entire investment: cash plus the sale value
 
 ## Farm the Land crop economy
 
-Land plot prices scale by displayed terrace level: the first level0 plot costs100 coins and each higher level starts at10× the prior level, putting the first level4 plot at1,000,000 coins. Later plots within a level rise by up to6.5% each, with the step adjusted on wider levels so prices never drop when advancing to the next level. The price ceiling is1e33, matching Farm's wallet cap.
+Land plot prices follow the terrace prices in `FarmPlots.PriceBases`. Level 0 starts at 100 coins, level 4 at 1 million, level 8 at 500 million, level 12 at 2.5 trillion and level 15 at 20 trillion. Level 19 starts at 60 trillion. Later plots within a level rise by up to 6.5% each, with the step adjusted so prices never drop between levels. Plot prices cap at 1e33.
 
 Grow and Ripen are separate phases. Wheat takes 6 seconds to grow and keeps its 3-second Ripen time. The first three crops in each main category otherwise keep their current timings; later crops' Grow phase rises geometrically by tier to Dragon Amaranth at 3 hours, Emberberry at 6 hours, Dragon Fruit at 10 hours, and Eclipse Tree at 12 hours. The Christmas Gem Tree takes 24 hours to grow. Existing Ripen times stay unchanged. Grow times use one-second precision up to 30 seconds, then round to 5 seconds above 30 seconds, 10 seconds above 1 minute, 30 seconds above 5 minutes, 1 minute above 10 minutes, 5 minutes above 30 minutes, and 10 minutes above 1 hour. Times within 10 minutes of a whole hour round to that hour.
 

@@ -35,10 +35,10 @@ do
 	})
 	assert(tree.Id==4,"ripe higher-tier trees outrank lower trees")
 	local mixed=FarmerCropPriority.Select({
-		{Id=5,At=4,Crop=crop("Grains",3)},
-		{Id=6,At=2,Crop=crop("Bushes",0)},
+		{Id=5,At=4,Crop=crop("Grains",3),Value=100},
+		{Id=6,At=2,Crop=crop("Bushes",0),Value=50},
 	})
-	assert(mixed.Id==6,"different crop categories keep earliest-ready ordering")
+	assert(mixed.Id==5,"different crop categories compare expected coin payouts")
 end
 do
 	local state={}
@@ -434,7 +434,7 @@ for _,id in Plots.Terraces[2] do fresh.ExtraPlots[tostring(id)]=true end
 level,count=Plots.ActiveTerrace(fresh)
 assert(level==3 and count==1 and Plots.CanBuy(fresh,later,level))
 assert(Plots.Cost(5,0)==1_000_000, "first level 4 plot costs one million coins")
-assert(Plots.Cost(4,0)==100_000 and Plots.Cost(6,0)==10_000_000, "level prices rise tenfold around level 4")
+assert(Plots.Cost(4,0)==100_000 and Plots.Cost(6,0)==5_000_000, "upper levels follow the crop economy")
 for terrace=1,#Plots.Terraces-1 do
 	local startingOwned=terrace==1 and Plots.Start or 0
 	local lastPurchase=#Plots.Terraces[terrace]-startingOwned-1

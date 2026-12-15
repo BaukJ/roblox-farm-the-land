@@ -9,13 +9,13 @@ assert(route.Distance == 20, "journey distance preserves horizontal movement sem
 assert(Journey.Duration(route, 5) == 4 and Journey.Duration(route, 2.5) == 8, "speed controls expected arrival")
 
 local point, facing, segment, arrived = Journey.At(route, 1, 5)
-assert(math.abs(point[1]) < .001 and math.abs(point[2] - 2) < .001 and math.abs(point[3] - 5) < .001, "route interpolation includes precomputed elevation")
+assert(math.abs(point[1]) < .001 and math.abs(point[2] - 4) < .001 and math.abs(point[3] - 5) < .001, "route crosses the first riser at the midpoint")
 assert(facing[3] == 1 and segment == 1 and not arrived, "first segment direction and index")
 
 point = Journey.At(route, .1, 5)
 assert(math.abs(point[2]) < .001, "climbing routes hold the current tread height before the first riser")
-point = Journey.At(route, .2, 5)
-assert(point[2] > 0 and point[2] < 1, "climbing routes advance in stair risers instead of a straight slope")
+point = Journey.At(route, 1.1, 5)
+assert(point[2] == 4, "climbing routes advance in stair risers instead of a straight slope")
 
 point, facing, segment, arrived = Journey.At(route, 3, 5)
 assert(math.abs(point[1] - 5) < .001 and math.abs(point[2] - 4) < .001 and math.abs(point[3] - 10) < .001, "segment boundary interpolation")

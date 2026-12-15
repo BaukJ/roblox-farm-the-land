@@ -6,7 +6,7 @@ Farm the Land starts from Mining Valley's working place and shared interface. Th
 
 The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 (Mining Valley uses 34872 and Paint War 34874; pass `-Port` to `SyncStudio.cmd` to override) and accepts local places only until a Farm the Land place ID is configured. Add Farm Roblox commerce IDs before enabling Robux purchases.
 
-After completing the tutorial, stand on grass sharing an edge with an owned plot to buy it. Finish buying one terrace to unlock the next. Ground-level expansion starts at 4 coins and the first raised terrace starts at 40 coins, the price rises within each terrace, and each new terrace starts at ten times the prior terrace’s base price.
+After completing the tutorial, stand on grass sharing an edge with an owned plot to buy it. Finish buying one terrace to unlock the next. Ground-level expansion starts at 100 coins, the first raised terrace starts at 1,000 coins, and prices rise within and between terraces.
 
 A welcome card greets a new player once. The tutorial is a checklist at the top left, as in Mining Valley: buy wheat seeds, plant and harvest one, plant and harvest two, plant and harvest four, plant four again, then sell the four left over. The Buy and Sell arrows lead to the coloured pads in front of the counters. Finishing it unlocks a claimable Watering Can.
 

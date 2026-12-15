@@ -169,11 +169,19 @@ function Plots.CanBuy(data,id,terrace)
 	return false
 end
 
+-- First plot on each terrace, from level 0 through level 19. The upper
+-- terraces follow the flattened crop prices.
+Plots.PriceBases={100,1000,10000,100000,1000000,5000000,20000000,100000000,
+	500000000,10000000000,100000000000,500000000000,2500000000000,
+	5000000000000,10000000000000,20000000000000,30000000000000,
+	40000000000000,50000000000000,60000000000000}
+
 function Plots.Cost(terrace,purchasedOnTerrace)
-	local base=100*10^(terrace-1)
+	local base=Plots.PriceBases[terrace]
 	local startingOwned=terrace==1 and Plots.Start or 0
 	local purchaseSteps=math.max(1,#Plots.Terraces[terrace]-startingOwned-1)
-	local growth=math.min(1.065,9.5^(1/purchaseSteps))
+	local nextBase=Plots.PriceBases[terrace+1] or base*10
+	local growth=math.min(1.065,(nextBase/base*.95)^(1/purchaseSteps))
 	return math.min(1e33,math.max(base+purchasedOnTerrace,math.round(base*growth^purchasedOnTerrace)))
 end
 

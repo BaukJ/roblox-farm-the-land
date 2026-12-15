@@ -1785,6 +1785,7 @@ end
 
 local function nextFarmerPlot(runtime,now,workerId)
 	local ready={}
+	local prices={}
 	-- Keep the heap ordered by ripening time for wake scheduling, but inspect all
 	-- ripe assignments so crop tier can decide which plot gets sent to a worker.
 	for _,node in table.clone(runtime.FarmerCropQueue.Heap) do
@@ -1797,7 +1798,19 @@ local function nextFarmerPlot(runtime,now,workerId)
 		elseif readyAt~=node.At then
 			runtime.FarmerCropQueue:Set(id,readyAt,{Id=id,ReadyAt=readyAt})
 		elseif readyAt<=now then
-			table.insert(ready,{Id=id,At=readyAt,Crop=crop})
+			local value=0
+			if not crop.Candy and runtime.Data.FarmerPreference~="FirstReady" then
+				local count=Catalog.Yield(crop,runtime.Data.YieldBonuses[crop.Id])
+				if crop.Category=="Grains" and entry.Left<=1 then count-=1 end
+				local unitPrice=prices[crop.Id]
+				if not unitPrice then
+					unitPrice=FarmRebirth.UnitPrice(crop,runtime.Data.Bonuses[crop.Id],Config.RebirthRules)
+					unitPrice*=activeGateMultiplier(runtime.Data,crop,"Sell")*activeSnowSellMultiplier(runtime.Data)
+					prices[crop.Id]=unitPrice
+				end
+				value=count*unitPrice
+			end
+			table.insert(ready,{Id=id,At=readyAt,Crop=crop,Value=value})
 		end
 	end
 	local selected=FarmerCropPriority.Select(ready,runtime.Data.FarmerPreference)

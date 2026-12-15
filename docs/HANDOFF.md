@@ -2059,3 +2059,8 @@ The Farmers stall has a cog with the saved farm-wide choices First ready and Hig
 Farm rebirth now clears the current wallet and all saved coin credits, including Gem-purchased coins. The persistent Starting Coins upgrade still grants its configured new-farm balance. Both rebirth choices show the exact token reward and a concise loss notice with Confirm and Close controls. Updated progression/economy notes and the farm reset assertion.
 
 The focused reset/rebirth harness passes, including a Gem-paid Super Rebirth. All-source compilation passes in `RunCore.ps1`; that suite then stops at the existing `EnergyTests.lua:1274` assertion. `RunFarm.ps1` passes farm rules and worker scheduling, then stops at the existing `FarmerJourney.luau:12` assertion. `git diff --check` passes. The tracked place and landmark asset were already dirty, so I preserved them and did not rebuild or sync; Studio visual review, place save and publication have not been done.
+## 15 December 2026 - Economy alignment audit
+
+Farmer highest-value selection now compares expected coin payouts across crop categories while keeping grain and tree tier priority. Candy competes by ready time because its currency differs. Plot bases and final coin-upgrade prices have been reduced to follow the flattened crop economy. Farmer hire and salary prices, food and Gem prices remain unchanged.
+
+The new economy alignment checks and all Luau compilation pass. The Farm suite reaches a pre-existing baked entrance-sign geometry assertion, also reproduced with the previously committed place. Core stops at the existing crown energy assertion in the generated EnergyTests.lua. Studio is in Play, so edit-mode sync and in-game review remain pending. Nothing was published.

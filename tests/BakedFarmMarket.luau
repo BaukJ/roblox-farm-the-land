@@ -1,6 +1,7 @@
 local r=require("@lune/roblox")
 local fs=require("@lune/fs")
-local map=r.deserializePlace(fs.readFile("FarmTheLand.rbxlx")):GetService("Workspace").MiningValley
+local placePath=require("@lune/process").args[1] or "FarmTheLand.rbxlx"
+local map=r.deserializePlace(fs.readFile(placePath)):GetService("Workspace").MiningValley
 local extent=map:GetAttribute("WorldExtent") or map.Meadow.Size.X/2
 local groundTop=map.Meadow.CFrame.Position.Y+map.Meadow.Size.Y/2
 assert(extent>=384,"the ground and boundary include the five-tile margin and moved windmills")

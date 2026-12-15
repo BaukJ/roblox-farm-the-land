@@ -11,8 +11,8 @@ local function before(a,b)
 	return tostring(a.Id)<tostring(b.Id)
 end
 
--- A group winner is the highest ripe tier for grains/trees, or the earliest
--- ripe crop for other categories. Different categories then keep ready-time order.
+-- Grain and tree tiers take precedence within their category. Compare the
+-- expected payouts of the remaining candidates in coins.
 function Priority.Select(ready,preference)
 	if preference=="FirstReady" then
 		local selected
@@ -23,23 +23,31 @@ function Priority.Select(ready,preference)
 	end
 
 	local bestByCategory={}
+	local function betterValue(a,b)
+		if not b then return true end
+		local av,bv=a.Value or 0,b.Value or 0
+		return av>bv or av==bv and before(a,b)
+	end
 	for _,candidate in ready do
 		local crop=candidate.Crop
-		local category=crop.Category
+		local category=(crop.Candy and "Candy:" or "Coins:")..crop.Category
 		local current=bestByCategory[category]
-		local ranked=category=="Grains" or category=="Saplings"
+		local ranked=not crop.Candy and (crop.Category=="Grains" or crop.Category=="Saplings")
 		local tier=ranked and (crop.Tier or 0) or 0
 		local currentTier=current and ranked and (current.Crop.Tier or 0) or 0
-		if not current or tier>currentTier or tier==currentTier and before(candidate,current) then
+		if not current or tier>currentTier or tier==currentTier and betterValue(candidate,current) then
 			bestByCategory[category]=candidate
 		end
 	end
 
-	local selected
+	local coinWinner,candyWinner
 	for _,candidate in bestByCategory do
-		if not selected or before(candidate,selected) then selected=candidate end
+		if candidate.Crop.Candy then
+			if not candyWinner or before(candidate,candyWinner) then candyWinner=candidate end
+		elseif betterValue(candidate,coinWinner) then coinWinner=candidate end
 	end
-	return selected
+	if candyWinner and (not coinWinner or before(candyWinner,coinWinner)) then return candyWinner end
+	return coinWinner
 end
 
 return Priority

@@ -304,12 +304,13 @@ for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
 end
-Config.Upgrades.BagCapacity.Price=120;Config.Upgrades.BagCapacity.PriceGrowth=(1e24/120)^(1/9)
+-- Keep the first ranks affordable and scale the final ranks to the flattened crop economy.
+Config.Upgrades.BagCapacity.Price=120;Config.Upgrades.BagCapacity.PriceGrowth=(2e13/120)^(1/9)
 -- Second bag has ten Gem ranks, starting at 1,000 Gems.
 Config.Upgrades.BagCapacity.GemRankPrices={1000,1500,2500,4500,6500,10500,15500,20500,25500,30500}
-Config.Upgrades.Run.Price=150;Config.Upgrades.Run.PriceGrowth=(2e29/150)^(1/29)
-Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(1e23/250)^(1/44)
-Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(1e22/250)^(1/19)
+Config.Upgrades.Run.Price=150;Config.Upgrades.Run.PriceGrowth=(4e18/150)^(1/29)
+Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(2e12/250)^(1/44)
+Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(2e11/250)^(1/19)
 Config.Upgrades.Endurance.Description="Farm and run for longer."
 Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 Config.Bread.RecoveryMultiplier=1.5
