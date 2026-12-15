@@ -998,6 +998,46 @@ local farm={
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
+ -- Bush and tree prices retain their positions between the original grain price steps.
+ FarmPerennialPrices={
+  -- Bushes
+  Blueberry={Buy=4300,Sell=910}, -- Rye to Rice
+  Raspberry={Buy=30000,Sell=3200}, -- Rice to Millet
+  Boysenberry={Buy=160000,Sell=14000}, -- Millet to Corn
+  Blackberry={Buy=830000,Sell=130000}, -- Corn to Sorghum
+  Gooseberry={Buy=4100000,Sell=320000}, -- Corn to Sorghum
+  Blackcurrant={Buy=22000000,Sell=3500000}, -- Sorghum to Teff
+  Redcurrant={Buy=130000000,Sell=12000000}, -- Teff to Quinoa
+  Salmonberry={Buy=720000000,Sell=36000000}, -- Quinoa to Amaranth
+  Elderberry={Buy=3.5e9,Sell=130000000}, -- Amaranth to GoldenCorn
+  GoldenCurrant={Buy=2.02e10,Sell=990000000}, -- GoldenCorn to SunRice
+  Huckleberry={Buy=9.8e10,Sell=5.5e9}, -- GoldenCorn to SunRice
+  Honeyberry={Buy=4.3e11,Sell=1.6e10}, -- SunRice to MoonMillet
+  Lingonberry={Buy=1.7e12,Sell=8.2e10}, -- MoonMillet to CrimsonSpelt
+  Cloudberry={Buy=5.4e12,Sell=2e11}, -- MoonMillet to CrimsonSpelt
+  SeaBuckthorn={Buy=2.4e13,Sell=8.1e11}, -- CrimsonSpelt to OpalSorghum
+  Moonberry={Buy=1.3e14,Sell=5.5e12}, -- OpalSorghum to DragonAmaranth
+  Emberberry={Buy=4.8e14,Sell=1.6e13}, -- OpalSorghum to DragonAmaranth
+  -- Trees
+  Apple={Buy=1300000,Sell=78000}, -- Corn to Sorghum
+  Pear={Buy=4600000,Sell=180000}, -- Corn to Sorghum
+  Apricot={Buy=17000000,Sell=930000}, -- Sorghum to Teff
+  Orange={Buy=63000000,Sell=2400000}, -- Teff to Quinoa
+  Lychee={Buy=297000000,Sell=6600000}, -- Teff to Quinoa
+  Peach={Buy=950000000,Sell=17000000}, -- Quinoa to Amaranth
+  Plum={Buy=3.4e9,Sell=69000000}, -- Amaranth to GoldenCorn
+  Pomegranate={Buy=1.3e10,Sell=270000000}, -- Amaranth to GoldenCorn
+  Cherry={Buy=4.7e10,Sell=600000000}, -- GoldenCorn to SunRice
+  Mango={Buy=1.7e11,Sell=2.7e9}, -- GoldenCorn to SunRice
+  Guava={Buy=5.1e11,Sell=7.3e9}, -- SunRice to MoonMillet
+  Starfruit={Buy=1.6e12,Sell=2.2e10}, -- MoonMillet to CrimsonSpelt
+  BloodOrange={Buy=3.8e12,Sell=5.4e10}, -- MoonMillet to CrimsonSpelt
+  BlackSapote={Buy=1e13,Sell=1.4e11}, -- CrimsonSpelt to OpalSorghum
+  IceCreamBean={Buy=3.8e13,Sell=4.9e11}, -- CrimsonSpelt to OpalSorghum
+  CrystalPear={Buy=1.4e14,Sell=2e12}, -- OpalSorghum to DragonAmaranth
+  DragonFruit={Buy=3.9e14,Sell=5e12}, -- OpalSorghum to DragonAmaranth
+  EclipseTree={Buy=3.75e18,Sell=5.625e16}, -- DragonAmaranth to apex
+ },
  -- Grain seed prices and per-item sale prices. After Oats, sale prices grow 3–5× per tier.
  -- Seed prices scale with each crop&apos;s sale price to retain its buy-to-sell ratio.
  FarmGrainPrices={
@@ -1271,6 +1311,12 @@ if script and script.Parent then
 		for id,prices in Config.FarmGrainPrices do
 			local crop=catalog.Crops[id]
 			assert(crop and crop.Category==&quot;Grains&quot;,&quot;missing Farm grain price entry: &quot;..id)
+			crop.Price=prices.Buy
+			crop.UnitPrice=prices.Sell
+		end
+		for id,prices in Config.FarmPerennialPrices do
+			local crop=catalog.Crops[id]
+			assert(crop and (crop.Category==&quot;Bushes&quot; or crop.Category==&quot;Saplings&quot;),&quot;missing Farm perennial price entry: &quot;..id)
 			crop.Price=prices.Buy
 			crop.UnitPrice=prices.Sell
 		end
