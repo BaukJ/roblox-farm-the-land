@@ -40,46 +40,47 @@ local farm={
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
- -- Unlock prices retain their grain price brackets. Planting costs use the multiplier below.
- FarmPerennialPlanting={MaxPriceFraction=0.1,MinimumReturnOnCost=0.5,PriceMultiplier=2},
+ -- Buy is the unlock price, Plant is the repeat planting cost, and Sell is per item.
+ -- LegacySell preserves the old rate for holdings marked during the earlier migration.
+ FarmPerennialPlanting={BushYield=3,BushHarvests=5,TreeYield=4,TreeHarvests=20},
  FarmPerennialPrices={
   -- Bushes
-  Blueberry={Buy=4300,Sell=910}, -- Rye to Rice
-  Raspberry={Buy=30000,Sell=3200}, -- Rice to Millet
-  Boysenberry={Buy=160000,Sell=12461}, -- Millet to Corn
-  Blackberry={Buy=830000,Sell=85199}, -- Corn to Sorghum
-  Gooseberry={Buy=4100000,Sell=188509}, -- Corn to Sorghum
-  Blackcurrant={Buy=22000000,Sell=1951530}, -- Sorghum to Teff
-  Redcurrant={Buy=130000000,Sell=8927512}, -- Teff to Quinoa
-  Salmonberry={Buy=720000000,Sell=30622546}, -- Quinoa to Amaranth
-  Elderberry={Buy=3.5e9,Sell=119058022}, -- Amaranth to GoldenCorn
-  GoldenCurrant={Buy=2.02e10,Sell=969152466}, -- GoldenCorn to SunRice
-  Huckleberry={Buy=9.8e10,Sell=5460132126}, -- GoldenCorn to SunRice
-  Honeyberry={Buy=4.3e11,Sell=15961949792}, -- SunRice to MoonMillet
-  Lingonberry={Buy=1.7e12,Sell=81073136959}, -- MoonMillet to CrimsonSpelt
-  Cloudberry={Buy=5.4e12,Sell=200151480517}, -- MoonMillet to CrimsonSpelt
-  SeaBuckthorn={Buy=2.4e13,Sell=800481375150}, -- CrimsonSpelt to OpalSorghum
-  Moonberry={Buy=1.3e14,Sell=5417965754103}, -- OpalSorghum to DragonAmaranth
-  Emberberry={Buy=4.8e14,Sell=16001769242463}, -- OpalSorghum to DragonAmaranth
+  Blueberry={Buy=4300,Plant=860,Sell=386,LegacySell=910}, -- Rye to Rice
+  Raspberry={Buy=30000,Plant=6000,Sell=2069,LegacySell=3200}, -- Rice to Millet
+  Boysenberry={Buy=160000,Plant=32000,Sell=7757,LegacySell=12461}, -- Millet to Corn
+  Blackberry={Buy=830000,Plant=166000,Sell=25291,LegacySell=85199}, -- Corn to Sorghum
+  Gooseberry={Buy=4100000,Plant=820000,Sell=76729,LegacySell=188509}, -- Corn to Sorghum
+  Blackcurrant={Buy=22000000,Plant=4147868,Sell=380222,LegacySell=1951530}, -- Sorghum to Teff
+  Redcurrant={Buy=130000000,Plant=11179085,Sell=1006118,LegacySell=8927512}, -- Teff to Quinoa
+  Salmonberry={Buy=720000000,Plant=37211450,Sell=3287012,LegacySell=30622546}, -- Quinoa to Amaranth
+  Elderberry={Buy=3.5e9,Plant=173294252,Sell=15018836,LegacySell=119058022}, -- Amaranth to GoldenCorn
+  GoldenCurrant={Buy=2.02e10,Plant=484200647,Sell=41157056,LegacySell=969152466}, -- GoldenCorn to SunRice
+  Huckleberry={Buy=9.8e10,Plant=1056048807,Sell=88004068,LegacySell=5460132126}, -- GoldenCorn to SunRice
+  Honeyberry={Buy=4.3e11,Plant=3499461275,Sell=285789338,LegacySell=15961949792}, -- SunRice to MoonMillet
+  Lingonberry={Buy=1.7e12,Plant=11514490595,Sell=921159248,LegacySell=81073136959}, -- MoonMillet to CrimsonSpelt
+  Cloudberry={Buy=5.4e12,Plant=20209947237,Sell=1583112534,LegacySell=200151480517}, -- MoonMillet to CrimsonSpelt
+  SeaBuckthorn={Buy=2.4e13,Plant=83746087739,Sell=6420533394,LegacySell=800481375150}, -- CrimsonSpelt to OpalSorghum
+  Moonberry={Buy=1.3e14,Plant=232072271431,Sell=17405420358,LegacySell=5417965754103}, -- OpalSorghum to DragonAmaranth
+  Emberberry={Buy=4.8e14,Plant=485861199454,Sell=35629821294,LegacySell=16001769242463}, -- OpalSorghum to DragonAmaranth
   -- Trees
-  Apple={Buy=1300000,Sell=55567}, -- Corn to Sorghum
-  Pear={Buy=4600000,Sell=104924}, -- Corn to Sorghum
-  Apricot={Buy=17000000,Sell=515014}, -- Sorghum to Teff
-  Orange={Buy=63000000,Sell=1616114}, -- Teff to Quinoa
-  Lychee={Buy=297000000,Sell=4773480}, -- Teff to Quinoa
-  Peach={Buy=950000000,Sell=14375879}, -- Quinoa to Amaranth
-  Plum={Buy=3.4e9,Sell=65677375}, -- Amaranth to GoldenCorn
-  Pomegranate={Buy=1.3e10,Sell=257775108}, -- Amaranth to GoldenCorn
-  Cherry={Buy=4.7e10,Sell=603801530}, -- GoldenCorn to SunRice
-  Mango={Buy=1.7e11,Sell=2690342010}, -- GoldenCorn to SunRice
-  Guava={Buy=5.1e11,Sell=7170597771}, -- SunRice to MoonMillet
-  Starfruit={Buy=1.6e12,Sell=21298208469}, -- MoonMillet to CrimsonSpelt
-  BloodOrange={Buy=3.8e12,Sell=53100614749}, -- MoonMillet to CrimsonSpelt
-  BlackSapote={Buy=1e13,Sell=132483942815}, -- CrimsonSpelt to OpalSorghum
-  IceCreamBean={Buy=3.8e13,Sell=476130433089}, -- CrimsonSpelt to OpalSorghum
-  CrystalPear={Buy=1.4e14,Sell=1947013595588}, -- OpalSorghum to DragonAmaranth
-  DragonFruit={Buy=3.9e14,Sell=4878089491045}, -- OpalSorghum to DragonAmaranth
-  EclipseTree={Buy=3.75e18,Sell=5.625e16}, -- DragonAmaranth to apex
+  Apple={Buy=1300000,Plant=260000,Sell=20764,LegacySell=55567}, -- Corn to Sorghum
+  Pear={Buy=4600000,Plant=920000,Sell=37168,LegacySell=104924}, -- Corn to Sorghum
+  Apricot={Buy=17000000,Plant=3400000,Sell=146942,LegacySell=515014}, -- Sorghum to Teff
+  Orange={Buy=63000000,Plant=12600000,Sell=412841,LegacySell=1616114}, -- Teff to Quinoa
+  Lychee={Buy=297000000,Plant=59400000,Sell=1129055,LegacySell=4773480}, -- Teff to Quinoa
+  Peach={Buy=950000000,Plant=190000000,Sell=3520269,LegacySell=14375879}, -- Quinoa to Amaranth
+  Plum={Buy=3.4e9,Plant=680000000,Sell=12918891,LegacySell=65677375}, -- Amaranth to GoldenCorn
+  Pomegranate={Buy=1.3e10,Plant=1603311379,Sell=26761154,LegacySell=257775108}, -- Amaranth to GoldenCorn
+  Cherry={Buy=4.7e10,Plant=4183034113,Sell=68589457,LegacySell=603801530}, -- GoldenCorn to SunRice
+  Mango={Buy=1.7e11,Plant=8857439425,Sell=142630827,LegacySell=2690342010}, -- GoldenCorn to SunRice
+  Guava={Buy=5.1e11,Plant=25546504552,Sell=403860183,LegacySell=7170597771}, -- SunRice to MoonMillet
+  Starfruit={Buy=1.6e12,Plant=80252841685,Sell=1245099235,LegacySell=21298208469}, -- MoonMillet to CrimsonSpelt
+  BloodOrange={Buy=3.8e12,Plant=113995636945,Sell=1735080651,LegacySell=53100614749}, -- MoonMillet to CrimsonSpelt
+  BlackSapote={Buy=1e13,Plant=364692417305,Sell=5443570641,LegacySell=132483942815}, -- CrimsonSpelt to OpalSorghum
+  IceCreamBean={Buy=3.8e13,Plant=530134138289,Sell=7757109818,LegacySell=476130433089}, -- CrimsonSpelt to OpalSorghum
+  CrystalPear={Buy=1.4e14,Plant=1314516598077,Sell=18847848282,LegacySell=1947013595588}, -- OpalSorghum to DragonAmaranth
+  DragonFruit={Buy=3.9e14,Plant=2000813248190,Sell=28099656648,LegacySell=4878089491045}, -- OpalSorghum to DragonAmaranth
+  EclipseTree={Buy=3.75e18,Plant=750000000000000000,Sell=10312500000000000,LegacySell=5.625e16}, -- DragonAmaranth to apex
  },
  -- Grain seed prices and per-item sale prices. After Oats, sale prices grow 3–5× per tier.
  -- Seed prices scale with each crop's sale price to retain its buy-to-sell ratio.
@@ -362,18 +363,14 @@ if script and script.Parent then
 		for id,prices in Config.FarmPerennialPrices do
 			local crop=catalog.Crops[id]
 			assert(crop and (crop.Category=="Bushes" or crop.Category=="Saplings"),"missing Farm perennial price entry: "..id)
-			crop.Price=prices.Buy
-			crop.UnlockPrice=prices.Buy
-			local count=crop.Yield*crop.Harvests
-			local profit=math.round(prices.Sell)*count-prices.Buy
 			local tuning=Config.FarmPerennialPlanting
-			local planting=math.max(1,math.min(math.floor(prices.Buy*tuning.MaxPriceFraction),math.floor(profit/tuning.MinimumReturnOnCost)))
-			-- Keep the reference sale price while applying the planting-cost multiplier.
-			local sell=math.floor((profit+planting)/count)
-			if sell*count<=profit then sell+=1 end
-			crop.PlantPrice=(sell*count-profit)*tuning.PriceMultiplier
-			crop.Price=crop.PlantPrice
-			crop.UnitPrice=sell
+			crop.PreviousHarvests=crop.Harvests
+			crop.Yield=crop.Category=="Bushes" and tuning.BushYield or tuning.TreeYield
+			crop.Harvests=crop.Category=="Bushes" and tuning.BushHarvests or tuning.TreeHarvests
+			crop.UnlockPrice=prices.Buy
+			crop.PlantPrice=prices.Plant
+			crop.Price=prices.Plant
+			crop.UnitPrice=prices.Sell
 		end
 		for _,category in catalog.Categories do
 			for _,crop in catalog.Order[category] do

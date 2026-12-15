@@ -283,7 +283,7 @@ end
 
 local function legacyUnitPrice(data,crop)
 	local price=Config.FarmPerennialPrices[crop.Id]
-	return math.round(price.Sell*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules,crop)/100))
+	return math.round((price.LegacySell or price.Sell)*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules,crop)/100))
 		*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
 end
 
@@ -817,7 +817,11 @@ function Farms.Bind(p,folder,map)
 		local free=true
 		for _,occupied in footprint do if not Plots.Owns(data,occupied) or runtime.Occupied[occupied] then free=false break end end
 		if not free then continue end
-		entry.Left=math.min(entry.Left,Catalog.Harvests(crop,data.HarvestBonuses[crop.Id]))
+		local harvestCap=Catalog.Harvests(crop,data.HarvestBonuses[crop.Id])
+		if crop.PreviousHarvests then
+			harvestCap=math.max(harvestCap,crop.PreviousHarvests+Catalog.BonusCap(crop,"Harvest"))
+		end
+		entry.Left=math.min(entry.Left,harvestCap)
 		if type(entry.WetAt)=="number" and entry.WetAt>=0 and entry.WetAt<=workspace:GetServerTimeNow() then
 			entry.WetSource=cans[entry.WetSource] and entry.WetSource or "WateringCanUses"
 		else
