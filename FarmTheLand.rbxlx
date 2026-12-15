@@ -998,18 +998,18 @@ local farm={
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
- -- Grain seed prices and per-item sale prices. Sell prices grow 2–2.5× per tier;
- -- the next seed requires roughly twice as many of the previous grain each tier.
+ -- Grain seed prices and per-item sale prices. After Oats, sale prices grow 3–5× per tier.
+ -- Seed prices scale with each crop&apos;s sale price to retain its buy-to-sell ratio.
  FarmGrainPrices={
-  Wheat={Buy=10,Sell=5},Barley={Buy=40,Sell=10},Oats={Buy=150,Sell=25},Rye={Buy=750,Sell=50},
-  Rice={Buy=3000,Sell=100},Millet={Buy=12500,Sell=250},Corn={Buy=60000,Sell=500},
-  Sorghum={Buy=250000,Sell=1000},Teff={Buy=1000000,Sell=2500},
-  Quinoa={Buy=5000000,Sell=5000},Amaranth={Buy=20000000,Sell=10000},
-  GoldenCorn={Buy=100000000,Sell=25000},SunRice={Buy=500000000,Sell=50000},
-  MoonMillet={Buy=2500000000,Sell=100000},
-  CrimsonSpelt={Buy=10000000000,Sell=250000},
-  OpalSorghum={Buy=50000000000,Sell=500000},
-  DragonAmaranth={Buy=250000000000,Sell=1000000},
+  Wheat={Buy=10,Sell=5},Barley={Buy=40,Sell=10},Oats={Buy=150,Sell=25},Rye={Buy=1500,Sell=100},
+  Rice={Buy=15000,Sell=500},Millet={Buy=100000,Sell=2000},Corn={Buy=720000,Sell=6000},
+  Sorghum={Buy=5000000,Sell=20000},Teff={Buy=40000000,Sell=100000},
+  Quinoa={Buy=300000000,Sell=300000},Amaranth={Buy=2000000000,Sell=1000000},
+  GoldenCorn={Buy=20000000000,Sell=5000000},SunRice={Buy=200000000000,Sell=20000000},
+  MoonMillet={Buy=1500000000000,Sell=60000000},
+  CrimsonSpelt={Buy=8000000000000,Sell=200000000},
+  OpalSorghum={Buy=100000000000000,Sell=1000000000},
+  DragonAmaranth={Buy=750000000000000,Sell=3000000000},
  },
  -- Recorded music for the farm and village, played as a shuffled playlist (Roblox&apos;s APM library, which every
  -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
