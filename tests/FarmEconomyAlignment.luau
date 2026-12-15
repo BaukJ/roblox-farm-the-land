@@ -35,8 +35,12 @@ for terrace,ids in plots.Terraces do
 	local start=terrace==1 and plots.Start or 0
 	local last=#ids-start-1
 	assert(plots.Cost(terrace,0)==plots.PriceBases[terrace])
+	local base=plots.PriceBases[terrace]
+	local nextBase=plots.PriceBases[terrace+1] or base*10
+	local oldGrowth=math.min(1.065,(nextBase/base*.95)^(1/math.max(1,last)))
 	for n=1,last do
 		assert(plots.Cost(terrace,n)>plots.Cost(terrace,n-1),"plots rise within a terrace")
+		assert(plots.Cost(terrace,n)==math.min(1e33,math.max(base+n,math.round(base*(1+(oldGrowth-1)/2)^n))),"tile growth is halved")
 	end
 	if terrace<#plots.Terraces then
 		assert(plots.Cost(terrace,last)<plots.Cost(terrace+1,0),"plots rise between terraces")
