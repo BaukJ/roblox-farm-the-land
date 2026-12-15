@@ -1263,12 +1263,13 @@ for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
 end
-Config.Upgrades.BagCapacity.Price=120;Config.Upgrades.BagCapacity.PriceGrowth=(1e24/120)^(1/9)
+-- Keep the first ranks affordable and scale the final ranks to the flattened crop economy.
+Config.Upgrades.BagCapacity.Price=120;Config.Upgrades.BagCapacity.PriceGrowth=(2e13/120)^(1/9)
 -- Second bag has ten Gem ranks, starting at 1,000 Gems.
 Config.Upgrades.BagCapacity.GemRankPrices={1000,1500,2500,4500,6500,10500,15500,20500,25500,30500}
-Config.Upgrades.Run.Price=150;Config.Upgrades.Run.PriceGrowth=(2e29/150)^(1/29)
-Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(1e23/250)^(1/44)
-Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(1e22/250)^(1/19)
+Config.Upgrades.Run.Price=150;Config.Upgrades.Run.PriceGrowth=(4e18/150)^(1/29)
+Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(2e12/250)^(1/44)
+Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(2e11/250)^(1/19)
 Config.Upgrades.Endurance.Description=&quot;Farm and run for longer.&quot;
 Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 Config.Bread.RecoveryMultiplier=1.5
@@ -2890,11 +2891,19 @@ function Plots.CanBuy(data,id,terrace)
 	return false
 end
 
+-- First plot on each terrace, from level 0 through level 19. The upper
+-- terraces follow the flattened crop prices.
+Plots.PriceBases={100,1000,10000,100000,1000000,5000000,20000000,100000000,
+	500000000,10000000000,100000000000,500000000000,2500000000000,
+	5000000000000,10000000000000,20000000000000,30000000000000,
+	40000000000000,50000000000000,60000000000000}
+
 function Plots.Cost(terrace,purchasedOnTerrace)
-	local base=100*10^(terrace-1)
+	local base=Plots.PriceBases[terrace]
 	local startingOwned=terrace==1 and Plots.Start or 0
 	local purchaseSteps=math.max(1,#Plots.Terraces[terrace]-startingOwned-1)
-	local growth=math.min(1.065,9.5^(1/purchaseSteps))
+	local nextBase=Plots.PriceBases[terrace+1] or base*10
+	local growth=math.min(1.065,(nextBase/base*.95)^(1/purchaseSteps))
 	return math.min(1e33,math.max(base+purchasedOnTerrace,math.round(base*growth^purchasedOnTerrace)))
 end
 
@@ -10944,8 +10953,8 @@ local function before(a,b)
 	return tostring(a.Id)&lt;tostring(b.Id)
 end
 
--- A group winner is the highest ripe tier for grains/trees, or the earliest
--- ripe crop for other categories. Different categories then keep ready-time order.
+-- Grain and tree tiers take precedence within their category. Compare the
+-- expected payouts of the remaining candidates in coins.
 function Priority.Select(ready,preference)
 	if preference==&quot;FirstReady&quot; then
 		local selected
@@ -10956,23 +10965,31 @@ function Priority.Select(ready,preference)
 	end
 
 	local bestByCategory={}
+	local function betterValue(a,b)
+		if not b then return true end
+		local av,bv=a.Value or 0,b.Value or 0
+		return av&gt;bv or av==bv and before(a,b)
+	end
 	for _,candidate in ready do
 		local crop=candidate.Crop
-		local category=crop.Category
+		local category=(crop.Candy and &quot;Candy:&quot; or &quot;Coins:&quot;)..crop.Category
 		local current=bestByCategory[category]
-		local ranked=category==&quot;Grains&quot; or category==&quot;Saplings&quot;
+		local ranked=not crop.Candy and (crop.Category==&quot;Grains&quot; or crop.Category==&quot;Saplings&quot;)
 		local tier=ranked and (crop.Tier or 0) or 0
 		local currentTier=current and ranked and (current.Crop.Tier or 0) or 0
-		if not current or tier&gt;currentTier or tier==currentTier and before(candidate,current) then
+		if not current or tier&gt;currentTier or tier==currentTier and betterValue(candidate,current) then
 			bestByCategory[category]=candidate
 		end
 	end
 
-	local selected
+	local coinWinner,candyWinner
 	for _,candidate in bestByCategory do
-		if not selected or before(candidate,selected) then selected=candidate end
+		if candidate.Crop.Candy then
+			if not candyWinner or before(candidate,candyWinner) then candyWinner=candidate end
+		elseif betterValue(candidate,coinWinner) then coinWinner=candidate end
 	end
-	return selected
+	if candyWinner and (not coinWinner or before(candyWinner,coinWinner)) then return candyWinner end
+	return coinWinner
 end
 
 return Priority
@@ -14073,6 +14090,7 @@ end
 
 local function nextFarmerPlot(runtime,now,workerId)
 	local ready={}
+	local prices={}
 	-- Keep the heap ordered by ripening time for wake scheduling, but inspect all
 	-- ripe assignments so crop tier can decide which plot gets sent to a worker.
 	for _,node in table.clone(runtime.FarmerCropQueue.Heap) do
@@ -14085,7 +14103,19 @@ local function nextFarmerPlot(runtime,now,workerId)
 		elseif readyAt~=node.At then
 			runtime.FarmerCropQueue:Set(id,readyAt,{Id=id,ReadyAt=readyAt})
 		elseif readyAt&lt;=now then
-			table.insert(ready,{Id=id,At=readyAt,Crop=crop})
+			local value=0
+			if not crop.Candy and runtime.Data.FarmerPreference~=&quot;FirstReady&quot; then
+				local count=Catalog.Yield(crop,runtime.Data.YieldBonuses[crop.Id])
+				if crop.Category==&quot;Grains&quot; and entry.Left&lt;=1 then count-=1 end
+				local unitPrice=prices[crop.Id]
+				if not unitPrice then
+					unitPrice=FarmRebirth.UnitPrice(crop,runtime.Data.Bonuses[crop.Id],Config.RebirthRules)
+					unitPrice*=activeGateMultiplier(runtime.Data,crop,&quot;Sell&quot;)*activeSnowSellMultiplier(runtime.Data)
+					prices[crop.Id]=unitPrice
+				end
+				value=count*unitPrice
+			end
+			table.insert(ready,{Id=id,At=readyAt,Crop=crop,Value=value})
 		end
 	end
 	local selected=FarmerCropPriority.Select(ready,runtime.Data.FarmerPreference)
