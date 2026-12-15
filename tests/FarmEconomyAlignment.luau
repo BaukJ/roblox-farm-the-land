@@ -29,6 +29,8 @@ local candy=candidate(6,"Grains",nil,0,2,true)
 assert(priority.Select({candy,tree},"HighestValue")==candy,"different currencies retain ready order")
 
 assert(#plots.PriceBases==#plots.Terraces)
+assert(plots.Cost(1,0)==100 and plots.Cost(2,0)==500)
+assert(plots.Cost(3,0)==5000 and plots.Cost(20,0)==30000000000000)
 for terrace,ids in plots.Terraces do
 	local start=terrace==1 and plots.Start or 0
 	local last=#ids-start-1

@@ -53,7 +53,7 @@ Durability is calculated against the entire investment: cash plus the sale value
 
 ## Farm the Land crop economy
 
-Land plot prices follow the terrace prices in `FarmPlots.PriceBases`. Level 0 starts at 100 coins, level 4 at 1 million, level 8 at 500 million, level 12 at 2.5 trillion and level 15 at 20 trillion. Level 19 starts at 60 trillion. Later plots within a level rise by up to 6.5% each, with the step adjusted so prices never drop between levels. Plot prices cap at 1e33.
+Land plot prices follow the terrace prices in `FarmPlots.PriceBases`. Level 0 starts at 100 coins and level 1 at 500. Level 2 starts at 5,000, level 4 at 500,000, level 8 at 250 million, level 12 at 1.25 trillion and level 19 at 30 trillion. Later plots within a level rise by up to 6.5% each, with the step adjusted so prices never drop between levels. Plot prices cap at 1e33.
 
 Grow and Ripen are separate phases. Wheat takes 6 seconds to grow and keeps its 3-second Ripen time. The first three crops in each main category otherwise keep their current timings; later crops' Grow phase rises geometrically by tier to Dragon Amaranth at 3 hours, Emberberry at 6 hours, Dragon Fruit at 10 hours, and Eclipse Tree at 12 hours. The Christmas Gem Tree takes 24 hours to grow. Existing Ripen times stay unchanged. Grow times use one-second precision up to 30 seconds, then round to 5 seconds above 30 seconds, 10 seconds above 1 minute, 30 seconds above 5 minutes, 1 minute above 10 minutes, 5 minutes above 30 minutes, and 10 minutes above 1 hour. Times within 10 minutes of a whole hour round to that hour.
 

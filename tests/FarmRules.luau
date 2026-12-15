@@ -421,8 +421,8 @@ assert(Plots.CanBuy(fresh,Plots.Index["2:0"],level) and not Plots.CanBuy(fresh,P
 for purchased=0,8 do assert(Plots.Cost(1,purchased+1)>Plots.Cost(1,purchased)) end
 for _,id in Plots.Terraces[1] do if Plots.Tiles[id].UnlockRank>Plots.Start then fresh.ExtraPlots[tostring(id)]=true end end
 level,count=Plots.ActiveTerrace(fresh)
-assert(level==2 and count==0 and Plots.Cost(level,count)==1_000)
-assert(Plots.Cost(2,1)>1_000 and Plots.Cost(3,0)==10_000)
+assert(level==2 and count==0 and Plots.Cost(level,count)==500)
+assert(Plots.Cost(2,1)>500 and Plots.Cost(3,0)==5_000)
 local edge=Plots.Index["3:2"]
 local diagonal=Plots.Index["3:3"]
 assert(Plots.CanBuy(fresh,edge,level) and not Plots.CanBuy(fresh,diagonal,level))
@@ -434,8 +434,8 @@ assert(not Plots.CanBuy(fresh,later,level))
 for _,id in Plots.Terraces[2] do fresh.ExtraPlots[tostring(id)]=true end
 level,count=Plots.ActiveTerrace(fresh)
 assert(level==3 and count==1 and Plots.CanBuy(fresh,later,level))
-assert(Plots.Cost(5,0)==1_000_000, "first level 4 plot costs one million coins")
-assert(Plots.Cost(4,0)==100_000 and Plots.Cost(6,0)==5_000_000, "upper levels follow the crop economy")
+assert(Plots.Cost(5,0)==500_000, "first level 4 plot costs 500k coins")
+assert(Plots.Cost(4,0)==50_000 and Plots.Cost(6,0)==2_500_000, "upper levels follow the crop economy")
 for terrace=1,#Plots.Terraces-1 do
 	local startingOwned=terrace==1 and Plots.Start or 0
 	local lastPurchase=#Plots.Terraces[terrace]-startingOwned-1

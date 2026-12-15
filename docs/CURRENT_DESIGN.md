@@ -100,7 +100,7 @@ Each crop has a configured minimum and maximum plot level for planting. Terraces
 
 ## Farm plot purchase prices (8 December 2026)
 
-The first level 0 tile costs 100 coins. Terrace base prices follow the crop economy, reaching 1 million at level 4, 500 million at level 8, 2.5 trillion at level 12 and 20 trillion at level 15. Later tiles on a level become progressively more expensive, with the increase adjusted on wide levels so the next level never starts cheaper than the previous level ended. Plot prices cap at 1e33.
+The first level 0 tile costs 100 coins and the first level 1 tile costs 500. Terrace bases then follow the price table in `FarmPlots.PriceBases`, reaching 500,000 at level 4, 250 million at level 8 and 1.25 trillion at level 12. Later tiles on a level become progressively more expensive, with the increase adjusted on wide levels so the next level never starts cheaper than the previous level ended. Plot prices cap at 1e33, the Farm wallet limit.
 
 ## Central market octagon (8 December 2026)
 
