@@ -283,7 +283,7 @@ end
 
 local function legacyUnitPrice(data,crop)
 	local price=Config.FarmPerennialPrices[crop.Id]
-	return math.round(price.Sell*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules)/100))
+	return math.round(price.Sell*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules,crop)/100))
 		*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
 end
 

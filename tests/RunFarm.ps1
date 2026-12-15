@@ -8,8 +8,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farm perennial price checks failed' }
     & .tools/lune/lune.exe run tests/FarmProfitProgression.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm profit progression checks failed' }
-    & .tools/lune/lune.exe run tests/FarmDoubleSell.luau
-    if ($LASTEXITCODE -ne 0) { throw 'Farm double-sell checks failed' }
+    & .tools/lune/lune.exe run tests/FarmFiveRankSell.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm sell-price checks failed' }
     & .tools/lune/lune.exe run tests/FarmEconomyAlignment.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm economy alignment checks failed' }
     & .tools/lune/lune.exe run tests/FarmRebirthUpgrades.luau

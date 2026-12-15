@@ -299,7 +299,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				local cap=timeKind and 10 or (FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind))
 				local maxed=rank>=cap
 				local function describe(value)
-					if kind=="Price" then return "+"..FarmRebirth.PricePercent(value,Config.RebirthRules).."%" end
+					if kind=="Price" then return "+"..FarmRebirth.PricePercent(value,Config.RebirthRules,crop).."%" end
 					if kind=="GrowTime" then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/gateSpeed(player,crop,"Grow")) end
 					if kind=="HarvestTime" then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/gateSpeed(player,crop,"Harvest")) end
 					return value==0 and "0" or "+"..value
@@ -748,7 +748,7 @@ function View.CropBonuses(body,player,category,open)
 			local price=bonusRank(player,crop,"Price")
 			local yield=bonusRank(player,crop,"Yield")
 			local harvest=bonusRank(player,crop,"Harvest")
-			summary.Text="Sell price +"..FarmRebirth.PricePercent(price,Config.RebirthRules).."%  •  Extra Yield +"..yield.."\nHarvests +"..harvest
+			summary.Text="Sell price +"..FarmRebirth.PricePercent(price,Config.RebirthRules,crop).."%  •  Extra Yield +"..yield.."\nHarvests +"..harvest
 			View.HighlightUpgrade(tile,bonusAvailable(player,crop,price,"Price") or bonusAvailable(player,crop,yield,"Yield") or bonusAvailable(player,crop,harvest,"Harvest"))
 		end)
 	end

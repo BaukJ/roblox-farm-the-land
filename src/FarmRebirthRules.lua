@@ -26,12 +26,17 @@ function Rules.BonusCap(kind,tuning)
 	if kind=="Yield" then return tuning.YieldMaxRank end
 end
 
-function Rules.PricePercent(rank,tuning)
-	return math.clamp(math.floor(rank or 0),0,tuning.PriceMaxRank)*tuning.PriceStep
+function Rules.PriceStep(tuning,crop)
+	if crop and (crop.Category=="Bushes" or crop.Category=="Saplings") then return tuning.PerennialPriceStep end
+	return tuning.PriceStep
+end
+
+function Rules.PricePercent(rank,tuning,crop)
+	return math.clamp(math.floor(rank or 0),0,tuning.PriceMaxRank)*Rules.PriceStep(tuning,crop)
 end
 
 function Rules.UnitPrice(crop,rank,tuning)
-	return math.round(crop.UnitPrice*(1+Rules.PricePercent(rank,tuning)/100))
+	return math.round(crop.UnitPrice*(1+Rules.PricePercent(rank,tuning,crop)/100))
 end
 
 -- Convert old crop ranks once. Preserve the old price bonus up to the new cap,
@@ -51,8 +56,9 @@ function Rules.MigrateCropBonuses(data,crops,tuning)
 		local crop=crops[id]
 		if crop and not crop.Candy and valid(rank,38) then
 			local oldPercent=math.min(rank,20)*50+math.max(0,rank-20)*500
-			data.Bonuses[id]=math.min(tuning.PriceMaxRank,math.ceil(oldPercent/tuning.PriceStep))
-			local retained=math.min(20,math.floor(tuning.PriceMaxRank*tuning.PriceStep/50))
+			local step=Rules.PriceStep(tuning,crop)
+			data.Bonuses[id]=math.min(tuning.PriceMaxRank,math.ceil(oldPercent/step))
+			local retained=math.min(20,math.floor(tuning.PriceMaxRank*step/50))
 			data.Tokens+=refund(rank,retained,crop)
 		end
 	end

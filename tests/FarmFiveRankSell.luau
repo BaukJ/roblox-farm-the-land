@@ -13,23 +13,24 @@ local config=setfenv(assert(loadstring(sourcePath.ConfigText(),'=FarmConfig')),e
 local tuning=config.RebirthRules
 assert(rules.PricePercent(5,tuning)==100)
 
-local examples={Wheat=133.33,Blueberry=1353.3,Apple=24387,Blackcurrant=140430,Cloudberry=23710000,Emberberry=122490000,EclipseTree=8.0134e14}
 local count=0
 for _,category in {'Grains','Bushes','Saplings'} do
 	for _,crop in catalog.Order[category] do
 		local base=rules.UnitPrice(crop,0,tuning)
-		local doubled=rules.UnitPrice(crop,5,tuning)
-		assert(doubled==base*2,'Five sell ranks must double unit price: '..crop.Id)
+		local step=category=='Grains' and 20 or 10
+		assert(rules.PricePercent(5,tuning,crop)==5*step,crop.Id)
+		assert(rules.PricePercent(10,tuning,crop)==10*step,crop.Id)
+		assert(rules.PricePercent(99,tuning,crop)==10*step,crop.Id)
+		local upgraded=rules.UnitPrice(crop,5,tuning)
+		assert(upgraded==math.round(crop.UnitPrice*(1+5*step/100)),crop.Id)
+		assert(rules.UnitPrice(crop,10,tuning)==math.round(crop.UnitPrice*(1+10*step/100)),crop.Id)
 		local tiles=(crop.Footprint or (category=='Grains' and 1 or category=='Bushes' and 2 or 3))^2
 		local seconds=crop.Grow+crop.Harvests*crop.Ripen
 		local expense=category=='Grains' and 0 or crop.Price
-		local rate=(doubled*crop.Yield*crop.Harvests-expense)*60/seconds/tiles
+		local rate=(upgraded*crop.Yield*crop.Harvests-expense)*60/seconds/tiles
 		assert(rate>0,crop.Id)
-		if examples[crop.Id] then
-			assert(math.abs(rate/examples[crop.Id]-1)<.001,'Double-sell profit changed: '..crop.Id)
-		end
 		count+=1
 	end
 end
 assert(count==52)
-print('PASS: doubled sell prices and net profit rates for all 52 crops')
+print('PASS: five- and ten-rank sell prices for all 52 crops')

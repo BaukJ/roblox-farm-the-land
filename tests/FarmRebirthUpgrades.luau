@@ -12,6 +12,14 @@ for rank=0,10 do
 	assert(rules.UnitPrice({UnitPrice=5},rank,tuning)==5+rank)
 end
 assert(rules.PricePercent(100,tuning)==200 and rules.UnitPrice({UnitPrice=5},100,tuning)==15)
+for _,category in {'Bushes','Saplings'} do
+	local crop={Category=category,UnitPrice=100}
+	for rank=0,10 do
+		assert(rules.PricePercent(rank,tuning,crop)==rank*10)
+		assert(rules.UnitPrice(crop,rank,tuning)==100+rank*10)
+	end
+	assert(rules.PricePercent(100,tuning,crop)==100)
+end
 assert(rules.BonusCost(0,'Yield',wheat,tuning)==5)
 for rank=0,4 do
 	assert(rules.BonusCost(rank,'Yield',wheat,tuning)==rules.BonusCost(rank,'Harvest',wheat,tuning))

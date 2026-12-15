@@ -8,7 +8,7 @@ local farm={
  RebirthRules={
   Minimum=100000,StartTokens=1,IncomeMultiplier=1.1,TierGrowth=1.475,
   BonusBase={Price=1,Yield=5,Harvest=5,Time=1},
-  PriceStep=20,PriceMaxRank=10,YieldMaxRank=5,
+  PriceStep=20,PerennialPriceStep=10,PriceMaxRank=10,YieldMaxRank=5,
   DoubleGemCost=1000,
  },
  RebirthStartingCoins={Base=10,Increment=10,Max=100,FirstCost=1},
