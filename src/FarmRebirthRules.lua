@@ -2,7 +2,7 @@
 local Rules={}
 
 function Rules.Tokens(earnedCoins,tuning)
-	local minimum=tuning.Minimum or 10000000
+	local minimum=tuning.Minimum or 100000
 	if earnedCoins<minimum then return 0 end
 	local start=tuning.StartTokens or 1
 	local step=tuning.IncomeMultiplier or 1.1

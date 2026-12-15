@@ -2,6 +2,8 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 Push-Location $root
 try {
+    & .tools/lune/lune.exe run tests/FarmEconomy.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm economy checks failed' }
     & .tools/lune/lune.exe run tests/FarmGrowLevels.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm crop grow-level checks failed' }
     & .tools/lune/lune.exe run tests/FarmGateProgression.luau

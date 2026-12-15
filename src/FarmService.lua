@@ -2168,7 +2168,7 @@ function Farms.Rebirth(p,doubleTokens)
 	local data=runtime.Data
 	local cash=p.leaderstats.Cash
 	local tokens=FarmRebirth.Tokens(data.RebirthEarned,Config.RebirthRules)
-	if tokens<=0 then return "Reach ◉ 10m in earned coins to rebirth." end
+	if tokens<=0 then return "Earn ◉ "..Catalog.FormatCoins(Config.RebirthRules.Minimum).." to rebirth." end
 	if doubleTokens then
 		local spent=Economy.SpendGems(p,Config.RebirthRules.DoubleGemCost)
 		if not spent then return "You need 1,000 Gems to double your Rebirth Tokens." end

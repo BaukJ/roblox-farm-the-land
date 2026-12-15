@@ -405,7 +405,7 @@ render=function()
 			open("Confirm Rebirth")
 		end)
 		normal.Name="NormalRebirth"
-		normal.Text=award>0 and "Rebirth\n+"..NumberFormat.Compact(award,3).." tokens" or "Rebirth\nEarn 10m first"
+		normal.Text=award>0 and "Rebirth\n+"..NumberFormat.Compact(award,3).." tokens" or "Rebirth\nEarn "..NumberFormat.Compact(Config.RebirthRules.Minimum,3).." first"
 		local normalReady=award>0
 		FarmShop.HighlightUpgrade(normal,normalReady)
 		normal.Interactable=normalReady

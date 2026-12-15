@@ -1,3 +1,9 @@
+## 15 December 2026 - Flatten grain prices and lower rebirth threshold
+
+Farm grain buys and sells use the approved rounded curve at five times the proposed values. Wheat costs 10 and sells for 5; Dragon Amaranth costs 250b and sells for 1m. Starting coins remain 10. Rebirth requires 100k earned coins, and the token formula and upgrade percentages remain unchanged. Bushes and trees retain their catalog prices.
+
+The new grain and rebirth checks pass, as do all-source compilation and the place build. The full Farm suite still stops at the existing `FarmerJourney.luau:12` assertion, and Core stops at the existing `EnergyTests.lua:1274` assertion. The tracked place was rebuilt. Studio was in Play with the previous Config when checked, so edit-mode synchronization and visual review remain pending. Nothing was published to Roblox.
+
 ## 15 December 2026 - Native Rebirths leaderboard
 
 The server now writes saved Rebirth counts to `FarmTheLand_Rebirths_v1` under the plain user ID in the default `global` scope. The earnings store remains separate. Writes follow successful profile saves, retry failures, respect the write throttle and reflect resets. Studio never writes the live index. Existing players populate the new store on their next successful live save.

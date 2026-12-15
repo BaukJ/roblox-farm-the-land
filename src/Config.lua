@@ -4,10 +4,9 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
- -- At 10m earned, award one token; each additional 10% earned adds another. The top grain's
- -- first Price and Yield ranks then cost about 500 tokens.
+ -- At 100k earned, award one token; each additional 10% earned adds another.
  RebirthRules={
-  Minimum=10000000,StartTokens=1,IncomeMultiplier=1.1,TierGrowth=1.475,
+  Minimum=100000,StartTokens=1,IncomeMultiplier=1.1,TierGrowth=1.475,
   BonusBase={Price=1,Yield=1,Harvest=5},
   DoubleGemCost=1000,
  },
@@ -40,18 +39,18 @@ local farm={
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
- -- Grain seed prices and per-item sale prices. Both are rounded to at most two significant figures;
- -- sale prices make each successive grain take more produce to afford.
+ -- Grain seed prices and per-item sale prices. Sell prices grow 2–2.5× per tier;
+ -- the next seed requires roughly twice as many of the previous grain each tier.
  FarmGrainPrices={
-  Wheat={Buy=10,Sell=5},Barley={Buy=60,Sell=25},Oats={Buy=360,Sell=150},Rye={Buy=2200,Sell=800},
-  Rice={Buy=13000,Sell=4300},Millet={Buy=78000,Sell=22000},Corn={Buy=540000,Sell=110000},
-  Sorghum={Buy=3800000,Sell=250000},Teff={Buy=27000000,Sell=1300000},
-  Quinoa={Buy=190000000,Sell=4800000},Amaranth={Buy=3300000000,Sell=51000000},
-  GoldenCorn={Buy=150000000000,Sell=1500000000},SunRice={Buy=18000000000000,Sell=100000000000},
-  MoonMillet={Buy=5400000000000000,Sell=15000000000000},
-  CrimsonSpelt={Buy=4100000000000000000,Sell=5800000000000000},
-  OpalSorghum={Buy=8000000000000000000000,Sell=5300000000000000000},
-  DragonAmaranth={Buy=40000000000000000000000000,Sell=20000000000000000000000},
+  Wheat={Buy=10,Sell=5},Barley={Buy=40,Sell=10},Oats={Buy=150,Sell=25},Rye={Buy=750,Sell=50},
+  Rice={Buy=3000,Sell=100},Millet={Buy=12500,Sell=250},Corn={Buy=60000,Sell=500},
+  Sorghum={Buy=250000,Sell=1000},Teff={Buy=1000000,Sell=2500},
+  Quinoa={Buy=5000000,Sell=5000},Amaranth={Buy=20000000,Sell=10000},
+  GoldenCorn={Buy=100000000,Sell=25000},SunRice={Buy=500000000,Sell=50000},
+  MoonMillet={Buy=2500000000,Sell=100000},
+  CrimsonSpelt={Buy=10000000000,Sell=250000},
+  OpalSorghum={Buy=50000000000,Sell=500000},
+  DragonAmaranth={Buy=250000000000,Sell=1000000},
  },
  -- Recorded music for the farm and village, played as a shuffled playlist (Roblox's APM library, which every
  -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
@@ -102,7 +101,7 @@ local farm={
   {Id="CropChoices",Earnings=250,Text="The Buy stall has grains, bushes, saplings and seeds for every crop."},
   {Id="Farmers",Earnings=10000,Text="Hire farmers to manage your farm. Assign crops and they'll collect ripe harvests. Regular grains are replanted; candy-cane seeds are not."},
   {Id="SharedBin",Earnings=50000,Text="Throw away things you don't want in the shared bins."},
-  {Id="RebirthThreshold",Earnings=10000000,Text="Earn 10 million coins to rebirth. The more money you have, the more rebirth tokens you get."},
+  {Id="RebirthThreshold",Earnings=100000,Text="Earn 100k coins to rebirth. The more coins you earn, the more Rebirth Tokens you get."},
  },
  -- Late crops cost far more than the Mining wallet limit.
  CashMax=1e33, CreditMax=1e33,
