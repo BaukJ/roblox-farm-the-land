@@ -1,11 +1,11 @@
 local Farmers={
 	Order={
-		{Id="Hand",Name="Farmhand",Speed=5,Price=50000,Color="879A60",RequiredRebirths=0},
-		{Id="Grower",Name="Grower",Speed=8,Price=400000,Color="9B7753",RequiredRebirths=3},
-		{Id="Harvester",Name="Harvester",Speed=12,Price=3000000,Color="557B9E",RequiredRebirths=6},
-		{Id="Foreman",Name="Foreman",Speed=17,Price=25000000,Color="A86355",RequiredRebirths=9},
-		{Id="Steward",Name="Steward",Speed=23,Price=200000000,Color="85639C",RequiredRebirths=12},
-		{Id="Master",Name="Master Farmer",Speed=30,Price=1600000000,Color="C19A48",RequiredRebirths=15},
+		{Id="Hand",Name="Farmhand",Speed=5,Price=25000,Color="879A60",RequiredRebirths=0},
+		{Id="Grower",Name="Grower",Speed=8,Price=200000,Color="9B7753",RequiredRebirths=3},
+		{Id="Harvester",Name="Harvester",Speed=12,Price=1500000,Color="557B9E",RequiredRebirths=6},
+		{Id="Foreman",Name="Foreman",Speed=17,Price=12500000,Color="A86355",RequiredRebirths=9},
+		{Id="Steward",Name="Steward",Speed=23,Price=100000000,Color="85639C",RequiredRebirths=12},
+		{Id="Master",Name="Master Farmer",Speed=30,Price=800000000,Color="C19A48",RequiredRebirths=15},
 	},
 	ById={},
 }

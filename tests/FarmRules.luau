@@ -148,10 +148,12 @@ assert(#Farmers.Active({},0)==0 and Farmers.SlotCost(0)==3 and Farmers.Count(cre
 local all=Farmers.Active(crew)
 assert(all[3].Key=="Hand" and all[4].Key=="Hand:2" and all[4].Definition==Farmers.ById.Hand)
 assert(Farmers.OwnsWorker(crew,"Hand") and Farmers.OwnsWorker(crew,"Hand:2") and not Farmers.OwnsWorker(crew,"Hand:3"))
-for hired=0,3 do assert(Farmers.HireCost(Farmers.ById.Hand,hired)==50000*(hired+1)) end
-local expectedFarmerPrices={50000,400000,3000000,25000000,200000000,1600000000}
+for hired=0,3 do assert(Farmers.HireCost(Farmers.ById.Hand,hired)==25000*(hired+1)) end
+local expectedFarmerPrices={25000,200000,1500000,12500000,100000000,800000000}
+local expectedSalaries={5000,40000,300000,2500000,20000000,160000000}
 for i,worker in Farmers.Order do
 	assert(worker.Price==expectedFarmerPrices[i],"farmer price "..worker.Id)
+	assert(Farmers.Salary(worker,0)==expectedSalaries[i] and Farmers.Salary(worker,10)==expectedSalaries[i]/2,"farmer salary "..worker.Id)
 	if i>1 then
 		local previous=Farmers.Order[i-1]
 		assert(worker.Speed>previous.Speed and worker.Price>previous.Price)
