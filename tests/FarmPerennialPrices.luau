@@ -27,19 +27,25 @@ for _,category in {'Bushes','Saplings'} do
 	for _,crop in catalog.Order[category] do
 		local before=original[crop.Id]
 		local price=assert(config.FarmPerennialPrices[crop.Id])
-		assert(crop.Price==price.Buy and crop.UnitPrice==price.Sell)
-		assert(crop.Price>previous and crop.UnitPrice>0 and crop.UnitPrice%1==0, crop.Id)
-		previous=crop.Price
+		assert(crop.UnlockPrice==price.Buy and crop.Price==crop.PlantPrice)
+		assert(crop.PlantPrice>0 and crop.PlantPrice<crop.UnlockPrice)
+		assert(crop.PlantPrice<=crop.UnlockPrice*.1+1,crop.Id)
+		local oldProfit=price.Sell*crop.Yield*crop.Harvests-price.Buy
+		local newProfit=crop.UnitPrice*crop.Yield*crop.Harvests-crop.PlantPrice
+		assert(math.abs(newProfit-oldProfit)<=math.max(1,math.abs(oldProfit)*1e-12),crop.Id)
+		assert(newProfit/crop.PlantPrice>=.49,crop.Id)
+		assert(crop.UnlockPrice>previous and crop.UnitPrice>0 and crop.UnitPrice%1==0, crop.Id)
+		previous=crop.UnlockPrice
 		if crop.Id=='EclipseTree' then
-			assert(crop.Price==config.FarmGrainPrices.DragonAmaranth.Buy*5000)
-			assert(math.abs(crop.UnitPrice*crop.Yield*crop.Harvests/crop.Price-3)<.001)
+			assert(crop.UnlockPrice==config.FarmGrainPrices.DragonAmaranth.Buy*5000)
+			assert(math.abs(price.Sell*crop.Yield*crop.Harvests/crop.UnlockPrice-3)<.001)
 		else
 			local found=false
 			for index=1,#oldGrainPrices-1 do
 				if before.Price>oldGrainPrices[index] and before.Price<oldGrainPrices[index+1] then
 					local lower=catalog.Order.Grains[index].Price
 					local upper=catalog.Order.Grains[index+1].Price
-					assert(crop.Price>lower and crop.Price<upper, 'Grain bracket changed: '..crop.Id)
+				assert(crop.UnlockPrice>lower and crop.UnlockPrice<upper, 'Grain bracket changed: '..crop.Id)
 					found=true
 					break
 				end

@@ -14,12 +14,12 @@ for _,category in {'Grains','Bushes','Saplings'} do
 	for _,crop in catalog.Order[category] do
 		local tiles=(crop.Footprint or (category=='Grains' and 1 or category=='Bushes' and 2 or 3))^2
 		local seconds=crop.Grow+crop.Harvests*crop.Ripen
-		local expense=category=='Grains' and 0 or crop.Price
+		local expense=category=='Grains' and 0 or (crop.PlantPrice or crop.Price)
 		local rate=(math.round(crop.UnitPrice)*crop.Yield*crop.Harvests-expense)*60/seconds/tiles
 		table.insert(rows,{Crop=crop,Rate=rate})
 	end
 end
-table.sort(rows,function(a,b) return a.Crop.Price<b.Crop.Price end)
+table.sort(rows,function(a,b) return (a.Crop.UnlockPrice or a.Crop.Price)<(b.Crop.UnlockPrice or b.Crop.Price) end)
 local previous=0
 for _,row in rows do
 	assert(row.Rate>previous,'Base profit per tile per minute must rise at '..row.Crop.Id)

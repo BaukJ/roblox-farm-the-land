@@ -229,7 +229,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  end
  Controller.Stop(player)
  local message,cue
- if category=="FarmSeed" then
+ if category=="FarmCropUnlock" then message=Farm.UnlockCrop(player,id)
+ elseif category=="FarmSeed" then
   local tutorialPurchase
   message,tutorialPurchase=Farm.Buy(player,id)
   if tutorialPurchase then cue="FarmTutorialSeedBought" end

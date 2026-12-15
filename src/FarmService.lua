@@ -75,7 +75,7 @@ local function harvestNames(crop)
 end
 
 local function newData()
-	return {CropUpgradeVersion=1,Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {CropUpgradeVersion=1,Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},CropUnlocks={},LegacySeeds={},LegacyProduce={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -197,10 +197,17 @@ local function setState(p, runtime)
 	end
 	local data = runtime.Data
 	Codec.SetPrivateSection(p,"FarmSave",data)
+	for id,crop in Catalog.Crops do
+		if crop.UnlockPrice then
+			local key="FarmCropUnlocked_"..id
+			local unlocked=data.CropUnlocks[id]==true
+			if p:GetAttribute(key)~=unlocked then p:SetAttribute(key,unlocked) end
+		end
+	end
 	local plantedValue=0
 	for _,entry in data.Crops do
 		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
-		if crop then plantedValue+=crop.Price end
+		if crop then plantedValue+=crop.PlantPrice or crop.Price end
 	end
 	if p:GetAttribute("FarmPlantedHoldingsValue")~=plantedValue then
 		p:SetAttribute("FarmPlantedHoldingsValue",plantedValue)
@@ -261,6 +268,25 @@ local function bunch(p,kind,id)
 	return p.FarmBag:FindFirstChild(kind..":"..id)
 end
 
+local function takeLegacy(data,field,id,count)
+	local ledger=data[field]
+	local available=type(ledger)=="table" and ledger[id] or 0
+	local taken=math.min(count,math.max(0,tonumber(available) or 0))
+	if taken>0 then ledger[id]=available-taken end
+	return taken
+end
+
+local function addLegacy(data,field,id,count)
+	data[field]=type(data[field])=="table" and data[field] or {}
+	data[field][id]=(data[field][id] or 0)+count
+end
+
+local function legacyUnitPrice(data,crop)
+	local price=Config.FarmPerennialPrices[crop.Id]
+	return math.round(price.Sell*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules)/100))
+		*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
+end
+
 local function logTutorial(p, data)
 	FarmAnalytics.SyncTutorial(p,data,data.Tutorial)
 end
@@ -304,6 +330,41 @@ local function read(p)
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","GrowTimeBonuses","HarvestTimeBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	FarmRebirth.MigrateCropBonuses(data,Catalog.Crops,Config.RebirthRules)
 	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
+	local migratingPerennials=type(data.CropUnlocks)~="table"
+	if migratingPerennials then
+		data.CropUnlocks={}
+		data.LegacySeeds={}
+		data.LegacyProduce={}
+		for id,crop in Catalog.Crops do
+			if crop.UnlockPrice then
+				local seeds,produce=bunch(p,"Seed",id).Value,bunch(p,"Produce",id).Value
+				if seeds>0 then data.LegacySeeds[id]=seeds end
+				if produce>0 then data.LegacyProduce[id]=produce end
+			end
+			if crop.UnlockPrice and (bunch(p,"Seed",id).Value>0 or bunch(p,"Produce",id).Value>0
+				or (data.HarvestCounts[id] or 0)>0 or (tonumber(data.Bonuses[id]) or 0)>0) then
+				data.CropUnlocks[id]=true
+			end
+		end
+		for _,entry in data.Crops do
+			local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
+			if crop and crop.UnlockPrice then
+				data.CropUnlocks[crop.Id]=true
+				entry.LegacyPrice=true
+			end
+		end
+		for _,sale in data.FarmerSales do
+			if type(sale)=="table" and Catalog.Crops[sale.Crop] and Catalog.Crops[sale.Crop].UnlockPrice then sale.LegacyPrice=true end
+		end
+		for _,drop in data.Drops do
+			local crop=type(drop)=="table" and Catalog.Item(drop.Key)
+			if crop and crop.UnlockPrice then drop.LegacyPrice=true;data.CropUnlocks[crop.Id]=true end
+		end
+	else
+		for id,unlocked in data.CropUnlocks do
+			if unlocked~=true or not Catalog.Crops[id] or not Catalog.Crops[id].UnlockPrice then data.CropUnlocks[id]=nil end
+		end
+	end
 	data.AnalyticsCropBaselineLogged=type(data.AnalyticsCropBaselineLogged)=="table" and data.AnalyticsCropBaselineLogged or {}
 	local function validGate(id)
 		if id=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned)>=1 end
@@ -352,7 +413,7 @@ local function read(p)
 	for id,sale in data.FarmerSales do
 		if type(sale)=="string" then
 			local crop=Catalog.Crops[sale]
-			sale=crop and {Crop=sale,Count=crop.Yield-1}
+			sale=crop and {Crop=sale,Count=crop.Yield-1,LegacyPrice=migratingPerennials and crop.UnlockPrice~=nil}
 		end
 		local crop=type(sale)=="table" and Catalog.Crops[sale.Crop]
 		local maximum=crop and (crop.Yield+(crop.Candy and 0 or Catalog.BonusMaxRank))
@@ -864,6 +925,24 @@ function Farms.MarkTipSeen(p,id)
 	end
 end
 
+function Farms.UnlockCrop(p,id)
+	local crop=Catalog.Crops[id]
+	local runtime=active[p]
+	if not crop or not crop.UnlockPrice or not runtime or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
+	local data=runtime.Data
+	local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
+	if data.Rebirths<required then return "Requires "..required.." rebirth"..(required==1 and "" or "s").."." end
+	if data.CropUnlocks[id] then return crop.Produce.." is already unlocked." end
+	local price=Catalog.BuyStallPrice(crop.UnlockPrice,data.BuyStallRank)
+	local cash=p.leaderstats.Cash
+	if cash.Value<price then return "You need more coins." end
+	cash.Value=Catalog.Round(cash.Value-price)
+	data.CropUnlocks[id]=true
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+	return crop.Produce.." unlocked."
+end
+
 function Farms.Buy(p,id)
 	local crop=Catalog.Crops[id]
 	if not crop or crop.Candy or not active[p] or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
@@ -872,8 +951,9 @@ function Farms.Buy(p,id)
 	if runtime.Data.Rebirths<requiredRebirths then
 		return "Requires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s").."."
 	end
+	if crop.UnlockPrice and not runtime.Data.CropUnlocks[id] then return Farms.UnlockCrop(p,id) end
 	local cash=p.leaderstats.Cash
-	local price=Catalog.BuyStallPrice(crop.Price,runtime.Data.BuyStallRank)
+	local price=Catalog.BuyPrice(crop,runtime.Data.BuyStallRank)
 	if cash.Value<price then return "You need more coins." end
 	if space(p)<1 then return "Your Bag is full." end
 	cash.Value=Catalog.Round(cash.Value-price)
@@ -894,6 +974,7 @@ local function buyCan(p,key,discount,trade)
 		if not stock or stock.Value<trade.Count then return false,"You need more "..Catalog.Crops[trade.Crop].Produce.."." end
 		if Rules.BagUsed(p)-trade.Count+1>Progression.Capacity(p) then return false,"Your Bag is full." end
 		stock.Value-=trade.Count
+		takeLegacy(active[p].Data,"LegacyProduce",trade.Crop,trade.Count)
 	else
 		if space(p)<1 then return false,"Your Bag is full." end
 		local paid,message=Economy.SpendGems(p,discount and math.ceil(can.Gems/2) or can.Gems)
@@ -1146,6 +1227,7 @@ function Farms.Plant(p,targetId)
 	if runtime.Data.Rebirths<requiredRebirths then
 		return "Requires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s").."."
 	end
+	if crop.UnlockPrice and not runtime.Data.CropUnlocks[crop.Id] then return "Unlock "..crop.Produce.." first." end
 	local stock=bunch(p,kind,crop.Id)
 	if stock.Value<=0 then return end
 	local tile=Plots.ActionTile(character,runtime.Folder,targetId)
@@ -1176,6 +1258,7 @@ function Farms.Plant(p,targetId)
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
 	local entry=newCrop(data,crop,now)
+	if crop.UnlockPrice and kind=="Seed" and takeLegacy(data,"LegacySeeds",crop.Id,1)>0 then entry.LegacyPrice=true end
 	data.Crops[tostring(id)]=entry
 	occupy(runtime,id,footprint)
 	renderCrop(runtime,id,entry)
@@ -1338,6 +1421,7 @@ function Farms.Harvest(p,targetId)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	else
 		bunch(p,"Produce",crop.Id).Value+=yield
+		if entry.LegacyPrice then addLegacy(data,"LegacyProduce",crop.Id,yield) end
 	end
 	if entry.Left==1 then
 		for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
@@ -1410,6 +1494,10 @@ function Farms.Take(p,id)
 	local count=math.min(space(p),drop.Count)
 	if count==0 then return "Your Bag is full." end
 	p.FarmBag[drop.Key].Value+=count
+	if drop.LegacyPrice then
+		local crop,kind=Catalog.Item(drop.Key)
+		if crop then addLegacy(runtime.Data,kind=="Seed" and "LegacySeeds" or "LegacyProduce",crop.Id,count) end
+	end
 	drop.Count-=count
 	if drop.Count==0 then runtime.Data.Drops[id]=nil end
 	Visual.Drop(runtime,id,runtime.Data.Drops[id])
@@ -1434,7 +1522,9 @@ function Farms.Sell(p,id,quantity)
 		stock.Value-=amount
 		count+=amount
 		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
-		total+=Catalog.SaleAmount(unitPrice,amount,data.GlobalSaleRank)
+		local legacy=crop.UnlockPrice and takeLegacy(data,"LegacyProduce",cropId,amount) or 0
+		total+=Catalog.SaleAmount(unitPrice,amount-legacy,data.GlobalSaleRank)
+		if legacy>0 then total+=Catalog.SaleAmount(legacyUnitPrice(data,crop),legacy,data.GlobalSaleRank) end
 		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
 	if count==0 then
@@ -1862,7 +1952,7 @@ local function farmerHarvest(runtime,farmerId,id,now)
 		assign(runtime,id,false)
 		farmerDepleted:FireClient(runtime.Owner,crop.Name)
 	end
-	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count}
+	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count,LegacyPrice=entry.LegacyPrice==true}
 	renderCrop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
 	return true
@@ -1885,9 +1975,13 @@ farmerSell=function(runtime,farmerId)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 		return true
 	end
-	local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
-	unitPrice*=activeGateMultiplier(data,crop,"Sell")
-	unitPrice*=activeSnowSellMultiplier(data)
+	local unitPrice
+	if sale.LegacyPrice and crop.UnlockPrice then unitPrice=legacyUnitPrice(data,crop)
+	else
+		unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
+		unitPrice*=activeGateMultiplier(data,crop,"Sell")
+		unitPrice*=activeSnowSellMultiplier(data)
+	end
 	local coins=count*unitPrice
 	p.leaderstats.Cash.Value+=coins
 	data.RebirthEarned+=coins
@@ -2147,6 +2241,8 @@ end
 
 local function resetFields(p,runtime)
 	for _,stock in p.FarmBag:GetChildren() do stock.Value=0 end
+	table.clear(runtime.Data.LegacySeeds or {})
+	table.clear(runtime.Data.LegacyProduce or {})
 	resetPlotAppearance(runtime)
 	clear(runtime)
 end

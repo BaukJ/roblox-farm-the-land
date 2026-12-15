@@ -41,6 +41,7 @@ local farm={
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
  -- Bush and tree buy prices retain their grain price brackets. Sale prices keep base profit per tile per minute rising with buy price.
+ FarmPerennialPlanting={MaxPriceFraction=0.1,MinimumReturnOnCost=0.5},
  FarmPerennialPrices={
   -- Bushes
   Blueberry={Buy=4300,Sell=910}, -- Rye to Rice
@@ -362,7 +363,17 @@ if script and script.Parent then
 			local crop=catalog.Crops[id]
 			assert(crop and (crop.Category=="Bushes" or crop.Category=="Saplings"),"missing Farm perennial price entry: "..id)
 			crop.Price=prices.Buy
-			crop.UnitPrice=prices.Sell
+			crop.UnlockPrice=prices.Buy
+			local count=crop.Yield*crop.Harvests
+			local profit=math.round(prices.Sell)*count-prices.Buy
+			local tuning=Config.FarmPerennialPlanting
+			local planting=math.max(1,math.min(math.floor(prices.Buy*tuning.MaxPriceFraction),math.floor(profit/tuning.MinimumReturnOnCost)))
+			-- Choose an integer sale price and matching planting cost to preserve lifetime profit.
+			local sell=math.floor((profit+planting)/count)
+			if sell*count<=profit then sell+=1 end
+			crop.PlantPrice=sell*count-profit
+			crop.Price=crop.PlantPrice
+			crop.UnitPrice=sell
 		end
 		for _,category in catalog.Categories do
 			for _,crop in catalog.Order[category] do

@@ -127,6 +127,12 @@ end
 local function buyPrice(player,crop)
 	return Catalog.BuyPrice(crop,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
 end
+local function cropLocked(player,crop)
+	return crop.UnlockPrice~=nil and player:GetAttribute("FarmCropUnlocked_"..crop.Id)~=true
+end
+local function unlockPrice(player,crop)
+	return Catalog.BuyStallPrice(crop.UnlockPrice,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
+end
 
 local function coins(amount)
 	return "◉ "..Catalog.FormatCoins(amount)
@@ -409,7 +415,20 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(gemItem.Gems),short)
 			local button=UI.Button(card,"Buy  •  "..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
 			button.Name="BuyCrop"
-			UI.Affordability(button,button,not short)
+			local function updateBuy()
+				local locked=crop and cropLocked(player,crop)
+				local cost=crop and (locked and unlockPrice(player,crop) or buyPrice(player,crop))
+				if cost then
+					button.Text=(locked and "Unlock  •  " or "Buy  •  ")..coins(cost)
+					UI.Affordability(button,button,player.leaderstats.Cash.Value>=cost)
+				else UI.Affordability(button,button,not short) end
+			end
+			if crop and crop.UnlockPrice then
+				local connections={player:GetAttributeChangedSignal("FarmCropUnlocked_"..crop.Id):Connect(updateBuy),
+					player:GetAttributeChangedSignal(Catalog.BuyStallAttribute):Connect(updateBuy),player.leaderstats.Cash.Changed:Connect(updateBuy)}
+				button.Destroying:Once(function() for _,connection in connections do connection:Disconnect() end end)
+			end
+			updateBuy()
 		end
 	end
 	local scale=Instance.new("UIScale",card)
@@ -433,6 +452,33 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	UI.DismissOutside(card,close)
 	resize()
 	return shade
+end
+
+local function cropLockBadge(row)
+	local badge=Instance.new("Frame",row)
+	badge.Name="CropLock"
+	badge.AnchorPoint=Vector2.new(.5,.5)
+	badge.Position=UDim2.new(.5,0,0,37)
+	badge.Size=UDim2.fromOffset(36,42)
+	badge.BackgroundTransparency=1
+	badge.ZIndex=5
+	local shackle=Instance.new("Frame",badge)
+	shackle.Position=UDim2.fromOffset(8,1)
+	shackle.Size=UDim2.fromOffset(20,25)
+	shackle.BackgroundTransparency=1
+	shackle.ZIndex=5
+	Instance.new("UICorner",shackle).CornerRadius=UDim.new(.5,0)
+	local rim=Instance.new("UIStroke",shackle)
+	rim.Color=Color3.fromHex("E1C184");rim.Thickness=4
+	local body=Instance.new("Frame",badge)
+	body.Position=UDim2.fromOffset(2,17);body.Size=UDim2.fromOffset(32,23)
+	body.BackgroundColor3=Color3.fromHex("D6A552");body.ZIndex=6
+	Instance.new("UICorner",body).CornerRadius=UDim.new(0,5)
+	local key=Instance.new("Frame",body)
+	key.Position=UDim2.fromOffset(13,7);key.Size=UDim2.fromOffset(6,10)
+	key.BackgroundColor3=Color3.fromHex("493922");key.ZIndex=7
+	Instance.new("UICorner",key).CornerRadius=UDim.new(1,0)
+	return badge
 end
 
 function View.Shop(context,page)
@@ -462,25 +508,35 @@ function View.Shop(context,page)
 	jump("‹ Buy",nil)
 	local grid=context.Grid(144)
 	for _,crop in Catalog.Order[page] do
-		local row=cropTile(grid,crop,"FarmSeed",70,function() context.Send("FarmSeed",crop.Id) end)
+		local row=cropTile(grid,crop,"FarmSeed",70,function()
+			context.Send(cropLocked(context.Player,crop) and "FarmCropUnlock" or "FarmSeed",crop.Id)
+		end)
+		local lock=crop.UnlockPrice and cropLockBadge(row)
 		row.Name="Seed_"..crop.Id
 		local priceLabel=UI.Text(row,"",UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		View.InfoButton(row,function() context.Info(crop) end)
 		UI.TutorialGlow(row,crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==1)
-		context.Watch(function()
+		local function updateRow()
 			local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
 			local rebirthLocked=(context.Player:GetAttribute("Rebirths") or 0)<required
-			priceLabel.Text=crop.Produce.."\n"..coins(buyPrice(context.Player,crop))
+			local locked=cropLocked(context.Player,crop)
+			if lock then lock.Visible=locked end
+			priceLabel.Text=crop.Produce.."\n"..(locked and "Unlock " or "")..coins(locked and unlockPrice(context.Player,crop) or buyPrice(context.Player,crop))
 			if rebirthLocked then
 				priceLabel.Text..="\nRequires "..required.." rebirth"..(required==1 and "" or "s")
 			end
 			priceLabel.TextSize=rebirthLocked and 12 or 14
 			priceLabel.TextColor3=rebirthLocked and Color3.fromHex("D7BE96") or UI.Colors.Text
-			row.BackgroundColor3=not rebirthLocked and context.Player.leaderstats.Cash.Value>=buyPrice(context.Player,crop)
+			row.BackgroundColor3=not rebirthLocked and context.Player.leaderstats.Cash.Value>=(locked and unlockPrice(context.Player,crop) or buyPrice(context.Player,crop))
 				and UI.Colors.Row or Color3.fromRGB(56,61,68)
 			row.Interactable=not rebirthLocked
 			row.AutoButtonColor=not rebirthLocked
-		end)
+		end
+		context.Watch(updateRow)
+		if lock then
+			local connection=context.Player:GetAttributeChangedSignal("FarmCropUnlocked_"..crop.Id):Connect(updateRow)
+			row.Destroying:Once(function() connection:Disconnect() end)
+		end
 	end
 end
 
