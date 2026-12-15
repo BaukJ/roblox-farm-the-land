@@ -10,6 +10,8 @@ Each manual deposit has300 ores (15 blocks ×20) shared within a server. A compl
 
 ## Crop profit progression
 
+Five sell-price ranks give +100% sell price. For a doubled-sell comparison, double lifetime sale revenue and deduct the recurring planting cost once for bushes and trees. Grain seed costs and perennial unlock costs are excluded from the per-tile rate. `tests/FarmDoubleSell.luau` checks the resulting rates across all crops.
+
 Bushes and trees use their former purchase prices as unlock prices for each rebirth. Repeat planting costs up to 10% of the unlock price and up to twice the base lifetime profit. Sale values preserve the earlier profit per planting. The base profit curve is ordered by unlock price for perennials and seed price for grains, with the one-time unlock and grain seed costs excluded. Buy stall discounts apply to unlocks and planting. Upgrades and gate boosts can change the order.
 
 ## Farm item upgrade prices
