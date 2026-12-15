@@ -12,7 +12,7 @@ Each manual deposit has300 ores (15 blocks ×20) shared within a server. A compl
 
 Five sell-price ranks give grains +100% and bushes and trees +50% sell price. Profit uses the upgraded lifetime sale revenue and deducts the recurring planting cost once for bushes and trees. Grain seed costs and perennial unlock costs are excluded from the per-tile rate. `tests/FarmFiveRankSell.luau` checks the rank effects across all crops.
 
-Bushes and trees use their former purchase prices as unlock prices for each rebirth. Repeat planting costs up to 10% of the unlock price and up to twice the base lifetime profit. Sale values preserve the earlier profit per planting. The base profit curve is ordered by unlock price for perennials and seed price for grains, with the one-time unlock and grain seed costs excluded. Buy stall discounts apply to unlocks and planting. Upgrades and gate boosts can change the order.
+Bushes and trees use their former purchase prices as unlock prices for each rebirth. Repeat planting costs are twice the reference planting prices. The reference price is capped at 10% of the unlock price and twice the reference lifetime profit before the multiplier. Unlock prices and sale values remain fixed. Some bushes and trees now lose coins at base stats. Profit rates use unlock-price order for perennials and seed-price order for grains, excluding the one-time unlock and grain seed costs. Buy stall discounts apply to unlocks and planting. Upgrades and gate boosts can change the order.
 
 ## Farm item upgrade prices
 
@@ -69,7 +69,7 @@ Sell price ranks add 20% of the base price per rank for grains, up to +200% at r
 
 The starting balance is 10 coins. A Wheat seed costs 10 and each harvested Wheat sells for 5. Grain yields remain two per harvest. Retain one to replant and sell the other to earn coins. All base grain sale prices are multiples of five, so a 20% increase in the base price can be expressed in whole coins. Sale transactions round to whole coins.
 
-Blueberry costs 4,300 coins, between Rye at 1,500 and Rice at 15,000. Apple costs 1.3m, between Corn at 720k and Sorghum at 5m. The new prices preserve the previous position within each grain interval using logarithmic interpolation and rounded figures. Bush and tree sale prices are scaled to retain approximately the previous lifetime returns. Their longer lives mean fewer planting actions per harvest, and their larger footprints limit the number that can produce at once.
+Blueberry unlocks for 4,300 coins, between Rye at 1,500 and Rice at 15,000. Apple unlocks for 1.3m, between Corn at 720k and Sorghum at 5m. The new prices preserve the previous position within each grain interval using logarithmic interpolation and rounded figures. Bush and tree sale prices use the reference lifetime returns before the planting-cost multiplier. Their longer lives mean fewer planting actions per harvest, and their larger footprints limit the number that can produce at once.
 
 Harvest upgrades add one picking per rank to a crop, with caps of two for grains, five for bushes and ten for trees. The first rank costs 5 Rebirth Tokens before crop-tier scaling; prices multiply by 2.6 per rank before rounding. Plants ripen again between pickings without needing another seed.
 
