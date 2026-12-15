@@ -39,6 +39,7 @@ Keep in-game text short and useful to players. Tutorials, menus and messages des
 - [Development workflow](docs/DEVELOPMENT.md): architecture, Studio sync, tests and troubleshooting.
 - [Handoff](docs/HANDOFF.md): last verified state, known gaps and rollback commits.
 - [Robux purchases](docs/ROBLOX_PURCHASES.md): merchant offers, listing setup, receipt handling and pending Studio checks.
+- [Native leaderboards](docs/LEADERBOARDS.md): Creator Hub settings and score limits.
 - [Historical notes](docs/DEVELOPMENT_HISTORY.md): archived development narrative containing superseded decisions; not current requirements.
 
 ## Controls

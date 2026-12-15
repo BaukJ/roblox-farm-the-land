@@ -8,11 +8,14 @@ local Rules=require(game.ReplicatedStorage.Mining.WealthRules)
 local Board=require(script.Parent.LeaderboardBoard)
 local CrownRanks=require(script.Parent.WealthLeaderboard)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
+local EarningsScore=require(script.Parent.FarmEarningsScore)
 local Service={}
 local latest,levels,names,earnedTotals,profileReadAt,pending,lastWrite={},{},{},{},{},{},{}
 local global,available,store,profileReader,started={},false,nil,nil,false
 local rebirthStore
 local pendingRebirths,lastRebirthWrite,lastRebirthValue={},{},{}
+local nativeStore
+local pendingNative,lastNativeWrite,lastNativeValue={},{},{}
 local status="Loading…"
 local flushing=false
 
@@ -31,8 +34,12 @@ function Service.Update(player,rebirthEarned,allTimeEarned)
 end
 
 local function queue(id,value,release)
-	if Run:IsStudio() or not store then return end
-	pending[id]={Cash=score(value),Final=release==true}
+	if Run:IsStudio() then return end
+	if store then pending[id]={Cash=score(value),Final=release==true} end
+	local native=EarningsScore.Native(value)
+	if nativeStore and (lastNativeValue[id]~=native or pendingNative[id]) then
+		pendingNative[id]={Value=native,Final=release==true}
+	end
 end
 
 function Service.Saved(id,_,release,_,rebirths)
@@ -48,7 +55,7 @@ function Service.Saved(id,_,release,_,rebirths)
 end
 
 function Service.Flush(final)
-	if not store and not rebirthStore then return end
+	if not store and not rebirthStore and not nativeStore then return end
 	if final then
 		local deadline=os.clock()+5
 		while flushing and os.clock()<deadline do task.wait(.1) end
@@ -71,6 +78,16 @@ function Service.Flush(final)
 				lastRebirthWrite[id]=os.clock()
 				lastRebirthValue[id]=snapshot.Value
 				if pendingRebirths[id]==snapshot then pendingRebirths[id]=nil end
+			end
+		end
+	end
+	for id,snapshot in pendingNative do
+		if snapshot.Final or not lastNativeWrite[id] or os.clock()-lastNativeWrite[id]>=30 then
+			local ok=pcall(function() nativeStore:SetAsync(tostring(id),snapshot.Value) end)
+			if ok then
+				lastNativeWrite[id]=os.clock()
+				lastNativeValue[id]=snapshot.Value
+				if pendingNative[id]==snapshot then pendingNative[id]=nil end
 			end
 		end
 	end
@@ -192,6 +209,8 @@ function Service.Start()
 		if ok then store=result else status="All-time earnings unavailable" end
 		local rebirthOk,rebirthResult=pcall(Stores.GetOrderedDataStore,Stores,Config.RebirthsDataStore)
 		if rebirthOk then rebirthStore=rebirthResult end
+		local nativeOk,nativeResult=pcall(Stores.GetOrderedDataStore,Stores,Config.TotalCoinsEarnedDataStore)
+		if nativeOk then nativeStore=nativeResult end
 		local readable,reader=pcall(Stores.GetDataStore,Stores,Config.ProfileDataStore)
 		if readable then profileReader=reader end
 	end

@@ -2064,3 +2064,6 @@ The focused reset/rebirth harness passes, including a Gem-paid Super Rebirth. Al
 Farmer highest-value selection now compares expected coin payouts across crop categories while keeping grain and tree tier priority. Candy competes by ready time because its currency differs. Plot bases and final coin-upgrade prices have been reduced to follow the flattened crop economy. Farmer hire and salary prices, food and Gem prices remain unchanged.
 
 The new economy alignment checks and all Luau compilation pass. The Farm suite reaches a pre-existing baked entrance-sign geometry assertion, also reproduced with the previously committed place. Core stops at the existing crown energy assertion in the generated EnergyTests.lua. Studio is in Play, so edit-mode sync and in-game review remain pending. Nothing was published.
+## 15 December 2026 - Native total coins leaderboard
+
+The server writes lifetime crop-sale earnings to `FarmTheLand_TotalCoinsEarned_v1` after successful live saves. The native score uses whole coins and is capped below the signed 64-bit limit. The in-game board retains its compressed index for ranking larger totals. Both use the same lifetime earnings metric. Creator Hub settings are in `docs/LEADERBOARDS.md`. Live display requires a published update and a successful live save.
