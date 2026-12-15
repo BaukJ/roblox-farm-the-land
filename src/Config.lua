@@ -40,44 +40,44 @@ local farm={
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
- -- Bush and tree prices retain their positions between the original grain price steps.
+ -- Bush and tree buy prices retain their grain price brackets. Sale prices keep base profit per tile per minute rising with buy price.
  FarmPerennialPrices={
   -- Bushes
   Blueberry={Buy=4300,Sell=910}, -- Rye to Rice
   Raspberry={Buy=30000,Sell=3200}, -- Rice to Millet
-  Boysenberry={Buy=160000,Sell=14000}, -- Millet to Corn
-  Blackberry={Buy=830000,Sell=130000}, -- Corn to Sorghum
-  Gooseberry={Buy=4100000,Sell=320000}, -- Corn to Sorghum
-  Blackcurrant={Buy=22000000,Sell=3500000}, -- Sorghum to Teff
-  Redcurrant={Buy=130000000,Sell=12000000}, -- Teff to Quinoa
-  Salmonberry={Buy=720000000,Sell=36000000}, -- Quinoa to Amaranth
-  Elderberry={Buy=3.5e9,Sell=130000000}, -- Amaranth to GoldenCorn
-  GoldenCurrant={Buy=2.02e10,Sell=990000000}, -- GoldenCorn to SunRice
-  Huckleberry={Buy=9.8e10,Sell=5.5e9}, -- GoldenCorn to SunRice
-  Honeyberry={Buy=4.3e11,Sell=1.6e10}, -- SunRice to MoonMillet
-  Lingonberry={Buy=1.7e12,Sell=8.2e10}, -- MoonMillet to CrimsonSpelt
-  Cloudberry={Buy=5.4e12,Sell=2e11}, -- MoonMillet to CrimsonSpelt
-  SeaBuckthorn={Buy=2.4e13,Sell=8.1e11}, -- CrimsonSpelt to OpalSorghum
-  Moonberry={Buy=1.3e14,Sell=5.5e12}, -- OpalSorghum to DragonAmaranth
-  Emberberry={Buy=4.8e14,Sell=1.6e13}, -- OpalSorghum to DragonAmaranth
+  Boysenberry={Buy=160000,Sell=12461}, -- Millet to Corn
+  Blackberry={Buy=830000,Sell=85199}, -- Corn to Sorghum
+  Gooseberry={Buy=4100000,Sell=188509}, -- Corn to Sorghum
+  Blackcurrant={Buy=22000000,Sell=1951530}, -- Sorghum to Teff
+  Redcurrant={Buy=130000000,Sell=8927512}, -- Teff to Quinoa
+  Salmonberry={Buy=720000000,Sell=30622546}, -- Quinoa to Amaranth
+  Elderberry={Buy=3.5e9,Sell=119058022}, -- Amaranth to GoldenCorn
+  GoldenCurrant={Buy=2.02e10,Sell=969152466}, -- GoldenCorn to SunRice
+  Huckleberry={Buy=9.8e10,Sell=5460132126}, -- GoldenCorn to SunRice
+  Honeyberry={Buy=4.3e11,Sell=15961949792}, -- SunRice to MoonMillet
+  Lingonberry={Buy=1.7e12,Sell=81073136959}, -- MoonMillet to CrimsonSpelt
+  Cloudberry={Buy=5.4e12,Sell=200151480517}, -- MoonMillet to CrimsonSpelt
+  SeaBuckthorn={Buy=2.4e13,Sell=800481375150}, -- CrimsonSpelt to OpalSorghum
+  Moonberry={Buy=1.3e14,Sell=5417965754103}, -- OpalSorghum to DragonAmaranth
+  Emberberry={Buy=4.8e14,Sell=16001769242463}, -- OpalSorghum to DragonAmaranth
   -- Trees
-  Apple={Buy=1300000,Sell=78000}, -- Corn to Sorghum
-  Pear={Buy=4600000,Sell=180000}, -- Corn to Sorghum
-  Apricot={Buy=17000000,Sell=930000}, -- Sorghum to Teff
-  Orange={Buy=63000000,Sell=2400000}, -- Teff to Quinoa
-  Lychee={Buy=297000000,Sell=6600000}, -- Teff to Quinoa
-  Peach={Buy=950000000,Sell=17000000}, -- Quinoa to Amaranth
-  Plum={Buy=3.4e9,Sell=69000000}, -- Amaranth to GoldenCorn
-  Pomegranate={Buy=1.3e10,Sell=270000000}, -- Amaranth to GoldenCorn
-  Cherry={Buy=4.7e10,Sell=600000000}, -- GoldenCorn to SunRice
-  Mango={Buy=1.7e11,Sell=2.7e9}, -- GoldenCorn to SunRice
-  Guava={Buy=5.1e11,Sell=7.3e9}, -- SunRice to MoonMillet
-  Starfruit={Buy=1.6e12,Sell=2.2e10}, -- MoonMillet to CrimsonSpelt
-  BloodOrange={Buy=3.8e12,Sell=5.4e10}, -- MoonMillet to CrimsonSpelt
-  BlackSapote={Buy=1e13,Sell=1.4e11}, -- CrimsonSpelt to OpalSorghum
-  IceCreamBean={Buy=3.8e13,Sell=4.9e11}, -- CrimsonSpelt to OpalSorghum
-  CrystalPear={Buy=1.4e14,Sell=2e12}, -- OpalSorghum to DragonAmaranth
-  DragonFruit={Buy=3.9e14,Sell=5e12}, -- OpalSorghum to DragonAmaranth
+  Apple={Buy=1300000,Sell=55567}, -- Corn to Sorghum
+  Pear={Buy=4600000,Sell=104924}, -- Corn to Sorghum
+  Apricot={Buy=17000000,Sell=515014}, -- Sorghum to Teff
+  Orange={Buy=63000000,Sell=1616114}, -- Teff to Quinoa
+  Lychee={Buy=297000000,Sell=4773480}, -- Teff to Quinoa
+  Peach={Buy=950000000,Sell=14375879}, -- Quinoa to Amaranth
+  Plum={Buy=3.4e9,Sell=65677375}, -- Amaranth to GoldenCorn
+  Pomegranate={Buy=1.3e10,Sell=257775108}, -- Amaranth to GoldenCorn
+  Cherry={Buy=4.7e10,Sell=603801530}, -- GoldenCorn to SunRice
+  Mango={Buy=1.7e11,Sell=2690342010}, -- GoldenCorn to SunRice
+  Guava={Buy=5.1e11,Sell=7170597771}, -- SunRice to MoonMillet
+  Starfruit={Buy=1.6e12,Sell=21298208469}, -- MoonMillet to CrimsonSpelt
+  BloodOrange={Buy=3.8e12,Sell=53100614749}, -- MoonMillet to CrimsonSpelt
+  BlackSapote={Buy=1e13,Sell=132483942815}, -- CrimsonSpelt to OpalSorghum
+  IceCreamBean={Buy=3.8e13,Sell=476130433089}, -- CrimsonSpelt to OpalSorghum
+  CrystalPear={Buy=1.4e14,Sell=1947013595588}, -- OpalSorghum to DragonAmaranth
+  DragonFruit={Buy=3.9e14,Sell=4878089491045}, -- OpalSorghum to DragonAmaranth
   EclipseTree={Buy=3.75e18,Sell=5.625e16}, -- DragonAmaranth to apex
  },
  -- Grain seed prices and per-item sale prices. After Oats, sale prices grow 3–5× per tier.

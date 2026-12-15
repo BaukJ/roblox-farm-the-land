@@ -8,6 +8,10 @@ Each manual deposit has300 ores (15 blocks ×20) shared within a server. A compl
 
 # 100-level progression and economy
 
+## Crop profit progression
+
+At base stats, profit per tile per minute rises in buy-price order across grains, bushes and trees. The rate uses all harvests over the grow and ripen time, divided by the occupied tile area. Bush and tree purchase costs are deducted once. Grain seed costs are excluded. Upgrades and boosts can change the order in play.
+
 ## Farm item upgrade prices
 
 Coin upgrades retain their starting prices. The final rank costs 20 trillion for Bag Capacity, 4 quintillion for Run, 2 trillion for Endurance and 200 billion for Recovery, before rounding. Second bag ranks cost Gems. Bread costs 200 coins and Cake costs 10,000 coins, with Cake unlocked at three rebirths.

@@ -30,9 +30,6 @@ for _,category in {'Bushes','Saplings'} do
 		assert(crop.Price==price.Buy and crop.UnitPrice==price.Sell)
 		assert(crop.Price>previous and crop.UnitPrice>0 and crop.UnitPrice%1==0, crop.Id)
 		previous=crop.Price
-		local oldReturn=before.UnitPrice/before.Price
-		local newReturn=crop.UnitPrice/crop.Price
-		assert(math.abs(newReturn/oldReturn-1)<.05, 'Lifetime return changed too much: '..crop.Id)
 		if crop.Id=='EclipseTree' then
 			assert(crop.Price==config.FarmGrainPrices.DragonAmaranth.Buy*5000)
 			assert(math.abs(crop.UnitPrice*crop.Yield*crop.Harvests/crop.Price-3)<.001)
@@ -51,4 +48,4 @@ for _,category in {'Bushes','Saplings'} do
 		end
 	end
 end
-print('PASS: bush and tree prices retain their grain brackets and lifetime returns')
+print('PASS: bush and tree buy prices retain their grain brackets')
