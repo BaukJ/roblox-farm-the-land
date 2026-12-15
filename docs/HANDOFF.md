@@ -1,3 +1,9 @@
+## 15 December 2026 - Native Rebirths leaderboard
+
+The server now writes saved Rebirth counts to `FarmTheLand_Rebirths_v1` under the plain user ID in the default `global` scope. The earnings store remains separate. Writes follow successful profile saves, retry failures, respect the write throttle and reflect resets. Studio never writes the live index. Existing players populate the new store on their next successful live save.
+
+The isolated leaderboard checks and `Build.ps1` pass. All source compiles. The full Farm and Core suites stop at the existing `FarmerJourney.luau:12` and `EnergyTests.lua:1275` assertions. Studio Edit contains the updated Config and FarmLeaderboard scripts through Rojo. Live Creator Hub display has not been verified and requires a published version with a successful player save.
+
 ## 14 December 2026 - Separate gold tutorial notices and silence occupied plots
 
 Plant requests on an occupied crop footprint no longer show an occupied-space message. Tutorial notices use their own gold toast below the regular and warning toasts, so the two can remain visible without covering one another. The original shared toast remains unchanged.

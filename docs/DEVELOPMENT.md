@@ -1,3 +1,7 @@
+### Farm native persistent leaderboard
+
+Run `./tests/RunFarmLeaderboard.ps1` to check the Rebirths index writer with isolated stores. In Creator Hub, register `FarmTheLand_Rebirths_v1` with key template `{UserId}` and scope `global`. The server writes the saved whole Rebirth count. Only one Creator Hub leaderboard can be active at a time. New entries appear after successful saves in a live server.
+
 ## Woodland children
 
 WoodlandRun holds the authored chase route and shared-clock sampling for Rowan and Pip. WoodlandChild builds and poses their articulated rigs. WoodlandChildren renders them near the eastern grove and checks streamed ground and clearance before showing them. After changes to the grove, sample both complete loops in Studio with floor rays, body overlaps and swept boxes. The feature uses the existing baked village and does not need a scenery bake.

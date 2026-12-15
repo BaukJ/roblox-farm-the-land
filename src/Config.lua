@@ -218,6 +218,7 @@ Config.ProfileDataStore="FarmTheLand_v1"
 Config.StudioProfileDataStore="FarmTheLand_Studio_v1"
 Config.WealthDataStore="FarmTheLand_WealthCents_v1"
 Config.EarningsDataStore="FarmTheLand_Earnings_v1"
+Config.RebirthsDataStore="FarmTheLand_Rebirths_v1"
 -- Regular cans are available at Items and travel with Pip. Seasonal stock stays separate.
 local canStyles={
  {"CopperBloom","Copper Bloom",420,100,1.6,240,"B3613A","F5CC72","FFAF65","Bloom",.93},

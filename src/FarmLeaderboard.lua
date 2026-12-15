@@ -11,6 +11,8 @@ local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Service={}
 local latest,levels,names,earnedTotals,profileReadAt,pending,lastWrite={},{},{},{},{},{},{}
 local global,available,store,profileReader,started={},false,nil,nil,false
+local rebirthStore
+local pendingRebirths,lastRebirthWrite,lastRebirthValue={},{},{}
 local status="Loading…"
 local flushing=false
 
@@ -31,17 +33,22 @@ end
 local function queue(id,value,release)
 	if Run:IsStudio() or not store then return end
 	pending[id]={Cash=score(value),Final=release==true}
-	if release then task.spawn(Service.Flush,true) else task.spawn(Service.Flush) end
 end
 
-function Service.Saved(id,_,release)
+function Service.Saved(id,_,release,_,rebirths)
 	local entry=latest[id]
 	if entry then queue(id,entry.AllTime,release) end
+	if not Run:IsStudio() and rebirthStore and type(rebirths)=="number" and rebirths>=0
+		and rebirths<=1e9 and rebirths==math.floor(rebirths)
+		and (lastRebirthValue[id]~=rebirths or pendingRebirths[id]) then
+		pendingRebirths[id]={Value=rebirths,Final=release==true}
+	end
+	if release then task.spawn(Service.Flush,true) else task.spawn(Service.Flush) end
 	if release then latest[id]=nil end
 end
 
 function Service.Flush(final)
-	if not store then return end
+	if not store and not rebirthStore then return end
 	if final then
 		local deadline=os.clock()+5
 		while flushing and os.clock()<deadline do task.wait(.1) end
@@ -54,6 +61,16 @@ function Service.Flush(final)
 			if ok then
 				lastWrite[id]=os.clock()
 				if pending[id]==snapshot then pending[id]=nil end
+			end
+		end
+	end
+	for id,snapshot in pendingRebirths do
+		if snapshot.Final or not lastRebirthWrite[id] or os.clock()-lastRebirthWrite[id]>=30 then
+			local ok=pcall(function() rebirthStore:SetAsync(tostring(id),snapshot.Value) end)
+			if ok then
+				lastRebirthWrite[id]=os.clock()
+				lastRebirthValue[id]=snapshot.Value
+				if pendingRebirths[id]==snapshot then pendingRebirths[id]=nil end
 			end
 		end
 	end
@@ -173,6 +190,8 @@ function Service.Start()
 	else
 		local ok,result=pcall(Stores.GetOrderedDataStore,Stores,Config.EarningsDataStore)
 		if ok then store=result else status="All-time earnings unavailable" end
+		local rebirthOk,rebirthResult=pcall(Stores.GetOrderedDataStore,Stores,Config.RebirthsDataStore)
+		if rebirthOk then rebirthStore=rebirthResult end
 		local readable,reader=pcall(Stores.GetDataStore,Stores,Config.ProfileDataStore)
 		if readable then profileReader=reader end
 	end
