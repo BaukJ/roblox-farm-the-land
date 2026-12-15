@@ -14707,6 +14707,7 @@ function Farms.Rebirth(p,doubleTokens)
 	p:SetAttribute(&quot;Cake&quot;,0);p:SetAttribute(&quot;CakeOneUse&quot;,0);p:SetAttribute(&quot;CakeTwoUses&quot;,0);p:SetAttribute(&quot;CakeUntil&quot;,0)
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
 	resetFields(p,runtime)
+	table.clear(data.CropUnlocks)
 	data.Owned=Plots.Start
 	table.clear(data.ExtraPlots)
 	refreshFrontier(runtime)
