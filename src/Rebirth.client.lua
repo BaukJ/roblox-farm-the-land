@@ -426,17 +426,21 @@ render=function()
 	elseif page=="Confirm Rebirth" then
 		local rebirthAward=FarmRebirth.Award(earned,Config.RebirthRules,pendingDouble)
 		local gemCost=pendingDouble and Config.RebirthRules.DoubleGemCost or 0
-		local starting=Config.RebirthStartingCoins
-		local startingAmount=math.min(starting.Max,starting.Base+(player:GetAttribute("RebirthStartingCoinsRank") or 0)*starting.Increment)
-		row("You will receive "..NumberFormat.Compact(rebirthAward,3).." Rebirth Tokens.",nil,38)
-		if gemCost>0 then row("This uses "..UI.GemText(tostring(gemCost)).." Gems.",nil,34) end
-		row("Your next farm starts with ◉ "..Catalog.FormatCoins(startingAmount)..".",nil,34)
-		row("Plots and energy upgrades reset. Gems, purchases, crop bonuses and farmer upgrades stay.",nil,56)
+		row("Lose all fields and coins. Gain "..NumberFormat.Compact(rebirthAward,3).." Rebirth Tokens.",nil,58)
+		if gemCost>0 then row("This costs "..UI.GemText(tostring(gemCost)).." Gems.",nil,34) end
 		local canConfirm=award>0 and (not pendingDouble or (player:GetAttribute("Gems") or 0)>=gemCost)
-		local confirm=row(pendingDouble and "Confirm Super Rebirth" or "Confirm Rebirth",function()
+		local actions=Instance.new("Frame",list)
+		actions.Name="RebirthConfirmationActions"
+		actions.Size=UDim2.new(1,-12,0,48)
+		actions.BackgroundTransparency=1
+		actions.LayoutOrder=#list:GetChildren()
+		local confirm=UI.Button(actions,"Confirm",UDim2.new(.5,-5,1,0),UDim2.new(),function()
 			Shared.ShopRequest:FireServer("FarmRebirth",pendingDouble)
 			close()
-		end,48)
+		end)
+		UI.Button(actions,"Close",UDim2.new(.5,-5,1,0),UDim2.new(.5,5,0,0),function()
+			open("Rebirth")
+		end)
 		FarmShop.HighlightUpgrade(confirm,canConfirm)
 		confirm.Interactable=canConfirm
 		confirm.AutoButtonColor=canConfirm

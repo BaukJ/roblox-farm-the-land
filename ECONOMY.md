@@ -144,7 +144,7 @@ Specials use twice the preceding pickaxe's durability, the midpoint strength of 
 
 ### Gem packs
 
-The HUD shows Gems to the left of coins. Clicking Gems or attempting an unaffordable Gem purchase opens the pack shop. The Pile grants 100 Gems for 10 Robux, the Bag 500 for 45, and the Chest 2,500 for 200. The larger packs cost 10% and 20% less per Gem than the Pile. Gems and permanent Gem unlocks survive gameplay reset in the inherited mining mode. Farm the Land clears them on admin reset and retains them on rebirth. Existing Gem balances convert once at ten times their previous denomination.
+The HUD shows Gems to the left of coins. Clicking Gems or attempting an unaffordable Gem purchase opens the pack shop. The Pile grants 100 Gems for 10 Robux, the Bag 500 for 45, and the Chest 2,500 for 200. The larger packs cost 10% and 20% less per Gem than the Pile. Gems and permanent Gem unlocks survive gameplay reset in the inherited mining mode. Farm the Land clears them on admin reset and retains them on rebirth. Rebirth clears all current coins and saved coin credits, including Gem-purchased coins; the separate Starting Coins rank grants the next farm's starting balance. Existing Gem balances convert once at ten times their previous denomination.
 
 Watering cans, in shop order: Watering Can 1.5× for 1 minute, 20 uses; Large 1.6×, 2 minutes, 50 uses; Copper Bloom 1.6×, 4 minutes, 100; Frostglass 2×, 4 minutes, 150; Jade Lotus 2×, 5 minutes, 200; Emberforge 4×, 2 minutes, 250 (a deliberate burn-quick can that breaks the rising-multiplier rule); Lavender Mist 3×, 7 minutes, 300; Sunspire 4.5×, 6 minutes, 350; Stormcoil 6×, 7 minutes, 400; Aurora 10×, 10 minutes, 500. Uses rise in rounded steps and the seasonal Christmas can is unchanged.
 

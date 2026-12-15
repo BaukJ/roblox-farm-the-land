@@ -11,11 +11,14 @@ $bundle+="`nlocal Items=(function()`n"+$items+"`nend)()`n"
 $bundle+="local function resetFactory(script,require,task)`n"+((Source 'ProgressReset') -replace 'local Config=require\([^\r\n]+\)\r?\n','')+"`nend`n"
 $bundle+="local Tutorial=(function()`n"+(Source 'FarmTutorial')+"`nend)()`n"
 $bundle+="local FarmCatalog=(function()`n"+(Source 'FarmCatalog')+"`nend)()`n"
+$bundle+="local FarmRebirth=(function()`n"+(Source 'FarmRebirthRules')+"`nend)()`n"
+$bundle+="local Economy={SpendGems=function(p,amount) local gems=p:GetAttribute('Gems') or 0; if gems<amount then return false end; p:SetAttribute('Gems',gems-amount); return true end}`n"
+$bundle+="local FarmAnalytics={RebirthCompleted=function()end,GrantRebirthTokens=function()end}`n"
 $farmSource=Source 'FarmService'
 $farmReset=$farmSource.Substring($farmSource.IndexOf('local function resetFields'))
 $claimStart=$farmSource.IndexOf('function Farms.ClaimTutorial')
 $farmClaim=$farmSource.Substring($claimStart,$farmSource.IndexOf('function Farms.SkipTutorial')-$claimStart)
-$bundle+="local function farmFactory(Farms,active,Catalog,Plots,resetPlotAppearance,clear,newData,refreshFrontier,setState,Sprint,space,require,script)`nlocal cans=Config.FarmWateringCans`n"+$farmClaim+$farmReset+"`nend`n"
+$bundle+="local function farmFactory(Farms,active,Catalog,Plots,resetPlotAppearance,clear,newData,refreshFrontier,setState,Sprint,space,require,script)`nlocal cans=Config.FarmWateringCans`nlocal applyGateVisual=function()end;local showRocks=function()end`n"+$farmClaim+$farmReset+"`nend`n"
 $bundle+=Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'ProgressResetAssertions.lua')
 $target=Join-Path $root '.tools/ProgressResetTests.lua'
 [IO.File]::WriteAllText($target,$bundle)

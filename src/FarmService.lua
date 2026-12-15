@@ -2167,7 +2167,6 @@ function Farms.Rebirth(p,doubleTokens)
 	if not runtime then return end
 	local data=runtime.Data
 	local cash=p.leaderstats.Cash
-	local paid=math.min(cash.Value,p:GetAttribute("FarmPaidCoins") or 0)
 	local tokens=FarmRebirth.Tokens(data.RebirthEarned,Config.RebirthRules)
 	if tokens<=0 then return "Reach ◉ 10m in earned coins to rebirth." end
 	if doubleTokens then
@@ -2181,8 +2180,10 @@ function Farms.Rebirth(p,doubleTokens)
 	FarmAnalytics.GrantRebirthTokens(p,data,tokens,data.RebirthEarned,doubleTokens==true)
 	data.RebirthEarned=0
 	local startingCoins=Config.RebirthStartingCoins
-	cash.Value=paid+math.min(startingCoins.Max,startingCoins.Base+data.StartingCoinsRank*startingCoins.Increment)
-	p:SetAttribute("GoldCredit",p:GetAttribute("FarmPaidGoldCredit") or 0)
+	cash.Value=math.min(startingCoins.Max,startingCoins.Base+data.StartingCoinsRank*startingCoins.Increment)
+	p:SetAttribute("FarmPaidCoins",0)
+	p:SetAttribute("FarmPaidGoldCredit",0)
+	p:SetAttribute("GoldCredit",0)
 	p:SetAttribute("Bread",0)
 	p:SetAttribute("PendingBread",0)
 	p:SetAttribute("BreadUntil",0)

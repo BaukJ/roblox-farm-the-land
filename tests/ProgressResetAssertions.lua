@@ -62,7 +62,7 @@ if farmMode then
  -- Fixed rebirth numbers; everything else, such as the bonus tables, comes from the real catalog.
  local catalog=setmetatable({StartingCoins=10,RebirthTokens=function(coins) return coins>=10000000 and 5 or 0 end,FormatCoins=tostring},{__index=FarmCatalog})
  local function newData()
-  return {Tutorial=Tutorial.Complete,Bonuses={},YieldBonuses={},HarvestBonuses={},Owned=5,ExtraPlots={},Crops={},Drops={},Farmers={},FarmerPlots={},FarmerSales={},Tokens=0,Rebirths=0}
+	return {Tutorial=Tutorial.Complete,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},Owned=5,ExtraPlots={},Crops={},Drops={},Cleared={},FarmerPreference="HighestValue",Farmers={},FarmerPlots={},FarmerSales={},Tokens=0,Rebirths=0}
  end
  local free=0
  local grants=0
@@ -91,7 +91,7 @@ if farmMode then
  farmPlayer:SetAttribute("AdventClaims",31)
  assert(Reset.Execute(farmPlayer)==nil and farmPlayer.Character==nil and farmPlayer:GetAttribute("Gems")==120)
  local data=newData()
- data.Owned=8;data.Bonuses.Wheat=2;data.Tokens=5;data.Rebirths=1
+ data.Owned=8;data.Bonuses.Wheat=2;data.Tokens=5;data.Rebirths=1;data.RebirthEarned=10000000;data.StartingCoinsRank=0
  local runtime={Data=data,Map={FindFirstChild=function() return nil end}}
  active[farmPlayer]=runtime
  assert(farm.ClaimTutorial(farmPlayer):find("Free one Bag space") and grants==0)
@@ -102,8 +102,19 @@ if farmMode then
  cleared.WateringCanUses=farmPlayer:GetAttribute("WateringCanUses")
  farmPlayer.leaderstats.Cash.Value=10000250
  assert(farm.Rebirth(farmPlayer):find("Rebirth complete"))
- assert(runtime.Data==data and data.Tokens==10 and data.Rebirths==2 and data.Bonuses.Wheat==2)
- assert(farmPlayer.leaderstats.Cash.Value==260 and farmPlayer:GetAttribute("GoldCredit")==10)
+ assert(runtime.Data==data and data.Tokens==6 and data.Rebirths==2 and data.Bonuses.Wheat==2)
+ assert(farmPlayer.leaderstats.Cash.Value==10 and farmPlayer:GetAttribute("GoldCredit")==0)
+ for _,key in {"FarmPaidCoins","FarmPaidGoldCredit"} do assert(farmPlayer:GetAttribute(key)==0,key) end
+	data.RebirthEarned=10000000
+	farmPlayer.leaderstats.Cash.Value=1000
+	farmPlayer:SetAttribute("FarmPaidCoins",1000)
+	farmPlayer:SetAttribute("FarmPaidGoldCredit",25)
+	farmPlayer:SetAttribute("GoldCredit",25)
+	farmPlayer:SetAttribute("Gems",Config.RebirthRules.DoubleGemCost)
+	assert(farm.Rebirth(farmPlayer,true):find("Rebirth complete"))
+	assert(data.Tokens==8 and farmPlayer.leaderstats.Cash.Value==10 and farmPlayer:GetAttribute("Gems")==0)
+	assert(farmPlayer:GetAttribute("FarmPaidCoins")==0 and farmPlayer:GetAttribute("FarmPaidGoldCredit")==0 and farmPlayer:GetAttribute("GoldCredit")==0)
+	cleared.Gems=0
  for key,value in cleared do assert(farmPlayer:GetAttribute(key)==value,"Rebirth changed "..key) end
  for _,key in unlocks do assert(farmPlayer:GetAttribute(key)==true,key) end
  assert(Reset.Execute(farmPlayer) and farmPlayer.leaderstats.Cash.Value==10 and stock.Value==0)
@@ -114,5 +125,5 @@ if farmMode then
  assert(farmPlayer:GetAttribute("DoubleXPOwned") and farmPlayer:GetAttribute("AdventClaims")==31 and farmPlayer:GetAttribute("ProfileReady"))
  assert(calls.DrinkTools and calls.SecondBag and calls.Commerce)
  assert(Reset.Execute(farmPlayer) and farmPlayer.leaderstats.Cash.Value==10)
- print("PASS Farm admin reset clears Gem purchases and coin balances while rebirth retains them")
+ print("PASS Farm rebirth clears carried coins and credits; admin reset clears Gem purchases and farm progress")
 end
