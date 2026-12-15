@@ -464,7 +464,7 @@ Walking over any planted crop shows its produce name directly below the Energy b
 
 Field grains keep distinct head shapes and use crop-specific height, density and color. Corn grows as a tall, thick stalk with a few large ears; millet stays shorter and compact with smaller copper-colored heads.
 
-Grain prices are set in `Config.FarmGrainPrices`. Per-item sale prices rise by 2–2.5× between grains, from 5 for Wheat to 1m for Dragon Amaranth. The number of previous grains needed for the next seed grows from 8 to 500,000 without boosts or discounts. Bush and tree prices retain their catalog values. The first rebirth requires 100k coins earned since the last rebirth.
+Grain prices are set in `Config.FarmGrainPrices`. Per-item sale prices rise by 3–5× after Oats, from 25 for Oats to 3b for Dragon Amaranth. Seed prices scale with the crop's sale price. The number of previous grains needed for the next seed rises from 8 to 750,000 without boosts or discounts. Bush and tree prices retain their catalog values. The first rebirth requires 100k coins earned since the last rebirth.
 
 The permanent farm action control has no label when the current tile cannot be harvested, planted or watered. On desktop it contracts to a muted grey circle; on touch the built-in action button has no title and remains visually inactive. Holding a farm action preserves that mode across unsupported tiles, and its title/highlight returns when a matching action becomes available. Notifications use at least16px text on narrow screens and20px on wider screens. Each completed tutorial action shows a gold notice naming the next checklist action below regular notices; completing the last step points to the watering-can reward. Trying to plant on a crop's occupied footprint stays silent.
 

@@ -1,3 +1,9 @@
+## 15 December 2026 - Increase grain sale steps
+
+Grain sale prices now rise 3–5× after Oats. Each seed price was scaled by the same factor as its crop's sale price, retaining its prior buy-to-sell ratio. Dragon Amaranth costs 750t and sells for 3b. The first rebirth remains 100k earned coins. Bushes and trees are unchanged.
+
+The economy checks, source compilation and place build pass. Farm and Core still stop at the existing `FarmerJourney.luau:12` and `EnergyTests.lua:1274` assertions. Studio remains in Play with the previous configuration; edit-mode sync and visual review are pending. Nothing was published to Roblox.
+
 ## 15 December 2026 - Flatten grain prices and lower rebirth threshold
 
 Farm grain buys and sells use the approved rounded curve at five times the proposed values. Wheat costs 10 and sells for 5; Dragon Amaranth costs 250b and sells for 1m. Starting coins remain 10. Rebirth requires 100k earned coins, and the token formula and upgrade percentages remain unchanged. Bushes and trees retain their catalog prices.
