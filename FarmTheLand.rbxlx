@@ -2077,12 +2077,12 @@ end
 return Clock
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmerCatalog</string><ProtectedString name="Source">local Farmers={
 	Order={
-		{Id=&quot;Hand&quot;,Name=&quot;Farmhand&quot;,Speed=5,Price=50000,Color=&quot;879A60&quot;,RequiredRebirths=0},
-		{Id=&quot;Grower&quot;,Name=&quot;Grower&quot;,Speed=8,Price=400000,Color=&quot;9B7753&quot;,RequiredRebirths=3},
-		{Id=&quot;Harvester&quot;,Name=&quot;Harvester&quot;,Speed=12,Price=3000000,Color=&quot;557B9E&quot;,RequiredRebirths=6},
-		{Id=&quot;Foreman&quot;,Name=&quot;Foreman&quot;,Speed=17,Price=25000000,Color=&quot;A86355&quot;,RequiredRebirths=9},
-		{Id=&quot;Steward&quot;,Name=&quot;Steward&quot;,Speed=23,Price=200000000,Color=&quot;85639C&quot;,RequiredRebirths=12},
-		{Id=&quot;Master&quot;,Name=&quot;Master Farmer&quot;,Speed=30,Price=1600000000,Color=&quot;C19A48&quot;,RequiredRebirths=15},
+		{Id=&quot;Hand&quot;,Name=&quot;Farmhand&quot;,Speed=5,Price=25000,Color=&quot;879A60&quot;,RequiredRebirths=0},
+		{Id=&quot;Grower&quot;,Name=&quot;Grower&quot;,Speed=8,Price=200000,Color=&quot;9B7753&quot;,RequiredRebirths=3},
+		{Id=&quot;Harvester&quot;,Name=&quot;Harvester&quot;,Speed=12,Price=1500000,Color=&quot;557B9E&quot;,RequiredRebirths=6},
+		{Id=&quot;Foreman&quot;,Name=&quot;Foreman&quot;,Speed=17,Price=12500000,Color=&quot;A86355&quot;,RequiredRebirths=9},
+		{Id=&quot;Steward&quot;,Name=&quot;Steward&quot;,Speed=23,Price=100000000,Color=&quot;85639C&quot;,RequiredRebirths=12},
+		{Id=&quot;Master&quot;,Name=&quot;Master Farmer&quot;,Speed=30,Price=800000000,Color=&quot;C19A48&quot;,RequiredRebirths=15},
 	},
 	ById={},
 }
