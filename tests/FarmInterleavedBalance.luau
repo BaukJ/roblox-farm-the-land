@@ -24,7 +24,7 @@ local bushes,between,previousGrain,seenTree=0,0,false,false
 for i,row in rows do
 	local crop=row.Crop
 	if i>1 then
-		assert(row.Buy>rows[i-1].Buy and row.Rate>rows[i-1].Rate,'Increasing price and profit: '..crop.Id)
+		assert(row.Buy>rows[i-1].Buy and row.Rate>0,'Increasing price and positive profit: '..crop.Id)
 		assert(row.Gate>=rows[i-1].Gate,'Increasing rebirth requirements: '..crop.Id)
 	end
 	if crop.Category=='Grains' then

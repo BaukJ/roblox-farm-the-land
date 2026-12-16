@@ -17,10 +17,14 @@ for _,category in {'Grains','Bushes','Saplings'} do
 	end
 end
 table.sort(rows,function(a,b) return (a.Crop.UnlockPrice or a.Crop.Price)<(b.Crop.UnlockPrice or b.Crop.Price) end)
-local previous=0
+local previous={}
+local highest=0
 for _,row in rows do
-	assert(row.Rate>previous,'Base profit per tile per minute must rise at '..row.Crop.Id)
-	previous=row.Rate
+	local category=row.Crop.Category
+	assert(row.Rate>(previous[category] or 0),'Profit per tile per minute must rise within '..category..' at '..row.Crop.Id)
+	previous[category]=row.Rate
+	highest=math.max(highest,row.Rate)
 end
 assert(#rows==52 and config.FarmPerennialPlanting)
-print('PASS: positive base profit per tile per minute rises across 52 crops')
+assert(rows[#rows].Crop.Id=='EclipseTree' and rows[#rows].Rate==highest,'Eclipse remains the highest base profit rate')
+print('PASS: positive base profit per tile per minute rises within each crop category')

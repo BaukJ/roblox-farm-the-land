@@ -1,3 +1,9 @@
+## 16 December 2026 - Extend bush and tree timers
+
+Bushes and trees now take twice their catalog grow time and 120% of their catalog ripen time, rounded up to seconds. Prices, grain timings and existing saved deadlines are unchanged. Base profit rates rise within each crop category, with some dips between categories. Offline crops can ripen once and await collection.
+
+Farm and Core suites pass, and a place build passes. The place configuration was updated without replacing existing local map edits. Studio was in Play during verification, so Edit-mode synchronization and visual checks remain pending. Nothing was published.
+
 ## 16 December 2026 - Restore Farm and Core test suites
 
 Both full suites pass. The baked entrance check now measures sign height relative to the farm ground. Crown energy and notification checks use the documented 30%, 20% and 10% bonuses. No gameplay code changed.

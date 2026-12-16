@@ -1040,6 +1040,8 @@ local farm={
  -- Buy is the unlock price, Plant is the repeat planting cost, and Sell is per item.
  -- LegacySell preserves the old rate for holdings marked during the earlier migration.
  FarmPerennialPlanting={BushYield=3,BushHarvests=5,TreeYield=4,TreeHarvests=20},
+ -- Relative to the catalog&apos;s base times. Whole seconds round up.
+ FarmPerennialTiming={GrowPercent=200,HarvestPercent=120},
  FarmPerennialPrices={
   -- Bushes
   Blueberry={Buy=500,Plant=100,Sell=125,LegacySell=910},
@@ -1368,6 +1370,8 @@ if script and script.Parent then
 			crop.PlantPrice=prices.Plant
 			crop.Price=prices.Plant
 			crop.UnitPrice=prices.Sell
+			crop.Grow=math.ceil(crop.Grow*Config.FarmPerennialTiming.GrowPercent/100)
+			crop.Ripen=math.ceil(crop.Ripen*Config.FarmPerennialTiming.HarvestPercent/100)
 		end
 		for _,category in catalog.Categories do
 			for _,crop in catalog.Order[category] do

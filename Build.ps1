@@ -2,6 +2,11 @@ param([string]$BakeFrom,[switch]$RuntimeWorld)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 . (Join-Path $root 'tools/ScriptLayout.ps1')
+function Get-WorldSourcePath([string]$fileName) {
+    # World fingerprints use the source module, not the flattened test configuration.
+    if ($fileName -eq 'Config.lua') { return (Join-Path $root 'src/Config.lua') }
+    Get-GameSourcePath $fileName
+}
 $worldSources = @('WorldCollision','FirstRoom','EventEntranceStatus','ChristmasWorld','SantaWorld','SharedBinWorld','World','EventEntrance','EventGate','EventForest','MineLayout','PassageFloors','RoomScenery','RoomFinish','CopperHollow','LimestoneQuarry','RockfallRemnants','FlowerScenery','ValleyWalls','CrownIcon','LeaderboardBoard','RoutePlan','VillageDetails','Temple','Config','MountainScenery','VillageArchitecture','MinerModel','WorkshopScenery')
 $assetPath = Join-Path $root 'assets/EditableWorld.xml'
 $manifestPath = Join-Path $root 'assets/EditableWorld.sources.json'
@@ -21,7 +26,7 @@ if ($BakeFrom) {
     [xml]$snapshot = Get-Content -Raw -Encoding UTF8 -LiteralPath $BakeFrom
     foreach ($name in $worldSources) {
         $module = $snapshot.SelectSingleNode("//Item[@class='ModuleScript'][Properties/string[@name='Name']='$name']")
-        $source = [IO.File]::ReadAllText((Get-GameSourcePath "$name.lua"))
+        $source = [IO.File]::ReadAllText((Get-WorldSourcePath "$name.lua"))
         if (-not $module -or $module.SelectSingleNode("Properties/*[@name='Source']").InnerText.Replace("`r`n","`n") -cne $source.Replace("`r`n","`n")) {
             throw "Studio $name source differs from repository source for $name. Synchronize before baking."
         }
@@ -59,7 +64,7 @@ $worldXml = (($editable.roblox.Item | ForEach-Object { $_.OuterXml }) -join '') 
 if (-not (Test-Path $assetPath)) { throw 'Editable world missing. Run tools/BakeWorld.lua in Studio edit mode, save an XML place, then Build.ps1 -BakeFrom that-file.rbxlx. Use -RuntimeWorld only for a deliberate runtime-only build while the bake is pending.' }
 $hashes = Get-Content -Raw $manifestPath | ConvertFrom-Json
 foreach ($name in $worldSources) {
-    $path = Get-GameSourcePath "$name.lua"
+    $path = Get-WorldSourcePath "$name.lua"
     $expected = $hashes.$name
     if ($expected -ne (Get-SourceHash $path "`n") -and
         $expected -ne (Get-SourceHash $path "`r`n") -and
