@@ -41,7 +41,7 @@ end
 local function run(Service)
  local a,b=player(1,123456),player(2,900000);local loading=player(3,1e9,false);list={a,b,loading}
  a.XP=100000;Service.Start();Service.Render()
- local firstNotice=false;for _,notice in notices do if notice[1]==b.UserId and notice[2]=="You moved up to first place! +50% speed and energy!" then firstNotice=true end end
+ local firstNotice=false;for _,notice in notices do if notice[1]==b.UserId and notice[2]=="You moved up to first place! +30% speed and energy!" then firstNotice=true end end
  assert(firstNotice,"Initial crown placement should use the normal notification")
  assert(board.Attributes.ServerRows[1].Name=='Miner2' and board.Attributes.ServerRows[1].Cash==900000)
  assert(board.AllTime.Notice.Status.Visible,'Global must not pretend an unqueried list succeeded')
@@ -76,7 +76,7 @@ local function run(Service)
  many[7].RankKnown=false;assert(Rules.Visible(many,7,many[7])[6].Rank==nil,"Truncated global data must not invent a rank");many[7].RankKnown=nil
  assert(many[7].Rank==nil,"Presentation must not mutate the snapshot")
  assert(#Rules.Visible({},99,nil)==0 and #Rules.Visible({},99,own)==1)
- Service.AssignCrowns({{UserId=2},{UserId=1}},board);assert(a.WealthCrown==2 and notices[#notices][2]=="You dropped to second place, only +30% speed and energy!")
+ Service.AssignCrowns({{UserId=2},{UserId=1}},board);assert(a.WealthCrown==2 and notices[#notices][2]=="You dropped to second place, only +20% speed and energy!")
  Service.AssignCrowns({},board);assert(a.WealthCrown==0 and notices[#notices][2]=="You dropped out of the top three. Crown perks lost.","Lost rank removes crown and sends a toast")
  local vector=setmetatable({},{__sub=function()return {Magnitude=29}end})
  board.Attributes.BoardFrame={Position=vector};a.Character={FindFirstChild=function()return {Position=vector}end}

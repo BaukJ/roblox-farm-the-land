@@ -191,7 +191,7 @@ for _,farm in map.Farms:GetChildren() do
 	local frame=farm:GetAttribute("FarmFrame")
 	local board=farm["Entrance sign"]
 	local signPoint=frame:PointToObjectSpace(board.CFrame.Position)
-	assert(math.abs(signPoint.Z-plots.PathStartZ)<.002 and math.abs(signPoint.Y-11.25)<.002,"entrance sign sits at the start of the path")
+	assert(math.abs(signPoint.Z-plots.PathStartZ)<.002 and math.abs(signPoint.Y-(plots.GroundY+7.5*1.5))<.002,"entrance sign sits at the start of the path")
 	local gateStart=frame:PointToWorldSpace(r.Vector3.new(0,0,signPoint.Z))
 	assert(math.abs(math.sqrt(gateStart.X^2+gateStart.Z^2)-48.3)<.02,"entrance gate sits beside the octagon where the grass starts")
 	local prompts=0

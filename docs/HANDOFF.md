@@ -1,3 +1,7 @@
+## 16 December 2026 - Restore Farm and Core test suites
+
+Both full suites pass. The baked entrance check now measures sign height relative to the farm ground. Crown energy and notification checks use the documented 30%, 20% and 10% bonuses. No gameplay code changed.
+
 ## 16 December 2026 - Redistribute bush and tree prices
 
 The full crop ladder now places Blueberry between Oats and Rye and Apple after three bushes. Each later grain gap contains one to three perennials. Five crops follow Dragon Amaranth, ending with Eclipse Tree at 73.2 quadrillion to unlock and about 612 million base coins per tile per minute. Perennial rebirth requirements follow the combined price order. Unlocks have no prior-crop ownership requirement.

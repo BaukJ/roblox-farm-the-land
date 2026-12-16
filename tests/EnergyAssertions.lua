@@ -118,7 +118,7 @@ Sprint.Reset(p,99);seat.Occupant=nil;Sprint.Step(p,2);assert(attrs.QuestBenchRec
 
 -- Crowns change both walking/running and the upgraded energy capacity.
 h.Sit=false;h.SeatPart=nil;attrs.Run=30;attrs.Endurance=45;root.AssemblyLinearVelocity={X=0,Y=0,Z=0}
-for rank,values in {{1.5,1.5,1.5},{1.3,1.3,1.3},{1.1,1.1,1.1}} do
+for rank,values in {{1.3,1.3,1.3},{1.2,1.2,1.2},{1.1,1.1,1.1}} do
  attrs.WealthCrown=rank;Sprint.Reset(p)
  assert(math.abs(attrs.MaxEnergy-1000*values[2])<1e-8)
  assert(math.abs(h.WalkSpeed-16*values[1])<1e-8)
@@ -129,7 +129,7 @@ for rank,values in {{1.5,1.5,1.5},{1.3,1.3,1.3},{1.1,1.1,1.1}} do
  assert(math.abs(Progression.WalkSpeed(p)-8*values[1])<1e-8 and h.WalkSpeed==15,"The cart keeps half speed while the follower can keep up with the handle")
  Sprint.Request(p,true);Sprint.Step(p,0);assert(math.abs(h.WalkSpeed-40.5*values[1])<1e-8);attrs.PushingMinecart=false
 end
-attrs.WealthCrown=1;Sprint.Reset(p);Sprint.SpendMining(p,1450)
+attrs.WealthCrown=1;Sprint.Reset(p);Sprint.SpendMining(p,1250)
 attrs.WealthCrown=0;Sprint.Step(p,0);assert(attrs.Energy==50,"Losing capacity must not spend existing energy below the new cap")
 attrs.WealthCrown=1;Sprint.Reset(p);attrs.WealthCrown=0;Sprint.Step(p,0);assert(attrs.Energy==1000,"Lost crown removes excess capacity")
 attrs.WealthCrown=1;Sprint.Step(p,0);assert(attrs.Energy==1000,"Regaining crown never refills energy")
