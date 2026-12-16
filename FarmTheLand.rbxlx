@@ -990,6 +990,44 @@ local farm={
   Grains={StartTier=8,FirstRebirth=1},
   Bushes={StartTier=4,FirstRebirth=2},
   Saplings={StartTier=1,FirstRebirth=3},
+  -- Perennial gates follow the combined price ladder; grain gates retain their tier rule.
+  ById={
+   Blueberry=0,
+   Raspberry=0,
+   Boysenberry=0,
+   Apple=0,
+   Blackberry=0,
+   Gooseberry=0,
+   Pear=0,
+   Apricot=0,
+   Blackcurrant=0,
+   Orange=0,
+   Redcurrant=1,
+   Lychee=1,
+   Salmonberry=2,
+   Peach=3,
+   Plum=5,
+   Elderberry=6,
+   Pomegranate=8,
+   GoldenCurrant=9,
+   Cherry=10,
+   Huckleberry=12,
+   Mango=14,
+   Honeyberry=18,
+   Guava=20,
+   Starfruit=24,
+   Lingonberry=26,
+   BloodOrange=31,
+   Cloudberry=33,
+   BlackSapote=35,
+   SeaBuckthorn=40,
+   IceCreamBean=43,
+   Moonberry=51,
+   CrystalPear=56,
+   DragonFruit=61,
+   Emberberry=66,
+   EclipseTree=71,
+  },
  },
 	-- Plot terraces 1–20 display as crop GrowLevels 0–19.
 	FarmGrowLevelMaximum=19,
@@ -1004,42 +1042,42 @@ local farm={
  FarmPerennialPlanting={BushYield=3,BushHarvests=5,TreeYield=4,TreeHarvests=20},
  FarmPerennialPrices={
   -- Bushes
-  Blueberry={Buy=4300,Plant=860,Sell=386,LegacySell=910}, -- Rye to Rice
-  Raspberry={Buy=30000,Plant=6000,Sell=2069,LegacySell=3200}, -- Rice to Millet
-  Boysenberry={Buy=160000,Plant=32000,Sell=7757,LegacySell=12461}, -- Millet to Corn
-  Blackberry={Buy=830000,Plant=166000,Sell=25291,LegacySell=85199}, -- Corn to Sorghum
-  Gooseberry={Buy=4100000,Plant=820000,Sell=76729,LegacySell=188509}, -- Corn to Sorghum
-  Blackcurrant={Buy=22000000,Plant=4147868,Sell=380222,LegacySell=1951530}, -- Sorghum to Teff
-  Redcurrant={Buy=130000000,Plant=11179085,Sell=1006118,LegacySell=8927512}, -- Teff to Quinoa
-  Salmonberry={Buy=720000000,Plant=37211450,Sell=3287012,LegacySell=30622546}, -- Quinoa to Amaranth
-  Elderberry={Buy=3.5e9,Plant=173294252,Sell=15018836,LegacySell=119058022}, -- Amaranth to GoldenCorn
-  GoldenCurrant={Buy=2.02e10,Plant=484200647,Sell=41157056,LegacySell=969152466}, -- GoldenCorn to SunRice
-  Huckleberry={Buy=9.8e10,Plant=1056048807,Sell=88004068,LegacySell=5460132126}, -- GoldenCorn to SunRice
-  Honeyberry={Buy=4.3e11,Plant=3499461275,Sell=285789338,LegacySell=15961949792}, -- SunRice to MoonMillet
-  Lingonberry={Buy=1.7e12,Plant=11514490595,Sell=921159248,LegacySell=81073136959}, -- MoonMillet to CrimsonSpelt
-  Cloudberry={Buy=5.4e12,Plant=20209947237,Sell=1583112534,LegacySell=200151480517}, -- MoonMillet to CrimsonSpelt
-  SeaBuckthorn={Buy=2.4e13,Plant=83746087739,Sell=6420533394,LegacySell=800481375150}, -- CrimsonSpelt to OpalSorghum
-  Moonberry={Buy=1.3e14,Plant=232072271431,Sell=17405420358,LegacySell=5417965754103}, -- OpalSorghum to DragonAmaranth
-  Emberberry={Buy=4.8e14,Plant=485861199454,Sell=35629821294,LegacySell=16001769242463}, -- OpalSorghum to DragonAmaranth
+  Blueberry={Buy=500,Plant=100,Sell=125,LegacySell=910},
+  Raspberry={Buy=2670,Plant=534,Sell=385,LegacySell=3200},
+  Boysenberry={Buy=4740,Plant=948,Sell=708,LegacySell=12461},
+  Blackberry={Buy=28200,Plant=5640,Sell=2620,LegacySell=85199},
+  Gooseberry={Buy=53100,Plant=10600,Sell=5110,LegacySell=188509},
+  Blackcurrant={Buy=1.37e6,Plant=274000,Sell=39200,LegacySell=1951530},
+  Redcurrant={Buy=1.00e7,Plant=2.00e6,Sell=204000,LegacySell=8927512},
+  Salmonberry={Buy=7.83e7,Plant=1.57e7,Sell=1.32e6,LegacySell=30622546},
+  Elderberry={Buy=1.06e9,Plant=1.43e8,Sell=1.05e7,LegacySell=119058022},
+  GoldenCurrant={Buy=6.32e9,Plant=4.62e8,Sell=3.39e7,LegacySell=969152466},
+  Huckleberry={Buy=4.31e10,Plant=1.54e9,Sell=1.13e8,LegacySell=5460132126},
+  Honeyberry={Buy=3.91e11,Plant=5.68e9,Sell=4.17e8,LegacySell=15961949792},
+  Lingonberry={Buy=4.58e12,Plant=2.03e10,Sell=1.49e9,LegacySell=81073136959},
+  Cloudberry={Buy=2.83e13,Plant=6.12e10,Sell=4.49e9,LegacySell=200151480517},
+  SeaBuckthorn={Buy=1.96e14,Plant=1.74e11,Sell=1.28e10,LegacySell=800481375150},
+  Moonberry={Buy=1.88e15,Plant=6.49e11,Sell=4.76e10,LegacySell=5417965754103},
+  Emberberry={Buy=2.93e16,Plant=5.48e12,Sell=4.02e11,LegacySell=16001769242463},
   -- Trees
-  Apple={Buy=1300000,Plant=260000,Sell=20764,LegacySell=55567}, -- Corn to Sorghum
-  Pear={Buy=4600000,Plant=920000,Sell=37168,LegacySell=104924}, -- Corn to Sorghum
-  Apricot={Buy=17000000,Plant=3400000,Sell=146942,LegacySell=515014}, -- Sorghum to Teff
-  Orange={Buy=63000000,Plant=12600000,Sell=412841,LegacySell=1616114}, -- Teff to Quinoa
-  Lychee={Buy=297000000,Plant=59400000,Sell=1129055,LegacySell=4773480}, -- Teff to Quinoa
-  Peach={Buy=950000000,Plant=190000000,Sell=3520269,LegacySell=14375879}, -- Quinoa to Amaranth
-  Plum={Buy=3.4e9,Plant=680000000,Sell=12918891,LegacySell=65677375}, -- Amaranth to GoldenCorn
-  Pomegranate={Buy=1.3e10,Plant=1603311379,Sell=26761154,LegacySell=257775108}, -- Amaranth to GoldenCorn
-  Cherry={Buy=4.7e10,Plant=4183034113,Sell=68589457,LegacySell=603801530}, -- GoldenCorn to SunRice
-  Mango={Buy=1.7e11,Plant=8857439425,Sell=142630827,LegacySell=2690342010}, -- GoldenCorn to SunRice
-  Guava={Buy=5.1e11,Plant=25546504552,Sell=403860183,LegacySell=7170597771}, -- SunRice to MoonMillet
-  Starfruit={Buy=1.6e12,Plant=80252841685,Sell=1245099235,LegacySell=21298208469}, -- MoonMillet to CrimsonSpelt
-  BloodOrange={Buy=3.8e12,Plant=113995636945,Sell=1735080651,LegacySell=53100614749}, -- MoonMillet to CrimsonSpelt
-  BlackSapote={Buy=1e13,Plant=364692417305,Sell=5443570641,LegacySell=132483942815}, -- CrimsonSpelt to OpalSorghum
-  IceCreamBean={Buy=3.8e13,Plant=530134138289,Sell=7757109818,LegacySell=476130433089}, -- CrimsonSpelt to OpalSorghum
-  CrystalPear={Buy=1.4e14,Plant=1314516598077,Sell=18847848282,LegacySell=1947013595588}, -- OpalSorghum to DragonAmaranth
-  DragonFruit={Buy=3.9e14,Plant=2000813248190,Sell=28099656648,LegacySell=4878089491045}, -- OpalSorghum to DragonAmaranth
-  EclipseTree={Buy=3.75e18,Plant=750000000000000000,Sell=10312500000000000,LegacySell=5.625e16}, -- DragonAmaranth to apex
+  Apple={Buy=8440,Plant=1690,Sell=1420,LegacySell=55567},
+  Pear={Buy=193000,Plant=38600,Sell=8860,LegacySell=104924},
+  Apricot={Buy=373000,Plant=74600,Sell=14900,LegacySell=515014},
+  Orange={Buy=2.62e6,Plant=524000,Sell=45200,LegacySell=1616114},
+  Lychee={Buy=2.00e7,Plant=4.00e6,Sell=197000,LegacySell=4773480},
+  Peach={Buy=1.53e8,Plant=3.06e7,Sell=835000,LegacySell=14375879},
+  Plum={Buy=5.65e8,Plant=1.13e8,Sell=2.40e6,LegacySell=65677375},
+  Pomegranate={Buy=3.56e9,Plant=7.12e8,Sell=1.19e7,LegacySell=257775108},
+  Cherry={Buy=1.12e10,Plant=2.24e9,Sell=3.52e7,LegacySell=603801530},
+  Mango={Buy=9.28e10,Plant=1.86e10,Sell=2.57e8,LegacySell=2690342010},
+  Guava={Buy=7.66e11,Plant=5.75e10,Sell=7.91e8,LegacySell=7170597771},
+  Starfruit={Buy=2.62e12,Plant=1.30e11,Sell=1.80e9,LegacySell=21298208469},
+  BloodOrange={Buy=1.50e13,Plant=3.57e11,Sell=4.91e9,LegacySell=53100614749},
+  BlackSapote={Buy=5.32e13,Plant=6.48e11,Sell=8.92e9,LegacySell=132483942815},
+  IceCreamBean={Buy=3.83e14,Plant=1.51e12,Sell=2.08e10,LegacySell=476130433089},
+  CrystalPear={Buy=4.69e15,Plant=7.41e12,Sell=1.02e11,LegacySell=1947013595588},
+  DragonFruit={Buy=1.17e16,Plant=1.62e13,Sell=2.24e11,LegacySell=4878089491045},
+  EclipseTree={Buy=7.32e16,Plant=1.09e14,Sell=1.51e12,LegacySell=5.625e16},
  },
  -- Grain seed prices and per-item sale prices. After Oats, sale prices grow 3–5× per tier.
  -- Seed prices scale with each crop&apos;s sale price to retain its buy-to-sell ratio.
@@ -3119,6 +3157,7 @@ end
 
 function Rules.CropRequiredRebirths(crop,gates)
 	if not crop or not gates then return 0 end
+	if gates.ById and gates.ById[crop.Id]~=nil then return gates.ById[crop.Id] end
 	local gate=gates[crop.Category]
 	if not gate or not crop.Tier or crop.Tier&lt;gate.StartTier then return 0 end
 	local offset=crop.Tier-gate.StartTier

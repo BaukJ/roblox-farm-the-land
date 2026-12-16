@@ -1,3 +1,9 @@
+## 16 December 2026 - Redistribute bush and tree prices
+
+The full crop ladder now places Blueberry between Oats and Rye and Apple after three bushes. Each later grain gap contains one to three perennials. Five crops follow Dragon Amaranth, ending with Eclipse Tree at 73.2 quadrillion to unlock and about 612 million base coins per tile per minute. Perennial rebirth requirements follow the combined price order. Unlocks have no prior-crop ownership requirement.
+
+The interleaved balance, perennial returns, sell ranks and source compilation pass. The place was rebuilt and the updated Config and FarmRebirthRules were confirmed in Studio Edit through Rojo. No publication or Play-mode review was performed. The full Farm suite stops at the existing entrance-sign assertion in `BakedFarmMarket.luau:194`, also reproduced against the original committed place. Core stops at the existing crown energy assertion in `EnergyTests.lua:1369`.
+
 ## 15 December 2026 - Rebalance Rebirth Shop crop upgrades
 
 Sell Price adds 20% of base per rank, capped at +200% (10 ranks). Extra Yield adds one item per harvest, capped at 5 ranks, and uses the Extra Harvests token costs. Time upgrades retain their prior cost curve. Farm-specific rules apply to player and farmer sales and the shop preview.

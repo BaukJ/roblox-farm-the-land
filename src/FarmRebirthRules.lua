@@ -74,6 +74,7 @@ end
 
 function Rules.CropRequiredRebirths(crop,gates)
 	if not crop or not gates then return 0 end
+	if gates.ById and gates.ById[crop.Id]~=nil then return gates.ById[crop.Id] end
 	local gate=gates[crop.Category]
 	if not gate or not crop.Tier or crop.Tier<gate.StartTier then return 0 end
 	local offset=crop.Tier-gate.StartTier
