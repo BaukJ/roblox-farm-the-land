@@ -2145,8 +2145,10 @@ Farmers.MaxRank=Farmers.MaxSlots-1
 Farmers.MaxSupported=100
 Farmers.MaxSalaryRank=10
 Farmers.SalaryPeriod=5*60
-Farmers.MaxDiscountRank=5
-Farmers.DiscountCosts={5,10,20,40,80}
+Farmers.MaxDiscountRank=10
+Farmers.DiscountStep=5
+Farmers.DiscountVersion=2
+Farmers.DiscountCosts={5,10,20,40,80,160,320,640,1280,2560}
 Farmers.SalaryReductionCosts={5,10,20,40,80,160,320,640,1280,2560}
 
 -- Rebirth Tokens for the next slot: tripling for the first six slots, then five times dearer each time
@@ -2158,11 +2160,19 @@ end
 
 function Farmers.HireCost(offer,hired,rank)
 	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxDiscountRank)
-	return math.floor(offer.Price*(hired+1)*(Farmers.MaxDiscountRank-rank)/Farmers.MaxDiscountRank)
+	return math.floor(offer.Price*(hired+1)*(100-Farmers.DiscountStep*rank)/100)
 end
 
 function Farmers.DiscountCost(rank)
 	return Farmers.DiscountCosts[rank+1]
+end
+
+-- Preserve the old 20% discount up to the new cap and refund unused ranks.
+function Farmers.MigrateDiscount(rank)
+	rank=math.clamp(math.floor(tonumber(rank) or 0),0,5)
+	local refund=rank&gt;=3 and 10 or 0
+	for index=4,rank do refund+=Farmers.DiscountCosts[index] end
+	return math.min(Farmers.MaxDiscountRank,rank*4),refund
 end
 
 function Farmers.Salary(offer,rank)
@@ -12565,7 +12575,7 @@ local function newData()
 		EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,
 		SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,
 		StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,GlobalSaleRank=0,BuyStallRank=0,
-		FarmerRank=0,FarmerSalaryRank=0,FarmerDiscountRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,
+		FarmerRank=0,FarmerSalaryRank=0,FarmerDiscountRank=0,FarmerDiscountVersion=FarmerCatalog.DiscountVersion,FarmerPreference=FarmerCropPriority.DefaultPreference,
 		Farmers={},FarmerPlots={},FarmerSales={},
 	}
 end
@@ -12879,6 +12889,12 @@ local function read(p)
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	data.FarmerSalaryRank=math.clamp(math.floor(tonumber(data.FarmerSalaryRank) or 0),0,FarmerCatalog.MaxSalaryRank)
+	if data.FarmerDiscountVersion~=FarmerCatalog.DiscountVersion then
+		local rank,refund=FarmerCatalog.MigrateDiscount(data.FarmerDiscountRank)
+		data.FarmerDiscountRank=rank
+		data.Tokens+=refund
+		data.FarmerDiscountVersion=FarmerCatalog.DiscountVersion
+	end
 	data.FarmerDiscountRank=math.clamp(math.floor(tonumber(data.FarmerDiscountRank) or 0),0,FarmerCatalog.MaxDiscountRank)
 	for id,owned in data.Farmers do
 		local count=owned==true and 1 or owned
@@ -14351,14 +14367,14 @@ function Farms.BuyFarmerDiscount(p)
 	local data=runtime.Data
 	if data.Rebirths&lt;1 then return &quot;Rebirth once to unlock Farmers.&quot; end
 	local rank=data.FarmerDiscountRank
-	if rank&gt;=FarmerCatalog.MaxDiscountRank then return &quot;Farmer prices are already free.&quot; end
+	if rank&gt;=FarmerCatalog.MaxDiscountRank then return &quot;Farmer prices are already halved.&quot; end
 	local cost=FarmerCatalog.DiscountCost(rank)
 	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
 	data.Tokens-=cost
 	data.FarmerDiscountRank+=1
 	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;FarmerDiscount&quot;,&quot;Farmers&quot;,&quot;FarmerDiscount&quot;,data.FarmerDiscountRank)
 	setState(p,runtime)
-	return &quot;Farmer purchase price reduced by 20%.&quot;
+	return &quot;Farmer purchase price reduced by 5%.&quot;
 end
 
 function Farms.AssignFarmer(p,targetId,desiredState)
@@ -21600,7 +21616,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if message==&quot;Farmer salary reduced by 5%.&quot; then task.spawn(Profiles.Save,player,false) end
  elseif category==&quot;FarmFarmerDiscount&quot; then
   message=Farm.BuyFarmerDiscount(player)
-  if message==&quot;Farmer purchase price reduced by 20%.&quot; then task.spawn(Profiles.Save,player,false) end
+  if message==&quot;Farmer purchase price reduced by 5%.&quot; then task.spawn(Profiles.Save,player,false) end
  elseif category==&quot;FarmFarmerPreference&quot; then
   local changed
   message,changed=Farm.SetFarmerPreference(player,id)
@@ -32092,7 +32108,7 @@ render=function()
 		end,3)
 		local discountRank=player:GetAttribute(&quot;FarmerDiscountRank&quot;) or 0
 		local discountCost=discountRank&lt;Farmers.MaxDiscountRank and Farmers.DiscountCost(discountRank) or nil
-		local discountDetail=not rebirths and &quot;Rebirth once to unlock&quot; or not discountCost and &quot;Maximum: 100% off&quot; or ((discountRank*20)..&quot;% off → &quot;..((discountRank+1)*20)..&quot;% off • &quot;..discountCost..&quot; tokens&quot;)
+		local discountDetail=not rebirths and &quot;Rebirth once to unlock&quot; or not discountCost and &quot;Maximum: 50% off&quot; or ((discountRank*Farmers.DiscountStep)..&quot;% off → &quot;..((discountRank+1)*Farmers.DiscountStep)..&quot;% off • &quot;..discountCost..&quot; tokens&quot;)
 		upgradeCard(grid,&quot;FarmerDiscount&quot;,&quot;◉&quot;,&quot;Farmer price reduction&quot;,discountDetail,rebirths and discountCost~=nil and balance&gt;=discountCost,function()
 			Shared.ShopRequest:FireServer(&quot;FarmFarmerDiscount&quot;)
 		end,2)

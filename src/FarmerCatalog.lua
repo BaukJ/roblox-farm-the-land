@@ -18,8 +18,10 @@ Farmers.MaxRank=Farmers.MaxSlots-1
 Farmers.MaxSupported=100
 Farmers.MaxSalaryRank=10
 Farmers.SalaryPeriod=5*60
-Farmers.MaxDiscountRank=5
-Farmers.DiscountCosts={5,10,20,40,80}
+Farmers.MaxDiscountRank=10
+Farmers.DiscountStep=5
+Farmers.DiscountVersion=2
+Farmers.DiscountCosts={5,10,20,40,80,160,320,640,1280,2560}
 Farmers.SalaryReductionCosts={5,10,20,40,80,160,320,640,1280,2560}
 
 -- Rebirth Tokens for the next slot: tripling for the first six slots, then five times dearer each time
@@ -31,11 +33,19 @@ end
 
 function Farmers.HireCost(offer,hired,rank)
 	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxDiscountRank)
-	return math.floor(offer.Price*(hired+1)*(Farmers.MaxDiscountRank-rank)/Farmers.MaxDiscountRank)
+	return math.floor(offer.Price*(hired+1)*(100-Farmers.DiscountStep*rank)/100)
 end
 
 function Farmers.DiscountCost(rank)
 	return Farmers.DiscountCosts[rank+1]
+end
+
+-- Preserve the old 20% discount up to the new cap and refund unused ranks.
+function Farmers.MigrateDiscount(rank)
+	rank=math.clamp(math.floor(tonumber(rank) or 0),0,5)
+	local refund=rank>=3 and 10 or 0
+	for index=4,rank do refund+=Farmers.DiscountCosts[index] end
+	return math.min(Farmers.MaxDiscountRank,rank*4),refund
 end
 
 function Farmers.Salary(offer,rank)

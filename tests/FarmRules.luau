@@ -153,8 +153,8 @@ local expectedFarmerPrices={25000,200000,1500000,12500000,100000000,800000000}
 local expectedSalaries={5000,40000,300000,2500000,20000000,160000000}
 for i,worker in Farmers.Order do
 	assert(worker.Price==expectedFarmerPrices[i],"farmer price "..worker.Id)
-	for rank=0,5 do
-		assert(Farmers.HireCost(worker,2,rank)==math.floor(worker.Price*3*(5-rank)/5),"farmer discount "..worker.Id)
+	for rank=0,10 do
+		assert(Farmers.HireCost(worker,2,rank)==math.floor(worker.Price*3*(20-rank)/20),"farmer discount "..worker.Id)
 	end
 	assert(Farmers.Salary(worker,0)==expectedSalaries[i] and Farmers.Salary(worker,10)==expectedSalaries[i]/2,"farmer salary "..worker.Id)
 	if i>1 then
@@ -163,7 +163,11 @@ for i,worker in Farmers.Order do
 		assert(Farmers.SlotCost(i-1)>Farmers.SlotCost(i-2))
 	end
 end
-assert(Farmers.DiscountCost(0)==5 and Farmers.DiscountCost(4)==80 and Farmers.DiscountCost(5)==nil)
+assert(Farmers.DiscountCost(0)==5 and Farmers.DiscountCost(9)==2560 and Farmers.DiscountCost(10)==nil)
+for oldRank=0,5 do
+	local rank,refund=Farmers.MigrateDiscount(oldRank)
+	assert(rank==math.min(10,oldRank*4) and refund==({0,0,0,10,50,130})[oldRank+1],"discount migration")
+end
 assert(Farmers.SalaryReductionCost(0)==5 and Farmers.SalaryReductionCost(9)==2560 and Farmers.SalaryReductionCost(10)==nil)
 assert(Farmers.TotalSalary({Hand=2},0)==10000 and Farmers.TotalSalary({Hand=2},10)==5000)
 -- Twenty slots, each dearer than the last, the step growing after the sixth.

@@ -86,7 +86,7 @@ local function newData()
 		EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,
 		SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,
 		StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,GlobalSaleRank=0,BuyStallRank=0,
-		FarmerRank=0,FarmerSalaryRank=0,FarmerDiscountRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,
+		FarmerRank=0,FarmerSalaryRank=0,FarmerDiscountRank=0,FarmerDiscountVersion=FarmerCatalog.DiscountVersion,FarmerPreference=FarmerCropPriority.DefaultPreference,
 		Farmers={},FarmerPlots={},FarmerSales={},
 	}
 end
@@ -400,6 +400,12 @@ local function read(p)
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	data.FarmerSalaryRank=math.clamp(math.floor(tonumber(data.FarmerSalaryRank) or 0),0,FarmerCatalog.MaxSalaryRank)
+	if data.FarmerDiscountVersion~=FarmerCatalog.DiscountVersion then
+		local rank,refund=FarmerCatalog.MigrateDiscount(data.FarmerDiscountRank)
+		data.FarmerDiscountRank=rank
+		data.Tokens+=refund
+		data.FarmerDiscountVersion=FarmerCatalog.DiscountVersion
+	end
 	data.FarmerDiscountRank=math.clamp(math.floor(tonumber(data.FarmerDiscountRank) or 0),0,FarmerCatalog.MaxDiscountRank)
 	for id,owned in data.Farmers do
 		local count=owned==true and 1 or owned
@@ -1872,14 +1878,14 @@ function Farms.BuyFarmerDiscount(p)
 	local data=runtime.Data
 	if data.Rebirths<1 then return "Rebirth once to unlock Farmers." end
 	local rank=data.FarmerDiscountRank
-	if rank>=FarmerCatalog.MaxDiscountRank then return "Farmer prices are already free." end
+	if rank>=FarmerCatalog.MaxDiscountRank then return "Farmer prices are already halved." end
 	local cost=FarmerCatalog.DiscountCost(rank)
 	if data.Tokens<cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.FarmerDiscountRank+=1
 	FarmAnalytics.SpendRebirthTokens(p,data,cost,"FarmerDiscount","Farmers","FarmerDiscount",data.FarmerDiscountRank)
 	setState(p,runtime)
-	return "Farmer purchase price reduced by 20%."
+	return "Farmer purchase price reduced by 5%."
 end
 
 function Farms.AssignFarmer(p,targetId,desiredState)

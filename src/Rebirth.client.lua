@@ -511,7 +511,7 @@ render=function()
 		end,3)
 		local discountRank=player:GetAttribute("FarmerDiscountRank") or 0
 		local discountCost=discountRank<Farmers.MaxDiscountRank and Farmers.DiscountCost(discountRank) or nil
-		local discountDetail=not rebirths and "Rebirth once to unlock" or not discountCost and "Maximum: 100% off" or ((discountRank*20).."% off → "..((discountRank+1)*20).."% off • "..discountCost.." tokens")
+		local discountDetail=not rebirths and "Rebirth once to unlock" or not discountCost and "Maximum: 50% off" or ((discountRank*Farmers.DiscountStep).."% off → "..((discountRank+1)*Farmers.DiscountStep).."% off • "..discountCost.." tokens")
 		upgradeCard(grid,"FarmerDiscount","◉","Farmer price reduction",discountDetail,rebirths and discountCost~=nil and balance>=discountCost,function()
 			Shared.ShopRequest:FireServer("FarmFarmerDiscount")
 		end,2)
