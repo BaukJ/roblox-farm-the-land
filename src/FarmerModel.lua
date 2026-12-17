@@ -108,6 +108,56 @@ function Farmers.Carry(rig,carrying,count)
 	return true
 end
 
+-- A small tied harvest sack for the Rebirth Shop.
+function Farmers.BagPreview(parent)
+	local view=Instance.new("ViewportFrame")
+	view.Name="HarvestBagIcon"
+	view.BackgroundTransparency=1
+	view.Ambient=Color3.fromHex("E9DDC8")
+	view.LightColor=Color3.fromHex("FFF8E8")
+	view.LightDirection=Vector3.new(-1,-1,2)
+	local model=Instance.new("Model",view)
+	local function piece(size,frame,color,shape)
+		local p=Instance.new("Part")
+		p.Size=size;p.CFrame=frame;p.Color=Color3.fromHex(color)
+		p.Shape=shape or Enum.PartType.Ball
+		p.Material=Enum.Material.SmoothPlastic
+		p.Anchored=true;p.Parent=model
+		return p
+	end
+	local function link(a,b,width,color)
+		return piece(Vector3.new(width,width,(b-a).Magnitude),
+			CFrame.lookAt((a+b)/2,b),color,Enum.PartType.Block)
+	end
+	piece(Vector3.new(1.42,1.38,1.08),CFrame.new(0,.76,0),"B98A48")
+	piece(Vector3.new(1.25,.72,.97),CFrame.new(0,1.24,0),"C69A55")
+	piece(Vector3.new(.68,.56,.62),CFrame.new(0,1.56,0),"A7783D")
+	piece(Vector3.new(.8,.34,.66),CFrame.new(0,1.8,0),"D2A962")
+	-- Twine around the neck and two loose ends.
+	for i=0,15 do
+		local a=i*math.pi/8
+		local b=(i+1)*math.pi/8
+		link(Vector3.new(.33*math.cos(a),1.58,.3*math.sin(a)),
+			Vector3.new(.33*math.cos(b),1.58,.3*math.sin(b)),.09,"704B27")
+	end
+	link(Vector3.new(0,1.58,-.3),Vector3.new(-.23,1.3,-.48),.075,"704B27")
+	link(Vector3.new(0,1.58,-.3),Vector3.new(.22,1.37,-.47),.075,"704B27")
+	-- A wheat sprig stitched onto the front.
+	link(Vector3.new(-.12,.39,-.51),Vector3.new(.08,1.14,-.51),.045,"76512A")
+	for i=0,2 do
+		for _,side in {-1,1} do
+			local frame=CFrame.new(side*.13,.67+i*.17,-.53)*CFrame.Angles(0,0,side*-.65)
+			piece(Vector3.new(.12,.25,.08),frame,"F0CE79")
+		end
+	end
+	local camera=Instance.new("Camera",view)
+	camera.CFrame=CFrame.lookAt(Vector3.new(2.1,1.85,-4.5),Vector3.new(0,.98,0))
+	camera.FieldOfView=26
+	view.CurrentCamera=camera
+	view.Parent=parent
+	return view
+end
+
 function Farmers.Pose(rig,frame,phase,gait,carrying)
 	local previous=rig.LastPose
 	if previous and previous.Frame==frame and previous.Phase==phase and previous.Gait==gait and previous.Carrying==carrying then return false end

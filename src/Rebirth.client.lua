@@ -364,6 +364,10 @@ local function upgradeCard(grid,name,icon,heading,detail,affordable,activate,ord
 		local preview=FarmerModel.Portrait(button,farmer)
 		preview.Size=UDim2.fromOffset(66,60)
 		preview.Position=UDim2.new(.5,-33,0,3)
+	elseif icon=="HarvestBag" then
+		local preview=FarmerModel.BagPreview(button)
+		preview.Size=UDim2.fromOffset(66,60)
+		preview.Position=UDim2.new(.5,-33,0,3)
 	elseif icon=="FarmFarmer" or icon=="FarmSeedSack" then
 		local preview=UI.Preview(button,icon)
 		preview.Size=UDim2.fromOffset(66,60)
@@ -529,7 +533,7 @@ render=function()
 			local heading=kind=="Discount" and "Price reduction" or kind=="Salary" and "Salary reduction" or "Harvest bag"
 			local detail=kind=="Bag" and ("Size "..(rank+1).."/5") or (rank*5).."% reduction"
 			detail=detail..(cost and ("\n"..cost.." tokens") or "\nMaximum")
-			upgradeCard(grid,"Farmer"..kind,kind=="Bag" and "▣" or "◉",heading,detail,cost~=nil and balance>=cost,function()
+			upgradeCard(grid,"Farmer"..kind,kind=="Bag" and "HarvestBag" or "◉",heading,detail,cost~=nil and balance>=cost,function()
 				Shared.ShopRequest:FireServer("FarmFarmerUpgrade",offer.Id,kind)
 			end,index)
 		end
