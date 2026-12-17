@@ -1,3 +1,9 @@
+## 17 December 2026 - Adjust early bush planting costs
+
+Blueberry unlocks for 1,000 and costs 400 to plant. Raspberry, Boysenberry, Blackberry and Gooseberry planting costs are 1,200, 2,200, 8,000 and 16,000. These five recover their planting cost on the second base harvest. Later bushes retain their longer payback periods. Unlocks and sale prices otherwise stay unchanged.
+
+Farm and Core suites and a place build pass. Studio Edit contains the updated Blueberry and Raspberry configuration. Existing local map edits were preserved. No publication or Play-mode verification was performed.
+
 ## 16 December 2026 - Extend bush and tree timers
 
 Bushes and trees now take twice their catalog grow time and 120% of their catalog ripen time, rounded up to seconds. Prices, grain timings and existing saved deadlines are unchanged. Base profit rates rise within each crop category, with some dips between categories. Offline crops can ripen once and await collection.

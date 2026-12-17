@@ -7,6 +7,8 @@ env.script={Parent={FindFirstChild=function(_,name) return name=='FarmCatalog' a
 env.require=function(target) if target==module then return catalog end return require(target) end
 local config=setfenv(assert(loadstring(sourcePath.ConfigText(),'=FarmConfig')),env)()
 
+local earlyBushPrices={Blueberry={1000,400},Raspberry={2670,1200},Boysenberry={4740,2200},
+	Blackberry={28200,8000},Gooseberry={53100,16000}}
 for _,category in {'Bushes','Saplings'} do
 	for _,crop in catalog.Order[category] do
 		local prices=assert(config.FarmPerennialPrices[crop.Id])
@@ -16,6 +18,12 @@ for _,category in {'Bushes','Saplings'} do
 		local net=crop.UnitPrice*crop.Yield*crop.Harvests-crop.Price
 		assert(crop.Price>0 and net>0,'Base planting must be profitable: '..crop.Id)
 		assert(net/crop.Price>=.0999,'Base return on planting cost: '..crop.Id)
+		local expected=earlyBushPrices[crop.Id]
+		if expected then
+			local first=crop.UnitPrice*crop.Yield
+			assert(crop.UnlockPrice==expected[1] and crop.Price==expected[2],crop.Id)
+			assert(first<crop.Price and 2*first>crop.Price,'Second harvest pays back planting: '..crop.Id)
+		end
 	end
 end
 print('PASS: perennial yields, harvest counts and positive base returns')

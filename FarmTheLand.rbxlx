@@ -1044,11 +1044,11 @@ local farm={
  FarmPerennialTiming={GrowPercent=200,HarvestPercent=120},
  FarmPerennialPrices={
   -- Bushes
-  Blueberry={Buy=500,Plant=100,Sell=125,LegacySell=910},
-  Raspberry={Buy=2670,Plant=534,Sell=385,LegacySell=3200},
-  Boysenberry={Buy=4740,Plant=948,Sell=708,LegacySell=12461},
-  Blackberry={Buy=28200,Plant=5640,Sell=2620,LegacySell=85199},
-  Gooseberry={Buy=53100,Plant=10600,Sell=5110,LegacySell=188509},
+  Blueberry={Buy=1000,Plant=400,Sell=125,LegacySell=910},
+  Raspberry={Buy=2670,Plant=1200,Sell=385,LegacySell=3200},
+  Boysenberry={Buy=4740,Plant=2200,Sell=708,LegacySell=12461},
+  Blackberry={Buy=28200,Plant=8000,Sell=2620,LegacySell=85199},
+  Gooseberry={Buy=53100,Plant=16000,Sell=5110,LegacySell=188509},
   Blackcurrant={Buy=1.37e6,Plant=274000,Sell=39200,LegacySell=1951530},
   Redcurrant={Buy=1.00e7,Plant=2.00e6,Sell=204000,LegacySell=8927512},
   Salmonberry={Buy=7.83e7,Plant=1.57e7,Sell=1.32e6,LegacySell=30622546},
