@@ -2143,9 +2143,10 @@ Farmers.MaxRank=Farmers.MaxSlots-1
 -- Runtime/save structure support is intentionally independent of progression.
 -- Raising MaxSlots still requires an explicit economy/UI decision.
 Farmers.MaxSupported=100
-Farmers.MaxSalaryRank=10
-Farmers.SalaryPeriod=5*60
-Farmers.SalaryReductionCosts={5,10,20,40,80,160,320,640,1280,2560}
+Farmers.MaxDiscountRank=5
+Farmers.DiscountCosts={5,10,20,40,80}
+-- Original costs allow a one-time refund of retired salary upgrades.
+Farmers.LegacySalaryCosts={5,10,20,40,80,160,320,640,1280,2560}
 
 -- Rebirth Tokens for the next slot: tripling for the first six slots, then five times dearer each time
 -- (3, 9, 27, 81, 243, then 1,215 ... about 1.5 trillion for the twentieth).
@@ -2154,25 +2155,21 @@ function Farmers.SlotCost(rank)
 	return 243*5^(rank-4)
 end
 
-function Farmers.HireCost(offer,hired)
-	return offer.Price*(hired+1)
+function Farmers.HireCost(offer,hired,rank)
+	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxDiscountRank)
+	return math.floor(offer.Price*(hired+1)*(Farmers.MaxDiscountRank-rank)/Farmers.MaxDiscountRank)
 end
 
-function Farmers.Salary(offer,rank)
-	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxSalaryRank)
-	return math.floor(offer.Price*(100-5*rank)/500)
+function Farmers.DiscountCost(rank)
+	return Farmers.DiscountCosts[rank+1]
 end
 
-function Farmers.TotalSalary(owned,rank)
-	local total=0
-	for _,offer in Farmers.Order do
-		total+=Farmers.Salary(offer,rank)*(owned[offer.Id] or 0)
+function Farmers.LegacySalaryRefund(rank)
+	local refund=0
+	for index=1,math.clamp(math.floor(tonumber(rank) or 0),0,#Farmers.LegacySalaryCosts) do
+		refund+=Farmers.LegacySalaryCosts[index]
 	end
-	return total
-end
-
-function Farmers.SalaryReductionCost(rank)
-	return Farmers.SalaryReductionCosts[rank+1]
+	return refund
 end
 
 function Farmers.Count(owned)
@@ -3262,16 +3259,6 @@ local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
 local Tutorial=require(Shared.FarmTutorial)
 local View={}
-local farmerSalaryRefresh
-local localPlayer=game:GetService(&quot;Players&quot;).LocalPlayer
-if localPlayer then
-	localPlayer:GetAttributeChangedSignal(&quot;FarmerSalary&quot;):Connect(function()
-		if farmerSalaryRefresh then farmerSalaryRefresh() end
-	end)
-	localPlayer:GetAttributeChangedSignal(&quot;FarmerSalaryDueAt&quot;):Connect(function()
-		if farmerSalaryRefresh then farmerSalaryRefresh() end
-	end)
-end
 View.CategoryIcons={Grains=&quot;FarmSeedSack&quot;,Bushes=&quot;FarmBush&quot;,Saplings=&quot;FarmTree&quot;,Farmers=&quot;FarmFarmer&quot;,Clearing=&quot;FarmClearingTool&quot;}
 local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Bushes=&quot;Bushes&quot;,Saplings=&quot;Saplings&quot;,Clearing=&quot;Clearing&quot;}
 
@@ -3840,45 +3827,10 @@ function View.Jingles(context)
 end
 
 function View.Farmers(body,player,send,watch)
-	local salaryRefreshers={}
-	farmerSalaryRefresh=function()
-		for _,refresh in salaryRefreshers do refresh() end
-	end
-	local function watchSalary(refresh)
-		table.insert(salaryRefreshers,refresh)
-		watch(refresh)
-	end
 	local function caption(text,height)
 		local row=UI.Row(body,height)
 		return UI.Text(row,text,UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
 	end
-	local salaryRow=UI.Row(body,34)
-	salaryRow.Name=&quot;CurrentSalary&quot;
-	salaryRow.ClipsDescendants=true
-	local salaryFill=Instance.new(&quot;Frame&quot;)
-	salaryFill.Name=&quot;NextSalaryProgress&quot;
-	salaryFill.Size=UDim2.fromScale(0,1)
-	salaryFill.BackgroundColor3=Color3.fromHex(&quot;416B49&quot;)
-	salaryFill.BackgroundTransparency=.65
-	salaryFill.BorderSizePixel=0
-	salaryFill.ZIndex=salaryRow.ZIndex+1
-	salaryFill.Parent=salaryRow
-	Instance.new(&quot;UICorner&quot;,salaryFill).CornerRadius=UDim.new(0,7)
-	local currentSalary=UI.Text(salaryRow,&quot;&quot;,UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
-	currentSalary.ZIndex=salaryFill.ZIndex+1
-	local function refreshSalary()
-		currentSalary.Text=&quot;Current salary: ◉ &quot;..Catalog.FormatCoins(player:GetAttribute(&quot;FarmerSalary&quot;) or 0)..&quot; / 5 minutes&quot;
-		local dueAt=player:GetAttribute(&quot;FarmerSalaryDueAt&quot;)
-		local remaining=dueAt and math.clamp((dueAt-workspace:GetServerTimeNow())/Farmers.SalaryPeriod,0,1) or 0
-		salaryFill.Size=UDim2.new(remaining,0,1,0)
-	end
-	watchSalary(refreshSalary)
-	task.spawn(function()
-		while currentSalary.Parent do
-			refreshSalary()
-			task.wait(.25)
-		end
-	end)
 	if (player:GetAttribute(&quot;Rebirths&quot;) or 0)&lt;1 then
 		caption(&quot;Rebirth once to unlock Farmers.&quot;,64)
 		return
@@ -3947,14 +3899,13 @@ function View.Farmers(body,player,send,watch)
 		hire.TextSize=11
 		local refreshOffer=function()
 			local hired=player:GetAttribute(&quot;FarmerOwned_&quot;..offer.Id) or 0
-			local price=Farmers.HireCost(offer,hired)
-			local salary=Farmers.Salary(offer,player:GetAttribute(&quot;FarmerSalaryRank&quot;) or 0)
+			local price=Farmers.HireCost(offer,hired,player:GetAttribute(&quot;FarmerDiscountRank&quot;) or 0)
 			local count=player:GetAttribute(&quot;FarmersHired&quot;) or 0
 			local hasSlot=count&lt;1+rank
 			local canHire=unlocked and hasSlot and player.leaderstats.Cash.Value&gt;=price
 			local canFire=hired&gt;0
 			owned.Text=&quot;Hired\n&quot;..hired
-			hire.Text=not unlocked and (&quot;Rebirth &quot;..required..&quot; to unlock&quot;) or (&quot;Hire\n&quot;..coins(price)..&quot; + &quot;..coins(salary)..&quot; salary&quot;)
+			hire.Text=not unlocked and (&quot;Rebirth &quot;..required..&quot; to unlock&quot;) or (&quot;Hire\n&quot;..coins(price))
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
 			hire.BackgroundColor3=canHire and green or grey
@@ -3962,7 +3913,9 @@ function View.Farmers(body,player,send,watch)
 			fire.AutoButtonColor=canFire
 			fire.BackgroundColor3=canFire and red or grey
 		end
-		watchSalary(refreshOffer)
+		watch(refreshOffer)
+		local discountConnection=player:GetAttributeChangedSignal(&quot;FarmerDiscountRank&quot;):Connect(refreshOffer)
+		row.Destroying:Once(function() discountConnection:Disconnect() end)
 		local rebirthConnection=player:GetAttributeChangedSignal(&quot;Rebirths&quot;):Connect(function()
 			unlocked=(player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=required
 			refreshOffer()
@@ -3986,12 +3939,18 @@ function View.HighlightUpgrade(button,affordable)
 	rim.Enabled=affordable
 end
 
+function View.PadCardGrid(grid)
+	local padding=Instance.new(&quot;UIPadding&quot;,grid)
+	padding.PaddingLeft=UDim.new(0,7)
+	padding.PaddingRight=UDim.new(0,7)
+	padding.PaddingTop=UDim.new(0,8)
+	padding.PaddingBottom=UDim.new(0,8)
+end
+
 function View.CropBonuses(body,player,category,open)
 	local grid=UI.ShopGrid(body,146)
 	grid.LayoutOrder=#body:GetChildren()
-	local padding=Instance.new(&quot;UIPadding&quot;,grid)
-	padding.PaddingLeft=UDim.new(0,7)
-	padding.PaddingTop=UDim.new(0,8)
+	View.PadCardGrid(grid)
 	for _,crop in Catalog.Order[category] do
 		local tile=cropTile(grid,crop,&quot;FarmProduce&quot;,64,function() open(crop) end)
 		tile.Name=&quot;Bonus_&quot;..crop.Id
@@ -12491,7 +12450,7 @@ local Http = game:GetService(&quot;HttpService&quot;)
 local FarmAnalytics=require(script.Parent.FarmAnalytics)
 local Farms = {}
 local itemSpawnService
-for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmHarvestNoticeEvent&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmFarmerSalary&quot;,&quot;FarmFarmerDepleted&quot;,&quot;FarmWaterFX&quot;,&quot;FarmPlantFX&quot;,&quot;FarmCandyHarvest&quot;,&quot;FarmRockBreak&quot;} do
+for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmHarvestNoticeEvent&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmFarmerDepleted&quot;,&quot;FarmWaterFX&quot;,&quot;FarmPlantFX&quot;,&quot;FarmCandyHarvest&quot;,&quot;FarmRockBreak&quot;} do
 	if not Shared:FindFirstChild(name) then
 		local remote=Instance.new(&quot;RemoteEvent&quot;)
 		remote.Name=name
@@ -12500,7 +12459,6 @@ for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmHarvestNoticeEvent&quot;,&quo
 end
 local farmerSale=Shared.FarmFarmerSale
 local farmHarvestNotice=Shared.FarmHarvestNoticeEvent
-local farmerSalary=Shared.FarmFarmerSalary
 local farmerDepleted=Shared.FarmFarmerDepleted
 local active = {}
 local farmerCategories={Grains=true,Bushes=true,Saplings=true}
@@ -12525,7 +12483,7 @@ local function harvestNames(crop)
 end
 
 local function newData()
-	return {CropUpgradeVersion=1,Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},CropUnlocks={},LegacySeeds={},LegacyProduce={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerSalaryRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {CropUpgradeVersion=1,Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},CropUnlocks={},LegacySeeds={},LegacyProduce={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerDiscountRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -12700,14 +12658,11 @@ local function setState(p, runtime)
 	if previousEarned~=data.AllTimeEarned or p:GetAttribute(&quot;FarmTips&quot;)==nil then syncTips(p,data) end
 	require(script.Parent.FarmLeaderboard).Update(p,data.RebirthEarned,data.AllTimeEarned)
 	p:SetAttribute(&quot;FarmerRank&quot;,data.FarmerRank)
-	p:SetAttribute(&quot;FarmerSalaryRank&quot;,data.FarmerSalaryRank)
+	p:SetAttribute(&quot;FarmerDiscountRank&quot;,data.FarmerDiscountRank)
 	p:SetAttribute(&quot;RebirthStartingCoinsRank&quot;,data.StartingCoinsRank)
 	p:SetAttribute(&quot;GlobalGrowSpeedRank&quot;,data.GlobalGrowSpeedRank)
 	p:SetAttribute(&quot;GlobalHarvestSpeedRank&quot;,data.GlobalHarvestSpeedRank)
-	p:SetAttribute(&quot;FarmerSalary&quot;,FarmerCatalog.TotalSalary(data.Farmers,data.FarmerSalaryRank))
 	p:SetAttribute(&quot;FarmerPreference&quot;,data.FarmerPreference)
-	p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,runtime.NextSalaryAt)
-	p:SetAttribute(&quot;FarmersOnStrike&quot;,runtime.FarmerStrike==true)
 	for _,worker in FarmerCatalog.Order do
 		p:SetAttribute(&quot;FarmerOwned_&quot;..worker.Id,data.Farmers[worker.Id] or 0)
 	end
@@ -12851,7 +12806,12 @@ local function read(p)
 	data.ExtraPlots=extras
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
-	data.FarmerSalaryRank=math.clamp(math.floor(tonumber(data.FarmerSalaryRank) or 0),0,FarmerCatalog.MaxSalaryRank)
+	-- Refund retired salary upgrades once so players can choose new upgrades.
+	if data.FarmerSalaryRank~=nil then
+		data.Tokens=(data.Tokens or 0)+FarmerCatalog.LegacySalaryRefund(data.FarmerSalaryRank)
+		data.FarmerSalaryRank=nil
+	end
+	data.FarmerDiscountRank=math.clamp(math.floor(tonumber(data.FarmerDiscountRank) or 0),0,FarmerCatalog.MaxDiscountRank)
 	for id,owned in data.Farmers do
 		local count=owned==true and 1 or owned
 		if FarmerCatalog.ById[id] and data.Rebirths&gt;0 and Rules.Integer(count,FarmerCatalog.MaxSupported) and count&gt;0 then
@@ -12987,7 +12947,7 @@ end
 
 local function refreshCropWake(runtime)
 	local head=runtime.FarmerCropQueue:Peek()
-	if head and next(runtime.Data.Farmers) and not runtime.FarmerStrike then scheduleWake(runtime,math.max(head.At,workspace:GetServerTimeNow()))
+	if head and next(runtime.Data.Farmers) then scheduleWake(runtime,math.max(head.At,workspace:GetServerTimeNow()))
 	else scheduleWake(runtime,nil) end
 end
 
@@ -13043,7 +13003,6 @@ local function clear(runtime)
 	table.clear(runtime.Drops)
 	table.clear(runtime.Occupied)
 	WorkerEvents:Remove(workerEventKey(&quot;Wake&quot;,runtime))
-	WorkerEvents:Remove(workerEventKey(&quot;Salary&quot;,runtime))
 	if runtime.FarmerCropQueue then runtime.FarmerCropQueue:Clear() end
 	table.clear(runtime.ReservedPlots)
 end
@@ -13213,7 +13172,7 @@ function Farms.Bind(p,folder,map)
 			p:SetAttribute(entry[1]..&quot;Bonus_&quot;..id,rank)
 		end
 	end
-	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},NextSalaryAt=nil,FarmerStrike=false,
+	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},
 		ReservedPlots={},FarmerCropQueue=WorkerQueue.new(),WorkerRoster=nil,WorkerPathCache={}}
 	runtime.ScheduleWorker=function(id,at,revision)
 		local key=workerEventKey(&quot;Arrival&quot;,runtime,id)
@@ -13227,23 +13186,11 @@ function Farms.Bind(p,folder,map)
 	runtime.CancelWorker=function(id) WorkerEvents:Remove(workerEventKey(&quot;Arrival&quot;,runtime,id)) end
 	runtime.CancelWorkerPause=function(id) WorkerEvents:Remove(workerEventKey(&quot;Pause&quot;,runtime,id)) end
 	runtime.ScheduleWake=function(at) scheduleWake(runtime,at) end
-	runtime.ScheduleSalary=function(at)
-		local key=workerEventKey(&quot;Salary&quot;,runtime)
-		if at then WorkerEvents:Set(key,at,{Kind=&quot;Salary&quot;,Runtime=runtime}) else WorkerEvents:Remove(key) end
-	end
 	runtime.ReleaseFarmerPlot=function(id,workerId)
 		if runtime.ReservedPlots[id]~=workerId then return false end
 		runtime.ReservedPlots[id]=nil
 		syncFarmerCrop(runtime,id)
 		return true
-	end
-	local cash=p:FindFirstChild(&quot;leaderstats&quot;) and p.leaderstats:FindFirstChild(&quot;Cash&quot;)
-	if cash then
-		runtime.CashConnection=cash:GetPropertyChangedSignal(&quot;Value&quot;):Connect(function()
-			if active[p]==runtime and runtime.FarmerStrike and cash.Value&gt;=FarmerCatalog.TotalSalary(runtime.Data.Farmers,runtime.Data.FarmerSalaryRank) then
-				runtime.ScheduleSalary(workspace:GetServerTimeNow())
-			end
-		end)
 	end
 	Codec.SetPrivateSection(p,&quot;FarmSave&quot;,data)
 	active[p]=runtime
@@ -13314,9 +13261,6 @@ function Farms.Bind(p,folder,map)
 	end
 	if next(data.Farmers) then
 		local now=workspace:GetServerTimeNow()
-		runtime.NextSalaryAt=now+FarmerCatalog.SalaryPeriod
-		p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,runtime.NextSalaryAt)
-		runtime.ScheduleSalary(runtime.NextSalaryAt)
 		scheduleWake(runtime,now)
 	end
 	p:SetAttribute(&quot;FarmSlot&quot;,folder.Name)
@@ -13347,9 +13291,7 @@ function Farms.Release(p)
 	resetPlotAppearance(runtime,true)
 	clear(runtime)
 	WorkerEvents:Remove(workerEventKey(&quot;Wake&quot;,runtime))
-	WorkerEvents:Remove(workerEventKey(&quot;Salary&quot;,runtime))
 	runtime.FarmerCropQueue:Clear()
-	if runtime.CashConnection then runtime.CashConnection:Disconnect();runtime.CashConnection=nil end
 	FarmView.Release(p,runtime.Folder)
 	active[p]=nil
 	FarmAnalytics.Cleanup(p)
@@ -14236,15 +14178,13 @@ function Farms.BuyFarmer(p,id)
 	if data.Rebirths&lt;requiredRebirths then return &quot;Requires &quot;..requiredRebirths..&quot; rebirths.&quot; end
 	if FarmerCatalog.Count(data.Farmers)&gt;=1+data.FarmerRank then return &quot;You need an open farmer slot.&quot; end
 	local hired=data.Farmers[id] or 0
-	local price=FarmerCatalog.HireCost(offer,hired)
+	local price=FarmerCatalog.HireCost(offer,hired,data.FarmerDiscountRank)
 	local cash=p.leaderstats.Cash
 	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
 	local firstFarmer=FarmerCatalog.Count(data.Farmers)==0
 	cash.Value-=price
 	data.Farmers[id]=hired+1
-	if firstFarmer then runtime.NextSalaryAt=workspace:GetServerTimeNow()+FarmerCatalog.SalaryPeriod end
 	Workers.InvalidateRoster(runtime)
-	if firstFarmer then runtime.ScheduleSalary(runtime.NextSalaryAt) end
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
 	setState(p,runtime)
 	return offer.Name..&quot; hired.&quot;,firstFarmer
@@ -14263,12 +14203,6 @@ function Farms.FireFarmer(p,id)
 	Workers.Remove(runtime,worker)
 	Workers.InvalidateRoster(runtime)
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
-	if FarmerCatalog.Count(data.Farmers)==0 then
-		runtime.NextSalaryAt=nil
-		runtime.FarmerStrike=false
-		p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,nil)
-		runtime.ScheduleSalary(nil)
-	end
 	setState(p,runtime)
 	return offer.Name..&quot; fired.&quot;
 end
@@ -14302,19 +14236,20 @@ function Farms.SetFarmerPreference(p,preference)
 	return preference==&quot;FirstReady&quot; and &quot;Farmers will choose the first ready crop.&quot; or &quot;Farmers will choose the highest-value crop.&quot;,true
 end
 
-function Farms.BuyFarmerSalary(p)
+function Farms.BuyFarmerDiscount(p)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
 	if data.Rebirths&lt;1 then return &quot;Rebirth once to unlock Farmers.&quot; end
-	if data.FarmerSalaryRank&gt;=FarmerCatalog.MaxSalaryRank then return &quot;Farmer salaries are already halved.&quot; end
-	local cost=FarmerCatalog.SalaryReductionCost(data.FarmerSalaryRank)
+	local rank=data.FarmerDiscountRank
+	if rank&gt;=FarmerCatalog.MaxDiscountRank then return &quot;Farmer prices are already free.&quot; end
+	local cost=FarmerCatalog.DiscountCost(rank)
 	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
 	data.Tokens-=cost
-	data.FarmerSalaryRank+=1
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;FarmerSalary&quot;,&quot;Farmers&quot;,&quot;FarmerSalary&quot;,data.FarmerSalaryRank)
+	data.FarmerDiscountRank+=1
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;FarmerDiscount&quot;,&quot;Farmers&quot;,&quot;FarmerDiscount&quot;,data.FarmerDiscountRank)
 	setState(p,runtime)
-	return &quot;Farmer salary reduced by 5%.&quot;
+	return &quot;Farmer purchase price reduced by 20%.&quot;
 end
 
 function Farms.AssignFarmer(p,targetId,desiredState)
@@ -14455,43 +14390,6 @@ farmerSell=function(runtime,farmerId)
 	return true
 end
 
-local function chargeFarmerSalary(p,runtime,now)
-	local data=runtime.Data
-	local salary=FarmerCatalog.TotalSalary(data.Farmers,data.FarmerSalaryRank)
-	if salary&lt;=0 then
-		runtime.NextSalaryAt=nil
-		runtime.FarmerStrike=false
-		p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,nil)
-		p:SetAttribute(&quot;FarmersOnStrike&quot;,false)
-		return false
-	end
-	if not runtime.FarmerStrike and not runtime.NextSalaryAt then
-		runtime.NextSalaryAt=now+FarmerCatalog.SalaryPeriod
-		p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,runtime.NextSalaryAt)
-	end
-	if not runtime.FarmerStrike and now&lt;runtime.NextSalaryAt then return false end
-	local cash=p.leaderstats.Cash
-	if cash.Value&lt;salary then
-		runtime.NextSalaryAt=nil
-		runtime.ScheduleSalary(nil)
-		p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,nil)
-		runtime.FarmerStrike=true
-		p:SetAttribute(&quot;FarmersOnStrike&quot;,true)
-		return true
-	end
-	cash.Value-=salary
-	runtime.NextSalaryAt=now+FarmerCatalog.SalaryPeriod
-	runtime.ScheduleSalary(runtime.NextSalaryAt)
-	p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,runtime.NextSalaryAt)
-	if runtime.FarmerStrike then
-		runtime.FarmerStrike=false
-		p:SetAttribute(&quot;FarmersOnStrike&quot;,false)
-	end
-	farmerSalary:FireClient(p,&quot;Paid&quot;,salary)
-	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return false
-end
-
 function Farms.StartWorkers()
 	if workerEventsStarted then return end
 	workerEventsStarted=true
@@ -14523,12 +14421,6 @@ function Farms.StartWorkers()
 				elseif event.Value.Kind==&quot;Wake&quot; then
 					workerEventMetrics.Wakes+=1
 					if next(runtime.Data.Farmers) then Workers.Wake(runtime,now,nextFarmerPlot,farmerHarvest,farmerSell,farmerTargetValid) end
-				elseif event.Value.Kind==&quot;Salary&quot; then
-					local striking=chargeFarmerSalary(p,runtime,now)
-					if next(runtime.Data.Farmers) then
-						Workers.Wake(runtime,now,nextFarmerPlot,farmerHarvest,farmerSell,farmerTargetValid)
-						if not striking and runtime.NextSalaryAt then runtime.ScheduleSalary(runtime.NextSalaryAt) end
-					end
 				end
 			end)
 			runtime.BatchState=false
@@ -14721,8 +14613,6 @@ function Farms.Reset(p)
 	runtime.Data=newData()
 	applyGateVisual(runtime,&quot;First&quot;)
 	applyGateVisual(runtime,&quot;Second&quot;)
-	runtime.NextSalaryAt=nil
-	runtime.FarmerStrike=false
 	showRocks(runtime)
 	refreshFrontier(runtime)
 	p:SetAttribute(&quot;FarmPaidCoins&quot;,0)
@@ -14775,8 +14665,6 @@ function Farms.Rebirth(p,doubleTokens)
 	table.clear(data.Farmers)
 	table.clear(data.FarmerPlots)
 	table.clear(data.FarmerSales)
-	runtime.NextSalaryAt=nil
-	runtime.FarmerStrike=false
 	Sprint.Reset(p)
 	local character=p.Character
 	local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
@@ -16240,25 +16128,6 @@ end
 
 function Workers.Wake(runtime,now,find,harvest,sell,targetValid)
 	if not runtime.Map:FindFirstChild(&quot;FarmerHub&quot;) then return end
-	if runtime.FarmerStrike then
-		for id,worker in runtime.Workers do
-			if worker.Destination==&quot;Sell&quot; or worker.Destination==&quot;Home&quot; then continue end
-			if worker.Journey then
-				currentJourneyPosition(worker,now)
-				clearJourney(runtime,worker,id)
-				if worker.Target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(worker.Target,id) end
-				worker.Target=nil
-				returnToPool(worker)
-				if worker.Route then beginJourney(runtime,worker,id,now) end
-			elseif worker.Stop~=&quot;Home&quot; then
-				startRoute(runtime,worker,id,&quot;Home&quot;,nil,now)
-			else
-				hide(worker,runtime,id)
-			end
-		end
-		return
-	end
-
 	-- A manual harvest or reassignment can invalidate a reserved crop mid-route.
 	-- Rebuild from the interpolated position and only republish a changed route.
 	for id,worker in runtime.Workers do
@@ -21552,9 +21421,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;FarmFarmerSlot&quot; then
   message=Farm.BuyFarmerSlot(player)
   if message and message:match(&quot;^You can now&quot;) then task.spawn(Profiles.Save,player,false) end
- elseif category==&quot;FarmFarmerSalary&quot; then
-  message=Farm.BuyFarmerSalary(player)
-  if message==&quot;Farmer salary reduced by 5%.&quot; then task.spawn(Profiles.Save,player,false) end
+ elseif category==&quot;FarmFarmerDiscount&quot; then
+  message=Farm.BuyFarmerDiscount(player)
+  if message==&quot;Farmer purchase price reduced by 20%.&quot; then task.spawn(Profiles.Save,player,false) end
  elseif category==&quot;FarmFarmerPreference&quot; then
   local changed
   message,changed=Farm.SetFarmerPreference(player,id)
@@ -27040,7 +26909,6 @@ local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(shared.UI)
 local Catalog=require(shared.FarmCatalog)
 local sale=shared:WaitForChild(&quot;FarmFarmerSale&quot;)
-local salary=shared:WaitForChild(&quot;FarmFarmerSalary&quot;)
 local depleted=shared:WaitForChild(&quot;FarmFarmerDepleted&quot;)
 
 local gui=Instance.new(&quot;ScreenGui&quot;)
@@ -27068,10 +26936,9 @@ end)
 
 local messages={}
 local sequence=0
-local strikeRow
 local fadeDuration=.3
 local fade=TweenInfo.new(fadeDuration,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
-local function refreshVisibility() feed.Visible=#messages&gt;0 or strikeRow~=nil end
+local function refreshVisibility() feed.Visible=#messages&gt;0 end
 local function remove(row)
 	local index=table.find(messages,row)
 	if not index then return end
@@ -27127,34 +26994,6 @@ depleted.OnClientEvent:Connect(function(cropName)
 		addMessage(&quot;Crop depleted: &quot;..cropName,&quot;Orange&quot;)
 	end
 end)
-
-salary.OnClientEvent:Connect(function(action,amount)
-	if action==&quot;Paid&quot; then
-		addMessage(&quot;Farmer salary, - ◉ &quot;..Catalog.FormatCoins(amount),&quot;Orange&quot;,30)
-	end
-end)
-
-local function updateStrike()
-	local striking=player:GetAttribute(&quot;FarmersOnStrike&quot;)==true
-	if striking and not strikeRow then
-		strikeRow=Instance.new(&quot;CanvasGroup&quot;)
-		strikeRow.Name=&quot;Strike&quot;
-		strikeRow.Size=UDim2.new(1,0,0,30)
-		strikeRow.BackgroundColor3=Color3.fromHex(&quot;4A2421&quot;)
-		strikeRow.BackgroundTransparency=.08
-		strikeRow.LayoutOrder=1
-		Instance.new(&quot;UICorner&quot;,strikeRow).CornerRadius=UDim.new(0,6)
-		local label=UI.Text(strikeRow,&quot;Farmers on strike, not enough money&quot;,UDim2.new(1,-12,1,0),UDim2.fromOffset(6,0),14)
-		label.Name=&quot;Message&quot;;label.TextScaled=true;label.TextXAlignment=Enum.TextXAlignment.Left;label.TextColor3=Color3.fromHex(&quot;F46F69&quot;)
-		local limit=Instance.new(&quot;UITextSizeConstraint&quot;,label);limit.MaxTextSize=14
-		strikeRow.Parent=feed
-	elseif not striking and strikeRow then
-		strikeRow:Destroy();strikeRow=nil
-	end
-	refreshVisibility()
-end
-player:GetAttributeChangedSignal(&quot;FarmersOnStrike&quot;):Connect(updateStrike)
-updateStrike()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmerWalk</string><ProtectedString name="Source">local CollectionService=game:GetService(&quot;CollectionService&quot;)
 local RunService=game:GetService(&quot;RunService&quot;)
 local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
@@ -31868,8 +31707,8 @@ local function categoryAvailable(category,balance)
 	end
 	if category==&quot;Farmers&quot; then
 		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
-		local salaryRank=player:GetAttribute(&quot;FarmerSalaryRank&quot;) or 0
-		return (player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1 and salaryRank&lt;Farmers.MaxSalaryRank and balance&gt;=Farmers.SalaryReductionCost(salaryRank)
+		local discountRank=player:GetAttribute(&quot;FarmerDiscountRank&quot;) or 0
+		return (player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1 and discountRank&lt;Farmers.MaxDiscountRank and balance&gt;=Farmers.DiscountCost(discountRank)
 			or farmerAvailable(rank) and balance&gt;=Farmers.SlotCost(rank)
 	end
 	for _,crop in Catalog.Order[category] do
@@ -31981,6 +31820,7 @@ render=function()
 		confirm.AutoButtonColor=canConfirm
 	elseif page==&quot;Rebirth Shop&quot; then
 		local grid=UI.ShopGrid(list,130)
+		FarmShop.PadCardGrid(grid)
 		grid.Name=&quot;UpgradeCategories&quot;
 		for index,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;,&quot;Farmers&quot;,&quot;Shops&quot;,&quot;Upgrades&quot;} do
 			local unlocked=categoryUnlocked(category)
@@ -32011,6 +31851,7 @@ render=function()
 		end
 	elseif page==&quot;Shops&quot; then
 		local grid=UI.ShopGrid(list,146)
+		FarmShop.PadCardGrid(grid)
 		for index,entry in {
 			{&quot;Sell stall bonus&quot;,Catalog.GlobalSaleAttribute,&quot;+0.5% sale price&quot;,&quot;FarmGlobalSale&quot;,&quot;◉&quot;},
 			{&quot;Buy stall bonus&quot;,Catalog.BuyStallAttribute,&quot;+0.5% buying power&quot;,&quot;FarmBuyStall&quot;,&quot;⇧&quot;},
@@ -32026,6 +31867,7 @@ render=function()
 		end
 	elseif page==&quot;Farmers&quot; then
 		local grid=UI.ShopGrid(list,146)
+		FarmShop.PadCardGrid(grid)
 		local rebirths=(player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1
 		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
 		local slotCost=rank&lt;Farmers.MaxRank and Farmers.SlotCost(rank) or nil
@@ -32033,14 +31875,15 @@ render=function()
 		upgradeCard(grid,&quot;FarmerSlots&quot;,&quot;FarmFarmer&quot;,&quot;Farmer slots&quot;,slotDetail,rebirths and slotCost~=nil and balance&gt;=slotCost,function()
 			Shared.ShopRequest:FireServer(&quot;FarmFarmerSlot&quot;)
 		end,1)
-		local salaryRank=player:GetAttribute(&quot;FarmerSalaryRank&quot;) or 0
-		local salaryCost=salaryRank&lt;Farmers.MaxSalaryRank and Farmers.SalaryReductionCost(salaryRank) or nil
-		local salaryDetail=not rebirths and &quot;Rebirth once to unlock&quot; or salaryRank&gt;=Farmers.MaxSalaryRank and &quot;Maximum: half salary&quot; or ((salaryRank*5)..&quot;% reduction • next &quot;..((salaryRank+1)*5)..&quot;% • &quot;..salaryCost..&quot; tokens&quot;)
-		upgradeCard(grid,&quot;FarmerSalary&quot;,&quot;◉&quot;,&quot;Salary reduction&quot;,salaryDetail,rebirths and salaryCost~=nil and balance&gt;=salaryCost,function()
-			Shared.ShopRequest:FireServer(&quot;FarmFarmerSalary&quot;)
+		local discountRank=player:GetAttribute(&quot;FarmerDiscountRank&quot;) or 0
+		local discountCost=discountRank&lt;Farmers.MaxDiscountRank and Farmers.DiscountCost(discountRank) or nil
+		local discountDetail=not rebirths and &quot;Rebirth once to unlock&quot; or not discountCost and &quot;Maximum: 100% off&quot; or ((discountRank*20)..&quot;% off → &quot;..((discountRank+1)*20)..&quot;% off • &quot;..discountCost..&quot; tokens&quot;)
+		upgradeCard(grid,&quot;FarmerDiscount&quot;,&quot;◉&quot;,&quot;Farmer price reduction&quot;,discountDetail,rebirths and discountCost~=nil and balance&gt;=discountCost,function()
+			Shared.ShopRequest:FireServer(&quot;FarmFarmerDiscount&quot;)
 		end,2)
 	elseif page==&quot;Upgrades&quot; then
 		local grid=UI.ShopGrid(list,146)
+		FarmShop.PadCardGrid(grid)
 		local tuning=Config.RebirthStartingCoins
 		local rank=player:GetAttribute(&quot;RebirthStartingCoinsRank&quot;) or 0
 		local maxRank=math.floor((tuning.Max-tuning.Base)/tuning.Increment)
@@ -32088,7 +31931,7 @@ player:GetAttributeChangedSignal(&quot;RebirthTokens&quot;):Connect(function()
 	tokens.Text=Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;
 	render()
 end)
-for _,attribute in {&quot;FarmerRank&quot;,&quot;FarmerSalaryRank&quot;,&quot;RebirthStartingCoinsRank&quot;,&quot;GlobalGrowSpeedRank&quot;,&quot;GlobalHarvestSpeedRank&quot;,&quot;Rebirths&quot;} do
+for _,attribute in {&quot;FarmerRank&quot;,&quot;FarmerDiscountRank&quot;,&quot;RebirthStartingCoinsRank&quot;,&quot;GlobalGrowSpeedRank&quot;,&quot;GlobalHarvestSpeedRank&quot;,&quot;Rebirths&quot;} do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		if page then render() end
 	end)

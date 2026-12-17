@@ -150,7 +150,7 @@ local farm={
   },
  },
  -- Energy each farm job costs. Planting costs this much for every square of the bed (a grain 0.5, a 2x2 bush
- -- 2, a 3x3 tree 4.5); harvesting and watering depend on the crop type. Farmers also pay wages.
+ -- 2, a 3x3 tree 4.5); harvesting and watering depend on the crop type.
  FarmEnergy={
   PlantPerSquare=.5,
   Harvest={Grains=.5,Bushes=1.5,Saplings=3},

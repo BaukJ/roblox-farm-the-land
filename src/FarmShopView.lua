@@ -8,16 +8,6 @@ local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
 local Tutorial=require(Shared.FarmTutorial)
 local View={}
-local farmerSalaryRefresh
-local localPlayer=game:GetService("Players").LocalPlayer
-if localPlayer then
-	localPlayer:GetAttributeChangedSignal("FarmerSalary"):Connect(function()
-		if farmerSalaryRefresh then farmerSalaryRefresh() end
-	end)
-	localPlayer:GetAttributeChangedSignal("FarmerSalaryDueAt"):Connect(function()
-		if farmerSalaryRefresh then farmerSalaryRefresh() end
-	end)
-end
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer",Clearing="FarmClearingTool"}
 local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings",Clearing="Clearing"}
 
@@ -586,45 +576,10 @@ function View.Jingles(context)
 end
 
 function View.Farmers(body,player,send,watch)
-	local salaryRefreshers={}
-	farmerSalaryRefresh=function()
-		for _,refresh in salaryRefreshers do refresh() end
-	end
-	local function watchSalary(refresh)
-		table.insert(salaryRefreshers,refresh)
-		watch(refresh)
-	end
 	local function caption(text,height)
 		local row=UI.Row(body,height)
 		return UI.Text(row,text,UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
 	end
-	local salaryRow=UI.Row(body,34)
-	salaryRow.Name="CurrentSalary"
-	salaryRow.ClipsDescendants=true
-	local salaryFill=Instance.new("Frame")
-	salaryFill.Name="NextSalaryProgress"
-	salaryFill.Size=UDim2.fromScale(0,1)
-	salaryFill.BackgroundColor3=Color3.fromHex("416B49")
-	salaryFill.BackgroundTransparency=.65
-	salaryFill.BorderSizePixel=0
-	salaryFill.ZIndex=salaryRow.ZIndex+1
-	salaryFill.Parent=salaryRow
-	Instance.new("UICorner",salaryFill).CornerRadius=UDim.new(0,7)
-	local currentSalary=UI.Text(salaryRow,"",UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
-	currentSalary.ZIndex=salaryFill.ZIndex+1
-	local function refreshSalary()
-		currentSalary.Text="Current salary: ◉ "..Catalog.FormatCoins(player:GetAttribute("FarmerSalary") or 0).." / 5 minutes"
-		local dueAt=player:GetAttribute("FarmerSalaryDueAt")
-		local remaining=dueAt and math.clamp((dueAt-workspace:GetServerTimeNow())/Farmers.SalaryPeriod,0,1) or 0
-		salaryFill.Size=UDim2.new(remaining,0,1,0)
-	end
-	watchSalary(refreshSalary)
-	task.spawn(function()
-		while currentSalary.Parent do
-			refreshSalary()
-			task.wait(.25)
-		end
-	end)
 	if (player:GetAttribute("Rebirths") or 0)<1 then
 		caption("Rebirth once to unlock Farmers.",64)
 		return
@@ -693,14 +648,13 @@ function View.Farmers(body,player,send,watch)
 		hire.TextSize=11
 		local refreshOffer=function()
 			local hired=player:GetAttribute("FarmerOwned_"..offer.Id) or 0
-			local price=Farmers.HireCost(offer,hired)
-			local salary=Farmers.Salary(offer,player:GetAttribute("FarmerSalaryRank") or 0)
+			local price=Farmers.HireCost(offer,hired,player:GetAttribute("FarmerDiscountRank") or 0)
 			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count<1+rank
 			local canHire=unlocked and hasSlot and player.leaderstats.Cash.Value>=price
 			local canFire=hired>0
 			owned.Text="Hired\n"..hired
-			hire.Text=not unlocked and ("Rebirth "..required.." to unlock") or ("Hire\n"..coins(price).." + "..coins(salary).." salary")
+			hire.Text=not unlocked and ("Rebirth "..required.." to unlock") or ("Hire\n"..coins(price))
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
 			hire.BackgroundColor3=canHire and green or grey
@@ -708,7 +662,9 @@ function View.Farmers(body,player,send,watch)
 			fire.AutoButtonColor=canFire
 			fire.BackgroundColor3=canFire and red or grey
 		end
-		watchSalary(refreshOffer)
+		watch(refreshOffer)
+		local discountConnection=player:GetAttributeChangedSignal("FarmerDiscountRank"):Connect(refreshOffer)
+		row.Destroying:Once(function() discountConnection:Disconnect() end)
 		local rebirthConnection=player:GetAttributeChangedSignal("Rebirths"):Connect(function()
 			unlocked=(player:GetAttribute("Rebirths") or 0)>=required
 			refreshOffer()
@@ -732,12 +688,18 @@ function View.HighlightUpgrade(button,affordable)
 	rim.Enabled=affordable
 end
 
+function View.PadCardGrid(grid)
+	local padding=Instance.new("UIPadding",grid)
+	padding.PaddingLeft=UDim.new(0,7)
+	padding.PaddingRight=UDim.new(0,7)
+	padding.PaddingTop=UDim.new(0,8)
+	padding.PaddingBottom=UDim.new(0,8)
+end
+
 function View.CropBonuses(body,player,category,open)
 	local grid=UI.ShopGrid(body,146)
 	grid.LayoutOrder=#body:GetChildren()
-	local padding=Instance.new("UIPadding",grid)
-	padding.PaddingLeft=UDim.new(0,7)
-	padding.PaddingTop=UDim.new(0,8)
+	View.PadCardGrid(grid)
 	for _,crop in Catalog.Order[category] do
 		local tile=cropTile(grid,crop,"FarmProduce",64,function() open(crop) end)
 		tile.Name="Bonus_"..crop.Id
