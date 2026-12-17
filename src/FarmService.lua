@@ -1,6 +1,7 @@
 local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
 local FarmRebirth = require(Shared.FarmRebirthRules)
+local GateRules = require(Shared.FarmGateRules)
 local Tutorial = require(Shared.FarmTutorial)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
@@ -74,7 +75,19 @@ local function harvestNames(crop)
 end
 
 local function newData()
-	return {CropUpgradeVersion=1,Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},CropUnlocks={},LegacySeeds={},LegacyProduce={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerDiscountRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {
+		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},
+		Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,
+		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
+		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
+		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
+		CropUpgradeVersion=1,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},
+		EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,
+		SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,
+		StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,GlobalSaleRank=0,BuyStallRank=0,
+		FarmerRank=0,FarmerDiscountRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,
+		Farmers={},FarmerPlots={},FarmerSales={},
+	}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
@@ -105,25 +118,9 @@ local function snowGateActive(data)
 	return data.EntranceGate=="SnowGate" or data.SecondEntranceGate=="SnowGate"
 end
 
-local function activeGateMultiplier(data,crop,field)
-	local multiplier=1
-	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
-		local gateCrop=gateId and Catalog.Crops[gateId]
-		if not gateCrop then continue end
-		local rank=Config.FarmEntranceGate.RankFor(gateId)
-		local tier=Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,rank)
-		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
-		multiplier*=1+Config.FarmEntranceGate.PercentFor(boost,crop,gateCrop)/100
-	end
-	return multiplier
-end
-
-local function activeSnowSellMultiplier(data)
-	return snowGateActive(data) and Config.FarmSnowGate.SellMultiplierFor(data.CandyCanesEarned or 0) or 1
-end
-
-local function activeSnowSpeedMultiplier(data,crop)
-	return snowGateActive(data) and crop.Candy and not crop.Gem and Config.FarmSnowGate.SpeedMultiplierFor(data.CandyCanesEarned or 0) or 1
+local function gateMultiplier(data,crop,kind)
+	return GateRules.Multiplier(crop,kind,data.EntranceGate,data.SecondEntranceGate,
+		data.HarvestCounts,data.CandyCanesEarned,Catalog.Crops,Config)
 end
 
 local updateCropRates
@@ -280,7 +277,7 @@ end
 local function legacyUnitPrice(data,crop)
 	local price=Config.FarmPerennialPrices[crop.Id]
 	return math.round((price.LegacySell or price.Sell)*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules,crop)/100))
-		*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
+		*gateMultiplier(data,crop,"Sell")
 end
 
 local function logTutorial(p, data)
@@ -1155,8 +1152,8 @@ local function globalSpeedMultiplier(rank)
 end
 
 local function cropDurations(data,crop)
-	local growSpeed=activeGateMultiplier(data,crop,"Grow")*activeSnowSpeedMultiplier(data,crop)
-	local harvestSpeed=activeGateMultiplier(data,crop,"Harvest")*activeSnowSpeedMultiplier(data,crop)
+	local growSpeed=gateMultiplier(data,crop,"Grow")
+	local harvestSpeed=gateMultiplier(data,crop,"Harvest")
 	local grow=crop.Grow*timeMultiplier(data.GrowTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalGrowSpeedRank)/growSpeed
 	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)/harvestSpeed
 	return grow,ripen
@@ -1515,7 +1512,7 @@ function Farms.Sell(p,id,quantity)
 		if amount<=0 then continue end
 		stock.Value-=amount
 		count+=amount
-		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*activeGateMultiplier(data,crop,"Sell")*activeSnowSellMultiplier(data)
+		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*gateMultiplier(data,crop,"Sell")
 		local legacy=crop.UnlockPrice and takeLegacy(data,"LegacyProduce",cropId,amount) or 0
 		total+=Catalog.SaleAmount(unitPrice,amount-legacy,data.GlobalSaleRank)
 		if legacy>0 then total+=Catalog.SaleAmount(legacyUnitPrice(data,crop),legacy,data.GlobalSaleRank) end
@@ -1882,7 +1879,7 @@ local function nextFarmerPlot(runtime,now,workerId)
 				local unitPrice=prices[crop.Id]
 				if not unitPrice then
 					unitPrice=FarmRebirth.UnitPrice(crop,runtime.Data.Bonuses[crop.Id],Config.RebirthRules)
-					unitPrice*=activeGateMultiplier(runtime.Data,crop,"Sell")*activeSnowSellMultiplier(runtime.Data)
+					unitPrice*=gateMultiplier(runtime.Data,crop,"Sell")
 					prices[crop.Id]=unitPrice
 				end
 				value=count*unitPrice
@@ -1966,8 +1963,7 @@ farmerSell=function(runtime,farmerId)
 	if sale.LegacyPrice and crop.UnlockPrice then unitPrice=legacyUnitPrice(data,crop)
 	else
 		unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
-		unitPrice*=activeGateMultiplier(data,crop,"Sell")
-		unitPrice*=activeSnowSellMultiplier(data)
+		unitPrice*=gateMultiplier(data,crop,"Sell")
 	end
 	local coins=count*unitPrice
 	p.leaderstats.Cash.Value+=coins

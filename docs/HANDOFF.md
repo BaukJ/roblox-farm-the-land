@@ -1,3 +1,9 @@
+## 17 December 2026 - Farm maintainability review
+
+Crop gate effects now share one calculation between server transactions and shop previews. Sell cards use the existing crop-card builder, and new farm profile defaults are grouped by purpose. Existing profile conversions remain in place for published accounts.
+
+Farm and Core suites passed. Studio's Rojo panel reported a WebSocket error, and the open Edit place did not receive the updated scripts after restarting the local sync server. Desktop and touch shop visuals remain unverified. The tracked place scripts were refreshed while preserving the existing local map edits. Nothing was published.
+
 ## 17 December 2026 - Flatten plot purchase prices
 
 The approved tile curve starts at 50, 200 and 1,000 coins for levels 0–2 and reaches 30 billion at level 19. Grain prices and grow-level requirements remain unchanged. Players can expand faster than they buy seeds.

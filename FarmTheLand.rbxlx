@@ -3079,6 +3079,32 @@ function Plots.ActionTile(character,farm,id)
 end
 
 return Plots
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmGateRules</string><ProtectedString name="Source">-- Shared gate effects for crop sales, growth and ripening.
+local Rules={}
+
+function Rules.Multiplier(crop,kind,first,second,harvestCounts,candyCanes,crops,config)
+	local multiplier=1
+	for _,gateId in {first,second} do
+		local gateCrop=gateId and crops[gateId]
+		if gateCrop then
+			local gate=config.FarmEntranceGate
+			local rank=gate.RankFor(gateId)
+			local tier=gate.TierFor(harvestCounts[gateId] or 0,rank)
+			multiplier*=1+gate.PercentFor(gate.BoostFor(tier,rank),crop,gateCrop)/100
+		end
+	end
+	if first=="SnowGate" or second=="SnowGate" then
+		local snow=config.FarmSnowGate
+		if kind=="Sell" then
+			multiplier*=snow.SellMultiplierFor(candyCanes or 0)
+		elseif crop.Candy and not crop.Gem then
+			multiplier*=snow.SpeedMultiplierFor(candyCanes or 0)
+		end
+	end
+	return multiplier
+end
+
+return Rules
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmRebirthRules</string><ProtectedString name="Source">-- Farm-specific rebirth formula and shop tuning. Kept outside src/core so other games retain their own economy.
 local Rules={}
 
@@ -3253,27 +3279,28 @@ return Rocks
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local FarmRebirth=require(Shared.FarmRebirthRules)
+local GateRules=require(Shared.FarmGateRules)
 local Config=require(Shared.Config)
 local cans=Config.FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
 local Tutorial=require(Shared.FarmTutorial)
 local View={}
-View.CategoryIcons={Grains=&quot;FarmSeedSack&quot;,Bushes=&quot;FarmBush&quot;,Saplings=&quot;FarmTree&quot;,Farmers=&quot;FarmFarmer&quot;,Clearing=&quot;FarmClearingTool&quot;}
-local categoryNames={Grains=&quot;Bags of Grain seeds&quot;,Bushes=&quot;Bushes&quot;,Saplings=&quot;Saplings&quot;,Clearing=&quot;Clearing&quot;}
+View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer",Clearing="FarmClearingTool"}
+local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings",Clearing="Clearing"}
 
 function View.StatIcon(parent,kind,size,position,color)
 	size=size or 34
-	local holder=Instance.new(&quot;Frame&quot;)
-	holder.Name=&quot;StatIcon&quot;
+	local holder=Instance.new("Frame")
+	holder.Name="StatIcon"
 	holder.Size=UDim2.fromOffset(size,size)
 	holder.Position=position or UDim2.new()
 	holder.BackgroundTransparency=1
-	holder.ZIndex=parent:IsA(&quot;GuiObject&quot;) and parent.ZIndex+1 or 1
+	holder.ZIndex=parent:IsA("GuiObject") and parent.ZIndex+1 or 1
 	holder.Parent=parent
 	local z=holder.ZIndex+1
 	local function shape(name,width,height,x,y,color,rotation,round)
-		local part=Instance.new(&quot;Frame&quot;)
+		local part=Instance.new("Frame")
 		part.Name=name
 		part.Size=UDim2.fromOffset(width,height)
 		part.Position=UDim2.fromOffset(x,y)
@@ -3282,11 +3309,11 @@ function View.StatIcon(parent,kind,size,position,color)
 		part.BorderSizePixel=0
 		part.ZIndex=z
 		part.Parent=holder
-		if round then Instance.new(&quot;UICorner&quot;,part).CornerRadius=UDim.new(1,0) end
+		if round then Instance.new("UICorner",part).CornerRadius=UDim.new(1,0) end
 		return part
 	end
 	local function glyph(name,text,color,textSize)
-		local label=Instance.new(&quot;TextLabel&quot;)
+		local label=Instance.new("TextLabel")
 		label.Name=name
 		label.Size=UDim2.fromScale(1,1)
 		label.BackgroundTransparency=1
@@ -3301,66 +3328,66 @@ function View.StatIcon(parent,kind,size,position,color)
 		return label
 	end
 	local s=size/34
-	if kind==&quot;GrowTime&quot; or kind==&quot;RipenTime&quot; then
-		if kind==&quot;GrowTime&quot; then
-			shape(&quot;Leaf&quot;,23*s,14*s,5.5*s,10*s,Color3.fromHex(&quot;79B870&quot;),-34,true)
-			shape(&quot;LeafVein&quot;,17*s,1.5*s,8.5*s,16*s,Color3.fromHex(&quot;D9EDB3&quot;),-34,true)
+	if kind=="GrowTime" or kind=="RipenTime" then
+		if kind=="GrowTime" then
+			shape("Leaf",23*s,14*s,5.5*s,10*s,Color3.fromHex("79B870"),-34,true)
+			shape("LeafVein",17*s,1.5*s,8.5*s,16*s,Color3.fromHex("D9EDB3"),-34,true)
 		else
-			local apple=Color3.fromHex(&quot;D95047&quot;)
-			shape(&quot;AppleBody&quot;,20*s,17*s,7*s,9*s,apple,0,true)
-			shape(&quot;AppleLeftLobe&quot;,12*s,12*s,7*s,5*s,apple,0,true)
-			shape(&quot;AppleRightLobe&quot;,12*s,12*s,15*s,5*s,apple,0,true)
-			shape(&quot;AppleStem&quot;,2.5*s,6*s,16*s,1*s,Color3.fromHex(&quot;79533D&quot;),12,true)
-			shape(&quot;AppleLeaf&quot;,8*s,4*s,17*s,2*s,Color3.fromHex(&quot;86B85F&quot;),-28,true)
+			local apple=Color3.fromHex("D95047")
+			shape("AppleBody",20*s,17*s,7*s,9*s,apple,0,true)
+			shape("AppleLeftLobe",12*s,12*s,7*s,5*s,apple,0,true)
+			shape("AppleRightLobe",12*s,12*s,15*s,5*s,apple,0,true)
+			shape("AppleStem",2.5*s,6*s,16*s,1*s,Color3.fromHex("79533D"),12,true)
+			shape("AppleLeaf",8*s,4*s,17*s,2*s,Color3.fromHex("86B85F"),-28,true)
 		end
-		local hourglass=glyph(&quot;Hourglass&quot;,&quot;⌛&quot;,Color3.fromHex(&quot;FFF0CF&quot;),size*.69)
-		hourglass.TextStrokeColor3=Color3.fromHex(&quot;304749&quot;)
+		local hourglass=glyph("Hourglass","⌛",Color3.fromHex("FFF0CF"),size*.69)
+		hourglass.TextStrokeColor3=Color3.fromHex("304749")
 		hourglass.TextStrokeTransparency=.35
-	elseif kind==&quot;Yield&quot; then
-		local green=Color3.fromHex(&quot;75A954&quot;)
-		shape(&quot;CornLeftLeaf&quot;,13*s,26*s,3*s,5*s,green,-29,true)
-		shape(&quot;CornRightLeaf&quot;,13*s,26*s,18*s,5*s,green,29,true)
-		shape(&quot;CornCob&quot;,13*s,26*s,10.5*s,4*s,Color3.fromHex(&quot;E8BE4D&quot;),0,true)
+	elseif kind=="Yield" then
+		local green=Color3.fromHex("75A954")
+		shape("CornLeftLeaf",13*s,26*s,3*s,5*s,green,-29,true)
+		shape("CornRightLeaf",13*s,26*s,18*s,5*s,green,29,true)
+		shape("CornCob",13*s,26*s,10.5*s,4*s,Color3.fromHex("E8BE4D"),0,true)
 		for row=0,3 do
 			for column=0,1 do
-				shape(&quot;Kernel&quot;,3*s,3*s,(12+column*6)*s,(8+row*5)*s,Color3.fromHex(&quot;FFF0A3&quot;),0,true)
+				shape("Kernel",3*s,3*s,(12+column*6)*s,(8+row*5)*s,Color3.fromHex("FFF0A3"),0,true)
 			end
 		end
-	elseif kind==&quot;Harvests&quot; then
-		local green=Color3.fromHex(&quot;6FA764&quot;)
-		shape(&quot;TreeTrunk&quot;,6*s,13*s,9*s,17*s,Color3.fromHex(&quot;8C6142&quot;),0,true)
-		shape(&quot;TreeCrownLeft&quot;,15*s,15*s,0,8*s,green,0,true)
-		shape(&quot;TreeCrownTop&quot;,16*s,16*s,5*s,1*s,green,0,true)
-		shape(&quot;TreeCrownRight&quot;,14*s,14*s,10*s,9*s,green,0,true)
-		glyph(&quot;TimesSign&quot;,&quot;×&quot;,Color3.fromHex(&quot;FFF0CF&quot;),size*.4)
-		local sign=holder:FindFirstChild(&quot;TimesSign&quot;)
+	elseif kind=="Harvests" then
+		local green=Color3.fromHex("6FA764")
+		shape("TreeTrunk",6*s,13*s,9*s,17*s,Color3.fromHex("8C6142"),0,true)
+		shape("TreeCrownLeft",15*s,15*s,0,8*s,green,0,true)
+		shape("TreeCrownTop",16*s,16*s,5*s,1*s,green,0,true)
+		shape("TreeCrownRight",14*s,14*s,10*s,9*s,green,0,true)
+		glyph("TimesSign","×",Color3.fromHex("FFF0CF"),size*.4)
+		local sign=holder:FindFirstChild("TimesSign")
 		sign.Size=UDim2.fromOffset(size*.4,size*.45)
 		sign.Position=UDim2.fromOffset(size*.59,size*.47)
-	elseif kind==&quot;SellPrice&quot; then
-		local coin=shape(&quot;Coin&quot;,24*s,24*s,5*s,5*s,Color3.fromHex(&quot;E9B84C&quot;),0,true)
-		local stroke=Instance.new(&quot;UIStroke&quot;,coin)
-		stroke.Color=Color3.fromHex(&quot;FFF0A3&quot;)
+	elseif kind=="SellPrice" then
+		local coin=shape("Coin",24*s,24*s,5*s,5*s,Color3.fromHex("E9B84C"),0,true)
+		local stroke=Instance.new("UIStroke",coin)
+		stroke.Color=Color3.fromHex("FFF0A3")
 		stroke.Thickness=2*s
-		local inset=shape(&quot;CoinInset&quot;,16*s,16*s,9*s,9*s,Color3.fromHex(&quot;B88430&quot;),0,true)
-		local symbol=Instance.new(&quot;TextLabel&quot;)
-		symbol.Name=&quot;CoinMark&quot;
+		local inset=shape("CoinInset",16*s,16*s,9*s,9*s,Color3.fromHex("B88430"),0,true)
+		local symbol=Instance.new("TextLabel")
+		symbol.Name="CoinMark"
 		symbol.Size=UDim2.fromScale(1,1)
 		symbol.BackgroundTransparency=1
-		symbol.Text=&quot;◉&quot;
-		symbol.TextColor3=Color3.fromHex(&quot;FFF0CF&quot;)
+		symbol.Text="◉"
+		symbol.TextColor3=Color3.fromHex("FFF0CF")
 		symbol.TextSize=size*.49
 		symbol.Font=Enum.Font.GothamBold
 		symbol.ZIndex=inset.ZIndex+1
 		symbol.Parent=inset
 	else
-		glyph(&quot;Symbol&quot;,tostring(kind or &quot;•&quot;),color or Color3.fromHex(&quot;FFF0CF&quot;),size*.62)
+		glyph("Symbol",tostring(kind or "•"),color or Color3.fromHex("FFF0CF"),size*.62)
 	end
 	return holder
 end
 
 local function icon(row,crop,kind,size)
-	local isGrain=crop.Category==&quot;Grains&quot;
-	local image=UI.Preview(row,crop.Candy and &quot;CandyCrop&quot; or isGrain and &quot;FarmGrainHead&quot; or kind,Color3.fromHex(crop.Color),crop.Id)
+	local isGrain=crop.Category=="Grains"
+	local image=UI.Preview(row,crop.Candy and "CandyCrop" or isGrain and "FarmGrainHead" or kind,Color3.fromHex(crop.Color),crop.Id)
 	image.Size=UDim2.fromOffset(size,size)
 	image.Position=UDim2.new(.5,-size/2,0,4)
 	return image
@@ -3369,88 +3396,77 @@ local function buyPrice(player,crop)
 	return Catalog.BuyPrice(crop,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
 end
 local function cropLocked(player,crop)
-	return crop.UnlockPrice~=nil and player:GetAttribute(&quot;FarmCropUnlocked_&quot;..crop.Id)~=true
+	return crop.UnlockPrice~=nil and player:GetAttribute("FarmCropUnlocked_"..crop.Id)~=true
 end
 local function unlockPrice(player,crop)
 	return Catalog.BuyStallPrice(crop.UnlockPrice,player:GetAttribute(Catalog.BuyStallAttribute) or 0)
 end
 
 local function coins(amount)
-	return &quot;◉ &quot;..Catalog.FormatCoins(amount)
+	return "◉ "..Catalog.FormatCoins(amount)
 end
-local function cropGateMultiplier(player,crop,field)
-	local multiplier=1
-	for _,gateId in {player:GetAttribute(&quot;FarmEntranceGate&quot;),player:GetAttribute(&quot;FarmSecondEntranceGate&quot;)} do
-		local gateCrop=gateId and Catalog.Crops[gateId]
-		if not gateCrop then continue end
-		local rank=Config.FarmEntranceGate.RankFor(gateId)
-		local tier=Config.FarmEntranceGate.TierFor(player:GetAttribute(&quot;FarmHarvestCount_&quot;..gateId) or 0,rank)
-		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
-		multiplier*=1+Config.FarmEntranceGate.PercentFor(boost,crop,gateCrop)/100
+local function gateMultiplier(player,crop,kind)
+	local first=player:GetAttribute("FarmEntranceGate")
+	local second=player:GetAttribute("FarmSecondEntranceGate")
+	local counts={}
+	for _,id in {first,second} do
+		counts[id]=player:GetAttribute("FarmHarvestCount_"..id) or 0
 	end
-	return multiplier
+	return GateRules.Multiplier(crop,kind,first,second,counts,player:GetAttribute("FarmCandyCanesEarned"),Catalog.Crops,Config)
 end
 
 local function rate(player,crop)
-	local value=FarmRebirth.UnitPrice(crop,player:GetAttribute(&quot;SellBonus_&quot;..crop.Id),Config.RebirthRules)*cropGateMultiplier(player,crop,&quot;Sell&quot;)
-	if player:GetAttribute(&quot;FarmEntranceGate&quot;)==&quot;SnowGate&quot; or player:GetAttribute(&quot;FarmSecondEntranceGate&quot;)==&quot;SnowGate&quot; then
-		value*=Config.FarmSnowGate.SellMultiplierFor(player:GetAttribute(&quot;FarmCandyCanesEarned&quot;) or 0)
-	end
-	return value
+	return FarmRebirth.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id),Config.RebirthRules)*gateMultiplier(player,crop,"Sell")
 end
 
 local function gateSpeed(player,crop,field)
-	local multiplier=cropGateMultiplier(player,crop,field)
-	if crop.Candy and not crop.Gem and (player:GetAttribute(&quot;FarmEntranceGate&quot;)==&quot;SnowGate&quot; or player:GetAttribute(&quot;FarmSecondEntranceGate&quot;)==&quot;SnowGate&quot;) then
-		multiplier*=Config.FarmSnowGate.SpeedMultiplierFor(player:GetAttribute(&quot;FarmCandyCanesEarned&quot;) or 0)
-	end
-	return multiplier
+	return gateMultiplier(player,crop,field)
 end
 
 local function cropTile(grid,crop,kind,size,callback)
-	local tile=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,callback)
+	local tile=UI.Button(grid,"",UDim2.new(),nil,callback)
 	tile.LayoutOrder=#grid:GetChildren()
 	icon(tile,crop,kind,size)
 	return tile
 end
 
 function View.InfoButton(tile,open)
-	local info=UI.Button(tile,&quot;ⓘ&quot;,UDim2.fromOffset(32,30),UDim2.new(1,-36,0,4),open)
-	info.Name=&quot;CropInfo&quot;
+	local info=UI.Button(tile,"ⓘ",UDim2.fromOffset(32,30),UDim2.new(1,-36,0,4),open)
+	info.Name="CropInfo"
 	info.ZIndex=8
 	return info
 end
 
 local function duration(seconds)
-	if seconds&lt;=0 then return &quot;Instant&quot; end
-	if seconds&lt;10 then return string.format(&quot;%.1fs&quot;,seconds) end
+	if seconds&lt;=0 then return "Instant" end
+	if seconds&lt;10 then return string.format("%.1fs",seconds) end
 	local units={}
-	for _,unit in {{3600,&quot;h&quot;},{60,&quot;m&quot;},{1,&quot;s&quot;}} do
+	for _,unit in {{3600,"h"},{60,"m"},{1,"s"}} do
 		local count=math.floor(seconds/unit[1])
 		if count&gt;0 then table.insert(units,count..unit[2]) end
 		seconds%=unit[1]
 	end
-	return table.concat(units,&quot; &quot;)
+	return table.concat(units," ")
 end
 
-local bonusKinds={&quot;Price&quot;,&quot;Yield&quot;,&quot;GrowTime&quot;,&quot;HarvestTime&quot;,&quot;Harvest&quot;}
+local bonusKinds={"Price","Yield","GrowTime","HarvestTime","Harvest"}
 local function bonusRank(player,crop,kind)
-	if kind==&quot;GrowTime&quot; or kind==&quot;HarvestTime&quot; then
-		return player:GetAttribute(kind..&quot;Bonus_&quot;..crop.Id) or 0
+	if kind=="GrowTime" or kind=="HarvestTime" then
+		return player:GetAttribute(kind.."Bonus_"..crop.Id) or 0
 	end
 	return player:GetAttribute(Catalog.BonusAttributes[kind]..crop.Id) or 0
 end
 
 local function bonusAvailable(player,crop,rank,kind)
-	if kind==&quot;GrowTime&quot; or kind==&quot;HarvestTime&quot; then
-		return rank&lt;10 and (player:GetAttribute(&quot;RebirthTokens&quot;) or 0)&gt;=FarmRebirth.BonusCost(rank,&quot;Time&quot;,crop,Config.RebirthRules)
+	if kind=="GrowTime" or kind=="HarvestTime" then
+		return rank&lt;10 and (player:GetAttribute("RebirthTokens") or 0)&gt;=FarmRebirth.BonusCost(rank,"Time",crop,Config.RebirthRules)
 	end
-	return rank&lt;(FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind)) and (player:GetAttribute(&quot;RebirthTokens&quot;) or 0)&gt;=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
+	return rank&lt;(FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind)) and (player:GetAttribute("RebirthTokens") or 0)&gt;=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules)
 end
 
 local function watchBonuses(object,player,crop,update)
 	local connections={}
-	for _,attribute in {&quot;SellBonus_&quot;..crop.Id,&quot;YieldBonus_&quot;..crop.Id,&quot;HarvestBonus_&quot;..crop.Id,&quot;GrowTimeBonus_&quot;..crop.Id,&quot;HarvestTimeBonus_&quot;..crop.Id,&quot;FarmHarvestCount_&quot;..crop.Id,&quot;FarmCandyCanesEarned&quot;,&quot;GlobalGrowSpeedRank&quot;,&quot;GlobalHarvestSpeedRank&quot;,&quot;FarmEntranceGate&quot;,&quot;FarmSecondEntranceGate&quot;,&quot;RebirthTokens&quot;} do
+	for _,attribute in {"SellBonus_"..crop.Id,"YieldBonus_"..crop.Id,"HarvestBonus_"..crop.Id,"GrowTimeBonus_"..crop.Id,"HarvestTimeBonus_"..crop.Id,"FarmHarvestCount_"..crop.Id,"FarmCandyCanesEarned","GlobalGrowSpeedRank","GlobalHarvestSpeedRank","FarmEntranceGate","FarmSecondEntranceGate","RebirthTokens"} do
 		table.insert(connections,player:GetAttributeChangedSignal(attribute):Connect(update))
 	end
 	object.Destroying:Once(function()
@@ -3462,74 +3478,74 @@ end
 function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	local can=cans[equipmentKey]
 	local clearing=Config.FarmClearingTools[equipmentKey]
-	local sweet=equipmentKey==&quot;SuperBoosts&quot; and Config.SuperBoost
-	local food=equipmentKey==&quot;Bread&quot; and {
-		Name=&quot;Bread&quot;,Icon=&quot;Bread&quot;,Stats={{&quot;×&quot;,&quot;Energy recovery&quot;,&quot;1.5×&quot;,&quot;96C8A5&quot;},{&quot;#&quot;,&quot;Uses&quot;,&quot;1&quot;,&quot;B7CBDD&quot;},{&quot;s&quot;,&quot;Duration&quot;,duration(Config.Bread.Duration),&quot;E8BA68&quot;}},
-		Note=&quot;Eat bread for 1.5× energy recovery for one minute.&quot;,
-	} or equipmentKey==&quot;EnergyDrinks&quot; and {
-		Name=&quot;Energy drink&quot;,Icon=&quot;EnergyDrink&quot;,Stats={{&quot;↻&quot;,&quot;Refills&quot;,&quot;Full energy&quot;,&quot;96C8A5&quot;},{&quot;#&quot;,&quot;Uses&quot;,&quot;4&quot;,&quot;B7CBDD&quot;},{&quot;s&quot;,&quot;Duration&quot;,&quot;Instant&quot;,&quot;E8BA68&quot;}},
-		Note=&quot;Equip it from your Bag, then use it to refill your energy.&quot;,
-	} or equipmentKey==&quot;Cake&quot; and Config.Features.Cake and Config.FarmCake and {
-		Name=&quot;Cake&quot;,Icon=&quot;Cake&quot;,Stats={{&quot;×&quot;,&quot;Energy recovery&quot;,&quot;2×&quot;,&quot;96C8A5&quot;},{&quot;#&quot;,&quot;Uses&quot;,tostring(Config.FarmCake.Uses),&quot;B7CBDD&quot;},{&quot;s&quot;,&quot;Duration&quot;,duration(Config.FarmCake.Duration),&quot;E8BA68&quot;}},
-		Note=&quot;Eat cake for 2× energy recovery for five minutes.&quot;,
+	local sweet=equipmentKey=="SuperBoosts" and Config.SuperBoost
+	local food=equipmentKey=="Bread" and {
+		Name="Bread",Icon="Bread",Stats={{"×","Energy recovery","1.5×","96C8A5"},{"#","Uses","1","B7CBDD"},{"s","Duration",duration(Config.Bread.Duration),"E8BA68"}},
+		Note="Eat bread for 1.5× energy recovery for one minute.",
+	} or equipmentKey=="EnergyDrinks" and {
+		Name="Energy drink",Icon="EnergyDrink",Stats={{"↻","Refills","Full energy","96C8A5"},{"#","Uses","4","B7CBDD"},{"s","Duration","Instant","E8BA68"}},
+		Note="Equip it from your Bag, then use it to refill your energy.",
+	} or equipmentKey=="Cake" and Config.Features.Cake and Config.FarmCake and {
+		Name="Cake",Icon="Cake",Stats={{"×","Energy recovery","2×","96C8A5"},{"#","Uses",tostring(Config.FarmCake.Uses),"B7CBDD"},{"s","Duration",duration(Config.FarmCake.Duration),"E8BA68"}},
+		Note="Eat cake for 2× energy recovery for five minutes.",
 	}
-	local shade=Instance.new(&quot;TextButton&quot;)
-	shade.Name=upgrade and &quot;CropUpgrades&quot; or &quot;CropDetails&quot;
-	shade.Text=&quot;&quot;
+	local shade=Instance.new("TextButton")
+	shade.Name=upgrade and "CropUpgrades" or "CropDetails"
+	shade.Text=""
 	shade.Modal=true
 	shade.AutoButtonColor=false
 	shade.Size=UDim2.fromScale(1,1)
-	shade.BackgroundColor3=Color3.fromHex(&quot;111B1C&quot;)
+	shade.BackgroundColor3=Color3.fromHex("111B1C")
 	shade.BackgroundTransparency=.32
 	shade.ZIndex=40
 	shade.Parent=parent
-	local card=Instance.new(&quot;Frame&quot;,shade)
-	card.Name=&quot;Card&quot;
+	local card=Instance.new("Frame",shade)
+	card.Name="Card"
 	card.AnchorPoint=Vector2.new(.5,.5)
 	card.Position=UDim2.fromScale(.5,.5)
 	card.Active=true
-	card.BackgroundColor3=Color3.fromHex(&quot;223638&quot;)
-	Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,16)
-	local border=Instance.new(&quot;UIStroke&quot;,card)
-	border.Color=Color3.fromHex(&quot;C7A06C&quot;)
+	card.BackgroundColor3=Color3.fromHex("223638")
+	Instance.new("UICorner",card).CornerRadius=UDim.new(0,16)
+	local border=Instance.new("UIStroke",card)
+	border.Color=Color3.fromHex("C7A06C")
 	border.Transparency=.35
 
-	local tree=crop and crop.Category==&quot;Saplings&quot;
-	local bush=crop and crop.Category==&quot;Bushes&quot;
-	local hero=Instance.new(&quot;Frame&quot;,card)
+	local tree=crop and crop.Category=="Saplings"
+	local bush=crop and crop.Category=="Bushes"
+	local hero=Instance.new("Frame",card)
 	hero.Size=UDim2.fromOffset(78,68)
 	hero.Position=UDim2.fromOffset(16,14)
-	hero.BackgroundColor3=Color3.fromHex(&quot;334D48&quot;)
-	Instance.new(&quot;UICorner&quot;,hero).CornerRadius=UDim.new(0,10)
+	hero.BackgroundColor3=Color3.fromHex("334D48")
+	Instance.new("UICorner",hero).CornerRadius=UDim.new(0,10)
 	if crop then
-		icon(hero,crop,&quot;FarmSeed&quot;,60)
+		icon(hero,crop,"FarmSeed",60)
 	else
-		local can=UI.Preview(hero,sweet and &quot;SuperBoost&quot; or food and food.Icon or clearing and clearing.Icon or &quot;WateringCan&quot;,nil,clearing and clearing.Kind or equipmentKey)
+		local can=UI.Preview(hero,sweet and "SuperBoost" or food and food.Icon or clearing and clearing.Icon or "WateringCan",nil,clearing and clearing.Kind or equipmentKey)
 		can.Size=UDim2.fromOffset(60,60)
 		can.Position=UDim2.fromOffset(9,4)
 	end
 	local candy=crop and crop.Candy
-	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or clearing and clearing.Name or sweet and &quot;Super-boost&quot; or food and food.Name or can and can.Name or &quot;Item&quot;,UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
+	local name=UI.Text(card,candy and crop.Name or crop and crop.Produce or clearing and clearing.Name or sweet and "Super-boost" or food and food.Name or can and can.Name or "Item",UDim2.new(1,-158,0,37),UDim2.fromOffset(108,15),24)
 	name.Font=Enum.Font.GothamBold
 	name.TextScaled=true
 	name.TextWrapped=false
-	local titleLimit=Instance.new(&quot;UITextSizeConstraint&quot;,name)
+	local titleLimit=Instance.new("UITextSizeConstraint",name)
 	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,candy and (tree and &quot;Forest&quot; or bush and &quot;Bush&quot; or &quot;Seed&quot;) or tree and &quot;Sapling&quot; or bush and &quot;Bush&quot; or crop and &quot;Grain&quot; or clearing and &quot;Clearing&quot; or sweet and &quot;Sweet&quot; or food and &quot;Food&quot; or &quot;Tool&quot;,UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or clearing and "Clearing" or sweet and "Sweet" or food and "Food" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
-	subtitle.TextColor3=Color3.fromHex(&quot;D7BE96&quot;)
-	UI.Button(card,&quot;×&quot;,UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name=&quot;CloseCropDetails&quot;
+	subtitle.TextColor3=Color3.fromHex("D7BE96")
+	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"
 
 	if upgrade then
 		for index,kind in bonusKinds do
-			local harvest=kind==&quot;Harvest&quot;
-			local timeKind=kind==&quot;GrowTime&quot; or kind==&quot;HarvestTime&quot;
+			local harvest=kind=="Harvest"
+			local timeKind=kind=="GrowTime" or kind=="HarvestTime"
 			local rowIndex=harvest and 2 or (index&lt;=2 and 0 or 1)
-			local column=(index==1 or kind==&quot;GrowTime&quot;) and 0 or 1
+			local column=(index==1 or kind=="GrowTime") and 0 or 1
 			local size=harvest and UDim2.new(1,-32,0,76) or UDim2.new(.5,-22,0,74)
 			local position=harvest and UDim2.fromOffset(16,260) or UDim2.new(column*.5,column==0 and 16 or 6,0,96+rowIndex*80)
-			local button=UI.Button(card,&quot;&quot;,size,position,function()
+			local button=UI.Button(card,"",size,position,function()
 				upgrade(crop.Id,kind)
 			end)
 			button.Name=kind
@@ -3540,139 +3556,139 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 				local cap=timeKind and 10 or (FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind))
 				local maxed=rank&gt;=cap
 				local function describe(value)
-					if kind==&quot;Price&quot; then return &quot;+&quot;..FarmRebirth.PricePercent(value,Config.RebirthRules,crop)..&quot;%&quot; end
-					if kind==&quot;GrowTime&quot; then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute(&quot;GlobalGrowSpeedRank&quot;) or 0)/100)/gateSpeed(player,crop,&quot;Grow&quot;)) end
-					if kind==&quot;HarvestTime&quot; then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute(&quot;GlobalHarvestSpeedRank&quot;) or 0)/100)/gateSpeed(player,crop,&quot;Harvest&quot;)) end
-					return value==0 and &quot;0&quot; or &quot;+&quot;..value
+					if kind=="Price" then return "+"..FarmRebirth.PricePercent(value,Config.RebirthRules,crop).."%" end
+					if kind=="GrowTime" then return duration(crop.Grow*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/gateSpeed(player,crop,"Grow")) end
+					if kind=="HarvestTime" then return duration(crop.Ripen*math.max(.5,1-.05*value)/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/gateSpeed(player,crop,"Harvest")) end
+					return value==0 and "0" or "+"..value
 				end
 				local progress=describe(rank)
-				if not maxed then progress..=&quot; → &quot;..describe(rank+1) end
-				local costKind=timeKind and &quot;Time&quot; or kind
-				local cost=maxed and &quot;Max&quot; or Catalog.FormatCoins(FarmRebirth.BonusCost(rank,costKind,crop,Config.RebirthRules))..&quot; tokens&quot;
-				local heading=harvest and &quot;Extra harvests&quot; or timeKind and (kind==&quot;GrowTime&quot; and &quot;Grow time&quot; or &quot;Harvest time&quot;) or kind==&quot;Yield&quot; and &quot;Extra Yield&quot; or kind==&quot;Price&quot; and &quot;Sell price&quot; or kind
-				button.Text=heading..&quot;\n&quot;..progress..&quot;\n&quot;..cost
+				if not maxed then progress..=" → "..describe(rank+1) end
+				local costKind=timeKind and "Time" or kind
+				local cost=maxed and "Max" or Catalog.FormatCoins(FarmRebirth.BonusCost(rank,costKind,crop,Config.RebirthRules)).." tokens"
+				local heading=harvest and "Extra harvests" or timeKind and (kind=="GrowTime" and "Grow time" or "Harvest time") or kind=="Yield" and "Extra Yield" or kind=="Price" and "Sell price" or kind
+				button.Text=heading.."\n"..progress.."\n"..cost
 				View.HighlightUpgrade(button,available)
 				button.Interactable=available
 				button.AutoButtonColor=available
 			end)
 		end
 	else
-		local stats=Instance.new(&quot;Frame&quot;,card)
-		stats.Name=&quot;Stats&quot;
+		local stats=Instance.new("Frame",card)
+		stats.Name="Stats"
 		stats.BackgroundTransparency=1
 		stats.Size=UDim2.new(1,-32,0,200)
 		stats.Position=UDim2.fromOffset(16,94)
-		local grid=Instance.new(&quot;UIGridLayout&quot;,stats)
+		local grid=Instance.new("UIGridLayout",stats)
 		grid.CellSize=UDim2.new(.5,-4,0,58)
 		grid.CellPadding=UDim2.fromOffset(8,8)
 		grid.SortOrder=Enum.SortOrder.LayoutOrder
 		local sellValue,yieldValue,harvestValue,growValue,ripenValue
 		local definitions=candy and {
-			{&quot;GrowTime&quot;,&quot;Grow time&quot;,duration(crop.Grow),&quot;83BD8E&quot;},
-			{&quot;RipenTime&quot;,&quot;Ripen time&quot;,duration(crop.Ripen),&quot;E8BA68&quot;},
-			{&quot;Yield&quot;,crop.Gem and &quot;Gems each&quot; or &quot;Candy canes each&quot;,require(Shared.NumberFormat).Compact(crop.GemYield or crop.Yield),&quot;96C8A5&quot;},
-			{&quot;Harvests&quot;,&quot;Harvests&quot;,tostring(crop.Harvests),&quot;B7CBDD&quot;},
-			{&quot;❄&quot;,&quot;Total&quot;,require(Shared.NumberFormat).Compact((crop.GemYield or crop.Yield)*crop.Harvests),&quot;EDC576&quot;},
-			{&quot;▦&quot;,&quot;Plots needed&quot;,crop.Footprint and (crop.Footprint..&quot; × &quot;..crop.Footprint) or tree and &quot;3 × 3&quot; or bush and &quot;2 × 2&quot; or &quot;1&quot;,&quot;D3B89A&quot;},
+			{"GrowTime","Grow time",duration(crop.Grow),"83BD8E"},
+			{"RipenTime","Ripen time",duration(crop.Ripen),"E8BA68"},
+			{"Yield",crop.Gem and "Gems each" or "Candy canes each",require(Shared.NumberFormat).Compact(crop.GemYield or crop.Yield),"96C8A5"},
+			{"Harvests","Harvests",tostring(crop.Harvests),"B7CBDD"},
+			{"❄","Total",require(Shared.NumberFormat).Compact((crop.GemYield or crop.Yield)*crop.Harvests),"EDC576"},
+			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
 		} or crop and {
-			{&quot;GrowTime&quot;,&quot;Grow time&quot;,duration(crop.Grow),&quot;83BD8E&quot;},
-			{&quot;RipenTime&quot;,&quot;Ripen time&quot;,duration(crop.Ripen),&quot;E8BA68&quot;},
-			{&quot;Yield&quot;,&quot;Yield&quot;,tostring(crop.Yield),&quot;96C8A5&quot;},
-			{&quot;Harvests&quot;,&quot;Harvests&quot;,tostring(crop.Harvests),&quot;B7CBDD&quot;},
-			{&quot;SellPrice&quot;,&quot;Sell each&quot;,coins(FarmRebirth.UnitPrice(crop,0,Config.RebirthRules)),&quot;EDC576&quot;},
-			{&quot;▦&quot;,&quot;Plots needed&quot;,crop.Footprint and (crop.Footprint..&quot; × &quot;..crop.Footprint) or tree and &quot;3 × 3&quot; or bush and &quot;2 × 2&quot; or &quot;1&quot;,&quot;D3B89A&quot;},
+			{"GrowTime","Grow time",duration(crop.Grow),"83BD8E"},
+			{"RipenTime","Ripen time",duration(crop.Ripen),"E8BA68"},
+			{"Yield","Yield",tostring(crop.Yield),"96C8A5"},
+			{"Harvests","Harvests",tostring(crop.Harvests),"B7CBDD"},
+			{"SellPrice","Sell each",coins(FarmRebirth.UnitPrice(crop,0,Config.RebirthRules)),"EDC576"},
+			{"▦","Plots needed",crop.Footprint and (crop.Footprint.." × "..crop.Footprint) or tree and "3 × 3" or bush and "2 × 2" or "1","D3B89A"},
 		} or clearing and {
-			{&quot;↻&quot;,&quot;Uses&quot;,tostring(clearing.Uses),&quot;B7CBDD&quot;},
-			{&quot;✂&quot;,&quot;Tool type&quot;,clearing.Kind,&quot;96C8A5&quot;},
+			{"↻","Uses",tostring(clearing.Uses),"B7CBDD"},
+			{"✂","Tool type",clearing.Kind,"96C8A5"},
 		} or sweet and {
-			{&quot;×&quot;,&quot;Walk and run&quot;,&quot;×&quot;..sweet.SpeedMultiplier,&quot;96C8A5&quot;},
-			{&quot;s&quot;,&quot;Duration&quot;,duration(sweet.Duration),&quot;E8BA68&quot;},
+			{"×","Walk and run","×"..sweet.SpeedMultiplier,"96C8A5"},
+			{"s","Duration",duration(sweet.Duration),"E8BA68"},
 		} or food and food.Stats or {
-			{&quot;◈&quot;,&quot;Durability&quot;,can.Uses..&quot; uses&quot;,&quot;B7CBDD&quot;},
-			{&quot;×&quot;,&quot;Speed boost&quot;,&quot;×&quot;..can.Multiplier,&quot;96C8A5&quot;},
-			{&quot;s&quot;,&quot;Duration&quot;,duration(can.Duration),&quot;E8BA68&quot;},
+			{"◈","Durability",can.Uses.." uses","B7CBDD"},
+			{"×","Speed boost","×"..can.Multiplier,"96C8A5"},
+			{"s","Duration",duration(can.Duration),"E8BA68"},
 		}
 		for index,stat in definitions do
 			local tile=UI.Row(stats,58)
 			tile.Name=stat[2]
 			tile.LayoutOrder=index
-			tile.BackgroundColor3=Color3.fromHex(&quot;304749&quot;)
+			tile.BackgroundColor3=Color3.fromHex("304749")
 			View.StatIcon(tile,stat[1],34,UDim2.fromOffset(8,12),Color3.fromHex(stat[4]))
 			local label=UI.Text(tile,stat[2],UDim2.new(1,-52,0,17),UDim2.fromOffset(48,8),12)
 			label.TextXAlignment=Enum.TextXAlignment.Left
-			label.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+			label.TextColor3=Color3.fromHex("C9D8CF")
 			local value=UI.Text(tile,stat[3],UDim2.new(1,-52,0,24),UDim2.fromOffset(48,24),16)
-			value.Name=&quot;Value&quot;
+			value.Name="Value"
 			value.Font=Enum.Font.GothamBold
 			value.TextXAlignment=Enum.TextXAlignment.Left
-			if stat[2]==&quot;Grow time&quot; then growValue=value end
-			if stat[2]==&quot;Ripen time&quot; then ripenValue=value end
+			if stat[2]=="Grow time" then growValue=value end
+			if stat[2]=="Ripen time" then ripenValue=value end
 			if index==3 then yieldValue=value end
 			if index==4 then harvestValue=value end
 			if index==5 then sellValue=value end
 		end
 		if sweet then
-			local note=UI.Text(card,&quot;Equip from your Bag, then use it to eat the sweet.&quot;,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,164),13)
-			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+			local note=UI.Text(card,"Equip from your Bag, then use it to eat the sweet.",UDim2.new(1,-32,0,40),UDim2.fromOffset(16,164),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
 		elseif clearing then
 			local note=UI.Text(card,clearing.Note,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,230),13)
-			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+			note.TextColor3=Color3.fromHex("C9D8CF")
 		elseif food then
 			local note=UI.Text(card,food.Note,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,230),13)
-			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+			note.TextColor3=Color3.fromHex("C9D8CF")
 		elseif candy then
-			local note=UI.Text(card,crop.Gem and &quot;Harvests add Gems to your balance.&quot; or &quot;Harvests add candy canes to your balance.&quot;,UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
-			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+			local note=UI.Text(card,crop.Gem and "Harvests add Gems to your balance." or "Harvests add candy canes to your balance.",UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
+			note.TextColor3=Color3.fromHex("C9D8CF")
 		elseif crop then
 			local function statValue(label,original,current)
 				label.RichText=true
-				label.Text=original==current and original or &apos;&lt;font color=&quot;#829495&quot;&gt;&lt;s&gt;&apos;..original..&apos;&lt;/s&gt;&lt;/font&gt;  &apos;..current
+				label.Text=original==current and original or '&lt;font color="#829495"&gt;&lt;s&gt;'..original..'&lt;/s&gt;&lt;/font&gt;  '..current
 			end
 			for _,value in {sellValue,yieldValue,harvestValue,growValue,ripenValue} do
 				if value then
 					value.TextScaled=true
-					local limit=Instance.new(&quot;UITextSizeConstraint&quot;,value)
+					local limit=Instance.new("UITextSizeConstraint",value)
 					limit.MaxTextSize=(value==growValue or value==ripenValue) and 14 or 16
 				end
 			end
 			watchBonuses(shade,player,crop,function()
-				local growGate=gateSpeed(player,crop,&quot;Grow&quot;)
-				local harvestGate=gateSpeed(player,crop,&quot;Harvest&quot;)
-				local growMultiplier=math.max(.5,1-.05*bonusRank(player,crop,&quot;GrowTime&quot;))/(1+(player:GetAttribute(&quot;GlobalGrowSpeedRank&quot;) or 0)/100)/growGate
-				local ripenMultiplier=math.max(.5,1-.05*bonusRank(player,crop,&quot;HarvestTime&quot;))/(1+(player:GetAttribute(&quot;GlobalHarvestSpeedRank&quot;) or 0)/100)/harvestGate
+				local growGate=gateSpeed(player,crop,"Grow")
+				local harvestGate=gateSpeed(player,crop,"Harvest")
+				local growMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"GrowTime"))/(1+(player:GetAttribute("GlobalGrowSpeedRank") or 0)/100)/growGate
+				local ripenMultiplier=math.max(.5,1-.05*bonusRank(player,crop,"HarvestTime"))/(1+(player:GetAttribute("GlobalHarvestSpeedRank") or 0)/100)/harvestGate
 				statValue(growValue,duration(crop.Grow),duration(crop.Grow*growMultiplier))
 				statValue(ripenValue,duration(crop.Ripen),duration(crop.Ripen*ripenMultiplier))
 				statValue(sellValue,coins(FarmRebirth.UnitPrice(crop,0,Config.RebirthRules)),coins(rate(player,crop)))
-				statValue(yieldValue,tostring(crop.Yield),tostring(Catalog.Yield(crop,bonusRank(player,crop,&quot;Yield&quot;))))
-				statValue(harvestValue,tostring(crop.Harvests),tostring(Catalog.Harvests(crop,bonusRank(player,crop,&quot;Harvest&quot;))))
+				statValue(yieldValue,tostring(crop.Yield),tostring(Catalog.Yield(crop,bonusRank(player,crop,"Yield"))))
+				statValue(harvestValue,tostring(crop.Harvests),tostring(Catalog.Harvests(crop,bonusRank(player,crop,"Harvest"))))
 			end)
-			local note=UI.Text(card,bush and &quot;Needs four empty plots on the same level.&quot; or tree and &quot;Needs an empty block of owned dirt.&quot; or &quot;Harvested grain can be sold or replanted.&quot;,
+			local note=UI.Text(card,bush and "Needs four empty plots on the same level." or tree and "Needs an empty block of owned dirt." or "Harvested grain can be sold or replanted.",
 				UDim2.new(1,-32,0,30),UDim2.fromOffset(16,286),13)
-			note.TextColor3=Color3.fromHex(&quot;C9D8CF&quot;)
+			note.TextColor3=Color3.fromHex("C9D8CF")
 		end
 		if buy then
 			local gemItem=can or clearing
-			local short=crop and player.leaderstats.Cash.Value&lt;buyPrice(player,crop) or gemItem and (player:GetAttribute(&quot;Gems&quot;) or 0)&lt;gemItem.Gems
+			local short=crop and player.leaderstats.Cash.Value&lt;buyPrice(player,crop) or gemItem and (player:GetAttribute("Gems") or 0)&lt;gemItem.Gems
 			local price=crop and coins(buyPrice(player,crop)) or UI.GemText(tostring(gemItem.Gems),short)
-			local button=UI.Button(card,&quot;Buy  •  &quot;..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
-			button.Name=&quot;BuyCrop&quot;
+			local button=UI.Button(card,"Buy  •  "..price,UDim2.new(1,-32,0,40),UDim2.fromOffset(16,crop and 325 or 234),buy)
+			button.Name="BuyCrop"
 			local function updateBuy()
 				local locked=crop and cropLocked(player,crop)
 				local cost=crop and (locked and unlockPrice(player,crop) or buyPrice(player,crop))
 				if cost then
-					button.Text=(locked and &quot;Unlock  •  &quot; or &quot;Buy  •  &quot;)..coins(cost)
+					button.Text=(locked and "Unlock  •  " or "Buy  •  ")..coins(cost)
 					UI.Affordability(button,button,player.leaderstats.Cash.Value&gt;=cost)
 				else UI.Affordability(button,button,not short) end
 			end
 			if crop and crop.UnlockPrice then
-				local connections={player:GetAttributeChangedSignal(&quot;FarmCropUnlocked_&quot;..crop.Id):Connect(updateBuy),
+				local connections={player:GetAttributeChangedSignal("FarmCropUnlocked_"..crop.Id):Connect(updateBuy),
 					player:GetAttributeChangedSignal(Catalog.BuyStallAttribute):Connect(updateBuy),player.leaderstats.Cash.Changed:Connect(updateBuy)}
 				button.Destroying:Once(function() for _,connection in connections do connection:Disconnect() end end)
 			end
 			updateBuy()
 		end
 	end
-	local scale=Instance.new(&quot;UIScale&quot;,card)
+	local scale=Instance.new("UIScale",card)
 	local height=upgrade and 356 or not crop and (food and (buy and 330 or 300) or clearing and (buy and 300 or 270) or buy and 290 or 234) or buy and 381 or 326
 	local function resize()
 		local viewport=shade.AbsoluteSize
@@ -3680,11 +3696,11 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		card.Size=UDim2.fromOffset(math.clamp(viewport.X-32,282,500),height)
 		scale.Scale=math.min(1,(viewport.X-20)/282,(viewport.Y-24)/height)
 	end
-	local resized=shade:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(resize)
+	local resized=shade:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	shade.Destroying:Once(function() resized:Disconnect() end)
 	card.ZIndex=41
 	for _,object in card:GetDescendants() do
-		if object:IsA(&quot;GuiObject&quot;) then
+		if object:IsA("GuiObject") then
 			local depth,ancestor=1,object.Parent
 			while ancestor~=card do depth+=1;ancestor=ancestor.Parent end
 			object.ZIndex=41+depth
@@ -3696,29 +3712,29 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 end
 
 local function cropLockBadge(row)
-	local badge=Instance.new(&quot;Frame&quot;,row)
-	badge.Name=&quot;CropLock&quot;
+	local badge=Instance.new("Frame",row)
+	badge.Name="CropLock"
 	badge.AnchorPoint=Vector2.new(.5,.5)
 	badge.Position=UDim2.new(.5,0,0,37)
 	badge.Size=UDim2.fromOffset(36,42)
 	badge.BackgroundTransparency=1
 	badge.ZIndex=5
-	local shackle=Instance.new(&quot;Frame&quot;,badge)
+	local shackle=Instance.new("Frame",badge)
 	shackle.Position=UDim2.fromOffset(8,1)
 	shackle.Size=UDim2.fromOffset(20,25)
 	shackle.BackgroundTransparency=1
 	shackle.ZIndex=5
-	Instance.new(&quot;UICorner&quot;,shackle).CornerRadius=UDim.new(.5,0)
-	local rim=Instance.new(&quot;UIStroke&quot;,shackle)
-	rim.Color=Color3.fromHex(&quot;E1C184&quot;);rim.Thickness=4
-	local body=Instance.new(&quot;Frame&quot;,badge)
+	Instance.new("UICorner",shackle).CornerRadius=UDim.new(.5,0)
+	local rim=Instance.new("UIStroke",shackle)
+	rim.Color=Color3.fromHex("E1C184");rim.Thickness=4
+	local body=Instance.new("Frame",badge)
 	body.Position=UDim2.fromOffset(2,17);body.Size=UDim2.fromOffset(32,23)
-	body.BackgroundColor3=Color3.fromHex(&quot;D6A552&quot;);body.ZIndex=6
-	Instance.new(&quot;UICorner&quot;,body).CornerRadius=UDim.new(0,5)
-	local key=Instance.new(&quot;Frame&quot;,body)
+	body.BackgroundColor3=Color3.fromHex("D6A552");body.ZIndex=6
+	Instance.new("UICorner",body).CornerRadius=UDim.new(0,5)
+	local key=Instance.new("Frame",body)
 	key.Position=UDim2.fromOffset(13,7);key.Size=UDim2.fromOffset(6,10)
-	key.BackgroundColor3=Color3.fromHex(&quot;493922&quot;);key.ZIndex=7
-	Instance.new(&quot;UICorner&quot;,key).CornerRadius=UDim.new(1,0)
+	key.BackgroundColor3=Color3.fromHex("493922");key.ZIndex=7
+	Instance.new("UICorner",key).CornerRadius=UDim.new(1,0)
 	return badge
 end
 
@@ -3730,7 +3746,7 @@ function View.Shop(context,page)
 	if not page then
 		local function categoryButton(category)
 			local iconKind=View.CategoryIcons[category]
-			local button=jump(&quot;&quot;,category,74)
+			local button=jump("",category,74)
 			button.Name=category
 			local art=UI.Preview(button,iconKind)
 			art.Name=iconKind
@@ -3740,34 +3756,34 @@ function View.Shop(context,page)
 			label.TextXAlignment=Enum.TextXAlignment.Left
 			return button
 		end
-		local grains=categoryButton(&quot;Grains&quot;)
-		UI.TutorialGlow(grains,context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
-		categoryButton(&quot;Bushes&quot;)
-		categoryButton(&quot;Saplings&quot;)
+		local grains=categoryButton("Grains")
+		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==1)
+		categoryButton("Bushes")
+		categoryButton("Saplings")
 		return
 	end
-	jump(&quot;‹ Buy&quot;,nil)
+	jump("‹ Buy",nil)
 	local grid=context.Grid(144)
 	for _,crop in Catalog.Order[page] do
-		local row=cropTile(grid,crop,&quot;FarmSeed&quot;,70,function()
-			context.Send(cropLocked(context.Player,crop) and &quot;FarmCropUnlock&quot; or &quot;FarmSeed&quot;,crop.Id)
+		local row=cropTile(grid,crop,"FarmSeed",70,function()
+			context.Send(cropLocked(context.Player,crop) and "FarmCropUnlock" or "FarmSeed",crop.Id)
 		end)
 		local lock=crop.UnlockPrice and cropLockBadge(row)
-		row.Name=&quot;Seed_&quot;..crop.Id
-		local priceLabel=UI.Text(row,&quot;&quot;,UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
+		row.Name="Seed_"..crop.Id
+		local priceLabel=UI.Text(row,"",UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		View.InfoButton(row,function() context.Info(crop) end)
-		UI.TutorialGlow(row,crop.Id==&quot;Wheat&quot; and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==1)
+		UI.TutorialGlow(row,crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==1)
 		local function updateRow()
 			local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
-			local rebirthLocked=(context.Player:GetAttribute(&quot;Rebirths&quot;) or 0)&lt;required
+			local rebirthLocked=(context.Player:GetAttribute("Rebirths") or 0)&lt;required
 			local locked=cropLocked(context.Player,crop)
 			if lock then lock.Visible=locked end
-			priceLabel.Text=crop.Produce..&quot;\n&quot;..(locked and &quot;Unlock &quot; or &quot;&quot;)..coins(locked and unlockPrice(context.Player,crop) or buyPrice(context.Player,crop))
+			priceLabel.Text=crop.Produce.."\n"..(locked and "Unlock " or "")..coins(locked and unlockPrice(context.Player,crop) or buyPrice(context.Player,crop))
 			if rebirthLocked then
-				priceLabel.Text..=&quot;\nRequires &quot;..required..&quot; rebirth&quot;..(required==1 and &quot;&quot; or &quot;s&quot;)
+				priceLabel.Text..="\nRequires "..required.." rebirth"..(required==1 and "" or "s")
 			end
 			priceLabel.TextSize=rebirthLocked and 12 or 14
-			priceLabel.TextColor3=rebirthLocked and Color3.fromHex(&quot;D7BE96&quot;) or UI.Colors.Text
+			priceLabel.TextColor3=rebirthLocked and Color3.fromHex("D7BE96") or UI.Colors.Text
 			row.BackgroundColor3=not rebirthLocked and context.Player.leaderstats.Cash.Value&gt;=(locked and unlockPrice(context.Player,crop) or buyPrice(context.Player,crop))
 				and UI.Colors.Row or Color3.fromRGB(56,61,68)
 			row.Interactable=not rebirthLocked
@@ -3775,53 +3791,53 @@ function View.Shop(context,page)
 		end
 		context.Watch(updateRow)
 		if lock then
-			local connection=context.Player:GetAttributeChangedSignal(&quot;FarmCropUnlocked_&quot;..crop.Id):Connect(updateRow)
+			local connection=context.Player:GetAttributeChangedSignal("FarmCropUnlocked_"..crop.Id):Connect(updateRow)
 			row.Destroying:Once(function() connection:Disconnect() end)
 		end
 	end
 end
 
--- Jingles the Elf&apos;s shop: the same tiles as the stalls, priced in candy canes.
+-- Jingles the Elf's shop: the same tiles as the stalls, priced in candy canes.
 local compactNumber=require(Shared.NumberFormat).Compact
 local function canes(amount)
-	return compactNumber(amount)..(amount==1 and &quot; candy cane&quot; or &quot; candy canes&quot;)
+	return compactNumber(amount)..(amount==1 and " candy cane" or " candy canes")
 end
 View.CandyCanes=canes
 function View.Jingles(context)
 	local player=context.Player
 	local header=UI.Row(context.Body,66)
-	header.Name=&quot;CandyBalance&quot;
-	header.BackgroundColor3=Color3.fromHex(&quot;5A2130&quot;)
-	local art=UI.Preview(header,&quot;CandyCane&quot;)
+	header.Name="CandyBalance"
+	header.BackgroundColor3=Color3.fromHex("5A2130")
+	local art=UI.Preview(header,"CandyCane")
 	art.Size=UDim2.fromOffset(56,56)
 	art.Position=UDim2.fromOffset(8,5)
-	local balance=UI.Text(header,&quot;&quot;,UDim2.new(1,-84,1,0),UDim2.fromOffset(72,0),20)
-	balance.Name=&quot;Balance&quot;
+	local balance=UI.Text(header,"",UDim2.new(1,-84,1,0),UDim2.fromOffset(72,0),20)
+	balance.Name="Balance"
 	balance.Font=Enum.Font.GothamBold
 	balance.TextXAlignment=Enum.TextXAlignment.Left
-	balance.TextColor3=Color3.fromHex(&quot;FFE3E6&quot;)
-	context.Watch(function() balance.Text=canes(player:GetAttribute(&quot;CandyCanes&quot;) or 0) end)
+	balance.TextColor3=Color3.fromHex("FFE3E6")
+	context.Watch(function() balance.Text=canes(player:GetAttribute("CandyCanes") or 0) end)
 	local grid=context.Grid(156)
 	for index,offer in Config.JinglesOffers do
 		local crop=Catalog.Item(offer.Id)
 		local can=cans[offer.Id]
-		local name=crop and crop.Name or can and can.Name or &quot;Super-boost&quot;
-		local tile=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() context.Send(&quot;JinglesBuy&quot;,offer.Id) end)
-		tile.Name=&quot;Jingles_&quot;..offer.Id:gsub(&quot;:&quot;,&quot;_&quot;)
+		local name=crop and crop.Name or can and can.Name or "Super-boost"
+		local tile=UI.Button(grid,"",UDim2.new(),nil,function() context.Send("JinglesBuy",offer.Id) end)
+		tile.Name="Jingles_"..offer.Id:gsub(":","_")
 		tile.LayoutOrder=index
-		local image=crop and UI.Preview(tile,&quot;CandyCrop&quot;,nil,crop.Id) or can and UI.Preview(tile,&quot;WateringCan&quot;,nil,offer.Id) or UI.Preview(tile,&quot;SuperBoost&quot;)
+		local image=crop and UI.Preview(tile,"CandyCrop",nil,crop.Id) or can and UI.Preview(tile,"WateringCan",nil,offer.Id) or UI.Preview(tile,"SuperBoost")
 		image.Size=UDim2.fromOffset(70,70)
 		image.Position=UDim2.new(.5,-35,0,4)
 		local label=UI.Text(tile,name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
-		label.Name=&quot;Offer&quot;
+		label.Name="Offer"
 		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
-		price.Name=&quot;Price&quot;
+		price.Name="Price"
 		price.Font=Enum.Font.GothamBold
 		View.InfoButton(tile,function() context.Info(crop,offer.Id) end)
 		context.Watch(function()
-			local affordable=(player:GetAttribute(&quot;CandyCanes&quot;) or 0)&gt;=offer.Price
+			local affordable=(player:GetAttribute("CandyCanes") or 0)&gt;=offer.Price
 			tile.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(56,61,68)
-			price.TextColor3=affordable and Color3.fromHex(&quot;FFC7CE&quot;) or Color3.fromHex(&quot;F46F69&quot;)
+			price.TextColor3=affordable and Color3.fromHex("FFC7CE") or Color3.fromHex("F46F69")
 		end)
 	end
 end
@@ -3831,81 +3847,81 @@ function View.Farmers(body,player,send,watch)
 		local row=UI.Row(body,height)
 		return UI.Text(row,text,UDim2.new(1,-20,1,0),UDim2.fromOffset(10,0),15)
 	end
-	if (player:GetAttribute(&quot;Rebirths&quot;) or 0)&lt;1 then
-		caption(&quot;Rebirth once to unlock Farmers.&quot;,64)
+	if (player:GetAttribute("Rebirths") or 0)&lt;1 then
+		caption("Rebirth once to unlock Farmers.",64)
 		return
 	end
-	local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
-	local slotCaption=caption(&quot;&quot;,56)
+	local rank=player:GetAttribute("FarmerRank") or 0
+	local slotCaption=caption("",56)
 	slotCaption.Size=UDim2.new(1,-62,1,0)
 	local preferencePanel=UI.Row(body,82)
-	preferencePanel.Name=&quot;FarmerPreferencePanel&quot;
+	preferencePanel.Name="FarmerPreferencePanel"
 	preferencePanel.Visible=false
-	UI.Text(preferencePanel,&quot;Farm preference · All farmers&quot;,UDim2.new(1,-16,0,26),UDim2.fromOffset(8,2),14)
-	local preferenceColor=Color3.fromHex(&quot;416B49&quot;)
-	local otherPreferenceColor=Color3.fromHex(&quot;4C5152&quot;)
-	local firstReady=UI.Button(preferencePanel,&quot;First ready&quot;,UDim2.new(.5,-12,0,42),UDim2.new(0,8,0,34),function()
-		send(&quot;FarmFarmerPreference&quot;,&quot;FirstReady&quot;)
+	UI.Text(preferencePanel,"Farm preference · All farmers",UDim2.new(1,-16,0,26),UDim2.fromOffset(8,2),14)
+	local preferenceColor=Color3.fromHex("416B49")
+	local otherPreferenceColor=Color3.fromHex("4C5152")
+	local firstReady=UI.Button(preferencePanel,"First ready",UDim2.new(.5,-12,0,42),UDim2.new(0,8,0,34),function()
+		send("FarmFarmerPreference","FirstReady")
 	end)
-	firstReady.Name=&quot;FirstReadyPreference&quot;
-	local highestValue=UI.Button(preferencePanel,&quot;Highest value&quot;,UDim2.new(.5,-12,0,42),UDim2.new(.5,4,0,34),function()
-		send(&quot;FarmFarmerPreference&quot;,&quot;HighestValue&quot;)
+	firstReady.Name="FirstReadyPreference"
+	local highestValue=UI.Button(preferencePanel,"Highest value",UDim2.new(.5,-12,0,42),UDim2.new(.5,4,0,34),function()
+		send("FarmFarmerPreference","HighestValue")
 	end)
-	highestValue.Name=&quot;HighestValuePreference&quot;
+	highestValue.Name="HighestValuePreference"
 	local function refreshPreference()
-		local selected=player:GetAttribute(&quot;FarmerPreference&quot;) or &quot;HighestValue&quot;
-		firstReady.BackgroundColor3=selected==&quot;FirstReady&quot; and preferenceColor or otherPreferenceColor
-		highestValue.BackgroundColor3=selected==&quot;HighestValue&quot; and preferenceColor or otherPreferenceColor
+		local selected=player:GetAttribute("FarmerPreference") or "HighestValue"
+		firstReady.BackgroundColor3=selected=="FirstReady" and preferenceColor or otherPreferenceColor
+		highestValue.BackgroundColor3=selected=="HighestValue" and preferenceColor or otherPreferenceColor
 	end
 	refreshPreference()
-	local preferenceChanged=player:GetAttributeChangedSignal(&quot;FarmerPreference&quot;):Connect(refreshPreference)
+	local preferenceChanged=player:GetAttributeChangedSignal("FarmerPreference"):Connect(refreshPreference)
 	preferencePanel.Destroying:Once(function() preferenceChanged:Disconnect() end)
-	local preferenceButton=UI.Button(slotCaption.Parent,&quot;⚙&quot;,UDim2.new(0,44,1,-8),UDim2.new(1,-50,0,4),function()
+	local preferenceButton=UI.Button(slotCaption.Parent,"⚙",UDim2.new(0,44,1,-8),UDim2.new(1,-50,0,4),function()
 		preferencePanel.Visible=not preferencePanel.Visible
 	end)
-	preferenceButton.Name=&quot;FarmerPreferenceCog&quot;
+	preferenceButton.Name="FarmerPreferenceCog"
 	preferenceButton.TextSize=22
-	preferenceButton.TextColor3=Color3.fromHex(&quot;F0D47D&quot;)
+	preferenceButton.TextColor3=Color3.fromHex("F0D47D")
 	local function refreshSlotCaption()
-		slotCaption.Text=(player:GetAttribute(&quot;FarmersHired&quot;) or 0)..&quot;/&quot;..(rank+1)..&quot; farmer slots used\nStand on a crop to assign a farmer.&quot;
+		slotCaption.Text=(player:GetAttribute("FarmersHired") or 0).."/"..(rank+1).." farmer slots used\nStand on a crop to assign a farmer."
 	end
 	watch(refreshSlotCaption)
-	local green=Color3.fromHex(&quot;416B49&quot;)
-	local red=Color3.fromHex(&quot;824643&quot;)
-	local grey=Color3.fromHex(&quot;4C5152&quot;)
+	local green=Color3.fromHex("416B49")
+	local red=Color3.fromHex("824643")
+	local grey=Color3.fromHex("4C5152")
 	for _,offer in Farmers.Order do
 		local row=UI.Row(body,80)
 		local required=offer.RequiredRebirths or 0
-		local unlocked=(player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=required
+		local unlocked=(player:GetAttribute("Rebirths") or 0)&gt;=required
 		local portrait=FarmerModel.Portrait(row,offer)
 		portrait.Size=UDim2.new(.12,-4,0,54)
 		portrait.Position=UDim2.fromOffset(4,13)
-		local name=UI.Text(row,offer.Name..&quot;\nSpeed &quot;..offer.Speed,UDim2.new(.20,-4,1,0),UDim2.new(.12,2,0,0),13)
+		local name=UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.20,-4,1,0),UDim2.new(.12,2,0,0),13)
 		name.TextXAlignment=Enum.TextXAlignment.Left
-		local fire=UI.Button(row,&quot;Fire&quot;,UDim2.new(.14,-5,1,-12),UDim2.new(.32,0,0,6),function()
-			send(&quot;FarmFarmerFire&quot;,offer.Id)
+		local fire=UI.Button(row,"Fire",UDim2.new(.14,-5,1,-12),UDim2.new(.32,0,0,6),function()
+			send("FarmFarmerFire",offer.Id)
 		end)
-		fire.Name=&quot;Fire_&quot;..offer.Id
+		fire.Name="Fire_"..offer.Id
 		fire.TextSize=13
-		local owned=UI.Text(row,&quot;&quot;,UDim2.new(.14,-5,1,-12),UDim2.new(.46,0,0,6),12)
-		owned.Name=&quot;Owned_&quot;..offer.Id
+		local owned=UI.Text(row,"",UDim2.new(.14,-5,1,-12),UDim2.new(.46,0,0,6),12)
+		owned.Name="Owned_"..offer.Id
 		owned.BackgroundColor3=UI.Colors.Panel
 		owned.BackgroundTransparency=0
-		Instance.new(&quot;UICorner&quot;,owned).CornerRadius=UDim.new(0,7)
-		local hire=UI.Button(row,&quot;&quot;,UDim2.new(.39,-8,1,-12),UDim2.new(.61,0,0,6),function()
-			send(&quot;FarmFarmerBuy&quot;,offer.Id)
+		Instance.new("UICorner",owned).CornerRadius=UDim.new(0,7)
+		local hire=UI.Button(row,"",UDim2.new(.39,-8,1,-12),UDim2.new(.61,0,0,6),function()
+			send("FarmFarmerBuy",offer.Id)
 		end)
-		hire.Name=&quot;Hire_&quot;..offer.Id
+		hire.Name="Hire_"..offer.Id
 		hire.TextSize=11
 		local refreshOffer=function()
-			local hired=player:GetAttribute(&quot;FarmerOwned_&quot;..offer.Id) or 0
-			local price=Farmers.HireCost(offer,hired,player:GetAttribute(&quot;FarmerDiscountRank&quot;) or 0)
-			local count=player:GetAttribute(&quot;FarmersHired&quot;) or 0
+			local hired=player:GetAttribute("FarmerOwned_"..offer.Id) or 0
+			local price=Farmers.HireCost(offer,hired,player:GetAttribute("FarmerDiscountRank") or 0)
+			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count&lt;1+rank
 			local canHire=unlocked and hasSlot and player.leaderstats.Cash.Value&gt;=price
 			local canFire=hired&gt;0
-			owned.Text=&quot;Hired\n&quot;..hired
-			hire.Text=not unlocked and (&quot;Rebirth &quot;..required..&quot; to unlock&quot;) or (&quot;Hire\n&quot;..coins(price))
+			owned.Text="Hired\n"..hired
+			hire.Text=not unlocked and ("Rebirth "..required.." to unlock") or ("Hire\n"..coins(price))
 			hire.Interactable=canHire
 			hire.AutoButtonColor=canHire
 			hire.BackgroundColor3=canHire and green or grey
@@ -3914,10 +3930,10 @@ function View.Farmers(body,player,send,watch)
 			fire.BackgroundColor3=canFire and red or grey
 		end
 		watch(refreshOffer)
-		local discountConnection=player:GetAttributeChangedSignal(&quot;FarmerDiscountRank&quot;):Connect(refreshOffer)
+		local discountConnection=player:GetAttributeChangedSignal("FarmerDiscountRank"):Connect(refreshOffer)
 		row.Destroying:Once(function() discountConnection:Disconnect() end)
-		local rebirthConnection=player:GetAttributeChangedSignal(&quot;Rebirths&quot;):Connect(function()
-			unlocked=(player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=required
+		local rebirthConnection=player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+			unlocked=(player:GetAttribute("Rebirths") or 0)&gt;=required
 			refreshOffer()
 		end)
 		row.Destroying:Once(function() rebirthConnection:Disconnect() end)
@@ -3925,14 +3941,14 @@ function View.Farmers(body,player,send,watch)
 end
 
 function View.HighlightUpgrade(button,affordable)
-	button.BackgroundColor3=affordable and Color3.fromHex(&quot;416B49&quot;) or Color3.fromHex(&quot;303B3D&quot;)
-	button.TextColor3=affordable and Color3.fromHex(&quot;FFF2B1&quot;) or Color3.fromHex(&quot;CBD1CE&quot;)
-	local rim=button:FindFirstChild(&quot;AffordableRim&quot;)
+	button.BackgroundColor3=affordable and Color3.fromHex("416B49") or Color3.fromHex("303B3D")
+	button.TextColor3=affordable and Color3.fromHex("FFF2B1") or Color3.fromHex("CBD1CE")
+	local rim=button:FindFirstChild("AffordableRim")
 	if not rim then
-		rim=Instance.new(&quot;UIStroke&quot;)
-		rim.Name=&quot;AffordableRim&quot;
+		rim=Instance.new("UIStroke")
+		rim.Name="AffordableRim"
 		rim.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
-		rim.Color=Color3.fromHex(&quot;E8C969&quot;)
+		rim.Color=Color3.fromHex("E8C969")
 		rim.Thickness=2
 		rim.Parent=button
 	end
@@ -3940,7 +3956,7 @@ function View.HighlightUpgrade(button,affordable)
 end
 
 function View.PadCardGrid(grid)
-	local padding=Instance.new(&quot;UIPadding&quot;,grid)
+	local padding=Instance.new("UIPadding",grid)
 	padding.PaddingLeft=UDim.new(0,7)
 	padding.PaddingRight=UDim.new(0,7)
 	padding.PaddingTop=UDim.new(0,8)
@@ -3952,17 +3968,17 @@ function View.CropBonuses(body,player,category,open)
 	grid.LayoutOrder=#body:GetChildren()
 	View.PadCardGrid(grid)
 	for _,crop in Catalog.Order[category] do
-		local tile=cropTile(grid,crop,&quot;FarmProduce&quot;,64,function() open(crop) end)
-		tile.Name=&quot;Bonus_&quot;..crop.Id
+		local tile=cropTile(grid,crop,"FarmProduce",64,function() open(crop) end)
+		tile.Name="Bonus_"..crop.Id
 		UI.Text(tile,crop.Produce,UDim2.new(1,-8,0,26),UDim2.fromOffset(4,70),14)
-		local summary=UI.Text(tile,&quot;&quot;,UDim2.new(1,-8,0,42),UDim2.fromOffset(4,96),12)
-		summary.Name=&quot;Boosts&quot;
+		local summary=UI.Text(tile,"",UDim2.new(1,-8,0,42),UDim2.fromOffset(4,96),12)
+		summary.Name="Boosts"
 		watchBonuses(tile,player,crop,function()
-			local price=bonusRank(player,crop,&quot;Price&quot;)
-			local yield=bonusRank(player,crop,&quot;Yield&quot;)
-			local harvest=bonusRank(player,crop,&quot;Harvest&quot;)
-			summary.Text=&quot;Sell price +&quot;..FarmRebirth.PricePercent(price,Config.RebirthRules,crop)..&quot;%  •  Extra Yield +&quot;..yield..&quot;\nHarvests +&quot;..harvest
-			View.HighlightUpgrade(tile,bonusAvailable(player,crop,price,&quot;Price&quot;) or bonusAvailable(player,crop,yield,&quot;Yield&quot;) or bonusAvailable(player,crop,harvest,&quot;Harvest&quot;))
+			local price=bonusRank(player,crop,"Price")
+			local yield=bonusRank(player,crop,"Yield")
+			local harvest=bonusRank(player,crop,"Harvest")
+			summary.Text="Sell price +"..FarmRebirth.PricePercent(price,Config.RebirthRules,crop).."%  •  Extra Yield +"..yield.."\nHarvests +"..harvest
+			View.HighlightUpgrade(tile,bonusAvailable(player,crop,price,"Price") or bonusAvailable(player,crop,yield,"Yield") or bonusAvailable(player,crop,harvest,"Harvest"))
 		end)
 	end
 end
@@ -3978,45 +3994,45 @@ function View.Sell(context,id)
 			local boosted=base*(1+Catalog.GlobalSalePercent(globalRank)/100)
 			local compact=require(Shared.NumberFormat).Compact
 			local function unitLabel(value)
-				if value&gt;=1000 then return &quot;◉ &quot;..compact(value,5) end
-				return &quot;◉ &quot;..(string.format(&quot;%.3f&quot;,value):gsub(&quot;0+$&quot;,&quot;&quot;):gsub(&quot;%.$&quot;,&quot;&quot;))
+				if value&gt;=1000 then return "◉ "..compact(value,5) end
+				return "◉ "..(string.format("%.3f",value):gsub("0+$",""):gsub("%.$",""))
 			end
-			price=unitLabel(base)..&quot; → &quot;..unitLabel(boosted)
+			price=unitLabel(base).." → "..unitLabel(boosted)
 		end
 		return price,Catalog.SaleAmount(base,count,globalRank)
 	end
-	local hint=UI.Text(context.Footer,&quot;&quot;,UDim2.new(1,0,0,22),nil,13)
+	local hint=UI.Text(context.Footer,"",UDim2.new(1,0,0,22),nil,13)
 	local amount,total=0,0
 	local function refreshHint()
-		hint.Text=amount&gt;0 and coins(total) or &quot;&quot;
+		hint.Text=amount&gt;0 and coins(total) or ""
 	end
 	local function commit()
 		if id and amount&lt;1 then return end
-		context.Send(&quot;FarmSell&quot;,id or &quot;All&quot;,id and amount or nil)
+		context.Send("FarmSell",id or "All",id and amount or nil)
 		if id then context.Navigate(nil) else context.Close() end
 	end
 	if id then
 		local crop=Catalog.Crops[id]
-		local stock=bag[&quot;Produce:&quot;..id]
+		local stock=bag["Produce:"..id]
 		amount=stock.Value
 		local row=UI.Row(context.Body,174)
-		row.Name=&quot;SaleQuantity&quot;
+		row.Name="SaleQuantity"
 		row.BackgroundTransparency=1
-		icon(row,crop,&quot;FarmProduce&quot;,80)
-		UI.Text(row,crop.Produce..&quot; • Bag&quot;,UDim2.new(1,-16,0,32),UDim2.fromOffset(8,82),20)
+		icon(row,crop,"FarmProduce",80)
+		UI.Text(row,crop.Produce.." • Bag",UDim2.new(1,-16,0,32),UDim2.fromOffset(8,82),20)
 		local controls=UI.Row(row,54)
 		controls.Position=UDim2.fromOffset(8,118)
 		controls.BackgroundTransparency=1
-		local label=UI.Text(controls,&quot;&quot;,UDim2.new(1,0,0,28))
-		local button=UI.Button(context.Footer,&quot;&quot;,UDim2.new(.68,-6,0,44),UDim2.new(.32,6,0,26),commit)
-		button.Name=&quot;SellQuantity&quot;
-		UI.Button(context.Footer,&quot;Close&quot;,UDim2.new(.32,-6,0,44),UDim2.fromOffset(0,26),function() context.Navigate(nil) end)
+		local label=UI.Text(controls,"",UDim2.new(1,0,0,28))
+		local button=UI.Button(context.Footer,"",UDim2.new(.68,-6,0,44),UDim2.new(.32,6,0,26),commit)
+		button.Name="SellQuantity"
+		UI.Button(context.Footer,"Close",UDim2.new(.32,-6,0,44),UDim2.fromOffset(0,26),function() context.Navigate(nil) end)
 		UI.Slider(controls,function() return 0,stock.Value,amount end,function(n)
 			amount=n
 			local each
 			each,total=quote(crop,n)
-			label.Text=n..&quot; / &quot;..stock.Value..&quot;  •  &quot;..each..&quot; each&quot;
-			button.Text=&quot;Sell &quot;..n..&quot;  •  &quot;..coins(total)
+			label.Text=n.." / "..stock.Value.."  •  "..each.." each"
+			button.Text="Sell "..n.."  •  "..coins(total)
 			button.BackgroundColor3=n&gt;0 and UI.Colors.Accent or UI.Colors.Row
 			refreshHint()
 		end,function() end)
@@ -4024,25 +4040,23 @@ function View.Sell(context,id)
 		local grid=context.Grid(156)
 		for _,category in Catalog.Categories do
 			for _,crop in Catalog.Order[category] do
-				local n=bag[&quot;Produce:&quot;..crop.Id].Value
+				local n=bag["Produce:"..crop.Id].Value
 				if n&lt;1 then continue end
 				local each,subtotal=quote(crop,n)
 				amount+=n
 				total+=subtotal
-				local row=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() context.Navigate(crop.Id) end)
-				row.Name=&quot;SellCrop_&quot;..crop.Id
-				row.LayoutOrder=#grid:GetChildren()
-				icon(row,crop,&quot;FarmProduce&quot;,78)
-				UI.Text(row,crop.Produce..&quot;\n&quot;..each..&quot; each\n&quot;..n..&quot;  •  &quot;..coins(subtotal),UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),13)
+				local row=cropTile(grid,crop,"FarmProduce",78,function() context.Navigate(crop.Id) end)
+				row.Name="SellCrop_"..crop.Id
+				UI.Text(row,crop.Produce.."\n"..each.." each\n"..n.."  •  "..coins(subtotal),UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),13)
 			end
 		end
 		if amount==0 then
-			UI.Text(UI.Row(context.Body,52),&quot;No crops in your Bag to sell.&quot;,UDim2.fromScale(1,1),nil,14)
+			UI.Text(UI.Row(context.Body,52),"No crops in your Bag to sell.",UDim2.fromScale(1,1),nil,14)
 		end
-		local button=UI.Button(context.Footer,context.Touch and &quot;Sell All&quot; or &quot;Sell All [E]&quot;,UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
-		button.Name=&quot;SellButton&quot;
+		local button=UI.Button(context.Footer,context.Touch and "Sell All" or "Sell All [E]",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
+		button.Name="SellButton"
 		button.BackgroundColor3=amount&gt;0 and UI.Colors.Accent or UI.Colors.Row
-		UI.TutorialGlow(button,amount&gt;0 and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==Tutorial.Sell)
+		UI.TutorialGlow(button,amount&gt;0 and context.Player:GetAttribute("FarmTutorial")==Tutorial.Sell)
 	end
 	refreshHint()
 	return commit
@@ -12410,6 +12424,7 @@ return Visuals
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmService</string><ProtectedString name="Source">local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
 local FarmRebirth = require(Shared.FarmRebirthRules)
+local GateRules = require(Shared.FarmGateRules)
 local Tutorial = require(Shared.FarmTutorial)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
@@ -12446,13 +12461,13 @@ local workerEventsStarted=false
 local workerEventMetrics={Processed=0,Arrivals=0,JourneyUpdates=0,Wakes=0,PeakQueue=0,LastStepSeconds=0}
 FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
-local Http = game:GetService(&quot;HttpService&quot;)
+local Http = game:GetService("HttpService")
 local FarmAnalytics=require(script.Parent.FarmAnalytics)
 local Farms = {}
 local itemSpawnService
-for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmHarvestNoticeEvent&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmFarmerDepleted&quot;,&quot;FarmWaterFX&quot;,&quot;FarmPlantFX&quot;,&quot;FarmCandyHarvest&quot;,&quot;FarmRockBreak&quot;} do
+for _,name in {"FarmHarvestFX","FarmHarvestNoticeEvent","FarmFarmerSale","FarmFarmerDepleted","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
 	if not Shared:FindFirstChild(name) then
-		local remote=Instance.new(&quot;RemoteEvent&quot;)
+		local remote=Instance.new("RemoteEvent")
 		remote.Name=name
 		remote.Parent=Shared
 	end
@@ -12468,28 +12483,40 @@ local function farmerCrop(crop)
 end
 
 local function harvestNames(crop)
-	if crop.Gem then return &quot;gem&quot;,&quot;gems&quot; end
-	if crop.Candy then return &quot;candy cane&quot;,&quot;candy canes&quot; end
+	if crop.Gem then return "gem","gems" end
+	if crop.Candy then return "candy cane","candy canes" end
 	local name=crop.Produce:lower()
-	if crop.Category==&quot;Grains&quot; then
-		if crop.Id==&quot;Oats&quot; then return &quot;oat&quot;,&quot;oats&quot; end
+	if crop.Category=="Grains" then
+		if crop.Id=="Oats" then return "oat","oats" end
 		return name,name
 	end
-	if name:sub(-1)==&quot;y&quot; and not name:match(&quot;[aeiou]y$&quot;) then return name,name:sub(1,-2)..&quot;ies&quot; end
-	if name:sub(-1)==&quot;s&quot; or name:sub(-1)==&quot;x&quot; or name:sub(-1)==&quot;z&quot; or name:sub(-2)==&quot;ch&quot; or name:sub(-2)==&quot;sh&quot; then
-		return name,name..&quot;es&quot;
+	if name:sub(-1)=="y" and not name:match("[aeiou]y$") then return name,name:sub(1,-2).."ies" end
+	if name:sub(-1)=="s" or name:sub(-1)=="x" or name:sub(-1)=="z" or name:sub(-2)=="ch" or name:sub(-2)=="sh" then
+		return name,name.."es"
 	end
-	return name,name..&quot;s&quot;
+	return name,name.."s"
 end
 
 local function newData()
-	return {CropUpgradeVersion=1,Owned=Plots.Start,ExtraPlots={},LayoutVersion=Plots.LayoutVersion,Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,OnboardingStep=0,OnboardingFlags={},Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,HarvestCounts={},EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,TipsSeen={},CropUnlocks={},LegacySeeds={},LegacyProduce={},Crops={},Drops={},Cleared={},Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},GlobalSaleRank=0,BuyStallRank=0,FarmerRank=0,FarmerDiscountRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,Farmers={},FarmerPlots={},FarmerSales={}}
+	return {
+		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},
+		Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,
+		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
+		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
+		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
+		CropUpgradeVersion=1,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},
+		EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,
+		SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,
+		StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,GlobalSaleRank=0,BuyStallRank=0,
+		FarmerRank=0,FarmerDiscountRank=0,FarmerPreference=FarmerCropPriority.DefaultPreference,
+		Farmers={},FarmerPlots={},FarmerSales={},
+	}
 end
 
 local MAX_HARVEST_COUNT=9007199254740991
 local function normalizeHarvestCounts(value)
 	local counts={}
-	if type(value)~=&quot;table&quot; then return counts end
+	if type(value)~="table" then return counts end
 	for id,count in value do
 		if Catalog.Crops[id] and Rules.Integer(count,MAX_HARVEST_COUNT) and count&gt;0 then
 			counts[id]=count
@@ -12503,7 +12530,7 @@ local function recordHarvest(data,crop,player)
 	if current&lt;MAX_HARVEST_COUNT then data.HarvestCounts[crop.Id]=current+1 end
 	data.AnalyticsCropBaselineLogged=data.AnalyticsCropBaselineLogged or {}
 	if data.AnalyticsCropBaselineLogged[crop.Id]~=true then
-		FarmAnalytics.CropReached(player,crop,current==0 and &quot;New&quot; or &quot;Already reached&quot;)
+		FarmAnalytics.CropReached(player,crop,current==0 and "New" or "Already reached")
 		data.AnalyticsCropBaselineLogged[crop.Id]=true
 	end
 	local rank=Config.FarmEntranceGate.RankFor(crop.Id)
@@ -12511,48 +12538,32 @@ local function recordHarvest(data,crop,player)
 end
 
 local function snowGateActive(data)
-	return data.EntranceGate==&quot;SnowGate&quot; or data.SecondEntranceGate==&quot;SnowGate&quot;
+	return data.EntranceGate=="SnowGate" or data.SecondEntranceGate=="SnowGate"
 end
 
-local function activeGateMultiplier(data,crop,field)
-	local multiplier=1
-	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
-		local gateCrop=gateId and Catalog.Crops[gateId]
-		if not gateCrop then continue end
-		local rank=Config.FarmEntranceGate.RankFor(gateId)
-		local tier=Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,rank)
-		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
-		multiplier*=1+Config.FarmEntranceGate.PercentFor(boost,crop,gateCrop)/100
-	end
-	return multiplier
-end
-
-local function activeSnowSellMultiplier(data)
-	return snowGateActive(data) and Config.FarmSnowGate.SellMultiplierFor(data.CandyCanesEarned or 0) or 1
-end
-
-local function activeSnowSpeedMultiplier(data,crop)
-	return snowGateActive(data) and crop.Candy and not crop.Gem and Config.FarmSnowGate.SpeedMultiplierFor(data.CandyCanesEarned or 0) or 1
+local function gateMultiplier(data,crop,kind)
+	return GateRules.Multiplier(crop,kind,data.EntranceGate,data.SecondEntranceGate,
+		data.HarvestCounts,data.CandyCanesEarned,Catalog.Crops,Config)
 end
 
 local updateCropRates
 local updateGateCropRates
 local function gateTier(data,gateId)
-	if gateId==&quot;SnowGate&quot; then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0) end
+	if gateId=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0) end
 	return Config.FarmEntranceGate.TierFor(data.HarvestCounts[gateId] or 0,Config.FarmEntranceGate.RankFor(gateId))
 end
 
 local function applyGateVisual(runtime,slot)
 	local data=runtime.Data
 	local id
-	if slot==&quot;Second&quot; then id=data.SecondEntranceGate else id=data.EntranceGate end
+	if slot=="Second" then id=data.SecondEntranceGate else id=data.EntranceGate end
 	FarmGateVisuals.Apply(runtime.Folder,id,gateTier(data,id),slot,data.SecondGateUnlocked)
 end
 
 local function refreshGateTier(runtime,crop,previousTier,currentTier)
 	if previousTier~=currentTier and (runtime.Data.EntranceGate==crop.Id or runtime.Data.SecondEntranceGate==crop.Id) then
-		if runtime.Data.EntranceGate==crop.Id then applyGateVisual(runtime,&quot;First&quot;) end
-		if runtime.Data.SecondEntranceGate==crop.Id then applyGateVisual(runtime,&quot;Second&quot;) end
+		if runtime.Data.EntranceGate==crop.Id then applyGateVisual(runtime,"First") end
+		if runtime.Data.SecondEntranceGate==crop.Id then applyGateVisual(runtime,"Second") end
 		if updateGateCropRates then
 			updateGateCropRates(runtime,crop.Id,previousTier)
 			updateGateCropRates(runtime,crop.Id,currentTier)
@@ -12569,8 +12580,8 @@ end
 
 local function refreshSnowGateTier(runtime,previousTier,currentTier)
 	if previousTier==currentTier or not snowGateActive(runtime.Data) then return end
-	if runtime.Data.EntranceGate==&quot;SnowGate&quot; then applyGateVisual(runtime,&quot;First&quot;) end
-	if runtime.Data.SecondEntranceGate==&quot;SnowGate&quot; then applyGateVisual(runtime,&quot;Second&quot;) end
+	if runtime.Data.EntranceGate=="SnowGate" then applyGateVisual(runtime,"First") end
+	if runtime.Data.SecondEntranceGate=="SnowGate" then applyGateVisual(runtime,"Second") end
 	for _,crop in Catalog.Order.Candy do
 		if crop.Candy and not crop.Gem then updateCropRates(runtime,crop.Id) end
 	end
@@ -12591,10 +12602,10 @@ local function syncTips(p,data)
 			table.insert(available,{Id=tip.Id,Text=tip.Text,Seen=data.TipsSeen[tip.Id]==true,Order=#available+1})
 		end
 	end
-	p:SetAttribute(&quot;FarmTips&quot;,Http:JSONEncode(available))
+	p:SetAttribute("FarmTips",Http:JSONEncode(available))
 end
 
-Shared:GetAttributeChangedSignal(&quot;SnowSeason&quot;):Connect(function()
+Shared:GetAttributeChangedSignal("SnowSeason"):Connect(function()
 	for p,runtime in active do syncTips(p,runtime.Data) end
 end)
 
@@ -12604,92 +12615,92 @@ local function setState(p, runtime)
 		return
 	end
 	local data = runtime.Data
-	Codec.SetPrivateSection(p,&quot;FarmSave&quot;,data)
+	Codec.SetPrivateSection(p,"FarmSave",data)
 	for id,crop in Catalog.Crops do
 		if crop.UnlockPrice then
-			local key=&quot;FarmCropUnlocked_&quot;..id
+			local key="FarmCropUnlocked_"..id
 			local unlocked=data.CropUnlocks[id]==true
 			if p:GetAttribute(key)~=unlocked then p:SetAttribute(key,unlocked) end
 		end
 	end
 	local plantedValue=0
 	for _,entry in data.Crops do
-		local crop=type(entry)==&quot;table&quot; and Catalog.Crops[entry.Kind]
+		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
 		if crop then plantedValue+=crop.PlantPrice or crop.Price end
 	end
-	if p:GetAttribute(&quot;FarmPlantedHoldingsValue&quot;)~=plantedValue then
-		p:SetAttribute(&quot;FarmPlantedHoldingsValue&quot;,plantedValue)
+	if p:GetAttribute("FarmPlantedHoldingsValue")~=plantedValue then
+		p:SetAttribute("FarmPlantedHoldingsValue",plantedValue)
 	end
-	p:SetAttribute(&quot;FarmPlotPrice&quot;,runtime.PlotPrice)
+	p:SetAttribute("FarmPlotPrice",runtime.PlotPrice)
 	local step=Tutorial.Step(data)
 	-- The checklist at the top left reads these. The step that just finished is published first.
 	local shown=runtime.ShownStep
 	runtime.ShownStep=step
-	p:SetAttribute(&quot;ChecklistCompletedStep&quot;,shown and step==shown+1 and shown or nil)
-	p:SetAttribute(&quot;ChecklistCount&quot;,Tutorial.Progress(data))
-	p:SetAttribute(&quot;ChecklistStep&quot;,step)
-	p:SetAttribute(&quot;FarmTutorial&quot;,step)
-	p:SetAttribute(&quot;FarmWelcomeSeen&quot;,data.WelcomeSeen==true)
-	p:SetAttribute(&quot;FarmTutorialReward&quot;,Tutorial.RewardReady(data))
-	p:SetAttribute(&quot;RebirthTokens&quot;,data.Tokens)
-	local activeGate=data.EntranceGate or &quot;&quot;
-	if p:GetAttribute(&quot;FarmEntranceGate&quot;)~=activeGate then p:SetAttribute(&quot;FarmEntranceGate&quot;,activeGate) end
-	local secondGate=data.SecondEntranceGate or &quot;&quot;
-	if p:GetAttribute(&quot;FarmSecondEntranceGate&quot;)~=secondGate then p:SetAttribute(&quot;FarmSecondEntranceGate&quot;,secondGate) end
-	p:SetAttribute(&quot;FarmSecondGateUnlocked&quot;,data.SecondGateUnlocked==true)
-	p:SetAttribute(&quot;FarmCandyCanesEarned&quot;,data.CandyCanesEarned or 0)
-	p:SetAttribute(&quot;SantaSnowfallUntil&quot;,data.SantaSnowfallUntil or 0)
+	p:SetAttribute("ChecklistCompletedStep",shown and step==shown+1 and shown or nil)
+	p:SetAttribute("ChecklistCount",Tutorial.Progress(data))
+	p:SetAttribute("ChecklistStep",step)
+	p:SetAttribute("FarmTutorial",step)
+	p:SetAttribute("FarmWelcomeSeen",data.WelcomeSeen==true)
+	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
+	p:SetAttribute("RebirthTokens",data.Tokens)
+	local activeGate=data.EntranceGate or ""
+	if p:GetAttribute("FarmEntranceGate")~=activeGate then p:SetAttribute("FarmEntranceGate",activeGate) end
+	local secondGate=data.SecondEntranceGate or ""
+	if p:GetAttribute("FarmSecondEntranceGate")~=secondGate then p:SetAttribute("FarmSecondEntranceGate",secondGate) end
+	p:SetAttribute("FarmSecondGateUnlocked",data.SecondGateUnlocked==true)
+	p:SetAttribute("FarmCandyCanesEarned",data.CandyCanesEarned or 0)
+	p:SetAttribute("SantaSnowfallUntil",data.SantaSnowfallUntil or 0)
 	runtime.PublishedHarvestCounts=runtime.PublishedHarvestCounts or {}
 	for id,crop in Catalog.Crops do
 		if entranceCrop(crop) then
 			local count=data.HarvestCounts[id] or 0
 			if runtime.PublishedHarvestCounts[id]~=count then
-				p:SetAttribute(&quot;FarmHarvestCount_&quot;..id,count)
+				p:SetAttribute("FarmHarvestCount_"..id,count)
 				runtime.PublishedHarvestCounts[id]=count
 			end
 		end
 	end
 	p:SetAttribute(Catalog.GlobalSaleAttribute,data.GlobalSaleRank)
 	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
-	p:SetAttribute(&quot;Rebirths&quot;,data.Rebirths)
-	p:SetAttribute(&quot;RebirthEarned&quot;,data.RebirthEarned)
-	local previousEarned=p:GetAttribute(&quot;AllTimeEarned&quot;)
-	p:SetAttribute(&quot;AllTimeEarned&quot;,data.AllTimeEarned)
-	if previousEarned~=data.AllTimeEarned or p:GetAttribute(&quot;FarmTips&quot;)==nil then syncTips(p,data) end
+	p:SetAttribute("Rebirths",data.Rebirths)
+	p:SetAttribute("RebirthEarned",data.RebirthEarned)
+	local previousEarned=p:GetAttribute("AllTimeEarned")
+	p:SetAttribute("AllTimeEarned",data.AllTimeEarned)
+	if previousEarned~=data.AllTimeEarned or p:GetAttribute("FarmTips")==nil then syncTips(p,data) end
 	require(script.Parent.FarmLeaderboard).Update(p,data.RebirthEarned,data.AllTimeEarned)
-	p:SetAttribute(&quot;FarmerRank&quot;,data.FarmerRank)
-	p:SetAttribute(&quot;FarmerDiscountRank&quot;,data.FarmerDiscountRank)
-	p:SetAttribute(&quot;RebirthStartingCoinsRank&quot;,data.StartingCoinsRank)
-	p:SetAttribute(&quot;GlobalGrowSpeedRank&quot;,data.GlobalGrowSpeedRank)
-	p:SetAttribute(&quot;GlobalHarvestSpeedRank&quot;,data.GlobalHarvestSpeedRank)
-	p:SetAttribute(&quot;FarmerPreference&quot;,data.FarmerPreference)
+	p:SetAttribute("FarmerRank",data.FarmerRank)
+	p:SetAttribute("FarmerDiscountRank",data.FarmerDiscountRank)
+	p:SetAttribute("RebirthStartingCoinsRank",data.StartingCoinsRank)
+	p:SetAttribute("GlobalGrowSpeedRank",data.GlobalGrowSpeedRank)
+	p:SetAttribute("GlobalHarvestSpeedRank",data.GlobalHarvestSpeedRank)
+	p:SetAttribute("FarmerPreference",data.FarmerPreference)
 	for _,worker in FarmerCatalog.Order do
-		p:SetAttribute(&quot;FarmerOwned_&quot;..worker.Id,data.Farmers[worker.Id] or 0)
+		p:SetAttribute("FarmerOwned_"..worker.Id,data.Farmers[worker.Id] or 0)
 	end
-	p:SetAttribute(&quot;FarmersHired&quot;,FarmerCatalog.Count(data.Farmers))
+	p:SetAttribute("FarmersHired",FarmerCatalog.Count(data.Farmers))
 end
 
 local function bunch(p,kind,id)
-	return p.FarmBag:FindFirstChild(kind..&quot;:&quot;..id)
+	return p.FarmBag:FindFirstChild(kind..":"..id)
 end
 
 local function takeLegacy(data,field,id,count)
 	local ledger=data[field]
-	local available=type(ledger)==&quot;table&quot; and ledger[id] or 0
+	local available=type(ledger)=="table" and ledger[id] or 0
 	local taken=math.min(count,math.max(0,tonumber(available) or 0))
 	if taken&gt;0 then ledger[id]=available-taken end
 	return taken
 end
 
 local function addLegacy(data,field,id,count)
-	data[field]=type(data[field])==&quot;table&quot; and data[field] or {}
+	data[field]=type(data[field])=="table" and data[field] or {}
 	data[field][id]=(data[field][id] or 0)+count
 end
 
 local function legacyUnitPrice(data,crop)
 	local price=Config.FarmPerennialPrices[crop.Id]
 	return math.round((price.LegacySell or price.Sell)*(1+FarmRebirth.PricePercent(data.Bonuses[crop.Id],Config.RebirthRules,crop)/100))
-		*activeGateMultiplier(data,crop,&quot;Sell&quot;)*activeSnowSellMultiplier(data)
+		*gateMultiplier(data,crop,"Sell")
 end
 
 local function logTutorial(p, data)
@@ -12697,20 +12708,20 @@ local function logTutorial(p, data)
 end
 
 local function read(p)
-	local data=Codec.GetPrivateSection(p,&quot;FarmSave&quot;)
-	if type(data)==&quot;string&quot; then
+	local data=Codec.GetPrivateSection(p,"FarmSave")
+	if type(data)=="string" then
 		local ok,decoded=pcall(Http.JSONDecode,Http,data)
 		data=ok and decoded or nil
 	elseif data==nil then
-		local legacy=p:FindFirstChild(&quot;FarmSave&quot;)
-		if legacy and legacy.Value~=&quot;&quot; then
+		local legacy=p:FindFirstChild("FarmSave")
+		if legacy and legacy.Value~="" then
 			local ok,decoded=pcall(Http.JSONDecode,Http,legacy.Value)
 			data=ok and decoded or nil
 		end
 	end
-	if type(data) ~= &quot;table&quot; or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
+	if type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	if not FarmerCropPriority.IsPreference(data.FarmerPreference) then data.FarmerPreference=FarmerCropPriority.DefaultPreference end
-	data.OnboardingFlags=type(data.OnboardingFlags)==&quot;table&quot; and data.OnboardingFlags or {}
+	data.OnboardingFlags=type(data.OnboardingFlags)=="table" and data.OnboardingFlags or {}
 	data.OnboardingStep=Rules.Integer(data.OnboardingStep,12) and data.OnboardingStep or 0
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.WelcomeSeen = data.WelcomeSeen == true
@@ -12720,49 +12731,49 @@ local function read(p)
 	data.AllTimeEarned = math.max(data.RebirthEarned,tonumber(data.AllTimeEarned) or 0)
 	data.SecondGateUnlocked=data.SecondGateUnlocked==true
 	data.CandyCanesEarned=math.clamp(math.floor(tonumber(data.CandyCanesEarned) or 0),0,1e15)
-	data.SantaSnowfallStartedAt=type(data.SantaSnowfallStartedAt)==&quot;number&quot; and math.clamp(data.SantaSnowfallStartedAt,0,1e12) or 0
-	data.SantaSnowfallUntil=type(data.SantaSnowfallUntil)==&quot;number&quot; and math.clamp(data.SantaSnowfallUntil,0,1e12) or 0
+	data.SantaSnowfallStartedAt=type(data.SantaSnowfallStartedAt)=="number" and math.clamp(data.SantaSnowfallStartedAt,0,1e12) or 0
+	data.SantaSnowfallUntil=type(data.SantaSnowfallUntil)=="number" and math.clamp(data.SantaSnowfallUntil,0,1e12) or 0
 	data.StartingCoinsRank=Rules.Integer(data.StartingCoinsRank,9) and data.StartingCoinsRank or 0
 	data.GlobalGrowSpeedRank=Rules.Integer(data.GlobalGrowSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalGrowSpeedRank or 0
 	data.GlobalHarvestSpeedRank=Rules.Integer(data.GlobalHarvestSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalHarvestSpeedRank or 0
 	local tipsSeen={}
-	if type(data.TipsSeen)==&quot;table&quot; then
+	if type(data.TipsSeen)=="table" then
 		for id,seen in data.TipsSeen do
-			if type(id)==&quot;string&quot; and seen==true then tipsSeen[id]=true end
+			if type(id)=="string" and seen==true then tipsSeen[id]=true end
 		end
 	end
 	data.TipsSeen=tipsSeen
-	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;GrowTimeBonuses&quot;,&quot;HarvestTimeBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
+	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","GrowTimeBonuses","HarvestTimeBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	FarmRebirth.MigrateCropBonuses(data,Catalog.Crops,Config.RebirthRules)
 	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
-	local migratingPerennials=type(data.CropUnlocks)~=&quot;table&quot;
+	local migratingPerennials=type(data.CropUnlocks)~="table"
 	if migratingPerennials then
 		data.CropUnlocks={}
 		data.LegacySeeds={}
 		data.LegacyProduce={}
 		for id,crop in Catalog.Crops do
 			if crop.UnlockPrice then
-				local seeds,produce=bunch(p,&quot;Seed&quot;,id).Value,bunch(p,&quot;Produce&quot;,id).Value
+				local seeds,produce=bunch(p,"Seed",id).Value,bunch(p,"Produce",id).Value
 				if seeds&gt;0 then data.LegacySeeds[id]=seeds end
 				if produce&gt;0 then data.LegacyProduce[id]=produce end
 			end
-			if crop.UnlockPrice and (bunch(p,&quot;Seed&quot;,id).Value&gt;0 or bunch(p,&quot;Produce&quot;,id).Value&gt;0
+			if crop.UnlockPrice and (bunch(p,"Seed",id).Value&gt;0 or bunch(p,"Produce",id).Value&gt;0
 				or (data.HarvestCounts[id] or 0)&gt;0 or (tonumber(data.Bonuses[id]) or 0)&gt;0) then
 				data.CropUnlocks[id]=true
 			end
 		end
 		for _,entry in data.Crops do
-			local crop=type(entry)==&quot;table&quot; and Catalog.Crops[entry.Kind]
+			local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
 			if crop and crop.UnlockPrice then
 				data.CropUnlocks[crop.Id]=true
 				entry.LegacyPrice=true
 			end
 		end
 		for _,sale in data.FarmerSales do
-			if type(sale)==&quot;table&quot; and Catalog.Crops[sale.Crop] and Catalog.Crops[sale.Crop].UnlockPrice then sale.LegacyPrice=true end
+			if type(sale)=="table" and Catalog.Crops[sale.Crop] and Catalog.Crops[sale.Crop].UnlockPrice then sale.LegacyPrice=true end
 		end
 		for _,drop in data.Drops do
-			local crop=type(drop)==&quot;table&quot; and Catalog.Item(drop.Key)
+			local crop=type(drop)=="table" and Catalog.Item(drop.Key)
 			if crop and crop.UnlockPrice then drop.LegacyPrice=true;data.CropUnlocks[crop.Id]=true end
 		end
 	else
@@ -12770,15 +12781,15 @@ local function read(p)
 			if unlocked~=true or not Catalog.Crops[id] or not Catalog.Crops[id].UnlockPrice then data.CropUnlocks[id]=nil end
 		end
 	end
-	data.AnalyticsCropBaselineLogged=type(data.AnalyticsCropBaselineLogged)==&quot;table&quot; and data.AnalyticsCropBaselineLogged or {}
+	data.AnalyticsCropBaselineLogged=type(data.AnalyticsCropBaselineLogged)=="table" and data.AnalyticsCropBaselineLogged or {}
 	local function validGate(id)
-		if id==&quot;SnowGate&quot; then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned)&gt;=1 end
+		if id=="SnowGate" then return Config.FarmSnowGate.TierFor(data.CandyCanesEarned)&gt;=1 end
 		local crop=Catalog.Crops[id]
 		return entranceCrop(crop) and Config.FarmEntranceGate.TierFor(data.HarvestCounts[id] or 0,Config.FarmEntranceGate.RankFor(id))&gt;=1
 	end
 	if not validGate(data.EntranceGate) then data.EntranceGate=nil end
 	if not data.SecondGateUnlocked or not validGate(data.SecondEntranceGate) or data.SecondEntranceGate==data.EntranceGate then data.SecondEntranceGate=nil end
-	for _,field in {&quot;GrowTimeBonuses&quot;,&quot;HarvestTimeBonuses&quot;} do
+	for _,field in {"GrowTimeBonuses","HarvestTimeBonuses"} do
 		for id,rank in data[field] do
 			if not Catalog.Crops[id] or Catalog.Crops[id].Candy or not Rules.Integer(rank,10) then data[field][id]=nil end
 		end
@@ -12787,7 +12798,7 @@ local function read(p)
 	data.AdminFarm=nil
 	-- Cleared rocks are kept by key; a key that no longer names a rock is dropped.
 	local cleared={}
-	if type(data.Cleared)==&quot;table&quot; then
+	if type(data.Cleared)=="table" then
 		for key,value in data.Cleared do
 			if value==true and Layout.ByKey[key] then cleared[key]=true end
 		end
@@ -12796,7 +12807,7 @@ local function read(p)
 	data.GlobalSaleRank=Rules.Integer(data.GlobalSaleRank,Catalog.GlobalSaleMaxRank) and data.GlobalSaleRank or 0
 	data.BuyStallRank=Rules.Integer(data.BuyStallRank,Catalog.GlobalSaleMaxRank) and data.BuyStallRank or 0
 	data.Owned=math.clamp(math.floor(tonumber(data.Owned) or Plots.Start),Plots.Start,Plots.Count)
-	Tutorial.Restore(data,bunch(p,&quot;Seed&quot;,&quot;Wheat&quot;).Value,bunch(p,&quot;Produce&quot;,&quot;Wheat&quot;).Value)
+	Tutorial.Restore(data,bunch(p,"Seed","Wheat").Value,bunch(p,"Produce","Wheat").Value)
 	local extras={}
 	for key,value in data.ExtraPlots do
 		local id=tonumber(key)
@@ -12821,11 +12832,11 @@ local function read(p)
 		end
 	end
 	for id,sale in data.FarmerSales do
-		if type(sale)==&quot;string&quot; then
+		if type(sale)=="string" then
 			local crop=Catalog.Crops[sale]
 			sale=crop and {Crop=sale,Count=crop.Yield-1,LegacyPrice=migratingPerennials and crop.UnlockPrice~=nil}
 		end
-		local crop=type(sale)==&quot;table&quot; and Catalog.Crops[sale.Crop]
+		local crop=type(sale)=="table" and Catalog.Crops[sale.Crop]
 		local maximum=crop and (crop.Yield+(crop.Candy and 0 or Catalog.BonusMaxRank))
 		if FarmerCatalog.OwnsWorker(data.Farmers,id) and farmerCrop(crop) and Rules.Integer(sale.Count,maximum) and sale.Count&gt;0 then
 			data.FarmerSales[id]=sale
@@ -12839,19 +12850,19 @@ end
 -- Energy a farm job costs for this crop. Planting is charged per square of the bed.
 local function energyCost(runtime,job,crop,squares)
 	if not Config.Features.Energy or not Config.FarmEnergy then return 0 end
-	if job==&quot;Plant&quot; then return Config.FarmEnergy.PlantPerSquare*squares end
+	if job=="Plant" then return Config.FarmEnergy.PlantPerSquare*squares end
 	return Config.FarmEnergy[job][crop.Category] or 0
 end
 local function tooTired(p,cost)
 	return cost&gt;0 and not Sprint.CanMine(p,cost)
 end
-local tiredMessage={Plant=&quot;You are too tired to plant. Rest on a bench or have some bread.&quot;,Harvest=&quot;You are too tired to harvest. Rest on a bench or have some bread.&quot;,Water=&quot;You are too tired to water. Rest on a bench or have some bread.&quot;}
+local tiredMessage={Plant="You are too tired to plant. Rest on a bench or have some bread.",Harvest="You are too tired to harvest. Rest on a bench or have some bread.",Water="You are too tired to water. Rest on a bench or have some bread."}
 
 local function visit(p, part, distance)
 	local c = p.Character
-	local root = c and c:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	local h = c and c:FindFirstChildOfClass(&quot;Humanoid&quot;)
-	return p:GetAttribute(&quot;ProfileReady&quot;) and root and h and h.Health&gt;0 and (root.Position-part.Position).Magnitude&lt;=distance
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	return p:GetAttribute("ProfileReady") and root and h and h.Health&gt;0 and (root.Position-part.Position).Magnitude&lt;=distance
 end
 
 local function space(p)
@@ -12859,7 +12870,7 @@ local function space(p)
 end
 
 local function cell(runtime, id)
-	return runtime.Folder:FindFirstChild(&quot;Plot &quot;..id)
+	return runtime.Folder:FindFirstChild("Plot "..id)
 end
 
 local function actionTile(runtime,character,targetId)
@@ -12867,13 +12878,13 @@ local function actionTile(runtime,character,targetId)
 	if tile or targetId~=nil then return tile end
 	-- A crop trunk can block the ground ray while the player is standing on one of
 	-- its footprint plots. Resolve that plot from the farm grid for direct actions.
-	local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	local frame=runtime.Folder:GetAttribute(&quot;FarmFrame&quot;)
-	if not root or typeof(frame)~=&quot;CFrame&quot; then return end
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local frame=runtime.Folder:GetAttribute("FarmFrame")
+	if not root or typeof(frame)~="CFrame" then return end
 	local at=frame:PointToObjectSpace(root.Position)
 	local x=math.round(at.X/Plots.Size)
 	local row=math.floor((at.Z-Plots.EntryZ)/Plots.Size)+1
-	local id=Plots.Index[row..&quot;:&quot;..x]
+	local id=Plots.Index[row..":"..x]
 	local plot=id and Plots.Tiles[id]
 	local tile=plot and cell(runtime,id)
 	local above=plot and at.Y-plot.Height
@@ -12883,11 +12894,11 @@ end
 
 local function cropActionTile(runtime,character,targetId)
 	local tile=actionTile(runtime,character,targetId)
-	if tile or type(targetId)~=&quot;number&quot; or targetId%1~=0 then return tile end
+	if tile or type(targetId)~="number" or targetId%1~=0 then return tile end
 	-- Harvest and Water target the crop anchor, which can be more than one plot
 	-- away on a large tree or bush. Accept requests from any of its occupied plots.
 	local standing=actionTile(runtime,character,nil)
-	local cropId=standing and runtime.Occupied[standing:GetAttribute(&quot;PlotId&quot;)]
+	local cropId=standing and runtime.Occupied[standing:GetAttribute("PlotId")]
 	if cropId==targetId then return cell(runtime,targetId) end
 end
 
@@ -12899,12 +12910,12 @@ local function occupy(runtime,id,footprint)
 	for _,index in footprint do
 		runtime.Occupied[index]=id
 		local tile=cell(runtime,index)
-		tile:SetAttribute(&quot;PlantOccupied&quot;,true)
-		tile:SetAttribute(&quot;CropAnchor&quot;,id)
+		tile:SetAttribute("PlantOccupied",true)
+		tile:SetAttribute("CropAnchor",id)
 		if #footprint==1 then
-			paint(runtime,index,&quot;Grain&quot;)
+			paint(runtime,index,"Grain")
 		else
-			paint(runtime,index,&quot;Bed&quot;)
+			paint(runtime,index,"Bed")
 			Market.JoinBed(tile,Plots.FootprintEdges(footprint,index))
 		end
 	end
@@ -12923,7 +12934,7 @@ local function showWet(p,runtime,id,crop,entry)
 	setWet(runtime,id,crop.Category,ends,key,crop.Footprint)
 	task.delay(duration,function()
 		local current=runtime.Data.Crops[tostring(id)]
-		if active[p]==runtime and current and current.WetAt==wetAt and current.WetSource==key and cell(runtime,id):GetAttribute(&quot;FarmWetUntil&quot;)==ends then
+		if active[p]==runtime and current and current.WetAt==wetAt and current.WetSource==key and cell(runtime,id):GetAttribute("FarmWetUntil")==ends then
 			setWet(runtime,id,crop.Category,nil,nil,crop.Footprint)
 		end
 	end)
@@ -12937,12 +12948,12 @@ local function assign(runtime,id,assigned)
 end
 
 local function workerEventKey(kind,runtime,id)
-	return kind..&quot;:&quot;..runtime.Owner.UserId..(id and &quot;:&quot;..id or &quot;&quot;)
+	return kind..":"..runtime.Owner.UserId..(id and ":"..id or "")
 end
 
 local function scheduleWake(runtime,at)
-	local key=workerEventKey(&quot;Wake&quot;,runtime)
-	if at then WorkerEvents:Set(key,at,{Kind=&quot;Wake&quot;,Runtime=runtime}) else WorkerEvents:Remove(key) end
+	local key=workerEventKey("Wake",runtime)
+	if at then WorkerEvents:Set(key,at,{Kind="Wake",Runtime=runtime}) else WorkerEvents:Remove(key) end
 end
 
 local function refreshCropWake(runtime)
@@ -12993,8 +13004,8 @@ local function clear(runtime)
 	end
 	for id in runtime.Occupied do
 		local tile=cell(runtime,id)
-		tile:SetAttribute(&quot;PlantOccupied&quot;,nil)
-		tile:SetAttribute(&quot;CropAnchor&quot;,nil)
+		tile:SetAttribute("PlantOccupied",nil)
+		tile:SetAttribute("CropAnchor",nil)
 		Market.WetPlot(tile,nil)
 	end
 	for id in runtime.Models do renderCrop(runtime,id,nil) end
@@ -13002,7 +13013,7 @@ local function clear(runtime)
 	table.clear(runtime.Models)
 	table.clear(runtime.Drops)
 	table.clear(runtime.Occupied)
-	WorkerEvents:Remove(workerEventKey(&quot;Wake&quot;,runtime))
+	WorkerEvents:Remove(workerEventKey("Wake",runtime))
 	if runtime.FarmerCropQueue then runtime.FarmerCropQueue:Clear() end
 	table.clear(runtime.ReservedPlots)
 end
@@ -13010,13 +13021,13 @@ end
 -- Rocks that are still in the way, as models in the farm and attributes on the squares they cover.
 local function hideRocks(runtime)
 	for _,model in runtime.Folder:GetChildren() do
-		if model:GetAttribute(&quot;FarmRockKey&quot;) then model:Destroy() end
+		if model:GetAttribute("FarmRockKey") then model:Destroy() end
 	end
 	for id in runtime.RockAt or {} do
 		local tile=cell(runtime,id)
 		if tile then
-			tile:SetAttribute(&quot;FarmRock&quot;,nil)
-			tile:SetAttribute(&quot;FarmRockCells&quot;,nil)
+			tile:SetAttribute("FarmRock",nil)
+			tile:SetAttribute("FarmRockCells",nil)
 		end
 	end
 	runtime.RockAt={}
@@ -13038,8 +13049,8 @@ local function showRocks(runtime)
 		for _,id in rock.Cells do
 			runtime.RockAt[id]=rock
 			local tile=cell(runtime,id)
-			tile:SetAttribute(&quot;FarmRock&quot;,rock.Key)
-			tile:SetAttribute(&quot;FarmRockCells&quot;,table.concat(ids,&quot;,&quot;))
+			tile:SetAttribute("FarmRock",rock.Key)
+			tile:SetAttribute("FarmRockCells",table.concat(ids,","))
 		end
 	end
 end
@@ -13053,27 +13064,27 @@ local function refreshFrontier(runtime)
 	runtime.Terrace=terrace
 	runtime.PlotPrice=terrace and Plots.Cost(terrace,purchased)
 	for id in Plots.Tiles do
-		cell(runtime,id):SetAttribute(&quot;FarmBuyable&quot;,Plots.CanBuy(data,id,terrace) or nil)
+		cell(runtime,id):SetAttribute("FarmBuyable",Plots.CanBuy(data,id,terrace) or nil)
 	end
 end
 
 local function resetPlotAppearance(runtime,vacant)
 	for id in Plots.Tiles do
 		local tile=cell(runtime,id)
-		tile:SetAttribute(&quot;FarmBuyable&quot;,nil)
+		tile:SetAttribute("FarmBuyable",nil)
 		if Plots.Owns(runtime.Data,id) then
-			paint(runtime,id,not vacant and Plots.Tiles[id].UnlockRank&lt;=Plots.Start and &quot;Dirt&quot; or &quot;Grass&quot;)
+			paint(runtime,id,not vacant and Plots.Tiles[id].UnlockRank&lt;=Plots.Start and "Dirt" or "Grass")
 		end
 	end
 end
 
 function Farms.Init(p)
-	local inventory=Instance.new(&quot;Folder&quot;,p)
-	inventory.Name=&quot;FarmBag&quot;
+	local inventory=Instance.new("Folder",p)
+	inventory.Name="FarmBag"
 	for id in Catalog.Crops do
-		for _,kind in {&quot;Seed&quot;,&quot;Produce&quot;} do
-			local count=Instance.new(&quot;IntValue&quot;,inventory)
-			count.Name=kind..&quot;:&quot;..id
+		for _,kind in {"Seed","Produce"} do
+			local count=Instance.new("IntValue",inventory)
+			count.Name=kind..":"..id
 		end
 	end
 end
@@ -13083,21 +13094,21 @@ function Farms.StartItemSpawns(map)
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
 		DisplayName=function(id)
 			local can=cans[id]
-			return can and can.Name or id==&quot;TenGems&quot; and &quot;10 Gems&quot; or tostring(id)
+			return can and can.Name or id=="TenGems" and "10 Gems" or tostring(id)
 		end,
 		CreateVisual=function(id,spawnFrame)
-			local model=Instance.new(&quot;Model&quot;)
-			model.Name=&quot;SpawnedItem&quot;
+			local model=Instance.new("Model")
+			model.Name="SpawnedItem"
 			local root
 			local can=cans[id]
 			if can then
 				CanModel.Build(model,can.PreviewScale or can.Scale or 1,false,can)
-				local handle=model:FindFirstChild(&quot;Handle&quot;)
+				local handle=model:FindFirstChild("Handle")
 				if handle then
-					-- The can&apos;s visual handle is rotated to stand its cylinder upright.
+					-- The can's visual handle is rotated to stand its cylinder upright.
 					-- Give the world model an unrotated pivot so spawn orientation stays upright.
-					root=Instance.new(&quot;Part&quot;)
-					root.Name=&quot;SpawnPivot&quot;
+					root=Instance.new("Part")
+					root.Name="SpawnPivot"
 					root.Size=Vector3.new(.16,.16,.16)
 					root.Transparency=1
 					root.Anchored=false
@@ -13107,13 +13118,13 @@ function Farms.StartItemSpawns(map)
 					root.Massless=true
 					root.CFrame=CFrame.new()
 					root.Parent=model
-					local weld=Instance.new(&quot;WeldConstraint&quot;)
+					local weld=Instance.new("WeldConstraint")
 					weld.Part0=root
 					weld.Part1=handle
 					weld.Parent=root
 					model.PrimaryPart=root
 				end
-			elseif id==&quot;TenGems&quot; then
+			elseif id=="TenGems" then
 				root=GemModel.Build(model)
 			else
 				model:Destroy()
@@ -13126,19 +13137,19 @@ function Farms.StartItemSpawns(map)
 			return model,root
 		end,
 		Grant=function(p,id)
-			if not active[p] or p:GetAttribute(&quot;ProfileReady&quot;)~=true then return false end
-			if id==&quot;TenGems&quot; then
-				p:SetAttribute(&quot;Gems&quot;,(p:GetAttribute(&quot;Gems&quot;) or 0)+10)
+			if not active[p] or p:GetAttribute("ProfileReady")~=true then return false end
+			if id=="TenGems" then
+				p:SetAttribute("Gems",(p:GetAttribute("Gems") or 0)+10)
 				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-				return true,&quot;You got 10 Gems.&quot;
+				return true,"You got 10 Gems."
 			end
 			local can=cans[id]
 			if not can then return false end
-			if space(p)&lt;1 then return false,&quot;Your Bag is full.&quot; end
+			if space(p)&lt;1 then return false,"Your Bag is full." end
 			local uses=math.random(3,5)
 			p:SetAttribute(id,(p:GetAttribute(id) or 0)+uses)
 			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-			return true,&quot;You got a used &quot;..can.Name:gsub(&quot; Can$&quot;,&quot; can&quot;)..&quot;.&quot;
+			return true,"You got a used "..can.Name:gsub(" Can$"," can").."."
 		end,
 		Notify=function(p,message) Shared.Feedback:FireClient(p,message) end,
 	})
@@ -13165,26 +13176,26 @@ function Farms.Bind(p,folder,map)
 			else bonuses[id]=nil end
 		end
 	end
-	for _,entry in {{&quot;GrowTime&quot;,&quot;GrowTimeBonuses&quot;},{&quot;HarvestTime&quot;,&quot;HarvestTimeBonuses&quot;}} do
+	for _,entry in {{"GrowTime","GrowTimeBonuses"},{"HarvestTime","HarvestTimeBonuses"}} do
 		for id,crop in Catalog.Crops do
 			local rank=data[entry[2]][id] or 0
 			data[entry[2]][id]=rank
-			p:SetAttribute(entry[1]..&quot;Bonus_&quot;..id,rank)
+			p:SetAttribute(entry[1].."Bonus_"..id,rank)
 		end
 	end
 	local runtime={Data=data,Folder=folder,Slot=folder.Name,Owner=p,Models={},Drops={},Occupied={},Workers={},Map=map,Root=map.Crops,RockAt={},RockCentre={},
 		ReservedPlots={},FarmerCropQueue=WorkerQueue.new(),WorkerRoster=nil,WorkerPathCache={}}
 	runtime.ScheduleWorker=function(id,at,revision)
-		local key=workerEventKey(&quot;Arrival&quot;,runtime,id)
-		WorkerEvents:Set(key,at,{Kind=&quot;Arrival&quot;,Runtime=runtime,FarmerId=id,Revision=revision})
+		local key=workerEventKey("Arrival",runtime,id)
+		WorkerEvents:Set(key,at,{Kind="Arrival",Runtime=runtime,FarmerId=id,Revision=revision})
 		workerEventMetrics.JourneyUpdates+=1
 	end
 	runtime.ScheduleWorkerPause=function(id,at)
-		local key=workerEventKey(&quot;Pause&quot;,runtime,id)
-		WorkerEvents:Set(key,at,{Kind=&quot;Pause&quot;,Runtime=runtime,FarmerId=id})
+		local key=workerEventKey("Pause",runtime,id)
+		WorkerEvents:Set(key,at,{Kind="Pause",Runtime=runtime,FarmerId=id})
 	end
-	runtime.CancelWorker=function(id) WorkerEvents:Remove(workerEventKey(&quot;Arrival&quot;,runtime,id)) end
-	runtime.CancelWorkerPause=function(id) WorkerEvents:Remove(workerEventKey(&quot;Pause&quot;,runtime,id)) end
+	runtime.CancelWorker=function(id) WorkerEvents:Remove(workerEventKey("Arrival",runtime,id)) end
+	runtime.CancelWorkerPause=function(id) WorkerEvents:Remove(workerEventKey("Pause",runtime,id)) end
 	runtime.ScheduleWake=function(at) scheduleWake(runtime,at) end
 	runtime.ReleaseFarmerPlot=function(id,workerId)
 		if runtime.ReservedPlots[id]~=workerId then return false end
@@ -13192,23 +13203,23 @@ function Farms.Bind(p,folder,map)
 		syncFarmerCrop(runtime,id)
 		return true
 	end
-	Codec.SetPrivateSection(p,&quot;FarmSave&quot;,data)
+	Codec.SetPrivateSection(p,"FarmSave",data)
 	active[p]=runtime
 	FarmAnalytics.Bind(p,data,data.Tutorial)
-	applyGateVisual(runtime,&quot;First&quot;)
-	applyGateVisual(runtime,&quot;Second&quot;)
+	applyGateVisual(runtime,"First")
+	applyGateVisual(runtime,"Second")
 	showRocks(runtime)
 	for id in Plots.Tiles do
-		if Plots.Owns(data,id) then paint(runtime,id,&quot;Dirt&quot;) end
+		if Plots.Owns(data,id) then paint(runtime,id,"Dirt") end
 	end
 	refreshFrontier(runtime)
 	local savedCrops=data.Crops
 	data.Crops={}
 	for key,entry in savedCrops do
 		local id=tonumber(key)
-		local crop=type(entry)==&quot;table&quot; and Catalog.Crops[entry.Kind]
-		if not id or not Plots.Tiles[id] or not Plots.Owns(data,id) or not crop or type(entry.ReadyAt)~=&quot;number&quot; or type(entry.GrowAt)~=&quot;number&quot;
-			or type(entry.Started)~=&quot;number&quot; or not Rules.Integer(entry.Left,1e9) or entry.Left==0 then continue end
+		local crop=type(entry)=="table" and Catalog.Crops[entry.Kind]
+		if not id or not Plots.Tiles[id] or not Plots.Owns(data,id) or not crop or type(entry.ReadyAt)~="number" or type(entry.GrowAt)~="number"
+			or type(entry.Started)~="number" or not Rules.Integer(entry.Left,1e9) or entry.Left==0 then continue end
 		local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
 		if not footprint then continue end
 		local free=true
@@ -13216,15 +13227,15 @@ function Farms.Bind(p,folder,map)
 		if not free then continue end
 		local harvestCap=Catalog.Harvests(crop,data.HarvestBonuses[crop.Id])
 		if crop.PreviousHarvests then
-			harvestCap=math.max(harvestCap,crop.PreviousHarvests+Catalog.BonusCap(crop,&quot;Harvest&quot;))
+			harvestCap=math.max(harvestCap,crop.PreviousHarvests+Catalog.BonusCap(crop,"Harvest"))
 		end
 		entry.Left=math.min(entry.Left,harvestCap)
-		if type(entry.WetAt)==&quot;number&quot; and entry.WetAt&gt;=0 and entry.WetAt&lt;=workspace:GetServerTimeNow() then
-			entry.WetSource=cans[entry.WetSource] and entry.WetSource or &quot;WateringCanUses&quot;
+		if type(entry.WetAt)=="number" and entry.WetAt&gt;=0 and entry.WetAt&lt;=workspace:GetServerTimeNow() then
+			entry.WetSource=cans[entry.WetSource] and entry.WetSource or "WateringCanUses"
 		else
 			entry.WetAt,entry.WetSource=nil,nil
 		end
-		entry.SantaSnowfallCursor=type(entry.SantaSnowfallCursor)==&quot;number&quot; and math.clamp(entry.SantaSnowfallCursor,0,1e12)
+		entry.SantaSnowfallCursor=type(entry.SantaSnowfallCursor)=="number" and math.clamp(entry.SantaSnowfallCursor,0,1e12)
 			or entry.WetAt or entry.Started
 		data.Crops[tostring(id)]=entry
 		occupy(runtime,id,footprint)
@@ -13232,7 +13243,7 @@ function Farms.Bind(p,folder,map)
 		renderCrop(runtime,id,entry)
 	end
 	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
-		if gateId and gateId~=&quot;SnowGate&quot; then updateGateCropRates(runtime,gateId,gateTier(data,gateId)) end
+		if gateId and gateId~="SnowGate" then updateGateCropRates(runtime,gateId,gateTier(data,gateId)) end
 	end
 	if snowGateActive(data) then
 		for _,crop in Catalog.Order.Candy do
@@ -13240,7 +13251,7 @@ function Farms.Bind(p,folder,map)
 		end
 	end
 	for key,drop in data.Drops do
-		if type(key)~=&quot;string&quot; or type(drop)~=&quot;table&quot; or not Catalog.Item(drop.Key) or not Rules.Integer(drop.Count,1e9)
+		if type(key)~="string" or type(drop)~="table" or not Catalog.Item(drop.Key) or not Rules.Integer(drop.Count,1e9)
 			or drop.Count &lt;1 or not Plots.Tiles[drop.Plot] or Plots.AdminTiles[drop.Plot] then data.Drops[key]=nil
 		else Visual.Drop(runtime,key,drop) end
 	end
@@ -13263,16 +13274,16 @@ function Farms.Bind(p,folder,map)
 		local now=workspace:GetServerTimeNow()
 		scheduleWake(runtime,now)
 	end
-	p:SetAttribute(&quot;FarmSlot&quot;,folder.Name)
+	p:SetAttribute("FarmSlot",folder.Name)
 	setState(p,runtime)
 	syncTips(p,data)
-	if p:GetAttribute(&quot;AdminEnabled&quot;)~=true and data.OnboardingFlags.FieldEntered~=true then
+	if p:GetAttribute("AdminEnabled")~=true and data.OnboardingFlags.FieldEntered~=true then
 		task.spawn(function()
 			while active[p]==runtime and p.Parent and data.OnboardingFlags.FieldEntered~=true do
-				local tile=p:GetAttribute(&quot;ProfileReady&quot;) and actionTile(runtime,p.Character)
-				local plotId=tile and tonumber(tile.Name:match(&quot;^Plot (%d+)$&quot;))
+				local tile=p:GetAttribute("ProfileReady") and actionTile(runtime,p.Character)
+				local plotId=tile and tonumber(tile.Name:match("^Plot (%d+)$"))
 				if plotId and Plots.Owns(data,plotId) then
-					if FarmAnalytics.MarkTutorialCheckpoint(p,data,&quot;FieldEntered&quot;) then
+					if FarmAnalytics.MarkTutorialCheckpoint(p,data,"FieldEntered") then
 						setState(p,runtime)
 						task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 					end
@@ -13290,7 +13301,7 @@ function Farms.Release(p)
 	hideRocks(runtime)
 	resetPlotAppearance(runtime,true)
 	clear(runtime)
-	WorkerEvents:Remove(workerEventKey(&quot;Wake&quot;,runtime))
+	WorkerEvents:Remove(workerEventKey("Wake",runtime))
 	runtime.FarmerCropQueue:Clear()
 	FarmView.Release(p,runtime.Folder)
 	active[p]=nil
@@ -13299,8 +13310,8 @@ end
 
 function Farms.BuyShopOpened(p)
 	local runtime=active[p]
-	if not runtime or not Shop.Near(p,&quot;PickaxeShop&quot;) then return false end
-	if not FarmAnalytics.MarkTutorialCheckpoint(p,runtime.Data,&quot;BuyShopOpened&quot;) then return false end
+	if not runtime or not Shop.Near(p,"PickaxeShop") then return false end
+	if not FarmAnalytics.MarkTutorialCheckpoint(p,runtime.Data,"BuyShopOpened") then return false end
 	setState(p,runtime)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 	return true
@@ -13308,7 +13319,7 @@ end
 
 function Farms.MarkTipSeen(p,id)
 	local runtime=active[p]
-	if not runtime or typeof(id)~=&quot;string&quot; then return end
+	if not runtime or typeof(id)~="string" then return end
 	local data=runtime.Data
 	for _,tip in Config.FarmTips or {} do
 		if tip.Id==id and tipAvailable(tip,data) and data.TipsSeen[tip.Id]~=true then
@@ -13324,45 +13335,45 @@ end
 function Farms.UnlockCrop(p,id)
 	local crop=Catalog.Crops[id]
 	local runtime=active[p]
-	if not crop or not crop.UnlockPrice or not runtime or not Shop.Near(p,&quot;PickaxeShop&quot;) then return &quot;Visit the Buy stall.&quot; end
+	if not crop or not crop.UnlockPrice or not runtime or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
 	local data=runtime.Data
 	local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
-	if data.Rebirths&lt;required then return &quot;Requires &quot;..required..&quot; rebirth&quot;..(required==1 and &quot;&quot; or &quot;s&quot;)..&quot;.&quot; end
-	if data.CropUnlocks[id] then return crop.Produce..&quot; is already unlocked.&quot; end
+	if data.Rebirths&lt;required then return "Requires "..required.." rebirth"..(required==1 and "" or "s").."." end
+	if data.CropUnlocks[id] then return crop.Produce.." is already unlocked." end
 	local price=Catalog.BuyStallPrice(crop.UnlockPrice,data.BuyStallRank)
 	local cash=p.leaderstats.Cash
-	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
+	if cash.Value&lt;price then return "You need more coins." end
 	cash.Value=Catalog.Round(cash.Value-price)
 	data.CropUnlocks[id]=true
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return crop.Produce..&quot; unlocked.&quot;
+	return crop.Produce.." unlocked."
 end
 
 function Farms.Buy(p,id)
 	local crop=Catalog.Crops[id]
-	if not crop or crop.Candy or not active[p] or not Shop.Near(p,&quot;PickaxeShop&quot;) then return &quot;Visit the Buy stall.&quot; end
+	if not crop or crop.Candy or not active[p] or not Shop.Near(p,"PickaxeShop") then return "Visit the Buy stall." end
 	local runtime=active[p]
 	local requiredRebirths=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
 	if runtime.Data.Rebirths&lt;requiredRebirths then
-		return &quot;Requires &quot;..requiredRebirths..&quot; rebirth&quot;..(requiredRebirths==1 and &quot;&quot; or &quot;s&quot;)..&quot;.&quot;
+		return "Requires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s").."."
 	end
 	if crop.UnlockPrice and not runtime.Data.CropUnlocks[id] then return Farms.UnlockCrop(p,id) end
 	local cash=p.leaderstats.Cash
 	local price=Catalog.BuyPrice(crop,runtime.Data.BuyStallRank)
-	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
-	if space(p)&lt;1 then return &quot;Your Bag is full.&quot; end
+	if cash.Value&lt;price then return "You need more coins." end
+	if space(p)&lt;1 then return "Your Bag is full." end
 	cash.Value=Catalog.Round(cash.Value-price)
-	local stock=bunch(p,&quot;Seed&quot;,id)
+	local stock=bunch(p,"Seed",id)
 	local first=stock.Value==0
 	stock.Value+=1
-	Quests.Record(p,&quot;BuySeed&quot;,nil,1)
+	Quests.Record(p,"BuySeed",nil,1)
 	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
 	logTutorial(p,runtime.Data)
 	setState(p,runtime)
-	if first then Farms.Equip(p,&quot;Seed:&quot;..id,true) end
-	local item=crop.Category==&quot;Grains&quot; and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
-	return &quot;Bought 1 &quot;..item..&quot;.&quot;,tutorialPurchase
+	if first then Farms.Equip(p,"Seed:"..id,true) end
+	local item=crop.Category=="Grains" and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
+	return "Bought 1 "..item..".",tutorialPurchase
 end
 
 local function buyCan(p,key,discount,trade)
@@ -13370,24 +13381,24 @@ local function buyCan(p,key,discount,trade)
 	if not active[p] or not can or not can.Gems then return false end
 	local first=(p:GetAttribute(key) or 0)==0
 	if trade then
-		local stock=bunch(p,&quot;Produce&quot;,trade.Crop)
-		if not stock or stock.Value&lt;trade.Count then return false,&quot;You need more &quot;..Catalog.Crops[trade.Crop].Produce..&quot;.&quot; end
-		if Rules.BagUsed(p)-trade.Count+1&gt;Progression.Capacity(p) then return false,&quot;Your Bag is full.&quot; end
+		local stock=bunch(p,"Produce",trade.Crop)
+		if not stock or stock.Value&lt;trade.Count then return false,"You need more "..Catalog.Crops[trade.Crop].Produce.."." end
+		if Rules.BagUsed(p)-trade.Count+1&gt;Progression.Capacity(p) then return false,"Your Bag is full." end
 		stock.Value-=trade.Count
-		takeLegacy(active[p].Data,&quot;LegacyProduce&quot;,trade.Crop,trade.Count)
+		takeLegacy(active[p].Data,"LegacyProduce",trade.Crop,trade.Count)
 	else
-		if space(p)&lt;1 then return false,&quot;Your Bag is full.&quot; end
+		if space(p)&lt;1 then return false,"Your Bag is full." end
 		local paid,message=Economy.SpendGems(p,discount and math.ceil(can.Gems/2) or can.Gems)
 		if not paid then return false,message end
 	end
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+can.Uses)
 	if first then Farms.Equip(p,key,true) end
 	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return true,&quot;Bought 1 &quot;..can.Name..&quot;.&quot;
+	return true,"Bought 1 "..can.Name.."."
 end
 
 function Farms.BuyWateringCan(p,key)
-	if not Shop.Near(p,&quot;FarmItemsShop&quot;) then return &quot;Visit the Items stall.&quot; end
+	if not Shop.Near(p,"FarmItemsShop") then return "Visit the Items stall." end
 	local _,message=buyCan(p,key,false)
 	return message
 end
@@ -13395,15 +13406,15 @@ end
 function Farms.BuyClearingTool(p,key)
 	local tool=clearingTools[key]
 	if not active[p] or not tool then return end
-	if not Shop.Near(p,&quot;FarmItemsShop&quot;) then return &quot;Visit the Items stall.&quot; end
-	if space(p)&lt;1 then return &quot;Your Bag is full.&quot; end
+	if not Shop.Near(p,"FarmItemsShop") then return "Visit the Items stall." end
+	if space(p)&lt;1 then return "Your Bag is full." end
 	local paid,message=Economy.SpendGems(p,tool.Gems)
 	if not paid then return message end
 	local first=(p:GetAttribute(key) or 0)==0
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+tool.Uses)
 	if first then Farms.Equip(p,key,true) end
 	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return &quot;Bought 1 &quot;..tool.Name..&quot;.&quot;
+	return "Bought 1 "..tool.Name.."."
 end
 
 -- MerchantService owns the encounter, range and one-time crop quote.
@@ -13422,33 +13433,33 @@ function Farms.Equip(p,key,keepSelected)
 		return (watering or clearing) and (p:GetAttribute(key) or 0) or stock.Value
 	end
 	local character=p.Character
-	local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-	local backpack=p:FindFirstChildOfClass(&quot;Backpack&quot;)
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	local backpack=p:FindFirstChildOfClass("Backpack")
 	if remaining()&lt;=0 or not humanoid or humanoid.Health&lt;=0 or not backpack then return end
-	local current=character:FindFirstChildOfClass(&quot;Tool&quot;)
-	if current and (current:GetAttribute(&quot;FarmPlantable&quot;)==key or current:GetAttribute(&quot;WateringCanTool&quot;)==key or current:GetAttribute(&quot;FarmClearingTool&quot;)==key) then
+	local current=character:FindFirstChildOfClass("Tool")
+	if current and (current:GetAttribute("FarmPlantable")==key or current:GetAttribute("WateringCanTool")==key or current:GetAttribute("FarmClearingTool")==key) then
 		if not keepSelected then current:Destroy() end
 		return
 	end
 	local tool
 	if watering then
-		tool=Instance.new(&quot;Tool&quot;)
+		tool=Instance.new("Tool")
 		tool.Name=watering.Name
 		tool.CanBeDropped=false
 		tool.ManualActivationOnly=true
-		tool:SetAttribute(&quot;WateringCanTool&quot;,key)
+		tool:SetAttribute("WateringCanTool",key)
 		CanModel.Build(tool,watering.Scale,false,watering)
 		tool.Grip=CanModel.Grip(watering.Scale,0)
 	elseif clearing then
-		tool=Instance.new(&quot;Tool&quot;)
+		tool=Instance.new("Tool")
 		tool.Name=clearing.Name
 		tool.CanBeDropped=false
-		tool:SetAttribute(&quot;FarmClearingTool&quot;,key)
-		tool:SetAttribute(clearing.Kind..&quot;Tool&quot;,true)
+		tool:SetAttribute("FarmClearingTool",key)
+		tool:SetAttribute(clearing.Kind.."Tool",true)
 		ClearingModel.Build(tool,clearing.Kind)
 	else
 		tool=Visual.PlantingTool(crop,kind)
-		tool:SetAttribute(&quot;FarmPlantable&quot;,key)
+		tool:SetAttribute("FarmPlantable",key)
 	end
 	local signal=(watering or clearing) and p:GetAttributeChangedSignal(key) or stock.Changed
 	local stockChanged=signal:Connect(function()
@@ -13481,30 +13492,30 @@ end
 
 function Farms.Water(p,targetId)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	if not runtime or p:GetAttribute("Teleporting") then return end
 	local character=p.Character
-	local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-	local key=tool and tool:GetAttribute(&quot;WateringCanTool&quot;)
+	local tool=character and character:FindFirstChildOfClass("Tool")
+	local key=tool and tool:GetAttribute("WateringCanTool")
 	if not cans[key] then return end
 	local uses=p:GetAttribute(key) or 0
 	if uses&lt;=0 then return end
 	local tile=cropActionTile(runtime,character,targetId)
-	local id=tile and runtime.Occupied[tile:GetAttribute(&quot;PlotId&quot;)]
+	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	local entry=id and runtime.Data.Crops[tostring(id)]
 	local now=workspace:GetServerTimeNow()
-	if not entry or (tool:GetAttribute(&quot;PourUntil&quot;) or 0)&gt;now then return end
+	if not entry or (tool:GetAttribute("PourUntil") or 0)&gt;now then return end
 	local crop=Catalog.Crops[entry.Kind]
-	local cost=energyCost(runtime,&quot;Water&quot;,crop)
+	local cost=energyCost(runtime,"Water",crop)
 	-- Try on a copy first: a plot that cannot be watered must not cost energy or show a tired message.
 	local data=runtime.Data
 	if not CropClock.Water(table.clone(entry),now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier) then return end
 	if tooTired(p,cost) then return tiredMessage.Water end
 	CropClock.Water(entry,now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier)
 	if cost&gt;0 then Sprint.SpendMining(p,cost) end
-	tool:SetAttribute(&quot;PourUntil&quot;,now+pourIn+pourHold+pourOut)
+	tool:SetAttribute("PourUntil",now+pourIn+pourHold+pourOut)
 	showWet(p,runtime,id,crop,entry)
 	renderCrop(runtime,id,entry)
-	local nozzle=tool:FindFirstChild(&quot;Nozzle&quot;,true)
+	local nozzle=tool:FindFirstChild("Nozzle",true)
 	if nozzle then
 		Shared.FarmWaterFX:FireAllClients(nozzle.WorldPosition,tool,key)
 		task.spawn(animatePour,tool,character,cans[key].Scale)
@@ -13515,9 +13526,9 @@ end
 
 function Farms.SnowfallTarget(p)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;ProfileReady&quot;)~=true then return end
-	local frame=runtime.Folder:GetAttribute(&quot;FarmFrame&quot;)
-	if typeof(frame)~=&quot;CFrame&quot; then return end
+	if not runtime or p:GetAttribute("ProfileReady")~=true then return end
+	local frame=runtime.Folder:GetAttribute("FarmFrame")
+	if typeof(frame)~="CFrame" then return end
 	-- Stand at the far end of the farm path, just before its first planted row.
 	local position=frame:PointToWorldSpace(Vector3.new(0,Plots.GroundY,Plots.EntryZ-2))
 	local target=CFrame.lookAt(position,position-frame.LookVector)
@@ -13536,7 +13547,7 @@ end
 
 function Farms.ApplySnowfall(p)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;ProfileReady&quot;)~=true or Shared:GetAttribute(&quot;SnowSeason&quot;)~=true then return end
+	if not runtime or p:GetAttribute("ProfileReady")~=true or Shared:GetAttribute("SnowSeason")~=true then return end
 	local now=workspace:GetServerTimeNow()
 	local data=runtime.Data
 	for cropKey,entry in data.Crops do
@@ -13564,8 +13575,8 @@ local function globalSpeedMultiplier(rank)
 end
 
 local function cropDurations(data,crop)
-	local growSpeed=activeGateMultiplier(data,crop,&quot;Grow&quot;)*activeSnowSpeedMultiplier(data,crop)
-	local harvestSpeed=activeGateMultiplier(data,crop,&quot;Harvest&quot;)*activeSnowSpeedMultiplier(data,crop)
+	local growSpeed=gateMultiplier(data,crop,"Grow")
+	local harvestSpeed=gateMultiplier(data,crop,"Harvest")
 	local grow=crop.Grow*timeMultiplier(data.GrowTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalGrowSpeedRank)/growSpeed
 	local ripen=crop.Ripen*timeMultiplier(data.HarvestTimeBonuses[crop.Id])/globalSpeedMultiplier(data.GlobalHarvestSpeedRank)/harvestSpeed
 	return grow,ripen
@@ -13607,7 +13618,7 @@ end
 
 local function newCrop(data,crop,now)
 	local rank=data.HarvestBonuses[crop.Id]
-	if crop.Id==&quot;Wheat&quot; and Tutorial.Step(data)&lt;Tutorial.Complete then rank=0 end
+	if crop.Id=="Wheat" and Tutorial.Step(data)&lt;Tutorial.Complete then rank=0 end
 	local grow,ripen=cropDurations(data,crop)
 	return {Kind=crop.Id,Started=now,GrowAt=now+grow,ReadyAt=now+grow+ripen,Left=Catalog.Harvests(crop,rank),SantaSnowfallCursor=now}
 end
@@ -13622,51 +13633,51 @@ end
 function Farms.Plant(p,targetId)
 	local runtime=active[p]
 	local character=p.Character
-	if not runtime or not character or p:GetAttribute(&quot;Teleporting&quot;) then return end
-	local tool=character:FindFirstChildOfClass(&quot;Tool&quot;)
-	local crop,kind=Catalog.Plantable(tool and tool:GetAttribute(&quot;FarmPlantable&quot;))
+	if not runtime or not character or p:GetAttribute("Teleporting") then return end
+	local tool=character:FindFirstChildOfClass("Tool")
+	local crop,kind=Catalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
 	if not crop then return end
 	local requiredRebirths=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
 	if runtime.Data.Rebirths&lt;requiredRebirths then
-		return &quot;Requires &quot;..requiredRebirths..&quot; rebirth&quot;..(requiredRebirths==1 and &quot;&quot; or &quot;s&quot;)..&quot;.&quot;
+		return "Requires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s").."."
 	end
-	if crop.UnlockPrice and not runtime.Data.CropUnlocks[crop.Id] then return &quot;Unlock &quot;..crop.Produce..&quot; first.&quot; end
+	if crop.UnlockPrice and not runtime.Data.CropUnlocks[crop.Id] then return "Unlock "..crop.Produce.." first." end
 	local stock=bunch(p,kind,crop.Id)
 	if stock.Value&lt;=0 then return end
 	local tile=Plots.ActionTile(character,runtime.Folder,targetId)
-	local id=tile and tile:GetAttribute(&quot;PlotId&quot;)
+	local id=tile and tile:GetAttribute("PlotId")
 	local data=runtime.Data
-	if not id or not Plots.Owns(data,id) then return &quot;Stand on an owned plot on your farm.&quot; end
+	if not id or not Plots.Owns(data,id) then return "Stand on an owned plot on your farm." end
 	local growLevel=crop.GrowLevel
 	local plotLevel=Plots.Tiles[id].Level
 	if growLevel and (plotLevel&lt;growLevel.Min or plotLevel&gt;growLevel.Max) then
-		if growLevel.Min==growLevel.Max then return &quot;This crop can only be planted on level &quot;..growLevel.Min..&quot;.&quot; end
-		return &quot;This crop can only be planted on levels &quot;..growLevel.Min..&quot;-&quot;..growLevel.Max..&quot;.&quot;
+		if growLevel.Min==growLevel.Max then return "This crop can only be planted on level "..growLevel.Min.."." end
+		return "This crop can only be planted on levels "..growLevel.Min.."-"..growLevel.Max.."."
 	end
-	if runtime.RockAt[id] then return &quot;Clear the rock first.&quot; end
-	if crop.Id==&quot;Wheat&quot; and not Tutorial.CanPlant(data,kind) then
-		return &quot;Follow the wheat steps at the top of the screen.&quot;
+	if runtime.RockAt[id] then return "Clear the rock first." end
+	if crop.Id=="Wheat" and not Tutorial.CanPlant(data,kind) then
+		return "Follow the wheat steps at the top of the screen."
 	end
 	if runtime.Occupied[id] then return end
 	local footprint=Plots.Footprint(id,crop.Category,crop.Footprint)
-	if not footprint then return &quot;Not enough space&quot; end
+	if not footprint then return "Not enough space" end
 	for _,index in footprint do
-		if runtime.RockAt[index] then return &quot;Clear the rocks first.&quot; end
+		if runtime.RockAt[index] then return "Clear the rocks first." end
 		if runtime.Occupied[index] then return end
-		if not Plots.Owns(data,index) then return &quot;Not enough space&quot; end
+		if not Plots.Owns(data,index) then return "Not enough space" end
 	end
-	local cost=energyCost(runtime,&quot;Plant&quot;,crop,#footprint)
+	local cost=energyCost(runtime,"Plant",crop,#footprint)
 	if tooTired(p,cost) then return tiredMessage.Plant end
 	if cost&gt;0 then Sprint.SpendMining(p,cost) end
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
 	local entry=newCrop(data,crop,now)
-	if crop.UnlockPrice and kind==&quot;Seed&quot; and takeLegacy(data,&quot;LegacySeeds&quot;,crop.Id,1)&gt;0 then entry.LegacyPrice=true end
+	if crop.UnlockPrice and kind=="Seed" and takeLegacy(data,"LegacySeeds",crop.Id,1)&gt;0 then entry.LegacyPrice=true end
 	data.Crops[tostring(id)]=entry
 	occupy(runtime,id,footprint)
 	renderCrop(runtime,id,entry)
 	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
-	Quests.Record(p,&quot;Plant&quot;,nil,1)
+	Quests.Record(p,"Plant",nil,1)
 	Tutorial.Planted(data,kind,entry)
 	logTutorial(p,data)
 	setState(p,runtime)
@@ -13675,8 +13686,8 @@ end
 -- Admin Farm view: every crop planted fresh in its own bed, ready to water, harvest and replant.
 function Farms.FarmView(p)
 	local runtime=active[p]
-	if not runtime then return &quot;No farm is available.&quot; end
-	if not FarmView.Prepare(p,runtime.Folder) then return &quot;Farm view is in use by another admin.&quot; end
+	if not runtime then return "No farm is available." end
+	if not FarmView.Prepare(p,runtime.Folder) then return "Farm view is in use by another admin." end
 	local data=runtime.Data
 	data.AdminFarm=true
 	-- Clear whatever is left of an earlier visit, then plant every bed.
@@ -13688,10 +13699,10 @@ function Farms.FarmView(p)
 			for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) or {id} do
 				runtime.Occupied[index]=nil
 				local tile=cell(runtime,index)
-				tile:SetAttribute(&quot;PlantOccupied&quot;,nil)
-				tile:SetAttribute(&quot;CropAnchor&quot;,nil)
+				tile:SetAttribute("PlantOccupied",nil)
+				tile:SetAttribute("CropAnchor",nil)
 				Market.WetPlot(tile,nil)
-				paint(runtime,index,&quot;Dirt&quot;)
+				paint(runtime,index,"Dirt")
 			end
 			if data.FarmerPlots[key] then assign(runtime,id,false) end
 			data.Crops[key]=nil
@@ -13713,37 +13724,37 @@ function Farms.FarmView(p)
 	end
 	setState(p,runtime)
 	FarmView.Teleport(p)
-	return &quot;Farm view: every crop is freshly planted.&quot;
+	return "Farm view: every crop is freshly planted."
 end
 
 function Farms.Plot(p,targetId)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	if not runtime or p:GetAttribute("Teleporting") then return end
 	local tile=actionTile(runtime,p.Character,targetId)
 	if not tile then return end
-	local id=tile:GetAttribute(&quot;PlotId&quot;)
+	local id=tile:GetAttribute("PlotId")
 	local data=runtime.Data
 	if not runtime.Terrace or not Plots.CanBuy(data,id,runtime.Terrace) then return end
 	local price=runtime.PlotPrice
 	local cash=p.leaderstats.Cash
-	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
+	if cash.Value&lt;price then return "You need more coins." end
 	cash.Value-=price
 	data.ExtraPlots[tostring(id)]=true
-	paint(runtime,id,&quot;Dirt&quot;)
+	paint(runtime,id,"Dirt")
 	refreshFrontier(runtime)
 	setState(p,runtime)
-	Quests.Record(p,&quot;BuyPlot&quot;,nil,1)
+	Quests.Record(p,"BuyPlot",nil,1)
 end
 
 -- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
 function Farms.Clear(p,targetKey)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
-	local root=p.Character and p.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	if not root or not p:GetAttribute(&quot;ProfileReady&quot;) then return end
+	if not runtime or p:GetAttribute("Teleporting") then return end
+	local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not p:GetAttribute("ProfileReady") then return end
 	local rock
 	if targetKey~=nil then
-		if type(targetKey)~=&quot;string&quot; or #targetKey&gt;24 then return end
+		if type(targetKey)~="string" or #targetKey&gt;24 then return end
 		local candidate=Layout.ByKey[targetKey]
 		local centre=runtime.RockCentre[targetKey]
 		if not candidate or not centre then return end
@@ -13762,14 +13773,14 @@ function Farms.Clear(p,targetKey)
 	local data=runtime.Data
 	for _,id in rock.Cells do
 		if not Plots.Owns(data,id) then
-			return rock.Size&gt;1 and &quot;Buy every square under the boulder first.&quot; or &quot;Buy this square first.&quot;
+			return rock.Size&gt;1 and "Buy every square under the boulder first." or "Buy this square first."
 		end
 	end
 	local paid,reason=Economy.SpendGems(p,rock.Cost)
 	if not paid then return reason end
 	data.Cleared[rock.Key]=true
 	runtime.RockCentre[rock.Key]=nil
-	local model=runtime.Folder:FindFirstChild(&quot;Rock &quot;..rock.Key)
+	local model=runtime.Folder:FindFirstChild("Rock "..rock.Key)
 	local centre=model and model.PrimaryPart and model.PrimaryPart.Position
 	if model then
 		Shared.FarmRockBreak:FireAllClients(Vector3.new(centre.X,Visual.Position(runtime,rock.Cells[1]).Y,centre.Z),RockVisuals.Pieces(model),rock.Size&gt;1)
@@ -13778,19 +13789,19 @@ function Farms.Clear(p,targetKey)
 	for _,id in rock.Cells do
 		runtime.RockAt[id]=nil
 		local square=cell(runtime,id)
-		square:SetAttribute(&quot;FarmRock&quot;,nil)
-		square:SetAttribute(&quot;FarmRockCells&quot;,nil)
+		square:SetAttribute("FarmRock",nil)
+		square:SetAttribute("FarmRockCells",nil)
 	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return rock.Size&gt;1 and &quot;Boulder cleared.&quot; or &quot;Rock cleared.&quot;
+	return rock.Size&gt;1 and "Boulder cleared." or "Rock cleared."
 end
 
 function Farms.Harvest(p,targetId)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	if not runtime or p:GetAttribute("Teleporting") then return end
 	local tile=cropActionTile(runtime,p.Character,targetId)
-	local id=tile and runtime.Occupied[tile:GetAttribute(&quot;PlotId&quot;)]
+	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	if not id then return end
 	local key=tostring(id)
 	local data=runtime.Data
@@ -13804,8 +13815,8 @@ function Farms.Harvest(p,targetId)
 	local harvestCount=crop.Gem and (crop.GemYield or yield) or yield
 	local harvestSingular,harvestPlural=harvestNames(crop)
 	-- Candy canes are a balance, not Bag items.
-	if not crop.Candy and space(p)&lt;yield then return &quot;Not enough space in bag&quot; end
-	local cost=energyCost(runtime,&quot;Harvest&quot;,crop)
+	if not crop.Candy and space(p)&lt;yield then return "Not enough space in bag" end
+	local cost=energyCost(runtime,"Harvest",crop)
 	if tooTired(p,cost) then return tiredMessage.Harvest end
 	if cost&gt;0 then Sprint.SpendMining(p,cost) end
 	local previousTier,currentTier=recordHarvest(data,crop,p)
@@ -13816,30 +13827,30 @@ function Farms.Harvest(p,targetId)
 	if data.FarmerPlots[key] then assign(runtime,id,false) end
 	if crop.Gem then
 		local gems=crop.GemYield or yield
-		p:SetAttribute(&quot;Gems&quot;,(p:GetAttribute(&quot;Gems&quot;) or 0)+gems)
+		p:SetAttribute("Gems",(p:GetAttribute("Gems") or 0)+gems)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	elseif crop.Candy then
-		p:SetAttribute(&quot;CandyCanes&quot;,(p:GetAttribute(&quot;CandyCanes&quot;) or 0)+yield)
+		p:SetAttribute("CandyCanes",(p:GetAttribute("CandyCanes") or 0)+yield)
 		Shared.FarmCandyHarvest:FireClient(p,Visual.Position(runtime,id),yield)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	else
-		bunch(p,&quot;Produce&quot;,crop.Id).Value+=yield
-		if entry.LegacyPrice then addLegacy(data,&quot;LegacyProduce&quot;,crop.Id,yield) end
+		bunch(p,"Produce",crop.Id).Value+=yield
+		if entry.LegacyPrice then addLegacy(data,"LegacyProduce",crop.Id,yield) end
 	end
 	if entry.Left==1 then
 		for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
 			runtime.Occupied[index]=nil
-			cell(runtime,index):SetAttribute(&quot;PlantOccupied&quot;,nil)
-			cell(runtime,index):SetAttribute(&quot;CropAnchor&quot;,nil)
+			cell(runtime,index):SetAttribute("PlantOccupied",nil)
+			cell(runtime,index):SetAttribute("CropAnchor",nil)
 			Market.WetPlot(cell(runtime,index),nil)
-			paint(runtime,index,&quot;Dirt&quot;)
+			paint(runtime,index,"Dirt")
 		end
 		data.Crops[key]=nil
 	else
 		regrow(entry,crop,realNow,data)
 	end
 	renderCrop(runtime,id,data.Crops[key])
-	Quests.Record(p,&quot;Harvest&quot;,nil,1)
+	Quests.Record(p,"Harvest",nil,1)
 	Tutorial.Harvested(data,entry)
 	logTutorial(p,data)
 	farmHarvestNotice:FireClient(p,{CropId=crop.Id,Count=harvestCount,Singular=harvestSingular,Plural=harvestPlural})
@@ -13848,28 +13859,28 @@ end
 
 function Farms.ClearCrop(p,targetId)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) then return end
+	if not runtime or p:GetAttribute("Teleporting") then return end
 	local character=p.Character
-	local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-	local key=tool and tool:GetAttribute(&quot;FarmClearingTool&quot;)
+	local tool=character and character:FindFirstChildOfClass("Tool")
+	local key=tool and tool:GetAttribute("FarmClearingTool")
 	local definition=clearingTools[key]
 	if not definition or (p:GetAttribute(key) or 0)&lt;=0 then return end
 	local tile=cropActionTile(runtime,character,targetId)
-	local id=tile and runtime.Occupied[tile:GetAttribute(&quot;PlotId&quot;)]
+	local id=tile and runtime.Occupied[tile:GetAttribute("PlotId")]
 	if not id then return end
 	local cropKey=tostring(id)
 	local data=runtime.Data
 	local entry=data.Crops[cropKey]
 	local crop=entry and Catalog.Crops[entry.Kind]
 	if not crop then return end
-	if definition.Kind==&quot;Machete&quot; and crop.Category~=&quot;Grains&quot; and crop.Category~=&quot;Bushes&quot; then return end
-	if definition.Kind==&quot;Axe&quot; and crop.Category~=&quot;Saplings&quot; then return end
-	local uses=crop.Category==&quot;Bushes&quot; and 2 or 1
+	if definition.Kind=="Machete" and crop.Category~="Grains" and crop.Category~="Bushes" then return end
+	if definition.Kind=="Axe" and crop.Category~="Saplings" then return end
+	local uses=crop.Category=="Bushes" and 2 or 1
 	local remaining=p:GetAttribute(key) or 0
-	if remaining&lt;uses then return &quot;Your machete needs 2 uses to clear a bush.&quot; end
-	if runtime.ReservedPlots[id] then return &quot;Your farmer is working on that crop.&quot; end
+	if remaining&lt;uses then return "Your machete needs 2 uses to clear a bush." end
+	if runtime.ReservedPlots[id] then return "Your farmer is working on that crop." end
 	for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
-		if not Plots.Owns(data,index) then return &quot;You need to own the whole crop field first.&quot; end
+		if not Plots.Owns(data,index) then return "You need to own the whole crop field first." end
 	end
 	Visual.Clearing(runtime,id)
 	if data.FarmerPlots[cropKey] then assign(runtime,id,false) end
@@ -13877,16 +13888,16 @@ function Farms.ClearCrop(p,targetId)
 	for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
 		runtime.Occupied[index]=nil
 		local square=cell(runtime,index)
-		square:SetAttribute(&quot;PlantOccupied&quot;,nil)
-		square:SetAttribute(&quot;CropAnchor&quot;,nil)
+		square:SetAttribute("PlantOccupied",nil)
+		square:SetAttribute("CropAnchor",nil)
 		Market.WetPlot(square,nil)
-		paint(runtime,index,&quot;Dirt&quot;)
+		paint(runtime,index,"Dirt")
 	end
 	renderCrop(runtime,id,nil)
 	p:SetAttribute(key,remaining-uses)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return crop.Produce..&quot; cleared.&quot;
+	return crop.Produce.." cleared."
 end
 
 function Farms.Take(p,id)
@@ -13895,11 +13906,11 @@ function Farms.Take(p,id)
 	local model=runtime and runtime.Drops[id]
 	if not drop or not model or not visit(p,model,12) then return end
 	local count=math.min(space(p),drop.Count)
-	if count==0 then return &quot;Your Bag is full.&quot; end
+	if count==0 then return "Your Bag is full." end
 	p.FarmBag[drop.Key].Value+=count
 	if drop.LegacyPrice then
 		local crop,kind=Catalog.Item(drop.Key)
-		if crop then addLegacy(runtime.Data,kind==&quot;Seed&quot; and &quot;LegacySeeds&quot; or &quot;LegacyProduce&quot;,crop.Id,count) end
+		if crop then addLegacy(runtime.Data,kind=="Seed" and "LegacySeeds" or "LegacyProduce",crop.Id,count) end
 	end
 	drop.Count-=count
 	if drop.Count==0 then runtime.Data.Drops[id]=nil end
@@ -13909,151 +13920,151 @@ end
 
 function Farms.Sell(p,id,quantity)
 	local runtime=active[p]
-	if not runtime or not Shop.Near(p,&quot;SellShop&quot;) then return &quot;Visit the Sell stall.&quot; end
-	if id~=&quot;All&quot; and (not Catalog.Crops[id] or not Rules.Integer(quantity,1e9) or quantity&lt;1) then return end
+	if not runtime or not Shop.Near(p,"SellShop") then return "Visit the Sell stall." end
+	if id~="All" and (not Catalog.Crops[id] or not Rules.Integer(quantity,1e9) or quantity&lt;1) then return end
 	local data=runtime.Data
 	local protectWheat=Tutorial.Step(data)&lt;Tutorial.Sell
-	local wheatHeld=bunch(p,&quot;Produce&quot;,&quot;Wheat&quot;).Value
+	local wheatHeld=bunch(p,"Produce","Wheat").Value
 	local total,count=0,0
 	local completed=false
 	for cropId,crop in Catalog.Crops do
-		if cropId==&quot;Wheat&quot; and protectWheat then continue end
-		if id~=&quot;All&quot; and id~=cropId then continue end
-		local stock=bunch(p,&quot;Produce&quot;,cropId)
-		local amount=id==&quot;All&quot; and stock.Value or math.min(stock.Value,quantity)
+		if cropId=="Wheat" and protectWheat then continue end
+		if id~="All" and id~=cropId then continue end
+		local stock=bunch(p,"Produce",cropId)
+		local amount=id=="All" and stock.Value or math.min(stock.Value,quantity)
 		if amount&lt;=0 then continue end
 		stock.Value-=amount
 		count+=amount
-		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*activeGateMultiplier(data,crop,&quot;Sell&quot;)*activeSnowSellMultiplier(data)
-		local legacy=crop.UnlockPrice and takeLegacy(data,&quot;LegacyProduce&quot;,cropId,amount) or 0
+		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*gateMultiplier(data,crop,"Sell")
+		local legacy=crop.UnlockPrice and takeLegacy(data,"LegacyProduce",cropId,amount) or 0
 		total+=Catalog.SaleAmount(unitPrice,amount-legacy,data.GlobalSaleRank)
 		if legacy&gt;0 then total+=Catalog.SaleAmount(legacyUnitPrice(data,crop),legacy,data.GlobalSaleRank) end
 		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
 	end
 	if count==0 then
-		if protectWheat and wheatHeld&gt;0 then return &quot;Keep your wheat for the tutorial.&quot; end
-		return &quot;Your Bag has no crops to sell.&quot;
+		if protectWheat and wheatHeld&gt;0 then return "Keep your wheat for the tutorial." end
+		return "Your Bag has no crops to sell."
 	end
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
 	data.RebirthEarned+=total
 	data.AllTimeEarned+=total
 	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
-	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
+	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	if completed then
 		logTutorial(p,data)
 		refreshFrontier(runtime)
 	end
 	setState(p,runtime)
 	if completed then task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end) end
-	return &quot;Sold &quot;..count..&quot; crops for ◉ &quot;..Catalog.FormatCoins(total)..&quot;.&quot;
+	return "Sold "..count.." crops for ◉ "..Catalog.FormatCoins(total).."."
 end
 
 function Farms.ConfigureEntrance(p,id,slot)
 	local runtime=active[p]
 	local character=p.Character
-	local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	if not runtime or not root then return &quot;Your farm entrance is unavailable.&quot; end
-	slot=slot==&quot;Second&quot; and &quot;Second&quot; or &quot;First&quot;
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	if not runtime or not root then return "Your farm entrance is unavailable." end
+	slot=slot=="Second" and "Second" or "First"
 	local data=runtime.Data
-	if slot==&quot;Second&quot; and not data.SecondGateUnlocked then return &quot;Unlock the second gate first.&quot; end
+	if slot=="Second" and not data.SecondGateUnlocked then return "Unlock the second gate first." end
 	local close=false
-	if slot==&quot;Second&quot; then
+	if slot=="Second" then
 		for _,spot in runtime.Folder:GetChildren() do
-			if spot.Name:match(&quot;^Second gate spot &quot;) and spot:IsA(&quot;BasePart&quot;) and (root.Position-spot.Position).Magnitude&lt;=10 then close=true;break end
+			if spot.Name:match("^Second gate spot ") and spot:IsA("BasePart") and (root.Position-spot.Position).Magnitude&lt;=10 then close=true;break end
 		end
 	else
 		for _,post in runtime.Folder:GetDescendants() do
-			local base=post:IsA(&quot;BasePart&quot;) and post.Position-Vector3.yAxis*post.Size.Y/2
-			if post.Name==&quot;Gate post&quot; and post:IsA(&quot;BasePart&quot;) and post.Parent.Name==&quot;ActiveCropGate&quot; and (root.Position-base).Magnitude&lt;=10 then close=true;break end
+			local base=post:IsA("BasePart") and post.Position-Vector3.yAxis*post.Size.Y/2
+			if post.Name=="Gate post" and post:IsA("BasePart") and post.Parent.Name=="ActiveCropGate" and (root.Position-base).Magnitude&lt;=10 then close=true;break end
 		end
 	end
-	if not close then return slot==&quot;Second&quot; and &quot;Stand beside the second gate.&quot; or &quot;Stand beside your farm entrance.&quot; end
+	if not close then return slot=="Second" and "Stand beside the second gate." or "Stand beside your farm entrance." end
 	local nextGate=id
-	if id==&quot;None&quot; then nextGate=nil end
-	if nextGate and nextGate~=&quot;SnowGate&quot; then
+	if id=="None" then nextGate=nil end
+	if nextGate and nextGate~="SnowGate" then
 		local crop=Catalog.Crops[nextGate]
 		if not entranceCrop(crop) or Config.FarmEntranceGate.TierFor(data.HarvestCounts[nextGate] or 0,Config.FarmEntranceGate.RankFor(nextGate))&lt;1 then
 			local required=Config.FarmEntranceGate.ThresholdFor(Config.FarmEntranceGate.RankFor(nextGate),1)
-			return &quot;Harvest &quot;..Catalog.FormatCoins(required)..&quot; &quot;..(crop and crop.Produce or &quot;crops&quot;)..&quot; to unlock this gate.&quot;
+			return "Harvest "..Catalog.FormatCoins(required).." "..(crop and crop.Produce or "crops").." to unlock this gate."
 		end
-	elseif nextGate==&quot;SnowGate&quot; and Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0)&lt;1 then
-		return &quot;Earn 100 candy canes to unlock the Snow Gate.&quot;
+	elseif nextGate=="SnowGate" and Config.FarmSnowGate.TierFor(data.CandyCanesEarned or 0)&lt;1 then
+		return "Earn 100 candy canes to unlock the Snow Gate."
 	end
-	local field=slot==&quot;Second&quot; and &quot;SecondEntranceGate&quot; or &quot;EntranceGate&quot;
-	local otherField=slot==&quot;Second&quot; and &quot;EntranceGate&quot; or &quot;SecondEntranceGate&quot;
+	local field=slot=="Second" and "SecondEntranceGate" or "EntranceGate"
+	local otherField=slot=="Second" and "EntranceGate" or "SecondEntranceGate"
 	local previous=data[field]
-	if nextGate and data[otherField]==nextGate then return &quot;That gate is already active at the other entrance.&quot; end
-	if previous==nextGate then return nextGate and (nextGate==&quot;SnowGate&quot; and &quot;Snow Gate is already active.&quot; or (Catalog.Crops[nextGate].Produce..&quot; Gate is already active.&quot;)) or &quot;This gate is already basic.&quot; end
+	if nextGate and data[otherField]==nextGate then return "That gate is already active at the other entrance." end
+	if previous==nextGate then return nextGate and (nextGate=="SnowGate" and "Snow Gate is already active." or (Catalog.Crops[nextGate].Produce.." Gate is already active.")) or "This gate is already basic." end
 	local hadSnowGate=snowGateActive(data)
-	local previousTier=previous and previous~=&quot;SnowGate&quot; and gateTier(data,previous) or 0
+	local previousTier=previous and previous~="SnowGate" and gateTier(data,previous) or 0
 	data[field]=nextGate
-	if previous and previous~=&quot;SnowGate&quot; then updateGateCropRates(runtime,previous,previousTier) end
-	if nextGate and nextGate~=&quot;SnowGate&quot; then updateGateCropRates(runtime,nextGate,gateTier(data,nextGate)) end
+	if previous and previous~="SnowGate" then updateGateCropRates(runtime,previous,previousTier) end
+	if nextGate and nextGate~="SnowGate" then updateGateCropRates(runtime,nextGate,gateTier(data,nextGate)) end
 	applyGateVisual(runtime,slot)
 	if hadSnowGate~=snowGateActive(data) then
 		for _,crop in Catalog.Order.Candy do if crop.Candy and not crop.Gem then updateCropRates(runtime,crop.Id) end end
 	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return nextGate and (nextGate==&quot;SnowGate&quot; and &quot;Snow Gate equipped.&quot; or (Catalog.Crops[nextGate].Produce..&quot; Gate equipped.&quot;)) or &quot;Basic gate equipped.&quot;
+	return nextGate and (nextGate=="SnowGate" and "Snow Gate equipped." or (Catalog.Crops[nextGate].Produce.." Gate equipped.")) or "Basic gate equipped."
 end
 
 function Farms.UnlockSecondGate(p)
 	local runtime=active[p]
-	if not runtime then return &quot;Your farm entrance is unavailable.&quot; end
-	if runtime.Data.SecondGateUnlocked then return &quot;Your second gate is already unlocked.&quot; end
+	if not runtime then return "Your farm entrance is unavailable." end
+	if runtime.Data.SecondGateUnlocked then return "Your second gate is already unlocked." end
 	local near=false
 	for _,spot in runtime.Folder:GetChildren() do
-		if spot.Name:match(&quot;^Second gate spot &quot;) and visit(p,spot,10) then near=true;break end
+		if spot.Name:match("^Second gate spot ") and visit(p,spot,10) then near=true;break end
 	end
-	if not near then return &quot;Stand beside a second gate spot.&quot; end
+	if not near then return "Stand beside a second gate spot." end
 	local price=Config.FarmEntranceGate.SecondUnlockGemPrice
 	local paid=Economy.SpendGems(p,price)
-	if not paid then return &quot;You need &quot;..Catalog.FormatCoins(price)..&quot; Gems to unlock the second gate.&quot; end
+	if not paid then return "You need "..Catalog.FormatCoins(price).." Gems to unlock the second gate." end
 	runtime.Data.SecondGateUnlocked=true
-	applyGateVisual(runtime,&quot;Second&quot;)
+	applyGateVisual(runtime,"Second")
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return &quot;Second gate unlocked permanently.&quot;
+	return "Second gate unlocked permanently."
 end
 
 function Farms.Bonus(p,id,kind)
 	local runtime=active[p]
-	kind=kind==nil and &quot;Price&quot; or kind
-	local timeKind=kind==&quot;GrowTime&quot; or kind==&quot;HarvestTime&quot;
-	local prefix=timeKind and kind..&quot;Bonus_&quot; or Catalog.BonusAttributes[kind]
+	kind=kind==nil and "Price" or kind
+	local timeKind=kind=="GrowTime" or kind=="HarvestTime"
+	local prefix=timeKind and kind.."Bonus_" or Catalog.BonusAttributes[kind]
 	local crop=Catalog.Crops[id]
 	if not runtime or not crop or crop.Candy or not prefix then return end
 	local data=runtime.Data
-	local field=timeKind and (kind..&quot;Bonuses&quot;) or Catalog.BonusFields[kind]
+	local field=timeKind and (kind.."Bonuses") or Catalog.BonusFields[kind]
 	local bonuses=data[field]
 	local rank=bonuses[id] or 0
 	local cap=timeKind and 10 or (FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind))
-	if rank&gt;=cap then return (kind==&quot;Yield&quot; and &quot;Extra Yield&quot; or kind==&quot;Price&quot; and &quot;Sell price&quot; or kind)..&quot; is at its maximum.&quot; end
-	local costKind=timeKind and &quot;Time&quot; or kind
+	if rank&gt;=cap then return (kind=="Yield" and "Extra Yield" or kind=="Price" and "Sell price" or kind).." is at its maximum." end
+	local costKind=timeKind and "Time" or kind
 	local price=FarmRebirth.BonusCost(rank,costKind,crop,Config.RebirthRules)
-	if data.Tokens&lt;price then return &quot;You need more Rebirth Tokens.&quot; end
+	if data.Tokens&lt;price then return "You need more Rebirth Tokens." end
 	data.Tokens-=price
 	bonuses[id]=rank+1
-	FarmAnalytics.SpendRebirthTokens(p,data,price,&quot;Crop&quot;..kind,crop.Category,crop.Id..&quot;:&quot;..kind,rank+1)
+	FarmAnalytics.SpendRebirthTokens(p,data,price,"Crop"..kind,crop.Category,crop.Id..":"..kind,rank+1)
 	if timeKind then
-		local globalRank=data[kind==&quot;GrowTime&quot; and &quot;GlobalGrowSpeedRank&quot; or &quot;GlobalHarvestSpeedRank&quot;]
-		local reduction=(kind==&quot;GrowTime&quot; and crop.Grow or crop.Ripen)*.05/globalSpeedMultiplier(globalRank)
+		local globalRank=data[kind=="GrowTime" and "GlobalGrowSpeedRank" or "GlobalHarvestSpeedRank"]
+		local reduction=(kind=="GrowTime" and crop.Grow or crop.Ripen)*.05/globalSpeedMultiplier(globalRank)
 		local now=workspace:GetServerTimeNow()
 		for key,entry in data.Crops do
 			if entry.Kind==id then
 				local cropNow=getCropTime(runtime,entry,now)
-				if kind==&quot;GrowTime&quot; and cropNow&lt;entry.GrowAt then
+				if kind=="GrowTime" and cropNow&lt;entry.GrowAt then
 					entry.GrowAt-=reduction
 					entry.ReadyAt-=reduction
-				elseif kind==&quot;HarvestTime&quot; and cropNow&lt;entry.ReadyAt then
+				elseif kind=="HarvestTime" and cropNow&lt;entry.ReadyAt then
 					entry.ReadyAt-=reduction
 				end
 				renderCrop(runtime,tonumber(key),entry)
 			end
 		end
-	elseif kind==&quot;Harvest&quot; and (id~=&quot;Wheat&quot; or Tutorial.Step(data)&gt;=Tutorial.Complete) then
+	elseif kind=="Harvest" and (id~="Wheat" or Tutorial.Step(data)&gt;=Tutorial.Complete) then
 		for key,entry in data.Crops do
 			if entry.Kind==id then
 				entry.Left+=1
@@ -14064,13 +14075,13 @@ function Farms.Bonus(p,id,kind)
 	p:SetAttribute(prefix..id,rank+1)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return (kind==&quot;Yield&quot; and &quot;Extra Yield&quot; or kind==&quot;Price&quot; and &quot;Sell price&quot; or kind)..&quot; upgraded.&quot;
+	return (kind=="Yield" and "Extra Yield" or kind=="Price" and "Sell price" or kind).." upgraded."
 end
 
 local function rebirthShopGate(data,category)
-	local required=category==&quot;Shops&quot; and 5 or 10
+	local required=category=="Shops" and 5 or 10
 	if (data.Rebirths or 0)&lt;required then
-		return category..&quot; unlock at &quot;..required..&quot; rebirths.&quot;
+		return category.." unlock at "..required.." rebirths."
 	end
 	return nil
 end
@@ -14079,15 +14090,15 @@ function Farms.BuyGlobalSale(p)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
-	local locked=rebirthShopGate(data,&quot;Shops&quot;)
+	local locked=rebirthShopGate(data,"Shops")
 	if locked then return locked end
 	local rank=data.GlobalSaleRank
-	if rank&gt;=Catalog.GlobalSaleMaxRank then return &quot;Maximum sale price bonus.&quot; end
+	if rank&gt;=Catalog.GlobalSaleMaxRank then return "Maximum sale price bonus." end
 	local cost=Catalog.GlobalSaleCost(rank)
-	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
+	if data.Tokens&lt;cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.GlobalSaleRank+=1
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;GlobalSellBonus&quot;,&quot;Shops&quot;,&quot;GlobalSellBonus&quot;,rank+1)
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,"GlobalSellBonus","Shops","GlobalSellBonus",rank+1)
 	setState(p,runtime)
 end
 
@@ -14095,67 +14106,67 @@ function Farms.BuyBuyStall(p)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
-	local locked=rebirthShopGate(data,&quot;Shops&quot;)
+	local locked=rebirthShopGate(data,"Shops")
 	if locked then return locked end
 	local rank=data.BuyStallRank
-	if rank&gt;=Catalog.GlobalSaleMaxRank then return &quot;Maximum buy bonus.&quot; end
+	if rank&gt;=Catalog.GlobalSaleMaxRank then return "Maximum buy bonus." end
 	local cost=Catalog.GlobalSaleCost(rank)
-	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
+	if data.Tokens&lt;cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.BuyStallRank+=1
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;GlobalBuyBonus&quot;,&quot;Shops&quot;,&quot;GlobalBuyBonus&quot;,rank+1)
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,"GlobalBuyBonus","Shops","GlobalBuyBonus",rank+1)
 	setState(p,runtime)
 end
 
 function Farms.BuyStartingCoins(p)
 	local runtime=active[p]
-	if not runtime then return &quot;No farm is available.&quot; end
+	if not runtime then return "No farm is available." end
 	local data=runtime.Data
-	local locked=rebirthShopGate(data,&quot;Upgrades&quot;)
+	local locked=rebirthShopGate(data,"Upgrades")
 	if locked then return locked end
 	local tuning=Config.RebirthStartingCoins
 	local rank=data.StartingCoinsRank
 	local maxRank=math.floor((tuning.Max-tuning.Base)/tuning.Increment)
-	if rank&gt;=maxRank then return &quot;Starting coins are already at the maximum.&quot; end
+	if rank&gt;=maxRank then return "Starting coins are already at the maximum." end
 	local cost=tuning.FirstCost*2^rank
-	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
+	if data.Tokens&lt;cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.StartingCoinsRank=rank+1
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;StartingCoins&quot;,&quot;Upgrades&quot;,&quot;StartingCoins&quot;,rank+1)
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,"StartingCoins","Upgrades","StartingCoins",rank+1)
 	setState(p,runtime)
-	return &quot;Starting coins increased to &quot;..(tuning.Base+(rank+1)*tuning.Increment)..&quot;.&quot;
+	return "Starting coins increased to "..(tuning.Base+(rank+1)*tuning.Increment).."."
 end
 
 function Farms.BuyGlobalCropSpeed(p,kind)
 	local runtime=active[p]
-	if not runtime or (kind~=&quot;Grow&quot; and kind~=&quot;Harvest&quot;) then return end
+	if not runtime or (kind~="Grow" and kind~="Harvest") then return end
 	local data=runtime.Data
-	local locked=rebirthShopGate(data,&quot;Upgrades&quot;)
+	local locked=rebirthShopGate(data,"Upgrades")
 	if locked then return locked end
-	local field=&quot;Global&quot;..kind..&quot;SpeedRank&quot;
+	local field="Global"..kind.."SpeedRank"
 	local rank=data[field] or 0
 	local tuning=Config.FarmGlobalCropSpeed
-	if rank&gt;=tuning.MaxRank then return kind..&quot; speed is already at the maximum.&quot; end
+	if rank&gt;=tuning.MaxRank then return kind.." speed is already at the maximum." end
 	local cost=math.ceil(tuning.FirstCost*tuning.CostGrowth^rank)
-	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
+	if data.Tokens&lt;cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	local oldSpeed=globalSpeedMultiplier(rank)
 	local newRank=rank+1
 	local newSpeed=globalSpeedMultiplier(newRank)
 	local ratio=oldSpeed/newSpeed
 	data[field]=newRank
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;Global&quot;..kind..&quot;Speed&quot;,&quot;Upgrades&quot;,&quot;Global&quot;..kind..&quot;Speed&quot;,newRank)
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,"Global"..kind.."Speed","Upgrades","Global"..kind.."Speed",newRank)
 	local now=workspace:GetServerTimeNow()
 	for key,entry in data.Crops do
 		local crop=Catalog.Crops[entry.Kind]
 		if not crop then continue end
 		local cropNow=getCropTime(runtime,entry,now)
-		if kind==&quot;Grow&quot; and cropNow&lt;entry.GrowAt then
+		if kind=="Grow" and cropNow&lt;entry.GrowAt then
 			local growRemaining=entry.GrowAt-cropNow
 			local ripenRemaining=math.max(0,entry.ReadyAt-entry.GrowAt)
 			entry.GrowAt=cropNow+growRemaining*ratio
 			entry.ReadyAt=entry.GrowAt+ripenRemaining
-		elseif kind==&quot;Harvest&quot; and cropNow&lt;entry.ReadyAt then
+		elseif kind=="Harvest" and cropNow&lt;entry.ReadyAt then
 			local growRemaining=math.max(0,entry.GrowAt-cropNow)
 			local ripenStart=math.max(cropNow,entry.GrowAt)
 			local ripenRemaining=math.max(0,entry.ReadyAt-ripenStart)
@@ -14165,35 +14176,35 @@ function Farms.BuyGlobalCropSpeed(p,kind)
 	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return kind..&quot; speed increased to &quot;..newRank..&quot;%.&quot;
+	return kind.." speed increased to "..newRank.."%."
 end
 
 function Farms.BuyFarmer(p,id)
 	local runtime=active[p]
 	local offer=FarmerCatalog.ById[id]
-	if not runtime or not offer or not Shop.Near(p,&quot;FarmersShop&quot;) then return end
+	if not runtime or not offer or not Shop.Near(p,"FarmersShop") then return end
 	local data=runtime.Data
-	if data.Rebirths&lt;1 then return &quot;Rebirth once to unlock Farmers.&quot; end
+	if data.Rebirths&lt;1 then return "Rebirth once to unlock Farmers." end
 	local requiredRebirths=offer.RequiredRebirths or 0
-	if data.Rebirths&lt;requiredRebirths then return &quot;Requires &quot;..requiredRebirths..&quot; rebirths.&quot; end
-	if FarmerCatalog.Count(data.Farmers)&gt;=1+data.FarmerRank then return &quot;You need an open farmer slot.&quot; end
+	if data.Rebirths&lt;requiredRebirths then return "Requires "..requiredRebirths.." rebirths." end
+	if FarmerCatalog.Count(data.Farmers)&gt;=1+data.FarmerRank then return "You need an open farmer slot." end
 	local hired=data.Farmers[id] or 0
 	local price=FarmerCatalog.HireCost(offer,hired,data.FarmerDiscountRank)
 	local cash=p.leaderstats.Cash
-	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
+	if cash.Value&lt;price then return "You need more coins." end
 	local firstFarmer=FarmerCatalog.Count(data.Farmers)==0
 	cash.Value-=price
 	data.Farmers[id]=hired+1
 	Workers.InvalidateRoster(runtime)
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
 	setState(p,runtime)
-	return offer.Name..&quot; hired.&quot;,firstFarmer
+	return offer.Name.." hired.",firstFarmer
 end
 
 function Farms.FireFarmer(p,id)
 	local runtime=active[p]
 	local offer=FarmerCatalog.ById[id]
-	if not runtime or not offer or not Shop.Near(p,&quot;FarmersShop&quot;) then return end
+	if not runtime or not offer or not Shop.Near(p,"FarmersShop") then return end
 	local data=runtime.Data
 	local hired=data.Farmers[id]
 	if not hired then return end
@@ -14204,62 +14215,62 @@ function Farms.FireFarmer(p,id)
 	Workers.InvalidateRoster(runtime)
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
 	setState(p,runtime)
-	return offer.Name..&quot; fired.&quot;
+	return offer.Name.." fired."
 end
 
 function Farms.BuyFarmerSlot(p)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
-	if data.Rebirths&lt;1 then return &quot;Rebirth once to unlock Farmers.&quot; end
-	if data.FarmerRank&gt;=FarmerCatalog.MaxRank then return &quot;Maximum active farmers.&quot; end
+	if data.Rebirths&lt;1 then return "Rebirth once to unlock Farmers." end
+	if data.FarmerRank&gt;=FarmerCatalog.MaxRank then return "Maximum active farmers." end
 	local cost=FarmerCatalog.SlotCost(data.FarmerRank)
-	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
+	if data.Tokens&lt;cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.FarmerRank+=1
 	Workers.InvalidateRoster(runtime)
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;FarmerSlots&quot;,&quot;Farmers&quot;,&quot;FarmerSlots&quot;,data.FarmerRank)
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,"FarmerSlots","Farmers","FarmerSlots",data.FarmerRank)
 	setState(p,runtime)
-	return &quot;You can now have &quot;..(1+data.FarmerRank)..&quot; active farmers.&quot;
+	return "You can now have "..(1+data.FarmerRank).." active farmers."
 end
 
 function Farms.SetFarmerPreference(p,preference)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;ProfileReady&quot;)~=true or not Shop.Near(p,&quot;FarmersShop&quot;)
+	if not runtime or p:GetAttribute("ProfileReady")~=true or not Shop.Near(p,"FarmersShop")
 		or not FarmerCropPriority.IsPreference(preference) then return end
 	local data=runtime.Data
 	if data.FarmerPreference==preference then return end
 	data.FarmerPreference=preference
 	setState(p,runtime)
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
-	return preference==&quot;FirstReady&quot; and &quot;Farmers will choose the first ready crop.&quot; or &quot;Farmers will choose the highest-value crop.&quot;,true
+	return preference=="FirstReady" and "Farmers will choose the first ready crop." or "Farmers will choose the highest-value crop.",true
 end
 
 function Farms.BuyFarmerDiscount(p)
 	local runtime=active[p]
 	if not runtime then return end
 	local data=runtime.Data
-	if data.Rebirths&lt;1 then return &quot;Rebirth once to unlock Farmers.&quot; end
+	if data.Rebirths&lt;1 then return "Rebirth once to unlock Farmers." end
 	local rank=data.FarmerDiscountRank
-	if rank&gt;=FarmerCatalog.MaxDiscountRank then return &quot;Farmer prices are already free.&quot; end
+	if rank&gt;=FarmerCatalog.MaxDiscountRank then return "Farmer prices are already free." end
 	local cost=FarmerCatalog.DiscountCost(rank)
-	if data.Tokens&lt;cost then return &quot;You need more Rebirth Tokens.&quot; end
+	if data.Tokens&lt;cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
 	data.FarmerDiscountRank+=1
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,&quot;FarmerDiscount&quot;,&quot;Farmers&quot;,&quot;FarmerDiscount&quot;,data.FarmerDiscountRank)
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,"FarmerDiscount","Farmers","FarmerDiscount",data.FarmerDiscountRank)
 	setState(p,runtime)
-	return &quot;Farmer purchase price reduced by 20%.&quot;
+	return "Farmer purchase price reduced by 20%."
 end
 
 function Farms.AssignFarmer(p,targetId,desiredState)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute(&quot;Teleporting&quot;) or type(desiredState)~=&quot;boolean&quot; then return end
+	if not runtime or p:GetAttribute("Teleporting") or type(desiredState)~="boolean" then return end
 	local data=runtime.Data
 	if data.Rebirths&lt;1 or not next(data.Farmers) then return end
 	local tile=Plots.ActionTile(p.Character,runtime.Folder,targetId)
 	if not tile then return end
-	local id=tile:GetAttribute(&quot;CropAnchor&quot;) or tile:GetAttribute(&quot;PlotId&quot;)
+	local id=tile:GetAttribute("CropAnchor") or tile:GetAttribute("PlotId")
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
@@ -14285,13 +14296,13 @@ local function nextFarmerPlot(runtime,now,workerId)
 			runtime.FarmerCropQueue:Set(id,readyAt,{Id=id,ReadyAt=readyAt})
 		elseif readyAt&lt;=now then
 			local value=0
-			if not crop.Candy and runtime.Data.FarmerPreference~=&quot;FirstReady&quot; then
+			if not crop.Candy and runtime.Data.FarmerPreference~="FirstReady" then
 				local count=Catalog.Yield(crop,runtime.Data.YieldBonuses[crop.Id])
-				if crop.Category==&quot;Grains&quot; and entry.Left&lt;=1 then count-=1 end
+				if crop.Category=="Grains" and entry.Left&lt;=1 then count-=1 end
 				local unitPrice=prices[crop.Id]
 				if not unitPrice then
 					unitPrice=FarmRebirth.UnitPrice(crop,runtime.Data.Bonuses[crop.Id],Config.RebirthRules)
-					unitPrice*=activeGateMultiplier(runtime.Data,crop,&quot;Sell&quot;)*activeSnowSellMultiplier(runtime.Data)
+					unitPrice*=gateMultiplier(runtime.Data,crop,"Sell")
 					prices[crop.Id]=unitPrice
 				end
 				value=count*unitPrice
@@ -14330,7 +14341,7 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local count=Catalog.Yield(crop,data.YieldBonuses[crop.Id])
 	if entry.Left&gt;1 then
 		regrow(entry,crop,now,data)
-	elseif crop.Category==&quot;Grains&quot; and not crop.Candy then
+	elseif crop.Category=="Grains" and not crop.Candy then
 		-- Reserve one grain for the next planting only after the last harvest.
 		count-=1
 		local nextCrop=newCrop(data,crop,now)
@@ -14339,10 +14350,10 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	else
 		for _,index in Plots.Footprint(id,crop.Category,crop.Footprint) do
 			runtime.Occupied[index]=nil
-			cell(runtime,index):SetAttribute(&quot;PlantOccupied&quot;,nil)
-			cell(runtime,index):SetAttribute(&quot;CropAnchor&quot;,nil)
+			cell(runtime,index):SetAttribute("PlantOccupied",nil)
+			cell(runtime,index):SetAttribute("CropAnchor",nil)
 			Market.WetPlot(cell(runtime,index),nil)
-			paint(runtime,index,&quot;Dirt&quot;)
+			paint(runtime,index,"Dirt")
 		end
 		data.Crops[key]=nil
 		assign(runtime,id,false)
@@ -14364,10 +14375,10 @@ farmerSell=function(runtime,farmerId)
 	if crop.Candy then
 		local previousTier,currentTier=recordCandyCanes(data,crop,count)
 		refreshSnowGateTier(runtime,previousTier,currentTier)
-		p:SetAttribute(&quot;CandyCanes&quot;,math.min(1e15,(p:GetAttribute(&quot;CandyCanes&quot;) or 0)+count))
+		p:SetAttribute("CandyCanes",math.min(1e15,(p:GetAttribute("CandyCanes") or 0)+count))
 		data.FarmerSales[farmerId]=nil
 		setState(p,runtime)
-		farmerSale:FireClient(p,crop.Id,count,count,&quot;Candy&quot;)
+		farmerSale:FireClient(p,crop.Id,count,count,"Candy")
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 		return true
 	end
@@ -14375,8 +14386,7 @@ farmerSell=function(runtime,farmerId)
 	if sale.LegacyPrice and crop.UnlockPrice then unitPrice=legacyUnitPrice(data,crop)
 	else
 		unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
-		unitPrice*=activeGateMultiplier(data,crop,&quot;Sell&quot;)
-		unitPrice*=activeSnowSellMultiplier(data)
+		unitPrice*=gateMultiplier(data,crop,"Sell")
 	end
 	local coins=count*unitPrice
 	p.leaderstats.Cash.Value+=coins
@@ -14384,7 +14394,7 @@ farmerSell=function(runtime,farmerId)
 	data.AllTimeEarned+=coins
 	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
 	data.FarmerSales[farmerId]=nil
-	p:SetAttribute(&quot;QuestSold&quot;,(p:GetAttribute(&quot;QuestSold&quot;) or 0)+count)
+	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
 	setState(p,runtime)
 	farmerSale:FireClient(p,crop.Id,count,coins)
 	return true
@@ -14393,12 +14403,12 @@ end
 function Farms.StartWorkers()
 	if workerEventsStarted then return end
 	workerEventsStarted=true
-	game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function()
+	game:GetService("RunService").Heartbeat:Connect(function()
 		local now=workspace:GetServerTimeNow()
 		local processed=0
 		local instrument=FarmerPerformance.Debug.Enabled
 		local started=instrument and os.clock()
-		if instrument then debug.profilebegin(&quot;FarmWorkerScheduler&quot;) end
+		if instrument then debug.profilebegin("FarmWorkerScheduler") end
 		while processed&lt;FarmerPerformance.Server.MaxDueEventsPerHeartbeat do
 			local event=WorkerEvents:PopDue(now)
 			if not event then break end
@@ -14406,26 +14416,26 @@ function Farms.StartWorkers()
 			local runtime=event.Value.Runtime
 			local p=runtime and runtime.Owner
 			if not p or active[p]~=runtime then continue end
-			if not p:GetAttribute(&quot;ProfileReady&quot;) then
+			if not p:GetAttribute("ProfileReady") then
 				WorkerEvents:Set(event.Key,now+.5,event.Value)
 				continue
 			end
 			runtime.BatchState=true
 			local ok,problem=pcall(function()
-				if event.Value.Kind==&quot;Arrival&quot; then
+				if event.Value.Kind=="Arrival" then
 					workerEventMetrics.Arrivals+=1
 					Workers.Arrive(runtime,event.Value.FarmerId,event.Value.Revision,now,farmerHarvest,farmerSell,farmerTargetValid)
 					scheduleWake(runtime,now)
-				elseif event.Value.Kind==&quot;Pause&quot; then
+				elseif event.Value.Kind=="Pause" then
 					scheduleWake(runtime,now)
-				elseif event.Value.Kind==&quot;Wake&quot; then
+				elseif event.Value.Kind=="Wake" then
 					workerEventMetrics.Wakes+=1
 					if next(runtime.Data.Farmers) then Workers.Wake(runtime,now,nextFarmerPlot,farmerHarvest,farmerSell,farmerTargetValid) end
 				end
 			end)
 			runtime.BatchState=false
 			if runtime.StateDirty then runtime.StateDirty=false;setState(p,runtime) end
-			if not ok then warn(&quot;Farm worker event failed: &quot;..tostring(problem)) end
+			if not ok then warn("Farm worker event failed: "..tostring(problem)) end
 		end
 		workerEventMetrics.Processed+=processed
 		if instrument then workerEventMetrics.LastStepSeconds=os.clock()-started end
@@ -14469,8 +14479,8 @@ end
 function Farms.GrantAdminEarnings(p,amount)
 	local runtime=active[p]
 	if not runtime or not Rules.Integer(amount,Config.CashMax) then return false end
-	local leaderstats=p:FindFirstChild(&quot;leaderstats&quot;)
-	local cash=leaderstats and leaderstats:FindFirstChild(&quot;Cash&quot;)
+	local leaderstats=p:FindFirstChild("leaderstats")
+	local cash=leaderstats and leaderstats:FindFirstChild("Cash")
 	if not cash then return false end
 	cash.Value+=amount
 	runtime.Data.RebirthEarned+=amount
@@ -14481,9 +14491,9 @@ end
 
 function Farms.AdvanceFarmGateStar(p)
 	local runtime=active[p]
-	if not runtime then return &quot;No farm is available.&quot; end
+	if not runtime then return "No farm is available." end
 	local crops={}
-	for _,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;} do
+	for _,category in {"Grains","Bushes","Saplings"} do
 		for _,crop in Catalog.Order[category] do
 			if entranceCrop(crop) then table.insert(crops,crop) end
 		end
@@ -14499,43 +14509,43 @@ function Farms.AdvanceFarmGateStar(p)
 		commonTier=tier
 	end
 	local nextTier=Config.FarmEntranceGate.Tiers[commonTier+1]
-	if not nextTier then return &quot;Every crop gate has five stars.&quot; end
+	if not nextTier then return "Every crop gate has five stars." end
 	for _,crop in crops do
 		data.HarvestCounts[crop.Id]=math.max(data.HarvestCounts[crop.Id] or 0,nextTier.Harvests)
 	end
-	for _,slot in {&quot;First&quot;,&quot;Second&quot;} do
+	for _,slot in {"First","Second"} do
 		local id
-		if slot==&quot;First&quot; then id=data.EntranceGate else id=data.SecondEntranceGate end
+		if slot=="First" then id=data.EntranceGate else id=data.SecondEntranceGate end
 		local crop=Catalog.Crops[id]
 		if crop then applyGateVisual(runtime,slot);updateGateCropRates(runtime,crop.Id,gateTier(data,crop.Id)) end
 	end
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return &quot;Every crop now has at least &quot;..Catalog.FormatCoins(nextTier.Harvests)..&quot; harvests.&quot;
+	return "Every crop now has at least "..Catalog.FormatCoins(nextTier.Harvests).." harvests."
 end
 
 function Farms.BuyLedge(p)
 	local runtime=active[p]
-	if not runtime then return &quot;No farm is available.&quot; end
+	if not runtime then return "No farm is available." end
 	local data=runtime.Data
 	local terrace=Plots.ActiveTerrace(data)
-	if not terrace then return &quot;You already own every ledge.&quot; end
+	if not terrace then return "You already own every ledge." end
 	local bought=0
 	for _,id in Plots.Terraces[terrace] do
 		if not Plots.Owns(data,id) then
 			data.ExtraPlots[tostring(id)]=true
-			paint(runtime,id,&quot;Dirt&quot;)
+			paint(runtime,id,"Dirt")
 			bought+=1
 		end
 	end
 	refreshFrontier(runtime)
 	setState(p,runtime)
-	return &quot;Bought ledge &quot;..terrace..&quot; (&quot;..bought..(bought==1 and &quot; tile).&quot; or &quot; tiles).&quot;)
+	return "Bought ledge "..terrace.." ("..bought..(bought==1 and " tile)." or " tiles).")
 end
 
 function Farms.Warp(p)
 	local runtime=active[p]
-	if not runtime then return &quot;No farm is available.&quot; end
+	if not runtime then return "No farm is available." end
 	local now=workspace:GetServerTimeNow()
 	local advanced=0
 	for key,entry in runtime.Data.Crops do
@@ -14551,25 +14561,25 @@ function Farms.Warp(p)
 		renderCrop(runtime,tonumber(key),entry)
 		advanced+=1
 	end
-	if advanced==0 then return &quot;No crops to warp.&quot; end
+	if advanced==0 then return "No crops to warp." end
 	setState(p,runtime)
-	return &quot;Warped &quot;..advanced..(advanced==1 and &quot; crop.&quot; or &quot; crops.&quot;)
+	return "Warped "..advanced..(advanced==1 and " crop." or " crops.")
 end
 
 function Farms.ClaimTutorial(p)
 	local runtime=active[p]
 	if not runtime or not Tutorial.RewardReady(runtime.Data) then return end
-	if space(p)&lt;1 then return &quot;Free one Bag space for your watering can.&quot; end
+	if space(p)&lt;1 then return "Free one Bag space for your watering can." end
 	local claimed=false
 	require(script.Parent.ProfileStore).GrantReward(p,function()
 		if active[p]~=runtime or not Tutorial.RewardReady(runtime.Data) or space(p)&lt;1 then return false end
-		p:SetAttribute(&quot;WateringCanUses&quot;,(p:GetAttribute(&quot;WateringCanUses&quot;) or 0)+cans.WateringCanUses.Uses)
+		p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+cans.WateringCanUses.Uses)
 		runtime.Data.TutorialRewardClaimed=true
 		setState(p,runtime)
 		claimed=true
 		return true
 	end)
-	if claimed then return &quot;Watering Can added to your Bag.&quot; end
+	if claimed then return "Watering Can added to your Bag." end
 end
 
 function Farms.WelcomeSeen(p)
@@ -14581,7 +14591,7 @@ end
 
 function Farms.SkipTutorial(p)
 	local runtime=active[p]
-	if not runtime then return &quot;No farm is available.&quot; end
+	if not runtime then return "No farm is available." end
 	if runtime.Data.Tutorial~=Tutorial.Complete then
 		runtime.Data.TutorialSkipped=true
 		FarmAnalytics.SkipTutorial(p)
@@ -14589,7 +14599,7 @@ function Farms.SkipTutorial(p)
 	refreshFrontier(runtime)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-	return &quot;Tutorial skipped.&quot;
+	return "Tutorial skipped."
 end
 
 local function resetFields(p,runtime)
@@ -14607,17 +14617,17 @@ function Farms.Reset(p)
 	for kind,prefix in Catalog.BonusAttributes do
 		for id in runtime.Data[Catalog.BonusFields[kind]] do p:SetAttribute(prefix..id,nil) end
 	end
-	for _,entry in {{&quot;GrowTime&quot;,&quot;GrowTimeBonuses&quot;},{&quot;HarvestTime&quot;,&quot;HarvestTimeBonuses&quot;}} do
-		for id in runtime.Data[entry[2]] do p:SetAttribute(entry[1]..&quot;Bonus_&quot;..id,nil) end
+	for _,entry in {{"GrowTime","GrowTimeBonuses"},{"HarvestTime","HarvestTimeBonuses"}} do
+		for id in runtime.Data[entry[2]] do p:SetAttribute(entry[1].."Bonus_"..id,nil) end
 	end
 	runtime.Data=newData()
-	applyGateVisual(runtime,&quot;First&quot;)
-	applyGateVisual(runtime,&quot;Second&quot;)
+	applyGateVisual(runtime,"First")
+	applyGateVisual(runtime,"Second")
 	showRocks(runtime)
 	refreshFrontier(runtime)
-	p:SetAttribute(&quot;FarmPaidCoins&quot;,0)
-	p:SetAttribute(&quot;FarmPaidGoldCredit&quot;,0)
-	p:SetAttribute(&quot;GoldCredit&quot;,0)
+	p:SetAttribute("FarmPaidCoins",0)
+	p:SetAttribute("FarmPaidGoldCredit",0)
+	p:SetAttribute("GoldCredit",0)
 	p.leaderstats.Cash.Value=Config.RebirthStartingCoins.Base
 	setState(p,runtime)
 	return true
@@ -14629,10 +14639,10 @@ function Farms.Rebirth(p,doubleTokens)
 	local data=runtime.Data
 	local cash=p.leaderstats.Cash
 	local tokens=FarmRebirth.Tokens(data.RebirthEarned,Config.RebirthRules)
-	if tokens&lt;=0 then return &quot;Earn ◉ &quot;..Catalog.FormatCoins(Config.RebirthRules.Minimum)..&quot; to rebirth.&quot; end
+	if tokens&lt;=0 then return "Earn ◉ "..Catalog.FormatCoins(Config.RebirthRules.Minimum).." to rebirth." end
 	if doubleTokens then
 		local spent=Economy.SpendGems(p,Config.RebirthRules.DoubleGemCost)
-		if not spent then return &quot;You need 1,000 Gems to double your Rebirth Tokens.&quot; end
+		if not spent then return "You need 1,000 Gems to double your Rebirth Tokens." end
 		tokens=FarmRebirth.Award(data.RebirthEarned,Config.RebirthRules,true)
 	end
 	data.Rebirths+=1
@@ -14642,13 +14652,13 @@ function Farms.Rebirth(p,doubleTokens)
 	data.RebirthEarned=0
 	local startingCoins=Config.RebirthStartingCoins
 	cash.Value=math.min(startingCoins.Max,startingCoins.Base+data.StartingCoinsRank*startingCoins.Increment)
-	p:SetAttribute(&quot;FarmPaidCoins&quot;,0)
-	p:SetAttribute(&quot;FarmPaidGoldCredit&quot;,0)
-	p:SetAttribute(&quot;GoldCredit&quot;,0)
-	p:SetAttribute(&quot;Bread&quot;,0)
-	p:SetAttribute(&quot;PendingBread&quot;,0)
-	p:SetAttribute(&quot;BreadUntil&quot;,0)
-	p:SetAttribute(&quot;Cake&quot;,0);p:SetAttribute(&quot;CakeOneUse&quot;,0);p:SetAttribute(&quot;CakeTwoUses&quot;,0);p:SetAttribute(&quot;CakeUntil&quot;,0)
+	p:SetAttribute("FarmPaidCoins",0)
+	p:SetAttribute("FarmPaidGoldCredit",0)
+	p:SetAttribute("GoldCredit",0)
+	p:SetAttribute("Bread",0)
+	p:SetAttribute("PendingBread",0)
+	p:SetAttribute("BreadUntil",0)
+	p:SetAttribute("Cake",0);p:SetAttribute("CakeOneUse",0);p:SetAttribute("CakeTwoUses",0);p:SetAttribute("CakeUntil",0)
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
 	resetFields(p,runtime)
 	table.clear(data.CropUnlocks)
@@ -14667,9 +14677,9 @@ function Farms.Rebirth(p,doubleTokens)
 	table.clear(data.FarmerSales)
 	Sprint.Reset(p)
 	local character=p.Character
-	local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-	local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
-	local spawn=runtime.Map:FindFirstChild(&quot;CampSpawn&quot;)
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	local spawn=runtime.Map:FindFirstChild("CampSpawn")
 	if root and humanoid and spawn then
 		humanoid.Sit=false
 		local groundOffset=spawn.Size.Y/2+math.max(3,humanoid.HipHeight+root.Size.Y/2)
@@ -14678,7 +14688,7 @@ function Farms.Rebirth(p,doubleTokens)
 		root.AssemblyAngularVelocity=Vector3.zero
 	end
 	setState(p,runtime)
-	return &quot;Rebirth complete. +&quot;..Catalog.FormatCoins(tokens)..&quot; Rebirth Tokens.&quot;
+	return "Rebirth complete. +"..Catalog.FormatCoins(tokens).." Rebirth Tokens."
 end
 
 return Farms

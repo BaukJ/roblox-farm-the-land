@@ -24,6 +24,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farm crop grow-level checks failed' }
     & .tools/lune/lune.exe run tests/FarmGateProgression.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm gate progression checks failed' }
+    & .tools/lune/lune.exe run tests/FarmGateRules.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm gate rules checks failed' }
     & .tools/luau/luau.exe tests/FarmRules.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm rules failed' }
     & .tools/luau/luau.exe tests/FarmWorkerQueue.luau

@@ -2,6 +2,7 @@ local Shared=game.ReplicatedStorage.Mining
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local FarmRebirth=require(Shared.FarmRebirthRules)
+local GateRules=require(Shared.FarmGateRules)
 local Config=require(Shared.Config)
 local cans=Config.FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
@@ -127,33 +128,22 @@ end
 local function coins(amount)
 	return "◉ "..Catalog.FormatCoins(amount)
 end
-local function cropGateMultiplier(player,crop,field)
-	local multiplier=1
-	for _,gateId in {player:GetAttribute("FarmEntranceGate"),player:GetAttribute("FarmSecondEntranceGate")} do
-		local gateCrop=gateId and Catalog.Crops[gateId]
-		if not gateCrop then continue end
-		local rank=Config.FarmEntranceGate.RankFor(gateId)
-		local tier=Config.FarmEntranceGate.TierFor(player:GetAttribute("FarmHarvestCount_"..gateId) or 0,rank)
-		local boost=Config.FarmEntranceGate.BoostFor(tier,rank)
-		multiplier*=1+Config.FarmEntranceGate.PercentFor(boost,crop,gateCrop)/100
+local function gateMultiplier(player,crop,kind)
+	local first=player:GetAttribute("FarmEntranceGate")
+	local second=player:GetAttribute("FarmSecondEntranceGate")
+	local counts={}
+	for _,id in {first,second} do
+		counts[id]=player:GetAttribute("FarmHarvestCount_"..id) or 0
 	end
-	return multiplier
+	return GateRules.Multiplier(crop,kind,first,second,counts,player:GetAttribute("FarmCandyCanesEarned"),Catalog.Crops,Config)
 end
 
 local function rate(player,crop)
-	local value=FarmRebirth.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id),Config.RebirthRules)*cropGateMultiplier(player,crop,"Sell")
-	if player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate" then
-		value*=Config.FarmSnowGate.SellMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
-	end
-	return value
+	return FarmRebirth.UnitPrice(crop,player:GetAttribute("SellBonus_"..crop.Id),Config.RebirthRules)*gateMultiplier(player,crop,"Sell")
 end
 
 local function gateSpeed(player,crop,field)
-	local multiplier=cropGateMultiplier(player,crop,field)
-	if crop.Candy and not crop.Gem and (player:GetAttribute("FarmEntranceGate")=="SnowGate" or player:GetAttribute("FarmSecondEntranceGate")=="SnowGate") then
-		multiplier*=Config.FarmSnowGate.SpeedMultiplierFor(player:GetAttribute("FarmCandyCanesEarned") or 0)
-	end
-	return multiplier
+	return gateMultiplier(player,crop,field)
 end
 
 local function cropTile(grid,crop,kind,size,callback)
@@ -778,10 +768,8 @@ function View.Sell(context,id)
 				local each,subtotal=quote(crop,n)
 				amount+=n
 				total+=subtotal
-				local row=UI.Button(grid,"",UDim2.new(),nil,function() context.Navigate(crop.Id) end)
+				local row=cropTile(grid,crop,"FarmProduce",78,function() context.Navigate(crop.Id) end)
 				row.Name="SellCrop_"..crop.Id
-				row.LayoutOrder=#grid:GetChildren()
-				icon(row,crop,"FarmProduce",78)
 				UI.Text(row,crop.Produce.."\n"..each.." each\n"..n.."  •  "..coins(subtotal),UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),13)
 			end
 		end
