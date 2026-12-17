@@ -536,6 +536,52 @@ local function canes(amount)
 	return compactNumber(amount)..(amount==1 and " candy cane" or " candy canes")
 end
 View.CandyCanes=canes
+local function lightsPreview(parent,large)
+	local view=Instance.new("ViewportFrame")
+	view.BackgroundTransparency=1
+	view.Ambient=Color3.fromHex("B8C4D1")
+	view.LightColor=Color3.fromHex("FFF1D3")
+	view.LightDirection=Vector3.new(-1,-2,-1)
+	local model=Instance.new("Model",view)
+	local function rod(a,b,width,color,neon)
+		local p=Instance.new("Part")
+		p.Size=Vector3.new((b-a).Magnitude,width,width)
+		p.CFrame=CFrame.lookAt((a+b)/2,b)*CFrame.Angles(0,math.pi/2,0)
+		p.Shape=Enum.PartType.Cylinder
+		p.Color=Color3.fromHex(color)
+		p.Material=neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		p.Parent=model
+	end
+	for _,x in {-1.6,1.6} do
+		rod(Vector3.new(x,0,0),Vector3.new(x,2.8,0),.22,"FFF1D9")
+		for i=1,6 do
+			local y=i*.4
+			rod(Vector3.new(x,y,0),Vector3.new(x,y+.14,0),.23,"C92E40")
+		end
+		local last=Vector3.new(x,2.8,0)
+		for i=1,8 do
+			local t=math.pi*i/8
+			local nextPoint=Vector3.new(x+.42*(1-math.cos(t)),2.8+.42*math.sin(t),0)
+			rod(last,nextPoint,.22,i%3==0 and "C92E40" or "FFF1D9")
+			last=nextPoint
+		end
+	end
+	local function cord(t) return Vector3.new(-1.6+3.2*t,2.8-.65*4*t*(1-t),0) end
+	for i=1,10 do rod(cord((i-1)/10),cord(i/10),.055,"25553C") end
+	for i,color in {"FF5259","FFD467","61DBA3","6CB9FF"} do
+		local p=cord(i/5)-Vector3.yAxis*.22
+		local bulb=Instance.new("Part")
+		bulb.Shape=Enum.PartType.Ball
+		bulb.Size=Vector3.new(.22,.34,.22)*(large and 1.4 or 1)
+		bulb.Position=p;bulb.Color=Color3.fromHex(color);bulb.Material=Enum.Material.Neon;bulb.Parent=model
+	end
+	local camera=Instance.new("Camera",view)
+	camera.CFrame=CFrame.lookAt(Vector3.new(2,3.4,-8),Vector3.new(.2,1.55,0))
+	camera.FieldOfView=32
+	view.CurrentCamera=camera
+	view.Parent=parent
+	return view
+end
 function View.Jingles(context)
 	local player=context.Player
 	local header=UI.Row(context.Body,66)
@@ -554,19 +600,20 @@ function View.Jingles(context)
 	for index,offer in Config.JinglesOffers do
 		local crop=Catalog.Item(offer.Id)
 		local can=cans[offer.Id]
-		local name=crop and crop.Name or can and can.Name or "Super-boost"
+		local lights=Config.ChristmasLights[offer.Id]
+		local name=crop and crop.Name or can and can.Name or lights and lights.Name or "Super-boost"
 		local tile=UI.Button(grid,"",UDim2.new(),nil,function() context.Send("JinglesBuy",offer.Id) end)
 		tile.Name="Jingles_"..offer.Id:gsub(":","_")
 		tile.LayoutOrder=index
-		local image=crop and UI.Preview(tile,"CandyCrop",nil,crop.Id) or can and UI.Preview(tile,"WateringCan",nil,offer.Id) or UI.Preview(tile,"SuperBoost")
+		local image=crop and UI.Preview(tile,"CandyCrop",nil,crop.Id) or can and UI.Preview(tile,"WateringCan",nil,offer.Id) or lights and lightsPreview(tile,offer.Id=="LargeChristmasLights") or UI.Preview(tile,"SuperBoost")
 		image.Size=UDim2.fromOffset(70,70)
 		image.Position=UDim2.new(.5,-35,0,4)
-		local label=UI.Text(tile,name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
+		local label=UI.Text(tile,lights and (name.."\nFarmers +"..math.round((lights.SpeedMultiplier-1)*100).."% speed · 10m") or name,UDim2.new(1,-8,0,46),UDim2.fromOffset(4,74),14)
 		label.Name="Offer"
 		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
 		price.Name="Price"
 		price.Font=Enum.Font.GothamBold
-		View.InfoButton(tile,function() context.Info(crop,offer.Id) end)
+		if not lights then View.InfoButton(tile,function() context.Info(crop,offer.Id) end) end
 		context.Watch(function()
 			local affordable=(player:GetAttribute("CandyCanes") or 0)>=offer.Price
 			tile.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(56,61,68)
@@ -664,7 +711,7 @@ function View.Farmers(body,player,send,watch)
 		local portrait=FarmerModel.Portrait(row,offer)
 		portrait.Size=UDim2.new(.12,-4,0,54)
 		portrait.Position=UDim2.fromOffset(4,13)
-		local name=UI.Text(row,offer.Name.."\nSpeed "..offer.Speed,UDim2.new(.20,-4,1,0),UDim2.new(.12,2,0,0),13)
+		local name=UI.Text(row,"",UDim2.new(.20,-4,1,0),UDim2.new(.12,2,0,0),12)
 		name.TextXAlignment=Enum.TextXAlignment.Left
 		local fire=UI.Button(row,"Fire",UDim2.new(.14,-5,1,-12),UDim2.new(.32,0,0,6),function()
 			send("FarmFarmerFire",offer.Id)
@@ -683,8 +730,10 @@ function View.Farmers(body,player,send,watch)
 		hire.TextSize=11
 		local refreshOffer=function()
 			local hired=player:GetAttribute("FarmerOwned_"..offer.Id) or 0
-			local price=Farmers.HireCost(offer,hired,player:GetAttribute("FarmerDiscountRank") or 0)
-			local salary=Farmers.Salary(offer,player:GetAttribute("FarmerSalaryRank") or 0)
+			local price=Farmers.HireCost(offer,hired,player:GetAttribute("FarmerDiscount_"..offer.Id) or 0)
+			local salary=Farmers.Salary(offer,player:GetAttribute("FarmerSalary_"..offer.Id) or 0)
+			local bags=1+(player:GetAttribute("FarmerBag_"..offer.Id) or 0)
+			name.Text=offer.Name.."\nSpeed "..offer.Speed.."\n"..bags.." harvest bag"..(bags==1 and "" or "s")
 			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count<1+rank
 			local canHire=unlocked and hasSlot and player.leaderstats.Cash.Value>=price
@@ -699,8 +748,10 @@ function View.Farmers(body,player,send,watch)
 			fire.BackgroundColor3=canFire and red or grey
 		end
 		watchSalary(refreshOffer)
-		local discountConnection=player:GetAttributeChangedSignal("FarmerDiscountRank"):Connect(refreshOffer)
-		row.Destroying:Once(function() discountConnection:Disconnect() end)
+		for _,kind in {"Discount","Salary","Bag"} do
+			local connection=player:GetAttributeChangedSignal("Farmer"..kind.."_"..offer.Id):Connect(refreshOffer)
+			row.Destroying:Once(function() connection:Disconnect() end)
+		end
 		local rebirthConnection=player:GetAttributeChangedSignal("Rebirths"):Connect(function()
 			unlocked=(player:GetAttribute("Rebirths") or 0)>=required
 			refreshOffer()

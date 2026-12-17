@@ -204,10 +204,15 @@ local farm={
  -- Jingles the Elf's seasonal shop, paid in candy canes.
 	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=12,Duration=300,GrowthMultiplier=2,HoHoSeconds=.8,SaluteSeconds=1.8},
  SuperBoost={CandyCanes=200,Duration=120,SpeedMultiplier=2},
+ ChristmasLights={
+  SmallChristmasLights={Name="Small Christmas Lights",Price=500,Duration=600,SpeedMultiplier=1.2},
+  LargeChristmasLights={Name="Large Christmas Lights",Price=1000,Duration=600,SpeedMultiplier=1.5},
+ },
  JinglesRange=14,
  JinglesOffers={
   {Id="Seed:CandyCane",Price=1},{Id="Seed:CandyBush",Price=100},{Id="Seed:CandyForest",Price=10000},{Id="Seed:ChristmasGemTree",Price=100000},
   {Id="SuperBoosts",Price=200},{Id="ChristmasWateringCanUses",Price=5000},
+  {Id="SmallChristmasLights",Price=500},{Id="LargeChristmasLights",Price=1000},
  },
  FarmCandyGemOffers={
   {Id="CandyCanes1K",Amount=100,GemPrice=10,Name="Candy cane bundle"},

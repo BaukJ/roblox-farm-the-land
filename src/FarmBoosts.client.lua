@@ -217,6 +217,14 @@ local function makeDescriptors()
 			Icon="Snowball",Until=snowfallUntil,Duration=Config.SantaSnowfall.Duration,Clock="Server",Order=5,
 			CropGrowthMultiplier=Config.SantaSnowfall.GrowthMultiplier})
 	end
+	local lights=Config.ChristmasLights[player:GetAttribute("ChristmasLights")]
+	local lightsUntil=player:GetAttribute("ChristmasLightsUntil") or 0
+	if lights and lightsUntil>workspace:GetServerTimeNow() then
+		local percent=math.round((lights.SpeedMultiplier-1)*100)
+		table.insert(result,{Key="christmasLights",Kind="Timed",Name=lights.Name,
+			Subtitle="Farmers walk "..percent.."% faster",Icon="CandyCane",Until=lightsUntil,
+			Duration=lights.Duration,Clock="Server",Order=6,FarmerSpeedPercent=percent})
+	end
 	table.sort(result,function(a,b)return a.Order<b.Order end)
 	return result
 end
@@ -323,12 +331,13 @@ end
 local function totalSummary(items)
 	local cropGateMultipliers={}
 	local snowSpeed,snowSale=1,1
-	local recovery,speed,allCropSpeed=1,1,1
+	local recovery,speed,allCropSpeed,farmerSpeed=1,1,1,0
 	for _,item in items do
 		if item.Kind=="Gate" then
 			if item.Snow then snowSpeed=item.SpeedMultiplier;snowSale=item.SellMultiplier
 		elseif item.CropId then cropGateMultipliers[item.CropId]=item end
 		elseif item.CropGrowthMultiplier then allCropSpeed*=item.CropGrowthMultiplier
+		elseif item.FarmerSpeedPercent then farmerSpeed=item.FarmerSpeedPercent
 		elseif item.RecoveryMultiplier then recovery=item.RecoveryMultiplier
 		elseif item.SpeedMultiplier then speed=item.SpeedMultiplier end
 	end
@@ -366,6 +375,7 @@ local function totalSummary(items)
 	end
 	if recovery>1 then table.insert(parts,"×"..number(recovery).." energy recovery") end
 	if speed>1 then table.insert(parts,"×"..number(speed).." walk/run speed") end
+	if farmerSpeed>0 then table.insert(parts,"Farmers +"..farmerSpeed.."% walk speed") end
 	if #parts==0 then return "No non-permanent boosts are active right now." end
 	return table.concat(parts,"\n")
 end
@@ -512,7 +522,7 @@ local function refreshVisibility()
 	if opened and isBlocked() then setOpen(false) end
 end
 
-for _,attribute in {"FarmEntranceGate","FarmSecondEntranceGate","FarmCandyCanesEarned","BreadUntil","CakeUntil","SuperBoostUntil","SantaSnowfallUntil","ProfileReady","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalTutorialActive","LocalDailyActive","LocalQuestActive"} do
+for _,attribute in {"FarmEntranceGate","FarmSecondEntranceGate","FarmCandyCanesEarned","BreadUntil","CakeUntil","SuperBoostUntil","SantaSnowfallUntil","ChristmasLights","ChristmasLightsUntil","ProfileReady","LocalShopActive","LocalMerchantActive","LocalGiftActive","LocalLevelActive","LocalSettingsActive","LocalTutorialActive","LocalDailyActive","LocalQuestActive"} do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		rebuild()
 		refreshVisibility()

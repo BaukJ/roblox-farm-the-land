@@ -2,10 +2,16 @@ local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmerCatalog)
 local Plots=require(Shared.FarmPlots)
 local Journey=require(Shared.FarmerJourney)
+local Config=require(Shared.Config)
 local HttpService=game:GetService("HttpService")
 local groundProbe=2.2
 local Visual=require(script.Parent.FarmVisuals)
 local Workers={}
+local function speedFor(runtime,worker)
+	local lights=workspace:GetServerTimeNow()<(runtime.Data.ChristmasLightsUntil or 0)
+		and Config.ChristmasLights[runtime.Data.ChristmasLights]
+	return worker.Definition.Speed*(worker.Destination=="Sell" and .5 or 1)*(lights and lights.SpeedMultiplier or 1)
+end
 local boardFrame=require(script.Parent.FarmMarket).LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
 local leaderboardZ=boardFrame.Position.Z
 
@@ -178,16 +184,17 @@ local function beginJourney(runtime,worker,id,now)
 	end
 	worker.Journey=Journey.Build(points)
 	worker.JourneyStartedAt=now
-	worker.JourneySpeed=worker.Definition.Speed*(worker.Destination=="Sell" and .5 or 1)
+	worker.JourneySpeed=speedFor(runtime,worker)
 	worker.ArrivalAt=now+Journey.Duration(worker.Journey,worker.JourneySpeed)
 	worker.JourneyRevision=(worker.JourneyRevision or 0)+1
 	local routeDirection=worker.Route[worker.Index]-worker.Position
 	routeDirection=Vector3.new(routeDirection.X,0,routeDirection.Z)
 	if routeDirection.Magnitude<.001 then routeDirection=Vector3.zAxis end
 	worker.Marker.CFrame=CFrame.lookAt(worker.Position,worker.Position+routeDirection)
-	if worker.Marker:GetAttribute("Carrying")~=(worker.Destination=="Sell") then
-		worker.Marker:SetAttribute("Carrying",worker.Destination=="Sell")
-	end
+	local sale=runtime.Data.FarmerSales[id]
+	local bagCount=sale and 1+#(sale.Extra or {}) or 0
+	worker.Marker:SetAttribute("Carrying",bagCount>0)
+	worker.Marker:SetAttribute("BagCount",bagCount)
 	worker.Marker:SetAttribute("Journey",HttpService:JSONEncode(Journey.Encode(
 		worker.Journey,worker.JourneyRevision,worker.JourneyStartedAt,worker.JourneySpeed,
 		worker.Destination=="Sell",worker.Destination
@@ -195,7 +202,48 @@ local function beginJourney(runtime,worker,id,now)
 	if runtime.ScheduleWorker then runtime.ScheduleWorker(id,worker.ArrivalAt,worker.JourneyRevision) end
 end
 
+-- Retain the remaining sampled route when lights turn on or expire mid-walk.
+function Workers.RefreshSpeed(runtime,now)
+	for id,worker in runtime.Workers do
+		if not worker.Journey then continue end
+		local speed=speedFor(runtime,worker)
+		if speed==worker.JourneySpeed then continue end
+		local elapsed=math.max(0,now-worker.JourneyStartedAt)
+		local point,_,segment,arrived=Journey.At(worker.Journey,elapsed,worker.JourneySpeed)
+		if arrived then continue end
+		local points={point}
+		for i=segment+1,#worker.Journey.Points do table.insert(points,worker.Journey.Points[i]) end
+		worker.Journey=Journey.Build(points)
+		worker.JourneyStartedAt=math.max(now,worker.JourneyStartedAt)
+		worker.JourneySpeed=speed
+		worker.ArrivalAt=worker.JourneyStartedAt+Journey.Duration(worker.Journey,speed)
+		worker.JourneyRevision+=1
+		worker.Marker:SetAttribute("Journey",HttpService:JSONEncode(Journey.Encode(
+			worker.Journey,worker.JourneyRevision,worker.JourneyStartedAt,speed,worker.Destination=="Sell",worker.Destination)))
+		if runtime.ScheduleWorker then runtime.ScheduleWorker(id,worker.ArrivalAt,worker.JourneyRevision) end
+	end
+end
+
 local function startRoute(runtime,worker,id,stop,target,now)
+	if worker.Stop=="Plot" and stop=="Plot" and worker.LastPlot then
+		local old,new=farmPath(runtime,worker.LastPlot),farmPath(runtime,target)
+		local common=0
+		for i=1,math.min(#old,#new) do
+			if (old[i]-new[i]).Magnitude>.05 then break end
+			common=i
+		end
+		local route={}
+		for i=#old-1,math.max(1,common),-1 do table.insert(route,old[i]) end
+		if common==0 then table.insert(route,runtime.Folder["Entry landing"].Position) end
+		local start=#route+1
+		for i=common+1,#new do table.insert(route,new[i]) end
+		worker.Route=route;worker.Index=1;worker.RouteOrigin=worker.Position
+		worker.RouteOriginStop="Plot";worker.RouteHistory={worker.Position}
+		worker.FarmPathStart=start;worker.Destination=stop;worker.Target=target
+		worker.ReturningToPool=nil;worker.RouteRejected=nil
+		beginJourney(runtime,worker,id,now)
+		return
+	end
 	local map=runtime.Map
 	local home=map.FarmerHome.Position
 	local exit=map.FarmerExit.Position
@@ -319,7 +367,6 @@ local function redirectToPlot(runtime,worker,target)
 	worker.Target=target
 	worker.Destination="Plot"
 	worker.RouteRejected=nil
-	worker.Marker:SetAttribute("Carrying",false)
 	return true
 end
 
@@ -464,7 +511,12 @@ function Workers.Wake(runtime,now,find,harvest,sell,targetValid)
 			worker.PauseUntil=nil
 		end
 		if runtime.Data.FarmerSales[id] then
-			startRoute(runtime,worker,id,"Sell",nil,now)
+			local sale=runtime.Data.FarmerSales[id]
+			local size=Catalog.BagSize(runtime.Data.FarmerUpgrades.Bag,definition.Id)
+			local count=1+#(sale.Extra or {})
+			local target=worker.Stop=="Plot" and count<size and find(runtime,now,id,worker.Position)
+			if target then startRoute(runtime,worker,id,"Plot",target,now)
+			else startRoute(runtime,worker,id,"Sell",nil,now) end
 		else
 			local target=find(runtime,now,id)
 			if target then
@@ -513,6 +565,12 @@ function Workers.Arrive(runtime,id,revision,now,harvest,sell,targetValid)
 		local target=worker.Target
 		if target and (not targetValid or targetValid(runtime,target,now)) then
 			shouldPause=harvest(runtime,id,target,now)==true
+		end
+		if worker.Marker then
+			local sale=runtime.Data.FarmerSales[id]
+			local count=sale and 1+#(sale.Extra or {}) or 0
+			worker.Marker:SetAttribute("Carrying",count>0)
+			worker.Marker:SetAttribute("BagCount",count)
 		end
 		if target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(target,id) end
 		worker.Target=nil

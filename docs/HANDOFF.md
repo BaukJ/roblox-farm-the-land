@@ -1,3 +1,9 @@
+## 17 December 2026 - Christmas lights and farmer bags
+
+Jingles sells two timed sets of solid, glowing path lights. Farmer upgrades are now per type, with separate hire and salary reductions and bags holding up to five harvests. Existing shared reduction ranks carry over to each type.
+
+Farm and Core suites and the place build passed. Studio Edit showed the generated lights on the path; desktop Play showed the farmer upgrade pages. An iPhone 17 Pro landscape preview showed the farmer and Jingles shop layouts. The phone shop preview used a local display fixture. Live purchases, multi-harvest journeys and timer expiry were not exercised in Play. Studio is back in Edit with the default viewport. No publication was performed.
+
 ## 17 December 2026 - Farm maintainability review
 
 Crop gate effects now share one calculation between server transactions and shop previews. Sell cards use the existing crop-card builder, and new farm profile defaults are grouped by purpose. Existing profile conversions remain in place for published accounts.

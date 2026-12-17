@@ -84,15 +84,27 @@ function Farmers.Create(offer)
 	end
 	rig.Sack=part("Produce sack",{.76,.82,.59},0,1.49,.49,"B99860")
 	rig.Tie=part("Sack tie",{.32,.14,.32},0,1.95,.5,"DDC78D")
+	rig.SackFrame=rig.Sack.CFrame
+	rig.TieFrame=rig.Tie.CFrame
+	rig.SackSize=rig.Sack.Size
 	Farmers.Carry(rig,false)
 	return rig
 end
 
-function Farmers.Carry(rig,carrying)
-	if rig.Carrying==carrying then return false end
+function Farmers.Carry(rig,carrying,count)
+	count=carrying and math.clamp(count or 1,1,5) or 1
+	if rig.Carrying==carrying and rig.BagCount==count then return false end
+	local root=rig.Model:GetPivot()
+	-- The sack grows out from the farmer's back as it fills.
+	local depth=rig.SackSize.Z*count
+	local shift=(depth-rig.SackSize.Z)/2
+	rig.Sack.Size=Vector3.new(rig.SackSize.X,rig.SackSize.Y,depth)
+	rig.Sack.CFrame=root*rig.SackFrame*CFrame.new(0,0,shift)
+	rig.Tie.CFrame=root*rig.TieFrame*CFrame.new(0,0,shift)
 	rig.Sack.Transparency=carrying and 0 or 1
 	rig.Tie.Transparency=rig.Sack.Transparency
 	rig.Carrying=carrying
+	rig.BagCount=count
 	return true
 end
 

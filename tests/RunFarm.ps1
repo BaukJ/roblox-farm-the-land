@@ -30,6 +30,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farm rules failed' }
     & .tools/luau/luau.exe tests/FarmWorkerQueue.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farmer scheduler queue tests failed' }
+    & .tools/luau/luau.exe tests/FarmerUpgrades.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farmer upgrade checks failed' }
     & .tools/luau/luau.exe tests/FarmerJourney.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farmer journey tests failed' }
     & .tools/luau/luau.exe tests/FarmerLoadBenchmark.luau

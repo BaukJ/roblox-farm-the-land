@@ -175,7 +175,7 @@ local function applyBudget()
 			local initial=candidate.Frame
 			local data=known[marker]
 			farmer={Rig=checkout(candidate.Offer,initial),Frame=initial,Goal=initial,Phase=0,Gait=0,Speed=candidate.Offer.Speed,
-				Idle=0,Type=candidate.Type,Owner=candidate.Owner,Carry=marker:GetAttribute("Carrying")==true,RenderAccum=0}
+				Idle=0,Type=candidate.Type,Owner=candidate.Owner,RenderAccum=0}
 			if data then
 				farmer.Journey=data.Journey
 				farmer.JourneyStartedAt=data.JourneyStartedAt
@@ -234,9 +234,11 @@ local function updateFarmer(marker,farmer,dt,instrument)
 	if (goal.Position-farmer.Goal.Position).Magnitude>.001 then farmer.Idle=0 else farmer.Idle+=elapsed end
 	farmer.Goal=goal
 	local carrying=marker:GetAttribute("Carrying")==true
-	if carrying~=farmer.Carry then
+	local bagCount=marker:GetAttribute("BagCount") or 0
+	if carrying~=farmer.Carry or bagCount~=farmer.BagCount then
 		farmer.Carry=carrying
-		Model.Carry(farmer.Rig,carrying)
+		farmer.BagCount=bagCount
+		Model.Carry(farmer.Rig,carrying,bagCount)
 	end
 	local frame=farmer.Frame:Lerp(goal,1-math.exp(-18*elapsed))
 	farmer.Frame=frame

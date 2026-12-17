@@ -120,6 +120,7 @@ function Service.Name(id)
 	local crop=Catalog.Item(id)
 	if crop then return crop.Name end
 	if id=="SuperBoosts" then return "Super-boost" end
+	if Config.ChristmasLights[id] then return Config.ChristmasLights[id].Name end
 	local can=Config.FarmWateringCans[id]
 	return can and can.Name or id
 end
@@ -129,9 +130,20 @@ function Service.Buy(player,id)
 	if not entry then return end
 	if not near(player) then return "Visit Jingles to shop." end
 	if busy[player] then return end
+	if Config.ChristmasLights[id] and (player:GetAttribute("ChristmasLightsUntil") or 0)>workspace:GetServerTimeNow() then
+		return "You already have lights."
+	end
 	local balance=player:GetAttribute("CandyCanes") or 0
 	if balance<entry.Price then return "You need more candy canes." end
-	if space(player)<1 then return "Your Bag is full." end
+	if not Config.ChristmasLights[id] and space(player)<1 then return "Your Bag is full." end
+	if Config.ChristmasLights[id] then
+		local ok,message=require(script.Parent.FarmService).ActivateChristmasLights(player,id)
+		if not ok then return message end
+		player:SetAttribute("CandyCanes",balance-entry.Price)
+		player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+		save(player)
+		return "Bought "..Config.ChristmasLights[id].Name.."."
+	end
 	busy[player]=true
 	player:SetAttribute("CandyCanes",balance-entry.Price)
 	local crop=Catalog.Item(id)

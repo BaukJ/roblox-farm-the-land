@@ -84,10 +84,10 @@ local function newData()
 		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
 		CropUpgradeVersion=1,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},
 		EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,
-		SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,
+		SantaSnowfallStartedAt=0,SantaSnowfallUntil=0,ChristmasLightsUntil=0,
 		StartingCoinsRank=0,GlobalGrowSpeedRank=0,GlobalHarvestSpeedRank=0,GlobalSaleRank=0,BuyStallRank=0,
 		FarmerRank=0,FarmerSalaryRank=0,FarmerDiscountRank=0,FarmerDiscountVersion=FarmerCatalog.DiscountVersion,FarmerPreference=FarmerCropPriority.DefaultPreference,
-		Farmers={},FarmerPlots={},FarmerSales={},
+		Farmers={},FarmerPlots={},FarmerSales={},FarmerUpgrades={Salary={},Discount={},Bag={}},
 	}
 end
 
@@ -187,12 +187,41 @@ Shared:GetAttributeChangedSignal("SnowSeason"):Connect(function()
 	for p,runtime in active do syncTips(p,runtime.Data) end
 end)
 
-local function setState(p, runtime)
+local setState
+local function syncChristmasLights(p,runtime)
+	local data=runtime.Data
+	local now=workspace:GetServerTimeNow()
+	local variant=data.ChristmasLights
+	if not Config.ChristmasLights[variant] or (data.ChristmasLightsUntil or 0)<=now then
+		data.ChristmasLights=nil
+		data.ChristmasLightsUntil=0
+		variant=nil
+	end
+	if runtime.LightsVariant~=variant then
+		if runtime.LightsModel then runtime.LightsModel:Destroy();runtime.LightsModel=nil end
+		runtime.LightsVariant=variant
+		if variant then runtime.LightsModel=require(script.Parent.FarmChristmasLights).Build(runtime.Folder,variant) end
+		Workers.RefreshSpeed(runtime,now)
+	end
+	if variant and runtime.LightsDeadline~=data.ChristmasLightsUntil then
+		local deadline=data.ChristmasLightsUntil
+		runtime.LightsDeadline=deadline
+		task.delay(math.max(0,deadline-now),function()
+			if active[p]==runtime and runtime.LightsDeadline==deadline then
+				runtime.LightsDeadline=nil
+				setState(p,runtime)
+			end
+		end)
+	end
+end
+
+setState=function(p, runtime)
 	if runtime.BatchState then
 		runtime.StateDirty=true
 		return
 	end
 	local data = runtime.Data
+	syncChristmasLights(p,runtime)
 	Codec.SetPrivateSection(p,"FarmSave",data)
 	for id,crop in Catalog.Crops do
 		if crop.UnlockPrice then
@@ -252,13 +281,20 @@ local function setState(p, runtime)
 	p:SetAttribute("RebirthStartingCoinsRank",data.StartingCoinsRank)
 	p:SetAttribute("GlobalGrowSpeedRank",data.GlobalGrowSpeedRank)
 	p:SetAttribute("GlobalHarvestSpeedRank",data.GlobalHarvestSpeedRank)
-	p:SetAttribute("FarmerSalary",FarmerCatalog.TotalSalary(data.Farmers,data.FarmerSalaryRank))
+	p:SetAttribute("FarmerSalary",FarmerCatalog.TotalSalary(data.Farmers,data.FarmerUpgrades.Salary))
 	p:SetAttribute("FarmerSalaryDueAt",runtime.NextSalaryAt)
 	p:SetAttribute("FarmersOnStrike",runtime.FarmerStrike==true)
 	p:SetAttribute("FarmerPreference",data.FarmerPreference)
 	for _,worker in FarmerCatalog.Order do
 		p:SetAttribute("FarmerOwned_"..worker.Id,data.Farmers[worker.Id] or 0)
+		for _,kind in {"Salary","Discount","Bag"} do
+			p:SetAttribute("Farmer"..kind.."_"..worker.Id,FarmerCatalog.Rank(data.FarmerUpgrades[kind],worker.Id))
+		end
 	end
+	p:SetAttribute("ChristmasLights",data.ChristmasLights or "")
+	p:SetAttribute("ChristmasLightsUntil",data.ChristmasLightsUntil or 0)
+	runtime.Folder:SetAttribute("ChristmasLights",data.ChristmasLights or "")
+	runtime.Folder:SetAttribute("ChristmasLightsUntil",data.ChristmasLightsUntil or 0)
 	p:SetAttribute("FarmersHired",FarmerCatalog.Count(data.Farmers))
 end
 
@@ -407,6 +443,21 @@ local function read(p)
 		data.FarmerDiscountVersion=FarmerCatalog.DiscountVersion
 	end
 	data.FarmerDiscountRank=math.clamp(math.floor(tonumber(data.FarmerDiscountRank) or 0),0,FarmerCatalog.MaxDiscountRank)
+	if type(data.FarmerUpgrades)~="table" then
+		data.FarmerUpgrades={Salary={},Discount={},Bag={}}
+		for _,offer in FarmerCatalog.Order do
+			data.FarmerUpgrades.Salary[offer.Id]=data.FarmerSalaryRank
+			data.FarmerUpgrades.Discount[offer.Id]=data.FarmerDiscountRank
+		end
+	end
+	for _,kind in {"Salary","Discount","Bag"} do
+		if type(data.FarmerUpgrades[kind])~="table" then data.FarmerUpgrades[kind]={} end
+		for _,offer in FarmerCatalog.Order do
+			data.FarmerUpgrades[kind][offer.Id]=FarmerCatalog.Rank(data.FarmerUpgrades[kind],offer.Id,kind=="Bag" and 4 or 10)
+		end
+	end
+	if not Config.ChristmasLights[data.ChristmasLights] then data.ChristmasLights=nil end
+	data.ChristmasLightsUntil=type(data.ChristmasLightsUntil)=="number" and math.clamp(data.ChristmasLightsUntil,0,1e12) or 0
 	for id,owned in data.Farmers do
 		local count=owned==true and 1 or owned
 		if FarmerCatalog.ById[id] and data.Rebirths>0 and Rules.Integer(count,FarmerCatalog.MaxSupported) and count>0 then
@@ -423,6 +474,17 @@ local function read(p)
 		local crop=type(sale)=="table" and Catalog.Crops[sale.Crop]
 		local maximum=crop and (crop.Yield+(crop.Candy and 0 or Catalog.BonusMaxRank))
 		if FarmerCatalog.OwnsWorker(data.Farmers,id) and farmerCrop(crop) and Rules.Integer(sale.Count,maximum) and sale.Count>0 then
+			local extra={}
+			if type(sale.Extra)=="table" then
+				for _,item in sale.Extra do
+					local extraCrop=type(item)=="table" and Catalog.Crops[item.Crop]
+					local limit=extraCrop and (extraCrop.Yield+(extraCrop.Candy and 0 or Catalog.BonusMaxRank))
+					if #extra<4 and farmerCrop(extraCrop) and Rules.Integer(item.Count,limit) and item.Count>0 then
+						table.insert(extra,{Crop=item.Crop,Count=item.Count,LegacyPrice=item.LegacyPrice==true})
+					end
+				end
+			end
+			sale.Extra=extra
 			data.FarmerSales[id]=sale
 		else
 			data.FarmerSales[id]=nil
@@ -795,7 +857,7 @@ function Farms.Bind(p,folder,map)
 	local cash=p:FindFirstChild("leaderstats") and p.leaderstats:FindFirstChild("Cash")
 	if cash then
 		runtime.CashConnection=cash:GetPropertyChangedSignal("Value"):Connect(function()
-			if active[p]==runtime and runtime.FarmerStrike and cash.Value>=FarmerCatalog.TotalSalary(runtime.Data.Farmers,runtime.Data.FarmerSalaryRank) then
+			if active[p]==runtime and runtime.FarmerStrike and cash.Value>=FarmerCatalog.TotalSalary(runtime.Data.Farmers,runtime.Data.FarmerUpgrades.Salary) then
 				runtime.ScheduleSalary(workspace:GetServerTimeNow())
 			end
 		end)
@@ -898,6 +960,9 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
+	if runtime.LightsModel then runtime.LightsModel:Destroy() end
+	runtime.Folder:SetAttribute("ChristmasLights",nil)
+	runtime.Folder:SetAttribute("ChristmasLightsUntil",nil)
 	hideRocks(runtime)
 	resetPlotAppearance(runtime,true)
 	clear(runtime)
@@ -1791,7 +1856,7 @@ function Farms.BuyFarmer(p,id)
 	if data.Rebirths<requiredRebirths then return "Requires "..requiredRebirths.." rebirths." end
 	if FarmerCatalog.Count(data.Farmers)>=1+data.FarmerRank then return "You need an open farmer slot." end
 	local hired=data.Farmers[id] or 0
-	local price=FarmerCatalog.HireCost(offer,hired,data.FarmerDiscountRank)
+	local price=FarmerCatalog.HireCost(offer,hired,data.FarmerUpgrades.Discount)
 	local cash=p.leaderstats.Cash
 	if cash.Value<price then return "You need more coins." end
 	local firstFarmer=FarmerCatalog.Count(data.Farmers)==0
@@ -1857,35 +1922,35 @@ function Farms.SetFarmerPreference(p,preference)
 	return preference=="FirstReady" and "Farmers will choose the first ready crop." or "Farmers will choose the highest-value crop.",true
 end
 
-function Farms.BuyFarmerSalary(p)
+function Farms.BuyFarmerUpgrade(p,id,kind)
 	local runtime=active[p]
-	if not runtime then return end
+	local offer=FarmerCatalog.ById[id]
+	if not runtime or not offer or not ({Salary=true,Discount=true,Bag=true})[kind] then return end
 	local data=runtime.Data
 	if data.Rebirths<1 then return "Rebirth once to unlock Farmers." end
-	if data.FarmerSalaryRank>=FarmerCatalog.MaxSalaryRank then return "Farmer salaries are already halved." end
-	local cost=FarmerCatalog.SalaryReductionCost(data.FarmerSalaryRank)
+	local ranks=data.FarmerUpgrades[kind]
+	local rank=ranks[id] or 0
+	local cost=FarmerCatalog.UpgradeCost(offer,kind,rank)
+	if not cost then return "This upgrade is at maximum." end
 	if data.Tokens<cost then return "You need more Rebirth Tokens." end
 	data.Tokens-=cost
-	data.FarmerSalaryRank+=1
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,"FarmerSalary","Farmers","FarmerSalary",data.FarmerSalaryRank)
+	ranks[id]=rank+1
+	FarmAnalytics.SpendRebirthTokens(p,data,cost,"Farmer"..kind,"Farmers",id,rank+1)
 	setState(p,runtime)
-	return "Farmer salary reduced by 5%."
+	return offer.Name.." upgraded.",true
 end
 
-function Farms.BuyFarmerDiscount(p)
+function Farms.ActivateChristmasLights(p,id)
 	local runtime=active[p]
-	if not runtime then return end
-	local data=runtime.Data
-	if data.Rebirths<1 then return "Rebirth once to unlock Farmers." end
-	local rank=data.FarmerDiscountRank
-	if rank>=FarmerCatalog.MaxDiscountRank then return "Farmer prices are already halved." end
-	local cost=FarmerCatalog.DiscountCost(rank)
-	if data.Tokens<cost then return "You need more Rebirth Tokens." end
-	data.Tokens-=cost
-	data.FarmerDiscountRank+=1
-	FarmAnalytics.SpendRebirthTokens(p,data,cost,"FarmerDiscount","Farmers","FarmerDiscount",data.FarmerDiscountRank)
+	local definition=Config.ChristmasLights[id]
+	if not runtime or not definition then return false end
+	if (runtime.Data.ChristmasLightsUntil or 0)>workspace:GetServerTimeNow() then
+		return false,"You already have lights."
+	end
+	runtime.Data.ChristmasLights=id
+	runtime.Data.ChristmasLightsUntil=workspace:GetServerTimeNow()+definition.Duration
 	setState(p,runtime)
-	return "Farmer purchase price reduced by 5%."
+	return true
 end
 
 function Farms.AssignFarmer(p,targetId,desiredState)
@@ -1905,7 +1970,7 @@ function Farms.AssignFarmer(p,targetId,desiredState)
 	setState(p,runtime)
 end
 
-local function nextFarmerPlot(runtime,now,workerId)
+local function nextFarmerPlot(runtime,now,workerId,origin)
 	local ready={}
 	local prices={}
 	-- Keep the heap ordered by ripening time for wake scheduling, but inspect all
@@ -1935,7 +2000,19 @@ local function nextFarmerPlot(runtime,now,workerId)
 			table.insert(ready,{Id=id,At=readyAt,Crop=crop,Value=value})
 		end
 	end
-	local selected=FarmerCropPriority.Select(ready,runtime.Data.FarmerPreference)
+	local selected
+	if origin then
+		local distance=math.huge
+		for _,candidate in ready do
+			local delta=Visual.Position(runtime,candidate.Id)-origin
+			local d=delta:Dot(delta)
+			if d<distance or d==distance and (not selected or candidate.Id<selected.Id) then
+				selected,distance=candidate,d
+			end
+		end
+	else
+		selected=FarmerCropPriority.Select(ready,runtime.Data.FarmerPreference)
+	end
 	if not selected then
 		refreshCropWake(runtime)
 		return nil
@@ -1959,7 +2036,10 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	local key=tostring(id)
 	local entry=data.Crops[key]
 	local crop=entry and Catalog.Crops[entry.Kind]
-	if not data.FarmerPlots[key] or not farmerCrop(crop) or entry.ReadyAt>getCropTime(runtime,entry,now) or data.FarmerSales[farmerId] then return end
+	local sale=data.FarmerSales[farmerId]
+	local worker=runtime.Workers[farmerId]
+	if not worker or not data.FarmerPlots[key] or not farmerCrop(crop) or entry.ReadyAt>getCropTime(runtime,entry,now) then return end
+	if sale and 1+#(sale.Extra or {})>=FarmerCatalog.BagSize(data.FarmerUpgrades.Bag,worker.Definition.Id) then return end
 	local previousTier,currentTier=recordHarvest(data,crop,runtime.Owner)
 	refreshGateTier(runtime,crop,previousTier,currentTier)
 	Visual.Harvest(runtime,id)
@@ -1984,7 +2064,11 @@ local function farmerHarvest(runtime,farmerId,id,now)
 		assign(runtime,id,false)
 		farmerDepleted:FireClient(runtime.Owner,crop.Name)
 	end
-	data.FarmerSales[farmerId]={Crop=crop.Id,Count=count,LegacyPrice=entry.LegacyPrice==true}
+	local load={Crop=crop.Id,Count=count,LegacyPrice=entry.LegacyPrice==true}
+	if sale then
+		sale.Extra=sale.Extra or {}
+		table.insert(sale.Extra,load)
+	else data.FarmerSales[farmerId]=load end
 	renderCrop(runtime,id,data.Crops[key])
 	setState(runtime.Owner,runtime)
 	return true
@@ -1993,41 +2077,46 @@ end
 farmerSell=function(runtime,farmerId)
 	local data=runtime.Data
 	local sale=data.FarmerSales[farmerId]
-	local crop=sale and Catalog.Crops[sale.Crop]
-	if not crop then return end
-	local p=runtime.Owner
-	local count=sale.Count
-	if crop.Candy then
-		local previousTier,currentTier=recordCandyCanes(data,crop,count)
-		refreshSnowGateTier(runtime,previousTier,currentTier)
-		p:SetAttribute("CandyCanes",math.min(1e15,(p:GetAttribute("CandyCanes") or 0)+count))
-		data.FarmerSales[farmerId]=nil
-		setState(p,runtime)
-		farmerSale:FireClient(p,crop.Id,count,count,"Candy")
-		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-		return true
-	end
-	local unitPrice
-	if sale.LegacyPrice and crop.UnlockPrice then unitPrice=legacyUnitPrice(data,crop)
-	else
-		unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
-		unitPrice*=gateMultiplier(data,crop,"Sell")
-	end
-	local coins=count*unitPrice
-	p.leaderstats.Cash.Value+=coins
-	data.RebirthEarned+=coins
-	data.AllTimeEarned+=coins
-	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
+	if not sale then return end
+	local loads={sale}
+	for _,extra in sale.Extra or {} do table.insert(loads,extra) end
 	data.FarmerSales[farmerId]=nil
-	p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
+	local p=runtime.Owner
+	local saveCandy=false
+	for _,load in loads do
+		local crop=Catalog.Crops[load.Crop]
+		if not crop then continue end
+		local count=load.Count
+		if crop.Candy then
+			local previousTier,currentTier=recordCandyCanes(data,crop,count)
+			refreshSnowGateTier(runtime,previousTier,currentTier)
+			p:SetAttribute("CandyCanes",math.min(1e15,(p:GetAttribute("CandyCanes") or 0)+count))
+			farmerSale:FireClient(p,crop.Id,count,count,"Candy")
+			saveCandy=true
+		else
+			local unitPrice
+			if load.LegacyPrice and crop.UnlockPrice then unitPrice=legacyUnitPrice(data,crop)
+			else
+				unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[crop.Id],Config.RebirthRules)
+				unitPrice*=gateMultiplier(data,crop,"Sell")
+			end
+			local coins=count*unitPrice
+			p.leaderstats.Cash.Value+=coins
+			data.RebirthEarned+=coins
+			data.AllTimeEarned+=coins
+			p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
+			farmerSale:FireClient(p,crop.Id,count,coins)
+		end
+	end
+	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
 	setState(p,runtime)
-	farmerSale:FireClient(p,crop.Id,count,coins)
+	if saveCandy then task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end) end
 	return true
 end
 
 local function chargeFarmerSalary(p,runtime,now)
 	local data=runtime.Data
-	local salary=FarmerCatalog.TotalSalary(data.Farmers,data.FarmerSalaryRank)
+	local salary=FarmerCatalog.TotalSalary(data.Farmers,data.FarmerUpgrades.Salary)
 	if salary<=0 then
 		runtime.NextSalaryAt=nil
 		runtime.FarmerStrike=false

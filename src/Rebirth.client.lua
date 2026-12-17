@@ -5,6 +5,7 @@ local FarmRebirth=require(Shared.FarmRebirthRules)
 local Config=require(Shared.Config)
 local FarmShop=require(Shared.FarmShopView)
 local Farmers=require(Shared.FarmerCatalog)
+local FarmerModel=require(Shared.FarmerModel)
 local NumberFormat=require(Shared.NumberFormat)
 local player=game.Players.LocalPlayer
 local gold=Color3.fromRGB(238,201,126)
@@ -288,7 +289,7 @@ local function open(nextPage)
 end
 back=UI.Button(card,"‹ Back",UDim2.new(.36,0,0,36),UDim2.fromOffset(16,55),function()
 	if page=="Confirm Rebirth" then pendingDouble=false end
-	open((page=="Rebirth Shop" or page=="Confirm Rebirth") and "Rebirth" or "Rebirth Shop")
+	open(page and page:match("^Farmer:") and "Farmers" or (page=="Rebirth Shop" or page=="Confirm Rebirth") and "Rebirth" or "Rebirth Shop")
 end)
 back.Name="Back"
 local function row(caption,callback,height)
@@ -333,11 +334,15 @@ local function categoryAvailable(category,balance)
 	end
 	if category=="Farmers" then
 		local rank=player:GetAttribute("FarmerRank") or 0
-		local salaryRank=player:GetAttribute("FarmerSalaryRank") or 0
-		if (player:GetAttribute("Rebirths") or 0)>=1 and salaryRank<Farmers.MaxSalaryRank and balance>=Farmers.SalaryReductionCost(salaryRank) then return true end
-		local discountRank=player:GetAttribute("FarmerDiscountRank") or 0
-		return (player:GetAttribute("Rebirths") or 0)>=1 and discountRank<Farmers.MaxDiscountRank and balance>=Farmers.DiscountCost(discountRank)
-			or farmerAvailable(rank) and balance>=Farmers.SlotCost(rank)
+		if (player:GetAttribute("Rebirths") or 0)<1 then return false end
+		if farmerAvailable(rank) and balance>=Farmers.SlotCost(rank) then return true end
+		for _,offer in Farmers.Order do
+			for _,kind in {"Salary","Discount","Bag"} do
+				local cost=Farmers.UpgradeCost(offer,kind,player:GetAttribute("Farmer"..kind.."_"..offer.Id) or 0)
+				if cost and balance>=cost then return true end
+			end
+		end
+		return false
 	end
 	for _,crop in Catalog.Order[category] do
 		for kind,prefix in Catalog.BonusAttributes do
@@ -351,11 +356,15 @@ local function categoryAvailable(category,balance)
 	end
 	return false
 end
-local function upgradeCard(grid,name,icon,heading,detail,affordable,activate,order)
+local function upgradeCard(grid,name,icon,heading,detail,affordable,activate,order,farmer)
 	local button=UI.Button(grid,"",UDim2.new(),nil,activate)
 	button.Name=name
 	button.LayoutOrder=order
-	if icon=="FarmFarmer" or icon=="FarmSeedSack" then
+	if farmer then
+		local preview=FarmerModel.Portrait(button,farmer)
+		preview.Size=UDim2.fromOffset(66,60)
+		preview.Position=UDim2.new(.5,-33,0,3)
+	elseif icon=="FarmFarmer" or icon=="FarmSeedSack" then
 		local preview=UI.Preview(button,icon)
 		preview.Size=UDim2.fromOffset(66,60)
 		preview.Position=UDim2.new(.5,-33,0,3)
@@ -503,18 +512,27 @@ render=function()
 		upgradeCard(grid,"FarmerSlots","FarmFarmer","Farmer slots",slotDetail,rebirths and slotCost~=nil and balance>=slotCost,function()
 			Shared.ShopRequest:FireServer("FarmFarmerSlot")
 		end,1)
-		local salaryRank=player:GetAttribute("FarmerSalaryRank") or 0
-		local salaryCost=salaryRank<Farmers.MaxSalaryRank and Farmers.SalaryReductionCost(salaryRank) or nil
-		local salaryDetail=not rebirths and "Rebirth once to unlock" or salaryRank>=Farmers.MaxSalaryRank and "Maximum: half salary" or ((salaryRank*5).."% reduction • next "..((salaryRank+1)*5).."% • "..salaryCost.." tokens")
-		upgradeCard(grid,"FarmerSalary","◉","Salary reduction",salaryDetail,rebirths and salaryCost~=nil and balance>=salaryCost,function()
-			Shared.ShopRequest:FireServer("FarmFarmerSalary")
-		end,3)
-		local discountRank=player:GetAttribute("FarmerDiscountRank") or 0
-		local discountCost=discountRank<Farmers.MaxDiscountRank and Farmers.DiscountCost(discountRank) or nil
-		local discountDetail=not rebirths and "Rebirth once to unlock" or not discountCost and "Maximum: 50% off" or ((discountRank*Farmers.DiscountStep).."% off → "..((discountRank+1)*Farmers.DiscountStep).."% off • "..discountCost.." tokens")
-		upgradeCard(grid,"FarmerDiscount","◉","Farmer price reduction",discountDetail,rebirths and discountCost~=nil and balance>=discountCost,function()
-			Shared.ShopRequest:FireServer("FarmFarmerDiscount")
-		end,2)
+		for index,offer in Farmers.Order do
+			local button=upgradeCard(grid,"Farmer_"..offer.Id,"FarmFarmer",offer.Name,"Price, salary and bag upgrades",
+				rebirths,function() open("Farmer:"..offer.Id) end,index+1,offer)
+			button.Interactable=rebirths
+		end
+	elseif page:match("^Farmer:") then
+		local offer=Farmers.ById[page:sub(8)]
+		if not offer then return end
+		title.Text=offer.Name:upper()
+		local grid=UI.ShopGrid(list,146)
+		FarmShop.PadCardGrid(grid)
+		for index,kind in {"Discount","Salary","Bag"} do
+			local rank=player:GetAttribute("Farmer"..kind.."_"..offer.Id) or 0
+			local cost=Farmers.UpgradeCost(offer,kind,rank)
+			local heading=kind=="Discount" and "Price reduction" or kind=="Salary" and "Salary reduction" or "Harvest bag"
+			local detail=kind=="Bag" and ("Size "..(rank+1).."/5") or (rank*5).."% reduction"
+			detail=detail..(cost and ("\n"..cost.." tokens") or "\nMaximum")
+			upgradeCard(grid,"Farmer"..kind,kind=="Bag" and "▣" or "◉",heading,detail,cost~=nil and balance>=cost,function()
+				Shared.ShopRequest:FireServer("FarmFarmerUpgrade",offer.Id,kind)
+			end,index)
+		end
 	elseif page=="Upgrades" then
 		local grid=UI.ShopGrid(list,146)
 		FarmShop.PadCardGrid(grid)
@@ -569,6 +587,13 @@ for _,attribute in {"FarmerRank","FarmerSalaryRank","FarmerDiscountRank","Rebirt
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		if page then render() end
 	end)
+end
+for _,offer in Farmers.Order do
+	for _,kind in {"Salary","Discount","Bag"} do
+		player:GetAttributeChangedSignal("Farmer"..kind.."_"..offer.Id):Connect(function()
+			if page=="Farmers" or page=="Farmer:"..offer.Id then render() end
+		end)
+	end
 end
 player:GetAttributeChangedSignal("Rebirths"):Connect(function()
 	local current=player:GetAttribute("Rebirths") or 0

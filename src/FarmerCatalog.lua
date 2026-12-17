@@ -10,6 +10,7 @@ local Farmers={
 	ById={},
 }
 for _,worker in Farmers.Order do Farmers.ById[worker.Id]=worker end
+for index,worker in Farmers.Order do worker.UpgradeIndex=index end
 -- Up to twenty farmers can work at once; rank n gives n+1 slots.
 Farmers.MaxSlots=20
 Farmers.MaxRank=Farmers.MaxSlots-1
@@ -23,6 +24,23 @@ Farmers.DiscountStep=5
 Farmers.DiscountVersion=2
 Farmers.DiscountCosts={5,10,20,40,80,160,320,640,1280,2560}
 Farmers.SalaryReductionCosts={5,10,20,40,80,160,320,640,1280,2560}
+Farmers.MaxBagRank=4
+
+function Farmers.Rank(ranks,id,maximum)
+	local rank=type(ranks)=="table" and ranks[id] or ranks
+	return math.clamp(math.floor(tonumber(rank) or 0),0,maximum or 10)
+end
+
+-- Each farmer type has its own upgrade prices.
+function Farmers.UpgradeCost(offer,kind,rank)
+	local maximum=kind=="Bag" and Farmers.MaxBagRank or 10
+	if not offer or rank>=maximum then return nil end
+	return 5*2^(offer.UpgradeIndex-1)*2^rank
+end
+
+function Farmers.BagSize(ranks,id)
+	return 1+Farmers.Rank(ranks,id,Farmers.MaxBagRank)
+end
 
 -- Rebirth Tokens for the next slot: tripling for the first six slots, then five times dearer each time
 -- (3, 9, 27, 81, 243, then 1,215 ... about 1.5 trillion for the twentieth).
@@ -32,7 +50,7 @@ function Farmers.SlotCost(rank)
 end
 
 function Farmers.HireCost(offer,hired,rank)
-	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxDiscountRank)
+	rank=Farmers.Rank(rank,offer.Id,Farmers.MaxDiscountRank)
 	return math.floor(offer.Price*(hired+1)*(100-Farmers.DiscountStep*rank)/100)
 end
 
@@ -49,7 +67,7 @@ function Farmers.MigrateDiscount(rank)
 end
 
 function Farmers.Salary(offer,rank)
-	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxSalaryRank)
+	rank=Farmers.Rank(rank,offer.Id,Farmers.MaxSalaryRank)
 	return math.floor(offer.Price*(100-5*rank)/500)
 end
 
