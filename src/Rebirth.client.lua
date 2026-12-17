@@ -333,6 +333,8 @@ local function categoryAvailable(category,balance)
 	end
 	if category=="Farmers" then
 		local rank=player:GetAttribute("FarmerRank") or 0
+		local salaryRank=player:GetAttribute("FarmerSalaryRank") or 0
+		if (player:GetAttribute("Rebirths") or 0)>=1 and salaryRank<Farmers.MaxSalaryRank and balance>=Farmers.SalaryReductionCost(salaryRank) then return true end
 		local discountRank=player:GetAttribute("FarmerDiscountRank") or 0
 		return (player:GetAttribute("Rebirths") or 0)>=1 and discountRank<Farmers.MaxDiscountRank and balance>=Farmers.DiscountCost(discountRank)
 			or farmerAvailable(rank) and balance>=Farmers.SlotCost(rank)
@@ -501,6 +503,12 @@ render=function()
 		upgradeCard(grid,"FarmerSlots","FarmFarmer","Farmer slots",slotDetail,rebirths and slotCost~=nil and balance>=slotCost,function()
 			Shared.ShopRequest:FireServer("FarmFarmerSlot")
 		end,1)
+		local salaryRank=player:GetAttribute("FarmerSalaryRank") or 0
+		local salaryCost=salaryRank<Farmers.MaxSalaryRank and Farmers.SalaryReductionCost(salaryRank) or nil
+		local salaryDetail=not rebirths and "Rebirth once to unlock" or salaryRank>=Farmers.MaxSalaryRank and "Maximum: half salary" or ((salaryRank*5).."% reduction • next "..((salaryRank+1)*5).."% • "..salaryCost.." tokens")
+		upgradeCard(grid,"FarmerSalary","◉","Salary reduction",salaryDetail,rebirths and salaryCost~=nil and balance>=salaryCost,function()
+			Shared.ShopRequest:FireServer("FarmFarmerSalary")
+		end,3)
 		local discountRank=player:GetAttribute("FarmerDiscountRank") or 0
 		local discountCost=discountRank<Farmers.MaxDiscountRank and Farmers.DiscountCost(discountRank) or nil
 		local discountDetail=not rebirths and "Rebirth once to unlock" or not discountCost and "Maximum: 100% off" or ((discountRank*20).."% off → "..((discountRank+1)*20).."% off • "..discountCost.." tokens")
@@ -557,7 +565,7 @@ player:GetAttributeChangedSignal("RebirthTokens"):Connect(function()
 	tokens.Text=Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens"
 	render()
 end)
-for _,attribute in {"FarmerRank","FarmerDiscountRank","RebirthStartingCoinsRank","GlobalGrowSpeedRank","GlobalHarvestSpeedRank","Rebirths"} do
+for _,attribute in {"FarmerRank","FarmerSalaryRank","FarmerDiscountRank","RebirthStartingCoinsRank","GlobalGrowSpeedRank","GlobalHarvestSpeedRank","Rebirths"} do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		if page then render() end
 	end)

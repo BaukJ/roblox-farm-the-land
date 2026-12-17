@@ -16,10 +16,11 @@ Farmers.MaxRank=Farmers.MaxSlots-1
 -- Runtime/save structure support is intentionally independent of progression.
 -- Raising MaxSlots still requires an explicit economy/UI decision.
 Farmers.MaxSupported=100
+Farmers.MaxSalaryRank=10
+Farmers.SalaryPeriod=5*60
 Farmers.MaxDiscountRank=5
 Farmers.DiscountCosts={5,10,20,40,80}
--- Original costs allow a one-time refund of retired salary upgrades.
-Farmers.LegacySalaryCosts={5,10,20,40,80,160,320,640,1280,2560}
+Farmers.SalaryReductionCosts={5,10,20,40,80,160,320,640,1280,2560}
 
 -- Rebirth Tokens for the next slot: tripling for the first six slots, then five times dearer each time
 -- (3, 9, 27, 81, 243, then 1,215 ... about 1.5 trillion for the twentieth).
@@ -37,12 +38,21 @@ function Farmers.DiscountCost(rank)
 	return Farmers.DiscountCosts[rank+1]
 end
 
-function Farmers.LegacySalaryRefund(rank)
-	local refund=0
-	for index=1,math.clamp(math.floor(tonumber(rank) or 0),0,#Farmers.LegacySalaryCosts) do
-		refund+=Farmers.LegacySalaryCosts[index]
+function Farmers.Salary(offer,rank)
+	rank=math.clamp(math.floor(tonumber(rank) or 0),0,Farmers.MaxSalaryRank)
+	return math.floor(offer.Price*(100-5*rank)/500)
+end
+
+function Farmers.TotalSalary(owned,rank)
+	local total=0
+	for _,offer in Farmers.Order do
+		total+=Farmers.Salary(offer,rank)*(owned[offer.Id] or 0)
 	end
-	return refund
+	return total
+end
+
+function Farmers.SalaryReductionCost(rank)
+	return Farmers.SalaryReductionCosts[rank+1]
 end
 
 function Farmers.Count(owned)

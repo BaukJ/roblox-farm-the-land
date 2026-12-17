@@ -275,6 +275,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmFarmerSlot" then
   message=Farm.BuyFarmerSlot(player)
   if message and message:match("^You can now") then task.spawn(Profiles.Save,player,false) end
+ elseif category=="FarmFarmerSalary" then
+  message=Farm.BuyFarmerSalary(player)
+  if message=="Farmer salary reduced by 5%." then task.spawn(Profiles.Save,player,false) end
  elseif category=="FarmFarmerDiscount" then
   message=Farm.BuyFarmerDiscount(player)
   if message=="Farmer purchase price reduced by 20%." then task.spawn(Profiles.Save,player,false) end

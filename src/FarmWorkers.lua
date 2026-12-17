@@ -408,6 +408,25 @@ end
 
 function Workers.Wake(runtime,now,find,harvest,sell,targetValid)
 	if not runtime.Map:FindFirstChild("FarmerHub") then return end
+	if runtime.FarmerStrike then
+		for id,worker in runtime.Workers do
+			if worker.Destination=="Sell" or worker.Destination=="Home" then continue end
+			if worker.Journey then
+				currentJourneyPosition(worker,now)
+				clearJourney(runtime,worker,id)
+				if worker.Target and runtime.ReleaseFarmerPlot then runtime.ReleaseFarmerPlot(worker.Target,id) end
+				worker.Target=nil
+				returnToPool(worker)
+				if worker.Route then beginJourney(runtime,worker,id,now) end
+			elseif worker.Stop~="Home" then
+				startRoute(runtime,worker,id,"Home",nil,now)
+			else
+				hide(worker,runtime,id)
+			end
+		end
+		return
+	end
+
 	-- A manual harvest or reassignment can invalidate a reserved crop mid-route.
 	-- Rebuild from the interpolated position and only republish a changed route.
 	for id,worker in runtime.Workers do
