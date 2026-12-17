@@ -9,6 +9,7 @@ local config=setfenv(assert(loadstring(sourcePath.ConfigText(),'=FarmConfig')),e
 
 local earlyBushPrices={Blueberry={1000,400},Raspberry={2670,1200},Boysenberry={4740,2200},
 	Blackberry={28200,8000},Gooseberry={53100,16000}}
+local earlyTreePrices={Apple=12000,Pear=72000,Apricot=120000}
 for _,category in {'Bushes','Saplings'} do
 	for _,crop in catalog.Order[category] do
 		local prices=assert(config.FarmPerennialPrices[crop.Id])
@@ -23,6 +24,13 @@ for _,category in {'Bushes','Saplings'} do
 			local first=crop.UnitPrice*crop.Yield
 			assert(crop.UnlockPrice==expected[1] and crop.Price==expected[2],crop.Id)
 			assert(first<crop.Price and 2*first>crop.Price,'Second harvest pays back planting: '..crop.Id)
+		end
+		if category=='Saplings' then
+			local first=crop.UnitPrice*crop.Yield
+			assert(crop.Price>2*first,'Trees need at least three harvests: '..crop.Id)
+			if earlyTreePrices[crop.Id] then
+				assert(crop.Price==earlyTreePrices[crop.Id] and crop.Price<=3*first,'Third harvest pays back: '..crop.Id)
+			end
 		end
 	end
 end

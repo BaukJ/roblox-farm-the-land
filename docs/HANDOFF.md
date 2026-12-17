@@ -1,3 +1,9 @@
+## 17 December 2026 - Set minimum tree payback to three harvests
+
+Apple, Pear and Apricot now cost 12,000, 72,000 and 120,000 to plant. All trees require at least three base harvests to recover planting cost, excluding the one-time unlock. Orange and later trees retain their prices. Unlocks and sale prices are unchanged.
+
+Farm and Core suites and a place build pass. Studio Edit contains the three updated prices. Existing local map edits were preserved. No publication or Play-mode verification was performed.
+
 ## 17 December 2026 - Adjust early bush planting costs
 
 Blueberry unlocks for 1,000 and costs 400 to plant. Raspberry, Boysenberry, Blackberry and Gooseberry planting costs are 1,200, 2,200, 8,000 and 16,000. These five recover their planting cost on the second base harvest. Later bushes retain their longer payback periods. Unlocks and sale prices otherwise stay unchanged.
