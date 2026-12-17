@@ -13414,11 +13414,14 @@ function Farms.Buy(p,id)
 	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
 	if space(p)&lt;1 then return &quot;Your Bag is full.&quot; end
 	cash.Value=Catalog.Round(cash.Value-price)
-	bunch(p,&quot;Seed&quot;,id).Value+=1
+	local stock=bunch(p,&quot;Seed&quot;,id)
+	local first=stock.Value==0
+	stock.Value+=1
 	Quests.Record(p,&quot;BuySeed&quot;,nil,1)
 	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
 	logTutorial(p,runtime.Data)
 	setState(p,runtime)
+	if first then Farms.Equip(p,&quot;Seed:&quot;..id,true) end
 	local item=crop.Category==&quot;Grains&quot; and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
 	return &quot;Bought 1 &quot;..item..&quot;.&quot;,tutorialPurchase
 end
@@ -13426,6 +13429,7 @@ end
 local function buyCan(p,key,discount,trade)
 	local can=cans[key]
 	if not active[p] or not can or not can.Gems then return false end
+	local first=(p:GetAttribute(key) or 0)==0
 	if trade then
 		local stock=bunch(p,&quot;Produce&quot;,trade.Crop)
 		if not stock or stock.Value&lt;trade.Count then return false,&quot;You need more &quot;..Catalog.Crops[trade.Crop].Produce..&quot;.&quot; end
@@ -13438,6 +13442,7 @@ local function buyCan(p,key,discount,trade)
 		if not paid then return false,message end
 	end
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+can.Uses)
+	if first then Farms.Equip(p,key,true) end
 	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return true,&quot;Bought 1 &quot;..can.Name..&quot;.&quot;
 end
@@ -13455,7 +13460,9 @@ function Farms.BuyClearingTool(p,key)
 	if space(p)&lt;1 then return &quot;Your Bag is full.&quot; end
 	local paid,message=Economy.SpendGems(p,tool.Gems)
 	if not paid then return message end
+	local first=(p:GetAttribute(key) or 0)==0
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+tool.Uses)
+	if first then Farms.Equip(p,key,true) end
 	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return &quot;Bought 1 &quot;..tool.Name..&quot;.&quot;
 end
@@ -14790,6 +14797,20 @@ function Farms.Rebirth(p,doubleTokens)
 end
 
 return Farms
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">PurchaseEquip</string><ProtectedString name="Source">-- Equip a supply only when a successful purchase changes its carried count from zero.
+local Drinks=require(script.Parent.DrinkTools)
+local PurchaseEquip={}
+
+function PurchaseEquip.Run(player,attribute,tool, purchase,...)
+	local before=player:GetAttribute(attribute) or 0
+	local results=table.pack(purchase(player,...))
+	if before==0 and (player:GetAttribute(attribute) or 0)&gt;0 then
+		Drinks.Equip(player,tool)
+	end
+	return table.unpack(results,1,results.n)
+end
+
+return PurchaseEquip
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmView</string><ProtectedString name="Source">-- Admin Farm view: real, fresh-planted plots for every crop, north of the farms (see FarmViewLayout).
 -- The plots live in the admin&apos;s own farm folder, so planting, watering and harvesting work as usual.
 local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
@@ -17122,13 +17143,21 @@ function Service.Buy(player,id)
 	busy[player]=true
 	player:SetAttribute(&quot;CandyCanes&quot;,balance-entry.Price)
 	local crop=Catalog.Item(id)
+	local first
 	if crop then
+		first=player.FarmBag[id].Value==0
 		player.FarmBag[id].Value+=1
 	elseif id==&quot;SuperBoosts&quot; then
+		first=(player:GetAttribute(&quot;SuperBoosts&quot;) or 0)==0
 		player:SetAttribute(&quot;SuperBoosts&quot;,(player:GetAttribute(&quot;SuperBoosts&quot;) or 0)+1)
 		Drinks.Sync(player)
 	else
+		first=(player:GetAttribute(id) or 0)==0
 		player:SetAttribute(id,(player:GetAttribute(id) or 0)+Config.FarmWateringCans[id].Uses)
+	end
+	if first then
+		if id==&quot;SuperBoosts&quot; then Drinks.Equip(player,&quot;SuperBoostTool&quot;)
+		elseif not crop or Catalog.Plantable(id) then require(script.Parent.FarmService).Equip(player,id,true) end
 	end
 	player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
 	busy[player]=nil
@@ -21271,6 +21300,20 @@ local SecondBag=require(script.Parent.SecondBagService)
 local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
 local Drinks=require(script.Parent.DrinkTools)
+local PurchaseEquip=require(script.Parent.PurchaseEquip)
+-- The merchant uses the same first-purchase behavior as the item stall.
+local merchantCommerce=table.clone(Commerce)
+merchantCommerce.RequestBread=function(player,pedlar)
+ return PurchaseEquip.Run(player,&quot;Bread&quot;,&quot;BreadTool&quot;,Commerce.RequestBread,pedlar)
+end
+merchantCommerce.BuyWithGems=function(player,kind,amount)
+ if kind==&quot;PedlarEnergyDrink&quot; then
+  return PurchaseEquip.Run(player,&quot;EnergyDrinks&quot;,&quot;EnergyDrinkTool&quot;,Commerce.BuyWithGems,kind,amount)
+ elseif kind==&quot;PedlarTeleportCrystal&quot; then
+  return PurchaseEquip.Run(player,&quot;TeleportCrystals&quot;,&quot;TeleportCrystalTool&quot;,Commerce.BuyWithGems,kind,amount)
+ end
+ return Commerce.BuyWithGems(player,kind,amount)
+end
 local Snowballs=require(script.Parent.SnowballService)
 local Torches=require(script.Parent.TorchesService)
 local Positions=require(script.Parent.PlayerPosition)
@@ -21547,18 +21590,18 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;GemPack&quot; then message=Commerce.RequestGemPack(player,id)
  elseif category==&quot;SpecialPickaxe&quot; then message=Commerce.RequestPickaxe(player,id)
  elseif category==&quot;SmallCoinChest&quot; or category==&quot;LargeCoinChest&quot; then message=Commerce.RequestCoinChest(player,category)
- elseif category==&quot;TeleportCrystal&quot; or category==&quot;TeleportCrystalPack&quot; then message=Commerce.RequestOrb(player,category)
+ elseif category==&quot;TeleportCrystal&quot; or category==&quot;TeleportCrystalPack&quot; then message=PurchaseEquip.Run(player,&quot;TeleportCrystals&quot;,&quot;TeleportCrystalTool&quot;,Commerce.RequestOrb,category)
  elseif category==&quot;OreDropOff&quot; then
   local bought;bought,message=Shop.BuyOreDropOff(player)
   if bought then task.spawn(Profiles.Save,player,false) end
  elseif category==&quot;DoubleShelves&quot; then message=Commerce.RequestShelves(player)
- elseif category==&quot;Torch&quot; then message=Torches.Buy(player)
+ elseif category==&quot;Torch&quot; then message=PurchaseEquip.Run(player,&quot;Torches&quot;,&quot;TorchTool&quot;,Torches.Buy)
  elseif category==&quot;UseTorch&quot; then message=Torches.Place(player)
  elseif category==&quot;EquipSpanner&quot; then message=Drinks.Equip(player,&quot;SpannerTool&quot;)
  elseif category==&quot;EquipTorch&quot; then message=Drinks.Equip(player,&quot;TorchTool&quot;)
- elseif category==&quot;Bread&quot; then message=Commerce.RequestBread(player,false)
- elseif category==&quot;Cake&quot; then message=Commerce.RequestCake(player)
- elseif category==&quot;EnergyDrink&quot; then message=Commerce.RequestDrink(player)
+ elseif category==&quot;Bread&quot; then message=merchantCommerce.RequestBread(player,false)
+ elseif category==&quot;Cake&quot; then message=PurchaseEquip.Run(player,&quot;Cake&quot;,&quot;CakeTool&quot;,Commerce.RequestCake)
+ elseif category==&quot;EnergyDrink&quot; then message=PurchaseEquip.Run(player,&quot;EnergyDrinks&quot;,&quot;EnergyDrinkTool&quot;,Commerce.RequestDrink)
  elseif category==&quot;UseTeleportCrystal&quot; then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category==&quot;EquipTeleportCrystal&quot; then message=Drinks.Equip(player,&quot;TeleportCrystalTool&quot;)
  elseif category==&quot;UseBread&quot; then message=Commerce.UseBread(player)
@@ -21681,7 +21724,7 @@ SecondBag.Start()
 
 Positions.Start()
 if dailyEnabled then Daily.Start() end
-Quests.Start();Merchants.Start(Commerce,Farm)
+Quests.Start();Merchants.Start(merchantCommerce,Farm)
 -- Retry completed tutorials whose reward is waiting for a free bag slot.
 task.spawn(function()
  while task.wait(1) do

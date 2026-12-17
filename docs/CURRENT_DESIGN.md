@@ -529,3 +529,6 @@ The Buy and Sell stalls stand closer to the central octagon. Farm entrance board
 ## Silo item spawns (14 December 2026)
 
 Each of the eight farm silos is a world item spawn point. Each point independently averages one random item every two hours, holds at most two unclaimed items, and starts with a random first delay. Together the eight points have about an 86% chance of an arrival in the first 30 minutes. The pool contains Watering Can, Large Watering Can, Copper Bloom, Frostglass, Jade Lotus, or one gem pickup worth 10 Gems. A spawned can has 3–5 uses remaining. Items appear at random positions across the silo floor, float just above it and move gently. The claim prompt sits beside the item. Claiming requires an available Bag slot for a can. The server saves rewards and tells the player what they received. The core scheduler is generic: each point supplies an ID, item list, average interval and capacity; its attachment's parent floor defines the spawn area; a game supplies its visuals and reward handling.
+## First purchase equipping
+
+Buying a seed, watering can, clearing tool or usable supply equips it when the player has none of that item left. Buying more of an item already carried leaves the held tool alone. Once the last copy or use is spent, buying it again equips it again. Produce that cannot be planted stays in the bag.

@@ -961,11 +961,14 @@ function Farms.Buy(p,id)
 	if cash.Value<price then return "You need more coins." end
 	if space(p)<1 then return "Your Bag is full." end
 	cash.Value=Catalog.Round(cash.Value-price)
-	bunch(p,"Seed",id).Value+=1
+	local stock=bunch(p,"Seed",id)
+	local first=stock.Value==0
+	stock.Value+=1
 	Quests.Record(p,"BuySeed",nil,1)
 	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
 	logTutorial(p,runtime.Data)
 	setState(p,runtime)
+	if first then Farms.Equip(p,"Seed:"..id,true) end
 	local item=crop.Category=="Grains" and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
 	return "Bought 1 "..item..".",tutorialPurchase
 end
@@ -973,6 +976,7 @@ end
 local function buyCan(p,key,discount,trade)
 	local can=cans[key]
 	if not active[p] or not can or not can.Gems then return false end
+	local first=(p:GetAttribute(key) or 0)==0
 	if trade then
 		local stock=bunch(p,"Produce",trade.Crop)
 		if not stock or stock.Value<trade.Count then return false,"You need more "..Catalog.Crops[trade.Crop].Produce.."." end
@@ -985,6 +989,7 @@ local function buyCan(p,key,discount,trade)
 		if not paid then return false,message end
 	end
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+can.Uses)
+	if first then Farms.Equip(p,key,true) end
 	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return true,"Bought 1 "..can.Name.."."
 end
@@ -1002,7 +1007,9 @@ function Farms.BuyClearingTool(p,key)
 	if space(p)<1 then return "Your Bag is full." end
 	local paid,message=Economy.SpendGems(p,tool.Gems)
 	if not paid then return message end
+	local first=(p:GetAttribute(key) or 0)==0
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+tool.Uses)
+	if first then Farms.Equip(p,key,true) end
 	task.defer(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return "Bought 1 "..tool.Name.."."
 end

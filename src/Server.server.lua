@@ -20,6 +20,20 @@ local SecondBag=require(script.Parent.SecondBagService)
 local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
 local Drinks=require(script.Parent.DrinkTools)
+local PurchaseEquip=require(script.Parent.PurchaseEquip)
+-- The merchant uses the same first-purchase behavior as the item stall.
+local merchantCommerce=table.clone(Commerce)
+merchantCommerce.RequestBread=function(player,pedlar)
+ return PurchaseEquip.Run(player,"Bread","BreadTool",Commerce.RequestBread,pedlar)
+end
+merchantCommerce.BuyWithGems=function(player,kind,amount)
+ if kind=="PedlarEnergyDrink" then
+  return PurchaseEquip.Run(player,"EnergyDrinks","EnergyDrinkTool",Commerce.BuyWithGems,kind,amount)
+ elseif kind=="PedlarTeleportCrystal" then
+  return PurchaseEquip.Run(player,"TeleportCrystals","TeleportCrystalTool",Commerce.BuyWithGems,kind,amount)
+ end
+ return Commerce.BuyWithGems(player,kind,amount)
+end
 local Snowballs=require(script.Parent.SnowballService)
 local Torches=require(script.Parent.TorchesService)
 local Positions=require(script.Parent.PlayerPosition)
@@ -296,18 +310,18 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="GemPack" then message=Commerce.RequestGemPack(player,id)
  elseif category=="SpecialPickaxe" then message=Commerce.RequestPickaxe(player,id)
  elseif category=="SmallCoinChest" or category=="LargeCoinChest" then message=Commerce.RequestCoinChest(player,category)
- elseif category=="TeleportCrystal" or category=="TeleportCrystalPack" then message=Commerce.RequestOrb(player,category)
+ elseif category=="TeleportCrystal" or category=="TeleportCrystalPack" then message=PurchaseEquip.Run(player,"TeleportCrystals","TeleportCrystalTool",Commerce.RequestOrb,category)
  elseif category=="OreDropOff" then
   local bought;bought,message=Shop.BuyOreDropOff(player)
   if bought then task.spawn(Profiles.Save,player,false) end
  elseif category=="DoubleShelves" then message=Commerce.RequestShelves(player)
- elseif category=="Torch" then message=Torches.Buy(player)
+ elseif category=="Torch" then message=PurchaseEquip.Run(player,"Torches","TorchTool",Torches.Buy)
  elseif category=="UseTorch" then message=Torches.Place(player)
  elseif category=="EquipSpanner" then message=Drinks.Equip(player,"SpannerTool")
  elseif category=="EquipTorch" then message=Drinks.Equip(player,"TorchTool")
- elseif category=="Bread" then message=Commerce.RequestBread(player,false)
- elseif category=="Cake" then message=Commerce.RequestCake(player)
- elseif category=="EnergyDrink" then message=Commerce.RequestDrink(player)
+ elseif category=="Bread" then message=merchantCommerce.RequestBread(player,false)
+ elseif category=="Cake" then message=PurchaseEquip.Run(player,"Cake","CakeTool",Commerce.RequestCake)
+ elseif category=="EnergyDrink" then message=PurchaseEquip.Run(player,"EnergyDrinks","EnergyDrinkTool",Commerce.RequestDrink)
  elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
  elseif category=="UseBread" then message=Commerce.UseBread(player)
@@ -430,7 +444,7 @@ SecondBag.Start()
 
 Positions.Start()
 if dailyEnabled then Daily.Start() end
-Quests.Start();Merchants.Start(Commerce,Farm)
+Quests.Start();Merchants.Start(merchantCommerce,Farm)
 -- Retry completed tutorials whose reward is waiting for a free bag slot.
 task.spawn(function()
  while task.wait(1) do

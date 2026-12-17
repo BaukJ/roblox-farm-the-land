@@ -135,13 +135,21 @@ function Service.Buy(player,id)
 	busy[player]=true
 	player:SetAttribute("CandyCanes",balance-entry.Price)
 	local crop=Catalog.Item(id)
+	local first
 	if crop then
+		first=player.FarmBag[id].Value==0
 		player.FarmBag[id].Value+=1
 	elseif id=="SuperBoosts" then
+		first=(player:GetAttribute("SuperBoosts") or 0)==0
 		player:SetAttribute("SuperBoosts",(player:GetAttribute("SuperBoosts") or 0)+1)
 		Drinks.Sync(player)
 	else
+		first=(player:GetAttribute(id) or 0)==0
 		player:SetAttribute(id,(player:GetAttribute(id) or 0)+Config.FarmWateringCans[id].Uses)
+	end
+	if first then
+		if id=="SuperBoosts" then Drinks.Equip(player,"SuperBoostTool")
+		elseif not crop or Catalog.Plantable(id) then require(script.Parent.FarmService).Equip(player,id,true) end
 	end
 	player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
 	busy[player]=nil
