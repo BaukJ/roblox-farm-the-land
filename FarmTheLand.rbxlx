@@ -1062,7 +1062,7 @@ local farm={
   Moonberry={Buy=1.88e15,Plant=6.49e11,Sell=4.76e10,LegacySell=5417965754103},
   Emberberry={Buy=2.93e16,Plant=5.48e12,Sell=4.02e11,LegacySell=16001769242463},
   -- Trees
-  Apple={Buy=8440,Plant=12000,Sell=1420,LegacySell=55567},
+  Apple={Buy=20000,Plant=12000,Sell=1420,LegacySell=55567},
   Pear={Buy=193000,Plant=72000,Sell=8860,LegacySell=104924},
   Apricot={Buy=373000,Plant=120000,Sell=14900,LegacySell=515014},
   Orange={Buy=2.62e6,Plant=524000,Sell=45200,LegacySell=1616114},

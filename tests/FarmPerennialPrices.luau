@@ -6,6 +6,7 @@ local env=setmetatable(table.clone(roblox),{__index=getfenv()})
 env.script={Parent={FindFirstChild=function(_,name) return name=='FarmCatalog' and module or nil end}}
 env.require=function(target) if target==module then return catalog end return require(target) end
 local config=setfenv(assert(loadstring(sourcePath.ConfigText(),'=FarmConfig')),env)()
+assert(catalog.Crops.Apple.UnlockPrice==20000 and catalog.Crops.Apple.Price==12000)
 
 local earlyBushPrices={Blueberry={1000,400},Raspberry={2670,1200},Boysenberry={4740,2200},
 	Blackberry={28200,8000},Gooseberry={53100,16000}}
@@ -26,6 +27,7 @@ for _,category in {'Bushes','Saplings'} do
 			assert(first<crop.Price and 2*first>crop.Price,'Second harvest pays back planting: '..crop.Id)
 		end
 		if category=='Saplings' then
+			assert(crop.UnlockPrice>=crop.Price,'Tree unlock must cover planting price: '..crop.Id)
 			local first=crop.UnitPrice*crop.Yield
 			assert(crop.Price>2*first,'Trees need at least three harvests: '..crop.Id)
 			if earlyTreePrices[crop.Id] then
