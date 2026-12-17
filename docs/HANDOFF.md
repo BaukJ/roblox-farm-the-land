@@ -1,3 +1,9 @@
+## 17 December 2026 - Flatten plot purchase prices
+
+The approved tile curve starts at 50, 200 and 1,000 coins for levels 0–2 and reaches 30 billion at level 19. Grain prices and grow-level requirements remain unchanged. Players can expand faster than they buy seeds.
+
+Farm and Core suites and a place build pass. Studio Edit contains the new plot prices. Existing local map edits were preserved. Nothing was published.
+
 ## 17 December 2026 - Set minimum tree payback to three harvests
 
 Apple, Pear and Apricot now cost 12,000, 72,000 and 120,000 to plant. All trees require at least three base harvests to recover planting cost, excluding the one-time unlock. Orange and later trees retain their prices. Unlocks and sale prices are unchanged.

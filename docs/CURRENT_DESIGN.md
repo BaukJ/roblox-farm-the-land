@@ -98,9 +98,9 @@ The Food submenu shows item details: Bread has one use and grants 1.5× energy r
 
 Each crop has a configured minimum and maximum plot level for planting. Terraces1–20 display as levels0–19. Bushes and saplings allow levels0–19. The grain ranges are: Wheat through Rice0–19; Millet1–19; Corn2–19; Sorghum3–19; Teff, Quinoa and Amaranth4–19; Golden corn8–9; Sun rice8–19; Moon millet9–19; Crimson Spelt10–19; Opal Sorghum12–19; Dragon Amaranth15–19. Candy crops use their crop category's range. Planting an existing crop is unaffected; trying to plant it beyond its range gives its valid level range.
 
-## Farm plot purchase prices (8 December 2026)
+## Farm plot purchase prices (17 December 2026)
 
-The first level 0 tile costs 100 coins and the first level 1 tile costs 500. Terrace bases then follow the price table in `FarmPlots.PriceBases`, reaching 500,000 at level 4, 250 million at level 8 and 1.25 trillion at level 12. Later tiles on a level become progressively more expensive, rising by up to 3.25% per tile. Wide levels use half their previous increase as well. Plot prices cap at 1e33, the Farm wallet limit.
+The first level 0 tile costs 50 coins and the first level 1 tile costs 200. Terrace bases then follow the price table in `FarmPlots.PriceBases`, reaching 50,000 at level 4, 2 million at level 8 and 200 million at level 12. Later tiles on a level become progressively more expensive, rising by up to 3.25% per tile. Wide levels use half their previous increase as well. Plot prices cap at 1e33, the Farm wallet limit. Players can expand ahead of their grain purchases.
 
 ## Central market octagon (8 December 2026)
 
