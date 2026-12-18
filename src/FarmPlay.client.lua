@@ -625,13 +625,8 @@ end)
 local showCelebration,makeRoom,celebrated=false,false,false
 local claimAfter=0
 local modalOwned=false
-local goalSignals={Barley="FarmBarleyPlantSequence",Plot="FarmPlotBuySequence"}
-local chosenGoal,goalStart
 local function chooseGoal(goal)
-	if player:GetAttribute("FarmTutorial")~=Tutorial.Complete or player:GetAttribute("FarmTutorialReward") then return end
-	chosenGoal=goal
-	goalStart=player:GetAttribute(goalSignals[goal]) or 0
-	Shared.ShopRequest:FireServer("FarmTutorialDismiss")
+	Shared.ShopRequest:FireServer("FarmTutorialSelectGoal",goal)
 end
 local function barleyPrice()
 	return Catalog.BuyPrice(Catalog.Crops.Barley,player:GetAttribute(Catalog.BuyStallAttribute))
@@ -764,11 +759,15 @@ local function updateCompletion()
 	local reward=player:GetAttribute("FarmTutorialReward")
 	local ready=(player:GetAttribute("FarmTutorialCoins") or 0)==0
 	local plotPrice=player:GetAttribute("FarmPlotPrice")
-	barleyGoal.Visible=ready and not reward
-	plotGoal.Visible=barleyGoal.Visible and plotPrice~=nil
-	barleyGoal.Text="Try Barley\n"..Catalog.FormatCoins(barleyPrice()).." coins"
+	local barleyDone=player:GetAttribute("FarmTutorialBarleyDone")
+	local plotDone=player:GetAttribute("FarmTutorialPlotDone")
+	barleyGoal.Visible=ready and not reward and not barleyDone
+	plotGoal.Visible=ready and not reward and plotPrice~=nil and not plotDone
+	barleyGoal.Position=UDim2.fromOffset(plotGoal.Visible and 24 or 130,273)
+	plotGoal.Position=UDim2.fromOffset(barleyGoal.Visible and 236 or 130,273)
+	barleyGoal.Text="Buy Barley\n"..Catalog.FormatCoins(barleyPrice()).." coins"
 	plotGoal.Text=plotPrice and "Expand your farm\n"..Catalog.FormatCoins(plotPrice).." coins" or ""
-	note.Text=barleyGoal.Visible and "Choose your next goal" or (reward and bagFull() and "Free one Bag space for your Watering Can." or "")
+	note.Text=(barleyGoal.Visible or plotGoal.Visible) and "Choose your next goal" or (reward and bagFull() and "Free one Bag space for your Watering Can." or "")
 	claimButton.Text=reward and (bagFull() and "Make room" or "Claim Watering Can") or "Finish"
 	claimButton.Active=ready
 	completion.Gui.Enabled=showCelebration
@@ -809,6 +808,8 @@ coinCard.Gui.DisplayOrder=125
 local function updateCoins()
 	local amount=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialCoins") or 0
 	coinShown=amount~=nil and amount>0 and not tutorialBlocked()
+	local prize=player:GetAttribute("FarmTutorialGoalPrize")
+	coinCard.Title.Text=prize and "Congratulations!" or "Coin reward"
 	coinCard.Message.Text="+"..tostring(amount or 0).." coins"
 	coinCard.Gui.Enabled=coinShown
 end
@@ -896,25 +897,23 @@ local goalPanel=panel(goalGui,"Goal","18282C",12,52,278,48,9)
 goalPanel.BackgroundTransparency=.12
 local goalText=UI.Text(goalPanel,"",UDim2.new(1,-57,1,0),UDim2.fromOffset(12,0),15)
 goalText.TextXAlignment=Enum.TextXAlignment.Left
-local cancelGoal=UI.Button(goalPanel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-44,0,4),function() chosenGoal=nil end)
+local cancelGoal=UI.Button(goalPanel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-44,0,4),function()
+	Shared.ShopRequest:FireServer("FarmTutorialCancelGoal")
+end)
 cancelGoal.Name="DismissGoal"
 cancelGoal.TextSize=22
 
 local function nextGoal(own,root)
 	local shop,goal,buyingBarley
-	if chosenGoal and (not player:GetAttribute("ProfileReady") or player:GetAttribute("FarmTutorial")~=Tutorial.Complete
-		or (player:GetAttribute(goalSignals[chosenGoal]) or 0)>goalStart) then
-		chosenGoal=nil
-	end
-	local visible=chosenGoal~=nil and not player:GetAttribute("FarmTutorialCompletion") and not blocked()
+	local chosenGoal=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialGoal") or nil
+	local visible=chosenGoal~=nil and not blocked()
 	goalGui.Enabled=visible
-	if chosenGoal and not player:GetAttribute("FarmTutorialCompletion") then
+	if chosenGoal then
 		local cash=player.leaderstats.Cash.Value
 		if chosenGoal=="Plot" then
 			local price=player:GetAttribute("FarmPlotPrice")
 			if not price then
-				chosenGoal=nil
-				goalGui.Enabled=false
+				goalText.Text="All plots owned"
 			elseif cash<price then
 				goalText.Text="Earn "..Catalog.FormatCoins(price-cash).." more coins to buy a plot"
 			else
@@ -922,14 +921,8 @@ local function nextGoal(own,root)
 				if visible and own and root then goal=rightmostExpansionPlot(own) end
 			end
 		else
-			local bag=player:FindFirstChild("FarmBag")
-			local seeds=bag and bag:FindFirstChild("Seed:Barley")
-			local produce=bag and bag:FindFirstChild("Produce:Barley")
 			local price=barleyPrice()
-			if (seeds and seeds.Value>0) or (produce and produce.Value>0) then
-				goalText.Text="Equip and plant Barley on your farm"
-				if visible and own and root then goal=tutorialPlot(own,Tutorial.Plant,root.Position) end
-			elseif cash<price then
+			if cash<price then
 				goalText.Text="Earn "..Catalog.FormatCoins(price-cash).." more coins for Barley"
 			elseif bagFull() then
 				goalText.Text="Make room in your Bag for Barley"

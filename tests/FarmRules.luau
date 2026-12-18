@@ -95,6 +95,29 @@ assert(not Tutorial.RewardReady(data))
 data.TutorialRewardClaimed=true
 assert(Tutorial.DismissCompletion(data) and not Tutorial.CompletionVisible(data))
 assert(not Tutorial.DismissCompletion(data),"completion closes once")
+for _,firstGoal in {"Plot","Barley"} do
+	local nextGoal=firstGoal=="Plot" and "Barley" or "Plot"
+	local price={Plot=30,Barley=40}
+	local progress={Tutorial=Tutorial.Complete,TutorialVersion=Tutorial.Version,
+		TutorialCompletionPending=true,TutorialRewardClaimed=true}
+	assert(not Tutorial.SelectGoal(progress,{}) and not Tutorial.SelectGoal(progress,"Wheat"))
+	assert(Tutorial.SelectGoal(progress,firstGoal) and not Tutorial.CompletionVisible(progress))
+	assert(not Tutorial.CompleteGoal(progress,nextGoal) and not Tutorial.CoinReward(progress))
+	assert(Tutorial.CancelGoal(progress) and Tutorial.CompletionVisible(progress))
+	assert(Tutorial.SelectGoal(progress,firstGoal))
+	Tutorial.Restore(progress,0,0)
+	assert(Tutorial.CompleteGoal(progress,firstGoal) and not Tutorial.CompleteGoal(progress,firstGoal))
+	Tutorial.Restore(progress,0,0)
+	assert(Tutorial.CompletionVisible(progress) and not Tutorial.DismissCompletion(progress))
+	assert(not Tutorial.SelectGoal(progress,nextGoal) and Tutorial.CoinReward(progress)==10)
+	local wallet=60-price[firstGoal]+Tutorial.ClaimCoins(progress)
+	assert(wallet==price[nextGoal] and not Tutorial.ClaimCoins(progress))
+	local finished=table.clone(progress)
+	assert(Tutorial.DismissCompletion(finished) and not Tutorial.SelectGoal(finished,nextGoal))
+	assert(not Tutorial.SelectGoal(progress,firstGoal) and Tutorial.SelectGoal(progress,nextGoal))
+	assert(Tutorial.CompleteGoal(progress,nextGoal) and Tutorial.ClaimCoins(progress)==10)
+	assert(not Tutorial.SelectGoal(progress,nextGoal) and Tutorial.DismissCompletion(progress))
+end
 local legacyComplete={Tutorial=5,Crops={}}
 Tutorial.Restore(legacyComplete,0,0)
 assert(Tutorial.Step(legacyComplete)==Tutorial.Complete and not Tutorial.RewardReady(legacyComplete))

@@ -4,6 +4,8 @@ local Tutorial={
 	Version=4,
 }
 local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=20}
+local goals={Barley="TutorialBarleyDone",Plot="TutorialPlotDone"}
+local goalReward=10
 
 -- Convert older tutorial steps without removing crops or replaying completed rewards.
 function Tutorial.Restore(data,seeds,wheat)
@@ -60,6 +62,8 @@ function Tutorial.Restore(data,seeds,wheat)
 	else
 		data.TutorialCompletionPending=data.TutorialCompletionPending==true
 	end
+	if not goals[data.TutorialGoal] or data[goals[data.TutorialGoal]]==true then data.TutorialGoal=nil end
+	if not goals[data.TutorialGoalPrize] or data[goals[data.TutorialGoalPrize]]==true then data.TutorialGoalPrize=nil end
 end
 
 function Tutorial.Step(data)
@@ -121,9 +125,14 @@ function Tutorial.Sold(data,id,remaining,amount)
 	return true
 end
 function Tutorial.CoinReward(data)
-	return rewards[Tutorial.Step(data)]
+	return rewards[Tutorial.Step(data)] or (data.TutorialGoalPrize and goalReward)
 end
 function Tutorial.ClaimCoins(data)
+	if data.TutorialGoalPrize then
+		data[goals[data.TutorialGoalPrize]]=true
+		data.TutorialGoalPrize=nil
+		return goalReward
+	end
 	local step=Tutorial.Step(data)
 	local amount=rewards[step]
 	if not amount then return nil end
@@ -135,11 +144,31 @@ function Tutorial.RewardReady(data)
 	return data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
 end
 function Tutorial.CompletionVisible(data)
-	return data.TutorialCompletionPending==true and not data.TutorialSkipped
+	return data.TutorialCompletionPending==true and not data.TutorialSkipped and data.TutorialGoal==nil
 end
 function Tutorial.DismissCompletion(data)
-	if not Tutorial.CompletionVisible(data) or data.Tutorial~=Tutorial.Complete or not data.TutorialRewardClaimed then return false end
+	if not Tutorial.CompletionVisible(data) or data.Tutorial~=Tutorial.Complete or not data.TutorialRewardClaimed or data.TutorialGoalPrize then return false end
 	data.TutorialCompletionPending=false
+	return true
+end
+
+function Tutorial.SelectGoal(data,goal)
+	if type(goal)~="string" or not goals[goal] or data[goals[goal]]==true then return false end
+	if not Tutorial.CompletionVisible(data) or data.Tutorial~=Tutorial.Complete or not data.TutorialRewardClaimed or data.TutorialGoalPrize then return false end
+	data.TutorialGoal=goal
+	return true
+end
+
+function Tutorial.CancelGoal(data)
+	if not data.TutorialGoal then return false end
+	data.TutorialGoal=nil
+	return true
+end
+
+function Tutorial.CompleteGoal(data,goal)
+	if data.TutorialGoal~=goal then return false end
+	data.TutorialGoal=nil
+	data.TutorialGoalPrize=goal
 	return true
 end
 return Tutorial

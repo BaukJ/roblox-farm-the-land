@@ -252,6 +252,10 @@ setState=function(p, runtime)
 	p:SetAttribute("FarmWelcomeSeen",data.WelcomeSeen==true)
 	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
 	p:SetAttribute("FarmTutorialCompletion",Tutorial.CompletionVisible(data))
+	p:SetAttribute("FarmTutorialGoal",data.TutorialGoal)
+	p:SetAttribute("FarmTutorialGoalPrize",data.TutorialGoalPrize)
+	p:SetAttribute("FarmTutorialBarleyDone",data.TutorialBarleyDone==true)
+	p:SetAttribute("FarmTutorialPlotDone",data.TutorialPlotDone==true)
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	local activeGate=data.EntranceGate or ""
 	if p:GetAttribute("FarmEntranceGate")~=activeGate then p:SetAttribute("FarmEntranceGate",activeGate) end
@@ -1057,10 +1061,12 @@ function Farms.Buy(p,id)
 	local first=stock.Value==0
 	stock.Value+=1
 	Quests.Record(p,"BuySeed",nil,1)
-	local tutorialPurchase=Tutorial.Bought(runtime.Data,id)
+	local goalComplete=id=="Barley" and Tutorial.CompleteGoal(runtime.Data,"Barley")
+	local tutorialPurchase=Tutorial.Bought(runtime.Data,id) or goalComplete
 	logTutorial(p,runtime.Data)
 	setState(p,runtime)
 	if first then Farms.Equip(p,"Seed:"..id,true) end
+	if goalComplete then task.spawn(require(script.Parent.ProfileStore).Save,p,false) end
 	local item=crop.Category=="Grains" and crop.Name:sub(1,1):lower()..crop.Name:sub(2) or crop.Name
 	return "Bought 1 "..item..".",tutorialPurchase
 end
@@ -1369,10 +1375,7 @@ function Farms.Plant(p,targetId)
 	Quests.Record(p,"Plant",nil,1)
 	Tutorial.Planted(data,kind,entry)
 	logTutorial(p,data)
-	if crop.Id=="Barley" then
-		FarmAnalytics.MarkTutorialCheckpoint(p,data,"BarleyPlanted")
-		p:SetAttribute("FarmBarleyPlantSequence",(p:GetAttribute("FarmBarleyPlantSequence") or 0)+1)
-	end
+	if crop.Id=="Barley" then FarmAnalytics.MarkTutorialCheckpoint(p,data,"BarleyPlanted") end
 	setState(p,runtime)
 end
 
@@ -1433,12 +1436,13 @@ function Farms.Plot(p,targetId)
 	if cash.Value<price then return "You need more coins." end
 	cash.Value-=price
 	data.ExtraPlots[tostring(id)]=true
+	local goalComplete=not runtime.RockAt[id] and Tutorial.CompleteGoal(data,"Plot")
 	paint(runtime,id,"Dirt")
 	refreshFrontier(runtime)
 	setState(p,runtime)
 	Quests.Record(p,"BuyPlot",nil,1)
 	FarmAnalytics.MarkTutorialCheckpoint(p,data,"PlotBought")
-	p:SetAttribute("FarmPlotBuySequence",(p:GetAttribute("FarmPlotBuySequence") or 0)+1)
+	if goalComplete then task.spawn(require(script.Parent.ProfileStore).Save,p,false) end
 end
 
 -- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
@@ -2382,6 +2386,7 @@ function Farms.CollectTutorialCoins(p)
 	local amount
 	require(script.Parent.ProfileStore).GrantReward(p,function()
 		if active[p]~=runtime then return false end
+		local finishingWheat=runtime.Data.Tutorial==Tutorial.CollectFinal
 		amount=Tutorial.ClaimCoins(runtime.Data)
 		if not amount then return false end
 		local cash=p.leaderstats.Cash
@@ -2391,13 +2396,27 @@ function Farms.CollectTutorialCoins(p)
 			p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+cans.WateringCanUses.Uses)
 			runtime.Data.TutorialRewardClaimed=true
 		end
-		if runtime.Data.Tutorial==Tutorial.Complete then refreshFrontier(runtime) end
+		if finishingWheat then refreshFrontier(runtime) end
 		logTutorial(p,runtime.Data)
 		setState(p,runtime)
 		p:SetAttribute("FarmTutorialCoinAmount",amount)
 		p:SetAttribute("FarmTutorialCoinSequence",(p:GetAttribute("FarmTutorialCoinSequence") or 0)+1)
 		return true
 	end)
+end
+
+function Farms.SelectTutorialGoal(p,goal)
+	local runtime=active[p]
+	if not runtime or (goal=="Plot" and not runtime.PlotPrice) or not Tutorial.SelectGoal(runtime.Data,goal) then return end
+	setState(p,runtime)
+	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+end
+
+function Farms.CancelTutorialGoal(p)
+	local runtime=active[p]
+	if not runtime or not Tutorial.CancelGoal(runtime.Data) then return end
+	setState(p,runtime)
+	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 end
 
 function Farms.WelcomeSeen(p)

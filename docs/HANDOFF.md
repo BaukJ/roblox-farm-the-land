@@ -1,3 +1,11 @@
+## 18 December 2026 - Three starter plots and two tutorial purchases
+
+New farms and rebirths start with the three center tiles in the front row. The two first-layer rocks sit in the back corners, outside the initial purchase frontier. The first plot costs 30 coins. Existing land and rock clears retain their saved IDs.
+
+After Wheat, Buy Barley and Expand your farm are optional goals in either order. The selected goal and a pending reward save with the farm. Each successful guided purchase offers 10 coins and returns to the remaining choice and Finish. The usual 60-coin Wheat finish plus both prizes pays for both purchases and leaves 10 coins.
+
+The place build, Farm and Core suites passed. Studio confirmed floor collision and a route to the first clear expansion tile on all eight farms, plus physical collision on the two corner rocks of the test farm. A Galaxy A06 landscape run completed land first, and a separate desktop run completed Barley first. Both collected two prizes and finished with 10 coins. Live rejoin and publication were outside these checks.
+
 ## 18 December 2026 - Tutorial funnel and optional first goals
 
 FarmTutorialV4 follows new players from Buy through the final coin collection. FarmFirstBarley and FarmFirstExpansion measure the two follow-up milestones independently. Collecting the final coins opens the plot frontier immediately. The funnel and frontier fix are in their own commit.
