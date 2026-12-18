@@ -342,7 +342,8 @@ for slot=1,8 do
 	table.insert(Config.ItemSpawnPoints.Points,{
 		SpawnPointId="FarmSilo"..slot,
 		Items=table.clone(spawnItems),
-		AverageSeconds=2*60*60,
+		AverageSeconds=60*60,
+		BootSpawnChance=.5,
 		Limit=2,
 	})
 end

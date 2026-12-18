@@ -1,5 +1,7 @@
 Changes to bring back to Mining Valley
 
+- Optional `BootSpawnChance` per item spawn point, from 0 to 1. Omitted values preserve the existing startup behaviour. Regular arrival timers remain independent of the startup roll. Shared-core change in `ItemSpawnRules` and `ItemSpawnService`.
+
 - Reduced shared wealth crown multipliers to 1.3× gold, 1.2× silver and 1.1× bronze, with matching leaderboard feedback (`src/core/Progression.lua`, `src/core/WealthLeaderboard.lua`). Keep as a shared-core change and backport only when requested.
 
 - Optional `RebirthUnlocks` on shared upgrade definitions. ShopService checks the next rank server-side, and Shop.client displays and disables rebirth-locked ranks. Farm the Land configures the schedule; other games retain current behavior unless they opt in. Keep this as a shared-core change and backport only when requested.
