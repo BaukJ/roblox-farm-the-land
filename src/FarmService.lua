@@ -325,7 +325,7 @@ local function legacyUnitPrice(data,crop)
 end
 
 local function logTutorial(p, data)
-	FarmAnalytics.SyncTutorial(p,data,data.Tutorial)
+	FarmAnalytics.SyncTutorial(p,data)
 end
 
 local function read(p)
@@ -343,7 +343,7 @@ local function read(p)
 	if type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	if not FarmerCropPriority.IsPreference(data.FarmerPreference) then data.FarmerPreference=FarmerCropPriority.DefaultPreference end
 	data.OnboardingFlags=type(data.OnboardingFlags)=="table" and data.OnboardingFlags or {}
-	data.OnboardingStep=Rules.Integer(data.OnboardingStep,12) and data.OnboardingStep or 0
+	data.OnboardingStep=Rules.Integer(data.OnboardingStep,13) and data.OnboardingStep or 0
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.WelcomeSeen = data.WelcomeSeen == true
 	data.Tokens = math.max(0,math.floor(tonumber(data.Tokens) or 0))
@@ -870,7 +870,7 @@ function Farms.Bind(p,folder,map)
 	end
 	Codec.SetPrivateSection(p,"FarmSave",data)
 	active[p]=runtime
-	FarmAnalytics.Bind(p,data,data.Tutorial)
+	FarmAnalytics.Bind(p,data)
 	applyGateVisual(runtime,"First")
 	applyGateVisual(runtime,"Second")
 	showRocks(runtime)
@@ -953,10 +953,10 @@ function Farms.Bind(p,folder,map)
 	p:SetAttribute("FarmSlot",folder.Name)
 	setState(p,runtime)
 	syncTips(p,data)
-	if p:GetAttribute("AdminEnabled")~=true and data.OnboardingFlags.FieldEntered~=true then
+	if data.OnboardingFlags.FarmTutorialV4==true and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true then
 		task.spawn(function()
-			while active[p]==runtime and p.Parent and data.OnboardingFlags.FieldEntered~=true do
-				local tile=p:GetAttribute("ProfileReady") and actionTile(runtime,p.Character)
+			while active[p]==runtime and p.Parent and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true do
+				local tile=data.Tutorial>=Tutorial.Plant and p:GetAttribute("ProfileReady") and actionTile(runtime,p.Character)
 				local plotId=tile and tonumber(tile.Name:match("^Plot (%d+)$"))
 				if plotId and Plots.Owns(data,plotId) then
 					if FarmAnalytics.MarkTutorialCheckpoint(p,data,"FieldEntered") then
@@ -1363,6 +1363,7 @@ function Farms.Plant(p,targetId)
 	Quests.Record(p,"Plant",nil,1)
 	Tutorial.Planted(data,kind,entry)
 	logTutorial(p,data)
+	if crop.Id=="Barley" then FarmAnalytics.MarkTutorialCheckpoint(p,data,"BarleyPlanted") end
 	setState(p,runtime)
 end
 
@@ -1427,6 +1428,7 @@ function Farms.Plot(p,targetId)
 	refreshFrontier(runtime)
 	setState(p,runtime)
 	Quests.Record(p,"BuyPlot",nil,1)
+	FarmAnalytics.MarkTutorialCheckpoint(p,data,"PlotBought")
 end
 
 -- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
@@ -2379,6 +2381,7 @@ function Farms.CollectTutorialCoins(p)
 			p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+cans.WateringCanUses.Uses)
 			runtime.Data.TutorialRewardClaimed=true
 		end
+		if runtime.Data.Tutorial==Tutorial.Complete then refreshFrontier(runtime) end
 		logTutorial(p,runtime.Data)
 		setState(p,runtime)
 		p:SetAttribute("FarmTutorialCoinAmount",amount)
@@ -2406,7 +2409,6 @@ function Farms.SkipTutorial(p)
 	if not runtime then return "No farm is available." end
 	if runtime.Data.Tutorial~=Tutorial.Complete then
 		runtime.Data.TutorialSkipped=true
-		FarmAnalytics.SkipTutorial(p)
 	end
 	refreshFrontier(runtime)
 	setState(p,runtime)

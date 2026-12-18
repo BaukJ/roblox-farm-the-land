@@ -2,7 +2,9 @@
 
 ## Farm the Land progression analytics
 
-Farm uses the **FarmTutorialShort** funnel for 10 checkpoints: **Joined Farm the Land → Walked onto field → Opened buy shop → Bought wheat seed → Planted wheat → Harvested wheat → Planted two wheat → Harvested two wheat → Replanted two wheat → Sold two wheat**. Field and shop actions are saved once with the farm profile. Tutorial progress is replayed on rejoin for funnel recovery. Historical Onboarding events remain available under their original funnel.
+**FarmTutorialV4** follows new players from profile readiness through opening Buy, buying Wheat and reaching their field. It measures the planting and harvest rounds, all three coin collections, and the first Wheat sale. The final step is collecting the coins after the sale. Entering the field counts after buying Wheat. A validated purchase or planting also proves the corresponding location was reached if its separate event was missed.
+
+**FarmFirstBarley** and **FarmFirstExpansion** each start at the final coin collection. One ends at the first successful Barley planting, the other at the first successful plot purchase. These can happen in either order. The profile keeps each reached milestone and last submitted step so work can continue after a rejoin. Existing players who started under the previous funnel keep their historical data in **FarmTutorialShort**. All three new funnels use the same new-player cohort.
 
 The **FarmGrainProgress**, **FarmGrainProgressLate**, **FarmBushProgress**, **FarmBushProgressLate**, **FarmTreeProgress**, **FarmTreeProgressLate**, and **FarmCandyProgress** journeys record each crop the player harvests for the first time after this instrumentation is published. The grain, bush and tree lists are split into early and late journeys because Roblox allows at most ten stages per journey. Existing profiles are recorded on their next harvest of each crop, marked **Already reached**; newly reached crops are marked **New**. Use Analytics → Journeys → Users to see crop milestones and churn by node. A crop journey records actual harvests; it does not infer that a player harvested earlier crops when they move directly to a later crop.
 
@@ -10,7 +12,7 @@ The **FarmRebirthProgression** journey has milestones at rebirths 1, 2, 3, 5, 10
 
 Successful Rebirth Shop purchases emit **Economy → Sink** events in the **RebirthTokens** currency, with the upgrade SKU, category, item and rank. Rebirth awards emit matching **Source** events. Review these in Analytics → Economy and break down by category, upgrade and rank.
 
-AnalyticsService sends from published game servers only; Studio play sessions do not produce dashboard events. Use updated live servers and fresh cohorts for evaluation. The Onboarding funnel is one-time per player, so returning players with saved progress replay their reached steps for funnel recovery. Journeys and custom events are server-authoritative and do not change gameplay or rewards.
+AnalyticsService sends from published game servers only. Studio play sessions do not produce dashboard events. Use updated live servers and fresh cohorts for evaluation. Journeys and custom events are server-authoritative and do not change gameplay or rewards.
 
 Start in [Creator Dashboard](https://create.roblox.com/dashboard/creations), select **Farm the Land** for the tracking above or Mining Valley for the inherited mining analytics below. Use Analytics for Engagement/Retention and Monetization for Overview, Developer Products and Passes. Roblox collects session/return metrics and Robux sales without a custom reporting website. Some full KPI dashboards have traffic eligibility requirements, so a new experience with only a few visits may not yet show all reports.
 

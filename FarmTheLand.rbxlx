@@ -11081,24 +11081,25 @@ for category,journeyName in cropJourneys do
 end
 for _,crop in Catalog.Order.Candy do cropJourneyById[crop.Id]=&quot;FarmCandyProgress&quot; end
 local tutorialStages={
-	&quot;Joined Farm the Land&quot;,
-	&quot;Walked onto field&quot;,
-	&quot;Opened buy shop&quot;,
-	&quot;Bought wheat seed&quot;,
-	&quot;Planted wheat&quot;,
-	&quot;Harvested wheat&quot;,
-	&quot;Planted two wheat&quot;,
-	&quot;Harvested two wheat&quot;,
-	&quot;Replanted two wheat&quot;,
-	&quot;Sold two wheat&quot;,
+	{Name=&quot;Joined Farm the Land&quot;,After=Tutorial.Buy},
+	{Name=&quot;Opened Buy stall&quot;,Flag=&quot;BuyShopOpened&quot;},
+	{Name=&quot;Bought Wheat seed&quot;,After=Tutorial.Plant},
+	{Name=&quot;Reached own field&quot;,Flag=&quot;FieldEntered&quot;},
+	{Name=&quot;Planted Wheat&quot;,After=Tutorial.Harvest},
+	{Name=&quot;Harvested Wheat&quot;,After=Tutorial.CollectFirst},
+	{Name=&quot;Collected first coins&quot;,After=Tutorial.PlantTwo},
+	{Name=&quot;Planted two Wheat&quot;,After=Tutorial.HarvestTwo},
+	{Name=&quot;Harvested two Wheat&quot;,After=Tutorial.CollectTwo},
+	{Name=&quot;Collected second coins&quot;,After=Tutorial.Replant},
+	{Name=&quot;Replanted two Wheat&quot;,After=Tutorial.Sell},
+	{Name=&quot;Sold two Wheat&quot;,After=Tutorial.CollectFinal},
+	{Name=&quot;Collected final coins&quot;,After=Tutorial.Complete},
 }
-local tutorialFlags={
-	&quot;Joined&quot;,&quot;FieldEntered&quot;,&quot;BuyShopOpened&quot;,&quot;WheatBought&quot;,&quot;WheatPlanted&quot;,&quot;WheatHarvested&quot;,
-	&quot;TwoWheatPlanted&quot;,&quot;TwoWheatHarvested&quot;,&quot;TwoWheatReplanted&quot;,&quot;WheatSold&quot;,
+local followups={
+	BarleyPlanted={Name=&quot;FarmFirstBarley&quot;,Label=&quot;Planted Barley&quot;},
+	PlotBought={Name=&quot;FarmFirstExpansion&quot;,Label=&quot;Bought a plot&quot;},
 }
 
-local tutorialReached={}
-local tutorialSkipped={}
 local rebirthReached={}
 local earningsPower={}
 
@@ -11133,42 +11134,41 @@ local function recordCrop(player,crop,status)
 	end
 end
 
-local function checkpointStep(data)
-	local step=0
-	for index,flag in tutorialFlags do
-		if data.OnboardingFlags[flag]~=true then break end
-		step=index
+local function syncFollowups(player,flags)
+	for flag,funnel in followups do
+		local step=flags[funnel.Name]
+		if step~=1 and step~=2 then
+			if not pcall(Analytics.LogFunnelStepEvent,Analytics,player,funnel.Name,nil,1,&quot;Collected final coins&quot;) then continue end
+			step=1
+			flags[funnel.Name]=step
+		end
+		if step==1 and flags[flag]==true and pcall(Analytics.LogFunnelStepEvent,Analytics,player,funnel.Name,nil,2,funnel.Label) then
+			flags[funnel.Name]=2
+		end
 	end
-	return step
 end
 
-local function syncTutorial(player,data)
-	local step=checkpointStep(data)
-	data.OnboardingStep=step
-	local previous=tutorialReached[player] or 0
-	for index=previous+1,step do
-		pcall(Analytics.LogFunnelStepEvent,Analytics,player,&quot;FarmTutorialShort&quot;,nil,index,tutorialStages[index])
-	end
-	tutorialReached[player]=math.max(previous,step)
-end
-
-function Service.SyncTutorial(player,data,tutorialStep)
-	if not allowed(player) or data.TutorialSkipped or tutorialSkipped[player] then return end
+function Service.SyncTutorial(player,data)
 	local flags=data.OnboardingFlags
-	if tutorialStep&gt;=2 then flags.WheatBought=true end
-	if tutorialStep&gt;=3 then flags.WheatPlanted=true end
-	if tutorialStep&gt;=4 then flags.WheatHarvested=true end
-	if tutorialStep&gt;=Tutorial.HarvestTwo then flags.TwoWheatPlanted=true end
-	if tutorialStep&gt;=Tutorial.CollectTwo then flags.TwoWheatHarvested=true end
-	if tutorialStep&gt;=Tutorial.Sell then flags.TwoWheatReplanted=true end
-	if tutorialStep&gt;=Tutorial.CollectFinal then flags.WheatSold=true end
-	syncTutorial(player,data)
+	if not allowed(player) or flags.FarmTutorialV4~=true or data.TutorialSkipped then return end
+	-- A successful purchase or planting also proves the player reached its location.
+	if data.Tutorial&gt;=Tutorial.Plant then flags.BuyShopOpened=true end
+	if data.Tutorial&gt;=Tutorial.Harvest then flags.FieldEntered=true end
+	for index=data.OnboardingStep+1,#tutorialStages do
+		local stage=tutorialStages[index]
+		if stage.Flag and flags[stage.Flag]~=true or stage.After and data.Tutorial&lt;stage.After then break end
+		if not pcall(Analytics.LogFunnelStepEvent,Analytics,player,&quot;FarmTutorialV4&quot;,nil,index,stage.Name) then break end
+		data.OnboardingStep=index
+	end
+	if data.Tutorial==Tutorial.Complete then syncFollowups(player,flags) end
 end
 
 function Service.MarkTutorialCheckpoint(player,data,flag)
-	if not allowed(player) or not table.find(tutorialFlags,flag) or data.OnboardingFlags[flag]==true then return false end
-	data.OnboardingFlags[flag]=true
-	syncTutorial(player,data)
+	local flags=data.OnboardingFlags
+	if not allowed(player) or flags.FarmTutorialV4~=true or data.TutorialSkipped or flags[flag]==true then return false end
+	if followups[flag] and data.Tutorial~=Tutorial.Complete then return false end
+	flags[flag]=true
+	Service.SyncTutorial(player,data)
 	return true
 end
 
@@ -11235,26 +11235,15 @@ function Service.CropReached(player,crop,status)
 	recordCrop(player,crop,status)
 end
 
-function Service.SkipTutorial(player)
-	tutorialSkipped[player]=true
-	tutorialReached[player]=nil
-end
-
-function Service.Bind(player,data,tutorialStep)
+function Service.Bind(player,data)
 	if not allowed(player) then return end
-	tutorialReached[player]=0
-	tutorialSkipped[player]=data.TutorialSkipped==true
-	data.OnboardingFlags=type(data.OnboardingFlags)==&quot;table&quot; and data.OnboardingFlags or {}
-	for _,flag in tutorialFlags do data.OnboardingFlags[flag]=data.OnboardingFlags[flag]==true end
-	data.OnboardingFlags.Joined=true
-	-- Earlier saved tutorial progress proves these actions happened before this funnel update.
-	if not data.TutorialSkipped then
-		if tutorialStep&gt;=2 then data.OnboardingFlags.BuyShopOpened=true end
-		if tutorialStep&gt;=3 then data.OnboardingFlags.FieldEntered=true end
+	local flags=data.OnboardingFlags
+	-- Start a fresh cohort without reporting earlier tutorial conversions again.
+	if flags.FarmTutorialV4==nil and flags.Joined~=true and not data.WelcomeSeen and not data.TutorialSkipped and data.Tutorial==Tutorial.Buy then
+		flags.FarmTutorialV4=true
+		data.OnboardingStep=0
 	end
-	Service.SyncTutorial(player,data,tutorialStep)
-	-- Replay saved milestones so Roblox can recover funnel events missed before a rejoin.
-	syncTutorial(player,data)
+	Service.SyncTutorial(player,data)
 	rebirthReached[player]=nil
 	Service.SyncRebirths(player,data.Rebirths)
 	earningsPower[player]=nil
@@ -11285,8 +11274,6 @@ function Service.GrantRebirthTokens(player,data,amount,earned,doubleTokens)
 end
 
 function Service.Cleanup(player)
-	tutorialReached[player]=nil
-	tutorialSkipped[player]=nil
 	rebirthReached[player]=nil
 	earningsPower[player]=nil
 end
@@ -13148,7 +13135,7 @@ local function legacyUnitPrice(data,crop)
 end
 
 local function logTutorial(p, data)
-	FarmAnalytics.SyncTutorial(p,data,data.Tutorial)
+	FarmAnalytics.SyncTutorial(p,data)
 end
 
 local function read(p)
@@ -13166,7 +13153,7 @@ local function read(p)
 	if type(data) ~= &quot;table&quot; or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
 	if not FarmerCropPriority.IsPreference(data.FarmerPreference) then data.FarmerPreference=FarmerCropPriority.DefaultPreference end
 	data.OnboardingFlags=type(data.OnboardingFlags)==&quot;table&quot; and data.OnboardingFlags or {}
-	data.OnboardingStep=Rules.Integer(data.OnboardingStep,12) and data.OnboardingStep or 0
+	data.OnboardingStep=Rules.Integer(data.OnboardingStep,13) and data.OnboardingStep or 0
 	data.TutorialSkipped = data.TutorialSkipped == true
 	data.WelcomeSeen = data.WelcomeSeen == true
 	data.Tokens = math.max(0,math.floor(tonumber(data.Tokens) or 0))
@@ -13693,7 +13680,7 @@ function Farms.Bind(p,folder,map)
 	end
 	Codec.SetPrivateSection(p,&quot;FarmSave&quot;,data)
 	active[p]=runtime
-	FarmAnalytics.Bind(p,data,data.Tutorial)
+	FarmAnalytics.Bind(p,data)
 	applyGateVisual(runtime,&quot;First&quot;)
 	applyGateVisual(runtime,&quot;Second&quot;)
 	showRocks(runtime)
@@ -13776,10 +13763,10 @@ function Farms.Bind(p,folder,map)
 	p:SetAttribute(&quot;FarmSlot&quot;,folder.Name)
 	setState(p,runtime)
 	syncTips(p,data)
-	if p:GetAttribute(&quot;AdminEnabled&quot;)~=true and data.OnboardingFlags.FieldEntered~=true then
+	if data.OnboardingFlags.FarmTutorialV4==true and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true then
 		task.spawn(function()
-			while active[p]==runtime and p.Parent and data.OnboardingFlags.FieldEntered~=true do
-				local tile=p:GetAttribute(&quot;ProfileReady&quot;) and actionTile(runtime,p.Character)
+			while active[p]==runtime and p.Parent and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true do
+				local tile=data.Tutorial&gt;=Tutorial.Plant and p:GetAttribute(&quot;ProfileReady&quot;) and actionTile(runtime,p.Character)
 				local plotId=tile and tonumber(tile.Name:match(&quot;^Plot (%d+)$&quot;))
 				if plotId and Plots.Owns(data,plotId) then
 					if FarmAnalytics.MarkTutorialCheckpoint(p,data,&quot;FieldEntered&quot;) then
@@ -14186,6 +14173,7 @@ function Farms.Plant(p,targetId)
 	Quests.Record(p,&quot;Plant&quot;,nil,1)
 	Tutorial.Planted(data,kind,entry)
 	logTutorial(p,data)
+	if crop.Id==&quot;Barley&quot; then FarmAnalytics.MarkTutorialCheckpoint(p,data,&quot;BarleyPlanted&quot;) end
 	setState(p,runtime)
 end
 
@@ -14250,6 +14238,7 @@ function Farms.Plot(p,targetId)
 	refreshFrontier(runtime)
 	setState(p,runtime)
 	Quests.Record(p,&quot;BuyPlot&quot;,nil,1)
+	FarmAnalytics.MarkTutorialCheckpoint(p,data,&quot;PlotBought&quot;)
 end
 
 -- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
@@ -15202,6 +15191,7 @@ function Farms.CollectTutorialCoins(p)
 			p:SetAttribute(&quot;WateringCanUses&quot;,(p:GetAttribute(&quot;WateringCanUses&quot;) or 0)+cans.WateringCanUses.Uses)
 			runtime.Data.TutorialRewardClaimed=true
 		end
+		if runtime.Data.Tutorial==Tutorial.Complete then refreshFrontier(runtime) end
 		logTutorial(p,runtime.Data)
 		setState(p,runtime)
 		p:SetAttribute(&quot;FarmTutorialCoinAmount&quot;,amount)
@@ -15229,7 +15219,6 @@ function Farms.SkipTutorial(p)
 	if not runtime then return &quot;No farm is available.&quot; end
 	if runtime.Data.Tutorial~=Tutorial.Complete then
 		runtime.Data.TutorialSkipped=true
-		FarmAnalytics.SkipTutorial(p)
 	end
 	refreshFrontier(runtime)
 	setState(p,runtime)
