@@ -113,7 +113,7 @@ Each crop has a configured minimum and maximum plot level for planting. Terraces
 
 ## Farm plot purchase prices (17 December 2026)
 
-The first level 0 tile costs 50 coins and the first level 1 tile costs 200. Terrace bases then follow the price table in `FarmPlots.PriceBases`, reaching 50,000 at level 4, 2 million at level 8 and 200 million at level 12. Later tiles on a level become progressively more expensive, rising by up to 3.25% per tile. Wide levels use half their previous increase as well. Plot prices cap at 1e33, the Farm wallet limit. Players can expand ahead of their grain purchases.
+New farms and rebirths open with the three center tiles in the front row. The two rocks on the first layer sit in the back corners, outside the opening purchase area. The first level 0 tile costs 30 coins and the first level 1 tile costs 200. Terrace bases then follow the price table in `FarmPlots.PriceBases`, reaching 50,000 at level 4, 2 million at level 8 and 200 million at level 12. Later tiles on a level become progressively more expensive, rising by up to 3.25% per tile. Wide levels use half their previous increase as well. Plot prices cap at 1e33, the Farm wallet limit. Players can expand ahead of their grain purchases.
 
 ## Central market octagon (8 December 2026)
 

@@ -11,6 +11,7 @@ local Rocks = {
 
 -- Rocks on a ledge cover one square for every six plots it has, rounded up.
 Rocks.SquaresPerRock = 6
+Rocks.MovedCornerKey = "2:1"
 function Rocks.Budget(plotCount)
 	return math.ceil(plotCount/Rocks.SquaresPerRock)
 end
@@ -30,7 +31,13 @@ end
 
 function Rocks.Build(Plots)
 	local list,byTile,byKey={},{},{}
-	for ledge=1,#Plots.Terraces do
+	for _,corner in {{X=-2,Key=Rocks.MovedCornerKey},{X=2,Key="2:2"}} do
+		local id=Plots.Index["2:"..corner.X]
+		local rock={Key=corner.Key,Ledge=1,Size=1,Cells={id},Cost=Rocks.Cost(1,1)}
+		table.insert(list,rock)
+		byTile[id],byKey[rock.Key]=rock,rock
+	end
+	for ledge=2,#Plots.Terraces do
 		local random=generator(Rocks.Seed+ledge*104729)
 		local tiles={}
 		for _,id in Plots.Terraces[ledge] do

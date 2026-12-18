@@ -78,7 +78,7 @@ end
 
 local function newData()
 	return {
-		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},
+		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},CornerRocks=true,
 		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,
 		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
 		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
@@ -436,6 +436,12 @@ local function read(p)
 		if value==true and tile and not Plots.AdminTiles[id] and tile.UnlockRank>data.Owned then extras[tostring(id)]=true end
 	end
 	data.ExtraPlots=extras
+	if data.CornerRocks~=true then
+		local moved=Layout.ByKey[RockRules.MovedCornerKey]
+		-- Preserve an existing field at the new rock location and carry over old clears by key.
+		if Plots.Owns(data,moved.Cells[1]) then data.Cleared[moved.Key]=true end
+		data.CornerRocks=true
+	end
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	data.FarmerSalaryRank=math.clamp(math.floor(tonumber(data.FarmerSalaryRank) or 0),0,FarmerCatalog.MaxSalaryRank)

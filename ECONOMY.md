@@ -59,7 +59,7 @@ Durability is calculated against the entire investment: cash plus the sale value
 
 ## Farm the Land crop economy
 
-Land plot prices follow the terrace prices in `FarmPlots.PriceBases`. Level 0 starts at 50 coins and level 1 at 200. Level 2 starts at 1,000, level 4 at 50,000, level 8 at 2 million, level 12 at 200 million and level 19 at 30 billion. Later plots within a level rise by up to 3.25% each. The increase is half the previous rate, including on wide levels where the next level limits the step. Plot prices cap at 1e33. Farm expansion can run ahead of grain purchases.
+Land plot prices follow the terrace prices in `FarmPlots.PriceBases`. Level 0 starts at 30 coins and level 1 at 200. Level 2 starts at 1,000, level 4 at 50,000, level 8 at 2 million, level 12 at 200 million and level 19 at 30 billion. Later plots within a level rise by up to 3.25% each. The increase is half the previous rate, including on wide levels where the next level limits the step. Plot prices cap at 1e33. Farm expansion can run ahead of grain purchases.
 
 Grow and Ripen are separate phases. Wheat takes 5 seconds to grow and 3 seconds to ripen. Catalog grow times rise by tier to Dragon Amaranth at 3 hours, Emberberry at 6 hours, Dragon Fruit at 10 hours and Eclipse Tree at 12 hours. Farm applies 200% of catalog Grow and 120% of catalog Ripen to bushes and trees, rounding up to whole seconds. This makes those perennial grow times 12, 20 and 24 hours respectively. Grain and candy timings remain unchanged. The Christmas Gem Tree takes 24 hours to grow. Existing saved deadlines remain intact; future planting and ripening use the new durations.
 

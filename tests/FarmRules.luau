@@ -303,7 +303,7 @@ for category,range in {Bushes={3,10},Saplings={10,25}} do
 	assert(wentDown)
 end
 
-assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.SecondRise==1.4 and Plots.UpperRise==2 and Plots.Start==5)
+assert(Plots.Size==8 and Plots.FirstRise==1.05 and Plots.SecondRise==1.4 and Plots.UpperRise==2 and Plots.Start==3)
 assert(#Plots.UnlockOrder==Plots.Count)
 assert(Plots.Index["1:0"]==1001 and Plots.Terraces[2][1]==2001)
 local widths={}
@@ -316,7 +316,7 @@ for rank,id in Plots.UnlockOrder do
 	for terrace=2,expectedTerrace do expectedHeight+=Plots.Rise(terrace) end
 	assert(math.abs(tile.Height-expectedHeight)<.0001)
 	assert(tile.UnlockRank==rank and math.floor(id/1000)==tile.Terrace and id%1000>=1 and id%1000<=999)
-	assert((rank<=Plots.Start)==(tile.Row==1))
+	assert((rank<=Plots.Start)==(tile.Row==1 and math.abs(tile.X)<=1))
 	widths[tile.Row]=(widths[tile.Row] or 0)+1
 	assert((math.abs(tile.X)+.5)*Plots.Size<(56+(tile.Row-1)*Plots.Size)*math.tan(math.pi/8))
 end
@@ -420,8 +420,9 @@ assert(Plots.Index["36:13"] and Plots.Index["36:-13"] and not Plots.Index["36:14
 assert(Plots.Count==495+81+2-17-12+81-6)
 local fresh={Owned=Plots.Start,ExtraPlots={}}
 local level,count=Plots.ActiveTerrace(fresh)
-assert(level==1 and count==0 and Plots.Cost(level,count)==50)
+assert(level==1 and count==0 and Plots.Cost(level,count)==30)
 assert(Plots.CanBuy(fresh,Plots.Index["2:0"],level) and not Plots.CanBuy(fresh,Plots.Index["4:0"],level))
+for _,corner in {Plots.Index["2:-2"],Plots.Index["2:2"]} do assert(not Plots.CanBuy(fresh,corner,level)) end
 for purchased=0,8 do assert(Plots.Cost(1,purchased+1)>Plots.Cost(1,purchased)) end
 for _,id in Plots.Terraces[1] do if Plots.Tiles[id].UnlockRank>Plots.Start then fresh.ExtraPlots[tostring(id)]=true end end
 level,count=Plots.ActiveTerrace(fresh)
@@ -674,6 +675,8 @@ print("PASS: 10-coin wheat start, exponential crop catalogue, candy crops, terra
 do
 	local Rocks=require("../src/FarmRocks")
 	local layout=Rocks.Build(Plots)
+	assert(layout.ByTile[Plots.Index["2:-2"]].Key==Rocks.MovedCornerKey and layout.ByTile[Plots.Index["2:2"]].Key=="2:2")
+	assert(not layout.ByTile[Plots.Index["2:1"]])
 	local again=Rocks.Build(Plots)
 	assert(#layout.List==#again.List and layout.List[1].Key==again.List[1].Key,"the rock layout is fixed")
 	local squares,boulders={},0

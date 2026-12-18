@@ -2908,7 +2908,7 @@ function Notice.Add(state,cropId,amount,now)
 end
 
 return Notice
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmPlots</string><ProtectedString name="Source">local Plots = {Start = 5, LayoutVersion = 7, Size = 8, GroundY = -.12, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmPlots</string><ProtectedString name="Source">local Plots = {Start = 3, LayoutVersion = 7, Size = 8, GroundY = -.12, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
 Plots.EntryZ = 12+5*Plots.Size
 Plots.EntryJoinOverlap = .25
 Plots.LandingDepth = 13.8+5*Plots.Size+Plots.EntryJoinOverlap
@@ -3016,7 +3016,7 @@ end
 for row=1,legacyRows do
 	local terrace=widthGroup(row)
 	local previousEdge=(originalWidths[terrace]-1)/2+extraPerSide[terrace]
-	local edge=(Plots.Start-1)/2+terrace-1
+	local edge=(originalWidths[1]-1)/2+terrace-1
 	for x=previousEdge+1,edge do
 		addColumn(-x,row)
 		addColumn(x,row)
@@ -3025,7 +3025,7 @@ end
 
 -- Extend the last bands at the width assigned to their level.
 for row=legacyRows+1,Plots.Depth do
-	local edge=(Plots.Start-1)/2+widthGroup(row)-1
+	local edge=(originalWidths[1]-1)/2+widthGroup(row)-1
 	addColumn(0,row)
 	for x=1,edge do
 		addColumn(-x,row)
@@ -3081,7 +3081,7 @@ function Plots.CanBuy(data,id,terrace)
 end
 
 -- First plot on each terrace, from level 0 through level 19.
-Plots.PriceBases={50,200,1000,5000,50000,100000,200000,500000,
+Plots.PriceBases={30,200,1000,5000,50000,100000,200000,500000,
 	2000000,5000000,20000000,50000000,200000000,400000000,
 	800000000,2000000000,4000000000,8000000000,15000000000,30000000000}
 
@@ -3336,6 +3336,7 @@ local Rocks = {
 
 -- Rocks on a ledge cover one square for every six plots it has, rounded up.
 Rocks.SquaresPerRock = 6
+Rocks.MovedCornerKey = &quot;2:1&quot;
 function Rocks.Budget(plotCount)
 	return math.ceil(plotCount/Rocks.SquaresPerRock)
 end
@@ -3355,7 +3356,13 @@ end
 
 function Rocks.Build(Plots)
 	local list,byTile,byKey={},{},{}
-	for ledge=1,#Plots.Terraces do
+	for _,corner in {{X=-2,Key=Rocks.MovedCornerKey},{X=2,Key=&quot;2:2&quot;}} do
+		local id=Plots.Index[&quot;2:&quot;..corner.X]
+		local rock={Key=corner.Key,Ledge=1,Size=1,Cells={id},Cost=Rocks.Cost(1,1)}
+		table.insert(list,rock)
+		byTile[id],byKey[rock.Key]=rock,rock
+	end
+	for ledge=2,#Plots.Terraces do
 		local random=generator(Rocks.Seed+ledge*104729)
 		local tiles={}
 		for _,id in Plots.Terraces[ledge] do
@@ -12889,7 +12896,7 @@ end
 
 local function newData()
 	return {
-		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},
+		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},CornerRocks=true,
 		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,
 		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
 		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
@@ -13247,6 +13254,12 @@ local function read(p)
 		if value==true and tile and not Plots.AdminTiles[id] and tile.UnlockRank&gt;data.Owned then extras[tostring(id)]=true end
 	end
 	data.ExtraPlots=extras
+	if data.CornerRocks~=true then
+		local moved=Layout.ByKey[RockRules.MovedCornerKey]
+		-- Preserve an existing field at the new rock location and carry over old clears by key.
+		if Plots.Owns(data,moved.Cells[1]) then data.Cleared[moved.Key]=true end
+		data.CornerRocks=true
+	end
 	data.PlotPurchases=nil
 	data.FarmerRank=math.clamp(math.floor(tonumber(data.FarmerRank) or 0),0,FarmerCatalog.MaxRank)
 	data.FarmerSalaryRank=math.clamp(math.floor(tonumber(data.FarmerSalaryRank) or 0),0,FarmerCatalog.MaxSalaryRank)

@@ -1,4 +1,4 @@
-local Plots = {Start = 5, LayoutVersion = 7, Size = 8, GroundY = -.12, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
+local Plots = {Start = 3, LayoutVersion = 7, Size = 8, GroundY = -.12, FirstRise = 1.05, SecondRise = 1.4, ThirdRise = 1.5, FourthRise = 2, NinthRise = 1.5, UpperRise = 2, Tiles = {}, Index = {}, UnlockOrder = {}, Terraces = {}, Count = 0}
 Plots.EntryZ = 12+5*Plots.Size
 Plots.EntryJoinOverlap = .25
 Plots.LandingDepth = 13.8+5*Plots.Size+Plots.EntryJoinOverlap
@@ -106,7 +106,7 @@ end
 for row=1,legacyRows do
 	local terrace=widthGroup(row)
 	local previousEdge=(originalWidths[terrace]-1)/2+extraPerSide[terrace]
-	local edge=(Plots.Start-1)/2+terrace-1
+	local edge=(originalWidths[1]-1)/2+terrace-1
 	for x=previousEdge+1,edge do
 		addColumn(-x,row)
 		addColumn(x,row)
@@ -115,7 +115,7 @@ end
 
 -- Extend the last bands at the width assigned to their level.
 for row=legacyRows+1,Plots.Depth do
-	local edge=(Plots.Start-1)/2+widthGroup(row)-1
+	local edge=(originalWidths[1]-1)/2+widthGroup(row)-1
 	addColumn(0,row)
 	for x=1,edge do
 		addColumn(-x,row)
@@ -171,7 +171,7 @@ function Plots.CanBuy(data,id,terrace)
 end
 
 -- First plot on each terrace, from level 0 through level 19.
-Plots.PriceBases={50,200,1000,5000,50000,100000,200000,500000,
+Plots.PriceBases={30,200,1000,5000,50000,100000,200000,500000,
 	2000000,5000000,20000000,50000000,200000000,400000000,
 	800000000,2000000000,4000000000,8000000000,15000000000,30000000000}
 
