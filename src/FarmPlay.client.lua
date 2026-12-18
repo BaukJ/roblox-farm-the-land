@@ -852,17 +852,12 @@ player:GetAttributeChangedSignal("FarmTutorialCoinSequence"):Connect(function()
 	coinSequence=current
 end)
 
-local function tutorialPlot(own,step,position,buyingPlot)
+local function tutorialPlot(own,step,position)
 	local harvesting=step==Tutorial.Harvest or step==Tutorial.HarvestTwo
 	local now=workspace:GetServerTimeNow()
 	local best,bestReady,bestDistance
 	for _,tile in own:GetChildren() do
-		if not tile:IsA("BasePart") then continue end
-		if buyingPlot then
-			if not tile:GetAttribute("FarmBuyable") then continue end
-		elseif not tile:GetAttribute("FarmOwned") or tile:GetAttribute("FarmRock") then
-			continue
-		end
+		if not tile:IsA("BasePart") or not tile:GetAttribute("FarmOwned") or tile:GetAttribute("FarmRock") then continue end
 		local readyAt=tile:GetAttribute("HarvestReadyAt")
 		if harvesting then
 			if not readyAt or tile:GetAttribute("FarmCropName")~="Wheat" then continue end
@@ -873,6 +868,19 @@ local function tutorialPlot(own,step,position,buyingPlot)
 		local distance=(position-tile.Position).Magnitude
 		if not best or (ready and not bestReady) or (ready==bestReady and distance<bestDistance) then
 			best,bestReady,bestDistance=tile,ready,distance
+		end
+	end
+	return best
+end
+
+local function rightmostExpansionPlot(own)
+	local best,bestPlot
+	for _,tile in own:GetChildren() do
+		if not tile:IsA("BasePart") or not tile:GetAttribute("FarmBuyable") or tile:GetAttribute("FarmRock") then continue end
+		local plot=Plots.Tiles[tile:GetAttribute("PlotId")]
+		-- Facing into the farm from its entrance, right is negative grid X.
+		if plot and (not bestPlot or plot.X<bestPlot.X or (plot.X==bestPlot.X and plot.Row<bestPlot.Row)) then
+			best,bestPlot=tile,plot
 		end
 	end
 	return best
@@ -911,7 +919,7 @@ local function nextGoal(own,root)
 				goalText.Text="Earn "..Catalog.FormatCoins(price-cash).." more coins to buy a plot"
 			else
 				goalText.Text="Buy a plot · "..Catalog.FormatCoins(price).." coins"
-				if visible and own and root then goal=tutorialPlot(own,Tutorial.Plant,root.Position,true) end
+				if visible and own and root then goal=rightmostExpansionPlot(own) end
 			end
 		else
 			local bag=player:FindFirstChild("FarmBag")
