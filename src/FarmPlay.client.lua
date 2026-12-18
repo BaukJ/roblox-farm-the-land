@@ -625,6 +625,17 @@ end)
 local showCelebration,makeRoom,celebrated=false,false,false
 local claimAfter=0
 local modalOwned=false
+local goalSignals={Barley="FarmBarleyPlantSequence",Plot="FarmPlotBuySequence"}
+local chosenGoal,goalStart
+local function chooseGoal(goal)
+	if player:GetAttribute("FarmTutorial")~=Tutorial.Complete or player:GetAttribute("FarmTutorialReward") then return end
+	chosenGoal=goal
+	goalStart=player:GetAttribute(goalSignals[goal]) or 0
+	Shared.ShopRequest:FireServer("FarmTutorialDismiss")
+end
+local function barleyPrice()
+	return Catalog.BuyPrice(Catalog.Crops.Barley,player:GetAttribute(Catalog.BuyStallAttribute))
+end
 local function bagFull()
 	return Rules.BagUsed(player)>=Progression.Capacity(player)
 end
@@ -681,22 +692,24 @@ for i=1,6 do
 	for j=1,3 do shape("Grain","FFE09A",x+(j%2==0 and 1 or -5),y+12-j*4,5,8,3,j%2==0 and 25 or -25) end
 end
 local rows={
-	{"01","Plant again","Save some grain to plant your next crop."},
-	{"02","Water your crops","A watering can helps crops grow faster."},
-	{"03","Explore new crops","Unlock more at the Buy stall."},
+	{"Plant again","Save some grain to plant your next crop."},
+	{"Water your crops","Use your Watering Can to help crops grow faster."},
 }
 for i,row in rows do
-	local y=156+(i-1)*49
-	local badge=panel(card,"Step "..i,"365950",24,y+3,32,32,9)
-	local number=UI.Text(badge,row[1],UDim2.fromScale(1,1),nil,13)
-	number.Font=Enum.Font.GothamBold;number.TextColor3=Color3.fromHex("F7D58B")
-	local title=UI.Text(card,row[2],UDim2.new(1,-90,0,20),UDim2.fromOffset(67,y),16)
+	local y=156+(i-1)*44
+	local title=UI.Text(card,row[1],UDim2.new(1,-48,0,20),UDim2.fromOffset(24,y),16)
 	title.TextXAlignment=Enum.TextXAlignment.Left;title.Font=Enum.Font.GothamBold
-	local detail=UI.Text(card,row[3],UDim2.new(1,-90,0,22),UDim2.fromOffset(67,y+20),14)
+	local detail=UI.Text(card,row[2],UDim2.new(1,-48,0,22),UDim2.fromOffset(24,y+20),14)
 	detail.TextXAlignment=Enum.TextXAlignment.Left;detail.TextColor3=Color3.fromHex("D2DFD8")
 end
-local note=UI.Text(card,"Your farm is ready to grow.",UDim2.new(1,-48,0,22),UDim2.fromOffset(24,304),14)
+local note=UI.Text(card,"",UDim2.new(1,-48,0,22),UDim2.fromOffset(24,246),15)
 note.TextColor3=Color3.fromHex("F7D58B")
+local barleyGoal=UI.Button(card,"",UDim2.fromOffset(200,48),UDim2.fromOffset(24,273),function() chooseGoal("Barley") end)
+barleyGoal.Name="TryBarley"
+barleyGoal.BackgroundColor3=Color3.fromHex("486D47")
+local plotGoal=UI.Button(card,"",UDim2.fromOffset(200,48),UDim2.fromOffset(236,273),function() chooseGoal("Plot") end)
+plotGoal.Name="ExpandFarm"
+plotGoal.BackgroundColor3=Color3.fromHex("486D47")
 local claimButton=card.Continue
 completion.BindLayout(function()
 	local viewport=completion.Gui.AbsoluteSize
@@ -749,9 +762,15 @@ local function updateCompletion()
 		showCelebration=false
 	end
 	local reward=player:GetAttribute("FarmTutorialReward")
-	note.Text=reward and bagFull() and "Free one Bag space for your watering can." or "Your farm is ready to grow."
+	local ready=(player:GetAttribute("FarmTutorialCoins") or 0)==0
+	local plotPrice=player:GetAttribute("FarmPlotPrice")
+	barleyGoal.Visible=ready and not reward
+	plotGoal.Visible=barleyGoal.Visible and plotPrice~=nil
+	barleyGoal.Text="Try Barley\n"..Catalog.FormatCoins(barleyPrice()).." coins"
+	plotGoal.Text=plotPrice and "Expand your farm\n"..Catalog.FormatCoins(plotPrice).." coins" or ""
+	note.Text=barleyGoal.Visible and "Choose your next goal" or (reward and bagFull() and "Free one Bag space for your Watering Can." or "")
 	claimButton.Text=reward and (bagFull() and "Make room" or "Claim Watering Can") or "Finish"
-	claimButton.Active=(player:GetAttribute("FarmTutorialCoins") or 0)==0
+	claimButton.Active=ready
 	completion.Gui.Enabled=showCelebration
 end
 
@@ -833,12 +852,17 @@ player:GetAttributeChangedSignal("FarmTutorialCoinSequence"):Connect(function()
 	coinSequence=current
 end)
 
-local function tutorialPlot(own,step,position)
+local function tutorialPlot(own,step,position,buyingPlot)
 	local harvesting=step==Tutorial.Harvest or step==Tutorial.HarvestTwo
 	local now=workspace:GetServerTimeNow()
 	local best,bestReady,bestDistance
 	for _,tile in own:GetChildren() do
-		if not tile:IsA("BasePart") or not tile:GetAttribute("FarmOwned") or tile:GetAttribute("FarmRock") then continue end
+		if not tile:IsA("BasePart") then continue end
+		if buyingPlot then
+			if not tile:GetAttribute("FarmBuyable") then continue end
+		elseif not tile:GetAttribute("FarmOwned") or tile:GetAttribute("FarmRock") then
+			continue
+		end
 		local readyAt=tile:GetAttribute("HarvestReadyAt")
 		if harvesting then
 			if not readyAt or tile:GetAttribute("FarmCropName")~="Wheat" then continue end
@@ -852,6 +876,66 @@ local function tutorialPlot(own,step,position)
 		end
 	end
 	return best
+end
+
+local goalGui=Instance.new("ScreenGui")
+goalGui.Name="FarmNextGoal"
+goalGui.ResetOnSpawn=false
+goalGui.DisplayOrder=41
+goalGui.Enabled=false
+goalGui.Parent=player.PlayerGui
+local goalPanel=panel(goalGui,"Goal","18282C",12,52,278,48,9)
+goalPanel.BackgroundTransparency=.12
+local goalText=UI.Text(goalPanel,"",UDim2.new(1,-57,1,0),UDim2.fromOffset(12,0),15)
+goalText.TextXAlignment=Enum.TextXAlignment.Left
+local cancelGoal=UI.Button(goalPanel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-44,0,4),function() chosenGoal=nil end)
+cancelGoal.Name="DismissGoal"
+cancelGoal.TextSize=22
+
+local function nextGoal(own,root)
+	local shop,goal,buyingBarley
+	if chosenGoal and (not player:GetAttribute("ProfileReady") or player:GetAttribute("FarmTutorial")~=Tutorial.Complete
+		or (player:GetAttribute(goalSignals[chosenGoal]) or 0)>goalStart) then
+		chosenGoal=nil
+	end
+	local visible=chosenGoal~=nil and not player:GetAttribute("FarmTutorialCompletion") and not blocked()
+	goalGui.Enabled=visible
+	if chosenGoal and not player:GetAttribute("FarmTutorialCompletion") then
+		local cash=player.leaderstats.Cash.Value
+		if chosenGoal=="Plot" then
+			local price=player:GetAttribute("FarmPlotPrice")
+			if not price then
+				chosenGoal=nil
+				goalGui.Enabled=false
+			elseif cash<price then
+				goalText.Text="Earn "..Catalog.FormatCoins(price-cash).." more coins to buy a plot"
+			else
+				goalText.Text="Buy a plot · "..Catalog.FormatCoins(price).." coins"
+				if visible and own and root then goal=tutorialPlot(own,Tutorial.Plant,root.Position,true) end
+			end
+		else
+			local bag=player:FindFirstChild("FarmBag")
+			local seeds=bag and bag:FindFirstChild("Seed:Barley")
+			local produce=bag and bag:FindFirstChild("Produce:Barley")
+			local price=barleyPrice()
+			if (seeds and seeds.Value>0) or (produce and produce.Value>0) then
+				goalText.Text="Equip and plant Barley on your farm"
+				if visible and own and root then goal=tutorialPlot(own,Tutorial.Plant,root.Position) end
+			elseif cash<price then
+				goalText.Text="Earn "..Catalog.FormatCoins(price-cash).." more coins for Barley"
+			elseif bagFull() then
+				goalText.Text="Make room in your Bag for Barley"
+			else
+				goalText.Text="Buy Barley seed · "..Catalog.FormatCoins(price).." coins"
+				buyingBarley=true
+				if visible then shop="PickaxeShop" end
+			end
+		end
+	end
+	if player:GetAttribute("LocalFarmBarleyGuide")~=(buyingBarley==true) then
+		player:SetAttribute("LocalFarmBarleyGuide",buyingBarley==true)
+	end
+	return goal,shop
 end
 
 local lastGoal,lastPosition
@@ -877,6 +961,9 @@ while task.wait(.4) do
 			goal=tutorialPlot(own,step,root.Position)
 		end
 	end
+	local newGoal,newShop=nextGoal(own,root)
+	if newShop then goal,shop=Route.ShopPad(world,newShop),newShop
+	elseif newGoal then goal=newGoal end
 	if not goal or not root then
 		if lastGoal then Trail.Render(folder,world,{});lastGoal=nil end
 	elseif goal~=lastGoal or not lastPosition or (root.Position-lastPosition).Magnitude>=6 then

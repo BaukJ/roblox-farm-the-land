@@ -490,7 +490,7 @@ function View.Shop(context,page)
 			return button
 		end
 		local grains=categoryButton("Grains")
-		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==1)
+		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==Tutorial.Buy or context.Player:GetAttribute("LocalFarmBarleyGuide")==true)
 		categoryButton("Bushes")
 		categoryButton("Saplings")
 		return
@@ -505,7 +505,8 @@ function View.Shop(context,page)
 		row.Name="Seed_"..crop.Id
 		local priceLabel=UI.Text(row,"",UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
 		View.InfoButton(row,function() context.Info(crop) end)
-		UI.TutorialGlow(row,crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==1)
+		UI.TutorialGlow(row,(crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==Tutorial.Buy)
+			or (crop.Id=="Barley" and context.Player:GetAttribute("LocalFarmBarleyGuide")==true))
 		local function updateRow()
 			local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
 			local rebirthLocked=(context.Player:GetAttribute("Rebirths") or 0)<required

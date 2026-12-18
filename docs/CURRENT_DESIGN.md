@@ -6,7 +6,7 @@ Returning players see a welcome-back screen with a count of plants that finished
 
 Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Plant two Wheat again, sell the two remaining Wheat and collect 20 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 10 coins from selling and 50 in tutorial prizes cover the 40-coin Barley seed and leave 20 coins. The final collection also awards a Watering Can, or offers a claim after making Bag space. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.
 
-The illustrated completion card sits behind the final coin reward. After collecting, players can read the farming tips and finish. The card remains available on rejoining until finished.
+The illustrated completion card sits behind the final coin reward. After collecting the coins and receiving the Watering Can, players can finish or choose Try Barley or Expand your farm. Try Barley guides players to the grain seeds at Buy, then to an owned plot to plant Barley. Expand your farm points to a purchasable plot. The card and the guidance use current prices. Goals can be dismissed and last for the current session. The completion card remains available on rejoining until finished.
 
 Jingles stands beside the market leaderboard during the snow season.
 

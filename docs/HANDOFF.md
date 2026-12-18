@@ -1,3 +1,9 @@
+## 18 December 2026 - Tutorial funnel and optional first goals
+
+FarmTutorialV4 follows new players from Buy through the final coin collection. FarmFirstBarley and FarmFirstExpansion measure the two follow-up milestones independently. Collecting the final coins opens the plot frontier immediately. The funnel and frontier fix are in their own commit.
+
+The separate goal experiment offers Try Barley and Expand your farm on the completion card. Players can finish without a goal or dismiss a goal in play. The Galaxy A06 landscape test reached 60 coins at the tutorial finish, then verified each route in a separate disposable profile. Buying and planting Barley left 20 coins, and purchasing the first plot left 10. Both successful actions ended their guidance. A desktop fixture showed both choices and Finish within the card. The Farm and Core suites and place build passed. No publication or live dashboard verification.
+
 ## 18 December 2026 - Flagship play review
 
 The Welcome Back illustration follows the top corners of its card. The tutorial trail now targets an empty owned tile when planting and prioritizes ready Wheat when harvesting. The controls guide describes the custom Bag and farm actions. The 40-coin Barley price leaves 20 coins after the usual 60-coin tutorial finish.

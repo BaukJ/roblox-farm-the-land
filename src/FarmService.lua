@@ -1363,7 +1363,10 @@ function Farms.Plant(p,targetId)
 	Quests.Record(p,"Plant",nil,1)
 	Tutorial.Planted(data,kind,entry)
 	logTutorial(p,data)
-	if crop.Id=="Barley" then FarmAnalytics.MarkTutorialCheckpoint(p,data,"BarleyPlanted") end
+	if crop.Id=="Barley" then
+		FarmAnalytics.MarkTutorialCheckpoint(p,data,"BarleyPlanted")
+		p:SetAttribute("FarmBarleyPlantSequence",(p:GetAttribute("FarmBarleyPlantSequence") or 0)+1)
+	end
 	setState(p,runtime)
 end
 
@@ -1429,6 +1432,7 @@ function Farms.Plot(p,targetId)
 	setState(p,runtime)
 	Quests.Record(p,"BuyPlot",nil,1)
 	FarmAnalytics.MarkTutorialCheckpoint(p,data,"PlotBought")
+	p:SetAttribute("FarmPlotBuySequence",(p:GetAttribute("FarmPlotBuySequence") or 0)+1)
 end
 
 -- Stand beside a rock you own and clear it for Gems. A boulder needs every square under it.
