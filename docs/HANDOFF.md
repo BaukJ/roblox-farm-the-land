@@ -1,3 +1,9 @@
+## 18 December 2026 - Flagship play review
+
+The Welcome Back illustration follows the top corners of its card. The tutorial trail now targets an empty owned tile when planting and prioritizes ready Wheat when harvesting. The controls guide describes the custom Bag and farm actions. The 40-coin Barley price leaves 20 coins after the usual 60-coin tutorial finish.
+
+Farm and Core checks passed. The place build refreshed the scripts, with the checked-in map and landmarks preserved. In a disposable Studio profile, the tutorial reached the Sell stall through the normal Buy, Plant and Harvest interactions. Studio viewport input stopped responding at Sell. The normal game requests then verified the 10-coin sale, 20-coin final reward, 60-coin balance and completion dismissal. Welcome Back rendered on desktop and Galaxy A06 landscape with all three crop categories, and its button dismissed the card in both views. The Galaxy preview also showed the completion card and Finish button within the safe area. No physical phone, multiplayer or live save and rejoin was tested. No publication.
+
 ## 18 December 2026 - Tutorial completion and original Jingles
 
 The completion card appears behind the final coin reward. After collecting the coins, players can read the farming tips and finish. The card stays available across rejoins until the watering can is claimed and the player finishes. Skipping the tutorial does not show the card.

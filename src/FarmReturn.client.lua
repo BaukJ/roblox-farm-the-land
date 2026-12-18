@@ -1,13 +1,13 @@
 -- A one-time, local welcome-back view of the server's arrival snapshot.
 local Players=game:GetService("Players")
 local Http=game:GetService("HttpService")
-local Tween=game:GetService("TweenService")
 local player=Players.LocalPlayer
 local playerGui=player:WaitForChild("PlayerGui")
 local ink=Color3.fromHex("263F35")
 local muted=Color3.fromHex("52685A")
 local cream=Color3.fromHex("FFF5DC")
 local gold=Color3.fromHex("E4B35D")
+local cardRadius=22
 
 local function box(parent,name,x,y,w,h,color,radius,rotation)
 	local f=Instance.new("Frame")
@@ -68,7 +68,7 @@ local function show(summary)
 	local shade=Instance.new("TextButton")
 	shade.Name="Backdrop";shade.Text="";shade.AutoButtonColor=false;shade.Modal=true
 	shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.fromHex("15271E");shade.BackgroundTransparency=.32;shade.Parent=gui
-	local card=box(shade,"Welcome back",0,0,720,cardHeight,cream,22)
+	local card=box(shade,"Welcome back",0,0,720,cardHeight,cream,cardRadius)
 	card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.ClipsDescendants=true
 	local border=Instance.new("UIStroke",card);border.Color=gold;border.Thickness=2
 	local scale=Instance.new("UIScale",card)
@@ -77,7 +77,7 @@ local function show(summary)
 		if v.X>0 and v.Y>0 then
 			local short=v.Y<520
 			card.Position=UDim2.new(.5,0,.5,short and 18 or 0)
-			scale.Scale=math.min(1,(v.X-20)/720,(v.Y-(short and 60 or 16))/cardHeight)
+			scale.Scale=math.clamp(math.min((v.X-20)/720,(v.Y-(short and 60 or 16))/cardHeight),.01,1)
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize);resize()
@@ -86,6 +86,13 @@ local function show(summary)
 	local bannerHeight=compact and 104 or 132
 	local banner=box(card,"Landscape",0,0,720,bannerHeight,Color3.fromHex("92C6C1"))
 	banner.ClipsDescendants=true
+	-- Rounded cards only clip descendants to a rectangle. Round the banner itself.
+	local bannerCorners=Instance.new("UICorner")
+	bannerCorners.TopLeftRadius=UDim.new(0,cardRadius)
+	bannerCorners.TopRightRadius=UDim.new(0,cardRadius)
+	bannerCorners.BottomLeftRadius=UDim.new(0,0)
+	bannerCorners.BottomRightRadius=UDim.new(0,0)
+	bannerCorners.Parent=banner
 	gradient(banner,Color3.fromHex("A7D6D1"),Color3.fromHex("EAD7A1"))
 	local ratio=bannerHeight/132
 	local function paint(name,x,y,w,h,color,radius,rotation)

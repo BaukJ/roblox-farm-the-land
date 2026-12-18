@@ -46,9 +46,9 @@ Keep in-game text short and useful to players. Tutorials, menus and messages des
 
 ## Controls
 
-WASD moves; hold Shift to run after buying Run. Hold E for one mining cycle; Continuous mining repeats while held. F opens a nearby miner station. Shops open near their counters and close when leaving; X dismisses them until you leave and re-enter. B or the native toolbelt's Bag entry opens the bag. Mobile has contextual touch buttons.
+WASD moves. Hold Shift to run after buying Run. Press or hold E for the available farm action. Use F to assign or unassign a crop after hiring a farmer. Shops open near their counters and close when leaving. Use the close button to dismiss a shop until you leave and re-enter. Press B or tap the fixed Bag button to open the bag. Use 1–9 and 0 for item shortcuts. Mobile shows contextual touch buttons.
 
-Energy drinks take one bag space each. Equip the drink stack from the native toolbelt or bag, then press Drink / E / click to consume one. Rejoining restores your last safe location and facing; death still respawns you in the village.
+Rejoining restores your last safe location and facing. Death respawns you in the village.
 
 Admins can open their controls from Settings → Admin or press L on desktop. The server checks permission for each admin action. Reset progress requires a second confirmation. It clears farm progress, coins, Gems and Gem purchases, including watering cans. Roblox game pass ownership and receipt history are retained.
 

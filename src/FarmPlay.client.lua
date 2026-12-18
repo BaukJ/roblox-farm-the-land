@@ -833,6 +833,27 @@ player:GetAttributeChangedSignal("FarmTutorialCoinSequence"):Connect(function()
 	coinSequence=current
 end)
 
+local function tutorialPlot(own,step,position)
+	local harvesting=step==Tutorial.Harvest or step==Tutorial.HarvestTwo
+	local now=workspace:GetServerTimeNow()
+	local best,bestReady,bestDistance
+	for _,tile in own:GetChildren() do
+		if not tile:IsA("BasePart") or not tile:GetAttribute("FarmOwned") or tile:GetAttribute("FarmRock") then continue end
+		local readyAt=tile:GetAttribute("HarvestReadyAt")
+		if harvesting then
+			if not readyAt or tile:GetAttribute("FarmCropName")~="Wheat" then continue end
+		elseif tile:GetAttribute("PlantOccupied") then
+			continue
+		end
+		local ready=not harvesting or readyAt<=now
+		local distance=(position-tile.Position).Magnitude
+		if not best or (ready and not bestReady) or (ready==bestReady and distance<bestDistance) then
+			best,bestReady,bestDistance=tile,ready,distance
+		end
+	end
+	return best
+end
+
 local lastGoal,lastPosition
 while task.wait(.4) do
 	updateCoins()
@@ -847,15 +868,15 @@ while task.wait(.4) do
 	local own=farm()
 	showPlotPrices(own)
 	local shop=step==Tutorial.Buy and "PickaxeShop" or step==Tutorial.Sell and "SellShop"
+	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local goal
 	if guiding then
 		if shop then
 			goal=Route.ShopPad(world,shop)
-		else
-			goal=own and own:FindFirstChild("Plot "..Plots.UnlockOrder[1])
+		elseif own and root then
+			goal=tutorialPlot(own,step,root.Position)
 		end
 	end
-	local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not goal or not root then
 		if lastGoal then Trail.Render(folder,world,{});lastGoal=nil end
 	elseif goal~=lastGoal or not lastPosition or (root.Position-lastPosition).Magnitude>=6 then

@@ -29708,6 +29708,27 @@ player:GetAttributeChangedSignal(&quot;FarmTutorialCoinSequence&quot;):Connect(f
 	coinSequence=current
 end)
 
+local function tutorialPlot(own,step,position)
+	local harvesting=step==Tutorial.Harvest or step==Tutorial.HarvestTwo
+	local now=workspace:GetServerTimeNow()
+	local best,bestReady,bestDistance
+	for _,tile in own:GetChildren() do
+		if not tile:IsA(&quot;BasePart&quot;) or not tile:GetAttribute(&quot;FarmOwned&quot;) or tile:GetAttribute(&quot;FarmRock&quot;) then continue end
+		local readyAt=tile:GetAttribute(&quot;HarvestReadyAt&quot;)
+		if harvesting then
+			if not readyAt or tile:GetAttribute(&quot;FarmCropName&quot;)~=&quot;Wheat&quot; then continue end
+		elseif tile:GetAttribute(&quot;PlantOccupied&quot;) then
+			continue
+		end
+		local ready=not harvesting or readyAt&lt;=now
+		local distance=(position-tile.Position).Magnitude
+		if not best or (ready and not bestReady) or (ready==bestReady and distance&lt;bestDistance) then
+			best,bestReady,bestDistance=tile,ready,distance
+		end
+	end
+	return best
+end
+
 local lastGoal,lastPosition
 while task.wait(.4) do
 	updateCoins()
@@ -29722,15 +29743,15 @@ while task.wait(.4) do
 	local own=farm()
 	showPlotPrices(own)
 	local shop=step==Tutorial.Buy and &quot;PickaxeShop&quot; or step==Tutorial.Sell and &quot;SellShop&quot;
+	local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
 	local goal
 	if guiding then
 		if shop then
 			goal=Route.ShopPad(world,shop)
-		else
-			goal=own and own:FindFirstChild(&quot;Plot &quot;..Plots.UnlockOrder[1])
+		elseif own and root then
+			goal=tutorialPlot(own,step,root.Position)
 		end
 	end
-	local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
 	if not goal or not root then
 		if lastGoal then Trail.Render(folder,world,{});lastGoal=nil end
 	elseif goal~=lastGoal or not lastPosition or (root.Position-lastPosition).Magnitude&gt;=6 then
@@ -29752,13 +29773,13 @@ end
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmReturn</string><ProtectedString name="Source">-- A one-time, local welcome-back view of the server&apos;s arrival snapshot.
 local Players=game:GetService(&quot;Players&quot;)
 local Http=game:GetService(&quot;HttpService&quot;)
-local Tween=game:GetService(&quot;TweenService&quot;)
 local player=Players.LocalPlayer
 local playerGui=player:WaitForChild(&quot;PlayerGui&quot;)
 local ink=Color3.fromHex(&quot;263F35&quot;)
 local muted=Color3.fromHex(&quot;52685A&quot;)
 local cream=Color3.fromHex(&quot;FFF5DC&quot;)
 local gold=Color3.fromHex(&quot;E4B35D&quot;)
+local cardRadius=22
 
 local function box(parent,name,x,y,w,h,color,radius,rotation)
 	local f=Instance.new(&quot;Frame&quot;)
@@ -29819,7 +29840,7 @@ local function show(summary)
 	local shade=Instance.new(&quot;TextButton&quot;)
 	shade.Name=&quot;Backdrop&quot;;shade.Text=&quot;&quot;;shade.AutoButtonColor=false;shade.Modal=true
 	shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.fromHex(&quot;15271E&quot;);shade.BackgroundTransparency=.32;shade.Parent=gui
-	local card=box(shade,&quot;Welcome back&quot;,0,0,720,cardHeight,cream,22)
+	local card=box(shade,&quot;Welcome back&quot;,0,0,720,cardHeight,cream,cardRadius)
 	card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.ClipsDescendants=true
 	local border=Instance.new(&quot;UIStroke&quot;,card);border.Color=gold;border.Thickness=2
 	local scale=Instance.new(&quot;UIScale&quot;,card)
@@ -29828,7 +29849,7 @@ local function show(summary)
 		if v.X&gt;0 and v.Y&gt;0 then
 			local short=v.Y&lt;520
 			card.Position=UDim2.new(.5,0,.5,short and 18 or 0)
-			scale.Scale=math.min(1,(v.X-20)/720,(v.Y-(short and 60 or 16))/cardHeight)
+			scale.Scale=math.clamp(math.min((v.X-20)/720,(v.Y-(short and 60 or 16))/cardHeight),.01,1)
 		end
 	end
 	gui:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(resize);resize()
@@ -29837,6 +29858,13 @@ local function show(summary)
 	local bannerHeight=compact and 104 or 132
 	local banner=box(card,&quot;Landscape&quot;,0,0,720,bannerHeight,Color3.fromHex(&quot;92C6C1&quot;))
 	banner.ClipsDescendants=true
+	-- Rounded cards only clip descendants to a rectangle. Round the banner itself.
+	local bannerCorners=Instance.new(&quot;UICorner&quot;)
+	bannerCorners.TopLeftRadius=UDim.new(0,cardRadius)
+	bannerCorners.TopRightRadius=UDim.new(0,cardRadius)
+	bannerCorners.BottomLeftRadius=UDim.new(0,0)
+	bannerCorners.BottomRightRadius=UDim.new(0,0)
+	bannerCorners.Parent=banner
 	gradient(banner,Color3.fromHex(&quot;A7D6D1&quot;),Color3.fromHex(&quot;EAD7A1&quot;))
 	local ratio=bannerHeight/132
 	local function paint(name,x,y,w,h,color,radius,rotation)

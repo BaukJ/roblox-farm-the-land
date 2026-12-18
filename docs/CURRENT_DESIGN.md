@@ -4,7 +4,7 @@ Returning players see a welcome-back screen with a count of plants that finished
 
 ## Farm onboarding and Jingles (18 December 2026)
 
-Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Plant two Wheat again, sell the two remaining Wheat and collect 20 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 10 coins from selling and 50 in tutorial prizes cover the 60-coin Barley seed. The final collection also awards a Watering Can, or offers a claim after making Bag space.
+Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Plant two Wheat again, sell the two remaining Wheat and collect 20 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 10 coins from selling and 50 in tutorial prizes cover the 40-coin Barley seed and leave 20 coins. The final collection also awards a Watering Can, or offers a claim after making Bag space. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.
 
 The illustrated completion card sits behind the final coin reward. After collecting, players can read the farming tips and finish. The card remains available on rejoining until finished.
 
