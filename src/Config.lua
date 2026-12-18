@@ -122,6 +122,8 @@ local farm={
   DragonFruit={Buy=1.17e16,Plant=1.62e13,Sell=2.24e11,LegacySell=4878089491045},
   EclipseTree={Buy=7.32e16,Plant=1.09e14,Sell=1.51e12,LegacySell=5.625e16},
  },
+ -- Farm-specific overrides for crop growth in seconds.
+ FarmCropGrowSeconds={Wheat=5},
  -- Grain seed prices and per-item sale prices. After Oats, sale prices grow 3–5× per tier.
  -- Seed prices scale with each crop's sale price to retain its buy-to-sell ratio.
  FarmGrainPrices={
@@ -401,6 +403,11 @@ if script and script.Parent then
 	if catalogModule then
 		local catalog=require(catalogModule)
 		Config.FarmEntranceGate.ConfigureCropRanks(catalog)
+		for id,seconds in Config.FarmCropGrowSeconds do
+			local crop=catalog.Crops[id]
+			assert(crop,"missing Farm crop timing entry: "..id)
+			crop.Grow=seconds
+		end
 		for id,prices in Config.FarmGrainPrices do
 			local crop=catalog.Crops[id]
 			assert(crop and crop.Category=="Grains","missing Farm grain price entry: "..id)
