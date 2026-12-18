@@ -7,6 +7,15 @@ function Rules.ValidPoint(point)
 		and type(point.Items)=="table" and #point.Items>0
 		and type(point.AverageSeconds)=="number" and point.AverageSeconds>0 and point.AverageSeconds<math.huge
 		and type(point.Limit)=="number" and point.Limit>=1 and point.Limit%1==0
+		and (point.BootSpawnChance==nil or type(point.BootSpawnChance)=="number"
+			and point.BootSpawnChance>=0 and point.BootSpawnChance<=1)
+end
+
+-- Missing chances leave existing configurations unchanged.
+function Rules.BootSpawn(chance,unitRandom)
+	return type(chance)=="number" and chance>0 and chance<=1
+		and type(unitRandom)=="number" and unitRandom>=0 and unitRandom<=1
+		and (chance==1 or unitRandom<chance)
 end
 
 function Rules.Delay(averageSeconds,unitRandom)

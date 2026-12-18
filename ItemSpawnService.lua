@@ -139,6 +139,10 @@ function Service:Start(world)
 			warn("Missing item spawn attachment: "..id)
 		else
 			state.NextAt=now+Rules.Delay(state.Config.AverageSeconds,state.Random:NextNumber())
+			-- Roll once per point on startup. The regular arrival timer remains independent.
+			if Rules.BootSpawn(state.Config.BootSpawnChance,state.Random:NextNumber()) then
+				self:_spawn(state,world)
+			end
 		end
 	end
 	self.Heartbeat=RunService.Heartbeat:Connect(function()
