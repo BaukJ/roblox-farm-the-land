@@ -24,6 +24,7 @@ $tree.Workspace.MiningValley = SyncNode 'Model'
 $tree.Workspace.MiningValley['Farm Landmarks'] = @{ '$path' = '../assets/FarmLandmarks.rbxm' }
 $tree.ServerStorage = SyncNode 'ServerStorage'
 $tree.ServerStorage['Santa and sleigh'] = @{ '$path' = '../assets/SantaScene.rbxmx' }
+$tree.ServerStorage['JinglesTemplate'] = @{ '$path' = '../assets/Jingles.rbxmx' }
 $tree.StarterPlayer = SyncNode 'StarterPlayer'
 $tree.StarterPlayer['$properties'] = @{ CharacterMaxSlopeAngle = 70 }
 $tree.StarterPlayer.StarterPlayerScripts = SyncNode 'StarterPlayerScripts'

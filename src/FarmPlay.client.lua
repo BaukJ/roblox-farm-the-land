@@ -622,68 +622,92 @@ Input.TouchEnded:Connect(function(input,processed)
 	touches[input]=nil
 	if start and not processed and (input.Position-start).Magnitude<10 then interact(input.Position) end
 end)
-local showCelebration, makeRoom, celebrated=false,false,false
+local showCelebration,makeRoom,celebrated=false,false,false
 local claimAfter=0
+local modalOwned=false
 local function bagFull()
 	return Rules.BagUsed(player)>=Progression.Capacity(player)
 end
-local function setCelebration(enabled)
-	showCelebration=enabled
-	player:SetAttribute("LocalTutorialActive",enabled)
+local function tutorialBlocked()
+	return player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalGiftActive")
+		or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDebugEnabled")
+		or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalSantaActive")
 end
-local completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",function()
-	if bagFull() then
-		makeRoom=true
-		setCelebration(false)
-	elseif os.clock()>=claimAfter then
-		claimAfter=os.clock()+1
-		Shared.ShopRequest:FireServer("FarmTutorialClaim")
+local completion
+completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",function()
+	if (player:GetAttribute("FarmTutorialCoins") or 0)>0 then return end
+	if player:GetAttribute("FarmTutorialReward") then
+		if bagFull() then
+			makeRoom=true
+			showCelebration=false
+			completion.Gui.Enabled=false
+		elseif os.clock()>=claimAfter then
+			claimAfter=os.clock()+1
+			Shared.ShopRequest:FireServer("FarmTutorialClaim")
+		end
+	else
+		Shared.ShopRequest:FireServer("FarmTutorialDismiss")
 	end
-end,nil,"Claim Watering Can")
-completion.Title.Text="★  Tutorial complete!  ★"
-local lesson="Keep going to grow your farming empire!\n\nGrains can be re-planted, but fruit from trees and bushes cannot be planted.\n\nAlso, you can use watering cans on crops to make them grow faster.\n\nGood luck!"
-completion.Message.Text=lesson
--- The message is longer than the shared card's default, so this card grows to fit it: as wide as the screen
--- allows, with the largest text that still fits without scaling the card down.
-local TextService=game:GetService("TextService")
-local function messageHeight(size,width)
-	local params=Instance.new("GetTextBoundsParams")
-	params.Text=lesson
-	params.Font=Font.fromEnum(Enum.Font.Gotham)
-	params.Size=size
-	params.Width=width
-	local ok,bounds=pcall(TextService.GetTextBoundsAsync,TextService,params)
-	if ok then return bounds.Y end
-	return math.ceil(#lesson*size*.55/width+4)*size*1.25
+end,nil,"Finish")
+completion.Title.Text="Tutorial complete!"
+completion.Title.Font=Enum.Font.GothamBold
+completion.Title.TextColor3=Color3.fromRGB(255,222,151)
+completion.Message.Visible=false
+local card=completion.Card
+local function panel(parent,name,color,x,y,w,h,radius)
+	local f=Instance.new("Frame")
+	f.Name=name;f.BackgroundColor3=Color3.fromHex(color);f.BorderSizePixel=0
+	f.Position=UDim2.fromOffset(x,y);f.Size=UDim2.fromOffset(w,h);f.Parent=parent
+	if radius then Instance.new("UICorner",f).CornerRadius=UDim.new(0,radius) end
+	return f
 end
-local function fitCompletion()
+local art=panel(card,"Harvest illustration","81BFC4",24,54,412,94,10)
+art.ClipsDescendants=true
+local function shape(name,color,x,y,w,h,r,angle)
+	local f=panel(art,name,color,x,y,w,h,r)
+	f.Rotation=angle or 0
+	return f
+end
+shape("Sun","FBE09B",325,8,32,32,16)
+shape("Distant hills","88A966",-28,46,280,70,35)
+shape("Near hills","628B55",170,48,290,65,32)
+shape("Field","A57948",-8,70,430,36,8)
+for i=1,12 do shape("Field rows","D7A562",i*35-20,79,3,30,2,(i-6)*3) end
+for i=1,6 do
+	local x=28+i*13
+	local y=26+(i%2)*8
+	shape("Wheat stem","668448",x,y+11,3,40,2)
+	shape("Wheat head","F3C86D",x-3,y,9,19,5)
+	for j=1,3 do shape("Grain","FFE09A",x+(j%2==0 and 1 or -5),y+12-j*4,5,8,3,j%2==0 and 25 or -25) end
+end
+local rows={
+	{"01","Plant again","Save some grain to plant your next crop."},
+	{"02","Water your crops","A watering can helps crops grow faster."},
+	{"03","Explore new crops","Unlock more at the Buy stall."},
+}
+for i,row in rows do
+	local y=156+(i-1)*49
+	local badge=panel(card,"Step "..i,"365950",24,y+3,32,32,9)
+	local number=UI.Text(badge,row[1],UDim2.fromScale(1,1),nil,13)
+	number.Font=Enum.Font.GothamBold;number.TextColor3=Color3.fromHex("F7D58B")
+	local title=UI.Text(card,row[2],UDim2.new(1,-90,0,20),UDim2.fromOffset(67,y),16)
+	title.TextXAlignment=Enum.TextXAlignment.Left;title.Font=Enum.Font.GothamBold
+	local detail=UI.Text(card,row[3],UDim2.new(1,-90,0,22),UDim2.fromOffset(67,y+20),14)
+	detail.TextXAlignment=Enum.TextXAlignment.Left;detail.TextColor3=Color3.fromHex("D2DFD8")
+end
+local note=UI.Text(card,"Your farm is ready to grow.",UDim2.new(1,-48,0,22),UDim2.fromOffset(24,304),14)
+note.TextColor3=Color3.fromHex("F7D58B")
+local claimButton=card.Continue
+completion.BindLayout(function()
 	local viewport=completion.Gui.AbsoluteSize
-	if viewport.X<100 or viewport.Y<100 then return end
-	local card=completion.Card
-	local width=math.min(viewport.X-24,720)
-	local top=viewport.Y<520 and 56 or 70
-	local size,height,textHeight=14,0,0
-	for _,candidate in {26,24,22,20,18,16,14} do
-		size=candidate
-		textHeight=messageHeight(candidate,width-48)+8
-		height=top+textHeight+16+48+16
-		if height<=viewport.Y-24 then break end
-	end
-	card.Size=UDim2.fromOffset(width,height)
-	card.Position=UDim2.fromScale(.5,.5)
-	completion.Title.TextSize=math.min(30,size+4)
-	completion.Message.TextSize=size
-	completion.Message.Position=UDim2.fromOffset(24,top)
-	completion.Message.Size=UDim2.new(1,-48,0,textHeight)
-	local button=card.Continue
-	button.Size=UDim2.new(1,-48,0,48)
-	button.Position=UDim2.new(0,24,1,-64)
-	button.TextSize=math.clamp(size,16,22)
+	card.Size=UDim2.fromOffset(460,380);card.Position=UDim2.fromScale(.5,.5)
+	completion.Title.Position=UDim2.fromOffset(24,8)
+	completion.Title.Size=UDim2.new(1,-48,0,42);completion.Title.TextSize=26
+	claimButton.Position=UDim2.fromOffset(24,332);claimButton.Size=UDim2.new(1,-48,0,40)
+	claimButton.TextSize=18
 	local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
-	scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-24)/height)
-end
-completion.BindLayout(fitCompletion)
-local claimButton=completion.Card.Continue
+	scale.Scale=math.max(.1,math.min(1,(viewport.X-24)/460,(viewport.Y-24)/380))
+end)
 
 local function fanfare()
 	for i=1,64 do
@@ -712,22 +736,24 @@ local function fanfare()
 end
 
 local function updateCompletion()
-	local pending=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialReward")
+	local pending=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialCompletion")
 	if not pending then
-		makeRoom,celebrated=false,false
-		if showCelebration then setCelebration(false) end
-	elseif not showCelebration and not blocked(true) and (not makeRoom or not bagFull()) then
-		setCelebration(true)
-		if not celebrated then celebrated=true;fanfare() end
+		makeRoom,celebrated,showCelebration=false,false,false
+	elseif not tutorialBlocked() and (not makeRoom or not bagFull()) then
+		showCelebration=true
+		makeRoom=false
+		if not celebrated and (player:GetAttribute("FarmTutorialCoins") or 0)==0 then
+			celebrated=true;fanfare()
+		end
+	else
+		showCelebration=false
 	end
-	if showCelebration then
-		local full=bagFull()
-		completion.Message.Text=full and lesson.."\n\nFree one Bag space for your prize." or lesson
-		claimButton.Text=full and "Make room" or "Claim Watering Can"
-	end
+	local reward=player:GetAttribute("FarmTutorialReward")
+	note.Text=reward and bagFull() and "Free one Bag space for your watering can." or "Your farm is ready to grow."
+	claimButton.Text=reward and (bagFull() and "Make room" or "Claim Watering Can") or "Finish"
+	claimButton.Active=(player:GetAttribute("FarmTutorialCoins") or 0)==0
 	completion.Gui.Enabled=showCelebration
 end
-player:GetAttributeChangedSignal("FarmTutorialReward"):Connect(updateCompletion)
 
 local coinShown=false
 local coinRequestAt=0
@@ -760,14 +786,10 @@ coinCard.BindLayout(function()
 	coinCard.Message.Size=UDim2.new(1,-48,0,short and 57 or 65)
 end)
 
+coinCard.Gui.DisplayOrder=125
 local function updateCoins()
 	local amount=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialCoins") or 0
-	if not amount or amount==0 then
-		if coinShown then coinShown=false;player:SetAttribute("LocalTutorialActive",false) end
-	elseif not coinShown and not blocked(true) then
-		coinShown=true
-		player:SetAttribute("LocalTutorialActive",true)
-	end
+	coinShown=amount~=nil and amount>0 and not tutorialBlocked()
 	coinCard.Message.Text="+"..tostring(amount or 0).." coins"
 	coinCard.Gui.Enabled=coinShown
 end
@@ -815,6 +837,11 @@ local lastGoal,lastPosition
 while task.wait(.4) do
 	updateCoins()
 	updateCompletion()
+	local owned=coinShown or showCelebration
+	if owned~=modalOwned then
+		modalOwned=owned
+		player:SetAttribute("LocalTutorialActive",owned)
+	end
 	local step=player:GetAttribute("FarmTutorial")
 	local guiding=step~=nil and guided[step]==true and not blocked()
 	local own=farm()

@@ -17,68 +17,11 @@ local busy=setmetatable({},{__mode="k"})
 
 local function save(player) task.spawn(Profiles.Save,player,false) end
 
--- The elf is placed by hand in the map. In order of preference: a model or part named or tagged Jingles,
--- anything with "elf" in its name, then a non-player character model (a Humanoid NPC).
-local function rank(object)
-	if not (object:IsA("Model") or object:IsA("BasePart")) or object:FindFirstAncestor("Christmas valley") then return end
-	if Players:GetPlayerFromCharacter(object) then return end
-	local name=object.Name:lower()
-	if object:GetAttribute("Jingles")==true or name:find("jingles") then return 1 end
-	if name:find("elf") and not name:find("shelf") and not name:find("self") then return 2 end
-	if object:IsA("Model") and object:FindFirstChildOfClass("Humanoid") then return 3 end
-end
-local function findElf()
-	local best,bestRank
-	for _,object in workspace:GetDescendants() do
-		local r=rank(object)
-		-- Prefer the outermost match so a whole elf model wins over one of its own parts.
-		if r and (not bestRank or r<bestRank) and not (best and object:IsDescendantOf(best) and r>=bestRank) then best,bestRank=object,r end
-	end
-	return best
-end
-
+-- The original elf is bundled in ServerStorage so every build uses the same model.
 local function leaderboardSpot()
 	local frame,scale=Market.LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
 	local origin=frame*Vector3.new(-12,2*scale,-3)
 	return CFrame.lookAt(origin,Vector3.new(0,origin.Y,0))
-end
-
-local function makeFallbackElf()
-	local facing=leaderboardSpot()
-	local model=Instance.new("Model")
-	model.Name="Jingles"
-	model:SetAttribute("GeneratedJingles",true)
-	local function piece(name,size,offset,color,material,shape)
-		local part=Instance.new("Part")
-		part.Name=name;part.Size=size;part.CFrame=facing*CFrame.new(offset)
-		part.Color=Color3.fromHex(color);part.Material=material or Enum.Material.SmoothPlastic
-		part.Shape=shape or Enum.PartType.Block;part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false
-		part.Parent=model
-		return part
-	end
-	local red,green="C64043","327B58"
-	piece("Boot",Vector3.new(.48,.35,.8),Vector3.new(-.32,.22,-.04),"49382F",Enum.Material.Leather)
-	piece("Boot",Vector3.new(.48,.35,.8),Vector3.new(.32,.22,-.04),"49382F",Enum.Material.Leather)
-	piece("Trousers",Vector3.new(.82,.74,.57),Vector3.new(0,.72,0),"477452",Enum.Material.Fabric)
-	piece("Coat",Vector3.new(1.25,1.18,.78),Vector3.new(0,1.65,0),red,Enum.Material.Fabric)
-	piece("Coat trim",Vector3.new(.19,1.13,.82),Vector3.new(0,1.68,-.03),"F5E8D0",Enum.Material.Fabric)
-	piece("Scarf",Vector3.new(1.32,.25,.86),Vector3.new(0,2.27,0),green,Enum.Material.Fabric)
-	piece("Head",Vector3.new(.88,.92,.83),Vector3.new(0,2.83,0),"F0C49B",Enum.Material.SmoothPlastic,Enum.PartType.Ball)
-	local head=model:FindFirstChild("Head")
-	for _,side in {-1,1} do
-		piece("Eye",Vector3.new(.1,.13,.06),Vector3.new(side*.2,2.92,-.405),"28353A",nil,Enum.PartType.Ball)
-		piece("Cheek",Vector3.new(.18,.12,.07),Vector3.new(side*.29,2.72,-.405),"E88B83",nil,Enum.PartType.Ball)
-		local sleeve=piece("Sleeve",Vector3.new(.36,.98,.45),Vector3.new(side*.76,1.62,0),green,Enum.Material.Fabric)
-		sleeve.CFrame=facing*CFrame.new(side*.76,1.62,0)*CFrame.Angles(0,0,side*.22)
-		piece("Mitten",Vector3.new(.36,.35,.36),Vector3.new(side*.79,1.04,-.02),"EFC49C",nil,Enum.PartType.Ball)
-	end
-	piece("Hat brim",Vector3.new(1.16,.22,1.1),Vector3.new(0,3.32,0),"F7F4E9",Enum.Material.Snow,Enum.PartType.Cylinder).CFrame=facing*CFrame.new(0,3.32,0)*CFrame.Angles(0,0,math.pi/2)
-	piece("Hat",Vector3.new(.9,.68,.86),Vector3.new(0,3.72,0),red,Enum.Material.Fabric,Enum.PartType.Ball)
-	piece("Hat pom",Vector3.new(.28,.28,.28),Vector3.new(.34,4.02,-.02),"FFFFFF",Enum.Material.Snow,Enum.PartType.Ball)
-	piece("Sack",Vector3.new(.65,.85,.55),Vector3.new(.88,1.27,.38),"9A6138",Enum.Material.Fabric,Enum.PartType.Ball)
-	model.PrimaryPart=head
-	model.Parent=workspace
-	return model
 end
 
 local function anchorPart(model)
@@ -204,7 +147,7 @@ function Service.UseBoost(player)
 end
 
 local function setup(found)
-	-- Keep authored elves beside the board as well as the generated fallback.
+	-- Place the original elf beside the leaderboard.
 	local spot=leaderboardSpot()
 	if found:IsA("Model") then
 		found:PivotTo(spot)
@@ -218,14 +161,13 @@ local function setup(found)
 	elf,anchor,home=found,part,found.Parent
 	elf:SetAttribute("Jingles",true)
 	print("Jingles the Elf: using "..elf:GetFullName())
-	-- Keep him standing where he was placed.
-	local humanoid=elf:IsA("Model") and elf:FindFirstChildWhichIsA("Humanoid",true)
-	if humanoid then
-		local root=elf:FindFirstChild("HumanoidRootPart",true) or elf.PrimaryPart
-		if root then root.Anchored=true end
-	else
-		if elf:IsA("BasePart") then elf.Anchored=true end
-		for _,piece in elf:GetDescendants() do if piece:IsA("BasePart") then piece.Anchored=true end end
+	-- Keep the original rig and its accessories together at the market.
+	if elf:IsA("BasePart") then elf.Anchored=true end
+	for _,piece in elf:GetDescendants() do
+		if piece:IsA("BasePart") then
+			piece.Anchored=true
+			piece.CanCollide=false
+		end
 	end
 	local prompt=Instance.new("ProximityPrompt")
 	prompt.Name="ChatToJingles"
@@ -245,17 +187,16 @@ end
 
 function Service.Start()
 	Players.PlayerRemoving:Connect(function(player) busy[player]=nil end)
-	local found=findElf() or makeFallbackElf()
-	if found and setup(found) then return end
-	warn("Jingles the Elf: no elf found in Workspace yet. Name the elf model Jingles.")
-	-- Pick him up if he is added later.
-	local connection
-	connection=workspace.DescendantAdded:Connect(function(object)
-		if elf or not rank(object) or rank(object)>2 then return end
-		task.defer(function()
-			if not elf and object.Parent and setup(object) then connection:Disconnect() end
-		end)
-	end)
+	if elf then return end
+	local template=game:GetService("ServerStorage"):FindFirstChild("JinglesTemplate")
+	if not template or not template:IsA("Model") then
+		warn("Jingles the Elf: the elf is unavailable.")
+		return
+	end
+	local found=template:Clone()
+	found.Name="Jingles"
+	found.Parent=workspace
+	if not setup(found) then found:Destroy() end
 end
 
 return Service

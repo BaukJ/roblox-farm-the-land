@@ -6,6 +6,8 @@ Returning players see a welcome-back screen with a count of plants that finished
 
 Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Plant two Wheat again, sell the two remaining Wheat and collect 20 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 10 coins from selling and 50 in tutorial prizes cover the 60-coin Barley seed. The final collection also awards a Watering Can, or offers a claim after making Bag space.
 
+The illustrated completion card sits behind the final coin reward. After collecting, players can read the farming tips and finish. The card remains available on rejoining until finished.
+
 Jingles stands beside the market leaderboard during the snow season.
 
 ## Notification widths (8 November 2026)
@@ -465,7 +467,7 @@ The festive reward card shows “Time to next present: x hours x minutes”, swi
 
 Jingles sells a Christmas Gem Tree for 100,000 candy canes, ten times the Candy Cane Forest price. It occupies a 4×4 plot footprint and grows for one hour; its first gems ripen after five more minutes. It yields 20 Gems per harvest for 50 harvests, with five minutes between harvests. The tree is about twice the height of the tallest existing orchard tree, broad, evergreen, snow-capped, and decorated with visible gemstones. A harvest credits the owner's saved Gem balance directly.
 
-The coin balance opens the gold chest offers; both small and large chests can be bought with Gems (500 and 2,000 Gems). Their payouts scale from coins earned since the latest rebirth (1× for small, 10× for large), with minimums of 5,000 and 50,000 coins; wallet balance and crop holdings do not affect the offer. The candy-cane balance opens a matching exchange with 1,000 canes for 10 Gems, 10,000 for 100 Gems, or 100,000 for 1,000 Gems. The candy-cane balance stays available to open this shop year-round. If no hand-placed Jingles model exists, a small seasonal elf appears beside the Items stall.
+The coin balance opens the gold chest offers; both small and large chests can be bought with Gems (500 and 2,000 Gems). Their payouts scale from coins earned since the latest rebirth (1× for small, 10× for large), with minimums of 5,000 and 50,000 coins; wallet balance and crop holdings do not affect the offer. The candy-cane balance opens a matching exchange with 1,000 canes for 10 Gems, 10,000 for 100 Gems, or 100,000 for 1,000 Gems. The candy-cane balance stays available to open this shop year-round. Jingles uses the original elf model and stands beside the market leaderboard.
 
 ## Farm action controls and upgrade pacing (5 December 2026)
 

@@ -251,6 +251,7 @@ setState=function(p, runtime)
 	p:SetAttribute("FarmTutorialCoins",Tutorial.CoinReward(data) or 0)
 	p:SetAttribute("FarmWelcomeSeen",data.WelcomeSeen==true)
 	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
+	p:SetAttribute("FarmTutorialCompletion",Tutorial.CompletionVisible(data))
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	local activeGate=data.EntranceGate or ""
 	if p:GetAttribute("FarmEntranceGate")~=activeGate then p:SetAttribute("FarmEntranceGate",activeGate) end
@@ -2391,6 +2392,13 @@ function Farms.WelcomeSeen(p)
 	if not runtime or runtime.Data.WelcomeSeen then return end
 	runtime.Data.WelcomeSeen=true
 	setState(p,runtime)
+end
+
+function Farms.DismissTutorialCompletion(p)
+	local runtime=active[p]
+	if not runtime or not Tutorial.DismissCompletion(runtime.Data) then return end
+	setState(p,runtime)
+	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 end
 
 function Farms.SkipTutorial(p)

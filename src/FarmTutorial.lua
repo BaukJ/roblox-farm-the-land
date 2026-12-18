@@ -55,6 +55,11 @@ function Tutorial.Restore(data,seeds,wheat)
 	data.TutorialHarvested=math.clamp(math.floor(tonumber(data.TutorialHarvested) or 0),0,2)
 	data.TutorialSold=math.clamp(math.floor(tonumber(data.TutorialSold) or 0),0,2)
 	data.TutorialRewardClaimed=data.TutorialRewardClaimed==true
+	if data.TutorialCompletionPending==nil then
+		data.TutorialCompletionPending=data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
+	else
+		data.TutorialCompletionPending=data.TutorialCompletionPending==true
+	end
 end
 
 function Tutorial.Step(data)
@@ -112,6 +117,7 @@ function Tutorial.Sold(data,id,remaining,amount)
 	data.TutorialSold=math.min(2,(data.TutorialSold or 0)+(amount or 0))
 	if data.TutorialSold<2 then return false end
 	data.Tutorial=Tutorial.CollectFinal
+	data.TutorialCompletionPending=true
 	return true
 end
 function Tutorial.CoinReward(data)
@@ -127,5 +133,13 @@ function Tutorial.ClaimCoins(data)
 end
 function Tutorial.RewardReady(data)
 	return data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
+end
+function Tutorial.CompletionVisible(data)
+	return data.TutorialCompletionPending==true and not data.TutorialSkipped
+end
+function Tutorial.DismissCompletion(data)
+	if not Tutorial.CompletionVisible(data) or data.Tutorial~=Tutorial.Complete or not data.TutorialRewardClaimed then return false end
+	data.TutorialCompletionPending=false
+	return true
 end
 return Tutorial

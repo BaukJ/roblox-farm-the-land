@@ -1,3 +1,9 @@
+## 18 December 2026 - Tutorial completion and original Jingles
+
+The completion card appears behind the final coin reward. After collecting the coins, players can read the farming tips and finish. The card stays available across rejoins until the watering can is claimed and the player finishes. Skipping the tutorial does not show the card.
+
+Jingles uses the original pre-built elf rig recovered from Studio’s place recovery file. The model is bundled in assets/Jingles.rbxmx and placed beside the leaderboard during snow season.
+
 ## 18 December 2026 - Welcome-back farm summary
 
 The return screen groups planted crops by grains, bushes and trees, showing growth since departure and harvest readiness on arrival. The server uses the saved crop clock and keeps a recent departure estimate for unexpected shutdowns. Older saves without a timestamp show planted and ready counts on their first return.

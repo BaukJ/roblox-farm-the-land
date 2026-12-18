@@ -136,8 +136,19 @@ foreach($entry in $santaAsset.SelectNodes('/roblox/SharedStrings/SharedString'))
  if(-not $shared.SelectSingleNode("SharedString[@md5='"+$entry.GetAttribute('md5')+"']")) { [void]$shared.AppendChild($mergedWorld.ImportNode($entry,$true)) }
 }
 $santaTemplate=$santaAsset.SelectSingleNode('/roblox/Item').OuterXml
+[xml]$jinglesAsset=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'assets/Jingles.rbxmx')
+$jinglesRefs=@{}
+foreach($node in $jinglesAsset.SelectNodes('//Item')) {
+ $oldRef=$node.GetAttribute('referent');$jinglesRefs[$oldRef]='Jingles_'+$oldRef
+ $node.SetAttribute('referent',$jinglesRefs[$oldRef])
+}
+foreach($node in $jinglesAsset.SelectNodes('//Ref')) { if($jinglesRefs.ContainsKey($node.InnerText)) { $node.InnerText=$jinglesRefs[$node.InnerText] } }
+foreach($entry in $jinglesAsset.SelectNodes('/roblox/SharedStrings/SharedString')) {
+ if(-not $shared.SelectSingleNode("SharedString[@md5='"+$entry.GetAttribute('md5')+"']")) { [void]$shared.AppendChild($mergedWorld.ImportNode($entry,$true)) }
+}
+$jinglesTemplate=$jinglesAsset.SelectSingleNode('/roblox/Item').OuterXml
 $worldXml=($mergedWorld.roblox.ChildNodes | ForEach-Object {$_.OuterXml}) -join ''
-$xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate+$santaTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '<float name="CharacterMaxSlopeAngle">70</float>' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
+$xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate+$santaTemplate+$jinglesTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '<float name="CharacterMaxSlopeAngle">70</float>' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
 [System.IO.File]::WriteAllText((Join-Path $root 'FarmTheLand.rbxlx'), $xml)
 Write-Output 'Built FarmTheLand.rbxlx'
 if (-not $BakeFrom -and -not $RuntimeWorld) {

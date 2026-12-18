@@ -88,9 +88,13 @@ assert(not Tutorial.Sold(data,"Barley",0,2) and not Tutorial.Sold(data,"Wheat",1
 assert(Tutorial.Progress(data)==1 and Tutorial.Sold(data,"Wheat",0,1))
 assert(Tutorial.Step(data)==Tutorial.CollectFinal and Tutorial.ClaimCoins(data)==20)
 assert(Tutorial.Step(data)==Tutorial.Complete and Tutorial.RewardReady(data))
+assert(Tutorial.CompletionVisible(data) and not Tutorial.DismissCompletion(data),"completion waits for the prize")
 assert(not Tutorial.ClaimCoins(data) and not Tutorial.Sold(data,"Wheat",0,2))
 data.TutorialRewardClaimed=true
 assert(not Tutorial.RewardReady(data))
+data.TutorialRewardClaimed=true
+assert(Tutorial.DismissCompletion(data) and not Tutorial.CompletionVisible(data))
+assert(not Tutorial.DismissCompletion(data),"completion closes once")
 local legacyComplete={Tutorial=5,Crops={}}
 Tutorial.Restore(legacyComplete,0,0)
 assert(Tutorial.Step(legacyComplete)==Tutorial.Complete and not Tutorial.RewardReady(legacyComplete))
