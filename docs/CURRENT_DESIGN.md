@@ -1,3 +1,7 @@
+## Returning to the farm (18 December 2026)
+
+Returning players see a welcome-back screen with a count of plants that finished growing while they were away and a count ready to harvest on arrival. Grains, bushes and trees appear when planted. Counts refer to plants, not items or future harvests. Ready now includes crops already ready before departure. Players without a saved departure time see planted and ready counts on their first return after this update. New players keep the first-visit welcome card.
+
 ## Farm onboarding and Jingles (18 December 2026)
 
 Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Plant two Wheat again, sell the two remaining Wheat and collect 20 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 10 coins from selling and 50 in tutorial prizes cover the 60-coin Barley seed. The final collection also awards a Watering Can, or offers a claim after making Bag space.

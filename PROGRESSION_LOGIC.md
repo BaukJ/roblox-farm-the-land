@@ -1,5 +1,7 @@
 # Progression rules
 
+- Farm return summaries use saved crop deadlines and the same growth clock as harvesting. They count each planted crop once, include all currently ready plants, and never grant items or advance growth. Save the last online time at departure and periodically for crash recovery. Older saves without a departure time show current planted and ready counts.
+
 - Farm tutorial coin prizes are claimed once after the first harvest, the two-wheat harvest and the sale of two Wheat. The server validates each claim and saves the step with the award. Buying the first seed grants no prize. Existing crops and completed tutorial rewards survive tutorial version conversion.
 
 - Shared deposit block selection is random on the server, both initially and when an empty block needs a replacement. Keep a partly mined current block until it empties; all players share it. Random order cannot change yield, stock conservation or independent five-minute regeneration.

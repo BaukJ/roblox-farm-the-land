@@ -10,6 +10,8 @@ After completing the tutorial, stand on grass sharing an edge with an owned plot
 
 A welcome card greets a new player once. The checklist guides players to buy and plant wheat, harvest it, collect coins, plant and harvest two wheat, collect again, plant two more and sell the two left over. A final coin collection funds the next crop. The Buy and Sell arrows lead to the coloured pads in front of the counters. Completing the tutorial also awards a Watering Can.
 
+Returning players see a welcome-back screen showing plants grown while away and plants ready to harvest, grouped by grains, bushes and trees.
+
 ## Farmers
 
 After your first rebirth, talk to the booking farmer between the benches to hire workers. Stand on planted grain to assign or unassign it. Your active farmers pick ripe assigned grain, replant one and take the rest to Sell. The fastest hires fill your available slots. Farmer slots bought with Rebirth Tokens carry over between rebirths.

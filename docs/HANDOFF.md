@@ -1,3 +1,9 @@
+## 18 December 2026 - Welcome-back farm summary
+
+The return screen groups planted crops by grains, bushes and trees, showing growth since departure and harvest readiness on arrival. The server uses the saved crop clock and keeps a recent departure estimate for unexpected shutdowns. Older saves without a timestamp show planted and ready counts on their first return.
+
+Farm and Core checks and the place build passed. Studio showed the illustrated screen on desktop and iPhone 17 Pro landscape using a local display preview. The return button closed it in the phone preview. The growth calculation has boundary and watering tests. A live save and rejoin cycle remains unverified. Studio is back in Edit with the default viewport. Nothing was published.
+
 ## 18 December 2026 - Short tutorial and Jingles placement
 
 The wheat tutorial now offers 10 coins after the first harvest, 20 after harvesting two and 20 after selling two. Players plant two again before selling. The sale adds 10 coins, covering the 60-coin Barley seed with the prizes. Collect animates coins toward the balance. The final collection awards the Watering Can when Bag space permits. Jingles stands beside the leaderboard during snow season.

@@ -28,6 +28,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farm gate rules checks failed' }
     & .tools/luau/luau.exe tests/FarmRules.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm rules failed' }
+    & .tools/luau/luau.exe tests/FarmReturn.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm return summary checks failed' }
     & .tools/luau/luau.exe tests/FarmWorkerQueue.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farmer scheduler queue tests failed' }
     & .tools/luau/luau.exe tests/FarmerUpgrades.luau

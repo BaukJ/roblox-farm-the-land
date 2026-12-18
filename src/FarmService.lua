@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local cans=Config.FarmWateringCans
 local clearingTools=Config.FarmClearingTools
 local CropClock=require(Shared.FarmCropClock)
+local ReturnRules=require(Shared.FarmReturnRules)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
@@ -811,6 +812,9 @@ end
 
 function Farms.Bind(p,folder,map)
 	if not folder then return end
+	local previous=Codec.GetPrivateSection(p,"FarmSave")
+	local legacy=p:FindFirstChild("FarmSave")
+	local returning=type(previous)=="table" or (type(previous)=="string" and previous~="") or (legacy and legacy.Value~="")
 	local data=read(p)
 	for kind,prefix in Catalog.BonusAttributes do
 		local bonuses=data[Catalog.BonusFields[kind]]
@@ -902,6 +906,14 @@ function Farms.Bind(p,folder,map)
 		showWet(p,runtime,id,crop,entry)
 		renderCrop(runtime,id,entry)
 	end
+	local now=workspace:GetServerTimeNow()
+	if returning then
+		local summary=ReturnRules.Summary(data.Crops,Catalog.Crops,data.LastFarmSeenAt,now,function(entry,at)
+			return getCropTime(runtime,entry,at)
+		end)
+		p:SetAttribute("FarmReturnSummary",Http:JSONEncode(summary))
+	end
+	data.LastFarmSeenAt=now
 	for _,gateId in {data.EntranceGate,data.SecondEntranceGate} do
 		if gateId and gateId~="SnowGate" then updateGateCropRates(runtime,gateId,gateTier(data,gateId)) end
 	end
@@ -961,6 +973,8 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
+	-- The profile retains this table for the final save after the farm is released.
+	runtime.Data.LastFarmSeenAt=workspace:GetServerTimeNow()
 	if runtime.LightsModel then runtime.LightsModel:Destroy() end
 	runtime.Folder:SetAttribute("ChristmasLights",nil)
 	runtime.Folder:SetAttribute("ChristmasLightsUntil",nil)
@@ -2155,6 +2169,15 @@ end
 function Farms.StartWorkers()
 	if workerEventsStarted then return end
 	workerEventsStarted=true
+	-- Keep a recent departure estimate in autosaves if a server closes unexpectedly.
+	task.spawn(function()
+		while task.wait(15) do
+			local now=workspace:GetServerTimeNow()
+			for player,runtime in active do
+				if player:GetAttribute("ProfileReady")==true then runtime.Data.LastFarmSeenAt=now end
+			end
+		end
+	end)
 	game:GetService("RunService").Heartbeat:Connect(function()
 		local now=workspace:GetServerTimeNow()
 		local processed=0
