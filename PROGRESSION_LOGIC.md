@@ -1,5 +1,7 @@
 # Progression rules
 
+- Farm tutorial coin prizes are claimed once after the first harvest, the two-wheat harvest and the sale of two Wheat. The server validates each claim and saves the step with the award. Buying the first seed grants no prize. Existing crops and completed tutorial rewards survive tutorial version conversion.
+
 - Shared deposit block selection is random on the server, both initially and when an empty block needs a replacement. Keep a partly mined current block until it empties; all players share it. Random order cannot change yield, stock conservation or independent five-minute regeneration.
 - Christmas perimeter mounds are mineable whenever Christmas Valley is open and follow Copper's manual mining rules and shared stock. Snowballs occupy one bag space each, save as supplies and follow normal bag death-drop rules. A validated throw spends one snowball and one energy. The first impact stops the throw, and a player hit loses up to two remaining energy and receives a small push.
 

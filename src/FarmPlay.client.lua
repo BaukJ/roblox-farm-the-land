@@ -186,7 +186,7 @@ Run.Heartbeat:Connect(function(dt)
 end)
 -- The checklist at the top left says what to do; the trail on the ground shows where.
 local guided={}
-for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tutorial.HarvestTwo,Tutorial.PlantFour,Tutorial.HarvestFour,Tutorial.Replant,Tutorial.Sell} do
+for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tutorial.HarvestTwo,Tutorial.Replant,Tutorial.Sell} do
 	guided[step]=true
 end
 
@@ -198,8 +198,9 @@ local function updateTutorialNotice()
 	if typeof(step)~="number" then return end
 	if previousTutorialStep and step>previousTutorialStep then
 		local nextStep=Config.ChecklistSteps[step]
-		local message=step==Tutorial.Complete and "Tutorial complete! Claim your watering can."
-			or nextStep and "Next: "..nextStep.Text
+		local message
+		if step==Tutorial.Complete then message="Tutorial complete!"
+		elseif not Tutorial.CoinReward({Tutorial=step}) and nextStep then message="Next: "..nextStep.Text end
 		if message then
 			task.spawn(function()
 				local interface=player:WaitForChild("PlayerGui"):WaitForChild("GameInterface",10)
@@ -728,8 +729,91 @@ local function updateCompletion()
 end
 player:GetAttributeChangedSignal("FarmTutorialReward"):Connect(updateCompletion)
 
+local coinShown=false
+local coinRequestAt=0
+local coinOrigin
+local coinCard=TutorialCard.Create(player.PlayerGui,"FarmTutorialCoinCard",function()
+	if os.clock()<coinRequestAt then return end
+	coinRequestAt=os.clock()+1
+	local card=player.PlayerGui.FarmTutorialCoinCard:FindFirstChild("Backdrop")
+	card=card and card:FindFirstChild("WelcomeCard")
+	if card then coinOrigin=card.AbsolutePosition+card.AbsoluteSize/2 end
+	Shared.ShopRequest:FireServer("FarmTutorialCollectCoins")
+end,nil,"Collect")
+coinCard.Title.Text="Coin reward"
+local coinEmblem=Instance.new("Frame")
+coinEmblem.Name="Coin";coinEmblem.AnchorPoint=Vector2.new(.5,0);coinEmblem.BackgroundColor3=Color3.fromRGB(237,170,48)
+coinEmblem.BorderSizePixel=0;coinEmblem.Parent=coinCard.Card
+Instance.new("UICorner",coinEmblem).CornerRadius=UDim.new(1,0)
+local rim=Instance.new("UIStroke",coinEmblem);rim.Color=Color3.fromRGB(255,226,138);rim.Thickness=3
+local shine=Instance.new("UIGradient",coinEmblem)
+shine.Color=ColorSequence.new(Color3.fromRGB(255,225,119),Color3.fromRGB(210,133,30));shine.Rotation=65
+local stamp=Instance.new("TextLabel")
+stamp.Size=UDim2.fromScale(1,1);stamp.BackgroundTransparency=1;stamp.Text="★";stamp.Font=Enum.Font.GothamBold
+stamp.TextColor3=Color3.fromRGB(160,91,20);stamp.TextScaled=true;stamp.Parent=coinEmblem
+coinCard.BindLayout(function()
+	local short=coinCard.Gui.AbsoluteSize.Y<450
+	local diameter=short and 45 or 64
+	coinEmblem.Size=UDim2.fromOffset(diameter,diameter)
+	coinEmblem.Position=UDim2.new(.5,0,0,short and 52 or 66)
+	coinCard.Message.Position=UDim2.fromOffset(24,short and 101 or 137)
+	coinCard.Message.Size=UDim2.new(1,-48,0,short and 57 or 65)
+end)
+
+local function updateCoins()
+	local amount=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialCoins") or 0
+	if not amount or amount==0 then
+		if coinShown then coinShown=false;player:SetAttribute("LocalTutorialActive",false) end
+	elseif not coinShown and not blocked(true) then
+		coinShown=true
+		player:SetAttribute("LocalTutorialActive",true)
+	end
+	coinCard.Message.Text="+"..tostring(amount or 0).." coins"
+	coinCard.Gui.Enabled=coinShown
+end
+
+local function flyTutorialCoins()
+	local layer=Instance.new("ScreenGui")
+	layer.Name="TutorialFlyingCoins";layer.IgnoreGuiInset=true;layer.ResetOnSpawn=false;layer.DisplayOrder=200
+	layer.Parent=player.PlayerGui
+	local viewport=layer.AbsoluteSize
+	local origin=coinOrigin or viewport*Vector2.new(.5,.5)
+	coinOrigin=nil
+	local coins={}
+	for i=1,12 do
+		local coin=Instance.new("TextLabel")
+		coin.Name="FlyingCoin";coin.AnchorPoint=Vector2.new(.5,.5);coin.Size=UDim2.fromOffset(28,28)
+		coin.BackgroundTransparency=1;coin.Font=Enum.Font.GothamBold;coin.Text="◉";coin.TextSize=27
+		coin.TextColor3=Color3.fromRGB(255,207,74);coin.TextStrokeTransparency=.35;coin.Visible=false;coin.Parent=layer
+		coins[i]=coin
+	end
+	local started=os.clock()
+	local connection
+	connection=Run.RenderStepped:Connect(function()
+		local elapsed=os.clock()-started
+		local hud=player.PlayerGui:FindFirstChild("MiningHUD")
+		local cash=hud and hud:FindFirstChild("Cash")
+		local target=cash and (cash.AbsolutePosition+cash.AbsoluteSize/2) or viewport*Vector2.new(.93,.05)
+		for i,coin in coins do
+			local t=math.clamp((elapsed-(i-1)*.035)/.7,0,1)
+			local control=origin+Vector2.new(math.sin(i*2.4)*95,-75-math.cos(i)*30)
+			local pos=(1-t)^2*origin+2*(1-t)*t*control+t*t*target
+			coin.Visible=elapsed>=(i-1)*.035 and t<1
+			coin.Position=UDim2.fromOffset(pos.X,pos.Y);coin.Rotation=t*300
+		end
+		if elapsed>1.2 then connection:Disconnect();layer:Destroy() end
+	end)
+end
+local coinSequence=player:GetAttribute("FarmTutorialCoinSequence") or 0
+player:GetAttributeChangedSignal("FarmTutorialCoinSequence"):Connect(function()
+	local current=player:GetAttribute("FarmTutorialCoinSequence") or 0
+	if current>coinSequence then flyTutorialCoins() end
+	coinSequence=current
+end)
+
 local lastGoal,lastPosition
 while task.wait(.4) do
+	updateCoins()
 	updateCompletion()
 	local step=player:GetAttribute("FarmTutorial")
 	local guiding=step~=nil and guided[step]==true and not blocked()

@@ -57,11 +57,14 @@ local data={Crops={}}
 Tutorial.Restore(data,0,0)
 assert(Tutorial.Step(data)==Tutorial.Buy and not Tutorial.RewardReady(data))
 assert(not Tutorial.Bought(data,"Barley") and Tutorial.Bought(data,"Wheat"))
+assert(not Tutorial.CoinReward(data) and not Tutorial.ClaimCoins(data),"no prize for buying")
 local first={Kind="Wheat"}
 Tutorial.Planted(data,"Seed",first)
 assert(Tutorial.Step(data)==Tutorial.Harvest and not Tutorial.CanPlant(data,"Seed"))
 Tutorial.Harvested(data,first)
-assert(Tutorial.Step(data)==Tutorial.PlantTwo and not Tutorial.Sold(data,"Wheat",0))
+assert(Tutorial.Step(data)==Tutorial.CollectFirst and Tutorial.CoinReward(data)==10)
+assert(Tutorial.ClaimCoins(data)==10 and not Tutorial.ClaimCoins(data))
+assert(Tutorial.Step(data)==Tutorial.PlantTwo and not Tutorial.Sold(data,"Wheat",0,2))
 assert(Tutorial.CanPlant(data,"Produce") and not Tutorial.CanPlant(data,"Seed"))
 local two={{Kind="Wheat"},{Kind="Wheat"}}
 Tutorial.Planted(data,"Produce",two[1])
@@ -72,40 +75,20 @@ assert(data.TutorialPlanted==1 and data.TutorialHarvested==1)
 Tutorial.Planted(data,"Produce",two[2])
 assert(Tutorial.Step(data)==Tutorial.HarvestTwo)
 Tutorial.Harvested(data,two[2])
-assert(Tutorial.Step(data)==Tutorial.PlantFour)
-local four={}
-for index=1,4 do
-	local crop={Kind="Wheat"}
-	Tutorial.Planted(data,"Produce",crop)
-	table.insert(four,crop)
-	assert(Tutorial.Step(data)==(index<4 and Tutorial.PlantFour or Tutorial.HarvestFour))
-end
-Tutorial.Harvested(data,{Kind="Barley",TutorialRound=Tutorial.PlantFour})
-Tutorial.Harvested(data,{Kind="Wheat",TutorialRound=Tutorial.PlantTwo})
-assert(Tutorial.Progress(data)==0)
-for index,crop in four do
-	Tutorial.Harvested(data,crop)
-	assert(Tutorial.Step(data)==(index<4 and Tutorial.HarvestFour or Tutorial.Replant))
-	if index<4 then assert(Tutorial.Progress(data)==index) end
-end
--- Plant four of the eight harvested wheat again, then sell the four left over.
-assert(not Tutorial.Sold(data,"Wheat",0) and Tutorial.CanPlant(data,"Produce") and not Tutorial.CanPlant(data,"Seed"))
-assert(Tutorial.Progress(data)==0)
-local again={}
-for index=1,4 do
+assert(Tutorial.Step(data)==Tutorial.CollectTwo and Tutorial.ClaimCoins(data)==20)
+assert(Tutorial.Step(data)==Tutorial.Replant and Tutorial.CanPlant(data,"Produce"))
+for index=1,2 do
 	local crop={Kind="Wheat"}
 	Tutorial.Planted(data,"Produce",crop)
 	assert(crop.TutorialRound==nil,"replanted wheat is not a harvest round")
-	table.insert(again,crop)
-	assert(Tutorial.Step(data)==(index<4 and Tutorial.Replant or Tutorial.Sell))
-	if index<4 then assert(Tutorial.Progress(data)==index) end
+	assert(Tutorial.Step(data)==(index<2 and Tutorial.Replant or Tutorial.Sell))
 end
-for _,crop in again do Tutorial.Harvested(data,crop) end
-assert(Tutorial.Step(data)==Tutorial.Sell,"harvesting the replanted wheat does not skip the sale")
 assert(not Tutorial.CanPlant(data,"Produce"))
-assert(not Tutorial.Sold(data,"Barley",0) and not Tutorial.Sold(data,"Wheat",7))
-assert(Tutorial.Sold(data,"Wheat",0) and Tutorial.RewardReady(data))
-assert(Tutorial.AnalyticsStep(data)==5 and not Tutorial.Sold(data,"Wheat",0))
+assert(not Tutorial.Sold(data,"Barley",0,2) and not Tutorial.Sold(data,"Wheat",1,1))
+assert(Tutorial.Progress(data)==1 and Tutorial.Sold(data,"Wheat",0,1))
+assert(Tutorial.Step(data)==Tutorial.CollectFinal and Tutorial.ClaimCoins(data)==20)
+assert(Tutorial.Step(data)==Tutorial.Complete and Tutorial.RewardReady(data))
+assert(not Tutorial.ClaimCoins(data) and not Tutorial.Sold(data,"Wheat",0,2))
 data.TutorialRewardClaimed=true
 assert(not Tutorial.RewardReady(data))
 local legacyComplete={Tutorial=5,Crops={}}
@@ -113,17 +96,22 @@ Tutorial.Restore(legacyComplete,0,0)
 assert(Tutorial.Step(legacyComplete)==Tutorial.Complete and not Tutorial.RewardReady(legacyComplete))
 local legacySale={Tutorial=4,Crops={}}
 Tutorial.Restore(legacySale,0,2)
-assert(Tutorial.Step(legacySale)==Tutorial.PlantTwo)
+assert(Tutorial.Step(legacySale)==Tutorial.CollectFirst)
 local legacyReplanted={Tutorial=4,Crops={{Kind="Wheat"}}}
 Tutorial.Restore(legacyReplanted,0,1)
 assert(Tutorial.Step(legacyReplanted)==Tutorial.Harvest)
--- Profiles from before the replanting step: Sell and Complete moved up by one.
-for old,expected in {[1]=1,[7]=7,[8]=Tutorial.Sell,[9]=Tutorial.Complete} do
+local earlyLegacy={Tutorial=4,TutorialVersion=3,TutorialPlanted=1,TutorialHarvested=1,Crops={}}
+Tutorial.Restore(earlyLegacy,0,2)
+local lastLegacyCrop={Kind="Wheat"}
+Tutorial.Planted(earlyLegacy,"Produce",lastLegacyCrop)
+Tutorial.Harvested(earlyLegacy,lastLegacyCrop)
+assert(Tutorial.Step(earlyLegacy)==Tutorial.CollectTwo,"early legacy harvest stays credited")
+for old,expected in {[1]=1,[7]=Tutorial.Replant,[8]=Tutorial.Sell,[9]=Tutorial.Complete} do
 	local saved={Tutorial=old,TutorialVersion=2,TutorialPlanted=1,TutorialHarvested=0,Crops={},TutorialRewardClaimed=old==9}
 	Tutorial.Restore(saved,0,0)
-	assert(saved.Tutorial==expected and saved.TutorialVersion==3,"version 2 step "..old)
+	assert(saved.Tutorial==expected and saved.TutorialVersion==4,"version 2 step "..old)
 end
-assert(Tutorial.Replant==8 and Tutorial.Sell==9 and Tutorial.Complete==10)
+assert(Tutorial.Replant==8 and Tutorial.Sell==9 and Tutorial.Complete==11)
 local skipped={Tutorial=1,TutorialSkipped=true,Crops={}}
 Tutorial.Restore(skipped,0,0)
 assert(Tutorial.Step(skipped)==Tutorial.Complete and not Tutorial.RewardReady(skipped))

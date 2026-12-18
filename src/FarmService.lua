@@ -78,7 +78,7 @@ end
 local function newData()
 	return {
 		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},
-		Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,
+		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,
 		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
 		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
 		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
@@ -247,6 +247,7 @@ setState=function(p, runtime)
 	p:SetAttribute("ChecklistCount",Tutorial.Progress(data))
 	p:SetAttribute("ChecklistStep",step)
 	p:SetAttribute("FarmTutorial",step)
+	p:SetAttribute("FarmTutorialCoins",Tutorial.CoinReward(data) or 0)
 	p:SetAttribute("FarmWelcomeSeen",data.WelcomeSeen==true)
 	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
 	p:SetAttribute("RebirthTokens",data.Tokens)
@@ -1606,7 +1607,7 @@ function Farms.Sell(p,id,quantity)
 		local legacy=crop.UnlockPrice and takeLegacy(data,"LegacyProduce",cropId,amount) or 0
 		total+=Catalog.SaleAmount(unitPrice,amount-legacy,data.GlobalSaleRank)
 		if legacy>0 then total+=Catalog.SaleAmount(legacyUnitPrice(data,crop),legacy,data.GlobalSaleRank) end
-		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
+		if Tutorial.Sold(data,cropId,stock.Value,amount) then completed=true end
 	end
 	if count==0 then
 		if protectWheat and wheatHeld>0 then return "Keep your wheat for the tutorial." end
@@ -2339,6 +2340,29 @@ function Farms.ClaimTutorial(p)
 	if claimed then return "Watering Can added to your Bag." end
 end
 
+function Farms.CollectTutorialCoins(p)
+	local runtime=active[p]
+	if not runtime or not Tutorial.CoinReward(runtime.Data) then return end
+	local amount
+	require(script.Parent.ProfileStore).GrantReward(p,function()
+		if active[p]~=runtime then return false end
+		amount=Tutorial.ClaimCoins(runtime.Data)
+		if not amount then return false end
+		local cash=p.leaderstats.Cash
+		cash.Value=Catalog.Round(cash.Value+amount)
+		-- Keep the existing watering-can prize when there is room for it.
+		if runtime.Data.Tutorial==Tutorial.Complete and not runtime.Data.TutorialRewardClaimed and space(p)>=1 then
+			p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+cans.WateringCanUses.Uses)
+			runtime.Data.TutorialRewardClaimed=true
+		end
+		logTutorial(p,runtime.Data)
+		setState(p,runtime)
+		p:SetAttribute("FarmTutorialCoinAmount",amount)
+		p:SetAttribute("FarmTutorialCoinSequence",(p:GetAttribute("FarmTutorialCoinSequence") or 0)+1)
+		return true
+	end)
+end
+
 function Farms.WelcomeSeen(p)
 	local runtime=active[p]
 	if not runtime or runtime.Data.WelcomeSeen then return end
@@ -2428,6 +2452,7 @@ function Farms.Rebirth(p,doubleTokens)
 		data.Tutorial=Tutorial.Buy
 		data.TutorialPlanted=0
 		data.TutorialHarvested=0
+		data.TutorialSold=0
 	end
 	table.clear(data.Crops)
 	table.clear(data.Drops)

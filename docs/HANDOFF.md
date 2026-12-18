@@ -1,3 +1,9 @@
+## 18 December 2026 - Short tutorial and Jingles placement
+
+The wheat tutorial now offers 10 coins after the first harvest, 20 after harvesting two and 20 after selling two. Players plant two again before selling. The sale adds 10 coins, covering the 60-coin Barley seed with the prizes. Collect animates coins toward the balance. The final collection awards the Watering Can when Bag space permits. Jingles stands beside the leaderboard during snow season.
+
+Farm and Core checks and the place build passed. Studio verified Jingles’ position and ground contact. Desktop and iPhone 17 Pro landscape previews showed the reward card, and a local preview verified the flying coins disappear. Studio reset to the default viewport. The complete tutorial was not played through in Studio. The existing asset-type warning for 203785492 remains. No publication or push.
+
 ## 18 December 2026 - First impression and local build review
 
 The first-join card now illustrates a field and gives the first farming steps. Four decorative flower boxes frame the market benches. They have no collision or query behavior. The minecart touch helper now runs only while its release action is bound. Local builds now include the bundled Santa scene and its shared assets, matching the Rojo mapping.

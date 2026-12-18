@@ -957,228 +957,8 @@ function Rules.ShopChestGold(level,kind)
  return kind==&quot;SmallCoinChest&quot; and small or kind==&quot;LargeCoinChest&quot; and roundGold(small*4) or 0
 end
 return Rules
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">local BaseConfig=(function()
-local Config = {
- WorldName=&quot;MiningValley&quot;,
- -- Largest wallet balance, and largest saved-gold balance held above it.
- CashMax=1e12, CreditMax=1e15,
- CoinFloor=&quot;Village square&quot;, CoinScatter={X=35,Z=32},
- OrbFloor=&quot;Meadow&quot;, OrbHome=&quot;CampSpawn&quot;,
- BinNames={&quot;BinLeft&quot;,&quot;BinRight&quot;},
- ProfileDataStore=&quot;MiningValley_v1&quot;, StudioProfileDataStore=&quot;MiningValley_Studio_v1&quot;, WealthDataStore=&quot;MiningValley_Wealth_v1&quot;,
- AdminUserIds={[5868545923]=true,[11881557245]=true}, -- BaukMaster, BaukMasterTest; authorize by permanent ID, never display name.
- MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=310,MinY=-230},
- PassageIds={&quot;Pass1&quot;,&quot;Pass2&quot;,&quot;Pass3&quot;,&quot;Pass4&quot;,&quot;Road1&quot;,&quot;Road2&quot;,&quot;Road3&quot;,&quot;Road4&quot;,&quot;Road5&quot;,&quot;Road6&quot;,&quot;Road7&quot;,&quot;Road8&quot;,&quot;Road9&quot;,&quot;Road10&quot;,&quot;Link1&quot;,&quot;Link2&quot;,&quot;Link3&quot;,&quot;Link4&quot;,&quot;Link1Exit&quot;,&quot;Link2Exit&quot;,&quot;Link3Exit&quot;,&quot;Link4Exit&quot;,&quot;QuarryLink&quot;,&quot;QuarryLinkExit&quot;,&quot;WarehouseLink&quot;,&quot;WarehouseLinkExit&quot;},
- Energy={Max=100,Drain=1.25,Regen=0.1,BenchRegenMultiplier=10,RegenDelay=1,WalkSpeed=16,RunSpeed=24},
- MaxPlayerLevel=200, MinersLevel=10, PassageHits=5,
- Bread={Price=20,RequiredLevel=3,Duration=60,RecoveryMultiplier=2},
- MinerSlots={Clay=2,Copper=1,Coal=1},
- Capacity=30, WarehouseCapacity=100, MinMiningDuration=0.2, MiningRange=13, ShopRange=7, SpotRange=8,
- -- Optional farm clearing tools are enabled only by crop-based games that configure them.
- FarmClearingToolOrder={},FarmClearingTools={},
- -- Legacy stage pass IDs remain verifiable; new sales use CommerceConfig.Passes.SecondPouch.
- SecondBagPassIds={0,0,0,0,0,0,0,0,0,0,0},
- OreOrder={}, Ores={}, PickaxeOrder={}, Pickaxes={},
- PersonalUpgrades={ContinuousMining=true,MiningSpeed=true,AutoMine=true,AutoRun=true,Run=true,Endurance=true,Recovery=true},
- UpgradeOrder={&quot;ContinuousMining&quot;,&quot;MiningSpeed&quot;,&quot;AutoMine&quot;,&quot;AutoRun&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;,&quot;BagCapacity&quot;,&quot;WarehouseCapacity&quot;},
- Upgrades={
-  ContinuousMining={Name=&quot;Continuous mining&quot;,Description=&quot;Keep mining by holding the Mine button.&quot;,MaxLevel=1,Price=60,RequiredLevel=2},
-  AutoMine={Name=&quot;Auto-mine&quot;,Description=&quot;Mine nearby deposits automatically. Enable in settings.&quot;,MaxLevel=1,Price=2500,RequiredLevel=14},
-  AutoRun={Name=&quot;Auto-run&quot;,Description=&quot;Always run without holding a button. Enable in settings.&quot;,MaxLevel=1,Price=500,RequiredLevel=30,Requires=&quot;Run&quot;},
-  MiningSpeed={Name=&quot;Mining speed&quot;,MaxLevel=70,BonusBands={5,10,20,40,80,160,320},
-   Price=150,RequiredLevel=5,PriceGrowth=(252000000/150)^(1/69),ProgressionCosts=true,
-   UnlockLevels={5,8,10,12,15,18,20,22,25,28,30,31,35,38,40,41,44,48,50,51,55,58,60,61,
-    65,68,71,74,78,80,81,84,88,91,94,98,100,101,105,107,111,114,117,120,121,124,129,131,
-    134,137,140,141,144,147,150,154,157,160,164,167,170,174,177,180,183,187,190,193,197,200}},
-  Run={Name=&quot;Run&quot;,Description=&quot;Increase running speed.&quot;,MaxLevel=30,Price=100,RequiredLevel=3,PriceGrowth=1.6,ProgressionCosts=true,
-   UnlockLevels={3,7,16,22,29,35,42,48,55,61,68,74,81,87,94,100,107,113,120,126,133,139,145,152,159,165,172,178,185,198}},
-  Endurance={Name=&quot;Endurance&quot;,Description=&quot;Mine and run for longer before resting.&quot;,MaxLevel=45,EnergyPerRank=20,Price=500,RequiredLevel=6,PriceGrowth=2^(19/44),ProgressionCosts=true,
-   UnlockLevels={6,9,11,19,23,28,32,37,41,45,50,54,59,64,69,72,77,82,85,89,95,99,104,108,112,117,121,125,130,134,138,142,147,151,155,160,164,168,172,177,181,186,190,193,199}},
-  Recovery={Name=&quot;Recovery&quot;,Description=&quot;Recover energy faster.&quot;,MaxLevel=20,Price=1000,RequiredLevel=20,PriceGrowth=1.75,ProgressionCosts=true,
-   UnlockLevels={20,30,40,49,58,67,75,84,92,101,110,118,127,135,144,154,162,171,182,200}},
-  BagCapacity={Name=&quot;Bigger bag&quot;,Description=&quot;Carry more in your bag.&quot;,MaxLevel=10,Price=150,RequiredLevel=5,PriceGrowth=3.25,ProgressionCosts=true,UnlockLevels={5,26,47,70,91,111,131,149,170,196}},
-  WarehouseCapacity={Name=&quot;Warehouse space&quot;,Description=&quot;Add a storage box and 100 ore spaces.&quot;,MaxLevel=20,Price=300,RequiredLevel=6,PriceGrowth=1.75,ProgressionCosts=true,UnlockLevels={6,13,21,31,39,51,57,62,71,78,90,97,106,119,128,137,148,158,169,195}},
- },
- Heads={}, HeadOrder={}, Engines={}, EngineOrder={}, Baskets={}, BasketOrder={},
- Spanner={Price=1500,Costs={Clay=16,Copper=12},Uses=10,RequiredLevel=10},
- Frames={F1={Name=&quot;Crawler frame&quot;,Price=500,Costs={Clay=16,Copper=12},RequiredLevel=10,Heads=1,Description=&quot;A sturdy frame with one drill.&quot;},
- F2={Name=&quot;Double frame&quot;,Price=0,Costs={},RequiredLevel=10,Heads=2,Description=&quot;Two matching drills mine twice as fast. Requires twice the head ores to build and repair.&quot;}}, FrameOrder={&quot;F1&quot;,&quot;F2&quot;},
- WorkshopSpots={WorkshopRepair_1={RepairOnly=true},WorkshopRepair_2={RepairOnly=true},MudTest_1={OreType=&quot;Mud&quot;}},
- RoomOres={{&quot;Clay&quot;,&quot;Copper&quot;,&quot;Coal&quot;},{&quot;Limestone&quot;,&quot;Bauxite&quot;},{&quot;Sphalerite&quot;,&quot;Galena&quot;},{&quot;Malachite&quot;,&quot;Chalcopyrite&quot;},{&quot;Hematite&quot;,&quot;Magnetite&quot;},{&quot;Pyrite&quot;,&quot;Chromite&quot;},{&quot;Cassiterite&quot;,&quot;Quartz&quot;},{&quot;Wolframite&quot;,&quot;Scheelite&quot;},{&quot;Beryl&quot;,&quot;Topaz&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;},{&quot;Corundum&quot;,&quot;Diamond&quot;}},
-}
--- Strength is game extraction difficulty (including deposit/host rock), not Mohs hardness.
-local resources={
- {&quot;Clay&quot;,2,178,104,72,&quot;Soft sediment&quot;}, {&quot;Copper&quot;,6,204,133,65,&quot;Native copper deposit&quot;},
- {&quot;Coal&quot;,12,48,52,60,&quot;Coal seam&quot;}, {&quot;Limestone&quot;,18,190,185,153,&quot;Carbonate rock&quot;},
- {&quot;Bauxite&quot;,26,158,78,49,&quot;Aluminium ore&quot;}, {&quot;Sphalerite&quot;,38,129,104,53,&quot;Zinc ore&quot;},
- {&quot;Galena&quot;,52,112,119,139,&quot;Lead ore&quot;}, {&quot;Malachite&quot;,72,43,151,99,&quot;Copper carbonate&quot;},
- {&quot;Chalcopyrite&quot;,98,187,161,61,&quot;Copper sulphide&quot;}, {&quot;Hematite&quot;,135,142,71,62,&quot;Iron oxide ore&quot;},
- {&quot;Magnetite&quot;,180,56,67,77,&quot;Dense iron oxide ore&quot;}, {&quot;Pyrite&quot;,240,190,168,69,&quot;Iron sulphide mineral&quot;},
- {&quot;Chromite&quot;,320,73,77,58,&quot;Chromium ore&quot;}, {&quot;Cassiterite&quot;,425,118,86,65,&quot;Tin oxide ore&quot;},
- {&quot;Quartz&quot;,560,222,219,230,&quot;Silica vein&quot;}, {&quot;Wolframite&quot;,740,81,74,89,&quot;Tungsten ore&quot;},
- {&quot;Scheelite&quot;,970,205,190,142,&quot;Tungsten-bearing mineral&quot;}, {&quot;Beryl&quot;,1270,115,187,167,&quot;Beryllium-bearing mineral&quot;},
- {&quot;Topaz&quot;,1660,222,175,93,&quot;Hard silicate mineral&quot;}, {&quot;Corundum&quot;,2160,146,90,158,&quot;Aluminium oxide mineral&quot;},
- {&quot;Diamond&quot;,2800,130,218,235,&quot;Diamond-bearing kimberlite&quot;},
-}
-for index,row in ipairs(resources) do
- local id=row[1]; table.insert(Config.OreOrder,id)
- Config.Ores[id]={Tier=index,Strength=index*5,WearCost=index+1,XP=index+1,Value=row[2],Color=Color3.fromRGB(row[3],row[4],row[5]),Description=row[6]}
-end
-Config.Ores.Mud={Tier=1,Strength=5,WearCost=2,XP=2,Value=1,Color=Color3.fromRGB(113,91,62),Description=&quot;Soft mud&quot;}
-Config.InventoryOreOrder=table.clone(Config.OreOrder);table.insert(Config.InventoryOreOrder,&quot;Mud&quot;)
--- Name, unlock level, unboosted seconds per swing and pre-200 unlock level.
-local tools={
- {&quot;Wooden&quot;,1,1,1}, {&quot;Copper&quot;,4,1.1,4}, {&quot;Iron&quot;,8,1.2,8}, {&quot;Bronze&quot;,15,1.4,12},
- {&quot;Steel&quot;,24,1.7,16}, {&quot;Hardened steel&quot;,33,2.1,21}, {&quot;Nickel alloy&quot;,43,2.7,26}, {&quot;Cobalt alloy&quot;,53,3.5,31},
- {&quot;Titanium&quot;,63,4.5,36}, {&quot;Manganese steel&quot;,73,5.8,41}, {&quot;Chromium steel&quot;,83,7.4,46}, {&quot;Vanadium steel&quot;,93,9.4,51},
- {&quot;Tungsten steel&quot;,103,12,56}, {&quot;Tungsten carbide&quot;,113,15,61}, {&quot;Ceramic tip&quot;,123,18.5,66}, {&quot;Silicon carbide&quot;,133,22.5,71},
- {&quot;Boron carbide&quot;,143,27,76}, {&quot;Diamond tip&quot;,153,32,81}, {&quot;Polycrystalline diamond&quot;,163,38,86},
- {&quot;Synthetic diamond&quot;,173,45,91}, {&quot;Nanodiamond&quot;,183,52,96}, {&quot;Industrial diamond&quot;,194,60,100},
-}
-local oreLevels={1,5,12,18,27,36,46,56,66,76,86,96,106,116,126,136,146,156,166,176,187}
-local headLevels={10,17,34,38,52,60,79,80,98,102,114,115,124,132,140,141,157,161,167,175,184,192}
-for index,entry in ipairs(tools) do
- local name,level,seconds,legacyLevel=table.unpack(entry)
- local id=name:gsub(&quot; &quot;,&quot;&quot;)
- table.insert(Config.PickaxeOrder,id)
- Config.Pickaxes[id]={Name=name,Tier=index,Strength=index*5,EnergyCost=index+1,Durability=200*(index+1),RequiredLevel=level,LegacyRequiredLevel=legacyLevel,MiningDuration=seconds,Price=index==1 and 5 or index==2 and 500 or math.floor(2000*1.7^(index-3)),Color=Color3.fromHSV((index*0.083)%1,0.4,0.8)}
- local costs={}
- -- The smith supplies the copper: the first upgrade has no ore toll.
- -- Later tools accept one recently reachable ore as trade-in, not a crafting recipe.
- if index&gt;2 then costs[Config.OreOrder[index-1]]=8+2*(index-3) end
- Config.Pickaxes[id].Costs=costs
- -- Guarantee four times the full purchase value on the intended deposit, including ore trade-ins.
- local deposit=Config.Ores[Config.OreOrder[math.min(index,#Config.OreOrder)]]
- local investment=Config.Pickaxes[id].Price
- for ore,n in pairs(costs) do investment+=Config.Ores[ore].Value*n end
- Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(4*investment/deposit.Value)*deposit.WearCost)
- -- Preserve existing maximum wear budgets so saved tools retain their exact wear.
- -- This historical allowance is not the extraction yield; mining uses Rules.Yield.
- for _,ore in ipairs(Config.OreOrder) do
-  local d=Config.Ores[ore];local yield=math.floor((index+1)/d.WearCost)
-  if yield&gt;0 then Config.Pickaxes[id].Durability=math.max(Config.Pickaxes[id].Durability,math.ceil(investment/(yield*d.Value))*d.WearCost) end
- end
- local head=&quot;H&quot;..index
- table.insert(Config.HeadOrder,head)
- Config.Heads[head]={Name=name..&quot; head&quot;,RequiredLevel=headLevels[index],Tier=index,Strength=index*5,Durability=200*(index+1),Price=math.floor(875*1.7^(index-1)),Costs={[Config.OreOrder[math.max(1,index-1)]]=12+6*(index-1)}}
- local repairOres=math.ceil((12+6*(index-1))/2)
- Config.Heads[head].Durability=math.max(Config.Heads[head].Durability,20*repairOres*deposit.WearCost)
-end
--- Ore access is a separate milestone after its first capable pickaxe.
-for index,id in ipairs(Config.OreOrder) do
- Config.Ores[id].RequiredLevel=oreLevels[index]
- Config.Ores[id].LegacyRequiredLevel=Config.Pickaxes[Config.PickaxeOrder[index]].LegacyRequiredLevel
-end
-Config.Ores.Mud.RequiredLevel=Config.Pickaxes.Wooden.RequiredLevel
-Config.Pickaxes.Snow={
- Name=&quot;Snow&quot;, Tier=3, Strength=Config.Pickaxes.Iron.Strength, Durability=Config.Pickaxes.Iron.Durability,
- MiningDuration=Config.Pickaxes.Iron.MiningDuration,
- RequiredLevel=1, EnergyCost=Config.Pickaxes.Iron.EnergyCost/2, Color=Color3.fromRGB(132,225,255),
-}
--- The shop inserts these between normal tiers. The progression order stays
--- indexed by tier for ore, drill head and passage lookups.
-local specials={
- {&quot;Emberfang&quot;,2,255,131,52},
- {&quot;Stormreaver&quot;,10,94,196,255},
- {&quot;Venomspire&quot;,40,160,249,77},
- {&quot;Voidcleaver&quot;,74,200,118,255},
- {&quot;Sunshard&quot;,104,255,218,92},
- {&quot;Bloodmoon&quot;,134,255,81,133},
- {&quot;AuroraCrown&quot;,164,98,255,207},
-}
-Config.ShopPickaxeOrder={}
-for tier,id in ipairs(Config.PickaxeOrder) do
- table.insert(Config.ShopPickaxeOrder,id)
- local special=tier%3==0 and specials[tier/3]
- local nextId=Config.PickaxeOrder[tier+1]
- if special and nextId then
-  local key,level,r,g,b=table.unpack(special)
-  local first=Config.Pickaxes[Config.PickaxeOrder[tier-2]]
-  local second=Config.Pickaxes[Config.PickaxeOrder[tier-1]]
-  local previous=Config.Pickaxes[id]
-  Config.Pickaxes[key]={
-   Name=key==&quot;AuroraCrown&quot; and &quot;Aurora Crown&quot; or key,
-   Tier=tier,Strength=(previous.Strength+Config.Pickaxes[nextId].Strength)/2,
-   Durability=2*previous.Durability,RequiredLevel=level,EnergyCost=first.EnergyCost,
-   MiningDuration=(first.MiningDuration+second.MiningDuration)/2,
-   Color=Color3.fromRGB(r,g,b),MiningXPMultiplier=2,
-  }
-  table.insert(Config.ShopPickaxeOrder,key)
- end
-end
-Config.CarriedPickaxeOrder=table.clone(Config.ShopPickaxeOrder)
-table.insert(Config.CarriedPickaxeOrder,&quot;Snow&quot;)
-Config.Pickaxes.Novice={
- Name=&quot;Novice&quot;, Tier=Config.Ores.Coal.Tier, Strength=Config.Ores.Coal.Strength,
- Durability=Config.Pickaxes.Iron.Durability, MiningDuration=0.9,
- RequiredLevel=1, EnergyCost=2, Color=Color3.fromRGB(102,195,160),
-}
-table.insert(Config.CarriedPickaxeOrder,&quot;Novice&quot;)
-local engineNames={&quot;Hand-crank&quot;,&quot;Steam piston&quot;,&quot;Single-cylinder&quot;,&quot;Twin-cylinder&quot;,&quot;Diesel&quot;,&quot;Turbo diesel&quot;,&quot;Electric&quot;,&quot;High-torque&quot;,&quot;Precision drive&quot;,&quot;Industrial drive&quot;}
-local basketNames={&quot;Wicker&quot;,&quot;Wooden crate&quot;,&quot;Tin bin&quot;,&quot;Copper bin&quot;,&quot;Iron hopper&quot;,&quot;Steel hopper&quot;,&quot;Reinforced hopper&quot;,&quot;Alloy hopper&quot;,&quot;Bulk hopper&quot;,&quot;Industrial silo&quot;}
-local capacities={10,20,35,55,80,120,180,260,380,550}
-for i=1,10 do
- local e,b=&quot;E&quot;..i,&quot;B&quot;..i
- table.insert(Config.EngineOrder,e); table.insert(Config.BasketOrder,b)
- Config.Engines[e]={Name=engineNames[i],Interval=4/1.2^(i-1),RequiredLevel=({10,32,61,77,101,122,137,157,179,189})[i],Price=math.floor(1000*2.2^(i-1)),Costs=({{Clay=24,Copper=20},{Copper=30,Coal=24,Bauxite=16},{Bauxite=45,Sphalerite=32,Galena=24},{Galena=64,Malachite=48,Chalcopyrite=32},{Chalcopyrite=90,Hematite=64,Magnetite=48},{Magnetite=120,Pyrite=96,Chromite=64},{Chromite=160,Cassiterite=128,Quartz=96},{Quartz=220,Wolframite=176,Scheelite=128},{Scheelite=300,Beryl=240,Topaz=160},{Topaz=400,Corundum=320,Diamond=240}})[i]}
- Config.Baskets[b]={Name=basketNames[i],Capacity=capacities[i],RequiredLevel=({10,28,48,69,109,127,147,180,188,191})[i],Price=math.floor(625*2.1^(i-1)),Costs=({{Clay=32,Copper=12},{Clay=48,Copper=32,Bauxite=16},{Bauxite=56,Sphalerite=36,Galena=20},{Galena=80,Malachite=56,Chalcopyrite=32},{Malachite=112,Hematite=80,Magnetite=48},{Hematite=160,Pyrite=112,Chromite=64},{Magnetite=224,Cassiterite=160,Quartz=96},{Chromite=300,Wolframite=224,Scheelite=144},{Quartz=400,Beryl=300,Topaz=192},{Scheelite=420,Corundum=340,Diamond=260}})[i]}
-end
--- Keep placement IDs stable; half of new ores reveal automation one room later.
-Config.OrePadRooms={}
-do
- local first={}
- for room,ores in ipairs(Config.RoomOres) do for _,ore in ipairs(ores) do first[ore]=first[ore] or room end end
- for index,ore in ipairs(Config.OreOrder) do Config.OrePadRooms[ore]=math.min(#Config.RoomOres,first[ore]+(index%2==0 and 1 or 0)) end
-end
-Config.Torch={Price=1000,Coal=10,HeldSeconds=300,PlacedMultiplier=5,Lifetime=1500,FlickerSeconds=150,HeldFlickerSeconds=30}
--- What this game can do. Core reads these instead of knowing which game it is part of, so a
--- new game turns capabilities on in its own Config.lua and never needs a new mode flag in core.
--- Defaults describe the mining game.
-Config.Features={
- RunSpeedLimit=false,
- -- Apply sprint speed and animation locally on input; the server still accounts for energy.
- ClientSprintPrediction=false,
- -- Sprint energy, the energy bar, bread, drinks and benches that restore energy.
- Energy=true,
- -- Bread, energy drinks, hot chocolate and orbs held in the bag and collected from the item shop.
- -- When off, the pedlar sells teleport orbs directly and the item-shop supplies are hidden.
- Consumables=true,
- -- Three-use energy cake; games enable it and provide FarmCake data.
- Cake=false,
- -- Crops, plots, watering cans and the farm catalog. Requires FarmCatalog, FarmMarket and FarmShopView.
- Crops=false,
-	-- Generic timed world item spawn points; games provide point and reward configuration.
-	ItemSpawnPoints=false,
- -- The player&apos;s ten saved toolbelt slots are written to the profile.
- SavedToolbelt=true,
- -- Rebirths replace XP levels as the rank shown over heads and on the leaderboard.
- RebirthRanks=false,
- -- Daily and quest chests pay coins instead of XP.
- CoinRewards=false,
- -- The daily quest finale is a plain pile of Gems instead of a chest of supplies.
- QuestGemPile=false,
- -- Coins can be fractional: saves round them and the leaderboard keeps two decimals.
- FractionalCoins=false,
- -- Old profiles may hold gems in the earlier tenfold denomination.
- LegacyGems=true,
- -- Coins bought with Robux are tracked separately so a rebirth can keep them.
- PaidCoinTracking=false,
- -- Robux coin packs are sold in the purchase window.
- CoinPacks=false,
-}
--- Significant figures used for the currency balances in the HUD.
-Config.WalletSignificantDigits=3
--- Words the interface uses for the people playing.
-Config.Terms={Worker=&quot;miner&quot;}
--- Set to {Shop=&quot;CounterName&quot;,Text=&quot;the Upgrades stall.&quot;} when one counter sells every upgrade.
-Config.UpgradeStall=nil
--- Maps a counter name to the model that stands in for it in this game&apos;s map.
-Config.CounterAliases={}
-return Config
-
-end)()
--- Farm the Land: the shared base configuration plus Farm&apos;s own settings.
-local Config=BaseConfig
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">-- Farm the Land: the shared base configuration plus Farm&apos;s own settings.
+local Config=require(script.Parent.BaseConfig)
 local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
@@ -1342,12 +1122,13 @@ local farm={
   {Text=&quot;Buy wheat seeds at the Buy stall&quot;},
   {Text=&quot;Plant a wheat seed&quot;},
   {Text=&quot;Harvest your wheat&quot;},
+  {Text=&quot;Collect your coins&quot;},
   {Text=&quot;Plant 2 wheat&quot;,Count=2},
   {Text=&quot;Harvest 2 wheat&quot;,Count=2},
-  {Text=&quot;Plant 4 wheat&quot;,Count=4},
-  {Text=&quot;Harvest 4 wheat&quot;,Count=4},
-  {Text=&quot;Plant 4 wheat again&quot;,Count=4},
-  {Text=&quot;Sell your leftover wheat&quot;},
+  {Text=&quot;Collect your coins&quot;},
+  {Text=&quot;Plant 2 wheat again&quot;,Count=2},
+  {Text=&quot;Sell 2 wheat&quot;,Count=2},
+  {Text=&quot;Collect your coins&quot;},
  },
  FarmTutorialChecklistMaxTextSize=16,
  -- Tips unlock from lifetime earnings. Seen IDs are saved; adding a new ID below an existing
@@ -4486,114 +4267,136 @@ function View.Sell(context,id)
 end
 
 return View
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmTutorial</string><ProtectedString name="Source">local Tutorial={Buy=1,Plant=2,Harvest=3,PlantTwo=4,HarvestTwo=5,PlantFour=6,HarvestFour=7,Replant=8,Sell=9,Complete=10}
--- Planting steps: how many harvested wheat to plant.
-local batches={[Tutorial.PlantTwo]=2,[Tutorial.PlantFour]=4,[Tutorial.Replant]=4}
--- Planting steps whose plants must then be harvested, and how many.
-local harvests={[Tutorial.PlantTwo]=2,[Tutorial.PlantFour]=4}
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmTutorial</string><ProtectedString name="Source">local Tutorial={
+	Buy=1,Plant=2,Harvest=3,CollectFirst=4,PlantTwo=5,HarvestTwo=6,
+	CollectTwo=7,Replant=8,Sell=9,CollectFinal=10,Complete=11,
+	Version=4,
+}
+local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=20}
 
+-- Convert older tutorial steps without removing crops or replaying completed rewards.
 function Tutorial.Restore(data,seeds,wheat)
-	if data.TutorialVersion==3 then
-		data.Tutorial=math.clamp(math.floor(tonumber(data.Tutorial) or 1),Tutorial.Buy,Tutorial.Complete)
-		for _,key in {&quot;TutorialPlanted&quot;,&quot;TutorialHarvested&quot;} do
-			data[key]=math.clamp(math.floor(tonumber(data[key]) or 0),0,4)
-		end
-	elseif data.TutorialVersion==2 then
-		-- Version 2 had no replanting step: its Sell and Complete moved up by one.
-		local old=math.clamp(math.floor(tonumber(data.Tutorial) or 1),Tutorial.Buy,9)
-		data.Tutorial=old&gt;=8 and old+1 or old
-		for _,key in {&quot;TutorialPlanted&quot;,&quot;TutorialHarvested&quot;} do
-			data[key]=math.clamp(math.floor(tonumber(data[key]) or 0),0,4)
-		end
-		data.TutorialVersion=3
-	else
-		local old=math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,5)
-		data.Tutorial=old
-		if old==5 then
-			data.Tutorial=Tutorial.Complete
-			data.TutorialRewardClaimed=true
-		elseif old==4 and wheat&lt;2 then
-			data.Tutorial=seeds&gt;0 and Tutorial.Plant or Tutorial.Buy
-			for _,crop in data.Crops do
-				if type(crop)==&quot;table&quot; and crop.Kind==&quot;Wheat&quot; then data.Tutorial=Tutorial.Harvest;break end
+	if data.TutorialVersion~=Tutorial.Version then
+		local version=data.TutorialVersion
+		local old=math.floor(tonumber(data.Tutorial) or 1)
+		if version~=2 and version~=3 then
+			old=math.clamp(old,1,5)
+			if old==5 then
+				old=10
+				data.TutorialRewardClaimed=true
+			elseif old==4 and wheat&lt;2 then
+				old=seeds&gt;0 and 2 or 1
+				for _,crop in data.Crops or {} do
+					if type(crop)==&quot;table&quot; and crop.Kind==&quot;Wheat&quot; then old=3;break end
+				end
 			end
+		elseif version==2 then
+			old=math.clamp(old,1,9)
+			if old&gt;=8 then old+=1 end
 		end
-		data.TutorialVersion=3
+		old=math.clamp(old,1,10)
+		local planted=math.clamp(math.floor(tonumber(data.TutorialPlanted) or 0),0,4)
+		local harvested=math.clamp(math.floor(tonumber(data.TutorialHarvested) or 0),0,4)
+		local map={[1]=1,[2]=2,[3]=3,[4]=Tutorial.CollectFirst,[5]=Tutorial.HarvestTwo,
+			[6]=Tutorial.Replant,[7]=Tutorial.Replant,[8]=Tutorial.Replant,[9]=Tutorial.Sell,[10]=Tutorial.Complete}
+		data.Tutorial=map[old]
 		data.TutorialPlanted=0
 		data.TutorialHarvested=0
+		if old==4 and planted&gt;0 then
+			data.Tutorial=Tutorial.PlantTwo
+			data.TutorialPlanted=math.min(planted,1)
+			data.TutorialHarvested=math.min(harvested,1)
+		elseif old==5 then
+			data.TutorialHarvested=math.min(harvested,1)
+		elseif old==8 then
+			data.TutorialPlanted=math.min(planted,2)
+			if data.TutorialPlanted==2 then data.Tutorial=Tutorial.Sell;data.TutorialPlanted=0 end
+		end
+		for _,crop in data.Crops or {} do
+			if type(crop)==&quot;table&quot; then
+				crop.TutorialRound=crop.TutorialRound==4 and Tutorial.PlantTwo or nil
+			end
+		end
+		data.TutorialVersion=Tutorial.Version
 	end
+	data.Tutorial=math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,Tutorial.Complete)
+	data.TutorialPlanted=math.clamp(math.floor(tonumber(data.TutorialPlanted) or 0),0,2)
+	data.TutorialHarvested=math.clamp(math.floor(tonumber(data.TutorialHarvested) or 0),0,2)
+	data.TutorialSold=math.clamp(math.floor(tonumber(data.TutorialSold) or 0),0,2)
 	data.TutorialRewardClaimed=data.TutorialRewardClaimed==true
 end
 
 function Tutorial.Step(data)
 	return data.TutorialSkipped and Tutorial.Complete or data.Tutorial
 end
-
--- Plants or harvests done so far in the current counted step, for the checklist.
 function Tutorial.Progress(data)
 	local step=Tutorial.Step(data)
-	if batches[step] then return data.TutorialPlanted end
-	if step==Tutorial.HarvestTwo or step==Tutorial.HarvestFour then return data.TutorialHarvested end
+	if step==Tutorial.PlantTwo or step==Tutorial.Replant then return data.TutorialPlanted end
+	if step==Tutorial.HarvestTwo then return data.TutorialHarvested end
+	if step==Tutorial.Sell then return data.TutorialSold end
 	return 0
 end
-
 function Tutorial.AnalyticsStep(data)
-	local step=data.Tutorial
-	return step==Tutorial.Complete and 5 or math.min(step,4)
+	return Tutorial.Step(data)==Tutorial.Complete and 5 or math.min(Tutorial.Step(data),4)
 end
-
 function Tutorial.Bought(data,id)
 	if id~=&quot;Wheat&quot; or Tutorial.Step(data)~=Tutorial.Buy then return false end
 	data.Tutorial=Tutorial.Plant
 	return true
 end
-
 function Tutorial.CanPlant(data,kind)
 	local step=Tutorial.Step(data)
-	return step&lt;=Tutorial.Plant or step==Tutorial.Complete or batches[step]~=nil and kind==&quot;Produce&quot;
+	return step==Tutorial.Buy or step==Tutorial.Plant or step==Tutorial.Complete
+		or (step==Tutorial.PlantTwo or step==Tutorial.Replant) and kind==&quot;Produce&quot;
 end
-
 function Tutorial.Planted(data,kind,entry)
 	if entry.Kind~=&quot;Wheat&quot; then return end
 	local step=Tutorial.Step(data)
 	if step==Tutorial.Plant then
 		data.Tutorial=Tutorial.Harvest
-	elseif batches[step] and kind==&quot;Produce&quot; then
-		-- Wheat planted again at the end is only there to sell around; it is not a harvest round.
-		if harvests[step] then entry.TutorialRound=step end
+	elseif (step==Tutorial.PlantTwo or step==Tutorial.Replant) and kind==&quot;Produce&quot; then
+		if step==Tutorial.PlantTwo then entry.TutorialRound=Tutorial.PlantTwo end
 		data.TutorialPlanted+=1
-		if data.TutorialPlanted==batches[step] then data.Tutorial=step+1 end
+		if data.TutorialPlanted==2 then
+			data.Tutorial=step==Tutorial.PlantTwo and Tutorial.HarvestTwo or Tutorial.Sell
+			data.TutorialPlanted=0
+		end
 	end
 end
-
 function Tutorial.Harvested(data,entry)
 	if entry.Kind~=&quot;Wheat&quot; then return end
 	local step=Tutorial.Step(data)
-	if step==Tutorial.Harvest then
-		data.Tutorial=Tutorial.PlantTwo
-		return
-	end
-	local round=entry.TutorialRound
-	local target=harvests[round]
-	if not target or (step~=round and step~=round+1) then return end
-	data.TutorialHarvested+=1
-	if data.TutorialHarvested==target then
-		data.Tutorial=round+2
-		data.TutorialPlanted=0
-		data.TutorialHarvested=0
+	if step==Tutorial.Harvest then data.Tutorial=Tutorial.CollectFirst;return end
+	if entry.TutorialRound==Tutorial.PlantTwo and (step==Tutorial.PlantTwo or step==Tutorial.HarvestTwo) then
+		entry.TutorialRound=nil
+		data.TutorialHarvested+=1
+		if data.TutorialHarvested==2 then
+			data.Tutorial=Tutorial.CollectTwo
+			data.TutorialHarvested=0
+		end
 	end
 end
-
-function Tutorial.Sold(data,id,remaining)
-	if id~=&quot;Wheat&quot; or remaining~=0 or Tutorial.Step(data)~=Tutorial.Sell then return false end
-	data.Tutorial=Tutorial.Complete
+function Tutorial.Sold(data,id,remaining,amount)
+	if id~=&quot;Wheat&quot; or Tutorial.Step(data)~=Tutorial.Sell then return false end
+	data.TutorialSold=math.min(2,(data.TutorialSold or 0)+(amount or 0))
+	if data.TutorialSold&lt;2 then return false end
+	data.Tutorial=Tutorial.CollectFinal
 	return true
 end
-
+function Tutorial.CoinReward(data)
+	return rewards[Tutorial.Step(data)]
+end
+function Tutorial.ClaimCoins(data)
+	local step=Tutorial.Step(data)
+	local amount=rewards[step]
+	if not amount then return nil end
+	data.Tutorial=step==Tutorial.CollectFirst and Tutorial.PlantTwo
+		or step==Tutorial.CollectTwo and Tutorial.Replant or Tutorial.Complete
+	return amount
+end
 function Tutorial.RewardReady(data)
 	return data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
 end
-
 return Tutorial
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmViewLayout</string><ProtectedString name="Source">-- Layout of the admin &quot;Farm view&quot;: a bed for every crop, a row per category, in catalogue order.
 -- Everything is counted in tiles. Column is the tile&apos;s distance east of the middle, Line its distance
@@ -11220,6 +11023,7 @@ return Service
 local Run=game:GetService(&quot;RunService&quot;)
 local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmCatalog)
+local Tutorial=require(Shared.FarmTutorial)
 local Service={}
 
 local fields=Enum.AnalyticsCustomFieldKeys
@@ -11244,14 +11048,12 @@ local tutorialStages={
 	&quot;Harvested wheat&quot;,
 	&quot;Planted two wheat&quot;,
 	&quot;Harvested two wheat&quot;,
-	&quot;Planted four wheat&quot;,
-	&quot;Harvested four wheat&quot;,
-	&quot;Replanted four wheat&quot;,
-	&quot;Sold wheat&quot;,
+	&quot;Replanted two wheat&quot;,
+	&quot;Sold two wheat&quot;,
 }
 local tutorialFlags={
 	&quot;Joined&quot;,&quot;FieldEntered&quot;,&quot;BuyShopOpened&quot;,&quot;WheatBought&quot;,&quot;WheatPlanted&quot;,&quot;WheatHarvested&quot;,
-	&quot;TwoWheatPlanted&quot;,&quot;TwoWheatHarvested&quot;,&quot;FourWheatPlanted&quot;,&quot;FourWheatHarvested&quot;,&quot;FourWheatReplanted&quot;,&quot;WheatSold&quot;,
+	&quot;TwoWheatPlanted&quot;,&quot;TwoWheatHarvested&quot;,&quot;TwoWheatReplanted&quot;,&quot;WheatSold&quot;,
 }
 
 local tutorialReached={}
@@ -11304,7 +11106,7 @@ local function syncTutorial(player,data)
 	data.OnboardingStep=step
 	local previous=tutorialReached[player] or 0
 	for index=previous+1,step do
-		pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,player,index,tutorialStages[index])
+		pcall(Analytics.LogFunnelStepEvent,Analytics,player,&quot;FarmTutorialShort&quot;,nil,index,tutorialStages[index])
 	end
 	tutorialReached[player]=math.max(previous,step)
 end
@@ -11315,12 +11117,10 @@ function Service.SyncTutorial(player,data,tutorialStep)
 	if tutorialStep&gt;=2 then flags.WheatBought=true end
 	if tutorialStep&gt;=3 then flags.WheatPlanted=true end
 	if tutorialStep&gt;=4 then flags.WheatHarvested=true end
-	if tutorialStep&gt;=5 then flags.TwoWheatPlanted=true end
-	if tutorialStep&gt;=6 then flags.TwoWheatHarvested=true end
-	if tutorialStep&gt;=7 then flags.FourWheatPlanted=true end
-	if tutorialStep&gt;=8 then flags.FourWheatHarvested=true end
-	if tutorialStep&gt;=9 then flags.FourWheatReplanted=true end
-	if tutorialStep&gt;=10 then flags.WheatSold=true end
+	if tutorialStep&gt;=Tutorial.HarvestTwo then flags.TwoWheatPlanted=true end
+	if tutorialStep&gt;=Tutorial.CollectTwo then flags.TwoWheatHarvested=true end
+	if tutorialStep&gt;=Tutorial.Sell then flags.TwoWheatReplanted=true end
+	if tutorialStep&gt;=Tutorial.CollectFinal then flags.WheatSold=true end
 	syncTutorial(player,data)
 end
 
@@ -13060,7 +12860,7 @@ end
 local function newData()
 	return {
 		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},
-		Tutorial=Tutorial.Buy,TutorialVersion=3,TutorialPlanted=0,TutorialHarvested=0,
+		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,
 		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
 		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
 		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
@@ -13229,6 +13029,7 @@ setState=function(p, runtime)
 	p:SetAttribute(&quot;ChecklistCount&quot;,Tutorial.Progress(data))
 	p:SetAttribute(&quot;ChecklistStep&quot;,step)
 	p:SetAttribute(&quot;FarmTutorial&quot;,step)
+	p:SetAttribute(&quot;FarmTutorialCoins&quot;,Tutorial.CoinReward(data) or 0)
 	p:SetAttribute(&quot;FarmWelcomeSeen&quot;,data.WelcomeSeen==true)
 	p:SetAttribute(&quot;FarmTutorialReward&quot;,Tutorial.RewardReady(data))
 	p:SetAttribute(&quot;RebirthTokens&quot;,data.Tokens)
@@ -14588,7 +14389,7 @@ function Farms.Sell(p,id,quantity)
 		local legacy=crop.UnlockPrice and takeLegacy(data,&quot;LegacyProduce&quot;,cropId,amount) or 0
 		total+=Catalog.SaleAmount(unitPrice,amount-legacy,data.GlobalSaleRank)
 		if legacy&gt;0 then total+=Catalog.SaleAmount(legacyUnitPrice(data,crop),legacy,data.GlobalSaleRank) end
-		if Tutorial.Sold(data,cropId,stock.Value) then completed=true end
+		if Tutorial.Sold(data,cropId,stock.Value,amount) then completed=true end
 	end
 	if count==0 then
 		if protectWheat and wheatHeld&gt;0 then return &quot;Keep your wheat for the tutorial.&quot; end
@@ -15321,6 +15122,29 @@ function Farms.ClaimTutorial(p)
 	if claimed then return &quot;Watering Can added to your Bag.&quot; end
 end
 
+function Farms.CollectTutorialCoins(p)
+	local runtime=active[p]
+	if not runtime or not Tutorial.CoinReward(runtime.Data) then return end
+	local amount
+	require(script.Parent.ProfileStore).GrantReward(p,function()
+		if active[p]~=runtime then return false end
+		amount=Tutorial.ClaimCoins(runtime.Data)
+		if not amount then return false end
+		local cash=p.leaderstats.Cash
+		cash.Value=Catalog.Round(cash.Value+amount)
+		-- Keep the existing watering-can prize when there is room for it.
+		if runtime.Data.Tutorial==Tutorial.Complete and not runtime.Data.TutorialRewardClaimed and space(p)&gt;=1 then
+			p:SetAttribute(&quot;WateringCanUses&quot;,(p:GetAttribute(&quot;WateringCanUses&quot;) or 0)+cans.WateringCanUses.Uses)
+			runtime.Data.TutorialRewardClaimed=true
+		end
+		logTutorial(p,runtime.Data)
+		setState(p,runtime)
+		p:SetAttribute(&quot;FarmTutorialCoinAmount&quot;,amount)
+		p:SetAttribute(&quot;FarmTutorialCoinSequence&quot;,(p:GetAttribute(&quot;FarmTutorialCoinSequence&quot;) or 0)+1)
+		return true
+	end)
+end
+
 function Farms.WelcomeSeen(p)
 	local runtime=active[p]
 	if not runtime or runtime.Data.WelcomeSeen then return end
@@ -15410,6 +15234,7 @@ function Farms.Rebirth(p,doubleTokens)
 		data.Tutorial=Tutorial.Buy
 		data.TutorialPlanted=0
 		data.TutorialHarvested=0
+		data.TutorialSold=0
 	end
 	table.clear(data.Crops)
 	table.clear(data.Drops)
@@ -22265,6 +22090,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
 	elseif category==&quot;FarmEntranceSelect&quot; then message=Farm.ConfigureEntrance(player,id,key)
 	elseif category==&quot;FarmSecondGateUnlock&quot; then message=Farm.UnlockSecondGate(player)
  elseif category==&quot;FarmTutorialClaim&quot; then message=Farm.ClaimTutorial(player)
+ elseif category==&quot;FarmTutorialCollectCoins&quot; then Farm.CollectTutorialCoins(player)
 	elseif category==&quot;FarmTutorialBuyShopOpened&quot; then Farm.BuyShopOpened(player)
  elseif category==&quot;FarmWelcomeSeen&quot; then Farm.WelcomeSeen(player)
  elseif category==&quot;FarmPlot&quot; then message=Farm.Plot(player,id)
@@ -29221,7 +29047,7 @@ Run.Heartbeat:Connect(function(dt)
 end)
 -- The checklist at the top left says what to do; the trail on the ground shows where.
 local guided={}
-for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tutorial.HarvestTwo,Tutorial.PlantFour,Tutorial.HarvestFour,Tutorial.Replant,Tutorial.Sell} do
+for _,step in {Tutorial.Buy,Tutorial.Plant,Tutorial.Harvest,Tutorial.PlantTwo,Tutorial.HarvestTwo,Tutorial.Replant,Tutorial.Sell} do
 	guided[step]=true
 end
 
@@ -29233,8 +29059,9 @@ local function updateTutorialNotice()
 	if typeof(step)~=&quot;number&quot; then return end
 	if previousTutorialStep and step&gt;previousTutorialStep then
 		local nextStep=Config.ChecklistSteps[step]
-		local message=step==Tutorial.Complete and &quot;Tutorial complete! Claim your watering can.&quot;
-			or nextStep and &quot;Next: &quot;..nextStep.Text
+		local message
+		if step==Tutorial.Complete then message=&quot;Tutorial complete!&quot;
+		elseif not Tutorial.CoinReward({Tutorial=step}) and nextStep then message=&quot;Next: &quot;..nextStep.Text end
 		if message then
 			task.spawn(function()
 				local interface=player:WaitForChild(&quot;PlayerGui&quot;):WaitForChild(&quot;GameInterface&quot;,10)
@@ -29763,8 +29590,91 @@ local function updateCompletion()
 end
 player:GetAttributeChangedSignal(&quot;FarmTutorialReward&quot;):Connect(updateCompletion)
 
+local coinShown=false
+local coinRequestAt=0
+local coinOrigin
+local coinCard=TutorialCard.Create(player.PlayerGui,&quot;FarmTutorialCoinCard&quot;,function()
+	if os.clock()&lt;coinRequestAt then return end
+	coinRequestAt=os.clock()+1
+	local card=player.PlayerGui.FarmTutorialCoinCard:FindFirstChild(&quot;Backdrop&quot;)
+	card=card and card:FindFirstChild(&quot;WelcomeCard&quot;)
+	if card then coinOrigin=card.AbsolutePosition+card.AbsoluteSize/2 end
+	Shared.ShopRequest:FireServer(&quot;FarmTutorialCollectCoins&quot;)
+end,nil,&quot;Collect&quot;)
+coinCard.Title.Text=&quot;Coin reward&quot;
+local coinEmblem=Instance.new(&quot;Frame&quot;)
+coinEmblem.Name=&quot;Coin&quot;;coinEmblem.AnchorPoint=Vector2.new(.5,0);coinEmblem.BackgroundColor3=Color3.fromRGB(237,170,48)
+coinEmblem.BorderSizePixel=0;coinEmblem.Parent=coinCard.Card
+Instance.new(&quot;UICorner&quot;,coinEmblem).CornerRadius=UDim.new(1,0)
+local rim=Instance.new(&quot;UIStroke&quot;,coinEmblem);rim.Color=Color3.fromRGB(255,226,138);rim.Thickness=3
+local shine=Instance.new(&quot;UIGradient&quot;,coinEmblem)
+shine.Color=ColorSequence.new(Color3.fromRGB(255,225,119),Color3.fromRGB(210,133,30));shine.Rotation=65
+local stamp=Instance.new(&quot;TextLabel&quot;)
+stamp.Size=UDim2.fromScale(1,1);stamp.BackgroundTransparency=1;stamp.Text=&quot;★&quot;;stamp.Font=Enum.Font.GothamBold
+stamp.TextColor3=Color3.fromRGB(160,91,20);stamp.TextScaled=true;stamp.Parent=coinEmblem
+coinCard.BindLayout(function()
+	local short=coinCard.Gui.AbsoluteSize.Y&lt;450
+	local diameter=short and 45 or 64
+	coinEmblem.Size=UDim2.fromOffset(diameter,diameter)
+	coinEmblem.Position=UDim2.new(.5,0,0,short and 52 or 66)
+	coinCard.Message.Position=UDim2.fromOffset(24,short and 101 or 137)
+	coinCard.Message.Size=UDim2.new(1,-48,0,short and 57 or 65)
+end)
+
+local function updateCoins()
+	local amount=player:GetAttribute(&quot;ProfileReady&quot;) and player:GetAttribute(&quot;FarmTutorialCoins&quot;) or 0
+	if not amount or amount==0 then
+		if coinShown then coinShown=false;player:SetAttribute(&quot;LocalTutorialActive&quot;,false) end
+	elseif not coinShown and not blocked(true) then
+		coinShown=true
+		player:SetAttribute(&quot;LocalTutorialActive&quot;,true)
+	end
+	coinCard.Message.Text=&quot;+&quot;..tostring(amount or 0)..&quot; coins&quot;
+	coinCard.Gui.Enabled=coinShown
+end
+
+local function flyTutorialCoins()
+	local layer=Instance.new(&quot;ScreenGui&quot;)
+	layer.Name=&quot;TutorialFlyingCoins&quot;;layer.IgnoreGuiInset=true;layer.ResetOnSpawn=false;layer.DisplayOrder=200
+	layer.Parent=player.PlayerGui
+	local viewport=layer.AbsoluteSize
+	local origin=coinOrigin or viewport*Vector2.new(.5,.5)
+	coinOrigin=nil
+	local coins={}
+	for i=1,12 do
+		local coin=Instance.new(&quot;TextLabel&quot;)
+		coin.Name=&quot;FlyingCoin&quot;;coin.AnchorPoint=Vector2.new(.5,.5);coin.Size=UDim2.fromOffset(28,28)
+		coin.BackgroundTransparency=1;coin.Font=Enum.Font.GothamBold;coin.Text=&quot;◉&quot;;coin.TextSize=27
+		coin.TextColor3=Color3.fromRGB(255,207,74);coin.TextStrokeTransparency=.35;coin.Visible=false;coin.Parent=layer
+		coins[i]=coin
+	end
+	local started=os.clock()
+	local connection
+	connection=Run.RenderStepped:Connect(function()
+		local elapsed=os.clock()-started
+		local hud=player.PlayerGui:FindFirstChild(&quot;MiningHUD&quot;)
+		local cash=hud and hud:FindFirstChild(&quot;Cash&quot;)
+		local target=cash and (cash.AbsolutePosition+cash.AbsoluteSize/2) or viewport*Vector2.new(.93,.05)
+		for i,coin in coins do
+			local t=math.clamp((elapsed-(i-1)*.035)/.7,0,1)
+			local control=origin+Vector2.new(math.sin(i*2.4)*95,-75-math.cos(i)*30)
+			local pos=(1-t)^2*origin+2*(1-t)*t*control+t*t*target
+			coin.Visible=elapsed&gt;=(i-1)*.035 and t&lt;1
+			coin.Position=UDim2.fromOffset(pos.X,pos.Y);coin.Rotation=t*300
+		end
+		if elapsed&gt;1.2 then connection:Disconnect();layer:Destroy() end
+	end)
+end
+local coinSequence=player:GetAttribute(&quot;FarmTutorialCoinSequence&quot;) or 0
+player:GetAttributeChangedSignal(&quot;FarmTutorialCoinSequence&quot;):Connect(function()
+	local current=player:GetAttribute(&quot;FarmTutorialCoinSequence&quot;) or 0
+	if current&gt;coinSequence then flyTutorialCoins() end
+	coinSequence=current
+end)
+
 local lastGoal,lastPosition
 while task.wait(.4) do
+	updateCoins()
 	updateCompletion()
 	local step=player:GetAttribute(&quot;FarmTutorial&quot;)
 	local guiding=step~=nil and guided[step]==true and not blocked()

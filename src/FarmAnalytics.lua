@@ -2,6 +2,7 @@ local Analytics=game:GetService("AnalyticsService")
 local Run=game:GetService("RunService")
 local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmCatalog)
+local Tutorial=require(Shared.FarmTutorial)
 local Service={}
 
 local fields=Enum.AnalyticsCustomFieldKeys
@@ -26,14 +27,12 @@ local tutorialStages={
 	"Harvested wheat",
 	"Planted two wheat",
 	"Harvested two wheat",
-	"Planted four wheat",
-	"Harvested four wheat",
-	"Replanted four wheat",
-	"Sold wheat",
+	"Replanted two wheat",
+	"Sold two wheat",
 }
 local tutorialFlags={
 	"Joined","FieldEntered","BuyShopOpened","WheatBought","WheatPlanted","WheatHarvested",
-	"TwoWheatPlanted","TwoWheatHarvested","FourWheatPlanted","FourWheatHarvested","FourWheatReplanted","WheatSold",
+	"TwoWheatPlanted","TwoWheatHarvested","TwoWheatReplanted","WheatSold",
 }
 
 local tutorialReached={}
@@ -86,7 +85,7 @@ local function syncTutorial(player,data)
 	data.OnboardingStep=step
 	local previous=tutorialReached[player] or 0
 	for index=previous+1,step do
-		pcall(Analytics.LogOnboardingFunnelStepEvent,Analytics,player,index,tutorialStages[index])
+		pcall(Analytics.LogFunnelStepEvent,Analytics,player,"FarmTutorialShort",nil,index,tutorialStages[index])
 	end
 	tutorialReached[player]=math.max(previous,step)
 end
@@ -97,12 +96,10 @@ function Service.SyncTutorial(player,data,tutorialStep)
 	if tutorialStep>=2 then flags.WheatBought=true end
 	if tutorialStep>=3 then flags.WheatPlanted=true end
 	if tutorialStep>=4 then flags.WheatHarvested=true end
-	if tutorialStep>=5 then flags.TwoWheatPlanted=true end
-	if tutorialStep>=6 then flags.TwoWheatHarvested=true end
-	if tutorialStep>=7 then flags.FourWheatPlanted=true end
-	if tutorialStep>=8 then flags.FourWheatHarvested=true end
-	if tutorialStep>=9 then flags.FourWheatReplanted=true end
-	if tutorialStep>=10 then flags.WheatSold=true end
+	if tutorialStep>=Tutorial.HarvestTwo then flags.TwoWheatPlanted=true end
+	if tutorialStep>=Tutorial.CollectTwo then flags.TwoWheatHarvested=true end
+	if tutorialStep>=Tutorial.Sell then flags.TwoWheatReplanted=true end
+	if tutorialStep>=Tutorial.CollectFinal then flags.WheatSold=true end
 	syncTutorial(player,data)
 end
 
