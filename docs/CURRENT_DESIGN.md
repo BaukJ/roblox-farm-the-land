@@ -10,6 +10,8 @@ The illustrated completion card sits behind the final Wheat coin reward. After c
 
 Jingles stands beside the market leaderboard during the snow season.
 
+Harvesting a grain equips its produce when the player has none of that grain in the Bag or toolbelt. Further harvests leave the equipped tool alone. Bushes and trees do not auto-equip.
+
 ## Notification widths (8 November 2026)
 
 Ordinary and red warning notifications are centred and fit their own text with12pixel side padding. Long text wraps at600pixels or the viewport width minus24pixels, whichever is smaller.

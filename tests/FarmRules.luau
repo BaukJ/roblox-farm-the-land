@@ -4,7 +4,19 @@ local Plots = require("../src/FarmPlots")
 local Farmers = require("../src/FarmerCatalog")
 local FarmerCropPriority = require("../src/FarmCropPriority")
 local FarmHarvestNotice = require("../src/FarmHarvestNotice")
+local HarvestRules = require("../src/FarmHarvestRules")
 local Tutorial = require("../src/FarmTutorial")
+
+do
+	local wheat=Catalog.Crops.Wheat
+	assert(HarvestRules.AutoEquip(wheat,0,"Seed:Wheat"),"first harvested grain equips")
+	assert(not HarvestRules.AutoEquip(wheat,2,""),"grain already in the Bag stays unequipped")
+	assert(not HarvestRules.AutoEquip(wheat,0,"Produce:Wheat"),"existing shortcut stays unequipped")
+	assert(HarvestRules.AutoEquip(Catalog.Crops.Barley,0,"Produce:Wheat"),"a different grain can equip")
+	assert(not HarvestRules.AutoEquip(Catalog.Order.Bushes[1],0,""),"bushes do not auto-equip")
+	assert(not HarvestRules.AutoEquip(Catalog.Order.Saplings[1],0,""),"trees do not auto-equip")
+	assert(not HarvestRules.AutoEquip(Catalog.Crops.CandyCane,0,""),"candy is a balance")
+end
 
 -- Keep this regression check before legacy farmer assertions that currently fail later in this file.
 do

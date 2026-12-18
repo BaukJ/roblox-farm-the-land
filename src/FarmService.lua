@@ -3,6 +3,7 @@ local Catalog = require(Shared.FarmCatalog)
 local FarmRebirth = require(Shared.FarmRebirthRules)
 local GateRules = require(Shared.FarmGateRules)
 local Tutorial = require(Shared.FarmTutorial)
+local HarvestRules=require(script.Parent.FarmHarvestRules)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local FarmerPerformance=require(Shared.FarmerPerformance)
@@ -1513,6 +1514,7 @@ function Farms.Harvest(p,targetId)
 	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
 	local harvestCount=crop.Gem and (crop.GemYield or yield) or yield
 	local harvestSingular,harvestPlural=harvestNames(crop)
+	local autoEquip=false
 	-- Candy canes are a balance, not Bag items.
 	if not crop.Candy and space(p)<yield then return "Not enough space in bag" end
 	local cost=energyCost(runtime,"Harvest",crop)
@@ -1533,7 +1535,9 @@ function Farms.Harvest(p,targetId)
 		Shared.FarmCandyHarvest:FireClient(p,Visual.Position(runtime,id),yield)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	else
-		bunch(p,"Produce",crop.Id).Value+=yield
+		local stock=bunch(p,"Produce",crop.Id)
+		autoEquip=HarvestRules.AutoEquip(crop,stock.Value,p:GetAttribute("ToolbeltSlots"))
+		stock.Value+=yield
 		if entry.LegacyPrice then addLegacy(data,"LegacyProduce",crop.Id,yield) end
 	end
 	if entry.Left==1 then
@@ -1554,6 +1558,7 @@ function Farms.Harvest(p,targetId)
 	logTutorial(p,data)
 	farmHarvestNotice:FireClient(p,{CropId=crop.Id,Count=harvestCount,Singular=harvestSingular,Plural=harvestPlural})
 	setState(p,runtime)
+	if autoEquip then Farms.Equip(p,"Produce:"..crop.Id,true) end
 end
 
 function Farms.ClearCrop(p,targetId)

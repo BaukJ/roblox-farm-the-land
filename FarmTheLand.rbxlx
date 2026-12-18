@@ -8591,7 +8591,17 @@ function Woody.Plant(model,crop,frame,ripe)
 end
 
 return Woody
-</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantDialogue</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">AdventService</string><ProtectedString name="Source">local Advent=require(game.ReplicatedStorage.Mining.AdventRules)
+</ProtectedString></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">Feedback</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">ShopRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MiningCycle</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">GameRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">SprintRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MinerBuildStatus</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantRequest</string></Properties></Item><Item class="RemoteEvent"><Properties><string name="Name">MerchantDialogue</string></Properties></Item></Item></Item><Item class="ServerScriptService"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="ModuleScript"><Properties><string name="Name">FarmHarvestRules</string><ProtectedString name="Source">local Harvest={}
+
+-- A harvested grain is a different toolbelt item from its purchased seed.
+function Harvest.AutoEquip(crop,owned,slots)
+	if not crop or crop.Category~=&quot;Grains&quot; or crop.Candy or crop.Gem or owned~=0 then return false end
+	local key=&quot;Produce:&quot;..crop.Id
+	return not table.find(string.split(slots or &quot;&quot;,&quot;,&quot;),key)
+end
+
+return Harvest
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">AdventService</string><ProtectedString name="Source">local Advent=require(game.ReplicatedStorage.Mining.AdventRules)
 local Progression=require(game.ReplicatedStorage.Mining.Progression)
 local Rules=require(game.ReplicatedStorage.Mining.Rules)
 local Seasons=require(script.Parent.SeasonalService)
@@ -12850,6 +12860,7 @@ local Catalog = require(Shared.FarmCatalog)
 local FarmRebirth = require(Shared.FarmRebirthRules)
 local GateRules = require(Shared.FarmGateRules)
 local Tutorial = require(Shared.FarmTutorial)
+local HarvestRules=require(script.Parent.FarmHarvestRules)
 local Plots = require(Shared.FarmPlots)
 local FarmerCatalog = require(Shared.FarmerCatalog)
 local FarmerPerformance=require(Shared.FarmerPerformance)
@@ -14360,6 +14371,7 @@ function Farms.Harvest(p,targetId)
 	local yield=Catalog.Yield(crop,not crop.Candy and data.YieldBonuses[crop.Id] or nil)
 	local harvestCount=crop.Gem and (crop.GemYield or yield) or yield
 	local harvestSingular,harvestPlural=harvestNames(crop)
+	local autoEquip=false
 	-- Candy canes are a balance, not Bag items.
 	if not crop.Candy and space(p)&lt;yield then return &quot;Not enough space in bag&quot; end
 	local cost=energyCost(runtime,&quot;Harvest&quot;,crop)
@@ -14380,7 +14392,9 @@ function Farms.Harvest(p,targetId)
 		Shared.FarmCandyHarvest:FireClient(p,Visual.Position(runtime,id),yield)
 		task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	else
-		bunch(p,&quot;Produce&quot;,crop.Id).Value+=yield
+		local stock=bunch(p,&quot;Produce&quot;,crop.Id)
+		autoEquip=HarvestRules.AutoEquip(crop,stock.Value,p:GetAttribute(&quot;ToolbeltSlots&quot;))
+		stock.Value+=yield
 		if entry.LegacyPrice then addLegacy(data,&quot;LegacyProduce&quot;,crop.Id,yield) end
 	end
 	if entry.Left==1 then
@@ -14401,6 +14415,7 @@ function Farms.Harvest(p,targetId)
 	logTutorial(p,data)
 	farmHarvestNotice:FireClient(p,{CropId=crop.Id,Count=harvestCount,Singular=harvestSingular,Plural=harvestPlural})
 	setState(p,runtime)
+	if autoEquip then Farms.Equip(p,&quot;Produce:&quot;..crop.Id,true) end
 end
 
 function Farms.ClearCrop(p,targetId)
