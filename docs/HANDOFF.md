@@ -1,3 +1,11 @@
+## 18 December 2026 - First impression and local build review
+
+The first-join card now illustrates a field and gives the first farming steps. Four decorative flower boxes frame the market benches. They have no collision or query behavior. The minecart touch helper now runs only while its release action is bound. Local builds now include the bundled Santa scene and its shared assets, matching the Rojo mapping.
+
+Farm and Core suites passed before the final build fix. The rebuilt place passed the baked market and Santa template checks. Studio showed the welcome card on desktop and iPhone 17 Pro landscape, and native floor rays passed under all four boxes. A synced Play session created the Santa template and showed no repeat of the ContextActionService warning. Studio returned to Edit with the default viewport. No publication was performed.
+
+The play review covered the welcome and entering the Buy stall. Full crop growth, harvest, save/rejoin and a physical phone were not verified. Studio still reported an asset type mismatch for `203785492`; no matching Sound, image, mesh or animation was found in the client or server instance trees. See [the review](REVIEW_2026-12-18.md) for recommendations.
+
 ## 17 December 2026 - Christmas lights and farmer bags
 
 Jingles sells two timed sets of solid, glowing path lights. Farmer upgrades are now per type, with separate hire and salary reductions and bags holding up to five harvests. Existing shared reduction ranks carry over to each type.

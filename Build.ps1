@@ -123,7 +123,21 @@ foreach($entry in $mountainAsset.SelectNodes('/roblox/SharedStrings/SharedString
 }
 $worldXml=($mergedWorld.roblox.ChildNodes | ForEach-Object {$_.OuterXml}) -join ''
 $mountainTemplate=$mountainAsset.SelectSingleNode('/roblox/Item').OuterXml
-$xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '<float name="CharacterMaxSlopeAngle">70</float>' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
+# Seasonal scenery is cloned from ServerStorage at runtime. Include the same
+# template that Rojo maps, so local builds also have Santa and his sleigh.
+[xml]$santaAsset=Get-Content -Raw -Encoding UTF8 (Join-Path $root 'assets/SantaScene.rbxmx')
+$santaRefs=@{}
+foreach($node in $santaAsset.SelectNodes('//Item')) {
+ $oldRef=$node.GetAttribute('referent');$santaRefs[$oldRef]='Santa_'+$oldRef
+ $node.SetAttribute('referent',$santaRefs[$oldRef])
+}
+foreach($node in $santaAsset.SelectNodes('//Ref')) { if($santaRefs.ContainsKey($node.InnerText)) { $node.InnerText=$santaRefs[$node.InnerText] } }
+foreach($entry in $santaAsset.SelectNodes('/roblox/SharedStrings/SharedString')) {
+ if(-not $shared.SelectSingleNode("SharedString[@md5='"+$entry.GetAttribute('md5')+"']")) { [void]$shared.AppendChild($mergedWorld.ImportNode($entry,$true)) }
+}
+$santaTemplate=$santaAsset.SelectSingleNode('/roblox/Item').OuterXml
+$worldXml=($mergedWorld.roblox.ChildNodes | ForEach-Object {$_.OuterXml}) -join ''
+$xml = '<roblox version="4"><External>null</External><External>nil</External>' + $worldXml + (Item 'ReplicatedStorage' 'ReplicatedStorage' '' $mining) + (Item 'ServerScriptService' 'ServerScriptService' '' $server) + (Item 'ServerStorage' 'ServerStorage' '' ($tool+$mountainTemplate+$santaTemplate)) + (Item 'StarterPlayer' 'StarterPlayer' '<float name="CharacterMaxSlopeAngle">70</float>' (Item 'StarterPlayerScripts' 'StarterPlayerScripts' '' $clients)) + '</roblox>'
 [System.IO.File]::WriteAllText((Join-Path $root 'FarmTheLand.rbxlx'), $xml)
 Write-Output 'Built FarmTheLand.rbxlx'
 if (-not $BakeFrom -and -not $RuntimeWorld) {

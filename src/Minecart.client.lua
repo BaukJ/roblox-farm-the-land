@@ -281,7 +281,8 @@ Run.RenderStepped:Connect(function(dt)
  hint.Visible=pushing and not blocked and not opened
  local paused=(blocked or opened)==true
  driveBlocked=paused
- UI.TouchAction(Actions,"ReleaseMinecart",76,70,pushing and not paused,true)
+ -- The release action exists only while the cart is being driven.
+ if driveState then UI.TouchAction(Actions,"ReleaseMinecart",76,70,pushing and not paused,true) end
  local now=os.clock()
  if paused~=releasedForMenu or (paused~=(player:GetAttribute("MinecartPaused")==true) and now>=nextMenuRequest) then
   mining.GameRequest:FireServer("ReleaseMinecart",paused and "Menu" or "Resume")

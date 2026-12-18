@@ -269,6 +269,52 @@ local function toolsFor(api)
 	return make,part
 end
 
+-- Small flower boxes frame the seating in the market without blocking the paths.
+function Market.AddFlowerBoxes(map,api)
+	if map:FindFirstChild("Market flower boxes") then return end
+	local make,part=toolsFor(api)
+	local V,CF,E=api.Vector3,api.CFrame,api.Enum
+	local boxes=make(map,"Folder","Market flower boxes",{})
+	for _,x in {-17,17} do
+		local seat=V.new(x,floorY,0)
+		local frame=CF.lookAt(seat,V.new(0,floorY,leaderboardZ))
+		for _,side in {-1,1} do
+			local box=make(boxes,"Model","Flower box",{})
+			local f=frame*CF.new(side*6.4,0,0)
+			local function piece(name,size,offset,color,material)
+				local p=part(box,name,size,f*offset,color,material,false)
+				p.CastShadow=false
+				return p
+			end
+			piece("Timber box",V.new(2.5,.65,2),CF.new(0,.34,0),"795235",E.Material.WoodPlanks)
+			piece("Soil",V.new(2.18,.12,1.68),CF.new(0,.67,0),"65442D",E.Material.Ground)
+			for _,z in {-1,1} do
+				piece("Rim",V.new(2.65,.16,.16),CF.new(0,.7,z*.96),"AD8253",E.Material.Wood)
+			end
+			for _,dx in {-1,1} do
+				piece("Rim",V.new(.16,.16,1.8),CF.new(dx*1.25,.7,0),"AD8253",E.Material.Wood)
+			end
+			for i=1,3 do
+				local fx=(i-2)*.72
+				local z=i==2 and -.27 or .19
+				local h= i==2 and 1.65 or 1.38
+				piece("Stem",V.new(.09,h-.72,.09),CF.new(fx,(h+.72)/2,z),"568044",E.Material.SmoothPlastic)
+				for _,leafSide in {-1,1} do
+					local leaf=piece("Leaf",V.new(.4,.15,.24),CF.new(fx+leafSide*.16,1.05,z)*CF.Angles(0,0,leafSide*.4),"7DA34F",E.Material.SmoothPlastic)
+					leaf.Shape=E.PartType.Ball
+				end
+				for petal=1,5 do
+					local a=petal*math.pi*2/5
+					local p=piece("Petal",V.new(.28,.19,.28),CF.new(fx+math.cos(a)*.2,h,z+math.sin(a)*.2),i==2 and "F1CB72" or "DA806E",E.Material.SmoothPlastic)
+					p.Shape=E.PartType.Ball
+				end
+				local center=piece("Flower center",V.new(.23,.19,.23),CF.new(fx,h+.06,z),"A76B35",E.Material.SmoothPlastic)
+				center.Shape=E.PartType.Ball
+			end
+		end
+	end
+end
+
 local function buildPlot(farm,f,id,tile,plots,api,make,part)
 	local V,CF,C,E=api.Vector3,api.CFrame,api.Color3,api.Enum
 	local edgeDepth,edgeWidth,radius=.18,.14,.4
@@ -304,6 +350,7 @@ function Market.Extend(map, plots, api)
 	local meadow=map:FindFirstChild("Meadow")
 	local farms=map:FindFirstChild("Farms")
 	if not meadow or not farms then return end
+	Market.AddFlowerBoxes(map,api)
 	local make,part=toolsFor(api)
 	local V,CF=api.Vector3,api.CFrame
 	local entryRadius=farmEntryRadius(plots)
@@ -796,6 +843,7 @@ function Market.Build(map, plots, bins, api)
 		{Name="BinLeft",Position=V.new(-26,floorY,-6),Scale=.66},
 		{Name="BinRight",Position=V.new(26,floorY,6),Scale=.66},
 	},api)
+	Market.AddFlowerBoxes(map,api)
 	Market.AddPrompts(map,api)
 	Market.AddShopPads(map,api)
 

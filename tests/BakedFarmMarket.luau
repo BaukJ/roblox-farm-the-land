@@ -1,7 +1,10 @@
 local r=require("@lune/roblox")
 local fs=require("@lune/fs")
 local placePath=require("@lune/process").args[1] or "FarmTheLand.rbxlx"
-local map=r.deserializePlace(fs.readFile(placePath)):GetService("Workspace").MiningValley
+local place=r.deserializePlace(fs.readFile(placePath))
+local map=place:GetService("Workspace").MiningValley
+local santa=place:GetService("ServerStorage"):FindFirstChild("Santa and sleigh")
+assert(santa and santa:FindFirstChild("Santa Claus") and santa:FindFirstChild("Sleigh team"),"local builds include the seasonal Santa template")
 local extent=map:GetAttribute("WorldExtent") or map.Meadow.Size.X/2
 local groundTop=map.Meadow.CFrame.Position.Y+map.Meadow.Size.Y/2
 assert(extent>=384,"the ground and boundary include the five-tile margin and moved windmills")
@@ -22,6 +25,18 @@ local route=require("../src/TutorialRoute")
 local market=require("../src/FarmMarket")
 local spawnPreview=map:Clone()
 market.Extend(spawnPreview,plots,r)
+local boxes=spawnPreview["Market flower boxes"]
+assert(#boxes:GetChildren()==4,"four boxes frame the benches")
+for _,box in boxes:GetChildren() do
+	local stems=0
+	for _,piece in box:GetChildren() do
+		assert(piece:IsA("BasePart") and piece.Anchored and not piece.CanCollide and not piece.CanQuery and not piece.CanTouch)
+		if piece.Name=="Stem" then stems+=1 end
+	end
+	assert(stems==3)
+end
+market.AddFlowerBoxes(spawnPreview,r)
+assert(spawnPreview["Market flower boxes"]==boxes,"flower boxes are repeat safe")
 local spawnLandmarks=spawnPreview["Farm Landmarks"]
 local spawnIds={}
 for slot=1,8 do
