@@ -9,6 +9,7 @@ local Progression=require(Shared.Progression)
 local Drinks=require(script.Parent.DrinkTools)
 local Profiles=require(script.Parent.ProfileStore)
 local Economy=require(script.Parent.Economy)
+local Market=require(script.Parent.FarmMarket)
 
 local Service={}
 local elf,anchor,home
@@ -36,12 +37,14 @@ local function findElf()
 	return best
 end
 
+local function leaderboardSpot()
+	local frame,scale=Market.LeaderboardPlacement({CFrame=CFrame,Vector3=Vector3})
+	local origin=frame*Vector3.new(-12,2*scale,-3)
+	return CFrame.lookAt(origin,Vector3.new(0,origin.Y,0))
+end
+
 local function makeFallbackElf()
-	local map=workspace:FindFirstChild(Config.WorldName)
-	local shop=map and map:FindFirstChild("FarmItemsShop")
-	if not shop or not shop:IsA("BasePart") then return end
-	local origin=shop.CFrame*Vector3.new(shop.Size.X/2+1.35,-2,0)
-	local facing=CFrame.new(origin)*shop.CFrame.Rotation
+	local facing=leaderboardSpot()
 	local model=Instance.new("Model")
 	model.Name="Jingles"
 	model:SetAttribute("GeneratedJingles",true)
@@ -201,6 +204,15 @@ function Service.UseBoost(player)
 end
 
 local function setup(found)
+	-- Keep authored elves beside the board as well as the generated fallback.
+	local spot=leaderboardSpot()
+	if found:IsA("Model") then
+		found:PivotTo(spot)
+		local bounds,size=found:GetBoundingBox()
+		found:PivotTo(found:GetPivot()+Vector3.yAxis*(spot.Position.Y-(bounds.Position.Y-size.Y/2)))
+	elseif found:IsA("BasePart") then
+		found.CFrame=spot*CFrame.new(0,found.Size.Y/2,0)
+	end
 	local part=anchorPart(found)
 	if not part then return false end
 	elf,anchor,home=found,part,found.Parent
