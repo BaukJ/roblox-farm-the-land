@@ -167,10 +167,21 @@ function World.Harvest(farm,id)
 		end
 	end
 	local center=model.PrimaryPart.Position
+	-- A depleted woody plant is removed immediately. Send its visible structure so
+	-- clients can finish the shake even after the model has been removed.
+	local structure
+	if model:GetAttribute("Tree") and not candy and model:GetAttribute("HarvestsLeft")==1 then
+		structure={}
+		for _,node in model:GetChildren() do
+			if node:IsA("Part") and node.Name~="Fruit" and node.Transparency<1 then
+				table.insert(structure,{node.CFrame,node.Size,node.Color,node.Shape.Name,node.Material.Name,node.Transparency})
+			end
+		end
+	end
 	for _,viewer in game.Players:GetPlayers() do
 		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
 		if root and (root.Position-center).Magnitude<65 then
-			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,candy and "Candy" or model:GetAttribute("GemTree") and "Gem" or model:GetAttribute("Tree"))
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,candy and "Candy" or model:GetAttribute("GemTree") and "Gem" or model:GetAttribute("Tree"),model,structure,model:GetAttribute("HarvestsLeft")==1)
 		end
 	end
 end

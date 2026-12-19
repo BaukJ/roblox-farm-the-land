@@ -15553,7 +15553,7 @@ function View.Teleport(player)
 end
 
 return View
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmVisuals</string><ProtectedString name="Source">local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmVisuals</string><ProtectedString name="Source"><![CDATA[local Catalog = require(game.ReplicatedStorage.Mining.FarmCatalog)
 local Plots = require(game.ReplicatedStorage.Mining.FarmPlots)
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local cans=Config.FarmWateringCans
@@ -15563,18 +15563,18 @@ local GemTree = require(game.ReplicatedStorage.Mining.ChristmasGemTree)
 local FarmGrain = require(script.Parent.FarmGrainField)
 local Candy = require(game.ReplicatedStorage.Mining.CandyCaneModel)
 local World = {}
-local wood = Color3.fromHex(&quot;87593B&quot;)
+local wood = Color3.fromHex("87593B")
 function World.Position(farm,id)
- local cell = farm.Folder[&quot;Plot &quot;..id]
- local surface = cell:FindFirstChild(&quot;PlotSurface&quot;) or cell
+ local cell = farm.Folder["Plot "..id]
+ local surface = cell:FindFirstChild("PlotSurface") or cell
  return Vector3.new(cell.Position.X,surface.Position.Y+surface.Size.Y/2,cell.Position.Z)
 end
 
 local function part(parent, name, size, cf, color, collide, material)
-	local item = Instance.new(&quot;Part&quot;)
+	local item = Instance.new("Part")
 	item.Name = name
 	item.Size = size
-	item.CFrame = typeof(cf) == &quot;Vector3&quot; and CFrame.new(cf) or cf
+	item.CFrame = typeof(cf) == "Vector3" and CFrame.new(cf) or cf
 	item.Color = color
 	item.Material = material or Enum.Material.SmoothPlastic
 	item.Anchored = true
@@ -15587,59 +15587,59 @@ end
 local function attachBushFruit(model,crop,origin)
 	local groups={}
 	for _,item in model:GetChildren() do
-		if item.Name==&quot;Fruit&quot; and item:IsA(&quot;BasePart&quot;) then
-			local key=item:GetAttribute(&quot;FruitGroup&quot;)
+		if item.Name=="Fruit" and item:IsA("BasePart") then
+			local key=item:GetAttribute("FruitGroup")
 			if key~=nil then
 				local group=groups[key]
 				if group then
 					table.insert(group.Parts,item)
 				else
-					groups[key]={Parts={item},Pivot=item:GetAttribute(&quot;FruitPivot&quot;)}
+					groups[key]={Parts={item},Pivot=item:GetAttribute("FruitPivot")}
 				end
 			end
 		end
 	end
-	local foliage=Color3.fromHex(&quot;6F984D&quot;)
+	local foliage=Color3.fromHex("6F984D")
 	local leafColor=Color3.fromHex(crop.Color):Lerp(foliage,.78)
 	for key,group in groups do
 		local pivot=group.Pivot
-		if typeof(pivot)==&quot;Vector3&quot; then
+		if typeof(pivot)=="Vector3" then
 			local sum,count=Vector3.zero,0
 			for _,item in group.Parts do
-				if item:GetAttribute(&quot;FruitDetail&quot;)~=true then sum+=item.Position;count+=1 end
+				if item:GetAttribute("FruitDetail")~=true then sum+=item.Position;count+=1 end
 			end
-			if count&gt;0 then
+			if count>0 then
 				local center=sum/count
 				local horizontal=Vector3.new(pivot.X-origin.X,0,pivot.Z-origin.Z)
-				if horizontal.Magnitude&gt;.01 then
+				if horizontal.Magnitude>.01 then
 					local outward=horizontal.Unit
-					local hanging=crop.Id==&quot;Blackcurrant&quot; or crop.Id==&quot;Redcurrant&quot; or crop.Id==&quot;Elderberry&quot;
+					local hanging=crop.Id=="Blackcurrant" or crop.Id=="Redcurrant" or crop.Id=="Elderberry"
 					local shift=-outward*(hanging and .5 or .7)+Vector3.yAxis*(hanging and .1 or .18)
 					local newPivot=pivot+shift
 					for _,item in group.Parts do
 						item.CFrame=CFrame.new(item.Position+shift)*item.CFrame.Rotation
-						item:SetAttribute(&quot;FruitPivot&quot;,newPivot)
+						item:SetAttribute("FruitPivot",newPivot)
 					end
 					local target=center+shift
 					local start=newPivot-outward*.45
 					local finish=target-outward*.22
 					local delta=finish-start
-					if delta.Magnitude&gt;.08 then
+					if delta.Magnitude>.08 then
 						local axis=delta.Unit
-						local cross=math.abs(axis.Y)&gt;.98 and Vector3.zAxis or Vector3.yAxis
-						local stem=part(model,&quot;Fruit&quot;,Vector3.new(delta.Magnitude,.1,.1),CFrame.fromMatrix((start+finish)/2,axis,cross:Cross(axis).Unit),foliage,false,Enum.Material.SmoothPlastic)
+						local cross=math.abs(axis.Y)>.98 and Vector3.zAxis or Vector3.yAxis
+						local stem=part(model,"Fruit",Vector3.new(delta.Magnitude,.1,.1),CFrame.fromMatrix((start+finish)/2,axis,cross:Cross(axis).Unit),foliage,false,Enum.Material.SmoothPlastic)
 						stem.Shape=Enum.PartType.Cylinder
 						stem.Transparency=1
-						stem:SetAttribute(&quot;FruitGroup&quot;,key);stem:SetAttribute(&quot;FruitPivot&quot;,newPivot);stem:SetAttribute(&quot;FruitDetail&quot;,true)
+						stem:SetAttribute("FruitGroup",key);stem:SetAttribute("FruitPivot",newPivot);stem:SetAttribute("FruitDetail",true)
 					end
 					local right=Vector3.new(-outward.Z,0,outward.X)
 					local collar=finish-outward*.05
 					for side in {-1,1} do
 						local position=collar+right*(side*.105)+Vector3.yAxis*(side==1 and .055 or 0)
-						local leaf=part(model,&quot;Fruit&quot;,Vector3.new(.3,.08,.15),CFrame.lookAt(position,position+right*side)*CFrame.Angles(0,0,side*.25),leafColor,false)
+						local leaf=part(model,"Fruit",Vector3.new(.3,.08,.15),CFrame.lookAt(position,position+right*side)*CFrame.Angles(0,0,side*.25),leafColor,false)
 						leaf.Shape=Enum.PartType.Ball
 						leaf.Transparency=1
-						leaf:SetAttribute(&quot;FruitGroup&quot;,key);leaf:SetAttribute(&quot;FruitPivot&quot;,newPivot);leaf:SetAttribute(&quot;FruitDetail&quot;,true)
+						leaf:SetAttribute("FruitGroup",key);leaf:SetAttribute("FruitPivot",newPivot);leaf:SetAttribute("FruitDetail",true)
 					end
 				end
 			end
@@ -15648,19 +15648,19 @@ local function attachBushFruit(model,crop,origin)
 end
 
 function World.PlantingTool(crop,kind)
-	local tool=Instance.new(&quot;Tool&quot;)
-	tool.Name=kind==&quot;Seed&quot; and crop.Name or crop.Produce
+	local tool=Instance.new("Tool")
+	tool.Name=kind=="Seed" and crop.Name or crop.Produce
 	tool.ManualActivationOnly=true
 	tool.CanBeDropped=false
 	local tint=Color3.fromHex(crop.Color)
-	local sapling=crop.Category==&quot;Saplings&quot;
-	local bush=crop.Category==&quot;Bushes&quot;
-	local sack=part(tool,&quot;Handle&quot;,sapling and Vector3.new(.16,1.1,.16) or Vector3.new(.68,.78,.46),CFrame.new(),bush and Color3.fromHex(&quot;568543&quot;) or sapling and wood or Color3.fromHex(&quot;B58B59&quot;),false,Enum.Material.Fabric)
+	local sapling=crop.Category=="Saplings"
+	local bush=crop.Category=="Bushes"
+	local sack=part(tool,"Handle",sapling and Vector3.new(.16,1.1,.16) or Vector3.new(.68,.78,.46),CFrame.new(),bush and Color3.fromHex("568543") or sapling and wood or Color3.fromHex("B58B59"),false,Enum.Material.Fabric)
 	if not sapling then sack.Shape=Enum.PartType.Ball end
 	local function detail(name,size,offset,color,shape)
 		local piece=part(tool,name,size,sack.CFrame*offset,color,false)
 		piece.Shape=shape or Enum.PartType.Block
-		local weld=Instance.new(&quot;WeldConstraint&quot;)
+		local weld=Instance.new("WeldConstraint")
 		weld.Part0=sack
 		weld.Part1=piece
 		weld.Parent=piece
@@ -15668,16 +15668,16 @@ function World.PlantingTool(crop,kind)
 	end
 	if bush then
 		for i,offset in {Vector3.new(-.28,.14,0),Vector3.new(.26,.09,0),Vector3.new(0,.32,.12)} do
-			detail(&quot;Leaf cluster&quot;,Vector3.new(.55,.43,.48),CFrame.new(offset),Color3.fromHex(i==2 and &quot;6D9E4E&quot; or &quot;83AE58&quot;),Enum.PartType.Ball)
+			detail("Leaf cluster",Vector3.new(.55,.43,.48),CFrame.new(offset),Color3.fromHex(i==2 and "6D9E4E" or "83AE58"),Enum.PartType.Ball)
 		end
 	elseif sapling then
 		for _,side in {-1,1} do
-			detail(&quot;Leaf&quot;,Vector3.new(.46,.14,.28),CFrame.new(side*.22,.38+side*.15,0)*CFrame.Angles(0,0,side*.45),Color3.fromHex(&quot;81AE55&quot;),Enum.PartType.Ball)
+			detail("Leaf",Vector3.new(.46,.14,.28),CFrame.new(side*.22,.38+side*.15,0)*CFrame.Angles(0,0,side*.45),Color3.fromHex("81AE55"),Enum.PartType.Ball)
 		end
-		detail(&quot;Leaf&quot;,Vector3.new(.35,.18,.25),CFrame.new(0,.68,0),Color3.fromHex(&quot;9ABD67&quot;),Enum.PartType.Ball)
+		detail("Leaf",Vector3.new(.35,.18,.25),CFrame.new(0,.68,0),Color3.fromHex("9ABD67"),Enum.PartType.Ball)
 	else
-		detail(&quot;Tied top&quot;,Vector3.new(.28,.22,.24),CFrame.new(0,.37,0),Color3.fromHex(&quot;CBA16F&quot;))
-		detail(&quot;Seed patch&quot;,Vector3.new(.33,.39,.08),CFrame.new(0,0,-.23),tint,Enum.PartType.Ball)
+		detail("Tied top",Vector3.new(.28,.22,.24),CFrame.new(0,.37,0),Color3.fromHex("CBA16F"))
+		detail("Seed patch",Vector3.new(.33,.39,.08),CFrame.new(0,0,-.23),tint,Enum.PartType.Ball)
 	end
 	for _,piece in tool:GetChildren() do
 		piece.Massless=true
@@ -15688,7 +15688,7 @@ function World.PlantingTool(crop,kind)
 end
 
 local function label(parent, size, offset, text, surface, face)
-	local gui = Instance.new(surface and &quot;SurfaceGui&quot; or &quot;BillboardGui&quot;)
+	local gui = Instance.new(surface and "SurfaceGui" or "BillboardGui")
 	if surface then
 		gui.Face = face or Enum.NormalId.Front
 		gui.CanvasSize = Vector2.new(480, 100)
@@ -15699,11 +15699,11 @@ local function label(parent, size, offset, text, surface, face)
 		gui.MaxDistance = 65
 	end
 	gui.Parent = parent
-	local title = Instance.new(&quot;TextLabel&quot;)
+	local title = Instance.new("TextLabel")
 	title.Size = UDim2.fromScale(1, 1)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.GothamBold
-	title.TextColor3 = Color3.fromHex(&quot;FFF2CF&quot;)
+	title.TextColor3 = Color3.fromHex("FFF2CF")
 	title.TextStrokeTransparency = .35
 	title.TextScaled = true
 	title.Text = text
@@ -15715,17 +15715,28 @@ function World.Harvest(farm,id)
 	local model=farm.Models[id]
 	if not model then return end
 	local pieces={}
-	local candy=model:GetAttribute(&quot;Candy&quot;)==true
+	local candy=model:GetAttribute("Candy")==true
 	for _,node in model:GetChildren() do
-		if node.Name==&quot;Fruit&quot; and (candy or not node:GetAttribute(&quot;FruitDetail&quot;)) then
-			table.insert(pieces,{node.CFrame,node.Size,node.Color,candy and node.Shape.Name or nil,node:GetAttribute(&quot;FruitGroup&quot;),node:GetAttribute(&quot;FruitPivot&quot;)})
+		if node.Name=="Fruit" and (candy or not node:GetAttribute("FruitDetail")) then
+			table.insert(pieces,{node.CFrame,node.Size,node.Color,candy and node.Shape.Name or nil,node:GetAttribute("FruitGroup"),node:GetAttribute("FruitPivot")})
 		end
 	end
 	local center=model.PrimaryPart.Position
+	-- A depleted woody plant is removed immediately. Send its visible structure so
+	-- clients can finish the shake even after the model has been removed.
+	local structure
+	if model:GetAttribute("Tree") and not candy and model:GetAttribute("HarvestsLeft")==1 then
+		structure={}
+		for _,node in model:GetChildren() do
+			if node:IsA("Part") and node.Name~="Fruit" and node.Transparency<1 then
+				table.insert(structure,{node.CFrame,node.Size,node.Color,node.Shape.Name,node.Material.Name,node.Transparency})
+			end
+		end
+	end
 	for _,viewer in game.Players:GetPlayers() do
-		local root=viewer.Character and viewer.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-		if root and (root.Position-center).Magnitude&lt;65 then
-			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,candy and &quot;Candy&quot; or model:GetAttribute(&quot;GemTree&quot;) and &quot;Gem&quot; or model:GetAttribute(&quot;Tree&quot;))
+		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position-center).Magnitude<65 then
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,candy and "Candy" or model:GetAttribute("GemTree") and "Gem" or model:GetAttribute("Tree"),model,structure,model:GetAttribute("HarvestsLeft")==1)
 		end
 	end
 end
@@ -15737,42 +15748,42 @@ function World.Clearing(farm,id)
 	local pivot=Vector3.new(center.X,World.Position(farm,id).Y,center.Z)
 	local pieces={}
 	for _,node in model:GetDescendants() do
-		if not node:IsA(&quot;BasePart&quot;) or node.Name==&quot;Anchor&quot; or node.Transparency&gt;=1 then continue end
-		if #pieces&gt;=180 then break end
-		local shape=node:IsA(&quot;Part&quot;) and node.Shape.Name or &quot;Block&quot;
-		table.insert(pieces,{node.CFrame,node.Size,node.Color,shape,node:GetAttribute(&quot;FruitGroup&quot;) or 1,node:GetAttribute(&quot;FruitPivot&quot;) or pivot})
+		if not node:IsA("BasePart") or node.Name=="Anchor" or node.Transparency>=1 then continue end
+		if #pieces>=180 then break end
+		local shape=node:IsA("Part") and node.Shape.Name or "Block"
+		table.insert(pieces,{node.CFrame,node.Size,node.Color,shape,node:GetAttribute("FruitGroup") or 1,node:GetAttribute("FruitPivot") or pivot})
 	end
 	for _,viewer in game.Players:GetPlayers() do
-		local root=viewer.Character and viewer.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
-		if root and (root.Position-center).Magnitude&lt;65 then
-			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,&quot;Cleared&quot;)
+		local root=viewer.Character and viewer.Character:FindFirstChild("HumanoidRootPart")
+		if root and (root.Position-center).Magnitude<65 then
+			game.ReplicatedStorage.Mining.FarmHarvestFX:FireClient(viewer,center,pieces,"Cleared")
 		end
 	end
 end
 
 function World.Assignment(tile,assigned)
-	tile:SetAttribute(&quot;FarmerAssigned&quot;,assigned or nil)
-	local old=tile:FindFirstChild(&quot;FarmerOutline&quot;)
+	tile:SetAttribute("FarmerAssigned",assigned or nil)
+	local old=tile:FindFirstChild("FarmerOutline")
 	if old then old:Destroy() end
 	if not assigned then return end
-	local edges=Instance.new(&quot;Folder&quot;)
-	edges.Name=&quot;FarmerOutline&quot;
-	local tint=Color3.fromHex(&quot;55BBFF&quot;)
-	local id=tile:GetAttribute(&quot;PlotId&quot;)
-	local category=tile:GetAttribute(&quot;FarmCropCategory&quot;)
-	local footprint=id and Plots.Footprint(id,category,tile:GetAttribute(&quot;FarmFootprint&quot;)) or nil
+	local edges=Instance.new("Folder")
+	edges.Name="FarmerOutline"
+	local tint=Color3.fromHex("55BBFF")
+	local id=tile:GetAttribute("PlotId")
+	local category=tile:GetAttribute("FarmCropCategory")
+	local footprint=id and Plots.Footprint(id,category,tile:GetAttribute("FarmFootprint")) or nil
 	if not footprint then footprint={id} end
 	local farm=tile.Parent
 	for _,plotId in footprint do
 		local plot=Plots.Tiles[plotId]
-		local field=plotId and farm and farm:FindFirstChild(&quot;Plot &quot;..plotId)
+		local field=plotId and farm and farm:FindFirstChild("Plot "..plotId)
 		if not plot or not field then continue end
-		local surface=field:FindFirstChild(&quot;PlotSurface&quot;) or field
+		local surface=field:FindFirstChild("PlotSurface") or field
 		local height=surface.Size.Y/2+.018
 		local half=surface.Size.X/2-.06
 		local hasLeft,hasRight,hasBack,hasFront=Plots.FootprintEdges(footprint,plotId)
 		local function draw(size,offset)
-			local edge=part(edges,&quot;Blue edge&quot;,size,surface.CFrame*CFrame.new(0,height,0)*CFrame.new(offset),tint,false,Enum.Material.Neon)
+			local edge=part(edges,"Blue edge",size,surface.CFrame*CFrame.new(0,height,0)*CFrame.new(offset),tint,false,Enum.Material.Neon)
 			edge.CanQuery=false
 			edge.CastShadow=false
 		end
@@ -15785,86 +15796,86 @@ function World.Assignment(tile,assigned)
 end
 
 function World.Crop(farm, id, entry)
-	local tile=farm.Folder[&quot;Plot &quot;..id]
-	tile:SetAttribute(&quot;HarvestReadyAt&quot;,entry and CropClock.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource],
+	local tile=farm.Folder["Plot "..id]
+	tile:SetAttribute("HarvestReadyAt",entry and CropClock.RealCropTime(entry.ReadyAt,entry.WetAt,cans[entry.WetSource],
 		entry.SantaSnowfallCursor,entry.SantaSnowfallStartedAt,entry.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier))
-	tile:SetAttribute(&quot;FarmCropCategory&quot;,entry and Catalog.Crops[entry.Kind].Category)
+	tile:SetAttribute("FarmCropCategory",entry and Catalog.Crops[entry.Kind].Category)
 	local planted=entry and Catalog.Crops[entry.Kind]
-	tile:SetAttribute(&quot;FarmCropName&quot;,planted and planted.Produce or nil)
-	tile:SetAttribute(&quot;FarmFootprint&quot;,planted and planted.Footprint or nil)
-	tile:SetAttribute(&quot;GrainPlanted&quot;,planted and planted.Category==&quot;Grains&quot; and not planted.Candy or nil)
-	tile:SetAttribute(&quot;FarmerCrop&quot;,planted and (planted.Category==&quot;Grains&quot; or planted.Category==&quot;Bushes&quot; or planted.Category==&quot;Saplings&quot;) and not planted.Gem or nil)
+	tile:SetAttribute("FarmCropName",planted and planted.Produce or nil)
+	tile:SetAttribute("FarmFootprint",planted and planted.Footprint or nil)
+	tile:SetAttribute("GrainPlanted",planted and planted.Category=="Grains" and not planted.Candy or nil)
+	tile:SetAttribute("FarmerCrop",planted and (planted.Category=="Grains" or planted.Category=="Bushes" or planted.Category=="Saplings") and not planted.Gem or nil)
 	local previous = farm.Models[id]
 	if previous and entry then
-		previous:SetAttribute(&quot;WetSource&quot;,entry.WetSource)
-		previous:SetAttribute(&quot;WetAt&quot;,entry.WetAt)
-		previous:SetAttribute(&quot;SantaSnowfallCursor&quot;,entry.SantaSnowfallCursor)
-		previous:SetAttribute(&quot;SantaSnowfallStartedAt&quot;,entry.SantaSnowfallStartedAt)
-		previous:SetAttribute(&quot;SantaSnowfallUntil&quot;,entry.SantaSnowfallUntil)
-		previous:SetAttribute(&quot;Started&quot;, entry.Started)
-		previous:SetAttribute(&quot;GrowAt&quot;, entry.GrowAt)
-		previous:SetAttribute(&quot;ReadyAt&quot;, entry.ReadyAt)
-		previous:SetAttribute(&quot;HarvestsLeft&quot;, entry.Left)
+		previous:SetAttribute("WetSource",entry.WetSource)
+		previous:SetAttribute("WetAt",entry.WetAt)
+		previous:SetAttribute("SantaSnowfallCursor",entry.SantaSnowfallCursor)
+		previous:SetAttribute("SantaSnowfallStartedAt",entry.SantaSnowfallStartedAt)
+		previous:SetAttribute("SantaSnowfallUntil",entry.SantaSnowfallUntil)
+		previous:SetAttribute("Started", entry.Started)
+		previous:SetAttribute("GrowAt", entry.GrowAt)
+		previous:SetAttribute("ReadyAt", entry.ReadyAt)
+		previous:SetAttribute("HarvestsLeft", entry.Left)
 		return
 	end
 	if previous then previous:Destroy() end
 	if not entry then farm.Models[id] = nil return end
 	local crop = Catalog.Crops[entry.Kind]
-	local model = Instance.new(&quot;Model&quot;)
+	local model = Instance.new("Model")
 	model.Name = crop.Produce
-	model:SetAttribute(&quot;Plot&quot;, id)
-	model:SetAttribute(&quot;FarmSlot&quot;, farm.Slot)
-	model:SetAttribute(&quot;WetSource&quot;,entry.WetSource)
-	model:SetAttribute(&quot;WetAt&quot;,entry.WetAt)
-	model:SetAttribute(&quot;SantaSnowfallCursor&quot;,entry.SantaSnowfallCursor)
-	model:SetAttribute(&quot;SantaSnowfallStartedAt&quot;,entry.SantaSnowfallStartedAt)
-	model:SetAttribute(&quot;SantaSnowfallUntil&quot;,entry.SantaSnowfallUntil)
-	model:SetAttribute(&quot;GrowAt&quot;, entry.GrowAt)
-	model:SetAttribute(&quot;ReadyAt&quot;, entry.ReadyAt)
-	model:SetAttribute(&quot;Started&quot;, entry.Started)
-	model:SetAttribute(&quot;Tint&quot;, Color3.fromHex(crop.Color))
-	model:SetAttribute(&quot;Tree&quot;, crop.Category ~= &quot;Grains&quot;)
-	model:SetAttribute(&quot;Candy&quot;, crop.Candy and not crop.Gem or nil)
-	model:SetAttribute(&quot;GemTree&quot;,crop.Gem or nil)
-	model:SetAttribute(&quot;Owner&quot;, farm.Owner.UserId)
-	model:SetAttribute(&quot;HarvestsLeft&quot;, entry.Left)
+	model:SetAttribute("Plot", id)
+	model:SetAttribute("FarmSlot", farm.Slot)
+	model:SetAttribute("WetSource",entry.WetSource)
+	model:SetAttribute("WetAt",entry.WetAt)
+	model:SetAttribute("SantaSnowfallCursor",entry.SantaSnowfallCursor)
+	model:SetAttribute("SantaSnowfallStartedAt",entry.SantaSnowfallStartedAt)
+	model:SetAttribute("SantaSnowfallUntil",entry.SantaSnowfallUntil)
+	model:SetAttribute("GrowAt", entry.GrowAt)
+	model:SetAttribute("ReadyAt", entry.ReadyAt)
+	model:SetAttribute("Started", entry.Started)
+	model:SetAttribute("Tint", Color3.fromHex(crop.Color))
+	model:SetAttribute("Tree", crop.Category ~= "Grains")
+	model:SetAttribute("Candy", crop.Candy and not crop.Gem or nil)
+	model:SetAttribute("GemTree",crop.Gem or nil)
+	model:SetAttribute("Owner", farm.Owner.UserId)
+	model:SetAttribute("HarvestsLeft", entry.Left)
 	local pos = World.Position(farm,id)
 	if crop.Footprint then
 		pos+=tile.CFrame:VectorToWorldSpace(Vector3.new(Plots.Size/2,0,Plots.Size/2))
-	elseif crop.Category==&quot;Bushes&quot; then
+	elseif crop.Category=="Bushes" then
 		local half=tile.Size.X/2
 		pos+=tile.CFrame:VectorToWorldSpace(Vector3.new(half,0,half))
 	end
-	local green = Color3.fromHex(&quot;68984D&quot;)
-	local anchor = part(model, &quot;Anchor&quot;, Vector3.new(.2,.2,.2), pos + Vector3.yAxis * .2, green)
+	local green = Color3.fromHex("68984D")
+	local anchor = part(model, "Anchor", Vector3.new(.2,.2,.2), pos + Vector3.yAxis * .2, green)
 	anchor.Transparency = 1
 	anchor.CanQuery = false
 	model.PrimaryPart = anchor
-	if crop.Id==&quot;ChristmasGemTree&quot; then
+	if crop.Id=="ChristmasGemTree" then
 		GemTree.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation)
 	elseif crop.Candy then
 		Candy.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation)
 		-- Canes start hidden; each client grows them in from their feet.
 		for _,piece in model:GetChildren() do
-			if piece.Name==&quot;Fruit&quot; then piece.Transparency=1 end
+			if piece.Name=="Fruit" then piece.Transparency=1 end
 		end
-	elseif crop.Category==&quot;Grains&quot; then
+	elseif crop.Category=="Grains" then
 		FarmGrain.Plant(model,crop,pos)
 	else
 		local trunk=Woody.Plant(model,crop,CFrame.new(pos)*tile.CFrame.Rotation,false)
-		if crop.Category==&quot;Bushes&quot; then attachBushFruit(model,crop,pos) end
+		if crop.Category=="Bushes" then attachBushFruit(model,crop,pos) end
 		if trunk then
 			-- Tree trunks are solid; bush stems have no trunk.
 			trunk.CanCollide=true
 			trunk.CanQuery=true
-			trunk:SetAttribute(&quot;Plot&quot;,id)
-			trunk:SetAttribute(&quot;FarmSlot&quot;,farm.Slot)
+			trunk:SetAttribute("Plot",id)
+			trunk:SetAttribute("FarmSlot",farm.Slot)
 		end
 	end
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model.Parent = farm.Root
 	farm.Models[id] = model
-	tile:SetAttribute(&quot;FarmFootprint&quot;,crop.Footprint or nil)
+	tile:SetAttribute("FarmFootprint",crop.Footprint or nil)
 end
 
 function World.Drop(farm, id, record)
@@ -15873,22 +15884,22 @@ function World.Drop(farm, id, record)
 	farm.Drops[id] = nil
 	if not record then return end
 	local crop = Catalog.Item(record.Key)
-	local color = crop and Color3.fromHex(crop.Color) or Color3.fromHex(&quot;E1B675&quot;)
+	local color = crop and Color3.fromHex(crop.Color) or Color3.fromHex("E1B675")
 	local variant = 0
 	for i=1,#record.Key do variant=(variant*17+string.byte(record.Key,i))%997 end
 	local angle=variant/997*math.pi*2
 	local position = World.Position(farm, record.Plot) + Vector3.new(math.cos(angle)*1.48, .36, math.sin(angle)*1.48)
-	local drop = part(farm.Folder, &quot;Dropped produce&quot;, Vector3.new(.95, .7, .95), position, color)
+	local drop = part(farm.Folder, "Dropped produce", Vector3.new(.95, .7, .95), position, color)
 	drop.Shape = Enum.PartType.Ball
 	drop.CanQuery = true
-	drop:SetAttribute(&quot;Drop&quot;, id)
-	drop:SetAttribute(&quot;FarmSlot&quot;, farm.Slot)
-	label(drop, Vector2.new(118, 22), Vector3.yAxis * 1.1, crop.Produce .. &quot; ×&quot; .. record.Count)
+	drop:SetAttribute("Drop", id)
+	drop:SetAttribute("FarmSlot", farm.Slot)
+	label(drop, Vector2.new(118, 22), Vector3.yAxis * 1.1, crop.Produce .. " ×" .. record.Count)
 	farm.Drops[id] = drop
 end
 
 return World
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmWaterGround</string><ProtectedString name="Source">-- Effects left on watered soil. Every can has its own look, chosen by its GroundEffect.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmWaterGround</string><ProtectedString name="Source">-- Effects left on watered soil. Every can has its own look, chosen by its GroundEffect.
 -- The server builds the pieces inside the tile&apos;s WetGroundEffect folder; each client
 -- renders the particles, lights and beams itself, so a tile only costs a few parts.
 local Ground={}
@@ -28368,15 +28379,100 @@ while task.wait(UPDATE_SECONDS) do
 		end
 	end
 end
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmHarvest</string><ProtectedString name="Source">local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmHarvest</string><ProtectedString name="Source"><![CDATA[local shared=game.ReplicatedStorage:WaitForChild("Mining")
 local Audio=require(shared.Audio)
 local cans=require(shared.Config).FarmWateringCans
-local Run=game:GetService(&quot;RunService&quot;)
-local Debris=game:GetService(&quot;Debris&quot;)
-local TweenService=game:GetService(&quot;TweenService&quot;)
-local world=workspace:WaitForChild(&quot;MiningValley&quot;)
+local Run=game:GetService("RunService")
+local Debris=game:GetService("Debris")
+local TweenService=game:GetService("TweenService")
+local world=workspace:WaitForChild("MiningValley")
 local effects={}
 local rng=Random.new()
+local harvestShakes={}
+local shakeFolder
+
+local function clearShake(shake)
+	for _,piece in shake.Parts do
+		if piece.Source and piece.Source.Parent then
+			piece.Source.LocalTransparencyModifier=piece.Transparency
+		end
+		if piece.Art then piece.Art:Destroy() end
+	end
+end
+
+local function shakePlant(center,model,structure,woody)
+	if not structure and (typeof(model)~="Instance" or not model:IsDescendantOf(workspace)) then return end
+	if not shakeFolder then
+		shakeFolder=Instance.new("Folder")
+		shakeFolder.Name="Local harvest shakes"
+		shakeFolder.Parent=workspace
+	end
+	-- Replace an existing shake before hiding its parts again.
+	for index=#harvestShakes,1,-1 do
+		if model and harvestShakes[index].Model==model or #harvestShakes>=8 and index==1 then
+			clearShake(harvestShakes[index]);table.remove(harvestShakes,index)
+		end
+	end
+	local angle=rng:NextNumber(0,math.pi*2)
+	local shake={Model=model,Center=center,Start=os.clock(),Parts={},Axis=Vector3.new(math.cos(angle),0,math.sin(angle))}
+	local function add(art,source)
+		art.Anchored=true;art.CanCollide=false;art.CanTouch=false;art.CanQuery=false
+		art.Parent=shakeFolder
+		table.insert(shake.Parts,{Art=art,Source=source,Transparency=source and source.LocalTransparencyModifier or 0,Frame=art.CFrame})
+		if source then source.LocalTransparencyModifier=1 end
+	end
+	if structure then
+		for _,spec in structure do
+			local art=Instance.new("Part")
+			art.CFrame=spec[1];art.Size=spec[2];art.Color=spec[3]
+			art.Shape=Enum.PartType[spec[4]];art.Material=Enum.Material[spec[5]];art.Transparency=spec[6]
+			add(art,nil)
+		end
+		-- The server may still be removing the original model on this client.
+		if typeof(model)=="Instance" and model.Parent then
+			for _,source in model:GetChildren() do
+				if source:IsA("BasePart") and source.Name~="Fruit" and source.Transparency<1 then
+					table.insert(shake.Parts,{Source=source,Transparency=source.LocalTransparencyModifier})
+					source.LocalTransparencyModifier=1
+				end
+			end
+		end
+	else
+		for _,source in model:GetChildren() do
+			if source:IsA("BasePart") and source.Transparency<1 and (not woody or source.Name~="Fruit") then
+				local art=source:Clone()
+				if art then
+					for _,child in art:GetChildren() do child:Destroy() end
+					add(art,source)
+				end
+			end
+		end
+	end
+	table.insert(harvestShakes,shake)
+end
+
+Run.Heartbeat:Connect(function()
+	local moving,frames={},{}
+	for index=#harvestShakes,1,-1 do
+		local shake=harvestShakes[index]
+		local age=os.clock()-shake.Start
+		if age>=.6 then
+			clearShake(shake);table.remove(harvestShakes,index)
+		else
+			local decay=(1-age/.6)^1.5
+			local angle=math.sin(age*39)*math.rad(5)*decay
+			local transform=CFrame.new(shake.Center)*CFrame.fromAxisAngle(shake.Axis,angle)*CFrame.new(-shake.Center)
+			for _,piece in shake.Parts do
+				if piece.Art then
+					table.insert(moving,piece.Art)
+					table.insert(frames,transform*piece.Frame)
+				end
+			end
+		end
+	end
+	if #moving>0 then workspace:BulkMoveTo(moving,frames,Enum.BulkMoveMode.FireCFrameChanged) end
+	if #harvestShakes==0 and shakeFolder then shakeFolder:Destroy();shakeFolder=nil end
+end)
 local swingTweens={}
 local swingVersions={}
 local ground=RaycastParams.new()
@@ -28385,8 +28481,8 @@ ground.FilterDescendantsInstances={world}
 ground.RespectCanCollide=true
 
 local function soundAt(center,cue)
-	local anchor=Instance.new(&quot;Part&quot;)
-	anchor.Name=&quot;Harvest audio&quot;
+	local anchor=Instance.new("Part")
+	anchor.Name="Harvest audio"
 	anchor.Size=Vector3.one*.2
 	anchor.Position=center
 	anchor.Anchored=true
@@ -28399,34 +28495,34 @@ local function soundAt(center,cue)
 	Debris:AddItem(anchor,2)
 end
 
-shared:WaitForChild(&quot;FarmPlantFX&quot;).OnClientEvent:Connect(function(position)
+shared:WaitForChild("FarmPlantFX").OnClientEvent:Connect(function(position)
 	local camera=workspace.CurrentCamera
-	if camera and (camera.CFrame.Position-position).Magnitude&lt;50 then
-		soundAt(position,&quot;FarmPlant&quot;)
+	if camera and (camera.CFrame.Position-position).Magnitude<50 then
+		soundAt(position,"FarmPlant")
 	end
 end)
 
 -- Harvested candy canes are released and topple over where they stood, then melt away.
 local toppling={}
 local function topple(center,parts,clearing,playSound)
-	if playSound~=false then soundAt(center,clearing and &quot;FarmSwing&quot; or &quot;FarmCut&quot;) end
+	if playSound~=false then soundAt(center,clearing and "FarmSwing" or "FarmCut") end
 	local groups={}
 	for _,spec in parts do
 		local frame,size,color,shape,group,pivot=table.unpack(spec)
 		local key=group or #groups+1
 		local record=groups[key]
 		if not record then
-			local base=typeof(pivot)==&quot;Vector3&quot; and pivot or frame.Position
+			local base=typeof(pivot)=="Vector3" and pivot or frame.Position
 			local outward=Vector3.new(base.X-center.X,0,base.Z-center.Z)
-			if outward.Magnitude&lt;.05 then outward=Vector3.new(rng:NextNumber(-1,1),0,rng:NextNumber(-1,1)) end
-			if outward.Magnitude&lt;.05 then outward=Vector3.xAxis end
+			if outward.Magnitude<.05 then outward=Vector3.new(rng:NextNumber(-1,1),0,rng:NextNumber(-1,1)) end
+			if outward.Magnitude<.05 then outward=Vector3.xAxis end
 			local floor=workspace:Raycast(base+Vector3.yAxis*12,-Vector3.yAxis*60,ground)
 			local resting=Vector3.new(base.X,floor and floor.Position.Y or center.Y,base.Z)
 			record={Pivot=base,RestingPivot=resting,Axis=Vector3.yAxis:Cross(outward.Unit).Unit,Parts={},Delay=rng:NextNumber(0,.25)}
 			groups[key]=record
 		end
-		local part=Instance.new(&quot;Part&quot;)
-	part.Name=clearing and &quot;Falling cleared crop&quot; or &quot;Falling candy cane&quot;
+		local part=Instance.new("Part")
+	part.Name=clearing and "Falling cleared crop" or "Falling candy cane"
 		part.Shape=shape and Enum.PartType[shape] or Enum.PartType.Ball
 		part.Size=size
 		part.Color=color
@@ -28445,7 +28541,7 @@ local function topple(center,parts,clearing,playSound)
 		record.Age=-record.Delay
 		table.insert(toppling,record)
 	end
-	task.delay(.75,function() soundAt(center,&quot;FarmFruitFall&quot;) end)
+	task.delay(.75,function() soundAt(center,"FarmFruitFall") end)
 end
 
 Run.RenderStepped:Connect(function(dt)
@@ -28453,7 +28549,7 @@ Run.RenderStepped:Connect(function(dt)
 		local record=toppling[i]
 		record.Age+=dt
 		local age=math.max(record.Age,0)
-		if age&gt;=2.6 then
+		if age>=2.6 then
 			for _,piece in record.Parts do piece.Part:Destroy() end
 			table.remove(toppling,i)
 			continue
@@ -28461,7 +28557,7 @@ Run.RenderStepped:Connect(function(dt)
 		-- Falls with accelerating speed, then gives a small bounce on the ground.
 		local fall=math.clamp(age/.8,0,1)
 		local angle=fall^2*math.rad(88)
-		if fall&gt;=1 then angle=math.rad(88)-math.abs(math.sin(math.min((age-.8)/.35,1)*math.pi))*math.rad(6) end
+		if fall>=1 then angle=math.rad(88)-math.abs(math.sin(math.min((age-.8)/.35,1)*math.pi))*math.rad(6) end
 		local pivot=record.Pivot:Lerp(record.RestingPivot,fall^2)
 		local frame=CFrame.new(pivot)*CFrame.fromAxisAngle(record.Axis,angle)
 		local fade=math.clamp((age-1.9)/.7,0,1)
@@ -28472,13 +28568,13 @@ Run.RenderStepped:Connect(function(dt)
 	end
 end)
 
-local gui=Instance.new(&quot;ScreenGui&quot;)
-gui.Name=&quot;CandyHarvest&quot;
+local gui=Instance.new("ScreenGui")
+gui.Name="CandyHarvest"
 gui.ResetOnSpawn=false
-gui.Parent=game.Players.LocalPlayer:WaitForChild(&quot;PlayerGui&quot;)
-shared:WaitForChild(&quot;FarmCandyHarvest&quot;).OnClientEvent:Connect(function(position,amount)
-	local anchor=Instance.new(&quot;Part&quot;)
-	anchor.Name=&quot;Candy harvest label&quot;
+gui.Parent=game.Players.LocalPlayer:WaitForChild("PlayerGui")
+shared:WaitForChild("FarmCandyHarvest").OnClientEvent:Connect(function(position,amount)
+	local anchor=Instance.new("Part")
+	anchor.Name="Candy harvest label"
 	anchor.Size=Vector3.one*.2
 	anchor.Position=position+Vector3.yAxis*2.5
 	anchor.Anchored=true
@@ -28487,27 +28583,27 @@ shared:WaitForChild(&quot;FarmCandyHarvest&quot;).OnClientEvent:Connect(function
 	anchor.CanTouch=false
 	anchor.CanQuery=false
 	anchor.Parent=workspace
-	local board=Instance.new(&quot;BillboardGui&quot;)
+	local board=Instance.new("BillboardGui")
 	board.Adornee=anchor
 	board.Size=UDim2.fromOffset(170,36)
 	board.AlwaysOnTop=true
 	board.MaxDistance=80
 	board.Parent=gui
-	local label=Instance.new(&quot;TextLabel&quot;)
+	local label=Instance.new("TextLabel")
 	label.Size=UDim2.fromScale(1,1)
 	label.BackgroundTransparency=1
 	label.Font=Enum.Font.GothamBold
 	label.TextScaled=true
-	label.TextColor3=Color3.fromHex(&quot;FFE3E6&quot;)
-	label.TextStrokeColor3=Color3.fromHex(&quot;8E1B28&quot;)
+	label.TextColor3=Color3.fromHex("FFE3E6")
+	label.TextStrokeColor3=Color3.fromHex("8E1B28")
 	label.TextStrokeTransparency=0
-	label.Text=&quot;+&quot;..require(shared.NumberFormat).Compact(amount)..&quot; candy canes&quot;
+	label.Text="+"..require(shared.NumberFormat).Compact(amount).." candy canes"
 	label.Parent=board
 	local started=os.clock()
 	local connection
 	connection=Run.RenderStepped:Connect(function()
 		local t=os.clock()-started
-		if t&gt;=1.8 or not anchor.Parent then
+		if t>=1.8 or not anchor.Parent then
 			connection:Disconnect()
 			board:Destroy()
 			anchor:Destroy()
@@ -28519,14 +28615,14 @@ shared:WaitForChild(&quot;FarmCandyHarvest&quot;).OnClientEvent:Connect(function
 	end)
 end)
 
-shared:WaitForChild(&quot;FarmHarvestFX&quot;).OnClientEvent:Connect(function(center,parts,tree)
-	if tree==&quot;Candy&quot; then topple(center,parts) return end
-	if tree==&quot;Cleared&quot; then
+shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts,tree,model,structure,finalHarvest)
+	if tree=="Candy" then topple(center,parts) return end
+	if tree=="Cleared" then
 		local character=game.Players.LocalPlayer.Character
-		local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-		if tool and tool:GetAttribute(&quot;FarmClearingTool&quot;) then
-			local key=tool:GetAttribute(&quot;FarmClearingTool&quot;)
-			local axe=key==&quot;AxeUses&quot;
+		local tool=character and character:FindFirstChildOfClass("Tool")
+		if tool and tool:GetAttribute("FarmClearingTool") then
+			local key=tool:GetAttribute("FarmClearingTool")
+			local axe=key=="AxeUses"
 			local count=axe and 3 or 2
 			local version=(swingVersions[tool] or 0)+1
 			swingVersions[tool]=version
@@ -28535,7 +28631,7 @@ shared:WaitForChild(&quot;FarmHarvestFX&quot;).OnClientEvent:Connect(function(ce
 				local rest=tool.Grip
 				for index=1,count do
 					if swingVersions[tool]~=version or tool.Parent~=character then break end
-					soundAt(center,&quot;FarmSwing&quot;)
+					soundAt(center,"FarmSwing")
 					local angle=axe and (index%2==1 and -.42 or .42) or (index==1 and .82 or -.82)
 					local down=axe and -.95 or -.48
 					local swing=TweenService:Create(tool,TweenInfo.new(axe and .105 or .13,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Grip=rest*CFrame.Angles(down,0,angle)})
@@ -28545,7 +28641,7 @@ shared:WaitForChild(&quot;FarmHarvestFX&quot;).OnClientEvent:Connect(function(ce
 					local returnTween=TweenService:Create(tool,TweenInfo.new(axe and .11 or .15,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Grip=rest})
 					swingTweens[tool]=returnTween;returnTween:Play()
 					if returnTween.Completed:Wait()~=Enum.PlaybackState.Completed then break end
-					if index&lt;count then task.wait(axe and .035 or .055) end
+					if index<count then task.wait(axe and .035 or .055) end
 				end
 				if swingVersions[tool]==version then swingTweens[tool]=nil end
 			end)
@@ -28553,14 +28649,17 @@ shared:WaitForChild(&quot;FarmHarvestFX&quot;).OnClientEvent:Connect(function(ce
 		topple(center,parts,true,false)
 		return
 	end
-	if not tree then soundAt(center,&quot;FarmCut&quot;) end
+	if not tree then soundAt(center,"FarmCut") end
+	-- Grains disappear on their last harvest. Woody plants can finish their
+	-- shake using the supplied structure even when the server removes them.
+	if tree or not finalHarvest then shakePlant(center,model,structure,tree~=false) end
 	local landed=false
 	for _,spec in parts do
 		local frame,size,color=table.unpack(spec)
-		if #effects&gt;=180 then break end
-		local part=Instance.new(&quot;Part&quot;)
-		local gem=tree==&quot;Gem&quot;
-		part.Name=gem and &quot;Falling gem&quot; or tree and &quot;Falling fruit&quot; or &quot;Falling grain&quot;
+		if #effects>=180 then break end
+		local part=Instance.new("Part")
+		local gem=tree=="Gem"
+		part.Name=gem and "Falling gem" or tree and "Falling fruit" or "Falling grain"
 		if gem then
 			part.Material=Enum.Material.Glass
 			part.Reflectance=.25
@@ -28575,31 +28674,33 @@ shared:WaitForChild(&quot;FarmHarvestFX&quot;).OnClientEvent:Connect(function(ce
 		part.CanTouch=false
 		part.CanQuery=false
 		part.CastShadow=false
+		part.Transparency=1
 		part.Parent=workspace
 		local direction=Vector3.new(frame.X-center.X,0,frame.Z-center.Z)
-		local sideways=direction.Magnitude&gt;.01 and direction.Unit or Vector3.xAxis
+		local sideways=direction.Magnitude>.01 and direction.Unit or Vector3.xAxis
 		table.insert(effects,{
-			Part=part,Position=frame.Position,Rotation=frame.Rotation,
+			Part=part,Center=center,Position=frame.Position,Rotation=frame.Rotation,
 			Velocity=sideways*(gem and rng:NextNumber(3,6) or rng:NextNumber(1.3,3.3))+Vector3.yAxis*rng:NextNumber(.2,1.8),
 			Gem=gem,Life=gem and 3 or 1.65,Fade=gem and 2.2 or 1.05,
 			Spin=Vector3.new(rng:NextNumber(-5,5),rng:NextNumber(-4,4),rng:NextNumber(-6,6)),
-			Radius=math.min(size.X,size.Y,size.Z)*.5,Age=0,
+			Radius=math.min(size.X,size.Y,size.Z)*.5,Age=-rng:NextNumber(.025,.43),
 			Land=function()
 				if landed then return end
 				landed=true
-				soundAt(center,gem and &quot;CoinPickup&quot; or tree and &quot;FarmFruitFall&quot; or &quot;OreScatter&quot;)
+				soundAt(center,gem and "CoinPickup" or tree and "FarmFruitFall" or "OreScatter")
 			end,
 		})
 	end
 end)
 
 local lastChime=0
-Run.RenderStepped:Connect(function(dt)
+Run.Heartbeat:Connect(function(dt)
 	dt=math.min(dt,.05)
 	for i=#effects,1,-1 do
 		local effect=effects[i]
 		effect.Age+=dt
-		if effect.Age&gt;=effect.Life then
+		if effect.Age<0 then continue end
+		if effect.Age>=effect.Life then
 			effect.Part:Destroy()
 			table.remove(effects,i)
 			continue
@@ -28610,18 +28711,18 @@ Run.RenderStepped:Connect(function(dt)
 			local position=effect.Position+move
 			local hit=workspace:Raycast(effect.Position,move-Vector3.yAxis*effect.Radius,ground)
 			-- Gems that meet the Christmas tree bounce off it, outwards, and carry on falling.
-			if hit and hit.Instance:GetAttribute(&quot;GemTreeHull&quot;) then
+			if hit and hit.Instance:GetAttribute("GemTreeHull") then
 				local normal=hit.Normal
 				local reflected=effect.Velocity-2*effect.Velocity:Dot(normal)*normal
-				local outward=Vector3.new(effect.Position.X-center.X,0,effect.Position.Z-center.Z)
-				outward=outward.Magnitude&gt;.01 and outward.Unit or Vector3.xAxis
+				local outward=Vector3.new(effect.Position.X-effect.Center.X,0,effect.Position.Z-effect.Center.Z)
+				outward=outward.Magnitude>.01 and outward.Unit or Vector3.xAxis
 				effect.Velocity=reflected*.45+outward*rng:NextNumber(3,5)+Vector3.yAxis*rng:NextNumber(1.5,3.5)
 				effect.Position=hit.Position+normal*(effect.Radius+.05)
 				effect.Part.CFrame=CFrame.new(effect.Position)*effect.Rotation
-				if os.clock()-lastChime&gt;.09 then lastChime=os.clock();soundAt(effect.Position,&quot;CoinPickup&quot;) end
+				if os.clock()-lastChime>.09 then lastChime=os.clock();soundAt(effect.Position,"CoinPickup") end
 				continue
 			end
-			if hit and effect.Velocity.Y&lt;0 then
+			if hit and effect.Velocity.Y<0 then
 				position=hit.Position+hit.Normal*effect.Radius
 				effect.Land()
 				if effect.Bounced then
@@ -28653,26 +28754,26 @@ local function colorLine(colors)
 	return ColorSequence.new(keys)
 end
 
-shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(origin,tool,key)
+shared:WaitForChild("FarmWaterFX").OnClientEvent:Connect(function(origin,tool,key)
 	local can=cans[key]
 	local camera=workspace.CurrentCamera
-	if not can or not camera or (camera.CFrame.Position-origin).Magnitude&gt;90 then return end
-	soundAt(origin,&quot;FarmPour&quot;)
-	local effect=Instance.new(&quot;Folder&quot;)
-	effect.Name=&quot;Watering&quot;
+	if not can or not camera or (camera.CFrame.Position-origin).Magnitude>90 then return end
+	soundAt(origin,"FarmPour")
+	local effect=Instance.new("Folder")
+	effect.Name="Watering"
 	effect.Parent=workspace
-	local palette=type(can.Water)==&quot;table&quot; and can.Water or {can.Water}
+	local palette=type(can.Water)=="table" and can.Water or {can.Water}
 	local colors={}
 	for _,hex in palette do table.insert(colors,Color3.fromHex(hex)) end
 	local neon=glowing[can.Form]==true
 	local droplets={}
-	local nozzle=tool and tool:FindFirstChild(&quot;Nozzle&quot;,true)
+	local nozzle=tool and tool:FindFirstChild("Nozzle",true)
 	local direction=-Vector3.yAxis
 	local gravity=Vector3.new(0,can.Snow and -30 or -55,0)
 	local exitSpeed=5+can.Scale*3
 	local elapsed,credit,landings,ripples=0,0,0,0
-	local source=Instance.new(&quot;Part&quot;)
-	source.Name=&quot;Pour source&quot;
+	local source=Instance.new("Part")
+	source.Name="Pour source"
 	source.Size=Vector3.one*.2
 	source.Position=origin
 	source.Transparency=1
@@ -28684,8 +28785,8 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 	source.Parent=effect
 	local shimmer
 	if can.Snow or not plain[can.Form] then
-		shimmer=Instance.new(&quot;ParticleEmitter&quot;)
-		shimmer.Texture=&quot;rbxasset://textures/particles/sparkles_main.dds&quot;
+		shimmer=Instance.new("ParticleEmitter")
+		shimmer.Texture="rbxasset://textures/particles/sparkles_main.dds"
 		shimmer.Color=colorLine(colors)
 		shimmer.Rate=45
 		shimmer.Lifetime=NumberRange.new(.4,.8)
@@ -28700,8 +28801,8 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 		shimmer.Parent=source
 	end
 	local function ripple(position)
-		local ring=Instance.new(&quot;Part&quot;)
-		ring.Name=&quot;Ripple&quot;
+		local ring=Instance.new("Part")
+		ring.Name="Ripple"
 		ring.Shape=Enum.PartType.Cylinder
 		ring.Size=Vector3.new(.02,.25,.25)
 		ring.CFrame=CFrame.new(position)*CFrame.Angles(0,0,math.pi/2)
@@ -28721,8 +28822,8 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 		local offset=Vector3.new(rng:NextNumber(-.05,.05),rng:NextNumber(-.04,.04),rng:NextNumber(-.05,.05))
 		local spread=Vector3.new(rng:NextNumber(-1,1),rng:NextNumber(-.6,.6),rng:NextNumber(-1,1))*.5
 		local position=origin+offset
-		local part=Instance.new(&quot;Part&quot;)
-		part.Name=can.Snow and &quot;Snowball&quot; or &quot;Water droplet&quot;
+		local part=Instance.new("Part")
+		part.Name=can.Snow and "Snowball" or "Water droplet"
 		part.Size=Vector3.one*(can.Snow and rng:NextNumber(.11,.21) or rng:NextNumber(.045,.09))
 		part.Shape=Enum.PartType.Ball
 		part.Color=colors[rng:NextInteger(1,#colors)]
@@ -28744,7 +28845,7 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 	connection=Run.RenderStepped:Connect(function(dt)
 		dt=math.min(dt,.05)
 		elapsed+=dt
-		if elapsed&gt;=pourEnd then
+		if elapsed>=pourEnd then
 			connection:Disconnect()
 			effect:Destroy()
 			return
@@ -28753,7 +28854,7 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 			origin=nozzle.WorldPosition
 			direction=nozzle.WorldCFrame.XVector
 		end
-		local flowing=elapsed&gt;=pourLead and elapsed&lt;pourFlow
+		local flowing=elapsed>=pourLead and elapsed<pourFlow
 		source.CFrame=CFrame.lookAt(origin,origin+direction)*CFrame.Angles(0,math.pi/2,0)
 		if shimmer then shimmer.Enabled=flowing end
 		for index=#droplets,1,-1 do
@@ -28762,12 +28863,12 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 			local velocity=droplet.Velocity+gravity*dt
 			local position=droplet.Position+(droplet.Velocity+velocity)*.5*dt
 			local hit=workspace:Raycast(droplet.Position,position-droplet.Position,ground)
-			if hit or droplet.Age&gt;1.6 then
+			if hit or droplet.Age>1.6 then
 				droplet.Part:Destroy()
 				table.remove(droplets,index)
 				if hit and not can.Snow then
 					landings+=1
-					if landings%3==1 and ripples&lt;20 then
+					if landings%3==1 and ripples<20 then
 						ripples+=1
 						ripple(hit.Position+hit.Normal*.03)
 					end
@@ -28780,7 +28881,7 @@ shared:WaitForChild(&quot;FarmWaterFX&quot;).OnClientEvent:Connect(function(orig
 		end
 		if flowing then
 			credit+=math.min(dt,.045)*(110+can.Scale*40)
-			while credit&gt;=1 do
+			while credit>=1 do
 				credit-=1
 				emit()
 			end
@@ -28791,8 +28892,8 @@ end)
 -- Stone thumps: a rock is over in about a second, a boulder tumbles for two and a bit.
 local function thump(center,delay,volume,speed,length,sample,filter)
 	task.delay(delay,function()
-		local anchor=Instance.new(&quot;Part&quot;)
-		anchor.Name=&quot;Rock audio&quot;
+		local anchor=Instance.new("Part")
+		anchor.Name="Rock audio"
 		anchor.Size=Vector3.one*.2
 		anchor.Position=center
 		anchor.Anchored=true
@@ -28801,13 +28902,13 @@ local function thump(center,delay,volume,speed,length,sample,filter)
 		anchor.CanTouch=false
 		anchor.CanQuery=false
 		anchor.Parent=workspace
-		local sound=Instance.new(&quot;Sound&quot;)
-		sound.SoundId=sample or &quot;rbxasset://sounds/action_jump_land.mp3&quot;
+		local sound=Instance.new("Sound")
+		sound.SoundId=sample or "rbxasset://sounds/action_jump_land.mp3"
 		sound.Volume=volume
 		sound.PlaybackSpeed=speed
 		sound.RollOffMinDistance=14
 		sound.RollOffMaxDistance=110
-		local eq=Instance.new(&quot;EqualizerSoundEffect&quot;)
+		local eq=Instance.new("EqualizerSoundEffect")
 		eq.LowGain,eq.MidGain,eq.HighGain=table.unpack(filter or {5,-1,-9})
 		eq.Parent=sound
 		sound.Parent=anchor
@@ -28825,18 +28926,18 @@ local function rockSound(center,boulder)
 		thump(center,hit[1],hit[2],hit[3],.6)
 	end
 	-- Under the thumps, a low rumble of settling stone.
-	thump(center,0,boulder and .55 or .35,boulder and .5 or .65,boulder and 2.2 or 1,&quot;rbxasset://sounds/action_falling.ogg&quot;,{7,-12,-30})
+	thump(center,0,boulder and .55 or .35,boulder and .5 or .65,boulder and 2.2 or 1,"rbxasset://sounds/action_falling.ogg",{7,-12,-30})
 end
 
 -- A cleared rock bursts into a cloud of dust and flying stones that fall, settle and fade.
 local rubble={}
-shared:WaitForChild(&quot;FarmRockBreak&quot;).OnClientEvent:Connect(function(center,pieces,boulder)
+shared:WaitForChild("FarmRockBreak").OnClientEvent:Connect(function(center,pieces,boulder)
 	local camera=workspace.CurrentCamera
-	if not camera or (camera.CFrame.Position-center).Magnitude&gt;130 then return end
+	if not camera or (camera.CFrame.Position-center).Magnitude>130 then return end
 	local scale=boulder and 2 or 1
 	rockSound(center,boulder)
-	local cloud=Instance.new(&quot;Part&quot;)
-	cloud.Name=&quot;Rock dust&quot;
+	local cloud=Instance.new("Part")
+	cloud.Name="Rock dust"
 	cloud.Size=Vector3.one*.2
 	cloud.Position=center+Vector3.yAxis*(1.8*scale)
 	cloud.Transparency=1
@@ -28847,8 +28948,8 @@ shared:WaitForChild(&quot;FarmRockBreak&quot;).OnClientEvent:Connect(function(ce
 	cloud.CastShadow=false
 	cloud.Parent=workspace
 	local function puff(texture,count,lifetime,speed,size,tint,transparency)
-		local emitter=Instance.new(&quot;ParticleEmitter&quot;)
-		emitter.Texture=&quot;rbxasset://textures/particles/smoke_main.dds&quot;
+		local emitter=Instance.new("ParticleEmitter")
+		emitter.Texture="rbxasset://textures/particles/smoke_main.dds"
 		emitter.Rate=0
 		emitter.Lifetime=NumberRange.new(lifetime[1],lifetime[2])
 		emitter.Speed=NumberRange.new(speed[1],speed[2])
@@ -28871,8 +28972,8 @@ shared:WaitForChild(&quot;FarmRockBreak&quot;).OnClientEvent:Connect(function(ce
 	for _,spec in pieces do
 		local frame,size,color=table.unpack(spec)
 		for _=1,boulder and 3 or 2 do
-			local fragment=Instance.new(&quot;Part&quot;)
-			fragment.Name=&quot;Rock fragment&quot;
+			local fragment=Instance.new("Part")
+			fragment.Name="Rock fragment"
 			local shrink=rng:NextNumber(.22,.45)
 			fragment.Size=Vector3.new(size.X*shrink,size.Y*shrink,size.Z*shrink)
 			fragment.Color=color
@@ -28886,7 +28987,7 @@ shared:WaitForChild(&quot;FarmRockBreak&quot;).OnClientEvent:Connect(function(ce
 			fragment.CastShadow=false
 			fragment.Parent=workspace
 			local outward=Vector3.new(start.X-center.X,0,start.Z-center.Z)
-			outward=outward.Magnitude&gt;.05 and outward.Unit or Vector3.new(rng:NextNumber(-1,1),0,rng:NextNumber(-1,1)).Unit
+			outward=outward.Magnitude>.05 and outward.Unit or Vector3.new(rng:NextNumber(-1,1),0,rng:NextNumber(-1,1)).Unit
 			table.insert(rubble,{
 				Part=fragment,Position=start,Rotation=fragment.CFrame.Rotation,Age=0,Radius=math.min(fragment.Size.X,fragment.Size.Y,fragment.Size.Z)*.5,
 				Velocity=outward*rng:NextNumber(3,9)*math.sqrt(scale)+Vector3.yAxis*rng:NextNumber(8,15),
@@ -28901,7 +29002,7 @@ Run.RenderStepped:Connect(function(dt)
 	for index=#rubble,1,-1 do
 		local stone=rubble[index]
 		stone.Age+=dt
-		if stone.Age&gt;=2.2 then
+		if stone.Age>=2.2 then
 			stone.Part:Destroy()
 			table.remove(rubble,index)
 			continue
@@ -28911,7 +29012,7 @@ Run.RenderStepped:Connect(function(dt)
 			local move=stone.Velocity*dt
 			local position=stone.Position+move
 			local hit=workspace:Raycast(stone.Position,move-Vector3.yAxis*stone.Radius,ground)
-			if hit and stone.Velocity.Y&lt;0 then
+			if hit and stone.Velocity.Y<0 then
 				position=hit.Position+hit.Normal*stone.Radius
 				if stone.Bounced then
 					stone.Resting=true
@@ -28927,7 +29028,7 @@ Run.RenderStepped:Connect(function(dt)
 		stone.Part.Transparency=math.clamp((stone.Age-1.2)/1,0,1)
 	end
 end)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmHarvestNotice</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
+]]></ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmHarvestNotice</string><ProtectedString name="Source">local Players=game:GetService(&quot;Players&quot;)
 local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local Notice=require(Shared:WaitForChild(&quot;FarmHarvestNotice&quot;))
 local player=Players.LocalPlayer

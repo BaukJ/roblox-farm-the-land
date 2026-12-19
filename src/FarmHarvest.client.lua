@@ -7,6 +7,91 @@ local TweenService=game:GetService("TweenService")
 local world=workspace:WaitForChild("MiningValley")
 local effects={}
 local rng=Random.new()
+local harvestShakes={}
+local shakeFolder
+
+local function clearShake(shake)
+	for _,piece in shake.Parts do
+		if piece.Source and piece.Source.Parent then
+			piece.Source.LocalTransparencyModifier=piece.Transparency
+		end
+		if piece.Art then piece.Art:Destroy() end
+	end
+end
+
+local function shakePlant(center,model,structure,woody)
+	if not structure and (typeof(model)~="Instance" or not model:IsDescendantOf(workspace)) then return end
+	if not shakeFolder then
+		shakeFolder=Instance.new("Folder")
+		shakeFolder.Name="Local harvest shakes"
+		shakeFolder.Parent=workspace
+	end
+	-- Replace an existing shake before hiding its parts again.
+	for index=#harvestShakes,1,-1 do
+		if model and harvestShakes[index].Model==model or #harvestShakes>=8 and index==1 then
+			clearShake(harvestShakes[index]);table.remove(harvestShakes,index)
+		end
+	end
+	local angle=rng:NextNumber(0,math.pi*2)
+	local shake={Model=model,Center=center,Start=os.clock(),Parts={},Axis=Vector3.new(math.cos(angle),0,math.sin(angle))}
+	local function add(art,source)
+		art.Anchored=true;art.CanCollide=false;art.CanTouch=false;art.CanQuery=false
+		art.Parent=shakeFolder
+		table.insert(shake.Parts,{Art=art,Source=source,Transparency=source and source.LocalTransparencyModifier or 0,Frame=art.CFrame})
+		if source then source.LocalTransparencyModifier=1 end
+	end
+	if structure then
+		for _,spec in structure do
+			local art=Instance.new("Part")
+			art.CFrame=spec[1];art.Size=spec[2];art.Color=spec[3]
+			art.Shape=Enum.PartType[spec[4]];art.Material=Enum.Material[spec[5]];art.Transparency=spec[6]
+			add(art,nil)
+		end
+		-- The server may still be removing the original model on this client.
+		if typeof(model)=="Instance" and model.Parent then
+			for _,source in model:GetChildren() do
+				if source:IsA("BasePart") and source.Name~="Fruit" and source.Transparency<1 then
+					table.insert(shake.Parts,{Source=source,Transparency=source.LocalTransparencyModifier})
+					source.LocalTransparencyModifier=1
+				end
+			end
+		end
+	else
+		for _,source in model:GetChildren() do
+			if source:IsA("BasePart") and source.Transparency<1 and (not woody or source.Name~="Fruit") then
+				local art=source:Clone()
+				if art then
+					for _,child in art:GetChildren() do child:Destroy() end
+					add(art,source)
+				end
+			end
+		end
+	end
+	table.insert(harvestShakes,shake)
+end
+
+Run.Heartbeat:Connect(function()
+	local moving,frames={},{}
+	for index=#harvestShakes,1,-1 do
+		local shake=harvestShakes[index]
+		local age=os.clock()-shake.Start
+		if age>=.6 then
+			clearShake(shake);table.remove(harvestShakes,index)
+		else
+			local decay=(1-age/.6)^1.5
+			local angle=math.sin(age*39)*math.rad(5)*decay
+			local transform=CFrame.new(shake.Center)*CFrame.fromAxisAngle(shake.Axis,angle)*CFrame.new(-shake.Center)
+			for _,piece in shake.Parts do
+				if piece.Art then
+					table.insert(moving,piece.Art)
+					table.insert(frames,transform*piece.Frame)
+				end
+			end
+		end
+	end
+	if #moving>0 then workspace:BulkMoveTo(moving,frames,Enum.BulkMoveMode.FireCFrameChanged) end
+	if #harvestShakes==0 and shakeFolder then shakeFolder:Destroy();shakeFolder=nil end
+end)
 local swingTweens={}
 local swingVersions={}
 local ground=RaycastParams.new()
@@ -149,7 +234,7 @@ shared:WaitForChild("FarmCandyHarvest").OnClientEvent:Connect(function(position,
 	end)
 end)
 
-shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts,tree)
+shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts,tree,model,structure,finalHarvest)
 	if tree=="Candy" then topple(center,parts) return end
 	if tree=="Cleared" then
 		local character=game.Players.LocalPlayer.Character
@@ -184,6 +269,9 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 		return
 	end
 	if not tree then soundAt(center,"FarmCut") end
+	-- Grains disappear on their last harvest. Woody plants can finish their
+	-- shake using the supplied structure even when the server removes them.
+	if tree or not finalHarvest then shakePlant(center,model,structure,tree~=false) end
 	local landed=false
 	for _,spec in parts do
 		local frame,size,color=table.unpack(spec)
@@ -205,15 +293,16 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 		part.CanTouch=false
 		part.CanQuery=false
 		part.CastShadow=false
+		part.Transparency=1
 		part.Parent=workspace
 		local direction=Vector3.new(frame.X-center.X,0,frame.Z-center.Z)
 		local sideways=direction.Magnitude>.01 and direction.Unit or Vector3.xAxis
 		table.insert(effects,{
-			Part=part,Position=frame.Position,Rotation=frame.Rotation,
+			Part=part,Center=center,Position=frame.Position,Rotation=frame.Rotation,
 			Velocity=sideways*(gem and rng:NextNumber(3,6) or rng:NextNumber(1.3,3.3))+Vector3.yAxis*rng:NextNumber(.2,1.8),
 			Gem=gem,Life=gem and 3 or 1.65,Fade=gem and 2.2 or 1.05,
 			Spin=Vector3.new(rng:NextNumber(-5,5),rng:NextNumber(-4,4),rng:NextNumber(-6,6)),
-			Radius=math.min(size.X,size.Y,size.Z)*.5,Age=0,
+			Radius=math.min(size.X,size.Y,size.Z)*.5,Age=-rng:NextNumber(.025,.43),
 			Land=function()
 				if landed then return end
 				landed=true
@@ -224,11 +313,12 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 end)
 
 local lastChime=0
-Run.RenderStepped:Connect(function(dt)
+Run.Heartbeat:Connect(function(dt)
 	dt=math.min(dt,.05)
 	for i=#effects,1,-1 do
 		local effect=effects[i]
 		effect.Age+=dt
+		if effect.Age<0 then continue end
 		if effect.Age>=effect.Life then
 			effect.Part:Destroy()
 			table.remove(effects,i)
@@ -243,7 +333,7 @@ Run.RenderStepped:Connect(function(dt)
 			if hit and hit.Instance:GetAttribute("GemTreeHull") then
 				local normal=hit.Normal
 				local reflected=effect.Velocity-2*effect.Velocity:Dot(normal)*normal
-				local outward=Vector3.new(effect.Position.X-center.X,0,effect.Position.Z-center.Z)
+				local outward=Vector3.new(effect.Position.X-effect.Center.X,0,effect.Position.Z-effect.Center.Z)
 				outward=outward.Magnitude>.01 and outward.Unit or Vector3.xAxis
 				effect.Velocity=reflected*.45+outward*rng:NextNumber(3,5)+Vector3.yAxis*rng:NextNumber(1.5,3.5)
 				effect.Position=hit.Position+normal*(effect.Radius+.05)

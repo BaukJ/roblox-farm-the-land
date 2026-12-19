@@ -551,3 +551,7 @@ Each of the eight farm silos is a world item spawn point. Each independently has
 ## First purchase equipping
 
 Buying a seed, watering can, clearing tool or usable supply equips it when the player has none of that item left. Buying more of an item already carried leaves the held tool alone. Once the last copy or use is spent, buying it again equips it again. Produce that cannot be planted stays in the bag.
+
+### Harvest movement
+
+Bushes and trees shake briefly around their base when harvested. Fruit falls in a short staggered sequence. Grains shake while the plant remains in the field, with their grain drops staggered on every harvest. The final grain harvest leaves no plant to shake. These effects are local visuals and do not change harvest timing or rewards.
