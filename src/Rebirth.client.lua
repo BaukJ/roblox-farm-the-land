@@ -191,6 +191,14 @@ local function rebirthUnlocks(level)
 	for _,offer in Farmers.Order do
 		if (offer.RequiredRebirths or 0)>0 then add(offer.RequiredRebirths,offer.Name,"FarmFarmer","Hire this farmer at the Farmers stall.\n\nSpeed: "..offer.Speed..".",Color3.fromHex(offer.Color),offer.Id) end
 	end
+	for _,id in Config.UpgradeOrder do
+		local upgrade=Config.Upgrades[id]
+		for rank,required in upgrade.RebirthUnlocks or {} do
+			if required>0 then
+				add(required,upgrade.Name.." "..rank,id,upgrade.Description.."\n\nRank "..rank.." is available at Upgrades.",gold)
+			end
+		end
+	end
 	add(1,"Farmers stall","FarmFarmer","The Farmers stall is now open.",gold)
 	add(3,"Cake","Cake","Buy cake for 10,000 coins. Three uses give 2× energy recovery for five minutes.",gold)
 	add(5,"Rebirth Shops","FarmSeedSack","Open the Shops page in the Rebirth Shop.",gold)

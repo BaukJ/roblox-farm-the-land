@@ -957,7 +957,7 @@ function Rules.ShopChestGold(level,kind)
  return kind==&quot;SmallCoinChest&quot; and small or kind==&quot;LargeCoinChest&quot; and roundGold(small*4) or 0
 end
 return Rules
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source">-- Farm the Land: the shared base configuration plus Farm&apos;s own settings.
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Farm the Land: the shared base configuration plus Farm's own settings.
 local Config=require(script.Parent.BaseConfig)
 local farm={
  FarmMode=true,
@@ -1037,10 +1037,11 @@ local farm={
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
+ FarmUpgradeCoverageRebirths=100,
  -- Buy is the unlock price, Plant is the repeat planting cost, and Sell is per item.
  -- LegacySell preserves the old rate for holdings marked during the earlier migration.
  FarmPerennialPlanting={BushYield=3,BushHarvests=5,TreeYield=4,TreeHarvests=20},
- -- Relative to the catalog&apos;s base times. Whole seconds round up.
+ -- Relative to the catalog's base times. Whole seconds round up.
  FarmPerennialTiming={GrowPercent=200,HarvestPercent=120},
  FarmPerennialPrices={
   -- Bushes
@@ -1084,7 +1085,7 @@ local farm={
  -- Farm-specific overrides for crop growth in seconds.
  FarmCropGrowSeconds={Wheat=5},
  -- Grain seed prices and per-item sale prices. After Oats, sale prices grow 3–5× per tier.
- -- Seed prices scale with each crop&apos;s sale price to retain its buy-to-sell ratio.
+ -- Seed prices scale with each crop's sale price to retain its buy-to-sell ratio.
  FarmGrainPrices={
   Wheat={Buy=10,Sell=5},Barley={Buy=40,Sell=10},Oats={Buy=150,Sell=25},Rye={Buy=1500,Sell=100},
   Rice={Buy=15000,Sell=500},Millet={Buy=100000,Sell=2000},Corn={Buy=720000,Sell=6000},
@@ -1096,18 +1097,18 @@ local farm={
   OpalSorghum={Buy=100000000000000,Sell=1000000000},
   DragonAmaranth={Buy=750000000000000,Sell=3000000000},
  },
- -- Recorded music for the farm and village, played as a shuffled playlist (Roblox&apos;s APM library, which every
+ -- Recorded music for the farm and village, played as a shuffled playlist (Roblox's APM library, which every
  -- experience may use). If none of the tracks load, the built-in tune plays instead. Seasonal areas keep theirs.
  Music={
   Volume=.55,
   Tracks={
-   {Id=9042551721,Name=&quot;Calm fingerpicked waltz&quot;},
-   {Id=9040514814,Name=&quot;Warm acoustic fingerpicking&quot;},
-   {Id=9042548090,Name=&quot;Acoustic guitar and banjo&quot;},
-   {Id=9039510984,Name=&quot;Cozy countryside guitar&quot;},
-   {Id=1842181702,Name=&quot;Gentle pastoral guitar&quot;},
-   {Id=9042549156,Name=&quot;Relaxed Americana strum&quot;},
-   {Id=9039987814,Name=&quot;Ukulele and whistling&quot;},
+   {Id=9042551721,Name="Calm fingerpicked waltz"},
+   {Id=9040514814,Name="Warm acoustic fingerpicking"},
+   {Id=9042548090,Name="Acoustic guitar and banjo"},
+   {Id=9039510984,Name="Cozy countryside guitar"},
+   {Id=1842181702,Name="Gentle pastoral guitar"},
+   {Id=9042549156,Name="Relaxed Americana strum"},
+   {Id=9039987814,Name="Ukulele and whistling"},
   },
  },
  -- Energy each farm job costs. Planting costs this much for every square of the bed (a grain 0.5, a 2x2 bush
@@ -1119,67 +1120,67 @@ local farm={
  },
  -- The whole play area, hill tops included, sits inside these bounds. The admin Farm view lies far to the north.
  MapBounds={MinX=-470,MaxX=550,MinZ=-720,MaxZ=470,MinY=-230},
- -- The tutorial checklist at the top left, in the order of FarmTutorial&apos;s steps.
+ -- The tutorial checklist at the top left, in the order of FarmTutorial's steps.
  ChecklistSteps={
-  {Text=&quot;Buy wheat seeds at the Buy stall&quot;},
-  {Text=&quot;Plant a wheat seed&quot;},
-  {Text=&quot;Harvest your wheat&quot;},
-  {Text=&quot;Collect your coins&quot;},
-  {Text=&quot;Plant 2 wheat&quot;,Count=2},
-  {Text=&quot;Harvest 2 wheat&quot;,Count=2},
-  {Text=&quot;Collect your coins&quot;},
-  {Text=&quot;Plant 2 wheat again&quot;,Count=2},
-  {Text=&quot;Sell 2 wheat&quot;,Count=2},
-  {Text=&quot;Collect your coins&quot;},
+  {Text="Buy wheat seeds at the Buy stall"},
+  {Text="Plant a wheat seed"},
+  {Text="Harvest your wheat"},
+  {Text="Collect your coins"},
+  {Text="Plant 2 wheat",Count=2},
+  {Text="Harvest 2 wheat",Count=2},
+  {Text="Collect your coins"},
+  {Text="Plant 2 wheat again",Count=2},
+  {Text="Sell 2 wheat",Count=2},
+  {Text="Collect your coins"},
  },
  FarmTutorialChecklistMaxTextSize=16,
  -- Tips unlock from lifetime earnings. Seen IDs are saved; adding a new ID below an existing
  -- earnings total makes it unread on the next login without needing a separate trigger/save.
  FarmTips={
-  {Id=&quot;Plant&quot;,Earnings=0,Text=&quot;You can buy grains, bushes and saplings from the shop, then sell your harvested crops in the Sell shop.&quot;},
-  {Id=&quot;Jingles&quot;,Earnings=500,Season=&quot;SnowSeason&quot;,Text=&quot;Visit Jingles the Elf during the snow season to trade candy canes for special crops and boosts.&quot;},
-  {Id=&quot;Water&quot;,Earnings=50,Text=&quot;Water growing crops to help them grow faster.&quot;},
-  {Id=&quot;HoldActions&quot;,Earnings=1000,Text=&quot;Hold Plant or Harvest while walking to repeat the action across fields.&quot;},
-  {Id=&quot;SellCrops&quot;,Earnings=2000,Text=&quot;Only harvested grains go in your toolbelt. Fuits go in your bag as you cannot plant them.&quot;},
-  {Id=&quot;ExpandFarm&quot;,Earnings=500,Text=&quot;Buy more fields to make room for more crops.&quot;},
-  {Id=&quot;LargeCrops&quot;,Earnings=1000,Text=&quot;Bushes and trees are larger and need several clear fields around their planting tile.&quot;},
-  {Id=&quot;CropChoices&quot;,Earnings=250,Text=&quot;The Buy stall has grains, bushes, saplings and seeds for every crop.&quot;},
-  {Id=&quot;Farmers&quot;,Earnings=10000,Text=&quot;Hire farmers to manage your farm. Assign crops and they&apos;ll collect ripe harvests. Regular grains are replanted; candy-cane seeds are not.&quot;},
-  {Id=&quot;SharedBin&quot;,Earnings=50000,Text=&quot;Throw away things you don&apos;t want in the shared bins.&quot;},
-  {Id=&quot;RebirthThreshold&quot;,Earnings=100000,Text=&quot;Earn 100k coins to rebirth. The more coins you earn, the more Rebirth Tokens you get.&quot;},
+  {Id="Plant",Earnings=0,Text="You can buy grains, bushes and saplings from the shop, then sell your harvested crops in the Sell shop."},
+  {Id="Jingles",Earnings=500,Season="SnowSeason",Text="Visit Jingles the Elf during the snow season to trade candy canes for special crops and boosts."},
+  {Id="Water",Earnings=50,Text="Water growing crops to help them grow faster."},
+  {Id="HoldActions",Earnings=1000,Text="Hold Plant or Harvest while walking to repeat the action across fields."},
+  {Id="SellCrops",Earnings=2000,Text="Only harvested grains go in your toolbelt. Fuits go in your bag as you cannot plant them."},
+  {Id="ExpandFarm",Earnings=500,Text="Buy more fields to make room for more crops."},
+  {Id="LargeCrops",Earnings=1000,Text="Bushes and trees are larger and need several clear fields around their planting tile."},
+  {Id="CropChoices",Earnings=250,Text="The Buy stall has grains, bushes, saplings and seeds for every crop."},
+  {Id="Farmers",Earnings=10000,Text="Hire farmers to manage your farm. Assign crops and they'll collect ripe harvests. Regular grains are replanted; candy-cane seeds are not."},
+  {Id="SharedBin",Earnings=50000,Text="Throw away things you don't want in the shared bins."},
+  {Id="RebirthThreshold",Earnings=100000,Text="Earn 100k coins to rebirth. The more coins you earn, the more Rebirth Tokens you get."},
  },
  -- Late crops cost far more than the Mining wallet limit.
  CashMax=1e33, CreditMax=1e33,
- FarmWateringOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;},
+ FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},
  -- Every can a player can carry, including ones sold outside the Items stall.
- FarmWateringBagOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;,&quot;ChristmasWateringCanUses&quot;},
- FarmClearingToolOrder={&quot;MacheteUses&quot;,&quot;AxeUses&quot;},
+ FarmWateringBagOrder={"WateringCanUses","LargeWateringCanUses","ChristmasWateringCanUses"},
+ FarmClearingToolOrder={"MacheteUses","AxeUses"},
  FarmClearingTools={
-  MacheteUses={Name=&quot;Machete&quot;,Kind=&quot;Machete&quot;,Gems=100,Uses=10,Icon=&quot;FarmClearingTool&quot;,Note=&quot;Used to clear grain and bush crops. Clearing a bush takes 2 uses.&quot;},
-  AxeUses={Name=&quot;Axe&quot;,Kind=&quot;Axe&quot;,Gems=250,Uses=10,Icon=&quot;FarmClearingTool&quot;,Note=&quot;Used only to clear tree crops. Each tree takes 1 use.&quot;},
+  MacheteUses={Name="Machete",Kind="Machete",Gems=100,Uses=10,Icon="FarmClearingTool",Note="Used to clear grain and bush crops. Clearing a bush takes 2 uses."},
+  AxeUses={Name="Axe",Kind="Axe",Gems=250,Uses=10,Icon="FarmClearingTool",Note="Used only to clear tree crops. Each tree takes 1 use."},
  },
  FarmWateringCans={
-  WateringCanUses={Name=&quot;Watering Can&quot;,Gems=100,Uses=20,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body=&quot;3A9A8D&quot;,Trim=&quot;53BAA2&quot;,Water=&quot;8CD8F0&quot;,Aura=&quot;8CD8F0&quot;,GroundEffect=&quot;Damp&quot;,Form=&quot;Classic&quot;},
-  LargeWateringCanUses={Name=&quot;Large Watering Can&quot;,Gems=250,Uses=50,Multiplier=1.6,Duration=120,Scale=.99,PreviewScale=1.18,Body=&quot;376E98&quot;,Trim=&quot;59A8C5&quot;,Water=&quot;75CAF5&quot;,GroundEffect=&quot;Droplets&quot;,Aura=&quot;75CAF2&quot;,Form=&quot;Reservoir&quot;},
-  ChristmasWateringCanUses={Name=&quot;Christmas Watering Can&quot;,CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body=&quot;F2F5F8&quot;,Trim=&quot;C9283A&quot;,Water={&quot;FFFFFF&quot;,&quot;EEF6FF&quot;,&quot;DCEAF7&quot;},GroundEffect=&quot;Snow&quot;,Snow=true},
+  WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
+  LargeWateringCanUses={Name="Large Watering Can",Gems=250,Uses=50,Multiplier=1.6,Duration=120,Scale=.99,PreviewScale=1.18,Body="376E98",Trim="59A8C5",Water="75CAF5",GroundEffect="Droplets",Aura="75CAF2",Form="Reservoir"},
+  ChristmasWateringCanUses={Name="Christmas Watering Can",CandyCanes=5000,Uses=30,Multiplier=3,Duration=300,Scale=.9,PreviewScale=1.1,Body="F2F5F8",Trim="C9283A",Water={"FFFFFF","EEF6FF","DCEAF7"},GroundEffect="Snow",Snow=true},
  },
- -- Jingles the Elf&apos;s seasonal shop, paid in candy canes.
+ -- Jingles the Elf's seasonal shop, paid in candy canes.
 	SantaSnowfall={CandyCanes=1000,FriendCandyCanes=500,ArrivalSeconds=12,Duration=300,GrowthMultiplier=2,HoHoSeconds=.8,SaluteSeconds=1.8},
  SuperBoost={CandyCanes=200,Duration=120,SpeedMultiplier=2},
  ChristmasLights={
-  SmallChristmasLights={Name=&quot;Small Christmas Lights&quot;,Price=500,Duration=600,SpeedMultiplier=1.2},
-  LargeChristmasLights={Name=&quot;Large Christmas Lights&quot;,Price=1000,Duration=600,SpeedMultiplier=1.5},
+  SmallChristmasLights={Name="Small Christmas Lights",Price=500,Duration=600,SpeedMultiplier=1.2},
+  LargeChristmasLights={Name="Large Christmas Lights",Price=1000,Duration=600,SpeedMultiplier=1.5},
  },
  JinglesRange=14,
  JinglesOffers={
-  {Id=&quot;Seed:CandyCane&quot;,Price=1},{Id=&quot;Seed:CandyBush&quot;,Price=100},{Id=&quot;Seed:CandyForest&quot;,Price=10000},{Id=&quot;Seed:ChristmasGemTree&quot;,Price=100000},
-  {Id=&quot;SuperBoosts&quot;,Price=200},{Id=&quot;ChristmasWateringCanUses&quot;,Price=5000},
-  {Id=&quot;SmallChristmasLights&quot;,Price=500},{Id=&quot;LargeChristmasLights&quot;,Price=1000},
+  {Id="Seed:CandyCane",Price=1},{Id="Seed:CandyBush",Price=100},{Id="Seed:CandyForest",Price=10000},{Id="Seed:ChristmasGemTree",Price=100000},
+  {Id="SuperBoosts",Price=200},{Id="ChristmasWateringCanUses",Price=5000},
+  {Id="SmallChristmasLights",Price=500},{Id="LargeChristmasLights",Price=1000},
  },
  FarmCandyGemOffers={
-  {Id=&quot;CandyCanes1K&quot;,Amount=100,GemPrice=10,Name=&quot;Candy cane bundle&quot;},
-  {Id=&quot;CandyCanes10K&quot;,Amount=1000,GemPrice=100,Name=&quot;Candy cane crate&quot;},
-  {Id=&quot;CandyCanes100K&quot;,Amount=10000,GemPrice=1000,Name=&quot;Candy cane chest&quot;},
+  {Id="CandyCanes1K",Amount=100,GemPrice=10,Name="Candy cane bundle"},
+  {Id="CandyCanes10K",Amount=1000,GemPrice=100,Name="Candy cane crate"},
+  {Id="CandyCanes100K",Amount=10000,GemPrice=1000,Name="Candy cane chest"},
  },
 }
 for key,value in farm do Config[key]=value end
@@ -1194,7 +1195,7 @@ function Config.FarmEntranceGate.TierFor(harvests,cropRank)
 	harvests=math.max(0,math.floor(tonumber(harvests) or 0))
 	local tier=0
 	for index in Config.FarmEntranceGate.Tiers do
-		if harvests&lt;Config.FarmEntranceGate.ThresholdFor(cropRank,index) then break end
+		if harvests<Config.FarmEntranceGate.ThresholdFor(cropRank,index) then break end
 		tier=index
 	end
 	return tier
@@ -1204,7 +1205,7 @@ function Config.FarmEntranceGate.BoostFor(tier,cropRank)
 	cropRank=math.max(1,math.floor(tonumber(cropRank) or 1))
 	local specific=({0,25,50,100,200,500})[tier+1]
 	local group=({0,0,1,2,3,4})[tier+1]*cropRank
-	local allCrops=tier&gt;=4 and (tier-3)*cropRank or 0
+	local allCrops=tier>=4 and (tier-3)*cropRank or 0
 	return {
 		SpecificPercent=specific,
 		GroupPercent=group,
@@ -1220,7 +1221,7 @@ end
 Config.FarmEntranceGate.CropRanks={}
 function Config.FarmEntranceGate.ConfigureCropRanks(catalog)
 	table.clear(Config.FarmEntranceGate.CropRanks)
-	for _,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;} do
+	for _,category in {"Grains","Bushes","Saplings"} do
 		for rank,crop in catalog.Order[category] do
 			Config.FarmEntranceGate.CropRanks[crop.Id]=rank
 		end
@@ -1240,18 +1241,18 @@ function Config.FarmSnowGate.TierFor(candyCanes)
 	candyCanes=math.max(0,math.floor(tonumber(candyCanes) or 0))
 	local tier=0
 	for index,entry in Config.FarmSnowGate.Tiers do
-		if candyCanes&lt;entry.CandyCanes then break end
+		if candyCanes<entry.CandyCanes then break end
 		tier=index
 	end
 	return tier
 end
 function Config.FarmSnowGate.SellMultiplierFor(candyCanes)
 	local tier=Config.FarmSnowGate.TierFor(candyCanes)
-	return tier&gt;0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1
+	return tier>0 and Config.FarmSnowGate.Tiers[tier].SellMultiplier or 1
 end
 function Config.FarmSnowGate.SpeedMultiplierFor(candyCanes)
 	local tier=Config.FarmSnowGate.TierFor(candyCanes)
-	return tier&gt;0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1
+	return tier>0 and Config.FarmSnowGate.Tiers[tier].SpeedMultiplier or 1
 end
 -- Farm turns off the mining-only systems and turns on the farming ones.
 for key,value in {
@@ -1259,34 +1260,34 @@ for key,value in {
  FractionalCoins=true,LegacyGems=false,PaidCoinTracking=true,CoinPacks=true,
 } do Config.Features[key]=value end
 Config.WalletSignificantDigits=4
-Config.Terms.Worker=&quot;farmer&quot;
-Config.UpgradeStall={Shop=&quot;TempleShop&quot;,Text=&quot;the Upgrades stall.&quot;}
+Config.Terms.Worker="farmer"
+Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall."}
 -- Supplies (bread, energy drinks, orbs) are bought and collected at the Items stall.
-Config.CounterAliases={UpgradeShop=&quot;FarmItemsShop&quot;}
-Config.ProfileDataStore=&quot;FarmTheLand_v1&quot;
-Config.StudioProfileDataStore=&quot;FarmTheLand_Studio_v1&quot;
-Config.WealthDataStore=&quot;FarmTheLand_WealthCents_v1&quot;
-Config.EarningsDataStore=&quot;FarmTheLand_Earnings_v1&quot;
-Config.TotalCoinsEarnedDataStore=&quot;FarmTheLand_TotalCoinsEarned_v1&quot;
-Config.RebirthsDataStore=&quot;FarmTheLand_Rebirths_v1&quot;
+Config.CounterAliases={UpgradeShop="FarmItemsShop"}
+Config.ProfileDataStore="FarmTheLand_v1"
+Config.StudioProfileDataStore="FarmTheLand_Studio_v1"
+Config.WealthDataStore="FarmTheLand_WealthCents_v1"
+Config.EarningsDataStore="FarmTheLand_Earnings_v1"
+Config.TotalCoinsEarnedDataStore="FarmTheLand_TotalCoinsEarned_v1"
+Config.RebirthsDataStore="FarmTheLand_Rebirths_v1"
 -- Regular cans are available at Items and travel with Pip. Seasonal stock stays separate.
 local canStyles={
- {&quot;CopperBloom&quot;,&quot;Copper Bloom&quot;,420,100,1.6,240,&quot;B3613A&quot;,&quot;F5CC72&quot;,&quot;FFAF65&quot;,&quot;Bloom&quot;,.93},
- {&quot;Frostglass&quot;,&quot;Frostglass&quot;,600,150,2,240,&quot;4584A4&quot;,&quot;C5F5F4&quot;,&quot;8DE9FF&quot;,&quot;Crystal&quot;,.91},
- {&quot;JadeLotus&quot;,&quot;Jade Lotus&quot;,800,200,2,300,&quot;29836A&quot;,&quot;C2E183&quot;,&quot;6CF5AA&quot;,&quot;Lotus&quot;,.96},
+ {"CopperBloom","Copper Bloom",420,100,1.6,240,"B3613A","F5CC72","FFAF65","Bloom",.93},
+ {"Frostglass","Frostglass",600,150,2,240,"4584A4","C5F5F4","8DE9FF","Crystal",.91},
+ {"JadeLotus","Jade Lotus",800,200,2,300,"29836A","C2E183","6CF5AA","Lotus",.96},
  -- The burn-quick can: the strongest multiplier of its tier, but short-lived.
- {&quot;Emberforge&quot;,&quot;Emberforge&quot;,1050,250,4,120,&quot;663644&quot;,&quot;EF8150&quot;,&quot;FF7949&quot;,&quot;Forge&quot;,.98},
- {&quot;LavenderMist&quot;,&quot;Lavender Mist&quot;,1350,300,3,420,&quot;765BAA&quot;,&quot;E9B6F2&quot;,&quot;CF97FF&quot;,&quot;Mist&quot;,.95},
- {&quot;Sunspire&quot;,&quot;Sunspire&quot;,1700,350,4.5,360,&quot;D28C39&quot;,&quot;FFED8D&quot;,&quot;FFDD6E&quot;,&quot;Sun&quot;,1},
- {&quot;Stormcoil&quot;,&quot;Stormcoil&quot;,2100,400,6,420,&quot;38455E&quot;,&quot;8BEDFE&quot;,&quot;6E98FF&quot;,&quot;Coil&quot;,1},
- {&quot;Aurora&quot;,&quot;Aurora&quot;,2600,500,10,600,&quot;443672&quot;,&quot;68E8D3&quot;,&quot;EF8BFF&quot;,&quot;Aurora&quot;,1.02},
+ {"Emberforge","Emberforge",1050,250,4,120,"663644","EF8150","FF7949","Forge",.98},
+ {"LavenderMist","Lavender Mist",1350,300,3,420,"765BAA","E9B6F2","CF97FF","Mist",.95},
+ {"Sunspire","Sunspire",1700,350,4.5,360,"D28C39","FFED8D","FFDD6E","Sun",1},
+ {"Stormcoil","Stormcoil",2100,400,6,420,"38455E","8BEDFE","6E98FF","Coil",1},
+ {"Aurora","Aurora",2600,500,10,600,"443672","68E8D3","EF8BFF","Aurora",1.02},
 }
 for _,style in canStyles do
  local id,name,gems,uses,multiplier,duration,body,trim,aura,form,scale=table.unpack(style)
- local key=id..&quot;WateringCanUses&quot;
+ local key=id.."WateringCanUses"
  local water={aura,trim}
- if form==&quot;Aurora&quot; then water={&quot;FF4B4B&quot;,&quot;FF9A3C&quot;,&quot;FFE14D&quot;,&quot;5FE06F&quot;,&quot;3FC4FF&quot;,&quot;6B6DFF&quot;,&quot;C46BFF&quot;} end
- Config.FarmWateringCans[key]={Name=name..&quot; Can&quot;,Gems=gems,Uses=uses,Multiplier=multiplier,Duration=duration,
+ if form=="Aurora" then water={"FF4B4B","FF9A3C","FFE14D","5FE06F","3FC4FF","6B6DFF","C46BFF"} end
+ Config.FarmWateringCans[key]={Name=name.." Can",Gems=gems,Uses=uses,Multiplier=multiplier,Duration=duration,
   Body=body,Trim=trim,Water=water,Aura=aura,GroundEffect=form,Form=form,Scale=scale,PreviewScale=scale*1.12}
  table.insert(Config.FarmWateringOrder,key)
  if Config.FarmWateringBagOrder then
@@ -1296,13 +1297,13 @@ end
 local spawnItems={}
 for _,id in Config.FarmWateringOrder do
 	table.insert(spawnItems,id)
-	if id==&quot;JadeLotusWateringCanUses&quot; then break end
+	if id=="JadeLotusWateringCanUses" then break end
 end
-table.insert(spawnItems,&quot;TenGems&quot;)
+table.insert(spawnItems,"TenGems")
 Config.ItemSpawnPoints={Points={}}
 for slot=1,8 do
 	table.insert(Config.ItemSpawnPoints.Points,{
-		SpawnPointId=&quot;FarmSilo&quot;..slot,
+		SpawnPointId="FarmSilo"..slot,
 		Items=table.clone(spawnItems),
 		AverageSeconds=60*60,
 		BootSpawnChance=.5,
@@ -1310,7 +1311,7 @@ for slot=1,8 do
 	})
 end
 -- Farm offers use the existing upgrade and consumable contracts.
-Config.UpgradeOrder={&quot;BagCapacity&quot;,&quot;Run&quot;,&quot;Endurance&quot;,&quot;Recovery&quot;}
+Config.UpgradeOrder={"BagCapacity","Run","Endurance","Recovery"}
 for _,id in Config.UpgradeOrder do
  local d=Config.Upgrades[id]
  d.RequiredLevel=1;d.UnlockLevels=nil;d.LevelGated=false;d.ProgressionCosts=false
@@ -1322,64 +1323,90 @@ Config.Upgrades.BagCapacity.GemRankPrices={1000,1500,2500,4500,6500,10500,15500,
 Config.Upgrades.Run.Price=150;Config.Upgrades.Run.PriceGrowth=(4e18/150)^(1/29)
 Config.Upgrades.Endurance.Price=250;Config.Upgrades.Endurance.PriceGrowth=(2e12/250)^(1/44)
 Config.Upgrades.Recovery.Price=250;Config.Upgrades.Recovery.PriceGrowth=(2e11/250)^(1/19)
-Config.Upgrades.Endurance.Description=&quot;Farm and run for longer.&quot;
+Config.Upgrades.Endurance.Description="Farm and run for longer."
 Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 Config.Bread.RecoveryMultiplier=1.5
 Config.Features.Cake=true
 Config.FarmCake={Price=10000,Uses=3,RecoveryMultiplier=2,Duration=300,RequiredRebirths=3}
 local upgradeRanks={}
+local earlyUnlocks={BagCapacity={0,1,12},Run={0,3,7,11},Endurance={0,3,5,7,9},Recovery={2,5,10}}
 local gatedRankTotal=0
 for _,id in Config.UpgradeOrder do
 	local definition=Config.Upgrades[id]
-	local firstRank=({BagCapacity=true,Run=true})[id] and 2 or 1
 	local ranks={}
-	for rank=firstRank,definition.MaxLevel do table.insert(ranks,rank) end
-	upgradeRanks[id]={Ranks=ranks,Next=1,Unlocks={}}
+	local unlocks=earlyUnlocks[id]
+	for rank=#unlocks+1,definition.MaxLevel do table.insert(ranks,rank) end
+	upgradeRanks[id]={Ranks=ranks,Next=1,Unlocks=table.clone(unlocks),Max=definition.MaxLevel}
 	gatedRankTotal+=#ranks
-	if firstRank==2 then upgradeRanks[id].Unlocks[1]=0 end
 end
--- Interleave each upgrade&apos;s next rank so the unlocks arrive at a steady pace through rebirth 200.
-for unlockIndex=1,gatedRankTotal do
+-- Fill gaps between existing crop and feature unlocks first. Spread the
+-- remaining ranks through the cap, keeping each upgrade's ranks in order.
+local occupied={[1]=true,[2]=true,[3]=true,[5]=true,[10]=true}
+for _,unlocks in earlyUnlocks do
+	for _,rebirth in unlocks do occupied[rebirth]=true end
+end
+local gates=Config.FarmCropRebirthGates
+for _,required in gates.ById do occupied[required]=true end
+local grainCount=0
+for _ in Config.FarmGrainPrices do grainCount+=1 end
+local grainGate=gates.Grains
+for tier=grainGate.StartTier,grainCount do
+	local offset=tier-grainGate.StartTier
+	occupied[grainGate.FirstRebirth+offset*(offset+1)/2]=true
+end
+local milestones={}
+for rebirth=1,Config.FarmUpgradeCoverageRebirths do
+	if not occupied[rebirth] then table.insert(milestones,rebirth) end
+end
+assert(#milestones<=gatedRankTotal,"Not enough upgrade ranks to cover early rebirths")
+local remaining=gatedRankTotal-#milestones
+local later=Config.FarmUpgradeRebirthCap-Config.FarmUpgradeCoverageRebirths
+assert(remaining<=later and (remaining==0 or later>0),"Not enough rebirths for upgrade ranks")
+for index=1,remaining do
+	table.insert(milestones,Config.FarmUpgradeCoverageRebirths+math.ceil(index*later/remaining))
+end
+for _,rebirth in milestones do
 	local selected
 	for _,id in Config.UpgradeOrder do
 		local track=upgradeRanks[id]
-		if track.Next&lt;=#track.Ranks then
+		if track.Next<=#track.Ranks then
 			if not selected
-				or (track.Next-1)*#upgradeRanks[selected].Ranks &lt; (upgradeRanks[selected].Next-1)*#track.Ranks then
+				or (track.Ranks[track.Next]-1)*(upgradeRanks[selected].Max-1)
+					< (upgradeRanks[selected].Ranks[upgradeRanks[selected].Next]-1)*(track.Max-1) then
 				selected=id
 			end
 		end
 	end
 	local track=upgradeRanks[selected]
 	local rank=track.Ranks[track.Next]
-	track.Unlocks[rank]=math.ceil(1+(unlockIndex-1)*(Config.FarmUpgradeRebirthCap-1)/(gatedRankTotal-1))
+	track.Unlocks[rank]=rebirth
 	track.Next+=1
 end
 for _,id in Config.UpgradeOrder do Config.Upgrades[id].RebirthUnlocks=upgradeRanks[id].Unlocks end
 -- Farm-specific prices stay in Config; the shared catalog supplies crop behaviour for every game.
 if script and script.Parent then
-	local catalogModule=script.Parent:FindFirstChild(&quot;FarmCatalog&quot;)
+	local catalogModule=script.Parent:FindFirstChild("FarmCatalog")
 	if catalogModule then
 		local catalog=require(catalogModule)
 		Config.FarmEntranceGate.ConfigureCropRanks(catalog)
 		for id,seconds in Config.FarmCropGrowSeconds do
 			local crop=catalog.Crops[id]
-			assert(crop,&quot;missing Farm crop timing entry: &quot;..id)
+			assert(crop,"missing Farm crop timing entry: "..id)
 			crop.Grow=seconds
 		end
 		for id,prices in Config.FarmGrainPrices do
 			local crop=catalog.Crops[id]
-			assert(crop and crop.Category==&quot;Grains&quot;,&quot;missing Farm grain price entry: &quot;..id)
+			assert(crop and crop.Category=="Grains","missing Farm grain price entry: "..id)
 			crop.Price=prices.Buy
 			crop.UnitPrice=prices.Sell
 		end
 		for id,prices in Config.FarmPerennialPrices do
 			local crop=catalog.Crops[id]
-			assert(crop and (crop.Category==&quot;Bushes&quot; or crop.Category==&quot;Saplings&quot;),&quot;missing Farm perennial price entry: &quot;..id)
+			assert(crop and (crop.Category=="Bushes" or crop.Category=="Saplings"),"missing Farm perennial price entry: "..id)
 			local tuning=Config.FarmPerennialPlanting
 			crop.PreviousHarvests=crop.Harvests
-			crop.Yield=crop.Category==&quot;Bushes&quot; and tuning.BushYield or tuning.TreeYield
-			crop.Harvests=crop.Category==&quot;Bushes&quot; and tuning.BushHarvests or tuning.TreeHarvests
+			crop.Yield=crop.Category=="Bushes" and tuning.BushYield or tuning.TreeYield
+			crop.Harvests=crop.Category=="Bushes" and tuning.BushHarvests or tuning.TreeHarvests
 			crop.UnlockPrice=prices.Buy
 			crop.PlantPrice=prices.Plant
 			crop.Price=prices.Plant
@@ -1399,7 +1426,7 @@ if script and script.Parent then
 	end
 end
 return Config
-</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CrownIcon</string><ProtectedString name="Source">-- Layered, jewel-set crown art, shared by the board, nameplates and HUD.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CrownIcon</string><ProtectedString name="Source">-- Layered, jewel-set crown art, shared by the board, nameplates and HUD.
 local Crown={}
 function Crown.Create(parent,rank,api)
  api=api or {};local I=api.Instance or Instance;local U=api.UDim2 or UDim2;local RGB=api.Color3 or Color3
@@ -32759,7 +32786,7 @@ UI.Responsive(gui,function(_,viewport)
 end)
 local elapsed=0;Run.Heartbeat:Connect(function(dt)elapsed+=dt;if elapsed&gt;=.1 then elapsed=0;update() end end)
 update()
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Rebirth</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Rebirth</string><ProtectedString name="Source"><![CDATA[local Shared=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(Shared.UI)
 local Catalog=require(Shared.FarmCatalog)
 local FarmRebirth=require(Shared.FarmRebirthRules)
@@ -32770,27 +32797,27 @@ local FarmerModel=require(Shared.FarmerModel)
 local NumberFormat=require(Shared.NumberFormat)
 local player=game.Players.LocalPlayer
 local gold=Color3.fromRGB(238,201,126)
-local gui=Instance.new(&quot;ScreenGui&quot;)
-gui.Name=&quot;Rebirth&quot;
+local gui=Instance.new("ScreenGui")
+gui.Name="Rebirth"
 gui.DisplayOrder=105
 gui.IgnoreGuiInset=true
 gui.ResetOnSpawn=false
-gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local hud=Instance.new(&quot;ScreenGui&quot;)
-hud.Name=&quot;RebirthShortcut&quot;
+gui.Parent=player:WaitForChild("PlayerGui")
+local hud=Instance.new("ScreenGui")
+hud.Name="RebirthShortcut"
 hud.DisplayOrder=18
 hud.IgnoreGuiInset=true
 hud.ResetOnSpawn=false
 hud.Parent=gui.Parent
-local entry=UI.Button(hud,&quot;Rebirth&quot;,UDim2.fromOffset(60,46),nil,nil)
-entry.Name=&quot;OpenRebirth&quot;
+local entry=UI.Button(hud,"Rebirth",UDim2.fromOffset(60,46),nil,nil)
+entry.Name="OpenRebirth"
 entry.AnchorPoint=Vector2.new(1,0)
 entry.BackgroundColor3=Color3.fromRGB(49,69,66)
 entry.TextColor3=gold
 entry.TextSize=12
 entry.TextWrapped=true
 entry.ClipsDescendants=false
-local TweenService=game:GetService(&quot;TweenService&quot;)
+local TweenService=game:GetService("TweenService")
 local ringSegments={}
 local ringTargets={}
 local ringTweens={}
@@ -32799,7 +32826,7 @@ local ringTweenInfo=TweenInfo.new(.35,Enum.EasingStyle.Quad,Enum.EasingDirection
 local function roundedRectPoint(distance,width,height,radius)
 	local lengths={width/2-radius,math.pi*radius/2,height-2*radius,math.pi*radius/2,width-2*radius,math.pi*radius/2,height-2*radius,math.pi*radius/2,width/2-radius}
 	for index,length in lengths do
-		if distance&lt;=length then
+		if distance<=length then
 			if index==1 then return distance,-height/2 end
 			if index==2 then local angle=-math.pi/2+distance/radius;return width/2-radius+math.cos(angle)*radius,-height/2+radius+math.sin(angle)*radius end
 			if index==3 then return width/2,-height/2+radius+distance end
@@ -32816,14 +32843,14 @@ local function roundedRectPoint(distance,width,height,radius)
 end
 local function layoutRebirthRing(progress)
 	local outerWidth,outerHeight=entry.AbsoluteSize.X,entry.AbsoluteSize.Y
-	if outerWidth&lt;=0 or outerHeight&lt;=0 then return end
+	if outerWidth<=0 or outerHeight<=0 then return end
 	local inset=1.5
 	local width,height=outerWidth-inset*2,outerHeight-inset*2
 	local radius=math.min(8,height/2,width/2)
 	local count=#ringSegments
 	local perimeter=2*(width+height-4*radius)+2*math.pi*radius
 	local clamped=math.clamp(progress,0,1)
-	local filled=clamped&gt;0 and math.max(1,math.floor(clamped*count+.5)) or 0
+	local filled=clamped>0 and math.max(1,math.floor(clamped*count+.5)) or 0
 	for index,segment in ringSegments do
 		local start=(index-1)*perimeter/count
 		local finish=index*perimeter/count
@@ -32833,7 +32860,7 @@ local function layoutRebirthRing(progress)
 		segment.Position=UDim2.fromOffset(outerWidth/2+(x1+x2)/2,outerHeight/2+(y1+y2)/2)
 		segment.Size=UDim2.fromOffset(math.sqrt(dx*dx+dy*dy)+.5,2.4)
 		segment.Rotation=math.deg(math.atan2(dy,dx))
-		local goal=index&lt;=filled and .03 or 1
+		local goal=index<=filled and .03 or 1
 		if ringTargets[index]==nil and goal==1 then
 			ringTargets[index]=goal
 			segment.Visible=false
@@ -32846,14 +32873,14 @@ local function layoutRebirthRing(progress)
 			ringTweens[index]=TweenService:Create(segment,ringTweenInfo,{BackgroundTransparency=goal})
 			ringTweens[index]:Play()
 			ringTweens[index].Completed:Once(function()
-				if segment.Parent and ringTweenIds[index]==tweenId then segment.Visible=index&lt;=filled end
+				if segment.Parent and ringTweenIds[index]==tweenId then segment.Visible=index<=filled end
 			end)
 		end
 	end
 end
 for index=1,72 do
-	local segment=Instance.new(&quot;Frame&quot;)
-	segment.Name=&quot;ProgressBorder&quot;
+	local segment=Instance.new("Frame")
+	segment.Name="ProgressBorder"
 	segment.AnchorPoint=Vector2.new(.5,.5)
 	segment.BackgroundColor3=gold
 	segment.BackgroundTransparency=1
@@ -32864,31 +32891,31 @@ for index=1,72 do
 	segment.Parent=entry
 	table.insert(ringSegments,segment)
 end
-local backdrop=Instance.new(&quot;TextButton&quot;,gui)
-backdrop.Name=&quot;Backdrop&quot;
-backdrop.Text=&quot;&quot;
+local backdrop=Instance.new("TextButton",gui)
+backdrop.Name="Backdrop"
+backdrop.Text=""
 backdrop.Modal=true
 backdrop.Size=UDim2.fromScale(1,1)
 backdrop.BackgroundColor3=Color3.new()
 backdrop.BackgroundTransparency=.35
 backdrop.Visible=false
-local card=Instance.new(&quot;Frame&quot;,backdrop)
-card.Name=&quot;RebirthCard&quot;
+local card=Instance.new("Frame",backdrop)
+card.Name="RebirthCard"
 card.AnchorPoint=Vector2.new(.5,.5)
 card.Position=UDim2.fromScale(.5,.5)
 card.Size=UDim2.fromOffset(620,480)
 card.BackgroundColor3=Color3.fromRGB(26,43,48)
-Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
-local outline=Instance.new(&quot;UIStroke&quot;,card)
+Instance.new("UICorner",card).CornerRadius=UDim.new(0,18)
+local outline=Instance.new("UIStroke",card)
 outline.Color=gold
 outline.Transparency=.4
 local list=UI.Scroll(card,UDim2.new(1,-32,1,-115),UDim2.fromOffset(16,102))
-local listPadding=Instance.new(&quot;UIPadding&quot;,list)
+local listPadding=Instance.new("UIPadding",list)
 listPadding.PaddingLeft=UDim.new(0,8)
 listPadding.PaddingRight=UDim.new(0,8)
 listPadding.PaddingTop=UDim.new(0,8)
 listPadding.PaddingBottom=UDim.new(0,8)
-local title=UI.Text(card,&quot;&quot;,UDim2.new(1,-68,0,38),UDim2.fromOffset(16,9),21)
+local title=UI.Text(card,"",UDim2.new(1,-68,0,38),UDim2.fromOffset(16,9),21)
 title.Font=Enum.Font.GothamBold
 title.TextColor3=gold
 local page
@@ -32897,12 +32924,12 @@ local pendingDouble=false
 local function closeCropPopup()
 	if cropPopup then cropPopup:Destroy();cropPopup=nil end
 end
-local tokens=UI.Text(card,&quot;&quot;,UDim2.new(.6,-16,0,36),UDim2.new(.4,0,0,55),15)
-tokens.Name=&quot;Tokens&quot;
+local tokens=UI.Text(card,"",UDim2.new(.6,-16,0,36),UDim2.new(.4,0,0,55),15)
+tokens.Name="Tokens"
 tokens.TextXAlignment=Enum.TextXAlignment.Right
 tokens.TextColor3=gold
 local back
-local modalAttributes={&quot;LocalTutorialActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSantaActive&quot;,&quot;LocalDebugEnabled&quot;}
+local modalAttributes={"LocalTutorialActive","LocalShopActive","LocalMerchantActive","LocalSettingsActive","LocalDailyActive","LocalGiftActive","LocalLevelActive","LocalSantaActive","LocalDebugEnabled"}
 local function blocked()
 	for _,attribute in modalAttributes do
 		if player:GetAttribute(attribute) then return true end
@@ -32913,17 +32940,17 @@ local earnedProgress
 local rebirthCategoryUnlocks={Shops=5,Upgrades=10}
 local function categoryUnlocked(category)
 	local required=rebirthCategoryUnlocks[category]
-	return not required or (player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=required
+	return not required or (player:GetAttribute("Rebirths") or 0)>=required
 end
 local function updateEntry()
 	entry.Visible=page==nil and not blocked()
-	local earned=player:GetAttribute(&quot;RebirthEarned&quot;) or 0
+	local earned=player:GetAttribute("RebirthEarned") or 0
 	local award=FarmRebirth.Tokens(earned,Config.RebirthRules)
 	local _,_,progress=earnedProgress()
-	if award&gt;0 then
-		entry.Text=&quot;Rebirth\n&quot;..NumberFormat.Compact(award,3)
+	if award>0 then
+		entry.Text="Rebirth\n"..NumberFormat.Compact(award,3)
 	else
-		entry.Text=&quot;Rebirth&quot;
+		entry.Text="Rebirth"
 	end
 	layoutRebirthRing(progress)
 end
@@ -32932,12 +32959,12 @@ local function close()
 	page=nil
 	pendingDouble=false
 	backdrop.Visible=false
-	player:SetAttribute(&quot;LocalGiftActive&quot;,false)
+	player:SetAttribute("LocalGiftActive",false)
 	updateEntry()
 end
-UI.Button(card,&quot;×&quot;,UDim2.fromOffset(42,42),UDim2.new(1,-51,0,7),close).TextSize=28
-local profileReady=player:GetAttribute(&quot;ProfileReady&quot;)==true
-local lastRebirth=profileReady and (player:GetAttribute(&quot;Rebirths&quot;) or 0) or 0
+UI.Button(card,"×",UDim2.fromOffset(42,42),UDim2.new(1,-51,0,7),close).TextSize=28
+local profileReady=player:GetAttribute("ProfileReady")==true
+local lastRebirth=profileReady and (player:GetAttribute("Rebirths") or 0) or 0
 local function rebirthUnlocks(level)
 	local items={}
 	local function add(required,name,icon,detail,color,spec)
@@ -32946,83 +32973,91 @@ local function rebirthUnlocks(level)
 	for _,category in Catalog.Categories do
 		for _,crop in Catalog.Order[category] do
 			local required=FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates)
-			if required&gt;0 then add(required,crop.Name,&quot;FarmProduce&quot;,&quot;Plant and sell &quot;..crop.Produce..&quot;.\n\nRebirth gate: &quot;..required..&quot;.&quot;,Color3.fromHex(crop.Color),crop.Id) end
+			if required>0 then add(required,crop.Name,"FarmProduce","Plant and sell "..crop.Produce..".\n\nRebirth gate: "..required..".",Color3.fromHex(crop.Color),crop.Id) end
 		end
 	end
 	for _,offer in Farmers.Order do
-		if (offer.RequiredRebirths or 0)&gt;0 then add(offer.RequiredRebirths,offer.Name,&quot;FarmFarmer&quot;,&quot;Hire this farmer at the Farmers stall.\n\nSpeed: &quot;..offer.Speed..&quot;.&quot;,Color3.fromHex(offer.Color),offer.Id) end
+		if (offer.RequiredRebirths or 0)>0 then add(offer.RequiredRebirths,offer.Name,"FarmFarmer","Hire this farmer at the Farmers stall.\n\nSpeed: "..offer.Speed..".",Color3.fromHex(offer.Color),offer.Id) end
 	end
-	add(1,&quot;Farmers stall&quot;,&quot;FarmFarmer&quot;,&quot;The Farmers stall is now open.&quot;,gold)
-	add(3,&quot;Cake&quot;,&quot;Cake&quot;,&quot;Buy cake for 10,000 coins. Three uses give 2× energy recovery for five minutes.&quot;,gold)
-	add(5,&quot;Rebirth Shops&quot;,&quot;FarmSeedSack&quot;,&quot;Open the Shops page in the Rebirth Shop.&quot;,gold)
-	add(10,&quot;Rebirth Upgrades&quot;,&quot;FarmFarmer&quot;,&quot;Open the Upgrades page in the Rebirth Shop.&quot;,gold)
-	table.sort(items,function(a,b)return a.Name&lt;b.Name end)
+	for _,id in Config.UpgradeOrder do
+		local upgrade=Config.Upgrades[id]
+		for rank,required in upgrade.RebirthUnlocks or {} do
+			if required>0 then
+				add(required,upgrade.Name.." "..rank,id,upgrade.Description.."\n\nRank "..rank.." is available at Upgrades.",gold)
+			end
+		end
+	end
+	add(1,"Farmers stall","FarmFarmer","The Farmers stall is now open.",gold)
+	add(3,"Cake","Cake","Buy cake for 10,000 coins. Three uses give 2× energy recovery for five minutes.",gold)
+	add(5,"Rebirth Shops","FarmSeedSack","Open the Shops page in the Rebirth Shop.",gold)
+	add(10,"Rebirth Upgrades","FarmFarmer","Open the Upgrades page in the Rebirth Shop.",gold)
+	table.sort(items,function(a,b)return a.Name<b.Name end)
 	return items
 end
 local function nextRebirthUnlock(level)
 	local nextLevel
 	for candidate=level+1,level+300 do
-		if #rebirthUnlocks(candidate)&gt;0 then nextLevel=candidate;break end
+		if #rebirthUnlocks(candidate)>0 then nextLevel=candidate;break end
 	end
 	return nextLevel,nextLevel and rebirthUnlocks(nextLevel) or {}
 end
 local function showRebirthPopup(level)
 	local unlocked=rebirthUnlocks(level)
 	local nextLevel,nextItems=nextRebirthUnlock(level)
-	local shade=Instance.new(&quot;TextButton&quot;,gui)
-	shade.Name=&quot;RebirthCelebration&quot;
-	shade.Text=&quot;&quot;;shade.Modal=true;shade.AutoButtonColor=false
+	local shade=Instance.new("TextButton",gui)
+	shade.Name="RebirthCelebration"
+	shade.Text="";shade.Modal=true;shade.AutoButtonColor=false
 	shade.Size=UDim2.fromScale(1,1);shade.BackgroundColor3=Color3.fromRGB(9,16,23);shade.BackgroundTransparency=.16
 	shade.ZIndex=150;shade.Active=true
-	local rays=Instance.new(&quot;Frame&quot;,shade);rays.Name=&quot;CelebrationLights&quot;;rays.Size=UDim2.fromScale(1,1);rays.BackgroundTransparency=1;rays.ZIndex=150
+	local rays=Instance.new("Frame",shade);rays.Name="CelebrationLights";rays.Size=UDim2.fromScale(1,1);rays.BackgroundTransparency=1;rays.ZIndex=150
 	for i=1,8 do
-		local ray=Instance.new(&quot;Frame&quot;,rays);ray.AnchorPoint=Vector2.new(.5,.5);ray.Position=UDim2.fromScale((i-.5)/8,.5)
+		local ray=Instance.new("Frame",rays);ray.AnchorPoint=Vector2.new(.5,.5);ray.Position=UDim2.fromScale((i-.5)/8,.5)
 		ray.Size=UDim2.new(.11,0,1.4,0);ray.Rotation=(i-4.5)*9;ray.BorderSizePixel=0
 		ray.BackgroundColor3=({Color3.fromRGB(255,222,130),Color3.fromRGB(130,233,255),Color3.fromRGB(255,151,209)})[(i-1)%3+1]
 		ray.BackgroundTransparency=.93;ray.ZIndex=150
 		TweenService:Create(ray,TweenInfo.new(1.2,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{BackgroundTransparency=.83}):Play()
 	end
-	local panel=Instance.new(&quot;Frame&quot;,shade);panel.Name=&quot;CelebrationCard&quot;;panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5)
+	local panel=Instance.new("Frame",shade);panel.Name="CelebrationCard";panel.AnchorPoint=Vector2.new(.5,.5);panel.Position=UDim2.fromScale(.5,.5)
 	panel.Size=UDim2.fromOffset(650,unlocked and 390 or 330);panel.BackgroundColor3=Color3.fromRGB(27,43,53);panel.ZIndex=160
-	Instance.new(&quot;UICorner&quot;,panel).CornerRadius=UDim.new(0,22)
-	local stroke=Instance.new(&quot;UIStroke&quot;,panel);stroke.Color=gold;stroke.Thickness=3;stroke.Transparency=.08
+	Instance.new("UICorner",panel).CornerRadius=UDim.new(0,22)
+	local stroke=Instance.new("UIStroke",panel);stroke.Color=gold;stroke.Thickness=3;stroke.Transparency=.08
 	TweenService:Create(stroke,TweenInfo.new(.7,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Thickness=5,Transparency=.35}):Play()
-	local scale=Instance.new(&quot;UIScale&quot;,panel)
-	local heading=UI.Text(panel,&quot;YOU REACHED REBIRTH &quot;..level..&quot;!&quot;,UDim2.new(1,-32,0,52),UDim2.fromOffset(16,22),30)
+	local scale=Instance.new("UIScale",panel)
+	local heading=UI.Text(panel,"YOU REACHED REBIRTH "..level.."!",UDim2.new(1,-32,0,52),UDim2.fromOffset(16,22),30)
 	heading.Font=Enum.Font.GothamBlack;heading.TextColor3=gold;heading.ZIndex=161
 	local listTop=unlocked and 106 or 108
 	if unlocked then
-		local label=UI.Text(panel,&quot;YOU&apos;VE UNLOCKED&quot;,UDim2.new(1,-36,0,24),UDim2.fromOffset(20,80),16)
+		local label=UI.Text(panel,"YOU'VE UNLOCKED",UDim2.new(1,-36,0,24),UDim2.fromOffset(20,80),16)
 		label.Font=Enum.Font.GothamBold;label.TextXAlignment=Enum.TextXAlignment.Left;label.TextColor3=Color3.fromRGB(202,236,205);label.ZIndex=161
 	end
 	local function cardStrip(y,items,caption)
-		local scroll=Instance.new(&quot;ScrollingFrame&quot;,panel);scroll.Name=caption;scroll.Position=UDim2.fromOffset(18,y);scroll.Size=UDim2.new(1,-36,0,126)
+		local scroll=Instance.new("ScrollingFrame",panel);scroll.Name=caption;scroll.Position=UDim2.fromOffset(18,y);scroll.Size=UDim2.new(1,-36,0,126)
 		scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=4;scroll.ScrollingDirection=Enum.ScrollingDirection.X
 		scroll.AutomaticCanvasSize=Enum.AutomaticSize.None;scroll.CanvasSize=UDim2.fromOffset(#items*126,0);scroll.ZIndex=161
 		scroll.Size=UDim2.new(1,-36,0,102)
-		local layout=Instance.new(&quot;UIListLayout&quot;,scroll);layout.FillDirection=Enum.FillDirection.Horizontal;layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
+		local layout=Instance.new("UIListLayout",scroll);layout.FillDirection=Enum.FillDirection.Horizontal;layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
 		for index,item in items do
-			local tile=Instance.new(&quot;Frame&quot;,scroll);tile.Name=&quot;Unlock_&quot;..index;tile.Size=UDim2.fromOffset(118,92);tile.BackgroundColor3=Color3.fromRGB(45,65,70);tile.LayoutOrder=index;tile.ZIndex=162
-			Instance.new(&quot;UICorner&quot;,tile).CornerRadius=UDim.new(0,12)
+			local tile=Instance.new("Frame",scroll);tile.Name="Unlock_"..index;tile.Size=UDim2.fromOffset(118,92);tile.BackgroundColor3=Color3.fromRGB(45,65,70);tile.LayoutOrder=index;tile.ZIndex=162
+			Instance.new("UICorner",tile).CornerRadius=UDim.new(0,12)
 			local picture=UI.Preview(tile,item.Icon,item.Color,item.Spec);picture.Size=UDim2.fromOffset(62,56);picture.Position=UDim2.new(.5,-31,0,0);picture.ZIndex=163
 			local itemName=UI.Text(tile,item.Name,UDim2.new(1,-28,0,29),UDim2.fromOffset(4,59),11);itemName.Font=Enum.Font.GothamBold;itemName.ZIndex=163
-			local info=UI.Button(tile,&quot;ⓘ&quot;,UDim2.fromOffset(26,25),UDim2.new(1,-27,0,3),function()
-				local tip=Instance.new(&quot;TextLabel&quot;,panel);tip.Name=&quot;UnlockInfo&quot;;tip.AnchorPoint=Vector2.new(.5,.5);tip.Position=UDim2.fromScale(.5,.52);tip.Size=UDim2.new(1,-60,0,110)
+			local info=UI.Button(tile,"ⓘ",UDim2.fromOffset(26,25),UDim2.new(1,-27,0,3),function()
+				local tip=Instance.new("TextLabel",panel);tip.Name="UnlockInfo";tip.AnchorPoint=Vector2.new(.5,.5);tip.Position=UDim2.fromScale(.5,.52);tip.Size=UDim2.new(1,-60,0,110)
 				tip.BackgroundColor3=Color3.fromRGB(17,29,35);tip.TextColor3=Color3.new(1,1,1);tip.TextWrapped=true;tip.Font=Enum.Font.Gotham;tip.TextSize=16;tip.Text=item.Detail;tip.ZIndex=170
-				Instance.new(&quot;UICorner&quot;,tip).CornerRadius=UDim.new(0,14);task.delay(3,function()if tip.Parent then tip:Destroy()end end)
+				Instance.new("UICorner",tip).CornerRadius=UDim.new(0,14);task.delay(3,function()if tip.Parent then tip:Destroy()end end)
 			end);info.ZIndex=164
 		end
 	end
-	if #unlocked&gt;0 then cardStrip(listTop,unlocked,&quot;UnlockedItems&quot;) end
+	if #unlocked>0 then cardStrip(listTop,unlocked,"UnlockedItems") end
 	local nextY=unlocked and 218 or 108
 	if nextLevel then
-		local nextTitle=UI.Text(panel,&quot;REACH REBIRTH &quot;..nextLevel..&quot; TO UNLOCK&quot;,UDim2.new(1,-36,0,23),UDim2.fromOffset(20,nextY),15)
+		local nextTitle=UI.Text(panel,"REACH REBIRTH "..nextLevel.." TO UNLOCK",UDim2.new(1,-36,0,23),UDim2.fromOffset(20,nextY),15)
 		nextTitle.Font=Enum.Font.GothamBold;nextTitle.TextXAlignment=Enum.TextXAlignment.Left;nextTitle.TextColor3=Color3.fromRGB(153,218,238);nextTitle.ZIndex=161
-		cardStrip(nextY+25,nextItems,&quot;NextUnlocks&quot;)
+		cardStrip(nextY+25,nextItems,"NextUnlocks")
 	end
-	UI.Button(panel,&quot;Continue&quot;,UDim2.fromOffset(170,36),UDim2.new(.5,-85,1,-42),function()shade:Destroy()end).ZIndex=162
+	UI.Button(panel,"Continue",UDim2.fromOffset(170,36),UDim2.new(.5,-85,1,-42),function()shade:Destroy()end).ZIndex=162
 	for i=1,54 do
-		local confetti=Instance.new(&quot;Frame&quot;,shade);confetti.Name=&quot;Confetti&quot;;confetti.BorderSizePixel=0;confetti.AnchorPoint=Vector2.new(.5,.5)
+		local confetti=Instance.new("Frame",shade);confetti.Name="Confetti";confetti.BorderSizePixel=0;confetti.AnchorPoint=Vector2.new(.5,.5)
 		confetti.Position=UDim2.new(math.random(),0,math.random()*.2-.1,0);confetti.Size=UDim2.fromOffset(math.random(5,10),math.random(9,16))
 		confetti.Rotation=math.random(-80,80);confetti.BackgroundColor3=({gold,Color3.fromRGB(100,225,255),Color3.fromRGB(255,113,174),Color3.fromRGB(133,230,153)})[math.random(1,4)];confetti.ZIndex=155
 		local duration=math.random(18,30)/10
@@ -33035,7 +33070,7 @@ local function showRebirthPopup(level)
 		scale.Scale=math.min(1,(viewport.X-24)/650,(viewport.Y-24)/(unlocked and 390 or 330))
 	end
 	resizePopup()
-	local resizeConnection=gui:GetPropertyChangedSignal(&quot;AbsoluteSize&quot;):Connect(resizePopup)
+	local resizeConnection=gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizePopup)
 	shade.Destroying:Once(function()resizeConnection:Disconnect()end)
 end
 local render
@@ -33044,15 +33079,15 @@ local function open(nextPage)
 	closeCropPopup()
 	page=nextPage
 	backdrop.Visible=true
-	player:SetAttribute(&quot;LocalGiftActive&quot;,true)
+	player:SetAttribute("LocalGiftActive",true)
 	list.CanvasPosition=Vector2.zero
 	render()
 end
-back=UI.Button(card,&quot;‹ Back&quot;,UDim2.new(.36,0,0,36),UDim2.fromOffset(16,55),function()
-	if page==&quot;Confirm Rebirth&quot; then pendingDouble=false end
-	open(page and page:match(&quot;^Farmer:&quot;) and &quot;Farmers&quot; or (page==&quot;Rebirth Shop&quot; or page==&quot;Confirm Rebirth&quot;) and &quot;Rebirth&quot; or &quot;Rebirth Shop&quot;)
+back=UI.Button(card,"‹ Back",UDim2.new(.36,0,0,36),UDim2.fromOffset(16,55),function()
+	if page=="Confirm Rebirth" then pendingDouble=false end
+	open(page and page:match("^Farmer:") and "Farmers" or (page=="Rebirth Shop" or page=="Confirm Rebirth") and "Rebirth" or "Rebirth Shop")
 end)
-back.Name=&quot;Back&quot;
+back.Name="Back"
 local function row(caption,callback,height)
 	local frame=UI.Row(list,height or 48)
 	frame.LayoutOrder=#list:GetChildren()
@@ -33060,47 +33095,47 @@ local function row(caption,callback,height)
 	return UI.Text(frame,caption,UDim2.new(1,-16,1,0),UDim2.fromOffset(8,0),15)
 end
 local function farmerAvailable(rank)
-	return (player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1 and rank&lt;Farmers.MaxRank
+	return (player:GetAttribute("Rebirths") or 0)>=1 and rank<Farmers.MaxRank
 end
 earnedProgress=function()
-	local earned=player:GetAttribute(&quot;RebirthEarned&quot;) or 0
+	local earned=player:GetAttribute("RebirthEarned") or 0
 	local rules=Config.RebirthRules
 	local award=FarmRebirth.Tokens(earned,rules)
 	local minimum=rules.Minimum or Catalog.RebirthMinimum
 	local start=rules.StartTokens or 1
 	local step=rules.IncomeMultiplier or 1.1
-	local previous=award&gt;=start and minimum*step^(award-start) or 0
-	local target=award&lt;start and minimum or minimum*step^(award-start+1)
+	local previous=award>=start and minimum*step^(award-start) or 0
+	local target=award<start and minimum or minimum*step^(award-start+1)
 	return earned,math.max(1,target),math.clamp((earned-previous)/math.max(1,target-previous),0,1)
 end
 local function categoryAvailable(category,balance)
-	if category==&quot;Upgrades&quot; then
+	if category=="Upgrades" then
 		local tuning=Config.RebirthStartingCoins
-		local rank=player:GetAttribute(&quot;RebirthStartingCoinsRank&quot;) or 0
+		local rank=player:GetAttribute("RebirthStartingCoinsRank") or 0
 		local maxRank=math.floor((tuning.Max-tuning.Base)/tuning.Increment)
-		if rank&lt;maxRank and balance&gt;=tuning.FirstCost*2^rank then return true end
+		if rank<maxRank and balance>=tuning.FirstCost*2^rank then return true end
 		local speed=Config.FarmGlobalCropSpeed
-		for _,attribute in {&quot;GlobalGrowSpeedRank&quot;,&quot;GlobalHarvestSpeedRank&quot;} do
+		for _,attribute in {"GlobalGrowSpeedRank","GlobalHarvestSpeedRank"} do
 			local speedRank=player:GetAttribute(attribute) or 0
-			if speedRank&lt;speed.MaxRank and balance&gt;=math.ceil(speed.FirstCost*speed.CostGrowth^speedRank) then return true end
+			if speedRank<speed.MaxRank and balance>=math.ceil(speed.FirstCost*speed.CostGrowth^speedRank) then return true end
 		end
 		return false
 	end
-	if category==&quot;Shops&quot; then
+	if category=="Shops" then
 		for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
 			local rank=player:GetAttribute(attribute) or 0
-			if rank&lt;Catalog.GlobalSaleMaxRank and balance&gt;=Catalog.GlobalSaleCost(rank) then return true end
+			if rank<Catalog.GlobalSaleMaxRank and balance>=Catalog.GlobalSaleCost(rank) then return true end
 		end
 		return false
 	end
-	if category==&quot;Farmers&quot; then
-		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
-		if (player:GetAttribute(&quot;Rebirths&quot;) or 0)&lt;1 then return false end
-		if farmerAvailable(rank) and balance&gt;=Farmers.SlotCost(rank) then return true end
+	if category=="Farmers" then
+		local rank=player:GetAttribute("FarmerRank") or 0
+		if (player:GetAttribute("Rebirths") or 0)<1 then return false end
+		if farmerAvailable(rank) and balance>=Farmers.SlotCost(rank) then return true end
 		for _,offer in Farmers.Order do
-			for _,kind in {&quot;Salary&quot;,&quot;Discount&quot;,&quot;Bag&quot;} do
-				local cost=Farmers.UpgradeCost(offer,kind,player:GetAttribute(&quot;Farmer&quot;..kind..&quot;_&quot;..offer.Id) or 0)
-				if cost and balance&gt;=cost then return true end
+			for _,kind in {"Salary","Discount","Bag"} do
+				local cost=Farmers.UpgradeCost(offer,kind,player:GetAttribute("Farmer"..kind.."_"..offer.Id) or 0)
+				if cost and balance>=cost then return true end
 			end
 		end
 		return false
@@ -33108,40 +33143,40 @@ local function categoryAvailable(category,balance)
 	for _,crop in Catalog.Order[category] do
 		for kind,prefix in Catalog.BonusAttributes do
 			local rank=player:GetAttribute(prefix..crop.Id) or 0
-			if rank&lt;(FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind)) and balance&gt;=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules) then return true end
+			if rank<(FarmRebirth.BonusCap(kind,Config.RebirthRules) or Catalog.BonusCap(crop,kind)) and balance>=FarmRebirth.BonusCost(rank,kind,crop,Config.RebirthRules) then return true end
 		end
-		for _,kind in {&quot;GrowTime&quot;,&quot;HarvestTime&quot;} do
-			local rank=player:GetAttribute(kind..&quot;Bonus_&quot;..crop.Id) or 0
-			if rank&lt;10 and balance&gt;=FarmRebirth.BonusCost(rank,&quot;Time&quot;,crop,Config.RebirthRules) then return true end
+		for _,kind in {"GrowTime","HarvestTime"} do
+			local rank=player:GetAttribute(kind.."Bonus_"..crop.Id) or 0
+			if rank<10 and balance>=FarmRebirth.BonusCost(rank,"Time",crop,Config.RebirthRules) then return true end
 		end
 	end
 	return false
 end
 local function upgradeCard(grid,name,icon,heading,detail,affordable,activate,order,farmer)
-	local button=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,activate)
+	local button=UI.Button(grid,"",UDim2.new(),nil,activate)
 	button.Name=name
 	button.LayoutOrder=order
 	if farmer then
 		local preview=FarmerModel.Portrait(button,farmer)
 		preview.Size=UDim2.fromOffset(66,60)
 		preview.Position=UDim2.new(.5,-33,0,3)
-	elseif icon==&quot;HarvestBag&quot; then
+	elseif icon=="HarvestBag" then
 		local preview=FarmerModel.BagPreview(button)
 		preview.Size=UDim2.fromOffset(66,60)
 		preview.Position=UDim2.new(.5,-33,0,3)
-	elseif icon==&quot;FarmFarmer&quot; or icon==&quot;FarmSeedSack&quot; then
+	elseif icon=="FarmFarmer" or icon=="FarmSeedSack" then
 		local preview=UI.Preview(button,icon)
 		preview.Size=UDim2.fromOffset(66,60)
 		preview.Position=UDim2.new(.5,-33,0,3)
 	else
 		local badge=UI.Text(button,icon,UDim2.fromOffset(66,60),UDim2.new(.5,-33,0,3),42)
-		badge.Name=&quot;UpgradeIcon&quot;
-		badge.TextColor3=icon==&quot;◉&quot; and Color3.fromHex(&quot;F4C65D&quot;) or Color3.fromHex(&quot;B7CBDD&quot;)
+		badge.Name="UpgradeIcon"
+		badge.TextColor3=icon=="◉" and Color3.fromHex("F4C65D") or Color3.fromHex("B7CBDD")
 	end
 	local nameLabel=UI.Text(button,heading,UDim2.new(1,-8,0,22),UDim2.fromOffset(4,65),15)
 	nameLabel.Font=Enum.Font.GothamBold
 	local detailLabel=UI.Text(button,detail,UDim2.new(1,-10,0,49),UDim2.fromOffset(5,89),12)
-	detailLabel.TextColor3=Color3.fromHex(&quot;D7BE96&quot;)
+	detailLabel.TextColor3=Color3.fromHex("D7BE96")
 	FarmShop.HighlightUpgrade(button,affordable)
 	button.Interactable=affordable
 	button.AutoButtonColor=affordable
@@ -33150,91 +33185,91 @@ end
 render=function()
 	if not page then return end
 	UI.Clear(list)
-	local earned=player:GetAttribute(&quot;RebirthEarned&quot;) or 0
+	local earned=player:GetAttribute("RebirthEarned") or 0
 	local award=FarmRebirth.Tokens(earned,Config.RebirthRules)
 	title.Text=page:upper()
-	local balance=player:GetAttribute(&quot;RebirthTokens&quot;) or 0
-	tokens.Text=Catalog.FormatCoins(balance)..&quot; Rebirth Tokens&quot;
-	back.Visible=page~=&quot;Rebirth&quot;
-	if page==&quot;Rebirth&quot; then
+	local balance=player:GetAttribute("RebirthTokens") or 0
+	tokens.Text=Catalog.FormatCoins(balance).." Rebirth Tokens"
+	back.Visible=page~="Rebirth"
+	if page=="Rebirth" then
 		local amount,target,fraction=earnedProgress()
-		row(&quot;Earned this rebirth: ◉ &quot;..Catalog.FormatCoins(amount)..&quot; / ◉ &quot;..Catalog.FormatCoins(target),nil,38)
+		row("Earned this rebirth: ◉ "..Catalog.FormatCoins(amount).." / ◉ "..Catalog.FormatCoins(target),nil,38)
 		local progress=UI.Row(list,18)
-		progress.Name=&quot;RebirthProgress&quot;
+		progress.Name="RebirthProgress"
 		progress.BackgroundColor3=Color3.fromRGB(58,61,62)
 		progress.ClipsDescendants=true
-		local fill=Instance.new(&quot;Frame&quot;)
-		fill.Name=&quot;GoldFill&quot;
+		local fill=Instance.new("Frame")
+		fill.Name="GoldFill"
 		fill.Size=UDim2.fromScale(fraction,1)
 		fill.BackgroundColor3=gold
 		fill.BorderSizePixel=0
 		fill.Parent=progress
-		Instance.new(&quot;UICorner&quot;,progress).CornerRadius=UDim.new(0,8)
-		Instance.new(&quot;UICorner&quot;,fill).CornerRadius=UDim.new(0,8)
-		local choices=Instance.new(&quot;Frame&quot;,list)
-		choices.Name=&quot;RebirthChoices&quot;
+		Instance.new("UICorner",progress).CornerRadius=UDim.new(0,8)
+		Instance.new("UICorner",fill).CornerRadius=UDim.new(0,8)
+		local choices=Instance.new("Frame",list)
+		choices.Name="RebirthChoices"
 		choices.Size=UDim2.new(1,-12,0,72)
 		choices.BackgroundTransparency=1
 		choices.LayoutOrder=#list:GetChildren()
-		local normal=UI.Button(choices,&quot;&quot;,UDim2.new(.5,-5,1,0),UDim2.new(),function()
+		local normal=UI.Button(choices,"",UDim2.new(.5,-5,1,0),UDim2.new(),function()
 			pendingDouble=false
-			open(&quot;Confirm Rebirth&quot;)
+			open("Confirm Rebirth")
 		end)
-		normal.Name=&quot;NormalRebirth&quot;
-		normal.Text=award&gt;0 and &quot;Rebirth\n+&quot;..NumberFormat.Compact(award,3)..&quot; tokens&quot; or &quot;Rebirth\nEarn &quot;..NumberFormat.Compact(Config.RebirthRules.Minimum,3)..&quot; first&quot;
-		local normalReady=award&gt;0
+		normal.Name="NormalRebirth"
+		normal.Text=award>0 and "Rebirth\n+"..NumberFormat.Compact(award,3).." tokens" or "Rebirth\nEarn "..NumberFormat.Compact(Config.RebirthRules.Minimum,3).." first"
+		local normalReady=award>0
 		FarmShop.HighlightUpgrade(normal,normalReady)
 		normal.Interactable=normalReady
 		normal.AutoButtonColor=normalReady
-		local super=UI.Button(choices,&quot;&quot;,UDim2.new(.5,-5,1,0),UDim2.new(.5,5,0,0),function()
+		local super=UI.Button(choices,"",UDim2.new(.5,-5,1,0),UDim2.new(.5,5,0,0),function()
 			pendingDouble=true
-			open(&quot;Confirm Rebirth&quot;)
+			open("Confirm Rebirth")
 		end)
-		super.Name=&quot;SuperRebirth&quot;
+		super.Name="SuperRebirth"
 		super.RichText=true
-		super.Text=&quot;Super Rebirth &quot;..UI.GemText(tostring(Config.RebirthRules.DoubleGemCost))..&quot;\n+&quot;..NumberFormat.Compact(FarmRebirth.Award(earned,Config.RebirthRules,true),3)..&quot; tokens&quot;
+		super.Text="Super Rebirth "..UI.GemText(tostring(Config.RebirthRules.DoubleGemCost)).."\n+"..NumberFormat.Compact(FarmRebirth.Award(earned,Config.RebirthRules,true),3).." tokens"
 		super.TextSize=15
-		local superReady=award&gt;0 and (player:GetAttribute(&quot;Gems&quot;) or 0)&gt;=Config.RebirthRules.DoubleGemCost
+		local superReady=award>0 and (player:GetAttribute("Gems") or 0)>=Config.RebirthRules.DoubleGemCost
 		FarmShop.HighlightUpgrade(super,superReady)
 		super.Interactable=superReady
 		super.AutoButtonColor=superReady
-		row(&quot;Rebirth Shop&quot;,function() open(&quot;Rebirth Shop&quot;) end)
-	elseif page==&quot;Confirm Rebirth&quot; then
+		row("Rebirth Shop",function() open("Rebirth Shop") end)
+	elseif page=="Confirm Rebirth" then
 		local rebirthAward=FarmRebirth.Award(earned,Config.RebirthRules,pendingDouble)
 		local gemCost=pendingDouble and Config.RebirthRules.DoubleGemCost or 0
-		row(&quot;Lose all fields and coins. Gain &quot;..NumberFormat.Compact(rebirthAward,3)..&quot; Rebirth Tokens.&quot;,nil,58)
-		if gemCost&gt;0 then row(&quot;This costs &quot;..UI.GemText(tostring(gemCost))..&quot; Gems.&quot;,nil,34) end
-		local canConfirm=award&gt;0 and (not pendingDouble or (player:GetAttribute(&quot;Gems&quot;) or 0)&gt;=gemCost)
-		local actions=Instance.new(&quot;Frame&quot;,list)
-		actions.Name=&quot;RebirthConfirmationActions&quot;
+		row("Lose all fields and coins. Gain "..NumberFormat.Compact(rebirthAward,3).." Rebirth Tokens.",nil,58)
+		if gemCost>0 then row("This costs "..UI.GemText(tostring(gemCost)).." Gems.",nil,34) end
+		local canConfirm=award>0 and (not pendingDouble or (player:GetAttribute("Gems") or 0)>=gemCost)
+		local actions=Instance.new("Frame",list)
+		actions.Name="RebirthConfirmationActions"
 		actions.Size=UDim2.new(1,-12,0,48)
 		actions.BackgroundTransparency=1
 		actions.LayoutOrder=#list:GetChildren()
-		local confirm=UI.Button(actions,&quot;Confirm&quot;,UDim2.new(.5,-5,1,0),UDim2.new(),function()
-			Shared.ShopRequest:FireServer(&quot;FarmRebirth&quot;,pendingDouble)
+		local confirm=UI.Button(actions,"Confirm",UDim2.new(.5,-5,1,0),UDim2.new(),function()
+			Shared.ShopRequest:FireServer("FarmRebirth",pendingDouble)
 			close()
 		end)
-		UI.Button(actions,&quot;Close&quot;,UDim2.new(.5,-5,1,0),UDim2.new(.5,5,0,0),function()
-			open(&quot;Rebirth&quot;)
+		UI.Button(actions,"Close",UDim2.new(.5,-5,1,0),UDim2.new(.5,5,0,0),function()
+			open("Rebirth")
 		end)
 		FarmShop.HighlightUpgrade(confirm,canConfirm)
 		confirm.Interactable=canConfirm
 		confirm.AutoButtonColor=canConfirm
-	elseif page==&quot;Rebirth Shop&quot; then
+	elseif page=="Rebirth Shop" then
 		local grid=UI.ShopGrid(list,130)
 		FarmShop.PadCardGrid(grid)
-		grid.Name=&quot;UpgradeCategories&quot;
-		for index,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;,&quot;Farmers&quot;,&quot;Shops&quot;,&quot;Upgrades&quot;} do
+		grid.Name="UpgradeCategories"
+		for index,category in {"Grains","Bushes","Saplings","Farmers","Shops","Upgrades"} do
 			local unlocked=categoryUnlocked(category)
-			local button=UI.Button(grid,&quot;&quot;,UDim2.new(),nil,function() open(category) end)
+			local button=UI.Button(grid,"",UDim2.new(),nil,function() open(category) end)
 			button.Name=category
 			button.LayoutOrder=index
 			button.Interactable=unlocked
 			button.AutoButtonColor=unlocked
-			if category==&quot;Shops&quot; or category==&quot;Upgrades&quot; then
-				local picture=UI.Text(button,&quot;◉&quot;,UDim2.new(1,0,0,76),UDim2.fromOffset(0,5),48)
-				picture.TextColor3=category==&quot;Shops&quot; and gold or Color3.fromHex(&quot;83BD8E&quot;)
-				if category==&quot;Upgrades&quot; then picture.Text=&quot;↑&quot; end
+			if category=="Shops" or category=="Upgrades" then
+				local picture=UI.Text(button,"◉",UDim2.new(1,0,0,76),UDim2.fromOffset(0,5),48)
+				picture.TextColor3=category=="Shops" and gold or Color3.fromHex("83BD8E")
+				if category=="Upgrades" then picture.Text="↑" end
 			else
 				local picture=UI.Preview(button,FarmShop.CategoryIcons[category])
 				picture.Size=UDim2.fromOffset(76,76)
@@ -33244,93 +33279,93 @@ render=function()
 			FarmShop.HighlightUpgrade(button,affordable)
 			UI.Text(button,category,UDim2.new(1,0,0,22),UDim2.fromOffset(0,82),16)
 			if not unlocked then
-				local status=UI.Text(button,&quot;Unlocks at &quot;..rebirthCategoryUnlocks[category]..&quot; rebirths&quot;,UDim2.new(1,-4,0,19),UDim2.fromOffset(2,106),12)
-				status.TextColor3=Color3.fromHex(&quot;B9C0C2&quot;)
+				local status=UI.Text(button,"Unlocks at "..rebirthCategoryUnlocks[category].." rebirths",UDim2.new(1,-4,0,19),UDim2.fromOffset(2,106),12)
+				status.TextColor3=Color3.fromHex("B9C0C2")
 			elseif affordable then
-				local status=UI.Text(button,&quot;Upgrade available&quot;,UDim2.new(1,-4,0,19),UDim2.fromOffset(2,106),12)
+				local status=UI.Text(button,"Upgrade available",UDim2.new(1,-4,0,19),UDim2.fromOffset(2,106),12)
 				status.TextColor3=gold
 			end
 		end
-	elseif page==&quot;Shops&quot; then
+	elseif page=="Shops" then
 		local grid=UI.ShopGrid(list,146)
 		FarmShop.PadCardGrid(grid)
 		for index,entry in {
-			{&quot;Sell stall bonus&quot;,Catalog.GlobalSaleAttribute,&quot;+0.5% sale price&quot;,&quot;FarmGlobalSale&quot;,&quot;◉&quot;},
-			{&quot;Buy stall bonus&quot;,Catalog.BuyStallAttribute,&quot;+0.5% buying power&quot;,&quot;FarmBuyStall&quot;,&quot;⇧&quot;},
+			{"Sell stall bonus",Catalog.GlobalSaleAttribute,"+0.5% sale price","FarmGlobalSale","◉"},
+			{"Buy stall bonus",Catalog.BuyStallAttribute,"+0.5% buying power","FarmBuyStall","⇧"},
 		} do
 			local rank=player:GetAttribute(entry[2]) or 0
-			local cost=rank&lt;Catalog.GlobalSaleMaxRank and Catalog.GlobalSaleCost(rank) or nil
+			local cost=rank<Catalog.GlobalSaleMaxRank and Catalog.GlobalSaleCost(rank) or nil
 			local current=Catalog.GlobalSalePercent(rank)
-			local nextValue=rank&lt;Catalog.GlobalSaleMaxRank and (current+.5)..&quot;%&quot; or &quot;Max&quot;
-			local detail=&quot;Current: +&quot;..current..&quot;%\nNext: +&quot;..nextValue..(cost and (&quot; • &quot;..cost..&quot; tokens&quot;) or &quot;&quot;)
-			upgradeCard(grid,&quot;ShopUpgrade_&quot;..entry[2],entry[5],entry[1],detail,cost~=nil and balance&gt;=cost,function()
+			local nextValue=rank<Catalog.GlobalSaleMaxRank and (current+.5).."%" or "Max"
+			local detail="Current: +"..current.."%\nNext: +"..nextValue..(cost and (" • "..cost.." tokens") or "")
+			upgradeCard(grid,"ShopUpgrade_"..entry[2],entry[5],entry[1],detail,cost~=nil and balance>=cost,function()
 				Shared.ShopRequest:FireServer(entry[4])
 			end,index)
 		end
-	elseif page==&quot;Farmers&quot; then
+	elseif page=="Farmers" then
 		local grid=UI.ShopGrid(list,146)
 		FarmShop.PadCardGrid(grid)
-		local rebirths=(player:GetAttribute(&quot;Rebirths&quot;) or 0)&gt;=1
-		local rank=player:GetAttribute(&quot;FarmerRank&quot;) or 0
-		local slotCost=rank&lt;Farmers.MaxRank and Farmers.SlotCost(rank) or nil
-		local slotDetail=not rebirths and &quot;Rebirth once to unlock&quot; or rank&gt;=Farmers.MaxRank and &quot;Maximum slots&quot; or ((rank+1)..&quot; slots • next &quot;..slotCost..&quot; tokens&quot;)
-		upgradeCard(grid,&quot;FarmerSlots&quot;,&quot;FarmFarmer&quot;,&quot;Farmer slots&quot;,slotDetail,rebirths and slotCost~=nil and balance&gt;=slotCost,function()
-			Shared.ShopRequest:FireServer(&quot;FarmFarmerSlot&quot;)
+		local rebirths=(player:GetAttribute("Rebirths") or 0)>=1
+		local rank=player:GetAttribute("FarmerRank") or 0
+		local slotCost=rank<Farmers.MaxRank and Farmers.SlotCost(rank) or nil
+		local slotDetail=not rebirths and "Rebirth once to unlock" or rank>=Farmers.MaxRank and "Maximum slots" or ((rank+1).." slots • next "..slotCost.." tokens")
+		upgradeCard(grid,"FarmerSlots","FarmFarmer","Farmer slots",slotDetail,rebirths and slotCost~=nil and balance>=slotCost,function()
+			Shared.ShopRequest:FireServer("FarmFarmerSlot")
 		end,1)
 		for index,offer in Farmers.Order do
-			local button=upgradeCard(grid,&quot;Farmer_&quot;..offer.Id,&quot;FarmFarmer&quot;,offer.Name,&quot;Price, salary and bag upgrades&quot;,
-				rebirths,function() open(&quot;Farmer:&quot;..offer.Id) end,index+1,offer)
+			local button=upgradeCard(grid,"Farmer_"..offer.Id,"FarmFarmer",offer.Name,"Price, salary and bag upgrades",
+				rebirths,function() open("Farmer:"..offer.Id) end,index+1,offer)
 			button.Interactable=rebirths
 		end
-	elseif page:match(&quot;^Farmer:&quot;) then
+	elseif page:match("^Farmer:") then
 		local offer=Farmers.ById[page:sub(8)]
 		if not offer then return end
 		title.Text=offer.Name:upper()
 		local grid=UI.ShopGrid(list,146)
 		FarmShop.PadCardGrid(grid)
-		for index,kind in {&quot;Discount&quot;,&quot;Salary&quot;,&quot;Bag&quot;} do
-			local rank=player:GetAttribute(&quot;Farmer&quot;..kind..&quot;_&quot;..offer.Id) or 0
+		for index,kind in {"Discount","Salary","Bag"} do
+			local rank=player:GetAttribute("Farmer"..kind.."_"..offer.Id) or 0
 			local cost=Farmers.UpgradeCost(offer,kind,rank)
-			local heading=kind==&quot;Discount&quot; and &quot;Price reduction&quot; or kind==&quot;Salary&quot; and &quot;Salary reduction&quot; or &quot;Harvest bag&quot;
-			local detail=kind==&quot;Bag&quot; and (&quot;Size &quot;..(rank+1)..&quot;/5&quot;) or (rank*5)..&quot;% reduction&quot;
-			detail=detail..(cost and (&quot;\n&quot;..cost..&quot; tokens&quot;) or &quot;\nMaximum&quot;)
-			upgradeCard(grid,&quot;Farmer&quot;..kind,kind==&quot;Bag&quot; and &quot;HarvestBag&quot; or &quot;◉&quot;,heading,detail,cost~=nil and balance&gt;=cost,function()
-				Shared.ShopRequest:FireServer(&quot;FarmFarmerUpgrade&quot;,offer.Id,kind)
+			local heading=kind=="Discount" and "Price reduction" or kind=="Salary" and "Salary reduction" or "Harvest bag"
+			local detail=kind=="Bag" and ("Size "..(rank+1).."/5") or (rank*5).."% reduction"
+			detail=detail..(cost and ("\n"..cost.." tokens") or "\nMaximum")
+			upgradeCard(grid,"Farmer"..kind,kind=="Bag" and "HarvestBag" or "◉",heading,detail,cost~=nil and balance>=cost,function()
+				Shared.ShopRequest:FireServer("FarmFarmerUpgrade",offer.Id,kind)
 			end,index)
 		end
-	elseif page==&quot;Upgrades&quot; then
+	elseif page=="Upgrades" then
 		local grid=UI.ShopGrid(list,146)
 		FarmShop.PadCardGrid(grid)
 		local tuning=Config.RebirthStartingCoins
-		local rank=player:GetAttribute(&quot;RebirthStartingCoinsRank&quot;) or 0
+		local rank=player:GetAttribute("RebirthStartingCoinsRank") or 0
 		local maxRank=math.floor((tuning.Max-tuning.Base)/tuning.Increment)
 		local current=math.min(tuning.Max,tuning.Base+rank*tuning.Increment)
-		local cost=rank&lt;maxRank and tuning.FirstCost*2^rank or nil
-		local detail=cost and (&quot;After rebirth: ◉ &quot;..current..&quot; → ◉ &quot;..(current+tuning.Increment)..&quot;\n&quot;..cost..&quot; token&quot;..(cost==1 and &quot;&quot; or &quot;s&quot;)) or (&quot;Maximum: ◉ &quot;..current)
-		upgradeCard(grid,&quot;StartingCoins&quot;,&quot;◉&quot;,&quot;Starting coins&quot;,detail,cost~=nil and balance&gt;=cost,function()
-			Shared.ShopRequest:FireServer(&quot;FarmStartingCoins&quot;)
+		local cost=rank<maxRank and tuning.FirstCost*2^rank or nil
+		local detail=cost and ("After rebirth: ◉ "..current.." → ◉ "..(current+tuning.Increment).."\n"..cost.." token"..(cost==1 and "" or "s")) or ("Maximum: ◉ "..current)
+		upgradeCard(grid,"StartingCoins","◉","Starting coins",detail,cost~=nil and balance>=cost,function()
+			Shared.ShopRequest:FireServer("FarmStartingCoins")
 		end,1)
 		local speed=Config.FarmGlobalCropSpeed
-		for index,kind in {{&quot;Grow&quot;,&quot;GlobalGrowSpeedRank&quot;,&quot;Grow speed&quot;},{&quot;Harvest&quot;,&quot;GlobalHarvestSpeedRank&quot;,&quot;Harvest speed&quot;}} do
+		for index,kind in {{"Grow","GlobalGrowSpeedRank","Grow speed"},{"Harvest","GlobalHarvestSpeedRank","Harvest speed"}} do
 			local speedKind=kind[1]
 			local rank=player:GetAttribute(kind[2]) or 0
-			local cost=rank&lt;speed.MaxRank and math.ceil(speed.FirstCost*speed.CostGrowth^rank) or nil
-			local detail=cost and (&quot;Current: +&quot;..rank..&quot;% speed\nNext: +&quot;..(rank+1)..&quot;% • &quot;..Catalog.FormatCoins(cost)..&quot; token&quot;..(cost==1 and &quot;&quot; or &quot;s&quot;)) or (&quot;Maximum: +&quot;..speed.MaxRank..&quot;% speed&quot;)
-			upgradeCard(grid,kind[2],&quot;⌛&quot;,kind[3],detail,cost~=nil and balance&gt;=cost,function()
-				Shared.ShopRequest:FireServer(&quot;FarmGlobalCropSpeed&quot;,speedKind)
+			local cost=rank<speed.MaxRank and math.ceil(speed.FirstCost*speed.CostGrowth^rank) or nil
+			local detail=cost and ("Current: +"..rank.."% speed\nNext: +"..(rank+1).."% • "..Catalog.FormatCoins(cost).." token"..(cost==1 and "" or "s")) or ("Maximum: +"..speed.MaxRank.."% speed")
+			upgradeCard(grid,kind[2],"⌛",kind[3],detail,cost~=nil and balance>=cost,function()
+				Shared.ShopRequest:FireServer("FarmGlobalCropSpeed",speedKind)
 			end,index+1)
 		end
 	else
 		FarmShop.CropBonuses(list,player,page,function(crop)
 			closeCropPopup()
 			cropPopup=FarmShop.Details(gui,player,crop,nil,closeCropPopup,function(id,kind)
-				Shared.ShopRequest:FireServer(&quot;FarmBonus&quot;,id,kind)
+				Shared.ShopRequest:FireServer("FarmBonus",id,kind)
 			end)
 		end)
 	end
 end
 entry.Activated:Connect(function()
-	if not page and not blocked() then open(&quot;Rebirth&quot;) end
+	if not page and not blocked() then open("Rebirth") end
 end)
 for _,attribute in modalAttributes do
 	player:GetAttributeChangedSignal(attribute):Connect(updateEntry)
@@ -33343,48 +33378,48 @@ UI.Responsive(hud,function(_,viewport)
 	layoutRebirthRing(progress)
 	card.Size=UDim2.fromOffset(math.min(620,viewport.X-24),math.min(480,viewport.Y-35))
 end)
-player:GetAttributeChangedSignal(&quot;RebirthTokens&quot;):Connect(function()
+player:GetAttributeChangedSignal("RebirthTokens"):Connect(function()
 	if not page then return end
-	tokens.Text=Catalog.FormatCoins(player:GetAttribute(&quot;RebirthTokens&quot;) or 0)..&quot; Rebirth Tokens&quot;
+	tokens.Text=Catalog.FormatCoins(player:GetAttribute("RebirthTokens") or 0).." Rebirth Tokens"
 	render()
 end)
-for _,attribute in {&quot;FarmerRank&quot;,&quot;FarmerSalaryRank&quot;,&quot;FarmerDiscountRank&quot;,&quot;RebirthStartingCoinsRank&quot;,&quot;GlobalGrowSpeedRank&quot;,&quot;GlobalHarvestSpeedRank&quot;,&quot;Rebirths&quot;} do
+for _,attribute in {"FarmerRank","FarmerSalaryRank","FarmerDiscountRank","RebirthStartingCoinsRank","GlobalGrowSpeedRank","GlobalHarvestSpeedRank","Rebirths"} do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		if page then render() end
 	end)
 end
 for _,offer in Farmers.Order do
-	for _,kind in {&quot;Salary&quot;,&quot;Discount&quot;,&quot;Bag&quot;} do
-		player:GetAttributeChangedSignal(&quot;Farmer&quot;..kind..&quot;_&quot;..offer.Id):Connect(function()
-			if page==&quot;Farmers&quot; or page==&quot;Farmer:&quot;..offer.Id then render() end
+	for _,kind in {"Salary","Discount","Bag"} do
+		player:GetAttributeChangedSignal("Farmer"..kind.."_"..offer.Id):Connect(function()
+			if page=="Farmers" or page=="Farmer:"..offer.Id then render() end
 		end)
 	end
 end
-player:GetAttributeChangedSignal(&quot;Rebirths&quot;):Connect(function()
-	local current=player:GetAttribute(&quot;Rebirths&quot;) or 0
-	if profileReady and current&gt;lastRebirth then
+player:GetAttributeChangedSignal("Rebirths"):Connect(function()
+	local current=player:GetAttribute("Rebirths") or 0
+	if profileReady and current>lastRebirth then
 		lastRebirth=current
 		task.defer(showRebirthPopup,current)
 	else lastRebirth=current end
 end)
-player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(function()
-	profileReady=player:GetAttribute(&quot;ProfileReady&quot;)==true
-	if profileReady then lastRebirth=player:GetAttribute(&quot;Rebirths&quot;) or 0 end
+player:GetAttributeChangedSignal("ProfileReady"):Connect(function()
+	profileReady=player:GetAttribute("ProfileReady")==true
+	if profileReady then lastRebirth=player:GetAttribute("Rebirths") or 0 end
 end)
 for _,attribute in {Catalog.GlobalSaleAttribute,Catalog.BuyStallAttribute} do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
-		if page==&quot;Shops&quot; or page==&quot;Rebirth Shop&quot; then render() end
+		if page=="Shops" or page=="Rebirth Shop" then render() end
 	end)
 end
-player:GetAttributeChangedSignal(&quot;RebirthEarned&quot;):Connect(function()
+player:GetAttributeChangedSignal("RebirthEarned"):Connect(function()
 	updateEntry()
-	if page==&quot;Rebirth&quot; or page==&quot;Confirm Rebirth&quot; then render() end
+	if page=="Rebirth" or page=="Confirm Rebirth" then render() end
 end)
-player:GetAttributeChangedSignal(&quot;Gems&quot;):Connect(function()
-	if page==&quot;Rebirth&quot; or page==&quot;Confirm Rebirth&quot; then render() end
+player:GetAttributeChangedSignal("Gems"):Connect(function()
+	if page=="Rebirth" or page=="Confirm Rebirth" then render() end
 end)
 player.CharacterRemoving:Connect(close)
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Residents</string><ProtectedString name="Source">-- Two cosmetic residents, confined to the first quarry. Never touch the economy.
+]]></ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Residents</string><ProtectedString name="Source">-- Two cosmetic residents, confined to the first quarry. Never touch the economy.
 local Run=game:GetService(&quot;RunService&quot;)
 local Players=game:GetService(&quot;Players&quot;)
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)

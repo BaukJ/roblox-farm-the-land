@@ -20,6 +20,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farm economy alignment checks failed' }
     & .tools/lune/lune.exe run tests/FarmRebirthUpgrades.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm rebirth upgrade checks failed' }
+    & .tools/lune/lune.exe run tests/FarmUpgradeUnlocks.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm upgrade unlock schedule checks failed' }
     & .tools/lune/lune.exe run tests/FarmGrowLevels.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm crop grow-level checks failed' }
     & .tools/lune/lune.exe run tests/FarmGateProgression.luau

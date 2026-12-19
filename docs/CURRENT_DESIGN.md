@@ -525,7 +525,7 @@ The farm keeps a saved, lifetime harvest count for each crop type. Each successf
 
 Crop shop tiers require rebirths, checked when buying seeds/saplings and again when planting: grains start with Sorghum at 1 rebirth, bushes with Blackberry at 2, and trees with Apple at 3. Each next crop in that category adds the next increasing step: +1, +2, +3, and so on. This gives grains 1, 2, 4, 7, 11, 16, 22…; bushes 2, 3, 5, 8…; and trees 3, 4, 6, 9… . Locked crop cards show their rebirth requirement.
 
-Coin upgrades also require rebirths. One Bag Capacity rank and one Run rank are available at zero rebirths; their remaining 103 ranks, plus Endurance and Recovery, are distributed across rebirths 1–200 so a new rank becomes available roughly every one or two rebirths. The second Bag upgrade track remains Gem-based and ungated.
+Coin upgrades also require rebirths. Bag Capacity 1, Run 1 and Endurance 1 are available at zero rebirths. Recovery 1 requires two rebirths. Later ranks are spaced through rebirth 200, filling gaps between crop and feature unlocks so every rebirth through 100 unlocks something. The second Bag upgrade track remains Gem-based and ungated.
 
 ## Farm item shop (8 December 2026)
 

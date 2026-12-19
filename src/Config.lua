@@ -78,6 +78,7 @@ local farm={
 	},
 	FarmGrainGrowLevelMaximums={GoldenCorn=9},
  FarmUpgradeRebirthCap=200,
+ FarmUpgradeCoverageRebirths=100,
  -- Buy is the unlock price, Plant is the repeat planting cost, and Sell is per item.
  -- LegacySell preserves the old rate for holdings marked during the earlier migration.
  FarmPerennialPlanting={BushYield=3,BushHarvests=5,TreeYield=4,TreeHarvests=20},
@@ -369,31 +370,57 @@ Config.Bread.RecoveryMultiplier=1.5
 Config.Features.Cake=true
 Config.FarmCake={Price=10000,Uses=3,RecoveryMultiplier=2,Duration=300,RequiredRebirths=3}
 local upgradeRanks={}
+local earlyUnlocks={BagCapacity={0,1,12},Run={0,3,7,11},Endurance={0,3,5,7,9},Recovery={2,5,10}}
 local gatedRankTotal=0
 for _,id in Config.UpgradeOrder do
 	local definition=Config.Upgrades[id]
-	local firstRank=({BagCapacity=true,Run=true})[id] and 2 or 1
 	local ranks={}
-	for rank=firstRank,definition.MaxLevel do table.insert(ranks,rank) end
-	upgradeRanks[id]={Ranks=ranks,Next=1,Unlocks={}}
+	local unlocks=earlyUnlocks[id]
+	for rank=#unlocks+1,definition.MaxLevel do table.insert(ranks,rank) end
+	upgradeRanks[id]={Ranks=ranks,Next=1,Unlocks=table.clone(unlocks),Max=definition.MaxLevel}
 	gatedRankTotal+=#ranks
-	if firstRank==2 then upgradeRanks[id].Unlocks[1]=0 end
 end
--- Interleave each upgrade's next rank so the unlocks arrive at a steady pace through rebirth 200.
-for unlockIndex=1,gatedRankTotal do
+-- Fill gaps between existing crop and feature unlocks first. Spread the
+-- remaining ranks through the cap, keeping each upgrade's ranks in order.
+local occupied={[1]=true,[2]=true,[3]=true,[5]=true,[10]=true}
+for _,unlocks in earlyUnlocks do
+	for _,rebirth in unlocks do occupied[rebirth]=true end
+end
+local gates=Config.FarmCropRebirthGates
+for _,required in gates.ById do occupied[required]=true end
+local grainCount=0
+for _ in Config.FarmGrainPrices do grainCount+=1 end
+local grainGate=gates.Grains
+for tier=grainGate.StartTier,grainCount do
+	local offset=tier-grainGate.StartTier
+	occupied[grainGate.FirstRebirth+offset*(offset+1)/2]=true
+end
+local milestones={}
+for rebirth=1,Config.FarmUpgradeCoverageRebirths do
+	if not occupied[rebirth] then table.insert(milestones,rebirth) end
+end
+assert(#milestones<=gatedRankTotal,"Not enough upgrade ranks to cover early rebirths")
+local remaining=gatedRankTotal-#milestones
+local later=Config.FarmUpgradeRebirthCap-Config.FarmUpgradeCoverageRebirths
+assert(remaining<=later and (remaining==0 or later>0),"Not enough rebirths for upgrade ranks")
+for index=1,remaining do
+	table.insert(milestones,Config.FarmUpgradeCoverageRebirths+math.ceil(index*later/remaining))
+end
+for _,rebirth in milestones do
 	local selected
 	for _,id in Config.UpgradeOrder do
 		local track=upgradeRanks[id]
 		if track.Next<=#track.Ranks then
 			if not selected
-				or (track.Next-1)*#upgradeRanks[selected].Ranks < (upgradeRanks[selected].Next-1)*#track.Ranks then
+				or (track.Ranks[track.Next]-1)*(upgradeRanks[selected].Max-1)
+					< (upgradeRanks[selected].Ranks[upgradeRanks[selected].Next]-1)*(track.Max-1) then
 				selected=id
 			end
 		end
 	end
 	local track=upgradeRanks[selected]
 	local rank=track.Ranks[track.Next]
-	track.Unlocks[rank]=math.ceil(1+(unlockIndex-1)*(Config.FarmUpgradeRebirthCap-1)/(gatedRankTotal-1))
+	track.Unlocks[rank]=rebirth
 	track.Next+=1
 end
 for _,id in Config.UpgradeOrder do Config.Upgrades[id].RebirthUnlocks=upgradeRanks[id].Unlocks end
