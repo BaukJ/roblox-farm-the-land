@@ -35,38 +35,29 @@ function UI.HUDLayout(viewport)
  local energyLeft=questRight+8
  local energyWidth=math.max(40,math.min(viewport.X*.38,viewport.X*.73+48-60-energyLeft-8))
  local layout={
-  EnergyPosition=UDim2.fromOffset(energyLeft,narrow and 56 or 3),
+  EnergyPosition=UDim2.fromOffset(energyLeft,3),
   EnergySize=narrow and UDim2.new(1,-energyLeft-12,0,25) or UDim2.fromOffset(energyWidth,25),
   CashPosition=UDim2.new(1,-12,0,narrow and 86 or 3),
   CashSize=narrow and UDim2.new(.52,-66,0,25) or UDim2.new(.27,-66,0,25),
   WarehousePosition=UDim2.new(1,-12,0,narrow and 114 or 31),
   XPPosition=narrow and UDim2.fromOffset(12,114) or UDim2.new(.33,0,0,31),
   XPSize=narrow and UDim2.new(.48,-24,0,18) or UDim2.new(.38,0,0,14),
-  QuestPosition=UDim2.fromOffset(questRight,narrow and 56 or 3),
+  QuestPosition=UDim2.fromOffset(questRight,3),
   QuestSize=UDim2.fromOffset(narrow and 46 or 60,narrow and 46 or 46),
   ActionSize=UDim2.fromOffset(60,46),
   ActionPosition=UDim2.new(narrow and .48 or .73,48,0,narrow and 86 or 3),
   BreadPosition=narrow and UDim2.fromOffset(-142,-8) or UDim2.fromOffset(-130,48),
   BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),
   ToastY=narrow and 142 or 50,
-  FeedY=8,
  }
  if Input.PreferredInput==Enum.PreferredInput.Touch then
-  local inset=GuiService:GetGuiInset()
-  local top=math.max(GuiService.TopbarInset.Height,inset.Y)+6
   local width=narrow and 46 or 60
-  layout.QuestPosition=UDim2.fromOffset(20+width,top)
-  layout.EnergyPosition=UDim2.fromOffset(28+width,top)
-  layout.EnergySize=UDim2.fromOffset(math.max(40,math.min(viewport.X-40-width,viewport.X*.38)),25)
-  -- Farmer Feed uses a ScreenGui with the core inset already applied.
-  layout.FeedY=math.max(8,top-inset.Y+54)
-  if narrow then
-   layout.CashPosition=UDim2.new(1,-12,0,top+50)
-   layout.WarehousePosition=UDim2.new(1,-12,0,top+78)
-   layout.XPPosition=UDim2.fromOffset(12,top+78)
-   layout.ActionPosition=UDim2.new(.48,48,0,top+50)
-   layout.ToastY=top+106
-  end
+  local right=math.max(0,GuiService.TopbarInset.Min.X)+16+width
+  local left=right+8
+  local availableRight=narrow and viewport.X-12 or viewport.X*.73+48-60-8
+  layout.QuestPosition=UDim2.fromOffset(right,3)
+  layout.EnergyPosition=UDim2.fromOffset(left,3)
+  layout.EnergySize=UDim2.fromOffset(math.max(0,math.min(viewport.X*.38,availableRight-left)),25)
  end
  if hudOptions.Layout then hudOptions.Layout(layout,viewport) end
  return layout
