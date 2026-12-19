@@ -18,7 +18,7 @@ local ReturnRules=require(Shared.FarmReturnRules)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
-local GemModel=require(Shared.GemModel)
+local SiloGem=require(script.Parent.FarmSiloGem)
 local ItemSpawnService=require(script.Parent.ItemSpawnService)
 local ClearingModel=require(Shared.FarmClearingToolModel)
 local Economy=require(script.Parent.Economy)
@@ -774,7 +774,7 @@ function Farms.StartItemSpawns(map)
 					model.PrimaryPart=root
 				end
 			elseif id=="TenGems" then
-				root=GemModel.Build(model)
+				root=SiloGem.Build(model)
 			else
 				model:Destroy()
 				return nil

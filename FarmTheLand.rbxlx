@@ -13217,6 +13217,50 @@ function Visuals.Pieces(model)
 end
 
 return Visuals
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmSiloGem</string><ProtectedString name="Source">local Gem={}
+
+local crownColors={&quot;72EDAB&quot;,&quot;35C87B&quot;,&quot;A6F2C1&quot;,&quot;3AAE70&quot;}
+local pavilionColors={&quot;248A54&quot;,&quot;184836&quot;,&quot;35C87B&quot;,&quot;1E5B3C&quot;}
+
+local function buildHalf(model,root,height,colors,flip)
+	local radius=.85
+	for index,hex in colors do
+		local frame=CFrame.Angles(0,(index-1)*math.pi/2+math.pi/4,flip)
+		local facet=Instance.new(&quot;CornerWedgePart&quot;)
+		facet.Name=&quot;Gem facet&quot;
+		facet.Size=Vector3.new(radius,height,radius)
+		facet.CFrame=frame*CFrame.new(-radius/2,height/2,radius/2)
+		facet.Color=Color3.fromHex(hex)
+		facet.Material=Enum.Material.SmoothPlastic
+		facet.CanCollide=false
+		facet.CanTouch=false
+		facet.CanQuery=false
+		facet.Massless=true
+		facet.Parent=model
+
+		local weld=Instance.new(&quot;WeldConstraint&quot;)
+		weld.Part0=root
+		weld.Part1=facet
+		weld.Parent=facet
+	end
+end
+
+function Gem.Build(model)
+	local root=Instance.new(&quot;Part&quot;)
+	root.Name=&quot;GemRoot&quot;
+	root.Size=Vector3.new(.12,.12,.12)
+	root.Transparency=1
+	root.CanCollide=false
+	root.CanTouch=false
+	root.Massless=true
+	root.Parent=model
+
+	buildHalf(model,root,.48,crownColors,0)
+	buildHalf(model,root,1.02,pavilionColors,math.pi)
+	return root
+end
+
+return Gem
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmService</string><ProtectedString name="Source">local Shared = game.ReplicatedStorage.Mining
 local Catalog = require(Shared.FarmCatalog)
 local FarmRebirth = require(Shared.FarmRebirthRules)
@@ -13237,7 +13281,7 @@ local ReturnRules=require(Shared.FarmReturnRules)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
-local GemModel=require(Shared.GemModel)
+local SiloGem=require(script.Parent.FarmSiloGem)
 local ItemSpawnService=require(script.Parent.ItemSpawnService)
 local ClearingModel=require(Shared.FarmClearingToolModel)
 local Economy=require(script.Parent.Economy)
@@ -13993,7 +14037,7 @@ function Farms.StartItemSpawns(map)
 					model.PrimaryPart=root
 				end
 			elseif id==&quot;TenGems&quot; then
-				root=GemModel.Build(model)
+				root=SiloGem.Build(model)
 			else
 				model:Destroy()
 				return nil
