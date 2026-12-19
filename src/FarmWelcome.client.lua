@@ -9,6 +9,7 @@ view=TutorialCard.Create(player:WaitForChild("PlayerGui"),"FarmWelcome",function
 	dismissed=true
 	shared.ShopRequest:FireServer("FarmWelcomeSeen")
 	view.Gui.Enabled=false
+	player:SetAttribute("LocalWelcomeModal",false)
 	player:SetAttribute("LocalTutorialActive",false)
 end)
 view.Title.Text="WELCOME TO FARM THE LAND"
@@ -66,6 +67,7 @@ local function update()
 		and player:GetAttribute("FarmWelcomeSeen")==false and player:GetAttribute("FarmTutorial")==Tutorial.Buy
 	if show~=view.Gui.Enabled then
 		view.Gui.Enabled=show
+		player:SetAttribute("LocalWelcomeModal",show)
 		player:SetAttribute("LocalTutorialActive",show)
 	end
 end

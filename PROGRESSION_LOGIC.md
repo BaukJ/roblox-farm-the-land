@@ -4,6 +4,8 @@
 
 - Farm tutorial coin prizes are claimed once after the first harvest, the two-Wheat harvest and the sale of one leftover Wheat after replanting three. The server validates each claim and saves the step with the award. Buying the first seed grants no prize. The Barley follow-up awards 10 coins after planting Barley, and the expansion follow-up awards 10 after buying a clear plot, harvesting grain and planting until four grains are growing. Save the selected goal, phase and pending prize across rejoins and claim each prize once. Existing crops and completed tutorial rewards survive tutorial version conversion.
 
+- The optional Farm energy lesson starts after the basics. Save its phase and starting coin grant together. Cap energy at 50 without raising a lower balance. Give every player the full cost of Bread, currently 200 coins, once on starting. Advance only after the real Items purchase and verified bench use. The reward is one Energy Drink, queued for pickup if the Bag is full. Existing profiles keep possessions and start with the three basic lessons marked complete.
+
 - Shared deposit block selection is random on the server, both initially and when an empty block needs a replacement. Keep a partly mined current block until it empties; all players share it. Random order cannot change yield, stock conservation or independent five-minute regeneration.
 - Christmas perimeter mounds are mineable whenever Christmas Valley is open and follow Copper's manual mining rules and shared stock. Snowballs occupy one bag space each, save as supplies and follow normal bag death-drop rules. A validated throw spends one snowball and one energy. The first impact stops the throw, and a player hit loses up to two remaining energy and receives a small push.
 

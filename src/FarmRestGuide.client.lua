@@ -111,7 +111,7 @@ end)
 
 local function syncTarget()
 	target = player:GetAttribute("FarmRestTarget")
-	if typeof(target) ~= "Vector3" or dismissed then
+	if typeof(target) ~= "Vector3" or dismissed or player:GetAttribute("FarmTutorialGoal")=="Energy" then
 		gui.Enabled = false
 		return
 	end
@@ -160,4 +160,5 @@ RunService.RenderStepped:Connect(function()
 end)
 
 player:GetAttributeChangedSignal("FarmRestTarget"):Connect(syncTarget)
+player:GetAttributeChangedSignal("FarmTutorialGoal"):Connect(syncTarget)
 syncTarget()

@@ -1,3 +1,11 @@
+## 19 December 2026 - Tutorial list and optional Energy lesson
+
+Welcome guides players through three Wheat plots and the sale of one spare Wheat. Players leave Welcome with three planted plots and 60 coins. Barley and Expand your farm are available in either order, and each pays 10 coins at its planting milestone. The list reopens after each lesson. Players can skip the remaining basics between lessons, and existing profiles start with the three basics marked complete.
+
+The optional Energy lesson adds 200 coins for Bread and caps current energy at 50. It guides players through buying Bread, sitting on a bench and eating while seated. The reward is one Energy Drink. Tutorial sits beside Tips and disappears when all available lessons are complete.
+
+The Farm and Core suites and the place build passed. Studio playtests covered both basic lesson orders, including harvesting and replanting Barley during expansion. Galaxy A06 landscape covered the tutorial list and lesson flow. Desktop covered the final 200-coin grant, eating Bread via the lesson button and collecting the Energy Drink. Live save and rejoin and a physical phone remain unverified.
+
 ## 18 December 2026 - Three starter plots and two tutorial purchases
 
 New farms and rebirths start with the three center tiles in the front row. The two first-layer rocks sit in the back corners, outside the initial purchase frontier. The first plot costs 30 coins. Existing land and rock clears retain their saved IDs.

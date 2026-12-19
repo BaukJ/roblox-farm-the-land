@@ -16,6 +16,17 @@ function Route.ShopPad(map,stage)
  if pad and pad:IsA("BasePart") then return pad end
 end
 
+function Route.RestBench(map,origin)
+ local closest,distance
+ for _,seat in map:GetChildren() do
+  if seat:IsA("Seat") and seat:GetAttribute("EnergyRestBench") and not seat.Disabled and not seat.Occupant then
+   local range=(seat.Position-origin).Magnitude
+   if not closest or range<distance then closest,distance=seat,range end
+  end
+ end
+ return closest
+end
+
 function Route.ObjectiveTarget(map,stage,origin)
  if map:GetAttribute("FarmMarket") and (stage=="PickaxeShop" or stage=="SellShop" or stage=="TempleShop" or stage=="FarmItemsShop") then
   local pad=Route.ShopPad(map,stage)

@@ -165,7 +165,7 @@ local function farmAction(character,tool)
  local now=workspace:GetServerTimeNow()
  local clearing=clearingAction(tool)
  if clearing and tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and canClearCrop(tile,farm,clearing) then return clearing end
- if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
+ if tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
  if FarmPlots.HarvestReady(tile,farm,now) and canHarvestForTutorial(tutorial,tile,farm) then return harvestAction end
  -- Beside a rock whose squares are all bought: clear it for Gems.
 	local rock=clearableRock(character,farm)
@@ -203,7 +203,8 @@ local function farmActionTarget(action,character,tool,plotId)
  local now=workspace:GetServerTimeNow()
  if action==harvestAction then return FarmPlots.HarvestReady(tile,farm,now) and canHarvestForTutorial(tutorial,tile,farm) end
  if action==waterAction then
-  return tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now)~=nil
+  return tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal
+   and tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now)~=nil
  end
  if action==plantAction then
   return canPlantOnTile(tile,farm) and canPlantForTutorial(tutorial,tool)

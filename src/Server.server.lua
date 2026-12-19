@@ -241,6 +241,10 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
   return
  end
+ if not Farm.TutorialAllows(player,category) then
+  feedback:FireClient(player,"Finish the current tutorial step first.")
+  return
+ end
  Controller.Stop(player)
  local message,cue
  if category=="FarmCropUnlock" then message=Farm.UnlockCrop(player,id)
@@ -252,10 +256,9 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
 	elseif category=="FarmEntranceSelect" then message=Farm.ConfigureEntrance(player,id,key)
 	elseif category=="FarmSecondGateUnlock" then message=Farm.UnlockSecondGate(player)
  elseif category=="FarmTutorialClaim" then message=Farm.ClaimTutorial(player)
- elseif category=="FarmTutorialCollectCoins" then Farm.CollectTutorialCoins(player)
- elseif category=="FarmTutorialSelectGoal" then Farm.SelectTutorialGoal(player,id)
- elseif category=="FarmTutorialCancelGoal" then Farm.CancelTutorialGoal(player)
- elseif category=="FarmTutorialDismiss" then Farm.DismissTutorialCompletion(player)
+ elseif category=="FarmTutorialCollectCoins" then message=Farm.CollectTutorialCoins(player)
+ elseif category=="FarmTutorialSelectGoal" then message=Farm.SelectTutorialGoal(player,id)
+ elseif category=="FarmTutorialSkipBasics" then Farm.SkipBasicTutorials(player)
 	elseif category=="FarmTutorialBuyShopOpened" then Farm.BuyShopOpened(player)
  elseif category=="FarmWelcomeSeen" then Farm.WelcomeSeen(player)
  elseif category=="FarmPlot" then message=Farm.Plot(player,id)
@@ -324,12 +327,21 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="UseTorch" then message=Torches.Place(player)
  elseif category=="EquipSpanner" then message=Drinks.Equip(player,"SpannerTool")
  elseif category=="EquipTorch" then message=Drinks.Equip(player,"TorchTool")
- elseif category=="Bread" then message=merchantCommerce.RequestBread(player,false)
+ elseif category=="Bread" then
+  local before=player:GetAttribute("Bread") or 0
+  message=merchantCommerce.RequestBread(player,false)
+  if (player:GetAttribute("Bread") or 0)>before then Farm.AdvanceTutorialBread(player,"Buy") end
  elseif category=="Cake" then message=PurchaseEquip.Run(player,"Cake","CakeTool",Commerce.RequestCake)
  elseif category=="EnergyDrink" then message=PurchaseEquip.Run(player,"EnergyDrinks","EnergyDrinkTool",Commerce.RequestDrink)
  elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
- elseif category=="UseBread" then message=Commerce.UseBread(player)
+ elseif category=="UseBread" then
+  if not Farm.CanEatTutorialBread(player) then message="Sit on a bench to eat your bread."
+  else
+   local before=player:GetAttribute("Bread") or 0
+   message=Commerce.UseBread(player)
+   if (player:GetAttribute("Bread") or 0)<before then Farm.AdvanceTutorialBread(player,"Eat") end
+  end
  elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
  elseif category=="UseCake" then message=Commerce.UseCake(player)
  elseif category=="EquipCake" then message=Drinks.Equip(player,"CakeTool")
@@ -354,9 +366,16 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  end
  if message then feedback:FireClient(player,message,cue) end
 end)
+local tutorialCompetingRequests={CollectSupply=true,ClaimDaily=true,ClaimQuest=true,SharedBin=true,Transfer=true,
+ DepositAll=true,Place=true,RepairMiner=true,BuyMinecart=true,MountMinecart=true,ClaimSantaGift=true,
+ AcceptHotChocolate=true,SantaSnowfall=true}
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
  if not allowed(player,.08,"Actions") then return end
  local message
+ if tutorialCompetingRequests[action] and not Farm.TutorialAllows(player,action) then
+  feedback:FireClient(player,"Finish the current tutorial step first.")
+  return
+ end
  if action=="Toolbelt" then
   if require(script.Parent.ToolbeltService).Edit(player,a) then task.spawn(Profiles.Save,player,false) end
  elseif action=="CollectSupply" then message=Commerce.CollectSupply(player,a)

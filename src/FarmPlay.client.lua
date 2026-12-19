@@ -639,27 +639,12 @@ local function tutorialBlocked()
 		or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalDebugEnabled")
 		or player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalSantaActive")
 end
-local completion
-completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",function()
-	if (player:GetAttribute("FarmTutorialCoins") or 0)>0 then return end
-	if player:GetAttribute("FarmTutorialReward") then
-		if bagFull() then
-			makeRoom=true
-			showCelebration=false
-			completion.Gui.Enabled=false
-		elseif os.clock()>=claimAfter then
-			claimAfter=os.clock()+1
-			Shared.ShopRequest:FireServer("FarmTutorialClaim")
-		end
-	else
-		Shared.ShopRequest:FireServer("FarmTutorialDismiss")
-	end
-end,nil,"Finish")
-completion.Title.Text="Wheat tutorial complete!"
-completion.Title.Font=Enum.Font.GothamBold
-completion.Title.TextColor3=Color3.fromRGB(255,222,151)
-completion.Message.Visible=false
-local card=completion.Card
+local menuOpen=false
+local function mustChooseBasic()
+	return player:GetAttribute("FarmTutorialWelcomeDone") and not player:GetAttribute("FarmTutorialBasicsDone")
+		and not player:GetAttribute("FarmTutorialGoal")
+end
+
 local function panel(parent,name,color,x,y,w,h,radius)
 	local f=Instance.new("Frame")
 	f.Name=name;f.BackgroundColor3=Color3.fromHex(color);f.BorderSizePixel=0
@@ -667,54 +652,84 @@ local function panel(parent,name,color,x,y,w,h,radius)
 	if radius then Instance.new("UICorner",f).CornerRadius=UDim.new(0,radius) end
 	return f
 end
-local art=panel(card,"Harvest illustration","81BFC4",24,54,412,94,10)
-art.ClipsDescendants=true
-local function shape(name,color,x,y,w,h,r,angle)
-	local f=panel(art,name,color,x,y,w,h,r)
-	f.Rotation=angle or 0
-	return f
-end
-shape("Sun","FBE09B",325,8,32,32,16)
-shape("Distant hills","88A966",-28,46,280,70,35)
-shape("Near hills","628B55",170,48,290,65,32)
-shape("Field","A57948",-8,70,430,36,8)
-for i=1,12 do shape("Field rows","D7A562",i*35-20,79,3,30,2,(i-6)*3) end
-for i=1,6 do
-	local x=28+i*13
-	local y=26+(i%2)*8
-	shape("Wheat stem","668448",x,y+11,3,40,2)
-	shape("Wheat head","F3C86D",x-3,y,9,19,5)
-	for j=1,3 do shape("Grain","FFE09A",x+(j%2==0 and 1 or -5),y+12-j*4,5,8,3,j%2==0 and 25 or -25) end
-end
-local rows={
-	{"Plant again","Save some grain to plant your next crop."},
-	{"Water your crops","Use your Watering Can to help crops grow faster."},
-}
-for i,row in rows do
-	local y=156+(i-1)*44
-	local title=UI.Text(card,row[1],UDim2.new(1,-48,0,20),UDim2.fromOffset(24,y),16)
-	title.TextXAlignment=Enum.TextXAlignment.Left;title.Font=Enum.Font.GothamBold
-	local detail=UI.Text(card,row[2],UDim2.new(1,-48,0,22),UDim2.fromOffset(24,y+20),14)
-	detail.TextXAlignment=Enum.TextXAlignment.Left;detail.TextColor3=Color3.fromHex("D2DFD8")
-end
-local note=UI.Text(card,"",UDim2.new(1,-48,0,22),UDim2.fromOffset(24,246),15)
+
+local completion
+completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",function()
+	if (player:GetAttribute("FarmTutorialCoins") or 0)>0 or player:GetAttribute("FarmTutorialGoalPrize") then return end
+	if player:GetAttribute("FarmTutorialReward") then
+		if bagFull() then
+			makeRoom=true
+			menuOpen=false
+		elseif os.clock()>=claimAfter then
+			claimAfter=os.clock()+1
+			Shared.ShopRequest:FireServer("FarmTutorialClaim")
+		end
+	elseif not mustChooseBasic() then
+		menuOpen=false
+	end
+end,nil,"Close")
+completion.Title.Text="Tutorials"
+completion.Message.Visible=false
+local card=completion.Card
+local note=UI.Text(card,"",UDim2.new(1,-48,0,24),UDim2.fromOffset(24,333),14)
 note.TextColor3=Color3.fromHex("F7D58B")
-local barleyGoal=UI.Button(card,"",UDim2.fromOffset(200,48),UDim2.fromOffset(24,273),function() chooseGoal("Barley") end)
-barleyGoal.Name="TryBarley"
-barleyGoal.BackgroundColor3=Color3.fromHex("486D47")
-local plotGoal=UI.Button(card,"",UDim2.fromOffset(200,48),UDim2.fromOffset(236,273),function() chooseGoal("Plot") end)
-plotGoal.Name="ExpandFarm"
-plotGoal.BackgroundColor3=Color3.fromHex("486D47")
+local skip=UI.Button(card,"Skip basic tutorials",UDim2.new(1,-48,0,42),UDim2.fromOffset(24,360),function()
+	Shared.ShopRequest:FireServer("FarmTutorialSkipBasics")
+end)
+skip.Name="SkipBasics"
+local lessonRows={}
+local list=Instance.new("ScrollingFrame")
+list.Name="LessonList";list.Position=UDim2.fromOffset(24,55);list.Size=UDim2.new(1,-48,0,278)
+list.BackgroundTransparency=1;list.BorderSizePixel=0;list.ScrollBarThickness=5
+list.ScrollingDirection=Enum.ScrollingDirection.Y;list.AutomaticCanvasSize=Enum.AutomaticSize.Y;list.CanvasSize=UDim2.new();list.Parent=card
+local stack=Instance.new("UIListLayout",list);stack.Padding=UDim.new(0,6);stack.SortOrder=Enum.SortOrder.LayoutOrder
+local optionalShown=false
+for index,lesson in Tutorial.Lessons do
+	if lesson.Optional and not optionalShown then
+		optionalShown=true
+		local heading=UI.Text(list,"Optional tutorials",UDim2.new(1,-10,0,22),nil,15)
+		heading.LayoutOrder=index*2-1;heading.TextXAlignment=Enum.TextXAlignment.Left
+		heading.TextColor3=Color3.fromHex("F7D58B")
+	end
+	local row=UI.Button(list,"",UDim2.new(1,-10,0,58),nil,function()
+		if lesson.Id=="Energy" and bagFull() then
+			note.Text="Free one Bag space before starting."
+			return
+		end
+		chooseGoal(lesson.Id)
+	end)
+	row.Name=lesson.Id;row.LayoutOrder=index*2
+	local heading=UI.Text(row,lesson.Title,UDim2.new(1,-24,0,20),UDim2.fromOffset(12,4),16)
+	heading.Font=Enum.Font.GothamBold;heading.TextXAlignment=Enum.TextXAlignment.Left
+	local detail=UI.Text(row,lesson.Description,UDim2.new(1,-24,0,16),UDim2.fromOffset(12,24),13)
+	detail.TextXAlignment=Enum.TextXAlignment.Left
+	local status=UI.Text(row,"",UDim2.new(1,-24,0,15),UDim2.fromOffset(12,40),12)
+	status.TextXAlignment=Enum.TextXAlignment.Left
+	lessonRows[lesson.Id]={Row=row,Status=status}
+end
 local claimButton=card.Continue
 completion.BindLayout(function()
 	local viewport=completion.Gui.AbsoluteSize
-	card.Size=UDim2.fromOffset(460,380);card.Position=UDim2.fromScale(.5,.5)
+	card.Size=UDim2.fromOffset(540,412);card.Position=UDim2.fromScale(.5,.5)
 	completion.Title.Position=UDim2.fromOffset(24,8)
-	completion.Title.Size=UDim2.new(1,-48,0,42);completion.Title.TextSize=26
-	claimButton.Position=UDim2.fromOffset(24,332);claimButton.Size=UDim2.new(1,-48,0,40)
-	claimButton.TextSize=18
+	completion.Title.Size=UDim2.new(1,-48,0,42);completion.Title.TextSize=25
+	claimButton.Position=UDim2.fromOffset(24,360);claimButton.Size=UDim2.new(1,-48,0,42)
+	claimButton.TextSize=17
 	local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
-	scale.Scale=math.max(.1,math.min(1,(viewport.X-24)/460,(viewport.Y-24)/380))
+	scale.Scale=math.max(.1,math.min(1,(viewport.X-24)/540,(viewport.Y-16)/412))
+end)
+
+local shortcutGui=Instance.new("ScreenGui")
+shortcutGui.Name="FarmTutorialShortcut";shortcutGui.IgnoreGuiInset=true;shortcutGui.ResetOnSpawn=false
+shortcutGui.DisplayOrder=104;shortcutGui.Parent=player.PlayerGui
+local shortcut=UI.Button(shortcutGui,"Tutorial",UDim2.fromOffset(66,46),nil,function() menuOpen=true end)
+shortcut.Name="OpenTutorial";shortcut.AnchorPoint=Vector2.new(1,0)
+shortcut.BackgroundColor3=Color3.fromHex("314542")
+shortcut.TextColor3=Color3.fromHex("EEC97E")
+shortcut.TextSize=13
+UI.Responsive(shortcutGui,function(_,size)
+	local tipsWidth=size.X<600 and 46 or 60
+	shortcut.Position=UI.HUDLayout(size).WarehousePosition+UDim2.fromOffset(-tipsWidth-14,38)
 end)
 
 local function fanfare()
@@ -743,37 +758,58 @@ local function fanfare()
 	end
 end
 
+local previousPending,previousPrize,previousGoal=false,nil,nil
 local function updateCompletion()
-	local pending=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialCompletion")
-	if not pending then
-		makeRoom,celebrated,showCelebration=false,false,false
-	elseif not tutorialBlocked() and (not makeRoom or not bagFull()) then
-		showCelebration=true
+	local ready=player:GetAttribute("ProfileReady")==true
+	local pending=player:GetAttribute("FarmTutorialCompletion")==true
+	local prize=player:GetAttribute("FarmTutorialGoalPrize")
+	local goal=player:GetAttribute("FarmTutorialGoal")
+	if not ready then
+		menuOpen=false
 		makeRoom=false
-		if not celebrated and (player:GetAttribute("FarmTutorialCoins") or 0)==0 then
-			celebrated=true;fanfare()
-		end
-	else
-		showCelebration=false
+	elseif goal and goal~=previousGoal then
+		menuOpen=false
+	elseif pending and not previousPending or prize and prize~=previousPrize or makeRoom and not bagFull() then
+		menuOpen=true
+		makeRoom=false
 	end
-	local reward=player:GetAttribute("FarmTutorialReward")
-	local ready=(player:GetAttribute("FarmTutorialCoins") or 0)==0
-	local plotPrice=player:GetAttribute("FarmPlotPrice")
-	local barleyDone=player:GetAttribute("FarmTutorialBarleyDone")
-	local plotDone=player:GetAttribute("FarmTutorialPlotDone")
-	completion.Title.Text=barleyDone and plotDone and "Tutorial complete!" or "Wheat tutorial complete!"
-	local resumedBarley=player:GetAttribute("FarmTutorialBarleyPhase")~="Buy"
-	local resumedPlot=player:GetAttribute("FarmTutorialPlotPhase")~="Buy"
-	barleyGoal.Visible=ready and not reward and not barleyDone
-	plotGoal.Visible=ready and not reward and (plotPrice~=nil or resumedPlot) and not plotDone
-	barleyGoal.Position=UDim2.fromOffset(plotGoal.Visible and 24 or 130,273)
-	plotGoal.Position=UDim2.fromOffset(barleyGoal.Visible and 236 or 130,273)
-	barleyGoal.Text=resumedBarley and "Continue with Barley" or "Grow Barley\n"..Catalog.FormatCoins(barleyPrice()).." coins"
-	plotGoal.Text=resumedPlot and "Continue expanding" or (plotPrice and "Expand your farm\n"..Catalog.FormatCoins(plotPrice).." coins" or "")
-	note.Text=(barleyGoal.Visible or plotGoal.Visible) and "Choose your next goal" or (reward and bagFull() and "Free one Bag space for your Watering Can." or "")
-	claimButton.Text=reward and (bagFull() and "Make room" or "Claim Watering Can") or "Finish"
-	claimButton.Active=ready
+	previousPending,previousPrize,previousGoal=pending,prize,goal
+	local blocked=tutorialBlocked() or player:GetAttribute("LocalWelcomeModal")
+	showCelebration=ready and menuOpen and not blocked
 	completion.Gui.Enabled=showCelebration
+	local reward=player:GetAttribute("FarmTutorialReward")
+	local welcomeDone=player:GetAttribute("FarmTutorialWelcomeDone")
+	local basicsDone=player:GetAttribute("FarmTutorialBasicsDone")
+	local coinsPending=(player:GetAttribute("FarmTutorialCoins") or 0)>0
+	local allDone=true
+	for _,lesson in Tutorial.Lessons do
+		local id=lesson.Id
+		local state=lessonRows[id]
+		local complete=player:GetAttribute("FarmTutorial"..id.."Done")
+		local active=goal==id or id=="Welcome" and not welcomeDone
+		local price=id=="Plot" and player:GetAttribute("FarmPlotPrice") or id=="Barley" and barleyPrice()
+		local phase=player:GetAttribute("FarmTutorial"..id.."Phase")
+		local available=not complete and not active and not goal and not coinsPending and not prize and not reward
+			and (id=="Energy" and basicsDone or id~="Energy" and welcomeDone and (id~="Plot" or price~=nil or phase~="Buy"))
+		if not complete then allDone=false end
+		state.Row.Interactable=available==true
+		state.Row.Selectable=available==true
+		state.Row.AutoButtonColor=available==true
+		state.Row.BackgroundColor3=complete and Color3.fromHex("76592E") or (available or active) and Color3.fromHex("416C4A") or Color3.fromHex("465053")
+		local action=complete and "Completed" or active and "In progress" or not available and "Locked" or (price and phase=="Buy" and (Catalog.FormatCoins(price).." coins to start") or "Available")
+		state.Status.Text=action.." · Prize: "..lesson.Prize
+	end
+	local mustChoose=mustChooseBasic()
+	skip.Visible=mustChoose and not reward and not coinsPending and not prize
+	claimButton.Visible=not skip.Visible
+	claimButton.Text=reward and (bagFull() and "Make room" or "Claim Watering Can") or "Close"
+	claimButton.Interactable=not coinsPending and not prize and (reward or not mustChoose)
+	note.Text=reward and bagFull() and "Free one Bag space for your Watering Can."
+		or goal==nil and basicsDone and not allDone and bagFull() and "Free one Bag space before starting Energy." or ""
+	shortcut.Visible=ready and not allDone and not showCelebration and not blocked and not player:GetAttribute("LocalShopActive")
+	completion.Title.Text=prize and "Tutorial complete!" or "Tutorials"
+	if not showCelebration then celebrated=false
+	elseif prize and not celebrated then celebrated=true;fanfare() end
 end
 
 local coinShown=false
@@ -798,11 +834,16 @@ shine.Color=ColorSequence.new(Color3.fromRGB(255,225,119),Color3.fromRGB(210,133
 local stamp=Instance.new("TextLabel")
 stamp.Size=UDim2.fromScale(1,1);stamp.BackgroundTransparency=1;stamp.Text="★";stamp.Font=Enum.Font.GothamBold
 stamp.TextColor3=Color3.fromRGB(160,91,20);stamp.TextScaled=true;stamp.Parent=coinEmblem
+local drinkEmblem=UI.Preview(coinCard.Card,"EnergyDrink")
+drinkEmblem.AnchorPoint=Vector2.new(.5,0)
+drinkEmblem.Visible=false
 coinCard.BindLayout(function()
 	local short=coinCard.Gui.AbsoluteSize.Y<450
 	local diameter=short and 45 or 64
 	coinEmblem.Size=UDim2.fromOffset(diameter,diameter)
 	coinEmblem.Position=UDim2.new(.5,0,0,short and 52 or 66)
+	drinkEmblem.Size=coinEmblem.Size
+	drinkEmblem.Position=coinEmblem.Position
 	coinCard.Message.Position=UDim2.fromOffset(24,short and 101 or 137)
 	coinCard.Message.Size=UDim2.new(1,-48,0,short and 57 or 65)
 end)
@@ -810,10 +851,12 @@ end)
 coinCard.Gui.DisplayOrder=125
 local function updateCoins()
 	local amount=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialCoins") or 0
-	coinShown=amount~=nil and amount>0 and not tutorialBlocked()
 	local prize=player:GetAttribute("FarmTutorialGoalPrize")
+	coinShown=player:GetAttribute("ProfileReady")==true and ((amount or 0)>0 or prize=="Energy") and not tutorialBlocked()
 	coinCard.Title.Text=prize and "Congratulations!" or "Coin reward"
-	coinCard.Message.Text="+"..tostring(amount or 0).." coins"
+	coinCard.Message.Text=prize=="Energy" and "Energy Drink" or "+"..tostring(amount or 0).." coins"
+	coinEmblem.Visible=prize~="Energy"
+	drinkEmblem.Visible=prize=="Energy"
 	coinCard.Gui.Enabled=coinShown
 end
 
@@ -905,21 +948,37 @@ local goalPanel=panel(goalGui,"Goal","18282C",12,52,278,48,9)
 goalPanel.BackgroundTransparency=.12
 local goalText=UI.Text(goalPanel,"",UDim2.new(1,-57,1,0),UDim2.fromOffset(12,0),15)
 goalText.TextXAlignment=Enum.TextXAlignment.Left
-local cancelGoal=UI.Button(goalPanel,"×",UDim2.fromOffset(40,40),UDim2.new(1,-44,0,4),function()
-	Shared.ShopRequest:FireServer("FarmTutorialCancelGoal")
+local function breadEquipped()
+	local tool=player.Character and player.Character:FindFirstChildOfClass("Tool")
+	return tool and tool:GetAttribute("BreadTool")==true
+end
+local eatBread=UI.Button(goalPanel,"Eat Bread",UDim2.fromOffset(104,40),UDim2.new(1,-108,.5,-20),function()
+	Shared.ShopRequest:FireServer(breadEquipped() and "UseBread" or "EquipBread")
 end)
-cancelGoal.Name="DismissGoal"
-cancelGoal.TextSize=22
+eatBread.Name="EatBread"
 
 local function nextGoal(own,root)
 	local shop,goal,buyingBarley
 	local chosenGoal=player:GetAttribute("ProfileReady") and player:GetAttribute("FarmTutorialGoal") or nil
 	local visible=chosenGoal~=nil and not blocked()
 	goalGui.Enabled=visible
+	local phase=player:GetAttribute("FarmTutorialGoalPhase")
+	eatBread.Visible=visible and chosenGoal=="Energy" and phase=="Eat" and player:GetAttribute("Resting")==true
+	if eatBread.Visible then eatBread.Text=breadEquipped() and "Eat Bread" or "Equip Bread" end
+	goalText.Size=UDim2.new(1,eatBread.Visible and -128 or -24,1,0)
 	if chosenGoal then
-		local phase=player:GetAttribute("FarmTutorialGoalPhase")
 		local cash=player.leaderstats.Cash.Value
-		if phase=="Harvest" then
+		if chosenGoal=="Energy" then
+			if phase=="Buy" then
+				goalText.Text="Running and farm work use energy. Buy Bread under Food at Items."
+				if visible then shop="FarmItemsShop" end
+			elseif phase=="Rest" or not player:GetAttribute("Resting") then
+				goalText.Text="Sit on a bench to recover faster."
+				if visible and root then goal=Route.RestBench(world,root.Position) end
+			else
+				goalText.Text="Bread boosts recovery."
+			end
+		elseif phase=="Harvest" then
 			goalText.Text=chosenGoal=="Plot" and "Harvest a grain to replant it" or "Harvest a grain to make room for Barley"
 			if visible and own and root then goal=tutorialPlot(own,Tutorial.Harvest,root.Position,true) end
 		elseif phase=="Plant" then
