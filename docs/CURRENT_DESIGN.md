@@ -536,6 +536,8 @@ Four windmills stand at the pasture's outer corners. Each of the eight farms has
 
 ## Farm tips
 
+The first time a player reaches 10% energy or less with a rest bench available, a small Low energy card and pointer guide them to the nearest free rest bench. If every bench is occupied, the pointer leads to the nearest one. The card closes after 12 seconds, and the pointer remains until the player sits on a rest bench or recovers to 25%. The close button dismisses both. The guide is saved when first triggered and stays completed through rebirth.
+
 The Tips button sits below the candy-cane balance. Tips unlock from lifetime earnings, so players can receive a tip after rejoining even if they crossed its earnings threshold before it was added. Each tip has a permanent ID and an earnings threshold; only dismissed IDs are saved. Adding a new ID makes it unread for players who already meet its threshold. Unread tips appear first in gold, and each has its own Dismiss button; opening or closing the list does not mark tips read. The Jingles tip appears only during SnowSeason and is hidden again when the season ends. Tip eligibility is calculated on join, when player or farmer sales increase lifetime earnings, and when SnowSeason changes; it does not poll or track individual gameplay events.
 
 ## Crop-specific farm entrance gates (8 December 2026)

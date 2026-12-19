@@ -172,7 +172,7 @@ local function setup(player)
  if not player:GetAttribute("StarterGranted") then
   player.leaderstats.Cash.Value+=Config.FarmMode and Config.RebirthStartingCoins.Base or FarmCatalog.StartingCoins;player:SetAttribute("StarterGranted",true)
  end
- Farm.Bind(player,assigned[player],map)
+ Farm.Bind(player,assigned[player],map,isNew)
  cash.Changed:Connect(function()
   local paid=player:GetAttribute("FarmPaidCoins") or 0
   if paid>cash.Value then player:SetAttribute("FarmPaidCoins",math.max(0,cash.Value)) end

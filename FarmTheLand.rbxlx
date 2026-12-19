@@ -11505,6 +11505,186 @@ function Scores.Native(value)
 end
 
 return Scores
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmEnergy</string><ProtectedString name="Source">local Analytics = game:GetService(&quot;AnalyticsService&quot;)
+local RunService = game:GetService(&quot;RunService&quot;)
+local Config = require(game.ReplicatedStorage.Mining.Config)
+local Profiles = require(script.Parent.ProfileStore)
+local Sprint = require(script.Parent.SprintService)
+
+local FarmEnergy = {}
+local sessions = {}
+local fields = Enum.AnalyticsCustomFieldKeys
+local isStudio = RunService:IsStudio()
+local lowThreshold = .20
+local guideThreshold = .10
+local guideStopThreshold = .25
+local prolongedSeconds = 90
+local recentBlockSeconds = 60
+local boosts = {Bread = true, Cake = true, EnergyDrink = true, HotChocolate = true}
+
+local function emit(player, session, name, value, outcome, detail)
+	if isStudio or player:GetAttribute(&quot;AdminEnabled&quot;) == true or player:GetAttribute(&quot;GameplayResetVersion&quot;) ~= nil then return end
+	pcall(Analytics.LogCustomEvent, Analytics, player, name, value, {
+		[fields.CustomField01.Name] = outcome,
+		[fields.CustomField02.Name] = detail,
+		[fields.CustomField03.Name] = session.Cohort,
+	})
+end
+
+local function once(player, session, milestone, detail, value)
+	if session.Reported[milestone] then return end
+	session.Reported[milestone] = true
+	emit(player, session, &quot;FarmEnergyMilestone&quot;, value or 1, milestone, detail)
+end
+
+local function energyRatio(player)
+	local maximum = player:GetAttribute(&quot;MaxEnergy&quot;)
+	return maximum and maximum &gt; 0 and Sprint.Balance(player) / maximum or 1
+end
+
+local function nearestBench(map, root)
+	local closest, distance, fallback, fallbackDistance
+	for _, seat in map:GetDescendants() do
+		if seat:IsA(&quot;Seat&quot;) and seat:GetAttribute(&quot;EnergyRestBench&quot;) == true and not seat.Disabled then
+			local range = (seat.Position - root.Position).Magnitude
+			if not fallbackDistance or range &lt; fallbackDistance then fallback, fallbackDistance = seat, range end
+			if not seat.Occupant and (not distance or range &lt; distance) then closest, distance = seat, range end
+		end
+	end
+	return closest or fallback
+end
+
+local function recoveryRoute(player, recovery)
+	if recovery.Boost == &quot;EnergyDrink&quot; or recovery.Boost == &quot;HotChocolate&quot; then return recovery.Boost end
+	local now = os.time()
+	local food = (player:GetAttribute(&quot;CakeUntil&quot;) or 0) &gt; now and &quot;Cake&quot;
+		or (player:GetAttribute(&quot;BreadUntil&quot;) or 0) &gt; now and &quot;Bread&quot;
+	if player:GetAttribute(&quot;Resting&quot;) == true then
+		return food and &quot;Bench + &quot; .. food or &quot;Bench&quot;
+	end
+	return food or &quot;Passive&quot;
+end
+
+local function sample(player, session)
+	if not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+	local root = character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+	if not humanoid or humanoid.Health &lt;= 0 or not root then
+		session.LowSince = nil
+		session.Recovery = nil
+		session.LastBlock = nil
+		return
+	end
+
+	session.Sampled = true
+	local now = os.clock()
+	local ratio = energyRatio(player)
+	local resting = player:GetAttribute(&quot;Resting&quot;) == true
+	if ratio &lt; lowThreshold then
+		session.LowSince = session.LowSince or now
+		once(player, session, &quot;Below 20%&quot;, player:GetAttribute(&quot;Sprinting&quot;) and &quot;Running&quot; or &quot;Other&quot;)
+		session.Recovery = session.Recovery or {Started = now}
+		if session.Recovery.Route then session.Recovery.Boost = nil end
+		session.Recovery.Route = nil
+		if now - session.LowSince &gt;= prolongedSeconds then
+			local activity = resting and &quot;On bench&quot;
+				or now - (session.LastFarmAction or -math.huge) &lt;= 30 and &quot;Recently farmed&quot;
+				or &quot;No recent farm action&quot;
+			once(player, session, &quot;Below 20% for 90s&quot;, activity)
+		end
+	else
+		session.LowSince = nil
+		if session.Recovery and not session.Recovery.Route then
+			session.Recovery.Route = recoveryRoute(player, session.Recovery)
+		end
+	end
+	if ratio &lt;= 0 then once(player, session, &quot;Empty&quot;, &quot;Energy depleted&quot;) end
+
+	if session.Guide then
+		if resting or ratio &gt;= guideStopThreshold then
+			session.Guide = false
+			player:SetAttribute(&quot;FarmRestTarget&quot;, nil)
+		elseif now &gt;= session.NextBenchCheck and (not session.Bench or not session.Bench.Parent or session.Bench.Occupant or session.Bench.Disabled) then
+			session.NextBenchCheck = now + 2
+			session.Bench = nearestBench(session.Map, root)
+			player:SetAttribute(&quot;FarmRestTarget&quot;, session.Bench and session.Bench.Position)
+		end
+	elseif ratio &lt;= guideThreshold and not resting and now &gt;= session.NextBenchCheck and session.Runtime.Data.OnboardingFlags.FarmRestGuide ~= true then
+		session.NextBenchCheck = now + 2
+		local bench = nearestBench(session.Map, root)
+		if bench then
+			session.Runtime.Data.OnboardingFlags.FarmRestGuide = true
+			session.Guide = true
+			session.Bench = bench
+			player:SetAttribute(&quot;FarmRestTarget&quot;, bench.Position)
+			once(player, session, &quot;Bench guide triggered&quot;, &quot;10% energy&quot;)
+			task.spawn(Profiles.Save, player, false)
+		end
+	end
+end
+
+function FarmEnergy.Bind(player, runtime, map, isNew)
+	if not Config.Features.Energy then return end
+	local session = {Runtime = runtime, Map = map, Cohort = isNew and &quot;First visit&quot; or &quot;Returning&quot;, Reported = {}, NextBenchCheck = 0}
+	sessions[player] = session
+	session.Consumed = player:GetAttributeChangedSignal(&quot;ConsumedSequence&quot;):Connect(function()
+		local boost = player:GetAttribute(&quot;ConsumedKind&quot;)
+		if not boosts[boost] then return end
+		if session.Recovery and not session.Recovery.Route then session.Recovery.Boost = boost end
+		once(player, session, &quot;Used &quot; .. boost, session.LowSince and &quot;During low energy&quot; or &quot;Other&quot;)
+	end)
+	task.spawn(function()
+		while sessions[player] == session and player.Parent do
+			sample(player, session)
+			task.wait(.25)
+		end
+	end)
+end
+
+function FarmEnergy.Blocked(player, action)
+	local session = sessions[player]
+	if not session then return end
+	local now = os.clock()
+	session.LastBlock = now
+	session.Recovery = session.Recovery or {Started = now}
+	once(player, session, &quot;Action blocked&quot;, action)
+end
+
+function FarmEnergy.Farmed(player)
+	local session = sessions[player]
+	if not session then return end
+	local now = os.clock()
+	session.LastFarmAction = now
+	session.LastBlock = nil
+	local recovery = session.Recovery
+	if recovery and energyRatio(player) &gt;= lowThreshold then
+		once(player, session, &quot;Recovered and farmed&quot;, recovery.Route or recoveryRoute(player, recovery), math.round(now - recovery.Started))
+		session.Recovery = nil
+	end
+end
+
+function FarmEnergy.Release(player)
+	local session = sessions[player]
+	if not session then return end
+	sessions[player] = nil
+	session.Consumed:Disconnect()
+	if not session.Sampled then return end
+	local now = os.clock()
+	local ratio = energyRatio(player)
+	local lowSeconds = session.LowSince and now - session.LowSince or 0
+	local lastFarmSeconds = now - (session.LastFarmAction or -math.huge)
+	local outcome = session.LastBlock and now - session.LastBlock &lt;= recentBlockSeconds and &quot;Recently blocked&quot;
+		or ratio &lt; lowThreshold and lowSeconds &gt;= prolongedSeconds and &quot;Prolonged low energy&quot;
+		or ratio &lt; lowThreshold and &quot;Low energy&quot;
+		or &quot;At least 20% energy&quot;
+	local activity = player:GetAttribute(&quot;Resting&quot;) and &quot;On bench&quot;
+		or lastFarmSeconds &lt;= 60 and &quot;Recently farmed&quot;
+		or &quot;No recent farm action&quot;
+	emit(player, session, &quot;FarmEnergyExit&quot;, math.round(lowSeconds), outcome, activity)
+end
+
+return FarmEnergy
 </ProtectedString></Properties></Item><Item class="Script"><Properties><string name="Name">FarmerBenchmark</string><ProtectedString name="Source">-- Studio-only fixture for measuring marker replication and client farmer LOD.
 -- It never changes a farm profile or grants economic rewards.
 local RunService=game:GetService(&quot;RunService&quot;)
@@ -12926,6 +13106,7 @@ FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService(&quot;HttpService&quot;)
 local FarmAnalytics=require(script.Parent.FarmAnalytics)
+local FarmEnergy=require(script.Parent.FarmEnergy)
 local Farms = {}
 local itemSpawnService
 for _,name in {&quot;FarmHarvestFX&quot;,&quot;FarmHarvestNoticeEvent&quot;,&quot;FarmFarmerSale&quot;,&quot;FarmFarmerSalary&quot;,&quot;FarmFarmerDepleted&quot;,&quot;FarmWaterFX&quot;,&quot;FarmPlantFX&quot;,&quot;FarmCandyHarvest&quot;,&quot;FarmRockBreak&quot;} do
@@ -13706,7 +13887,7 @@ function Farms.ForceItemSpawn()
 	return itemSpawnService:ForceSpawnAll()
 end
 
-function Farms.Bind(p,folder,map)
+function Farms.Bind(p,folder,map,isNew)
 	if not folder then return end
 	local previous=Codec.GetPrivateSection(p,&quot;FarmSave&quot;)
 	local legacy=p:FindFirstChild(&quot;FarmSave&quot;)
@@ -13766,6 +13947,7 @@ function Farms.Bind(p,folder,map)
 	Codec.SetPrivateSection(p,&quot;FarmSave&quot;,data)
 	active[p]=runtime
 	FarmAnalytics.Bind(p,data)
+	FarmEnergy.Bind(p,runtime,map,isNew)
 	applyGateVisual(runtime,&quot;First&quot;)
 	applyGateVisual(runtime,&quot;Second&quot;)
 	showRocks(runtime)
@@ -13869,6 +14051,7 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
+	FarmEnergy.Release(p)
 	-- The profile retains this table for the final save after the farm is released.
 	runtime.Data.LastFarmSeenAt=workspace:GetServerTimeNow()
 	if runtime.LightsModel then runtime.LightsModel:Destroy() end
@@ -14089,8 +14272,12 @@ function Farms.Water(p,targetId)
 	-- Try on a copy first: a plot that cannot be watered must not cost energy or show a tired message.
 	local data=runtime.Data
 	if not CropClock.Water(table.clone(entry),now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier) then return end
-	if tooTired(p,cost) then return tiredMessage.Water end
+	if tooTired(p,cost) then
+		FarmEnergy.Blocked(p,&quot;Water&quot;)
+		return tiredMessage.Water
+	end
 	CropClock.Water(entry,now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier)
+	FarmEnergy.Farmed(p)
 	if cost&gt;0 then Sprint.SpendMining(p,cost) end
 	tool:SetAttribute(&quot;PourUntil&quot;,now+pourIn+pourHold+pourOut)
 	showWet(p,runtime,id,crop,entry)
@@ -14247,7 +14434,11 @@ function Farms.Plant(p,targetId)
 		if not Plots.Owns(data,index) then return &quot;Not enough space&quot; end
 	end
 	local cost=energyCost(runtime,&quot;Plant&quot;,crop,#footprint)
-	if tooTired(p,cost) then return tiredMessage.Plant end
+	if tooTired(p,cost) then
+		FarmEnergy.Blocked(p,&quot;Plant&quot;)
+		return tiredMessage.Plant
+	end
+	FarmEnergy.Farmed(p)
 	if cost&gt;0 then Sprint.SpendMining(p,cost) end
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
@@ -14402,7 +14593,11 @@ function Farms.Harvest(p,targetId)
 	-- Candy canes are a balance, not Bag items.
 	if not crop.Candy and space(p)&lt;yield then return &quot;Not enough space in bag&quot; end
 	local cost=energyCost(runtime,&quot;Harvest&quot;,crop)
-	if tooTired(p,cost) then return tiredMessage.Harvest end
+	if tooTired(p,cost) then
+		FarmEnergy.Blocked(p,&quot;Harvest&quot;)
+		return tiredMessage.Harvest
+	end
+	FarmEnergy.Farmed(p)
 	if cost&gt;0 then Sprint.SpendMining(p,cost) end
 	local previousTier,currentTier=recordHarvest(data,crop,p)
 	refreshGateTier(runtime,crop,previousTier,currentTier)
@@ -22131,7 +22326,7 @@ local function setup(player)
  if not player:GetAttribute(&quot;StarterGranted&quot;) then
   player.leaderstats.Cash.Value+=Config.FarmMode and Config.RebirthStartingCoins.Base or FarmCatalog.StartingCoins;player:SetAttribute(&quot;StarterGranted&quot;,true)
  end
- Farm.Bind(player,assigned[player],map)
+ Farm.Bind(player,assigned[player],map,isNew)
  cash.Changed:Connect(function()
   local paid=player:GetAttribute(&quot;FarmPaidCoins&quot;) or 0
   if paid&gt;cash.Value then player:SetAttribute(&quot;FarmPaidCoins&quot;,math.max(0,cash.Value)) end
@@ -30058,6 +30253,169 @@ while task.wait(.4) do
 		Trail.Render(folder,world,points)
 	end
 end
+</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmRestGuide</string><ProtectedString name="Source">local Players = game:GetService(&quot;Players&quot;)
+local RunService = game:GetService(&quot;RunService&quot;)
+local TweenService = game:GetService(&quot;TweenService&quot;)
+local player = Players.LocalPlayer
+
+local gold = Color3.fromRGB(255, 213, 130)
+local ink = Color3.fromRGB(29, 43, 35)
+local leaf = Color3.fromRGB(52, 74, 54)
+local cream = Color3.fromRGB(248, 239, 220)
+
+local gui = Instance.new(&quot;ScreenGui&quot;)
+gui.Name = &quot;FarmRestGuide&quot;
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 18
+gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+gui.Enabled = false
+gui.Parent = player:WaitForChild(&quot;PlayerGui&quot;)
+
+local canvas = Instance.new(&quot;Frame&quot;)
+canvas.Name = &quot;Canvas&quot;
+canvas.Size = UDim2.fromScale(1, 1)
+canvas.BackgroundTransparency = 1
+canvas.Parent = gui
+
+local function frame(parent, name, size, position, color, radius)
+	local object = Instance.new(&quot;Frame&quot;)
+	object.Name = name
+	object.Size = size
+	object.Position = position
+	object.BackgroundColor3 = color
+	object.BorderSizePixel = 0
+	object.Parent = parent
+	if radius then Instance.new(&quot;UICorner&quot;, object).CornerRadius = UDim.new(0, radius) end
+	return object
+end
+
+local function label(parent, name, text, size, position, font, textSize, color)
+	local object = Instance.new(&quot;TextLabel&quot;)
+	object.Name = name
+	object.Text = text
+	object.Size = size
+	object.Position = position
+	object.Font = font
+	object.TextSize = textSize
+	object.TextColor3 = color
+	object.BackgroundTransparency = 1
+	object.TextXAlignment = Enum.TextXAlignment.Left
+	object.Parent = parent
+	return object
+end
+
+local marker = frame(canvas, &quot;BenchPointer&quot;, UDim2.fromOffset(109, 30), UDim2.fromOffset(0, 0), ink, 15)
+marker.AnchorPoint = Vector2.new(.5, .5)
+local markerRim = Instance.new(&quot;UIStroke&quot;, marker)
+markerRim.Color = gold
+markerRim.Thickness = 1.5
+local arrow = frame(marker, &quot;Direction&quot;, UDim2.fromOffset(14, 14), UDim2.fromOffset(15, 15), ink)
+arrow.AnchorPoint = Vector2.new(.5, .5)
+arrow.BackgroundTransparency = 1
+local left = frame(arrow, &quot;Left&quot;, UDim2.fromOffset(9, 3), UDim2.fromOffset(0, 6), gold, 2)
+left.Rotation = 45
+local right = frame(arrow, &quot;Right&quot;, UDim2.fromOffset(9, 3), UDim2.fromOffset(5, 6), gold, 2)
+right.Rotation = -45
+label(marker, &quot;Destination&quot;, &quot;Rest bench&quot;, UDim2.new(1, -27, 1, 0), UDim2.fromOffset(26, 0), Enum.Font.GothamBold, 13, cream)
+
+local card = frame(canvas, &quot;LowEnergy&quot;, UDim2.new(1, -24, 0, 92), UDim2.new(.5, 0, 0, 12), ink, 17)
+card.AnchorPoint = Vector2.new(.5, 0)
+local limit = Instance.new(&quot;UISizeConstraint&quot;, card)
+limit.MaxSize = Vector2.new(382, 92)
+local rim = Instance.new(&quot;UIStroke&quot;, card)
+rim.Color = Color3.fromRGB(177, 151, 96)
+rim.Thickness = 1.5
+local gradient = Instance.new(&quot;UIGradient&quot;, card)
+gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(186, 209, 194))
+gradient.Rotation = 20
+
+local icon = frame(card, &quot;Battery&quot;, UDim2.fromOffset(42, 42), UDim2.fromOffset(13, 14), leaf, 12)
+local battery = frame(icon, &quot;Outline&quot;, UDim2.fromOffset(21, 13), UDim2.fromOffset(9, 14), leaf, 3)
+battery.BackgroundTransparency = 1
+local batteryRim = Instance.new(&quot;UIStroke&quot;, battery)
+batteryRim.Color = gold
+batteryRim.Thickness = 2
+frame(icon, &quot;Terminal&quot;, UDim2.fromOffset(3, 7), UDim2.fromOffset(32, 17), gold, 2)
+frame(battery, &quot;Remaining&quot;, UDim2.fromOffset(4, 7), UDim2.fromOffset(3, 3), gold, 2)
+
+label(card, &quot;Title&quot;, &quot;Low energy&quot;, UDim2.new(1, -114, 0, 24), UDim2.fromOffset(65, 12), Enum.Font.GothamBold, 20, gold)
+local message = label(card, &quot;Body&quot;, &quot;Take a seat on a bench to recover faster.&quot;, UDim2.new(1, -114, 0, 42), UDim2.fromOffset(65, 37), Enum.Font.GothamMedium, 15, cream)
+message.TextWrapped = true
+message.TextYAlignment = Enum.TextYAlignment.Top
+
+local dismiss = Instance.new(&quot;TextButton&quot;)
+dismiss.Name = &quot;Dismiss&quot;
+dismiss.AnchorPoint = Vector2.new(1, 0)
+dismiss.Position = UDim2.new(1, -7, 0, 7)
+dismiss.Size = UDim2.fromOffset(44, 44)
+dismiss.BackgroundColor3 = leaf
+dismiss.BorderSizePixel = 0
+dismiss.Font = Enum.Font.GothamMedium
+dismiss.Text = &quot;×&quot;
+dismiss.TextSize = 24
+dismiss.TextColor3 = cream
+dismiss.Parent = card
+Instance.new(&quot;UICorner&quot;, dismiss).CornerRadius = UDim.new(0, 11)
+
+local target, shownAt
+local opened, dismissed = false, false
+dismiss.Activated:Connect(function()
+	dismissed = true
+	gui.Enabled = false
+end)
+
+local function syncTarget()
+	target = player:GetAttribute(&quot;FarmRestTarget&quot;)
+	if typeof(target) ~= &quot;Vector3&quot; or dismissed then
+		gui.Enabled = false
+		return
+	end
+	if not opened then
+		opened = true
+		shownAt = os.clock()
+		card.Position = UDim2.new(.5, 0, 0, -12)
+		local animation = TweenService:Create(card, TweenInfo.new(.3, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			Position = UDim2.new(.5, 0, 0, 12),
+		})
+		animation.Completed:Once(function() animation:Destroy() end)
+		animation:Play()
+	end
+	gui.Enabled = true
+end
+
+RunService.RenderStepped:Connect(function()
+	local camera = workspace.CurrentCamera
+	if not gui.Enabled or not camera then return end
+	card.Visible = os.clock() - shownAt &lt; 12
+	local size = canvas.AbsoluteSize
+	if size.X &lt; 140 or size.Y &lt; 175 then marker.Visible = false; return end
+	marker.Visible = true
+	local worldPoint = target + Vector3.new(0, 4, 0)
+	local projected = camera:WorldToViewportPoint(worldPoint)
+	local screen = Vector2.new(projected.X, projected.Y) - canvas.AbsolutePosition
+	local top = card.Visible and 124 or 28
+	local halfWidth = 66
+	local bottom = size.Y - 67
+	local onScreen = projected.Z &gt; 0 and screen.X &gt;= halfWidth and screen.X &lt;= size.X - halfWidth
+		and screen.Y &gt;= top and screen.Y &lt;= bottom
+	local point = screen
+	local rotation = 0
+	if not onScreen then
+		local localPoint = camera.CFrame:PointToObjectSpace(worldPoint)
+		local direction = Vector2.new(localPoint.X, -localPoint.Y)
+		if localPoint.Z &gt; 0 then direction = Vector2.new(localPoint.X, math.abs(localPoint.Z) + math.abs(localPoint.Y)) end
+		if direction.Magnitude &lt; .01 then direction = Vector2.yAxis end
+		local center = Vector2.new(size.X / 2, (top + bottom) / 2)
+		local reach = math.min((size.X / 2 - halfWidth) / math.abs(direction.X), ((bottom - top) / 2) / math.abs(direction.Y))
+		point = center + direction * reach
+		rotation = math.deg(math.atan2(-direction.X, direction.Y))
+	end
+	marker.Position = UDim2.fromOffset(point.X, point.Y)
+	arrow.Rotation = rotation
+end)
+
+player:GetAttributeChangedSignal(&quot;FarmRestTarget&quot;):Connect(syncTarget)
+syncTarget()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmReturn</string><ProtectedString name="Source">-- A one-time, local welcome-back view of the server&apos;s arrival snapshot.
 local Players=game:GetService(&quot;Players&quot;)
 local Http=game:GetService(&quot;HttpService&quot;)

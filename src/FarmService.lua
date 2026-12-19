@@ -42,6 +42,7 @@ FarmView.Layout()
 local plotApi={Instance=Instance,Vector3=Vector3,CFrame=CFrame,Color3=Color3,Enum=Enum}
 local Http = game:GetService("HttpService")
 local FarmAnalytics=require(script.Parent.FarmAnalytics)
+local FarmEnergy=require(script.Parent.FarmEnergy)
 local Farms = {}
 local itemSpawnService
 for _,name in {"FarmHarvestFX","FarmHarvestNoticeEvent","FarmFarmerSale","FarmFarmerSalary","FarmFarmerDepleted","FarmWaterFX","FarmPlantFX","FarmCandyHarvest","FarmRockBreak"} do
@@ -822,7 +823,7 @@ function Farms.ForceItemSpawn()
 	return itemSpawnService:ForceSpawnAll()
 end
 
-function Farms.Bind(p,folder,map)
+function Farms.Bind(p,folder,map,isNew)
 	if not folder then return end
 	local previous=Codec.GetPrivateSection(p,"FarmSave")
 	local legacy=p:FindFirstChild("FarmSave")
@@ -882,6 +883,7 @@ function Farms.Bind(p,folder,map)
 	Codec.SetPrivateSection(p,"FarmSave",data)
 	active[p]=runtime
 	FarmAnalytics.Bind(p,data)
+	FarmEnergy.Bind(p,runtime,map,isNew)
 	applyGateVisual(runtime,"First")
 	applyGateVisual(runtime,"Second")
 	showRocks(runtime)
@@ -985,6 +987,7 @@ end
 function Farms.Release(p)
 	local runtime=active[p]
 	if not runtime then return end
+	FarmEnergy.Release(p)
 	-- The profile retains this table for the final save after the farm is released.
 	runtime.Data.LastFarmSeenAt=workspace:GetServerTimeNow()
 	if runtime.LightsModel then runtime.LightsModel:Destroy() end
@@ -1205,8 +1208,12 @@ function Farms.Water(p,targetId)
 	-- Try on a copy first: a plot that cannot be watered must not cost energy or show a tired message.
 	local data=runtime.Data
 	if not CropClock.Water(table.clone(entry),now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier) then return end
-	if tooTired(p,cost) then return tiredMessage.Water end
+	if tooTired(p,cost) then
+		FarmEnergy.Blocked(p,"Water")
+		return tiredMessage.Water
+	end
 	CropClock.Water(entry,now,key,cans,data.SantaSnowfallStartedAt,data.SantaSnowfallUntil,Config.SantaSnowfall.GrowthMultiplier)
+	FarmEnergy.Farmed(p)
 	if cost>0 then Sprint.SpendMining(p,cost) end
 	tool:SetAttribute("PourUntil",now+pourIn+pourHold+pourOut)
 	showWet(p,runtime,id,crop,entry)
@@ -1363,7 +1370,11 @@ function Farms.Plant(p,targetId)
 		if not Plots.Owns(data,index) then return "Not enough space" end
 	end
 	local cost=energyCost(runtime,"Plant",crop,#footprint)
-	if tooTired(p,cost) then return tiredMessage.Plant end
+	if tooTired(p,cost) then
+		FarmEnergy.Blocked(p,"Plant")
+		return tiredMessage.Plant
+	end
+	FarmEnergy.Farmed(p)
 	if cost>0 then Sprint.SpendMining(p,cost) end
 	stock.Value-=1
 	local now=workspace:GetServerTimeNow()
@@ -1518,7 +1529,11 @@ function Farms.Harvest(p,targetId)
 	-- Candy canes are a balance, not Bag items.
 	if not crop.Candy and space(p)<yield then return "Not enough space in bag" end
 	local cost=energyCost(runtime,"Harvest",crop)
-	if tooTired(p,cost) then return tiredMessage.Harvest end
+	if tooTired(p,cost) then
+		FarmEnergy.Blocked(p,"Harvest")
+		return tiredMessage.Harvest
+	end
+	FarmEnergy.Farmed(p)
 	if cost>0 then Sprint.SpendMining(p,cost) end
 	local previousTier,currentTier=recordHarvest(data,crop,p)
 	refreshGateTier(runtime,crop,previousTier,currentTier)

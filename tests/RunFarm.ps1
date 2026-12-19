@@ -34,6 +34,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farm return summary checks failed' }
     & .tools/lune/lune.exe run tests/FarmAnalytics.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farm tutorial funnel checks failed' }
+    & .tools/lune/lune.exe run tests/FarmEnergy.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farm energy tracking checks failed' }
     & .tools/luau/luau.exe tests/FarmWorkerQueue.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farmer scheduler queue tests failed' }
     & .tools/luau/luau.exe tests/FarmerUpgrades.luau
