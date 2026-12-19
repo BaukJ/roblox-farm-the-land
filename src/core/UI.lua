@@ -28,9 +28,10 @@ function UI.HUDLayout(viewport)
  -- Keep the quest button clear of the Roblox controls at the left edge.
  local questRight=narrow and 222 or math.max(240,viewport.X*.33-8)
  local energyLeft=questRight+8
+ local energyWidth=math.max(40,math.min(viewport.X*.38,viewport.X*.73+48-60-energyLeft-8))
  local layout={
   EnergyPosition=UDim2.fromOffset(energyLeft,narrow and 56 or 3),
-  EnergySize=narrow and UDim2.new(1,-energyLeft-12,0,25) or UDim2.new(.38,0,0,25),
+  EnergySize=narrow and UDim2.new(1,-energyLeft-12,0,25) or UDim2.fromOffset(energyWidth,25),
   CashPosition=UDim2.new(1,-12,0,narrow and 86 or 3),
   CashSize=narrow and UDim2.new(.52,-66,0,25) or UDim2.new(.27,-66,0,25),
   WarehousePosition=UDim2.new(1,-12,0,narrow and 114 or 31),
