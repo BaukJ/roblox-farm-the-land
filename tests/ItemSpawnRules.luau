@@ -16,6 +16,20 @@ assert(close(Rules.Delay(7200,.5),7200*math.log(2),1e-6))
 assert(Rules.Delay(7200,1)>7200*20)
 assert(Rules.Choose({"a","b","c"},1)=="a")
 assert(Rules.Choose({"a","b","c"},4)=="a")
+local weighted={SpawnPointId="test",Items={"a","b","c"},ItemWeights={b=2,c=.5},AverageSeconds=3600,Limit=2}
+assert(Rules.ValidPoint(weighted))
+for _,invalid in {{b=0},{b=-1},{b=math.huge},{b=0/0},{b="2"},{other=1}} do
+	local point=table.clone(weighted)
+	point.ItemWeights=invalid
+	assert(not Rules.ValidPoint(point))
+end
+assert(Rules.ChooseWeighted(weighted.Items,nil,.34)=="b","omitting weights keeps equal odds")
+assert(Rules.ChooseWeighted(weighted.Items,weighted.ItemWeights,0)=="a")
+assert(Rules.ChooseWeighted(weighted.Items,weighted.ItemWeights,1/3.5-1e-9)=="a")
+assert(Rules.ChooseWeighted(weighted.Items,weighted.ItemWeights,1/3.5)=="b")
+assert(Rules.ChooseWeighted(weighted.Items,weighted.ItemWeights,3/3.5-1e-9)=="b")
+assert(Rules.ChooseWeighted(weighted.Items,weighted.ItemWeights,3/3.5)=="c")
+assert(Rules.ChooseWeighted(weighted.Items,weighted.ItemWeights,1)=="c")
 assert(Rules.CanSpawn(0,2) and Rules.CanSpawn(1,2) and not Rules.CanSpawn(2,2))
 local offsetX,offsetZ=Rules.AreaOffset(16,12,2,4,1,0,.5)
 assert(close(offsetX,6.5,1e-9) and close(offsetZ,-3.5,1e-9),"item footprint and padding stay inside the spawn area")
