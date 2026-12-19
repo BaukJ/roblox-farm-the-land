@@ -55,6 +55,7 @@ local function actionFor(tool)
 end
 local FarmPlots=Config.FarmMode and require(remotes.FarmPlots)
 local FarmCatalog=Config.FarmMode and require(remotes.FarmCatalog)
+local FarmTutorial=Config.FarmMode and require(remotes.FarmTutorial)
 local plantAction={Title="Plant",Request="FarmPlant"}
 local harvestAction={Title="Harvest",Request="FarmHarvest"}
 local waterAction={Title="Water",Request="FarmWater"}
@@ -136,6 +137,23 @@ local function canPlantOnTile(tile,farm)
 		and not tile:GetAttribute("CropAnchor") and not FarmPlots.CropAnchor(tile,farm)
 		and not tile:GetAttribute("FarmRock")
 end
+local function farmTutorialState()
+	local phase=player:GetAttribute("FarmTutorialGoalPhase")
+	return {
+		Tutorial=player:GetAttribute("FarmTutorial") or FarmTutorial.Complete,
+		TutorialGoal=player:GetAttribute("FarmTutorialGoal"),
+		TutorialPlotPhase=phase,TutorialBarleyPhase=phase,
+		TutorialPlotGrain=player:GetAttribute("FarmTutorialPlotGrain"),
+	}
+end
+local function canHarvestForTutorial(state,tile,farm)
+	local anchor=FarmPlots.CropAnchor(tile,farm)
+	return anchor and FarmTutorial.CanHarvest(state,anchor:GetAttribute("FarmCropName"),anchor:GetAttribute("GrainPlanted"))
+end
+local function canPlantForTutorial(state,tool)
+	local crop,kind=FarmCatalog.Plantable(tool and tool:GetAttribute("FarmPlantable"))
+	return crop and FarmTutorial.CanPlant(state,kind,crop.Id,crop.Category=="Grains" and not crop.Candy)
+end
 local function farmAction(character,tool)
  local slot=player:GetAttribute("FarmSlot")
  local map=workspace:FindFirstChild(Config.WorldName)
@@ -143,18 +161,19 @@ local function farmAction(character,tool)
  local farm=slot and farms and farms:FindFirstChild(slot)
  local tile=FarmPlots.StandingTile(character,farm)
  if tile and tile:GetAttribute("FarmBuyable") then return buyPlotAction end
+ local tutorial=farmTutorialState()
  local now=workspace:GetServerTimeNow()
  local clearing=clearingAction(tool)
- if clearing and canClearCrop(tile,farm,clearing) then return clearing end
+ if clearing and tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and canClearCrop(tile,farm,clearing) then return clearing end
  if tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now) then return waterAction end
- if FarmPlots.HarvestReady(tile,farm,now) then return harvestAction end
+ if FarmPlots.HarvestReady(tile,farm,now) and canHarvestForTutorial(tutorial,tile,farm) then return harvestAction end
  -- Beside a rock whose squares are all bought: clear it for Gems.
 	local rock=clearableRock(character,farm)
  if rock then
   clearAction.Cost=rock:GetAttribute("FarmRockCost")
   return clearAction
  end
- if canPlantOnTile(tile,farm) and tool and tool:GetAttribute("FarmPlantable") then return plantAction end
+ if canPlantOnTile(tile,farm) and canPlantForTutorial(tutorial,tool) then return plantAction end
 end
 local function farmActionTarget(action,character,tool,plotId)
  if not FarmPlots then return false end
@@ -177,14 +196,17 @@ local function farmActionTarget(action,character,tool,plotId)
 	if plotId~=nil then tile=type(plotId)=="number" and farm and farm:FindFirstChild("Plot "..plotId)
 	else tile=FarmPlots.StandingTile(character,farm) end
 	if not tile then return false end
-	if action==macheteAction or action==axeAction then return canClearCrop(tile,farm,action) end
+	local tutorial=farmTutorialState()
+	if action==macheteAction or action==axeAction then
+		return tutorial.Tutorial==FarmTutorial.Complete and not tutorial.TutorialGoal and canClearCrop(tile,farm,action)
+	end
  local now=workspace:GetServerTimeNow()
- if action==harvestAction then return FarmPlots.HarvestReady(tile,farm,now) end
+ if action==harvestAction then return FarmPlots.HarvestReady(tile,farm,now) and canHarvestForTutorial(tutorial,tile,farm) end
  if action==waterAction then
   return tool and tool:GetAttribute("WateringCanTool") and FarmPlots.WaterTarget(tile,farm,now)~=nil
  end
  if action==plantAction then
-  return tool and tool:GetAttribute("FarmPlantable") and canPlantOnTile(tile,farm)
+  return canPlantOnTile(tile,farm) and canPlantForTutorial(tutorial,tool)
  end
 	if action==buyPlotAction then
 		return tile:GetAttribute("FarmBuyable")==true and (plotId==nil or FarmPlots.ActionTile(character,farm,plotId)~=nil)

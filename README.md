@@ -8,7 +8,7 @@ The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 (M
 
 After completing the tutorial, stand on grass sharing an edge with an owned plot to buy it. Finish buying one terrace to unlock the next. Ground-level expansion starts at 30 coins, the first raised terrace starts at 200 coins, and prices rise within and between terraces.
 
-A welcome card greets a new player once. The checklist guides players to buy and plant wheat, harvest it, collect coins, plant and harvest two wheat, collect again, plant two more and sell the two left over. A final coin collection funds the next crop. The Buy and Sell arrows lead to the coloured pads in front of the counters. Completing the Wheat tutorial also awards a Watering Can. The follow-up goals offer a first plot and a bag of Barley seeds in either order, with a 10-coin prize after each purchase.
+A welcome card greets a new player once. The checklist guides players to buy and plant wheat, harvest it, collect coins, plant and harvest two wheat, collect again, plant three Wheat and sell the one left over. A final coin collection funds the next crop. The Buy and Sell arrows lead to the coloured pads in front of the counters. Completing the Wheat tutorial also awards a Watering Can. The follow-up goals teach players to plant Barley and fill four plots in either order. Each completed goal awards 10 coins.
 
 Returning players see a welcome-back screen showing plants grown while away and plants ready to harvest, grouped by grains, bushes and trees.
 

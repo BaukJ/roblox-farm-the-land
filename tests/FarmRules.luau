@@ -72,12 +72,12 @@ assert(not Tutorial.Bought(data,"Barley") and Tutorial.Bought(data,"Wheat"))
 assert(not Tutorial.CoinReward(data) and not Tutorial.ClaimCoins(data),"no prize for buying")
 local first={Kind="Wheat"}
 Tutorial.Planted(data,"Seed",first)
-assert(Tutorial.Step(data)==Tutorial.Harvest and not Tutorial.CanPlant(data,"Seed"))
+assert(Tutorial.Step(data)==Tutorial.Harvest and not Tutorial.CanPlant(data,"Seed","Wheat"))
 Tutorial.Harvested(data,first)
 assert(Tutorial.Step(data)==Tutorial.CollectFirst and Tutorial.CoinReward(data)==10)
 assert(Tutorial.ClaimCoins(data)==10 and not Tutorial.ClaimCoins(data))
-assert(Tutorial.Step(data)==Tutorial.PlantTwo and not Tutorial.Sold(data,"Wheat",0,2))
-assert(Tutorial.CanPlant(data,"Produce") and not Tutorial.CanPlant(data,"Seed"))
+assert(Tutorial.Step(data)==Tutorial.PlantTwo and not Tutorial.Sold(data,"Wheat",2))
+assert(Tutorial.CanPlant(data,"Produce","Wheat") and not Tutorial.CanPlant(data,"Seed","Wheat"))
 local two={{Kind="Wheat"},{Kind="Wheat"}}
 Tutorial.Planted(data,"Produce",two[1])
 Tutorial.Harvested(data,two[1])
@@ -88,25 +88,46 @@ Tutorial.Planted(data,"Produce",two[2])
 assert(Tutorial.Step(data)==Tutorial.HarvestTwo)
 Tutorial.Harvested(data,two[2])
 assert(Tutorial.Step(data)==Tutorial.CollectTwo and Tutorial.ClaimCoins(data)==20)
-assert(Tutorial.Step(data)==Tutorial.Replant and Tutorial.CanPlant(data,"Produce"))
-for index=1,2 do
+assert(Tutorial.Step(data)==Tutorial.Replant and Tutorial.CanPlant(data,"Produce","Wheat"))
+for index=1,3 do
 	local crop={Kind="Wheat"}
 	Tutorial.Planted(data,"Produce",crop)
 	assert(crop.TutorialRound==nil,"replanted wheat is not a harvest round")
-	assert(Tutorial.Step(data)==(index<2 and Tutorial.Replant or Tutorial.Sell))
+	assert(Tutorial.Step(data)==(index<3 and Tutorial.Replant or Tutorial.Sell))
 end
-assert(not Tutorial.CanPlant(data,"Produce"))
-assert(not Tutorial.Sold(data,"Barley",0,2) and not Tutorial.Sold(data,"Wheat",1,1))
-assert(Tutorial.Progress(data)==1 and Tutorial.Sold(data,"Wheat",0,1))
-assert(Tutorial.Step(data)==Tutorial.CollectFinal and Tutorial.ClaimCoins(data)==20)
+assert(not Tutorial.CanPlant(data,"Produce","Wheat"))
+assert(not Tutorial.CanHarvest(data,"Wheat",true) and not Tutorial.Sold(data,"Barley",1))
+assert(Tutorial.Sold(data,"Wheat",1))
+assert(Tutorial.Step(data)==Tutorial.CollectFinal and Tutorial.ClaimCoins(data)==25)
 assert(Tutorial.Step(data)==Tutorial.Complete and Tutorial.RewardReady(data))
 assert(Tutorial.CompletionVisible(data) and not Tutorial.DismissCompletion(data),"completion waits for the prize")
-assert(not Tutorial.ClaimCoins(data) and not Tutorial.Sold(data,"Wheat",0,2))
+assert(not Tutorial.ClaimCoins(data) and not Tutorial.Sold(data,"Wheat",2))
 data.TutorialRewardClaimed=true
 assert(not Tutorial.RewardReady(data))
 data.TutorialRewardClaimed=true
 assert(Tutorial.DismissCompletion(data) and not Tutorial.CompletionVisible(data))
 assert(not Tutorial.DismissCompletion(data),"completion closes once")
+local function completeTutorialGoal(progress,goal)
+	assert(Tutorial.GoalPurchased(progress,goal,true) and Tutorial.GoalPhase(progress)=="Harvest")
+	assert(not Tutorial.CoinReward(progress) and not Tutorial.CanPlant(progress,"Produce","Wheat",true))
+	assert(Tutorial.CanHarvest(progress,"Wheat",true) and Tutorial.CanHarvest(progress,"Barley",true))
+	assert(not Tutorial.CanHarvest(progress,"Apple",false))
+	Tutorial.Restore(progress,0,0)
+	Tutorial.GoalHarvested(progress,goal=="Plot" and "Barley" or "Wheat")
+	assert(not Tutorial.CanHarvest(progress,"Wheat",true) and Tutorial.GoalPhase(progress)=="Plant")
+	if goal=="Plot" then
+		assert(Tutorial.CanPlant(progress,"Produce","Barley",true))
+		assert(not Tutorial.CanPlant(progress,"Produce","Wheat",true))
+		assert(not Tutorial.GoalPlanted(progress,"Barley",3,true))
+		assert(not Tutorial.CoinReward(progress))
+		assert(Tutorial.GoalPlanted(progress,"Barley",4,false))
+	else
+		assert(not Tutorial.CanPlant(progress,"Produce","Wheat",true))
+		assert(Tutorial.CanPlant(progress,"Seed","Barley",true))
+		assert(Tutorial.GoalPlanted(progress,"Barley",3,false))
+	end
+end
+
 for _,firstGoal in {"Plot","Barley"} do
 	local nextGoal=firstGoal=="Plot" and "Barley" or "Plot"
 	local price={Plot=30,Barley=40}
@@ -114,11 +135,10 @@ for _,firstGoal in {"Plot","Barley"} do
 		TutorialCompletionPending=true,TutorialRewardClaimed=true}
 	assert(not Tutorial.SelectGoal(progress,{}) and not Tutorial.SelectGoal(progress,"Wheat"))
 	assert(Tutorial.SelectGoal(progress,firstGoal) and not Tutorial.CompletionVisible(progress))
-	assert(not Tutorial.CompleteGoal(progress,nextGoal) and not Tutorial.CoinReward(progress))
+	assert(not Tutorial.GoalPurchased(progress,nextGoal,true) and not Tutorial.CoinReward(progress))
 	assert(Tutorial.CancelGoal(progress) and Tutorial.CompletionVisible(progress))
 	assert(Tutorial.SelectGoal(progress,firstGoal))
-	Tutorial.Restore(progress,0,0)
-	assert(Tutorial.CompleteGoal(progress,firstGoal) and not Tutorial.CompleteGoal(progress,firstGoal))
+	completeTutorialGoal(progress,firstGoal)
 	Tutorial.Restore(progress,0,0)
 	assert(Tutorial.CompletionVisible(progress) and not Tutorial.DismissCompletion(progress))
 	assert(not Tutorial.SelectGoal(progress,nextGoal) and Tutorial.CoinReward(progress)==10)
@@ -127,9 +147,17 @@ for _,firstGoal in {"Plot","Barley"} do
 	local finished=table.clone(progress)
 	assert(Tutorial.DismissCompletion(finished) and not Tutorial.SelectGoal(finished,nextGoal))
 	assert(not Tutorial.SelectGoal(progress,firstGoal) and Tutorial.SelectGoal(progress,nextGoal))
-	assert(Tutorial.CompleteGoal(progress,nextGoal) and Tutorial.ClaimCoins(progress)==10)
+	completeTutorialGoal(progress,nextGoal)
+	assert(Tutorial.ClaimCoins(progress)==10)
 	assert(not Tutorial.SelectGoal(progress,nextGoal) and Tutorial.DismissCompletion(progress))
 end
+
+local oldWheat={Tutorial=Tutorial.Sell,TutorialVersion=4,Crops={{Kind="Wheat"},{Kind="Wheat"}}}
+Tutorial.Restore(oldWheat,0,2)
+assert(oldWheat.Tutorial==Tutorial.Replant and oldWheat.TutorialPlanted==2)
+local oldPrize={Tutorial=Tutorial.CollectFinal,TutorialVersion=4}
+Tutorial.Restore(oldPrize,0,0)
+assert(Tutorial.ClaimCoins(oldPrize)==20,"v4 sales retain their earned final reward")
 local legacyComplete={Tutorial=5,Crops={}}
 Tutorial.Restore(legacyComplete,0,0)
 assert(Tutorial.Step(legacyComplete)==Tutorial.Complete and not Tutorial.RewardReady(legacyComplete))
@@ -148,7 +176,7 @@ assert(Tutorial.Step(earlyLegacy)==Tutorial.CollectTwo,"early legacy harvest sta
 for old,expected in {[1]=1,[7]=Tutorial.Replant,[8]=Tutorial.Sell,[9]=Tutorial.Complete} do
 	local saved={Tutorial=old,TutorialVersion=2,TutorialPlanted=1,TutorialHarvested=0,Crops={},TutorialRewardClaimed=old==9}
 	Tutorial.Restore(saved,0,0)
-	assert(saved.Tutorial==expected and saved.TutorialVersion==4,"version 2 step "..old)
+	assert(saved.Tutorial==expected and saved.TutorialVersion==Tutorial.Version,"version 2 step "..old)
 end
 assert(Tutorial.Replant==8 and Tutorial.Sell==9 and Tutorial.Complete==11)
 local skipped={Tutorial=1,TutorialSkipped=true,Crops={}}

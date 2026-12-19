@@ -43,7 +43,7 @@ Analytics.SyncTutorial(player,data)
 assert(#events==6 and data.OnboardingStep==6)
 failAt=nil
 Analytics.Bind(player,data)
-assert(#events==12 and events[7].Label=="Collected first coins" and events[12].Label=="Sold two Wheat")
+assert(#events==12 and events[7].Label=="Collected first coins" and events[12].Label=="Sold leftover Wheat")
 data.Tutorial=Tutorial.Complete
 Analytics.SyncTutorial(player,data)
 assert(#events==15 and events[13].Label=="Collected final coins")

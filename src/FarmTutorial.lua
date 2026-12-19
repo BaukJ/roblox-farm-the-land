@@ -1,15 +1,16 @@
 local Tutorial={
 	Buy=1,Plant=2,Harvest=3,CollectFirst=4,PlantTwo=5,HarvestTwo=6,
 	CollectTwo=7,Replant=8,Sell=9,CollectFinal=10,Complete=11,
-	Version=4,
+	Version=5,
 }
-local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=20}
+local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=25}
 local goals={Barley="TutorialBarleyDone",Plot="TutorialPlotDone"}
+local phases={Barley="TutorialBarleyPhase",Plot="TutorialPlotPhase"}
 local goalReward=10
 
 -- Convert older tutorial steps without removing crops or replaying completed rewards.
 function Tutorial.Restore(data,seeds,wheat)
-	if data.TutorialVersion~=Tutorial.Version then
+	if data.TutorialVersion~=Tutorial.Version and data.TutorialVersion~=4 then
 		local version=data.TutorialVersion
 		local old=math.floor(tonumber(data.Tutorial) or 1)
 		if version~=2 and version~=3 then
@@ -50,6 +51,19 @@ function Tutorial.Restore(data,seeds,wheat)
 				crop.TutorialRound=crop.TutorialRound==4 and Tutorial.PlantTwo or nil
 			end
 		end
+	end
+	if data.TutorialVersion~=Tutorial.Version then
+		if data.Tutorial==Tutorial.CollectFinal then data.TutorialOldFinal=true end
+		if data.Tutorial==Tutorial.Sell then
+			local planted=0
+			for _,entry in data.Crops or {} do
+				if type(entry)=="table" and entry.Kind=="Wheat" then planted+=1 end
+			end
+			if planted<3 and planted+wheat>=3 then
+				data.Tutorial=Tutorial.Replant
+				data.TutorialPlanted=planted
+			end
+		end
 		data.TutorialVersion=Tutorial.Version
 	end
 	data.Tutorial=math.clamp(math.floor(tonumber(data.Tutorial) or 1),1,Tutorial.Complete)
@@ -84,10 +98,32 @@ function Tutorial.Bought(data,id)
 	data.Tutorial=Tutorial.Plant
 	return true
 end
-function Tutorial.CanPlant(data,kind)
+function Tutorial.GoalPhase(data,goal)
+	local field=phases[goal or data.TutorialGoal]
+	return field and (data[field] or "Buy")
+end
+
+function Tutorial.CanBuy(data,id)
+	if data.TutorialGoal then return data.TutorialGoal=="Barley" and id=="Barley" and Tutorial.GoalPhase(data)=="Buy" end
 	local step=Tutorial.Step(data)
-	return step==Tutorial.Buy or step==Tutorial.Plant or step==Tutorial.Complete
-		or (step==Tutorial.PlantTwo or step==Tutorial.Replant) and kind=="Produce"
+	return step==Tutorial.Complete or step==Tutorial.Buy and id=="Wheat"
+end
+
+function Tutorial.CanPlant(data,kind,id,grain)
+	if data.TutorialGoal then
+		if Tutorial.GoalPhase(data)~="Plant" then return false end
+		if data.TutorialGoal=="Plot" then return grain and kind=="Produce" and id==data.TutorialPlotGrain end
+		return id=="Barley"
+	end
+	local step=Tutorial.Step(data)
+	return step==Tutorial.Complete or id=="Wheat" and (step==Tutorial.Plant and kind=="Seed"
+		or (step==Tutorial.PlantTwo or step==Tutorial.Replant) and kind=="Produce")
+end
+
+function Tutorial.CanHarvest(data,id,grain)
+	if data.TutorialGoal then return grain and Tutorial.GoalPhase(data)=="Harvest" end
+	local step=Tutorial.Step(data)
+	return step==Tutorial.Complete or id=="Wheat" and (step==Tutorial.Harvest or step==Tutorial.PlantTwo or step==Tutorial.HarvestTwo)
 end
 function Tutorial.Planted(data,kind,entry)
 	if entry.Kind~="Wheat" then return end
@@ -97,7 +133,7 @@ function Tutorial.Planted(data,kind,entry)
 	elseif (step==Tutorial.PlantTwo or step==Tutorial.Replant) and kind=="Produce" then
 		if step==Tutorial.PlantTwo then entry.TutorialRound=Tutorial.PlantTwo end
 		data.TutorialPlanted+=1
-		if data.TutorialPlanted==2 then
+		if data.TutorialPlanted==(step==Tutorial.Replant and 3 or 2) then
 			data.Tutorial=step==Tutorial.PlantTwo and Tutorial.HarvestTwo or Tutorial.Sell
 			data.TutorialPlanted=0
 		end
@@ -116,16 +152,17 @@ function Tutorial.Harvested(data,entry)
 		end
 	end
 end
-function Tutorial.Sold(data,id,remaining,amount)
+function Tutorial.Sold(data,id,amount)
 	if id~="Wheat" or Tutorial.Step(data)~=Tutorial.Sell then return false end
-	data.TutorialSold=math.min(2,(data.TutorialSold or 0)+(amount or 0))
-	if data.TutorialSold<2 then return false end
+	if not amount or amount<1 then return false end
 	data.Tutorial=Tutorial.CollectFinal
 	data.TutorialCompletionPending=true
 	return true
 end
 function Tutorial.CoinReward(data)
-	return rewards[Tutorial.Step(data)] or (data.TutorialGoalPrize and goalReward)
+	local step=Tutorial.Step(data)
+	if step==Tutorial.CollectFinal and data.TutorialOldFinal then return 20 end
+	return rewards[step] or (data.TutorialGoalPrize and goalReward)
 end
 function Tutorial.ClaimCoins(data)
 	if data.TutorialGoalPrize then
@@ -134,10 +171,11 @@ function Tutorial.ClaimCoins(data)
 		return goalReward
 	end
 	local step=Tutorial.Step(data)
-	local amount=rewards[step]
+	local amount=Tutorial.CoinReward(data)
 	if not amount then return nil end
 	data.Tutorial=step==Tutorial.CollectFirst and Tutorial.PlantTwo
 		or step==Tutorial.CollectTwo and Tutorial.Replant or Tutorial.Complete
+	data.TutorialOldFinal=nil
 	return amount
 end
 function Tutorial.RewardReady(data)
@@ -165,9 +203,32 @@ function Tutorial.CancelGoal(data)
 	return true
 end
 
-function Tutorial.CompleteGoal(data,goal)
-	if data.TutorialGoal~=goal then return false end
+function Tutorial.GoalPurchased(data,goal,needsHarvest)
+	if data.TutorialGoal~=goal or Tutorial.GoalPhase(data)~="Buy" then return false end
+	data[phases[goal]]=needsHarvest and "Harvest" or "Plant"
+	return true
+end
+
+function Tutorial.GoalHarvested(data,id)
+	if Tutorial.GoalPhase(data)~="Harvest" then return end
+	if data.TutorialGoal=="Plot" then data.TutorialPlotGrain=id end
+	data[phases[data.TutorialGoal]]="Plant"
+end
+
+function Tutorial.GoalPlanted(data,id,plantedGrains,grainInBag)
+	local goal=data.TutorialGoal
+	if Tutorial.GoalPhase(data)~="Plant" then return false end
+	if goal=="Plot" and plantedGrains<4 then
+		if not grainInBag then
+			data[phases.Plot]="Harvest"
+			data.TutorialPlotGrain=nil
+		end
+		return false
+	end
+	if goal=="Barley" and id~="Barley" then return false end
 	data.TutorialGoal=nil
+	data[phases[goal]]=nil
+	if goal=="Plot" then data.TutorialPlotGrain=nil end
 	data.TutorialGoalPrize=goal
 	return true
 end

@@ -199,7 +199,7 @@ local function updateTutorialNotice()
 	if previousTutorialStep and step>previousTutorialStep then
 		local nextStep=Config.ChecklistSteps[step]
 		local message
-		if step==Tutorial.Complete then message="Tutorial complete!"
+		if step==Tutorial.Complete then message="Wheat tutorial complete!"
 		elseif not Tutorial.CoinReward({Tutorial=step}) and nextStep then message="Next: "..nextStep.Text end
 		if message then
 			task.spawn(function()
@@ -655,7 +655,7 @@ completion=TutorialCard.Create(player.PlayerGui,"FarmTutorialComplete",function(
 		Shared.ShopRequest:FireServer("FarmTutorialDismiss")
 	end
 end,nil,"Finish")
-completion.Title.Text="Tutorial complete!"
+completion.Title.Text="Wheat tutorial complete!"
 completion.Title.Font=Enum.Font.GothamBold
 completion.Title.TextColor3=Color3.fromRGB(255,222,151)
 completion.Message.Visible=false
@@ -761,12 +761,15 @@ local function updateCompletion()
 	local plotPrice=player:GetAttribute("FarmPlotPrice")
 	local barleyDone=player:GetAttribute("FarmTutorialBarleyDone")
 	local plotDone=player:GetAttribute("FarmTutorialPlotDone")
+	completion.Title.Text=barleyDone and plotDone and "Tutorial complete!" or "Wheat tutorial complete!"
+	local resumedBarley=player:GetAttribute("FarmTutorialBarleyPhase")~="Buy"
+	local resumedPlot=player:GetAttribute("FarmTutorialPlotPhase")~="Buy"
 	barleyGoal.Visible=ready and not reward and not barleyDone
-	plotGoal.Visible=ready and not reward and plotPrice~=nil and not plotDone
+	plotGoal.Visible=ready and not reward and (plotPrice~=nil or resumedPlot) and not plotDone
 	barleyGoal.Position=UDim2.fromOffset(plotGoal.Visible and 24 or 130,273)
 	plotGoal.Position=UDim2.fromOffset(barleyGoal.Visible and 236 or 130,273)
-	barleyGoal.Text="Buy Barley\n"..Catalog.FormatCoins(barleyPrice()).." coins"
-	plotGoal.Text=plotPrice and "Expand your farm\n"..Catalog.FormatCoins(plotPrice).." coins" or ""
+	barleyGoal.Text=resumedBarley and "Continue with Barley" or "Grow Barley\n"..Catalog.FormatCoins(barleyPrice()).." coins"
+	plotGoal.Text=resumedPlot and "Continue expanding" or (plotPrice and "Expand your farm\n"..Catalog.FormatCoins(plotPrice).." coins" or "")
 	note.Text=(barleyGoal.Visible or plotGoal.Visible) and "Choose your next goal" or (reward and bagFull() and "Free one Bag space for your Watering Can." or "")
 	claimButton.Text=reward and (bagFull() and "Make room" or "Claim Watering Can") or "Finish"
 	claimButton.Active=ready
@@ -853,7 +856,7 @@ player:GetAttributeChangedSignal("FarmTutorialCoinSequence"):Connect(function()
 	coinSequence=current
 end)
 
-local function tutorialPlot(own,step,position)
+local function tutorialPlot(own,step,position,anyGrain)
 	local harvesting=step==Tutorial.Harvest or step==Tutorial.HarvestTwo
 	local now=workspace:GetServerTimeNow()
 	local best,bestReady,bestDistance
@@ -861,7 +864,12 @@ local function tutorialPlot(own,step,position)
 		if not tile:IsA("BasePart") or not tile:GetAttribute("FarmOwned") or tile:GetAttribute("FarmRock") then continue end
 		local readyAt=tile:GetAttribute("HarvestReadyAt")
 		if harvesting then
-			if not readyAt or tile:GetAttribute("FarmCropName")~="Wheat" then continue end
+			if not readyAt then continue end
+			if anyGrain then
+				if not tile:GetAttribute("GrainPlanted") then continue end
+			elseif tile:GetAttribute("FarmCropName")~="Wheat" then
+				continue
+			end
 		elseif tile:GetAttribute("PlantOccupied") then
 			continue
 		end
@@ -909,8 +917,17 @@ local function nextGoal(own,root)
 	local visible=chosenGoal~=nil and not blocked()
 	goalGui.Enabled=visible
 	if chosenGoal then
+		local phase=player:GetAttribute("FarmTutorialGoalPhase")
 		local cash=player.leaderstats.Cash.Value
-		if chosenGoal=="Plot" then
+		if phase=="Harvest" then
+			goalText.Text=chosenGoal=="Plot" and "Harvest a grain to replant it" or "Harvest a grain to make room for Barley"
+			if visible and own and root then goal=tutorialPlot(own,Tutorial.Harvest,root.Position,true) end
+		elseif phase=="Plant" then
+			local grains=player:GetAttribute("FarmTutorialGrains") or 0
+			local crop=Catalog.Crops[player:GetAttribute("FarmTutorialPlotGrain")]
+			goalText.Text=chosenGoal=="Plot" and ("Replant "..(crop and crop.Produce or "grain").." · "..grains.."/4 growing") or "Equip and plant Barley"
+			if visible and own and root then goal=tutorialPlot(own,Tutorial.Plant,root.Position) end
+		elseif chosenGoal=="Plot" then
 			local price=player:GetAttribute("FarmPlotPrice")
 			if not price then
 				goalText.Text="All plots owned"

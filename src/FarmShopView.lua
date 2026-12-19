@@ -835,6 +835,12 @@ end
 function View.Sell(context,id)
 	local player=context.Player
 	local bag=player.FarmBag
+	local tutorialSale=player:GetAttribute("FarmTutorial")==Tutorial.Sell
+	local function saleCount(cropId)
+		local count=bag["Produce:"..cropId].Value
+		if tutorialSale then return cropId=="Wheat" and math.min(count,1) or 0 end
+		return count
+	end
 	local globalRank=player:GetAttribute(Catalog.GlobalSaleAttribute) or 0
 	local function quote(crop,count)
 		local base=rate(player,crop)
@@ -862,8 +868,7 @@ function View.Sell(context,id)
 	end
 	if id then
 		local crop=Catalog.Crops[id]
-		local stock=bag["Produce:"..id]
-		amount=stock.Value
+		amount=saleCount(id)
 		local row=UI.Row(context.Body,174)
 		row.Name="SaleQuantity"
 		row.BackgroundTransparency=1
@@ -876,11 +881,11 @@ function View.Sell(context,id)
 		local button=UI.Button(context.Footer,"",UDim2.new(.68,-6,0,44),UDim2.new(.32,6,0,26),commit)
 		button.Name="SellQuantity"
 		UI.Button(context.Footer,"Close",UDim2.new(.32,-6,0,44),UDim2.fromOffset(0,26),function() context.Navigate(nil) end)
-		UI.Slider(controls,function() return 0,stock.Value,amount end,function(n)
+		UI.Slider(controls,function() return 0,saleCount(id),amount end,function(n)
 			amount=n
 			local each
 			each,total=quote(crop,n)
-			label.Text=n.." / "..stock.Value.."  •  "..each.." each"
+			label.Text=n.." / "..saleCount(id).."  •  "..each.." each"
 			button.Text="Sell "..n.."  •  "..coins(total)
 			button.BackgroundColor3=n>0 and UI.Colors.Accent or UI.Colors.Row
 			refreshHint()
@@ -889,7 +894,7 @@ function View.Sell(context,id)
 		local grid=context.Grid(156)
 		for _,category in Catalog.Categories do
 			for _,crop in Catalog.Order[category] do
-				local n=bag["Produce:"..crop.Id].Value
+				local n=saleCount(crop.Id)
 				if n<1 then continue end
 				local each,subtotal=quote(crop,n)
 				amount+=n
@@ -902,7 +907,8 @@ function View.Sell(context,id)
 		if amount==0 then
 			UI.Text(UI.Row(context.Body,52),"No crops in your Bag to sell.",UDim2.fromScale(1,1),nil,14)
 		end
-		local button=UI.Button(context.Footer,context.Touch and "Sell All" or "Sell All [E]",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
+		local caption=tutorialSale and "Sell wheat" or "Sell All"
+		local button=UI.Button(context.Footer,context.Touch and caption or caption.." [E]",UDim2.new(1,0,0,44),UDim2.fromOffset(0,26),commit)
 		button.Name="SellButton"
 		button.BackgroundColor3=amount>0 and UI.Colors.Accent or UI.Colors.Row
 		UI.TutorialGlow(button,amount>0 and context.Player:GetAttribute("FarmTutorial")==Tutorial.Sell)

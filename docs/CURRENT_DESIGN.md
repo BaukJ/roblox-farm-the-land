@@ -4,9 +4,9 @@ Returning players see a welcome-back screen with a count of plants that finished
 
 ## Farm onboarding and Jingles (18 December 2026)
 
-Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Plant two Wheat again, sell the two remaining Wheat and collect 20 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 10 coins from selling and 50 in Wheat tutorial prizes leave 60 coins for the follow-up goals. The final collection also awards a Watering Can, or offers a claim after making Bag space. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.
+Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Replant three Wheat, sell the one left over and collect 25 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 5 coins from selling and 55 in Wheat tutorial prizes leave 60 coins for the follow-up goals. The final collection also awards a Watering Can, or offers a claim after making Bag space. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.
 
-The illustrated completion card sits behind the final Wheat coin reward. After collecting the coins and receiving the Watering Can, players can finish or choose Buy Barley or Expand your farm. Buy Barley guides players to the grain seeds at Buy. Expand your farm points to the rightmost purchasable plot without a rock, as viewed from the farm entrance. Either successful purchase opens a congratulations card with 10 coins. Collecting the prize returns to Finish and the remaining goal. The prize makes the other purchase affordable in either order. After both prizes, only Finish remains. The selected goal and pending prize survive rejoining. Closing the guidance returns to the goal choices.
+The illustrated completion card sits behind the final Wheat coin reward. After collecting the coins and receiving the Watering Can, players can finish or choose Grow Barley or Expand your farm. Grow Barley leads to the Buy stall, then asks the player to harvest one grain if all plots are full and plant Barley in a free plot. Expand your farm points to the rightmost purchasable plot without a rock, as viewed from the entrance. After buying it, harvest any planted grain and plant until four grains are growing. Each planting milestone opens a congratulations card with 10 coins. Collecting the prize returns to Finish and the remaining goal. The prize makes the other purchase affordable in either order. After both prizes, only Finish remains. The selected goal, phase and pending prize survive rejoining. Closing the guidance returns to the goal choices and lets players resume a purchase already in progress.
 
 Jingles stands beside the market leaderboard during the snow season.
 
@@ -553,6 +553,8 @@ Each of the eight farm silos is a world item spawn point. Each independently has
 ## First purchase equipping
 
 Buying a seed, watering can, clearing tool or usable supply equips it when the player has none of that item left. Buying more of an item already carried leaves the held tool alone. Once the last copy or use is spent, buying it again equips it again. Produce that cannot be planted stays in the bag.
+
+The Buy stall opens with one row of Grains, Bushes and Trees cards. Each category opens its scrolling crop list, with Buy at the top to return to the cards.
 
 ### Harvest movement
 

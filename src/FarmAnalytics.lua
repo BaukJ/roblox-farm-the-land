@@ -29,8 +29,8 @@ local tutorialStages={
 	{Name="Planted two Wheat",After=Tutorial.HarvestTwo},
 	{Name="Harvested two Wheat",After=Tutorial.CollectTwo},
 	{Name="Collected second coins",After=Tutorial.Replant},
-	{Name="Replanted two Wheat",After=Tutorial.Sell},
-	{Name="Sold two Wheat",After=Tutorial.CollectFinal},
+	{Name="Replanted three Wheat",After=Tutorial.Sell},
+	{Name="Sold leftover Wheat",After=Tutorial.CollectFinal},
 	{Name="Collected final coins",After=Tutorial.Complete},
 }
 local followups={
@@ -88,14 +88,14 @@ end
 
 function Service.SyncTutorial(player,data)
 	local flags=data.OnboardingFlags
-	if not allowed(player) or flags.FarmTutorialV4~=true or data.TutorialSkipped then return end
+	if not allowed(player) or flags.FarmTutorialV5~=true or data.TutorialSkipped then return end
 	-- A successful purchase or planting also proves the player reached its location.
 	if data.Tutorial>=Tutorial.Plant then flags.BuyShopOpened=true end
 	if data.Tutorial>=Tutorial.Harvest then flags.FieldEntered=true end
 	for index=data.OnboardingStep+1,#tutorialStages do
 		local stage=tutorialStages[index]
 		if stage.Flag and flags[stage.Flag]~=true or stage.After and data.Tutorial<stage.After then break end
-		if not pcall(Analytics.LogFunnelStepEvent,Analytics,player,"FarmTutorialV4",nil,index,stage.Name) then break end
+		if not pcall(Analytics.LogFunnelStepEvent,Analytics,player,"FarmTutorialV5",nil,index,stage.Name) then break end
 		data.OnboardingStep=index
 	end
 	if data.Tutorial==Tutorial.Complete then syncFollowups(player,flags) end
@@ -103,7 +103,7 @@ end
 
 function Service.MarkTutorialCheckpoint(player,data,flag)
 	local flags=data.OnboardingFlags
-	if not allowed(player) or flags.FarmTutorialV4~=true or data.TutorialSkipped or flags[flag]==true then return false end
+	if not allowed(player) or flags.FarmTutorialV5~=true or data.TutorialSkipped or flags[flag]==true then return false end
 	if followups[flag] and data.Tutorial~=Tutorial.Complete then return false end
 	flags[flag]=true
 	Service.SyncTutorial(player,data)
@@ -177,8 +177,8 @@ function Service.Bind(player,data)
 	if not allowed(player) then return end
 	local flags=data.OnboardingFlags
 	-- Start a fresh cohort without reporting earlier tutorial conversions again.
-	if flags.FarmTutorialV4==nil and flags.Joined~=true and not data.WelcomeSeen and not data.TutorialSkipped and data.Tutorial==Tutorial.Buy then
-		flags.FarmTutorialV4=true
+	if flags.FarmTutorialV5==nil and flags.FarmTutorialV4~=true and flags.Joined~=true and not data.WelcomeSeen and not data.TutorialSkipped and data.Tutorial==Tutorial.Buy then
+		flags.FarmTutorialV5=true
 		data.OnboardingStep=0
 	end
 	Service.SyncTutorial(player,data)
