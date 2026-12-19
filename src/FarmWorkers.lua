@@ -2,6 +2,7 @@ local Shared=game.ReplicatedStorage.Mining
 local Catalog=require(Shared.FarmerCatalog)
 local Plots=require(Shared.FarmPlots)
 local Journey=require(Shared.FarmerJourney)
+local Routes=require(script.Parent.FarmWorkerRoutes)
 local Config=require(Shared.Config)
 local HttpService=game:GetService("HttpService")
 local groundProbe=2.2
@@ -226,6 +227,17 @@ end
 
 local function startRoute(runtime,worker,id,stop,target,now)
 	if worker.Stop=="Plot" and stop=="Plot" and worker.LastPlot then
+		local direct=Routes.Between(Plots.Tiles,worker.LastPlot,target,Plots.Index)
+		if direct and #direct>0 then
+			local route={}
+			for _,plotId in direct do table.insert(route,Visual.Position(runtime,plotId)) end
+			worker.Route=route;worker.Index=1;worker.RouteOrigin=worker.Position
+			worker.RouteOriginStop="Plot";worker.RouteHistory={worker.Position}
+			worker.FarmPathStart=1;worker.Destination=stop;worker.Target=target
+			worker.ReturningToPool=nil;worker.RouteRejected=nil
+			beginJourney(runtime,worker,id,now)
+			return
+		end
 		local old,new=farmPath(runtime,worker.LastPlot),farmPath(runtime,target)
 		local common=0
 		for i=1,math.min(#old,#new) do

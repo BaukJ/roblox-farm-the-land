@@ -2120,15 +2120,24 @@ farmerSell=function(runtime,farmerId)
 	data.FarmerSales[farmerId]=nil
 	local p=runtime.Owner
 	local saveCandy=false
+	local items,byCrop={},{}
+	local totalCoins,totalCandy=0,0
 	for _,load in loads do
 		local crop=Catalog.Crops[load.Crop]
 		if not crop then continue end
 		local count=load.Count
+		if count>0 and not crop.Candy then
+			if not byCrop[load.Crop] then
+				byCrop[load.Crop]={Id=load.Crop,Count=0}
+				table.insert(items,byCrop[load.Crop])
+			end
+			byCrop[load.Crop].Count+=count
+		end
 		if crop.Candy then
 			local previousTier,currentTier=recordCandyCanes(data,crop,count)
 			refreshSnowGateTier(runtime,previousTier,currentTier)
 			p:SetAttribute("CandyCanes",math.min(1e15,(p:GetAttribute("CandyCanes") or 0)+count))
-			farmerSale:FireClient(p,crop.Id,count,count,"Candy")
+			totalCandy+=count
 			saveCandy=true
 		else
 			local unitPrice
@@ -2138,13 +2147,19 @@ farmerSell=function(runtime,farmerId)
 				unitPrice*=gateMultiplier(data,crop,"Sell")
 			end
 			local coins=count*unitPrice
+			totalCoins+=coins
 			p.leaderstats.Cash.Value+=coins
 			data.RebirthEarned+=coins
 			data.AllTimeEarned+=coins
 			p:SetAttribute("QuestSold",(p:GetAttribute("QuestSold") or 0)+count)
-			farmerSale:FireClient(p,crop.Id,count,coins)
 		end
 	end
+	for _,item in items do
+		local singular,plural=harvestNames(Catalog.Crops[item.Id])
+		item.Name=item.Count==1 and singular or plural
+	end
+	if #items>0 then farmerSale:FireClient(p,items,totalCoins,totalCandy) end
+	if #items==0 and totalCandy>0 then farmerSale:FireClient(p,items,totalCoins,totalCandy) end
 	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
 	setState(p,runtime)
 	if saveCandy then task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end) end

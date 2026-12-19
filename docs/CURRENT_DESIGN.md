@@ -495,7 +495,7 @@ Run speed can be limited from 25% to 100% in 5% steps. It defaults to 100%, cann
 
 Each hired farmer costs one fifth of their tier's base hire price every five online minutes. The Farmers shop shows capacity, the next salary countdown, each hire's added salary, speed and harvest bag size. The Farmers section of the Rebirth Shop starts with farmer slots, followed by each farmer type. Each type has separate permanent salary and purchase reductions of 5% per rank up to 50%, and four harvest bag upgrades up to five harvests. Farmer Feed sale and crop-depletion notices stay for 10 seconds, and salary notices stay for 30 seconds. If the player cannot cover the full salary, no coins are taken and workers stop until it is affordable. No wages accrue offline.
 
-Farmers with larger bags collect the nearest ready assigned crop after harvesting, until their bag is full or no ready crop remains. They then sell the entire bag without checking the queue again on the way. The sack grows deeper with each harvest.
+Farmers with larger bags collect the nearest ready assigned crop after harvesting, until their bag is full or no ready crop remains. They walk between crops across the field where the terrain permits. They then sell the entire bag without checking the queue again on the way. The sack grows deeper with each harvest. Farmer Feed shows one line per sale, combining crop counts and the total coins for that farmer.
 
 Jingles sells Small Christmas Lights for 500 candy canes and Large Christmas Lights for 1,000. They activate immediately for ten minutes, appear in Boosts and never enter the Bag. Only one set can be active. Small lights increase farmer walking speed by 20% and large lights by 50%. Solid candy-cane posts and glowing coloured bulbs line both sides of the path between the gates on the owner's farm.
 
@@ -505,7 +505,7 @@ After the first farmer is hired successfully, show a one-time top popup explaini
 
 When at least one Farmer is hired, standing on an eligible crop shows the contextual Farmer button. Holding it sets that crop and each eligible crop crossed while walking to the initial crop's opposite assigned state. Already-matching fields stay as they are. Assigned crops have a blue outline on their anchor field; empty or unsupported fields do not change.
 
-Farmers recheck their assigned target while traveling. If it is harvested or unassigned before arrival, they release the reservation and are offered another ready crop in speed order. Their route redirects through any shared farm waypoints; if a different farm branch is needed, they backtrack only to the farm entrance instead of returning through the sell shop. With no work available, they retrace their traveled waypoints to their previous station and return to base if needed. While crossing the farm grid, worker floor rays use only the visible plot-top colliders, not the deeper collidable fill beneath each terrace.
+Farmers recheck their assigned target while traveling. If it is harvested or unassigned before arrival, they release the reservation and are offered another ready crop in speed order. Their route redirects through shared farm waypoints when needed. With no work available, they retrace their traveled waypoints to their previous station and return to base if needed. While crossing the farm grid, worker floor rays use only the visible plot-top colliders, not the deeper collidable fill beneath each terrace.
 
 ## Farm terrace layout (5 December 2026)
 

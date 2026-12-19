@@ -38,6 +38,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Farmer upgrade checks failed' }
     & .tools/luau/luau.exe tests/FarmerJourney.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farmer journey tests failed' }
+    & .tools/luau/luau.exe tests/FarmWorkerRoutes.luau
+    if ($LASTEXITCODE -ne 0) { throw 'Farmer field routes failed' }
     & .tools/luau/luau.exe tests/FarmerLoadBenchmark.luau
     if ($LASTEXITCODE -ne 0) { throw 'Farmer load benchmark failed' }
     foreach ($file in Get-ChildItem src -Recurse -Filter '*.lua') {

@@ -477,22 +477,50 @@ function View.Shop(context,page)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
 	end
 	if not page then
-		local function categoryButton(category)
-			local iconKind=View.CategoryIcons[category]
-			local button=jump("",category,74)
+		local body=context.Body
+		local scrolling,thickness=body.ScrollingEnabled,body.ScrollBarThickness
+		body.ScrollingEnabled=false
+		body.ScrollBarThickness=0
+		local row=Instance.new("Frame")
+		row.Name="CropCategories"
+		row.Size=UDim2.new(1,-4,0,148)
+		row.BackgroundTransparency=1
+		row.Parent=body
+		row.Destroying:Once(function()
+			body.ScrollingEnabled=scrolling
+			body.ScrollBarThickness=thickness
+		end)
+		local layout=Instance.new("UIListLayout",row)
+		layout.FillDirection=Enum.FillDirection.Horizontal
+		layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
+		layout.SortOrder=Enum.SortOrder.LayoutOrder
+		layout.Padding=UDim.new(0,10)
+		for order,category in {"Grains","Bushes","Saplings"} do
+			local button=UI.Button(row,"",UDim2.new(1/3,-7,1,0),nil,function() context.Navigate(category) end)
 			button.Name=category
-			local art=UI.Preview(button,iconKind)
-			art.Name=iconKind
-			art.Size=UDim2.fromOffset(68,68)
-			art.Position=UDim2.fromOffset(8,3)
-			local label=UI.Text(button,categoryNames[category],UDim2.new(1,-90,1,0),UDim2.fromOffset(84,0),16)
-			label.TextXAlignment=Enum.TextXAlignment.Left
-			return button
+			button.LayoutOrder=order
+			local sizeLimit=Instance.new("UISizeConstraint",button)
+			sizeLimit.MaxSize=Vector2.new(210,148)
+			button.BackgroundColor3=Color3.new(1,1,1)
+			local gradient=Instance.new("UIGradient",button)
+			gradient.Color=ColorSequence.new(Color3.fromHex("47665A"),Color3.fromHex("24383B"))
+			gradient.Rotation=90
+			local rim=Instance.new("UIStroke",button)
+			rim.Color=Color3.fromHex("78927D");rim.Transparency=.35
+			local art=UI.Preview(button,View.CategoryIcons[category])
+			art.Name=View.CategoryIcons[category]
+			art.AnchorPoint=Vector2.new(.5,0)
+			art.Position=UDim2.fromScale(.5,.04)
+			art.Size=UDim2.new(.85,0,.70,0)
+			local label=UI.Text(button,category=="Saplings" and "Trees" or category,UDim2.new(1,-8,0,32),UDim2.new(0,4,1,-37),16)
+			label.Font=Enum.Font.GothamBold
+			label.TextScaled=true
+			local limit=Instance.new("UITextSizeConstraint",label)
+			limit.MaxTextSize=16;limit.MinTextSize=10
+			if category=="Grains" then
+				UI.TutorialGlow(button,context.Player:GetAttribute("FarmTutorial")==Tutorial.Buy or context.Player:GetAttribute("LocalFarmBarleyGuide")==true)
+			end
 		end
-		local grains=categoryButton("Grains")
-		UI.TutorialGlow(grains,context.Player:GetAttribute("FarmTutorial")==Tutorial.Buy or context.Player:GetAttribute("LocalFarmBarleyGuide")==true)
-		categoryButton("Bushes")
-		categoryButton("Saplings")
 		return
 	end
 	jump("‹ Buy",nil)
