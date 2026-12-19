@@ -145,7 +145,11 @@ function Progression.TravelMultiplier(player)
  local boost=typeof(boosted)=="number" and boosted>workspace:GetServerTimeNow() and Config.SuperBoost.SpeedMultiplier or 1
  return (player:GetAttribute("PushingMinecart")==true and .5 or 1)*boost
 end
-function Progression.WalkSpeed(player) return Config.Energy.WalkSpeed*Progression.CrownSpeed(player)*Progression.TravelMultiplier(player) end
+local function normalWalkSpeed(player) return Config.Energy.WalkSpeed*Progression.CrownSpeed(player)*Progression.TravelMultiplier(player) end
+function Progression.WalkSpeed(player)
+ if Config.SprintOnlyAttribute and player:GetAttribute(Config.SprintOnlyAttribute)==true then return 0 end
+ return normalWalkSpeed(player)
+end
 function Progression.MaxEnergy(player)
  local rank=player:GetAttribute("WealthCrown")
  local bonus=Progression.CrownSpeed(player)
@@ -155,7 +159,7 @@ function Progression.Recovery(player) return Config.Energy.Regen*(1+math.clamp(P
 function Progression.RunSpeed(player)
  local level=Progression.Level(player,"Run")
  local speed=(level>0 and 18+63*(math.clamp(level,1,30)-1)/29 or Config.Energy.WalkSpeed)*Progression.CrownRunSpeed(player)*Progression.TravelMultiplier(player)
- if Config.Features.RunSpeedLimit then speed=math.max(Progression.WalkSpeed(player),speed*(math.clamp(player:GetAttribute("RunSpeedLimit") or 100,25,100)/100)) end
+ if Config.Features.RunSpeedLimit then speed=math.max(normalWalkSpeed(player),speed*(math.clamp(player:GetAttribute("RunSpeedLimit") or 100,25,100)/100)) end
  return speed
 end
 return Progression

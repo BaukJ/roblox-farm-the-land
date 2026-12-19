@@ -17,7 +17,8 @@ local farmMode=Config.Features.Crops==true
 local FarmCatalog=farmMode and require(remotes.FarmCatalog)
 local FarmView=farmMode and require(remotes.FarmShopView)
 local farmBag=farmMode and player:WaitForChild("FarmBag")
-local shopPage,saleCrop,itemPage
+local shopPage,saleCrop,itemPage,upgradePage
+local upgradePages=Config.UpgradeStall and Config.UpgradeStall.Pages
 local MinerPreview=require(remotes.MinerPreview)
 local StarterGui=game:GetService("StarterGui")
 local hiddenCore={}
@@ -137,6 +138,7 @@ local function updateHeader()
  if mode then
   local wallet=UI.WalletText(farmMode and FarmCatalog.FormatCoins(cash.Value) or compact(cash.Value),compact(player:GetAttribute("Gems") or 0))
   title.Text=farmMode and (mode=="Pickaxes" and "BUY" or mode=="Temple" and "UPGRADES" or mode=="Items" and (itemPage=="WateringCans" and "WATERING CANS" or itemPage=="Food" and "FOOD" or itemPage=="Clearing" and "CLEARING" or "ITEMS") or mode=="Sell" and "SELL" or mode=="Jingles" and "JINGLES' SHOP") or titles[mode] or mode
+  if mode=="Temple" and upgradePage then title.Text=upgradePages[upgradePage].Title:upper() end
   if farmMode and mode=="Jingles" then wallet=FarmView.CandyCanes(player:GetAttribute("CandyCanes") or 0) end
   balances.Text=wallet.."  •  Bag "..compact(Rules.BagUsed(player)).."/"..compact(Progression.Capacity(player))
  end
@@ -342,6 +344,23 @@ end
 local function drawUpgrades(page)
  local mode=page or mode
  local warehousePage=mode=="WarehouseUpgrades"
+ local split=mode=="Temple" and upgradePages
+ if split then
+  local function navigate(nextPage)
+   upgradePage=nextPage;body.CanvasPosition=Vector2.zero;render()
+  end
+  if not upgradePage then
+   local grid=tileGrid(146)
+   for index,entry in ipairs(upgradePages) do
+    local row,label,cost=tile(grid,"UpgradeCategory_"..entry.Id,entry.Icon,Color3.fromRGB(62,119,102),function() navigate(index) end)
+    row.LayoutOrder=index;label.Text=entry.Title;cost.Text=""
+   end
+   return
+  end
+  local back=UI.Button(body,"‹ Upgrade categories",UDim2.new(1,-12,0,36),nil,function() navigate(nil) end)
+  back.Name="BackToUpgradeCategories";back.LayoutOrder=-100
+  UI.Text(footer,split[upgradePage].Footer,UDim2.fromScale(1,1))
+ end
  if farmMode and mode=="Items" and not itemPage then
   local grid=tileGrid(146)
   for index,entry in {{"WateringCans","Watering Cans","WateringCan"},{"Food","Food","Bread"},{"Clearing","Clearing","FarmClearingTool","Machete"}} do
@@ -446,7 +465,7 @@ local function drawUpgrades(page)
   end
  end
  for _,id in ipairs(Config.UpgradeOrder) do
-  if mode~="Items" and (id=="WarehouseCapacity")==warehousePage and (farmMode or (mode=="Temple")== (Config.PersonalUpgrades[id]==true)) then
+  if mode~="Items" and (not split or not split[upgradePage].Permanent) and (id=="WarehouseCapacity")==warehousePage and (farmMode or (mode=="Temple")== (Config.PersonalUpgrades[id]==true)) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
   local row,text,cost=tile(grid,"Upgrade_"..id,isBag and "Bag" or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)<d.MaxLevel then request("Upgrades",id) end end)
   local preview,shownLevel
@@ -513,7 +532,7 @@ local function drawUpgrades(page)
   end
  end
  end
- if mode=="Items" then return end
+ if mode=="Items" or split and not split[upgradePage].Permanent then return end
  for _,kind in ipairs(warehousePage and {"DoubleShelves"} or {"SecondPouch"}) do
   local definition=CommerceConfig.Passes[kind];local pouch=kind=="SecondPouch"
   local row,text,cost=tile(grid,kind.."Purchase",pouch and "Bag" or "DoubleShelves",Color3.fromRGB(213,178,90),function()
@@ -547,7 +566,7 @@ local function drawUpgrades(page)
    UI.Affordability(row,cost,not owned and affordable(quote,true),owned and 1 or quote.RequiredLevel,Progression.PlayerLevel(player))
    UI.Completed(row,cost,owned)
   end)
- else
+ elseif not split then
   UI.Text(footer,"Main bag upgrades cost coins. Second bag upgrades cost Gems.",UDim2.fromScale(1,1))
  end
 end
@@ -1047,7 +1066,8 @@ render=function()
  panel.Visible=true
  local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
  footer.Visible=mode~="Farmers" and not minerMenu and (mode~="SharedBin" or binPage~=nil)
- local footerHeight=(mode=="Warehouse" or mode=="SharedBin") and 44 or 72
+  and (mode~="Temple" or not upgradePages or upgradePage~=nil)
+ local footerHeight=(mode=="Warehouse" or mode=="SharedBin" or mode=="Temple" and upgradePages) and 44 or 72
  footer.Size=UDim2.new(1,-24,0,footerHeight)
  footer.Position=UDim2.new(0,12,1,-footerHeight-8)
  body.Size=UDim2.new(1,-24,1,footer.Visible and -footerHeight-62 or -54)
@@ -1085,6 +1105,7 @@ local function renderPreservingScroll()
  end)
 end
 open=function(nextMode)
+ if nextMode and Config.SprintOnlyAttribute and player:GetAttribute(Config.SprintOnlyAttribute) then return end
  if nextMode and (player:GetAttribute("LocalMerchantActive") or player:GetAttribute("LocalDailyActive") or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive") or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive") or player:GetAttribute("LocalTutorialActive")) then return end
  if nextMode==mode then return end
  if activeFarmPrompt then
@@ -1096,7 +1117,7 @@ open=function(nextMode)
  end
  closePickaxeStats()
  closeCropDetails()
- shopPage,saleCrop,itemPage=nil,nil,nil
+ shopPage,saleCrop,itemPage,upgradePage=nil,nil,nil,nil
  mode=nextMode;confirmSell=nil; picker=nil;minerPage=nil;editingMiner=nil;transferSelection=nil;sellSource=nil;binPage=nil
  if mode=='SharedBin' then body.CanvasPosition=Vector2.zero end
  player:SetAttribute("LocalMenuMode",mode)
@@ -1458,6 +1479,7 @@ remotes.Feedback.OnClientEvent:Connect(function(message,cue,payload)
  if cue=="TutorialPickaxeBought" and mode=="Pickaxes" then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if cue=="TutorialSaleCompleted" and mode=="Sell" then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if (cue=="TutorialContinuousMiningBought" or cue=="TutorialRunBought") and mode=="Temple" then benchMode=nil;dismissedShop=nearShop;open(nil) end
+ if cue=="TutorialBreadBought" and mode=="Items" then benchMode=nil;dismissedShop=nearShop;open(nil) end
  if construction and not construction.Deadline then construction=nil;if mode=="Miners" then render() end end
  if cue=="GemsAwarded" then message=message.."  •  "..UI.GemText(compact(payload),false,true) end
  showToast(message)
