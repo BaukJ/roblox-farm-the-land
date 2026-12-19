@@ -8,7 +8,7 @@ The fork uses its own profile and wealth stores. Farm Rojo runs on port 34873 (M
 
 After completing the tutorial, stand on grass sharing an edge with an owned plot to buy it. Finish buying one terrace to unlock the next. Ground-level expansion starts at 30 coins, the first raised terrace starts at 200 coins, and prices rise within and between terraces.
 
-A welcome card greets a new player once. The checklist guides players to buy and plant wheat, harvest it, collect coins, plant and harvest two wheat, collect again, plant three Wheat and sell the one left over. A final coin collection funds the next crop. The Buy and Sell arrows lead to the coloured pads in front of the counters. Completing the Wheat tutorial also awards a Watering Can. The Tutorials list offers Barley and expansion in either order, with a 10-coin prize for each. Players can skip the remaining basics between lessons. Energy and recovery is optional and awards an Energy Drink.
+A welcome card greets a new player once. The checklist guides players to buy and plant Wheat, harvest it, collect coins, plant and harvest two Wheat, collect again, plant three Wheat and sell the one left over. A final coin collection funds the next crop. The Buy and Sell arrows lead to the coloured pads in front of the counters. Tutorial opens the lesson list from the right side of the HUD. Barley awards a Watering Can and expansion awards 50 coins. Players can do them in either order or skip the remaining basics between lessons. The optional Energy and recovery lesson awards an Energy Drink, and the running upgrade lesson awards a Super Boost sweet.
 
 Returning players see a welcome-back screen showing plants grown while away and plants ready to harvest, grouped by grains, bushes and trees.
 

@@ -67,7 +67,7 @@ print("PASS: Gem chest rewards scale by current-rebirth earnings")
 
 local data={Crops={}}
 Tutorial.Restore(data,0,0)
-assert(Tutorial.Step(data)==Tutorial.Buy and not Tutorial.RewardReady(data))
+assert(Tutorial.Step(data)==Tutorial.Buy and not Tutorial.ClaimItem(data))
 assert(not Tutorial.Bought(data,"Barley") and Tutorial.Bought(data,"Wheat"))
 assert(not Tutorial.CoinReward(data) and not Tutorial.ClaimCoins(data),"no prize for buying")
 local first={Kind="Wheat"}
@@ -98,13 +98,10 @@ end
 assert(not Tutorial.CanPlant(data,"Produce","Wheat"))
 assert(not Tutorial.CanHarvest(data,"Wheat",true) and not Tutorial.Sold(data,"Barley",1))
 assert(Tutorial.Sold(data,"Wheat",1))
-assert(Tutorial.Step(data)==Tutorial.CollectFinal and Tutorial.ClaimCoins(data)==25)
-assert(Tutorial.Step(data)==Tutorial.Complete and Tutorial.RewardReady(data))
-assert(Tutorial.CompletionVisible(data) and not Tutorial.SelectGoal(data,"Barley"),"the can comes before a follow-up")
+assert(Tutorial.Step(data)==Tutorial.CollectFinal and Tutorial.ClaimCoins(data)==35)
+assert(Tutorial.Step(data)==Tutorial.Complete and not Tutorial.ClaimItem(data),"Welcome awards coins only")
+assert(Tutorial.CompletionVisible(data))
 assert(not Tutorial.ClaimCoins(data) and not Tutorial.Sold(data,"Wheat",2))
-data.TutorialRewardClaimed=true
-assert(not Tutorial.RewardReady(data))
-data.TutorialRewardClaimed=true
 local skippedBasics=table.clone(data)
 assert(Tutorial.SkipBasics(skippedBasics) and Tutorial.BasicsDone(skippedBasics))
 assert(not Tutorial.SkipBasics(skippedBasics))
@@ -129,11 +126,20 @@ local function completeTutorialGoal(progress,goal)
 	end
 end
 
+local function claimBasicPrize(progress,goal)
+	if goal=="Plot" then
+		assert(not Tutorial.ClaimItem(progress) and Tutorial.ClaimCoins(progress)==50)
+		return 50
+	end
+	assert(not Tutorial.CoinReward(progress) and not Tutorial.ClaimCoins(progress))
+	assert(Tutorial.ClaimItem(progress)=="WateringCan" and not Tutorial.ClaimItem(progress))
+	return 0
+end
 for _,firstGoal in {"Plot","Barley"} do
 	local nextGoal=firstGoal=="Plot" and "Barley" or "Plot"
 	local price={Plot=30,Barley=40}
 	local progress={Tutorial=Tutorial.Complete,TutorialVersion=Tutorial.Version,
-		TutorialCompletionPending=true,TutorialRewardClaimed=true}
+		TutorialCompletionPending=true}
 	assert(not Tutorial.SelectGoal(progress,{}) and not Tutorial.SelectGoal(progress,"Wheat"))
 	assert(Tutorial.SelectGoal(progress,firstGoal) and not Tutorial.CompletionVisible(progress))
 	assert(not Tutorial.GoalPurchased(progress,nextGoal,true) and not Tutorial.CoinReward(progress))
@@ -141,14 +147,14 @@ for _,firstGoal in {"Plot","Barley"} do
 	completeTutorialGoal(progress,firstGoal)
 	Tutorial.Restore(progress,0,0)
 	assert(Tutorial.CompletionVisible(progress) and not Tutorial.SkipBasics(progress))
-	assert(not Tutorial.SelectGoal(progress,nextGoal) and Tutorial.CoinReward(progress)==10)
-	local wallet=60-price[firstGoal]+Tutorial.ClaimCoins(progress)
-	assert(wallet==price[nextGoal] and not Tutorial.ClaimCoins(progress))
+	assert(not Tutorial.SelectGoal(progress,nextGoal))
+	local wallet=70-price[firstGoal]+claimBasicPrize(progress,firstGoal)
+	assert(wallet>=price[nextGoal] and not Tutorial.ClaimCoins(progress))
 	local finished=table.clone(progress)
 	assert(Tutorial.SkipBasics(finished) and not Tutorial.SelectGoal(finished,nextGoal))
 	assert(not Tutorial.SelectGoal(progress,firstGoal) and Tutorial.SelectGoal(progress,nextGoal))
 	completeTutorialGoal(progress,nextGoal)
-	assert(Tutorial.ClaimCoins(progress)==10)
+	assert(wallet-price[nextGoal]+claimBasicPrize(progress,nextGoal)==50)
 	assert(not Tutorial.SelectGoal(progress,nextGoal) and Tutorial.BasicsDone(progress))
 end
 
@@ -161,8 +167,17 @@ assert(not Tutorial.SelectGoal(energy,"Energy") and not Tutorial.EnergyStep(ener
 assert(Tutorial.EnergyStep(energy,"Buy","Rest"))
 assert(Tutorial.EnergyStep(energy,"Rest","Eat"))
 assert(Tutorial.EnergyStep(energy,"Eat") and not Tutorial.CoinReward(energy))
-assert(Tutorial.ClaimEnergy(energy) and not Tutorial.ClaimEnergy(energy))
+assert(Tutorial.ClaimItem(energy)=="EnergyDrink" and not Tutorial.ClaimItem(energy))
 assert(Tutorial.Done(energy,"Energy") and not Tutorial.SelectGoal(energy,"Energy"))
+local upgrades={Tutorial=Tutorial.CollectFirst,TutorialVersion=Tutorial.Version}
+assert(not Tutorial.SelectGoal(upgrades,"Upgrades",true),"owners cannot claim the starting grant")
+assert(Tutorial.SelectGoal(upgrades,"Upgrades",false),"Upgrades needs no basic lessons")
+assert(not Tutorial.ClaimCoins(upgrades) and not Tutorial.UpgradeStep(upgrades,"Run"))
+assert(Tutorial.UpgradeStep(upgrades,"Buy","Run"))
+Tutorial.Restore(upgrades,0,0)
+assert(Tutorial.GoalPhase(upgrades)=="Run" and Tutorial.UpgradeStep(upgrades,"Run"))
+assert(Tutorial.ClaimItem(upgrades)=="SuperBoost" and not Tutorial.ClaimItem(upgrades))
+assert(Tutorial.CoinReward(upgrades)==10 and not Tutorial.SelectGoal(upgrades,"Upgrades",false))
 local oldWheat={Tutorial=Tutorial.Sell,TutorialVersion=4,Crops={{Kind="Wheat"},{Kind="Wheat"}}}
 Tutorial.Restore(oldWheat,0,2)
 assert(oldWheat.Tutorial==Tutorial.Replant and oldWheat.TutorialPlanted==2)
@@ -171,7 +186,7 @@ Tutorial.Restore(oldPrize,0,0)
 assert(Tutorial.ClaimCoins(oldPrize)==20,"v4 sales retain their earned final reward")
 local legacyComplete={Tutorial=5,Crops={}}
 Tutorial.Restore(legacyComplete,0,0)
-assert(Tutorial.Step(legacyComplete)==Tutorial.Complete and not Tutorial.RewardReady(legacyComplete))
+assert(Tutorial.Step(legacyComplete)==Tutorial.Complete and not Tutorial.ClaimItem(legacyComplete))
 local legacySale={Tutorial=4,Crops={}}
 Tutorial.Restore(legacySale,0,2)
 assert(Tutorial.Step(legacySale)==Tutorial.CollectFirst)
@@ -192,7 +207,7 @@ end
 assert(Tutorial.Replant==8 and Tutorial.Sell==9 and Tutorial.Complete==11)
 local skipped={Tutorial=1,TutorialSkipped=true,Crops={}}
 Tutorial.Restore(skipped,0,0)
-assert(Tutorial.Step(skipped)==Tutorial.Complete and not Tutorial.RewardReady(skipped))
+assert(Tutorial.Step(skipped)==Tutorial.Complete and not Tutorial.ClaimItem(skipped))
 print("PASS: wheat tutorial batches, early harvest, partial sales, saved progress and legacy migration")
 
 local function fakeTile(attrs)

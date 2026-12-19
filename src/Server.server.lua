@@ -241,7 +241,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if category=="Miners" then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,"Rejected") end
   return
  end
- if not Farm.TutorialAllows(player,category) then
+ if not Farm.TutorialAllows(player,category,id) then
   feedback:FireClient(player,"Finish the current tutorial step first.")
   return
  end
@@ -255,7 +255,6 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="FarmSell" then message=Farm.Sell(player,id,key)
 	elseif category=="FarmEntranceSelect" then message=Farm.ConfigureEntrance(player,id,key)
 	elseif category=="FarmSecondGateUnlock" then message=Farm.UnlockSecondGate(player)
- elseif category=="FarmTutorialClaim" then message=Farm.ClaimTutorial(player)
  elseif category=="FarmTutorialCollectCoins" then message=Farm.CollectTutorialCoins(player)
  elseif category=="FarmTutorialSelectGoal" then message=Farm.SelectTutorialGoal(player,id)
  elseif category=="FarmTutorialSkipBasics" then Farm.SkipBasicTutorials(player)
@@ -313,7 +312,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   local saveNow,tutorialUpgrade
   message,saveNow,tutorialUpgrade=Shop.BuyUpgrade(player,id)
   if saveNow then task.spawn(Profiles.Save,player,false) end
-  if tutorialUpgrade then tutorialCue=id=="Run" and "TutorialRunBought" or "TutorialContinuousMiningBought" end
+  if id=="Run" and Farm.AdvanceRunningTutorial(player) then cue="TutorialRunBought"
+  elseif tutorialUpgrade then cue=id=="Run" and "TutorialRunBought" or "TutorialContinuousMiningBought" end
  elseif category=="SecondBag" then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category=="GemPack" then message=Commerce.RequestGemPack(player,id)
  elseif category=="SpecialPickaxe" then message=Commerce.RequestPickaxe(player,id)
@@ -409,8 +409,6 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
   local nearby=root and heading and (root.Position-heading.Position).Magnitude<30
   if nearby or Checklist.OnBench(player) then require(script.Parent.WealthLeaderboard).Opened(player) end
- elseif action=="FarmTipDismiss" then
-  Farm.MarkTipSeen(player,a)
  elseif action=="VisitTutorial" then
   local shops={Workshop="MinersShop",Warehouse="WarehouseShop",Temple="TempleShop"}
   local valid=typeof(a)=="string" and ((shops[a] and Shop.Near(player,shops[a])) or a=="Bag" or a=="RubbishBin" and SharedBin.Near(player))
@@ -472,6 +470,14 @@ Quests.Start();Merchants.Start(merchantCommerce,Farm)
 -- Retry completed tutorials whose reward is waiting for a free bag slot.
 task.spawn(function()
  while task.wait(1) do
-  for _,player in Players:GetPlayers() do deliverTutorialPrize(player) end
+  for _,player in Players:GetPlayers() do
+   deliverTutorialPrize(player)
+   task.spawn(Farm.DeliverTutorialItems,player)
+  end
+ end
+end)
+task.spawn(function()
+ while task.wait(.2) do
+  for _,player in Players:GetPlayers() do Farm.AdvanceRunningTutorial(player) end
  end
 end)

@@ -175,21 +175,6 @@ local farm={
   {Text="Collect your coins"},
  },
  FarmTutorialChecklistMaxTextSize=16,
- -- Tips unlock from lifetime earnings. Seen IDs are saved; adding a new ID below an existing
- -- earnings total makes it unread on the next login without needing a separate trigger/save.
- FarmTips={
-  {Id="Plant",Earnings=0,Text="You can buy grains, bushes and saplings from the shop, then sell your harvested crops in the Sell shop."},
-  {Id="Jingles",Earnings=500,Season="SnowSeason",Text="Visit Jingles the Elf during the snow season to trade candy canes for special crops and boosts."},
-  {Id="Water",Earnings=50,Text="Water growing crops to help them grow faster."},
-  {Id="HoldActions",Earnings=1000,Text="Hold Plant or Harvest while walking to repeat the action across fields."},
-  {Id="SellCrops",Earnings=2000,Text="Only harvested grains go in your toolbelt. Fuits go in your bag as you cannot plant them."},
-  {Id="ExpandFarm",Earnings=500,Text="Buy more fields to make room for more crops."},
-  {Id="LargeCrops",Earnings=1000,Text="Bushes and trees are larger and need several clear fields around their planting tile."},
-  {Id="CropChoices",Earnings=250,Text="The Buy stall has grains, bushes, saplings and seeds for every crop."},
-  {Id="Farmers",Earnings=10000,Text="Hire farmers to manage your farm. Assign crops and they'll collect ripe harvests. Regular grains are replanted; candy-cane seeds are not."},
-  {Id="SharedBin",Earnings=50000,Text="Throw away things you don't want in the shared bins."},
-  {Id="RebirthThreshold",Earnings=100000,Text="Earn 100k coins to rebirth. The more coins you earn, the more Rebirth Tokens you get."},
- },
  -- Late crops cost far more than the Mining wallet limit.
  CashMax=1e33, CreditMax=1e33,
  FarmWateringOrder={"WateringCanUses","LargeWateringCanUses"},

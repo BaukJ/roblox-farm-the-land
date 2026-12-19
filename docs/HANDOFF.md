@@ -1,3 +1,11 @@
+## 19 December 2026 - Tutorial rewards and running upgrade
+
+Welcome pays coins and leaves a fresh player with 70 coins. Grow Barley awards a Watering Can, and Expand your farm awards 50 coins. Tutorial replaces Tips and the panel animates into and out of the guidebook button. On touch, the button sits below Jump to leave Run clear.
+
+Running upgrade is an optional lesson available before Welcome. It grants the first upgrade price at the start, sends the player to Upgrades for Run, then checks a sprint to the Sell stall. Owners see an overlay. The prize is one Super Boost sweet. Watering Can and Super Boost rewards wait if the Bag is full.
+
+Farm and Core checks passed, and the tracked place contains the revised scripts. Studio desktop Play verified the Barley-first payout sequence and the running lesson. The Samsung Galaxy A06 landscape simulator verified touch open and close, the shop purchase, clearance between Run and Tutorial, the Run touch control and the sweet claim. Live profile rejoin and physical phones remain unverified.
+
 ## 19 December 2026 - Tutorial list and optional Energy lesson
 
 Welcome guides players through three Wheat plots and the sale of one spare Wheat. Players leave Welcome with three planted plots and 60 coins. Barley and Expand your farm are available in either order, and each pays 10 coins at its planting milestone. The list reopens after each lesson. Players can skip the remaining basics between lessons, and existing profiles start with the three basics marked complete.

@@ -1134,21 +1134,6 @@ local farm={
   {Text=&quot;Collect your coins&quot;},
  },
  FarmTutorialChecklistMaxTextSize=16,
- -- Tips unlock from lifetime earnings. Seen IDs are saved; adding a new ID below an existing
- -- earnings total makes it unread on the next login without needing a separate trigger/save.
- FarmTips={
-  {Id=&quot;Plant&quot;,Earnings=0,Text=&quot;You can buy grains, bushes and saplings from the shop, then sell your harvested crops in the Sell shop.&quot;},
-  {Id=&quot;Jingles&quot;,Earnings=500,Season=&quot;SnowSeason&quot;,Text=&quot;Visit Jingles the Elf during the snow season to trade candy canes for special crops and boosts.&quot;},
-  {Id=&quot;Water&quot;,Earnings=50,Text=&quot;Water growing crops to help them grow faster.&quot;},
-  {Id=&quot;HoldActions&quot;,Earnings=1000,Text=&quot;Hold Plant or Harvest while walking to repeat the action across fields.&quot;},
-  {Id=&quot;SellCrops&quot;,Earnings=2000,Text=&quot;Only harvested grains go in your toolbelt. Fuits go in your bag as you cannot plant them.&quot;},
-  {Id=&quot;ExpandFarm&quot;,Earnings=500,Text=&quot;Buy more fields to make room for more crops.&quot;},
-  {Id=&quot;LargeCrops&quot;,Earnings=1000,Text=&quot;Bushes and trees are larger and need several clear fields around their planting tile.&quot;},
-  {Id=&quot;CropChoices&quot;,Earnings=250,Text=&quot;The Buy stall has grains, bushes, saplings and seeds for every crop.&quot;},
-  {Id=&quot;Farmers&quot;,Earnings=10000,Text=&quot;Hire farmers to manage your farm. Assign crops and they&apos;ll collect ripe harvests. Regular grains are replanted; candy-cane seeds are not.&quot;},
-  {Id=&quot;SharedBin&quot;,Earnings=50000,Text=&quot;Throw away things you don&apos;t want in the shared bins.&quot;},
-  {Id=&quot;RebirthThreshold&quot;,Earnings=100000,Text=&quot;Earn 100k coins to rebirth. The more coins you earn, the more Rebirth Tokens you get.&quot;},
- },
  -- Late crops cost far more than the Mining wallet limit.
  CashMax=1e33, CreditMax=1e33,
  FarmWateringOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;},
@@ -4368,14 +4353,19 @@ return View
 	CollectTwo=7,Replant=8,Sell=9,CollectFinal=10,Complete=11,
 	Version=5,
 }
-local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=25}
-local goals={Barley=&quot;TutorialBarleyDone&quot;,Plot=&quot;TutorialPlotDone&quot;,Energy=&quot;TutorialEnergyDone&quot;}
-local phases={Barley=&quot;TutorialBarleyPhase&quot;,Plot=&quot;TutorialPlotPhase&quot;,Energy=&quot;TutorialEnergyPhase&quot;}
+local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=35}
+local goals={Barley=&quot;TutorialBarleyDone&quot;,Plot=&quot;TutorialPlotDone&quot;,Energy=&quot;TutorialEnergyDone&quot;,Upgrades=&quot;TutorialUpgradesDone&quot;}
+local phases={Barley=&quot;TutorialBarleyPhase&quot;,Plot=&quot;TutorialPlotPhase&quot;,Energy=&quot;TutorialEnergyPhase&quot;,Upgrades=&quot;TutorialUpgradesPhase&quot;}
+local plotPrize=50
+Tutorial.ItemPrizes={Barley=&quot;WateringCan&quot;,Energy=&quot;EnergyDrink&quot;,Upgrades=&quot;SuperBoost&quot;}
+Tutorial.RunDestination=&quot;SellShop&quot;
+Tutorial.RunDistance=18
 Tutorial.Lessons={
-	{Id=&quot;Welcome&quot;,Title=&quot;Welcome Tutorial&quot;,Description=&quot;Get started with your first crops and sale.&quot;,Prize=&quot;Watering Can &amp; coins&quot;},
-	{Id=&quot;Barley&quot;,Title=&quot;Grow Barley&quot;,Description=&quot;Buy Barley seed and plant it on your farm.&quot;,Prize=&quot;10 coins&quot;},
-	{Id=&quot;Plot&quot;,Title=&quot;Expand your farm&quot;,Description=&quot;Buy a plot and grow four grains.&quot;,Prize=&quot;10 coins&quot;},
+	{Id=&quot;Welcome&quot;,Title=&quot;Welcome Tutorial&quot;,Description=&quot;Get started with your first crops and sale.&quot;,Prize=&quot;Coins&quot;},
+	{Id=&quot;Barley&quot;,Title=&quot;Grow Barley&quot;,Description=&quot;Buy Barley seed and plant it on your farm.&quot;,Prize=&quot;Watering Can&quot;},
+	{Id=&quot;Plot&quot;,Title=&quot;Expand your farm&quot;,Description=&quot;Buy a plot and grow four grains.&quot;,Prize=plotPrize..&quot; coins&quot;},
 	{Id=&quot;Energy&quot;,Title=&quot;Energy and recovery&quot;,Description=&quot;Learn how bread and benches help you recover.&quot;,Prize=&quot;Energy Drink&quot;,Optional=true},
+	{Id=&quot;Upgrades&quot;,Title=&quot;Running upgrade&quot;,Description=&quot;Buy your first upgrade and try running.&quot;,Prize=&quot;Super Boost sweet&quot;,Optional=true},
 }
 
 function Tutorial.Done(data,id)
@@ -4389,7 +4379,6 @@ end
 
 function Tutorial.Adopt(data)
 	data.Tutorial=Tutorial.Complete
-	data.TutorialRewardClaimed=true
 	data.TutorialBarleyDone=true
 	data.TutorialPlotDone=true
 	data.TutorialCompletionPending=false
@@ -4403,7 +4392,6 @@ function Tutorial.SkipBasics(data)
 	Tutorial.Adopt(data)
 	return true
 end
-local goalReward=10
 
 -- Convert older tutorial steps without removing crops or replaying completed rewards.
 function Tutorial.Restore(data,seeds,wheat)
@@ -4467,9 +4455,8 @@ function Tutorial.Restore(data,seeds,wheat)
 	data.TutorialPlanted=math.clamp(math.floor(tonumber(data.TutorialPlanted) or 0),0,2)
 	data.TutorialHarvested=math.clamp(math.floor(tonumber(data.TutorialHarvested) or 0),0,2)
 	data.TutorialSold=math.clamp(math.floor(tonumber(data.TutorialSold) or 0),0,2)
-	data.TutorialRewardClaimed=data.TutorialRewardClaimed==true
 	if data.TutorialCompletionPending==nil then
-		data.TutorialCompletionPending=data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
+		data.TutorialCompletionPending=data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not Tutorial.BasicsDone(data)
 	else
 		data.TutorialCompletionPending=data.TutorialCompletionPending==true
 	end
@@ -4557,16 +4544,17 @@ function Tutorial.Sold(data,id,amount)
 	return true
 end
 function Tutorial.CoinReward(data)
+	if data.TutorialGoal==&quot;Upgrades&quot; then return nil end
+	if data.TutorialGoalPrize then return data.TutorialGoalPrize==&quot;Plot&quot; and plotPrize or nil end
 	local step=Tutorial.Step(data)
 	if step==Tutorial.CollectFinal and data.TutorialOldFinal then return 20 end
-	local prize=data.TutorialGoalPrize
-	return rewards[step] or (prize and prize~=&quot;Energy&quot; and goalReward or nil)
+	return rewards[step]
 end
 function Tutorial.ClaimCoins(data)
-	if data.TutorialGoalPrize and data.TutorialGoalPrize~=&quot;Energy&quot; then
-		data[goals[data.TutorialGoalPrize]]=true
+	if data.TutorialGoalPrize==&quot;Plot&quot; then
+		data.TutorialPlotDone=true
 		data.TutorialGoalPrize=nil
-		return goalReward
+		return plotPrize
 	end
 	local step=Tutorial.Step(data)
 	local amount=Tutorial.CoinReward(data)
@@ -4576,20 +4564,16 @@ function Tutorial.ClaimCoins(data)
 	data.TutorialOldFinal=nil
 	return amount
 end
-function Tutorial.RewardReady(data)
-	return data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
-end
 function Tutorial.CompletionVisible(data)
 	return data.TutorialCompletionPending==true and not data.TutorialSkipped and data.TutorialGoal==nil
 end
-function Tutorial.SelectGoal(data,goal)
-	if type(goal)~=&quot;string&quot; or not goals[goal] or data[goals[goal]]==true then return false end
-	if goal==&quot;Energy&quot; then
-		if not Tutorial.BasicsDone(data) or data.TutorialGoal or data.TutorialGoalPrize then return false end
-		data.TutorialGoal=goal
-		return true
-	end
-	if not Tutorial.CompletionVisible(data) or data.Tutorial~=Tutorial.Complete or not data.TutorialRewardClaimed or data.TutorialGoalPrize then return false end
+function Tutorial.SelectGoal(data,goal,ownsRun)
+	if type(goal)~=&quot;string&quot; or not goals[goal] or Tutorial.Done(data,goal) or data.TutorialGoal or data.TutorialGoalPrize then return false end
+	if goal==&quot;Upgrades&quot; then
+		if ownsRun then return false end
+	elseif goal==&quot;Energy&quot; then
+		if not Tutorial.BasicsDone(data) then return false end
+	elseif not Tutorial.Done(data,&quot;Welcome&quot;) then return false end
 	data.TutorialGoal=goal
 	return true
 end
@@ -4606,11 +4590,23 @@ function Tutorial.EnergyStep(data,from,to)
 	return true
 end
 
-function Tutorial.ClaimEnergy(data)
-	if data.TutorialGoalPrize~=&quot;Energy&quot; then return false end
-	data.TutorialGoalPrize=nil
-	data.TutorialEnergyDone=true
+function Tutorial.UpgradeStep(data,from,to)
+	if data.TutorialGoal~=&quot;Upgrades&quot; or Tutorial.GoalPhase(data)~=from then return false end
+	data.TutorialUpgradesPhase=to
+	if not to then
+		data.TutorialGoal=nil
+		data.TutorialGoalPrize=&quot;Upgrades&quot;
+	end
 	return true
+end
+
+function Tutorial.ClaimItem(data)
+	local goal=data.TutorialGoalPrize
+	local item=Tutorial.ItemPrizes[goal]
+	if not item then return nil end
+	data.TutorialGoalPrize=nil
+	data[goals[goal]]=true
+	return item
 end
 
 function Tutorial.GoalPurchased(data,goal,needsHarvest)
@@ -13297,7 +13293,7 @@ local function newData()
 	return {
 		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},CornerRocks=true,
 		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,TutorialHub=true,
-		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
+		OnboardingStep=0,OnboardingFlags={},
 		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
 		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
 		CropUpgradeVersion=1,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},
@@ -13387,24 +13383,6 @@ local function entranceCrop(crop)
 	return crop and farmerCategories[crop.Category]==true and not crop.Candy and not crop.Gem
 end
 
-local function tipAvailable(tip,data)
-	return data.AllTimeEarned&gt;=tip.Earnings and (not tip.Season or Shared:GetAttribute(tip.Season)==true)
-end
-
-local function syncTips(p,data)
-	local available={}
-	for _,tip in Config.FarmTips or {} do
-		if tipAvailable(tip,data) then
-			table.insert(available,{Id=tip.Id,Text=tip.Text,Seen=data.TipsSeen[tip.Id]==true,Order=#available+1})
-		end
-	end
-	p:SetAttribute(&quot;FarmTips&quot;,Http:JSONEncode(available))
-end
-
-Shared:GetAttributeChangedSignal(&quot;SnowSeason&quot;):Connect(function()
-	for p,runtime in active do syncTips(p,runtime.Data) end
-end)
-
 local setState
 local function syncChristmasLights(p,runtime)
 	local data=runtime.Data
@@ -13470,7 +13448,6 @@ setState=function(p, runtime)
 	p:SetAttribute(&quot;FarmTutorial&quot;,step)
 	p:SetAttribute(&quot;FarmTutorialCoins&quot;,Tutorial.CoinReward(data) or 0)
 	p:SetAttribute(&quot;FarmWelcomeSeen&quot;,data.WelcomeSeen==true)
-	p:SetAttribute(&quot;FarmTutorialReward&quot;,Tutorial.RewardReady(data))
 	p:SetAttribute(&quot;FarmTutorialCompletion&quot;,Tutorial.CompletionVisible(data))
 	p:SetAttribute(&quot;FarmTutorialGoal&quot;,data.TutorialGoal)
 	p:SetAttribute(&quot;FarmTutorialGoalPhase&quot;,Tutorial.GoalPhase(data))
@@ -13483,6 +13460,7 @@ setState=function(p, runtime)
 	p:SetAttribute(&quot;FarmTutorialPlotDone&quot;,data.TutorialPlotDone==true)
 	p:SetAttribute(&quot;FarmTutorialWelcomeDone&quot;,Tutorial.Done(data,&quot;Welcome&quot;))
 	p:SetAttribute(&quot;FarmTutorialEnergyDone&quot;,Tutorial.Done(data,&quot;Energy&quot;))
+	p:SetAttribute(&quot;FarmTutorialUpgradesDone&quot;,Tutorial.Done(data,&quot;Upgrades&quot;))
 	p:SetAttribute(&quot;FarmTutorialBasicsDone&quot;,Tutorial.BasicsDone(data))
 	p:SetAttribute(&quot;RebirthTokens&quot;,data.Tokens)
 	local activeGate=data.EntranceGate or &quot;&quot;
@@ -13506,9 +13484,7 @@ setState=function(p, runtime)
 	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
 	p:SetAttribute(&quot;Rebirths&quot;,data.Rebirths)
 	p:SetAttribute(&quot;RebirthEarned&quot;,data.RebirthEarned)
-	local previousEarned=p:GetAttribute(&quot;AllTimeEarned&quot;)
 	p:SetAttribute(&quot;AllTimeEarned&quot;,data.AllTimeEarned)
-	if previousEarned~=data.AllTimeEarned or p:GetAttribute(&quot;FarmTips&quot;)==nil then syncTips(p,data) end
 	require(script.Parent.FarmLeaderboard).Update(p,data.RebirthEarned,data.AllTimeEarned)
 	p:SetAttribute(&quot;FarmerRank&quot;,data.FarmerRank)
 	p:SetAttribute(&quot;FarmerSalaryRank&quot;,data.FarmerSalaryRank)
@@ -13589,13 +13565,6 @@ local function read(p)
 	data.StartingCoinsRank=Rules.Integer(data.StartingCoinsRank,9) and data.StartingCoinsRank or 0
 	data.GlobalGrowSpeedRank=Rules.Integer(data.GlobalGrowSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalGrowSpeedRank or 0
 	data.GlobalHarvestSpeedRank=Rules.Integer(data.GlobalHarvestSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalHarvestSpeedRank or 0
-	local tipsSeen={}
-	if type(data.TipsSeen)==&quot;table&quot; then
-		for id,seen in data.TipsSeen do
-			if type(id)==&quot;string&quot; and seen==true then tipsSeen[id]=true end
-		end
-	end
-	data.TipsSeen=tipsSeen
 	for _,field in {&quot;Crops&quot;,&quot;Drops&quot;,&quot;Bonuses&quot;,&quot;YieldBonuses&quot;,&quot;HarvestBonuses&quot;,&quot;GrowTimeBonuses&quot;,&quot;HarvestTimeBonuses&quot;,&quot;Farmers&quot;,&quot;FarmerPlots&quot;,&quot;FarmerSales&quot;,&quot;ExtraPlots&quot;} do if type(data[field]) ~= &quot;table&quot; then data[field] = {} end end
 	FarmRebirth.MigrateCropBonuses(data,Catalog.Crops,Config.RebirthRules)
 	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
@@ -14204,7 +14173,6 @@ function Farms.Bind(p,folder,map,isNew)
 	end
 	p:SetAttribute(&quot;FarmSlot&quot;,folder.Name)
 	setState(p,runtime)
-	syncTips(p,data)
 	if data.OnboardingFlags.FarmTutorialV5==true and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true then
 		task.spawn(function()
 			while active[p]==runtime and p.Parent and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true do
@@ -14252,21 +14220,6 @@ function Farms.BuyShopOpened(p)
 	setState(p,runtime)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 	return true
-end
-
-function Farms.MarkTipSeen(p,id)
-	local runtime=active[p]
-	if not runtime or typeof(id)~=&quot;string&quot; then return end
-	local data=runtime.Data
-	for _,tip in Config.FarmTips or {} do
-		if tip.Id==id and tipAvailable(tip,data) and data.TipsSeen[tip.Id]~=true then
-			data.TipsSeen[tip.Id]=true
-			syncTips(p,data)
-			setState(p,runtime)
-			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-			return
-		end
-	end
 end
 
 function Farms.UnlockCrop(p,id)
@@ -15676,34 +15629,53 @@ function Farms.Warp(p)
 	return &quot;Warped &quot;..advanced..(advanced==1 and &quot; crop.&quot; or &quot; crops.&quot;)
 end
 
-function Farms.ClaimTutorial(p)
+local tutorialDeliveries={Barley={Attribute=&quot;WateringCanUses&quot;,Amount=cans.WateringCanUses.Uses},
+	Upgrades={Attribute=&quot;SuperBoosts&quot;,Amount=1}}
+
+local function deliverTutorialItem(p,data,goal)
+	local key=&quot;TutorialPending&quot;..goal
+	if data[key]~=true or space(p)&lt;1 then return false end
+	local delivery=tutorialDeliveries[goal]
+	data[key]=nil
+	p:SetAttribute(delivery.Attribute,(p:GetAttribute(delivery.Attribute) or 0)+delivery.Amount)
+	return true
+end
+
+function Farms.DeliverTutorialItems(p)
 	local runtime=active[p]
-	if not runtime or not Tutorial.RewardReady(runtime.Data) then return end
-	if space(p)&lt;1 then return &quot;Free one Bag space for your watering can.&quot; end
-	local claimed=false
+	if not runtime or not p:GetAttribute(&quot;ProfileReady&quot;) then return end
+	local data=runtime.Data
+	if data.TutorialPendingBarley~=true and data.TutorialPendingUpgrades~=true or space(p)&lt;1 then return end
 	require(script.Parent.ProfileStore).GrantReward(p,function()
-		if active[p]~=runtime or not Tutorial.RewardReady(runtime.Data) or space(p)&lt;1 then return false end
-		p:SetAttribute(&quot;WateringCanUses&quot;,(p:GetAttribute(&quot;WateringCanUses&quot;) or 0)+cans.WateringCanUses.Uses)
-		runtime.Data.TutorialRewardClaimed=true
-		setState(p,runtime)
-		claimed=true
-		return true
+		if active[p]~=runtime or runtime.Data~=data then return false end
+		local delivered=false
+		for goal in tutorialDeliveries do
+			if deliverTutorialItem(p,data,goal) then delivered=true end
+		end
+		return delivered
 	end)
-	if claimed then return &quot;Watering Can added to your Bag.&quot; end
 end
 
 function Farms.CollectTutorialCoins(p)
 	local runtime=active[p]
-	if not runtime or (not Tutorial.CoinReward(runtime.Data) and runtime.Data.TutorialGoalPrize~=&quot;Energy&quot;) then return end
+	if not runtime or (not Tutorial.CoinReward(runtime.Data) and not Tutorial.ItemPrizes[runtime.Data.TutorialGoalPrize]) then return end
 	local amount
-	local energyPrize=false
+	local notice
 	require(script.Parent.ProfileStore).GrantReward(p,function()
 		if active[p]~=runtime then return false end
-		if Tutorial.ClaimEnergy(runtime.Data) then
-			p:SetAttribute(&quot;PendingEnergyDrinks&quot;,(p:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1)
-			require(script.Parent.DrinkTools).Deliver(p,{EnergyDrinks=1})
+		local data=runtime.Data
+		local goal=data.TutorialGoalPrize
+		local item=Tutorial.ClaimItem(data)
+		if item then
+			if goal==&quot;Energy&quot; then
+				p:SetAttribute(&quot;PendingEnergyDrinks&quot;,(p:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)+1)
+				require(script.Parent.DrinkTools).Deliver(p,{EnergyDrinks=1})
+				if (p:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 then notice=&quot;Pick up your Energy Drink at Items when you have Bag space.&quot; end
+			else
+				data[&quot;TutorialPending&quot;..goal]=true
+				if not deliverTutorialItem(p,data,goal) then notice=&quot;Your prize will arrive when you have Bag space.&quot; end
+			end
 			setState(p,runtime)
-			energyPrize=true
 			return true
 		end
 		local finishingWheat=runtime.Data.Tutorial==Tutorial.CollectFinal
@@ -15711,11 +15683,6 @@ function Farms.CollectTutorialCoins(p)
 		if not amount then return false end
 		local cash=p.leaderstats.Cash
 		cash.Value=Catalog.Round(cash.Value+amount)
-		-- Keep the existing watering-can prize when there is room for it.
-		if runtime.Data.Tutorial==Tutorial.Complete and not runtime.Data.TutorialRewardClaimed and space(p)&gt;=1 then
-			p:SetAttribute(&quot;WateringCanUses&quot;,(p:GetAttribute(&quot;WateringCanUses&quot;) or 0)+cans.WateringCanUses.Uses)
-			runtime.Data.TutorialRewardClaimed=true
-		end
 		if finishingWheat then refreshFrontier(runtime) end
 		logTutorial(p,runtime.Data)
 		setState(p,runtime)
@@ -15723,19 +15690,26 @@ function Farms.CollectTutorialCoins(p)
 		p:SetAttribute(&quot;FarmTutorialCoinSequence&quot;,(p:GetAttribute(&quot;FarmTutorialCoinSequence&quot;) or 0)+1)
 		return true
 	end)
-	if energyPrize and (p:GetAttribute(&quot;PendingEnergyDrinks&quot;) or 0)&gt;0 then return &quot;Pick up your Energy Drink at Items when you have Bag space.&quot; end
+	return notice
 end
 
 function Farms.SelectTutorialGoal(p,goal)
 	local runtime=active[p]
-	if runtime and goal==&quot;Energy&quot; then
-		if space(p)&lt;1 then return &quot;Free one Bag space before starting Energy and recovery.&quot; end
+	if runtime and (goal==&quot;Energy&quot; or goal==&quot;Upgrades&quot;) then
+		if goal==&quot;Energy&quot; and space(p)&lt;1 then return &quot;Free one Bag space before starting Energy and recovery.&quot; end
 		require(script.Parent.ProfileStore).GrantReward(p,function()
-			if active[p]~=runtime or space(p)&lt;1 or not Tutorial.SelectGoal(runtime.Data,goal) then return false end
-			local energy,exhausted=Sprint.Balance(p)
+			if active[p]~=runtime or goal==&quot;Energy&quot; and space(p)&lt;1
+				or not Tutorial.SelectGoal(runtime.Data,goal,Progression.Level(p,&quot;Run&quot;)&gt;0) then return false end
 			local cash=p.leaderstats.Cash
-			cash.Value+=Config.Bread.Price
-			if energy&gt;50 then Sprint.Reset(p,50,exhausted) end
+			if goal==&quot;Energy&quot; then
+				local energy,exhausted=Sprint.Balance(p)
+				cash.Value+=Config.Bread.Price
+				if energy&gt;50 then Sprint.Reset(p,50,exhausted) end
+			else
+				cash.Value+=Progression.UpgradeQuote(p,&quot;Run&quot;).Cash
+				runtime.TutorialRunSample=nil
+				runtime.TutorialRunDistance=0
+			end
 			refreshFrontier(runtime)
 			setState(p,runtime)
 			return true
@@ -15745,6 +15719,11 @@ function Farms.SelectTutorialGoal(p,goal)
 	if not runtime or (goal==&quot;Plot&quot; and Tutorial.GoalPhase(runtime.Data,goal)==&quot;Buy&quot; and not runtime.PlotPrice)
 		or not Tutorial.SelectGoal(runtime.Data,goal) then return end
 	local data=runtime.Data
+	if Tutorial.GoalPhase(data)==&quot;Buy&quot; then
+		local price=goal==&quot;Plot&quot; and runtime.PlotPrice or Catalog.BuyPrice(Catalog.Crops.Barley,data.BuyStallRank)
+		local cash=p.leaderstats.Cash
+		cash.Value=math.max(cash.Value,price)
+	end
 	if goal==&quot;Plot&quot; and Tutorial.GoalPhase(data)==&quot;Plant&quot; then
 		local crop=Catalog.Crops[data.TutorialPlotGrain]
 		if not crop or bunch(p,&quot;Produce&quot;,crop.Id).Value==0 then
@@ -15765,20 +15744,61 @@ function Farms.SkipBasicTutorials(p)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 end
 
-local tutorialActions={FarmTutorialClaim=true,FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,
+local tutorialActions={FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,
 	FarmTutorialSkipBasics=true,FarmTutorialBuyShopOpened=true,FarmWelcomeSeen=true}
 local farmingActions={FarmSeed=true,FarmPlant=true,FarmHarvest=true,FarmSell=true,FarmPlot=true,FarmEquip=true}
-function Farms.TutorialAllows(p,action)
+function Farms.TutorialAllows(p,action,id)
 	local runtime=active[p]
 	if not runtime or tutorialActions[action] then return true end
 	local data=runtime.Data
+	if data.TutorialGoal==&quot;Upgrades&quot; then
+		return action==&quot;Upgrades&quot; and id==&quot;Run&quot; and Tutorial.GoalPhase(data)==&quot;Buy&quot;
+	end
 	if data.TutorialGoal==&quot;Energy&quot; then
 		local phase=Tutorial.GoalPhase(data)
 		return action==&quot;Bread&quot; and phase==&quot;Buy&quot; or action==&quot;EquipBread&quot; or action==&quot;UseBread&quot; and phase==&quot;Eat&quot;
 	end
+	if data.TutorialGoalPrize then return false end
 	if data.TutorialGoal or not Tutorial.Done(data,&quot;Welcome&quot;) then return farmingActions[action]==true end
-	if not Tutorial.BasicsDone(data) or data.TutorialGoalPrize then return action==&quot;FarmSell&quot; and Tutorial.RewardReady(data) end
+	if not Tutorial.BasicsDone(data) then return false end
 	return true
+end
+
+function Farms.AdvanceRunningTutorial(p)
+	local runtime=active[p]
+	if not runtime or not p:GetAttribute(&quot;ProfileReady&quot;) or runtime.Data.TutorialGoal~=&quot;Upgrades&quot; then return end
+	local data=runtime.Data
+	if Progression.Level(p,&quot;Run&quot;)==0 then return end
+	if Tutorial.UpgradeStep(data,&quot;Buy&quot;,&quot;Run&quot;) then
+		setState(p,runtime)
+		task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+		return true
+	end
+	local character=p.Character
+	local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+	local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+	if not root or not humanoid or humanoid.Health&lt;=0 or humanoid.Sit then
+		runtime.TutorialRunSample=nil
+		return
+	end
+	local now=os.clock()
+	local previous=runtime.TutorialRunSample
+	local sprinting=p:GetAttribute(&quot;Sprinting&quot;)==true
+	runtime.TutorialRunSample={Root=root,Position=root.Position,Time=now,Sprinting=sprinting}
+	if not previous or previous.Root~=root or not sprinting then return end
+	local delta=root.Position-previous.Position
+	local distance=Vector2.new(delta.X,delta.Z).Magnitude
+	if previous.Sprinting and distance&lt;=Progression.RunSpeed(p)*(now-previous.Time)+2 then
+		runtime.TutorialRunDistance=(runtime.TutorialRunDistance or 0)+distance
+	end
+	local target=runtime.Map:FindFirstChild(Tutorial.RunDestination..&quot;Pad&quot;)
+	if not target or (root.Position-target.Position).Magnitude&gt;10
+		or (runtime.TutorialRunDistance or 0)&lt;Tutorial.RunDistance then return end
+	if Tutorial.UpgradeStep(data,&quot;Run&quot;) then
+		refreshFrontier(runtime)
+		setState(p,runtime)
+		task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+	end
 end
 
 function Farms.CanEatTutorialBread(p)
@@ -15807,7 +15827,7 @@ end
 function Farms.SkipTutorial(p)
 	local runtime=active[p]
 	if not runtime then return &quot;No farm is available.&quot; end
-	if runtime.Data.TutorialGoal==&quot;Energy&quot; then return &quot;Finish Energy and recovery first.&quot; end
+	if runtime.Data.TutorialGoal==&quot;Energy&quot; or runtime.Data.TutorialGoal==&quot;Upgrades&quot; then return &quot;Finish the active tutorial first.&quot; end
 	Tutorial.Adopt(runtime.Data)
 	refreshFrontier(runtime)
 	setState(p,runtime)
@@ -22681,7 +22701,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   if category==&quot;Miners&quot; then ReplicatedStorage.Mining.MinerBuildStatus:FireClient(player,&quot;Rejected&quot;) end
   return
  end
- if not Farm.TutorialAllows(player,category) then
+ if not Farm.TutorialAllows(player,category,id) then
   feedback:FireClient(player,&quot;Finish the current tutorial step first.&quot;)
   return
  end
@@ -22695,7 +22715,6 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;FarmSell&quot; then message=Farm.Sell(player,id,key)
 	elseif category==&quot;FarmEntranceSelect&quot; then message=Farm.ConfigureEntrance(player,id,key)
 	elseif category==&quot;FarmSecondGateUnlock&quot; then message=Farm.UnlockSecondGate(player)
- elseif category==&quot;FarmTutorialClaim&quot; then message=Farm.ClaimTutorial(player)
  elseif category==&quot;FarmTutorialCollectCoins&quot; then message=Farm.CollectTutorialCoins(player)
  elseif category==&quot;FarmTutorialSelectGoal&quot; then message=Farm.SelectTutorialGoal(player,id)
  elseif category==&quot;FarmTutorialSkipBasics&quot; then Farm.SkipBasicTutorials(player)
@@ -22753,7 +22772,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   local saveNow,tutorialUpgrade
   message,saveNow,tutorialUpgrade=Shop.BuyUpgrade(player,id)
   if saveNow then task.spawn(Profiles.Save,player,false) end
-  if tutorialUpgrade then tutorialCue=id==&quot;Run&quot; and &quot;TutorialRunBought&quot; or &quot;TutorialContinuousMiningBought&quot; end
+  if id==&quot;Run&quot; and Farm.AdvanceRunningTutorial(player) then cue=&quot;TutorialRunBought&quot;
+  elseif tutorialUpgrade then cue=id==&quot;Run&quot; and &quot;TutorialRunBought&quot; or &quot;TutorialContinuousMiningBought&quot; end
  elseif category==&quot;SecondBag&quot; then message=SecondBag.Request(player);task.spawn(Profiles.Save,player,false)
  elseif category==&quot;GemPack&quot; then message=Commerce.RequestGemPack(player,id)
  elseif category==&quot;SpecialPickaxe&quot; then message=Commerce.RequestPickaxe(player,id)
@@ -22849,8 +22869,6 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   local root=player.Character and player.Character:FindFirstChild(&quot;HumanoidRootPart&quot;)
   local nearby=root and heading and (root.Position-heading.Position).Magnitude&lt;30
   if nearby or Checklist.OnBench(player) then require(script.Parent.WealthLeaderboard).Opened(player) end
- elseif action==&quot;FarmTipDismiss&quot; then
-  Farm.MarkTipSeen(player,a)
  elseif action==&quot;VisitTutorial&quot; then
   local shops={Workshop=&quot;MinersShop&quot;,Warehouse=&quot;WarehouseShop&quot;,Temple=&quot;TempleShop&quot;}
   local valid=typeof(a)==&quot;string&quot; and ((shops[a] and Shop.Near(player,shops[a])) or a==&quot;Bag&quot; or a==&quot;RubbishBin&quot; and SharedBin.Near(player))
@@ -22912,7 +22930,15 @@ Quests.Start();Merchants.Start(merchantCommerce,Farm)
 -- Retry completed tutorials whose reward is waiting for a free bag slot.
 task.spawn(function()
  while task.wait(1) do
-  for _,player in Players:GetPlayers() do deliverTutorialPrize(player) end
+  for _,player in Players:GetPlayers() do
+   deliverTutorialPrize(player)
+   task.spawn(Farm.DeliverTutorialItems,player)
+  end
+ end
+end)
+task.spawn(function()
+ while task.wait(.2) do
+  for _,player in Players:GetPlayers() do Farm.AdvanceRunningTutorial(player) end
  end
 end)
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">SettingsService</string><ProtectedString name="Source">local Settings={}
@@ -29601,6 +29627,11 @@ end
 player:GetAttributeChangedSignal(&quot;LocalMenuMode&quot;):Connect(recordBuyShopOpen)
 task.spawn(function()
 	local checklist=player:WaitForChild(&quot;PlayerGui&quot;):WaitForChild(&quot;TutorialChecklist&quot;)
+	local function showChecklist()
+		checklist.Enabled=player:GetAttribute(&quot;FarmTutorialGoal&quot;)~=&quot;Upgrades&quot;
+	end
+	player:GetAttributeChangedSignal(&quot;FarmTutorialGoal&quot;):Connect(showChecklist)
+	showChecklist()
 	local panel=checklist:FindFirstChildWhichIsA(&quot;Frame&quot;)
 	if not panel then return end
 	local function resizeStepLabel(child)
@@ -30197,8 +30228,7 @@ Input.TouchEnded:Connect(function(input,processed)
 	touches[input]=nil
 	if start and not processed and (input.Position-start).Magnitude&lt;10 then interact(input.Position) end
 end)
-local showCelebration,makeRoom,celebrated=false,false,false
-local claimAfter=0
+local showCelebration,celebrated=false,false
 local modalOwned=false
 local function chooseGoal(goal)
 	Shared.ShopRequest:FireServer(&quot;FarmTutorialSelectGoal&quot;,goal)
@@ -30215,6 +30245,7 @@ local function tutorialBlocked()
 		or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalSantaActive&quot;)
 end
 local menuOpen=false
+local updateCompletion
 local function mustChooseBasic()
 	return player:GetAttribute(&quot;FarmTutorialWelcomeDone&quot;) and not player:GetAttribute(&quot;FarmTutorialBasicsDone&quot;)
 		and not player:GetAttribute(&quot;FarmTutorialGoal&quot;)
@@ -30231,30 +30262,23 @@ end
 local completion
 completion=TutorialCard.Create(player.PlayerGui,&quot;FarmTutorialComplete&quot;,function()
 	if (player:GetAttribute(&quot;FarmTutorialCoins&quot;) or 0)&gt;0 or player:GetAttribute(&quot;FarmTutorialGoalPrize&quot;) then return end
-	if player:GetAttribute(&quot;FarmTutorialReward&quot;) then
-		if bagFull() then
-			makeRoom=true
-			menuOpen=false
-		elseif os.clock()&gt;=claimAfter then
-			claimAfter=os.clock()+1
-			Shared.ShopRequest:FireServer(&quot;FarmTutorialClaim&quot;)
-		end
-	elseif not mustChooseBasic() then
+	if not mustChooseBasic() then
 		menuOpen=false
+		updateCompletion()
 	end
 end,nil,&quot;Close&quot;)
 completion.Title.Text=&quot;Tutorials&quot;
 completion.Message.Visible=false
 local card=completion.Card
-local note=UI.Text(card,&quot;&quot;,UDim2.new(1,-48,0,24),UDim2.fromOffset(24,333),14)
+local note=UI.Text(card,&quot;&quot;,UDim2.new(1,-48,0,22),UDim2.new(0,24,1,-74),14)
 note.TextColor3=Color3.fromHex(&quot;F7D58B&quot;)
-local skip=UI.Button(card,&quot;Skip basic tutorials&quot;,UDim2.new(1,-48,0,42),UDim2.fromOffset(24,360),function()
+local skip=UI.Button(card,&quot;Skip basic tutorials&quot;,UDim2.new(1,-48,0,42),UDim2.new(0,24,1,-52),function()
 	Shared.ShopRequest:FireServer(&quot;FarmTutorialSkipBasics&quot;)
 end)
 skip.Name=&quot;SkipBasics&quot;
 local lessonRows={}
 local list=Instance.new(&quot;ScrollingFrame&quot;)
-list.Name=&quot;LessonList&quot;;list.Position=UDim2.fromOffset(24,55);list.Size=UDim2.new(1,-48,0,278)
+list.Name=&quot;LessonList&quot;;list.Position=UDim2.fromOffset(24,55);list.Size=UDim2.new(1,-48,1,-132)
 list.BackgroundTransparency=1;list.BorderSizePixel=0;list.ScrollBarThickness=5
 list.ScrollingDirection=Enum.ScrollingDirection.Y;list.AutomaticCanvasSize=Enum.AutomaticSize.Y;list.CanvasSize=UDim2.new();list.Parent=card
 local stack=Instance.new(&quot;UIListLayout&quot;,list);stack.Padding=UDim.new(0,6);stack.SortOrder=Enum.SortOrder.LayoutOrder
@@ -30280,32 +30304,92 @@ for index,lesson in Tutorial.Lessons do
 	detail.TextXAlignment=Enum.TextXAlignment.Left
 	local status=UI.Text(row,&quot;&quot;,UDim2.new(1,-24,0,15),UDim2.fromOffset(12,40),12)
 	status.TextXAlignment=Enum.TextXAlignment.Left
-	lessonRows[lesson.Id]={Row=row,Status=status}
+	lessonRows[lesson.Id]={Row=row,Status=status,Prize=lesson.Prize}
 end
+local ownsRunOverlay=UI.Text(lessonRows.Upgrades.Row,&quot;You already have the running upgrade&quot;,UDim2.fromScale(1,1),nil,15)
+ownsRunOverlay.Name=&quot;AlreadyOwnRun&quot;
+ownsRunOverlay.Font=Enum.Font.GothamBold
+ownsRunOverlay.BackgroundColor3=Color3.fromHex(&quot;313D40&quot;)
+ownsRunOverlay.BackgroundTransparency=.06
+ownsRunOverlay.ZIndex=3
+Instance.new(&quot;UICorner&quot;,ownsRunOverlay).CornerRadius=UDim.new(0,8)
 local claimButton=card.Continue
+local cardScale=Instance.new(&quot;UIScale&quot;,card)
+local layoutScale=1
+local expansion=Instance.new(&quot;NumberValue&quot;)
+expansion.Value=0
+local renderExpansion
 completion.BindLayout(function()
 	local viewport=completion.Gui.AbsoluteSize
-	card.Size=UDim2.fromOffset(540,412);card.Position=UDim2.fromScale(.5,.5)
+	local height=math.clamp(viewport.Y-18,370,478)
+	card.Size=UDim2.fromOffset(540,height)
 	completion.Title.Position=UDim2.fromOffset(24,8)
 	completion.Title.Size=UDim2.new(1,-48,0,42);completion.Title.TextSize=25
-	claimButton.Position=UDim2.fromOffset(24,360);claimButton.Size=UDim2.new(1,-48,0,42)
+	claimButton.Position=UDim2.new(0,24,1,-52);claimButton.Size=UDim2.new(1,-48,0,42)
 	claimButton.TextSize=17
-	local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
-	scale.Scale=math.max(.1,math.min(1,(viewport.X-24)/540,(viewport.Y-16)/412))
+	layoutScale=math.max(.1,math.min(1,(viewport.X-24)/540,(viewport.Y-16)/height))
+	if renderExpansion then renderExpansion() end
 end)
 
 local shortcutGui=Instance.new(&quot;ScreenGui&quot;)
 shortcutGui.Name=&quot;FarmTutorialShortcut&quot;;shortcutGui.IgnoreGuiInset=true;shortcutGui.ResetOnSpawn=false
 shortcutGui.DisplayOrder=104;shortcutGui.Parent=player.PlayerGui
-local shortcut=UI.Button(shortcutGui,&quot;Tutorial&quot;,UDim2.fromOffset(66,46),nil,function() menuOpen=true end)
-shortcut.Name=&quot;OpenTutorial&quot;;shortcut.AnchorPoint=Vector2.new(1,0)
-shortcut.BackgroundColor3=Color3.fromHex(&quot;314542&quot;)
-shortcut.TextColor3=Color3.fromHex(&quot;EEC97E&quot;)
-shortcut.TextSize=13
-UI.Responsive(shortcutGui,function(_,size)
-	local tipsWidth=size.X&lt;600 and 46 or 60
-	shortcut.Position=UI.HUDLayout(size).WarehousePosition+UDim2.fromOffset(-tipsWidth-14,38)
+local shortcut=UI.Button(shortcutGui,&quot;&quot;,UDim2.fromOffset(72,52),nil,function()
+	menuOpen=true
+	updateCompletion()
 end)
+shortcut.Name=&quot;OpenTutorial&quot;;shortcut.AnchorPoint=Vector2.new(1,0)
+shortcut.Visible=false
+shortcut.BackgroundColor3=Color3.new(1,1,1)
+local shortcutTone=Instance.new(&quot;UIGradient&quot;,shortcut)
+shortcutTone.Color=ColorSequence.new(Color3.fromHex(&quot;386A56&quot;),Color3.fromHex(&quot;193B34&quot;));shortcutTone.Rotation=90
+local shortcutRim=Instance.new(&quot;UIStroke&quot;,shortcut)
+shortcutRim.Color=Color3.fromHex(&quot;E1BF79&quot;);shortcutRim.Thickness=1.5
+local book=panel(shortcut,&quot;Guidebook&quot;,&quot;F3D794&quot;,24,7,24,22,3)
+panel(book,&quot;Spine&quot;,&quot;A9783E&quot;,3,0,2,22)
+panel(book,&quot;TitleLine&quot;,&quot;81704B&quot;,8,6,11,2,1)
+panel(book,&quot;TextLine&quot;,&quot;81704B&quot;,8,11,9,2,1)
+panel(book,&quot;Bookmark&quot;,&quot;BE654A&quot;,16,0,4,8,1)
+local shortcutCaption=UI.Text(shortcut,&quot;Tutorial&quot;,UDim2.new(1,0,0,18),UDim2.new(0,0,1,-21),13)
+shortcutCaption.Font=Enum.Font.GothamBold;shortcutCaption.TextColor3=Color3.fromHex(&quot;FFF0CE&quot;)
+UI.Responsive(shortcutGui,function(_,size)
+	-- The touch Run button occupies the old Tips slot above Jump.
+	shortcut.Position=Input.TouchEnabled and UDim2.new(1,-12,1,-104)
+		or UI.HUDLayout(size).WarehousePosition+UDim2.fromOffset(0,38)
+	if renderExpansion then renderExpansion() end
+end)
+
+renderExpansion=function()
+	local shown=expansion.Value
+	local backdrop=card.Parent
+	local collapsed=shortcut.AbsolutePosition+shortcut.AbsoluteSize/2-backdrop.AbsolutePosition
+	local center=backdrop.AbsoluteSize/2
+	local position=collapsed:Lerp(center,shown)
+	card.Position=UDim2.fromOffset(position.X,position.Y)
+	cardScale.Scale=.13+(layoutScale-.13)*shown
+	backdrop.BackgroundTransparency=1-.60*shown
+end
+expansion.Changed:Connect(renderExpansion)
+local menuTween
+local function animateMenu(open,blocked)
+	if menuTween then menuTween:Cancel();menuTween=nil end
+	if blocked then
+		completion.Gui.Enabled=false
+		expansion.Value=0
+		return
+	end
+	completion.Gui.Enabled=true
+	renderExpansion()
+	local tween=Tween:Create(expansion,TweenInfo.new(open and .30 or .25,Enum.EasingStyle.Quart,
+		open and Enum.EasingDirection.Out or Enum.EasingDirection.In),{Value=open and 1 or 0})
+	menuTween=tween
+	tween.Completed:Once(function(state)
+		if menuTween~=tween or state~=Enum.PlaybackState.Completed then return end
+		menuTween=nil
+		if not open then completion.Gui.Enabled=false end
+	end)
+	tween:Play()
+end
 
 local function fanfare()
 	for i=1,64 do
@@ -30334,39 +30418,43 @@ local function fanfare()
 end
 
 local previousPending,previousPrize,previousGoal=false,nil,nil
-local function updateCompletion()
+updateCompletion=function()
 	local ready=player:GetAttribute(&quot;ProfileReady&quot;)==true
 	local pending=player:GetAttribute(&quot;FarmTutorialCompletion&quot;)==true
 	local prize=player:GetAttribute(&quot;FarmTutorialGoalPrize&quot;)
 	local goal=player:GetAttribute(&quot;FarmTutorialGoal&quot;)
 	if not ready then
 		menuOpen=false
-		makeRoom=false
 	elseif goal and goal~=previousGoal then
 		menuOpen=false
-	elseif pending and not previousPending or prize and prize~=previousPrize or makeRoom and not bagFull() then
+	elseif pending and not previousPending or prize and prize~=previousPrize then
 		menuOpen=true
-		makeRoom=false
 	end
 	previousPending,previousPrize,previousGoal=pending,prize,goal
 	local blocked=tutorialBlocked() or player:GetAttribute(&quot;LocalWelcomeModal&quot;)
-	showCelebration=ready and menuOpen and not blocked
-	completion.Gui.Enabled=showCelebration
-	local reward=player:GetAttribute(&quot;FarmTutorialReward&quot;)
+	local show=ready and menuOpen and not blocked
+	if show~=showCelebration then
+		showCelebration=show
+		animateMenu(show,blocked)
+	end
 	local welcomeDone=player:GetAttribute(&quot;FarmTutorialWelcomeDone&quot;)
 	local basicsDone=player:GetAttribute(&quot;FarmTutorialBasicsDone&quot;)
 	local coinsPending=(player:GetAttribute(&quot;FarmTutorialCoins&quot;) or 0)&gt;0
+	local ownsRun=Progression.Level(player,&quot;Run&quot;)&gt;0
 	local allDone=true
 	for _,lesson in Tutorial.Lessons do
 		local id=lesson.Id
 		local state=lessonRows[id]
 		local complete=player:GetAttribute(&quot;FarmTutorial&quot;..id..&quot;Done&quot;)
-		local active=goal==id or id==&quot;Welcome&quot; and not welcomeDone
+		local active=goal==id or id==&quot;Welcome&quot; and not welcomeDone and not goal
+		local owned=id==&quot;Upgrades&quot; and ownsRun and not active and not complete and prize~=&quot;Upgrades&quot;
 		local price=id==&quot;Plot&quot; and player:GetAttribute(&quot;FarmPlotPrice&quot;) or id==&quot;Barley&quot; and barleyPrice()
 		local phase=player:GetAttribute(&quot;FarmTutorial&quot;..id..&quot;Phase&quot;)
-		local available=not complete and not active and not goal and not coinsPending and not prize and not reward
-			and (id==&quot;Energy&quot; and basicsDone or id~=&quot;Energy&quot; and welcomeDone and (id~=&quot;Plot&quot; or price~=nil or phase~=&quot;Buy&quot;))
+		local eligible=id==&quot;Upgrades&quot; or id==&quot;Energy&quot; and basicsDone
+			or not lesson.Optional and id~=&quot;Welcome&quot; and welcomeDone and (id~=&quot;Plot&quot; or price~=nil or phase~=&quot;Buy&quot;)
+		local available=eligible and not owned and not complete and not active and not goal and not coinsPending and not prize
 		if not complete then allDone=false end
+		if id==&quot;Upgrades&quot; then ownsRunOverlay.Visible=owned end
 		state.Row.Interactable=available==true
 		state.Row.Selectable=available==true
 		state.Row.AutoButtonColor=available==true
@@ -30375,12 +30463,10 @@ local function updateCompletion()
 		state.Status.Text=action..&quot; · Prize: &quot;..lesson.Prize
 	end
 	local mustChoose=mustChooseBasic()
-	skip.Visible=mustChoose and not reward and not coinsPending and not prize
+	skip.Visible=mustChoose and not coinsPending and not prize
 	claimButton.Visible=not skip.Visible
-	claimButton.Text=reward and (bagFull() and &quot;Make room&quot; or &quot;Claim Watering Can&quot;) or &quot;Close&quot;
-	claimButton.Interactable=not coinsPending and not prize and (reward or not mustChoose)
-	note.Text=reward and bagFull() and &quot;Free one Bag space for your Watering Can.&quot;
-		or goal==nil and basicsDone and not allDone and bagFull() and &quot;Free one Bag space before starting Energy.&quot; or &quot;&quot;
+	claimButton.Interactable=not coinsPending and not prize and not mustChoose
+	if not bagFull() or not menuOpen then note.Text=&quot;&quot; end
 	shortcut.Visible=ready and not allDone and not showCelebration and not blocked and not player:GetAttribute(&quot;LocalShopActive&quot;)
 	completion.Title.Text=prize and &quot;Tutorial complete!&quot; or &quot;Tutorials&quot;
 	if not showCelebration then celebrated=false
@@ -30409,16 +30495,22 @@ shine.Color=ColorSequence.new(Color3.fromRGB(255,225,119),Color3.fromRGB(210,133
 local stamp=Instance.new(&quot;TextLabel&quot;)
 stamp.Size=UDim2.fromScale(1,1);stamp.BackgroundTransparency=1;stamp.Text=&quot;★&quot;;stamp.Font=Enum.Font.GothamBold
 stamp.TextColor3=Color3.fromRGB(160,91,20);stamp.TextScaled=true;stamp.Parent=coinEmblem
-local drinkEmblem=UI.Preview(coinCard.Card,&quot;EnergyDrink&quot;)
-drinkEmblem.AnchorPoint=Vector2.new(.5,0)
-drinkEmblem.Visible=false
+local prizeEmblems={}
+for _,item in Tutorial.ItemPrizes do
+	local emblem=UI.Preview(coinCard.Card,item)
+	emblem.AnchorPoint=Vector2.new(.5,0)
+	emblem.Visible=false
+	prizeEmblems[item]=emblem
+end
 coinCard.BindLayout(function()
 	local short=coinCard.Gui.AbsoluteSize.Y&lt;450
 	local diameter=short and 45 or 64
 	coinEmblem.Size=UDim2.fromOffset(diameter,diameter)
 	coinEmblem.Position=UDim2.new(.5,0,0,short and 52 or 66)
-	drinkEmblem.Size=coinEmblem.Size
-	drinkEmblem.Position=coinEmblem.Position
+	for _,emblem in prizeEmblems do
+		emblem.Size=coinEmblem.Size
+		emblem.Position=coinEmblem.Position
+	end
 	coinCard.Message.Position=UDim2.fromOffset(24,short and 101 or 137)
 	coinCard.Message.Size=UDim2.new(1,-48,0,short and 57 or 65)
 end)
@@ -30427,11 +30519,13 @@ coinCard.Gui.DisplayOrder=125
 local function updateCoins()
 	local amount=player:GetAttribute(&quot;ProfileReady&quot;) and player:GetAttribute(&quot;FarmTutorialCoins&quot;) or 0
 	local prize=player:GetAttribute(&quot;FarmTutorialGoalPrize&quot;)
-	coinShown=player:GetAttribute(&quot;ProfileReady&quot;)==true and ((amount or 0)&gt;0 or prize==&quot;Energy&quot;) and not tutorialBlocked()
+	local item=Tutorial.ItemPrizes[prize]
+	coinShown=player:GetAttribute(&quot;ProfileReady&quot;)==true and ((amount or 0)&gt;0 or item~=nil) and not tutorialBlocked()
 	coinCard.Title.Text=prize and &quot;Congratulations!&quot; or &quot;Coin reward&quot;
-	coinCard.Message.Text=prize==&quot;Energy&quot; and &quot;Energy Drink&quot; or &quot;+&quot;..tostring(amount or 0)..&quot; coins&quot;
-	coinEmblem.Visible=prize~=&quot;Energy&quot;
-	drinkEmblem.Visible=prize==&quot;Energy&quot;
+	local lesson=prize and lessonRows[prize]
+	coinCard.Message.Text=item and lesson.Prize or &quot;+&quot;..tostring(amount or 0)..&quot; coins&quot;
+	coinEmblem.Visible=item==nil
+	for kind,emblem in prizeEmblems do emblem.Visible=kind==item end
 	coinCard.Gui.Enabled=coinShown
 end
 
@@ -30553,6 +30647,16 @@ local function nextGoal(own,root)
 			else
 				goalText.Text=&quot;Bread boosts recovery.&quot;
 			end
+		elseif chosenGoal==&quot;Upgrades&quot; then
+			if phase==&quot;Buy&quot; then
+				goalText.Text=&quot;Buy Running at Upgrades · &quot;..Catalog.FormatCoins(Progression.Price(player,&quot;Run&quot;))..&quot; coins&quot;
+				if visible then shop=Config.UpgradeStall.Shop end
+			else
+				local input=Input.PreferredInput
+				local control=input==Enum.PreferredInput.Touch and &quot;Hold Run&quot; or input==Enum.PreferredInput.Gamepad and &quot;Hold L3&quot; or &quot;Hold Shift&quot;
+				goalText.Text=control..&quot; and run to the Sell stall.&quot;
+				if visible then shop=Tutorial.RunDestination end
+			end
 		elseif phase==&quot;Harvest&quot; then
 			goalText.Text=chosenGoal==&quot;Plot&quot; and &quot;Harvest a grain to replant it&quot; or &quot;Harvest a grain to make room for Barley&quot;
 			if visible and own and root then goal=tutorialPlot(own,Tutorial.Harvest,root.Position,true) end
@@ -30594,13 +30698,13 @@ local lastGoal,lastPosition
 while task.wait(.4) do
 	updateCoins()
 	updateCompletion()
-	local owned=coinShown or showCelebration
+	local owned=coinShown or completion.Gui.Enabled
 	if owned~=modalOwned then
 		modalOwned=owned
 		player:SetAttribute(&quot;LocalTutorialActive&quot;,owned)
 	end
 	local step=player:GetAttribute(&quot;FarmTutorial&quot;)
-	local guiding=step~=nil and guided[step]==true and not blocked()
+	local guiding=step~=nil and guided[step]==true and not player:GetAttribute(&quot;FarmTutorialGoal&quot;) and not blocked()
 	local own=farm()
 	showPlotPrices(own)
 	local shop=step==Tutorial.Buy and &quot;PickaxeShop&quot; or step==Tutorial.Sell and &quot;SellShop&quot;
@@ -30994,140 +31098,6 @@ end
 player:GetAttributeChangedSignal(&quot;ProfileReady&quot;):Connect(check)
 player:GetAttributeChangedSignal(&quot;FarmReturnSummary&quot;):Connect(check)
 check()
-</ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmTips</string><ProtectedString name="Source">local player=game:GetService(&quot;Players&quot;).LocalPlayer
-local Shared=game:GetService(&quot;ReplicatedStorage&quot;):WaitForChild(&quot;Mining&quot;)
-local UI=require(Shared.UI)
-local Http=game:GetService(&quot;HttpService&quot;)
-local Tween=game:GetService(&quot;TweenService&quot;)
-local gold=Color3.fromRGB(238,201,126)
-local green=Color3.fromRGB(49,69,66)
-local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;FarmTips&quot;;gui.DisplayOrder=104;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
-local opened=false
-local render
-local optimisticSeen={}
-local narrow=false
-local entry=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(60,46),nil,function()end);entry.Name=&quot;OpenTips&quot;;entry.AnchorPoint=Vector2.new(1,0);entry.BackgroundColor3=green
-local attentionScale=Instance.new(&quot;UIScale&quot;);attentionScale.Name=&quot;AttentionScale&quot;;attentionScale.Parent=entry
-local attentionTween
-local function attention(enabled)
-	if enabled and not attentionTween then
-		attentionTween=Tween:Create(attentionScale,TweenInfo.new(.6,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Scale=1.18});attentionTween:Play()
-	elseif not enabled and attentionTween then
-		attentionTween:Cancel();attentionTween=nil;attentionScale.Scale=1
-	end
-end
-local paper=Instance.new(&quot;Frame&quot;);paper.Name=&quot;TipScroll&quot;;paper.Size=UDim2.fromOffset(22,27);paper.AnchorPoint=Vector2.new(.5,0);paper.Position=UDim2.new(.5,0,0,4);paper.BackgroundColor3=Color3.fromRGB(237,216,174);paper.BorderSizePixel=0;paper.Parent=entry
-Instance.new(&quot;UICorner&quot;,paper).CornerRadius=UDim.new(0,3)
-for i=1,3 do
-	local tick=UI.Text(paper,&quot;!&quot;,UDim2.fromOffset(9,8),UDim2.fromOffset(2,2+(i-1)*8),9);tick.TextColor3=green;tick.Font=Enum.Font.GothamBold
-	local line=Instance.new(&quot;Frame&quot;);line.Size=UDim2.fromOffset(9,2);line.Position=UDim2.fromOffset(11,6+(i-1)*8);line.BackgroundColor3=Color3.fromRGB(126,105,70);line.BorderSizePixel=0;line.Parent=paper
-end
-local caption=UI.Text(entry,&quot;TIPS&quot;,UDim2.new(1,0,0,12),UDim2.new(0,0,1,-13),9);caption.Font=Enum.Font.GothamBold;caption.TextColor3=gold
-local badge=UI.Text(entry,&quot;&quot;,UDim2.fromOffset(23,23),UDim2.new(1,-20,0,-5),13);badge.Name=&quot;UnreadCount&quot;;badge.BackgroundTransparency=0;badge.BackgroundColor3=gold;badge.TextColor3=Color3.fromRGB(57,41,21);badge.Font=Enum.Font.GothamBold;badge.ZIndex=3
-Instance.new(&quot;UICorner&quot;,badge).CornerRadius=UDim.new(1,0)
-local stroke=Instance.new(&quot;UIStroke&quot;,entry);stroke.Color=gold;stroke.Thickness=2;stroke.Enabled=false
-local shade=Instance.new(&quot;TextButton&quot;);shade.Name=&quot;Backdrop&quot;;shade.Size=UDim2.fromScale(1,1);shade.Text=&quot;&quot;;shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Visible=false;shade.Parent=gui
-local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;TipsCard&quot;;card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(760,600);card.BackgroundColor3=Color3.fromRGB(26,43,48);card.BorderSizePixel=0;card.Parent=shade
-Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
-local title=UI.Text(card,&quot;TIPS&quot;,UDim2.new(1,-80,0,34),UDim2.fromOffset(20,14),22);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
-local scroll=Instance.new(&quot;ScrollingFrame&quot;);scroll.Name=&quot;TipList&quot;;scroll.Size=UDim2.new(1,-32,1,-68);scroll.Position=UDim2.fromOffset(16,58);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=5;scroll.ScrollingDirection=Enum.ScrollingDirection.Y;scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.CanvasSize=UDim2.new();scroll.Parent=card
-local layout=Instance.new(&quot;UIListLayout&quot;,scroll);layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
-local cells={}
-local function setOpen(value)
-	if value==opened then return end
-	opened=value;shade.Visible=value
-	if value then
-		attention(false)
-	end
-	if render then render() end
-end
-entry.Activated:Connect(function()
-	setOpen(not opened)
-end)
-player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(function()setOpen(false)end)
-local close=UI.Button(card,&quot;×&quot;,UDim2.fromOffset(48,48),UDim2.new(1,-56,0,4),function()setOpen(false)end);close.Name=&quot;Close&quot;;close.TextSize=32
-UI.DismissOutside(card,function()setOpen(false)end)
-
-local function decode()
-	local raw=player:GetAttribute(&quot;FarmTips&quot;)
-	if type(raw)~=&quot;string&quot; then return {} end
-	local ok,value=pcall(Http.JSONDecode,Http,raw)
-	return ok and type(value)==&quot;table&quot; and value or {}
-end
-render=function()
-	local tips=decode()
-	for _,tip in tips do
-		if optimisticSeen[tip.Id] then tip.Seen=true end
-	end
-	table.sort(tips,function(a,b)
-		if a.Seen~=b.Seen then return a.Seen==false end
-		return (a.Order or 0)&lt;(b.Order or 0)
-	end)
-	for _,cell in cells do cell.Row:Destroy() end
-	table.clear(cells)
-	for i,tip in tips do
-		local row=Instance.new(&quot;Frame&quot;);row.Name=&quot;Tip&quot;..tip.Id;row.Size=UDim2.new(1,-8,0,narrow and 98 or 84);row.BackgroundColor3=tip.Seen and Color3.fromRGB(39,56,60) or Color3.fromRGB(92,72,35);row.BorderSizePixel=0;row.LayoutOrder=i;row.Parent=scroll
-		Instance.new(&quot;UICorner&quot;,row).CornerRadius=UDim.new(0,8)
-		local text=UI.Text(row,tip.Text,UDim2.new(1,-(narrow and 112 or 148),1,-14),UDim2.fromOffset(14,7),narrow and 20 or 24);text.Name=&quot;Description&quot;;text.TextWrapped=true;text.TextXAlignment=Enum.TextXAlignment.Left;text.TextYAlignment=Enum.TextYAlignment.Center
-		text.TextColor3=tip.Seen and Color3.fromRGB(237,242,247) or gold
-		local dismiss=UI.Button(row,tip.Seen and &quot;Dismissed ✓&quot; or &quot;Dismiss&quot;,UDim2.fromOffset(narrow and 94 or 122,48),UDim2.new(1,-(narrow and 104 or 132),.5,-24),function()
-			if tip.Seen then return end
-			optimisticSeen[tip.Id]=true
-			Shared.GameRequest:FireServer(&quot;FarmTipDismiss&quot;,tip.Id)
-			render()
-		end);dismiss.Name=&quot;Dismiss&quot;;dismiss.TextSize=16
-		dismiss.Active=not tip.Seen;dismiss.AutoButtonColor=not tip.Seen
-		dismiss.BackgroundColor3=tip.Seen and green or Color3.fromRGB(180,136,58)
-		cells[i]={Row=row,Text=text,Dismiss=dismiss}
-	end
-	local unseen=0
-	for _,tip in tips do if tip.Seen~=true then unseen+=1 end end
-	local available=player:GetAttribute(&quot;ProfileReady&quot;)==true and #tips&gt;0
-	local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) or player:GetAttribute(&quot;LocalBoostsActive&quot;) or ((player:GetAttribute(&quot;LocalDailyActive&quot;) or player:GetAttribute(&quot;LocalQuestActive&quot;)) and not opened)
-	entry.Visible=available and not blocked
-	if blocked and opened then setOpen(false) end
-	if not available then setOpen(false) end
-	attention(entry.Visible and not opened and unseen&gt;0)
-	badge.Visible=unseen&gt;0;badge.Text=tostring(unseen)
-	stroke.Enabled=unseen&gt;0
-	entry.BackgroundColor3=unseen&gt;0 and Color3.fromRGB(49,69,66) or green
-	if not opened then return end
-	if #tips==0 then
-		local row=Instance.new(&quot;Frame&quot;);row.Name=&quot;Empty&quot;;row.Size=UDim2.new(1,-8,0,70);row.BackgroundColor3=Color3.fromRGB(39,56,60);row.BorderSizePixel=0;row.LayoutOrder=1;row.Parent=scroll;Instance.new(&quot;UICorner&quot;,row).CornerRadius=UDim.new(0,8)
-		local text=UI.Text(row,&quot;More tips will appear as you earn coins.&quot;,UDim2.new(1,-28,1,-14),UDim2.fromOffset(14,7),19);text.TextWrapped=true;text.TextXAlignment=Enum.TextXAlignment.Left
-		cells[1]={Row=row,Text=text}
-	end
-end
-player:GetAttributeChangedSignal(&quot;FarmTips&quot;):Connect(function()
-	table.clear(optimisticSeen)
-	render()
-end)
-for _,name in {&quot;ProfileReady&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalSettingsActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalDailyActive&quot;,&quot;LocalQuestActive&quot;,&quot;LocalBoostsActive&quot;} do
-	player:GetAttributeChangedSignal(name):Connect(render)
-end
-UI.Responsive(gui,function(_,viewport)
-	local hud=UI.HUDLayout(viewport);narrow=viewport.X&lt;600
-	entry.Position=hud.WarehousePosition+UDim2.fromOffset(0,38)
-	entry.Size=UDim2.fromOffset(narrow and 46 or 60,46)
-	local width=narrow and 380 or 760;local height=narrow and 560 or 600
-	card.Size=UDim2.fromOffset(width,height)
-	local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card);scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
-	for _,cell in cells do
-		cell.Row.Size=UDim2.new(1,-8,0,narrow and 98 or 84)
-		cell.Text.Size=UDim2.new(1,-(narrow and 112 or 148),1,-14)
-		cell.Text.TextSize=narrow and 20 or 24
-		if cell.Dismiss then
-			cell.Dismiss.Size=UDim2.fromOffset(narrow and 94 or 122,48)
-			cell.Dismiss.Position=UDim2.new(1,-(narrow and 104 or 132),.5,-24)
-			cell.Dismiss.TextSize=narrow and 13 or 16
-		end
-	end
-end)
-render()
-
-
-
-
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">FarmWelcome</string><ProtectedString name="Source">-- First-join welcome card, like Mining Valley&apos;s. It shows once, while the tutorial is still at its start.
 local player=game.Players.LocalPlayer
 local shared=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)

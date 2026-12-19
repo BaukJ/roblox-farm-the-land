@@ -3,14 +3,19 @@ local Tutorial={
 	CollectTwo=7,Replant=8,Sell=9,CollectFinal=10,Complete=11,
 	Version=5,
 }
-local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=25}
-local goals={Barley="TutorialBarleyDone",Plot="TutorialPlotDone",Energy="TutorialEnergyDone"}
-local phases={Barley="TutorialBarleyPhase",Plot="TutorialPlotPhase",Energy="TutorialEnergyPhase"}
+local rewards={[Tutorial.CollectFirst]=10,[Tutorial.CollectTwo]=20,[Tutorial.CollectFinal]=35}
+local goals={Barley="TutorialBarleyDone",Plot="TutorialPlotDone",Energy="TutorialEnergyDone",Upgrades="TutorialUpgradesDone"}
+local phases={Barley="TutorialBarleyPhase",Plot="TutorialPlotPhase",Energy="TutorialEnergyPhase",Upgrades="TutorialUpgradesPhase"}
+local plotPrize=50
+Tutorial.ItemPrizes={Barley="WateringCan",Energy="EnergyDrink",Upgrades="SuperBoost"}
+Tutorial.RunDestination="SellShop"
+Tutorial.RunDistance=18
 Tutorial.Lessons={
-	{Id="Welcome",Title="Welcome Tutorial",Description="Get started with your first crops and sale.",Prize="Watering Can & coins"},
-	{Id="Barley",Title="Grow Barley",Description="Buy Barley seed and plant it on your farm.",Prize="10 coins"},
-	{Id="Plot",Title="Expand your farm",Description="Buy a plot and grow four grains.",Prize="10 coins"},
+	{Id="Welcome",Title="Welcome Tutorial",Description="Get started with your first crops and sale.",Prize="Coins"},
+	{Id="Barley",Title="Grow Barley",Description="Buy Barley seed and plant it on your farm.",Prize="Watering Can"},
+	{Id="Plot",Title="Expand your farm",Description="Buy a plot and grow four grains.",Prize=plotPrize.." coins"},
 	{Id="Energy",Title="Energy and recovery",Description="Learn how bread and benches help you recover.",Prize="Energy Drink",Optional=true},
+	{Id="Upgrades",Title="Running upgrade",Description="Buy your first upgrade and try running.",Prize="Super Boost sweet",Optional=true},
 }
 
 function Tutorial.Done(data,id)
@@ -24,7 +29,6 @@ end
 
 function Tutorial.Adopt(data)
 	data.Tutorial=Tutorial.Complete
-	data.TutorialRewardClaimed=true
 	data.TutorialBarleyDone=true
 	data.TutorialPlotDone=true
 	data.TutorialCompletionPending=false
@@ -38,7 +42,6 @@ function Tutorial.SkipBasics(data)
 	Tutorial.Adopt(data)
 	return true
 end
-local goalReward=10
 
 -- Convert older tutorial steps without removing crops or replaying completed rewards.
 function Tutorial.Restore(data,seeds,wheat)
@@ -102,9 +105,8 @@ function Tutorial.Restore(data,seeds,wheat)
 	data.TutorialPlanted=math.clamp(math.floor(tonumber(data.TutorialPlanted) or 0),0,2)
 	data.TutorialHarvested=math.clamp(math.floor(tonumber(data.TutorialHarvested) or 0),0,2)
 	data.TutorialSold=math.clamp(math.floor(tonumber(data.TutorialSold) or 0),0,2)
-	data.TutorialRewardClaimed=data.TutorialRewardClaimed==true
 	if data.TutorialCompletionPending==nil then
-		data.TutorialCompletionPending=data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
+		data.TutorialCompletionPending=data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not Tutorial.BasicsDone(data)
 	else
 		data.TutorialCompletionPending=data.TutorialCompletionPending==true
 	end
@@ -192,16 +194,17 @@ function Tutorial.Sold(data,id,amount)
 	return true
 end
 function Tutorial.CoinReward(data)
+	if data.TutorialGoal=="Upgrades" then return nil end
+	if data.TutorialGoalPrize then return data.TutorialGoalPrize=="Plot" and plotPrize or nil end
 	local step=Tutorial.Step(data)
 	if step==Tutorial.CollectFinal and data.TutorialOldFinal then return 20 end
-	local prize=data.TutorialGoalPrize
-	return rewards[step] or (prize and prize~="Energy" and goalReward or nil)
+	return rewards[step]
 end
 function Tutorial.ClaimCoins(data)
-	if data.TutorialGoalPrize and data.TutorialGoalPrize~="Energy" then
-		data[goals[data.TutorialGoalPrize]]=true
+	if data.TutorialGoalPrize=="Plot" then
+		data.TutorialPlotDone=true
 		data.TutorialGoalPrize=nil
-		return goalReward
+		return plotPrize
 	end
 	local step=Tutorial.Step(data)
 	local amount=Tutorial.CoinReward(data)
@@ -211,20 +214,16 @@ function Tutorial.ClaimCoins(data)
 	data.TutorialOldFinal=nil
 	return amount
 end
-function Tutorial.RewardReady(data)
-	return data.Tutorial==Tutorial.Complete and not data.TutorialSkipped and not data.TutorialRewardClaimed
-end
 function Tutorial.CompletionVisible(data)
 	return data.TutorialCompletionPending==true and not data.TutorialSkipped and data.TutorialGoal==nil
 end
-function Tutorial.SelectGoal(data,goal)
-	if type(goal)~="string" or not goals[goal] or data[goals[goal]]==true then return false end
-	if goal=="Energy" then
-		if not Tutorial.BasicsDone(data) or data.TutorialGoal or data.TutorialGoalPrize then return false end
-		data.TutorialGoal=goal
-		return true
-	end
-	if not Tutorial.CompletionVisible(data) or data.Tutorial~=Tutorial.Complete or not data.TutorialRewardClaimed or data.TutorialGoalPrize then return false end
+function Tutorial.SelectGoal(data,goal,ownsRun)
+	if type(goal)~="string" or not goals[goal] or Tutorial.Done(data,goal) or data.TutorialGoal or data.TutorialGoalPrize then return false end
+	if goal=="Upgrades" then
+		if ownsRun then return false end
+	elseif goal=="Energy" then
+		if not Tutorial.BasicsDone(data) then return false end
+	elseif not Tutorial.Done(data,"Welcome") then return false end
 	data.TutorialGoal=goal
 	return true
 end
@@ -241,11 +240,23 @@ function Tutorial.EnergyStep(data,from,to)
 	return true
 end
 
-function Tutorial.ClaimEnergy(data)
-	if data.TutorialGoalPrize~="Energy" then return false end
-	data.TutorialGoalPrize=nil
-	data.TutorialEnergyDone=true
+function Tutorial.UpgradeStep(data,from,to)
+	if data.TutorialGoal~="Upgrades" or Tutorial.GoalPhase(data)~=from then return false end
+	data.TutorialUpgradesPhase=to
+	if not to then
+		data.TutorialGoal=nil
+		data.TutorialGoalPrize="Upgrades"
+	end
 	return true
+end
+
+function Tutorial.ClaimItem(data)
+	local goal=data.TutorialGoalPrize
+	local item=Tutorial.ItemPrizes[goal]
+	if not item then return nil end
+	data.TutorialGoalPrize=nil
+	data[goals[goal]]=true
+	return item
 end
 
 function Tutorial.GoalPurchased(data,goal,needsHarvest)

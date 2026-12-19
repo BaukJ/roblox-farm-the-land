@@ -4,13 +4,15 @@ Returning players see a welcome-back screen with a count of plants that finished
 
 ## Farm onboarding and Jingles (18 December 2026)
 
-Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Replant three Wheat, sell the one left over and collect 25 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 5 coins from selling and 55 in Wheat tutorial prizes leave 60 coins for the follow-up goals. The final collection also awards a Watering Can, or offers a claim after making Bag space. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.
+Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Replant three Wheat, sell the one left over and collect 35 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 5 coins from selling and 65 in Wheat tutorial prizes leave 70 coins for the follow-up goals. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.
 
-The Tutorials list shows each lesson and its prize. Completed lessons are gold, available lessons green and locked lessons grey. Close minimizes the list into Tutorial beside Tips. The list opens again when a lesson finishes. Welcome leads into the Barley and expansion basics in either order. Complete both or choose Skip basic tutorials between lessons. Once a lesson starts, the player follows its steps before doing unrelated farm work or purchases.
+The Tutorials list shows each lesson and its prize. Completed lessons are gold, available lessons green and locked lessons grey. The panel expands from and collapses into the guidebook button on the right edge of the HUD. The list opens again when a lesson finishes. Welcome leads into the Barley and expansion basics in either order. Complete both or choose Skip basic tutorials between lessons. Once a lesson starts, the player follows its steps before doing unrelated farm work or purchases.
 
-Grow Barley leads to the Buy stall, then asks the player to harvest a grain if all plots are full and plant Barley in the free plot. Expand your farm points to the rightmost purchasable plot without a rock. After buying it, harvest any planted grain, then replant that grain until four are growing. Each lesson awards 10 coins on completion, making the other purchase affordable.
+Grow Barley leads to the Buy stall, then asks the player to harvest a grain if all plots are full and plant Barley in the free plot. Its prize is a Watering Can. Expand your farm points to the rightmost purchasable plot without a rock. After buying it, harvest any planted grain, then replant that grain until four are growing. Its prize is 50 coins.
 
 Energy and recovery is optional and opens after the basics. The start caps energy at 50 and gives every player 200 coins to buy Bread. Buy Bread under Food at Items, sit on a bench, then equip and eat Bread while seated. The lesson explains that running and farm work spend energy and that benches and Bread increase recovery. Completing it awards one Energy Drink. Tutorial disappears once all listed lessons are complete. Returning profiles from before the list count the three basics as finished and can start Energy without replaying them. Lesson phases and pending prizes survive rejoining.
+
+Running upgrade is optional and available before Welcome is finished. Players who already own Run see an overlay on the lesson. Starting grants the cost of the first Running upgrade, currently 150 coins. Buy it at Upgrades, then run to the Sell stall to earn one Super Boost sweet. The sweet and Watering Can wait for room in the Bag when necessary.
 
 Jingles stands beside the market leaderboard during the snow season.
 
@@ -542,7 +544,6 @@ Four windmills stand at the pasture's outer corners. Each of the eight farms has
 
 The first time a player reaches 10% energy or less with a rest bench available, a small Low energy card and pointer guide them to the nearest free rest bench. If every bench is occupied, the pointer leads to the nearest one. The card closes after 12 seconds, and the pointer remains until the player sits on a rest bench or recovers to 25%. The close button dismisses both. The guide is saved when first triggered and stays completed through rebirth.
 
-The Tips button sits below the candy-cane balance. Tips unlock from lifetime earnings, so players can receive a tip after rejoining even if they crossed its earnings threshold before it was added. Each tip has a permanent ID and an earnings threshold; only dismissed IDs are saved. Adding a new ID makes it unread for players who already meet its threshold. Unread tips appear first in gold, and each has its own Dismiss button; opening or closing the list does not mark tips read. The Jingles tip appears only during SnowSeason and is hidden again when the season ends. Tip eligibility is calculated on join, when player or farmer sales increase lifetime earnings, and when SnowSeason changes; it does not poll or track individual gameplay events.
 
 ## Crop-specific farm entrance gates (8 December 2026)
 

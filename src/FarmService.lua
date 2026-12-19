@@ -82,7 +82,7 @@ local function newData()
 	return {
 		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},CornerRocks=true,
 		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,TutorialHub=true,
-		OnboardingStep=0,OnboardingFlags={},TipsSeen={},
+		OnboardingStep=0,OnboardingFlags={},
 		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
 		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
 		CropUpgradeVersion=1,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},
@@ -172,24 +172,6 @@ local function entranceCrop(crop)
 	return crop and farmerCategories[crop.Category]==true and not crop.Candy and not crop.Gem
 end
 
-local function tipAvailable(tip,data)
-	return data.AllTimeEarned>=tip.Earnings and (not tip.Season or Shared:GetAttribute(tip.Season)==true)
-end
-
-local function syncTips(p,data)
-	local available={}
-	for _,tip in Config.FarmTips or {} do
-		if tipAvailable(tip,data) then
-			table.insert(available,{Id=tip.Id,Text=tip.Text,Seen=data.TipsSeen[tip.Id]==true,Order=#available+1})
-		end
-	end
-	p:SetAttribute("FarmTips",Http:JSONEncode(available))
-end
-
-Shared:GetAttributeChangedSignal("SnowSeason"):Connect(function()
-	for p,runtime in active do syncTips(p,runtime.Data) end
-end)
-
 local setState
 local function syncChristmasLights(p,runtime)
 	local data=runtime.Data
@@ -255,7 +237,6 @@ setState=function(p, runtime)
 	p:SetAttribute("FarmTutorial",step)
 	p:SetAttribute("FarmTutorialCoins",Tutorial.CoinReward(data) or 0)
 	p:SetAttribute("FarmWelcomeSeen",data.WelcomeSeen==true)
-	p:SetAttribute("FarmTutorialReward",Tutorial.RewardReady(data))
 	p:SetAttribute("FarmTutorialCompletion",Tutorial.CompletionVisible(data))
 	p:SetAttribute("FarmTutorialGoal",data.TutorialGoal)
 	p:SetAttribute("FarmTutorialGoalPhase",Tutorial.GoalPhase(data))
@@ -268,6 +249,7 @@ setState=function(p, runtime)
 	p:SetAttribute("FarmTutorialPlotDone",data.TutorialPlotDone==true)
 	p:SetAttribute("FarmTutorialWelcomeDone",Tutorial.Done(data,"Welcome"))
 	p:SetAttribute("FarmTutorialEnergyDone",Tutorial.Done(data,"Energy"))
+	p:SetAttribute("FarmTutorialUpgradesDone",Tutorial.Done(data,"Upgrades"))
 	p:SetAttribute("FarmTutorialBasicsDone",Tutorial.BasicsDone(data))
 	p:SetAttribute("RebirthTokens",data.Tokens)
 	local activeGate=data.EntranceGate or ""
@@ -291,9 +273,7 @@ setState=function(p, runtime)
 	p:SetAttribute(Catalog.BuyStallAttribute,data.BuyStallRank)
 	p:SetAttribute("Rebirths",data.Rebirths)
 	p:SetAttribute("RebirthEarned",data.RebirthEarned)
-	local previousEarned=p:GetAttribute("AllTimeEarned")
 	p:SetAttribute("AllTimeEarned",data.AllTimeEarned)
-	if previousEarned~=data.AllTimeEarned or p:GetAttribute("FarmTips")==nil then syncTips(p,data) end
 	require(script.Parent.FarmLeaderboard).Update(p,data.RebirthEarned,data.AllTimeEarned)
 	p:SetAttribute("FarmerRank",data.FarmerRank)
 	p:SetAttribute("FarmerSalaryRank",data.FarmerSalaryRank)
@@ -374,13 +354,6 @@ local function read(p)
 	data.StartingCoinsRank=Rules.Integer(data.StartingCoinsRank,9) and data.StartingCoinsRank or 0
 	data.GlobalGrowSpeedRank=Rules.Integer(data.GlobalGrowSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalGrowSpeedRank or 0
 	data.GlobalHarvestSpeedRank=Rules.Integer(data.GlobalHarvestSpeedRank,Config.FarmGlobalCropSpeed.MaxRank) and data.GlobalHarvestSpeedRank or 0
-	local tipsSeen={}
-	if type(data.TipsSeen)=="table" then
-		for id,seen in data.TipsSeen do
-			if type(id)=="string" and seen==true then tipsSeen[id]=true end
-		end
-	end
-	data.TipsSeen=tipsSeen
 	for _,field in {"Crops","Drops","Bonuses","YieldBonuses","HarvestBonuses","GrowTimeBonuses","HarvestTimeBonuses","Farmers","FarmerPlots","FarmerSales","ExtraPlots"} do if type(data[field]) ~= "table" then data[field] = {} end end
 	FarmRebirth.MigrateCropBonuses(data,Catalog.Crops,Config.RebirthRules)
 	data.HarvestCounts=normalizeHarvestCounts(data.HarvestCounts)
@@ -989,7 +962,6 @@ function Farms.Bind(p,folder,map,isNew)
 	end
 	p:SetAttribute("FarmSlot",folder.Name)
 	setState(p,runtime)
-	syncTips(p,data)
 	if data.OnboardingFlags.FarmTutorialV5==true and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true then
 		task.spawn(function()
 			while active[p]==runtime and p.Parent and not data.TutorialSkipped and data.OnboardingFlags.FieldEntered~=true do
@@ -1037,21 +1009,6 @@ function Farms.BuyShopOpened(p)
 	setState(p,runtime)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 	return true
-end
-
-function Farms.MarkTipSeen(p,id)
-	local runtime=active[p]
-	if not runtime or typeof(id)~="string" then return end
-	local data=runtime.Data
-	for _,tip in Config.FarmTips or {} do
-		if tip.Id==id and tipAvailable(tip,data) and data.TipsSeen[tip.Id]~=true then
-			data.TipsSeen[tip.Id]=true
-			syncTips(p,data)
-			setState(p,runtime)
-			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-			return
-		end
-	end
 end
 
 function Farms.UnlockCrop(p,id)
@@ -2461,34 +2418,53 @@ function Farms.Warp(p)
 	return "Warped "..advanced..(advanced==1 and " crop." or " crops.")
 end
 
-function Farms.ClaimTutorial(p)
+local tutorialDeliveries={Barley={Attribute="WateringCanUses",Amount=cans.WateringCanUses.Uses},
+	Upgrades={Attribute="SuperBoosts",Amount=1}}
+
+local function deliverTutorialItem(p,data,goal)
+	local key="TutorialPending"..goal
+	if data[key]~=true or space(p)<1 then return false end
+	local delivery=tutorialDeliveries[goal]
+	data[key]=nil
+	p:SetAttribute(delivery.Attribute,(p:GetAttribute(delivery.Attribute) or 0)+delivery.Amount)
+	return true
+end
+
+function Farms.DeliverTutorialItems(p)
 	local runtime=active[p]
-	if not runtime or not Tutorial.RewardReady(runtime.Data) then return end
-	if space(p)<1 then return "Free one Bag space for your watering can." end
-	local claimed=false
+	if not runtime or not p:GetAttribute("ProfileReady") then return end
+	local data=runtime.Data
+	if data.TutorialPendingBarley~=true and data.TutorialPendingUpgrades~=true or space(p)<1 then return end
 	require(script.Parent.ProfileStore).GrantReward(p,function()
-		if active[p]~=runtime or not Tutorial.RewardReady(runtime.Data) or space(p)<1 then return false end
-		p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+cans.WateringCanUses.Uses)
-		runtime.Data.TutorialRewardClaimed=true
-		setState(p,runtime)
-		claimed=true
-		return true
+		if active[p]~=runtime or runtime.Data~=data then return false end
+		local delivered=false
+		for goal in tutorialDeliveries do
+			if deliverTutorialItem(p,data,goal) then delivered=true end
+		end
+		return delivered
 	end)
-	if claimed then return "Watering Can added to your Bag." end
 end
 
 function Farms.CollectTutorialCoins(p)
 	local runtime=active[p]
-	if not runtime or (not Tutorial.CoinReward(runtime.Data) and runtime.Data.TutorialGoalPrize~="Energy") then return end
+	if not runtime or (not Tutorial.CoinReward(runtime.Data) and not Tutorial.ItemPrizes[runtime.Data.TutorialGoalPrize]) then return end
 	local amount
-	local energyPrize=false
+	local notice
 	require(script.Parent.ProfileStore).GrantReward(p,function()
 		if active[p]~=runtime then return false end
-		if Tutorial.ClaimEnergy(runtime.Data) then
-			p:SetAttribute("PendingEnergyDrinks",(p:GetAttribute("PendingEnergyDrinks") or 0)+1)
-			require(script.Parent.DrinkTools).Deliver(p,{EnergyDrinks=1})
+		local data=runtime.Data
+		local goal=data.TutorialGoalPrize
+		local item=Tutorial.ClaimItem(data)
+		if item then
+			if goal=="Energy" then
+				p:SetAttribute("PendingEnergyDrinks",(p:GetAttribute("PendingEnergyDrinks") or 0)+1)
+				require(script.Parent.DrinkTools).Deliver(p,{EnergyDrinks=1})
+				if (p:GetAttribute("PendingEnergyDrinks") or 0)>0 then notice="Pick up your Energy Drink at Items when you have Bag space." end
+			else
+				data["TutorialPending"..goal]=true
+				if not deliverTutorialItem(p,data,goal) then notice="Your prize will arrive when you have Bag space." end
+			end
 			setState(p,runtime)
-			energyPrize=true
 			return true
 		end
 		local finishingWheat=runtime.Data.Tutorial==Tutorial.CollectFinal
@@ -2496,11 +2472,6 @@ function Farms.CollectTutorialCoins(p)
 		if not amount then return false end
 		local cash=p.leaderstats.Cash
 		cash.Value=Catalog.Round(cash.Value+amount)
-		-- Keep the existing watering-can prize when there is room for it.
-		if runtime.Data.Tutorial==Tutorial.Complete and not runtime.Data.TutorialRewardClaimed and space(p)>=1 then
-			p:SetAttribute("WateringCanUses",(p:GetAttribute("WateringCanUses") or 0)+cans.WateringCanUses.Uses)
-			runtime.Data.TutorialRewardClaimed=true
-		end
 		if finishingWheat then refreshFrontier(runtime) end
 		logTutorial(p,runtime.Data)
 		setState(p,runtime)
@@ -2508,19 +2479,26 @@ function Farms.CollectTutorialCoins(p)
 		p:SetAttribute("FarmTutorialCoinSequence",(p:GetAttribute("FarmTutorialCoinSequence") or 0)+1)
 		return true
 	end)
-	if energyPrize and (p:GetAttribute("PendingEnergyDrinks") or 0)>0 then return "Pick up your Energy Drink at Items when you have Bag space." end
+	return notice
 end
 
 function Farms.SelectTutorialGoal(p,goal)
 	local runtime=active[p]
-	if runtime and goal=="Energy" then
-		if space(p)<1 then return "Free one Bag space before starting Energy and recovery." end
+	if runtime and (goal=="Energy" or goal=="Upgrades") then
+		if goal=="Energy" and space(p)<1 then return "Free one Bag space before starting Energy and recovery." end
 		require(script.Parent.ProfileStore).GrantReward(p,function()
-			if active[p]~=runtime or space(p)<1 or not Tutorial.SelectGoal(runtime.Data,goal) then return false end
-			local energy,exhausted=Sprint.Balance(p)
+			if active[p]~=runtime or goal=="Energy" and space(p)<1
+				or not Tutorial.SelectGoal(runtime.Data,goal,Progression.Level(p,"Run")>0) then return false end
 			local cash=p.leaderstats.Cash
-			cash.Value+=Config.Bread.Price
-			if energy>50 then Sprint.Reset(p,50,exhausted) end
+			if goal=="Energy" then
+				local energy,exhausted=Sprint.Balance(p)
+				cash.Value+=Config.Bread.Price
+				if energy>50 then Sprint.Reset(p,50,exhausted) end
+			else
+				cash.Value+=Progression.UpgradeQuote(p,"Run").Cash
+				runtime.TutorialRunSample=nil
+				runtime.TutorialRunDistance=0
+			end
 			refreshFrontier(runtime)
 			setState(p,runtime)
 			return true
@@ -2530,6 +2508,11 @@ function Farms.SelectTutorialGoal(p,goal)
 	if not runtime or (goal=="Plot" and Tutorial.GoalPhase(runtime.Data,goal)=="Buy" and not runtime.PlotPrice)
 		or not Tutorial.SelectGoal(runtime.Data,goal) then return end
 	local data=runtime.Data
+	if Tutorial.GoalPhase(data)=="Buy" then
+		local price=goal=="Plot" and runtime.PlotPrice or Catalog.BuyPrice(Catalog.Crops.Barley,data.BuyStallRank)
+		local cash=p.leaderstats.Cash
+		cash.Value=math.max(cash.Value,price)
+	end
 	if goal=="Plot" and Tutorial.GoalPhase(data)=="Plant" then
 		local crop=Catalog.Crops[data.TutorialPlotGrain]
 		if not crop or bunch(p,"Produce",crop.Id).Value==0 then
@@ -2550,20 +2533,61 @@ function Farms.SkipBasicTutorials(p)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
 end
 
-local tutorialActions={FarmTutorialClaim=true,FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,
+local tutorialActions={FarmTutorialCollectCoins=true,FarmTutorialSelectGoal=true,
 	FarmTutorialSkipBasics=true,FarmTutorialBuyShopOpened=true,FarmWelcomeSeen=true}
 local farmingActions={FarmSeed=true,FarmPlant=true,FarmHarvest=true,FarmSell=true,FarmPlot=true,FarmEquip=true}
-function Farms.TutorialAllows(p,action)
+function Farms.TutorialAllows(p,action,id)
 	local runtime=active[p]
 	if not runtime or tutorialActions[action] then return true end
 	local data=runtime.Data
+	if data.TutorialGoal=="Upgrades" then
+		return action=="Upgrades" and id=="Run" and Tutorial.GoalPhase(data)=="Buy"
+	end
 	if data.TutorialGoal=="Energy" then
 		local phase=Tutorial.GoalPhase(data)
 		return action=="Bread" and phase=="Buy" or action=="EquipBread" or action=="UseBread" and phase=="Eat"
 	end
+	if data.TutorialGoalPrize then return false end
 	if data.TutorialGoal or not Tutorial.Done(data,"Welcome") then return farmingActions[action]==true end
-	if not Tutorial.BasicsDone(data) or data.TutorialGoalPrize then return action=="FarmSell" and Tutorial.RewardReady(data) end
+	if not Tutorial.BasicsDone(data) then return false end
 	return true
+end
+
+function Farms.AdvanceRunningTutorial(p)
+	local runtime=active[p]
+	if not runtime or not p:GetAttribute("ProfileReady") or runtime.Data.TutorialGoal~="Upgrades" then return end
+	local data=runtime.Data
+	if Progression.Level(p,"Run")==0 then return end
+	if Tutorial.UpgradeStep(data,"Buy","Run") then
+		setState(p,runtime)
+		task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+		return true
+	end
+	local character=p.Character
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health<=0 or humanoid.Sit then
+		runtime.TutorialRunSample=nil
+		return
+	end
+	local now=os.clock()
+	local previous=runtime.TutorialRunSample
+	local sprinting=p:GetAttribute("Sprinting")==true
+	runtime.TutorialRunSample={Root=root,Position=root.Position,Time=now,Sprinting=sprinting}
+	if not previous or previous.Root~=root or not sprinting then return end
+	local delta=root.Position-previous.Position
+	local distance=Vector2.new(delta.X,delta.Z).Magnitude
+	if previous.Sprinting and distance<=Progression.RunSpeed(p)*(now-previous.Time)+2 then
+		runtime.TutorialRunDistance=(runtime.TutorialRunDistance or 0)+distance
+	end
+	local target=runtime.Map:FindFirstChild(Tutorial.RunDestination.."Pad")
+	if not target or (root.Position-target.Position).Magnitude>10
+		or (runtime.TutorialRunDistance or 0)<Tutorial.RunDistance then return end
+	if Tutorial.UpgradeStep(data,"Run") then
+		refreshFrontier(runtime)
+		setState(p,runtime)
+		task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+	end
 end
 
 function Farms.CanEatTutorialBread(p)
@@ -2592,7 +2616,7 @@ end
 function Farms.SkipTutorial(p)
 	local runtime=active[p]
 	if not runtime then return "No farm is available." end
-	if runtime.Data.TutorialGoal=="Energy" then return "Finish Energy and recovery first." end
+	if runtime.Data.TutorialGoal=="Energy" or runtime.Data.TutorialGoal=="Upgrades" then return "Finish the active tutorial first." end
 	Tutorial.Adopt(runtime.Data)
 	refreshFrontier(runtime)
 	setState(p,runtime)
