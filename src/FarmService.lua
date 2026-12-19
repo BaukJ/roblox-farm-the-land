@@ -240,6 +240,7 @@ setState=function(p, runtime)
 	p:SetAttribute("FarmTutorialCompletion",Tutorial.CompletionVisible(data))
 	p:SetAttribute("FarmTutorialGoal",data.TutorialGoal)
 	p:SetAttribute("FarmTutorialGoalPhase",Tutorial.GoalPhase(data))
+	p:SetAttribute(Config.SprintOnlyAttribute,data.TutorialGoal=="Upgrades" and Tutorial.GoalPhase(data)=="Run")
 	p:SetAttribute("FarmTutorialPlotPhase",Tutorial.GoalPhase(data,"Plot"))
 	p:SetAttribute("FarmTutorialPlotGrain",data.TutorialPlotGrain)
 	p:SetAttribute("FarmTutorialBarleyPhase",Tutorial.GoalPhase(data,"Barley"))
@@ -2604,6 +2605,7 @@ function Farms.AdvanceTutorialBread(p,phase)
 	if phase=="Eat" then refreshFrontier(runtime) end
 	setState(p,runtime)
 	task.spawn(require(script.Parent.ProfileStore).Save,p,false)
+	return true
 end
 
 function Farms.WelcomeSeen(p)

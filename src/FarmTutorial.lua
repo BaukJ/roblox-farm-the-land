@@ -8,7 +8,7 @@ local goals={Barley="TutorialBarleyDone",Plot="TutorialPlotDone",Energy="Tutoria
 local phases={Barley="TutorialBarleyPhase",Plot="TutorialPlotPhase",Energy="TutorialEnergyPhase",Upgrades="TutorialUpgradesPhase"}
 local plotPrize=50
 Tutorial.ItemPrizes={Barley="WateringCan",Energy="EnergyDrink",Upgrades="SuperBoost"}
-Tutorial.RunDestination="SellShop"
+Tutorial.RunDestination="PickaxeShop"
 Tutorial.RunDistance=18
 Tutorial.Lessons={
 	{Id="Welcome",Title="Welcome Tutorial",Description="Get started with your first crops and sale.",Prize="Coins"},
@@ -220,7 +220,7 @@ end
 function Tutorial.SelectGoal(data,goal,ownsRun)
 	if type(goal)~="string" or not goals[goal] or Tutorial.Done(data,goal) or data.TutorialGoal or data.TutorialGoalPrize then return false end
 	if goal=="Upgrades" then
-		if ownsRun then return false end
+		if ownsRun or not Tutorial.BasicsDone(data) then return false end
 	elseif goal=="Energy" then
 		if not Tutorial.BasicsDone(data) then return false end
 	elseif not Tutorial.Done(data,"Welcome") then return false end

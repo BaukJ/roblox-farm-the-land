@@ -166,3 +166,19 @@ local priorFrame=CFrame;CFrame={new=function(x,y,z)return {X=x,Y=y,Z=z}end};Vect
 Sprint.Step(p,0);assert(root.CFrame and root.CFrame.X==0,"Ordinary out-of-bounds recovery must remain active")
 CFrame=priorFrame;root.Position={X=0,Y=4,Z=110}
 print("PASS winter region exception and ordinary map containment")
+
+if Config.SprintOnlyAttribute then
+ attrs.Run=1;Sprint.Reset(p)
+ local runSpeed=Progression.RunSpeed(p)
+ attrs[Config.SprintOnlyAttribute]=true
+ Sprint.Step(p,0)
+ assert(h.WalkSpeed==0,"a sprint-only lesson disables walking")
+ Sprint.Request(p,true);Sprint.Step(p,0)
+ assert(h.WalkSpeed==runSpeed,"sprint keeps its normal speed")
+ Sprint.Request(p,false);Sprint.Step(p,0)
+ assert(h.WalkSpeed==0,"releasing Run stops movement during the lesson")
+ attrs[Config.SprintOnlyAttribute]=nil
+ Sprint.Step(p,0)
+ assert(h.WalkSpeed==Progression.WalkSpeed(p) and h.WalkSpeed>0,"walking resumes after the lesson")
+ print("PASS sprint-only movement and restoring walking after the lesson")
+end

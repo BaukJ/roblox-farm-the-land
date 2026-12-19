@@ -1,3 +1,11 @@
+## 19 December 2026 - Upgrade categories and tutorial guidance
+
+The Upgrades stall opens to Upgrades and Permanent Upgrades. Each category explains what happens on rebirth, and the Second Bag is the only permanent upgrade. The guidebook shows the active lesson by itself until its reward or completion. Both optional lessons open after the basics. The blue tutorial glow points out Food, Bread, the bench and Eat Bread, and the Upgrades category, Run card and touch Run button.
+
+After the guided Run purchase, players sprint to the Buy stall. Walking and shop menus return when the sprint is complete. The first rank price and the Super Boost sweet remain the lesson's grant and prize.
+
+Farm and Core checks passed. Desktop Studio verified both shop categories, the basic lesson gate, the active lesson popup and the full Energy guidance. The Galaxy A06 landscape simulator verified the blue Run highlight, zero movement while walking, the touch sprint to the Buy stall, normal walking after arrival and the sweet claim. Live profiles and physical devices were outside the playtests.
+
 ## 19 December 2026 - Tutorial rewards and running upgrade
 
 Welcome pays coins and leaves a fresh player with 70 coins. Grow Barley awards a Watering Can, and Expand your farm awards 50 coins. Tutorial replaces Tips and the panel animates into and out of the guidebook button. On touch, the button sits below Jump to leave Run clear.

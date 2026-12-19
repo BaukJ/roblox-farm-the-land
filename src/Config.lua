@@ -287,7 +287,11 @@ for key,value in {
 } do Config.Features[key]=value end
 Config.WalletSignificantDigits=4
 Config.Terms.Worker="farmer"
-Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall."}
+Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall.",Pages={
+	{Id="Upgrades",Title="Upgrades",Icon="Run",Footer="These upgrades are lost on rebirth"},
+	{Id="Permanent",Title="Permanent Upgrades",Icon="Bag",Footer="You keep these upgrades when you rebirth",Permanent=true},
+}}
+Config.SprintOnlyAttribute="FarmTutorialSprintOnly"
 -- Supplies (bread, energy drinks, orbs) are bought and collected at the Items stall.
 Config.CounterAliases={UpgradeShop="FarmItemsShop"}
 Config.ProfileDataStore="FarmTheLand_v1"

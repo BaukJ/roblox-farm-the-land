@@ -170,14 +170,19 @@ assert(Tutorial.EnergyStep(energy,"Eat") and not Tutorial.CoinReward(energy))
 assert(Tutorial.ClaimItem(energy)=="EnergyDrink" and not Tutorial.ClaimItem(energy))
 assert(Tutorial.Done(energy,"Energy") and not Tutorial.SelectGoal(energy,"Energy"))
 local upgrades={Tutorial=Tutorial.CollectFirst,TutorialVersion=Tutorial.Version}
+assert(not Tutorial.SelectGoal(upgrades,"Upgrades",false),"the optional running lesson requires the basics")
+upgrades.Tutorial=Tutorial.Complete
+upgrades.TutorialBarleyDone=true
+assert(not Tutorial.SelectGoal(upgrades,"Upgrades",false),"both follow-up lessons are required")
+upgrades.TutorialPlotDone=true
 assert(not Tutorial.SelectGoal(upgrades,"Upgrades",true),"owners cannot claim the starting grant")
-assert(Tutorial.SelectGoal(upgrades,"Upgrades",false),"Upgrades needs no basic lessons")
+assert(Tutorial.SelectGoal(upgrades,"Upgrades",false),"the running lesson unlocks with the basics")
 assert(not Tutorial.ClaimCoins(upgrades) and not Tutorial.UpgradeStep(upgrades,"Run"))
 assert(Tutorial.UpgradeStep(upgrades,"Buy","Run"))
 Tutorial.Restore(upgrades,0,0)
 assert(Tutorial.GoalPhase(upgrades)=="Run" and Tutorial.UpgradeStep(upgrades,"Run"))
 assert(Tutorial.ClaimItem(upgrades)=="SuperBoost" and not Tutorial.ClaimItem(upgrades))
-assert(Tutorial.CoinReward(upgrades)==10 and not Tutorial.SelectGoal(upgrades,"Upgrades",false))
+assert(not Tutorial.CoinReward(upgrades) and not Tutorial.SelectGoal(upgrades,"Upgrades",false))
 local oldWheat={Tutorial=Tutorial.Sell,TutorialVersion=4,Crops={{Kind="Wheat"},{Kind="Wheat"}}}
 Tutorial.Restore(oldWheat,0,2)
 assert(oldWheat.Tutorial==Tutorial.Replant and oldWheat.TutorialPlanted==2)

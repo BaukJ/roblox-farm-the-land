@@ -330,7 +330,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="Bread" then
   local before=player:GetAttribute("Bread") or 0
   message=merchantCommerce.RequestBread(player,false)
-  if (player:GetAttribute("Bread") or 0)>before then Farm.AdvanceTutorialBread(player,"Buy") end
+  if (player:GetAttribute("Bread") or 0)>before and Farm.AdvanceTutorialBread(player,"Buy") then cue="TutorialBreadBought" end
  elseif category=="Cake" then message=PurchaseEquip.Run(player,"Cake","CakeTool",Commerce.RequestCake)
  elseif category=="EnergyDrink" then message=PurchaseEquip.Run(player,"EnergyDrinks","EnergyDrinkTool",Commerce.RequestDrink)
  elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
