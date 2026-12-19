@@ -49,7 +49,25 @@ function UI.HUDLayout(viewport)
   BreadPosition=narrow and UDim2.fromOffset(-142,-8) or UDim2.fromOffset(-130,48),
   BreadTimePosition=narrow and UDim2.fromOffset(43,10) or UDim2.fromOffset(-35,10),
   ToastY=narrow and 142 or 50,
+  FeedY=8,
  }
+ if Input.PreferredInput==Enum.PreferredInput.Touch then
+  local inset=GuiService:GetGuiInset()
+  local top=math.max(GuiService.TopbarInset.Height,inset.Y)+6
+  local width=narrow and 46 or 60
+  layout.QuestPosition=UDim2.fromOffset(20+width,top)
+  layout.EnergyPosition=UDim2.fromOffset(28+width,top)
+  layout.EnergySize=UDim2.fromOffset(math.max(40,math.min(viewport.X-40-width,viewport.X*.38)),25)
+  -- Farmer Feed uses a ScreenGui with the core inset already applied.
+  layout.FeedY=math.max(8,top-inset.Y+54)
+  if narrow then
+   layout.CashPosition=UDim2.new(1,-12,0,top+50)
+   layout.WarehousePosition=UDim2.new(1,-12,0,top+78)
+   layout.XPPosition=UDim2.fromOffset(12,top+78)
+   layout.ActionPosition=UDim2.new(.48,48,0,top+50)
+   layout.ToastY=top+106
+  end
+ end
  if hudOptions.Layout then hudOptions.Layout(layout,viewport) end
  return layout
 end
@@ -58,6 +76,7 @@ function UI.Responsive(gui,callback)
  local function update() callback(UI.Compact(gui),gui.AbsoluteSize) end
  gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
  Input:GetPropertyChangedSignal("TouchEnabled"):Connect(update)
+ Input:GetPropertyChangedSignal("PreferredInput"):Connect(update)
  GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(update)
  update()
 end
