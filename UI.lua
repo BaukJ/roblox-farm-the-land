@@ -1,4 +1,5 @@
 local Input=game:GetService("UserInputService")
+local GuiService=game:GetService("GuiService")
 local UI={}
 local hudOptions=require(game:GetService("ReplicatedStorage"):WaitForChild("Mining"):WaitForChild("HudOptions"))
 UI.ShopPanelTransparency=.1
@@ -26,7 +27,11 @@ UI.Colors={Panel=Color3.fromRGB(23,30,39),Row=Color3.fromRGB(39,50,63),Text=Colo
 function UI.HUDLayout(viewport)
  local narrow=viewport.X<600
  -- Keep the quest button clear of the Roblox controls at the left edge.
- local questRight=narrow and 222 or math.max(240,viewport.X*.33-8)
+ local questWidth=narrow and 46 or 60
+ -- TopbarInset is the free portion of Roblox's top bar. Its left edge
+ -- changes with device safe areas and Roblox's own controls.
+ local safeLeft=math.max(0,GuiService.TopbarInset.Min.X)
+ local questRight=math.max(narrow and 222 or math.max(240,viewport.X*.33-8),safeLeft+12+questWidth)
  local energyLeft=questRight+8
  local energyWidth=math.max(40,math.min(viewport.X*.38,viewport.X*.73+48-60-energyLeft-8))
  local layout={
@@ -53,6 +58,7 @@ function UI.Responsive(gui,callback)
  local function update() callback(UI.Compact(gui),gui.AbsoluteSize) end
  gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
  Input:GetPropertyChangedSignal("TouchEnabled"):Connect(update)
+ GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(update)
  update()
 end
 -- ContextActionService's button frame is anchored at the bottom-right safe area.
