@@ -1,10 +1,27 @@
 -- Pure rules shared by generic world item spawn points.
 local Rules={}
 
+local function totalWeight(items,weights)
+	if type(items)~="table" or #items==0 then return nil end
+	if weights~=nil and type(weights)~="table" then return nil end
+	for id in weights or {} do
+		if not table.find(items,id) then return nil end
+	end
+	local total=0
+	for _,id in items do
+		if type(id)~="string" or id=="" then return nil end
+		local weight=weights and weights[id]
+		if weight==nil then weight=1 end
+		if type(weight)~="number" or not (weight>0 and weight<math.huge) then return nil end
+		total+=weight
+	end
+	return total<math.huge and total or nil
+end
+
 function Rules.ValidPoint(point)
 	return type(point)=="table"
 		and type(point.SpawnPointId)=="string" and point.SpawnPointId~=""
-		and type(point.Items)=="table" and #point.Items>0
+		and totalWeight(point.Items,point.ItemWeights)~=nil
 		and type(point.AverageSeconds)=="number" and point.AverageSeconds>0 and point.AverageSeconds<math.huge
 		and type(point.Limit)=="number" and point.Limit>=1 and point.Limit%1==0
 		and (point.BootSpawnChance==nil or type(point.BootSpawnChance)=="number"
@@ -30,6 +47,18 @@ function Rules.Choose(items,index)
 	if type(items)~="table" or #items==0 then return nil end
 	index=math.floor(tonumber(index) or 1)
 	return items[((index-1)%#items)+1]
+end
+
+function Rules.ChooseWeighted(items,weights,unitRandom)
+	local total=totalWeight(items,weights)
+	if not total or type(unitRandom)~="number" or not (unitRandom>=0 and unitRandom<=1) then return nil end
+	local roll=unitRandom*total
+	local cumulative=0
+	for _,id in items do
+		cumulative+=weights and weights[id] or 1
+		if roll<cumulative then return id end
+	end
+	return items[#items]
 end
 
 function Rules.CanSpawn(current,limit)

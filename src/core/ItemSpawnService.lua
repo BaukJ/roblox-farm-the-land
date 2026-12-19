@@ -73,7 +73,7 @@ end
 function Service:_spawn(state,world)
 	local point=state.Config
 	if not Rules.CanSpawn(pointCount(world,point.SpawnPointId),point.Limit) then return false,"full" end
-	local itemId=Rules.Choose(point.Items,state.Random:NextInteger(1,#point.Items))
+	local itemId=Rules.ChooseWeighted(point.Items,point.ItemWeights,state.Random:NextNumber())
 	local ok,model,root=pcall(self.Dependencies.CreateVisual,itemId,state.Attachment.WorldCFrame)
 	if not ok then warn("Item spawn visual failed: "..tostring(model));return false,"failed" end
 	if not model or not root or not root:IsA("BasePart") then
