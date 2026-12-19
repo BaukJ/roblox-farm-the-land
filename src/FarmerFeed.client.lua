@@ -28,7 +28,6 @@ title.TextXAlignment=Enum.TextXAlignment.Left
 
 UI.Responsive(gui,function(_,viewport)
 	feed.Size=UDim2.fromOffset(math.clamp(viewport.X*.47,148,245),159)
-	feed.Position=UDim2.fromOffset(12,UI.HUDLayout(viewport).FeedY)
 end)
 
 local messages={}
