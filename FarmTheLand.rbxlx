@@ -1141,8 +1141,8 @@ local farm={
  FarmWateringBagOrder={&quot;WateringCanUses&quot;,&quot;LargeWateringCanUses&quot;,&quot;ChristmasWateringCanUses&quot;},
  FarmClearingToolOrder={&quot;MacheteUses&quot;,&quot;AxeUses&quot;},
  FarmClearingTools={
-  MacheteUses={Name=&quot;Machete&quot;,Kind=&quot;Machete&quot;,Gems=100,Uses=10,Icon=&quot;FarmClearingTool&quot;,Note=&quot;Used to clear grain and bush crops. Clearing a bush takes 2 uses.&quot;},
-  AxeUses={Name=&quot;Axe&quot;,Kind=&quot;Axe&quot;,Gems=250,Uses=10,Icon=&quot;FarmClearingTool&quot;,Note=&quot;Used only to clear tree crops. Each tree takes 1 use.&quot;},
+  MacheteUses={Name=&quot;Machete&quot;,Kind=&quot;Machete&quot;,Gems=200,Uses=10,Icon=&quot;FarmClearingTool&quot;,Note=&quot;Used to clear grain and bush crops. Clearing a bush takes 2 uses.&quot;},
+  AxeUses={Name=&quot;Axe&quot;,Kind=&quot;Axe&quot;,Gems=400,Uses=10,Icon=&quot;FarmClearingTool&quot;,Note=&quot;Used only to clear tree crops. Each tree takes 1 use.&quot;},
  },
  FarmWateringCans={
   WateringCanUses={Name=&quot;Watering Can&quot;,Gems=100,Uses=20,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body=&quot;3A9A8D&quot;,Trim=&quot;53BAA2&quot;,Water=&quot;8CD8F0&quot;,Aura=&quot;8CD8F0&quot;,GroundEffect=&quot;Damp&quot;,Form=&quot;Classic&quot;},
@@ -1289,11 +1289,21 @@ for _,id in Config.FarmWateringOrder do
 	if id==&quot;JadeLotusWateringCanUses&quot; then break end
 end
 table.insert(spawnItems,&quot;TenGems&quot;)
+table.insert(spawnItems,&quot;MacheteUses&quot;)
+table.insert(spawnItems,&quot;AxeUses&quot;)
+local spawnWeights={
+	WateringCanUses=4,
+	LargeWateringCanUses=3,
+	TenGems=2,
+	MacheteUses=.5,
+	AxeUses=.1,
+}
 Config.ItemSpawnPoints={Points={}}
 for slot=1,8 do
 	table.insert(Config.ItemSpawnPoints.Points,{
 		SpawnPointId=&quot;FarmSilo&quot;..slot,
 		Items=table.clone(spawnItems),
+		ItemWeights=table.clone(spawnWeights),
 		AverageSeconds=60*60,
 		BootSpawnChance=.5,
 		Limit=2,
@@ -14005,14 +14015,15 @@ function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
 		DisplayName=function(id)
-			local can=cans[id]
-			return can and can.Name or id==&quot;TenGems&quot; and &quot;10 Gems&quot; or tostring(id)
+			local tool=cans[id] or clearingTools[id]
+			return tool and tool.Name or id==&quot;TenGems&quot; and &quot;10 Gems&quot; or tostring(id)
 		end,
 		CreateVisual=function(id,spawnFrame)
 			local model=Instance.new(&quot;Model&quot;)
 			model.Name=&quot;SpawnedItem&quot;
 			local root
 			local can=cans[id]
+			local clearing=clearingTools[id]
 			if can then
 				CanModel.Build(model,can.PreviewScale or can.Scale or 1,false,can)
 				local handle=model:FindFirstChild(&quot;Handle&quot;)
@@ -14036,6 +14047,11 @@ function Farms.StartItemSpawns(map)
 					weld.Parent=root
 					model.PrimaryPart=root
 				end
+			elseif clearing then
+				root=ClearingModel.Build(model,clearing.Kind)
+				for _,part in model:GetChildren() do
+					if part:IsA(&quot;BasePart&quot;) then part.Anchored=false end
+				end
 			elseif id==&quot;TenGems&quot; then
 				root=SiloGem.Build(model)
 			else
@@ -14056,13 +14072,13 @@ function Farms.StartItemSpawns(map)
 				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 				return true,&quot;You got 10 Gems.&quot;
 			end
-			local can=cans[id]
-			if not can then return false end
+			local tool=cans[id] or clearingTools[id]
+			if not tool then return false end
 			if space(p)&lt;1 then return false,&quot;Your Bag is full.&quot; end
 			local uses=math.random(3,5)
 			p:SetAttribute(id,(p:GetAttribute(id) or 0)+uses)
 			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-			return true,&quot;You got a used &quot;..can.Name:gsub(&quot; Can$&quot;,&quot; can&quot;)..&quot;.&quot;
+			return true,&quot;You got a used &quot;..tool.Name:gsub(&quot; Can$&quot;,&quot; can&quot;)..&quot;.&quot;
 		end,
 		Notify=function(p,message) Shared.Feedback:FireClient(p,message) end,
 	})
@@ -18021,10 +18037,27 @@ return Bags
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">ItemSpawnRules</string><ProtectedString name="Source">-- Pure rules shared by generic world item spawn points.
 local Rules={}
 
+local function totalWeight(items,weights)
+	if type(items)~=&quot;table&quot; or #items==0 then return nil end
+	if weights~=nil and type(weights)~=&quot;table&quot; then return nil end
+	for id in weights or {} do
+		if not table.find(items,id) then return nil end
+	end
+	local total=0
+	for _,id in items do
+		if type(id)~=&quot;string&quot; or id==&quot;&quot; then return nil end
+		local weight=weights and weights[id]
+		if weight==nil then weight=1 end
+		if type(weight)~=&quot;number&quot; or not (weight&gt;0 and weight&lt;math.huge) then return nil end
+		total+=weight
+	end
+	return total&lt;math.huge and total or nil
+end
+
 function Rules.ValidPoint(point)
 	return type(point)==&quot;table&quot;
 		and type(point.SpawnPointId)==&quot;string&quot; and point.SpawnPointId~=&quot;&quot;
-		and type(point.Items)==&quot;table&quot; and #point.Items&gt;0
+		and totalWeight(point.Items,point.ItemWeights)~=nil
 		and type(point.AverageSeconds)==&quot;number&quot; and point.AverageSeconds&gt;0 and point.AverageSeconds&lt;math.huge
 		and type(point.Limit)==&quot;number&quot; and point.Limit&gt;=1 and point.Limit%1==0
 		and (point.BootSpawnChance==nil or type(point.BootSpawnChance)==&quot;number&quot;
@@ -18050,6 +18083,18 @@ function Rules.Choose(items,index)
 	if type(items)~=&quot;table&quot; or #items==0 then return nil end
 	index=math.floor(tonumber(index) or 1)
 	return items[((index-1)%#items)+1]
+end
+
+function Rules.ChooseWeighted(items,weights,unitRandom)
+	local total=totalWeight(items,weights)
+	if not total or type(unitRandom)~=&quot;number&quot; or not (unitRandom&gt;=0 and unitRandom&lt;=1) then return nil end
+	local roll=unitRandom*total
+	local cumulative=0
+	for _,id in items do
+		cumulative+=weights and weights[id] or 1
+		if roll&lt;cumulative then return id end
+	end
+	return items[#items]
 end
 
 function Rules.CanSpawn(current,limit)
@@ -18155,7 +18200,7 @@ end
 function Service:_spawn(state,world)
 	local point=state.Config
 	if not Rules.CanSpawn(pointCount(world,point.SpawnPointId),point.Limit) then return false,&quot;full&quot; end
-	local itemId=Rules.Choose(point.Items,state.Random:NextInteger(1,#point.Items))
+	local itemId=Rules.ChooseWeighted(point.Items,point.ItemWeights,state.Random:NextNumber())
 	local ok,model,root=pcall(self.Dependencies.CreateVisual,itemId,state.Attachment.WorldCFrame)
 	if not ok then warn(&quot;Item spawn visual failed: &quot;..tostring(model));return false,&quot;failed&quot; end
 	if not model or not root or not root:IsA(&quot;BasePart&quot;) then
@@ -18432,6 +18477,22 @@ local function setup(found)
 			piece.CanCollide=false
 		end
 	end
+	local nameplate=Instance.new(&quot;BillboardGui&quot;)
+	nameplate.Name=&quot;JinglesName&quot;
+	nameplate.Size=UDim2.fromOffset(120,24)
+	nameplate.StudsOffsetWorldSpace=Vector3.new(0,2.1,0)
+	nameplate.MaxDistance=32
+	nameplate.LightInfluence=0
+	nameplate.Parent=anchor
+	local name=Instance.new(&quot;TextLabel&quot;)
+	name.Text=&quot;Jingles&quot;
+	name.Size=UDim2.fromScale(1,1)
+	name.BackgroundTransparency=1
+	name.Font=Enum.Font.GothamBold
+	name.TextSize=18
+	name.TextColor3=Color3.new(1,1,1)
+	name.TextStrokeTransparency=.35
+	name.Parent=nameplate
 	local prompt=Instance.new(&quot;ProximityPrompt&quot;)
 	prompt.Name=&quot;ChatToJingles&quot;
 	prompt.ActionText=&quot;Chat&quot;

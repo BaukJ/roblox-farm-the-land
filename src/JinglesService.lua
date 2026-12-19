@@ -169,6 +169,22 @@ local function setup(found)
 			piece.CanCollide=false
 		end
 	end
+	local nameplate=Instance.new("BillboardGui")
+	nameplate.Name="JinglesName"
+	nameplate.Size=UDim2.fromOffset(120,24)
+	nameplate.StudsOffsetWorldSpace=Vector3.new(0,2.1,0)
+	nameplate.MaxDistance=32
+	nameplate.LightInfluence=0
+	nameplate.Parent=anchor
+	local name=Instance.new("TextLabel")
+	name.Text="Jingles"
+	name.Size=UDim2.fromScale(1,1)
+	name.BackgroundTransparency=1
+	name.Font=Enum.Font.GothamBold
+	name.TextSize=18
+	name.TextColor3=Color3.new(1,1,1)
+	name.TextStrokeTransparency=.35
+	name.Parent=nameplate
 	local prompt=Instance.new("ProximityPrompt")
 	prompt.Name="ChatToJingles"
 	prompt.ActionText="Chat"

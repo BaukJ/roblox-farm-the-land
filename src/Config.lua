@@ -182,8 +182,8 @@ local farm={
  FarmWateringBagOrder={"WateringCanUses","LargeWateringCanUses","ChristmasWateringCanUses"},
  FarmClearingToolOrder={"MacheteUses","AxeUses"},
  FarmClearingTools={
-  MacheteUses={Name="Machete",Kind="Machete",Gems=100,Uses=10,Icon="FarmClearingTool",Note="Used to clear grain and bush crops. Clearing a bush takes 2 uses."},
-  AxeUses={Name="Axe",Kind="Axe",Gems=250,Uses=10,Icon="FarmClearingTool",Note="Used only to clear tree crops. Each tree takes 1 use."},
+  MacheteUses={Name="Machete",Kind="Machete",Gems=200,Uses=10,Icon="FarmClearingTool",Note="Used to clear grain and bush crops. Clearing a bush takes 2 uses."},
+  AxeUses={Name="Axe",Kind="Axe",Gems=400,Uses=10,Icon="FarmClearingTool",Note="Used only to clear tree crops. Each tree takes 1 use."},
  },
  FarmWateringCans={
   WateringCanUses={Name="Watering Can",Gems=100,Uses=20,Multiplier=1.5,Duration=60,Scale=.67,PreviewScale=.96,Body="3A9A8D",Trim="53BAA2",Water="8CD8F0",Aura="8CD8F0",GroundEffect="Damp",Form="Classic"},
@@ -330,11 +330,21 @@ for _,id in Config.FarmWateringOrder do
 	if id=="JadeLotusWateringCanUses" then break end
 end
 table.insert(spawnItems,"TenGems")
+table.insert(spawnItems,"MacheteUses")
+table.insert(spawnItems,"AxeUses")
+local spawnWeights={
+	WateringCanUses=4,
+	LargeWateringCanUses=3,
+	TenGems=2,
+	MacheteUses=.5,
+	AxeUses=.1,
+}
 Config.ItemSpawnPoints={Points={}}
 for slot=1,8 do
 	table.insert(Config.ItemSpawnPoints.Points,{
 		SpawnPointId="FarmSilo"..slot,
 		Items=table.clone(spawnItems),
+		ItemWeights=table.clone(spawnWeights),
 		AverageSeconds=60*60,
 		BootSpawnChance=.5,
 		Limit=2,

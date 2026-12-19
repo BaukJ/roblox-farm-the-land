@@ -742,14 +742,15 @@ function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
 		DisplayName=function(id)
-			local can=cans[id]
-			return can and can.Name or id=="TenGems" and "10 Gems" or tostring(id)
+			local tool=cans[id] or clearingTools[id]
+			return tool and tool.Name or id=="TenGems" and "10 Gems" or tostring(id)
 		end,
 		CreateVisual=function(id,spawnFrame)
 			local model=Instance.new("Model")
 			model.Name="SpawnedItem"
 			local root
 			local can=cans[id]
+			local clearing=clearingTools[id]
 			if can then
 				CanModel.Build(model,can.PreviewScale or can.Scale or 1,false,can)
 				local handle=model:FindFirstChild("Handle")
@@ -773,6 +774,11 @@ function Farms.StartItemSpawns(map)
 					weld.Parent=root
 					model.PrimaryPart=root
 				end
+			elseif clearing then
+				root=ClearingModel.Build(model,clearing.Kind)
+				for _,part in model:GetChildren() do
+					if part:IsA("BasePart") then part.Anchored=false end
+				end
 			elseif id=="TenGems" then
 				root=SiloGem.Build(model)
 			else
@@ -793,13 +799,13 @@ function Farms.StartItemSpawns(map)
 				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 				return true,"You got 10 Gems."
 			end
-			local can=cans[id]
-			if not can then return false end
+			local tool=cans[id] or clearingTools[id]
+			if not tool then return false end
 			if space(p)<1 then return false,"Your Bag is full." end
 			local uses=math.random(3,5)
 			p:SetAttribute(id,(p:GetAttribute(id) or 0)+uses)
 			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
-			return true,"You got a used "..can.Name:gsub(" Can$"," can").."."
+			return true,"You got a used "..tool.Name:gsub(" Can$"," can").."."
 		end,
 		Notify=function(p,message) Shared.Feedback:FireClient(p,message) end,
 	})
