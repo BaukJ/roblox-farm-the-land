@@ -187,12 +187,12 @@ local function addFarmEntrancePrompt(post,api,secondGate)
 	if not prompt then
 		prompt=api.Instance.new("ProximityPrompt")
 		prompt.Name=promptName
-		prompt.ActionText=secondGate and "Second gate" or "Configure Entrance"
 		prompt.ObjectText=secondGate and "Second gate" or "Farm Gate"
 		prompt.KeyboardKeyCode=api.Enum.KeyCode.E
 		prompt.MaxActivationDistance=8
 		prompt.RequiresLineOfSight=false
 	end
+	prompt.ActionText=secondGate and "Second gate" or "Configure"
 	prompt.Parent=anchor
 end
 

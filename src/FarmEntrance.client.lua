@@ -11,6 +11,8 @@ local request=Shared:WaitForChild("ShopRequest")
 local gateTiers=Config.FarmEntranceGate.Tiers
 local snowGateTiers=Config.FarmSnowGate.Tiers
 local categoryNames={Grains="Grains",Bushes="Bushes",Saplings="Trees",Seasonal="Seasonal"}
+local unavailableTint=Color3.fromRGB(145,145,145)
+local unavailableCard=Color3.fromRGB(48,51,55)
 local categoryColors={Grains=Color3.fromHex("E1B960"),Bushes=Color3.fromHex("79B870"),Saplings=Color3.fromHex("81AD6D")}
 
 local gui=Instance.new("ScreenGui")
@@ -54,14 +56,10 @@ title.TextXAlignment=Enum.TextXAlignment.Left
 local close=UI.Button(panel,"×",UDim2.fromOffset(42,40),UDim2.new(1,-52,0,6),function() end)
 close.Name="CloseFarmEntrance"
 close.TextSize=25
-local description=UI.Text(panel,"Crop gates boost the named crop, its crop type and, at higher stars, all crops.",UDim2.new(1,-30,0,46),UDim2.fromOffset(16,42),13)
-description.TextColor3=Color3.fromHex("D7BE96")
-description.TextXAlignment=Enum.TextXAlignment.Left
-
 local tabs=Instance.new("Frame")
 tabs.Name="Categories"
 tabs.Size=UDim2.new(1,-24,0,40)
-tabs.Position=UDim2.fromOffset(12,92)
+tabs.Position=UDim2.fromOffset(12,52)
 tabs.BackgroundTransparency=1
 tabs.Parent=panel
 local tabLayout=Instance.new("UIListLayout",tabs)
@@ -70,13 +68,10 @@ tabLayout.SortOrder=Enum.SortOrder.LayoutOrder
 tabLayout.HorizontalAlignment=Enum.HorizontalAlignment.Center
 tabLayout.Padding=UDim.new(0,8)
 
-local current=UI.Text(panel,"",UDim2.new(1,-32,0,22),UDim2.fromOffset(16,132),14)
-current.TextColor3=UI.Colors.Gold
-current.TextXAlignment=Enum.TextXAlignment.Left
 local body=Instance.new("ScrollingFrame")
 body.Name="GateCards"
-body.Size=UDim2.new(1,-24,1,-168)
-body.Position=UDim2.fromOffset(12,158)
+body.Size=UDim2.new(1,-24,1,-110)
+body.Position=UDim2.fromOffset(12,100)
 body.BackgroundTransparency=1
 body.BorderSizePixel=0
 body.ScrollBarThickness=6
@@ -239,31 +234,8 @@ local function gateAt(slot)
 	return value~="" and value or nil
 end
 
-local function gateName(id)
-	if id=="SnowGate" then return "Snow Gate" end
-	local crop=Catalog.Crops[id]
-	return crop and crop.Produce.." Gate" or "Basic"
-end
-
-local function gateTier(id)
-	if not id then return 0 end
-	if id=="SnowGate" then return Config.FarmSnowGate.TierFor(player:GetAttribute("FarmCandyCanesEarned") or 0) end
-	local crop=Catalog.Crops[id]
-	return crop and Config.FarmEntranceGate.TierFor(cropCount(crop),Config.FarmEntranceGate.RankFor(crop.Id)) or 0
-end
-
 local function multiplierText(value)
 	return string.format("%.2f",value):gsub("0+$",""):gsub("%.$","")
-end
-
-local function updateCurrentGateText()
-	local activeId=gateAt(targetSlot)
-	local otherSlot=targetSlot=="First" and "Second" or "First"
-	local otherId=gateAt(otherSlot)
-	local activeTier=activeId and gateTier(activeId) or 0
-	local otherTier=otherId and gateTier(otherId) or 0
-	current.Text="Here: "..gateName(activeId)..(activeId and " · "..activeTier.."★" or "")..
-		"    Other: "..gateName(otherId)..(otherId and " · "..otherTier.."★" or "")
 end
 
 local function infoSection(order,text)
@@ -460,24 +432,24 @@ local function makeCard(grid,crop)
 		local nextThreshold=Config.FarmEntranceGate.ThresholdFor(rank,tier+1)
 		local lastThreshold=tier>0 and Config.FarmEntranceGate.ThresholdFor(rank,tier) or 0
 		local progress=nextTier and math.clamp((amount-lastThreshold)/(nextThreshold-lastThreshold),0,1) or 1
+		preview.ImageColor3=usedElsewhere and unavailableTint or Color3.new(1,1,1)
 		card.AutoButtonColor=unlocked and not selected and not usedElsewhere
-		card.BackgroundColor3=(selected or usedElsewhere) and Color3.fromRGB(76,72,54) or UI.Colors.Row
-		stroke.Color=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(102,165,207) or Color3.fromRGB(62,75,83)
+		card.BackgroundColor3=usedElsewhere and unavailableCard or selected and Color3.fromRGB(76,72,54) or UI.Colors.Row
+		stroke.Color=selected and UI.Colors.Gold or Color3.fromRGB(62,75,83)
 		stroke.Thickness=selected and 2 or 1
 		starText.Text=string.format('<font color="#FFD166">%s</font><font color="#667078">%s</font>',string.rep("★",tier),string.rep("☆",5-tier))
 		progressText.Text=Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextThreshold) or "MAX")
 		progressText.TextColor3=unlocked and UI.Colors.Gold or Color3.fromRGB(195,207,210)
 		fill.Size=UDim2.new(progress,0,1,0)
 		fill.BackgroundColor3=unlocked and UI.Colors.Gold or (categoryColors[crop.Category] or UI.Colors.Accent)
-		state.Text=selected and "ACTIVE HERE" or usedElsewhere and ("Used at "..string.lower(otherSlot).." gate") or unlocked and "Choose gate" or ("Harvest "..Catalog.FormatCoins(Config.FarmEntranceGate.ThresholdFor(rank,1)).." to unlock")
-		state.TextColor3=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(131,191,225) or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
+		state.Text=selected and "ACTIVE HERE" or usedElsewhere and "" or unlocked and "Choose gate" or ("Harvest "..Catalog.FormatCoins(Config.FarmEntranceGate.ThresholdFor(rank,1)).." to unlock")
+		state.TextColor3=selected and UI.Colors.Gold or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
 		local previewTier=math.max(tier,1)
 		if renderedTier~=previewTier then
 			renderedTier=previewTier
 			populateGatePreview(preview,crop.Id,previewTier)
 		end
 		if infoSelection and infoSelection.Kind=="Crop" and infoSelection.Id==crop.Id then renderGateInfo() end
-		updateCurrentGateText()
 	end
 	progressUpdaters[crop.Id]=update
 	card.Activated:Connect(function()
@@ -539,24 +511,24 @@ local function makeSnowGateCard(grid)
 		local progress=nextTier and math.clamp((amount-lastThreshold)/(nextTier.CandyCanes-lastThreshold),0,1) or 1
 		local sale=tier>0 and snowGateTiers[tier].SellMultiplier or 1
 		local speed=tier>0 and snowGateTiers[tier].SpeedMultiplier or 1
+		preview.ImageColor3=usedElsewhere and unavailableTint or Color3.new(1,1,1)
 		card.AutoButtonColor=unlocked and not selected and not usedElsewhere
-		card.BackgroundColor3=(selected or usedElsewhere) and Color3.fromRGB(51,76,91) or UI.Colors.Row
-		stroke.Color=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(102,165,207) or Color3.fromRGB(62,75,83)
+		card.BackgroundColor3=usedElsewhere and unavailableCard or selected and Color3.fromRGB(51,76,91) or UI.Colors.Row
+		stroke.Color=selected and UI.Colors.Gold or Color3.fromRGB(62,75,83)
 		stroke.Thickness=selected and 2 or 1
 		stars.Text=string.format('<font color="#B9E8FF">%s</font><font color="#667078">%s</font>',string.rep("★",tier),string.rep("☆",5-tier))
 		boost.Text="Sales "..multiplierText(sale).."× · Candy crops "..multiplierText(speed).."×"
 		progressText.Text=Catalog.FormatCoins(amount).." / "..(nextTier and Catalog.FormatCoins(nextTier.CandyCanes) or "MAX").." candy canes"
 		progressText.TextColor3=unlocked and UI.Colors.Gold or Color3.fromRGB(195,207,210)
 		fill.Size=UDim2.new(progress,0,1,0)
-		state.Text=selected and "ACTIVE HERE" or usedElsewhere and ("Used at "..string.lower(otherSlot).." gate") or unlocked and "Choose gate" or "Earn 100 candy canes"
-		state.TextColor3=selected and UI.Colors.Gold or usedElsewhere and Color3.fromRGB(131,191,225) or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
+		state.Text=selected and "ACTIVE HERE" or usedElsewhere and "" or unlocked and "Choose gate" or "Earn 100 candy canes"
+		state.TextColor3=selected and UI.Colors.Gold or unlocked and UI.Colors.Text or Color3.fromRGB(157,167,174)
 		local previewTier=math.max(tier,1)
 		if renderedTier~=previewTier then
 			renderedTier=previewTier
 			populateGatePreview(preview,"SnowGate",previewTier,true)
 		end
 		if infoSelection and infoSelection.Kind=="Snow" then renderGateInfo() end
-		updateCurrentGateText()
 	end
 	snowProgressUpdater=update
 	card.Activated:Connect(function()
@@ -600,7 +572,7 @@ refresh=function()
 		panel.Size=UDim2.new(.94,0,.86,0)
 	end
 	title.Text=targetSlot=="Second" and "SECOND GATE" or "FARM ENTRANCE"
-	for _,item in {description,tabs,current,body} do item.Visible=not lockedSecond end
+	for _,item in {tabs,body} do item.Visible=not lockedSecond end
 	unlockMessage.Visible=lockedSecond
 	unlockPrice.Visible=lockedSecond
 	unlockButton.Visible=lockedSecond
@@ -608,10 +580,6 @@ refresh=function()
 	table.clear(progressUpdaters)
 	snowProgressUpdater=nil
 	buildTabs()
-	updateCurrentGateText()
-	description.Text=category=="Seasonal"
-		and "Earn candy canes to raise the Snow Gate's stars. It boosts all crop sale prices and speeds candy-cane crops."
-		or "Crop gates boost that crop's speed and sale price. Seasonal gates boost sales globally and speed seasonal crops."
 	for _,child in body:GetChildren() do if not child:IsA("UIGridLayout") then child:Destroy() end end
 	local grid=UI.ShopGrid(body,category=="Seasonal" and 220 or 190)
 	local activeId=gateAt(targetSlot)
@@ -667,6 +635,7 @@ local function updatePrompts()
 	if not farms then return end
 	for _,item in farms:GetDescendants() do
 		if item:IsA("ProximityPrompt") and (item.Name=="ConfigureFarmEntrance" or item.Name=="ConfigureSecondFarmGate") then
+			if item.Name=="ConfigureFarmEntrance" then item.ActionText="Configure" end
 			item.Enabled=ownPrompt(item)
 		end
 	end
@@ -696,7 +665,7 @@ for _,kind in {"Grains","Bushes","Saplings"} do
 			player:GetAttributeChangedSignal("FarmHarvestCount_"..crop.Id):Connect(function()
 				if not isOpen then return end
 				local update=progressUpdaters[crop.Id]
-				if update then update() else updateCurrentGateText() end
+				if update then update() end
 			end)
 		end
 	end
@@ -706,7 +675,7 @@ player:GetAttributeChangedSignal("FarmSecondEntranceGate"):Connect(function() if
 player:GetAttributeChangedSignal("FarmSecondGateUnlocked"):Connect(function() if isOpen then refresh() end end)
 player:GetAttributeChangedSignal("FarmCandyCanesEarned"):Connect(function()
 	if not isOpen then return end
-	if snowProgressUpdater then snowProgressUpdater() else updateCurrentGateText() end
+	if snowProgressUpdater then snowProgressUpdater() end
 end)
 updatePrompts()
 UI.Responsive(gui,function(small,viewport)
@@ -718,7 +687,6 @@ UI.Responsive(gui,function(small,viewport)
 	else
 		panel.Size=UDim2.new(.94,0,.86,0)
 	end
-	description.TextSize=small and 11 or 13
 	title.TextSize=small and 17 or 21
 	infoTitle.TextSize=small and 16 or 19
 	infoSubtitle.TextSize=small and 12 or 14
@@ -729,7 +697,7 @@ UI.Responsive(gui,function(small,viewport)
 		body.Size=UDim2.new(1,-24,1,-160)
 	else
 		current.Position=UDim2.fromOffset(16,132)
-		body.Position=UDim2.fromOffset(12,158)
-		body.Size=UDim2.new(1,-24,1,-168)
+		body.Position=UDim2.fromOffset(12,100)
+		body.Size=UDim2.new(1,-24,1,-110)
 	end
 end)

@@ -123,7 +123,7 @@ function Gates.Apply(farm,cropId,tier,slot,secondUnlocked)
 		anchor.Parent=post
 		local prompt=Instance.new("ProximityPrompt")
 		prompt.Name=second and "ConfigureSecondFarmGate" or "ConfigureFarmEntrance"
-		prompt.ActionText=second and "Second gate" or "Configure Entrance"
+		prompt.ActionText=second and "Second gate" or "Configure"
 		prompt.ObjectText=second and "Second gate" or "Farm Gate"
 		prompt.KeyboardKeyCode=Enum.KeyCode.E
 		prompt.MaxActivationDistance=8

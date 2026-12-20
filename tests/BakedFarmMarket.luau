@@ -213,7 +213,7 @@ for _,farm in map.Farms:GetChildren() do
 	for _,post in farm:GetChildren() do
 		if post.Name=="Entrance post" then
 			local prompt=post:FindFirstChild("ConfigureFarmEntrance",true)
-			assert(prompt and prompt.ActionText=="Configure Entrance","both entrance posts offer configuration")
+			assert(prompt and prompt.ActionText=="Configure","both entrance posts offer configuration")
 			assert(prompt.Parent:IsA("Attachment") and prompt.Parent.Position.Y==2.5-post.Size.Y/2,"entrance prompt stays near the ground as the gate grows")
 			prompts+=1
 		end

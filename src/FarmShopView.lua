@@ -163,7 +163,7 @@ local function cropTile(grid,crop,kind,size,callback)
 	return tile
 end
 
-local function infoButton(tile,open)
+function View.InfoButton(tile,open)
 	local info=UI.Button(tile,"ⓘ",UDim2.fromOffset(32,30),UDim2.new(1,-36,0,4),open)
 	info.Name="CropInfo"
 	info.ZIndex=8
@@ -224,10 +224,10 @@ end
 function View.BindItemInfo(tile,itemKey,open)
 	local crop=Catalog.Item(itemKey)
 	if crop then
-		return infoButton(tile,function() open(crop) end)
+		return View.InfoButton(tile,function() open(crop) end)
 	end
 	if cans[itemKey] or Config.FarmClearingTools[itemKey] or itemKey=="SuperBoosts" or foodDetails(itemKey) then
-		return infoButton(tile,function() open(nil,itemKey) end)
+		return View.InfoButton(tile,function() open(nil,itemKey) end)
 	end
 end
 
