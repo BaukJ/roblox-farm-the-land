@@ -28,7 +28,12 @@ local function runFarm(Service)
  Service.Ensure(p,now);assert(p:GetAttribute("DailyQuests")==original,"The day's quests never reroll")
  local cash=p.leaderstats.Cash.Value;Service.Claim(p,"Chest",clock);assert(p.leaderstats.Cash.Value==cash,"Chest needs every quest")
  Service.Claim(p,1,clock);assert(not p:GetAttribute("Gems"),"Unfinished quests pay nothing")
+ assert(Service.CompleteNext(p) and Service.CompleteNext(p))
+ local advanced=assert(Rules.Decode(p:GetAttribute("DailyQuests")))
+ for i,q in advanced.Rows do assert(q.Progress==(i<=2 and q.Target or 0) and not q.Claimed) end
+ assert(not p:GetAttribute("Gems"),"Completing an objective alone does not grant its reward")
  assert(Service.CompleteAll(p))
+ assert(not Service.CompleteNext(p),"Skip quests already ready to claim")
  for i=1,10 do Service.Claim(p,i,clock) end
  assert(Rules.Claimed(Rules.Decode(p:GetAttribute("DailyQuests")))==10 and p:GetAttribute("Gems")>0)
  local xp=p:GetAttribute("XP");local before=p.leaderstats.Cash.Value;local gems=p:GetAttribute("Gems")

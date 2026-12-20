@@ -10716,6 +10716,9 @@ local function execute(player,action,value)
   return granted and &quot;Added 1 rebirth.&quot; or &quot;No farm is available.&quot;
  elseif action==&quot;CompleteQuests&quot; and Config.FarmMode then
   return require(script.Parent.QuestService).CompleteAll(player)
+ elseif action==&quot;CompleteNextQuest&quot; and Config.FarmMode then
+  if require(script.Parent.QuestService).CompleteNext(player) then return &quot;Next daily quest is ready to claim.&quot;,true end
+  return require(script.Parent.FarmService).CompleteNextExtraQuest(player)
  elseif action==&quot;CandyCanes&quot; and Config.FarmMode then
   local balance=player:GetAttribute(&quot;CandyCanes&quot;) or 0
   if balance+1000000&gt;1e15 then return &quot;Candy cane balance limit reached.&quot; end
@@ -14467,6 +14470,12 @@ function Farms.RefreshExtraQuests(p)
 	if runtime and runtime.Data.ExtraQuests then ExtraQuests.Sync(p,runtime.Data) end
 end
 
+function Farms.CompleteNextExtraQuest(p)
+	local runtime=active[p]
+	if not Config.FarmExtraQuests or not runtime then return end
+	return ExtraQuests.CompleteNext(p,runtime.Data)
+end
+
 function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
@@ -16541,9 +16550,15 @@ local function advanceLive(player,data,state,used,capacity)
 	return grainKinds,grain,perennial
 end
 
+local function deliveryCrop(quest)
+	-- An admin can complete the objective without moving any produce.
+	if quest.Progress&lt;quest.Target then return quest.Crop end
+end
+
 local function progress(player,quest,kinds,grain,perennial)
-	if quest.Crop then
-		local produce=stock(player,quest.Crop)
+	local crop=deliveryCrop(quest)
+	if crop then
+		local produce=stock(player,crop)
 		return math.min(quest.Target,produce and produce.Value or 0)
 	end
 	if quest.Progress&gt;=quest.Target then return quest.Target end
@@ -16567,13 +16582,30 @@ function Extra.Sync(player,data)
 	local rows={}
 	for _,quest in state.Rows do
 		local now=progress(player,quest,kinds,grain,perennial)
-		local needsRoom=quest.Reward.Item~=nil and used-(quest.Crop and quest.Target or 0)&gt;=capacity
+		local crop=deliveryCrop(quest)
+		local needsRoom=quest.Reward.Item~=nil and used-(crop and quest.Target or 0)&gt;=capacity
 		table.insert(rows,{Id=quest.Id,Text=quest.Text,Target=quest.Target,Progress=now,
-			Reward=quest.Reward,Delivery=quest.Crop~=nil,NeedsRoom=needsRoom,
+			Reward=quest.Reward,Delivery=crop~=nil,NeedsRoom=needsRoom,
 			Detail=quest.Kind==&quot;FullBag&quot; and now&lt;quest.Target and (&quot;Bag &quot;..used..&quot; / &quot;..capacity) or nil})
 	end
 	local value=Http:JSONEncode({Day=state.Day,Rows=rows,Completed=state.Completed,FinalClaimed=state.FinalClaimed})
 	if player:GetAttribute(&quot;ExtraQuestJournal&quot;)~=value then player:SetAttribute(&quot;ExtraQuestJournal&quot;,value) end
+end
+
+function Extra.CompleteNext(player,data)
+	local state=today(data)
+	if not state then return &quot;Claim today&apos;s daily Gem pile and open Extra Quests first.&quot; end
+	local used,capacity=Inventory.BagUsed(player),Progression.Capacity(player)
+	local kinds,grain,perennial=advanceLive(player,data,state,used,capacity)
+	for _,quest in state.Rows do
+		if progress(player,quest,kinds,grain,perennial)&lt;quest.Target then
+			quest.Progress=quest.Target
+			Extra.Sync(player,data)
+			return &quot;Next extra quest is ready to claim.&quot;,true
+		end
+	end
+	if #state.Rows&gt;0 then return &quot;Claim an extra quest reward to open the next quest.&quot; end
+	return &quot;All extra quests are complete.&quot;
 end
 
 function Extra.Record(data,event,count,cropId)
@@ -16626,7 +16658,8 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 				message=quest.Crop and &quot;You need the produce in your Bag.&quot; or &quot;Finish the extra quest first.&quot;
 				return false
 			end
-			if quest.Reward.Item and used-(quest.Crop and quest.Target or 0)&gt;=capacity then
+			local crop=deliveryCrop(quest)
+			if quest.Reward.Item and used-(crop and quest.Target or 0)&gt;=capacity then
 				message=&quot;Make room in your Bag for the reward.&quot;
 				return false
 			end
@@ -16636,7 +16669,7 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 				table.remove(remaining,index)
 				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind))
 			end
-			if quest.Crop then take(quest.Crop,quest.Target) end
+			if crop then take(crop,quest.Target) end
 			table.remove(state.Rows,index)
 			state.Completed+=1
 			if nextQuest then
@@ -22120,6 +22153,19 @@ function Service.CompleteAll(player)
  write(player,state)
  return &quot;All daily quests are ready to claim.&quot;
 end
+function Service.CompleteNext(player)
+ if not Config.Features.Crops then return false end
+ local state=Service.Ensure(player)
+ if not state then return false end
+ for _,quest in state.Rows do
+  if not quest.Claimed and quest.Progress&lt;quest.Target then
+   quest.Progress=quest.Target
+   write(player,state)
+   return true
+  end
+ end
+ return false
+end
 function Service.Claim(player,index,clock,expectedDay)
  if busy[player] or not player:GetAttribute(&quot;ProfileReady&quot;) then return &quot;Your quest journal is busy. Try again in a moment.&quot; end
  if index~=&quot;Chest&quot; and (typeof(index)~=&quot;number&quot; or index%1~=0 or index&lt;1 or index&gt;10) then return &quot;Choose a quest reward.&quot; end
@@ -23734,9 +23780,13 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
    Controller.Stop(player);task.spawn(Profiles.Save,player,false)
   end
  elseif action==&quot;Debug&quot; then
-  if not table.find({&quot;Crown&quot;,&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;CandyCanes&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;FarmView&quot;,&quot;BuyLedge&quot;,&quot;FarmGateStar&quot;,&quot;ItemSpawn&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;,&quot;God&quot;,&quot;RebirthPlusOne&quot;,&quot;RebirthTokens&quot;,&quot;CompleteQuests&quot;},a) then return end
-  message=Debug.Execute(player,a,b)
-  if message and (a==&quot;Gems&quot; or a==&quot;CandyCanes&quot; or a==&quot;God&quot; or a==&quot;RebirthPlusOne&quot; or a==&quot;RebirthTokens&quot; or a==&quot;CompleteQuests&quot;) then task.spawn(Profiles.Save,player,false) end
+  if not table.find({&quot;Crown&quot;,&quot;Fly&quot;,&quot;Money&quot;,&quot;Gems&quot;,&quot;CandyCanes&quot;,&quot;Orb&quot;,&quot;SummonPedlar&quot;,&quot;Warp&quot;,&quot;FarmView&quot;,&quot;BuyLedge&quot;,&quot;FarmGateStar&quot;,&quot;ItemSpawn&quot;,&quot;CompleteTutorial&quot;,&quot;ResetProgress&quot;,&quot;ResetConfirm&quot;,&quot;God&quot;,&quot;RebirthPlusOne&quot;,&quot;RebirthTokens&quot;,&quot;CompleteQuests&quot;,&quot;CompleteNextQuest&quot;},a) then return end
+  local changed
+  message,changed=Debug.Execute(player,a,b)
+  if (a==&quot;CompleteNextQuest&quot; and changed)
+    or (message and (a==&quot;Gems&quot; or a==&quot;CandyCanes&quot; or a==&quot;God&quot; or a==&quot;RebirthPlusOne&quot; or a==&quot;RebirthTokens&quot; or a==&quot;CompleteQuests&quot;)) then
+   task.spawn(Profiles.Save,player,false)
+  end
  elseif action==&quot;TutorialSeen&quot; then
   if typeof(a)==&quot;number&quot; and a==(player:GetAttribute(&quot;TutorialStep&quot;) or 0) and a&gt;(player:GetAttribute(&quot;TutorialSeenStep&quot;) or -1) then
    player:SetAttribute(&quot;TutorialSeenStep&quot;,a);task.spawn(Profiles.Save,player,false)
@@ -27495,6 +27545,7 @@ if Config.FarmMode then
  addAction(&quot;Next gate star&quot;,&quot;FarmGateStar&quot;)
  addAction(&quot;Item spawn&quot;,&quot;ItemSpawn&quot;)
  addAction(&quot;Complete all quests&quot;,&quot;CompleteQuests&quot;)
+ addAction(&quot;Complete next quest&quot;,&quot;CompleteNextQuest&quot;)
  addAction(&quot;+1M Candy Canes&quot;,&quot;CandyCanes&quot;)
 end
 local fly=addAction(&quot;Fly: OFF&quot;,&quot;Fly&quot;)
@@ -27595,7 +27646,7 @@ Input.InputBegan:Connect(function(input,processed)
  if not processed and input.KeyCode==Enum.KeyCode.L and not Input:GetFocusedTextBox() and player:GetAttribute(&quot;AdminEnabled&quot;) then player:SetAttribute(&quot;LocalDebugEnabled&quot;,not player:GetAttribute(&quot;LocalDebugEnabled&quot;)) end
 end)
 if Config.FarmMode then
- local allowed={Crown=true,CompleteQuests=true,FarmGateStar=true,ItemSpawn=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
+ local allowed={Crown=true,CompleteQuests=true,CompleteNextQuest=true,FarmGateStar=true,ItemSpawn=true,God=true,RebirthPlusOne=true,RebirthTokens=true,BuyLedge=true,Warp=true,FarmView=true,DebugMode=true,ResetProgress=true,CompleteTutorial=true,Fly=true,Money=true,Gems=true,CandyCanes=true,Orb=true,SummonPedlar=true}
  actionCount=0
  for _,entry in actions:GetChildren() do
   if entry:IsA(&quot;GuiButton&quot;) then

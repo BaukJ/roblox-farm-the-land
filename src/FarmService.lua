@@ -834,6 +834,12 @@ function Farms.RefreshExtraQuests(p)
 	if runtime and runtime.Data.ExtraQuests then ExtraQuests.Sync(p,runtime.Data) end
 end
 
+function Farms.CompleteNextExtraQuest(p)
+	local runtime=active[p]
+	if not Config.FarmExtraQuests or not runtime then return end
+	return ExtraQuests.CompleteNext(p,runtime.Data)
+end
+
 function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{

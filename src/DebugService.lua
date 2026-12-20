@@ -24,6 +24,9 @@ local function execute(player,action,value)
   return granted and "Added 1 rebirth." or "No farm is available."
  elseif action=="CompleteQuests" and Config.FarmMode then
   return require(script.Parent.QuestService).CompleteAll(player)
+ elseif action=="CompleteNextQuest" and Config.FarmMode then
+  if require(script.Parent.QuestService).CompleteNext(player) then return "Next daily quest is ready to claim.",true end
+  return require(script.Parent.FarmService).CompleteNextExtraQuest(player)
  elseif action=="CandyCanes" and Config.FarmMode then
   local balance=player:GetAttribute("CandyCanes") or 0
   if balance+1000000>1e15 then return "Candy cane balance limit reached." end

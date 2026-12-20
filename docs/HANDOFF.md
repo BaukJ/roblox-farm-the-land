@@ -1,3 +1,9 @@
+## 20 December 2026 - Complete next quest admin control
+
+The Admin button completes the first unfinished daily objective, then the first unfinished active Extra Quest once the daily objectives are done. Rewards still use the journal claim buttons. Admin-completed deliveries leave produce untouched. The existing bulk daily completion button is also available.
+
+Core, Farm and the quest tests passed. Desktop Studio verified the first daily objective and two Extra Quest completions without moving rewards or produce. The Galaxy A06 landscape simulator verified the button fit and completed one daily objective by touch. Studio returned to Edit with the default viewport. Nothing was published.
+
 ## 20 December 2026 - Extra Quests
 
 Players can choose Extra Quests after the daily Gem pile. There are 30 quests, with up to three active and one replacement after each claim, plus a separate 100-Gem finale. New objectives use farm and Bag eligibility. The whole set resets with the daily list at midnight UTC. Same-day progress and claim markers save with the farm.

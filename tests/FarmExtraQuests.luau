@@ -64,7 +64,7 @@ assert(rules.Record(variety,"HarvestVariety",1,"Barley") and variety.Progress==2
 local supplyKinds={}
 while #state.Rows>0 do
 	local quest=state.Rows[1]
-	quest.Progress=quest.Target
+	if not quest.Crop then quest.Progress=quest.Target end
 	local previous=state.Completed
 	if quest.Crop then stock.Value=quest.Target;p.Used=quest.Target else p.Used=0 end
 	if quest.Reward.Item and not quest.Crop then
@@ -92,4 +92,15 @@ extra.Start(p,data,function()return nil end,context)
 assert(not data.ExtraQuests,"New dailies must be claimed before starting another set")
 extra.Start(p,data,function()return day end,context)
 assert(data.ExtraQuests.Completed==0 and #data.ExtraQuests.Rows==3)
+local nextDay=data.ExtraQuests
+stock.Value=5;p.Used=5
+local balance=attrs.Gems
+local _,first=extra.CompleteNext(p,data)
+local _,second=extra.CompleteNext(p,data)
+assert(first and second and nextDay.Rows[1].Progress==nextDay.Rows[1].Target)
+local adminDelivery=nextDay.Rows[2]
+assert(adminDelivery.Crop=="Wheat" and adminDelivery.Progress==adminDelivery.Target)
+assert(stock.Value==5 and attrs.Gems==balance and nextDay.Completed==0,"Admin completion moves no produce and grants no reward")
+claim(adminDelivery.Id)
+assert(stock.Value==5 and attrs.Gems==balance+adminDelivery.Reward.Gems and nextDay.Completed==1)
 print("PASS: extra opt-in, adaptive options, three-at-a-time progression, hand-ins, all rewards, and next-day reset")

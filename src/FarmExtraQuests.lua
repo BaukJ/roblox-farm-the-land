@@ -46,9 +46,15 @@ local function advanceLive(player,data,state,used,capacity)
 	return grainKinds,grain,perennial
 end
 
+local function deliveryCrop(quest)
+	-- An admin can complete the objective without moving any produce.
+	if quest.Progress<quest.Target then return quest.Crop end
+end
+
 local function progress(player,quest,kinds,grain,perennial)
-	if quest.Crop then
-		local produce=stock(player,quest.Crop)
+	local crop=deliveryCrop(quest)
+	if crop then
+		local produce=stock(player,crop)
 		return math.min(quest.Target,produce and produce.Value or 0)
 	end
 	if quest.Progress>=quest.Target then return quest.Target end
@@ -72,13 +78,30 @@ function Extra.Sync(player,data)
 	local rows={}
 	for _,quest in state.Rows do
 		local now=progress(player,quest,kinds,grain,perennial)
-		local needsRoom=quest.Reward.Item~=nil and used-(quest.Crop and quest.Target or 0)>=capacity
+		local crop=deliveryCrop(quest)
+		local needsRoom=quest.Reward.Item~=nil and used-(crop and quest.Target or 0)>=capacity
 		table.insert(rows,{Id=quest.Id,Text=quest.Text,Target=quest.Target,Progress=now,
-			Reward=quest.Reward,Delivery=quest.Crop~=nil,NeedsRoom=needsRoom,
+			Reward=quest.Reward,Delivery=crop~=nil,NeedsRoom=needsRoom,
 			Detail=quest.Kind=="FullBag" and now<quest.Target and ("Bag "..used.." / "..capacity) or nil})
 	end
 	local value=Http:JSONEncode({Day=state.Day,Rows=rows,Completed=state.Completed,FinalClaimed=state.FinalClaimed})
 	if player:GetAttribute("ExtraQuestJournal")~=value then player:SetAttribute("ExtraQuestJournal",value) end
+end
+
+function Extra.CompleteNext(player,data)
+	local state=today(data)
+	if not state then return "Claim today's daily Gem pile and open Extra Quests first." end
+	local used,capacity=Inventory.BagUsed(player),Progression.Capacity(player)
+	local kinds,grain,perennial=advanceLive(player,data,state,used,capacity)
+	for _,quest in state.Rows do
+		if progress(player,quest,kinds,grain,perennial)<quest.Target then
+			quest.Progress=quest.Target
+			Extra.Sync(player,data)
+			return "Next extra quest is ready to claim.",true
+		end
+	end
+	if #state.Rows>0 then return "Claim an extra quest reward to open the next quest." end
+	return "All extra quests are complete."
 end
 
 function Extra.Record(data,event,count,cropId)
@@ -131,7 +154,8 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 				message=quest.Crop and "You need the produce in your Bag." or "Finish the extra quest first."
 				return false
 			end
-			if quest.Reward.Item and used-(quest.Crop and quest.Target or 0)>=capacity then
+			local crop=deliveryCrop(quest)
+			if quest.Reward.Item and used-(crop and quest.Target or 0)>=capacity then
 				message="Make room in your Bag for the reward."
 				return false
 			end
@@ -141,7 +165,7 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 				table.remove(remaining,index)
 				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind))
 			end
-			if quest.Crop then take(quest.Crop,quest.Target) end
+			if crop then take(crop,quest.Target) end
 			table.remove(state.Rows,index)
 			state.Completed+=1
 			if nextQuest then
