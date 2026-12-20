@@ -1289,12 +1289,14 @@ for _,id in Config.FarmWateringOrder do
 	if id==&quot;JadeLotusWateringCanUses&quot; then break end
 end
 table.insert(spawnItems,&quot;TenGems&quot;)
+table.insert(spawnItems,&quot;SuperBoosts&quot;)
 table.insert(spawnItems,&quot;MacheteUses&quot;)
 table.insert(spawnItems,&quot;AxeUses&quot;)
 local spawnWeights={
 	WateringCanUses=4,
 	LargeWateringCanUses=3,
 	TenGems=2,
+	SuperBoosts=3,
 	MacheteUses=.5,
 	AxeUses=.1,
 }
@@ -3607,7 +3609,7 @@ local function cropTile(grid,crop,kind,size,callback)
 	return tile
 end
 
-function View.InfoButton(tile,open)
+local function infoButton(tile,open)
 	local info=UI.Button(tile,&quot;ⓘ&quot;,UDim2.fromOffset(32,30),UDim2.new(1,-36,0,4),open)
 	info.Name=&quot;CropInfo&quot;
 	info.ZIndex=8
@@ -3652,11 +3654,8 @@ local function watchBonuses(object,player,crop,update)
 	update()
 end
 
-function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
-	local can=cans[equipmentKey]
-	local clearing=Config.FarmClearingTools[equipmentKey]
-	local sweet=equipmentKey==&quot;SuperBoosts&quot; and Config.SuperBoost
-	local food=equipmentKey==&quot;Bread&quot; and {
+local function foodDetails(equipmentKey)
+	return equipmentKey==&quot;Bread&quot; and {
 		Name=&quot;Bread&quot;,Icon=&quot;Bread&quot;,Stats={{&quot;×&quot;,&quot;Energy recovery&quot;,&quot;1.5×&quot;,&quot;96C8A5&quot;},{&quot;#&quot;,&quot;Uses&quot;,&quot;1&quot;,&quot;B7CBDD&quot;},{&quot;s&quot;,&quot;Duration&quot;,duration(Config.Bread.Duration),&quot;E8BA68&quot;}},
 		Note=&quot;Eat bread for 1.5× energy recovery for one minute.&quot;,
 	} or equipmentKey==&quot;EnergyDrinks&quot; and {
@@ -3666,6 +3665,23 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		Name=&quot;Cake&quot;,Icon=&quot;Cake&quot;,Stats={{&quot;×&quot;,&quot;Energy recovery&quot;,&quot;2×&quot;,&quot;96C8A5&quot;},{&quot;#&quot;,&quot;Uses&quot;,tostring(Config.FarmCake.Uses),&quot;B7CBDD&quot;},{&quot;s&quot;,&quot;Duration&quot;,duration(Config.FarmCake.Duration),&quot;E8BA68&quot;}},
 		Note=&quot;Eat cake for 2× energy recovery for five minutes.&quot;,
 	}
+end
+
+function View.BindItemInfo(tile,itemKey,open)
+	local crop=Catalog.Item(itemKey)
+	if crop then
+		return infoButton(tile,function() open(crop) end)
+	end
+	if cans[itemKey] or Config.FarmClearingTools[itemKey] or itemKey==&quot;SuperBoosts&quot; or foodDetails(itemKey) then
+		return infoButton(tile,function() open(nil,itemKey) end)
+	end
+end
+
+function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
+	local can=cans[equipmentKey]
+	local clearing=Config.FarmClearingTools[equipmentKey]
+	local sweet=equipmentKey==&quot;SuperBoosts&quot; and Config.SuperBoost
+	local food=foodDetails(equipmentKey)
 	local shade=Instance.new(&quot;TextButton&quot;)
 	shade.Name=upgrade and &quot;CropUpgrades&quot; or &quot;CropDetails&quot;
 	shade.Text=&quot;&quot;
@@ -3976,7 +3992,7 @@ function View.Shop(context,page)
 		local lock=crop.UnlockPrice and cropLockBadge(row)
 		row.Name=&quot;Seed_&quot;..crop.Id
 		local priceLabel=UI.Text(row,&quot;&quot;,UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
-		View.InfoButton(row,function() context.Info(crop) end)
+		View.BindItemInfo(row,&quot;Seed:&quot;..crop.Id,context.Info)
 		UI.TutorialGlow(row,(crop.Id==&quot;Wheat&quot; and context.Player:GetAttribute(&quot;FarmTutorial&quot;)==Tutorial.Buy)
 			or (crop.Id==&quot;Barley&quot; and context.Player:GetAttribute(&quot;LocalFarmBarleyGuide&quot;)==true))
 		local function updateRow()
@@ -4086,7 +4102,7 @@ function View.Jingles(context)
 		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
 		price.Name=&quot;Price&quot;
 		price.Font=Enum.Font.GothamBold
-		if not lights then View.InfoButton(tile,function() context.Info(crop,offer.Id) end) end
+		View.BindItemInfo(tile,offer.Id,context.Info)
 		context.Watch(function()
 			local affordable=(player:GetAttribute(&quot;CandyCanes&quot;) or 0)&gt;=offer.Price
 			tile.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(56,61,68)
@@ -4345,6 +4361,7 @@ function View.Sell(context,id)
 				total+=subtotal
 				local row=cropTile(grid,crop,&quot;FarmProduce&quot;,78,function() context.Navigate(crop.Id) end)
 				row.Name=&quot;SellCrop_&quot;..crop.Id
+				View.BindItemInfo(row,&quot;Produce:&quot;..crop.Id,context.Info)
 				UI.Text(row,crop.Produce..&quot;\n&quot;..each..&quot; each\n&quot;..n..&quot;  •  &quot;..coins(subtotal),UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),13)
 			end
 		end
@@ -13291,6 +13308,7 @@ local ReturnRules=require(Shared.FarmReturnRules)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
+local CandyModel=require(Shared.CandyCaneModel)
 local SiloGem=require(script.Parent.FarmSiloGem)
 local ItemSpawnService=require(script.Parent.ItemSpawnService)
 local ClearingModel=require(Shared.FarmClearingToolModel)
@@ -14011,12 +14029,14 @@ function Farms.Init(p)
 	end
 end
 
+local sweetName=&quot;Super-boost sweet&quot;
+
 function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
 		DisplayName=function(id)
 			local tool=cans[id] or clearingTools[id]
-			return tool and tool.Name or id==&quot;TenGems&quot; and &quot;10 Gems&quot; or tostring(id)
+			return tool and tool.Name or id==&quot;SuperBoosts&quot; and sweetName or id==&quot;TenGems&quot; and &quot;10 Gems&quot; or tostring(id)
 		end,
 		CreateVisual=function(id,spawnFrame)
 			local model=Instance.new(&quot;Model&quot;)
@@ -14052,6 +14072,17 @@ function Farms.StartItemSpawns(map)
 				for _,part in model:GetChildren() do
 					if part:IsA(&quot;BasePart&quot;) then part.Anchored=false end
 				end
+			elseif id==&quot;SuperBoosts&quot; then
+				root=CandyModel.Sweet(model,CFrame.Angles(0,0,.35),2.4)
+				for _,part in model:GetChildren() do
+					if part~=root then
+						local weld=Instance.new(&quot;WeldConstraint&quot;)
+						weld.Part0=root
+						weld.Part1=part
+						weld.Parent=root
+						part.Anchored=false
+					end
+				end
 			elseif id==&quot;TenGems&quot; then
 				root=SiloGem.Build(model)
 			else
@@ -14073,8 +14104,13 @@ function Farms.StartItemSpawns(map)
 				return true,&quot;You got 10 Gems.&quot;
 			end
 			local tool=cans[id] or clearingTools[id]
-			if not tool then return false end
+			if not tool and id~=&quot;SuperBoosts&quot; then return false end
 			if space(p)&lt;1 then return false,&quot;Your Bag is full.&quot; end
+			if id==&quot;SuperBoosts&quot; then
+				p:SetAttribute(id,(p:GetAttribute(id) or 0)+1)
+				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+				return true,&quot;You got a Super-boost sweet.&quot;
+			end
 			local uses=math.random(3,5)
 			p:SetAttribute(id,(p:GetAttribute(id) or 0)+uses)
 			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
@@ -35474,6 +35510,12 @@ local function showCropDetails(crop,fromShop,equipmentKey)
  end or nil
  cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails,nil,equipmentKey)
 end
+local function showItemInfo(crop,key)
+ showCropDetails(crop,false,key)
+end
+local function showShopItemInfo(crop,key)
+ showCropDetails(crop,true,key)
+end
 local function closePickaxeStats()
  if not pickaxeStats then return end
  pickaxeStats:Destroy()
@@ -35644,7 +35686,7 @@ local function drawUpgrades(page)
    local row,label,cost=tile(grid,&quot;Buy&quot;..tool.Kind,tool.Icon,nil,function() request(&quot;BuyFarmClearingTool&quot;,key) end,tool.Kind)
    label.Text=tool.Name
    row.LayoutOrder=-201+index
-   FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
+   FarmView.BindItemInfo(row,key,showShopItemInfo)
    watch(function()
     local short=(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;tool.Gems
     cost.Text=UI.GemText(tostring(tool.Gems),short)
@@ -35658,7 +35700,7 @@ local function drawUpgrades(page)
    local row,label,cost=tile(grid,&quot;Buy&quot;..key,&quot;WateringCan&quot;,nil,function() request(&quot;BuyWateringCan&quot;,key) end,key)
    label.Text=can.Name
    row.LayoutOrder=-201+index
-   FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
+   FarmView.BindItemInfo(row,key,showShopItemInfo)
    watch(function()
     local short=(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;can.Gems
     cost.Text=UI.GemText(tostring(can.Gems),short)
@@ -35672,7 +35714,7 @@ local function drawUpgrades(page)
    local row,text,cost=tile(grid,&quot;BuyBread&quot;,&quot;Bread&quot;,Color3.fromRGB(194,133,61),function() request(&quot;Bread&quot;) end)
    row.LayoutOrder=-150
    text.Text=&quot;Bread (1.5x faster energy recovery)&quot;
-   FarmView.InfoButton(row,function() showCropDetails(nil,false,&quot;Bread&quot;) end)
+   FarmView.BindItemInfo(row,&quot;Bread&quot;,showItemInfo)
    watch(function()
     cost.Text=quoteText({Cash=Config.Bread.Price,Ores={}})
     UI.Affordability(row,cost,cash.Value&gt;=Config.Bread.Price and Rules.BagUsed(player)&lt;Progression.Capacity(player))
@@ -35680,7 +35722,7 @@ local function drawUpgrades(page)
    local drink,caption,price=tile(grid,&quot;BuyEnergyDrink&quot;,&quot;EnergyDrink&quot;,Color3.fromRGB(58,165,136),function() request(&quot;EnergyDrink&quot;) end)
    drink.LayoutOrder=-149
    caption.Text=&quot;Energy drink (4 full energy refills)&quot;
-   FarmView.InfoButton(drink,function() showCropDetails(nil,false,&quot;EnergyDrinks&quot;) end)
+   FarmView.BindItemInfo(drink,&quot;EnergyDrinks&quot;,showItemInfo)
    local definition=CommerceConfig.Products.EnergyDrink
    watch(function()
     local short=(player:GetAttribute(&quot;Gems&quot;) or 0)&lt;definition.GemPrice
@@ -35692,7 +35734,7 @@ local function drawUpgrades(page)
     local cake,cakeText,cakePrice=tile(grid,&quot;BuyCake&quot;,&quot;Cake&quot;,Color3.fromRGB(212,116,83),function() request(&quot;Cake&quot;) end)
     cake.LayoutOrder=-148
     cakeText.Text=&quot;Cake (2x faster energy recovery)&quot;
-    FarmView.InfoButton(cake,function() showCropDetails(nil,false,&quot;Cake&quot;) end)
+    FarmView.BindItemInfo(cake,&quot;Cake&quot;,showItemInfo)
     watch(function()
      local rebirthLocked=(player:GetAttribute(&quot;Rebirths&quot;) or 0)&lt;cakeDefinition.RequiredRebirths
      local short=cash.Value&lt;cakeDefinition.Price
@@ -36005,6 +36047,7 @@ local function drawSharedBin()
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
+   if farmMode then FarmView.BindItemInfo(card,record.Type or record.Kind,showItemInfo) end
    if shared then
     card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
     local expiry=UI.Text(card,&apos;&apos;,UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
@@ -36047,7 +36090,10 @@ local function drawInventory()
    if callback then callback() end
   end,spec)
   card.LayoutOrder=order or count
-  if key then card:SetAttribute(&quot;BeltKey&quot;,key) end
+  if key then
+   card:SetAttribute(&quot;BeltKey&quot;,key)
+   if farmMode then FarmView.BindItemInfo(card,key,showItemInfo) end
+  end
   return card
  end
  for index,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;,&quot;EquipTorch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;,&quot;EquipTeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;,&quot;EquipBread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;,&quot;EquipEnergyDrink&quot;},{&quot;Cake&quot;,&quot;Cake&quot;,&quot;Cake&quot;,&quot;EquipCake&quot;},{&quot;Snowballs&quot;,&quot;Snowball&quot;,&quot;Snowball&quot;,&quot;EquipSnowball&quot;},{&quot;HotChocolates&quot;,&quot;Hot chocolate&quot;,&quot;HotChocolate&quot;,&quot;EquipHotChocolate&quot;},{&quot;SuperBoosts&quot;,&quot;Super-boost&quot;,&quot;SuperBoost&quot;,&quot;EquipSuperBoost&quot;}} do
@@ -36078,7 +36124,6 @@ local function drawInventory()
      request(&quot;FarmEquip&quot;,key,&quot;Select&quot;);dismissedShop=nearShop;open(nil)
     end,tool.Kind)
     UI.Durability(card,remaining/tool.Uses)
-    FarmView.InfoButton(card,function() showCropDetails(nil,false,key) end)
    end
   end
   for _,key in Config.FarmWateringBagOrder do
@@ -36091,7 +36136,6 @@ local function drawInventory()
      request(&quot;FarmEquip&quot;,key,&quot;Select&quot;);dismissedShop=nearShop;open(nil)
     end,key)
     UI.Durability(card,remaining/can.Uses)
-    FarmView.InfoButton(card,function() showCropDetails(nil,false,key) end)
    end
   end
   for _,category in FarmCatalog.Categories do
@@ -36103,7 +36147,6 @@ local function drawInventory()
       local card=item(key,(kind==&quot;Seed&quot; and crop.Name or crop.Produce)..&quot; ×&quot;..n,&quot;Farm&quot;..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
        request(&quot;FarmEquip&quot;,key,&quot;Select&quot;);dismissedShop=nearShop;open(nil)
       end or nil,crop.Category==&quot;Grains&quot; and not crop.Candy and crop.Category or crop.Id)
-      FarmView.InfoButton(card,function() showCropDetails(crop,false) end)
      end
     end
    end
@@ -36332,15 +36375,15 @@ render=function()
  if farmMode and mode==&quot;Pickaxes&quot; then
   local function navigate(page) shopPage=page;body.CanvasPosition=Vector2.zero;render() end
   FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
-   Info=function(crop) showCropDetails(crop,true) end},shopPage)
+   Info=showShopItemInfo},shopPage)
  elseif farmMode and mode==&quot;Farmers&quot; then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode==&quot;Jingles&quot; then
   FarmView.Jingles({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,
-   Info=function(crop,key) showCropDetails(crop,false,not crop and key or nil) end})
+   Info=showItemInfo})
   UI.Text(footer,&quot;Tap an item to buy it with candy canes.&quot;,UDim2.fromScale(1,1),nil,14)
  elseif farmMode and mode==&quot;Sell&quot; then
-  farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,
+  farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,Info=showItemInfo,
    Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
    Close=function() dismissedShop=nearShop;open(nil) end},saleCrop)
  elseif mode==&quot;Pickaxes&quot; then drawPickaxes() elseif mode==&quot;Upgrades&quot; or mode==&quot;Temple&quot; or mode==&quot;WarehouseUpgrades&quot; or mode==&quot;Items&quot; then drawUpgrades() elseif mode==&quot;Sell&quot; then drawSell()
