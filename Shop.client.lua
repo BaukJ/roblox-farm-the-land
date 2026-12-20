@@ -81,7 +81,7 @@ local build={Head="H1",Engine="E1",Basket="B1",Frame="F1"}
 local componentPopup
 local minerPage,editingMiner,construction,confirmSell
 local showToast
-local pickaxeStats,cropDetails
+local pickaxeStats,cropDetails,farmersLocked
 local refreshers={}
 local render,open
 local levelLock,lockTitle,lockMessage=UI.LevelLock(gui,function() benchMode=nil;dismissedShop=nearShop;open(nil) end)
@@ -180,21 +180,27 @@ end
 local function tileGrid(height)
  return UI.ShopGrid(body,height)
 end
-local function tile(...)
- local row,text,cost=UI.ShopTile(...)
+local function positionTileArt(picture,centered)
+ picture.AnchorPoint=centered and Vector2.new(.5,0) or Vector2.zero
+ picture.Position=centered and UDim2.new(.5,0,0,4) or UDim2.fromOffset(2,10)
+ picture.Size=centered and UDim2.new(1,-20,0,70) or UDim2.fromOffset(48,62)
+end
+local function tile(grid,name,icon,color,callback,variant,customArt)
+ local row,text,cost=UI.ShopTile(grid,name,icon,color,callback,variant)
+ if customArt then FarmView.UpgradeArt(row,customArt) end
  local itemShop=farmMode and mode=="Items" or not farmMode and mode=="Upgrades"
- if itemShop then
+ if itemShop or farmMode and mode=="Temple" then
   local picture=row:FindFirstChildWhichIsA("ViewportFrame")
-  if picture then
-   picture.AnchorPoint=Vector2.new(.5,0)
-   picture.Position=UDim2.new(.5,0,0,4)
-   picture.Size=UDim2.new(1,-20,0,70)
-  end
+  if picture then positionTileArt(picture,true) end
   text.Position=UDim2.new(0,4,0,76)
-  text.Size=UDim2.new(1,-8,0,40)
+  text.Size=UDim2.new(1,-8,0,44)
   text.TextSize=13
   text.TextXAlignment=Enum.TextXAlignment.Center
   text.TextYAlignment=Enum.TextYAlignment.Center
+  text.TextScaled=true
+  local limit=Instance.new("UITextSizeConstraint",text)
+  limit.MinTextSize=10
+  limit.MaxTextSize=13
   cost.Position=UDim2.new(0,4,1,-26)
   cost.Size=UDim2.new(1,-8,0,22)
   cost.TextXAlignment=Enum.TextXAlignment.Center
@@ -356,6 +362,10 @@ local function drawUpgrades(page)
    upgradePage=nextPage;body.CanvasPosition=Vector2.zero;render()
   end
   if not upgradePage then
+   if farmMode then
+    FarmView.UpgradeCategories(body,split,navigate)
+    return
+   end
    local grid=tileGrid(146)
    for index,entry in ipairs(upgradePages) do
     local row,label,cost=tile(grid,"UpgradeCategory_"..entry.Id,entry.Icon,Color3.fromRGB(62,119,102),function() navigate(index) end)
@@ -368,15 +378,9 @@ local function drawUpgrades(page)
   UI.Text(footer,split[upgradePage].Footer,UDim2.fromScale(1,1))
  end
  if farmMode and mode=="Items" and not itemPage then
-  local grid=tileGrid(146)
-  for index,entry in {{"WateringCans","Watering Cans","WateringCan"},{"Food","Food","Bread"},{"Clearing","Clearing","FarmClearingTool","Machete"}} do
-   local pageId,label,icon,variant=entry[1],entry[2],entry[3],entry[4]
-   local row,text,cost=tile(grid,"ItemCategory_"..pageId,icon,Color3.fromRGB(62,119,102),function()
-    itemPage=pageId;body.CanvasPosition=Vector2.zero;render()
-   end,variant)
-   row.LayoutOrder=index
-   text.Text=label;cost.Text=""
-  end
+  FarmView.ItemCategories(body,function(pageId)
+   itemPage=pageId;body.CanvasPosition=Vector2.zero;render()
+  end)
   return
  end
  if farmMode and mode=="Items" then
@@ -386,7 +390,7 @@ local function drawUpgrades(page)
   back.Name="BackToItemCategories";back.LayoutOrder=-100
  end
  local itemShop=farmMode and mode=="Items" or not farmMode and mode=="Upgrades"
- local grid=tileGrid(itemShop and 146 or mode=="Temple" and 120 or 100)
+ local grid=tileGrid((itemShop or farmMode and mode=="Temple") and 152 or mode=="Temple" and 120 or 100)
  if farmMode and mode=="Items" and itemPage=="Clearing" then
   for index,key in Config.FarmClearingToolOrder do
    local tool=Config.FarmClearingTools[key]
@@ -473,7 +477,12 @@ local function drawUpgrades(page)
  for _,id in ipairs(Config.UpgradeOrder) do
   if mode~="Items" and (not split or not split[upgradePage].Permanent) and (id=="WarehouseCapacity")==warehousePage and (farmMode or (mode=="Temple")== (Config.PersonalUpgrades[id]==true)) then
   local d=Config.Upgrades[id];local isBag=id=="BagCapacity"
-  local row,text,cost=tile(grid,"Upgrade_"..id,isBag and "Bag" or id,Color3.fromRGB(213,178,90),function() if Progression.Level(player,id)<d.MaxLevel then request("Upgrades",id) end end)
+  local customArt=farmMode and (id=="Run" or id=="Endurance" or id=="Recovery") and id or nil
+  local icon=isBag and "Bag" or id
+  if customArt then icon=nil end
+  local row,text,cost=tile(grid,"Upgrade_"..id,icon,Color3.fromRGB(213,178,90),function()
+   if Progression.Level(player,id)<d.MaxLevel then request("Upgrades",id) end
+  end,nil,customArt)
   local preview,shownLevel
   watch(function()
    local level=Progression.Level(player,id);local max=level>=d.MaxLevel
@@ -488,7 +497,12 @@ local function drawUpgrades(page)
    if isBag then
     text.Text="Right hip bag "..level.."/"..d.MaxLevel.."\n"..compact(Progression.RightBagCapacity(player)).." spaces"
     local nextLevel=math.min(level+1,d.MaxLevel)
-    if shownLevel~=nextLevel then if preview then preview:Destroy() end;preview=BagModel.Preview(row,nextLevel,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=nextLevel end
+    if shownLevel~=nextLevel then
+     if preview then preview:Destroy() end
+     preview=BagModel.Preview(row,nextLevel)
+     positionTileArt(preview,farmMode)
+     shownLevel=nextLevel
+    end
    end
    if id=="WarehouseCapacity" then text.Text="Warehouse box (+100 warehouse space)" end
    if rebirthLocked then text.Text..="\nRequires "..requiredRebirths.." rebirth"..(requiredRebirths==1 and "" or "s") end
@@ -551,7 +565,12 @@ local function drawUpgrades(page)
    text.Text=pouch and ("Second bag "..rank.."/10") or "Double Warehouse shelves (2x Warehouse storage)"
    if pouch then
     local level=math.min(10,rank+(owned and 1 or 0))
-    if shownLevel~=level then if preview then preview:Destroy() end;preview=BagModel.Preview(row,level,UDim2.fromOffset(2,10));preview.Size=UDim2.fromOffset(48,62);shownLevel=level end
+    if shownLevel~=level then
+     if preview then preview:Destroy() end
+     preview=BagModel.Preview(row,level)
+     positionTileArt(preview,farmMode and mode=="Temple")
+     shownLevel=level
+    end
    end
    if owned then cost.Text=pouch and (rank>=10 and "Max rank" or gemPrice(Progression.SecondPouchQuote(player))) or "Owned"
    else cost.Text=gemPrice(definition) end
@@ -1055,6 +1074,7 @@ local function drawSpot()
 end
 render=function()
  levelLock.Visible=false
+ if farmersLocked then farmersLocked.Visible=false end
  farmSellAction=nil; refreshers={}; if componentPopup then componentPopup:Destroy();componentPopup=nil end; UI.Clear(body); emptyFooter(); sellHeld=false
  -- Keep outer card glows inside the scrolling viewport, including its first row.
  local padding=Instance.new("UIPadding");padding.Name="ShopContentMargin"
@@ -1063,16 +1083,29 @@ render=function()
  toast.Position=UDim2.new(.5,0,0,UI.HUDLayout(gui.AbsoluteSize).ToastY)
  menuCore(mode~=nil or player:GetAttribute("LocalDailyActive")==true or player:GetAttribute("LocalSantaActive") or player:GetAttribute("LocalGiftActive")==true or player:GetAttribute("LocalSettingsActive") or player:GetAttribute("LocalLevelActive")==true)
  if not mode then panel.Visible=false; return end
+ if farmMode and mode=="Farmers" and (player:GetAttribute("Rebirths") or 0)<1 then
+  panel.Visible=false
+  if not farmersLocked then
+   farmersLocked=FarmView.FarmersLocked(gui,function() dismissedShop=nearShop;open(nil) end)
+  end
+  farmersLocked.Visible=true
+  return
+ end
  local locked=mode=="HalloweenLocked" and "Halloween" or mode=="Miners" and "Miners" or (mode=="Warehouse" or mode=="WarehouseUpgrades") and "Warehouse"
  if locked and not Access.Allowed(Progression.PlayerLevel(player),locked) then
   panel.Visible=false;levelLock.Visible=true;lockTitle.Text="LEVEL "..Access.Levels[locked].." REQUIRED";lockMessage.Text=Access.Message(locked);return
  end
  if mode=="HalloweenLocked" then panel.Visible=false;return end
+ local farmCategoryMenu=farmMode and (mode=="Pickaxes" and not shopPage or mode=="Items" and not itemPage
+  or mode=="Temple" and upgradePages and not upgradePage)
+ limits.MaxSize=farmCategoryMenu and Vector2.new(824,278) or Vector2.new(1400,1100)
  panel.Size=UDim2.new(.96,0,1,mode=="Inventory" and -110 or -16)
  panel.Position=UDim2.new(.5,0,.5,mode=="Inventory" and -47 or 0)
  panel.Visible=true
  local minerMenu=mode=="Miners" and not minerPage and not construction and Progression.PlayerLevel(player)>=Config.MinersLevel
  footer.Visible=mode~="Farmers" and not minerMenu and (mode~="SharedBin" or binPage~=nil)
+  and (not farmMode or mode~="Items" or itemPage~=nil)
+  and (not farmMode or mode~="Pickaxes" or shopPage~=nil)
   and (mode~="Temple" or not upgradePages or upgradePage~=nil)
  local footerHeight=(mode=="Warehouse" or mode=="SharedBin" or mode=="Temple" and upgradePages) and 44 or 72
  footer.Size=UDim2.new(1,-24,0,footerHeight)
@@ -1428,6 +1461,9 @@ player:GetAttributeChangedSignal("Rebirths"):Connect(function()
  if mode=="Farmers" or mode=="Pickaxes" or mode=="Upgrades" or mode=="Items" then render() end
 end)
 player:GetAttributeChangedSignal("FarmerRank"):Connect(function() if farmMode and mode=="Farmers" then render() end end)
+if farmMode then
+ player:GetAttributeChangedSignal("AdminEnabled"):Connect(function() if mode=="Farmers" then render() end end)
+end
 player:GetAttributeChangedSignal("XP"):Connect(function() if mode=="Miners" or mode=="Pickaxes" or mode=="HalloweenLocked" or mode=="SharedBin" then render() else refresh() end end)
 player:GetAttributeChangedSignal("FarmersHired"):Connect(function() if farmMode and mode=="Farmers" then refresh() end end)
 player:GetAttributeChangedSignal("RebirthEarned"):Connect(function()
