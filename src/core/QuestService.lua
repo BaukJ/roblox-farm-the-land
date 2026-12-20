@@ -47,6 +47,19 @@ function Service.CompleteAll(player)
  write(player,state)
  return "All daily quests are ready to claim."
 end
+function Service.CompleteNext(player)
+ if not Config.Features.Crops then return false end
+ local state=Service.Ensure(player)
+ if not state then return false end
+ for _,quest in state.Rows do
+  if not quest.Claimed and quest.Progress<quest.Target then
+   quest.Progress=quest.Target
+   write(player,state)
+   return true
+  end
+ end
+ return false
+end
 function Service.Claim(player,index,clock,expectedDay)
  if busy[player] or not player:GetAttribute("ProfileReady") then return "Your quest journal is busy. Try again in a moment." end
  if index~="Chest" and (typeof(index)~="number" or index%1~=0 or index<1 or index>10) then return "Choose a quest reward." end
