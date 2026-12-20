@@ -217,6 +217,12 @@ local function showCropDetails(crop,fromShop,equipmentKey)
  end or nil
  cropDetails=FarmView.Details(gui,player,crop,buy,closeCropDetails,nil,equipmentKey)
 end
+local function showItemInfo(crop,key)
+ showCropDetails(crop,false,key)
+end
+local function showShopItemInfo(crop,key)
+ showCropDetails(crop,true,key)
+end
 local function closePickaxeStats()
  if not pickaxeStats then return end
  pickaxeStats:Destroy()
@@ -387,7 +393,7 @@ local function drawUpgrades(page)
    local row,label,cost=tile(grid,"Buy"..tool.Kind,tool.Icon,nil,function() request("BuyFarmClearingTool",key) end,tool.Kind)
    label.Text=tool.Name
    row.LayoutOrder=-201+index
-   FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
+   FarmView.BindItemInfo(row,key,showShopItemInfo)
    watch(function()
     local short=(player:GetAttribute("Gems") or 0)<tool.Gems
     cost.Text=UI.GemText(tostring(tool.Gems),short)
@@ -401,7 +407,7 @@ local function drawUpgrades(page)
    local row,label,cost=tile(grid,"Buy"..key,"WateringCan",nil,function() request("BuyWateringCan",key) end,key)
    label.Text=can.Name
    row.LayoutOrder=-201+index
-   FarmView.InfoButton(row,function() showCropDetails(nil,true,key) end)
+   FarmView.BindItemInfo(row,key,showShopItemInfo)
    watch(function()
     local short=(player:GetAttribute("Gems") or 0)<can.Gems
     cost.Text=UI.GemText(tostring(can.Gems),short)
@@ -415,7 +421,7 @@ local function drawUpgrades(page)
    local row,text,cost=tile(grid,"BuyBread","Bread",Color3.fromRGB(194,133,61),function() request("Bread") end)
    row.LayoutOrder=-150
    text.Text="Bread (1.5x faster energy recovery)"
-   FarmView.InfoButton(row,function() showCropDetails(nil,false,"Bread") end)
+   FarmView.BindItemInfo(row,"Bread",showItemInfo)
    watch(function()
     cost.Text=quoteText({Cash=Config.Bread.Price,Ores={}})
     UI.Affordability(row,cost,cash.Value>=Config.Bread.Price and Rules.BagUsed(player)<Progression.Capacity(player))
@@ -423,7 +429,7 @@ local function drawUpgrades(page)
    local drink,caption,price=tile(grid,"BuyEnergyDrink","EnergyDrink",Color3.fromRGB(58,165,136),function() request("EnergyDrink") end)
    drink.LayoutOrder=-149
    caption.Text="Energy drink (4 full energy refills)"
-   FarmView.InfoButton(drink,function() showCropDetails(nil,false,"EnergyDrinks") end)
+   FarmView.BindItemInfo(drink,"EnergyDrinks",showItemInfo)
    local definition=CommerceConfig.Products.EnergyDrink
    watch(function()
     local short=(player:GetAttribute("Gems") or 0)<definition.GemPrice
@@ -435,7 +441,7 @@ local function drawUpgrades(page)
     local cake,cakeText,cakePrice=tile(grid,"BuyCake","Cake",Color3.fromRGB(212,116,83),function() request("Cake") end)
     cake.LayoutOrder=-148
     cakeText.Text="Cake (2x faster energy recovery)"
-    FarmView.InfoButton(cake,function() showCropDetails(nil,false,"Cake") end)
+    FarmView.BindItemInfo(cake,"Cake",showItemInfo)
     watch(function()
      local rebirthLocked=(player:GetAttribute("Rebirths") or 0)<cakeDefinition.RequiredRebirths
      local short=cash.Value<cakeDefinition.Price
@@ -748,6 +754,7 @@ local function drawSharedBin()
     transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
+   if farmMode then FarmView.BindItemInfo(card,record.Type or record.Kind,showItemInfo) end
    if shared then
     card.Caption.Size=UDim2.new(1,-6,.48,-18);card.Caption.TextSize=11
     local expiry=UI.Text(card,'',UDim2.new(1,-8,0,18),UDim2.new(0,4,1,-19),11);expiry.TextColor3=UI.Colors.Gold;expiry.ZIndex=4
@@ -790,7 +797,10 @@ local function drawInventory()
    if callback then callback() end
   end,spec)
   card.LayoutOrder=order or count
-  if key then card:SetAttribute("BeltKey",key) end
+  if key then
+   card:SetAttribute("BeltKey",key)
+   if farmMode then FarmView.BindItemInfo(card,key,showItemInfo) end
+  end
   return card
  end
  for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Cake","Cake","Cake","EquipCake"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"},{"SuperBoosts","Super-boost","SuperBoost","EquipSuperBoost"}} do
@@ -821,7 +831,6 @@ local function drawInventory()
      request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
     end,tool.Kind)
     UI.Durability(card,remaining/tool.Uses)
-    FarmView.InfoButton(card,function() showCropDetails(nil,false,key) end)
    end
   end
   for _,key in Config.FarmWateringBagOrder do
@@ -834,7 +843,6 @@ local function drawInventory()
      request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
     end,key)
     UI.Durability(card,remaining/can.Uses)
-    FarmView.InfoButton(card,function() showCropDetails(nil,false,key) end)
    end
   end
   for _,category in FarmCatalog.Categories do
@@ -846,7 +854,6 @@ local function drawInventory()
       local card=item(key,(kind=="Seed" and crop.Name or crop.Produce).." ×"..n,"Farm"..kind,Color3.fromHex(crop.Color),key,FarmCatalog.Plantable(key) and function()
        request("FarmEquip",key,"Select");dismissedShop=nearShop;open(nil)
       end or nil,crop.Category=="Grains" and not crop.Candy and crop.Category or crop.Id)
-      FarmView.InfoButton(card,function() showCropDetails(crop,false) end)
      end
     end
    end
@@ -1075,15 +1082,15 @@ render=function()
  if farmMode and mode=="Pickaxes" then
   local function navigate(page) shopPage=page;body.CanvasPosition=Vector2.zero;render() end
   FarmView.Shop({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,Navigate=navigate,
-   Info=function(crop) showCropDetails(crop,true) end},shopPage)
+   Info=showShopItemInfo},shopPage)
  elseif farmMode and mode=="Farmers" then
   FarmView.Farmers(body,player,request,watch)
  elseif farmMode and mode=="Jingles" then
   FarmView.Jingles({Body=body,Grid=tileGrid,Send=request,Watch=watch,Player=player,
-   Info=function(crop,key) showCropDetails(crop,false,not crop and key or nil) end})
+   Info=showItemInfo})
   UI.Text(footer,"Tap an item to buy it with candy canes.",UDim2.fromScale(1,1),nil,14)
  elseif farmMode and mode=="Sell" then
-  farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,
+  farmSellAction=FarmView.Sell({Body=body,Footer=footer,Grid=tileGrid,Send=request,Player=player,Touch=Input.PreferredInput==Enum.PreferredInput.Touch,Info=showItemInfo,
    Navigate=function(id) saleCrop=id;body.CanvasPosition=Vector2.zero;render() end,
    Close=function() dismissedShop=nearShop;open(nil) end},saleCrop)
  elseif mode=="Pickaxes" then drawPickaxes() elseif mode=="Upgrades" or mode=="Temple" or mode=="WarehouseUpgrades" or mode=="Items" then drawUpgrades() elseif mode=="Sell" then drawSell()
