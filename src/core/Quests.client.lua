@@ -1,7 +1,9 @@
 local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild("Mining")
 local UI=require(mining.UI)
-local pile=require(mining.Config).Features.QuestGemPile==true
+local config=require(mining.Config)
+local pile=config.Features.QuestGemPile==true
+local Extra=config.FarmExtraQuests and require(mining.FarmExtraQuestView)
 local prize=pile and "pile of Gems" or "chest"
 local Rules=require(mining.QuestRules)
 local Run=game:GetService("RunService")
@@ -10,6 +12,20 @@ local gold=Color3.fromRGB(238,201,126)
 local green=Color3.fromRGB(49,69,66)
 local gui=Instance.new("ScreenGui");gui.Name="DailyQuests";gui.DisplayOrder=104;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild("PlayerGui")
 local opened=false;local displayedDay
+local extraPage=false
+local extraJournal
+local extraEncoded
+local extraDecodedDay
+local extraPanel,renderExtra
+local viewport=Vector2.new(800,600)
+local function sizeCard(card)
+ local narrow=viewport.X<600
+ local width=narrow and 380 or 760
+ local height=extraPage and 410 or narrow and 630 or 600
+ card.Size=UDim2.fromOffset(width,height)
+ local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card)
+ scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+end
 local entry=UI.Button(gui,"",UDim2.fromOffset(60,46),nil,function()end);entry.Name="OpenQuests";entry.AnchorPoint=Vector2.new(1,0);entry.BackgroundColor3=green
 local attentionScale=Instance.new("UIScale");attentionScale.Name="AttentionScale";attentionScale.Parent=entry
 local attentionTween
@@ -22,6 +38,7 @@ local function attention(enabled)
 end
 local paper=Instance.new("Frame");paper.Name="QuestScroll";paper.Size=UDim2.fromOffset(22,27);paper.AnchorPoint=Vector2.new(.5,0);paper.Position=UDim2.new(.5,0,0,4);paper.BackgroundColor3=Color3.fromRGB(237,216,174);paper.BorderSizePixel=0;paper.Parent=entry
 Instance.new("UICorner",paper).CornerRadius=UDim.new(0,3)
+local star=UI.Text(entry,"✦",UDim2.fromOffset(14,14),UDim2.new(.5,6,0,0),14);star.TextColor3=gold;star.Visible=false;star.ZIndex=2
 for i=1,3 do
  local tick=UI.Text(paper,"✓",UDim2.fromOffset(9,8),UDim2.fromOffset(1,2+(i-1)*8),9);tick.TextColor3=green
  local line=Instance.new("Frame");line.Size=UDim2.fromOffset(9,2);line.Position=UDim2.fromOffset(11,6+(i-1)*8);line.BackgroundColor3=Color3.fromRGB(126,105,70);line.BorderSizePixel=0;line.Parent=paper
@@ -50,8 +67,19 @@ for i=1,10 do
 end
 local chestIcon=UI.Preview(card,pile and "GemPile" or "GoldChest");chestIcon.Name="QuestChest";chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
 local chestText=UI.Text(card,"",UDim2.new(1,-246,0,58),UDim2.new(0,86,1,-102),20);chestText.Name="ChestStatus";chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
-local chest=UI.Button(card,"",UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function() mining.GameRequest:FireServer("ClaimQuest","Chest",displayedDay) end);chest.Name="ClaimChest";chest.TextSize=14
+local dailyFinaleClaimed=false
+local chest=UI.Button(card,"",UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function()
+ if Extra and dailyFinaleClaimed then
+  if extraJournal then extraPage=true;sizeCard(card)
+  else mining.GameRequest:FireServer("StartExtraQuests",displayedDay) end
+ else mining.GameRequest:FireServer("ClaimQuest","Chest",displayedDay) end
+end);chest.Name="ClaimChest";chest.TextSize=14
 local reset=UI.Text(card,"",UDim2.new(1,-32,0,28),UDim2.new(0,16,1,-38),20);reset.Name="NewQuestsIn";reset.TextColor3=Color3.fromRGB(191,210,207)
+if Extra then
+ extraPanel,renderExtra=Extra.Build(card,function(id)
+  if extraJournal then mining.GameRequest:FireServer("ClaimExtraQuest",id,extraJournal.Day) end
+ end,function()extraPage=false;sizeCard(card)end)
+end
 local toast=UI.Text(gui,"",UDim2.fromOffset(340,38),UDim2.new(.5,0,0,55),15);toast.Name="QuestComplete";toast.AnchorPoint=Vector2.new(.5,0);toast.BackgroundColor3=Color3.fromRGB(92,72,35);toast.BackgroundTransparency=.05;toast.TextColor3=gold;toast.Font=Enum.Font.GothamBold;toast.Visible=false;Instance.new("UICorner",toast).CornerRadius=UDim.new(0,8)
 local function setOpen(value)
  if value==opened then return end
@@ -59,7 +87,10 @@ local function setOpen(value)
  if value then player:SetAttribute("LocalQuestActive",true);player:SetAttribute("LocalDailyActive",true)
  else player:SetAttribute("LocalDailyActive",false);player:SetAttribute("LocalQuestActive",false) end
 end
-entry.Activated:Connect(function() setOpen(not opened) end)
+entry.Activated:Connect(function()
+ if not opened then extraPage=extraJournal~=nil;sizeCard(card) end
+ setOpen(not opened)
+end)
 player:GetAttributeChangedSignal("GameplayResetVersion"):Connect(function() setOpen(false) end)
 local close=UI.Button(card,"×",UDim2.fromOffset(48,48),UDim2.new(1,-56,0,4),function()setOpen(false)end);close.Name="Close";close.TextSize=32
 UI.DismissOutside(card,function()setOpen(false)end)
@@ -71,6 +102,29 @@ local function update()
  if blocked or not state or not player:GetAttribute("ProfileReady") then setOpen(false) end
  if not state then badge.Visible=false;attention(false);return end
  displayedDay=state.Day
+ dailyFinaleClaimed=state.Chest
+ if Extra then
+  local encoded=player:GetAttribute("ExtraQuestJournal")
+  if encoded~=extraEncoded or extraDecodedDay~=displayedDay then
+   extraEncoded=encoded
+   extraDecodedDay=displayedDay
+   local started=extraJournal~=nil
+   local ok,journal=pcall(function()return encoded and game:GetService("HttpService"):JSONDecode(encoded)end)
+   extraJournal=ok and journal and journal.Day==displayedDay and journal or nil
+   if not started and extraJournal and opened then extraPage=true;sizeCard(card) end
+  end
+  if extraJournal and extraJournal.Day~=displayedDay then extraJournal=nil end
+  if extraPage and not extraJournal then extraPage=false;sizeCard(card) end
+  extraPanel.Visible=extraPage
+  scroll.Visible=not extraPage
+  chestIcon.Visible=not extraPage
+  chestText.Visible=not extraPage
+  chest.Visible=not extraPage
+  reset.Visible=not extraPage
+  title.Text=extraPage and "EXTRA QUESTS" or "DAILY QUESTS"
+  star.Visible=extraJournal~=nil
+  if extraPage then renderExtra(extraJournal) end
+ end
  local ready=0;local claimed=Rules.Claimed(state)
  local warehouse=player:FindFirstChild("Warehouse")
  for i,q in state.Rows do
@@ -102,14 +156,22 @@ local function update()
  chestText.Text=state.Chest and pile and (state.Chest and "Pile of Gems collected. Well done!" or chestReady and "Your pile of Gems is unlocked!" or "Claim all 10 to unlock the pile of Gems") or state.Chest and "Chest collected. Well done!" or chestReady and "Your small chest is unlocked!" or "Claim all 10 to unlock the chest"
  chest.Text=state.Chest and "Collected ✓" or (chestReady and (pile and "Collect" or "Open chest") or (pile and "Locked" or "Chest locked")).."\n"..UI.GemText(Rules.ChestGems,false,true)
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
+ if Extra and state.Chest then
+  chest.Text="Extra quests"
+  chest.Active=true;chest.AutoButtonColor=true;chest.BackgroundColor3=Color3.fromHex("43695B")
+ end
+ if extraJournal then
+  caption.Text="EXTRA QUESTS";caption.TextSize=8
+  entry.BackgroundColor3=Color3.fromHex("386459")
+ elseif Extra then caption.TextSize=9 end
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format("New quests in %dh %02dm",math.floor(remaining/3600),math.floor(remaining%3600/60))
 end
 mining.Feedback.OnClientEvent:Connect(function(_,cue)if cue=="QuestGift" then setOpen(false) end end)
-UI.Responsive(gui,function(_,viewport)
+UI.Responsive(gui,function(_,currentViewport)
+ viewport=currentViewport
  local hud=UI.HUDLayout(viewport);entry.Position=hud.QuestPosition;entry.Size=hud.QuestSize
- local narrow=viewport.X<600;local width=narrow and 380 or 760;local height=narrow and 630 or 600
- card.Size=UDim2.fromOffset(width,height)
- local scale=card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale",card);scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+ local narrow=viewport.X<600
+ sizeCard(card)
  for _,c in cells do
   c.Row.Size=UDim2.new(1,-8,0,narrow and 108 or 92)
   c.Text.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 64 or 48);c.Text.TextSize=narrow and 18 or 20
