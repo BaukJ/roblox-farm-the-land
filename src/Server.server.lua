@@ -92,6 +92,12 @@ Jingles.Start()
 Santa.StartFarm()
 
 local assigned={}
+Positions.SetOwnedArea(function(player)
+ local farm=assigned[player]
+ if not farm or farm.Parent~=map.Farms or farm:GetAttribute("Owner")~=player.UserId then return end
+ local frame=farm:GetAttribute("FarmFrame")
+ if typeof(frame)=="CFrame" then return farm,frame end
+end)
 local function setFarmName(farm, text)
  for _,sign in {farm:FindFirstChild("Entrance sign"),farm:FindFirstChild("ActiveCropGate"),farm:FindFirstChild("ActiveSecondCropGate")} do
   if sign then
@@ -118,18 +124,20 @@ local function assignFarm(player)
   end
  end
 end
-Players.PlayerRemoving:Connect(function(player)
+local function releaseFarm(player)
  local farm=assigned[player]
  if not farm then return end
  Farm.Release(player)
  assigned[player]=nil
  farm:SetAttribute("Owner",nil)
  setFarmName(farm,"")
-end)
+end
 local function folder(parent,name) local f=Instance.new("Folder"); f.Name=name; f.Parent=parent; return f end
 local function setup(player)
  if player:FindFirstChild("Inventory") then return end
  if not assignFarm(player) then player:Kick("All eight farms are occupied. Try another server.");return end
+ local campSpawn=map:FindFirstChild("CampSpawn")
+ if campSpawn and campSpawn:IsA("SpawnLocation") then player.RespawnLocation=campSpawn end
  Farm.Init(player)
  player:SetAttribute("AutoMineEnabled",false);player:SetAttribute("AutoRunEnabled",false)
  player:SetAttribute("ProfileReady",false)
@@ -454,7 +462,10 @@ Players.PlayerRemoving:Connect(function(player)
  Onboarding.Cleanup(player)
  Minecart.Release(player)
  Santa.Cleanup(player)
+ -- Capture the final position before clearing farm ownership or changing its geometry.
+ Positions.Finish(player)
  player:SetAttribute("ProfileReady",false)
+ releaseFarm(player)
  Controller.Stop(player); Profiles.Save(player,true)
  Mining.Cleanup(player); Controller.Cleanup(player); Sprint.Cleanup(player); Debug.Cleanup(player); cooldown[player]=nil
  Drinks.Cleanup(player);Positions.Cleanup(player)

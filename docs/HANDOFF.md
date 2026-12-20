@@ -1,3 +1,9 @@
+## 20 December 2026 - Rejoin on the assigned farm
+
+Farm rejoin saves use an offset and facing relative to the player's own farm. The server captures the final point before giving up the slot and validates the destination against the newly assigned farm's floor. Locations outside the player's farm, older world coordinates and unsafe destinations fall back to CampSpawn.
+
+The build, Farm suite and Core suite passed. Native Studio rays validated restoration across all eight farm frames. A disposable profile joined on its new farm while a different slot was marked occupied, and an older world-space position fell back to CampSpawn. The preview fixture was removed and the existing world and landmarks edits were preserved.
+
 ## 20 December 2026 - Illustrated shops and second gate
 
 Buy, Items and Upgrades share illustrated category cards. The Upgrades ranks have larger pictures for the bags, Run, Endurance and Recovery. The Farmers stall shows a first-rebirth card before hiring unlocks and describes bag capacity in harvests. First ready is the default. Only admins can change crop priority. The gate picker stays open in range when a prompt hides or is replaced after purchase.

@@ -2,6 +2,10 @@
 
 Returning players see a welcome-back screen with a count of plants that finished growing while they were away and a count ready to harvest on arrival. Grains, bushes and trees appear when planted. Counts refer to plants, not items or future harvests. Ready now includes crops already ready before departure. Players without a saved departure time see planted and ready counts on their first return after this update. New players keep the first-visit welcome card.
 
+## Farm rejoin and respawn
+
+Players who leave while safely on their own farm return to the same relative spot and facing on the farm they are assigned when they rejoin. The main spawn serves players who left elsewhere, whose old location cannot be tied to their farm, or whose saved destination is unsafe. Death respawns at the main spawn.
+
 ## Farm onboarding and Jingles (18 December 2026)
 
 Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Replant three Wheat, sell the one left over and collect 35 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 5 coins from selling and 65 in Wheat tutorial prizes leave 70 coins for the follow-up goals. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.

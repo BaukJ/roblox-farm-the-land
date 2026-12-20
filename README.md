@@ -48,7 +48,7 @@ Keep in-game text short and useful to players. Tutorials, menus and messages des
 
 WASD moves. Hold Shift to run after buying Run. Press or hold E for the available farm action. Use F to assign or unassign a crop after hiring a farmer. Shops open near their counters and close when leaving. Use the close button to dismiss a shop until you leave and re-enter. Press B or tap the fixed Bag button to open the bag. Use 1–9 and 0 for item shortcuts. Mobile shows contextual touch buttons.
 
-Rejoining restores your last safe location and facing. Death respawns you in the village.
+Leave while on your own farm to return to the same spot on your farm, even if it moves to a different slot. Rejoining from anywhere else and respawning after death start at the main village spawn.
 
 Admins can open their controls from Settings → Admin or press L on desktop. The server checks permission for each admin action. Reset progress requires a second confirmation. It clears farm progress, coins, Gems and Gem purchases, including watering cans. Roblox game pass ownership and receipt history are retained.
 
