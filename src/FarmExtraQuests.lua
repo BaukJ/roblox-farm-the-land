@@ -1,0 +1,169 @@
+local Shared=game.ReplicatedStorage.Mining
+local Http=game:GetService("HttpService")
+local Rules=require(Shared.FarmExtraQuestRules)
+local Inventory=require(Shared.Rules)
+local Progression=require(Shared.Progression)
+local Catalog=require(Shared.FarmCatalog)
+local Daily=require(Shared.DailyRewards)
+local Profiles=require(script.Parent.ProfileStore)
+local Extra={}
+
+local function today(data)
+	local state=data.ExtraQuests
+	if state and state.Day==Daily.Day(os.time()) then return state end
+	if state then data.ExtraQuests=nil end
+end
+
+local function stock(player,crop)
+	return player.FarmBag:FindFirstChild("Produce:"..crop)
+end
+
+local function advanceLive(player,data,state,used,capacity)
+	local grainKinds,grain,perennial
+	for _,quest in state.Rows do
+		local progress=quest.Progress
+		if progress>=quest.Target then continue end
+		if quest.Kind=="FullBag" then
+			progress=used>=capacity and 1 or 0
+		elseif quest.Kind=="MixedGrains" or quest.Kind=="MixedCrops" then
+			if not grainKinds then
+				grainKinds={}
+				for _,entry in data.Crops do
+					local crop=Catalog.Crops[entry.Kind]
+					if not crop or crop.Candy then continue end
+					if crop.Category=="Grains" then grainKinds[crop.Id]=true;grain=1
+					elseif crop.Category=="Bushes" or crop.Category=="Saplings" then perennial=1 end
+				end
+			end
+			if quest.Kind=="MixedCrops" then progress=(grain or 0)+(perennial or 0)
+			else
+				progress=0
+				for _ in grainKinds do progress+=1 end
+			end
+		end
+		if progress>=quest.Target then quest.Progress=quest.Target end
+	end
+	return grainKinds,grain,perennial
+end
+
+local function progress(player,quest,kinds,grain,perennial)
+	if quest.Crop then
+		local produce=stock(player,quest.Crop)
+		return math.min(quest.Target,produce and produce.Value or 0)
+	end
+	if quest.Progress>=quest.Target then return quest.Target end
+	if quest.Kind=="MixedCrops" then return (grain or 0)+(perennial or 0) end
+	if quest.Kind=="MixedGrains" then
+		local count=0
+		for _ in kinds or {} do count+=1 end
+		return count
+	end
+	return quest.Progress
+end
+
+function Extra.Sync(player,data)
+	local state=today(data)
+	if not state then
+		player:SetAttribute("ExtraQuestJournal",nil)
+		return
+	end
+	local used,capacity=Inventory.BagUsed(player),Progression.Capacity(player)
+	local kinds,grain,perennial=advanceLive(player,data,state,used,capacity)
+	local rows={}
+	for _,quest in state.Rows do
+		local now=progress(player,quest,kinds,grain,perennial)
+		local needsRoom=quest.Reward.Item~=nil and used-(quest.Crop and quest.Target or 0)>=capacity
+		table.insert(rows,{Id=quest.Id,Text=quest.Text,Target=quest.Target,Progress=now,
+			Reward=quest.Reward,Delivery=quest.Crop~=nil,NeedsRoom=needsRoom,
+			Detail=quest.Kind=="FullBag" and now<quest.Target and ("Bag "..used.." / "..capacity) or nil})
+	end
+	local value=Http:JSONEncode({Day=state.Day,Rows=rows,Completed=state.Completed,FinalClaimed=state.FinalClaimed})
+	if player:GetAttribute("ExtraQuestJournal")~=value then player:SetAttribute("ExtraQuestJournal",value) end
+end
+
+function Extra.Record(data,event,count,cropId)
+	local state=today(data)
+	if not state then return end
+	for _,quest in state.Rows do Rules.Record(quest,event,count,cropId) end
+end
+
+local function release(state,context)
+	while #state.Rows<Rules.Slots and state.Next<=Rules.Total do
+		local quest=assert(Rules.Next(state.Next,context,state.Rows))
+		table.insert(state.Rows,quest)
+		state.Next+=1
+	end
+end
+
+function Extra.Start(player,data,allowed,context)
+	if today(data) then Extra.Sync(player,data);return end
+	if not allowed() then return "Collect today's daily quest reward first." end
+	Profiles.GrantReward(player,function()
+		local day=allowed()
+		if today(data) or not day then return false end
+		local state={Day=day,Rows={},Completed=0,Next=1,FinalClaimed=false}
+		release(state,context())
+		data.ExtraQuests=state
+		Extra.Sync(player,data)
+		return true
+	end)
+end
+
+function Extra.Claim(player,data,id,day,context,take,stillActive)
+	if id~="Finale" and (typeof(id)~="number" or id%1~=0 or id<1 or id>Rules.Total) then return end
+	local message="This extra quest is no longer available."
+	local gems
+	local applied
+	Profiles.GrantReward(player,function()
+		local state=today(data)
+		if not state or state.Day~=day or not stillActive() then return false end
+		if id=="Finale" then
+			if state.Completed~=Rules.Total or state.FinalClaimed then return false end
+			state.FinalClaimed=true
+			gems=Rules.FinalGems
+		else
+			local quest,index
+			for i,row in state.Rows do if row.Id==id then quest,index=row,i;break end end
+			if not quest then return false end
+			local used,capacity=Inventory.BagUsed(player),Progression.Capacity(player)
+			local kinds,grain,perennial=advanceLive(player,data,state,used,capacity)
+			if progress(player,quest,kinds,grain,perennial)<quest.Target then
+				message=quest.Crop and "You need the produce in your Bag." or "Finish the extra quest first."
+				return false
+			end
+			if quest.Reward.Item and used-(quest.Crop and quest.Target or 0)>=capacity then
+				message="Make room in your Bag for the reward."
+				return false
+			end
+			local nextQuest
+			if state.Next<=Rules.Total then
+				local remaining=table.clone(state.Rows)
+				table.remove(remaining,index)
+				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind))
+			end
+			if quest.Crop then take(quest.Crop,quest.Target) end
+			table.remove(state.Rows,index)
+			state.Completed+=1
+			if nextQuest then
+				table.insert(state.Rows,nextQuest)
+				state.Next+=1
+			end
+			gems=quest.Reward.Gems
+			if quest.Reward.Item then
+				local item=quest.Reward.Item
+				player:SetAttribute(item,(player:GetAttribute(item) or 0)+1)
+				message="You got "..quest.Reward.Name.."."
+			end
+		end
+		if gems then
+			player:SetAttribute("Gems",(player:GetAttribute("Gems") or 0)+gems)
+			message=id=="Finale" and "Extra quests complete!" or "Extra quest reward collected."
+		end
+		applied=true
+		Extra.Sync(player,data)
+		return true
+	end)
+	return message,applied and gems or nil
+end
+
+return Extra

@@ -1,0 +1,95 @@
+local fs=require("@lune/fs")
+local serde=require("@lune/serde")
+local rules=require("../src/FarmExtraQuestRules")
+local day=20300
+local grants=0
+local stock={Value=0}
+local core={
+	FarmExtraQuestRules=rules,
+	Rules={BagUsed=function(p)return p.Used end},
+	Progression={Capacity=function(p)return p.Capacity end},
+	FarmCatalog={Crops={Wheat={Id="Wheat",Category="Grains"}}},
+	DailyRewards={Day=function(now)return math.floor(now/86400) end},
+	ProfileStore={GrantReward=function(_,grant) if grant() then grants+=1;return true end;return false end},
+}
+local chunk=assert(loadstring(fs.readFile("src/FarmExtraQuests.lua")))
+setfenv(chunk,setmetatable({
+	game={ReplicatedStorage={Mining=core},GetService=function()return {JSONEncode=function(_,v)return serde.encode("json",v)end}end},
+	script={Parent=core}, require=function(value)return value end,
+	os={time=function()return day*86400 end},
+},{__index=getfenv()}))
+local extra=chunk()
+local attrs={Gems=0}
+local p={Used=0,Capacity=30,FarmBag={FindFirstChild=function(_,key)assert(key=="Produce:Wheat");return stock end}}
+function p:GetAttribute(key)return attrs[key]end
+function p:SetAttribute(key,value)attrs[key]=value end
+local data={Crops={}}
+local availability={Grains=1,Capacity=30,Delivery={{Id="Wheat",Name="wheat",Target=50}}}
+local function context()return availability end
+local function take(id,n) assert(id=="Wheat" and stock.Value>=n);stock.Value-=n;p.Used-=n end
+local function claim(id,onDay) return extra.Claim(p,data,id,onDay or day,context,take,function()return true end) end
+assert(extra.Start(p,data,function()return nil end,context) and not data.ExtraQuests)
+extra.Start(p,data,function()return day end,context)
+local state=data.ExtraQuests
+assert(state.Day==day and #state.Rows==3 and state.Next==4)
+local delivery
+for _,row in state.Rows do
+	assert(row.Kind~="PlantTree" and row.Kind~="PlantBush" and row.Kind~="MixedGrains")
+	if row.Crop then delivery=row end
+end
+assert(delivery and delivery.Target==30)
+stock.Value=29;p.Used=29
+claim(delivery.Id)
+assert(stock.Value==29 and state.Completed==0,"An incomplete hand-in spends nothing")
+stock.Value=30;p.Used=30
+claim(delivery.Id,day-1)
+assert(stock.Value==30 and state.Completed==0,"Stale cards cannot claim a current quest")
+claim(delivery.Id)
+local gems=attrs.Gems
+assert(gems>0 and stock.Value==0 and state.Completed==1 and #state.Rows==3 and state.Next==5)
+assert(state.Rows[3].Kind~="Delivery","A hand-in cannot immediately release another delivery")
+claim(delivery.Id)
+assert(attrs.Gems==gems and stock.Value==0 and state.Completed==1)
+
+local advanced={Grains=4,Capacity=60,Trees=true,Bushes=true,WateringUses=18,MixedCrops=true,
+	Delivery={{Id="Wheat",Name="wheat",Target=50},{Id="Apple",Name="apples",Target=20}}}
+assert(rules.Next(3,advanced,{}).Kind=="PlantTree")
+assert(rules.Next(4,advanced,{}).Kind=="PlantBush")
+assert(rules.Next(5,advanced,{}).Crop=="Apple" and rules.Next(5,advanced,{}).Target==20)
+local variety=rules.Next(8,advanced,{})
+assert(rules.Record(variety,"HarvestVariety",1,"Wheat"))
+assert(not rules.Record(variety,"HarvestVariety",1,"Wheat"))
+assert(rules.Record(variety,"HarvestVariety",1,"Barley") and variety.Progress==2)
+
+local supplyKinds={}
+while #state.Rows>0 do
+	local quest=state.Rows[1]
+	quest.Progress=quest.Target
+	local previous=state.Completed
+	if quest.Crop then stock.Value=quest.Target;p.Used=quest.Target else p.Used=0 end
+	if quest.Reward.Item and not quest.Crop then
+		p.Used=p.Capacity
+		claim(quest.Id)
+		assert(state.Completed==previous,"A full Bag leaves a supply reward available")
+		p.Used=0
+	end
+	if quest.Reward.Item then supplyKinds[quest.Reward.Item]=true end
+	claim(quest.Id)
+	assert(state.Completed==previous+1)
+	assert(#state.Rows==math.min(3,rules.Total-state.Completed))
+end
+assert(state.Completed==30 and supplyKinds.Bread and supplyKinds.Cake and supplyKinds.EnergyDrinks and supplyKinds.SuperBoosts)
+gems=attrs.Gems
+claim("Finale");claim("Finale")
+assert(attrs.Gems==gems+100 and state.FinalClaimed)
+local previousGrants=grants
+day+=1
+claim("Finale",day-1)
+assert(not data.ExtraQuests and grants==previousGrants)
+extra.Sync(p,data)
+assert(not attrs.ExtraQuestJournal)
+extra.Start(p,data,function()return nil end,context)
+assert(not data.ExtraQuests,"New dailies must be claimed before starting another set")
+extra.Start(p,data,function()return day end,context)
+assert(data.ExtraQuests.Completed==0 and #data.ExtraQuests.Rows==3)
+print("PASS: extra opt-in, adaptive options, three-at-a-time progression, hand-ins, all rewards, and next-day reset")

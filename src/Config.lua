@@ -2,6 +2,7 @@
 local Config=require(script.Parent.BaseConfig)
 local farm={
  FarmMode=true,
+ FarmExtraQuests=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
  CoinScatter={X=78,Z=78},

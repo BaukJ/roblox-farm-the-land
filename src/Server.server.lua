@@ -374,7 +374,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  end
  if message then feedback:FireClient(player,message,cue) end
 end)
-local tutorialCompetingRequests={CollectSupply=true,ClaimDaily=true,ClaimQuest=true,SharedBin=true,Transfer=true,
+local tutorialCompetingRequests={CollectSupply=true,ClaimDaily=true,ClaimQuest=true,StartExtraQuests=true,ClaimExtraQuest=true,SharedBin=true,Transfer=true,
  DepositAll=true,Place=true,RepairMiner=true,BuyMinecart=true,MountMinecart=true,ClaimSantaGift=true,
  AcceptHotChocolate=true,SantaSnowfall=true}
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
@@ -440,6 +440,15 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(b)=="number" then message,reward,gems=Quests.Claim(player,a,nil,b) else message="Open your quest journal again." end
   if reward then feedback:FireClient(player,message,"QuestGift",reward);return end
   if gems then feedback:FireClient(player,message,"GemsAwarded",gems);return end
+ elseif action=="StartExtraQuests" then
+  message=Farm.StartExtraQuests(player,a)
+ elseif action=="ClaimExtraQuest" then
+  local gems
+  message,gems=Farm.ClaimExtraQuest(player,a,b)
+  if gems and a=="Finale" then
+   feedback:FireClient(player,message,"QuestGift",{Kind="Gems",Gems=gems,XP=0,Coins=0,Orbs=0,Drinks=0,Bread=0});return
+  end
+  if gems then feedback:FireClient(player,message,"GemsAwarded",gems);return end
  elseif action=="ClaimDaily" and dailyEnabled then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,"DailyGift",reward);return end
@@ -483,6 +492,7 @@ task.spawn(function()
  while task.wait(1) do
   for _,player in Players:GetPlayers() do
    deliverTutorialPrize(player)
+   if player:GetAttribute("ProfileReady") then Farm.RefreshExtraQuests(player) end
    task.spawn(Farm.DeliverTutorialItems,player)
   end
  end

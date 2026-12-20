@@ -961,6 +961,7 @@ return Rules
 local Config=require(script.Parent.BaseConfig)
 local farm={
  FarmMode=true,
+ FarmExtraQuests=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
  CoinScatter={X=78,Z=78},
@@ -1431,6 +1432,182 @@ if script and script.Parent then
 	end
 end
 return Config
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmExtraQuestRules</string><ProtectedString name="Source">local Rules={Total=30,Slots=3,FinalGems=100}
+
+local rotation={
+	&quot;MixedGrains&quot;,&quot;FullBag&quot;,&quot;PlantTree&quot;,&quot;PlantBush&quot;,&quot;Delivery&quot;,&quot;HarvestGrains&quot;,
+	&quot;PlantGrains&quot;,&quot;HarvestVariety&quot;,&quot;HarvestFruit&quot;,&quot;Water&quot;,&quot;Delivery&quot;,&quot;HarvestNamed&quot;,
+	&quot;MixedCrops&quot;,&quot;SellGrains&quot;,&quot;PlantTree&quot;,&quot;Delivery&quot;,&quot;HarvestBerries&quot;,&quot;HarvestGrains&quot;,
+	&quot;PlantBush&quot;,&quot;HarvestVariety&quot;,&quot;Delivery&quot;,&quot;PlantVariety&quot;,&quot;Water&quot;,&quot;SellGrains&quot;,
+	&quot;MixedCrops&quot;,&quot;Delivery&quot;,&quot;HarvestFruit&quot;,&quot;HarvestGrains&quot;,&quot;FullBag&quot;,&quot;HarvestVariety&quot;,
+}
+
+Rules.Supplies={
+	{Id=&quot;Bread&quot;,Name=&quot;Bread&quot;,Icon=&quot;Bread&quot;},
+	{Id=&quot;EnergyDrinks&quot;,Name=&quot;Energy Drink&quot;,Icon=&quot;EnergyDrink&quot;},
+	{Id=&quot;SuperBoosts&quot;,Name=&quot;Super-boost sweet&quot;,Icon=&quot;SuperBoost&quot;},
+	{Id=&quot;Cake&quot;,Name=&quot;Cake&quot;,Icon=&quot;Cake&quot;},
+}
+
+local function supplySlot(index)
+	return index&gt;=5 and index%3==2
+end
+
+local function reward(index,kind)
+	if kind~=&quot;FullBag&quot; and supplySlot(index) then
+		local supply=Rules.Supplies[((index-5)/3)%#Rules.Supplies+1]
+		return {Item=supply.Id,Name=supply.Name,Icon=supply.Icon}
+	end
+	return {Gems=math.min(5,1+math.floor((index-1)/6))}
+end
+
+function Rules.Next(index,context,rows,previousKind)
+	local occupied={}
+	for _,row in rows do occupied[row.Kind]=true end
+	if previousKind then occupied[previousKind]=true end
+	local grown=context.Delivery
+	local asked=grown[index%math.max(1,#grown)+1]
+	local quantity=asked and math.min(context.Capacity,asked.Target)
+	local named=context.GrainOptions and context.GrainOptions[index%math.max(1,#context.GrainOptions)+1]
+	local water=math.min(context.WateringUses or 0,3+index)
+	local candidates={
+		MixedGrains=context.Grains&gt;=3 and {Text=&quot;Grow 3 different grains at once&quot;,Target=3},
+		FullBag={Text=&quot;Fill every space in your Bag&quot;,Target=1},
+		PlantTree=context.Trees and {Text=&quot;Plant a tree&quot;,Event=&quot;PlantTree&quot;,Target=1},
+		PlantBush=context.Bushes and {Text=&quot;Plant a bush&quot;,Event=&quot;PlantBush&quot;,Target=1},
+		Delivery=asked and quantity&gt;=1 and {Text=&quot;Give &quot;..quantity..&quot; &quot;..asked.Name,Target=quantity,Crop=asked.Id},
+		HarvestGrains={Text=&quot;Harvest 100 grains&quot;,Event=&quot;HarvestGrains&quot;,Target=100},
+		PlantGrains={Text=&quot;Plant &quot;..(4+index)..&quot; grain crops&quot;,Event=&quot;PlantGrains&quot;,Target=4+index},
+		PlantVariety=context.Grains&gt;=2 and {Text=&quot;Plant &quot;..math.min(context.Grains,4)..&quot; different grains&quot;,
+			Event=&quot;PlantVariety&quot;,Target=math.min(context.Grains,4)},
+		HarvestNamed=named and {Text=&quot;Harvest &quot;..(30+index*3)..&quot; &quot;..named.Name,Event=&quot;HarvestGrains&quot;,OnlyCrop=named.Id,Target=30+index*3},
+		HarvestVariety=context.Grains&gt;=2 and {Text=&quot;Harvest &quot;..math.min(context.Grains,4)..&quot; different grains&quot;,Event=&quot;HarvestVariety&quot;,Target=math.min(context.Grains,4)},
+		HarvestFruit=context.Trees and {Text=&quot;Pick &quot;..(4+index)..&quot; fruit from trees&quot;,Event=&quot;HarvestFruit&quot;,Target=4+index},
+		Water=water&gt;0 and {Text=water==1 and &quot;Water a crop&quot; or &quot;Water crops &quot;..water..&quot; times&quot;,Event=&quot;Water&quot;,Target=water},
+		MixedCrops=context.MixedCrops and {Text=&quot;Grow grain and a bush or tree at the same time&quot;,Target=2},
+		SellGrains={Text=&quot;Sell &quot;..(15+index*3)..&quot; grains&quot;,Event=&quot;SellGrains&quot;,Target=15+index*3},
+		HarvestBerries=context.Bushes and {Text=&quot;Pick &quot;..(5+index)..&quot; berries&quot;,Event=&quot;HarvestBerries&quot;,Target=5+index},
+	}
+	local kind
+	for step=0,#rotation-1 do
+		local option=rotation[(index+step-1)%#rotation+1]
+		if candidates[option] and not occupied[option] then
+			kind=option
+			if option~=&quot;FullBag&quot; or not supplySlot(index) then break end
+		end
+	end
+	if not kind then return end
+	local quest=candidates[kind]
+	quest.Id=index
+	quest.Kind=kind
+	quest.Progress=0
+	quest.Reward=reward(index,kind)
+	return quest
+end
+
+function Rules.Record(row,event,amount,cropId)
+	if row.Event~=event or row.OnlyCrop and row.OnlyCrop~=cropId or row.Progress&gt;=row.Target then return false end
+	if event==&quot;HarvestVariety&quot; or event==&quot;PlantVariety&quot; then
+		row.Seen=row.Seen or {}
+		if row.Seen[cropId] then return false end
+		row.Seen[cropId]=true
+	end
+	row.Progress=math.min(row.Target,row.Progress+amount)
+	return true
+end
+
+return Rules
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmExtraQuestView</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
+local UI=require(Shared.UI)
+local Rules=require(Shared.FarmExtraQuestRules)
+local View={}
+local gold=Color3.fromHex(&quot;F4CF80&quot;)
+local mint=Color3.fromHex(&quot;A8D3A9&quot;)
+local field=Color3.fromHex(&quot;29433D&quot;)
+
+function View.Build(card,claim,back)
+	local panel=Instance.new(&quot;Frame&quot;)
+	panel.Name=&quot;ExtraQuestPage&quot;
+	panel.Position=UDim2.fromOffset(16,54)
+	panel.Size=UDim2.new(1,-32,1,-68)
+	panel.BackgroundTransparency=1
+	panel.Visible=false
+	panel.Parent=card
+	local status=UI.Text(panel,&quot;&quot;,UDim2.new(1,-115,0,38),nil,17)
+	status.TextXAlignment=Enum.TextXAlignment.Left
+	status.Font=Enum.Font.GothamBold
+	status.TextColor3=mint
+	local daily=UI.Button(panel,&quot;Daily quests&quot;,UDim2.fromOffset(108,38),UDim2.new(1,-108,0,0),back)
+	daily.Name=&quot;BackToDailyQuests&quot;
+	daily.TextSize=13
+	local rows={}
+	for i=1,Rules.Slots do
+		local row=Instance.new(&quot;Frame&quot;,panel)
+		row.Name=&quot;ExtraQuest&quot;..i
+		row.Position=UDim2.fromOffset(0,46+(i-1)*74)
+		row.Size=UDim2.new(1,0,0,67)
+		row.BackgroundColor3=field
+		Instance.new(&quot;UICorner&quot;,row).CornerRadius=UDim.new(0,8)
+		local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-144,0,34),UDim2.fromOffset(10,3),14)
+		text.TextXAlignment=Enum.TextXAlignment.Left
+		text.Font=Enum.Font.GothamBold
+		local track=Instance.new(&quot;Frame&quot;,row)
+		track.Position=UDim2.fromOffset(10,41)
+		track.Size=UDim2.new(1,-144,0,17)
+		track.BackgroundColor3=Color3.fromHex(&quot;172D29&quot;)
+		Instance.new(&quot;UICorner&quot;,track).CornerRadius=UDim.new(0,5)
+		local fill=Instance.new(&quot;Frame&quot;,track)
+		fill.BackgroundColor3=Color3.fromHex(&quot;597A58&quot;)
+		fill.BorderSizePixel=0
+		Instance.new(&quot;UICorner&quot;,fill).CornerRadius=UDim.new(0,5)
+		local progress=UI.Text(track,&quot;&quot;,UDim2.fromScale(1,1),nil,11)
+		local cell={Row=row,Text=text,Fill=fill,Progress=progress}
+		local button=UI.Button(row,&quot;&quot;,UDim2.fromOffset(118,52),UDim2.new(1,-126,0,8),function()
+			if cell.Id then claim(cell.Id) end
+		end)
+		button.Name=&quot;ClaimExtraQuest&quot;
+		button.TextSize=12
+		cell.Button=button
+		rows[i]=cell
+	end
+	local finale=UI.Button(panel,&quot;&quot;,UDim2.new(1,0,0,44),UDim2.new(0,0,1,-44),function() claim(&quot;Finale&quot;) end)
+	local deadline=UI.Text(panel,&quot;&quot;,UDim2.new(1,0,0,18),UDim2.new(0,0,1,-67),12)
+	deadline.TextColor3=mint
+	finale.Name=&quot;ExtraQuestFinale&quot;
+	finale.TextSize=15
+	local function update(state)
+		status.Text=state.Completed..&quot; / &quot;..Rules.Total..&quot; completed&quot;
+		local remaining=math.max(0,(state.Day+1)*86400-os.time())
+		deadline.Text=string.format(&quot;Resets in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
+		for i,cell in rows do
+			local quest=state.Rows[i]
+			cell.Id=quest and quest.Id
+			cell.Row.Visible=quest~=nil
+			if not quest then continue end
+			cell.Text.Text=quest.Text
+			cell.Fill.Size=UDim2.fromScale(math.min(1,quest.Progress/quest.Target),1)
+			cell.Progress.Text=quest.Detail or quest.Progress..&quot; / &quot;..quest.Target
+			local ready=quest.Progress&gt;=quest.Target and not quest.NeedsRoom
+			local reward=quest.Reward.Gems and UI.GemText(quest.Reward.Gems,false,true) or quest.Reward.Name
+			local verb=quest.Delivery and &quot;Give • &quot; or &quot;Claim • &quot;
+			cell.Button.Text=quest.Progress&gt;=quest.Target and quest.NeedsRoom and &quot;Make Bag space&quot; or (ready and verb or &quot;&quot;)..reward
+			cell.Button.Interactable=ready
+			cell.Button.AutoButtonColor=ready
+			cell.Button.BackgroundColor3=ready and Color3.fromHex(&quot;87632F&quot;) or Color3.fromHex(&quot;344D45&quot;)
+			cell.Row.BackgroundColor3=ready and Color3.fromHex(&quot;3C5541&quot;) or field
+		end
+		local ready=state.Completed==Rules.Total and not state.FinalClaimed
+		finale.Text=state.FinalClaimed and &quot;Extra quests complete ✓&quot; or
+			(ready and &quot;Collect &quot;..UI.GemText(Rules.FinalGems,false,true) or &quot;Finish all &quot;..Rules.Total..&quot; to earn &quot;..UI.GemText(Rules.FinalGems,false,true))
+		finale.Interactable=ready
+		finale.AutoButtonColor=ready
+		finale.BackgroundColor3=ready and Color3.fromHex(&quot;87632F&quot;) or field
+		finale.TextColor3=gold
+	end
+	return panel,update
+end
+
+return View
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CrownIcon</string><ProtectedString name="Source">-- Layered, jewel-set crown art, shared by the board, nameplates and HUD.
 local Crown={}
 function Crown.Create(parent,rank,api)
@@ -13484,6 +13661,7 @@ local Progression = require(Shared.Progression)
 local Sprint = require(script.Parent.SprintService)
 local Shop = require(script.Parent.ShopService)
 local Quests = require(script.Parent.QuestService)
+local ExtraQuests=require(script.Parent.FarmExtraQuests)
 local Visual = require(script.Parent.FarmVisuals)
 local Market = require(script.Parent.FarmMarket)
 local FarmGateVisuals=require(game.ReplicatedStorage.Mining.FarmGateVisuals)
@@ -13755,6 +13933,7 @@ setState=function(p, runtime)
 	runtime.Folder:SetAttribute(&quot;ChristmasLights&quot;,data.ChristmasLights or &quot;&quot;)
 	runtime.Folder:SetAttribute(&quot;ChristmasLightsUntil&quot;,data.ChristmasLightsUntil or 0)
 	p:SetAttribute(&quot;FarmersHired&quot;,FarmerCatalog.Count(data.Farmers))
+	if data.ExtraQuests or p:GetAttribute(&quot;ExtraQuestJournal&quot;) then ExtraQuests.Sync(p,data) end
 end
 
 local function bunch(p,kind,id)
@@ -14200,6 +14379,93 @@ end
 
 local sweetName=&quot;Super-boost sweet&quot;
 local siloCoinAmount=Config.FarmSiloCoinAmount
+
+local function extraContext(p,data)
+	local function price(crop)
+		return math.max(crop.UnlockPrice or 0,crop.PlantPrice or 0,crop.Price)
+	end
+	local budget=Catalog.Crops.Wheat.Price
+	for _,entry in data.Crops do
+		local crop=Catalog.Crops[entry.Kind]
+		if crop and not crop.Candy then budget=math.max(budget,price(crop)) end
+	end
+	local cash=p.leaderstats.Cash.Value
+	-- Leave some Bag space for supplies while collecting a delivery.
+	local context={Grains=0,Capacity=math.max(1,math.floor(Progression.Capacity(p)*.8)),Delivery={},GrainOptions={},WateringUses=0}
+	local footprints={}
+	local ownedTiles=0
+	for id in Plots.Tiles do if Plots.Owns(data,id) then ownedTiles+=1 end end
+	local function fits(crop)
+		local size=crop.Footprint or (crop.Category==&quot;Saplings&quot; and 3 or crop.Category==&quot;Bushes&quot; and 2 or 1)
+		if footprints[size]~=nil then return footprints[size] end
+		for id in Plots.Tiles do
+			if not Plots.Owns(data,id) then continue end
+			local square=Plots.Footprint(id,crop.Category,crop.Footprint)
+			if square then
+				local owned=true
+				for _,cell in square do if not Plots.Owns(data,cell) then owned=false;break end end
+				if owned then footprints[size]=true;return true end
+			end
+		end
+		footprints[size]=false
+		return false
+	end
+	for _,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;} do
+		for _,crop in Catalog.Order[category] do
+			if crop.Candy then continue end
+			if data.Rebirths&lt;FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates) then continue end
+			local held=bunch(p,&quot;Produce&quot;,crop.Id).Value
+			local unlock=crop.UnlockPrice and not data.CropUnlocks[crop.Id] and Catalog.BuyStallPrice(crop.UnlockPrice,data.BuyStallRank) or 0
+			local seed=Catalog.BuyPrice(crop,data.BuyStallRank)
+			local growable=(price(crop)&lt;=budget or cash&gt;=unlock+seed or bunch(p,&quot;Seed&quot;,crop.Id).Value&gt;0) and fits(crop)
+			if growable then
+				if category==&quot;Grains&quot; then
+					context.Grains+=1
+					local _,plural=harvestNames(crop)
+					table.insert(context.GrainOptions,{Id=crop.Id,Name=plural})
+				elseif category==&quot;Bushes&quot; then context.Bushes=true
+				else context.Trees=true end
+				if category~=&quot;Grains&quot; then
+					local size=crop.Footprint or (category==&quot;Bushes&quot; and 2 or 3)
+					if ownedTiles&gt;size*size then context.MixedCrops=true end
+				end
+			end
+			if held&gt;0 or growable and price(crop)&lt;=budget then
+				local _,plural=harvestNames(crop)
+				local goal=category==&quot;Grains&quot; and 50 or 20
+				table.insert(context.Delivery,{Id=crop.Id,Name=plural,Target=growable and goal or math.min(goal,held)})
+			end
+		end
+	end
+	for key in cans do context.WateringUses+=p:GetAttribute(key) or 0 end
+	return context
+end
+
+function Farms.StartExtraQuests(p,day)
+	local runtime=active[p]
+	if not Config.FarmExtraQuests or not runtime then return end
+	local data=runtime.Data
+	return ExtraQuests.Start(p,data,function()
+		local daily=Quests.Ensure(p)
+		if runtime.Data==data and active[p]==runtime and daily and daily.Chest and daily.Day==day then return daily.Day end
+	end,function() return extraContext(p,data) end)
+end
+
+function Farms.ClaimExtraQuest(p,id,day)
+	local runtime=active[p]
+	if not Config.FarmExtraQuests or not runtime then return end
+	local data=runtime.Data
+	return ExtraQuests.Claim(p,data,id,day,function() return extraContext(p,data) end,function(crop,count)
+		local produce=bunch(p,&quot;Produce&quot;,crop)
+		produce.Value-=count
+		takeLegacy(data,&quot;LegacyProduce&quot;,crop,count)
+	end,function() return runtime.Data==data and active[p]==runtime end)
+end
+
+function Farms.RefreshExtraQuests(p)
+	local runtime=active[p]
+	if runtime and runtime.Data.ExtraQuests then ExtraQuests.Sync(p,runtime.Data) end
+end
 
 function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
@@ -14712,6 +14978,7 @@ function Farms.Water(p,targetId)
 		task.spawn(animatePour,tool,character,cans[key].Scale)
 	end
 	p:SetAttribute(key,uses-1)
+	ExtraQuests.Record(data,&quot;Water&quot;,1)
 	setState(p,runtime)
 end
 
@@ -14873,6 +15140,11 @@ function Farms.Plant(p,targetId)
 	renderCrop(runtime,id,entry)
 	Shared.FarmPlantFX:FireAllClients(Visual.Position(runtime,id))
 	Quests.Record(p,&quot;Plant&quot;,nil,1)
+	if not crop.Candy then
+		local event=({Grains=&quot;PlantGrains&quot;,Bushes=&quot;PlantBush&quot;,Saplings=&quot;PlantTree&quot;})[crop.Category]
+		if event then ExtraQuests.Record(data,event,1) end
+		if crop.Category==&quot;Grains&quot; then ExtraQuests.Record(data,&quot;PlantVariety&quot;,1,crop.Id) end
+	end
 	Tutorial.Planted(data,kind,entry)
 	local goalComplete=false
 	if data.TutorialGoal then
@@ -15072,6 +15344,11 @@ function Farms.Harvest(p,targetId)
 	end
 	renderCrop(runtime,id,data.Crops[key])
 	Quests.Record(p,&quot;Harvest&quot;,nil,1)
+	if not crop.Candy then
+		local event=({Grains=&quot;HarvestGrains&quot;,Bushes=&quot;HarvestBerries&quot;,Saplings=&quot;HarvestFruit&quot;})[crop.Category]
+		if event then ExtraQuests.Record(data,event,yield,crop.Id) end
+		if crop.Category==&quot;Grains&quot; then ExtraQuests.Record(data,&quot;HarvestVariety&quot;,1,crop.Id) end
+	end
 	Tutorial.Harvested(data,entry)
 	Tutorial.GoalHarvested(data,crop.Id)
 	logTutorial(p,data)
@@ -15167,6 +15444,7 @@ function Farms.Sell(p,id,quantity)
 		if amount&lt;=0 then continue end
 		stock.Value-=amount
 		count+=amount
+		if crop.Category==&quot;Grains&quot; and not crop.Candy then ExtraQuests.Record(data,&quot;SellGrains&quot;,amount) end
 		local unitPrice=FarmRebirth.UnitPrice(crop,data.Bonuses[cropId],Config.RebirthRules)*gateMultiplier(data,crop,&quot;Sell&quot;)
 		local legacy=crop.UnlockPrice and takeLegacy(data,&quot;LegacyProduce&quot;,cropId,amount) or 0
 		total+=Catalog.SaleAmount(unitPrice,amount-legacy,data.GlobalSaleRank)
@@ -16215,6 +16493,175 @@ function Farms.Rebirth(p,doubleTokens)
 end
 
 return Farms
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmExtraQuests</string><ProtectedString name="Source">local Shared=game.ReplicatedStorage.Mining
+local Http=game:GetService(&quot;HttpService&quot;)
+local Rules=require(Shared.FarmExtraQuestRules)
+local Inventory=require(Shared.Rules)
+local Progression=require(Shared.Progression)
+local Catalog=require(Shared.FarmCatalog)
+local Daily=require(Shared.DailyRewards)
+local Profiles=require(script.Parent.ProfileStore)
+local Extra={}
+
+local function today(data)
+	local state=data.ExtraQuests
+	if state and state.Day==Daily.Day(os.time()) then return state end
+	if state then data.ExtraQuests=nil end
+end
+
+local function stock(player,crop)
+	return player.FarmBag:FindFirstChild(&quot;Produce:&quot;..crop)
+end
+
+local function advanceLive(player,data,state,used,capacity)
+	local grainKinds,grain,perennial
+	for _,quest in state.Rows do
+		local progress=quest.Progress
+		if progress&gt;=quest.Target then continue end
+		if quest.Kind==&quot;FullBag&quot; then
+			progress=used&gt;=capacity and 1 or 0
+		elseif quest.Kind==&quot;MixedGrains&quot; or quest.Kind==&quot;MixedCrops&quot; then
+			if not grainKinds then
+				grainKinds={}
+				for _,entry in data.Crops do
+					local crop=Catalog.Crops[entry.Kind]
+					if not crop or crop.Candy then continue end
+					if crop.Category==&quot;Grains&quot; then grainKinds[crop.Id]=true;grain=1
+					elseif crop.Category==&quot;Bushes&quot; or crop.Category==&quot;Saplings&quot; then perennial=1 end
+				end
+			end
+			if quest.Kind==&quot;MixedCrops&quot; then progress=(grain or 0)+(perennial or 0)
+			else
+				progress=0
+				for _ in grainKinds do progress+=1 end
+			end
+		end
+		if progress&gt;=quest.Target then quest.Progress=quest.Target end
+	end
+	return grainKinds,grain,perennial
+end
+
+local function progress(player,quest,kinds,grain,perennial)
+	if quest.Crop then
+		local produce=stock(player,quest.Crop)
+		return math.min(quest.Target,produce and produce.Value or 0)
+	end
+	if quest.Progress&gt;=quest.Target then return quest.Target end
+	if quest.Kind==&quot;MixedCrops&quot; then return (grain or 0)+(perennial or 0) end
+	if quest.Kind==&quot;MixedGrains&quot; then
+		local count=0
+		for _ in kinds or {} do count+=1 end
+		return count
+	end
+	return quest.Progress
+end
+
+function Extra.Sync(player,data)
+	local state=today(data)
+	if not state then
+		player:SetAttribute(&quot;ExtraQuestJournal&quot;,nil)
+		return
+	end
+	local used,capacity=Inventory.BagUsed(player),Progression.Capacity(player)
+	local kinds,grain,perennial=advanceLive(player,data,state,used,capacity)
+	local rows={}
+	for _,quest in state.Rows do
+		local now=progress(player,quest,kinds,grain,perennial)
+		local needsRoom=quest.Reward.Item~=nil and used-(quest.Crop and quest.Target or 0)&gt;=capacity
+		table.insert(rows,{Id=quest.Id,Text=quest.Text,Target=quest.Target,Progress=now,
+			Reward=quest.Reward,Delivery=quest.Crop~=nil,NeedsRoom=needsRoom,
+			Detail=quest.Kind==&quot;FullBag&quot; and now&lt;quest.Target and (&quot;Bag &quot;..used..&quot; / &quot;..capacity) or nil})
+	end
+	local value=Http:JSONEncode({Day=state.Day,Rows=rows,Completed=state.Completed,FinalClaimed=state.FinalClaimed})
+	if player:GetAttribute(&quot;ExtraQuestJournal&quot;)~=value then player:SetAttribute(&quot;ExtraQuestJournal&quot;,value) end
+end
+
+function Extra.Record(data,event,count,cropId)
+	local state=today(data)
+	if not state then return end
+	for _,quest in state.Rows do Rules.Record(quest,event,count,cropId) end
+end
+
+local function release(state,context)
+	while #state.Rows&lt;Rules.Slots and state.Next&lt;=Rules.Total do
+		local quest=assert(Rules.Next(state.Next,context,state.Rows))
+		table.insert(state.Rows,quest)
+		state.Next+=1
+	end
+end
+
+function Extra.Start(player,data,allowed,context)
+	if today(data) then Extra.Sync(player,data);return end
+	if not allowed() then return &quot;Collect today&apos;s daily quest reward first.&quot; end
+	Profiles.GrantReward(player,function()
+		local day=allowed()
+		if today(data) or not day then return false end
+		local state={Day=day,Rows={},Completed=0,Next=1,FinalClaimed=false}
+		release(state,context())
+		data.ExtraQuests=state
+		Extra.Sync(player,data)
+		return true
+	end)
+end
+
+function Extra.Claim(player,data,id,day,context,take,stillActive)
+	if id~=&quot;Finale&quot; and (typeof(id)~=&quot;number&quot; or id%1~=0 or id&lt;1 or id&gt;Rules.Total) then return end
+	local message=&quot;This extra quest is no longer available.&quot;
+	local gems
+	local applied
+	Profiles.GrantReward(player,function()
+		local state=today(data)
+		if not state or state.Day~=day or not stillActive() then return false end
+		if id==&quot;Finale&quot; then
+			if state.Completed~=Rules.Total or state.FinalClaimed then return false end
+			state.FinalClaimed=true
+			gems=Rules.FinalGems
+		else
+			local quest,index
+			for i,row in state.Rows do if row.Id==id then quest,index=row,i;break end end
+			if not quest then return false end
+			local used,capacity=Inventory.BagUsed(player),Progression.Capacity(player)
+			local kinds,grain,perennial=advanceLive(player,data,state,used,capacity)
+			if progress(player,quest,kinds,grain,perennial)&lt;quest.Target then
+				message=quest.Crop and &quot;You need the produce in your Bag.&quot; or &quot;Finish the extra quest first.&quot;
+				return false
+			end
+			if quest.Reward.Item and used-(quest.Crop and quest.Target or 0)&gt;=capacity then
+				message=&quot;Make room in your Bag for the reward.&quot;
+				return false
+			end
+			local nextQuest
+			if state.Next&lt;=Rules.Total then
+				local remaining=table.clone(state.Rows)
+				table.remove(remaining,index)
+				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind))
+			end
+			if quest.Crop then take(quest.Crop,quest.Target) end
+			table.remove(state.Rows,index)
+			state.Completed+=1
+			if nextQuest then
+				table.insert(state.Rows,nextQuest)
+				state.Next+=1
+			end
+			gems=quest.Reward.Gems
+			if quest.Reward.Item then
+				local item=quest.Reward.Item
+				player:SetAttribute(item,(player:GetAttribute(item) or 0)+1)
+				message=&quot;You got &quot;..quest.Reward.Name..&quot;.&quot;
+			end
+		end
+		if gems then
+			player:SetAttribute(&quot;Gems&quot;,(player:GetAttribute(&quot;Gems&quot;) or 0)+gems)
+			message=id==&quot;Finale&quot; and &quot;Extra quests complete!&quot; or &quot;Extra quest reward collected.&quot;
+		end
+		applied=true
+		Extra.Sync(player,data)
+		return true
+	end)
+	return message,applied and gems or nil
+end
+
+return Extra
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">FarmCoinPile</string><ProtectedString name="Source">local CoinPile={}
 
 function CoinPile.Build(model)
@@ -23258,7 +23705,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  end
  if message then feedback:FireClient(player,message,cue) end
 end)
-local tutorialCompetingRequests={CollectSupply=true,ClaimDaily=true,ClaimQuest=true,SharedBin=true,Transfer=true,
+local tutorialCompetingRequests={CollectSupply=true,ClaimDaily=true,ClaimQuest=true,StartExtraQuests=true,ClaimExtraQuest=true,SharedBin=true,Transfer=true,
  DepositAll=true,Place=true,RepairMiner=true,BuyMinecart=true,MountMinecart=true,ClaimSantaGift=true,
  AcceptHotChocolate=true,SantaSnowfall=true}
 ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,action,a,b,c)
@@ -23324,6 +23771,15 @@ ReplicatedStorage.Mining.GameRequest.OnServerEvent:Connect(function(player,actio
   if typeof(b)==&quot;number&quot; then message,reward,gems=Quests.Claim(player,a,nil,b) else message=&quot;Open your quest journal again.&quot; end
   if reward then feedback:FireClient(player,message,&quot;QuestGift&quot;,reward);return end
   if gems then feedback:FireClient(player,message,&quot;GemsAwarded&quot;,gems);return end
+ elseif action==&quot;StartExtraQuests&quot; then
+  message=Farm.StartExtraQuests(player,a)
+ elseif action==&quot;ClaimExtraQuest&quot; then
+  local gems
+  message,gems=Farm.ClaimExtraQuest(player,a,b)
+  if gems and a==&quot;Finale&quot; then
+   feedback:FireClient(player,message,&quot;QuestGift&quot;,{Kind=&quot;Gems&quot;,Gems=gems,XP=0,Coins=0,Orbs=0,Drinks=0,Bread=0});return
+  end
+  if gems then feedback:FireClient(player,message,&quot;GemsAwarded&quot;,gems);return end
  elseif action==&quot;ClaimDaily&quot; and dailyEnabled then
   local reward;message,reward=Daily.Claim(player)
   if reward then feedback:FireClient(player,message,&quot;DailyGift&quot;,reward);return end
@@ -23367,6 +23823,7 @@ task.spawn(function()
  while task.wait(1) do
   for _,player in Players:GetPlayers() do
    deliverTutorialPrize(player)
+   if player:GetAttribute(&quot;ProfileReady&quot;) then Farm.RefreshExtraQuests(player) end
    task.spawn(Farm.DeliverTutorialItems,player)
   end
  end
@@ -33890,7 +34347,9 @@ player.CharacterRemoving:Connect(close)
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Quests</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
 local mining=game.ReplicatedStorage:WaitForChild(&quot;Mining&quot;)
 local UI=require(mining.UI)
-local pile=require(mining.Config).Features.QuestGemPile==true
+local config=require(mining.Config)
+local pile=config.Features.QuestGemPile==true
+local Extra=config.FarmExtraQuests and require(mining.FarmExtraQuestView)
 local prize=pile and &quot;pile of Gems&quot; or &quot;chest&quot;
 local Rules=require(mining.QuestRules)
 local Run=game:GetService(&quot;RunService&quot;)
@@ -33899,6 +34358,20 @@ local gold=Color3.fromRGB(238,201,126)
 local green=Color3.fromRGB(49,69,66)
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;DailyQuests&quot;;gui.DisplayOrder=104;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
 local opened=false;local displayedDay
+local extraPage=false
+local extraJournal
+local extraEncoded
+local extraDecodedDay
+local extraPanel,renderExtra
+local viewport=Vector2.new(800,600)
+local function sizeCard(card)
+ local narrow=viewport.X&lt;600
+ local width=narrow and 380 or 760
+ local height=extraPage and 410 or narrow and 630 or 600
+ card.Size=UDim2.fromOffset(width,height)
+ local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
+ scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+end
 local entry=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(60,46),nil,function()end);entry.Name=&quot;OpenQuests&quot;;entry.AnchorPoint=Vector2.new(1,0);entry.BackgroundColor3=green
 local attentionScale=Instance.new(&quot;UIScale&quot;);attentionScale.Name=&quot;AttentionScale&quot;;attentionScale.Parent=entry
 local attentionTween
@@ -33911,6 +34384,7 @@ local function attention(enabled)
 end
 local paper=Instance.new(&quot;Frame&quot;);paper.Name=&quot;QuestScroll&quot;;paper.Size=UDim2.fromOffset(22,27);paper.AnchorPoint=Vector2.new(.5,0);paper.Position=UDim2.new(.5,0,0,4);paper.BackgroundColor3=Color3.fromRGB(237,216,174);paper.BorderSizePixel=0;paper.Parent=entry
 Instance.new(&quot;UICorner&quot;,paper).CornerRadius=UDim.new(0,3)
+local star=UI.Text(entry,&quot;✦&quot;,UDim2.fromOffset(14,14),UDim2.new(.5,6,0,0),14);star.TextColor3=gold;star.Visible=false;star.ZIndex=2
 for i=1,3 do
  local tick=UI.Text(paper,&quot;✓&quot;,UDim2.fromOffset(9,8),UDim2.fromOffset(1,2+(i-1)*8),9);tick.TextColor3=green
  local line=Instance.new(&quot;Frame&quot;);line.Size=UDim2.fromOffset(9,2);line.Position=UDim2.fromOffset(11,6+(i-1)*8);line.BackgroundColor3=Color3.fromRGB(126,105,70);line.BorderSizePixel=0;line.Parent=paper
@@ -33939,8 +34413,19 @@ for i=1,10 do
 end
 local chestIcon=UI.Preview(card,pile and &quot;GemPile&quot; or &quot;GoldChest&quot;);chestIcon.Name=&quot;QuestChest&quot;;chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
 local chestText=UI.Text(card,&quot;&quot;,UDim2.new(1,-246,0,58),UDim2.new(0,86,1,-102),20);chestText.Name=&quot;ChestStatus&quot;;chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
-local chest=UI.Button(card,&quot;&quot;,UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function() mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,&quot;Chest&quot;,displayedDay) end);chest.Name=&quot;ClaimChest&quot;;chest.TextSize=14
+local dailyFinaleClaimed=false
+local chest=UI.Button(card,&quot;&quot;,UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function()
+ if Extra and dailyFinaleClaimed then
+  if extraJournal then extraPage=true;sizeCard(card)
+  else mining.GameRequest:FireServer(&quot;StartExtraQuests&quot;,displayedDay) end
+ else mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,&quot;Chest&quot;,displayedDay) end
+end);chest.Name=&quot;ClaimChest&quot;;chest.TextSize=14
 local reset=UI.Text(card,&quot;&quot;,UDim2.new(1,-32,0,28),UDim2.new(0,16,1,-38),20);reset.Name=&quot;NewQuestsIn&quot;;reset.TextColor3=Color3.fromRGB(191,210,207)
+if Extra then
+ extraPanel,renderExtra=Extra.Build(card,function(id)
+  if extraJournal then mining.GameRequest:FireServer(&quot;ClaimExtraQuest&quot;,id,extraJournal.Day) end
+ end,function()extraPage=false;sizeCard(card)end)
+end
 local toast=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(340,38),UDim2.new(.5,0,0,55),15);toast.Name=&quot;QuestComplete&quot;;toast.AnchorPoint=Vector2.new(.5,0);toast.BackgroundColor3=Color3.fromRGB(92,72,35);toast.BackgroundTransparency=.05;toast.TextColor3=gold;toast.Font=Enum.Font.GothamBold;toast.Visible=false;Instance.new(&quot;UICorner&quot;,toast).CornerRadius=UDim.new(0,8)
 local function setOpen(value)
  if value==opened then return end
@@ -33948,7 +34433,10 @@ local function setOpen(value)
  if value then player:SetAttribute(&quot;LocalQuestActive&quot;,true);player:SetAttribute(&quot;LocalDailyActive&quot;,true)
  else player:SetAttribute(&quot;LocalDailyActive&quot;,false);player:SetAttribute(&quot;LocalQuestActive&quot;,false) end
 end
-entry.Activated:Connect(function() setOpen(not opened) end)
+entry.Activated:Connect(function()
+ if not opened then extraPage=extraJournal~=nil;sizeCard(card) end
+ setOpen(not opened)
+end)
 player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(function() setOpen(false) end)
 local close=UI.Button(card,&quot;×&quot;,UDim2.fromOffset(48,48),UDim2.new(1,-56,0,4),function()setOpen(false)end);close.Name=&quot;Close&quot;;close.TextSize=32
 UI.DismissOutside(card,function()setOpen(false)end)
@@ -33960,6 +34448,29 @@ local function update()
  if blocked or not state or not player:GetAttribute(&quot;ProfileReady&quot;) then setOpen(false) end
  if not state then badge.Visible=false;attention(false);return end
  displayedDay=state.Day
+ dailyFinaleClaimed=state.Chest
+ if Extra then
+  local encoded=player:GetAttribute(&quot;ExtraQuestJournal&quot;)
+  if encoded~=extraEncoded or extraDecodedDay~=displayedDay then
+   extraEncoded=encoded
+   extraDecodedDay=displayedDay
+   local started=extraJournal~=nil
+   local ok,journal=pcall(function()return encoded and game:GetService(&quot;HttpService&quot;):JSONDecode(encoded)end)
+   extraJournal=ok and journal and journal.Day==displayedDay and journal or nil
+   if not started and extraJournal and opened then extraPage=true;sizeCard(card) end
+  end
+  if extraJournal and extraJournal.Day~=displayedDay then extraJournal=nil end
+  if extraPage and not extraJournal then extraPage=false;sizeCard(card) end
+  extraPanel.Visible=extraPage
+  scroll.Visible=not extraPage
+  chestIcon.Visible=not extraPage
+  chestText.Visible=not extraPage
+  chest.Visible=not extraPage
+  reset.Visible=not extraPage
+  title.Text=extraPage and &quot;EXTRA QUESTS&quot; or &quot;DAILY QUESTS&quot;
+  star.Visible=extraJournal~=nil
+  if extraPage then renderExtra(extraJournal) end
+ end
  local ready=0;local claimed=Rules.Claimed(state)
  local warehouse=player:FindFirstChild(&quot;Warehouse&quot;)
  for i,q in state.Rows do
@@ -33991,14 +34502,22 @@ local function update()
  chestText.Text=state.Chest and pile and (state.Chest and &quot;Pile of Gems collected. Well done!&quot; or chestReady and &quot;Your pile of Gems is unlocked!&quot; or &quot;Claim all 10 to unlock the pile of Gems&quot;) or state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or &quot;Claim all 10 to unlock the chest&quot;
  chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and (pile and &quot;Collect&quot; or &quot;Open chest&quot;) or (pile and &quot;Locked&quot; or &quot;Chest locked&quot;))..&quot;\n&quot;..UI.GemText(Rules.ChestGems,false,true)
  chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
+ if Extra and state.Chest then
+  chest.Text=&quot;Extra quests&quot;
+  chest.Active=true;chest.AutoButtonColor=true;chest.BackgroundColor3=Color3.fromHex(&quot;43695B&quot;)
+ end
+ if extraJournal then
+  caption.Text=&quot;EXTRA QUESTS&quot;;caption.TextSize=8
+  entry.BackgroundColor3=Color3.fromHex(&quot;386459&quot;)
+ elseif Extra then caption.TextSize=9 end
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format(&quot;New quests in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
 end
 mining.Feedback.OnClientEvent:Connect(function(_,cue)if cue==&quot;QuestGift&quot; then setOpen(false) end end)
-UI.Responsive(gui,function(_,viewport)
+UI.Responsive(gui,function(_,currentViewport)
+ viewport=currentViewport
  local hud=UI.HUDLayout(viewport);entry.Position=hud.QuestPosition;entry.Size=hud.QuestSize
- local narrow=viewport.X&lt;600;local width=narrow and 380 or 760;local height=narrow and 630 or 600
- card.Size=UDim2.fromOffset(width,height)
- local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card);scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+ local narrow=viewport.X&lt;600
+ sizeCard(card)
  for _,c in cells do
   c.Row.Size=UDim2.new(1,-8,0,narrow and 108 or 92)
   c.Text.Size=UDim2.new(1,-(narrow and 116 or 158),0,narrow and 64 or 48);c.Text.TextSize=narrow and 18 or 20

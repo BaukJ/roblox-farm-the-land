@@ -6,6 +6,12 @@ Returning players see a welcome-back screen with a count of plants that finished
 
 Players who leave while safely on their own farm return to the same relative spot and facing on the farm they are assigned when they rejoin. The main spawn serves players who left elsewhere, whose old location cannot be tied to their farm, or whose saved destination is unsafe. Death respawns at the main spawn.
 
+## Farm Extra Quests
+
+After claiming the daily Gem pile, players can choose Extra Quests in the journal. The shortcut changes to Extra Quests for the rest of the day, and the original list remains available through Daily quests. The extra list shows progress out of 30 with up to three quests open. Claiming a reward opens one replacement. New quests use the latest farm crops, available plot space, crop unlocks, supplies and Bag capacity. Objectives include mixed plantings, a full Bag, different crops harvested, watering, produce sales and direct hand-ins.
+
+The Give button takes the displayed produce from the Bag as part of claiming the reward. Individual prizes are 1–5 Gems, Bread, an Energy Drink, a Super-boost sweet or Cake. Supply prizes need a free Bag space when claimed. All 30 unlock a separate 100-Gem reward. Progress survives same-day rejoining and resets with the daily list at midnight UTC.
+
 ## Farm onboarding and Jingles (18 December 2026)
 
 Buy and plant one Wheat seed, harvest it, and collect 10 coins. Plant the two Wheat, harvest both and collect 20 coins. Replant three Wheat, sell the one left over and collect 35 coins. Each collection sends coins toward the balance. Buying the first seed gives no prize. The 5 coins from selling and 65 in Wheat tutorial prizes leave 70 coins for the follow-up goals. The trail leads to an empty owned tile while planting and to planted Wheat while harvesting, with ready Wheat taking priority.

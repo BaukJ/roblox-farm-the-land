@@ -1,3 +1,9 @@
+## 20 December 2026 - Extra Quests
+
+Players can choose Extra Quests after the daily Gem pile. There are 30 quests, with up to three active and one replacement after each claim, plus a separate 100-Gem finale. New objectives use farm and Bag eligibility. The whole set resets with the daily list at midnight UTC. Same-day progress and claim markers save with the farm.
+
+Core, Farm, the focused Extra Quests transaction test and the generated place build passed. Desktop and Samsung Galaxy A06 landscape previews used disposable profiles, claimed the daily finale, opted in through the journal and handed in 24 Wheat for a reward and a replacement quest. The focused test covered the 30th claim, duplicate requests, all four supply types and UTC rollover. The profile fixture was removed and Studio returned to Edit with the default viewport. Live saves and physical phones were outside the checks. Nothing was published.
+
 ## 20 December 2026 - Village and silo coin drops
 
 Studio published version 707 before the coin changes. The subsequent local build scatters village coin drops across paving and open grass and excludes farm field tiles. Silos roll a 20-coin pile at weight 4, using three gold stacks for the world pickup. The reward goes straight to the wallet.
