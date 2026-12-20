@@ -29317,11 +29317,16 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 		topple(center,parts,true,false)
 		return
 	end
-	if not tree then soundAt(center,"FarmCut") end
+	soundAt(center,tree=="Gem" and "CoinPickup" or tree and "FarmFruitFall" or "FarmCut")
 	-- Grains disappear on their last harvest. Woody plants can finish their
 	-- shake using the supplied structure even when the server removes them.
 	if tree or not finalHarvest then shakePlant(center,model,structure,tree~=false) end
 	local landed=false
+	local function grainLand()
+		if landed then return end
+		landed=true
+		soundAt(center,"OreScatter")
+	end
 	for _,spec in parts do
 		local frame,size,color=table.unpack(spec)
 		if #effects>=180 then break end
@@ -29352,11 +29357,7 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 			Gem=gem,Life=gem and 3 or 1.65,Fade=gem and 2.2 or 1.05,
 			Spin=Vector3.new(rng:NextNumber(-5,5),rng:NextNumber(-4,4),rng:NextNumber(-6,6)),
 			Radius=math.min(size.X,size.Y,size.Z)*.5,Age=-rng:NextNumber(.025,.43),
-			Land=function()
-				if landed then return end
-				landed=true
-				soundAt(center,gem and "CoinPickup" or tree and "FarmFruitFall" or "OreScatter")
-			end,
+			Land=not tree and grainLand or nil,
 		})
 	end
 end)
@@ -29392,7 +29393,7 @@ Run.Heartbeat:Connect(function(dt)
 			end
 			if hit and effect.Velocity.Y<0 then
 				position=hit.Position+hit.Normal*effect.Radius
-				effect.Land()
+				if effect.Land then effect.Land() end
 				if effect.Bounced then
 					effect.Resting=true
 					effect.Rotation*=CFrame.Angles(0,0,.7)

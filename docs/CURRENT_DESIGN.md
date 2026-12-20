@@ -565,4 +565,4 @@ The Buy stall opens with one row of Grains, Bushes and Trees cards. Each categor
 
 ### Harvest movement
 
-Bushes and trees shake briefly around their base when harvested. Fruit falls in a short staggered sequence. Grains shake while the plant remains in the field, with their grain drops staggered on every harvest. The final grain harvest leaves no plant to shake. These effects are local visuals and do not change harvest timing or rewards.
+Bushes and trees play their harvest sound as they start to shake around their base. Fruit falls in a short staggered sequence. Grains shake while the plant remains in the field, with their grain drops staggered on every harvest. The final grain harvest leaves no plant to shake. These effects play locally and do not change harvest timing or rewards.
