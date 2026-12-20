@@ -288,8 +288,8 @@ for key,value in {
 Config.WalletSignificantDigits=4
 Config.Terms.Worker="farmer"
 Config.UpgradeStall={Shop="TempleShop",Text="the Upgrades stall.",Pages={
-	{Id="Upgrades",Title="Upgrades",Icon="Run",Footer="These upgrades are lost on rebirth"},
-	{Id="Permanent",Title="Permanent Upgrades",Icon="Bag",Footer="You keep these upgrades when you rebirth",Permanent=true},
+	{Id="Upgrades",Title="Upgrades",Icon="FarmBoot",Detail="Resets on rebirth",Footer="These upgrades are lost on rebirth"},
+	{Id="Permanent",Title="Permanent Upgrades",Icon="Bag",Detail="Keeps through rebirth",Footer="You keep these upgrades when you rebirth",Permanent=true},
 }}
 Config.SprintOnlyAttribute="FarmTutorialSprintOnly"
 -- Supplies (bread, energy drinks, orbs) are bought and collected at the Items stall.

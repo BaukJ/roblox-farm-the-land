@@ -7,6 +7,7 @@ local Config=require(Shared.Config)
 local cans=Config.FarmWateringCans
 local Farmers=require(Shared.FarmerCatalog)
 local FarmerModel=require(Shared.FarmerModel)
+local BagModel=require(Shared.BagModel)
 local Tutorial=require(Shared.FarmTutorial)
 local View={}
 local farmerSalaryRefresh
@@ -21,6 +22,139 @@ if localPlayer then
 end
 View.CategoryIcons={Grains="FarmSeedSack",Bushes="FarmBush",Saplings="FarmTree",Farmers="FarmFarmer",Clearing="FarmClearingTool"}
 local categoryNames={Grains="Bags of Grain seeds",Bushes="Bushes",Saplings="Saplings",Clearing="Clearing"}
+
+local function categoryArt(parent,icon,variant)
+	if icon=="Bag" then
+		local preview=BagModel.Preview(parent,6)
+		preview.Ambient=Color3.fromHex("F2DCC6")
+		preview.LightDirection=Vector3.new(-1,-2,3)
+		preview.CurrentCamera.FieldOfView=31
+		return preview
+	end
+	if icon=="FarmBoot" then return View.UpgradeArt(parent,"Run") end
+	return UI.Preview(parent,icon,nil,variant)
+end
+
+function View.UpgradeArt(parent,kind)
+	local view=Instance.new("ViewportFrame")
+	view.BackgroundTransparency=1
+	view.Ambient=Color3.fromHex("C4BCAD")
+	view.LightColor=Color3.fromHex("FFF0CE")
+	view.LightDirection=Vector3.new(-1,-2,-1)
+	view.Parent=parent
+	local camera=Instance.new("Camera",view)
+	camera.FieldOfView=24
+	camera.CFrame=CFrame.lookAt(Vector3.new(4,3.1,7.6),Vector3.new(0,.85,0))
+	view.CurrentCamera=camera
+	local function piece(size,position,tint,shape,angle)
+		local part=Instance.new("Part")
+		part.Size=size
+		part.CFrame=CFrame.new(position)*CFrame.Angles(0,0,angle or 0)
+		part.Color=Color3.fromHex(tint)
+		part.Shape=shape or Enum.PartType.Block
+		part.Anchored=true
+		part.Parent=view
+	end
+	local ball=Enum.PartType.Ball
+	if kind=="Run" then
+		for _,offset in {Vector3.new(-.56,.12,-.53),Vector3.new(.35,0,.26)} do
+			piece(Vector3.new(.84,.24,1.92),offset+Vector3.new(0,.16,0),"3E2925")
+			piece(Vector3.new(.85,.65,1.88),offset+Vector3.new(0,.48,0),"B57544",ball)
+			piece(Vector3.new(.78,1.23,.88),offset+Vector3.new(0,.91,-.45),"9E593A")
+			piece(Vector3.new(.91,.23,1),offset+Vector3.new(0,1.48,-.45),"D99B60")
+			for index=1,3 do
+				piece(Vector3.new(.57,.06,.07),offset+Vector3.new(0,.67+index*.19,.015),"FFE1A1")
+			end
+		end
+	elseif kind=="Endurance" then
+		piece(Vector3.new(1.78,1.85,.87),Vector3.new(0,.95,0),"8A542F",ball)
+		piece(Vector3.new(1.55,1.62,.88),Vector3.new(0,.95,.12),"469F81",ball)
+		piece(Vector3.new(.54,.30,.49),Vector3.new(0,1.86,0),"ECBA66")
+		piece(Vector3.new(.26,1.53,.08),Vector3.new(0,.95,.55),"DCA362",nil,-.7)
+		piece(Vector3.new(.39,.39,.08),Vector3.new(0,.95,.62),"F7D185",ball)
+	else
+		for _,x in {-.77,.77} do
+			piece(Vector3.new(.23,.87,.76),Vector3.new(x,.46,0),"584032")
+			piece(Vector3.new(.18,.98,.20),Vector3.new(x,1.38,-.38),"584032")
+		end
+		for _,z in {-.30,0,.30} do
+			piece(Vector3.new(2.35,.16,.27),Vector3.new(0,.85,z),"C79556")
+		end
+		for _,y in {1.27,1.61} do
+			piece(Vector3.new(2.35,.27,.18),Vector3.new(0,y,-.38),"DCA86B")
+		end
+		piece(Vector3.new(.63,.40,.58),Vector3.new(.55,1.06,.03),"E7C67E",ball)
+	end
+	return view
+end
+
+local categoryThemes={
+	Grains={"766039","3C3B31","D3B469"}, Bushes={"526A50","273C38","91BC81"},
+	Saplings={"4B6E5D","273F3F","9BC5A2"}, Upgrades={"73593F","3B3731","E3B474"},
+	Permanent={"595376","343448","C4ACDE"}, WateringCans={"436C75","293D48","9BD6DA"},
+	Food={"76553D","3F3430","E2B081"}, Clearing={"546447","303C32","B4C88A"},
+}
+
+function View.Categories(body,name,entries,navigate)
+	local row=Instance.new("Frame")
+	row.Name=name
+	row.Size=UDim2.new(1,-4,0,186)
+	row.BackgroundTransparency=1
+	row.Parent=body
+	local layout=Instance.new("UIListLayout",row)
+	layout.FillDirection=Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
+	layout.SortOrder=Enum.SortOrder.LayoutOrder
+	layout.Padding=UDim.new(0,10)
+	for order,entry in entries do
+		local button=UI.Button(row,"",UDim2.new(1/#entries,-8,1,0),nil,function() navigate(entry.Target or entry.Id) end)
+		button.Name=entry.Name or entry.Id
+		button.LayoutOrder=order
+		Instance.new("UISizeConstraint",button).MaxSize=Vector2.new(248,186)
+		button.BackgroundColor3=Color3.new(1,1,1)
+		button:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,12)
+		local theme=categoryThemes[entry.Id]
+		local gradient=Instance.new("UIGradient",button)
+		gradient.Color=ColorSequence.new(Color3.fromHex(theme[1]),Color3.fromHex(theme[2]))
+		gradient.Rotation=90
+		local rim=Instance.new("UIStroke",button)
+		rim.Color=Color3.fromHex(theme[3])
+		rim.Transparency=.46
+		local art=categoryArt(button,entry.Icon,entry.Variant)
+		art.Name=entry.Icon
+		art.AnchorPoint=Vector2.new(.5,.5)
+		art.Position=UDim2.new(.5,0,0,entry.Detail and 58 or 70)
+		art.Size=UDim2.new(.9,0,0,entry.Detail and 104 or 122)
+		Instance.new("UIAspectRatioConstraint",art).AspectRatio=1.15
+		local label=UI.Text(button,entry.Title,UDim2.new(1,-12,0,36),UDim2.fromOffset(6,entry.Detail and 110 or 132),18)
+		label.Font=Enum.Font.GothamBold
+		label.TextScaled=true
+		local limit=Instance.new("UITextSizeConstraint",label)
+		limit.MaxTextSize=18
+		limit.MinTextSize=11
+		if entry.Detail then
+			local detail=UI.Text(button,entry.Detail,UDim2.new(1,-12,0,30),UDim2.fromOffset(6,146),13)
+			detail.TextColor3=Color3.fromHex(theme[3])
+		end
+		if entry.Guide then UI.TutorialGlow(button,true) end
+	end
+end
+
+function View.UpgradeCategories(body,entries,navigate)
+	local cards={}
+	for index,entry in entries do
+		cards[index]={Id=entry.Id,Target=index,Name="UpgradeCategory_"..entry.Id,Title=entry.Title,Icon=entry.Icon,Detail=entry.Detail}
+	end
+	View.Categories(body,"UpgradeCategories",cards,navigate)
+end
+
+function View.ItemCategories(body,navigate)
+	View.Categories(body,"ItemCategories",{
+		{Id="WateringCans",Name="ItemCategory_WateringCans",Title="Watering Cans",Icon="WateringCan"},
+		{Id="Food",Name="ItemCategory_Food",Title="Food",Icon="Bread"},
+		{Id="Clearing",Name="ItemCategory_Clearing",Title="Clearing Tools",Icon="FarmClearingTool",Variant="Machete"},
+	},navigate)
+end
 
 function View.StatIcon(parent,kind,size,position,color)
 	size=size or 34
@@ -491,50 +625,13 @@ function View.Shop(context,page)
 		return UI.Button(row,label,UDim2.fromScale(1,1),nil,function() context.Navigate(dest) end)
 	end
 	if not page then
-		local body=context.Body
-		local scrolling,thickness=body.ScrollingEnabled,body.ScrollBarThickness
-		body.ScrollingEnabled=false
-		body.ScrollBarThickness=0
-		local row=Instance.new("Frame")
-		row.Name="CropCategories"
-		row.Size=UDim2.new(1,-4,0,148)
-		row.BackgroundTransparency=1
-		row.Parent=body
-		row.Destroying:Once(function()
-			body.ScrollingEnabled=scrolling
-			body.ScrollBarThickness=thickness
-		end)
-		local layout=Instance.new("UIListLayout",row)
-		layout.FillDirection=Enum.FillDirection.Horizontal
-		layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
-		layout.SortOrder=Enum.SortOrder.LayoutOrder
-		layout.Padding=UDim.new(0,10)
-		for order,category in {"Grains","Bushes","Saplings"} do
-			local button=UI.Button(row,"",UDim2.new(1/3,-7,1,0),nil,function() context.Navigate(category) end)
-			button.Name=category
-			button.LayoutOrder=order
-			local sizeLimit=Instance.new("UISizeConstraint",button)
-			sizeLimit.MaxSize=Vector2.new(210,148)
-			button.BackgroundColor3=Color3.new(1,1,1)
-			local gradient=Instance.new("UIGradient",button)
-			gradient.Color=ColorSequence.new(Color3.fromHex("47665A"),Color3.fromHex("24383B"))
-			gradient.Rotation=90
-			local rim=Instance.new("UIStroke",button)
-			rim.Color=Color3.fromHex("78927D");rim.Transparency=.35
-			local art=UI.Preview(button,View.CategoryIcons[category])
-			art.Name=View.CategoryIcons[category]
-			art.AnchorPoint=Vector2.new(.5,0)
-			art.Position=UDim2.fromScale(.5,.04)
-			art.Size=UDim2.new(.85,0,.70,0)
-			local label=UI.Text(button,category=="Saplings" and "Trees" or category,UDim2.new(1,-8,0,32),UDim2.new(0,4,1,-37),16)
-			label.Font=Enum.Font.GothamBold
-			label.TextScaled=true
-			local limit=Instance.new("UITextSizeConstraint",label)
-			limit.MaxTextSize=16;limit.MinTextSize=10
-			if category=="Grains" then
-				UI.TutorialGlow(button,context.Player:GetAttribute("FarmTutorial")==Tutorial.Buy or context.Player:GetAttribute("LocalFarmBarleyGuide")==true)
-			end
-		end
+		local player=context.Player
+		View.Categories(context.Body,"CropCategories",{
+			{Id="Grains",Title="Grains",Icon=View.CategoryIcons.Grains,
+				Guide=player:GetAttribute("FarmTutorial")==Tutorial.Buy or player:GetAttribute("LocalFarmBarleyGuide")==true},
+			{Id="Bushes",Title="Bushes",Icon=View.CategoryIcons.Bushes},
+			{Id="Saplings",Title="Trees",Icon=View.CategoryIcons.Saplings},
+		},context.Navigate)
 		return
 	end
 	jump("‹ Buy",nil)
@@ -665,6 +762,76 @@ function View.Jingles(context)
 	end
 end
 
+function View.FarmersLocked(gui,close)
+	local shade=UI.Button(gui,"",UDim2.fromScale(1,1),nil,close)
+	shade.Name="FarmersLocked"
+	shade.Modal=true
+	shade.AutoButtonColor=false
+	shade.BackgroundColor3=Color3.new()
+	shade.BackgroundTransparency=.42
+	shade.ZIndex=30
+	local card=Instance.new("Frame",shade)
+	card.Name="Card"
+	card.AnchorPoint=Vector2.new(.5,.5)
+	card.Position=UDim2.fromScale(.5,.5)
+	card.Size=UDim2.new(.92,0,0,248)
+	card.BackgroundColor3=Color3.fromHex("263C35")
+	card.Active=true
+	card.ZIndex=31
+	Instance.new("UISizeConstraint",card).MaxSize=Vector2.new(390,248)
+	Instance.new("UICorner",card).CornerRadius=UDim.new(0,16)
+	local rim=Instance.new("UIStroke",card)
+	rim.Color=Color3.fromHex("91AB7D")
+	rim.Transparency=.3
+	local art=FarmerModel.Portrait(card,Farmers.Order[1])
+	art.Size=UDim2.fromOffset(94,86)
+	art.Position=UDim2.new(.5,-47,0,10)
+	local heading=UI.Text(card,"Hire your first farmer",UDim2.new(1,-24,0,31),UDim2.fromOffset(12,99),22)
+	heading.Font=Enum.Font.GothamBold
+	heading.TextColor3=Color3.fromHex("F4D397")
+	UI.Text(card,"Complete your first rebirth to hire farmers. They harvest and sell the crops you assign.",
+		UDim2.new(1,-40,0,54),UDim2.fromOffset(20,134),15)
+	local button=UI.Button(card,"Got it",UDim2.new(1,-36,0,44),UDim2.fromOffset(18,194),close)
+	button.Name="CloseFarmersLocked"
+	button.BackgroundColor3=Color3.fromHex("4C6D4C")
+	for _,element in card:GetDescendants() do
+		if element:IsA("GuiObject") then element.ZIndex=32 end
+	end
+	return shade
+end
+
+local function farmerPreference(body,slotCaption,player,send)
+	slotCaption.Size=UDim2.new(1,-62,1,0)
+	local preferencePanel=UI.Row(body,82)
+	preferencePanel.Name="FarmerPreferencePanel"
+	preferencePanel.Visible=false
+	UI.Text(preferencePanel,"Crop priority",UDim2.new(1,-16,0,26),UDim2.fromOffset(8,2),14)
+	local buttons={}
+	for index,entry in {{"FirstReady","First ready"},{"HighestValue","Highest value"}} do
+		local id=entry[1]
+		local button=UI.Button(preferencePanel,entry[2],UDim2.new(.5,-12,0,42),UDim2.new((index-1)*.5,index==1 and 8 or 4,0,34),function()
+			send("FarmFarmerPreference",id)
+		end)
+		button.Name=id.."Preference"
+		buttons[id]=button
+	end
+	local function refreshPreference()
+		local selected=player:GetAttribute("FarmerPreference") or "FirstReady"
+		for id,button in buttons do
+			button.BackgroundColor3=Color3.fromHex(selected==id and "416B49" or "4C5152")
+		end
+	end
+	refreshPreference()
+	local connection=player:GetAttributeChangedSignal("FarmerPreference"):Connect(refreshPreference)
+	preferencePanel.Destroying:Once(function() connection:Disconnect() end)
+	local cog=UI.Button(slotCaption.Parent,"⚙",UDim2.new(0,44,1,-8),UDim2.new(1,-50,0,4),function()
+		preferencePanel.Visible=not preferencePanel.Visible
+	end)
+	cog.Name="FarmerPreferenceCog"
+	cog.TextSize=22
+	cog.TextColor3=Color3.fromHex("F0D47D")
+end
+
 function View.Farmers(body,player,send,watch)
 	local salaryRefreshers={}
 	farmerSalaryRefresh=function()
@@ -705,41 +872,9 @@ function View.Farmers(body,player,send,watch)
 			task.wait(.25)
 		end
 	end)
-	if (player:GetAttribute("Rebirths") or 0)<1 then
-		caption("Rebirth once to unlock Farmers.",64)
-		return
-	end
 	local rank=player:GetAttribute("FarmerRank") or 0
 	local slotCaption=caption("",56)
-	slotCaption.Size=UDim2.new(1,-62,1,0)
-	local preferencePanel=UI.Row(body,82)
-	preferencePanel.Name="FarmerPreferencePanel"
-	preferencePanel.Visible=false
-	UI.Text(preferencePanel,"Farm preference · All farmers",UDim2.new(1,-16,0,26),UDim2.fromOffset(8,2),14)
-	local preferenceColor=Color3.fromHex("416B49")
-	local otherPreferenceColor=Color3.fromHex("4C5152")
-	local firstReady=UI.Button(preferencePanel,"First ready",UDim2.new(.5,-12,0,42),UDim2.new(0,8,0,34),function()
-		send("FarmFarmerPreference","FirstReady")
-	end)
-	firstReady.Name="FirstReadyPreference"
-	local highestValue=UI.Button(preferencePanel,"Highest value",UDim2.new(.5,-12,0,42),UDim2.new(.5,4,0,34),function()
-		send("FarmFarmerPreference","HighestValue")
-	end)
-	highestValue.Name="HighestValuePreference"
-	local function refreshPreference()
-		local selected=player:GetAttribute("FarmerPreference") or "HighestValue"
-		firstReady.BackgroundColor3=selected=="FirstReady" and preferenceColor or otherPreferenceColor
-		highestValue.BackgroundColor3=selected=="HighestValue" and preferenceColor or otherPreferenceColor
-	end
-	refreshPreference()
-	local preferenceChanged=player:GetAttributeChangedSignal("FarmerPreference"):Connect(refreshPreference)
-	preferencePanel.Destroying:Once(function() preferenceChanged:Disconnect() end)
-	local preferenceButton=UI.Button(slotCaption.Parent,"⚙",UDim2.new(0,44,1,-8),UDim2.new(1,-50,0,4),function()
-		preferencePanel.Visible=not preferencePanel.Visible
-	end)
-	preferenceButton.Name="FarmerPreferenceCog"
-	preferenceButton.TextSize=22
-	preferenceButton.TextColor3=Color3.fromHex("F0D47D")
+	if player:GetAttribute("AdminEnabled")==true then farmerPreference(body,slotCaption,player,send) end
 	local function refreshSlotCaption()
 		slotCaption.Text=(player:GetAttribute("FarmersHired") or 0).."/"..(rank+1).." farmer slots used\nStand on a crop to assign a farmer."
 	end
@@ -756,6 +891,7 @@ function View.Farmers(body,player,send,watch)
 		portrait.Position=UDim2.fromOffset(4,13)
 		local name=UI.Text(row,"",UDim2.new(.20,-4,1,0),UDim2.new(.12,2,0,0),12)
 		name.TextXAlignment=Enum.TextXAlignment.Left
+		name.Name="FarmerStats"
 		local fire=UI.Button(row,"Fire",UDim2.new(.14,-5,1,-12),UDim2.new(.32,0,0,6),function()
 			send("FarmFarmerFire",offer.Id)
 		end)
@@ -775,8 +911,8 @@ function View.Farmers(body,player,send,watch)
 			local hired=player:GetAttribute("FarmerOwned_"..offer.Id) or 0
 			local price=Farmers.HireCost(offer,hired,player:GetAttribute("FarmerDiscount_"..offer.Id) or 0)
 			local salary=Farmers.Salary(offer,player:GetAttribute("FarmerSalary_"..offer.Id) or 0)
-			local bags=1+(player:GetAttribute("FarmerBag_"..offer.Id) or 0)
-			name.Text=offer.Name.."\nSpeed "..offer.Speed.."\n"..bags.." harvest bag"..(bags==1 and "" or "s")
+			local bags=Farmers.BagSize(player:GetAttribute("FarmerBag_"..offer.Id),offer.Id)
+			name.Text=offer.Name.."\nSpeed "..offer.Speed.."\n"..View.FarmerBagCapacity(bags)
 			local count=player:GetAttribute("FarmersHired") or 0
 			local hasSlot=count<1+rank
 			local canHire=unlocked and hasSlot and player.leaderstats.Cash.Value>=price
@@ -801,6 +937,10 @@ function View.Farmers(body,player,send,watch)
 		end)
 		row.Destroying:Once(function() rebirthConnection:Disconnect() end)
 	end
+end
+
+function View.FarmerBagCapacity(harvests)
+	return "Bag holds "..harvests.." harvest"..(harvests==1 and "" or "s")
 end
 
 function View.HighlightUpgrade(button,affordable)

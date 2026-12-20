@@ -340,7 +340,9 @@ local function read(p)
 		end
 	end
 	if type(data) ~= "table" or data.LayoutVersion~=Plots.LayoutVersion then return newData() end
-	if not FarmerCropPriority.IsPreference(data.FarmerPreference) then data.FarmerPreference=FarmerCropPriority.DefaultPreference end
+	if p:GetAttribute("AdminEnabled")~=true or not FarmerCropPriority.IsPreference(data.FarmerPreference) then
+		data.FarmerPreference=FarmerCropPriority.DefaultPreference
+	end
 	data.OnboardingFlags=type(data.OnboardingFlags)=="table" and data.OnboardingFlags or {}
 	data.OnboardingStep=Rules.Integer(data.OnboardingStep,13) and data.OnboardingStep or 0
 	data.TutorialSkipped = data.TutorialSkipped == true
@@ -2009,7 +2011,8 @@ end
 
 function Farms.SetFarmerPreference(p,preference)
 	local runtime=active[p]
-	if not runtime or p:GetAttribute("ProfileReady")~=true or not Shop.Near(p,"FarmersShop")
+	if not runtime or p:GetAttribute("AdminEnabled")~=true or p:GetAttribute("ProfileReady")~=true
+		or runtime.Data.Rebirths<1 or not Shop.Near(p,"FarmersShop")
 		or not FarmerCropPriority.IsPreference(preference) then return end
 	local data=runtime.Data
 	if data.FarmerPreference==preference then return end

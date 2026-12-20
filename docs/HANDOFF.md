@@ -1,3 +1,11 @@
+## 20 December 2026 - Illustrated shops and second gate
+
+Buy, Items and Upgrades share illustrated category cards. The Upgrades ranks have larger pictures for the bags, Run, Endurance and Recovery. The Farmers stall shows a first-rebirth card before hiring unlocks and describes bag capacity in harvests. First ready is the default. Only admins can change crop priority. The gate picker stays open in range when a prompt hides or is replaced after purchase.
+
+Core and Farm checks passed on the generated build. The committed place passed the baked-market check. The existing locally edited place still reports the same entrance attachment Position error as its original copy. The local map and landmarks edits were preserved. Rojo did not deliver the changes to the open place, so the changed source scripts were synchronized directly in Studio.
+
+In a disposable Studio preview, desktop and Samsung Galaxy A06 landscape both purchased the second gate for exactly 5,000 Gems and showed the picker afterwards. Leaving the gate closed it. Phone simulation covered Items, Permanent Upgrades and the locked Farmers notice. It also verified the admin cog and server rejection of non-admin preference requests. The profile fixture was removed and Studio returned to Edit with the default viewport. Live saves and physical phones were outside the checks.
+
 ## 20 December 2026 - Super-boost silo drops and item details
 
 Each silo can spawn one Super-boost sweet at weight 3 out of 15.6. The server checks for Bag space before granting a sweet. Shop, Bag, rubbish bin and Sell cards look up Farm item details by ID.

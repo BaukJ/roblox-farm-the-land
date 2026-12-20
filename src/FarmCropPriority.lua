@@ -1,4 +1,4 @@
-local Priority={DefaultPreference="HighestValue"}
+local Priority={DefaultPreference="FirstReady"}
 
 function Priority.IsPreference(value)
 	return value=="FirstReady" or value=="HighestValue"
@@ -14,7 +14,7 @@ end
 -- Grain and tree tiers take precedence within their category. Compare the
 -- expected payouts of the remaining candidates in coins.
 function Priority.Select(ready,preference)
-	if preference=="FirstReady" then
+	if preference~="HighestValue" then
 		local selected
 		for _,candidate in ready do
 			if not selected or before(candidate,selected) then selected=candidate end

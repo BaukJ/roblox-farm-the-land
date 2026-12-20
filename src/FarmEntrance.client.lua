@@ -1,5 +1,6 @@
 local Players=game:GetService("Players")
 local PromptService=game:GetService("ProximityPromptService")
+local RunService=game:GetService("RunService")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("Mining")
 local Catalog=require(Shared.FarmCatalog)
 local Config=require(Shared.Config)
@@ -85,12 +86,15 @@ unlockMessage.Font=Enum.Font.GothamBold
 unlockMessage.TextWrapped=true
 unlockMessage.TextColor3=UI.Colors.Text
 unlockMessage.Visible=false
-local unlockPrice=UI.Text(panel,UI.GemText("5,000",false),UDim2.new(1,-40,0,30),UDim2.new(0,20,.54,0),20)
+local secondGatePrice=Config.FarmEntranceGate.SecondUnlockGemPrice
+local unlockPrice=UI.Text(panel,UI.GemText(Catalog.FormatCoins(secondGatePrice),false),UDim2.new(1,-40,0,30),UDim2.new(0,20,.54,0),20)
 unlockPrice.Name="SecondGateUnlockPrice"
 unlockPrice.Font=Enum.Font.GothamBold
 unlockPrice.TextColor3=UI.Colors.Gems
 unlockPrice.Visible=false
-local unlockButton=UI.Button(panel,"Unlock second gate",UDim2.new(1,-60,0,48),UDim2.new(0,30,.67,0),function() end)
+local unlockButton=UI.Button(panel,"Unlock second gate",UDim2.new(1,-60,0,48),UDim2.new(0,30,.67,0),function()
+	request:FireServer("FarmSecondGateUnlock")
+end)
 unlockButton.Name="UnlockSecondGate"
 unlockButton.Visible=false
 unlockButton.TextSize=17
@@ -171,11 +175,16 @@ local infoRenderedId
 local category="Grains"
 local targetSlot="First"
 local isOpen=false
+local promptPosition
+local promptRange
 local refresh
 
 local function setOpen(open)
 	isOpen=open
-	if not open then infoShade.Visible=false end
+	if not open then
+		infoShade.Visible=false
+		promptPosition=nil
+	end
 	gui.Enabled=open
 	shade.Visible=open
 	panel.Visible=open
@@ -622,12 +631,17 @@ close.Activated:Connect(function() setOpen(false) end)
 shade.Activated:Connect(function() setOpen(false) end)
 infoClose.Activated:Connect(function() infoShade.Visible=false end)
 infoShade.Activated:Connect(function() infoShade.Visible=false end)
-unlockButton.Activated:Connect(function() request:FireServer("FarmSecondGateUnlock") end)
-local function ownPrompt(prompt)
-	local post=prompt.Parent
-	local farm=post and post:FindFirstAncestorWhichIsA("Folder")
-	while farm and not farm.Name:match("^Farm %d+$") do farm=farm.Parent end
-	return farm and farm.Name==player:GetAttribute("FarmSlot")
+local function canUsePrompt(prompt)
+	local anchor=prompt.Parent
+	if not anchor then return false end
+	local post=anchor:IsA("Attachment") and anchor.Parent or anchor
+	local farm=post:FindFirstAncestorWhichIsA("Folder")
+	if not farm or farm.Name~=player:GetAttribute("FarmSlot") then return false end
+	if prompt.Name=="ConfigureSecondFarmGate" then
+		local unlocked=player:GetAttribute("FarmSecondGateUnlocked")==true
+		return unlocked and post.Parent.Name=="ActiveSecondCropGate" or not unlocked and post.Parent==farm
+	end
+	return post.Parent.Name=="ActiveCropGate" or not farm:FindFirstChild("ActiveCropGate")
 end
 local function updatePrompts()
 	local map=workspace:FindFirstChild(Config.WorldName)
@@ -636,12 +650,12 @@ local function updatePrompts()
 	for _,item in farms:GetDescendants() do
 		if item:IsA("ProximityPrompt") and (item.Name=="ConfigureFarmEntrance" or item.Name=="ConfigureSecondFarmGate") then
 			if item.Name=="ConfigureFarmEntrance" then item.ActionText="Configure" end
-			item.Enabled=ownPrompt(item)
+			item.Enabled=canUsePrompt(item)
 		end
 	end
 end
 PromptService.PromptTriggered:Connect(function(prompt,who)
-	if who~=player or not ownPrompt(prompt) then return end
+	if who~=player or isOpen or player:GetAttribute("LocalShopActive") or player:GetAttribute("LocalTutorialActive") then return end
 	if prompt.Name=="ConfigureSecondFarmGate" then
 		targetSlot="Second"
 	elseif prompt.Name=="ConfigureFarmEntrance" then
@@ -649,11 +663,21 @@ PromptService.PromptTriggered:Connect(function(prompt,who)
 	else
 		return
 	end
+	if not canUsePrompt(prompt) then return end
+	local anchor=prompt.Parent
+	promptPosition=anchor:IsA("Attachment") and anchor.WorldPosition or anchor.Position
+	promptRange=prompt.MaxActivationDistance+1
 	setOpen(true)
 end)
-PromptService.PromptHidden:Connect(function(prompt)
-	local targetName=targetSlot=="Second" and "ConfigureSecondFarmGate" or "ConfigureFarmEntrance"
-	if isOpen and prompt.Name==targetName and ownPrompt(prompt) then setOpen(false) end
+-- Focus changes and replacing a purchased gate can hide its old prompt in place.
+RunService.Heartbeat:Connect(function()
+	if not isOpen then return end
+	local character=player.Character
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health<=0 or (root.Position-promptPosition).Magnitude>promptRange then
+		setOpen(false)
+	end
 end)
 player:GetAttributeChangedSignal("FarmSlot"):Connect(updatePrompts)
 workspace.DescendantAdded:Connect(function(item)
@@ -672,7 +696,10 @@ for _,kind in {"Grains","Bushes","Saplings"} do
 end
 player:GetAttributeChangedSignal("FarmEntranceGate"):Connect(function() if isOpen then refresh() end end)
 player:GetAttributeChangedSignal("FarmSecondEntranceGate"):Connect(function() if isOpen then refresh() end end)
-player:GetAttributeChangedSignal("FarmSecondGateUnlocked"):Connect(function() if isOpen then refresh() end end)
+player:GetAttributeChangedSignal("FarmSecondGateUnlocked"):Connect(function()
+	updatePrompts()
+	if isOpen then refresh() end
+end)
 player:GetAttributeChangedSignal("FarmCandyCanesEarned"):Connect(function()
 	if not isOpen then return end
 	if snowProgressUpdater then snowProgressUpdater() end

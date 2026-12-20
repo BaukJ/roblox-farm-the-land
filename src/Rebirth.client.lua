@@ -539,7 +539,7 @@ render=function()
 			local rank=player:GetAttribute("Farmer"..kind.."_"..offer.Id) or 0
 			local cost=Farmers.UpgradeCost(offer,kind,rank)
 			local heading=kind=="Discount" and "Price reduction" or kind=="Salary" and "Salary reduction" or "Harvest bag"
-			local detail=kind=="Bag" and ("Size "..(rank+1).."/5") or (rank*5).."% reduction"
+			local detail=kind=="Bag" and FarmShop.FarmerBagCapacity(Farmers.BagSize(rank,offer.Id)) or (rank*5).."% reduction"
 			detail=detail..(cost and ("\n"..cost.." tokens") or "\nMaximum")
 			upgradeCard(grid,"Farmer"..kind,kind=="Bag" and "HarvestBag" or "◉",heading,detail,cost~=nil and balance>=cost,function()
 				Shared.ShopRequest:FireServer("FarmFarmerUpgrade",offer.Id,kind)
