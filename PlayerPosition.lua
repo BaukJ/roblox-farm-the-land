@@ -1,9 +1,20 @@
 local Config=require(game.ReplicatedStorage.Mining.Config)
 local Positions={}
 local states={}
+local ownedArea
+
+-- Games with interchangeable plots can persist positions in an owned area's frame.
+function Positions.SetOwnedArea(getArea)
+ ownedArea=getArea
+end
+
 local function finite(n) return typeof(n)=="number" and n==n and math.abs(n)<math.huge end
-function Positions.Valid(value)
+local function coordinates(value)
  if typeof(value)~="table" or not finite(value.X) or not finite(value.Y) or not finite(value.Z) then return end
+ return {X=value.X,Y=value.Y,Z=value.Z,Yaw=finite(value.Yaw) and value.Yaw%(2*math.pi) or 0}
+end
+function Positions.Valid(value)
+ value=coordinates(value);if not value then return end
  local b=Config.MapBounds
  local normal=value.X>=b.MinX and value.X<=b.MaxX and value.Y>=b.MinY and value.Y<=512 and value.Z>=b.MinZ and value.Z<=b.MaxZ
  local map=workspace:FindFirstChild("MiningValley");local forest=map and map:FindFirstChild("Halloween forest");local frame=forest and forest:GetAttribute("ForestFrame")
@@ -13,10 +24,19 @@ function Positions.Valid(value)
  local w=winterFrame and winterFrame:PointToObjectSpace(Vector3.new(value.X,value.Y,value.Z))
  local christmas=w and w.X>=(winter:GetAttribute('SeasonMinX') or -180)+2 and w.X<=(winter:GetAttribute('SeasonMaxX') or 180)-2 and w.Z>=8 and w.Z<=378 and w.Y>=-5 and w.Y<=100
  if not normal and not seasonal and not christmas then return end
- return {X=value.X,Y=value.Y,Z=value.Z,Yaw=finite(value.Yaw) and value.Yaw% (2*math.pi) or 0}
+ return value
 end
 function Positions.Load(player,value)
- local saved=Positions.Valid(value)
+ local saved
+ if ownedArea then
+  -- An old world-space position cannot prove which plot belonged to this player.
+  if typeof(value)=="table" then
+   local offset=coordinates(value.LocalOffset)
+   if offset then saved={LocalOffset=offset} end
+  end
+ else
+  saved=Positions.Valid(value)
+ end
  states[player]={Last=saved,Pending=saved,Ready=false,Spawned=false,Revision=0}
 end
 local function ground(player,position)
@@ -31,11 +51,24 @@ local function sample(player)
  if not root or not humanoid or humanoid.Health<=0 or player:GetAttribute("StudioFlying") or root.AssemblyLinearVelocity.Y< -20 then return end
  local p=root.Position;local look=root.CFrame.LookVector
  local value=Positions.Valid({X=p.X,Y=p.Y,Z=p.Z,Yaw=math.atan2(-look.X,-look.Z)})
+ if ownedArea then
+  local area,frame=ownedArea(player)
+  if not value or not area or not frame then return end
+  local _,_,floor=Positions.Resolve(player,value,humanoid,root)
+  if not floor or not floor:IsDescendantOf(area) then return end
+  local at=frame:PointToObjectSpace(p)
+  local facing=frame:VectorToObjectSpace(look)
+  return {LocalOffset={X=at.X,Y=at.Y,Z=at.Z,Yaw=math.atan2(-facing.X,-facing.Z)}}
+ end
  if value and Positions.Resolve(player,value,humanoid,root) then return value end
 end
 function Positions.Capture(player)
  local state=states[player];if not state then return end
- if state.Ready and player.Parent then state.Last=sample(player) or state.Last end
+ if state.Ready and player.Parent then
+  local current=sample(player)
+  if ownedArea or current then state.Last=current end
+ end
+ if state.Last and ownedArea then return {LocalOffset=table.clone(state.Last.LocalOffset)} end
  return state.Last and table.clone(state.Last) or nil
 end
 function Positions.Resolve(player,value,humanoid,root)
@@ -48,7 +81,7 @@ function Positions.Resolve(player,value,humanoid,root)
  for _,direction in {Vector3.new(1.2,0,0),Vector3.new(-1.2,0,0),Vector3.new(0,0,1.2),Vector3.new(0,0,-1.2)} do
   if workspace:Raycast(destination,direction,params) then return end
  end
- return destination,valid.Yaw
+ return destination,valid.Yaw,hit.Instance
 end
 function Positions.Restore(player,character,humanoid,root)
  local state=states[player];if not state then Positions.Load(player,nil);state=states[player] end
@@ -60,7 +93,18 @@ function Positions.Restore(player,character,humanoid,root)
  local revision=state.Revision
  local saved=state.Pending;state.Pending=nil
  local destination,yaw
- if saved then destination,yaw=Positions.Resolve(player,saved,humanoid,root) end
+ if saved and ownedArea then
+  local area,frame=ownedArea(player)
+  if area and frame then
+   local offset=saved.LocalOffset
+   local point=frame:PointToWorldSpace(Vector3.new(offset.X,offset.Y,offset.Z))
+   local look=(frame*CFrame.Angles(0,offset.Yaw,0)).LookVector
+   local resolved,angle,floor=Positions.Resolve(player,{X=point.X,Y=point.Y,Z=point.Z,Yaw=math.atan2(-look.X,-look.Z)},humanoid,root)
+   if floor and floor:IsDescendantOf(area) then destination,yaw=resolved,angle end
+  end
+ elseif saved then
+  destination,yaw=Positions.Resolve(player,saved,humanoid,root)
+ end
  if destination then
   local anchored=root.Anchored;root.Anchored=true
   if workspace.StreamingEnabled then pcall(player.RequestStreamAroundAsync,player,destination,3) end
@@ -81,6 +125,12 @@ end
 function Positions.Forget(player)
  local state=states[player]
  if state then state.Last=nil;state.Pending=nil;state.Ready=true;state.Revision+=1 end
+end
+function Positions.Finish(player)
+ local state=states[player]
+ if not state then return end
+ Positions.Capture(player)
+ state.Ready=false
 end
 function Positions.Cleanup(player) states[player]=nil end
 function Positions.Start()
