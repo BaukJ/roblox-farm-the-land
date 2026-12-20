@@ -760,11 +760,22 @@ panel(book,"TextLine","81704B",8,11,9,2,1)
 panel(book,"Bookmark","BE654A",16,0,4,8,1)
 local shortcutCaption=UI.Text(shortcut,"Tutorial",UDim2.new(1,0,0,18),UDim2.new(0,0,1,-21),13)
 shortcutCaption.Font=Enum.Font.GothamBold;shortcutCaption.TextColor3=Color3.fromHex("FFF0CE")
-UI.Responsive(shortcutGui,function(_,size)
-	-- The touch Run button occupies the old Tips slot above Jump.
-	shortcut.Position=Input.TouchEnabled and UDim2.new(1,-12,1,-104)
-		or UI.HUDLayout(size).WarehousePosition+UDim2.fromOffset(0,38)
+local boostTimer
+local function layoutTutorialShortcut()
+	local candyPosition=UI.HUDLayout(shortcutGui.AbsoluteSize).WarehousePosition
+	shortcut.Position=candyPosition+UDim2.fromOffset(0,38)
+	if boostTimer and boostTimer.Visible then
+		shortcut.Position=boostTimer.Position+UDim2.fromOffset(0,boostTimer.Size.Y.Offset+7)
+	end
 	if renderExpansion then renderExpansion() end
+end
+UI.Responsive(shortcutGui,layoutTutorialShortcut)
+task.spawn(function()
+	boostTimer=player.PlayerGui:WaitForChild("MiningHUD"):WaitForChild("SuperBoostTimer")
+	for _,property in {"Visible","Position","Size"} do
+		boostTimer:GetPropertyChangedSignal(property):Connect(layoutTutorialShortcut)
+	end
+	layoutTutorialShortcut()
 end)
 
 renderExpansion=function()
