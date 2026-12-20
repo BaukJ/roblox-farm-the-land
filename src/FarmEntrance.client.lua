@@ -691,13 +691,4 @@ UI.Responsive(gui,function(small,viewport)
 	infoTitle.TextSize=small and 16 or 19
 	infoSubtitle.TextSize=small and 12 or 14
 	infoCards.ScrollBarThickness=small and 5 or 6
-	if viewport.Y<340 then
-		current.Position=UDim2.fromOffset(16,126)
-		body.Position=UDim2.fromOffset(12,150)
-		body.Size=UDim2.new(1,-24,1,-160)
-	else
-		current.Position=UDim2.fromOffset(16,132)
-		body.Position=UDim2.fromOffset(12,100)
-		body.Size=UDim2.new(1,-24,1,-110)
-	end
 end)
