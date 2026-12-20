@@ -4,6 +4,8 @@ local farm={
  FarmMode=true,
  -- Coins on the village floor are worth this many coins each.
  FarmCoinScale=1,
+ CoinScatter={X=78,Z=78},
+ FarmSiloCoinAmount=20,
  -- At 100k earned, award one token; each additional 10% earned adds another.
  RebirthRules={
   Minimum=100000,StartTokens=1,IncomeMultiplier=1.1,TierGrowth=1.475,
@@ -330,6 +332,7 @@ for _,id in Config.FarmWateringOrder do
 	if id=="JadeLotusWateringCanUses" then break end
 end
 table.insert(spawnItems,"TenGems")
+table.insert(spawnItems,"CoinPile")
 table.insert(spawnItems,"SuperBoosts")
 table.insert(spawnItems,"MacheteUses")
 table.insert(spawnItems,"AxeUses")
@@ -337,6 +340,7 @@ local spawnWeights={
 	WateringCanUses=4,
 	LargeWateringCanUses=3,
 	TenGems=2,
+	CoinPile=4,
 	SuperBoosts=3,
 	MacheteUses=.5,
 	AxeUses=.1,

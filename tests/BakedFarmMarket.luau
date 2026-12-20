@@ -7,6 +7,14 @@ local santa=place:GetService("ServerStorage"):FindFirstChild("Santa and sleigh")
 assert(santa and santa:FindFirstChild("Santa Claus") and santa:FindFirstChild("Sleigh team"),"local builds include the seasonal Santa template")
 local extent=map:GetAttribute("WorldExtent") or map.Meadow.Size.X/2
 local groundTop=map.Meadow.CFrame.Position.Y+map.Meadow.Size.Y/2
+for _,ground in map:GetChildren() do
+	if ground.Name=="Meadow" or ground.Name=="Pasture" then
+		assert(ground:GetAttribute("FarmCoinFloor"),"Open grass supports village coin drops")
+	end
+end
+for _,part in map.Farms:GetDescendants() do
+	assert(not part:GetAttribute("FarmCoinFloor"),"Farm tiles and paths cannot receive village coin drops")
+end
 assert(extent>=384,"the ground and boundary include the five-tile margin and moved windmills")
 assert(#map.WorldBoundary:GetChildren()==4)
 for _,name in {"North","South","East","West"} do

@@ -1,3 +1,9 @@
+## 20 December 2026 - Village and silo coin drops
+
+Studio published version 707 before the coin changes. The subsequent local build scatters village coin drops across paving and open grass and excludes farm field tiles. Silos roll a 20-coin pile at weight 4, using three gold stacks for the world pickup. The reward goes straight to the wallet.
+
+Studio sampled 160 coin drops across grass and paving without a field placement. A disposable profile with a full Bag claimed a silo pile for exactly 20 coins and could not claim it again. The test fixture was removed and Studio returned to Edit. The coin changes have not been published.
+
 ## 20 December 2026 - Rejoin on the assigned farm
 
 Farm rejoin saves use an offset and facing relative to the player's own farm. The server captures the final point before giving up the slot and validates the destination against the newly assigned farm's floor. Locations outside the player's farm, older world coordinates and unsafe destinations fall back to CampSpawn.

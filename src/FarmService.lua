@@ -20,6 +20,7 @@ local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
 local CandyModel=require(Shared.CandyCaneModel)
 local SiloGem=require(script.Parent.FarmSiloGem)
+local CoinPile=require(script.Parent.FarmCoinPile)
 local ItemSpawnService=require(script.Parent.ItemSpawnService)
 local ClearingModel=require(Shared.FarmClearingToolModel)
 local Economy=require(script.Parent.Economy)
@@ -742,11 +743,13 @@ function Farms.Init(p)
 end
 
 local sweetName="Super-boost sweet"
+local siloCoinAmount=Config.FarmSiloCoinAmount
 
 function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
 		DisplayName=function(id)
+			if id=="CoinPile" then return "Pile of coins" end
 			local tool=cans[id] or clearingTools[id]
 			return tool and tool.Name or id=="SuperBoosts" and sweetName or id=="TenGems" and "10 Gems" or tostring(id)
 		end,
@@ -797,6 +800,8 @@ function Farms.StartItemSpawns(map)
 				end
 			elseif id=="TenGems" then
 				root=SiloGem.Build(model)
+			elseif id=="CoinPile" then
+				root=CoinPile.Build(model)
 			else
 				model:Destroy()
 				return nil
@@ -810,6 +815,11 @@ function Farms.StartItemSpawns(map)
 		Grant=function(p,id)
 			if not active[p] or p:GetAttribute("ProfileReady")~=true then return false end
 			if not Farms.TutorialAllows(p,"CollectSupply") then return false end
+			if id=="CoinPile" then
+				p.leaderstats.Cash.Value+=siloCoinAmount
+				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+				return true,"+◉ "..siloCoinAmount.." collected!"
+			end
 			if id=="TenGems" then
 				p:SetAttribute("Gems",(p:GetAttribute("Gems") or 0)+10)
 				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)

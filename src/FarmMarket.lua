@@ -503,6 +503,7 @@ function Market.Extend(map, plots, api)
 	local offset=(extent+octagonOuterRadius)/2
 	for _,ground in map:GetChildren() do
 		if ground:IsA("BasePart") and (ground.Name=="Meadow" or ground.Name=="Pasture") then
+			ground:SetAttribute("FarmCoinFloor",true)
 			local position=ground.CFrame.Position
 			if ground.Name=="Meadow" or math.abs(position.Z)>math.abs(position.X) then
 				local north=ground.Name=="Meadow"
@@ -721,7 +722,8 @@ function Market.Build(map, plots, bins, api)
 		{0,offset,2*extent,pastureWidth,"Meadow"}, {0,-offset,2*extent,pastureWidth,"Pasture"},
 		{offset,0,pastureWidth,2*octagonOuterRadius,"Pasture"}, {-offset,0,pastureWidth,2*octagonOuterRadius,"Pasture"},
 	} do
-		slab(map,ground[5],ground[3],ground[4],ground[1],-.12,ground[2],colors.Grass,E.Material.Grass)
+		local grass=slab(map,ground[5],ground[3],ground[4],ground[1],-.12,ground[2],colors.Grass,E.Material.Grass)
+		grass:SetAttribute("FarmCoinFloor",true)
 	end
 	aroundPit(map,"Market foundation",extent,extent,extent,floorY-.25,colors.Grass,E.Material.Grass)
 	Market.AddBoundary(map,api)
