@@ -9,6 +9,7 @@ local effects={}
 local rng=Random.new()
 local harvestShakes={}
 local shakeFolder
+local harvestCueVolume=.75
 
 local function clearShake(shake)
 	for _,piece in shake.Parts do
@@ -99,7 +100,7 @@ ground.FilterType=Enum.RaycastFilterType.Include
 ground.FilterDescendantsInstances={world}
 ground.RespectCanCollide=true
 
-local function soundAt(center,cue)
+local function soundAt(center,cue,volume)
 	local anchor=Instance.new("Part")
 	anchor.Name="Harvest audio"
 	anchor.Size=Vector3.one*.2
@@ -110,7 +111,8 @@ local function soundAt(center,cue)
 	anchor.CanTouch=false
 	anchor.CanQuery=false
 	anchor.Parent=workspace
-	Audio.Play(cue,anchor)
+	local sound=Audio.Play(cue,anchor)
+	if sound and volume then sound.Volume=volume end
 	Debris:AddItem(anchor,2)
 end
 
@@ -124,7 +126,7 @@ end)
 -- Harvested candy canes are released and topple over where they stood, then melt away.
 local toppling={}
 local function topple(center,parts,clearing,playSound)
-	if playSound~=false then soundAt(center,clearing and "FarmSwing" or "FarmCut") end
+	if playSound~=false then soundAt(center,clearing and "FarmSwing" or "FarmCut",not clearing and harvestCueVolume or nil) end
 	local groups={}
 	for _,spec in parts do
 		local frame,size,color,shape,group,pivot=table.unpack(spec)
@@ -268,7 +270,7 @@ shared:WaitForChild("FarmHarvestFX").OnClientEvent:Connect(function(center,parts
 		topple(center,parts,true,false)
 		return
 	end
-	soundAt(center,tree=="Gem" and "CoinPickup" or tree and "FarmFruitFall" or "FarmCut")
+	soundAt(center,tree=="Gem" and "CoinPickup" or tree and "FarmFruitFall" or "FarmCut",harvestCueVolume)
 	-- Grains disappear on their last harvest. Woody plants can finish their
 	-- shake using the supplied structure even when the server removes them.
 	if tree or not finalHarvest then shakePlant(center,model,structure,tree~=false) end
