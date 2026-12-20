@@ -785,7 +785,7 @@ function UI.LevelLock(gui,callback)
 end
 function UI.ShopTile(grid,name,icon,color,callback,variant)
  local row=UI.Button(grid,"",UDim2.new(),nil,callback);row.Name=name
- if icon~="Bag" then
+ if icon and icon~="Bag" then
   local preview=UI.Preview(row,icon,color,variant)
   preview.Size=icon=="Pickaxe" and UDim2.fromOffset(50,82) or UDim2.fromOffset(48,62)
   preview.Position=UDim2.fromOffset(2,10)
