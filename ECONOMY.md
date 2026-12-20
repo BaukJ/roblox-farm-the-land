@@ -158,7 +158,7 @@ The HUD shows Gems to the left of coins. Clicking Gems or attempting an unafford
 
 Watering cans, in shop order: Watering Can 1.5× for 1 minute, 20 uses; Large 1.6×, 2 minutes, 50 uses; Copper Bloom 1.6×, 4 minutes, 100; Frostglass 2×, 4 minutes, 150; Jade Lotus 2×, 5 minutes, 200; Emberforge 4×, 2 minutes, 250 (a deliberate burn-quick can that breaks the rising-multiplier rule); Lavender Mist 3×, 7 minutes, 300; Sunspire 4.5×, 6 minutes, 350; Stormcoil 6×, 7 minutes, 400; Aurora 10×, 10 minutes, 500. Uses rise in rounded steps and the seasonal Christmas can is unchanged.
 
-Each of the eight silo spawn points averages one item every hour and holds up to two. Each independently has a 50% chance to spawn one item at server startup. The equal-choice item list is the first five shop cans through Jade Lotus or a 10-Gem pickup; spawned cans carry 3–5 uses. This is a free, randomized supply source and Gem reward alongside the regular shop economy.
+Each of the eight silo spawn points averages one item every hour and holds up to two. Each independently has a 50% chance to spawn one item at server startup. The weighted pool includes the first five shop cans through Jade Lotus, a 10-Gem pickup, the Machete, the Axe and one Super-boost sweet. The sweet has weight 3 out of 15.6, or 19.23% per spawn. Spawned tools carry 3–5 uses. This is a free, randomized supply source and Gem reward alongside the regular shop economy.
 
 Pip the pedlar visits for the first 30 minutes of every hour. He trades one of the first five cans for a stack of one crop (5, 8, 10, 12 or 15) and sells a second, any can, at half the Gem price. The hour picks both offers, so every player sees the same. Coins on the village floor are worth 1.
 

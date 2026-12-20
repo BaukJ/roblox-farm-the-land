@@ -163,7 +163,7 @@ local function cropTile(grid,crop,kind,size,callback)
 	return tile
 end
 
-function View.InfoButton(tile,open)
+local function infoButton(tile,open)
 	local info=UI.Button(tile,"ⓘ",UDim2.fromOffset(32,30),UDim2.new(1,-36,0,4),open)
 	info.Name="CropInfo"
 	info.ZIndex=8
@@ -208,11 +208,8 @@ local function watchBonuses(object,player,crop,update)
 	update()
 end
 
-function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
-	local can=cans[equipmentKey]
-	local clearing=Config.FarmClearingTools[equipmentKey]
-	local sweet=equipmentKey=="SuperBoosts" and Config.SuperBoost
-	local food=equipmentKey=="Bread" and {
+local function foodDetails(equipmentKey)
+	return equipmentKey=="Bread" and {
 		Name="Bread",Icon="Bread",Stats={{"×","Energy recovery","1.5×","96C8A5"},{"#","Uses","1","B7CBDD"},{"s","Duration",duration(Config.Bread.Duration),"E8BA68"}},
 		Note="Eat bread for 1.5× energy recovery for one minute.",
 	} or equipmentKey=="EnergyDrinks" and {
@@ -222,6 +219,23 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 		Name="Cake",Icon="Cake",Stats={{"×","Energy recovery","2×","96C8A5"},{"#","Uses",tostring(Config.FarmCake.Uses),"B7CBDD"},{"s","Duration",duration(Config.FarmCake.Duration),"E8BA68"}},
 		Note="Eat cake for 2× energy recovery for five minutes.",
 	}
+end
+
+function View.BindItemInfo(tile,itemKey,open)
+	local crop=Catalog.Item(itemKey)
+	if crop then
+		return infoButton(tile,function() open(crop) end)
+	end
+	if cans[itemKey] or Config.FarmClearingTools[itemKey] or itemKey=="SuperBoosts" or foodDetails(itemKey) then
+		return infoButton(tile,function() open(nil,itemKey) end)
+	end
+end
+
+function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
+	local can=cans[equipmentKey]
+	local clearing=Config.FarmClearingTools[equipmentKey]
+	local sweet=equipmentKey=="SuperBoosts" and Config.SuperBoost
+	local food=foodDetails(equipmentKey)
 	local shade=Instance.new("TextButton")
 	shade.Name=upgrade and "CropUpgrades" or "CropDetails"
 	shade.Text=""
@@ -532,7 +546,7 @@ function View.Shop(context,page)
 		local lock=crop.UnlockPrice and cropLockBadge(row)
 		row.Name="Seed_"..crop.Id
 		local priceLabel=UI.Text(row,"",UDim2.new(1,-8,0,62),UDim2.fromOffset(4,73),14)
-		View.InfoButton(row,function() context.Info(crop) end)
+		View.BindItemInfo(row,"Seed:"..crop.Id,context.Info)
 		UI.TutorialGlow(row,(crop.Id=="Wheat" and context.Player:GetAttribute("FarmTutorial")==Tutorial.Buy)
 			or (crop.Id=="Barley" and context.Player:GetAttribute("LocalFarmBarleyGuide")==true))
 		local function updateRow()
@@ -642,7 +656,7 @@ function View.Jingles(context)
 		local price=UI.Text(tile,canes(offer.Price),UDim2.new(1,-8,0,22),UDim2.fromOffset(4,124),14)
 		price.Name="Price"
 		price.Font=Enum.Font.GothamBold
-		if not lights then View.InfoButton(tile,function() context.Info(crop,offer.Id) end) end
+		View.BindItemInfo(tile,offer.Id,context.Info)
 		context.Watch(function()
 			local affordable=(player:GetAttribute("CandyCanes") or 0)>=offer.Price
 			tile.BackgroundColor3=affordable and UI.Colors.Row or Color3.fromRGB(56,61,68)
@@ -901,6 +915,7 @@ function View.Sell(context,id)
 				total+=subtotal
 				local row=cropTile(grid,crop,"FarmProduce",78,function() context.Navigate(crop.Id) end)
 				row.Name="SellCrop_"..crop.Id
+				View.BindItemInfo(row,"Produce:"..crop.Id,context.Info)
 				UI.Text(row,crop.Produce.."\n"..each.." each\n"..n.."  •  "..coins(subtotal),UDim2.new(1,-8,0,70),UDim2.fromOffset(4,82),13)
 			end
 		end

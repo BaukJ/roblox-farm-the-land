@@ -18,6 +18,7 @@ local ReturnRules=require(Shared.FarmReturnRules)
 local Rules = require(Shared.Rules)
 local Codec = require(script.Parent.ProfileCodec)
 local CanModel=require(Shared.WateringCanModel)
+local CandyModel=require(Shared.CandyCaneModel)
 local SiloGem=require(script.Parent.FarmSiloGem)
 local ItemSpawnService=require(script.Parent.ItemSpawnService)
 local ClearingModel=require(Shared.FarmClearingToolModel)
@@ -738,12 +739,14 @@ function Farms.Init(p)
 	end
 end
 
+local sweetName="Super-boost sweet"
+
 function Farms.StartItemSpawns(map)
 	if not Config.Features.ItemSpawnPoints or itemSpawnService then return end
 	itemSpawnService=ItemSpawnService.new(Config.ItemSpawnPoints,{
 		DisplayName=function(id)
 			local tool=cans[id] or clearingTools[id]
-			return tool and tool.Name or id=="TenGems" and "10 Gems" or tostring(id)
+			return tool and tool.Name or id=="SuperBoosts" and sweetName or id=="TenGems" and "10 Gems" or tostring(id)
 		end,
 		CreateVisual=function(id,spawnFrame)
 			local model=Instance.new("Model")
@@ -779,6 +782,17 @@ function Farms.StartItemSpawns(map)
 				for _,part in model:GetChildren() do
 					if part:IsA("BasePart") then part.Anchored=false end
 				end
+			elseif id=="SuperBoosts" then
+				root=CandyModel.Sweet(model,CFrame.Angles(0,0,.35),2.4)
+				for _,part in model:GetChildren() do
+					if part~=root then
+						local weld=Instance.new("WeldConstraint")
+						weld.Part0=root
+						weld.Part1=part
+						weld.Parent=root
+						part.Anchored=false
+					end
+				end
 			elseif id=="TenGems" then
 				root=SiloGem.Build(model)
 			else
@@ -800,8 +814,13 @@ function Farms.StartItemSpawns(map)
 				return true,"You got 10 Gems."
 			end
 			local tool=cans[id] or clearingTools[id]
-			if not tool then return false end
+			if not tool and id~="SuperBoosts" then return false end
 			if space(p)<1 then return false,"Your Bag is full." end
+			if id=="SuperBoosts" then
+				p:SetAttribute(id,(p:GetAttribute(id) or 0)+1)
+				task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
+				return true,"You got a Super-boost sweet."
+			end
 			local uses=math.random(3,5)
 			p:SetAttribute(id,(p:GetAttribute(id) or 0)+uses)
 			task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)

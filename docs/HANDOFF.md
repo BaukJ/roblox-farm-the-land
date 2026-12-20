@@ -1,3 +1,9 @@
+## 20 December 2026 - Super-boost silo drops and item details
+
+Each silo can spawn one Super-boost sweet at weight 3 out of 15.6. The server checks for Bag space before granting a sweet. Shop, Bag, rubbish bin and Sell cards look up Farm item details by ID.
+
+Core tests and build passed. RunFarm passed the silo attachment check and stopped at the same baked entrance-post attachment Position error as the untouched place. Studio verified the sweet's floating model and claim prompt in an isolated floor test. The Bag details opened with desktop and iPhone 17 Pro simulated clicks, and Jingles opened the same panel on desktop. Live pickup and physical touch remain unverified. Studio was returned to Edit and the default viewport. The existing local world and landmark edits are outside the commits.
+
 ## 19 December 2026 - Upgrade categories and tutorial guidance
 
 The Upgrades stall opens to Upgrades and Permanent Upgrades. Each category explains what happens on rebirth, and the Second Bag is the only permanent upgrade. The guidebook shows the active lesson by itself until its reward or completion. Both optional lessons open after the basics. The blue tutorial glow points out Food, Bread, the bench and Eat Bread, and the Upgrades category, Run card and touch Run button.

@@ -1,5 +1,7 @@
 Changes to bring back to Mining Valley
 
+- Shared Shop cards pass their item ID to the configured Farm shop view so the Bag and rubbish bin use the same info screens as shop cards (src/core/Shop.client.lua). Coordinate with the FarmShopView BindItemInfo contract when updating Farm.
+
 - Only position the minecart release touch button while the drive action is bound. Calling the touch helper with an unbound action every frame flooded Studio output (`src/Minecart.client.lua`).
 
 - Optional `BootSpawnChance` per item spawn point, from 0 to 1. Omitted values preserve the existing startup behaviour. Regular arrival timers remain independent of the startup roll. Shared-core change in `ItemSpawnRules` and `ItemSpawnService`.

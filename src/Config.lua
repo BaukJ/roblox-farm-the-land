@@ -330,12 +330,14 @@ for _,id in Config.FarmWateringOrder do
 	if id=="JadeLotusWateringCanUses" then break end
 end
 table.insert(spawnItems,"TenGems")
+table.insert(spawnItems,"SuperBoosts")
 table.insert(spawnItems,"MacheteUses")
 table.insert(spawnItems,"AxeUses")
 local spawnWeights={
 	WateringCanUses=4,
 	LargeWateringCanUses=3,
 	TenGems=2,
+	SuperBoosts=3,
 	MacheteUses=.5,
 	AxeUses=.1,
 }
