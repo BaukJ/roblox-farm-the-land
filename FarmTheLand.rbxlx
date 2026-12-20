@@ -36853,18 +36853,7 @@ local function drawSharedBin()
  local contents=remotes:FindFirstChild(&apos;SharedBinContents&apos;)
  local rows={}
  if contents then for _,entry in contents:GetChildren() do local row=entry:GetAttributes();row.Key=entry.Name;if row.Bin==activeBin then table.insert(rows,row) end end end
- if not binPage then
-  UI.Button(stage,&apos;Place items in bin&apos;,UDim2.new(1,0,0,48),nil,function()
-   binPage=&apos;Bag&apos;;body.CanvasPosition=Vector2.zero;render()
-  end).Name=&apos;PlaceItems&apos;
-  UI.Button(stage,&apos;Take items out of bin&apos;,UDim2.new(1,0,0,48),UDim2.fromOffset(0,56),function()
-   binPage=&apos;Shared&apos;;body.CanvasPosition=Vector2.zero;render()
-  end).Name=&apos;TakeItems&apos;
-  local count=#rows
-  UI.Text(stage,count..(count==1 and &apos; item&apos; or &apos; items&apos;),UDim2.new(1,0,0,36),UDim2.fromOffset(0,112),15).Name=&apos;BinCount&apos;
-  return
- end
- local shared=binPage==&apos;Shared&apos;
+ local shared=binPage~=&apos;Bag&apos;
 	local hiddenCount=0
  if shared then
 		local accessible={}
@@ -36903,7 +36892,7 @@ local function drawSharedBin()
    if condition~=&apos;&apos; then caption..=&apos;\n&apos;..condition end
    local card=UI.ItemTile(grid,record.Key,caption,d.Icon,d.Color,function()
 			if shared and (Progression.PlayerLevel(player)&lt;d.Level or d.RebirthPrice and (player:GetAttribute(&apos;RebirthEarned&apos;) or 0)&lt;d.RebirthPrice) then return end
-    transferSelection={Key=record.Key,Source=binPage,Maximum=record.Count or 1,Name=d.Name};render()
+    transferSelection={Key=record.Key,Source=shared and &apos;Shared&apos; or &apos;Bag&apos;,Maximum=record.Count or 1,Name=d.Name};render()
    end,d.Spec)
    card.LayoutOrder=index
    if farmMode then FarmView.BindItemInfo(card,record.Type or record.Kind,showItemInfo) end
@@ -36914,9 +36903,9 @@ local function drawSharedBin()
    end
   end
  end
- UI.Button(footer,&apos;Back&apos;,UDim2.fromScale(1,1),nil,function()
-  binPage=nil;transferSelection=nil;body.CanvasPosition=Vector2.zero;render()
- end).Name=&apos;BinBack&apos;
+ UI.Button(footer,shared and &apos;Place items in bin&apos; or &apos;Back&apos;,UDim2.fromScale(1,1),nil,function()
+  binPage=shared and &apos;Bag&apos; or nil;transferSelection=nil;body.CanvasPosition=Vector2.zero;render()
+ end).Name=shared and &apos;PlaceItems&apos; or &apos;BinBack&apos;
  if not transferSelection then return end
  local choice=transferSelection;local depositing=choice.Source==&apos;Bag&apos;;local amount=choice.Maximum
  componentPopup=Instance.new(&apos;Frame&apos;);componentPopup.Name=&apos;BinTransferPopup&apos;;componentPopup.Size=UDim2.new(1,-32,0,204);componentPopup.AnchorPoint=Vector2.new(0,.5);componentPopup.Position=UDim2.new(0,16,.5,0);componentPopup.BackgroundTransparency=UI.ShopPanelTransparency;componentPopup.BackgroundColor3=UI.Colors.Panel;componentPopup.ZIndex=5;componentPopup.Parent=panel
@@ -37236,7 +37225,7 @@ render=function()
  panel.Position=UDim2.new(.5,0,.5,mode==&quot;Inventory&quot; and -47 or 0)
  panel.Visible=true
  local minerMenu=mode==&quot;Miners&quot; and not minerPage and not construction and Progression.PlayerLevel(player)&gt;=Config.MinersLevel
- footer.Visible=mode~=&quot;Farmers&quot; and not minerMenu and (mode~=&quot;SharedBin&quot; or binPage~=nil)
+ footer.Visible=mode~=&quot;Farmers&quot; and not minerMenu
   and (not farmMode or mode~=&quot;Items&quot; or itemPage~=nil)
   and (not farmMode or mode~=&quot;Pickaxes&quot; or shopPage~=nil)
   and (mode~=&quot;Temple&quot; or not upgradePages or upgradePage~=nil)

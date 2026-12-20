@@ -32,19 +32,21 @@ local function waitFor(name)
  error('Missing bin control: '..name)
 end
 local stage=waitFor('SharedBinStorage')
-local count=0
-for _,record in contents:GetChildren() do if record:GetAttribute('Bin')=='BinLeft' then count+=1 end end
-assert(stage.BinCount.Text==count..' items currently in bin' and stage.BinCount.TextFits)
-assert(stage.PlaceItems.TextFits and stage.TakeItems.TextFits and not stage:FindFirstChild('ItemGrid'))
+local place=waitFor('PlaceItems')
+assert(place.Text=='Place items in bin' and place.TextFits and not stage:FindFirstChild('TakeItems'))
+assert(place.AbsolutePosition.Y>=stage.Parent.AbsolutePosition.Y+stage.Parent.AbsoluteSize.Y,'Deposit button must sit below the list')
 assert(panel.ShopHeading.TextFits,'Bin heading clipped')
-print('Select Take items out of bin')
 local grid=waitFor('ItemGrid')
-assert(grid['900001'].LevelGate.Visible,'High level pickaxe must be locked')
+assert(grid:FindFirstChild('900002'),'Bin contents must appear on open')
+assert(not grid:FindFirstChild('900001') and stage.HiddenBinItems.TextFits,'High level pickaxe must be hidden')
 for _,text in grid:GetDescendants() do
  if text:IsA('TextLabel') and text.Visible and text.Name=='Caption' then assert(text.TextFits,'Bin caption clipped: '..text.Text) end
 end
-print('Select Back, then Place items in bin')
-waitFor('PlaceItems')
+print('Select Place items in bin')
+assert(waitFor('BinBack').Text=='Back')
 grid=waitFor('ItemGrid')
-assert(grid:FindFirstChild('Bread') and not grid:FindFirstChild('900001'),'Expected only Bag items')
-print('PASS native bin UI: landing count, separate lists, back, level overlay and caption fit',panel.AbsoluteSize)
+assert(grid:FindFirstChild('Bread') and not grid:FindFirstChild('900002'),'Expected only Bag items')
+print('Select Back')
+waitFor('PlaceItems')
+assert(waitFor('ItemGrid'):FindFirstChild('900002'),'Back must restore bin contents')
+print('PASS native bin UI: default contents, deposit footer, Back, level gate and caption fit',panel.AbsoluteSize)

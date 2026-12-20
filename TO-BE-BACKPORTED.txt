@@ -1,5 +1,7 @@
 Changes to bring back to Mining Valley
 
+- The shared rubbish bin opens to its contents. The footer opens the Bag with “Place items in bin”, and Back returns to the bin contents.
+
 - The shared quest journal can show a configured game's opt-in bonus page after the daily finale. The farm objectives, payout rules and UI are in FarmExtraQuest modules.
 
 - Shared PlayerPosition supports saving and restoring a position in an owned area's frame. The area policy is opt-in. Farm uses it to follow the player's assigned farm across different server slots.
