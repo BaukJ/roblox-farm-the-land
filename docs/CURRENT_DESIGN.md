@@ -507,7 +507,7 @@ The permanent farm action control has no label when the current tile cannot be h
 
 Each successful player harvest shows the amount and crop produce in the mining toast. Repeated harvests of the same crop add together until the toast disappears; harvesting a different crop starts a new count.
 
-Pressing a farm action flashes the control and briefly lights the target plot. Holding Plant, Harvest or Water continues to target eligible plots as the player moves. Crop changes, sounds and harvest amounts follow server confirmation.
+Pressing a farm action flashes the control and briefly lights the target plot or the crop’s full footprint. Holding Plant, Harvest or Water continues to target eligible plots as the player moves. Crop changes, sounds and harvest amounts follow server confirmation.
 
 The Plant action is only shown over an owned, empty plot. The HUD Rebirth shortcut fills a gold border clockwise as current-rebirth earnings approach the next token, then resets to an empty border when that token is earned and begins filling toward the following token. It shows the available token award beneath “Rebirth” using three significant figures.
 

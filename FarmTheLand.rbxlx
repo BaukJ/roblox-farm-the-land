@@ -33859,14 +33859,45 @@ local function currentFarmTargetId(action,character,tool)
   id=anchorId or id
   tile=anchor or tile
  end
- return id,tile:FindFirstChild(&quot;PlotSurface&quot;) or tile
+ local plantingCrop=action==plantAction and FarmCatalog.Plantable(tool:GetAttribute(&quot;FarmPlantable&quot;)) or nil
+ return id,tile,plantingCrop
 end
 local plotFlashTime=TweenInfo.new(.22,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
-local function showFarmIntent(part)
+local function pulseFootprint(anchor,id,plantingCrop)
+ local category=plantingCrop and plantingCrop.Category or anchor:GetAttribute(&quot;FarmCropCategory&quot;)
+ local size=plantingCrop and plantingCrop.Footprint
+ if not plantingCrop then size=anchor:GetAttribute(&quot;FarmFootprint&quot;) end
+ local footprint=FarmPlots.Footprint(id,category,size) or {id}
+ local farm=anchor.Parent
+ local pulse=Instance.new(&quot;Folder&quot;)
+ pulse.Name=&quot;FarmActionPulse&quot;
+ for _,plotId in footprint do
+  local tile=farm:FindFirstChild(&quot;Plot &quot;..plotId)
+  if not tile then continue end
+  local surface=tile:FindFirstChild(&quot;PlotSurface&quot;) or tile
+  local tint=Instance.new(&quot;Part&quot;)
+  tint.Name=tile.Name
+  tint.Anchored=true;tint.CanCollide=false;tint.CanTouch=false;tint.CanQuery=false;tint.CastShadow=false
+  tint.Material=Enum.Material.Neon;tint.Color=UI.Colors.Text;tint.Transparency=.68
+  tint.Size=Vector3.new(tile.Size.X,.025,tile.Size.Z)
+  local top=surface.Position.Y+surface.Size.Y/2+.05
+  tint.CFrame=tile.CFrame+Vector3.yAxis*(top-tile.Position.Y)
+  tint.Parent=pulse
+ end
+ pulse.Parent=anchor
+ for _,tint in pulse:GetChildren() do TweenService:Create(tint,plotFlashTime,{Transparency=1}):Play() end
+ Debris:AddItem(pulse,plotFlashTime.Time)
+end
+local function showFarmIntent(part,plantingCrop)
  local keyboard=Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  UI.FlashButton(keyboard and farmButton or ContextActionService:GetButton(&quot;MineOre&quot;))
  if not part or not part:IsDescendantOf(workspace) then return end
  -- A brief target cue acknowledges the action. Server FX show the result.
+ local plotId=part:GetAttribute(&quot;PlotId&quot;)
+ if plotId then
+  pulseFootprint(part,plotId,plantingCrop)
+  return
+ end
  local pulse=Instance.new(&quot;Highlight&quot;)
  pulse.Name=&quot;FarmActionPulse&quot;;pulse.Adornee=part;pulse.DepthMode=Enum.HighlightDepthMode.Occluded
  pulse.FillColor=UI.Colors.Text;pulse.OutlineColor=UI.Colors.Text
@@ -33877,9 +33908,10 @@ local function showFarmIntent(part)
 end
 local function sendHeldFarmTarget(queued)
  local now=os.clock()
- if queued.Part then
-  showFarmIntent(queued.Part)
-  queued.Part=nil
+ if queued.Target then
+  showFarmIntent(queued.Target,queued.Crop)
+  queued.Target=nil
+  queued.Crop=nil
  end
  queued.SentAt=now
  nextFarmAction=now+(repeatableFarmWork(selectedFarmAction) and .09 or .21)
@@ -33893,9 +33925,9 @@ local function beginFarmAction(action,input)
  clearFarmTargets()
  local character=player.Character
  local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
- local targetId,part=currentFarmTargetId(action,character,tool)
+ local targetId,part,crop=currentFarmTargetId(action,character,tool)
  if targetId~=nil then
-  local queued={Id=targetId,Part=part}
+  local queued={Id=targetId,Target=part,Crop=crop}
   queuedFarmTargets[targetId]=queued
   sendHeldFarmTarget(queued)
  end
@@ -33919,9 +33951,9 @@ local function useEquippedAction()
  if FarmPlots and isFarmAction(action) then
   local character=player.Character
   local tool=character and character:FindFirstChildOfClass(&quot;Tool&quot;)
-  local targetId,part=currentFarmTargetId(action,character,tool)
+  local targetId,part,crop=currentFarmTargetId(action,character,tool)
   if targetId~=nil then
-   showFarmIntent(part)
+   showFarmIntent(part,crop)
    remotes.ShopRequest:FireServer(action.Request,targetId)
   end
   return
@@ -34150,13 +34182,13 @@ RunService.RenderStepped:Connect(function()
     end
    end
    if selectedActionAvailable and #farmTargetQueue&lt;24 then
-    local plotId,part=currentFarmTargetId(selectedFarmAction,character,tool)
+    local plotId,part,crop=currentFarmTargetId(selectedFarmAction,character,tool)
     if plotId then
      local queued=queuedFarmTargets[plotId]
      if not queued then
       -- The input remote can reach the server before movement into this plot.
       local retryCrossing=selectedFarmAction==plantAction or selectedFarmAction==harvestAction
-      queued={Id=plotId,Part=part,RetryCrossing=retryCrossing}
+      queued={Id=plotId,Target=part,Crop=crop,RetryCrossing=retryCrossing}
       queuedFarmTargets[plotId]=queued
       table.insert(farmTargetQueue,queued)
      elseif queued.SentAt and not queued.RetryCrossing and now-queued.SentAt&gt;=.75

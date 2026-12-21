@@ -1,3 +1,9 @@
+## 21 December 2026 - Full crop action highlights
+
+The action pulse uses the same footprint as the planting rules. Plant uses the equipped crop, and Harvest, Water and Clear use the planted crop’s anchor, category and footprint size. Each highlighted tile follows its own surface height.
+
+Core, Farm and the place build passed. A disposable Studio client probe confirmed exactly 1, 4, 9 and 16 highlighted cells for Wheat, Blueberry, Pear and a 4×4 preview tree. The multi-tile cases were harvested from a corner away from the anchor. Each harvest paid once and the pulse cleared. The viewport was paused during these checks, so desktop and touch visuals remain pending. Studio returned to Edit and the fixture was removed.
+
 ## 21 December 2026 - Immediate farm action feedback
 
 The first action sends as soon as the player presses the control. Held movement still queues eligible nearby plots. The control flashes and the target plot pulses on the client. Crop changes, sounds and harvest amounts come from the server. Plant, Harvest and Water use their own burst budget with the existing sustained limit.
