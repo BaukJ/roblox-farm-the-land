@@ -90,7 +90,7 @@ function Extra.Sync(player,data)
 		local crop=deliveryCrop(quest)
 		local reward=rewardFor(data,quest)
 		local needsRoom=reward.Item~=nil and used>=capacity
-		table.insert(rows,{Id=quest.Id,Text=quest.Text,Target=quest.Target,Progress=now,
+		table.insert(rows,{Id=quest.Id,Text=Rules.Description(quest),Target=quest.Target,Progress=now,
 			Reward=reward,Delivery=crop~=nil,NeedsRoom=needsRoom,
 			Detail=quest.Kind=="FullBag" and now<quest.Target and ("Bag "..used.." / "..capacity) or nil})
 	end

@@ -1,3 +1,9 @@
+## 21 December 2026 - Extra Quest delivery wording
+
+New and existing crop deliveries show “Send X crop (taken from your bag when you claim)”. The ready button says Send.
+
+Core, Farm and the place build passed. Desktop and Galaxy A06 landscape previews showed the full line for Wheat and Dragon Amaranth. The desktop claim removed the produce and awarded the coins. Studio returned to Edit with the default viewport and the fixture removed.
+
 ## 21 December 2026 - Quest prize and journal navigation
 
 The daily finale announces “You've unlocked your prize!” Collecting keeps the journal open. The Extra quests button appears with a brief gold celebration in the top-left of the title bar. Daily quests uses the same button and screen position on the next page.

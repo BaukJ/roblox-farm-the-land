@@ -1536,7 +1536,7 @@ function Rules.Next(index,context,rows,previousKind)
 		FullBag={Text=&quot;Fill every space in your Bag&quot;,Target=1},
 		PlantTree=context.Trees and {Text=&quot;Plant a tree&quot;,Event=&quot;PlantTree&quot;,Target=1},
 		PlantBush=context.Bushes and {Text=&quot;Plant a bush&quot;,Event=&quot;PlantBush&quot;,Target=1},
-		Delivery=asked and quantity&gt;=1 and {Text=&quot;Give &quot;..quantity..&quot; &quot;..asked.Name,Target=quantity,Crop=asked.Id},
+		Delivery=asked and quantity&gt;=1 and {Text=&quot;Send &quot;..quantity..&quot; &quot;..asked.Name,Target=quantity,Crop=asked.Id},
 		HarvestGrains={Text=&quot;Harvest 100 grains&quot;,Event=&quot;HarvestGrains&quot;,Target=100},
 		PlantGrains={Text=&quot;Plant &quot;..(4+index)..&quot; grain crops&quot;,Event=&quot;PlantGrains&quot;,Target=4+index},
 		PlantVariety=context.Grains&gt;=2 and {Text=&quot;Plant &quot;..math.min(context.Grains,4)..&quot; different grains&quot;,
@@ -1564,6 +1564,13 @@ function Rules.Next(index,context,rows,previousKind)
 	quest.Progress=0
 	quest.Reward=reward(index,kind)
 	return quest
+end
+
+function Rules.Description(quest)
+	if quest.Kind~=&quot;Delivery&quot; then return quest.Text end
+	local description=quest.Text:gsub(&quot;^Give &quot;,&quot;Send &quot;)
+	if quest.Progress&gt;=quest.Target then return description end
+	return description..&quot; (taken from your bag when you claim)&quot;
 end
 
 function Rules.Record(row,event,amount,cropId)
@@ -1652,6 +1659,8 @@ function View.Build(card,claim)
 		local text=UI.Text(row,&quot;&quot;,UDim2.new(1,-144,0,34),UDim2.fromOffset(10,3),14)
 		text.TextXAlignment=Enum.TextXAlignment.Left
 		text.Font=Enum.Font.GothamBold
+		local textLimit=Instance.new(&quot;UITextSizeConstraint&quot;,text)
+		textLimit.MaxTextSize=14
 		local track=Instance.new(&quot;Frame&quot;,row)
 		track.Position=UDim2.fromOffset(10,41)
 		track.Size=UDim2.new(1,-144,0,17)
@@ -1686,12 +1695,13 @@ function View.Build(card,claim)
 			cell.Row.Visible=quest~=nil
 			if not quest then continue end
 			cell.Text.Text=quest.Text
+			cell.Text.TextScaled=quest.Delivery
 			cell.Fill.Size=UDim2.fromScale(math.min(1,quest.Progress/quest.Target),1)
 			cell.Progress.Text=quest.Detail or quest.Progress..&quot; / &quot;..quest.Target
 			local ready=questReady(quest)
 			local reward=quest.Reward.Coins and UI.GoldText(&quot;◉ &quot;..Catalog.FormatCoins(quest.Reward.Coins))
 				or quest.Reward.Gems and UI.GemText(quest.Reward.Gems,false,true) or quest.Reward.Name
-			local verb=quest.Delivery and &quot;Give • &quot; or &quot;Claim • &quot;
+			local verb=quest.Delivery and &quot;Send • &quot; or &quot;Claim • &quot;
 			cell.Button.Text=quest.Progress&gt;=quest.Target and quest.NeedsRoom and &quot;Make Bag space&quot; or (ready and verb or &quot;&quot;)..reward
 			cell.Button.Interactable=ready
 			cell.Button.AutoButtonColor=ready
@@ -16805,7 +16815,7 @@ function Extra.Sync(player,data)
 		local crop=deliveryCrop(quest)
 		local reward=rewardFor(data,quest)
 		local needsRoom=reward.Item~=nil and used&gt;=capacity
-		table.insert(rows,{Id=quest.Id,Text=quest.Text,Target=quest.Target,Progress=now,
+		table.insert(rows,{Id=quest.Id,Text=Rules.Description(quest),Target=quest.Target,Progress=now,
 			Reward=reward,Delivery=crop~=nil,NeedsRoom=needsRoom,
 			Detail=quest.Kind==&quot;FullBag&quot; and now&lt;quest.Target and (&quot;Bag &quot;..used..&quot; / &quot;..capacity) or nil})
 	end

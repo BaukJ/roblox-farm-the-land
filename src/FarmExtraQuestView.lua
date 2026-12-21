@@ -72,6 +72,8 @@ function View.Build(card,claim)
 		local text=UI.Text(row,"",UDim2.new(1,-144,0,34),UDim2.fromOffset(10,3),14)
 		text.TextXAlignment=Enum.TextXAlignment.Left
 		text.Font=Enum.Font.GothamBold
+		local textLimit=Instance.new("UITextSizeConstraint",text)
+		textLimit.MaxTextSize=14
 		local track=Instance.new("Frame",row)
 		track.Position=UDim2.fromOffset(10,41)
 		track.Size=UDim2.new(1,-144,0,17)
@@ -106,12 +108,13 @@ function View.Build(card,claim)
 			cell.Row.Visible=quest~=nil
 			if not quest then continue end
 			cell.Text.Text=quest.Text
+			cell.Text.TextScaled=quest.Delivery
 			cell.Fill.Size=UDim2.fromScale(math.min(1,quest.Progress/quest.Target),1)
 			cell.Progress.Text=quest.Detail or quest.Progress.." / "..quest.Target
 			local ready=questReady(quest)
 			local reward=quest.Reward.Coins and UI.GoldText("◉ "..Catalog.FormatCoins(quest.Reward.Coins))
 				or quest.Reward.Gems and UI.GemText(quest.Reward.Gems,false,true) or quest.Reward.Name
-			local verb=quest.Delivery and "Give • " or "Claim • "
+			local verb=quest.Delivery and "Send • " or "Claim • "
 			cell.Button.Text=quest.Progress>=quest.Target and quest.NeedsRoom and "Make Bag space" or (ready and verb or "")..reward
 			cell.Button.Interactable=ready
 			cell.Button.AutoButtonColor=ready

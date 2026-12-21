@@ -40,10 +40,15 @@ for _,row in state.Rows do
 	if row.Crop then delivery=row end
 end
 assert(delivery and delivery.Target==30)
+assert(rules.Description(delivery)=="Send 30 wheat (taken from your bag when you claim)")
+delivery.Text="Give 30 wheat"
 delivery.Reward={Gems=3}
 extra.Sync(p,data)
 for _,row in serde.decode("json",attrs.ExtraQuestJournal).Rows do
-	if row.Id==delivery.Id then assert(row.Reward.Coins==300 and not row.Reward.Gems,"Existing cards use the cash quote") end
+	if row.Id==delivery.Id then
+		assert(row.Reward.Coins==300 and not row.Reward.Gems,"Existing cards use the cash quote")
+		assert(row.Text=="Send 30 wheat (taken from your bag when you claim)","Existing cards use the updated delivery wording")
+	end
 end
 stock.Value=29;p.Used=29
 claim(delivery.Id)
@@ -119,6 +124,7 @@ local _,second=extra.CompleteNext(p,data)
 assert(first and second and nextDay.Rows[1].Progress==nextDay.Rows[1].Target)
 local adminDelivery=nextDay.Rows[2]
 assert(adminDelivery.Crop=="Wheat" and adminDelivery.Progress==adminDelivery.Target)
+assert(rules.Description(adminDelivery)=="Send 30 wheat","Admin-completed deliveries leave produce in the bag")
 assert(stock.Value==5 and attrs.Gems==balance and nextDay.Completed==0,"Admin completion moves no produce and grants no reward")
 claim(adminDelivery.Id)
 assert(stock.Value==5 and attrs.Gems==balance and p.leaderstats.Cash.Value==wallet+2*data.SellPrice*adminDelivery.Target and nextDay.Completed==1)

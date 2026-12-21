@@ -46,7 +46,7 @@ function Rules.Next(index,context,rows,previousKind)
 		FullBag={Text="Fill every space in your Bag",Target=1},
 		PlantTree=context.Trees and {Text="Plant a tree",Event="PlantTree",Target=1},
 		PlantBush=context.Bushes and {Text="Plant a bush",Event="PlantBush",Target=1},
-		Delivery=asked and quantity>=1 and {Text="Give "..quantity.." "..asked.Name,Target=quantity,Crop=asked.Id},
+		Delivery=asked and quantity>=1 and {Text="Send "..quantity.." "..asked.Name,Target=quantity,Crop=asked.Id},
 		HarvestGrains={Text="Harvest 100 grains",Event="HarvestGrains",Target=100},
 		PlantGrains={Text="Plant "..(4+index).." grain crops",Event="PlantGrains",Target=4+index},
 		PlantVariety=context.Grains>=2 and {Text="Plant "..math.min(context.Grains,4).." different grains",
@@ -74,6 +74,13 @@ function Rules.Next(index,context,rows,previousKind)
 	quest.Progress=0
 	quest.Reward=reward(index,kind)
 	return quest
+end
+
+function Rules.Description(quest)
+	if quest.Kind~="Delivery" then return quest.Text end
+	local description=quest.Text:gsub("^Give ","Send ")
+	if quest.Progress>=quest.Target then return description end
+	return description.." (taken from your bag when you claim)"
 end
 
 function Rules.Record(row,event,amount,cropId)
