@@ -49,7 +49,7 @@ function View.ShortcutIcon(entry)
 	return icon
 end
 
-function View.Build(card,claim,back)
+function View.Build(card,claim)
 	local panel=Instance.new("Frame")
 	panel.Name="ExtraQuestPage"
 	panel.Position=UDim2.fromOffset(16,54)
@@ -57,13 +57,10 @@ function View.Build(card,claim,back)
 	panel.BackgroundTransparency=1
 	panel.Visible=false
 	panel.Parent=card
-	local status=UI.Text(panel,"",UDim2.new(1,-115,0,38),nil,17)
+	local status=UI.Text(panel,"",UDim2.new(1,0,0,38),nil,17)
 	status.TextXAlignment=Enum.TextXAlignment.Left
 	status.Font=Enum.Font.GothamBold
 	status.TextColor3=mint
-	local daily=UI.Button(panel,"Daily quests",UDim2.fromOffset(108,38),UDim2.new(1,-108,0,0),back)
-	daily.Name="BackToDailyQuests"
-	daily.TextSize=13
 	local rows={}
 	for i=1,Rules.Slots do
 		local row=Instance.new("Frame",panel)

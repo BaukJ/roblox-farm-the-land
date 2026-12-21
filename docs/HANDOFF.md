@@ -1,3 +1,9 @@
+## 21 December 2026 - Quest prize and journal navigation
+
+The daily finale announces “You've unlocked your prize!” Collecting keeps the journal open. The Extra quests button appears with a brief gold celebration in the top-left of the title bar. Daily quests uses the same button and screen position on the next page.
+
+Core, Farm and the place build passed. Desktop and Galaxy A06 landscape previews claimed the daily prize and switched pages in both directions. A desktop preview with the optional gift celebration enabled verified that dismissing it left the journal open and revealed the animated button. The fixture was removed and Studio returned to Edit with the default viewport.
+
 ## 21 December 2026 - Food prices and Extra Quest rewards
 
 Food sells Energy Drinks for 200 Gems and Energy Fudge for 20. Fudge is also a prize on selected Extra Quests and a weight-3 silo pickup. All crop delivery cards pay twice the sale value of the batch. Current bonuses and legacy produce prices apply, and any wallet overflow is saved as coin credit.

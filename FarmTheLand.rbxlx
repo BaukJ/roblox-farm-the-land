@@ -1629,7 +1629,7 @@ function View.ShortcutIcon(entry)
 	return icon
 end
 
-function View.Build(card,claim,back)
+function View.Build(card,claim)
 	local panel=Instance.new(&quot;Frame&quot;)
 	panel.Name=&quot;ExtraQuestPage&quot;
 	panel.Position=UDim2.fromOffset(16,54)
@@ -1637,13 +1637,10 @@ function View.Build(card,claim,back)
 	panel.BackgroundTransparency=1
 	panel.Visible=false
 	panel.Parent=card
-	local status=UI.Text(panel,&quot;&quot;,UDim2.new(1,-115,0,38),nil,17)
+	local status=UI.Text(panel,&quot;&quot;,UDim2.new(1,0,0,38),nil,17)
 	status.TextXAlignment=Enum.TextXAlignment.Left
 	status.Font=Enum.Font.GothamBold
 	status.TextColor3=mint
-	local daily=UI.Button(panel,&quot;Daily quests&quot;,UDim2.fromOffset(108,38),UDim2.new(1,-108,0,0),back)
-	daily.Name=&quot;BackToDailyQuests&quot;
-	daily.TextSize=13
 	local rows={}
 	for i=1,Rules.Slots do
 		local row=Instance.new(&quot;Frame&quot;,panel)
@@ -27716,6 +27713,7 @@ local claim=UI.Button(card,&quot;Collect gift&quot;,UDim2.new(.45,-28,0,38),UDim
 local autoDay
 local opened=false
 local function setOpen(value)
+ if opened==value then return end
  opened=value;shade.Visible=value;player:SetAttribute(&quot;LocalDailyActive&quot;,value)
 end
 entry.Activated:Connect(function() selected=player:GetAttribute(&quot;DailyStage&quot;) or 1;setOpen(not opened) end)
@@ -27731,10 +27729,14 @@ local rewardXP=UI.Text(rewardCard,&quot;XP&quot;,rewardIcon.Size,rewardIcon.Posi
 local rewardGems=UI.Text(rewardCard,&quot;&quot;,rewardIcon.Size,rewardIcon.Position,32);rewardGems.Name=&quot;GemReward&quot;;rewardGems.Font=Enum.Font.GothamBold;rewardGems.ZIndex=12;rewardGems.Visible=false
 local rewardText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,120),UDim2.fromOffset(24,132),17);rewardText.Name=&quot;AwardedItems&quot;;rewardText.TextColor3=gold;rewardText.ZIndex=12
 local pendingText=UI.Text(rewardCard,&quot;&quot;,UDim2.new(1,-48,0,36),UDim2.fromOffset(24,252),12);pendingText.Name=&quot;PendingSupplies&quot;;pendingText.ZIndex=12
-local rewardClose=UI.Button(rewardCard,&quot;Wonderful!&quot;,UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),function()
- rewardShade.Visible=false;player:SetAttribute(&quot;LocalGiftActive&quot;,false)
-end);rewardClose.Name=&quot;CloseGift&quot;;rewardClose.ZIndex=12;rewardClose.BackgroundColor3=Color3.fromRGB(197,154,72)
+local function closeGift()
+ rewardShade.Visible=false
+ player:SetAttribute(&quot;LocalGiftActive&quot;,false)
+ player:SetAttribute(&quot;LocalQuestGiftActive&quot;,false)
+end
+local rewardClose=UI.Button(rewardCard,&quot;Wonderful!&quot;,UDim2.new(1,-48,0,42),UDim2.fromOffset(24,298),closeGift);rewardClose.Name=&quot;CloseGift&quot;;rewardClose.ZIndex=12;rewardClose.BackgroundColor3=Color3.fromRGB(197,154,72)
 local function showGift(reward,quest)
+ player:SetAttribute(&quot;LocalQuestGiftActive&quot;,quest)
  player:SetAttribute(&quot;LocalGiftActive&quot;,true);setOpen(false)
  if not quest then autoDay=player:GetAttribute(&quot;DailyCalendarDay&quot;) end
  rewardTitle.Text=quest and (reward.Kind==&quot;Gems&quot; and &quot;YOUR PILE OF GEMS!&quot; or &quot;YOUR QUEST CHEST!&quot;) or &quot;YOUR GIFT IS HERE!&quot;
@@ -27797,7 +27799,7 @@ local function update()
  local today=player:GetAttribute(&quot;DailyCalendarDay&quot;)
  if ready and not blocked and autoDay~=today then selected=stage;autoDay=today;setOpen(true) end
  if not blocked and player:GetAttribute(&quot;DailyTipTriggered&quot;)==true and player:GetAttribute(&quot;DailyTipSeen&quot;)~=true and not introOpened then introOpened=true;selected=stage;setOpen(true) end
- if not player:GetAttribute(&quot;ProfileReady&quot;) then introOpened=false;autoDay=nil;setOpen(false);rewardShade.Visible=false;player:SetAttribute(&quot;LocalGiftActive&quot;,false) end
+ if not player:GetAttribute(&quot;ProfileReady&quot;) then introOpened=false;autoDay=nil;setOpen(false);closeGift() end
  countdown.Text=(ready or claimed) and &quot;✓&quot; or time
  entry.BackgroundColor3=ready and Color3.fromRGB(110,88,42) or Color3.fromRGB(49,69,66)
  status.Text=claimed and &quot;Today&apos;s gift collected. See you tomorrow!&quot; or ready and &quot;Your five-minute gift is ready!&quot; or &quot;Play for &quot;..time..&quot; more today&quot;
@@ -27845,7 +27847,7 @@ UI.Responsive(gui,function(_,viewport)
 end)
 for _,name in {&quot;ProfileReady&quot;,&quot;DailyStage&quot;,&quot;DailySeconds&quot;,&quot;DailyClaimed&quot;,&quot;DailyReady&quot;,&quot;DailyCalendarDay&quot;,&quot;DailyTipTriggered&quot;,&quot;DailyTipSeen&quot;,&quot;LocalQuestActive&quot;,&quot;LocalShopActive&quot;,&quot;LocalMerchantActive&quot;,&quot;LocalGiftActive&quot;,&quot;LocalLevelActive&quot;,&quot;LocalTutorialActive&quot;,&quot;LocalSettingsActive&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
 local elapsed=0
-player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(function() introOpened=false;autoDay=nil;selected=nil;setOpen(false);rewardShade.Visible=false;player:SetAttribute(&quot;LocalGiftActive&quot;,false) end)
+player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(function() introOpened=false;autoDay=nil;selected=nil;setOpen(false);closeGift() end)
 RunService.Heartbeat:Connect(function(dt) elapsed+=dt;if elapsed&gt;=.1 then elapsed=0;update() end end)
 update()
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Debug</string><ProtectedString name="Source">local player=game.Players.LocalPlayer
@@ -34830,6 +34832,7 @@ local prize=pile and &quot;pile of Gems&quot; or &quot;chest&quot;
 local Rules=require(mining.QuestRules)
 local Run=game:GetService(&quot;RunService&quot;)
 local Tween=game:GetService(&quot;TweenService&quot;)
+local Debris=game:GetService(&quot;Debris&quot;)
 local gold=Color3.fromRGB(238,201,126)
 local green=Color3.fromRGB(49,69,66)
 local gui=Instance.new(&quot;ScreenGui&quot;);gui.Name=&quot;DailyQuests&quot;;gui.DisplayOrder=104;gui.IgnoreGuiInset=true;gui.ResetOnSpawn=false;gui.Parent=player:WaitForChild(&quot;PlayerGui&quot;)
@@ -34839,14 +34842,19 @@ local extraJournal
 local extraEncoded
 local extraDecodedDay
 local extraPanel,renderExtra
+local pageButton,pageScale,pageGlow
+local revealExtra=false
 local viewport=Vector2.new(800,600)
 local function sizeCard(card)
+ if viewport.X&lt;100 or viewport.Y&lt;100 then return end
  local narrow=viewport.X&lt;600
  local width=narrow and 380 or 760
- local height=extraPage and 410 or narrow and 630 or 600
- card.Size=UDim2.fromOffset(width,height)
+ local height=narrow and 630 or 600
+ -- Both journal pages share a frame, so switching tabs keeps the header in place.
+ local fit=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/(Extra and 410 or height))
+ card.Size=UDim2.fromOffset(width,Extra and math.min(height,(viewport.Y-30)/fit) or height)
  local scale=card:FindFirstChildOfClass(&quot;UIScale&quot;) or Instance.new(&quot;UIScale&quot;,card)
- scale.Scale=math.min(1,(viewport.X-24)/width,(viewport.Y-30)/height)
+ scale.Scale=fit
 end
 local entry=UI.Button(gui,&quot;&quot;,UDim2.fromOffset(60,46),nil,function()end);entry.Name=&quot;OpenQuests&quot;;entry.AnchorPoint=Vector2.new(1,0);entry.BackgroundColor3=green
 local attentionScale=Instance.new(&quot;UIScale&quot;);attentionScale.Name=&quot;AttentionScale&quot;;attentionScale.Parent=entry
@@ -34873,7 +34881,7 @@ local stroke=Instance.new(&quot;UIStroke&quot;,entry);stroke.Color=gold;stroke.T
 local shade=Instance.new(&quot;TextButton&quot;);shade.Name=&quot;Backdrop&quot;;shade.Size=UDim2.fromScale(1,1);shade.Text=&quot;&quot;;shade.Modal=true;shade.BackgroundColor3=Color3.new(0,0,0);shade.BackgroundTransparency=.35;shade.Visible=false;shade.Parent=gui
 local card=Instance.new(&quot;Frame&quot;);card.Name=&quot;QuestCard&quot;;card.AnchorPoint=Vector2.new(.5,.5);card.Position=UDim2.fromScale(.5,.5);card.Size=UDim2.fromOffset(760,600);card.BackgroundColor3=Color3.fromRGB(26,43,48);card.BorderSizePixel=0;card.Parent=shade
 Instance.new(&quot;UICorner&quot;,card).CornerRadius=UDim.new(0,18)
-local title=UI.Text(card,&quot;DAILY QUESTS&quot;,UDim2.new(1,-80,0,30),UDim2.fromOffset(20,14),22);title.Font=Enum.Font.GothamBold;title.TextColor3=gold
+local title=UI.Text(card,&quot;DAILY QUESTS&quot;,UDim2.new(1,-124,0,32),UDim2.fromOffset(62,12),22);title.Name=&quot;QuestTitle&quot;;title.Font=Enum.Font.GothamBold;title.TextColor3=gold
 local scroll=Instance.new(&quot;ScrollingFrame&quot;);scroll.Name=&quot;QuestList&quot;;scroll.Size=UDim2.new(1,-32,1,-172);scroll.Position=UDim2.fromOffset(16,58);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=5;scroll.ScrollingDirection=Enum.ScrollingDirection.Y;scroll.AutomaticCanvasSize=Enum.AutomaticSize.Y;scroll.CanvasSize=UDim2.new();scroll.Parent=card
 local layout=Instance.new(&quot;UIListLayout&quot;,scroll);layout.Padding=UDim.new(0,8);layout.SortOrder=Enum.SortOrder.LayoutOrder
 local cells={}
@@ -34890,18 +34898,47 @@ for i=1,10 do
 end
 local chestIcon=UI.Preview(card,pile and &quot;GemPile&quot; or &quot;GoldChest&quot;);chestIcon.Name=&quot;QuestChest&quot;;chestIcon.Size=UDim2.fromOffset(65,60);chestIcon.Position=UDim2.new(0,14,1,-103)
 local chestText=UI.Text(card,&quot;&quot;,UDim2.new(1,-246,0,58),UDim2.new(0,86,1,-102),20);chestText.Name=&quot;ChestStatus&quot;;chestText.TextWrapped=true;chestText.TextXAlignment=Enum.TextXAlignment.Left;chestText.TextColor3=gold
-local dailyFinaleClaimed=false
 local chest=UI.Button(card,&quot;&quot;,UDim2.fromOffset(146,46),UDim2.new(1,-162,1,-100),function()
- if Extra and dailyFinaleClaimed then
-  if extraJournal then extraPage=true;sizeCard(card)
-  else mining.GameRequest:FireServer(&quot;StartExtraQuests&quot;,displayedDay) end
- else mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,&quot;Chest&quot;,displayedDay) end
+ mining.GameRequest:FireServer(&quot;ClaimQuest&quot;,&quot;Chest&quot;,displayedDay)
 end);chest.Name=&quot;ClaimChest&quot;;chest.TextSize=14
 local reset=UI.Text(card,&quot;&quot;,UDim2.new(1,-32,0,28),UDim2.new(0,16,1,-38),20);reset.Name=&quot;NewQuestsIn&quot;;reset.TextColor3=Color3.fromRGB(191,210,207)
 if Extra then
  extraPanel,renderExtra=Extra.Build(card,function(id)
   if extraJournal then mining.GameRequest:FireServer(&quot;ClaimExtraQuest&quot;,id,extraJournal.Day) end
- end,function()extraPage=false;sizeCard(card)end)
+ end)
+ pageButton=UI.Button(card,&quot;Extra quests&quot;,UDim2.fromOffset(112,38),UDim2.fromOffset(72,28),function()
+  if extraPage or extraJournal then extraPage=not extraPage
+  else mining.GameRequest:FireServer(&quot;StartExtraQuests&quot;,displayedDay) end
+ end)
+ pageButton.Name=&quot;OpenExtraQuests&quot;;pageButton.AnchorPoint=Vector2.new(.5,.5);pageButton.TextSize=13
+ pageButton.BackgroundColor3=extraGreen;pageButton.Visible=false
+ pageScale=Instance.new(&quot;UIScale&quot;,pageButton)
+ pageGlow=Instance.new(&quot;UIStroke&quot;,pageButton)
+ pageGlow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;pageGlow.Color=gold;pageGlow.Thickness=2;pageGlow.Transparency=1
+end
+local function questCue()
+ local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.4
+ sound.Parent=gui;sound:Play();Debris:AddItem(sound,3)
+end
+local function celebrateExtra()
+ pageScale.Scale=.78
+ Tween:Create(pageScale,TweenInfo.new(.43,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+ pageGlow.Transparency=0
+ Tween:Create(pageGlow,TweenInfo.new(1.25,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Transparency=1}):Play()
+ for i=1,8 do
+  local angle=i*math.pi/4
+  local sparkle=Instance.new(&quot;Frame&quot;)
+  sparkle.Name=&quot;ExtraQuestSparkle&quot;;sparkle.Size=UDim2.fromOffset(5,5);sparkle.AnchorPoint=Vector2.new(.5,.5)
+  sparkle.Position=UDim2.fromOffset(72,28);sparkle.Rotation=45;sparkle.BorderSizePixel=0
+  sparkle.BackgroundColor3=i%2==0 and gold or Color3.fromRGB(255,231,174)
+  sparkle.ZIndex=pageButton.ZIndex+1;sparkle.Parent=card
+  Tween:Create(sparkle,TweenInfo.new(.66,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{
+   Position=UDim2.fromOffset(72+math.cos(angle)*70,28+math.sin(angle)*24),
+   BackgroundTransparency=1,Rotation=135,
+  }):Play()
+  Debris:AddItem(sparkle,.7)
+ end
+ questCue()
 end
 local toast=UI.Text(gui,&quot;&quot;,UDim2.fromOffset(340,38),UDim2.new(.5,0,0,55),15);toast.Name=&quot;QuestComplete&quot;;toast.AnchorPoint=Vector2.new(.5,0);toast.BackgroundColor3=Color3.fromRGB(92,72,35);toast.BackgroundTransparency=.05;toast.TextColor3=gold;toast.Font=Enum.Font.GothamBold;toast.Visible=false;Instance.new(&quot;UICorner&quot;,toast).CornerRadius=UDim.new(0,8)
 local function setOpen(value)
@@ -34911,21 +34948,21 @@ local function setOpen(value)
  else player:SetAttribute(&quot;LocalDailyActive&quot;,false);player:SetAttribute(&quot;LocalQuestActive&quot;,false) end
 end
 entry.Activated:Connect(function()
- if not opened then extraPage=extraJournal~=nil;sizeCard(card) end
+ if not opened then extraPage=extraJournal~=nil end
  setOpen(not opened)
 end)
 player:GetAttributeChangedSignal(&quot;GameplayResetVersion&quot;):Connect(function() setOpen(false) end)
 local close=UI.Button(card,&quot;×&quot;,UDim2.fromOffset(48,48),UDim2.new(1,-56,0,4),function()setOpen(false)end);close.Name=&quot;Close&quot;;close.TextSize=32
-UI.DismissOutside(card,function()setOpen(false)end)
-local lastDay;local lastReady;local lastChestReady=false;local toastUntil=0
+UI.DismissOutside(card,function() if not player:GetAttribute(&quot;LocalQuestGiftActive&quot;) then setOpen(false) end end)
+local lastDay;local lastReady;local lastChestReady=false;local lastFinaleClaimed=false;local toastUntil=0
 local function update()
  local state=Rules.Decode(player:GetAttribute(&quot;DailyQuests&quot;))
- local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or player:GetAttribute(&quot;LocalGiftActive&quot;) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) and not opened
+ local giftActive=player:GetAttribute(&quot;LocalGiftActive&quot;)
+ local blocked=player:GetAttribute(&quot;LocalShopActive&quot;) or player:GetAttribute(&quot;LocalMerchantActive&quot;) or giftActive and not (opened and player:GetAttribute(&quot;LocalQuestGiftActive&quot;)) or player:GetAttribute(&quot;LocalLevelActive&quot;) or player:GetAttribute(&quot;LocalTutorialActive&quot;) or player:GetAttribute(&quot;LocalSettingsActive&quot;) or player:GetAttribute(&quot;LocalDailyActive&quot;) and not opened
  entry.Visible=player:GetAttribute(&quot;ProfileReady&quot;)==true and state~=nil and not blocked
  if blocked or not state or not player:GetAttribute(&quot;ProfileReady&quot;) then setOpen(false) end
  if not state then badge.Visible=false;attention(false);return end
  displayedDay=state.Day
- dailyFinaleClaimed=state.Chest
  if Extra then
   local encoded=player:GetAttribute(&quot;ExtraQuestJournal&quot;)
   if encoded~=extraEncoded or extraDecodedDay~=displayedDay then
@@ -34934,10 +34971,10 @@ local function update()
    local started=extraJournal~=nil
    local ok,journal=pcall(function()return encoded and game:GetService(&quot;HttpService&quot;):JSONDecode(encoded)end)
    extraJournal=ok and journal and journal.Day==displayedDay and journal or nil
-   if not started and extraJournal and opened then extraPage=true;sizeCard(card) end
+   if not started and extraJournal and opened then extraPage=true end
   end
   if extraJournal and extraJournal.Day~=displayedDay then extraJournal=nil end
-  if extraPage and not extraJournal then extraPage=false;sizeCard(card) end
+  if extraPage and not extraJournal then extraPage=false end
   extraPanel.Visible=extraPage
   scroll.Visible=not extraPage
   chestIcon.Visible=not extraPage
@@ -34945,6 +34982,17 @@ local function update()
   chest.Visible=not extraPage
   reset.Visible=not extraPage
   title.Text=extraPage and &quot;EXTRA QUESTS&quot; or &quot;DAILY QUESTS&quot;
+  pageButton.Visible=extraPage or state.Chest==true
+  pageButton.Name=extraPage and &quot;BackToDailyQuests&quot; or &quot;OpenExtraQuests&quot;
+  pageButton.Text=extraPage and &quot;Daily quests&quot; or &quot;Extra quests&quot;
+  title.Position=UDim2.fromOffset(pageButton.Visible and 138 or 62,12)
+  title.Size=UDim2.new(1,pageButton.Visible and (viewport.X&lt;600 and -198 or -276) or -124,0,32)
+  if lastDay~=state.Day then revealExtra=false
+  elseif state.Chest and not lastFinaleClaimed then revealExtra=true end
+  if revealExtra and opened and not extraPage and not giftActive and pageButton.Visible then
+   revealExtra=false
+   celebrateExtra()
+  end
   extraIcon.Visible=extraJournal~=nil
   paper.Visible=extraJournal==nil
   if extraPage then renderExtra(extraJournal) end
@@ -34968,10 +35016,10 @@ local function update()
  local shortcutReady=extraJournal and Extra.ReadyCount(extraJournal) or (chestReady and 1 or ready)
  attention(entry.Visible and not opened and shortcutReady&gt;0)
  if lastDay==state.Day and lastReady and (ready&gt;lastReady or chestReady and not lastChestReady) and not blocked then
-  toast.Text=chestReady and (pile and &quot;Your pile of Gems is unlocked!&quot; or &quot;Your quest chest is unlocked!&quot;) or ready..(ready==1 and &quot; quest ready to collect!&quot; or &quot; quests ready to collect!&quot;);toastUntil=os.clock()+4
-  local sound=Instance.new(&quot;Sound&quot;);sound.SoundId=&quot;rbxasset://sounds/volume_slider.ogg&quot;;sound.Volume=.4;sound.Parent=gui;sound:Play();game:GetService(&quot;Debris&quot;):AddItem(sound,3)
+  toast.Text=chestReady and &quot;You&apos;ve unlocked your prize!&quot; or ready..(ready==1 and &quot; quest ready to collect!&quot; or &quot; quests ready to collect!&quot;);toastUntil=os.clock()+4
+  questCue()
  end
- lastDay=state.Day;lastReady=ready;lastChestReady=chestReady
+ lastDay=state.Day;lastReady=ready;lastChestReady=chestReady;lastFinaleClaimed=state.Chest==true
  toast.Visible=os.clock()&lt;toastUntil and not blocked and not opened
  badge.Visible=shortcutReady&gt;0;badge.Text=tostring(shortcutReady)
  badge.Position=UDim2.new(1,-20,0,extraJournal and 2 or -5)
@@ -34980,19 +35028,14 @@ local function update()
  local shortcutColor=extraJournal and extraGreen or green
  entry.BackgroundColor3=shortcutReady&gt;0 and shortcutColor:Lerp(Color3.fromRGB(156,115,42),.55+.25*pulse) or shortcutColor
  caption.Text=state.Chest and &quot;DONE ✓&quot; or &quot;QUESTS&quot;
- chestText.Text=state.Chest and pile and (state.Chest and &quot;Pile of Gems collected. Well done!&quot; or chestReady and &quot;Your pile of Gems is unlocked!&quot; or &quot;Claim all 10 to unlock the pile of Gems&quot;) or state.Chest and &quot;Chest collected. Well done!&quot; or chestReady and &quot;Your small chest is unlocked!&quot; or &quot;Claim all 10 to unlock the chest&quot;
+ chestText.Text=state.Chest and &quot;Prize collected. Well done!&quot; or chestReady and &quot;You&apos;ve unlocked your prize!&quot; or &quot;Claim all 10 to unlock the &quot;..prize
  chest.Text=state.Chest and &quot;Collected ✓&quot; or (chestReady and (pile and &quot;Collect&quot; or &quot;Open chest&quot;) or (pile and &quot;Locked&quot; or &quot;Chest locked&quot;))..&quot;\n&quot;..UI.GemText(Rules.ChestGems,false,true)
- chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
- if Extra and state.Chest then
-  chest.Text=&quot;Extra quests&quot;
-  chest.Active=true;chest.AutoButtonColor=true;chest.BackgroundColor3=Color3.fromHex(&quot;43695B&quot;)
- end
+ chest.Interactable=chestReady;chest.Active=chestReady;chest.AutoButtonColor=chestReady;chest.BackgroundColor3=chestReady and Color3.fromRGB(180,136,58) or green
  if extraJournal then
   caption.Text=&quot;EXTRA QUESTS&quot;;caption.TextSize=8
  elseif Extra then caption.TextSize=9 end
  local remaining=math.max(0,(state.Day+1)*86400-os.time());reset.Text=string.format(&quot;New quests in %dh %02dm&quot;,math.floor(remaining/3600),math.floor(remaining%3600/60))
 end
-mining.Feedback.OnClientEvent:Connect(function(_,cue)if cue==&quot;QuestGift&quot; then setOpen(false) end end)
 UI.Responsive(gui,function(_,currentViewport)
  viewport=currentViewport
  local hud=UI.HUDLayout(viewport);entry.Position=hud.QuestPosition;entry.Size=hud.QuestSize
