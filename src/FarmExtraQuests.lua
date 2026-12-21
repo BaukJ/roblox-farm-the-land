@@ -117,14 +117,32 @@ end
 function Extra.Record(data,event,count,cropId)
 	local state=today(data)
 	if not state then return end
-	for _,quest in state.Rows do Rules.Record(quest,event,count,cropId) end
+	local changed=false
+	for _,quest in state.Rows do
+		if Rules.Record(quest,event,count,cropId) then changed=true end
+	end
+	return changed
+end
+
+function Extra.HasPending(data,event)
+	local state=today(data)
+	if state then
+		for _,quest in state.Rows do
+			if quest.Event==event and quest.Progress<quest.Target then return true end
+		end
+	end
+	return false
+end
+
+local function addRow(state,quest)
+	table.insert(state.Rows,quest)
+	state.Next+=1
+	if quest.Kind=="ItemShopGems" then state.ItemShopQuestIssued=true end
 end
 
 local function release(state,context)
 	while #state.Rows<Rules.Slots and state.Next<=Rules.Total do
-		local quest=assert(Rules.Next(state.Next,context,state.Rows))
-		table.insert(state.Rows,quest)
-		state.Next+=1
+		addRow(state,assert(Rules.Next(state.Next,context,state.Rows,nil,state.ItemShopQuestIssued)))
 	end
 end
 
@@ -174,15 +192,12 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 			if state.Next<=Rules.Total then
 				local remaining=table.clone(state.Rows)
 				table.remove(remaining,index)
-				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind))
+				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind,state.ItemShopQuestIssued))
 			end
 			if crop then take(crop,quest.Target) end
 			table.remove(state.Rows,index)
 			state.Completed+=1
-			if nextQuest then
-				table.insert(state.Rows,nextQuest)
-				state.Next+=1
-			end
+			if nextQuest then addRow(state,nextQuest) end
 			gems=reward.Gems
 			if reward.Coins then
 				local cash=player.leaderstats.Cash

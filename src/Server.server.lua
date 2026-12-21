@@ -23,6 +23,9 @@ local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
 local Drinks=require(script.Parent.DrinkTools)
 local PurchaseEquip=require(script.Parent.PurchaseEquip)
+local function recordItemShopPurchase(player)
+ Farm.RecordExtraQuest(player,"ItemShopGems")
+end
 -- The merchant uses the same first-purchase behavior as the item stall.
 local merchantCommerce=table.clone(Commerce)
 merchantCommerce.RequestBread=function(player,pedlar)
@@ -86,7 +89,7 @@ SharedBin.Start()
 task.spawn(require(script.Parent.FarmLeaderboard).Start)
 Torches.Start()
 Chests.Start()
-Pickups.Start()
+Pickups.Start(function(player) Farm.RecordExtraQuest(player,"FloorCoins") end)
 require(script.Parent.TeleportCrystals).Start()
 require(script.Parent.SnowCover).Start()
 local Jingles=require(script.Parent.JinglesService)
@@ -348,8 +351,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   message=merchantCommerce.RequestBread(player,false)
   if (player:GetAttribute("Bread") or 0)>before and Farm.AdvanceTutorialBread(player,"Buy") then cue="TutorialBreadBought" end
  elseif category=="Cake" then message=PurchaseEquip.Run(player,"Cake","CakeTool",Commerce.RequestCake)
- elseif category=="EnergyFudge" then message=PurchaseEquip.Run(player,"EnergyFudge","EnergyFudgeTool",Commerce.RequestEnergyFudge)
- elseif category=="EnergyDrink" then message=PurchaseEquip.Run(player,"EnergyDrinks","EnergyDrinkTool",Commerce.RequestDrink)
+ elseif category=="EnergyFudge" then message=PurchaseEquip.Run(player,"EnergyFudge","EnergyFudgeTool",Commerce.RequestEnergyFudge,recordItemShopPurchase)
+ elseif category=="EnergyDrink" then message=PurchaseEquip.Run(player,"EnergyDrinks","EnergyDrinkTool",Commerce.RequestDrink,recordItemShopPurchase)
  elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
  elseif category=="UseBread" then

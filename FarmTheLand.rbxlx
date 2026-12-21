@@ -1492,10 +1492,10 @@ return Config
 
 local rotation={
 	&quot;MixedGrains&quot;,&quot;FullBag&quot;,&quot;PlantTree&quot;,&quot;PlantBush&quot;,&quot;Delivery&quot;,&quot;HarvestGrains&quot;,
-	&quot;PlantGrains&quot;,&quot;HarvestVariety&quot;,&quot;HarvestFruit&quot;,&quot;Water&quot;,&quot;Delivery&quot;,&quot;HarvestNamed&quot;,
-	&quot;MixedCrops&quot;,&quot;SellGrains&quot;,&quot;PlantTree&quot;,&quot;Delivery&quot;,&quot;HarvestBerries&quot;,&quot;HarvestGrains&quot;,
-	&quot;PlantBush&quot;,&quot;HarvestVariety&quot;,&quot;Delivery&quot;,&quot;PlantVariety&quot;,&quot;Water&quot;,&quot;SellGrains&quot;,
-	&quot;MixedCrops&quot;,&quot;Delivery&quot;,&quot;HarvestFruit&quot;,&quot;HarvestGrains&quot;,&quot;FullBag&quot;,&quot;HarvestVariety&quot;,
+	&quot;ReplantGrains&quot;,&quot;HarvestVariety&quot;,&quot;HarvestFruit&quot;,&quot;Water&quot;,&quot;Delivery&quot;,&quot;HarvestNamed&quot;,
+	&quot;MixedCrops&quot;,&quot;MixedSale&quot;,&quot;HarvestBushes&quot;,&quot;Delivery&quot;,&quot;HarvestBerries&quot;,&quot;FloorCoins&quot;,
+	&quot;HarvestTrees&quot;,&quot;FarmerSales&quot;,&quot;Delivery&quot;,&quot;PlantVariety&quot;,&quot;FireFarmer&quot;,&quot;SellGrains&quot;,
+	&quot;VisitWindmill&quot;,&quot;Delivery&quot;,&quot;PlantGrains&quot;,&quot;HarvestGrains&quot;,&quot;FullBag&quot;,&quot;HarvestVariety&quot;,
 }
 
 Rules.Supplies={
@@ -1522,7 +1522,7 @@ local function reward(index,kind)
 	return {Gems=math.min(5,1+math.floor((index-1)/6))}
 end
 
-function Rules.Next(index,context,rows,previousKind)
+function Rules.Next(index,context,rows,previousKind,itemShopQuestIssued)
 	local occupied={}
 	for _,row in rows do occupied[row.Kind]=true end
 	if previousKind then occupied[previousKind]=true end
@@ -1544,21 +1544,41 @@ function Rules.Next(index,context,rows,previousKind)
 		HarvestNamed=named and {Text=&quot;Harvest &quot;..(30+index*3)..&quot; &quot;..named.Name,Event=&quot;HarvestGrains&quot;,OnlyCrop=named.Id,Target=30+index*3},
 		HarvestVariety=context.Grains&gt;=2 and {Text=&quot;Harvest &quot;..math.min(context.Grains,4)..&quot; different grains&quot;,Event=&quot;HarvestVariety&quot;,Target=math.min(context.Grains,4)},
 		HarvestFruit=context.Trees and {Text=&quot;Pick &quot;..(4+index)..&quot; fruit from trees&quot;,Event=&quot;HarvestFruit&quot;,Target=4+index},
-		Water=water&gt;0 and {Text=water==1 and &quot;Water a crop&quot; or &quot;Water crops &quot;..water..&quot; times&quot;,Event=&quot;Water&quot;,Target=water},
+		Water=water&gt;0 and {Text=&quot;Water &quot;..water..(water==1 and &quot; plant&quot; or &quot; plants&quot;),Event=&quot;Water&quot;,Target=water},
 		MixedCrops=context.MixedCrops and {Text=&quot;Grow grain and a bush or tree at the same time&quot;,Target=2},
 		SellGrains={Text=&quot;Sell &quot;..(15+index*3)..&quot; grains&quot;,Event=&quot;SellGrains&quot;,Target=15+index*3},
 		HarvestBerries=context.Bushes and {Text=&quot;Pick &quot;..(5+index)..&quot; berries&quot;,Event=&quot;HarvestBerries&quot;,Target=5+index},
+		ReplantGrains={Text=&quot;Replant 6 grains from your bag&quot;,Event=&quot;ReplantGrains&quot;,Target=6},
+		HarvestBushes=context.Bushes and {Text=&quot;Harvest bushes 3 times&quot;,Event=&quot;HarvestBushes&quot;,Target=3},
+		HarvestTrees=context.Trees and {Text=&quot;Harvest trees 3 times&quot;,Event=&quot;HarvestTrees&quot;,Target=3},
+		MixedSale={Event=&quot;MixedSale&quot;},
+		FarmerSales=context.FarmerSales and {Text=&quot;Have your farmers make 2 sales&quot;,Event=&quot;FarmerSales&quot;,Target=2},
+		FireFarmer=context.FireFarmer and {Text=&quot;Fire a farmer&quot;,Event=&quot;FireFarmer&quot;,Target=1},
+		FloorCoins={Event=&quot;FloorCoins&quot;},
+		VisitWindmill={Text=&quot;Visit a windmill&quot;,Event=&quot;VisitWindmill&quot;,Target=1},
 	}
 	local kind
-	for step=0,#rotation-1 do
-		local option=rotation[(index+step-1)%#rotation+1]
-		if candidates[option] and not occupied[option] then
-			kind=option
-			if option~=&quot;FullBag&quot; or not (fudgeSlots[index] or rotatingSupplySlot(index)) then break end
+	if index&gt;=6 and not itemShopQuestIssued then
+		kind=&quot;ItemShopGems&quot;
+		candidates[kind]={Text=&quot;Spend gems at the item shop&quot;,Event=kind,Target=1}
+	else
+		for step=0,#rotation-1 do
+			local option=rotation[(index+step-1)%#rotation+1]
+			if candidates[option] and not occupied[option] then
+				kind=option
+				if option~=&quot;FullBag&quot; or not (fudgeSlots[index] or rotatingSupplySlot(index)) then break end
+			end
 		end
 	end
 	if not kind then return end
 	local quest=candidates[kind]
+	if kind==&quot;MixedSale&quot; then
+		quest.Target=math.random(2,math.max(2,context.SaleKinds or 0))
+		quest.Text=&quot;Sell &quot;..quest.Target..&quot; different crops in one sale&quot;
+	elseif kind==&quot;FloorCoins&quot; then
+		quest.Target=math.random(1,5)
+		quest.Text=&quot;Collect &quot;..quest.Target..(quest.Target==1 and &quot; coin&quot; or &quot; coins&quot;)..&quot; from the floor&quot;
+	end
 	quest.Id=index
 	quest.Kind=kind
 	quest.Progress=0
@@ -1567,6 +1587,7 @@ function Rules.Next(index,context,rows,previousKind)
 end
 
 function Rules.Description(quest)
+	if quest.Kind==&quot;Water&quot; then return &quot;Water &quot;..quest.Target..(quest.Target==1 and &quot; plant&quot; or &quot; plants&quot;) end
 	if quest.Kind~=&quot;Delivery&quot; then return quest.Text end
 	local description=quest.Text:gsub(&quot;^Give &quot;,&quot;Send &quot;)
 	if quest.Progress&gt;=quest.Target then return description end
@@ -1580,7 +1601,12 @@ function Rules.Record(row,event,amount,cropId)
 		if row.Seen[cropId] then return false end
 		row.Seen[cropId]=true
 	end
-	row.Progress=math.min(row.Target,row.Progress+amount)
+	if event==&quot;MixedSale&quot; then
+		if amount&lt;row.Target then return false end
+		row.Progress=row.Target
+	else
+		row.Progress=math.min(row.Target,row.Progress+amount)
+	end
 	return true
 end
 
@@ -10101,7 +10127,7 @@ function Service.UseCake(player)
  task.spawn(Profiles.Save,player,false)
  return &quot;Cake eaten: 2× energy recovery for 5 minutes.&quot;
 end
-function Service.RequestEnergyFudge(player)
+function Service.RequestEnergyFudge(player,onPurchased)
  local definition=GameConfig.Features.EnergyFudge and GameConfig.Features.Energy and GameConfig.EnergyFudge
  if not definition or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
  if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop.&quot; end
@@ -10110,6 +10136,7 @@ function Service.RequestEnergyFudge(player)
  if not paid then return message end
  player:SetAttribute(&quot;EnergyFudge&quot;,(player:GetAttribute(&quot;EnergyFudge&quot;) or 0)+1)
  player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
+ if onPurchased then onPurchased(player) end
  task.spawn(Profiles.Save,player,false)
  return &quot;Energy Fudge added to your Bag.&quot;
 end
@@ -10133,9 +10160,9 @@ function Service.RequestDoubleFrame(player)
  if Progression.PlayerLevel(player)&lt;GameConfig.MinersLevel then return &quot;The miners workshop unlocks at level 10.&quot; end
  local _,message=Service.BuyWithGems(player,&quot;DoubleFrame&quot;);return message
 end
-function Service.RequestDrink(player)
+function Service.RequestDrink(player,onPurchased)
  if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop.&quot; end
- local _,message=Service.BuyWithGems(player,&quot;EnergyDrink&quot;)
+ local _,message=Service.BuyWithGems(player,&quot;EnergyDrink&quot;,nil,onPurchased)
  return message
 end
 function Service.CollectSupply(player,kind)
@@ -10176,7 +10203,7 @@ function Service.UseHotChocolate(player)
  task.spawn(Profiles.Save,player,false)
 end
 -- Merchant callers validate the encounter and supply the server-authored quote.
-function Service.BuyWithGems(player,kind,amount)
+function Service.BuyWithGems(player,kind,amount,onPurchased)
  local definition=Config.Products[kind]
  if not definition or not definition.GemPrice then return false end
  local drink=kind==&quot;EnergyDrink&quot; or kind==&quot;PedlarEnergyDrink&quot;
@@ -10215,6 +10242,7 @@ function Service.BuyWithGems(player,kind,amount)
   feedback:FireClient(player,&quot;Gold chest purchased.&quot;,&quot;CoinPurchase&quot;,{Kind=&quot;CoinPurchase&quot;,Product=kind,Amount=amount,Before=before,After=player.leaderstats.Cash.Value})
  end
  player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
+ if onPurchased then onPurchased(player) end
  task.spawn(Profiles.Save,player,false)
  return true,result
 end
@@ -13897,6 +13925,18 @@ local function farmerCrop(crop)
 	return crop and farmerCategories[crop.Category]==true and not crop.Gem
 end
 
+local function cropBuyPrice(crop)
+	return math.max(crop.UnlockPrice or 0,crop.Price)
+end
+
+local function rememberCropPurchase(data,crop)
+	data.BestCropBuyPrice=math.max(data.BestCropBuyPrice,cropBuyPrice(crop))
+end
+
+local function currentWealth(p,data)
+	return p.leaderstats.Cash.Value+data.BestCropBuyPrice
+end
+
 local function harvestNames(crop)
 	if crop.Gem then return &quot;gem&quot;,&quot;gems&quot; end
 	if crop.Candy then return &quot;candy cane&quot;,&quot;candy canes&quot; end
@@ -13917,7 +13957,7 @@ local function newData()
 		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},CornerRocks=true,
 		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,TutorialHub=true,
 		OnboardingStep=0,OnboardingFlags={},
-		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
+		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,BestCropBuyPrice=0,
 		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
 		CropUpgradeVersion=1,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},
 		EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,
@@ -14321,6 +14361,18 @@ local function read(p)
 			data.FarmerSales[id]=nil
 		end
 	end
+	if not Rules.Integer(data.BestCropBuyPrice,Config.CashMax) then
+		data.BestCropBuyPrice=0
+		for id,crop in Catalog.Crops do
+			if not crop.Candy and not crop.Gem and (data.CropUnlocks[id] or data.HarvestCounts[id] or bunch(p,&quot;Seed&quot;,id).Value&gt;0) then
+				rememberCropPurchase(data,crop)
+			end
+		end
+		for _,entry in data.Crops do
+			local crop=Catalog.Crops[entry.Kind]
+			if crop and not crop.Candy and not crop.Gem then rememberCropPurchase(data,crop) end
+		end
+	end
 	return data
 end
 
@@ -14573,43 +14625,44 @@ local sweetName=&quot;Super-boost sweet&quot;
 local siloCoinAmount=Config.FarmSiloCoinAmount
 
 local function extraContext(p,data)
-	local function price(crop)
-		return math.max(crop.UnlockPrice or 0,crop.PlantPrice or 0,crop.Price)
-	end
-	local budget=Catalog.Crops.Wheat.Price
-	for _,entry in data.Crops do
-		local crop=Catalog.Crops[entry.Kind]
-		if crop and not crop.Candy then budget=math.max(budget,price(crop)) end
-	end
-	local cash=p.leaderstats.Cash.Value
+	local wealth=currentWealth(p,data)
+	local capacity=Progression.Capacity(p)
+	local planted={}
+	for _,entry in data.Crops do planted[entry.Kind]=true end
+	local firstFarmerPrice=FarmerCatalog.HireCost(FarmerCatalog.Order[1],0,data.FarmerUpgrades.Discount)
 	-- Leave some Bag space for supplies while collecting a delivery.
-	local context={Grains=0,Capacity=math.max(1,math.floor(Progression.Capacity(p)*.8)),Delivery={},GrainOptions={},WateringUses=0}
+	local context={Grains=0,Capacity=math.max(1,math.floor(capacity*.8)),Delivery={},GrainOptions={},WateringUses=0,SaleKinds=0,
+		FarmerSales=data.Rebirths&gt;=1 and wealth&gt;firstFarmerPrice,FireFarmer=next(data.Farmers)~=nil}
 	local footprints={}
 	local ownedTiles=0
 	for id in Plots.Tiles do if Plots.Owns(data,id) then ownedTiles+=1 end end
 	local function fits(crop)
 		local size=crop.Footprint or (crop.Category==&quot;Saplings&quot; and 3 or crop.Category==&quot;Bushes&quot; and 2 or 1)
-		if footprints[size]~=nil then return footprints[size] end
+		local first,last=crop.GrowLevel.Min,crop.GrowLevel.Max
+		local key=size..&quot;:&quot;..first..&quot;:&quot;..last
+		if footprints[key]~=nil then return footprints[key] end
 		for id in Plots.Tiles do
-			if not Plots.Owns(data,id) then continue end
+			local level=Plots.Tiles[id].Level
+			if level&lt;first or level&gt;last or not Plots.Owns(data,id) then continue end
 			local square=Plots.Footprint(id,crop.Category,crop.Footprint)
 			if square then
 				local owned=true
 				for _,cell in square do if not Plots.Owns(data,cell) then owned=false;break end end
-				if owned then footprints[size]=true;return true end
+				if owned then footprints[key]=true;return true end
 			end
 		end
-		footprints[size]=false
+		footprints[key]=false
 		return false
 	end
 	for _,category in {&quot;Grains&quot;,&quot;Bushes&quot;,&quot;Saplings&quot;} do
 		for _,crop in Catalog.Order[category] do
-			if crop.Candy then continue end
+			if crop.Candy or crop.Gem then continue end
 			if data.Rebirths&lt;FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates) then continue end
 			local held=bunch(p,&quot;Produce&quot;,crop.Id).Value
 			local unlock=crop.UnlockPrice and not data.CropUnlocks[crop.Id] and Catalog.BuyStallPrice(crop.UnlockPrice,data.BuyStallRank) or 0
 			local seed=Catalog.BuyPrice(crop,data.BuyStallRank)
-			local growable=(price(crop)&lt;=budget or cash&gt;=unlock+seed or bunch(p,&quot;Seed&quot;,crop.Id).Value&gt;0) and fits(crop)
+			local growable=(wealth&gt;=unlock+seed or unlock==0 and bunch(p,&quot;Seed&quot;,crop.Id).Value&gt;0) and fits(crop)
+			if held&gt;0 or growable or planted[crop.Id] then context.SaleKinds+=1 end
 			if growable then
 				if category==&quot;Grains&quot; then
 					context.Grains+=1
@@ -14622,13 +14675,16 @@ local function extraContext(p,data)
 					if ownedTiles&gt;size*size then context.MixedCrops=true end
 				end
 			end
-			if held&gt;0 or growable and price(crop)&lt;=budget then
+			if category==&quot;Bushes&quot; and planted[crop.Id] then context.Bushes=true end
+			if category==&quot;Saplings&quot; and planted[crop.Id] then context.Trees=true end
+			if held&gt;0 or (growable or planted[crop.Id]) and cropBuyPrice(crop)&lt;=math.max(Catalog.Crops.Wheat.Price,data.BestCropBuyPrice) then
 				local _,plural=harvestNames(crop)
 				local goal=category==&quot;Grains&quot; and 50 or 20
 				table.insert(context.Delivery,{Id=crop.Id,Name=plural,Target=growable and goal or math.min(goal,held)})
 			end
 		end
 	end
+	context.SaleKinds=math.min(capacity,context.SaleKinds)
 	for key in cans do context.WateringUses+=p:GetAttribute(key) or 0 end
 	return context
 end
@@ -14654,9 +14710,46 @@ function Farms.ClaimExtraQuest(p,id,day)
 	end,function() return runtime.Data==data and active[p]==runtime end)
 end
 
+function Farms.RecordExtraQuest(p,event)
+	local runtime=active[p]
+	if runtime and ExtraQuests.Record(runtime.Data,event,1) then ExtraQuests.Sync(p,runtime.Data) end
+end
+
+local function nearWindmill(runtime)
+	local player=runtime.Owner
+	local character=player.Character
+	local root=character and character:FindFirstChild(&quot;HumanoidRootPart&quot;)
+	local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
+	if not root or not humanoid or humanoid.Health&lt;=0 or player:GetAttribute(&quot;Teleporting&quot;) then return false end
+	local landmarks=runtime.Map:FindFirstChild(&quot;Farm Landmarks&quot;)
+	if not landmarks then return false end
+	local windmills={}
+	for _,model in landmarks:GetChildren() do
+		if model.Name==&quot;Windmill&quot; or model.Name:match(&quot;^Windmill Corner %d+$&quot;) then table.insert(windmills,model) end
+	end
+	if #windmills==0 then return false end
+	local overlap=OverlapParams.new()
+	overlap.FilterType=Enum.RaycastFilterType.Include
+	overlap.FilterDescendantsInstances=windmills
+	overlap.RespectCanCollide=true
+	local position=root.Position
+	for _,part in workspace:GetPartBoundsInRadius(position,Plots.Size,overlap) do
+		local point=part.CFrame:PointToObjectSpace(position)
+		local half=part.Size*.5
+		local nearest=Vector3.new(math.clamp(point.X,-half.X,half.X),math.clamp(point.Y,-half.Y,half.Y),math.clamp(point.Z,-half.Z,half.Z))
+		if (point-nearest).Magnitude&lt;=Plots.Size then return true end
+	end
+	return false
+end
+
 function Farms.RefreshExtraQuests(p)
 	local runtime=active[p]
-	if runtime and runtime.Data.ExtraQuests then ExtraQuests.Sync(p,runtime.Data) end
+	if not runtime or not runtime.Data.ExtraQuests then return end
+	local data=runtime.Data
+	if ExtraQuests.HasPending(data,&quot;VisitWindmill&quot;) and nearWindmill(runtime) then
+		ExtraQuests.Record(data,&quot;VisitWindmill&quot;,1)
+	end
+	ExtraQuests.Sync(p,data)
 end
 
 function Farms.CompleteNextExtraQuest(p)
@@ -14987,6 +15080,7 @@ function Farms.UnlockCrop(p,id)
 	if cash.Value&lt;price then return &quot;You need more coins.&quot; end
 	cash.Value=Catalog.Round(cash.Value-price)
 	data.CropUnlocks[id]=true
+	rememberCropPurchase(data,crop)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return crop.Produce..&quot; unlocked.&quot;
@@ -15010,6 +15104,7 @@ function Farms.Buy(p,id)
 	local stock=bunch(p,&quot;Seed&quot;,id)
 	local first=stock.Value==0
 	stock.Value+=1
+	rememberCropPurchase(runtime.Data,crop)
 	Quests.Record(p,&quot;BuySeed&quot;,nil,1)
 	local goalPurchase=false
 	if id==&quot;Barley&quot; and runtime.Data.TutorialGoal==&quot;Barley&quot; then
@@ -15054,7 +15149,8 @@ end
 
 function Farms.BuyWateringCan(p,key)
 	if not Shop.Near(p,&quot;FarmItemsShop&quot;) then return &quot;Visit the Items stall.&quot; end
-	local _,message=buyCan(p,key,false)
+	local bought,message=buyCan(p,key,false)
+	if bought then Farms.RecordExtraQuest(p,&quot;ItemShopGems&quot;) end
 	return message
 end
 
@@ -15065,6 +15161,7 @@ function Farms.BuyClearingTool(p,key)
 	if space(p)&lt;1 then return &quot;Your Bag is full.&quot; end
 	local paid,message=Economy.SpendGems(p,tool.Gems)
 	if not paid then return message end
+	Farms.RecordExtraQuest(p,&quot;ItemShopGems&quot;)
 	local first=(p:GetAttribute(key) or 0)==0
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+tool.Uses)
 	if first then Farms.Equip(p,key,true) end
@@ -15345,7 +15442,10 @@ function Farms.Plant(p,targetId)
 	if not crop.Candy then
 		local event=({Grains=&quot;PlantGrains&quot;,Bushes=&quot;PlantBush&quot;,Saplings=&quot;PlantTree&quot;})[crop.Category]
 		if event then ExtraQuests.Record(data,event,1) end
-		if crop.Category==&quot;Grains&quot; then ExtraQuests.Record(data,&quot;PlantVariety&quot;,1,crop.Id) end
+		if crop.Category==&quot;Grains&quot; then
+			ExtraQuests.Record(data,&quot;PlantVariety&quot;,1,crop.Id)
+			if kind==&quot;Produce&quot; then ExtraQuests.Record(data,&quot;ReplantGrains&quot;,1) end
+		end
 	end
 	Tutorial.Planted(data,kind,entry)
 	local goalComplete=false
@@ -15549,7 +15649,8 @@ function Farms.Harvest(p,targetId)
 	if not crop.Candy then
 		local event=({Grains=&quot;HarvestGrains&quot;,Bushes=&quot;HarvestBerries&quot;,Saplings=&quot;HarvestFruit&quot;})[crop.Category]
 		if event then ExtraQuests.Record(data,event,yield,crop.Id) end
-		if crop.Category==&quot;Grains&quot; then ExtraQuests.Record(data,&quot;HarvestVariety&quot;,1,crop.Id) end
+		local action=({Grains=&quot;HarvestVariety&quot;,Bushes=&quot;HarvestBushes&quot;,Saplings=&quot;HarvestTrees&quot;})[crop.Category]
+		if action then ExtraQuests.Record(data,action,1,crop.Id) end
 	end
 	Tutorial.Harvested(data,entry)
 	Tutorial.GoalHarvested(data,crop.Id)
@@ -15634,7 +15735,7 @@ function Farms.Sell(p,id,quantity)
 	local protectWheat=Tutorial.Step(data)&lt;Tutorial.Sell
 	local tutorialSale=Tutorial.Step(data)==Tutorial.Sell
 	local wheatHeld=bunch(p,&quot;Produce&quot;,&quot;Wheat&quot;).Value
-	local total,count=0,0
+	local total,count,kinds=0,0,0
 	local completed=false
 	for cropId,crop in Catalog.Crops do
 		if cropId==&quot;Wheat&quot; and protectWheat then continue end
@@ -15646,6 +15747,7 @@ function Farms.Sell(p,id,quantity)
 		if amount&lt;=0 then continue end
 		stock.Value-=amount
 		count+=amount
+		kinds+=1
 		if crop.Category==&quot;Grains&quot; and not crop.Candy then ExtraQuests.Record(data,&quot;SellGrains&quot;,amount) end
 		local price,legacy=FarmSale.Quote(data,crop,amount)
 		if legacy&gt;0 then takeLegacy(data,&quot;LegacyProduce&quot;,cropId,legacy) end
@@ -15656,6 +15758,7 @@ function Farms.Sell(p,id,quantity)
 		if protectWheat and wheatHeld&gt;0 then return &quot;Keep your wheat for the tutorial.&quot; end
 		return &quot;Your Bag has no crops to sell.&quot;
 	end
+	ExtraQuests.Record(data,&quot;MixedSale&quot;,kinds)
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
 	data.RebirthEarned+=total
@@ -15923,7 +16026,7 @@ function Farms.FireFarmer(p,id)
 	if not hired then return end
 	local worker=FarmerCatalog.WorkerKey(id,hired)
 	data.Farmers[id]=hired&gt;1 and hired-1 or nil
-	if data.FarmerSales[worker] and farmerSell then farmerSell(runtime,worker) end
+	if data.FarmerSales[worker] and farmerSell then farmerSell(runtime,worker,true) end
 	Workers.Remove(runtime,worker)
 	Workers.InvalidateRoster(runtime)
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
@@ -15933,6 +16036,7 @@ function Farms.FireFarmer(p,id)
 		p:SetAttribute(&quot;FarmerSalaryDueAt&quot;,nil)
 		runtime.ScheduleSalary(nil)
 	end
+	ExtraQuests.Record(data,&quot;FireFarmer&quot;,1)
 	setState(p,runtime)
 	return offer.Name..&quot; fired.&quot;
 end
@@ -16119,7 +16223,7 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	return true
 end
 
-farmerSell=function(runtime,farmerId)
+farmerSell=function(runtime,farmerId,dismissed)
 	local data=runtime.Data
 	local sale=data.FarmerSales[farmerId]
 	if not sale then return end
@@ -16168,6 +16272,7 @@ farmerSell=function(runtime,farmerId)
 	end
 	if #items&gt;0 then farmerSale:FireClient(p,items,totalCoins,totalCandy) end
 	if #items==0 and totalCandy&gt;0 then farmerSale:FireClient(p,items,totalCoins,totalCandy) end
+	if not dismissed and (#items&gt;0 or totalCandy&gt;0) then ExtraQuests.Record(data,&quot;FarmerSales&quot;,1) end
 	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
 	setState(p,runtime)
 	if saveCandy then task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end) end
@@ -16842,14 +16947,32 @@ end
 function Extra.Record(data,event,count,cropId)
 	local state=today(data)
 	if not state then return end
-	for _,quest in state.Rows do Rules.Record(quest,event,count,cropId) end
+	local changed=false
+	for _,quest in state.Rows do
+		if Rules.Record(quest,event,count,cropId) then changed=true end
+	end
+	return changed
+end
+
+function Extra.HasPending(data,event)
+	local state=today(data)
+	if state then
+		for _,quest in state.Rows do
+			if quest.Event==event and quest.Progress&lt;quest.Target then return true end
+		end
+	end
+	return false
+end
+
+local function addRow(state,quest)
+	table.insert(state.Rows,quest)
+	state.Next+=1
+	if quest.Kind==&quot;ItemShopGems&quot; then state.ItemShopQuestIssued=true end
 end
 
 local function release(state,context)
 	while #state.Rows&lt;Rules.Slots and state.Next&lt;=Rules.Total do
-		local quest=assert(Rules.Next(state.Next,context,state.Rows))
-		table.insert(state.Rows,quest)
-		state.Next+=1
+		addRow(state,assert(Rules.Next(state.Next,context,state.Rows,nil,state.ItemShopQuestIssued)))
 	end
 end
 
@@ -16899,15 +17022,12 @@ function Extra.Claim(player,data,id,day,context,take,stillActive)
 			if state.Next&lt;=Rules.Total then
 				local remaining=table.clone(state.Rows)
 				table.remove(remaining,index)
-				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind))
+				nextQuest=assert(Rules.Next(state.Next,context(),remaining,quest.Kind,state.ItemShopQuestIssued))
 			end
 			if crop then take(crop,quest.Target) end
 			table.remove(state.Rows,index)
 			state.Completed+=1
-			if nextQuest then
-				table.insert(state.Rows,nextQuest)
-				state.Next+=1
-			end
+			if nextQuest then addRow(state,nextQuest) end
 			gems=reward.Gems
 			if reward.Coins then
 				local cash=player.leaderstats.Cash
@@ -21428,7 +21548,7 @@ function Pickups.Bind(pile,collect)
 	end)
 	pile.Destroying:Connect(function() connection:Disconnect() end)
 end
-function Pickups.SpawnVillageCoin()
+function Pickups.SpawnVillageCoin(onCollected)
  local map=workspace:FindFirstChild(Config.WorldName)
  local floor=map and map:FindFirstChild(Config.CoinFloor,true)
  if not floor then return end
@@ -21447,16 +21567,22 @@ function Pickups.SpawnVillageCoin()
    local visual=Instance.new(&quot;Part&quot;);visual.Name=&quot;Coin&quot;;visual.Shape=Enum.PartType.Cylinder;visual.Size=Vector3.new(.25,1.4,1.4)
    visual.CFrame=coin.CFrame*CFrame.Angles(0,0,math.pi/2);visual.Anchored=true;visual.CanCollide=false
    visual.Color=Color3.fromRGB(255,201,55);visual.Material=Enum.Material.Metal;visual.Parent=coin
-   coin:SetAttribute(&quot;CoinValue&quot;,Config.FarmCoinScale or 1);coin.Parent=map;Pickups.Bind(coin);return coin
+   coin:SetAttribute(&quot;CoinValue&quot;,Config.FarmCoinScale or 1);coin.Parent=map
+   Pickups.Bind(coin,onCollected and function(player,pile)
+    if not Pickups.Collect(player,pile) then return false end
+    onCollected(player)
+    return true
+   end)
+   return coin
   end
  end
 end
-function Pickups.Start()
+function Pickups.Start(onVillageCoinCollected)
  local elapsed=0
  game:GetService(&quot;RunService&quot;).Heartbeat:Connect(function(dt)
   if #Players:GetPlayers()==0 then elapsed=0;return end
   elapsed+=dt
-  if elapsed&gt;=60 then elapsed-=60;Pickups.SpawnVillageCoin() end
+  if elapsed&gt;=60 then elapsed-=60;Pickups.SpawnVillageCoin(onVillageCoinCollected) end
  end)
 end
 return Pickups
@@ -23650,6 +23776,9 @@ local Commerce=require(script.Parent.CommerceService)
 local Merchants=require(script.Parent.MerchantsService)
 local Drinks=require(script.Parent.DrinkTools)
 local PurchaseEquip=require(script.Parent.PurchaseEquip)
+local function recordItemShopPurchase(player)
+ Farm.RecordExtraQuest(player,&quot;ItemShopGems&quot;)
+end
 -- The merchant uses the same first-purchase behavior as the item stall.
 local merchantCommerce=table.clone(Commerce)
 merchantCommerce.RequestBread=function(player,pedlar)
@@ -23713,7 +23842,7 @@ SharedBin.Start()
 task.spawn(require(script.Parent.FarmLeaderboard).Start)
 Torches.Start()
 Chests.Start()
-Pickups.Start()
+Pickups.Start(function(player) Farm.RecordExtraQuest(player,&quot;FloorCoins&quot;) end)
 require(script.Parent.TeleportCrystals).Start()
 require(script.Parent.SnowCover).Start()
 local Jingles=require(script.Parent.JinglesService)
@@ -23975,8 +24104,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   message=merchantCommerce.RequestBread(player,false)
   if (player:GetAttribute(&quot;Bread&quot;) or 0)&gt;before and Farm.AdvanceTutorialBread(player,&quot;Buy&quot;) then cue=&quot;TutorialBreadBought&quot; end
  elseif category==&quot;Cake&quot; then message=PurchaseEquip.Run(player,&quot;Cake&quot;,&quot;CakeTool&quot;,Commerce.RequestCake)
- elseif category==&quot;EnergyFudge&quot; then message=PurchaseEquip.Run(player,&quot;EnergyFudge&quot;,&quot;EnergyFudgeTool&quot;,Commerce.RequestEnergyFudge)
- elseif category==&quot;EnergyDrink&quot; then message=PurchaseEquip.Run(player,&quot;EnergyDrinks&quot;,&quot;EnergyDrinkTool&quot;,Commerce.RequestDrink)
+ elseif category==&quot;EnergyFudge&quot; then message=PurchaseEquip.Run(player,&quot;EnergyFudge&quot;,&quot;EnergyFudgeTool&quot;,Commerce.RequestEnergyFudge,recordItemShopPurchase)
+ elseif category==&quot;EnergyDrink&quot; then message=PurchaseEquip.Run(player,&quot;EnergyDrinks&quot;,&quot;EnergyDrinkTool&quot;,Commerce.RequestDrink,recordItemShopPurchase)
  elseif category==&quot;UseTeleportCrystal&quot; then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category==&quot;EquipTeleportCrystal&quot; then message=Drinks.Equip(player,&quot;TeleportCrystalTool&quot;)
  elseif category==&quot;UseBread&quot; then

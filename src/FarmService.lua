@@ -67,6 +67,18 @@ local function farmerCrop(crop)
 	return crop and farmerCategories[crop.Category]==true and not crop.Gem
 end
 
+local function cropBuyPrice(crop)
+	return math.max(crop.UnlockPrice or 0,crop.Price)
+end
+
+local function rememberCropPurchase(data,crop)
+	data.BestCropBuyPrice=math.max(data.BestCropBuyPrice,cropBuyPrice(crop))
+end
+
+local function currentWealth(p,data)
+	return p.leaderstats.Cash.Value+data.BestCropBuyPrice
+end
+
 local function harvestNames(crop)
 	if crop.Gem then return "gem","gems" end
 	if crop.Candy then return "candy cane","candy canes" end
@@ -87,7 +99,7 @@ local function newData()
 		LayoutVersion=Plots.LayoutVersion,Owned=Plots.Start,ExtraPlots={},CornerRocks=true,
 		Tutorial=Tutorial.Buy,TutorialVersion=Tutorial.Version,TutorialPlanted=0,TutorialHarvested=0,TutorialSold=0,TutorialHub=true,
 		OnboardingStep=0,OnboardingFlags={},
-		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,
+		Tokens=0,Rebirths=0,RebirthEarned=0,AllTimeEarned=0,BestCropBuyPrice=0,
 		Crops={},Drops={},Cleared={},CropUnlocks={},LegacySeeds={},LegacyProduce={},HarvestCounts={},
 		CropUpgradeVersion=1,Bonuses={},YieldBonuses={},HarvestBonuses={},GrowTimeBonuses={},HarvestTimeBonuses={},
 		EntranceGate=nil,SecondEntranceGate=nil,SecondGateUnlocked=false,CandyCanesEarned=0,
@@ -491,6 +503,18 @@ local function read(p)
 			data.FarmerSales[id]=nil
 		end
 	end
+	if not Rules.Integer(data.BestCropBuyPrice,Config.CashMax) then
+		data.BestCropBuyPrice=0
+		for id,crop in Catalog.Crops do
+			if not crop.Candy and not crop.Gem and (data.CropUnlocks[id] or data.HarvestCounts[id] or bunch(p,"Seed",id).Value>0) then
+				rememberCropPurchase(data,crop)
+			end
+		end
+		for _,entry in data.Crops do
+			local crop=Catalog.Crops[entry.Kind]
+			if crop and not crop.Candy and not crop.Gem then rememberCropPurchase(data,crop) end
+		end
+	end
 	return data
 end
 
@@ -743,43 +767,44 @@ local sweetName="Super-boost sweet"
 local siloCoinAmount=Config.FarmSiloCoinAmount
 
 local function extraContext(p,data)
-	local function price(crop)
-		return math.max(crop.UnlockPrice or 0,crop.PlantPrice or 0,crop.Price)
-	end
-	local budget=Catalog.Crops.Wheat.Price
-	for _,entry in data.Crops do
-		local crop=Catalog.Crops[entry.Kind]
-		if crop and not crop.Candy then budget=math.max(budget,price(crop)) end
-	end
-	local cash=p.leaderstats.Cash.Value
+	local wealth=currentWealth(p,data)
+	local capacity=Progression.Capacity(p)
+	local planted={}
+	for _,entry in data.Crops do planted[entry.Kind]=true end
+	local firstFarmerPrice=FarmerCatalog.HireCost(FarmerCatalog.Order[1],0,data.FarmerUpgrades.Discount)
 	-- Leave some Bag space for supplies while collecting a delivery.
-	local context={Grains=0,Capacity=math.max(1,math.floor(Progression.Capacity(p)*.8)),Delivery={},GrainOptions={},WateringUses=0}
+	local context={Grains=0,Capacity=math.max(1,math.floor(capacity*.8)),Delivery={},GrainOptions={},WateringUses=0,SaleKinds=0,
+		FarmerSales=data.Rebirths>=1 and wealth>firstFarmerPrice,FireFarmer=next(data.Farmers)~=nil}
 	local footprints={}
 	local ownedTiles=0
 	for id in Plots.Tiles do if Plots.Owns(data,id) then ownedTiles+=1 end end
 	local function fits(crop)
 		local size=crop.Footprint or (crop.Category=="Saplings" and 3 or crop.Category=="Bushes" and 2 or 1)
-		if footprints[size]~=nil then return footprints[size] end
+		local first,last=crop.GrowLevel.Min,crop.GrowLevel.Max
+		local key=size..":"..first..":"..last
+		if footprints[key]~=nil then return footprints[key] end
 		for id in Plots.Tiles do
-			if not Plots.Owns(data,id) then continue end
+			local level=Plots.Tiles[id].Level
+			if level<first or level>last or not Plots.Owns(data,id) then continue end
 			local square=Plots.Footprint(id,crop.Category,crop.Footprint)
 			if square then
 				local owned=true
 				for _,cell in square do if not Plots.Owns(data,cell) then owned=false;break end end
-				if owned then footprints[size]=true;return true end
+				if owned then footprints[key]=true;return true end
 			end
 		end
-		footprints[size]=false
+		footprints[key]=false
 		return false
 	end
 	for _,category in {"Grains","Bushes","Saplings"} do
 		for _,crop in Catalog.Order[category] do
-			if crop.Candy then continue end
+			if crop.Candy or crop.Gem then continue end
 			if data.Rebirths<FarmRebirth.CropRequiredRebirths(crop,Config.FarmCropRebirthGates) then continue end
 			local held=bunch(p,"Produce",crop.Id).Value
 			local unlock=crop.UnlockPrice and not data.CropUnlocks[crop.Id] and Catalog.BuyStallPrice(crop.UnlockPrice,data.BuyStallRank) or 0
 			local seed=Catalog.BuyPrice(crop,data.BuyStallRank)
-			local growable=(price(crop)<=budget or cash>=unlock+seed or bunch(p,"Seed",crop.Id).Value>0) and fits(crop)
+			local growable=(wealth>=unlock+seed or unlock==0 and bunch(p,"Seed",crop.Id).Value>0) and fits(crop)
+			if held>0 or growable or planted[crop.Id] then context.SaleKinds+=1 end
 			if growable then
 				if category=="Grains" then
 					context.Grains+=1
@@ -792,13 +817,16 @@ local function extraContext(p,data)
 					if ownedTiles>size*size then context.MixedCrops=true end
 				end
 			end
-			if held>0 or growable and price(crop)<=budget then
+			if category=="Bushes" and planted[crop.Id] then context.Bushes=true end
+			if category=="Saplings" and planted[crop.Id] then context.Trees=true end
+			if held>0 or (growable or planted[crop.Id]) and cropBuyPrice(crop)<=math.max(Catalog.Crops.Wheat.Price,data.BestCropBuyPrice) then
 				local _,plural=harvestNames(crop)
 				local goal=category=="Grains" and 50 or 20
 				table.insert(context.Delivery,{Id=crop.Id,Name=plural,Target=growable and goal or math.min(goal,held)})
 			end
 		end
 	end
+	context.SaleKinds=math.min(capacity,context.SaleKinds)
 	for key in cans do context.WateringUses+=p:GetAttribute(key) or 0 end
 	return context
 end
@@ -824,9 +852,46 @@ function Farms.ClaimExtraQuest(p,id,day)
 	end,function() return runtime.Data==data and active[p]==runtime end)
 end
 
+function Farms.RecordExtraQuest(p,event)
+	local runtime=active[p]
+	if runtime and ExtraQuests.Record(runtime.Data,event,1) then ExtraQuests.Sync(p,runtime.Data) end
+end
+
+local function nearWindmill(runtime)
+	local player=runtime.Owner
+	local character=player.Character
+	local root=character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
+	if not root or not humanoid or humanoid.Health<=0 or player:GetAttribute("Teleporting") then return false end
+	local landmarks=runtime.Map:FindFirstChild("Farm Landmarks")
+	if not landmarks then return false end
+	local windmills={}
+	for _,model in landmarks:GetChildren() do
+		if model.Name=="Windmill" or model.Name:match("^Windmill Corner %d+$") then table.insert(windmills,model) end
+	end
+	if #windmills==0 then return false end
+	local overlap=OverlapParams.new()
+	overlap.FilterType=Enum.RaycastFilterType.Include
+	overlap.FilterDescendantsInstances=windmills
+	overlap.RespectCanCollide=true
+	local position=root.Position
+	for _,part in workspace:GetPartBoundsInRadius(position,Plots.Size,overlap) do
+		local point=part.CFrame:PointToObjectSpace(position)
+		local half=part.Size*.5
+		local nearest=Vector3.new(math.clamp(point.X,-half.X,half.X),math.clamp(point.Y,-half.Y,half.Y),math.clamp(point.Z,-half.Z,half.Z))
+		if (point-nearest).Magnitude<=Plots.Size then return true end
+	end
+	return false
+end
+
 function Farms.RefreshExtraQuests(p)
 	local runtime=active[p]
-	if runtime and runtime.Data.ExtraQuests then ExtraQuests.Sync(p,runtime.Data) end
+	if not runtime or not runtime.Data.ExtraQuests then return end
+	local data=runtime.Data
+	if ExtraQuests.HasPending(data,"VisitWindmill") and nearWindmill(runtime) then
+		ExtraQuests.Record(data,"VisitWindmill",1)
+	end
+	ExtraQuests.Sync(p,data)
 end
 
 function Farms.CompleteNextExtraQuest(p)
@@ -1157,6 +1222,7 @@ function Farms.UnlockCrop(p,id)
 	if cash.Value<price then return "You need more coins." end
 	cash.Value=Catalog.Round(cash.Value-price)
 	data.CropUnlocks[id]=true
+	rememberCropPurchase(data,crop)
 	setState(p,runtime)
 	task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end)
 	return crop.Produce.." unlocked."
@@ -1180,6 +1246,7 @@ function Farms.Buy(p,id)
 	local stock=bunch(p,"Seed",id)
 	local first=stock.Value==0
 	stock.Value+=1
+	rememberCropPurchase(runtime.Data,crop)
 	Quests.Record(p,"BuySeed",nil,1)
 	local goalPurchase=false
 	if id=="Barley" and runtime.Data.TutorialGoal=="Barley" then
@@ -1224,7 +1291,8 @@ end
 
 function Farms.BuyWateringCan(p,key)
 	if not Shop.Near(p,"FarmItemsShop") then return "Visit the Items stall." end
-	local _,message=buyCan(p,key,false)
+	local bought,message=buyCan(p,key,false)
+	if bought then Farms.RecordExtraQuest(p,"ItemShopGems") end
 	return message
 end
 
@@ -1235,6 +1303,7 @@ function Farms.BuyClearingTool(p,key)
 	if space(p)<1 then return "Your Bag is full." end
 	local paid,message=Economy.SpendGems(p,tool.Gems)
 	if not paid then return message end
+	Farms.RecordExtraQuest(p,"ItemShopGems")
 	local first=(p:GetAttribute(key) or 0)==0
 	p:SetAttribute(key,(p:GetAttribute(key) or 0)+tool.Uses)
 	if first then Farms.Equip(p,key,true) end
@@ -1515,7 +1584,10 @@ function Farms.Plant(p,targetId)
 	if not crop.Candy then
 		local event=({Grains="PlantGrains",Bushes="PlantBush",Saplings="PlantTree"})[crop.Category]
 		if event then ExtraQuests.Record(data,event,1) end
-		if crop.Category=="Grains" then ExtraQuests.Record(data,"PlantVariety",1,crop.Id) end
+		if crop.Category=="Grains" then
+			ExtraQuests.Record(data,"PlantVariety",1,crop.Id)
+			if kind=="Produce" then ExtraQuests.Record(data,"ReplantGrains",1) end
+		end
 	end
 	Tutorial.Planted(data,kind,entry)
 	local goalComplete=false
@@ -1719,7 +1791,8 @@ function Farms.Harvest(p,targetId)
 	if not crop.Candy then
 		local event=({Grains="HarvestGrains",Bushes="HarvestBerries",Saplings="HarvestFruit"})[crop.Category]
 		if event then ExtraQuests.Record(data,event,yield,crop.Id) end
-		if crop.Category=="Grains" then ExtraQuests.Record(data,"HarvestVariety",1,crop.Id) end
+		local action=({Grains="HarvestVariety",Bushes="HarvestBushes",Saplings="HarvestTrees"})[crop.Category]
+		if action then ExtraQuests.Record(data,action,1,crop.Id) end
 	end
 	Tutorial.Harvested(data,entry)
 	Tutorial.GoalHarvested(data,crop.Id)
@@ -1804,7 +1877,7 @@ function Farms.Sell(p,id,quantity)
 	local protectWheat=Tutorial.Step(data)<Tutorial.Sell
 	local tutorialSale=Tutorial.Step(data)==Tutorial.Sell
 	local wheatHeld=bunch(p,"Produce","Wheat").Value
-	local total,count=0,0
+	local total,count,kinds=0,0,0
 	local completed=false
 	for cropId,crop in Catalog.Crops do
 		if cropId=="Wheat" and protectWheat then continue end
@@ -1816,6 +1889,7 @@ function Farms.Sell(p,id,quantity)
 		if amount<=0 then continue end
 		stock.Value-=amount
 		count+=amount
+		kinds+=1
 		if crop.Category=="Grains" and not crop.Candy then ExtraQuests.Record(data,"SellGrains",amount) end
 		local price,legacy=FarmSale.Quote(data,crop,amount)
 		if legacy>0 then takeLegacy(data,"LegacyProduce",cropId,legacy) end
@@ -1826,6 +1900,7 @@ function Farms.Sell(p,id,quantity)
 		if protectWheat and wheatHeld>0 then return "Keep your wheat for the tutorial." end
 		return "Your Bag has no crops to sell."
 	end
+	ExtraQuests.Record(data,"MixedSale",kinds)
 	local cash=p.leaderstats.Cash
 	cash.Value=Catalog.Round(cash.Value+total)
 	data.RebirthEarned+=total
@@ -2093,7 +2168,7 @@ function Farms.FireFarmer(p,id)
 	if not hired then return end
 	local worker=FarmerCatalog.WorkerKey(id,hired)
 	data.Farmers[id]=hired>1 and hired-1 or nil
-	if data.FarmerSales[worker] and farmerSell then farmerSell(runtime,worker) end
+	if data.FarmerSales[worker] and farmerSell then farmerSell(runtime,worker,true) end
 	Workers.Remove(runtime,worker)
 	Workers.InvalidateRoster(runtime)
 	runtime.ScheduleWake(workspace:GetServerTimeNow())
@@ -2103,6 +2178,7 @@ function Farms.FireFarmer(p,id)
 		p:SetAttribute("FarmerSalaryDueAt",nil)
 		runtime.ScheduleSalary(nil)
 	end
+	ExtraQuests.Record(data,"FireFarmer",1)
 	setState(p,runtime)
 	return offer.Name.." fired."
 end
@@ -2289,7 +2365,7 @@ local function farmerHarvest(runtime,farmerId,id,now)
 	return true
 end
 
-farmerSell=function(runtime,farmerId)
+farmerSell=function(runtime,farmerId,dismissed)
 	local data=runtime.Data
 	local sale=data.FarmerSales[farmerId]
 	if not sale then return end
@@ -2338,6 +2414,7 @@ farmerSell=function(runtime,farmerId)
 	end
 	if #items>0 then farmerSale:FireClient(p,items,totalCoins,totalCandy) end
 	if #items==0 and totalCandy>0 then farmerSale:FireClient(p,items,totalCoins,totalCandy) end
+	if not dismissed and (#items>0 or totalCandy>0) then ExtraQuests.Record(data,"FarmerSales",1) end
 	FarmAnalytics.SyncEarnings(p,data.AllTimeEarned)
 	setState(p,runtime)
 	if saveCandy then task.spawn(function() require(script.Parent.ProfileStore).Save(p,false) end) end

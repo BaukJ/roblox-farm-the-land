@@ -1,3 +1,9 @@
+## 21 December 2026 - More Extra Quest objectives
+
+Every new list of 30 includes one Items-stall Gem purchase. The rotation also offers replanted grain, repeat watering, bush and tree harvest actions, a mixed sale, farmer sales and dismissal, floor coins and a windmill visit. Current wealth is the wallet plus the best crop buy price reached, including across rebirths.
+
+Core, Farm and the place build passed. Disposable Studio profiles verified a Gem purchase, a short and a qualifying mixed sale, one floor coin pickup and windmill distance. The cards fit on desktop and Galaxy A06 landscape. The preview shortcut needed a temporary position adjustment for simulated input. Studio returned to Edit, the fixture was removed and the local map and landmark edits were preserved.
+
 ## 21 December 2026 - Extra Quest delivery wording
 
 New and existing crop deliveries show “Send X crop (taken from your bag when you claim)”. The ready button says Send.

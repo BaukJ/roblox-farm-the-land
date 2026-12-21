@@ -72,14 +72,16 @@ local advanced={Grains=4,Capacity=60,Trees=true,Bushes=true,WateringUses=18,Mixe
 assert(rules.Next(3,advanced,{}).Kind=="PlantTree")
 assert(rules.Next(4,advanced,{}).Kind=="PlantBush")
 assert(rules.Next(5,advanced,{}).Crop=="Apple" and rules.Next(5,advanced,{}).Target==20)
-local variety=rules.Next(8,advanced,{})
+local variety=rules.Next(8,advanced,{},nil,true)
 assert(rules.Record(variety,"HarvestVariety",1,"Wheat"))
 assert(not rules.Record(variety,"HarvestVariety",1,"Wheat"))
 assert(rules.Record(variety,"HarvestVariety",1,"Barley") and variety.Progress==2)
 
 local supplyKinds={}
+local itemShopQuests=0
 while #state.Rows>0 do
 	local quest=state.Rows[1]
+	if quest.Kind=="ItemShopGems" then itemShopQuests+=1 end
 	if not quest.Crop then quest.Progress=quest.Target end
 	local previous=state.Completed
 	if quest.Crop then stock.Value=quest.Target;p.Used=quest.Target else p.Used=0 end
@@ -96,12 +98,40 @@ while #state.Rows>0 do
 	assert(#state.Rows==math.min(3,rules.Total-state.Completed))
 end
 assert(state.Completed==30 and supplyKinds.EnergyFudge and attrs.EnergyFudge>=2)
+assert(itemShopQuests==1 and state.ItemShopQuestIssued,"The Items quest appears exactly once even with limited crop options")
 local advancedSupplies={}
 for i=1,rules.Total do
-	local reward=rules.Next(i,advanced,{}).Reward
+	local reward=rules.Next(i,advanced,{},nil,i>6).Reward
 	if reward and reward.Item then advancedSupplies[reward.Item]=true end
 end
 assert(advancedSupplies.Bread and advancedSupplies.Cake and advancedSupplies.EnergyDrinks and advancedSupplies.SuperBoosts and advancedSupplies.EnergyFudge)
+assert(rules.Next(29,advanced,{},nil,false).Kind=="ItemShopGems","An in-progress older list can still issue its Items quest")
+advanced.SaleKinds=5
+advanced.FarmerSales=true
+advanced.FireFarmer=true
+local function objective(index,kind)
+	local row=rules.Next(index,advanced,{},nil,true)
+	assert(row.Kind==kind)
+	return row
+end
+local mixed=objective(14,"MixedSale")
+assert(mixed.Target>=2 and mixed.Target<=5)
+assert(not rules.Record(mixed,"MixedSale",mixed.Target-1))
+assert(not rules.Record(mixed,"MixedSale",1) and mixed.Progress==0,"Separate sales cannot be combined")
+assert(rules.Record(mixed,"MixedSale",mixed.Target+1) and mixed.Progress==mixed.Target)
+local floor=objective(18,"FloorCoins")
+assert(floor.Target>=1 and floor.Target<=5)
+local water=objective(10,"Water")
+assert(rules.Description(water)=="Water 13 plants")
+assert(rules.Record(water,"Water",1,"Wheat") and rules.Record(water,"Water",1,"Wheat") and water.Progress==2)
+for index,kind in {[7]="ReplantGrains",[15]="HarvestBushes",[19]="HarvestTrees",[20]="FarmerSales",[23]="FireFarmer",[25]="VisitWindmill"} do
+	local row=objective(index,kind)
+	assert(rules.Record(row,kind,1) and row.Progress==1)
+end
+advanced.FarmerSales=false
+advanced.FireFarmer=false
+assert(rules.Next(20,advanced,{},nil,true).Kind~="FarmerSales")
+assert(rules.Next(23,advanced,{},nil,true).Kind~="FireFarmer")
 gems=attrs.Gems
 claim("Finale");claim("Finale")
 assert(attrs.Gems==gems+100 and state.FinalClaimed)
