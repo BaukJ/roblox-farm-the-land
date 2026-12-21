@@ -67,6 +67,42 @@ local function coverGrass(part,into)
  slab(into,'Snowy ground',Vector3.new(part.Size.X,thickness,part.Size.Z),part.CFrame*CFrame.new(0,part.Size.Y/2-.005,0))
 end
 
+local function coverFields(farms,into)
+ if not farms then return end
+ for _,farm in farms:GetChildren() do
+  local frame=farm:GetAttribute('FarmFrame')
+  if typeof(frame)~='CFrame' then continue end
+  local rows={}
+  for _,tile in farm:GetChildren() do
+   if not tile:IsA('BasePart') or not tile:GetAttribute('PlotId') or not tile:FindFirstChild('PlotSurface') then continue end
+   local top=frame:PointToObjectSpace(tile.Position)+Vector3.new(0,tile.Size.Y/2,0)
+   local key=string.format('%d:%d',math.round(top.Y*1000),math.round(top.Z*1000))
+   local row=rows[key]
+   if not row then
+    row={Y=top.Y,Z=top.Z,Depth=tile.Size.Z,Spans={}}
+    rows[key]=row
+   end
+   table.insert(row.Spans,{Left=top.X-tile.Size.X/2,Right=top.X+tile.Size.X/2})
+  end
+  -- Lay one sheet beneath each contiguous row section. Raised caps hide the snow
+  -- except at their seams, and joined beds can still close the gaps over it.
+  for _,row in rows do
+   local spans=row.Spans
+   table.sort(spans,function(a,b) return a.Left<b.Left end)
+   local left,right=spans[1].Left,spans[1].Right
+   for index=2,#spans+1 do
+    local span=spans[index]
+    if span and span.Left<=right+.001 then
+     right=math.max(right,span.Right)
+    else
+     slab(into,'Field snow',Vector3.new(right-left,.04,row.Depth),frame*CFrame.new((left+right)/2,row.Y-.005,row.Z))
+     if span then left,right=span.Left,span.Right end
+    end
+   end
+  end
+ end
+end
+
 -- Block parts: one slab on the most upward face, when most of that face is open to the sky.
 local function coverBlock(part,into)
  local cf,size=part.CFrame,part.Size
@@ -157,6 +193,7 @@ local function build(run)
  folder=into
  local parts={}
  into.Parent=workspace
+ coverFields(map:FindFirstChild('Farms'),into)
  for _,part in map:GetDescendants() do
   if part:IsA('BasePart') and part.Anchored and part.Transparency<.9 and part.CanQuery then
    if SNOWY_GRASS[part.Name] and part:IsA('Part') and part.Shape==Enum.PartType.Block and part.Material==Enum.Material.Grass then

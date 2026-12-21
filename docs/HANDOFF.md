@@ -2237,3 +2237,7 @@ The server writes lifetime crop-sale earnings to `FarmTheLand_TotalCoinsEarned_v
 ## Seasonal snowfall presentation
 
 Seasonal flakes now drift near outdoor cameras as soft particles. Thin, noncolliding Snow material covers the village meadows, pastures and grass around the market. Crop plots and paths stay clear. The tracked place was rebuilt and its two snow script entries were refreshed without taking ownership of the pre-existing place or landmark edits. In the running desktop Studio session, a temporary client preview showed the new snowfall and grass cover. A temporary roof stopped the emitter and removing it resumed the snowfall. The preview was removed, and the loaded play session was left running. Edit-mode synchronization and mobile review remain pending. No draft save or publication.
+
+## Seasonal snow on fields
+
+Snow sits beneath the raised plot caps and shows through the gaps. Each contiguous row section shares one sheet at its terrace height. Desktop Studio showed snow between soil and planted tiles. All eight farms used 616 noncolliding, nonqueryable sheets for 4,992 tiles. Rojo sync, the place build and RunCore passed. Studio returned to Edit. No mobile preview, Studio draft save or publication.

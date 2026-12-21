@@ -319,7 +319,7 @@ Gem pack release setup. Configure the three IDs in CommerceConfig.Products. The 
 
 ## Winter snow
 
-SnowSeason (shared) holds the annual date window. SnowCover.Start runs on the server after the map is built, rechecks every 30 seconds and on calendar offset changes, and sets ReplicatedStorage.Mining.SnowSeason. It builds the Workspace `Snow cover` folder from the live map over several frames and destroys it off-season. `SNOWY_GRASS` selects the village grass that gets a thin Snow material layer, and `GROUND` keeps paths and farmland clear. Snowfall.client runs one world-space particle emitter near each outdoor camera. It clears particles under roofs, on camera jumps and when the season ends. Tune the emitter in Snowfall.client and structural cover in the Cover table in SnowCover.
+SnowSeason (shared) holds the annual date window. SnowCover.Start runs on the server after the map is built, rechecks every 30 seconds and on calendar offset changes, and sets ReplicatedStorage.Mining.SnowSeason. It builds the Workspace `Snow cover` folder from the live map over several frames and destroys it off-season. `SNOWY_GRASS` selects the village grass that gets a thin Snow material layer. Field snow sheets span contiguous tiles at the same height in each row, below the raised caps so only the seams show. `GROUND` excludes paths and planting surfaces from structural cover. Snowfall.client runs one world-space particle emitter near each outdoor camera. It clears particles under roofs, on camera jumps and when the season ends. Tune the emitter in Snowfall.client and structural cover in the Cover table in SnowCover.
 
 ## Jingles the Elf and candy crops
 
