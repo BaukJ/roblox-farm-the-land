@@ -457,8 +457,9 @@ local function drawUpgrades(page)
     text.Text="Energy Fudge\n+"..fudge.Restore.." energy"
     FarmView.BindItemInfo(row,"EnergyFudge",showItemInfo)
     watch(function()
-     cost.Text=quoteText({Cash=fudge.Price,Ores={}})
-     UI.Affordability(row,cost,cash.Value>=fudge.Price and Rules.BagUsed(player)<Progression.Capacity(player))
+     local short=(player:GetAttribute("Gems") or 0)<fudge.GemPrice
+     cost.Text=UI.GemText(tostring(fudge.GemPrice),short)
+     UI.Affordability(row,cost,not short and Rules.BagUsed(player)<Progression.Capacity(player))
     end)
    end
    local cakeDefinition=Config.FarmCake
