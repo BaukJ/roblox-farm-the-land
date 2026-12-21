@@ -313,6 +313,7 @@ Config.Features={
  Consumables=true,
  -- Three-use energy cake; games enable it and provide FarmCake data.
  Cake=false,
+ EnergyFudge=false,
  -- Crops, plots, watering cans and the farm catalog. Requires FarmCatalog, FarmMarket and FarmShopView.
  Crops=false,
 	-- Generic timed world item spawn points; games provide point and reward configuration.
@@ -361,6 +362,7 @@ local supplies={
  SpannerUses={Name=&apos;Wrench&apos;,Icon=&apos;Spanner&apos;,Level=Config.Spanner.RequiredLevel},
  SuperBoosts={Name=&apos;Super-boost&apos;,Icon=&apos;SuperBoost&apos;,Level=1},
 }
+if Config.Features.EnergyFudge then supplies.EnergyFudge={Name=&quot;Energy Fudge&quot;,Icon=&quot;EnergyFudge&quot;,Level=1} end
 function Bin.Describe(record,player)
  local d=supplies[record.Kind]
  if d then return {Name=d.Name,Icon=d.Icon,Level=Config.Features.Crops and 0 or d.Level} end
@@ -413,6 +415,10 @@ function Bin.Stacks(rows)
 end
 function Bin.Bag(player)
  local rows={}
+ if Config.Features.EnergyFudge then
+  local count=player:GetAttribute(&quot;EnergyFudge&quot;) or 0
+  if count&gt;0 then table.insert(rows,{Key=&quot;EnergyFudge&quot;,Kind=&quot;EnergyFudge&quot;,Count=count}) end
+ end
  for _,key in {&apos;Bread&apos;,&apos;EnergyDrinks&apos;,&apos;Torches&apos;,&apos;TeleportCrystals&apos;,&apos;SpiderLegs&apos;,&apos;SpannerUses&apos;,&apos;Snowballs&apos;,&apos;HotChocolates&apos;} do
   local count=player:GetAttribute(key) or 0
   if key==&apos;Torches&apos; then count=Rules.TorchRead(player) elseif key==&apos;SpannerUses&apos; then count=math.ceil(count/Config.Spanner.Uses) end
@@ -479,6 +485,51 @@ function Bin.Condition(record)
  return &apos;&apos;
 end
 return Bin
+</ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">EnergyFudgeModel</string><ProtectedString name="Source">-- The same unwrapped sweet is used by the tool, item cards and eating animation.
+local Fudge={}
+
+function Fudge.Add(parent,origin,scale,anchored)
+ local handle
+ local function piece(name,size,position,color,yaw,material)
+  local offset=CFrame.new(position*scale)*CFrame.Angles(0,yaw or 0,0)
+  local part=Instance.new(&quot;Part&quot;)
+  part.Name=handle and name or &quot;Handle&quot;
+  part.Size=size*scale;part.CFrame=origin*offset
+  part.Color=Color3.fromHex(color);part.Material=material or Enum.Material.SmoothPlastic
+  part.Anchored=anchored;part.Massless=true;part.CastShadow=false
+  part.CanCollide=false;part.CanTouch=false;part.CanQuery=false
+  part:SetAttribute(&quot;ConsumptionOffset&quot;,offset)
+  part.Parent=parent
+  if not handle then handle=part
+  elseif not anchored then
+   local weld=Instance.new(&quot;WeldConstraint&quot;,part)
+   weld.Part0=handle;weld.Part1=part
+  end
+ end
+ local function box(name,x,y,z,px,py,pz,color,yaw,material)
+  piece(name,Vector3.new(x,y,z),Vector3.new(px,py,pz),color,yaw,material)
+ end
+ box(&quot;Cocoa fudge&quot;,1.96,.55,1.2,0,0,0,&quot;593022&quot;)
+ box(&quot;Caramel filling&quot;,1.96,.08,1.2,0,.045,0,&quot;CB8546&quot;)
+ box(&quot;Chocolate cap&quot;,1.92,.16,1.16,0,.26,0,&quot;78452E&quot;)
+ for _,x in {-.54,.02,.58} do
+  box(&quot;Caramel drizzle&quot;,.11,.035,1.06,x,.35,0,&quot;D6985B&quot;,.31)
+ end
+ box(&quot;Teal paper sleeve&quot;,1.00,.70,1.27,-.55,.03,0,&quot;226B64&quot;)
+ box(&quot;Dark wrapper seam&quot;,.09,.71,1.29,-.98,.03,0,&quot;1E4949&quot;)
+ box(&quot;Gold foil edge&quot;,.07,.72,1.29,-.05,.03,0,&quot;DBB669&quot;,nil,Enum.Material.Metal)
+ box(&quot;Gold label&quot;,.62,.025,.59,-.55,.395,0,&quot;E4BB6D&quot;,math.pi/4)
+ box(&quot;Label inset&quot;,.48,.027,.48,-.55,.407,0,&quot;276861&quot;,math.pi/4)
+ box(&quot;Bolt top&quot;,.10,.026,.28,-.55,.429,-.10,&quot;FFE5A3&quot;,-.48)
+ box(&quot;Bolt middle&quot;,.22,.026,.08,-.55,.429,.01,&quot;FFE5A3&quot;)
+ box(&quot;Bolt tip&quot;,.10,.026,.25,-.52,.429,.10,&quot;FFE5A3&quot;,-.48)
+ for index,z in {-.38,-.13,.27,.43} do
+  box(&quot;Sea salt&quot;,.068,.036,.053,.38+index*.094,.351,z,&quot;F3DDB5&quot;,index*.61)
+ end
+ return handle
+end
+
+return Fudge
 </ProtectedString></Properties></Item><Item class="ModuleScript"><Properties><string name="Name">CakeModel</string><ProtectedString name="Source">-- A compact strawberry-and-cream cake shared by the Bag tool and shop preview.
 local Cake={}
 function Cake.Add(parent,origin,scale,anchored)
@@ -1335,6 +1386,8 @@ Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 Config.Bread.RecoveryMultiplier=1.5
 Config.Features.Cake=true
 Config.FarmCake={Price=10000,Uses=3,RecoveryMultiplier=2,Duration=300,RequiredRebirths=3}
+Config.Features.EnergyFudge=true
+Config.EnergyFudge={Price=500,Restore=50}
 local upgradeRanks={}
 local earlyUnlocks={BagCapacity={0,1,12},Run={0,3,7,11},Endurance={0,3,5,7,9},Recovery={2,5,10}}
 local gatedRankTotal=0
@@ -4022,6 +4075,10 @@ local function foodDetails(equipmentKey)
 	} or equipmentKey==&quot;Cake&quot; and Config.Features.Cake and Config.FarmCake and {
 		Name=&quot;Cake&quot;,Icon=&quot;Cake&quot;,Stats={{&quot;×&quot;,&quot;Energy recovery&quot;,&quot;2×&quot;,&quot;96C8A5&quot;},{&quot;#&quot;,&quot;Uses&quot;,tostring(Config.FarmCake.Uses),&quot;B7CBDD&quot;},{&quot;s&quot;,&quot;Duration&quot;,duration(Config.FarmCake.Duration),&quot;E8BA68&quot;}},
 		Note=&quot;Eat cake for 2× energy recovery for five minutes.&quot;,
+	} or equipmentKey==&quot;EnergyFudge&quot; and Config.Features.EnergyFudge and {
+		Name=&quot;Energy Fudge&quot;,Icon=&quot;EnergyFudge&quot;,Category=&quot;Sweet&quot;,
+		Stats={{&quot;ϟ&quot;,&quot;Energy restored&quot;,&quot;+&quot;..Config.EnergyFudge.Restore,&quot;E8BA68&quot;},{&quot;#&quot;,&quot;Uses&quot;,&quot;1&quot;,&quot;B7CBDD&quot;},{&quot;s&quot;,&quot;Effect&quot;,&quot;Instant&quot;,&quot;96C8A5&quot;}},
+		Note=&quot;Equip from your Bag, then tap Eat or press E.&quot;,
 	}
 end
 
@@ -4083,7 +4140,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	local titleLimit=Instance.new(&quot;UITextSizeConstraint&quot;,name)
 	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,candy and (tree and &quot;Forest&quot; or bush and &quot;Bush&quot; or &quot;Seed&quot;) or tree and &quot;Sapling&quot; or bush and &quot;Bush&quot; or crop and &quot;Grain&quot; or clearing and &quot;Clearing&quot; or sweet and &quot;Sweet&quot; or food and &quot;Food&quot; or &quot;Tool&quot;,UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,candy and (tree and &quot;Forest&quot; or bush and &quot;Bush&quot; or &quot;Seed&quot;) or tree and &quot;Sapling&quot; or bush and &quot;Bush&quot; or crop and &quot;Grain&quot; or clearing and &quot;Clearing&quot; or sweet and &quot;Sweet&quot; or food and (food.Category or &quot;Food&quot;) or &quot;Tool&quot;,UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex(&quot;D7BE96&quot;)
 	UI.Button(card,&quot;×&quot;,UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name=&quot;CloseCropDetails&quot;
@@ -7038,6 +7095,7 @@ function Rules.BagUsed(player)
  local picks=player:FindFirstChild(&quot;Pickaxes&quot;); local miners=player:FindFirstChild(&quot;Miners&quot;)
  local recoverySupplies=Config.Features.Consumables and ((player:GetAttribute(&quot;EnergyDrinks&quot;) or 0)+(player:GetAttribute(&quot;Bread&quot;) or 0)+(player:GetAttribute(&quot;HotChocolates&quot;) or 0)) or 0
  if Config.Features.Cake then recoverySupplies+=player:GetAttribute(&quot;Cake&quot;) or 0 end
+ if Config.Features.EnergyFudge then recoverySupplies+=player:GetAttribute(&quot;EnergyFudge&quot;) or 0 end
  local cans=0
  if Config.Features.Crops then
   for key,can in Config.FarmWateringCans do cans+=math.ceil((player:GetAttribute(key) or 0)/can.Uses) end
@@ -7284,6 +7342,7 @@ if Farm then
   if Config.Features.Cake then table.insert(Belt.Supplies,&quot;Cake&quot;) end
  end
 end
+if Config.Features.EnergyFudge then table.insert(Belt.Supplies,&quot;EnergyFudge&quot;) end
 function Belt.IsSupply(key) return table.find(Belt.Supplies,key)~=nil end
 function Belt.IsOre(key)
  return typeof(key)==&quot;string&quot; and key:match(&quot;^Ore:(.+)$&quot;)~=nil and Config.Ores[key:sub(5)]~=nil
@@ -8246,6 +8305,10 @@ function UI.Preview(parent,kind,color,variant)
  elseif kind==&quot;Bread&quot; then
   piece(Vector3.new(3,1.6,1.8),Vector3.new(0,1,0),Color3.fromRGB(194,133,61),Enum.PartType.Ball)
   for x=-.8,.8,.8 do local cut=piece(Vector3.new(.15,.1,1),Vector3.new(x,1.78,0),Color3.fromRGB(244,210,146));cut.CFrame*=CFrame.Angles(0,.35,0) end
+	elseif kind==&quot;EnergyFudge&quot; then
+		local model=Instance.new(&quot;Model&quot;,viewport)
+		require(script.Parent.EnergyFudgeModel).Add(model,CFrame.new(),1,true)
+		fitPreview(model,Vector3.new(.38,.76,1).Unit)
 	elseif kind==&quot;Cake&quot; then
 		require(game.ReplicatedStorage.Mining.CakeModel).Add(viewport,CFrame.new(0,.3,0),1.25,true)
 		camera.CFrame=CFrame.lookAt(Vector3.new(4,3.2,6),Vector3.new(0,1.2,0));camera.FieldOfView=34
@@ -9290,6 +9353,7 @@ function Items.LoseCarried(player)
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
  player:SetAttribute(&quot;TorchBurnUntil&quot;,nil);player:SetAttribute(&quot;TorchWear&quot;,&quot;&quot;);player:SetAttribute(&quot;Torches&quot;,0);player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute(&quot;Bread&quot;,0);player:SetAttribute(&quot;Cake&quot;,0);player:SetAttribute(&quot;CakeOneUse&quot;,0);player:SetAttribute(&quot;CakeTwoUses&quot;,0)
  player:SetAttribute(&quot;Snowballs&quot;,0)
+ if Config.Features.EnergyFudge then player:SetAttribute(&quot;EnergyFudge&quot;,0) end
  player:SetAttribute(&quot;HotChocolates&quot;,0);player:SetAttribute(&quot;CocoaOneSip&quot;,0)
  player:SetAttribute(&quot;EquippedPickaxeItem&quot;,nil);player:SetAttribute(&quot;EquippedPickaxe&quot;,nil);player:SetAttribute(&quot;SpannerUses&quot;,0)
 end
@@ -10021,6 +10085,34 @@ function Service.UseCake(player)
  task.spawn(Profiles.Save,player,false)
  return &quot;Cake eaten: 2× energy recovery for 5 minutes.&quot;
 end
+function Service.RequestEnergyFudge(player)
+ local definition=GameConfig.Features.EnergyFudge and GameConfig.Features.Energy and GameConfig.EnergyFudge
+ if not definition or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ if not Shop.Near(player,&quot;UpgradeShop&quot;) then return &quot;Visit the item shop.&quot; end
+ if Rules.BagUsed(player)&gt;=Progression.Capacity(player) then return &quot;Free one Bag space for Energy Fudge.&quot; end
+ local cash=player.leaderstats.Cash
+ if cash.Value&lt;definition.Price then return &quot;You need &quot;..NumberFormat.Compact(definition.Price)..&quot; coins.&quot; end
+ cash.Value-=definition.Price
+ player:SetAttribute(&quot;EnergyFudge&quot;,(player:GetAttribute(&quot;EnergyFudge&quot;) or 0)+1)
+ player:SetAttribute(&quot;PurchaseSoundSequence&quot;,(player:GetAttribute(&quot;PurchaseSoundSequence&quot;) or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ return &quot;Energy Fudge added to your Bag.&quot;
+end
+function Service.UseEnergyFudge(player)
+ local definition=GameConfig.Features.EnergyFudge and GameConfig.Features.Energy and GameConfig.EnergyFudge
+ if not definition or not player:GetAttribute(&quot;ProfileReady&quot;) then return end
+ local count=player:GetAttribute(&quot;EnergyFudge&quot;) or 0
+ if count&lt;1 then return &quot;You have no Energy Fudge.&quot; end
+ if not Drinks.Equipped(player,&quot;EnergyFudgeTool&quot;) then return &quot;Equip Energy Fudge from your Bag first.&quot; end
+ local before=player:GetAttribute(&quot;Energy&quot;) or 0
+ if not Sprint.Drink(player,definition.Restore) then return &quot;You don&apos;t need Energy Fudge right now.&quot; end
+ player:SetAttribute(&quot;EnergyFudge&quot;,count-1)
+ player:SetAttribute(&quot;ConsumedKind&quot;,&quot;EnergyFudge&quot;)
+ player:SetAttribute(&quot;ConsumedSequence&quot;,(player:GetAttribute(&quot;ConsumedSequence&quot;) or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ local restored=math.round(((player:GetAttribute(&quot;Energy&quot;) or before)-before)*10)/10
+ return &quot;+&quot;..restored..&quot; energy&quot;
+end
 function Service.RequestDoubleFrame(player)
  if not player:GetAttribute(&quot;ProfileReady&quot;) or not Shop.Near(player,&quot;MinersShop&quot;) then return &quot;Visit the miners workshop.&quot; end
  if Progression.PlayerLevel(player)&lt;GameConfig.MinersLevel then return &quot;The miners workshop unlocks at level 10.&quot; end
@@ -10579,6 +10671,7 @@ function Chests.Capture(player)
  bag.HotChocolates=player:GetAttribute(&quot;HotChocolates&quot;) or 0
  bag.CocoaOneSip=player:GetAttribute(&quot;CocoaOneSip&quot;) or 0
  bag.Snowballs=player:GetAttribute(&quot;Snowballs&quot;) or 0
+ bag.EnergyFudge=Config.Features.EnergyFudge and (player:GetAttribute(&quot;EnergyFudge&quot;) or 0) or 0
  local wear;bag.Torches,wear=Rules.TorchRead(player);local encoded={};for _,n in wear do table.insert(encoded,tostring(n)) end;bag.TorchWear=table.concat(encoded,&quot;,&quot;)
  bag.TeleportOrbOneCharge,bag.TeleportOrbTwoCharges=Rules.OrbWear(bag.TeleportCrystals,player:GetAttribute(&quot;TeleportOrbOneCharge&quot;),player:GetAttribute(&quot;TeleportOrbTwoCharges&quot;))
  for _,ore in ipairs(Config.InventoryOreOrder) do local n=player.Inventory[ore].Value;if n&gt;0 then bag.Ores[ore]=n end end
@@ -10586,7 +10679,7 @@ function Chests.Capture(player)
  for _,item in ipairs(player.Miners:GetChildren()) do table.insert(bag.Miners,{Build=item:GetAttribute(&quot;Build&quot;),PaidParts=Rules.Payments(item,true),HeadDurability=item:GetAttribute(&quot;HeadDurability&quot;),Id=item.Name}) end
  return bag
 end
-function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.Cake or 0)==0 and (bag.TeleportCrystals or 0)==0 and (bag.Snowballs or 0)==0 and (bag.HotChocolates or 0)==0 end
+function Chests.Empty(bag) return next(bag.Ores)==nil and #bag.Pickaxes==0 and #bag.Miners==0 and (bag.SpiderLegs or 0)==0 and (bag.Torches or 0)==0 and (bag.SpannerUses or 0)==0 and (bag.EnergyDrinks or 0)==0 and (bag.Bread or 0)==0 and (bag.Cake or 0)==0 and (bag.TeleportCrystals or 0)==0 and (bag.Snowballs or 0)==0 and (bag.HotChocolates or 0)==0 and (bag.EnergyFudge or 0)==0 end
 -- Public loot descriptions contain quantities and appearance, never persistent item IDs.
 function Chests.Describe(bag)
  local rows={}
@@ -10600,7 +10693,7 @@ function Chests.Describe(bag)
   if build then table.insert(rows,{Name=&quot;Mining machine • &quot;..Config.Heads[build.Head].Name,Icon=&quot;Miner&quot;,Build=record.Build,Count=1}) end
  end
  if (bag.SpannerUses or 0)&gt;0 then table.insert(rows,{Name=&quot;Wrench • &quot;..bag.SpannerUses..&quot; repair uses&quot;,Icon=&quot;Spanner&quot;,Count=math.ceil(bag.SpannerUses/Config.Spanner.Uses)}) end
- for _,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;Snowballs&quot;,&quot;Snowball&quot;,&quot;Snowball&quot;},{&quot;HotChocolates&quot;,&quot;Hot chocolate&quot;,&quot;HotChocolate&quot;}} do
+ for _,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;},{&quot;Snowballs&quot;,&quot;Snowball&quot;,&quot;Snowball&quot;},{&quot;HotChocolates&quot;,&quot;Hot chocolate&quot;,&quot;HotChocolate&quot;},{&quot;EnergyFudge&quot;,&quot;Energy Fudge&quot;,&quot;EnergyFudge&quot;}} do
   if (bag[entry[1]] or 0)&gt;0 then table.insert(rows,{Name=entry[2],Icon=entry[3],Count=bag[entry[1]]}) end
  end
  if (bag.Cake or 0)&gt;0 then
@@ -10657,6 +10750,13 @@ function Chests.Transfer(player,bag)
  end
  local bread=math.min(bag.Bread or 0,free);received.Bread=bread
  if bread&gt;0 then player:SetAttribute(&quot;Bread&quot;,(player:GetAttribute(&quot;Bread&quot;) or 0)+bread);bag.Bread-=bread;free-=bread;count+=bread end
+ if Config.Features.EnergyFudge then
+  local fudge=math.min(bag.EnergyFudge or 0,free);received.EnergyFudge=fudge
+  if fudge&gt;0 then
+   player:SetAttribute(&quot;EnergyFudge&quot;,(player:GetAttribute(&quot;EnergyFudge&quot;) or 0)+fudge)
+   bag.EnergyFudge-=fudge;free-=fudge;count+=fudge
+  end
+ end
  local snowballs=math.min(bag.Snowballs or 0,free);received.Snowballs=snowballs
  if snowballs&gt;0 then player:SetAttribute(&quot;Snowballs&quot;,(player:GetAttribute(&quot;Snowballs&quot;) or 0)+snowballs);bag.Snowballs-=snowballs;free-=snowballs;count+=snowballs end
  local cocoa=math.min(bag.HotChocolates or 0,free);received.HotChocolates=cocoa
@@ -10979,6 +11079,7 @@ local Crystal=require(script.Parent.CrystalModel)
 local Drinks={}
 local queued={}
 local attributes={TorchTool=&quot;Torches&quot;,EnergyDrinkTool=&quot;EnergyDrinks&quot;,BreadTool=&quot;Bread&quot;,CakeTool=&quot;Cake&quot;,TeleportCrystalTool=&quot;TeleportCrystals&quot;,SpannerTool=&quot;SpannerUses&quot;,SnowballTool=&quot;Snowballs&quot;,HotChocolateTool=&quot;HotChocolates&quot;,SuperBoostTool=&quot;SuperBoosts&quot;}
+if Config.Features.EnergyFudge then attributes.EnergyFudgeTool=&quot;EnergyFudge&quot; end
 function Drinks.Equipped(player,kind)
  kind=kind or &quot;EnergyDrinkTool&quot;
  local tool=player.Character and player.Character:FindFirstChildOfClass(&quot;Tool&quot;)
@@ -11038,6 +11139,9 @@ function Drinks.Sync(player)
   elseif bread then handle.Shape=Enum.PartType.Ball;handle.Size=Vector3.new(1.2,.6,.7);handle.Color=Color3.fromRGB(194,133,61);handle.Material=Enum.Material.SmoothPlastic;cap:Destroy()
   elseif cake then
    cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.CakeModel).Add(existing,CFrame.new(),.58,false)
+  elseif kind==&quot;EnergyFudgeTool&quot; then
+   cap:Destroy();handle:Destroy()
+   require(game.ReplicatedStorage.Mining.EnergyFudgeModel).Add(existing,CFrame.new(),.68,false)
   elseif snowball then
    cap:Destroy();handle:Destroy();require(game.ReplicatedStorage.Mining.SnowballModel).Add(existing,CFrame.new(),1.05,false)
   elseif sweet then
@@ -11073,6 +11177,11 @@ function Drinks.Sync(player)
   existing.Parent=backpack
  end
  if cake and existing then existing.Grip=CFrame.Angles(0,0,-math.pi/2) end
+ if kind==&quot;EnergyFudgeTool&quot; then
+  existing.Name=&quot;Energy Fudge ×&quot;..count
+  existing.ToolTip=&quot;Eat to restore up to &quot;..Config.EnergyFudge.Restore..&quot; energy instantly. Single use.&quot;
+  continue
+ end
  existing.Name=(spanner and &quot;Wrench uses ×&quot; or torch and &quot;Torch ×&quot; or crystal and &quot;Village teleport orb ×&quot; or bread and &quot;Bread ×&quot; or cake and &quot;Cake ×&quot; or snowball and &quot;Snowball ×&quot; or sweet and &quot;Super-boost ×&quot; or kind==&quot;HotChocolateTool&quot; and &quot;Hot chocolate ×&quot; or &quot;Energy drink ×&quot;)..count..(kind==&quot;EnergyDrinkTool&quot; and (&quot; • &quot;..Rules.DrinkCharges(player)..&quot;/4&quot;) or &quot;&quot;)..(kind==&quot;HotChocolateTool&quot; and (&quot; • &quot;..Rules.CocoaSips(player)..&quot;/2&quot;) or &quot;&quot;)..(cake and (&quot; • &quot;..Rules.CakeCharges(player)..&quot;/3&quot;) or &quot;&quot;)..(crystal and (&quot; • &quot;..Rules.OrbCharges(player)..&quot;/3&quot;) or &quot;&quot;)
  existing.ToolTip=spanner and &quot;Equip and use near your miner to repair it with carried or stored ores.&quot; or torch and &quot;Lights while held. Lasts 5 minutes in hand, up to 25 minutes placed. Cannot be picked up after placing.&quot; or crystal and &quot;Returns you to the village. Three trips per orb. Equip, then use Teleport.&quot; or bread and &quot;Equip and eat for 1.5× energy recovery for one minute.&quot; or cake and &quot;Three uses. Eat for 2× energy recovery for five minutes.&quot; or snowball and &quot;Face your target and press E or tap Throw. Costs 1 energy.&quot; or sweet and &quot;Eat to move twice as fast for 2 minutes.&quot; or kind==&quot;HotChocolateTool&quot; and &quot;Two sips per cup. Each sip restores up to 50 energy.&quot; or &quot;Four uses per can. Each use fully restores energy.&quot;
 end
@@ -11096,6 +11205,7 @@ function Drinks.Bind(player)
   task.defer(function() queued[player]=nil;if player.Parent then Drinks.Sync(player) end end)
  end
  for _,name in {&quot;SpannerUses&quot;,&quot;Torches&quot;,&quot;TeleportCrystals&quot;,&quot;TeleportOrbOneCharge&quot;,&quot;TeleportOrbTwoCharges&quot;,&quot;PendingTeleportCrystals&quot;,&quot;Bread&quot;,&quot;Cake&quot;,&quot;CakeOneUse&quot;,&quot;CakeTwoUses&quot;,&quot;Snowballs&quot;,&quot;HotChocolates&quot;,&quot;SuperBoosts&quot;,&quot;CocoaOneSip&quot;,&quot;EnergyDrinks&quot;,&quot;DrinkOneUse&quot;,&quot;DrinkTwoUses&quot;,&quot;DrinkThreeUses&quot;,&quot;PendingEnergyDrinks&quot;,&quot;PendingBread&quot;,&quot;BagCapacity&quot;,&quot;SecondBagLevel&quot;,&quot;SecondPouchOwned&quot;,&quot;SecondPouchRank&quot;,&quot;ProfileReady&quot;} do player:GetAttributeChangedSignal(name):Connect(update) end
+ if Config.Features.EnergyFudge then player:GetAttributeChangedSignal(&quot;EnergyFudge&quot;):Connect(update) end
  for _,folder in {player.Inventory,player.Pickaxes,player.Miners} do
   folder.ChildAdded:Connect(update);folder.ChildRemoved:Connect(update)
   for _,value in folder:GetChildren() do if value:IsA(&quot;IntValue&quot;) then value.Changed:Connect(update) end end
@@ -16535,6 +16645,7 @@ function Farms.Rebirth(p,doubleTokens)
 	p:SetAttribute(&quot;PendingBread&quot;,0)
 	p:SetAttribute(&quot;BreadUntil&quot;,0)
 	p:SetAttribute(&quot;Cake&quot;,0);p:SetAttribute(&quot;CakeOneUse&quot;,0);p:SetAttribute(&quot;CakeTwoUses&quot;,0);p:SetAttribute(&quot;CakeUntil&quot;,0)
+	if Config.Features.EnergyFudge then p:SetAttribute(&quot;EnergyFudge&quot;,0) end
 	for _,id in Config.UpgradeOrder do p:SetAttribute(id,0) end
 	resetFields(p,runtime)
 	table.clear(data.CropUnlocks)
@@ -21567,6 +21678,7 @@ function Codec.Capture(player)
  data.SpiderLegs=player:GetAttribute(&quot;SpiderLegs&quot;) or 0
  data.Bread=player:GetAttribute(&quot;Bread&quot;) or 0
  data.Cake=player:GetAttribute(&quot;Cake&quot;) or 0
+ if Config.Features.EnergyFudge then data.EnergyFudge=player:GetAttribute(&quot;EnergyFudge&quot;) or 0 end
  data.CakeOneUse=player:GetAttribute(&quot;CakeOneUse&quot;) or 0
  data.CakeTwoUses=player:GetAttribute(&quot;CakeTwoUses&quot;) or 0
  data.HotChocolates=player:GetAttribute(&quot;HotChocolates&quot;) or 0
@@ -21705,6 +21817,7 @@ function Codec.Apply(player,data)
  player:SetAttribute(&quot;SpiderLegs&quot;,count(data.SpiderLegs))
  player:SetAttribute(&quot;Bread&quot;,count(data.Bread))
  player:SetAttribute(&quot;Cake&quot;,Config.Features.Cake and count(data.Cake) or 0)
+ if Config.Features.EnergyFudge then player:SetAttribute(&quot;EnergyFudge&quot;,count(data.EnergyFudge)) end
  local cakeOne,cakeTwo=Rules.CakeWear(count(data.Cake),data.CakeOneUse,data.CakeTwoUses)
  player:SetAttribute(&quot;CakeOneUse&quot;,cakeOne);player:SetAttribute(&quot;CakeTwoUses&quot;,cakeTwo)
  player:SetAttribute(&quot;Snowballs&quot;,count(data.Snowballs))
@@ -22089,6 +22202,7 @@ local function clearFarmPurchases(player)
  for key in Config.FarmWateringCans do player:SetAttribute(key,0) end
  for key in Config.FarmClearingTools do player:SetAttribute(key,0) end
  for _,key in {&quot;CandyCanes&quot;,&quot;SuperBoosts&quot;,&quot;SuperBoostUntil&quot;} do player:SetAttribute(key,0) end
+ if Config.Features.EnergyFudge then player:SetAttribute(&quot;EnergyFudge&quot;,0) end
  player:SetAttribute(&quot;JinglesMet&quot;,false)
  for _,key in {&quot;Gems&quot;,&quot;SecondPouchRank&quot;,&quot;DoubleFrames&quot;,&quot;PendingEnergyDrinks&quot;,&quot;PendingTeleportCrystals&quot;,
   &quot;GoldOfferFloor&quot;,&quot;SmallCoinChestOfferFloor&quot;,&quot;LargeCoinChestOfferFloor&quot;} do
@@ -23608,6 +23722,7 @@ local function setup(player)
  player:SetAttribute(&quot;Torches&quot;,0);player:SetAttribute(&quot;TeleportCrystals&quot;,0);player:SetAttribute(&quot;TeleportOrbOneCharge&quot;,0);player:SetAttribute(&quot;TeleportOrbTwoCharges&quot;,0);player:SetAttribute(&quot;PendingTeleportCrystals&quot;,0);player:SetAttribute(&quot;Teleporting&quot;,false);player:SetAttribute(&quot;Bread&quot;,0);player:SetAttribute(&quot;Cake&quot;,0);player:SetAttribute(&quot;CakeOneUse&quot;,0);player:SetAttribute(&quot;CakeTwoUses&quot;,0);player:SetAttribute(&quot;Snowballs&quot;,0);player:SetAttribute(&quot;EnergyDrinks&quot;,0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute(&quot;GoldCredit&quot;,0);player:SetAttribute(&quot;GoldOfferFloor&quot;,0)
  player:SetAttribute(&quot;PendingEnergyDrinks&quot;,0);Positions.Load(player,nil)
  player:SetAttribute(&quot;CandyCanes&quot;,0);player:SetAttribute(&quot;SuperBoosts&quot;,0);player:SetAttribute(&quot;JinglesMet&quot;,false)
+ if Config.Features.EnergyFudge then player:SetAttribute(&quot;EnergyFudge&quot;,0) end
  player:SetAttribute(&quot;XP&quot;,0);player:SetAttribute(&quot;Level&quot;,1)
  for _,name in ipairs({&quot;Inventory&quot;,&quot;Warehouse&quot;}) do
   local container=folder(player,name)
@@ -23799,6 +23914,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   message=merchantCommerce.RequestBread(player,false)
   if (player:GetAttribute(&quot;Bread&quot;) or 0)&gt;before and Farm.AdvanceTutorialBread(player,&quot;Buy&quot;) then cue=&quot;TutorialBreadBought&quot; end
  elseif category==&quot;Cake&quot; then message=PurchaseEquip.Run(player,&quot;Cake&quot;,&quot;CakeTool&quot;,Commerce.RequestCake)
+ elseif category==&quot;EnergyFudge&quot; then message=PurchaseEquip.Run(player,&quot;EnergyFudge&quot;,&quot;EnergyFudgeTool&quot;,Commerce.RequestEnergyFudge)
  elseif category==&quot;EnergyDrink&quot; then message=PurchaseEquip.Run(player,&quot;EnergyDrinks&quot;,&quot;EnergyDrinkTool&quot;,Commerce.RequestDrink)
  elseif category==&quot;UseTeleportCrystal&quot; then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category==&quot;EquipTeleportCrystal&quot; then message=Drinks.Equip(player,&quot;TeleportCrystalTool&quot;)
@@ -23812,6 +23928,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category==&quot;EquipBread&quot; then message=Drinks.Equip(player,&quot;BreadTool&quot;)
  elseif category==&quot;UseCake&quot; then message=Commerce.UseCake(player)
  elseif category==&quot;EquipCake&quot; then message=Drinks.Equip(player,&quot;CakeTool&quot;)
+ elseif category==&quot;UseEnergyFudge&quot; then message=Commerce.UseEnergyFudge(player)
+ elseif category==&quot;EquipEnergyFudge&quot; then message=Drinks.Equip(player,&quot;EnergyFudgeTool&quot;)
  elseif category==&quot;EquipHotChocolate&quot; then message=Drinks.Equip(player,&quot;HotChocolateTool&quot;)
  elseif category==&quot;UseHotChocolate&quot; then message=Commerce.UseHotChocolate(player)
  elseif category==&quot;EquipSnowball&quot; then message=Drinks.Equip(player,&quot;SnowballTool&quot;)
@@ -24114,7 +24232,7 @@ function Service.RemoveOne(player,key)
   local wear=Rules.DrinkRead(player);if charges&lt;4 then wear[charges]-=1 end
   Rules.DrinkWrite(player,wear);player:SetAttribute(key,player:GetAttribute(key)-1)
   return {Kind=key,Charges=charges}
- elseif key==&apos;Bread&apos; or key==&apos;SpiderLegs&apos; or key==&apos;Snowballs&apos; then
+ elseif key==&apos;Bread&apos; or key==&apos;SpiderLegs&apos; or key==&apos;Snowballs&apos; or key==&apos;EnergyFudge&apos; and Config.Features.EnergyFudge then
   local count=player:GetAttribute(key) or 0;if count&lt;1 then return end
   player:SetAttribute(key,count-1);return {Kind=key}
  end
@@ -24311,7 +24429,7 @@ local Shop = {}
 local template = game.ServerStorage:WaitForChild(&quot;PickaxeTemplate&quot;)
 
 local repeatable={
- Bread=true,Cake=true,EnergyDrink=true,Torch=true,Spanner=true,DoubleFrame=true,
+ Bread=true,Cake=true,EnergyFudge=true,EnergyDrink=true,Torch=true,Spanner=true,DoubleFrame=true,
  TeleportCrystal=true,TeleportCrystalPack=true,
 }
 local gameRepeatable=Config.RepeatableShopPurchases or {}
@@ -27378,9 +27496,16 @@ local RunService=game:GetService(&quot;RunService&quot;)
 local Audio=require(game.ReplicatedStorage.Mining.Audio)
 local cached={}
 local current
+local effects={
+ Bread=&quot;Eating bread&quot;,Cake=&quot;Eating cake&quot;,SuperBoost=&quot;Eating super-boost&quot;,EnergyFudge=&quot;Eating Energy Fudge&quot;,
+ HotChocolate=&quot;Drinking hot chocolate&quot;,EnergyDrink=&quot;Drinking energy drink&quot;,
+}
+local function toolKind(tool)
+ for kind in effects do if tool:GetAttribute(kind..&quot;Tool&quot;) then return kind end end
+end
 local function capture(tool)
  if not tool:IsA(&quot;Tool&quot;) then return end
- local kind=tool:GetAttribute(&quot;HotChocolateTool&quot;) and &quot;HotChocolate&quot; or tool:GetAttribute(&quot;BreadTool&quot;) and &quot;Bread&quot; or tool:GetAttribute(&quot;CakeTool&quot;) and &quot;Cake&quot; or tool:GetAttribute(&quot;EnergyDrinkTool&quot;) and &quot;EnergyDrink&quot; or tool:GetAttribute(&quot;SuperBoostTool&quot;) and &quot;SuperBoost&quot;
+ local kind=toolKind(tool)
  local handle=tool:FindFirstChild(&quot;Handle&quot;)
  if not kind or not handle then return end
  -- Use authored can offsets: ChildAdded may run before equipped physics settles.
@@ -27413,7 +27538,7 @@ local function play(kind)
  local head=character and character:FindFirstChild(&quot;Head&quot;)
  local hand=character and (character:FindFirstChild(&quot;RightHand&quot;) or character:FindFirstChild(&quot;Right Arm&quot;))
  if not humanoid or humanoid.Health&lt;=0 or not head or not hand or not cached[kind] then return end
- local model=Instance.new(&quot;Model&quot;);model.Name=kind==&quot;Bread&quot; and &quot;Eating bread&quot; or kind==&quot;Cake&quot; and &quot;Eating cake&quot; or kind==&quot;SuperBoost&quot; and &quot;Eating super-boost&quot; or kind==&quot;HotChocolate&quot; and &quot;Drinking hot chocolate&quot; or &quot;Drinking energy drink&quot;;model.Parent=workspace
+ local model=Instance.new(&quot;Model&quot;);model.Name=effects[kind];model.Parent=workspace
  local parts={}
  for _,entry in cached[kind] do local p=entry.Part:Clone();p.Parent=model;table.insert(parts,{Part=p,Offset=entry.Offset}) end
  local joints={}
@@ -27422,7 +27547,7 @@ local function play(kind)
  end end
  local hidden={}
  local tool=character:FindFirstChildOfClass(&quot;Tool&quot;)
- if tool and (tool:GetAttribute(&quot;BreadTool&quot;) or tool:GetAttribute(&quot;CakeTool&quot;) or tool:GetAttribute(&quot;EnergyDrinkTool&quot;) or tool:GetAttribute(&quot;HotChocolateTool&quot;) or tool:GetAttribute(&quot;SuperBoostTool&quot;)) then
+ if tool and toolKind(tool)==kind then
   for _,p in tool:GetDescendants() do if p:IsA(&quot;BasePart&quot;) then p.LocalTransparencyModifier=1;table.insert(hidden,p) end end
  end
  current={Model=model,Parts=parts,Joints=joints,Hidden=hidden,Start=os.clock(),Head=head,Hand=hand,Humanoid=humanoid,Kind=kind}
@@ -27430,7 +27555,7 @@ end
 player:GetAttributeChangedSignal(&quot;ConsumedSequence&quot;):Connect(function()
  task.defer(function()
   local kind=player:GetAttribute(&quot;ConsumedKind&quot;)
-  if kind~=&quot;Bread&quot; and kind~=&quot;Cake&quot; and kind~=&quot;HotChocolate&quot; and kind~=&quot;EnergyDrink&quot; and kind~=&quot;SuperBoost&quot; then return end
+  if not effects[kind] then return end
   local character=player.Character
   local head=character and character:FindFirstChild(&quot;Head&quot;)
   local humanoid=character and character:FindFirstChildOfClass(&quot;Humanoid&quot;)
@@ -27441,7 +27566,7 @@ player:GetAttributeChangedSignal(&quot;ConsumedSequence&quot;):Connect(function(
     if player.Character==character and head.Parent and humanoid.Health&gt;0 then Audio.Play(name,head) end
    end)
   end
-  if kind==&quot;Bread&quot; or kind==&quot;SuperBoost&quot; then
+  if kind==&quot;Bread&quot; or kind==&quot;SuperBoost&quot; or kind==&quot;EnergyFudge&quot; then
    cue(&quot;BreadChew&quot;,.3)
   else
    cue(&quot;Gulp&quot;,.42)
@@ -27489,11 +27614,14 @@ RunService.RenderStepped:Connect(function()
  local bob=math.sin(elapsed*18)*.04*lift
  pose=pose*CFrame.new(0,bob,0)*CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0)
  if c.Kind==&quot;Cake&quot; then pose=pose*CFrame.Angles(0,0,math.pi/2) end
- for _,entry in c.Parts do entry.Part.CFrame=pose*entry.Offset end
+ for _,entry in c.Parts do
+  entry.Part.CFrame=pose*entry.Offset
+  if c.Kind==&quot;EnergyFudge&quot; and elapsed&gt;=.47 then entry.Part.Transparency=1 end
+ end
  -- Tiny golden crumbs or sugar sparkles make the mouthful visible even on a small screen.
  if elapsed&gt;.4 and elapsed&lt;1.05 and math.floor(elapsed*16)~=(c.Puff or -1) then
   c.Puff=math.floor(elapsed*16)
-  local p=Instance.new(&quot;Part&quot;);p.Name=c.Kind==&quot;Bread&quot; and &quot;Bread crumb&quot; or &quot;Sugar sparkle&quot;;p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind==&quot;Bread&quot; and Color3.fromRGB(232,178,99) or Color3.fromRGB(255,214,220);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
+  local p=Instance.new(&quot;Part&quot;);p.Name=c.Kind==&quot;Bread&quot; and &quot;Bread crumb&quot; or &quot;Sugar sparkle&quot;;p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind==&quot;Bread&quot; and Color3.fromRGB(232,178,99) or c.Kind==&quot;EnergyFudge&quot; and Color3.fromRGB(255,202,105) or Color3.fromRGB(255,214,220);p.Material=c.Kind==&quot;EnergyFudge&quot; and Enum.Material.Neon or Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
   game:GetService(&quot;TweenService&quot;):Create(p,TweenInfo.new(.3),{Transparency=1,Position=p.Position+Vector3.new(.1,-.3,0)}):Play()
   game:GetService(&quot;Debris&quot;):AddItem(p,.35)
  end
@@ -33674,6 +33802,7 @@ local toolActions={
  TeleportCrystalTool={Stack=&quot;TeleportCrystals&quot;,Title=&quot;Teleport&quot;,Request=&quot;UseTeleportCrystal&quot;},
  BreadTool={Stack=&quot;Bread&quot;,Title=&quot;Eat&quot;,Request=&quot;UseBread&quot;},
  CakeTool={Stack=&quot;Cake&quot;,Title=&quot;Eat&quot;,Request=&quot;UseCake&quot;},
+ EnergyFudgeTool={Stack=&quot;EnergyFudge&quot;,Title=&quot;Eat&quot;,Request=&quot;UseEnergyFudge&quot;},
  SuperBoostTool={Stack=&quot;SuperBoosts&quot;,Title=&quot;Eat&quot;,Request=&quot;UseSuperBoost&quot;},
 }
 local macheteAction={Title=&quot;Clear&quot;,Request=&quot;FarmCropClear&quot;,Stack=&quot;MacheteUses&quot;,ClearingKind=&quot;Machete&quot;}
@@ -33959,6 +34088,9 @@ local function useEquippedAction()
   return
  end
  nextToolUse=os.clock()+.35
+ if action==toolActions.EnergyFudgeTool then
+  UI.FlashButton(Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and farmButton or ContextActionService:GetButton(&quot;MineOre&quot;))
+ end
  if action==toolActions.SnowballTool then
   remotes.MiningRequest:FireServer(&quot;ThrowSnowball&quot;)
   return
@@ -34054,7 +34186,9 @@ if Config.FarmMode then
  farmButton:FindFirstChildOfClass(&quot;UICorner&quot;).CornerRadius=UDim.new(1,0)
  farmButton.InputBegan:Connect(function(input)
   if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-   beginFarmAction(availableAction(),input)
+   local available=availableAction()
+   if available==toolActions.EnergyFudgeTool then useEquippedAction()
+   else beginFarmAction(available,input) end
   end
  end)
  Input.InputEnded:Connect(function(input)
@@ -36824,6 +36958,17 @@ local function drawUpgrades(page)
     price.Text=UI.GemText(tostring(definition.GemPrice),short)
     UI.Affordability(drink,price,not short and Rules.BagUsed(player)&lt;Progression.Capacity(player))
    end)
+   if Config.Features.EnergyFudge then
+    local fudge=Config.EnergyFudge
+    local row,text,cost=tile(grid,&quot;BuyEnergyFudge&quot;,&quot;EnergyFudge&quot;,nil,function() request(&quot;EnergyFudge&quot;) end)
+    row.LayoutOrder=-147
+    text.Text=&quot;Energy Fudge\n+&quot;..fudge.Restore..&quot; energy&quot;
+    FarmView.BindItemInfo(row,&quot;EnergyFudge&quot;,showItemInfo)
+    watch(function()
+     cost.Text=quoteText({Cash=fudge.Price,Ores={}})
+     UI.Affordability(row,cost,cash.Value&gt;=fudge.Price and Rules.BagUsed(player)&lt;Progression.Capacity(player))
+    end)
+   end
    local cakeDefinition=Config.FarmCake
    if Config.Features.Cake and cakeDefinition then
     local cake,cakeText,cakePrice=tile(grid,&quot;BuyCake&quot;,&quot;Cake&quot;,Color3.fromRGB(212,116,83),function() request(&quot;Cake&quot;) end)
@@ -37195,9 +37340,10 @@ local function drawInventory()
   end
   return card
  end
- for index,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;,&quot;EquipTorch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;,&quot;EquipTeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;,&quot;EquipBread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;,&quot;EquipEnergyDrink&quot;},{&quot;Cake&quot;,&quot;Cake&quot;,&quot;Cake&quot;,&quot;EquipCake&quot;},{&quot;Snowballs&quot;,&quot;Snowball&quot;,&quot;Snowball&quot;,&quot;EquipSnowball&quot;},{&quot;HotChocolates&quot;,&quot;Hot chocolate&quot;,&quot;HotChocolate&quot;,&quot;EquipHotChocolate&quot;},{&quot;SuperBoosts&quot;,&quot;Super-boost&quot;,&quot;SuperBoost&quot;,&quot;EquipSuperBoost&quot;}} do
+ for index,entry in {{&quot;Torches&quot;,&quot;Torch&quot;,&quot;Torch&quot;,&quot;EquipTorch&quot;},{&quot;TeleportCrystals&quot;,&quot;Village teleport orb&quot;,&quot;TeleportCrystal&quot;,&quot;EquipTeleportCrystal&quot;},{&quot;Bread&quot;,&quot;Bread&quot;,&quot;Bread&quot;,&quot;EquipBread&quot;},{&quot;EnergyDrinks&quot;,&quot;Energy drink&quot;,&quot;EnergyDrink&quot;,&quot;EquipEnergyDrink&quot;},{&quot;Cake&quot;,&quot;Cake&quot;,&quot;Cake&quot;,&quot;EquipCake&quot;},{&quot;Snowballs&quot;,&quot;Snowball&quot;,&quot;Snowball&quot;,&quot;EquipSnowball&quot;},{&quot;HotChocolates&quot;,&quot;Hot chocolate&quot;,&quot;HotChocolate&quot;,&quot;EquipHotChocolate&quot;},{&quot;SuperBoosts&quot;,&quot;Super-boost&quot;,&quot;SuperBoost&quot;,&quot;EquipSuperBoost&quot;},{&quot;EnergyFudge&quot;,&quot;Energy Fudge&quot;,&quot;EnergyFudge&quot;,&quot;EquipEnergyFudge&quot;}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
-  local farmSupply=key==&quot;TeleportCrystals&quot; or key==&quot;SuperBoosts&quot; or key==&quot;Bread&quot; or key==&quot;EnergyDrinks&quot; or key==&quot;HotChocolates&quot; or key==&quot;Cake&quot;
+  if key==&quot;EnergyFudge&quot; and not Config.Features.EnergyFudge then continue end
+  local farmSupply=key==&quot;TeleportCrystals&quot; or key==&quot;SuperBoosts&quot; or key==&quot;Bread&quot; or key==&quot;EnergyDrinks&quot; or key==&quot;HotChocolates&quot; or key==&quot;Cake&quot; or key==&quot;EnergyFudge&quot;
   if farmMode and not farmSupply or not farmMode and key==&quot;SuperBoosts&quot; then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key==&quot;TeleportCrystals&quot; then label=&quot;Teleport orb&quot; end
   if n&gt;0 then
@@ -37582,6 +37728,7 @@ equipBelt.Event:Connect(function(key)
  elseif key==&quot;SuperBoosts&quot; then request(&quot;EquipSuperBoost&quot;)
  elseif key==&quot;EnergyDrinks&quot; then request(&quot;EquipEnergyDrink&quot;)
  elseif key==&quot;Cake&quot; then request(&quot;EquipCake&quot;)
+ elseif key==&quot;EnergyFudge&quot; then request(&quot;EquipEnergyFudge&quot;)
  elseif key==&quot;TeleportCrystals&quot; then request(&quot;EquipTeleportCrystal&quot;) end
 end)
 Actions:BindActionAtPriority(&quot;OpenInventory&quot;,function(_,state)
@@ -37826,6 +37973,7 @@ player:GetAttributeChangedSignal(&quot;Bread&quot;):Connect(function() changed(t
 player:GetAttributeChangedSignal(&quot;Snowballs&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;EnergyDrinks&quot;):Connect(function() changed(true) end)
 for _,key in {&quot;Cake&quot;,&quot;CakeOneUse&quot;,&quot;CakeTwoUses&quot;} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
+if Config.Features.EnergyFudge then player:GetAttributeChangedSignal(&quot;EnergyFudge&quot;):Connect(function() changed(true) end) end
 for _,key in {&quot;DrinkOneUse&quot;,&quot;DrinkTwoUses&quot;,&quot;DrinkThreeUses&quot;,&quot;HotChocolates&quot;,&quot;CocoaOneSip&quot;} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
 player:GetAttributeChangedSignal(&quot;PendingEnergyDrinks&quot;):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal(&quot;PendingBread&quot;):Connect(function() changed(true) end)
@@ -38433,6 +38581,7 @@ local function info(key)
  if key==&quot;Torches&quot; then return &quot;Torch ×&quot;..(player:GetAttribute(key) or 0),&quot;Torch&quot;,nil,Rules.TorchFraction(player) end
  if key==&quot;Bread&quot; then return &quot;Bread ×&quot;..(player:GetAttribute(key) or 0),&quot;Bread&quot; end
  if key==&quot;Cake&quot; then return &quot;Cake ×&quot;..(player:GetAttribute(key) or 0),&quot;Cake&quot;,nil,Rules.CakeCharges(player)/3 end
+ if key==&quot;EnergyFudge&quot; then return &quot;Energy Fudge ×&quot;..(player:GetAttribute(key) or 0),&quot;EnergyFudge&quot; end
  if key==&quot;Snowballs&quot; then return &quot;Snowball ×&quot;..(player:GetAttribute(key) or 0),&quot;Snowball&quot; end
  if key==&quot;SuperBoosts&quot; then return &quot;Super-boost ×&quot;..(player:GetAttribute(key) or 0),&quot;SuperBoost&quot; end
  if key==&quot;HotChocolates&quot; then return &quot;Cocoa ×&quot;..(player:GetAttribute(key) or 0),&quot;HotChocolate&quot;,nil,Rules.CocoaSips(player)/2 end
@@ -38464,6 +38613,7 @@ local function toolKey(tool)
  if tool:GetAttribute(&quot;TorchTool&quot;) then return &quot;Torches&quot; end
  if tool:GetAttribute(&quot;BreadTool&quot;) then return &quot;Bread&quot; end
  if tool:GetAttribute(&quot;CakeTool&quot;) then return &quot;Cake&quot; end
+ if tool:GetAttribute(&quot;EnergyFudgeTool&quot;) then return &quot;EnergyFudge&quot; end
  if tool:GetAttribute(&quot;SnowballTool&quot;) then return &quot;Snowballs&quot; end
  if tool:GetAttribute(&quot;SuperBoostTool&quot;) then return &quot;SuperBoosts&quot; end
  if tool:GetAttribute(&quot;HotChocolateTool&quot;) then return &quot;HotChocolates&quot; end

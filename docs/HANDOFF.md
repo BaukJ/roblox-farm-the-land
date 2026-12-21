@@ -1,3 +1,9 @@
+## 21 December 2026 - Energy Fudge
+
+Items → Food sells Energy Fudge for 500 coins per piece. A piece occupies one Bag slot and restores up to 50 energy instantly. The info page is available from the shop and Bag. The wrapped fudge model also appears in hand and during the confirmed eating effect.
+
+Core, Farm and the place build passed. A disposable Studio profile bought and equipped the sweet, restored 50 energy with one piece and kept the next at full energy. The profile, bin and death-chest round trips retained the correct count. The native info page contained the model and showed +50 energy, one use and an instant effect. The viewport was paused, so rendered desktop and touch checks remain pending. Studio returned to Edit and the fixture was removed.
+
 ## 21 December 2026 - One-hour Christmas lights
 
 New purchases of either set last one hour. Jingles’s cards show the duration from the same configuration the server uses. Active sets keep their saved expiry.

@@ -16,6 +16,8 @@ Bushes and trees use the Buy field as their unlock price for each rebirth, Plant
 
 ## Farm item upgrade prices
 
+Energy Fudge costs 500 coins at the Items stall. One piece restores up to 50 energy instantly.
+
 Coin upgrades retain their starting prices. The final rank costs 20 trillion for Bag Capacity, 4 quintillion for Run, 2 trillion for Endurance and 200 billion for Recovery, before rounding. Second bag ranks cost Gems. Bread costs 200 coins and Cake costs 10,000 coins, with Cake unlocked at three rebirths.
 
 Design constraints for future revisions are maintained in PROGRESSION_LOGIC.md.

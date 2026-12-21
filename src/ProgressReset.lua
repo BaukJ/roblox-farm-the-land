@@ -22,6 +22,7 @@ local function clearFarmPurchases(player)
  for key in Config.FarmWateringCans do player:SetAttribute(key,0) end
  for key in Config.FarmClearingTools do player:SetAttribute(key,0) end
  for _,key in {"CandyCanes","SuperBoosts","SuperBoostUntil"} do player:SetAttribute(key,0) end
+ if Config.Features.EnergyFudge then player:SetAttribute("EnergyFudge",0) end
  player:SetAttribute("JinglesMet",false)
  for _,key in {"Gems","SecondPouchRank","DoubleFrames","PendingEnergyDrinks","PendingTeleportCrystals",
   "GoldOfferFloor","SmallCoinChestOfferFloor","LargeCoinChestOfferFloor"} do

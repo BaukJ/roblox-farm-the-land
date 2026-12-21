@@ -376,6 +376,8 @@ Config.Bread.Price=200;Config.Bread.RequiredLevel=1
 Config.Bread.RecoveryMultiplier=1.5
 Config.Features.Cake=true
 Config.FarmCake={Price=10000,Uses=3,RecoveryMultiplier=2,Duration=300,RequiredRebirths=3}
+Config.Features.EnergyFudge=true
+Config.EnergyFudge={Price=500,Restore=50}
 local upgradeRanks={}
 local earlyUnlocks={BagCapacity={0,1,12},Run={0,3,7,11},Endurance={0,3,5,7,9},Recovery={2,5,10}}
 local gatedRankTotal=0

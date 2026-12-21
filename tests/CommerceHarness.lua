@@ -203,4 +203,33 @@ local function run(Service)
  print('PASS external shop chest receipts, exact-once grants, dwarf isolation, saved offer floor and XP ownership guards')
  print('PASS bread level/range/cash/stack guards, confirmed consumption visuals and discounted drink receipts')
  print('PASS product receipt validation, single grants, retained consumables, quoted gold, overflow credit, passes and cancellation')
+
+ GameConfig.Features.Energy=true
+ GameConfig.EnergyFudge={Price=500,Restore=50}
+ p.leaderstats.Cash.Value=1100
+ assert(not Service.RequestEnergyFudge(p),"Feature-disabled worlds cannot sell fudge")
+ GameConfig.Features.EnergyFudge=true
+ near=false;Service.RequestEnergyFudge(p)
+ near=true;capacity=Rules.BagUsed(p);Service.RequestEnergyFudge(p)
+ assert(p.leaderstats.Cash.Value==1100 and not p:GetAttribute("EnergyFudge"),"Range and Bag checks precede charging")
+ capacity=100
+ Service.RequestEnergyFudge(p);Service.RequestEnergyFudge(p);Service.RequestEnergyFudge(p)
+ assert(p:GetAttribute("EnergyFudge")==2 and p.leaderstats.Cash.Value==100,"One sweet per paid purchase")
+ Sprint.Drink=function(player,amount)
+  local before=player:GetAttribute("Energy")
+  assert(amount==50,"Server uses the configured energy refill")
+  if before==100 then return false end
+  player:SetAttribute("Energy",math.min(100,before+amount))
+  return true
+ end
+ p:SetAttribute("Energy",30)
+ equipped=false;Service.UseEnergyFudge(p);equipped=true
+ assert(p:GetAttribute("Energy")==30 and p:GetAttribute("EnergyFudge")==2,"Unequipped sweets are retained")
+ assert(Service.UseEnergyFudge(p)=="+50 energy")
+ assert(p:GetAttribute("Energy")==80 and p:GetAttribute("EnergyFudge")==1)
+ p:SetAttribute("Energy",100);Service.UseEnergyFudge(p)
+ assert(p:GetAttribute("EnergyFudge")==1,"Full energy retains the sweet")
+ p:SetAttribute("Energy",85);assert(Service.UseEnergyFudge(p)=="+15 energy")
+ assert(p:GetAttribute("Energy")==100 and p:GetAttribute("EnergyFudge")==0 and p:GetAttribute("ConsumedKind")=="EnergyFudge")
+ print("PASS Energy Fudge price, range, capacity, instant refill, cap, single use, and confirmation")
 end

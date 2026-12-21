@@ -352,6 +352,10 @@ local function foodDetails(equipmentKey)
 	} or equipmentKey=="Cake" and Config.Features.Cake and Config.FarmCake and {
 		Name="Cake",Icon="Cake",Stats={{"×","Energy recovery","2×","96C8A5"},{"#","Uses",tostring(Config.FarmCake.Uses),"B7CBDD"},{"s","Duration",duration(Config.FarmCake.Duration),"E8BA68"}},
 		Note="Eat cake for 2× energy recovery for five minutes.",
+	} or equipmentKey=="EnergyFudge" and Config.Features.EnergyFudge and {
+		Name="Energy Fudge",Icon="EnergyFudge",Category="Sweet",
+		Stats={{"ϟ","Energy restored","+"..Config.EnergyFudge.Restore,"E8BA68"},{"#","Uses","1","B7CBDD"},{"s","Effect","Instant","96C8A5"}},
+		Note="Equip from your Bag, then tap Eat or press E.",
 	}
 end
 
@@ -413,7 +417,7 @@ function View.Details(parent,player,crop,buy,close,upgrade,equipmentKey)
 	local titleLimit=Instance.new("UITextSizeConstraint",name)
 	titleLimit.MaxTextSize=24
 	name.TextXAlignment=Enum.TextXAlignment.Left
-	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or clearing and "Clearing" or sweet and "Sweet" or food and "Food" or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
+	local subtitle=UI.Text(card,candy and (tree and "Forest" or bush and "Bush" or "Seed") or tree and "Sapling" or bush and "Bush" or crop and "Grain" or clearing and "Clearing" or sweet and "Sweet" or food and (food.Category or "Food") or "Tool",UDim2.new(1,-158,0,22),UDim2.fromOffset(108,51),14)
 	subtitle.TextXAlignment=Enum.TextXAlignment.Left
 	subtitle.TextColor3=Color3.fromHex("D7BE96")
 	UI.Button(card,"×",UDim2.fromOffset(38,36),UDim2.new(1,-50,0,14),close).Name="CloseCropDetails"

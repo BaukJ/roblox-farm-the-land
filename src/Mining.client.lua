@@ -45,6 +45,7 @@ local toolActions={
  TeleportCrystalTool={Stack="TeleportCrystals",Title="Teleport",Request="UseTeleportCrystal"},
  BreadTool={Stack="Bread",Title="Eat",Request="UseBread"},
  CakeTool={Stack="Cake",Title="Eat",Request="UseCake"},
+ EnergyFudgeTool={Stack="EnergyFudge",Title="Eat",Request="UseEnergyFudge"},
  SuperBoostTool={Stack="SuperBoosts",Title="Eat",Request="UseSuperBoost"},
 }
 local macheteAction={Title="Clear",Request="FarmCropClear",Stack="MacheteUses",ClearingKind="Machete"}
@@ -330,6 +331,9 @@ local function useEquippedAction()
   return
  end
  nextToolUse=os.clock()+.35
+ if action==toolActions.EnergyFudgeTool then
+  UI.FlashButton(Input.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and farmButton or ContextActionService:GetButton("MineOre"))
+ end
  if action==toolActions.SnowballTool then
   remotes.MiningRequest:FireServer("ThrowSnowball")
   return
@@ -425,7 +429,9 @@ if Config.FarmMode then
  farmButton:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(1,0)
  farmButton.InputBegan:Connect(function(input)
   if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
-   beginFarmAction(availableAction(),input)
+   local available=availableAction()
+   if available==toolActions.EnergyFudgeTool then useEquippedAction()
+   else beginFarmAction(available,input) end
   end
  end)
  Input.InputEnded:Connect(function(input)

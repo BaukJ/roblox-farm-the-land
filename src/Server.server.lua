@@ -156,6 +156,7 @@ local function setup(player)
  player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("PendingTeleportCrystals",0);player:SetAttribute("Teleporting",false);player:SetAttribute("Bread",0);player:SetAttribute("Cake",0);player:SetAttribute("CakeOneUse",0);player:SetAttribute("CakeTwoUses",0);player:SetAttribute("Snowballs",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("GoldCredit",0);player:SetAttribute("GoldOfferFloor",0)
  player:SetAttribute("PendingEnergyDrinks",0);Positions.Load(player,nil)
  player:SetAttribute("CandyCanes",0);player:SetAttribute("SuperBoosts",0);player:SetAttribute("JinglesMet",false)
+ if Config.Features.EnergyFudge then player:SetAttribute("EnergyFudge",0) end
  player:SetAttribute("XP",0);player:SetAttribute("Level",1)
  for _,name in ipairs({"Inventory","Warehouse"}) do
   local container=folder(player,name)
@@ -347,6 +348,7 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
   message=merchantCommerce.RequestBread(player,false)
   if (player:GetAttribute("Bread") or 0)>before and Farm.AdvanceTutorialBread(player,"Buy") then cue="TutorialBreadBought" end
  elseif category=="Cake" then message=PurchaseEquip.Run(player,"Cake","CakeTool",Commerce.RequestCake)
+ elseif category=="EnergyFudge" then message=PurchaseEquip.Run(player,"EnergyFudge","EnergyFudgeTool",Commerce.RequestEnergyFudge)
  elseif category=="EnergyDrink" then message=PurchaseEquip.Run(player,"EnergyDrinks","EnergyDrinkTool",Commerce.RequestDrink)
  elseif category=="UseTeleportCrystal" then if eventWorld then message=EventTravel.UseOrb(player) else message=require(script.Parent.TeleportCrystals).Use(player) end
  elseif category=="EquipTeleportCrystal" then message=Drinks.Equip(player,"TeleportCrystalTool")
@@ -360,6 +362,8 @@ ReplicatedStorage.Mining.ShopRequest.OnServerEvent:Connect(function(player,categ
  elseif category=="EquipBread" then message=Drinks.Equip(player,"BreadTool")
  elseif category=="UseCake" then message=Commerce.UseCake(player)
  elseif category=="EquipCake" then message=Drinks.Equip(player,"CakeTool")
+ elseif category=="UseEnergyFudge" then message=Commerce.UseEnergyFudge(player)
+ elseif category=="EquipEnergyFudge" then message=Drinks.Equip(player,"EnergyFudgeTool")
  elseif category=="EquipHotChocolate" then message=Drinks.Equip(player,"HotChocolateTool")
  elseif category=="UseHotChocolate" then message=Commerce.UseHotChocolate(player)
  elseif category=="EquipSnowball" then message=Drinks.Equip(player,"SnowballTool")

@@ -554,6 +554,8 @@ Coin upgrades also require rebirths. Bag Capacity 1, Run 1 and Endurance 1 are a
 ## Farm item shop (8 December 2026)
 
 The Items stall opens to two categories: Watering Cans and Food. Watering Can cards keep their existing info panels. Food contains Bread and Energy Drinks, each with an (i) details panel. Item shop cards show the item picture at the top and the name and price along the bottom, leaving the top-right information button clear of text. Bread's card reads “Bread (2x faster energy recovery)”.
+
+Items → Food also sells Energy Fudge for 500 coins. Equip one from the Bag, then Eat to restore up to 50 energy instantly. Each piece has one use. The shop and Bag info buttons show the effect and controls.
 ## Farm landmarks (6 December 2026)
 
 Four windmills stand at the pasture's outer corners. Each of the eight farms has one silo to its right, well clear of ledge 3, at local X=62 relative to its farm. Each silo uses the 150° anticlockwise bearing from its inward-facing direction.

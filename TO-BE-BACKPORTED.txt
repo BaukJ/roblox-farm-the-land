@@ -42,3 +42,5 @@ Optional Cake support added to shared core for Farm the Land: requires `Config.F
 - Route repeat purchases through ShopService.RepeatablePurchase and PurchaseRate.Allow before the general action cooldown in each game's server entry point. The shared purchase budget also covers repeat purchases from the pedlar. UI.Button adds immediate activation feedback. Shared shop refreshes coalesce replicated updates, preserve scroll on list updates, and rebuild level-gated pages when the level changes.
 
 - Share short-burst request admission through RequestBudget.New. PurchaseRate still uses the same purchase limits. UI.FlashButton can acknowledge controls that act on press or are driven by keyboard and touch bindings, including the farm action button.
+
+- Energy Fudge is an optional shared consumable. Enable Config.Features.EnergyFudge and provide Config.EnergyFudge with Price and Restore. Wire the purchase, equip and use actions in the game server and expose the item in its shop. Inventory, toolbelt, profile, bins, death chests and consumption effects are shared.
