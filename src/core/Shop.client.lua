@@ -450,6 +450,17 @@ local function drawUpgrades(page)
     price.Text=UI.GemText(tostring(definition.GemPrice),short)
     UI.Affordability(drink,price,not short and Rules.BagUsed(player)<Progression.Capacity(player))
    end)
+   if Config.Features.EnergyFudge then
+    local fudge=Config.EnergyFudge
+    local row,text,cost=tile(grid,"BuyEnergyFudge","EnergyFudge",nil,function() request("EnergyFudge") end)
+    row.LayoutOrder=-147
+    text.Text="Energy Fudge\n+"..fudge.Restore.." energy"
+    FarmView.BindItemInfo(row,"EnergyFudge",showItemInfo)
+    watch(function()
+     cost.Text=quoteText({Cash=fudge.Price,Ores={}})
+     UI.Affordability(row,cost,cash.Value>=fudge.Price and Rules.BagUsed(player)<Progression.Capacity(player))
+    end)
+   end
    local cakeDefinition=Config.FarmCake
    if Config.Features.Cake and cakeDefinition then
     local cake,cakeText,cakePrice=tile(grid,"BuyCake","Cake",Color3.fromRGB(212,116,83),function() request("Cake") end)
@@ -821,9 +832,10 @@ local function drawInventory()
   end
   return card
  end
- for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Cake","Cake","Cake","EquipCake"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"},{"SuperBoosts","Super-boost","SuperBoost","EquipSuperBoost"}} do
+ for index,entry in {{"Torches","Torch","Torch","EquipTorch"},{"TeleportCrystals","Village teleport orb","TeleportCrystal","EquipTeleportCrystal"},{"Bread","Bread","Bread","EquipBread"},{"EnergyDrinks","Energy drink","EnergyDrink","EquipEnergyDrink"},{"Cake","Cake","Cake","EquipCake"},{"Snowballs","Snowball","Snowball","EquipSnowball"},{"HotChocolates","Hot chocolate","HotChocolate","EquipHotChocolate"},{"SuperBoosts","Super-boost","SuperBoost","EquipSuperBoost"},{"EnergyFudge","Energy Fudge","EnergyFudge","EquipEnergyFudge"}} do
   local key,label,icon,action=entry[1],entry[2],entry[3],entry[4]
-  local farmSupply=key=="TeleportCrystals" or key=="SuperBoosts" or key=="Bread" or key=="EnergyDrinks" or key=="HotChocolates" or key=="Cake"
+  if key=="EnergyFudge" and not Config.Features.EnergyFudge then continue end
+  local farmSupply=key=="TeleportCrystals" or key=="SuperBoosts" or key=="Bread" or key=="EnergyDrinks" or key=="HotChocolates" or key=="Cake" or key=="EnergyFudge"
   if farmMode and not farmSupply or not farmMode and key=="SuperBoosts" then continue end;local n=player:GetAttribute(key) or 0
   if farmMode and key=="TeleportCrystals" then label="Teleport orb" end
   if n>0 then
@@ -1208,6 +1220,7 @@ equipBelt.Event:Connect(function(key)
  elseif key=="SuperBoosts" then request("EquipSuperBoost")
  elseif key=="EnergyDrinks" then request("EquipEnergyDrink")
  elseif key=="Cake" then request("EquipCake")
+ elseif key=="EnergyFudge" then request("EquipEnergyFudge")
  elseif key=="TeleportCrystals" then request("EquipTeleportCrystal") end
 end)
 Actions:BindActionAtPriority("OpenInventory",function(_,state)
@@ -1452,6 +1465,7 @@ player:GetAttributeChangedSignal("Bread"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("Snowballs"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("EnergyDrinks"):Connect(function() changed(true) end)
 for _,key in {"Cake","CakeOneUse","CakeTwoUses"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
+if Config.Features.EnergyFudge then player:GetAttributeChangedSignal("EnergyFudge"):Connect(function() changed(true) end) end
 for _,key in {"DrinkOneUse","DrinkTwoUses","DrinkThreeUses","HotChocolates","CocoaOneSip"} do player:GetAttributeChangedSignal(key):Connect(function() changed(true) end) end
 player:GetAttributeChangedSignal("PendingEnergyDrinks"):Connect(function() changed(true) end)
 player:GetAttributeChangedSignal("PendingBread"):Connect(function() changed(true) end)

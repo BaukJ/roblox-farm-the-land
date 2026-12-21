@@ -125,6 +125,7 @@ function Rules.BagUsed(player)
  local picks=player:FindFirstChild("Pickaxes"); local miners=player:FindFirstChild("Miners")
  local recoverySupplies=Config.Features.Consumables and ((player:GetAttribute("EnergyDrinks") or 0)+(player:GetAttribute("Bread") or 0)+(player:GetAttribute("HotChocolates") or 0)) or 0
  if Config.Features.Cake then recoverySupplies+=player:GetAttribute("Cake") or 0 end
+ if Config.Features.EnergyFudge then recoverySupplies+=player:GetAttribute("EnergyFudge") or 0 end
  local cans=0
  if Config.Features.Crops then
   for key,can in Config.FarmWateringCans do cans+=math.ceil((player:GetAttribute(key) or 0)/can.Uses) end

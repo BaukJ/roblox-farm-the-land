@@ -16,6 +16,7 @@ local supplies={
  SpannerUses={Name='Wrench',Icon='Spanner',Level=Config.Spanner.RequiredLevel},
  SuperBoosts={Name='Super-boost',Icon='SuperBoost',Level=1},
 }
+if Config.Features.EnergyFudge then supplies.EnergyFudge={Name="Energy Fudge",Icon="EnergyFudge",Level=1} end
 function Bin.Describe(record,player)
  local d=supplies[record.Kind]
  if d then return {Name=d.Name,Icon=d.Icon,Level=Config.Features.Crops and 0 or d.Level} end
@@ -68,6 +69,10 @@ function Bin.Stacks(rows)
 end
 function Bin.Bag(player)
  local rows={}
+ if Config.Features.EnergyFudge then
+  local count=player:GetAttribute("EnergyFudge") or 0
+  if count>0 then table.insert(rows,{Key="EnergyFudge",Kind="EnergyFudge",Count=count}) end
+ end
  for _,key in {'Bread','EnergyDrinks','Torches','TeleportCrystals','SpiderLegs','SpannerUses','Snowballs','HotChocolates'} do
   local count=player:GetAttribute(key) or 0
   if key=='Torches' then count=Rules.TorchRead(player) elseif key=='SpannerUses' then count=math.ceil(count/Config.Spanner.Uses) end

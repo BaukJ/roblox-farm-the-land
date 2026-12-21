@@ -4,9 +4,16 @@ local RunService=game:GetService("RunService")
 local Audio=require(game.ReplicatedStorage.Mining.Audio)
 local cached={}
 local current
+local effects={
+ Bread="Eating bread",Cake="Eating cake",SuperBoost="Eating super-boost",EnergyFudge="Eating Energy Fudge",
+ HotChocolate="Drinking hot chocolate",EnergyDrink="Drinking energy drink",
+}
+local function toolKind(tool)
+ for kind in effects do if tool:GetAttribute(kind.."Tool") then return kind end end
+end
 local function capture(tool)
  if not tool:IsA("Tool") then return end
- local kind=tool:GetAttribute("HotChocolateTool") and "HotChocolate" or tool:GetAttribute("BreadTool") and "Bread" or tool:GetAttribute("CakeTool") and "Cake" or tool:GetAttribute("EnergyDrinkTool") and "EnergyDrink" or tool:GetAttribute("SuperBoostTool") and "SuperBoost"
+ local kind=toolKind(tool)
  local handle=tool:FindFirstChild("Handle")
  if not kind or not handle then return end
  -- Use authored can offsets: ChildAdded may run before equipped physics settles.
@@ -39,7 +46,7 @@ local function play(kind)
  local head=character and character:FindFirstChild("Head")
  local hand=character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
  if not humanoid or humanoid.Health<=0 or not head or not hand or not cached[kind] then return end
- local model=Instance.new("Model");model.Name=kind=="Bread" and "Eating bread" or kind=="Cake" and "Eating cake" or kind=="SuperBoost" and "Eating super-boost" or kind=="HotChocolate" and "Drinking hot chocolate" or "Drinking energy drink";model.Parent=workspace
+ local model=Instance.new("Model");model.Name=effects[kind];model.Parent=workspace
  local parts={}
  for _,entry in cached[kind] do local p=entry.Part:Clone();p.Parent=model;table.insert(parts,{Part=p,Offset=entry.Offset}) end
  local joints={}
@@ -48,7 +55,7 @@ local function play(kind)
  end end
  local hidden={}
  local tool=character:FindFirstChildOfClass("Tool")
- if tool and (tool:GetAttribute("BreadTool") or tool:GetAttribute("CakeTool") or tool:GetAttribute("EnergyDrinkTool") or tool:GetAttribute("HotChocolateTool") or tool:GetAttribute("SuperBoostTool")) then
+ if tool and toolKind(tool)==kind then
   for _,p in tool:GetDescendants() do if p:IsA("BasePart") then p.LocalTransparencyModifier=1;table.insert(hidden,p) end end
  end
  current={Model=model,Parts=parts,Joints=joints,Hidden=hidden,Start=os.clock(),Head=head,Hand=hand,Humanoid=humanoid,Kind=kind}
@@ -56,7 +63,7 @@ end
 player:GetAttributeChangedSignal("ConsumedSequence"):Connect(function()
  task.defer(function()
   local kind=player:GetAttribute("ConsumedKind")
-  if kind~="Bread" and kind~="Cake" and kind~="HotChocolate" and kind~="EnergyDrink" and kind~="SuperBoost" then return end
+  if not effects[kind] then return end
   local character=player.Character
   local head=character and character:FindFirstChild("Head")
   local humanoid=character and character:FindFirstChildOfClass("Humanoid")
@@ -67,7 +74,7 @@ player:GetAttributeChangedSignal("ConsumedSequence"):Connect(function()
     if player.Character==character and head.Parent and humanoid.Health>0 then Audio.Play(name,head) end
    end)
   end
-  if kind=="Bread" or kind=="SuperBoost" then
+  if kind=="Bread" or kind=="SuperBoost" or kind=="EnergyFudge" then
    cue("BreadChew",.3)
   else
    cue("Gulp",.42)
@@ -115,11 +122,14 @@ RunService.RenderStepped:Connect(function()
  local bob=math.sin(elapsed*18)*.04*lift
  pose=pose*CFrame.new(0,bob,0)*CFrame.Angles(.12*math.sin(elapsed*18)*lift,0,0)
  if c.Kind=="Cake" then pose=pose*CFrame.Angles(0,0,math.pi/2) end
- for _,entry in c.Parts do entry.Part.CFrame=pose*entry.Offset end
+ for _,entry in c.Parts do
+  entry.Part.CFrame=pose*entry.Offset
+  if c.Kind=="EnergyFudge" and elapsed>=.47 then entry.Part.Transparency=1 end
+ end
  -- Tiny golden crumbs or sugar sparkles make the mouthful visible even on a small screen.
  if elapsed>.4 and elapsed<1.05 and math.floor(elapsed*16)~=(c.Puff or -1) then
   c.Puff=math.floor(elapsed*16)
-  local p=Instance.new("Part");p.Name=c.Kind=="Bread" and "Bread crumb" or "Sugar sparkle";p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind=="Bread" and Color3.fromRGB(232,178,99) or Color3.fromRGB(255,214,220);p.Material=Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
+  local p=Instance.new("Part");p.Name=c.Kind=="Bread" and "Bread crumb" or "Sugar sparkle";p.Shape=Enum.PartType.Ball;p.Size=Vector3.one*.09;p.Color=c.Kind=="Bread" and Color3.fromRGB(232,178,99) or c.Kind=="EnergyFudge" and Color3.fromRGB(255,202,105) or Color3.fromRGB(255,214,220);p.Material=c.Kind=="EnergyFudge" and Enum.Material.Neon or Enum.Material.SmoothPlastic;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CFrame=mouth*CFrame.new(math.random()*.25,-math.random()*.25,-.1);p.Parent=c.Model
   game:GetService("TweenService"):Create(p,TweenInfo.new(.3),{Transparency=1,Position=p.Position+Vector3.new(.1,-.3,0)}):Play()
   game:GetService("Debris"):AddItem(p,.35)
  end

@@ -13,6 +13,7 @@
   "CrownIcon",
   "DailyRewards",
   "DepositRules",
+  "EnergyFudgeModel",
   "EventClock",
   "EventSchedule",
   "FarmCatalog",

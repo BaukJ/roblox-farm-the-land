@@ -8,6 +8,7 @@ function Items.LoseCarried(player)
  player.Pickaxes:ClearAllChildren();player.Miners:ClearAllChildren()
  player:SetAttribute("TorchBurnUntil",nil);player:SetAttribute("TorchWear","");player:SetAttribute("Torches",0);player:SetAttribute("TeleportCrystals",0);player:SetAttribute("TeleportOrbOneCharge",0);player:SetAttribute("TeleportOrbTwoCharges",0);player:SetAttribute("EnergyDrinks",0);Rules.DrinkWrite(player,{0,0,0});player:SetAttribute("Bread",0);player:SetAttribute("Cake",0);player:SetAttribute("CakeOneUse",0);player:SetAttribute("CakeTwoUses",0)
  player:SetAttribute("Snowballs",0)
+ if Config.Features.EnergyFudge then player:SetAttribute("EnergyFudge",0) end
  player:SetAttribute("HotChocolates",0);player:SetAttribute("CocoaOneSip",0)
  player:SetAttribute("EquippedPickaxeItem",nil);player:SetAttribute("EquippedPickaxe",nil);player:SetAttribute("SpannerUses",0)
 end

@@ -178,6 +178,34 @@ function Service.UseCake(player)
  task.spawn(Profiles.Save,player,false)
  return "Cake eaten: 2× energy recovery for 5 minutes."
 end
+function Service.RequestEnergyFudge(player)
+ local definition=GameConfig.Features.EnergyFudge and GameConfig.Features.Energy and GameConfig.EnergyFudge
+ if not definition or not player:GetAttribute("ProfileReady") then return end
+ if not Shop.Near(player,"UpgradeShop") then return "Visit the item shop." end
+ if Rules.BagUsed(player)>=Progression.Capacity(player) then return "Free one Bag space for Energy Fudge." end
+ local cash=player.leaderstats.Cash
+ if cash.Value<definition.Price then return "You need "..NumberFormat.Compact(definition.Price).." coins." end
+ cash.Value-=definition.Price
+ player:SetAttribute("EnergyFudge",(player:GetAttribute("EnergyFudge") or 0)+1)
+ player:SetAttribute("PurchaseSoundSequence",(player:GetAttribute("PurchaseSoundSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ return "Energy Fudge added to your Bag."
+end
+function Service.UseEnergyFudge(player)
+ local definition=GameConfig.Features.EnergyFudge and GameConfig.Features.Energy and GameConfig.EnergyFudge
+ if not definition or not player:GetAttribute("ProfileReady") then return end
+ local count=player:GetAttribute("EnergyFudge") or 0
+ if count<1 then return "You have no Energy Fudge." end
+ if not Drinks.Equipped(player,"EnergyFudgeTool") then return "Equip Energy Fudge from your Bag first." end
+ local before=player:GetAttribute("Energy") or 0
+ if not Sprint.Drink(player,definition.Restore) then return "You don't need Energy Fudge right now." end
+ player:SetAttribute("EnergyFudge",count-1)
+ player:SetAttribute("ConsumedKind","EnergyFudge")
+ player:SetAttribute("ConsumedSequence",(player:GetAttribute("ConsumedSequence") or 0)+1)
+ task.spawn(Profiles.Save,player,false)
+ local restored=math.round(((player:GetAttribute("Energy") or before)-before)*10)/10
+ return "+"..restored.." energy"
+end
 function Service.RequestDoubleFrame(player)
  if not player:GetAttribute("ProfileReady") or not Shop.Near(player,"MinersShop") then return "Visit the miners workshop." end
  if Progression.PlayerLevel(player)<GameConfig.MinersLevel then return "The miners workshop unlocks at level 10." end
